@@ -36,6 +36,7 @@ Tests: `Assets/Tests/EditMode/RavineProfileTests.cs`, `Assets/Tests/EditMode/Chu
 - A vertex beyond `_PullStart` of the far plane is pulled along its view ray toward `_PullLimit`; the far plane is not changed. No shadows; no chunk data.
 - Haze: `1 - exp(-backdropHazeDensity * true distance)` toward `unity_FogColor`. Settings: header `Ravine Backdrop` of `ChunkGenerationSettings`.
 - Steep terrain: `BiomeTerrainCommon.hlsl` samples far rock in a side projection above `_RockSideSlope`; the near path is triplanar.
+- Near and backdrop rock blend rotated, offset texture variants. Distant, minified projections use one sample.
 
 ## Saving
 

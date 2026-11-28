@@ -21,6 +21,7 @@ Shader "The Ravine/Water/WaterShader"
         AbsorptionStrength("Absorption Strength", Range(0, 2)) = 0.7
 
         ShoreSoftness("Shore Softness", Float) = 0.4
+        UnderwaterOpacity("Underwater Grazing Opacity", Range(0, 0.65)) = 0.34
 
         DebugView("Debug View (0 off, 1 reflection, 2 fresnel, 3 water tint, 4 depth fade, 5 normal)", Range(0, 5)) = 0
 
@@ -129,6 +130,7 @@ Shader "The Ravine/Water/WaterShader"
                 float4 Absorption;
                 float AbsorptionStrength;
                 float ShoreSoftness;
+                float UnderwaterOpacity;
                 float DebugView;
                 float Turbidity;
             CBUFFER_END
@@ -178,6 +180,11 @@ Shader "The Ravine/Water/WaterShader"
                 return UV * Tiling + Offset;
             }
 
+            float2 RotateWaterDetail(float2 uv)
+            {
+                return float2(dot(uv, float2(0.8, -0.6)), dot(uv, float2(0.6, 0.8)));
+            }
+
             float3 NormalStrengthFun(float3 normal, float strength)
             {
                 return float3(normal.rg * strength, lerp(1, normal.b, saturate(strength)));
@@ -223,8 +230,8 @@ Shader "The Ravine/Water/WaterShader"
 
                 float2 slopeXZ = 0.0;
                 float3 wave1 = GerstnerWave(worldPos.xz, 0.15, 8.0, 1.5, normalize(float2(1.0, 0.3)), slopeXZ);
-                float3 wave2 = GerstnerWave(worldPos.xz, 0.08, 4.0, 2.1, normalize(float2(-0.7, 1.0)), slopeXZ);
-                float3 wave3 = GerstnerWave(worldPos.xz, 0.04, 2.0, 3.0, normalize(float2(0.2, -1.0)), slopeXZ);
+                float3 wave2 = GerstnerWave(worldPos.xz, 0.08, 4.73, 2.1, normalize(float2(-0.7, 1.0)), slopeXZ);
+                float3 wave3 = GerstnerWave(worldPos.xz, 0.04, 2.31, 3.0, normalize(float2(0.2, -1.0)), slopeXZ);
 
                 float displacement = GradientNoise(animatedUV, float2(10, 10)) * Displacement * 0.15;
 
@@ -262,8 +269,11 @@ Shader "The Ravine/Water/WaterShader"
                 float2 uv1 = TilingAndOffset(worldUV, UV1.xy, UV1.zw + _TimeParameters.x * WaterSpeed1);
                 float3 normal1 = UnpackNormal(SAMPLE_TEXTURE2D(NormalMap, samplerNormalMap, uv1));
 
-                float2 uv2 = TilingAndOffset(worldUV, UV2.xy, UV2.zw + _TimeParameters.x * WaterSpeed2);
+                float2 rotatedUV = RotateWaterDetail(worldUV);
+                float2 warp = sin(rotatedUV * float2(0.21, 0.17));
+                float2 uv2 = TilingAndOffset(rotatedUV * 1.37, UV2.xy, UV2.zw + _TimeParameters.x * WaterSpeed2) + warp * 0.22;
                 float3 normal2 = UnpackNormal(SAMPLE_TEXTURE2D(NormalMap, samplerNormalMap, uv2));
+                normal2.xy = float2(dot(normal2.xy, float2(0.8, 0.6)), dot(normal2.xy, float2(-0.6, 0.8)));
 
                 float3 normalTS = NormalStrengthFun(lerp(normal1, normal2, WaterLerp), NormalStrength);
 
@@ -296,17 +306,17 @@ Shader "The Ravine/Water/WaterShader"
 
                 float3 viewDirWS = normalize(input.viewDirWS);
 
-                // === BACK FACE: ОКНО СНЕЛЛИУСА (взгляд снизу вверх из-под воды) ===
+                float3 normalDx = ddx(normalWS);
+                float3 normalDy = ddy(normalWS);
+
                 if (isFrontFace < 0.5)
                 {
-                    float3 underNormalWS = -normalWS;
+                    float3 underNormalWS = -normalize(lerp(input.normalWS, normalWS, 0.35));
                     float underNdotV = saturate(dot(underNormalWS, viewDirWS));
-                    float snellWindow = smoothstep(0.61, 0.71, underNdotV);
-
-                    float3 tirColor = DeepColor.rgb * 0.65;
-                    float windowOpacity = 0.2;
-                    float3 windowTint = ShallowColor.rgb * windowOpacity;
-                    return float4(lerp(tirColor, windowTint, snellWindow), lerp(1.0, windowOpacity, snellWindow));
+                    float snellWindow = smoothstep(0.45, 0.75, underNdotV);
+                    float opacity = saturate(UnderwaterOpacity) * lerp(1.0, 0.24, snellWindow);
+                    float3 tint = lerp(DeepColor.rgb, ShallowColor.rgb, snellWindow);
+                    return float4(tint * opacity, opacity);
                 }
 
                 float2 screenUV = input.positionNDC.xy / input.positionNDC.w;
@@ -319,7 +329,7 @@ Shader "The Ravine/Water/WaterShader"
                 float3 waterColor = lerp(ShallowColor.rgb * absorbT, DeepColor.rgb, depthFade);
 
                 // === FOAM ===
-                float2 foamUV = input.positionWS.xz * FoamScale + _Time.y * float2(0.03, 0.01);
+                float2 foamUV = rotatedUV * FoamScale + warp * 0.31 + _Time.y * float2(0.03, 0.01);
                 float4 foamTex = SAMPLE_TEXTURE2D(FoamTexture, samplerFoamTexture, foamUV);
 
                 float shoreFoam = smoothstep(1.0, 0.0, foamDepth / max(Foam, 1e-3));
@@ -397,7 +407,10 @@ Shader "The Ravine/Water/WaterShader"
                 finalColor = lerp(finalColor, deepColorAdjusted, distFade);
 
                 finalColor = lerp(finalColor, reflColor, fresnel);
-                finalColor += pow(NdotH, SunGlintPower) * SunGlint * mainLight.color * mainAtten;
+                float normalVariance = max(dot(normalDx, normalDx), dot(normalDy, normalDy));
+                float glintFilter = rcp(1.0 + normalVariance * SunGlintPower * 0.25);
+                float glint = pow(NdotH, SunGlintPower * glintFilter) * glintFilter;
+                finalColor += glint * SunGlint * mainLight.color * mainAtten;
 
                 float lighting = saturate(Luminance(mainLight.color * mainLight.shadowAttenuation + scatteredLight));
                 finalColor += waterColor * lighting * BodyBoost * saturate(lightIntensity);

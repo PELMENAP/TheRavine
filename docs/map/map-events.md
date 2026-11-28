@@ -102,8 +102,9 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 - A second material with keyword `RAIN_SHAFT` draws one camera-facing shaft per cell; its bottom is lifted by the evaporation share.
 - `Assets/Resources/Weather/CloudLayer.shader` draws three world layers at Y = 1000, 2000 and 4000 by default. Rain shafts, lightning and storm shading use the lowest layer.
 - Fair Weather Cover controls background coverage. Cloud Clumping favors broad shapes on the two lower layers. The highest layer uses stretched, warped procedural noise.
-- The cloud quads are drawn at the far depth (no depth output), so they show only over sky; the shader samples world coordinates.
+- The cloud quads are drawn at the far depth (no depth output), so they show only over sky; their queue is before the backdrop, water and rain.
 - Noise comes from one tileable `R8` texture `_CloudNoise` (`CloudNoise.Create`), shared density code is `Assets/Shaders/Effects/CloudDensity.hlsl`.
+- Rotated noise layers break up the repeating lattice. Screen derivatives choose the mip for each noise frequency.
 - The two lower layers get volume from the sun-side taps: Beer absorption, powder, silver rim, dark thick cores and one view-parallax tap.
 - Rain and Shaft use the same shader with separate material settings. A blank Shaft field uses the Rain material as its source.
 - In the Editor, changes to the source materials reach their render copies during Play Mode.

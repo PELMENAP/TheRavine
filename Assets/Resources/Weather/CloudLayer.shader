@@ -32,7 +32,7 @@ Shader "The Ravine/Weather/Cloud Layer"
         Tags
         {
             "RenderType" = "Transparent"
-            "Queue" = "Transparent+5"
+            "Queue" = "Transparent-2"
             "RenderPipeline" = "UniversalPipeline"
             "IgnoreProjector" = "True"
         }
@@ -102,18 +102,18 @@ Shader "The Ravine/Weather/Cloud Layer"
                 float3 toPoint = i.positionWS - _WorldSpaceCameraPos;
                 float range = length(toPoint.xz) / max(_CloudPlane.x, 1.0);
                 float fade = 1.0 - smoothstep(0.55, 1.0, range);
-                if (fade <= 0.002) discard;
 
                 float layer = _CloudLayer.x;
                 float clump = _CloudLayer.y;
-                float lod = 3.0 * smoothstep(0.15, 1.0, range);
+                float2 filter = CloudMipFilter(xz, 3.0 * smoothstep(0.15, 1.0, range));
+                if (fade <= 0.002) discard;
                 float detail = 1.0 - smoothstep(0.35, 0.7, range);
 
                 WeatherSample w = (WeatherSample)0;
                 if (layer < 0.5) w = SampleWeather(i.positionWS);
                 float cover = CloudCover(_CloudPlane.w, w.cloud, layer);
                 float2 drift = CloudDrift(_CloudPlane.z, _Scroll, layer);
-                float density = CloudDensity(xz, drift, detail, cover, layer, lod, _Scale, _Softness, clump);
+                float density = CloudDensity(xz, drift, detail, cover, layer, filter, _Scale, _Softness, clump);
                 if (density <= 0.004) discard;
 
                 Light sun = GetMainLight();
@@ -126,9 +126,9 @@ Shader "The Ravine/Weather/Cloud Layer"
                 {
                     float2 toSun = sun.direction.xz / max(sun.direction.y, 0.2);
                     float2 sunStep = toSun * _StepLength;
-                    float tapNear = CloudDensity(xz + sunStep, drift, 0.0, cover, layer, lod, _Scale, _Softness, clump);
-                    float tapMid = CloudDensity(xz + sunStep * 2.0, drift, 0.0, cover, layer, lod, _Scale, _Softness, clump);
-                    float tapFar = CloudDensity(xz + sunStep * 4.0, drift, 0.0, cover, layer, lod, _Scale, _Softness, clump);
+                    float tapNear = CloudDensity(xz + sunStep, drift, 0.0, cover, layer, filter, _Scale, _Softness, clump);
+                    float tapMid = CloudDensity(xz + sunStep * 2.0, drift, 0.0, cover, layer, filter, _Scale, _Softness, clump);
+                    float tapFar = CloudDensity(xz + sunStep * 4.0, drift, 0.0, cover, layer, filter, _Scale, _Softness, clump);
                     float thickness = lerp(density * 1.5, tapNear + tapMid + tapFar, taps);
                     transmit = exp(-thickness * _Absorb);
                     powder = lerp(1.0, 1.0 - exp(-density * 3.0), _Powder * taps);
@@ -136,7 +136,7 @@ Shader "The Ravine/Weather/Cloud Layer"
                     silver = rim * rim * _Silver * taps;
 
                     float2 viewShift = toPoint.xz / max(abs(toPoint.y), 1.0) * _Parallax;
-                    float deep = CloudDensity(xz + viewShift, drift, 0.0, cover, layer, lod, _Scale, _Softness, clump);
+                    float deep = CloudDensity(xz + viewShift, drift, 0.0, cover, layer, filter, _Scale, _Softness, clump);
                     slab = lerp(density, 0.5 * (density + deep), taps);
                 }
 

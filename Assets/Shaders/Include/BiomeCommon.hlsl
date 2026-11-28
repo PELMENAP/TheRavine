@@ -109,4 +109,57 @@ float3 BiomeGrassTint(float2 climate)
     return _BiomeGrassTint[blend.indexA].rgb * blend.weightA + _BiomeGrassTint[blend.indexB].rgb * blend.weightB;
 }
 
+float TerrainHash(float2 p)
+{
+    p = frac(p * float2(0.1031, 0.1030));
+    p += dot(p, p.yx + 33.33);
+    return frac((p.x + p.y) * p.x);
+}
+
+float TerrainValueNoise(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = TerrainHash(i);
+    float b = TerrainHash(i + float2(1.0, 0.0));
+    float c = TerrainHash(i + float2(0.0, 1.0));
+    float d = TerrainHash(i + float2(1.0, 1.0));
+    return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+}
+
+#if defined(SAMPLE_TEXTURE2D_GRAD)
+float2 RockOrientation(float2 uv, float tile)
+{
+    float2 rotated = float2(dot(uv, float2(0.8, -0.6)), dot(uv, float2(0.6, 0.8)));
+    return lerp(uv, rotated, frac(tile * 0.5) * 2.0);
+}
+
+float3 SampleRockVariant(TEXTURE2D_PARAM(tex, samplerTex), float2 uv, float2 dx, float2 dy, float tile)
+{
+    float2 offset = frac((tile + 1.0) * float2(0.75487767, 0.56984029));
+    return SAMPLE_TEXTURE2D_GRAD(tex, samplerTex, RockOrientation(uv, tile) + offset,
+        RockOrientation(dx, tile), RockOrientation(dy, tile)).rgb;
+}
+
+float3 SampleRavineRock(TEXTURE2D_PARAM(tex, samplerTex), float2 uv, float2 dx, float2 dy)
+{
+    UNITY_BRANCH
+    if (max(dot(dx, dx), dot(dy, dy)) > 0.36)
+        return SAMPLE_TEXTURE2D_GRAD(tex, samplerTex, uv, dx, dy).rgb;
+
+    float variation = TerrainValueNoise(uv * 0.46) * 7.0;
+    float tile = floor(variation);
+    float blend = smoothstep(0.2, 0.8, frac(variation));
+    UNITY_BRANCH
+    if (blend <= 0.0) return SampleRockVariant(TEXTURE2D_ARGS(tex, samplerTex), uv, dx, dy, tile);
+    UNITY_BRANCH
+    if (blend >= 1.0) return SampleRockVariant(TEXTURE2D_ARGS(tex, samplerTex), uv, dx, dy, tile + 1.0);
+
+    float3 a = SampleRockVariant(TEXTURE2D_ARGS(tex, samplerTex), uv, dx, dy, tile);
+    float3 b = SampleRockVariant(TEXTURE2D_ARGS(tex, samplerTex), uv, dx, dy, tile + 1.0);
+    return lerp(a, b, blend);
+}
+#endif
+
 #endif

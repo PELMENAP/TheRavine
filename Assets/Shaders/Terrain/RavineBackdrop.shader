@@ -65,29 +65,10 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             float4 positionOS : POSITION;
         };
 
-        float BackdropHash(float2 p)
-        {
-            p = frac(p * float2(0.1031, 0.1030));
-            p += dot(p, p.yx + 33.33);
-            return frac((p.x + p.y) * p.x);
-        }
-
-        float BackdropNoise(float2 p)
-        {
-            float2 i = floor(p);
-            float2 f = frac(p);
-            f = f * f * (3.0 - 2.0 * f);
-            float a = BackdropHash(i);
-            float b = BackdropHash(i + float2(1.0, 0.0));
-            float c = BackdropHash(i + float2(0.0, 1.0));
-            float d = BackdropHash(i + float2(1.0, 1.0));
-            return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
-        }
-
         float BackdropHeight(float2 xz)
         {
             float2 p = xz * _NoiseScale;
-            float n = BackdropNoise(p) * 0.65 + BackdropNoise(p * 2.9) * 0.35;
+            float n = TerrainValueNoise(p) * 0.65 + TerrainValueNoise(p * 2.9) * 0.35;
             return RavineElevation(xz.y) + n * _NoiseHeight;
         }
 
@@ -151,6 +132,9 @@ Shader "The Ravine/Terrain/RavineBackdrop"
 
             half4 frag(Varyings input) : SV_Target
             {
+                float3 rockPosition = input.groundWS * _RockScale;
+                float3 rockDx = ddx(rockPosition);
+                float3 rockDy = ddy(rockPosition);
                 ClipStreamedTerrain(input.groundWS);
 
                 float3 normalWS = normalize(input.normalWS);
@@ -166,8 +150,11 @@ Shader "The Ravine/Terrain/RavineBackdrop"
                 UNITY_BRANCH
                 if (rockMask > 0.001)
                 {
-                    float2 uv = abs(normalWS.x) > abs(normalWS.z) ? input.groundWS.zy : input.groundWS.xy;
-                    float3 rock = SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, uv * _RockScale).rgb * _RockColor.rgb;
+                    bool xSide = abs(normalWS.x) > abs(normalWS.z);
+                    float2 uv = xSide ? rockPosition.zy : rockPosition.xy;
+                    float2 dx = xSide ? rockDx.zy : rockDx.xy;
+                    float2 dy = xSide ? rockDy.zy : rockDy.xy;
+                    float3 rock = SampleRavineRock(TEXTURE2D_ARGS(_RockTex, sampler_RockTex), uv, dx, dy) * _RockColor.rgb;
                     albedo = lerp(albedo, rock, rockMask);
                 }
 
