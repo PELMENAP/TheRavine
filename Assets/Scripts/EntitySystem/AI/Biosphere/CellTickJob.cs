@@ -1,0 +1,327 @@
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Jobs;
+using Unity.Mathematics;
+
+namespace TheRavine.EntitySystem.Biosphere
+{
+    public struct SeedRequest
+    {
+        public int   Pos;
+        public float Energy;
+    }
+
+    public struct FruitRequest
+    {
+        public int   Pos;
+        public float Energy;
+    }
+
+    public static class CellTally
+    {
+        public const int Count = 0;
+        public const int Births = 1;
+        public const int Deaths = 2;
+        public const int Fruits = 3;
+        public const int Seeded = 4;
+        public const int CounterLength = 8;
+
+        public const int Soil = 0;
+        public const int Yield = 1;
+        public const int Basal = 2;
+        public const int Division = 3;
+        public const int FruitCost = 4;
+        public const int Death = 5;
+        public const int Seed = 6;
+        public const int Energy = 7;
+        public const int Mass = 8;
+        public const int SumLength = 12;
+    }
+
+    [BurstCompile(FloatMode = FloatMode.Fast)]
+    public struct CellTickJob : IJob
+    {
+        public const int ChunkSide  = TheRavine.Generator.MapGenerator.mapChunkSize;
+        public const int ChunkShift = 6;
+        public const int ChunkCells = ChunkSide * ChunkSide;
+        private const int ChunkCheck = 1 / (ChunkSide == 1 << ChunkShift ? 1 : 0);
+
+        public ChemistryView Chem;
+        public BiosphereParams P;
+        public float Dt;
+        public float SoilBudget;
+        public uint  Seed;
+        public int   FieldSide;
+        public int   FieldShift;
+        public int   SeedCount;
+
+        public NativeArray<float> Field;
+        public NativeArray<int>   Pos;
+        public NativeArray<float> Energy;
+        public NativeArray<float> Timer;
+        public NativeArray<float> FruitTimer;
+        public NativeArray<int>   Type;
+        public NativeArray<CellGene> Genes;
+        public NativeArray<float> Content;
+        public NativeArray<short> Occupancy;
+        [ReadOnly] public NativeArray<byte> Land;
+        [ReadOnly] public NativeArray<SeedRequest> Seeds;
+        [ReadOnly] public NativeArray<CellGene> Founder;
+        public NativeArray<FruitRequest> Fruit;
+        public NativeArray<int>   Counters;
+        public NativeArray<float> Sums;
+
+        public void Execute()
+        {
+            var rng = new Random(Seed | 1u);
+            ApplySeeds();
+
+            float soil = SoilBudget;
+            int i = 0;
+            while (i < Counters[CellTally.Count])
+            {
+                if (Step(i, ref soil, ref rng)) i++;
+            }
+
+            Finish();
+        }
+
+        private void ApplySeeds()
+        {
+            int genome = CellProgram.GenomeSize;
+            int capacity = Pos.Length;
+            for (int k = 0; k < SeedCount; k++)
+            {
+                int c = Counters[CellTally.Count];
+                if (c >= capacity) break;
+
+                SeedRequest req = Seeds[k];
+                if ((uint)req.Pos >= (uint)ChunkCells || Land[req.Pos] == 0 || Occupancy[req.Pos] != 0) continue;
+
+                Pos[c] = req.Pos;
+                Energy[c] = req.Energy;
+                Timer[c] = 0f;
+                FruitTimer[c] = 0f;
+                Type[c] = 0;
+                for (int g = 0; g < genome; g++) Genes[c * genome + g] = Founder[g];
+                for (int s = 0; s < Chem.Substances; s++) Content[c * Chem.Substances + s] = 0f;
+                Occupancy[req.Pos] = (short)(c + 1);
+                Counters[CellTally.Count] = c + 1;
+                Counters[CellTally.Seeded]++;
+                Sums[CellTally.Seed] += req.Energy;
+            }
+        }
+
+        private bool Step(int i, ref float soil, ref Random rng)
+        {
+            int S = Chem.Substances;
+            int channels = Chem.Channels;
+            int p = Pos[i];
+            int fieldCell = ((p >> ChunkShift) >> FieldShift) * FieldSide + ((p & (ChunkSide - 1)) >> FieldShift);
+            int fo = fieldCell * channels;
+            int co = i * S;
+
+            Timer[i] += Dt;
+
+            var sense = default(CellSense);
+            for (int m = 0; m < Chem.Morphogens; m++) sense.Morphogen[m] = Field[fo + S + m];
+            sense.Energy = Energy[i] / P.EnergyMax;
+            sense.Timer = Timer[i];
+
+            CellDecision d = CellProgram.Step(Genes, i * CellProgram.GenomeSize, in sense, Chem.Morphogens, Chem.Types.Length);
+            Type[i] = d.Type;
+            CellTypeDef td = Chem.Types[d.Type];
+
+            float uptake = math.saturate(P.UptakeRate * td.UptakeMul * Dt);
+            for (int s = 0; s < S; s++)
+            {
+                float avail = Field[fo + s];
+                float room = math.max(P.ContentCapacity - Content[co + s], 0f);
+                float take = math.min(avail * uptake, room);
+                Field[fo + s] = avail - take;
+                Content[co + s] += take;
+            }
+
+            float gain = ChemistryMath.React(in Chem, Content, co, Dt, true, P.ReactionMinExtent);
+            Sums[CellTally.Yield] += Credit(i, gain);
+
+            float intake = math.min(math.min(P.SoilUptake * td.UptakeMul * Dt, soil), math.max(P.EnergyMax - Energy[i], 0f));
+            if (intake > 0f)
+            {
+                Energy[i] += intake;
+                soil -= intake;
+                Sums[CellTally.Soil] += intake;
+            }
+
+            float paid = math.min(Energy[i], P.BasalDrain * td.DrainMul * Dt);
+            Energy[i] -= paid;
+            Sums[CellTally.Basal] += paid;
+            if (!(Energy[i] > 0f))
+            {
+                Remove(i, fo);
+                return false;
+            }
+
+            float excrete = math.saturate(P.ExcretionRate * Dt);
+            for (int s = 0; s < S; s++)
+            {
+                float outflow = Content[co + s] * excrete;
+                Content[co + s] -= outflow;
+                Field[fo + s] += outflow;
+            }
+
+            for (int m = 0; m < Chem.Morphogens; m++)
+            {
+                float amount = d.Produce[m] * Dt;
+                float cost = amount * P.MorphogenCost;
+                if (!(amount > 0f) || Energy[i] < cost) continue;
+                Energy[i] -= cost;
+                Sums[CellTally.Basal] += cost;
+                Field[fo + S + m] += amount;
+            }
+
+            if (td.FruitEnergy > 0f && td.FruitInterval > 0f)
+            {
+                FruitTimer[i] += Dt;
+                int fruits = Counters[CellTally.Fruits];
+                if (FruitTimer[i] >= td.FruitInterval && Energy[i] >= td.FruitEnergy && fruits < Fruit.Length)
+                {
+                    Energy[i] -= td.FruitEnergy;
+                    Sums[CellTally.FruitCost] += td.FruitEnergy;
+                    Fruit[fruits] = new FruitRequest { Pos = p, Energy = td.FruitEnergy };
+                    Counters[CellTally.Fruits] = fruits + 1;
+                    FruitTimer[i] = 0f;
+                }
+            }
+
+            if (d.Apoptosis)
+            {
+                Remove(i, fo);
+                return false;
+            }
+
+            if (d.Divide && Energy[i] >= P.DivideEnergy && Counters[CellTally.Count] < Pos.Length && TryFindFree(p, ref rng, out int free))
+                Divide(i, free, ref rng);
+
+            return true;
+        }
+
+        private float Credit(int i, float delta)
+        {
+            float next = math.clamp(Energy[i] + delta, 0f, P.EnergyMax);
+            float applied = next - Energy[i];
+            Energy[i] = next;
+            return applied;
+        }
+
+        private bool TryFindFree(int p, ref Random rng, out int free)
+        {
+            int lz = p >> ChunkShift;
+            int lx = p & (ChunkSide - 1);
+            int start = rng.NextInt(8);
+            for (int k = 0; k < 8; k++)
+            {
+                int dir = (start + k) & 7;
+                int idx = dir < 4 ? dir : dir + 1;
+                int x = lx + idx % 3 - 1;
+                int z = lz + idx / 3 - 1;
+                if ((uint)x >= (uint)ChunkSide || (uint)z >= (uint)ChunkSide) continue;
+
+                int cell = z * ChunkSide + x;
+                if (Land[cell] == 0 || Occupancy[cell] != 0) continue;
+                free = cell;
+                return true;
+            }
+            free = 0;
+            return false;
+        }
+
+        private void Divide(int i, int free, ref Random rng)
+        {
+            int S = Chem.Substances;
+            int genome = CellProgram.GenomeSize;
+            int c = Counters[CellTally.Count];
+
+            Energy[i] -= P.DivideCost;
+            Sums[CellTally.Division] += P.DivideCost;
+            float share = Energy[i] * P.DivideChildShare;
+            Energy[i] -= share;
+            Energy[c] = share;
+
+            Pos[c] = free;
+            Occupancy[free] = (short)(c + 1);
+            Timer[i] = 0f;
+            Timer[c] = 0f;
+            FruitTimer[c] = 0f;
+            Type[c] = Type[i];
+
+            for (int s = 0; s < S; s++)
+            {
+                float h = Content[i * S + s] * P.DivideChildShare;
+                Content[i * S + s] -= h;
+                Content[c * S + s] = h;
+            }
+
+            for (int g = 0; g < genome; g++)
+            {
+                CellGene gene = Genes[i * genome + g];
+                if (rng.NextFloat() < P.MutationChance)
+                {
+                    gene.threshold += (math.abs(gene.threshold) + P.MutationSigma) * rng.NextFloat(-1f, 1f) * P.MutationSigma;
+                    gene.rate = math.max(0f, gene.rate * (1f + rng.NextFloat(-1f, 1f) * P.MutationSigma));
+                }
+                Genes[c * genome + g] = gene;
+            }
+
+            Counters[CellTally.Count] = c + 1;
+            Counters[CellTally.Births]++;
+        }
+
+        private void Remove(int i, int fo)
+        {
+            int S = Chem.Substances;
+            int genome = CellProgram.GenomeSize;
+
+            for (int s = 0; s < S; s++) Field[fo + s] += Content[i * S + s];
+            Sums[CellTally.Death] += math.max(Energy[i], 0f);
+            Occupancy[Pos[i]] = 0;
+
+            int last = Counters[CellTally.Count] - 1;
+            if (i != last)
+            {
+                Pos[i] = Pos[last];
+                Energy[i] = Energy[last];
+                Timer[i] = Timer[last];
+                FruitTimer[i] = FruitTimer[last];
+                Type[i] = Type[last];
+                for (int g = 0; g < genome; g++) Genes[i * genome + g] = Genes[last * genome + g];
+                for (int s = 0; s < S; s++) Content[i * S + s] = Content[last * S + s];
+                Occupancy[Pos[i]] = (short)(i + 1);
+            }
+
+            Counters[CellTally.Count] = last;
+            Counters[CellTally.Deaths]++;
+        }
+
+        private void Finish()
+        {
+            int S = Chem.Substances;
+            int count = Counters[CellTally.Count];
+            float energy = 0f;
+            float4 mass = float4.zero;
+
+            for (int i = 0; i < count; i++)
+            {
+                energy += Energy[i];
+                mass += ChemistryMath.ElementMass(in Chem, Content, i * S);
+            }
+
+            int channels = Chem.Channels;
+            int cells = FieldSide * FieldSide;
+            for (int c = 0; c < cells; c++) mass += ChemistryMath.ElementMass(in Chem, Field, c * channels);
+
+            Sums[CellTally.Energy] = energy;
+            for (int e = 0; e < 4; e++) Sums[CellTally.Mass + e] = mass[e];
+        }
+    }
+}

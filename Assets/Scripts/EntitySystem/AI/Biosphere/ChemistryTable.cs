@@ -101,7 +101,7 @@ namespace TheRavine.EntitySystem.Biosphere
             for (int s = 0; s < _substances; s++)
             {
                 var def = substances[s];
-                _composition[s] = math.max(def.composition, 0);
+                _composition[s] = math.max(def.composition, int4.zero);
                 _diffusion[s]   = math.max(def.diffusion, 0f);
                 _reference[s]   = math.max(def.reference, 0f);
                 _exchange[s]    = math.max(def.exchange, 0f);

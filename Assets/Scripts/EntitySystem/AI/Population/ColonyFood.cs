@@ -70,7 +70,7 @@ public sealed class ColonyFood
             return;
         }
         _biosphere ??= new BiosphereSystem(SimulationRules.Active);
-        _biosphere.Tick(dt, _index);
+        _biosphere.Tick(dt, _index, _ledger, _maxFood);
     }
 
     public void DropCorpse(EntityModel model, DeathCause cause)

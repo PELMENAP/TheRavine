@@ -2,7 +2,7 @@
 
 Root: `Assets/Scripts/EntitySystem/AI/`. Assembly: `EntitySystem`. Rules for this folder: `Assets/Scripts/EntitySystem/AI/CLAUDE.md`.
 Tests: `Assets/Tests/EditMode/` — `BrainAllocationTests`, `BrainLearningTests`, `BrainArchitectureVersionTests`, `SnapshotVersionTests`,
-`SoaSwapBackTests`, `TickWindowBudgetTests`, `DecisionRingTests`, `ColonyRegistryTests`, `EntitySpatialGridSurveyTests`, `SurveySystemTests`, `AgentSnapshotCodecTests`, `RulesDefaultsTests`,
+`SoaSwapBackTests`, `ChemistryTests`, `CellTests`, `TickWindowBudgetTests`, `DecisionRingTests`, `ColonyRegistryTests`, `EntitySpatialGridSurveyTests`, `SurveySystemTests`, `AgentSnapshotCodecTests`, `RulesDefaultsTests`,
 `ExperimentArmTests`, `StressTests`, `SocialReliefTests`, `HelpLogTests`, `SignalMaskTests`, `AnomalyDetectorTests`, `ExperimentScenarioTests`, `EvolutionDynamicsTests`, `LtcNeuronTests`, `NoveltyProgressTests`, `PredispositionTests`, `ReservoirMemoryCapacityTests`, `NestSiteScoreTests`, `FamiliarityTests`, `CuriositySurplusTests`, `StartleTests`, `FoodLookupAllocationTests`, `PredatorPressureTests`, `SkillGraphTests`, `SkillGraphAgentTests`.
 
 Tick order and hot methods: `docs/map/HOT_PATHS.md`. Existing structures to reuse: `docs/OPTIMIZATION.md` section 13.
@@ -178,6 +178,7 @@ All are indexed by `EntityModel.ManagerIndex` and expose `RemoveSwapBack`. The r
 - `BehaviourMotifLog` (flag `motifTopK` above 0, needs `simulationLogEnabled`): created by `EntityManager`, registered in the `ServiceLocator`; per-agent SoA by `ManagerIndex` (last two actions, buckets, 32-slot motif hash), fed from `EntityModel.NoteCommandStart`, written by `SimulationLog.Sample` to `behaviour_motifs_<stamp>.csv`.
 - `ColonyCanvas` (`Assets/Scripts/EntitySystem/AI/Debug/ColonyCanvas.cs`) and `ColonyCanvasView` (IMGUI window, off by default, component next to `SimulationDebugDashboard`): observer view of each civil colony, a 100×100 RGBA image rebuilt in `SimulationLog.Sample` only while the view is open or `canvasExportEnabled` is on (`ColonyCanvas.IsActive`); nothing runs otherwise. Inputs: `ColonySpeechTables` window counts, `ColonyStats` (`ActionsStarted`, `GoalsStarted`, `ActionBigrams`, `GoalPhase`, filled in `EntityModel.NoteCommandStart`) and `NestState` fields. Layout and numbers: `docs/simulation_log.md`. Nothing in the world reads it.
 - Log columns: `docs/simulation_log.md`. Action and property audits: `docs/audit/action_census.md`, `docs/audit/property_system_matrix.md`.
+- Biosphere (chemistry field and cell organisms, flag `biosphereEnabled`, off by default): `docs/map/biosphere.md`. `EnergyLedger` has seven `Cell*` flows and `StockCells`; `ChunkFoodIndex` has `CopyChunkKeys`, `FillLandMask`, `DrawSoil`, `TryAddFruit`, `FruitEaten`; `ColonyFood.Tick` drives it.
 - Laws that change rule axes at run time (codex): `docs/map/codex.md`; `EnergyFlows.Codex` is the outflow of spent votes.
 - Rules are partial files `SimulationRules.<Area>.cs` in `Assets/Scripts/EntitySystem/AI/Rules/`; the asset is `Assets/Scripts/EntitySystem/AI/SimulationRules.asset`.
 

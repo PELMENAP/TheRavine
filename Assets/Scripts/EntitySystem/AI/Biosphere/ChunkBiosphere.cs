@@ -1,5 +1,7 @@
 using System;
+using Unity.Collections;
 using Unity.Jobs;
+using Unity.Mathematics;
 
 namespace TheRavine.EntitySystem.Biosphere
 {
@@ -7,17 +9,124 @@ namespace TheRavine.EntitySystem.Biosphere
     {
         public readonly long Key;
         public readonly ChemistryField Field;
+        public readonly int Capacity;
+        public readonly int FieldShift;
+        public NativeArray<int>   Pos;
+        public NativeArray<float> Energy;
+        public NativeArray<float> Timer;
+        public NativeArray<float> FruitTimer;
+        public NativeArray<int>   Type;
+        public NativeArray<CellGene> Genes;
+        public NativeArray<float> Content;
+        public NativeArray<short> Occupancy;
+        public NativeArray<byte>  Land;
+        public NativeArray<SeedRequest> Seeds;
+        public NativeArray<FruitRequest> Fruit;
+        public NativeArray<int>   Counters;
+        public NativeArray<float> Sums;
         public int Stamp;
+        public int SeedCount;
 
-        public ChunkBiosphere(long key, int fieldSide, in ChemistryView view)
+        public int CellCount   => Counters[CellTally.Count];
+        public int Births      => Counters[CellTally.Births];
+        public int Deaths      => Counters[CellTally.Deaths];
+        public int FruitCount  => Counters[CellTally.Fruits];
+        public float EnergyStock => Sums[CellTally.Energy];
+
+        public ChunkBiosphere(long key, in BiosphereParams p, in ChemistryView view)
         {
-            Key   = key;
-            Field = new ChemistryField(fieldSide, in view);
+            Key        = key;
+            Capacity   = p.MaxCellsPerChunk;
+            FieldShift = math.tzcnt(CellTickJob.ChunkSide / p.FieldSide);
+            Field      = new ChemistryField(p.FieldSide, in view);
+
+            int substances = view.Substances;
+            Pos        = new NativeArray<int>(Capacity, Allocator.Persistent);
+            Energy     = new NativeArray<float>(Capacity, Allocator.Persistent);
+            Timer      = new NativeArray<float>(Capacity, Allocator.Persistent);
+            FruitTimer = new NativeArray<float>(Capacity, Allocator.Persistent);
+            Type       = new NativeArray<int>(Capacity, Allocator.Persistent);
+            Genes      = new NativeArray<CellGene>(Capacity * CellProgram.GenomeSize, Allocator.Persistent);
+            Content    = new NativeArray<float>(Capacity * substances, Allocator.Persistent);
+            Occupancy  = new NativeArray<short>(CellTickJob.ChunkCells, Allocator.Persistent);
+            Land       = new NativeArray<byte>(CellTickJob.ChunkCells, Allocator.Persistent);
+            Seeds      = new NativeArray<SeedRequest>(math.max(p.FoundersPerChunk, 1), Allocator.Persistent);
+            Fruit      = new NativeArray<FruitRequest>(math.max(p.FruitPerChunkTick, 1), Allocator.Persistent);
+            Counters   = new NativeArray<int>(CellTally.CounterLength, Allocator.Persistent);
+            Sums       = new NativeArray<float>(CellTally.SumLength, Allocator.Persistent);
         }
 
-        public JobHandle Schedule(in ChemistryView view, float dt, float minExtent, bool exchange, JobHandle dependency)
-            => Field.ScheduleStep(in view, dt, minExtent, exchange, dependency);
+        public bool QueueSeed(int pos, float energy)
+        {
+            if (SeedCount >= Seeds.Length) return false;
+            Seeds[SeedCount++] = new SeedRequest { Pos = pos, Energy = energy };
+            return true;
+        }
 
-        public void Dispose() => Field.Dispose();
+        public void FillLand(byte value)
+        {
+            for (int i = 0; i < Land.Length; i++) Land[i] = value;
+        }
+
+        public void ResetTick()
+        {
+            Counters[CellTally.Births] = 0;
+            Counters[CellTally.Deaths] = 0;
+            Counters[CellTally.Fruits] = 0;
+            Counters[CellTally.Seeded] = 0;
+            for (int i = 0; i < CellTally.Energy; i++) Sums[i] = 0f;
+        }
+
+        public JobHandle Schedule(in ChemistryView view, in BiosphereParams p, NativeArray<CellGene> founder,
+            float dt, float soilBudget, uint seed, JobHandle dependency)
+        {
+            ResetTick();
+            JobHandle h = new CellTickJob
+            {
+                Chem       = view,
+                P          = p,
+                Dt         = dt,
+                SoilBudget = soilBudget,
+                Seed       = seed,
+                FieldSide  = Field.Side,
+                FieldShift = FieldShift,
+                SeedCount  = SeedCount,
+                Field      = Field.Current,
+                Pos        = Pos,
+                Energy     = Energy,
+                Timer      = Timer,
+                FruitTimer = FruitTimer,
+                Type       = Type,
+                Genes      = Genes,
+                Content    = Content,
+                Occupancy  = Occupancy,
+                Land       = Land,
+                Seeds      = Seeds,
+                Founder    = founder,
+                Fruit      = Fruit,
+                Counters   = Counters,
+                Sums       = Sums
+            }.Schedule(dependency);
+            SeedCount = 0;
+            return Field.ScheduleStep(in view, dt, p.ReactionMinExtent, true, h);
+        }
+
+        public void Dispose()
+        {
+            Field.Dispose();
+            if (Pos.IsCreated)        Pos.Dispose();
+            if (Energy.IsCreated)     Energy.Dispose();
+            if (Timer.IsCreated)      Timer.Dispose();
+            if (FruitTimer.IsCreated) FruitTimer.Dispose();
+            if (Type.IsCreated)       Type.Dispose();
+            if (Genes.IsCreated)      Genes.Dispose();
+            if (Content.IsCreated)    Content.Dispose();
+            if (Occupancy.IsCreated)  Occupancy.Dispose();
+            if (Land.IsCreated)       Land.Dispose();
+            if (Seeds.IsCreated)      Seeds.Dispose();
+            if (Fruit.IsCreated)      Fruit.Dispose();
+            if (Counters.IsCreated)   Counters.Dispose();
+            if (Sums.IsCreated)       Sums.Dispose();
+        }
     }
 }

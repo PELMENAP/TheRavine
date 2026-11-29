@@ -243,7 +243,7 @@ public partial class EntityManager : MonoBehaviour
             if (SimulationRules.Active.SimulationLogEnabled && now >= _nextSimulationLogTime)
             {
                 _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Active.SystemFlagsLabel(), scenario, _anomalies);
-                _simulationLog.Sample(now, _colonies, _entities.Count, _ledger, _evolution, _speech, _descriptors, _entities, maxPopulation, _motifs, _canvas);
+                _simulationLog.Sample(now, _colonies, _entities.Count, _ledger, _evolution, _speech, _descriptors, _entities, maxPopulation, _motifs, _canvas, _food?.Biosphere, FoodIndex);
                 _nextSimulationLogTime = now + SimulationRules.Active.SimulationLogIntervalSeconds;
             }
             if (now >= _tickStartTime)
@@ -375,7 +375,7 @@ public partial class EntityManager : MonoBehaviour
         var index = FoodIndex;
         if (index != null) index.SumEnergy(out food, out corpses, out soil);
 
-        _ledger.Sample(body, nest, food, corpses, soil, _warmth.Total);
+        _ledger.Sample(body, nest, food, corpses, soil, _warmth.Total, _food?.Biosphere?.EnergyStock ?? 0f);
         _codex?.NoteEnergy(in _ledger.Last);
     }
 

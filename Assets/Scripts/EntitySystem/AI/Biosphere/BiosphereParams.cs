@@ -18,6 +18,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public float EnergyMax;
         public float DivideEnergy;
         public float DivideCost;
+        public float DivideChildShare;
         public float MutationChance;
         public float MutationSigma;
         public float FounderEnergy;

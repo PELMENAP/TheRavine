@@ -73,6 +73,7 @@ public sealed partial class SimulationRules
     [SerializeField] private float cellEnergyMax = 10f;
     [SerializeField] private float cellDivideEnergy = 4f;
     [SerializeField] private float cellDivideCost = 1f;
+    [SerializeField] private float cellDivideChildShare = 0.5f;
     [SerializeField] private float cellMutationChance = 0.2f;
     [SerializeField] private float cellMutationSigma = 0.1f;
     [SerializeField] private float cellFounderEnergy = 3f;
@@ -212,6 +213,7 @@ public sealed partial class SimulationRules
             EnergyMax         = math.max(cellEnergyMax, 1e-3f),
             DivideEnergy      = math.max(cellDivideEnergy, 0f),
             DivideCost        = math.clamp(cellDivideCost, 0f, math.max(cellDivideEnergy, 0f)),
+            DivideChildShare  = math.saturate(cellDivideChildShare),
             MutationChance    = math.saturate(cellMutationChance),
             MutationSigma     = math.max(cellMutationSigma, 0f),
             FounderEnergy     = math.max(cellFounderEnergy, 0f),

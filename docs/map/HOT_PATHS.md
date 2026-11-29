@@ -94,6 +94,19 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 | Fire rendering | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireView.cs` | `Render`, `Rebuild`, `UpdateLights` |
 | Chunk jobs | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/` | Burst jobs; budgeted by `FrameBudget`, not per frame |
 
+## Biosphere
+
+Behind `biosphereEnabled`; driven from `ColonyFood.Tick` every `ecologyTickInterval`, not per agent. Zero allocation in the tick: Burst jobs over preallocated `NativeArray`s, no `List`, no LINQ, no closures.
+
+| Area | File | Hot methods |
+|---|---|---|
+| Driver | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | `Tick`, `Collect`, `SyncChunks` (chunk entry and exit only allocate); marker `BiosphereSystem.Tick` |
+| Cells | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs`, `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | whole files |
+| Chemistry | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs`, `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryMath.cs`, `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryField.cs` | whole files |
+| Food index | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `DrawSoil`, `TryAddFruit`, `CopyChunkKeys`; the fruit count in `TryClaim` |
+
+Allocation test: `CellTests.SchedulingTheChunkTickAllocatesNothing`.
+
 ## Rendering
 
 `FarObjectRenderer`, `GrassSystem`, `EndlessTerrain`, `EndlessLiquids`, `RavineBackdrop`: per-frame `Tick` and `Render`. Shader properties by cached id only.

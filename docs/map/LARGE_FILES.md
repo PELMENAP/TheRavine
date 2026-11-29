@@ -9,9 +9,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 1887 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.cs` | 1533 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1411 |
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1296 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1331 |
+| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1163 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.cs` | 1121 |
-| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1100 |
 | `Assets/Scripts/EntitySystem/Entityes/Player/PlayerController.cs` | 1014 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 815 |
@@ -267,47 +267,119 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 8–1296 class SimulationLog
-  - 183 SimulationLog
-  - 212 NoteTick
-  - 224 Sample
-  - 421 WriteWorldOnly
-  - 463 IsNight
-  - 471 Fill
-  - 522 WriteColonyDiagnostics
-  - 541 WriteWorldDiagnostics
-  - 580 WritePlanKinds
-  - 585 WriteFeedFails
-  - 590 WritePredisposition
-  - 608 WriteSaturation
-  - 633 WriteSpeechMetrics
-  - 643 WriteAttackFails
-  - 650 WriteCommon
-  - 699 WriteComma
-  - 701 WriteNext
-  - 707 WriteInt
-  - 709 WriteFloat
-  - 711 BuildHeader
-  - 787 WriteInteractions
-  - 796 WriteCodex
-  - 829 WriteBirthFailures
-  - 834 WriteTraining
-  - 850 SampleStress
-  - 874 WriteStress
-  - 923 WriteBaseline
-  - 975 WriteStressWindow
-  - 1001 SampleHelp
-  - 1019 WriteSocialWindow
-  - 1054 WriteRunSidecar
-  - 1123 JsonText
-  - 1141 CasteName
-  - 1143 SampleStage3
-  - 1174 WriteStage3
-  - 1224 WriteLineage
-  - 1246 WriteConflictWorld
-  - 1265 AddConflict
-  - 1272 SnakeCase
-  - 1284 Dispose
+- 9–1331 class SimulationLog
+  - 186 SimulationLog
+  - 215 NoteTick
+  - 227 Sample
+  - 426 WriteWorldOnly
+  - 468 IsNight
+  - 476 Fill
+  - 527 WriteColonyDiagnostics
+  - 546 WriteWorldDiagnostics
+  - 585 WritePlanKinds
+  - 590 WriteFeedFails
+  - 595 WritePredisposition
+  - 613 WriteSaturation
+  - 638 WriteSpeechMetrics
+  - 648 WriteAttackFails
+  - 655 WriteCommon
+  - 704 WriteComma
+  - 706 WriteNext
+  - 712 WriteInt
+  - 714 WriteFloat
+  - 716 BuildHeader
+  - 796 WriteInteractions
+  - 805 WriteCodex
+  - 838 WriteBirthFailures
+  - 843 WriteTraining
+  - 859 SampleStress
+  - 883 WriteStress
+  - 932 WriteBaseline
+  - 984 WriteStressWindow
+  - 1010 SampleHelp
+  - 1028 WriteSocialWindow
+  - 1063 WriteRunSidecar
+  - 1132 JsonText
+  - 1150 CasteName
+  - 1152 SampleStage3
+  - 1183 WriteStage3
+  - 1233 WriteLineage
+  - 1255 WriteBiosphere
+  - 1281 WriteConflictWorld
+  - 1300 AddConflict
+  - 1307 SnakeCase
+  - 1319 Dispose
+
+## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
+
+- 10–13 interface IFoodReceiver
+- 15–21 struct ViralPayload
+- 23–28 struct FoodTraits
+- 30–37 struct FoodClaim
+- 39–64 struct CorpseBite
+  - 46 CorpseBite
+  - 54 Plan
+- 66–1163 class ChunkFoodIndex
+  - 92 ChunkFoodIndex
+  - 98 FoodByKind
+  - 104 BuildFoodTable
+  - 121 FoodInfoOf
+  - 165 RentChunk
+  - 171 ReturnChunk
+  - 198 CellCenter
+  - 202 CellOf
+  - 205 ReturnToSoil
+  - 218 CopyChunkKeys
+  - 226 Resolve
+  - 312 ReleaseCell
+  - 323 ReleaseChunkState
+  - 343 PruneUnloaded
+  - 368 EnsureKeyBuffer
+  - 375 TryFindNearestFood
+  - 457 TryLocate
+  - 475 TryGetKind
+  - 483 TryGetTraits
+  - 493 NutritionOf
+  - 503 TryClaim
+  - 542 BiteMeat
+  - 569 TryTakePayload
+  - 571 DropPayload
+  - 576 RemoveAt
+  - 604 AddAt
+  - 635 InfectNearby
+  - 672 TryAddCorpse
+  - 714 SetFoodZones
+  - 720 TickEcology
+  - 816 FillLandMask
+  - 832 DrawSoil
+  - 841 ChunkCenter
+  - 845 TryAddFruit
+  - 870 TryGetSoil
+  - 885 NestScarcity
+  - 908 RollKind
+  - 917 ComputeFertility
+  - 925 SpoilToSoil
+  - 933 WiltPlants
+  - 967 AgeFood
+  - 994 SumEnergy
+  - 1001 SumEnergyScan
+  - 1035 SetMeat
+  - 1041 RemoveMeat
+  - 1046 AddFood
+  - 1052 AddSoil
+  - 1058 TryFoodKind
+  - 1068 ScanFood
+  - 1085 TickMeat
+  - 1117 RemoveSpoiledCorpse
+  - 1125 MarkUnreachable
+  - 1127 ExpireUnreachable
+  - 1138 FindClaim
+  - 1145 AddClaim
+  - 1151 RemoveClaimAt
+  - 1158 ExpireClaims
+  - 127–160 class FoodChunk
+    - 144 Reset
+  - 181–186 struct LargeClaim
 
 ## `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.cs`
 
@@ -373,73 +445,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1102 MatchesArchitecture
   - 1114 SizesMatch
   - 9–9 enum Goal
-
-## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
-
-- 9–12 interface IFoodReceiver
-- 14–20 struct ViralPayload
-- 22–27 struct FoodTraits
-- 29–36 struct FoodClaim
-- 38–63 struct CorpseBite
-  - 45 CorpseBite
-  - 53 Plan
-- 65–1100 class ChunkFoodIndex
-  - 88 ChunkFoodIndex
-  - 94 FoodByKind
-  - 100 BuildFoodTable
-  - 117 FoodInfoOf
-  - 161 RentChunk
-  - 167 ReturnChunk
-  - 194 CellCenter
-  - 198 CellOf
-  - 201 ReturnToSoil
-  - 214 CopyChunkKeys
-  - 222 Resolve
-  - 308 ReleaseCell
-  - 318 ReleaseChunkState
-  - 338 PruneUnloaded
-  - 363 EnsureKeyBuffer
-  - 370 TryFindNearestFood
-  - 452 TryLocate
-  - 470 TryGetKind
-  - 478 TryGetTraits
-  - 488 NutritionOf
-  - 498 TryClaim
-  - 534 BiteMeat
-  - 561 TryTakePayload
-  - 563 DropPayload
-  - 568 RemoveAt
-  - 595 AddAt
-  - 626 InfectNearby
-  - 663 TryAddCorpse
-  - 705 SetFoodZones
-  - 711 TickEcology
-  - 807 TryGetSoil
-  - 822 NestScarcity
-  - 845 RollKind
-  - 854 ComputeFertility
-  - 862 SpoilToSoil
-  - 870 WiltPlants
-  - 904 AgeFood
-  - 931 SumEnergy
-  - 938 SumEnergyScan
-  - 972 SetMeat
-  - 978 RemoveMeat
-  - 983 AddFood
-  - 989 AddSoil
-  - 995 TryFoodKind
-  - 1005 ScanFood
-  - 1022 TickMeat
-  - 1054 RemoveSpoiledCorpse
-  - 1062 MarkUnreachable
-  - 1064 ExpireUnreachable
-  - 1075 FindClaim
-  - 1082 AddClaim
-  - 1088 RemoveClaimAt
-  - 1095 ExpireClaims
-  - 123–156 class FoodChunk
-    - 140 Reset
-  - 177–182 struct LargeClaim
 
 ## `Assets/Scripts/EntitySystem/Entityes/Player/PlayerController.cs`
 
