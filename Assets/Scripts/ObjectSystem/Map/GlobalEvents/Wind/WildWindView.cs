@@ -16,6 +16,7 @@ namespace TheRavine.Generator
         [Min(0.5f)] public float perception = 3f;
         [Min(0f)] public float viewDistance = 800f;
         [Min(0.001f)] public float maxDeltaTime = 0.033f;
+        [Range(0f, 1f)] public float flockConcentration = 0.15f;
         [Min(0f)] public float trail = 0.5f;
         public BoidFlockWeights weights = new()
         {
@@ -133,7 +134,10 @@ namespace TheRavine.Generator
             if (dt > 0f) _frame++;
 
             ComputeShader compute = _settings.compute;
-            BoidFlockGpu.ApplyWeights(compute, in _settings.weights);
+            BoidFlockWeights weights = _settings.weights;
+            weights.cohesion *= _settings.flockConcentration;
+            weights.target *= _settings.flockConcentration;
+            BoidFlockGpu.ApplyWeights(compute, in weights);
             BoidFlockGpu.ClearInteraction(compute);
 
             float3 eye = camera.transform.position;
@@ -145,7 +149,10 @@ namespace TheRavine.Generator
                 float3 center = _wind.GustPosition(g);
                 if (math.distancesq(center, eye) > range2) continue;
 
-                BoidFlockGpu.ApplyFrame(compute, dt, time, _frame, Vector3.zero, (Vector3)(-_wind.GustVelocity(g) * _settings.trail));
+                float3 gustVelocity = _wind.GustVelocity(g);
+                float trailSpeed = math.min(math.length(gustVelocity), math.max(0f, weights.speedRange.x));
+                float3 trail = -math.normalizesafe(gustVelocity) * (trailSpeed * _settings.trail);
+                BoidFlockGpu.ApplyFrame(compute, dt, time, _frame, Vector3.zero, (Vector3)trail);
                 _flocks[g].Dispatch();
 
                 MaterialPropertyBlock block = _props[g];

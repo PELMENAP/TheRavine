@@ -81,6 +81,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `DayCycle.ApplyVisuals` multiplies sun intensity by `1 - SkyCover.Value * cloudDim`; `FogCycle.Apply` multiplies density by `1 + SkyCover.Rain * fogBoost`.
 - `DayCycle` publishes its phase and sun light to `WorldDayPhase.Value` and `WorldDayPhase.Sun` (`Assets/Scripts/Core/WorldDayPhase.cs`).
 - `WeatherEvent` and `WeatherView` read them, because `ObjectSystem` cannot see `DayCycle` (Netcode).
+- `DayCycle` publishes the skybox night blend to the backdrop shader as `_WorldNightBlend`.
 
 ## Input
 

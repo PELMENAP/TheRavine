@@ -16,6 +16,9 @@ namespace TheRavine.Generator
         [Min(1)] public int gustCount = 24;
         [Min(0.1f)] public float gustRadius = 40f;
         [Min(0f)] public float gustSpeed = 30f;
+        [Min(0f)] public float patrolSpeed = 12f;
+        [Min(0f)] public float wallClearance = 48f;
+        [Min(0f)] public float pursuitRadius = 140f;
         [Min(0f)] public float driftScale = 1f;
         [Min(0f)] public float lostTargetSeconds = 3f;
         [Min(1)] public int reportCapacity = 256;
@@ -31,6 +34,9 @@ namespace TheRavine.Generator
             stepInterval = Mathf.Max(stepInterval, 0.02f);
             gustCount = Mathf.Max(gustCount, 1);
             gustRadius = Mathf.Max(gustRadius, 0.1f);
+            patrolSpeed = Mathf.Max(patrolSpeed, 0f);
+            wallClearance = Mathf.Max(wallClearance, 0f);
+            pursuitRadius = Mathf.Max(pursuitRadius, 0f);
             reportCapacity = Mathf.Max(reportCapacity, 1);
         }
     }

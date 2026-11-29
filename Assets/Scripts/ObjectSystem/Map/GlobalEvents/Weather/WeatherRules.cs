@@ -26,6 +26,7 @@ namespace TheRavine.Generator
         [Min(0f)] public float spawnMargin = 128f;
 
         [Header("Cells")]
+        [Min(0.25f)] public float rainCloudSize = 1.75f;
         [Min(1f)] public float radiusMin = 140f;
         [Min(1f)] public float radiusMax = 420f;
         [Min(1f)] public float lifeMin = 45f;
@@ -80,6 +81,7 @@ namespace TheRavine.Generator
             mapSide = Mathf.Max(mapSide, 8);
             texelSize = Mathf.Max(texelSize, 1f);
             heatWidth = Mathf.Clamp(heatWidth, 0.02f, 0.5f);
+            rainCloudSize = Mathf.Max(rainCloudSize, 0.25f);
             radiusMin = Mathf.Max(radiusMin, 1f);
             radiusMax = Mathf.Max(radiusMax, radiusMin);
             lifeMin = Mathf.Max(lifeMin, 1f);

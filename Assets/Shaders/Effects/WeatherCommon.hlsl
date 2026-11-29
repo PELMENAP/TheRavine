@@ -10,6 +10,7 @@ float4 _WeatherRect;
 float4 _WeatherWind;
 float  _LightningFlash;
 float4 _WeatherShadow;
+float4 _WeatherSunDirection;
 TEXTURE2D(_CloudShadowMap);
 SAMPLER(sampler_CloudShadowMap);
 float4 _CloudShadowRect;
@@ -53,16 +54,30 @@ WeatherSample SampleWeather(float3 positionWS)
 
 float WeatherCloudShade(float3 positionWS)
 {
-    float3 toSun = _MainLightPosition.xyz;
-    float height = max(_WeatherShadow.y - positionWS.y, 0.0);
+    float3 toSun = _WeatherSunDirection.xyz;
+    float strength = saturate(_WeatherShadow.x) * _WeatherSunDirection.w * smoothstep(0.05, 0.2, toSun.y);
+    float height = _WeatherShadow.y - positionWS.y;
+    if (strength <= 0.0 || height <= 0.0) return 1.0;
     float2 at = positionWS.xz + toSun.xz / max(toSun.y, 0.15) * height;
-    if (_CloudShadowRect.z <= 0.0)
-        return 1.0 - saturate(SampleWeather(float3(at.x, positionWS.y, at.y)).cloud * _WeatherShadow.x);
+    float density = 0.0;
+    float bakedWeight = 0.0;
+    UNITY_BRANCH
+    if (_CloudShadowRect.z > 0.0)
+    {
+        float2 uv = (at - _CloudShadowRect.xy) / _CloudShadowRect.z;
+        float2 edge = saturate(min(uv, 1.0 - uv) * 12.0);
+        bakedWeight = edge.x * edge.y;
+        if (bakedWeight > 0.0)
+            density = SAMPLE_TEXTURE2D_LOD(_CloudShadowMap, sampler_CloudShadowMap, uv, 0.0).r;
+    }
 
-    float2 uv = (at - _CloudShadowRect.xy) / _CloudShadowRect.z;
-    float2 edge = saturate(min(uv, 1.0 - uv) * 12.0);
-    float density = SAMPLE_TEXTURE2D_LOD(_CloudShadowMap, sampler_CloudShadowMap, uv, 0.0).r * (edge.x * edge.y);
-    return 1.0 - saturate(density * _WeatherShadow.x);
+    UNITY_BRANCH
+    if (bakedWeight < 1.0)
+    {
+        float fallback = SampleWeather(float3(at.x, positionWS.y, at.y)).cloud;
+        density = lerp(fallback, density, bakedWeight);
+    }
+    return pow(saturate(1.0 - density * strength), max(_WeatherShadow.z, 1.0));
 }
 
 uint WeatherHashU(uint x)

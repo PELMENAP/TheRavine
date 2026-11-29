@@ -209,7 +209,7 @@ namespace TheRavine.Generator
                 float2 velocity = math.lerp(_velocity[i], target, relax);
                 float2 position = _position[i] + velocity * step;
                 float2 away = math.abs(position - center);
-                if (age >= _life[i] || math.max(away.x, away.y) > limit + _radius[i])
+                if (age >= _life[i] || math.max(away.x, away.y) > limit + _radius[i] * math.max(WeatherMath.GustReach, _rules.cloudSpread))
                 {
                     RemoveSwapBack(i);
                     continue;
@@ -260,7 +260,7 @@ namespace TheRavine.Generator
                 float charge = RavineRandom.RangeFloat(_rules.chargeMin, _rules.chargeMax) * WeatherMath.ChargeGrowth(_heat, winter, _rules);
                 float share = math.unlerp(_rules.moistureMin, _rules.moistureMax, moisture);
                 float life = WeatherMath.Life(share, RavineRandom.RangeFloat(), _rules);
-                Spawn(point, moisture, charge, RavineRandom.RangeFloat(_rules.radiusMin, _rules.radiusMax), life);
+                Spawn(point, moisture, charge, RavineRandom.RangeFloat(_rules.radiusMin, _rules.radiusMax) * _rules.rainCloudSize, life);
             }
         }
 

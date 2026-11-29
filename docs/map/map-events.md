@@ -50,14 +50,15 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 
 1. Created by `GlobalMapEvents` after `FireEvent` (`GlobalMapEvents.Add`); not created when `ravineWallHeight` is 0. State lives on the authority only.
 2. `Active`: the simulated square reaches the wall (`WildWindMath.Reaches`: window centre `|z|` plus `(NalReach + 0.5) * chunkSize` ≥ `halfWidth`); callers check it first.
-3. On activation the gusts are seeded on both walls at mid band; along x they wrap inside the simulated square.
+3. On activation the gusts are evenly spaced along both walls at different heights, with valley-side clearance. Patrol slots drift and wrap along x.
 4. A creature in the band calls `ReportCreature(position)` into a fixed buffer of `reportCapacity`; an overflowing report is dropped.
-5. Every `stepInterval`: a gust takes the nearest report as target and pursues it at `gustSpeed`, keeps a lost target for `lostTargetSeconds`,
-   otherwise drifts along x with `WindField` and returns to its wall; y stays in the band. The report buffer is cleared after the step.
+5. Every `stepInterval`: a gust can pursue a report on its wall within its patrol slot's local radius.
+   It returns to the moving slot when the report leaves that radius or expires. The report buffer is cleared after the step.
 6. `DamageAt(position)`: zero outside the band; inside, the sum over gusts of `damagePerSecond * Falloff(distance, gustRadius) * BandFade`.
 7. Agents: `EntityManager.ApplyWildWind` once per wind step after `ApplyFireHeat`: report, then `DamageAt * LastStep` with `DeathCause.Wind`.
    Players: `PlayerEntity.WindDamage` in the metabolism next to `BurnDamage`: report once per wind step, then `DamageAt * dt` with `DeathCause.Wind`.
 8. `WildWindView` reuses `Assets/Shaders/Boids/BoidsStep.compute` and `Assets/Shaders/Boids/BoidsRender.shader` through `BoidFlockGpu`, centred on the gust (`_Center`), time `SimulationClock`.
+   `flockConcentration` scales cohesion and centre attraction of the visual flock.
 
 ## Weather
 
@@ -65,8 +66,8 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 2. Every `stepInterval` of `SimulationClock`: cells drift with the `WindField` mean times `driftFactor` and age; dead or outside cells leave.
 3. Then spawn, strikes and `WeatherFieldJob`, in that order.
 4. Spawn rate per hour (`WeatherMath.SpawnRate`) = convective part (follows `Heat` of the `DayCycle` phase, zero in winter) plus stratiform part (not tied to the phase).
-5. Moisture and charge are drawn independently; only charge is scaled by `ChargeGrowth(heat)`.
-   Rain, thunderstorm and dry thunderstorm are not types; they come out of the two numbers and the heat.
+5. Moisture and charge are drawn independently. Charge scales with `ChargeGrowth(heat)`; together they determine storm type.
+   `rainCloudSize` multiplies natural cell radius, including its cloud, rain, shaft and gust footprint.
 6. The weather map: `side * side` texels of `texelSize`, world-anchored and toroidal around `MapGenerator.WindowCenter`. A slot stores its world key and resets wetness when the key changes.
 7. Map A: rain at the ground, cloud cover, charge, wetness. Map B: gust-front wind and pressure.
 8. `GroundRain` is moisture minus evaporation by heat and dryness: a hot dry cell rains into the air (virga).
@@ -101,20 +102,19 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 - `Assets/Resources/Weather/Rain.shader`: mesh-less drops wrapped in a box around the camera; a drop is kept by the local rain.
 - A second material with keyword `RAIN_SHAFT` draws one camera-facing shaft per cell; its bottom is lifted by the evaporation share.
 - `Assets/Resources/Weather/CloudLayer.shader` draws three world layers at Y = 1000, 2000 and 4000 by default. Rain shafts, lightning and storm shading use the lowest layer.
-- Fair Weather Cover controls background coverage. Cloud Clumping favors broad shapes on the two lower layers. The highest layer uses stretched, warped procedural noise.
+- Fair Weather Cover controls background coverage. Cloud Clumping favors broad shapes on the two lower layers. The highest layer combines two modestly stretched fields with different directions.
 - The cloud quads are drawn at the far depth (no depth output), so they show only over sky; their queue is before the backdrop, water and rain.
 - Noise comes from one tileable `R8` texture `_CloudNoise` (`CloudNoise.Create`), shared density code is `Assets/Shaders/Effects/CloudDensity.hlsl`.
-- Rotated noise layers break up the repeating lattice. Screen derivatives choose the mip for each noise frequency.
+- Visible and baked clouds share the broad warp and dense storm cores. Screen derivatives choose the mip for each noise frequency.
 - The two lower layers get volume from the sun-side taps: Beer absorption, powder, silver rim, dark thick cores and one view-parallax tap.
-- Rain and Shaft use the same shader with separate material settings. A blank Shaft field uses the Rain material as its source.
-- In the Editor, changes to the source materials reach their render copies during Play Mode.
+- Rain and Shaft share a shader. An empty Shaft field uses Rain as its source. The Editor refreshes render copies during Play Mode.
 - `LightningView` builds each bolt on the CPU (midpoint displacement, 2 to 3 branches, fixed segment budget) into one `GraphicsBuffer`.
 - `Assets/Resources/Weather/Lightning.shader` draws the bolt as ribbons with return strokes; one pooled point light follows the strokes.
 - `_LightningFlash` is read by the rain, cloud and sky (`Assets/Shaders/Skybox/Skybox.shader`) shaders.
-- `CloudShadowMap` bakes the lowest layer density into a small world-anchored `R8` render texture every `cloudShadowInterval` of `SimulationClock`.
-- Terrain and grass shaders darken the sun term by one read of it (`WeatherCloudShade`, shifted along the sun to the layer); without it they read the map cloud channel.
+- `CloudShadowMap` bakes the lowest layer into an anchored `R8` texture every `cloudShadowInterval` of `SimulationClock`.
+- Terrain and grass project the same sun direction as the bake. `cloudShadow` sets strength and `cloudShadowContrast` deepens it.
+- Terrain also reduces ambient lighting inside the shadow. The weather map supplies a fallback outside the baked footprint or when the bake is disabled.
 - `WeatherView` writes `SkyCover.Value` and `SkyCover.Rain`; `DayCycle.ApplyVisuals` dims the sun, `FogCycle.Apply` thickens the fog.
-- Time is `SimulationClock`: a pause freezes rain.
 
 ## Rendering
 

@@ -25,6 +25,7 @@ namespace TheRavine.Generator
         [Min(0f)] public float windSmoothing = 2f;
         [Min(100f)] public float cloudExtent = 5000f;
         [Range(0f, 1f)] public float cloudShadow = 0.55f;
+        [Range(1f, 4f)] public float cloudShadowContrast = 2.5f;
         [Min(0f)] public float skySmoothing = 1.5f;
         [Min(1f)] public float coverRadius = 250f;
         [Min(0f)] public float cloudShadowSize = 2048f;
@@ -48,6 +49,7 @@ namespace TheRavine.Generator
         private static readonly int RainTimeId  = Shader.PropertyToID("_RainTime");
         private static readonly int RainBoxId   = Shader.PropertyToID("_RainBox");
         private static readonly int ShaftsId    = Shader.PropertyToID("_RainShafts");
+        private static readonly int SunDirectionId = Shader.PropertyToID("_WeatherSunDirection");
         private static readonly int ShadowId    = Shader.PropertyToID("_WeatherShadow");
         private static readonly int CloudPlaneId = Shader.PropertyToID("_CloudPlane");
         private static readonly int CloudLayerId = Shader.PropertyToID("_CloudLayer");
@@ -228,7 +230,7 @@ namespace TheRavine.Generator
                     _ownedShafts, true, ref _shaftMaterialDirty);
 #endif
                 float3 eye = camera.transform.position;
-                Shader.SetGlobalVector(ShadowId, new Vector4(_settings.cloudShadow, _weather.Rules.cloudPlaneY, 0f, 0f));
+                Shader.SetGlobalVector(ShadowId, new Vector4(_settings.cloudShadow, _weather.Rules.cloudPlaneY, _settings.cloudShadowContrast, 0f));
                 if (_weather.Version != _version)
                 {
                     _version = _weather.Version;
@@ -346,6 +348,8 @@ namespace TheRavine.Generator
 
         private void UpdateShadowMap(float3 eye)
         {
+            bool hasSun = TryGetSunDirection(out float3 toSun);
+            Shader.SetGlobalVector(SunDirectionId, new Vector4(toSun.x, toSun.y, toSun.z, hasSun ? 1f : 0f));
             if (_shadowMap == null) return;
 
             var rules = _weather.Rules;
@@ -355,7 +359,6 @@ namespace TheRavine.Generator
                 return;
             }
 
-            bool hasSun = TryGetSunDirection(out float3 toSun);
             _shadowMap.Update(_cloudParams.material, rules, eye.xz, eye.y, toSun, hasSun);
         }
 
@@ -438,6 +441,7 @@ namespace TheRavine.Generator
             Shader.SetGlobalVector(RectId, Vector4.zero);
             Shader.SetGlobalVector(WindId, Vector4.zero);
             Shader.SetGlobalVector(ShadowId, Vector4.zero);
+            Shader.SetGlobalVector(SunDirectionId, Vector4.zero);
             SkyCover.Clear();
             Shader.SetGlobalTexture(MapId, Texture2D.blackTexture);
 

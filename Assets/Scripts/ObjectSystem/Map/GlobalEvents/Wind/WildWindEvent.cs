@@ -26,6 +26,8 @@ namespace TheRavine.Generator
         private WindField _wind;
         private WildWindView _view;
         private float _accumulator;
+        private float _patrolOrigin;
+        private float _patrolOffset;
         private bool _seeded;
         private bool _disposed;
 
@@ -114,6 +116,11 @@ namespace TheRavine.Generator
                 ? _wind.GetSampler((float)now, _windFallback)
                 : WindField.Constant(float2.zero, 0f, (float)now, _windFallback);
 
+            float cruise = _rules.patrolSpeed + sampler.Sample(center).x * _rules.driftScale;
+            float maxCruise = _rules.gustSpeed * 0.8f;
+            cruise = math.clamp(cruise, -maxCruise, maxCruise);
+            _patrolOffset = WildWindMath.WrapX(_patrolOffset + cruise * step, 0f, reach);
+
             new WildWindStepJob
             {
                 Position = _position,
@@ -122,12 +129,13 @@ namespace TheRavine.Generator
                 Lost = _lost,
                 Reports = _reports,
                 ReportCount = _reportCount,
-                Wind = sampler,
+                PatrolOrigin = _patrolOrigin + _patrolOffset,
+                WallClearance = _rules.wallClearance,
+                PursuitRadius = _rules.pursuitRadius,
                 Ravine = _ravine,
                 Bottom = _rules.bandBottom,
                 Top = math.max(_rules.bandTop, _rules.bandBottom),
                 Speed = _rules.gustSpeed,
-                Drift = _rules.driftScale,
                 LostSeconds = _rules.lostTargetSeconds,
                 Dt = step,
                 CenterX = center.x,
@@ -141,12 +149,13 @@ namespace TheRavine.Generator
 
         private void Seed(float centerX, float reach)
         {
-            float y = (_rules.bandBottom + math.max(_rules.bandTop, _rules.bandBottom)) * 0.5f;
+            _patrolOrigin = centerX;
+            _patrolOffset = 0f;
+            float top = math.max(_rules.bandTop, _rules.bandBottom);
             for (int g = 0; g < _count; g++)
             {
-                float side = (g & 1) == 0 ? 1f : -1f;
-                float x = centerX + reach * ((g + RavineRandom.RangeFloat()) * 2f / _count - 1f);
-                _position[g] = new float3(x, y, WildWindMath.WallZ(in _ravine, y, side));
+                _position[g] = WildWindMath.PatrolPosition(in _ravine, g, _count, _patrolOrigin, reach,
+                    _rules.bandBottom, top, _rules.wallClearance);
                 _velocity[g] = float3.zero;
                 _target[g] = _position[g];
                 _lost[g] = -1f;
@@ -183,12 +192,13 @@ namespace TheRavine.Generator
         public NativeArray<float> Lost;
         [ReadOnly] public NativeArray<float3> Reports;
         public int ReportCount;
-        public WindSampler Wind;
+        public float PatrolOrigin;
+        public float WallClearance;
+        public float PursuitRadius;
         public RavineProfile Ravine;
         public float Bottom;
         public float Top;
         public float Speed;
-        public float Drift;
         public float LostSeconds;
         public float Dt;
         public float CenterX;
@@ -199,13 +209,21 @@ namespace TheRavine.Generator
             for (int g = 0; g < Position.Length; g++)
             {
                 float3 p = Position[g];
-                float side = p.z >= 0f ? 1f : -1f;
+                p.x = WildWindMath.WrapX(p.x, CenterX, Reach);
+                float side = (g & 1) == 0 ? 1f : -1f;
+                float3 home = WildWindMath.PatrolPosition(in Ravine, g, Position.Length, PatrolOrigin, Reach, Bottom, Top, WallClearance);
+                home.x = WildWindMath.WrapX(home.x, CenterX, Reach);
+                int lanes = (Position.Length + 1 - (g & 1)) >> 1;
+                float localRadius = math.min(PursuitRadius, Reach * 0.8f / lanes);
+                float localRadiusSq = localRadius * localRadius;
 
                 int best = -1;
                 float bestD2 = float.MaxValue;
                 for (int r = 0; r < ReportCount; r++)
                 {
-                    float d2 = math.distancesq(Reports[r], p);
+                    float3 report = Reports[r];
+                    if (report.z * side <= 0f || math.distancesq(report, home) > localRadiusSq) continue;
+                    float d2 = math.distancesq(report, p);
                     if (d2 < bestD2) { bestD2 = d2; best = r; }
                 }
 
@@ -220,6 +238,7 @@ namespace TheRavine.Generator
                     lost += Dt;
                     if (lost > LostSeconds) lost = -1f;
                 }
+                if (lost >= 0f && (localRadius <= 0f || math.distancesq(Target[g], home) > localRadiusSq)) lost = -1f;
                 Lost[g] = lost;
 
                 float3 next;
@@ -227,16 +246,17 @@ namespace TheRavine.Generator
                 {
                     float3 goal = Target[g];
                     goal.y = math.clamp(goal.y, Bottom, Top);
+                    goal.z = side * math.min(math.abs(goal.z), math.abs(WildWindMath.WallZ(in Ravine, goal.y, side)));
                     next = WildWindMath.StepToward(p, goal, Speed, Dt);
                 }
                 else
                 {
-                    float2 wind = Wind.Sample(p.xz);
-                    float3 home = new(p.x + wind.x * Drift * Dt, p.y, WildWindMath.WallZ(in Ravine, p.y, side));
-                    next = WildWindMath.StepToward(new float3(home.x, p.y, p.z), home, Speed, Dt);
+                    home.x = WildWindMath.WrapX(home.x, p.x, Reach);
+                    next = WildWindMath.StepToward(p, home, Speed, Dt);
                 }
 
                 next.y = math.clamp(next.y, Bottom, Top);
+                next.z = side * math.min(math.abs(next.z), math.abs(WildWindMath.WallZ(in Ravine, next.y, side)));
                 Velocity[g] = Dt > 0f ? (next - p) / Dt : float3.zero;
                 next.x = WildWindMath.WrapX(next.x, CenterX, Reach);
                 Position[g] = next;

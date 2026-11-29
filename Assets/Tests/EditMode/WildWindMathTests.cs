@@ -79,4 +79,30 @@ public class WildWindMathTests
         float3 arrive = WildWindMath.StepToward(float3.zero, new float3(10f, 0f, 0f), 30f, 1f);
         Assert.AreEqual(10f, arrive.x, 1e-4f);
     }
+
+    [TestCase(1)]
+    [TestCase(23)]
+    [TestCase(24)]
+    public void PatrolsFillBothWallsWithEvenSpacingAndStayInTheValley(int count)
+    {
+        var ravine = new RavineProfile(10000f, 100f, 5000f);
+        const float reach = 1000f;
+        const float clearance = 48f;
+
+        for (int g = 0; g < count; g++)
+        {
+            float3 home = WildWindMath.PatrolPosition(in ravine, g, count, 0f, reach, Bottom, Top, clearance);
+            float side = (g & 1) == 0 ? 1f : -1f;
+            Assert.That(home.z * side, Is.GreaterThan(0f));
+            Assert.That(home.y, Is.InRange(Bottom, Top));
+            Assert.That(home.x, Is.InRange(-reach, reach));
+            Assert.AreEqual(clearance, math.abs(WildWindMath.WallZ(in ravine, home.y, side)) - math.abs(home.z), 0.01f);
+
+            if (g + 2 >= count) continue;
+            int lanes = (count + 1 - (g & 1)) >> 1;
+            float3 next = WildWindMath.PatrolPosition(in ravine, g + 2, count, 0f, reach, Bottom, Top, clearance);
+            Assert.AreEqual(2f * reach / lanes, next.x - home.x, 0.01f);
+            Assert.AreNotEqual(home.y, next.y);
+        }
+    }
 }
