@@ -23,7 +23,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Editor` | 21 | 2669 |
 | `Assets/Scripts/EntitySystem` | 8 | 966 |
 | `Assets/Scripts/EntitySystem/AI` | 12 | 2711 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 9 | 1262 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 13 | 1615 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 11 | 1096 |
@@ -38,10 +38,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 232 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 1 | 394 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 10 | 2502 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 10 | 2504 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 589 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 8 | 1739 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4194 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4224 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 3926 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 19 | 2174 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -118,7 +118,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Inventory/Extensions` | 2 | 181 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 94 | 16007 |
+| `Assets/Tests/EditMode` | 95 | 16177 |
 
 ## Assemblies
 

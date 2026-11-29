@@ -47,6 +47,8 @@ public sealed partial class SimulationRules
         public float  drainMul;
         public float  fruitEnergy;
         public float  fruitInterval;
+        public float  visualScale;
+        public Color  visualTint;
     }
 
     [Serializable]
@@ -55,6 +57,8 @@ public sealed partial class SimulationRules
         public string name;
         public float  weight;
         public float  founderEnergy;
+        public Color  color;
+        public CellShape shape;
         public CellGene[] genome;
     }
 
@@ -86,6 +90,15 @@ public sealed partial class SimulationRules
     [SerializeField] private float cellMutationChance = 0.2f;
     [SerializeField] private float cellMutationSigma = 0.1f;
     [SerializeField] private float cellMorphogenCost = 0.02f;
+
+    [SerializeField] private bool  biosphereViewEnabled = true;
+    [SerializeField] private bool  biosphereViewPanel = true;
+    [SerializeField] private float biosphereViewRadius = 120f;
+    [SerializeField] private float biosphereViewRefreshDistance = 20f;
+    [SerializeField] private int   biosphereViewMaxInstances = 20000;
+    [SerializeField] private float biosphereViewCellSize = 1.4f;
+    [SerializeField] private float biosphereViewEnergyScaleMin = 0.6f;
+    [SerializeField] private Material biosphereViewMaterial;
 
     [SerializeField] private string[] biosphereElements = { "C", "H", "O", "N" };
 
@@ -156,9 +169,9 @@ public sealed partial class SimulationRules
 
     [SerializeField] private CellTypeRule[] biosphereCellTypes =
     {
-        new CellTypeRule { name = "Base",  uptakeMul = 1f,   drainMul = 1f,   fruitEnergy = 0f, fruitInterval = 0f },
-        new CellTypeRule { name = "Root",  uptakeMul = 2f,   drainMul = 1.2f, fruitEnergy = 0f, fruitInterval = 0f },
-        new CellTypeRule { name = "Fruit", uptakeMul = 0.5f, drainMul = 1.5f, fruitEnergy = 6f, fruitInterval = 20f },
+        new CellTypeRule { name = "Base",  uptakeMul = 1f,   drainMul = 1f,   fruitEnergy = 0f, fruitInterval = 0f, visualScale = 1f, visualTint = Color.white },
+        new CellTypeRule { name = "Root",  uptakeMul = 2f,   drainMul = 1.2f, fruitEnergy = 0f, fruitInterval = 0f, visualScale = 0.7f, visualTint = new Color(0.6f, 0.6f, 0.6f, 1f) },
+        new CellTypeRule { name = "Fruit", uptakeMul = 0.5f, drainMul = 1.5f, fruitEnergy = 6f, fruitInterval = 20f, visualScale = 1.4f, visualTint = new Color(1.3f, 1.3f, 1.3f, 1f) },
     };
 
     [SerializeField] private CellSpeciesRule[] cellSpecies =
@@ -166,6 +179,7 @@ public sealed partial class SimulationRules
         new CellSpeciesRule
         {
             name = "Colony", weight = 1f, founderEnergy = 3f,
+            color = new Color(0.35f, 0.8f, 0.35f, 1f), shape = CellShape.Sphere,
             genome = new[]
             {
                 new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.3f },
@@ -178,6 +192,7 @@ public sealed partial class SimulationRules
         new CellSpeciesRule
         {
             name = "Pioneer", weight = 1f, founderEnergy = 3f,
+            color = new Color(0.95f, 0.75f, 0.2f, 1f), shape = CellShape.Cube,
             genome = new[]
             {
                 new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.5f },
@@ -189,6 +204,7 @@ public sealed partial class SimulationRules
         new CellSpeciesRule
         {
             name = "Fruiter", weight = 1f, founderEnergy = 4f,
+            color = new Color(0.9f, 0.25f, 0.4f, 1f), shape = CellShape.Capsule,
             genome = new[]
             {
                 new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.3f },
@@ -200,6 +216,7 @@ public sealed partial class SimulationRules
         new CellSpeciesRule
         {
             name = "Loner", weight = 0.5f, founderEnergy = 3f,
+            color = new Color(0.3f, 0.6f, 0.95f, 1f), shape = CellShape.Cylinder,
             genome = new[]
             {
                 new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 1, threshold = 0f, rate = 0.4f },
@@ -211,6 +228,14 @@ public sealed partial class SimulationRules
     };
 
     public bool BiosphereEnabled => biosphereEnabled;
+    public bool BiosphereViewEnabled => biosphereViewEnabled;
+    public bool BiosphereViewPanel => biosphereViewPanel;
+    public float BiosphereViewRadius => biosphereViewRadius;
+    public float BiosphereViewRefreshDistance => biosphereViewRefreshDistance;
+    public int BiosphereViewMaxInstances => biosphereViewMaxInstances;
+    public float BiosphereViewCellSize => biosphereViewCellSize;
+    public float BiosphereViewEnergyScaleMin => biosphereViewEnergyScaleMin;
+    public Material BiosphereViewMaterial => biosphereViewMaterial;
     public string[] BiosphereElements => biosphereElements;
     public SubstanceRule[] BiosphereSubstances => biosphereSubstances;
     public ReactionRule[] BiosphereReactions => biosphereReactions;
@@ -270,6 +295,11 @@ public sealed partial class SimulationRules
 
     private void ValidateBiosphere()
     {
+        biosphereViewRadius = math.max(biosphereViewRadius, 0f);
+        biosphereViewRefreshDistance = math.max(biosphereViewRefreshDistance, 0.1f);
+        biosphereViewMaxInstances = math.clamp(biosphereViewMaxInstances, 0, 200000);
+        biosphereViewCellSize = math.max(biosphereViewCellSize, 0.01f);
+        biosphereViewEnergyScaleMin = math.saturate(biosphereViewEnergyScaleMin);
         biosphereFieldSide = math.clamp(biosphereFieldSide, 2, TheRavine.Generator.MapGenerator.mapChunkSize);
         biosphereMaxCellsPerChunk = math.clamp(biosphereMaxCellsPerChunk, 1, 4095);
         biosphereFoundersPerChunk = math.max(biosphereFoundersPerChunk, 0);

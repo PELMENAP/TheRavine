@@ -813,7 +813,7 @@ public sealed class ChunkFoodIndex
         ExpireUnreachable(now);
     }
 
-    public bool FillLandMask(long chunkKey, NativeArray<byte> mask)
+    public bool FillLandMask(long chunkKey, NativeArray<byte> mask, NativeArray<float> heights)
     {
         if (_map == null) return false;
         var fc = Resolve(chunkKey, out ChunkData cd);
@@ -824,7 +824,9 @@ public sealed class ChunkFoodIndex
         for (int idx = 0; idx < ChunkData.TotalCells; idx++)
         {
             float z = (baseZ + idx / Size) * MapGenerator.scale;
-            mask[idx] = (byte)(MapGenerator.AboveWater(_map.Ravine, cd.HeightRaw[idx], z, water) > 0f ? 1 : 0);
+            float h = cd.HeightRaw[idx];
+            heights[idx] = h;
+            mask[idx] = (byte)(MapGenerator.AboveWater(_map.Ravine, h, z, water) > 0f ? 1 : 0);
         }
         return true;
     }

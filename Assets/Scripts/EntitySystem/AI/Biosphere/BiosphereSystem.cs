@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Profiling;
+using UnityEngine;
 
 namespace TheRavine.EntitySystem.Biosphere
 {
@@ -34,12 +35,17 @@ namespace TheRavine.EntitySystem.Biosphere
         public int SpeciesAlive { get; private set; }
         public float DominantShare { get; private set; }
         public int SpeciesDefined => _speciesCount;
+        public int Revision { get; private set; }
+        public ChunkBiosphere[] Chunks => _active;
+        public CellLook Look { get; }
+        private BiosphereView _view;
 
         public int SpeciesCells(int species) => (uint)species < (uint)_speciesCount ? _speciesTotals[species] : 0;
 
         public BiosphereSystem(SimulationRules rules)
         {
             _table   = ChemistryTable.Build(rules);
+            Look     = CellLook.Build(rules);
             _handles = new NativeArray<JobHandle>(16, Allocator.Persistent);
 
             var species = rules.BiosphereSpecies;
@@ -73,6 +79,7 @@ namespace TheRavine.EntitySystem.Biosphere
             ChemistryView view = _table.View;
 
             SyncChunks(index, in p, in view);
+            UpdateView();
             if (_count == 0)
             {
                 CellCount = 0;
@@ -161,6 +168,7 @@ namespace TheRavine.EntitySystem.Biosphere
 
             SpeciesAlive  = alive;
             DominantShare = cells > 0 ? (float)dominant / cells : 0f;
+            Revision++;
             CellCount   = cells;
             EnergyStock = energy;
             ElementMass = mass;
@@ -181,7 +189,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 }
 
                 chunk = new ChunkBiosphere(key, in p, in view);
-                if (!index.FillLandMask(key, chunk.Land))
+                if (!index.FillLandMask(key, chunk.Land, chunk.Height))
                 {
                     chunk.Dispose();
                     continue;
@@ -236,10 +244,25 @@ namespace TheRavine.EntitySystem.Biosphere
             }
         }
 
+        private void UpdateView()
+        {
+            var rules = SimulationRules.Active;
+            bool wanted = rules.BiosphereViewEnabled && Application.isPlaying && !Application.isBatchMode;
+            if (wanted && _view == null) _view = BiosphereView.Create(this, Look, rules.BiosphereViewPanel);
+            else if (!wanted && _view != null) DestroyView();
+        }
+
+        private void DestroyView()
+        {
+            if (_view != null) UnityEngine.Object.Destroy(_view.gameObject);
+            _view = null;
+        }
+
         public void Dispose()
         {
             if (_disposed) return;
             _disposed = true;
+            DestroyView();
             for (int i = 0; i < _count; i++) _active[i].Dispose();
             _count = 0;
             _byKey.Clear();

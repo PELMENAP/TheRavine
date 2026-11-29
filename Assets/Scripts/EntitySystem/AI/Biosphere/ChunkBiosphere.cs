@@ -21,6 +21,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public NativeArray<float> Content;
         public NativeArray<short> Occupancy;
         public NativeArray<byte>  Land;
+        public NativeArray<float> Height;
         public NativeArray<SeedRequest> Seeds;
         public NativeArray<FruitRequest> Fruit;
         public NativeArray<int>   Counters;
@@ -54,6 +55,7 @@ namespace TheRavine.EntitySystem.Biosphere
             Content    = new NativeArray<float>(Capacity * substances, Allocator.Persistent);
             Occupancy  = new NativeArray<short>(CellTickJob.ChunkCells, Allocator.Persistent);
             Land       = new NativeArray<byte>(CellTickJob.ChunkCells, Allocator.Persistent);
+            Height     = new NativeArray<float>(CellTickJob.ChunkCells, Allocator.Persistent);
             Seeds      = new NativeArray<SeedRequest>(math.max(p.FoundersPerChunk, 1), Allocator.Persistent);
             Fruit      = new NativeArray<FruitRequest>(math.max(p.FruitPerChunkTick, 1), Allocator.Persistent);
             Counters   = new NativeArray<int>(CellTally.CounterLength, Allocator.Persistent);
@@ -130,6 +132,7 @@ namespace TheRavine.EntitySystem.Biosphere
             if (Content.IsCreated)    Content.Dispose();
             if (Occupancy.IsCreated)  Occupancy.Dispose();
             if (Land.IsCreated)       Land.Dispose();
+            if (Height.IsCreated)     Height.Dispose();
             if (Seeds.IsCreated)      Seeds.Dispose();
             if (Fruit.IsCreated)      Fruit.Dispose();
             if (Counters.IsCreated)   Counters.Dispose();

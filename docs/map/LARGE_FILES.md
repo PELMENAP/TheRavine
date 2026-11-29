@@ -8,7 +8,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1448 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1335 |
-| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1163 |
+| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1165 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 1013 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 826 |
@@ -149,7 +149,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 39–64 struct CorpseBite
   - 46 CorpseBite
   - 54 Plan
-- 66–1163 class ChunkFoodIndex
+- 66–1165 class ChunkFoodIndex
   - 92 ChunkFoodIndex
   - 98 FoodByKind
   - 104 BuildFoodTable
@@ -181,32 +181,32 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 714 SetFoodZones
   - 720 TickEcology
   - 816 FillLandMask
-  - 832 DrawSoil
-  - 841 ChunkCenter
-  - 845 TryAddFruit
-  - 870 TryGetSoil
-  - 885 NestScarcity
-  - 908 RollKind
-  - 917 ComputeFertility
-  - 925 SpoilToSoil
-  - 933 WiltPlants
-  - 967 AgeFood
-  - 994 SumEnergy
-  - 1001 SumEnergyScan
-  - 1035 SetMeat
-  - 1041 RemoveMeat
-  - 1046 AddFood
-  - 1052 AddSoil
-  - 1058 TryFoodKind
-  - 1068 ScanFood
-  - 1085 TickMeat
-  - 1117 RemoveSpoiledCorpse
-  - 1125 MarkUnreachable
-  - 1127 ExpireUnreachable
-  - 1138 FindClaim
-  - 1145 AddClaim
-  - 1151 RemoveClaimAt
-  - 1158 ExpireClaims
+  - 834 DrawSoil
+  - 843 ChunkCenter
+  - 847 TryAddFruit
+  - 872 TryGetSoil
+  - 887 NestScarcity
+  - 910 RollKind
+  - 919 ComputeFertility
+  - 927 SpoilToSoil
+  - 935 WiltPlants
+  - 969 AgeFood
+  - 996 SumEnergy
+  - 1003 SumEnergyScan
+  - 1037 SetMeat
+  - 1043 RemoveMeat
+  - 1048 AddFood
+  - 1054 AddSoil
+  - 1060 TryFoodKind
+  - 1070 ScanFood
+  - 1087 TickMeat
+  - 1119 RemoveSpoiledCorpse
+  - 1127 MarkUnreachable
+  - 1129 ExpireUnreachable
+  - 1140 FindClaim
+  - 1147 AddClaim
+  - 1153 RemoveClaimAt
+  - 1160 ExpireClaims
   - 127–160 class FoodChunk
     - 144 Reset
   - 181–186 struct LargeClaim

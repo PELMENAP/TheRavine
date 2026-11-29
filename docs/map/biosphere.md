@@ -18,6 +18,9 @@ allocated and no job is scheduled. Nothing here is saved.
 | `ChemistryReactionJob` | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | Also `ChemistryDiffusionJob`, `ChemistryExchangeJob`: the Burst jobs of the field |
 | `CellTickJob` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | The only code that changes cells |
 | `CellProgram` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | Genome as a pure function: `CellGene` rules over a `CellSense` give a `CellDecision` |
+| `BiosphereView` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereView.cs` | Made by `BiosphereSystem` while `biosphereViewEnabled`: instanced cells and a debug panel |
+| `CellInstances` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellInstances.cs` | Matrices per species and type around the camera; rebuilt on a new tick or when the camera moved |
+| `CellLook` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellLook.cs` | Colour, `CellShape` and scale tables from `cellSpecies` and `biosphereCellTypes` |
 | `BiosphereParams` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereParams.cs` | Blittable scalars of the rules, `RulesFrame.Biosphere` |
 
 ## Data flow
@@ -33,6 +36,12 @@ allocated and no job is scheduled. Nothing here is saved.
    pay basal drain (death at zero), excrete, produce morphogens, fruit, apoptosis, divide into a free land cell of the chunk.
 5. `BiosphereSystem.Collect` after `Complete`: flows to `EnergyLedger`, `ChunkFoodIndex.DrawSoil`, `ReturnToSoil` for dead
    cells, `TryAddFruit` for fruit (a plant item; creatures eat it through `TryClaim`, counted by `FruitEaten`).
+
+## Appearance
+
+Species give colour and `CellShape`, the cell type gives scale and tint, energy shrinks the cell. All of it is data in
+`SimulationRules` and only draws: no simulation code reads it. Cells farther than `biosphereViewRadius` from `Camera.main`
+are not drawn; the view needs no scene object and is absent in batch mode and in tests.
 
 ## Invariants
 
