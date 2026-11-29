@@ -49,7 +49,7 @@ public sealed partial class SimulationRules
         public float  fruitInterval;
     }
 
-    [SerializeField] private bool  biosphereEnabled = false;
+    [SerializeField, FrameField] private bool biosphereEnabled = false;
     [SerializeField] private int   biosphereFieldSide = 8;
     [SerializeField] private int   biosphereMaxCellsPerChunk = 256;
     [SerializeField] private int   biosphereFoundersPerChunk = 2;

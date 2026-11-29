@@ -69,6 +69,8 @@ public partial class EntityManager : MonoBehaviour
     private int _fireStepSeen = -1;
     private WildWindEvent _wind;
     private int _windStepSeen = -1;
+    private WeatherEvent _weather;
+    private int _weatherStepSeen = -1;
 
     [Header("Nest views")]
     [SerializeField] private bool showNestViews = true;
@@ -84,6 +86,7 @@ public partial class EntityManager : MonoBehaviour
     private SimulationLog _simulationLog;
     private AnomalyDetector _anomalies;
     private HelpLog _helpLog;
+    private KnowledgeSystem _knowledge;
     private double _nextSimulationLogTime;
     private double _lastWarmthDecayTime;
     private int _energyConsumers;
@@ -254,6 +257,7 @@ public partial class EntityManager : MonoBehaviour
             }
             ApplyFireHeat();
             ApplyWildWind();
+            ApplyLightning();
         }
 
         _speech.Flush(_grid, SimulationClock.TimeD);
@@ -351,6 +355,31 @@ public partial class EntityManager : MonoBehaviour
         }
     }
 
+    private void ApplyLightning()
+    {
+        WeatherEvent weather = _weather;
+        if (weather == null || weather.IsDisposed || weather.StepIndex == _weatherStepSeen) return;
+        _weatherStepSeen = weather.StepIndex;
+        if (weather.StepGroundStrikes == 0) return;
+
+        float sense = SimulationRules.Frame.FireSenseRadius * MapGenerator.scale;
+        float4 bounds = weather.StrikeBounds;
+        float4 reach = new float4(bounds.x - sense, bounds.y - sense, bounds.z + sense, bounds.w + sense);
+        for (int i = 0; i < _entities.Count; i++)
+        {
+            EntityModel e = _entities[i];
+            if (e.IsDisposed || e.IsDeathPending) continue;
+
+            float2 p = e.Position2D;
+            if (p.x < reach.x || p.y < reach.y || p.x > reach.z || p.y > reach.w) continue;
+            if (sense > 0f && weather.TryFindNearestStrike(p, sense, out float2 source, out float distance))
+                e.ReportHazard(source, 1f - distance / sense);
+
+            float damage = weather.LightningDamageAt(p);
+            if (damage > 0f) e.TakeDamage(damage, null, DeathCause.Lightning);
+        }
+    }
+
     private void DecayWarmth(double now)
     {
         float dt = (float)(now - _lastWarmthDecayTime);
@@ -441,6 +470,11 @@ public partial class EntityManager : MonoBehaviour
             _helpLog = new HelpLog(_capacity, SimulationRules.Active.HelpLogSize);
             ServiceLocator.Register(_helpLog);
         }
+        if (SimulationRules.Active.KnowledgeEnabled)
+        {
+            _knowledge = new KnowledgeSystem(_capacity);
+            ServiceLocator.Register(_knowledge);
+        }
         if (speechAudio && FindFirstObjectByType<SpeechAudioPlayer>() == null)
             gameObject.AddComponent<SpeechAudioPlayer>().Bind(_speech);
         if (speechLabels && FindFirstObjectByType<SpeechLabelFeed>() == null)
@@ -478,7 +512,7 @@ public partial class EntityManager : MonoBehaviour
     {
         _evolution  = new EvolutionService(_entities, _colonies, (uint)UnityEngine.Random.Range(1, int.MaxValue), _skills);
         _population = new ColonyPopulation(entityPrefab, transform, tuning, maxPopulation, _capacity, spawnRadius,
-            _entities, _colonies, _wild, _food, _evolution, _grid, _motion, _instincts, _survey, _utility, _thresholds, _skills, _boids, _ledger, _speech, !snapshotStream, _descriptors, _noveltyProgress, _helpLog, _motifs);
+            _entities, _colonies, _wild, _food, _evolution, _grid, _motion, _instincts, _survey, _utility, _thresholds, _skills, _boids, _ledger, _speech, !snapshotStream, _descriptors, _noveltyProgress, _helpLog, _motifs, _knowledge);
         _population.Spawned += RaiseSpawned;
         if (SimulationRules.Active.LifeLogEnabled)
         {
@@ -699,6 +733,7 @@ public partial class EntityManager : MonoBehaviour
             map.Events.Season = SeasonClockSource.Instance;
             _fire = map.Events.Fire;
             _wind = map.Events.Wind;
+            _weather = map.Events.Weather;
         }
 
         if (!TheRavine.Base.WorldAuthority.IsAuthority || !isActiveAndEnabled) return;
@@ -1336,6 +1371,7 @@ public partial class EntityManager : MonoBehaviour
         if (_descriptors != null) services.Unregister(_descriptors);
         if (_motifs != null) services.Unregister(_motifs);
         if (_helpLog != null) services.Unregister(_helpLog);
+        if (_knowledge != null) services.Unregister(_knowledge);
         services.Unregister(_players);
         services.Unregister(_ledger);
         services.Unregister(_warmth);
@@ -1387,6 +1423,7 @@ public partial class EntityManager : MonoBehaviour
         _nestViews.Clear();
         _fire = null;
         _wind = null;
+        _weather = null;
         _infection?.Dispose();
         _population?.FlushDeferredDisposals();
         _population = null;

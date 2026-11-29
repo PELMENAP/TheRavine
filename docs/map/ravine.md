@@ -9,7 +9,7 @@ Tests: `Assets/Tests/EditMode/RavineProfileTests.cs`, `Assets/Tests/EditMode/Chu
 |---|---|---|
 | `RavineProfile` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RavineProfile.cs` | Elevation by world z: `Blend`, `Elevation`, `ElevationRange`, `IsValley`, `IsWall`, `IsPlateau` |
 | `ChunkGenerationSettings` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerationSettings.cs` | Header `Ravine`: `ravineHalfWidth`, `ravineWallRun`, `ravineWallHeight` |
-| `MapGenerator` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | `Ravine` (one instance), `plateauSettings`, `AboveWater` |
+| `MapGenerator` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`, `MapGenerator.Terrain.cs` | `Ravine` (one instance), `plateauSettings`, `AboveWater` |
 | `RavineBackdrop` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/RavineBackdrop.cs` | Analytic walls, plateau strip and valley floor beyond the streamed terrain |
 
 ## Data flow
@@ -36,6 +36,7 @@ Tests: `Assets/Tests/EditMode/RavineProfileTests.cs`, `Assets/Tests/EditMode/Chu
 - A vertex beyond `_PullStart` of the far plane is pulled along its view ray toward `_PullLimit`; the far plane is not changed. No shadows; no chunk data.
 - Haze: `1 - exp(-backdropHazeDensity * true distance)` toward `unity_FogColor`. Settings: header `Ravine Backdrop` of `ChunkGenerationSettings`.
 - Steep terrain: `BiomeTerrainCommon.hlsl` samples far rock in a side projection above `_RockSideSlope`; the near path is triplanar.
+- Near and backdrop rock blend rotated, offset texture variants. Distant, minified projections use one sample.
 
 ## Saving
 
