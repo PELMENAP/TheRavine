@@ -16,6 +16,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public NativeArray<float> Timer;
         public NativeArray<float> FruitTimer;
         public NativeArray<int>   Type;
+        public NativeArray<int>   Species;
         public NativeArray<CellGene> Genes;
         public NativeArray<float> Content;
         public NativeArray<short> Occupancy;
@@ -33,6 +34,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public int FruitCount  => Counters[CellTally.Fruits];
         public float EnergyStock => Sums[CellTally.Energy];
 
+        public int SpeciesCells(int species) => Counters[CellTally.SpeciesBase + species];
+
         public ChunkBiosphere(long key, in BiosphereParams p, in ChemistryView view)
         {
             Key        = key;
@@ -46,6 +49,7 @@ namespace TheRavine.EntitySystem.Biosphere
             Timer      = new NativeArray<float>(Capacity, Allocator.Persistent);
             FruitTimer = new NativeArray<float>(Capacity, Allocator.Persistent);
             Type       = new NativeArray<int>(Capacity, Allocator.Persistent);
+            Species    = new NativeArray<int>(Capacity, Allocator.Persistent);
             Genes      = new NativeArray<CellGene>(Capacity * CellProgram.GenomeSize, Allocator.Persistent);
             Content    = new NativeArray<float>(Capacity * substances, Allocator.Persistent);
             Occupancy  = new NativeArray<short>(CellTickJob.ChunkCells, Allocator.Persistent);
@@ -56,10 +60,10 @@ namespace TheRavine.EntitySystem.Biosphere
             Sums       = new NativeArray<float>(CellTally.SumLength, Allocator.Persistent);
         }
 
-        public bool QueueSeed(int pos, float energy)
+        public bool QueueSeed(int pos, float energy, int species = 0)
         {
             if (SeedCount >= Seeds.Length) return false;
-            Seeds[SeedCount++] = new SeedRequest { Pos = pos, Energy = energy };
+            Seeds[SeedCount++] = new SeedRequest { Pos = pos, Species = species, Energy = energy };
             return true;
         }
 
@@ -91,12 +95,14 @@ namespace TheRavine.EntitySystem.Biosphere
                 FieldSide  = Field.Side,
                 FieldShift = FieldShift,
                 SeedCount  = SeedCount,
+                SpeciesCount = founder.Length / CellProgram.GenomeSize,
                 Field      = Field.Current,
                 Pos        = Pos,
                 Energy     = Energy,
                 Timer      = Timer,
                 FruitTimer = FruitTimer,
                 Type       = Type,
+                Species    = Species,
                 Genes      = Genes,
                 Content    = Content,
                 Occupancy  = Occupancy,
@@ -119,6 +125,7 @@ namespace TheRavine.EntitySystem.Biosphere
             if (Timer.IsCreated)      Timer.Dispose();
             if (FruitTimer.IsCreated) FruitTimer.Dispose();
             if (Type.IsCreated)       Type.Dispose();
+            if (Species.IsCreated)    Species.Dispose();
             if (Genes.IsCreated)      Genes.Dispose();
             if (Content.IsCreated)    Content.Dispose();
             if (Occupancy.IsCreated)  Occupancy.Dispose();

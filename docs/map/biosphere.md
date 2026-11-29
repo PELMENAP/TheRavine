@@ -24,8 +24,9 @@ allocated and no job is scheduled. Nothing here is saved.
 
 1. `ColonyFood.Tick` calls `BiosphereSystem.Tick` after `ChunkFoodIndex.TickEcology` while `RulesFrame.BiosphereEnabled`.
    With the flag off it disposes an existing system.
-2. `SyncChunks` creates a `ChunkBiosphere` for each key of `ChunkFoodIndex.CopyChunkKeys` (land mask from `FillLandMask`,
-   founders queued as `SeedRequest`) and disposes those whose key is gone.
+2. `SyncChunks` creates a `ChunkBiosphere` for each key of `ChunkFoodIndex.CopyChunkKeys` (land mask from `FillLandMask`)
+   and disposes those whose key is gone. A new chunk gets `biosphereFoundersPerChunk` founders: `BiosphereSystem.PickSpecies`
+   draws the species of each by the weights of `SimulationRules.cellSpecies`; the founder is queued as a `SeedRequest`.
 3. Per chunk the soil of `ChunkFoodIndex.TryGetSoil` is the budget. One job chain: `CellTickJob`, `ChemistryReactionJob`,
    `ChemistryDiffusionJob` (reads the current buffer, writes the spare), `ChemistryExchangeJob`; then the buffers flip.
 4. `CellTickJob` per cell: sense morphogens, run the genome, take substances, react inside the cell, take soil energy,
@@ -41,6 +42,8 @@ allocated and no job is scheduled. Nothing here is saved.
 - Only the exchange job (reference concentrations, morphogen decay) changes mass; morphogens are signals, not matter.
 - Death and division move content and energy, never create them; `CellTests` checks the ledger identity per tick.
 - Cells live inside one chunk. The cell type is recomputed every tick from the morphogen state, never stored as a label.
+- A species is data (`cellSpecies`: genome, seeding weight, founder energy) and a tag the cell inherits by division; no code reads it
+  to choose behaviour. Genomes drift by mutation at division, the tag does not.
 - Per-chunk arrays have the fixed capacity `biosphereMaxCellsPerChunk`; removal is swap-back inside the job.
 - Substance, reaction, cell type and founder genome tables are read at creation; scalar rules every tick from the frame.
 - Cells do not read the player and the player does not control them; the brain inputs are untouched.

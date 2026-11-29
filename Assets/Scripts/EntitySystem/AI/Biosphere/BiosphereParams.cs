@@ -21,7 +21,6 @@ namespace TheRavine.EntitySystem.Biosphere
         public float DivideChildShare;
         public float MutationChance;
         public float MutationSigma;
-        public float FounderEnergy;
         public float MorphogenCost;
     }
 }

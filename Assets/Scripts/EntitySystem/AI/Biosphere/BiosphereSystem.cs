@@ -15,6 +15,10 @@ namespace TheRavine.EntitySystem.Biosphere
         private ChunkBiosphere[] _active = new ChunkBiosphere[16];
         private NativeArray<JobHandle> _handles;
         private NativeArray<CellGene> _founder;
+        private readonly float[] _weights = new float[CellProgram.MaxSpecies];
+        private readonly float[] _energies = new float[CellProgram.MaxSpecies];
+        private readonly int[] _speciesTotals = new int[CellProgram.MaxSpecies];
+        private int _speciesCount;
         private long[] _keys = new long[16];
         private int _count;
         private int _stamp;
@@ -27,15 +31,28 @@ namespace TheRavine.EntitySystem.Biosphere
         public float4 ElementMass { get; private set; }
         public int Divisions { get; private set; }
         public int Deaths { get; private set; }
+        public int SpeciesAlive { get; private set; }
+        public float DominantShare { get; private set; }
+        public int SpeciesDefined => _speciesCount;
+
+        public int SpeciesCells(int species) => (uint)species < (uint)_speciesCount ? _speciesTotals[species] : 0;
 
         public BiosphereSystem(SimulationRules rules)
         {
             _table   = ChemistryTable.Build(rules);
             _handles = new NativeArray<JobHandle>(16, Allocator.Persistent);
-            _founder = new NativeArray<CellGene>(CellProgram.GenomeSize, Allocator.Persistent);
 
-            var genome = rules.BiosphereFounderGenome;
-            for (int g = 0; g < math.min(genome.Length, CellProgram.GenomeSize); g++) _founder[g] = genome[g];
+            var species = rules.BiosphereSpecies;
+            _speciesCount = math.clamp(species.Length, 1, CellProgram.MaxSpecies);
+            _founder = new NativeArray<CellGene>(_speciesCount * CellProgram.GenomeSize, Allocator.Persistent);
+            for (int k = 0; k < _speciesCount; k++)
+            {
+                _weights[k] = species[k].weight;
+                _energies[k] = species[k].founderEnergy;
+                var genome = species[k].genome ?? System.Array.Empty<CellGene>();
+                for (int g = 0; g < math.min(genome.Length, CellProgram.GenomeSize); g++)
+                    _founder[k * CellProgram.GenomeSize + g] = genome[g];
+            }
 
             if (_table.Rejected > 0)
                 RavineLog.Warning($"[Biosphere] {_table.Rejected} reaction(s) rejected: unbalanced elements or bad substance index");
@@ -61,6 +78,11 @@ namespace TheRavine.EntitySystem.Biosphere
                 CellCount = 0;
                 EnergyStock = 0f;
                 ElementMass = float4.zero;
+                SpeciesAlive = 0;
+                DominantShare = 0f;
+                System.Array.Clear(_speciesTotals, 0, _speciesTotals.Length);
+                SpeciesAlive = 0;
+                DominantShare = 0f;
                 return;
             }
 
@@ -89,11 +111,13 @@ namespace TheRavine.EntitySystem.Biosphere
             int cells = 0;
             float energy = 0f;
             float4 mass = float4.zero;
+            System.Array.Clear(_speciesTotals, 0, _speciesTotals.Length);
 
             for (int i = 0; i < _count; i++)
             {
                 ChunkBiosphere chunk = _active[i];
                 var sums = chunk.Sums;
+                for (int k = 0; k < _speciesCount; k++) _speciesTotals[k] += chunk.SpeciesCells(k);
 
                 float soilDrawn = index.DrawSoil(chunk.Key, sums[CellTally.Soil]);
                 flows.CellSoilIntake += soilDrawn;
@@ -128,6 +152,15 @@ namespace TheRavine.EntitySystem.Biosphere
                 Deaths    += chunk.Deaths;
             }
 
+            int alive = 0, dominant = 0;
+            for (int k = 0; k < _speciesCount; k++)
+            {
+                if (_speciesTotals[k] > 0) alive++;
+                dominant = math.max(dominant, _speciesTotals[k]);
+            }
+
+            SpeciesAlive  = alive;
+            DominantShare = cells > 0 ? (float)dominant / cells : 0f;
             CellCount   = cells;
             EnergyStock = energy;
             ElementMass = mass;
@@ -172,7 +205,23 @@ namespace TheRavine.EntitySystem.Biosphere
             }
         }
 
-        private static void SeedFounders(ChunkBiosphere chunk, in BiosphereParams p)
+        public static int PickSpecies(float[] weights, int count, float roll)
+        {
+            float total = 0f;
+            for (int k = 0; k < count; k++) total += weights[k];
+            if (!(total > 0f)) return 0;
+
+            float at = math.saturate(roll) * total;
+            for (int k = 0; k < count; k++)
+            {
+                at -= weights[k];
+                if (at < 0f && weights[k] > 0f) return k;
+            }
+            for (int k = count - 1; k > 0; k--) if (weights[k] > 0f) return k;
+            return 0;
+        }
+
+        private void SeedFounders(ChunkBiosphere chunk, in BiosphereParams p)
         {
             for (int f = 0; f < p.FoundersPerChunk; f++)
             {
@@ -180,7 +229,8 @@ namespace TheRavine.EntitySystem.Biosphere
                 {
                     int pos = RavineRandom.RangeInt(0, CellTickJob.ChunkCells);
                     if (chunk.Land[pos] == 0) continue;
-                    chunk.QueueSeed(pos, p.FounderEnergy);
+                    int species = PickSpecies(_weights, _speciesCount, RavineRandom.RangeFloat());
+                    chunk.QueueSeed(pos, _energies[species], species);
                     break;
                 }
             }

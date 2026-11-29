@@ -23,11 +23,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Editor` | 21 | 2669 |
 | `Assets/Scripts/EntitySystem` | 8 | 966 |
 | `Assets/Scripts/EntitySystem/AI` | 12 | 2711 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 9 | 1195 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 9 | 1262 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 11 | 1096 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 13 | 4270 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 13 | 4274 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 3 | 966 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 21 | 3217 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1606 |
@@ -41,7 +41,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Perception` | 10 | 2502 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 589 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 8 | 1739 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4140 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4194 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 3926 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 19 | 2174 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -118,7 +118,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Inventory/Extensions` | 2 | 181 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 94 | 15888 |
+| `Assets/Tests/EditMode` | 94 | 16007 |
 
 ## Assemblies
 
@@ -190,7 +190,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CellDecision | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 31 |
 | CellProgram | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 39 |
 | CellSense | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 24 |
-| CellTally | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 20 |
+| CellTally | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 21 |
 | CellTypeDef | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryTable.cs` | 18 |
 | ChecksumInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 102 |
 | ChemistryDiffusionJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | 25 |
@@ -261,7 +261,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | FoodZone | struct | `Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs` | 16 |
 | ForLoopNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 81 |
 | ForwardItem | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 8 |
-| FruitRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 14 |
+| FruitRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 15 |
 | FunctionCallNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 41 |
 | GatherHeightsJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/TerrainMeshJobs.cs` | 143 |
 | GeneAction | enum | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 11 |

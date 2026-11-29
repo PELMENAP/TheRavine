@@ -94,7 +94,7 @@ public sealed class SimulationLog : IDisposable
     private static readonly int WorldOnlyColumns = ResidualColumns + FlowColumns.Length + StockColumns.Length;
     private static readonly string WorldOnlyPlaceholder = new string(',', WorldOnlyColumns);
     private static readonly string VirusPlaceholder = new string(',', 11);
-    private static readonly string BiospherePlaceholder = new string(',', 5 + ChemistryTable.MaxElements);
+    private static readonly string BiospherePlaceholder = new string(',', 7 + ChemistryTable.MaxElements);
     private static readonly string SaturationPlaceholder = new string(',', (int)ColonyArm.Count);
     private static readonly string ConflictPlaceholder = new string(',', GradientConflict.Pairs + GradientConflict.Groups);
 
@@ -790,6 +790,7 @@ public sealed class SimulationLog : IDisposable
         var elements = SimulationRules.Active.BiosphereElements;
         for (int e = 0; e < ChemistryTable.MaxElements; e++)
             sb.Append(",chem_mass_").Append(e < elements.Length && !string.IsNullOrEmpty(elements[e]) ? elements[e].ToLowerInvariant() : "e" + e);
+        sb.Append(",cell_species_alive,cell_species_dominant_share");
         return sb.ToString();
     }
 
@@ -1273,6 +1274,9 @@ public sealed class SimulationLog : IDisposable
             WriteComma();
             WriteFloat(biosphere.ElementMass[e]);
         }
+        WriteNext(biosphere.SpeciesAlive);
+        WriteComma();
+        if (cells > 0) WriteFloat(biosphere.DominantShare);
 
         _prevFruitEaten = fruitEaten;
         biosphere.ResetCounters();

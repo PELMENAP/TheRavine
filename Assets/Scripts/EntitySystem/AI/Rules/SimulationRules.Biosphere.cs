@@ -49,10 +49,19 @@ public sealed partial class SimulationRules
         public float  fruitInterval;
     }
 
+    [Serializable]
+    public struct CellSpeciesRule
+    {
+        public string name;
+        public float  weight;
+        public float  founderEnergy;
+        public CellGene[] genome;
+    }
+
     [SerializeField, FrameField] private bool biosphereEnabled = false;
     [SerializeField] private int   biosphereFieldSide = 8;
     [SerializeField] private int   biosphereMaxCellsPerChunk = 256;
-    [SerializeField] private int   biosphereFoundersPerChunk = 2;
+    [SerializeField] private int   biosphereFoundersPerChunk = 4;
     [SerializeField] private int   biosphereFruitPerChunkTick = 4;
     [SerializeField] private int   biosphereFruitSearchCells = 2;
     [SerializeField] private int   biosphereMorphogens = 2;
@@ -76,7 +85,6 @@ public sealed partial class SimulationRules
     [SerializeField] private float cellDivideChildShare = 0.5f;
     [SerializeField] private float cellMutationChance = 0.2f;
     [SerializeField] private float cellMutationSigma = 0.1f;
-    [SerializeField] private float cellFounderEnergy = 3f;
     [SerializeField] private float cellMorphogenCost = 0.02f;
 
     [SerializeField] private string[] biosphereElements = { "C", "H", "O", "N" };
@@ -153,13 +161,53 @@ public sealed partial class SimulationRules
         new CellTypeRule { name = "Fruit", uptakeMul = 0.5f, drainMul = 1.5f, fruitEnergy = 6f, fruitInterval = 20f },
     };
 
-    [SerializeField] private CellGene[] cellFounderGenome =
+    [SerializeField] private CellSpeciesRule[] cellSpecies =
     {
-        new CellGene { sensor = GeneSensor.Always,     compare = GeneCompare.Above, action = GeneAction.Produce,   arg = 0, threshold = 0f,   rate = 0.3f },
-        new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Below, action = GeneAction.SetType,   arg = 1, threshold = 0.8f },
-        new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.SetType,   arg = 2, threshold = 2f },
-        new CellGene { sensor = GeneSensor.Timer,      compare = GeneCompare.Above, action = GeneAction.Divide,                threshold = 30f },
-        new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Apoptosis,             threshold = 6f },
+        new CellSpeciesRule
+        {
+            name = "Colony", weight = 1f, founderEnergy = 3f,
+            genome = new[]
+            {
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.3f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Below, action = GeneAction.SetType, arg = 1, threshold = 0.8f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.SetType, arg = 2, threshold = 2f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 30f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Apoptosis, arg = 0, threshold = 6f, rate = 0f },
+            }
+        },
+        new CellSpeciesRule
+        {
+            name = "Pioneer", weight = 1f, founderEnergy = 3f,
+            genome = new[]
+            {
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.5f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Below, action = GeneAction.SetType, arg = 1, threshold = 0.8f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 12f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Apoptosis, arg = 0, threshold = 4f, rate = 0f },
+            }
+        },
+        new CellSpeciesRule
+        {
+            name = "Fruiter", weight = 1f, founderEnergy = 4f,
+            genome = new[]
+            {
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.3f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.SetType, arg = 2, threshold = 0.6f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 60f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Apoptosis, arg = 0, threshold = 6f, rate = 0f },
+            }
+        },
+        new CellSpeciesRule
+        {
+            name = "Loner", weight = 0.5f, founderEnergy = 3f,
+            genome = new[]
+            {
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 1, threshold = 0f, rate = 0.4f },
+                new CellGene { sensor = GeneSensor.Morphogen1, compare = GeneCompare.Above, action = GeneAction.SetType, arg = 1, threshold = 1f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 25f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen1, compare = GeneCompare.Above, action = GeneAction.Apoptosis, arg = 0, threshold = 2.5f, rate = 0f },
+            }
+        },
     };
 
     public bool BiosphereEnabled => biosphereEnabled;
@@ -167,7 +215,7 @@ public sealed partial class SimulationRules
     public SubstanceRule[] BiosphereSubstances => biosphereSubstances;
     public ReactionRule[] BiosphereReactions => biosphereReactions;
     public CellTypeRule[] BiosphereCellTypes => biosphereCellTypes;
-    public CellGene[] BiosphereFounderGenome => cellFounderGenome;
+    public CellSpeciesRule[] BiosphereSpecies => cellSpecies;
     public int BiosphereMorphogens => biosphereMorphogens;
 
     public float BiosphereMorphogenDiffusion(int channel)
@@ -216,7 +264,6 @@ public sealed partial class SimulationRules
             DivideChildShare  = math.saturate(cellDivideChildShare),
             MutationChance    = math.saturate(cellMutationChance),
             MutationSigma     = math.max(cellMutationSigma, 0f),
-            FounderEnergy     = math.max(cellFounderEnergy, 0f),
             MorphogenCost     = math.max(cellMorphogenCost, 0f)
         };
     }
@@ -237,8 +284,15 @@ public sealed partial class SimulationRules
         if (biosphereReactions.Length > ChemistryTable.MaxReactions) Array.Resize(ref biosphereReactions, ChemistryTable.MaxReactions);
         if (biosphereCellTypes == null || biosphereCellTypes.Length == 0) biosphereCellTypes = new CellTypeRule[1];
         if (biosphereCellTypes.Length > CellProgram.MaxTypes) Array.Resize(ref biosphereCellTypes, CellProgram.MaxTypes);
-        if (cellFounderGenome == null) cellFounderGenome = Array.Empty<CellGene>();
-        if (cellFounderGenome.Length > CellProgram.GenomeSize) Array.Resize(ref cellFounderGenome, CellProgram.GenomeSize);
+        if (cellSpecies == null || cellSpecies.Length == 0) cellSpecies = new CellSpeciesRule[1];
+        if (cellSpecies.Length > CellProgram.MaxSpecies) Array.Resize(ref cellSpecies, CellProgram.MaxSpecies);
+        for (int i = 0; i < cellSpecies.Length; i++)
+        {
+            cellSpecies[i].weight = math.max(cellSpecies[i].weight, 0f);
+            cellSpecies[i].founderEnergy = math.max(cellSpecies[i].founderEnergy, 0f);
+            if (cellSpecies[i].genome == null) cellSpecies[i].genome = Array.Empty<CellGene>();
+            if (cellSpecies[i].genome.Length > CellProgram.GenomeSize) Array.Resize(ref cellSpecies[i].genome, CellProgram.GenomeSize);
+        }
         cellDivideCost = math.clamp(cellDivideCost, 0f, math.max(cellDivideEnergy, 0f));
     }
 }

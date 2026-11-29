@@ -8,6 +8,7 @@ namespace TheRavine.EntitySystem.Biosphere
     public struct SeedRequest
     {
         public int   Pos;
+        public int   Species;
         public float Energy;
     }
 
@@ -24,7 +25,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public const int Deaths = 2;
         public const int Fruits = 3;
         public const int Seeded = 4;
-        public const int CounterLength = 8;
+        public const int SpeciesBase = 8;
+        public const int CounterLength = SpeciesBase + CellProgram.MaxSpecies;
 
         public const int Soil = 0;
         public const int Yield = 1;
@@ -54,6 +56,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public int   FieldSide;
         public int   FieldShift;
         public int   SeedCount;
+        public int   SpeciesCount;
 
         public NativeArray<float> Field;
         public NativeArray<int>   Pos;
@@ -61,6 +64,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public NativeArray<float> Timer;
         public NativeArray<float> FruitTimer;
         public NativeArray<int>   Type;
+        public NativeArray<int>   Species;
         public NativeArray<CellGene> Genes;
         public NativeArray<float> Content;
         public NativeArray<short> Occupancy;
@@ -102,8 +106,10 @@ namespace TheRavine.EntitySystem.Biosphere
                 Energy[c] = req.Energy;
                 Timer[c] = 0f;
                 FruitTimer[c] = 0f;
+                int species = (uint)req.Species < (uint)SpeciesCount ? req.Species : 0;
                 Type[c] = 0;
-                for (int g = 0; g < genome; g++) Genes[c * genome + g] = Founder[g];
+                Species[c] = species;
+                for (int g = 0; g < genome; g++) Genes[c * genome + g] = Founder[species * genome + g];
                 for (int s = 0; s < Chem.Substances; s++) Content[c * Chem.Substances + s] = 0f;
                 Occupancy[req.Pos] = (short)(c + 1);
                 Counters[CellTally.Count] = c + 1;
@@ -254,6 +260,7 @@ namespace TheRavine.EntitySystem.Biosphere
             Timer[c] = 0f;
             FruitTimer[c] = 0f;
             Type[c] = Type[i];
+            Species[c] = Species[i];
 
             for (int s = 0; s < S; s++)
             {
@@ -294,6 +301,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 Timer[i] = Timer[last];
                 FruitTimer[i] = FruitTimer[last];
                 Type[i] = Type[last];
+                Species[i] = Species[last];
                 for (int g = 0; g < genome; g++) Genes[i * genome + g] = Genes[last * genome + g];
                 for (int s = 0; s < S; s++) Content[i * S + s] = Content[last * S + s];
                 Occupancy[Pos[i]] = (short)(i + 1);
@@ -309,9 +317,11 @@ namespace TheRavine.EntitySystem.Biosphere
             int count = Counters[CellTally.Count];
             float energy = 0f;
             float4 mass = float4.zero;
+            for (int k = 0; k < CellProgram.MaxSpecies; k++) Counters[CellTally.SpeciesBase + k] = 0;
 
             for (int i = 0; i < count; i++)
             {
+                Counters[CellTally.SpeciesBase + Species[i]]++;
                 energy += Energy[i];
                 mass += ChemistryMath.ElementMass(in Chem, Content, i * S);
             }

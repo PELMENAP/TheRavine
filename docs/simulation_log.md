@@ -382,7 +382,7 @@ With `canvasExportEnabled` each build also writes one PNG per colony to `canvas_
 
 ## Columns added in revision 13 (stage A-cells: biosphere)
 
-The nine columns are the last ones of every row, after `guest_interactions_failed`, in the order below. They are written only in the `world` row and only while `biosphereEnabled` is on and the `BiosphereSystem` exists; they are empty in every colony row and in every row while the flag is off. The element names in `chem_mass_<element>` are `SimulationRules.biosphereElements` in lower case (default `c`, `h`, `o`, `n`; four slots, a missing symbol reads `e<index>`).
+The eleven columns are the last ones of every row, after `guest_interactions_failed`, in the order below. They are written only in the `world` row and only while `biosphereEnabled` is on and the `BiosphereSystem` exists; they are empty in every colony row and in every row while the flag is off. The element names in `chem_mass_<element>` are `SimulationRules.biosphereElements` in lower case (default `c`, `h`, `o`, `n`; four slots, a missing symbol reads `e<index>`).
 
 | Column | Scope | Unit | Kind | Meaning and computation |
 |---|---|---|---|---|
@@ -392,5 +392,7 @@ The nine columns are the last ones of every row, after `guest_interactions_faile
 | `cell_energy_mean` | world | energy per cell | snapshot | `BiosphereSystem.EnergyStock` / `cell_count`, the same stock that the ledger adds to `stock_total`; empty with no cell |
 | `fruit_eaten` | world | items | window | Δ `ChunkFoodIndex.FruitEaten`: fruit items taken through `ChunkFoodIndex.TryClaim`. A fruit that wilts, is removed with its chunk or is spoiled is not counted |
 | `chem_mass_<element>` (four columns) | world | atoms | snapshot | Σ over substances of `count of the element in the substance × amount`, over every field cell of every simulated chunk plus the content of every cell, as measured at the end of the cell job of the last tick. The field exchanges substances with its reference concentrations (`SubstanceRule.exchange`) and chunks enter and leave with the simulated square, so the value is not constant; it is constant inside a chunk with `exchange` 0 |
+| `cell_species_alive` | world | species | snapshot | Number of `SimulationRules.cellSpecies` entries with at least one live cell. A species is the founder genome tag a cell inherits by division; it never changes behaviour |
+| `cell_species_dominant_share` | world | 0…1 | snapshot | Cells of the most numerous species / `cell_count`; empty with no cell. 1 means one species holds the world |
 
 The ledger gains seven flows that are not written as columns: inflow `CellSoilIntake`, `CellYield` (signed net energy of the reactions run inside cells), `CellSeed`; outflow `CellBasal` (maintenance and morphogen production), `CellDivision`, `CellFruitCost`, `CellDeath` (energy of dying cells that does not go to the soil). Their sum is already inside `flow_inflow`, `flow_outflow` and `ledger_residual`, and the energy of the cells is inside `stock_total` (`EnergyLedger.StockCells`). Soil taken by cells is booked as `flow_soil_release`, the share of dying cells' energy stored in the soil as `flow_soil_return`, fruit as `flow_food_spawn`.

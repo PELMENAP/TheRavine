@@ -45,15 +45,30 @@ public class CellTests
 
     private void Build(params CellGene[] genes)
     {
+        if (genes.Length > 0) BuildSingle(genes);
+        else
+        {
+            var species = _rules.BiosphereSpecies;
+            var genomes = new CellGene[species.Length][];
+            for (int k = 0; k < species.Length; k++) genomes[k] = species[k].genome;
+            BuildSpecies(genomes);
+        }
+    }
+
+    private void BuildSpecies(params CellGene[][] genomes)
+    {
         _p = _rules.BuildBiosphereParams();
         _table = ChemistryTable.Build(_rules);
         _view = _table.View;
-        _founder = new NativeArray<CellGene>(CellProgram.GenomeSize, Allocator.Persistent);
-        var source = genes.Length > 0 ? genes : _rules.BiosphereFounderGenome;
-        for (int g = 0; g < math.min(source.Length, CellProgram.GenomeSize); g++) _founder[g] = source[g];
+        _founder = new NativeArray<CellGene>(genomes.Length * CellProgram.GenomeSize, Allocator.Persistent);
+        for (int k = 0; k < genomes.Length; k++)
+            for (int g = 0; g < math.min(genomes[k].Length, CellProgram.GenomeSize); g++)
+                _founder[k * CellProgram.GenomeSize + g] = genomes[k][g];
         _chunk = new ChunkBiosphere(0, in _p, in _view);
         _chunk.FillLand(1);
     }
+
+    private void BuildSingle(CellGene[] single) => BuildSpecies(new[] { single });
 
     private void Run(float dt, float soil = 0f)
     {
@@ -294,6 +309,110 @@ public class CellTests
 
         Assert.AreEqual(1, _chunk.CellCount);
         Assert.AreEqual(0, _chunk.FruitCount);
+    }
+
+    [Test]
+    public void DefaultSpeciesAreDistinctWeightedAndFitTheGenomeSize()
+    {
+        var species = _rules.BiosphereSpecies;
+        Assert.GreaterOrEqual(species.Length, 3);
+        Assert.LessOrEqual(species.Length, CellProgram.MaxSpecies);
+
+        for (int a = 0; a < species.Length; a++)
+        {
+            Assert.Greater(species[a].weight, 0f, species[a].name);
+            Assert.Greater(species[a].founderEnergy, 0f, species[a].name);
+            Assert.LessOrEqual(species[a].genome.Length, CellProgram.GenomeSize, species[a].name);
+            for (int b = a + 1; b < species.Length; b++) Assert.AreNotEqual(species[a].name, species[b].name);
+        }
+
+        bool differ = false;
+        var g0 = species[0].genome;
+        var g1 = species[1].genome;
+        differ |= g0.Length != g1.Length;
+        for (int i = 0; !differ && i < g0.Length; i++)
+            differ |= g0[i].action != g1[i].action || g0[i].sensor != g1[i].sensor || g0[i].threshold != g1[i].threshold || g0[i].rate != g1[i].rate;
+        Assert.IsTrue(differ);
+    }
+
+    [Test]
+    public void SpeciesPickFollowsTheWeights()
+    {
+        var weights = new[] { 1f, 0f, 3f, 0f, 0f, 0f, 0f, 0f };
+        Assert.AreEqual(0, BiosphereSystem.PickSpecies(weights, 4, 0f));
+        Assert.AreEqual(0, BiosphereSystem.PickSpecies(weights, 4, 0.2f));
+        Assert.AreEqual(2, BiosphereSystem.PickSpecies(weights, 4, 0.3f));
+        Assert.AreEqual(2, BiosphereSystem.PickSpecies(weights, 4, 1f));
+        Assert.AreEqual(0, BiosphereSystem.PickSpecies(new float[8], 4, 0.5f));
+
+        var counts = new int[4];
+        var rng = new System.Random(3);
+        for (int i = 0; i < 4000; i++) counts[BiosphereSystem.PickSpecies(weights, 4, (float)rng.NextDouble())]++;
+        Assert.AreEqual(0, counts[1]);
+        Assert.AreEqual(0, counts[3]);
+        Assert.Greater(counts[2], counts[0] * 2);
+    }
+
+    [Test]
+    public void SeededSpeciesCarryTheirOwnGenome()
+    {
+        var a = new[] { Gene(GeneSensor.Timer, GeneCompare.Above, 30f, GeneAction.Divide) };
+        var b = new[] { Gene(GeneSensor.Always, GeneCompare.Above, 0f, GeneAction.Produce, 1, 0.4f) };
+        BuildSpecies(a, b);
+        _chunk.QueueSeed(10, 5f, 0);
+        _chunk.QueueSeed(20, 5f, 1);
+        Run(0.01f);
+
+        Assert.AreEqual(2, _chunk.CellCount);
+        Assert.AreEqual(GeneAction.Divide, _chunk.Genes[0 * CellProgram.GenomeSize].action);
+        Assert.AreEqual(GeneAction.Produce, _chunk.Genes[1 * CellProgram.GenomeSize].action);
+        Assert.AreEqual(0, _chunk.Species[0]);
+        Assert.AreEqual(1, _chunk.Species[1]);
+        Assert.AreEqual(1, _chunk.SpeciesCells(0));
+        Assert.AreEqual(1, _chunk.SpeciesCells(1));
+    }
+
+    [Test]
+    public void SpeciesTagIsInheritedByDivision()
+    {
+        var idle = new[] { Gene(GeneSensor.Always, GeneCompare.Below, 0f, GeneAction.None) };
+        var divider = new[] { Gene(GeneSensor.Timer, GeneCompare.Above, 30f, GeneAction.Divide) };
+        BuildSpecies(idle, divider);
+        _chunk.QueueSeed(500, 6f, 1);
+        Run(0.01f);
+        Run(40f);
+
+        Assert.AreEqual(2, _chunk.CellCount);
+        Assert.AreEqual(1, _chunk.Species[0]);
+        Assert.AreEqual(1, _chunk.Species[1]);
+        Assert.AreEqual(2, _chunk.SpeciesCells(1));
+        Assert.AreEqual(0, _chunk.SpeciesCells(0));
+    }
+
+    [Test]
+    public void SpeciesTagFollowsItsCellThroughSwapBackRemoval()
+    {
+        var idle = new[] { Gene(GeneSensor.Always, GeneCompare.Below, 0f, GeneAction.None) };
+        BuildSpecies(idle, idle, idle);
+        _chunk.QueueSeed(100, 5f, 0);
+        _chunk.QueueSeed(200, 5f, 1);
+        _chunk.QueueSeed(300, 5f, 2);
+        Run(0.01f);
+
+        var energy = _chunk.Energy;
+        energy[0] = 0f;
+        Run(0.01f);
+
+        Assert.AreEqual(2, _chunk.CellCount);
+        for (int i = 0; i < 2; i++)
+        {
+            int expected = _chunk.Pos[i] == 200 ? 1 : 2;
+            Assert.AreEqual(expected, _chunk.Species[i]);
+        }
+        Assert.AreEqual(0, _chunk.SpeciesCells(0));
+        Assert.AreEqual(1, _chunk.SpeciesCells(1));
+        Assert.AreEqual(1, _chunk.SpeciesCells(2));
+        AssertOccupancyConsistent();
     }
 
     [Test]

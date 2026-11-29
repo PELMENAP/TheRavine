@@ -7,7 +7,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1448 |
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1331 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1335 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1163 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 1013 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
@@ -97,7 +97,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 9–1331 class SimulationLog
+- 9–1335 class SimulationLog
   - 186 SimulationLog
   - 215 NoteTick
   - 227 Sample
@@ -118,27 +118,27 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 712 WriteInt
   - 714 WriteFloat
   - 716 BuildHeader
-  - 796 WriteInteractions
-  - 805 WriteCodex
-  - 838 WriteBirthFailures
-  - 843 WriteTraining
-  - 859 SampleStress
-  - 883 WriteStress
-  - 932 WriteBaseline
-  - 984 WriteStressWindow
-  - 1010 SampleHelp
-  - 1028 WriteSocialWindow
-  - 1063 WriteRunSidecar
-  - 1132 JsonText
-  - 1150 CasteName
-  - 1152 SampleStage3
-  - 1183 WriteStage3
-  - 1233 WriteLineage
-  - 1255 WriteBiosphere
-  - 1281 WriteConflictWorld
-  - 1300 AddConflict
-  - 1307 SnakeCase
-  - 1319 Dispose
+  - 797 WriteInteractions
+  - 806 WriteCodex
+  - 839 WriteBirthFailures
+  - 844 WriteTraining
+  - 860 SampleStress
+  - 884 WriteStress
+  - 933 WriteBaseline
+  - 985 WriteStressWindow
+  - 1011 SampleHelp
+  - 1029 WriteSocialWindow
+  - 1064 WriteRunSidecar
+  - 1133 JsonText
+  - 1151 CasteName
+  - 1153 SampleStage3
+  - 1184 WriteStage3
+  - 1234 WriteLineage
+  - 1256 WriteBiosphere
+  - 1285 WriteConflictWorld
+  - 1304 AddConflict
+  - 1311 SnakeCase
+  - 1323 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
