@@ -1,0 +1,26 @@
+namespace TheRavine.EntitySystem.Biosphere
+{
+    public struct BiosphereParams
+    {
+        public bool  Enabled;
+        public int   FieldSide;
+        public int   MaxCellsPerChunk;
+        public int   FoundersPerChunk;
+        public int   FruitPerChunkTick;
+        public int   FruitSearchCells;
+        public int   Morphogens;
+        public float ReactionMinExtent;
+        public float UptakeRate;
+        public float ExcretionRate;
+        public float ContentCapacity;
+        public float SoilUptake;
+        public float BasalDrain;
+        public float EnergyMax;
+        public float DivideEnergy;
+        public float DivideCost;
+        public float MutationChance;
+        public float MutationSigma;
+        public float FounderEnergy;
+        public float MorphogenCost;
+    }
+}

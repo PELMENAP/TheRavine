@@ -1378,6 +1378,7 @@ public partial class EntityManager : MonoBehaviour
         UnregisterServices();
         _population?.DiscardEntities();
         _soilFeed?.Dispose();
+        _food?.Dispose();
         _simulationLog?.Dispose();
         _anomalies?.Unbind();
         _puppets?.Dispose();

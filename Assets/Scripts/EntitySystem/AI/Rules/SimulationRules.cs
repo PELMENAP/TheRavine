@@ -658,6 +658,8 @@ public sealed partial class SimulationRules : ScriptableObject
         public readonly int[]   PlanCasteDomain;
         public readonly float[] BiomeFertilityTable;
         public readonly float[] BiomeToxicityTable;
+        public readonly bool BiosphereEnabled;
+        public readonly TheRavine.EntitySystem.Biosphere.BiosphereParams Biosphere;
 
         public float BiomeFertility(int biome) => BiomeValue(BiomeFertilityTable, biome, 1f);
         public float BiomeToxicity(int biome)  => BiomeValue(BiomeToxicityTable, biome, 0f);
@@ -1320,6 +1322,8 @@ public sealed partial class SimulationRules : ScriptableObject
             PlanCasteDomain      = r.FillPlanCasteDomain();
             BiomeFertilityTable  = r.biomeFertility;
             BiomeToxicityTable   = r.biomeToxicity;
+            BiosphereEnabled     = r.biosphereEnabled;
+            Biosphere            = r.BuildBiosphereParams();
         }
     }
 
@@ -1509,6 +1513,7 @@ public sealed partial class SimulationRules : ScriptableObject
         ValidateSystems();
         ValidateSocial();
         ValidateCulture();
+        ValidateBiosphere();
     }
 
     private static SimulationRules _active;

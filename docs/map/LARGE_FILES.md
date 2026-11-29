@@ -7,11 +7,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 1887 |
-| `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.cs` | 1528 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1410 |
+| `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.cs` | 1533 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1411 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1296 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.cs` | 1121 |
-| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1092 |
+| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1100 |
 | `Assets/Scripts/EntitySystem/Entityes/Player/PlayerController.cs` | 1014 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 815 |
@@ -173,32 +173,32 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.cs`
 
-- 5–1528 class SimulationRules
-  - 1329 CaptureFrame
-  - 1331 Bind
-  - 1342 DeathPenaltyMul
-  - 1351 FillPlanSeconds
-  - 1358 FillCasteAffinityLog
-  - 1366 FillUtilityWeights
-  - 1374 FillPlanCasteDomain
-  - 1382 BuildEndogenousForbiddenMask
-  - 1394 BuildBoidPlanMul
-  - 1401 ColonyChannelTau
-  - 1407 BiomeFertility
-  - 1408 BiomeToxicity
-  - 1417 KindValue
-  - 1420 BiomeValue
-  - 1443 OnValidate
-  - 1525 ThrowNotBound
+- 5–1533 class SimulationRules
+  - 1333 CaptureFrame
+  - 1335 Bind
+  - 1346 DeathPenaltyMul
+  - 1355 FillPlanSeconds
+  - 1362 FillCasteAffinityLog
+  - 1370 FillUtilityWeights
+  - 1378 FillPlanCasteDomain
+  - 1386 BuildEndogenousForbiddenMask
+  - 1398 BuildBoidPlanMul
+  - 1405 ColonyChannelTau
+  - 1411 BiomeFertility
+  - 1412 BiomeToxicity
+  - 1421 KindValue
+  - 1424 BiomeValue
+  - 1447 OnValidate
+  - 1530 ThrowNotBound
   - 8–8 enum EpsilonSchedule
-  - 10–1324 struct RulesFrame
-    - 662 BiomeFertility
-    - 663 BiomeToxicity
-    - 672 RulesFrame
+  - 10–1328 struct RulesFrame
+    - 664 BiomeFertility
+    - 665 BiomeToxicity
+    - 674 RulesFrame
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 16–1410 class EntityManager
+- 16–1411 class EntityManager
   - 99 RegisterEnergyConsumer
   - 100 UnregisterEnergyConsumer
   - 119 RaiseSpawned
@@ -383,7 +383,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 38–63 struct CorpseBite
   - 45 CorpseBite
   - 53 Plan
-- 65–1092 class ChunkFoodIndex
+- 65–1100 class ChunkFoodIndex
   - 88 ChunkFoodIndex
   - 94 FoodByKind
   - 100 BuildFoodTable
@@ -393,49 +393,50 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 194 CellCenter
   - 198 CellOf
   - 201 ReturnToSoil
-  - 214 Resolve
-  - 300 ReleaseCell
-  - 310 ReleaseChunkState
-  - 330 PruneUnloaded
-  - 355 EnsureKeyBuffer
-  - 362 TryFindNearestFood
-  - 444 TryLocate
-  - 462 TryGetKind
-  - 470 TryGetTraits
-  - 480 NutritionOf
-  - 490 TryClaim
-  - 526 BiteMeat
-  - 553 TryTakePayload
-  - 555 DropPayload
-  - 560 RemoveAt
-  - 587 AddAt
-  - 618 InfectNearby
-  - 655 TryAddCorpse
-  - 697 SetFoodZones
-  - 703 TickEcology
-  - 799 TryGetSoil
-  - 814 NestScarcity
-  - 837 RollKind
-  - 846 ComputeFertility
-  - 854 SpoilToSoil
-  - 862 WiltPlants
-  - 896 AgeFood
-  - 923 SumEnergy
-  - 930 SumEnergyScan
-  - 964 SetMeat
-  - 970 RemoveMeat
-  - 975 AddFood
-  - 981 AddSoil
-  - 987 TryFoodKind
-  - 997 ScanFood
-  - 1014 TickMeat
-  - 1046 RemoveSpoiledCorpse
-  - 1054 MarkUnreachable
-  - 1056 ExpireUnreachable
-  - 1067 FindClaim
-  - 1074 AddClaim
-  - 1080 RemoveClaimAt
-  - 1087 ExpireClaims
+  - 214 CopyChunkKeys
+  - 222 Resolve
+  - 308 ReleaseCell
+  - 318 ReleaseChunkState
+  - 338 PruneUnloaded
+  - 363 EnsureKeyBuffer
+  - 370 TryFindNearestFood
+  - 452 TryLocate
+  - 470 TryGetKind
+  - 478 TryGetTraits
+  - 488 NutritionOf
+  - 498 TryClaim
+  - 534 BiteMeat
+  - 561 TryTakePayload
+  - 563 DropPayload
+  - 568 RemoveAt
+  - 595 AddAt
+  - 626 InfectNearby
+  - 663 TryAddCorpse
+  - 705 SetFoodZones
+  - 711 TickEcology
+  - 807 TryGetSoil
+  - 822 NestScarcity
+  - 845 RollKind
+  - 854 ComputeFertility
+  - 862 SpoilToSoil
+  - 870 WiltPlants
+  - 904 AgeFood
+  - 931 SumEnergy
+  - 938 SumEnergyScan
+  - 972 SetMeat
+  - 978 RemoveMeat
+  - 983 AddFood
+  - 989 AddSoil
+  - 995 TryFoodKind
+  - 1005 ScanFood
+  - 1022 TickMeat
+  - 1054 RemoveSpoiledCorpse
+  - 1062 MarkUnreachable
+  - 1064 ExpireUnreachable
+  - 1075 FindClaim
+  - 1082 AddClaim
+  - 1088 RemoveClaimAt
+  - 1095 ExpireClaims
   - 123–156 class FoodChunk
     - 140 Reset
   - 177–182 struct LargeClaim

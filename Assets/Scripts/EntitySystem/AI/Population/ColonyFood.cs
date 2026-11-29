@@ -1,5 +1,6 @@
 using TheRavine.Generator;
 using TheRavine.EntityControl.Virology;
+using TheRavine.EntitySystem.Biosphere;
 
 public sealed class ColonyFood
 {
@@ -7,6 +8,7 @@ public sealed class ColonyFood
     private readonly EnergyLedger _ledger;
     private ChunkFoodIndex _index;
     private float _lastEcologyTime;
+    private BiosphereSystem _biosphere;
 
     public ChunkFoodIndex Index => _index;
     public int FoodCount => _index != null ? _index.FoodCount : 0;
@@ -24,6 +26,14 @@ public sealed class ColonyFood
     }
 
     public void PruneUnloaded() => _index?.PruneUnloaded();
+
+    public BiosphereSystem Biosphere => _biosphere;
+
+    public void Dispose()
+    {
+        _biosphere?.Dispose();
+        _biosphere = null;
+    }
 
     public void Tick()
     {
@@ -48,6 +58,19 @@ public sealed class ColonyFood
         flows.SoilRelease    += soilReleased;
         flows.Wilt           += wilted;
         flows.SoilReturn     += soilStored;
+
+        TickBiosphere(dt);
+    }
+
+    private void TickBiosphere(float dt)
+    {
+        if (!SimulationRules.Frame.BiosphereEnabled)
+        {
+            if (_biosphere != null) Dispose();
+            return;
+        }
+        _biosphere ??= new BiosphereSystem(SimulationRules.Active);
+        _biosphere.Tick(dt, _index);
     }
 
     public void DropCorpse(EntityModel model, DeathCause cause)

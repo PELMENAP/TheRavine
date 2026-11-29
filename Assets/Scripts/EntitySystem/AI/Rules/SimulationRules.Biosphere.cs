@@ -1,0 +1,242 @@
+using System;
+using UnityEngine;
+using Unity.Mathematics;
+using TheRavine.EntitySystem.Biosphere;
+
+public sealed partial class SimulationRules
+{
+    [Serializable]
+    public struct ChemTerm
+    {
+        public int substance;
+        public int count;
+
+        public ChemTerm(int substance, int count)
+        {
+            this.substance = substance;
+            this.count = count;
+        }
+    }
+
+    [Serializable]
+    public struct SubstanceRule
+    {
+        public string name;
+        public int4   composition;
+        public float  diffusion;
+        public float  reference;
+        public float  exchange;
+    }
+
+    [Serializable]
+    public struct ReactionRule
+    {
+        public string name;
+        public ChemTerm[] reactants;
+        public ChemTerm[] products;
+        public float rate;
+        public float cellRate;
+        public float energyYield;
+    }
+
+    [Serializable]
+    public struct CellTypeRule
+    {
+        public string name;
+        public float  uptakeMul;
+        public float  drainMul;
+        public float  fruitEnergy;
+        public float  fruitInterval;
+    }
+
+    [SerializeField] private bool  biosphereEnabled = false;
+    [SerializeField] private int   biosphereFieldSide = 8;
+    [SerializeField] private int   biosphereMaxCellsPerChunk = 256;
+    [SerializeField] private int   biosphereFoundersPerChunk = 2;
+    [SerializeField] private int   biosphereFruitPerChunkTick = 4;
+    [SerializeField] private int   biosphereFruitSearchCells = 2;
+    [SerializeField] private int   biosphereMorphogens = 2;
+    [SerializeField] private float biosphereMorphogenDiffusion0 = 0.2f;
+    [SerializeField] private float biosphereMorphogenDiffusion1 = 0.2f;
+    [SerializeField] private float biosphereMorphogenDiffusion2 = 0.2f;
+    [SerializeField] private float biosphereMorphogenDiffusion3 = 0.2f;
+    [SerializeField] private float biosphereMorphogenDecay0 = 0.2f;
+    [SerializeField] private float biosphereMorphogenDecay1 = 0.2f;
+    [SerializeField] private float biosphereMorphogenDecay2 = 0.2f;
+    [SerializeField] private float biosphereMorphogenDecay3 = 0.2f;
+    [SerializeField] private float reactionMinExtent = 1e-6f;
+    [SerializeField] private float cellUptakeRate = 0.3f;
+    [SerializeField] private float cellExcretionRate = 0.05f;
+    [SerializeField] private float cellContentCapacity = 2f;
+    [SerializeField] private float cellSoilUptake = 0.2f;
+    [SerializeField] private float cellBasalDrain = 0.03f;
+    [SerializeField] private float cellEnergyMax = 10f;
+    [SerializeField] private float cellDivideEnergy = 4f;
+    [SerializeField] private float cellDivideCost = 1f;
+    [SerializeField] private float cellMutationChance = 0.2f;
+    [SerializeField] private float cellMutationSigma = 0.1f;
+    [SerializeField] private float cellFounderEnergy = 3f;
+    [SerializeField] private float cellMorphogenCost = 0.02f;
+
+    [SerializeField] private string[] biosphereElements = { "C", "H", "O", "N" };
+
+    [SerializeField] private SubstanceRule[] biosphereSubstances =
+    {
+        new SubstanceRule { name = "Water",         composition = new int4(0, 2, 1, 0),  diffusion = 0.05f, reference = 4f,   exchange = 0.02f },
+        new SubstanceRule { name = "CarbonDioxide", composition = new int4(1, 0, 2, 0),  diffusion = 0.1f,  reference = 2f,   exchange = 0.02f },
+        new SubstanceRule { name = "Oxygen",        composition = new int4(0, 0, 2, 0),  diffusion = 0.1f,  reference = 3f,   exchange = 0.02f },
+        new SubstanceRule { name = "Glucose",       composition = new int4(6, 12, 6, 0), diffusion = 0.02f, reference = 0.5f, exchange = 0.05f },
+        new SubstanceRule { name = "Ammonia",       composition = new int4(0, 3, 0, 1),  diffusion = 0.08f, reference = 0.5f, exchange = 0.02f },
+        new SubstanceRule { name = "Glycine",       composition = new int4(2, 5, 2, 1),  diffusion = 0.02f, reference = 0.1f, exchange = 0.01f },
+        new SubstanceRule { name = "Urea",          composition = new int4(1, 4, 1, 2),  diffusion = 0.03f, reference = 0f,   exchange = 0.02f },
+        new SubstanceRule { name = "Ethanol",       composition = new int4(2, 6, 1, 0),  diffusion = 0.05f, reference = 0f,   exchange = 0.03f },
+    };
+
+    [SerializeField] private ReactionRule[] biosphereReactions =
+    {
+        new ReactionRule
+        {
+            name = "Respiration",
+            reactants = new[] { new ChemTerm(3, 1), new ChemTerm(2, 6) },
+            products  = new[] { new ChemTerm(1, 6), new ChemTerm(0, 6) },
+            rate = 0f, cellRate = 0.5f, energyYield = 10f
+        },
+        new ReactionRule
+        {
+            name = "Fermentation",
+            reactants = new[] { new ChemTerm(3, 1) },
+            products  = new[] { new ChemTerm(7, 2), new ChemTerm(1, 2) },
+            rate = 0.002f, cellRate = 0.2f, energyYield = 1.5f
+        },
+        new ReactionRule
+        {
+            name = "EthanolOxidation",
+            reactants = new[] { new ChemTerm(7, 1), new ChemTerm(2, 3) },
+            products  = new[] { new ChemTerm(1, 2), new ChemTerm(0, 3) },
+            rate = 0f, cellRate = 0.3f, energyYield = 4f
+        },
+        new ReactionRule
+        {
+            name = "GlycineCatabolism",
+            reactants = new[] { new ChemTerm(5, 2), new ChemTerm(2, 3) },
+            products  = new[] { new ChemTerm(1, 4), new ChemTerm(4, 2), new ChemTerm(0, 2) },
+            rate = 0f, cellRate = 0.1f, energyYield = 5f
+        },
+        new ReactionRule
+        {
+            name = "GlycineSynthesis",
+            reactants = new[] { new ChemTerm(1, 4), new ChemTerm(4, 2), new ChemTerm(0, 2) },
+            products  = new[] { new ChemTerm(5, 2), new ChemTerm(2, 3) },
+            rate = 0f, cellRate = 0.05f, energyYield = -6f
+        },
+        new ReactionRule
+        {
+            name = "UreaHydrolysis",
+            reactants = new[] { new ChemTerm(6, 1), new ChemTerm(0, 1) },
+            products  = new[] { new ChemTerm(1, 1), new ChemTerm(4, 2) },
+            rate = 0.01f, cellRate = 0.1f, energyYield = 0.5f
+        },
+        new ReactionRule
+        {
+            name = "UreaSynthesis",
+            reactants = new[] { new ChemTerm(1, 1), new ChemTerm(4, 2) },
+            products  = new[] { new ChemTerm(6, 1), new ChemTerm(0, 1) },
+            rate = 0f, cellRate = 0.05f, energyYield = -0.6f
+        },
+    };
+
+    [SerializeField] private CellTypeRule[] biosphereCellTypes =
+    {
+        new CellTypeRule { name = "Base",  uptakeMul = 1f,   drainMul = 1f,   fruitEnergy = 0f, fruitInterval = 0f },
+        new CellTypeRule { name = "Root",  uptakeMul = 2f,   drainMul = 1.2f, fruitEnergy = 0f, fruitInterval = 0f },
+        new CellTypeRule { name = "Fruit", uptakeMul = 0.5f, drainMul = 1.5f, fruitEnergy = 6f, fruitInterval = 20f },
+    };
+
+    [SerializeField] private CellGene[] cellFounderGenome =
+    {
+        new CellGene { sensor = GeneSensor.Always,     compare = GeneCompare.Above, action = GeneAction.Produce,   arg = 0, threshold = 0f,   rate = 0.3f },
+        new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Below, action = GeneAction.SetType,   arg = 1, threshold = 0.8f },
+        new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.SetType,   arg = 2, threshold = 2f },
+        new CellGene { sensor = GeneSensor.Timer,      compare = GeneCompare.Above, action = GeneAction.Divide,                threshold = 30f },
+        new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Apoptosis,             threshold = 6f },
+    };
+
+    public bool BiosphereEnabled => biosphereEnabled;
+    public string[] BiosphereElements => biosphereElements;
+    public SubstanceRule[] BiosphereSubstances => biosphereSubstances;
+    public ReactionRule[] BiosphereReactions => biosphereReactions;
+    public CellTypeRule[] BiosphereCellTypes => biosphereCellTypes;
+    public CellGene[] BiosphereFounderGenome => cellFounderGenome;
+    public int BiosphereMorphogens => biosphereMorphogens;
+
+    public float BiosphereMorphogenDiffusion(int channel)
+    {
+        switch (channel)
+        {
+            case 0: return biosphereMorphogenDiffusion0;
+            case 1: return biosphereMorphogenDiffusion1;
+            case 2: return biosphereMorphogenDiffusion2;
+            default: return biosphereMorphogenDiffusion3;
+        }
+    }
+
+    public float BiosphereMorphogenDecay(int channel)
+    {
+        switch (channel)
+        {
+            case 0: return biosphereMorphogenDecay0;
+            case 1: return biosphereMorphogenDecay1;
+            case 2: return biosphereMorphogenDecay2;
+            default: return biosphereMorphogenDecay3;
+        }
+    }
+
+    public BiosphereParams BuildBiosphereParams()
+    {
+        int side = math.clamp(math.ceilpow2(biosphereFieldSide), 2, TheRavine.Generator.MapGenerator.mapChunkSize);
+        return new BiosphereParams
+        {
+            Enabled           = biosphereEnabled,
+            FieldSide         = side,
+            MaxCellsPerChunk  = math.clamp(biosphereMaxCellsPerChunk, 1, 4095),
+            FoundersPerChunk  = math.max(biosphereFoundersPerChunk, 0),
+            FruitPerChunkTick = math.max(biosphereFruitPerChunkTick, 0),
+            FruitSearchCells  = math.max(biosphereFruitSearchCells, 0),
+            Morphogens        = math.clamp(biosphereMorphogens, 0, CellProgram.MaxMorphogens),
+            ReactionMinExtent = math.max(reactionMinExtent, 0f),
+            UptakeRate        = math.max(cellUptakeRate, 0f),
+            ExcretionRate     = math.max(cellExcretionRate, 0f),
+            ContentCapacity   = math.max(cellContentCapacity, 0f),
+            SoilUptake        = math.max(cellSoilUptake, 0f),
+            BasalDrain        = math.max(cellBasalDrain, 0f),
+            EnergyMax         = math.max(cellEnergyMax, 1e-3f),
+            DivideEnergy      = math.max(cellDivideEnergy, 0f),
+            DivideCost        = math.clamp(cellDivideCost, 0f, math.max(cellDivideEnergy, 0f)),
+            MutationChance    = math.saturate(cellMutationChance),
+            MutationSigma     = math.max(cellMutationSigma, 0f),
+            FounderEnergy     = math.max(cellFounderEnergy, 0f),
+            MorphogenCost     = math.max(cellMorphogenCost, 0f)
+        };
+    }
+
+    private void ValidateBiosphere()
+    {
+        biosphereFieldSide = math.clamp(biosphereFieldSide, 2, TheRavine.Generator.MapGenerator.mapChunkSize);
+        biosphereMaxCellsPerChunk = math.clamp(biosphereMaxCellsPerChunk, 1, 4095);
+        biosphereFoundersPerChunk = math.max(biosphereFoundersPerChunk, 0);
+        biosphereFruitPerChunkTick = math.max(biosphereFruitPerChunkTick, 0);
+        biosphereFruitSearchCells = math.max(biosphereFruitSearchCells, 0);
+        biosphereMorphogens = math.clamp(biosphereMorphogens, 0, CellProgram.MaxMorphogens);
+        if (biosphereElements == null || biosphereElements.Length != ChemistryTable.MaxElements)
+            Array.Resize(ref biosphereElements, ChemistryTable.MaxElements);
+        if (biosphereSubstances == null || biosphereSubstances.Length == 0) biosphereSubstances = new SubstanceRule[1];
+        if (biosphereSubstances.Length > ChemistryTable.MaxSubstances) Array.Resize(ref biosphereSubstances, ChemistryTable.MaxSubstances);
+        if (biosphereReactions == null) biosphereReactions = Array.Empty<ReactionRule>();
+        if (biosphereReactions.Length > ChemistryTable.MaxReactions) Array.Resize(ref biosphereReactions, ChemistryTable.MaxReactions);
+        if (biosphereCellTypes == null || biosphereCellTypes.Length == 0) biosphereCellTypes = new CellTypeRule[1];
+        if (biosphereCellTypes.Length > CellProgram.MaxTypes) Array.Resize(ref biosphereCellTypes, CellProgram.MaxTypes);
+        if (cellFounderGenome == null) cellFounderGenome = Array.Empty<CellGene>();
+        if (cellFounderGenome.Length > CellProgram.GenomeSize) Array.Resize(ref cellFounderGenome, CellProgram.GenomeSize);
+        cellDivideCost = math.clamp(cellDivideCost, 0f, math.max(cellDivideEnergy, 0f));
+    }
+}

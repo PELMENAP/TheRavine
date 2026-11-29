@@ -211,6 +211,14 @@ public sealed class ChunkFoodIndex
         return stored;
     }
 
+    public int CopyChunkKeys(ref long[] buffer)
+    {
+        if (buffer.Length < _chunks.Count) buffer = new long[math.ceilpow2(_chunks.Count)];
+        int n = 0;
+        foreach (var kv in _chunks) buffer[n++] = kv.Key;
+        return n;
+    }
+
     private FoodChunk Resolve(long chunkKey, out ChunkData cd)
     {
         if (!_foodTableBuilt) BuildFoodTable();
