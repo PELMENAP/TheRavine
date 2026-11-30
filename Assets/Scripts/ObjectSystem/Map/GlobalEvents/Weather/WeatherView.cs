@@ -48,6 +48,7 @@ namespace TheRavine.Generator
         private static readonly int WindId      = Shader.PropertyToID("_WeatherWind");
         private static readonly int RainTimeId  = Shader.PropertyToID("_RainTime");
         private static readonly int RainBoxId   = Shader.PropertyToID("_RainBox");
+        private static readonly int ShaftWidthId = Shader.PropertyToID("_ShaftWidth");
         private static readonly int ShaftsId    = Shader.PropertyToID("_RainShafts");
         private static readonly int SunDirectionId = Shader.PropertyToID("_WeatherSunDirection");
         private static readonly int ShadowId    = Shader.PropertyToID("_WeatherShadow");
@@ -148,6 +149,7 @@ namespace TheRavine.Generator
         {
             if (shaft) material.EnableKeyword(ShaftKeyword);
             else material.DisableKeyword(ShaftKeyword);
+            material.renderQueue = (int)RenderQueue.Transparent + (shaft ? 1 : 2);
         }
 
 #if UNITY_EDITOR
@@ -250,8 +252,9 @@ namespace TheRavine.Generator
                 _shaftProps.SetFloat(RainTimeId, time);
 
                 DrawClouds(camera, eye, (float)SimulationClock.TimeD);
-                DrawDrops(eye);
-                DrawShafts();
+                bool showDrops = _settings.dropCount > 0 && eye.y - _box.y * 0.5f < _weather.Rules.cloudPlaneY && RainNear(eye);
+                DrawShafts(camera, showDrops);
+                if (showDrops) DrawDrops(camera, eye);
             }
 
             _lightning?.Render(camera);
@@ -283,6 +286,7 @@ namespace TheRavine.Generator
             float3 min = new(float.MaxValue);
             float3 max = new(float.MinValue);
             int n = 0;
+            float halfWidth = _ownedShafts.HasFloat(ShaftWidthId) ? math.max(0f, _ownedShafts.GetFloat(ShaftWidthId)) * 0.5f : 1f;
 
             for (int i = 0; i < _weather.CellCount && n < _shafts.Length; i++)
             {
@@ -292,20 +296,22 @@ namespace TheRavine.Generator
 
                 float2 at = _weather.CellPosition(i);
                 float radius = _weather.CellRadius(i);
-                if (!_map.TrySampleHeightBilinear(at.x, at.y, out float ground)) continue;
+                if (!_map.TrySampleHeightBilinear(at.x, at.y, out float ground))
+                    ground = _map.Ravine.Elevation(at.y);
                 float top = rules.cloudPlaneY;
                 if (ground >= top) continue;
                 float evaporation = _weather.CellEvaporation(i);
                 float bottom = ground + evaporation * (top - ground) * 0.92f;
-                float seed = (math.hash(new int2((int)at.x, (int)at.y)) & 0xFFFF) * (1f / 65535f);
+                float seed = (math.hash(new float3(radius, _weather.CellMoisture(i), _weather.CellCharge(i))) & 0xFFFF) * (1f / 65535f);
 
                 _shafts[n++] = new ShaftInstance
                 {
                     A = new float4(at.x, at.y, radius, strength),
                     B = new float4(bottom, top, seed, math.lerp(0.04f, 0.6f, evaporation))
                 };
-                min = math.min(min, new float3(at.x - radius, ground, at.y - radius));
-                max = math.max(max, new float3(at.x + radius, top, at.y + radius));
+                float extent = radius * halfWidth;
+                min = math.min(min, new float3(at.x - extent, bottom, at.y - extent));
+                max = math.max(max, new float3(at.x + extent, top, at.y + extent));
             }
 
             _shaftCount = n;
@@ -395,19 +401,21 @@ namespace TheRavine.Generator
             SkyCover.Rain = math.lerp(SkyCover.Rain, rain * 0.2f, k);
         }
 
-        private void DrawDrops(float3 eye)
+        private void DrawDrops(Camera camera, float3 eye)
         {
             int count = _settings.dropCount;
-            if (count <= 0 || eye.y - _box.y * 0.5f >= _weather.Rules.cloudPlaneY || !RainNear(eye)) return;
 
             _dropProps.SetVector(RainBoxId, new Vector4(_box.x, _box.y, _box.z, 0f));
+            _dropParams.camera = camera;
             _dropParams.worldBounds = new Bounds(eye, new Vector3(_box.x, _box.y, _box.z) * 2f);
             Graphics.RenderPrimitives(in _dropParams, MeshTopology.Triangles, 6, count);
         }
 
-        private void DrawShafts()
+        private void DrawShafts(Camera camera, bool showDrops)
         {
             if (_shaftCount == 0) return;
+            _shaftParams.camera = camera;
+            _shaftProps.SetVector(RainBoxId, new Vector4(_box.x, _box.y, _box.z, showDrops ? 1f : 0f));
             Graphics.RenderPrimitives(in _shaftParams, MeshTopology.Triangles, 6, _shaftCount);
         }
 

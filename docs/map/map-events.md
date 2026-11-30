@@ -100,12 +100,12 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 - `WeatherView` uploads the map to one `RGBAHalf` texture `_WeatherMap` and `_WeatherRect` only when `WeatherEvent.Version` changes.
 - Globals `_WeatherWind` and `_WeatherShadow`; the shader side is `Assets/Shaders/Effects/WeatherCommon.hlsl`.
 - `Assets/Resources/Weather/Rain.shader`: mesh-less drops wrapped in a box around the camera; a drop is kept by the local rain.
-- A second material with keyword `RAIN_SHAFT` draws one camera-facing shaft per cell; its bottom is lifted by the evaporation share.
+- The `RAIN_SHAFT` variant draws soft camera-facing shafts after water and before local drops. Unloaded cells use the ravine elevation for their base.
 - `Assets/Resources/Weather/CloudLayer.shader` draws three world layers at Y = 1000, 2000 and 4000 by default. Rain shafts, lightning and storm shading use the lowest layer.
-- Fair Weather Cover controls background coverage. Cloud Clumping favors broad shapes on the two lower layers. The highest layer combines two modestly stretched fields with different directions.
+- Fair Weather Cover controls background coverage. Cloud Clumping favors broad shapes on the two lower layers. The upper cirrus layer uses the original long curved strands.
 - The cloud quads are drawn at the far depth (no depth output), so they show only over sky; their queue is before the backdrop, water and rain.
 - Noise comes from one tileable `R8` texture `_CloudNoise` (`CloudNoise.Create`), shared density code is `Assets/Shaders/Effects/CloudDensity.hlsl`.
-- Visible and baked clouds share the broad warp and dense storm cores. Screen derivatives choose the mip for each noise frequency.
+- Visible and baked low clouds share broad clumps, mild warping and dense storm cores. Screen derivatives choose the mip for each noise frequency.
 - The two lower layers get volume from the sun-side taps: Beer absorption, powder, silver rim, dark thick cores and one view-parallax tap.
 - Rain and Shaft share a shader. An empty Shaft field uses Rain as its source. The Editor refreshes render copies during Play Mode.
 - `LightningView` builds each bolt on the CPU (midpoint displacement, 2 to 3 branches, fixed segment budget) into one `GraphicsBuffer`.

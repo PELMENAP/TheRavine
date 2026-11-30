@@ -46,16 +46,20 @@ float2 CloudDrift(float time, float scroll, float layer)
 
 float CloudCover(float fair, float weatherCloud, float layer)
 {
-    return saturate(fair * (1.0 - 0.12 * layer) + weatherCloud);
+    float fairCover = fair * (1.0 - 0.12 * layer);
+    if (layer < 1.5) fairCover += fairCover * (1.0 - fairCover) * 0.32;
+    return saturate(fairCover + weatherCloud);
 }
 
 float2 CloudWarpedPosition(float2 xz, float2 drift, float layer, float2 filter)
 {
-    float2 p = CloudRotate(xz + drift + layer * float2(3417.0, 7193.0));
+    float2 p = xz + drift + layer * float2(3417.0, 7193.0);
+    if (layer > 1.5) return p;
+    p = CloudRotate(p);
     float2 broad = p * 0.00043;
     float2 warp = float2(CloudValue(broad + 3.1, filter, 0.00043),
         CloudValue(CloudRotate(broad) + 8.7, filter, 0.00043)) - 0.5;
-    return p + warp * 3700.0;
+    return p + warp * 550.0;
 }
 
 float CloudDensity(float2 p, float detail, float cover, float layer, float2 filter,
@@ -67,17 +71,18 @@ float CloudDensity(float2 p, float detail, float cover, float layer, float2 filt
     float n;
     if (layer > 1.5)
     {
-        float2 feather = p * 0.0011;
-        float strands = CloudValue(feather * float2(0.65, 1.9), filter, 0.00209);
-        float veil = CloudValue(CloudRotate(feather) * float2(1.4, 0.72) + 8.4, filter, 0.00154);
-        n = strands * 0.43 + veil * 0.39 + fine * 0.18;
+        float2 feather = float2(dot(p, float2(0.8, 0.6)), dot(p, float2(-0.6, 0.8))) * 0.0011;
+        feather.y += 0.45 * CloudValue(feather * 0.6, filter, 0.00066) + 0.3 * sin(feather.x * 1.4);
+        float strands = CloudValue(feather * float2(0.25, 5.0), filter, 0.0055);
+        float veil = CloudValue(feather * float2(0.7, 1.5), filter, 0.00165);
+        n = strands * 0.58 + veil * 0.32 + fine * 0.1;
     }
     else
     {
-        float shapeFrequency = lerp(0.0016, 0.0008, layer);
+        float shapeFrequency = lerp(0.00115, 0.0006, layer);
         float2 shape = CloudRotate(p) * shapeFrequency + 11.7;
-        float clustered = CloudValue(shape, filter, shapeFrequency) * 0.58 +
-            CloudValue(CloudRotate(shape) * 2.07 + 5.3, filter, shapeFrequency * 2.07) * 0.42;
+        float clustered = CloudValue(shape, filter, shapeFrequency) * 0.68 +
+            CloudValue(CloudRotate(shape) * 2.07 + 5.3, filter, shapeFrequency * 2.07) * 0.32;
         n = lerp(fine, clustered, clump);
     }
 

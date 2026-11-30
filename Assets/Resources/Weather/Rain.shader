@@ -104,17 +104,18 @@ Shader "The Ravine/Weather/Rain"
                 float2 corner = WeatherCorners[vid];
 
                 float3 center = float3(c.a.x, 0.0, c.a.y);
-                float3 toCamera = _WorldSpaceCameraPos - center;
-                toCamera.y = 0.0;
+                float2 toCamera = _WorldSpaceCameraPos.xz - center.xz;
                 float distanceXZ = length(toCamera);
-                float3 right = normalize(float3(toCamera.z, 0.0, -toCamera.x) + float3(1e-5, 0.0, 0.0));
+                float2 right = float2(toCamera.y, -toCamera.x) / max(distanceXZ, 1e-4);
 
                 float radius = max(c.a.z, 1.0);
-                float facing = saturate((distanceXZ - radius * 0.35) / (radius * 0.5));
-                float strength = saturate(c.a.w * _ShaftGain) * facing * _ShaftAlpha;
+                float handoff = _RainBox.w * max(_RainBox.x, _RainBox.z) * 0.5;
+                float nearFade = smoothstep(max(_ProjectionParams.y, 0.5), max(8.0, handoff), distanceXZ);
+                float strength = saturate(c.a.w * _ShaftGain) * nearFade * _ShaftAlpha;
                 if (strength <= 0.002) return Culled();
 
-                float3 positionWS = center + right * ((corner.x - 0.5) * radius * _ShaftWidth);
+                float2 horizontal = right * ((corner.x - 0.5) * radius * max(0.0, _ShaftWidth));
+                float3 positionWS = center + float3(horizontal.x, 0.0, horizontal.y);
                 positionWS.y = lerp(c.b.x, c.b.y, corner.y);
 
                 Varyings o;
@@ -129,13 +130,15 @@ Shader "The Ravine/Weather/Rain"
             {
                 float seed = i.data.y * 31.0;
                 float streak = WeatherFbm(float2(i.uv.x * _ShaftStreaks + seed, i.uv.y * 2.2 + _RainTime * _ShaftScroll));
-                float body = smoothstep(0.0, 0.3, i.uv.x) * smoothstep(1.0, 0.7, i.uv.x);
-                float top = smoothstep(1.0, 0.75, i.uv.y);
-                float bottom = smoothstep(0.0, max(i.data.z, 0.03), i.uv.y);
-                float alpha = i.data.x * body * top * bottom * lerp(0.25, 1.0, streak);
+                float across = i.uv.x * 2.0 - 1.0;
+                float body = saturate(1.0 - across * across);
+                float top = 1.0 - smoothstep(0.8, 1.0, i.uv.y);
+                float bottom = smoothstep(0.0, max(i.data.z, 0.1), i.uv.y);
+                float alpha = i.data.x * body * body * top * bottom * lerp(0.45, 1.0, streak);
                 if (alpha <= 0.002) discard;
 
-                half3 rgb = _RainColor.rgb * (WeatherAmbient() * _AmbientGain + _FlashGain * _LightningFlash);
+                half3 daylight = GetMainLight().color * 0.25h;
+                half3 rgb = _RainColor.rgb * (WeatherAmbient() * _AmbientGain + daylight + _FlashGain * _LightningFlash);
                 rgb = MixFog(rgb, i.fogFactor);
                 return half4(rgb, alpha);
             }
