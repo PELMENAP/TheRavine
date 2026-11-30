@@ -6,6 +6,9 @@ namespace TheRavine.EntitySystem.Biosphere
         public int   FieldSide;
         public int   MaxCellsPerChunk;
         public int   FoundersPerChunk;
+        public float ReseedRate;
+        public float ReseedRareBias;
+        public int   ReseedMaxCells;
         public int   FruitPerChunkTick;
         public int   FruitSearchCells;
         public int   Morphogens;

@@ -57,6 +57,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public int   FieldShift;
         public int   SeedCount;
         public int   SpeciesCount;
+        public uint  KillMask;
 
         public NativeArray<float> Field;
         public NativeArray<int>   Pos;
@@ -78,6 +79,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public void Execute()
         {
             var rng = new Random(Seed | 1u);
+            ApplyKills();
             ApplySeeds();
 
             float soil = SoilBudget;
@@ -89,6 +91,25 @@ namespace TheRavine.EntitySystem.Biosphere
 
             Finish();
         }
+
+        private void ApplyKills()
+        {
+            if (KillMask == 0u) return;
+
+            int i = 0;
+            while (i < Counters[CellTally.Count])
+            {
+                if (((KillMask >> Species[i]) & 1u) == 0u)
+                {
+                    i++;
+                    continue;
+                }
+                Remove(i, FieldOffsetOf(Pos[i]));
+            }
+        }
+
+        private int FieldOffsetOf(int p)
+            => (((p >> ChunkShift) >> FieldShift) * FieldSide + ((p & (ChunkSide - 1)) >> FieldShift)) * Chem.Channels;
 
         private void ApplySeeds()
         {

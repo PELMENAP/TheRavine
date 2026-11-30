@@ -11,6 +11,7 @@ public sealed class SimulationRulesEditor : Editor
 
     private static readonly (string Title, string[] Keys)[] Groups =
     {
+        ("Биосфера: химия, клетки, виды, подсев", new[] { "biosphere", "cellspecies", "celluptake", "cellexcretion", "cellcontent", "cellsoil", "cellbasal", "cellenergymax", "celldivide", "cellmutation", "cellmorphogen", "reactionminextent" }),
         ("Еда: рост, запасы, пастбище", new[] { "food", "pasture", "biome", "seed", "chunk", "matur", "fertil", "large", "corpse" }),
         ("Еда: поедание, переваривание, желудок", new[] { "eat", "digest", "stomach", "wellfed", "sated", "nutrition", "toxic", "carry", "pickup", "shareable" }),
         ("Энергия, голод, отдых", new[] { "starv", "basal", "energy", "hunger", "rest", "heal", "drain", "metabol", "upkeep", "idle" }),

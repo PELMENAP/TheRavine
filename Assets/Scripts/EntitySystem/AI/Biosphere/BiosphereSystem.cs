@@ -18,6 +18,10 @@ namespace TheRavine.EntitySystem.Biosphere
         private NativeArray<CellGene> _founder;
         private readonly float[] _weights = new float[CellProgram.MaxSpecies];
         private readonly float[] _energies = new float[CellProgram.MaxSpecies];
+        private readonly float[] _effective = new float[CellProgram.MaxSpecies];
+        private uint _killMask;
+        private bool _forceReseed;
+        private BiosphereTools _tools;
         private readonly int[] _speciesTotals = new int[CellProgram.MaxSpecies];
         private int _speciesCount;
         private long[] _keys = new long[16];
@@ -98,6 +102,8 @@ namespace TheRavine.EntitySystem.Biosphere
                 _handles.Dispose();
                 _handles = new NativeArray<JobHandle>(math.ceilpow2(_count), Allocator.Persistent);
             }
+
+            Reseed(dt, in p);
 
             uint seed = (uint)RavineRandom.RangeInt(1, int.MaxValue);
             for (int i = 0; i < _count; i++)
@@ -244,12 +250,67 @@ namespace TheRavine.EntitySystem.Biosphere
             }
         }
 
+        private void Reseed(float dt, in BiosphereParams p)
+        {
+            bool force = _forceReseed;
+            _forceReseed = false;
+            uint kill = _killMask;
+            _killMask = 0u;
+
+            if (p.ReseedRate > 0f || force)
+            {
+                CellReseeder.EffectiveWeights(_weights, _speciesTotals, _speciesCount, p.ReseedRareBias, _effective);
+                for (int i = 0; i < _count; i++)
+                    CellReseeder.Reseed(_active[i], in p, dt, force, _effective, _energies, _speciesCount);
+            }
+
+            if (kill != 0u)
+                for (int i = 0; i < _count; i++) _active[i].KillMask |= kill;
+        }
+
+        public int SeedAround(float wx, float wz, int species, int count, float radius, float energy)
+        {
+            if (_disposed || (uint)species >= (uint)_speciesCount) return 0;
+
+            float e = energy > 0f ? energy : _energies[species];
+            int queued = 0;
+            for (int i = 0; i < count; i++)
+            {
+                float angle = RavineRandom.RangeFloat(0f, math.PI * 2f);
+                float r = radius * math.sqrt(RavineRandom.RangeFloat());
+                float x = wx + math.cos(angle) * r;
+                float z = wz + math.sin(angle) * r;
+                int cellX = (int)math.floor(x / TheRavine.Generator.MapGenerator.scale);
+                int cellZ = (int)math.floor(z / TheRavine.Generator.MapGenerator.scale);
+                long key = TheRavine.Extensions.Position2Int.Pack(cellX >> 6, cellZ >> 6);
+                if (_byKey.TryGetValue(key, out ChunkBiosphere chunk) && chunk.TryQueueWorld(x, z, species, e)) queued++;
+            }
+            return queued;
+        }
+
+        public void RequestKill(uint speciesMask) => _killMask |= speciesMask;
+
+        public void RequestReseedNow() => _forceReseed = true;
+
+        public string SpeciesName(int species) => (uint)species < (uint)_speciesCount ? Look.SpeciesName[species] : "?";
+
         private void UpdateView()
         {
             var rules = SimulationRules.Active;
+            bool play = Application.isPlaying && !Application.isBatchMode;
+            bool tools = play && (Application.isEditor || Debug.isDebugBuild);
+            if (tools && _tools == null) _tools = BiosphereTools.Create(this);
+            else if (!tools && _tools != null) DestroyTools();
+
             bool wanted = rules.BiosphereViewEnabled && Application.isPlaying && !Application.isBatchMode;
             if (wanted && _view == null) _view = BiosphereView.Create(this, Look, rules.BiosphereViewPanel);
             else if (!wanted && _view != null) DestroyView();
+        }
+
+        private void DestroyTools()
+        {
+            if (_tools != null) UnityEngine.Object.Destroy(_tools.gameObject);
+            _tools = null;
         }
 
         private void DestroyView()
@@ -263,6 +324,7 @@ namespace TheRavine.EntitySystem.Biosphere
             if (_disposed) return;
             _disposed = true;
             DestroyView();
+            DestroyTools();
             for (int i = 0; i < _count; i++) _active[i].Dispose();
             _count = 0;
             _byKey.Clear();

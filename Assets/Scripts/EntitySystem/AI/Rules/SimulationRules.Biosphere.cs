@@ -66,6 +66,9 @@ public sealed partial class SimulationRules
     [SerializeField] private int   biosphereFieldSide = 8;
     [SerializeField] private int   biosphereMaxCellsPerChunk = 256;
     [SerializeField] private int   biosphereFoundersPerChunk = 4;
+    [SerializeField] private float biosphereReseedRate = 0.02f;
+    [SerializeField] private float biosphereReseedRareBias = 0.05f;
+    [SerializeField] private int   biosphereReseedMaxCells = 64;
     [SerializeField] private int   biosphereFruitPerChunkTick = 4;
     [SerializeField] private int   biosphereFruitSearchCells = 2;
     [SerializeField] private int   biosphereMorphogens = 2;
@@ -274,6 +277,9 @@ public sealed partial class SimulationRules
             FieldSide         = side,
             MaxCellsPerChunk  = math.clamp(biosphereMaxCellsPerChunk, 1, 4095),
             FoundersPerChunk  = math.max(biosphereFoundersPerChunk, 0),
+            ReseedRate        = math.max(biosphereReseedRate, 0f),
+            ReseedRareBias    = math.max(biosphereReseedRareBias, 0f),
+            ReseedMaxCells    = math.clamp(biosphereReseedMaxCells, 0, 4095),
             FruitPerChunkTick = math.max(biosphereFruitPerChunkTick, 0),
             FruitSearchCells  = math.max(biosphereFruitSearchCells, 0),
             Morphogens        = math.clamp(biosphereMorphogens, 0, CellProgram.MaxMorphogens),
@@ -303,6 +309,9 @@ public sealed partial class SimulationRules
         biosphereFieldSide = math.clamp(biosphereFieldSide, 2, TheRavine.Generator.MapGenerator.mapChunkSize);
         biosphereMaxCellsPerChunk = math.clamp(biosphereMaxCellsPerChunk, 1, 4095);
         biosphereFoundersPerChunk = math.max(biosphereFoundersPerChunk, 0);
+        biosphereReseedRate = math.max(biosphereReseedRate, 0f);
+        biosphereReseedRareBias = math.max(biosphereReseedRareBias, 0f);
+        biosphereReseedMaxCells = math.clamp(biosphereReseedMaxCells, 0, 4095);
         biosphereFruitPerChunkTick = math.max(biosphereFruitPerChunkTick, 0);
         biosphereFruitSearchCells = math.max(biosphereFruitSearchCells, 0);
         biosphereMorphogens = math.clamp(biosphereMorphogens, 0, CellProgram.MaxMorphogens);

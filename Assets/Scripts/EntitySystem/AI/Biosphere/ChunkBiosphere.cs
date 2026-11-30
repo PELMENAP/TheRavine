@@ -7,6 +7,8 @@ namespace TheRavine.EntitySystem.Biosphere
 {
     public sealed class ChunkBiosphere : IDisposable
     {
+        public const int SeedCapacity = 64;
+
         public readonly long Key;
         public readonly ChemistryField Field;
         public readonly int Capacity;
@@ -28,6 +30,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public NativeArray<float> Sums;
         public int Stamp;
         public int SeedCount;
+        public float ReseedBudget;
+        public uint KillMask;
 
         public int CellCount   => Counters[CellTally.Count];
         public int Births      => Counters[CellTally.Births];
@@ -56,7 +60,7 @@ namespace TheRavine.EntitySystem.Biosphere
             Occupancy  = new NativeArray<short>(CellTickJob.ChunkCells, Allocator.Persistent);
             Land       = new NativeArray<byte>(CellTickJob.ChunkCells, Allocator.Persistent);
             Height     = new NativeArray<float>(CellTickJob.ChunkCells, Allocator.Persistent);
-            Seeds      = new NativeArray<SeedRequest>(math.max(p.FoundersPerChunk, 1), Allocator.Persistent);
+            Seeds      = new NativeArray<SeedRequest>(math.max(p.FoundersPerChunk, SeedCapacity), Allocator.Persistent);
             Fruit      = new NativeArray<FruitRequest>(math.max(p.FruitPerChunkTick, 1), Allocator.Persistent);
             Counters   = new NativeArray<int>(CellTally.CounterLength, Allocator.Persistent);
             Sums       = new NativeArray<float>(CellTally.SumLength, Allocator.Persistent);
@@ -67,6 +71,17 @@ namespace TheRavine.EntitySystem.Biosphere
             if (SeedCount >= Seeds.Length) return false;
             Seeds[SeedCount++] = new SeedRequest { Pos = pos, Species = species, Energy = energy };
             return true;
+        }
+
+        public bool TryQueueWorld(float wx, float wz, int species, float energy)
+        {
+            const float chunkWorld = CellTickJob.ChunkSide * TheRavine.Generator.MapGenerator.scale;
+            int lx = (int)math.floor((wx - TheRavine.Extensions.Position2Int.GetX(Key) * chunkWorld) / TheRavine.Generator.MapGenerator.scale);
+            int lz = (int)math.floor((wz - TheRavine.Extensions.Position2Int.GetY(Key) * chunkWorld) / TheRavine.Generator.MapGenerator.scale);
+            if ((uint)lx >= CellTickJob.ChunkSide || (uint)lz >= CellTickJob.ChunkSide) return false;
+
+            int pos = lz * CellTickJob.ChunkSide + lx;
+            return Land[pos] != 0 && QueueSeed(pos, energy, species);
         }
 
         public void FillLand(byte value)
@@ -97,6 +112,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 FieldSide  = Field.Side,
                 FieldShift = FieldShift,
                 SeedCount  = SeedCount,
+                KillMask   = KillMask,
                 SpeciesCount = founder.Length / CellProgram.GenomeSize,
                 Field      = Field.Current,
                 Pos        = Pos,
@@ -116,6 +132,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 Sums       = Sums
             }.Schedule(dependency);
             SeedCount = 0;
+            KillMask = 0u;
             return Field.ScheduleStep(in view, dt, p.ReactionMinExtent, true, h);
         }
 
