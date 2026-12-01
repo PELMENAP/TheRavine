@@ -52,7 +52,7 @@ Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
 - Server-authoritative world: clients send intent, not results
 - Equality as a security property: no creature, host included, gets hidden powers
 - Budgeted sandbox for Rive scripts
-- Security principles and techniques: [docs/SECURITY.md](docs/SECURITY.md) (AI contributors: read it before changing RPCs, loaders, the Rive interpreter or anything that accepts external input); current gaps: [docs/audit/security_audit.md](docs/audit/security_audit.md)
+- Security principles and techniques: [docs/SECURITY.md](docs/SECURITY.md) (AI contributors: read it before changing RPCs, loaders, the Rive interpreter or anything that accepts external input)
 
 ## Stack
 - **Unity 6000.3** (3D, URP), **C#**, **Netcode for GameObjects** (host/server/client)
@@ -81,7 +81,6 @@ Own code is in `Assets/Scripts`; EditMode tests are in `Assets/Tests/EditMode` (
 | [docs/map/HOT_PATHS.md](docs/map/HOT_PATHS.md) | Tick order and the code under the zero-allocation rule |
 | [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) | Optimization principles, catalog and procedure |
 | [docs/SECURITY.md](docs/SECURITY.md) | Security principles, RPC registry, catalog and procedure |
-| [docs/audit/security_audit.md](docs/audit/security_audit.md) | Security findings and their status |
 | [docs/simulation_log.md](docs/simulation_log.md) | Columns of the simulation log |
 | [docs/PROMPT_TEMPLATE.md](docs/PROMPT_TEMPLATE.md) | Template of a task prompt |
 

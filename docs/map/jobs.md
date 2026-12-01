@@ -68,7 +68,3 @@ The flocking of agents (not birds) is `BoidSystem` in `Assets/Scripts/EntitySyst
 ## Hot paths
 
 Everything in this file. `docs/map/HOT_PATHS.md`, sections Motion and Birds.
-
-## Open issues
-
-None recorded.

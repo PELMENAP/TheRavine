@@ -54,7 +54,3 @@ An infection is a viral segment inserted by `TryInsertSegment`; a recovery is a 
 ## Hot paths
 
 `docs/map/HOT_PATHS.md`, section Agent tick.
-
-## Open issues
-
-- Corpses, infection payloads and food taboo marks of `ChunkFoodIndex` live only in the session's memory; they are not saved with chunks.

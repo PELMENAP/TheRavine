@@ -119,7 +119,3 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 ## Hot paths
 
 None in this area. `RavineLogger` is on the server path of refused requests: no string formatting per refused request.
-
-## Open issues
-
-- `CommandScheduler` does not reset `_isProcessing` when its loop exits on cancellation.

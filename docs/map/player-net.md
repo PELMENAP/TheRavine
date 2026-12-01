@@ -5,7 +5,6 @@ Assembly: `EntitySystem`; the connection classes are in `Assembly-CSharp`.
 Tests: `Assets/Tests/EditMode/RateBudgetTests.cs`, `Assets/Tests/EditMode/JumpChargeLimitTests.cs`, `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`.
 
 Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC registry and the only list of RPCs; do not copy it here.
-Open security findings: `docs/audit/security_audit.md`.
 
 ## Entry points
 
@@ -107,11 +106,3 @@ Open security findings: `docs/audit/security_audit.md`.
 ## Hot paths
 
 RPC handlers are a server hot path: no allocation and no string formatting on the success path.
-
-## Open issues
-
-- Player identity: `PlayerEntity` is given `NetworkManager.LocalClientId` instead of `OwnerClientId`.
-  `PlayerContainer` therefore registers only the first player on a machine, and UI relies on the first entry being local.
-- On a remote client `PlayerController.SetUp` may run before the camera RPC arrives; the controller then has no camera.
-- Remote inventories and remote skill graphs cannot be persisted in the host's world without a stable player identity.
-- World edits reach only the editing client (audit finding 27); `NetworkManager` prefab settings (finding 12).

@@ -144,7 +144,3 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 ## Hot paths
 
 `docs/map/HOT_PATHS.md`, section World.
-
-## Open issues
-
-- Fire is not replicated to remote clients.

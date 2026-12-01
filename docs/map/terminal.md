@@ -72,7 +72,3 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 ## Hot paths
 
 None. The interpreter is budgeted, not optimised.
-
-## Open issues
-
-- `Terminal` and `GestureRepository` are in `Assembly-CSharp`, so the command gate and gesture validation have no EditMode test.

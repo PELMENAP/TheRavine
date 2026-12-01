@@ -133,7 +133,3 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 ## Hot paths
 
 `docs/map/HOT_PATHS.md`, sections World and Rendering.
-
-## Open issues
-
-- World edits are replicated only to the editing client (audit finding 27).

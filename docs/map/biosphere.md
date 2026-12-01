@@ -65,7 +65,3 @@ are not drawn; the view needs no scene object and is absent in batch mode and in
 ## Hot paths
 
 `docs/map/HOT_PATHS.md`, section Biosphere.
-
-## Open issues
-
-None recorded here.

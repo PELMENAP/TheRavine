@@ -82,8 +82,3 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 ## Hot paths
 
 `MimicLegJob` and the mob movement jobs. See `docs/map/HOT_PATHS.md`.
-
-## Open issues
-
-- Spawn desync: `EntitySystem.CreateMob` finds the view model with `GetComponentInChildren`, `MobGenerator` with `GetComponent` on the root.
-  If the two disagree, the entity is created but not reported as spawned.

@@ -138,7 +138,3 @@ All are indexed by `EntityModel.ManagerIndex` and expose `RemoveSwapBack`. The r
 - Removal of an agent is swap-back in one place: `ColonyPopulation.RemoveEntitySwapBack`.
 - New numeric constants go into `SimulationRules`; a field the tick reads gets `[FrameField]`, then `python3 tools/rulesframe.py gen`.
 - Agent code never reads `ViewOrientation`.
-
-## Open issues
-
-None recorded here. Security findings: `docs/audit/security_audit.md`.

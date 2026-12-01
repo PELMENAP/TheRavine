@@ -41,7 +41,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 1. Size budget, checked by `docmap.py`: `AGENTS.md` 80 lines, a map 150 lines, a nested `AGENTS.md` 30 lines, any line 200 characters. Over budget means split, not grow.
 2. One fact per line, under 200 characters. A search hit must be usable alone.
 3. Every path starts at the repository root.
-4. A map describes the present. History belongs to `git log`; findings and their status to `docs/audit/`.
+4. A map describes the present. History belongs to `git log`.
 5. Whatever a script can derive is generated: counts, line numbers, type locations, assembly references.
 6. Hand-written content is what code cannot say: entry points, data flow, invariants, reasons.
 7. One source of truth per fact; other files link to it.
@@ -65,9 +65,6 @@ What breaks silently if violated.
 
 ## Hot paths
 Link to the section of HOT_PATHS.md, or "none".
-
-## Open issues
-Open ones only.
 ```
 
 ## Structural rules for new code

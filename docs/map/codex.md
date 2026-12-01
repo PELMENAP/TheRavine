@@ -48,6 +48,3 @@ The perturbation is not part of `Theta`, of the laws or of the price estimate.
 
 ## Hot paths
 None. `Step` allocates nothing after warm-up; `Capture` and `Restore` allocate and run on save and load.
-
-## Open issues
-None recorded here.
