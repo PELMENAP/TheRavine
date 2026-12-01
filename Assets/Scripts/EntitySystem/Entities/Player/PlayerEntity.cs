@@ -21,10 +21,13 @@ namespace TheRavine.EntityControl
         private MapGenerator map;
         private float immuneUpkeepMul = 1f;
         private PlayerSkillGraph skills;
+        private readonly PlayerStress stress = new();
+        private EntitySpatialGrid grid;
         private float baseMaxHealth;
         private float baseMaxEnergy;
         private double lastCycleTime;
         private int windStepSeen = -1;
+        private int lightningStepSeen = -1;
         private ulong clientId;
         private readonly RavineLogger logger;
         public PlayerEntity(RavineLogger logger)
@@ -133,7 +136,9 @@ namespace TheRavine.EntityControl
             CreatureCore.StepVirology(virology, stats, mortality, dt, in host);
             ref var mods = ref virology.Modifiers;
 
-            float basalMul = CreatureCore.EnvironmentDrainMul(0f, night, mods.Fever, winter, in rules) * immuneUpkeepMul;
+            float environmentMul = CreatureCore.EnvironmentDrainMul(0f, night, mods.Fever, winter, in rules);
+            StepStress(dt, environmentMul, night || winter, in rules);
+            float basalMul = environmentMul * CreatureCore.StressDrainMul(stress.Effect, in rules) * immuneUpkeepMul;
             CreatureCore.Metabolize(stats, mortality, dt, 0f, mods.MetabolismMultiplier, basalMul,
                 in rules, out float metabolismCredit);
             virology.CreditDurableEffects(0f, metabolismCredit, stats.MaxEnergy);
@@ -149,9 +154,27 @@ namespace TheRavine.EntityControl
                 mortality.NoteHarm(DeathCause.Wind, stats.Hp - gust);
                 stats.Hp -= gust;
             }
+            float bolt = LightningDamage();
+            if (bolt > 0f)
+            {
+                mortality.NoteHarm(DeathCause.Lightning, stats.Hp - bolt);
+                stats.Hp -= bolt;
+            }
             stats.Commit();
             energy.Sync();
         }
+
+        private void StepStress(float dt, float environmentMul, bool exposed, in SimulationRules.RulesFrame rules)
+        {
+            int alarmed = 0, near = 0;
+            if (rules.StressSourcesEnabled && rules.PlayerStressEnabled && rules.StressContagionEnabled && transformComponent != null
+                && (grid != null || ServiceLocator.Services.TryGet(out grid)))
+                alarmed = grid.CountAlarmed(transformComponent.GetEntityPosition(), rules.StressContagionRadius, out near);
+            float energyFraction = stats.MaxEnergy > 0f ? stats.En / stats.MaxEnergy : 1f;
+            stress.Step(dt, energyFraction, environmentMul, exposed, alarmed, near, in rules);
+        }
+
+        public PlayerStress Stress => stress;
 
         private void RefreshSkillEffects()
         {
@@ -201,6 +224,18 @@ namespace TheRavine.EntityControl
                 wind.ReportCreature(p);
             }
             return wind.DamageAt(p) * dt;
+        }
+
+        private float LightningDamage()
+        {
+            if (map == null && !ServiceLocator.Services.TryGet(out map)) return 0f;
+            WeatherEvent weather = map.Events?.Weather;
+            if (weather == null || weather.IsDisposed || transformComponent == null) return 0f;
+            if (weather.StepIndex == lightningStepSeen) return 0f;
+            lightningStepSeen = weather.StepIndex;
+
+            float3 p = transformComponent.GetEntityPosition();
+            return weather.LightningDamageAt(p.xz);
         }
 
         private void OnDied()

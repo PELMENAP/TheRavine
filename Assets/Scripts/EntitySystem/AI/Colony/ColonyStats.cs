@@ -12,7 +12,7 @@ public sealed class ColonyStats
     public float LifespanEma;
     public bool  HasLifespan;
 
-    public readonly int[] DeathsByCause   = new int[(int)DeathCause.Wind + 1];
+    public readonly int[] DeathsByCause   = new int[(int)DeathCause.Lightning + 1];
     public readonly int[] CommandsBySource = new int[(int)CommandSource.Count];
     public readonly int[] PlansStarted    = new int[PlanCatalog.Count];
     public readonly int[] PlansCompleted  = new int[PlanCatalog.Count];
@@ -57,7 +57,7 @@ public sealed class ColonyStats
 
     public float MeanLifespan => Died > 0 ? LifespanSum / Died : 0f;
 
-    public enum BirthFailure : byte { Capacity, ParentReserve, ChildReserve, Incompatibility, Spawn, Count }
+    public enum BirthFailure : byte { Capacity, ParentReserve, ChildReserve, Incompatibility, Spawn, Inviable, Count }
     public readonly int[] BirthFailures = new int[(int)BirthFailure.Count];
 
     public enum Interaction : byte
@@ -72,7 +72,7 @@ public sealed class ColonyStats
 
     public void RecordInteraction(Interaction kind, double amount = 1d) => Interactions[(int)kind] += amount;
 
-    public enum StressSource : byte { Threat, Hunger, Cold, Lonely, Task, Count }
+    public enum StressSource : byte { Threat, Hunger, Cold, Lonely, Task, Contagion, Count }
 
     public readonly double[] StressAdded = new double[(int)StressSource.Count];
     public double StressSeconds;

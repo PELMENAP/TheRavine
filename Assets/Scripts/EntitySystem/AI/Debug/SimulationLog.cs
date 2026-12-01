@@ -5,11 +5,12 @@ using System.Text;
 using UnityEngine;
 
 using TheRavine.Base;
+using TheRavine.EntitySystem.Biosphere;
 public sealed class SimulationLog : IDisposable
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    private const int DeathCount  = (int)DeathCause.Wind + 1;
+    private const int DeathCount  = (int)DeathCause.Lightning + 1;
     private const int SourceCount = (int)CommandSource.Count;
     private const int AttackCount = (int)ColonyStats.AttackTarget.Count;
     private const int ActionCount = ActionCatalog.Count;
@@ -93,6 +94,7 @@ public sealed class SimulationLog : IDisposable
     private static readonly int WorldOnlyColumns = ResidualColumns + FlowColumns.Length + StockColumns.Length;
     private static readonly string WorldOnlyPlaceholder = new string(',', WorldOnlyColumns);
     private static readonly string VirusPlaceholder = new string(',', 11);
+    private static readonly string BiospherePlaceholder = new string(',', 7 + ChemistryTable.MaxElements);
     private static readonly string SaturationPlaceholder = new string(',', (int)ColonyArm.Count);
     private static readonly string ConflictPlaceholder = new string(',', GradientConflict.Pairs + GradientConflict.Groups);
 
@@ -141,6 +143,7 @@ public sealed class SimulationLog : IDisposable
     private long _tickSamples;
     private double _tickMsSum;
     private long _prevAllocated;
+    private int _prevFruitEaten;
     private long _windowAllocated;
     private double _prevSampleTime;
     private double _windowSeconds;
@@ -223,7 +226,7 @@ public sealed class SimulationLog : IDisposable
 
     public void Sample(double now, ColonyRegistry colonies, int alive, EnergyLedger ledger, EvolutionService evolution, SpeechBus speech,
         BehaviourDescriptorLog descriptors = null, System.Collections.Generic.List<EntityModel> entities = null, int populationLimit = 0,
-        BehaviourMotifLog motifs = null, ColonyCanvas canvas = null)
+        BehaviourMotifLog motifs = null, ColonyCanvas canvas = null, BiosphereSystem biosphere = null, ChunkFoodIndex foodIndex = null)
     {
         if (_writer == null || colonies == null) return;
 
@@ -364,6 +367,7 @@ public sealed class SimulationLog : IDisposable
             WriteStressWindow(-1);
             WriteSocialWindow(-1, ledger);
             WriteLineage(null, _world, 0, worldGuestLifespan);
+            WriteBiosphere(biosphere, foodIndex);
             _writer.WriteLine();
             ledger?.ResetWindow();
 
@@ -394,6 +398,7 @@ public sealed class SimulationLog : IDisposable
                 WriteStressWindow(c);
                 WriteSocialWindow(c, null);
                 WriteLineage(colony, _delta, c * Stride, _deltaGuestLifespan[c]);
+                _writer.Write(BiospherePlaceholder);
                 _writer.WriteLine();
             }
             if (canvas != null && canvas.IsActive) canvas.Update(time, colonies, speech, _stamp);
@@ -712,7 +717,7 @@ public sealed class SimulationLog : IDisposable
     {
         var sb = new StringBuilder(8192);
         sb.Append("time_s,season,winter,scope,colony_id,alive,born,died");
-        sb.Append(",deaths_killed,deaths_starved,deaths_virus,deaths_toxic,deaths_age,deaths_burn,deaths_wind,mean_lifespan_s");
+        sb.Append(",deaths_killed,deaths_starved,deaths_virus,deaths_toxic,deaths_age,deaths_burn,deaths_wind,deaths_lightning,mean_lifespan_s");
 
         string[] actions = Enum.GetNames(typeof(EntityAction));
         for (int a = 0; a < ActionCount; a++)
@@ -781,6 +786,11 @@ public sealed class SimulationLog : IDisposable
         for (int g = 0; g < SharedHierarchicalBrain.GoalCount; g++)
             sb.Append(",goal_").Append(SnakeCase(((SharedHierarchicalBrain.Goal)g).ToString())).Append("_started");
         sb.Append(",guests_alive,guest_deaths,guest_mean_lifespan_s,guest_interactions_failed");
+        sb.Append(",cell_count,cell_divisions,cell_deaths,cell_energy_mean,fruit_eaten");
+        var elements = SimulationRules.Active.BiosphereElements;
+        for (int e = 0; e < ChemistryTable.MaxElements; e++)
+            sb.Append(",chem_mass_").Append(e < elements.Length && !string.IsNullOrEmpty(elements[e]) ? elements[e].ToLowerInvariant() : "e" + e);
+        sb.Append(",cell_species_alive,cell_species_dominant_share");
         return sb.ToString();
     }
 
@@ -1241,6 +1251,35 @@ public sealed class SimulationLog : IDisposable
         WriteComma();
         WriteFloat(guestDeaths > 0 ? guestLifespan / guestDeaths : 0f);
         WriteNext(d[o + OffGuests + 1]);
+    }
+
+    private void WriteBiosphere(BiosphereSystem biosphere, ChunkFoodIndex foodIndex)
+    {
+        if (biosphere == null || !SimulationRules.Frame.BiosphereEnabled)
+        {
+            _writer.Write(BiospherePlaceholder);
+            return;
+        }
+
+        int fruitEaten = foodIndex != null ? foodIndex.FruitEaten : 0;
+        int cells = biosphere.CellCount;
+        WriteNext(cells);
+        WriteNext(biosphere.Divisions);
+        WriteNext(biosphere.Deaths);
+        WriteComma();
+        if (cells > 0) WriteFloat(biosphere.EnergyStock / cells);
+        WriteNext(fruitEaten - _prevFruitEaten);
+        for (int e = 0; e < ChemistryTable.MaxElements; e++)
+        {
+            WriteComma();
+            WriteFloat(biosphere.ElementMass[e]);
+        }
+        WriteNext(biosphere.SpeciesAlive);
+        WriteComma();
+        if (cells > 0) WriteFloat(biosphere.DominantShare);
+
+        _prevFruitEaten = fruitEaten;
+        biosphere.ResetCounters();
     }
 
     private void WriteConflictWorld(ColonyRegistry colonies, int n)

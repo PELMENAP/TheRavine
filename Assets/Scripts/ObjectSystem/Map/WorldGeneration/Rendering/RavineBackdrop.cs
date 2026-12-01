@@ -12,7 +12,6 @@ namespace TheRavine.Generator.EndlessGenerators
         public const string ShaderName = "The Ravine/Terrain/RavineBackdrop";
 
         private static readonly int SideId = Shader.PropertyToID("_BackdropSide");
-        private static readonly int ReachId = Shader.PropertyToID("_BackdropReach");
         private static readonly int HazeId = Shader.PropertyToID("_BackdropHaze");
         private static readonly int NoiseHeightId = Shader.PropertyToID("_NoiseHeight");
 
@@ -20,10 +19,8 @@ namespace TheRavine.Generator.EndlessGenerators
         private readonly Material material;
         private readonly bool ownsMaterial;
         private readonly RenderParams[] sides = new RenderParams[2];
-        private readonly MaterialPropertyBlock[] props = new MaterialPropertyBlock[2];
         private readonly float cell;
         private readonly float reachX;
-        private readonly float terrainReach;
         private readonly Vector3 boundsSize;
         private readonly float boundsMidY;
 
@@ -45,7 +42,6 @@ namespace TheRavine.Generator.EndlessGenerators
             float end = rim + math.max(settings.backdropPlateauDepth, 0f);
 
             mesh = BuildMesh(cell, reachX, ravine.HalfWidth, wallRun, math.max(settings.backdropWallRows, 1), end);
-            terrainReach = (generator.LodRingCount * MapGenerator.WindowSide + MapGenerator.chunkScale + 0.5f) * MapGenerator.chunkSize;
 
             float noise = material.HasProperty(NoiseHeightId) ? math.abs(material.GetFloat(NoiseHeightId)) : 0f;
             float low = -noise - MapGenerator.maxTerrainHeight;
@@ -58,8 +54,6 @@ namespace TheRavine.Generator.EndlessGenerators
                 var block = new MaterialPropertyBlock();
                 block.SetFloat(SideId, s == 0 ? 1f : -1f);
                 block.SetFloat(HazeId, math.max(settings.backdropHazeDensity, 0f));
-                block.SetVector(ReachId, Vector4.zero);
-                props[s] = block;
                 sides[s] = new RenderParams(material)
                 {
                     matProps = block,
@@ -111,8 +105,6 @@ namespace TheRavine.Generator.EndlessGenerators
         {
             hasCenter = true;
             centerX = (Position2Int.GetX(center) + 0.5f) * MapGenerator.chunkSize;
-            var reach = new Vector4(centerX, (Position2Int.GetY(center) + 0.5f) * MapGenerator.chunkSize, terrainReach, 0f);
-            for (int s = 0; s < props.Length; s++) props[s].SetVector(ReachId, reach);
         }
 
         public void Tick(long deadline)

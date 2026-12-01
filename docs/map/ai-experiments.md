@@ -111,4 +111,4 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
   Inputs: `ColonySpeechTables` window counts, `ColonyStats` (`ActionsStarted`, `GoalsStarted`, `ActionBigrams`, `GoalPhase`, filled in `EntityModel.NoteCommandStart`) and `NestState` fields.
   Layout and numbers: `docs/simulation_log.md`.
   Nothing in the world reads it.
-- Log columns: `docs/simulation_log.md`. Action and property audits: `docs/audit/action_census.md`, `docs/audit/property_system_matrix.md`.
+- Log columns: `docs/simulation_log.md`.

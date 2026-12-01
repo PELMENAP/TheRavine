@@ -6,19 +6,19 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1410 |
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1296 |
-| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1092 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 1014 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1448 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1335 |
+| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1165 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 1013 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 815 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 826 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 762 |
+| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 736 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
-| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 712 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 678 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 640 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 644 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 635 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 621 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
@@ -27,256 +27,263 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 16–1410 class EntityManager
-  - 99 RegisterEnergyConsumer
-  - 100 UnregisterEnergyConsumer
-  - 119 RaiseSpawned
-  - 120 RaiseDied
-  - 178 GetRandomEntity
-  - 181 SeedProbeStrain
-  - 184 SpawnEntity
-  - 191 SpawnChild
-  - 193 UpdateDiagnostics
-  - 202 EvolveGenotypes
-  - 208 SeedRandomStrain
-  - 211 Update
-  - 266 TickSnapshots
-  - 274 TickPuppets
-  - 285 StampAgents
-  - 306 ApplyFireHeat
-  - 334 ApplyWildWind
-  - 354 DecayWarmth
-  - 362 SampleEnergy
-  - 385 ReportThreat
-  - 396 Awake
-  - 477 InitializePopulation
-  - 493 CreateCodex
-  - 514 CaptureCodex
-  - 523 StepCodex
-  - 531 CreateColonies
-  - 555 AddExtraColonies
-  - 579 ScoreColonySite
-  - 591 ApplyScenarioFood
-  - 598 AddColony
-  - 608 SaveBrain
-  - 611 LoadBrain
-  - 614 BrainModelName
-  - 616 ColonyModelName
-  - 619 SaveBestBrainAsync
-  - 629 LoadBrainAsync
-  - 667 ApplyLoadedBrain
-  - 683 Start
-  - 766 DelaySimulation
-  - 777 TickAgents
-  - 827 PromoteUrgent
-  - 877 CloseTickWindow
-  - 904 SweepSkills
-  - 919 SolveSkills
-  - 933 RunTickBatch
-  - 993 BeginColonyBatches
-  - 998 RunColonyDecisions
-  - 1003 RunFlocking
-  - 1021 TickColonies
-  - 1077 UpdatePack
-  - 1093 ChooseCaste
-  - 1131 Stimulus
-  - 1138 TickNests
-  - 1191 SetEntityVisible
-  - 1202 SetEntitiesVisible
-  - 1208 RebuildTickSnapshot
-  - 1239 UpdateVisibility
-  - 1268 UpdateVisibilityByCamera
-  - 1298 CreateNestViews
-  - 1309 DropCarriedObjects
-  - 1319 ReleaseServices
-  - 1325 UnregisterServices
-  - 1349 ResolveRules
-  - 1365 OnDestroy
-  - 1371 DisposeSimulation
+- 16–1448 class EntityManager
+  - 102 RegisterEnergyConsumer
+  - 103 UnregisterEnergyConsumer
+  - 122 RaiseSpawned
+  - 123 RaiseDied
+  - 181 GetRandomEntity
+  - 184 SeedProbeStrain
+  - 187 SpawnEntity
+  - 194 SpawnChild
+  - 196 UpdateDiagnostics
+  - 205 EvolveGenotypes
+  - 211 SeedRandomStrain
+  - 214 Update
+  - 270 TickSnapshots
+  - 278 TickPuppets
+  - 289 StampAgents
+  - 310 ApplyFireHeat
+  - 338 ApplyWildWind
+  - 358 ApplyLightning
+  - 383 DecayWarmth
+  - 391 SampleEnergy
+  - 414 ReportThreat
+  - 425 Awake
+  - 511 InitializePopulation
+  - 527 CreateCodex
+  - 548 CaptureCodex
+  - 557 StepCodex
+  - 565 CreateColonies
+  - 589 AddExtraColonies
+  - 613 ScoreColonySite
+  - 625 ApplyScenarioFood
+  - 632 AddColony
+  - 642 SaveBrain
+  - 645 LoadBrain
+  - 648 BrainModelName
+  - 650 ColonyModelName
+  - 653 SaveBestBrainAsync
+  - 663 LoadBrainAsync
+  - 701 ApplyLoadedBrain
+  - 717 Start
+  - 801 DelaySimulation
+  - 812 TickAgents
+  - 862 PromoteUrgent
+  - 912 CloseTickWindow
+  - 939 SweepSkills
+  - 954 SolveSkills
+  - 968 RunTickBatch
+  - 1028 BeginColonyBatches
+  - 1033 RunColonyDecisions
+  - 1038 RunFlocking
+  - 1056 TickColonies
+  - 1112 UpdatePack
+  - 1128 ChooseCaste
+  - 1166 Stimulus
+  - 1173 TickNests
+  - 1226 SetEntityVisible
+  - 1237 SetEntitiesVisible
+  - 1243 RebuildTickSnapshot
+  - 1274 UpdateVisibility
+  - 1303 UpdateVisibilityByCamera
+  - 1333 CreateNestViews
+  - 1344 DropCarriedObjects
+  - 1354 ReleaseServices
+  - 1360 UnregisterServices
+  - 1385 ResolveRules
+  - 1401 OnDestroy
+  - 1407 DisposeSimulation
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 8–1296 class SimulationLog
-  - 183 SimulationLog
-  - 212 NoteTick
-  - 224 Sample
-  - 421 WriteWorldOnly
-  - 463 IsNight
-  - 471 Fill
-  - 522 WriteColonyDiagnostics
-  - 541 WriteWorldDiagnostics
-  - 580 WritePlanKinds
-  - 585 WriteFeedFails
-  - 590 WritePredisposition
-  - 608 WriteSaturation
-  - 633 WriteSpeechMetrics
-  - 643 WriteAttackFails
-  - 650 WriteCommon
-  - 699 WriteComma
-  - 701 WriteNext
-  - 707 WriteInt
-  - 709 WriteFloat
-  - 711 BuildHeader
-  - 787 WriteInteractions
-  - 796 WriteCodex
-  - 829 WriteBirthFailures
-  - 834 WriteTraining
-  - 850 SampleStress
-  - 874 WriteStress
-  - 923 WriteBaseline
-  - 975 WriteStressWindow
-  - 1001 SampleHelp
-  - 1019 WriteSocialWindow
-  - 1054 WriteRunSidecar
-  - 1123 JsonText
-  - 1141 CasteName
-  - 1143 SampleStage3
-  - 1174 WriteStage3
-  - 1224 WriteLineage
-  - 1246 WriteConflictWorld
-  - 1265 AddConflict
-  - 1272 SnakeCase
-  - 1284 Dispose
+- 9–1335 class SimulationLog
+  - 186 SimulationLog
+  - 215 NoteTick
+  - 227 Sample
+  - 426 WriteWorldOnly
+  - 468 IsNight
+  - 476 Fill
+  - 527 WriteColonyDiagnostics
+  - 546 WriteWorldDiagnostics
+  - 585 WritePlanKinds
+  - 590 WriteFeedFails
+  - 595 WritePredisposition
+  - 613 WriteSaturation
+  - 638 WriteSpeechMetrics
+  - 648 WriteAttackFails
+  - 655 WriteCommon
+  - 704 WriteComma
+  - 706 WriteNext
+  - 712 WriteInt
+  - 714 WriteFloat
+  - 716 BuildHeader
+  - 797 WriteInteractions
+  - 806 WriteCodex
+  - 839 WriteBirthFailures
+  - 844 WriteTraining
+  - 860 SampleStress
+  - 884 WriteStress
+  - 933 WriteBaseline
+  - 985 WriteStressWindow
+  - 1011 SampleHelp
+  - 1029 WriteSocialWindow
+  - 1064 WriteRunSidecar
+  - 1133 JsonText
+  - 1151 CasteName
+  - 1153 SampleStage3
+  - 1184 WriteStage3
+  - 1234 WriteLineage
+  - 1256 WriteBiosphere
+  - 1285 WriteConflictWorld
+  - 1304 AddConflict
+  - 1311 SnakeCase
+  - 1323 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
-- 9–12 interface IFoodReceiver
-- 14–20 struct ViralPayload
-- 22–27 struct FoodTraits
-- 29–36 struct FoodClaim
-- 38–63 struct CorpseBite
-  - 45 CorpseBite
-  - 53 Plan
-- 65–1092 class ChunkFoodIndex
-  - 88 ChunkFoodIndex
-  - 94 FoodByKind
-  - 100 BuildFoodTable
-  - 117 FoodInfoOf
-  - 161 RentChunk
-  - 167 ReturnChunk
-  - 194 CellCenter
-  - 198 CellOf
-  - 201 ReturnToSoil
-  - 214 Resolve
-  - 300 ReleaseCell
-  - 310 ReleaseChunkState
-  - 330 PruneUnloaded
-  - 355 EnsureKeyBuffer
-  - 362 TryFindNearestFood
-  - 444 TryLocate
-  - 462 TryGetKind
-  - 470 TryGetTraits
-  - 480 NutritionOf
-  - 490 TryClaim
-  - 526 BiteMeat
-  - 553 TryTakePayload
-  - 555 DropPayload
-  - 560 RemoveAt
-  - 587 AddAt
-  - 618 InfectNearby
-  - 655 TryAddCorpse
-  - 697 SetFoodZones
-  - 703 TickEcology
-  - 799 TryGetSoil
-  - 814 NestScarcity
-  - 837 RollKind
-  - 846 ComputeFertility
-  - 854 SpoilToSoil
-  - 862 WiltPlants
-  - 896 AgeFood
-  - 923 SumEnergy
-  - 930 SumEnergyScan
-  - 964 SetMeat
-  - 970 RemoveMeat
-  - 975 AddFood
-  - 981 AddSoil
-  - 987 TryFoodKind
-  - 997 ScanFood
-  - 1014 TickMeat
-  - 1046 RemoveSpoiledCorpse
-  - 1054 MarkUnreachable
-  - 1056 ExpireUnreachable
-  - 1067 FindClaim
-  - 1074 AddClaim
-  - 1080 RemoveClaimAt
-  - 1087 ExpireClaims
-  - 123–156 class FoodChunk
-    - 140 Reset
-  - 177–182 struct LargeClaim
+- 10–13 interface IFoodReceiver
+- 15–21 struct ViralPayload
+- 23–28 struct FoodTraits
+- 30–37 struct FoodClaim
+- 39–64 struct CorpseBite
+  - 46 CorpseBite
+  - 54 Plan
+- 66–1165 class ChunkFoodIndex
+  - 92 ChunkFoodIndex
+  - 98 FoodByKind
+  - 104 BuildFoodTable
+  - 121 FoodInfoOf
+  - 165 RentChunk
+  - 171 ReturnChunk
+  - 198 CellCenter
+  - 202 CellOf
+  - 205 ReturnToSoil
+  - 218 CopyChunkKeys
+  - 226 Resolve
+  - 312 ReleaseCell
+  - 323 ReleaseChunkState
+  - 343 PruneUnloaded
+  - 368 EnsureKeyBuffer
+  - 375 TryFindNearestFood
+  - 457 TryLocate
+  - 475 TryGetKind
+  - 483 TryGetTraits
+  - 493 NutritionOf
+  - 503 TryClaim
+  - 542 BiteMeat
+  - 569 TryTakePayload
+  - 571 DropPayload
+  - 576 RemoveAt
+  - 604 AddAt
+  - 635 InfectNearby
+  - 672 TryAddCorpse
+  - 714 SetFoodZones
+  - 720 TickEcology
+  - 816 FillLandMask
+  - 834 DrawSoil
+  - 843 ChunkCenter
+  - 847 TryAddFruit
+  - 872 TryGetSoil
+  - 887 NestScarcity
+  - 910 RollKind
+  - 919 ComputeFertility
+  - 927 SpoilToSoil
+  - 935 WiltPlants
+  - 969 AgeFood
+  - 996 SumEnergy
+  - 1003 SumEnergyScan
+  - 1037 SetMeat
+  - 1043 RemoveMeat
+  - 1048 AddFood
+  - 1054 AddSoil
+  - 1060 TryFoodKind
+  - 1070 ScanFood
+  - 1087 TickMeat
+  - 1119 RemoveSpoiledCorpse
+  - 1127 MarkUnreachable
+  - 1129 ExpireUnreachable
+  - 1140 FindClaim
+  - 1147 AddClaim
+  - 1153 RemoveClaimAt
+  - 1160 ExpireClaims
+  - 127–160 class FoodChunk
+    - 144 Reset
+  - 181–186 struct LargeClaim
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
 
-- 21–1013 class PlayerController
-  - 127 SetInitialValues
-  - 151 SetUp
-  - 176 ApplyControlType
-  - 197 SavePlayerPosition
-  - 205 DelayedInit
-  - 230 GetPlayerComponents
-  - 246 AttachViewOrientation
-  - 260 InitStatePattern
-  - 270 SetZeroValues
-  - 276 Suspend
-  - 287 Resume
-  - 292 ResetAim
-  - 302 EnableComponents
-  - 308 DisableComponents
-  - 315 FixedUpdate
-  - 324 PublishSkills
-  - 334 PublishVitals
-  - 344 MirrorVitals
-  - 356 StampTrample
-  - 366 Update
-  - 380 UpdateJumpIndicator
-  - 394 IsSprintHeld
-  - 396 Move
-  - 425 CheckBust
-  - 433 MoveServerRpc
-  - 448 StepServerMovement
-  - 532 BroadcastState
-  - 543 StopMoveServerRpc
-  - 554 UpdateClientPositionClientRpc
-  - 562 OnJumpStarted
-  - 568 OnJumpCanceled
-  - 574 TryJump
-  - 582 JumpServerRpc
-  - 601 OnActionStarted
-  - 602 OnActionCanceled
-  - 604 Aim
-  - 638 UpdateAimLevel
-  - 667 SetAimAddition
-  - 679 ChangeAimMode
-  - 681 AimRaiseMobile
-  - 682 AimPlaceMobile
-  - 684 AimRaise
-  - 701 OnViewClick
-  - 703 AimPlace
-  - 710 Placing
-  - 725 RequestPlace
-  - 732 RequestSpeak
-  - 739 SpeakServerRpc
-  - 769 RequestPickUp
-  - 776 RequestCraft
-  - 783 RequestSkillCommand
-  - 792 SkillGraphCommandServerRpc
-  - 799 ApplySkillCommand
-  - 810 SkillTopologyClientRpc
-  - 817 SkillLevelsClientRpc
-  - 827 CraftRequestServerRpc
-  - 840 PlaceRequestServerRpc
-  - 860 PickUpRequestServerRpc
-  - 878 PlaceResultClientRpc
-  - 889 PickUpResultClientRpc
-  - 898 TryResolveEditor
-  - 925 TryConsumeEdit
-  - 927 TryConsumeMove
-  - 935 TryConsumeSkill
-  - 943 TryConsumeCraft
-  - 951 LatencyCompensation
-  - 978 Refuse
-  - 990 OwnerTarget
-  - 996 OnDisable
-  - 967–976 enum EditRefusal
+- 21–1012 class PlayerController
+  - 128 SetInitialValues
+  - 152 SetUp
+  - 177 ApplyControlType
+  - 198 SavePlayerPosition
+  - 206 DelayedInit
+  - 231 GetPlayerComponents
+  - 247 AttachViewOrientation
+  - 261 InitStatePattern
+  - 271 SetZeroValues
+  - 277 Suspend
+  - 288 Resume
+  - 293 ResetAim
+  - 303 EnableComponents
+  - 309 DisableComponents
+  - 316 FixedUpdate
+  - 325 PublishSkills
+  - 335 PublishVitals
+  - 345 MirrorVitals
+  - 357 StampTrample
+  - 367 Update
+  - 381 UpdateJumpIndicator
+  - 395 IsSprintHeld
+  - 397 Move
+  - 426 CheckBust
+  - 434 MoveServerRpc
+  - 449 StepServerMovement
+  - 533 BroadcastState
+  - 544 StopMoveServerRpc
+  - 555 UpdateClientPositionClientRpc
+  - 563 OnJumpStarted
+  - 569 OnJumpCanceled
+  - 575 TryJump
+  - 583 JumpServerRpc
+  - 600 OnActionStarted
+  - 601 OnActionCanceled
+  - 603 Aim
+  - 637 UpdateAimLevel
+  - 666 SetAimAddition
+  - 678 ChangeAimMode
+  - 680 AimRaiseMobile
+  - 681 AimPlaceMobile
+  - 683 AimRaise
+  - 700 OnViewClick
+  - 702 AimPlace
+  - 709 Placing
+  - 724 RequestPlace
+  - 731 RequestSpeak
+  - 738 SpeakServerRpc
+  - 768 RequestPickUp
+  - 775 RequestCraft
+  - 782 RequestSkillCommand
+  - 791 SkillGraphCommandServerRpc
+  - 798 ApplySkillCommand
+  - 809 SkillTopologyClientRpc
+  - 816 SkillLevelsClientRpc
+  - 826 CraftRequestServerRpc
+  - 839 PlaceRequestServerRpc
+  - 859 PickUpRequestServerRpc
+  - 877 PlaceResultClientRpc
+  - 888 PickUpResultClientRpc
+  - 897 TryResolveEditor
+  - 924 TryConsumeEdit
+  - 926 TryConsumeMove
+  - 934 TryConsumeSkill
+  - 942 TryConsumeCraft
+  - 950 LatencyCompensation
+  - 977 Refuse
+  - 989 OwnerTarget
+  - 995 OnDisable
+  - 966–975 enum EditRefusal
 
 ## `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`
 
@@ -334,54 +341,55 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs`
 
-- 12–815 class EntityModel
+- 12–826 class EntityModel
   - 32 Activate
   - 33 Deactivate
   - 48 AssignId
-  - 96 AddStress
-  - 104 AddExtrinsicReward
-  - 105 ConsumeExtrinsicReward
-  - 131 PlanRewardEma
-  - 161 ClearRecruit
-  - 162 Recruit
-  - 170 NoteFoodSite
-  - 175 TryGetFoodSite
-  - 182 RecordStored
-  - 201 SetLeader
-  - 213 SetFlock
-  - 215 BuildBoidAgent
-  - 277 SelectHuntTarget
-  - 304 RestoreCondition
-  - 329 RestoreParent
-  - 331 AssignCaste
-  - 344 SyncCount
-  - 361 ClearCount
-  - 367 ActionMask
-  - 376 SetLastAction
-  - 386 CreateActionTimes
-  - 393 SinceAction
-  - 400 NoteThreatDisplay
-  - 404 TryGetKinTarget
-  - 436 NextPlanSide
-  - 442 Carry
-  - 448 TakeCarried
-  - 456 ReceiveFood
-  - 462 IngestFood
-  - 471 ConsumeReceivedFood
-  - 481 Warn
-  - 493 NoteVictim
-  - 514 TryGetThreatSource
-  - 539 IsDryNestSite
-  - 572 MarkDeathPending
-  - 606 InvalidateCachedFood
-  - 633 TryStartAttackCooldown
-  - 641 SetUp
-  - 649 RequestReproduce
-  - 657 Configure
-  - 734 Init
-  - 774 InterruptCommand
-  - 776 Dispose
-  - 799 DeepClean
+  - 53 SetLineage
+  - 106 AddStress
+  - 114 AddExtrinsicReward
+  - 115 ConsumeExtrinsicReward
+  - 141 PlanRewardEma
+  - 171 ClearRecruit
+  - 172 Recruit
+  - 180 NoteFoodSite
+  - 185 TryGetFoodSite
+  - 192 RecordStored
+  - 211 SetLeader
+  - 223 SetFlock
+  - 225 BuildBoidAgent
+  - 287 SelectHuntTarget
+  - 314 RestoreCondition
+  - 339 RestoreParent
+  - 341 AssignCaste
+  - 354 SyncCount
+  - 371 ClearCount
+  - 377 ActionMask
+  - 386 SetLastAction
+  - 396 CreateActionTimes
+  - 403 SinceAction
+  - 410 NoteThreatDisplay
+  - 414 TryGetKinTarget
+  - 446 NextPlanSide
+  - 452 Carry
+  - 458 TakeCarried
+  - 466 ReceiveFood
+  - 472 IngestFood
+  - 481 ConsumeReceivedFood
+  - 491 Warn
+  - 503 NoteVictim
+  - 524 TryGetThreatSource
+  - 549 IsDryNestSite
+  - 582 MarkDeathPending
+  - 616 InvalidateCachedFood
+  - 643 TryStartAttackCooldown
+  - 651 SetUp
+  - 659 RequestReproduce
+  - 667 Configure
+  - 745 Init
+  - 785 InterruptCommand
+  - 787 Dispose
+  - 810 DeepClean
   - 14–14 enum FitnessEvent
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs`
@@ -472,6 +480,39 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 741 GetGeneticParameters
   - 743 Dispose
 
+## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
+
+- 9–736 class ColonyPopulation
+  - 56 RestoreLastId
+  - 61 HasFreeSlot
+  - 69 ColonyPopulation
+  - 105 StartPredatorClock
+  - 107 SpawnEntity
+  - 136 RegisterEntity
+  - 220 SpawnChild
+  - 288 TryBirthTransfer
+  - 295 RejectBirth
+  - 301 RandomPosition
+  - 308 RaiseTickUrgent
+  - 310 HandleEntityDied
+  - 318 ProcessPendingDeaths
+  - 346 BroadcastDeath
+  - 388 FlushDeferredDisposals
+  - 398 DiscardEntities
+  - 409 RemoveEntitySwapBack
+  - 452 ElectLeader
+  - 469 HandleLeaderDeath
+  - 488 CheckExtinctions
+  - 508 PickFissionParent
+  - 524 PickDonor
+  - 542 ReseedColony
+  - 579 ReplaceColonyBrain
+  - 593 MoveFissionShare
+  - 618 TickTransplants
+  - 633 Transplant
+  - 659 MoveMember
+  - 705 TickPredators
+
 ## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
 
 - 8–694 class RiveParser
@@ -517,39 +558,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 713 Token
 - 721–729 class RiveParseException
   - 725 RiveParseException
-
-## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
-
-- 9–712 class ColonyPopulation
-  - 54 RestoreLastId
-  - 59 HasFreeSlot
-  - 67 ColonyPopulation
-  - 101 StartPredatorClock
-  - 103 SpawnEntity
-  - 132 RegisterEntity
-  - 212 SpawnChild
-  - 266 TryBirthTransfer
-  - 273 RejectBirth
-  - 279 RandomPosition
-  - 286 RaiseTickUrgent
-  - 288 HandleEntityDied
-  - 296 ProcessPendingDeaths
-  - 323 BroadcastDeath
-  - 365 FlushDeferredDisposals
-  - 375 DiscardEntities
-  - 386 RemoveEntitySwapBack
-  - 428 ElectLeader
-  - 445 HandleLeaderDeath
-  - 464 CheckExtinctions
-  - 484 PickFissionParent
-  - 500 PickDonor
-  - 518 ReseedColony
-  - 555 ReplaceColonyBrain
-  - 569 MoveFissionShare
-  - 594 TickTransplants
-  - 609 Transplant
-  - 635 MoveMember
-  - 681 TickPredators
 
 ## `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`
 
@@ -641,7 +649,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
-- 11–640 class EntityModel
+- 11–644 class EntityModel
   - 24 IsAliveForTick
   - 27 SubmitDecision
   - 34 BeginCycle
@@ -649,13 +657,13 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 63 NoisyDirection
   - 70 UpdateDormancy
   - 87 RunCycleHead
-  - 176 RunCycleTail
-  - 525 ComputePlanHints
-  - 576 EndCycle
-  - 597 NotifyView
-  - 599 StartDecision
-  - 616 ComputeDangerLevel
-  - 629 ComputeBreedReadiness
+  - 177 RunCycleTail
+  - 529 ComputePlanHints
+  - 580 EndCycle
+  - 601 NotifyView
+  - 603 StartDecision
+  - 620 ComputeDangerLevel
+  - 633 ComputeBreedReadiness
 
 ## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
 

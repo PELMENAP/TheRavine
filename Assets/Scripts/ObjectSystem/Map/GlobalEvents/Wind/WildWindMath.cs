@@ -31,6 +31,19 @@ namespace TheRavine.Generator
             return side * (ravine.HalfWidth + t * math.rcp(ravine.InvRun));
         }
 
+        public static float3 PatrolPosition(in RavineProfile ravine, int index, int count, float originX,
+            float reach, float bottom, float top, float clearance)
+        {
+            int lane = index >> 1;
+            int lanes = (count + 1 - (index & 1)) >> 1;
+            float side = (index & 1) == 0 ? 1f : -1f;
+            float altitude = ((lane * (lanes - 1)) % lanes + 0.5f) / lanes;
+            float y = math.lerp(bottom, top, altitude);
+            float x = originX + reach * ((lane + 0.5f) * 2f / lanes - 1f);
+            float z = side * math.max(0f, math.abs(WallZ(in ravine, y, side)) - clearance);
+            return new float3(x, y, z);
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Reaches(float windowZ, float reach, float halfWidth) => math.abs(windowZ) + reach >= halfWidth;
 

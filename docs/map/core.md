@@ -16,6 +16,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 | `ServiceLocator` | `Assets/Scripts/Core/ServiceLocator/ServiceLocator.cs` | `Services` (by type) and `Players` (`PlayerContainer`) |
 | `SimulationClock` | `Assets/Scripts/Core/SimulationClock.cs` | The only source of simulation time |
 | `WorldAuthority` | `Assets/Scripts/Core/WorldAuthority.cs` | `IsAuthority`, `HasRemotePeers` |
+| `SkyCover` | `Assets/Scripts/Core/SkyCover.cs` | Static cloud cover and rain over the camera, written by `WeatherView`; visuals only |
 | `RavineLogger` | `Assets/Scripts/Core/RavineLogger.cs` | Buffered file log; static facade in `Assets/Scripts/Core/RavineLog.cs` |
 | `WorldRegistry` | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | Create / load / unload / delete / rename / save worlds |
 | `AutosaveCoordinator` | `Assets/Scripts/Core/Settings/WorldData/AutosaveCoordinator.cs` | Autosave loop, `SubscribeBeforeSave` hooks |
@@ -58,7 +59,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - Repository layer: `IFileManager` in `Assets/Scripts/Core/Storage/IFileManager.cs`.
 - `WorldRegistry` serializes checkpoint requests from autosave, explicit save, pause and orderly scene exit. Before-save hooks bind to the loaded world session.
 - A population provider captures on the main thread before chunk flush. Population publication follows successful player, codex, configuration and chunk saves.
-- `PopulationRepository` stores version 3 in `worlds/{worldId}/population.bin` and reads versions 1 and 2 (records without stress, or without the help log).
+- `PopulationRepository` stores version 4 in `worlds/{worldId}/population.bin` and reads versions 1–3 (records without stress, help log, or mate and compatibility loci).
   Seed and world creation time bind the file across renames.
 - A missing file is legacy state. Invalid bounds, references or versions cause a load error and preserve the file. A valid empty file is a saved population.
 - `WorldStateRepository` key `world_data_{id}`; `WorldConfigRepository` key `world_settings_{id}`.
@@ -77,6 +78,10 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `TimeInvoker` (`Assets/Scripts/Core/Timer/TimeInvoker.cs`): DontDestroyOnLoad singleton, per-frame and per-second events, scaled and unscaled.
 - `SyncedTimer` (`Assets/Scripts/Core/Timer/SyncedTimer.cs`): subscribes to `TimeInvoker`, supports pause.
 - `DayCycle` (`Assets/Scripts/Core/DayCycle.cs`): network day / night, server-written; `FogCycle` (`Assets/Scripts/Core/FogCycle.cs`): fog.
+- `DayCycle.ApplyVisuals` multiplies sun intensity by `1 - SkyCover.Value * cloudDim`; `FogCycle.Apply` multiplies density by `1 + SkyCover.Rain * fogBoost`.
+- `DayCycle` publishes its phase and sun light to `WorldDayPhase.Value` and `WorldDayPhase.Sun` (`Assets/Scripts/Core/WorldDayPhase.cs`).
+- `WeatherEvent` and `WeatherView` read them, because `ObjectSystem` cannot see `DayCycle` (Netcode).
+- `DayCycle` publishes the skybox night blend to the backdrop shader as `_WorldNightBlend`.
 
 ## Input
 
@@ -104,6 +109,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 ## Invariants
 
 - Simulation code reads time from `SimulationClock`, never from Unity time.
+- Simulation code never reads `SkyCover`; it is written and read by visuals only.
 - Nothing registers a service by writing into the container directly.
 - `OnDisable` of `Bootstrap` releases services without creating replacements. A repeated release has no effect.
 - `BreakUp` never frees memory that an `Update` of a still-loaded scene object can reach; it stops work and unsubscribes.
@@ -113,7 +119,3 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 ## Hot paths
 
 None in this area. `RavineLogger` is on the server path of refused requests: no string formatting per refused request.
-
-## Open issues
-
-- `CommandScheduler` does not reset `_isProcessing` when its loop exits on cancellation.

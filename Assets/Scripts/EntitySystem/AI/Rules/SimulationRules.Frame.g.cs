@@ -106,6 +106,7 @@ public sealed partial class SimulationRules
         public readonly int CaptureLength;
         public readonly float SenescenceSpeedLoss;
         public readonly float SenescenceDigestLoss;
+        public readonly bool BiosphereEnabled;
         public readonly float KinSearchRangeMul;
         public readonly float PoiEnergyEmaAlpha;
         public readonly float PoiDistanceCost;
@@ -362,6 +363,19 @@ public sealed partial class SimulationRules
         public readonly float DietMeatFloor;
         public readonly float WinterWiltTau;
         public readonly float UnreachableFoodSeconds;
+        public readonly bool KnowledgeEnabled;
+        public readonly float KnowledgeObserveInterval;
+        public readonly float KnowledgeSearchInterval;
+        public readonly float KnowledgeNodeCost;
+        public readonly float KnowledgeNoiseFloor;
+        public readonly float KnowledgeMinGain;
+        public readonly float KnowledgeRewardScale;
+        public readonly float KnowledgeRewardCap;
+        public readonly float KnowledgeTeachChance;
+        public readonly float KnowledgeTeachRadius;
+        public readonly float KnowledgeCopyError;
+        public readonly float KnowledgeTargetScale;
+        public readonly float KnowledgeConstScale;
         public readonly float TerminalPenalty;
         public readonly float InterruptionReward;
         public readonly float FailureReward;
@@ -562,6 +576,10 @@ public sealed partial class SimulationRules
         public readonly bool HelpLogEnabled;
         public readonly bool MaskStressInput;
         public readonly bool MaskTaskSignal;
+        public readonly bool StressContagionEnabled;
+        public readonly bool PlayerStressEnabled;
+        public readonly float StressContagionRate;
+        public readonly float StressContagionRadius;
         public readonly float BlindMinDetectionFraction;
         public readonly float SplitIntegrityPenalty;
         public readonly float SuperinfectionBoost;
@@ -656,6 +674,7 @@ public sealed partial class SimulationRules
         public readonly float[] CasteAffinityLog;
         public readonly float[] UtilityWeights;
         public readonly int[] PlanCasteDomain;
+        public readonly TheRavine.EntitySystem.Biosphere.BiosphereParams Biosphere;
 
         public RulesFrame(SimulationRules r)
         {
@@ -759,6 +778,7 @@ public sealed partial class SimulationRules
             CaptureLength = r.captureLength;
             SenescenceSpeedLoss = r.senescenceSpeedLoss;
             SenescenceDigestLoss = r.senescenceDigestLoss;
+            BiosphereEnabled = r.biosphereEnabled;
             KinSearchRangeMul = r.kinSearchRangeMul;
             PoiEnergyEmaAlpha = r.poiEnergyEmaAlpha;
             PoiDistanceCost = r.poiDistanceCost;
@@ -1015,6 +1035,19 @@ public sealed partial class SimulationRules
             DietMeatFloor = r.dietMeatFloor;
             WinterWiltTau = r.winterWiltTau;
             UnreachableFoodSeconds = r.unreachableFoodSeconds;
+            KnowledgeEnabled = r.knowledgeEnabled;
+            KnowledgeObserveInterval = r.knowledgeObserveInterval;
+            KnowledgeSearchInterval = r.knowledgeSearchInterval;
+            KnowledgeNodeCost = r.knowledgeNodeCost;
+            KnowledgeNoiseFloor = r.knowledgeNoiseFloor;
+            KnowledgeMinGain = r.knowledgeMinGain;
+            KnowledgeRewardScale = r.knowledgeRewardScale;
+            KnowledgeRewardCap = r.knowledgeRewardCap;
+            KnowledgeTeachChance = r.knowledgeTeachChance;
+            KnowledgeTeachRadius = r.knowledgeTeachRadius;
+            KnowledgeCopyError = r.knowledgeCopyError;
+            KnowledgeTargetScale = r.knowledgeTargetScale;
+            KnowledgeConstScale = r.knowledgeConstScale;
             TerminalPenalty = r.terminalPenalty;
             InterruptionReward = r.interruptionReward;
             FailureReward = r.failureReward;
@@ -1215,6 +1248,10 @@ public sealed partial class SimulationRules
             HelpLogEnabled = r.helpLogEnabled;
             MaskStressInput = r.maskStressInput;
             MaskTaskSignal = r.maskTaskSignal;
+            StressContagionEnabled = r.stressContagionEnabled;
+            PlayerStressEnabled = r.playerStressEnabled;
+            StressContagionRate = r.stressContagionRate;
+            StressContagionRadius = r.stressContagionRadius;
             BlindMinDetectionFraction = r.blindMinDetectionFraction;
             SplitIntegrityPenalty = r.splitIntegrityPenalty;
             SuperinfectionBoost = r.superinfectionBoost;
@@ -1309,6 +1346,7 @@ public sealed partial class SimulationRules
             CasteAffinityLog = d.CasteAffinityLog;
             UtilityWeights = d.UtilityWeights;
             PlanCasteDomain = d.PlanCasteDomain;
+            Biosphere = d.Biosphere;
         }
     }
 }

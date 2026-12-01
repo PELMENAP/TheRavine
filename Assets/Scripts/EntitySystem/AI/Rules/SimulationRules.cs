@@ -193,6 +193,9 @@ public sealed partial class SimulationRules : ScriptableObject
         ValidateSystems();
         ValidateSocial();
         ValidateCulture();
+        ValidateBiosphere();
+        ValidateLineage();
+        ValidateKnowledge();
     }
 
     private static SimulationRules _active;

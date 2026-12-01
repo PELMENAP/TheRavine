@@ -1,0 +1,67 @@
+# Biosphere: chemistry field and cell organisms
+
+Root: `Assets/Scripts/EntitySystem/AI/Biosphere/`. Assembly: `EntitySystem`. Namespace: `TheRavine.EntitySystem.Biosphere`.
+Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Biosphere.cs`. Tests: `Assets/Tests/EditMode/` — `ChemistryTests`, `CellTests`.
+
+Behind `SimulationRules.biosphereEnabled` (default off). With the flag off no `BiosphereSystem` exists, no native memory is
+allocated and no job is scheduled. Nothing here is saved.
+
+## Entry points
+
+| Type | File | Role |
+|---|---|---|
+| `BiosphereSystem` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | One per world while the flag is on: a `ChunkBiosphere` per chunk of `ChunkFoodIndex`, one `Complete`, flows |
+| `ChunkBiosphere` | `Assets/Scripts/EntitySystem/AI/Biosphere/ChunkBiosphere.cs` | Field and cell population of one chunk; owns and disposes its `NativeArray`s |
+| `ChemistryField` | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryField.cs` | Double-buffered concentrations: substances first, then morphogens |
+| `ChemistryTable` | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryTable.cs` | Built once from the rules; blittable `ChemistryView` for jobs; rejects unbalanced reactions |
+| `ChemistryMath` | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryMath.cs` | `React`, `Extent`, `ElementMass`; used by the field and by the cells |
+| `ChemistryReactionJob` | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | Also `ChemistryDiffusionJob`, `ChemistryExchangeJob`: the Burst jobs of the field |
+| `CellTickJob` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | The only code that changes cells |
+| `CellProgram` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | Genome as a pure function: `CellGene` rules over a `CellSense` give a `CellDecision` |
+| `CellReseeder` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellReseeder.cs` | Permanent reseeding: a founder budget per chunk, species weighted down by their world count |
+| `BiosphereTools` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereTools.cs` | Editor and debug-build component: inspector buttons to seed, kill and reseed (`BiosphereToolsEditor`) |
+| `BiosphereView` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereView.cs` | Made by `BiosphereSystem` while `biosphereViewEnabled`: instanced cells and a debug panel |
+| `CellInstances` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellInstances.cs` | Matrices per species and type around the camera; rebuilt on a new tick or when the camera moved |
+| `CellLook` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellLook.cs` | Colour, `CellShape` and scale tables from `cellSpecies` and `biosphereCellTypes` |
+| `BiosphereParams` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereParams.cs` | Blittable scalars of the rules, `RulesFrame.Biosphere` |
+
+## Data flow
+
+1. `ColonyFood.Tick` calls `BiosphereSystem.Tick` after `ChunkFoodIndex.TickEcology` while `RulesFrame.BiosphereEnabled`.
+   With the flag off it disposes an existing system.
+2. `SyncChunks` creates a `ChunkBiosphere` for each key of `ChunkFoodIndex.CopyChunkKeys` (land mask from `FillLandMask`)
+   and disposes those whose key is gone. A new chunk gets `biosphereFoundersPerChunk` founders: `BiosphereSystem.PickSpecies`
+   draws the species of each by the weights of `SimulationRules.cellSpecies`; the founder is queued as a `SeedRequest`.
+3. Before scheduling, `CellReseeder.Reseed` adds `biosphereReseedRate × dt` to each chunk budget (at most one founder per tick); it is a
+   `SeedRequest` of a species drawn by `weight / (1 + biosphereReseedRareBias × cells of the species)`, so extinct species return.
+   A chunk with `biosphereReseedMaxCells` cells or more gets none. Founder energy is a `CellSeed` inflow.
+4. Per chunk the soil of `ChunkFoodIndex.TryGetSoil` is the budget. One job chain: `CellTickJob`, `ChemistryReactionJob`,
+   `ChemistryDiffusionJob` (reads the current buffer, writes the spare), `ChemistryExchangeJob`; then the buffers flip.
+5. `CellTickJob` first removes the species of `ChunkBiosphere.KillMask`, then applies seeds; per cell: sense morphogens, run the genome, take substances, react inside the cell, take soil energy,
+   pay basal drain (death at zero), excrete, produce morphogens, fruit, apoptosis, divide into a free land cell of the chunk.
+6. `BiosphereSystem.Collect` after `Complete`: flows to `EnergyLedger`, `ChunkFoodIndex.DrawSoil`, `ReturnToSoil` for dead
+   cells, `TryAddFruit` for fruit (a plant item; creatures eat it through `TryClaim`, counted by `FruitEaten`).
+
+## Appearance
+
+Species give colour and `CellShape`, the cell type gives scale and tint, energy shrinks the cell. All of it is data in
+`SimulationRules` and only draws: no simulation code reads it. Cells farther than `biosphereViewRadius` from `Camera.main`
+are not drawn; the view needs no scene object and is absent in batch mode and in tests.
+
+## Invariants
+
+- Each reaction conserves every element; the table drops one that does not (`ChemistryTable.Rejected`).
+- A reaction fires only with all reactants present, by the scarcest one; amounts never go negative.
+- Diffusion is symmetric over 4 neighbours with closed chunk borders; the read buffer is never written in the same job.
+- Only the exchange job (reference concentrations, morphogen decay) changes mass; morphogens are signals, not matter.
+- Death and division move content and energy, never create them; `CellTests` checks the ledger identity per tick.
+- Cells live inside one chunk. The cell type is recomputed every tick from the morphogen state, never stored as a label.
+- A species is data (`cellSpecies`: genome, seeding weight, founder energy) and a tag the cell inherits by division; no code reads it
+  to choose behaviour. Genomes drift by mutation at division, the tag does not.
+- Per-chunk arrays have the fixed capacity `biosphereMaxCellsPerChunk`; removal is swap-back inside the job.
+- Substance, reaction, cell type and founder genome tables are read at creation; scalar rules every tick from the frame.
+- Cells do not read the player and the player does not control them; the brain inputs are untouched.
+
+## Hot paths
+
+`docs/map/HOT_PATHS.md`, section Biosphere.

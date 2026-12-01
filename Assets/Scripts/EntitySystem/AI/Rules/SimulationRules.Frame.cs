@@ -52,9 +52,11 @@ public sealed partial class SimulationRules
         public readonly float[] CasteAffinityLog;
         public readonly float[] UtilityWeights;
         public readonly int[] PlanCasteDomain;
+        public readonly TheRavine.EntitySystem.Biosphere.BiosphereParams Biosphere;
 
         public FrameDerived(SimulationRules r)
         {
+            Biosphere = r.BuildBiosphereParams();
             GradientConflictInterval = math.max(r.gradientConflictInterval, 1);
             NoveltyFastRate = math.saturate(r.noveltyFastRate);
             NoveltySlowRate = math.saturate(r.noveltySlowRate);

@@ -22,12 +22,14 @@ Applies to every view: HUD, inventory, world labels, terminal, skill graph, sett
 7. **Cheap UI means more life.** A closed panel or a culled label costs nothing per frame. Text is rewritten only when its value changes. Telemetry refreshes at most every 0.1–0.25 s (the skill graph uses 250 ms).
 8. **World text is hostile.** LLM descriptions, NPC speech, names, speech tokens and Rive output are rendered with rich text off or with tags escaped, have a length limit and never break the layout (`docs/SECURITY.md` section 11).
 9. **Intent only.** A button sends a request; the server decides. A refusal is shown calmly with its reason and no local guess (`docs/SECURITY.md` section 3).
+10. **Quiet chrome, rich moments.** Frames, buttons and labels stay quiet. Colour and detail go into one or two moments per view that show content: the skill graph, body telemetry, a colony schematic. A moment is never decoration.
 
 ## 3. Signature elements
 
 - Viewfinder brackets inside inventory slots: the main graphic mark of the game.
 - Functional zones of the inventory separated by the colour of their corner brackets, without heavy headers.
 - Vector graphs through `Painter2D` with pooled elements, as in `SkillGraphCanvas` and `SkillNodeElement`.
+- One signature detail only this game has, used the same way everywhere and nowhere else: the viewfinder bracket marks slots and windows, never a decorative frame or a text block.
 
 ## 4. Tokens
 
@@ -48,13 +50,19 @@ Source of truth: `Assets/Resources/UI/DesignTokens.uss`. A UI Toolkit sheet uses
 | Skill graph | `--ravine-graph-*`, `--ravine-node-*` |
 
 - `--ravine-ink-muted` is for hints and inactive lines only, never for numbers.
+- Text on an accent fill and muted text reach contrast 4.5:1 on their own surface; if an accent fails, darken it or use dark text.
+- Surfaces carry at most a faint tint: a surface never reads as a colour on its own. The world shows in the accent and in the data.
 - Forbidden palettes: SaaS dark blue (`#0f172a`, `#1e293b` and neighbours), neon purple or cyan borders.
+- Forbidden looks: glass panels, grain or noise overlays, neon, bento card grids. A removed decoration is not replaced by another trend.
 
 ## 5. Geometry
 
 - Grid module 4 px: 4, 8, 12, 16, 24, 32.
 - `border-radius: 0` for windows, slots, buttons, bars and menus. Allowed exceptions: a chamfer or a 45° rhombus for skill markers; round graph nodes, because their progress ring is an arc.
 - Lines: 1 px for grids, dividers and frames; 2 px for active brackets. Bracket arm: 6 px on a slot, 10 px on a window.
+- Space shows grouping: the gap inside a group is smaller than the gap between groups.
+- Equal things have equal size: rows of one list share one height and one gap, sibling panels share one padding.
+- Icons, labels and numbers each sit in one column; numbers align right. No stray offsets and no one-off values off the grid.
 - Text padding: at least 12 px in narrow inspectors and menus, 16 px in reading panels (LLM, codex, terminal). Text never touches a border.
 - HUD safe margin: at least 16 px from the screen edge at the reference resolution.
 - Icons: one pixel scale per view (32 or 48 px base), 6–8 px from the slot edge so they do not touch the brackets.
@@ -74,15 +82,46 @@ Two families with fixed roles:
 | Telemetry, stacks | 12–13 px | monospace, 1 px dark underlay over icons |
 | World labels | 11–12 px | monospace, one line |
 
-## 7. Motion and sound
+- Hierarchy comes from size and tone, not weight: at most two weights per view, bold only for window and section titles.
+- Numbers use tabular digits and one format per quantity on a screen: the same decimals and unit.
+
+## 7. Copy
+
+- No exclamation marks, no greeting headlines, no hype words, no emoji.
+- A title names the context (the window, the colony, the period), not a welcome.
+- Labels and buttons are short and end without a period; only multi-sentence paragraphs keep periods.
+- A change names what it compares to: `+12% vs last window`, not a bare percentage.
+- A refusal states the reason plainly and shows the authoritative state.
+- Mock data in prefabs and tests is plausible, never `[X]` or `123,456`.
+
+## 8. Data views
+
+- One view has one main graph, clearly the biggest; everything else shows data in another kind: a ranked list with thin bars or a short table, never a second graph of equal size.
+- A graph has one accent for the series that matters, the rest are neutral steps. Several hues only when series must be told apart, and one still leads.
+- The chart type follows the data: a trend is a line, a comparison is bars, a share is one stacked bar or a list with bars, a goal is a progress bar.
+- A stat card holds a label, a number and a change with its reference. No sparklines, mini bars or icons added to fill it.
+- Sizes vary: compact stats in a row above one wide graph, or a wide graph next to a narrow list; equal cards with equal content read as a template.
+- Grid and labels are muted; labels are monospace.
+
+## 9. States
+
+- Hover, selected, keyboard or gamepad focus, pressed and disabled read apart on one view; a header, a value in use, a selection and a focus are each recognisable.
+- A selected or active item is one surface step plus a 1 px line (`--ravine-reticle-active`), never a glow or a gradient.
+- Focus is visible for keyboard and gamepad and uses the 2 px active bracket.
+- A disabled item uses `--ravine-ink-muted` and does not react to the pointer.
+
+## 10. Motion and sound
 
 - Motion is dry and instrumental, like a relay or a lens focusing. Only LitMotion; bounce and elastic eases are forbidden; no scale animation on uGUI hierarchies.
 - Hover or focus: 60–90 ms, `Ease.OutQuad`.
 - Context indicator in or out: 100–140 ms, `Ease.OutCubic`.
 - Window open: 120–160 ms, backdrop fade plus a 4 px shift.
+- Animate only opacity, colour and transform; never width, height or margins of a laid-out element.
+- A loop belongs only to a live value, such as a running timer or an active signal; decoration never loops.
+- At most one entrance per opened window; list items stagger by 40–60 ms, at most six.
 - Sound goes through `UISoundSystem`: hover is a short quiet tick, confirm a dry double click, refusal a low dull tone, never a sharp beep.
 
-## 8. Technology map
+## 11. Technology map
 
 | Layer | Technology | Code |
 |---|---|---|
@@ -92,9 +131,10 @@ Two families with fixed roles:
 | Terminal | uGUI | `docs/map/terminal.md` |
 | Main menu | live scene plus a thin overlay | `WorldManagerUI`, `SettingsUI` |
 
+- Main menu: the title sits on the calm part of the live scene, not over creatures; one primary action and at most one secondary, nothing stacked under them, no badges or pills.
 - A modal or a text input switches input maps through `ActionMapController`; closing restores the previous map.
 
-## 9. Checklist for a UI change
+## 12. Checklist for a UI change
 
 - No literal colour in a USS file; new colours become tokens first.
 - No shadow, glow, blur, gradient, bevel, rounded card, emoji icon or heroic frame.
@@ -103,3 +143,13 @@ Two families with fixed roles:
 - Untrusted text: rich text off or escaped, length limited.
 - Gameplay mutation: intent sent to the server, refusal displayed.
 - The same view works for the player and for any creature.
+- Template test: put another game's name in the view; if it still fits, push the signature, the copy and the moment.
+- Copy follows section 7; data views follow section 8; states follow section 9.
+
+### Reworking an existing view
+
+- Audit first: list every sign that breaks this file, one line each with its place. If there are none, say so and change nothing; a view that is right is not changed to look different.
+- Fix in passes across the whole view, in order: spacing, colour, icons, copy, type, layout, details, graphics, motion.
+- Spacing comes first because the rest reads differently once the rhythm is right; copy comes before type because the length of a title decides its size.
+
+Parts of this file draw on the unslop skill by Damir Sokolovsky (github.com/heydamir/unslop), CC BY 4.0.

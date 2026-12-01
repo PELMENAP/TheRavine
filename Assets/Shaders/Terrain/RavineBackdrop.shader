@@ -27,8 +27,8 @@ Shader "The Ravine/Terrain/RavineBackdrop"
     {
         Tags
         {
-            "RenderType" = "Transparent-1"
-            "Queue" = "Geometry+50"
+            "RenderType" = "Opaque"
+            "Queue" = "Transparent-1"
             "RenderPipeline" = "UniversalPipeline"
         }
 
@@ -54,7 +54,7 @@ Shader "The Ravine/Terrain/RavineBackdrop"
         CBUFFER_END
 
         float _BackdropSide;
-        float4 _BackdropReach;
+        float _WorldNightBlend;
         float _BackdropHaze;
 
         TEXTURE2D_ARRAY(_BiomeAlbedo); SAMPLER(sampler_BiomeAlbedo);
@@ -65,29 +65,10 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             float4 positionOS : POSITION;
         };
 
-        float BackdropHash(float2 p)
-        {
-            p = frac(p * float2(0.1031, 0.1030));
-            p += dot(p, p.yx + 33.33);
-            return frac((p.x + p.y) * p.x);
-        }
-
-        float BackdropNoise(float2 p)
-        {
-            float2 i = floor(p);
-            float2 f = frac(p);
-            f = f * f * (3.0 - 2.0 * f);
-            float a = BackdropHash(i);
-            float b = BackdropHash(i + float2(1.0, 0.0));
-            float c = BackdropHash(i + float2(0.0, 1.0));
-            float d = BackdropHash(i + float2(1.0, 1.0));
-            return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
-        }
-
         float BackdropHeight(float2 xz)
         {
             float2 p = xz * _NoiseScale;
-            float n = BackdropNoise(p) * 0.65 + BackdropNoise(p * 2.9) * 0.35;
+            float n = TerrainValueNoise(p) * 0.65 + TerrainValueNoise(p * 2.9) * 0.35;
             return RavineElevation(xz.y) + n * _NoiseHeight;
         }
 
@@ -112,10 +93,12 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             drawnWS = _WorldSpaceCameraPos + toVertex * (pulled / max(trueDistance, 1e-4));
         }
 
-        void ClipStreamedTerrain(float3 groundWS)
+        float4 BackdropPositionCS(float3 drawnWS)
         {
-            float2 d = abs(groundWS.xz - _BackdropReach.xy);
-            clip(max(d.x, d.y) - _BackdropReach.z);
+            float4 positionCS = TransformWorldToHClip(drawnWS);
+            float farDepth = positionCS.w * UNITY_RAW_FAR_CLIP_VALUE;
+            positionCS.z = farDepth + (positionCS.z - farDepth) * (1.0 / 4096.0);
+            return positionCS;
         }
         ENDHLSL
 
@@ -145,13 +128,15 @@ Shader "The Ravine/Terrain/RavineBackdrop"
                 Varyings output;
                 float3 drawnWS;
                 BackdropVertex(input, output.groundWS, output.normalWS, drawnWS, output.trueDistance);
-                output.positionCS = TransformWorldToHClip(drawnWS);
+                output.positionCS = BackdropPositionCS(drawnWS);
                 return output;
             }
 
             half4 frag(Varyings input) : SV_Target
             {
-                ClipStreamedTerrain(input.groundWS);
+                float3 rockPosition = input.groundWS * _RockScale;
+                float3 rockDx = ddx(rockPosition);
+                float3 rockDy = ddy(rockPosition);
 
                 float3 normalWS = normalize(input.normalWS);
                 float blend = RavineBlend(input.groundWS.z);
@@ -166,17 +151,22 @@ Shader "The Ravine/Terrain/RavineBackdrop"
                 UNITY_BRANCH
                 if (rockMask > 0.001)
                 {
-                    float2 uv = abs(normalWS.x) > abs(normalWS.z) ? input.groundWS.zy : input.groundWS.xy;
-                    float3 rock = SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, uv * _RockScale).rgb * _RockColor.rgb;
+                    bool xSide = abs(normalWS.x) > abs(normalWS.z);
+                    float2 uv = xSide ? rockPosition.zy : rockPosition.xy;
+                    float2 dx = xSide ? rockDx.zy : rockDx.xy;
+                    float2 dy = xSide ? rockDy.zy : rockDy.xy;
+                    float3 rock = SampleRavineRock(TEXTURE2D_ARGS(_RockTex, sampler_RockTex), uv, dx, dy) * _RockColor.rgb;
                     albedo = lerp(albedo, rock, rockMask);
                 }
 
                 Light mainLight = GetMainLight();
-                float3 lighting = mainLight.color * saturate(dot(normalWS, mainLight.direction)) + SampleSH(normalWS);
+                float day = 1.0 - saturate(_WorldNightBlend);
+                float3 lighting = mainLight.color * saturate(dot(normalWS, mainLight.direction)) * day
+                    + SampleSH(normalWS) * lerp(0.18, 1.0, day);
                 float3 color = albedo * lighting;
 
                 float haze = 1.0 - exp(-_BackdropHaze * input.trueDistance);
-                color = lerp(color, unity_FogColor.rgb, haze);
+                color = lerp(color, unity_FogColor.rgb * lerp(0.06, 1.0, day), haze);
                 return half4(color, 1.0);
             }
             ENDHLSL
@@ -198,22 +188,20 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             struct DepthVaryings
             {
                 float4 positionCS : SV_POSITION;
-                float3 groundWS : TEXCOORD0;
             };
 
             DepthVaryings DepthVert(BackdropAttributes input)
             {
                 DepthVaryings output;
-                float3 normalWS, drawnWS;
+                float3 groundWS, normalWS, drawnWS;
                 float trueDistance;
-                BackdropVertex(input, output.groundWS, normalWS, drawnWS, trueDistance);
-                output.positionCS = TransformWorldToHClip(drawnWS);
+                BackdropVertex(input, groundWS, normalWS, drawnWS, trueDistance);
+                output.positionCS = BackdropPositionCS(drawnWS);
                 return output;
             }
 
             half DepthFrag(DepthVaryings input) : SV_Target
             {
-                ClipStreamedTerrain(input.groundWS);
                 return input.positionCS.z;
             }
             ENDHLSL
@@ -235,23 +223,21 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             struct NormalsVaryings
             {
                 float4 positionCS : SV_POSITION;
-                float3 groundWS : TEXCOORD0;
-                float3 normalWS : TEXCOORD1;
+                float3 normalWS : TEXCOORD0;
             };
 
             NormalsVaryings DepthNormalsVert(BackdropAttributes input)
             {
                 NormalsVaryings output;
-                float3 drawnWS;
+                float3 groundWS, drawnWS;
                 float trueDistance;
-                BackdropVertex(input, output.groundWS, output.normalWS, drawnWS, trueDistance);
-                output.positionCS = TransformWorldToHClip(drawnWS);
+                BackdropVertex(input, groundWS, output.normalWS, drawnWS, trueDistance);
+                output.positionCS = BackdropPositionCS(drawnWS);
                 return output;
             }
 
             half4 DepthNormalsFrag(NormalsVaryings input) : SV_Target
             {
-                ClipStreamedTerrain(input.groundWS);
                 float3 normalWS = normalize(input.normalWS);
                 #if defined(_GBUFFER_NORMALS_OCT)
                 float2 octNormalWS = PackNormalOctQuadEncode(normalWS);

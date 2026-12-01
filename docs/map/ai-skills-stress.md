@@ -41,6 +41,8 @@ Design: `docs/design/skill_graph.md`. Rules: `SimulationRules.Skills.cs`; `Rules
   timer `EntityModel.LonelySeconds`);
   task failure `stressTaskFailure` when a plan ends `Failed` (`PlanRunner.End` → `NoteTaskFailure`).
   All rates are per second of cycle `dt`.
+- Contagion (`stressContagionEnabled`, needs `stressSourcesEnabled`): `SurveyJob` counts creatures within `stressContagionRadius` (`Near`)
+  and those at `StressLevel` 2 (`AlarmNear`, grid flag `Alarm` set at `Rebuild`); `CreatureCore.ContagionStressRate` adds `stressContagionRate × AlarmNear / Near` (source `Contagion`).
 - `StressSmooth` is an EMA of the raw value (`stressSmoothTau`).
   `StressLevel` (0 calm, 1 stressed, 2 high) uses two pairs of thresholds with hysteresis on the smoothed value: `stressStressedEnter`/`Exit`, `stressHighEnter`/`Exit`.
   `StressEffect` is the smoothed value while the level is above calm and 0 otherwise or with the flag off; all consequences read it.
@@ -76,4 +78,4 @@ Design: `docs/design/skill_graph.md`. Rules: `SimulationRules.Skills.cs`; `Rules
   A new partner replaces the free slot or the entry with the oldest meeting.
   `Reset` at spawn, `RemoveSwapBack` in `ColonyPopulation.RemoveEntitySwapBack`, saved in the agent record.
 - `PlanHint.KinStressed` (bit 34) is set while the nearest creature is a stressed kin; it only opens `Give` in the `Court` plan.
-- The player has no stress state; `PlayerEntity` still calls `CreatureCore.EnvironmentDrainMul` without it.
+- Player stress (`playerStressEnabled`): `PlayerStress` uses the same `CreatureCore` hunger, cold and contagion rates (`EntitySpatialGrid.CountAlarmed`) and raises basal drain; it is not saved.

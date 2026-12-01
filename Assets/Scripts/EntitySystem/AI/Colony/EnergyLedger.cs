@@ -36,12 +36,22 @@ public struct EnergyFlows
     public float WarmthEmit;
     public float MetabolismCredit;
 
+    public float CellSoilIntake;
+    public float CellYield;
+    public float CellSeed;
+    public float CellBasal;
+    public float CellDivision;
+    public float CellFruitCost;
+    public float CellDeath;
+
     public readonly float Inflow
-        => FoodSpawn + FoodMaturation + ChildStart + FuelHeat + SpawnStart + StarvationReturn + ClampGain + ViralNet + RescaleNet;
+        => FoodSpawn + FoodMaturation + ChildStart + FuelHeat + SpawnStart + StarvationReturn + ClampGain + ViralNet + RescaleNet
+         + CellSoilIntake + CellYield + CellSeed;
 
     public readonly float Outflow
         => Basal + Movement + DigestionLoss + Speech + Threaten + Dash + Strike + Reproduce + RestHeal
-         + CorpseSpoil + DeathLoss + YieldLoss + OverflowLoss + StoreLoss + Wilt + SoilRelease + WarmthDraw + WarmthDecay + Codex + Social;
+         + CorpseSpoil + DeathLoss + YieldLoss + OverflowLoss + StoreLoss + Wilt + SoilRelease + WarmthDraw + WarmthDecay + Codex + Social
+         + CellBasal + CellDivision + CellFruitCost + CellDeath;
 
     public void Add(in EnergyFlows o)
     {
@@ -80,6 +90,14 @@ public struct EnergyFlows
         SoilReturn       += o.SoilReturn;
         WarmthEmit       += o.WarmthEmit;
         MetabolismCredit += o.MetabolismCredit;
+
+        CellSoilIntake += o.CellSoilIntake;
+        CellYield      += o.CellYield;
+        CellSeed       += o.CellSeed;
+        CellBasal      += o.CellBasal;
+        CellDivision   += o.CellDivision;
+        CellFruitCost  += o.CellFruitCost;
+        CellDeath      += o.CellDeath;
     }
 }
 
@@ -95,6 +113,7 @@ public sealed class EnergyLedger
     public float StockCorpses;
     public float StockSoil;
     public float StockWarmth;
+    public float StockCells;
     public float Stock;
     public float StockPrev;
     public float Residual;
@@ -109,7 +128,7 @@ public sealed class EnergyLedger
 
     public void ResetWindow() => Window = default;
 
-    public void Sample(float entities, float nest, float food, float corpses, float soil, float warmth)
+    public void Sample(float entities, float nest, float food, float corpses, float soil, float warmth, float cells = 0f)
     {
         float soilPrev   = StockSoil;
         float warmthPrev = StockWarmth;
@@ -119,9 +138,10 @@ public sealed class EnergyLedger
         StockCorpses  = corpses;
         StockSoil     = soil;
         StockWarmth   = warmth;
+        StockCells    = cells;
 
         StockPrev = Stock;
-        Stock     = entities + nest + food + corpses + soil + warmth;
+        Stock     = entities + nest + food + corpses + soil + warmth + cells;
         Last      = Flows;
         Window.Add(in Last);
         Flows     = default;

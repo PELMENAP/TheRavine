@@ -5,7 +5,6 @@ Assembly: `EntitySystem`; the connection classes are in `Assembly-CSharp`.
 Tests: `Assets/Tests/EditMode/RateBudgetTests.cs`, `Assets/Tests/EditMode/JumpChargeLimitTests.cs`, `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`.
 
 Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC registry and the only list of RPCs; do not copy it here.
-Open security findings: `docs/audit/security_audit.md`.
 
 ## Entry points
 
@@ -23,7 +22,7 @@ Open security findings: `docs/audit/security_audit.md`.
 | `TerrainPhysicsResolver` | `Assets/Scripts/EntitySystem/Entities/Player/Components/TerrainPhysicsResolver.cs` | Terrain contact for the player body |
 | `PCController` | `Assets/Scripts/EntitySystem/Entities/Player/PCController.cs` | Mouse and keyboard `IController` |
 | `JoistickController` | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack/JoistickController.cs` | Touch `IController` |
-| `CameraInputController` | `Assets/Scripts/EntitySystem/CameraInputController.cs` | Camera zoom and 90° turns |
+| `CameraInputController` | `Assets/Scripts/EntitySystem/CameraInputController.cs` | Camera zoom and 90В° turns |
 | `NetworkConnectionManager` | `Assets/Scripts/GameSceneManagerSystem/NetworkConnectionManager.cs` | Starts host / server / client |
 | `NetworkTransportConfig` | `Assets/Scripts/GameSceneManagerSystem/NetworkTransportConfig.cs` | Transport settings |
 | `NetworkUIController` | `Assets/Scripts/GameSceneManagerSystem/NetworkUIController.cs` | Mode and address UI |
@@ -57,6 +56,7 @@ Open security findings: `docs/audit/security_audit.md`.
 - `PlayerSkillGraph` is an `IComponent` of `PlayerEntity`; the rules are those of `SkillGraphMath`, `SkillGraphSolver` and `SkillGraphXp` that agents use (`docs/map/ai.md`, Skills).
 - The graph is authoritative where `WorldAuthority.IsAuthority`; a client owner holds a mirror filled by `SkillTopologyClientRpc` and `SkillLevelsClientRpc`.
 - `PlayerEntity.UpdateEntityCycle` runs `PlayerSkillGraph.Tick` (decay sweep, solver in auto mode) and re-applies `SkillModifiers` to maximum health and energy.
+- `PlayerStress` (authority, `playerStressEnabled`): the same `CreatureCore` stress rates as agents, contagion from `EntitySpatialGrid.CountAlarmed`; raises basal drain.
 - `PlayerController.StepServerMovement` multiplies speed by the `Speed` and `RunSpeed` modifiers; reach compensation uses the same scale.
 - XP: movement distance (`skillMoveXpDistance`) gives `MoveTo`, a placement `Put`, a pick-up `Take`, speech `Signal`.
 - Commands: `PlayerController.RequestSkillCommand`; the host applies them directly through `PlayerSkillGraph.TryExecute`, a client sends `SkillGraphCommandServerRpc`.
@@ -65,10 +65,15 @@ Open security findings: `docs/audit/security_audit.md`.
 ## Player tick
 
 - `TerrainPhysicsResolver.Resolve` first pushes the body out of object shapes (`MapGenerator.ResolveObstacles`, swept from the previous resolved position), then resolves the ground.
-- Ground is `max(terrain height, MapGenerator.SupportObstacles)` with `maxStepHeight` as the step-up tolerance; a body on a shape top keeps its height until it leaves the shape.
+- Terrain contact samples the same triangle split as the near terrain mesh. The resolver checks intervening positions
+  before resolving vertical contact. An uphill crossing into a steep face or into terrain above the allowed step or airborne trajectory clips horizontal movement.
+- Ground is `max(terrain surface, MapGenerator.SupportObstacles)`. Nearby walkable ground can follow an already grounded body down small drops.
+  An unloaded terrain sample stops movement at the last resolved position until data is available.
+- Landing on walkable ground or on an obstacle top grants jump support. The server can consume it once, including within `coyoteTime` after leaving support.
+  Contact with a steep terrain face does not grant support.
 - Feet for both queries are `pos.y - halfHeight + GroundOffset`: the surface height at the body centre, the same frame as the shape bottoms.
 - A displacement beyond `ObstacleQuery.SweepReach` or a `SetActive` call counts as a relocation: no sweep, the previous position is dropped.
-- `StepServerMovement` removes the velocity component directed into the obstacle (`ClipVelocity`), so the player slides along it.
+- `StepServerMovement` removes the velocity component directed into the obstacle or terrain face (`ClipVelocity`), so the player slides along it.
 - Body size: `bodyRadius` and `characterHalfHeight` of `PlayerController`. Collision data: `docs/map/world.md`, section Collision.
 
 - `PlayerEntity` ticks in `EntitySystem.FixedUpdate`: every player on the server, only its own on a client.
@@ -101,11 +106,3 @@ Open security findings: `docs/audit/security_audit.md`.
 ## Hot paths
 
 RPC handlers are a server hot path: no allocation and no string formatting on the success path.
-
-## Open issues
-
-- Player identity: `PlayerEntity` is given `NetworkManager.LocalClientId` instead of `OwnerClientId`.
-  `PlayerContainer` therefore registers only the first player on a machine, and UI relies on the first entry being local.
-- On a remote client `PlayerController.SetUp` may run before the camera RPC arrives; the controller then has no camera.
-- Remote inventories and remote skill graphs cannot be persisted in the host's world without a stable player identity.
-- World edits reach only the editing client (audit finding 27); `NetworkManager` prefab settings (finding 12).

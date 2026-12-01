@@ -52,6 +52,7 @@ Shader "The Ravine/Terrain/BiomeTerrain"
         HLSLINCLUDE
         #pragma target 4.5
         #include "Assets/Shaders/Terrain/BiomeTerrainCommon.hlsl"
+        #include "Assets/Shaders/Effects/WeatherCommon.hlsl"
         ENDHLSL
 
         Pass
@@ -125,7 +126,8 @@ Shader "The Ravine/Terrain/BiomeTerrain"
                 half4 shadowMask = half4(1, 1, 1, 1);
 
                 Light mainLight = GetMainLight(inputData.shadowCoord);
-                float mainAtten = mainLight.shadowAttenuation * mainLight.distanceAttenuation * ao.directAmbientOcclusion;
+                float cloudShade = WeatherCloudShade(input.positionWS);
+                float mainAtten = mainLight.shadowAttenuation * mainLight.distanceAttenuation * ao.directAmbientOcclusion * cloudShade;
                 float3 halfDir = normalize(mainLight.direction + viewDirWS);
                 float3 lighting = mainLight.color * mainAtten * saturate(dot(normalWS, mainLight.direction));
                 float3 specular = mainLight.color * mainAtten * pow(saturate(dot(normalWS, halfDir)), specPower) * smoothness;
@@ -148,7 +150,7 @@ Shader "The Ravine/Terrain/BiomeTerrain"
                 LIGHT_LOOP_END
                 #endif
 
-                float3 ambient = SampleSH(normalWS) * ao.indirectAmbientOcclusion;
+                float3 ambient = SampleSH(normalWS) * ao.indirectAmbientOcclusion * lerp(1.0, cloudShade, 0.35);
                 float3 color = albedo * (lighting + ambient) + specular;
                 color = MixFog(color, inputData.fogCoord);
                 return half4(color, 1.0);

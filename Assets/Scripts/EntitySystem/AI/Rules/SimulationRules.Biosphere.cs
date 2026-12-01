@@ -1,0 +1,337 @@
+using System;
+using UnityEngine;
+using Unity.Mathematics;
+using TheRavine.EntitySystem.Biosphere;
+
+public sealed partial class SimulationRules
+{
+    [Serializable]
+    public struct ChemTerm
+    {
+        public int substance;
+        public int count;
+
+        public ChemTerm(int substance, int count)
+        {
+            this.substance = substance;
+            this.count = count;
+        }
+    }
+
+    [Serializable]
+    public struct SubstanceRule
+    {
+        public string name;
+        public int4   composition;
+        public float  diffusion;
+        public float  reference;
+        public float  exchange;
+    }
+
+    [Serializable]
+    public struct ReactionRule
+    {
+        public string name;
+        public ChemTerm[] reactants;
+        public ChemTerm[] products;
+        public float rate;
+        public float cellRate;
+        public float energyYield;
+    }
+
+    [Serializable]
+    public struct CellTypeRule
+    {
+        public string name;
+        public float  uptakeMul;
+        public float  drainMul;
+        public float  fruitEnergy;
+        public float  fruitInterval;
+        public float  visualScale;
+        public Color  visualTint;
+    }
+
+    [Serializable]
+    public struct CellSpeciesRule
+    {
+        public string name;
+        public float  weight;
+        public float  founderEnergy;
+        public Color  color;
+        public CellShape shape;
+        public CellGene[] genome;
+    }
+
+    [SerializeField, FrameField] private bool biosphereEnabled = false;
+    [SerializeField] private int   biosphereFieldSide = 8;
+    [SerializeField] private int   biosphereMaxCellsPerChunk = 256;
+    [SerializeField] private int   biosphereFoundersPerChunk = 4;
+    [SerializeField] private float biosphereReseedRate = 0.02f;
+    [SerializeField] private float biosphereReseedRareBias = 0.05f;
+    [SerializeField] private int   biosphereReseedMaxCells = 64;
+    [SerializeField] private int   biosphereFruitPerChunkTick = 4;
+    [SerializeField] private int   biosphereFruitSearchCells = 2;
+    [SerializeField] private int   biosphereMorphogens = 2;
+    [SerializeField] private float biosphereMorphogenDiffusion0 = 0.2f;
+    [SerializeField] private float biosphereMorphogenDiffusion1 = 0.2f;
+    [SerializeField] private float biosphereMorphogenDiffusion2 = 0.2f;
+    [SerializeField] private float biosphereMorphogenDiffusion3 = 0.2f;
+    [SerializeField] private float biosphereMorphogenDecay0 = 0.2f;
+    [SerializeField] private float biosphereMorphogenDecay1 = 0.2f;
+    [SerializeField] private float biosphereMorphogenDecay2 = 0.2f;
+    [SerializeField] private float biosphereMorphogenDecay3 = 0.2f;
+    [SerializeField] private float reactionMinExtent = 1e-6f;
+    [SerializeField] private float cellUptakeRate = 0.3f;
+    [SerializeField] private float cellExcretionRate = 0.05f;
+    [SerializeField] private float cellContentCapacity = 2f;
+    [SerializeField] private float cellSoilUptake = 0.2f;
+    [SerializeField] private float cellBasalDrain = 0.03f;
+    [SerializeField] private float cellEnergyMax = 10f;
+    [SerializeField] private float cellDivideEnergy = 4f;
+    [SerializeField] private float cellDivideCost = 1f;
+    [SerializeField] private float cellDivideChildShare = 0.5f;
+    [SerializeField] private float cellMutationChance = 0.2f;
+    [SerializeField] private float cellMutationSigma = 0.1f;
+    [SerializeField] private float cellMorphogenCost = 0.02f;
+
+    [SerializeField] private bool  biosphereViewEnabled = true;
+    [SerializeField] private bool  biosphereViewPanel = true;
+    [SerializeField] private float biosphereViewRadius = 120f;
+    [SerializeField] private float biosphereViewRefreshDistance = 20f;
+    [SerializeField] private int   biosphereViewMaxInstances = 20000;
+    [SerializeField] private float biosphereViewCellSize = 1.4f;
+    [SerializeField] private float biosphereViewEnergyScaleMin = 0.6f;
+    [SerializeField] private Material biosphereViewMaterial;
+
+    [SerializeField] private string[] biosphereElements = { "C", "H", "O", "N" };
+
+    [SerializeField] private SubstanceRule[] biosphereSubstances =
+    {
+        new SubstanceRule { name = "Water",         composition = new int4(0, 2, 1, 0),  diffusion = 0.05f, reference = 4f,   exchange = 0.02f },
+        new SubstanceRule { name = "CarbonDioxide", composition = new int4(1, 0, 2, 0),  diffusion = 0.1f,  reference = 2f,   exchange = 0.02f },
+        new SubstanceRule { name = "Oxygen",        composition = new int4(0, 0, 2, 0),  diffusion = 0.1f,  reference = 3f,   exchange = 0.02f },
+        new SubstanceRule { name = "Glucose",       composition = new int4(6, 12, 6, 0), diffusion = 0.02f, reference = 0.5f, exchange = 0.05f },
+        new SubstanceRule { name = "Ammonia",       composition = new int4(0, 3, 0, 1),  diffusion = 0.08f, reference = 0.5f, exchange = 0.02f },
+        new SubstanceRule { name = "Glycine",       composition = new int4(2, 5, 2, 1),  diffusion = 0.02f, reference = 0.1f, exchange = 0.01f },
+        new SubstanceRule { name = "Urea",          composition = new int4(1, 4, 1, 2),  diffusion = 0.03f, reference = 0f,   exchange = 0.02f },
+        new SubstanceRule { name = "Ethanol",       composition = new int4(2, 6, 1, 0),  diffusion = 0.05f, reference = 0f,   exchange = 0.03f },
+    };
+
+    [SerializeField] private ReactionRule[] biosphereReactions =
+    {
+        new ReactionRule
+        {
+            name = "Respiration",
+            reactants = new[] { new ChemTerm(3, 1), new ChemTerm(2, 6) },
+            products  = new[] { new ChemTerm(1, 6), new ChemTerm(0, 6) },
+            rate = 0f, cellRate = 0.5f, energyYield = 10f
+        },
+        new ReactionRule
+        {
+            name = "Fermentation",
+            reactants = new[] { new ChemTerm(3, 1) },
+            products  = new[] { new ChemTerm(7, 2), new ChemTerm(1, 2) },
+            rate = 0.002f, cellRate = 0.2f, energyYield = 1.5f
+        },
+        new ReactionRule
+        {
+            name = "EthanolOxidation",
+            reactants = new[] { new ChemTerm(7, 1), new ChemTerm(2, 3) },
+            products  = new[] { new ChemTerm(1, 2), new ChemTerm(0, 3) },
+            rate = 0f, cellRate = 0.3f, energyYield = 4f
+        },
+        new ReactionRule
+        {
+            name = "GlycineCatabolism",
+            reactants = new[] { new ChemTerm(5, 2), new ChemTerm(2, 3) },
+            products  = new[] { new ChemTerm(1, 4), new ChemTerm(4, 2), new ChemTerm(0, 2) },
+            rate = 0f, cellRate = 0.1f, energyYield = 5f
+        },
+        new ReactionRule
+        {
+            name = "GlycineSynthesis",
+            reactants = new[] { new ChemTerm(1, 4), new ChemTerm(4, 2), new ChemTerm(0, 2) },
+            products  = new[] { new ChemTerm(5, 2), new ChemTerm(2, 3) },
+            rate = 0f, cellRate = 0.05f, energyYield = -6f
+        },
+        new ReactionRule
+        {
+            name = "UreaHydrolysis",
+            reactants = new[] { new ChemTerm(6, 1), new ChemTerm(0, 1) },
+            products  = new[] { new ChemTerm(1, 1), new ChemTerm(4, 2) },
+            rate = 0.01f, cellRate = 0.1f, energyYield = 0.5f
+        },
+        new ReactionRule
+        {
+            name = "UreaSynthesis",
+            reactants = new[] { new ChemTerm(1, 1), new ChemTerm(4, 2) },
+            products  = new[] { new ChemTerm(6, 1), new ChemTerm(0, 1) },
+            rate = 0f, cellRate = 0.05f, energyYield = -0.6f
+        },
+    };
+
+    [SerializeField] private CellTypeRule[] biosphereCellTypes =
+    {
+        new CellTypeRule { name = "Base",  uptakeMul = 1f,   drainMul = 1f,   fruitEnergy = 0f, fruitInterval = 0f, visualScale = 1f, visualTint = Color.white },
+        new CellTypeRule { name = "Root",  uptakeMul = 2f,   drainMul = 1.2f, fruitEnergy = 0f, fruitInterval = 0f, visualScale = 0.7f, visualTint = new Color(0.6f, 0.6f, 0.6f, 1f) },
+        new CellTypeRule { name = "Fruit", uptakeMul = 0.5f, drainMul = 1.5f, fruitEnergy = 6f, fruitInterval = 20f, visualScale = 1.4f, visualTint = new Color(1.3f, 1.3f, 1.3f, 1f) },
+    };
+
+    [SerializeField] private CellSpeciesRule[] cellSpecies =
+    {
+        new CellSpeciesRule
+        {
+            name = "Colony", weight = 1f, founderEnergy = 3f,
+            color = new Color(0.35f, 0.8f, 0.35f, 1f), shape = CellShape.Sphere,
+            genome = new[]
+            {
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.3f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Below, action = GeneAction.SetType, arg = 1, threshold = 0.8f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.SetType, arg = 2, threshold = 2f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 30f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Apoptosis, arg = 0, threshold = 6f, rate = 0f },
+            }
+        },
+        new CellSpeciesRule
+        {
+            name = "Pioneer", weight = 1f, founderEnergy = 3f,
+            color = new Color(0.95f, 0.75f, 0.2f, 1f), shape = CellShape.Cube,
+            genome = new[]
+            {
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.5f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Below, action = GeneAction.SetType, arg = 1, threshold = 0.8f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 12f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Apoptosis, arg = 0, threshold = 4f, rate = 0f },
+            }
+        },
+        new CellSpeciesRule
+        {
+            name = "Fruiter", weight = 1f, founderEnergy = 4f,
+            color = new Color(0.9f, 0.25f, 0.4f, 1f), shape = CellShape.Capsule,
+            genome = new[]
+            {
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.3f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.SetType, arg = 2, threshold = 0.6f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 60f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Apoptosis, arg = 0, threshold = 6f, rate = 0f },
+            }
+        },
+        new CellSpeciesRule
+        {
+            name = "Loner", weight = 0.5f, founderEnergy = 3f,
+            color = new Color(0.3f, 0.6f, 0.95f, 1f), shape = CellShape.Cylinder,
+            genome = new[]
+            {
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 1, threshold = 0f, rate = 0.4f },
+                new CellGene { sensor = GeneSensor.Morphogen1, compare = GeneCompare.Above, action = GeneAction.SetType, arg = 1, threshold = 1f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 25f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen1, compare = GeneCompare.Above, action = GeneAction.Apoptosis, arg = 0, threshold = 2.5f, rate = 0f },
+            }
+        },
+    };
+
+    public bool BiosphereEnabled => biosphereEnabled;
+    public bool BiosphereViewEnabled => biosphereViewEnabled;
+    public bool BiosphereViewPanel => biosphereViewPanel;
+    public float BiosphereViewRadius => biosphereViewRadius;
+    public float BiosphereViewRefreshDistance => biosphereViewRefreshDistance;
+    public int BiosphereViewMaxInstances => biosphereViewMaxInstances;
+    public float BiosphereViewCellSize => biosphereViewCellSize;
+    public float BiosphereViewEnergyScaleMin => biosphereViewEnergyScaleMin;
+    public Material BiosphereViewMaterial => biosphereViewMaterial;
+    public string[] BiosphereElements => biosphereElements;
+    public SubstanceRule[] BiosphereSubstances => biosphereSubstances;
+    public ReactionRule[] BiosphereReactions => biosphereReactions;
+    public CellTypeRule[] BiosphereCellTypes => biosphereCellTypes;
+    public CellSpeciesRule[] BiosphereSpecies => cellSpecies;
+    public int BiosphereMorphogens => biosphereMorphogens;
+
+    public float BiosphereMorphogenDiffusion(int channel)
+    {
+        switch (channel)
+        {
+            case 0: return biosphereMorphogenDiffusion0;
+            case 1: return biosphereMorphogenDiffusion1;
+            case 2: return biosphereMorphogenDiffusion2;
+            default: return biosphereMorphogenDiffusion3;
+        }
+    }
+
+    public float BiosphereMorphogenDecay(int channel)
+    {
+        switch (channel)
+        {
+            case 0: return biosphereMorphogenDecay0;
+            case 1: return biosphereMorphogenDecay1;
+            case 2: return biosphereMorphogenDecay2;
+            default: return biosphereMorphogenDecay3;
+        }
+    }
+
+    public BiosphereParams BuildBiosphereParams()
+    {
+        int side = math.clamp(math.ceilpow2(biosphereFieldSide), 2, TheRavine.Generator.MapGenerator.mapChunkSize);
+        return new BiosphereParams
+        {
+            Enabled           = biosphereEnabled,
+            FieldSide         = side,
+            MaxCellsPerChunk  = math.clamp(biosphereMaxCellsPerChunk, 1, 4095),
+            FoundersPerChunk  = math.max(biosphereFoundersPerChunk, 0),
+            ReseedRate        = math.max(biosphereReseedRate, 0f),
+            ReseedRareBias    = math.max(biosphereReseedRareBias, 0f),
+            ReseedMaxCells    = math.clamp(biosphereReseedMaxCells, 0, 4095),
+            FruitPerChunkTick = math.max(biosphereFruitPerChunkTick, 0),
+            FruitSearchCells  = math.max(biosphereFruitSearchCells, 0),
+            Morphogens        = math.clamp(biosphereMorphogens, 0, CellProgram.MaxMorphogens),
+            ReactionMinExtent = math.max(reactionMinExtent, 0f),
+            UptakeRate        = math.max(cellUptakeRate, 0f),
+            ExcretionRate     = math.max(cellExcretionRate, 0f),
+            ContentCapacity   = math.max(cellContentCapacity, 0f),
+            SoilUptake        = math.max(cellSoilUptake, 0f),
+            BasalDrain        = math.max(cellBasalDrain, 0f),
+            EnergyMax         = math.max(cellEnergyMax, 1e-3f),
+            DivideEnergy      = math.max(cellDivideEnergy, 0f),
+            DivideCost        = math.clamp(cellDivideCost, 0f, math.max(cellDivideEnergy, 0f)),
+            DivideChildShare  = math.saturate(cellDivideChildShare),
+            MutationChance    = math.saturate(cellMutationChance),
+            MutationSigma     = math.max(cellMutationSigma, 0f),
+            MorphogenCost     = math.max(cellMorphogenCost, 0f)
+        };
+    }
+
+    private void ValidateBiosphere()
+    {
+        biosphereViewRadius = math.max(biosphereViewRadius, 0f);
+        biosphereViewRefreshDistance = math.max(biosphereViewRefreshDistance, 0.1f);
+        biosphereViewMaxInstances = math.clamp(biosphereViewMaxInstances, 0, 200000);
+        biosphereViewCellSize = math.max(biosphereViewCellSize, 0.01f);
+        biosphereViewEnergyScaleMin = math.saturate(biosphereViewEnergyScaleMin);
+        biosphereFieldSide = math.clamp(biosphereFieldSide, 2, TheRavine.Generator.MapGenerator.mapChunkSize);
+        biosphereMaxCellsPerChunk = math.clamp(biosphereMaxCellsPerChunk, 1, 4095);
+        biosphereFoundersPerChunk = math.max(biosphereFoundersPerChunk, 0);
+        biosphereReseedRate = math.max(biosphereReseedRate, 0f);
+        biosphereReseedRareBias = math.max(biosphereReseedRareBias, 0f);
+        biosphereReseedMaxCells = math.clamp(biosphereReseedMaxCells, 0, 4095);
+        biosphereFruitPerChunkTick = math.max(biosphereFruitPerChunkTick, 0);
+        biosphereFruitSearchCells = math.max(biosphereFruitSearchCells, 0);
+        biosphereMorphogens = math.clamp(biosphereMorphogens, 0, CellProgram.MaxMorphogens);
+        if (biosphereElements == null || biosphereElements.Length != ChemistryTable.MaxElements)
+            Array.Resize(ref biosphereElements, ChemistryTable.MaxElements);
+        if (biosphereSubstances == null || biosphereSubstances.Length == 0) biosphereSubstances = new SubstanceRule[1];
+        if (biosphereSubstances.Length > ChemistryTable.MaxSubstances) Array.Resize(ref biosphereSubstances, ChemistryTable.MaxSubstances);
+        if (biosphereReactions == null) biosphereReactions = Array.Empty<ReactionRule>();
+        if (biosphereReactions.Length > ChemistryTable.MaxReactions) Array.Resize(ref biosphereReactions, ChemistryTable.MaxReactions);
+        if (biosphereCellTypes == null || biosphereCellTypes.Length == 0) biosphereCellTypes = new CellTypeRule[1];
+        if (biosphereCellTypes.Length > CellProgram.MaxTypes) Array.Resize(ref biosphereCellTypes, CellProgram.MaxTypes);
+        if (cellSpecies == null || cellSpecies.Length == 0) cellSpecies = new CellSpeciesRule[1];
+        if (cellSpecies.Length > CellProgram.MaxSpecies) Array.Resize(ref cellSpecies, CellProgram.MaxSpecies);
+        for (int i = 0; i < cellSpecies.Length; i++)
+        {
+            cellSpecies[i].weight = math.max(cellSpecies[i].weight, 0f);
+            cellSpecies[i].founderEnergy = math.max(cellSpecies[i].founderEnergy, 0f);
+            if (cellSpecies[i].genome == null) cellSpecies[i].genome = Array.Empty<CellGene>();
+            if (cellSpecies[i].genome.Length > CellProgram.GenomeSize) Array.Resize(ref cellSpecies[i].genome, CellProgram.GenomeSize);
+        }
+        cellDivideCost = math.clamp(cellDivideCost, 0f, math.max(cellDivideEnergy, 0f));
+    }
+}

@@ -79,33 +79,17 @@ float4 TerrainShadowPositionCS(float3 positionWS, float3 normalWS)
     return positionCS;
 }
 
-float TerrainHash(float2 p)
+float3 SampleRockTriplanar(float3 position, float3 dx, float3 dy, float3 normalWS)
 {
-    p = frac(p * float2(0.1031, 0.1030));
-    p += dot(p, p.yx + 33.33);
-    return frac((p.x + p.y) * p.x);
-}
-
-float TerrainValueNoise(float2 p)
-{
-    float2 i = floor(p);
-    float2 f = frac(p);
-    f = f * f * (3.0 - 2.0 * f);
-    float a = TerrainHash(i);
-    float b = TerrainHash(i + float2(1.0, 0.0));
-    float c = TerrainHash(i + float2(0.0, 1.0));
-    float d = TerrainHash(i + float2(1.0, 1.0));
-    return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
-}
-
-float3 SampleTriplanar(TEXTURE2D_PARAM(tex, samplerTex), float3 positionWS, float3 normalWS, float scale)
-{
-    float3 w = pow(abs(normalWS), 4.0);
-    w /= max(w.x + w.y + w.z, 1e-4);
-    float3 x = SAMPLE_TEXTURE2D(tex, samplerTex, positionWS.zy * scale).rgb;
-    float3 y = SAMPLE_TEXTURE2D(tex, samplerTex, positionWS.xz * scale).rgb;
-    float3 z = SAMPLE_TEXTURE2D(tex, samplerTex, positionWS.xy * scale).rgb;
-    return x * w.x + y * w.y + z * w.z;
+    float3 weights = max(pow(abs(normalWS), 4.0) - 0.02, 0.0);
+    float3 rock = 0.0;
+    UNITY_BRANCH
+    if (weights.x > 0.0) rock += SampleRavineRock(TEXTURE2D_ARGS(_RockTex, sampler_RockTex), position.zy, dx.zy, dy.zy) * weights.x;
+    UNITY_BRANCH
+    if (weights.y > 0.0) rock += SampleRavineRock(TEXTURE2D_ARGS(_RockTex, sampler_RockTex), position.xz, dx.xz, dy.xz) * weights.y;
+    UNITY_BRANCH
+    if (weights.z > 0.0) rock += SampleRavineRock(TEXTURE2D_ARGS(_RockTex, sampler_RockTex), position.xy, dx.xy, dy.xy) * weights.z;
+    return rock / max(weights.x + weights.y + weights.z, 1e-4);
 }
 
 void TerrainSurface(float3 flatPositionWS, float3 normalWS, float2 climate, float river, float viewDistance,
@@ -113,6 +97,9 @@ void TerrainSurface(float3 flatPositionWS, float3 normalWS, float2 climate, floa
 {
     bool far = viewDistance > _DetailFarDistance;
     float2 uv = flatPositionWS.xz * _TexScale;
+    float3 rockPosition = flatPositionWS * _RockScale;
+    float3 rockDx = ddx(rockPosition);
+    float3 rockDy = ddy(rockPosition);
 
     BiomeBlend blend = BiomeTop2(climate);
     float4 a = SAMPLE_TEXTURE2D_ARRAY(_BiomeAlbedo, sampler_BiomeAlbedo, uv, blend.layerA);
@@ -135,12 +122,21 @@ void TerrainSurface(float3 flatPositionWS, float3 normalWS, float2 climate, floa
     UNITY_BRANCH
     if (rockMask > 0.001)
     {
-        float2 farUV = slope >= _RockSideSlope
-            ? (abs(normalWS.x) > abs(normalWS.z) ? flatPositionWS.zy : flatPositionWS.xy)
-            : flatPositionWS.xz;
-        float3 rock = far
-            ? SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, farUV * _RockScale).rgb
-            : SampleTriplanar(TEXTURE2D_ARGS(_RockTex, sampler_RockTex), flatPositionWS, normalWS, _RockScale);
+        float3 rock;
+        UNITY_BRANCH
+        if (far)
+        {
+            bool wall = slope >= _RockSideSlope;
+            bool xSide = wall && abs(normalWS.x) > abs(normalWS.z);
+            float2 rockUV = wall ? (xSide ? rockPosition.zy : rockPosition.xy) : rockPosition.xz;
+            float2 dx = wall ? (xSide ? rockDx.zy : rockDx.xy) : rockDx.xz;
+            float2 dy = wall ? (xSide ? rockDy.zy : rockDy.xy) : rockDy.xz;
+            rock = SampleRavineRock(TEXTURE2D_ARGS(_RockTex, sampler_RockTex), rockUV, dx, dy);
+        }
+        else
+        {
+            rock = SampleRockTriplanar(rockPosition, rockDx, rockDy, normalWS);
+        }
         albedo = lerp(albedo, rock * _RockColor.rgb, rockMask);
     }
 

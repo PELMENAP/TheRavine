@@ -6,8 +6,8 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 ## Population checkpoints
 
 - World authority captures live agents from motion slots and skips pending deaths. Colony IDs identify codex authors and optional brain files.
-- Population version 3 stores colony and agent ID high-water marks, experiment arm, learning genome, nest location, food, hunger and leader.
-  Version 3 adds each agent's help log; version 2 files load without it and version 1 files also with zero stress.
+- Population version 4 stores colony and agent ID high-water marks, experiment arm, learning genome, nest location, food, hunger and leader.
+  Version 3 adds each agent's help log, version 4 the mate id and compatibility loci (`docs/map/lineage-knowledge.md`); older files load without them.
 - Agent records store identity, parent ID, position, simulation age, caste, phenotype, health, energy, stomach, carried food, stress, the loneliness timer,
   the stress level and the help log (partner id, balance, comfort accumulator and the ages of the last events).
 - Startup checks scene capacity and gene ranges, prepares chunks, restores colonies and brains, then registers agent slots and resolves leaders and parents.

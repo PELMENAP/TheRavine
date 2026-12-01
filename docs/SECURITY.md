@@ -2,7 +2,7 @@
 
 Freedom without protection is the freedom of the strongest. Security in the Ravine does not guard the developer's control over the world: it guards equality. No creature, human or AI, local or remote, may gain a hidden advantage, take what belongs to the shared world, or stop the world from living.
 
-This file is a set of principles and techniques. When working on code, the AI checks it in order: first the principles (sections 1–13), then the project registers (sections 14–17), then the "threat → defense" catalog, then the procedure at the end. Known gaps of the current code are listed in [audit/security_audit.md](audit/security_audit.md); a gap found while working is added there, not only fixed.
+This file is a set of principles and techniques. When working on code, the AI checks it in order: first the principles (sections 1–13), then the project registers (sections 14–17), then the "threat → defense" catalog, then the procedure at the end. A gap found while working is fixed or reported in the chat report; it is never recorded in the repository.
 
 ---
 
@@ -186,7 +186,7 @@ Every RPC of the project is in this table. A new RPC is added here in the same c
 | `PlayerModelView.NotifyCameraCreatedClientRpc` | server → clients | — | one per camera | all |
 | `AgentSnapshotStream` named message `ravine.agents` | server → clients; no client input | the area of interest is the server's own position of the player; the client checks sender, length, version, count, time to live, finite origin, id > 0 | one message per ≤ 64 agents; `snapshotAgentsPerTick` per client per `snapshotInterval`; client pool is `maxPopulation + PredatorCount` | each client, by its own area |
 
-Rows that do not meet the principles yet (edit results reaching only the owner) are open gaps, tracked in the audit. The table states what the code does, not what it should do.
+The table states what the code does, not what it should do.
 
 ## 15. Accepted Exceptions
 
@@ -208,7 +208,7 @@ An exception is a decision, with a reason and a condition under which it ends. E
 
 ## 17. Reporting a Vulnerability
 
-A vulnerability that affects other players (anything from the Critical and High rows of the audit scale) is reported privately to the maintainer, not in a public issue, with the steps to reproduce and the commit it was seen on. The fix lands together with its line in the audit and its test from section 13. Gaps that need a crafted local file or a local-only action may be filed as ordinary issues.
+A vulnerability that affects other players (a remote client breaks equality or the world directly, or denies service with RPC spam) is reported privately to the maintainer, not in a public issue and not in the repository, with the steps to reproduce and the commit it was seen on. The fix lands together with its test from section 13. Gaps that need a crafted local file or a local-only action may be filed as ordinary issues.
 
 ---
 
@@ -272,7 +272,7 @@ A vulnerability that affects other players (anything from the Critical and High 
 8. For the interpreter: state per execution, shared budget across nested calls, depth limit, per-iteration count, budgeted built-ins, parser limits, bounded total time with cancellation (section 8).
 9. On failure: refuse, return the authoritative state, keep the world running (section 12).
 10. Add malicious-input tests for the boundary that changed and run the static checks (section 13).
-11. Record the outcome: a fixed gap gets its status in the audit; a gap found and not fixed gets a new line there.
+11. A gap found and not fixed goes to the chat report (DEFERRED); it is never committed.
 12. Write in the style of the surrounding code: no `#region`, no XML summaries, no comments.
 13. Priority order on conflict: performance → correctness → extensibility. Boundary checks are O(1) and count as correctness; they are never traded away, they are made cheap.
 

@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.Collections;
 using Unity.Mathematics;
 using Unity.Profiling;
 using TheRavine.Extensions;
@@ -82,8 +83,11 @@ public sealed class ChunkFoodIndex
     private readonly LongDictionary<ViralPayload> _payloads = new(16);
     private readonly LongDictionary<int> _taboo = new(16);
     private readonly LongDictionary<double> _unreachable = new(16);
+    private readonly LongDictionary<byte> _fruit = new(16);
 
     public int FoodCount { get; private set; }
+    public int FruitEaten { get; private set; }
+    public int FruitCount => _fruit.Count;
 
     public ChunkFoodIndex(MapGenerator map, ObjectInfoRegistry registry)
     {
@@ -211,6 +215,14 @@ public sealed class ChunkFoodIndex
         return stored;
     }
 
+    public int CopyChunkKeys(ref long[] buffer)
+    {
+        if (buffer.Length < _chunks.Count) buffer = new long[math.ceilpow2(_chunks.Count)];
+        int n = 0;
+        foreach (var kv in _chunks) buffer[n++] = kv.Key;
+        return n;
+    }
+
     private FoodChunk Resolve(long chunkKey, out ChunkData cd)
     {
         if (!_foodTableBuilt) BuildFoodTable();
@@ -304,6 +316,7 @@ public sealed class ChunkFoodIndex
         RemoveMeat(cell);
         _taboo.Remove(cell);
         _unreachable.Remove(cell);
+        _fruit.Remove(cell);
         DropPayload(cell);
     }
 
@@ -520,7 +533,10 @@ public sealed class ChunkFoodIndex
         }
 
         claim.Energy = NutritionOf(fc, idx, kind);
-        return RemoveAt(fc, cd, idx, cell, out claim.Infected);
+        bool fruit = _fruit.Count > 0 && _fruit.ContainsKey(cell);
+        bool taken = RemoveAt(fc, cd, idx, cell, out claim.Infected);
+        if (taken && fruit) FruitEaten++;
+        return taken;
     }
 
     private bool BiteMeat(FoodChunk fc, ChunkData cd, int idx, long cell, ref FoodClaim claim)
@@ -578,6 +594,7 @@ public sealed class ChunkFoodIndex
         RemoveMeat(cell);
         _taboo.Remove(cell);
         _unreachable.Remove(cell);
+        _fruit.Remove(cell);
         if (!infected) DropPayload(cell);
 
         FoodCount--;
@@ -794,6 +811,62 @@ public sealed class ChunkFoodIndex
         spoiledEnergy = TickMeat(dt, in r, ref soilStored);
         ExpireClaims(now, r.LargeFoodWindow);
         ExpireUnreachable(now);
+    }
+
+    public bool FillLandMask(long chunkKey, NativeArray<byte> mask, NativeArray<float> heights)
+    {
+        if (_map == null) return false;
+        var fc = Resolve(chunkKey, out ChunkData cd);
+        if (fc == null) return false;
+
+        int baseZ = Position2Int.GetY(chunkKey) << ChunkShift;
+        float water = SimulationRules.Frame.WaterLevel;
+        for (int idx = 0; idx < ChunkData.TotalCells; idx++)
+        {
+            float z = (baseZ + idx / Size) * MapGenerator.scale;
+            float h = cd.HeightRaw[idx];
+            heights[idx] = h;
+            mask[idx] = (byte)(MapGenerator.AboveWater(_map.Ravine, h, z, water) > 0f ? 1 : 0);
+        }
+        return true;
+    }
+
+    public float DrawSoil(long chunkKey, float amount)
+    {
+        if (!(amount > 0f) || !_chunks.TryGetValue(chunkKey, out FoodChunk fc)) return 0f;
+        float drawn = math.min(amount, fc.SoilEnergy);
+        if (!(drawn > 0f)) return 0f;
+        AddSoil(fc, -drawn);
+        return drawn;
+    }
+
+    public static float2 ChunkCenter(long chunkKey)
+        => new float2((Position2Int.GetX(chunkKey) << ChunkShift) * MapGenerator.scale + Size * HalfCell,
+                      (Position2Int.GetY(chunkKey) << ChunkShift) * MapGenerator.scale + Size * HalfCell);
+
+    public bool TryAddFruit(long chunkKey, int localIdx, int searchCells, int maxFood, out float nutrition)
+    {
+        nutrition = 0f;
+        if (_map == null || FoodCount >= maxFood) return false;
+
+        int cx = (Position2Int.GetX(chunkKey) << ChunkShift) + (localIdx & ChunkMask);
+        int cz = (Position2Int.GetY(chunkKey) << ChunkShift) + localIdx / Size;
+
+        for (int ring = 0; ring <= searchCells; ring++)
+        for (int dz = -ring; dz <= ring; dz++)
+        for (int dx = -ring; dx <= ring; dx++)
+        {
+            if (math.max(math.abs(dx), math.abs(dz)) != ring) continue;
+
+            int x = cx + dx, z = cz + dz;
+            var fc = Resolve(Position2Int.Pack(x >> ChunkShift, z >> ChunkShift), out ChunkData cd);
+            if (fc == null || !AddAt(fc, cd, x, z, FoodKind.Plant)) continue;
+
+            _fruit[Position2Int.Pack(x, z)] = 1;
+            nutrition = NutritionOf(fc, (z & ChunkMask) * Size + (x & ChunkMask), FoodKind.Plant);
+            return true;
+        }
+        return false;
     }
 
     public bool TryGetSoil(long chunkKey, out float fertility, out float depletion, out float soilEnergy)

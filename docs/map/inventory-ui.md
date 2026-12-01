@@ -58,10 +58,6 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 
 None.
 
-## Open issues
-
-- Whether LLM descriptions are rendered with rich text was not traced (`docs/audit/security_audit.md` section 3).
-
 ## Skill graph view
 
 - Runtime UI Toolkit (the only one in the project, the rest is uGUI): `Assets/Scripts/UI/SkillGraph/`, assembly `UIInventory`.

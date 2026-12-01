@@ -19,11 +19,13 @@ namespace TheRavine.Base
         [SerializeField] private AnimationCurve nightBlendCurve;
         [SerializeField] private Transform secondSun;
         [SerializeField] private Material skyboxMaterial;
+        [SerializeField, Range(0f, 1f)] private float cloudDim = 0.6f;
+        private static readonly int WorldNightBlendId = Shader.PropertyToID("_WorldNightBlend");
         private readonly static int nightBlendId = Shader.PropertyToID("_NightBlend");
         [SerializeField] private int awakeDelay = 1000;
         [SerializeField, Min(0.1f)] private float environmentUpdateInterval = 1.5f;
         private float nextEnvironmentUpdate;
-        private readonly float rotationSpeedX = 360f; 
+        private readonly float rotationSpeedX = 360f;
 
         private readonly NetworkVariable<float> serverTime = new(0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly ReactiveProperty<bool> isDay = new(false);
@@ -38,6 +40,7 @@ namespace TheRavine.Base
         {
             ServiceLocator.Register(this);
             sun = GetComponent<Light>();
+            WorldDayPhase.Sun = sun;
             cts = new CancellationTokenSource();
 
             if (IsServer)
@@ -57,6 +60,8 @@ namespace TheRavine.Base
         {
             if (disposed) return;
             disposed = true;
+            WorldDayPhase.Clear();
+            Shader.SetGlobalFloat(WorldNightBlendId, 0f);
 
             serverTime?.Dispose();
             isDay?.Dispose();
@@ -100,6 +105,7 @@ namespace TheRavine.Base
 
                     localTime = Mathf.Repeat(localTime + diff * Mathf.Min(dt * 5f, 1f), 1f);
                     normalizedTime.Value = localTime;
+                    WorldDayPhase.Value = localTime;
 
                     bool nowDay = localTime >= DayConstants.DayStart && localTime <= DayConstants.DayEnd;
                     isDay.Value = nowDay;
@@ -119,11 +125,11 @@ namespace TheRavine.Base
             secondSun.localRotation = Quaternion.Euler(xAngle - 180f, 0, 0);
 
             sun.color = sunGradient.Evaluate(t);
-            sun.intensity = intensityCurve.Evaluate(t);
+            sun.intensity = intensityCurve.Evaluate(t) * (1f - SkyCover.Value * cloudDim);
 
-            skyboxMaterial.SetFloat(
-                nightBlendId,
-                nightBlendCurve.Evaluate(t));
+            float nightBlend = nightBlendCurve.Evaluate(t);
+            skyboxMaterial.SetFloat(nightBlendId, nightBlend);
+            Shader.SetGlobalFloat(WorldNightBlendId, nightBlend);
 
             if (Time.unscaledTime >= nextEnvironmentUpdate)
             {
