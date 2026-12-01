@@ -438,7 +438,7 @@ def budgeted_docs():
             continue
         if doc.startswith("docs/map/"):
             out.append((doc, MAP_LINES))
-        elif doc == "CLAUDE.md":
+        elif doc in ("CLAUDE.md", "AGENTS.md"):
             out.append((doc, ROOT_INSTRUCTION_LINES))
         elif doc.endswith("/CLAUDE.md"):
             out.append((doc, NESTED_INSTRUCTION_LINES))
