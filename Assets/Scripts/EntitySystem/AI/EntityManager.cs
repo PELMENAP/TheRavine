@@ -283,7 +283,7 @@ public partial class EntityManager : MonoBehaviour
         if (network == null || !network.IsListening || !network.IsClient || network.IsServer) return;
 
         _puppets ??= new AgentPuppets(entityPrefab, transform, _capacity);
-        _puppets.Tick(SimulationClock.TimeD, Time.deltaTime, puppetSmoothing);
+        _puppets.Tick(SimulationClock.TimeD, SimulationClock.DeltaTime, puppetSmoothing);
     }
 
     private void StampAgents(float dt)
