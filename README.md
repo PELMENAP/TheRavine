@@ -76,7 +76,7 @@ Own code is in `Assets/Scripts`; EditMode tests are in `Assets/Tests/EditMode` (
 | Document | Content |
 |---|---|
 | [PHILOSOPHY.md](PHILOSOPHY.md) | What the world is and what it must not become |
-| [CLAUDE.md](CLAUDE.md) | Rules for AI contributors, routing table, search rules |
+| [AGENTS.md](AGENTS.md) | Rules for AI contributors, routing table, search rules; `CLAUDE.md` imports it |
 | [docs/map/README.md](docs/map/README.md) | Architecture maps, one per subsystem; generated code index |
 | [docs/map/HOT_PATHS.md](docs/map/HOT_PATHS.md) | Tick order and the code under the zero-allocation rule |
 | [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) | Optimization principles, catalog and procedure |

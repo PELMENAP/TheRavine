@@ -6,12 +6,13 @@ Filling rules (delete before sending):
 - The number of items in TASK is as many as needed; each item is self-contained: files, actions, and a readiness criterion.
 - The prompt is written in English. The explanation to the user after the work is written in Russian.
 - The rules are not copied here. Language, philosophy, project constraints, verification and response format live in
-  [CLAUDE.md](../CLAUDE.md), which Claude Code loads by itself. The single source is that file.
-- For a tool that does not load `CLAUDE.md`: paste its sections from "Language" to "Response format" after TASK, unchanged.
+  [AGENTS.md](../AGENTS.md), which Codex loads by itself and Claude Code loads through the import line of `CLAUDE.md`.
+  The single source is that file.
+- For a tool that does not load `AGENTS.md`: paste its sections from "Language" to "Response format" after TASK, unchanged.
 
 ## RULES
 
-Follow `CLAUDE.md` of the repository: language, philosophy, project constraints, task procedure, verification, response format.
+Follow `AGENTS.md` of the repository: language, philosophy, project constraints, task procedure, verification, response format.
 Read the map of the affected area first: <docs/map/<area>.md>.
 [If the task is on a hot path] Read `docs/OPTIMIZATION.md` and follow its procedure.
 [If the task touches RPCs, loaders, the Rive interpreter or external input] Read `docs/SECURITY.md` and follow its procedure.
