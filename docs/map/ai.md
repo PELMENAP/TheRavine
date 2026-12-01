@@ -1,6 +1,6 @@
 # AI: agents, colonies, shared brain
 
-Root: `Assets/Scripts/EntitySystem/AI/`. Assembly: `EntitySystem`. Rules for this folder: `Assets/Scripts/EntitySystem/AI/CLAUDE.md`.
+Root: `Assets/Scripts/EntitySystem/AI/`. Assembly: `EntitySystem`. Rules for this folder: `Assets/Scripts/EntitySystem/AI/AGENTS.md`.
 Tests: `Assets/Tests/EditMode/`.
 Brain: `BrainAllocationTests`, `BrainLearningTests`, `BrainArchitectureVersionTests`, `SnapshotVersionTests`, `DecisionRingTests`.
 Tick and per-agent systems: `SoaSwapBackTests`, `TickWindowBudgetTests`, `RulesDefaultsTests`, `SignalMaskTests`.

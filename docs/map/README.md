@@ -38,7 +38,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 
 ## Rules for these files
 
-1. Size budget, checked by `docmap.py`: `AGENTS.md` 80 lines, a map 150 lines, a nested `CLAUDE.md` 30 lines, any line 200 characters. Over budget means split, not grow.
+1. Size budget, checked by `docmap.py`: `AGENTS.md` 80 lines, a map 150 lines, a nested `AGENTS.md` 30 lines, any line 200 characters. Over budget means split, not grow.
 2. One fact per line, under 200 characters. A search hit must be usable alone.
 3. Every path starts at the repository root.
 4. A map describes the present. History belongs to `git log`; findings and their status to `docs/audit/`.
