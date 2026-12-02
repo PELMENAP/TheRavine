@@ -37,6 +37,58 @@ public class ChunkStoreTests
     private static ObjectInstInfo Info(int prefab) => new ObjectInstInfo(new Vector3(prefab, 0.5f, -prefab), prefab, prefab * 3);
 
     [Test]
+    public void SnapshotReplacesObjectsFootprintsLevelsAndTerrainAtomically()
+    {
+        Assert.IsTrue(_source.TryAddObject(200, Info(2), new[] { 201, 202 }, 2));
+        Assert.IsTrue(_source.TryAddObject(300, Info(3), default, 1, 1));
+        Assert.IsTrue(_source.SetHeight(200, 17f));
+        Assert.IsTrue(_restored.TryAddObject(10, Info(1)));
+        Assert.IsTrue(_restored.SetHeight(10, 5f));
+        byte[] snapshot = ChunkSnapshotCodec.Capture(_source);
+        var truncated = new byte[snapshot.Length - 1];
+        Array.Copy(snapshot, truncated, truncated.Length);
+        Assert.IsFalse(ChunkSnapshotCodec.TryApply(_restored, truncated));
+        Assert.IsTrue(_restored.TryGetObject(10, out _));
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, snapshot));
+        Assert.IsFalse(_restored.TryGetObject(10, out _));
+        Assert.IsTrue(_restored.TryGetObject(201, out var footprint));
+        Assert.AreEqual(2, footprint.PrefabID);
+        Assert.IsTrue(_restored.TryGetObject(300, 1, out var elevated));
+        Assert.AreEqual(3, elevated.PrefabID);
+        Assert.AreEqual(17f, _restored.HeightRaw[200]);
+        Assert.AreEqual(0f, _restored.HeightRaw[10]);
+        Assert.IsFalse(_restored.HeightEdits.ContainsKey(10));
+    }
+
+    [Test]
+    public void WorldSnapshotRejectsOldRevisionAndSubscriptionBeforeChangingChunk()
+    {
+        long key = Position2Int.Pack(0, 0);
+        var go = new GameObject("world snapshot test");
+        var map = go.AddComponent<MapGenerator>();
+        var field = typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic);
+        var chunks = (LongDictionary<ChunkData>)field.GetValue(map);
+        try
+        {
+            Assert.IsTrue(_source.TryAddObject(200, Info(2)));
+            Assert.IsTrue(_restored.TryAddObject(10, Info(1)));
+            byte[] baseline = ChunkSnapshotCodec.Capture(_source);
+            chunks[key] = _restored;
+            Assert.IsFalse(FireSnapshotStream.ApplyReceivedWorldSnapshot(map, key, 1, 2, 4, true, 3, baseline));
+            Assert.IsFalse(FireSnapshotStream.ApplyReceivedWorldSnapshot(map, key, 2, 2, 2, true, 3, baseline));
+            Assert.IsTrue(_restored.TryGetObject(10, out _));
+            Assert.IsTrue(FireSnapshotStream.ApplyReceivedWorldSnapshot(map, key, 2, 2, 4, true, 3, baseline));
+            Assert.IsFalse(_restored.TryGetObject(10, out _));
+            Assert.IsTrue(_restored.TryGetObject(200, out _));
+        }
+        finally
+        {
+            chunks.TryRemove(key, out _);
+            UnityEngine.Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
     public void RestoredChunkKeepsObjectsOccupancyAndLevels()
     {
         long key = Position2Int.Pack(3, -2);

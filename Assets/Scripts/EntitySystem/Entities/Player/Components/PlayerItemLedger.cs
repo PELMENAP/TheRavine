@@ -7,12 +7,27 @@ namespace TheRavine.EntityControl
     {
         private readonly Dictionary<string, int> counts = new(System.StringComparer.Ordinal);
         private readonly Dictionary<string, int> stackLimits = new(System.StringComparer.Ordinal);
+        private SerializableInventorySlot[] layout;
+        private SlotKind[] layoutKinds;
+        public bool HasLayout => layout != null;
 
         public int Count(IInventoryItemInfo info) => info != null && !string.IsNullOrEmpty(info.id) && counts.TryGetValue(info.id, out int n) ? n : 0;
 
         public bool CanCredit(IInventoryItemInfo info, int amount)
         {
             if (info == null || string.IsNullOrEmpty(info.id) || amount <= 0) return false;
+            if (layout != null && layoutKinds != null)
+            {
+                long room = 0;
+                for (int i = 0; i < layout.Length; i++)
+                {
+                    if (!layoutKinds[i].IsStorage()) continue;
+                    var slot = layout[i];
+                    if (slot.isEmpty) room += info.maxItemsInInventorySlot;
+                    else if (slot.title == info.id) room += System.Math.Max(0, info.maxItemsInInventorySlot - slot.amount);
+                }
+                if (room < amount) return false;
+            }
             long slots = 0;
             bool found = false;
             foreach (var pair in counts)
@@ -40,6 +55,7 @@ namespace TheRavine.EntityControl
         public void Credit(IInventoryItemInfo info, int amount)
         {
             if (info == null || string.IsNullOrEmpty(info.id) || amount <= 0) return;
+            CreditLayout(info, amount);
             long next = (long)Count(info) + amount;
             stackLimits[info.id] = info.maxItemsInInventorySlot > 0 ? info.maxItemsInInventorySlot : int.MaxValue;
             counts[info.id] = next > int.MaxValue ? int.MaxValue : (int)next;
@@ -50,6 +66,7 @@ namespace TheRavine.EntityControl
             if (info == null || string.IsNullOrEmpty(info.id) || amount <= 0) return false;
             int have = Count(info);
             if (have < amount) return false;
+            DebitLayout(info.id, amount);
             if (have == amount)
             {
                 counts.Remove(info.id);
@@ -113,6 +130,7 @@ namespace TheRavine.EntityControl
 
         public SerializableInventorySlot[] Capture()
         {
+            if (layout != null) return CloneLayout(layout);
             var slots = new List<SerializableInventorySlot>(counts.Count);
             foreach (var pair in counts)
             {
@@ -130,7 +148,7 @@ namespace TheRavine.EntityControl
             return slots.ToArray();
         }
 
-        public bool Restore(SerializableInventorySlot[] slots)
+        public bool Restore(SerializableInventorySlot[] slots, bool preserveLayout = true)
         {
             if (slots == null) return false;
             var restored = new Dictionary<string, int>(System.StringComparer.Ordinal);
@@ -156,13 +174,131 @@ namespace TheRavine.EntityControl
             foreach (var pair in restored) counts.Add(pair.Key, pair.Value);
             stackLimits.Clear();
             foreach (var pair in limits) stackLimits.Add(pair.Key, pair.Value);
+            layout = preserveLayout ? CloneLayout(slots) : null;
+            layoutKinds = null;
             return true;
+        }
+
+        public bool TryUpdateLayout(SerializableInventorySlot[] proposed, SlotKind[] kinds,
+            System.Func<string, IInventoryItemInfo> resolve, string allowedCraftResult = null, int allowedCraftAmount = 0)
+        {
+            if (proposed == null || kinds == null || resolve == null || proposed.Length != kinds.Length ||
+                proposed.Length > PlayerProfileStore.MaxSlots) return false;
+            var totals = new Dictionary<string, long>(System.StringComparer.Ordinal);
+            var validated = new SerializableInventorySlot[proposed.Length];
+            for (int i = 0; i < proposed.Length; i++)
+            {
+                var slot = proposed[i];
+                if (slot == null) return false;
+                if (slot.isEmpty)
+                {
+                    if (slot.amount != 0) return false;
+                    validated[i] = new SerializableInventorySlot { isEmpty = true, title = string.Empty };
+                    continue;
+                }
+                if (string.IsNullOrEmpty(slot.title) || slot.amount <= 0 ||
+                    (kinds[i] == SlotKind.CraftResult && (slot.title != allowedCraftResult || slot.amount > allowedCraftAmount))) return false;
+                IInventoryItemInfo info = resolve(slot.title);
+                if (info == null || info.id != slot.title || info.maxItemsInInventorySlot <= 0 ||
+                    slot.amount > info.maxItemsInInventorySlot ||
+                    (!kinds[i].IsStorage() && kinds[i] != SlotKind.CraftResult && !info.Accepts(kinds[i]))) return false;
+                totals.TryGetValue(slot.title, out long previous);
+                long total = previous + slot.amount;
+                if (total > int.MaxValue) return false;
+                totals[slot.title] = total;
+                validated[i] = new SerializableInventorySlot
+                {
+                    title = info.id, amount = slot.amount, isEmpty = false, maxStack = info.maxItemsInInventorySlot
+                };
+            }
+            if (totals.Count != counts.Count) return false;
+            foreach (var pair in counts)
+                if (!totals.TryGetValue(pair.Key, out long total) || total != pair.Value) return false;
+            layout = validated;
+            layoutKinds = (SlotKind[])kinds.Clone();
+            return true;
+        }
+
+        public void SetLayoutKinds(SlotKind[] kinds)
+        {
+            layoutKinds = layout != null && kinds != null && kinds.Length == layout.Length ? (SlotKind[])kinds.Clone() : null;
+        }
+
+        public void RefreshStackLimits(System.Func<string, IInventoryItemInfo> resolve)
+        {
+            if (resolve == null) return;
+            foreach (var pair in counts)
+            {
+                IInventoryItemInfo info = resolve(pair.Key);
+                if (info != null && info.id == pair.Key && info.maxItemsInInventorySlot > 0)
+                    stackLimits[pair.Key] = info.maxItemsInInventorySlot;
+            }
+        }
+
+        private void CreditLayout(IInventoryItemInfo info, int amount)
+        {
+            if (layout == null) return;
+            if (layoutKinds == null) { layout = null; return; }
+            int left = amount;
+            for (int i = 0; i < layout.Length && left > 0; i++)
+            {
+                var slot = layout[i];
+                if (slot.isEmpty || slot.title != info.id || !layoutKinds[i].IsStorage()) continue;
+                int take = System.Math.Min(left, System.Math.Max(0, info.maxItemsInInventorySlot - slot.amount));
+                slot.amount += take;
+                slot.maxStack = info.maxItemsInInventorySlot;
+                left -= take;
+            }
+            if (layoutKinds != null)
+            {
+                for (int i = 0; i < layout.Length && left > 0; i++)
+                {
+                    if (!layoutKinds[i].IsStorage() || !layout[i].isEmpty) continue;
+                    int take = System.Math.Min(left, info.maxItemsInInventorySlot);
+                    if (take <= 0) break;
+                    layout[i] = new SerializableInventorySlot { title = info.id, amount = take, maxStack = info.maxItemsInInventorySlot, isEmpty = false };
+                    left -= take;
+                }
+            }
+            if (left > 0) { layout = null; layoutKinds = null; }
+        }
+
+        private void DebitLayout(string id, int amount)
+        {
+            if (layout == null) return;
+            int left = amount;
+            for (int i = layout.Length - 1; i >= 0 && left > 0; i--)
+            {
+                var slot = layout[i];
+                if (slot.isEmpty || slot.title != id) continue;
+                int take = System.Math.Min(left, slot.amount);
+                slot.amount -= take;
+                left -= take;
+                if (slot.amount == 0) slot.SetEmpty();
+            }
+            if (left > 0) { layout = null; layoutKinds = null; }
+        }
+
+        private static SerializableInventorySlot[] CloneLayout(SerializableInventorySlot[] source)
+        {
+            var copy = new SerializableInventorySlot[source.Length];
+            for (int i = 0; i < source.Length; i++)
+            {
+                var slot = source[i];
+                copy[i] = new SerializableInventorySlot
+                {
+                    title = slot.title, amount = slot.amount, isEmpty = slot.isEmpty, maxStack = slot.maxStack
+                };
+            }
+            return copy;
         }
 
         public void Clear()
         {
             counts.Clear();
             stackLimits.Clear();
+            layout = null;
+            layoutKinds = null;
         }
     }
 }

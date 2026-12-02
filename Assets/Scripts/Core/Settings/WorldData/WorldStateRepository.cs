@@ -80,13 +80,14 @@ namespace TheRavine.Base
         public float Energy;
         public PlayerSkillSave Skills;
         public SerializableInventorySlot[] Inventory = Array.Empty<SerializableInventorySlot>();
+        public bool HasInventoryLayout;
     }
 
     public sealed class PlayerProfileStore
     {
         public const int TokenBytes = 32;
         private const int Magic = 0x46505256;
-        private const int Version = 3;
+        private const int Version = 4;
         private const int MaxSkills = 64;
         private const int SkillGenes = 6;
         private const int SkillForest = 4;
@@ -194,6 +195,7 @@ namespace TheRavine.Base
                     writer.Write(slot.maxStack);
                 }
                 WriteSkills(writer, profile.Skills);
+                writer.Write(profile.HasInventoryLayout);
             });
         }
 
@@ -235,6 +237,7 @@ namespace TheRavine.Base
                     loaded.Inventory[i] = new SerializableInventorySlot { isEmpty = empty, title = title, amount = amount, maxStack = maxStack };
                 }
                 if (version >= 2 && !TryReadSkills(reader, out loaded.Skills)) return false;
+                if (version >= 4) loaded.HasInventoryLayout = reader.ReadBoolean();
                 if (reader.BaseStream.Position != reader.BaseStream.Length || !Valid(loaded)) return false;
                 profile = loaded;
                 return true;

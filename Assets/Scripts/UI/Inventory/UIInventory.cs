@@ -13,7 +13,7 @@ using TheRavine.Events;
 
 namespace TheRavine.Inventory
 {
-    public class UIInventory : MonoBehaviour, ISetAble, IPlacementSource
+    public class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules
     {
         [SerializeField] private UIInventorySlot[] activeCells;
         [SerializeField] private RectTransform cell;
@@ -21,6 +21,7 @@ namespace TheRavine.Inventory
         [SerializeField] private CraftService craftService;
         [SerializeField] private UIDragger uIDragger;
         [SerializeField] private InventoryInputHandler inventoryInputHandler;
+        [SerializeField, Min(0.1f)] private float layoutRetryInterval = 1f;
 
         private InventoryTester tester;
         private EventDrivenInventoryProxy eventDrivenInventoryProxy;
@@ -33,6 +34,11 @@ namespace TheRavine.Inventory
         private EventBus playerEventBus;
         private WorldEditFeedback feedback;
         private UIInventorySlot[] uiSlots;
+        private bool layoutDirty;
+        private double nextLayoutSend;
+        private ulong layoutSequence;
+        public SlotKind[] SlotKinds { get; private set; }
+        public IInventoryItemInfo FindItem(string id) => infoManager.FindInfo(id);
         private readonly List<PendingPlace> pendingPlaces = new();
         private readonly Dictionary<(long Position, byte Level), PendingPickUp> pendingPickUps = new();
         private readonly PickUpReservation pickUpReservation = new();
@@ -85,10 +91,12 @@ namespace TheRavine.Inventory
 
             var kinds = new SlotKind[slotList.Count];
             for (int i = 0; i < kinds.Length; i++) kinds[i] = slotList[i].Kind;
+            SlotKinds = kinds;
 
             eventDrivenInventoryProxy = new EventDrivenInventoryProxy(kinds);
             ServiceLocator.Register(eventDrivenInventoryProxy);
             ServiceLocator.Register<IPlacementSource>(this);
+            ServiceLocator.Register<IInventoryLayoutRules>(this);
 
             infoManager = new InfoManager(dataItems);
             uiSlots = slotList.ToArray();
@@ -126,6 +134,8 @@ namespace TheRavine.Inventory
         {
             if (player == null) return;
             player = null;
+            layoutDirty = false;
+            layoutSequence = 0;
             if (playerEventBus != null)
             {
                 playerEventBus.Unsubscribe<PlaceEvent>(PlaceObjectEvent);
@@ -156,7 +166,13 @@ namespace TheRavine.Inventory
                 if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
                 if (playerData.IsRemoteOwner)
                 {
-                    tester.SetDataFromSerializableList(playerData.ProfileInventory);
+                    if (playerData.ProfileHasInventoryLayout)
+                        tester.SetDataFromSerializableList(playerData.ProfileInventory);
+                    else if (!tester.SetLegacyData(playerData.ProfileInventory))
+                    {
+                        logger.LogError("[UIInventory] Legacy inventory does not fit the available storage");
+                        return;
+                    }
                 }
                 else
                 {
@@ -179,6 +195,7 @@ namespace TheRavine.Inventory
                 }
 
                 if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
+                if (playerData.IsRemoteOwner) layoutDirty = true;
                 playerEventBus = playerData.GetEntityComponent<EventBusComponent>().EventBus;
                 playerEventBus.Subscribe<PlaceEvent>(PlaceObjectEvent);
                 playerEventBus.Subscribe<PickUpEvent>(PickUpEvent);
@@ -285,7 +302,17 @@ namespace TheRavine.Inventory
         {
             if (player == null) return;
             craftService.OnInventoryCraftCheck(sender);
+            if (player.IsRemoteOwner) { layoutDirty = true; layoutSequence = 0; nextLayoutSend = 0; }
             SaveInventory();
+        }
+
+        private void LateUpdate()
+        {
+            if (!layoutDirty || player == null || !player.IsRemoteOwner || !player.ProfileInventoryReady ||
+                Time.unscaledTimeAsDouble < nextLayoutSend) return;
+            if (player.IsInventoryLayoutAcknowledged(layoutSequence)) { layoutDirty = false; return; }
+            nextLayoutSend = Time.unscaledTimeAsDouble + layoutRetryInterval;
+            layoutSequence = player.RequestInventoryLayout(tester.Serialize());
         }
 
         private void PickUpEvent(AEntity entity, PickUpEvent e)
@@ -376,6 +403,7 @@ namespace TheRavine.Inventory
             feedback = null;
 
             ServiceLocator.Services.Unregister<IPlacementSource>(this);
+            ServiceLocator.Services.Unregister<IInventoryLayoutRules>(this);
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce -= OnInventoryStateChanged;
             eventDrivenInventoryProxy.Dispose();
 

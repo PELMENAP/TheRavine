@@ -24,7 +24,9 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 1. The player's `EventBusComponent` raises place and pick-up events; `UIInventory` updates the model through the proxy.
 2. `CraftService` matches the craft grid against `CraftModel.Shared`; recipe indices are the same on client and server.
 3. For a remote player the craft is also sent with `PlayerEntity.RequestCraft`; the server validates it against `PlayerItemLedger`.
-4. The server side of placement and pick-up is in `docs/map/player-net.md`.
+4. The server validates UI slot layouts against slot kinds, item limits and ledger totals before saving them.
+   Old profiles without layouts initialize items in storage slots.
+5. The server side of placement and pick-up is in `docs/map/player-net.md`.
 
 ## Item data
 

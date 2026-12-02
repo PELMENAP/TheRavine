@@ -189,6 +189,7 @@ public sealed class FireSnapshotStream : IDisposable
 {
     private const string RequestMessage = "ravine.fire.request";
     private const string SnapshotMessage = "ravine.fire.snapshot";
+    private const string WorldSnapshotMessage = "ravine.world.snapshot";
     private const int HeaderSize = 36;
     private const int EntrySize = 20;
     private const int PacketSize = 8192;
@@ -208,6 +209,18 @@ public sealed class FireSnapshotStream : IDisposable
     private readonly Dictionary<ulong, RateBudget> _budgets = new();
     private readonly Dictionary<long, int> _heads = new();
     private readonly byte[] _packet = new byte[PacketSize];
+    private readonly Queue<(ulong Client, long Chunk)> _worldQueue = new();
+    private readonly HashSet<(ulong Client, long Chunk)> _worldQueued = new();
+    private readonly Dictionary<long, ulong> _worldRevisions = new();
+    private byte[] _worldOutgoing;
+    private byte[] _worldIncoming;
+    private ulong _worldRevision;
+    private ulong _worldOutgoingRevision, _worldOutgoingToken, _worldOutgoingClient;
+    private long _worldOutgoingChunk;
+    private int _worldOutgoingOffset;
+    private long _worldIncomingChunk;
+    private ulong _worldIncomingRevision, _worldIncomingToken;
+    private int _worldIncomingTotal, _worldIncomingCount;
     private FireSnapshotCell[] _entries;
     private FireSnapshotCell[] _incoming;
     private int[] _next;
@@ -233,6 +246,7 @@ public sealed class FireSnapshotStream : IDisposable
         _map = map;
         _map.ChunkLoaded += OnChunkLoaded;
         _map.ChunkUnloaded += OnChunkUnloaded;
+        _map.WorldEditApplied += OnWorldEditApplied;
     }
 
     public void Tick()
@@ -269,13 +283,14 @@ public sealed class FireSnapshotStream : IDisposable
             else if (_client)
             {
                 current.CustomMessagingManager.RegisterNamedMessageHandler(SnapshotMessage, OnSnapshot);
+                current.CustomMessagingManager.RegisterNamedMessageHandler(WorldSnapshotMessage, OnWorldSnapshot);
                 _fire.ResetSnapshots();
                 _map.VisitLoadedChunks(OnChunkLoaded);
             }
             _registered = true;
         }
 
-        if (_network.IsServer) SendChanges();
+        if (_network.IsServer) { SendChanges(); SendWorldPacket(); }
         else if (_client) SendRequests();
     }
 
@@ -290,6 +305,7 @@ public sealed class FireSnapshotStream : IDisposable
 
     private void OnChunkUnloaded(long chunk)
     {
+        _worldRevisions.Remove(chunk);
         _waiting.Remove(chunk);
         if (_client && _subscriptions.TryGetValue(chunk, out ulong token))
         {
@@ -378,7 +394,12 @@ public sealed class FireSnapshotStream : IDisposable
         if (token == 0 || op > 1) return;
         if (op == 0)
         {
-            if (subscriptions.TryGetValue(chunk, out ulong current) && current == token) subscriptions.Remove(chunk);
+            if (subscriptions.TryGetValue(chunk, out ulong current) && current == token)
+            {
+                subscriptions.Remove(chunk);
+                _worldQueued.Remove((sender, chunk));
+                CompactWorldQueue();
+            }
             return;
         }
         Vector3 position = client.PlayerObject.transform.position;
@@ -394,13 +415,124 @@ public sealed class FireSnapshotStream : IDisposable
             foreach (var item in subscriptions)
                 if (Math.Abs((long)Position2Int.GetX(item.Key) - x) > reach || Math.Abs((long)Position2Int.GetY(item.Key) - z) > reach)
                     _expiredChunks.Add(item.Key);
-            foreach (long old in _expiredChunks) subscriptions.Remove(old);
+            foreach (long old in _expiredChunks)
+            {
+                subscriptions.Remove(old);
+                _worldQueued.Remove((sender, old));
+            }
+            CompactWorldQueue();
             if (subscriptions.Count >= side * side) return;
         }
         subscriptions[chunk] = token;
+        QueueWorldSnapshot(sender, chunk);
         BuildIndex();
         SendSnapshot(sender, chunk, token);
     }
+
+    private void OnWorldEditApplied(long chunk)
+    {
+        if (!_registered || _network == null || !_network.IsServer) return;
+        _worldRevision++;
+        foreach (var client in _subscribers)
+            if (client.Value.ContainsKey(chunk)) QueueWorldSnapshot(client.Key, chunk);
+    }
+
+    private void QueueWorldSnapshot(ulong client, long chunk)
+    {
+        var key = (client, chunk);
+        if (_worldQueued.Add(key)) _worldQueue.Enqueue(key);
+    }
+
+    private void CompactWorldQueue()
+    {
+        if (_worldQueue.Count <= _worldQueued.Count * 2 + 64) return;
+        _worldQueue.Clear();
+        foreach (var key in _worldQueued) _worldQueue.Enqueue(key);
+    }
+
+    private void SendWorldPacket()
+    {
+        while (_worldOutgoing == null && _worldQueue.Count > 0)
+        {
+            var key = _worldQueue.Dequeue();
+            if (!_worldQueued.Remove(key)) continue;
+            if (!_subscribers.TryGetValue(key.Client, out var subscriptions) ||
+                !subscriptions.TryGetValue(key.Chunk, out ulong token)) continue;
+            ChunkData chunk = _map.EnsureChunk(key.Chunk, 0);
+            _worldOutgoing = ChunkSnapshotCodec.Capture(chunk);
+            _worldOutgoingClient = key.Client;
+            _worldOutgoingChunk = key.Chunk;
+            _worldOutgoingToken = token;
+            _worldOutgoingRevision = _worldRevision;
+            _worldOutgoingOffset = 0;
+        }
+        if (_worldOutgoing == null) return;
+        if (!_subscribers.TryGetValue(_worldOutgoingClient, out var current) ||
+            !current.TryGetValue(_worldOutgoingChunk, out ulong currentToken) || currentToken != _worldOutgoingToken)
+        {
+            _worldOutgoing = null;
+            return;
+        }
+        int count = math.min(PacketSize - HeaderSize, _worldOutgoing.Length - _worldOutgoingOffset);
+        BinaryPrimitives.WriteInt64LittleEndian(_packet.AsSpan(0, 8), _worldOutgoingChunk);
+        BinaryPrimitives.WriteUInt64LittleEndian(_packet.AsSpan(8, 8), _worldOutgoingRevision);
+        BinaryPrimitives.WriteUInt64LittleEndian(_packet.AsSpan(16, 8), _worldOutgoingToken);
+        BinaryPrimitives.WriteInt32LittleEndian(_packet.AsSpan(24, 4), _worldOutgoing.Length);
+        BinaryPrimitives.WriteInt32LittleEndian(_packet.AsSpan(28, 4), _worldOutgoingOffset);
+        BinaryPrimitives.WriteInt32LittleEndian(_packet.AsSpan(32, 4), count);
+        Buffer.BlockCopy(_worldOutgoing, _worldOutgoingOffset, _packet, HeaderSize, count);
+        int length = HeaderSize + count;
+        using var writer = new FastBufferWriter(length, Allocator.Temp);
+        writer.WriteBytesSafe(_packet, length);
+        _network.CustomMessagingManager.SendNamedMessage(WorldSnapshotMessage, _worldOutgoingClient, writer, NetworkDelivery.ReliableFragmentedSequenced);
+        _worldOutgoingOffset += count;
+        if (_worldOutgoingOffset == _worldOutgoing.Length) _worldOutgoing = null;
+    }
+
+    private void OnWorldSnapshot(ulong sender, FastBufferReader reader)
+    {
+        if (!_client || sender != NetworkManager.ServerClientId || reader.Length < HeaderSize || reader.Length > PacketSize) return;
+        int length = reader.Length;
+        byte[] packet = _packet;
+        reader.ReadBytesSafe(ref packet, length);
+        long chunk = BinaryPrimitives.ReadInt64LittleEndian(packet.AsSpan(0, 8));
+        ulong revision = BinaryPrimitives.ReadUInt64LittleEndian(packet.AsSpan(8, 8));
+        ulong token = BinaryPrimitives.ReadUInt64LittleEndian(packet.AsSpan(16, 8));
+        int total = BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(24, 4));
+        int offset = BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(28, 4));
+        int count = BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(32, 4));
+        if (!_map.HasChunk(chunk) || !_subscriptions.TryGetValue(chunk, out ulong expected) ||
+            !AcceptWorldSnapshot(token, expected, revision, _worldRevisions.TryGetValue(chunk, out ulong applied), applied) ||
+            total <= 0 || total > ChunkSnapshotCodec.MaxBytes || offset < 0 || count <= 0 ||
+            offset > total || count > total - offset || length != HeaderSize + count) return;
+        if (offset == 0)
+        {
+            _worldIncoming = new byte[total];
+            _worldIncomingChunk = chunk;
+            _worldIncomingToken = token;
+            _worldIncomingRevision = revision;
+            _worldIncomingTotal = total;
+            _worldIncomingCount = 0;
+        }
+        if (_worldIncoming == null || _worldIncomingChunk != chunk || _worldIncomingToken != token ||
+            _worldIncomingRevision != revision || _worldIncomingTotal != total || _worldIncomingCount != offset) return;
+        Buffer.BlockCopy(packet, HeaderSize, _worldIncoming, offset, count);
+        _worldIncomingCount += count;
+        if (_worldIncomingCount != total) return;
+        bool hasRevision = _worldRevisions.TryGetValue(chunk, out ulong lastRevision);
+        if (ApplyReceivedWorldSnapshot(_map, chunk, token, expected, revision, hasRevision, lastRevision, _worldIncoming))
+        {
+            _worldRevisions[chunk] = revision;
+        }
+        _worldIncoming = null;
+    }
+
+    public static bool AcceptWorldSnapshot(ulong token, ulong expected, ulong revision, bool hasRevision, ulong applied) =>
+        token != 0 && token == expected && (!hasRevision || revision >= applied);
+
+    public static bool ApplyReceivedWorldSnapshot(MapGenerator map, long chunk, ulong token, ulong expected, ulong revision,
+        bool hasRevision, ulong applied, byte[] payload) => map != null &&
+        AcceptWorldSnapshot(token, expected, revision, hasRevision, applied) && map.ApplyChunkSnapshot(chunk, payload);
 
     private void BuildIndex()
     {
@@ -523,14 +655,21 @@ public sealed class FireSnapshotStream : IDisposable
     private void OnClientDisconnected(ulong client)
     {
         _budgets.Remove(client);
+        if (_subscribers.TryGetValue(client, out var subscriptions))
+            foreach (var item in subscriptions) _worldQueued.Remove((client, item.Key));
         _subscribers.Remove(client);
+        CompactWorldQueue();
     }
 
     private void Disconnect()
     {
         if (_registered && _network != null && _network.CustomMessagingManager != null)
         {
-            if (_client) _network.CustomMessagingManager.UnregisterNamedMessageHandler(SnapshotMessage);
+            if (_client)
+            {
+                _network.CustomMessagingManager.UnregisterNamedMessageHandler(SnapshotMessage);
+                _network.CustomMessagingManager.UnregisterNamedMessageHandler(WorldSnapshotMessage);
+            }
             else _network.CustomMessagingManager.UnregisterNamedMessageHandler(RequestMessage);
         }
         if (_client) _fire?.ResetSnapshots();
@@ -553,6 +692,12 @@ public sealed class FireSnapshotStream : IDisposable
         _requests.Clear();
         _budgets.Clear();
         _heads.Clear();
+        _worldQueue.Clear();
+        _worldQueued.Clear();
+        _worldRevisions.Clear();
+        _worldIncoming = null;
+        _worldOutgoing = null;
+        _worldRevision = 0;
         _indexedRevision = ulong.MaxValue;
         _network = null;
         _fire = null;
@@ -566,6 +711,7 @@ public sealed class FireSnapshotStream : IDisposable
         Disconnect();
         _map.ChunkLoaded -= OnChunkLoaded;
         _map.ChunkUnloaded -= OnChunkUnloaded;
+        _map.WorldEditApplied -= OnWorldEditApplied;
         _disposed = true;
     }
 }

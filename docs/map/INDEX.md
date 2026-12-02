@@ -14,7 +14,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 316 |
 | `Assets/Scripts/Core/Settings` | 5 | 941 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 110 |
-| `Assets/Scripts/Core/Settings/WorldData` | 7 | 1360 |
+| `Assets/Scripts/Core/Settings/WorldData` | 7 | 1363 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 142 |
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Timer` | 4 | 271 |
@@ -40,7 +40,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Nest` | 1 | 394 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 10 | 2591 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 589 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 8 | 2130 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 8 | 2276 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4233 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 3926 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 19 | 2174 |
@@ -53,8 +53,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Bot/BotBehavious` | 3 | 55 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 456 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 7 | 2112 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 9 | 1032 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 7 | 2197 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 9 | 1168 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 116 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerBehaviours` | 3 | 79 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
@@ -77,15 +77,15 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Model/BehavioursMap/Random` | 2 | 136 |
 | `Assets/Scripts/Model/BehavioursMap/View` | 4 | 288 |
 | `Assets/Scripts/Model/EntitySkills` | 2 | 19 |
-| `Assets/Scripts/Model/InventoryModel` | 12 | 938 |
+| `Assets/Scripts/Model/InventoryModel` | 12 | 944 |
 | `Assets/Scripts/Model/InventoryModel/IInventory` | 3 | 28 |
 | `Assets/Scripts/ObjectSystem` | 2 | 196 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 196 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 3 | 1058 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 3 | 1059 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 9 | 1824 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 836 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 2970 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 23 | 4432 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 23 | 4555 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 7 | 954 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 396 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1135 |
@@ -105,7 +105,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/SFX/RadioSounds` | 1 | 87 |
 | `Assets/Scripts/SFX/SFXSounds` | 2 | 124 |
 | `Assets/Scripts/SFX/UISounds` | 3 | 145 |
-| `Assets/Scripts/ScriptableData/Item` | 5 | 161 |
+| `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 83 |
 | `Assets/Scripts/Terminal` | 10 | 1046 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 7 | 736 |
@@ -114,11 +114,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Test` | 5 | 781 |
 | `Assets/Scripts/UI` | 2 | 171 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
-| `Assets/Scripts/UI/Inventory` | 8 | 1401 |
+| `Assets/Scripts/UI/Inventory` | 8 | 1448 |
 | `Assets/Scripts/UI/Inventory/Extensions` | 2 | 181 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 96 | 17140 |
+| `Assets/Tests/EditMode` | 96 | 17351 |
 
 ## Assemblies
 
@@ -201,6 +201,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ChunkEcology | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 23 |
 | ChunkEntityData | class | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 249 |
 | ChunkObjects | struct | `Assets/Scripts/EntitySystem/Job/BirdPerchIndex.cs` | 24 |
+| ChunkSnapshotCodec | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 355 |
 | ChunkTickSource | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/RandomTickJob.cs` | 10 |
 | CircularBuffer | class | `Assets/Scripts/Core/Utilities/PriorityQueue.cs` | 96 |
 | ClearCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 27 |
@@ -302,6 +303,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IGeneticPhenotype | interface | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | 7 |
 | IInteractionComponent | interface | `Assets/Scripts/EntitySystem/Info/InteractionComponent/InteractionComponent.cs` | 2 |
 | IInteractor | interface | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 7 |
+| IInventoryLayoutRules | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 6 |
 | IMainComponent | interface | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/MainComponent.cs` | 1 |
 | IMapSeason | interface | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/IMapEvent.cs` | 12 |
 | IMovementComponent | interface | `Assets/Scripts/Model/BehavioursMap/Movement/MovementComponent.cs` | 3 |
@@ -332,8 +334,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ITransformComponent | interface | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/TransformComponent.cs` | 2 |
 | IValidatedCommand | interface | `Assets/Scripts/Terminal/ICommand.cs` | 20 |
 | IViewDirectional | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/IEndless.cs` | 12 |
-| IWorldCommandTarget | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 33 |
-| IWorldEditObserver | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 217 |
+| IWorldCommandTarget | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 34 |
+| IWorldEditObserver | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 218 |
 | LandformParams | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/LandformBlend.cs` | 6 |
 | LandformSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 148 |
 | LayoutHelpers | class | `Assets/Scripts/Core/Utilities/CodeHelpers.cs` | 318 |
@@ -343,8 +345,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | LightningViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/LightningView.cs` | 11 |
 | LineageRecord | struct | `Assets/Scripts/EntitySystem/AI/Lineage/LineageStore.cs` | 4 |
 | LiteralNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 17 |
-| LocalPlayerProfile | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 607 |
-| LocalProfileStatus | enum | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 605 |
+| LocalPlayerProfile | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 610 |
+| LocalProfileStatus | enum | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 608 |
 | LogNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 95 |
 | LSTMMemory | class | `Assets/Scripts/EntitySystem/AI/LSTM/LSTMMemoryStorage.cs` | 5 |
 | LtcMode | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/LtcNeuron.cs` | 4 |
@@ -391,14 +393,14 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PlanRequest | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 10 |
 | PlanResult | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 28 |
 | PlanWeights | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 34 |
-| PlayerAdmissionProtocol | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 350 |
-| PlayerAdmissionReservations | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 422 |
+| PlayerAdmissionProtocol | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 353 |
+| PlayerAdmissionReservations | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 425 |
 | PlayerBehaviourDialogue | class | `Assets/Scripts/EntitySystem/Entities/Player/PlayerBehaviours/PlayerBehaviourDialoge.cs` | 1 |
 | PlayerContext | struct | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/Contexts.cs` | 2 |
 | PlayerDialogInput | class | `Assets/Scripts/EntitySystem/Entities/Player/PlayerDialoginput.cs` | 6 |
 | PlayerProfileData | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 73 |
-| PlayerProfileSessions | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 462 |
-| PlayerProfileStore | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 85 |
+| PlayerProfileSessions | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 465 |
+| PlayerProfileStore | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 86 |
 | Point | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 76 |
 | PointCloudRecognizerPlus | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 5 |
 | PointOfInterest | struct | `Assets/Scripts/EntitySystem/AI/Entity/Components/PointsOfInterestComponent.cs` | 3 |
@@ -518,9 +520,9 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | WindParams | struct | `Assets/Scripts/ObjectSystem/Wind/WindField.cs` | 8 |
 | WindSampler | struct | `Assets/Scripts/ObjectSystem/Wind/WindField.cs` | 15 |
 | WorldCommand | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 10 |
-| WorldCommandStats | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 27 |
-| WorldEditResult | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 205 |
-| WorldEdits | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 222 |
+| WorldCommandStats | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 28 |
+| WorldEditResult | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 206 |
+| WorldEdits | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 223 |
 | XorShift32 | struct | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | 274 |
 
 ## Files not to read

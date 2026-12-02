@@ -219,7 +219,8 @@ namespace TheRavine.Generator
                         Kind = WorldCommand.Remove,
                         Pos = packed,
                         PrefabId = inst.PrefabID,
-                        ExpectedPrefabId = inst.PrefabID
+                        ExpectedPrefabId = inst.PrefabID,
+                        PublishResult = 1
                     });
                     Extinguish(cell, fire.Slot);
                     continue;

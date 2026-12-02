@@ -65,7 +65,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `WorldStateRepository` key `world_data_{id}`; `WorldConfigRepository` key `world_settings_{id}`.
 - `WorldRegistry` owns the current world’s `PlayerProfileSessions`; checkpoints flush detached pending profiles before publishing the world.
 - Loading or unloading a world is refused while player profile sessions are attached.
-- `PlayerProfileStore`: version 3 bounded per-player files under the world directory; token hashes, body, skills and inventory stack limits.
+- `PlayerProfileStore`: version 4 bounded per-player files under the world directory; token hashes, body, skills, inventory stack limits and the layout-presence flag. Versions 1–3 remain readable.
   Versions 1 and 2 remain readable; their inventory entries lack stack limits.
 - `GlobalSettingsRepository` key `global_game_settings`; `ScriptFileManager` key `script_file_{name}`.
 - `GlobalSettings`: quality, grass, control type, smooth camera rotation.

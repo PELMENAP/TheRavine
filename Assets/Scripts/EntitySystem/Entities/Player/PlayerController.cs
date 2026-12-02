@@ -16,6 +16,7 @@ using TheRavine.Events;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.ViewControl;
+using TheRavine.Inventory;
 using TMPro;
 
 namespace TheRavine.EntityControl
@@ -145,11 +146,85 @@ namespace TheRavine.EntityControl
         private double profileAuthDeadline;
         private bool[] profileSlotsReceived;
         private int profileSlotsRemaining;
+        private ulong nextLayoutSequence, pendingLayoutSequence;
+        private ulong acknowledgedLayoutSequence;
+        private SerializableInventorySlot[] pendingLayout;
+        private bool[] pendingLayoutReceived;
+        private int pendingLayoutRemaining;
+        private RateBudget layoutBudget;
+        private string allowedCraftResult;
+        private int allowedCraftAmount;
+        [SerializeField] private float layoutRate = 20f, layoutBurst = 20f;
         private Vector3 profileRestorePosition;
         private bool profilePositionPending;
         public bool ProfileAuthorityReady => !IsServer || profileAuthenticated;
         public bool ProfileInventoryReady { get; private set; }
         public SerializableInventorySlot[] ProfileInventory { get; private set; }
+        public bool ProfileHasInventoryLayout { get; private set; }
+
+        public ulong RequestInventoryLayout(SerializableInventorySlot[] slots)
+        {
+            if (!IsOwner || IsServer || !IsSpawned || slots == null || slots.Length > PlayerProfileStore.MaxSlots) return 0;
+            for (int i = 0; i < slots.Length; i++)
+                if (slots[i] == null || System.Text.Encoding.UTF8.GetByteCount(slots[i].title ?? string.Empty) > PlayerProfileStore.MaxIdBytes) return 0;
+            ulong sequence = ++nextLayoutSequence;
+            if (sequence == 0) sequence = ++nextLayoutSequence;
+            InventoryLayoutBeginServerRpc(sequence, slots.Length);
+            for (int i = 0; i < slots.Length; i++)
+                InventoryLayoutSlotServerRpc(sequence, i, slots[i].isEmpty, slots[i].amount, new FixedString512Bytes(slots[i].title ?? string.Empty));
+            InventoryLayoutCommitServerRpc(sequence);
+            return sequence;
+        }
+
+        public bool IsInventoryLayoutAcknowledged(ulong sequence) => sequence != 0 && acknowledgedLayoutSequence >= sequence;
+
+        [ServerRpc]
+        private void InventoryLayoutBeginServerRpc(ulong sequence, int count)
+        {
+            pendingLayout = null;
+            pendingLayoutReceived = null;
+            if (!ProfileAuthorityReady || !UsesLedger || sequence == 0 || count < 0 || count > PlayerProfileStore.MaxSlots ||
+                !layoutBudget.TryConsume(Time.unscaledTimeAsDouble, layoutRate, layoutBurst) ||
+                !ServiceLocator.Services.TryGet(out IInventoryLayoutRules rules) || rules.SlotKinds.Length != count) return;
+            pendingLayoutSequence = sequence;
+            pendingLayout = new SerializableInventorySlot[count];
+            pendingLayoutReceived = new bool[count];
+            pendingLayoutRemaining = count;
+        }
+
+        [ServerRpc]
+        private void InventoryLayoutSlotServerRpc(ulong sequence, int index, bool empty, int amount, FixedString512Bytes title)
+        {
+            if (!ProfileAuthorityReady || pendingLayout == null || sequence != pendingLayoutSequence ||
+                (uint)index >= (uint)pendingLayout.Length || pendingLayoutReceived[index] || title.Length > PlayerProfileStore.MaxIdBytes ||
+                amount < 0 || (empty ? amount != 0 : amount == 0 || title.Length == 0)) return;
+            pendingLayoutReceived[index] = true;
+            pendingLayout[index] = new SerializableInventorySlot { isEmpty = empty, title = title.ToString(), amount = amount };
+            pendingLayoutRemaining--;
+        }
+
+        [ServerRpc]
+        private void InventoryLayoutCommitServerRpc(ulong sequence)
+        {
+            if (!ProfileAuthorityReady || pendingLayout == null || sequence != pendingLayoutSequence || pendingLayoutRemaining != 0) return;
+            if (ServiceLocator.Services.TryGet(out IInventoryLayoutRules rules) &&
+                ledger.TryUpdateLayout(pendingLayout, rules.SlotKinds, rules.FindItem, allowedCraftResult, allowedCraftAmount))
+            {
+                bool resultPresent = false;
+                for (int i = 0; i < pendingLayout.Length; i++)
+                    if (rules.SlotKinds[i] == SlotKind.CraftResult && !pendingLayout[i].isEmpty) resultPresent = true;
+                if (!resultPresent) { allowedCraftResult = null; allowedCraftAmount = 0; }
+                InventoryLayoutAcceptedClientRpc(sequence, OwnerTarget());
+            }
+            pendingLayout = null;
+            pendingLayoutReceived = null;
+        }
+
+        [ClientRpc]
+        private void InventoryLayoutAcceptedClientRpc(ulong sequence, ClientRpcParams rpcParams = default)
+        {
+            if (IsOwner && !IsServer && sequence > acknowledgedLayoutSequence) acknowledgedLayoutSequence = sequence;
+        }
 
         public override void OnNetworkSpawn()
         {
@@ -922,6 +997,8 @@ namespace TheRavine.EntityControl
             double now = Time.unscaledTimeAsDouble;
             if (now < craftReadyTime) return;
             if (!ledger.TryCraft(recipe)) return;
+            allowedCraftResult = recipe.Result.id;
+            allowedCraftAmount = recipe.ResultCount;
 
             craftReadyTime = now + math.max(0f, recipe.TimeToComplete) * craftTimeTolerance;
         }
@@ -940,7 +1017,7 @@ namespace TheRavine.EntityControl
                     result = WorldEdits.TryPlace(generator, objects, position, level, objectId, out placement);
 
                 if (result == WorldEditResult.Ok)
-                    WorldChangeClientRpc(2, position, level, objectId, 1, 0);
+                    generator.NotifyWorldEdit(position);
                 if (result == WorldEditResult.Ok && UsesLedger) ledger.TryDebit(item, 1);
                 if (result == WorldEditResult.Ok) skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
                 if (result != WorldEditResult.Ok) Refuse(position, EditRefusal.Place, result, placement);
@@ -986,26 +1063,7 @@ namespace TheRavine.EntityControl
 
         void IWorldEditObserver.OnWorldEdit(in WorldCommand command)
         {
-            WorldChangeClientRpc(command.Kind, command.Pos, command.BaseLevel, command.PrefabId, command.Amount, command.Levels);
-        }
-
-        [ClientRpc]
-        private void WorldChangeClientRpc(byte kind, long position, byte level, int prefabId, int amount, byte levels)
-        {
-            if (IsServer || !ServiceLocator.Services.TryGet(out MapGenerator generator)) return;
-            if (kind == 2)
-            {
-                if (ServiceLocator.Services.TryGet(out ObjectSystem objects))
-                    WorldEdits.MirrorPlace(generator, objects, position, level, prefabId);
-                return;
-            }
-
-            var command = new WorldCommand
-            {
-                Kind = kind, Pos = position, BaseLevel = level, PrefabId = prefabId, Amount = amount,
-                Levels = levels, ExpectedPrefabId = kind == WorldCommand.Remove ? prefabId : WorldCommand.NoExpectation
-            };
-            WorldEdits.MirrorCommand(generator, in command);
+            if (ServiceLocator.Services.TryGet(out MapGenerator generator)) generator.NotifyWorldEdit(command.Pos);
         }
 
         private bool AuthenticateLocalProfile(WorldRegistry registry)
@@ -1218,10 +1276,22 @@ namespace TheRavine.EntityControl
 
         private void FinishProfileAuthentication()
         {
-            if (!ledger.Restore(profile.Inventory))
+            if (!ledger.Restore(profile.Inventory, profile.HasInventoryLayout))
             {
                 NetworkManager.DisconnectClient(OwnerClientId);
                 return;
+            }
+            if (ServiceLocator.Services.TryGet(out IInventoryLayoutRules layoutRules))
+            {
+                ledger.SetLayoutKinds(layoutRules.SlotKinds);
+                ledger.RefreshStackLimits(layoutRules.FindItem);
+                if (profile.HasInventoryLayout && layoutRules.SlotKinds.Length == profile.Inventory.Length)
+                    for (int i = 0; i < profile.Inventory.Length; i++)
+                        if (layoutRules.SlotKinds[i] == SlotKind.CraftResult && !profile.Inventory[i].isEmpty)
+                        {
+                            allowedCraftResult = profile.Inventory[i].title;
+                            allowedCraftAmount = profile.Inventory[i].amount;
+                        }
             }
             if (playerEntity is PlayerEntity player && !player.RestoreProfileSkills(profile.Skills))
             {
@@ -1238,7 +1308,7 @@ namespace TheRavine.EntityControl
             profileHandshakeStarted = false;
             playerRigidbody.isKinematic = false;
             ProfilePositionClientRpc(playerRigidbody.position, OwnerTarget());
-            ProfileInventoryBeginClientRpc(profile.Inventory.Length, OwnerTarget());
+            ProfileInventoryBeginClientRpc(profile.Inventory.Length, profile.HasInventoryLayout, OwnerTarget());
             for (int i = 0; i < profile.Inventory.Length; i++)
             {
                 var slot = profile.Inventory[i];
@@ -1267,10 +1337,11 @@ namespace TheRavine.EntityControl
         }
 
         [ClientRpc]
-        private void ProfileInventoryBeginClientRpc(int count, ClientRpcParams rpcParams = default)
+        private void ProfileInventoryBeginClientRpc(int count, bool hasLayout, ClientRpcParams rpcParams = default)
         {
             if (!IsOwner || IsServer || count < 0 || count > PlayerProfileStore.MaxSlots) return;
             ProfileInventoryReady = false;
+            ProfileHasInventoryLayout = hasLayout;
             ProfileInventory = new SerializableInventorySlot[count];
             profileSlotsReceived = new bool[count];
             profileSlotsRemaining = count;
@@ -1306,7 +1377,11 @@ namespace TheRavine.EntityControl
                 profile.HasBody = true;
                 profile.Skills = (playerEntity as PlayerEntity)?.CaptureProfileSkills();
             }
-            if (!IsOwner) profile.Inventory = ledger.Capture();
+            if (!IsOwner)
+            {
+                profile.Inventory = ledger.Capture();
+                profile.HasInventoryLayout = ledger.HasLayout;
+            }
             else if (ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.HasLoadedWorld)
                 profile.Inventory = registry.GetCurrentState().inventory ?? Array.Empty<SerializableInventorySlot>();
             if (!profileSessions.Save(OwnerClientId)) throw new InvalidOperationException("Player profile session is missing");
@@ -1330,6 +1405,13 @@ namespace TheRavine.EntityControl
             profileSaveSubscription?.Dispose();
             profileSaveSubscription = null;
             profileAuthenticated = false;
+            pendingLayout = null;
+            pendingLayoutReceived = null;
+            allowedCraftResult = null;
+            allowedCraftAmount = 0;
+            ProfileInventoryReady = false;
+            ProfileHasInventoryLayout = false;
+            ProfileInventory = null;
             profileHandshakeStarted = false;
             profileAuthPending = false;
             profileReceiptPending = false;

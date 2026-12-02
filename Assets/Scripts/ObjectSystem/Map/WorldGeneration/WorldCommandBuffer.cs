@@ -22,6 +22,7 @@ namespace TheRavine.Generator
         public int ExpectedStamp;
         public byte Levels;
         public byte BaseLevel;
+        public byte PublishResult;
     }
 
     public sealed class WorldCommandStats
@@ -123,13 +124,13 @@ namespace TheRavine.Generator
             }
         }
 
-        public int Apply(IWorldCommandTarget target, long deadline, WorldCommandStats stats)
+        public int Apply(IWorldCommandTarget target, long deadline, WorldCommandStats stats, Action<WorldCommand> applied = null)
         {
             int processed = 0;
             while (head < commands.Length)
             {
                 WorldCommand command = commands[head++];
-                ApplyOne(target, in command, stats, this);
+                if (ApplyOne(target, in command, stats, this) && command.PublishResult != 0) applied?.Invoke(command);
                 if (command.Kind == WorldCommand.Remove) ReleasePendingRemove(command.Pos);
                 processed++;
 

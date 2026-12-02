@@ -75,6 +75,24 @@ public class WorldCommandBufferTests
     };
 
     [Test]
+    public void PublishedRemovalIsReportedOnlyWhenApplied()
+    {
+        _world.Objects[1] = 5;
+        _world.Objects[2] = 7;
+        var accepted = Remove(1, 5);
+        var stale = Remove(2, 5);
+        accepted.PublishResult = 1;
+        stale.PublishResult = 1;
+        _buffer.Push(accepted);
+        _buffer.Push(stale);
+        var published = new List<WorldCommand>();
+        _buffer.Apply(_world, FrameBudget.Unlimited, _stats, published.Add);
+        Assert.AreEqual(1, published.Count);
+        Assert.AreEqual(1, published[0].Pos);
+        Assert.AreEqual(7, _world.Objects[2]);
+    }
+
+    [Test]
     public void CommandsApplyInPushOrder()
     {
         _buffer.Push(Add(1, 5));

@@ -154,7 +154,13 @@ public class WorldRegistryPathTests
                 levels = new[] { 1f, 2f }, peaks = new[] { 3f, 4f }, active = new ulong[] { 1, 2 },
                 bridges = new ushort[] { 5 }, phiPeak = 4f, autoMode = true
             };
-            first.Inventory = new[] { new SerializableInventorySlot { title = "stone", amount = 3, isEmpty = false, maxStack = 16 } };
+            first.HasInventoryLayout = true;
+            first.Inventory = new[]
+            {
+                new SerializableInventorySlot { title = "stone", amount = 3, isEmpty = false, maxStack = 16 },
+                new SerializableInventorySlot(),
+                new SerializableInventorySlot { title = "stone", amount = 4, isEmpty = false, maxStack = 16 }
+            };
             second.HasBody = true;
             second.Position = new WorldState.Vec3(new Vector3(9f, 8f, 7f));
             second.Inventory = new[] { new SerializableInventorySlot { title = "wood", amount = 4, isEmpty = false } };
@@ -169,6 +175,9 @@ public class WorldRegistryPathTests
             Assert.AreEqual(9f, loadedSecond.Position.x);
             Assert.AreEqual("stone", loadedFirst.Inventory[0].title);
             Assert.AreEqual(16, loadedFirst.Inventory[0].maxStack);
+            Assert.IsTrue(loadedFirst.HasInventoryLayout);
+            Assert.IsTrue(loadedFirst.Inventory[1].isEmpty);
+            Assert.AreEqual(4, loadedFirst.Inventory[2].amount);
             Assert.AreEqual(1f, loadedFirst.Position.x);
             Assert.AreEqual(12f, loadedFirst.Health);
             Assert.AreEqual(7f, loadedFirst.Energy);
@@ -193,6 +202,8 @@ public class WorldRegistryPathTests
             Assert.IsTrue(sessions.TryAttachProof(201, first.Id, challenge, firstProof, out var rejoinedFirst));
             Assert.AreEqual("wood", rejoinedSecond.Inventory[0].title);
             Assert.AreEqual("stone", rejoinedFirst.Inventory[0].title);
+            Assert.IsTrue(rejoinedFirst.Inventory[1].isEmpty);
+            Assert.AreEqual(4, rejoinedFirst.Inventory[2].amount);
             rejoinedFirst.Inventory[0].amount = 2;
             Assert.IsTrue(sessions.DeferSaveAndDetach(201));
             Assert.IsTrue(sessions.TryAttachProof(202, first.Id, challenge, firstProof, out var recovered));
@@ -218,7 +229,7 @@ public class WorldRegistryPathTests
             var profile = store.Issue(out byte[] token);
             string path = Path.Combine(root, "players", profile.Id.ToString("N") + ".player");
             byte[] data = File.ReadAllBytes(path);
-            Array.Resize(ref data, data.Length - 1);
+            Array.Resize(ref data, data.Length - 2);
             BitConverter.GetBytes(1).CopyTo(data, 4);
             File.WriteAllBytes(path, data);
             Assert.IsTrue(store.Authenticate(profile.Id, token, out var loaded));
@@ -244,7 +255,7 @@ public class WorldRegistryPathTests
             string path = Path.Combine(root, "players", profile.Id.ToString("N") + ".player");
             byte[] current = File.ReadAllBytes(path);
             int limitOffset = 90 + System.Text.Encoding.UTF8.GetByteCount("stone");
-            var legacy = new byte[current.Length - sizeof(int)];
+            var legacy = new byte[current.Length - sizeof(int) - 1];
             Buffer.BlockCopy(current, 0, legacy, 0, limitOffset);
             Buffer.BlockCopy(current, limitOffset + sizeof(int), legacy, limitOffset, legacy.Length - limitOffset);
             BitConverter.GetBytes(2).CopyTo(legacy, 4);
@@ -253,6 +264,34 @@ public class WorldRegistryPathTests
             Assert.AreEqual("stone", loaded.Inventory[0].title);
             Assert.AreEqual(3, loaded.Inventory[0].amount);
             Assert.AreEqual(0, loaded.Inventory[0].maxStack);
+            Assert.IsFalse(loaded.HasInventoryLayout);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
+    public void VersionThreeProfileRetainsQuantitiesWithoutLayoutFlag()
+    {
+        string world = "v3pt_" + Guid.NewGuid().ToString("N").Substring(0, 20);
+        Assert.IsTrue(WorldRegistry.TryGetSafeWorldDirectory(world, out string root));
+        try
+        {
+            var store = new PlayerProfileStore(world);
+            var profile = store.Issue(out byte[] token);
+            profile.Inventory = new[] { new SerializableInventorySlot { title = "stone", amount = 3, isEmpty = false, maxStack = 16 } };
+            store.Save(profile);
+            string path = Path.Combine(root, "players", profile.Id.ToString("N") + ".player");
+            byte[] data = File.ReadAllBytes(path);
+            Array.Resize(ref data, data.Length - 1);
+            BitConverter.GetBytes(3).CopyTo(data, 4);
+            File.WriteAllBytes(path, data);
+            Assert.IsTrue(store.Authenticate(profile.Id, token, out var loaded));
+            Assert.IsFalse(loaded.HasInventoryLayout);
+            Assert.AreEqual(3, loaded.Inventory[0].amount);
+            Assert.AreEqual(16, loaded.Inventory[0].maxStack);
         }
         finally
         {

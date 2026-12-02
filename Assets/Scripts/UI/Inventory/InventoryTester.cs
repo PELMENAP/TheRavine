@@ -104,6 +104,25 @@ namespace TheRavine.Inventory
 
         public SerializableInventorySlot[] Serialize() => inventoryProxy.GetSerializable();
 
+        public bool SetLegacyData(SerializableInventorySlot[] data)
+        {
+            if (data == null) return false;
+            var kinds = new SlotKind[uiSlots.Length];
+            for (int i = 0; i < kinds.Length; i++) kinds[i] = uiSlots[i].Kind;
+            var restored = new InventoryModel(kinds);
+            for (int i = 0; i < data.Length; i++)
+            {
+                var slot = data[i];
+                if (slot == null) return false;
+                if (slot.isEmpty) continue;
+                var item = infoManager.GetInventoryItem(slot.title, slot.amount);
+                if (item == null || !restored.TryToAdd(item)) return false;
+            }
+            inventoryProxy._inventory.ReplaceSlots(new List<InventorySlot>(restored.Slots));
+            RefreshAllSlots();
+            return true;
+        }
+
         private void OnInventoryStateChanged(object sender)
         {
             RefreshAllSlots();

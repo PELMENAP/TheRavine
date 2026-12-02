@@ -3,6 +3,12 @@ using System.Collections.Generic;
 
 namespace TheRavine.Inventory
 {
+    public interface IInventoryLayoutRules
+    {
+        SlotKind[] SlotKinds { get; }
+        IInventoryItemInfo FindItem(string id);
+    }
+
     public class InventoryModel
     {
         public int Capacity { get; set; }

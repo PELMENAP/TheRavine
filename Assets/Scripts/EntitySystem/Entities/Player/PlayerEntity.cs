@@ -265,10 +265,13 @@ namespace TheRavine.EntityControl
         public bool IsRemoteOwner => playerController.IsOwner && !playerController.IsServer;
         public bool ProfileInventoryReady => playerController.ProfileInventoryReady;
         public SerializableInventorySlot[] ProfileInventory => playerController.ProfileInventory;
+        public bool ProfileHasInventoryLayout => playerController.ProfileHasInventoryLayout;
 
         public bool RequestPlace(long position, int objectId, byte level = 0) => playerController.RequestPlace(position, objectId, level);
         public bool RequestPickUp(long position, byte level = 0) => playerController.RequestPickUp(position, level);
         public bool RequestCraft(int recipeIndex) => playerController.RequestCraft(recipeIndex);
+        public ulong RequestInventoryLayout(SerializableInventorySlot[] slots) => playerController.RequestInventoryLayout(slots);
+        public bool IsInventoryLayoutAcknowledged(ulong sequence) => playerController.IsInventoryLayoutAcknowledged(sequence);
 
         public void RestoreProfileVitals(float health, float energyValue)
         {

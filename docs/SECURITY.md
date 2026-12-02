@@ -176,6 +176,10 @@ Every RPC of the project is in this table. A new RPC is added here in the same c
 | `PlayerController.JumpServerRpc` | charge 0..1 | finite; saturated; capped by the server time since the last jump (+ `jumpChargeSlack`); grounded, ground consumed | one per ground contact; the movement budget of Move | all |
 | `PlayerController.SpeakServerRpc` | tokens, length | length; bit width; cooldown (taken before the energy check); active; alive; energy cost | `SpeechCooldown` | listeners through `SpeechBus` |
 | `PlayerController.CraftRequestServerRpc` | recipe index | remote players only; index in `CraftModel.Shared`; ingredients in the ledger | `craftRate` / `craftBurst`; recipe time × `craftTimeTolerance` | nobody (ledger only) |
+| `PlayerController.InventoryLayoutBeginServerRpc` | sequence, slot count | authenticated owner, bounded count matching server slot schema | `layoutRate` / `layoutBurst` | pending owner layout |
+| `PlayerController.InventoryLayoutSlotServerRpc` | sequence, slot index, item id and amount | active sequence, unique bounded index, bounded id and valid amount | bounded by accepted begin and slot count | pending owner layout |
+| `PlayerController.InventoryLayoutCommitServerRpc` | sequence | all slots received; server item catalogue, slot rules, stack limits and ledger totals | one per accepted begin | owner profile |
+| `PlayerController.InventoryLayoutAcceptedClientRpc` | server → owner; sequence | owner only | one per accepted layout | owner |
 | `PlayerController.PlaceRequestServerRpc` | cell, object id, level | active; alive; reach + latency compensation; item in the ledger; `WorldEdits.TryPlace` | `editRate` / `editBurst` | owner result; accepted edits to observers |
 | `PlayerController.PickUpRequestServerRpc` | cell, level | active; alive; reach + latency compensation; `WorldEdits.TryPickUp` | `editRate` / `editBurst` | owner result; accepted edits to observers |
 | `PlayerController.SkillGraphCommandServerRpc` | op (build, prune, restore, toggle auto, sync), skill indices u and v | op below `SkillCommandOp.Count`; indices below the atlas count and different; edge in the atlas potential frame; one open endpoint for a build; edge points, bridge and island rules of `SkillGraphTopology`; active; alive; identity from the transport | `skillCommandRate` / `skillCommandBurst`; the host goes through the same budget | owner only, through the two rows below |
@@ -185,7 +189,6 @@ Every RPC of the project is in this table. A new RPC is added here in the same c
 | `PlayerController.SkillLevelsClientRpc` | server → owner | — | every `SkillReplicateInterval`, skipped when the 16-bit levels did not change | owner |
 | `PlayerController.PlaceResultClientRpc` | server → client | — | one per request | owner |
 | `PlayerController.PickUpResultClientRpc` | server → client | — | one per request | owner |
-| `PlayerController.WorldChangeClientRpc` | server to clients | — | one per accepted placement or pickup command | observers |
 | `PlayerController.ProfileHelloClientRpc` | server → owner; persistent world UUID, optional legacy world name, and random challenge | bounded fixed strings, validated UUID and legacy name, and challenge | once per profile handshake | owner |
 | `PlayerController.ProfileAuthServerRpc` | empty id and proof for a new profile | ownership; one-time expiring challenge; nonempty ids refused | one per connection | owner response or disconnect |
 | `PlayerController.ProfileIssuedClientRpc` | server → owner; new id and token | owner saves credentials for the named world | once for a new profile | owner |
@@ -197,6 +200,7 @@ Every RPC of the project is in this table. A new RPC is added here in the same c
 | `AgentSnapshotStream` named message `ravine.agents` | server → clients; no client input | the area of interest is the server's own position of the player; the client checks sender, length, version, count, time to live, finite origin, id > 0 | one message per ≤ 64 agents; `snapshotAgentsPerTick` per client per `snapshotInterval`; client pool is `maxPopulation + PredatorCount` | each client, by its own area |
 | `FireSnapshotStream` named message `ravine.fire.request` | client → server; chunk key and load token | connected player; chunk near its server position; fixed length; bounded subscriptions | per-client rate and burst | requesting client |
 | `FireSnapshotStream` named message `ravine.fire.snapshot` | server → clients; chunk revision and bounded fragments | client checks sender, load token, lengths, counts, cells and finite values | changed chunks and requested chunks | clients |
+| `FireSnapshotStream` named message `ravine.world.snapshot` | server → clients; chunk revision and bounded fragments | client checks sender, load token, fragment lengths, revision and complete chunk contents | requested and edited chunks, one fragment per server tick | subscribed clients |
 
 The table states what the code does, not what it should do.
 

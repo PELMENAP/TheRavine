@@ -64,6 +64,7 @@ namespace TheRavine.Generator
         private readonly ErosionBudget erosionBudget = new();
 
         private AEntity boundPlayer;
+        private Action<WorldCommand> publishedCommandApplied;
 
         public ChunkGenerationSettings Settings => activeSettings ?? chunkGenerationSettings;
         public RavineProfile Ravine { get; private set; }
@@ -324,13 +325,16 @@ namespace TheRavine.Generator
 
             int pendingBefore = Commands.Count;
             long start = FrameBudget.Now;
-            Commands.Apply(this, start + FrameBudget.TicksFromMs(nalApplyBudgetMs), CommandStats);
+            publishedCommandApplied ??= OnPublishedCommandApplied;
+            Commands.Apply(this, start + FrameBudget.TicksFromMs(nalApplyBudgetMs), CommandStats, publishedCommandApplied);
             int applyMs = (int)((FrameBudget.Now - start) * 1000 / System.Diagnostics.Stopwatch.Frequency);
 
             nal?.OnCommandsApplied(CommandStats, applyMs, pendingBefore, Commands.Count);
 
             ExtraUpdate();
         }
+
+        private void OnPublishedCommandApplied(WorldCommand command) => NotifyWorldEdit(command.Pos);
 
         public UnityAction<long> onUpdate;
 
