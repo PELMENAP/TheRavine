@@ -32,6 +32,8 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             "RenderPipeline" = "UniversalPipeline"
         }
 
+        Cull Back
+
         HLSLINCLUDE
         #pragma target 4.5
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -107,7 +109,6 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
 
-            Cull Off
             ZWrite On
             ZTest LEqual
 
@@ -179,7 +180,6 @@ Shader "The Ravine/Terrain/RavineBackdrop"
 
             ZWrite On
             ColorMask R
-            Cull Off
 
             HLSLPROGRAM
             #pragma vertex DepthVert
@@ -213,7 +213,6 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             Tags { "LightMode" = "DepthNormals" }
 
             ZWrite On
-            Cull Off
 
             HLSLPROGRAM
             #pragma vertex DepthNormalsVert

@@ -95,7 +95,11 @@ namespace TheRavine.Generator.EndlessGenerators
             var mesh = new Mesh { name = "RavineBackdrop" };
             mesh.indexFormat = vertices.Length > ushort.MaxValue ? IndexFormat.UInt32 : IndexFormat.UInt16;
             mesh.SetVertices(vertices);
+            mesh.subMeshCount = 2;
             mesh.SetIndices(indices, MeshTopology.Triangles, 0, false);
+            for (int i = 0; i < indices.Length; i += 3)
+                (indices[i + 1], indices[i + 2]) = (indices[i + 2], indices[i + 1]);
+            mesh.SetIndices(indices, MeshTopology.Triangles, 1, false);
             mesh.bounds = new Bounds(Vector3.zero, new Vector3(2f * reachX, 1e5f, 2f * end));
             mesh.UploadMeshData(true);
             return mesh;
@@ -123,7 +127,7 @@ namespace TheRavine.Generator.EndlessGenerators
             }
 
             for (int s = 0; s < sides.Length; s++)
-                Graphics.RenderMesh(in sides[s], mesh, 0, matrix);
+                Graphics.RenderMesh(in sides[s], mesh, s, matrix);
         }
 
         public void OnChunkDirty(long chunkKey) { }
