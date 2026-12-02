@@ -437,7 +437,7 @@ public partial class EntityManager : MonoBehaviour
         _capacity = maxPopulation + math.max(0, SimulationRules.Active.PredatorCount);
         ContextSlabs.Reserve(_capacity);
         _motion = new MotionSystem(_capacity);
-        ServiceLocator.Register(_motion);
+        ServiceLocator.Register(_motion, disposeOnClear: false);
         _instincts = new InstinctSystem(_capacity);
         _survey    = new SurveySystem(_capacity);
         _boids     = new BoidSystem(_capacity);
@@ -446,29 +446,29 @@ public partial class EntityManager : MonoBehaviour
         SkillAtlas.Bind(skillAtlas);
         _skills      = new SkillGraphStore(_capacity, SkillAtlas.Active.Count);
         _skillSolver = new SkillGraphSolver();
-        ServiceLocator.Register(_skills);
+        ServiceLocator.Register(_skills, disposeOnClear: false);
         _speech     = new SpeechBus(_capacity, _entities);
         SpeechMetrics.Reset();
         TheRavine.EntityControl.Virology.VirologyEvents.Reset();
-        ServiceLocator.Register(_thresholds);
-        ServiceLocator.Register(_speech);
+        ServiceLocator.Register(_thresholds, disposeOnClear: false);
+        ServiceLocator.Register(_speech, disposeOnClear: false);
         _noveltyProgress = new NoveltyProgressSystem(_capacity);
-        ServiceLocator.Register(_noveltyProgress);
+        ServiceLocator.Register(_noveltyProgress, disposeOnClear: false);
         if (SimulationRules.Active.SimulationLogEnabled && SimulationRules.Active.BehaviourDescriptorsEnabled)
         {
             _descriptors = new BehaviourDescriptorLog(_capacity);
-            ServiceLocator.Register(_descriptors);
+            ServiceLocator.Register(_descriptors, disposeOnClear: false);
         }
         if (SimulationRules.Active.SimulationLogEnabled) _canvas = new ColonyCanvas();
         if (SimulationRules.Active.SimulationLogEnabled && SimulationRules.Active.MotifTopK > 0)
         {
             _motifs = new BehaviourMotifLog(_capacity, SimulationRules.Active.MotifTopK);
-            ServiceLocator.Register(_motifs);
+            ServiceLocator.Register(_motifs, disposeOnClear: false);
         }
         if (SimulationRules.Active.HelpLogEnabled)
         {
             _helpLog = new HelpLog(_capacity, SimulationRules.Active.HelpLogSize);
-            ServiceLocator.Register(_helpLog);
+            ServiceLocator.Register(_helpLog, disposeOnClear: false);
         }
         if (SimulationRules.Active.KnowledgeEnabled)
         {
@@ -479,13 +479,13 @@ public partial class EntityManager : MonoBehaviour
             gameObject.AddComponent<SpeechAudioPlayer>().Bind(_speech);
         if (speechLabels && FindFirstObjectByType<SpeechLabelFeed>() == null)
             gameObject.AddComponent<SpeechLabelFeed>().Bind(_speech);
-        ServiceLocator.Register(_grid);
+        ServiceLocator.Register(_grid, disposeOnClear: false);
         ServiceLocator.Register(_players);
         ServiceLocator.Register(_ledger);
         _warmth = new WarmthField(SimulationRules.Active.WarmthCellSize, SimulationRules.Active.WarmthBuckets);
         ServiceLocator.Register(_warmth);
         _colonies = new ColonyRegistry();
-        ServiceLocator.Register(_colonies);
+        ServiceLocator.Register(_colonies, disposeOnClear: false);
         if (SimulationRules.Active.SimulationLogEnabled)
         {
             var sim = SimulationRules.Active;
@@ -500,10 +500,10 @@ public partial class EntityManager : MonoBehaviour
         }
         _planner = new MovePlanner(_motion);
         _planner.BindColonies(_colonies);
-        ServiceLocator.Register(_planner);
+        ServiceLocator.Register(_planner, disposeOnClear: false);
         NeuralModelStorage.RegisterFactory(new SharedBrainSnapshotFactory());
         _infection = new InfectionCoordinator((uint)UnityEngine.Random.Range(1, int.MaxValue));
-        ServiceLocator.Register(_infection.Service);
+        ServiceLocator.Register(_infection.Service, disposeOnClear: false);
         _food       = new ColonyFood(maxFood, _ledger);
         _soilFeed   = new SoilShaderFeed();
     }
