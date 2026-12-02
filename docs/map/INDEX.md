@@ -12,9 +12,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core` | 18 | 1374 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 311 |
-| `Assets/Scripts/Core/Settings` | 5 | 929 |
+| `Assets/Scripts/Core/Settings` | 5 | 941 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 110 |
-| `Assets/Scripts/Core/Settings/WorldData` | 7 | 1203 |
+| `Assets/Scripts/Core/Settings/WorldData` | 7 | 1204 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 142 |
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Timer` | 4 | 271 |
@@ -118,7 +118,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Inventory/Extensions` | 2 | 181 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 96 | 17011 |
+| `Assets/Tests/EditMode` | 96 | 17014 |
 
 ## Assemblies
 
@@ -343,8 +343,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | LightningViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/LightningView.cs` | 11 |
 | LineageRecord | struct | `Assets/Scripts/EntitySystem/AI/Lineage/LineageStore.cs` | 4 |
 | LiteralNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 17 |
-| LocalPlayerProfile | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 450 |
-| LocalProfileStatus | enum | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 448 |
+| LocalPlayerProfile | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 451 |
+| LocalProfileStatus | enum | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 449 |
 | LogNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 95 |
 | LSTMMemory | class | `Assets/Scripts/EntitySystem/AI/LSTM/LSTMMemoryStorage.cs` | 5 |
 | LtcMode | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/LtcNeuron.cs` | 4 |

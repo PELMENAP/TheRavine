@@ -147,19 +147,25 @@ namespace TheRavine.Base
                 return false;
             }
 
+            if (profileSessions?.HasActiveSessions == true)
+            {
+                logger.LogWarning("[WorldRegistry] Cannot change worlds while player profiles are attached");
+                return false;
+            }
+
             if ((hasUnsavedChanges || populationProvider != null || profileSessions != null || checkpointGate.CurrentCount == 0) && !await SaveCurrentWorldAsync()) return false;
 
             await checkpointGate.WaitAsync();
             try
             {
-                if (disposed || !AvailableWorlds.Contains(worldId)) return false;
+                if (disposed || !AvailableWorlds.Contains(worldId) || profileSessions?.HasActiveSessions == true) return false;
                 isLoading.Value = true;
                 var (state, config) = await storage.LoadFullAsync(worldId);
                 if (disposed) return false;
                 var population = PopulationRepository.Load(worldId, state.seed, config.createdTime);
                 if (population != null) checkPopulation?.Invoke(population);
                 if (state.EnsureWorldIdentity(worldId)) await storage.SaveFullAsync(worldId, state, config);
-                if (disposed) return false;
+                if (disposed || profileSessions?.HasActiveSessions == true) return false;
                 LastLoadError = null;
                 LoadedPopulation = population;
                 populationProvider = null;
@@ -194,13 +200,19 @@ namespace TheRavine.Base
         {
             if (!HasLoadedWorld) return true;
 
+            if (profileSessions?.HasActiveSessions == true)
+            {
+                logger.LogWarning("[WorldRegistry] Cannot change worlds while player profiles are attached");
+                return false;
+            }
+
             if ((hasUnsavedChanges || populationProvider != null || profileSessions != null || checkpointGate.CurrentCount == 0) && !await SaveCurrentWorldAsync()) return false;
 
             var unloading = currentState;
             await checkpointGate.WaitAsync();
             try
             {
-                if (disposed || !ReferenceEquals(currentState, unloading)) return false;
+                if (disposed || !ReferenceEquals(currentState, unloading) || profileSessions?.HasActiveSessions == true) return false;
                 populationProvider = null;
                 LoadedPopulation = null;
                 currentState = null;

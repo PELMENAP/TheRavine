@@ -322,6 +322,9 @@ public class PopulationCheckpointTests
             var sessions = registry.ProfilesForCurrentWorld();
             Assert.AreSame(sessions, registry.ProfilesForCurrentWorld());
             Assert.IsTrue(sessions.TryIssue(1, out var profile, out byte[] token));
+            Assert.IsFalse(await registry.LoadWorldAsync(other));
+            Assert.IsFalse(await registry.UnloadWorldAsync());
+            Assert.AreSame(sessions, registry.ProfilesForCurrentWorld());
             profile.Inventory = new[] { new SerializableInventorySlot { title = "stone", amount = 3, isEmpty = false } };
             Assert.IsTrue(sessions.DeferSaveAndDetach(1));
             Assert.IsTrue(await registry.LoadWorldAsync(other));

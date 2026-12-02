@@ -24,11 +24,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | 571 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 537 |
-| `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 534 |
+| `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 535 |
+| `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 511 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
-| `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 506 |
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
@@ -890,25 +890,51 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 319 PathOf
   - 321 Hash
   - 327 Valid
-- 350–446 class PlayerProfileSessions
+- 350–447 class PlayerProfileSessions
   - 357 PlayerProfileSessions
-  - 361 TryAttach
-  - 373 TryAttachProof
-  - 385 TryIssue
-  - 396 TryGet
-  - 398 Save
-  - 405 SaveAndDetach
-  - 411 DeferSaveAndDetach
-  - 418 FlushPendingSaves
-  - 424 FlushPending
-  - 439 Detach
-- 448–448 enum LocalProfileStatus
-- 450–533 class LocalPlayerProfile
-  - 454 Load
-  - 488 LoadForWorld
-  - 495 CompleteMigration
-  - 513 Save
-  - 532 Key
+  - 362 TryAttach
+  - 374 TryAttachProof
+  - 386 TryIssue
+  - 397 TryGet
+  - 399 Save
+  - 406 SaveAndDetach
+  - 412 DeferSaveAndDetach
+  - 419 FlushPendingSaves
+  - 425 FlushPending
+  - 440 Detach
+- 449–449 enum LocalProfileStatus
+- 451–534 class LocalPlayerProfile
+  - 455 Load
+  - 489 LoadForWorld
+  - 496 CompleteMigration
+  - 514 Save
+  - 533 Key
+
+## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
+
+- 13–517 class WorldRegistry
+  - 47 ReportLoadError
+  - 53 WorldRegistry
+  - 73 IsValidWorldName
+  - 85 CreateWorldAsync
+  - 136 LoadWorldAsync
+  - 199 UnloadWorldAsync
+  - 233 DeleteWorldAsync
+  - 272 RenameWorldAsync
+  - 364 GetWorldDirectory
+  - 366 TryGetSafeWorldDirectory
+  - 382 DeleteDirectoryIfExists
+  - 387 MoveDirectoryIfExists
+  - 394 GetCurrentWorldId
+  - 396 ProfilesForCurrentWorld
+  - 405 GetCurrentState
+  - 413 GetCurrentConfig
+  - 421 UpdateState
+  - 434 UpdateConfig
+  - 449 LoadWorldDataAsync
+  - 454 ExistsAsync
+  - 459 RefreshWorldListAsync
+  - 506 Dispose
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 
@@ -990,30 +1016,4 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 426 AccumulateCopy
   - 453 AccumulateAndClear
   - 487 ClearGrad
-
-## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
-
-- 13–505 class WorldRegistry
-  - 47 ReportLoadError
-  - 53 WorldRegistry
-  - 73 IsValidWorldName
-  - 85 CreateWorldAsync
-  - 136 LoadWorldAsync
-  - 193 UnloadWorldAsync
-  - 221 DeleteWorldAsync
-  - 260 RenameWorldAsync
-  - 352 GetWorldDirectory
-  - 354 TryGetSafeWorldDirectory
-  - 370 DeleteDirectoryIfExists
-  - 375 MoveDirectoryIfExists
-  - 382 GetCurrentWorldId
-  - 384 ProfilesForCurrentWorld
-  - 393 GetCurrentState
-  - 401 GetCurrentConfig
-  - 409 UpdateState
-  - 422 UpdateConfig
-  - 437 LoadWorldDataAsync
-  - 442 ExistsAsync
-  - 447 RefreshWorldListAsync
-  - 494 Dispose
 

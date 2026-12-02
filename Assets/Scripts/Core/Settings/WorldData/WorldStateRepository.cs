@@ -357,6 +357,7 @@ namespace TheRavine.Base
         public PlayerProfileSessions(PlayerProfileStore store) => _store = store ?? throw new ArgumentNullException(nameof(store));
 
         public bool HasProfiles => _store.HasProfiles;
+        public bool HasActiveSessions => _sessions.Count != 0;
 
         public bool TryAttach(ulong client, Guid id, byte[] token, out PlayerProfileData profile)
         {
