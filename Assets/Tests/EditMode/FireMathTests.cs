@@ -114,6 +114,34 @@ public class FireMathTests
         Assert.Greater(FireMath.QuenchNeed(r.maxSize, r) / (0.5f * step), 60f);
     }
     [Test]
+    public void SnapshotKeepsExistingFireWhenBurningLimitIsReduced()
+    {
+        var go = new GameObject("fire limit snapshot test");
+        var map = go.AddComponent<MapGenerator>();
+        var rules = Rules();
+        rules.maxBurning = 1;
+        var fire = new FireEvent(null, map, null, rules);
+        try
+        {
+            long chunk = Position2Int.Pack(0, 0);
+            var cells = new[]
+            {
+                new FireSnapshotCell { Cell = Position2Int.Pack(4, 5), Left = 3f, Total = 6f, Size = 1f },
+                new FireSnapshotCell { Cell = Position2Int.Pack(5, 5), Left = 4f, Total = 6f, Size = 1f }
+            };
+            Assert.IsTrue(fire.ApplyChunkSnapshot(chunk, 1, cells, cells.Length));
+            Assert.AreEqual(2, fire.BurningCount);
+            Assert.IsTrue(fire.ApplyChunkSnapshot(chunk, 2, cells, 0));
+            Assert.AreEqual(0, fire.BurningCount);
+        }
+        finally
+        {
+            fire.Dispose();
+            Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
     public void SnapshotReplacesOnlyItsChunkAndRejectsLateOrInvalidData()
     {
         var go = new GameObject("fire snapshot test");

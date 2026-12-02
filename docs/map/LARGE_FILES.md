@@ -21,9 +21,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 644 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 635 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 621 |
-| `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | 565 |
+| `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | 571 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 542 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 537 |
 | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 525 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 511 |
@@ -769,7 +769,7 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 144 Flush
   - 157 TryGetCenter
   - 170 SlotOf
-- 188–566 class FireSnapshotStream
+- 188–572 class FireSnapshotStream
   - 231 FireSnapshotStream
   - 238 Tick
   - 282 OnChunkLoaded
@@ -781,9 +781,9 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 361 SubscriptionReach
   - 364 OnRequest
   - 405 BuildIndex
-  - 421 SendChanges
-  - 439 SendSnapshot
-  - 473 OnSnapshot
+  - 426 SendChanges
+  - 444 SendSnapshot
+  - 478 OnSnapshot
 
 ## `Assets/Tests/EditMode/SkillGraphTests.cs`
 
@@ -829,7 +829,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 - 11–18 struct FireCell
 - 20–26 struct FireSnapshotCell
-- 28–541 class FireEvent
+- 28–536 class FireEvent
   - 65 FireEvent
   - 95 AttachView
   - 97 SizeOf
@@ -848,18 +848,18 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 289 CopyChunkSnapshot
   - 303 HasSnapshotRevision
   - 306 ApplyChunkSnapshot
-  - 343 ResetSnapshots
-  - 352 UnloadSnapshot
-  - 367 RemoveReplica
-  - 378 Spread
-  - 412 HeatDamageAt
-  - 437 TryFindNearestBurning
-  - 451 FindNearestBurningDense
-  - 487 FindNearestBurning
-  - 518 CellOf
-  - 521 CellCenter
-  - 525 Render
-  - 527 Dispose
+  - 338 ResetSnapshots
+  - 347 UnloadSnapshot
+  - 362 RemoveReplica
+  - 373 Spread
+  - 407 HeatDamageAt
+  - 432 TryFindNearestBurning
+  - 446 FindNearestBurningDense
+  - 482 FindNearestBurning
+  - 513 CellOf
+  - 516 CellCenter
+  - 520 Render
+  - 522 Dispose
 
 ## `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs`
 

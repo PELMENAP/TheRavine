@@ -306,7 +306,7 @@ namespace TheRavine.Generator
         public bool ApplyChunkSnapshot(long chunk, ulong revision, FireSnapshotCell[] cells, int count)
         {
             if (_disposed || cells == null || count < 0 || count > cells.Length ||
-                count > _rules.maxBurning || count > ChunkData.TotalCells) return false;
+                count > ChunkData.TotalCells) return false;
             if (_receivedRevisions.TryGetValue(chunk, out ulong previous) && revision <= previous) return false;
 
             _snapshotCells.Clear();
@@ -317,11 +317,6 @@ namespace TheRavine.Generator
                     !math.isfinite(cell.Left) || !math.isfinite(cell.Total) || !math.isfinite(cell.Size) ||
                     cell.Left <= 0f || cell.Total < cell.Left || cell.Size <= 0f) return false;
             }
-
-            int oldCount = 0;
-            for (int i = 0; i < _cells.Length; i++)
-                if (ChunkOf(_cells[i]) == chunk) oldCount++;
-            if (_cells.Length - oldCount + count > _rules.maxBurning) return false;
 
             for (int i = _cells.Length - 1; i >= 0; i--)
             {

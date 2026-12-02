@@ -405,6 +405,11 @@ public sealed class FireSnapshotStream : IDisposable
     private void BuildIndex()
     {
         if (_indexedRevision == _fire.SnapshotRevision) return;
+        if (_entries.Length < _fire.BurningCount)
+        {
+            Array.Resize(ref _entries, _fire.BurningCount);
+            Array.Resize(ref _next, _entries.Length);
+        }
         _heads.Clear();
         int count = _fire.CopyAllSnapshots(_entries);
         if (count < 0) return;
@@ -482,9 +487,10 @@ public sealed class FireSnapshotStream : IDisposable
         int total = BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(24, 4));
         int offset = BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(28, 4));
         int count = BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(32, 4));
-        if (!_map.HasChunk(chunk) || !_subscriptions.TryGetValue(chunk, out ulong expected) || token != expected || total < 0 || total > _incoming.Length || offset < 0 || count < 0 ||
+        if (!_map.HasChunk(chunk) || !_subscriptions.TryGetValue(chunk, out ulong expected) || token != expected || total < 0 || total > ChunkData.TotalCells || offset < 0 || count < 0 ||
             count > EntriesPerPacket || offset > total || count > total - offset || length != HeaderSize + count * EntrySize ||
             (total > 0 && count == 0)) return;
+        if (_incoming.Length < total) Array.Resize(ref _incoming, total);
         if (offset == 0)
         {
             _incomingChunk = chunk;
