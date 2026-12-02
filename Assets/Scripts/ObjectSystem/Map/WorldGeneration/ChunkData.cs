@@ -429,6 +429,7 @@ namespace TheRavine.Generator
         public int LevelsAt(int anchorIdx) => TryGetBuilding(anchorIdx, out BuildingVolume volume) ? volume.Levels : 1;
 
         internal void MarkPersisted() { SavedVersion = Version; EcologyDirty = false; }
+        internal void MarkPersistedAt(int version) { if (version - SavedVersion > 0) SavedVersion = version; }
 
         internal void CommitRestore(byte detailLevel)
         {

@@ -57,7 +57,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - Storage layer: `IAsyncPersistentStorage` in `Assets/Scripts/Core/Storage/IAsyncPersistentStorage.cs`.
 - Default implementation: `EncryptedPlayerPrefsStorage` (AES-CBC + MemoryPack); `EncryptionUtility` is obfuscation, not security.
 - Repository layer: `IFileManager` in `Assets/Scripts/Core/Storage/IFileManager.cs`.
-- `WorldRegistry` serializes checkpoint requests from autosave, explicit save, pause and orderly scene exit. Before-save hooks bind to the loaded world session.
+- `WorldRegistry` serializes checkpoint requests (autosave, save, pause, scene exit); chunk and `population.bin` files are written on a worker. Before-save hooks bind to the loaded world session.
 - A population provider captures on the main thread before chunk flush. Population publication follows successful player, codex, configuration and chunk saves.
 - `PopulationRepository` stores version 4 in `worlds/{worldId}/population.bin` and reads versions 1–3 (records without stress, help log, or mate and compatibility loci).
   Seed and world creation time bind the file across renames.

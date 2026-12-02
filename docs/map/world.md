@@ -113,7 +113,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 
 ## Saving
 
-- `ChunkStore` writes chunks with `ChunkData.NeedsSave` to `worlds/{worldId}/chunks/` during world checkpoints, on eviction and on leaving the scene; a remote client never persists.
+- `ChunkStore` stores `NeedsSave` chunks in `worlds/{worldId}/chunks/`: a checkpoint serializes in one frame, writes on a worker; eviction and scene exit write inline. A replica never persists.
 - On generation the file is applied on top of the procedural result (`TryRestore`).
 - Before a population checkpoint, held fuel returns to its source cell. A blocked placement leaves it with the agent and fails the save.
 - Fuel pickup and settlement modify the same chunk. A failed write leaves the chunk dirty for retry and keeps the previous population file available.

@@ -33,6 +33,9 @@ namespace TheRavine.Generator
         private long _objectTick;
         private bool _hasClocks;
         private ChunkEcology _ecology;
+        private readonly object _ioGate = new();
+        private readonly HashSet<long> _inFlight = new();
+        private readonly HashSet<long> _superseded = new();
 
         private ChunkStore(string directory, int seed, RavineProfile ravine)
         {
@@ -66,63 +69,115 @@ namespace TheRavine.Generator
             Directory.CreateDirectory(_directory);
         }
 
+        public readonly struct Capture
+        {
+            public readonly long Key;
+            public readonly byte[] Data;
+
+            public Capture(long key, byte[] data)
+            {
+                Key = key;
+                Data = data;
+            }
+        }
+
         public bool TrySave(long chunkKey, ChunkData chunk)
         {
-            string path = PathOf(chunkKey);
-
-            try
+            byte[] data = Serialize(chunkKey, chunk);
+            lock (_ioGate)
             {
-                AtomicFile.Write(path, stream =>
+                try
                 {
-                    using var writer = new BinaryWriter(stream, Encoding.UTF8, true);
-                    writer.Write(Magic);
-                    writer.Write(Format);
-                    writer.Write(_seed);
-                    writer.Write(chunkKey);
-                    writer.Write(chunk.DetailLevel);
-                    writer.Write(chunk.ErosionEpoch);
-                    writer.Write(chunk.LastTick);
-                    writer.Write(chunk.ObjectTick);
-                    writer.Write(chunk.Objects.Length);
-
-                    for (int i = 0; i < chunk.Objects.Length; i++)
-                        WriteObject(writer, chunk, chunk.Objects[i]);
-
-                    var edits = chunk.HeightEdits.GetKeyValueArrays(Allocator.Temp);
-                    writer.Write(edits.Length);
-                    for (int i = 0; i < edits.Length; i++)
-                    {
-                        writer.Write(edits.Keys[i]);
-                        writer.Write(edits.Values[i]);
-                    }
-                    edits.Dispose();
-                    var ecology = chunk.Ecology;
-                    writer.Write(ecology?.Fertility ?? -1f);
-                    writer.Write(ecology?.Depletion ?? 0f);
-                    writer.Write(ecology?.SoilEnergy ?? 0f);
-                    int corpses = ecology?.Corpses.Count ?? 0;
-                    writer.Write(corpses);
-                    for (int i = 0; i < corpses; i++)
-                    {
-                        var corpse = ecology.Corpses[i];
-                        writer.Write(corpse.Cell);
-                        writer.Write(corpse.Energy);
-                        writer.Write(corpse.TabooColony);
-                        writer.Write(corpse.StrainId);
-                        writer.Write(corpse.LineageId);
-                        int count = corpse.Codons?.Length ?? 0;
-                        writer.Write(count);
-                        for (int j = 0; j < count; j++) writer.Write(corpse.Codons[j]);
-                    }
-                });
-
-                return true;
+                    AtomicFile.WriteAllBytes(PathOf(chunkKey), data);
+                }
+                catch (IOException e)
+                {
+                    RavineLog.Warning($"[ChunkStore] Save failed for chunk {chunkKey}: {e.Message}");
+                    return false;
+                }
+                if (_inFlight.Contains(chunkKey)) _superseded.Add(chunkKey);
             }
-            catch (IOException e)
+            return true;
+        }
+
+        public void BeginWrites(List<Capture> captures)
+        {
+            lock (_ioGate)
             {
-                RavineLog.Warning($"[ChunkStore] Save failed for chunk {chunkKey}: {e.Message}");
-                return false;
+                for (int i = 0; i < captures.Count; i++)
+                {
+                    _inFlight.Add(captures[i].Key);
+                    _superseded.Remove(captures[i].Key);
+                }
             }
+        }
+
+        public void WriteCaptured(List<Capture> captures, List<long> failed)
+        {
+            for (int i = 0; i < captures.Count; i++)
+            {
+                Capture capture = captures[i];
+                lock (_ioGate)
+                {
+                    try
+                    {
+                        if (!_superseded.Remove(capture.Key)) AtomicFile.WriteAllBytes(PathOf(capture.Key), capture.Data);
+                    }
+                    catch (IOException)
+                    {
+                        failed.Add(capture.Key);
+                    }
+                    _inFlight.Remove(capture.Key);
+                }
+            }
+        }
+
+        public byte[] Serialize(long chunkKey, ChunkData chunk)
+        {
+            using var stream = new MemoryStream(1024);
+            using (var writer = new BinaryWriter(stream, Encoding.UTF8, true))
+            {
+                writer.Write(Magic);
+                writer.Write(Format);
+                writer.Write(_seed);
+                writer.Write(chunkKey);
+                writer.Write(chunk.DetailLevel);
+                writer.Write(chunk.ErosionEpoch);
+                writer.Write(chunk.LastTick);
+                writer.Write(chunk.ObjectTick);
+                writer.Write(chunk.Objects.Length);
+
+                for (int i = 0; i < chunk.Objects.Length; i++)
+                    WriteObject(writer, chunk, chunk.Objects[i]);
+
+                var edits = chunk.HeightEdits.GetKeyValueArrays(Allocator.Temp);
+                writer.Write(edits.Length);
+                for (int i = 0; i < edits.Length; i++)
+                {
+                    writer.Write(edits.Keys[i]);
+                    writer.Write(edits.Values[i]);
+                }
+                edits.Dispose();
+                var ecology = chunk.Ecology;
+                writer.Write(ecology?.Fertility ?? -1f);
+                writer.Write(ecology?.Depletion ?? 0f);
+                writer.Write(ecology?.SoilEnergy ?? 0f);
+                int corpses = ecology?.Corpses.Count ?? 0;
+                writer.Write(corpses);
+                for (int i = 0; i < corpses; i++)
+                {
+                    var corpse = ecology.Corpses[i];
+                    writer.Write(corpse.Cell);
+                    writer.Write(corpse.Energy);
+                    writer.Write(corpse.TabooColony);
+                    writer.Write(corpse.StrainId);
+                    writer.Write(corpse.LineageId);
+                    int count = corpse.Codons?.Length ?? 0;
+                    writer.Write(count);
+                    for (int j = 0; j < count; j++) writer.Write(corpse.Codons[j]);
+                }
+            }
+            return stream.ToArray();
         }
 
         public int PeekErosionEpoch(long chunkKey)

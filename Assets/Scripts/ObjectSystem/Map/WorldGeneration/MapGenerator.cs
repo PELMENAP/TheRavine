@@ -182,7 +182,7 @@ namespace TheRavine.Generator
             BindFirstPlayer();
 
             if (chunkStore != null && ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave))
-                autosaveSubscription = autosave.SubscribeBeforeSave(() => SaveModifiedChunks(true));
+                autosaveSubscription = autosave.SubscribeBeforeSave(CheckpointChunksAsync);
 
             Commands = new WorldCommandBuffer(256);
             Collision?.Dispose();

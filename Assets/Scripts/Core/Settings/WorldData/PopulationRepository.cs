@@ -37,9 +37,13 @@ namespace TheRavine.Base
             catch (DirectoryNotFoundException) { return null; }
         }
 
-        public static void Save(string world, PopulationSnapshot snapshot, int seed, long created)
+        public static string PathOf(string world) => FilePath(world);
+
+        public static void Save(string world, PopulationSnapshot snapshot, int seed, long created) =>
+            SaveTo(FilePath(world), snapshot, seed, created);
+
+        public static void SaveTo(string path, PopulationSnapshot snapshot, int seed, long created)
         {
-            string path = FilePath(world);
             snapshot.Validate(seed, created);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             AtomicFile.Write(path, stream => Write(stream, snapshot));
