@@ -302,6 +302,7 @@ public sealed partial class SimulationRules
         public readonly float StoreFoodReward;
         public readonly float WinterThreshold;
         public readonly float PreWinterFraction;
+        public readonly float SpringThawFraction;
         public readonly float PreWinterHarvestBias;
         public readonly float PreWinterWorkerStimulus;
         public readonly float WinterGrowthMul;
@@ -974,6 +975,7 @@ public sealed partial class SimulationRules
             StoreFoodReward = r.storeFoodReward;
             WinterThreshold = r.winterThreshold;
             PreWinterFraction = r.preWinterFraction;
+            SpringThawFraction = r.springThawFraction;
             PreWinterHarvestBias = r.preWinterHarvestBias;
             PreWinterWorkerStimulus = r.preWinterWorkerStimulus;
             WinterGrowthMul = r.winterGrowthMul;

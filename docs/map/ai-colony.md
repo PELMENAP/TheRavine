@@ -64,7 +64,7 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 - `ColonyPoiBoard`: shared points of interest; `Offer` merges, `ReportEmpty` lowers `EnergyEma` of a point within the merge radius and never creates one.
   `ColonyStats`: counters per colony.
   `EnergyLedger`: energy flows of the world.
-- `SeasonClock`: season value and winter test from `SimulationRules.Frame`.
+- `SeasonClock`: season value and winter test from `SimulationRules.Frame`; `WinterApproach` feeds agents, `WinterTint` (smooth both ways) feeds the grass shader.
 - `CasteThresholdSystem` (`Assets/Scripts/EntitySystem/AI/Caste/CasteThresholdSystem.cs`): per-agent caste thresholds, SoA.
 - `ColonyFood`: food regrowth and corpses. `EvolutionService`: fitness statistics, partner selection, crossover.
 - `InfectionCoordinator`: wrapper over `InfectionService`; see `docs/map/virology.md`.

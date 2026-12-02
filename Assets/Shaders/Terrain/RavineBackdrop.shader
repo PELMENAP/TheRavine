@@ -17,6 +17,11 @@ Shader "The Ravine/Terrain/RavineBackdrop"
         [Header(Silhouette)]
         _NoiseScale ("Noise Scale", Float) = 0.002
         _NoiseHeight ("Noise Height", Float) = 120
+        _ValleyNoise ("Valley Floor Noise", Range(0, 1)) = 0
+
+        [Header(Night)]
+        _NightAmbient ("Night Ambient", Range(0, 1)) = 0.03
+        _NightHaze ("Night Haze", Range(0, 1)) = 0.02
 
         [Header(Distance)]
         _PullStart ("Pull Start (fraction of far plane)", Range(0.5, 0.99)) = 0.9
@@ -51,6 +56,9 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             float4 _RockColor;
             float _NoiseScale;
             float _NoiseHeight;
+            float _ValleyNoise;
+            float _NightAmbient;
+            float _NightHaze;
             float _PullStart;
             float _PullLimit;
         CBUFFER_END
@@ -71,7 +79,7 @@ Shader "The Ravine/Terrain/RavineBackdrop"
         {
             float2 p = xz * _NoiseScale;
             float n = TerrainValueNoise(p) * 0.65 + TerrainValueNoise(p * 2.9) * 0.35;
-            return RavineElevation(xz.y) + n * _NoiseHeight;
+            return RavineElevation(xz.y) + n * _NoiseHeight * lerp(_ValleyNoise, 1.0, RavineBlend(xz.y));
         }
 
         void BackdropVertex(BackdropAttributes input, out float3 groundWS, out float3 normalWS, out float3 drawnWS, out float trueDistance)
@@ -163,11 +171,11 @@ Shader "The Ravine/Terrain/RavineBackdrop"
                 Light mainLight = GetMainLight();
                 float day = 1.0 - saturate(_WorldNightBlend);
                 float3 lighting = mainLight.color * saturate(dot(normalWS, mainLight.direction)) * day
-                    + SampleSH(normalWS) * lerp(0.18, 1.0, day);
+                    + SampleSH(normalWS) * lerp(_NightAmbient, 1.0, day * day);
                 float3 color = albedo * lighting;
 
                 float haze = 1.0 - exp(-_BackdropHaze * input.trueDistance);
-                color = lerp(color, unity_FogColor.rgb * lerp(0.06, 1.0, day), haze);
+                color = lerp(color, unity_FogColor.rgb * lerp(_NightHaze, 1.0, day * day), haze);
                 return half4(color, 1.0);
             }
             ENDHLSL

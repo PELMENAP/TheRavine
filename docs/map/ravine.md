@@ -33,10 +33,10 @@ Tests: `Assets/Tests/EditMode/RavineProfileTests.cs`, `Assets/Tests/EditMode/Chu
 - Created by `MapGenerator` as `endless[4]` with terrain on and a non-flat profile: `ravineBackdropMaterial`, else `ravineBackdropShader` + terrain material properties.
 - One static grid mesh for one side (|z| from 0 to the plateau strip), drawn twice by `Graphics.RenderMesh` with `_BackdropSide` ±1; columns follow `Camera.main` along x in steps of `backdropCell`.
 - The mirrored side uses a submesh with reversed triangle winding. All passes cull back faces so the underside cannot cover the sky.
-- The vertex shader takes height from `RavineElevation` plus value noise. It writes depth near the far plane, behind streamed terrain.
+- The vertex shader takes height from `RavineElevation` plus noise scaled by `_ValleyNoise` (flat) on the floor, 1 on the plateau. It writes depth near the far plane, behind streamed terrain.
 - The backdrop also covers missing pixels during terrain LOD changes or when the camera wedge is rebuilding.
 - A vertex beyond `_PullStart` of the far plane is pulled along its view ray toward `_PullLimit`; the far plane is not changed. No shadows; no chunk data.
-- Haze: `1 - exp(-backdropHazeDensity * true distance)` toward `unity_FogColor`. The skybox night blend darkens walls and haze. See `Ravine Backdrop` in `ChunkGenerationSettings`.
+- Haze: `1 - exp(-backdropHazeDensity * true distance)` toward `unity_FogColor`. Night blend darkens them to `_NightAmbient`, `_NightHaze`. See `Ravine Backdrop` in `ChunkGenerationSettings`.
 - Steep terrain: `BiomeTerrainCommon.hlsl` samples far rock in a side projection above `_RockSideSlope`; the near path is triplanar.
 - Near and backdrop rock blend rotated, offset texture variants. Distant, minified projections use one sample.
 

@@ -30,7 +30,8 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 
 1. `MapGenerator.SetUp` creates `GlobalMapEvents` after `RandomTickService`; it registers `FireEvent` as a tick handler.
 2. `MapGenerator.Update` calls `GlobalMapEvents.Tick` after the random ticks: `Step` where `WorldAuthority.IsAuthority`, then `Render`.
-   With a season source set, `Tick` also publishes the shader globals `_Season` and `_WinterApproach` once per second of `SimulationClock`.
+   With a season source set, `Tick` also publishes the shader globals `_Season` and `_WinterTint` (`SeasonClock.WinterTint`, smooth both ways) once per second.
+   The grass shader turns `_WinterTint` into a per-place tint: patch noise, soil fertility and blade hash set when each place yellows.
 3. `GlobalMapEvents` adds `WeatherEvent` before `FireEvent`, so the fire step reads the weather of the same frame; no `WeatherEvent` when `rules.weather` is null.
 3. An object burns only if `ObjectInfo.ObjectCanBurn`. Its fire size is the height of its baked collision shape, else `FireRules.defaultSize`, clamped.
 4. A random tick on a burnable object ignites it with `ignitionChance` times the season factor times `1 - WetnessAt`; no fire in winter (`IMapSeason`).
@@ -106,7 +107,8 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 - Fair Weather Cover controls background coverage. Cloud Clumping favors broad shapes on the two lower layers. The upper cirrus layer uses the original long curved strands.
 - The cloud quads are drawn at the far depth (no depth output), so they show only over sky; their queue is before the backdrop, water and rain.
 - Noise comes from one tileable `R8` texture `_CloudNoise` (`CloudNoise.Create`), shared density code is `Assets/Shaders/Effects/CloudDensity.hlsl`.
-- Visible and baked low clouds share broad clumps, mild warping and dense storm cores. Screen derivatives choose the mip for each noise frequency.
+- Low layers are jittered cells (`CloudMass`): a cell holds one cloud or none, cover sets the share and size; noise only roughens edges.
+- The cloud weather window fades over a fifth of its side (`WeatherCloudWindowWeight`), so storm cores are not cut.
 - The two lower layers get volume from the sun-side taps: Beer absorption, powder, silver rim, dark thick cores and one view-parallax tap.
 - Rain and Shaft share a shader. An empty Shaft field uses Rain as its source. The Editor refreshes render copies during Play Mode.
 - `LightningView` builds each bolt on the CPU (midpoint displacement, 2 to 3 branches, fixed segment budget) into one `GraphicsBuffer`.

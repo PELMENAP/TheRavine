@@ -45,6 +45,9 @@ Shader "The Ravine/ChunkGrassShader"
         _WinterHue ("Winter Hue", Range(0, 1)) = 0.1
         _WinterHueStrength ("Winter Hue Strength", Range(0, 1)) = 0.8
         _WinterDesaturate ("Winter Desaturate", Range(0, 1)) = 0.25
+        _WinterSpread ("Winter Local Spread", Range(0, 0.9)) = 0.7
+        _WinterNoiseScale ("Winter Patch Scale", Float) = 0.03
+        _WinterFertilityRef ("Winter Fertility Reference", Float) = 1
     }
 
     SubShader
@@ -112,6 +115,9 @@ Shader "The Ravine/ChunkGrassShader"
             float _WinterHue;
             float _WinterHueStrength;
             float _WinterDesaturate;
+            float _WinterSpread;
+            float _WinterNoiseScale;
+            float _WinterFertilityRef;
         CBUFFER_END
 
         TEXTURE2D_ARRAY(_MainTex); SAMPLER(sampler_MainTex);  
@@ -123,7 +129,7 @@ Shader "The Ravine/ChunkGrassShader"
         StructuredBuffer<float4> _SoilBuffer;
         float4 _SoilOrigin;
         float _SoilEnabled;
-        float _WinterApproach;
+        float _WinterTint;
 
         TEXTURE2D(_GrassTrample); SAMPLER(sampler_GrassTrample);
         float4 _GrassTrampleWindow;
@@ -351,9 +357,26 @@ Shader "The Ravine/ChunkGrassShader"
             return color;
         }
 
-        float3 ApplyWinterColor(float3 color)
+        float WinterLocal(float2 xz, float4 soil)
         {
-            float w = saturate(_WinterApproach);
+            float w = saturate(_WinterTint);
+            UNITY_BRANCH
+            if (w <= 1e-4) return 0.0;
+
+            float fertile = lerp(0.5, saturate(soil.z / max(_WinterFertilityRef, 1e-3)), step(1e-4, soil.w));
+            float2 p = xz * _WinterNoiseScale;
+            float2 cell = floor(p);
+            float2 f = frac(p);
+            f = f * f * (3.0 - 2.0 * f);
+            float n = lerp(lerp(hash13(cell), hash13(cell + float2(1, 0)), f.x),
+                           lerp(hash13(cell + float2(0, 1)), hash13(cell + float2(1, 1)), f.x), f.y);
+            float blade = hash13(xz * 3.1 + 5.7);
+            float place = saturate(n * 0.55 + fertile * 0.3 + blade * 0.15);
+            return saturate((w - place * _WinterSpread) / max(1.0 - _WinterSpread, 0.05));
+        }
+
+        float3 ApplyWinterColor(float3 color, float w)
+        {
             UNITY_BRANCH
             if (w > 1e-4)
             {
@@ -411,6 +434,7 @@ Shader "The Ravine/ChunkGrassShader"
                 float3 instancePos : TEXCOORD6;
                 nointerpolation uint texIndex : TEXCOORD7;
                 float4 fogSoil : TEXCOORD8;
+                float winter : TEXCOORD9;
             };
 
             Varyings vert(Attributes input)
@@ -444,6 +468,7 @@ Shader "The Ravine/ChunkGrassShader"
                 
                 output.texIndex = GetTextureIndex(instance.position);
                 output.fogSoil = float4(ComputeFogFactor(output.positionCS.z), soil.x, soil.y, trample.x);
+                output.winter = WinterLocal(instance.position.xz, soil);
 
                 return output;
             }
@@ -461,7 +486,7 @@ Shader "The Ravine/ChunkGrassShader"
                 float4 finalColor = lerp(texColor, texColor * input.color, _InstanceColorBlend);
                 finalColor.rgb = ApplyHueVariation(finalColor.rgb, input.instancePos);
                 finalColor.rgb = ApplySoilColor(finalColor.rgb, input.fogSoil.y, input.fogSoil.z);
-                finalColor.rgb = ApplyWinterColor(finalColor.rgb);
+                finalColor.rgb = ApplyWinterColor(finalColor.rgb, input.winter);
                 finalColor.rgb *= 1.0 + _TrampleLighten * input.fogSoil.w;
 
                 float ao = lerp(1.0, 1.0 - _AmbientOcclusion, 1.0 - input.heightFactor);

@@ -23,6 +23,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float storeFoodReward = 0.5f;
     [SerializeField, FrameField] private float winterThreshold = 0.5f;
     [SerializeField, FrameField] private float preWinterFraction = 0.15f;
+    [SerializeField, FrameField] private float springThawFraction = 0.15f;
     [SerializeField, FrameField] private float preWinterHarvestBias = 1.5f;
     [SerializeField, FrameField] private float preWinterWorkerStimulus = 0.4f;
     [SerializeField, FrameField] private float winterGrowthMul = 0.3f;
@@ -107,6 +108,7 @@ public sealed partial class SimulationRules
     public float StoreFoodReward => storeFoodReward;
     public float WinterThreshold => winterThreshold;
     public float PreWinterFraction => preWinterFraction;
+    public float SpringThawFraction => springThawFraction;
     public float PreWinterHarvestBias => preWinterHarvestBias;
     public float PreWinterWorkerStimulus => preWinterWorkerStimulus;
     public float WinterGrowthMul => winterGrowthMul;

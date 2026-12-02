@@ -10,7 +10,7 @@ namespace TheRavine.Generator
         private IMapEvent[] _events = new IMapEvent[4];
         private int _count;
         private static readonly int SeasonId         = Shader.PropertyToID("_Season");
-        private static readonly int WinterApproachId = Shader.PropertyToID("_WinterApproach");
+        private static readonly int WinterTintId     = Shader.PropertyToID("_WinterTint");
         private const double SeasonPublishInterval = 1d;
 
         private readonly Camera[] _cameraBuffer = new Camera[8];
@@ -99,7 +99,7 @@ namespace TheRavine.Generator
             _nextSeasonPublish = now + SeasonPublishInterval;
 
             Shader.SetGlobalFloat(SeasonId, Season.Value(now));
-            Shader.SetGlobalFloat(WinterApproachId, Season.WinterApproach(now));
+            Shader.SetGlobalFloat(WinterTintId, Season.WinterTint(now));
         }
 
         public void Dispose()

@@ -57,7 +57,7 @@ Shader "Hidden/The Ravine/Weather/Cloud Shadow Bake"
             half4 frag(Varyings i) : SV_Target
             {
                 float2 xz = _BakeRect.xy + i.uv * _BakeRect.z;
-                float weatherCloud = SampleWeather(float3(xz.x, 0.0, xz.y)).cloud;
+                float weatherCloud = SampleWeatherCloud(float3(xz.x, 0.0, xz.y)).cloud;
                 float cover = CloudCover(_BakeParams.y, weatherCloud, 0.0);
                 float2 filter = CloudMipFilter(xz, 0.0);
                 float2 cloudXZ = CloudWarpedPosition(xz, CloudDrift(_BakeParams.x, _Scroll, 0.0), 0.0, filter);
