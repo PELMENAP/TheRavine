@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.Netcode;
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
@@ -30,6 +31,7 @@ namespace TheRavine.Inventory
         private WorldRegistry worldRegistry;
         private RavineLogger logger;
         private PlayerEntity player;
+        private EventBus playerEventBus;
         private WorldEditFeedback feedback;
         private UIInventorySlot[] uiSlots;
         private readonly List<PendingPlace> pendingPlaces = new();
@@ -95,22 +97,53 @@ namespace TheRavine.Inventory
             feedback = new WorldEditFeedback(generator);
             
 
-            PlayerEntity playerData = (PlayerEntity) ServiceLocator.Players.GetAllPlayers()[0];
-            player = playerData;
-            inventoryInputHandler.RegisterInput(playerData);
-
-    
-
-            uIDragger.SetUp(eventDrivenInventoryProxy, playerData.GetEntityComponent<MainComponent>(), playerData);
-
-
-            craftService.SetUp(infoManager, eventDrivenInventoryProxy, playerData);
-
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce += OnInventoryStateChanged;
-            
-            LoadInventoryDataAsync(playerData).Forget();
+            ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
+            ServiceLocator.Players.PlayerUnregistered += OnPlayerUnregistered;
+            NetworkManager network = NetworkManager.Singleton;
+            if (network != null && network.IsClient && ServiceLocator.Players.TryGetPlayerById(network.LocalClientId, out AEntity local))
+                OnPlayerRegistered(local);
 
             callback?.Invoke();
+        }
+
+        private void OnPlayerRegistered(AEntity candidate)
+        {
+            NetworkManager network = NetworkManager.Singleton;
+            if (player != null || network == null || !network.IsClient || candidate is not PlayerEntity local ||
+                local.IsDisposed || local.GetEntityComponent<MainComponent>()?.GetClientID() != network.LocalClientId) return;
+            player = local;
+            inventoryInputHandler.RegisterInput(local);
+            uIDragger.SetUp(eventDrivenInventoryProxy, local.GetEntityComponent<MainComponent>(), local);
+            craftService.SetUp(infoManager, eventDrivenInventoryProxy, local);
+            LoadInventoryDataAsync(local).Forget();
+        }
+
+        private void OnPlayerUnregistered(AEntity candidate)
+        {
+            if (!ReferenceEquals(player, candidate)) return;
+            UnbindPlayer();
+        }
+
+        private void UnbindPlayer()
+        {
+            if (player == null) return;
+            player = null;
+            if (playerEventBus != null)
+            {
+                playerEventBus.Unsubscribe<PlaceEvent>(PlaceObjectEvent);
+                playerEventBus.Unsubscribe<PickUpEvent>(PickUpEvent);
+                playerEventBus.Unsubscribe<PlaceResultEvent>(OnPlaceResult);
+                playerEventBus.Unsubscribe<PickUpResultEvent>(OnPickUpResult);
+                playerEventBus = null;
+            }
+            inventoryInputHandler.UnregisterInput();
+            uIDragger.BreakUp();
+            craftService.BreakUp();
+            pendingPickUps.Clear();
+            pendingPlaces.Clear();
+            pickUpReservation.Clear();
+            tester.SetDataFromSerializableList(Array.Empty<SerializableInventorySlot>());
         }
 
         private static void AddUniqueSlot(List<UIInventorySlot> list, UIInventorySlot slot)
@@ -122,7 +155,8 @@ namespace TheRavine.Inventory
         {
             try
             {
-                await UniTask.WaitUntil(() => playerData.ProfileInventoryReady, cancellationToken: destroyCancellationToken);
+                await UniTask.WaitUntil(() => !ReferenceEquals(player, playerData) || playerData.IsDisposed || playerData.ProfileInventoryReady, cancellationToken: destroyCancellationToken);
+                if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
                 if (playerData.IsRemoteOwner)
                 {
                     tester.SetDataFromSerializableList(playerData.ProfileInventory);
@@ -147,7 +181,8 @@ namespace TheRavine.Inventory
                     }
                 }
 
-                EventBus playerEventBus = playerData.GetEntityComponent<EventBusComponent>().EventBus;
+                if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
+                playerEventBus = playerData.GetEntityComponent<EventBusComponent>().EventBus;
                 playerEventBus.Subscribe<PlaceEvent>(PlaceObjectEvent);
                 playerEventBus.Subscribe<PickUpEvent>(PickUpEvent);
                 playerEventBus.Subscribe<PlaceResultEvent>(OnPlaceResult);
@@ -251,6 +286,7 @@ namespace TheRavine.Inventory
 
         private void OnInventoryStateChanged(object sender)
         {
+            if (player == null) return;
             craftService.OnInventoryCraftCheck(sender);
             SaveInventory();
         }
@@ -336,12 +372,9 @@ namespace TheRavine.Inventory
 
         public void BreakUp(ISetAble.Callback callback)
         {
-            inventoryInputHandler.UnregisterInput();
-            uIDragger.BreakUp();
-            craftService.BreakUp();
-            pendingPickUps.Clear();
-            pendingPlaces.Clear();
-            pickUpReservation.Clear();
+            ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
+            ServiceLocator.Players.PlayerUnregistered -= OnPlayerUnregistered;
+            UnbindPlayer();
             feedback?.Dispose();
             feedback = null;
 

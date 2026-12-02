@@ -7,6 +7,41 @@ public class ServiceContainerTests
 {
     private sealed class Probe { }
 
+    private sealed class PlayerProbe : TheRavine.EntityControl.AEntity
+    {
+        public PlayerProbe(ulong id) => AddComponentToEntity(new MainComponent("player", 0, id));
+        public override void Init() { }
+        public override void SetUp() { }
+        public override void UpdateEntityCycle() { }
+    }
+
+    [Test]
+    public void PlayerRegistrationUsesOwnerAndAllowsReplacementAfterDespawn()
+    {
+        var players = new PlayerContainer();
+        var host = new PlayerProbe(0);
+        var local = new PlayerProbe(7);
+        var replacement = new PlayerProbe(7);
+        int registered = 0, unregistered = 0;
+        players.PlayerRegistered += _ => registered++;
+        players.PlayerUnregistered += _ => unregistered++;
+        Assert.IsTrue(players.RegisterPlayer(host));
+        Assert.IsTrue(players.RegisterPlayer(local));
+        Assert.IsTrue(players.TryGetPlayerById(7, out var selected));
+        Assert.AreSame(local, selected);
+        Assert.IsFalse(players.RegisterPlayer(replacement));
+        Assert.IsTrue(players.UnregisterPlayer(local));
+        Assert.IsFalse(players.UnregisterPlayer(local));
+        Assert.IsTrue(players.RegisterPlayer(replacement));
+        Assert.AreSame(replacement, players.GetPlayerById(7));
+        Assert.AreSame(host, players.GetPlayerById(0));
+        Assert.AreEqual(3, registered);
+        Assert.AreEqual(1, unregistered);
+        host.Dispose();
+        local.Dispose();
+        replacement.Dispose();
+    }
+
     [Test]
     public void DuplicateRegistrationIsRejected()
     {

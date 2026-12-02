@@ -11,7 +11,7 @@ Files and lines of `.cs` directly in the folder.
 |---|---|---|
 | `Assets/Scripts/Core` | 18 | 1374 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
-| `Assets/Scripts/Core/ServiceLocator` | 3 | 311 |
+| `Assets/Scripts/Core/ServiceLocator` | 3 | 316 |
 | `Assets/Scripts/Core/Settings` | 5 | 941 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 110 |
 | `Assets/Scripts/Core/Settings/WorldData` | 7 | 1360 |
@@ -21,7 +21,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Utilities` | 10 | 1922 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 22 | 2712 |
-| `Assets/Scripts/EntitySystem` | 8 | 982 |
+| `Assets/Scripts/EntitySystem` | 8 | 1003 |
 | `Assets/Scripts/EntitySystem/AI` | 12 | 2711 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
@@ -53,7 +53,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Bot/BotBehavious` | 3 | 55 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 456 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 7 | 2102 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 7 | 2112 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 9 | 1032 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 116 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerBehaviours` | 3 | 79 |
@@ -65,7 +65,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/GameSceneManagerSystem` | 3 | 517 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 274 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 363 |
-| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 4 | 365 |
+| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 4 | 379 |
 | `Assets/Scripts/GameSceneManagerSystem/States` | 5 | 159 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 65 |
 | `Assets/Scripts/Model/BehavioursMap` | 5 | 324 |
@@ -85,7 +85,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 9 | 1824 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 836 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 2970 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 23 | 4421 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 23 | 4433 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 7 | 954 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 396 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1135 |
@@ -114,11 +114,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Test` | 5 | 781 |
 | `Assets/Scripts/UI` | 2 | 171 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
-| `Assets/Scripts/UI/Inventory` | 8 | 1364 |
+| `Assets/Scripts/UI/Inventory` | 8 | 1404 |
 | `Assets/Scripts/UI/Inventory/Extensions` | 2 | 181 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 96 | 17105 |
+| `Assets/Tests/EditMode` | 96 | 17140 |
 
 ## Assemblies
 

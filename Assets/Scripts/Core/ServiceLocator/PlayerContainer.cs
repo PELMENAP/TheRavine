@@ -18,6 +18,9 @@ public class PlayerContainer
 
     private bool _wasEmpty = true;
 
+    public event Action<AEntity> PlayerRegistered;
+    public event Action<AEntity> PlayerUnregistered;
+
     public Observable<AEntity> OnPlayerRegistered => _onPlayerRegistered;
     public Observable<Unit> OnPlayersBecameNonEmpty => _onPlayersBecameNonEmpty;
 
@@ -40,6 +43,7 @@ public class PlayerContainer
         _playersByClientId.Add(clientId, player);
         _playersByDisplayName.Add(displayName, player);
         
+        PlayerRegistered?.Invoke(player);
         _onPlayerRegistered.OnNext(player);
 
         if (_wasEmpty)
@@ -72,6 +76,7 @@ public class PlayerContainer
         if (_players.Count == 0)
             _wasEmpty = true;
 
+        PlayerUnregistered?.Invoke(player);
         return true;
     }
 

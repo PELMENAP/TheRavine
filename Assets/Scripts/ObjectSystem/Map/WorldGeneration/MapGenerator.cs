@@ -5,6 +5,7 @@ using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.Events;
+using Unity.Netcode;
 
 using TheRavine.Extensions;
 using TheRavine.Base;
@@ -63,7 +64,6 @@ namespace TheRavine.Generator
         private long worldTickReached;
         private readonly ErosionBudget erosionBudget = new();
 
-        private IDisposable playerSubscription;
         private AEntity boundPlayer;
 
         public ChunkGenerationSettings Settings => activeSettings ?? chunkGenerationSettings;
@@ -263,24 +263,36 @@ namespace TheRavine.Generator
 
         private void BindFirstPlayer()
         {
-            var players = ServiceLocator.Players.GetAllPlayers();
-            if (players.Count > 0)
-            {
-                BindPlayer(players[0]);
-                return;
-            }
-
-            playerSubscription = ServiceLocator.Players.OnPlayerRegistered.Take(1).Subscribe(BindPlayer);
+            ServiceLocator.Players.PlayerRegistered += BindPlayer;
+            ServiceLocator.Players.PlayerUnregistered += UnbindPlayer;
+            var network = NetworkManager.Singleton;
+            if (network != null && network.IsClient &&
+                ServiceLocator.Players.TryGetPlayerById(network.LocalClientId, out var player)) BindPlayer(player);
+            else if (network != null && network.IsServer && ServiceLocator.Players.GetAllPlayers().Count > 0)
+                BindPlayer(ServiceLocator.Players.GetAllPlayers()[0]);
         }
 
         private void BindPlayer(AEntity player)
         {
-            if (player == null || boundPlayer != null) return;
+            var network = NetworkManager.Singleton;
+            if (player == null || boundPlayer != null || network == null ||
+                (network.IsClient && player.GetEntityComponent<MainComponent>()?.GetClientID() != network.LocalClientId) ||
+                (!network.IsClient && !network.IsServer)) return;
             boundPlayer = player;
 
             TransformComponent transformComponent = player.GetEntityComponent<TransformComponent>();
             if (transformComponent != null)
                 viewer = transformComponent.GetEntityTransform();
+        }
+
+        private void UnbindPlayer(AEntity player)
+        {
+            if (player != boundPlayer) return;
+            boundPlayer = null;
+            viewer = null;
+            var network = NetworkManager.Singleton;
+            if (network != null && network.IsServer && !network.IsClient && ServiceLocator.Players.GetAllPlayers().Count > 0)
+                BindPlayer(ServiceLocator.Players.GetAllPlayers()[0]);
         }
 
         private void OnSectorChanged(ViewSector newSector)
@@ -385,8 +397,8 @@ namespace TheRavine.Generator
 
             ViewOrientation.SectorChanged -= OnSectorChanged;
 
-            playerSubscription?.Dispose();
-            playerSubscription = null;
+            ServiceLocator.Players.PlayerRegistered -= BindPlayer;
+            ServiceLocator.Players.PlayerUnregistered -= UnbindPlayer;
             boundPlayer = null;
 
             autosaveSubscription?.Dispose();

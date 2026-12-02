@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using R3;
+using Unity.Netcode;
 
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
@@ -46,6 +47,7 @@ namespace TheRavine.EntityControl
         private ChunkFoodIndex foodIndex;
         private FireSnapshotStream fireSnapshots;
         private CameraInputController cameraInput;
+        private AEntity cameraPlayer;
         private bool brokenUp;
         public void SetUp(ISetAble.Callback callback)
         {
@@ -57,6 +59,8 @@ namespace TheRavine.EntityControl
             logger.LogInfo("EntitySystem service is available now");
             global  = new List<AEntity>();
             mobInfo = new Dictionary<int, EntityInfo>(4);
+            ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
+            ServiceLocator.Players.PlayerUnregistered += OnPlayerUnregistered;
 
             playersSubscription?.Dispose();
             playersSubscription = ServiceLocator.WhenPlayersNonEmpty()
@@ -98,7 +102,10 @@ namespace TheRavine.EntityControl
             if (cameraInput != null) return;
             if (!ServiceLocator.Services.TryGet(out ActionMapController actions)) return;
 
-            var player = ServiceLocator.Players.GetAllPlayers()[0];
+            var network = NetworkManager.Singleton;
+            if (network == null || !network.IsClient ||
+                !ServiceLocator.Players.TryGetPlayerById(network.LocalClientId, out var player)) return;
+            cameraPlayer = player;
             ServiceLocator.Services.TryGet(out TheRavine.Base.GlobalSettingsController settings);
             cameraInput = new CameraInputController(
                 actions.GetActionFrom("Gameplay", "Camera Scroll"),
@@ -106,6 +113,17 @@ namespace TheRavine.EntityControl
                 settings);
             ServiceLocator.Register(cameraInput);
             cameraInput.Start();
+        }
+
+        private void OnPlayerRegistered(AEntity player) => SetUpCameraInput();
+
+        private void OnPlayerUnregistered(AEntity player)
+        {
+            if (player != cameraPlayer) return;
+            cameraInput?.Stop();
+            if (cameraInput != null) ServiceLocator.Services.Unregister(cameraInput);
+            cameraInput = null;
+            cameraPlayer = null;
         }
         private void Update() => fireSnapshots?.Tick();
 
@@ -135,12 +153,15 @@ namespace TheRavine.EntityControl
             cameraInput?.Stop();
             if (cameraInput != null) ServiceLocator.Services.Unregister(cameraInput);
             cameraInput = null;
+            cameraPlayer = null;
             OnDestroy();
             callback?.Invoke();
         }
 
         public void OnDestroy()
         {
+            ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
+            ServiceLocator.Players.PlayerUnregistered -= OnPlayerUnregistered;
             fireSnapshots?.Dispose();
             fireSnapshots = null;
             playersSubscription?.Dispose();
