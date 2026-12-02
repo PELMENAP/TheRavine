@@ -62,10 +62,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3140 |
 | `Assets/Scripts/EntitySystem/StaticNPC` | 1 | 1 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2553 |
-| `Assets/Scripts/GameSceneManagerSystem` | 3 | 303 |
+| `Assets/Scripts/GameSceneManagerSystem` | 3 | 330 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 274 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 363 |
-| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 4 | 362 |
+| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 4 | 361 |
 | `Assets/Scripts/GameSceneManagerSystem/States` | 5 | 159 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 65 |
 | `Assets/Scripts/Model/BehavioursMap` | 5 | 324 |

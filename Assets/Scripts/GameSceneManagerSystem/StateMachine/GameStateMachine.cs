@@ -20,8 +20,7 @@ namespace TheRavine.Base
         {
             this.ravineLogger = ravineLogger;
             serviceRegisterMachine = new(ravineLogger);
-            NetworkConnectionManager.PrepareProtocol();
-            NetworkManager.Singleton.StartHost();
+            NetworkConnectionManager.StartGameNetwork();
 
             if (inventoryCanvas != null) inventoryCanvas.renderMode = RenderMode.WorldSpace;
             StateMachine = new StateMachine<GameStateMachine>(standardStateMachineTickTime,

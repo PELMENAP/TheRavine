@@ -13,6 +13,8 @@ public interface INetworkConnectionManager
 public class NetworkConnectionManager : INetworkConnectionManager
 {
     public const ushort ProtocolVersion = 2;
+    private static Func<bool> pendingStart;
+    private static bool? pendingResult;
     private readonly SceneLoader sceneLoader;
     private readonly int targetSceneIndex;
 
@@ -43,6 +45,24 @@ public class NetworkConnectionManager : INetworkConnectionManager
             NetworkManager.Singleton.NetworkConfig.ProtocolVersion = ProtocolVersion;
     }
 
+    public static void StartGameNetwork()
+    {
+        PrepareProtocol();
+        if (pendingStart != null)
+        {
+            if (pendingResult.HasValue) return;
+            try { pendingResult = pendingStart(); }
+            catch (Exception ex)
+            {
+                pendingResult = false;
+                Debug.LogError($"Failed to start network mode: {ex.Message}");
+            }
+            return;
+        }
+        if (NetworkManager.Singleton != null && !NetworkManager.Singleton.IsListening)
+            NetworkManager.Singleton.StartHost();
+    }
+
     public void Disconnect()
     {
         if (NetworkManager.Singleton != null)
@@ -53,18 +73,25 @@ public class NetworkConnectionManager : INetworkConnectionManager
 
     private async UniTask<bool> StartNetworkModeAsync(Func<bool> startAction)
     {
+        if (pendingStart != null) return false;
+        pendingStart = startAction;
+        pendingResult = null;
         try
         {
             await sceneLoader.LoadScene(targetSceneIndex);
-
-            await UniTask.Delay(1000);
-            PrepareProtocol();
-            return startAction.Invoke();
+            await UniTask.Yield();
+            if (!pendingResult.HasValue) StartGameNetwork();
+            return pendingResult == true;
         }
         catch (Exception ex)
         {
             Debug.LogError($"Failed to start network mode: {ex.Message}");
             return false;
+        }
+        finally
+        {
+            pendingStart = null;
+            pendingResult = null;
         }
     }
 }

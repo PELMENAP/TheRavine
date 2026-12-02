@@ -41,6 +41,7 @@ Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC regist
 ## Data flow
 
 1. Architecture: host = server + client (listen server), Netcode for GameObjects.
+   Scene initialization starts the requested host, server or client mode once; a normal launch defaults to host.
 2. A client sends intent only: direction, charge, cell, recipe index. The server computes the result.
 3. `MoveServerRpc` stores the validated intent; the server integrates stamina, acceleration and velocity in `FixedUpdate`.
 4. Intent older than `intentTimeout` counts as zero; state is broadcast every `sendInterval`, skipped when unchanged.
