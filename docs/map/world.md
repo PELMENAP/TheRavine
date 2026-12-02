@@ -18,6 +18,10 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 | `ChunkData` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | One chunk: heights, objects, level mask, buildings, dirty flags |
 | `ChunkGenerator` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | Builds a chunk with the Burst jobs of `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/` |
 | `ChunkStore` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | Saves and restores modified chunks |
+| `ChunkSnapshotCodec` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkSnapshotCodec.cs` | Chunk snapshot payload for remote clients; heights are optional |
+| `WorldSnapshotScheduler` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldSnapshotScheduler.cs` | Server: per-client change detection by `ChunkData.Version`, queues, byte budget |
+| `WorldSnapshotStream` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldSnapshotStream.cs` | Named message `ravine.world.snapshot`: server send loop, client receive |
+| `SnapshotSubscriptions` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/SnapshotSubscriptions.cs` | Chunk subscriptions and requests shared by the world and fire streams |
 | `WorldCommandBuffer` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | Queue of world changes; also `WorldEdits`, `WorldEditResult` |
 | `RandomTickService` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/RandomTickService.cs` | Random ticks over the simulated square |
 | `NalTickHandler` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/NAL_PC.cs` | Object ecosystem (NAL) on random ticks |
@@ -43,7 +47,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 3. Dirty chunks are flushed once per frame (`FlushDirty`).
 4. Missing chunks of the simulated square are supplied by `SupplySimSquare`, inside out, with half of the remaining `FrameBudget`.
 5. Each endless layer gets `Tick(deadline)`; then `ProcessChunkRequests(deadline)`.
-6. Far chunks are evicted (`EvictChunks`) unless they need saving, were used recently, or `IsRetained`.
+6. Far chunks are evicted (`EvictChunks`) unless used recently or `IsRetained`; one that needs saving goes through `UnloadChunk`, `evictionSavesPerFrame` per frame.
 7. `SupplyLookahead` ensures the neighbour window near a chunk edge (`lookaheadEdgeFraction`); `MoveWindow` is the teleport fallback, its chunks counted in `RandomTickStats.MoveWindowChunks`.
 
 ## Endless layers (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/`)
@@ -109,7 +113,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 
 ## Saving
 
-- `ChunkStore` writes chunks with `ChunkData.NeedsSave` to `worlds/{worldId}/chunks/` during world checkpoints and on leaving the scene.
+- `ChunkStore` writes chunks with `ChunkData.NeedsSave` to `worlds/{worldId}/chunks/` during world checkpoints, on eviction and on leaving the scene; a remote client never persists.
 - On generation the file is applied on top of the procedural result (`TryRestore`).
 - Before a population checkpoint, held fuel returns to its source cell. A blocked placement leaves it with the agent and fails the save.
 - Fuel pickup and settlement modify the same chunk. A failed write leaves the chunk dirty for retry and keeps the previous population file available.
@@ -117,6 +121,15 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - File: header with magic, version, seed, chunk key, objects, height edits and chunk ecology; writes through `AtomicFile`.
 - Chunk ecology stores fertility, depletion, soil energy and corpse energy, taboo and optional viral payload; old chunks use ecology defaults.
 - Non-finite values or an oversized file reject the whole file; unknown object ids are skipped.
+- An invalid or truncated ecology record (format 6) drops only the ecology; objects and height edits are restored.
+
+## Replication
+
+- Every mutation of a chunk (objects, height edits) increments `ChunkData.Version`; height changes also increment `ChunkData.HeightVersion`.
+- The server scans the subscriptions every `snapshotMinInterval`; a subscribed chunk whose `Version` differs from the one last sent to that client is queued once.
+- A snapshot carries `HeightRaw` only on the first send to a client or when `HeightVersion` changed; otherwise it carries objects and height edits.
+- `WorldSnapshotScheduler.Pump` sends at most `snapshotBytesPerFrame` per frame, one 8 KB fragment per client in turn; one client has one snapshot in flight.
+- A changed token, an unloaded chunk or a new client resets the sent state; the client applies a snapshot only for its current token and a revision not older than the applied one.
 
 ## Teardown
 

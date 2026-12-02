@@ -33,6 +33,8 @@ namespace TheRavine.EntityControl
         [SerializeField] private BoidsBehaviour boidsBehaviour;
         [SerializeField] private float profileIssueRate = 1f, profileIssueBurst = 4f;
         [SerializeField, Min(1)] private int profileChallengeCapacity = 128;
+        [SerializeField, Min(0.02f)] private float snapshotMinInterval = 0.25f;
+        [SerializeField, Min(8192)] private int snapshotBytesPerFrame = 16384;
         public int ProfileChallengeCapacity => profileChallengeCapacity;
         private RateBudget profileIssueBudget;
         private Dictionary<int, EntityInfo> mobInfo;
@@ -45,7 +47,9 @@ namespace TheRavine.EntityControl
         private RavineLogger logger;
         private System.IDisposable playersSubscription;
         private ChunkFoodIndex foodIndex;
+        private SnapshotSubscriptions snapshotSubscriptions;
         private FireSnapshotStream fireSnapshots;
+        private WorldSnapshotStream worldSnapshots;
         private CameraInputController cameraInput;
         private AEntity cameraPlayer;
         private bool brokenUp;
@@ -83,7 +87,9 @@ namespace TheRavine.EntityControl
 
             map.BindWaterLevel(SimulationRules.Frame.WaterLevel);
             foodIndex = new ChunkFoodIndex(map, objects.infoRegistry);
-            fireSnapshots = new FireSnapshotStream(map);
+            snapshotSubscriptions = new SnapshotSubscriptions(map);
+            fireSnapshots = new FireSnapshotStream(map, snapshotSubscriptions);
+            worldSnapshots = new WorldSnapshotStream(map, snapshotSubscriptions, snapshotMinInterval, snapshotBytesPerFrame);
             map.BindChunkEcology(foodIndex.CaptureChunk, foodIndex.RestoreLoadedChunk);
             ServiceLocator.Register(foodIndex);
         }
@@ -125,13 +131,28 @@ namespace TheRavine.EntityControl
             cameraInput = null;
             cameraPlayer = null;
         }
-        private void Update() => fireSnapshots?.Tick();
+        private void Update()
+        {
+            snapshotSubscriptions?.Tick();
+            fireSnapshots?.Tick();
+            worldSnapshots?.Tick();
+        }
 
         private void FixedUpdate()
         {
             if(global == null) return;
             for (int i = 0; i < global.Count; i++)
                 if (!global[i].IsDisposed) global[i].UpdateEntityCycle();
+        }
+
+        private void DisposeSnapshots()
+        {
+            fireSnapshots?.Dispose();
+            fireSnapshots = null;
+            worldSnapshots?.Dispose();
+            worldSnapshots = null;
+            snapshotSubscriptions?.Dispose();
+            snapshotSubscriptions = null;
         }
 
         public void BreakUp(ISetAble.Callback callback)
@@ -146,8 +167,7 @@ namespace TheRavine.EntityControl
             }
             if(boidsBehaviour != null) boidsBehaviour.DisableBoids();
             brokenUp = true;
-            fireSnapshots?.Dispose();
-            fireSnapshots = null;
+            DisposeSnapshots();
             if (foodIndex != null) ServiceLocator.Services.Unregister(foodIndex);
             foodIndex = null;
             cameraInput?.Stop();
@@ -162,8 +182,7 @@ namespace TheRavine.EntityControl
         {
             ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
             ServiceLocator.Players.PlayerUnregistered -= OnPlayerUnregistered;
-            fireSnapshots?.Dispose();
-            fireSnapshots = null;
+            DisposeSnapshots();
             playersSubscription?.Dispose();
             playersSubscription = null;
             global?.Clear();

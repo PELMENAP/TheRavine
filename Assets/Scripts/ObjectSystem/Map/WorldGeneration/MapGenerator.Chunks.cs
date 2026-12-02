@@ -24,16 +24,13 @@ namespace TheRavine.Generator
     {
         public event Action<long> ChunkLoaded;
         public event Action<long> ChunkUnloaded;
-        public event Action<long> WorldEditApplied;
-
-        public void NotifyWorldEdit(long worldPosition) => WorldEditApplied?.Invoke(WorldToChunk(worldPosition));
 
         public bool ApplyChunkSnapshot(long chunkKey, byte[] payload)
         {
             replicaWorld = true;
-            if (!mapData.TryGetValue(chunkKey, out ChunkData chunk) || !ChunkSnapshotCodec.TryApply(chunk, payload)) return false;
+            if (!mapData.TryGetValue(chunkKey, out ChunkData chunk) || !ChunkSnapshotCodec.TryApply(chunk, payload, out bool terrainChanged)) return false;
             MarkChunkDirty(chunkKey);
-            if (endless != null)
+            if (terrainChanged && endless != null)
                 for (int i = 0; i < endless.Length; i++) endless[i]?.OnTerrainChanged(chunkKey);
             ExtraUpdate();
             return true;

@@ -6,7 +6,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 1547 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1448 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1335 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1252 |
@@ -14,118 +13,18 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 826 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 762 |
-| `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | 742 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 736 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
-| `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 678 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 644 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 635 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 621 |
-| `Assets/Tests/EditMode/ChunkStoreTests.cs` | 620 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 511 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
-
-- 24–1546 class PlayerController
-  - 165 RequestInventoryLayout
-  - 179 IsInventoryLayoutAcknowledged
-  - 181 InventoryLayoutBeginServerRpc
-  - 195 InventoryLayoutSlotServerRpc
-  - 206 InventoryLayoutCommitServerRpc
-  - 223 InventoryLayoutAcceptedClientRpc
-  - 229 OnNetworkSpawn
-  - 237 SetInitialValues
-  - 262 SetUp
-  - 326 ApplyControlType
-  - 347 SavePlayerPosition
-  - 355 DelayedInit
-  - 385 GetPlayerComponents
-  - 401 AttachViewOrientation
-  - 415 InitStatePattern
-  - 425 SetZeroValues
-  - 431 Suspend
-  - 442 Resume
-  - 447 ResetAim
-  - 457 EnableComponents
-  - 463 DisableComponents
-  - 470 FixedUpdate
-  - 479 PublishSkills
-  - 489 PublishVitals
-  - 499 MirrorVitals
-  - 511 StampTrample
-  - 521 Update
-  - 546 UpdateJumpIndicator
-  - 560 IsSprintHeld
-  - 562 Move
-  - 591 CheckBust
-  - 599 MoveServerRpc
-  - 614 StepServerMovement
-  - 698 BroadcastState
-  - 709 StopMoveServerRpc
-  - 720 UpdateClientPositionClientRpc
-  - 728 OnJumpStarted
-  - 734 OnJumpCanceled
-  - 740 TryJump
-  - 748 JumpServerRpc
-  - 765 OnActionStarted
-  - 766 OnActionCanceled
-  - 768 Aim
-  - 802 UpdateAimLevel
-  - 831 SetAimAddition
-  - 843 ChangeAimMode
-  - 845 AimRaiseMobile
-  - 846 AimPlaceMobile
-  - 848 AimRaise
-  - 865 OnViewClick
-  - 867 AimPlace
-  - 874 Placing
-  - 889 RequestPlace
-  - 896 RequestSpeak
-  - 903 SpeakServerRpc
-  - 933 RequestPickUp
-  - 940 RequestCraft
-  - 947 RequestSkillCommand
-  - 956 SkillGraphCommandServerRpc
-  - 963 ApplySkillCommand
-  - 974 SkillTopologyClientRpc
-  - 981 SkillLevelsClientRpc
-  - 991 CraftRequestServerRpc
-  - 1006 PlaceRequestServerRpc
-  - 1028 PickUpRequestServerRpc
-  - 1051 PlaceResultClientRpc
-  - 1058 PickUpResultClientRpc
-  - 1064 OnWorldEdit
-  - 1069 AuthenticateLocalProfile
-  - 1125 ProfileHelloClientRpc
-  - 1175 ProfileAuthServerRpc
-  - 1189 ProcessProfileAuthentication
-  - 1240 ProfileIssuedClientRpc
-  - 1269 ProfileReceiptServerRpc
-  - 1277 FinishProfileAuthentication
-  - 1319 ProfilePositionClientRpc
-  - 1330 ApplyProfilePosition
-  - 1339 ProfileInventoryBeginClientRpc
-  - 1351 ProfileInventorySlotClientRpc
-  - 1362 BindProfileSkillGraph
-  - 1369 SaveProfile
-  - 1390 OnNetworkDespawn
-  - 1429 TryResolveEditor
-  - 1457 TryConsumeEdit
-  - 1459 TryConsumeMove
-  - 1467 TryConsumeSkill
-  - 1475 TryConsumeCraft
-  - 1483 LatencyCompensation
-  - 1510 Refuse
-  - 1522 OwnerTarget
-  - 1528 OnDisable
-  - 1499–1508 enum EditRefusal
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
@@ -512,48 +411,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 741 GetGeneticParameters
   - 743 Dispose
 
-## `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs`
-
-- 12–185 class AgentSnapshotStream
-  - 32 AgentSnapshotStream
-  - 39 Tick
-  - 80 Forget
-  - 90 IndexPositions
-  - 101 SendTo
-  - 144 Flush
-  - 157 TryGetCenter
-  - 170 SlotOf
-- 188–742 class FireSnapshotStream
-  - 244 FireSnapshotStream
-  - 252 Tick
-  - 297 OnChunkLoaded
-  - 306 OnChunkUnloaded
-  - 328 QueueRefresh
-  - 334 SendRequests
-  - 358 SendRequest
-  - 369 OnClientConnected
-  - 377 SubscriptionReach
-  - 380 OnRequest
-  - 431 UpdateWorldSubscription
-  - 438 OnWorldEditApplied
-  - 444 QueueWorldSnapshotsForEdit
-  - 451 QueueWorldSnapshot
-  - 457 CompactWorldQueue
-  - 464 SendWorldPacket
-  - 472 BuildWorldPacket
-  - 499 BeginWorldSnapshot
-  - 517 OnWorldSnapshot
-  - 555 AcceptWorldSnapshot
-  - 558 ApplyReceivedWorldSnapshot
-  - 562 BuildIndex
-  - 583 SendChanges
-  - 601 SendSnapshot
-  - 635 OnSnapshot
-  - 677 ApplyReceivedSnapshot
-  - 680 OnClientDisconnected
-  - 689 Disconnect
-  - 733 Dispose
-
 ## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
 
 - 9–736 class ColonyPopulation
@@ -632,67 +489,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 713 Token
 - 721–729 class RiveParseException
   - 725 RiveParseException
-
-## `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs`
-
-- 15–72 class WorldStateRepository
-  - 21 WorldStateRepository
-  - 26 SaveAsync
-  - 39 LoadAsync
-  - 47 ExistsAsync
-  - 49 ExistsAsync
-  - 55 DeleteAsync
-  - 65 ListIdsAsync
-  - 67 ListIdsAsync
-- 73–84 class PlayerProfileData
-- 86–352 class PlayerProfileStore
-  - 101 PlayerProfileStore
-  - 103 Rebind
-  - 120 Issue
-  - 131 Authenticate
-  - 143 AuthenticateProof
-  - 156 CreateProof
-  - 165 ProofFromHash
-  - 171 Save
-  - 202 TryLoad
-  - 251 WriteSkills
-  - 273 TryReadSkills
-  - 307 ValidSkills
-  - 322 PathOf
-  - 324 Hash
-  - 330 Valid
-- 353–423 class PlayerAdmissionProtocol
-  - 360 CreateChallengeReason
-  - 372 TryReadChallengeReason
-  - 396 CreateRequest
-  - 408 TryReadRequest
-- 425–463 class PlayerAdmissionReservations
-  - 432 TryReserve
-  - 440 TryClaim
-  - 449 Release
-  - 456 Clear
-- 465–606 class PlayerProfileSessions
-  - 474 PlayerProfileSessions
-  - 479 TryCreateChallenge
-  - 506 ConsumeChallenge
-  - 515 CancelChallenge
-  - 521 TryAttach
-  - 533 TryAttachProof
-  - 545 TryIssue
-  - 556 TryGet
-  - 558 Save
-  - 565 SaveAndDetach
-  - 571 DeferSaveAndDetach
-  - 578 FlushPendingSaves
-  - 584 FlushPending
-  - 599 Detach
-- 608–608 enum LocalProfileStatus
-- 610–693 class LocalPlayerProfile
-  - 614 Load
-  - 648 LoadForWorld
-  - 655 CompleteMigration
-  - 673 Save
-  - 692 Key
 
 ## `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`
 
@@ -869,35 +665,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 564 OnDestroy
   - 570 DisposeAll
 
-## `Assets/Tests/EditMode/ChunkStoreTests.cs`
-
-- 12–620 class ChunkStoreTests
-  - 20 SetUp
-  - 29 TearDown
-  - 37 Info
-  - 39 RemoteSnapshotsNeverPersistOverLocalChunksDuringCheckpointUnloadOrShutdown
-  - 76 AuthoritativeCheckpointPersistsModifiedChunk
-  - 102 SnapshotReplacesObjectsFootprintsLevelsAndTerrainAtomically
-  - 126 WorldSnapshotRejectsOldRevisionAndSubscriptionBeforeChangingChunk
-  - 154 WorldSnapshotQueueDeduplicatesRefreshAndRetainsEditsDuringDelivery
-  - 217 RestoredChunkKeepsObjectsOccupancyAndLevels
-  - 248 EcologyAndCorpsesRoundTrip
-  - 275 LegacyChunkHasDefaultEcology
-  - 288 LoadedEcologyRestoresIndexOnce
-  - 338 LoadedEcologyWaitsForFoodCatalog
-  - 386 CheckpointPersistsSoilWithoutWorldEdits
-  - 426 InvalidEcologyCountsAreRejected
-  - 442 SnapshotFromAnotherSeedIsIgnored
-  - 455 FileOf
-  - 458 IndexOf
-  - 471 AssertRestoreRefused
-  - 479 NonFiniteObjectPositionIsRejected
-  - 504 NonFiniteTerrainEditHeightIsRejected
-  - 527 ObjectsMissingFromTheCatalogAreSkipped
-  - 556 OversizedFileIsRejectedWithoutReading
-  - 572 RandomTailsAfterAValidHeaderNeverThrow
-  - 596 PreRavineFileIsReadOnlyInTheValley
-
 ## `Assets/Tests/EditMode/SkillGraphTests.cs`
 
 - 6–562 class SkillGraphTests
@@ -1021,47 +788,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 473 OnDisable
 - 502–515 class GrassCullMath
   - 504 CellRect
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
-
-- 23–29 class ChunkEcology
-- 31–39 struct ChunkCorpse
-- 41–510 class ChunkData
-  - 68 SetFoodTable
-  - 70 IsFoodPrefab
-  - 91 ChunkData
-  - 117 TryAddObject
-  - 121 TryAddObject
-  - 124 TryAddObject
-  - 127 TryAddObject
-  - 169 SpanMask
-  - 172 UpperKey
-  - 175 Validate
-  - 200 UpperLevelsFree
-  - 208 RegisterUpper
-  - 224 UnregisterUpper
-  - 240 RemapUpper
-  - 251 AddVolume
-  - 275 SetLevelBit
-  - 277 ClearVolume
-  - 287 TryGetBuilding
-  - 293 HasLevelAt
-  - 300 TryGetObject
-  - 314 TryGetObject
-  - 329 RemoveObject
-  - 331 RemoveObject
-  - 397 ClearDirty
-  - 399 ClearObjects
-  - 422 SetHeight
-  - 434 RestoreHeight
-  - 444 LevelsAt
-  - 446 MarkPersisted
-  - 448 CommitRestore
-  - 455 ResetForReuse
-  - 476 CommitErosion
-  - 482 InvalidateWater
-  - 490 CommitGeneration
-  - 495 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs`
 

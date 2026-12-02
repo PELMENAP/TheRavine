@@ -1,0 +1,249 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using Unity.Mathematics;
+using Unity.Collections;
+using System.Buffers.Binary;
+using Unity.Netcode;
+using Cysharp.Threading.Tasks;
+using R3;
+
+using System;
+
+using TheRavine.Extensions;
+using TheRavine.Base;
+using TheRavine.Events;
+using TheRavine.Generator;
+using TheRavine.ObjectControl;
+using TheRavine.ViewControl;
+using TheRavine.Inventory;
+using TMPro;
+
+namespace TheRavine.EntityControl
+{
+    public partial class PlayerController
+    {
+        private void OnActionStarted(InputAction.CallbackContext ctx) => isHolding = !inputSuspended;
+        private void OnActionCanceled(InputAction.CallbackContext ctx) => isHolding = false;
+
+        public void Aim()
+        {
+            if (!isHolding || inputSuspended)
+            {
+                ResetAim();
+                return;
+            }
+
+            if (map == null) return;
+            UpdateAimLevel();
+
+            Vector2 aim = currentController.GetAim();
+            Vector2 aimNorm = aim.normalized;
+            float magnitude = aim.magnitude;
+
+            SetAimAddition(magnitude, aimNorm);
+
+            Vector3 self = transform.position;
+            float2 target = magnitude < aimComponent.CrosshairDistance
+                ? new float2(aim.x + self.x, aim.y + self.z)
+                : new float2(aimNorm.x * aimComponent.CrosshairDistance + self.x, aimNorm.y * aimComponent.CrosshairDistance + self.z);
+
+            aimCell = AimSnap.Resolve(target, aimCell, aimHysteresis);
+            Vector3 aimPosition = map.GetRealPosition(aimCell);
+            if (aimPlaceable == null && map.TryGetObject(aimCell, aimLevel, out ObjectInstInfo aimObject))
+                aimPosition = aimObject.Position;
+            else
+                aimPosition.y = map.PlacementY(aimCell, aimInfo, aimLevel);
+            crosshair.position = aimPosition;
+
+            crosshair.gameObject.SetActive(true);
+            isAccurance = true;
+        }
+
+        private void UpdateAimLevel()
+        {
+            if (cameraInput == null && !ServiceLocator.Services.TryGet(out cameraInput)) return;
+            cameraInput.WheelCaptured = true;
+
+            int placeableLevels = 1;
+            object placeable = null;
+            IPlacementSource placement = null;
+            if (ServiceLocator.Services.TryGet(out placement))
+            {
+                placeable = placement.ActivePlaceable;
+                if (placeable != null) placeableLevels = placement.ActivePlaceableLevels;
+            }
+
+            if (!ReferenceEquals(placeable, aimPlaceable))
+            {
+                aimPlaceable = placeable;
+                aimInfo = null;
+                int aimObjectId = placeable != null ? placement.ActivePlaceableObjectId : -1;
+                if (aimObjectId >= 0 && ServiceLocator.Services.TryGet(out ObjectSystem aimObjects))
+                    aimInfo = aimObjects.GetInfo(aimObjectId);
+                aimLevel = 0;
+                cameraInput.ConsumeWheelStep();
+            }
+
+            int maxAimLevel = math.max(0, ObjectInfo.MaxLevels - placeableLevels);
+            aimLevel = math.clamp(aimLevel + cameraInput.ConsumeWheelStep(), 0, maxAimLevel);
+        }
+
+        private void SetAimAddition(float magnitude, Vector2 aimNorm)
+        {
+            float factMouseFactor = controlType == ControlType.Mobile && isAimMode ? 0.2f : 1f;
+
+            if (magnitude > aimComponent.MaxCrosshairDistance * factMouseFactor)
+                aimNorm *= aimComponent.MaxCrosshairDistance;
+            else if (magnitude < aimComponent.CrosshairDistance * factMouseFactor + 1)
+                aimNorm = Vector2.zero;
+
+            entityEventBus.Invoke(playerEntity, new AimAddition { Position = aimNorm });
+        }
+
+        public void ChangeAimMode() => isAimMode = !isAimMode;
+
+        public void AimRaiseMobile() => AimRaise(new InputAction.CallbackContext());
+        public void AimPlaceMobile() => AimPlace(new InputAction.CallbackContext());
+
+        private void AimRaise(InputAction.CallbackContext obj)
+        {
+            if (inputSuspended) return;
+            if (!isAccurance)
+            {
+                int currentX = Mathf.RoundToInt(transform.position.x);
+                int currentZ = Mathf.RoundToInt(transform.position.z);
+                for (int xOffset = -aimComponent.PickDistance; xOffset <= aimComponent.PickDistance; xOffset++)
+                    for (int zOffset = -aimComponent.PickDistance; zOffset <= aimComponent.PickDistance; zOffset++)
+                        entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = Position2Int.Pack(currentX + xOffset, currentZ + zOffset) });
+            }
+            else if (aimCell != AimSnap.NoCell)
+            {
+                entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = aimCell, Level = (byte)aimLevel });
+            }
+        }
+
+        private void OnViewClick(AEntity sender, ViewClick e) => AimPlace(new InputAction.CallbackContext());
+
+        private void AimPlace(InputAction.CallbackContext obj)
+        {
+            if (inputSuspended) return;
+            if (crosshair.gameObject.activeSelf && canPlace && aimCell != AimSnap.NoCell)
+                Placing().Forget();
+        }
+
+        private async UniTaskVoid Placing()
+        {
+            canPlace = false;
+
+            long position = aimCell;
+            byte level = (byte)aimLevel;
+            if (ServiceLocator.Services.TryGet(out IPlacementSource placement) && placement.HasPlaceableInActiveCell())
+                entityEventBus.Invoke(playerEntity, new PlaceEvent { Position = position, Level = level });
+            else
+                entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = position, Level = level });
+
+            await UniTask.Delay(placeObjectDelay);
+            canPlace = true;
+        }
+
+        public bool RequestPlace(long position, int objectId, byte level = 0)
+        {
+            if (!IsSpawned || !IsOwner) return false;
+            PlaceRequestServerRpc(position, objectId, level);
+            return true;
+        }
+
+        public bool RequestPickUp(long position, byte level = 0)
+        {
+            if (!IsSpawned || !IsOwner) return false;
+            PickUpRequestServerRpc(position, level);
+            return true;
+        }
+
+        [ServerRpc]
+        private void PlaceRequestServerRpc(long position, int objectId, byte level)
+        {
+            WorldEditResult result = WorldEditResult.Refused;
+            PlacementResult placement = PlacementResult.Ok;
+            if (aimComponent != null && TryResolveEditor(position, aimComponent.CrosshairDistance, out MapGenerator generator, out ObjectSystem objects))
+            {
+                IInventoryItemInfo item = UsesLedger ? objects.GetInfo(objectId)?.InventoryItemInfo : null;
+                if (UsesLedger && ledger.Count(item) < 1)
+                    result = WorldEditResult.NotOwned;
+                else
+                    result = WorldEdits.TryPlace(generator, objects, position, level, objectId, out placement);
+
+                if (result == WorldEditResult.Ok && UsesLedger) ledger.TryDebit(item, 1);
+                if (result == WorldEditResult.Ok) skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
+                if (result != WorldEditResult.Ok) Refuse(position, EditRefusal.Place, result, placement);
+            }
+            PlaceResultClientRpc(position, level, objectId, (byte)result, (byte)placement, OwnerTarget());
+        }
+
+        [ServerRpc]
+        private void PickUpRequestServerRpc(long position, byte level)
+        {
+            bool ok = false;
+            int prefabId = ObjectInstInfo.PlaceholderId, amount = 0;
+            if (aimComponent != null && TryResolveEditor(position,
+                    math.max(aimComponent.PickDistance * math.SQRT2, aimComponent.CrosshairDistance),
+                    out MapGenerator generator, out ObjectSystem objects))
+            {
+                WorldEditResult result;
+                if (UsesLedger && generator.TryGetObject(position, level, out ObjectInstInfo target) &&
+                    objects.GetInfo(target.PrefabID)?.InventoryItemInfo is IInventoryItemInfo item && !ledger.CanCredit(item, target.Amount))
+                    result = WorldEditResult.Refused;
+                else
+                    result = WorldEdits.TryPickUp(generator, objects, position, level, out prefabId, out amount);
+                ok = result == WorldEditResult.Ok;
+                if (ok && UsesLedger) ledger.Credit(objects.GetInfo(prefabId)?.InventoryItemInfo, amount);
+                if (ok) skillGraph?.Award(EntityAction.Take, SimulationClock.Time);
+                if (!ok) Refuse(position, EditRefusal.PickUp, result);
+            }
+            PickUpResultClientRpc(position, level, prefabId, amount, ok, OwnerTarget());
+        }
+
+        [ClientRpc]
+        private void PlaceResultClientRpc(long position, byte level, int objectId, byte result, byte placement, ClientRpcParams rpcParams = default)
+        {
+            bool ok = result == (byte)WorldEditResult.Ok;
+            entityEventBus?.Invoke(playerEntity, new PlaceResultEvent { Position = position, Level = level, Ok = ok, Edit = result, Placement = placement });
+        }
+
+        [ClientRpc]
+        private void PickUpResultClientRpc(long position, byte level, int prefabId, int amount, bool ok, ClientRpcParams rpcParams = default)
+        {
+            entityEventBus?.Invoke(playerEntity, new PickUpResultEvent { Position = position, Level = level, PrefabId = prefabId, Amount = amount, Ok = ok });
+        }
+
+        private bool TryResolveEditor(long position, float reach, out MapGenerator generator, out ObjectSystem objects)
+        {
+            generator = null;
+            objects = null;
+
+            if (!ProfileAuthorityReady) return false;
+            if (!TryConsumeEdit())
+                return Refuse(position, EditRefusal.Rate);
+
+            if (playerEntity == null || playerEntity.IsDisposed || !playerEntity.IsActive.Value)
+                return Refuse(position, EditRefusal.Inactive);
+
+            MortalityComponent mortality = mortalityComponent ??= playerEntity.GetEntityComponent<MortalityComponent>();
+            if (mortality != null && mortality.IsDead)
+                return Refuse(position, EditRefusal.Dead);
+
+            Vector3 self = transform.position;
+            float2 delta = new(Position2Int.GetX(position) - self.x, Position2Int.GetY(position) - self.z);
+            float limit = reach + reachTolerance + LatencyCompensation();
+            if (math.lengthsq(delta) > limit * limit)
+                return Refuse(position, EditRefusal.OutOfReach);
+
+            if (!ServiceLocator.Services.TryGet(out generator) || !ServiceLocator.Services.TryGet(out objects))
+                return Refuse(position, EditRefusal.NotReady);
+
+            return true;
+        }
+
+    }
+}

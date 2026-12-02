@@ -140,7 +140,7 @@ cached ids, no allocation, one draw per built block.
 
 ## Server request path
 
-RPC handlers in `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`: no allocation and no formatting on the success path.
+RPC handlers in `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` and its partial files: no allocation and no formatting on the success path.
 `PlayerSkillGraph.Award` (called from the place, pick-up and speak handlers and from `StepServerMovement`) and `PlayerSkillGraph.TryExecute` (`SkillGraphCommandServerRpc`) are on that path.
 
 ## Guards

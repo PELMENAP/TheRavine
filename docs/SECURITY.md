@@ -198,9 +198,9 @@ Every RPC of the project is in this table. A new RPC is added here in the same c
 | `PlayerController.ProfileInventorySlotClientRpc` | server → owner; slot and item | index, amount, fixed string, duplicate checks | once per slot | owner |
 | `PlayerModelView.NotifyCameraCreatedClientRpc` | server → clients | — | one per camera | all |
 | `AgentSnapshotStream` named message `ravine.agents` | server → clients; no client input | the area of interest is the server's own position of the player; the client checks sender, length, version, count, time to live, finite origin, id > 0 | one message per ≤ 64 agents; `snapshotAgentsPerTick` per client per `snapshotInterval`; client pool is `maxPopulation + PredatorCount` | each client, by its own area |
-| `FireSnapshotStream` named message `ravine.fire.request` | client → server; chunk key and load token | connected player; chunk near its server position; fixed length; bounded subscriptions | per-client rate and burst | requesting client |
+| `SnapshotSubscriptions` named message `ravine.fire.request` | client → server; chunk key and load token | connected player; chunk near its server position; fixed length; bounded subscriptions | per-client rate and burst | requesting client |
 | `FireSnapshotStream` named message `ravine.fire.snapshot` | server → clients; chunk revision and bounded fragments | client checks sender, load token, lengths, counts, cells and finite values | changed chunks and requested chunks | clients |
-| `FireSnapshotStream` named message `ravine.world.snapshot` | server → clients; chunk revision and bounded fragments | client checks sender, load token, fragment lengths, revision and complete chunk contents | requested and edited chunks, one fragment per server tick | subscribed clients |
+| `WorldSnapshotStream` named message `ravine.world.snapshot` | server → clients; chunk revision and bounded fragments | client checks sender, load token, fragment lengths, revision, flags and complete chunk contents | chunks found changed by `ChunkData.Version` at most once per `snapshotMinInterval`; `snapshotBytesPerFrame` shared round-robin by client | subscribed clients |
 
 The table states what the code does, not what it should do.
 

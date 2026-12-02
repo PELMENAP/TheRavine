@@ -14,7 +14,7 @@ public interface INetworkConnectionManager
 }
 public class NetworkConnectionManager : INetworkConnectionManager
 {
-    public const ushort ProtocolVersion = 4;
+    public const ushort ProtocolVersion = 5;
     private static int challengeCapacity;
     private static float challengeLifetime;
     private static float admissionRate;

@@ -13,11 +13,11 @@ Connections use protocol version 4. World baselines are queued once per chunk su
 | Type | File | Role |
 |---|---|---|
 | `AgentSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | Server: agents by area of interest to every remote client |
-| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | All player RPCs, server movement integration, world edits |
+| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | Fields, lifecycle; partial files `.Movement`, `.Edits`, `.Inventory`, `.Skills`, `.Profile`, `.Limits` |
 | `PlayerModelView` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerModelView.cs` | Player view model; `OnNetworkSpawn` initialisation; camera request |
 | `PlayerEntity` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | Player entity; metabolism on the authority; `ApplyServerVitals` on clients |
 | `PlayerItemLedger` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerItemLedger.cs` | Server-side item ledger of a remote player |
-| `RateBudget` | `Assets/Scripts/EntitySystem/Entities/Player/Components/RateBudget.cs` | GCRA rate limit per player |
+| `RateBudget` | `Assets/Scripts/Core/Utilities/RateBudget.cs` | GCRA rate limit per player and per client stream |
 | `JumpChargeLimit` | `Assets/Scripts/EntitySystem/Entities/Player/Components/JumpChargeLimit.cs` | Caps a jump charge by server time |
 | `PlayerSkillGraph` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerSkillGraph.cs` | Player skill graph: store of capacity 1, own topology, commands, replication packets, save |
 | `PlayerStamina` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerStamina.cs` | Stamina integration |
@@ -39,6 +39,8 @@ Connections use protocol version 4. World baselines are queued once per chunk su
 - `AgentSnapshotCodec` v2 uses a 22-byte header with a 32-bit lifetime in milliseconds;
   `AgentPuppets` (client) validates every message, keeps a bounded pool of bodies and removes a body when its time to live passes.
 - The host sees the real bodies. Clients send nothing: the area of interest is taken from the server's own position of the player.
+- World and fire replication: `SnapshotSubscriptions` (request message `ravine.fire.request`), `WorldSnapshotStream`, `FireSnapshotStream`; rules in `docs/map/world.md`, section Replication.
+- Every change of a subscribed chunk reaches every subscribed client, whoever made it; there is no edit notification.
 
 ## Data flow
 

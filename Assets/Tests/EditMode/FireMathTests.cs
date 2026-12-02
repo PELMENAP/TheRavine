@@ -9,10 +9,10 @@ public class FireMathTests
     [Test]
     public void WorldSnapshotRejectsOldSubscriptionAndOldRevision()
     {
-        Assert.IsTrue(FireSnapshotStream.AcceptWorldSnapshot(2, 2, 3, true, 2));
-        Assert.IsFalse(FireSnapshotStream.AcceptWorldSnapshot(1, 2, 4, true, 2));
-        Assert.IsFalse(FireSnapshotStream.AcceptWorldSnapshot(2, 2, 1, true, 2));
-        Assert.IsFalse(FireSnapshotStream.AcceptWorldSnapshot(0, 0, 3, false, 0));
+        Assert.IsTrue(WorldSnapshotStream.AcceptWorldSnapshot(2, 2, 3, true, 2));
+        Assert.IsFalse(WorldSnapshotStream.AcceptWorldSnapshot(1, 2, 4, true, 2));
+        Assert.IsFalse(WorldSnapshotStream.AcceptWorldSnapshot(2, 2, 1, true, 2));
+        Assert.IsFalse(WorldSnapshotStream.AcceptWorldSnapshot(0, 0, 3, false, 0));
     }
     private static FireRules Rules() => new()
     {

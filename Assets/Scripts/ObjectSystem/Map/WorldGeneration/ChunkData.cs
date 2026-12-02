@@ -20,24 +20,6 @@ namespace TheRavine.Generator
     using TheRavine.Base;
     using Unity.Mathematics;
 
-    public sealed class ChunkEcology
-    {
-        public float Fertility = -1f;
-        public float Depletion;
-        public float SoilEnergy;
-        public readonly List<ChunkCorpse> Corpses = new();
-    }
-
-    public struct ChunkCorpse
-    {
-        public int Cell;
-        public float Energy;
-        public int TabooColony;
-        public ulong StrainId;
-        public ulong LineageId;
-        public ushort[] Codons;
-    }
-
     public sealed class ChunkData : IDisposable
     {
         private const int Size       = MapGenerator.mapChunkSize;
@@ -72,6 +54,7 @@ namespace TheRavine.Generator
 
         public bool IsDirty { get; private set; }
         public int Version { get; private set; }
+        public int HeightVersion { get; private set; }
         public int FoodRevision { get; private set; }
         public int Epoch { get; private set; }
         public int GeneratedVersion { get; private set; }
@@ -428,6 +411,7 @@ namespace TheRavine.Generator
             WaterRingStamp = 0;
             IsDirty = true;
             Version++;
+            HeightVersion++;
             return true;
         }
 
@@ -439,6 +423,7 @@ namespace TheRavine.Generator
             HeightEdits[cellIdx] = height;
             WaterRingStamp = 0;
             Version++;
+            HeightVersion++;
         }
 
         public int LevelsAt(int anchorIdx) => TryGetBuilding(anchorIdx, out BuildingVolume volume) ? volume.Levels : 1;
@@ -470,12 +455,14 @@ namespace TheRavine.Generator
             DetailLevel = NotGenerated;
             IsDirty = false;
             Version++;
+            HeightVersion++;
             GeneratedVersion = Version;
         }
 
         internal void CommitErosion(int epoch)
         {
             ErosionEpoch = epoch;
+            HeightVersion++;
             InvalidateWater();
         }
 
