@@ -201,7 +201,7 @@ namespace TheRavine.EntityControl
             if (IsServer)
             {
                 profileWorldId = worldRegistry.GetCurrentState().worldIdentity;
-                profileSessions = ServiceLocator.GetService<EntitySystem>().ProfilesFor(worldRegistry);
+                profileSessions = worldRegistry.ProfilesForCurrentWorld();
                 if (profileSessions == null)
                 {
                     if (!IsOwner) NetworkManager.DisconnectClient(OwnerClientId);

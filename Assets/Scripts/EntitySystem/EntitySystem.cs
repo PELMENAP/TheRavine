@@ -43,11 +43,6 @@ namespace TheRavine.EntityControl
         private System.IDisposable playersSubscription;
         private ChunkFoodIndex foodIndex;
         private FireSnapshotStream fireSnapshots;
-        private TheRavine.Base.WorldRegistry profileWorld;
-        private TheRavine.Base.PlayerProfileStore profileStore;
-        private TheRavine.Base.PlayerProfileSessions profileSessions;
-        private string profileWorldId;
-        private System.IDisposable profileFlushSubscription;
         private CameraInputController cameraInput;
         private bool brokenUp;
         public void SetUp(ISetAble.Callback callback)
@@ -89,29 +84,6 @@ namespace TheRavine.EntityControl
 
         public bool TryConsumeProfileIssue() =>
             profileIssueBudget.TryConsume(Time.unscaledTimeAsDouble, profileIssueRate, profileIssueBurst);
-
-        public TheRavine.Base.PlayerProfileSessions ProfilesFor(TheRavine.Base.WorldRegistry registry)
-        {
-            if (registry == null || !registry.HasLoadedWorld) return null;
-            string worldId = registry.GetCurrentWorldId();
-            if (profileSessions != null)
-                return ReferenceEquals(profileWorld, registry) && profileWorldId == worldId ? profileSessions : null;
-            profileStore = new TheRavine.Base.PlayerProfileStore(worldId);
-            profileSessions = new TheRavine.Base.PlayerProfileSessions(profileStore);
-            profileWorld = registry;
-            profileWorldId = worldId;
-            registry.WorldRenamed += RebindProfiles;
-            if (ServiceLocator.Services.TryGet(out TheRavine.Base.AutosaveCoordinator autosave))
-                profileFlushSubscription = autosave.SubscribeBeforeSave(profileSessions.FlushPendingSaves);
-            return profileSessions;
-        }
-
-        private void RebindProfiles(string oldId, string newId)
-        {
-            if (profileWorldId != oldId) return;
-            profileStore.Rebind(newId);
-            profileWorldId = newId;
-        }
 
         private void SetUpBoids(IReadOnlyList<Transform> players)
         {
@@ -169,13 +141,6 @@ namespace TheRavine.EntityControl
         {
             fireSnapshots?.Dispose();
             fireSnapshots = null;
-            profileFlushSubscription?.Dispose();
-            profileFlushSubscription = null;
-            if (profileWorld != null) profileWorld.WorldRenamed -= RebindProfiles;
-            profileWorld = null;
-            profileStore = null;
-            profileSessions = null;
-            profileWorldId = null;
             playersSubscription?.Dispose();
             playersSubscription = null;
             global?.Clear();

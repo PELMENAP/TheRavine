@@ -28,6 +28,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 511 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
+| `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 506 |
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
@@ -989,4 +990,30 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 426 AccumulateCopy
   - 453 AccumulateAndClear
   - 487 ClearGrad
+
+## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
+
+- 13–505 class WorldRegistry
+  - 47 ReportLoadError
+  - 53 WorldRegistry
+  - 73 IsValidWorldName
+  - 85 CreateWorldAsync
+  - 136 LoadWorldAsync
+  - 193 UnloadWorldAsync
+  - 221 DeleteWorldAsync
+  - 260 RenameWorldAsync
+  - 352 GetWorldDirectory
+  - 354 TryGetSafeWorldDirectory
+  - 370 DeleteDirectoryIfExists
+  - 375 MoveDirectoryIfExists
+  - 382 GetCurrentWorldId
+  - 384 ProfilesForCurrentWorld
+  - 393 GetCurrentState
+  - 401 GetCurrentConfig
+  - 409 UpdateState
+  - 422 UpdateConfig
+  - 437 LoadWorldDataAsync
+  - 442 ExistsAsync
+  - 447 RefreshWorldListAsync
+  - 494 Dispose
 

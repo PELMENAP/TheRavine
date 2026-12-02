@@ -308,6 +308,35 @@ public class PopulationCheckpointTests
     }
 
     [UnityTest]
+    public IEnumerator ProfileSessionsBelongToWorldAndFlushBeforeSwitch() => UniTask.ToCoroutine(async () =>
+    {
+        var storage = new MemoryStorage();
+        using var registry = new WorldRegistry(storage, new RavineLogger(null, "profile-checkpoint-test.log"));
+        string other = "other_" + world.Substring(0, 20);
+        string otherDirectory = WorldRegistry.GetWorldDirectory(other);
+        try
+        {
+            Assert.IsTrue(await registry.CreateWorldAsync(world));
+            Assert.IsTrue(await registry.CreateWorldAsync(other));
+            Assert.IsTrue(await registry.LoadWorldAsync(world));
+            var sessions = registry.ProfilesForCurrentWorld();
+            Assert.AreSame(sessions, registry.ProfilesForCurrentWorld());
+            Assert.IsTrue(sessions.TryIssue(1, out var profile, out byte[] token));
+            profile.Inventory = new[] { new SerializableInventorySlot { title = "stone", amount = 3, isEmpty = false } };
+            Assert.IsTrue(sessions.DeferSaveAndDetach(1));
+            Assert.IsTrue(await registry.LoadWorldAsync(other));
+            Assert.AreNotSame(sessions, registry.ProfilesForCurrentWorld());
+            Assert.IsTrue(await registry.LoadWorldAsync(world));
+            Assert.IsTrue(registry.ProfilesForCurrentWorld().TryAttach(2, profile.Id, token, out var loaded));
+            Assert.AreEqual(3, loaded.Inventory[0].amount);
+        }
+        finally
+        {
+            if (Directory.Exists(otherDirectory)) Directory.Delete(otherDirectory, true);
+        }
+    });
+
+    [UnityTest]
     public IEnumerator OrderedCheckpointsAndSwitchKeepTheOwningWorld() => UniTask.ToCoroutine(async () =>
     {
         var storage = new MemoryStorage();

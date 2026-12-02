@@ -29,6 +29,8 @@ namespace TheRavine.Base
         public PopulationSnapshot LoadedPopulation { get; private set; }
         private WorldState currentState;
         private WorldConfiguration currentConfig;
+        private PlayerProfileStore profileStore;
+        private PlayerProfileSessions profileSessions;
         private bool hasUnsavedChanges;
         private long revision;
         internal object WorldSession => currentState;
@@ -145,7 +147,7 @@ namespace TheRavine.Base
                 return false;
             }
 
-            if ((hasUnsavedChanges || populationProvider != null || checkpointGate.CurrentCount == 0) && !await SaveCurrentWorldAsync()) return false;
+            if ((hasUnsavedChanges || populationProvider != null || profileSessions != null || checkpointGate.CurrentCount == 0) && !await SaveCurrentWorldAsync()) return false;
 
             await checkpointGate.WaitAsync();
             try
@@ -161,8 +163,14 @@ namespace TheRavine.Base
                 LastLoadError = null;
                 LoadedPopulation = population;
                 populationProvider = null;
+                bool sameWorld = currentState != null && currentWorldId.Value == worldId;
                 currentState = state;
                 currentConfig = config;
+                if (!sameWorld)
+                {
+                    profileStore = null;
+                    profileSessions = null;
+                }
                 hasUnsavedChanges = false;
 
                 currentWorldId.Value = worldId;
@@ -186,7 +194,7 @@ namespace TheRavine.Base
         {
             if (!HasLoadedWorld) return true;
 
-            if ((hasUnsavedChanges || populationProvider != null || checkpointGate.CurrentCount == 0) && !await SaveCurrentWorldAsync()) return false;
+            if ((hasUnsavedChanges || populationProvider != null || profileSessions != null || checkpointGate.CurrentCount == 0) && !await SaveCurrentWorldAsync()) return false;
 
             var unloading = currentState;
             await checkpointGate.WaitAsync();
@@ -197,6 +205,8 @@ namespace TheRavine.Base
                 LoadedPopulation = null;
                 currentState = null;
                 currentConfig = null;
+                profileStore = null;
+                profileSessions = null;
                 hasUnsavedChanges = false;
                 currentWorldId.Value = null;
                 logger.LogInfo("[WorldRegistry] Мир выгружен");
@@ -308,6 +318,7 @@ namespace TheRavine.Base
                 await storage.SaveFullAsync(newName, state, config);
                 await storage.DeleteAsync(oldName);
                 MoveDirectoryIfExists(oldDirectory, newDirectory);
+                if (isCurrent) profileStore?.Rebind(newName);
                 WorldRenamed?.Invoke(oldName, newName);
 
                 var index = AvailableWorlds.IndexOf(oldName);
@@ -369,6 +380,15 @@ namespace TheRavine.Base
         }
 
         public string GetCurrentWorldId() => currentWorldId.Value;
+
+        public PlayerProfileSessions ProfilesForCurrentWorld()
+        {
+            if (!HasLoadedWorld || disposed) return null;
+            if (profileSessions != null) return profileSessions;
+            profileStore = new PlayerProfileStore(currentWorldId.Value);
+            profileSessions = new PlayerProfileSessions(profileStore);
+            return profileSessions;
+        }
 
         public WorldState GetCurrentState()
         {

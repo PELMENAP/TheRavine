@@ -47,6 +47,7 @@ namespace TheRavine.Base
                 if (BeforeSave != null) await BeforeSave(cancellationToken);
                 await UniTask.SwitchToMainThread();
                 if (!OwnsCheckpoint()) return false;
+                profileSessions?.FlushPendingSaves();
                 owner.lastSaveTime = DateTimeOffset.Now.ToUnixTimeSeconds();
                 long capturedRevision = revision;
                 var config = currentConfig.Clone();
