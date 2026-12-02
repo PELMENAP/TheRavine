@@ -151,6 +151,14 @@ namespace TheRavine.EntityControl
         public bool ProfileInventoryReady { get; private set; }
         public SerializableInventorySlot[] ProfileInventory { get; private set; }
 
+        public override void OnNetworkSpawn()
+        {
+            base.OnNetworkSpawn();
+            if (!IsOwner || IsServer) return;
+            profileClientWorldId = PlayerAdmissionReservations.ClientWorldId;
+            profileClientLegacyWorldId = PlayerAdmissionReservations.ClientLegacyWorldId;
+        }
+
         public void SetInitialValues(AEntity entity, RavineLogger logger)
         {
             playerEntity = entity;
@@ -211,6 +219,10 @@ namespace TheRavine.EntityControl
                 if (IsOwner)
                 {
                     if (!AuthenticateLocalProfile(worldRegistry)) return;
+                }
+                else if (PlayerAdmissionReservations.TryClaim(OwnerClientId, profileSessions, out profile))
+                {
+                    FinishProfileAuthentication();
                 }
                 else
                 {
@@ -1153,7 +1165,6 @@ namespace TheRavine.EntityControl
                         BinaryPrimitives.ReadUInt64LittleEndian(issued.AsSpan(24, 8)), OwnerTarget());
                     Array.Clear(issued, 0, issued.Length);
                 }
-                else if (profileSessions.TryAttachProof(OwnerClientId, id, profileChallenge, token, out profile)) FinishProfileAuthentication();
                 else NetworkManager.DisconnectClient(OwnerClientId);
             }
             catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is ArgumentException)

@@ -123,6 +123,7 @@ namespace TheRavine.Base
 
         private static void ShutdownNetwork()
         {
+            NetworkConnectionManager.CancelPendingAdmission();
             if (NetworkManager.Singleton != null) NetworkManager.Singleton.Shutdown();
         }
 

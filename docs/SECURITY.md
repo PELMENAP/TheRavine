@@ -128,6 +128,7 @@ Rive scripts are how creatures change the world's rules. The interpreter is a sa
 - The server listens on the interface it needs, not on every interface by default.
 - A disconnecting client's pending requests, spawned objects, and budgets are cleaned up.
 - Identity across sessions: `OwnerClientId` identifies a connection, not a player. Anything that must survive a reconnect (inventory ledger, bans, ownership of placed objects) needs a stable player identity verified at connection approval; until it exists, such state is session-only and this is stated where it is stored.
+- Returning profiles use a server-issued, expiring, single-use challenge on a rejected preflight connection; the retry proves the secret during approval.
 
 ## 11. Text Is Code for Someone
 
@@ -185,7 +186,7 @@ Every RPC of the project is in this table. A new RPC is added here in the same c
 | `PlayerController.PickUpResultClientRpc` | server → client | — | one per request | owner |
 | `PlayerController.WorldChangeClientRpc` | server to clients | — | one per accepted placement or pickup command | observers |
 | `PlayerController.ProfileHelloClientRpc` | server → owner; persistent world UUID, optional legacy world name, and random challenge | bounded fixed strings, validated UUID and legacy name, and challenge | once per profile handshake | owner |
-| `PlayerController.ProfileAuthServerRpc` | profile id and challenge proof | ownership; one-time expiring challenge; constant-time proof verification; exclusive active profile | one per connection | owner response or disconnect |
+| `PlayerController.ProfileAuthServerRpc` | empty id and proof for a new profile | ownership; one-time expiring challenge; nonempty ids refused | one per connection | owner response or disconnect |
 | `PlayerController.ProfileIssuedClientRpc` | server → owner; new id and token | owner saves credentials for the named world | once for a new profile | owner |
 | `PlayerController.ProfileReceiptServerRpc` | credential saved | ownership; pending issuance required | once per issuance | owner state |
 | `PlayerController.ProfilePositionClientRpc` | server → owner; restored position | finite position | once per restore | owner |

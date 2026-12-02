@@ -49,9 +49,10 @@ Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC regist
 6. `JumpServerRpc(charge)`: force from `baseJumpForce` and `jumpForceCurve`; the charge is capped by `JumpChargeLimit`.
 7. Place and pick-up: reach check against the server position, `editRate` / `editBurst` budget, then `WorldEdits`.
 8. A remote player's placement is debited from `PlayerItemLedger`; pick-ups and `CraftRequestServerRpc` credit it.
-9. Profile credentials bind a returning connection to a host-issued UUID; the server restores its saved position, vitals and inventory after verification.
-9. Health and energy are published by the server; clients apply them through `PlayerEntity.ApplyServerVitals`.
-10. Refusals are counted; one summary line per `refuseLogInterval`, no formatting per refusal.
+9. Returning players receive a one-use challenge on a preflight connection and prove their profile secret during connection approval.
+10. The server restores the verified profile's position, vitals and inventory; new players receive a profile after admission.
+11. Health and energy are published by the server; clients apply them through `PlayerEntity.ApplyServerVitals`.
+12. Refusals are counted; one summary line per `refuseLogInterval`, no formatting per refusal.
 
 ## Skill graph
 

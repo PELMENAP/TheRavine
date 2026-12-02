@@ -42,6 +42,71 @@ public class WorldRegistryPathTests
         Assert.IsFalse(WorldRegistry.TryGetSafeWorldDirectory("bad\0name", out _));
     }
     [Test]
+    public void ProfileAdmissionMessagesRoundTripAndRejectMalformedInput()
+    {
+        string world = Guid.NewGuid().ToString("N");
+        string legacy = "old_world";
+        byte[] nonce = new byte[PlayerProfileStore.TokenBytes];
+        byte[] proof = new byte[PlayerProfileStore.TokenBytes];
+        nonce[0] = 4;
+        proof[0] = 9;
+        Guid profileId = Guid.NewGuid();
+        string reason = PlayerAdmissionProtocol.CreateChallengeReason(world, legacy, nonce);
+        Assert.IsTrue(PlayerAdmissionProtocol.TryReadChallengeReason(reason, out string decodedWorld, out string decodedLegacy, out byte[] decodedNonce));
+        Assert.AreEqual(world, decodedWorld);
+        Assert.AreEqual(legacy, decodedLegacy);
+        CollectionAssert.AreEqual(nonce, decodedNonce);
+        Assert.IsFalse(PlayerAdmissionProtocol.TryReadChallengeReason(reason + ":extra", out _, out _, out _));
+        Assert.IsFalse(PlayerAdmissionProtocol.TryReadChallengeReason(new string('x', 513), out _, out _, out _));
+        byte[] request = PlayerAdmissionProtocol.CreateRequest(nonce, profileId, proof);
+        Assert.IsTrue(PlayerAdmissionProtocol.TryReadRequest(request, out byte[] decodedChallenge, out Guid decodedProfile, out byte[] decodedProof));
+        CollectionAssert.AreEqual(nonce, decodedChallenge);
+        Assert.AreEqual(profileId, decodedProfile);
+        CollectionAssert.AreEqual(proof, decodedProof);
+        Array.Resize(ref request, request.Length - 1);
+        Assert.IsFalse(PlayerAdmissionProtocol.TryReadRequest(request, out _, out _, out _));
+    }
+
+    [Test]
+    public void AdmissionReservesOnlyVerifiedProfilesAndReleasesUnclaimedSessions()
+    {
+        string world = "reserve_" + Guid.NewGuid().ToString("N").Substring(0, 20);
+        Assert.IsTrue(WorldRegistry.TryGetSafeWorldDirectory(world, out string root));
+        try
+        {
+            var sessions = new PlayerProfileSessions(new PlayerProfileStore(world));
+            Assert.IsTrue(sessions.TryIssue(1, out var original, out byte[] token));
+            Assert.IsTrue(sessions.Detach(1));
+            Assert.IsTrue(sessions.TryCreateChallenge(9, 5, 2, out byte[] nonce));
+            byte[] wrongToken = (byte[])token.Clone();
+            wrongToken[0] ^= 1;
+            byte[] wrongProof = PlayerProfileStore.CreateProof(wrongToken, nonce);
+            Assert.IsFalse(PlayerAdmissionReservations.TryReserve(2, sessions, original.Id, nonce, wrongProof, 10));
+            byte[] proof = PlayerProfileStore.CreateProof(token, nonce);
+            Assert.IsFalse(PlayerAdmissionReservations.TryReserve(2, sessions, original.Id, nonce, proof, 10));
+            Assert.IsTrue(sessions.TryCreateChallenge(10, 5, 2, out nonce));
+            proof = PlayerProfileStore.CreateProof(token, nonce);
+            Assert.IsTrue(PlayerAdmissionReservations.TryReserve(2, sessions, original.Id, nonce, proof, 11));
+            Assert.IsFalse(PlayerAdmissionReservations.TryReserve(3, sessions, original.Id, nonce, proof, 11));
+            Assert.IsTrue(PlayerAdmissionReservations.TryClaim(2, sessions, out var claimed));
+            Assert.AreEqual(original.Id, claimed.Id);
+            PlayerAdmissionReservations.Release(2);
+            Assert.IsTrue(sessions.TryGet(2, out _));
+            Assert.IsTrue(sessions.Detach(2));
+            Assert.IsTrue(sessions.TryCreateChallenge(12, 5, 2, out nonce));
+            proof = PlayerProfileStore.CreateProof(token, nonce);
+            Assert.IsTrue(PlayerAdmissionReservations.TryReserve(4, sessions, original.Id, nonce, proof, 13));
+            PlayerAdmissionReservations.Release(4);
+            Assert.IsTrue(sessions.TryAttach(5, original.Id, token, out _));
+        }
+        finally
+        {
+            PlayerAdmissionReservations.Clear();
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
     public void ProfileChallengesAreBoundedExpiringAndSingleUse()
     {
         string world = "challenge_" + Guid.NewGuid().ToString("N").Substring(0, 20);

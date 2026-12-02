@@ -12,6 +12,8 @@ namespace TheRavine.Base
         [SerializeField] private Canvas inventoryCanvas;
 
         [SerializeField] private int standardStateMachineTickTime, tickPerUpdate;
+        [SerializeField, Min(1)] private int profileAdmissionCapacity = 128;
+        [SerializeField, Min(1f)] private float profileAdmissionTimeout = 15f;
         [SerializeField] private MonoBehaviour[] scriptsLoadedOnBootstrapState, scriptsLoadedOnInitialState, scriptsLoadedOnLoadingState;
         public StateMachine<GameStateMachine> StateMachine;
         private ServiceRegisterMachine serviceRegisterMachine;
@@ -20,7 +22,7 @@ namespace TheRavine.Base
         {
             this.ravineLogger = ravineLogger;
             serviceRegisterMachine = new(ravineLogger);
-            NetworkConnectionManager.StartGameNetwork();
+            NetworkConnectionManager.StartGameNetwork(profileAdmissionCapacity, profileAdmissionTimeout);
 
             if (inventoryCanvas != null) inventoryCanvas.renderMode = RenderMode.WorldSpace;
             StateMachine = new StateMachine<GameStateMachine>(standardStateMachineTickTime,

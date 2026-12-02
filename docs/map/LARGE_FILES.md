@@ -6,7 +6,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 1451 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 1462 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1448 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1335 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1252 |
@@ -16,12 +16,12 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 762 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 736 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
+| `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 691 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 678 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 644 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 635 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 621 |
-| `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 579 |
 | `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | 571 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 537 |
@@ -32,93 +32,94 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
 
-- 23–1450 class PlayerController
-  - 154 SetInitialValues
-  - 179 SetUp
-  - 239 ApplyControlType
-  - 260 SavePlayerPosition
-  - 268 DelayedInit
-  - 298 GetPlayerComponents
-  - 314 AttachViewOrientation
-  - 328 InitStatePattern
-  - 338 SetZeroValues
-  - 344 Suspend
-  - 355 Resume
-  - 360 ResetAim
-  - 370 EnableComponents
-  - 376 DisableComponents
-  - 383 FixedUpdate
-  - 392 PublishSkills
-  - 402 PublishVitals
-  - 412 MirrorVitals
-  - 424 StampTrample
-  - 434 Update
-  - 459 UpdateJumpIndicator
-  - 473 IsSprintHeld
-  - 475 Move
-  - 504 CheckBust
-  - 512 MoveServerRpc
-  - 527 StepServerMovement
-  - 611 BroadcastState
-  - 622 StopMoveServerRpc
-  - 633 UpdateClientPositionClientRpc
-  - 641 OnJumpStarted
-  - 647 OnJumpCanceled
-  - 653 TryJump
-  - 661 JumpServerRpc
-  - 678 OnActionStarted
-  - 679 OnActionCanceled
-  - 681 Aim
-  - 715 UpdateAimLevel
-  - 744 SetAimAddition
-  - 756 ChangeAimMode
-  - 758 AimRaiseMobile
-  - 759 AimPlaceMobile
-  - 761 AimRaise
-  - 778 OnViewClick
-  - 780 AimPlace
-  - 787 Placing
-  - 802 RequestPlace
-  - 809 RequestSpeak
-  - 816 SpeakServerRpc
-  - 846 RequestPickUp
-  - 853 RequestCraft
-  - 860 RequestSkillCommand
-  - 869 SkillGraphCommandServerRpc
-  - 876 ApplySkillCommand
-  - 887 SkillTopologyClientRpc
-  - 894 SkillLevelsClientRpc
-  - 904 CraftRequestServerRpc
-  - 917 PlaceRequestServerRpc
-  - 939 PickUpRequestServerRpc
-  - 962 PlaceResultClientRpc
-  - 969 PickUpResultClientRpc
-  - 975 OnWorldEdit
-  - 980 WorldChangeClientRpc
-  - 999 AuthenticateLocalProfile
-  - 1055 ProfileHelloClientRpc
-  - 1105 ProfileAuthServerRpc
-  - 1119 ProcessProfileAuthentication
-  - 1171 ProfileIssuedClientRpc
-  - 1200 ProfileReceiptServerRpc
-  - 1208 FinishProfileAuthentication
-  - 1238 ProfilePositionClientRpc
-  - 1249 ApplyProfilePosition
-  - 1258 ProfileInventoryBeginClientRpc
-  - 1269 ProfileInventorySlotClientRpc
-  - 1280 BindProfileSkillGraph
-  - 1287 SaveProfile
-  - 1301 OnNetworkDespawn
-  - 1333 TryResolveEditor
-  - 1361 TryConsumeEdit
-  - 1363 TryConsumeMove
-  - 1371 TryConsumeSkill
-  - 1379 TryConsumeCraft
-  - 1387 LatencyCompensation
-  - 1414 Refuse
-  - 1426 OwnerTarget
-  - 1432 OnDisable
-  - 1403–1412 enum EditRefusal
+- 23–1461 class PlayerController
+  - 154 OnNetworkSpawn
+  - 162 SetInitialValues
+  - 187 SetUp
+  - 251 ApplyControlType
+  - 272 SavePlayerPosition
+  - 280 DelayedInit
+  - 310 GetPlayerComponents
+  - 326 AttachViewOrientation
+  - 340 InitStatePattern
+  - 350 SetZeroValues
+  - 356 Suspend
+  - 367 Resume
+  - 372 ResetAim
+  - 382 EnableComponents
+  - 388 DisableComponents
+  - 395 FixedUpdate
+  - 404 PublishSkills
+  - 414 PublishVitals
+  - 424 MirrorVitals
+  - 436 StampTrample
+  - 446 Update
+  - 471 UpdateJumpIndicator
+  - 485 IsSprintHeld
+  - 487 Move
+  - 516 CheckBust
+  - 524 MoveServerRpc
+  - 539 StepServerMovement
+  - 623 BroadcastState
+  - 634 StopMoveServerRpc
+  - 645 UpdateClientPositionClientRpc
+  - 653 OnJumpStarted
+  - 659 OnJumpCanceled
+  - 665 TryJump
+  - 673 JumpServerRpc
+  - 690 OnActionStarted
+  - 691 OnActionCanceled
+  - 693 Aim
+  - 727 UpdateAimLevel
+  - 756 SetAimAddition
+  - 768 ChangeAimMode
+  - 770 AimRaiseMobile
+  - 771 AimPlaceMobile
+  - 773 AimRaise
+  - 790 OnViewClick
+  - 792 AimPlace
+  - 799 Placing
+  - 814 RequestPlace
+  - 821 RequestSpeak
+  - 828 SpeakServerRpc
+  - 858 RequestPickUp
+  - 865 RequestCraft
+  - 872 RequestSkillCommand
+  - 881 SkillGraphCommandServerRpc
+  - 888 ApplySkillCommand
+  - 899 SkillTopologyClientRpc
+  - 906 SkillLevelsClientRpc
+  - 916 CraftRequestServerRpc
+  - 929 PlaceRequestServerRpc
+  - 951 PickUpRequestServerRpc
+  - 974 PlaceResultClientRpc
+  - 981 PickUpResultClientRpc
+  - 987 OnWorldEdit
+  - 992 WorldChangeClientRpc
+  - 1011 AuthenticateLocalProfile
+  - 1067 ProfileHelloClientRpc
+  - 1117 ProfileAuthServerRpc
+  - 1131 ProcessProfileAuthentication
+  - 1182 ProfileIssuedClientRpc
+  - 1211 ProfileReceiptServerRpc
+  - 1219 FinishProfileAuthentication
+  - 1249 ProfilePositionClientRpc
+  - 1260 ApplyProfilePosition
+  - 1269 ProfileInventoryBeginClientRpc
+  - 1280 ProfileInventorySlotClientRpc
+  - 1291 BindProfileSkillGraph
+  - 1298 SaveProfile
+  - 1312 OnNetworkDespawn
+  - 1344 TryResolveEditor
+  - 1372 TryConsumeEdit
+  - 1374 TryConsumeMove
+  - 1382 TryConsumeSkill
+  - 1390 TryConsumeCraft
+  - 1398 LatencyCompensation
+  - 1425 Refuse
+  - 1437 OwnerTarget
+  - 1443 OnDisable
+  - 1414–1423 enum EditRefusal
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
@@ -584,6 +585,67 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 721–729 class RiveParseException
   - 725 RiveParseException
 
+## `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs`
+
+- 15–72 class WorldStateRepository
+  - 21 WorldStateRepository
+  - 26 SaveAsync
+  - 39 LoadAsync
+  - 47 ExistsAsync
+  - 49 ExistsAsync
+  - 55 DeleteAsync
+  - 65 ListIdsAsync
+  - 67 ListIdsAsync
+- 73–83 class PlayerProfileData
+- 85–349 class PlayerProfileStore
+  - 100 PlayerProfileStore
+  - 102 Rebind
+  - 119 Issue
+  - 130 Authenticate
+  - 142 AuthenticateProof
+  - 155 CreateProof
+  - 164 ProofFromHash
+  - 170 Save
+  - 200 TryLoad
+  - 248 WriteSkills
+  - 270 TryReadSkills
+  - 304 ValidSkills
+  - 319 PathOf
+  - 321 Hash
+  - 327 Valid
+- 350–420 class PlayerAdmissionProtocol
+  - 357 CreateChallengeReason
+  - 369 TryReadChallengeReason
+  - 393 CreateRequest
+  - 405 TryReadRequest
+- 422–460 class PlayerAdmissionReservations
+  - 429 TryReserve
+  - 437 TryClaim
+  - 446 Release
+  - 453 Clear
+- 462–603 class PlayerProfileSessions
+  - 471 PlayerProfileSessions
+  - 476 TryCreateChallenge
+  - 503 ConsumeChallenge
+  - 512 CancelChallenge
+  - 518 TryAttach
+  - 530 TryAttachProof
+  - 542 TryIssue
+  - 553 TryGet
+  - 555 Save
+  - 562 SaveAndDetach
+  - 568 DeferSaveAndDetach
+  - 575 FlushPendingSaves
+  - 581 FlushPending
+  - 596 Detach
+- 605–605 enum LocalProfileStatus
+- 607–690 class LocalPlayerProfile
+  - 611 Load
+  - 645 LoadForWorld
+  - 652 CompleteMigration
+  - 670 Save
+  - 689 Key
+
 ## `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`
 
 - 12–683 class RiveInterpreterSecurityTests
@@ -758,57 +820,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 562 OnDisable
   - 564 OnDestroy
   - 570 DisposeAll
-
-## `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs`
-
-- 15–72 class WorldStateRepository
-  - 21 WorldStateRepository
-  - 26 SaveAsync
-  - 39 LoadAsync
-  - 47 ExistsAsync
-  - 49 ExistsAsync
-  - 55 DeleteAsync
-  - 65 ListIdsAsync
-  - 67 ListIdsAsync
-- 73–83 class PlayerProfileData
-- 85–349 class PlayerProfileStore
-  - 100 PlayerProfileStore
-  - 102 Rebind
-  - 119 Issue
-  - 130 Authenticate
-  - 142 AuthenticateProof
-  - 155 CreateProof
-  - 164 ProofFromHash
-  - 170 Save
-  - 200 TryLoad
-  - 248 WriteSkills
-  - 270 TryReadSkills
-  - 304 ValidSkills
-  - 319 PathOf
-  - 321 Hash
-  - 327 Valid
-- 350–491 class PlayerProfileSessions
-  - 359 PlayerProfileSessions
-  - 364 TryCreateChallenge
-  - 391 ConsumeChallenge
-  - 400 CancelChallenge
-  - 406 TryAttach
-  - 418 TryAttachProof
-  - 430 TryIssue
-  - 441 TryGet
-  - 443 Save
-  - 450 SaveAndDetach
-  - 456 DeferSaveAndDetach
-  - 463 FlushPendingSaves
-  - 469 FlushPending
-  - 484 Detach
-- 493–493 enum LocalProfileStatus
-- 495–578 class LocalPlayerProfile
-  - 499 Load
-  - 533 LoadForWorld
-  - 540 CompleteMigration
-  - 558 Save
-  - 577 Key
 
 ## `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs`
 
