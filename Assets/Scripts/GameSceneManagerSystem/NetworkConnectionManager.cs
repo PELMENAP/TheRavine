@@ -2,6 +2,7 @@ using UnityEngine;
 using Unity.Netcode;
 using System;
 using TheRavine.Base;
+using TheRavine.EntityControl;
 
 using Cysharp.Threading.Tasks;
 public interface INetworkConnectionManager
@@ -16,6 +17,9 @@ public class NetworkConnectionManager : INetworkConnectionManager
     public const ushort ProtocolVersion = 3;
     private static int challengeCapacity;
     private static float challengeLifetime;
+    private static float admissionRate;
+    private static float admissionBurst;
+    private static RateBudget admissionBudget;
     private static Func<bool> pendingStart;
     private static bool? pendingResult;
     private static NetworkConnectionManager activeClientAttempt;
@@ -23,16 +27,21 @@ public class NetworkConnectionManager : INetworkConnectionManager
     private readonly int targetSceneIndex;
     private readonly int admissionCapacity;
     private readonly float admissionTimeout;
+    private readonly float admissionRequestRate;
+    private readonly float admissionRequestBurst;
     private NetworkManager clientNetwork;
     private bool awaitingChallenge;
     private bool cancelled;
 
-    public NetworkConnectionManager(SceneLoader sceneLoader, int targetSceneIndex, int admissionCapacity, float admissionTimeout)
+    public NetworkConnectionManager(SceneLoader sceneLoader, int targetSceneIndex, int admissionCapacity, float admissionTimeout,
+        float admissionRequestRate, float admissionRequestBurst)
     {
         this.sceneLoader = sceneLoader ?? throw new ArgumentNullException(nameof(sceneLoader));
         this.targetSceneIndex = targetSceneIndex;
         this.admissionCapacity = admissionCapacity;
         this.admissionTimeout = admissionTimeout;
+        this.admissionRequestRate = admissionRequestRate;
+        this.admissionRequestBurst = admissionRequestBurst;
     }
 
     public async UniTask<bool> StartHostAsync()
@@ -74,14 +83,17 @@ public class NetworkConnectionManager : INetworkConnectionManager
             response.CreatePlayerObject = true;
             return;
         }
+        byte[] data = request.Payload;
+        if (data == null || !((data.Length == 1 && data[0] == 0) ||
+            (data.Length == PlayerAdmissionProtocol.RequestBytes && data[0] == 1))) return;
+        double now = Time.unscaledTimeAsDouble;
+        if (!admissionBudget.TryConsume(now, admissionRate, admissionBurst)) return;
         if (!ServiceLocator.Services.TryGet(out WorldRegistry registry) || !registry.HasLoadedWorld) return;
         try
         {
             PlayerProfileSessions sessions = registry.ProfilesForCurrentWorld();
             if (sessions == null) return;
-            byte[] data = request.Payload;
-            double now = Time.unscaledTimeAsDouble;
-            if (data != null && data.Length == 1 && data[0] == 0)
+            if (data.Length == 1)
             {
                 if (!sessions.TryCreateChallenge(now, challengeLifetime, challengeCapacity, out byte[] nonce)) return;
                 WorldState world = registry.GetCurrentState();
@@ -113,15 +125,18 @@ public class NetworkConnectionManager : INetworkConnectionManager
         }
     }
 
-    public static void StartGameNetwork(int capacity, float lifetime)
+    public static void StartGameNetwork(int capacity, float lifetime, float rate, float burst)
     {
         challengeCapacity = Math.Max(1, capacity);
         challengeLifetime = Mathf.Max(1f, lifetime);
+        admissionRate = float.IsNaN(rate) || float.IsInfinity(rate) ? 0f : Mathf.Max(0f, rate);
+        admissionBurst = float.IsNaN(burst) || float.IsInfinity(burst) ? 0f : Mathf.Max(0f, burst);
         PrepareProtocol();
         if (pendingStart != null)
         {
             if (pendingResult.HasValue) return;
             PlayerAdmissionReservations.Clear();
+            admissionBudget = default;
             try { pendingResult = pendingStart(); }
             catch (Exception ex)
             {
@@ -133,6 +148,7 @@ public class NetworkConnectionManager : INetworkConnectionManager
         if (NetworkManager.Singleton != null && !NetworkManager.Singleton.IsListening)
         {
             PlayerAdmissionReservations.Clear();
+            admissionBudget = default;
             NetworkManager.Singleton.StartHost();
         }
     }
@@ -218,12 +234,15 @@ public class NetworkConnectionManager : INetworkConnectionManager
 
     public static void CancelPendingAdmission()
     {
-        if (activeClientAttempt == null) return;
-        activeClientAttempt.cancelled = true;
-        activeClientAttempt.awaitingChallenge = false;
-        if (activeClientAttempt.clientNetwork != null)
-            activeClientAttempt.clientNetwork.OnClientDisconnectCallback -= activeClientAttempt.OnChallengeDisconnect;
-        activeClientAttempt = null;
+        if (activeClientAttempt != null)
+        {
+            activeClientAttempt.cancelled = true;
+            activeClientAttempt.awaitingChallenge = false;
+            if (activeClientAttempt.clientNetwork != null)
+                activeClientAttempt.clientNetwork.OnClientDisconnectCallback -= activeClientAttempt.OnChallengeDisconnect;
+            activeClientAttempt = null;
+        }
+        PlayerAdmissionReservations.Clear();
     }
 
     public void Disconnect()
@@ -232,6 +251,7 @@ public class NetworkConnectionManager : INetworkConnectionManager
         awaitingChallenge = false;
         if (clientNetwork != null) clientNetwork.OnClientDisconnectCallback -= OnChallengeDisconnect;
         if (ReferenceEquals(activeClientAttempt, this)) activeClientAttempt = null;
+        CancelPendingAdmission();
         if (NetworkManager.Singleton != null) NetworkManager.Singleton.Shutdown();
     }
 
@@ -244,7 +264,7 @@ public class NetworkConnectionManager : INetworkConnectionManager
         {
             await sceneLoader.LoadScene(targetSceneIndex);
             await UniTask.Yield();
-            if (!pendingResult.HasValue) StartGameNetwork(admissionCapacity, admissionTimeout);
+            if (!pendingResult.HasValue) StartGameNetwork(admissionCapacity, admissionTimeout, admissionRequestRate, admissionRequestBurst);
             return pendingResult == true;
         }
         catch (Exception ex)

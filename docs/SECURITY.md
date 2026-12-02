@@ -129,6 +129,7 @@ Rive scripts are how creatures change the world's rules. The interpreter is a sa
 - A disconnecting client's pending requests, spawned objects, and budgets are cleaned up.
 - Identity across sessions: `OwnerClientId` identifies a connection, not a player. Anything that must survive a reconnect (inventory ledger, bans, ownership of placed objects) needs a stable player identity verified at connection approval; until it exists, such state is session-only and this is stated where it is stored.
 - Returning profiles use a server-issued, expiring, single-use challenge on a rejected preflight connection; the retry proves the secret during approval.
+- Profile admission checks packet size and a global request budget before creating a challenge or reading a profile.
 
 ## 11. Text Is Code for Someone
 
