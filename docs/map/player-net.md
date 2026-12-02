@@ -8,6 +8,8 @@ Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC regist
 
 ## Entry points
 
+Connections use protocol version 4. World baselines are queued once per chunk subscription token; accepted edits queue fresh state.
+
 | Type | File | Role |
 |---|---|---|
 | `AgentSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | Server: agents by area of interest to every remote client |

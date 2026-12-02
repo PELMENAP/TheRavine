@@ -29,6 +29,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 ## Grid
 
 - Constants in `MapGenerator`: `mapChunkSize` (cells per side), `scale` (world units per cell), `chunkSize`, `WindowSide`.
+- Chunk persistence belongs to the authoritative session; a remote replica cannot save local chunk files during teardown.
 - Coordinate helpers: `WorldToChunk`, `WorldToLocalIdx`, `CellToChunk`, `ChunkForCell`. Cell and chunk keys: `Position2Int.Pack`.
 - Noise: static `Noise` in `Assets/Scripts/ObjectSystem/Map/Tools/Noise.cs`; settings in `NoiseLayerSettings.cs` next to it.
 - Chunk jobs: `BiomeModifierJob`, `HydraulicErosionJob`, `TerrainFinalizeJob`; object spawn: `SpawnLayerJob` in the ObjectGenerator folder.

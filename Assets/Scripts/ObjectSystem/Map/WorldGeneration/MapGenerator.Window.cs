@@ -165,11 +165,12 @@ namespace TheRavine.Generator
 
             int idleFrames = Settings.evictionIdleFrames;
             int n = 0;
+            bool persist = CanPersistChunks();
 
             foreach (var kv in mapData)
             {
                 ChunkData cd = kv.Value;
-                if (cd.NeedsSave || frame - cd.LastAccessFrame < idleFrames || IsRetained(kv.Key))
+                if ((cd.NeedsSave && persist) || frame - cd.LastAccessFrame < idleFrames || IsRetained(kv.Key))
                     continue;
 
                 if (n == evictBuffer.Length)

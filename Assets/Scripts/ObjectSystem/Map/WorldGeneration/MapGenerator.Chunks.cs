@@ -30,6 +30,7 @@ namespace TheRavine.Generator
 
         public bool ApplyChunkSnapshot(long chunkKey, byte[] payload)
         {
+            replicaWorld = true;
             if (!mapData.TryGetValue(chunkKey, out ChunkData chunk) || !ChunkSnapshotCodec.TryApply(chunk, payload)) return false;
             MarkChunkDirty(chunkKey);
             if (endless != null)
@@ -232,7 +233,7 @@ namespace TheRavine.Generator
         public void UnloadChunk(long chunkKey)
         {
             if (!mapData.TryGetValue(chunkKey, out ChunkData cd)) return;
-            if (cd.NeedsSave && chunkStore != null)
+            if (cd.NeedsSave && chunkStore != null && CanPersistChunks())
             {
                 CaptureChunkEcology?.Invoke(chunkKey, cd);
                 randomTicks?.StampActive(chunkKey, cd);

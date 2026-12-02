@@ -14,7 +14,7 @@ public interface INetworkConnectionManager
 }
 public class NetworkConnectionManager : INetworkConnectionManager
 {
-    public const ushort ProtocolVersion = 3;
+    public const ushort ProtocolVersion = 4;
     private static int challengeCapacity;
     private static float challengeLifetime;
     private static float admissionRate;
@@ -46,16 +46,22 @@ public class NetworkConnectionManager : INetworkConnectionManager
 
     public async UniTask<bool> StartHostAsync()
     {
+        if (pendingStart != null) return false;
+        WorldAuthority.SetReplicaSession(false);
         return await StartNetworkModeAsync(() => NetworkManager.Singleton.StartHost());
     }
 
     public async UniTask<bool> StartServerAsync()
     {
+        if (pendingStart != null) return false;
+        WorldAuthority.SetReplicaSession(false);
         return await StartNetworkModeAsync(() => NetworkManager.Singleton.StartServer());
     }
 
     public async UniTask<bool> StartClientAsync()
     {
+        if (pendingStart != null) return false;
+        WorldAuthority.SetReplicaSession(true);
         return await StartNetworkModeAsync(StartClientWithChallenge);
     }
 
@@ -147,6 +153,7 @@ public class NetworkConnectionManager : INetworkConnectionManager
         }
         if (NetworkManager.Singleton != null && !NetworkManager.Singleton.IsListening)
         {
+            WorldAuthority.SetReplicaSession(false);
             PlayerAdmissionReservations.Clear();
             admissionBudget = default;
             NetworkManager.Singleton.StartHost();

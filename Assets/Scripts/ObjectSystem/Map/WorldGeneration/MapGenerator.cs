@@ -153,6 +153,7 @@ namespace TheRavine.Generator
 
         public void SetUp(ISetAble.Callback callback)
         {
+            CanPersistChunks();
             ServiceLocator.Register(this);
 
             activeSettings = Settings.ShallowCopy();

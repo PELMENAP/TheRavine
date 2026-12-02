@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 18 | 1395 |
+| `Assets/Scripts/Core` | 18 | 1406 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 316 |
 | `Assets/Scripts/Core/Settings` | 5 | 941 |
@@ -40,7 +40,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Nest` | 1 | 394 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 10 | 2591 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 589 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 8 | 2276 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 8 | 2301 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4233 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 3926 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 19 | 2174 |
@@ -62,10 +62,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3140 |
 | `Assets/Scripts/EntitySystem/StaticNPC` | 1 | 1 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2553 |
-| `Assets/Scripts/GameSceneManagerSystem` | 3 | 517 |
+| `Assets/Scripts/GameSceneManagerSystem` | 3 | 524 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 274 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 363 |
-| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 4 | 379 |
+| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 4 | 380 |
 | `Assets/Scripts/GameSceneManagerSystem/States` | 5 | 159 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 65 |
 | `Assets/Scripts/Model/BehavioursMap` | 5 | 324 |
@@ -85,7 +85,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 9 | 1824 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 836 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 2970 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 23 | 4555 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 23 | 4565 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 7 | 954 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 396 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1135 |
@@ -118,7 +118,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Inventory/Extensions` | 2 | 181 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 96 | 17351 |
+| `Assets/Tests/EditMode` | 96 | 17487 |
 
 ## Assemblies
 

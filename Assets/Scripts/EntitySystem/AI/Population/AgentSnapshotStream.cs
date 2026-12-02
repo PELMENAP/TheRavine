@@ -423,15 +423,26 @@ public sealed class FireSnapshotStream : IDisposable
             CompactWorldQueue();
             if (subscriptions.Count >= side * side) return;
         }
-        subscriptions[chunk] = token;
-        QueueWorldSnapshot(sender, chunk);
+        UpdateWorldSubscription(sender, chunk, token, subscriptions);
         BuildIndex();
         SendSnapshot(sender, chunk, token);
+    }
+
+    private void UpdateWorldSubscription(ulong client, long chunk, ulong token, Dictionary<long, ulong> subscriptions)
+    {
+        bool changed = !subscriptions.TryGetValue(chunk, out ulong previous) || previous != token;
+        subscriptions[chunk] = token;
+        if (changed) QueueWorldSnapshot(client, chunk);
     }
 
     private void OnWorldEditApplied(long chunk)
     {
         if (!_registered || _network == null || !_network.IsServer) return;
+        QueueWorldSnapshotsForEdit(chunk);
+    }
+
+    private void QueueWorldSnapshotsForEdit(long chunk)
+    {
         _worldRevision++;
         foreach (var client in _subscribers)
             if (client.Value.ContainsKey(chunk)) QueueWorldSnapshot(client.Key, chunk);
@@ -452,6 +463,41 @@ public sealed class FireSnapshotStream : IDisposable
 
     private void SendWorldPacket()
     {
+        if (!BuildWorldPacket(out ulong client, out int length)) return;
+        using var writer = new FastBufferWriter(length, Allocator.Temp);
+        writer.WriteBytesSafe(_packet, length);
+        _network.CustomMessagingManager.SendNamedMessage(WorldSnapshotMessage, client, writer, NetworkDelivery.ReliableFragmentedSequenced);
+    }
+
+    private bool BuildWorldPacket(out ulong client, out int length)
+    {
+        client = 0;
+        length = 0;
+        BeginWorldSnapshot();
+        if (_worldOutgoing == null) return false;
+        if (!_subscribers.TryGetValue(_worldOutgoingClient, out var current) ||
+            !current.TryGetValue(_worldOutgoingChunk, out ulong currentToken) || currentToken != _worldOutgoingToken)
+        {
+            _worldOutgoing = null;
+            return false;
+        }
+        int count = math.min(PacketSize - HeaderSize, _worldOutgoing.Length - _worldOutgoingOffset);
+        BinaryPrimitives.WriteInt64LittleEndian(_packet.AsSpan(0, 8), _worldOutgoingChunk);
+        BinaryPrimitives.WriteUInt64LittleEndian(_packet.AsSpan(8, 8), _worldOutgoingRevision);
+        BinaryPrimitives.WriteUInt64LittleEndian(_packet.AsSpan(16, 8), _worldOutgoingToken);
+        BinaryPrimitives.WriteInt32LittleEndian(_packet.AsSpan(24, 4), _worldOutgoing.Length);
+        BinaryPrimitives.WriteInt32LittleEndian(_packet.AsSpan(28, 4), _worldOutgoingOffset);
+        BinaryPrimitives.WriteInt32LittleEndian(_packet.AsSpan(32, 4), count);
+        Buffer.BlockCopy(_worldOutgoing, _worldOutgoingOffset, _packet, HeaderSize, count);
+        length = HeaderSize + count;
+        client = _worldOutgoingClient;
+        _worldOutgoingOffset += count;
+        if (_worldOutgoingOffset == _worldOutgoing.Length) _worldOutgoing = null;
+        return true;
+    }
+
+    private void BeginWorldSnapshot()
+    {
         while (_worldOutgoing == null && _worldQueue.Count > 0)
         {
             var key = _worldQueue.Dequeue();
@@ -466,27 +512,6 @@ public sealed class FireSnapshotStream : IDisposable
             _worldOutgoingRevision = _worldRevision;
             _worldOutgoingOffset = 0;
         }
-        if (_worldOutgoing == null) return;
-        if (!_subscribers.TryGetValue(_worldOutgoingClient, out var current) ||
-            !current.TryGetValue(_worldOutgoingChunk, out ulong currentToken) || currentToken != _worldOutgoingToken)
-        {
-            _worldOutgoing = null;
-            return;
-        }
-        int count = math.min(PacketSize - HeaderSize, _worldOutgoing.Length - _worldOutgoingOffset);
-        BinaryPrimitives.WriteInt64LittleEndian(_packet.AsSpan(0, 8), _worldOutgoingChunk);
-        BinaryPrimitives.WriteUInt64LittleEndian(_packet.AsSpan(8, 8), _worldOutgoingRevision);
-        BinaryPrimitives.WriteUInt64LittleEndian(_packet.AsSpan(16, 8), _worldOutgoingToken);
-        BinaryPrimitives.WriteInt32LittleEndian(_packet.AsSpan(24, 4), _worldOutgoing.Length);
-        BinaryPrimitives.WriteInt32LittleEndian(_packet.AsSpan(28, 4), _worldOutgoingOffset);
-        BinaryPrimitives.WriteInt32LittleEndian(_packet.AsSpan(32, 4), count);
-        Buffer.BlockCopy(_worldOutgoing, _worldOutgoingOffset, _packet, HeaderSize, count);
-        int length = HeaderSize + count;
-        using var writer = new FastBufferWriter(length, Allocator.Temp);
-        writer.WriteBytesSafe(_packet, length);
-        _network.CustomMessagingManager.SendNamedMessage(WorldSnapshotMessage, _worldOutgoingClient, writer, NetworkDelivery.ReliableFragmentedSequenced);
-        _worldOutgoingOffset += count;
-        if (_worldOutgoingOffset == _worldOutgoing.Length) _worldOutgoing = null;
     }
 
     private void OnWorldSnapshot(ulong sender, FastBufferReader reader)

@@ -6,6 +6,16 @@ using UnityEngine;
 
 public class WorldRegistryPathTests
 {
+    [Test]
+    public void ConnectionProtocolUsesVersionFour()
+    {
+        var type = Type.GetType("NetworkConnectionManager, Assembly-CSharp");
+        Assert.IsNotNull(type);
+        var version = type.GetField("ProtocolVersion");
+        Assert.IsNotNull(version);
+        Assert.AreEqual((ushort)4, version.GetRawConstantValue());
+    }
+
     private static string Root => Path.GetFullPath(Path.Combine(Application.persistentDataPath, "worlds"));
 
     [Test]

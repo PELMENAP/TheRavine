@@ -4,6 +4,17 @@ namespace TheRavine.Base
 {
     public static class WorldAuthority
     {
+        private static bool replicaSession;
+        public static void SetReplicaSession(bool replica) => replicaSession = replica;
+        public static bool IsRemoteClient
+        {
+            get
+            {
+                NetworkManager network = NetworkManager.Singleton;
+                return replicaSession || (network != null && network.IsClient && !network.IsServer);
+            }
+        }
+
         public static bool TryGetLocalClientId(out ulong clientId)
         {
             NetworkManager network = NetworkManager.Singleton;

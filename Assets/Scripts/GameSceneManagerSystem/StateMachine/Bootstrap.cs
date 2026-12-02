@@ -124,6 +124,7 @@ namespace TheRavine.Base
             }
 
             RunStep(BreakUpSceneServices, "break up");
+            WorldAuthority.SetReplicaSession(false);
             if (entities != null) RunStep(entities.ReleaseServices, "entity services");
             RunStep(ShutdownNetwork, "network shutdown");
             RunStep(ServiceLocator.ClearAll, "clear services");

@@ -51,6 +51,13 @@ namespace TheRavine.Generator
 
         private Action<long, ChunkData> CaptureChunkEcology;
         private Action<long> restoreChunkEcology;
+        private bool replicaWorld;
+
+        private bool CanPersistChunks()
+        {
+            if (WorldAuthority.IsRemoteClient) replicaWorld = true;
+            return !replicaWorld;
+        }
 
         public void BindChunkEcology(Action<long, ChunkData> capture, Action<long> restore)
         {
@@ -62,7 +69,7 @@ namespace TheRavine.Generator
 
         private void SaveModifiedChunks(bool checkpoint = false)
         {
-            if (chunkStore == null) return;
+            if (chunkStore == null || !CanPersistChunks()) return;
 
             foreach (var kv in mapData)
             {

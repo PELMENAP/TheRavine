@@ -14,15 +14,16 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 826 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 762 |
+| `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | 742 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 736 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
-| `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | 717 |
 | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 678 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 644 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 635 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 621 |
+| `Assets/Tests/EditMode/ChunkStoreTests.cs` | 620 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
@@ -511,6 +512,48 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 741 GetGeneticParameters
   - 743 Dispose
 
+## `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs`
+
+- 12–185 class AgentSnapshotStream
+  - 32 AgentSnapshotStream
+  - 39 Tick
+  - 80 Forget
+  - 90 IndexPositions
+  - 101 SendTo
+  - 144 Flush
+  - 157 TryGetCenter
+  - 170 SlotOf
+- 188–742 class FireSnapshotStream
+  - 244 FireSnapshotStream
+  - 252 Tick
+  - 297 OnChunkLoaded
+  - 306 OnChunkUnloaded
+  - 328 QueueRefresh
+  - 334 SendRequests
+  - 358 SendRequest
+  - 369 OnClientConnected
+  - 377 SubscriptionReach
+  - 380 OnRequest
+  - 431 UpdateWorldSubscription
+  - 438 OnWorldEditApplied
+  - 444 QueueWorldSnapshotsForEdit
+  - 451 QueueWorldSnapshot
+  - 457 CompactWorldQueue
+  - 464 SendWorldPacket
+  - 472 BuildWorldPacket
+  - 499 BeginWorldSnapshot
+  - 517 OnWorldSnapshot
+  - 555 AcceptWorldSnapshot
+  - 558 ApplyReceivedWorldSnapshot
+  - 562 BuildIndex
+  - 583 SendChanges
+  - 601 SendSnapshot
+  - 635 OnSnapshot
+  - 677 ApplyReceivedSnapshot
+  - 680 OnClientDisconnected
+  - 689 Disconnect
+  - 733 Dispose
+
 ## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
 
 - 9–736 class ColonyPopulation
@@ -589,44 +632,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 713 Token
 - 721–729 class RiveParseException
   - 725 RiveParseException
-
-## `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs`
-
-- 12–185 class AgentSnapshotStream
-  - 32 AgentSnapshotStream
-  - 39 Tick
-  - 80 Forget
-  - 90 IndexPositions
-  - 101 SendTo
-  - 144 Flush
-  - 157 TryGetCenter
-  - 170 SlotOf
-- 188–717 class FireSnapshotStream
-  - 244 FireSnapshotStream
-  - 252 Tick
-  - 297 OnChunkLoaded
-  - 306 OnChunkUnloaded
-  - 328 QueueRefresh
-  - 334 SendRequests
-  - 358 SendRequest
-  - 369 OnClientConnected
-  - 377 SubscriptionReach
-  - 380 OnRequest
-  - 432 OnWorldEditApplied
-  - 440 QueueWorldSnapshot
-  - 446 CompactWorldQueue
-  - 453 SendWorldPacket
-  - 492 OnWorldSnapshot
-  - 530 AcceptWorldSnapshot
-  - 533 ApplyReceivedWorldSnapshot
-  - 537 BuildIndex
-  - 558 SendChanges
-  - 576 SendSnapshot
-  - 610 OnSnapshot
-  - 652 ApplyReceivedSnapshot
-  - 655 OnClientDisconnected
-  - 664 Disconnect
-  - 708 Dispose
 
 ## `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs`
 
@@ -863,6 +868,35 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 562 OnDisable
   - 564 OnDestroy
   - 570 DisposeAll
+
+## `Assets/Tests/EditMode/ChunkStoreTests.cs`
+
+- 12–620 class ChunkStoreTests
+  - 20 SetUp
+  - 29 TearDown
+  - 37 Info
+  - 39 RemoteSnapshotsNeverPersistOverLocalChunksDuringCheckpointUnloadOrShutdown
+  - 76 AuthoritativeCheckpointPersistsModifiedChunk
+  - 102 SnapshotReplacesObjectsFootprintsLevelsAndTerrainAtomically
+  - 126 WorldSnapshotRejectsOldRevisionAndSubscriptionBeforeChangingChunk
+  - 154 WorldSnapshotQueueDeduplicatesRefreshAndRetainsEditsDuringDelivery
+  - 217 RestoredChunkKeepsObjectsOccupancyAndLevels
+  - 248 EcologyAndCorpsesRoundTrip
+  - 275 LegacyChunkHasDefaultEcology
+  - 288 LoadedEcologyRestoresIndexOnce
+  - 338 LoadedEcologyWaitsForFoodCatalog
+  - 386 CheckpointPersistsSoilWithoutWorldEdits
+  - 426 InvalidEcologyCountsAreRejected
+  - 442 SnapshotFromAnotherSeedIsIgnored
+  - 455 FileOf
+  - 458 IndexOf
+  - 471 AssertRestoreRefused
+  - 479 NonFiniteObjectPositionIsRejected
+  - 504 NonFiniteTerrainEditHeightIsRejected
+  - 527 ObjectsMissingFromTheCatalogAreSkipped
+  - 556 OversizedFileIsRejectedWithoutReading
+  - 572 RandomTailsAfterAValidHeaderNeverThrow
+  - 596 PreRavineFileIsReadOnlyInTheValley
 
 ## `Assets/Tests/EditMode/SkillGraphTests.cs`
 

@@ -37,6 +37,69 @@ public class ChunkStoreTests
     private static ObjectInstInfo Info(int prefab) => new ObjectInstInfo(new Vector3(prefab, 0.5f, -prefab), prefab, prefab * 3);
 
     [Test]
+    public void RemoteSnapshotsNeverPersistOverLocalChunksDuringCheckpointUnloadOrShutdown()
+    {
+        long saved = Position2Int.Pack(3, 5), unsaved = Position2Int.Pack(4, 5);
+        Assert.IsTrue(_restored.TryAddObject(10, Info(1)));
+        Assert.IsTrue(_store.TrySave(saved, _restored));
+        byte[] before = File.ReadAllBytes(FileOf(saved));
+        Assert.IsTrue(_source.TryAddObject(20, Info(2)));
+        byte[] snapshot = ChunkSnapshotCodec.Capture(_source);
+        var go = new GameObject("replica chunk persistence");
+        var map = go.AddComponent<MapGenerator>();
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        typeof(MapGenerator).GetField("chunkStore", flags).SetValue(map, _store);
+        typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(map, new ChunkGenerationSettings { chunkPoolCapacity = 0 });
+        var chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(map);
+        chunks[saved] = new ChunkData();
+        chunks[unsaved] = new ChunkData();
+        try
+        {
+            WorldAuthority.SetReplicaSession(true);
+            Assert.IsTrue(map.ApplyChunkSnapshot(saved, snapshot));
+            Assert.IsTrue(map.ApplyChunkSnapshot(unsaved, snapshot));
+            typeof(MapGenerator).GetMethod("SaveModifiedChunks", flags).Invoke(map, new object[] { true });
+            map.UnloadChunk(saved);
+            WorldAuthority.SetReplicaSession(false);
+            map.BreakUp(null);
+            CollectionAssert.AreEqual(before, File.ReadAllBytes(FileOf(saved)));
+            Assert.IsFalse(File.Exists(FileOf(unsaved)));
+        }
+        finally
+        {
+            WorldAuthority.SetReplicaSession(false);
+            if (chunks.TryRemove(unsaved, out var remaining)) remaining.Dispose();
+            UnityEngine.Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
+    public void AuthoritativeCheckpointPersistsModifiedChunk()
+    {
+        long key = Position2Int.Pack(8, 9);
+        var go = new GameObject("authoritative chunk checkpoint");
+        var map = go.AddComponent<MapGenerator>();
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        typeof(MapGenerator).GetField("chunkStore", flags).SetValue(map, _store);
+        var chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(map);
+        chunks[key] = _source;
+        try
+        {
+            WorldAuthority.SetReplicaSession(false);
+            Assert.IsTrue(_source.TryAddObject(200, Info(2)));
+            typeof(MapGenerator).GetMethod("SaveModifiedChunks", flags).Invoke(map, new object[] { true });
+            Assert.IsTrue(_store.TryRestore(key, _restored));
+            Assert.IsTrue(_restored.TryGetObject(200, out var item));
+            Assert.AreEqual(2, item.PrefabID);
+        }
+        finally
+        {
+            chunks.TryRemove(key, out _);
+            UnityEngine.Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
     public void SnapshotReplacesObjectsFootprintsLevelsAndTerrainAtomically()
     {
         Assert.IsTrue(_source.TryAddObject(200, Info(2), new[] { 201, 202 }, 2));
@@ -83,6 +146,69 @@ public class ChunkStoreTests
         }
         finally
         {
+            chunks.TryRemove(key, out _);
+            UnityEngine.Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
+    public void WorldSnapshotQueueDeduplicatesRefreshAndRetainsEditsDuringDelivery()
+    {
+        long key = Position2Int.Pack(0, 0);
+        var go = new GameObject("world snapshot queue test");
+        var map = go.AddComponent<MapGenerator>();
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(map);
+        typeof(ChunkData).GetProperty("DetailLevel").SetValue(_source, (byte)0);
+        chunks[key] = _source;
+        var stream = new FireSnapshotStream(map);
+        var type = typeof(FireSnapshotStream);
+        var subscribers = (System.Collections.Generic.Dictionary<ulong, System.Collections.Generic.Dictionary<long, ulong>>)
+            type.GetField("_subscribers", flags).GetValue(stream);
+        var queue = (System.Collections.Generic.Queue<(ulong Client, long Chunk)>)type.GetField("_worldQueue", flags).GetValue(stream);
+        var first = new System.Collections.Generic.Dictionary<long, ulong>();
+        var second = new System.Collections.Generic.Dictionary<long, ulong>();
+        subscribers[1] = first;
+        subscribers[2] = second;
+        var subscribe = type.GetMethod("UpdateWorldSubscription", flags);
+        var begin = type.GetMethod("BeginWorldSnapshot", flags);
+        var build = type.GetMethod("BuildWorldPacket", flags);
+        var outgoing = type.GetField("_worldOutgoing", flags);
+        try
+        {
+            subscribe.Invoke(stream, new object[] { 1UL, key, 1UL, first });
+            subscribe.Invoke(stream, new object[] { 1UL, key, 1UL, first });
+            Assert.AreEqual(1, queue.Count);
+            begin.Invoke(stream, null);
+            var baseline = (byte[])outgoing.GetValue(stream);
+            Assert.Greater(baseline.Length, 8192);
+            object[] packetArgs = { 0UL, 0 };
+            Assert.IsTrue((bool)build.Invoke(stream, packetArgs));
+            Assert.AreEqual(1UL, packetArgs[0]);
+            subscribe.Invoke(stream, new object[] { 1UL, key, 1UL, first });
+            Assert.AreEqual(0, queue.Count);
+            subscribe.Invoke(stream, new object[] { 2UL, key, 1UL, second });
+            Assert.IsTrue(_source.TryAddObject(200, Info(2)));
+            type.GetMethod("QueueWorldSnapshotsForEdit", flags).Invoke(stream, new object[] { key });
+            Assert.AreEqual(2, queue.Count);
+            Assert.AreEqual(2UL, queue.Peek().Client);
+            while (outgoing.GetValue(stream) != null) Assert.IsTrue((bool)build.Invoke(stream, packetArgs));
+            begin.Invoke(stream, null);
+            Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, (byte[])outgoing.GetValue(stream)));
+            Assert.IsTrue(_restored.TryGetObject(200, out _));
+            while (outgoing.GetValue(stream) != null) Assert.IsTrue((bool)build.Invoke(stream, packetArgs));
+            begin.Invoke(stream, null);
+            Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, (byte[])outgoing.GetValue(stream)));
+            Assert.IsTrue(_restored.TryGetObject(200, out _));
+            while (outgoing.GetValue(stream) != null) Assert.IsTrue((bool)build.Invoke(stream, packetArgs));
+            subscribe.Invoke(stream, new object[] { 1UL, key, 1UL, first });
+            Assert.AreEqual(0, queue.Count);
+            subscribe.Invoke(stream, new object[] { 1UL, key, 2UL, first });
+            Assert.AreEqual(1, queue.Count);
+        }
+        finally
+        {
+            stream.Dispose();
             chunks.TryRemove(key, out _);
             UnityEngine.Object.DestroyImmediate(go);
         }
