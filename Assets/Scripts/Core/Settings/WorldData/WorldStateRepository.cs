@@ -353,11 +353,55 @@ namespace TheRavine.Base
         private readonly Dictionary<ulong, PlayerProfileData> _sessions = new();
         private readonly HashSet<Guid> _activeProfiles = new();
         private readonly Dictionary<Guid, PlayerProfileData> _pendingSaves = new();
+        private readonly Dictionary<string, double> _challenges = new();
+        private readonly List<string> _expiredChallenges = new();
 
         public PlayerProfileSessions(PlayerProfileStore store) => _store = store ?? throw new ArgumentNullException(nameof(store));
 
         public bool HasProfiles => _store.HasProfiles;
         public bool HasActiveSessions => _sessions.Count != 0;
+
+        public bool TryCreateChallenge(double now, double lifetime, int capacity, out byte[] challenge)
+        {
+            challenge = null;
+            if (double.IsNaN(now) || double.IsInfinity(now) || double.IsNaN(lifetime) ||
+                double.IsInfinity(lifetime) || lifetime <= 0 || capacity <= 0 || double.IsInfinity(now + lifetime)) return false;
+            if (_challenges.Count >= capacity)
+            {
+                _expiredChallenges.Clear();
+                foreach (var entry in _challenges)
+                    if (entry.Value <= now) _expiredChallenges.Add(entry.Key);
+                foreach (string key in _expiredChallenges) _challenges.Remove(key);
+                if (_challenges.Count >= capacity) return false;
+            }
+            challenge = new byte[PlayerProfileStore.TokenBytes];
+            string encoded;
+            using (var random = RandomNumberGenerator.Create())
+            {
+                do
+                {
+                    random.GetBytes(challenge);
+                    encoded = Convert.ToBase64String(challenge);
+                } while (_challenges.ContainsKey(encoded));
+            }
+            _challenges.Add(encoded, now + lifetime);
+            return true;
+        }
+
+        public bool ConsumeChallenge(byte[] challenge, double now)
+        {
+            if (challenge == null || challenge.Length != PlayerProfileStore.TokenBytes || double.IsNaN(now) || double.IsInfinity(now)) return false;
+            string key = Convert.ToBase64String(challenge);
+            if (!_challenges.TryGetValue(key, out double deadline)) return false;
+            _challenges.Remove(key);
+            return now < deadline;
+        }
+
+        public void CancelChallenge(byte[] challenge)
+        {
+            if (challenge != null && challenge.Length == PlayerProfileStore.TokenBytes)
+                _challenges.Remove(Convert.ToBase64String(challenge));
+        }
 
         public bool TryAttach(ulong client, Guid id, byte[] token, out PlayerProfileData profile)
         {

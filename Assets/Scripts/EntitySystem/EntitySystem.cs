@@ -31,6 +31,8 @@ namespace TheRavine.EntityControl
         [SerializeField] private EntityInfo[] _mobInfo;
         [SerializeField] private BoidsBehaviour boidsBehaviour;
         [SerializeField] private float profileIssueRate = 1f, profileIssueBurst = 4f;
+        [SerializeField, Min(1)] private int profileChallengeCapacity = 128;
+        public int ProfileChallengeCapacity => profileChallengeCapacity;
         private RateBudget profileIssueBudget;
         private Dictionary<int, EntityInfo> mobInfo;
         public EntityInfo GetMobInfo(int id) => mobInfo[id];

@@ -216,9 +216,15 @@ namespace TheRavine.EntityControl
                 {
                     playerRigidbody.isKinematic = true;
                     profileHandshakeStarted = true;
-                    profileAuthDeadline = Time.unscaledTimeAsDouble + math.max(1f, profileAuthTimeout);
-                    profileChallenge = new byte[PlayerProfileStore.TokenBytes];
-                    using (var random = System.Security.Cryptography.RandomNumberGenerator.Create()) random.GetBytes(profileChallenge);
+                    double now = Time.unscaledTimeAsDouble;
+                    float lifetime = math.max(1f, profileAuthTimeout);
+                    profileAuthDeadline = now + lifetime;
+                    if (!profileSessions.TryCreateChallenge(now, lifetime, ServiceLocator.GetService<EntitySystem>().ProfileChallengeCapacity, out profileChallenge))
+                    {
+                        profileHandshakeStarted = false;
+                        NetworkManager.DisconnectClient(OwnerClientId);
+                        return;
+                    }
                     ProfileHelloClientRpc(new FixedString512Bytes(profileWorldId),
                         new FixedString512Bytes(worldRegistry.GetCurrentState().legacyProfileWorldId ?? ""),
                         BinaryPrimitives.ReadUInt64LittleEndian(profileChallenge.AsSpan(0, 8)),
@@ -1127,6 +1133,11 @@ namespace TheRavine.EntityControl
             Guid id = new(idBytes);
             try
             {
+                if (!profileSessions.ConsumeChallenge(profileChallenge, Time.unscaledTimeAsDouble))
+                {
+                    NetworkManager.DisconnectClient(OwnerClientId);
+                    return;
+                }
                 if (id == Guid.Empty && (t0 | t1 | t2 | t3) == 0UL)
                 {
                     if (!ServiceLocator.GetService<EntitySystem>().TryConsumeProfileIssue()) { NetworkManager.DisconnectClient(OwnerClientId); return; }
@@ -1313,6 +1324,7 @@ namespace TheRavine.EntityControl
             profileClientWorldId = null;
             profileClientLegacyWorldId = null;
             profileId0 = profileId1 = profileToken0 = profileToken1 = profileToken2 = profileToken3 = 0;
+            profileSessions?.CancelChallenge(profileChallenge);
             if (profileChallenge != null) Array.Clear(profileChallenge, 0, profileChallenge.Length);
             profileChallenge = null;
             base.OnNetworkDespawn();

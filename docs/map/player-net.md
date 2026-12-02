@@ -100,6 +100,7 @@ Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC regist
 
 - RPC arguments are intent, never values such as force, position or currency.
 - Requests use the transport owner; a profile UUID is accepted only with its token and is bound to that connection.
+- Profile challenges are bounded, expire and can be consumed only once; capacity is an EntitySystem serialized network setting.
 - A saved world UUID selects local credentials across renames; legacy name-keyed credentials are copied after successful authentication.
 - Every RPC has a server budget and its row in `docs/SECURITY.md` section 14.
 - The player gets no special path: the same rules as any creature (`PHILOSOPHY.md`).

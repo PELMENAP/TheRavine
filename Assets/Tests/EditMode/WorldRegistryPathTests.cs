@@ -42,6 +42,32 @@ public class WorldRegistryPathTests
         Assert.IsFalse(WorldRegistry.TryGetSafeWorldDirectory("bad\0name", out _));
     }
     [Test]
+    public void ProfileChallengesAreBoundedExpiringAndSingleUse()
+    {
+        string world = "challenge_" + Guid.NewGuid().ToString("N").Substring(0, 20);
+        Assert.IsTrue(WorldRegistry.TryGetSafeWorldDirectory(world, out string root));
+        try
+        {
+            var sessions = new PlayerProfileSessions(new PlayerProfileStore(world));
+            Assert.IsTrue(sessions.TryCreateChallenge(10, 5, 1, out byte[] first));
+            Assert.IsFalse(sessions.TryCreateChallenge(11, 5, 1, out _));
+            Assert.IsTrue(sessions.ConsumeChallenge(first, 12));
+            Assert.IsFalse(sessions.ConsumeChallenge(first, 12));
+            Assert.IsTrue(sessions.TryCreateChallenge(12, 5, 1, out byte[] expired));
+            Assert.IsFalse(sessions.ConsumeChallenge(expired, 17));
+            Assert.IsTrue(sessions.TryCreateChallenge(18, 5, 1, out byte[] cancelled));
+            sessions.CancelChallenge(cancelled);
+            Assert.IsFalse(sessions.ConsumeChallenge(cancelled, 19));
+            Assert.IsTrue(sessions.TryCreateChallenge(20, 1, 1, out _));
+            Assert.IsTrue(sessions.TryCreateChallenge(22, 1, 1, out _));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
     public void PlayerProfilesRequireTheirOwnTokensAndRemainBoundToTheirWorld()
     {
         string world = "pt_" + Guid.NewGuid().ToString("N").Substring(0, 20);
