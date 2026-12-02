@@ -1,5 +1,4 @@
 using UnityEngine;
-using Unity.Netcode;
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
@@ -100,8 +99,7 @@ namespace TheRavine.Inventory
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce += OnInventoryStateChanged;
             ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
             ServiceLocator.Players.PlayerUnregistered += OnPlayerUnregistered;
-            NetworkManager network = NetworkManager.Singleton;
-            if (network != null && network.IsClient && ServiceLocator.Players.TryGetPlayerById(network.LocalClientId, out AEntity local))
+            if (WorldAuthority.TryGetLocalClientId(out ulong localId) && ServiceLocator.Players.TryGetPlayerById(localId, out AEntity local))
                 OnPlayerRegistered(local);
 
             callback?.Invoke();
@@ -109,9 +107,8 @@ namespace TheRavine.Inventory
 
         private void OnPlayerRegistered(AEntity candidate)
         {
-            NetworkManager network = NetworkManager.Singleton;
-            if (player != null || network == null || !network.IsClient || candidate is not PlayerEntity local ||
-                local.IsDisposed || local.GetEntityComponent<MainComponent>()?.GetClientID() != network.LocalClientId) return;
+            if (player != null || !WorldAuthority.TryGetLocalClientId(out ulong localId) || candidate is not PlayerEntity local ||
+                local.IsDisposed || local.GetEntityComponent<MainComponent>()?.GetClientID() != localId) return;
             player = local;
             inventoryInputHandler.RegisterInput(local);
             uIDragger.SetUp(eventDrivenInventoryProxy, local.GetEntityComponent<MainComponent>(), local);

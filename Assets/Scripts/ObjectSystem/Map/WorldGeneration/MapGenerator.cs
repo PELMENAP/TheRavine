@@ -5,7 +5,6 @@ using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.Events;
-using Unity.Netcode;
 
 using TheRavine.Extensions;
 using TheRavine.Base;
@@ -265,19 +264,20 @@ namespace TheRavine.Generator
         {
             ServiceLocator.Players.PlayerRegistered += BindPlayer;
             ServiceLocator.Players.PlayerUnregistered += UnbindPlayer;
-            var network = NetworkManager.Singleton;
-            if (network != null && network.IsClient &&
-                ServiceLocator.Players.TryGetPlayerById(network.LocalClientId, out var player)) BindPlayer(player);
-            else if (network != null && network.IsServer && ServiceLocator.Players.GetAllPlayers().Count > 0)
+            if (WorldAuthority.TryGetLocalClientId(out ulong localId) &&
+                ServiceLocator.Players.TryGetPlayerById(localId, out var player)) BindPlayer(player);
+            else if (WorldAuthority.UsesFirstPlayerAsViewer && ServiceLocator.Players.GetAllPlayers().Count > 0)
                 BindPlayer(ServiceLocator.Players.GetAllPlayers()[0]);
         }
 
         private void BindPlayer(AEntity player)
         {
-            var network = NetworkManager.Singleton;
-            if (player == null || boundPlayer != null || network == null ||
-                (network.IsClient && player.GetEntityComponent<MainComponent>()?.GetClientID() != network.LocalClientId) ||
-                (!network.IsClient && !network.IsServer)) return;
+            if (player == null || boundPlayer != null) return;
+            if (WorldAuthority.TryGetLocalClientId(out ulong localId))
+            {
+                if (player.GetEntityComponent<MainComponent>()?.GetClientID() != localId) return;
+            }
+            else if (!WorldAuthority.UsesFirstPlayerAsViewer) return;
             boundPlayer = player;
 
             TransformComponent transformComponent = player.GetEntityComponent<TransformComponent>();
@@ -290,8 +290,7 @@ namespace TheRavine.Generator
             if (player != boundPlayer) return;
             boundPlayer = null;
             viewer = null;
-            var network = NetworkManager.Singleton;
-            if (network != null && network.IsServer && !network.IsClient && ServiceLocator.Players.GetAllPlayers().Count > 0)
+            if (WorldAuthority.UsesFirstPlayerAsViewer && ServiceLocator.Players.GetAllPlayers().Count > 0)
                 BindPlayer(ServiceLocator.Players.GetAllPlayers()[0]);
         }
 
