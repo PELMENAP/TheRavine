@@ -57,7 +57,16 @@ Not only humans can play, but also artificial intelligence.
 - Priority of decisions: performance → correctness → extensibility.
 - Exact reproducibility is not a goal: the world must be alive, not repeatable.
 
-## 7. Principles
+## 7. Growing Together
+
+The goal is to make better not only the creatures and the environment, but also the human who plays.
+
+- The world grows together with the player: the measured abilities of players raise the bar of the whole world.
+- It must never be too easy: challenges stay at the edge of the player's ability, and the world does not fall behind its players.
+- What grows is real ability, not time spent: progress follows the measured quality of execution.
+- Growth is honest: abilities are measured by the same rules for everyone and cannot be bought or ground out.
+
+## 8. Principles
 
 1. Do not script what can emerge by itself.
 2. Do not single out the player: every rule applies equally to everyone.
@@ -65,6 +74,7 @@ Not only humans can play, but also artificial intelligence.
 4. Appearance, including the camera view angle, must not change the essence of the world.
 5. Nothing should hinder the scale of life.
 6. The view angle belongs to the viewer, not to the world.
+7. The world grows with the player and is never too easy.
 
 ---
 

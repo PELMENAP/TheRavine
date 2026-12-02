@@ -43,6 +43,7 @@ Task prompts and instructions are in English. The explanation to the user after 
 - Do not script what can emerge by itself: no scripted roles or scenarios if the behaviour can come from adaptation and learning.
 - Liveliness and scale matter more than detail: nothing should limit the amount of life.
 - Appearance does not change the essence of the world.
+- Growing together: the world improves with the player as well as with the creatures and the environment; it must never become too easy.
 
 If a task item contradicts the philosophy, do not perform it: describe the conflict in DEFERRED and propose a variant that complies with it.
 
