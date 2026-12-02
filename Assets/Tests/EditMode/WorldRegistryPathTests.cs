@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using NUnit.Framework;
 using TheRavine.Base;
@@ -40,4 +41,177 @@ public class WorldRegistryPathTests
         Assert.IsFalse(WorldRegistry.TryGetSafeWorldDirectory(new string('a', 5000), out _));
         Assert.IsFalse(WorldRegistry.TryGetSafeWorldDirectory("bad\0name", out _));
     }
+    [Test]
+    public void PlayerProfilesRequireTheirOwnTokensAndRemainBoundToTheirWorld()
+    {
+        string world = "pt_" + Guid.NewGuid().ToString("N").Substring(0, 20);
+        string otherWorld = world + "_other";
+        Assert.IsTrue(WorldRegistry.TryGetSafeWorldDirectory(world, out string root));
+        Assert.IsTrue(WorldRegistry.TryGetSafeWorldDirectory(otherWorld, out string otherRoot));
+        try
+        {
+            var store = new PlayerProfileStore(world);
+            var first = store.Issue(out byte[] firstToken);
+            var second = store.Issue(out byte[] secondToken);
+            first.HasBody = true;
+            first.Position = new WorldState.Vec3(new Vector3(1f, 2f, 3f));
+            first.Health = 12f;
+            first.Energy = 7f;
+            first.Skills = new PlayerSkillSave
+            {
+                skillCount = 2, genes = new float[6], forest = new float[4],
+                levels = new[] { 1f, 2f }, peaks = new[] { 3f, 4f }, active = new ulong[] { 1, 2 },
+                bridges = new ushort[] { 5 }, phiPeak = 4f, autoMode = true
+            };
+            first.Inventory = new[] { new SerializableInventorySlot { title = "stone", amount = 3, isEmpty = false } };
+            second.HasBody = true;
+            second.Position = new WorldState.Vec3(new Vector3(9f, 8f, 7f));
+            second.Inventory = new[] { new SerializableInventorySlot { title = "wood", amount = 4, isEmpty = false } };
+            store.Save(first);
+            store.Save(second);
+
+            Assert.IsFalse(store.Authenticate(first.Id, secondToken, out _));
+            Assert.IsFalse(new PlayerProfileStore(otherWorld).Authenticate(first.Id, firstToken, out _));
+            Assert.IsTrue(store.Authenticate(second.Id, secondToken, out var loadedSecond));
+            Assert.IsTrue(store.Authenticate(first.Id, firstToken, out var loadedFirst));
+            Assert.AreEqual("wood", loadedSecond.Inventory[0].title);
+            Assert.AreEqual(9f, loadedSecond.Position.x);
+            Assert.AreEqual("stone", loadedFirst.Inventory[0].title);
+            Assert.AreEqual(1f, loadedFirst.Position.x);
+            Assert.AreEqual(12f, loadedFirst.Health);
+            Assert.AreEqual(7f, loadedFirst.Energy);
+            CollectionAssert.AreEqual(new[] { 1f, 2f }, loadedFirst.Skills.levels);
+            CollectionAssert.AreEqual(new ushort[] { 5 }, loadedFirst.Skills.bridges);
+            Assert.IsTrue(loadedFirst.Skills.autoMode);
+            var sessions = new PlayerProfileSessions(store);
+            Assert.IsTrue(sessions.TryAttach(100, first.Id, firstToken, out _));
+            Assert.IsFalse(sessions.TryAttach(101, first.Id, firstToken, out _));
+            Assert.IsTrue(sessions.TryAttach(102, second.Id, secondToken, out _));
+            Assert.IsTrue(sessions.Detach(100));
+            Assert.IsTrue(sessions.Detach(102));
+            byte[] challenge = new byte[PlayerProfileStore.TokenBytes];
+            challenge[0] = 17;
+            byte[] firstProof = PlayerProfileStore.CreateProof(firstToken, challenge);
+            byte[] secondProof = PlayerProfileStore.CreateProof(secondToken, challenge);
+            byte[] differentChallenge = (byte[])challenge.Clone();
+            differentChallenge[0]++;
+            Assert.IsFalse(sessions.TryAttachProof(199, first.Id, differentChallenge, firstProof, out _));
+            Assert.IsFalse(sessions.TryAttachProof(199, first.Id, challenge, secondProof, out _));
+            Assert.IsTrue(sessions.TryAttachProof(200, second.Id, challenge, secondProof, out var rejoinedSecond));
+            Assert.IsTrue(sessions.TryAttachProof(201, first.Id, challenge, firstProof, out var rejoinedFirst));
+            Assert.AreEqual("wood", rejoinedSecond.Inventory[0].title);
+            Assert.AreEqual("stone", rejoinedFirst.Inventory[0].title);
+            rejoinedFirst.Inventory[0].amount = 2;
+            Assert.IsTrue(sessions.DeferSaveAndDetach(201));
+            Assert.IsTrue(sessions.TryAttachProof(202, first.Id, challenge, firstProof, out var recovered));
+            Assert.AreEqual(2, recovered.Inventory[0].amount);
+            Assert.IsTrue(store.Authenticate(first.Id, firstToken, out var persisted));
+            Assert.AreEqual(2, persisted.Inventory[0].amount);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(otherRoot)) Directory.Delete(otherRoot, true);
+        }
+    }
+
+    [Test]
+    public void LegacyPlayerProfileRemainsReadableWithoutSkills()
+    {
+        string world = "oldpt_" + Guid.NewGuid().ToString("N").Substring(0, 20);
+        Assert.IsTrue(WorldRegistry.TryGetSafeWorldDirectory(world, out string root));
+        try
+        {
+            var store = new PlayerProfileStore(world);
+            var profile = store.Issue(out byte[] token);
+            string path = Path.Combine(root, "players", profile.Id.ToString("N") + ".player");
+            byte[] data = File.ReadAllBytes(path);
+            Array.Resize(ref data, data.Length - 1);
+            BitConverter.GetBytes(1).CopyTo(data, 4);
+            File.WriteAllBytes(path, data);
+            Assert.IsTrue(store.Authenticate(profile.Id, token, out var loaded));
+            Assert.IsNull(loaded.Skills);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
+    public void PlayerProfileRejectsTruncationAndUnboundedInventoryCount()
+    {
+        string world = "badpt_" + Guid.NewGuid().ToString("N").Substring(0, 20);
+        Assert.IsTrue(WorldRegistry.TryGetSafeWorldDirectory(world, out string root));
+        try
+        {
+            var store = new PlayerProfileStore(world);
+            var profile = store.Issue(out byte[] token);
+            string path = Path.Combine(root, "players", profile.Id.ToString("N") + ".player");
+            byte[] good = File.ReadAllBytes(path);
+            byte[] bad = (byte[])good.Clone();
+            BitConverter.GetBytes(int.MaxValue).CopyTo(bad, 77);
+            File.WriteAllBytes(path, bad);
+            Assert.IsFalse(store.Authenticate(profile.Id, token, out _));
+            Array.Resize(ref good, 12);
+            File.WriteAllBytes(path, good);
+            Assert.DoesNotThrow(() => Assert.IsFalse(store.TryLoad(profile.Id, out _)));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
+    public void LocalProfileIsRestoredOnlyForItsWorld()
+    {
+        string world = "lp_" + Guid.NewGuid().ToString("N").Substring(0, 20);
+        string other = world + "_other";
+        string key = "player_profile_" + world;
+        Guid id = Guid.NewGuid();
+        byte[] token = new byte[PlayerProfileStore.TokenBytes];
+        for (int i = 0; i < token.Length; i++) token[i] = (byte)(i + 1);
+        try
+        {
+            Assert.AreEqual(LocalProfileStatus.Missing, LocalPlayerProfile.Load(world, out _, out _));
+            LocalPlayerProfile.Save(world, id, token);
+            Assert.AreEqual(LocalProfileStatus.Valid, LocalPlayerProfile.Load(world, out Guid loadedId, out byte[] loadedToken));
+            Assert.AreEqual(id, loadedId);
+            CollectionAssert.AreEqual(token, loadedToken);
+            Assert.AreEqual(LocalProfileStatus.Missing, LocalPlayerProfile.Load(other, out _, out _));
+            PlayerPrefs.SetString(key, "bad data");
+            Assert.AreEqual(LocalProfileStatus.Invalid, LocalPlayerProfile.Load(world, out _, out _));
+        }
+        finally
+        {
+            PlayerPrefs.DeleteKey(key);
+        }
+    }
+
+    [Test]
+    public void StarterKitMigrationPreservesCycleCountAndCloneState()
+    {
+        var legacyIssued = new WorldState { cycleCount = 7 };
+        legacyIssued.MigrateStarterKit();
+        Assert.AreEqual(true, legacyIssued.starterKitIssued);
+        Assert.AreEqual(7, legacyIssued.cycleCount);
+        var saved = legacyIssued.Clone();
+        Assert.IsTrue(legacyIssued.Equals(saved));
+        Assert.AreEqual(true, saved.starterKitIssued);
+
+        var fresh = new WorldState { cycleCount = 0 };
+        fresh.MigrateStarterKit();
+        Assert.AreEqual(false, fresh.starterKitIssued);
+        fresh.starterKitIssued = true;
+        Assert.AreEqual(0, fresh.cycleCount);
+        Assert.AreEqual(true, fresh.Clone().starterKitIssued);
+        Assert.IsFalse(fresh.Equals(new WorldState { cycleCount = 0, starterKitIssued = false }));
+
+        var explicitlyNotIssued = new WorldState { cycleCount = 5, starterKitIssued = false };
+        explicitlyNotIssued.MigrateStarterKit();
+        Assert.AreEqual(false, explicitlyNotIssued.starterKitIssued);
+        Assert.AreEqual(5, explicitlyNotIssued.cycleCount);
+    }
+
 }

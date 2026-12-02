@@ -214,12 +214,17 @@ namespace TheRavine.Generator
         NotOwned = 7
     }
 
+    public interface IWorldEditObserver
+    {
+        void OnWorldEdit(in WorldCommand command);
+    }
+
     public static class WorldEdits
     {
         public static WorldEditResult TryPickUp(MapGenerator generator, ObjectSystem objects, long pos, out int prefabId, out int amount) =>
             TryPickUp(generator, objects, pos, 0, out prefabId, out amount);
 
-        public static WorldEditResult TryPickUp(MapGenerator generator, ObjectSystem objects, long pos, int level, out int prefabId, out int amount)
+        public static WorldEditResult TryPickUp(MapGenerator generator, ObjectSystem objects, long pos, int level, out int prefabId, out int amount, IWorldEditObserver observer = null)
         {
             prefabId = ObjectInstInfo.PlaceholderId;
             amount = 0;
@@ -230,11 +235,11 @@ namespace TheRavine.Generator
             ObjectInfo info = objects.GetInfo(inst.PrefabID);
             if (info == null || info.InventoryItemInfo == null) return WorldEditResult.NotPickable;
 
-            if (!ApplyRemove(generator, pos, inst.PrefabID, level)) return WorldEditResult.Rejected;
+            if (!ApplyRemove(generator, pos, inst.PrefabID, level, observer)) return WorldEditResult.Rejected;
 
             prefabId = inst.PrefabID;
             amount = inst.Amount;
-            Spread(generator, pos, info.OnPickUpPattern);
+            Spread(generator, pos, info.OnPickUpPattern, observer);
             generator.ExtraUpdate();
             return WorldEditResult.Ok;
         }
@@ -282,7 +287,7 @@ namespace TheRavine.Generator
             generator.ExtraUpdate();
         }
 
-        private static bool ApplyRemove(MapGenerator generator, long pos, int prefabId, int level)
+        private static bool ApplyRemove(MapGenerator generator, long pos, int prefabId, int level, IWorldEditObserver observer = null)
         {
             var remove = new WorldCommand
             {
@@ -292,10 +297,18 @@ namespace TheRavine.Generator
                 ExpectedPrefabId = prefabId,
                 BaseLevel = (byte)level
             };
-            return generator.ApplyImmediate(in remove);
+            bool applied = generator.ApplyImmediate(in remove);
+            if (applied) observer?.OnWorldEdit(in remove);
+            return applied;
         }
 
-        private static bool ApplyAdd(MapGenerator generator, long pos, ObjectInfo info, int amount, int baseLevel)
+        public static void MirrorCommand(MapGenerator generator, in WorldCommand command)
+        {
+            generator.ApplyImmediate(in command);
+            generator.ExtraUpdate();
+        }
+
+        private static bool ApplyAdd(MapGenerator generator, long pos, ObjectInfo info, int amount, int baseLevel, IWorldEditObserver observer)
         {
             var add = new WorldCommand
             {
@@ -307,14 +320,16 @@ namespace TheRavine.Generator
                 Levels = (byte)Math.Max(info.Levels, 1),
                 BaseLevel = (byte)baseLevel
             };
-            return generator.ApplyImmediate(in add);
+            bool applied = generator.ApplyImmediate(in add);
+            if (applied) observer?.OnWorldEdit(in add);
+            return applied;
         }
 
-        private static void Spread(MapGenerator generator, long pos, SpreadPattern pattern)
+        private static void Spread(MapGenerator generator, long pos, SpreadPattern pattern, IWorldEditObserver observer)
         {
             if (pattern == null) return;
 
-            if (pattern.main != null) ApplyAdd(generator, pos, pattern.main, pattern.main.DefaultAmount, 0);
+            if (pattern.main != null) ApplyAdd(generator, pos, pattern.main, pattern.main.DefaultAmount, 0, observer);
             if (pattern.other == null) return;
 
             Vector2Int center = Position2Int.UnpackToVector(pos);
@@ -323,7 +338,7 @@ namespace TheRavine.Generator
                 ObjectInfo other = pattern.other[i];
                 if (other == null) continue;
                 long point = Position2Int.Pack(Extension.GetRandomPointAround(center, pattern.factor));
-                ApplyAdd(generator, point, other, other.DefaultAmount, 0);
+                ApplyAdd(generator, point, other, other.DefaultAmount, 0, observer);
             }
         }
     }

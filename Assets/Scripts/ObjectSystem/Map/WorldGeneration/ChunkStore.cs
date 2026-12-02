@@ -15,10 +15,11 @@ namespace TheRavine.Generator
     public sealed class ChunkStore
     {
         private const int Magic  = 0x4B435652;
-        private const int Format = 5;
+        private const int Format = 6;
         private const int MinFormat = 1;
         private const int RavineFormat = 5;
-        private const long MaxFileBytes = 64L + ChunkData.TotalCells * (64L + 8L);
+        private const int MaxPayloadCodons = 96;
+        private const long MaxFileBytes = 80L + ChunkData.TotalCells * (64L + 8L + 32L + 2L * MaxPayloadCodons);
 
         private string _directory;
         private readonly int _seed;
@@ -31,6 +32,7 @@ namespace TheRavine.Generator
         private long _lastTick;
         private long _objectTick;
         private bool _hasClocks;
+        private ChunkEcology _ecology;
 
         private ChunkStore(string directory, int seed, RavineProfile ravine)
         {
@@ -94,6 +96,24 @@ namespace TheRavine.Generator
                         writer.Write(edits.Values[i]);
                     }
                     edits.Dispose();
+                    var ecology = chunk.Ecology;
+                    writer.Write(ecology?.Fertility ?? -1f);
+                    writer.Write(ecology?.Depletion ?? 0f);
+                    writer.Write(ecology?.SoilEnergy ?? 0f);
+                    int corpses = ecology?.Corpses.Count ?? 0;
+                    writer.Write(corpses);
+                    for (int i = 0; i < corpses; i++)
+                    {
+                        var corpse = ecology.Corpses[i];
+                        writer.Write(corpse.Cell);
+                        writer.Write(corpse.Energy);
+                        writer.Write(corpse.TabooColony);
+                        writer.Write(corpse.StrainId);
+                        writer.Write(corpse.LineageId);
+                        int count = corpse.Codons?.Length ?? 0;
+                        writer.Write(count);
+                        for (int j = 0; j < count; j++) writer.Write(corpse.Codons[j]);
+                    }
                 });
 
                 return true;
@@ -144,6 +164,9 @@ namespace TheRavine.Generator
             for (int i = 0; i < _editCells.Count; i++)
                 chunk.RestoreHeight(_editCells[i], _editHeights[i]);
 
+            chunk.Ecology = _ecology;
+            chunk.EcologyPending = _ecology != null;
+            chunk.EcologyDirty = false;
             chunk.CommitRestore(_detailLevel);
             chunk.ErosionEpoch = _erosionEpoch;
             chunk.LastTick = _lastTick;
@@ -186,6 +209,7 @@ namespace TheRavine.Generator
             _lastTick = 0L;
             _objectTick = 0L;
             _hasClocks = false;
+            _ecology = null;
 
             try
             {
@@ -281,6 +305,41 @@ namespace TheRavine.Generator
                             _editCells.Add(cell);
                             _editHeights.Add(height);
                         }
+                    }
+
+                    if (format >= 6)
+                    {
+                        float fertility = reader.ReadSingle();
+                        float depletion = reader.ReadSingle();
+                        float soilEnergy = reader.ReadSingle();
+                        int corpseCount = reader.ReadInt32();
+                        if (!math.isfinite(fertility) || fertility < -1f || !math.isfinite(depletion) ||
+                            depletion < 0f || depletion > 1f || !math.isfinite(soilEnergy) || soilEnergy < 0f ||
+                            corpseCount < 0 || corpseCount > ChunkData.TotalCells ||
+                            reader.BaseStream.Length - reader.BaseStream.Position < (long)corpseCount * 32L) return false;
+
+                        var ecology = new ChunkEcology { Fertility = fertility, Depletion = depletion, SoilEnergy = soilEnergy };
+                        var seen = new bool[ChunkData.TotalCells];
+                        for (int i = 0; i < corpseCount; i++)
+                        {
+                            var corpse = new ChunkCorpse
+                            {
+                                Cell = reader.ReadInt32(), Energy = reader.ReadSingle(), TabooColony = reader.ReadInt32(),
+                                StrainId = reader.ReadUInt64(), LineageId = reader.ReadUInt64()
+                            };
+                            int codonCount = reader.ReadInt32();
+                            if ((uint)corpse.Cell >= ChunkData.TotalCells || seen[corpse.Cell] ||
+                                !math.isfinite(corpse.Energy) || corpse.Energy <= 0f || codonCount < 0 || codonCount > MaxPayloadCodons ||
+                                reader.BaseStream.Length - reader.BaseStream.Position < codonCount * 2L) return false;
+                            seen[corpse.Cell] = true;
+                            if (codonCount > 0)
+                            {
+                                corpse.Codons = new ushort[codonCount];
+                                for (int j = 0; j < codonCount; j++) corpse.Codons[j] = reader.ReadUInt16();
+                            }
+                            ecology.Corpses.Add(corpse);
+                        }
+                        _ecology = ecology;
                     }
                 }
                 return true;

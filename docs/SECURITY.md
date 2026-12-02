@@ -174,8 +174,8 @@ Every RPC of the project is in this table. A new RPC is added here in the same c
 | `PlayerController.JumpServerRpc` | charge 0..1 | finite; saturated; capped by the server time since the last jump (+ `jumpChargeSlack`); grounded, ground consumed | one per ground contact; the movement budget of Move | all |
 | `PlayerController.SpeakServerRpc` | tokens, length | length; bit width; cooldown (taken before the energy check); active; alive; energy cost | `SpeechCooldown` | listeners through `SpeechBus` |
 | `PlayerController.CraftRequestServerRpc` | recipe index | remote players only; index in `CraftModel.Shared`; ingredients in the ledger | `craftRate` / `craftBurst`; recipe time × `craftTimeTolerance` | nobody (ledger only) |
-| `PlayerController.PlaceRequestServerRpc` | cell, object id, level | active; alive; reach + latency compensation; item in the ledger; `WorldEdits.TryPlace` | `editRate` / `editBurst` | owner only |
-| `PlayerController.PickUpRequestServerRpc` | cell, level | active; alive; reach + latency compensation; `WorldEdits.TryPickUp` | `editRate` / `editBurst` | owner only |
+| `PlayerController.PlaceRequestServerRpc` | cell, object id, level | active; alive; reach + latency compensation; item in the ledger; `WorldEdits.TryPlace` | `editRate` / `editBurst` | owner result; accepted edits to observers |
+| `PlayerController.PickUpRequestServerRpc` | cell, level | active; alive; reach + latency compensation; `WorldEdits.TryPickUp` | `editRate` / `editBurst` | owner result; accepted edits to observers |
 | `PlayerController.SkillGraphCommandServerRpc` | op (build, prune, restore, toggle auto, sync), skill indices u and v | op below `SkillCommandOp.Count`; indices below the atlas count and different; edge in the atlas potential frame; one open endpoint for a build; edge points, bridge and island rules of `SkillGraphTopology`; active; alive; identity from the transport | `skillCommandRate` / `skillCommandBurst`; the host goes through the same budget | owner only, through the two rows below |
 | `PlayerModelView.RequestCameraServerRpc` | — | owner from transport | one camera per owner | all |
 | `PlayerController.UpdateClientPositionClientRpc` | server → clients | — | `sendInterval`, skipped when unchanged | all |
@@ -183,8 +183,18 @@ Every RPC of the project is in this table. A new RPC is added here in the same c
 | `PlayerController.SkillLevelsClientRpc` | server → owner | — | every `SkillReplicateInterval`, skipped when the 16-bit levels did not change | owner |
 | `PlayerController.PlaceResultClientRpc` | server → client | — | one per request | owner |
 | `PlayerController.PickUpResultClientRpc` | server → client | — | one per request | owner |
+| `PlayerController.WorldChangeClientRpc` | server to clients | — | one per accepted placement or pickup command | observers |
+| `PlayerController.ProfileHelloClientRpc` | server → owner; world id and random challenge | bounded fixed string and challenge | once per profile handshake | owner |
+| `PlayerController.ProfileAuthServerRpc` | profile id and challenge proof | ownership; one attempt; constant-time proof verification; exclusive active profile | one per connection | owner response or disconnect |
+| `PlayerController.ProfileIssuedClientRpc` | server → owner; new id and token | owner saves credentials for the named world | once for a new profile | owner |
+| `PlayerController.ProfileReceiptServerRpc` | credential saved | ownership; pending issuance required | once per issuance | owner state |
+| `PlayerController.ProfilePositionClientRpc` | server → owner; restored position | finite position | once per restore | owner |
+| `PlayerController.ProfileInventoryBeginClientRpc` | server → owner; slot count | bounded slot count | once per restore | owner |
+| `PlayerController.ProfileInventorySlotClientRpc` | server → owner; slot and item | index, amount, fixed string, duplicate checks | once per slot | owner |
 | `PlayerModelView.NotifyCameraCreatedClientRpc` | server → clients | — | one per camera | all |
 | `AgentSnapshotStream` named message `ravine.agents` | server → clients; no client input | the area of interest is the server's own position of the player; the client checks sender, length, version, count, time to live, finite origin, id > 0 | one message per ≤ 64 agents; `snapshotAgentsPerTick` per client per `snapshotInterval`; client pool is `maxPopulation + PredatorCount` | each client, by its own area |
+| `FireSnapshotStream` named message `ravine.fire.request` | client → server; chunk key and load token | connected player; chunk near its server position; fixed length; bounded subscriptions | per-client rate and burst | requesting client |
+| `FireSnapshotStream` named message `ravine.fire.snapshot` | server → clients; chunk revision and bounded fragments | client checks sender, load token, lengths, counts, cells and finite values | changed chunks and requested chunks | clients |
 
 The table states what the code does, not what it should do.
 
@@ -196,7 +206,6 @@ An exception is a decision, with a reason and a condition under which it ends. E
 |---|---|---|---|
 | The host is not checked against the item ledger | `PlayerController.UsesLedger` | The host's inventory already lives in the server process; a check there protects nothing | A dedicated server exists |
 | The host process can be patched to bypass every server check | design (listen-server) | Server code runs on a player's machine | A dedicated server exists |
-| The remote inventory ledger is lost on disconnect | `PlayerItemLedger` | No stable player identity (section 10) | Identity is verified at connection approval |
 
 ## 16. Build and Supply Chain
 

@@ -103,6 +103,7 @@ namespace TheRavine.Base
                 var state = new WorldState
                 {
                     seed = UnityEngine.Random.Range(0, int.MaxValue),
+                    starterKitIssued = false,
                     lastSaveTime = DateTimeOffset.Now.ToUnixTimeSeconds()
                 };
 

@@ -97,7 +97,7 @@ namespace TheRavine.EntityControl
         }
         public override void UpdateEntityCycle()
         {
-            if (!base.IsActive.Value) return;
+            if (!base.IsActive.Value || !playerController.ProfileAuthorityReady) return;
             if (WorldAuthority.IsAuthority)
             {
                 TickMetabolism();
@@ -200,6 +200,27 @@ namespace TheRavine.EntityControl
             });
         }
 
+        public PlayerSkillSave CaptureProfileSkills()
+        {
+            if (skills == null || !skills.IsAuthority) return null;
+            var save = new PlayerSkillSave();
+            skills.Capture(save, SimulationClock.Time);
+            return save;
+        }
+
+        public bool RestoreProfileSkills(PlayerSkillSave save)
+        {
+            if (save == null) return true;
+            var genes = GeneticParameters.Default;
+            if (!PlayerSkillGraph.TryCreateSaved(SkillAtlas.Active, ref genes, save, out var restored)) return false;
+            RemoveComponent<PlayerSkillGraph>();
+            skills = restored;
+            AddComponentToEntity(skills);
+            playerController.BindProfileSkillGraph(skills);
+            RefreshSkillEffects();
+            return true;
+        }
+
         private float BurnDamage(float dt)
         {
             if (map == null && !ServiceLocator.Services.TryGet(out map)) return 0f;
@@ -241,9 +262,21 @@ namespace TheRavine.EntityControl
         private void OnDied()
             => RavineLog.Warning($"Player {clientId} died: {mortality.Cause}");
 
+        public bool IsRemoteOwner => playerController.IsOwner && !playerController.IsServer;
+        public bool ProfileInventoryReady => playerController.ProfileInventoryReady;
+        public SerializableInventorySlot[] ProfileInventory => playerController.ProfileInventory;
+
         public bool RequestPlace(long position, int objectId, byte level = 0) => playerController.RequestPlace(position, objectId, level);
         public bool RequestPickUp(long position, byte level = 0) => playerController.RequestPickUp(position, level);
         public bool RequestCraft(int recipeIndex) => playerController.RequestCraft(recipeIndex);
+
+        public void RestoreProfileVitals(float health, float energyValue)
+        {
+            if (stats == null || stats.IsDisposed) return;
+            stats.En = math.clamp(energyValue, 0f, stats.MaxEnergy);
+            stats.Hp = math.clamp(health, 0f, stats.MaxHealth);
+            energy.Sync();
+        }
 
         public void ApplyServerVitals(float health, float energyValue)
         {

@@ -20,6 +20,24 @@ namespace TheRavine.Generator
     using TheRavine.Base;
     using Unity.Mathematics;
 
+    public sealed class ChunkEcology
+    {
+        public float Fertility = -1f;
+        public float Depletion;
+        public float SoilEnergy;
+        public readonly List<ChunkCorpse> Corpses = new();
+    }
+
+    public struct ChunkCorpse
+    {
+        public int Cell;
+        public float Energy;
+        public int TabooColony;
+        public ulong StrainId;
+        public ulong LineageId;
+        public ushort[] Codons;
+    }
+
     public sealed class ChunkData : IDisposable
     {
         private const int Size       = MapGenerator.mapChunkSize;
@@ -58,7 +76,7 @@ namespace TheRavine.Generator
         public int Epoch { get; private set; }
         public int GeneratedVersion { get; private set; }
         public bool IsModified => Version != GeneratedVersion;
-        public bool NeedsSave => IsModified && Version != SavedVersion;
+        public bool NeedsSave => EcologyDirty || (IsModified && Version != SavedVersion);
         public int SavedVersion { get; private set; }
         public byte DetailLevel { get; internal set; } = NotGenerated;
         public int LastAccessFrame;
@@ -66,6 +84,9 @@ namespace TheRavine.Generator
         public long ObjectTick;
         public int ErosionEpoch;
         public int SpreadOwed;
+        public ChunkEcology Ecology;
+        public bool EcologyDirty;
+        public bool EcologyPending;
 
         public ChunkData()
         {
@@ -422,7 +443,7 @@ namespace TheRavine.Generator
 
         public int LevelsAt(int anchorIdx) => TryGetBuilding(anchorIdx, out BuildingVolume volume) ? volume.Levels : 1;
 
-        internal void MarkPersisted() => SavedVersion = Version;
+        internal void MarkPersisted() { SavedVersion = Version; EcologyDirty = false; }
 
         internal void CommitRestore(byte detailLevel)
         {
@@ -442,6 +463,9 @@ namespace TheRavine.Generator
             ObjectTick = 0L;
             ErosionEpoch = 0;
             SpreadOwed = 0;
+            Ecology = null;
+            EcologyDirty = false;
+            EcologyPending = false;
             Epoch++;
             DetailLevel = NotGenerated;
             IsDirty = false;

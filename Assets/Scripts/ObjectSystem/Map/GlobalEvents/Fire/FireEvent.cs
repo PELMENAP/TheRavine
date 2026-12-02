@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
@@ -16,6 +17,14 @@ namespace TheRavine.Generator
         public int   Slot;
     }
 
+    public struct FireSnapshotCell
+    {
+        public long Cell;
+        public float Left;
+        public float Total;
+        public float Size;
+    }
+
     public sealed class FireEvent : IMapEvent, IRandomTickHandler
     {
         private const float InvScale = 1f / MapGenerator.scale;
@@ -30,6 +39,10 @@ namespace TheRavine.Generator
         private NativeHashMap<long, FireCell> _burning;
         private NativeList<long> _keys;
         private NativeList<long> _cells;
+        private NativeHashSet<long> _changedChunks;
+        private readonly Dictionary<long, ulong> _receivedRevisions = new();
+        private readonly HashSet<long> _snapshotCells = new();
+        private ulong _snapshotRevision;
         private NativeArray<float2> _windFallback;
         private WindField _wind;
         private FireView _view;
@@ -41,6 +54,8 @@ namespace TheRavine.Generator
         public int BurningCount => _burning.IsCreated ? _burning.Count : 0;
         public NativeHashMap<long, FireCell>.ReadOnly Burning => _burning.AsReadOnly();
         public int Version { get; private set; }
+        public ulong SnapshotRevision => _snapshotRevision;
+        public bool TrackSnapshotChanges { get; set; }
         public int StepIndex { get; private set; }
         public double StepTime { get; private set; }
         public float LastStep { get; private set; }
@@ -71,6 +86,7 @@ namespace TheRavine.Generator
             _burning      = new NativeHashMap<long, FireCell>(burning, Allocator.Persistent);
             _keys         = new NativeList<long>(burning, Allocator.Persistent);
             _cells        = new NativeList<long>(burning, Allocator.Persistent);
+            _changedChunks = new NativeHashSet<long>(burning * 2, Allocator.Persistent);
             _windFallback = new NativeArray<float2>(1, Allocator.Persistent);
         }
 
@@ -118,6 +134,7 @@ namespace TheRavine.Generator
             float total = FireMath.BurnSeconds(size, _rules);
             if (!_burning.TryAdd(cell, new FireCell { Left = total, Total = total, Size = size, Slot = _cells.Length })) return false;
             _cells.Add(cell);
+            MarkChanged(cell);
             Version++;
             return true;
         }
@@ -209,6 +226,7 @@ namespace TheRavine.Generator
                 }
 
                 _burning[cell] = fire;
+                MarkChanged(cell);
                 Spread(cell, fire.Size, center, rain, weather, in sampler);
 
                 float radius = FireMath.HeatRadius(fire.Size, _rules);
@@ -224,6 +242,7 @@ namespace TheRavine.Generator
         private void Extinguish(long cell, int slot)
         {
             _burning.Remove(cell);
+            MarkChanged(cell);
             _cells.RemoveAtSwapBack(slot);
             if (slot >= _cells.Length) return;
 
@@ -231,6 +250,129 @@ namespace TheRavine.Generator
             FireCell movedFire = _burning[moved];
             movedFire.Slot = slot;
             _burning[moved] = movedFire;
+        }
+
+        private static long ChunkOf(long cell) =>
+            Position2Int.Pack(Position2Int.GetX(cell) >> MapGenerator.RowShift, Position2Int.GetY(cell) >> MapGenerator.RowShift);
+
+        private void MarkChanged(long cell)
+        {
+            _snapshotRevision++;
+            if (TrackSnapshotChanges) _changedChunks.Add(ChunkOf(cell));
+        }
+
+        public int CopyChangedChunks(long[] buffer)
+        {
+            int count = 0;
+            foreach (long chunk in _changedChunks)
+            {
+                if (count >= buffer.Length) return -1;
+                buffer[count++] = chunk;
+            }
+            return count;
+        }
+
+        public void ClearChangedChunks() => _changedChunks.Clear();
+
+        public int CopyAllSnapshots(FireSnapshotCell[] buffer)
+        {
+            if (buffer == null || buffer.Length < _cells.Length) return -1;
+            for (int i = 0; i < _cells.Length; i++)
+            {
+                long key = _cells[i];
+                FireCell fire = _burning[key];
+                buffer[i] = new FireSnapshotCell { Cell = key, Left = fire.Left, Total = fire.Total, Size = fire.Size };
+            }
+            return _cells.Length;
+        }
+
+        public int CopyChunkSnapshot(long chunk, FireSnapshotCell[] buffer)
+        {
+            int count = 0;
+            for (int i = 0; i < _cells.Length; i++)
+            {
+                long key = _cells[i];
+                if (ChunkOf(key) != chunk) continue;
+                if (count >= buffer.Length) return -1;
+                FireCell fire = _burning[key];
+                buffer[count++] = new FireSnapshotCell { Cell = key, Left = fire.Left, Total = fire.Total, Size = fire.Size };
+            }
+            return count;
+        }
+
+        public bool HasSnapshotRevision(long chunk, ulong revision) =>
+            _receivedRevisions.TryGetValue(chunk, out ulong current) && current == revision;
+
+        public bool ApplyChunkSnapshot(long chunk, ulong revision, FireSnapshotCell[] cells, int count)
+        {
+            if (_disposed || cells == null || count < 0 || count > cells.Length ||
+                count > _rules.maxBurning || count > ChunkData.TotalCells) return false;
+            if (_receivedRevisions.TryGetValue(chunk, out ulong previous) && revision <= previous) return false;
+
+            _snapshotCells.Clear();
+            for (int i = 0; i < count; i++)
+            {
+                FireSnapshotCell cell = cells[i];
+                if (ChunkOf(cell.Cell) != chunk || !_snapshotCells.Add(cell.Cell) ||
+                    !math.isfinite(cell.Left) || !math.isfinite(cell.Total) || !math.isfinite(cell.Size) ||
+                    cell.Left <= 0f || cell.Total < cell.Left || cell.Size <= 0f) return false;
+            }
+
+            int oldCount = 0;
+            for (int i = 0; i < _cells.Length; i++)
+                if (ChunkOf(_cells[i]) == chunk) oldCount++;
+            if (_cells.Length - oldCount + count > _rules.maxBurning) return false;
+
+            for (int i = _cells.Length - 1; i >= 0; i--)
+            {
+                long key = _cells[i];
+                if (ChunkOf(key) == chunk) RemoveReplica(key, i);
+            }
+            for (int i = 0; i < count; i++)
+            {
+                FireSnapshotCell cell = cells[i];
+                _burning.Add(cell.Cell, new FireCell { Left = cell.Left, Total = cell.Total, Size = cell.Size, Slot = _cells.Length });
+                _cells.Add(cell.Cell);
+            }
+            _receivedRevisions[chunk] = revision;
+                StepTime = SimulationClock.TimeD;
+            Version++;
+            return true;
+        }
+
+        public void ResetSnapshots()
+        {
+            if (_disposed) return;
+            _burning.Clear();
+            _cells.Clear();
+            _receivedRevisions.Clear();
+            Version++;
+        }
+
+        public void UnloadSnapshot(long chunk)
+        {
+            if (_disposed) return;
+            _receivedRevisions.Remove(chunk);
+            bool changed = false;
+            for (int i = _cells.Length - 1; i >= 0; i--)
+            {
+                long key = _cells[i];
+                if (ChunkOf(key) != chunk) continue;
+                RemoveReplica(key, i);
+                changed = true;
+            }
+            if (changed) Version++;
+        }
+
+        private void RemoveReplica(long cell, int slot)
+        {
+            _burning.Remove(cell);
+            _cells.RemoveAtSwapBack(slot);
+            if (slot >= _cells.Length) return;
+            long moved = _cells[slot];
+            FireCell fire = _burning[moved];
+            fire.Slot = slot;
+            _burning[moved] = fire;
         }
 
         private void Spread(long cell, float size, float2 center, float rain, WeatherEvent weather, in WindSampler sampler)
@@ -392,6 +534,7 @@ namespace TheRavine.Generator
             if (_burning.IsCreated) _burning.Dispose();
             if (_keys.IsCreated) _keys.Dispose();
             if (_cells.IsCreated) _cells.Dispose();
+            if (_changedChunks.IsCreated) _changedChunks.Dispose();
             if (_windFallback.IsCreated) _windFallback.Dispose();
             _wind = null;
         }

@@ -32,7 +32,7 @@ namespace TheRavine.Inventory
         private PlayerEntity player;
         private WorldEditFeedback feedback;
         private UIInventorySlot[] uiSlots;
-        private readonly Queue<PendingPlace> pendingPlaces = new();
+        private readonly List<PendingPlace> pendingPlaces = new();
         private readonly Dictionary<(long Position, byte Level), PendingPickUp> pendingPickUps = new();
         private readonly PickUpReservation pickUpReservation = new();
 
@@ -122,27 +122,28 @@ namespace TheRavine.Inventory
         {
             try
             {
-                var state = worldRegistry.GetCurrentState();
-                logger.LogInfo($"[UIInventory] Загрузка инвентаря, cycleCount: {state.cycleCount}");
-                
-                if (state.cycleCount < 1)
+                await UniTask.WaitUntil(() => playerData.ProfileInventoryReady, cancellationToken: destroyCancellationToken);
+                if (playerData.IsRemoteOwner)
                 {
-                    tester.FillSlots(true);
-                    
-                    worldRegistry.UpdateState(s => 
-                    {
-                        s.cycleCount++;
-                        s.inventory = tester.Serialize();
-                    });
-                    
-                    await worldRegistry.SaveCurrentWorldAsync();
-                    logger.LogInfo("[UIInventory] Начальное состояние сохранено");
+                    tester.SetDataFromSerializableList(playerData.ProfileInventory);
                 }
                 else
                 {
-                    if (state.inventory != null && state.inventory.Length > 0)
+                    var state = worldRegistry.GetCurrentState();
+                    if (!(state.starterKitIssued ?? state.cycleCount >= 1))
                     {
-                        tester.SetDataFromSerializableList(state.inventory);
+                        tester.FillSlots(true);
+                        worldRegistry.UpdateState(s =>
+                        {
+                            s.starterKitIssued = true;
+                            s.inventory = tester.Serialize();
+                        });
+                        await worldRegistry.SaveCurrentWorldAsync();
+                        logger.LogInfo("[UIInventory] Начальное состояние сохранено");
+                    }
+                    else
+                    {
+                        tester.SetDataFromSerializableList(playerData.ProfileInventory ?? state.inventory);
                     }
                 }
 
@@ -223,8 +224,9 @@ namespace TheRavine.Inventory
                 if (pending.Item == item) reserved++;
             if (reserved >= slot.amount) return;
 
-            if (player.RequestPlace(e.Position, placeId, e.Level))
-                pendingPlaces.Enqueue(new PendingPlace { Cell = cell, Item = item, Position = e.Position, Level = e.Level });
+            pendingPlaces.Add(new PendingPlace { Cell = cell, Item = item, Position = e.Position, Level = e.Level });
+            if (!player.RequestPlace(e.Position, placeId, e.Level))
+                pendingPlaces.RemoveAt(pendingPlaces.Count - 1);
         }
 
         private void OnPlaceResult(AEntity entity, PlaceResultEvent e)
@@ -232,7 +234,8 @@ namespace TheRavine.Inventory
             if (!e.Ok) feedback?.Refused(e.Position, WorldEditFeedback.ReasonOf(e.Edit, e.Placement));
             if (pendingPlaces.Count == 0) return;
 
-            PendingPlace pending = pendingPlaces.Dequeue();
+            PendingPlace pending = pendingPlaces[0];
+            pendingPlaces.RemoveAt(0);
             if (!e.Ok)
             {
                 logger.LogInfo($"[UIInventory] Размещение в {Position2Int.UnpackToVector(e.Position)} отклонено: {(WorldEditResult)e.Edit}/{(PlacementResult)e.Placement}");
@@ -264,10 +267,12 @@ namespace TheRavine.Inventory
             int amount = objectInstInfo.Amount;
             if (!pickUpReservation.TryReserve(info, amount, eventDrivenInventoryProxy.FreeRoomFor(info))) return;
 
-            if (player.RequestPickUp(e.Position, e.Level))
-                pendingPickUps.Add((e.Position, e.Level), new PendingPickUp { Info = info, Amount = amount });
-            else
+            pendingPickUps.Add((e.Position, e.Level), new PendingPickUp { Info = info, Amount = amount });
+            if (!player.RequestPickUp(e.Position, e.Level))
+            {
+                pendingPickUps.Remove((e.Position, e.Level));
                 pickUpReservation.Release(info, amount);
+            }
         }
 
         private void OnPickUpResult(AEntity entity, PickUpResultEvent e)
@@ -315,6 +320,7 @@ namespace TheRavine.Inventory
 
         private void SaveInventory()
         {
+            if (player != null && player.IsRemoteOwner) return;
             try
             {   
                 worldRegistry.UpdateState(state =>

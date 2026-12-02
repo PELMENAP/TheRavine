@@ -348,6 +348,28 @@ public class PlayerSkillGraphTests
     }
 
     [Test]
+    public void ProfileRestoreRejectsInvalidGraphInsteadOfReplacingIt()
+    {
+        var saved = new PlayerSkillSave();
+        _graph.Capture(saved, 1f);
+        var genes = GeneticParameters.Default;
+        Assert.IsTrue(PlayerSkillGraph.TryCreateSaved(_atlas, ref genes, saved, out var restored));
+        try
+        {
+            for (int i = 0; i < _atlas.Count; i++)
+                Assert.AreEqual(_graph.Topology.ActiveRow(i), restored.Topology.ActiveRow(i));
+        }
+        finally
+        {
+            restored?.Dispose();
+        }
+
+        saved.levels[0] = float.NaN;
+        Assert.IsFalse(PlayerSkillGraph.TryCreateSaved(_atlas, ref genes, saved, out restored));
+        Assert.IsNull(restored);
+    }
+
+    [Test]
     public void OldSavesWithoutSkillsLoadAFreshGraph()
     {
         var state = new WorldState();

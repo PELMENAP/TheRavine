@@ -18,6 +18,7 @@ namespace TheRavine.Base
         public float[] rulesMultipliers;
         public PlayerSkillSave playerSkills;
         public CodexSave codex;
+        public bool? starterKitIssued;
 
         public WorldState Clone()
         {
@@ -33,7 +34,8 @@ namespace TheRavine.Base
                 inventory = this.inventory != null ? (SerializableInventorySlot[])this.inventory.Clone() : null,
                 rulesMultipliers = this.rulesMultipliers != null ? (float[])this.rulesMultipliers.Clone() : null,
                 playerSkills = this.playerSkills?.Clone(),
-                codex = this.codex?.Clone()
+                codex = this.codex?.Clone(),
+                starterKitIssued = this.starterKitIssued
             };
         }
 
@@ -67,14 +69,18 @@ namespace TheRavine.Base
             playerPosition.x == 0f &&
             playerPosition.y == 0f &&
             playerPosition.z == 0f &&
-            (inventory == null || inventory.Length == 0);
+            (inventory == null || inventory.Length == 0) &&
+            starterKitIssued != true;
 
         public bool Equals(WorldState other)
         {
             return seed == other.seed &&
                 cycleCount == other.cycleCount &&
+                starterKitIssued == other.starterKitIssued &&
                 MultipliersEqual(rulesMultipliers, other.rulesMultipliers);
         }
+
+        public void MigrateStarterKit() => starterKitIssued ??= cycleCount >= 1;
 
         private static bool MultipliersEqual(float[] a, float[] b)
         {

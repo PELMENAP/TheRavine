@@ -14,7 +14,7 @@ Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC regist
 | `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | All player RPCs, server movement integration, world edits |
 | `PlayerModelView` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerModelView.cs` | Player view model; `OnNetworkSpawn` initialisation; camera request |
 | `PlayerEntity` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | Player entity; metabolism on the authority; `ApplyServerVitals` on clients |
-| `PlayerItemLedger` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerItemLedger.cs` | Server-side item ledger of a remote player (session only) |
+| `PlayerItemLedger` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerItemLedger.cs` | Server-side item ledger of a remote player |
 | `RateBudget` | `Assets/Scripts/EntitySystem/Entities/Player/Components/RateBudget.cs` | GCRA rate limit per player |
 | `JumpChargeLimit` | `Assets/Scripts/EntitySystem/Entities/Player/Components/JumpChargeLimit.cs` | Caps a jump charge by server time |
 | `PlayerSkillGraph` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerSkillGraph.cs` | Player skill graph: store of capacity 1, own topology, commands, replication packets, save |
@@ -48,6 +48,7 @@ Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC regist
 6. `JumpServerRpc(charge)`: force from `baseJumpForce` and `jumpForceCurve`; the charge is capped by `JumpChargeLimit`.
 7. Place and pick-up: reach check against the server position, `editRate` / `editBurst` budget, then `WorldEdits`.
 8. A remote player's placement is debited from `PlayerItemLedger`; pick-ups and `CraftRequestServerRpc` credit it.
+9. Profile credentials bind a returning connection to a host-issued UUID; the server restores its saved position, vitals and inventory after verification.
 9. Health and energy are published by the server; clients apply them through `PlayerEntity.ApplyServerVitals`.
 10. Refusals are counted; one summary line per `refuseLogInterval`, no formatting per refusal.
 
@@ -97,7 +98,7 @@ Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC regist
 ## Invariants
 
 - RPC arguments are intent, never values such as force, position or currency.
-- Identity comes from the transport (`OwnerClientId`), never from an argument.
+- Requests use the transport owner; a profile UUID is accepted only with its token and is bound to that connection.
 - Every RPC has a server budget and its row in `docs/SECURITY.md` section 14.
 - The player gets no special path: the same rules as any creature (`PHILOSOPHY.md`).
 - Player input and physics may use Unity time where the file already does; agent logic may not.

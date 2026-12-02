@@ -253,6 +253,9 @@ public sealed class ChunkFoodIndex
             {
                 ReleaseChunkState(chunkKey, fc);
                 fc.Fertility = -1f;
+                fc.Depletion = 0f;
+                _soilTotal -= fc.SoilEnergy;
+                fc.SoilEnergy = 0f;
             }
 
             System.Array.Copy(fc.Rows, fc.PrevRows, Size);
@@ -298,7 +301,7 @@ public sealed class ChunkFoodIndex
                 }
             }
 
-            fc.BuiltFoodRevision = cd.FoodRevision;
+            fc.BuiltFoodRevision = _foodTableBuilt ? cd.FoodRevision : -1;
             fc.BuiltEpoch        = cd.Epoch;
             fc.Source            = cd;
 
@@ -307,6 +310,80 @@ public sealed class ChunkFoodIndex
         }
 
         return fc;
+    }
+
+    public void RestoreLoadedChunk(long chunkKey)
+    {
+        var fc = Resolve(chunkKey, out ChunkData cd);
+        if (fc != null && cd.EcologyPending) RestoreChunk(fc, cd, chunkKey);
+    }
+
+    public void CaptureChunk(long chunkKey, ChunkData cd)
+    {
+        if (cd.EcologyPending || !_chunks.TryGetValue(chunkKey, out FoodChunk fc) || !ReferenceEquals(fc.Source, cd)) return;
+
+        var ecology = new ChunkEcology { Fertility = fc.Fertility, Depletion = fc.Depletion, SoilEnergy = fc.SoilEnergy };
+        int baseX = Position2Int.GetX(chunkKey) << ChunkShift;
+        int baseZ = Position2Int.GetY(chunkKey) << ChunkShift;
+        for (int z = 0; z < Size; z++)
+        {
+            ulong row = fc.Rows[z];
+            while (row != 0UL)
+            {
+                int x = math.tzcnt(row);
+                row &= row - 1UL;
+                long cell = Position2Int.Pack(baseX + x, baseZ + z);
+                if (!_meat.TryGetValue(cell, out float energy)) continue;
+                var corpse = new ChunkCorpse { Cell = z * Size + x, Energy = energy };
+                _taboo.TryGetValue(cell, out corpse.TabooColony);
+                if (_payloads.TryGetValue(cell, out ViralPayload payload) && payload.Codons != null && payload.Count > 0)
+                {
+                    corpse.StrainId = payload.StrainId;
+                    corpse.LineageId = payload.LineageId;
+                    corpse.Codons = new ushort[payload.Count];
+                    System.Array.Copy(payload.Codons, corpse.Codons, payload.Count);
+                }
+                ecology.Corpses.Add(corpse);
+            }
+        }
+        cd.Ecology = ecology;
+    }
+
+    private void RestoreChunk(FoodChunk fc, ChunkData cd, long chunkKey)
+    {
+        var ecology = cd.Ecology;
+        if (ecology == null) return;
+        cd.Ecology = null;
+        cd.EcologyPending = false;
+        fc.Fertility = ecology.Fertility;
+        fc.Depletion = ecology.Depletion;
+        AddSoil(fc, ecology.SoilEnergy - fc.SoilEnergy);
+        int baseX = Position2Int.GetX(chunkKey) << ChunkShift;
+        int baseZ = Position2Int.GetY(chunkKey) << ChunkShift;
+        foreach (var corpse in ecology.Corpses)
+        {
+            if (!TryFoodKind(cd, corpse.Cell, out FoodKind kind) || kind != FoodKind.Meat) continue;
+            int x = corpse.Cell & ChunkMask;
+            int z = corpse.Cell / Size;
+            long cell = Position2Int.Pack(baseX + x, baseZ + z);
+            SetMeat(cell, corpse.Energy);
+            if (corpse.TabooColony != 0) _taboo[cell] = corpse.TabooColony;
+            if (corpse.Codons != null && corpse.Codons.Length > 0)
+            {
+                var payload = new ViralPayload { Codons = ViralPayloadPool.Rent(), Count = corpse.Codons.Length,
+                    StrainId = corpse.StrainId, LineageId = corpse.LineageId };
+                System.Array.Copy(corpse.Codons, payload.Codons, payload.Count);
+                _payloads[cell] = payload;
+                fc.Infected[z] |= 1UL << x;
+            }
+        }
+        cd.EcologyDirty = false;
+    }
+
+    private void MarkEcology(long cell)
+    {
+        long key = Position2Int.Pack(Position2Int.GetX(cell) >> ChunkShift, Position2Int.GetY(cell) >> ChunkShift);
+        if (_map != null && _map.TryGetChunk(key, out ChunkData cd)) cd.EcologyDirty = true;
     }
 
     private void ReleaseCell(FoodChunk fc, int idx, long cell)
@@ -566,11 +643,16 @@ public sealed class ChunkFoodIndex
         return RemoveAt(fc, cd, idx, cell, out _);
     }
 
-    public bool TryTakePayload(long cell, out ViralPayload payload) => _payloads.TryRemove(cell, out payload);
+    public bool TryTakePayload(long cell, out ViralPayload payload)
+    {
+        if (!_payloads.TryRemove(cell, out payload)) return false;
+        MarkEcology(cell);
+        return true;
+    }
 
     private void DropPayload(long cell)
     {
-        if (_payloads.TryRemove(cell, out var payload)) ViralPayloadPool.Release(ref payload);
+        if (_payloads.TryRemove(cell, out var payload)) { ViralPayloadPool.Release(ref payload); MarkEcology(cell); }
     }
 
     private bool RemoveAt(FoodChunk fc, ChunkData cd, int idx, long cell, out bool infected)
@@ -589,6 +671,7 @@ public sealed class ChunkFoodIndex
         fc.Count--;
         fc.BuiltFoodRevision = cd.FoodRevision;
         fc.Depletion = math.min(1f, fc.Depletion + SimulationRules.Frame.PastureDepletionPerEat);
+        cd.EcologyDirty = true;
         AddFood(fc, -energy);
 
         RemoveMeat(cell);
@@ -664,6 +747,7 @@ public sealed class ChunkFoodIndex
             fc.Infected[lz] |= bit;
             DropPayload(cell);
             _payloads[cell] = copy;
+            MarkEcology(cell);
             if (++infected >= maxCells) return infected;
         }
         return infected;
@@ -754,7 +838,7 @@ public sealed class ChunkFoodIndex
             var fc = Resolve(key, out ChunkData cd);
             if (fc == null) continue;
 
-            if (fc.Fertility < 0f) fc.Fertility = ComputeFertility(cd, in r);
+            if (fc.Fertility < 0f) { fc.Fertility = ComputeFertility(cd, in r); cd.EcologyDirty = true; }
 
             fc.MaturityBudget += matSteps;
             int steps = (int)fc.MaturityBudget;
@@ -781,7 +865,9 @@ public sealed class ChunkFoodIndex
                 AddSoil(fc, -used);
                 soilReleased  += used;
             }
+            float previousDepletion = fc.Depletion;
             fc.Depletion = math.max(0f, fc.Depletion - recovered);
+            if (fc.Depletion != previousDepletion) cd.EcologyDirty = true;
 
             int baseX = Position2Int.GetX(key) << ChunkShift;
             int baseZ = Position2Int.GetY(key) << ChunkShift;
@@ -899,7 +985,7 @@ public sealed class ChunkFoodIndex
         {
             var fc = Resolve(Position2Int.Pack(cx + dx, cz + dz), out ChunkData cd);
             if (fc == null) continue;
-            if (fc.Fertility < 0f) fc.Fertility = ComputeFertility(cd, in r);
+            if (fc.Fertility < 0f) { fc.Fertility = ComputeFertility(cd, in r); cd.EcologyDirty = true; }
             count    += fc.Count;
             capacity += r.FoodChunkCapacity * fc.Fertility;
         }
@@ -1038,11 +1124,12 @@ public sealed class ChunkFoodIndex
     {
         _meatTotal += (double)value - (_meat.TryGetValue(cell, out float old) ? old : 0f);
         _meat[cell] = value;
+        MarkEcology(cell);
     }
 
     private void RemoveMeat(long cell)
     {
-        if (_meat.TryRemove(cell, out float old)) _meatTotal -= old;
+        if (_meat.TryRemove(cell, out float old)) { _meatTotal -= old; MarkEcology(cell); }
     }
 
     private void AddFood(FoodChunk fc, double delta)
@@ -1055,6 +1142,7 @@ public sealed class ChunkFoodIndex
     {
         fc.SoilEnergy += delta;
         _soilTotal    += delta;
+        if (delta != 0f && fc.Source != null) fc.Source.EcologyDirty = true;
     }
 
     private bool TryFoodKind(ChunkData cd, int idx, out FoodKind kind)

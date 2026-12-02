@@ -49,6 +49,17 @@ namespace TheRavine.Generator
             chunkStore.Rebind(newId);
         }
 
+        private Action<long, ChunkData> CaptureChunkEcology;
+        private Action<long> restoreChunkEcology;
+
+        public void BindChunkEcology(Action<long, ChunkData> capture, Action<long> restore)
+        {
+            CaptureChunkEcology = capture;
+            restoreChunkEcology = restore;
+            foreach (var kv in mapData)
+                if (kv.Value.EcologyPending) restoreChunkEcology?.Invoke(kv.Key);
+        }
+
         private void SaveModifiedChunks(bool checkpoint = false)
         {
             if (chunkStore == null) return;
@@ -58,6 +69,7 @@ namespace TheRavine.Generator
                 ChunkData cd = kv.Value;
                 if (!cd.NeedsSave) continue;
 
+                CaptureChunkEcology?.Invoke(kv.Key, cd);
                 randomTicks?.StampActive(kv.Key, cd);
                 if (chunkStore.TrySave(kv.Key, cd))
                     cd.MarkPersisted();

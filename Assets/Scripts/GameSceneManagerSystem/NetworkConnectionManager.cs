@@ -12,6 +12,7 @@ public interface INetworkConnectionManager
 }
 public class NetworkConnectionManager : INetworkConnectionManager
 {
+    public const ushort ProtocolVersion = 1;
     private readonly SceneLoader sceneLoader;
     private readonly int targetSceneIndex;
 
@@ -36,6 +37,12 @@ public class NetworkConnectionManager : INetworkConnectionManager
         return await StartNetworkModeAsync(() => NetworkManager.Singleton.StartClient());
     }
 
+    public static void PrepareProtocol()
+    {
+        if (NetworkManager.Singleton != null)
+            NetworkManager.Singleton.NetworkConfig.ProtocolVersion = ProtocolVersion;
+    }
+
     public void Disconnect()
     {
         if (NetworkManager.Singleton != null)
@@ -51,6 +58,7 @@ public class NetworkConnectionManager : INetworkConnectionManager
             await sceneLoader.LoadScene(targetSceneIndex);
 
             await UniTask.Delay(1000);
+            PrepareProtocol();
             return startAction.Invoke();
         }
         catch (Exception ex)

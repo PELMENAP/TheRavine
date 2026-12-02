@@ -113,7 +113,8 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - Before a population checkpoint, held fuel returns to its source cell. A blocked placement leaves it with the agent and fails the save.
 - Fuel pickup and settlement modify the same chunk. A failed write leaves the chunk dirty for retry and keeps the previous population file available.
 - Once placement succeeds, the map owns the fuel. Agent records store carried food energy and carry no copy of settled fuel.
-- File: header with magic, version, seed, chunk key, then objects with their levels; writes through `AtomicFile`.
+- File: header with magic, version, seed, chunk key, objects, height edits and chunk ecology; writes through `AtomicFile`.
+- Chunk ecology stores fertility, depletion, soil energy and corpse energy, taboo and optional viral payload; old chunks use ecology defaults.
 - Non-finite values or an oversized file reject the whole file; unknown object ids are skipped.
 
 ## Teardown

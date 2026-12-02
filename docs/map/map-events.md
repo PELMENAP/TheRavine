@@ -45,6 +45,7 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 10. `FireEvent` keeps the burning keys in a dense list in step with the hash (`FireCell.Slot`, swap-back);
     `TryFindNearestBurning` scans it when it holds fewer than (2R+1)² cells, else the square (`FindNearestBurningDense` and `FindNearestBurning` agree, ties included).
 11. `FireView` rebuilds one `GraphicsBuffer` when `FireEvent.Version` changes and draws two mesh-less `Graphics.RenderPrimitives` calls.
+12. `FireSnapshotStream` subscribes loaded chunks with load tokens and sends revisioned snapshots; empty snapshots clear a chunk and stale data is ignored.
 
 ## Wild winds
 
@@ -132,7 +133,7 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 
 ## Invariants
 
-- Fire and weather state exist only on the authority; nothing is replicated, remote clients see neither.
+- Fire simulation remains authoritative; remote clients render revisioned, whole-chunk fire snapshots. Weather state remains authority-only.
 - Every world change made by fire goes through `WorldCommandBuffer`.
 - A new event implements `IMapEvent`, is added through `GlobalMapEvents.Add`, keeps its rules in `MapEventRules`, and disposes its native memory.
 - The player and agents take the same `HeatDamageAt`.

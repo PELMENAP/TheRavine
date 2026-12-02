@@ -1,4 +1,7 @@
+using System.Reflection;
 using NUnit.Framework;
+using TheRavine.EntityControl;
+using TheRavine.Base;
 using UnityEngine;
 
 public class CraftModelTests
@@ -237,4 +240,32 @@ public class CraftModelTests
 
         AllocationAssert.Zero(() => model.Score(grid, 8, results), 100, "CraftModel.Score");
     }
+    [Test]
+    public void PlayerLedgerRoundTripsItemsAndRejectsInvalidRestore()
+    {
+        var idField = typeof(InventoryItemInfo).GetField("_id", BindingFlags.Instance | BindingFlags.NonPublic);
+        idField.SetValue(_a, "stone");
+        idField.SetValue(_b, "wood");
+        typeof(InventoryItemInfo).GetField("_maxItemsInInventorySlot", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_a, 2);
+        var source = new PlayerItemLedger();
+        source.Credit(_a, 5);
+        source.Credit(_b, 3);
+        Assert.IsTrue(source.TryDebit(_a, 2));
+        var snapshot = source.Capture();
+        int stoneStacks = 0;
+        foreach (var slot in snapshot)
+            if (slot.title == "stone") { stoneStacks++; Assert.LessOrEqual(slot.amount, 2); }
+        Assert.AreEqual(2, stoneStacks);
+        var restored = new PlayerItemLedger();
+        Assert.IsTrue(restored.Restore(snapshot));
+        Assert.AreEqual(3, restored.Count(_a));
+        Assert.AreEqual(3, restored.Count(_b));
+        Assert.IsFalse(restored.CanCredit(_a, PlayerProfileStore.MaxSlots * 2));
+        Assert.AreEqual(3, restored.Count(_a));
+        var bad = new[] { new SerializableInventorySlot { title = "stone", amount = -5, isEmpty = false } };
+        Assert.IsFalse(restored.Restore(bad));
+        Assert.AreEqual(3, restored.Count(_a));
+        Assert.AreEqual(3, restored.Count(_b));
+    }
+
 }

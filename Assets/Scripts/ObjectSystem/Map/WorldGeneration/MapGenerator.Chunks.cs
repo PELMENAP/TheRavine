@@ -22,6 +22,15 @@ namespace TheRavine.Generator
 
     public partial class MapGenerator
     {
+        public event Action<long> ChunkLoaded;
+        public event Action<long> ChunkUnloaded;
+
+        public void VisitLoadedChunks(Action<long> visitor)
+        {
+            if (visitor == null) return;
+            foreach (var kv in mapData) visitor(kv.Key);
+        }
+
         public ChunkData EnsureChunk(long chunkKey, int ring)
         {
             if (mapData.TryGetValue(chunkKey, out ChunkData data))
@@ -37,6 +46,8 @@ namespace TheRavine.Generator
                 data = chunkPool.Count > 0 ? chunkPool.Pop() : new ChunkData();
                 GenerateChunk(chunkKey, data, ring);
                 mapData[chunkKey] = data;
+                if (data.EcologyPending) restoreChunkEcology?.Invoke(chunkKey);
+                ChunkLoaded?.Invoke(chunkKey);
                 chunkSetVersion++;
                 streamedChunks++;
             }
@@ -207,14 +218,22 @@ namespace TheRavine.Generator
 
         public void UnloadChunk(long chunkKey)
         {
-            if (mapData.TryGetValue(chunkKey, out ChunkData cd))
-                ReleaseChunk(chunkKey, cd);
+            if (!mapData.TryGetValue(chunkKey, out ChunkData cd)) return;
+            if (cd.NeedsSave && chunkStore != null)
+            {
+                CaptureChunkEcology?.Invoke(chunkKey, cd);
+                randomTicks?.StampActive(chunkKey, cd);
+                if (!chunkStore.TrySave(chunkKey, cd)) return;
+                cd.MarkPersisted();
+            }
+            ReleaseChunk(chunkKey, cd);
         }
 
         private void ReleaseChunk(long chunkKey, ChunkData cd)
         {
             randomTicks?.OnChunkReleased(chunkKey);
             mapData.Remove(chunkKey);
+            ChunkUnloaded?.Invoke(chunkKey);
             chunkSetVersion++;
             UnloadStamp++;
 

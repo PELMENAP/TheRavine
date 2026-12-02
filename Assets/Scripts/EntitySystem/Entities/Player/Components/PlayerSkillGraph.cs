@@ -80,6 +80,15 @@ namespace TheRavine.EntityControl
             return graph;
         }
 
+        public static bool TryCreateSaved(SkillAtlas atlas, ref GeneticParameters genes, PlayerSkillSave save, out PlayerSkillGraph graph)
+        {
+            graph = new PlayerSkillGraph(atlas, true);
+            if (graph.TryRestore(save, ref genes)) return true;
+            graph.Dispose();
+            graph = null;
+            return false;
+        }
+
         public static void DrawGenes(ref GeneticParameters genes)
         {
             var span = GeneticParameters.AsSpan(ref genes);

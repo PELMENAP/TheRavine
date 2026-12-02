@@ -1,6 +1,8 @@
 using NUnit.Framework;
 using Unity.Mathematics;
 using TheRavine.Generator;
+using TheRavine.Extensions;
+using UnityEngine;
 
 public class FireMathTests
 {
@@ -111,4 +113,50 @@ public class FireMathTests
         Assert.Less(rain * step, FireMath.QuenchNeed(r.maxSize, r));
         Assert.Greater(FireMath.QuenchNeed(r.maxSize, r) / (0.5f * step), 60f);
     }
+    [Test]
+    public void SnapshotReplacesOnlyItsChunkAndRejectsLateOrInvalidData()
+    {
+        var go = new GameObject("fire snapshot test");
+        var map = go.AddComponent<MapGenerator>();
+        var rules = Rules();
+        rules.maxBurning = 8;
+        var fire = new FireEvent(null, map, null, rules);
+        try
+        {
+            long chunk = Position2Int.Pack(0, 0);
+            long otherChunk = Position2Int.Pack(1, 0);
+            long cell = Position2Int.Pack(4, 5);
+            long otherCell = Position2Int.Pack(65, 5);
+            var first = new[] { new FireSnapshotCell { Cell = cell, Left = 3f, Total = 6f, Size = 1f } };
+            var other = new[] { new FireSnapshotCell { Cell = otherCell, Left = 4f, Total = 6f, Size = 1f } };
+            Assert.IsTrue(fire.ApplyChunkSnapshot(chunk, 2, first, 1));
+            Assert.IsTrue(fire.ApplyChunkSnapshot(otherChunk, 2, other, 1));
+            Assert.AreEqual(2, fire.BurningCount);
+            Assert.IsTrue(fire.ApplyChunkSnapshot(chunk, 3, first, 0));
+            Assert.AreEqual(1, fire.BurningCount);
+            Assert.IsFalse(fire.ApplyChunkSnapshot(chunk, 2, first, 1));
+            Assert.AreEqual(1, fire.BurningCount);
+            first[0].Left = float.NaN;
+            Assert.IsFalse(fire.ApplyChunkSnapshot(chunk, 4, first, 1));
+            Assert.AreEqual(1, fire.BurningCount);
+            var buffer = new FireSnapshotCell[8];
+            Assert.AreEqual(1, fire.CopyChunkSnapshot(otherChunk, buffer));
+            Assert.AreEqual(otherCell, buffer[0].Cell);
+            fire.UnloadSnapshot(otherChunk);
+            Assert.AreEqual(0, fire.BurningCount);
+            Assert.IsFalse(FireSnapshotStream.ApplyReceivedSnapshot(fire, otherChunk, 1, 2, 1, other, 1));
+            Assert.AreEqual(0, fire.BurningCount);
+            Assert.IsTrue(FireSnapshotStream.ApplyReceivedSnapshot(fire, otherChunk, 2, 2, 2, other, 1));
+            Assert.AreEqual(1, fire.BurningCount);
+            var duplicate = new[] { other[0], other[0] };
+            Assert.IsFalse(fire.ApplyChunkSnapshot(otherChunk, 3, duplicate, 2));
+            Assert.AreEqual(1, fire.BurningCount);
+        }
+        finally
+        {
+            fire.Dispose();
+            Object.DestroyImmediate(go);
+        }
+    }
+
 }

@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using Unity.Mathematics;
+using Unity.Collections;
+using System.Buffers.Binary;
 using Unity.Netcode;
 using Cysharp.Threading.Tasks;
 using R3;
@@ -19,7 +21,7 @@ using TMPro;
 namespace TheRavine.EntityControl
 {
     [RequireComponent(typeof(Rigidbody))]
-    public class PlayerController : NetworkBehaviour
+    public class PlayerController : NetworkBehaviour, IWorldEditObserver
     {
         private const float SpawnHeightY = 200f;
         private const float JumpMaxChargeTime = 1f;
@@ -31,6 +33,7 @@ namespace TheRavine.EntityControl
         [SerializeField] private float movementMinimum, sendInterval = 0.1f, maxStepHeight = 0.6f;
         [SerializeField] private float intentTimeout = 0.6f;
         [SerializeField] private float editRate = 20f, editBurst = 16f, refuseLogInterval = 5f;
+        [SerializeField, Min(1f)] private float profileAuthTimeout = 15f;
         [SerializeField] private float moveRateMargin = 2f, moveBurst = 8f;
         [SerializeField] private float craftRate = 5f, craftBurst = 5f;
         [SerializeField] private float craftTimeTolerance = 0.9f;
@@ -125,6 +128,28 @@ namespace TheRavine.EntityControl
         private readonly NetworkVariable<float> netHealth = new(float.NaN);
         private readonly NetworkVariable<float> netEnergy = new(float.NaN);
 
+        private PlayerProfileSessions profileSessions;
+        private PlayerProfileData profile;
+        private string profileWorldId;
+        private string profileClientWorldId;
+        private byte[] profileChallenge;
+        private IDisposable profileSaveSubscription;
+        private bool profileAuthAttempted;
+        private bool profileAuthPending;
+        private bool profileReceiptPending;
+        private ulong profileId0, profileId1, profileToken0, profileToken1, profileToken2, profileToken3;
+        private bool profileAwaitingReceipt;
+        private bool profileAuthenticated;
+        private bool profileHandshakeStarted;
+        private double profileAuthDeadline;
+        private bool[] profileSlotsReceived;
+        private int profileSlotsRemaining;
+        private Vector3 profileRestorePosition;
+        private bool profilePositionPending;
+        public bool ProfileAuthorityReady => !IsServer || profileAuthenticated;
+        public bool ProfileInventoryReady { get; private set; }
+        public SerializableInventorySlot[] ProfileInventory { get; private set; }
+
         public void SetInitialValues(AEntity entity, RavineLogger logger)
         {
             playerEntity = entity;
@@ -133,6 +158,7 @@ namespace TheRavine.EntityControl
 
             playerAnimator.SetUpAsync().Forget();
             GetPlayerComponents();
+            ApplyProfilePosition();
             AttachViewOrientation();
             stamina = new PlayerStamina(
                 playerEntity.GetEntityComponent<EnergyComponent>(),
@@ -146,7 +172,7 @@ namespace TheRavine.EntityControl
 
             Jump.action.started += OnJumpStarted;
             Jump.action.canceled += OnJumpCanceled;
-            
+
         }
 
         public void SetUp()
@@ -170,6 +196,34 @@ namespace TheRavine.EntityControl
                     SavePlayerPosition(worldRegistry);
                     if (IsServer) (playerEntity as PlayerEntity)?.CaptureSkills(worldRegistry);
                 });
+            }
+            if (IsServer)
+            {
+                profileWorldId = worldRegistry.GetCurrentWorldId();
+                profileSessions = ServiceLocator.GetService<EntitySystem>().ProfilesFor(worldRegistry);
+                if (profileSessions == null)
+                {
+                    if (!IsOwner) NetworkManager.DisconnectClient(OwnerClientId);
+                    return;
+                }
+                profileSaveSubscription = ServiceLocator.GetService<AutosaveCoordinator>().SubscribeBeforeSave(SaveProfile);
+                if (IsOwner)
+                {
+                    if (!AuthenticateLocalProfile(worldRegistry)) return;
+                }
+                else
+                {
+                    playerRigidbody.isKinematic = true;
+                    profileHandshakeStarted = true;
+                    profileAuthDeadline = Time.unscaledTimeAsDouble + math.max(1f, profileAuthTimeout);
+                    profileChallenge = new byte[PlayerProfileStore.TokenBytes];
+                    using (var random = System.Security.Cryptography.RandomNumberGenerator.Create()) random.GetBytes(profileChallenge);
+                    ProfileHelloClientRpc(new FixedString512Bytes(profileWorldId),
+                        BinaryPrimitives.ReadUInt64LittleEndian(profileChallenge.AsSpan(0, 8)),
+                        BinaryPrimitives.ReadUInt64LittleEndian(profileChallenge.AsSpan(8, 8)),
+                        BinaryPrimitives.ReadUInt64LittleEndian(profileChallenge.AsSpan(16, 8)),
+                        BinaryPrimitives.ReadUInt64LittleEndian(profileChallenge.AsSpan(24, 8)), OwnerTarget());
+                }
             }
             DelayedInit(worldRegistry).Forget();
         }
@@ -206,13 +260,18 @@ namespace TheRavine.EntityControl
         private async UniTaskVoid DelayedInit(WorldRegistry worldRegistry)
         {
             playerRigidbody.useGravity = false;
-            terrainResolver.SetActive(false); 
+            terrainResolver.SetActive(false);
 
             if (IsServer)
             {
                 WorldState worldState = IsOwner ? worldRegistry.GetCurrentState() : null;
 
-                if (worldState != null && !worldState.playerPosition.IsNull())
+                if (profileAuthenticated && profile != null && profile.HasBody)
+                {
+                    transform.position = profile.Position.ToVector3();
+                    playerRigidbody.position = transform.position;
+                }
+                else if (worldState != null && !worldState.playerPosition.IsNull())
                 {
                     transform.position = worldState.playerPosition.ToSpawnPoint();
                 }
@@ -225,7 +284,7 @@ namespace TheRavine.EntityControl
 
             await UniTask.Delay(5000);
             playerRigidbody.useGravity = true;
-            terrainResolver.SetActive(true);  
+            terrainResolver.SetActive(true);
         }
 
         private void GetPlayerComponents()
@@ -315,7 +374,7 @@ namespace TheRavine.EntityControl
 
         private void FixedUpdate()
         {
-            if (!IsServer) return;
+            if (!IsServer || !ProfileAuthorityReady) return;
             terrainResolver?.Resolve(Time.timeAsDouble);
             StepServerMovement(Time.fixedDeltaTime);
             PublishVitals(Time.fixedDeltaTime);
@@ -366,12 +425,23 @@ namespace TheRavine.EntityControl
 
         private void Update()
         {
+            if (IsServer && profileHandshakeStarted && !profileAuthenticated && Time.unscaledTimeAsDouble >= profileAuthDeadline)
+            {
+                profileHandshakeStarted = false;
+                NetworkManager.DisconnectClient(OwnerClientId);
+            }
+            if (IsServer && IsSpawned && profileHandshakeStarted && profileAuthPending) ProcessProfileAuthentication();
+            if (IsServer && IsSpawned && profileHandshakeStarted && profileReceiptPending)
+            {
+                profileReceiptPending = false;
+                FinishProfileAuthentication();
+            }
             StampTrample();
             if (IsSpawned && !IsServer) MirrorVitals();
             if (!IsOwner) return;
 
             UpdateJumpIndicator();
-            if (staminaFill != null) 
+            if (staminaFill != null)
             {
                 staminaFill.localScale = new Vector3(staminaRatio.Value, jumpIndicatorWidth, jumpIndicatorWidth);
                 staminaFill.localPosition = ViewOrientation.YawRotation * new Vector3(staminaIndicatorXOffset - staminaRatio.Value * 0.5f, staminaIndicatorYOffset, 0f);
@@ -429,12 +499,12 @@ namespace TheRavine.EntityControl
             if (forwardTap.IsBoostActive && CurrentSpeed < 1f)
                 CurrentSpeed = movementComponent.BaseSpeed / 2;
         }
-        
+
 
         [ServerRpc]
         private void MoveServerRpc(Vector2 direction, float inputSpeed, bool sprint)
         {
-            if (!TryConsumeMove()) return;
+            if (!ProfileAuthorityReady || !TryConsumeMove()) return;
             if (!math.isfinite(direction.x) || !math.isfinite(direction.y) || !math.isfinite(inputSpeed)) return;
 
             float directionSq = direction.sqrMagnitude;
@@ -544,7 +614,7 @@ namespace TheRavine.EntityControl
         [ServerRpc]
         private void StopMoveServerRpc()
         {
-            if (!TryConsumeMove()) return;
+            if (!ProfileAuthorityReady || !TryConsumeMove()) return;
 
             if (intentDirection.sqrMagnitude > 0f) brakeDirection = intentDirection;
             intentDirection = Vector2.zero;
@@ -567,11 +637,11 @@ namespace TheRavine.EntityControl
         }
 
         private void OnJumpCanceled(InputAction.CallbackContext ctx)
-        {   
+        {
             if (!IsOwner) return;
             jumpCharge.Release();
         }
-        
+
         public void TryJump()
         {
             if (!IsOwner || !jumpCharge.JumpRequested) return;
@@ -583,7 +653,7 @@ namespace TheRavine.EntityControl
         [ServerRpc]
         private void JumpServerRpc(float charge)
         {
-            if (!TryConsumeMove()) return;
+            if (!ProfileAuthorityReady || !TryConsumeMove()) return;
             if (!math.isfinite(charge)) return;
             double now = Time.timeAsDouble;
             if (terrainResolver == null || !terrainResolver.TryConsumeJumpSupport(now, coyoteTime)) return;
@@ -709,7 +779,7 @@ namespace TheRavine.EntityControl
         private async UniTaskVoid Placing()
         {
             canPlace = false;
-            
+
             long position = aimCell;
             byte level = (byte)aimLevel;
             if (ServiceLocator.Services.TryGet(out IPlacementSource placement) && placement.HasPlaceableInActiveCell())
@@ -738,7 +808,7 @@ namespace TheRavine.EntityControl
         [ServerRpc]
         private void SpeakServerRpc(ushort tokens, byte len)
         {
-            if (len == 0 || len > SimulationRules.SpeechLen) return;
+            if (!ProfileAuthorityReady || len == 0 || len > SimulationRules.SpeechLen) return;
             if ((tokens >> (len * SimulationRules.SpeechTokenBits)) != 0) return;
             if (!SpeechBus.TryStartCooldown(ref speechReadyTime)) return;
 
@@ -791,7 +861,7 @@ namespace TheRavine.EntityControl
         [ServerRpc]
         private void SkillGraphCommandServerRpc(byte op, byte u, byte v)
         {
-            if (!TryConsumeSkill()) return;
+            if (!ProfileAuthorityReady || !TryConsumeSkill()) return;
             ApplySkillCommand(op, u, v);
         }
 
@@ -826,7 +896,7 @@ namespace TheRavine.EntityControl
         [ServerRpc]
         private void CraftRequestServerRpc(int recipeIndex)
         {
-            if (!UsesLedger || !TryConsumeCraft()) return;
+            if (!ProfileAuthorityReady || !UsesLedger || !TryConsumeCraft()) return;
             if (!CraftModel.Shared.TryGet(recipeIndex, out CraftRecipe recipe)) return;
 
             double now = Time.unscaledTimeAsDouble;
@@ -849,6 +919,8 @@ namespace TheRavine.EntityControl
                 else
                     result = WorldEdits.TryPlace(generator, objects, position, level, objectId, out placement);
 
+                if (result == WorldEditResult.Ok)
+                    WorldChangeClientRpc(2, position, level, objectId, 1, 0);
                 if (result == WorldEditResult.Ok && UsesLedger) ledger.TryDebit(item, 1);
                 if (result == WorldEditResult.Ok) skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
                 if (result != WorldEditResult.Ok) Refuse(position, EditRefusal.Place, result, placement);
@@ -865,7 +937,12 @@ namespace TheRavine.EntityControl
                     math.max(aimComponent.PickDistance * math.SQRT2, aimComponent.CrosshairDistance),
                     out MapGenerator generator, out ObjectSystem objects))
             {
-                WorldEditResult result = WorldEdits.TryPickUp(generator, objects, position, level, out prefabId, out amount);
+                WorldEditResult result;
+                if (UsesLedger && generator.TryGetObject(position, level, out ObjectInstInfo target) &&
+                    objects.GetInfo(target.PrefabID)?.InventoryItemInfo is IInventoryItemInfo item && !ledger.CanCredit(item, target.Amount))
+                    result = WorldEditResult.Refused;
+                else
+                    result = WorldEdits.TryPickUp(generator, objects, position, level, out prefabId, out amount, this);
                 ok = result == WorldEditResult.Ok;
                 if (ok && UsesLedger) ledger.Credit(objects.GetInfo(prefabId)?.InventoryItemInfo, amount);
                 if (ok) skillGraph?.Award(EntityAction.Take, SimulationClock.Time);
@@ -878,20 +955,348 @@ namespace TheRavine.EntityControl
         private void PlaceResultClientRpc(long position, byte level, int objectId, byte result, byte placement, ClientRpcParams rpcParams = default)
         {
             bool ok = result == (byte)WorldEditResult.Ok;
-            if (ok && !IsServer && ServiceLocator.Services.TryGet(out MapGenerator generator)
-                && ServiceLocator.Services.TryGet(out ObjectSystem objects))
-                WorldEdits.MirrorPlace(generator, objects, position, level, objectId);
-
             entityEventBus?.Invoke(playerEntity, new PlaceResultEvent { Position = position, Level = level, Ok = ok, Edit = result, Placement = placement });
         }
 
         [ClientRpc]
         private void PickUpResultClientRpc(long position, byte level, int prefabId, int amount, bool ok, ClientRpcParams rpcParams = default)
         {
-            if (ok && !IsServer && ServiceLocator.Services.TryGet(out MapGenerator generator))
-                WorldEdits.MirrorPickUp(generator, position, level, prefabId);
-
             entityEventBus?.Invoke(playerEntity, new PickUpResultEvent { Position = position, Level = level, PrefabId = prefabId, Amount = amount, Ok = ok });
+        }
+
+        void IWorldEditObserver.OnWorldEdit(in WorldCommand command)
+        {
+            WorldChangeClientRpc(command.Kind, command.Pos, command.BaseLevel, command.PrefabId, command.Amount, command.Levels);
+        }
+
+        [ClientRpc]
+        private void WorldChangeClientRpc(byte kind, long position, byte level, int prefabId, int amount, byte levels)
+        {
+            if (IsServer || !ServiceLocator.Services.TryGet(out MapGenerator generator)) return;
+            if (kind == 2)
+            {
+                if (ServiceLocator.Services.TryGet(out ObjectSystem objects))
+                    WorldEdits.MirrorPlace(generator, objects, position, level, prefabId);
+                return;
+            }
+
+            var command = new WorldCommand
+            {
+                Kind = kind, Pos = position, BaseLevel = level, PrefabId = prefabId, Amount = amount,
+                Levels = levels, ExpectedPrefabId = kind == WorldCommand.Remove ? prefabId : WorldCommand.NoExpectation
+            };
+            WorldEdits.MirrorCommand(generator, in command);
+        }
+
+        private bool AuthenticateLocalProfile(WorldRegistry registry)
+        {
+            LocalProfileStatus status = LocalPlayerProfile.Load(profileWorldId, out Guid id, out byte[] token);
+            if (status == LocalProfileStatus.Invalid)
+            {
+                RavineLog.Warning("[PlayerController] The local player profile is invalid and requires a backup");
+                return false;
+            }
+            try
+            {
+                if (status == LocalProfileStatus.Missing)
+                {
+                    if (profileSessions.HasProfiles)
+                    {
+                        RavineLog.Warning("[PlayerController] The local player profile is missing and requires a backup");
+                        return false;
+                    }
+                    if (!profileSessions.TryIssue(OwnerClientId, out profile, out token)) return false;
+                    WorldState state = registry.GetCurrentState();
+                    profile.Inventory = state.inventory ?? Array.Empty<SerializableInventorySlot>();
+                    profile.Skills = state.playerSkills?.Clone();
+                    if (!state.playerPosition.IsNull())
+                    {
+                        profile.Position = state.playerPosition;
+                        profile.Health = math.max(0f, stats.Hp);
+                        profile.Energy = math.max(0f, stats.En);
+                        profile.HasBody = true;
+                    }
+                    if (!profileSessions.Save(OwnerClientId)) return false;
+                    LocalPlayerProfile.Save(profileWorldId, profile.Id, token);
+                }
+                else if (!profileSessions.TryAttach(OwnerClientId, id, token, out profile)) return false;
+
+                if (playerEntity is PlayerEntity player)
+                {
+                    if (!player.RestoreProfileSkills(profile.Skills)) return false;
+                    if (profile.HasBody) player.RestoreProfileVitals(profile.Health, profile.Energy);
+                }
+                ProfileInventory = profile.Inventory;
+                ProfileInventoryReady = true;
+                profileAuthenticated = true;
+                return true;
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is ArgumentException || e is InvalidOperationException)
+            {
+                RavineLog.Warning($"[PlayerController] Player profile could not be opened: {e.Message}");
+                return false;
+            }
+            finally
+            {
+                if (token != null) Array.Clear(token, 0, token.Length);
+            }
+        }
+
+        [ClientRpc]
+        private void ProfileHelloClientRpc(FixedString512Bytes world, ulong c0, ulong c1, ulong c2, ulong c3, ClientRpcParams rpcParams = default)
+        {
+            if (!IsOwner || IsServer) return;
+            string worldId = world.ToString();
+            profileClientWorldId = worldId;
+            LocalProfileStatus status = LocalPlayerProfile.Load(worldId, out Guid id, out byte[] token);
+            if (status == LocalProfileStatus.Invalid)
+            {
+                NetworkManager.Shutdown();
+                return;
+            }
+            byte[] challenge = new byte[PlayerProfileStore.TokenBytes];
+            BinaryPrimitives.WriteUInt64LittleEndian(challenge.AsSpan(0, 8), c0);
+            BinaryPrimitives.WriteUInt64LittleEndian(challenge.AsSpan(8, 8), c1);
+            BinaryPrimitives.WriteUInt64LittleEndian(challenge.AsSpan(16, 8), c2);
+            BinaryPrimitives.WriteUInt64LittleEndian(challenge.AsSpan(24, 8), c3);
+            byte[] proof = null;
+            try
+            {
+                proof = status == LocalProfileStatus.Valid
+                    ? PlayerProfileStore.CreateProof(token, challenge)
+                    : new byte[PlayerProfileStore.TokenBytes];
+                byte[] idBytes = id.ToByteArray();
+                ProfileAuthServerRpc(BinaryPrimitives.ReadUInt64LittleEndian(idBytes.AsSpan(0, 8)),
+                    BinaryPrimitives.ReadUInt64LittleEndian(idBytes.AsSpan(8, 8)),
+                    BinaryPrimitives.ReadUInt64LittleEndian(proof.AsSpan(0, 8)),
+                    BinaryPrimitives.ReadUInt64LittleEndian(proof.AsSpan(8, 8)),
+                    BinaryPrimitives.ReadUInt64LittleEndian(proof.AsSpan(16, 8)),
+                    BinaryPrimitives.ReadUInt64LittleEndian(proof.AsSpan(24, 8)));
+            }
+            finally
+            {
+                if (token != null) Array.Clear(token, 0, token.Length);
+                if (proof != null) Array.Clear(proof, 0, proof.Length);
+                Array.Clear(challenge, 0, challenge.Length);
+            }
+        }
+
+        [ServerRpc]
+        private void ProfileAuthServerRpc(ulong id0, ulong id1, ulong t0, ulong t1, ulong t2, ulong t3)
+        {
+            if (!IsServer || IsOwner || profileAuthAttempted || profileSessions == null) return;
+            profileAuthAttempted = true;
+            profileId0 = id0;
+            profileId1 = id1;
+            profileToken0 = t0;
+            profileToken1 = t1;
+            profileToken2 = t2;
+            profileToken3 = t3;
+            profileAuthPending = true;
+        }
+
+        private void ProcessProfileAuthentication()
+        {
+            profileAuthPending = false;
+            ulong id0 = profileId0, id1 = profileId1;
+            ulong t0 = profileToken0, t1 = profileToken1, t2 = profileToken2, t3 = profileToken3;
+            profileId0 = profileId1 = profileToken0 = profileToken1 = profileToken2 = profileToken3 = 0;
+            byte[] idBytes = new byte[16];
+            byte[] token = new byte[PlayerProfileStore.TokenBytes];
+            BinaryPrimitives.WriteUInt64LittleEndian(idBytes.AsSpan(0, 8), id0);
+            BinaryPrimitives.WriteUInt64LittleEndian(idBytes.AsSpan(8, 8), id1);
+            BinaryPrimitives.WriteUInt64LittleEndian(token.AsSpan(0, 8), t0);
+            BinaryPrimitives.WriteUInt64LittleEndian(token.AsSpan(8, 8), t1);
+            BinaryPrimitives.WriteUInt64LittleEndian(token.AsSpan(16, 8), t2);
+            BinaryPrimitives.WriteUInt64LittleEndian(token.AsSpan(24, 8), t3);
+            Guid id = new(idBytes);
+            try
+            {
+                if (id == Guid.Empty && (t0 | t1 | t2 | t3) == 0UL)
+                {
+                    if (!ServiceLocator.GetService<EntitySystem>().TryConsumeProfileIssue()) { NetworkManager.DisconnectClient(OwnerClientId); return; }
+                    if (!profileSessions.TryIssue(OwnerClientId, out profile, out byte[] issued)) { NetworkManager.DisconnectClient(OwnerClientId); return; }
+                    profileAwaitingReceipt = true;
+                    byte[] issuedId = profile.Id.ToByteArray();
+                    ProfileIssuedClientRpc(new FixedString512Bytes(profileWorldId),
+                        BinaryPrimitives.ReadUInt64LittleEndian(issuedId.AsSpan(0, 8)),
+                        BinaryPrimitives.ReadUInt64LittleEndian(issuedId.AsSpan(8, 8)),
+                        BinaryPrimitives.ReadUInt64LittleEndian(issued.AsSpan(0, 8)),
+                        BinaryPrimitives.ReadUInt64LittleEndian(issued.AsSpan(8, 8)),
+                        BinaryPrimitives.ReadUInt64LittleEndian(issued.AsSpan(16, 8)),
+                        BinaryPrimitives.ReadUInt64LittleEndian(issued.AsSpan(24, 8)), OwnerTarget());
+                    Array.Clear(issued, 0, issued.Length);
+                }
+                else if (profileSessions.TryAttachProof(OwnerClientId, id, profileChallenge, token, out profile)) FinishProfileAuthentication();
+                else NetworkManager.DisconnectClient(OwnerClientId);
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is ArgumentException)
+            {
+                NetworkManager.DisconnectClient(OwnerClientId);
+            }
+            finally
+            {
+                Array.Clear(token, 0, token.Length);
+                if (profileChallenge != null) Array.Clear(profileChallenge, 0, profileChallenge.Length);
+                profileChallenge = null;
+            }
+        }
+
+        [ClientRpc]
+        private void ProfileIssuedClientRpc(FixedString512Bytes world, ulong id0, ulong id1, ulong t0, ulong t1, ulong t2, ulong t3,
+            ClientRpcParams rpcParams = default)
+        {
+            if (!IsOwner || IsServer) return;
+            if (world.ToString() != profileClientWorldId) { NetworkManager.Shutdown(); return; }
+            byte[] idBytes = new byte[16];
+            byte[] token = new byte[PlayerProfileStore.TokenBytes];
+            BinaryPrimitives.WriteUInt64LittleEndian(idBytes.AsSpan(0, 8), id0);
+            BinaryPrimitives.WriteUInt64LittleEndian(idBytes.AsSpan(8, 8), id1);
+            BinaryPrimitives.WriteUInt64LittleEndian(token.AsSpan(0, 8), t0);
+            BinaryPrimitives.WriteUInt64LittleEndian(token.AsSpan(8, 8), t1);
+            BinaryPrimitives.WriteUInt64LittleEndian(token.AsSpan(16, 8), t2);
+            BinaryPrimitives.WriteUInt64LittleEndian(token.AsSpan(24, 8), t3);
+            try
+            {
+                LocalPlayerProfile.Save(world.ToString(), new Guid(idBytes), token);
+                ProfileReceiptServerRpc();
+            }
+            catch (Exception)
+            {
+                NetworkManager.Shutdown();
+            }
+            finally
+            {
+                Array.Clear(token, 0, token.Length);
+            }
+        }
+
+        [ServerRpc]
+        private void ProfileReceiptServerRpc()
+        {
+            if (!IsServer || !profileAwaitingReceipt || profile == null) return;
+            profileAwaitingReceipt = false;
+            profileReceiptPending = true;
+        }
+
+        private void FinishProfileAuthentication()
+        {
+            if (!ledger.Restore(profile.Inventory))
+            {
+                NetworkManager.DisconnectClient(OwnerClientId);
+                return;
+            }
+            if (playerEntity is PlayerEntity player && !player.RestoreProfileSkills(profile.Skills))
+            {
+                NetworkManager.DisconnectClient(OwnerClientId);
+                return;
+            }
+            if (profile.HasBody)
+            {
+                transform.position = profile.Position.ToVector3();
+                playerRigidbody.position = transform.position;
+                if (playerEntity is PlayerEntity restoredPlayer) restoredPlayer.RestoreProfileVitals(profile.Health, profile.Energy);
+            }
+            profileAuthenticated = true;
+            profileHandshakeStarted = false;
+            playerRigidbody.isKinematic = false;
+            ProfilePositionClientRpc(playerRigidbody.position, OwnerTarget());
+            ProfileInventoryBeginClientRpc(profile.Inventory.Length, OwnerTarget());
+            for (int i = 0; i < profile.Inventory.Length; i++)
+            {
+                var slot = profile.Inventory[i];
+                ProfileInventorySlotClientRpc(i, slot.isEmpty, slot.amount, new FixedString512Bytes(slot.title), OwnerTarget());
+            }
+        }
+
+        [ClientRpc]
+        private void ProfilePositionClientRpc(Vector3 position, ClientRpcParams rpcParams = default)
+        {
+            if (!IsOwner || IsServer || !math.all(math.isfinite((float3)position))) return;
+            profileRestorePosition = position;
+            profilePositionPending = true;
+            ApplyProfilePosition();
+        }
+
+        private void ApplyProfilePosition()
+        {
+            if (!profilePositionPending || playerRigidbody == null) return;
+            transform.position = profileRestorePosition;
+            playerRigidbody.position = profileRestorePosition;
+            playerRigidbody.linearVelocity = Vector3.zero;
+            profilePositionPending = false;
+        }
+
+        [ClientRpc]
+        private void ProfileInventoryBeginClientRpc(int count, ClientRpcParams rpcParams = default)
+        {
+            if (!IsOwner || IsServer || count < 0 || count > PlayerProfileStore.MaxSlots) return;
+            ProfileInventoryReady = false;
+            ProfileInventory = new SerializableInventorySlot[count];
+            profileSlotsReceived = new bool[count];
+            profileSlotsRemaining = count;
+            if (count == 0) ProfileInventoryReady = true;
+        }
+
+        [ClientRpc]
+        private void ProfileInventorySlotClientRpc(int index, bool empty, int amount, FixedString512Bytes title, ClientRpcParams rpcParams = default)
+        {
+            if (!IsOwner || IsServer || ProfileInventory == null || (uint)index >= (uint)ProfileInventory.Length ||
+                profileSlotsReceived[index] || amount < 0 || title.Length > PlayerProfileStore.MaxIdBytes ||
+                (empty ? amount != 0 : amount == 0 || title.Length == 0)) return;
+            profileSlotsReceived[index] = true;
+            ProfileInventory[index] = new SerializableInventorySlot { isEmpty = empty, amount = amount, title = title.ToString() };
+            if (--profileSlotsRemaining == 0) ProfileInventoryReady = true;
+        }
+
+        public void BindProfileSkillGraph(PlayerSkillGraph graph)
+        {
+            skillGraph?.BindCommandSender(null);
+            skillGraph = graph;
+            skillGraph?.BindCommandSender(RequestSkillCommand);
+        }
+
+        private void SaveProfile()
+        {
+            if (!IsServer || !profileAuthenticated || profile == null || stats == null || stats.IsDisposed) return;
+            profile.Position = transform.position;
+            profile.Health = math.max(0f, stats.Hp);
+            profile.Energy = math.max(0f, stats.En);
+            profile.HasBody = true;
+            profile.Skills = (playerEntity as PlayerEntity)?.CaptureProfileSkills();
+            profile.Inventory = IsOwner
+                ? ServiceLocator.GetService<WorldRegistry>().GetCurrentState().inventory ?? Array.Empty<SerializableInventorySlot>()
+                : ledger.Capture();
+            if (!profileSessions.Save(OwnerClientId)) throw new InvalidOperationException("Player profile session is missing");
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (IsServer && profileSessions != null)
+            {
+                try
+                {
+                    SaveProfile();
+                    profileSessions.Detach(OwnerClientId);
+                }
+                catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is ArgumentException || e is InvalidOperationException)
+                {
+                    profileSessions.DeferSaveAndDetach(OwnerClientId);
+                    RavineLog.Warning($"[PlayerController] Player profile save failed: {e.Message}");
+                }
+            }
+            profileSaveSubscription?.Dispose();
+            profileSaveSubscription = null;
+            profileAuthenticated = false;
+            profileHandshakeStarted = false;
+            profileAuthPending = false;
+            profileReceiptPending = false;
+            profileAwaitingReceipt = false;
+            profileAuthAttempted = false;
+            profileId0 = profileId1 = profileToken0 = profileToken1 = profileToken2 = profileToken3 = 0;
+            if (profileChallenge != null) Array.Clear(profileChallenge, 0, profileChallenge.Length);
+            profileChallenge = null;
+            base.OnNetworkDespawn();
         }
 
         private bool TryResolveEditor(long position, float reach, out MapGenerator generator, out ObjectSystem objects)
@@ -899,6 +1304,7 @@ namespace TheRavine.EntityControl
             generator = null;
             objects = null;
 
+            if (!ProfileAuthorityReady) return false;
             if (!TryConsumeEdit())
                 return Refuse(position, EditRefusal.Rate);
 
@@ -1008,6 +1414,7 @@ namespace TheRavine.EntityControl
             settingsSubscriptions.Dispose();
             currentController?.MeetEnds();
             unsubscribe?.Dispose();
+            profileSaveSubscription?.Dispose();
         }
     }
 }

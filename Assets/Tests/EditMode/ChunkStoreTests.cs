@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using NUnit.Framework;
 using TheRavine.Base;
 using TheRavine.Extensions;
@@ -64,6 +65,152 @@ public class ChunkStoreTests
         Assert.IsTrue(_restored.HasLevelAt(300, 1));
         Assert.IsTrue(_restored.HasLevelAt(201, 0));
         Assert.IsFalse(_restored.NeedsSave);
+    }
+
+    [Test]
+    public void EcologyAndCorpsesRoundTrip()
+    {
+        long key = Position2Int.Pack(3, -2);
+        Assert.IsTrue(_source.TryAddObject(10, Info(1)));
+        Assert.IsTrue(_source.TryAddObject(20, Info(1)));
+        _source.Ecology = new ChunkEcology { Fertility = 0.75f, Depletion = 0.3f, SoilEnergy = 12.5f };
+        _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = 10, Energy = 2.5f, TabooColony = 8,
+            StrainId = 42, LineageId = 99, Codons = new ushort[] { 1, 7, 42 } });
+        _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = 20, Energy = 4f });
+
+        Assert.IsTrue(_store.TrySave(key, _source));
+        Assert.IsTrue(_store.TryRestore(key, _restored));
+        var ecology = _restored.Ecology;
+        Assert.AreEqual(0.75f, ecology.Fertility);
+        Assert.AreEqual(0.3f, ecology.Depletion);
+        Assert.AreEqual(12.5f, ecology.SoilEnergy);
+        Assert.AreEqual(2, ecology.Corpses.Count);
+        Assert.AreEqual(10, ecology.Corpses[0].Cell);
+        Assert.AreEqual(2.5f, ecology.Corpses[0].Energy);
+        Assert.AreEqual(8, ecology.Corpses[0].TabooColony);
+        Assert.AreEqual(42UL, ecology.Corpses[0].StrainId);
+        Assert.AreEqual(99UL, ecology.Corpses[0].LineageId);
+        CollectionAssert.AreEqual(new ushort[] { 1, 7, 42 }, ecology.Corpses[0].Codons);
+        Assert.IsNull(ecology.Corpses[1].Codons);
+    }
+
+    [Test]
+    public void LegacyChunkHasDefaultEcology()
+    {
+        long key = Position2Int.Pack(0, 0);
+        Assert.IsTrue(_store.TrySave(key, _source));
+        byte[] current = File.ReadAllBytes(FileOf(key));
+        Array.Resize(ref current, current.Length - 16);
+        BitConverter.GetBytes(5).CopyTo(current, 4);
+        File.WriteAllBytes(FileOf(key), current);
+        Assert.IsTrue(_store.TryRestore(key, _restored));
+        Assert.IsNull(_restored.Ecology);
+    }
+
+    [Test]
+    public void LoadedEcologyRestoresIndexOnce()
+    {
+        long key = Position2Int.Pack(0, 0);
+        var go = new GameObject("ecology restore test");
+        var map = go.AddComponent<MapGenerator>();
+        var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
+        var meat = ScriptableObject.CreateInstance<ObjectInfo>();
+        var mapDataField = typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic);
+        var chunks = (LongDictionary<ChunkData>)mapDataField.GetValue(map);
+        try
+        {
+            meat.EditorAssignId(1);
+            typeof(ObjectInfo).GetField("isFood", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(meat, true);
+            typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(meat, FoodKind.Meat);
+            catalog.objectInfos.Add(meat);
+            catalog.Rebuild();
+            Assert.IsTrue(_source.TryAddObject(10, Info(1)));
+            Assert.IsTrue(_source.TryAddObject(20, Info(1)));
+            _source.Ecology = new ChunkEcology { Fertility = 0.75f, Depletion = 0.3f, SoilEnergy = 12.5f };
+            _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = 10, Energy = 2.5f, TabooColony = 8,
+                StrainId = 42, LineageId = 99, Codons = new ushort[] { 1, 7, 42 } });
+            _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = 20, Energy = 4f });
+            Assert.IsTrue(_store.TrySave(key, _source));
+            Assert.IsTrue(_store.TryRestore(key, _restored, 0L, catalog));
+            chunks[key] = _restored;
+            var index = new ChunkFoodIndex(map, catalog);
+            map.BindChunkEcology(index.CaptureChunk, index.RestoreLoadedChunk);
+            index.RestoreLoadedChunk(key);
+            index.SumEnergy(out _, out float corpseEnergy, out float soilEnergy);
+            Assert.AreEqual(6.5f, corpseEnergy);
+            Assert.AreEqual(12.5f, soilEnergy);
+            index.CaptureChunk(key, _restored);
+            Assert.AreEqual(2, _restored.Ecology.Corpses.Count);
+            var infected = _restored.Ecology.Corpses.Find(c => c.Cell == 10);
+            Assert.AreEqual(2.5f, infected.Energy);
+            Assert.AreEqual(8, infected.TabooColony);
+            CollectionAssert.AreEqual(new ushort[] { 1, 7, 42 }, infected.Codons);
+            Assert.IsNull(_restored.Ecology.Corpses.Find(c => c.Cell == 20).Codons);
+        }
+        finally
+        {
+            chunks.TryRemove(key, out _);
+            UnityEngine.Object.DestroyImmediate(go);
+            UnityEngine.Object.DestroyImmediate(catalog);
+            UnityEngine.Object.DestroyImmediate(meat);
+            ChunkData.SetFoodTable(null);
+        }
+    }
+
+    [Test]
+    public void CheckpointPersistsSoilWithoutWorldEdits()
+    {
+        var go = new GameObject("ecology checkpoint test");
+        var map = go.AddComponent<MapGenerator>();
+        var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
+        var rules = ScriptableObject.CreateInstance<SimulationRules>();
+        var oldRules = (SimulationRules)typeof(SimulationRules).GetField("_active", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+        var mapDataField = typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic);
+        var storeField = typeof(MapGenerator).GetField("chunkStore", BindingFlags.Instance | BindingFlags.NonPublic);
+        var save = typeof(MapGenerator).GetMethod("SaveModifiedChunks", BindingFlags.Instance | BindingFlags.NonPublic);
+        var chunks = (LongDictionary<ChunkData>)mapDataField.GetValue(map);
+        long key = Position2Int.Pack(0, 0);
+        try
+        {
+            typeof(SimulationRules).GetField("soilReturnFraction", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rules, 1f);
+            SimulationRules.Bind(rules);
+            chunks[key] = _source;
+            storeField.SetValue(map, _store);
+            var index = new ChunkFoodIndex(map, catalog);
+            map.BindChunkEcology(index.CaptureChunk, index.RestoreLoadedChunk);
+            Assert.IsFalse(_source.NeedsSave);
+            Assert.AreEqual(12f, index.ReturnToSoil(1f, 1f, 12f));
+            Assert.IsTrue(_source.NeedsSave);
+            save.Invoke(map, new object[] { true });
+            Assert.IsFalse(_source.NeedsSave);
+            Assert.IsTrue(_store.TryRestore(key, _restored));
+            Assert.AreEqual(12f, _restored.Ecology.SoilEnergy);
+        }
+        finally
+        {
+            chunks.TryRemove(key, out _);
+            storeField.SetValue(map, null);
+            UnityEngine.Object.DestroyImmediate(go);
+            UnityEngine.Object.DestroyImmediate(catalog);
+            SimulationRules.Bind(oldRules);
+            UnityEngine.Object.DestroyImmediate(rules);
+        }
+    }
+
+    [Test]
+    public void InvalidEcologyCountsAreRejected()
+    {
+        long key = Position2Int.Pack(0, 0);
+        _source.Ecology = new ChunkEcology();
+        _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = 2, Energy = 3f, Codons = new ushort[] { 5 } });
+        Assert.IsTrue(_store.TrySave(key, _source));
+        byte[] good = File.ReadAllBytes(FileOf(key));
+        byte[] bad = (byte[])good.Clone();
+        BitConverter.GetBytes(int.MaxValue).CopyTo(bad, bad.Length - 6);
+        AssertRestoreRefused(key, bad, "payload length");
+        bad = (byte[])good.Clone();
+        BitConverter.GetBytes(int.MaxValue).CopyTo(bad, bad.Length - 38);
+        AssertRestoreRefused(key, bad, "corpse count");
     }
 
     [Test]
@@ -188,7 +335,7 @@ public class ChunkStoreTests
         Assert.IsTrue(_store.TrySave(key, _source));
         byte[] good = File.ReadAllBytes(FileOf(key));
 
-        var padded = new byte[64 + ChunkData.TotalCells * 72L + 1];
+        var padded = new byte[80 + ChunkData.TotalCells * (64L + 8L + 32L + 2L * 96L) + 1];
         Array.Copy(good, padded, good.Length);
         AssertRestoreRefused(key, padded, "padded");
 
