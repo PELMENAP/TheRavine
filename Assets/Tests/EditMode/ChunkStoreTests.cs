@@ -158,6 +158,54 @@ public class ChunkStoreTests
     }
 
     [Test]
+    public void LoadedEcologyWaitsForFoodCatalog()
+    {
+        long key = Position2Int.Pack(0, 0);
+        var go = new GameObject("delayed ecology restore test");
+        var map = go.AddComponent<MapGenerator>();
+        var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
+        var meat = ScriptableObject.CreateInstance<ObjectInfo>();
+        var mapDataField = typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic);
+        var chunks = (LongDictionary<ChunkData>)mapDataField.GetValue(map);
+        try
+        {
+            Assert.IsTrue(_source.TryAddObject(10, Info(1)));
+            _source.Ecology = new ChunkEcology { Fertility = 0.75f, Depletion = 0.3f, SoilEnergy = 12.5f };
+            _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = 10, Energy = 2.5f, TabooColony = 8,
+                StrainId = 42, LineageId = 99, Codons = new ushort[] { 1, 7, 42 } });
+            Assert.IsTrue(_store.TrySave(key, _source));
+            Assert.IsTrue(_store.TryRestore(key, _restored));
+            chunks[key] = _restored;
+            var index = new ChunkFoodIndex(map, catalog);
+            map.BindChunkEcology(index.CaptureChunk, index.RestoreLoadedChunk);
+            Assert.IsTrue(_restored.EcologyPending);
+            Assert.AreEqual(1, _restored.Ecology.Corpses.Count);
+
+            meat.EditorAssignId(1);
+            typeof(ObjectInfo).GetField("isFood", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(meat, true);
+            typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(meat, FoodKind.Meat);
+            catalog.objectInfos.Add(meat);
+            catalog.Rebuild();
+            index.RestoreLoadedChunk(key);
+            Assert.IsFalse(_restored.EcologyPending);
+            index.SumEnergy(out _, out float corpseEnergy, out float soilEnergy);
+            Assert.AreEqual(2.5f, corpseEnergy);
+            Assert.AreEqual(12.5f, soilEnergy);
+            index.CaptureChunk(key, _restored);
+            Assert.AreEqual(8, _restored.Ecology.Corpses[0].TabooColony);
+            CollectionAssert.AreEqual(new ushort[] { 1, 7, 42 }, _restored.Ecology.Corpses[0].Codons);
+        }
+        finally
+        {
+            chunks.TryRemove(key, out _);
+            UnityEngine.Object.DestroyImmediate(go);
+            UnityEngine.Object.DestroyImmediate(catalog);
+            UnityEngine.Object.DestroyImmediate(meat);
+            ChunkData.SetFoodTable(null);
+        }
+    }
+
+    [Test]
     public void CheckpointPersistsSoilWithoutWorldEdits()
     {
         var go = new GameObject("ecology checkpoint test");

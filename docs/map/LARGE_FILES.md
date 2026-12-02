@@ -9,7 +9,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1448 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 1420 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1335 |
-| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1253 |
+| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1252 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 826 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
@@ -243,7 +243,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 39–64 struct CorpseBite
   - 46 CorpseBite
   - 54 Plan
-- 66–1253 class ChunkFoodIndex
+- 66–1252 class ChunkFoodIndex
   - 92 ChunkFoodIndex
   - 98 FoodByKind
   - 104 BuildFoodTable
@@ -255,56 +255,56 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 205 ReturnToSoil
   - 218 CopyChunkKeys
   - 226 Resolve
-  - 315 RestoreLoadedChunk
-  - 321 CaptureChunk
-  - 352 RestoreChunk
-  - 383 MarkEcology
-  - 389 ReleaseCell
-  - 400 ReleaseChunkState
-  - 420 PruneUnloaded
-  - 445 EnsureKeyBuffer
-  - 452 TryFindNearestFood
-  - 534 TryLocate
-  - 552 TryGetKind
-  - 560 TryGetTraits
-  - 570 NutritionOf
-  - 580 TryClaim
-  - 619 BiteMeat
-  - 646 TryTakePayload
-  - 653 DropPayload
-  - 658 RemoveAt
-  - 687 AddAt
-  - 718 InfectNearby
-  - 756 TryAddCorpse
-  - 798 SetFoodZones
-  - 804 TickEcology
-  - 902 FillLandMask
-  - 920 DrawSoil
-  - 929 ChunkCenter
-  - 933 TryAddFruit
-  - 958 TryGetSoil
-  - 973 NestScarcity
-  - 996 RollKind
-  - 1005 ComputeFertility
-  - 1013 SpoilToSoil
-  - 1021 WiltPlants
-  - 1055 AgeFood
-  - 1082 SumEnergy
-  - 1089 SumEnergyScan
-  - 1123 SetMeat
-  - 1130 RemoveMeat
-  - 1135 AddFood
-  - 1141 AddSoil
-  - 1148 TryFoodKind
-  - 1158 ScanFood
-  - 1175 TickMeat
-  - 1207 RemoveSpoiledCorpse
-  - 1215 MarkUnreachable
-  - 1217 ExpireUnreachable
-  - 1228 FindClaim
-  - 1235 AddClaim
-  - 1241 RemoveClaimAt
-  - 1248 ExpireClaims
+  - 318 RestoreLoadedChunk
+  - 320 CaptureChunk
+  - 351 RestoreChunk
+  - 382 MarkEcology
+  - 388 ReleaseCell
+  - 399 ReleaseChunkState
+  - 419 PruneUnloaded
+  - 444 EnsureKeyBuffer
+  - 451 TryFindNearestFood
+  - 533 TryLocate
+  - 551 TryGetKind
+  - 559 TryGetTraits
+  - 569 NutritionOf
+  - 579 TryClaim
+  - 618 BiteMeat
+  - 645 TryTakePayload
+  - 652 DropPayload
+  - 657 RemoveAt
+  - 686 AddAt
+  - 717 InfectNearby
+  - 755 TryAddCorpse
+  - 797 SetFoodZones
+  - 803 TickEcology
+  - 901 FillLandMask
+  - 919 DrawSoil
+  - 928 ChunkCenter
+  - 932 TryAddFruit
+  - 957 TryGetSoil
+  - 972 NestScarcity
+  - 995 RollKind
+  - 1004 ComputeFertility
+  - 1012 SpoilToSoil
+  - 1020 WiltPlants
+  - 1054 AgeFood
+  - 1081 SumEnergy
+  - 1088 SumEnergyScan
+  - 1122 SetMeat
+  - 1129 RemoveMeat
+  - 1134 AddFood
+  - 1140 AddSoil
+  - 1147 TryFoodKind
+  - 1157 ScanFood
+  - 1174 TickMeat
+  - 1206 RemoveSpoiledCorpse
+  - 1214 MarkUnreachable
+  - 1216 ExpireUnreachable
+  - 1227 FindClaim
+  - 1234 AddClaim
+  - 1240 RemoveClaimAt
+  - 1247 ExpireClaims
   - 127–160 class FoodChunk
     - 144 Reset
   - 181–186 struct LargeClaim

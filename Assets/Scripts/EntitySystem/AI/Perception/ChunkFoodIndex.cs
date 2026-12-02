@@ -239,6 +239,8 @@ public sealed class ChunkFoodIndex
             return null;
         }
 
+        if (cd.EcologyPending && !_foodTableBuilt) return null;
+
         if (!_chunks.TryGetValue(chunkKey, out FoodChunk fc))
         {
             fc = RentChunk();
@@ -309,14 +311,11 @@ public sealed class ChunkFoodIndex
             FoodCount += fc.Count - oldCount;
         }
 
+        if (cd.EcologyPending) RestoreChunk(fc, cd, chunkKey);
         return fc;
     }
 
-    public void RestoreLoadedChunk(long chunkKey)
-    {
-        var fc = Resolve(chunkKey, out ChunkData cd);
-        if (fc != null && cd.EcologyPending) RestoreChunk(fc, cd, chunkKey);
-    }
+    public void RestoreLoadedChunk(long chunkKey) => Resolve(chunkKey, out _);
 
     public void CaptureChunk(long chunkKey, ChunkData cd)
     {
