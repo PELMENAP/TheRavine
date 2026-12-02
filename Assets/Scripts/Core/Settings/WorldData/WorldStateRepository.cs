@@ -86,14 +86,14 @@ namespace TheRavine.Base
     {
         public const int TokenBytes = 32;
         private const int Magic = 0x46505256;
-        private const int Version = 2;
+        private const int Version = 3;
         private const int MaxSkills = 64;
         private const int SkillGenes = 6;
         private const int SkillForest = 4;
         private const int MaxSkillBridges = 15;
         public const int MaxSlots = 256;
         public const int MaxIdBytes = 256;
-        private const long MaxFileBytes = 2048L + MaxSlots * (MaxIdBytes + 9L);
+        private const long MaxFileBytes = 2048L + MaxSlots * (MaxIdBytes + 13L);
         private static readonly UTF8Encoding TextEncoding = new(false, true);
         private string _directory;
 
@@ -191,6 +191,7 @@ namespace TheRavine.Base
                     byte[] title = TextEncoding.GetBytes(slot.title);
                     writer.Write(title.Length);
                     writer.Write(title);
+                    writer.Write(slot.maxStack);
                 }
                 WriteSkills(writer, profile.Skills);
             });
@@ -230,7 +231,8 @@ namespace TheRavine.Base
                     int length = reader.ReadInt32();
                     if (length < 0 || length > MaxIdBytes || length > reader.BaseStream.Length - reader.BaseStream.Position) return false;
                     string title = TextEncoding.GetString(reader.ReadBytes(length));
-                    loaded.Inventory[i] = new SerializableInventorySlot { isEmpty = empty, title = title, amount = amount };
+                    int maxStack = version >= 3 ? reader.ReadInt32() : 0;
+                    loaded.Inventory[i] = new SerializableInventorySlot { isEmpty = empty, title = title, amount = amount, maxStack = maxStack };
                 }
                 if (version >= 2 && !TryReadSkills(reader, out loaded.Skills)) return false;
                 if (reader.BaseStream.Position != reader.BaseStream.Length || !Valid(loaded)) return false;
@@ -333,7 +335,8 @@ namespace TheRavine.Base
             {
                 foreach (SerializableInventorySlot slot in profile.Inventory)
                 {
-                    if (slot == null || slot.title == null || slot.amount < 0 || TextEncoding.GetByteCount(slot.title) > MaxIdBytes ||
+                    if (slot == null || slot.title == null || slot.amount < 0 || slot.maxStack < 0 ||
+                        (slot.maxStack > 0 && slot.amount > slot.maxStack) || TextEncoding.GetByteCount(slot.title) > MaxIdBytes ||
                         (slot.isEmpty ? slot.amount != 0 : slot.amount == 0 || slot.title.Length == 0)) return false;
                 }
                 return true;

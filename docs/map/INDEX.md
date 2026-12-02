@@ -14,7 +14,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 311 |
 | `Assets/Scripts/Core/Settings` | 5 | 908 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 110 |
-| `Assets/Scripts/Core/Settings/WorldData` | 7 | 1194 |
+| `Assets/Scripts/Core/Settings/WorldData` | 7 | 1197 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 142 |
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Timer` | 4 | 271 |
@@ -54,7 +54,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 456 |
 | `Assets/Scripts/EntitySystem/Entities/Player` | 7 | 2069 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 9 | 1030 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 9 | 1032 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 116 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerBehaviours` | 3 | 79 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
@@ -68,7 +68,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 4 | 362 |
 | `Assets/Scripts/GameSceneManagerSystem/States` | 5 | 159 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 65 |
-| `Assets/Scripts/Model/BehavioursMap` | 5 | 321 |
+| `Assets/Scripts/Model/BehavioursMap` | 5 | 324 |
 | `Assets/Scripts/Model/BehavioursMap/Aim` | 2 | 63 |
 | `Assets/Scripts/Model/BehavioursMap/Currency` | 3 | 50 |
 | `Assets/Scripts/Model/BehavioursMap/Energy` | 2 | 73 |
@@ -118,7 +118,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Inventory/Extensions` | 2 | 181 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 96 | 16945 |
+| `Assets/Tests/EditMode` | 96 | 16980 |
 
 ## Assemblies
 
@@ -343,8 +343,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | LightningViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/LightningView.cs` | 11 |
 | LineageRecord | struct | `Assets/Scripts/EntitySystem/AI/Lineage/LineageStore.cs` | 4 |
 | LiteralNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 17 |
-| LocalPlayerProfile | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 447 |
-| LocalProfileStatus | enum | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 445 |
+| LocalPlayerProfile | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 450 |
+| LocalProfileStatus | enum | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 448 |
 | LogNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 95 |
 | LSTMMemory | class | `Assets/Scripts/EntitySystem/AI/LSTM/LSTMMemoryStorage.cs` | 5 |
 | LtcMode | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/LtcNeuron.cs` | 4 |
@@ -395,7 +395,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PlayerContext | struct | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/Contexts.cs` | 2 |
 | PlayerDialogInput | class | `Assets/Scripts/EntitySystem/Entities/Player/PlayerDialoginput.cs` | 6 |
 | PlayerProfileData | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 73 |
-| PlayerProfileSessions | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 347 |
+| PlayerProfileSessions | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 350 |
 | PlayerProfileStore | class | `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 85 |
 | Point | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 76 |
 | PointCloudRecognizerPlus | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 5 |

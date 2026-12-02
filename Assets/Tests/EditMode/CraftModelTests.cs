@@ -247,6 +247,7 @@ public class CraftModelTests
         idField.SetValue(_a, "stone");
         idField.SetValue(_b, "wood");
         typeof(InventoryItemInfo).GetField("_maxItemsInInventorySlot", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_a, 2);
+        typeof(InventoryItemInfo).GetField("_maxItemsInInventorySlot", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_b, 8);
         var source = new PlayerItemLedger();
         source.Credit(_a, 5);
         source.Credit(_b, 3);
@@ -260,6 +261,9 @@ public class CraftModelTests
         Assert.IsTrue(restored.Restore(snapshot));
         Assert.AreEqual(3, restored.Count(_a));
         Assert.AreEqual(3, restored.Count(_b));
+        var recaptured = restored.Capture();
+        foreach (var slot in recaptured)
+            if (slot.title == "wood") Assert.AreEqual(8, slot.maxStack);
         Assert.IsFalse(restored.CanCredit(_a, PlayerProfileStore.MaxSlots * 2));
         Assert.AreEqual(3, restored.Count(_a));
         var bad = new[] { new SerializableInventorySlot { title = "stone", amount = -5, isEmpty = false } };

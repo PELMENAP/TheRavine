@@ -63,7 +63,8 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
   Seed and world creation time bind the file across renames.
 - A missing file is legacy state. Invalid bounds, references or versions cause a load error and preserve the file. A valid empty file is a saved population.
 - `WorldStateRepository` key `world_data_{id}`; `WorldConfigRepository` key `world_settings_{id}`.
-- `PlayerProfileStore`: bounded per-player files under the world directory; token hashes, body position and vitals, skills, and inventory.
+- `PlayerProfileStore`: version 3 bounded per-player files under the world directory; token hashes, body, skills and inventory stack limits.
+  Versions 1 and 2 remain readable; their inventory entries lack stack limits.
 - `GlobalSettingsRepository` key `global_game_settings`; `ScriptFileManager` key `script_file_{name}`.
 - `GlobalSettings`: quality, grass, control type, smooth camera rotation.
 - `WorldState`: stable world UUID and legacy profile migration key; seed, player position, cycle count, inventory, last save time,

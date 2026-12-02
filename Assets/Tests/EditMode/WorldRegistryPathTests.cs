@@ -63,7 +63,7 @@ public class WorldRegistryPathTests
                 levels = new[] { 1f, 2f }, peaks = new[] { 3f, 4f }, active = new ulong[] { 1, 2 },
                 bridges = new ushort[] { 5 }, phiPeak = 4f, autoMode = true
             };
-            first.Inventory = new[] { new SerializableInventorySlot { title = "stone", amount = 3, isEmpty = false } };
+            first.Inventory = new[] { new SerializableInventorySlot { title = "stone", amount = 3, isEmpty = false, maxStack = 16 } };
             second.HasBody = true;
             second.Position = new WorldState.Vec3(new Vector3(9f, 8f, 7f));
             second.Inventory = new[] { new SerializableInventorySlot { title = "wood", amount = 4, isEmpty = false } };
@@ -77,6 +77,7 @@ public class WorldRegistryPathTests
             Assert.AreEqual("wood", loadedSecond.Inventory[0].title);
             Assert.AreEqual(9f, loadedSecond.Position.x);
             Assert.AreEqual("stone", loadedFirst.Inventory[0].title);
+            Assert.AreEqual(16, loadedFirst.Inventory[0].maxStack);
             Assert.AreEqual(1f, loadedFirst.Position.x);
             Assert.AreEqual(12f, loadedFirst.Health);
             Assert.AreEqual(7f, loadedFirst.Energy);
@@ -131,6 +132,36 @@ public class WorldRegistryPathTests
             File.WriteAllBytes(path, data);
             Assert.IsTrue(store.Authenticate(profile.Id, token, out var loaded));
             Assert.IsNull(loaded.Skills);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
+    public void VersionTwoProfileWithoutStackLimitRemainsReadable()
+    {
+        string world = "v2pt_" + Guid.NewGuid().ToString("N").Substring(0, 20);
+        Assert.IsTrue(WorldRegistry.TryGetSafeWorldDirectory(world, out string root));
+        try
+        {
+            var store = new PlayerProfileStore(world);
+            var profile = store.Issue(out byte[] token);
+            profile.Inventory = new[] { new SerializableInventorySlot { title = "stone", amount = 3, isEmpty = false, maxStack = 16 } };
+            store.Save(profile);
+            string path = Path.Combine(root, "players", profile.Id.ToString("N") + ".player");
+            byte[] current = File.ReadAllBytes(path);
+            int limitOffset = 90 + System.Text.Encoding.UTF8.GetByteCount("stone");
+            var legacy = new byte[current.Length - sizeof(int)];
+            Buffer.BlockCopy(current, 0, legacy, 0, limitOffset);
+            Buffer.BlockCopy(current, limitOffset + sizeof(int), legacy, limitOffset, legacy.Length - limitOffset);
+            BitConverter.GetBytes(2).CopyTo(legacy, 4);
+            File.WriteAllBytes(path, legacy);
+            Assert.IsTrue(store.Authenticate(profile.Id, token, out var loaded));
+            Assert.AreEqual("stone", loaded.Inventory[0].title);
+            Assert.AreEqual(3, loaded.Inventory[0].amount);
+            Assert.AreEqual(0, loaded.Inventory[0].maxStack);
         }
         finally
         {

@@ -123,7 +123,7 @@ namespace TheRavine.EntityControl
                 while (remaining > 0)
                 {
                     int amount = System.Math.Min(remaining, limit);
-                    slots.Add(new SerializableInventorySlot { title = pair.Key, amount = amount, isEmpty = false });
+                    slots.Add(new SerializableInventorySlot { title = pair.Key, amount = amount, isEmpty = false, maxStack = limit });
                     remaining -= amount;
                 }
             }
@@ -143,12 +143,14 @@ namespace TheRavine.EntityControl
                     if (slot.amount != 0) return false;
                     continue;
                 }
-                if (string.IsNullOrEmpty(slot.title) || slot.amount <= 0) return false;
+                if (string.IsNullOrEmpty(slot.title) || slot.amount <= 0 || slot.maxStack < 0 ||
+                    (slot.maxStack > 0 && slot.amount > slot.maxStack)) return false;
                 restored.TryGetValue(slot.title, out int previous);
                 long sum = (long)previous + slot.amount;
                 if (sum > int.MaxValue) return false;
                 restored[slot.title] = (int)sum;
-                if (!limits.TryGetValue(slot.title, out int largest) || slot.amount > largest) limits[slot.title] = slot.amount;
+                int limit = slot.maxStack > 0 ? slot.maxStack : slot.amount;
+                if (!limits.TryGetValue(slot.title, out int largest) || limit > largest) limits[slot.title] = limit;
             }
             counts.Clear();
             foreach (var pair in restored) counts.Add(pair.Key, pair.Value);

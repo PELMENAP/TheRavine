@@ -24,7 +24,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | 571 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 537 |
-| `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 525 |
+| `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 528 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 511 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
@@ -873,7 +873,7 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 65 ListIdsAsync
   - 67 ListIdsAsync
 - 73–83 class PlayerProfileData
-- 85–346 class PlayerProfileStore
+- 85–349 class PlayerProfileStore
   - 100 PlayerProfileStore
   - 102 Rebind
   - 119 Issue
@@ -882,31 +882,31 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 155 CreateProof
   - 164 ProofFromHash
   - 170 Save
-  - 199 TryLoad
-  - 246 WriteSkills
-  - 268 TryReadSkills
-  - 302 ValidSkills
-  - 317 PathOf
-  - 319 Hash
-  - 325 Valid
-- 347–443 class PlayerProfileSessions
-  - 354 PlayerProfileSessions
-  - 358 TryAttach
-  - 370 TryAttachProof
-  - 382 TryIssue
-  - 393 TryGet
-  - 395 Save
-  - 402 SaveAndDetach
-  - 408 DeferSaveAndDetach
-  - 415 FlushPendingSaves
-  - 421 FlushPending
-  - 436 Detach
-- 445–445 enum LocalProfileStatus
-- 447–524 class LocalPlayerProfile
-  - 451 Load
-  - 485 LoadForWorld
-  - 504 Save
-  - 523 Key
+  - 200 TryLoad
+  - 248 WriteSkills
+  - 270 TryReadSkills
+  - 304 ValidSkills
+  - 319 PathOf
+  - 321 Hash
+  - 327 Valid
+- 350–446 class PlayerProfileSessions
+  - 357 PlayerProfileSessions
+  - 361 TryAttach
+  - 373 TryAttachProof
+  - 385 TryIssue
+  - 396 TryGet
+  - 398 Save
+  - 405 SaveAndDetach
+  - 411 DeferSaveAndDetach
+  - 418 FlushPendingSaves
+  - 424 FlushPending
+  - 439 Detach
+- 448–448 enum LocalProfileStatus
+- 450–527 class LocalPlayerProfile
+  - 454 Load
+  - 488 LoadForWorld
+  - 507 Save
+  - 526 Key
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 

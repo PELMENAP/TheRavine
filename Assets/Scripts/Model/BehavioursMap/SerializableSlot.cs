@@ -6,6 +6,7 @@ public partial class SerializableInventorySlot
     public string title;
     public int amount;
     public bool isEmpty;
+    public int maxStack;
 
     public SerializableInventorySlot()
     {
@@ -19,6 +20,7 @@ public partial class SerializableInventorySlot
         isEmpty = true;
         title = "";
         amount = 0;
+        maxStack = 0;
     }
 
     public void Set(string id, int amt)
@@ -26,5 +28,6 @@ public partial class SerializableInventorySlot
         isEmpty = false;
         title = id;
         amount = amt;
+        maxStack = 0;
     }
 }
