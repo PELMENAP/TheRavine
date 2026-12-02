@@ -1297,15 +1297,18 @@ namespace TheRavine.EntityControl
 
         private void SaveProfile()
         {
-            if (!IsServer || !profileAuthenticated || profile == null || stats == null || stats.IsDisposed) return;
-            profile.Position = transform.position;
-            profile.Health = math.max(0f, stats.Hp);
-            profile.Energy = math.max(0f, stats.En);
-            profile.HasBody = true;
-            profile.Skills = (playerEntity as PlayerEntity)?.CaptureProfileSkills();
-            profile.Inventory = IsOwner
-                ? ServiceLocator.GetService<WorldRegistry>().GetCurrentState().inventory ?? Array.Empty<SerializableInventorySlot>()
-                : ledger.Capture();
+            if (!IsServer || !profileAuthenticated || profile == null) return;
+            if (stats != null && !stats.IsDisposed)
+            {
+                profile.Position = transform.position;
+                profile.Health = math.max(0f, stats.Hp);
+                profile.Energy = math.max(0f, stats.En);
+                profile.HasBody = true;
+                profile.Skills = (playerEntity as PlayerEntity)?.CaptureProfileSkills();
+            }
+            if (!IsOwner) profile.Inventory = ledger.Capture();
+            else if (ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.HasLoadedWorld)
+                profile.Inventory = registry.GetCurrentState().inventory ?? Array.Empty<SerializableInventorySlot>();
             if (!profileSessions.Save(OwnerClientId)) throw new InvalidOperationException("Player profile session is missing");
         }
 

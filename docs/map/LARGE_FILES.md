@@ -6,7 +6,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 1462 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 1465 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1448 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1335 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1252 |
@@ -32,7 +32,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
 
-- 23–1461 class PlayerController
+- 23–1464 class PlayerController
   - 154 OnNetworkSpawn
   - 162 SetInitialValues
   - 187 SetUp
@@ -109,17 +109,17 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1280 ProfileInventorySlotClientRpc
   - 1291 BindProfileSkillGraph
   - 1298 SaveProfile
-  - 1312 OnNetworkDespawn
-  - 1344 TryResolveEditor
-  - 1372 TryConsumeEdit
-  - 1374 TryConsumeMove
-  - 1382 TryConsumeSkill
-  - 1390 TryConsumeCraft
-  - 1398 LatencyCompensation
-  - 1425 Refuse
-  - 1437 OwnerTarget
-  - 1443 OnDisable
-  - 1414–1423 enum EditRefusal
+  - 1315 OnNetworkDespawn
+  - 1347 TryResolveEditor
+  - 1375 TryConsumeEdit
+  - 1377 TryConsumeMove
+  - 1385 TryConsumeSkill
+  - 1393 TryConsumeCraft
+  - 1401 LatencyCompensation
+  - 1428 Refuse
+  - 1440 OwnerTarget
+  - 1446 OnDisable
+  - 1417–1426 enum EditRefusal
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
