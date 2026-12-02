@@ -239,6 +239,8 @@ public class WorldRegistryPathTests
             Assert.AreEqual(LocalProfileStatus.Valid, LocalPlayerProfile.LoadForWorld(identity, legacy, out Guid loaded, out byte[] savedToken));
             Assert.AreEqual(id, loaded);
             CollectionAssert.AreEqual(token, savedToken);
+            Assert.AreEqual(LocalProfileStatus.Missing, LocalPlayerProfile.Load(identity, out _, out _));
+            LocalPlayerProfile.CompleteMigration(identity, legacy);
             PlayerPrefs.DeleteKey("player_profile_" + legacy);
             Assert.AreEqual(LocalProfileStatus.Valid, LocalPlayerProfile.LoadForWorld(identity, legacy, out loaded, out savedToken));
             Assert.AreEqual(id, loaded);

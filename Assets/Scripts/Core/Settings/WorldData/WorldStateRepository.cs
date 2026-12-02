@@ -489,19 +489,25 @@ namespace TheRavine.Base
         {
             LocalProfileStatus status = Load(worldId, out id, out token);
             if (status != LocalProfileStatus.Missing || legacyWorldId == null) return status;
-            status = Load(legacyWorldId, out id, out token);
-            if (status == LocalProfileStatus.Valid)
+            return Load(legacyWorldId, out id, out token);
+        }
+
+        public static void CompleteMigration(string worldId, string legacyWorldId)
+        {
+            byte[] token = null;
+            try
             {
-                try { Save(worldId, id, token); }
-                catch
-                {
-                    Array.Clear(token, 0, token.Length);
-                    token = null;
-                    id = Guid.Empty;
-                    throw;
-                }
+                LocalProfileStatus status = Load(worldId, out _, out token);
+                if (status == LocalProfileStatus.Invalid) throw new InvalidOperationException("Invalid local player profile");
+                if (status == LocalProfileStatus.Valid || legacyWorldId == null) return;
+                status = Load(legacyWorldId, out Guid id, out token);
+                if (status == LocalProfileStatus.Invalid) throw new InvalidOperationException("Invalid legacy player profile");
+                if (status == LocalProfileStatus.Valid) Save(worldId, id, token);
             }
-            return status;
+            finally
+            {
+                if (token != null) Array.Clear(token, 0, token.Length);
+            }
         }
 
         public static void Save(string worldId, Guid id, byte[] token)

@@ -7,7 +7,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1448 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 1432 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 1439 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1335 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1252 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
@@ -24,7 +24,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | 571 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 537 |
-| `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 528 |
+| `Assets/Scripts/Core/Settings/WorldData/WorldStateRepository.cs` | 534 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 511 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
@@ -101,93 +101,93 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
 
-- 23–1431 class PlayerController
-  - 153 SetInitialValues
-  - 178 SetUp
-  - 232 ApplyControlType
-  - 253 SavePlayerPosition
-  - 261 DelayedInit
-  - 291 GetPlayerComponents
-  - 307 AttachViewOrientation
-  - 321 InitStatePattern
-  - 331 SetZeroValues
-  - 337 Suspend
-  - 348 Resume
-  - 353 ResetAim
-  - 363 EnableComponents
-  - 369 DisableComponents
-  - 376 FixedUpdate
-  - 385 PublishSkills
-  - 395 PublishVitals
-  - 405 MirrorVitals
-  - 417 StampTrample
-  - 427 Update
-  - 452 UpdateJumpIndicator
-  - 466 IsSprintHeld
-  - 468 Move
-  - 497 CheckBust
-  - 505 MoveServerRpc
-  - 520 StepServerMovement
-  - 604 BroadcastState
-  - 615 StopMoveServerRpc
-  - 626 UpdateClientPositionClientRpc
-  - 634 OnJumpStarted
-  - 640 OnJumpCanceled
-  - 646 TryJump
-  - 654 JumpServerRpc
-  - 671 OnActionStarted
-  - 672 OnActionCanceled
-  - 674 Aim
-  - 708 UpdateAimLevel
-  - 737 SetAimAddition
-  - 749 ChangeAimMode
-  - 751 AimRaiseMobile
-  - 752 AimPlaceMobile
-  - 754 AimRaise
-  - 771 OnViewClick
-  - 773 AimPlace
-  - 780 Placing
-  - 795 RequestPlace
-  - 802 RequestSpeak
-  - 809 SpeakServerRpc
-  - 839 RequestPickUp
-  - 846 RequestCraft
-  - 853 RequestSkillCommand
-  - 862 SkillGraphCommandServerRpc
-  - 869 ApplySkillCommand
-  - 880 SkillTopologyClientRpc
-  - 887 SkillLevelsClientRpc
-  - 897 CraftRequestServerRpc
-  - 910 PlaceRequestServerRpc
-  - 932 PickUpRequestServerRpc
-  - 955 PlaceResultClientRpc
-  - 962 PickUpResultClientRpc
-  - 968 OnWorldEdit
-  - 973 WorldChangeClientRpc
-  - 992 AuthenticateLocalProfile
-  - 1047 ProfileHelloClientRpc
-  - 1096 ProfileAuthServerRpc
-  - 1110 ProcessProfileAuthentication
-  - 1157 ProfileIssuedClientRpc
-  - 1186 ProfileReceiptServerRpc
-  - 1194 FinishProfileAuthentication
-  - 1224 ProfilePositionClientRpc
-  - 1233 ApplyProfilePosition
-  - 1242 ProfileInventoryBeginClientRpc
-  - 1253 ProfileInventorySlotClientRpc
-  - 1264 BindProfileSkillGraph
-  - 1271 SaveProfile
-  - 1285 OnNetworkDespawn
-  - 1314 TryResolveEditor
-  - 1342 TryConsumeEdit
-  - 1344 TryConsumeMove
-  - 1352 TryConsumeSkill
-  - 1360 TryConsumeCraft
-  - 1368 LatencyCompensation
-  - 1395 Refuse
-  - 1407 OwnerTarget
-  - 1413 OnDisable
-  - 1384–1393 enum EditRefusal
+- 23–1438 class PlayerController
+  - 154 SetInitialValues
+  - 179 SetUp
+  - 233 ApplyControlType
+  - 254 SavePlayerPosition
+  - 262 DelayedInit
+  - 292 GetPlayerComponents
+  - 308 AttachViewOrientation
+  - 322 InitStatePattern
+  - 332 SetZeroValues
+  - 338 Suspend
+  - 349 Resume
+  - 354 ResetAim
+  - 364 EnableComponents
+  - 370 DisableComponents
+  - 377 FixedUpdate
+  - 386 PublishSkills
+  - 396 PublishVitals
+  - 406 MirrorVitals
+  - 418 StampTrample
+  - 428 Update
+  - 453 UpdateJumpIndicator
+  - 467 IsSprintHeld
+  - 469 Move
+  - 498 CheckBust
+  - 506 MoveServerRpc
+  - 521 StepServerMovement
+  - 605 BroadcastState
+  - 616 StopMoveServerRpc
+  - 627 UpdateClientPositionClientRpc
+  - 635 OnJumpStarted
+  - 641 OnJumpCanceled
+  - 647 TryJump
+  - 655 JumpServerRpc
+  - 672 OnActionStarted
+  - 673 OnActionCanceled
+  - 675 Aim
+  - 709 UpdateAimLevel
+  - 738 SetAimAddition
+  - 750 ChangeAimMode
+  - 752 AimRaiseMobile
+  - 753 AimPlaceMobile
+  - 755 AimRaise
+  - 772 OnViewClick
+  - 774 AimPlace
+  - 781 Placing
+  - 796 RequestPlace
+  - 803 RequestSpeak
+  - 810 SpeakServerRpc
+  - 840 RequestPickUp
+  - 847 RequestCraft
+  - 854 RequestSkillCommand
+  - 863 SkillGraphCommandServerRpc
+  - 870 ApplySkillCommand
+  - 881 SkillTopologyClientRpc
+  - 888 SkillLevelsClientRpc
+  - 898 CraftRequestServerRpc
+  - 911 PlaceRequestServerRpc
+  - 933 PickUpRequestServerRpc
+  - 956 PlaceResultClientRpc
+  - 963 PickUpResultClientRpc
+  - 969 OnWorldEdit
+  - 974 WorldChangeClientRpc
+  - 993 AuthenticateLocalProfile
+  - 1049 ProfileHelloClientRpc
+  - 1099 ProfileAuthServerRpc
+  - 1113 ProcessProfileAuthentication
+  - 1160 ProfileIssuedClientRpc
+  - 1189 ProfileReceiptServerRpc
+  - 1197 FinishProfileAuthentication
+  - 1227 ProfilePositionClientRpc
+  - 1238 ApplyProfilePosition
+  - 1247 ProfileInventoryBeginClientRpc
+  - 1258 ProfileInventorySlotClientRpc
+  - 1269 BindProfileSkillGraph
+  - 1276 SaveProfile
+  - 1290 OnNetworkDespawn
+  - 1321 TryResolveEditor
+  - 1349 TryConsumeEdit
+  - 1351 TryConsumeMove
+  - 1359 TryConsumeSkill
+  - 1367 TryConsumeCraft
+  - 1375 LatencyCompensation
+  - 1402 Refuse
+  - 1414 OwnerTarget
+  - 1420 OnDisable
+  - 1391–1400 enum EditRefusal
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
@@ -902,11 +902,12 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 424 FlushPending
   - 439 Detach
 - 448–448 enum LocalProfileStatus
-- 450–527 class LocalPlayerProfile
+- 450–533 class LocalPlayerProfile
   - 454 Load
   - 488 LoadForWorld
-  - 507 Save
-  - 526 Key
+  - 495 CompleteMigration
+  - 513 Save
+  - 532 Key
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 

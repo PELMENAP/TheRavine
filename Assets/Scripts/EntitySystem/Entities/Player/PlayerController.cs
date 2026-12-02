@@ -132,6 +132,7 @@ namespace TheRavine.EntityControl
         private PlayerProfileData profile;
         private string profileWorldId;
         private string profileClientWorldId;
+        private string profileClientLegacyWorldId;
         private byte[] profileChallenge;
         private IDisposable profileSaveSubscription;
         private bool profileAuthAttempted;
@@ -1023,6 +1024,7 @@ namespace TheRavine.EntityControl
                 }
                 else if (!profileSessions.TryAttach(OwnerClientId, id, token, out profile)) return false;
 
+                LocalPlayerProfile.CompleteMigration(profileWorldId, registry.GetCurrentState().legacyProfileWorldId);
                 if (playerEntity is PlayerEntity player)
                 {
                     if (!player.RestoreProfileSkills(profile.Skills)) return false;
@@ -1056,6 +1058,7 @@ namespace TheRavine.EntityControl
             }
             profileClientWorldId = worldId;
             string legacyWorldId = legacyWorld.Length == 0 ? null : legacyWorld.ToString();
+            profileClientLegacyWorldId = legacyWorldId;
             LocalProfileStatus status;
             Guid id;
             byte[] token;
@@ -1225,6 +1228,8 @@ namespace TheRavine.EntityControl
         private void ProfilePositionClientRpc(Vector3 position, ClientRpcParams rpcParams = default)
         {
             if (!IsOwner || IsServer || !math.all(math.isfinite((float3)position))) return;
+            try { LocalPlayerProfile.CompleteMigration(profileClientWorldId, profileClientLegacyWorldId); }
+            catch (Exception) { NetworkManager.Shutdown(); return; }
             profileRestorePosition = position;
             profilePositionPending = true;
             ApplyProfilePosition();
@@ -1305,6 +1310,8 @@ namespace TheRavine.EntityControl
             profileReceiptPending = false;
             profileAwaitingReceipt = false;
             profileAuthAttempted = false;
+            profileClientWorldId = null;
+            profileClientLegacyWorldId = null;
             profileId0 = profileId1 = profileToken0 = profileToken1 = profileToken2 = profileToken3 = 0;
             if (profileChallenge != null) Array.Clear(profileChallenge, 0, profileChallenge.Length);
             profileChallenge = null;
