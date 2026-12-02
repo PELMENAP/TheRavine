@@ -832,7 +832,7 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 144 Flush
   - 157 TryGetCenter
   - 170 SlotOf
-- 188–572 class FireSnapshotStream
+- 188–571 class FireSnapshotStream
   - 231 FireSnapshotStream
   - 238 Tick
   - 282 OnChunkLoaded
@@ -847,6 +847,10 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 426 SendChanges
   - 444 SendSnapshot
   - 478 OnSnapshot
+  - 520 ApplyReceivedSnapshot
+  - 523 OnClientDisconnected
+  - 529 Disconnect
+  - 563 Dispose
 
 ## `Assets/Tests/EditMode/SkillGraphTests.cs`
 

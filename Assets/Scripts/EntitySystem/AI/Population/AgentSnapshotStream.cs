@@ -506,9 +506,9 @@ public sealed class FireSnapshotStream : IDisposable
             _incoming[offset + i] = new FireSnapshotCell
             {
                 Cell = BinaryPrimitives.ReadInt64LittleEndian(packet.AsSpan(p, 8)),
-                Left = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(p + 8, 4)),
-                Total = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(p + 12, 4)),
-                Size = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(p + 16, 4))
+                Left = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(p + 8, 4))),
+                Total = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(p + 12, 4))),
+                Size = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(p + 16, 4)))
             };
         }
         _incomingCount += count;
