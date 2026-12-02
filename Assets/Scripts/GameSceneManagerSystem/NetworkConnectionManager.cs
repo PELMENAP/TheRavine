@@ -12,7 +12,7 @@ public interface INetworkConnectionManager
 }
 public class NetworkConnectionManager : INetworkConnectionManager
 {
-    public const ushort ProtocolVersion = 1;
+    public const ushort ProtocolVersion = 2;
     private readonly SceneLoader sceneLoader;
     private readonly int targetSceneIndex;
 

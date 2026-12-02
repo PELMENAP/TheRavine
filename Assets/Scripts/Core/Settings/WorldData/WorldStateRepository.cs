@@ -482,6 +482,25 @@ namespace TheRavine.Base
             }
         }
 
+        public static LocalProfileStatus LoadForWorld(string worldId, string legacyWorldId, out Guid id, out byte[] token)
+        {
+            LocalProfileStatus status = Load(worldId, out id, out token);
+            if (status != LocalProfileStatus.Missing || legacyWorldId == null) return status;
+            status = Load(legacyWorldId, out id, out token);
+            if (status == LocalProfileStatus.Valid)
+            {
+                try { Save(worldId, id, token); }
+                catch
+                {
+                    Array.Clear(token, 0, token.Length);
+                    token = null;
+                    id = Guid.Empty;
+                    throw;
+                }
+            }
+            return status;
+        }
+
         public static void Save(string worldId, Guid id, byte[] token)
         {
             if (!WorldRegistry.TryGetSafeWorldDirectory(worldId, out _) || id == Guid.Empty || token == null || token.Length != PlayerProfileStore.TokenBytes)

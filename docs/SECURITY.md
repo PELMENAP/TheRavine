@@ -184,7 +184,7 @@ Every RPC of the project is in this table. A new RPC is added here in the same c
 | `PlayerController.PlaceResultClientRpc` | server → client | — | one per request | owner |
 | `PlayerController.PickUpResultClientRpc` | server → client | — | one per request | owner |
 | `PlayerController.WorldChangeClientRpc` | server to clients | — | one per accepted placement or pickup command | observers |
-| `PlayerController.ProfileHelloClientRpc` | server → owner; world id and random challenge | bounded fixed string and challenge | once per profile handshake | owner |
+| `PlayerController.ProfileHelloClientRpc` | server → owner; persistent world UUID, optional legacy world name, and random challenge | bounded fixed strings, validated UUID and legacy name, and challenge | once per profile handshake | owner |
 | `PlayerController.ProfileAuthServerRpc` | profile id and challenge proof | ownership; one attempt; constant-time proof verification; exclusive active profile | one per connection | owner response or disconnect |
 | `PlayerController.ProfileIssuedClientRpc` | server → owner; new id and token | owner saves credentials for the named world | once for a new profile | owner |
 | `PlayerController.ProfileReceiptServerRpc` | credential saved | ownership; pending issuance required | once per issuance | owner state |

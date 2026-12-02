@@ -19,6 +19,8 @@ namespace TheRavine.Base
         public PlayerSkillSave playerSkills;
         public CodexSave codex;
         public bool? starterKitIssued;
+        public string worldIdentity;
+        public string legacyProfileWorldId;
 
         public WorldState Clone()
         {
@@ -35,7 +37,9 @@ namespace TheRavine.Base
                 rulesMultipliers = this.rulesMultipliers != null ? (float[])this.rulesMultipliers.Clone() : null,
                 playerSkills = this.playerSkills?.Clone(),
                 codex = this.codex?.Clone(),
-                starterKitIssued = this.starterKitIssued
+                starterKitIssued = this.starterKitIssued,
+                worldIdentity = this.worldIdentity,
+                legacyProfileWorldId = this.legacyProfileWorldId
             };
         }
 
@@ -77,10 +81,28 @@ namespace TheRavine.Base
             return seed == other.seed &&
                 cycleCount == other.cycleCount &&
                 starterKitIssued == other.starterKitIssued &&
+                worldIdentity == other.worldIdentity &&
+                legacyProfileWorldId == other.legacyProfileWorldId &&
                 MultipliersEqual(rulesMultipliers, other.rulesMultipliers);
         }
 
         public void MigrateStarterKit() => starterKitIssued ??= cycleCount >= 1;
+
+        public bool EnsureWorldIdentity(string legacyWorldId)
+        {
+            if (legacyWorldId != null && !WorldRegistry.TryGetSafeWorldDirectory(legacyWorldId, out _))
+                throw new InvalidOperationException("Invalid legacy world identity");
+            if (worldIdentity == null)
+            {
+                worldIdentity = Guid.NewGuid().ToString("N");
+                legacyProfileWorldId = legacyWorldId;
+                return true;
+            }
+            if (!Guid.TryParseExact(worldIdentity, "N", out Guid id) || id == Guid.Empty ||
+                (legacyProfileWorldId != null && !WorldRegistry.TryGetSafeWorldDirectory(legacyProfileWorldId, out _)))
+                throw new InvalidOperationException("Invalid world identity");
+            return false;
+        }
 
         private static bool MultipliersEqual(float[] a, float[] b)
         {

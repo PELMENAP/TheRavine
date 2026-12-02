@@ -190,6 +190,41 @@ public class WorldRegistryPathTests
     }
 
     [Test]
+    public void WorldIdentitySurvivesRenameAndMigratesLocalCredentials()
+    {
+        string legacy = "old_" + Guid.NewGuid().ToString("N").Substring(0, 20);
+        var state = new WorldState();
+        Assert.IsTrue(state.EnsureWorldIdentity(legacy));
+        string identity = state.worldIdentity;
+        Assert.IsFalse(state.EnsureWorldIdentity("renamed"));
+        Assert.AreEqual(identity, state.Clone().worldIdentity);
+        Assert.AreEqual(legacy, state.Clone().legacyProfileWorldId);
+        var id = Guid.NewGuid();
+        var token = new byte[PlayerProfileStore.TokenBytes];
+        token[0] = 23;
+        try
+        {
+            LocalPlayerProfile.Save(legacy, id, token);
+            Assert.AreEqual(LocalProfileStatus.Valid, LocalPlayerProfile.LoadForWorld(identity, legacy, out Guid loaded, out byte[] savedToken));
+            Assert.AreEqual(id, loaded);
+            CollectionAssert.AreEqual(token, savedToken);
+            PlayerPrefs.DeleteKey("player_profile_" + legacy);
+            Assert.AreEqual(LocalProfileStatus.Valid, LocalPlayerProfile.LoadForWorld(identity, legacy, out loaded, out savedToken));
+            Assert.AreEqual(id, loaded);
+            CollectionAssert.AreEqual(token, savedToken);
+            var other = new WorldState();
+            other.EnsureWorldIdentity(null);
+            Assert.AreNotEqual(identity, other.worldIdentity);
+            Assert.AreEqual(LocalProfileStatus.Missing, LocalPlayerProfile.LoadForWorld(other.worldIdentity, null, out _, out _));
+        }
+        finally
+        {
+            PlayerPrefs.DeleteKey("player_profile_" + legacy);
+            PlayerPrefs.DeleteKey("player_profile_" + identity);
+        }
+    }
+
+    [Test]
     public void StarterKitMigrationPreservesCycleCountAndCloneState()
     {
         var legacyIssued = new WorldState { cycleCount = 7 };

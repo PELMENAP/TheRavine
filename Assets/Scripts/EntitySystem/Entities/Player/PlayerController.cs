@@ -199,7 +199,7 @@ namespace TheRavine.EntityControl
             }
             if (IsServer)
             {
-                profileWorldId = worldRegistry.GetCurrentWorldId();
+                profileWorldId = worldRegistry.GetCurrentState().worldIdentity;
                 profileSessions = ServiceLocator.GetService<EntitySystem>().ProfilesFor(worldRegistry);
                 if (profileSessions == null)
                 {
@@ -219,6 +219,7 @@ namespace TheRavine.EntityControl
                     profileChallenge = new byte[PlayerProfileStore.TokenBytes];
                     using (var random = System.Security.Cryptography.RandomNumberGenerator.Create()) random.GetBytes(profileChallenge);
                     ProfileHelloClientRpc(new FixedString512Bytes(profileWorldId),
+                        new FixedString512Bytes(worldRegistry.GetCurrentState().legacyProfileWorldId ?? ""),
                         BinaryPrimitives.ReadUInt64LittleEndian(profileChallenge.AsSpan(0, 8)),
                         BinaryPrimitives.ReadUInt64LittleEndian(profileChallenge.AsSpan(8, 8)),
                         BinaryPrimitives.ReadUInt64LittleEndian(profileChallenge.AsSpan(16, 8)),
@@ -990,14 +991,15 @@ namespace TheRavine.EntityControl
 
         private bool AuthenticateLocalProfile(WorldRegistry registry)
         {
-            LocalProfileStatus status = LocalPlayerProfile.Load(profileWorldId, out Guid id, out byte[] token);
-            if (status == LocalProfileStatus.Invalid)
-            {
-                RavineLog.Warning("[PlayerController] The local player profile is invalid and requires a backup");
-                return false;
-            }
+            byte[] token = null;
             try
             {
+                LocalProfileStatus status = LocalPlayerProfile.LoadForWorld(profileWorldId, registry.GetCurrentState().legacyProfileWorldId, out Guid id, out token);
+                if (status == LocalProfileStatus.Invalid)
+                {
+                    RavineLog.Warning("[PlayerController] The local player profile is invalid and requires a backup");
+                    return false;
+                }
                 if (status == LocalProfileStatus.Missing)
                 {
                     if (profileSessions.HasProfiles)
@@ -1043,12 +1045,22 @@ namespace TheRavine.EntityControl
         }
 
         [ClientRpc]
-        private void ProfileHelloClientRpc(FixedString512Bytes world, ulong c0, ulong c1, ulong c2, ulong c3, ClientRpcParams rpcParams = default)
+        private void ProfileHelloClientRpc(FixedString512Bytes world, FixedString512Bytes legacyWorld, ulong c0, ulong c1, ulong c2, ulong c3, ClientRpcParams rpcParams = default)
         {
             if (!IsOwner || IsServer) return;
             string worldId = world.ToString();
+            if (!Guid.TryParseExact(worldId, "N", out Guid worldIdentity) || worldIdentity == Guid.Empty)
+            {
+                NetworkManager.Shutdown();
+                return;
+            }
             profileClientWorldId = worldId;
-            LocalProfileStatus status = LocalPlayerProfile.Load(worldId, out Guid id, out byte[] token);
+            string legacyWorldId = legacyWorld.Length == 0 ? null : legacyWorld.ToString();
+            LocalProfileStatus status;
+            Guid id;
+            byte[] token;
+            try { status = LocalPlayerProfile.LoadForWorld(worldId, legacyWorldId, out id, out token); }
+            catch (Exception) { NetworkManager.Shutdown(); return; }
             if (status == LocalProfileStatus.Invalid)
             {
                 NetworkManager.Shutdown();

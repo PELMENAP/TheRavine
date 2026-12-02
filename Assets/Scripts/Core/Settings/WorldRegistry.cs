@@ -104,6 +104,7 @@ namespace TheRavine.Base
                 {
                     seed = UnityEngine.Random.Range(0, int.MaxValue),
                     starterKitIssued = false,
+                    worldIdentity = Guid.NewGuid().ToString("N"),
                     lastSaveTime = DateTimeOffset.Now.ToUnixTimeSeconds()
                 };
 
@@ -153,9 +154,10 @@ namespace TheRavine.Base
                 isLoading.Value = true;
                 var (state, config) = await storage.LoadFullAsync(worldId);
                 if (disposed) return false;
-                
                 var population = PopulationRepository.Load(worldId, state.seed, config.createdTime);
                 if (population != null) checkPopulation?.Invoke(population);
+                if (state.EnsureWorldIdentity(worldId)) await storage.SaveFullAsync(worldId, state, config);
+                if (disposed) return false;
                 LastLoadError = null;
                 LoadedPopulation = population;
                 populationProvider = null;
@@ -299,6 +301,7 @@ namespace TheRavine.Base
                     (state, config) = await storage.LoadFullAsync(oldName);
                 }
                 
+                state.EnsureWorldIdentity(oldName);
                 config.worldName = newName;
                 config.lastModifiedTime = DateTimeOffset.Now.ToUnixTimeSeconds();
 
