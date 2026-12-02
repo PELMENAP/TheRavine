@@ -1,3 +1,4 @@
+using System;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
@@ -5,7 +6,11 @@ using UnityEngine.TestTools;
 
 public class ServiceContainerTests
 {
-    private sealed class Probe { }
+    private sealed class Probe : IDisposable
+    {
+        public bool IsDisposed { get; private set; }
+        public void Dispose() => IsDisposed = true;
+    }
 
     private sealed class PlayerProbe : TheRavine.EntityControl.AEntity
     {
@@ -92,6 +97,23 @@ public class ServiceContainerTests
             Assert.IsTrue(container.Register(service), $"вход {scene}");
             Assert.IsTrue(container.Unregister(service), $"выход {scene}");
         }
+    }
+
+    [Test]
+    public void ClearKeepsSkillBuffersAliveForPopulationTeardown()
+    {
+        var container = new ServiceContainer();
+        using var store = new SkillGraphStore(1, 1);
+        var ownedProbe = new Probe();
+        Assert.IsTrue(container.Register(store, disposeOnClear: false));
+        Assert.IsTrue(container.Register(ownedProbe));
+        Assert.AreSame(store, container.Get<SkillGraphStore>());
+
+        container.Clear();
+
+        Assert.IsFalse(container.TryGet(out SkillGraphStore _));
+        Assert.IsTrue(ownedProbe.IsDisposed);
+        Assert.DoesNotThrow(() => store.RemoveSwapBack(0, 0));
     }
 
     [Test]

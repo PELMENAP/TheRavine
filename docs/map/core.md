@@ -49,8 +49,8 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - All registrations go through `ServiceLocator.Register`, which logs a failure through `RavineLogger`.
 - Scene services leave through `ServiceContainer.Unregister(instance)`, which removes only that instance.
 - `Replace` returns the previous instance.
-- `ServiceContainer.Clear` disposes `IDisposable` services, except Unity objects; one failing `Dispose` does not stop the rest.
-- A scene service that owns native memory is unregistered by its owner before `ClearAll` and disposed in the owner's `OnDestroy`.
+- `ServiceContainer.Clear` removes all registrations and disposes container-owned `IDisposable` services other than Unity objects.
+- Register scene-owned disposables with `disposeOnClear: false` so their owner can free them after scene teardown work.
 
 ## Saves
 
