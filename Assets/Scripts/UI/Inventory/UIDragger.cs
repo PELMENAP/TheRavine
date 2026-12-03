@@ -6,12 +6,12 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
-using LLMUnity;
 using TMPro;
 
 using TheRavine.Base;
 using TheRavine.EntityControl;
 using TheRavine.InventoryElements;
+using TheRavine.Lore;
 
 namespace TheRavine.Inventory
 {
@@ -22,9 +22,7 @@ namespace TheRavine.Inventory
         [SerializeField] private UIItemContextMenu contextMenu;
         [SerializeField] private TextMeshProUGUI text, title;
         [SerializeField] private Image image;
-        [SerializeField] private ItemTagProvider _itemTagProvider;
-        [SerializeField] private LLMAgent _llmAgent;
-        [SerializeField] private GameObject generatingWindow;
+        [SerializeField] private ItemDescriptionRules _rules = new();
         private EventSystem eventSystem;
         private Mouse mouse;
         private bool isDragging = false;
@@ -34,7 +32,6 @@ namespace TheRavine.Inventory
         private UIInventorySlot lastSlot;
         private ControlType registeredControlType;
         private EventDrivenInventoryProxy inventoryModel;
-        private LLMItemDescriptionService llmDescriptionService;
         private ItemDescriptionRegistry descriptionRegistry;
         private MainComponent playerMainComponent;
 
@@ -43,16 +40,13 @@ namespace TheRavine.Inventory
             MainComponent playerMainComponent,
             AEntity entity = null)
         {
-
-            _itemTagProvider.Initialize();
-            descriptionRegistry = new ItemDescriptionRegistry();
-            llmDescriptionService = new LLMItemDescriptionService(_llmAgent, _itemTagProvider, descriptionRegistry);
+            var describer = new ItemDescriber(new ExpertiseKnowledgeSource(_rules), _rules, new FolkloreMemory(), RavineRandom.RangeInt);
+            descriptionRegistry = new ItemDescriptionRegistry()
+                .WithDescriber(describer, new ItemLoreRepository(new ResourcesLoreSource(), _rules.cacheSize));
 
             this.inventoryModel = inventoryModel;
             this.playerMainComponent = playerMainComponent;
             if (contextMenu != null) contextMenu.SetUp(inventoryModel, entity);
-
-            llmDescriptionService.OnDescriptionEnded   += OnLLMDescriptionEnded;
 
             registeredControlType = ServiceLocator.GetService<GlobalSettingsController>().GetCurrent().controlType;
             eventSystem = EventSystem.current;
@@ -69,38 +63,15 @@ namespace TheRavine.Inventory
                     point.action.performed += OnDragMobile;
                     break;
             }
-
-            generatingWindow.SetActive(false);
         }
-        
-        private const float DescriptionStalenessSeconds = 300f;
-        private bool isGenerating = false;
-        private string currentTitle;
+
         private void ShowItemInfo(UIInventorySlot slot)
         {
             var item = slot.slot.item;
 
             title.text = item.info.title;
             image.sprite = item.info.infoSprite;
-            text.text = descriptionRegistry.Get(item);
-
-            if(currentTitle == item.info.title)
-                generatingWindow.SetActive(true);
-            else   
-                generatingWindow.SetActive(false);
-
-            if (isGenerating || !descriptionRegistry.IsStale(item, DescriptionStalenessSeconds))
-                return;
-
-            isGenerating = true;
-            currentTitle = item.info.title;
-            llmDescriptionService.RequestDescription(item, playerMainComponent.GetPlayerContext());
-        }
-        
-        private void OnLLMDescriptionEnded()
-        {
-            currentTitle = null;
-            isGenerating = false;
+            text.text = descriptionRegistry.Get(item, playerMainComponent.GetClientID(), playerMainComponent.GetPlayerContext());
         }
 
 
@@ -245,10 +216,6 @@ namespace TheRavine.Inventory
         {
             pressStartedOnMenu = false;
             if (contextMenu != null) contextMenu.TearDown();
-            if (llmDescriptionService != null)
-            {
-                llmDescriptionService.OnDescriptionEnded   -= OnLLMDescriptionEnded;
-            }
 
             switch (registeredControlType)
             {

@@ -6,6 +6,7 @@ public struct PlayerContext
     public float Expertise;
     public float Doubt;
     public string[] KnownFacts;
+    public string Lens;
     
     public static PlayerContext Default => new()
     {
@@ -13,7 +14,8 @@ public struct PlayerContext
         ProfessionId = "unknown",
         Expertise = 0f,
         Doubt = 0f,
-        KnownFacts = Array.Empty<string>()
+        KnownFacts = Array.Empty<string>(),
+        Lens = "curious"
     };
 }
 

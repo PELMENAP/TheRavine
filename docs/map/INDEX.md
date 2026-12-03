@@ -20,7 +20,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Timer` | 4 | 271 |
 | `Assets/Scripts/Core/Utilities` | 11 | 1942 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 22 | 2712 |
+| `Assets/Scripts/Editor` | 23 | 2935 |
 | `Assets/Scripts/EntitySystem` | 8 | 1022 |
 | `Assets/Scripts/EntitySystem/AI` | 12 | 2711 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
@@ -72,7 +72,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Model/BehavioursMap/Aim` | 2 | 63 |
 | `Assets/Scripts/Model/BehavioursMap/Currency` | 3 | 50 |
 | `Assets/Scripts/Model/BehavioursMap/Energy` | 2 | 73 |
-| `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents` | 3 | 93 |
+| `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents` | 3 | 96 |
 | `Assets/Scripts/Model/BehavioursMap/Movement` | 3 | 48 |
 | `Assets/Scripts/Model/BehavioursMap/Random` | 2 | 136 |
 | `Assets/Scripts/Model/BehavioursMap/View` | 4 | 288 |
@@ -106,7 +106,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/SFX/SFXSounds` | 2 | 124 |
 | `Assets/Scripts/SFX/UISounds` | 3 | 145 |
 | `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
-| `Assets/Scripts/ScriptableData/Item/Description` | 2 | 83 |
+| `Assets/Scripts/ScriptableData/Item/Description` | 2 | 107 |
+| `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1183 |
 | `Assets/Scripts/Terminal` | 10 | 1046 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 7 | 736 |
 | `Assets/Scripts/Terminal/Rive` | 5 | 825 |
@@ -114,11 +115,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Test` | 5 | 781 |
 | `Assets/Scripts/UI` | 2 | 171 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
-| `Assets/Scripts/UI/Inventory` | 8 | 1448 |
-| `Assets/Scripts/UI/Inventory/Extensions` | 2 | 181 |
+| `Assets/Scripts/UI/Inventory` | 8 | 1415 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 102 | 18357 |
+| `Assets/Tests/EditMode` | 103 | 19566 |
 
 ## Assemblies
 
@@ -244,9 +244,11 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ExecuteScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 7 |
 | ExecutionAction | enum | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 490 |
 | ExecutionResult | struct | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 473 |
+| ExpertiseKnowledgeSource | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/IKnowledgeSource.cs` | 8 |
 | ExpressionNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 15 |
 | ExpressionStatementNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 121 |
 | Extension | class | `Assets/Scripts/Core/Utilities/Extentions.cs` | 7 |
+| Facet | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 29 |
 | FaderOnTransit | class | `Assets/Scripts/Core/Fader.cs` | 9 |
 | FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 269 |
 | FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 491 |
@@ -257,6 +259,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | FireRules | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/MapEventRules.cs` | 26 |
 | FireSnapshotCell | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 20 |
 | FireViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireView.cs` | 13 |
+| FolkloreSlot | enum | `Assets/Scripts/ScriptableData/Item/Description/Lore/FolkloreMemory.cs` | 6 |
 | FoodClaim | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 30 |
 | FoodKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 146 |
 | FoodTraits | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 23 |
@@ -301,9 +304,11 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IInteractionComponent | interface | `Assets/Scripts/EntitySystem/Info/InteractionComponent/InteractionComponent.cs` | 2 |
 | IInteractor | interface | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 7 |
 | IInventoryLayoutRules | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 6 |
+| IItemLoreSource | interface | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | 8 |
 | IMainComponent | interface | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/MainComponent.cs` | 1 |
 | IMapSeason | interface | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/IMapEvent.cs` | 12 |
 | IMovementComponent | interface | `Assets/Scripts/Model/BehavioursMap/Movement/MovementComponent.cs` | 3 |
+| Impression | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 42 |
 | IndexAccessNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 132 |
 | IndexAssignNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 138 |
 | INetworkConnectionManager | interface | `Assets/Scripts/GameSceneManagerSystem/NetworkConnectionManager.cs` | 8 |
@@ -326,23 +331,29 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ISerializableNeuralModel | interface | `Assets/Scripts/EntitySystem/AI/NeuralModelStorage.cs` | 8 |
 | ISkillComponent | interface | `Assets/Scripts/Model/EntitySkills/SkillComponent.cs` | 1 |
 | IStatePatternComponent | interface | `Assets/Scripts/EntitySystem/StatePatternComponent.cs` | 6 |
-| ItemContext | struct | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/Contexts.cs` | 20 |
+| ItemContext | struct | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/Contexts.cs` | 22 |
+| ItemLore | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 49 |
+| ItemLoreValidatorTests | class | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 547 |
+| ItemNames | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 15 |
 | ITickable | interface | `Assets/Scripts/GameSceneManagerSystem/States/IState.cs` | 9 |
 | ITransformComponent | interface | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/TransformComponent.cs` | 2 |
 | IValidatedCommand | interface | `Assets/Scripts/Terminal/ICommand.cs` | 20 |
 | IViewDirectional | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/IEndless.cs` | 12 |
 | IWorldCommandTarget | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 34 |
+| KnowledgeLevel | enum | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 5 |
 | LandformParams | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/LandformBlend.cs` | 6 |
 | LandformSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 148 |
 | LayoutHelpers | class | `Assets/Scripts/Core/Utilities/CodeHelpers.cs` | 318 |
 | LegParams | struct | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/LegStore.cs` | 9 |
 | LegState | enum | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/LegStore.cs` | 7 |
+| LensLabel | struct | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemDescriptionRules.cs` | 5 |
 | LevelCell | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/BuildingVolume.cs` | 3 |
 | LightningViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/LightningView.cs` | 11 |
 | LineageRecord | struct | `Assets/Scripts/EntitySystem/AI/Lineage/LineageStore.cs` | 4 |
 | LiteralNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 17 |
 | LocalProfileStatus | enum | `Assets/Scripts/Core/Settings/WorldData/LocalPlayerProfile.cs` | 15 |
 | LogNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 95 |
+| LoreVocabulary | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 58 |
 | LSTMMemory | class | `Assets/Scripts/EntitySystem/AI/LSTM/LSTMMemoryStorage.cs` | 5 |
 | LtcMode | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/LtcNeuron.cs` | 4 |
 | MenuSection | enum | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs` | 11 |
@@ -412,6 +423,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ReliefFromHeightJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 627 |
 | ReservoirItem | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 27 |
 | ReservoirJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 103 |
+| ResourcesLoreSource | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | 13 |
 | Result | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 89 |
 | ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 69 |
 | RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 208 |
@@ -513,6 +525,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | WorldCommandStats | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 28 |
 | WorldEditResult | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 206 |
 | WorldEdits | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 218 |
+| WrongBelief | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 22 |
 | XorShift32 | struct | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | 274 |
 
 ## Files not to read

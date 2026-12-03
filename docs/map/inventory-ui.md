@@ -15,8 +15,10 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 | `CraftService` | `Assets/Scripts/UI/CraftService.cs` | Checks recipes, drives the progress bar, reports a remote player's craft to the server |
 | `CraftPresenter` | `Assets/Scripts/UI/CraftPresenter.cs` | Presenter of the craft panel |
 | `UIDragger` | `Assets/Scripts/UI/Inventory/UIDragger.cs` | Drag and drop, mouse and touch |
-| `LLMItemDescriptionService` | `Assets/Scripts/UI/Inventory/Extensions/LLMItemDescriptionService.cs` | Item descriptions from the local LLM, debounced |
-| `ItemDescriptionRegistry` | `Assets/Scripts/ScriptableData/Item/Description/ItemDescriptionRegistry.cs` | Cache of generated descriptions |
+| `ItemDescriptionRegistry` | `Assets/Scripts/ScriptableData/Item/Description/ItemDescriptionRegistry.cs` | Per observer cache of procedural descriptions; falls back to `info.description` |
+| `ItemDescriber` | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemDescriber.cs` | Composes up to three sentences from lore phrases by observer expertise, doubt and lens |
+| `ItemLoreRepository` | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | Loads, validates and caches `ItemLore` per item (LRU, misses too) through `IItemLoreSource` |
+| `ItemLoreImporter` | `Assets/Scripts/Editor/ItemLoreImporter.cs` | Menu Tools/Ravine/Items: import lore, dry run, coverage |
 | `InfoManager` | `Assets/Scripts/ScriptableData/Item/InfoManager.cs` | Access to item data assets |
 
 ## Data flow
@@ -39,7 +41,20 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 - Validate And Fix fills safe gaps: registry, DataItems, ids, titles, stack size; missing prefab or icon gets a placeholder from `ItemPipelineStubs`.
 - `LegacyObjectInfoMigration` restores prefab and item of ObjectInfo assets saved with the old field names (`_prefab`, `_iteminfo`).
 - A spawn profile missing from MapGenerator is only reported: removing it from the list is how a profile is switched off.
-- The prompt for descriptions is built by `Assets/Scripts/UI/Inventory/Extensions/ItemPromptBuilder.cs` from item and player data only.
+
+## Item descriptions
+
+- Data: one JSON file per item in `Assets/Resources/ItemLore/<itemId>.json`, written offline by an AI; no model or network call at runtime.
+- Types in `Assets/Scripts/ScriptableData/Item/Description/Lore/`: `ItemLore` (`ItemNames`, `Facet`, `WrongBelief`, `Impression`), `KnowledgeLevel`, `LoreVocabulary`.
+- `ItemLoreValidator` checks mechanics only (shape, counts, banned words); style and truth are read by a human.
+- `ResourcesLoreSource` is the only `IItemLoreSource`; an item id that is not letters, digits, `_` or `-` is refused before it becomes a path.
+- `ExpertiseKnowledgeSource` maps the expertise tier and the facet rank (by salience) to a `KnowledgeLevel`; an empty level steps down to the next.
+- `ItemDescriptionRules` holds the thresholds (0.8 / 0.5 / 0.2 for expertise and for doubt), `maxFacets`, `cacheSize` and the English connector texts.
+- `PhraseComposer` builds sentences: article, em dash, hedge and rumor source prefixes, capitalisation, and strips `<>{}`.
+- `FolkloreMemory` keeps the chosen variant per observer, item, facet and level, so the same creature reads the same words.
+- The random source is a `Func<int, int>`: `UIDragger` passes `RavineRandom.RangeInt`, tests pass a scripted function.
+- `PlayerContext.Lens` picks the impression of the last sentence; `MainComponent.GetPlayerContext` returns the stub `curious`.
+- `ItemLoreImporter.Import` writes only files that pass the validator; `DryRun` writes nothing; `CheckCoverage` lists items without lore.
 
 ## Other UI
 
@@ -53,7 +68,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 - Item identity is `InventoryItemInfo.id`, not the C# type: stacking, `HasItem`, `Remove` and saves compare ids; ids are never renamed after release.
 - `InfoManager` keys `DataItems` by id; an asset missing from `DataItems` cannot be loaded from a save.
 - Recipe indices are part of the client / server contract: reordering `CraftModel.Shared` breaks remote crafting.
-- LLM output is untrusted text: never parsed into ids or commands (`docs/SECURITY.md` section 11).
+- Lore files are untrusted input: validated on import and again on load, rendered with `<>{}` removed (`docs/SECURITY.md` sections 7 and 11).
 - UI is not a hot path; clarity over speed (`docs/OPTIMIZATION.md` section 17).
 
 ## Hot paths

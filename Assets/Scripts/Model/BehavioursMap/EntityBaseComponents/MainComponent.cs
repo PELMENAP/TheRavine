@@ -30,6 +30,7 @@ public class MainComponent : IMainComponent
             Expertise = 0.7f,
             Doubt = 0.3f,
             KnownFacts = facts,
+            Lens = "curious",
         };
 
 
