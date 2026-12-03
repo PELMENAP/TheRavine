@@ -513,6 +513,9 @@ public partial class EntityManager : MonoBehaviour
         _evolution  = new EvolutionService(_entities, _colonies, (uint)UnityEngine.Random.Range(1, int.MaxValue), _skills);
         _population = new ColonyPopulation(entityPrefab, transform, tuning, maxPopulation, _capacity, spawnRadius,
             _entities, _colonies, _wild, _food, _evolution, _grid, _motion, _instincts, _survey, _utility, _thresholds, _skills, _boids, _ledger, _speech, !snapshotStream, _descriptors, _noveltyProgress, _helpLog, _motifs, _knowledge);
+        _evolution.Grid = _grid;
+        _evolution.Players = _players;
+        ServiceLocator.Register(_population, disposeOnClear: false);
         _population.Spawned += RaiseSpawned;
         if (SimulationRules.Active.LifeLogEnabled)
         {
@@ -918,6 +921,8 @@ public partial class EntityManager : MonoBehaviour
         _population.ProcessPendingDeaths();
         _population.CheckExtinctions();
         _population.TickTransplants();
+        _population.ProcessPendingJoins();
+        _population.ProcessPendingBodies();
         _population.TickPredators();
         for (int c = 0; c < _colonies.Count; c++) _colonies[c].Brain.ApplyPendingGradients();
         _food.PruneUnloaded();
@@ -1376,6 +1381,7 @@ public partial class EntityManager : MonoBehaviour
         services.Unregister(_ledger);
         services.Unregister(_warmth);
         services.Unregister(_colonies);
+        if (_population != null) services.Unregister(_population);
         services.Unregister(_codex);
         services.Unregister(_planner);
         services.Unregister(_motion);

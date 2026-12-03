@@ -6,22 +6,23 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1448 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1454 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1335 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1252 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1209 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 826 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 824 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 762 |
-| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 736 |
+| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 743 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 678 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 644 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 637 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 635 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 621 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
+| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 556 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
@@ -29,7 +30,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 16–1448 class EntityManager
+- 16–1454 class EntityManager
   - 102 RegisterEnergyConsumer
   - 103 UnregisterEnergyConsumer
   - 122 RaiseSpawned
@@ -53,49 +54,49 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 414 ReportThreat
   - 425 Awake
   - 511 InitializePopulation
-  - 527 CreateCodex
-  - 548 CaptureCodex
-  - 557 StepCodex
-  - 565 CreateColonies
-  - 589 AddExtraColonies
-  - 613 ScoreColonySite
-  - 625 ApplyScenarioFood
-  - 632 AddColony
-  - 642 SaveBrain
-  - 645 LoadBrain
-  - 648 BrainModelName
-  - 650 ColonyModelName
-  - 653 SaveBestBrainAsync
-  - 663 LoadBrainAsync
-  - 701 ApplyLoadedBrain
-  - 717 Start
-  - 801 DelaySimulation
-  - 812 TickAgents
-  - 862 PromoteUrgent
-  - 912 CloseTickWindow
-  - 939 SweepSkills
-  - 954 SolveSkills
-  - 968 RunTickBatch
-  - 1028 BeginColonyBatches
-  - 1033 RunColonyDecisions
-  - 1038 RunFlocking
-  - 1056 TickColonies
-  - 1112 UpdatePack
-  - 1128 ChooseCaste
-  - 1166 Stimulus
-  - 1173 TickNests
-  - 1226 SetEntityVisible
-  - 1237 SetEntitiesVisible
-  - 1243 RebuildTickSnapshot
-  - 1274 UpdateVisibility
-  - 1303 UpdateVisibilityByCamera
-  - 1333 CreateNestViews
-  - 1344 DropCarriedObjects
-  - 1354 ReleaseServices
-  - 1360 UnregisterServices
-  - 1385 ResolveRules
-  - 1401 OnDestroy
-  - 1407 DisposeSimulation
+  - 530 CreateCodex
+  - 551 CaptureCodex
+  - 560 StepCodex
+  - 568 CreateColonies
+  - 592 AddExtraColonies
+  - 616 ScoreColonySite
+  - 628 ApplyScenarioFood
+  - 635 AddColony
+  - 645 SaveBrain
+  - 648 LoadBrain
+  - 651 BrainModelName
+  - 653 ColonyModelName
+  - 656 SaveBestBrainAsync
+  - 666 LoadBrainAsync
+  - 704 ApplyLoadedBrain
+  - 720 Start
+  - 804 DelaySimulation
+  - 815 TickAgents
+  - 865 PromoteUrgent
+  - 915 CloseTickWindow
+  - 944 SweepSkills
+  - 959 SolveSkills
+  - 973 RunTickBatch
+  - 1033 BeginColonyBatches
+  - 1038 RunColonyDecisions
+  - 1043 RunFlocking
+  - 1061 TickColonies
+  - 1117 UpdatePack
+  - 1133 ChooseCaste
+  - 1171 Stimulus
+  - 1178 TickNests
+  - 1231 SetEntityVisible
+  - 1242 SetEntitiesVisible
+  - 1248 RebuildTickSnapshot
+  - 1279 UpdateVisibility
+  - 1308 UpdateVisibilityByCamera
+  - 1338 CreateNestViews
+  - 1349 DropCarriedObjects
+  - 1359 ReleaseServices
+  - 1365 UnregisterServices
+  - 1391 ResolveRules
+  - 1407 OnDestroy
+  - 1413 DisposeSimulation
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
@@ -328,7 +329,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs`
 
-- 12–826 class EntityModel
+- 12–824 class EntityModel
   - 32 Activate
   - 33 Deactivate
   - 48 AssignId
@@ -374,9 +375,9 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 659 RequestReproduce
   - 667 Configure
   - 745 Init
-  - 785 InterruptCommand
-  - 787 Dispose
-  - 810 DeepClean
+  - 783 InterruptCommand
+  - 785 Dispose
+  - 808 DeepClean
   - 14–14 enum FitnessEvent
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs`
@@ -469,36 +470,43 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
 
-- 9–736 class ColonyPopulation
-  - 56 RestoreLastId
-  - 61 HasFreeSlot
-  - 69 ColonyPopulation
-  - 105 StartPredatorClock
-  - 107 SpawnEntity
-  - 136 RegisterEntity
+- 9–743 class ColonyPopulation
+  - 63 RestoreLastId
+  - 68 HasFreeSlot
+  - 76 ColonyPopulation
+  - 112 StartPredatorClock
+  - 114 SpawnEntity
+  - 143 RegisterEntity
   - 220 SpawnChild
-  - 288 TryBirthTransfer
-  - 295 RejectBirth
-  - 301 RandomPosition
-  - 308 RaiseTickUrgent
-  - 310 HandleEntityDied
-  - 318 ProcessPendingDeaths
-  - 346 BroadcastDeath
-  - 388 FlushDeferredDisposals
-  - 398 DiscardEntities
-  - 409 RemoveEntitySwapBack
-  - 452 ElectLeader
-  - 469 HandleLeaderDeath
-  - 488 CheckExtinctions
-  - 508 PickFissionParent
-  - 524 PickDonor
-  - 542 ReseedColony
-  - 579 ReplaceColonyBrain
-  - 593 MoveFissionShare
-  - 618 TickTransplants
-  - 633 Transplant
-  - 659 MoveMember
-  - 705 TickPredators
+  - 246 BookBirth
+  - 263 SpawnChildOf
+  - 272 TryBirthTransfer
+  - 279 RejectBirth
+  - 285 RandomPosition
+  - 292 RaiseTickUrgent
+  - 294 HandleEntityDied
+  - 302 ProcessPendingDeaths
+  - 331 BroadcastDeath
+  - 370 FlushDeferredDisposals
+  - 380 DiscardEntities
+  - 391 RemoveEntitySwapBack
+  - 434 ElectLeader
+  - 451 HandleLeaderDeath
+  - 470 CheckExtinctions
+  - 490 PickFissionParent
+  - 506 PickDonor
+  - 524 ReseedColony
+  - 561 ReplaceColonyBrain
+  - 575 MoveFissionShare
+  - 600 TickTransplants
+  - 615 Transplant
+  - 641 MoveMember
+  - 648 JoinColony
+  - 657 QueueJoin
+  - 659 ProcessPendingJoins
+  - 668 Transfer
+  - 712 TickPredators
+  - 44–48 struct PendingJoin
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
 
@@ -636,7 +644,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
-- 11–644 class EntityModel
+- 11–637 class EntityModel
   - 24 IsAliveForTick
   - 27 SubmitDecision
   - 34 BeginCycle
@@ -644,13 +652,13 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 63 NoisyDirection
   - 70 UpdateDormancy
   - 87 RunCycleHead
-  - 177 RunCycleTail
-  - 529 ComputePlanHints
-  - 580 EndCycle
-  - 601 NotifyView
-  - 603 StartDecision
-  - 620 ComputeDangerLevel
-  - 633 ComputeBreedReadiness
+  - 172 RunCycleTail
+  - 522 ComputePlanHints
+  - 573 EndCycle
+  - 594 NotifyView
+  - 596 StartDecision
+  - 613 ComputeDangerLevel
+  - 626 ComputeBreedReadiness
 
 ## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
 
@@ -760,6 +768,50 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 556–561 class AtlasHandle
     - 559 AtlasHandle
     - 560 Dispose
+
+## `Assets/Tests/EditMode/PlayerLineageTests.cs`
+
+- 12–556 class PlayerLineageTests
+  - 16 SetUp
+  - 23 TearDown
+  - 26 SetRule
+  - 58 NewBody
+  - 69 BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot
+  - 85 BodyAndCreatureCoreShareTheAgingFormulas
+  - 103 ConsentNeedsCourtingAndEnergyAndCanBeSwitchedOff
+  - 117 TournamentOnlyPicksConsentingCandidatesAndReportsDecline
+  - 147 ConsentSwitchRestoresTheOldTournament
+  - 159 TournamentAllocatesNothing
+  - 171 DeclinedChoiceBecomesAnExplicitBirthFailure
+  - 182 ResidenceAtANestCompletesOnlyAfterTheRequiredStay
+  - 198 BodyWithoutAColonyJoinsTheNestItStaysAt
+  - 223 SickMarksUseTheSameThresholdsForEveryCreature
+  - 232 CourtingLastsTheRuleWindow
+  - 243 BodyJoinsTheTournamentLikeAnAgent
+  - 262 ReproductionCostsComeFromTheSameTuningAsAgents
+  - 273 HeirIsTheNearestDescendantAndTiesGoToTheYoungest
+  - 286 DescendantsAreFoundThroughTheLineage
+  - 303 BodyGenesRoundTripAndRejectBadData
+  - 322 FirstBodyGetsFreshFiniteGenesAndEveryBodyDiffers
+  - 334 ProfileKeepsTheBodyAndReadsOlderVersions
+  - 378 ProfileRefusesMalformedBodies
+  - 432 SharedCreatureRulesAllocateNothing
+  - 491 HumanMindTurnsControllerInputIntoADecision
+  - 507 ScriptedMindReplaysItsScriptAndThenIdles
+  - 523 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
+  - 32–56 class Fake
+    - 51 Fake
+  - 456–478 class Recorder
+    - 467 SendMove
+    - 475 RequestPlace
+    - 476 RequestPickUp
+    - 477 RequestCourt
+  - 480–489 class FakeController
+    - 484 GetMove
+    - 485 GetAim
+    - 486 MeetEnds
+    - 487 EnableView
+    - 488 DisableView
 
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs`
 

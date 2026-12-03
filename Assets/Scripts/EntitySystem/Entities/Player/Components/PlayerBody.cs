@@ -1,0 +1,148 @@
+using Unity.Mathematics;
+using UnityEngine;
+
+using TheRavine.EntityControl.Virology;
+
+namespace TheRavine.EntityControl
+{
+    public sealed class PlayerBody : IComponent, IBreeder
+    {
+        private GeneticParameters genes;
+        private StatsComponent stats;
+        private MortalityComponent mortality;
+        private VirologyComponent virology;
+        private PlayerSkillGraph skillGraph;
+        private EntityTuning baseTuning;
+        private NestResidence residence;
+        private double courtUntil;
+        private Vector3 position;
+
+        public FitnessComponent Fitness { get; private set; } = new();
+
+        public int EntityId { get; private set; }
+        public ColonyState Colony { get; private set; }
+        public float TimeAlive { get; private set; }
+        public float MaxAge { get; private set; } = float.MaxValue;
+        public float Senescence { get; private set; }
+        public uint MateLoci { get; private set; }
+        public float StoredTotal { get; private set; }
+        public int MateId { get; private set; }
+        public int ParentId { get; private set; }
+
+        public float AgeFraction => CreatureCore.AgeFraction(TimeAlive, MaxAge);
+        public GeneticParameters Genes => genes;
+        public ref GeneticParameters GenesRef => ref genes;
+        public bool IsWild => false;
+        public bool Accounted => false;
+        public bool IsAvailable => stats != null && !stats.IsDisposed && mortality != null && !mortality.IsDead;
+        public Vector3 Position => position;
+        public StatsComponent Stats => stats;
+        public VirologyComponent Virology => virology;
+        public ulong LineageId => virology != null ? virology.EndogenousLineage : 0UL;
+        public bool IsCourting => SimulationClock.TimeD < courtUntil;
+
+        public float SelectionFitness
+            => CreatureCore.SelectionFitness(Fitness.Evaluate(TimeAlive), Colony != null && !Colony.IsWild ? Colony.Score : 0f,
+                StoredTotal, in SimulationRules.Frame);
+
+        public float ReproduceEnergyCost => Express().ReproduceEnergyCost;
+        public float ReproduceHealthCost => Express().ReproduceHealthCost;
+        public float DetectionRadius => Express().DetectionRadius;
+
+        public void Configure(in GeneticParameters bodyGenes, float age, uint mateLoci, StatsComponent bodyStats,
+            MortalityComponent bodyMortality, VirologyComponent bodyVirology, SimulationRules rules)
+        {
+            genes = bodyGenes;
+            TimeAlive = math.max(age, 0f);
+            MateLoci = mateLoci;
+            stats = bodyStats;
+            mortality = bodyMortality;
+            virology = bodyVirology;
+            MaxAge = CreatureCore.MaxAge(in genes, rules.BaseMaxAge);
+            Senescence = CreatureCore.Senescence(AgeFraction, SimulationRules.Frame);
+            residence.Reset();
+            courtUntil = 0d;
+            Fitness = new FitnessComponent();
+        }
+
+        public void BindSkills(PlayerSkillGraph graph) => skillGraph = graph;
+
+        public void BindTuning(in EntityTuning tuning) => baseTuning = tuning;
+
+        public void AssignId(int id) => EntityId = id;
+
+        public void SetLineage(int parentId, int mateId, uint loci)
+        {
+            ParentId = parentId;
+            MateId = mateId;
+            MateLoci = loci;
+        }
+
+        public void SetPosition(Vector3 value) => position = value;
+
+        public void SetColony(ColonyState colony)
+        {
+            Colony = colony;
+            residence.Reset();
+        }
+
+        public void RecordStored(float amount) => StoredTotal += math.max(0f, amount);
+
+        public bool StepAge(float dt, in SimulationRules.RulesFrame r)
+        {
+            TimeAlive += dt;
+            Senescence = CreatureCore.Senescence(AgeFraction, in r);
+            return CreatureCore.CheckAgeDeath(TimeAlive, MaxAge, stats, mortality);
+        }
+
+        public float UpkeepMul(in SimulationRules.RulesFrame r) => CreatureCore.SenescenceUpkeepMul(Senescence, in r);
+
+        public float SpeedMul(in SimulationRules.RulesFrame r)
+            => math.max(CreatureCore.SenescenceSpeedMul(Senescence, in r), r.MinSpeedMul);
+
+        public float EatYield(FoodKind kind, in SimulationRules.RulesFrame r)
+            => CreatureCore.EatYield(in genes, kind, Senescence, in r);
+
+        public void NoteCourt(double now, in SimulationRules.RulesFrame r) => courtUntil = now + r.CourtHoldSeconds;
+
+        public void ClearCourt() => courtUntil = 0d;
+
+        public ColonyState StepResidence(ColonyRegistry colonies, float2 p, float dt, in SimulationRules.RulesFrame r)
+        {
+            if (Colony != null) return null;
+            return CreatureCore.StepResidence(ref residence, colonies, p, dt, in r, out ColonyState joined) ? joined : null;
+        }
+
+        public void MarkPresence(float2 p, float dt, in SimulationRules.RulesFrame r)
+        {
+            if (Colony != null && !Colony.IsWild) ColonyMarks.Presence(Colony.Nest, p, dt, false, in r);
+        }
+
+        public void MarkSickness(float2 p, float dt, in SimulationRules.RulesFrame r)
+        {
+            if (Colony == null || Colony.IsWild || virology == null) return;
+            virology.TryGetViralInputs(out float load, out _, out _);
+            if (ColonyMarks.IsSick(virology.Modifiers.Fever, load, in r)) ColonyMarks.Sickness(Colony.Nest, p, dt, in r);
+        }
+
+        public void MarkHazard(float2 p, float intensity, in SimulationRules.RulesFrame r)
+        {
+            if (Colony != null && !Colony.IsWild) ColonyMarks.Hazard(Colony.Nest, p, intensity, in r);
+        }
+
+        public void MarkHarm(float2 p, float amount, in SimulationRules.RulesFrame r)
+        {
+            if (Colony == null || Colony.IsWild || stats == null) return;
+            ColonyMarks.Harm(Colony.Nest, p, amount, stats.MaxHealth, Colony.Nest.Contains(p), in r);
+        }
+
+        private EntityTuning Express()
+        {
+            var role = CasteModifiers.For(Caste.Worker);
+            if (skillGraph != null) return EntityTuning.Express(in baseTuning, in genes, in role, in skillGraph.Modifiers);
+            return EntityTuning.Express(in baseTuning, in genes, in role);
+        }
+
+        public void Dispose() { }
+    }
+}

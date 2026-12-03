@@ -22,7 +22,7 @@ using TMPro;
 namespace TheRavine.EntityControl
 {
     [RequireComponent(typeof(Rigidbody))]
-    public partial class PlayerController : NetworkBehaviour
+    public partial class PlayerController : NetworkBehaviour, IBodyRequests
     {
         private const float SpawnHeightY = 200f;
         private const float JumpMaxChargeTime = 1f;
@@ -69,7 +69,6 @@ namespace TheRavine.EntityControl
         private bool IsOnTerrain => terrainResolver.IsGrounded;
         private Rigidbody playerRigidbody;
         private Vector2 movementDirection;
-        private float timeSinceLastSend;
         public float CurrentSpeed { get; private set; }
         private bool isAimMode;
         private bool canPlace = true;
@@ -114,6 +113,11 @@ namespace TheRavine.EntityControl
         private RateBudget moveBudget;
         private RateBudget craftBudget;
         private RateBudget skillBudget;
+        private RateBudget courtBudget;
+        private HumanMind humanMind;
+        private readonly DecisionExecutor bodyExecutor = new();
+        private Vector3 spawnOrigin;
+        [SerializeField] private float courtRate = 0.5f, courtBurst = 2f;
         private PlayerSkillGraph skillGraph;
         private float moveXpDistance;
         private double lastJumpTime;
@@ -295,6 +299,7 @@ namespace TheRavine.EntityControl
 
             if (IsServer)
             {
+                spawnOrigin = transform.position;
                 WorldState worldState = IsOwner ? worldRegistry.GetCurrentState() : null;
 
                 if (profileAuthenticated && profile != null && profile.HasBody)
@@ -371,7 +376,7 @@ namespace TheRavine.EntityControl
             jumpCharge.Cancel();
             ResetAim();
             SetZeroValues();
-            timeSinceLastSend = 0f;
+            bodyExecutor.Restart();
             if (IsSpawned && IsOwner) StopMoveServerRpc();
         }
 

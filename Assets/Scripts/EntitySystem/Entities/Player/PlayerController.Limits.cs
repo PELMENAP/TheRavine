@@ -41,6 +41,14 @@ namespace TheRavine.EntityControl
             return false;
         }
 
+        private bool TryConsumeCourt()
+        {
+            if (courtBudget.TryConsume(Time.unscaledTimeAsDouble, courtRate, courtBurst)) return true;
+
+            refusedEdits++;
+            return false;
+        }
+
         private bool TryConsumeCraft()
         {
             if (craftBudget.TryConsume(Time.unscaledTimeAsDouble, craftRate, craftBurst)) return true;
@@ -55,7 +63,7 @@ namespace TheRavine.EntityControl
 
             Vector3 velocity = playerRigidbody.linearVelocity;
             float skillScale = skillGraph != null ? skillGraph.Modifiers.Speed * math.max(skillGraph.Modifiers.RunSpeed, 1f) : 1f;
-            float maxSpeed = math.max(0f, movementComponent.BaseSpeed * sprintMultiplier * skillScale);
+            float maxSpeed = math.max(0f, movementComponent.BaseSpeed * sprintMultiplier * skillScale * AgeSpeedMul());
             float speedXZ = math.clamp(math.length(new float2(velocity.x, velocity.z)), 0f, maxSpeed);
             if (speedXZ <= 0f) return 0f;
 

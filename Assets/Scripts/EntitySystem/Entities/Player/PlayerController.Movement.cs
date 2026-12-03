@@ -119,27 +119,29 @@ namespace TheRavine.EntityControl
         {
             if (isAimMode || !IsOwner || inputSuspended) return;
 
-            Vector2 screenInput = currentController.GetMove();
-            float2 world = ViewOrientation.ToWorld(screenInput);
-            movementDirection = new Vector2(world.x, world.y);
+            humanMind ??= new HumanMind(currentController, ViewOrientation.ToWorld, IsSprintHeld);
+            humanMind.Bind(currentController);
+            if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Court);
+
+            Vector3 position = transform.position;
+            var senses = new CreatureSenses
+            {
+                Position = position,
+                HpFraction = stats != null && !stats.IsDisposed && stats.MaxHealth > 0f ? stats.Hp / stats.MaxHealth : 1f,
+                EnergyFraction = stats != null && !stats.IsDisposed && stats.MaxEnergy > 0f ? stats.En / stats.MaxEnergy : 1f,
+                Time = SimulationClock.TimeD,
+            };
+            CreatureDecision decision = humanMind.Decide(in senses);
+
+            movementDirection = new Vector2(decision.Move.x, decision.Move.y);
             float movementMagnitude = movementDirection.magnitude;
 
             CheckBust(movementMagnitude);
 
             float movementSpeed = Mathf.Clamp(movementMagnitude, 0f, 1f);
+            Vector2 screenInput = movementSpeed < movementMinimum ? Vector2.zero : currentController.GetMove();
 
-            if (movementSpeed < movementMinimum)
-            {
-                movementDirection = Vector2.zero;
-                screenInput = Vector2.zero;
-            }
-
-            timeSinceLastSend += Time.deltaTime;
-            if (timeSinceLastSend >= sendInterval)
-            {
-                MoveServerRpc(movementDirection.normalized, movementSpeed, IsSprintHeld());
-                timeSinceLastSend = 0f;
-            }
+            bodyExecutor.Execute(in decision, Time.deltaTime, sendInterval, movementMinimum, this);
 
             playerAnimator.Animate(screenInput, movementSpeed);
         }
@@ -197,7 +199,7 @@ namespace TheRavine.EntityControl
             }
 
             float targetSpeed = inputSpeed * movementComponent.BaseSpeed * skillSpeed * (sprinting ? sprintMultiplier * skillRun : 1f)
-                * MapGenerator.WaterModifier(aboveWater, rules.WaterSpeedMul);
+                * MapGenerator.WaterModifier(aboveWater, rules.WaterSpeedMul) * AgeSpeedMul();
             float terrainModifier = 1f;
 
             if (IsOnTerrain)

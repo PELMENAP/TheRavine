@@ -12,8 +12,11 @@ public sealed class PlayerPresence
     private Transform[]         _transforms = Array.Empty<Transform>();
     private StatsComponent[]    _stats      = Array.Empty<StatsComponent>();
     private VirologyComponent[] _virology   = Array.Empty<VirologyComponent>();
+    private PlayerBody[]        _bodies     = Array.Empty<PlayerBody>();
     private float2[]            _positions  = Array.Empty<float2>();
     private int _count;
+
+    public const int MaxBreeders = 16;
 
     public int Count => _count;
 
@@ -36,8 +39,9 @@ public sealed class PlayerPresence
                 _players[k]    = p;
                 _transforms[k] = p.GetEntityComponent<TransformComponent>()?.GetEntityTransform();
                 _stats[k]      = p.GetEntityComponent<StatsComponent>();
-                _virology[k]   = p.GetEntityComponent<VirologyComponent>();
             }
+            _virology[k] = p.GetEntityComponent<VirologyComponent>();
+            _bodies[k]   = p.GetEntityComponent<PlayerBody>();
 
             var t = _transforms[k];
             if (t == null) continue;
@@ -53,6 +57,7 @@ public sealed class PlayerPresence
             _transforms[i] = null;
             _stats[i]      = null;
             _virology[i]   = null;
+            _bodies[i]     = null;
         }
         _count = k;
     }
@@ -96,6 +101,19 @@ public sealed class PlayerPresence
         return true;
     }
 
+    public int FindBreeders(float2 from, float radius, IBreeder exclude, IBreeder[] result, int offset)
+    {
+        float r2 = radius * radius;
+        int written = offset;
+        for (int i = 0; i < _count && written < result.Length; i++)
+        {
+            var body = _bodies[i];
+            if (body == null || ReferenceEquals(body, exclude) || math.distancesq(from, _positions[i]) > r2) continue;
+            result[written++] = body;
+        }
+        return written;
+    }
+
     public StatsComponent StatsOf(Transform player)
     {
         for (int i = 0; i < _count; i++)
@@ -114,5 +132,6 @@ public sealed class PlayerPresence
         Array.Resize(ref _positions, cap);
         Array.Resize(ref _stats, cap);
         Array.Resize(ref _virology, cap);
+        Array.Resize(ref _bodies, cap);
     }
 }

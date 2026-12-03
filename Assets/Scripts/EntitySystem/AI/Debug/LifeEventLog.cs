@@ -54,7 +54,7 @@ public sealed class LifeEventLog : IDisposable
         || index == GeneticParameters.IdxMaxGradientNorm
         || index == GeneticParameters.IdxEntropyRegularization;
 
-    public void Birth(EntityModel child, EntityModel parent, EntityModel mate)
+    public void Birth(EntityModel child, IBreeder parent, IBreeder mate)
     {
         if (_writer == null || child == null || child.Colony == null) return;
 
@@ -74,13 +74,19 @@ public sealed class LifeEventLog : IDisposable
 
     public void Death(EntityModel model, DeathCause cause)
     {
-        if (_writer == null || model == null) return;
+        if (model == null) return;
+        Death(model.EntityId, model.Colony != null ? model.Colony.ColonyId : 0, cause, model.TimeAlive);
+    }
+
+    public void Death(int id, int colonyId, DeathCause cause, float age)
+    {
+        if (_writer == null) return;
 
         _row.Clear();
         _row.Append("death,").Append(((float)SimulationClock.TimeD).ToString("G6", Inv)).Append(',');
-        _row.Append(model.EntityId.ToString(Inv)).Append(",,,");
-        _row.Append(model.Colony != null ? model.Colony.ColonyId.ToString(Inv) : "").Append(',');
-        _row.Append(cause.ToString()).Append(',').Append(model.TimeAlive.ToString("G6", Inv));
+        _row.Append(id.ToString(Inv)).Append(",,,");
+        _row.Append(colonyId != 0 ? colonyId.ToString(Inv) : "").Append(',');
+        _row.Append(cause.ToString()).Append(',').Append(age.ToString("G6", Inv));
         Write();
     }
 

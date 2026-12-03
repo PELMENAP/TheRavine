@@ -262,6 +262,7 @@ public sealed partial class SimulationRules
         public readonly float NestEatPortion;
         public readonly float NestStorageNorm;
         public readonly float NestRadius;
+        public readonly float ColonyJoinSeconds;
         public readonly float NestExitRadiusMul;
         public readonly int NestMapSize;
         public readonly float NestMapCellSize;
@@ -468,6 +469,9 @@ public sealed partial class SimulationRules
         public readonly float CuriosityRarityWeight;
         public readonly float ExecGammaPerSecond;
         public readonly float CoordGammaPerSecond;
+        public readonly bool MateConsentEnabled;
+        public readonly float MateConsentMinEnergy;
+        public readonly float CourtHoldSeconds;
         public readonly float MinSpeedMul;
         public readonly float TimingMinSpeed;
         public readonly float DirectionMinDistance;
@@ -935,6 +939,7 @@ public sealed partial class SimulationRules
             NestEatPortion = r.nestEatPortion;
             NestStorageNorm = r.nestStorageNorm;
             NestRadius = r.nestRadius;
+            ColonyJoinSeconds = r.colonyJoinSeconds;
             NestExitRadiusMul = r.nestExitRadiusMul;
             NestMapSize = r.nestMapSize;
             NestMapCellSize = r.nestMapCellSize;
@@ -1141,6 +1146,9 @@ public sealed partial class SimulationRules
             CuriosityRarityWeight = r.curiosityRarityWeight;
             ExecGammaPerSecond = r.execGammaPerSecond;
             CoordGammaPerSecond = r.coordGammaPerSecond;
+            MateConsentEnabled = r.mateConsentEnabled;
+            MateConsentMinEnergy = r.mateConsentMinEnergy;
+            CourtHoldSeconds = r.courtHoldSeconds;
             MinSpeedMul = r.minSpeedMul;
             TimingMinSpeed = r.timingMinSpeed;
             DirectionMinDistance = r.directionMinDistance;

@@ -86,6 +86,62 @@ public static class CreatureCore
     public static float ImmuneUpkeepMul(in GeneticParameters genes, SimulationRules r)
         => 1f + genes.ImmuneInvestment * r.ImmuneUpkeep;
 
+    public static float MaxAge(in GeneticParameters genes, float baseMaxAge) => baseMaxAge * genes.MaxAgeMul;
+
+    public static float AgeFraction(float age, float maxAge) => age / math.max(maxAge, 1f);
+
+    public static float Senescence(float ageFraction, in SimulationRules.RulesFrame r)
+    {
+        float onset = math.saturate(r.SenescenceOnset);
+        return math.saturate((ageFraction - onset) / math.max(1f - onset, 1e-3f));
+    }
+
+    public static float SenescenceUpkeepMul(float senescence, in SimulationRules.RulesFrame r)
+        => 1f + r.SenescenceUpkeep * senescence;
+
+    public static float SenescenceDigestMul(float senescence, in SimulationRules.RulesFrame r)
+        => 1f - r.SenescenceDigestLoss * senescence;
+
+    public static float SenescenceSpeedMul(float senescence, in SimulationRules.RulesFrame r)
+        => 1f - r.SenescenceSpeedLoss * senescence;
+
+    public static float EatYield(in GeneticParameters genes, FoodKind kind, float senescence, in SimulationRules.RulesFrame r)
+    {
+        float g = genes.DietCarnivory;
+        float diet = kind == FoodKind.Meat ? math.lerp(r.DietMeatFloor, 1f, g) : math.lerp(1f, r.DietPlantFloor, g);
+        return diet * SenescenceDigestMul(senescence, in r);
+    }
+
+    public static bool CheckAgeDeath(float age, float maxAge, StatsComponent stats, MortalityComponent mortality)
+    {
+        if (age < maxAge) return false;
+        mortality.NoteHarm(DeathCause.Age, 0f);
+        stats.Hp = 0f;
+        return true;
+    }
+
+    public static bool AcceptsMate(bool courting, float energyFraction, in SimulationRules.RulesFrame r)
+        => !r.MateConsentEnabled || (courting && energyFraction > r.MateConsentMinEnergy);
+
+    public static float EnergyFraction(StatsComponent stats)
+        => stats != null && !stats.IsDisposed && stats.MaxEnergy > 0f ? math.saturate(stats.En / stats.MaxEnergy) : 0f;
+
+    public static float SelectionFitness(float personal, float colonyScore, float stored, in SimulationRules.RulesFrame r)
+        => r.FitnessPersonalWeight * personal + r.FitnessColonyWeight * (colonyScore + stored / math.max(r.NestStorageNorm, 1e-3f));
+
+    public static bool StepResidence(ref NestResidence residence, ColonyRegistry colonies, float2 p, float dt,
+        in SimulationRules.RulesFrame r, out ColonyState joined)
+    {
+        joined = colonies != null ? colonies.NestAt(p) : null;
+        if (!residence.Step(joined != null ? joined.ColonyId : 0, dt, r.ColonyJoinSeconds))
+        {
+            joined = null;
+            return false;
+        }
+        residence.Reset();
+        return true;
+    }
+
     public static VirologyComponent CreateVirology(in GeneticParameters genes, VirologyComponent parent, SimulationRules r)
     {
         var virology = new VirologyComponent();

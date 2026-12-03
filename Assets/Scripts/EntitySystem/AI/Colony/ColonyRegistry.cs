@@ -69,6 +69,12 @@ public sealed class ColonyRegistry : IDisposable
         return best;
     }
 
+    public ColonyState NestAt(float2 p)
+    {
+        var colony = Nearest(p);
+        return colony != null && colony.Nest.Contains(p) ? colony : null;
+    }
+
     public void RefreshViews() => RebuildViews();
 
     private void RebuildViews()

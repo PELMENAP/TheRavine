@@ -16,14 +16,16 @@ namespace TheRavine.Base
     {
         public const int TokenBytes = 32;
         private const int Magic = 0x46505256;
-        private const int Version = 4;
+        private const int Version = 5;
+        public const int MaxGenes = 256;
+        private const float MaxGeneMagnitude = 1e6f;
         private const int MaxSkills = 64;
         private const int SkillGenes = 6;
         private const int SkillForest = 4;
         private const int MaxSkillBridges = 15;
         public const int MaxSlots = 256;
         public const int MaxIdBytes = 256;
-        private const long MaxFileBytes = 2048L + MaxSlots * (MaxIdBytes + 13L);
+        private const long MaxFileBytes = 2048L + MaxSlots * (MaxIdBytes + 13L) + MaxGenes * 4L + 64L;
         private static readonly UTF8Encoding TextEncoding = new(false, true);
         private string _directory;
 
@@ -125,6 +127,7 @@ namespace TheRavine.Base
                 }
                 WriteSkills(writer, profile.Skills);
                 writer.Write(profile.HasInventoryLayout);
+                WriteBody(writer, profile.Body);
             });
         }
 
@@ -167,6 +170,7 @@ namespace TheRavine.Base
                 }
                 if (version >= 2 && !TryReadSkills(reader, out loaded.Skills)) return false;
                 if (version >= 4) loaded.HasInventoryLayout = reader.ReadBoolean();
+                if (version >= 5 && !TryReadBody(reader, out loaded.Body)) return false;
                 if (reader.BaseStream.Position != reader.BaseStream.Length || !Valid(loaded)) return false;
                 profile = loaded;
                 return true;
@@ -175,6 +179,49 @@ namespace TheRavine.Base
             {
                 return false;
             }
+        }
+
+        private static void WriteBody(BinaryWriter writer, PlayerBodySave body)
+        {
+            writer.Write(body != null);
+            if (body == null) return;
+            writer.Write(body.Genes.Length);
+            foreach (float gene in body.Genes) writer.Write(gene);
+            writer.Write(body.Age);
+            writer.Write(body.MateLoci);
+            writer.Write(body.BodyId);
+            writer.Write(body.ParentId);
+            writer.Write(body.MateId);
+            writer.Write(body.ColonyId);
+        }
+
+        private static bool TryReadBody(BinaryReader reader, out PlayerBodySave body)
+        {
+            body = null;
+            if (!reader.ReadBoolean()) return true;
+            int count = reader.ReadInt32();
+            if (count <= 0 || count > MaxGenes || reader.BaseStream.Length - reader.BaseStream.Position < count * 4L + 24L) return false;
+            var value = new PlayerBodySave { Genes = new float[count] };
+            for (int i = 0; i < count; i++) value.Genes[i] = reader.ReadSingle();
+            value.Age = reader.ReadSingle();
+            value.MateLoci = reader.ReadUInt32();
+            value.BodyId = reader.ReadInt32();
+            value.ParentId = reader.ReadInt32();
+            value.MateId = reader.ReadInt32();
+            value.ColonyId = reader.ReadInt32();
+            if (!ValidBody(value)) return false;
+            body = value;
+            return true;
+        }
+
+        private static bool ValidBody(PlayerBodySave body)
+        {
+            if (body == null) return true;
+            if (body.Genes == null || body.Genes.Length == 0 || body.Genes.Length > MaxGenes || !math.isfinite(body.Age) || body.Age < 0f ||
+                body.BodyId < 0 || body.ParentId < 0 || body.MateId < 0 || body.ColonyId < 0) return false;
+            foreach (float gene in body.Genes)
+                if (!math.isfinite(gene) || math.abs(gene) > MaxGeneMagnitude) return false;
+            return true;
         }
 
         private static void WriteSkills(BinaryWriter writer, PlayerSkillSave skills)
@@ -262,7 +309,7 @@ namespace TheRavine.Base
                 profile.Inventory == null || profile.Inventory.Length > MaxSlots ||
                 !math.isfinite(profile.Position.x) || !math.isfinite(profile.Position.y) || !math.isfinite(profile.Position.z) ||
                 !math.isfinite(profile.Health) || !math.isfinite(profile.Energy) || profile.Health < 0f || profile.Energy < 0f ||
-                !ValidSkills(profile.Skills)) return false;
+                !ValidSkills(profile.Skills) || !ValidBody(profile.Body)) return false;
             try
             {
                 foreach (SerializableInventorySlot slot in profile.Inventory)

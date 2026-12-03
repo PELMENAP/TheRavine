@@ -9,6 +9,11 @@ namespace TheRavine.Inventory
         IInventoryItemInfo FindItem(string id);
     }
 
+    public interface IInventoryDrain
+    {
+        SerializableInventorySlot[] DrainAll();
+    }
+
     public class InventoryModel
     {
         public int Capacity { get; set; }

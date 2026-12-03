@@ -13,7 +13,7 @@ using TheRavine.Events;
 
 namespace TheRavine.Inventory
 {
-    public class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules
+    public class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules, IInventoryDrain
     {
         [SerializeField] private UIInventorySlot[] activeCells;
         [SerializeField] private RectTransform cell;
@@ -97,6 +97,7 @@ namespace TheRavine.Inventory
             ServiceLocator.Register(eventDrivenInventoryProxy);
             ServiceLocator.Register<IPlacementSource>(this);
             ServiceLocator.Register<IInventoryLayoutRules>(this);
+            ServiceLocator.Register<IInventoryDrain>(this);
 
             infoManager = new InfoManager(dataItems);
             uiSlots = slotList.ToArray();
@@ -394,6 +395,14 @@ namespace TheRavine.Inventory
             }
         }
 
+        public SerializableInventorySlot[] DrainAll()
+        {
+            if (tester == null) return Array.Empty<SerializableInventorySlot>();
+            var items = tester.Serialize();
+            tester.SetDataFromSerializableList(Array.Empty<SerializableInventorySlot>());
+            return items;
+        }
+
         public void BreakUp(ISetAble.Callback callback)
         {
             ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
@@ -404,6 +413,7 @@ namespace TheRavine.Inventory
 
             ServiceLocator.Services.Unregister<IPlacementSource>(this);
             ServiceLocator.Services.Unregister<IInventoryLayoutRules>(this);
+            ServiceLocator.Services.Unregister<IInventoryDrain>(this);
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce -= OnInventoryStateChanged;
             eventDrivenInventoryProxy.Dispose();
 

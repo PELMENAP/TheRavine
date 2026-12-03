@@ -98,12 +98,7 @@ public partial class EntityModel
         TimeAlive += dt;
         SyncCount();
         UpdateSenescence(in rules);
-        if (TimeAlive >= MaxAge)
-        {
-            Mortality.NoteHarm(DeathCause.Age, 0f);
-            Stats.Hp = 0f;
-            return false;
-        }
+        if (CreatureCore.CheckAgeDeath(TimeAlive, MaxAge, Stats, Mortality)) return false;
         UpdateHeading();
         float stressTau = IsAtNest ? rules.StressTau / math.max(rules.StressNestRecoveryMul, 1f) : rules.StressTau;
         float stressBefore = Stress;
@@ -224,10 +219,8 @@ public partial class EntityModel
         var nest = Nest;
         IsAtNest = ComputeAtHome(nest, in self, in rules);
         if (nest != null && _foodValid) nest.Mark(ColonyChannel.Food, foodPos, rules.NestFoodMark * dt);
-        if (nest != null && !IsWild)
-            nest.MarkPair(self,
-                ColonyChannel.Explored, rules.ExploredMark * dt * (Caste == Caste.Scout ? rules.ScoutExploredMul : 1f),
-                ColonyChannel.Territory, rules.TerritoryMark * dt);
+        if (nest != null && !IsWild) ColonyMarks.Presence(nest, self, dt, Caste == Caste.Scout, in rules);
+        if (IsWild) StepColonyJoin(dt, in self, in rules);
         SampleTrail(in self, nowD, in rules);
         StatsComponent    playerStats    = null;
         VirologyComponent playerVirology = null;
@@ -325,8 +318,8 @@ public partial class EntityModel
             WinterApproach    = _winterApproach,
         };
         Virology.TryGetViralInputs(out frame.ViralLoad, out frame.ViralSegments, out frame.ViralNet);
-        _sick = mods.Fever >= rules.SickFeverThreshold || frame.ViralLoad >= rules.SickLoadThreshold;
-        if (_sick && nest != null) nest.Mark(ColonyChannel.Sickness, self, rules.SickMark * dt);
+        _sick = ColonyMarks.IsSick(mods.Fever, frame.ViralLoad, in rules);
+        if (_sick) ColonyMarks.Sickness(nest, self, dt, in rules);
         UpdateHormones(dt, in rules);
 
         LastInput = Vectorizer.Vectorize(in frame, _actionTimes, in _lastTerrain);

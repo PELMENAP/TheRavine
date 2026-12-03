@@ -14,10 +14,10 @@ public partial class EntityModel
     {
         var nest = Nest;
         if (nest == null || _trail == null) return;
-        float amount = SimulationRules.Frame.TrailDeposit;
+        ref readonly var r = ref SimulationRules.Frame;
         int cap = _trail.Length;
         for (int i = 0; i < _trailCount; i++)
-            nest.Mark(ColonyChannel.Trail, _trail[(_trailHead - 1 - i + cap) % cap], amount);
+            ColonyMarks.Trail(nest, _trail[(_trailHead - 1 - i + cap) % cap], in r);
         _trailCount = 0;
     }
 
