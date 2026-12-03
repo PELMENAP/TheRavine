@@ -111,7 +111,7 @@ namespace TheRavine.Generator
             _count = 0;
             Season = null;
             Shader.SetGlobalFloat(SeasonId, 0f);
-            Shader.SetGlobalFloat(WinterApproachId, 0f);
+            Shader.SetGlobalFloat(WinterTintId, 0f);
             _camera = null;
         }
     }
