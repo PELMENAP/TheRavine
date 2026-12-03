@@ -7,6 +7,7 @@ TEXTURE2D(_CloudNoise);
 SAMPLER(sampler_CloudNoise);
 
 static const float CloudNoiseCells = 16.0;
+float4 _CloudShape;
 
 float2 CloudMipFilter(float2 worldXZ, float minimumLod)
 {
@@ -62,10 +63,9 @@ float2 CloudWarpedPosition(float2 xz, float2 drift, float layer, float2 filter)
     return p + warp * 550.0;
 }
 
-float CloudMass(float2 g, float cover)
+float CloudMass(float2 g, float presence, float radiusScale, float2 radiusRange)
 {
     float2 baseCell = floor(g);
-    float radiusScale = lerp(0.8, 1.6, cover);
     float mass = -1.0;
     for (int y = -1; y <= 1; y++)
     {
@@ -76,9 +76,9 @@ float CloudMass(float2 g, float cover)
             uint h2 = WeatherHashU(h + 0x9E3779B9U);
             float3 r = float3(h & 1023U, (h >> 10) & 1023U, (h >> 20) & 1023U) * (1.0 / 1023.0);
             float size = (h2 & 1023U) * (1.0 / 1023.0);
-            float present = step(r.z, cover);
+            float present = step(r.z, presence);
             float2 center = id + 0.2 + 0.6 * r.xy;
-            float radius = lerp(0.22, 0.5, size) * radiusScale;
+            float radius = lerp(radiusRange.x, radiusRange.y, size) * radiusScale;
             float m = lerp(-1.0, 1.0 - length(g - center) / radius, present);
             mass = max(mass, m);
         }
@@ -109,8 +109,13 @@ float CloudDensity(float2 p, float detail, float cover, float layer, float2 filt
         float cellSize = lerp(4200.0, 6800.0, layer);
         float2 g = CloudRotate(CloudRotate(p)) * (1.0 / cellSize) + float2(layer * 17.3, 4.1);
         float roughness = lerp(0.9, 0.4, clump);
-        float mass = CloudMass(g, cover) + (fine - 0.5) * roughness;
-        density = smoothstep(0.0, softness * 2.0 + 0.02, mass) * saturate(cover * 1.25);
+        float size = _CloudShape.x > 0.05 ? _CloudShape.x : 1.0;
+        float mass = CloudMass(g, cover, lerp(0.8, 1.6, cover) * size, float2(0.22, 0.5));
+        float2 wispGrid = CloudRotate(p) * (1.0 / (cellSize * 0.3)) + float2(31.7 + layer * 9.1, 12.9);
+        float wisp = CloudMass(wispGrid, _CloudShape.y * 0.55, lerp(0.7, 1.1, cover), float2(0.16, 0.34));
+        mass = max(mass, wisp);
+        mass += (fine - 0.5) * roughness;
+        density = smoothstep(0.0, softness * 3.0 + 0.05, mass) * saturate(cover * 1.25);
     }
 
     float stormCore = smoothstep(0.12, 0.7, stormCover) * lerp(0.55, 1.0, n);

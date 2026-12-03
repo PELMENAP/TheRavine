@@ -49,6 +49,10 @@ namespace TheRavine.Generator
         public float cirrusCloudPlaneY = 4000f;
         [Range(0f, 1f)] public float fairWeatherCover = 0.46f;
         [Range(0f, 1f)] public float cloudClumping = 0.85f;
+        [Tooltip("Size of the two lower cloud layers; 1 is the old size.")]
+        [Range(0.3f, 1.5f)] public float cloudSize = 0.75f;
+        [Tooltip("Share of small separate wisps between the large clouds of the two lower layers.")]
+        [Range(0f, 1f)] public float cloudWisps = 0.35f;
 
         [Header("Ground")]
         [Min(0f)] public float virgaStrength = 0.8f;

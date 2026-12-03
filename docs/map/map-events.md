@@ -107,7 +107,7 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 - Fair Weather Cover controls background coverage. Cloud Clumping favors broad shapes on the two lower layers. The upper cirrus layer uses the original long curved strands.
 - The cloud quads are drawn at the far depth (no depth output), so they show only over sky; their queue is before the backdrop, water and rain.
 - Noise comes from one tileable `R8` texture `_CloudNoise` (`CloudNoise.Create`), shared density code is `Assets/Shaders/Effects/CloudDensity.hlsl`.
-- Low layers are jittered cells (`CloudMass`): a cell holds one cloud or none, cover sets the share and size; noise only roughens edges.
+- Low layers are jittered cells (`CloudMass`): a cell holds one cloud or none; `cloudSize` and `cloudWisps` (`WeatherRules`, global `_CloudShape`) set size and small wisps.
 - The cloud weather window fades over a fifth of its side (`WeatherCloudWindowWeight`), so storm cores are not cut.
 - The two lower layers get volume from the sun-side taps: Beer absorption, powder, silver rim, dark thick cores and one view-parallax tap.
 - Rain and Shaft share a shader. An empty Shaft field uses Rain as its source. The Editor refreshes render copies during Play Mode.
