@@ -40,6 +40,10 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
   leader cleared, caste bucket and member slot moved, `EntityModel.Rebind` (interrupts plan and command, sets `Colony` and `Nest`), `SpeechBus.SetColony`,
   skill block reset against the new colony graph, grid marked stale, position near the new nest.
   The brain binding is separate: `BrainComponent` holds its own brain reference, so an agent can live in colony B and decide with the brain of colony A.
+- Joining by residence: `CreatureCore.StepResidence` accumulates `NestResidence` seconds while a creature stays inside a civil nest radius; at `colonyJoinSeconds` it is a join.
+  A wild agent queues `EntityModel.OnJoinColony`; `ColonyPopulation.ProcessPendingJoins` (tick window close) runs `JoinColony` (free slot, `Transfer`, worker caste).
+  A player body takes the same call from `PlayerEntity` and is accepted when `HasFreeSlot` holds; it is not a member slot of the colony.
+- `ColonyMarks`: the one writer of presence, sickness, hazard, harm and trail marks into `NestState`, used by `EntityModel` and `PlayerBody`.
 - Migration votes require dry ground within the configured distance band. The final site must be dry and within one nest radius of the agent committing the move.
 - Colony genome (`ColonyGenome` in `Assets/Scripts/EntitySystem/AI/Colony/ColonyGenome.cs`):
   `BaseLearningRate`, `MaxGradientNorm`, `EntropyRegularization`, the genes that only the shared training reads (`DelayedPerceptron.EnqueueTraining`).

@@ -134,9 +134,7 @@ public partial class EntityModel
 
         var nest = Nest;
         if (nest == null) return;
-        float norm = amount / Stats.MaxHealth;
-        nest.Mark(ColonyChannel.Danger, Position2D, norm * r.NestDangerMark);
-        if (IsAtNest) nest.RaiseAlarm(norm * r.AlarmFromDamage);
+        ColonyMarks.Harm(nest, Position2D, amount, Stats.MaxHealth, IsAtNest, in r);
 
         double now = SimulationClock.TimeD;
         if (now - _lastAlarmCry < r.AlarmCryCooldown || IsDisposed || Stats.Hp <= 0f) return;
@@ -158,7 +156,7 @@ public partial class EntityModel
         AddStress(r.FireStress * intensity);
         float2 here = Position2D;
         Points?.MarkNegative(here, r.NegativePoiHit * intensity);
-        Nest?.Mark(ColonyChannel.Danger, here, r.FireDangerMark * intensity);
+        ColonyMarks.Hazard(Nest, here, intensity, in r);
         MarkTickDue();
     }
 

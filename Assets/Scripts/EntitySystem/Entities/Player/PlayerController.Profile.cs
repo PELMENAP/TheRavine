@@ -60,6 +60,7 @@ namespace TheRavine.EntityControl
                 LocalPlayerProfile.CompleteMigration(profileWorldId, registry.GetCurrentState().legacyProfileWorldId);
                 if (playerEntity is PlayerEntity player)
                 {
+                    if (!player.RestoreProfileBody(profile.Body)) return false;
                     if (!player.RestoreProfileSkills(profile.Skills)) return false;
                     if (profile.HasBody) player.RestoreProfileVitals(profile.Health, profile.Energy);
                 }
@@ -250,7 +251,7 @@ namespace TheRavine.EntityControl
                             allowedCraftAmount = profile.Inventory[i].amount;
                         }
             }
-            if (playerEntity is PlayerEntity player && !player.RestoreProfileSkills(profile.Skills))
+            if (playerEntity is PlayerEntity player && (!player.RestoreProfileBody(profile.Body) || !player.RestoreProfileSkills(profile.Skills)))
             {
                 NetworkManager.DisconnectClient(OwnerClientId);
                 return;
@@ -333,6 +334,7 @@ namespace TheRavine.EntityControl
                 profile.Energy = math.max(0f, stats.En);
                 profile.HasBody = true;
                 profile.Skills = (playerEntity as PlayerEntity)?.CaptureProfileSkills();
+                profile.Body = (playerEntity as PlayerEntity)?.CaptureProfileBody();
             }
             if (!IsOwner)
             {

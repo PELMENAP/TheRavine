@@ -23,5 +23,6 @@ namespace TheRavine.Base
         public PlayerSkillSave Skills;
         public SerializableInventorySlot[] Inventory = Array.Empty<SerializableInventorySlot>();
         public bool HasInventoryLayout;
+        public PlayerBodySave Body;
     }
 }

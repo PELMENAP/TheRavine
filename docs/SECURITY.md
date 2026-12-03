@@ -187,13 +187,15 @@ Every RPC of the project is in this table. A new RPC is added here in the same c
 | `PlayerController.UpdateClientPositionClientRpc` | server → clients | — | `sendInterval`, skipped when unchanged | all |
 | `PlayerController.SkillTopologyClientRpc` | server → owner | — | sent when `PlayerSkillGraph.StateVersion` changes; resent on a sync request | owner |
 | `PlayerController.SkillLevelsClientRpc` | server → owner | — | every `SkillReplicateInterval`, skipped when the 16-bit levels did not change | owner |
+| `PlayerController.CourtServerRpc` | — (the act `Court` of the player's mind) | authenticated owner; body alive and in a civil colony; no court window open; then `ColonyPopulation.SpawnChild` runs the agent birth rule with the player body as parent (costs, reserves, consent, incompatibility, loci) | `courtRate` / `courtBurst`; one court window of `courtHoldSeconds` per accepted request | birth log and colony stats; no reply |
+| `PlayerController.BodyChangedClientRpc` | server → owner; no value | owner only; the server already dropped the inventory and moved the body; the owner empties its local inventory view | once per death of the body | owner |
 | `PlayerController.PlaceResultClientRpc` | server → client | — | one per request | owner |
 | `PlayerController.PickUpResultClientRpc` | server → client | — | one per request | owner |
 | `PlayerController.ProfileHelloClientRpc` | server → owner; persistent world UUID, optional legacy world name, and random challenge | bounded fixed strings, validated UUID and legacy name, and challenge | once per profile handshake | owner |
 | `PlayerController.ProfileAuthServerRpc` | empty id and proof for a new profile | ownership; one-time expiring challenge; nonempty ids refused | one per connection | owner response or disconnect |
 | `PlayerController.ProfileIssuedClientRpc` | server → owner; new id and token | owner saves credentials for the named world | once for a new profile | owner |
 | `PlayerController.ProfileReceiptServerRpc` | credential saved | ownership; pending issuance required | once per issuance | owner state |
-| `PlayerController.ProfilePositionClientRpc` | server → owner; restored position | finite position | once per restore | owner |
+| `PlayerController.ProfilePositionClientRpc` | server → owner; restored or new-body position | finite position | once per restore and once per change of body | owner |
 | `PlayerController.ProfileInventoryBeginClientRpc` | server → owner; slot count | bounded slot count | once per restore | owner |
 | `PlayerController.ProfileInventorySlotClientRpc` | server → owner; slot and item | index, amount, fixed string, duplicate checks | once per slot | owner |
 | `PlayerModelView.NotifyCameraCreatedClientRpc` | server → clients | — | one per camera | all |

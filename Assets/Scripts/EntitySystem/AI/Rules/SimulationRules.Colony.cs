@@ -195,6 +195,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float nestEatPortion = 15f;
     [SerializeField, FrameField] private float nestStorageNorm = 200f;
     [SerializeField, FrameField] private float nestRadius = 8f;
+    [SerializeField, FrameField] private float colonyJoinSeconds = 60f;
     [SerializeField, FrameField] private float nestExitRadiusMul = 1.25f;
     [SerializeField, FrameField] private int nestMapSize = 64;
     [SerializeField, FrameField] private float nestMapCellSize = 4f;
@@ -406,6 +407,7 @@ public sealed partial class SimulationRules
     public float NestEatPortion => nestEatPortion;
     public float NestStorageNorm => nestStorageNorm;
     public float NestRadius => nestRadius;
+    public float ColonyJoinSeconds => colonyJoinSeconds;
     public float NestExitRadiusMul => nestExitRadiusMul;
     public int NestMapSize => nestMapSize;
     public float NestMapCellSize => nestMapCellSize;
