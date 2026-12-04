@@ -51,6 +51,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 - An item with no own file is described from its groups under the name and number of its index entry; an item in neither place falls back to `info.description`.
 - Types in `Assets/Scripts/ScriptableData/Item/Description/Lore/`: `ItemLore` (`ItemNames`, `Facet`, `WrongBelief`, `Impression`), `KnowledgeLevel`, `LoreVocabulary`.
 - `ItemLoreValidator` checks mechanics only (shape, counts, banned words); style and truth are read by a human.
+- Authoring prompts for the AI that writes lore files: `docs/lore_authoring/` (LORE_1 system prompt, LORE_2 item and group request forms, LORE_3 repair prompt).
 - `ResourcesLoreSource` is the only `IItemLoreSource`; an item id that is not letters, digits, `_` or `-` is refused before it becomes a path.
 - `ExpertiseKnowledgeSource` maps the expertise tier and the facet rank (by salience) to a `KnowledgeLevel`; an empty level steps down to the next.
 - `ItemDescriptionRules` holds the thresholds (0.8 / 0.5 / 0.2 for expertise and for doubt), `maxFacets`, `cacheSize` and the English connector texts.

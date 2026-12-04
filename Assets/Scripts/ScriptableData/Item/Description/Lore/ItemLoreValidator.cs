@@ -11,7 +11,7 @@ namespace TheRavine.Lore
         public const int MinVariants = 4;
         public const int MaxVariants = 6;
 
-        // Must mirror the "Not in the Hollow" line of LORE_1_system_prompt.md.
+        // Must mirror the "Not in the Hollow" line of docs/lore_authoring/LORE_1_system_prompt.md.
         public static readonly string[] ForbiddenWorldWords =
         {
             "river", "swamp", "autumn", "willow", "briar", "snake", "leather", "blade", "snare", "scout", "insect", "sap"
