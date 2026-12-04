@@ -293,7 +293,7 @@ namespace TheRavine.Lore
                 if (c == '<' || c == '>' || c == '{' || c == '}' || c == '[' || c == ']') forbiddenChar = true;
                 else if (char.IsDigit(c)) digit = true;
                 else if (IsQuote(c)) quote = true;
-                else if (c == '\n' || c == '\r' || c == ' ' || c == ' ') lineBreak = true;
+                else if (c == '\n' || c == '\r' || c == '\u2028' || c == '\u2029') lineBreak = true;
             }
             if (forbiddenChar) ctx.Error(facetId, level, phrase, "contains a forbidden character (< > { } [ ])");
             if (digit) ctx.Error(facetId, level, phrase, "contains a digit");
@@ -438,7 +438,7 @@ namespace TheRavine.Lore
 
         private static bool IsQuote(char c)
         {
-            return c == '"' || c == '“' || c == '”' || c == '„' || c == '«' || c == '»' || c == '`';
+            return c == '"' || c == '\u201C' || c == '\u201D' || c == '\u201E' || c == '\u00AB' || c == '\u00BB' || c == '`';
         }
     }
 }
