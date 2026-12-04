@@ -55,6 +55,22 @@ namespace TheRavine.Lore
         public Impression[] impressions;
     }
 
+    [Serializable]
+    public class LoreIndexEntry
+    {
+        public string itemId;
+        public string name;
+        public string number;
+        public string species;
+        public string genus;
+    }
+
+    [Serializable]
+    public class LoreIndex
+    {
+        public LoreIndexEntry[] items;
+    }
+
     public static class LoreVocabulary
     {
         public const string Hungry = "hungry";

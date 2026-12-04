@@ -20,7 +20,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Timer` | 4 | 271 |
 | `Assets/Scripts/Core/Utilities` | 11 | 1942 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 23 | 2935 |
+| `Assets/Scripts/Editor` | 23 | 3129 |
 | `Assets/Scripts/EntitySystem` | 8 | 1022 |
 | `Assets/Scripts/EntitySystem/AI` | 12 | 2717 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
@@ -108,7 +108,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/SFX/UISounds` | 3 | 145 |
 | `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 107 |
-| `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1183 |
+| `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
 | `Assets/Scripts/Terminal` | 10 | 1046 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 7 | 736 |
 | `Assets/Scripts/Terminal/Rive` | 5 | 825 |
@@ -119,7 +119,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Inventory` | 8 | 1425 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 104 | 20122 |
+| `Assets/Tests/EditMode` | 104 | 20448 |
 
 ## Assemblies
 
@@ -338,7 +338,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IStatePatternComponent | interface | `Assets/Scripts/EntitySystem/StatePatternComponent.cs` | 6 |
 | ItemContext | struct | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/Contexts.cs` | 22 |
 | ItemLore | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 49 |
-| ItemLoreValidatorTests | class | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 547 |
+| ItemLoreValidatorTests | class | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 562 |
 | ItemNames | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 15 |
 | ITickable | interface | `Assets/Scripts/GameSceneManagerSystem/States/IState.cs` | 9 |
 | ITransformComponent | interface | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/TransformComponent.cs` | 2 |
@@ -358,7 +358,9 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | LiteralNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 17 |
 | LocalProfileStatus | enum | `Assets/Scripts/Core/Settings/WorldData/LocalPlayerProfile.cs` | 15 |
 | LogNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 95 |
-| LoreVocabulary | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 58 |
+| LoreIndex | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 68 |
+| LoreIndexEntry | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 58 |
+| LoreVocabulary | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 74 |
 | LSTMMemory | class | `Assets/Scripts/EntitySystem/AI/LSTM/LSTMMemoryStorage.cs` | 5 |
 | LtcMode | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/LtcNeuron.cs` | 4 |
 | MenuSection | enum | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs` | 11 |
@@ -428,7 +430,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ReliefFromHeightJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 627 |
 | ReservoirItem | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 27 |
 | ReservoirJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 103 |
-| ResourcesLoreSource | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | 13 |
+| ResourcesLoreSource | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | 15 |
 | Result | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 89 |
 | ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 69 |
 | RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 208 |

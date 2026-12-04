@@ -6,10 +6,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
+| `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1454 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1335 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1252 |
-| `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1209 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 824 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
@@ -23,10 +23,68 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 621 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 556 |
+| `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
+
+## `Assets/Tests/EditMode/ItemDescriberTests.cs`
+
+- 9–560 class ItemDescriberTests
+  - 17 SetUp
+  - 24 MakeFacet
+  - 43 MakeLore
+  - 69 Observer
+  - 82 Describer
+  - 88 Describe
+  - 94 Sentences
+  - 102 PhrasesOf
+  - 121 ExpertDescriptionContainsOnlyKnownPhrases
+  - 133 LaymanDescriptionNeverContainsAKnownPhrase
+  - 146 WonderPhraseStandsAloneAsItsOwnSentence
+  - 153 SameObserverGetsTheSameTextAndAnotherMayDiffer
+  - 169 AtMostThreeSentencesAndNoMarkupForEveryTier
+  - 193 ItemWithoutUsableFacetsReturnsEmpty
+  - 216 TiersFollowTheOldThresholds
+  - 231 KnowledgePlanFollowsTheExpertiseTier
+  - 249 DryDoubtEndsWithTheImpressionAndNeverHedges
+  - 257 HintDoubtHedgesKnownAndAddsTheImpression
+  - 264 HintDoubtHedgesPartialToo
+  - 272 QuestionDoubtEndsWithThePurposeQuestionFromTheTopFacet
+  - 279 QuestionDoubtFallsBackToAGenericPurposeQuestion
+  - 288 LowDoubtEndsWithAnExistentialQuestion
+  - 295 EmptyLevelStepsDownInOrder
+  - 309 FacetWithNothingIsSkippedAndTheNextOneIsUsed
+  - 321 WonderOnlyFacetGivesTheNameThenTheQuestion
+  - 334 ArticleFollowsNumberAndFirstLetter
+  - 343 RumorGetsASourceButNeverAHedge
+  - 352 RumorSourceIsSkippedForSaidTo
+  - 362 RumorAsTheSecondFactGetsASourceToo
+  - 370 ImpressionUsesTheObserversLens
+  - 378 NoImpressionMeansNoTail
+  - 390 MissingLensLabelFallsBackToANeutralLabel
+  - 401 ReadsTheTextAsDataWhenTheItemNameIsHostile
+  - 449 JsonFor
+  - 456 RepositoryParsesValidJson
+  - 470 RepositoryReturnsFalseForMissingId
+  - 478 RepositoryRejectsInvalidJsonWithoutThrowing
+  - 490 RepositoryRejectsDataThatFailsValidation
+  - 506 RepositoryRejectsAFileWhoseIdDiffersFromItsName
+  - 517 RepositoryRemembersMissingItems
+  - 529 RepositoryEvictsTheOldestWhenFull
+  - 548 RepositoryNeverAsksTheSourceForAnUnsafeId
+  - 109–119 class FixedKnowledge
+    - 113 FixedKnowledge
+    - 118 Get
+  - 412–447 class InMemorySource
+    - 419 TryLoad
+    - 425 TryLoadGroup
+    - 432 TryLoadIndex
+- 562–1536 class ItemLoreValidatorTests
+  - 567 SetUp
+  - 574 Run
+  - 581 ExpectError
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
@@ -217,61 +275,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 127–160 class FoodChunk
     - 144 Reset
   - 181–186 struct LargeClaim
-
-## `Assets/Tests/EditMode/ItemDescriberTests.cs`
-
-- 9–545 class ItemDescriberTests
-  - 17 SetUp
-  - 24 MakeFacet
-  - 43 MakeLore
-  - 69 Observer
-  - 82 Describer
-  - 88 Describe
-  - 94 Sentences
-  - 102 PhrasesOf
-  - 121 ExpertDescriptionContainsOnlyKnownPhrases
-  - 133 LaymanDescriptionNeverContainsAKnownPhrase
-  - 146 WonderPhraseStandsAloneAsItsOwnSentence
-  - 153 SameObserverGetsTheSameTextAndAnotherMayDiffer
-  - 169 AtMostThreeSentencesAndNoMarkupForEveryTier
-  - 193 ItemWithoutUsableFacetsReturnsEmpty
-  - 216 TiersFollowTheOldThresholds
-  - 231 KnowledgePlanFollowsTheExpertiseTier
-  - 249 DryDoubtEndsWithTheImpressionAndNeverHedges
-  - 257 HintDoubtHedgesKnownAndAddsTheImpression
-  - 264 HintDoubtHedgesPartialToo
-  - 272 QuestionDoubtEndsWithThePurposeQuestionFromTheTopFacet
-  - 279 QuestionDoubtFallsBackToAGenericPurposeQuestion
-  - 288 LowDoubtEndsWithAnExistentialQuestion
-  - 295 EmptyLevelStepsDownInOrder
-  - 309 FacetWithNothingIsSkippedAndTheNextOneIsUsed
-  - 321 WonderOnlyFacetGivesTheNameThenTheQuestion
-  - 334 ArticleFollowsNumberAndFirstLetter
-  - 343 RumorGetsASourceButNeverAHedge
-  - 352 RumorSourceIsSkippedForSaidTo
-  - 362 RumorAsTheSecondFactGetsASourceToo
-  - 370 ImpressionUsesTheObserversLens
-  - 378 NoImpressionMeansNoTail
-  - 390 MissingLensLabelFallsBackToANeutralLabel
-  - 401 ReadsTheTextAsDataWhenTheItemNameIsHostile
-  - 434 JsonFor
-  - 441 RepositoryParsesValidJson
-  - 455 RepositoryReturnsFalseForMissingId
-  - 463 RepositoryRejectsInvalidJsonWithoutThrowing
-  - 475 RepositoryRejectsDataThatFailsValidation
-  - 491 RepositoryRejectsAFileWhoseIdDiffersFromItsName
-  - 502 RepositoryRemembersMissingItems
-  - 514 RepositoryEvictsTheOldestWhenFull
-  - 533 RepositoryNeverAsksTheSourceForAnUnsafeId
-  - 109–119 class FixedKnowledge
-    - 113 FixedKnowledge
-    - 118 Get
-  - 412–432 class InMemorySource
-    - 417 TryLoad
-- 547–1210 class ItemLoreValidatorTests
-  - 552 SetUp
-  - 559 Run
-  - 566 ExpectError
 
 ## `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`
 
@@ -812,6 +815,37 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 486 MeetEnds
     - 487 EnableView
     - 488 DisableView
+
+## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
+
+- 6–538 class ItemLoreValidator
+  - 75 Validate
+  - 135 ValidateIndex
+  - 155 ValidateIndexEntry
+  - 191 CheckNameLeaks
+  - 220 LeakCheck
+  - 230 ValidateFacet
+  - 298 ValidateImpressions
+  - 322 CheckFragments
+  - 328 CheckCount
+  - 340 CheckWrongCount
+  - 352 CheckStarts
+  - 374 CheckPhrase
+  - 449 CheckHeadNoun
+  - 468 ContainsPhrase
+  - 484 FindOpener
+  - 492 Tokenize
+  - 512 LastWord
+  - 518 HasWord
+  - 525 Contains
+  - 532 EqualsIgnoreCase
+  - 534 IsQuote
+  - 40–50 struct Token
+    - 45 Token
+  - 52–73 class Context
+    - 59 Error
+    - 64 Warn
+    - 69 Format
 
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs`
 

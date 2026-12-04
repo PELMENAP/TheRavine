@@ -21,7 +21,7 @@ public class ItemDescriberTests
         _next = 0;
     }
 
-    private static Facet MakeFacet(string id, string kind, int salience, string tag)
+    internal static Facet MakeFacet(string id, string kind, int salience, string tag)
     {
         var facet = new Facet { id = id, kind = kind, salience = salience };
         facet.known = new string[3];
@@ -412,12 +412,27 @@ public class ItemDescriberTests
     private sealed class InMemorySource : IItemLoreSource
     {
         public readonly Dictionary<string, string> Files = new();
+        public readonly Dictionary<string, string> Groups = new();
         public readonly Dictionary<string, int> Loads = new();
+        public string IndexJson;
 
         public bool TryLoad(string itemId, out string json)
         {
             Loads[itemId] = Loads.TryGetValue(itemId, out int count) ? count + 1 : 1;
             return Files.TryGetValue(itemId, out json);
+        }
+
+        public bool TryLoadGroup(string groupId, out string json)
+        {
+            string key = "group:" + groupId;
+            Loads[key] = Loads.TryGetValue(key, out int count) ? count + 1 : 1;
+            return Groups.TryGetValue(groupId, out json);
+        }
+
+        public bool TryLoadIndex(out string json)
+        {
+            json = IndexJson;
+            return json != null;
         }
 
         public int TotalLoads
@@ -1130,6 +1145,18 @@ public class ItemDescriptionRegistryTests
             Loads++;
             return Files.TryGetValue(itemId, out json);
         }
+
+        public bool TryLoadGroup(string groupId, out string json)
+        {
+            json = null;
+            return false;
+        }
+
+        public bool TryLoadIndex(out string json)
+        {
+            json = null;
+            return false;
+        }
     }
 
     private static StubItem Item(string id) => new StubItem { info = new StubInfo { id = id, description = "plain " + id } };
@@ -1205,5 +1232,304 @@ public class ItemDescriptionRegistryTests
         registry.Get(item, 2, Observer(0.4f, 0.1f, "wary"));
 
         Assert.AreEqual(1, source.Loads);
+    }
+}
+
+public class ItemLoreGroupTests
+{
+    private sealed class Source : IItemLoreSource
+    {
+        public readonly Dictionary<string, string> Files = new();
+        public readonly Dictionary<string, string> Groups = new();
+        public readonly Dictionary<string, int> GroupLoads = new();
+        public string IndexJson;
+
+        public bool TryLoad(string itemId, out string json) => Files.TryGetValue(itemId, out json);
+
+        public bool TryLoadGroup(string groupId, out string json)
+        {
+            GroupLoads[groupId] = GroupLoads.TryGetValue(groupId, out int count) ? count + 1 : 1;
+            return Groups.TryGetValue(groupId, out json);
+        }
+
+        public bool TryLoadIndex(out string json)
+        {
+            json = IndexJson;
+            return json != null;
+        }
+    }
+
+    private static LoreIndexEntry Entry(string id, string name, string species, string genus, string number = "sg")
+    {
+        return new LoreIndexEntry { itemId = id, name = name, number = number, species = species, genus = genus };
+    }
+
+    private static string IndexOf(params LoreIndexEntry[] entries) => JsonUtility.ToJson(new LoreIndex { items = entries });
+
+    private static ItemLore GroupLore(string id, string name, Impression[] impressions, params Facet[] facets)
+    {
+        return new ItemLore { itemId = id, names = new ItemNames { name = name, number = "sg" }, facets = facets, impressions = impressions };
+    }
+
+    private static string Json(ItemLore lore) => JsonUtility.ToJson(lore);
+
+    private static Impression[] Impressions(string tag)
+    {
+        return new[]
+        {
+            new Impression { lens = "hungry", text = tag + " hungry" },
+            new Impression { lens = "wary", text = tag + " wary" },
+            new Impression { lens = "curious", text = tag + " curious" },
+            new Impression { lens = "handy", text = tag + " handy" },
+            new Impression { lens = "elder", text = tag + " elder" }
+        };
+    }
+
+    private static ItemLoreRepository Repository(Source source, int size = 16) => new ItemLoreRepository(source, size);
+
+    [Test]
+    public void ItemWithoutAFileGetsItsNameAndFactsFromTheGenus()
+    {
+        var source = new Source { IndexJson = IndexOf(Entry("wild_cap", "wild cap", "", "mushroom")) };
+        source.Groups["mushroom"] = Json(GroupLore("mushroom", "mushroom", null, ItemDescriberTests.MakeFacet("mycelium", "material", 3, "delta")));
+
+        Assert.IsTrue(Repository(source).TryGet("wild_cap", out var lore));
+        Assert.AreEqual("wild_cap", lore.itemId);
+        Assert.AreEqual("wild cap", lore.names.name);
+        Assert.AreEqual(1, lore.facets.Length);
+        Assert.AreEqual("mycelium", lore.facets[0].id);
+
+        var rules = new ItemDescriptionRules();
+        var describer = new ItemDescriber(new ExpertiseKnowledgeSource(rules), rules, new FolkloreMemory(), n => 0);
+        var observer = new PlayerContext { Expertise = 0.9f, Doubt = 0.9f, Lens = "curious", KnownFacts = Array.Empty<string>() };
+        Assert.AreEqual("A wild cap — cut delta known.", describer.Describe(lore, 1, observer));
+    }
+
+    [Test]
+    public void OwnFacetHidesTheGroupFacetWithTheSameId()
+    {
+        var source = new Source { IndexJson = IndexOf(Entry("rusted_gear", "rusted gear", "", "thing")) };
+        source.Files["rusted_gear"] = Json(ItemDescriberTests.MakeLore());
+        source.Groups["thing"] = Json(GroupLore("thing", "thing", null,
+            ItemDescriberTests.MakeFacet("look", "look", 5, "echo"),
+            ItemDescriberTests.MakeFacet("extra", "origin", 1, "foxtrot")));
+
+        Assert.IsTrue(Repository(source).TryGet("rusted_gear", out var lore));
+        Assert.AreEqual(4, lore.facets.Length);
+        var look = Array.Find(lore.facets, f => f.id == "look");
+        Assert.AreEqual("cut charlie known", look.known[0]);
+        Assert.IsNotNull(Array.Find(lore.facets, f => f.id == "extra"));
+    }
+
+    [Test]
+    public void SpeciesBeatsGenusForTheSameFacetId()
+    {
+        var source = new Source { IndexJson = IndexOf(Entry("wild_cap", "wild cap", "bolete", "mushroom")) };
+        source.Groups["bolete"] = Json(GroupLore("bolete", "bolete", null, ItemDescriberTests.MakeFacet("look", "look", 3, "golf")));
+        source.Groups["mushroom"] = Json(GroupLore("mushroom", "mushroom", null,
+            ItemDescriberTests.MakeFacet("look", "look", 3, "hotel"),
+            ItemDescriberTests.MakeFacet("mycelium", "material", 2, "india")));
+
+        Assert.IsTrue(Repository(source).TryGet("wild_cap", out var lore));
+        Assert.AreEqual(2, lore.facets.Length);
+        Assert.AreEqual("cut golf known", Array.Find(lore.facets, f => f.id == "look").known[0]);
+        Assert.AreEqual("cut india known", Array.Find(lore.facets, f => f.id == "mycelium").known[0]);
+    }
+
+    [Test]
+    public void ImpressionsComeFromTheNearestLayerForEachLens()
+    {
+        var own = ItemDescriberTests.MakeLore();
+        own.impressions = null;
+        var source = new Source { IndexJson = IndexOf(Entry("rusted_gear", "rusted gear", "bolete", "mushroom")) };
+        source.Files["rusted_gear"] = Json(own);
+        source.Groups["bolete"] = Json(GroupLore("bolete", "bolete", null, ItemDescriberTests.MakeFacet("extra", "origin", 1, "juliet")));
+        source.Groups["mushroom"] = Json(GroupLore("mushroom", "mushroom", Impressions("genus"), ItemDescriberTests.MakeFacet("more", "origin", 1, "kilo")));
+
+        Assert.IsTrue(Repository(source).TryGet("rusted_gear", out var lore));
+        Assert.AreEqual(5, lore.impressions.Length);
+        Assert.AreEqual("genus curious", Array.Find(lore.impressions, i => i.lens == "curious").text);
+    }
+
+    [Test]
+    public void OwnImpressionsWinOverTheGroupOnes()
+    {
+        var source = new Source { IndexJson = IndexOf(Entry("rusted_gear", "rusted gear", "", "mushroom")) };
+        source.Files["rusted_gear"] = Json(ItemDescriberTests.MakeLore());
+        source.Groups["mushroom"] = Json(GroupLore("mushroom", "mushroom", Impressions("genus"), ItemDescriberTests.MakeFacet("more", "origin", 1, "kilo")));
+
+        Assert.IsTrue(Repository(source).TryGet("rusted_gear", out var lore));
+        Assert.AreEqual("strangely warm under a paw", Array.Find(lore.impressions, i => i.lens == "curious").text);
+    }
+
+    [Test]
+    public void ItemWithNeitherFileNorIndexEntryIsMissing()
+    {
+        var source = new Source { IndexJson = IndexOf(Entry("other", "other", "", "mushroom")) };
+        source.Groups["mushroom"] = Json(GroupLore("mushroom", "mushroom", null, ItemDescriberTests.MakeFacet("mycelium", "material", 3, "delta")));
+        Assert.IsFalse(Repository(source).TryGet("wild_cap", out _));
+    }
+
+    [Test]
+    public void ItemWhoseGroupsAreMissingAndHasNoFileIsMissing()
+    {
+        var source = new Source { IndexJson = IndexOf(Entry("wild_cap", "wild cap", "ghost", "phantom")) };
+        Assert.IsFalse(Repository(source).TryGet("wild_cap", out _));
+    }
+
+    [Test]
+    public void MissingGroupDoesNotHurtAnItemWithItsOwnFile()
+    {
+        var source = new Source { IndexJson = IndexOf(Entry("rusted_gear", "rusted gear", "ghost", "phantom")) };
+        source.Files["rusted_gear"] = Json(ItemDescriberTests.MakeLore());
+
+        Assert.IsTrue(Repository(source).TryGet("rusted_gear", out var lore));
+        Assert.AreEqual(3, lore.facets.Length);
+    }
+
+    [Test]
+    public void InvalidGroupIsIgnoredWithOneWarning()
+    {
+        var source = new Source { IndexJson = IndexOf(Entry("rusted_gear", "rusted gear", "", "bad")) };
+        source.Files["rusted_gear"] = Json(ItemDescriberTests.MakeLore());
+        source.Groups["bad"] = "{ nope";
+
+        LogAssert.Expect(LogType.Warning, new Regex(@"\[ItemLore\] group bad rejected"));
+        Assert.IsTrue(Repository(source).TryGet("rusted_gear", out var lore));
+        Assert.AreEqual(3, lore.facets.Length);
+    }
+
+    [Test]
+    public void GroupWhoseIdDiffersFromItsFileNameIsIgnored()
+    {
+        var source = new Source { IndexJson = IndexOf(Entry("wild_cap", "wild cap", "", "mushroom")) };
+        source.Groups["mushroom"] = Json(GroupLore("toadstools", "toadstool", null, ItemDescriberTests.MakeFacet("mycelium", "material", 3, "delta")));
+
+        LogAssert.Expect(LogType.Warning, new Regex(@"\[ItemLore\] group mushroom rejected"));
+        Assert.IsFalse(Repository(source).TryGet("wild_cap", out _));
+    }
+
+    [Test]
+    public void IndexEntriesThatFailValidationAreSkippedWithOneWarning()
+    {
+        var source = new Source
+        {
+            IndexJson = IndexOf(
+                Entry("broken_one", "broken one", "", "mushroom", "plural"),
+                Entry("../escape", "escape", "", "mushroom"),
+                Entry("wild_cap", "wild cap", "../up", "mushroom"),
+                Entry("good_cap", "good cap", "", "mushroom"))
+        };
+        source.Groups["mushroom"] = Json(GroupLore("mushroom", "mushroom", null, ItemDescriberTests.MakeFacet("mycelium", "material", 3, "delta")));
+        var repository = Repository(source);
+
+        LogAssert.Expect(LogType.Warning, new Regex(@"\[ItemLore\] index rejected"));
+        Assert.IsFalse(repository.TryGet("broken_one", out _));
+        Assert.IsFalse(repository.TryGet("wild_cap", out _));
+        Assert.IsTrue(repository.TryGet("good_cap", out _));
+    }
+
+    [Test]
+    public void BrokenIndexJsonLeavesOwnFilesWorking()
+    {
+        var source = new Source { IndexJson = "{ not json" };
+        source.Files["rusted_gear"] = Json(ItemDescriberTests.MakeLore());
+
+        LogAssert.Expect(LogType.Warning, new Regex(@"\[ItemLore\] index rejected"));
+        Assert.IsTrue(Repository(source).TryGet("rusted_gear", out _));
+    }
+
+    [Test]
+    public void SharedGroupIsLoadedOnce()
+    {
+        var source = new Source { IndexJson = IndexOf(Entry("cap_a", "cap a", "", "mushroom"), Entry("cap_b", "cap b", "", "mushroom")) };
+        source.Groups["mushroom"] = Json(GroupLore("mushroom", "mushroom", null, ItemDescriberTests.MakeFacet("mycelium", "material", 3, "delta")));
+        var repository = Repository(source);
+
+        Assert.IsTrue(repository.TryGet("cap_a", out var a));
+        Assert.IsTrue(repository.TryGet("cap_b", out var b));
+        Assert.AreEqual(1, source.GroupLoads["mushroom"]);
+        Assert.AreNotEqual(a.names.name, b.names.name);
+        Assert.AreSame(a.facets[0], b.facets[0]);
+    }
+
+    [Test]
+    public void RepositoryExposesEntriesAndGroups()
+    {
+        var source = new Source { IndexJson = IndexOf(Entry("wild_cap", "wild cap", "", "mushroom")) };
+        source.Groups["mushroom"] = Json(GroupLore("mushroom", "mushroom", null, ItemDescriberTests.MakeFacet("mycelium", "material", 3, "delta")));
+        var repository = Repository(source);
+
+        Assert.IsTrue(repository.TryGetEntry("wild_cap", out var entry));
+        Assert.AreEqual("mushroom", entry.genus);
+        Assert.IsFalse(repository.TryGetEntry("nothing", out _));
+        Assert.IsTrue(repository.TryGetGroup("mushroom", out _));
+        Assert.IsFalse(repository.TryGetGroup("ghost", out _));
+        Assert.IsFalse(repository.TryGetGroup("../x", out _));
+    }
+
+    [Test]
+    public void IndexValidationNamesTheBadEntries()
+    {
+        var errors = new List<string>();
+        var index = new LoreIndex
+        {
+            items = new[]
+            {
+                Entry("ok_item", "ok item", "bolete", "mushroom"),
+                Entry("ok_item", "again", "", ""),
+                Entry("bad id", "bad id", "", ""),
+                Entry("odd_number", "odd number", "", "", "plural"),
+                Entry("no_name", " ", "", ""),
+                Entry("bad_species", "bad species", "a/b", ""),
+                Entry("bad_genus", "bad genus", "", "x y"),
+                Entry("digit_name", "name 7", "", "")
+            }
+        };
+
+        Assert.IsFalse(ItemLoreValidator.ValidateIndex(index, errors));
+        string all = string.Join(" // ", errors);
+        StringAssert.Contains("ok_item | index | - | duplicate itemId", all);
+        StringAssert.Contains("itemId is not a plain id", all);
+        StringAssert.Contains("number must be sg, pl or mass", all);
+        StringAssert.Contains("missing name", all);
+        StringAssert.Contains("species is not a plain id", all);
+        StringAssert.Contains("genus is not a plain id", all);
+        StringAssert.Contains("forbidden character", all);
+    }
+
+    [Test]
+    public void ValidIndexAndEmptyIndexAreJudgedCorrectly()
+    {
+        var errors = new List<string>();
+        Assert.IsTrue(ItemLoreValidator.ValidateIndex(new LoreIndex { items = new[] { Entry("a", "a thing", "", "mushroom") } }, errors));
+        Assert.IsFalse(ItemLoreValidator.ValidateIndex(new LoreIndex { items = Array.Empty<LoreIndexEntry>() }, errors));
+        Assert.IsFalse(ItemLoreValidator.ValidateIndex(null, errors));
+    }
+
+    [Test]
+    public void NameLeakCheckFindsAGroupPhraseWithTheMembersName()
+    {
+        var group = GroupLore("bolete", "bolete", null, ItemDescriberTests.MakeFacet("underside", "look", 3, "lima"));
+        group.facets[0].known[0] = "pores under the cap of a birch bolete";
+        group.facets[0].partial[0] = "a bolete of the dim woods";
+        var merged = new ItemLore { itemId = "BirchBolete", names = new ItemNames { name = "birch bolete", number = "sg" }, facets = group.facets, impressions = null };
+
+        var errors = new List<string>();
+        ItemLoreValidator.CheckNameLeaks(merged, errors);
+        Assert.AreEqual(3, errors.Count, string.Join(" // ", errors));
+        StringAssert.Contains("underside | known |", errors[0]);
+    }
+
+    [Test]
+    public void NameLeakCheckPassesACleanMerge()
+    {
+        var source = new Source { IndexJson = IndexOf(Entry("wild_cap", "wild cap", "", "mushroom")) };
+        source.Groups["mushroom"] = Json(GroupLore("mushroom", "mushroom", Impressions("genus"), ItemDescriberTests.MakeFacet("mycelium", "material", 3, "delta")));
+        Assert.IsTrue(Repository(source).TryGet("wild_cap", out var lore));
+
+        var errors = new List<string>();
+        ItemLoreValidator.CheckNameLeaks(lore, errors);
+        Assert.IsEmpty(errors);
     }
 }

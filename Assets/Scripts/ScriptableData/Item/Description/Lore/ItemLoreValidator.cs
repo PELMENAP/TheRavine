@@ -132,6 +132,101 @@ namespace TheRavine.Lore
             return errors.Count == before;
         }
 
+        public static bool ValidateIndex(LoreIndex index, List<string> errors)
+        {
+            int before = errors.Count;
+            if (index == null || index.items == null || index.items.Length == 0)
+            {
+                errors.Add("index | index | - | no items");
+                return false;
+            }
+
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < index.items.Length; i++)
+            {
+                var entry = index.items[i];
+                ValidateIndexEntry(entry, errors);
+                if (entry != null && !string.IsNullOrEmpty(entry.itemId) && !ids.Add(entry.itemId))
+                    errors.Add($"{entry.itemId} | index | - | duplicate itemId");
+            }
+            return errors.Count == before;
+        }
+
+        public static bool ValidateIndexEntry(LoreIndexEntry entry, List<string> errors)
+        {
+            int before = errors.Count;
+            if (entry == null)
+            {
+                errors.Add("index | index | - | empty entry");
+                return false;
+            }
+
+            string label = string.IsNullOrEmpty(entry.itemId) ? "index" : entry.itemId;
+            if (!LoreVocabulary.IsPlainId(entry.itemId)) errors.Add($"{label} | index | {entry.itemId ?? "-"} | itemId is not a plain id");
+            if (!LoreVocabulary.IsNumber(entry.number)) errors.Add($"{label} | index | {entry.number ?? "-"} | number must be sg, pl or mass");
+            if (!string.IsNullOrEmpty(entry.species) && !LoreVocabulary.IsPlainId(entry.species)) errors.Add($"{label} | index | {entry.species} | species is not a plain id");
+            if (!string.IsNullOrEmpty(entry.genus) && !LoreVocabulary.IsPlainId(entry.genus)) errors.Add($"{label} | index | {entry.genus} | genus is not a plain id");
+
+            string name = entry.name;
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                errors.Add($"{label} | index | - | missing name");
+            }
+            else
+            {
+                if (name.Length > MaxPhraseLength) errors.Add($"{label} | index | {name} | name longer than {MaxPhraseLength} characters");
+                for (int i = 0; i < name.Length; i++)
+                {
+                    char c = name[i];
+                    if (c == '<' || c == '>' || c == '{' || c == '}' || c == '[' || c == ']' || char.IsDigit(c) || IsQuote(c) || char.IsControl(c) || c == '\u2028' || c == '\u2029')
+                    {
+                        errors.Add($"{label} | index | {name} | name contains a forbidden character, digit, quotation mark or line break");
+                        break;
+                    }
+                }
+            }
+            return errors.Count == before;
+        }
+
+        public static void CheckNameLeaks(ItemLore lore, List<string> errors)
+        {
+            if (lore == null || lore.names == null || string.IsNullOrWhiteSpace(lore.names.name)) return;
+
+            var ctx = new Context { Errors = errors, FullName = lore.names.name.Trim() };
+            ctx.HeadNoun = LastWord(ctx.FullName);
+
+            if (lore.facets != null)
+            {
+                for (int i = 0; i < lore.facets.Length; i++)
+                {
+                    var facet = lore.facets[i];
+                    if (facet == null) continue;
+                    string id = string.IsNullOrEmpty(facet.id) ? $"#{i}" : facet.id;
+                    LeakCheck(id, LevelKnown, facet.known, ctx);
+                    LeakCheck(id, LevelPartial, facet.partial, ctx);
+                    LeakCheck(id, LevelRumor, facet.rumor, ctx);
+                    LeakCheck(id, LevelWrong, LoreVocabulary.GetPhrases(facet, KnowledgeLevel.Wrong), ctx);
+                }
+            }
+
+            if (lore.impressions != null)
+            {
+                for (int i = 0; i < lore.impressions.Length; i++)
+                    if (lore.impressions[i] != null)
+                        LeakCheck(LevelImpressions, LevelImpressions, new[] { lore.impressions[i].text }, ctx);
+            }
+        }
+
+        private static void LeakCheck(string facetId, string level, string[] phrases, Context ctx)
+        {
+            if (phrases == null) return;
+            for (int i = 0; i < phrases.Length; i++)
+            {
+                if (string.IsNullOrWhiteSpace(phrases[i])) continue;
+                CheckHeadNoun(facetId, level, phrases[i], Tokenize(phrases[i]), ctx);
+            }
+        }
+
         private static void ValidateFacet(Facet facet, int index, HashSet<string> ids, HashSet<string> knownTexts, Context ctx, ref int confusedCount)
         {
             if (facet == null)

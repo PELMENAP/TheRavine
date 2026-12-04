@@ -17,7 +17,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 | `UIDragger` | `Assets/Scripts/UI/Inventory/UIDragger.cs` | Drag and drop, mouse and touch |
 | `ItemDescriptionRegistry` | `Assets/Scripts/ScriptableData/Item/Description/ItemDescriptionRegistry.cs` | Per observer cache of procedural descriptions; falls back to `info.description` |
 | `ItemDescriber` | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemDescriber.cs` | Composes up to three sentences from lore phrases by observer expertise, doubt and lens |
-| `ItemLoreRepository` | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | Loads, validates and caches `ItemLore` per item (LRU, misses too) through `IItemLoreSource` |
+| `ItemLoreRepository` | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | Loads, validates, merges and caches `ItemLore` and groups (LRU) through `IItemLoreSource` |
 | `ItemLoreImporter` | `Assets/Scripts/Editor/ItemLoreImporter.cs` | Menu Tools/Ravine/Items: import lore, dry run, coverage |
 | `InfoManager` | `Assets/Scripts/ScriptableData/Item/InfoManager.cs` | Access to item data assets |
 
@@ -45,6 +45,10 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 ## Item descriptions
 
 - Data: one JSON file per item in `Assets/Resources/ItemLore/<itemId>.json`, written offline by an AI; no model or network call at runtime.
+- Groups: `Assets/Resources/ItemLore/groups/<groupId>.json` have the shape of an item file; the item's `species` (narrow) and `genus` (broad) name them.
+- `Assets/Resources/ItemLore/meta/index.json` is a `LoreIndex`: per item id a name, number, `species` and `genus`; it is the only link from an item to its groups.
+- `ItemLoreRepository.TryGet` merges layers item, species, genus: the nearest facet with an `id` wins, farther facets with other ids are added.
+- An item with no own file is described from its groups under the name and number of its index entry; an item in neither place falls back to `info.description`.
 - Types in `Assets/Scripts/ScriptableData/Item/Description/Lore/`: `ItemLore` (`ItemNames`, `Facet`, `WrongBelief`, `Impression`), `KnowledgeLevel`, `LoreVocabulary`.
 - `ItemLoreValidator` checks mechanics only (shape, counts, banned words); style and truth are read by a human.
 - `ResourcesLoreSource` is the only `IItemLoreSource`; an item id that is not letters, digits, `_` or `-` is refused before it becomes a path.
@@ -54,7 +58,8 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 - `FolkloreMemory` keeps the chosen variant per observer, item, facet and level, so the same creature reads the same words.
 - The random source is a `Func<int, int>`: `UIDragger` passes `RavineRandom.RangeInt`, tests pass a scripted function.
 - `PlayerContext.Lens` picks the impression of the last sentence; `MainComponent.GetPlayerContext` returns the stub `curious`.
-- `ItemLoreImporter.Import` writes only files that pass the validator; `DryRun` writes nothing; `CheckCoverage` lists items without lore.
+- `ItemLoreImporter.Import` takes a folder with item files, a groups subfolder and an index file; it writes only files that pass the validator and merges the index by item id.
+- `DryRun` writes nothing; `CheckCoverage` lists items without lore, items fed by groups only, index entries without an item or group, and group phrases that contain a member's name.
 
 ## Other UI
 
