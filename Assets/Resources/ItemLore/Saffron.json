@@ -1,0 +1,169 @@
+{
+  "itemId": "Saffron",
+  "names": {
+    "name": "saffron mushroom",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "look",
+      "kind": "look",
+      "salience": 5,
+      "known": [
+        "rust-orange from cap to foot, bleeding orange milk where cut",
+        "orange as old rust all through, weeping a bright milk from every wound",
+        "red-orange throughout, with a milky juice that wells up at a cut"
+      ],
+      "partial": [
+        "orange all over",
+        "weeps when hurt",
+        "rust-coloured",
+        "marked by a bright juice"
+      ],
+      "rumor": [
+        "said to bleed whenever a nest nearby is grieving",
+        "juice that stains a paw until the next rain",
+        "red because of iron buried under the roots",
+        "the orange fades when a beast with a Debt draws near"
+      ],
+      "wrong": [
+        {
+          "text": "an ember wrapped in a thin pale skin",
+          "confusedWith": ""
+        },
+        {
+          "text": "lolling like a fat orange tongue from the soil",
+          "confusedWith": ""
+        },
+        {
+          "text": "a lump of rust crawled up out of the ruins",
+          "confusedWith": ""
+        },
+        {
+          "text": "fruit hanging from a low branch",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why is this thing so strongly orange?",
+        "Is the orange of this thing only skin deep?",
+        "Would this thing leave a stain on a paw?",
+        "Does the underside of this thing glow like a coal?"
+      ]
+    },
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 4,
+      "known": [
+        "a small, safe meal that keeps well when dried",
+        "eaten as found, or dried and put by for later",
+        "modest food, harmless to eat and easy to store"
+      ],
+      "partial": [
+        "something to eat",
+        "can be put by",
+        "a small meal",
+        "harmless enough"
+      ],
+      "rumor": [
+        "kept in a pouch against the long cold",
+        "said to leave the tongue tingling like a coal",
+        "shared between mates to seal a bond",
+        "left at the den of a stranger as a greeting"
+      ],
+      "wrong": [
+        {
+          "text": "dye for painting the hide of the dead",
+          "confusedWith": ""
+        },
+        {
+          "text": "bitter poison fed to rivals",
+          "confusedWith": ""
+        },
+        {
+          "text": "rubbed on stone to spark a flame",
+          "confusedWith": ""
+        },
+        {
+          "text": "a plaything for the young, rolled across the mud",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Would this thing feel firm or spongy between the claws?",
+        "Does this thing snap or crumble when broken?",
+        "Why do the thin ridges beneath this thing run so straight?",
+        "Is this thing heavy with damp?"
+      ]
+    },
+    {
+      "id": "origin",
+      "kind": "origin",
+      "salience": 2,
+      "known": [
+        "grows in groups, so a find here means more hidden close by",
+        "rising in crowds from the humus, with more hidden beside each that shows",
+        "never alone: a find in the leaf-mould promises others close by"
+      ],
+      "partial": [
+        "grows in the soil",
+        "found with company",
+        "hides in the humus",
+        "likes damp ground"
+      ],
+      "rumor": [
+        "springs from the footprints of a beast that walked in a ring",
+        "said to mark the ground where a nest has fallen",
+        "sleeps beneath the humus until the rain calls",
+        "follows the mycelium like beads on a cord"
+      ],
+      "wrong": [
+        {
+          "text": "dropped from the claws of a bird in flight",
+          "confusedWith": ""
+        },
+        {
+          "text": "left behind where a fire burned the soil",
+          "confusedWith": ""
+        },
+        {
+          "text": "grown from the bodies of a nest long dead",
+          "confusedWith": ""
+        },
+        {
+          "text": "carried in on the wind in a spray of dust",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this thing smell so sweet and damp?",
+        "Is the soil beneath this thing loose or packed?",
+        "Who else might be sitting close to this thing?",
+        "Does the foot of this thing end in a pale thread?"
+      ]
+    }
+  ],
+  "impressions": [
+    {
+      "lens": "hungry",
+      "text": "orange and wet-looking, like a sweet already begun on the tongue"
+    },
+    {
+      "lens": "wary",
+      "text": "weeping its bright milk like a wound that refuses to close"
+    },
+    {
+      "lens": "curious",
+      "text": "tempting a claw to cut, just to see the colour bleed"
+    },
+    {
+      "lens": "handy",
+      "text": "a small round body that packs neatly into a pouch"
+    },
+    {
+      "lens": "elder",
+      "text": "a rusty orange the old ones named after cooling embers"
+    }
+  ]
+}

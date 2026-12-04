@@ -1,0 +1,169 @@
+{
+  "itemId": "AspenBolete",
+  "names": {
+    "name": "aspen bolete",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "safe, filling food for any beast that finds a cap in the humus",
+        "eaten cap and stalk, leaving the belly full and nothing to fear",
+        "good eating, raw or warmed at the hearth, with no harm in the swallowing"
+      ],
+      "partial": [
+        "something to eat",
+        "meant for the belly",
+        "taken home by hungry paws",
+        "a plain gift of the forest floor"
+      ],
+      "rumor": [
+        "carried home for whoever is nursing the young",
+        "said to give a walking beast strength on an empty belly",
+        "gathered only on the damp morning after rain",
+        "dried on a warm stone to keep through the long cold"
+      ],
+      "wrong": [
+        {
+          "text": "chewed to numb a sore tooth",
+          "confusedWith": ""
+        },
+        {
+          "text": "bait that draws a beast out of its den",
+          "confusedWith": ""
+        },
+        {
+          "text": "a lamp that glows inside whoever swallows the cap",
+          "confusedWith": ""
+        },
+        {
+          "text": "shelter for small creatures waiting out the rain",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this thing smell of damp bark and earth?",
+        "How heavy is this thing for something so soft?",
+        "Does this thing squeak when pressed against a paw?",
+        "What waits inside the thick stalk of this thing?"
+      ]
+    },
+    {
+      "id": "look",
+      "kind": "look",
+      "salience": 4,
+      "known": [
+        "a rounded orange cap on a thick, pale stalk roughened with scales",
+        "orange on top, pale and scaly below, the stalk stout as a root",
+        "round-capped and orange, standing on a heavy scaled stalk of pale flesh"
+      ],
+      "partial": [
+        "orange on top",
+        "standing on a thick stalk",
+        "a rounded cap",
+        "pale below, scaly in places"
+      ],
+      "rumor": [
+        "said to glow faintly in deep shade",
+        "colour deepening wherever a body lies in the soil below",
+        "scales that lift and settle whenever the wind turns",
+        "the cap warm to the paw even in frost"
+      ],
+      "wrong": [
+        {
+          "text": "a smooth green cap on a pale stalk, slick as mud",
+          "confusedWith": ""
+        },
+        {
+          "text": "flat and grey, stuck to bark like a scab",
+          "confusedWith": ""
+        },
+        {
+          "text": "an empty orange shell with no stalk at all",
+          "confusedWith": ""
+        },
+        {
+          "text": "orange threads hanging in a tangle from a root",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why is the cap of this thing the colour of dry leaves?",
+        "How did the stalk of this thing grow so thick?",
+        "Do the little scales on this thing peel away?",
+        "Would the cap of this thing feel cold against a paw?"
+      ]
+    },
+    {
+      "id": "origin",
+      "kind": "origin",
+      "salience": 2,
+      "known": [
+        "grows in the humus under broad-leaved trees, most often beside aspens",
+        "rising from the humus where broad-leaved trees stand, aspens above all",
+        "found under broad-leaved forest, where aspen roots feed the soil"
+      ],
+      "partial": [
+        "grows under trees",
+        "found in the forest",
+        "rises from the soil",
+        "keeps near roots"
+      ],
+      "rumor": [
+        "springs up where something has died beneath the trees",
+        "said to follow the paths of wandering beasts",
+        "returns to the same patch of humus after every rain",
+        "fed by aspen roots that whisper through the mycelium"
+      ],
+      "wrong": [
+        {
+          "text": "carried down from the Fog on the back of the rain",
+          "confusedWith": ""
+        },
+        {
+          "text": "dug up out of the ruins, left behind by the Forgotten Epochs",
+          "confusedWith": ""
+        },
+        {
+          "text": "dropped by passing birds that sow the gorge from above",
+          "confusedWith": ""
+        },
+        {
+          "text": "grown from the nails of a buried beast",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this thing smell so strongly of damp soil?",
+        "Is there a root still clinging to the foot of this thing?",
+        "Does the stalk of this thing still hold a pinch of soil?",
+        "What lives in the soil clinging to this thing?"
+      ]
+    }
+  ],
+  "impressions": [
+    {
+      "lens": "hungry",
+      "text": "orange as a promise, heavy with the damp of a good meal"
+    },
+    {
+      "lens": "wary",
+      "text": "a loud colour in a quiet forest, which makes the wary hold still"
+    },
+    {
+      "lens": "curious",
+      "text": "a round little roof that invites lifting, to see what hides beneath"
+    },
+    {
+      "lens": "handy",
+      "text": "a sturdy stalk, a good handle for a paw in a hurry"
+    },
+    {
+      "lens": "elder",
+      "text": "the orange the old ones watched for when the cold let go"
+    }
+  ]
+}

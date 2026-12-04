@@ -1,0 +1,169 @@
+{
+  "itemId": "Toadstool",
+  "names": {
+    "name": "toadstool",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "danger",
+      "kind": "danger",
+      "salience": 5,
+      "known": [
+        "deadly poison that no fire, drying or soaking will take out",
+        "death for any beast that eats the flesh, however the flesh is prepared",
+        "poison all the way through, and no cooking will clean the flesh"
+      ],
+      "partial": [
+        "not safe to eat",
+        "something to leave alone",
+        "harmful in the belly",
+        "bad for the body"
+      ],
+      "rumor": [
+        "kills so quietly that the body keeps smiling",
+        "a beast that survives a bite owes a Debt for the rest of its days",
+        "said to be the favourite meal of the Reaper",
+        "the young are warned off by a song every nest knows"
+      ],
+      "wrong": [
+        {
+          "text": "sleeping food that eases the old into dreams",
+          "confusedWith": ""
+        },
+        {
+          "text": "tonic for the weak, if taken in small bites",
+          "confusedWith": ""
+        },
+        {
+          "text": "harmless, only bitter to turn away the greedy",
+          "confusedWith": ""
+        },
+        {
+          "text": "poison only to the young, a feast for the grown",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Is the flesh of this thing firm or slick?",
+        "Would this thing break apart in a paw?",
+        "Why is the cap of this thing so smooth?",
+        "What colour is the underside of this thing?"
+      ]
+    },
+    {
+      "id": "look",
+      "kind": "look",
+      "salience": 4,
+      "known": [
+        "small and smooth-capped, giving off a sickly sweet smell",
+        "a little cap on a slim stalk, sweet and sickly to the nose",
+        "slight and glossy, with a cloying sweetness hanging around the flesh"
+      ],
+      "partial": [
+        "small",
+        "smooth on top",
+        "sweet-smelling",
+        "a little thing"
+      ],
+      "rumor": [
+        "said to smell sweet only near a place of death",
+        "glossy with a sheen that follows the eye",
+        "the smell clings to a paw long after",
+        "bruising the colour of a grieving sky"
+      ],
+      "wrong": [
+        {
+          "text": "bright red on top, spotted all over with white",
+          "confusedWith": ""
+        },
+        {
+          "text": "black and foul, reeking like a dead beast",
+          "confusedWith": ""
+        },
+        {
+          "text": "a crooked horn pushing up from the soil",
+          "confusedWith": ""
+        },
+        {
+          "text": "big and grey and flat like a shield",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does the air around this thing smell so sweet?",
+        "Could this thing hide beneath a claw?",
+        "Is the cap of this thing slick under a paw?",
+        "Would the cap of this thing shine in a dim den?"
+      ]
+    },
+    {
+      "id": "origin",
+      "kind": "origin",
+      "salience": 2,
+      "known": [
+        "prefers rich, fertile soil, dark with humus",
+        "rising from dark, fat earth thick with humus",
+        "found where the ground is rich and living, never in thin dust"
+      ],
+      "partial": [
+        "likes good ground",
+        "grows in soil",
+        "found in dark places",
+        "keeps to the humus"
+      ],
+      "rumor": [
+        "springs up on the graves of the well fed",
+        "said to smell the dead beneath the soil and grow above them",
+        "gathers where a Reaper has rested",
+        "fattened by the mycelium that eats a body"
+      ],
+      "wrong": [
+        {
+          "text": "grown only on the roofs of nests",
+          "confusedWith": ""
+        },
+        {
+          "text": "pushed up from the dead dust of the Burnout",
+          "confusedWith": ""
+        },
+        {
+          "text": "sprouting from rusted metal deep in the ruins",
+          "confusedWith": ""
+        },
+        {
+          "text": "wandering the trails on thin white legs",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Does the foot of this thing hold clots of dark soil?",
+        "Why does this thing smell of rich, wet earth?",
+        "Where would this thing rest if the ground were bare?",
+        "What clings to the foot of this thing when pulled?"
+      ]
+    }
+  ],
+  "impressions": [
+    {
+      "lens": "hungry",
+      "text": "the sweet smell makes the belly sing before the mind can object"
+    },
+    {
+      "lens": "wary",
+      "text": "a smell too sweet, like a kind word from a stranger"
+    },
+    {
+      "lens": "curious",
+      "text": "slight and glossy, a small lie that wants watching"
+    },
+    {
+      "lens": "handy",
+      "text": "light in the paw, and easy to lose in the leaf-mould"
+    },
+    {
+      "lens": "elder",
+      "text": "the small sweet-smelling cap the old ones taught the young to leave alone"
+    }
+  ]
+}
