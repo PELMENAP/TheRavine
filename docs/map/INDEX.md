@@ -37,13 +37,13 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Knowledge` | 2 | 444 |
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
-| `Assets/Scripts/EntitySystem/AI/Nest` | 3 | 454 |
+| `Assets/Scripts/EntitySystem/AI/Nest` | 3 | 457 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 10 | 2610 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 589 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 12 | 2037 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 12 | 2046 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4255 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 3926 |
-| `Assets/Scripts/EntitySystem/AI/Skills` | 19 | 2174 |
+| `Assets/Scripts/EntitySystem/AI/Skills` | 20 | 2212 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
 | `Assets/Scripts/EntitySystem/AI/Speech` | 8 | 1298 |
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 113 |
@@ -53,8 +53,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Bot/BotBehavious` | 3 | 55 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 456 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 14 | 2621 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 10 | 1340 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 14 | 2623 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 10 | 1363 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 116 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 150 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerBehaviours` | 3 | 79 |
@@ -119,7 +119,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Inventory` | 8 | 1425 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 104 | 20448 |
+| `Assets/Tests/EditMode` | 104 | 20619 |
 
 ## Assemblies
 

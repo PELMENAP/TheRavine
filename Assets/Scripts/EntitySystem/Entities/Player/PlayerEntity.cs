@@ -23,6 +23,7 @@ namespace TheRavine.EntityControl
         private PlayerSkillGraph skills;
         private readonly PlayerStress stress = new();
         private EntitySpatialGrid grid;
+        private ChunkFoodIndex foodIndex;
         private PlayerBody body;
         private ColonyRegistry colonies;
         private ColonyPopulation population;
@@ -205,6 +206,7 @@ namespace TheRavine.EntityControl
             var joined = body.StepResidence(colonies, here, dt, in rules);
             if (joined != null && (population == null || population.HasFreeSlot(joined))) body.SetColony(joined);
             body.MarkPresence(here, dt, in rules);
+            if (foodIndex != null || ServiceLocator.Services.TryGet(out foodIndex)) body.MarkFood(foodIndex, here, dt, in rules);
             body.MarkSickness(here, dt, in rules);
         }
 
@@ -294,7 +296,7 @@ namespace TheRavine.EntityControl
             return true;
         }
 
-        private void AdoptGenes(in GeneticParameters genes)
+        private void AdoptGenes(in GeneticParameters genes, SkillInheritance inherited = null)
         {
             var rules = SimulationRules.Active;
             var previous = virology;
@@ -305,7 +307,7 @@ namespace TheRavine.EntityControl
             immuneUpkeepMul = CreatureCore.ImmuneUpkeepMul(in genes, rules);
 
             var copy = genes;
-            var created = PlayerSkillGraph.Create(SkillAtlas.Active, ref copy, null, WorldAuthority.IsAuthority);
+            var created = PlayerSkillGraph.CreateInherited(SkillAtlas.Active, ref copy, inherited, WorldAuthority.IsAuthority);
             RemoveComponent<PlayerSkillGraph>();
             skills = created;
             AddComponentToEntity(skills);
@@ -319,7 +321,7 @@ namespace TheRavine.EntityControl
 
             var rules = SimulationRules.Active;
             GeneticParameters genes = heir.Found ? heir.Genes : PlayerBodyGenes.NewBody();
-            AdoptGenes(in genes);
+            AdoptGenes(in genes, heir.Found ? heir.Skills : null);
             if (heir.Found)
             {
                 body.Configure(in genes, heir.Age, heir.MateLoci, stats, mortality, virology, rules);

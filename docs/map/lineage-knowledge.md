@@ -25,6 +25,7 @@ Tests: `Assets/Tests/EditMode/LineageTests.cs`, `Assets/Tests/EditMode/PlayerLin
    `AcceptsMate`: courting and energy above `mateConsentMinEnergy`.
 10. A tournament with same-colony candidates and no consenting one is `BirthFailure.NoConsent`; `mateConsentEnabled = false` restores the old unconditional choice.
 11. `LineageStore.IsDescendant` finds descendants within `MaxDepth`; `ColonyPopulation.QueueSuccession` uses it to choose the heir of a player body.
+    `BodyHeir` also carries the heir's `SkillInheritance`.
 
 ## Knowledge data flow
 1. `EntityModel.StepKnowledge` runs in `RunCycleTail` after `UpdateStress`, only with `knowledgeEnabled`.

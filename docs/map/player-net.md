@@ -67,14 +67,17 @@ Connections use protocol version 6. World baselines are queued once per chunk su
 1. `PlayerEntity` owns one `PlayerBody` component; a new profile gets `GeneticParameters.Default.GetMutatedGeneticParameters()`, and `PlayerSkillGraph.Create` receives those genes.
 2. On the authority `TickMetabolism` ages the body on `SimulationClock` through `CreatureCore`; past `MaxAge` the body dies with `DeathCause.Age`.
 3. Staying at a nest for `colonyJoinSeconds` joins the colony (`CreatureCore.StepResidence`, as `EntityModel.StepColonyJoin`).
-   Presence, sickness, hazard and harm marks go through `ColonyMarks`.
+   Presence, food, sickness, hazard and harm marks go through `ColonyMarks`; `PlayerBody.MarkFood` finds the nearest food within `DetectionRadius` through `ChunkFoodIndex` as the agent tick does.
+   The trail is not marked: an agent deposits it in `PutCommand` on a delivery, and a body carries nothing.
 4. `PlayerController.Move` asks `HumanMind.Decide` each frame and `DecisionExecutor` sends the move; key `C` or `RequestCourt` queues the `Court` act.
 5. `CourtServerRpc` queues `ColonyPopulation.QueueChildOf`; the birth runs at the tick window close with the body as parent; `PlayerPresence.FindBreeders` lets bodies enter mate tournaments.
 6. Death: `ColonyPopulation.QueueSuccession` leaves a corpse (`ColonyFood.DropCorpse`), notes colony stats and the life log.
    The heir is the nearest living descendant (`LineageStore.IsDescendant`; ties: youngest).
-7. The heir leaves silently (`ReleaseSilently`) and the body takes its genes, age, loci, ids, colony and position; without an heir the body gets new genes and no colony at the world spawn point.
+7. The heir leaves silently (`ReleaseSilently`) and the body takes its genes, age, loci, ids, colony, position and skill levels and peaks;
+   `SkillInheritance` is captured in `ColonyPopulation.PassAway` before the release and applied by `PlayerSkillGraph.CreateInherited`.
+   Without an heir the body gets new genes and no colony at the world spawn point.
 8. `PlayerController.ChangeBody` drops the inventory as world objects (`MapGenerator.TryPlaceSnapped`) and moves the body.
-   The owner is told by `BodyChangedClientRpc` and `ProfilePositionClientRpc`; skill levels are not carried over.
+   The owner is told by `BodyChangedClientRpc` and `ProfilePositionClientRpc`; without an heir the skill graph is new.
 9. Profile version 5 stores `PlayerBodySave` (genes, age, loci, body id, parent, mate, colony id); versions 1 to 4 still load without a body.
 
 ## Skill graph

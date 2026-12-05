@@ -218,7 +218,7 @@ public partial class EntityModel
 
         var nest = Nest;
         IsAtNest = ComputeAtHome(nest, in self, in rules);
-        if (nest != null && _foodValid) nest.Mark(ColonyChannel.Food, foodPos, rules.NestFoodMark * dt);
+        if (nest != null && _foodValid) ColonyMarks.Food(nest, foodPos, dt, in rules);
         if (nest != null && !IsWild) ColonyMarks.Presence(nest, self, dt, Caste == Caste.Scout, in rules);
         if (IsWild) StepColonyJoin(dt, in self, in rules);
         SampleTrail(in self, nowD, in rules);

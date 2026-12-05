@@ -230,6 +230,99 @@ public class PlayerLineageTests
     }
 
     [Test]
+    public void BodyMarksTheSameCellsByTheSameAmountsAsAnAgent()
+    {
+        var registry = new ColonyRegistry();
+        try
+        {
+            var agentColony = registry.Add(new float2(0f, 0f), null, 8);
+            var bodyColony = registry.Add(new float2(5000f, 0f), null, 8);
+            ref readonly var r = ref SimulationRules.Frame;
+            float2 agentAt = agentColony.Nest.Position + new float2(1f, 2f);
+            float2 bodyAt = bodyColony.Nest.Position + new float2(1f, 2f);
+            float2 agentFood = agentColony.Nest.Position + new float2(3f, -2f);
+            float2 bodyFood = bodyColony.Nest.Position + new float2(3f, -2f);
+            const float dt = 0.5f;
+            const float harm = 30f;
+
+            var body = NewBody(0f, out var stats, out _);
+            body.SetColony(bodyColony);
+
+            ColonyMarks.Presence(agentColony.Nest, agentAt, dt, false, in r);
+            ColonyMarks.Food(agentColony.Nest, agentFood, dt, in r);
+            ColonyMarks.Hazard(agentColony.Nest, agentAt, 1f, in r);
+            ColonyMarks.Harm(agentColony.Nest, agentAt, harm, stats.MaxHealth, agentColony.Nest.Contains(agentAt), in r);
+
+            body.MarkPresence(bodyAt, dt, in r);
+            body.MarkFoodAt(bodyFood, dt, in r);
+            body.MarkHazard(bodyAt, 1f, in r);
+            body.MarkHarm(bodyAt, harm, in r);
+
+            for (int c = 0; c < (int)ColonyChannel.Count; c++)
+            {
+                var channel = (ColonyChannel)c;
+                Assert.AreEqual(agentColony.Nest.FieldAt(channel, agentAt), bodyColony.Nest.FieldAt(channel, bodyAt), 1e-6f, "channel " + channel);
+                Assert.AreEqual(agentColony.Nest.FieldAt(channel, agentFood), bodyColony.Nest.FieldAt(channel, bodyFood), 1e-6f, "food cell " + channel);
+            }
+            Assert.Greater(bodyColony.Nest.FieldAt(ColonyChannel.Explored, bodyAt), 0f);
+            Assert.Greater(bodyColony.Nest.FieldAt(ColonyChannel.Territory, bodyAt), 0f);
+            Assert.Greater(bodyColony.Nest.FieldAt(ColonyChannel.Food, bodyFood), 0f);
+            Assert.Greater(bodyColony.Nest.FieldAt(ColonyChannel.Danger, bodyAt), 0f);
+            Assert.AreEqual(agentColony.Nest.Alarm, bodyColony.Nest.Alarm, 1e-6f);
+        }
+        finally { registry.Dispose(); }
+    }
+
+    [Test]
+    public void BodyWithoutACivilColonyMarksNothing()
+    {
+        var registry = new ColonyRegistry();
+        try
+        {
+            var wild = registry.Add(new float2(0f, 0f), null, 8, true);
+            ref readonly var r = ref SimulationRules.Frame;
+            var body = NewBody(0f, out _, out _);
+            float2 at = wild.Nest.Position;
+
+            body.MarkPresence(at, 1f, in r);
+            body.MarkFoodAt(at, 1f, in r);
+            body.SetColony(wild);
+            body.MarkPresence(at, 1f, in r);
+            body.MarkFoodAt(at, 1f, in r);
+            body.MarkHazard(at, 1f, in r);
+            body.MarkHarm(at, 10f, in r);
+
+            for (int c = 0; c < (int)ColonyChannel.Count; c++)
+                Assert.AreEqual(0f, wild.Nest.FieldAt((ColonyChannel)c, at), "channel " + (ColonyChannel)c);
+        }
+        finally { registry.Dispose(); }
+    }
+
+    [Test]
+    public void BodyMarkingAllocatesNothing()
+    {
+        var registry = new ColonyRegistry();
+        try
+        {
+            var colony = registry.Add(new float2(0f, 0f), null, 8);
+            ref readonly var r = ref SimulationRules.Frame;
+            var body = NewBody(0f, out _, out _);
+            body.SetColony(colony);
+            var index = new ChunkFoodIndex(null, null);
+            float2 at = colony.Nest.Position;
+            AllocationAssert.Zero(() =>
+            {
+                body.MarkPresence(at, 0.1f, in r);
+                body.MarkFood(index, at, 0.1f, in r);
+                body.MarkFoodAt(at, 0.1f, in r);
+                body.MarkHazard(at, 1f, in r);
+                body.MarkHarm(at, 5f, in r);
+            }, 64, "PlayerBody marks");
+        }
+        finally { registry.Dispose(); }
+    }
+
+    [Test]
     public void CourtingLastsTheRuleWindow()
     {
         var body = NewBody(0f, out _, out _);

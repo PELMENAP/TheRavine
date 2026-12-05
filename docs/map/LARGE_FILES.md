@@ -18,13 +18,14 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 678 |
+| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 649 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 637 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 635 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 621 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
-| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 556 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
+| `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 533 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
@@ -645,6 +646,53 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 651–677 struct FillChunkArraysJob
   - 669 Execute
 
+## `Assets/Tests/EditMode/PlayerLineageTests.cs`
+
+- 12–649 class PlayerLineageTests
+  - 16 SetUp
+  - 23 TearDown
+  - 26 SetRule
+  - 58 NewBody
+  - 69 BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot
+  - 85 BodyAndCreatureCoreShareTheAgingFormulas
+  - 103 ConsentNeedsCourtingAndEnergyAndCanBeSwitchedOff
+  - 117 TournamentOnlyPicksConsentingCandidatesAndReportsDecline
+  - 147 ConsentSwitchRestoresTheOldTournament
+  - 159 TournamentAllocatesNothing
+  - 171 DeclinedChoiceBecomesAnExplicitBirthFailure
+  - 182 ResidenceAtANestCompletesOnlyAfterTheRequiredStay
+  - 198 BodyWithoutAColonyJoinsTheNestItStaysAt
+  - 223 SickMarksUseTheSameThresholdsForEveryCreature
+  - 232 BodyMarksTheSameCellsByTheSameAmountsAsAnAgent
+  - 276 BodyWithoutACivilColonyMarksNothing
+  - 301 BodyMarkingAllocatesNothing
+  - 325 CourtingLastsTheRuleWindow
+  - 336 BodyJoinsTheTournamentLikeAnAgent
+  - 355 ReproductionCostsComeFromTheSameTuningAsAgents
+  - 366 HeirIsTheNearestDescendantAndTiesGoToTheYoungest
+  - 379 DescendantsAreFoundThroughTheLineage
+  - 396 BodyGenesRoundTripAndRejectBadData
+  - 415 FirstBodyGetsFreshFiniteGenesAndEveryBodyDiffers
+  - 427 ProfileKeepsTheBodyAndReadsOlderVersions
+  - 471 ProfileRefusesMalformedBodies
+  - 525 SharedCreatureRulesAllocateNothing
+  - 584 HumanMindTurnsControllerInputIntoADecision
+  - 600 ScriptedMindReplaysItsScriptAndThenIdles
+  - 616 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
+  - 32–56 class Fake
+    - 51 Fake
+  - 549–571 class Recorder
+    - 560 SendMove
+    - 568 RequestPlace
+    - 569 RequestPickUp
+    - 570 RequestCourt
+  - 573–582 class FakeController
+    - 577 GetMove
+    - 578 GetAim
+    - 579 MeetEnds
+    - 580 EnableView
+    - 581 DisableView
+
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
 - 11–637 class EntityModel
@@ -772,50 +820,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 559 AtlasHandle
     - 560 Dispose
 
-## `Assets/Tests/EditMode/PlayerLineageTests.cs`
-
-- 12–556 class PlayerLineageTests
-  - 16 SetUp
-  - 23 TearDown
-  - 26 SetRule
-  - 58 NewBody
-  - 69 BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot
-  - 85 BodyAndCreatureCoreShareTheAgingFormulas
-  - 103 ConsentNeedsCourtingAndEnergyAndCanBeSwitchedOff
-  - 117 TournamentOnlyPicksConsentingCandidatesAndReportsDecline
-  - 147 ConsentSwitchRestoresTheOldTournament
-  - 159 TournamentAllocatesNothing
-  - 171 DeclinedChoiceBecomesAnExplicitBirthFailure
-  - 182 ResidenceAtANestCompletesOnlyAfterTheRequiredStay
-  - 198 BodyWithoutAColonyJoinsTheNestItStaysAt
-  - 223 SickMarksUseTheSameThresholdsForEveryCreature
-  - 232 CourtingLastsTheRuleWindow
-  - 243 BodyJoinsTheTournamentLikeAnAgent
-  - 262 ReproductionCostsComeFromTheSameTuningAsAgents
-  - 273 HeirIsTheNearestDescendantAndTiesGoToTheYoungest
-  - 286 DescendantsAreFoundThroughTheLineage
-  - 303 BodyGenesRoundTripAndRejectBadData
-  - 322 FirstBodyGetsFreshFiniteGenesAndEveryBodyDiffers
-  - 334 ProfileKeepsTheBodyAndReadsOlderVersions
-  - 378 ProfileRefusesMalformedBodies
-  - 432 SharedCreatureRulesAllocateNothing
-  - 491 HumanMindTurnsControllerInputIntoADecision
-  - 507 ScriptedMindReplaysItsScriptAndThenIdles
-  - 523 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
-  - 32–56 class Fake
-    - 51 Fake
-  - 456–478 class Recorder
-    - 467 SendMove
-    - 475 RequestPlace
-    - 476 RequestPickUp
-    - 477 RequestCourt
-  - 480–489 class FakeController
-    - 484 GetMove
-    - 485 GetAim
-    - 486 MeetEnds
-    - 487 EnableView
-    - 488 DisableView
-
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 
 - 6–538 class ItemLoreValidator
@@ -882,6 +886,43 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 517 CellCenter
   - 521 Render
   - 523 Dispose
+
+## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
+
+- 7–533 class PlayerSkillGraphTests
+  - 14 SetUp
+  - 25 TearDown
+  - 34 FreePoints
+  - 36 FindBuildable
+  - 45 Snapshot
+  - 48 DrawnGenesStayInsideTheParameterRanges
+  - 64 ValidationRefusesBadArgumentsWithoutChangingState
+  - 91 BuildNeedsAnOpenEndpointAndEdgePoints
+  - 118 AMirrorNeverExecutesCommands
+  - 130 ToggleAndSyncFollowTheProtocol
+  - 145 TopologyAndLevelsReplicateToAMirror
+  - 180 UnchangedLevelsAreNotSentAgain
+  - 190 MaliciousTopologyPacketsAreRefusedWithoutChangingTheMirror
+  - 243 AsymmetricRowsAreRefused
+  - 257 MalformedLevelPacketsAreRefused
+  - 281 FixedPointKeepsTheRangeAndSaturates
+  - 291 SaveRoundTripsGenesTopologyAndLevels
+  - 314 MalformedSavesStartAFreshGraph
+  - 350 ProfileRestoreRejectsInvalidGraphInsteadOfReplacingIt
+  - 372 OldSavesWithoutSkillsLoadAFreshGraph
+  - 387 EffectsFollowTheLevelsThroughTheSameModifiers
+  - 409 TickSweepsAndSolvesInAutoModeOnTheSameRulesAsAgents
+  - 421 HeirSkillLevelsSurviveSuccession
+  - 452 SuccessionWithoutHeirStartsAFreshGraph
+  - 473 InheritedLevelsAreSanitised
+  - 492 AwardNeverAllocates
+  - 503 Copy
+  - 511–516 class SkillStoreHolder
+    - 514 SkillStoreHolder
+    - 515 Dispose
+  - 518–532 class Holder
+    - 522 Holder
+    - 527 Dispose
 
 ## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
 

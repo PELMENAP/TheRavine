@@ -118,6 +118,18 @@ namespace TheRavine.EntityControl
             if (Colony != null && !Colony.IsWild) ColonyMarks.Presence(Colony.Nest, p, dt, false, in r);
         }
 
+        public void MarkFood(ChunkFoodIndex foodIndex, float2 p, float dt, in SimulationRules.RulesFrame r)
+        {
+            if (foodIndex == null || Colony == null || Colony.IsWild) return;
+            if (!foodIndex.TryFindNearestFood(p.x, p.y, DetectionRadius, out long cell, out _, Colony.ColonyId)) return;
+            MarkFoodAt(ChunkFoodIndex.CellCenter(cell), dt, in r);
+        }
+
+        public void MarkFoodAt(float2 foodPos, float dt, in SimulationRules.RulesFrame r)
+        {
+            if (Colony != null && !Colony.IsWild) ColonyMarks.Food(Colony.Nest, foodPos, dt, in r);
+        }
+
         public void MarkSickness(float2 p, float dt, in SimulationRules.RulesFrame r)
         {
             if (Colony == null || Colony.IsWild || virology == null) return;
