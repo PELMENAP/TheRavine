@@ -22,7 +22,9 @@ public class WorldCommandBufferTests
 
     private sealed class StationaryMotor : IEntityMotor
     {
-        public Vector3 Position() => new(9, 0, 9);
+        private readonly Vector3 _position;
+        public StationaryMotor(Vector3 position) => _position = position;
+        public Vector3 Position() => _position;
         public void BindSlot(int slot) { }
         public void BeginMove(Vector3 target, float speed, float energyCostPerSec, double deadline) { }
         public void BeginMove(Vector3 target, Vector3 control, float speed, float energyCostPerSec, double deadline) { }
@@ -146,25 +148,21 @@ public class WorldCommandBufferTests
     }
 
     [Test]
-    public void SuccessfulAgentPickupAndDropDoNotAllocate()
+    public void SuccessfulAgentPickupAndDropAcrossChunksDoNotAllocate()
     {
         var oldRules = SimulationRules.IsBound ? SimulationRules.Active : null;
         var rules = ScriptableObject.CreateInstance<SimulationRules>();
         var go = new GameObject("agent world edit allocation");
         var map = go.AddComponent<MapGenerator>();
-        var chunk = new ChunkData();
         var registry = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         var info = ScriptableObject.CreateInstance<ObjectInfo>();
         var item = ScriptableObject.CreateInstance<InventoryItemInfo>();
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        long chunkKey = Position2Int.Pack(0, 0);
         var chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(map);
         try
         {
             SimulationRules.Bind(rules);
             typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(map, new ChunkGenerationSettings());
-            typeof(ChunkData).GetProperty("DetailLevel").SetValue(chunk, (byte)0);
-            chunks[chunkKey] = chunk;
             typeof(InventoryItemInfo).GetField("_isPlaceable", flags).SetValue(item, true);
             typeof(ObjectInfo).GetField("id", flags).SetValue(info, (ushort)1);
             typeof(ObjectInfo).GetField("inventoryItemInfo", flags).SetValue(info, item);
@@ -172,20 +170,28 @@ public class WorldCommandBufferTests
             typeof(ObjectInfo).GetField("objectCanBurn", flags).SetValue(info, true);
             registry.objectInfos.Add(info);
             registry.Rebuild();
-            long cell = Position2Int.Pack(9, 9);
-            Assert.IsTrue(chunk.TryAddObject(MapGenerator.WorldToLocalIdx(cell), new ObjectInstInfo(Vector3.zero, 1, 1)));
+            var positions = new float2[32];
+            for (int i = 0; i < positions.Length; i++)
+            {
+                positions[i] = new float2(i * MapGenerator.chunkSize + 9, 9);
+                long cell = Position2Int.Pack((int)positions[i].x, (int)positions[i].y);
+                var chunk = new ChunkData();
+                typeof(ChunkData).GetProperty("DetailLevel").SetValue(chunk, (byte)0);
+                chunks[MapGenerator.WorldToChunk(cell)] = chunk;
+                Assert.IsTrue(chunk.TryAddObject(MapGenerator.WorldToLocalIdx(cell), new ObjectInstInfo(Vector3.zero, 1, 1)));
+            }
 
             var agents = new EntityModel[512];
-            var motor = new StationaryMotor();
             for (int i = 0; i < agents.Length; i++)
             {
                 var agent = new EntityModel();
-                typeof(EntityModel).GetProperty("Motor").SetValue(agent, motor);
+                float2 pos = positions[i % positions.Length];
+                typeof(EntityModel).GetProperty("Motor").SetValue(agent, new StationaryMotor(new Vector3(pos.x, 0, pos.y)));
                 typeof(EntityModel).GetField("_map", flags).SetValue(agent, map);
                 typeof(EntityModel).GetField("_objectRegistry", flags).SetValue(agent, registry);
                 typeof(EntityModel).GetField("_objectValid", flags).SetValue(agent, true);
                 typeof(EntityModel).GetField("_objectPrefab", flags).SetValue(agent, 1);
-                typeof(EntityModel).GetField("_objectPos", flags).SetValue(agent, new float2(9, 9));
+                typeof(EntityModel).GetField("_objectPos", flags).SetValue(agent, pos);
                 agents[i] = agent;
             }
 
@@ -195,19 +201,21 @@ public class WorldCommandBufferTests
             {
                 var agent = agents[next++];
                 succeeded &= agent.TryTakeObject();
-                agent.DropHeldObject(new float2(9, 9));
+                agent.DropHeldObject(agent.Position2D);
                 succeeded &= !agent.HasHeldObject;
             };
             AllocationAssert.Zero(cycle, 200, "EntityModel.TryTakeObject/DropHeldObject");
             Assert.IsTrue(succeeded);
-            Assert.IsTrue(map.TryGetObject(cell, out var remaining));
-            Assert.AreEqual(1, remaining.Amount);
+            for (int i = 0; i < positions.Length; i++)
+            {
+                long cell = Position2Int.Pack((int)positions[i].x, (int)positions[i].y);
+                Assert.IsTrue(map.TryGetObject(cell, out var remaining));
+                Assert.AreEqual(1, remaining.Amount);
+            }
         }
         finally
         {
             SimulationRules.Bind(oldRules);
-            chunks.TryRemove(chunkKey, out _);
-            chunk.Dispose();
             UnityEngine.Object.DestroyImmediate(go);
             UnityEngine.Object.DestroyImmediate(item);
             UnityEngine.Object.DestroyImmediate(info);
