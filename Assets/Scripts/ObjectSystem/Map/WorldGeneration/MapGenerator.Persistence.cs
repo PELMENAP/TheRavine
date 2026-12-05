@@ -31,9 +31,10 @@ namespace TheRavine.Generator
             {
                 ChunkData chunk = dirtyHead;
                 long key = chunk.DirtyKey;
+                int epoch = chunk.Epoch;
                 for (int e = 0; e < endless.Length; e++)
                     endless[e]?.OnChunkDirty(key);
-                if (chunk.DirtyQueued && chunk.DirtyKey == key) UnqueueDirty(chunk);
+                if (chunk.DirtyQueued && chunk.DirtyKey == key && chunk.Epoch == epoch) UnqueueDirty(chunk);
             }
         }
 

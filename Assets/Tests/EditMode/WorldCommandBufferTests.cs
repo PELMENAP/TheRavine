@@ -14,9 +14,14 @@ public class WorldCommandBufferTests
     {
         public readonly long[] Keys = new long[512];
         public int Count;
+        public Action<long> Changed;
         public void UpdateChunk(long center) { }
         public void Tick(long deadline) { }
-        public void OnChunkDirty(long key) => Keys[Count++] = key;
+        public void OnChunkDirty(long key)
+        {
+            Keys[Count++] = key;
+            Changed?.Invoke(key);
+        }
         public void Dispose() { }
     }
 
@@ -140,6 +145,43 @@ public class WorldCommandBufferTests
             map.ExtraUpdate();
             Assert.AreEqual(next + 1, observer.Count);
             Assert.AreEqual(replacement, observer.Keys[next]);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
+    public void DirtyChunkReusedDuringNotificationIsReportedAgain()
+    {
+        var go = new GameObject("dirty chunk reuse during notification");
+        var map = go.AddComponent<MapGenerator>();
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(map);
+        var observer = new DirtyObserver();
+        long key = Position2Int.Pack(0, 0);
+        try
+        {
+            typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(map,
+                new ChunkGenerationSettings { chunkPoolCapacity = 1 });
+            typeof(MapGenerator).GetField("endless", flags).SetValue(map, new IEndless[] { observer });
+            chunks[key] = new ChunkData();
+            observer.Changed = current =>
+            {
+                observer.Changed = null;
+                map.UnloadChunk(current);
+                var pool = (Stack<ChunkData>)typeof(MapGenerator).GetField("chunkPool", flags).GetValue(map);
+                chunks[current] = pool.Pop();
+                map.MarkChunkDirty(current);
+            };
+
+            map.MarkChunkDirty(key);
+            map.ExtraUpdate();
+
+            Assert.AreEqual(2, observer.Count);
+            Assert.AreEqual(key, observer.Keys[0]);
+            Assert.AreEqual(key, observer.Keys[1]);
         }
         finally
         {
