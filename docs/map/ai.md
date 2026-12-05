@@ -109,7 +109,13 @@ All are indexed by `EntityModel.ManagerIndex` and expose `RemoveSwapBack`. The r
 
 - `Utterance`: a short token sequence. `SpeechLexicon`: token labels and encoding. `SpeechMetrics`: entropy, mutual information, decode accuracy.
 - `SpeechVoiceBank`: Burst synthesis of syllables. `SpeechAudioPlayer`: plays audible utterances. `SpeechLabelFeed`: text labels.
-- Players speak through the same bus (`PlayerController.SpeakServerRpc`).
+- Observed meaning (no scripted dictionary, no LLM): `SpeechMetrics` keeps per-colony windowed counters of a token against the speaker's context bits (`RecordEmission`)
+  and against the action a same-colony listener starts after hearing it (`RecordHeard`, from `EntityModel.NoteCommandStart`).
+  `SpeechMetrics.Meaning(colony, token)` resolves a packed key on read: a context bit or action counts when its share and its lift over the colony baseline pass
+  the `SpeechMeaning*` rules, with hysteresis. `SpeechLexicon.Meaning` and `AppendWorldLabel` turn the key into text from fixed names.
+- `SpeechLabelFeed` also owns a fixed pool of world-space labels (`TextMeshPro`, rich text off, character cap).
+  A label is rewritten only when its packed state key (tokens, length, meaning keys) changes; with no audible utterance and no live label the feed does nothing.
+  Labels sit where the voice came from and expire on `SimulationClock`.
 
 ## Other
 

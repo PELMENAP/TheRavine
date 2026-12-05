@@ -660,6 +660,11 @@ public sealed partial class SimulationRules
         public readonly float SpeechCreditBaselineAlpha;
         public readonly float SpeechDecodeLossWeight;
         public readonly float SpeechMuteFraction;
+        public readonly int SpeechMeaningMinSamples;
+        public readonly int SpeechMeaningWindow;
+        public readonly float SpeechMeaningMinShare;
+        public readonly float SpeechMeaningMinLift;
+        public readonly float SpeechMeaningKeep;
         public readonly int EpsilonScheduleMode;
         public readonly float ActionTraceInvLogNorm;
         public readonly int AlarmCryToken;
@@ -1337,6 +1342,11 @@ public sealed partial class SimulationRules
             SpeechCreditBaselineAlpha = d.SpeechCreditBaselineAlpha;
             SpeechDecodeLossWeight = d.SpeechDecodeLossWeight;
             SpeechMuteFraction = d.SpeechMuteFraction;
+            SpeechMeaningMinSamples = d.SpeechMeaningMinSamples;
+            SpeechMeaningWindow = d.SpeechMeaningWindow;
+            SpeechMeaningMinShare = d.SpeechMeaningMinShare;
+            SpeechMeaningMinLift = d.SpeechMeaningMinLift;
+            SpeechMeaningKeep = d.SpeechMeaningKeep;
             EpsilonScheduleMode = d.EpsilonScheduleMode;
             ActionTraceInvLogNorm = d.ActionTraceInvLogNorm;
             AlarmCryToken = d.AlarmCryToken;
