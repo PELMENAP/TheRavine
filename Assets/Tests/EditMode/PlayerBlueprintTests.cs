@@ -44,10 +44,15 @@ public class PlayerBlueprintTests
             _infos.Add(info);
             _registry.objectInfos.Add(info);
         }
-        var cell = BlueprintFixtures.Cell;
         _hut = BlueprintFixtures.MakeBlueprint(5, 16, 4,
-            cell(0, 0, 0, Wall), cell(1, 0, 0, Wall), cell(0, 1, 0, Wall), cell(1, 1, 0, Wall),
-            cell(0, 0, 1, Roof), cell(1, 0, 1, Roof), cell(0, 1, 1, Roof), cell(1, 1, 1, Roof));
+            BlueprintFixtures.Cell(0, 0, 0, Wall),
+            BlueprintFixtures.Cell(1, 0, 0, Wall),
+            BlueprintFixtures.Cell(0, 1, 0, Wall),
+            BlueprintFixtures.Cell(1, 1, 0, Wall),
+            BlueprintFixtures.Cell(0, 0, 1, Roof),
+            BlueprintFixtures.Cell(1, 0, 1, Roof),
+            BlueprintFixtures.Cell(0, 1, 1, Roof),
+            BlueprintFixtures.Cell(1, 1, 1, Roof));
         _registry.blueprints.Add(_hut);
         _registry.Rebuild();
     }
@@ -135,8 +140,9 @@ public class PlayerBlueprintTests
     {
         var budget = new RateBudget();
         var ledger = Stock(8, 8);
+        long distantAnchor = WorldEdits.BlueprintCellPos(_anchor, new Vector2Int(2, 0));
 
-        AssertRefused(BlueprintRefusal.OutOfReach, ledger, 8, 8, Run(ref budget, ledger, reach: 1f));
+        AssertRefused(BlueprintRefusal.OutOfReach, ledger, 8, 8, Run(ref budget, ledger, reach: 1f, anchor: distantAnchor));
         AssertRefused(BlueprintRefusal.Unknown, ledger, 8, 8, Run(ref budget, ledger, id: 99));
         AssertRefused(BlueprintRefusal.Argument, ledger, 8, 8, Run(ref budget, ledger, id: -1));
         AssertRefused(BlueprintRefusal.Argument, ledger, 8, 8, Run(ref budget, ledger, id: 70000));
