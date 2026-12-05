@@ -168,6 +168,12 @@ public sealed partial class SimulationRules : ScriptableObject
         if (!(nestExitRadiusMul >= 1f)) nestExitRadiusMul = 1f;
         soilReturnFraction = soilReturnFraction >= 0f ? math.min(soilReturnFraction, 1f) : 0f;
         if (!(soilPerDepletion >= 0f)) soilPerDepletion = 0f;
+        if (!(compactionPerSecond >= 0f)) compactionPerSecond = 0f;
+        if (!(compactionHalfLife > 0f)) compactionHalfLife = 1f;
+        if (!(compactionSpeedMul > 0f)) compactionSpeedMul = 1f;
+        compactionFertilityLoss = compactionFertilityLoss >= 0f ? math.min(compactionFertilityLoss, 1f) : 0f;
+        if (!(compactionBodyEnergy > 0f)) compactionBodyEnergy = 1f;
+        if (!(compactionReferenceSpeed > 0f)) compactionReferenceSpeed = 1f;
         basalEmitFraction  = basalEmitFraction >= 0f ? math.min(basalEmitFraction, 1f) : 0f;
         warmthDrawFraction = warmthDrawFraction >= 0f ? math.min(warmthDrawFraction, 1f) : 0f;
         if (!(warmthCellSize > 0f)) warmthCellSize = 1f;

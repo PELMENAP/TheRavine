@@ -264,6 +264,7 @@ public partial class EntityManager : MonoBehaviour
         _planner.Flush();
         _motion.Step();
         StampAgents(SimulationClock.DeltaTime);
+        TreadAgents(SimulationClock.DeltaTime);
         TickSnapshots();
     }
 
@@ -304,6 +305,23 @@ public partial class EntityManager : MonoBehaviour
             var e = _entities[i];
             if (e == null || e.IsDisposed || e.IsDeathPending) continue;
             _trample.StampCreature(p.xz, _motion.VelocityBySlot(i), e.Stats.MaxEnergy, dt);
+        }
+    }
+
+    private void TreadAgents(float dt)
+    {
+        int count = _entities.Count;
+        var food = FoodIndex;
+        if (food == null || dt <= 0f || count == 0) return;
+
+        NativeArray<float3> positions = _motion.Positions;
+        if (!positions.IsCreated) return;
+
+        for (int i = 0; i < count; i++)
+        {
+            var e = _entities[i];
+            if (e == null || e.IsDisposed || e.IsDeathPending) continue;
+            e.GroundSpeedMul = food.Tread(positions[i].xz, _motion.VelocityBySlot(i), e.Stats.MaxEnergy, dt);
         }
     }
 

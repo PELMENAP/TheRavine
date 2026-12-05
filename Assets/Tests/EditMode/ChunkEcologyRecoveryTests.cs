@@ -12,6 +12,12 @@ using Unity.Collections;
 public class ChunkEcologyRecoveryTests
 {
     private const int Seed = 42;
+    private const int GridBytes = SoilGrid.Cells * 4 + SoilGrid.Cells;
+    private const int EcologyBytes = 4 + 4 + GridBytes + 4;
+    private const int FertilityBack = EcologyBytes;
+    private const int DepletionBack = EcologyBytes - 4;
+    private const int FirstHumusBack = 4 + SoilGrid.Cells + SoilGrid.Cells * 4;
+    private const int FirstCompactionBack = 4 + SoilGrid.Cells;
     private string _worldId;
     private ChunkStore _store;
     private ChunkData _source;
@@ -65,11 +71,11 @@ public class ChunkEcologyRecoveryTests
         byte[] good = File.ReadAllBytes(FileOf(key));
 
         byte[] nan = (byte[])good.Clone();
-        BitConverter.GetBytes(float.NaN).CopyTo(nan, nan.Length - 16);
+        BitConverter.GetBytes(float.NaN).CopyTo(nan, nan.Length - FertilityBack);
         AssertEcologyDropped(key, nan, "fertility");
 
         byte[] depleted = (byte[])good.Clone();
-        BitConverter.GetBytes(2f).CopyTo(depleted, depleted.Length - 12);
+        BitConverter.GetBytes(2f).CopyTo(depleted, depleted.Length - DepletionBack);
         AssertEcologyDropped(key, depleted, "depletion");
 
         byte[] cut = new byte[good.Length - 6];
@@ -98,7 +104,7 @@ public class ChunkEcologyRecoveryTests
         Array.Copy(good, cutObjects, cutObjects.Length);
         AssertRestoreRefused(key, cutObjects, "truncated objects");
 
-        byte[] cutHeights = new byte[good.Length - 16 - 4];
+        byte[] cutHeights = new byte[good.Length - EcologyBytes - 4];
         Array.Copy(good, cutHeights, cutHeights.Length);
         AssertRestoreRefused(key, cutHeights, "truncated terrain edits");
     }
@@ -112,21 +118,21 @@ public class ChunkEcologyRecoveryTests
         Assert.IsTrue(_store.TrySave(key, _source));
         byte[] good = File.ReadAllBytes(FileOf(key));
 
-        foreach (float bad in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity, -1f })
+        foreach (float bad in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity, -1f, ChunkStore.MaxSoilEnergy * 2f })
         {
             byte[] soil = (byte[])good.Clone();
-            BitConverter.GetBytes(bad).CopyTo(soil, soil.Length - 8);
+            BitConverter.GetBytes(bad).CopyTo(soil, soil.Length - FirstHumusBack);
             AssertEcologyDropped(key, soil, $"soil {bad}");
 
             byte[] depletion = (byte[])good.Clone();
-            BitConverter.GetBytes(bad).CopyTo(depletion, depletion.Length - 12);
+            BitConverter.GetBytes(bad).CopyTo(depletion, depletion.Length - DepletionBack);
             AssertEcologyDropped(key, depletion, $"depletion {bad}");
         }
 
         foreach (float bad in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity, -2f })
         {
             byte[] fertility = (byte[])good.Clone();
-            BitConverter.GetBytes(bad).CopyTo(fertility, fertility.Length - 16);
+            BitConverter.GetBytes(bad).CopyTo(fertility, fertility.Length - FertilityBack);
             AssertEcologyDropped(key, fertility, $"fertility {bad}");
         }
 
@@ -145,7 +151,7 @@ public class ChunkEcologyRecoveryTests
         Assert.IsTrue(_store.TrySave(key, _source));
         byte[] good = File.ReadAllBytes(FileOf(key));
 
-        foreach (float bad in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity, 0f, -1f })
+        foreach (float bad in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity, 0f, -1f, ChunkStore.MaxCorpseEnergy * 2f })
         {
             byte[] energy = (byte[])good.Clone();
             BitConverter.GetBytes(bad).CopyTo(energy, energy.Length - 30);
@@ -215,7 +221,7 @@ public class ChunkEcologyRecoveryTests
         _source.Ecology = new ChunkEcology { Fertility = -1f, Depletion = 1f, SoilEnergy = 0f };
         _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = 0, Energy = float.Epsilon, TabooColony = -1,
             StrainId = ulong.MaxValue, LineageId = ulong.MaxValue, Codons = full });
-        _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = ChunkData.TotalCells - 1, Energy = 1e9f, TabooColony = int.MaxValue });
+        _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = ChunkData.TotalCells - 1, Energy = ChunkStore.MaxCorpseEnergy, TabooColony = int.MaxValue });
         Assert.IsTrue(_store.TrySave(key, _source));
         Assert.IsTrue(_store.TryRestore(key, _restored));
 
@@ -231,7 +237,7 @@ public class ChunkEcologyRecoveryTests
         Assert.AreEqual(ulong.MaxValue, ecology.Corpses[0].LineageId);
         CollectionAssert.AreEqual(full, ecology.Corpses[0].Codons);
         Assert.AreEqual(ChunkData.TotalCells - 1, ecology.Corpses[1].Cell);
-        Assert.AreEqual(1e9f, ecology.Corpses[1].Energy);
+        Assert.AreEqual(ChunkStore.MaxCorpseEnergy, ecology.Corpses[1].Energy);
         Assert.AreEqual(int.MaxValue, ecology.Corpses[1].TabooColony);
         Assert.IsNull(ecology.Corpses[1].Codons);
     }
@@ -245,18 +251,18 @@ public class ChunkEcologyRecoveryTests
         _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = 2, Energy = 3f, Codons = new ushort[] { 5 } });
         Assert.IsTrue(_store.TrySave(key, _source));
         byte[] good = File.ReadAllBytes(FileOf(key));
-        int ecologyStart = good.Length - (16 + 34);
+        int ecologyStart = good.Length - (EcologyBytes + 34);
 
         var rng = new System.Random(8675309);
         for (int i = 0; i < 500; i++)
         {
-            var tail = new byte[rng.Next(0, 400)];
+            var tail = new byte[rng.Next(0, EcologyBytes + 400)];
             rng.NextBytes(tail);
-            if (tail.Length >= 12 && rng.Next(2) == 0)
+            if (tail.Length >= 8 + GridBytes && rng.Next(2) == 0)
             {
                 BitConverter.GetBytes(0.5f).CopyTo(tail, 0);
                 BitConverter.GetBytes(0.2f).CopyTo(tail, 4);
-                BitConverter.GetBytes(3f).CopyTo(tail, 8);
+                for (int c = 0; c < SoilGrid.Cells; c++) BitConverter.GetBytes((float)rng.NextDouble() * 10f).CopyTo(tail, 8 + c * 4);
             }
 
             var data = new byte[ecologyStart + tail.Length];
@@ -272,15 +278,114 @@ public class ChunkEcologyRecoveryTests
             var ecology = _restored.Ecology;
             Assert.IsTrue(float.IsFinite(ecology.Fertility) && ecology.Fertility >= -1f, $"fertility {i}");
             Assert.IsTrue(float.IsFinite(ecology.Depletion) && ecology.Depletion >= 0f && ecology.Depletion <= 1f, $"depletion {i}");
-            Assert.IsTrue(float.IsFinite(ecology.SoilEnergy) && ecology.SoilEnergy >= 0f, $"soil {i}");
+            Assert.IsTrue(float.IsFinite(ecology.SoilEnergy) && ecology.SoilEnergy >= 0f && ecology.SoilEnergy <= ChunkStore.MaxSoilEnergy, $"soil {i}");
+            Assert.AreEqual(SoilGrid.Cells, ecology.Humus.Length, $"humus {i}");
+            foreach (float cell in ecology.Humus) Assert.IsTrue(float.IsFinite(cell) && cell >= 0f && cell <= ChunkStore.MaxSoilEnergy, $"humus cell {i}");
             Assert.LessOrEqual(ecology.Corpses.Count, ChunkData.TotalCells, $"corpses {i}");
             foreach (var corpse in ecology.Corpses)
             {
                 Assert.IsTrue(corpse.Cell >= 0 && corpse.Cell < ChunkData.TotalCells, $"cell {i}");
-                Assert.IsTrue(float.IsFinite(corpse.Energy) && corpse.Energy > 0f, $"energy {i}");
+                Assert.IsTrue(float.IsFinite(corpse.Energy) && corpse.Energy > 0f && corpse.Energy <= ChunkStore.MaxCorpseEnergy, $"energy {i}");
                 Assert.IsTrue(corpse.Codons == null || corpse.Codons.Length <= 96, $"codons {i}");
             }
         }
+    }
+
+    [Test]
+    public void HumusGridAndCompactionRoundTripThroughFormat7()
+    {
+        long key = Position2Int.Pack(2, -3);
+        Assert.IsTrue(_source.TryAddObject(10, Info(1)));
+        var humus = new float[SoilGrid.Cells];
+        for (int i = 0; i < humus.Length; i++) humus[i] = i * 0.5f;
+        _source.Ecology = new ChunkEcology { Fertility = 0.4f, Depletion = 0.1f, Humus = humus };
+        _source.AddCompaction(5, 1f);
+        _source.AddCompaction(200, 0.5f);
+        Assert.IsTrue(_store.TrySave(key, _source));
+        Assert.AreEqual(7, BitConverter.ToInt32(File.ReadAllBytes(FileOf(key)), 4));
+        Assert.IsTrue(_store.TryRestore(key, _restored));
+
+        CollectionAssert.AreEqual(humus, _restored.Ecology.Humus);
+        Assert.AreEqual(1f, _restored.Compaction[5]);
+        Assert.AreEqual(0.5f, _restored.Compaction[200], 1f / 255f);
+        Assert.AreEqual(0f, _restored.Compaction[6]);
+        float total = 0f;
+        foreach (float cell in humus) total += cell;
+        Assert.AreEqual(total, _restored.Ecology.SoilEnergy);
+    }
+
+    [Test]
+    public void Format6FileSpreadsItsScalarSoilUniformlyAndStartsUncompacted()
+    {
+        long key = Position2Int.Pack(0, 0);
+        Assert.IsTrue(_source.TryAddObject(10, Info(1)));
+        _source.Ecology = new ChunkEcology { Fertility = 0.5f, Depletion = 0.2f };
+        _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = 2, Energy = 3f, TabooColony = 4 });
+        Assert.IsTrue(_store.TrySave(key, _source));
+        byte[] good = File.ReadAllBytes(FileOf(key));
+        const int corpseBytes = 32;
+        int ecologyStart = good.Length - (EcologyBytes + corpseBytes);
+
+        using var legacy = new MemoryStream();
+        legacy.Write(good, 0, ecologyStart);
+        using (var writer = new BinaryWriter(legacy, System.Text.Encoding.UTF8, true))
+        {
+            writer.Write(0.5f);
+            writer.Write(0.2f);
+            writer.Write(512f);
+            writer.Write(1);
+            writer.Write(good, good.Length - corpseBytes, corpseBytes);
+        }
+        byte[] data = legacy.ToArray();
+        BitConverter.GetBytes(6).CopyTo(data, 4);
+        File.WriteAllBytes(FileOf(key), data);
+
+        Assert.IsTrue(_store.TryRestore(key, _restored));
+        Assert.AreEqual(0.5f, _restored.Ecology.Fertility);
+        Assert.AreEqual(512f, _restored.Ecology.SoilEnergy);
+        foreach (float cell in _restored.Ecology.Humus) Assert.AreEqual(512f / SoilGrid.Cells, cell);
+        for (int i = 0; i < SoilGrid.Cells; i++) Assert.AreEqual(0f, _restored.Compaction[i]);
+        Assert.AreEqual(1, _restored.Ecology.Corpses.Count);
+    }
+
+    [Test]
+    public void HumusBeyondTheFormatBoundsDropsOnlyTheEcology()
+    {
+        long key = Position2Int.Pack(0, 0);
+        Assert.IsTrue(_source.TryAddObject(10, Info(1)));
+        _source.Ecology = new ChunkEcology { Fertility = 0.5f, Humus = new float[SoilGrid.Cells] };
+        _source.AddCompaction(1, 1f);
+        Assert.IsTrue(_store.TrySave(key, _source));
+        byte[] good = File.ReadAllBytes(FileOf(key));
+
+        byte[] sum = (byte[])good.Clone();
+        BitConverter.GetBytes(ChunkStore.MaxSoilEnergy * 0.6f).CopyTo(sum, sum.Length - FirstHumusBack);
+        BitConverter.GetBytes(ChunkStore.MaxSoilEnergy * 0.6f).CopyTo(sum, sum.Length - FirstHumusBack + 4);
+        AssertEcologyDropped(key, sum, "humus total above the bound");
+        Assert.AreEqual(0f, _restored.Compaction[1]);
+
+        byte[] edge = (byte[])good.Clone();
+        BitConverter.GetBytes(ChunkStore.MaxSoilEnergy).CopyTo(edge, edge.Length - FirstHumusBack);
+        File.WriteAllBytes(FileOf(key), edge);
+        _restored.ClearObjects();
+        Assert.IsTrue(_store.TryRestore(key, _restored));
+        Assert.AreEqual(ChunkStore.MaxSoilEnergy, _restored.Ecology.SoilEnergy);
+
+        byte[] short7 = new byte[good.Length - 1];
+        Array.Copy(good, short7, short7.Length);
+        AssertEcologyDropped(key, short7, "truncated grid");
+    }
+
+    [Test]
+    public void FileSizeBoundCoversTheLargestValidChunk()
+    {
+        long key = Position2Int.Pack(0, 0);
+        _source.Ecology = new ChunkEcology { Fertility = 1f, Humus = new float[SoilGrid.Cells] };
+        for (int i = 0; i < ChunkData.TotalCells; i++)
+            _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = i, Energy = 1f, Codons = new ushort[96] });
+        Assert.IsTrue(_store.TrySave(key, _source));
+        Assert.IsTrue(_store.TryRestore(key, _restored));
+        Assert.AreEqual(ChunkData.TotalCells, _restored.Ecology.Corpses.Count);
     }
 
     private string FileOf(long key) =>

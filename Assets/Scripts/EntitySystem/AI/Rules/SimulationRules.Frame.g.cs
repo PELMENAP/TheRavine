@@ -337,6 +337,12 @@ public sealed partial class SimulationRules
         public readonly float PastureRecoveryPerSecond;
         public readonly float SoilReturnFraction;
         public readonly float SoilPerDepletion;
+        public readonly float CompactionPerSecond;
+        public readonly float CompactionHalfLife;
+        public readonly float CompactionSpeedMul;
+        public readonly float CompactionFertilityLoss;
+        public readonly float CompactionBodyEnergy;
+        public readonly float CompactionReferenceSpeed;
         public readonly float WarmthDecayPerSecond;
         public readonly float SeasonAmplitude;
         public readonly float SeasonPeriod;
@@ -1019,6 +1025,12 @@ public sealed partial class SimulationRules
             PastureRecoveryPerSecond = r.pastureRecoveryPerSecond;
             SoilReturnFraction = r.soilReturnFraction;
             SoilPerDepletion = r.soilPerDepletion;
+            CompactionPerSecond = r.compactionPerSecond;
+            CompactionHalfLife = r.compactionHalfLife;
+            CompactionSpeedMul = r.compactionSpeedMul;
+            CompactionFertilityLoss = r.compactionFertilityLoss;
+            CompactionBodyEnergy = r.compactionBodyEnergy;
+            CompactionReferenceSpeed = r.compactionReferenceSpeed;
             WarmthDecayPerSecond = r.warmthDecayPerSecond;
             SeasonAmplitude = r.seasonAmplitude;
             SeasonPeriod = r.seasonPeriod;
