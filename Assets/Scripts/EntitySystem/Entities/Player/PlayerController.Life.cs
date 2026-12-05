@@ -34,8 +34,8 @@ namespace TheRavine.EntityControl
         [ServerRpc]
         private void CourtServerRpc()
         {
-            if (!ProfileAuthorityReady || !TryConsumeCourt()) return;
-            CourtResult result = playerEntity is PlayerEntity player ? player.TryCourt() : CourtResult.NotAvailable;
+            if (!TryConsumeCourt()) return;
+            CourtResult result = ProfileAuthorityReady && playerEntity is PlayerEntity player ? player.TryCourt() : CourtResult.NotAvailable;
             CourtResultClientRpc((byte)result, OwnerTarget());
         }
 

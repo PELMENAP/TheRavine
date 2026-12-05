@@ -15,7 +15,7 @@ public enum ReasonKind : byte
     CourtColony,
     CourtSlot,
     CourtIdle,
-    CourtConsent,
+    CourtAbility,
     CourtReserve,
     CourtResidence
 }
@@ -102,7 +102,6 @@ public static class CreatureReasons
         ReasonKind.ReliefShelter => "sheltersEnabled",
         ReasonKind.WarmthHere => "warmthDrawFraction",
         ReasonKind.Hunger => "stressHungerThreshold",
-        ReasonKind.CourtConsent => "mateConsentMinEnergy",
         ReasonKind.CourtReserve => "birthParentReserve",
         ReasonKind.CourtResidence => "colonyJoinSeconds",
         _ => string.Empty,
@@ -150,10 +149,10 @@ public static class CreatureReasons
         into[2] = new Reason { Kind = ReasonKind.CourtIdle, Value = c.Courting ? 1f : 0f, Threshold = 0f, Met = !c.Courting };
         into[3] = new Reason
         {
-            Kind = ReasonKind.CourtConsent,
-            Value = c.EnergyFraction,
-            Threshold = r.MateConsentMinEnergy,
-            Met = CreatureCore.AcceptsMate(true, c.EnergyFraction, in r),
+            Kind = ReasonKind.CourtAbility,
+            Value = math.min(Ratio(c.Energy, c.EnergyCost), Ratio(c.Health, c.HealthCost)),
+            Threshold = 1f,
+            Met = CreatureCore.CanReproduce(c.Energy, c.Health, c.EnergyCost, c.HealthCost),
         };
         into[4] = new Reason
         {
@@ -181,6 +180,8 @@ public static class CreatureReasons
         n += FillCourt(into.Slice(n), in court, in r);
         return n;
     }
+
+    private static float Ratio(float value, float cost) => cost > 0f ? value / cost : 1f;
 
     private static float RemainingFraction(float value, float cost, float max) => max > 0f ? (value - cost) / max : 0f;
 

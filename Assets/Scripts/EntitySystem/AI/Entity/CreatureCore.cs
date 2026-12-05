@@ -144,6 +144,9 @@ public static class CreatureCore
         return true;
     }
 
+    public static bool CanReproduce(float energy, float health, float energyCost, float healthCost)
+        => energy >= energyCost && health >= healthCost;
+
     public static bool ConsentEnergyHolds(float energyFraction, in SimulationRules.RulesFrame r)
         => energyFraction > r.MateConsentMinEnergy;
 

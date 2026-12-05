@@ -159,7 +159,7 @@ public class CreatureReasonsTests
     }
 
     [Test]
-    public void CourtMetFlagsEqualTheDecisionsTheBirthRuleAndConsentGive()
+    public void CourtMetFlagsEqualTheDecisionsTheBirthRuleAndTheReproduceHintGive()
     {
         SetRule(_rules, "reproductionTransferEnabled", true);
         var registry = new ColonyRegistry();
@@ -185,8 +185,8 @@ public class CreatureReasonsTests
                 Assert.AreEqual(free, Find(rows, n, ReasonKind.CourtSlot).Met);
                 Assert.AreEqual(decision, free && Find(rows, n, ReasonKind.CourtReserve).Met);
                 if (!free) Assert.AreEqual(ColonyStats.BirthFailure.Capacity, failure);
-                Assert.AreEqual(CreatureCore.AcceptsMate(true, CreatureCore.EnergyFraction(breeder.Stats), in r),
-                    Find(rows, n, ReasonKind.CourtConsent).Met);
+                Assert.AreEqual(CreatureCore.CanReproduce(breeder.Stats.En, breeder.Stats.Hp, breeder.ReproduceEnergyCost, breeder.ReproduceHealthCost),
+                    Find(rows, n, ReasonKind.CourtAbility).Met);
                 Assert.AreEqual(courting == 0, Find(rows, n, ReasonKind.CourtIdle).Met);
                 Assert.IsTrue(Find(rows, n, ReasonKind.CourtColony).Met);
             }
@@ -195,14 +195,20 @@ public class CreatureReasonsTests
     }
 
     [Test]
-    public void ConsentRowIsAlwaysMetWhenConsentIsSwitchedOff()
+    public void CourtAbilityRowDoesNotDependOnTheMateConsentRule()
     {
-        SetRule(_rules, "mateConsentEnabled", false);
-        ref readonly var r = ref SimulationRules.Frame;
         var rows = new Reason[CreatureReasons.Capacity];
-        var breeder = new Fake(0f, 100f);
-        int n = CreatureReasons.FillCourt(rows, CourtInput.Of(breeder, true, 0f, SimulationRules.Active), in r);
-        Assert.IsTrue(Find(rows, n, ReasonKind.CourtConsent).Met);
+        var low = new Fake(5f, 100f);
+        var enough = new Fake(80f, 100f);
+        foreach (bool consent in new[] { true, false })
+        {
+            SetRule(_rules, "mateConsentEnabled", consent);
+            ref readonly var r = ref SimulationRules.Frame;
+            int n = CreatureReasons.FillCourt(rows, CourtInput.Of(low, true, 0f, SimulationRules.Active), in r);
+            Assert.IsFalse(Find(rows, n, ReasonKind.CourtAbility).Met, "consent " + consent);
+            n = CreatureReasons.FillCourt(rows, CourtInput.Of(enough, true, 0f, SimulationRules.Active), in r);
+            Assert.IsTrue(Find(rows, n, ReasonKind.CourtAbility).Met, "consent " + consent);
+        }
     }
 
     [Test]
@@ -280,6 +286,6 @@ public class CreatureReasonsTests
             named++;
             Assert.IsNotNull(typeof(SimulationRules).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic), field);
         }
-        Assert.AreEqual(10, named);
+        Assert.AreEqual(9, named);
     }
 }

@@ -304,7 +304,7 @@ namespace TheRavine.EntityControl
                 present && body.IsCourting,
                 civil,
                 civil && population.HasFreeSlot(colony),
-                present && CreatureCore.AcceptsMate(true, CreatureCore.EnergyFraction(body.Stats), in r));
+                present && CreatureCore.CanReproduce(body.Stats.En, body.Stats.Hp, body.ReproduceEnergyCost, body.ReproduceHealthCost));
             if (result != CourtResult.Queued) return result;
             body.NoteCourt(SimulationClock.TimeD, in r);
             population.QueueChildOf(body);

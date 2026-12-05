@@ -131,13 +131,13 @@ public class BodyReasonsViewTests
     {
         var factor = new Reason { Kind = ReasonKind.ColdSeason, Value = 1.3f, Threshold = 1f, Met = false };
         var hunger = new Reason { Kind = ReasonKind.Hunger, Value = 0.3f, Threshold = 0.4f, Met = false };
-        var consent = new Reason { Kind = ReasonKind.CourtConsent, Value = 0.3f, Threshold = 0.5f, Met = false };
+        var ability = new Reason { Kind = ReasonKind.CourtAbility, Value = 0.3f, Threshold = 1f, Met = false };
         var flag = new Reason { Kind = ReasonKind.CourtSlot, Value = 0f, Threshold = 1f, Met = false };
         var relief = new Reason { Kind = ReasonKind.ReliefNest, Value = 1f, Threshold = 1f, Met = true };
         var warmth = new Reason { Kind = ReasonKind.WarmthHere, Value = 2f, Threshold = 0f, Met = true };
         Assert.AreEqual("<= x1.00", BodyReasonsView.Limit(in factor));
         Assert.AreEqual(">= 40%", BodyReasonsView.Limit(in hunger));
-        Assert.AreEqual("> 50%", BodyReasonsView.Limit(in consent));
+        Assert.AreEqual(">= 100%", BodyReasonsView.Limit(in ability));
         Assert.AreEqual("= yes", BodyReasonsView.Limit(in flag));
         Assert.AreEqual(string.Empty, BodyReasonsView.Limit(in relief));
         Assert.AreEqual(string.Empty, BodyReasonsView.Limit(in warmth));
@@ -148,7 +148,7 @@ public class BodyReasonsViewTests
     {
         Assert.AreEqual("accepted", BodyReasonsView.CourtResultText((byte)CourtResult.Queued));
         Assert.AreEqual("no free slot", BodyReasonsView.CourtResultText((byte)CourtResult.NoFreeSlot));
-        Assert.AreEqual("consent not met", BodyReasonsView.CourtResultText((byte)CourtResult.ConsentNotMet));
+        Assert.AreEqual("not enough energy or health", BodyReasonsView.CourtResultText((byte)CourtResult.CannotReproduce));
         Assert.AreEqual("none yet", BodyReasonsView.CourtResultText(CourtGate.NoReply));
         Assert.AreEqual("unknown code", BodyReasonsView.CourtResultText(200));
 

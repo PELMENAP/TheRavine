@@ -157,6 +157,17 @@ public class PlayerBlueprintTests
     }
 
     [Test]
+    public void ACellOutOfReachRefusesTheWholeRequestEvenWhenTheAnchorIsInReach()
+    {
+        var ledger = Stock(8, 8);
+        var budget = new RateBudget();
+        var outcome = Run(ref budget, ledger, reach: MapGenerator.scale * 0.75f);
+        AssertRefused(BlueprintRefusal.World, ledger, 8, 8, outcome);
+        Assert.AreEqual(WorldEditResult.Refused, outcome.Report.Result);
+        Assert.IsTrue(WorldEdits.InReach(_self, _anchor, MapGenerator.scale * 0.75f));
+    }
+
+    [Test]
     public void AnOccupiedCellRefusesTheWholeRequest()
     {
         var ledger = Stock(8, 8);
