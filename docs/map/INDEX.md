@@ -86,7 +86,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 9 | 1830 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 836 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 2970 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 29 | 5534 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 29 | 5552 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 7 | 954 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 396 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1154 |
@@ -119,7 +119,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Inventory` | 8 | 1425 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 106 | 21560 |
+| `Assets/Tests/EditMode` | 106 | 21616 |
 
 ## Assemblies
 

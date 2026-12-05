@@ -23,7 +23,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 621 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 556 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 545 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 548 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
@@ -826,47 +826,47 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 
-- 23–544 class ChunkData
+- 23–547 class ChunkData
   - 50 SetFoodTable
   - 52 IsFoodPrefab
-  - 77 ChunkData
-  - 94 CompactionAt
-  - 96 AddCompaction
-  - 107 RelaxCompaction
-  - 126 RestoreCompaction
-  - 142 TryAddObject
-  - 146 TryAddObject
+  - 80 ChunkData
+  - 97 CompactionAt
+  - 99 AddCompaction
+  - 110 RelaxCompaction
+  - 129 RestoreCompaction
+  - 145 TryAddObject
   - 149 TryAddObject
   - 152 TryAddObject
-  - 194 SpanMask
-  - 197 UpperKey
-  - 200 Validate
-  - 225 UpperLevelsFree
-  - 233 RegisterUpper
-  - 249 UnregisterUpper
-  - 265 RemapUpper
-  - 276 AddVolume
-  - 300 SetLevelBit
-  - 302 ClearVolume
-  - 312 TryGetBuilding
-  - 318 HasLevelAt
-  - 325 TryGetObject
-  - 339 TryGetObject
-  - 354 RemoveObject
-  - 356 RemoveObject
-  - 422 ClearDirty
-  - 424 ClearObjects
-  - 447 SetHeight
-  - 460 RestoreHeight
-  - 471 LevelsAt
-  - 473 MarkPersisted
-  - 474 MarkPersistedAt
-  - 476 CommitRestore
-  - 483 ResetForReuse
-  - 508 CommitErosion
-  - 515 InvalidateWater
-  - 523 CommitGeneration
-  - 528 Dispose
+  - 155 TryAddObject
+  - 197 SpanMask
+  - 200 UpperKey
+  - 203 Validate
+  - 228 UpperLevelsFree
+  - 236 RegisterUpper
+  - 252 UnregisterUpper
+  - 268 RemapUpper
+  - 279 AddVolume
+  - 303 SetLevelBit
+  - 305 ClearVolume
+  - 315 TryGetBuilding
+  - 321 HasLevelAt
+  - 328 TryGetObject
+  - 342 TryGetObject
+  - 357 RemoveObject
+  - 359 RemoveObject
+  - 425 ClearDirty
+  - 427 ClearObjects
+  - 450 SetHeight
+  - 463 RestoreHeight
+  - 474 LevelsAt
+  - 476 MarkPersisted
+  - 477 MarkPersistedAt
+  - 479 CommitRestore
+  - 486 ResetForReuse
+  - 511 CommitErosion
+  - 518 InvalidateWater
+  - 526 CommitGeneration
+  - 531 Dispose
 
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 

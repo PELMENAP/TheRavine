@@ -26,13 +26,15 @@ namespace TheRavine.Generator
     {
         private void FlushDirty()
         {
-            if (dirtyCount == 0 || endless == null) return;
-
-            for (int i = 0; i < dirtyCount; i++)
-            for (int e = 0; e < endless.Length; e++)
-                endless[e]?.OnChunkDirty(dirtyKeys[i]);
-
-            dirtyCount = 0;
+            if (endless == null) return;
+            while (dirtyHead != null)
+            {
+                ChunkData chunk = dirtyHead;
+                long key = chunk.DirtyKey;
+                for (int e = 0; e < endless.Length; e++)
+                    endless[e]?.OnChunkDirty(key);
+                if (chunk.DirtyQueued && chunk.DirtyKey == key) UnqueueDirty(chunk);
+            }
         }
 
         private void BindChunkStore(WorldRegistry registry)

@@ -73,6 +73,9 @@ namespace TheRavine.Generator
         public NativeArray<float> Compaction;
         public int CompactionVersion { get; private set; }
         public int HumusVersion;
+        internal ChunkData DirtyPrevious, DirtyNext;
+        internal long DirtyKey;
+        internal bool DirtyQueued;
 
         public ChunkData()
         {

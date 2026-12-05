@@ -10,6 +10,16 @@ using TheRavine.ObjectControl;
 
 public class WorldCommandBufferTests
 {
+    private sealed class DirtyObserver : IEndless
+    {
+        public readonly long[] Keys = new long[512];
+        public int Count;
+        public void UpdateChunk(long center) { }
+        public void Tick(long deadline) { }
+        public void OnChunkDirty(long key) => Keys[Count++] = key;
+        public void Dispose() { }
+    }
+
     private sealed class StationaryMotor : IEntityMotor
     {
         public Vector3 Position() => new(9, 0, 9);
@@ -88,6 +98,52 @@ public class WorldCommandBufferTests
         Pos = pos,
         ExpectedPrefabId = expected
     };
+
+    [Test]
+    public void DirtyChunksAreQueuedWithoutAllocationsAndCanBeReused()
+    {
+        var go = new GameObject("dirty chunk queue");
+        var map = go.AddComponent<MapGenerator>();
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(map);
+        var observer = new DirtyObserver();
+        try
+        {
+            typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(map,
+                new ChunkGenerationSettings { chunkPoolCapacity = 1 });
+            typeof(MapGenerator).GetField("endless", flags).SetValue(map, new IEndless[] { observer });
+            var keys = new long[256];
+            for (int i = 0; i < keys.Length; i++)
+            {
+                keys[i] = Position2Int.Pack(i, 0);
+                chunks[keys[i]] = new ChunkData();
+            }
+
+            int next = 0;
+            TestDelegate mark = () => map.MarkChunkDirty(keys[next++]);
+            AllocationAssert.Zero(mark, 200, "MapGenerator.MarkChunkDirty");
+            map.MarkChunkDirty(keys[0]);
+            map.ExtraUpdate();
+            Assert.AreEqual(next, observer.Count);
+            for (int i = 0; i < next; i++) Assert.AreEqual(keys[i], observer.Keys[i]);
+
+            map.MarkChunkDirty(keys[0]);
+            map.UnloadChunk(keys[0]);
+            var pool = (Stack<ChunkData>)typeof(MapGenerator).GetField("chunkPool", flags).GetValue(map);
+            var reused = pool.Pop();
+            long replacement = Position2Int.Pack(keys.Length, 0);
+            chunks[replacement] = reused;
+            map.MarkChunkDirty(replacement);
+            map.MarkChunkDirty(replacement);
+            map.ExtraUpdate();
+            Assert.AreEqual(next + 1, observer.Count);
+            Assert.AreEqual(replacement, observer.Keys[next]);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(go);
+        }
+    }
 
     [Test]
     public void SuccessfulAgentPickupAndDropDoNotAllocate()
