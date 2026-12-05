@@ -178,7 +178,7 @@ namespace TheRavine.Inventory
                 else
                 {
                     var state = worldRegistry.GetCurrentState();
-                    if (!(state.starterKitIssued ?? state.cycleCount >= 1))
+                    if (state.starterKitIssued != true)
                     {
                         tester.FillSlots(true);
                         worldRegistry.UpdateState(s =>
