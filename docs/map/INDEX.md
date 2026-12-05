@@ -26,10 +26,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1246 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1275 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 13 | 4280 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 3 | 966 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 22 | 3392 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 22 | 3390 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1610 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 705 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 1 | 230 |
@@ -53,7 +53,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Bot/BotBehavious` | 3 | 55 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 456 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 16 | 2830 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 16 | 2848 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 12 | 1496 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 116 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 163 |
@@ -78,7 +78,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Model/BehavioursMap/Random` | 2 | 136 |
 | `Assets/Scripts/Model/BehavioursMap/View` | 4 | 288 |
 | `Assets/Scripts/Model/EntitySkills` | 2 | 19 |
-| `Assets/Scripts/Model/InventoryModel` | 12 | 949 |
+| `Assets/Scripts/Model/InventoryModel` | 13 | 988 |
 | `Assets/Scripts/Model/InventoryModel/IInventory` | 3 | 28 |
 | `Assets/Scripts/ObjectSystem` | 2 | 211 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 197 |
@@ -96,7 +96,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 465 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 5 | 446 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 498 |
-| `Assets/Scripts/ObjectSystem/ObjectInfo` | 4 | 303 |
+| `Assets/Scripts/ObjectSystem/ObjectInfo` | 4 | 323 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL` | 2 | 20 |
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 2 | 145 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 180 |
@@ -116,10 +116,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Test` | 5 | 781 |
 | `Assets/Scripts/UI` | 2 | 171 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
-| `Assets/Scripts/UI/Inventory` | 8 | 1425 |
+| `Assets/Scripts/UI/Inventory` | 9 | 1503 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 114 | 23281 |
+| `Assets/Tests/EditMode` | 115 | 23674 |
 
 ## Assemblies
 
@@ -262,7 +262,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Extension | class | `Assets/Scripts/Core/Utilities/Extentions.cs` | 7 |
 | Facet | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 29 |
 | FaderOnTransit | class | `Assets/Scripts/Core/Fader.cs` | 9 |
-| FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 288 |
+| FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 286 |
 | FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 491 |
 | FarMode | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 139 |
 | FeedingLatchTests | class | `Assets/Tests/EditMode/StartleTests.cs` | 82 |

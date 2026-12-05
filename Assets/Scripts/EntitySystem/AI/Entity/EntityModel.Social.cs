@@ -27,10 +27,8 @@ public partial class EntityModel
         if (colony == null || colony.IsWild) return false;
         ref readonly var r = ref SimulationRules.Frame;
         float2 at = Position2D;
-        float warmth = _warmth != null ? _warmth.Read(_warmth.Index(at)) : 0f;
-        float storage = colony.Nest.Storage / math.max(r.NestStorageNorm, 1e-3f);
-        var kind = ColonyTaskBoard.NeedKind(warmth, storage, in r);
-        return ColonyTaskBoard.TryPost(colony, kind, at, ref _nextTaskPost, SimulationClock.TimeD, in r);
+        var kind = ColonyTaskBoard.NeedKindAt(colony, _warmth, at, in r);
+        return ColonyTaskBoard.TryPost(colony, kind, at, _warmth, ref _nextTaskPost, SimulationClock.TimeD, in r);
     }
 
     public float CompleteTask(TaskKind kind)

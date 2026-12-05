@@ -42,6 +42,7 @@ namespace TheRavine.Inventory
         private readonly List<PendingPlace> pendingPlaces = new();
         private readonly Dictionary<(long Position, byte Level), PendingPickUp> pendingPickUps = new();
         private readonly PickUpReservation pickUpReservation = new();
+        private readonly SpendReservation spendReservation = new();
 
         private struct PendingPickUp
         {
@@ -142,6 +143,8 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<PlaceEvent>(PlaceObjectEvent);
                 playerEventBus.Unsubscribe<PickUpEvent>(PickUpEvent);
                 playerEventBus.Unsubscribe<PlaceResultEvent>(OnPlaceResult);
+                playerEventBus.Unsubscribe<DepositResultEvent>(OnDepositResult);
+                playerEventBus.Unsubscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
                 playerEventBus.Unsubscribe<PickUpResultEvent>(OnPickUpResult);
                 playerEventBus = null;
             }
@@ -151,6 +154,7 @@ namespace TheRavine.Inventory
             pendingPickUps.Clear();
             pendingPlaces.Clear();
             pickUpReservation.Clear();
+            spendReservation.Clear();
             tester.SetDataFromSerializableList(Array.Empty<SerializableInventorySlot>());
         }
 
@@ -201,6 +205,8 @@ namespace TheRavine.Inventory
                 playerEventBus.Subscribe<PlaceEvent>(PlaceObjectEvent);
                 playerEventBus.Subscribe<PickUpEvent>(PickUpEvent);
                 playerEventBus.Subscribe<PlaceResultEvent>(OnPlaceResult);
+                playerEventBus.Subscribe<DepositResultEvent>(OnDepositResult);
+                playerEventBus.Subscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
                 playerEventBus.Subscribe<PickUpResultEvent>(OnPickUpResult);
             }
             catch (Exception ex)
@@ -297,6 +303,49 @@ namespace TheRavine.Inventory
             if (slot == null || slot.item != pending.Item) return;
 
             eventDrivenInventoryProxy.ConsumeFromSlot(this, slot, 1);
+        }
+
+        public bool TryReserveObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts)
+        {
+            if (eventDrivenInventoryProxy == null || objectSystem == null) return false;
+            for (int i = 0; i < objectIds.Length; i++)
+            {
+                string id = ItemIdOf(objectIds[i]);
+                if (!spendReservation.Fits(id, counts[i], eventDrivenInventoryProxy.GetItemAmount(id))) return false;
+            }
+            for (int i = 0; i < objectIds.Length; i++) spendReservation.Reserve(ItemIdOf(objectIds[i]), counts[i]);
+            return true;
+        }
+
+        public void ReleaseObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts)
+        {
+            if (objectSystem == null) return;
+            for (int i = 0; i < objectIds.Length; i++) spendReservation.Release(ItemIdOf(objectIds[i]), counts[i]);
+        }
+
+        private string ItemIdOf(int objectId) => objectSystem.GetInfo(objectId)?.InventoryItemInfo?.id;
+
+        private void OnDepositResult(AEntity entity, DepositResultEvent e)
+        {
+            ReadOnlySpan<int> ids = stackalloc int[] { e.ObjectId };
+            ReadOnlySpan<int> one = stackalloc int[] { 1 };
+            ReleaseObjects(ids, one);
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.DepositUnits(e.Result));
+        }
+
+        private void OnBlueprintResult(AEntity entity, PlaceBlueprintResultEvent e)
+        {
+            BlueprintInfo blueprint = objectSystem.infoRegistry.GetBlueprint(e.BlueprintId);
+            if (blueprint == null) return;
+
+            Span<int> ids = stackalloc int[BlueprintInfo.CellCap];
+            Span<int> counts = stackalloc int[BlueprintInfo.CellCap];
+            int kinds = blueprint.Tally(blueprint.CellCount, ids, counts);
+            ReleaseObjects(ids[..kinds], counts[..kinds]);
+
+            kinds = blueprint.Tally(e.Placed, ids, counts);
+            for (int i = 0; i < kinds; i++)
+                InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(ids[i]), counts[i]);
         }
 
         private void OnInventoryStateChanged(object sender)

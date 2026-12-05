@@ -450,6 +450,29 @@ public class PlayerSkillGraphTests
     }
 
     [Test]
+    public void EveryIndexKeepsItsLevelWhateverForestTheHeirColonyDrew()
+    {
+        var genes = GeneticParameters.Default;
+        var colonyTopology = SkillGraphTopology.Create(_atlas, new float4(0.24f, -0.21f, 0.17f, -0.23f));
+        using var agents = new SkillStoreHolder(new SkillGraphStore(4, _atlas.Count));
+        agents.Store.Reset(1, in genes, colonyTopology, _atlas);
+        for (int v = 0; v < _atlas.Count; v++) agents.Store.SetLevel(1, v, 1f + v * 0.5f, 5f);
+
+        var captured = SkillInheritance.Capture(agents.Store, 1, 5f, colonyTopology, in SimulationRules.Frame);
+        colonyTopology.Dispose();
+        Assert.IsTrue(captured.Matches(_atlas.Count));
+
+        var copy = genes;
+        using var player = new Holder(PlayerSkillGraph.CreateInherited(_atlas, ref copy, captured, true));
+        Assert.AreEqual(0ul, player.Graph.Topology.PrunedMask, "a new topology prunes nothing, so no level is frozen out");
+        for (int v = 0; v < _atlas.Count; v++)
+        {
+            Assert.AreEqual(captured.Levels[v], player.Graph.Store.Level(PlayerSkillGraph.Slot, v), 1e-3f, "level " + v);
+            Assert.AreEqual(captured.Peaks[v], player.Graph.Store.Peak(PlayerSkillGraph.Slot, v), 1e-3f, "peak " + v);
+        }
+    }
+
+    [Test]
     public void SuccessionWithoutHeirStartsAFreshGraph()
     {
         var none = new BodyHeir();

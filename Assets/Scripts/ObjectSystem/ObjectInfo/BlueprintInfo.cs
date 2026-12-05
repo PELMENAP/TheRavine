@@ -45,6 +45,26 @@ public class BlueprintInfo : ScriptableObject
 
     public ref readonly BlueprintCell CellAt(int i) => ref cells[i];
 
+    public int Tally(int count, Span<int> ids, Span<int> counts)
+    {
+        int limit = Mathf.Clamp(count, 0, CellCount);
+        int kinds = 0;
+        for (int i = 0; i < limit; i++)
+        {
+            int id = cells[i].ObjectId;
+            int slot = ids[..kinds].IndexOf(id);
+            if (slot < 0)
+            {
+                if (kinds >= ids.Length || kinds >= counts.Length) break;
+                slot = kinds++;
+                ids[slot] = id;
+                counts[slot] = 0;
+            }
+            counts[slot]++;
+        }
+        return kinds;
+    }
+
     public bool TryValidate(ObjectInfoRegistry registry, out BlueprintReject reason)
     {
         reason = Check(registry);

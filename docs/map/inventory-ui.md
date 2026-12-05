@@ -11,6 +11,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 | `EventDrivenInventoryProxy` | `Assets/Scripts/Model/InventoryModel/EventDrivenInventoryProxy.cs` | Wrapper that raises added / removed / changed events |
 | `CraftModel` | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | Recipes (`CraftRecipe`), matching; shared catalogue `CraftModel.Shared` |
 | `UIInventory` | `Assets/Scripts/UI/Inventory/UIInventory.cs` | Inventory view (`ISetAble`); listens to the player's place and pick-up events |
+| `InventoryMirror` | `Assets/Scripts/UI/Inventory/InventoryMirror.cs` | Consumes by item id across slots, once per call; `SpendReservation` holds stock for requests in flight |
 | `WorldEditFeedback` | `Assets/Scripts/UI/Inventory/WorldEditFeedback.cs` | Local human only: refusal marker with a short reason and `UISoundSystem.PlayDeny`; pick-up icon flight to the slot |
 | `CraftService` | `Assets/Scripts/UI/CraftService.cs` | Checks recipes, drives the progress bar, reports a remote player's craft to the server |
 | `CraftPresenter` | `Assets/Scripts/UI/CraftPresenter.cs` | Presenter of the craft panel |
@@ -29,6 +30,8 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 4. The server validates UI slot layouts against slot kinds, item limits and ledger totals before saving them.
    Old profiles without layouts initialize items in storage slots.
 5. The server side of placement and pick-up is in `docs/map/player-net.md`.
+6. A fuel deposit or a blueprint reserves its stock at send time (`IPlacementSource.TryReserveObjects`); the result event releases it.
+   `UIInventory` consumes one unit on an Ok `DepositResultEvent`, and the first `Placed` cells' materials on `PlaceBlueprintResultEvent` (`BlueprintInfo.Tally`).
 
 ## Item data
 

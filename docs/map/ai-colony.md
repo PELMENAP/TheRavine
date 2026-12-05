@@ -67,9 +67,10 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 - Channels (`ColonyChannel`): `Food`, `Danger`, `Trail`, `KinDeath`, `Explored`, `Sickness`, `Territory`.
 - `ColonyTaskBoard` (`ColonyState.Tasks`, `Assets/Scripts/EntitySystem/AI/Colony/ColonyTaskBoard.cs`): fixed-capacity shared task marks, ephemeral (never saved, cleared on `Relocate`).
   A task is a position, a `TaskKind` (`BringFuel`, `BringFood`), a remaining budget of completions and an expiry on `SimulationClock`; rules `task*` in `SimulationRules.Colony.cs`.
-  One posting rule for everyone, `ColonyTaskBoard.TryPost`: civil colony, position inside its nest, per-poster cooldown `taskPostCooldown`.
+  One posting rule for everyone, `ColonyTaskBoard.TryPost`: civil colony, position inside its nest, `Need` of the kind above zero, per-poster cooldown `taskPostCooldown` (a refusal starts none).
+  `Need` reads the warmth in the poster's cell and the nest storage fraction, the same values for an agent and a player body.
   An agent posts in `SignalCommand.BeginMark` through `EntityModel.PostTask`, kind from `NeedKind` (cold hearth or low storage); a player body through `RequestMark`.
-  A mark merges within `taskMergeRadius` of the same kind; a full board drops the task that expires first; no priority, owner or order.
+  A mark merges within `taskMergeRadius` of the same kind: the expiry extends, the budget is `min(left, taskBudget)`; a full board drops the task that expires first; no priority, owner or order.
   `Complete` pays `taskReward` to the brain of an agent finishing the matching deed (`PutCommand`) within `taskRadius`, once per completion.
   It lowers the budget; a player fuel deposit lowers it too.
   The board creates and pays no energy.

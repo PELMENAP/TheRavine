@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using Unity.Mathematics;
 using Unity.Netcode;
@@ -15,6 +16,15 @@ namespace TheRavine.EntityControl
         public bool RequestBlueprint(long anchorCell, int id)
         {
             if (!IsSpawned || !IsOwner) return false;
+            if (!ServiceLocator.Services.TryGet(out ObjectSystem objects)) return false;
+            BlueprintInfo blueprint = objects.infoRegistry.GetBlueprint(id);
+            if (blueprint == null) return false;
+
+            Span<int> ids = stackalloc int[BlueprintInfo.CellCap];
+            Span<int> counts = stackalloc int[BlueprintInfo.CellCap];
+            int kinds = blueprint.Tally(blueprint.CellCount, ids, counts);
+            if (!ReserveStock(ids[..kinds], counts[..kinds])) return false;
+
             PlaceBlueprintRequestServerRpc(anchorCell, id);
             return true;
         }

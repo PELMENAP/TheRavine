@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using Unity.Mathematics;
 using Unity.Netcode;
@@ -40,9 +41,15 @@ namespace TheRavine.EntityControl
         public bool RequestDeposit(int objectId)
         {
             if (!IsSpawned || !IsOwner) return false;
+            ReadOnlySpan<int> ids = stackalloc int[] { objectId };
+            ReadOnlySpan<int> one = stackalloc int[] { 1 };
+            if (!ReserveStock(ids, one)) return false;
             DepositFuelRequestServerRpc(objectId);
             return true;
         }
+
+        private static bool ReserveStock(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts) =>
+            !ServiceLocator.Services.TryGet(out IPlacementSource placement) || placement.TryReserveObjects(objectIds, counts);
 
         private void QueueDeposit()
         {
@@ -85,8 +92,9 @@ namespace TheRavine.EntityControl
         private bool TryMarkTask(TaskKind kind)
         {
             if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value) return false;
+            ServiceLocator.Services.TryGet(out WarmthField warmth);
             Vector3 self = transform.position;
-            bool ok = player.Body != null && player.Body.TryPostTask(kind, new float2(self.x, self.z), SimulationClock.TimeD, in SimulationRules.Frame);
+            bool ok = player.Body != null && player.Body.TryPostTask(kind, new float2(self.x, self.z), warmth, SimulationClock.TimeD, in SimulationRules.Frame);
             if (!ok) refusedEdits++;
             return ok;
         }

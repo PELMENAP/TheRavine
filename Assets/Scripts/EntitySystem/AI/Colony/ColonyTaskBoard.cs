@@ -28,18 +28,47 @@ public sealed class ColonyTaskBoard
 
     public static bool IsKind(byte kind) => kind > (byte)TaskKind.None && kind < (byte)TaskKind.Count;
 
+    public static float Need(TaskKind kind, float warmthHere, float storageFraction, in SimulationRules.RulesFrame r)
+    {
+        switch (kind)
+        {
+            case TaskKind.BringFuel:
+                return r.ObjectFuelHeatPerUnit > 0f ? math.saturate(1f - warmthHere / math.max(r.TaskWarmthLow, 1e-3f)) : 0f;
+            case TaskKind.BringFood:
+                return math.saturate(1f - storageFraction / math.max(r.TaskStorageLow, 1e-3f));
+            default:
+                return 0f;
+        }
+    }
+
     public static TaskKind NeedKind(float warmthHere, float storageFraction, in SimulationRules.RulesFrame r)
     {
-        float fuel = r.ObjectFuelHeatPerUnit > 0f ? math.saturate(1f - warmthHere / math.max(r.TaskWarmthLow, 1e-3f)) : 0f;
-        float food = math.saturate(1f - storageFraction / math.max(r.TaskStorageLow, 1e-3f));
+        float fuel = Need(TaskKind.BringFuel, warmthHere, storageFraction, in r);
+        float food = Need(TaskKind.BringFood, warmthHere, storageFraction, in r);
         if (fuel <= 0f && food <= 0f) return TaskKind.None;
         return fuel >= food ? TaskKind.BringFuel : TaskKind.BringFood;
     }
 
-    public static bool TryPost(ColonyState colony, TaskKind kind, float2 position, ref double nextPost, double now, in SimulationRules.RulesFrame r)
+    public static void ReadNeed(ColonyState colony, WarmthField field, float2 position, in SimulationRules.RulesFrame r,
+        out float warmthHere, out float storageFraction)
+    {
+        warmthHere = field != null ? field.Read(field.Index(position)) : 0f;
+        storageFraction = colony.Nest.Storage / math.max(r.NestStorageNorm, 1e-3f);
+    }
+
+    public static TaskKind NeedKindAt(ColonyState colony, WarmthField field, float2 position, in SimulationRules.RulesFrame r)
+    {
+        if (colony == null || colony.IsWild) return TaskKind.None;
+        ReadNeed(colony, field, position, in r, out float warmth, out float storage);
+        return NeedKind(warmth, storage, in r);
+    }
+
+    public static bool TryPost(ColonyState colony, TaskKind kind, float2 position, WarmthField field, ref double nextPost, double now, in SimulationRules.RulesFrame r)
     {
         if (colony == null || colony.IsWild || colony.Tasks == null || !IsKind((byte)kind) || now < nextPost) return false;
         if (!colony.Nest.Contains(position)) return false;
+        ReadNeed(colony, field, position, in r, out float warmth, out float storage);
+        if (!(Need(kind, warmth, storage, in r) > 0f)) return false;
         nextPost = now + r.TaskPostCooldown;
         colony.Tasks.Post(kind, position, now, in r);
         return true;
@@ -53,7 +82,7 @@ public sealed class ColonyTaskBoard
         {
             ref var t = ref _tasks[i];
             if (t.Kind != kind || math.distancesq(t.Position, position) > merge2) continue;
-            t.Budget  = r.TaskBudget;
+            t.Budget  = math.min(t.Budget, r.TaskBudget);
             t.Expires = now + r.TaskExpirySeconds;
             return;
         }

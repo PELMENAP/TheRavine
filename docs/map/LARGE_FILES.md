@@ -23,10 +23,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 635 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 621 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
+| `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 553 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
-| `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 533 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
@@ -831,6 +831,44 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 559 AtlasHandle
     - 560 Dispose
 
+## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
+
+- 7–556 class PlayerSkillGraphTests
+  - 14 SetUp
+  - 25 TearDown
+  - 34 FreePoints
+  - 36 FindBuildable
+  - 45 Snapshot
+  - 48 DrawnGenesStayInsideTheParameterRanges
+  - 64 ValidationRefusesBadArgumentsWithoutChangingState
+  - 91 BuildNeedsAnOpenEndpointAndEdgePoints
+  - 118 AMirrorNeverExecutesCommands
+  - 130 ToggleAndSyncFollowTheProtocol
+  - 145 TopologyAndLevelsReplicateToAMirror
+  - 180 UnchangedLevelsAreNotSentAgain
+  - 190 MaliciousTopologyPacketsAreRefusedWithoutChangingTheMirror
+  - 243 AsymmetricRowsAreRefused
+  - 257 MalformedLevelPacketsAreRefused
+  - 281 FixedPointKeepsTheRangeAndSaturates
+  - 291 SaveRoundTripsGenesTopologyAndLevels
+  - 314 MalformedSavesStartAFreshGraph
+  - 350 ProfileRestoreRejectsInvalidGraphInsteadOfReplacingIt
+  - 372 OldSavesWithoutSkillsLoadAFreshGraph
+  - 387 EffectsFollowTheLevelsThroughTheSameModifiers
+  - 409 TickSweepsAndSolvesInAutoModeOnTheSameRulesAsAgents
+  - 421 HeirSkillLevelsSurviveSuccession
+  - 452 EveryIndexKeepsItsLevelWhateverForestTheHeirColonyDrew
+  - 475 SuccessionWithoutHeirStartsAFreshGraph
+  - 496 InheritedLevelsAreSanitised
+  - 515 AwardNeverAllocates
+  - 526 Copy
+  - 534–539 class SkillStoreHolder
+    - 537 SkillStoreHolder
+    - 538 Dispose
+  - 541–555 class Holder
+    - 545 Holder
+    - 550 Dispose
+
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 
 - 23–552 class ChunkData
@@ -943,43 +981,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 517 CellCenter
   - 521 Render
   - 523 Dispose
-
-## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
-
-- 7–533 class PlayerSkillGraphTests
-  - 14 SetUp
-  - 25 TearDown
-  - 34 FreePoints
-  - 36 FindBuildable
-  - 45 Snapshot
-  - 48 DrawnGenesStayInsideTheParameterRanges
-  - 64 ValidationRefusesBadArgumentsWithoutChangingState
-  - 91 BuildNeedsAnOpenEndpointAndEdgePoints
-  - 118 AMirrorNeverExecutesCommands
-  - 130 ToggleAndSyncFollowTheProtocol
-  - 145 TopologyAndLevelsReplicateToAMirror
-  - 180 UnchangedLevelsAreNotSentAgain
-  - 190 MaliciousTopologyPacketsAreRefusedWithoutChangingTheMirror
-  - 243 AsymmetricRowsAreRefused
-  - 257 MalformedLevelPacketsAreRefused
-  - 281 FixedPointKeepsTheRangeAndSaturates
-  - 291 SaveRoundTripsGenesTopologyAndLevels
-  - 314 MalformedSavesStartAFreshGraph
-  - 350 ProfileRestoreRejectsInvalidGraphInsteadOfReplacingIt
-  - 372 OldSavesWithoutSkillsLoadAFreshGraph
-  - 387 EffectsFollowTheLevelsThroughTheSameModifiers
-  - 409 TickSweepsAndSolvesInAutoModeOnTheSameRulesAsAgents
-  - 421 HeirSkillLevelsSurviveSuccession
-  - 452 SuccessionWithoutHeirStartsAFreshGraph
-  - 473 InheritedLevelsAreSanitised
-  - 492 AwardNeverAllocates
-  - 503 Copy
-  - 511–516 class SkillStoreHolder
-    - 514 SkillStoreHolder
-    - 515 Dispose
-  - 518–532 class Holder
-    - 522 Holder
-    - 527 Dispose
 
 ## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
 

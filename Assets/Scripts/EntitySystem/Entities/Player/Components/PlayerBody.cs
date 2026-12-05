@@ -114,8 +114,8 @@ namespace TheRavine.EntityControl
         public float EatYield(FoodKind kind, in SimulationRules.RulesFrame r)
             => CreatureCore.EatYield(in genes, kind, Senescence, in r);
 
-        public bool TryPostTask(TaskKind kind, float2 position, double now, in SimulationRules.RulesFrame r)
-            => IsAvailable && ColonyTaskBoard.TryPost(Colony, kind, position, ref nextTaskPost, now, in r);
+        public bool TryPostTask(TaskKind kind, float2 position, WarmthField field, double now, in SimulationRules.RulesFrame r)
+            => IsAvailable && ColonyTaskBoard.TryPost(Colony, kind, position, field, ref nextTaskPost, now, in r);
 
         public void NoteCourt(double now, in SimulationRules.RulesFrame r) => courtUntil = now + r.CourtHoldSeconds;
 
