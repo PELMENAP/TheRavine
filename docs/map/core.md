@@ -59,7 +59,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - Repository layer: `IFileManager` in `Assets/Scripts/Core/Storage/IFileManager.cs`.
 - `WorldRegistry` serializes checkpoint requests (autosave, save, pause, scene exit); chunk and `population.bin` files are written on a worker. Before-save hooks bind to the loaded world session.
 - A population provider captures on the main thread before chunk flush. Population publication follows successful player, codex, configuration and chunk saves.
-- `PopulationRepository` stores version 4 in `worlds/{worldId}/population.bin` and reads versions 1–3 (records without stress, help log, or mate and compatibility loci).
+- `PopulationRepository` stores version 5 in `worlds/{worldId}/population.bin`; versions 1–4 remain readable.
   Seed and world creation time bind the file across renames.
 - A missing file is legacy state. Invalid bounds, references or versions cause a load error and preserve the file. A valid empty file is a saved population.
 - `WorldStateRepository` key `world_data_{id}`; `WorldConfigRepository` key `world_settings_{id}`.

@@ -23,7 +23,8 @@ public static class ObjectSensor
         for (int dx = -radius; dx <= radius; dx++)
         {
             long cell = Position2Int.Pack(cx + dx, cy + dy);
-            if (!world.TryGetObject(cell, out ObjectInstInfo inst) || !IsFuel(registry.Get(inst.PrefabID), in inst)) continue;
+            long worldPos = Position2Int.Pack((cx + dx) * MapGenerator.scale, (cy + dy) * MapGenerator.scale);
+            if (!world.TryGetObject(worldPos, out ObjectInstInfo inst) || !IsFuel(registry.Get(inst.PrefabID), in inst)) continue;
 
             float2 center = ChunkFoodIndex.CellCenter(cell);
             float d2 = math.distancesq(center, self);
@@ -46,11 +47,4 @@ public static class ObjectSensor
         && item.Amount > 0 && item.Levels == 1 && item.SecondaryCount == 0
         && (info.AdditionalOccupiedCells == null || info.AdditionalOccupiedCells.Length == 0)
         && info.OnPickUpPattern == null;
-
-    public static bool TryTakeFuel(IWorldCommandTarget world, ObjectInfoRegistry registry, long cell, int expectedId, out ObjectInstInfo item)
-    {
-        item = default;
-        return world.TryGetObject(cell, out item) && item.PrefabID == expectedId
-            && IsFuel(registry.Get(item.PrefabID), in item) && world.RemoveObject(cell);
-    }
 }

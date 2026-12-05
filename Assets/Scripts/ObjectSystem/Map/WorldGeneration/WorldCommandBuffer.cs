@@ -1,6 +1,7 @@
 using System;
 using Unity.Collections;
 using UnityEngine;
+using Unity.Mathematics;
 
 using TheRavine.Extensions;
 using TheRavine.ObjectControl;
@@ -217,10 +218,23 @@ namespace TheRavine.Generator
 
     public static class WorldEdits
     {
-        public static WorldEditResult TryPickUp(MapGenerator generator, ObjectSystem objects, long pos, out int prefabId, out int amount) =>
-            TryPickUp(generator, objects, pos, 0, out prefabId, out amount);
+        public static bool InReach(float2 self, long pos, float reach)
+        {
+            float2 delta = new(Position2Int.GetX(pos) - self.x, Position2Int.GetY(pos) - self.y);
+            return !(math.lengthsq(delta) > reach * reach);
+        }
 
-        public static WorldEditResult TryPickUp(MapGenerator generator, ObjectSystem objects, long pos, int level, out int prefabId, out int amount)
+        public static WorldEditResult TryPickUp(MapGenerator generator, ObjectInfoRegistry registry, float2 self, float reach,
+            long pos, int level, bool canReceive, bool flush, out int prefabId, out int amount)
+        {
+            prefabId = ObjectInstInfo.PlaceholderId;
+            amount = 0;
+            if (!InReach(self, pos, reach)) return WorldEditResult.Refused;
+            if (!canReceive) return WorldEditResult.Refused;
+            return TryPickUp(generator, registry, pos, level, flush, out prefabId, out amount);
+        }
+
+        private static WorldEditResult TryPickUp(MapGenerator generator, ObjectInfoRegistry registry, long pos, int level, bool flush, out int prefabId, out int amount)
         {
             prefabId = ObjectInstInfo.PlaceholderId;
             amount = 0;
@@ -228,7 +242,7 @@ namespace TheRavine.Generator
             if ((uint)level >= (uint)ObjectInfo.MaxLevels) return WorldEditResult.Refused;
             if (!generator.TryGetObject(pos, level, out ObjectInstInfo inst)) return WorldEditResult.NoObject;
 
-            ObjectInfo info = objects.GetInfo(inst.PrefabID);
+            ObjectInfo info = registry.Get(inst.PrefabID);
             if (info == null || info.InventoryItemInfo == null) return WorldEditResult.NotPickable;
 
             if (!ApplyRemove(generator, pos, inst.PrefabID, level)) return WorldEditResult.Rejected;
@@ -236,17 +250,23 @@ namespace TheRavine.Generator
             prefabId = inst.PrefabID;
             amount = inst.Amount;
             Spread(generator, pos, info.OnPickUpPattern);
-            generator.ExtraUpdate();
+            if (flush) generator.ExtraUpdate();
             return WorldEditResult.Ok;
         }
 
-        public static WorldEditResult TryPlace(MapGenerator generator, ObjectSystem objects, long pos, int objectId, out PlacementResult placement) =>
-            TryPlace(generator, objects, pos, 0, objectId, out placement);
-
-        public static WorldEditResult TryPlace(MapGenerator generator, ObjectSystem objects, long pos, int level, int objectId, out PlacementResult placement)
+        public static WorldEditResult TryPlace(MapGenerator generator, ObjectInfoRegistry registry, float2 self, float reach,
+            long pos, int level, int objectId, int amount, int stock, bool flush, out PlacementResult placement)
         {
             placement = PlacementResult.Ok;
-            ObjectInfo info = objects.GetInfo(objectId);
+            if (!InReach(self, pos, reach)) return WorldEditResult.Refused;
+            if (amount <= 0 || stock < amount) return WorldEditResult.NotOwned;
+            return TryPlace(generator, registry, pos, level, objectId, amount, flush, out placement);
+        }
+
+        private static WorldEditResult TryPlace(MapGenerator generator, ObjectInfoRegistry registry, long pos, int level, int objectId, int amount, bool flush, out PlacementResult placement)
+        {
+            placement = PlacementResult.Ok;
+            ObjectInfo info = registry.Get(objectId);
             if (info == null) return WorldEditResult.UnknownObject;
             if (info.InventoryItemInfo == null || !info.InventoryItemInfo.isPlaceable) return WorldEditResult.NotPlaceable;
 
@@ -257,8 +277,8 @@ namespace TheRavine.Generator
                 return WorldEditResult.Refused;
             }
 
-            placement = generator.TryPlaceSnapped(pos, info, 1, level);
-            if (placement == PlacementResult.Ok) generator.ExtraUpdate();
+            placement = generator.TryPlaceSnapped(pos, info, amount, level);
+            if (placement == PlacementResult.Ok && flush) generator.ExtraUpdate();
 
             return placement == PlacementResult.Ok ? WorldEditResult.Ok : WorldEditResult.Rejected;
         }

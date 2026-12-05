@@ -11,7 +11,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1335 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1326 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 826 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 827 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 762 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 743 |
@@ -340,7 +340,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs`
 
-- 12–826 class EntityModel
+- 12–827 class EntityModel
   - 32 Activate
   - 33 Deactivate
   - 48 AssignId
@@ -359,36 +359,36 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 225 BuildBoidAgent
   - 287 SelectHuntTarget
   - 314 RestoreCondition
-  - 339 RestoreParent
-  - 341 AssignCaste
-  - 354 SyncCount
-  - 371 ClearCount
-  - 377 ActionMask
-  - 386 SetLastAction
-  - 396 CreateActionTimes
-  - 403 SinceAction
-  - 410 NoteThreatDisplay
-  - 414 TryGetKinTarget
-  - 446 NextPlanSide
-  - 452 Carry
-  - 458 TakeCarried
-  - 466 ReceiveFood
-  - 472 IngestFood
-  - 481 ConsumeReceivedFood
-  - 491 Warn
-  - 503 NoteVictim
-  - 524 TryGetThreatSource
-  - 549 IsDryNestSite
-  - 584 MarkDeathPending
-  - 618 InvalidateCachedFood
-  - 645 TryStartAttackCooldown
-  - 653 SetUp
-  - 661 RequestReproduce
-  - 669 Configure
-  - 747 Init
-  - 785 InterruptCommand
-  - 787 Dispose
-  - 810 DeepClean
+  - 340 RestoreParent
+  - 342 AssignCaste
+  - 355 SyncCount
+  - 372 ClearCount
+  - 378 ActionMask
+  - 387 SetLastAction
+  - 397 CreateActionTimes
+  - 404 SinceAction
+  - 411 NoteThreatDisplay
+  - 415 TryGetKinTarget
+  - 447 NextPlanSide
+  - 453 Carry
+  - 459 TakeCarried
+  - 467 ReceiveFood
+  - 473 IngestFood
+  - 482 ConsumeReceivedFood
+  - 492 Warn
+  - 504 NoteVictim
+  - 525 TryGetThreatSource
+  - 550 IsDryNestSite
+  - 585 MarkDeathPending
+  - 619 InvalidateCachedFood
+  - 646 TryStartAttackCooldown
+  - 654 SetUp
+  - 662 RequestReproduce
+  - 670 Configure
+  - 748 Init
+  - 786 InterruptCommand
+  - 788 Dispose
+  - 811 DeepClean
   - 14–14 enum FitnessEvent
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs`

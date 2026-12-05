@@ -331,6 +331,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         Stats.En = math.min(saved.Energy, Stats.MaxEnergy);
         Digestion.Ingest(saved.Stomach);
         Carry(saved.Carrying);
+        RestoreHeldObject(in saved);
         _attackReadyTime = SimulationClock.TimeD + saved.AttackRemaining;
         NextCasteReview = SimulationClock.TimeD + saved.ReviewRemaining;
         BeginHomeostasis();
