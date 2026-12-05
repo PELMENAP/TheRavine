@@ -20,14 +20,14 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Timer` | 4 | 271 |
 | `Assets/Scripts/Core/Utilities` | 11 | 1944 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 23 | 3129 |
+| `Assets/Scripts/Editor` | 24 | 3234 |
 | `Assets/Scripts/EntitySystem` | 8 | 1022 |
-| `Assets/Scripts/EntitySystem/AI` | 12 | 2737 |
+| `Assets/Scripts/EntitySystem/AI` | 12 | 2739 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1275 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 13 | 4280 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 13 | 4324 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 3 | 966 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 23 | 3598 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1610 |
@@ -40,7 +40,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Nest` | 3 | 459 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 10 | 2747 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 589 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 13 | 2079 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 14 | 2115 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4360 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 3926 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 20 | 2212 |
@@ -120,7 +120,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Inventory` | 9 | 1503 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 118 | 24319 |
+| `Assets/Tests/EditMode` | 118 | 24355 |
 
 ## Assemblies
 
@@ -282,7 +282,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | FoodClaim | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 30 |
 | FoodKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 146 |
 | FoodTraits | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 23 |
-| FoodZone | struct | `Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs` | 16 |
+| FoodZone | struct | `Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs` | 17 |
 | ForLoopNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 81 |
 | ForwardItem | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 8 |
 | FruitRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 15 |
@@ -467,7 +467,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | RndTrainJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/RandomNetworkDistillation.cs` | 170 |
 | RotateCommand | class | `Assets/Scripts/Terminal/GeneratorCommands.cs` | 12 |
 | SaveScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 286 |
-| ScenarioColony | class | `Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs` | 5 |
+| ScenarioColony | class | `Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs` | 6 |
 | SceneLoader | class | `Assets/Scripts/Core/SceneTransition.cs` | 6 |
 | ScriptInfoCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 146 |
 | SeedRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 8 |

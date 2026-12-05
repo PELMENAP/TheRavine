@@ -28,7 +28,8 @@ public partial class EntityManager : MonoBehaviour
     [Header("Colonies")]
     [SerializeField] private Transform[] colonyOrigins;
     [SerializeField] private ExperimentScenario scenario;
-    private readonly FoodZone[] _foodZones = new FoodZone[ExperimentScenario.MaxColonies];
+    private Vector3 _scenarioOrigin;
+    private readonly FoodZone[] _foodZones = new FoodZone[ExperimentScenario.MaxFoodZones];
 
     [Header("Food")]
     [SerializeField] private int maxFood = 100;
@@ -245,7 +246,7 @@ public partial class EntityManager : MonoBehaviour
             }
             if (SimulationRules.Active.SimulationLogEnabled && now >= _nextSimulationLogTime)
             {
-                _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Active.SystemFlagsLabel(), scenario, _anomalies);
+                _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Active.SystemFlagsLabel(), scenario, _anomalies, _scenarioOrigin);
                 _simulationLog.Sample(now, _colonies, _entities.Count, _ledger, _evolution, _speech, _descriptors, _entities, maxPopulation, _motifs, _canvas, _food?.Biosphere, FoodIndex);
                 _nextSimulationLogTime = now + SimulationRules.Active.SimulationLogIntervalSeconds;
             }
@@ -646,7 +647,8 @@ public partial class EntityManager : MonoBehaviour
     private void ApplyScenarioFood(ChunkFoodIndex foodIndex)
     {
         if (foodIndex == null) return;
-        int count = scenario != null ? scenario.BuildZones(transform.position, _foodZones) : 0;
+        _scenarioOrigin = transform.position;
+        int count = scenario != null ? scenario.BuildZones(_scenarioOrigin, _foodZones) : 0;
         foodIndex.SetFoodZones(_foodZones, count);
     }
 
