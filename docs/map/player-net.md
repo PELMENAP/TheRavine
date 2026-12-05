@@ -2,7 +2,7 @@
 
 Root: `Assets/Scripts/EntitySystem/Entities/Player/`, `Assets/Scripts/GameSceneManagerSystem/`.
 Assembly: `EntitySystem`; the connection classes are in `Assembly-CSharp`.
-Tests: `Assets/Tests/EditMode/RateBudgetTests.cs`, `Assets/Tests/EditMode/JumpChargeLimitTests.cs`, `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`, `Assets/Tests/EditMode/PlayerLineageTests.cs`.
+Tests in `Assets/Tests/EditMode/`: `RateBudgetTests`, `CourtResultTests`, `JumpChargeLimitTests`, `PlayerSkillGraphTests`, `PlayerLineageTests`.
 
 Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC registry and the only list of RPCs; do not copy it here.
 
@@ -15,10 +15,11 @@ Connections use protocol version 6. World baselines are queued once per chunk su
 | `AgentSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | Server: agents by area of interest to every remote client |
 | `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | Fields; partials `.Movement`, `.Edits`, `.Deeds`, `.Inventory`, `.Skills`, `.Profile`, `.Limits`, `.Life` |
 | `PlayerModelView` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerModelView.cs` | Player view model; `OnNetworkSpawn` initialisation; camera request |
-| `PlayerEntity` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | Player entity; metabolism on the authority; `ApplyServerVitals` on clients |
+| `PlayerEntity` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | Player entity; metabolism on the authority; `ApplyServerVitals` on clients; `TryRead` fills `BodyReading` |
 | `PlayerItemLedger` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerItemLedger.cs` | Server-side item ledger of a remote player |
 | `PlayerBody` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBody.cs` | `IBreeder` of the player: genes, age, lineage ids, colony, court window; `CreatureCore` rules |
 | `PlayerBlueprint` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBlueprint.cs` | Pure server path of a blueprint request: budget per cell, reach, `TryPlaceBlueprint`, ledger |
+| `CourtGate` | `Assets/Scripts/EntitySystem/Entities/Player/Components/CourtGate.cs` | `CourtResult` codes and the pure order of court refusals; `PlayerEntity.TryCourt` builds its inputs |
 | `PlayerFuelDeposit` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFuelDeposit.cs` | Pure server check of a fuel deposit, then `CreatureCore.DepositFuel` |
 | `PlayerBodyGenes` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBodyGenes.cs` | New body genes, validated restore from the profile, `PlayerBodySave` capture |
 | `HumanMind` | `Assets/Scripts/EntitySystem/Entities/Player/Mind/HumanMind.cs` | `ICreatureMind` over an `IController`; `ScriptedMind`; `DecisionExecutor` runs it on `IBodyRequests` |
@@ -80,7 +81,7 @@ Connections use protocol version 6. World baselines are queued once per chunk su
    Presence, food, sickness, hazard and harm marks go through `ColonyMarks`; `PlayerBody.MarkFood` finds the nearest food within `DetectionRadius` through `ChunkFoodIndex` as the agent tick does.
    The trail is not marked: an agent deposits it in `PutCommand` on a delivery, and a body carries nothing.
 4. `PlayerController.Move` asks `HumanMind.Decide` each frame and `DecisionExecutor` sends the move; key `C` or `RequestCourt` queues the `Court` act.
-5. `CourtServerRpc` queues `ColonyPopulation.QueueChildOf`; the birth runs at the tick window close with the body as parent; `PlayerPresence.FindBreeders` lets bodies enter mate tournaments.
+5. `CourtServerRpc` replies `CourtResultClientRpc` (`CourtGate`) and queues `QueueChildOf`; the birth reports `BirthOutcome` (`CourtOutcomeClientRpc`); `FindBreeders` seats bodies in tournaments.
 6. Death: `ColonyPopulation.QueueSuccession` leaves a corpse (`ColonyFood.DropCorpse`), notes colony stats and the life log.
    The heir is the nearest living descendant (`LineageStore.IsDescendant`; ties: youngest).
 7. The heir leaves silently (`ReleaseSilently`) and the body takes its genes, age, loci, ids, colony, position and skill levels and peaks;

@@ -87,6 +87,7 @@ namespace TheRavine.EntityControl
             body = new PlayerBody();
             body.Configure(in genes, 0f, 0u, stats, mortality, virology, rules);
             body.BindSkills(skills);
+            body.BindBirthReport(ReportBirth);
 
             base.AddComponentToEntity(stats);
             base.AddComponentToEntity(energy);
@@ -291,14 +292,66 @@ namespace TheRavine.EntityControl
             return true;
         }
 
-        public bool TryCourt()
+        public CourtResult TryCourt()
         {
-            if (body == null || !body.IsAvailable || body.IsCourting) return false;
             ResolveSimulation();
-            if (population == null || body.Colony == null || body.Colony.IsWild) return false;
-            body.NoteCourt(SimulationClock.TimeD, in SimulationRules.Frame);
+            ref readonly var r = ref SimulationRules.Frame;
+            bool present = body != null && body.HasVitals && population != null;
+            var colony = present ? body.Colony : null;
+            bool civil = colony != null && !colony.IsWild;
+            CourtResult result = CourtGate.Evaluate(present,
+                present && body.IsDead,
+                present && body.IsCourting,
+                civil,
+                civil && population.HasFreeSlot(colony),
+                present && CreatureCore.AcceptsMate(true, CreatureCore.EnergyFraction(body.Stats), in r));
+            if (result != CourtResult.Queued) return result;
+            body.NoteCourt(SimulationClock.TimeD, in r);
             population.QueueChildOf(body);
-            return true;
+            return result;
+        }
+
+        public BodyReadStatus TryRead(BodyReading into)
+        {
+            if (into == null || playerController == null || !playerController.IsOwner || IsDisposed) return BodyReadStatus.NotReady;
+            if (IsRemoteOwner) return BodyReadStatus.RemoteOwner;
+            if (body == null || !body.HasVitals || !IsActive.Value) return BodyReadStatus.NotReady;
+            if (body.IsDead) return BodyReadStatus.Dead;
+
+            ResolveSimulation();
+            if (map == null) ServiceLocator.Services.TryGet(out map);
+            if (warmth == null) ServiceLocator.Services.TryGet(out warmth);
+            ref readonly var r = ref SimulationRules.Frame;
+            double now = SimulationClock.TimeD;
+            float2 here = transformComponent != null ? ((float3)transformComponent.GetEntityPosition()).xz : float2.zero;
+
+            var cold = new ColdInput
+            {
+                WellFed = 0f,
+                Fever = virology != null ? virology.Modifiers.Fever : 0f,
+                Warmth = warmth != null ? warmth.Read(warmth.Index(here)) : 0f,
+                Night = CreatureCore.IsNightPhase(CreatureCore.DayPhase(ref dayCycle), in r),
+                AtNest = body.AtNest,
+                Sheltered = CreatureCore.Sheltered(map, here, in r),
+                Winter = SeasonClock.IsWinter((float)now),
+                Dormant = false,
+            };
+            var colony = body.Colony;
+            bool civil = colony != null && !colony.IsWild;
+            var court = CourtInput.Of(body, civil && population != null && population.HasFreeSlot(colony), body.ResidenceSeconds, SimulationRules.Active);
+
+            CreatureCore.ReadVitals(stats, virology, out into.Health, out into.Energy, out _);
+            into.Stress = stress.Smooth;
+            into.Warmth = cold.Warmth;
+            into.Count = CreatureReasons.Fill(into.Rows, in cold, into.Energy, in court, in r);
+            into.CourtResult = playerController.LastCourtResult;
+            into.CourtOutcome = playerController.LastCourtOutcome;
+            return BodyReadStatus.Ok;
+        }
+
+        private void ReportBirth(byte outcome)
+        {
+            if (playerController != null) playerController.NotifyCourtOutcome(outcome);
         }
 
         private void AdoptGenes(in GeneticParameters genes, SkillInheritance inherited = null)

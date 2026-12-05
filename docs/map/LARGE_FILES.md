@@ -14,7 +14,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 827 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 762 |
-| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 743 |
+| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 752 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 678 |
@@ -28,6 +28,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 515 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 
@@ -482,7 +483,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
 
-- 9–743 class ColonyPopulation
+- 9–752 class ColonyPopulation
   - 63 RestoreLastId
   - 68 HasFreeSlot
   - 76 ColonyPopulation
@@ -490,34 +491,35 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 114 SpawnEntity
   - 143 RegisterEntity
   - 220 SpawnChild
-  - 246 BookBirth
-  - 263 SpawnChildOf
-  - 272 TryBirthTransfer
-  - 279 RejectBirth
-  - 285 RandomPosition
-  - 292 RaiseTickUrgent
-  - 294 HandleEntityDied
-  - 302 ProcessPendingDeaths
-  - 331 BroadcastDeath
-  - 370 FlushDeferredDisposals
-  - 380 DiscardEntities
-  - 391 RemoveEntitySwapBack
-  - 434 ElectLeader
-  - 451 HandleLeaderDeath
-  - 470 CheckExtinctions
-  - 490 PickFissionParent
-  - 506 PickDonor
-  - 524 ReseedColony
-  - 561 ReplaceColonyBrain
-  - 575 MoveFissionShare
-  - 600 TickTransplants
-  - 615 Transplant
-  - 641 MoveMember
-  - 648 JoinColony
-  - 657 QueueJoin
-  - 659 ProcessPendingJoins
-  - 668 Transfer
-  - 712 TickPredators
+  - 222 TryBirth
+  - 253 BookBirth
+  - 270 SpawnChildOf
+  - 280 TryBirthTransfer
+  - 287 RejectBirth
+  - 294 RandomPosition
+  - 301 RaiseTickUrgent
+  - 303 HandleEntityDied
+  - 311 ProcessPendingDeaths
+  - 340 BroadcastDeath
+  - 379 FlushDeferredDisposals
+  - 389 DiscardEntities
+  - 400 RemoveEntitySwapBack
+  - 443 ElectLeader
+  - 460 HandleLeaderDeath
+  - 479 CheckExtinctions
+  - 499 PickFissionParent
+  - 515 PickDonor
+  - 533 ReseedColony
+  - 570 ReplaceColonyBrain
+  - 584 MoveFissionShare
+  - 609 TickTransplants
+  - 624 Transplant
+  - 650 MoveMember
+  - 657 JoinColony
+  - 666 QueueJoin
+  - 668 ProcessPendingJoins
+  - 677 Transfer
+  - 721 TickPredators
   - 44–48 struct PendingJoin
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
@@ -1007,6 +1009,48 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 454 ExistsAsync
   - 459 RefreshWorldListAsync
   - 506 Dispose
+
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 11–514 class PlayerEntity
+  - 42 PlayerEntity
+  - 47 AddComponentsToEntity
+  - 63 AddCreatureComponents
+  - 100 AddWorldComponents
+  - 105 Init
+  - 110 SetUp
+  - 115 UpdateEntityCycle
+  - 129 TickMetabolism
+  - 198 ResolveSimulation
+  - 204 StepColony
+  - 219 StepStress
+  - 231 RefreshSkillEffects
+  - 243 AwardSkillXp
+  - 245 CaptureSkills
+  - 255 CaptureProfileSkills
+  - 263 RestoreProfileSkills
+  - 278 CaptureProfileBody
+  - 280 RestoreProfileBody
+  - 295 TryCourt
+  - 314 TryRead
+  - 352 ReportBirth
+  - 357 AdoptGenes
+  - 375 ApplySuccession
+  - 413 BurnDamage
+  - 423 WindDamage
+  - 439 LightningDamage
+  - 451 OnDied
+  - 467 RequestPlace
+  - 468 RequestPickUp
+  - 469 RequestCraft
+  - 470 RequestInventoryLayout
+  - 471 IsInventoryLayoutAcknowledged
+  - 473 RestoreProfileVitals
+  - 481 ApplyServerVitals
+  - 489 SetBehaviourIdle
+  - 496 SetBehaviourDialog
+  - 503 SetBehaviourSit
+  - 510 DeepClean
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 

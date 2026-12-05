@@ -18,12 +18,24 @@ public static class CreatureCore
             ? phase >= r.NightStart || phase < r.NightEnd
             : phase >= r.NightStart && phase < r.NightEnd;
 
+    public static float WellFedFactor(float wellFed, in SimulationRules.RulesFrame r)
+        => 1f - r.WellFedBasalReduction * wellFed;
+
+    public static float NightFactor(bool exposedAtNight, in SimulationRules.RulesFrame r)
+        => exposedAtNight ? r.NightOutsideDrainMul : 1f;
+
+    public static float FeverFactor(float fever, in SimulationRules.RulesFrame r)
+        => 1f + fever * r.FeverDrainMul;
+
+    public static float SeasonFactor(bool winter, bool dormant, in SimulationRules.RulesFrame r)
+        => dormant ? r.HibernateDrainMul : winter ? r.WinterDrainMul : 1f;
+
     public static float EnvironmentDrainMul(float wellFed, bool exposedAtNight, float fever, bool winter,
         in SimulationRules.RulesFrame r, bool dormant = false)
-        => (1f - r.WellFedBasalReduction * wellFed)
-         * (exposedAtNight ? r.NightOutsideDrainMul : 1f)
-         * (1f + fever * r.FeverDrainMul)
-         * (dormant ? r.HibernateDrainMul : winter ? r.WinterDrainMul : 1f);
+        => WellFedFactor(wellFed, in r)
+         * NightFactor(exposedAtNight, in r)
+         * FeverFactor(fever, in r)
+         * SeasonFactor(winter, dormant, in r);
 
     public static bool Sheltered(MapGenerator map, float2 position, in SimulationRules.RulesFrame r)
         => r.SheltersEnabled && map != null
@@ -36,9 +48,12 @@ public static class CreatureCore
     public const int StressStressed = 1;
     public const int StressHigh = 2;
 
+    public static bool IsHungry(float energyFraction, in SimulationRules.RulesFrame r)
+        => r.StressHungerThreshold > 0f && energyFraction < r.StressHungerThreshold;
+
     public static float HungerStressRate(float energyFraction, in SimulationRules.RulesFrame r)
     {
-        if (!r.StressSourcesEnabled || r.StressHungerThreshold <= 0f) return 0f;
+        if (!r.StressSourcesEnabled || !IsHungry(energyFraction, in r)) return 0f;
         return r.StressHungerRate * math.saturate(1f - energyFraction / r.StressHungerThreshold);
     }
 
@@ -129,8 +144,11 @@ public static class CreatureCore
         return true;
     }
 
+    public static bool ConsentEnergyHolds(float energyFraction, in SimulationRules.RulesFrame r)
+        => energyFraction > r.MateConsentMinEnergy;
+
     public static bool AcceptsMate(bool courting, float energyFraction, in SimulationRules.RulesFrame r)
-        => !r.MateConsentEnabled || (courting && energyFraction > r.MateConsentMinEnergy);
+        => !r.MateConsentEnabled || (courting && ConsentEnergyHolds(energyFraction, in r));
 
     public static float EnergyFraction(StatsComponent stats)
         => stats != null && !stats.IsDisposed && stats.MaxEnergy > 0f ? math.saturate(stats.En / stats.MaxEnergy) : 0f;

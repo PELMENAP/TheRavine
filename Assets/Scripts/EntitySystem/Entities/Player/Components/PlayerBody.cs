@@ -1,3 +1,4 @@
+using System;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -16,6 +17,7 @@ namespace TheRavine.EntityControl
         private NestResidence residence;
         private double courtUntil;
         private double nextTaskPost;
+        private Action<byte> birthReport;
         private Vector3 position;
 
         public FitnessComponent Fitness { get; private set; } = new();
@@ -42,6 +44,9 @@ namespace TheRavine.EntityControl
         public ulong LineageId => virology != null ? virology.EndogenousLineage : 0UL;
         public bool AtNest { get; private set; }
         public bool IsCourting => SimulationClock.TimeD < courtUntil;
+        public float ResidenceSeconds => residence.Seconds;
+        public bool IsDead => mortality != null && mortality.IsDead;
+        public bool HasVitals => stats != null && !stats.IsDisposed;
 
         public float SelectionFitness
             => CreatureCore.SelectionFitness(Fitness.Evaluate(TimeAlive), Colony != null && !Colony.IsWild ? Colony.Score : 0f,
@@ -70,6 +75,10 @@ namespace TheRavine.EntityControl
         }
 
         public void BindSkills(PlayerSkillGraph graph) => skillGraph = graph;
+
+        public void BindBirthReport(Action<byte> report) => birthReport = report;
+
+        public void ReportBirth(byte outcome) => birthReport?.Invoke(outcome);
 
         public void BindTuning(in EntityTuning tuning) => baseTuning = tuning;
 
