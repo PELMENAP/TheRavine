@@ -107,6 +107,38 @@ public class WorldCommandBufferTests
     };
 
     [Test]
+    public void CheckpointRestoresHeldFuelOnAgent()
+    {
+        var registry = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
+        var info = ScriptableObject.CreateInstance<ObjectInfo>();
+        var item = ScriptableObject.CreateInstance<InventoryItemInfo>();
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        try
+        {
+            typeof(InventoryItemInfo).GetField("_isPlaceable", flags).SetValue(item, true);
+            typeof(ObjectInfo).GetField("id", flags).SetValue(info, (ushort)1);
+            typeof(ObjectInfo).GetField("inventoryItemInfo", flags).SetValue(info, item);
+            typeof(ObjectInfo).GetField("instanceType", flags).SetValue(info, InstanceType.Interactable);
+            typeof(ObjectInfo).GetField("objectCanBurn", flags).SetValue(info, true);
+            registry.objectInfos.Add(info);
+            registry.Rebuild();
+            var agent = new EntityModel();
+            typeof(EntityModel).GetField("_objectRegistry", flags).SetValue(agent, registry);
+            var saved = new TheRavine.Base.PopulationSnapshot.Agent { HeldPrefabId = 1, HeldAmount = 3, HeldOrigin = 47 };
+            typeof(EntityModel).GetMethod("RestoreHeldObject", flags).Invoke(agent, new object[] { saved });
+            Assert.AreEqual(1, agent.HeldObject);
+            Assert.AreEqual(3, agent.HeldAmount);
+            Assert.AreEqual(47, agent.HeldOrigin);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(item);
+            UnityEngine.Object.DestroyImmediate(info);
+            UnityEngine.Object.DestroyImmediate(registry);
+        }
+    }
+
+    [Test]
     public void DirtyChunksAreQueuedWithoutAllocationsAndCanBeReused()
     {
         var go = new GameObject("dirty chunk queue");
