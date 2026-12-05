@@ -102,7 +102,6 @@ public class WarmthSharedTests
     [Test]
     public void WarmthStepAllocatesNothing()
     {
-        ref readonly var r = ref SimulationRules.Frame;
         float2 at = new float2(2f, 2f);
         var stats = NewStats(out var mortality);
         var field = NewField(at, 100f);
