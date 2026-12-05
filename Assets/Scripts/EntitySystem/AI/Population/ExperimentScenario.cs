@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using Unity.Mathematics;
+using TheRavine.EntitySystem.AI.Population;
 
 [Serializable]
 public sealed class ScenarioColony
@@ -56,6 +57,8 @@ public readonly struct FoodZone
 public sealed class ExperimentScenario : ScriptableObject
 {
     public const int MaxColonies = 16;
+    public const int MaxFoodSites = 16;
+    public const int MaxFoodZones = MaxColonies + MaxFoodSites;
 
     [SerializeField, Min(0)] private int foundersPerColony = 10;
     [SerializeField] private ScenarioColony[] colonies =
@@ -64,6 +67,9 @@ public sealed class ExperimentScenario : ScriptableObject
         new ScenarioColony { nestOffset = new Vector2(150f, 0f) },
     };
 
+    [SerializeField] private ScenarioFoodSite[] foodSites = Array.Empty<ScenarioFoodSite>();
+
+    public int FoodSiteCount => foodSites != null ? Math.Min(foodSites.Length, MaxFoodSites) : 0;
     public int FoundersPerColony => foundersPerColony;
     public int ColonyCount => colonies != null ? Math.Min(colonies.Length, MaxColonies) : 0;
     public ScenarioColony ColonyAt(int index) => colonies[index];
@@ -72,6 +78,19 @@ public sealed class ExperimentScenario : ScriptableObject
     {
         var offset = colonies[index].nestOffset;
         return new float2(origin.x + offset.x, origin.z + offset.y);
+    }
+
+    public bool TryGetFoodSite(int index, Vector3 origin, out FoodZone zone)
+    {
+        zone = default;
+        if ((uint)index >= (uint)FoodSiteCount) return false;
+        var site = foodSites[index];
+        if (site == null || !float.IsFinite(site.multiplier) || !float.IsFinite(site.radius) ||
+            !float.IsFinite(site.startSeconds) || !float.IsFinite(site.offset.x) || !float.IsFinite(site.offset.y))
+            return false;
+        zone = new FoodZone(new float2(origin.x + site.offset.x, origin.z + site.offset.y),
+            math.max(site.radius, 0f), math.max(site.multiplier, 0f), math.max(site.startSeconds, 0f), 0f, 0f);
+        return true;
     }
 
     public int BuildZones(Vector3 origin, FoodZone[] destination)
@@ -87,6 +106,9 @@ public sealed class ExperimentScenario : ScriptableObject
             destination[count++] = new FoodZone(NestPosition(i, origin), radius, multiplier,
                 math.max(c.foodStartSeconds, 0f), math.max(c.foodActiveSeconds, 0f), math.max(c.foodInactiveSeconds, 0f));
         }
+        for (int i = 0; i < FoodSiteCount && count < destination.Length; i++)
+            if (TryGetFoodSite(i, origin, out var site) && site.Multiplier != 1f)
+                destination[count++] = site;
         return count;
     }
 }
