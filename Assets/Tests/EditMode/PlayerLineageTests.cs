@@ -305,13 +305,13 @@ public class PlayerLineageTests
         try
         {
             var colony = registry.Add(new float2(0f, 0f), null, 8);
-            ref readonly var r = ref SimulationRules.Frame;
             var body = NewBody(0f, out _, out _);
             body.SetColony(colony);
             var index = new ChunkFoodIndex(null, null);
             float2 at = colony.Nest.Position;
             AllocationAssert.Zero(() =>
             {
+                ref readonly var r = ref SimulationRules.Frame;
                 body.MarkPresence(at, 0.1f, in r);
                 body.MarkFood(index, at, 0.1f, in r);
                 body.MarkFoodAt(at, 0.1f, in r);
