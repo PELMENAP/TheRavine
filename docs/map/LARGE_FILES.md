@@ -18,12 +18,12 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 678 |
-| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 663 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 636 |
+| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 672 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 637 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 635 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 621 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 548 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 553 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 533 |
@@ -656,7 +656,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
-- 12–663 class PlayerLineageTests
+- 12–672 class PlayerLineageTests
   - 16 SetUp
   - 23 TearDown
   - 26 SetRule
@@ -684,28 +684,29 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 427 ProfileKeepsTheBodyAndReadsOlderVersions
   - 471 ProfileRefusesMalformedBodies
   - 525 SharedCreatureRulesAllocateNothing
-  - 590 HumanMindTurnsControllerInputIntoADecision
-  - 606 ScriptedMindReplaysItsScriptAndThenIdles
-  - 622 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
+  - 594 HumanMindTurnsControllerInputIntoADecision
+  - 610 ScriptedMindReplaysItsScriptAndThenIdles
+  - 626 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
   - 32–56 class Fake
     - 51 Fake
-  - 549–577 class Recorder
+  - 549–581 class Recorder
     - 564 SendMove
     - 572 RequestPlace
     - 573 RequestPickUp
     - 574 RequestCourt
     - 575 RequestMark
-    - 576 RequestDeposit
-  - 579–588 class FakeController
-    - 583 GetMove
-    - 584 GetAim
-    - 585 MeetEnds
-    - 586 EnableView
-    - 587 DisableView
+    - 579 RequestBlueprint
+    - 580 RequestDeposit
+  - 583–592 class FakeController
+    - 587 GetMove
+    - 588 GetAim
+    - 589 MeetEnds
+    - 590 EnableView
+    - 591 DisableView
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
-- 11–636 class EntityModel
+- 11–637 class EntityModel
   - 24 IsAliveForTick
   - 27 SubmitDecision
   - 34 BeginCycle
@@ -714,12 +715,12 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 70 UpdateDormancy
   - 87 RunCycleHead
   - 172 RunCycleTail
-  - 521 ComputePlanHints
-  - 572 EndCycle
-  - 593 NotifyView
-  - 595 StartDecision
-  - 612 ComputeDangerLevel
-  - 625 ComputeBreedReadiness
+  - 522 ComputePlanHints
+  - 573 EndCycle
+  - 594 NotifyView
+  - 596 StartDecision
+  - 613 ComputeDangerLevel
+  - 626 ComputeBreedReadiness
 
 ## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
 
@@ -832,7 +833,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 
-- 23–547 class ChunkData
+- 23–552 class ChunkData
   - 50 SetFoodTable
   - 52 IsFoodPrefab
   - 80 ChunkData
@@ -846,33 +847,35 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 155 TryAddObject
   - 197 SpanMask
   - 200 UpperKey
-  - 203 Validate
-  - 228 UpperLevelsFree
-  - 236 RegisterUpper
-  - 252 UnregisterUpper
-  - 268 RemapUpper
-  - 279 AddVolume
-  - 303 SetLevelBit
-  - 305 ClearVolume
-  - 315 TryGetBuilding
-  - 321 HasLevelAt
-  - 328 TryGetObject
-  - 342 TryGetObject
-  - 357 RemoveObject
-  - 359 RemoveObject
-  - 425 ClearDirty
-  - 427 ClearObjects
-  - 450 SetHeight
-  - 463 RestoreHeight
-  - 474 LevelsAt
-  - 476 MarkPersisted
-  - 477 MarkPersistedAt
-  - 479 CommitRestore
-  - 486 ResetForReuse
-  - 511 CommitErosion
-  - 518 InvalidateWater
-  - 526 CommitGeneration
-  - 531 Dispose
+  - 203 CanAdd
+  - 206 Validate
+  - 231 UpperLevelsFree
+  - 239 RegisterUpper
+  - 255 UnregisterUpper
+  - 271 RemapUpper
+  - 282 AddVolume
+  - 306 SetLevelBit
+  - 308 ClearVolume
+  - 318 TryGetBuilding
+  - 324 HasRoofAt
+  - 326 HasLevelAt
+  - 333 TryGetObject
+  - 347 TryGetObject
+  - 362 RemoveObject
+  - 364 RemoveObject
+  - 430 ClearDirty
+  - 432 ClearObjects
+  - 455 SetHeight
+  - 468 RestoreHeight
+  - 479 LevelsAt
+  - 481 MarkPersisted
+  - 482 MarkPersistedAt
+  - 484 CommitRestore
+  - 491 ResetForReuse
+  - 516 CommitErosion
+  - 523 InvalidateWater
+  - 531 CommitGeneration
+  - 536 Dispose
 
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 

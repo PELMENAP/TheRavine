@@ -573,6 +573,10 @@ public class PlayerLineageTests
         public bool RequestPickUp(long cell, byte level) { PickedCell = cell; return true; }
         public bool RequestCourt() { Courts++; return true; }
         public bool RequestMark(byte kind) { Marks++; MarkedKind = kind; return true; }
+        public int Blueprints;
+        public long BlueprintAnchor;
+        public int BlueprintId;
+        public bool RequestBlueprint(long anchorCell, int blueprintId) { Blueprints++; BlueprintAnchor = anchorCell; BlueprintId = blueprintId; return true; }
         public bool RequestDeposit(int objectId) { Deposits++; DepositedObject = objectId; return true; }
     }
 
@@ -651,6 +655,11 @@ public class PlayerLineageTests
         executor.Execute(in mark, 0f, 0.1f, 0.1f, body);
         Assert.AreEqual(1, body.Marks);
         Assert.AreEqual((byte)TaskKind.BringFood, body.MarkedKind);
+        var blueprint = new CreatureDecision { Act = CreatureAct.Blueprint, Target = 33L, ObjectId = 5 };
+        executor.Execute(in blueprint, 0f, 0.1f, 0.1f, body);
+        Assert.AreEqual(1, body.Blueprints);
+        Assert.AreEqual(33L, body.BlueprintAnchor);
+        Assert.AreEqual(5, body.BlueprintId);
         Assert.AreEqual(1, body.Courts);
         Assert.AreEqual(9L, body.PlacedCell);
         Assert.AreEqual(4, body.PlacedObject);

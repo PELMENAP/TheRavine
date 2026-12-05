@@ -593,6 +593,7 @@ public sealed partial class SimulationRules
         public readonly bool StressSourcesEnabled;
         public readonly bool SocialReliefEnabled;
         public readonly bool HelpLogEnabled;
+        public readonly bool SheltersEnabled;
         public readonly bool MaskStressInput;
         public readonly bool MaskTaskSignal;
         public readonly bool StressContagionEnabled;
@@ -1289,6 +1290,7 @@ public sealed partial class SimulationRules
             StressSourcesEnabled = r.stressSourcesEnabled;
             SocialReliefEnabled = r.socialReliefEnabled;
             HelpLogEnabled = r.helpLogEnabled;
+            SheltersEnabled = r.sheltersEnabled;
             MaskStressInput = r.maskStressInput;
             MaskTaskSignal = r.maskTaskSignal;
             StressContagionEnabled = r.stressContagionEnabled;

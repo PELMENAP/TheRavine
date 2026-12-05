@@ -26,7 +26,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 | `RandomTickService` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/RandomTickService.cs` | Random ticks over the simulated square |
 | `NalTickHandler` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/NAL_PC.cs` | Object ecosystem (NAL) on random ticks |
 | `ObjectSystem` | `Assets/Scripts/ObjectSystem/ObjectSystem.cs` | Registry of placed object instances; pooling through `PoolManager` |
-| `ObjectInfoRegistry` | `Assets/Scripts/ObjectSystem/ObjectInfoRegistry.cs` | Catalogue of all `ObjectInfo` |
+| `ObjectInfoRegistry` | `Assets/Scripts/ObjectSystem/ObjectInfoRegistry.cs` | Catalogue of all `ObjectInfo` and of `BlueprintInfo` (`blueprints`, `GetBlueprint`) |
 | `FarObjectRenderer` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | Instanced far-LOD objects and billboards |
 | `FrameBudget` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/FrameBudget.cs` | Deadline inside a frame |
 
@@ -57,8 +57,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
   - Water surface uses scene depth, environment reflections and alpha blending.
   - Water normals use two decorrelated samples. The underside blends with the scene at every angle.
   - `WaterUnderwaterFeature` owns caustics and underwater post-processing in the High Fidelity renderer.
-- `EndlessObjects`: reuses object instances through `ObjectSystem`.
-- `EndlessObjects` animates only an existing view whose `ChunkData.Version` changed; streaming a new view never animates.
+- `EndlessObjects` reuses object instances through `ObjectSystem` and animates only an existing view whose `ChunkData.Version` changed; streaming a new view never animates.
 - `ObjectViewMotion` (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs`): LitMotion slots, fixed budget; over budget a change is instant.
 - A new object pops in, a removed one shrinks and is then released; `ReleaseView` cancels motions and releases at once. `PooledObject.BaseScale` is restored in `Pool.Get`.
 - NAL growth: a `BehaviourType.GROW` object whose cell turns into its `EvolutionStep` keeps its pooled instance and scales to `growthFraction` of the next size over `growthDuration`,
@@ -77,6 +76,9 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - `ChunkData.TryGetBuilding` returns a `BuildingVolume` only for buildings with more than one level.
 - Occupancy queries: `MapGenerator.IsOccupiedAt`, `ChunkData.HasLevelAt`. Footprints: `Footprint.cs`. Placement results: `PlacementResult.cs`.
 - Spread on death or pick-up: `SpreadPattern` in `Assets/Scripts/ObjectSystem/ObjectInfo/SpreadPattern.cs`.
+- Blueprint: `BlueprintInfo` (`Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintInfo.cs`), a bottom-first list of cell offsets (in cells), level and object id; `TryValidate` gives `BlueprintReject`.
+- `WorldEdits.CanPlace` and `TryPlace` share one validation (`MapGenerator.CanPlaceSnapped`); `TryPlaceBlueprint` dry-runs every cell, then applies in order and flushes once.
+- Roof: `ChunkData.LevelMask` sets bits for levels above 0 on the primary and footprint cells, never bit 0; `MapGenerator.HasRoofAt` reads it for loaded chunks only (`CreatureCore.Sheltered`).
 - Trees: `Assets/Scripts/ObjectSystem/TreeGenerator/`. Wind: `WindField` and `WindSampler` in `Assets/Scripts/ObjectSystem/Wind/WindField.cs`.
 - Structures: `WaveFunctionCollapseAlgorithm` and `StructureGenerator` in the StructGenerator folder, rules in `TileRuleSO`, `TilePatternSO`.
 
@@ -138,10 +140,8 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 
 ## Invariants
 
-- Simulation, perception and rules never depend on the view; only drawing does.
-- Per-frame generation work takes the `FrameBudget` deadline and stops when it expires.
-- Random ticks and world edits run only on the authority.
-- Loaders follow `docs/SECURITY.md` section 7.
+- Simulation, perception and rules never depend on the view; only drawing does. Per-frame generation work stops at the `FrameBudget` deadline.
+- Random ticks and world edits run only on the authority. Loaders follow `docs/SECURITY.md` section 7.
 - Player and agents collide with the same shapes through the same `ObstacleQuery.Resolve`; neither has its own obstacle rules.
 - `ChunkData.ElevatedCount` equals the number of objects with a base level above zero; every add, remove and clear keeps it.
 

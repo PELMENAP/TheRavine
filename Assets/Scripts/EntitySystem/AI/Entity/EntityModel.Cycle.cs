@@ -218,6 +218,7 @@ public partial class EntityModel
 
         var nest = Nest;
         IsAtNest = ComputeAtHome(nest, in self, in rules);
+        bool sheltered = CreatureCore.Sheltered(_map, self, in rules);
         if (nest != null && _foodValid) ColonyMarks.Food(nest, foodPos, dt, in rules);
         if (nest != null && !IsWild) ColonyMarks.Presence(nest, self, dt, Caste == Caste.Scout, in rules);
         if (IsWild) StepColonyJoin(dt, in self, in rules);
@@ -336,7 +337,7 @@ public partial class EntityModel
         float digested = Digestion.Tick(Stats, dt, resting, digestMul, mods.RegenMultiplier, in rules, out float regenCredit, out float digestLoss);
         Brain.Context.GoalDigested += digested - digestLoss;
 
-        float environmentMul = CreatureCore.EnvironmentDrainMul(Digestion.WellFed, night && !IsAtNest, mods.Fever, _winter, in rules, _dormant);
+        float environmentMul = CreatureCore.EnvironmentDrainMul(Digestion.WellFed, CreatureCore.ExposedAtNight(night, IsAtNest, sheltered), mods.Fever, _winter, in rules, _dormant);
         UpdateStress(dt, environmentMul, night, in rules);
         StepKnowledge(now, dayPhase, detect, in rules);
         float basalMul = Tuning.BasalDrainMul

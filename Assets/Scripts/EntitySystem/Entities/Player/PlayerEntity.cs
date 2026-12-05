@@ -159,7 +159,9 @@ namespace TheRavine.EntityControl
             ref var mods = ref virology.Modifiers;
 
             bool atNest = body.StepAtNest(here, in rules);
-            float environmentMul = CreatureCore.EnvironmentDrainMul(0f, night && !atNest, mods.Fever, winter, in rules);
+            if (map == null) ServiceLocator.Services.TryGet(out map);
+            bool sheltered = CreatureCore.Sheltered(map, here, in rules);
+            float environmentMul = CreatureCore.EnvironmentDrainMul(0f, CreatureCore.ExposedAtNight(night, atNest, sheltered), mods.Fever, winter, in rules);
             StepStress(dt, environmentMul, night || winter, in rules);
             float basalMul = environmentMul * CreatureCore.StressDrainMul(stress.Effect, in rules) * immuneUpkeepMul * body.UpkeepMul(in rules);
             if (warmth == null) ServiceLocator.Services.TryGet(out warmth);

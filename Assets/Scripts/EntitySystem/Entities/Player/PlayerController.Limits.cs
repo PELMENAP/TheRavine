@@ -81,7 +81,8 @@ namespace TheRavine.EntityControl
             OutOfReach,
             NotReady,
             Place,
-            PickUp
+            PickUp,
+            Blueprint
         }
 
         private bool Refuse(long position, EditRefusal reason, WorldEditResult edit = WorldEditResult.Refused, PlacementResult placement = PlacementResult.Ok)

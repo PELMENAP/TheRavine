@@ -1,6 +1,8 @@
 using Unity.Mathematics;
 
 using TheRavine.Base;
+using TheRavine.Extensions;
+using TheRavine.Generator;
 using TheRavine.EntityControl.Virology;
 
 public static class CreatureCore
@@ -22,6 +24,13 @@ public static class CreatureCore
          * (exposedAtNight ? r.NightOutsideDrainMul : 1f)
          * (1f + fever * r.FeverDrainMul)
          * (dormant ? r.HibernateDrainMul : winter ? r.WinterDrainMul : 1f);
+
+    public static bool Sheltered(MapGenerator map, float2 position, in SimulationRules.RulesFrame r)
+        => r.SheltersEnabled && map != null
+           && map.HasRoofAt(Position2Int.Pack((int)math.floor(position.x), (int)math.floor(position.y)));
+
+    public static bool ExposedAtNight(bool night, bool atNest, bool sheltered)
+        => night && !(atNest || sheltered);
 
     public const int StressCalm = 0;
     public const int StressStressed = 1;

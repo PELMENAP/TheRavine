@@ -10,5 +10,6 @@ namespace TheRavine.EntityControl
         bool RequestCourt();
         bool RequestDeposit(int objectId);
         bool RequestMark(byte kind);
+        bool RequestBlueprint(long anchorCell, int blueprintId);
     }
 }

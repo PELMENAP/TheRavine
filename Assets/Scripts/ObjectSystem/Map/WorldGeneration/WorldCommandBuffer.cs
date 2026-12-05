@@ -216,6 +216,33 @@ namespace TheRavine.Generator
         NotOwned = 7
     }
 
+    public interface IBlueprintStock
+    {
+        int StockOf(int objectId);
+    }
+
+    public readonly struct UnlimitedStock : IBlueprintStock
+    {
+        public int StockOf(int objectId) => int.MaxValue;
+    }
+
+    public readonly struct DelegateStock : IBlueprintStock
+    {
+        private readonly Func<int, int> stockOf;
+
+        public DelegateStock(Func<int, int> stockOf) => this.stockOf = stockOf;
+
+        public int StockOf(int objectId) => stockOf != null ? stockOf(objectId) : int.MaxValue;
+    }
+
+    public struct BlueprintResult
+    {
+        public int Placed;
+        public int Failed;
+        public WorldEditResult Result;
+        public PlacementResult Placement;
+    }
+
     public static class WorldEdits
     {
         public static bool InReach(float2 self, long pos, float reach)
@@ -258,15 +285,32 @@ namespace TheRavine.Generator
             long pos, int level, int objectId, int amount, int stock, bool flush, out PlacementResult placement)
         {
             placement = PlacementResult.Ok;
-            if (!InReach(self, pos, reach)) return WorldEditResult.Refused;
-            if (amount <= 0 || stock < amount) return WorldEditResult.NotOwned;
-            return TryPlace(generator, registry, pos, level, objectId, amount, flush, out placement);
+            WorldEditResult gate = Gate(self, reach, pos, amount, stock);
+            if (gate != WorldEditResult.Ok) return gate;
+            return Place(generator, registry, pos, level, objectId, amount, flush, out placement);
         }
 
-        private static WorldEditResult TryPlace(MapGenerator generator, ObjectInfoRegistry registry, long pos, int level, int objectId, int amount, bool flush, out PlacementResult placement)
+        public static WorldEditResult CanPlace(MapGenerator generator, ObjectInfoRegistry registry, float2 self, float reach,
+            long pos, int level, int objectId, int amount, int stock, out PlacementResult placement)
         {
             placement = PlacementResult.Ok;
-            ObjectInfo info = registry.Get(objectId);
+            WorldEditResult gate = Gate(self, reach, pos, amount, stock);
+            if (gate != WorldEditResult.Ok) return gate;
+            return Validate(generator, registry, pos, level, objectId, out _, out placement);
+        }
+
+        private static WorldEditResult Gate(float2 self, float reach, long pos, int amount, int stock)
+        {
+            if (!InReach(self, pos, reach)) return WorldEditResult.Refused;
+            if (amount <= 0 || stock < amount) return WorldEditResult.NotOwned;
+            return WorldEditResult.Ok;
+        }
+
+        private static WorldEditResult Validate(MapGenerator generator, ObjectInfoRegistry registry, long pos, int level, int objectId,
+            out ObjectInfo info, out PlacementResult placement)
+        {
+            placement = PlacementResult.Ok;
+            info = registry.Get(objectId);
             if (info == null) return WorldEditResult.UnknownObject;
             if (info.InventoryItemInfo == null || !info.InventoryItemInfo.isPlaceable) return WorldEditResult.NotPlaceable;
 
@@ -277,10 +321,85 @@ namespace TheRavine.Generator
                 return WorldEditResult.Refused;
             }
 
+            placement = generator.CanPlaceSnapped(pos, info, level);
+            return placement == PlacementResult.Ok ? WorldEditResult.Ok : WorldEditResult.Rejected;
+        }
+
+        private static WorldEditResult Place(MapGenerator generator, ObjectInfoRegistry registry, long pos, int level, int objectId, int amount, bool flush, out PlacementResult placement)
+        {
+            WorldEditResult valid = Validate(generator, registry, pos, level, objectId, out ObjectInfo info, out placement);
+            if (valid != WorldEditResult.Ok) return valid;
+
             placement = generator.TryPlaceSnapped(pos, info, amount, level);
             if (placement == PlacementResult.Ok && flush) generator.ExtraUpdate();
 
             return placement == PlacementResult.Ok ? WorldEditResult.Ok : WorldEditResult.Rejected;
+        }
+
+        public static long BlueprintCellPos(long anchorWorldPos, Vector2Int offset) =>
+            Position2Int.Pack(
+                Position2Int.GetX(anchorWorldPos) + offset.x * MapGenerator.scale,
+                Position2Int.GetY(anchorWorldPos) + offset.y * MapGenerator.scale);
+
+        public static BlueprintResult TryPlaceBlueprint(MapGenerator generator, ObjectInfoRegistry registry, BlueprintInfo blueprint,
+            float2 self, float reach, long anchorWorldPos, Func<int, int> stockOf) =>
+            TryPlaceBlueprint(generator, registry, blueprint, self, reach, anchorWorldPos, new DelegateStock(stockOf));
+
+        public static BlueprintResult TryPlaceBlueprint<TStock>(MapGenerator generator, ObjectInfoRegistry registry, BlueprintInfo blueprint,
+            float2 self, float reach, long anchorWorldPos, TStock stockSource) where TStock : struct, IBlueprintStock
+        {
+            var report = new BlueprintResult { Failed = -1, Result = WorldEditResult.Refused, Placement = PlacementResult.Ok };
+            if (blueprint == null || !blueprint.TryValidate(registry, out _)) return report;
+
+            int count = blueprint.CellCount;
+            Span<int> ids = stackalloc int[BlueprintInfo.CellCap];
+            Span<int> used = stackalloc int[BlueprintInfo.CellCap];
+            int kinds = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                ref readonly BlueprintCell cell = ref blueprint.CellAt(i);
+                int slot = ids[..kinds].IndexOf((int)cell.ObjectId);
+                if (slot < 0)
+                {
+                    slot = kinds++;
+                    ids[slot] = cell.ObjectId;
+                    used[slot] = 0;
+                }
+
+                int stock = stockSource.StockOf(cell.ObjectId);
+                WorldEditResult check = CanPlace(generator, registry, self, reach, BlueprintCellPos(anchorWorldPos, cell.Offset),
+                    cell.Level, cell.ObjectId, 1, stock - used[slot], out PlacementResult placement);
+                if (check != WorldEditResult.Ok)
+                {
+                    report.Failed = i;
+                    report.Result = check;
+                    report.Placement = placement;
+                    return report;
+                }
+
+                used[slot]++;
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                ref readonly BlueprintCell cell = ref blueprint.CellAt(i);
+                WorldEditResult applied = Place(generator, registry, BlueprintCellPos(anchorWorldPos, cell.Offset),
+                    cell.Level, cell.ObjectId, 1, false, out PlacementResult placement);
+                if (applied != WorldEditResult.Ok)
+                {
+                    report.Failed = i;
+                    report.Result = applied;
+                    report.Placement = placement;
+                    break;
+                }
+
+                report.Placed++;
+            }
+
+            if (report.Placed > 0) generator.ExtraUpdate();
+            if (report.Failed < 0) report.Result = WorldEditResult.Ok;
+            return report;
         }
 
         public static void MirrorPickUp(MapGenerator generator, long pos, int prefabId) =>

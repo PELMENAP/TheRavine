@@ -200,6 +200,9 @@ namespace TheRavine.Generator
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static int UpperKey(int cellIdx, int level) => (cellIdx << 3) | level;
 
+        public PlacementResult CanAdd(int primaryIdx, ReadOnlySpan<int> additionalIdxs, int levels, int baseLevel) =>
+            Validate(primaryIdx, additionalIdxs, levels, baseLevel);
+
         private PlacementResult Validate(int primaryIdx, ReadOnlySpan<int> additionalIdxs, int levels, int baseLevel)
         {
             bool ground = baseLevel == 0;
@@ -317,6 +320,8 @@ namespace TheRavine.Generator
             volume = null;
             return buildings != null && buildings.TryGetValue(anchorIdx, out volume);
         }
+
+        public bool HasRoofAt(int cellIdx) => (uint)cellIdx < TotalCells && LevelMask[cellIdx] != 0;
 
         public bool HasLevelAt(int cellIdx, int level)
         {
