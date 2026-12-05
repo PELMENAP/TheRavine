@@ -254,13 +254,25 @@ namespace TheRavine.Generator
 
         public void MarkChunkDirty(long chunkKey)
         {
-            for (int i = 0; i < dirtyCount; i++)
-                if (dirtyKeys[i] == chunkKey) return;
+            if (!mapData.TryGetValue(chunkKey, out ChunkData chunk) || chunk.DirtyQueued) return;
+            chunk.DirtyQueued = true;
+            chunk.DirtyKey = chunkKey;
+            chunk.DirtyPrevious = dirtyTail;
+            chunk.DirtyNext = null;
+            if (dirtyTail != null) dirtyTail.DirtyNext = chunk;
+            else dirtyHead = chunk;
+            dirtyTail = chunk;
+        }
 
-            if (dirtyCount == dirtyKeys.Length)
-                Array.Resize(ref dirtyKeys, dirtyCount * 2);
-
-            dirtyKeys[dirtyCount++] = chunkKey;
+        private void UnqueueDirty(ChunkData chunk)
+        {
+            if (!chunk.DirtyQueued) return;
+            if (chunk.DirtyPrevious != null) chunk.DirtyPrevious.DirtyNext = chunk.DirtyNext;
+            else dirtyHead = chunk.DirtyNext;
+            if (chunk.DirtyNext != null) chunk.DirtyNext.DirtyPrevious = chunk.DirtyPrevious;
+            else dirtyTail = chunk.DirtyPrevious;
+            chunk.DirtyPrevious = chunk.DirtyNext = null;
+            chunk.DirtyQueued = false;
         }
     }
 }

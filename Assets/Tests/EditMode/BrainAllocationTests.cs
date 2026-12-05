@@ -209,20 +209,20 @@ public class BrainAllocationTests
             var self = new float2(10.5f, 20.5f);
             Position2Int.Unpack(ChunkFoodIndex.CellOf(self.x, self.y), out int cx, out int cy);
             var world = new ObjectWorld();
-            long far     = Position2Int.Pack(cx + 3, cy);
-            long near    = Position2Int.Pack(cx, cy + 2);
-            long nearest = Position2Int.Pack(cx + 1, cy);
+            long far     = Position2Int.Pack((cx + 3) * MapGenerator.scale, cy * MapGenerator.scale);
+            long near    = Position2Int.Pack(cx * MapGenerator.scale, (cy + 2) * MapGenerator.scale);
+            long nearest = Position2Int.Pack((cx + 1) * MapGenerator.scale, cy * MapGenerator.scale);
             world.Objects[far]     = 1;
             world.Objects[near]    = 1;
             world.Objects[nearest] = 2;
-            world.Objects[Position2Int.Pack(cx, cy - 1)] = 3;
-            world.Objects[Position2Int.Pack(cx + 40, cy)] = 1;
+            world.Objects[Position2Int.Pack(cx * MapGenerator.scale, (cy - 1) * MapGenerator.scale)] = 3;
+            world.Objects[Position2Int.Pack((cx + 40) * MapGenerator.scale, cy * MapGenerator.scale)] = 1;
 
             bool found = ObjectSensor.TryFindNearest(world, registry, in self, _rules.ObjectSenseRadius, out float2 pos, out float dist, out int prefabId);
             Assert.IsTrue(found);
             Assert.AreEqual(1, prefabId);
-            Assert.AreEqual(ChunkFoodIndex.CellCenter(near).x, pos.x, 1e-4f);
-            Assert.AreEqual(ChunkFoodIndex.CellCenter(near).y, pos.y, 1e-4f);
+            Assert.AreEqual(ChunkFoodIndex.CellCenter(Position2Int.Pack(cx, cy + 2)).x, pos.x, 1e-4f);
+            Assert.AreEqual(ChunkFoodIndex.CellCenter(Position2Int.Pack(cx, cy + 2)).y, pos.y, 1e-4f);
             Assert.AreEqual(math.distance(self, pos), dist, 1e-4f);
 
             Assert.IsFalse(ObjectSensor.TryFindNearest(world, registry, in self, 0, out _, out float none, out _));
@@ -238,10 +238,11 @@ public class BrainAllocationTests
 
             Warm(step);
             AllocationAssert.Zero(step, 200, "ObjectSensor.TryFindNearest");
-            Assert.IsFalse(ObjectSensor.TryTakeFuel(world, registry, near, 2, out _));
-            Assert.IsTrue(ObjectSensor.TryTakeFuel(world, registry, near, prefabId, out var load));
+            Assert.IsTrue(world.TryGetObject(near, out var load));
+            Assert.IsTrue(ObjectSensor.IsFuel(registry.Get(load.PrefabID), in load));
             Assert.AreEqual(1, load.Amount);
-            Assert.IsFalse(ObjectSensor.TryTakeFuel(world, registry, near, prefabId, out _));
+            Assert.IsTrue(world.TryGetObject(nearest, out var unsuitable));
+            Assert.IsFalse(ObjectSensor.IsFuel(registry.Get(unsuitable.PrefabID), in unsuitable));
             Assert.IsTrue(world.Objects.ContainsKey(nearest));
         }
         finally

@@ -121,11 +121,30 @@ public class PopulationCheckpointTests
     {
         var s = Example();
         using var stream = new MemoryStream();
-        PopulationRepository.Write(stream, s);
+        WriteLegacy(stream, s, 4);
         stream.Position = 0;
         var loaded = PopulationRepository.Read(stream, s.Seed, s.WorldCreated);
         Assert.AreEqual(5, loaded.Agents[0].Mate);
         Assert.AreEqual(0x80000005u, loaded.Agents[0].MateLoci);
+        Assert.AreEqual(0, loaded.Agents[0].HeldPrefabId);
+    }
+
+    [Test]
+    public void HeldObjectSurvivesCheckpointAndInvalidStockIsRejected()
+    {
+        var s = Example();
+        s.Agents[0].HeldPrefabId = 12;
+        s.Agents[0].HeldAmount = 3;
+        s.Agents[0].HeldOrigin = -123;
+        using var stream = new MemoryStream();
+        PopulationRepository.Write(stream, s);
+        stream.Position = 0;
+        var agent = PopulationRepository.Read(stream, s.Seed, s.WorldCreated).Agents[0];
+        Assert.AreEqual(12, agent.HeldPrefabId);
+        Assert.AreEqual(3, agent.HeldAmount);
+        Assert.AreEqual(-123, agent.HeldOrigin);
+        s.Agents[0].HeldAmount = 0;
+        Assert.Throws<InvalidDataException>(() => s.Validate(s.Seed, s.WorldCreated));
     }
 
     [Test]
@@ -261,6 +280,7 @@ public class PopulationCheckpointTests
                 w.Write(a.StressLevel);
             }
             if (version >= 3) w.Write((byte)0);
+            if (version >= 4) { w.Write(a.Mate); w.Write(a.MateLoci); }
             foreach (float gene in a.Genes) w.Write(gene);
         }
     }

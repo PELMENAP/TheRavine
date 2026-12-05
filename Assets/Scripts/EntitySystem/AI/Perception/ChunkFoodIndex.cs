@@ -137,6 +137,7 @@ public sealed class ChunkFoodIndex
         public float Fertility = -1f;
         public float Depletion;
         public float SoilEnergy;
+        public readonly float[] Humus = new float[SoilGrid.Cells];
         public double FoodEnergy;
         public float GrowthBudget;
         public float MaturityBudget;
@@ -153,6 +154,7 @@ public sealed class ChunkFoodIndex
             Fertility      = -1f;
             Depletion      = 0f;
             SoilEnergy     = 0f;
+            System.Array.Clear(Humus, 0, Humus.Length);
             FoodEnergy     = 0.0;
             GrowthBudget   = 0f;
             MaturityBudget = 0f;
@@ -211,9 +213,30 @@ public sealed class ChunkFoodIndex
         var fc = Resolve(Position2Int.Pack(Position2Int.GetX(cell) >> ChunkShift, Position2Int.GetY(cell) >> ChunkShift), out _);
         if (fc == null) return 0f;
 
-        AddSoil(fc, stored);
+        AddSoilAt(fc, SoilGrid.OfWorld(wx, wz), stored);
         return stored;
     }
+
+    public float Tread(float2 position, float2 velocity, float maxEnergy, float dt)
+    {
+        if (_map == null) return 1f;
+        ref readonly var r = ref SimulationRules.Frame;
+        if (!_map.TryGetChunk(SoilGrid.ChunkOfWorld(position.x, position.y), out ChunkData cd) || cd == null) return 1f;
+
+        int sub = SoilGrid.OfWorld(position.x, position.y);
+        float body = math.clamp(math.sqrt(maxEnergy / r.CompactionBodyEnergy), 0.5f, 2.5f);
+        float walk = math.saturate(math.length(velocity) / r.CompactionReferenceSpeed);
+        cd.AddCompaction(sub, r.CompactionPerSecond * body * walk * dt);
+        return GroundSpeed(cd.Compaction[sub], in r);
+    }
+
+    public float GroundSpeedAt(float2 position)
+    {
+        if (_map == null || !_map.TryGetChunk(SoilGrid.ChunkOfWorld(position.x, position.y), out ChunkData cd) || cd == null) return 1f;
+        return GroundSpeed(cd.Compaction[SoilGrid.OfWorld(position.x, position.y)], in SimulationRules.Frame);
+    }
+
+    public static float GroundSpeed(float compaction, in SimulationRules.RulesFrame r) => math.lerp(1f, r.CompactionSpeedMul, compaction);
 
     public int CopyChunkKeys(ref long[] buffer)
     {
@@ -258,6 +281,7 @@ public sealed class ChunkFoodIndex
                 fc.Depletion = 0f;
                 _soilTotal -= fc.SoilEnergy;
                 fc.SoilEnergy = 0f;
+                System.Array.Clear(fc.Humus, 0, fc.Humus.Length);
             }
 
             System.Array.Copy(fc.Rows, fc.PrevRows, Size);
@@ -321,7 +345,8 @@ public sealed class ChunkFoodIndex
     {
         if (cd.EcologyPending || !_chunks.TryGetValue(chunkKey, out FoodChunk fc) || !ReferenceEquals(fc.Source, cd)) return;
 
-        var ecology = new ChunkEcology { Fertility = fc.Fertility, Depletion = fc.Depletion, SoilEnergy = fc.SoilEnergy };
+        var ecology = new ChunkEcology { Fertility = fc.Fertility, Depletion = fc.Depletion, SoilEnergy = fc.SoilEnergy, Humus = new float[SoilGrid.Cells] };
+        System.Array.Copy(fc.Humus, ecology.Humus, SoilGrid.Cells);
         int baseX = Position2Int.GetX(chunkKey) << ChunkShift;
         int baseZ = Position2Int.GetY(chunkKey) << ChunkShift;
         for (int z = 0; z < Size; z++)
@@ -356,7 +381,11 @@ public sealed class ChunkFoodIndex
         cd.EcologyPending = false;
         fc.Fertility = ecology.Fertility;
         fc.Depletion = ecology.Depletion;
-        AddSoil(fc, ecology.SoilEnergy - fc.SoilEnergy);
+        System.Array.Clear(fc.Humus, 0, SoilGrid.Cells);
+        float restored = 0f;
+        if (ecology.Humus != null)
+            for (int i = 0; i < SoilGrid.Cells; i++) { fc.Humus[i] = ecology.Humus[i]; restored += fc.Humus[i]; }
+        Commit(fc, restored - fc.SoilEnergy);
         int baseX = Position2Int.GetX(chunkKey) << ChunkShift;
         int baseZ = Position2Int.GetY(chunkKey) << ChunkShift;
         foreach (var corpse in ecology.Corpses)
@@ -829,6 +858,7 @@ public sealed class ChunkFoodIndex
         int   burst    = math.max(1, r.FoodRegenBurst);
         float recovery = r.PastureRecoveryPerSecond * dt;
         bool  soilBound = r.SoilReturnFraction > 0f && r.SoilPerDepletion > 0f;
+        float keepCompaction = math.exp2(-dt / r.CompactionHalfLife);
         float wiltP     = winter && r.WinterWiltTau > 0f ? 1f - math.exp(-dt / r.WinterWiltTau) : 0f;
 
         for (int k = 0; k < n; k++)
@@ -855,6 +885,8 @@ public sealed class ChunkFoodIndex
                 soilStored    += stored;
                 wiltedEnergy  += wilted - stored;
             }
+
+            cd.RelaxCompaction(keepCompaction);
 
             float recovered = recovery;
             if (soilBound)
@@ -886,6 +918,7 @@ public sealed class ChunkFoodIndex
             {
                 int lx = RavineRandom.RangeInt(0, Size);
                 int lz = RavineRandom.RangeInt(0, Size);
+                if (RavineRandom.RangeFloat() < cd.Compaction[SoilGrid.OfLocalCell(lx, lz)] * r.CompactionFertilityLoss) continue;
                 FoodKind kind = RollKind(cd.BiomeMap[lz * Size + lx], in r);
                 if (AddAt(fc, cd, baseX + lx, baseZ + lz, kind))
                     spawnedEnergy += NutritionOf(fc, lz * Size + lx, kind);
@@ -966,6 +999,19 @@ public sealed class ChunkFoodIndex
         fertility  = 0f;
         depletion  = 0f;
         soilEnergy = 0f;
+        return false;
+    }
+
+    public bool TryGetGround(long chunkKey, out ChunkData chunk, out float[] humus)
+    {
+        if (_chunks.TryGetValue(chunkKey, out FoodChunk fc) && fc.Source != null && fc.Fertility >= 0f)
+        {
+            chunk = fc.Source;
+            humus = fc.Humus;
+            return true;
+        }
+        chunk = null;
+        humus = null;
         return false;
     }
 
@@ -1139,9 +1185,37 @@ public sealed class ChunkFoodIndex
 
     private void AddSoil(FoodChunk fc, float delta)
     {
+        if (delta > 0f)
+        {
+            float share = delta / SoilGrid.Cells;
+            for (int i = 0; i < SoilGrid.Cells; i++) fc.Humus[i] += share;
+        }
+        else if (delta < 0f)
+        {
+            float keep = fc.SoilEnergy > 0f ? math.max(0f, 1f + delta / fc.SoilEnergy) : 0f;
+            for (int i = 0; i < SoilGrid.Cells; i++) fc.Humus[i] *= keep;
+            delta = fc.SoilEnergy * (keep - 1f);
+        }
+        Commit(fc, delta);
+    }
+
+    private void AddSoilAt(FoodChunk fc, int sub, float delta)
+    {
+        float before = fc.Humus[sub];
+        float after = math.max(0f, before + delta);
+        fc.Humus[sub] = after;
+        Commit(fc, after - before);
+    }
+
+    private void Commit(FoodChunk fc, float delta)
+    {
         fc.SoilEnergy += delta;
         _soilTotal    += delta;
-        if (delta != 0f && fc.Source != null) fc.Source.EcologyDirty = true;
+        if (delta != 0f && fc.Source != null)
+        {
+            fc.Source.EcologyDirty = true;
+            fc.Source.HumusVersion++;
+        }
     }
 
     private bool TryFoodKind(ChunkData cd, int idx, out FoodKind kind)

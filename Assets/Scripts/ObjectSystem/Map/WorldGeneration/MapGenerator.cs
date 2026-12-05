@@ -44,8 +44,7 @@ namespace TheRavine.Generator
         private LongDictionary<ChunkData> mapData = new();
         private readonly Stack<ChunkData> chunkPool = new(64);
         private long[] evictBuffer = new long[256];
-        private long[] dirtyKeys = new long[16];
-        private int dirtyCount;
+        private ChunkData dirtyHead, dirtyTail;
 
         private long sampleKey = long.MinValue;
         private ChunkData sampleChunk;
@@ -459,6 +458,7 @@ namespace TheRavine.Generator
             UnloadStamp++;
             foreach (var cd in mapData) cd.Value.Dispose();
             mapData.Clear();
+            dirtyHead = dirtyTail = null;
 
             while (chunkPool.Count > 0)
                 chunkPool.Pop().Dispose();

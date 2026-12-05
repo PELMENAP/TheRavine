@@ -70,6 +70,12 @@ namespace TheRavine.Generator
         public ChunkEcology Ecology;
         public bool EcologyDirty;
         public bool EcologyPending;
+        public NativeArray<float> Compaction;
+        public int CompactionVersion { get; private set; }
+        public int HumusVersion;
+        internal ChunkData DirtyPrevious, DirtyNext;
+        internal long DirtyKey;
+        internal bool DirtyQueued;
 
         public ChunkData()
         {
@@ -85,6 +91,45 @@ namespace TheRavine.Generator
             WaterDistance  = new NativeArray<byte>  (TotalCells, Allocator.Persistent);
             Objects        = new NativeList<ObjectInstInfo>(16, Allocator.Persistent);
             ElevatedCount  = new NativeArray<int>   (1, Allocator.Persistent);
+            Compaction     = new NativeArray<float> (SoilGrid.Cells, Allocator.Persistent);
+        }
+
+        public float CompactionAt(int sub) => (uint)sub < SoilGrid.Cells ? Compaction[sub] : 0f;
+
+        public void AddCompaction(int sub, float amount)
+        {
+            if ((uint)sub >= SoilGrid.Cells || !(amount > 0f)) return;
+            float before = Compaction[sub];
+            float after = Mathf.Min(before + amount, 1f);
+            if (after == before) return;
+            Compaction[sub] = after;
+            CompactionVersion++;
+            if (SoilGrid.Quantize(after) != SoilGrid.Quantize(before)) EcologyDirty = true;
+        }
+
+        public void RelaxCompaction(float keep)
+        {
+            bool any = false;
+            bool persisted = false;
+            for (int i = 0; i < SoilGrid.Cells; i++)
+            {
+                float before = Compaction[i];
+                if (before <= 0f) continue;
+                float after = before * keep;
+                if (after < SoilGrid.Floor) after = 0f;
+                Compaction[i] = after;
+                any = true;
+                persisted |= SoilGrid.Quantize(after) != SoilGrid.Quantize(before);
+            }
+            if (!any) return;
+            CompactionVersion++;
+            if (persisted) EcologyDirty = true;
+        }
+
+        internal void RestoreCompaction(byte[] levels)
+        {
+            for (int i = 0; i < SoilGrid.Cells; i++) Compaction[i] = SoilGrid.Dequantize(levels[i]);
+            CompactionVersion++;
         }
 
         public unsafe ObstacleChunk ObstacleView() => new ObstacleChunk
@@ -452,6 +497,9 @@ namespace TheRavine.Generator
             Ecology = null;
             EcologyDirty = false;
             EcologyPending = false;
+            if (Compaction.IsCreated) for (int i = 0; i < SoilGrid.Cells; i++) Compaction[i] = 0f;
+            CompactionVersion++;
+            HumusVersion++;
             Epoch++;
             DetailLevel = NotGenerated;
             IsDirty = false;
@@ -494,6 +542,7 @@ namespace TheRavine.Generator
             if (WaterDistance.IsCreated)  WaterDistance.Dispose();
             if (Objects.IsCreated)        Objects.Dispose();
             if (ElevatedCount.IsCreated)  ElevatedCount.Dispose();
+            if (Compaction.IsCreated)     Compaction.Dispose();
         }
     }
 }

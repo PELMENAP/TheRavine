@@ -23,7 +23,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 |---|---|---|
 | `EntityManager` | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | MonoBehaviour: lifecycle, tick driver, colonies, visibility, brain saving |
 | `EntityModel` | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | One agent; partial files below |
-| `SoilShaderFeed` | `Assets/Scripts/EntitySystem/AI/Perception/SoilShaderFeed.cs` | 5x5 chunks of `ChunkFoodIndex.TryGetSoil` to the grass shader per `EcologyTickInterval`; owned by `EntityManager` |
+| `SoilShaderFeed` | `Assets/Scripts/EntitySystem/AI/Perception/SoilShaderFeed.cs` | soil, humus and compaction of 5x5 chunks to the grass shader, only when dirty; owned by `EntityManager` |
 | `SharedHierarchicalBrain` | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.cs` | One brain per colony, weights shared by its agents |
 | `SimulationRules` | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.cs` | All simulation constants (ScriptableObject); `Frame` snapshot for the tick |
 | `ColonyRegistry` | `Assets/Scripts/EntitySystem/AI/Colony/ColonyRegistry.cs` | Colonies by index and id; `Views` for jobs |
@@ -44,7 +44,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
   `SignalCommand` from the goal of the decision;
   `GiveCommand` from the receiver;
   `TakeCommand` and `PutCommand` from the direction and the carried load.
-- `ObjectSensor` finds portable fuel. Harvest can approach and pick it up from the map, then deposit it in the nest as heat.
+- `ObjectSensor` finds portable fuel. Harvest approaches and uses `WorldEdits` to pick it up, then deposits it in the nest as heat.
 - `CreatureCore`: metabolism, vitals and virology step shared by agents and the player.
 - `EntityTuning`: per-agent multipliers by `Caste` (`Worker`, `Soldier`, `Scout`, `Nurse`) and for predators; `CasteModifiers.Range` scales the radius of `Frontier` and `Levy` directions.
 - View side: `EntityViewModel`, `EntityView` in the same folder.
@@ -109,7 +109,13 @@ All are indexed by `EntityModel.ManagerIndex` and expose `RemoveSwapBack`. The r
 
 - `Utterance`: a short token sequence. `SpeechLexicon`: token labels and encoding. `SpeechMetrics`: entropy, mutual information, decode accuracy.
 - `SpeechVoiceBank`: Burst synthesis of syllables. `SpeechAudioPlayer`: plays audible utterances. `SpeechLabelFeed`: text labels.
-- Players speak through the same bus (`PlayerController.SpeakServerRpc`).
+- Observed meaning (no scripted dictionary, no LLM): `SpeechMetrics` keeps per-colony windowed counters of a token against the speaker's context bits (`RecordEmission`)
+  and against the action a same-colony listener starts after hearing it (`RecordHeard`, from `EntityModel.NoteCommandStart`).
+  `SpeechMetrics.Meaning(colony, token)` resolves a packed key on read: a context bit or action counts when its share and its lift over the colony baseline pass
+  the `SpeechMeaning*` rules, with hysteresis. `SpeechLexicon.Meaning` and `AppendWorldLabel` turn the key into text from fixed names.
+- `SpeechLabelFeed` also owns a fixed pool of world-space labels (`TextMeshPro`, rich text off, character cap).
+  A label is rewritten only when its packed state key (tokens, length, meaning keys) changes; with no audible utterance and no live label the feed does nothing.
+  Labels sit where the voice came from and expire on `SimulationClock`.
 
 ## Other
 

@@ -54,7 +54,7 @@ Connections use protocol version 6. World baselines are queued once per chunk su
 4. Intent older than `intentTimeout` counts as zero; state is broadcast every `sendInterval`, skipped when unchanged.
 5. `StopMoveServerRpc` clears the intent; speed decays at the server `Deceleration`.
 6. `JumpServerRpc(charge)`: force from `baseJumpForce` and `jumpForceCurve`; the charge is capped by `JumpChargeLimit`.
-7. Place and pick-up: reach check against the server position, `editRate` / `editBurst` budget, then `WorldEdits`.
+7. Place and pick-up: `editRate` / `editBurst` budget, then shared `WorldEdits` reach, stock, level and occupancy checks.
 8. A remote player's placement is debited from `PlayerItemLedger`; pick-ups and `CraftRequestServerRpc` credit it.
    Layout submissions are checked against the server's slot schema, item catalogue and ledger totals.
 9. Returning players receive a one-use challenge on a preflight connection and prove their profile secret during connection approval.
