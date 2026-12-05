@@ -49,23 +49,28 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - All registrations go through `ServiceLocator.Register`, which logs a failure through `RavineLogger`.
 - Scene services leave through `ServiceContainer.Unregister(instance)`, which removes only that instance.
 - `Replace` returns the previous instance.
-- `ServiceContainer.Clear` disposes `IDisposable` services, except Unity objects; one failing `Dispose` does not stop the rest.
-- A scene service that owns native memory is unregistered by its owner before `ClearAll` and disposed in the owner's `OnDestroy`.
+- `ServiceContainer.Clear` removes all registrations and disposes container-owned `IDisposable` services other than Unity objects.
+- Register scene-owned disposables with `disposeOnClear: false` so their owner can free them after scene teardown work.
 
 ## Saves
 
 - Storage layer: `IAsyncPersistentStorage` in `Assets/Scripts/Core/Storage/IAsyncPersistentStorage.cs`.
 - Default implementation: `EncryptedPlayerPrefsStorage` (AES-CBC + MemoryPack); `EncryptionUtility` is obfuscation, not security.
 - Repository layer: `IFileManager` in `Assets/Scripts/Core/Storage/IFileManager.cs`.
-- `WorldRegistry` serializes checkpoint requests from autosave, explicit save, pause and orderly scene exit. Before-save hooks bind to the loaded world session.
+- `WorldRegistry` serializes checkpoint requests (autosave, save, pause, scene exit); chunk and `population.bin` files are written on a worker. Before-save hooks bind to the loaded world session.
 - A population provider captures on the main thread before chunk flush. Population publication follows successful player, codex, configuration and chunk saves.
-- `PopulationRepository` stores version 4 in `worlds/{worldId}/population.bin` and reads versions 1–3 (records without stress, help log, or mate and compatibility loci).
+- `PopulationRepository` stores version 5 in `worlds/{worldId}/population.bin`; versions 1–4 remain readable.
   Seed and world creation time bind the file across renames.
 - A missing file is legacy state. Invalid bounds, references or versions cause a load error and preserve the file. A valid empty file is a saved population.
 - `WorldStateRepository` key `world_data_{id}`; `WorldConfigRepository` key `world_settings_{id}`.
+- `WorldRegistry` owns the current world’s `PlayerProfileSessions`; checkpoints flush detached pending profiles before publishing the world.
+- Loading or unloading a world is refused while player profile sessions are attached.
+- `PlayerProfileStore`: version 4 bounded per-player files under the world directory; token hashes, body, skills, inventory stack limits and the layout-presence flag. Versions 1–3 remain readable.
+  Versions 1 and 2 remain readable; their inventory entries lack stack limits.
 - `GlobalSettingsRepository` key `global_game_settings`; `ScriptFileManager` key `script_file_{name}`.
 - `GlobalSettings`: quality, grass, control type, smooth camera rotation.
-- `WorldState`: seed, player position, cycle count, inventory, last save time, rule multipliers, player skills, `CodexSave` (laws, opposition, price estimator; see `docs/map/codex.md`).
+- `WorldState`: stable world UUID and legacy profile migration key; seed, player position, cycle count, inventory, last save time,
+  rule multipliers, player skills, `CodexSave` (laws, opposition, price estimator; see `docs/map/codex.md`).
 - `WorldConfiguration`: world name, difficulty, autosave interval, time scale.
 - File writes go through `AtomicFile` (`Assets/Scripts/Core/Storage/AtomicFile.cs`): temp file, then move.
 - Chunk files are written by `ChunkStore`; see `docs/map/world.md`.

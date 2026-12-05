@@ -9,7 +9,7 @@ Read only what the task touches. The Philosophy and Project constraints sections
 |---|---|
 | Agent AI, colonies, learning, speech, stress, skills; experiments, logs; laws over rule axes (codex); lineage, knowledge | [ai](docs/map/ai.md) lists its sub-maps; laws: [codex](docs/map/codex.md) |
 | Virology; biosphere: chemistry, cellular organisms | [docs/map/virology.md](docs/map/virology.md), [docs/map/biosphere.md](docs/map/biosphere.md) |
-| World, chunks, NAL, random ticks, camera rings, render; ravine, plateau; landforms, rivers, erosion | [world](docs/map/world.md), [ravine](docs/map/ravine.md), [landforms](docs/map/landforms.md) |
+| World, chunks, NAL, ticks, camera, render; ravine; landforms; soil, humus | [world](docs/map/world.md), [ravine](docs/map/ravine.md), [landforms](docs/map/landforms.md), [soil](docs/map/soil.md) |
 | Map events: fire, weather, lightning | [docs/map/map-events.md](docs/map/map-events.md) |
 | Player, Netcode | [docs/map/player-net.md](docs/map/player-net.md) |
 | Agent motion, birds, other jobs | [docs/map/jobs.md](docs/map/jobs.md) |

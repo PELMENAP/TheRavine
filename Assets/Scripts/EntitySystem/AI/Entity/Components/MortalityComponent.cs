@@ -37,6 +37,13 @@ public class MortalityComponent : IComponent
         Died?.Invoke();
     }
 
+    public void Revive()
+    {
+        _died = false;
+        _causeLocked = false;
+        Cause = DeathCause.Age;
+    }
+
     public void NoteHarm(DeathCause cause, float healthAfter)
     {
         if (_causeLocked || healthAfter > 0f) return;

@@ -44,8 +44,7 @@ namespace TheRavine.Generator
         private LongDictionary<ChunkData> mapData = new();
         private readonly Stack<ChunkData> chunkPool = new(64);
         private long[] evictBuffer = new long[256];
-        private long[] dirtyKeys = new long[16];
-        private int dirtyCount;
+        private ChunkData dirtyHead, dirtyTail;
 
         private long sampleKey = long.MinValue;
         private ChunkData sampleChunk;
@@ -63,7 +62,6 @@ namespace TheRavine.Generator
         private long worldTickReached;
         private readonly ErosionBudget erosionBudget = new();
 
-        private IDisposable playerSubscription;
         private AEntity boundPlayer;
 
         public ChunkGenerationSettings Settings => activeSettings ?? chunkGenerationSettings;
@@ -153,6 +151,7 @@ namespace TheRavine.Generator
 
         public void SetUp(ISetAble.Callback callback)
         {
+            CanPersistChunks();
             ServiceLocator.Register(this);
 
             activeSettings = Settings.ShallowCopy();
@@ -182,7 +181,7 @@ namespace TheRavine.Generator
             BindFirstPlayer();
 
             if (chunkStore != null && ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave))
-                autosaveSubscription = autosave.SubscribeBeforeSave(() => SaveModifiedChunks(true));
+                autosaveSubscription = autosave.SubscribeBeforeSave(CheckpointChunksAsync);
 
             Commands = new WorldCommandBuffer(256);
             Collision?.Dispose();
@@ -263,24 +262,36 @@ namespace TheRavine.Generator
 
         private void BindFirstPlayer()
         {
-            var players = ServiceLocator.Players.GetAllPlayers();
-            if (players.Count > 0)
-            {
-                BindPlayer(players[0]);
-                return;
-            }
-
-            playerSubscription = ServiceLocator.Players.OnPlayerRegistered.Take(1).Subscribe(BindPlayer);
+            ServiceLocator.Players.PlayerRegistered += BindPlayer;
+            ServiceLocator.Players.PlayerUnregistered += UnbindPlayer;
+            if (WorldAuthority.TryGetLocalClientId(out ulong localId) &&
+                ServiceLocator.Players.TryGetPlayerById(localId, out var player)) BindPlayer(player);
+            else if (WorldAuthority.UsesFirstPlayerAsViewer && ServiceLocator.Players.GetAllPlayers().Count > 0)
+                BindPlayer(ServiceLocator.Players.GetAllPlayers()[0]);
         }
 
         private void BindPlayer(AEntity player)
         {
             if (player == null || boundPlayer != null) return;
+            if (WorldAuthority.TryGetLocalClientId(out ulong localId))
+            {
+                if (player.GetEntityComponent<MainComponent>()?.GetClientID() != localId) return;
+            }
+            else if (!WorldAuthority.UsesFirstPlayerAsViewer) return;
             boundPlayer = player;
 
             TransformComponent transformComponent = player.GetEntityComponent<TransformComponent>();
             if (transformComponent != null)
                 viewer = transformComponent.GetEntityTransform();
+        }
+
+        private void UnbindPlayer(AEntity player)
+        {
+            if (player != boundPlayer) return;
+            boundPlayer = null;
+            viewer = null;
+            if (WorldAuthority.UsesFirstPlayerAsViewer && ServiceLocator.Players.GetAllPlayers().Count > 0)
+                BindPlayer(ServiceLocator.Players.GetAllPlayers()[0]);
         }
 
         private void OnSectorChanged(ViewSector newSector)
@@ -385,8 +396,8 @@ namespace TheRavine.Generator
 
             ViewOrientation.SectorChanged -= OnSectorChanged;
 
-            playerSubscription?.Dispose();
-            playerSubscription = null;
+            ServiceLocator.Players.PlayerRegistered -= BindPlayer;
+            ServiceLocator.Players.PlayerUnregistered -= UnbindPlayer;
             boundPlayer = null;
 
             autosaveSubscription?.Dispose();
@@ -447,6 +458,7 @@ namespace TheRavine.Generator
             UnloadStamp++;
             foreach (var cd in mapData) cd.Value.Dispose();
             mapData.Clear();
+            dirtyHead = dirtyTail = null;
 
             while (chunkPool.Count > 0)
                 chunkPool.Pop().Dispose();

@@ -1,7 +1,7 @@
 # Lineage and knowledge
 Roots: `Assets/Scripts/EntitySystem/AI/Lineage/`, `Assets/Scripts/EntitySystem/AI/Knowledge/`. Assembly: `EntitySystem`.
 Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Lineage.cs`, `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Knowledge.cs`.
-Tests: `Assets/Tests/EditMode/LineageTests.cs`, `Assets/Tests/EditMode/KnowledgeTests.cs`, `Assets/Tests/EditMode/SoaSwapBackTests.cs`.
+Tests: `Assets/Tests/EditMode/LineageTests.cs`, `Assets/Tests/EditMode/PlayerLineageTests.cs`, `Assets/Tests/EditMode/KnowledgeTests.cs`, `Assets/Tests/EditMode/SoaSwapBackTests.cs`.
 
 ## Entry points
 | Type | File | Role |
@@ -20,6 +20,12 @@ Tests: `Assets/Tests/EditMode/LineageTests.cs`, `Assets/Tests/EditMode/Knowledge
 5. Conflicts are Dobzhansky–Muller pairs: a pair hurts only when both derived alleles meet, so diverged lines clash only in hybrids.
 6. `EvolutionService.LociDivergence` compares sampled allele frequencies of two colonies (diagnostic only).
 7. Population checkpoint version 4 stores `Mate` and `MateLoci` per agent.
+8. `IBreeder` is the creature contract of birth (`EntityModel`, `PlayerBody`); `BirthRule.CheckParent` and `Resolve` hold the reserve, consent, incompatibility, loci and transfer checks.
+9. `EvolutionService.SelectMate` pools nearby agents and `PlayerPresence` bodies; `TournamentPick` keeps candidates with `CreatureCore.AcceptsMate`.
+   `AcceptsMate`: courting and energy above `mateConsentMinEnergy`; `BirthRule.ParentReserveHolds` is the reserve arithmetic of `CheckParent`; `CreatureReasons` reads both.
+10. A tournament with same-colony candidates and no consenting one is `BirthFailure.NoConsent`; `mateConsentEnabled = false` restores the old unconditional choice.
+11. `LineageStore.IsDescendant` finds descendants within `MaxDepth`; `ColonyPopulation.QueueSuccession` uses it to choose the heir of a player body.
+    `BodyHeir` also carries the heir's `SkillInheritance`.
 
 ## Knowledge data flow
 1. `EntityModel.StepKnowledge` runs in `RunCycleTail` after `UpdateStress`, only with `knowledgeEnabled`.

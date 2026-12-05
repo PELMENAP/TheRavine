@@ -10,9 +10,9 @@ public static class ServiceLocator
     }
     public static PlayerContainer Players { get; } = new PlayerContainer();
 
-    public static bool Register<T>(T service) where T : class
+    public static bool Register<T>(T service, bool disposeOnClear = true) where T : class
     {
-        if (Services.Register(service)) return true;
+        if (Services.Register(service, disposeOnClear)) return true;
 
         string message = service == null
             ? $"ServiceLocator: отказ регистрации {typeof(T).Name}: сервис null"

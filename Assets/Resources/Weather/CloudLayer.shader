@@ -110,7 +110,7 @@ Shader "The Ravine/Weather/Cloud Layer"
                 float detail = 1.0 - smoothstep(0.35, 0.7, range);
 
                 WeatherSample w = (WeatherSample)0;
-                if (layer < 0.5) w = SampleWeather(i.positionWS);
+                if (layer < 0.5) w = SampleWeatherCloud(i.positionWS);
                 float cover = CloudCover(_CloudPlane.w, w.cloud, layer);
                 float2 cloudXZ = CloudWarpedPosition(xz, CloudDrift(_CloudPlane.z, _Scroll, layer), layer, filter);
                 float density = CloudDensity(cloudXZ, detail, cover, layer, filter, _Scale, _Softness, clump, w.cloud);

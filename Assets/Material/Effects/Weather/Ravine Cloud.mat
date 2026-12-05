@@ -102,7 +102,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Absorb: 1
+    - _Absorb: 0.7
     - _AddPrecomputedVelocity: 0
     - _AlphaClip: 0
     - _AlphaLayer1: 1
@@ -112,6 +112,7 @@ Material:
     - _Ambient: 1
     - _AtmosphereDensity: 3
     - _BaseCover: 0.05
+    - _BaseDark: 0
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 1
@@ -152,18 +153,20 @@ Material:
     - _MoonSize: 5
     - _NightBlend: 0
     - _OcclusionStrength: 1
-    - _Opacity: 0.9
-    - _Parallax: 0.005
+    - _Opacity: 0.87
+    - _Parallax: 0.07
     - _PhaseLayer1: 0.01
     - _PhaseLayer2: -0.015
     - _PhaseLayer3: 0.02
+    - _Powder: 0.595
     - _QueueOffset: 0
     - _ReceiveShadows: 1
     - _RotationSpeed1: 0.05
     - _RotationSpeed2: 0.08
     - _RotationSpeed3: 0.11
-    - _Scale: 0.2
-    - _Scroll: 0.03
+    - _Scale: 0.5
+    - _Scroll: 20
+    - _Silver: 1.56
     - _Smoothness: 0.5
     - _SmoothnessTextureChannel: 0
     - _Softness: 0.1
@@ -174,9 +177,9 @@ Material:
     - _StarBrightness: 0.5
     - _StarDensity: 0.04
     - _StarSize: 200
-    - _StepLength: 90
-    - _StormDarken: 0.625
-    - _Sun: 1
+    - _StepLength: 200
+    - _StormDarken: 0.385
+    - _Sun: 2
     - _SunFlare: 0.4
     - _SunSize: 0.15
     - _Surface: 0

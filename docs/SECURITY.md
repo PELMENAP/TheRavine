@@ -128,6 +128,8 @@ Rive scripts are how creatures change the world's rules. The interpreter is a sa
 - The server listens on the interface it needs, not on every interface by default.
 - A disconnecting client's pending requests, spawned objects, and budgets are cleaned up.
 - Identity across sessions: `OwnerClientId` identifies a connection, not a player. Anything that must survive a reconnect (inventory ledger, bans, ownership of placed objects) needs a stable player identity verified at connection approval; until it exists, such state is session-only and this is stated where it is stored.
+- Returning profiles use a server-issued, expiring, single-use challenge on a rejected preflight connection; the retry proves the secret during approval.
+- Profile admission checks packet size and a global request budget before creating a challenge or reading a profile.
 
 ## 11. Text Is Code for Someone
 
@@ -174,17 +176,41 @@ Every RPC of the project is in this table. A new RPC is added here in the same c
 | `PlayerController.JumpServerRpc` | charge 0..1 | finite; saturated; capped by the server time since the last jump (+ `jumpChargeSlack`); grounded, ground consumed | one per ground contact; the movement budget of Move | all |
 | `PlayerController.SpeakServerRpc` | tokens, length | length; bit width; cooldown (taken before the energy check); active; alive; energy cost | `SpeechCooldown` | listeners through `SpeechBus` |
 | `PlayerController.CraftRequestServerRpc` | recipe index | remote players only; index in `CraftModel.Shared`; ingredients in the ledger | `craftRate` / `craftBurst`; recipe time × `craftTimeTolerance` | nobody (ledger only) |
-| `PlayerController.PlaceRequestServerRpc` | cell, object id, level | active; alive; reach + latency compensation; item in the ledger; `WorldEdits.TryPlace` | `editRate` / `editBurst` | owner only |
-| `PlayerController.PickUpRequestServerRpc` | cell, level | active; alive; reach + latency compensation; `WorldEdits.TryPickUp` | `editRate` / `editBurst` | owner only |
+| `PlayerController.InventoryLayoutBeginServerRpc` | sequence, slot count | authenticated owner, bounded count matching server slot schema | `layoutRate` / `layoutBurst` | pending owner layout |
+| `PlayerController.InventoryLayoutSlotServerRpc` | sequence, slot index, item id and amount | active sequence, unique bounded index, bounded id and valid amount | bounded by accepted begin and slot count | pending owner layout |
+| `PlayerController.InventoryLayoutCommitServerRpc` | sequence | all slots received; server item catalogue, slot rules, stack limits and ledger totals | one per accepted begin | owner profile |
+| `PlayerController.InventoryLayoutAcceptedClientRpc` | server → owner; sequence | owner only | one per accepted layout | owner |
+| `PlayerController.PlaceRequestServerRpc` | cell, object id, level | active; alive; reach + latency compensation; item in the ledger; `WorldEdits.TryPlace` | `editRate` / `editBurst` | owner result; accepted edits to observers |
+| `PlayerController.PickUpRequestServerRpc` | cell, level | active; alive; reach + latency compensation; `WorldEdits.TryPickUp` | `editRate` / `editBurst` | owner result; accepted edits to observers |
+| `PlayerController.PlaceBlueprintRequestServerRpc` | anchor cell, blueprint id | id within 16 bits; authenticated owner; active; alive; anchor in reach + latency compensation; the id names a registry blueprint that passes `BlueprintInfo.TryValidate`; per cell the single-placement rule (reach, level, occupancy, stock in the ledger where `UsesLedger`), counted cumulatively; all cells pass a dry run or nothing is placed; ledger debited per placed cell (`PlayerBlueprint.Try`) | `editRate` / `editBurst`: one unit for the request, the remaining units for the cells, so a blueprint costs one unit per cell | owner result through the row below; accepted edits to observers |
+| `PlayerController.PlaceBlueprintResultClientRpc` | server → owner; anchor, blueprint id, placed count, first failed cell, refusal, edit and placement codes | — | one per request, also a refused one | owner |
 | `PlayerController.SkillGraphCommandServerRpc` | op (build, prune, restore, toggle auto, sync), skill indices u and v | op below `SkillCommandOp.Count`; indices below the atlas count and different; edge in the atlas potential frame; one open endpoint for a build; edge points, bridge and island rules of `SkillGraphTopology`; active; alive; identity from the transport | `skillCommandRate` / `skillCommandBurst`; the host goes through the same budget | owner only, through the two rows below |
 | `PlayerModelView.RequestCameraServerRpc` | — | owner from transport | one camera per owner | all |
 | `PlayerController.UpdateClientPositionClientRpc` | server → clients | — | `sendInterval`, skipped when unchanged | all |
 | `PlayerController.SkillTopologyClientRpc` | server → owner | — | sent when `PlayerSkillGraph.StateVersion` changes; resent on a sync request | owner |
 | `PlayerController.SkillLevelsClientRpc` | server → owner | — | every `SkillReplicateInterval`, skipped when the 16-bit levels did not change | owner |
+| `PlayerController.CourtServerRpc` | — (the act `Court` of the player's mind) | authenticated owner; `CourtGate.Evaluate`: body present, alive, no court window open, in a civil colony with a free slot (`ColonyPopulation.HasFreeSlot`, as the birth rule), consenting by `CreatureCore.AcceptsMate`; then the window opens and the birth is queued, and `ColonyPopulation` runs the agent birth rule with the player body as parent (costs, reserves, consent, incompatibility, loci) | `courtRate` / `courtBurst`; one court window of `courtHoldSeconds` per accepted request; a request over the budget is dropped and counted (`refusedEdits`) with no reply | owner `CourtResultClientRpc` for every request that passed the budget; birth log and colony stats |
+| `PlayerController.CourtResultClientRpc` | server → owner; `CourtResult` code | — | one per request that passed the court budget | owner |
+| `PlayerController.CourtOutcomeClientRpc` | server → owner; `BirthOutcome` code (born, a `BirthFailure` plus one, or not attempted) | — | one per queued court, sent when the birth ran at the tick window close | owner |
+| `PlayerController.BodyChangedClientRpc` | server → owner; no value | owner only; the server already dropped the inventory and moved the body; the owner empties its local inventory view | once per death of the body | owner |
+| `PlayerController.DepositFuelRequestServerRpc` | object id (the item to give the nest) | id within 16 bits; authenticated owner; active; body alive and in a civil colony; server position inside the nest (`CreatureCore.AtNest`, as agents); the id is fuel by `ObjectSensor.IsFuel`; one item in the ledger where `UsesLedger`; then one item is debited and `CreatureCore.DepositFuel` runs, as `PutCommand` does for an agent | `depositRate` / `depositBurst`; the host goes through the same budget | owner result through the row below |
+| `PlayerController.DepositFuelResultClientRpc` | server → owner; object id, result code | — | one per request | owner |
+| `PlayerController.MarkRequestServerRpc` | task kind | kind within `TaskKind`; authenticated owner; active; body alive, in a civil colony and inside its nest at the server position; the kind has a need above zero from the warmth at the server position and the nest storage (`ColonyTaskBoard.Need`, as for an agent); per-poster cooldown `taskPostCooldown`, started only by an accepted post | `markRate` / `markBurst`; the host goes through the same budget | owner result through the row below |
+| `PlayerController.MarkResultClientRpc` | server → owner; kind, accepted | — | one per request | owner |
 | `PlayerController.PlaceResultClientRpc` | server → client | — | one per request | owner |
 | `PlayerController.PickUpResultClientRpc` | server → client | — | one per request | owner |
+| `PlayerController.ProfileHelloClientRpc` | server → owner; persistent world UUID, optional legacy world name, and random challenge | bounded fixed strings, validated UUID and legacy name, and challenge | once per profile handshake | owner |
+| `PlayerController.ProfileAuthServerRpc` | empty id and proof for a new profile | ownership; one-time expiring challenge; nonempty ids refused | one per connection | owner response or disconnect |
+| `PlayerController.ProfileIssuedClientRpc` | server → owner; new id and token | owner saves credentials for the named world | once for a new profile | owner |
+| `PlayerController.ProfileReceiptServerRpc` | credential saved | ownership; pending issuance required | once per issuance | owner state |
+| `PlayerController.ProfilePositionClientRpc` | server → owner; restored or new-body position | finite position | once per restore and once per change of body | owner |
+| `PlayerController.ProfileInventoryBeginClientRpc` | server → owner; slot count | bounded slot count | once per restore | owner |
+| `PlayerController.ProfileInventorySlotClientRpc` | server → owner; slot and item | index, amount, fixed string, duplicate checks | once per slot | owner |
 | `PlayerModelView.NotifyCameraCreatedClientRpc` | server → clients | — | one per camera | all |
 | `AgentSnapshotStream` named message `ravine.agents` | server → clients; no client input | the area of interest is the server's own position of the player; the client checks sender, length, version, count, time to live, finite origin, id > 0 | one message per ≤ 64 agents; `snapshotAgentsPerTick` per client per `snapshotInterval`; client pool is `maxPopulation + PredatorCount` | each client, by its own area |
+| `SnapshotSubscriptions` named message `ravine.fire.request` | client → server; chunk key and load token | connected player; chunk near its server position; fixed length; bounded subscriptions | per-client rate and burst | requesting client |
+| `FireSnapshotStream` named message `ravine.fire.snapshot` | server → clients; chunk revision and bounded fragments | client checks sender, load token, lengths, counts, cells and finite values | changed chunks and requested chunks | clients |
+| `WorldSnapshotStream` named message `ravine.world.snapshot` | server → clients; chunk revision and bounded fragments | client checks sender, load token, fragment lengths, revision, flags and complete chunk contents | chunks found changed by `ChunkData.Version` at most once per `snapshotMinInterval`; `snapshotBytesPerFrame` shared round-robin by client | subscribed clients |
 
 The table states what the code does, not what it should do.
 
@@ -196,7 +222,6 @@ An exception is a decision, with a reason and a condition under which it ends. E
 |---|---|---|---|
 | The host is not checked against the item ledger | `PlayerController.UsesLedger` | The host's inventory already lives in the server process; a check there protects nothing | A dedicated server exists |
 | The host process can be patched to bypass every server check | design (listen-server) | Server code runs on a player's machine | A dedicated server exists |
-| The remote inventory ledger is lost on disconnect | `PlayerItemLedger` | No stable player identity (section 10) | Identity is verified at connection approval |
 
 ## 16. Build and Supply Chain
 

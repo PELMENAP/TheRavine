@@ -22,8 +22,11 @@ namespace TheRavine.EntityControl
             logger = ServiceLocator.GetService<RavineLogger>();
 
             await CreatePlayerEntity();
+            if (!IsSpawned || PlayerEntity.IsDisposed) return;
             SetupLocator();
             await SetupNetworking();
+
+            if (!IsSpawned || PlayerEntity.IsDisposed) return;
 
             PlayerEntity.SetUp();
             PlayerEntity.AddWorldComponents(ServiceLocator.GetService<WorldRegistry>());
@@ -35,7 +38,7 @@ namespace TheRavine.EntityControl
             {
                 if(ServiceLocator.Players.RegisterPlayer(PlayerEntity))
                 {
-                    logger.LogInfo($"Player entity {NetworkManager.Singleton.LocalClientId} is registered in service locator");
+                    logger.LogInfo($"Player entity {OwnerClientId} is registered in service locator");
                 }
             }
             catch (Exception ex)
@@ -47,7 +50,7 @@ namespace TheRavine.EntityControl
         private async UniTask CreatePlayerEntity()
         {
             base.Initialize(new PlayerEntity(logger));
-            PlayerEntity.AddComponentsToEntity(playerInfo, this, NetworkManager.Singleton.LocalClientId);
+            PlayerEntity.AddComponentsToEntity(playerInfo, this, OwnerClientId);
 
             PlayerEntity.Init();
 
@@ -62,6 +65,7 @@ namespace TheRavine.EntityControl
                 if (!IsOwner && !IsServer) return;
 
                 EntitySystem entitySystem = await ServiceLocator.WaitUntilServiceReady<EntitySystem>();
+                if (!IsSpawned || PlayerEntity.IsDisposed) return;
                 entitySystem.AddToGlobal(PlayerEntity);
 
                 await UniTask.CompletedTask;
@@ -122,6 +126,12 @@ namespace TheRavine.EntityControl
         {
             
         } 
+        public override void OnNetworkDespawn()
+        {
+            if (Entity is AEntity entity) ServiceLocator.Players.UnregisterPlayer(entity);
+            base.OnNetworkDespawn();
+        }
+
         public override void OnDestroy() 
         {
             Subscriptions.Dispose();

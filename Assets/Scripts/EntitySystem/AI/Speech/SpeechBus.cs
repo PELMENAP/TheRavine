@@ -198,6 +198,8 @@ public sealed class SpeechBus : IDisposable
         if ((uint)index < (uint)_capacity) _colony[index] = colony;
     }
 
+    public int ColonyOf(int index) => (uint)index < (uint)_capacity ? _colony[index] : -1;
+
     public ColonyArm ArmOf(int index) => (uint)index < (uint)_capacity ? (ColonyArm)_arm[index] : ColonyArm.Control;
 
     public ColonySpeechTables TablesOf(int colony)

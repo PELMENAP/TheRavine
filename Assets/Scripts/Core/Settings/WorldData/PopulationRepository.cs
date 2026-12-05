@@ -16,7 +16,9 @@ namespace TheRavine.Base
         private const int AgentBytesV3Min = AgentBytesV2 + sizeof(byte);
         private const int LineageBytes = sizeof(int) + sizeof(uint);
         private const int AgentBytesV4Min = AgentBytesV3Min + LineageBytes;
-        private const int AgentBytes = AgentBytesV4Min + MaxHelpEntries * HelpEntryBytes;
+        private const int HeldBytes = 2 * sizeof(int) + sizeof(long);
+        private const int AgentBytesV5Min = AgentBytesV4Min + HeldBytes;
+        private const int AgentBytes = AgentBytesV5Min + MaxHelpEntries * HelpEntryBytes;
 
         private static string FilePath(string world)
         {
@@ -37,9 +39,13 @@ namespace TheRavine.Base
             catch (DirectoryNotFoundException) { return null; }
         }
 
-        public static void Save(string world, PopulationSnapshot snapshot, int seed, long created)
+        public static string PathOf(string world) => FilePath(world);
+
+        public static void Save(string world, PopulationSnapshot snapshot, int seed, long created) =>
+            SaveTo(FilePath(world), snapshot, seed, created);
+
+        public static void SaveTo(string path, PopulationSnapshot snapshot, int seed, long created)
         {
-            string path = FilePath(world);
             snapshot.Validate(seed, created);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             AtomicFile.Write(path, stream => Write(stream, snapshot));
@@ -64,7 +70,7 @@ namespace TheRavine.Base
             Require(r.ReadUInt32() == Magic, "unknown format or version");
             int version = r.ReadInt32();
             Require(version >= MinVersion && version <= Version, "unknown format or version");
-            int agentBytes = version >= 4 ? AgentBytesV4Min : version >= 3 ? AgentBytesV3Min : version >= 2 ? AgentBytesV2 : AgentBytesV1;
+            int agentBytes = version >= 5 ? AgentBytesV5Min : version >= 4 ? AgentBytesV4Min : version >= 3 ? AgentBytesV3Min : version >= 2 ? AgentBytesV2 : AgentBytesV1;
             var s = new PopulationSnapshot
             {
                 Seed = r.ReadInt32(), WorldCreated = r.ReadInt64(), Captured = r.ReadInt64(),
@@ -125,6 +131,12 @@ namespace TheRavine.Base
                 {
                     a.Mate = r.ReadInt32();
                     a.MateLoci = r.ReadUInt32();
+                }
+                if (version >= 5)
+                {
+                    a.HeldPrefabId = r.ReadInt32();
+                    a.HeldAmount = r.ReadInt32();
+                    a.HeldOrigin = r.ReadInt64();
                 }
                 a.Genes = new float[GeneCount];
                 for (int g = 0; g < GeneCount; g++) a.Genes[g] = r.ReadSingle();
@@ -205,6 +217,9 @@ namespace TheRavine.Base
                 }
                 w.Write(a.Mate);
                 w.Write(a.MateLoci);
+                w.Write(a.HeldPrefabId);
+                w.Write(a.HeldAmount);
+                w.Write(a.HeldOrigin);
                 foreach (float gene in a.Genes) w.Write(gene);
             }
         }

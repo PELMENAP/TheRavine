@@ -1,0 +1,54 @@
+using System;
+using Unity.Mathematics;
+
+namespace TheRavine.EntityControl
+{
+    public sealed class HumanMind : ICreatureMind
+    {
+        private IController controller;
+        private readonly Func<float2, float2> toWorld;
+        private Func<bool> sprintHeld;
+        private CreatureAct pendingAct;
+        private long pendingTarget;
+        private int pendingObjectId;
+        private byte pendingLevel;
+        private byte pendingKind;
+
+        public HumanMind(IController controller, Func<float2, float2> toWorld, Func<bool> sprintHeld = null)
+        {
+            this.controller = controller;
+            this.toWorld = toWorld;
+            this.sprintHeld = sprintHeld;
+        }
+
+        public void Bind(IController value) => controller = value;
+
+        public void QueueAct(CreatureAct act, long target = 0L, int objectId = 0, byte level = 0, byte kind = 0)
+        {
+            pendingAct = act;
+            pendingTarget = target;
+            pendingObjectId = objectId;
+            pendingLevel = level;
+            pendingKind = kind;
+        }
+
+        public CreatureDecision Decide(in CreatureSenses senses)
+        {
+            var decision = new CreatureDecision();
+            if (controller != null)
+            {
+                decision.Move = toWorld(controller.GetMove());
+                var aim = controller.GetAim();
+                decision.Aim = new float2(aim.x, aim.y);
+            }
+            decision.Sprint = sprintHeld != null && sprintHeld();
+            decision.Act = pendingAct;
+            decision.Target = pendingTarget;
+            decision.ObjectId = pendingObjectId;
+            decision.Level = pendingLevel;
+            decision.Kind = pendingKind;
+            pendingAct = CreatureAct.None;
+            return decision;
+        }
+    }
+}

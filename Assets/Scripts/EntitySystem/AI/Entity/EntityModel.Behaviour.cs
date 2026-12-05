@@ -134,9 +134,7 @@ public partial class EntityModel
 
         var nest = Nest;
         if (nest == null) return;
-        float norm = amount / Stats.MaxHealth;
-        nest.Mark(ColonyChannel.Danger, Position2D, norm * r.NestDangerMark);
-        if (IsAtNest) nest.RaiseAlarm(norm * r.AlarmFromDamage);
+        ColonyMarks.Harm(nest, Position2D, amount, Stats.MaxHealth, IsAtNest, in r);
 
         double now = SimulationClock.TimeD;
         if (now - _lastAlarmCry < r.AlarmCryCooldown || IsDisposed || Stats.Hp <= 0f) return;
@@ -158,7 +156,7 @@ public partial class EntityModel
         AddStress(r.FireStress * intensity);
         float2 here = Position2D;
         Points?.MarkNegative(here, r.NegativePoiHit * intensity);
-        Nest?.Mark(ColonyChannel.Danger, here, r.FireDangerMark * intensity);
+        ColonyMarks.Hazard(Nest, here, intensity, in r);
         MarkTickDue();
     }
 
@@ -222,6 +220,11 @@ public partial class EntityModel
     public void NoteCommandStart(int action)
     {
         _speechBus?.RecordListen(ColonyIndex, Speech.HasLoudest, action);
+        if (Speech.HasLoudest)
+        {
+            var heard = Speech.Loudest;
+            SpeechMetrics.RecordHeard(in heard, action, ColonyIndex);
+        }
         int goal = (int)Brain.Context.CurrentGoal;
         _descriptors?.NoteAction(ManagerIndex, action, goal);
         Colony?.Stats.RecordHabit(_lastStartedAction, action, goal, _headDayPhase);
@@ -235,7 +238,7 @@ public partial class EntityModel
     {
         Speech.SetOwn(in utterance);
         _speechBus?.Emit(in utterance);
-        SpeechMetrics.RecordEmission(in utterance);
+        SpeechMetrics.RecordEmission(in utterance, ColonyIndex);
         _descriptors?.NoteSpeech(ManagerIndex);
         PropagateWarn();
     }

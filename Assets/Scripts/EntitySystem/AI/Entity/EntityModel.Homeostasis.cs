@@ -13,19 +13,14 @@ public partial class EntityModel
     private float _senescence;
 
     private void UpdateSenescence(in SimulationRules.RulesFrame r)
-    {
-        float onset = math.saturate(r.SenescenceOnset);
-        _senescence = math.saturate((AgeFraction - onset) / math.max(1f - onset, 1e-3f));
-    }
+        => _senescence = CreatureCore.Senescence(AgeFraction, in r);
 
-    private float SenescenceMul(in SimulationRules.RulesFrame r) => 1f + r.SenescenceUpkeep * _senescence;
+    private float SenescenceMul(in SimulationRules.RulesFrame r) => CreatureCore.SenescenceUpkeepMul(_senescence, in r);
 
     public float EatYield(FoodKind kind)
     {
         ref readonly var r = ref SimulationRules.Frame;
-        float g = Brain.Context.CoordMLP.Params.DietCarnivory;
-        float diet = kind == FoodKind.Meat ? math.lerp(r.DietMeatFloor, 1f, g) : math.lerp(1f, r.DietPlantFloor, g);
-        return diet * (1f - r.SenescenceDigestLoss * _senescence);
+        return CreatureCore.EatYield(in Brain.Context.CoordMLP.Params, kind, _senescence, in r);
     }
 
     private void UpdateOrnsteinUhlenbeck(float dt, in SimulationRules.RulesFrame r)

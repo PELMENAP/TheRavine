@@ -77,6 +77,13 @@ public sealed class LineageStore
         }
     }
 
+    public bool IsDescendant(int id, int ancestor)
+    {
+        if (id <= 0 || ancestor <= 0 || id == ancestor) return false;
+        int n = Collect(id, MaxDepth, _scratch, _scratchDepth);
+        return IndexOf(_scratch, n, ancestor) > 0;
+    }
+
     public float Relatedness(int a, int b, int depth)
     {
         if (a <= 0 || b <= 0) return 0f;

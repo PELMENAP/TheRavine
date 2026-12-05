@@ -34,6 +34,9 @@ namespace TheRavine.Inventory
             return Create(itemInfo, amount);
         }
 
+        public IInventoryItemInfo FindInfo(string id) =>
+            id != null && data.TryGetValue(id, out var item) ? item : null;
+
         public IInventoryItem GetInventoryItemByInfo(InventoryItemInfo itemInfo, int amount = 1)
         {
             if (itemInfo == null || string.IsNullOrEmpty(itemInfo.id)) return null;

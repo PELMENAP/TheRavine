@@ -37,10 +37,18 @@ float WeatherWindowWeight(float2 xz)
     return side > 0.5 ? edge.x * edge.y : 0.0;
 }
 
-WeatherSample SampleWeather(float3 positionWS)
+float WeatherCloudWindowWeight(float2 xz)
+{
+    float side = _WeatherRect.w;
+    float2 local = (xz - _WeatherRect.xy) / max(_WeatherRect.z, 1e-3);
+    float2 edge = saturate(min(local - 0.5, side - 0.5 - local) / max(side * 0.2, 1.0));
+    float2 smoothEdge = edge * edge * (3.0 - 2.0 * edge);
+    return side > 0.5 ? smoothEdge.x * smoothEdge.y : 0.0;
+}
+
+WeatherSample SampleWeatherWithWeight(float3 positionWS, float weight)
 {
     WeatherSample w = (WeatherSample)0;
-    float weight = WeatherWindowWeight(positionWS.xz);
     if (weight <= 0.0) return w;
 
     float2 uv = positionWS.xz / (_WeatherRect.z * _WeatherRect.w);
@@ -50,6 +58,16 @@ WeatherSample SampleWeather(float3 positionWS)
     w.charge  = t.z;
     w.wetness = t.w;
     return w;
+}
+
+WeatherSample SampleWeather(float3 positionWS)
+{
+    return SampleWeatherWithWeight(positionWS, WeatherWindowWeight(positionWS.xz));
+}
+
+WeatherSample SampleWeatherCloud(float3 positionWS)
+{
+    return SampleWeatherWithWeight(positionWS, WeatherCloudWindowWeight(positionWS.xz));
 }
 
 float WeatherCloudShade(float3 positionWS)
@@ -74,7 +92,7 @@ float WeatherCloudShade(float3 positionWS)
     UNITY_BRANCH
     if (bakedWeight < 1.0)
     {
-        float fallback = SampleWeather(float3(at.x, positionWS.y, at.y)).cloud;
+        float fallback = SampleWeatherCloud(float3(at.x, positionWS.y, at.y)).cloud;
         density = lerp(fallback, density, bakedWeight);
     }
     return pow(saturate(1.0 - density * strength), max(_WeatherShadow.z, 1.0));

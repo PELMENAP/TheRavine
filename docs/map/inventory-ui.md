@@ -11,12 +11,15 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 | `EventDrivenInventoryProxy` | `Assets/Scripts/Model/InventoryModel/EventDrivenInventoryProxy.cs` | Wrapper that raises added / removed / changed events |
 | `CraftModel` | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | Recipes (`CraftRecipe`), matching; shared catalogue `CraftModel.Shared` |
 | `UIInventory` | `Assets/Scripts/UI/Inventory/UIInventory.cs` | Inventory view (`ISetAble`); listens to the player's place and pick-up events |
+| `InventoryMirror` | `Assets/Scripts/UI/Inventory/InventoryMirror.cs` | Consumes by item id across slots, once per call; `SpendReservation` holds stock for requests in flight |
 | `WorldEditFeedback` | `Assets/Scripts/UI/Inventory/WorldEditFeedback.cs` | Local human only: refusal marker with a short reason and `UISoundSystem.PlayDeny`; pick-up icon flight to the slot |
 | `CraftService` | `Assets/Scripts/UI/CraftService.cs` | Checks recipes, drives the progress bar, reports a remote player's craft to the server |
 | `CraftPresenter` | `Assets/Scripts/UI/CraftPresenter.cs` | Presenter of the craft panel |
 | `UIDragger` | `Assets/Scripts/UI/Inventory/UIDragger.cs` | Drag and drop, mouse and touch |
-| `LLMItemDescriptionService` | `Assets/Scripts/UI/Inventory/Extensions/LLMItemDescriptionService.cs` | Item descriptions from the local LLM, debounced |
-| `ItemDescriptionRegistry` | `Assets/Scripts/ScriptableData/Item/Description/ItemDescriptionRegistry.cs` | Cache of generated descriptions |
+| `ItemDescriptionRegistry` | `Assets/Scripts/ScriptableData/Item/Description/ItemDescriptionRegistry.cs` | Per observer cache of procedural descriptions; falls back to `info.description` |
+| `ItemDescriber` | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemDescriber.cs` | Composes up to three sentences from lore phrases by observer expertise, doubt and lens |
+| `ItemLoreRepository` | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | Loads, validates, merges and caches `ItemLore` and groups (LRU) through `IItemLoreSource` |
+| `ItemLoreImporter` | `Assets/Scripts/Editor/ItemLoreImporter.cs` | Menu Tools/Ravine/Items: import lore, dry run, coverage |
 | `InfoManager` | `Assets/Scripts/ScriptableData/Item/InfoManager.cs` | Access to item data assets |
 
 ## Data flow
@@ -24,7 +27,11 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 1. The player's `EventBusComponent` raises place and pick-up events; `UIInventory` updates the model through the proxy.
 2. `CraftService` matches the craft grid against `CraftModel.Shared`; recipe indices are the same on client and server.
 3. For a remote player the craft is also sent with `PlayerEntity.RequestCraft`; the server validates it against `PlayerItemLedger`.
-4. The server side of placement and pick-up is in `docs/map/player-net.md`.
+4. The server validates UI slot layouts against slot kinds, item limits and ledger totals before saving them.
+   Old profiles without layouts initialize items in storage slots.
+5. The server side of placement and pick-up is in `docs/map/player-net.md`.
+6. A fuel deposit or a blueprint reserves its stock at send time (`IPlacementSource.TryReserveObjects`); the result event releases it.
+   `UIInventory` consumes one unit on an Ok `DepositResultEvent`, and the first `Placed` cells' materials on `PlaceBlueprintResultEvent` (`BlueprintInfo.Tally`).
 
 ## Item data
 
@@ -37,7 +44,26 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 - Validate And Fix fills safe gaps: registry, DataItems, ids, titles, stack size; missing prefab or icon gets a placeholder from `ItemPipelineStubs`.
 - `LegacyObjectInfoMigration` restores prefab and item of ObjectInfo assets saved with the old field names (`_prefab`, `_iteminfo`).
 - A spawn profile missing from MapGenerator is only reported: removing it from the list is how a profile is switched off.
-- The prompt for descriptions is built by `Assets/Scripts/UI/Inventory/Extensions/ItemPromptBuilder.cs` from item and player data only.
+
+## Item descriptions
+
+- Data: one JSON file per item in `Assets/Resources/ItemLore/<itemId>.json`, written offline by an AI; no model or network call at runtime.
+- Groups: `Assets/Resources/ItemLore/groups/<groupId>.json` have the shape of an item file; the item's `species` (narrow) and `genus` (broad) name them.
+- `Assets/Resources/ItemLore/meta/index.json` is a `LoreIndex`: per item id a name, number, `species` and `genus`; it is the only link from an item to its groups.
+- `ItemLoreRepository.TryGet` merges layers item, species, genus: the nearest facet with an `id` wins, farther facets with other ids are added.
+- An item with no own file is described from its groups under the name and number of its index entry; an item in neither place falls back to `info.description`.
+- Types in `Assets/Scripts/ScriptableData/Item/Description/Lore/`: `ItemLore` (`ItemNames`, `Facet`, `WrongBelief`, `Impression`), `KnowledgeLevel`, `LoreVocabulary`.
+- `ItemLoreValidator` checks mechanics only (shape, counts, banned words); style and truth are read by a human.
+- Authoring prompts for the AI that writes lore files: `docs/lore_authoring/` (LORE_1 system prompt, LORE_2 item and group request forms, LORE_3 repair prompt).
+- `ResourcesLoreSource` is the only `IItemLoreSource`; an item id that is not letters, digits, `_` or `-` is refused before it becomes a path.
+- `ExpertiseKnowledgeSource` maps the expertise tier and the facet rank (by salience) to a `KnowledgeLevel`; an empty level steps down to the next.
+- `ItemDescriptionRules` holds the thresholds (0.8 / 0.5 / 0.2 for expertise and for doubt), `maxFacets`, `cacheSize` and the English connector texts.
+- `PhraseComposer` builds sentences: article, em dash, hedge and rumor source prefixes, capitalisation, and strips `<>{}`.
+- `FolkloreMemory` keeps the chosen variant per observer, item, facet and level, so the same creature reads the same words.
+- The random source is a `Func<int, int>`: `UIDragger` passes `RavineRandom.RangeInt`, tests pass a scripted function.
+- `PlayerContext.Lens` picks the impression of the last sentence; `MainComponent.GetPlayerContext` returns the stub `curious`.
+- `ItemLoreImporter.Import` takes a folder with item files, a groups subfolder and an index file; it writes only files that pass the validator and merges the index by item id.
+- `DryRun` writes nothing; `CheckCoverage` lists items without lore, items fed by groups only, index entries without an item or group, and group phrases that contain a member's name.
 
 ## Other UI
 
@@ -51,7 +77,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 - Item identity is `InventoryItemInfo.id`, not the C# type: stacking, `HasItem`, `Remove` and saves compare ids; ids are never renamed after release.
 - `InfoManager` keys `DataItems` by id; an asset missing from `DataItems` cannot be loaded from a save.
 - Recipe indices are part of the client / server contract: reordering `CraftModel.Shared` breaks remote crafting.
-- LLM output is untrusted text: never parsed into ids or commands (`docs/SECURITY.md` section 11).
+- Lore files are untrusted input: validated on import and again on load, rendered with `<>{}` removed (`docs/SECURITY.md` sections 7 and 11).
 - UI is not a hot path; clarity over speed (`docs/OPTIMIZATION.md` section 17).
 
 ## Hot paths
@@ -76,3 +102,14 @@ None.
   or the `~skills` command.
 - The key and the button act only while the Gameplay map is active and a local player graph exists; opening disables all maps and enables UI, closing returns to Gameplay.
 - `PanelSettings` fallback carries an empty `ThemeStyleSheet`; controls are styled in the USS file (class `skill-button`).
+
+## Body readings view
+
+- Runtime UI Toolkit, assembly `UIInventory`, `Assets/Scripts/UI/Body/`; style `Assets/Resources/UI/BodyReasons.uss` over `Assets/Resources/UI/DesignTokens.uss` (tokens only).
+- `BodyReasonsLauncher` (made by `Terminal.Setup`): a runtime `InputAction`, key `R` (`KeyBinding`; no other binding takes it); no button, no `Update`.
+- `BodyReasonsPanel.ToggleLocal` opens only on the Gameplay map and switches maps like `SkillGraphPanel`; the panel is destroyed on close, so a closed panel runs nothing.
+- Data: `PlayerEntity.TryRead(BodyReading)` fills the vitals and `CreatureReasons` rows of the local authoritative body;
+  a remote owner, a dead or a loading body gives a `BodyReadStatus` and one notice line.
+- `BodyReasonsView` is the pure part: fixed name tables, one format per quantity, `MaxText` cap, refusal tone only for unmet hunger and court rows,
+  `CourtResultText` and `BirthText` decode server codes only. Tests: `Assets/Tests/EditMode/BodyReasonsViewTests.cs`.
+- A label is rewritten only when its displayed key changed (`BodyReasonsView.Key`); refresh is a scheduled item every 250 ms; the panel sends no RPC.

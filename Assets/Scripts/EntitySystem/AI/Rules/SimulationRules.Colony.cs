@@ -46,6 +46,15 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float colonyPoiDangerWeight = 1f;
     [SerializeField, FrameField] private float colonyPoiDeathDanger = 1f;
     [SerializeField, FrameField] private float colonyPoiDangerTau = 120f;
+    [SerializeField] private int taskCapacity = 8;
+    [SerializeField, FrameField] private float taskExpirySeconds = 300f;
+    [SerializeField, FrameField] private float taskMergeRadius = 6f;
+    [SerializeField, FrameField] private float taskRadius = 12f;
+    [SerializeField, FrameField] private float taskBudget = 3f;
+    [SerializeField, FrameField] private float taskReward = 0.5f;
+    [SerializeField, FrameField] private float taskPostCooldown = 20f;
+    [SerializeField, FrameField] private float taskWarmthLow = 4f;
+    [SerializeField, FrameField] private float taskStorageLow = 0.25f;
     [SerializeField, FrameField] private float migrationTau = 60f;
     [SerializeField, FrameField] private float migrationHungerWeight = 1f;
     [SerializeField, FrameField] private float migrationDangerWeight = 1.5f;
@@ -195,6 +204,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float nestEatPortion = 15f;
     [SerializeField, FrameField] private float nestStorageNorm = 200f;
     [SerializeField, FrameField] private float nestRadius = 8f;
+    [SerializeField, FrameField] private float colonyJoinSeconds = 60f;
     [SerializeField, FrameField] private float nestExitRadiusMul = 1.25f;
     [SerializeField, FrameField] private int nestMapSize = 64;
     [SerializeField, FrameField] private float nestMapCellSize = 4f;
@@ -275,6 +285,15 @@ public sealed partial class SimulationRules
     public float ColonyPoiDangerWeight => colonyPoiDangerWeight;
     public float ColonyPoiDeathDanger => colonyPoiDeathDanger;
     public float ColonyPoiDangerTau => colonyPoiDangerTau;
+    public int TaskCapacity => taskCapacity;
+    public float TaskExpirySeconds => taskExpirySeconds;
+    public float TaskMergeRadius => taskMergeRadius;
+    public float TaskRadius => taskRadius;
+    public float TaskBudget => taskBudget;
+    public float TaskReward => taskReward;
+    public float TaskPostCooldown => taskPostCooldown;
+    public float TaskWarmthLow => taskWarmthLow;
+    public float TaskStorageLow => taskStorageLow;
     public float MigrationTau => migrationTau;
     public float MigrationHungerWeight => migrationHungerWeight;
     public float MigrationDangerWeight => migrationDangerWeight;
@@ -406,6 +425,7 @@ public sealed partial class SimulationRules
     public float NestEatPortion => nestEatPortion;
     public float NestStorageNorm => nestStorageNorm;
     public float NestRadius => nestRadius;
+    public float ColonyJoinSeconds => colonyJoinSeconds;
     public float NestExitRadiusMul => nestExitRadiusMul;
     public int NestMapSize => nestMapSize;
     public float NestMapCellSize => nestMapCellSize;

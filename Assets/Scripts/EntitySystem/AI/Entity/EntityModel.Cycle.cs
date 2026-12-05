@@ -98,12 +98,7 @@ public partial class EntityModel
         TimeAlive += dt;
         SyncCount();
         UpdateSenescence(in rules);
-        if (TimeAlive >= MaxAge)
-        {
-            Mortality.NoteHarm(DeathCause.Age, 0f);
-            Stats.Hp = 0f;
-            return false;
-        }
+        if (CreatureCore.CheckAgeDeath(TimeAlive, MaxAge, Stats, Mortality)) return false;
         UpdateHeading();
         float stressTau = IsAtNest ? rules.StressTau / math.max(rules.StressNestRecoveryMul, 1f) : rules.StressTau;
         float stressBefore = Stress;
@@ -223,11 +218,10 @@ public partial class EntityModel
 
         var nest = Nest;
         IsAtNest = ComputeAtHome(nest, in self, in rules);
-        if (nest != null && _foodValid) nest.Mark(ColonyChannel.Food, foodPos, rules.NestFoodMark * dt);
-        if (nest != null && !IsWild)
-            nest.MarkPair(self,
-                ColonyChannel.Explored, rules.ExploredMark * dt * (Caste == Caste.Scout ? rules.ScoutExploredMul : 1f),
-                ColonyChannel.Territory, rules.TerritoryMark * dt);
+        bool sheltered = CreatureCore.Sheltered(_map, self, in rules);
+        if (nest != null && _foodValid) ColonyMarks.Food(nest, foodPos, dt, in rules);
+        if (nest != null && !IsWild) ColonyMarks.Presence(nest, self, dt, Caste == Caste.Scout, in rules);
+        if (IsWild) StepColonyJoin(dt, in self, in rules);
         SampleTrail(in self, nowD, in rules);
         StatsComponent    playerStats    = null;
         VirologyComponent playerVirology = null;
@@ -287,6 +281,10 @@ public partial class EntityModel
             PoiDir            = NoisyDirection(Points.TryGetNearest(in self, out float2 poi) ? DirectionTo(in self, in poi) : float2.zero, dirNoise),
             NestFoodDir       = nest != null && nest.HasFoodPeak ? DirectionTo(in self, nest.FoodPeak) : float2.zero,
             ObjectDir         = NoisyDirection(DirectionVector(DirectionKind.Object), dirNoise),
+            TaskDir           = NoisyDirection(DirectionVector(DirectionKind.Task), dirNoise),
+            TaskProximity     = _taskDistance >= 0f ? 1f - math.saturate(_taskDistance / math.max(detect, 1e-3f)) : 0f,
+            TaskReward        = _taskBudget,
+            TaskKind          = (float)_taskKind / (float)(int)global::TaskKind.Count,
             DangerDir         = DirectionVector(DirectionKind.Danger),
             ObjectDist        = _objectValid ? _objectDistance : -1f,
             HeldObject        = HasHeldObject ? 1f : 0f,
@@ -325,8 +323,8 @@ public partial class EntityModel
             WinterApproach    = _winterApproach,
         };
         Virology.TryGetViralInputs(out frame.ViralLoad, out frame.ViralSegments, out frame.ViralNet);
-        _sick = mods.Fever >= rules.SickFeverThreshold || frame.ViralLoad >= rules.SickLoadThreshold;
-        if (_sick && nest != null) nest.Mark(ColonyChannel.Sickness, self, rules.SickMark * dt);
+        _sick = ColonyMarks.IsSick(mods.Fever, frame.ViralLoad, in rules);
+        if (_sick) ColonyMarks.Sickness(nest, self, dt, in rules);
         UpdateHormones(dt, in rules);
 
         LastInput = Vectorizer.Vectorize(in frame, _actionTimes, in _lastTerrain);
@@ -339,7 +337,7 @@ public partial class EntityModel
         float digested = Digestion.Tick(Stats, dt, resting, digestMul, mods.RegenMultiplier, in rules, out float regenCredit, out float digestLoss);
         Brain.Context.GoalDigested += digested - digestLoss;
 
-        float environmentMul = CreatureCore.EnvironmentDrainMul(Digestion.WellFed, night && !IsAtNest, mods.Fever, _winter, in rules, _dormant);
+        float environmentMul = CreatureCore.EnvironmentDrainMul(Digestion.WellFed, CreatureCore.ExposedAtNight(night, IsAtNest, sheltered), mods.Fever, _winter, in rules, _dormant);
         UpdateStress(dt, environmentMul, night, in rules);
         StepKnowledge(now, dayPhase, detect, in rules);
         float basalMul = Tuning.BasalDrainMul
@@ -348,15 +346,10 @@ public partial class EntityModel
                        * SenescenceMul(in rules)
                        * _immuneUpkeepMul;
 
-        bool  warm       = _warmth != null && (rules.WarmthDrawFraction > 0f || rules.BasalEmitFraction > 0f);
-        int   warmthCell = warm ? _warmth.Index(self) : 0;
-        float warmthHere = warm ? _warmth.Read(warmthCell) : 0f;
-
-        CreatureCore.Metabolize(Stats, Mortality, dt, Motor.DrainEnergy(), mods.MetabolismMultiplier, basalMul,
-            in rules, warmthHere, out float metabolismCredit, out float basalSpent, out float moveSpent,
+        CreatureCore.StepWarmth(_warmth, self, Stats, Mortality, dt, Motor.DrainEnergy(), mods.MetabolismMultiplier, basalMul,
+            in rules, out float metabolismCredit, out float basalSpent, out float moveSpent,
             out float starvationReturned, out float clampGain, out float warmthDrawn, out float warmthEmitted);
 
-        if (warm) _warmth.Add(warmthCell, warmthEmitted - warmthDrawn);
         if (warmthDrawn > 0f) Colony?.Stats.RecordWarmthDraw();
 
         float soilStored = _foodIndex != null ? _foodIndex.ReturnToSoil(pos.x, pos.z, digestLoss) : 0f;

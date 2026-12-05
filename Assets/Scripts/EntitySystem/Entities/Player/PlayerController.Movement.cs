@@ -1,0 +1,341 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using Unity.Mathematics;
+using Unity.Collections;
+using System.Buffers.Binary;
+using Unity.Netcode;
+using Cysharp.Threading.Tasks;
+using R3;
+
+using System;
+
+using TheRavine.Extensions;
+using TheRavine.Base;
+using TheRavine.Events;
+using TheRavine.Generator;
+using TheRavine.ObjectControl;
+using TheRavine.ViewControl;
+using TheRavine.Inventory;
+using TMPro;
+
+namespace TheRavine.EntityControl
+{
+    public partial class PlayerController
+    {
+        private void FixedUpdate()
+        {
+            if (!IsServer || !ProfileAuthorityReady) return;
+            terrainResolver?.Resolve(Time.timeAsDouble);
+            StepServerMovement(Time.fixedDeltaTime);
+            PublishVitals(Time.fixedDeltaTime);
+            PublishSkills();
+        }
+
+        private void PublishSkills()
+        {
+            if (skillGraph == null || IsOwner) return;
+
+            if (skillGraph.TryTakeTopology(out SkillTopologyPacket topology))
+                SkillTopologyClientRpc(topology, OwnerTarget());
+            if (skillGraph.TryTakeLevels(SimulationClock.Time, out SkillLevelsPacket levels))
+                SkillLevelsClientRpc(levels, OwnerTarget());
+        }
+
+        private void PublishVitals(float dt)
+        {
+            vitalsTimer += dt;
+            if (vitalsTimer < sendInterval || stats == null || stats.IsDisposed) return;
+            vitalsTimer = 0f;
+
+            netHealth.Value = stats.Hp;
+            netEnergy.Value = stats.En;
+        }
+
+        private void MirrorVitals()
+        {
+            float health = netHealth.Value, energyValue = netEnergy.Value;
+            if (!math.isfinite(health) || !math.isfinite(energyValue)) return;
+            if (health == mirroredHealth && energyValue == mirroredEnergy) return;
+            if (playerEntity is not PlayerEntity player) return;
+
+            mirroredHealth = health;
+            mirroredEnergy = energyValue;
+            player.ApplyServerVitals(health, energyValue);
+        }
+
+        private float groundSpeedMul = 1f;
+
+        private void StampTrample()
+        {
+            if (playerRigidbody == null || !ServiceLocator.Services.TryGet(out GrassTrampleField field) || field.IsDisposed) return;
+
+            Vector3 position = transform.position;
+            Vector3 velocity = playerRigidbody.linearVelocity;
+            float maxEnergy = stats != null && !stats.IsDisposed ? stats.MaxEnergy : 0f;
+            field.StampCreature(new float2(position.x, position.z), new float2(velocity.x, velocity.z), maxEnergy, Time.deltaTime);
+        }
+
+        private void TreadSoil()
+        {
+            if (playerRigidbody == null || !ServiceLocator.Services.TryGet(out ChunkFoodIndex food)) return;
+
+            Vector3 position = transform.position;
+            Vector3 velocity = playerRigidbody.linearVelocity;
+            float maxEnergy = stats != null && !stats.IsDisposed ? stats.MaxEnergy : 0f;
+            groundSpeedMul = food.Tread(new float2(position.x, position.z), new float2(velocity.x, velocity.z), maxEnergy, Time.deltaTime);
+        }
+
+        private void Update()
+        {
+            if (IsServer && profileHandshakeStarted && !profileAuthenticated && Time.unscaledTimeAsDouble >= profileAuthDeadline)
+            {
+                profileHandshakeStarted = false;
+                NetworkManager.DisconnectClient(OwnerClientId);
+            }
+            if (IsServer && IsSpawned && profileHandshakeStarted && profileAuthPending) ProcessProfileAuthentication();
+            if (IsServer && IsSpawned && profileHandshakeStarted && profileReceiptPending)
+            {
+                profileReceiptPending = false;
+                FinishProfileAuthentication();
+            }
+            StampTrample();
+            TreadSoil();
+            if (IsSpawned && !IsServer) MirrorVitals();
+            if (!IsOwner) return;
+
+            UpdateJumpIndicator();
+            if (staminaFill != null)
+            {
+                staminaFill.localScale = new Vector3(staminaRatio.Value, jumpIndicatorWidth, jumpIndicatorWidth);
+                staminaFill.localPosition = ViewOrientation.YawRotation * new Vector3(staminaIndicatorXOffset - staminaRatio.Value * 0.5f, staminaIndicatorYOffset, 0f);
+            }
+        }
+
+        private void UpdateJumpIndicator()
+        {
+            if (!jumpCharge.IsCharging)
+            {
+                if (jumpIndicator != null) jumpIndicator.gameObject.SetActive(false);
+                return;
+            }
+
+            float height = jumpForceCurve.Evaluate(jumpCharge.LiveChargeNormalized) * jumpIndicatorHeight;
+            jumpIndicator.gameObject.SetActive(true);
+            jumpIndicator.localScale = new Vector3(jumpIndicatorWidth, height, jumpIndicatorWidth);
+            jumpIndicator.localPosition = ViewOrientation.YawRotation * new Vector3(jumpIndicatorXOffset, jumpIndicatorYOffset + height * 0.5f, 0f);
+        }
+
+        private static bool IsSprintHeld() => Keyboard.current != null && Keyboard.current.rightCtrlKey.isPressed;
+
+        public void Move()
+        {
+            if (isAimMode || !IsOwner || inputSuspended) return;
+
+            humanMind ??= new HumanMind(currentController, ViewOrientation.ToWorld, IsSprintHeld);
+            humanMind.Bind(currentController);
+            if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Court);
+            if (Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame) QueueDeposit();
+            if (Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame) QueueBlueprint();
+            if (Keyboard.current != null && Keyboard.current.tKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Mark, kind: (byte)TaskKind.BringFuel);
+            if (Keyboard.current != null && Keyboard.current.yKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Mark, kind: (byte)TaskKind.BringFood);
+
+            Vector3 position = transform.position;
+            var senses = new CreatureSenses
+            {
+                Position = position,
+                HpFraction = stats != null && !stats.IsDisposed && stats.MaxHealth > 0f ? stats.Hp / stats.MaxHealth : 1f,
+                EnergyFraction = stats != null && !stats.IsDisposed && stats.MaxEnergy > 0f ? stats.En / stats.MaxEnergy : 1f,
+                Time = SimulationClock.TimeD,
+            };
+            CreatureDecision decision = humanMind.Decide(in senses);
+
+            movementDirection = new Vector2(decision.Move.x, decision.Move.y);
+            float movementMagnitude = movementDirection.magnitude;
+
+            CheckBust(movementMagnitude);
+
+            float movementSpeed = Mathf.Clamp(movementMagnitude, 0f, 1f);
+            Vector2 screenInput = movementSpeed < movementMinimum ? Vector2.zero : currentController.GetMove();
+
+            bodyExecutor.Execute(in decision, Time.deltaTime, sendInterval, movementMinimum, this);
+
+            playerAnimator.Animate(screenInput, movementSpeed);
+        }
+
+        private void CheckBust(float movementMagnitude)
+        {
+            forwardTap.Update(movementMagnitude > 0.9f);
+            if (forwardTap.IsBoostActive && CurrentSpeed < 1f)
+                CurrentSpeed = movementComponent.BaseSpeed / 2;
+        }
+
+
+        [ServerRpc]
+        private void MoveServerRpc(Vector2 direction, float inputSpeed, bool sprint)
+        {
+            if (!ProfileAuthorityReady || !TryConsumeMove()) return;
+            if (!math.isfinite(direction.x) || !math.isfinite(direction.y) || !math.isfinite(inputSpeed)) return;
+
+            float directionSq = direction.sqrMagnitude;
+            if (directionSq > 1f) direction *= math.rsqrt(directionSq);
+
+            intentDirection = direction;
+            intentSpeed = math.saturate(inputSpeed);
+            intentSprint = sprint;
+            intentTime = Time.timeAsDouble;
+        }
+
+        private void StepServerMovement(float dt)
+        {
+            if (stamina == null || map == null || terrainResolver == null || movementComponent == null || playerRigidbody == null) return;
+
+            if (Time.timeAsDouble - intentTime > intentTimeout)
+            {
+                intentDirection = Vector2.zero;
+                intentSpeed = 0f;
+                intentSprint = false;
+            }
+
+            Vector2 direction = intentDirection;
+            float inputSpeed = intentSpeed;
+            if (direction.sqrMagnitude > 0f) brakeDirection = Vector2.zero;
+
+            ref readonly var rules = ref SimulationRules.Frame;
+            float ground = map.SampleHeightBilinear(playerRigidbody.position.x, playerRigidbody.position.z);
+            float aboveWater = MapGenerator.AboveWater(map.Ravine, ground, playerRigidbody.position.z, rules.WaterLevel);
+            bool sprinting = stamina.Step(dt, intentSprint, direction.sqrMagnitude > 0f,
+                MapGenerator.WaterModifier(aboveWater, rules.WaterDrainMul));
+
+            float skillSpeed = 1f, skillRun = 1f;
+            if (skillGraph != null)
+            {
+                ref readonly var skillMods = ref skillGraph.Modifiers;
+                skillSpeed = skillMods.Speed;
+                skillRun = skillMods.RunSpeed;
+            }
+
+            float targetSpeed = inputSpeed * movementComponent.BaseSpeed * skillSpeed * (sprinting ? sprintMultiplier * skillRun : 1f)
+                * MapGenerator.WaterModifier(aboveWater, rules.WaterSpeedMul) * AgeSpeedMul() * groundSpeedMul;
+            float terrainModifier = 1f;
+
+            if (IsOnTerrain)
+            {
+                terrainModifier = map.GetSpeedModifier(
+                    playerRigidbody.position.x,
+                    playerRigidbody.position.z,
+                    direction);
+
+                targetSpeed *= terrainModifier;
+            }
+
+            if (terrainModifier <= 0f)
+            {
+                CurrentSpeed = 0f;
+            }
+            else
+            {
+                float rate = inputSpeed <= 0.01f ? movementComponent.Deceleration : movementComponent.Acceleration;
+                float step = rate * dt;
+                float delta = targetSpeed - CurrentSpeed;
+                CurrentSpeed = math.abs(delta) <= step ? targetSpeed : CurrentSpeed + math.sign(delta) * step;
+            }
+
+            if (skillGraph != null && direction.sqrMagnitude > 0f)
+            {
+                moveXpDistance += CurrentSpeed * dt;
+                float unit = math.max(skillMoveXpDistance, 0.01f);
+                if (moveXpDistance >= unit)
+                {
+                    moveXpDistance = math.min(moveXpDistance - unit, unit);
+                    skillGraph.Award(EntityAction.MoveTo, SimulationClock.Time);
+                }
+            }
+
+            Vector2 travel = direction.sqrMagnitude > 0f ? direction : brakeDirection;
+            float velocityX = travel.x * CurrentSpeed;
+            float velocityZ = travel.y * CurrentSpeed;
+            terrainResolver.ClipVelocity(ref velocityX, ref velocityZ);
+            playerRigidbody.linearVelocity = new Vector3(
+                velocityX,
+                playerRigidbody.linearVelocity.y,
+                velocityZ
+            );
+
+            broadcastTimer += dt;
+            if (broadcastTimer < sendInterval) return;
+            broadcastTimer = 0f;
+
+            staminaRatio.Value = stamina.Ratio;
+            BroadcastState();
+        }
+
+        private void BroadcastState()
+        {
+            Vector3 position = playerRigidbody.position;
+            Vector3 velocity = playerRigidbody.linearVelocity;
+            if ((position - lastBroadcastPosition).sqrMagnitude < 1e-6f && (velocity - lastBroadcastVelocity).sqrMagnitude < 1e-6f) return;
+
+            lastBroadcastPosition = position;
+            lastBroadcastVelocity = velocity;
+            UpdateClientPositionClientRpc(position, velocity);
+        }
+
+        [ServerRpc]
+        private void StopMoveServerRpc()
+        {
+            if (!ProfileAuthorityReady || !TryConsumeMove()) return;
+
+            if (intentDirection.sqrMagnitude > 0f) brakeDirection = intentDirection;
+            intentDirection = Vector2.zero;
+            intentSpeed = 0f;
+            intentSprint = false;
+        }
+
+        [ClientRpc]
+        private void UpdateClientPositionClientRpc(Vector3 position, Vector3 velocity)
+        {
+            if (IsOwner) return;
+
+            playerRigidbody.position = position;
+            playerRigidbody.linearVelocity = velocity;
+        }
+        private void OnJumpStarted(InputAction.CallbackContext ctx)
+        {
+            if (!IsOwner || inputSuspended) return;
+            jumpCharge.StartCharge();
+        }
+
+        private void OnJumpCanceled(InputAction.CallbackContext ctx)
+        {
+            if (!IsOwner) return;
+            jumpCharge.Release();
+        }
+
+        public void TryJump()
+        {
+            if (!IsOwner || !jumpCharge.JumpRequested) return;
+            jumpCharge.ConsumeJump();
+            JumpServerRpc(jumpCharge.ChargeNormalized);
+        }
+
+
+        [ServerRpc]
+        private void JumpServerRpc(float charge)
+        {
+            if (!ProfileAuthorityReady || !TryConsumeMove()) return;
+            if (!math.isfinite(charge)) return;
+            double now = Time.timeAsDouble;
+            if (terrainResolver == null || !terrainResolver.TryConsumeJumpSupport(now, coyoteTime)) return;
+            charge = JumpChargeLimit.Clamp(charge, now - lastJumpTime, JumpMaxChargeTime, jumpChargeSlack);
+            lastJumpTime = now;
+
+            Vector3 vel = playerRigidbody.linearVelocity;
+            vel.y = baseJumpForce * jumpForceCurve.Evaluate(charge);
+            playerRigidbody.linearVelocity = vel;
+
+            BroadcastState();
+        }
+
+    }
+}

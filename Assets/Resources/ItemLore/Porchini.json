@@ -1,0 +1,169 @@
+{
+  "itemId": "Porchini",
+  "names": {
+    "name": "porchini",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "strengthening food that wakes the limbs and lifts the weariness",
+        "eaten to put strength back into a tired body",
+        "a hearty meal that leaves the legs light and the head clear"
+      ],
+      "partial": [
+        "good for the body",
+        "something that helps the tired",
+        "food with some power inside",
+        "eaten when the legs are heavy"
+      ],
+      "rumor": [
+        "kept for any beast about to climb toward the Fog",
+        "said to let a beast walk through the night without sleep",
+        "fought over by nests whenever the white caps appear",
+        "slipped to the sick by the ones who love them"
+      ],
+      "wrong": [
+        {
+          "text": "a sleeping draught for beasts that cannot rest",
+          "confusedWith": ""
+        },
+        {
+          "text": "rubbed into creaking joints as a salve",
+          "confusedWith": ""
+        },
+        {
+          "text": "poison that only the strong survive",
+          "confusedWith": ""
+        },
+        {
+          "text": "worn about the neck to ward off the cold",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why is this thing so heavy and yet so pale?",
+        "Does this thing hum faintly when held to an ear?",
+        "How does the white stalk of this thing stay so clean?",
+        "Would this thing feel cool pressed against a sore paw?"
+      ]
+    },
+    {
+      "id": "look",
+      "kind": "look",
+      "salience": 4,
+      "known": [
+        "white from cap to stalk, smooth on top and thick in the foot",
+        "a pale, smooth cap on a heavy white stalk, never any other colour",
+        "pure white all over, the cap rounded and the stalk stout"
+      ],
+      "partial": [
+        "pale all over",
+        "smooth on top",
+        "thick in the foot",
+        "white, or nearly"
+      ],
+      "rumor": [
+        "said to glow faintly where the Fog hangs low",
+        "white that never dims, however long the cap lies in a pack",
+        "found only where the moss lies thickest",
+        "the cap stays cold when everything else warms"
+      ],
+      "wrong": [
+        {
+          "text": "dark red under a thin skin of ash",
+          "confusedWith": ""
+        },
+        {
+          "text": "grey and wrinkled like an elder's paw",
+          "confusedWith": ""
+        },
+        {
+          "text": "clear as frost, with a dark heart showing through",
+          "confusedWith": ""
+        },
+        {
+          "text": "coarse brown fur from cap to foot",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why is this thing so white in a world of mud and shadow?",
+        "Would this thing stain a paw if rubbed?",
+        "How can the stalk of this thing stand so fat and straight?",
+        "Does the white of this thing go all the way through?"
+      ]
+    },
+    {
+      "id": "origin",
+      "kind": "origin",
+      "salience": 2,
+      "known": [
+        "grows in beds of moss and lichen",
+        "rises from damp moss, lichen crusting the ground around",
+        "found where lichen and moss cover the stones and soil"
+      ],
+      "partial": [
+        "grows on the ground",
+        "likes soft places",
+        "found in cool corners",
+        "keeps company with green things"
+      ],
+      "rumor": [
+        "lives off the dreams of the moss",
+        "said to rise only where a nest has fallen silent",
+        "pushing stones aside while climbing out of the dark",
+        "sprouts at the edge of the Fog where the lichen pales"
+      ],
+      "wrong": [
+        {
+          "text": "dug up from beneath the floors of ruins",
+          "confusedWith": ""
+        },
+        {
+          "text": "grown from teeth pressed into clay",
+          "confusedWith": ""
+        },
+        {
+          "text": "carried up from the deep by rising damp",
+          "confusedWith": ""
+        },
+        {
+          "text": "stolen from the nests of birds",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this thing smell of cold, wet stone?",
+        "Is a shred of moss caught beneath the cap of this thing?",
+        "Does the foot of this thing feel soft with damp?",
+        "Who would look for this thing among bare stones?"
+      ]
+    }
+  ],
+  "impressions": [
+    {
+      "lens": "hungry",
+      "text": "white and heavy, promising a belly that stays full"
+    },
+    {
+      "lens": "wary",
+      "text": "too clean to trust, like a mouth washed before a lie"
+    },
+    {
+      "lens": "curious",
+      "text": "so white the cap seems to hold a lamp inside"
+    },
+    {
+      "lens": "handy",
+      "text": "a thick stalk that settles firmly in the paw, good to carry far"
+    },
+    {
+      "lens": "elder",
+      "text": "the pale cap the old ones saved for the days before a long climb"
+    }
+  ]
+}

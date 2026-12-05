@@ -1,5 +1,12 @@
 using Cysharp.Threading.Tasks;
+using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using Unity.Mathematics;
+using UnityEngine;
+using TheRavine.Security;
 using System.Threading;
 
 
@@ -32,7 +39,9 @@ namespace TheRavine.Base
         public async UniTask<WorldState> LoadAsync(string worldId)
         {
             string key = WorldKeyPrefix + worldId;
-            return await _storage.LoadAsync<WorldState>(key);
+            WorldState state = await _storage.LoadAsync<WorldState>(key);
+            state?.MigrateStarterKit();
+            return state;
         }
 
         public UniTask<bool> ExistsAsync(string worldId) => ExistsAsync(worldId, default);

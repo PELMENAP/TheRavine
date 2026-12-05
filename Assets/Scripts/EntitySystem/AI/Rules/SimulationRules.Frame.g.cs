@@ -135,6 +135,14 @@ public sealed partial class SimulationRules
         public readonly float ColonyPoiDangerWeight;
         public readonly float ColonyPoiDeathDanger;
         public readonly float ColonyPoiDangerTau;
+        public readonly float TaskExpirySeconds;
+        public readonly float TaskMergeRadius;
+        public readonly float TaskRadius;
+        public readonly float TaskBudget;
+        public readonly float TaskReward;
+        public readonly float TaskPostCooldown;
+        public readonly float TaskWarmthLow;
+        public readonly float TaskStorageLow;
         public readonly float MigrationTau;
         public readonly float MigrationHungerWeight;
         public readonly float MigrationDangerWeight;
@@ -262,6 +270,7 @@ public sealed partial class SimulationRules
         public readonly float NestEatPortion;
         public readonly float NestStorageNorm;
         public readonly float NestRadius;
+        public readonly float ColonyJoinSeconds;
         public readonly float NestExitRadiusMul;
         public readonly int NestMapSize;
         public readonly float NestMapCellSize;
@@ -302,6 +311,7 @@ public sealed partial class SimulationRules
         public readonly float StoreFoodReward;
         public readonly float WinterThreshold;
         public readonly float PreWinterFraction;
+        public readonly float SpringThawFraction;
         public readonly float PreWinterHarvestBias;
         public readonly float PreWinterWorkerStimulus;
         public readonly float WinterGrowthMul;
@@ -335,6 +345,12 @@ public sealed partial class SimulationRules
         public readonly float PastureRecoveryPerSecond;
         public readonly float SoilReturnFraction;
         public readonly float SoilPerDepletion;
+        public readonly float CompactionPerSecond;
+        public readonly float CompactionHalfLife;
+        public readonly float CompactionSpeedMul;
+        public readonly float CompactionFertilityLoss;
+        public readonly float CompactionBodyEnergy;
+        public readonly float CompactionReferenceSpeed;
         public readonly float WarmthDecayPerSecond;
         public readonly float SeasonAmplitude;
         public readonly float SeasonPeriod;
@@ -467,6 +483,9 @@ public sealed partial class SimulationRules
         public readonly float CuriosityRarityWeight;
         public readonly float ExecGammaPerSecond;
         public readonly float CoordGammaPerSecond;
+        public readonly bool MateConsentEnabled;
+        public readonly float MateConsentMinEnergy;
+        public readonly float CourtHoldSeconds;
         public readonly float MinSpeedMul;
         public readonly float TimingMinSpeed;
         public readonly float DirectionMinDistance;
@@ -574,6 +593,7 @@ public sealed partial class SimulationRules
         public readonly bool StressSourcesEnabled;
         public readonly bool SocialReliefEnabled;
         public readonly bool HelpLogEnabled;
+        public readonly bool SheltersEnabled;
         public readonly bool MaskStressInput;
         public readonly bool MaskTaskSignal;
         public readonly bool StressContagionEnabled;
@@ -655,6 +675,11 @@ public sealed partial class SimulationRules
         public readonly float SpeechCreditBaselineAlpha;
         public readonly float SpeechDecodeLossWeight;
         public readonly float SpeechMuteFraction;
+        public readonly int SpeechMeaningMinSamples;
+        public readonly int SpeechMeaningWindow;
+        public readonly float SpeechMeaningMinShare;
+        public readonly float SpeechMeaningMinLift;
+        public readonly float SpeechMeaningKeep;
         public readonly int EpsilonScheduleMode;
         public readonly float ActionTraceInvLogNorm;
         public readonly int AlarmCryToken;
@@ -807,6 +832,14 @@ public sealed partial class SimulationRules
             ColonyPoiDangerWeight = r.colonyPoiDangerWeight;
             ColonyPoiDeathDanger = r.colonyPoiDeathDanger;
             ColonyPoiDangerTau = r.colonyPoiDangerTau;
+            TaskExpirySeconds = r.taskExpirySeconds;
+            TaskMergeRadius = r.taskMergeRadius;
+            TaskRadius = r.taskRadius;
+            TaskBudget = r.taskBudget;
+            TaskReward = r.taskReward;
+            TaskPostCooldown = r.taskPostCooldown;
+            TaskWarmthLow = r.taskWarmthLow;
+            TaskStorageLow = r.taskStorageLow;
             MigrationTau = r.migrationTau;
             MigrationHungerWeight = r.migrationHungerWeight;
             MigrationDangerWeight = r.migrationDangerWeight;
@@ -934,6 +967,7 @@ public sealed partial class SimulationRules
             NestEatPortion = r.nestEatPortion;
             NestStorageNorm = r.nestStorageNorm;
             NestRadius = r.nestRadius;
+            ColonyJoinSeconds = r.colonyJoinSeconds;
             NestExitRadiusMul = r.nestExitRadiusMul;
             NestMapSize = r.nestMapSize;
             NestMapCellSize = r.nestMapCellSize;
@@ -974,6 +1008,7 @@ public sealed partial class SimulationRules
             StoreFoodReward = r.storeFoodReward;
             WinterThreshold = r.winterThreshold;
             PreWinterFraction = r.preWinterFraction;
+            SpringThawFraction = r.springThawFraction;
             PreWinterHarvestBias = r.preWinterHarvestBias;
             PreWinterWorkerStimulus = r.preWinterWorkerStimulus;
             WinterGrowthMul = r.winterGrowthMul;
@@ -1007,6 +1042,12 @@ public sealed partial class SimulationRules
             PastureRecoveryPerSecond = r.pastureRecoveryPerSecond;
             SoilReturnFraction = r.soilReturnFraction;
             SoilPerDepletion = r.soilPerDepletion;
+            CompactionPerSecond = r.compactionPerSecond;
+            CompactionHalfLife = r.compactionHalfLife;
+            CompactionSpeedMul = r.compactionSpeedMul;
+            CompactionFertilityLoss = r.compactionFertilityLoss;
+            CompactionBodyEnergy = r.compactionBodyEnergy;
+            CompactionReferenceSpeed = r.compactionReferenceSpeed;
             WarmthDecayPerSecond = r.warmthDecayPerSecond;
             SeasonAmplitude = r.seasonAmplitude;
             SeasonPeriod = r.seasonPeriod;
@@ -1139,6 +1180,9 @@ public sealed partial class SimulationRules
             CuriosityRarityWeight = r.curiosityRarityWeight;
             ExecGammaPerSecond = r.execGammaPerSecond;
             CoordGammaPerSecond = r.coordGammaPerSecond;
+            MateConsentEnabled = r.mateConsentEnabled;
+            MateConsentMinEnergy = r.mateConsentMinEnergy;
+            CourtHoldSeconds = r.courtHoldSeconds;
             MinSpeedMul = r.minSpeedMul;
             TimingMinSpeed = r.timingMinSpeed;
             DirectionMinDistance = r.directionMinDistance;
@@ -1246,6 +1290,7 @@ public sealed partial class SimulationRules
             StressSourcesEnabled = r.stressSourcesEnabled;
             SocialReliefEnabled = r.socialReliefEnabled;
             HelpLogEnabled = r.helpLogEnabled;
+            SheltersEnabled = r.sheltersEnabled;
             MaskStressInput = r.maskStressInput;
             MaskTaskSignal = r.maskTaskSignal;
             StressContagionEnabled = r.stressContagionEnabled;
@@ -1327,6 +1372,11 @@ public sealed partial class SimulationRules
             SpeechCreditBaselineAlpha = d.SpeechCreditBaselineAlpha;
             SpeechDecodeLossWeight = d.SpeechDecodeLossWeight;
             SpeechMuteFraction = d.SpeechMuteFraction;
+            SpeechMeaningMinSamples = d.SpeechMeaningMinSamples;
+            SpeechMeaningWindow = d.SpeechMeaningWindow;
+            SpeechMeaningMinShare = d.SpeechMeaningMinShare;
+            SpeechMeaningMinLift = d.SpeechMeaningMinLift;
+            SpeechMeaningKeep = d.SpeechMeaningKeep;
             EpsilonScheduleMode = d.EpsilonScheduleMode;
             ActionTraceInvLogNorm = d.ActionTraceInvLogNorm;
             AlarmCryToken = d.AlarmCryToken;

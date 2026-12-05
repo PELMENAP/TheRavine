@@ -1,3 +1,4 @@
+using Unity.Mathematics;
 using TheRavine.Generator;
 using TheRavine.EntityControl.Virology;
 using TheRavine.EntitySystem.Biosphere;
@@ -74,29 +75,30 @@ public sealed class ColonyFood
     }
 
     public void DropCorpse(EntityModel model, DeathCause cause)
+        => DropCorpse(model, model.DeathPosition, model.BodyEnergy, model.Colony, cause);
+
+    public void DropCorpse(IBreeder body, float2 position, float bodyEnergy, ColonyState colony, DeathCause cause)
     {
-        if (model.Stats == null || model.Stats.IsDisposed) return;
+        if (body.Stats == null || body.Stats.IsDisposed) return;
         if (_index == null)
         {
-            _ledger.Flows.DeathLoss += model.BodyEnergy;
+            _ledger.Flows.DeathLoss += bodyEnergy;
             return;
         }
 
-        var virology = model.Virology;
+        var virology = body.Virology;
         ViralPayload payload = default;
         bool infected = virology != null && virology.TryExtractPayload(out payload);
 
         var r = SimulationRules.Active;
         if (infected && virology.Modifiers.Liquefy >= r.LiquefyThreshold)
-            _index.InfectNearby(model.DeathPosition, r.LiquefyRadiusCells, r.LiquefyMaxCells, in payload);
+            _index.InfectNearby(position, r.LiquefyRadiusCells, r.LiquefyMaxCells, in payload);
 
         bool tainted = cause == DeathCause.Virus || cause == DeathCause.Toxic;
-        int  taboo   = tainted && model.Colony != null ? model.Colony.ColonyId : 0;
-        float body = model.BodyEnergy;
-        if (_index.TryAddCorpse(model.DeathPosition, body, ref payload, infected, taboo, true)) return;
+        int  taboo   = tainted && colony != null ? colony.ColonyId : 0;
+        if (_index.TryAddCorpse(position, bodyEnergy, ref payload, infected, taboo, true)) return;
 
-        var colony = model.Colony;
-        if (body > 0f && colony != null && colony.Nest != null) colony.Nest.Storage += body;
-        else _ledger.Flows.DeathLoss += body;
+        if (bodyEnergy > 0f && colony != null && colony.Nest != null) colony.Nest.Storage += bodyEnergy;
+        else _ledger.Flows.DeathLoss += bodyEnergy;
     }
 }

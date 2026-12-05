@@ -2,20 +2,28 @@
 
 Root: `Assets/Scripts/EntitySystem/Entities/Player/`, `Assets/Scripts/GameSceneManagerSystem/`.
 Assembly: `EntitySystem`; the connection classes are in `Assembly-CSharp`.
-Tests: `Assets/Tests/EditMode/RateBudgetTests.cs`, `Assets/Tests/EditMode/JumpChargeLimitTests.cs`, `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`.
+Tests in `Assets/Tests/EditMode/`: `RateBudgetTests`, `CourtResultTests`, `JumpChargeLimitTests`, `PlayerSkillGraphTests`, `PlayerLineageTests`.
 
 Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC registry and the only list of RPCs; do not copy it here.
 
 ## Entry points
 
+Connections use protocol version 6. World baselines are queued once per chunk subscription token; accepted edits queue fresh state.
+
 | Type | File | Role |
 |---|---|---|
 | `AgentSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | Server: agents by area of interest to every remote client |
-| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | All player RPCs, server movement integration, world edits |
+| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | Fields; partials `.Movement`, `.Edits`, `.Deeds`, `.Inventory`, `.Skills`, `.Profile`, `.Limits`, `.Life` |
 | `PlayerModelView` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerModelView.cs` | Player view model; `OnNetworkSpawn` initialisation; camera request |
-| `PlayerEntity` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | Player entity; metabolism on the authority; `ApplyServerVitals` on clients |
-| `PlayerItemLedger` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerItemLedger.cs` | Server-side item ledger of a remote player (session only) |
-| `RateBudget` | `Assets/Scripts/EntitySystem/Entities/Player/Components/RateBudget.cs` | GCRA rate limit per player |
+| `PlayerEntity` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | Player entity; metabolism on the authority; `ApplyServerVitals` on clients; `TryRead` fills `BodyReading` |
+| `PlayerItemLedger` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerItemLedger.cs` | Server-side item ledger of a remote player |
+| `PlayerBody` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBody.cs` | `IBreeder` of the player: genes, age, lineage ids, colony, court window; `CreatureCore` rules |
+| `PlayerBlueprint` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBlueprint.cs` | Pure server path of a blueprint request: budget per cell, reach, `TryPlaceBlueprint`, ledger |
+| `CourtGate` | `Assets/Scripts/EntitySystem/Entities/Player/Components/CourtGate.cs` | `CourtResult` codes and the pure order of court refusals; `PlayerEntity.TryCourt` builds its inputs |
+| `PlayerFuelDeposit` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFuelDeposit.cs` | Pure server check of a fuel deposit, then `CreatureCore.DepositFuel` |
+| `PlayerBodyGenes` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBodyGenes.cs` | New body genes, validated restore from the profile, `PlayerBodySave` capture |
+| `HumanMind` | `Assets/Scripts/EntitySystem/Entities/Player/Mind/HumanMind.cs` | `ICreatureMind` over an `IController`; `ScriptedMind`; `DecisionExecutor` runs it on `IBodyRequests` |
+| `RateBudget` | `Assets/Scripts/Core/Utilities/RateBudget.cs` | GCRA rate limit per player and per client stream |
 | `JumpChargeLimit` | `Assets/Scripts/EntitySystem/Entities/Player/Components/JumpChargeLimit.cs` | Caps a jump charge by server time |
 | `PlayerSkillGraph` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerSkillGraph.cs` | Player skill graph: store of capacity 1, own topology, commands, replication packets, save |
 | `PlayerStamina` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerStamina.cs` | Stamina integration |
@@ -37,19 +45,51 @@ Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC regist
 - `AgentSnapshotCodec` v2 uses a 22-byte header with a 32-bit lifetime in milliseconds;
   `AgentPuppets` (client) validates every message, keeps a bounded pool of bodies and removes a body when its time to live passes.
 - The host sees the real bodies. Clients send nothing: the area of interest is taken from the server's own position of the player.
+- World and fire replication: `SnapshotSubscriptions` (request message `ravine.fire.request`), `WorldSnapshotStream`, `FireSnapshotStream`; rules in `docs/map/world.md`, section Replication.
+- Every change of a subscribed chunk reaches every subscribed client, whoever made it; there is no edit notification.
 
 ## Data flow
 
 1. Architecture: host = server + client (listen server), Netcode for GameObjects.
+   Scene initialization starts the requested host, server or client mode once; a normal launch defaults to host.
 2. A client sends intent only: direction, charge, cell, recipe index. The server computes the result.
 3. `MoveServerRpc` stores the validated intent; the server integrates stamina, acceleration and velocity in `FixedUpdate`.
 4. Intent older than `intentTimeout` counts as zero; state is broadcast every `sendInterval`, skipped when unchanged.
 5. `StopMoveServerRpc` clears the intent; speed decays at the server `Deceleration`.
 6. `JumpServerRpc(charge)`: force from `baseJumpForce` and `jumpForceCurve`; the charge is capped by `JumpChargeLimit`.
-7. Place and pick-up: reach check against the server position, `editRate` / `editBurst` budget, then `WorldEdits`.
+7. Place and pick-up: `editRate` / `editBurst` budget, then shared `WorldEdits` reach, stock, level and occupancy checks.
 8. A remote player's placement is debited from `PlayerItemLedger`; pick-ups and `CraftRequestServerRpc` credit it.
-9. Health and energy are published by the server; clients apply them through `PlayerEntity.ApplyServerVitals`.
-10. Refusals are counted; one summary line per `refuseLogInterval`, no formatting per refusal.
+   Layout submissions are checked against the server's slot schema, item catalogue and ledger totals.
+9. Fuel deposit (`PlayerController.Deeds.cs`, key `H`, act `CreatureAct.Deposit` with the active hotbar item id): `depositRate` / `depositBurst` budget, then `PlayerFuelDeposit.Try`;
+   the same `CreatureCore.DepositFuel` as `PutCommand` makes the heat, the ledger flows and the colony interactions; the host skips the stock check (`UsesLedger`).
+   The owner gets `DepositResultEvent` through `DepositFuelResultClientRpc`; the UI inventory reserves before the send and consumes on Ok.
+   Blueprint (`PlayerController.Blueprints.cs`, key `B` at the aim cell, `CreatureAct.Blueprint`): `PlaceBlueprintRequestServerRpc`, one `editRate` unit per cell; `PlaceBlueprintResultEvent`.
+   Task mark (keys `T` fuel, `Y` food, act `CreatureAct.Mark`): `markRate` / `markBurst`, kind in range, then `PlayerBody.TryPostTask` (`ColonyTaskBoard.TryPost`); result `MarkResultEvent`.
+10. Returning players receive a one-use challenge on a preflight connection and prove their profile secret during connection approval.
+11. The server restores the verified profile's position, vitals and inventory; new players receive a profile after admission.
+12. Health and energy are published by the server; clients apply them through `PlayerEntity.ApplyServerVitals`.
+13. Refusals are counted; one summary line per `refuseLogInterval`, no formatting per refusal.
+
+## Body and lineage
+
+1. `PlayerEntity` owns one `PlayerBody` component; a new profile gets `GeneticParameters.Default.GetMutatedGeneticParameters()`, and `PlayerSkillGraph.Create` receives those genes.
+2. On the authority `TickMetabolism` ages the body on `SimulationClock` through `CreatureCore`; past `MaxAge` the body dies with `DeathCause.Age`.
+   Metabolism runs through `CreatureCore.StepWarmth` as for agents: the body draws from and emits into the cached `WarmthField`.
+   `night && !atNest` sets the exposed drain (`PlayerBody.StepAtNest`).
+   The warmth amounts are not booked in `EnergyLedger`: the player body has no ledger path.
+3. Staying at a nest for `colonyJoinSeconds` joins the colony (`CreatureCore.StepResidence`, as `EntityModel.StepColonyJoin`).
+   Presence, food, sickness, hazard and harm marks go through `ColonyMarks`; `PlayerBody.MarkFood` finds the nearest food within `DetectionRadius` through `ChunkFoodIndex` as the agent tick does.
+   The trail is not marked: an agent deposits it in `PutCommand` on a delivery, and a body carries nothing.
+4. `PlayerController.Move` asks `HumanMind.Decide` each frame and `DecisionExecutor` sends the move; key `C` or `RequestCourt` queues the `Court` act.
+5. `CourtServerRpc` replies `CourtResultClientRpc` (`CourtGate`) and queues `QueueChildOf`; the birth reports `BirthOutcome` (`CourtOutcomeClientRpc`); `FindBreeders` seats bodies in tournaments.
+6. Death: `ColonyPopulation.QueueSuccession` leaves a corpse (`ColonyFood.DropCorpse`), notes colony stats and the life log.
+   The heir is the nearest living descendant (`LineageStore.IsDescendant`; ties: youngest).
+7. The heir leaves silently (`ReleaseSilently`) and the body takes its genes, age, loci, ids, colony, position and skill levels and peaks;
+   `SkillInheritance` is captured in `ColonyPopulation.PassAway` before the release and applied by `PlayerSkillGraph.CreateInherited`.
+   Without an heir the body gets new genes and no colony at the world spawn point.
+8. `PlayerController.ChangeBody` drops the inventory as world objects (`MapGenerator.TryPlaceSnapped`) and moves the body.
+   The owner is told by `BodyChangedClientRpc` and `ProfilePositionClientRpc`; without an heir the skill graph is new.
+9. Profile version 5 stores `PlayerBodySave` (genes, age, loci, body id, parent, mate, colony id); versions 1 to 4 still load without a body.
 
 ## Skill graph
 
@@ -97,7 +137,9 @@ Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC regist
 ## Invariants
 
 - RPC arguments are intent, never values such as force, position or currency.
-- Identity comes from the transport (`OwnerClientId`), never from an argument.
+- Requests use the transport owner; a profile UUID is accepted only with its token and is bound to that connection.
+- Profile challenges are bounded, expire and can be consumed only once; admission has serialized capacity, timeout and request budget.
+- A saved world UUID selects local credentials across renames; legacy name-keyed credentials are copied after successful authentication.
 - Every RPC has a server budget and its row in `docs/SECURITY.md` section 14.
 - The player gets no special path: the same rules as any creature (`PHILOSOPHY.md`).
 - Player input and physics may use Unity time where the file already does; agent logic may not.

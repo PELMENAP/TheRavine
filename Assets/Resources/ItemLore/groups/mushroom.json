@@ -1,0 +1,123 @@
+{
+  "itemId": "mushroom",
+  "names": {
+    "name": "mushroom",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "mycelium",
+      "kind": "material",
+      "salience": 3,
+      "known": [
+        "only the fruit of a living net of mycelium spread unseen through the soil",
+        "the visible part of a hidden mycelium that feeds on humus and rot",
+        "a fruiting body rising from mycelium, the true creature staying underground"
+      ],
+      "partial": [
+        "part of something larger",
+        "rising from a hidden thing",
+        "a fruit of the soil",
+        "grown from below"
+      ],
+      "rumor": [
+        "said to remember every beast that has trodden the ground above",
+        "listening through the roots for the footsteps of the Reaper",
+        "passing news from nest to nest beneath the trails",
+        "waking only when the soil is warm with a recent death"
+      ],
+      "wrong": [
+        {
+          "text": "a seed pod that bursts into a tree",
+          "confusedWith": ""
+        },
+        {
+          "text": "tooth of the earth pushed up through the humus",
+          "confusedWith": ""
+        },
+        {
+          "text": "cold lamp grown from buried embers",
+          "confusedWith": ""
+        },
+        {
+          "text": "the head of a sleeper buried upright",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does the ground around this thing feel so soft and cool?",
+        "Does this thing keep growing when torn from the ground?",
+        "What holds this thing upright in loose soil?",
+        "Would fine dust fall from this thing if shaken?"
+      ]
+    },
+    {
+      "id": "edible",
+      "kind": "danger",
+      "salience": 2,
+      "known": [
+        "some kinds feed and some kill, and the look of the cap seldom says which",
+        "safe or deadly with no sign on the surface, so a careless bite is a wager",
+        "a meal for some kinds and a grave for others, with the cap telling little"
+      ],
+      "partial": [
+        "not all are safe",
+        "some should be left alone",
+        "worth a careful look",
+        "risky to guess at"
+      ],
+      "rumor": [
+        "tested on an elder of the nest before any other mouth",
+        "said to turn a poisoned paw blue before the end",
+        "left alone by every beast that lives long",
+        "sweet to the tongue when deadly and earthy when safe"
+      ],
+      "wrong": [
+        {
+          "text": "bright caps are poison and dull caps are food",
+          "confusedWith": ""
+        },
+        {
+          "text": "all of them are harmless if boiled until soft",
+          "confusedWith": ""
+        },
+        {
+          "text": "poisonous only in the deep cold",
+          "confusedWith": ""
+        },
+        {
+          "text": "dangerous only to beasts that eat them in the dark",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Does the skin of this thing feel dry or slick?",
+        "How firm is the flesh of this thing under a claw?",
+        "Why does the cap of this thing have such a smooth edge?",
+        "What colour is the cut flesh of this thing?"
+      ]
+    }
+  ],
+  "impressions": [
+    {
+      "lens": "hungry",
+      "text": "damp and earthy, a meal that grew while nobody watched"
+    },
+    {
+      "lens": "wary",
+      "text": "a calm cap that tells the belly nothing true or false"
+    },
+    {
+      "lens": "curious",
+      "text": "a small door in the soil, asking what lives below"
+    },
+    {
+      "lens": "handy",
+      "text": "light to carry and soft to pack, bruising under a hard squeeze"
+    },
+    {
+      "lens": "elder",
+      "text": "the old ones read the soil before ever reading a cap"
+    }
+  ]
+}

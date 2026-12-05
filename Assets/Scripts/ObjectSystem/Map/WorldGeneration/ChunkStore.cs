@@ -15,10 +15,14 @@ namespace TheRavine.Generator
     public sealed class ChunkStore
     {
         private const int Magic  = 0x4B435652;
-        private const int Format = 5;
+        private const int Format = 7;
         private const int MinFormat = 1;
         private const int RavineFormat = 5;
-        private const long MaxFileBytes = 64L + ChunkData.TotalCells * (64L + 8L);
+        private const int HumusFormat = 7;
+        public const float MaxSoilEnergy = 1e7f;
+        public const float MaxCorpseEnergy = 1e6f;
+        private const int MaxPayloadCodons = 96;
+        private const long MaxFileBytes = 80L + ChunkData.TotalCells * (64L + 8L + 32L + 2L * MaxPayloadCodons) + SoilGrid.Cells * (4L + 1L);
 
         private string _directory;
         private readonly int _seed;
@@ -31,6 +35,10 @@ namespace TheRavine.Generator
         private long _lastTick;
         private long _objectTick;
         private bool _hasClocks;
+        private ChunkEcology _ecology;
+        private readonly object _ioGate = new();
+        private readonly HashSet<long> _inFlight = new();
+        private readonly HashSet<long> _superseded = new();
 
         private ChunkStore(string directory, int seed, RavineProfile ravine)
         {
@@ -64,45 +72,119 @@ namespace TheRavine.Generator
             Directory.CreateDirectory(_directory);
         }
 
+        public readonly struct Capture
+        {
+            public readonly long Key;
+            public readonly byte[] Data;
+
+            public Capture(long key, byte[] data)
+            {
+                Key = key;
+                Data = data;
+            }
+        }
+
         public bool TrySave(long chunkKey, ChunkData chunk)
         {
-            string path = PathOf(chunkKey);
-
-            try
+            byte[] data = Serialize(chunkKey, chunk);
+            lock (_ioGate)
             {
-                AtomicFile.Write(path, stream =>
+                try
                 {
-                    using var writer = new BinaryWriter(stream, Encoding.UTF8, true);
-                    writer.Write(Magic);
-                    writer.Write(Format);
-                    writer.Write(_seed);
-                    writer.Write(chunkKey);
-                    writer.Write(chunk.DetailLevel);
-                    writer.Write(chunk.ErosionEpoch);
-                    writer.Write(chunk.LastTick);
-                    writer.Write(chunk.ObjectTick);
-                    writer.Write(chunk.Objects.Length);
-
-                    for (int i = 0; i < chunk.Objects.Length; i++)
-                        WriteObject(writer, chunk, chunk.Objects[i]);
-
-                    var edits = chunk.HeightEdits.GetKeyValueArrays(Allocator.Temp);
-                    writer.Write(edits.Length);
-                    for (int i = 0; i < edits.Length; i++)
-                    {
-                        writer.Write(edits.Keys[i]);
-                        writer.Write(edits.Values[i]);
-                    }
-                    edits.Dispose();
-                });
-
-                return true;
+                    AtomicFile.WriteAllBytes(PathOf(chunkKey), data);
+                }
+                catch (IOException e)
+                {
+                    RavineLog.Warning($"[ChunkStore] Save failed for chunk {chunkKey}: {e.Message}");
+                    return false;
+                }
+                if (_inFlight.Contains(chunkKey)) _superseded.Add(chunkKey);
             }
-            catch (IOException e)
+            return true;
+        }
+
+        public void BeginWrites(List<Capture> captures)
+        {
+            lock (_ioGate)
             {
-                RavineLog.Warning($"[ChunkStore] Save failed for chunk {chunkKey}: {e.Message}");
-                return false;
+                for (int i = 0; i < captures.Count; i++)
+                {
+                    _inFlight.Add(captures[i].Key);
+                    _superseded.Remove(captures[i].Key);
+                }
             }
+        }
+
+        public void WriteCaptured(List<Capture> captures, List<long> failed)
+        {
+            for (int i = 0; i < captures.Count; i++)
+            {
+                Capture capture = captures[i];
+                lock (_ioGate)
+                {
+                    try
+                    {
+                        if (!_superseded.Remove(capture.Key)) AtomicFile.WriteAllBytes(PathOf(capture.Key), capture.Data);
+                    }
+                    catch (IOException)
+                    {
+                        failed.Add(capture.Key);
+                    }
+                    _inFlight.Remove(capture.Key);
+                }
+            }
+        }
+
+        public byte[] Serialize(long chunkKey, ChunkData chunk)
+        {
+            using var stream = new MemoryStream(1024);
+            using (var writer = new BinaryWriter(stream, Encoding.UTF8, true))
+            {
+                writer.Write(Magic);
+                writer.Write(Format);
+                writer.Write(_seed);
+                writer.Write(chunkKey);
+                writer.Write(chunk.DetailLevel);
+                writer.Write(chunk.ErosionEpoch);
+                writer.Write(chunk.LastTick);
+                writer.Write(chunk.ObjectTick);
+                writer.Write(chunk.Objects.Length);
+
+                for (int i = 0; i < chunk.Objects.Length; i++)
+                    WriteObject(writer, chunk, chunk.Objects[i]);
+
+                var edits = chunk.HeightEdits.GetKeyValueArrays(Allocator.Temp);
+                writer.Write(edits.Length);
+                for (int i = 0; i < edits.Length; i++)
+                {
+                    writer.Write(edits.Keys[i]);
+                    writer.Write(edits.Values[i]);
+                }
+                edits.Dispose();
+                var ecology = chunk.Ecology;
+                writer.Write(ecology?.Fertility ?? -1f);
+                writer.Write(ecology?.Depletion ?? 0f);
+                var humus = ecology?.Humus;
+                if (humus != null && humus.Length != SoilGrid.Cells) humus = null;
+                float share = humus == null && ecology != null ? ecology.SoilEnergy / SoilGrid.Cells : 0f;
+                for (int i = 0; i < SoilGrid.Cells; i++) writer.Write(humus != null ? humus[i] : share);
+                for (int i = 0; i < SoilGrid.Cells; i++) writer.Write(SoilGrid.Quantize(chunk.Compaction[i]));
+                int corpses = ecology?.Corpses.Count ?? 0;
+                writer.Write(corpses);
+                for (int i = 0; i < corpses; i++)
+                {
+                    var corpse = ecology.Corpses[i];
+                    writer.Write(corpse.Cell);
+                    writer.Write(corpse.Energy);
+                    writer.Write(corpse.TabooColony);
+                    writer.Write(corpse.StrainId);
+                    writer.Write(corpse.LineageId);
+                    int count = corpse.Codons?.Length ?? 0;
+                    writer.Write(count);
+                    for (int j = 0; j < count; j++) writer.Write(corpse.Codons[j]);
+                }
+            }
+            return stream.ToArray();
         }
 
         public int PeekErosionEpoch(long chunkKey)
@@ -144,6 +226,10 @@ namespace TheRavine.Generator
             for (int i = 0; i < _editCells.Count; i++)
                 chunk.RestoreHeight(_editCells[i], _editHeights[i]);
 
+            chunk.Ecology = _ecology;
+            if (_ecology?.Compaction != null) chunk.RestoreCompaction(_ecology.Compaction);
+            chunk.EcologyPending = _ecology != null;
+            chunk.EcologyDirty = false;
             chunk.CommitRestore(_detailLevel);
             chunk.ErosionEpoch = _erosionEpoch;
             chunk.LastTick = _lastTick;
@@ -177,6 +263,71 @@ namespace TheRavine.Generator
         private static unsafe bool ApplyObject(ChunkData chunk, ObjectInstInfo info) =>
             chunk.TryAddObject(info.PrimaryIdx, in info, new ReadOnlySpan<int>(info.SecondaryIdxs, info.SecondaryCount), info.Levels, info.BaseLevel);
 
+        private static bool TryReadEcology(BinaryReader reader, int format, out ChunkEcology ecology)
+        {
+            ecology = null;
+            try
+            {
+                float fertility = reader.ReadSingle();
+                float depletion = reader.ReadSingle();
+                if (!math.isfinite(fertility) || fertility < -1f || !math.isfinite(depletion) || depletion < 0f || depletion > 1f) return false;
+
+                float soilEnergy = 0f;
+                float[] humus = new float[SoilGrid.Cells];
+                byte[] compaction = null;
+                if (format >= HumusFormat)
+                {
+                    if (reader.BaseStream.Length - reader.BaseStream.Position < SoilGrid.Cells * (4L + 1L)) return false;
+                    for (int i = 0; i < SoilGrid.Cells; i++)
+                    {
+                        float cell = reader.ReadSingle();
+                        if (!math.isfinite(cell) || cell < 0f || cell > MaxSoilEnergy) return false;
+                        humus[i] = cell;
+                        soilEnergy += cell;
+                    }
+                    if (soilEnergy > MaxSoilEnergy) return false;
+                    compaction = reader.ReadBytes(SoilGrid.Cells);
+                    if (compaction.Length != SoilGrid.Cells) return false;
+                }
+                else
+                {
+                    soilEnergy = reader.ReadSingle();
+                    if (!math.isfinite(soilEnergy) || soilEnergy < 0f || soilEnergy > MaxSoilEnergy) return false;
+                    float share = soilEnergy / SoilGrid.Cells;
+                    for (int i = 0; i < SoilGrid.Cells; i++) humus[i] = share;
+                }
+
+                int corpseCount = reader.ReadInt32();
+                if (corpseCount < 0 || corpseCount > ChunkData.TotalCells ||
+                    reader.BaseStream.Length - reader.BaseStream.Position < (long)corpseCount * 32L) return false;
+
+                var result = new ChunkEcology { Fertility = fertility, Depletion = depletion, SoilEnergy = soilEnergy, Humus = humus, Compaction = compaction };
+                var seen = new bool[ChunkData.TotalCells];
+                for (int i = 0; i < corpseCount; i++)
+                {
+                    var corpse = new ChunkCorpse
+                    {
+                        Cell = reader.ReadInt32(), Energy = reader.ReadSingle(), TabooColony = reader.ReadInt32(),
+                        StrainId = reader.ReadUInt64(), LineageId = reader.ReadUInt64()
+                    };
+                    int codonCount = reader.ReadInt32();
+                    if ((uint)corpse.Cell >= ChunkData.TotalCells || seen[corpse.Cell] ||
+                        !math.isfinite(corpse.Energy) || corpse.Energy <= 0f || corpse.Energy > MaxCorpseEnergy || codonCount < 0 || codonCount > MaxPayloadCodons ||
+                        reader.BaseStream.Length - reader.BaseStream.Position < codonCount * 2L) return false;
+                    seen[corpse.Cell] = true;
+                    if (codonCount > 0)
+                    {
+                        corpse.Codons = new ushort[codonCount];
+                        for (int j = 0; j < codonCount; j++) corpse.Codons[j] = reader.ReadUInt16();
+                    }
+                    result.Corpses.Add(corpse);
+                }
+                ecology = result;
+                return true;
+            }
+            catch (IOException) { return false; }
+        }
+
         private unsafe bool TryRead(string path, long chunkKey, ObjectInfoRegistry catalog)
         {
             _infos.Clear();
@@ -186,6 +337,7 @@ namespace TheRavine.Generator
             _lastTick = 0L;
             _objectTick = 0L;
             _hasClocks = false;
+            _ecology = null;
 
             try
             {
@@ -281,6 +433,12 @@ namespace TheRavine.Generator
                             _editCells.Add(cell);
                             _editHeights.Add(height);
                         }
+                    }
+
+                    if (format >= 6)
+                    {
+                        if (TryReadEcology(reader, format, out ChunkEcology ecology)) _ecology = ecology;
+                        else RavineLog.Warning($"[ChunkStore] Chunk {chunkKey}: ecology record is invalid, objects and terrain edits restored without it");
                     }
                 }
                 return true;

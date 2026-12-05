@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Unity.Mathematics;
+using UnityEngine;
 
 using TheRavine.EntityControl.Virology;
 
@@ -23,6 +24,7 @@ public sealed class EvolutionService
 
     private XorShift32 _tournamentRng;
     private readonly EntityModel[] _mateCandidates = new EntityModel[InfectionService.MaxNeighbors];
+    private readonly IBreeder[] _matePool = new IBreeder[InfectionService.MaxNeighbors + PlayerPresence.MaxBreeders];
 
     private const int PredispositionSample = 64;
     private readonly float[] _predispositionScratch = new float[PredispositionSample * SimulationRules.PredispositionSize];
@@ -177,27 +179,53 @@ public sealed class EvolutionService
         return got;
     }
 
-    public EntityModel SelectMate(EntityModel self)
+    public EntitySpatialGrid Grid { get; set; }
+    public PlayerPresence Players { get; set; }
+
+    public IBreeder SelectMate(IBreeder self, out bool declined)
     {
-        int found = self.Perception.FindEntitiesInRadius(self.Motor.Position(), self, _mateCandidates);
+        declined = false;
+        Vector3 origin = self.Position;
+        float radius = self.DetectionRadius;
+        int found = Grid != null ? Grid.FindInRadius(origin, self as EntityModel, radius, _mateCandidates) : 0;
+        for (int i = 0; i < found; i++)
+        {
+            _matePool[i] = _mateCandidates[i];
+            _mateCandidates[i] = null;
+        }
+        if (Players != null) found = Players.FindBreeders(new float2(origin.x, origin.z), radius, self, _matePool, found);
         if (found == 0) return null;
 
-        int size = SimulationRules.Active.TournamentSize;
+        var best = TournamentPick(self, _matePool, found, in SimulationRules.Frame, ref _tournamentRng, out declined);
+        Array.Clear(_matePool, 0, found);
+        return best;
+    }
+
+    public static IBreeder TournamentPick(IBreeder self, IBreeder[] pool, int count, in SimulationRules.RulesFrame r,
+        ref XorShift32 rng, out bool declined)
+    {
+        declined = false;
+        if (count <= 0) return null;
+
+        int size = r.TournamentSize;
         if (size < 1) size = 1;
 
-        EntityModel best = null;
+        IBreeder best = null;
         float bestFit = float.NegativeInfinity;
+        int sameColony = 0;
 
         for (int i = 0; i < size; i++)
         {
-            var cand = _mateCandidates[_tournamentRng.Range(0, found)];
-            if (cand == null || cand.IsDisposed || cand.IsDeathPending || cand.Colony != self.Colony) continue;
+            var cand = pool[rng.Range(0, count)];
+            if (cand == null || ReferenceEquals(cand, self) || !cand.IsAvailable || cand.Colony != self.Colony) continue;
+            sameColony++;
+            if (!CreatureCore.AcceptsMate(cand.IsCourting, CreatureCore.EnergyFraction(cand.Stats), in r)) continue;
 
             float f = cand.SelectionFitness;
             if (f > bestFit) { bestFit = f; best = cand; }
         }
 
-        Array.Clear(_mateCandidates, 0, found);
+        declined = best == null && sameColony > 0;
         return best;
     }
 

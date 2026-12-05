@@ -165,11 +165,12 @@ namespace TheRavine.Generator
 
             int idleFrames = Settings.evictionIdleFrames;
             int n = 0;
+            bool persist = CanPersistChunks();
 
             foreach (var kv in mapData)
             {
                 ChunkData cd = kv.Value;
-                if (cd.NeedsSave || frame - cd.LastAccessFrame < idleFrames || IsRetained(kv.Key))
+                if ((cd.NeedsSave && persist && chunkStore == null) || frame - cd.LastAccessFrame < idleFrames || IsRetained(kv.Key))
                     continue;
 
                 if (n == evictBuffer.Length)
@@ -177,13 +178,34 @@ namespace TheRavine.Generator
                 evictBuffer[n++] = kv.Key;
             }
 
+            int saves = 0, released = 0;
+            bool deferred = false, failed = false;
             for (int i = 0; i < n; i++)
             {
-                if (mapData.TryGetValue(evictBuffer[i], out ChunkData cd))
-                    ReleaseChunk(evictBuffer[i], cd);
+                long key = evictBuffer[i];
+                if (!mapData.TryGetValue(key, out ChunkData cd)) continue;
+
+                if (persist && cd.NeedsSave)
+                {
+                    if (saves >= Settings.evictionSavesPerFrame)
+                    {
+                        deferred = true;
+                        continue;
+                    }
+
+                    saves++;
+                    UnloadChunk(key);
+                    if (mapData.ContainsKey(key)) failed = true;
+                    else released++;
+                    continue;
+                }
+
+                ReleaseChunk(key, cd);
+                released++;
             }
 
-            if (n > 0) RestartSimSupply();
+            if (deferred && !failed) evictionPending = true;
+            if (released > 0) RestartSimSupply();
         }
 
         private bool IsRetained(long chunkKey)

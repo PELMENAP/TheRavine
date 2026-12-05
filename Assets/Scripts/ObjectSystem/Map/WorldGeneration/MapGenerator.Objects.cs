@@ -127,11 +127,47 @@ namespace TheRavine.Generator
             int levels = 1,
             int baseLevel = 0)
         {
+            Span<int> additionalLocalIdxs = stackalloc int[ObjectInstInfo.MaxSecondary];
+            PlacementResult check = CheckAdd(worldPos, additionalWorldCells, levels, baseLevel, additionalLocalIdxs,
+                out ChunkData cd, out int primaryIdx, out int unique);
+            if (check != PlacementResult.Ok) return check;
+
+            var info = new ObjectInstInfo(realPos, prefabID, amount);
+            if (!cd.TryAddObject(primaryIdx, in info, additionalLocalIdxs[..unique], levels, baseLevel, out PlacementResult result))
+                return result;
+
+            MarkChunkDirty(WorldToChunk(worldPos));
+            TouchEdited(worldPos, additionalWorldCells);
+            return PlacementResult.Ok;
+        }
+
+        public PlacementResult CanPlaceSnapped(long worldPos, ObjectInfo info, int baseLevel)
+        {
+            Span<Vector2Int> cells = stackalloc Vector2Int[ObjectInstInfo.MaxSecondary];
+            int count = Footprint.Resolve(info, Position2Int.UnpackToVector(worldPos), cells);
+            if (count > cells.Length) return PlacementResult.TooManyCells;
+
+            Span<int> additionalLocalIdxs = stackalloc int[ObjectInstInfo.MaxSecondary];
+            return CheckAdd(worldPos, cells[..count], info.Levels, baseLevel, additionalLocalIdxs, out _, out _, out _);
+        }
+
+        private PlacementResult CheckAdd(
+            long worldPos,
+            ReadOnlySpan<Vector2Int> additionalWorldCells,
+            int levels,
+            int baseLevel,
+            Span<int> additionalLocalIdxs,
+            out ChunkData cd,
+            out int primaryIdx,
+            out int unique)
+        {
+            unique = 0;
+            primaryIdx = 0;
             long chunk = WorldToChunk(worldPos);
-            ChunkData cd = ChunkForCell(chunk);
+            cd = ChunkForCell(chunk);
             if (cd == null) return PlacementResult.NoChunk;
 
-            int primaryIdx = WorldToLocalIdx(worldPos);
+            primaryIdx = WorldToLocalIdx(worldPos);
 
             int secCount = additionalWorldCells.Length;
             if (secCount > ObjectInstInfo.MaxSecondary)
@@ -139,9 +175,6 @@ namespace TheRavine.Generator
                 RavineLog.Warning($"[MapGenerator] Too many secondary cells: {secCount} > {ObjectInstInfo.MaxSecondary}");
                 return PlacementResult.TooManyCells;
             }
-
-            Span<int> additionalLocalIdxs = stackalloc int[ObjectInstInfo.MaxSecondary];
-            int unique = 0;
 
             for (int i = 0; i < secCount; i++)
             {
@@ -160,13 +193,7 @@ namespace TheRavine.Generator
                 additionalLocalIdxs[unique++] = local;
             }
 
-            var info = new ObjectInstInfo(realPos, prefabID, amount);
-            if (!cd.TryAddObject(primaryIdx, in info, additionalLocalIdxs[..unique], levels, baseLevel, out PlacementResult result))
-                return result;
-
-            MarkChunkDirty(chunk);
-            TouchEdited(worldPos, additionalWorldCells);
-            return PlacementResult.Ok;
+            return cd.CanAdd(primaryIdx, additionalLocalIdxs[..unique], levels, baseLevel);
         }
 
         private void TouchEdited(long worldPos, ReadOnlySpan<Vector2Int> additionalWorldCells)
@@ -225,6 +252,9 @@ namespace TheRavine.Generator
             return cd.Occupancy[WorldToLocalIdx(worldPos)] != 0;
         }
 
+        public bool HasRoofAt(long worldPos) =>
+            mapData.TryGetValue(WorldToChunk(worldPos), out ChunkData cd) && cd.HasRoofAt(WorldToLocalIdx(worldPos));
+
         public bool IsOccupiedAt(long worldPos, int level)
         {
             if (!mapData.TryGetValue(WorldToChunk(worldPos), out ChunkData cd))
@@ -254,13 +284,25 @@ namespace TheRavine.Generator
 
         public void MarkChunkDirty(long chunkKey)
         {
-            for (int i = 0; i < dirtyCount; i++)
-                if (dirtyKeys[i] == chunkKey) return;
+            if (!mapData.TryGetValue(chunkKey, out ChunkData chunk) || chunk.DirtyQueued) return;
+            chunk.DirtyQueued = true;
+            chunk.DirtyKey = chunkKey;
+            chunk.DirtyPrevious = dirtyTail;
+            chunk.DirtyNext = null;
+            if (dirtyTail != null) dirtyTail.DirtyNext = chunk;
+            else dirtyHead = chunk;
+            dirtyTail = chunk;
+        }
 
-            if (dirtyCount == dirtyKeys.Length)
-                Array.Resize(ref dirtyKeys, dirtyCount * 2);
-
-            dirtyKeys[dirtyCount++] = chunkKey;
+        private void UnqueueDirty(ChunkData chunk)
+        {
+            if (!chunk.DirtyQueued) return;
+            if (chunk.DirtyPrevious != null) chunk.DirtyPrevious.DirtyNext = chunk.DirtyNext;
+            else dirtyHead = chunk.DirtyNext;
+            if (chunk.DirtyNext != null) chunk.DirtyNext.DirtyPrevious = chunk.DirtyPrevious;
+            else dirtyTail = chunk.DirtyPrevious;
+            chunk.DirtyPrevious = chunk.DirtyNext = null;
+            chunk.DirtyQueued = false;
         }
     }
 }

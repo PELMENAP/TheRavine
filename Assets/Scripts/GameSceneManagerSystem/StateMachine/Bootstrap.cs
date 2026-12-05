@@ -6,6 +6,7 @@ using Cysharp.Threading.Tasks;
 using R3;
 using Unity.Netcode;
 using TheRavine.Generator;
+using TheRavine.EntityControl;
 
 namespace TheRavine.Base
 {
@@ -19,6 +20,7 @@ namespace TheRavine.Base
         [SerializeField] private Button toMenuPauseButton;
         private bool _transitStarted;
         private bool _servicesReleased;
+        private bool _gameStarted;
         private void Start()
         {
             sceneLoader = new SceneLoader();
@@ -43,11 +45,13 @@ namespace TheRavine.Base
             }
 
 
-            ServiceLocator.WhenPlayersNonEmpty()
-                .Subscribe(_ =>
-                {
-                    ContinueStartFirstPlayer();
-                });
+            ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
+            var network = NetworkManager.Singleton;
+            if (network != null && network.IsClient &&
+                ServiceLocator.Players.TryGetPlayerById(network.LocalClientId, out var localPlayer))
+                OnPlayerRegistered(localPlayer);
+            else if (network != null && network.IsServer && ServiceLocator.Players.GetAllPlayers().Count > 0)
+                OnPlayerRegistered(ServiceLocator.Players.GetAllPlayers()[0]);
 
             AmbientSystem.Instance.PlayAmbient(AmbientType.Nature_Day).Forget();
         }
@@ -57,6 +61,15 @@ namespace TheRavine.Base
             AddCameraToStack(FaderOnTransit.Instance.GetFaderCamera());
 
             gameStateMachine.StartGame();
+        }
+
+        private void OnPlayerRegistered(AEntity player)
+        {
+            var network = NetworkManager.Singleton;
+            if (_gameStarted || network == null || (!network.IsClient && !network.IsServer) ||
+                (network.IsClient && player.GetEntityComponent<MainComponent>()?.GetClientID() != network.LocalClientId)) return;
+            _gameStarted = true;
+            ContinueStartFirstPlayer();
         }
 
         public void AddCameraToStack(Camera _cameraToAdd)
@@ -101,6 +114,7 @@ namespace TheRavine.Base
         {
             if (_servicesReleased) return;
             _servicesReleased = true;
+            ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
 
             EntityManager entities = FindAnyObjectByType<EntityManager>();
             if (entities != null)
@@ -110,6 +124,7 @@ namespace TheRavine.Base
             }
 
             RunStep(BreakUpSceneServices, "break up");
+            WorldAuthority.SetReplicaSession(false);
             if (entities != null) RunStep(entities.ReleaseServices, "entity services");
             RunStep(ShutdownNetwork, "network shutdown");
             RunStep(ServiceLocator.ClearAll, "clear services");
@@ -123,6 +138,7 @@ namespace TheRavine.Base
 
         private static void ShutdownNetwork()
         {
+            NetworkConnectionManager.CancelPendingAdmission();
             if (NetworkManager.Singleton != null) NetworkManager.Singleton.Shutdown();
         }
 

@@ -78,4 +78,47 @@ public class RateBudgetTests
 
         Assert.IsTrue(craft.TryConsume(0.0, 5f, 5f));
     }
+
+    [Test]
+    public void ACostedConsumeEqualsThatManySingleConsumes()
+    {
+        for (int cost = 1; cost <= 20; cost++)
+        {
+            var single = new RateBudget();
+            var costed = new RateBudget();
+            bool allSingles = true;
+            for (int i = 0; i < cost; i++) allSingles &= single.TryConsume(0.0, Rate, Burst);
+
+            Assert.AreEqual(allSingles, costed.TryConsume(0.0, Rate, Burst, cost), "cost " + cost);
+            if (!allSingles) continue;
+            int extraSingle = 0, extraCosted = 0;
+            while (single.TryConsume(0.0, Rate, Burst)) extraSingle++;
+            while (costed.TryConsume(0.0, Rate, Burst)) extraCosted++;
+            Assert.AreEqual(extraSingle, extraCosted, "cost " + cost);
+        }
+    }
+
+    [Test]
+    public void ACostBelowOneOrNotFiniteIsRefused()
+    {
+        var budget = new RateBudget();
+        Assert.IsFalse(budget.TryConsume(0.0, Rate, Burst, 0f));
+        Assert.IsFalse(budget.TryConsume(0.0, Rate, Burst, -2f));
+        Assert.IsFalse(budget.TryConsume(0.0, Rate, Burst, float.NaN));
+        Assert.IsTrue(budget.TryConsume(0.0, Rate, Burst, 1f));
+    }
+
+    [Test]
+    public void ABlueprintOfEditBurstPlusOneCellsIsTheLargestThatPassesAnIdleBudget()
+    {
+        const float editRate = 20f;
+        const float editBurst = 16f;
+        var fits = new RateBudget();
+        Assert.IsTrue(fits.TryConsume(0.0, editRate, editBurst));
+        Assert.IsTrue(fits.TryConsume(0.0, editRate, editBurst, 16f), "17 cells: one unit, then sixteen");
+
+        var tooBig = new RateBudget();
+        Assert.IsTrue(tooBig.TryConsume(0.0, editRate, editBurst));
+        Assert.IsFalse(tooBig.TryConsume(0.0, editRate, editBurst, 17f), "18 cells never pass");
+    }
 }

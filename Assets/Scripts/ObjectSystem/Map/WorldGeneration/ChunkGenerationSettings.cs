@@ -52,6 +52,7 @@ namespace TheRavine.Generator
         [Min(2)] public int retainRadius = 3;
         [Min(0)] public int evictionHysteresis = 2;
         [Min(0)] public int evictionIdleFrames = 120;
+        [Min(1)] public int evictionSavesPerFrame = 4;
         [Min(0.1f)] public float evictionScanInterval = 5f;
         [Min(0)] public int chunkPoolCapacity = 64;
         [Range(0f, 0.5f)] public float lookaheadEdgeFraction = 0.35f;

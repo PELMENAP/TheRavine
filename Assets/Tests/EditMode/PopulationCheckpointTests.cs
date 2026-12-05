@@ -121,11 +121,30 @@ public class PopulationCheckpointTests
     {
         var s = Example();
         using var stream = new MemoryStream();
-        PopulationRepository.Write(stream, s);
+        WriteLegacy(stream, s, 4);
         stream.Position = 0;
         var loaded = PopulationRepository.Read(stream, s.Seed, s.WorldCreated);
         Assert.AreEqual(5, loaded.Agents[0].Mate);
         Assert.AreEqual(0x80000005u, loaded.Agents[0].MateLoci);
+        Assert.AreEqual(0, loaded.Agents[0].HeldPrefabId);
+    }
+
+    [Test]
+    public void HeldObjectSurvivesCheckpointAndInvalidStockIsRejected()
+    {
+        var s = Example();
+        s.Agents[0].HeldPrefabId = 12;
+        s.Agents[0].HeldAmount = 3;
+        s.Agents[0].HeldOrigin = -123;
+        using var stream = new MemoryStream();
+        PopulationRepository.Write(stream, s);
+        stream.Position = 0;
+        var agent = PopulationRepository.Read(stream, s.Seed, s.WorldCreated).Agents[0];
+        Assert.AreEqual(12, agent.HeldPrefabId);
+        Assert.AreEqual(3, agent.HeldAmount);
+        Assert.AreEqual(-123, agent.HeldOrigin);
+        s.Agents[0].HeldAmount = 0;
+        Assert.Throws<InvalidDataException>(() => s.Validate(s.Seed, s.WorldCreated));
     }
 
     [Test]
@@ -261,6 +280,7 @@ public class PopulationCheckpointTests
                 w.Write(a.StressLevel);
             }
             if (version >= 3) w.Write((byte)0);
+            if (version >= 4) { w.Write(a.Mate); w.Write(a.MateLoci); }
             foreach (float gene in a.Genes) w.Write(gene);
         }
     }
@@ -306,6 +326,38 @@ public class PopulationCheckpointTests
         s.Agents[0].Genes[0] = float.MaxValue;
         Assert.Throws<InvalidDataException>(() => EntityManager.ValidateRuntimePopulation(s, 1, 0));
     }
+
+    [UnityTest]
+    public IEnumerator ProfileSessionsBelongToWorldAndFlushBeforeSwitch() => UniTask.ToCoroutine(async () =>
+    {
+        var storage = new MemoryStorage();
+        using var registry = new WorldRegistry(storage, new RavineLogger(null, "profile-checkpoint-test.log"));
+        string other = "other_" + world.Substring(0, 20);
+        string otherDirectory = WorldRegistry.GetWorldDirectory(other);
+        try
+        {
+            Assert.IsTrue(await registry.CreateWorldAsync(world));
+            Assert.IsTrue(await registry.CreateWorldAsync(other));
+            Assert.IsTrue(await registry.LoadWorldAsync(world));
+            var sessions = registry.ProfilesForCurrentWorld();
+            Assert.AreSame(sessions, registry.ProfilesForCurrentWorld());
+            Assert.IsTrue(sessions.TryIssue(1, out var profile, out byte[] token));
+            Assert.IsFalse(await registry.LoadWorldAsync(other));
+            Assert.IsFalse(await registry.UnloadWorldAsync());
+            Assert.AreSame(sessions, registry.ProfilesForCurrentWorld());
+            profile.Inventory = new[] { new SerializableInventorySlot { title = "stone", amount = 3, isEmpty = false } };
+            Assert.IsTrue(sessions.DeferSaveAndDetach(1));
+            Assert.IsTrue(await registry.LoadWorldAsync(other));
+            Assert.AreNotSame(sessions, registry.ProfilesForCurrentWorld());
+            Assert.IsTrue(await registry.LoadWorldAsync(world));
+            Assert.IsTrue(registry.ProfilesForCurrentWorld().TryAttach(2, profile.Id, token, out var loaded));
+            Assert.AreEqual(3, loaded.Inventory[0].amount);
+        }
+        finally
+        {
+            if (Directory.Exists(otherDirectory)) Directory.Delete(otherDirectory, true);
+        }
+    });
 
     [UnityTest]
     public IEnumerator OrderedCheckpointsAndSwitchKeepTheOwningWorld() => UniTask.ToCoroutine(async () =>

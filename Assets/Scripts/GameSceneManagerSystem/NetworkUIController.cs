@@ -23,6 +23,9 @@ public class NetworkUIController : MonoBehaviour
     [Header("Settings")]
     [SerializeField] private int targetSceneIndex;
     [SerializeField] private UnityTransport transport;
+    [SerializeField, Min(1)] private int profileAdmissionCapacity = 128;
+    [SerializeField, Min(1f)] private float profileAdmissionTimeout = 15f;
+    [SerializeField, Min(0.1f)] private float profileAdmissionRate = 20f, profileAdmissionBurst = 40f;
 
     private INetworkConnectionManager connectionManager;
     private INetworkTransportConfig transportConfig;
@@ -46,7 +49,7 @@ public class NetworkUIController : MonoBehaviour
     {
         transportConfig = new NetworkTransportConfig(transport);
         sceneLoader = new SceneLoader();
-        connectionManager = new NetworkConnectionManager(sceneLoader, targetSceneIndex);
+        connectionManager = new NetworkConnectionManager(sceneLoader, targetSceneIndex, profileAdmissionCapacity, profileAdmissionTimeout, profileAdmissionRate, profileAdmissionBurst);
     }
 
     private void SetupUI()

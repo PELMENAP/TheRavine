@@ -264,6 +264,7 @@ public partial class EntityManager : MonoBehaviour
         _planner.Flush();
         _motion.Step();
         StampAgents(SimulationClock.DeltaTime);
+        TreadAgents(SimulationClock.DeltaTime);
         TickSnapshots();
     }
 
@@ -304,6 +305,23 @@ public partial class EntityManager : MonoBehaviour
             var e = _entities[i];
             if (e == null || e.IsDisposed || e.IsDeathPending) continue;
             _trample.StampCreature(p.xz, _motion.VelocityBySlot(i), e.Stats.MaxEnergy, dt);
+        }
+    }
+
+    private void TreadAgents(float dt)
+    {
+        int count = _entities.Count;
+        var food = FoodIndex;
+        if (food == null || dt <= 0f || count == 0) return;
+
+        NativeArray<float3> positions = _motion.Positions;
+        if (!positions.IsCreated) return;
+
+        for (int i = 0; i < count; i++)
+        {
+            var e = _entities[i];
+            if (e == null || e.IsDisposed || e.IsDeathPending) continue;
+            e.GroundSpeedMul = food.Tread(positions[i].xz, _motion.VelocityBySlot(i), e.Stats.MaxEnergy, dt);
         }
     }
 
@@ -437,7 +455,7 @@ public partial class EntityManager : MonoBehaviour
         _capacity = maxPopulation + math.max(0, SimulationRules.Active.PredatorCount);
         ContextSlabs.Reserve(_capacity);
         _motion = new MotionSystem(_capacity);
-        ServiceLocator.Register(_motion);
+        ServiceLocator.Register(_motion, disposeOnClear: false);
         _instincts = new InstinctSystem(_capacity);
         _survey    = new SurveySystem(_capacity);
         _boids     = new BoidSystem(_capacity);
@@ -446,29 +464,29 @@ public partial class EntityManager : MonoBehaviour
         SkillAtlas.Bind(skillAtlas);
         _skills      = new SkillGraphStore(_capacity, SkillAtlas.Active.Count);
         _skillSolver = new SkillGraphSolver();
-        ServiceLocator.Register(_skills);
+        ServiceLocator.Register(_skills, disposeOnClear: false);
         _speech     = new SpeechBus(_capacity, _entities);
         SpeechMetrics.Reset();
         TheRavine.EntityControl.Virology.VirologyEvents.Reset();
-        ServiceLocator.Register(_thresholds);
-        ServiceLocator.Register(_speech);
+        ServiceLocator.Register(_thresholds, disposeOnClear: false);
+        ServiceLocator.Register(_speech, disposeOnClear: false);
         _noveltyProgress = new NoveltyProgressSystem(_capacity);
-        ServiceLocator.Register(_noveltyProgress);
+        ServiceLocator.Register(_noveltyProgress, disposeOnClear: false);
         if (SimulationRules.Active.SimulationLogEnabled && SimulationRules.Active.BehaviourDescriptorsEnabled)
         {
             _descriptors = new BehaviourDescriptorLog(_capacity);
-            ServiceLocator.Register(_descriptors);
+            ServiceLocator.Register(_descriptors, disposeOnClear: false);
         }
         if (SimulationRules.Active.SimulationLogEnabled) _canvas = new ColonyCanvas();
         if (SimulationRules.Active.SimulationLogEnabled && SimulationRules.Active.MotifTopK > 0)
         {
             _motifs = new BehaviourMotifLog(_capacity, SimulationRules.Active.MotifTopK);
-            ServiceLocator.Register(_motifs);
+            ServiceLocator.Register(_motifs, disposeOnClear: false);
         }
         if (SimulationRules.Active.HelpLogEnabled)
         {
             _helpLog = new HelpLog(_capacity, SimulationRules.Active.HelpLogSize);
-            ServiceLocator.Register(_helpLog);
+            ServiceLocator.Register(_helpLog, disposeOnClear: false);
         }
         if (SimulationRules.Active.KnowledgeEnabled)
         {
@@ -479,13 +497,13 @@ public partial class EntityManager : MonoBehaviour
             gameObject.AddComponent<SpeechAudioPlayer>().Bind(_speech);
         if (speechLabels && FindFirstObjectByType<SpeechLabelFeed>() == null)
             gameObject.AddComponent<SpeechLabelFeed>().Bind(_speech);
-        ServiceLocator.Register(_grid);
+        ServiceLocator.Register(_grid, disposeOnClear: false);
         ServiceLocator.Register(_players);
         ServiceLocator.Register(_ledger);
         _warmth = new WarmthField(SimulationRules.Active.WarmthCellSize, SimulationRules.Active.WarmthBuckets);
         ServiceLocator.Register(_warmth);
         _colonies = new ColonyRegistry();
-        ServiceLocator.Register(_colonies);
+        ServiceLocator.Register(_colonies, disposeOnClear: false);
         if (SimulationRules.Active.SimulationLogEnabled)
         {
             var sim = SimulationRules.Active;
@@ -500,10 +518,10 @@ public partial class EntityManager : MonoBehaviour
         }
         _planner = new MovePlanner(_motion);
         _planner.BindColonies(_colonies);
-        ServiceLocator.Register(_planner);
+        ServiceLocator.Register(_planner, disposeOnClear: false);
         NeuralModelStorage.RegisterFactory(new SharedBrainSnapshotFactory());
         _infection = new InfectionCoordinator((uint)UnityEngine.Random.Range(1, int.MaxValue));
-        ServiceLocator.Register(_infection.Service);
+        ServiceLocator.Register(_infection.Service, disposeOnClear: false);
         _food       = new ColonyFood(maxFood, _ledger);
         _soilFeed   = new SoilShaderFeed();
     }
@@ -513,6 +531,9 @@ public partial class EntityManager : MonoBehaviour
         _evolution  = new EvolutionService(_entities, _colonies, (uint)UnityEngine.Random.Range(1, int.MaxValue), _skills);
         _population = new ColonyPopulation(entityPrefab, transform, tuning, maxPopulation, _capacity, spawnRadius,
             _entities, _colonies, _wild, _food, _evolution, _grid, _motion, _instincts, _survey, _utility, _thresholds, _skills, _boids, _ledger, _speech, !snapshotStream, _descriptors, _noveltyProgress, _helpLog, _motifs, _knowledge);
+        _evolution.Grid = _grid;
+        _evolution.Players = _players;
+        ServiceLocator.Register(_population, disposeOnClear: false);
         _population.Spawned += RaiseSpawned;
         if (SimulationRules.Active.LifeLogEnabled)
         {
@@ -918,6 +939,8 @@ public partial class EntityManager : MonoBehaviour
         _population.ProcessPendingDeaths();
         _population.CheckExtinctions();
         _population.TickTransplants();
+        _population.ProcessPendingJoins();
+        _population.ProcessPendingBodies();
         _population.TickPredators();
         for (int c = 0; c < _colonies.Count; c++) _colonies[c].Brain.ApplyPendingGradients();
         _food.PruneUnloaded();
@@ -1376,6 +1399,7 @@ public partial class EntityManager : MonoBehaviour
         services.Unregister(_ledger);
         services.Unregister(_warmth);
         services.Unregister(_colonies);
+        if (_population != null) services.Unregister(_population);
         services.Unregister(_codex);
         services.Unregister(_planner);
         services.Unregister(_motion);

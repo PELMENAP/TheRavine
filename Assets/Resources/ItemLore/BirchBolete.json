@@ -1,0 +1,169 @@
+{
+  "itemId": "BirchBolete",
+  "names": {
+    "name": "birch bolete",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "plain, dull eating that still fills a belly and harms nobody",
+        "edible cap and stalk, dull on the tongue and honest in the belly",
+        "dull-tasting food that feeds a beast and does no harm"
+      ],
+      "partial": [
+        "something to eat when nothing else turns up",
+        "not much to taste",
+        "food of a sort",
+        "kept for lean days"
+      ],
+      "rumor": [
+        "chewed by the weary to steady their legs",
+        "said to taste of whatever the eater last dreamed",
+        "left on the ground for the beasts that have no den",
+        "passed over by the picky and loved by the starving"
+      ],
+      "wrong": [
+        {
+          "text": "a bitter purge for settling a sour belly",
+          "confusedWith": ""
+        },
+        {
+          "text": "stuffing for a nest, soft when dried",
+          "confusedWith": ""
+        },
+        {
+          "text": "kindling that catches from a single spark",
+          "confusedWith": ""
+        },
+        {
+          "text": "pushed into the ground to mark a trail",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does the cap of this thing look so plain?",
+        "Would the long stalk of this thing snap or bend?",
+        "What colour is the flesh inside this thing?",
+        "Is this thing damp all the way through?"
+      ]
+    },
+    {
+      "id": "look",
+      "kind": "look",
+      "salience": 4,
+      "known": [
+        "a dull brown cap on a long, thin, pale stalk flecked with dark scales",
+        "plain brown on top, with a lean pale stalk dotted dark",
+        "dull and brown-headed, standing on a slender stalk speckled with black scales"
+      ],
+      "partial": [
+        "brown on top",
+        "a long thin stalk",
+        "plain to look at",
+        "flecked with dark"
+      ],
+      "rumor": [
+        "said to turn darker when a storm gathers",
+        "coloured like the dust of the trail",
+        "standing straight even in a heavy wind",
+        "the flecks on the stalk spell out a message for any who can read"
+      ],
+      "wrong": [
+        {
+          "text": "bright white with a crown of red",
+          "confusedWith": ""
+        },
+        {
+          "text": "a squat, fat stump with hardly any stalk",
+          "confusedWith": ""
+        },
+        {
+          "text": "furred green all over, thick with moss",
+          "confusedWith": ""
+        },
+        {
+          "text": "ringed with pale spines like a hedge of tiny thorns",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why is the stalk of this thing so long and thin?",
+        "Do the dark flecks on this thing rub off?",
+        "Would the cap of this thing look the same in the dark?",
+        "Which way does this thing lean when set down?"
+      ]
+    },
+    {
+      "id": "origin",
+      "kind": "origin",
+      "salience": 3,
+      "known": [
+        "grows under birches and turns up wherever birches stand",
+        "rising in the shade of birch trunks, in every stand of them",
+        "found at the feet of birches, seldom far from their roots"
+      ],
+      "partial": [
+        "grows under trees",
+        "found near roots",
+        "common in the forest",
+        "keeps to shade"
+      ],
+      "rumor": [
+        "springs from the tears of the white trees",
+        "said to bring bad luck to anyone who walks past without looking down",
+        "follows a wanderer home and sprouts by the den",
+        "never grows where a Reaper has walked"
+      ],
+      "wrong": [
+        {
+          "text": "hatched from eggs buried at the foot of trees",
+          "confusedWith": ""
+        },
+        {
+          "text": "sprouted from the bones of a beast that died standing",
+          "confusedWith": ""
+        },
+        {
+          "text": "blown down from the Fog as a fine grey dust",
+          "confusedWith": ""
+        },
+        {
+          "text": "pushed up by the buried machines of the Forgotten Epochs",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this thing smell of damp, pale wood?",
+        "Does the foot of this thing carry a scrap of bark?",
+        "Who left this thing standing so straight?",
+        "Where did the stalk of this thing find a footing?"
+      ]
+    }
+  ],
+  "impressions": [
+    {
+      "lens": "hungry",
+      "text": "forgettable on the tongue, yet no empty belly says no"
+    },
+    {
+      "lens": "wary",
+      "text": "so plain that plainness itself feels like a mask"
+    },
+    {
+      "lens": "curious",
+      "text": "wondering why something so common draws so little attention"
+    },
+    {
+      "lens": "handy",
+      "text": "a long stalk shaped for a paw to carry like a tiny staff"
+    },
+    {
+      "lens": "elder",
+      "text": "the brown cap the old ones stepped over without a glance, and were fed anyway"
+    }
+  ]
+}

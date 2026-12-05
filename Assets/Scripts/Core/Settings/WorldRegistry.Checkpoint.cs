@@ -47,6 +47,7 @@ namespace TheRavine.Base
                 if (BeforeSave != null) await BeforeSave(cancellationToken);
                 await UniTask.SwitchToMainThread();
                 if (!OwnsCheckpoint()) return false;
+                profileSessions?.FlushPendingSaves();
                 owner.lastSaveTime = DateTimeOffset.Now.ToUnixTimeSeconds();
                 long capturedRevision = revision;
                 var config = currentConfig.Clone();
@@ -55,7 +56,11 @@ namespace TheRavine.Base
                 if (!OwnsCheckpoint()) return false;
                 if (snapshot != null)
                 {
-                    PopulationRepository.Save(world, snapshot, owner.seed, config.createdTime);
+                    string populationPath = PopulationRepository.PathOf(world);
+                    int populationSeed = owner.seed;
+                    long populationCreated = config.createdTime;
+                    await UniTask.RunOnThreadPool(() => PopulationRepository.SaveTo(populationPath, snapshot, populationSeed, populationCreated));
+                    await UniTask.SwitchToMainThread();
                     LoadedPopulation = snapshot;
                 }
                 hasUnsavedChanges = capturedRevision != revision;

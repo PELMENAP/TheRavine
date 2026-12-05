@@ -6,7 +6,7 @@ using Unity.Mathematics;
 
 using TheRavine.EntityControl.Virology;
 
-public sealed class ColonyPopulation
+public sealed partial class ColonyPopulation
 {
     private readonly GameObject   _prefab;
     private readonly Transform    _parent;
@@ -41,7 +41,14 @@ public sealed class ColonyPopulation
     public LifeEventLog LifeLog { get; set; }
     public LineageStore Lineage { get; } = new(SimulationRules.Active.LineageCapacity);
 
+    private struct PendingJoin
+    {
+        public EntityModel Model;
+        public ColonyState Colony;
+    }
+
     private readonly Queue<EntityModel> _pendingDeath = new();
+    private readonly Queue<PendingJoin> _pendingJoin = new();
     private EntityModel[] _deferredDispose = Array.Empty<EntityModel>();
     private int _deferredCount;
     private int _nextEntityId;
@@ -104,7 +111,7 @@ public sealed class ColonyPopulation
 
     public void StartPredatorClock(double now) => _nextPredatorTime = now;
 
-    public EntityModel SpawnEntity(Vector3 position, ColonyState colony, EntityBrainContext inheritedCtx = null, EntityModel parent = null, EntityModel mate = null, float2? birthVitals = null,
+    public EntityModel SpawnEntity(Vector3 position, ColonyState colony, EntityBrainContext inheritedCtx = null, IBreeder parent = null, IBreeder mate = null, float2? birthVitals = null,
         TheRavine.Base.PopulationSnapshot.Agent? saved = null, uint mateLoci = 0u)
     {
         if (!TheRavine.Base.WorldAuthority.IsAuthority || !HasFreeSlot(colony) ||
@@ -134,7 +141,7 @@ public sealed class ColonyPopulation
     }
 
     private void RegisterEntity(GameObject go, EntityModel model, Vector3 position, ColonyState colony, EntityBrainContext ctx,
-        EntityModel parent, EntityModel mate, float2? birthVitals, TheRavine.Base.PopulationSnapshot.Agent? saved, uint mateLoci)
+        IBreeder parent, IBreeder mate, float2? birthVitals, TheRavine.Base.PopulationSnapshot.Agent? saved, uint mateLoci)
     {
         foreach (var expressible in go.GetComponents<IGeneticPhenotype>())
             expressible.ApplyGeneticPhenotype(ctx.CoordMLP.Params);
@@ -167,24 +174,17 @@ public sealed class ColonyPopulation
         if (saved.HasValue) model.RestoreCondition(saved.Value);
         else if (parent != null)
         {
-            float energyCost = parent.Tuning.ReproduceEnergyCost;
+            float energyCost = parent.ReproduceEnergyCost;
+            float healthCost = parent.ReproduceHealthCost;
             parent.Stats.En -= energyCost;
-            parent.Stats.Hp -= parent.Tuning.ReproduceHealthCost;
-            if (birthVitals.HasValue)
-            {
-                _ledger.Flows.BirthTransfer += startEnergy;
-                _ledger.Flows.Reproduce += energyCost - startEnergy;
-            }
-            else
-            {
-                _ledger.Flows.ChildStart += startEnergy;
-                _ledger.Flows.Reproduce += energyCost;
-            }
+            parent.Stats.Hp -= healthCost;
+            BookBirth(parent, energyCost, startEnergy, birthVitals.HasValue);
         }
         else _ledger.Flows.SpawnStart += startEnergy;
 
         model.Mortality.Died += () => HandleEntityDied(model);
         model.OnReproduceRequest += SpawnChild;
+        model.OnJoinColony += QueueJoin;
         model.OnUrgentTick += RaiseTickUrgent;
 
         model.ManagerIndex = _entities.Count;
@@ -217,72 +217,64 @@ public sealed class ColonyPopulation
         }
     }
 
-    public bool SpawnChild(EntityModel parent)
+    public bool SpawnChild(IBreeder parent) => TryBirth(parent, out _);
+
+    private bool TryBirth(IBreeder parent, out byte outcome)
     {
+        outcome = BirthOutcome.NotAttempted;
         var colony = parent.Colony;
         if (parent.IsWild || colony == null) return false;
         var rules = SimulationRules.Active;
-        if (!HasFreeSlot(colony)) return RejectBirth(colony, ColonyStats.BirthFailure.Capacity);
-        float energyCost = parent.Tuning.ReproduceEnergyCost;
-        float healthCost = parent.Tuning.ReproduceHealthCost;
-        float reserve = rules.ReproductionTransferEnabled ? rules.BirthParentReserve : 0f;
-        float remainingEnergy = parent.Stats.En - energyCost;
-        float remainingHealth = parent.Stats.Hp - healthCost;
-        if (!(remainingEnergy >= reserve * parent.Stats.MaxEnergy && remainingHealth >= reserve * parent.Stats.MaxHealth) ||
-            (rules.ReproductionTransferEnabled && (remainingEnergy <= 0f || remainingHealth <= 0f)))
-            return RejectBirth(colony, ColonyStats.BirthFailure.ParentReserve);
+        if (!BirthRule.CheckParent(parent, HasFreeSlot(colony), rules, out var failure)) return RejectBirth(colony, failure, out outcome);
 
-        var parentParams = parent.Brain.Context.CoordMLP.Params;
-        var mate         = _evolution.SelectMate(parent);
-
-        var parentVirology = parent.Virology;
-        if (mate != null && parentVirology != null
-            && parentVirology.Modifiers.CytoIncompat >= SimulationRules.Active.CytoIncompatThreshold
-            && mate.LineageId != parent.LineageId)
-            return RejectBirth(colony, ColonyStats.BirthFailure.Incompatibility);
-
-        uint childLoci = 0u;
-        if (rules.MateLociEnabled)
+        var mate = _evolution.SelectMate(parent, out bool declined);
+        var plan = BirthRule.Resolve(parent, mate, declined, in _tuning, rules);
+        if (plan.ChargeParent)
         {
-            childLoci = MateLoci.Mutate(mate != null ? MateLoci.Cross(parent.MateLoci, mate.MateLoci) : parent.MateLoci,
-                rules.MateLocusMutation);
-            float viability = MateLoci.Viability(MateLoci.Conflicts(childLoci, rules.MateLociPairs), rules.MateConflictLethality);
-            if (viability < 1f && RavineRandom.RangeFloat() >= viability)
-            {
-                parent.Stats.En -= energyCost;
-                _ledger.Flows.Reproduce += energyCost;
-                return RejectBirth(colony, ColonyStats.BirthFailure.Inviable);
-            }
+            parent.Stats.En -= plan.EnergyCost;
+            if (parent.Accounted) _ledger.Flows.Reproduce += plan.EnergyCost;
         }
+        if (!plan.Ok) return RejectBirth(colony, plan.Failure, out outcome);
 
-        GeneticParameters childParams;
-        if (mate != null)
-        {
-            var mateParams = mate.Brain.Context.CoordMLP.Params;
-            GeneticParameters.Crossover(in parentParams, in mateParams, out childParams);
-        }
-        else
-        {
-            childParams = parentParams.GetMutatedGeneticParameters();
-        }
-
-        float2? birthVitals = null;
-        if (rules.ReproductionTransferEnabled)
-        {
-            var child = EntityTuning.Express(in _tuning, in childParams, CasteModifiers.For(Caste.Worker));
-            float2 limits = new(child.MaxEnergy, child.MaxHealth * rules.JuvenileHealthMul);
-            if (!TryBirthTransfer(new float2(energyCost, healthCost), limits, rules, out float2 transferred))
-                return RejectBirth(colony, ColonyStats.BirthFailure.ChildReserve);
-            birthVitals = transferred;
-        }
-
-        var childCtx = colony.Brain.CreateContext(childParams);
-        var pos      = parent.Motor.Position()
+        var childCtx = colony.Brain.CreateContext(plan.ChildGenes);
+        var pos      = parent.Position
                      + (Vector3)RavineRandom.GetInsideCircle().normalized * rules.ChildSpawnOffset
                      + Vector3.up * rules.ChildSpawnLift;
+        float2? birthVitals = plan.HasVitals ? plan.Vitals : null;
 
-        return SpawnEntity(pos, colony, childCtx, parent, mate, birthVitals, null, childLoci) != null
-            || RejectBirth(colony, ColonyStats.BirthFailure.Spawn);
+        if (SpawnEntity(pos, colony, childCtx, parent, mate, birthVitals, null, plan.ChildLoci) != null)
+        {
+            outcome = BirthOutcome.Born;
+            return true;
+        }
+        return RejectBirth(colony, ColonyStats.BirthFailure.Spawn, out outcome);
+    }
+
+    private void BookBirth(IBreeder parent, float energyCost, float startEnergy, bool transfer)
+    {
+        if (!parent.Accounted)
+        {
+            _ledger.Flows.ChildStart += startEnergy;
+            return;
+        }
+        if (transfer)
+        {
+            _ledger.Flows.BirthTransfer += startEnergy;
+            _ledger.Flows.Reproduce += energyCost - startEnergy;
+            return;
+        }
+        _ledger.Flows.ChildStart += startEnergy;
+        _ledger.Flows.Reproduce += energyCost;
+    }
+
+    private bool SpawnChildOf(TheRavine.EntityControl.PlayerBody body)
+    {
+        if (body == null || !body.IsAvailable) return false;
+        body.BindTuning(in _tuning);
+        bool born = TryBirth(body, out byte outcome);
+        body.ReportBirth(outcome);
+        if (born) body.Fitness.Register(EntityModel.FitnessEvent.Reproduced, 0f);
+        return born;
     }
 
     public static bool TryBirthTransfer(float2 costs, float2 childLimits, SimulationRules rules, out float2 transfer)
@@ -292,9 +284,10 @@ public sealed class ColonyPopulation
             && math.all(transfer >= childLimits * rules.BirthChildReserve);
     }
 
-    private static bool RejectBirth(ColonyState colony, ColonyStats.BirthFailure reason)
+    private static bool RejectBirth(ColonyState colony, ColonyStats.BirthFailure reason, out byte outcome)
     {
         colony.Stats.BirthFailures[(int)reason]++;
+        outcome = BirthOutcome.Failed(reason);
         return false;
     }
 
@@ -323,12 +316,13 @@ public sealed class ColonyPopulation
             if (model == null || model.IsDisposed) continue;
 
             model.OnReproduceRequest -= SpawnChild;
+            model.OnJoinColony -= QueueJoin;
             model.CaptureFinalFitness();
             var cause = model.Mortality != null ? model.Mortality.Cause : DeathCause.Age;
             model.Colony?.Stats.RecordDeath(model.TimeAlive, cause);
             if (model.IsGuest) model.Colony?.Stats.RecordGuestDeath(model.TimeAlive);
             HandleLeaderDeath(model);
-            BroadcastDeath(model, cause);
+            BroadcastDeath(model.Colony, model.DeathPosition, model.LineageId, model, cause);
             model.DropHeldObject(model.DeathPosition);
             _food.DropCorpse(model, cause);
             model.Brain?.CompleteTerminal(_evolution.TerminalPenaltyFor(model, cause), SimulationClock.Time);
@@ -343,14 +337,12 @@ public sealed class ColonyPopulation
         }
     }
 
-    private void BroadcastDeath(EntityModel model, DeathCause cause)
+    private void BroadcastDeath(ColonyState colony, float2 at, ulong lineage, EntityModel model, DeathCause cause)
     {
-        var colony = model.Colony;
         if (colony == null) return;
 
         var r    = SimulationRules.Active;
         var nest = colony.Nest;
-        float2 at = model.DeathPosition;
 
         nest.Mark(ColonyChannel.KinDeath, at, r.KinDeathMark);
         float poiDanger = cause == DeathCause.Killed || cause == DeathCause.Virus || cause == DeathCause.Toxic
@@ -366,7 +358,6 @@ public sealed class ColonyPopulation
         if (cause == DeathCause.Starved) nest.RaiseHunger(r.StarvedHungerRise);
         if (cause == DeathCause.Virus || cause == DeathCause.Toxic) nest.Mark(ColonyChannel.Danger, at, r.CorpseDangerMark);
 
-        ulong lineage = model.LineageId;
         int found = _grid.FindInRadius(new Vector3(at.x, 0f, at.y), model, r.KinDeathRadius, _witnesses);
         for (int i = 0; i < found; i++)
         {
@@ -660,6 +651,31 @@ public sealed class ColonyPopulation
     {
         var origin = model != null ? model.Colony : null;
         if (origin == null || to == null || ReferenceEquals(origin, to) || origin.IsWild || to.IsWild) return false;
+        return Transfer(model, origin, to, bindToTargetBrain, true);
+    }
+
+    public bool JoinColony(EntityModel model, ColonyState to)
+    {
+        var origin = model != null ? model.Colony : null;
+        if (origin == null || to == null || !origin.IsWild || to.IsWild || !HasFreeSlot(to)) return false;
+        if (!Transfer(model, origin, to, true, false)) return false;
+        model.AssignCaste(Caste.Worker);
+        return true;
+    }
+
+    private void QueueJoin(EntityModel model, ColonyState to) => _pendingJoin.Enqueue(new PendingJoin { Model = model, Colony = to });
+
+    public void ProcessPendingJoins()
+    {
+        while (_pendingJoin.Count > 0)
+        {
+            var join = _pendingJoin.Dequeue();
+            if (join.Model != null && !join.Model.IsDisposed) JoinColony(join.Model, join.Colony);
+        }
+    }
+
+    private bool Transfer(EntityModel model, ColonyState origin, ColonyState to, bool bindToTargetBrain, bool relocate)
+    {
         if (model.IsDisposed || model.IsDeathPending) return false;
 
         int idx = model.ManagerIndex;
@@ -697,7 +713,7 @@ public sealed class ColonyPopulation
         _skills.MarkDirty(idx);
         if (bindToTargetBrain) model.Brain.ReplaceBrain(to.Brain);
 
-        _motion.SetPosition(idx, RandomPosition(to));
+        if (relocate) _motion.SetPosition(idx, RandomPosition(to));
         _grid.MarkStale();
         return true;
     }

@@ -36,6 +36,13 @@ namespace TheRavine.Inventory
 
         public void UnregisterInput()
         {
+            if (isInventoryActive)
+            {
+                isInventoryActive = false;
+                actionMapController?.SwitchToGameplay();
+                if (grid != null) grid.SetActive(false);
+                if (mobileInput != null) mobileInput.SetActive(true);
+            }
             playerData = null;
             enterToggleAction.action.performed -= ToggleInventory;
             quitToggleAction.action.performed -= ToggleInventory;

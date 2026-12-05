@@ -14,11 +14,28 @@ public partial class EntityModel
     {
         var nest = Nest;
         if (nest == null || _trail == null) return;
-        float amount = SimulationRules.Frame.TrailDeposit;
+        ref readonly var r = ref SimulationRules.Frame;
         int cap = _trail.Length;
         for (int i = 0; i < _trailCount; i++)
-            nest.Mark(ColonyChannel.Trail, _trail[(_trailHead - 1 - i + cap) % cap], amount);
+            ColonyMarks.Trail(nest, _trail[(_trailHead - 1 - i + cap) % cap], in r);
         _trailCount = 0;
+    }
+
+    public bool PostTask()
+    {
+        var colony = Colony;
+        if (colony == null || colony.IsWild) return false;
+        ref readonly var r = ref SimulationRules.Frame;
+        float2 at = Position2D;
+        var kind = ColonyTaskBoard.NeedKindAt(colony, _warmth, at, in r);
+        return ColonyTaskBoard.TryPost(colony, kind, at, _warmth, ref _nextTaskPost, SimulationClock.TimeD, in r);
+    }
+
+    public float CompleteTask(TaskKind kind)
+    {
+        var colony = Colony;
+        if (colony == null || colony.IsWild) return 0f;
+        return colony.Tasks.Complete(kind, Position2D, SimulationClock.TimeD, in SimulationRules.Frame);
     }
 
     public void ShareMemoryWithColony()

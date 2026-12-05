@@ -57,7 +57,7 @@ public sealed class ColonyStats
 
     public float MeanLifespan => Died > 0 ? LifespanSum / Died : 0f;
 
-    public enum BirthFailure : byte { Capacity, ParentReserve, ChildReserve, Incompatibility, Spawn, Inviable, Count }
+    public enum BirthFailure : byte { Capacity, ParentReserve, ChildReserve, Incompatibility, Spawn, Inviable, NoConsent, Count }
     public readonly int[] BirthFailures = new int[(int)BirthFailure.Count];
 
     public enum Interaction : byte

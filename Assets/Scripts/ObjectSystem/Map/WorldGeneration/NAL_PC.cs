@@ -149,7 +149,10 @@ namespace TheRavine.Generator
             }
             else if (p.Kind == (byte)BehaviourType.GROW)
             {
-                if (RavineRandom.RangeFloat() >= tickRules.growAcceptChance) return;
+                float accept = tickRules.growAcceptChance;
+                if (tickRules.compactionGrowthLoss > 0f && generator.TryGetChunk(e.Chunk, out ChunkData ground))
+                    accept *= 1f - tickRules.compactionGrowthLoss * ground.Compaction[SoilGrid.OfLocalCell(e.Cell & MapGenerator.RowMask, e.Cell >> MapGenerator.RowShift)];
+                if (RavineRandom.RangeFloat() >= accept) return;
             }
             else if (p.Kind != NalSpeciesParams.KindDecay) return;
 

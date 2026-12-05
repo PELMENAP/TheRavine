@@ -1,0 +1,55 @@
+{
+  "itemId": "bolete",
+  "names": {
+    "name": "bolete",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "underside",
+      "kind": "look",
+      "salience": 3,
+      "known": [
+        "no gills beneath the cap, only a spongy layer pierced with tiny pores",
+        "a sponge of fine pores under the cap where other kinds show thin ridges",
+        "pores in place of gills, a soft sponge below the cap"
+      ],
+      "partial": [
+        "soft underneath",
+        "dotted below",
+        "spongy",
+        "holes where ridges might be"
+      ],
+      "rumor": [
+        "said to drink the rain through every pore",
+        "the pores close tight when a Reaper walks near",
+        "tiny creatures sleeping in the holes through the cold",
+        "a sponge that hums softly after a storm"
+      ],
+      "wrong": [
+        {
+          "text": "a plate of sharp little teeth",
+          "confusedWith": ""
+        },
+        {
+          "text": "woven mesh left by a creature of the dark",
+          "confusedWith": ""
+        },
+        {
+          "text": "eyes that watch the ground below",
+          "confusedWith": ""
+        },
+        {
+          "text": "burn marks left by a falling ember",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Does the underside of this thing feel soft under a claw?",
+        "Why is the underside of this thing so finely dotted?",
+        "What waits in the shadow beneath the cap of this thing?",
+        "Would the underside of this thing hold a drop of rain?"
+      ]
+    }
+  ]
+}

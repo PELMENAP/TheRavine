@@ -148,7 +148,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
     private int   _kinCrowd;
 
     public float MaxAge { get; private set; } = float.MaxValue;
-    public float AgeFraction => TimeAlive / math.max(MaxAge, 1f);
+    public float AgeFraction => CreatureCore.AgeFraction(TimeAlive, MaxAge);
     public double NextCasteReview;
     private float _immuneUpkeepMul = 1f;
 
@@ -331,6 +331,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         Stats.En = math.min(saved.Energy, Stats.MaxEnergy);
         Digestion.Ingest(saved.Stomach);
         Carry(saved.Carrying);
+        RestoreHeldObject(in saved);
         _attackReadyTime = SimulationClock.TimeD + saved.AttackRemaining;
         NextCasteReview = SimulationClock.TimeD + saved.ReviewRemaining;
         BeginHomeostasis();
@@ -550,6 +551,8 @@ public partial class EntityModel : IEntity, IFoodReceiver
         => _map != null && _map.TrySampleHeightBilinear(site.x, site.y, out float height)
            && MapGenerator.AboveWater(_map.Ravine, height, site.y, _map.WaterLevel) > 0f;
 
+    public float GroundSpeedMul = 1f;
+
     public float SpeedMul
     {
         get
@@ -557,7 +560,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
             ref readonly var r = ref SimulationRules.Frame;
             float lethargy = Virology != null ? Virology.Modifiers.Lethargy : 0f;
             float mul = (1f - lethargy * r.LethargySlow) * (Carrying > 0f ? r.CarrySpeedMul : 1f) * (HasHeldObject ? r.HeldObjectSpeedMul : 1f)
-                      * (1f - r.SenescenceSpeedLoss * _senescence);
+                      * CreatureCore.SenescenceSpeedMul(_senescence, in r) * GroundSpeedMul;
             return math.max(mul, r.MinSpeedMul);
         }
     }
@@ -667,10 +670,10 @@ public partial class EntityModel : IEntity, IFoodReceiver
     public void Configure(
         ColonyState colony, EntityBrainContext ctx,
         IEntityMotor motor, IEntityDeathHandler death,
-        GameObject selfObject, EntityTuning baseTuning, EntityModel parent = null)
+        GameObject selfObject, EntityTuning baseTuning, IBreeder parent = null)
     {
         Colony = colony;
-        Parent = new ParentRef(parent);
+        Parent = new ParentRef(parent as EntityModel, parent != null ? parent.EntityId : 0);
         var brain  = colony.Brain;
         _baseTuning = baseTuning;
         _trail = new float2[math.max(1, SimulationRules.Active.TrailCapacity)];
@@ -681,7 +684,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         _casteMods = _roleMods;
         if (colony.IsWild) CasteFixed = true;
         var tuning = EntityTuning.Express(in baseTuning, in ctx.CoordMLP.Params, _casteMods);
-        MaxAge = rulesA.BaseMaxAge * ctx.CoordMLP.Params.MaxAgeMul;
+        MaxAge = CreatureCore.MaxAge(in ctx.CoordMLP.Params, rulesA.BaseMaxAge);
         _immuneUpkeepMul = CreatureCore.ImmuneUpkeepMul(in ctx.CoordMLP.Params, rulesA);
         Motor = motor;
         SelfObject = selfObject;
@@ -772,10 +775,8 @@ public partial class EntityModel : IEntity, IFoodReceiver
     {
         get
         {
-            ref readonly var r = ref SimulationRules.Frame;
             float colony = Colony != null && !Colony.IsWild ? Colony.Score : 0f;
-            float share  = StoredTotal / math.max(r.NestStorageNorm, 1e-3f);
-            return r.FitnessPersonalWeight * GetFitness() + r.FitnessColonyWeight * (colony + share);
+            return CreatureCore.SelectionFitness(GetFitness(), colony, StoredTotal, in SimulationRules.Frame);
         }
     }
 

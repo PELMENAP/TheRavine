@@ -1,0 +1,39 @@
+{
+  "items": [
+    {
+      "itemId": "AspenBolete",
+      "name": "aspen bolete",
+      "number": "sg",
+      "species": "bolete",
+      "genus": "mushroom"
+    },
+    {
+      "itemId": "BirchBolete",
+      "name": "birch bolete",
+      "number": "sg",
+      "species": "bolete",
+      "genus": "mushroom"
+    },
+    {
+      "itemId": "Porchini",
+      "name": "porchini",
+      "number": "sg",
+      "species": "bolete",
+      "genus": "mushroom"
+    },
+    {
+      "itemId": "Saffron",
+      "name": "saffron mushroom",
+      "number": "sg",
+      "species": "",
+      "genus": "mushroom"
+    },
+    {
+      "itemId": "Toadstool",
+      "name": "toadstool",
+      "number": "sg",
+      "species": "",
+      "genus": "mushroom"
+    }
+  ]
+}

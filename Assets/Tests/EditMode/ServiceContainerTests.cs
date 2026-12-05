@@ -1,3 +1,4 @@
+using System;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
@@ -5,7 +6,46 @@ using UnityEngine.TestTools;
 
 public class ServiceContainerTests
 {
-    private sealed class Probe { }
+    private sealed class Probe : IDisposable
+    {
+        public bool IsDisposed { get; private set; }
+        public void Dispose() => IsDisposed = true;
+    }
+
+    private sealed class PlayerProbe : TheRavine.EntityControl.AEntity
+    {
+        public PlayerProbe(ulong id) => AddComponentToEntity(new MainComponent("player", 0, id));
+        public override void Init() { }
+        public override void SetUp() { }
+        public override void UpdateEntityCycle() { }
+    }
+
+    [Test]
+    public void PlayerRegistrationUsesOwnerAndAllowsReplacementAfterDespawn()
+    {
+        var players = new PlayerContainer();
+        var host = new PlayerProbe(0);
+        var local = new PlayerProbe(7);
+        var replacement = new PlayerProbe(7);
+        int registered = 0, unregistered = 0;
+        players.PlayerRegistered += _ => registered++;
+        players.PlayerUnregistered += _ => unregistered++;
+        Assert.IsTrue(players.RegisterPlayer(host));
+        Assert.IsTrue(players.RegisterPlayer(local));
+        Assert.IsTrue(players.TryGetPlayerById(7, out var selected));
+        Assert.AreSame(local, selected);
+        Assert.IsFalse(players.RegisterPlayer(replacement));
+        Assert.IsTrue(players.UnregisterPlayer(local));
+        Assert.IsFalse(players.UnregisterPlayer(local));
+        Assert.IsTrue(players.RegisterPlayer(replacement));
+        Assert.AreSame(replacement, players.GetPlayerById(7));
+        Assert.AreSame(host, players.GetPlayerById(0));
+        Assert.AreEqual(3, registered);
+        Assert.AreEqual(1, unregistered);
+        host.Dispose();
+        local.Dispose();
+        replacement.Dispose();
+    }
 
     [Test]
     public void DuplicateRegistrationIsRejected()
@@ -57,6 +97,23 @@ public class ServiceContainerTests
             Assert.IsTrue(container.Register(service), $"вход {scene}");
             Assert.IsTrue(container.Unregister(service), $"выход {scene}");
         }
+    }
+
+    [Test]
+    public void ClearKeepsSkillBuffersAliveForPopulationTeardown()
+    {
+        var container = new ServiceContainer();
+        using var store = new SkillGraphStore(1, 1);
+        var ownedProbe = new Probe();
+        Assert.IsTrue(container.Register(store, disposeOnClear: false));
+        Assert.IsTrue(container.Register(ownedProbe));
+        Assert.AreSame(store, container.Get<SkillGraphStore>());
+
+        container.Clear();
+
+        Assert.IsFalse(container.TryGet(out SkillGraphStore _));
+        Assert.IsTrue(ownedProbe.IsDisposed);
+        Assert.DoesNotThrow(() => store.RemoveSwapBack(0, 0));
     }
 
     [Test]

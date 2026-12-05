@@ -33,6 +33,11 @@ public sealed partial class SimulationRules
         public readonly float SpeechCreditBaselineAlpha;
         public readonly float SpeechDecodeLossWeight;
         public readonly float SpeechMuteFraction;
+        public readonly int SpeechMeaningMinSamples;
+        public readonly int SpeechMeaningWindow;
+        public readonly float SpeechMeaningMinShare;
+        public readonly float SpeechMeaningMinLift;
+        public readonly float SpeechMeaningKeep;
         public readonly int EpsilonScheduleMode;
         public readonly float ActionTraceInvLogNorm;
         public readonly int AlarmCryToken;
@@ -71,6 +76,11 @@ public sealed partial class SimulationRules
             SpeechCreditBaselineAlpha = math.saturate(r.speechCreditBaselineAlpha);
             SpeechDecodeLossWeight = math.max(r.speechDecodeLossWeight, 0f);
             SpeechMuteFraction = math.saturate(r.speechMuteFraction);
+            SpeechMeaningMinSamples = math.max(r.speechMeaningMinSamples, 1);
+            SpeechMeaningWindow = math.max(r.speechMeaningWindow, math.max(r.speechMeaningMinSamples, 1) * 2);
+            SpeechMeaningMinShare = math.saturate(r.speechMeaningMinShare);
+            SpeechMeaningMinLift = math.max(r.speechMeaningMinLift, 1f);
+            SpeechMeaningKeep = math.clamp(r.speechMeaningKeep, 0f, 1f);
             EpsilonScheduleMode = (int)r.epsilonScheduleMode;
             ActionTraceInvLogNorm = 1f / math.log(1f + math.max(r.actionTraceHorizon, 1e-3f));
             AlarmCryToken = math.clamp(r.alarmCryToken, 0, SpeechVocab - 1);
