@@ -61,6 +61,7 @@ Connections use protocol version 6. World baselines are queued once per chunk su
 9. Fuel deposit (`PlayerController.Deeds.cs`, key `H`, act `CreatureAct.Deposit` with the active hotbar item id): `depositRate` / `depositBurst` budget, then `PlayerFuelDeposit.Try`;
    the same `CreatureCore.DepositFuel` as `PutCommand` makes the heat, the ledger flows and the colony interactions; the host skips the stock check (`UsesLedger`).
    The owner gets `DepositResultEvent` through `DepositFuelResultClientRpc`.
+   Task mark (keys `T` fuel, `Y` food, act `CreatureAct.Mark`): `markRate` / `markBurst`, kind in range, then `PlayerBody.TryPostTask` (`ColonyTaskBoard.TryPost`); result `MarkResultEvent`.
 10. Returning players receive a one-use challenge on a preflight connection and prove their profile secret during connection approval.
 11. The server restores the verified profile's position, vitals and inventory; new players receive a profile after admission.
 12. Health and energy are published by the server; clients apply them through `PlayerEntity.ApplyServerVitals`.

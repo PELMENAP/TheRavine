@@ -68,7 +68,7 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 | Skill sweep | `Assets/Scripts/EntitySystem/AI/Skills/SkillDecayJob.cs` | `SkillDecayJob`, `SkillGraphStore.ScheduleDecay`; marker `EntityManager.SkillDecaySweep` |
 | Skill solver | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphSolver.cs` | `Step`, once per `SkillSolverInterval` per colony, scratch buffers only; marker `SkillGraphSolver.Step` |
 | Colony fields | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | `Mark`, `MarkPair`, `FieldAt`, `SampleDirection`, decay and shift jobs |
-| Points of interest | `Assets/Scripts/EntitySystem/AI/Colony/ColonyPoiBoard.cs` | `Offer`, `TryPickBest` |
+| POI, tasks | `Assets/Scripts/EntitySystem/AI/Colony/ColonyPoiBoard.cs`, `ColonyTaskBoard.cs` | `Offer`, `TryPickBest`; `TryPost`, `TryPickNearest`, `Complete`; `EntityModel.ComputeTask` |
 | Speech | `Assets/Scripts/EntitySystem/AI/Speech/SpeechBus.cs` | `Emit`, `TryStartCooldown`, `InboxAt`, `Flush`, `ApplyArm`, `RecordListen`, `SpeechDeliverJob` |
 | Speech tables | `Assets/Scripts/EntitySystem/AI/Speech/ColonySpeechTables.cs` | `RecordEmission`, `RecordListen` |
 | Behaviour descriptor log | `Assets/Scripts/EntitySystem/AI/Debug/BehaviourDescriptorLog.cs` | `Note*` (null-checked, off by default) |

@@ -554,6 +554,8 @@ public class PlayerLineageTests
         public bool LastSprint;
         public int Courts;
         public int Deposits;
+        public int Marks;
+        public byte MarkedKind;
         public int DepositedObject;
         public long PlacedCell;
         public int PlacedObject;
@@ -570,6 +572,7 @@ public class PlayerLineageTests
         public bool RequestPlace(long cell, int objectId, byte level) { PlacedCell = cell; PlacedObject = objectId; return true; }
         public bool RequestPickUp(long cell, byte level) { PickedCell = cell; return true; }
         public bool RequestCourt() { Courts++; return true; }
+        public bool RequestMark(byte kind) { Marks++; MarkedKind = kind; return true; }
         public bool RequestDeposit(int objectId) { Deposits++; DepositedObject = objectId; return true; }
     }
 
@@ -644,6 +647,10 @@ public class PlayerLineageTests
         executor.Execute(in deposit, 0f, 0.1f, 0.1f, body);
         Assert.AreEqual(1, body.Deposits);
         Assert.AreEqual(7, body.DepositedObject);
+        var mark = new CreatureDecision { Act = CreatureAct.Mark, Kind = (byte)TaskKind.BringFood };
+        executor.Execute(in mark, 0f, 0.1f, 0.1f, body);
+        Assert.AreEqual(1, body.Marks);
+        Assert.AreEqual((byte)TaskKind.BringFood, body.MarkedKind);
         Assert.AreEqual(1, body.Courts);
         Assert.AreEqual(9L, body.PlacedCell);
         Assert.AreEqual(4, body.PlacedObject);

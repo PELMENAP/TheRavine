@@ -65,6 +65,14 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
   `CasteModifiers.Fear` (`predatorFearMul`) scales outnumbered, startle and foreign-harm stress; `CasteModifiers.HuntBias` (`predatorHuntBias`) biases the `Hunt` plan.
 - `NestState` (`Assets/Scripts/EntitySystem/AI/Nest/NestState.cs`): channel fields in `NativeArray`, read through `ColonyFieldView`.
 - Channels (`ColonyChannel`): `Food`, `Danger`, `Trail`, `KinDeath`, `Explored`, `Sickness`, `Territory`.
+- `ColonyTaskBoard` (`ColonyState.Tasks`, `Assets/Scripts/EntitySystem/AI/Colony/ColonyTaskBoard.cs`): fixed-capacity shared task marks, ephemeral (never saved, cleared on `Relocate`).
+  A task is a position, a `TaskKind` (`BringFuel`, `BringFood`), a remaining budget of completions and an expiry on `SimulationClock`; rules `task*` in `SimulationRules.Colony.cs`.
+  One posting rule for everyone, `ColonyTaskBoard.TryPost`: civil colony, position inside its nest, per-poster cooldown `taskPostCooldown`.
+  An agent posts in `SignalCommand.BeginMark` through `EntityModel.PostTask`, kind from `NeedKind` (cold hearth or low storage); a player body through `RequestMark`.
+  A mark merges within `taskMergeRadius` of the same kind; a full board drops the task that expires first; no priority, owner or order.
+  `Complete` pays `taskReward` to the brain of an agent finishing the matching deed (`PutCommand`) within `taskRadius`, once per completion.
+  It lowers the budget; a player fuel deposit lowers it too.
+  The board creates and pays no energy.
 - `ColonyPoiBoard`: shared points of interest; `Offer` merges, `ReportEmpty` lowers `EnergyEma` of a point within the merge radius and never creates one.
   `ColonyStats`: counters per colony.
   `EnergyLedger`: energy flows of the world.

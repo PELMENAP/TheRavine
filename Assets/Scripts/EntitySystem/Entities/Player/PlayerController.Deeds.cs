@@ -11,6 +11,8 @@ namespace TheRavine.EntityControl
     {
         private RateBudget depositBudget;
         [SerializeField] private float depositRate = 2f, depositBurst = 4f;
+        private RateBudget markBudget;
+        [SerializeField] private float markRate = 1f, markBurst = 2f;
 
         private bool TryConsumeDeposit()
         {
@@ -18,6 +20,21 @@ namespace TheRavine.EntityControl
 
             refusedEdits++;
             return false;
+        }
+
+        private bool TryConsumeMark()
+        {
+            if (markBudget.TryConsume(Time.unscaledTimeAsDouble, markRate, markBurst)) return true;
+
+            refusedEdits++;
+            return false;
+        }
+
+        public bool RequestMark(byte kind)
+        {
+            if (!IsSpawned || !IsOwner) return false;
+            MarkRequestServerRpc(kind);
+            return true;
         }
 
         public bool RequestDeposit(int objectId)
@@ -55,6 +72,29 @@ namespace TheRavine.EntityControl
             if (result == FuelDepositResult.Ok) skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
             else refusedEdits++;
             return result;
+        }
+
+        [ServerRpc]
+        private void MarkRequestServerRpc(byte kind)
+        {
+            bool ok = false;
+            if (ColonyTaskBoard.IsKind(kind) && ProfileAuthorityReady && TryConsumeMark()) ok = TryMarkTask((TaskKind)kind);
+            MarkResultClientRpc(kind, ok, OwnerTarget());
+        }
+
+        private bool TryMarkTask(TaskKind kind)
+        {
+            if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value) return false;
+            Vector3 self = transform.position;
+            bool ok = player.Body != null && player.Body.TryPostTask(kind, new float2(self.x, self.z), SimulationClock.TimeD, in SimulationRules.Frame);
+            if (!ok) refusedEdits++;
+            return ok;
+        }
+
+        [ClientRpc]
+        private void MarkResultClientRpc(byte kind, bool ok, ClientRpcParams rpcParams = default)
+        {
+            entityEventBus?.Invoke(playerEntity, new MarkResultEvent { Kind = kind, Ok = ok });
         }
 
         [ClientRpc]

@@ -46,6 +46,7 @@ public class SignalCommand : EntityCommand
         if (colony != null && !colony.IsWild && model.Points.TryGetNear(in pos, r.RememberPointMinSpacing, out var point))
             colony.Pois.Offer(point.Position, point.EnergyEma * model.CasteMods.PoiWeight, 0f);
         if (added) colony?.Stats.RecordInteraction(ColonyStats.Interaction.Marked);
+        model.PostTask();
         return added && model.CachedFoodValid ? Complete(r.RememberFoodReward) : Complete();
     }
 

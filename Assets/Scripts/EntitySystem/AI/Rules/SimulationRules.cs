@@ -178,6 +178,15 @@ public sealed partial class SimulationRules : ScriptableObject
         warmthDrawFraction = warmthDrawFraction >= 0f ? math.min(warmthDrawFraction, 1f) : 0f;
         if (!(warmthCellSize > 0f)) warmthCellSize = 1f;
         if (warmthBuckets < 1) warmthBuckets = 1;
+        if (taskCapacity < 1) taskCapacity = 1;
+        if (!(taskExpirySeconds > 0f)) taskExpirySeconds = 1f;
+        if (!(taskMergeRadius >= 0f)) taskMergeRadius = 0f;
+        if (!(taskRadius >= 0f)) taskRadius = 0f;
+        if (!(taskBudget > 0f)) taskBudget = 1f;
+        if (!(taskReward >= 0f)) taskReward = 0f;
+        if (!(taskPostCooldown >= 0f)) taskPostCooldown = 0f;
+        if (!(taskWarmthLow > 0f)) taskWarmthLow = 1f;
+        if (!(taskStorageLow > 0f)) taskStorageLow = 1f;
         if (!(warmthDecayPerSecond >= 0f)) warmthDecayPerSecond = 0f;
         if (!(simulationLogIntervalSeconds >= 1f)) simulationLogIntervalSeconds = 1f;
         if (!(ltcTauMin > 0f)) ltcTauMin = DelayedPerceptron.TauEpsilon;

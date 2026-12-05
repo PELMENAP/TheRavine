@@ -28,7 +28,9 @@ namespace TheRavine.EntityControl
             if (ledger != null && !ledger.TryDebit(info.InventoryItemInfo, 1)) return FuelDepositResult.NoStock;
 
             heat = CreatureCore.DepositFuel(warmth, energy, colony.Stats, position, 1, in r);
-            return heat > 0f ? FuelDepositResult.Ok : FuelDepositResult.NotReady;
+            if (!(heat > 0f)) return FuelDepositResult.NotReady;
+            colony.Tasks.Complete(TaskKind.BringFuel, position, SimulationClock.TimeD, in r);
+            return FuelDepositResult.Ok;
         }
     }
 }

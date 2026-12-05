@@ -11,6 +11,7 @@ public struct PlaceEvent : IGameEvent { public long Position; public byte Level;
 public struct PickUpResultEvent : IGameEvent { public long Position; public byte Level; public int PrefabId; public int Amount; public bool Ok; }
 public struct PlaceResultEvent : IGameEvent { public long Position; public byte Level; public bool Ok; public byte Edit; public byte Placement; }
 public struct DepositResultEvent : IGameEvent { public int ObjectId; public byte Result; }
+public struct MarkResultEvent : IGameEvent { public byte Kind; public bool Ok; }
 public struct AimAddition : IGameEvent { public Vector2 Position; }
 public struct CameraPlace : IGameEvent { public float scale; public float yaw; public float pitch; }
 public struct ViewClick : IGameEvent { }

@@ -46,8 +46,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
   `TakeCommand` and `PutCommand` from the direction and the carried load.
 - `ObjectSensor` finds portable fuel: `IsFuel(info)` tests an item kind, `IsFuel(info, inst)` adds the instance checks.
   Harvest approaches and uses `WorldEdits` to pick it up, then deposits it in the nest as heat.
-  Heat comes from `CreatureCore.ReleaseFuel` (field, `FuelHeat` and `WarmthEmit` flows) and `CreatureCore.DepositFuel` (plus colony interactions).
-  `EntityModel` and `PlayerFuelDeposit` call them.
+  Heat comes from `CreatureCore.ReleaseFuel` and `DepositFuel` (field, ledger flows, colony interactions), called by `EntityModel` and `PlayerFuelDeposit`.
 - `CreatureCore`: metabolism, vitals and virology step shared by agents and the player.
   `StepWarmth` reads and writes the `WarmthField` around `Metabolize`; `AtNest` is the nest test with exit hysteresis.
 - `EntityTuning`: per-agent multipliers by `Caste` (`Worker`, `Soldier`, `Scout`, `Nurse`) and for predators; `CasteModifiers.Range` scales the radius of `Frontier` and `Levy` directions.
@@ -60,7 +59,8 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
   Subsets: Survive `Idle MoveTo Eat Rest`; Hunt `Idle MoveTo Attack Signal`; Forage `MoveTo Eat Signal Take Put`; Social `Idle MoveTo Reproduce Signal Give`.
 - Directions (`DirectionKind`, 14 kinds): `Food`, `NestFood`, `OwnPoi`, `ColonyPoi`, `Frontier`, `Migration`, `Flock`, `Levy`, `Nest`, `Escape`, `Kin`, `Danger`, `Object`, `Task`.
   Every executor outputs a direction choice and an offset; the available kinds are a `ushort` mask (`EntityModel.ComputeDirections`), narrowed per plan by `PlanCatalog.DirectionMask`.
-  `Task` is reserved for the colony task board and is never set yet; with `maskTaskSignal` its bit is cleared from the mask after `ComputeDirections` (`EntityModel.Cycle.cs`).
+  `Task` points at the nearest live task of the colony board (`EntityModel.ComputeTask`, `docs/map/ai-colony.md`) and feeds `TaskDir`, `TaskProximity`, `TaskReward`, `TaskKind` of the vectorizer.
+  With `maskTaskSignal` its bit is cleared from the mask after `ComputeDirections` (`EntityModel.Cycle.cs`).
 - Exec aux layout per goal: Hunt and Social keep heading, curvature, style, tempo and speech first, then the direction block, then the offset,
   then the speech-context decode bits (`SharedHierarchicalBrain.DirectionAux`, `DirOffsetAux`, `ExecAux`).
 - Genetic predisposition: `GeneticParameters.Predisposition0..2` (`SimulationRules.PredispositionSize`, range [-1, 1]) are phenotypic genes:

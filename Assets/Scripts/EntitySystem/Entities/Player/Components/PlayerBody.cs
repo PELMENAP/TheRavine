@@ -15,6 +15,7 @@ namespace TheRavine.EntityControl
         private EntityTuning baseTuning;
         private NestResidence residence;
         private double courtUntil;
+        private double nextTaskPost;
         private Vector3 position;
 
         public FitnessComponent Fitness { get; private set; } = new();
@@ -64,6 +65,7 @@ namespace TheRavine.EntityControl
             residence.Reset();
             AtNest = false;
             courtUntil = 0d;
+            nextTaskPost = 0d;
             Fitness = new FitnessComponent();
         }
 
@@ -111,6 +113,9 @@ namespace TheRavine.EntityControl
 
         public float EatYield(FoodKind kind, in SimulationRules.RulesFrame r)
             => CreatureCore.EatYield(in genes, kind, Senescence, in r);
+
+        public bool TryPostTask(TaskKind kind, float2 position, double now, in SimulationRules.RulesFrame r)
+            => IsAvailable && ColonyTaskBoard.TryPost(Colony, kind, position, ref nextTaskPost, now, in r);
 
         public void NoteCourt(double now, in SimulationRules.RulesFrame r) => courtUntil = now + r.CourtHoldSeconds;
 
