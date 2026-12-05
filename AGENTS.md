@@ -35,7 +35,7 @@ Read only what the task touches. The Philosophy and Project constraints sections
 - Never commit ideas, backlogs, proposals, known defects, open problems or vulnerabilities (no idea files, TODO lists, DEFERRED sections, audit findings). Keep them in the chat report or outside git.
 
 ## Language
-Task prompts and instructions are in English. The explanation to the user after the work is in Russian.
+Task prompts and instructions are in English. The final explanation to the user is in Russian, without introductions or closing phrases.
 
 ## Philosophy
 - The player is one of the creatures: a rule that works for the player works for all creatures, and vice versa. No hidden advantages or special paths for the player.
@@ -74,7 +74,6 @@ If a task item contradicts the philosophy, do not perform it: describe the confl
 - Do not claim something is "verified" if the verification was not performed.
 
 ## Response format
-The final explanation to the user is in Russian. No introductions and no closing phrases.
 1. For each item: what was changed (files), what was verified, what was not verified.
 2. Expected effect of each item — one line.
 3. Push to the session's branch: `git push -u origin <branch>`. On a network error, retry with waits of 2, 4, 8, 16 seconds.
