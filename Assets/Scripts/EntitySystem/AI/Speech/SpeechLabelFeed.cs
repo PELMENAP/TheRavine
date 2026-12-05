@@ -193,7 +193,8 @@ public sealed class SpeechLabelFeed : MonoBehaviour
 
     private static long StateKey(int colony, in Utterance u, int len)
     {
-        long key = (u.Tokens & ((1 << (len * SimulationRules.SpeechTokenBits)) - 1)) | ((long)len << 16);
+        uint tokenMask = (1u << (len * SimulationRules.SpeechTokenBits)) - 1u;
+        long key = (u.Tokens & tokenMask) | ((long)len << 16);
         for (int s = 0; s < len; s++)
             key |= (long)SpeechMetrics.Meaning(colony, u.Token(s)) << (MeaningKeyShift + s * MeaningKeyBits);
         return key;
