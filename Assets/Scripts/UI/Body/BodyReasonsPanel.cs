@@ -237,11 +237,12 @@ public sealed class BodyReasonsPanel : MonoBehaviour
         for (int i = 0; i < _reading.Count; i++)
         {
             ref readonly Reason reason = ref _reading.Rows[i];
+            if (!BodyReasonsView.HasRow(reason.Kind)) continue;
             int index = (int)reason.Kind;
             _rows[index].Bind(in reason);
             _seen[index] = true;
         }
-        for (int i = 0; i < _rows.Length; i++) _rows[i].Show(_seen[i]);
+        for (int i = 0; i < _rows.Length; i++) _rows[i]?.Show(_seen[i]);
 
         if (_reading.CourtResult != _requestCode)
         {

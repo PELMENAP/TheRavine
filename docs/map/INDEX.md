@@ -115,12 +115,12 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Terminal/Rive/Core` | 9 | 2171 |
 | `Assets/Scripts/Test` | 5 | 781 |
 | `Assets/Scripts/UI` | 2 | 171 |
-| `Assets/Scripts/UI/Body` | 3 | 542 |
+| `Assets/Scripts/UI/Body` | 3 | 545 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
 | `Assets/Scripts/UI/Inventory` | 9 | 1503 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 118 | 24381 |
+| `Assets/Tests/EditMode` | 118 | 24391 |
 
 ## Assemblies
 

@@ -39,6 +39,8 @@ public static class BodyReasonsView
         _ => ReasonQuantity.Flag,
     };
 
+    public static bool HasRow(ReasonKind kind) => kind != ReasonKind.WarmthHere;
+
     public static bool IsCondition(ReasonKind kind) => kind >= ReasonKind.Hunger;
 
     public static bool Refused(in Reason reason) => IsCondition(reason.Kind) && !reason.Met;

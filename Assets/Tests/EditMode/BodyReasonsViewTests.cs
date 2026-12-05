@@ -108,6 +108,16 @@ public class BodyReasonsViewTests
     }
 
     [Test]
+    public void EveryReasonHasARowExceptWarmthWhichIsAVitalsLine()
+    {
+        for (int i = 0; i < CreatureReasons.Capacity; i++)
+        {
+            var kind = (ReasonKind)i;
+            Assert.AreEqual(kind != ReasonKind.WarmthHere, BodyReasonsView.HasRow(kind), kind.ToString());
+        }
+    }
+
+    [Test]
     public void OnlyAnUnmetConditionIsRefusedAndOnlyConditionsShowAState()
     {
         for (int i = 0; i < CreatureReasons.Capacity; i++)
