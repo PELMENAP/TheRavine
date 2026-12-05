@@ -18,9 +18,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 678 |
-| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 649 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 637 |
+| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 656 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 635 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 632 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 621 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 548 |
@@ -656,7 +656,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
-- 12–649 class PlayerLineageTests
+- 12–656 class PlayerLineageTests
   - 16 SetUp
   - 23 TearDown
   - 26 SetRule
@@ -684,40 +684,23 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 427 ProfileKeepsTheBodyAndReadsOlderVersions
   - 471 ProfileRefusesMalformedBodies
   - 525 SharedCreatureRulesAllocateNothing
-  - 584 HumanMindTurnsControllerInputIntoADecision
-  - 600 ScriptedMindReplaysItsScriptAndThenIdles
-  - 616 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
+  - 587 HumanMindTurnsControllerInputIntoADecision
+  - 603 ScriptedMindReplaysItsScriptAndThenIdles
+  - 619 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
   - 32–56 class Fake
     - 51 Fake
-  - 549–571 class Recorder
-    - 560 SendMove
-    - 568 RequestPlace
-    - 569 RequestPickUp
-    - 570 RequestCourt
-  - 573–582 class FakeController
-    - 577 GetMove
-    - 578 GetAim
-    - 579 MeetEnds
-    - 580 EnableView
-    - 581 DisableView
-
-## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
-
-- 11–637 class EntityModel
-  - 24 IsAliveForTick
-  - 27 SubmitDecision
-  - 34 BeginCycle
-  - 51 ContinueCycle
-  - 63 NoisyDirection
-  - 70 UpdateDormancy
-  - 87 RunCycleHead
-  - 172 RunCycleTail
-  - 522 ComputePlanHints
-  - 573 EndCycle
-  - 594 NotifyView
-  - 596 StartDecision
-  - 613 ComputeDangerLevel
-  - 626 ComputeBreedReadiness
+  - 549–574 class Recorder
+    - 562 SendMove
+    - 570 RequestPlace
+    - 571 RequestPickUp
+    - 572 RequestCourt
+    - 573 RequestDeposit
+  - 576–585 class FakeController
+    - 580 GetMove
+    - 581 GetAim
+    - 582 MeetEnds
+    - 583 EnableView
+    - 584 DisableView
 
 ## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
 
@@ -755,6 +738,24 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 587 TouchWindow
   - 594 Finish
   - 617 Dispose
+
+## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
+
+- 11–632 class EntityModel
+  - 24 IsAliveForTick
+  - 27 SubmitDecision
+  - 34 BeginCycle
+  - 51 ContinueCycle
+  - 63 NoisyDirection
+  - 70 UpdateDormancy
+  - 87 RunCycleHead
+  - 172 RunCycleTail
+  - 517 ComputePlanHints
+  - 568 EndCycle
+  - 589 NotifyView
+  - 591 StartDecision
+  - 608 ComputeDangerLevel
+  - 621 ComputeBreedReadiness
 
 ## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
 

@@ -1,0 +1,192 @@
+using System.Reflection;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEngine;
+
+using TheRavine.EntityControl;
+using TheRavine.Generator;
+
+public class FuelDepositTests
+{
+    private SimulationRules _rules;
+    private ColonyRegistry _registry;
+    private ObjectInfo _fuel;
+    private ObjectInfo _food;
+    private ObjectInfo _unplaceable;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _rules = TestRules.Bind();
+        SimulationClock.Reset();
+        _registry = new ColonyRegistry();
+        _fuel = MakeInfo(1, "log", true, false);
+        _food = MakeInfo(2, "berry", true, true);
+        _unplaceable = MakeInfo(3, "rock", false, false);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        _registry.Dispose();
+        Object.DestroyImmediate(_fuel.InventoryItemInfo);
+        Object.DestroyImmediate(_fuel);
+        Object.DestroyImmediate(_food.InventoryItemInfo);
+        Object.DestroyImmediate(_food);
+        Object.DestroyImmediate(_unplaceable);
+        TestRules.Release(_rules);
+    }
+
+    private static ObjectInfo MakeInfo(ushort id, string name, bool pickable, bool food)
+    {
+        var info = ScriptableObject.CreateInstance<ObjectInfo>();
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        typeof(ObjectInfo).GetField("id", flags).SetValue(info, id);
+        typeof(ObjectInfo).GetField("isFood", flags).SetValue(info, food);
+        if (!pickable) return info;
+        var item = ScriptableObject.CreateInstance<InventoryItemInfo>();
+        typeof(InventoryItemInfo).GetField("_isPlaceable", flags).SetValue(item, true);
+        typeof(InventoryItemInfo).GetField("_id", flags).SetValue(item, name);
+        typeof(ObjectInfo).GetField("inventoryItemInfo", flags).SetValue(info, item);
+        typeof(ObjectInfo).GetField("instanceType", flags).SetValue(info, InstanceType.Interactable);
+        typeof(ObjectInfo).GetField("objectCanBurn", flags).SetValue(info, true);
+        return info;
+    }
+
+    private static PlayerBody NewBody(ColonyState colony, out MortalityComponent mortality)
+    {
+        var stats = new StatsComponent();
+        stats.FillComponent(100f, 100f);
+        mortality = new MortalityComponent(stats);
+        var body = new PlayerBody();
+        var genes = GeneticParameters.Default;
+        body.Configure(in genes, 0f, 0u, stats, mortality, null, SimulationRules.Active);
+        body.SetColony(colony);
+        return body;
+    }
+
+    private static PlayerItemLedger Stock(ObjectInfo info, int count)
+    {
+        var ledger = new PlayerItemLedger();
+        ledger.Credit(info.InventoryItemInfo, count);
+        return ledger;
+    }
+
+    [Test]
+    public void FuelPredicateOfAnInfoAloneIsTheOneTheInstanceCheckBuildsOn()
+    {
+        var inst = new ObjectInstInfo(default, 1, 3);
+        Assert.IsTrue(ObjectSensor.IsFuel(_fuel));
+        Assert.IsTrue(ObjectSensor.IsFuel(_fuel, in inst));
+        Assert.IsFalse(ObjectSensor.IsFuel(_food));
+        Assert.IsFalse(ObjectSensor.IsFuel(_unplaceable));
+        Assert.IsFalse(ObjectSensor.IsFuel(null));
+        var empty = new ObjectInstInfo(default, 1, 0);
+        Assert.IsFalse(ObjectSensor.IsFuel(_fuel, in empty));
+    }
+
+    [Test]
+    public void PlayerDepositMakesTheSameHeatAndFlowsAsTheAgentFunction()
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        var agentColony = _registry.Add(new float2(0f, 0f), null, 8);
+        var bodyColony = _registry.Add(new float2(5000f, 0f), null, 8);
+        float2 agentAt = agentColony.Nest.Position + new float2(1f, 2f);
+        float2 bodyAt = bodyColony.Nest.Position + new float2(1f, 2f);
+
+        var agentField = new WarmthField(4f, 64);
+        var agentEnergy = new EnergyLedger();
+        float agentHeat = CreatureCore.DepositFuel(agentField, agentEnergy, agentColony.Stats, agentAt, 1, in r);
+
+        var bodyField = new WarmthField(4f, 64);
+        var bodyEnergy = new EnergyLedger();
+        var body = NewBody(bodyColony, out _);
+        var stock = Stock(_fuel, 3);
+        var result = PlayerFuelDeposit.Try(body, bodyAt, _fuel, stock, bodyField, bodyEnergy, in r, out float bodyHeat);
+
+        Assert.AreEqual(FuelDepositResult.Ok, result);
+        Assert.Greater(agentHeat, 0f);
+        Assert.AreEqual(agentHeat, bodyHeat);
+        Assert.AreEqual(r.ObjectFuelHeatPerUnit, bodyHeat, 1e-5f);
+        Assert.AreEqual(agentField.Read(agentField.Index(agentAt)), bodyField.Read(bodyField.Index(bodyAt)));
+        Assert.AreEqual(agentField.Total, bodyField.Total);
+        Assert.AreEqual(agentEnergy.Flows.FuelHeat, bodyEnergy.Flows.FuelHeat);
+        Assert.AreEqual(agentEnergy.Flows.WarmthEmit, bodyEnergy.Flows.WarmthEmit);
+        Assert.AreEqual(bodyHeat, bodyEnergy.Flows.FuelHeat);
+        Assert.AreEqual(agentColony.Stats.Interactions[(int)ColonyStats.Interaction.ObjectsPlaced], bodyColony.Stats.Interactions[(int)ColonyStats.Interaction.ObjectsPlaced]);
+        Assert.AreEqual(agentColony.Stats.Interactions[(int)ColonyStats.Interaction.ObjectDeliveryEnergy], bodyColony.Stats.Interactions[(int)ColonyStats.Interaction.ObjectDeliveryEnergy]);
+        Assert.AreEqual(1d, bodyColony.Stats.Interactions[(int)ColonyStats.Interaction.ObjectsPlaced]);
+        Assert.AreEqual(2, stock.Count(_fuel.InventoryItemInfo), "one item debited");
+    }
+
+    [Test]
+    public void HostWithoutALedgerDepositsWithoutAStockCheck()
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        var colony = _registry.Add(new float2(0f, 0f), null, 8);
+        var field = new WarmthField(4f, 64);
+        var result = PlayerFuelDeposit.Try(NewBody(colony, out _), colony.Nest.Position, _fuel, null, field, new EnergyLedger(), in r, out float heat);
+        Assert.AreEqual(FuelDepositResult.Ok, result);
+        Assert.Greater(heat, 0f);
+    }
+
+    [Test]
+    public void RefusedDepositsChangeNothing()
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        var civil = _registry.Add(new float2(0f, 0f), null, 8);
+        var wild = _registry.Add(new float2(5000f, 0f), null, 8, true);
+        float2 home = civil.Nest.Position;
+        float2 away = home + new float2(civil.Nest.Radius * 10f, 0f);
+
+        var field = new WarmthField(4f, 64);
+        var energy = new EnergyLedger();
+        var stock = Stock(_fuel, 2);
+        var dead = NewBody(civil, out var deadMortality);
+        deadMortality.NoteHarm(DeathCause.Age, 0f);
+        dead.Stats.Hp = 0f;
+
+        var cases = new (string name, FuelDepositResult expected, PlayerBody body, float2 at, ObjectInfo info, PlayerItemLedger ledger, WarmthField warmth)[]
+        {
+            ("no body", FuelDepositResult.Dead, null, home, _fuel, stock, field),
+            ("dead", FuelDepositResult.Dead, dead, home, _fuel, stock, field),
+            ("no colony", FuelDepositResult.NoColony, NewBody(null, out _), home, _fuel, stock, field),
+            ("wild colony", FuelDepositResult.NoColony, NewBody(wild, out _), wild.Nest.Position, _fuel, stock, field),
+            ("not at nest", FuelDepositResult.NotAtNest, NewBody(civil, out _), away, _fuel, stock, field),
+            ("food", FuelDepositResult.NotFuel, NewBody(civil, out _), home, _food, stock, field),
+            ("not placeable", FuelDepositResult.NotFuel, NewBody(civil, out _), home, _unplaceable, stock, field),
+            ("unknown item", FuelDepositResult.NotFuel, NewBody(civil, out _), home, null, stock, field),
+            ("no field", FuelDepositResult.NotReady, NewBody(civil, out _), home, _fuel, stock, null),
+            ("no stock", FuelDepositResult.NoStock, NewBody(civil, out _), home, _fuel, new PlayerItemLedger(), field),
+        };
+
+        foreach (var c in cases)
+        {
+            var result = PlayerFuelDeposit.Try(c.body, c.at, c.info, c.ledger, c.warmth, energy, in r, out float heat);
+            Assert.AreEqual(c.expected, result, c.name);
+            Assert.AreEqual(0f, heat, c.name);
+        }
+
+        Assert.AreEqual(0f, field.Total);
+        Assert.AreEqual(0f, energy.Flows.FuelHeat);
+        Assert.AreEqual(0f, energy.Flows.WarmthEmit);
+        Assert.AreEqual(2, stock.Count(_fuel.InventoryItemInfo));
+        Assert.AreEqual(0d, civil.Stats.Interactions[(int)ColonyStats.Interaction.ObjectsPlaced]);
+        Assert.AreEqual(0d, civil.Stats.Interactions[(int)ColonyStats.Interaction.ObjectDeliveryEnergy]);
+    }
+
+    [Test]
+    public void DepositAllocatesNothing()
+    {
+        var colony = _registry.Add(new float2(0f, 0f), null, 8);
+        var field = new WarmthField(4f, 64);
+        var energy = new EnergyLedger();
+        var body = NewBody(colony, out _);
+        float2 at = colony.Nest.Position;
+        AllocationAssert.Zero(() =>
+        {
+            PlayerFuelDeposit.Try(body, at, _fuel, null, field, energy, in SimulationRules.Frame, out _);
+            PlayerFuelDeposit.Try(body, at + new float2(1000f, 0f), _fuel, null, field, energy, in SimulationRules.Frame, out _);
+        }, 64, "PlayerFuelDeposit.Try");
+    }
+}

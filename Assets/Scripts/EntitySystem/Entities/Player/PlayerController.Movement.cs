@@ -135,6 +135,7 @@ namespace TheRavine.EntityControl
             humanMind ??= new HumanMind(currentController, ViewOrientation.ToWorld, IsSprintHeld);
             humanMind.Bind(currentController);
             if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Court);
+            if (Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame) QueueDeposit();
 
             Vector3 position = transform.position;
             var senses = new CreatureSenses

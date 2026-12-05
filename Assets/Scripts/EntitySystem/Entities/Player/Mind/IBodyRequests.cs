@@ -8,5 +8,6 @@ namespace TheRavine.EntityControl
         bool RequestPlace(long cell, int objectId, byte level);
         bool RequestPickUp(long cell, byte level);
         bool RequestCourt();
+        bool RequestDeposit(int objectId);
     }
 }

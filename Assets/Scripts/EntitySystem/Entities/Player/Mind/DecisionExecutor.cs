@@ -26,6 +26,7 @@ namespace TheRavine.EntityControl
                 case CreatureAct.Place: body.RequestPlace(decision.Target, decision.ObjectId, decision.Level); break;
                 case CreatureAct.PickUp: body.RequestPickUp(decision.Target, decision.Level); break;
                 case CreatureAct.Court: body.RequestCourt(); break;
+                case CreatureAct.Deposit: body.RequestDeposit(decision.ObjectId); break;
             }
         }
     }

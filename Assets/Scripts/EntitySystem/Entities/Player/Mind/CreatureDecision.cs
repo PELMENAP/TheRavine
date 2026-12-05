@@ -8,6 +8,7 @@ namespace TheRavine.EntityControl
         Place,
         PickUp,
         Court,
+        Deposit,
     }
 
     public struct CreatureDecision

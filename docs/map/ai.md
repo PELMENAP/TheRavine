@@ -44,8 +44,12 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
   `SignalCommand` from the goal of the decision;
   `GiveCommand` from the receiver;
   `TakeCommand` and `PutCommand` from the direction and the carried load.
-- `ObjectSensor` finds portable fuel. Harvest approaches and uses `WorldEdits` to pick it up, then deposits it in the nest as heat.
+- `ObjectSensor` finds portable fuel: `IsFuel(info)` tests an item kind, `IsFuel(info, inst)` adds the instance checks.
+  Harvest approaches and uses `WorldEdits` to pick it up, then deposits it in the nest as heat.
+  Heat comes from `CreatureCore.ReleaseFuel` (field, `FuelHeat` and `WarmthEmit` flows) and `CreatureCore.DepositFuel` (plus colony interactions).
+  `EntityModel` and `PlayerFuelDeposit` call them.
 - `CreatureCore`: metabolism, vitals and virology step shared by agents and the player.
+  `StepWarmth` reads and writes the `WarmthField` around `Metabolize`; `AtNest` is the nest test with exit hysteresis.
 - `EntityTuning`: per-agent multipliers by `Caste` (`Worker`, `Soldier`, `Scout`, `Nurse`) and for predators; `CasteModifiers.Range` scales the radius of `Frontier` and `Levy` directions.
 - View side: `EntityViewModel`, `EntityView` in the same folder.
 

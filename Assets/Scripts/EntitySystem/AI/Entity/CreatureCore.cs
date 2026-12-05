@@ -179,6 +179,46 @@ public static class CreatureCore
         => Metabolize(stats, mortality, dt, movementEnergy, metabolismMultiplier, basalMul, in r,
             0f, out metabolismCredit, out _, out _, out _, out _, out _, out _);
 
+    public static float ReleaseFuel(WarmthField warmth, EnergyLedger ledger, float2 position, int amount, in SimulationRules.RulesFrame r)
+    {
+        float heat = amount * r.ObjectFuelHeatPerUnit;
+        if (warmth == null || !(heat > 0f) || !math.isfinite(heat)) return 0f;
+        warmth.Add(warmth.Index(position), heat);
+        if (ledger != null)
+        {
+            ledger.Flows.FuelHeat += heat;
+            ledger.Flows.WarmthEmit += heat;
+        }
+        return heat;
+    }
+
+    public static float DepositFuel(WarmthField warmth, EnergyLedger ledger, ColonyStats stats, float2 position, int amount, in SimulationRules.RulesFrame r)
+    {
+        float heat = ReleaseFuel(warmth, ledger, position, amount, in r);
+        if (heat > 0f && stats != null)
+        {
+            stats.RecordInteraction(ColonyStats.Interaction.ObjectsPlaced);
+            stats.RecordInteraction(ColonyStats.Interaction.ObjectDeliveryEnergy, heat);
+        }
+        return heat;
+    }
+
+    public static bool AtNest(NestState nest, float2 p, bool wasAtNest, in SimulationRules.RulesFrame r)
+        => nest != null && nest.Contains(p, wasAtNest ? nest.Radius * math.max(r.NestExitRadiusMul, 1f) : nest.Radius);
+
+    public static void StepWarmth(WarmthField warmth, float2 at, StatsComponent stats, MortalityComponent mortality, float dt,
+        float movementEnergy, float metabolismMultiplier, float basalMul, in SimulationRules.RulesFrame r,
+        out float metabolismCredit, out float basalSpent, out float moveSpent, out float starvationReturned,
+        out float clampGain, out float warmthDrawn, out float warmthEmitted)
+    {
+        bool warm = warmth != null && (r.WarmthDrawFraction > 0f || r.BasalEmitFraction > 0f);
+        int cell = warm ? warmth.Index(at) : 0;
+        float here = warm ? warmth.Read(cell) : 0f;
+        Metabolize(stats, mortality, dt, movementEnergy, metabolismMultiplier, basalMul, in r, here,
+            out metabolismCredit, out basalSpent, out moveSpent, out starvationReturned, out clampGain, out warmthDrawn, out warmthEmitted);
+        if (warm) warmth.Add(cell, warmthEmitted - warmthDrawn);
+    }
+
     public static void Metabolize(StatsComponent stats, MortalityComponent mortality, float dt, float movementEnergy,
         float metabolismMultiplier, float basalMul, in SimulationRules.RulesFrame r, float warmthAvailable,
         out float metabolismCredit, out float basalSpent, out float moveSpent, out float starvationReturned,

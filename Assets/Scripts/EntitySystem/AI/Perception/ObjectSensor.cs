@@ -40,11 +40,13 @@ public static class ObjectSensor
         return found;
     }
 
-    public static bool IsFuel(ObjectInfo info, in ObjectInstInfo item)
+    public static bool IsFuel(ObjectInfo info)
         => info != null && info.ObjectCanBurn && !info.IsFood && !info.HasLifecycle
         && info.InstanceType == InstanceType.Interactable && info.InventoryItemInfo != null
         && info.InventoryItemInfo.isPlaceable && info.PlacementKind == PlacementKind.Surface2D
-        && item.Amount > 0 && item.Levels == 1 && item.SecondaryCount == 0
         && (info.AdditionalOccupiedCells == null || info.AdditionalOccupiedCells.Length == 0)
         && info.OnPickUpPattern == null;
+
+    public static bool IsFuel(ObjectInfo info, in ObjectInstInfo item)
+        => IsFuel(info) && item.Amount > 0 && item.Levels == 1 && item.SecondaryCount == 0;
 }

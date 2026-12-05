@@ -39,6 +39,7 @@ namespace TheRavine.EntityControl
         public StatsComponent Stats => stats;
         public VirologyComponent Virology => virology;
         public ulong LineageId => virology != null ? virology.EndogenousLineage : 0UL;
+        public bool AtNest { get; private set; }
         public bool IsCourting => SimulationClock.TimeD < courtUntil;
 
         public float SelectionFitness
@@ -61,6 +62,7 @@ namespace TheRavine.EntityControl
             MaxAge = CreatureCore.MaxAge(in genes, rules.BaseMaxAge);
             Senescence = CreatureCore.Senescence(AgeFraction, SimulationRules.Frame);
             residence.Reset();
+            AtNest = false;
             courtUntil = 0d;
             Fitness = new FitnessComponent();
         }
@@ -83,7 +85,14 @@ namespace TheRavine.EntityControl
         public void SetColony(ColonyState colony)
         {
             Colony = colony;
+            AtNest = false;
             residence.Reset();
+        }
+
+        public bool StepAtNest(float2 p, in SimulationRules.RulesFrame r)
+        {
+            AtNest = Colony != null && !Colony.IsWild && CreatureCore.AtNest(Colony.Nest, p, AtNest, in r);
+            return AtNest;
         }
 
         public void RecordStored(float amount) => StoredTotal += math.max(0f, amount);

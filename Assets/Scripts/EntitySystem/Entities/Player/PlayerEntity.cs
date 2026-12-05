@@ -24,6 +24,7 @@ namespace TheRavine.EntityControl
         private readonly PlayerStress stress = new();
         private EntitySpatialGrid grid;
         private ChunkFoodIndex foodIndex;
+        private WarmthField warmth;
         private PlayerBody body;
         private ColonyRegistry colonies;
         private ColonyPopulation population;
@@ -157,11 +158,13 @@ namespace TheRavine.EntityControl
             CreatureCore.StepVirology(virology, stats, mortality, dt, in host);
             ref var mods = ref virology.Modifiers;
 
-            float environmentMul = CreatureCore.EnvironmentDrainMul(0f, night, mods.Fever, winter, in rules);
+            bool atNest = body.StepAtNest(here, in rules);
+            float environmentMul = CreatureCore.EnvironmentDrainMul(0f, night && !atNest, mods.Fever, winter, in rules);
             StepStress(dt, environmentMul, night || winter, in rules);
             float basalMul = environmentMul * CreatureCore.StressDrainMul(stress.Effect, in rules) * immuneUpkeepMul * body.UpkeepMul(in rules);
-            CreatureCore.Metabolize(stats, mortality, dt, 0f, mods.MetabolismMultiplier, basalMul,
-                in rules, out float metabolismCredit);
+            if (warmth == null) ServiceLocator.Services.TryGet(out warmth);
+            CreatureCore.StepWarmth(warmth, here, stats, mortality, dt, 0f, mods.MetabolismMultiplier, basalMul,
+                in rules, out float metabolismCredit, out _, out _, out _, out _, out _, out _);
             virology.CreditDurableEffects(0f, metabolismCredit, stats.MaxEnergy);
             float burn = BurnDamage(dt);
             if (burn > 0f)

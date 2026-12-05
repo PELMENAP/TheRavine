@@ -553,6 +553,8 @@ public class PlayerLineageTests
         public float LastSpeed;
         public bool LastSprint;
         public int Courts;
+        public int Deposits;
+        public int DepositedObject;
         public long PlacedCell;
         public int PlacedObject;
         public long PickedCell;
@@ -568,6 +570,7 @@ public class PlayerLineageTests
         public bool RequestPlace(long cell, int objectId, byte level) { PlacedCell = cell; PlacedObject = objectId; return true; }
         public bool RequestPickUp(long cell, byte level) { PickedCell = cell; return true; }
         public bool RequestCourt() { Courts++; return true; }
+        public bool RequestDeposit(int objectId) { Deposits++; DepositedObject = objectId; return true; }
     }
 
     private sealed class FakeController : IController
@@ -637,6 +640,10 @@ public class PlayerLineageTests
         executor.Execute(in court, 0f, 0.1f, 0.1f, body);
         executor.Execute(in place, 0f, 0.1f, 0.1f, body);
         executor.Execute(in pick, 0f, 0.1f, 0.1f, body);
+        var deposit = new CreatureDecision { Act = CreatureAct.Deposit, ObjectId = 7 };
+        executor.Execute(in deposit, 0f, 0.1f, 0.1f, body);
+        Assert.AreEqual(1, body.Deposits);
+        Assert.AreEqual(7, body.DepositedObject);
         Assert.AreEqual(1, body.Courts);
         Assert.AreEqual(9L, body.PlacedCell);
         Assert.AreEqual(4, body.PlacedObject);
