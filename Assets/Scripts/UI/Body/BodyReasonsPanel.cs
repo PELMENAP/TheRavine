@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -36,6 +37,8 @@ public sealed class BodyReasonsPanel : MonoBehaviour
     private BodyReadStatus _status = (BodyReadStatus)byte.MaxValue;
     private int _requestCode = -1;
     private int _outcomeCode = -1;
+
+    public static event Action Opened;
 
     public bool IsOpen { get; private set; }
 
@@ -91,6 +94,7 @@ public sealed class BodyReasonsPanel : MonoBehaviour
             _input.DisableAll();
             _input.EnableUI();
         }
+        Opened?.Invoke();
         Refresh();
         _refresh = _shell.schedule.Execute(Refresh).Every(RefreshMs);
     }

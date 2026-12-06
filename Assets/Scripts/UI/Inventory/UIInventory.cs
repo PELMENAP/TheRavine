@@ -22,6 +22,9 @@ namespace TheRavine.Inventory
         [SerializeField] private UIDragger uIDragger;
         [SerializeField] private InventoryInputHandler inventoryInputHandler;
         [SerializeField, Min(0.1f)] private float layoutRetryInterval = 1f;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        [SerializeField, Min(0)] private int devBlockCount = 100;
+#endif
 
         private InventoryTester tester;
         private EventDrivenInventoryProxy eventDrivenInventoryProxy;
@@ -197,6 +200,9 @@ namespace TheRavine.Inventory
                     {
                         tester.SetDataFromSerializableList(playerData.ProfileInventory ?? state.inventory);
                     }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    GrantDevBlocks();
+#endif
                 }
 
                 if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
@@ -214,6 +220,19 @@ namespace TheRavine.Inventory
                 logger.LogError($"[UIInventory] Ошибка загрузки инвентаря: {ex.Message}");
             }
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void GrantDevBlocks()
+        {
+            IInventoryItemInfo info = infoManager.FindInfo(DevBlockGrant.ItemId);
+            if (info == null) return;
+
+            int index = inventoryInputHandler.ActiveCellIndex - 1;
+            InventorySlot preferred = index >= 0 && index < activeCells.Length && activeCells[index] != null ? activeCells[index].slot : null;
+            int granted = DevBlockGrant.TopUp(eventDrivenInventoryProxy, this, info, amount => infoManager.GetInventoryItem(info.id, amount), devBlockCount, preferred);
+            if (granted > 0) logger.LogInfo($"[UIInventory] Dev grant: {granted} {info.id}");
+        }
+#endif
 
         private bool TryGetActiveCell(out UIInventorySlot cell)
         {

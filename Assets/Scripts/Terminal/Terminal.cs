@@ -63,6 +63,7 @@ namespace TheRavine.Base
             this.actionMapController = actionMapController;
             SkillGraphLauncher.Ensure();
             BodyReasonsLauncher.Ensure();
+            ControlHintsLauncher.Ensure();
             actionMapController.DisableAll();
             actionMapController.EnableUI();
             actionMapController.SwitchToGameplay();

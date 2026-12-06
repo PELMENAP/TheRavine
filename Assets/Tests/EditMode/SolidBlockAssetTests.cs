@@ -1,0 +1,108 @@
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using Unity.Mathematics;
+using TheRavine.Generator;
+using TheRavine.ObjectControl;
+
+public class SolidBlockAssetTests
+{
+    private const string ItemPath = "Assets/Scripts/ScriptableData/Item/ItemInfo/Environment/SolidBlock.asset";
+    private const string ObjectPath = "Assets/Scripts/ObjectSystem/ObjectInfo/Environment/SolidBlock.asset";
+    private const string RegistryPath = "Assets/Scripts/ObjectSystem/ObjectInfoRegistry.asset";
+    private const string ItemDatabasePath = "Assets/Scripts/ScriptableData/Item/BaseData.asset";
+    private const string GeneratorPath = "Assets/Prefabs/MainPrefabs/World/MapGenerator.prefab";
+    private const string MenuPath = "Tools/Ravine/Dev/Create Test Block";
+    private const string ItemId = "SolidBlock";
+
+    private InventoryItemInfo _item;
+    private ObjectInfo _info;
+    private ObjectInfoRegistry _registry;
+
+    [OneTimeSetUp]
+    public void LoadAssets()
+    {
+        if (AssetDatabase.LoadAssetAtPath<InventoryItemInfo>(ItemPath) == null || AssetDatabase.LoadAssetAtPath<ObjectInfo>(ObjectPath) == null)
+            Assert.IsTrue(EditorApplication.ExecuteMenuItem(MenuPath), "menu item " + MenuPath + " not found");
+
+        _item = AssetDatabase.LoadAssetAtPath<InventoryItemInfo>(ItemPath);
+        _info = AssetDatabase.LoadAssetAtPath<ObjectInfo>(ObjectPath);
+        _registry = AssetDatabase.LoadAssetAtPath<ObjectInfoRegistry>(RegistryPath);
+        Assert.IsNotNull(_item, ItemPath);
+        Assert.IsNotNull(_info, ObjectPath);
+        Assert.IsNotNull(_registry, RegistryPath);
+    }
+
+    [Test]
+    public void ItemIsPlaceable()
+    {
+        Assert.AreEqual(ItemId, _item.id);
+        Assert.IsTrue(_item.isPlaceable);
+        Assert.IsNotNull(_item.prefab);
+        Assert.AreEqual(100, _item.maxItemsInInventorySlot);
+    }
+
+    [Test]
+    public void ItemIsInItemDatabase()
+    {
+        var database = AssetDatabase.LoadAssetAtPath<DataItems>(ItemDatabasePath);
+        Assert.IsNotNull(database, ItemDatabasePath);
+        Assert.IsTrue(database.data.Contains(_item));
+    }
+
+    [Test]
+    public void ObjectIsRegisteredWithAnId()
+    {
+        Assert.Greater(_info.Id, ObjectInfoRegistry.NoneId);
+        Assert.Less(_info.Id, ObjectInfoRegistry.FirstReservedId);
+        Assert.IsTrue(_registry.objectInfos.Contains(_info));
+        Assert.AreSame(_item, _info.InventoryItemInfo);
+        Assert.AreSame(_item.prefab, _info.ObjectPrefab);
+        Assert.AreEqual(PlacementKind.Construction3D, _info.PlacementKind);
+        Assert.AreEqual(1, _info.Levels);
+        Assert.IsFalse(_info.ObjectCanBurn);
+    }
+
+    [Test]
+    public void ItemPrefabResolvesToTheObject()
+    {
+        _registry.Rebuild();
+        Assert.IsTrue(_registry.TryGetIdByPrefab(_item.prefab, out int id));
+        Assert.AreEqual(_info.Id, id);
+        Assert.AreSame(_info, _registry.Get(id));
+    }
+
+    [Test]
+    public void CollisionIsBox()
+    {
+        Assert.AreEqual(CollisionKind.Box, _info.CollisionKind);
+    }
+
+    [Test]
+    public void ShapeIsOneCellWideAndOneLevelHigh()
+    {
+        ReadGrid(out float buildStep, out float levelHeight);
+        CollisionShape shape = _info.BakeCollision(buildStep, levelHeight);
+
+        Assert.AreEqual(CollisionKind.Box, shape.Kind);
+        Assert.AreEqual(0.5f * buildStep, shape.Half.x, 1e-5f);
+        Assert.AreEqual(0.5f * buildStep, shape.Half.y, 1e-5f);
+        Assert.AreEqual(levelHeight, shape.Height, 1e-5f);
+        Assert.AreEqual(0f, shape.Bottom, 1e-5f);
+        Assert.AreEqual(0f, math.length(shape.Offset), 1e-5f);
+    }
+
+    private static void ReadGrid(out float buildStep, out float levelHeight)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GeneratorPath);
+        Assert.IsNotNull(prefab, GeneratorPath);
+        var generator = prefab.GetComponentInChildren<MapGenerator>(true);
+        Assert.IsNotNull(generator);
+
+        var so = new SerializedObject(generator);
+        buildStep = so.FindProperty("chunkGenerationSettings.buildStep").floatValue;
+        levelHeight = so.FindProperty("chunkGenerationSettings.levelHeight").floatValue;
+        Assert.Greater(buildStep, 0f);
+        Assert.Greater(levelHeight, 0f);
+    }
+}

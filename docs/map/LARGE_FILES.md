@@ -28,7 +28,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 515 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 516 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 
@@ -1014,7 +1014,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 
-- 11–514 class PlayerEntity
+- 11–515 class PlayerEntity
   - 42 PlayerEntity
   - 47 AddComponentsToEntity
   - 63 AddCreatureComponents
@@ -1035,24 +1035,24 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 280 RestoreProfileBody
   - 295 TryCourt
   - 314 TryRead
-  - 352 ReportBirth
-  - 357 AdoptGenes
-  - 375 ApplySuccession
-  - 413 BurnDamage
-  - 423 WindDamage
-  - 439 LightningDamage
-  - 451 OnDied
-  - 467 RequestPlace
-  - 468 RequestPickUp
-  - 469 RequestCraft
-  - 470 RequestInventoryLayout
-  - 471 IsInventoryLayoutAcknowledged
-  - 473 RestoreProfileVitals
-  - 481 ApplyServerVitals
-  - 489 SetBehaviourIdle
-  - 496 SetBehaviourDialog
-  - 503 SetBehaviourSit
-  - 510 DeepClean
+  - 353 ReportBirth
+  - 358 AdoptGenes
+  - 376 ApplySuccession
+  - 414 BurnDamage
+  - 424 WindDamage
+  - 440 LightningDamage
+  - 452 OnDied
+  - 468 RequestPlace
+  - 469 RequestPickUp
+  - 470 RequestCraft
+  - 471 RequestInventoryLayout
+  - 472 IsInventoryLayoutAcknowledged
+  - 474 RestoreProfileVitals
+  - 482 ApplyServerVitals
+  - 490 SetBehaviourIdle
+  - 497 SetBehaviourDialog
+  - 504 SetBehaviourSit
+  - 511 DeepClean
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 

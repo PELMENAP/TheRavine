@@ -313,10 +313,11 @@ namespace TheRavine.EntityControl
 
         public BodyReadStatus TryRead(BodyReading into)
         {
-            if (into == null || playerController == null || !playerController.IsOwner || IsDisposed) return BodyReadStatus.NotReady;
-            if (IsRemoteOwner) return BodyReadStatus.RemoteOwner;
-            if (body == null || !body.HasVitals || !IsActive.Value) return BodyReadStatus.NotReady;
-            if (body.IsDead) return BodyReadStatus.Dead;
+            if (into == null) return BodyReadStatus.NotReady;
+            if (playerController == null || !playerController.IsOwner || IsDisposed) return into.Status = BodyReadStatus.NotReady;
+            if (IsRemoteOwner) return into.Status = BodyReadStatus.RemoteOwner;
+            if (body == null || !body.HasVitals || !IsActive.Value) return into.Status = BodyReadStatus.NotReady;
+            if (body.IsDead) return into.Status = BodyReadStatus.Dead;
 
             ResolveSimulation();
             if (map == null) ServiceLocator.Services.TryGet(out map);
@@ -346,7 +347,7 @@ namespace TheRavine.EntityControl
             into.Count = CreatureReasons.Fill(into.Rows, in cold, into.Energy, in court, in r);
             into.CourtResult = playerController.LastCourtResult;
             into.CourtOutcome = playerController.LastCourtOutcome;
-            return BodyReadStatus.Ok;
+            return into.Status = BodyReadStatus.Ok;
         }
 
         private void ReportBirth(byte outcome)

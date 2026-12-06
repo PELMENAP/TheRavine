@@ -10,6 +10,7 @@ namespace TheRavine.EntityControl
 
     public sealed class BodyReading
     {
+        public BodyReadStatus Status = BodyReadStatus.NotReady;
         public readonly Reason[] Rows = new Reason[CreatureReasons.Capacity];
         public int Count;
         public float Health;
