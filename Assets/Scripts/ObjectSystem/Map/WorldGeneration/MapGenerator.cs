@@ -30,6 +30,7 @@ namespace TheRavine.Generator
         public const int chunkSize = scale * mapChunkSize;
         public const int generationSize = scale * mapChunkSize * (1 + 2 * chunkScale);
         public const float maxTerrainHeight = 100f;
+        public const float BuildStep = scale;
 
         public const int CellShift = 1;
         public const int RowShift = 6;
@@ -185,7 +186,7 @@ namespace TheRavine.Generator
 
             Commands = new WorldCommandBuffer(256);
             Collision?.Dispose();
-            Collision = new CollisionTable(objectSystem != null ? objectSystem.infoRegistry : null, Settings.buildStep, Settings.levelHeight);
+            Collision = new CollisionTable(objectSystem != null ? objectSystem.infoRegistry : null, BuildStep, Settings.levelHeight);
             chunkRequests = new long[chunkRequestCapacity];
             chunkRequestCount = 0;
 

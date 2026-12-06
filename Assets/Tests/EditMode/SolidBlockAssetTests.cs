@@ -92,17 +92,61 @@ public class SolidBlockAssetTests
         Assert.AreEqual(0f, math.length(shape.Offset), 1e-5f);
     }
 
+    [Test]
+    public void EveryBoxConstructionObjectPrefabFillsItsCollisionBox()
+    {
+        ReadGrid(out float buildStep, out float levelHeight);
+        int checkedCount = 0;
+        foreach (ObjectInfo info in _registry.objectInfos)
+        {
+            if (info == null || info.PlacementKind != PlacementKind.Construction3D || info.CollisionKind != CollisionKind.Box) continue;
+            Assert.IsNotNull(info.ObjectPrefab, info.name);
+            Assert.IsTrue(TryMeasure(info.ObjectPrefab, out Bounds bounds), info.name);
+
+            var steps = new SerializedObject(info).FindProperty("collisionSteps").vector3IntValue;
+            var offset = new SerializedObject(info).FindProperty("collisionOffsetSteps").vector3Value;
+            Assert.AreEqual(steps.x * buildStep, bounds.size.x, 1e-3f, info.name + " width");
+            Assert.AreEqual(steps.z * buildStep, bounds.size.z, 1e-3f, info.name + " depth");
+            Assert.AreEqual(steps.y * levelHeight, bounds.size.y, 1e-3f, info.name + " height");
+            Assert.AreEqual(offset.x * buildStep, bounds.center.x, 1e-3f, info.name + " centre x");
+            Assert.AreEqual(offset.z * buildStep, bounds.center.z, 1e-3f, info.name + " centre z");
+            Assert.AreEqual(offset.y * levelHeight, bounds.min.y, 1e-3f, info.name + " bottom");
+            checkedCount++;
+        }
+        Assert.GreaterOrEqual(checkedCount, 1);
+    }
+
+    private static bool TryMeasure(GameObject prefab, out Bounds bounds)
+    {
+        bounds = default;
+        bool any = false;
+        Matrix4x4 toRoot = prefab.transform.worldToLocalMatrix;
+        foreach (MeshFilter filter in prefab.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (filter.sharedMesh == null) continue;
+            Matrix4x4 matrix = toRoot * filter.transform.localToWorldMatrix;
+            Bounds local = filter.sharedMesh.bounds;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = local.center + Vector3.Scale(local.extents, new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+                Vector3 point = matrix.MultiplyPoint3x4(corner);
+                if (!any) { bounds = new Bounds(point, Vector3.zero); any = true; }
+                else bounds.Encapsulate(point);
+            }
+        }
+        return any;
+    }
+
     private static void ReadGrid(out float buildStep, out float levelHeight)
     {
+        buildStep = MapGenerator.BuildStep;
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GeneratorPath);
         Assert.IsNotNull(prefab, GeneratorPath);
         var generator = prefab.GetComponentInChildren<MapGenerator>(true);
         Assert.IsNotNull(generator);
 
         var so = new SerializedObject(generator);
-        buildStep = so.FindProperty("chunkGenerationSettings.buildStep").floatValue;
         levelHeight = so.FindProperty("chunkGenerationSettings.levelHeight").floatValue;
-        Assert.Greater(buildStep, 0f);
         Assert.Greater(levelHeight, 0f);
     }
 }

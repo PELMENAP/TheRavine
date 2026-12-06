@@ -14,7 +14,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 | `InventoryMirror` | `Assets/Scripts/UI/Inventory/InventoryMirror.cs` | Consumes by item id across slots, once per call; `SpendReservation` holds stock for requests in flight |
 | `DevBlockGrant` | `Assets/Scripts/UI/Inventory/DevBlockGrant.cs` | Editor and development builds only: pure top-up of the `SolidBlock` item to `UIInventory.devBlockCount` |
 | `ControlHintsPanel` | `Assets/Scripts/UI/Hints/ControlHintsPanel.cs` | Non-modal bottom-left strip: control hints and the ambient body cue (section Control hints) |
-| `SolidBlockTool` | `Assets/Scripts/Editor/SolidBlockTool.cs` | Menu Tools/Ravine/Dev/Create Test Block: placeable 1 x 1 x 1 `SolidBlock` item, `ObjectInfo` and prefab |
+| `SolidBlockTool` | `Assets/Scripts/Editor/SolidBlockTool.cs` | Menu Tools/Ravine/Dev/Create Test Block: placeable one-cell `SolidBlock` item, `ObjectInfo` and prefab |
 | `WorldEditFeedback` | `Assets/Scripts/UI/Inventory/WorldEditFeedback.cs` | Local human only: refusal marker with a short reason and `UISoundSystem.PlayDeny`; pick-up icon flight to the slot |
 | `CraftService` | `Assets/Scripts/UI/CraftService.cs` | Checks recipes, drives the progress bar, reports a remote player's craft to the server |
 | `CraftPresenter` | `Assets/Scripts/UI/CraftPresenter.cs` | Presenter of the craft panel |
@@ -134,8 +134,8 @@ None.
 ## Dev block grant
 
 - `SolidBlockTool` creates the prefab, material, icon, `InventoryItemInfo` and `ObjectInfo` through `SerializedObject`; a second run changes nothing.
-- The object is `Construction3D`, one level, `CollisionKind.Box` with `collisionSteps` (1, 1, 1): one `buildStep` wide, one `levelHeight` high, not burnable.
-- A cell is `MapGenerator.scale` = 2 world units; the block is 1 unit, so blocks on neighbouring cells leave a 1 unit gap.
+- The object is `Construction3D`, one level, `CollisionKind.Box` with `collisionSteps` (1, 1, 1): one cell (`MapGenerator.BuildStep`) wide, one `levelHeight` high; a repeated run resizes the prefab.
+- A cell is `MapGenerator.scale` = 2 world units and `BuildStep` equals it, so blocks on neighbouring cells touch.
 - `UIInventory.GrantDevBlocks` runs after the local inventory loads, only for the host or a single player, under `UNITY_EDITOR || DEVELOPMENT_BUILD`.
 - It tops up to `devBlockCount` (active hotbar slot, other hotbar slots, then bag) and never exceeds it; no `PlayerItemLedger` credit, remote owners are untouched.
 - Tests: `SolidBlockAssetTests`, `DevBlockGrantTests`, `SolidBlockPitTests`.

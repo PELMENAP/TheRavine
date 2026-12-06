@@ -10,7 +10,7 @@ public class SolidBlockPitTests
 {
     private const string PlayerPrefabPath = "Assets/Prefabs/MainPrefabs/Player.prefab";
     private const int BlockId = 1;
-    private const float BuildStep = 1f;
+    private const float BuildStep = MapGenerator.BuildStep;
     private const float LevelHeight = 1f;
     private const int CellX = 5;
     private const int CellZ = 5;
@@ -117,10 +117,10 @@ public class SolidBlockPitTests
     }
 
     [Test]
-    public void ACellIsTwoWorldUnitsWideSoOneUnitBlocksSitOnALatticeWithGaps()
+    public void TheBlockIsAsWideAsTheCellPitchSoNeighboursTouch()
     {
-        Assert.AreEqual(2, MapGenerator.scale);
-        Assert.AreEqual(CellCentre(CellX + 1, CellZ).x - CellCentre(CellX, CellZ).x, MapGenerator.scale, 1e-5f);
+        Assert.AreEqual(MapGenerator.scale, BuildStep, 1e-5f);
+        Assert.AreEqual(CellCentre(CellX + 1, CellZ).x - CellCentre(CellX, CellZ).x, 2f * _shapes[BlockId].Half.x, 1e-5f);
     }
 
     [Test]
@@ -189,13 +189,13 @@ public class SolidBlockPitTests
     }
 
     [Test]
-    public void BlocksOnNeighbouringCellsLeaveAGapTheBodyFallsThrough()
+    public void ABodyOnTheSeamOfTwoNeighbouringBlocksStandsOnTheirCommonTop()
     {
         Place(CellX, CellZ, 0);
         Place(CellX + 1, CellZ, 0);
-        float2 between = (CellCentre(CellX, CellZ) + CellCentre(CellX + 1, CellZ)) * 0.5f;
+        float2 seam = (CellCentre(CellX, CellZ) + CellCentre(CellX + 1, CellZ)) * 0.5f;
 
-        Assert.IsFalse(Resolve(ref between, 0f));
-        Assert.IsFalse(Support(between, LevelHeight, out _));
+        Assert.IsTrue(Support(seam, LevelHeight, out float top));
+        Assert.AreEqual(LevelHeight, top, 1e-5f);
     }
 }

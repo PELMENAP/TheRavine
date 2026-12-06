@@ -19,7 +19,7 @@ public static class SolidBlockTool
     private const int StackSize = 100;
     private const int PoolSize = 32;
     private const int IconSize = 16;
-    private const string Description = "A plain solid block, one build step wide and one level high.";
+    private const string Description = "A plain solid block, one cell wide and one level high.";
     private static readonly Color BlockColor = new(0.55f, 0.55f, 0.55f, 1f);
 
     [MenuItem(MenuPath)]
@@ -32,12 +32,14 @@ public static class SolidBlockTool
             return;
         }
 
-        ReadGrid(db, out float buildStep, out float levelHeight);
+        float buildStep = MapGenerator.BuildStep;
+        float levelHeight = ReadLevelHeight(db);
         EnsureFolder();
 
         bool changed = false;
         Material material = LoadOrCreate(MaterialPath, () => CreateMaterial(), ref changed);
         GameObject prefab = LoadOrCreate(PrefabPath, () => CreatePrefab(material, buildStep, levelHeight), ref changed);
+        changed |= FitPrefab(buildStep, levelHeight);
         Sprite icon = LoadOrCreate(IconPath, () => CreateIcon(), ref changed);
 
         InventoryItemInfo item = FindItem(db) ?? LoadOrCreateAsset<InventoryItemInfo>(ItemPath, ref changed);
@@ -68,22 +70,43 @@ public static class SolidBlockTool
 
         registry.Rebuild();
         bool resolves = registry.TryGetIdByPrefab(item.prefab, out int id) && registry.Get(id) == info;
-        string cell = $"{buildStep} x {levelHeight} x {buildStep} world units = one build step cell, {MapGenerator.scale} world units between cell centres";
+        string cell = $"{buildStep} x {levelHeight} x {buildStep} world units = one cell, {MapGenerator.scale} world units between cell centres";
         if (!resolves) Debug.LogError($"{Tag} item prefab does not resolve to the object, placement will fail", info);
         else Debug.Log($"{Tag} {(changed ? "created or updated" : "already up to date")}: item {item.id}, object {info.name} (id {info.Id}), box {cell}", info);
     }
 
-    private static void ReadGrid(ItemPipelineValidator.Database db, out float buildStep, out float levelHeight)
+    private static float ReadLevelHeight(ItemPipelineValidator.Database db)
     {
-        buildStep = 1f;
-        levelHeight = 1f;
-        if (db.Generators.Length == 0) return;
+        if (db.Generators.Length == 0) return 1f;
 
         var so = new SerializedObject(db.Generators[0]);
-        SerializedProperty step = so.FindProperty("chunkGenerationSettings.buildStep");
         SerializedProperty height = so.FindProperty("chunkGenerationSettings.levelHeight");
-        if (step != null && step.floatValue > 0f) buildStep = step.floatValue;
-        if (height != null && height.floatValue > 0f) levelHeight = height.floatValue;
+        return height != null && height.floatValue > 0f ? height.floatValue : 1f;
+    }
+
+    private static bool FitPrefab(float buildStep, float levelHeight)
+    {
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) == null) return false;
+
+        GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
+        try
+        {
+            Transform view = root.transform.Find("View");
+            if (view == null) return false;
+
+            Vector3 scale = new Vector3(buildStep, levelHeight, buildStep);
+            Vector3 position = new Vector3(0f, 0.5f * levelHeight, 0f);
+            if (view.localScale == scale && view.localPosition == position) return false;
+
+            view.localScale = scale;
+            view.localPosition = position;
+            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            return true;
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
     }
 
     private static InventoryItemInfo FindItem(ItemPipelineValidator.Database db)
