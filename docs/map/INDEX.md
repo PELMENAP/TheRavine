@@ -53,7 +53,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Bot/BotBehavious` | 3 | 55 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 456 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 18 | 3141 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 18 | 3142 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 16 | 1657 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 116 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 163 |

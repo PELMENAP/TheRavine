@@ -93,8 +93,9 @@ namespace TheRavine.EntityControl
 
         private void DrawCell(LineRenderer line, Vector2Int origin, float size, float y, Color color)
         {
-            float x0 = origin.x;
-            float z0 = origin.y;
+            const float halfBuildStep = MapGenerator.BuildScale * 0.5f;
+            float x0 = origin.x - halfBuildStep;
+            float z0 = origin.y - halfBuildStep;
             float x1 = x0 + size;
             float z1 = z0 + size;
             float top = y + Lift;
