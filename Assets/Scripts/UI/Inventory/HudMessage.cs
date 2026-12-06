@@ -17,6 +17,7 @@ namespace TheRavine.Inventory
         private MotionHandle handle;
 
         public bool IsShowing { get; private set; }
+        public int Revision { get; private set; }
 
         public HudMessage()
         {
@@ -57,6 +58,7 @@ namespace TheRavine.Inventory
             group.alpha = 1f;
             root.SetActive(true);
             IsShowing = true;
+            Revision++;
             handle = LMotion.Create(0f, 1f, Mathf.Max(seconds, 0.1f))
                 .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
                 .WithOnComplete(done)

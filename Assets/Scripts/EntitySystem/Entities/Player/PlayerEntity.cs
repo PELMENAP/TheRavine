@@ -267,6 +267,14 @@ namespace TheRavine.EntityControl
 
         public PlayerBody Body => body;
 
+        public bool IsInsideNest()
+        {
+            ColonyState colony = body?.Colony;
+            if (colony == null || colony.IsWild || transformComponent == null) return false;
+            float3 position = transformComponent.GetEntityPosition();
+            return colony.Nest.Contains(position.xz);
+        }
+
         public PlayerBodySave CaptureProfileBody() => PlayerBodyGenes.ToSave(body);
 
         public bool RestoreProfileBody(PlayerBodySave save)

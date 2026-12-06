@@ -23,6 +23,7 @@ namespace TheRavine.Inventory
         [SerializeField] private InventoryInputHandler inventoryInputHandler;
         [SerializeField, Min(0.1f)] private float layoutRetryInterval = 1f;
         [SerializeField, Min(1f)] private float messageSeconds = 5f;
+        [SerializeField, Min(1f)] private float hintSeconds = 8f;
 
         private InventoryTester tester;
         private EventDrivenInventoryProxy eventDrivenInventoryProxy;
@@ -36,6 +37,7 @@ namespace TheRavine.Inventory
         private WorldEditFeedback feedback;
         private DamageFlash damageFlash;
         private HudMessage hudMessage;
+        private ColdHintPresenter coldHint;
         private UIInventorySlot[] uiSlots;
         private bool layoutDirty;
         private double nextLayoutSend;
@@ -108,6 +110,7 @@ namespace TheRavine.Inventory
             feedback = new WorldEditFeedback(generator);
             damageFlash = new DamageFlash();
             hudMessage = new HudMessage();
+            coldHint = new ColdHintPresenter(hudMessage, hintSeconds);
             
 
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce += OnInventoryStateChanged;
@@ -329,6 +332,7 @@ namespace TheRavine.Inventory
 
         private void LateUpdate()
         {
+            coldHint?.Tick(player, Time.unscaledTimeAsDouble);
             if (!layoutDirty || player == null || !player.IsRemoteOwner || !player.ProfileInventoryReady ||
                 Time.unscaledTimeAsDouble < nextLayoutSend) return;
             if (player.IsInventoryLayoutAcknowledged(layoutSequence)) { layoutDirty = false; return; }
@@ -435,6 +439,7 @@ namespace TheRavine.Inventory
             damageFlash = null;
             hudMessage?.Dispose();
             hudMessage = null;
+            coldHint = null;
 
             ServiceLocator.Services.Unregister<IPlacementSource>(this);
             ServiceLocator.Services.Unregister<IInventoryLayoutRules>(this);
