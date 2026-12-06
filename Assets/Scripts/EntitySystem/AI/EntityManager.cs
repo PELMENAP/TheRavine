@@ -116,6 +116,8 @@ public partial class EntityManager : MonoBehaviour
     public EntitySpatialGrid Grid => _grid;
 
     public int MaxPopulation => maxPopulation;
+    public int AgentCount => _entities.Count;
+    public int PuppetCount => _puppets != null ? _puppets.Count : 0;
     public event Action<EntityModel> OnEntitySpawned;
     public event Action<EntityModel> OnEntityDied;
 

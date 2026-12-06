@@ -22,7 +22,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 23 | 3129 |
 | `Assets/Scripts/EntitySystem` | 8 | 1022 |
-| `Assets/Scripts/EntitySystem/AI` | 12 | 2717 |
+| `Assets/Scripts/EntitySystem/AI` | 12 | 2719 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
@@ -109,7 +109,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 107 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 11 | 1205 |
+| `Assets/Scripts/Terminal` | 11 | 1206 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 7 | 736 |
 | `Assets/Scripts/Terminal/Rive` | 5 | 825 |
 | `Assets/Scripts/Terminal/Rive/Core` | 9 | 2171 |
@@ -117,9 +117,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI` | 2 | 171 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
 | `Assets/Scripts/UI/Inventory` | 13 | 1707 |
+| `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 110 | 20841 |
+| `Assets/Tests/EditMode` | 111 | 20920 |
 
 ## Assemblies
 

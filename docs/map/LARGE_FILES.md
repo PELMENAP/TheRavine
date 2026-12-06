@@ -7,7 +7,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1454 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1456 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1335 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1252 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
@@ -89,73 +89,73 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 16–1454 class EntityManager
+- 16–1456 class EntityManager
   - 102 RegisterEnergyConsumer
   - 103 UnregisterEnergyConsumer
-  - 122 RaiseSpawned
-  - 123 RaiseDied
-  - 181 GetRandomEntity
-  - 184 SeedProbeStrain
-  - 187 SpawnEntity
-  - 194 SpawnChild
-  - 196 UpdateDiagnostics
-  - 205 EvolveGenotypes
-  - 211 SeedRandomStrain
-  - 214 Update
-  - 270 TickSnapshots
-  - 278 TickPuppets
-  - 289 StampAgents
-  - 310 ApplyFireHeat
-  - 338 ApplyWildWind
-  - 358 ApplyLightning
-  - 383 DecayWarmth
-  - 391 SampleEnergy
-  - 414 ReportThreat
-  - 425 Awake
-  - 511 InitializePopulation
-  - 530 CreateCodex
-  - 551 CaptureCodex
-  - 560 StepCodex
-  - 568 CreateColonies
-  - 592 AddExtraColonies
-  - 616 ScoreColonySite
-  - 628 ApplyScenarioFood
-  - 635 AddColony
-  - 645 SaveBrain
-  - 648 LoadBrain
-  - 651 BrainModelName
-  - 653 ColonyModelName
-  - 656 SaveBestBrainAsync
-  - 666 LoadBrainAsync
-  - 704 ApplyLoadedBrain
-  - 720 Start
-  - 804 DelaySimulation
-  - 815 TickAgents
-  - 865 PromoteUrgent
-  - 915 CloseTickWindow
-  - 944 SweepSkills
-  - 959 SolveSkills
-  - 973 RunTickBatch
-  - 1033 BeginColonyBatches
-  - 1038 RunColonyDecisions
-  - 1043 RunFlocking
-  - 1061 TickColonies
-  - 1117 UpdatePack
-  - 1133 ChooseCaste
-  - 1171 Stimulus
-  - 1178 TickNests
-  - 1231 SetEntityVisible
-  - 1242 SetEntitiesVisible
-  - 1248 RebuildTickSnapshot
-  - 1279 UpdateVisibility
-  - 1308 UpdateVisibilityByCamera
-  - 1338 CreateNestViews
-  - 1349 DropCarriedObjects
-  - 1359 ReleaseServices
-  - 1365 UnregisterServices
-  - 1391 ResolveRules
-  - 1407 OnDestroy
-  - 1413 DisposeSimulation
+  - 124 RaiseSpawned
+  - 125 RaiseDied
+  - 183 GetRandomEntity
+  - 186 SeedProbeStrain
+  - 189 SpawnEntity
+  - 196 SpawnChild
+  - 198 UpdateDiagnostics
+  - 207 EvolveGenotypes
+  - 213 SeedRandomStrain
+  - 216 Update
+  - 272 TickSnapshots
+  - 280 TickPuppets
+  - 291 StampAgents
+  - 312 ApplyFireHeat
+  - 340 ApplyWildWind
+  - 360 ApplyLightning
+  - 385 DecayWarmth
+  - 393 SampleEnergy
+  - 416 ReportThreat
+  - 427 Awake
+  - 513 InitializePopulation
+  - 532 CreateCodex
+  - 553 CaptureCodex
+  - 562 StepCodex
+  - 570 CreateColonies
+  - 594 AddExtraColonies
+  - 618 ScoreColonySite
+  - 630 ApplyScenarioFood
+  - 637 AddColony
+  - 647 SaveBrain
+  - 650 LoadBrain
+  - 653 BrainModelName
+  - 655 ColonyModelName
+  - 658 SaveBestBrainAsync
+  - 668 LoadBrainAsync
+  - 706 ApplyLoadedBrain
+  - 722 Start
+  - 806 DelaySimulation
+  - 817 TickAgents
+  - 867 PromoteUrgent
+  - 917 CloseTickWindow
+  - 946 SweepSkills
+  - 961 SolveSkills
+  - 975 RunTickBatch
+  - 1035 BeginColonyBatches
+  - 1040 RunColonyDecisions
+  - 1045 RunFlocking
+  - 1063 TickColonies
+  - 1119 UpdatePack
+  - 1135 ChooseCaste
+  - 1173 Stimulus
+  - 1180 TickNests
+  - 1233 SetEntityVisible
+  - 1244 SetEntitiesVisible
+  - 1250 RebuildTickSnapshot
+  - 1281 UpdateVisibility
+  - 1310 UpdateVisibilityByCamera
+  - 1340 CreateNestViews
+  - 1351 DropCarriedObjects
+  - 1361 ReleaseServices
+  - 1367 UnregisterServices
+  - 1393 ResolveRules
+  - 1409 OnDestroy
+  - 1415 DisposeSimulation
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
