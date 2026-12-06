@@ -1,0 +1,102 @@
+{
+  "itemId": "Ticket",
+  "names": {
+    "name": "ticket",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "journey",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "a pass for the journey home, with no return journey included",
+        "issued only for travel home, with no passage back",
+        "proof of permission to go home, valid only in that direction"
+      ],
+      "partial": [
+        "meant for going home",
+        "valid only toward home",
+        "a pass for a journey",
+        "something to carry on the way home"
+      ],
+      "rumor": [
+        "kept tucked close until the bearer reached the way home",
+        "folded with the destination showing for whoever had to read the pass",
+        "carried even by creatures who knew the way home by heart",
+        "saved after the journey because home was worth keeping a mark of"
+      ],
+      "wrong": [
+        {
+          "text": "a claim on a space by the hearth come nightfall",
+          "confusedWith": ""
+        },
+        {
+          "text": "permission to gather fuel in a guarded grove",
+          "confusedWith": ""
+        },
+        {
+          "text": "record of meals owed to the young of a nest",
+          "confusedWith": ""
+        },
+        {
+          "text": "an invitation to speak while the Tablets of Accord are being read",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why is the writing on this thing gathered into bands?",
+        "Where is this thing most worn along the edge?",
+        "Does this thing feel stiff where the marks lie?",
+        "Would this thing keep a crease after being unfolded?"
+      ]
+    },
+    {
+      "id": "serial",
+      "kind": "look",
+      "salience": 3,
+      "known": [
+        "a printed string of figures that distinguishes the pass from others",
+        "marked with a sequence of figures used to identify the individual pass",
+        "identified by the figures set apart from the destination"
+      ],
+      "partial": [
+        "marked with figures",
+        "recognisable by the printed marks",
+        "a small line of figures set apart",
+        "numbered for recognition"
+      ],
+      "rumor": [
+        "read by its figures when the main wording had begun to rub off",
+        "checked by creatures who recognised passes from their printed figures",
+        "copied into a record of departures before the bearer set out",
+        "matched by its figures to the pass kept with the record"
+      ],
+      "wrong": [
+        {
+          "text": "a count of the breaths still owed to the Reaper",
+          "confusedWith": ""
+        },
+        {
+          "text": "the order of stones to step on when crossing wet ground",
+          "confusedWith": ""
+        },
+        {
+          "text": "mouths a nest can feed, tallied in order",
+          "confusedWith": ""
+        },
+        {
+          "text": "resting pulse of a machine written down by ear",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "What makes the dark marks on this thing so even?",
+        "How much of this thing is left blank beside the marks?",
+        "Why do the marks on this thing stand apart from the rest?",
+        "Would the small marks on this thing blur if rubbed?"
+      ]
+    }
+  ],
+  "impressions": []
+}
