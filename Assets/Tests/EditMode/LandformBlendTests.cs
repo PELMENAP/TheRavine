@@ -8,7 +8,7 @@ using TheRavine.Generator;
 
 public class LandformBlendTests
 {
-    private const int Size = MapGenerator.mapChunkSize;
+    private const int Size = MapGenerator.TerrainSide;
     private const int Cells = Size * Size;
     private const int Seed = 12345;
     private const float BlendRadius = 0.3f;

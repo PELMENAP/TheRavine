@@ -28,15 +28,15 @@ namespace TheRavine.Generator
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int WorldToLocalIdx(long worldPos) =>
-            CellToLocalIdx(Position2Int.GetX(worldPos) >> CellShift, Position2Int.GetY(worldPos) >> CellShift);
+            CellToLocalIdx(Position2Int.GetX(worldPos) >> TerrainShift, Position2Int.GetY(worldPos) >> TerrainShift);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static long CellToChunk(int cellX, int cellZ) =>
-            Position2Int.Pack(cellX >> RowShift, cellZ >> RowShift);
+            Position2Int.Pack(cellX >> TerrainRowShift, cellZ >> TerrainRowShift);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int CellToLocalIdx(int cellX, int cellZ) =>
-            ((cellZ & RowMask) << RowShift) | (cellX & RowMask);
+            ((cellZ & TerrainRowMask) << TerrainRowShift) | (cellX & TerrainRowMask);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int ChunkCoord(float world) => (int)math.floor(world * InvChunkSize);

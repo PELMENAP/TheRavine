@@ -110,7 +110,7 @@ namespace TheRavine.Generator
             pendingRemoves.TryGetValue(CellKey(worldPos), out PendingCell pending) && pending.Stamp == stamp;
 
         private static long CellKey(long worldPos) =>
-            Position2Int.Pack(Position2Int.GetX(worldPos) >> MapGenerator.CellShift, Position2Int.GetY(worldPos) >> MapGenerator.CellShift);
+            Position2Int.Pack(Position2Int.GetX(worldPos) >> MapGenerator.TerrainShift, Position2Int.GetY(worldPos) >> MapGenerator.TerrainShift);
 
         private void ReleasePendingRemove(long worldPos)
         {
@@ -338,8 +338,8 @@ namespace TheRavine.Generator
 
         public static long BlueprintCellPos(long anchorWorldPos, Vector2Int offset) =>
             Position2Int.Pack(
-                Position2Int.GetX(anchorWorldPos) + offset.x * MapGenerator.scale,
-                Position2Int.GetY(anchorWorldPos) + offset.y * MapGenerator.scale);
+                Position2Int.GetX(anchorWorldPos) + offset.x * MapGenerator.TerrainScale,
+                Position2Int.GetY(anchorWorldPos) + offset.y * MapGenerator.TerrainScale);
 
         public static BlueprintResult TryPlaceBlueprint(MapGenerator generator, ObjectInfoRegistry registry, BlueprintInfo blueprint,
             float2 self, float reach, long anchorWorldPos, Func<int, int> stockOf) =>

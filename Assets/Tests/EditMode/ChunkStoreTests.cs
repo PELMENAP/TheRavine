@@ -367,7 +367,7 @@ public class ChunkStoreTests
         Assert.IsTrue(_store.TrySave(key, _source));
         byte[] good = File.ReadAllBytes(FileOf(key));
 
-        var padded = new byte[80 + ChunkData.TotalCells * (64L + 8L + 32L + 2L * 96L) + 1];
+        var padded = new byte[80 + ChunkData.TerrainCells * (64L + 8L + 32L + 2L * 96L) + 1];
         Array.Copy(good, padded, good.Length);
         AssertRestoreRefused(key, padded, "padded");
 

@@ -67,7 +67,7 @@ public static class SolidBlockTool
             return;
         }
 
-        float buildStep = MapGenerator.BuildStep;
+        float buildStep = MapGenerator.TerrainScale;
         float levelHeight = ReadLevelHeight(db);
         EnsureFolder();
 

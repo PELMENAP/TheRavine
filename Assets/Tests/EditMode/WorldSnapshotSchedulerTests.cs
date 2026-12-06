@@ -350,7 +350,7 @@ public class WorldSnapshotSchedulerTests
         Assert.AreEqual(0, _scheduler.PendingCount(Client));
     }
 
-    private const int HeightBytes = ChunkData.TotalCells * sizeof(float);
+    private const int HeightBytes = ChunkData.TerrainCells * sizeof(float);
 
     private sealed class Receiver
     {

@@ -12,16 +12,16 @@ namespace TheRavine.Generator
     {
         private const int Magic = 0x53565243;
         private const byte HeightsFlag = 1;
-        public const int MaxBytes = 4 + 1 + ChunkData.TotalCells * (4 + 8 + ObjectInfo.MaxLevels * 64) + 8;
+        public const int MaxBytes = 4 + 1 + ChunkData.TerrainCells * (4 + 8 + ObjectInfo.MaxLevels * 64) + 8;
 
         public static unsafe byte[] Capture(ChunkData chunk, bool includeHeights = true)
         {
-            using var stream = new MemoryStream(includeHeights ? ChunkData.TotalCells * sizeof(float) + 1024 : 1024);
+            using var stream = new MemoryStream(includeHeights ? ChunkData.TerrainCells * sizeof(float) + 1024 : 1024);
             using var writer = new BinaryWriter(stream);
             writer.Write(Magic);
             writer.Write(includeHeights ? HeightsFlag : (byte)0);
             if (includeHeights)
-                for (int i = 0; i < ChunkData.TotalCells; i++) writer.Write(chunk.HeightRaw[i]);
+                for (int i = 0; i < ChunkData.TerrainCells; i++) writer.Write(chunk.HeightRaw[i]);
             var edits = chunk.HeightEdits.GetKeyValueArrays(Allocator.Temp);
             try
             {
@@ -69,7 +69,7 @@ namespace TheRavine.Generator
                 bool heights = (flags & HeightsFlag) != 0;
                 if (heights)
                 {
-                    for (int i = 0; i < ChunkData.TotalCells; i++)
+                    for (int i = 0; i < ChunkData.TerrainCells; i++)
                     {
                         float height = reader.ReadSingle();
                         if (!math.isfinite(height)) return false;
@@ -77,17 +77,17 @@ namespace TheRavine.Generator
                     }
                 }
                 int edits = reader.ReadInt32();
-                if (edits < 0 || edits > ChunkData.TotalCells) return false;
+                if (edits < 0 || edits > ChunkData.TerrainCells) return false;
                 for (int i = 0; i < edits; i++)
                 {
                     int cell = reader.ReadInt32();
                     float height = reader.ReadSingle();
-                    if ((uint)cell >= ChunkData.TotalCells || !math.isfinite(height) ||
+                    if ((uint)cell >= ChunkData.TerrainCells || !math.isfinite(height) ||
                         staged.HeightEdits.ContainsKey(cell) || (heights && height != staged.HeightRaw[cell])) return false;
                     staged.HeightEdits[cell] = height;
                 }
                 int objects = reader.ReadInt32();
-                if (objects < 0 || objects > ChunkData.TotalCells * ObjectInfo.MaxLevels) return false;
+                if (objects < 0 || objects > ChunkData.TerrainCells * ObjectInfo.MaxLevels) return false;
                 for (int i = 0; i < objects; i++)
                 {
                     int prefab = reader.ReadInt32();
@@ -111,7 +111,7 @@ namespace TheRavine.Generator
                     if (heights)
                     {
                         chunk.HeightEdits.Clear();
-                        for (int i = 0; i < ChunkData.TotalCells; i++) chunk.HeightRaw[i] = staged.HeightRaw[i];
+                        for (int i = 0; i < ChunkData.TerrainCells; i++) chunk.HeightRaw[i] = staged.HeightRaw[i];
                         for (int i = 0; i < staging.Length; i++) chunk.RestoreHeight(staging.Keys[i], staging.Values[i]);
                         chunk.WaterRingStamp = 0;
                         terrainChanged = true;

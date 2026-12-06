@@ -13,7 +13,7 @@ namespace TheRavine.EntityControl
 {
     public class MobController : MonoBehaviour, ISetAble
     {
-        private const float AtlasMargin = (ObstacleQuery.MaxCellReach + 1) * MapGenerator.scale;
+        private const float AtlasMargin = (ObstacleQuery.MaxCellReach + 1) * MapGenerator.TerrainScale;
 
         private RavineLogger logger;
         public int GetEntityCount() => mobEntities.Length;

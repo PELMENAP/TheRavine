@@ -135,7 +135,7 @@ namespace TheRavine.EntityControl
 
             float2 travel = destination - origin;
             float distance = math.length(travel);
-            int steps = (int)math.ceil(distance / (MapGenerator.scale * 0.5f));
+            int steps = (int)math.ceil(distance / (MapGenerator.TerrainScale * 0.5f));
             float2 accepted = origin;
             float feetOffset = GroundOffset - halfHeight;
             float previousFeet = previous.y + feetOffset;

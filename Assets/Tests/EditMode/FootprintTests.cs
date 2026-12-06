@@ -17,9 +17,9 @@ public class FootprintTests
         int count = Footprint.Resolve(Offsets, origin, cells);
 
         Assert.AreEqual(3, count);
-        Assert.AreEqual(new Vector2Int(10 + MapGenerator.scale, 20), cells[0]);
-        Assert.AreEqual(new Vector2Int(10, 20 + MapGenerator.scale), cells[1]);
-        Assert.AreEqual(new Vector2Int(10 - MapGenerator.scale, 20 - MapGenerator.scale), cells[2]);
+        Assert.AreEqual(new Vector2Int(10 + MapGenerator.TerrainScale, 20), cells[0]);
+        Assert.AreEqual(new Vector2Int(10, 20 + MapGenerator.TerrainScale), cells[1]);
+        Assert.AreEqual(new Vector2Int(10 - MapGenerator.TerrainScale, 20 - MapGenerator.TerrainScale), cells[2]);
     }
 
     [Test]

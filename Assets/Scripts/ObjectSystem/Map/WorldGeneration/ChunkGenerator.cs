@@ -35,9 +35,9 @@ namespace TheRavine.Generator
 
     public sealed class ChunkGenerator : IDisposable
     {
-        private const int mapChunkSize   = MapGenerator.mapChunkSize;
-        private const int scale          = MapGenerator.scale;
-        private const int totalCells     = mapChunkSize * mapChunkSize;
+        private const int terrainSide    = MapGenerator.TerrainSide;
+        private const int terrainScale   = MapGenerator.TerrainScale;
+        private const int totalCells     = terrainSide * terrainSide;
         private const float maxTerrainHeight = MapGenerator.maxTerrainHeight;
         private const float chunkWorld = MapGenerator.chunkSize;
 
@@ -395,8 +395,8 @@ namespace TheRavine.Generator
 
         public unsafe void BuildWaterDistance(long chunkKey, ChunkData chunkData, ChunkData[] neighborhood, float waterLevel, int requestedRing)
         {
-            int ring = math.clamp(requestedRing, 1, mapChunkSize);
-            int dim = mapChunkSize + 2 * ring;
+            int ring = math.clamp(requestedRing, 1, terrainSide);
+            int dim = terrainSide + 2 * ring;
             int cells = dim * dim;
 
             if (!waterPad.IsCreated || waterPad.Length < cells)
@@ -410,24 +410,24 @@ namespace TheRavine.Generator
 
             for (int sz = -1; sz <= 1; sz++)
             {
-                int lz0 = sz < 0 ? mapChunkSize - ring : 0;
-                int lz1 = sz > 0 ? ring : mapChunkSize;
+                int lz0 = sz < 0 ? terrainSide - ring : 0;
+                int lz1 = sz > 0 ? ring : terrainSide;
 
                 for (int sx = -1; sx <= 1; sx++)
                 {
                     ChunkData source = neighborhood[(sz + 1) * 3 + sx + 1];
                     if (source == null || !source.HeightRaw.IsCreated) continue;
 
-                    int lx0 = sx < 0 ? mapChunkSize - ring : 0;
-                    int lx1 = sx > 0 ? ring : mapChunkSize;
-                    int px0 = ring + sx * mapChunkSize + lx0;
+                    int lx0 = sx < 0 ? terrainSide - ring : 0;
+                    int lx1 = sx > 0 ? ring : terrainSide;
+                    int px0 = ring + sx * terrainSide + lx0;
                     long bytes = (long)(lx1 - lx0) * sizeof(float);
                     float* from = (float*)source.HeightRaw.GetUnsafeReadOnlyPtr();
 
                     for (int lz = lz0; lz < lz1; lz++)
                     {
-                        int pz = ring + sz * mapChunkSize + lz;
-                        UnsafeUtility.MemCpy(pad + pz * dim + px0, from + lz * mapChunkSize + lx0, bytes);
+                        int pz = ring + sz * terrainSide + lz;
+                        UnsafeUtility.MemCpy(pad + pz * dim + px0, from + lz * terrainSide + lx0, bytes);
                     }
                 }
             }
@@ -436,11 +436,11 @@ namespace TheRavine.Generator
             {
                 padded = waterPad,
                 output = chunkData.WaterDistance,
-                size = mapChunkSize,
+                size = terrainSide,
                 ring = ring,
                 waterLevel = waterLevel,
                 ravine = ravine,
-                originZ = (Position2Int.GetY(chunkKey) * mapChunkSize - ring) * (float)scale
+                originZ = (Position2Int.GetY(chunkKey) * terrainSide - ring) * (float)terrainScale
             }.Run();
 
             chunkData.WaterLevelStamp = waterLevel;
@@ -505,7 +505,7 @@ namespace TheRavine.Generator
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float CellWorldZ(float originZ, int cellIdx) => originZ + (cellIdx >> MapGenerator.RowShift) * (float)scale;
+        public static float CellWorldZ(float originZ, int cellIdx) => originZ + (cellIdx >> MapGenerator.TerrainRowShift) * (float)terrainScale;
 
         public void Dispose()
         {
@@ -566,7 +566,7 @@ namespace TheRavine.Generator
 
             for (int z = 0; z < dim; z++)
             {
-                float rowZ = originZ + z * (float)MapGenerator.scale;
+                float rowZ = originZ + z * (float)MapGenerator.TerrainScale;
                 int row = z * dim;
                 for (int x = 0; x < dim; x++)
                     d[row + x] = MapGenerator.AboveWater(in ravine, padded[row + x], rowZ, waterLevel) < 0f ? (byte)0 : (byte)far;

@@ -69,7 +69,7 @@ namespace TheRavine.Generator
             _fire = fire;
             _client = _subscriptions.IsRemoteClient;
             _session = _subscriptions.Session;
-            int capacity = math.min(math.max(_fire.Rules.maxBurning, 1), ChunkData.TotalCells);
+            int capacity = math.min(math.max(_fire.Rules.maxBurning, 1), ChunkData.TerrainCells);
             _entries = new FireSnapshotCell[math.max(_fire.Rules.maxBurning, 1)];
             _incoming = new FireSnapshotCell[capacity];
             _next = new int[_entries.Length];
@@ -198,7 +198,7 @@ namespace TheRavine.Generator
             int total = BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(24, 4));
             int offset = BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(28, 4));
             int count = BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(32, 4));
-            if (!_map.HasChunk(chunk) || !_subscriptions.TryGetToken(chunk, out ulong expected) || token != expected || total < 0 || total > ChunkData.TotalCells || offset < 0 || count < 0 ||
+            if (!_map.HasChunk(chunk) || !_subscriptions.TryGetToken(chunk, out ulong expected) || token != expected || total < 0 || total > ChunkData.TerrainCells || offset < 0 || count < 0 ||
                 count > EntriesPerPacket || offset > total || count > total - offset || length != HeaderSize + count * EntrySize ||
                 (total > 0 && count == 0)) return;
             if (_incoming.Length < total) Array.Resize(ref _incoming, total);

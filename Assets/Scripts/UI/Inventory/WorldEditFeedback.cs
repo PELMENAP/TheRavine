@@ -173,8 +173,8 @@ namespace TheRavine.Inventory
             if (cam == null || generator == null) return false;
 
             Vector3 world = generator.GetRealPosition(cell);
-            world.x += MapGenerator.scale * 0.5f;
-            world.z += MapGenerator.scale * 0.5f;
+            world.x += MapGenerator.TerrainScale * 0.5f;
+            world.z += MapGenerator.TerrainScale * 0.5f;
             world.y += 0.5f;
 
             Vector3 point = cam.WorldToScreenPoint(world);

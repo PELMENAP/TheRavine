@@ -24,9 +24,9 @@ namespace TheRavine.Generator
         public NativeReference<int> outputCount;
         public NativeArray<byte> gridBuffer;
 
-        private const int Size = MapGenerator.mapChunkSize;
+        private const int Size = MapGenerator.TerrainSide;
         private const float ChunkWorld = MapGenerator.chunkSize;
-        private const float InvScale = 1f / MapGenerator.scale;
+        private const float InvTerrainScale = 1f / MapGenerator.TerrainScale;
         private const float InvMaxHeight = 1f / MapGenerator.maxTerrainHeight;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -67,16 +67,16 @@ namespace TheRavine.Generator
             if (localPos.x < 0f || localPos.y < 0f || localPos.x >= ChunkWorld || localPos.y >= ChunkWorld)
                 return false;
 
-            int2 cell = math.min((int2)(localPos * InvScale), Size - 1);
+            int2 cell = math.min((int2)(localPos * InvTerrainScale), Size - 1);
             if (!grid.Check(cell, cfg.radiusCells))
                 return false;
 
-            float cellZ = chunkOrigin.y * ChunkWorld + cell.y * (float)MapGenerator.scale;
+            float cellZ = chunkOrigin.y * ChunkWorld + cell.y * (float)MapGenerator.TerrainScale;
             float t = ravine.Blend(cellZ);
             if (RavineProfile.IsWall(t))
                 return false;
 
-            int idx = (cell.y << MapGenerator.RowShift) | cell.x;
+            int idx = (cell.y << MapGenerator.TerrainRowShift) | cell.x;
             float prob = SampleDensityMask(localPos, idx, ravine.Height * t, cfg);
             if (rng.GetFloat() > prob)
                 return false;
@@ -103,7 +103,7 @@ namespace TheRavine.Generator
                 ObjectInstInfo e = existing[i];
                 if ((uint)e.PrimaryIdx >= (uint)(Size * Size)) continue;
 
-                int2 cell = new(e.PrimaryIdx & MapGenerator.RowMask, e.PrimaryIdx >> MapGenerator.RowShift);
+                int2 cell = new(e.PrimaryIdx & MapGenerator.TerrainRowMask, e.PrimaryIdx >> MapGenerator.TerrainRowShift);
                 if (e.SpawnConfig >= 0 && e.SpawnConfig < firstConfig)
                 {
                     grid.Mark(cell, configs[e.SpawnConfig].radiusCells);
@@ -116,7 +116,7 @@ namespace TheRavine.Generator
                 {
                     int sec = e.SecondaryIdxs[s];
                     if ((uint)sec < (uint)(Size * Size))
-                        grid.Mark(new int2(sec & MapGenerator.RowMask, sec >> MapGenerator.RowShift), 0);
+                        grid.Mark(new int2(sec & MapGenerator.TerrainRowMask, sec >> MapGenerator.TerrainRowShift), 0);
                 }
             }
             return placed;
@@ -205,7 +205,7 @@ namespace TheRavine.Generator
 
     public struct SpatialGrid
     {
-        private const int Size = MapGenerator.mapChunkSize;
+        private const int Size = MapGenerator.TerrainSide;
 
         public NativeArray<byte> cells;
 
@@ -217,7 +217,7 @@ namespace TheRavine.Generator
 
             for (int y = min.y; y <= max.y; y++)
             {
-                int rowOffset = y << MapGenerator.RowShift;
+                int rowOffset = y << MapGenerator.TerrainRowShift;
                 for (int x = min.x; x <= max.x; x++)
                 {
                     if (cells[rowOffset + x] != 0)
@@ -235,7 +235,7 @@ namespace TheRavine.Generator
 
             for (int y = min.y; y <= max.y; y++)
             {
-                int rowOffset = y << MapGenerator.RowShift;
+                int rowOffset = y << MapGenerator.TerrainRowShift;
                 for (int x = min.x; x <= max.x; x++)
                     cells[rowOffset + x] = 1;
             }

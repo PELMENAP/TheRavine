@@ -61,14 +61,14 @@ namespace TheRavine.Generator
 
         public float3 SampleNormal(float wx, float wz)
             => NormalFromHeights(
-                SampleHeightBilinear(wx - scale, wz),
-                SampleHeightBilinear(wx + scale, wz),
-                SampleHeightBilinear(wx, wz - scale),
-                SampleHeightBilinear(wx, wz + scale));
+                SampleHeightBilinear(wx - TerrainScale, wz),
+                SampleHeightBilinear(wx + TerrainScale, wz),
+                SampleHeightBilinear(wx, wz - TerrainScale),
+                SampleHeightBilinear(wx, wz + TerrainScale));
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float3 NormalFromHeights(float hL, float hR, float hD, float hU)
-            => math.normalize(new float3(hL - hR, scale * 2f, hD - hU));
+            => math.normalize(new float3(hL - hR, TerrainScale * 2f, hD - hU));
 
         private struct ChunkObstacles : IObstacleLookup
         {
@@ -120,8 +120,8 @@ namespace TheRavine.Generator
 
         public bool TrySampleHeightBilinear(float wx, float wz, out float height)
         {
-            float gx = wx * InvScale;
-            float gz = wz * InvScale;
+            float gx = wx * InvTerrainScale;
+            float gz = wz * InvTerrainScale;
             float fx = math.floor(gx);
             float fz = math.floor(gz);
             int x0 = (int)fx;
@@ -146,7 +146,7 @@ namespace TheRavine.Generator
 
         public bool TrySampleTerrainSurface(float2 position, out float height, out float2 gradient)
         {
-            float2 grid = position * InvScale;
+            float2 grid = position * InvTerrainScale;
             float2 cell = math.floor(grid);
             float2 fraction = grid - cell;
             int x = (int)cell.x;
@@ -166,7 +166,7 @@ namespace TheRavine.Generator
                 ? new float2(topRight - corner, corner - bottomLeft)
                 : new float2(corner - bottomLeft, topRight - corner);
             height = bottomLeft + math.dot(fraction, rise);
-            gradient = rise * InvScale;
+            gradient = rise * InvTerrainScale;
             return true;
         }
 

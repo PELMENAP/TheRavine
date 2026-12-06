@@ -61,7 +61,7 @@ public class ObstacleQueryTests
 
     private void Place(int cellX, int cellZ, int id, float y = 0f, int baseLevel = 0)
     {
-        var info = new ObjectInstInfo(new Vector3(cellX * MapGenerator.scale, y, cellZ * MapGenerator.scale), id, 1);
+        var info = new ObjectInstInfo(new Vector3(cellX * MapGenerator.TerrainScale, y, cellZ * MapGenerator.TerrainScale), id, 1);
         Assert.IsTrue(_chunk.TryAddObject(MapGenerator.CellToLocalIdx(cellX, cellZ), in info, default, 1, baseLevel));
     }
 

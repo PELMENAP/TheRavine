@@ -101,7 +101,7 @@ namespace TheRavine.Generator
             where TLookup : struct, IObstacleLookup
             where TVisitor : struct, IShapeVisitor
         {
-            const float inv = MapGenerator.InvScale;
+            const float inv = MapGenerator.InvTerrainScale;
             float reach = radius + set.MaxExtent;
             int cx = (int)math.floor(center.x * inv);
             int cz = (int)math.floor(center.y * inv);

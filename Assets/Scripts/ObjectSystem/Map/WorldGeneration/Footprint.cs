@@ -17,7 +17,7 @@ namespace TheRavine.Generator
             if (count > cells.Length) return count;
 
             for (int i = 0; i < count; i++)
-                cells[i] = origin + offsets[i] * MapGenerator.scale;
+                cells[i] = origin + offsets[i] * MapGenerator.TerrainScale;
 
             return count;
         }

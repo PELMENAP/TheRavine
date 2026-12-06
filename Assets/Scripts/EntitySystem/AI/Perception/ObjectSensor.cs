@@ -23,7 +23,7 @@ public static class ObjectSensor
         for (int dx = -radius; dx <= radius; dx++)
         {
             long cell = Position2Int.Pack(cx + dx, cy + dy);
-            long worldPos = Position2Int.Pack((cx + dx) * MapGenerator.scale, (cy + dy) * MapGenerator.scale);
+            long worldPos = Position2Int.Pack((cx + dx) * MapGenerator.TerrainScale, (cy + dy) * MapGenerator.TerrainScale);
             if (!world.TryGetObject(worldPos, out ObjectInstInfo inst) || !IsFuel(registry.Get(inst.PrefabID), in inst)) continue;
 
             float2 center = ChunkFoodIndex.CellCenter(cell);

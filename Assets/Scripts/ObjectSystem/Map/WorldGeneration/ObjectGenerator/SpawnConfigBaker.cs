@@ -43,7 +43,7 @@ namespace TheRavine.Generator
                     prefabID = p.objectInfo.Id,
                     density = p.density,
                     minDistance = p.minDistance,
-                    radiusCells = (int)math.ceil(math.max(p.minDistance, 0f) / MapGenerator.scale),
+                    radiusCells = (int)math.ceil(math.max(p.minDistance, 0f) / MapGenerator.TerrainScale),
                     layer = (byte)p.layer,
                     visibleRings = rings,
                     heightRange = new float4(p.mask.heightMin, p.mask.heightMax, 0f, 0f),

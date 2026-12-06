@@ -65,7 +65,7 @@ public class ChunkPlacementTests
         Assert.IsFalse(_chunk.TryAddObject(-1, Info(), default, 1, out PlacementResult result));
         Assert.AreEqual(PlacementResult.OutOfBounds, result);
 
-        Assert.IsFalse(_chunk.TryAddObject(10, Info(), new[] { ChunkData.TotalCells }, 1, out result));
+        Assert.IsFalse(_chunk.TryAddObject(10, Info(), new[] { ChunkData.TerrainCells }, 1, out result));
         Assert.AreEqual(PlacementResult.OutOfBounds, result);
 
         Assert.IsFalse(_chunk.TryAddObject(10, Info(), new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, 1, out result));

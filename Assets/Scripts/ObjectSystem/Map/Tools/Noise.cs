@@ -20,8 +20,8 @@ public class Noise
     private readonly float landformContrast;
     private readonly float landformBlendRadiusRcp2;
     private readonly float landformBaseWeight;
-    private const int chunkSize = MapGenerator.mapChunkSize;
-    private const int halfSize = MapGenerator.mapChunkSize >> 1;
+    private const int chunkSize = MapGenerator.TerrainSide;
+    private const int halfSize = MapGenerator.TerrainSide >> 1;
 
     public Noise(ChunkGenerationSettings settings, int seed)
     {

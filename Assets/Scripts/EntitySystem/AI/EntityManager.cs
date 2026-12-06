@@ -336,7 +336,7 @@ public partial class EntityManager : MonoBehaviour
         float step = fire.LastStep;
         float4 bounds = fire.HeatBounds;
         int senseCells = SimulationRules.Frame.FireSenseRadius;
-        float sense = senseCells * MapGenerator.scale;
+        float sense = senseCells * MapGenerator.TerrainScale;
         float4 reach = new float4(bounds.x - sense, bounds.y - sense, bounds.z + sense, bounds.w + sense);
         for (int i = 0; i < _entities.Count; i++)
         {
@@ -381,7 +381,7 @@ public partial class EntityManager : MonoBehaviour
         _weatherStepSeen = weather.StepIndex;
         if (weather.StepGroundStrikes == 0) return;
 
-        float sense = SimulationRules.Frame.FireSenseRadius * MapGenerator.scale;
+        float sense = SimulationRules.Frame.FireSenseRadius * MapGenerator.TerrainScale;
         float4 bounds = weather.StrikeBounds;
         float4 reach = new float4(bounds.x - sense, bounds.y - sense, bounds.z + sense, bounds.w + sense);
         for (int i = 0; i < _entities.Count; i++)

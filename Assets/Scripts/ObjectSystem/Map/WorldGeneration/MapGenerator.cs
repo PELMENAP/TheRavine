@@ -26,21 +26,20 @@ namespace TheRavine.Generator
         [SerializeField] private ChunkGenerationSettings plateauSettings;
         private ChunkGenerationSettings activeSettings;
 
-        public const int mapChunkSize = 64, chunkScale = 1, scale = 2;
-        public const int chunkSize = scale * mapChunkSize;
-        public const int generationSize = scale * mapChunkSize * (1 + 2 * chunkScale);
+        public const int TerrainSide = 64, chunkScale = 1, TerrainScale = 2;
+        public const int chunkSize = TerrainScale * TerrainSide;
+        public const int generationSize = TerrainScale * TerrainSide * (1 + 2 * chunkScale);
         public const float maxTerrainHeight = 100f;
-        public const float BuildStep = scale;
 
-        public const int CellShift = 1;
-        public const int RowShift = 6;
-        public const int ChunkShift = CellShift + RowShift;
-        public const int RowMask = mapChunkSize - 1;
+        public const int TerrainShift = 1;
+        public const int TerrainRowShift = 6;
+        public const int ChunkShift = TerrainShift + TerrainRowShift;
+        public const int TerrainRowMask = TerrainSide - 1;
         public const int WindowSide = 2 * chunkScale + 1;
-        public const float InvScale = 1f / scale;
+        public const float InvTerrainScale = 1f / TerrainScale;
         public const float InvChunkSize = 1f / chunkSize;
 
-        private const int ShiftCheck = 1 / ((1 << CellShift) == scale && (1 << RowShift) == mapChunkSize && (1 << ChunkShift) == chunkSize ? 1 : 0);
+        private const int ShiftCheck = 1 / ((1 << TerrainShift) == TerrainScale && (1 << TerrainRowShift) == TerrainSide && (1 << ChunkShift) == chunkSize ? 1 : 0);
 
         private LongDictionary<ChunkData> mapData = new();
         private readonly Stack<ChunkData> chunkPool = new(64);
@@ -186,7 +185,7 @@ namespace TheRavine.Generator
 
             Commands = new WorldCommandBuffer(256);
             Collision?.Dispose();
-            Collision = new CollisionTable(objectSystem != null ? objectSystem.infoRegistry : null, BuildStep, Settings.levelHeight);
+            Collision = new CollisionTable(objectSystem != null ? objectSystem.infoRegistry : null, TerrainScale, Settings.levelHeight);
             chunkRequests = new long[chunkRequestCapacity];
             chunkRequestCount = 0;
 

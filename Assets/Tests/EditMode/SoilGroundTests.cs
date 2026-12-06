@@ -340,7 +340,7 @@ public class SoilGroundTests
         Assert.AreEqual(SoilGrid.Side, SoilGrid.OfWorld(0f, 8f));
         Assert.AreEqual(SoilGrid.Cells - 1, SoilGrid.OfWorld(127.9f, 127.9f));
         Assert.AreEqual(SoilGrid.OfWorld(-0.1f, -0.1f), SoilGrid.Cells - 1);
-        for (int idx = 0; idx < ChunkData.TotalCells; idx += 37)
+        for (int idx = 0; idx < ChunkData.TerrainCells; idx += 37)
             Assert.AreEqual(SoilGrid.OfLocalCell(idx & 63, idx >> 6), SoilGrid.OfCellIndex(idx));
         Assert.AreEqual(Position2Int.Pack(-1, 0), SoilGrid.ChunkOfWorld(-0.1f, 0f));
         Assert.AreEqual(Position2Int.Pack(1, 2), SoilGrid.ChunkOfWorld(128f, 256f));

@@ -158,7 +158,7 @@ public class ChunkEcologyRecoveryTests
             AssertEcologyDropped(key, energy, $"corpse energy {bad}");
         }
 
-        foreach (int bad in new[] { -1, ChunkData.TotalCells, int.MaxValue, int.MinValue })
+        foreach (int bad in new[] { -1, ChunkData.TerrainCells, int.MaxValue, int.MinValue })
         {
             byte[] cell = (byte[])good.Clone();
             BitConverter.GetBytes(bad).CopyTo(cell, cell.Length - 34);
@@ -221,7 +221,7 @@ public class ChunkEcologyRecoveryTests
         _source.Ecology = new ChunkEcology { Fertility = -1f, Depletion = 1f, SoilEnergy = 0f };
         _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = 0, Energy = float.Epsilon, TabooColony = -1,
             StrainId = ulong.MaxValue, LineageId = ulong.MaxValue, Codons = full });
-        _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = ChunkData.TotalCells - 1, Energy = ChunkStore.MaxCorpseEnergy, TabooColony = int.MaxValue });
+        _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = ChunkData.TerrainCells - 1, Energy = ChunkStore.MaxCorpseEnergy, TabooColony = int.MaxValue });
         Assert.IsTrue(_store.TrySave(key, _source));
         Assert.IsTrue(_store.TryRestore(key, _restored));
 
@@ -236,7 +236,7 @@ public class ChunkEcologyRecoveryTests
         Assert.AreEqual(ulong.MaxValue, ecology.Corpses[0].StrainId);
         Assert.AreEqual(ulong.MaxValue, ecology.Corpses[0].LineageId);
         CollectionAssert.AreEqual(full, ecology.Corpses[0].Codons);
-        Assert.AreEqual(ChunkData.TotalCells - 1, ecology.Corpses[1].Cell);
+        Assert.AreEqual(ChunkData.TerrainCells - 1, ecology.Corpses[1].Cell);
         Assert.AreEqual(ChunkStore.MaxCorpseEnergy, ecology.Corpses[1].Energy);
         Assert.AreEqual(int.MaxValue, ecology.Corpses[1].TabooColony);
         Assert.IsNull(ecology.Corpses[1].Codons);
@@ -281,10 +281,10 @@ public class ChunkEcologyRecoveryTests
             Assert.IsTrue(float.IsFinite(ecology.SoilEnergy) && ecology.SoilEnergy >= 0f && ecology.SoilEnergy <= ChunkStore.MaxSoilEnergy, $"soil {i}");
             Assert.AreEqual(SoilGrid.Cells, ecology.Humus.Length, $"humus {i}");
             foreach (float cell in ecology.Humus) Assert.IsTrue(float.IsFinite(cell) && cell >= 0f && cell <= ChunkStore.MaxSoilEnergy, $"humus cell {i}");
-            Assert.LessOrEqual(ecology.Corpses.Count, ChunkData.TotalCells, $"corpses {i}");
+            Assert.LessOrEqual(ecology.Corpses.Count, ChunkData.TerrainCells, $"corpses {i}");
             foreach (var corpse in ecology.Corpses)
             {
-                Assert.IsTrue(corpse.Cell >= 0 && corpse.Cell < ChunkData.TotalCells, $"cell {i}");
+                Assert.IsTrue(corpse.Cell >= 0 && corpse.Cell < ChunkData.TerrainCells, $"cell {i}");
                 Assert.IsTrue(float.IsFinite(corpse.Energy) && corpse.Energy > 0f && corpse.Energy <= ChunkStore.MaxCorpseEnergy, $"energy {i}");
                 Assert.IsTrue(corpse.Codons == null || corpse.Codons.Length <= 96, $"codons {i}");
             }
@@ -381,11 +381,11 @@ public class ChunkEcologyRecoveryTests
     {
         long key = Position2Int.Pack(0, 0);
         _source.Ecology = new ChunkEcology { Fertility = 1f, Humus = new float[SoilGrid.Cells] };
-        for (int i = 0; i < ChunkData.TotalCells; i++)
+        for (int i = 0; i < ChunkData.TerrainCells; i++)
             _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = i, Energy = 1f, Codons = new ushort[96] });
         Assert.IsTrue(_store.TrySave(key, _source));
         Assert.IsTrue(_store.TryRestore(key, _restored));
-        Assert.AreEqual(ChunkData.TotalCells, _restored.Ecology.Corpses.Count);
+        Assert.AreEqual(ChunkData.TerrainCells, _restored.Ecology.Corpses.Count);
     }
 
     private string FileOf(long key) =>

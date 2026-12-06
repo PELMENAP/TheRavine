@@ -32,7 +32,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 
 ## Grid
 
-- Constants in `MapGenerator`: `mapChunkSize` (cells per side), `scale` (world units per cell), `chunkSize`, `WindowSide`.
+- Constants in `MapGenerator`: `TerrainSide` (cells per side), `TerrainScale` (world units per cell), `chunkSize`, `WindowSide`; `ChunkData.TerrainCells`.
 - Chunk persistence belongs to the authoritative session; a remote replica cannot save local chunk files during teardown.
 - Coordinate helpers: `WorldToChunk`, `WorldToLocalIdx`, `CellToChunk`, `ChunkForCell`. Cell and chunk keys: `Position2Int.Pack`.
 - Noise: static `Noise` in `Assets/Scripts/ObjectSystem/Map/Tools/Noise.cs`; settings in `NoiseLayerSettings.cs` next to it.
@@ -86,7 +86,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 
 - No PhysX for world objects: a body is a circle with a vertical span, pushed out of object shapes found through `ChunkData.Occupancy`.
 - Shape of an object kind is data in `ObjectInfo`: `CollisionKind` is `None`, `Cylinder` (radius and height in world units) or `Box`.
-- A box is `collisionSteps` in steps: x, z times `MapGenerator.BuildStep` (= `scale`, one cell), y times `levelHeight`; its prefab fills it exactly (`SolidBlockAssetTests`).
+- A box is `collisionSteps` in steps: x, z times `MapGenerator.TerrainScale` (one cell), y times `levelHeight`; its prefab fills it exactly (`SolidBlockAssetTests`).
 - `collisionOffsetSteps` moves the shape from the object position, in the same steps. The shape bottom is the object's y.
 - `CollisionTable` bakes every `ObjectInfo.BakeCollision` into `CollisionShape` by object id; `MapGenerator.Collision` owns it.
 - `ObstacleQuery` is the only collision for world objects: `Resolve`, `ResolveSwept` and `Support`. All are generic over `IObstacleLookup` and Burst-compatible.

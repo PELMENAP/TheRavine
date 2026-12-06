@@ -10,7 +10,7 @@ public class SolidBlockPitTests
 {
     private const string PlayerPrefabPath = "Assets/Prefabs/MainPrefabs/Player.prefab";
     private const int BlockId = 1;
-    private const float BuildStep = MapGenerator.BuildStep;
+    private const float CellStep = MapGenerator.TerrainScale;
     private const float LevelHeight = 1f;
     private const int CellX = 5;
     private const int CellZ = 5;
@@ -53,7 +53,7 @@ public class SolidBlockPitTests
 
         _chunk = new ChunkData();
         _shapes = new NativeArray<CollisionShape>(2, Allocator.Persistent);
-        _shapes[BlockId] = _blockInfo.BakeCollision(BuildStep, LevelHeight);
+        _shapes[BlockId] = _blockInfo.BakeCollision(CellStep, LevelHeight);
         _set = new ObstacleSet { Shapes = _shapes, MaxExtent = _shapes[BlockId].Extent };
         _lookup = new SingleChunk { Chunk = _chunk };
 
@@ -77,7 +77,7 @@ public class SolidBlockPitTests
         Object.DestroyImmediate(_blockInfo);
     }
 
-    private static float2 CellCentre(int cellX, int cellZ) => new float2(cellX * MapGenerator.scale, cellZ * MapGenerator.scale);
+    private static float2 CellCentre(int cellX, int cellZ) => new float2(cellX * MapGenerator.TerrainScale, cellZ * MapGenerator.TerrainScale);
 
     private void Place(int cellX, int cellZ, int level)
     {
@@ -111,15 +111,15 @@ public class SolidBlockPitTests
     {
         CollisionShape shape = _shapes[BlockId];
 
-        Assert.AreEqual(0.5f * BuildStep, shape.Half.x, 1e-5f);
-        Assert.AreEqual(0.5f * BuildStep, shape.Half.y, 1e-5f);
+        Assert.AreEqual(0.5f * CellStep, shape.Half.x, 1e-5f);
+        Assert.AreEqual(0.5f * CellStep, shape.Half.y, 1e-5f);
         Assert.AreEqual(LevelHeight, shape.Height, 1e-5f);
     }
 
     [Test]
     public void TheBlockIsAsWideAsTheCellPitchSoNeighboursTouch()
     {
-        Assert.AreEqual(MapGenerator.scale, BuildStep, 1e-5f);
+        Assert.AreEqual(MapGenerator.TerrainScale, CellStep, 1e-5f);
         Assert.AreEqual(CellCentre(CellX + 1, CellZ).x - CellCentre(CellX, CellZ).x, 2f * _shapes[BlockId].Half.x, 1e-5f);
     }
 
@@ -134,7 +134,7 @@ public class SolidBlockPitTests
 
         float2 pushed = centre + new float2(0.8f, 0f);
         Assert.IsTrue(Resolve(ref pushed, 0f));
-        Assert.AreEqual(centre.x + 0.5f * BuildStep + _radius, pushed.x, 1e-4f);
+        Assert.AreEqual(centre.x + 0.5f * CellStep + _radius, pushed.x, 1e-4f);
     }
 
     [Test]

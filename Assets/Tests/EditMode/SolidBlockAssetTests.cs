@@ -170,7 +170,7 @@ public class SolidBlockAssetTests
 
     private static void ReadGrid(out float buildStep, out float levelHeight)
     {
-        buildStep = MapGenerator.BuildStep;
+        buildStep = MapGenerator.TerrainScale;
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GeneratorPath);
         Assert.IsNotNull(prefab, GeneratorPath);
         var generator = prefab.GetComponentInChildren<MapGenerator>(true);
