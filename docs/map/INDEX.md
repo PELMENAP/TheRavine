@@ -20,7 +20,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Timer` | 4 | 271 |
 | `Assets/Scripts/Core/Utilities` | 11 | 1944 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 25 | 3481 |
+| `Assets/Scripts/Editor` | 25 | 3538 |
 | `Assets/Scripts/EntitySystem` | 8 | 1022 |
 | `Assets/Scripts/EntitySystem/AI` | 12 | 2739 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
@@ -118,10 +118,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Body` | 3 | 549 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
 | `Assets/Scripts/UI/Hints` | 4 | 641 |
-| `Assets/Scripts/UI/Inventory` | 10 | 1563 |
+| `Assets/Scripts/UI/Inventory` | 10 | 1567 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 123 | 25237 |
+| `Assets/Tests/EditMode` | 123 | 25268 |
 
 ## Assemblies
 

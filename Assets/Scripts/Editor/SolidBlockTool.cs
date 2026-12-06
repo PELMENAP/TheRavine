@@ -8,18 +8,53 @@ public static class SolidBlockTool
 {
     public const string ItemId = "SolidBlock";
     public const string Folder = "Assets/Prefabs/Dev";
-    public const string PrefabPath = Folder + "/SolidBlock.prefab";
     public const string MaterialPath = Folder + "/SolidBlock.mat";
-    public const string IconPath = Folder + "/SolidBlockIcon.png";
-    public const string ItemPath = "Assets/Scripts/ScriptableData/Item/ItemInfo/Environment/SolidBlock.asset";
-    public const string ObjectPath = ItemPipelineValidator.DefaultInfoFolder + "/Environment/SolidBlock.asset";
+    public const string ItemFolder = "Assets/Scripts/ScriptableData/Item/ItemInfo/Environment";
+    public const string ObjectFolder = ItemPipelineValidator.DefaultInfoFolder + "/Environment";
     public const string MenuPath = "Tools/Ravine/Dev/Create Test Block";
+
+    public static readonly BlockSize[] Blocks =
+    {
+        new(ItemId, new Vector3Int(1, 1, 1)),
+        new("SolidBlock2x1x1", new Vector3Int(2, 1, 1)),
+        new("SolidBlock2x2x2", new Vector3Int(2, 2, 2)),
+    };
+
+    public readonly struct BlockSize
+    {
+        public readonly string Id;
+        public readonly Vector3Int Steps;
+
+        public BlockSize(string id, Vector3Int steps)
+        {
+            Id = id;
+            Steps = steps;
+        }
+
+        public string PrefabPath => Folder + "/" + Id + ".prefab";
+        public string IconPath => Folder + "/" + Id + "Icon.png";
+        public string ItemPath => ItemFolder + "/" + Id + ".asset";
+        public string ObjectPath => ObjectFolder + "/" + Id + ".asset";
+        public Vector3 OffsetSteps => new(0.5f * (Steps.x - 1), 0f, 0.5f * (Steps.z - 1));
+        public Vector3 ViewScale(float buildStep, float levelHeight) => new(Steps.x * buildStep, Steps.y * levelHeight, Steps.z * buildStep);
+        public Vector3 ViewCentre(float buildStep, float levelHeight) =>
+            new(OffsetSteps.x * buildStep, 0.5f * Steps.y * levelHeight, OffsetSteps.z * buildStep);
+
+        public Vector2Int[] ExtraCells()
+        {
+            var cells = new Vector2Int[Steps.x * Steps.z - 1];
+            int n = 0;
+            for (int x = 0; x < Steps.x; x++)
+                for (int z = 0; z < Steps.z; z++)
+                    if (x != 0 || z != 0) cells[n++] = new Vector2Int(x, z);
+            return cells;
+        }
+    }
 
     private const string Tag = "[SolidBlock]";
     private const int StackSize = 100;
     private const int PoolSize = 32;
     private const int IconSize = 16;
-    private const string Description = "A plain solid block, one cell wide and one level high.";
     private static readonly Color BlockColor = new(0.55f, 0.55f, 0.55f, 1f);
 
     [MenuItem(MenuPath)]
@@ -38,15 +73,28 @@ public static class SolidBlockTool
 
         bool changed = false;
         Material material = LoadOrCreate(MaterialPath, () => CreateMaterial(), ref changed);
-        GameObject prefab = LoadOrCreate(PrefabPath, () => CreatePrefab(material, buildStep, levelHeight), ref changed);
-        changed |= FitPrefab(buildStep, levelHeight);
-        Sprite icon = LoadOrCreate(IconPath, () => CreateIcon(), ref changed);
+        for (int i = 0; i < Blocks.Length; i++)
+        {
+            changed |= CreateBlock(db, Blocks[i], material, buildStep, levelHeight);
+            db = ItemPipelineValidator.Load();
+        }
 
-        InventoryItemInfo item = FindItem(db) ?? LoadOrCreateAsset<InventoryItemInfo>(ItemPath, ref changed);
-        changed |= ApplyItem(item, prefab, icon);
+        if (changed) AssetDatabase.SaveAssets();
+        db.Registries[0].Rebuild();
+    }
 
-        ObjectInfo info = FindInfo(db, item) ?? LoadOrCreateAsset<ObjectInfo>(ObjectPath, ref changed);
-        changed |= ApplyInfo(info, prefab, item);
+    private static bool CreateBlock(ItemPipelineValidator.Database db, BlockSize block, Material material, float buildStep, float levelHeight)
+    {
+        bool changed = false;
+        GameObject prefab = LoadOrCreate(block.PrefabPath, () => CreatePrefab(block, material, buildStep, levelHeight), ref changed);
+        changed |= FitPrefab(block, buildStep, levelHeight);
+        Sprite icon = LoadOrCreate(block.IconPath, () => CreateIcon(block.IconPath), ref changed);
+
+        InventoryItemInfo item = FindItem(db, block.Id) ?? LoadOrCreateAsset<InventoryItemInfo>(block.ItemPath, ref changed);
+        changed |= ApplyItem(item, block, prefab, icon);
+
+        ObjectInfo info = FindInfo(db, item) ?? LoadOrCreateAsset<ObjectInfo>(block.ObjectPath, ref changed);
+        changed |= ApplyInfo(info, block, prefab, item);
 
         ObjectInfoRegistry registry = db.Registries[0];
         DataItems items = db.ItemDatabases[0];
@@ -70,9 +118,10 @@ public static class SolidBlockTool
 
         registry.Rebuild();
         bool resolves = registry.TryGetIdByPrefab(item.prefab, out int id) && registry.Get(id) == info;
-        string cell = $"{buildStep} x {levelHeight} x {buildStep} world units = one cell, {MapGenerator.scale} world units between cell centres";
-        if (!resolves) Debug.LogError($"{Tag} item prefab does not resolve to the object, placement will fail", info);
-        else Debug.Log($"{Tag} {(changed ? "created or updated" : "already up to date")}: item {item.id}, object {info.name} (id {info.Id}), box {cell}", info);
+        Vector3 size = block.ViewScale(buildStep, levelHeight);
+        if (!resolves) Debug.LogError($"{Tag} item prefab of {block.Id} does not resolve to the object, placement will fail", info);
+        else Debug.Log($"{Tag} {(changed ? "created or updated" : "already up to date")}: item {item.id}, object {info.name} (id {info.Id}), {block.Steps.x} x {block.Steps.y} x {block.Steps.z} steps = {size.x} x {size.y} x {size.z} world units", info);
+        return changed;
     }
 
     private static float ReadLevelHeight(ItemPipelineValidator.Database db)
@@ -84,23 +133,23 @@ public static class SolidBlockTool
         return height != null && height.floatValue > 0f ? height.floatValue : 1f;
     }
 
-    private static bool FitPrefab(float buildStep, float levelHeight)
+    private static bool FitPrefab(BlockSize block, float buildStep, float levelHeight)
     {
-        if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) == null) return false;
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(block.PrefabPath) == null) return false;
 
-        GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
+        GameObject root = PrefabUtility.LoadPrefabContents(block.PrefabPath);
         try
         {
             Transform view = root.transform.Find("View");
             if (view == null) return false;
 
-            Vector3 scale = new Vector3(buildStep, levelHeight, buildStep);
-            Vector3 position = new Vector3(0f, 0.5f * levelHeight, 0f);
+            Vector3 scale = block.ViewScale(buildStep, levelHeight);
+            Vector3 position = block.ViewCentre(buildStep, levelHeight);
             if (view.localScale == scale && view.localPosition == position) return false;
 
             view.localScale = scale;
             view.localPosition = position;
-            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            PrefabUtility.SaveAsPrefabAsset(root, block.PrefabPath);
             return true;
         }
         finally
@@ -109,10 +158,10 @@ public static class SolidBlockTool
         }
     }
 
-    private static InventoryItemInfo FindItem(ItemPipelineValidator.Database db)
+    private static InventoryItemInfo FindItem(ItemPipelineValidator.Database db, string id)
     {
         for (int i = 0; i < db.Items.Length; i++)
-            if (db.Items[i].id == ItemId) return db.Items[i];
+            if (db.Items[i].id == id) return db.Items[i];
         return null;
     }
 
@@ -123,15 +172,15 @@ public static class SolidBlockTool
         return null;
     }
 
-    private static bool ApplyItem(InventoryItemInfo item, GameObject prefab, Sprite icon)
+    private static bool ApplyItem(InventoryItemInfo item, BlockSize block, GameObject prefab, Sprite icon)
     {
         var so = new SerializedObject(item);
-        so.FindProperty("_id").stringValue = ItemId;
+        so.FindProperty("_id").stringValue = block.Id;
         so.FindProperty("_isPlaceable").boolValue = true;
         so.FindProperty("_maxItemsInInventorySlot").intValue = StackSize;
         so.FindProperty("_prefab").objectReferenceValue = prefab;
-        SetIfEmpty(so.FindProperty("_title"), ItemId);
-        SetIfEmpty(so.FindProperty("_description"), Description);
+        SetIfEmpty(so.FindProperty("_title"), block.Id);
+        SetIfEmpty(so.FindProperty("_description"), $"A plain solid block, {block.Steps.x} x {block.Steps.y} x {block.Steps.z} cells.");
         SerializedProperty sprite = so.FindProperty("_spriteIcon");
         if (sprite.objectReferenceValue == null) sprite.objectReferenceValue = icon;
         SerializedProperty infoSprite = so.FindProperty("_infoSprite");
@@ -139,7 +188,7 @@ public static class SolidBlockTool
         return Commit(so, item);
     }
 
-    private static bool ApplyInfo(ObjectInfo info, GameObject prefab, InventoryItemInfo item)
+    private static bool ApplyInfo(ObjectInfo info, BlockSize block, GameObject prefab, InventoryItemInfo item)
     {
         var so = new SerializedObject(info);
         so.FindProperty("objectPrefab").objectReferenceValue = prefab;
@@ -147,13 +196,21 @@ public static class SolidBlockTool
         so.FindProperty("instanceType").enumValueIndex = (int)InstanceType.Interactable;
         so.FindProperty("behaviourType").enumValueIndex = (int)BehaviourType.None;
         so.FindProperty("placementKind").enumValueIndex = (int)PlacementKind.Construction3D;
-        so.FindProperty("levels").intValue = 1;
+        so.FindProperty("levels").intValue = block.Steps.y;
+        SetCells(so.FindProperty("additionalOccupiedCells"), block.ExtraCells());
         so.FindProperty("defaultAmount").intValue = 1;
         so.FindProperty("initialPoolSize").intValue = PoolSize;
         so.FindProperty("collisionKind").enumValueIndex = (int)CollisionKind.Box;
-        so.FindProperty("collisionSteps").vector3IntValue = Vector3Int.one;
+        so.FindProperty("collisionSteps").vector3IntValue = block.Steps;
+        so.FindProperty("collisionOffsetSteps").vector3Value = block.OffsetSteps;
         so.FindProperty("objectCanBurn").boolValue = false;
         return Commit(so, info);
+    }
+
+    private static void SetCells(SerializedProperty array, Vector2Int[] cells)
+    {
+        array.arraySize = cells.Length;
+        for (int i = 0; i < cells.Length; i++) array.GetArrayElementAtIndex(i).vector2IntValue = cells[i];
     }
 
     private static void SetIfEmpty(SerializedProperty property, string value)
@@ -200,22 +257,22 @@ public static class SolidBlockTool
         return material;
     }
 
-    private static GameObject CreatePrefab(Material material, float buildStep, float levelHeight)
+    private static GameObject CreatePrefab(BlockSize block, Material material, float buildStep, float levelHeight)
     {
-        var root = new GameObject(ItemId);
+        var root = new GameObject(block.Id);
         var view = new GameObject("View");
         view.transform.SetParent(root.transform, false);
-        view.transform.localScale = new Vector3(buildStep, levelHeight, buildStep);
-        view.transform.localPosition = new Vector3(0f, 0.5f * levelHeight, 0f);
+        view.transform.localScale = block.ViewScale(buildStep, levelHeight);
+        view.transform.localPosition = block.ViewCentre(buildStep, levelHeight);
         view.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
         view.AddComponent<MeshRenderer>().sharedMaterial = material;
 
-        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, block.PrefabPath);
         Object.DestroyImmediate(root);
         return prefab;
     }
 
-    private static Sprite CreateIcon()
+    private static Sprite CreateIcon(string path)
     {
         var texture = new Texture2D(IconSize, IconSize, TextureFormat.RGBA32, false);
         var fill = (Color32)BlockColor;
@@ -226,18 +283,18 @@ public static class SolidBlockTool
                 bool border = x == 0 || y == 0 || x == IconSize - 1 || y == IconSize - 1;
                 texture.SetPixel(x, y, border ? edge : fill);
             }
-        File.WriteAllBytes(IconPath, texture.EncodeToPNG());
+        File.WriteAllBytes(path, texture.EncodeToPNG());
         Object.DestroyImmediate(texture);
 
-        AssetDatabase.ImportAsset(IconPath, ImportAssetOptions.ForceSynchronousImport);
-        var importer = (TextureImporter)AssetImporter.GetAtPath(IconPath);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
         importer.textureType = TextureImporterType.Sprite;
         importer.spriteImportMode = SpriteImportMode.Single;
         importer.spritePixelsPerUnit = IconSize;
         importer.filterMode = FilterMode.Point;
         importer.textureCompression = TextureImporterCompression.Uncompressed;
         importer.SaveAndReimport();
-        return AssetDatabase.LoadAssetAtPath<Sprite>(IconPath);
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
     }
 
     private static void EnsureFolder()

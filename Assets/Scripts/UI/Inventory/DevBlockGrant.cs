@@ -7,6 +7,7 @@ namespace TheRavine.Inventory
     public static class DevBlockGrant
     {
         public const string ItemId = "SolidBlock";
+        public static readonly string[] ItemIds = { ItemId, "SolidBlock2x1x1", "SolidBlock2x2x2" };
 
         public static int Missing(int target, int present) => target > present ? target - present : 0;
 

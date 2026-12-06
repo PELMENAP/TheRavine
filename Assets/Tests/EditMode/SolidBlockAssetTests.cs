@@ -14,6 +14,8 @@ public class SolidBlockAssetTests
     private const string GeneratorPath = "Assets/Prefabs/MainPrefabs/World/MapGenerator.prefab";
     private const string MenuPath = "Tools/Ravine/Dev/Create Test Block";
     private const string ItemId = "SolidBlock";
+    private const string ObjectFolder = "Assets/Scripts/ObjectSystem/ObjectInfo/Environment";
+    private static readonly string[] BlockSizes = { "SolidBlock", "SolidBlock2x1x1", "SolidBlock2x2x2" };
 
     private InventoryItemInfo _item;
     private ObjectInfo _info;
@@ -22,7 +24,10 @@ public class SolidBlockAssetTests
     [OneTimeSetUp]
     public void LoadAssets()
     {
-        if (AssetDatabase.LoadAssetAtPath<InventoryItemInfo>(ItemPath) == null || AssetDatabase.LoadAssetAtPath<ObjectInfo>(ObjectPath) == null)
+        bool missing = AssetDatabase.LoadAssetAtPath<InventoryItemInfo>(ItemPath) == null || AssetDatabase.LoadAssetAtPath<ObjectInfo>(ObjectPath) == null;
+        for (int i = 0; i < BlockSizes.Length && !missing; i++)
+            missing = AssetDatabase.LoadAssetAtPath<ObjectInfo>(ObjectFolder + "/" + BlockSizes[i] + ".asset") == null;
+        if (missing)
             Assert.IsTrue(EditorApplication.ExecuteMenuItem(MenuPath), "menu item " + MenuPath + " not found");
 
         _item = AssetDatabase.LoadAssetAtPath<InventoryItemInfo>(ItemPath);
@@ -90,6 +95,32 @@ public class SolidBlockAssetTests
         Assert.AreEqual(levelHeight, shape.Height, 1e-5f);
         Assert.AreEqual(0f, shape.Bottom, 1e-5f);
         Assert.AreEqual(0f, math.length(shape.Offset), 1e-5f);
+    }
+
+    [TestCase("SolidBlock", 1, 1, 1)]
+    [TestCase("SolidBlock2x1x1", 2, 1, 1)]
+    [TestCase("SolidBlock2x2x2", 2, 2, 2)]
+    public void ABlockIsSizedInGridStepsFootprintLevelsAndCollision(string id, int x, int y, int z)
+    {
+        ReadGrid(out float buildStep, out float levelHeight);
+        var info = AssetDatabase.LoadAssetAtPath<ObjectInfo>(ObjectFolder + "/" + id + ".asset");
+        Assert.IsNotNull(info, id);
+
+        Assert.AreEqual(y, info.Levels, id + " levels");
+        var cells = info.AdditionalOccupiedCells ?? new Vector2Int[0];
+        Assert.AreEqual(x * z - 1, cells.Length, id + " footprint");
+        for (int i = 0; i < x; i++)
+            for (int j = 0; j < z; j++)
+                if (i != 0 || j != 0) CollectionAssert.Contains(cells, new Vector2Int(i, j), id + " cell " + i + "," + j);
+
+        CollisionShape shape = info.BakeCollision(buildStep, levelHeight);
+        Assert.AreEqual(CollisionKind.Box, shape.Kind);
+        Assert.AreEqual(0.5f * x * buildStep, shape.Half.x, 1e-5f);
+        Assert.AreEqual(0.5f * z * buildStep, shape.Half.y, 1e-5f);
+        Assert.AreEqual(y * levelHeight, shape.Height, 1e-5f);
+        Assert.AreEqual(0.5f * (x - 1) * buildStep, shape.Offset.x, 1e-5f);
+        Assert.AreEqual(0.5f * (z - 1) * buildStep, shape.Offset.y, 1e-5f);
+        Assert.AreEqual(0f, shape.Bottom, 1e-5f);
     }
 
     [Test]

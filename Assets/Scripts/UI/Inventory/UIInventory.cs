@@ -224,13 +224,16 @@ namespace TheRavine.Inventory
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         private void GrantDevBlocks()
         {
-            IInventoryItemInfo info = infoManager.FindInfo(DevBlockGrant.ItemId);
-            if (info == null) return;
-
             int index = inventoryInputHandler.ActiveCellIndex - 1;
             InventorySlot preferred = index >= 0 && index < activeCells.Length && activeCells[index] != null ? activeCells[index].slot : null;
-            int granted = DevBlockGrant.TopUp(eventDrivenInventoryProxy, this, info, amount => infoManager.GetInventoryItem(info.id, amount), devBlockCount, preferred);
-            if (granted > 0) logger.LogInfo($"[UIInventory] Dev grant: {granted} {info.id}");
+            for (int i = 0; i < DevBlockGrant.ItemIds.Length; i++)
+            {
+                IInventoryItemInfo info = infoManager.FindInfo(DevBlockGrant.ItemIds[i]);
+                if (info == null) continue;
+
+                int granted = DevBlockGrant.TopUp(eventDrivenInventoryProxy, this, info, amount => infoManager.GetInventoryItem(info.id, amount), devBlockCount, i == 0 ? preferred : null);
+                if (granted > 0) logger.LogInfo($"[UIInventory] Dev grant: {granted} {info.id}");
+            }
         }
 #endif
 
