@@ -283,6 +283,18 @@ namespace TheRavine.Inventory
             }
         }
 
+        public int ActiveHeldObjectId
+        {
+            get
+            {
+                if (objectSystem == null || !TryGetActiveCell(out UIInventorySlot cell)) return -1;
+                GameObject prefab = cell.slot.item.info.prefab;
+                if (prefab == null || !objectSystem.TryGetIdByPrefab(prefab, out int objectId)) return -1;
+                ObjectInfo info = objectSystem.GetInfo(objectId);
+                return info != null && info.EmitsWhenHeld ? info.Id : -1;
+            }
+        }
+
         public int ActivePlaceableLevels
         {
             get

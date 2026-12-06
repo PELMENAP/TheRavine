@@ -13,14 +13,14 @@ Connections use protocol version 7; the world snapshot carries build-cell object
 | Type | File | Role |
 |---|---|---|
 | `AgentSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | Server: agents by area of interest to every remote client |
-| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | Fields; partials `.Movement`, `.Edits`, `.Deeds`, `.Inventory`, `.Skills`, `.Profile`, `.Limits`, `.Life` |
+| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | Partials `.Movement`, `.Edits`, `.Deeds`, `.Held`, `.Inventory`, `.Skills`, `.Profile`, `.Limits`, `.Life` |
 | `PlayerModelView` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerModelView.cs` | Player view model; `OnNetworkSpawn` initialisation; camera request |
 | `PlayerEntity` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | Player entity; metabolism on the authority; `ApplyServerVitals` on clients; `TryRead` fills `BodyReading` |
 | `PlayerItemLedger` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerItemLedger.cs` | Server-side item ledger of a remote player |
 | `PlayerBody` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBody.cs` | `IBreeder` of the player: genes, age, lineage ids, colony, court window; `CreatureCore` rules |
 | `PlayerBlueprint` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBlueprint.cs` | Pure server path of a blueprint request: budget per cell, reach, `TryPlaceBlueprint`, ledger |
 | `CourtGate` | `Assets/Scripts/EntitySystem/Entities/Player/Components/CourtGate.cs` | `CourtResult` codes and the pure order of court refusals; `PlayerEntity.TryCourt` builds its inputs |
-| `PlayerFuelDeposit` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFuelDeposit.cs` | Pure server check of a fuel deposit, then `CreatureCore.DepositFuel` |
+| `PlayerFuelDeposit` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFuelDeposit.cs` | Pure fuel-deposit check; `HeldFlame` beside it checks a held-flame request |
 | `PlayerBodyGenes` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBodyGenes.cs` | New body genes, validated restore from the profile, `PlayerBodySave` capture |
 | `HumanMind` | `Assets/Scripts/EntitySystem/Entities/Player/Mind/HumanMind.cs` | `ICreatureMind` over an `IController`; `ScriptedMind`; `DecisionExecutor` runs it on `IBodyRequests` |
 | `RateBudget` | `Assets/Scripts/Core/Utilities/RateBudget.cs` | GCRA rate limit per player and per client stream |
@@ -67,7 +67,7 @@ Connections use protocol version 7; the world snapshot carries build-cell object
    Task mark (keys `T` fuel, `Y` food, act `CreatureAct.Mark`): `markRate` / `markBurst`, kind in range, then `PlayerBody.TryPostTask` (`ColonyTaskBoard.TryPost`); result `MarkResultEvent`.
 10. Returning players receive a one-use challenge on a preflight connection and prove their profile secret during connection approval.
 11. The server restores the verified profile's position, vitals and inventory; new players receive a profile after admission.
-12. Health and energy are published by the server; clients apply them through `PlayerEntity.ApplyServerVitals`.
+12. Health and energy are published by the server (`ApplyServerVitals`); so is the held flame (`netHeldObject`, `SetHeldServerRpc`, `HeldFlame.Validate`).
 13. Refusals are counted; one summary line per `refuseLogInterval`, no formatting per refusal.
 
 ## Body and lineage

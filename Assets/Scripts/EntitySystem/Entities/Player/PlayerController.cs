@@ -182,6 +182,7 @@ namespace TheRavine.EntityControl
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
+            SubscribeHeld();
             if (!IsOwner || IsServer) return;
             profileClientWorldId = PlayerAdmissionReservations.ClientWorldId;
             profileClientLegacyWorldId = PlayerAdmissionReservations.ClientLegacyWorldId;
@@ -423,6 +424,7 @@ namespace TheRavine.EntityControl
 
         public override void OnNetworkDespawn()
         {
+            UnsubscribeHeld();
             if (IsServer && profileSessions != null)
             {
                 try

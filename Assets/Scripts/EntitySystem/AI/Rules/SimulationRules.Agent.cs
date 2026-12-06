@@ -14,6 +14,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float agentEditBurst = 2f;
     [SerializeField, FrameField] private int agentEditsPerFrame = 4;
     [SerializeField, FrameField] private float heldObjectSpeedMul = 0.6f;
+    [SerializeField, FrameField] private float heldFlameHeatPerSecond = 0.5f;
     [SerializeField, FrameField] private float dangerDirectionMinMass = 0.25f;
     [SerializeField] private int fireSenseRadius = 12;
     [SerializeField, FrameField] private float fireStress = 0.6f;
@@ -245,6 +246,7 @@ public sealed partial class SimulationRules
     public float AgentEditBurst => agentEditBurst;
     public int AgentEditsPerFrame => agentEditsPerFrame;
     public float HeldObjectSpeedMul => heldObjectSpeedMul;
+    public float HeldFlameHeatPerSecond => heldFlameHeatPerSecond;
     public float DangerDirectionMinMass => dangerDirectionMinMass;
     public int FireSenseRadius => fireSenseRadius;
     public float FireStress => fireStress;

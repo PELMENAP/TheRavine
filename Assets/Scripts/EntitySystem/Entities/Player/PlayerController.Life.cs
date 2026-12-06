@@ -73,6 +73,7 @@ namespace TheRavine.EntityControl
             }
 
             Relocate(target);
+            ClearHeld();
 
             if (!IsOwner) ProfilePositionClientRpc(target, OwnerTarget());
             BodyChangedClientRpc(heir, (byte)cause, OwnerTarget());

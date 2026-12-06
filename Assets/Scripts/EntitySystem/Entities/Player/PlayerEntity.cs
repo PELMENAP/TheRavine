@@ -25,6 +25,7 @@ namespace TheRavine.EntityControl
         private EntitySpatialGrid grid;
         private ChunkFoodIndex foodIndex;
         private WarmthField warmth;
+        private EnergyLedger energyLedger;
         private PlayerBody body;
         private ColonyRegistry colonies;
         private ColonyPopulation population;
@@ -169,6 +170,11 @@ namespace TheRavine.EntityControl
             CreatureCore.StepWarmth(warmth, here, stats, mortality, dt, 0f, mods.MetabolismMultiplier, basalMul,
                 in rules, out float metabolismCredit, out _, out _, out _, out _, out _, out _);
             virology.CreditDurableEffects(0f, metabolismCredit, stats.MaxEnergy);
+            if (playerController.HoldsFlame)
+            {
+                if (energyLedger == null) ServiceLocator.Services.TryGet(out energyLedger);
+                CreatureCore.EmitHeld(warmth, energyLedger, here, rules.HeldFlameHeatPerSecond, dt);
+            }
             float burn = BurnDamage(dt);
             if (burn > 0f)
             {

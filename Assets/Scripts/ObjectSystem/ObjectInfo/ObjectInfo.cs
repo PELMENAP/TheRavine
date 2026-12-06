@@ -61,6 +61,9 @@ public class ObjectInfo : ScriptableObject
     [Header("Fire")]
     [SerializeField] private bool objectCanBurn;
 
+    [Header("Held")]
+    [SerializeField] private bool emitsWhenHeld;
+
     public ushort Id => id;
     public ushort DefaultAmount => defaultAmount;
     public ushort InitialPoolSize => initialPoolSize;
@@ -85,6 +88,7 @@ public class ObjectInfo : ScriptableObject
     public float DecaySeconds => decaySeconds;
     public CollisionKind CollisionKind => collisionKind;
     public bool ObjectCanBurn => objectCanBurn;
+    public bool EmitsWhenHeld => emitsWhenHeld;
 
     public CollisionShape BakeCollision(float buildStep, float levelHeight)
     {
@@ -116,6 +120,8 @@ public class ObjectInfo : ScriptableObject
     }
 
     public void EditorAssignCanBurn(bool value) => objectCanBurn = value;
+
+    public void EditorAssignEmitsWhenHeld(bool value) => emitsWhenHeld = value;
 
     public void EditorAssignBuildGrid(bool value) => buildGrid = value;
 #endif
