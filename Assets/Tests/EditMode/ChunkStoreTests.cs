@@ -95,16 +95,23 @@ public class ChunkStoreTests
     }
 
     [Test]
-    public void LegacyChunkHasDefaultEcology()
+    public void FilesOfAnOlderFormatAreRefused()
     {
         long key = Position2Int.Pack(0, 0);
+        Assert.IsTrue(_source.TryAddObject(10, Info(1)));
         Assert.IsTrue(_store.TrySave(key, _source));
-        byte[] current = File.ReadAllBytes(FileOf(key));
-        Array.Resize(ref current, current.Length - 16);
-        BitConverter.GetBytes(5).CopyTo(current, 4);
-        File.WriteAllBytes(FileOf(key), current);
-        Assert.IsTrue(_store.TryRestore(key, _restored));
-        Assert.IsNull(_restored.Ecology);
+        byte[] good = File.ReadAllBytes(FileOf(key));
+        int current = BitConverter.ToInt32(good, 4);
+
+        for (int format = 1; format < current; format++)
+        {
+            byte[] data = (byte[])good.Clone();
+            BitConverter.GetBytes(format).CopyTo(data, 4);
+            File.WriteAllBytes(FileOf(key), data);
+            Assert.IsFalse(_store.TryRestore(key, _restored), $"format {format}");
+            Assert.AreEqual(0, _restored.Objects.Length, $"format {format}");
+            Assert.AreEqual(0, _store.PeekErosionEpoch(key), $"format {format}");
+        }
     }
 
     [Test]
@@ -400,7 +407,7 @@ public class ChunkStoreTests
     }
 
     [Test]
-    public void PreRavineFileIsReadOnlyInTheValley()
+    public void PreBuildGridFilesAreRefusedEverywhere()
     {
         var ravine = new RavineProfile(1000f, 100f, 5000f);
         var store = ChunkStore.ForWorld(_worldId, Seed, ravine);
@@ -412,13 +419,13 @@ public class ChunkStoreTests
             Assert.IsTrue(_source.TryAddObject(5, Info(1)));
             Assert.IsTrue(store.TrySave(key, _source));
             byte[] data = File.ReadAllBytes(FileOf(key));
-            BitConverter.GetBytes(4).CopyTo(data, 4);
+            BitConverter.GetBytes(7).CopyTo(data, 4);
             File.WriteAllBytes(FileOf(key), data);
             _source.ClearObjects();
         }
 
-        Assert.IsTrue(store.TryRestore(valley, _restored));
-        _restored.ClearObjects();
+        Assert.AreEqual(0, store.PeekErosionEpoch(valley));
+        Assert.IsFalse(store.TryRestore(valley, _restored));
         Assert.AreEqual(0, store.PeekErosionEpoch(plateau));
         Assert.IsFalse(store.TryRestore(plateau, _restored));
         Assert.AreEqual(0, _restored.Objects.Length);

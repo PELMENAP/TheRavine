@@ -21,7 +21,7 @@ Tests: `Assets/Tests/EditMode/` — `SoilGroundTests`, `ChunkEcologyRecoveryTest
 
 ## Invariants
 - Compaction is simulation data, not the render-bound `GrassTrampleField`; the planner trail channel is never used for it.
-- `ChunkStore` format 7 per chunk: fertility, depletion, humus floats, compaction bytes, corpses. Formats 1-6 load: format 6 spreads its scalar soil over the grid, compaction starts at 0.
+- `ChunkStore` format 8 per chunk: fertility, depletion, humus floats, compaction bytes, corpses. Older formats are refused whole, objects were indexed by terrain cell.
 - Loaded humus per cell and in total is at most `ChunkStore.MaxSoilEnergy`, a corpse at most `ChunkStore.MaxCorpseEnergy`; a record out of range drops the ecology and compaction, not the objects.
 - A compaction change dirties the chunk only when the stored byte changes; humus and compaction are not replicated to clients.
 - `GrassSoilBuffer` binds both buffers neutral while `GrassSystem` runs.

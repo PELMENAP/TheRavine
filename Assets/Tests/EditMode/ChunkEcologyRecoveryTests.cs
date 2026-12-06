@@ -199,7 +199,7 @@ public class ChunkEcologyRecoveryTests
         byte[] good = File.ReadAllBytes(FileOf(key));
         int current = BitConverter.ToInt32(good, 4);
 
-        foreach (int format in new[] { 0, -1, current + 1, int.MaxValue, int.MinValue })
+        foreach (int format in new[] { 0, -1, current - 1, current + 1, int.MaxValue, int.MinValue })
         {
             byte[] data = (byte[])good.Clone();
             BitConverter.GetBytes(format).CopyTo(data, 4);
@@ -292,7 +292,7 @@ public class ChunkEcologyRecoveryTests
     }
 
     [Test]
-    public void HumusGridAndCompactionRoundTripThroughFormat7()
+    public void HumusGridAndCompactionRoundTripThroughFormat8()
     {
         long key = Position2Int.Pack(2, -3);
         Assert.IsTrue(_source.TryAddObject(10, Info(1)));
@@ -302,7 +302,7 @@ public class ChunkEcologyRecoveryTests
         _source.AddCompaction(5, 1f);
         _source.AddCompaction(200, 0.5f);
         Assert.IsTrue(_store.TrySave(key, _source));
-        Assert.AreEqual(7, BitConverter.ToInt32(File.ReadAllBytes(FileOf(key)), 4));
+        Assert.AreEqual(8, BitConverter.ToInt32(File.ReadAllBytes(FileOf(key)), 4));
         Assert.IsTrue(_store.TryRestore(key, _restored));
 
         CollectionAssert.AreEqual(humus, _restored.Ecology.Humus);
@@ -315,7 +315,7 @@ public class ChunkEcologyRecoveryTests
     }
 
     [Test]
-    public void Format6FileSpreadsItsScalarSoilUniformlyAndStartsUncompacted()
+    public void Format6FileIsRefusedAsAWhole()
     {
         long key = Position2Int.Pack(0, 0);
         Assert.IsTrue(_source.TryAddObject(10, Info(1)));
@@ -340,12 +340,9 @@ public class ChunkEcologyRecoveryTests
         BitConverter.GetBytes(6).CopyTo(data, 4);
         File.WriteAllBytes(FileOf(key), data);
 
-        Assert.IsTrue(_store.TryRestore(key, _restored));
-        Assert.AreEqual(0.5f, _restored.Ecology.Fertility);
-        Assert.AreEqual(512f, _restored.Ecology.SoilEnergy);
-        foreach (float cell in _restored.Ecology.Humus) Assert.AreEqual(512f / SoilGrid.Cells, cell);
-        for (int i = 0; i < SoilGrid.Cells; i++) Assert.AreEqual(0f, _restored.Compaction[i]);
-        Assert.AreEqual(1, _restored.Ecology.Corpses.Count);
+        Assert.IsFalse(_store.TryRestore(key, _restored));
+        Assert.IsNull(_restored.Ecology);
+        Assert.AreEqual(0, _restored.Objects.Length);
     }
 
     [Test]

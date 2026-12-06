@@ -38,7 +38,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - Helpers: `WorldToChunk`, `WorldToLocalIdxTerrain/Build`, `CellToChunkTerrain/Build`, `BuildCellOf`, `TerrainIdxOfBuild`, `BuildAnchorOf`. Random tick, NAL and fire read the anchor build cell.
 - Noise: `Noise`, settings `NoiseLayerSettings`. Chunk jobs: `BiomeModifierJob`, `HydraulicErosionJob`, `TerrainFinalizeJob`; spawn: `SpawnLayerJob`.
 - Landform layer (local terrain, river and erosion rules): `docs/map/landforms.md`.
-- Ravine shape (`RavineProfile`, plateau generator `plateauSettings`, relative water `MapGenerator.AboveWater`, chunk file format 5): `docs/map/ravine.md`.
+- Ravine shape (`RavineProfile`, plateau generator `plateauSettings`, relative water `MapGenerator.AboveWater`, chunk file format 8): `docs/map/ravine.md`.
 
 ## Frame flow
 
@@ -123,7 +123,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - File: header with magic, version, seed, chunk key, objects, height edits and chunk ecology; writes through `AtomicFile`.
 - Chunk ecology stores fertility, depletion, soil energy and corpse energy, taboo and optional viral payload; old chunks use ecology defaults.
 - Non-finite values or an oversized file reject the whole file; unknown object ids are skipped.
-- An invalid or truncated ecology record (format 6) drops only the ecology; objects and height edits are restored.
+- An invalid or truncated ecology record (format 8) drops only the ecology; objects and height edits are restored.
 
 ## Replication
 

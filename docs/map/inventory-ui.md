@@ -133,7 +133,7 @@ None.
 
 ## Dev block grant
 
-- `SolidBlockTool` creates the prefab, material, icon, `InventoryItemInfo` and `ObjectInfo` through `SerializedObject`; a second run changes nothing.
+- `SolidBlockTool` creates the prefab, material, icon, `InventoryItemInfo` and `ObjectInfo` (`buildGrid`) by `SerializedObject`; sizes in `BuildScale` and `levelHeight` steps; a rerun changes nothing.
 - Sizes are in grid steps (cell = `MapGenerator.TerrainScale`, level = `levelHeight`): `Levels` = y, `additionalOccupiedCells` = the other x*z cells, box `collisionSteps` = size.
 - A cell is `MapGenerator.TerrainScale` = 2 world units and a block step equals it, so blocks on neighbouring cells touch.
 - `UIInventory.GrantDevBlocks` runs after the local inventory loads, only for the host or a single player, under `UNITY_EDITOR || DEVELOPMENT_BUILD`.

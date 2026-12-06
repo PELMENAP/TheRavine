@@ -15,14 +15,14 @@ namespace TheRavine.Generator
     public sealed class ChunkStore
     {
         private const int Magic  = 0x4B435652;
-        private const int Format = 7;
-        private const int MinFormat = 1;
+        private const int Format = 8;
+        private const int MinFormat = 8;
         private const int RavineFormat = 5;
         private const int HumusFormat = 7;
         public const float MaxSoilEnergy = 1e7f;
         public const float MaxCorpseEnergy = 1e6f;
         private const int MaxPayloadCodons = 96;
-        private const long MaxFileBytes = 80L + ChunkData.TerrainCells * (64L + 8L + 32L + 2L * MaxPayloadCodons) + SoilGrid.Cells * (4L + 1L);
+        private const long MaxFileBytes = 80L + ChunkData.BuildCells * 64L + ChunkData.TerrainCells * (8L + 32L + 2L * MaxPayloadCodons) + SoilGrid.Cells * (4L + 1L);
 
         private string _directory;
         private readonly int _seed;

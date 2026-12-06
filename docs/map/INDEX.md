@@ -121,7 +121,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Inventory` | 10 | 1567 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 126 | 26044 |
+| `Assets/Tests/EditMode` | 126 | 26048 |
 
 ## Assemblies
 
