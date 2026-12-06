@@ -93,7 +93,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 - `EntitySpatialGrid`: counting-sort buckets of agents; `FindNearest`, `FindInRadius`, `Survey` (the reference for `SurveySystem`, not called in the tick).
 - `Survey` and `SurveySystem` keep the foreign creature with the lowest score `distance × huntStickMul (last victim) × lerp(huntLowHpMul, 1, Hp fraction) × familiarity`; they also count crowd and kin.
 - The grid SoA (colony, alive, HP fraction, cell) is filled in `Rebuild`; `EntityModel.GridSlot` is its slot; death and damage write it in O(1) (`NoteDeath`, `NoteHp`).
-- `ChunkFoodIndex`: food, corpses, payloads and taboo marks per chunk; `TryFindNearestFood`, `TryClaim`, `BiteMeat`.
+- `ChunkFoodIndex`: food, corpses, payloads and taboo marks per chunk; `TryFindNearestFood`, `TryClaim`, `BiteMeat`. Food on any of a terrain cell's four build cells counts.
 - `TerrainSensor`, `TerrainSample`, `TerrainSteering`: terrain rings around an agent and the steering bias from them.
 - `ObjectSensor`: nearest pickable world object (`InventoryItemInfo != null`, not food) within `ObjectSenseRadius` cells through `IWorldCommandTarget.TryGetObject`.
 - `WarmthField`: scalar field on hashed cells. `PlayerPresence`: players as seen by agents (`TryFindNearest`, `ReportHit`).

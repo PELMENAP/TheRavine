@@ -47,6 +47,7 @@ namespace TheRavine.Generator
         public const int BuildRowShift = TerrainRowShift + BuildSubShift;
         public const int BuildRowMask = BuildSide - 1;
         public const int BuildCells = BuildSide * BuildSide;
+        public const int BuildPerTerrain = BuildSub * BuildSub;
         public const float InvBuildScale = 1f / BuildScale;
 
         private const int ShiftCheck = 1 / ((1 << TerrainShift) == TerrainScale && (1 << TerrainRowShift) == TerrainSide && (1 << ChunkShift) == chunkSize ? 1 : 0);

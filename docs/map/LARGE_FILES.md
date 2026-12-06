@@ -9,7 +9,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1474 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1379 |
-| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1326 |
+| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1331 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 827 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
@@ -22,9 +22,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 637 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 635 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 621 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 581 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 554 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
@@ -217,7 +217,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 39–64 struct CorpseBite
   - 46 CorpseBite
   - 54 Plan
-- 66–1326 class ChunkFoodIndex
+- 66–1331 class ChunkFoodIndex
   - 92 ChunkFoodIndex
   - 98 FoodByKind
   - 104 BuildFoodTable
@@ -232,59 +232,59 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 239 GroundSpeed
   - 241 CopyChunkKeys
   - 249 Resolve
-  - 342 RestoreLoadedChunk
-  - 344 CaptureChunk
-  - 376 RestoreChunk
-  - 411 MarkEcology
-  - 417 ReleaseCell
-  - 428 ReleaseChunkState
-  - 448 PruneUnloaded
-  - 473 EnsureKeyBuffer
-  - 480 TryFindNearestFood
-  - 562 TryLocate
-  - 580 TryGetKind
-  - 588 TryGetTraits
-  - 598 NutritionOf
-  - 608 TryClaim
-  - 647 BiteMeat
-  - 674 TryTakePayload
-  - 681 DropPayload
-  - 686 RemoveAt
-  - 715 AddAt
-  - 746 InfectNearby
-  - 784 TryAddCorpse
-  - 826 SetFoodZones
-  - 832 TickEcology
-  - 934 FillLandMask
-  - 952 DrawSoil
-  - 961 ChunkCenter
-  - 965 TryAddFruit
-  - 990 TryGetSoil
-  - 1005 TryGetGround
-  - 1018 NestScarcity
-  - 1041 RollKind
-  - 1050 ComputeFertility
-  - 1058 SpoilToSoil
-  - 1066 WiltPlants
-  - 1100 AgeFood
-  - 1127 SumEnergy
-  - 1134 SumEnergyScan
-  - 1168 SetMeat
-  - 1175 RemoveMeat
-  - 1180 AddFood
-  - 1186 AddSoil
-  - 1202 AddSoilAt
-  - 1210 Commit
-  - 1221 TryFoodKind
-  - 1231 ScanFood
-  - 1248 TickMeat
-  - 1280 RemoveSpoiledCorpse
-  - 1288 MarkUnreachable
-  - 1290 ExpireUnreachable
-  - 1301 FindClaim
-  - 1308 AddClaim
-  - 1314 RemoveClaimAt
-  - 1321 ExpireClaims
+  - 345 RestoreLoadedChunk
+  - 347 CaptureChunk
+  - 379 RestoreChunk
+  - 414 MarkEcology
+  - 420 ReleaseCell
+  - 431 ReleaseChunkState
+  - 451 PruneUnloaded
+  - 476 EnsureKeyBuffer
+  - 483 TryFindNearestFood
+  - 565 TryLocate
+  - 583 TryGetKind
+  - 591 TryGetTraits
+  - 601 NutritionOf
+  - 611 TryClaim
+  - 650 BiteMeat
+  - 677 TryTakePayload
+  - 684 DropPayload
+  - 689 RemoveAt
+  - 718 AddAt
+  - 751 InfectNearby
+  - 789 TryAddCorpse
+  - 831 SetFoodZones
+  - 837 TickEcology
+  - 939 FillLandMask
+  - 957 DrawSoil
+  - 966 ChunkCenter
+  - 970 TryAddFruit
+  - 995 TryGetSoil
+  - 1010 TryGetGround
+  - 1023 NestScarcity
+  - 1046 RollKind
+  - 1055 ComputeFertility
+  - 1063 SpoilToSoil
+  - 1071 WiltPlants
+  - 1105 AgeFood
+  - 1132 SumEnergy
+  - 1139 SumEnergyScan
+  - 1173 SetMeat
+  - 1180 RemoveMeat
+  - 1185 AddFood
+  - 1191 AddSoil
+  - 1207 AddSoilAt
+  - 1215 Commit
+  - 1226 TryFoodKind
+  - 1236 ScanFood
+  - 1253 TickMeat
+  - 1285 RemoveSpoiledCorpse
+  - 1293 MarkUnreachable
+  - 1295 ExpireUnreachable
+  - 1306 FindClaim
+  - 1313 AddClaim
+  - 1319 RemoveClaimAt
+  - 1326 ExpireClaims
   - 127–162 class FoodChunk
     - 145 Reset
   - 183–188 struct LargeClaim
@@ -798,6 +798,56 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 564 OnDestroy
   - 570 DisposeAll
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
+
+- 23–580 class ChunkData
+  - 51 SetFoodTable
+  - 53 IsFoodPrefab
+  - 81 ChunkData
+  - 98 CompactionAt
+  - 100 AddCompaction
+  - 111 RelaxCompaction
+  - 130 RestoreCompaction
+  - 146 TryAddObject
+  - 150 TryAddObject
+  - 153 TryAddObject
+  - 156 TryAddObject
+  - 198 SpanMask
+  - 201 UpperKey
+  - 204 CanAdd
+  - 207 Validate
+  - 232 UpperLevelsFree
+  - 240 RegisterUpper
+  - 256 UnregisterUpper
+  - 272 RemapUpper
+  - 283 AddVolume
+  - 307 SetLevelBit
+  - 309 ClearVolume
+  - 319 TryGetBuilding
+  - 325 HasRoofAt
+  - 327 HasLevelAt
+  - 334 TryGetObject
+  - 348 TryGetObject
+  - 363 TerrainCellOccupied
+  - 371 TryGetTerrainCellObject
+  - 374 TryGetTerrainCellObject
+  - 387 RemoveTerrainCellObject
+  - 390 RemoveObject
+  - 392 RemoveObject
+  - 458 ClearDirty
+  - 460 ClearObjects
+  - 483 SetHeight
+  - 496 RestoreHeight
+  - 507 LevelsAt
+  - 509 MarkPersisted
+  - 510 MarkPersistedAt
+  - 512 CommitRestore
+  - 519 ResetForReuse
+  - 544 CommitErosion
+  - 551 InvalidateWater
+  - 559 CommitGeneration
+  - 564 Dispose
+
 ## `Assets/Tests/EditMode/SkillGraphTests.cs`
 
 - 6–562 class SkillGraphTests
@@ -875,52 +925,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 541–555 class Holder
     - 545 Holder
     - 550 Dispose
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
-
-- 23–553 class ChunkData
-  - 51 SetFoodTable
-  - 53 IsFoodPrefab
-  - 81 ChunkData
-  - 98 CompactionAt
-  - 100 AddCompaction
-  - 111 RelaxCompaction
-  - 130 RestoreCompaction
-  - 146 TryAddObject
-  - 150 TryAddObject
-  - 153 TryAddObject
-  - 156 TryAddObject
-  - 198 SpanMask
-  - 201 UpperKey
-  - 204 CanAdd
-  - 207 Validate
-  - 232 UpperLevelsFree
-  - 240 RegisterUpper
-  - 256 UnregisterUpper
-  - 272 RemapUpper
-  - 283 AddVolume
-  - 307 SetLevelBit
-  - 309 ClearVolume
-  - 319 TryGetBuilding
-  - 325 HasRoofAt
-  - 327 HasLevelAt
-  - 334 TryGetObject
-  - 348 TryGetObject
-  - 363 RemoveObject
-  - 365 RemoveObject
-  - 431 ClearDirty
-  - 433 ClearObjects
-  - 456 SetHeight
-  - 469 RestoreHeight
-  - 480 LevelsAt
-  - 482 MarkPersisted
-  - 483 MarkPersistedAt
-  - 485 CommitRestore
-  - 492 ResetForReuse
-  - 517 CommitErosion
-  - 524 InvalidateWater
-  - 532 CommitGeneration
-  - 537 Dispose
 
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 

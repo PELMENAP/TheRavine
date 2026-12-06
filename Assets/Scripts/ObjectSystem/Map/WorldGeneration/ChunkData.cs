@@ -360,6 +360,33 @@ namespace TheRavine.Generator
             info = Objects[objIdx];
             return true;
         }
+        public bool TerrainCellOccupied(int terrainIdx)
+        {
+            int anchor = MapGenerator.BuildAnchorOf(terrainIdx);
+            for (int s = 0; s < MapGenerator.BuildPerTerrain; s++)
+                if (Occupancy[anchor + (s % MapGenerator.BuildSub) + (s / MapGenerator.BuildSub) * MapGenerator.BuildSide] != 0) return true;
+            return false;
+        }
+
+        public bool TryGetTerrainCellObject(int terrainIdx, out ObjectInstInfo info) =>
+            TryGetTerrainCellObject(terrainIdx, out info, out _);
+
+        public bool TryGetTerrainCellObject(int terrainIdx, out ObjectInstInfo info, out int buildIdx)
+        {
+            for (int s = 0; s < MapGenerator.BuildPerTerrain; s++)
+            {
+                buildIdx = MapGenerator.BuildOfTerrain(terrainIdx, s);
+                if (TryGetObject(buildIdx, out info)) return true;
+            }
+
+            buildIdx = MapGenerator.BuildAnchorOf(terrainIdx);
+            info = default;
+            return false;
+        }
+
+        public bool RemoveTerrainCellObject(int terrainIdx) =>
+            TryGetTerrainCellObject(terrainIdx, out _, out int buildIdx) && RemoveObject(buildIdx);
+
         public bool RemoveObject(int cellIdx) => RemoveObject(cellIdx, 0);
 
         public bool RemoveObject(int cellIdx, int level)

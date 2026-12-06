@@ -293,12 +293,15 @@ public sealed class ChunkFoodIndex
                 ObjectInstInfo info = cd.Objects[i];
                 if ((uint)info.PrefabID >= (uint)_foodTable.Length || !_foodTable[info.PrefabID]) continue;
 
-                int idx = info.PrimaryIdx;
-                if ((uint)idx >= (uint)ChunkData.TerrainCells) continue;
+                if ((uint)info.PrimaryIdx >= (uint)ChunkData.BuildCells) continue;
 
+                int idx = MapGenerator.TerrainIdxOfBuild(info.PrimaryIdx);
                 int lz = idx / Size;
                 int lx = idx - lz * Size;
-                fc.Rows[lz] |= 1UL << lx;
+                ulong bit = 1UL << lx;
+                if ((fc.Rows[lz] & bit) != 0UL) continue;
+
+                fc.Rows[lz] |= bit;
                 fc.Count++;
             }
 
@@ -568,7 +571,7 @@ public sealed class ChunkFoodIndex
 
         fc = Resolve(Position2Int.Pack(cellX >> ChunkShift, cellZ >> ChunkShift), out cd);
         if (fc == null) return false;
-        if (!cd.TryGetObject(idx, out ObjectInstInfo info)) return false;
+        if (!cd.TryGetTerrainCellObject(idx, out ObjectInstInfo info)) return false;
 
         ObjectInfo food = FoodInfoOf(info.PrefabID);
         if (food == null) return false;
@@ -690,8 +693,8 @@ public sealed class ChunkFoodIndex
         infected = (fc.Infected[lz] & (1UL << lx)) != 0UL;
 
         double energy = TryFoodKind(cd, idx, out FoodKind kind) && kind != FoodKind.Meat ? NutritionOf(fc, idx, kind) : 0.0;
-        if (!cd.RemoveObject(idx)) return false;
-        _map.Commands?.TouchCell(cell);
+        if (!cd.RemoveTerrainCellObject(idx)) return false;
+        _map.Commands?.TouchTerrainCell(cell);
 
         fc.Rows[lz]     &= ~(1UL << lx);
         fc.Infected[lz] &= ~(1UL << lx);
@@ -718,7 +721,7 @@ public sealed class ChunkFoodIndex
         int lz  = cellZ & ChunkMask;
         int idx = lz * Size + lx;
 
-        if (cd.Occupancy[idx] != 0) return false;
+        if (cd.TerrainCellOccupied(idx)) return false;
 
         float h = cd.HeightRaw[idx];
         if (MapGenerator.AboveWater(_map.Ravine, h, cellZ * MapGenerator.TerrainScale, SimulationRules.Frame.WaterLevel) <= 0f) return false;
@@ -730,8 +733,10 @@ public sealed class ChunkFoodIndex
             new Vector3(cellX * MapGenerator.TerrainScale + HalfCell, h, cellZ * MapGenerator.TerrainScale + HalfCell),
             food.Id, (int)kind);
 
-        if (!cd.TryAddObject(idx, in info)) return false;
-        _map.Commands?.TouchCell(Position2Int.Pack(cellX, cellZ));
+        System.Span<int> secondary = stackalloc int[ObjectInstInfo.MaxSecondary];
+        int secondaryCount = Footprint.ResolveLocalIdxs(food, cellX, cellZ, secondary);
+        if (secondaryCount < 0 || !cd.TryAddObject(MapGenerator.BuildAnchorOf(idx), in info, secondary[..secondaryCount])) return false;
+        _map.Commands?.TouchTerrainCell(Position2Int.Pack(cellX, cellZ));
 
         fc.Rows[lz] |= 1UL << lx;
         fc.Maturity[idx] = 0;
@@ -1081,7 +1086,7 @@ public sealed class ChunkFoodIndex
                 int  idx  = lz * Size + lx;
                 long cell = Position2Int.Pack(baseX + lx, baseZ + lz);
                 if (_claimCount > 0 && FindClaim(cell) >= 0) continue;
-                if (!cd.TryGetObject(idx, out ObjectInstInfo info)) continue;
+                if (!cd.TryGetTerrainCellObject(idx, out ObjectInstInfo info)) continue;
 
                 ObjectInfo food = FoodInfoOf(info.PrefabID);
                 if (food == null || food.FoodKind != FoodKind.Plant) continue;
@@ -1112,7 +1117,7 @@ public sealed class ChunkFoodIndex
                 int before = fc.Maturity[idx];
                 fc.Maturity[idx] = (byte)math.min(255, fc.Maturity[idx] + steps);
                 int grown = fc.Maturity[idx] - before;
-                if (grown == 0 || !cd.TryGetObject(idx, out ObjectInstInfo info)) continue;
+                if (grown == 0 || !cd.TryGetTerrainCellObject(idx, out ObjectInstInfo info)) continue;
 
                 ObjectInfo food = FoodInfoOf(info.PrefabID);
                 if (food == null) continue;
@@ -1153,7 +1158,7 @@ public sealed class ChunkFoodIndex
                     int lx = math.tzcnt(row);
                     row &= row - 1UL;
                     int idx = lz * Size + lx;
-                    if (!cd.TryGetObject(idx, out ObjectInstInfo info)) continue;
+                    if (!cd.TryGetTerrainCellObject(idx, out ObjectInstInfo info)) continue;
 
                     ObjectInfo food = FoodInfoOf(info.PrefabID);
                     if (food == null || food.FoodKind == FoodKind.Meat) continue;
@@ -1221,7 +1226,7 @@ public sealed class ChunkFoodIndex
     private bool TryFoodKind(ChunkData cd, int idx, out FoodKind kind)
     {
         kind = default;
-        if (!cd.TryGetObject(idx, out ObjectInstInfo info)) return false;
+        if (!cd.TryGetTerrainCellObject(idx, out ObjectInstInfo info)) return false;
         ObjectInfo food = FoodInfoOf(info.PrefabID);
         if (food == null) return false;
         kind = food.FoodKind;

@@ -106,6 +106,15 @@ namespace TheRavine.Generator
             pendingRemoves[cell] = pending;
         }
 
+        public void TouchTerrainCell(long terrainCell)
+        {
+            if (!HasAnyPendingRemove) return;
+            int bx = Position2Int.GetX(terrainCell) << MapGenerator.BuildSubShift;
+            int bz = Position2Int.GetY(terrainCell) << MapGenerator.BuildSubShift;
+            for (int s = 0; s < MapGenerator.BuildPerTerrain; s++)
+                TouchCell(Position2Int.Pack(bx + s % MapGenerator.BuildSub, bz + s / MapGenerator.BuildSub));
+        }
+
         private bool StampMatches(long worldPos, int stamp) =>
             pendingRemoves.TryGetValue(CellKey(worldPos), out PendingCell pending) && pending.Stamp == stamp;
 

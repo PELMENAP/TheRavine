@@ -207,7 +207,7 @@ public sealed class TerrainSensor
             if ((uint)nx < (uint)Size && (uint)nz < (uint)Size)
             {
                 known++;
-                if (cd.Occupancy[baseIdx + RingDx[i] + RingDzMul[i]] != 0) busy++;
+                if (cd.TerrainCellOccupied(baseIdx + RingDx[i] + RingDzMul[i])) busy++;
                 continue;
             }
 
@@ -215,7 +215,7 @@ public sealed class TerrainSensor
             if (n == null) continue;
 
             known++;
-            if (n.Occupancy[(nz & ChunkMask) * Size + (nx & ChunkMask)] != 0) busy++;
+            if (n.TerrainCellOccupied((nz & ChunkMask) * Size + (nx & ChunkMask))) busy++;
         }
 
         return known > 0 ? (float)busy / known : 0f;

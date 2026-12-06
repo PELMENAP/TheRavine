@@ -53,7 +53,7 @@ namespace TheRavine.Generator
             for (int k = 0; k < n; k++)
             {
                 int cell = rng.NextInt(TerrainCells);
-                int handle = s.Occupancy[cell];
+                int handle = s.Occupancy[MapGenerator.BuildAnchorOf(cell)];
                 if (handle <= 0 || handle > s.Count) continue;
 
                 ObjectInstInfo obj = s.Objects[handle - 1];

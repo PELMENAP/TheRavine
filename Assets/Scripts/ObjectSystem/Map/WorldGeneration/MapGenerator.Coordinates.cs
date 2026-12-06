@@ -70,6 +70,10 @@ namespace TheRavine.Generator
             ((((terrainIdx >> TerrainRowShift) << BuildSubShift) << BuildRowShift) | ((terrainIdx & TerrainRowMask) << BuildSubShift));
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int BuildOfTerrain(int terrainIdx, int sub) =>
+            BuildAnchorOf(terrainIdx) + (sub % BuildSub) + (sub / BuildSub) * BuildSide;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static long BuildIdxToWorld(long chunk, int buildIdx) =>
             Position2Int.Pack(
                 (Position2Int.GetX(chunk) << ChunkShift) + BuildCellX(buildIdx) * BuildScale,

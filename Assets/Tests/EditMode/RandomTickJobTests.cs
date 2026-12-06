@@ -27,7 +27,7 @@ public class RandomTickJobTests
 
     private void Setup(int handle, bool accepted, int outputCapacity, int chunks, int ring, int rounds)
     {
-        _occupancy = new NativeArray<int>(ChunkData.TerrainCells, Allocator.Persistent);
+        _occupancy = new NativeArray<int>(ChunkData.BuildCells, Allocator.Persistent);
         for (int i = 0; i < _occupancy.Length; i++) _occupancy[i] = handle;
 
         _objects = new NativeList<ObjectInstInfo>(1, Allocator.Persistent);

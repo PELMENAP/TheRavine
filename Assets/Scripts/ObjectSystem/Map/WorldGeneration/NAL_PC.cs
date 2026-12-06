@@ -101,7 +101,10 @@ namespace TheRavine.Generator
                 bool decay = p.Kind == NalSpeciesParams.KindDecay;
                 if (!decay && p.Kind != (byte)BehaviourType.GROW) continue;
 
-                long packed = WorldCell(chunkKey, inst.PrimaryIdx, out _, out _);
+                int terrainIdx = MapGenerator.TerrainIdxOfBuild(inst.PrimaryIdx);
+                if (inst.PrimaryIdx != MapGenerator.BuildAnchorOf(terrainIdx)) continue;
+
+                long packed = WorldCell(chunkKey, terrainIdx, out _, out _);
                 if (commands.HasPendingRemove(packed)) continue;
 
                 Stats.CatchUpClosedFormObjects++;
@@ -250,7 +253,7 @@ namespace TheRavine.Generator
                     if (dx == 0 && dz == 0) continue;
 
                     long cell = Position2Int.Pack((cellX + dx) << MapGenerator.TerrainShift, (cellZ + dz) << MapGenerator.TerrainShift);
-                    if (generator.ContainsObject(cell) && !commands.HasPendingRemove(cell)) return true;
+                    if (generator.ContainsObjectInTerrainCell(cell) && !commands.HasPendingRemove(cell)) return true;
                 }
             }
 

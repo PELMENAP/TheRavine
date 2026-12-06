@@ -225,7 +225,7 @@ public class SoilGroundTests
     public void ACorpseSpoilsIntoItsOwnSubCell()
     {
         const int cell = 10;
-        Assert.IsTrue(_chunk.TryAddObject(cell, new ObjectInstInfo(new Vector3(21f, 0f, 1f), 1, 1)));
+        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.BuildAnchorOf(cell), new ObjectInstInfo(new Vector3(21f, 0f, 1f), 1, 1)));
         _chunk.Ecology = new ChunkEcology { Fertility = 0.5f };
         _chunk.Ecology.Corpses.Add(new ChunkCorpse { Cell = cell, Energy = 1000f });
         _chunk.EcologyPending = true;

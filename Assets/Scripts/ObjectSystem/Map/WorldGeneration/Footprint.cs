@@ -18,6 +18,24 @@ namespace TheRavine.Generator
         public static int Resolve(ReadOnlySpan<Vector2Int> offsets, bool buildGrid, Vector2Int origin, Span<Vector2Int> cells) =>
             buildGrid ? ResolveBuild(offsets, origin, cells) : ResolveNatural(offsets, origin, cells);
 
+        public static int ResolveLocalIdxs(ObjectInfo info, int terrainCellX, int terrainCellZ, Span<int> idxs)
+        {
+            Span<Vector2Int> cells = stackalloc Vector2Int[ObjectInstInfo.MaxSecondary];
+            Vector2Int origin = new(terrainCellX << MapGenerator.TerrainShift, terrainCellZ << MapGenerator.TerrainShift);
+            int count = Resolve(info, origin, cells);
+            if (count > cells.Length || count > idxs.Length) return -1;
+
+            int chunkX = origin.x >> MapGenerator.ChunkShift;
+            int chunkZ = origin.y >> MapGenerator.ChunkShift;
+            for (int i = 0; i < count; i++)
+            {
+                if (cells[i].x >> MapGenerator.ChunkShift != chunkX || cells[i].y >> MapGenerator.ChunkShift != chunkZ) return -1;
+                idxs[i] = MapGenerator.BuildIdx(cells[i].x >> MapGenerator.BuildShift, cells[i].y >> MapGenerator.BuildShift);
+            }
+
+            return count;
+        }
+
         public static int Count(ObjectInfo info)
         {
             if (info == null) return 0;

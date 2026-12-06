@@ -277,7 +277,15 @@ namespace TheRavine.Generator
             return cd.Occupancy[WorldToLocalIdxBuild(worldPos)] != 0;
         }
 
-        public bool HasRoofAt(long worldPos) =>
+        public bool ContainsObjectInTerrainCell(long worldPos)
+        {
+            if (!mapData.TryGetValue(WorldToChunk(worldPos), out ChunkData cd))
+                return false;
+
+            return cd.TerrainCellOccupied(WorldToLocalIdxTerrain(worldPos));
+        }
+
+        public bool HasRoofAt(long worldPos) =
             mapData.TryGetValue(WorldToChunk(worldPos), out ChunkData cd) && cd.HasRoofAt(WorldToLocalIdxBuild(worldPos));
 
         public bool IsOccupiedAt(long worldPos, int level)
