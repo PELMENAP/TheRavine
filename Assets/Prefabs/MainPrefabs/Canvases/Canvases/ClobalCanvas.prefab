@@ -9901,10 +9901,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   window: {fileID: 5577946321733191908}
-  stats: {fileID: 0}
   mobileInput: {fileID: 4849227379024384773}
-  enterPauseButton: {fileID: 3140503823396132653}
-  quitPauseButton: {fileID: 2282936660939687790}
   EnterRef: {fileID: -798111898552307742, guid: 7a647ec6cc02b5604ac122cb0d98620e, type: 3}
   QuitRef: {fileID: -296276806934999758, guid: 7a647ec6cc02b5604ac122cb0d98620e, type: 3}
 --- !u!1 &4738812473048354127
@@ -13973,19 +13970,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 7930033902352244978}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 6390031894525143070}
-        m_TargetAssemblyTypeName: PauseUI, Assembly-CSharp
-        m_MethodName: ChangeStatsState
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &6941498456702850998
 GameObject:
   m_ObjectHideFlags: 0
@@ -15332,19 +15317,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 2470855572207747200}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 6390031894525143070}
-        m_TargetAssemblyTypeName: ActivateTextField, Assembly-CSharp
-        m_MethodName: ChangeStatsState
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &7406882549898326882
 GameObject:
   m_ObjectHideFlags: 0
