@@ -7,6 +7,8 @@ namespace TheRavine.Generator
         public float Fertility = -1f;
         public float Depletion;
         public float SoilEnergy;
+        public float[] Humus;
+        public byte[] Compaction;
         public readonly List<ChunkCorpse> Corpses = new();
     }
 

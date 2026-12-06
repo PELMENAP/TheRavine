@@ -28,11 +28,35 @@ namespace TheRavine.EntityControl
             return true;
         }
 
+        public byte LastCourtResult { get; private set; } = CourtGate.NoReply;
+        public byte LastCourtOutcome { get; private set; } = BirthOutcome.None;
+
         [ServerRpc]
         private void CourtServerRpc()
         {
-            if (!ProfileAuthorityReady || !TryConsumeCourt()) return;
-            (playerEntity as PlayerEntity)?.TryCourt();
+            if (!TryConsumeCourt()) return;
+            CourtResult result = ProfileAuthorityReady && playerEntity is PlayerEntity player ? player.TryCourt() : CourtResult.NotAvailable;
+            CourtResultClientRpc((byte)result, OwnerTarget());
+        }
+
+        internal void NotifyCourtOutcome(byte outcome)
+        {
+            if (IsServer) CourtOutcomeClientRpc(outcome, OwnerTarget());
+        }
+
+        [ClientRpc]
+        private void CourtResultClientRpc(byte result, ClientRpcParams rpcParams = default)
+        {
+            LastCourtResult = result;
+            LastCourtOutcome = BirthOutcome.None;
+            entityEventBus?.Invoke(playerEntity, new CourtResultEvent { Result = result });
+        }
+
+        [ClientRpc]
+        private void CourtOutcomeClientRpc(byte outcome, ClientRpcParams rpcParams = default)
+        {
+            LastCourtOutcome = outcome;
+            entityEventBus?.Invoke(playerEntity, new CourtOutcomeEvent { Outcome = outcome });
         }
 
         internal void ChangeBody(bool heir, Vector3 heirPosition, DeathCause cause)

@@ -9,7 +9,7 @@ public sealed partial class SimulationRules
     [SerializeField] private bool depotsEnabled;
     [SerializeField] private bool trailsEnabled;
     [SerializeField] private bool huddlingEnabled;
-    [SerializeField] private bool sheltersEnabled;
+    [SerializeField, FrameField] private bool sheltersEnabled;
     [SerializeField, FrameField] private bool maskStressInput;
     [SerializeField, FrameField] private bool maskTaskSignal;
     [SerializeField, FrameField] private bool stressContagionEnabled;

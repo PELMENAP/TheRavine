@@ -2,28 +2,29 @@
 
 Root: `Assets/Scripts/EntitySystem/Entities/Player/`, `Assets/Scripts/GameSceneManagerSystem/`.
 Assembly: `EntitySystem`; the connection classes are in `Assembly-CSharp`.
-Tests: `Assets/Tests/EditMode/RateBudgetTests.cs`, `Assets/Tests/EditMode/JumpChargeLimitTests.cs`, `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`, `Assets/Tests/EditMode/PlayerLineageTests.cs`.
-Other tests: `Assets/Tests/EditMode/PlacementPreviewTests.cs`, `StrideCycleTests.cs`, `DamageTriggerTests.cs`.
+Tests in `Assets/Tests/EditMode/`: `RateBudgetTests`, `CourtResultTests`, `JumpChargeLimitTests`, `PlayerSkillGraphTests`, `PlayerLineageTests`.
 
 Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC registry and the only list of RPCs; do not copy it here.
 
 ## Entry points
 
-Connections use protocol version 6. World baselines are queued once per chunk subscription token; accepted edits queue fresh state.
+Connections use protocol version 7; the world snapshot carries build-cell object indices. World baselines are queued once per chunk subscription token; accepted edits queue fresh state.
 
 | Type | File | Role |
 |---|---|---|
 | `AgentSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | Server: agents by area of interest to every remote client |
-| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | Fields, lifecycle; partials `.Movement`, `.Edits`, `.Inventory`, `.Skills`, `.Profile`, `.Limits`, `.Life` |
+| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | Fields; partials `.Movement`, `.Edits`, `.Deeds`, `.Inventory`, `.Skills`, `.Profile`, `.Limits`, `.Life` |
 | `PlayerModelView` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerModelView.cs` | Player view model; `OnNetworkSpawn` initialisation; camera request |
-| `PlayerEntity` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | Player entity; metabolism on the authority; `ApplyServerVitals` on clients |
+| `PlayerEntity` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | Player entity; metabolism on the authority; `ApplyServerVitals` on clients; `TryRead` fills `BodyReading` |
 | `PlayerItemLedger` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerItemLedger.cs` | Server-side item ledger of a remote player |
 | `PlayerBody` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBody.cs` | `IBreeder` of the player: genes, age, lineage ids, colony, court window; `CreatureCore` rules |
+| `PlayerBlueprint` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBlueprint.cs` | Pure server path of a blueprint request: budget per cell, reach, `TryPlaceBlueprint`, ledger |
+| `CourtGate` | `Assets/Scripts/EntitySystem/Entities/Player/Components/CourtGate.cs` | `CourtResult` codes and the pure order of court refusals; `PlayerEntity.TryCourt` builds its inputs |
+| `PlayerFuelDeposit` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFuelDeposit.cs` | Pure server check of a fuel deposit, then `CreatureCore.DepositFuel` |
 | `PlayerBodyGenes` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBodyGenes.cs` | New body genes, validated restore from the profile, `PlayerBodySave` capture |
 | `HumanMind` | `Assets/Scripts/EntitySystem/Entities/Player/Mind/HumanMind.cs` | `ICreatureMind` over an `IController`; `ScriptedMind`; `DecisionExecutor` runs it on `IBodyRequests` |
 | `RateBudget` | `Assets/Scripts/Core/Utilities/RateBudget.cs` | GCRA rate limit per player and per client stream |
-| `JumpChargeLimit` | `Assets/Scripts/EntitySystem/Entities/Player/Components/JumpChargeLimit.cs` | Caps a jump charge by server time |
-| `StrideCycle`, `DamageTrigger` | `Assets/Scripts/EntitySystem/Entities/Player/Components/StrideCycle.cs`, `DamageTrigger.cs` | Pure rules: owner footsteps, landing, damage flash |
+| `JumpChargeLimit` | `Assets/Scripts/EntitySystem/Entities/Player/Components/JumpChargeLimit.cs` | Caps a jump charge by server time; `StrideCycle`, `DamageTrigger` beside it: owner feedback |
 | `PlayerSkillGraph` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerSkillGraph.cs` | Player skill graph: store of capacity 1, own topology, commands, replication packets, save |
 | `PlayerStamina` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerStamina.cs` | Stamina integration |
 | `TerrainPhysicsResolver` | `Assets/Scripts/EntitySystem/Entities/Player/Components/TerrainPhysicsResolver.cs` | Terrain contact for the player body |
@@ -33,8 +34,7 @@ Connections use protocol version 6. World baselines are queued once per chunk su
 | `NetworkConnectionManager` | `Assets/Scripts/GameSceneManagerSystem/NetworkConnectionManager.cs` | Starts host / server / client |
 | `NetworkTransportConfig` | `Assets/Scripts/GameSceneManagerSystem/NetworkTransportConfig.cs` | Transport settings |
 | `NetworkUIController` | `Assets/Scripts/GameSceneManagerSystem/NetworkUIController.cs` | Mode and address UI |
-| `WorldEdits` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | `TryPlace`, `TryPickUp` on the server; `CanPlace` is the read-only probe of `TryPlace` |
-| `PlacementOutline` | `Assets/Scripts/EntitySystem/Entities/Player/PlacementOutline.cs` | Aim preview: pooled footprint outline, green or red; `PlacementPreviewRules` decides the state |
+| `WorldEdits` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | `TryPlace`, `TryPickUp`; `CanPlace` is the read-only probe that `PlacementOutline` (Player folder) draws |
 
 `PlayerController.cs` is over 500 lines: take the member's line from `docs/map/LARGE_FILES.md`.
 
@@ -57,29 +57,38 @@ Connections use protocol version 6. World baselines are queued once per chunk su
 4. Intent older than `intentTimeout` counts as zero; state is broadcast every `sendInterval`, skipped when unchanged.
 5. `StopMoveServerRpc` clears the intent; speed decays at the server `Deceleration`.
 6. `JumpServerRpc(charge)`: force from `baseJumpForce` and `jumpForceCurve`; the charge is capped by `JumpChargeLimit`.
-7. Place and pick-up: reach check against the server position, `editRate` / `editBurst` budget, then `WorldEdits`.
-   Aiming with a placeable draws a footprint outline from `WorldEdits.CanPlace` and the reach `CrosshairDistance + reachTolerance`; it never writes.
+7. Place and pick-up: `editRate` / `editBurst` budget, then shared `WorldEdits` reach, stock, level and occupancy checks.
 8. A remote player's placement is debited from `PlayerItemLedger`; pick-ups and `CraftRequestServerRpc` credit it.
    Layout submissions are checked against the server's slot schema, item catalogue and ledger totals.
-9. Returning players receive a one-use challenge on a preflight connection and prove their profile secret during connection approval.
-10. The server restores the verified profile's position, vitals and inventory; new players receive a profile after admission.
-11. Health and energy are published by the server; clients apply them through `PlayerEntity.ApplyServerVitals`.
-    The owner plays footsteps, landing and the damage sound in `PlayerController.UpdateOwnerFeedback`; `UIInventory` plays place and pick-up sounds and the flash.
-12. Refusals are counted; one summary line per `refuseLogInterval`, no formatting per refusal.
+9. Fuel deposit (`PlayerController.Deeds.cs`, key `H`, act `CreatureAct.Deposit` with the active hotbar item id): `depositRate` / `depositBurst` budget, then `PlayerFuelDeposit.Try`;
+   the same `CreatureCore.DepositFuel` as `PutCommand` makes the heat, the ledger flows and the colony interactions; the host skips the stock check (`UsesLedger`).
+   The owner gets `DepositResultEvent` through `DepositFuelResultClientRpc`; the UI inventory reserves before the send and consumes on Ok.
+   Blueprint (`PlayerController.Blueprints.cs`, key `B` at the aim cell, `CreatureAct.Blueprint`): `PlaceBlueprintRequestServerRpc`, one `editRate` unit per cell; `PlaceBlueprintResultEvent`.
+   Task mark (keys `T` fuel, `Y` food, act `CreatureAct.Mark`): `markRate` / `markBurst`, kind in range, then `PlayerBody.TryPostTask` (`ColonyTaskBoard.TryPost`); result `MarkResultEvent`.
+10. Returning players receive a one-use challenge on a preflight connection and prove their profile secret during connection approval.
+11. The server restores the verified profile's position, vitals and inventory; new players receive a profile after admission.
+12. Health and energy are published by the server; clients apply them through `PlayerEntity.ApplyServerVitals`.
+13. Refusals are counted; one summary line per `refuseLogInterval`, no formatting per refusal.
 
 ## Body and lineage
 
 1. `PlayerEntity` owns one `PlayerBody` component; a new profile gets `GeneticParameters.Default.GetMutatedGeneticParameters()`, and `PlayerSkillGraph.Create` receives those genes.
 2. On the authority `TickMetabolism` ages the body on `SimulationClock` through `CreatureCore`; past `MaxAge` the body dies with `DeathCause.Age`.
+   Metabolism runs through `CreatureCore.StepWarmth` as for agents: the body draws from and emits into the cached `WarmthField`.
+   `night && !atNest` sets the exposed drain (`PlayerBody.StepAtNest`).
+   The warmth amounts are not booked in `EnergyLedger`: the player body has no ledger path.
 3. Staying at a nest for `colonyJoinSeconds` joins the colony (`CreatureCore.StepResidence`, as `EntityModel.StepColonyJoin`).
-   Presence, sickness, hazard and harm marks go through `ColonyMarks`.
+   Presence, food, sickness, hazard and harm marks go through `ColonyMarks`; `PlayerBody.MarkFood` finds the nearest food within `DetectionRadius` through `ChunkFoodIndex` as the agent tick does.
+   The trail is not marked: an agent deposits it in `PutCommand` on a delivery, and a body carries nothing.
 4. `PlayerController.Move` asks `HumanMind.Decide` each frame and `DecisionExecutor` sends the move; key `C` or `RequestCourt` queues the `Court` act.
-5. `CourtServerRpc` queues `ColonyPopulation.QueueChildOf`; the birth runs at the tick window close with the body as parent; `PlayerPresence.FindBreeders` lets bodies enter mate tournaments.
+5. `CourtServerRpc` replies `CourtResultClientRpc` (`CourtGate`) and queues `QueueChildOf`; the birth reports `BirthOutcome` (`CourtOutcomeClientRpc`); `FindBreeders` seats bodies in tournaments.
 6. Death: `ColonyPopulation.QueueSuccession` leaves a corpse (`ColonyFood.DropCorpse`), notes colony stats and the life log.
    The heir is the nearest living descendant (`LineageStore.IsDescendant`; ties: youngest).
-7. The heir leaves silently (`ReleaseSilently`) and the body takes its genes, age, loci, ids, colony and position; without an heir the body gets new genes and no colony at the world spawn point.
+7. The heir leaves silently (`ReleaseSilently`) and the body takes its genes, age, loci, ids, colony, position and skill levels and peaks;
+   `SkillInheritance` is captured in `ColonyPopulation.PassAway` before the release and applied by `PlayerSkillGraph.CreateInherited`.
+   Without an heir the body gets new genes and no colony at the world spawn point.
 8. `PlayerController.ChangeBody` drops the inventory as world objects (`MapGenerator.TryPlaceSnapped`) and moves the body.
-   The owner is told by `BodyChangedClientRpc` (heir found, cause; the host owner too) and `ProfilePositionClientRpc`; skill levels are not carried over.
+   The owner is told by `BodyChangedClientRpc` (heir found, cause; the host owner too) and `ProfilePositionClientRpc`; without an heir the skill graph is new.
 9. Profile version 5 stores `PlayerBodySave` (genes, age, loci, body id, parent, mate, colony id); versions 1 to 4 still load without a body.
 
 ## Skill graph

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine.InputSystem;
 
 using TheRavine.Base;
@@ -11,6 +12,7 @@ namespace TheRavine.Inventory
 
         private readonly HudMessage message;
         private readonly float seconds;
+        private readonly BodyReading reading = new();
         private bool shown;
         private double nextCheck;
         private int revision;
@@ -35,11 +37,19 @@ namespace TheRavine.Inventory
             nextCheck = now + CheckInterval;
             if (message.IsShowing) return;
 
-            ref readonly var rules = ref SimulationRules.Frame;
-            bool night = CreatureCore.IsNightPhase(WorldDayPhase.Value, in rules);
-            bool winter = SeasonClock.IsWinter(SimulationClock.Time);
-            float drain = CreatureCore.EnvironmentDrainMul(0f, night, 0f, winter, in rules);
-            if (!ColdHintRule.ShouldShow(night, player.IsInsideNest(), drain, shown)) return;
+            if (player.TryRead(reading) != BodyReadStatus.Ok) return;
+
+            bool night = CreatureCore.IsNightPhase(WorldDayPhase.Value, in SimulationRules.Frame);
+            bool inNest = false;
+            float drain = 0f;
+            int count = Math.Min(reading.Count, reading.Rows.Length);
+            for (int i = 0; i < count; i++)
+            {
+                ref readonly Reason row = ref reading.Rows[i];
+                if (row.Kind == ReasonKind.ReliefNest) inNest = row.Met;
+                else if (row.Kind == ReasonKind.ColdDrain) drain = row.Value;
+            }
+            if (!ColdHintRule.ShouldShow(night, inNest, drain, shown)) return;
 
             shown = true;
             message.Show(HudText.ColdAtNight, seconds);

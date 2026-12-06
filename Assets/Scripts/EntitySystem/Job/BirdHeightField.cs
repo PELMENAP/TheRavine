@@ -92,12 +92,12 @@ namespace TheRavine.EntityControl
 
         private bool TryRaw(NativeArray<long> ptrs, int cx, int cz, out float value)
         {
-            int sx = (cx >> MapGenerator.RowShift) - ChunkOrigin.x;
-            int sz = (cz >> MapGenerator.RowShift) - ChunkOrigin.y;
+            int sx = (cx >> MapGenerator.TerrainRowShift) - ChunkOrigin.x;
+            int sz = (cz >> MapGenerator.TerrainRowShift) - ChunkOrigin.y;
             if ((uint)sx >= (uint)ChunkSide || (uint)sz >= (uint)ChunkSide) { value = 0f; return false; }
             long p = ptrs[sz * ChunkSide + sx];
             if (p == 0) { value = 0f; return false; }
-            value = ((float*)p)[MapGenerator.CellToLocalIdx(cx, cz)];
+            value = ((float*)p)[MapGenerator.CellToLocalIdxTerrain(cx, cz)];
             return true;
         }
     }
@@ -152,9 +152,9 @@ namespace TheRavine.EntityControl
         {
             _size = math.max(size, 4);
             _cellStep = math.max(cellStep, 1);
-            _step = _cellStep * MapGenerator.scale;
+            _step = _cellStep * MapGenerator.TerrainScale;
             _recenterDistance = 0.5f * (_size - 1) * _step * math.saturate(recenterFraction);
-            _chunkSide = ((_size - 1) * _cellStep >> MapGenerator.RowShift) + 2;
+            _chunkSide = ((_size - 1) * _cellStep >> MapGenerator.TerrainRowShift) + 2;
 
             int cells = _size * _size;
             _terrain = new NativeArray<float>(cells, Allocator.Persistent);
@@ -182,9 +182,9 @@ namespace TheRavine.EntityControl
         {
             int half = (_size - 1) / 2;
             int2 originCell = ((int2)math.floor(viewer / _step) - half) * _cellStep;
-            _origin = (float2)originCell * MapGenerator.scale;
+            _origin = (float2)originCell * MapGenerator.TerrainScale;
             _center = _origin + half * _step;
-            _chunkOrigin = originCell >> MapGenerator.RowShift;
+            _chunkOrigin = originCell >> MapGenerator.TerrainRowShift;
 
             for (int z = 0; z < _chunkSide; z++)
             for (int x = 0; x < _chunkSide; x++)

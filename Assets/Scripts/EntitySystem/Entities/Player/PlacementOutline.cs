@@ -56,7 +56,7 @@ namespace TheRavine.EntityControl
 
         public void Show(long cell, ObjectInfo info, float y, PlacementPreviewState state)
         {
-            if (!IsValid || state == PlacementPreviewState.Hidden)
+            if (!IsValid || info == null || state == PlacementPreviewState.Hidden)
             {
                 Hide();
                 return;
@@ -64,13 +64,15 @@ namespace TheRavine.EntityControl
 
             if (cell == shownCell && ReferenceEquals(info, shownInfo) && y == shownY && state == shownState) return;
 
-            Span<Vector2Int> extra = stackalloc Vector2Int[ObjectInstInfo.MaxSecondary];
-            int count = Footprint.Resolve(info, Position2Int.UnpackToVector(cell), extra);
-            if (count > extra.Length) count = 0;
+            bool grid = info.BuildGrid;
+            float size = grid ? MapGenerator.BuildScale : MapGenerator.TerrainScale;
+            Vector2Int origin = Footprint.Anchor(info, Position2Int.UnpackToVector(cell));
+            Vector2Int[] offsets = info.AdditionalOccupiedCells;
+            int count = offsets != null ? Math.Min(offsets.Length, ObjectInstInfo.MaxSecondary) : 0;
 
             Color color = state == PlacementPreviewState.Free ? freeColor : blockedColor;
-            DrawCell(lines[0], Position2Int.UnpackToVector(cell), y, color);
-            for (int i = 0; i < count; i++) DrawCell(lines[i + 1], extra[i], y, color);
+            DrawCell(lines[0], origin, size, y, color);
+            for (int i = 0; i < count; i++) DrawCell(lines[i + 1], origin + offsets[i] * (int)size, size, y, color);
             for (int i = count + 1; i < CellCount; i++) lines[i].enabled = false;
 
             root.SetActive(true);
@@ -89,12 +91,12 @@ namespace TheRavine.EntityControl
             if (root != null) root.SetActive(false);
         }
 
-        private void DrawCell(LineRenderer line, Vector2Int origin, float y, Color color)
+        private void DrawCell(LineRenderer line, Vector2Int origin, float size, float y, Color color)
         {
             float x0 = origin.x;
             float z0 = origin.y;
-            float x1 = x0 + MapGenerator.scale;
-            float z1 = z0 + MapGenerator.scale;
+            float x1 = x0 + size;
+            float z1 = z0 + size;
             float top = y + Lift;
             corners[0] = new Vector3(x0, top, z0);
             corners[1] = new Vector3(x1, top, z0);

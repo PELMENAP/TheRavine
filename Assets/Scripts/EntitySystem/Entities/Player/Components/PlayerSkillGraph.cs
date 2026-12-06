@@ -80,6 +80,17 @@ namespace TheRavine.EntityControl
             return graph;
         }
 
+        public static PlayerSkillGraph CreateInherited(SkillAtlas atlas, ref GeneticParameters genes, SkillInheritance inherited, bool authority)
+        {
+            if (!authority || inherited == null || !inherited.Matches(atlas.Count)) return Create(atlas, ref genes, null, authority);
+            var graph = new PlayerSkillGraph(atlas, true);
+            graph._genes = genes;
+            graph._topology = SkillGraphTopology.Create(atlas, SkillGraphTopology.DrawForestGenes());
+            graph.Attach();
+            inherited.Apply(graph._store, Slot, SimulationClock.Time);
+            return graph;
+        }
+
         public static bool TryCreateSaved(SkillAtlas atlas, ref GeneticParameters genes, PlayerSkillSave save, out PlayerSkillGraph graph)
         {
             graph = new PlayerSkillGraph(atlas, true);

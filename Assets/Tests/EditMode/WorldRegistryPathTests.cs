@@ -7,13 +7,13 @@ using UnityEngine;
 public class WorldRegistryPathTests
 {
     [Test]
-    public void ConnectionProtocolUsesVersionSix()
+    public void ConnectionProtocolUsesVersionSeven()
     {
         var type = Type.GetType("NetworkConnectionManager, Assembly-CSharp");
         Assert.IsNotNull(type);
         var version = type.GetField("ProtocolVersion");
         Assert.IsNotNull(version);
-        Assert.AreEqual((ushort)6, version.GetRawConstantValue());
+        Assert.AreEqual((ushort)7, version.GetRawConstantValue());
     }
 
     private static string Root => Path.GetFullPath(Path.Combine(Application.persistentDataPath, "worlds"));

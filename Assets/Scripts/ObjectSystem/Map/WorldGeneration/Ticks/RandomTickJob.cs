@@ -37,7 +37,7 @@ namespace TheRavine.Generator
         [NativeDisableParallelForRestriction] public NativeArray<int> Counter;
         public float CellsPerChunkPerTick;
         public float FarCellDivisor;
-        public int TotalCells;
+        public int TerrainCells;
         public uint Seed;
 
         public unsafe void Execute(int index)
@@ -52,8 +52,8 @@ namespace TheRavine.Generator
             int* counter = (int*)Counter.GetUnsafePtr();
             for (int k = 0; k < n; k++)
             {
-                int cell = rng.NextInt(TotalCells);
-                int handle = s.Occupancy[cell];
+                int cell = rng.NextInt(TerrainCells);
+                int handle = s.Occupancy[MapGenerator.BuildAnchorOf(cell)];
                 if (handle <= 0 || handle > s.Count) continue;
 
                 ObjectInstInfo obj = s.Objects[handle - 1];

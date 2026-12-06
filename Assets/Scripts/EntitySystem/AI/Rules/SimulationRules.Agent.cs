@@ -113,6 +113,11 @@ public sealed partial class SimulationRules
     [SerializeField] private float speechDecodeLossWeight = 0.2f;
     [SerializeField, FrameField] private bool speechMuteSampling;
     [SerializeField] private float speechMuteFraction = 0.05f;
+    [SerializeField] private int speechMeaningMinSamples = 8;
+    [SerializeField] private int speechMeaningWindow = 256;
+    [SerializeField] private float speechMeaningMinShare = 0.5f;
+    [SerializeField] private float speechMeaningMinLift = 1.5f;
+    [SerializeField] private float speechMeaningKeep = 0.8f;
     [SerializeField, FrameField] private float synergyWindow = 6f;
     [SerializeField, FrameField] private float warnWindow = 4f;
     [SerializeField, FrameField] private float warnDangerThreshold = 0.5f;
@@ -220,6 +225,11 @@ public sealed partial class SimulationRules
     public float SpeechDecodeLossWeight => speechDecodeLossWeight;
     public bool SpeechMuteSampling => speechMuteSampling;
     public float SpeechMuteFraction => speechMuteFraction;
+    public int SpeechMeaningMinSamples => speechMeaningMinSamples;
+    public int SpeechMeaningWindow => speechMeaningWindow;
+    public float SpeechMeaningMinShare => speechMeaningMinShare;
+    public float SpeechMeaningMinLift => speechMeaningMinLift;
+    public float SpeechMeaningKeep => speechMeaningKeep;
     public float SkipWeakHpFraction => skipWeakHpFraction;
     public int SkipCrowdCount => skipCrowdCount;
     public float CrowdRadius => crowdRadius;

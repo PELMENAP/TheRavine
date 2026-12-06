@@ -12,6 +12,7 @@ namespace TheRavine.EntityControl
         private long pendingTarget;
         private int pendingObjectId;
         private byte pendingLevel;
+        private byte pendingKind;
 
         public HumanMind(IController controller, Func<float2, float2> toWorld, Func<bool> sprintHeld = null)
         {
@@ -22,12 +23,13 @@ namespace TheRavine.EntityControl
 
         public void Bind(IController value) => controller = value;
 
-        public void QueueAct(CreatureAct act, long target = 0L, int objectId = 0, byte level = 0)
+        public void QueueAct(CreatureAct act, long target = 0L, int objectId = 0, byte level = 0, byte kind = 0)
         {
             pendingAct = act;
             pendingTarget = target;
             pendingObjectId = objectId;
             pendingLevel = level;
+            pendingKind = kind;
         }
 
         public CreatureDecision Decide(in CreatureSenses senses)
@@ -44,6 +46,7 @@ namespace TheRavine.EntityControl
             decision.Target = pendingTarget;
             decision.ObjectId = pendingObjectId;
             decision.Level = pendingLevel;
+            decision.Kind = pendingKind;
             pendingAct = CreatureAct.None;
             return decision;
         }

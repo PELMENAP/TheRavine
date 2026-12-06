@@ -64,6 +64,8 @@ namespace TheRavine.EntityControl
             player.ApplyServerVitals(health, energyValue);
         }
 
+        private float groundSpeedMul = 1f;
+
         private void StampTrample()
         {
             if (playerRigidbody == null || !ServiceLocator.Services.TryGet(out GrassTrampleField field) || field.IsDisposed) return;
@@ -72,6 +74,16 @@ namespace TheRavine.EntityControl
             Vector3 velocity = playerRigidbody.linearVelocity;
             float maxEnergy = stats != null && !stats.IsDisposed ? stats.MaxEnergy : 0f;
             field.StampCreature(new float2(position.x, position.z), new float2(velocity.x, velocity.z), maxEnergy, Time.deltaTime);
+        }
+
+        private void TreadSoil()
+        {
+            if (playerRigidbody == null || !ServiceLocator.Services.TryGet(out ChunkFoodIndex food)) return;
+
+            Vector3 position = transform.position;
+            Vector3 velocity = playerRigidbody.linearVelocity;
+            float maxEnergy = stats != null && !stats.IsDisposed ? stats.MaxEnergy : 0f;
+            groundSpeedMul = food.Tread(new float2(position.x, position.z), new float2(velocity.x, velocity.z), maxEnergy, Time.deltaTime);
         }
 
         private void Update()
@@ -88,6 +100,7 @@ namespace TheRavine.EntityControl
                 FinishProfileAuthentication();
             }
             StampTrample();
+            TreadSoil();
             if (IsSpawned && !IsServer) MirrorVitals();
             if (!IsOwner) return;
 
@@ -148,6 +161,10 @@ namespace TheRavine.EntityControl
             humanMind ??= new HumanMind(currentController, ViewOrientation.ToWorld, IsSprintHeld);
             humanMind.Bind(currentController);
             if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Court);
+            if (Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame) QueueDeposit();
+            if (Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame) QueueBlueprint();
+            if (Keyboard.current != null && Keyboard.current.tKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Mark, kind: (byte)TaskKind.BringFuel);
+            if (Keyboard.current != null && Keyboard.current.yKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Mark, kind: (byte)TaskKind.BringFood);
 
             Vector3 position = transform.position;
             var senses = new CreatureSenses
@@ -225,7 +242,7 @@ namespace TheRavine.EntityControl
             }
 
             float targetSpeed = inputSpeed * movementComponent.BaseSpeed * skillSpeed * (sprinting ? sprintMultiplier * skillRun : 1f)
-                * MapGenerator.WaterModifier(aboveWater, rules.WaterSpeedMul) * AgeSpeedMul();
+                * MapGenerator.WaterModifier(aboveWater, rules.WaterSpeedMul) * AgeSpeedMul() * groundSpeedMul;
             float terrainModifier = 1f;
 
             if (IsOnTerrain)

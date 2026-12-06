@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using Unity.Mathematics;
+using UnityEditor;
 using UnityEngine;
 
 public class ExperimentScenarioTests
@@ -63,6 +64,41 @@ public class ExperimentScenarioTests
         Assert.AreEqual(2f, FoodZone.MultiplierAt(zones, count, nest, 120d));
         Assert.AreEqual(1f, FoodZone.MultiplierAt(zones, count, nest, 200d));
         Assert.AreEqual(2f, FoodZone.MultiplierAt(zones, count, nest, 320d));
+    }
+
+    [Test]
+    public void RemoteFoodSiteIsIndependentOfNestAndUsesSimulationTime()
+    {
+        var nest = _scenario.ColonyAt(0);
+        nest.foodMultiplier = 0f;
+        nest.foodRadius = 64f;
+        nest.foodStartSeconds = 15f;
+
+        var serialized = new SerializedObject(_scenario);
+        var sites = serialized.FindProperty("foodSites");
+        sites.arraySize = 1;
+        var site = sites.GetArrayElementAtIndex(0);
+        site.FindPropertyRelative("offset").vector2Value = new Vector2(220f, -100f);
+        site.FindPropertyRelative("multiplier").floatValue = 2f;
+        site.FindPropertyRelative("radius").floatValue = 64f;
+        site.FindPropertyRelative("startSeconds").floatValue = 10f;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+
+        var zones = new FoodZone[ExperimentScenario.MaxFoodZones];
+        var origin = new Vector3(10f, 50f, 20f);
+        int count = _scenario.BuildZones(origin, zones);
+
+        Assert.AreEqual(2, count);
+        Assert.AreEqual(2, _scenario.ColonyCount);
+        var reserve = new float2(230f, -80f);
+        var nestPosition = _scenario.NestPosition(0, origin);
+        Assert.AreEqual(1f, FoodZone.MultiplierAt(zones, count, reserve, 9.99d));
+        Assert.AreEqual(2f, FoodZone.MultiplierAt(zones, count, reserve, 10d));
+        Assert.AreEqual(1f, FoodZone.MultiplierAt(zones, count, nestPosition, 14.99d));
+        Assert.AreEqual(0f, FoodZone.MultiplierAt(zones, count, nestPosition, 15d));
+        Assert.AreEqual(2f, FoodZone.MultiplierAt(zones, count, reserve, 15d));
+        Assert.AreEqual(1, _scenario.BuildZones(origin, new FoodZone[1]));
+        Assert.AreEqual(0, _scenario.BuildZones(origin, System.Array.Empty<FoodZone>()));
     }
 
     [Test]

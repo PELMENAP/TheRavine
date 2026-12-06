@@ -13,6 +13,7 @@ public struct BodyHeir
     public Vector3 Position;
     public float HealthFraction;
     public float Energy;
+    public SkillInheritance Skills;
 
     public readonly bool Found => EntityId > 0;
 

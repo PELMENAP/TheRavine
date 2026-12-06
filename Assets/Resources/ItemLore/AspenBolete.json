@@ -144,26 +144,5 @@
       ]
     }
   ],
-  "impressions": [
-    {
-      "lens": "hungry",
-      "text": "orange as a promise, heavy with the damp of a good meal"
-    },
-    {
-      "lens": "wary",
-      "text": "a loud colour in a quiet forest, which makes the wary hold still"
-    },
-    {
-      "lens": "curious",
-      "text": "a round little roof that invites lifting, to see what hides beneath"
-    },
-    {
-      "lens": "handy",
-      "text": "a sturdy stalk, a good handle for a paw in a hurry"
-    },
-    {
-      "lens": "elder",
-      "text": "the orange the old ones watched for when the cold let go"
-    }
-  ]
+  "impressions": []
 }

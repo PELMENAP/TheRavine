@@ -1,5 +1,4 @@
 using NUnit.Framework;
-using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.EntityControl;
 using TheRavine.Generator;
@@ -9,33 +8,22 @@ public class PlacementPreviewTests
     [Test]
     public void NothingPlaceableHidesThePreview()
     {
-        Assert.AreEqual(PlacementPreviewState.Hidden, PlacementPreviewRules.Resolve(false, WorldEditResult.Ok, true));
-        Assert.AreEqual(PlacementPreviewState.Hidden, PlacementPreviewRules.Resolve(false, WorldEditResult.Rejected, false));
+        Assert.AreEqual(PlacementPreviewState.Hidden, PlacementPreviewRules.Resolve(false, WorldEditResult.Ok));
+        Assert.AreEqual(PlacementPreviewState.Hidden, PlacementPreviewRules.Resolve(false, WorldEditResult.Rejected));
     }
 
     [Test]
-    public void FreeCellInReachIsFree()
+    public void FreeCellIsFree()
     {
-        Assert.AreEqual(PlacementPreviewState.Free, PlacementPreviewRules.Resolve(true, WorldEditResult.Ok, true));
+        Assert.AreEqual(PlacementPreviewState.Free, PlacementPreviewRules.Resolve(true, WorldEditResult.Ok));
     }
 
     [Test]
-    public void RefusalOrDistanceIsBlocked()
+    public void RefusalIsBlocked()
     {
-        Assert.AreEqual(PlacementPreviewState.Blocked, PlacementPreviewRules.Resolve(true, WorldEditResult.Ok, false));
-        Assert.AreEqual(PlacementPreviewState.Blocked, PlacementPreviewRules.Resolve(true, WorldEditResult.Rejected, true));
-        Assert.AreEqual(PlacementPreviewState.Blocked, PlacementPreviewRules.Resolve(true, WorldEditResult.NotPlaceable, true));
-        Assert.AreEqual(PlacementPreviewState.Blocked, PlacementPreviewRules.Resolve(true, WorldEditResult.Refused, true));
-    }
-
-    [Test]
-    public void ReachUsesCrosshairDistancePlusTolerance()
-    {
-        float2 from = new float2(10f, 10f);
-        Assert.IsTrue(PlacementPreviewRules.InReach(from, new float2(14f, 10f), 2f, 2f));
-        Assert.IsFalse(PlacementPreviewRules.InReach(from, new float2(14.5f, 10f), 2f, 2f));
-        Assert.IsTrue(PlacementPreviewRules.InReach(from, from, 0f, 0f));
-        Assert.IsFalse(PlacementPreviewRules.InReach(from, new float2(10f, 10.1f), -1f, -1f));
+        Assert.AreEqual(PlacementPreviewState.Blocked, PlacementPreviewRules.Resolve(true, WorldEditResult.Rejected));
+        Assert.AreEqual(PlacementPreviewState.Blocked, PlacementPreviewRules.Resolve(true, WorldEditResult.NotPlaceable));
+        Assert.AreEqual(PlacementPreviewState.Blocked, PlacementPreviewRules.Resolve(true, WorldEditResult.Refused));
     }
 
     [Test]

@@ -148,7 +148,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 3031338226
+  GlobalObjectIdHash: 4011542423
   InScenePlacedSourceGlobalObjectIdHash: 4011542423
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -248,11 +248,15 @@ MonoBehaviour:
   editRate: 20
   editBurst: 16
   refuseLogInterval: 5
+  profileAuthTimeout: 15
   moveRateMargin: 2
   moveBurst: 8
   craftRate: 5
   craftBurst: 5
   craftTimeTolerance: 0.9
+  skillCommandRate: 4
+  skillCommandBurst: 6
+  skillMoveXpDistance: 10
   jumpChargeSlack: 0.2
   Movement: {fileID: -8258650051004762216, guid: 7a647ec6cc02b5604ac122cb0d98620e, type: 3}
   Raise: {fileID: 2730610053698897496, guid: 7a647ec6cc02b5604ac122cb0d98620e, type: 3}
@@ -262,6 +266,7 @@ MonoBehaviour:
   crosshair: {fileID: 1671218707826521824}
   playerAnimator: {fileID: 3713808149104420264}
   baseJumpForce: 10
+  coyoteTime: 0.1
   jumpForceCurve:
     serializedVersion: 2
     m_Curve:
@@ -339,6 +344,8 @@ MonoBehaviour:
   staminaIndicatorYOffset: 2
   characterHalfHeight: 1
   bodyRadius: 0.4
+  layoutRate: 20
+  layoutBurst: 20
 --- !u!114 &6598453415436316321
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -414,6 +421,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: View::RippleSystem
   maxWaterRespondHeight: 5
   minWaterRespondHeight: -2
+  minSpeedThreshold: 0.25
+  referenceSpeed: 6
+  baseRadius: 0.8
+  maxRadius: 1.6
+  maxStrength: 1
+  stampCooldown: 0.05
 --- !u!81 &7792962233447484037
 AudioListener:
   m_ObjectHideFlags: 0
@@ -1002,10 +1015,15 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7989535880884369753, guid: b154358dd2c32e560a042e41d571dabd, type: 3}
+      propertyPath: m_Range
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 7989535880884369753, guid: b154358dd2c32e560a042e41d571dabd, type: 3}
       propertyPath: m_Shadows.m_Type
       value: 1
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 2890650602943716645, guid: b154358dd2c32e560a042e41d571dabd, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

@@ -40,6 +40,11 @@ Shader "The Ravine/ChunkGrassShader"
         _SoilEnergyRef ("Soil Energy Reference", Float) = 800
         _SoilEnergySaturation ("Soil Energy Saturation", Range(0, 1)) = 0.25
         _SoilEnergyDarken ("Soil Energy Darken", Range(0, 1)) = 0.25
+        _HumusRef ("Humus Reference Per Sub-cell", Float) = 50
+        _HumusHeightGain ("Humus Height Gain", Range(0, 1)) = 0.3
+        _HumusRelief ("Humus Depletion Relief", Range(0, 1)) = 0.5
+        _CompactionWear ("Compaction Wear", Range(0, 1)) = 0.7
+        _CompactionHeightLoss ("Compaction Height Loss", Range(0, 1)) = 0.4
 
         [Header(Season)]
         _WinterHue ("Winter Hue", Range(0, 1)) = 0.1
@@ -111,6 +116,11 @@ Shader "The Ravine/ChunkGrassShader"
             float _SoilEnergyRef;
             float _SoilEnergySaturation;
             float _SoilEnergyDarken;
+            float _HumusRef;
+            float _HumusHeightGain;
+            float _HumusRelief;
+            float _CompactionWear;
+            float _CompactionHeightLoss;
 
             float _WinterHue;
             float _WinterHueStrength;
@@ -127,6 +137,7 @@ Shader "The Ravine/ChunkGrassShader"
         float3 _LightPosition;
 
         StructuredBuffer<float4> _SoilBuffer;
+        StructuredBuffer<float2> _SoilGridBuffer;
         float4 _SoilOrigin;
         float _SoilEnabled;
         float _WinterTint;
@@ -137,6 +148,8 @@ Shader "The Ravine/ChunkGrassShader"
         float4 _GrassView;
 
         static const int SoilSide = 5;
+        static const int SoilSubSide = 16;
+        static const int SoilGridSide = SoilSide * SoilSubSide;
 
         float3 RotateY(float3 v, float sinRot, float cosRot)
         {
@@ -183,6 +196,28 @@ Shader "The Ravine/ChunkGrassShader"
             return result;
         }
 
+        float2 SampleSoilGrid(float2 xz)
+        {
+            float2 result = float2(0, 0);
+
+            UNITY_BRANCH
+            if (_SoilEnabled > 0.5)
+            {
+                float2 u = (xz - _SoilOrigin.xy) * (_SoilOrigin.w * SoilSubSide) - 0.5;
+                float2 cellBase = floor(u);
+                float2 f = u - cellBase;
+                int2 i0 = clamp((int2)cellBase, 0, SoilGridSide - 1);
+                int2 i1 = clamp((int2)cellBase + 1, 0, SoilGridSide - 1);
+
+                float2 g00 = _SoilGridBuffer[i0.y * SoilGridSide + i0.x];
+                float2 g10 = _SoilGridBuffer[i0.y * SoilGridSide + i1.x];
+                float2 g01 = _SoilGridBuffer[i1.y * SoilGridSide + i0.x];
+                float2 g11 = _SoilGridBuffer[i1.y * SoilGridSide + i1.x];
+                result = lerp(lerp(g00, g10, f.x), lerp(g01, g11, f.x), f.y);
+            }
+            return result;
+        }
+
         float SampleTrample(float2 xz)
         {
             float2 uv = (xz - _GrassTrampleWindow.xy) * _GrassTrampleWindow.z;
@@ -212,12 +247,19 @@ Shader "The Ravine/ChunkGrassShader"
         {
             soil = SampleSoil(instance.position.xz);
             trample = SampleTrampleField(instance.position.xz);
+
+            float2 ground = SampleSoilGrid(instance.position.xz);
+            float humus = saturate(ground.x / max(_HumusRef, 1e-3));
+            float compaction = saturate(ground.y);
+            soil.x = saturate(soil.x + compaction * _CompactionWear - humus * _HumusRelief);
+            soil.y += humus * _SoilEnergyRef;
             float depletion = soil.x;
 
             float h = hash13(instance.position.xz * 1.73 + 11.1);
             float keep = 1.0 - saturate((depletion * _SoilCollapse - h) / 0.08);
 
-            instance.scaleY *= lerp(1.0, 1.0 - _SoilHeightLoss, depletion) * keep * (1.0 - _TrampleFlatten * trample.x);
+            instance.scaleY *= lerp(1.0, 1.0 - _SoilHeightLoss, depletion) * keep * (1.0 - _TrampleFlatten * trample.x)
+                * (1.0 + _HumusHeightGain * humus) * (1.0 - _CompactionHeightLoss * compaction);
             instance.scaleXZ *= keep;
             return instance;
         }

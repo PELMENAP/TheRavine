@@ -15,18 +15,26 @@ public struct BirthPlan
 
 public static class BirthRule
 {
+    public static float ParentReserve(SimulationRules rules)
+        => rules.ReproductionTransferEnabled ? rules.BirthParentReserve : 0f;
+
+    public static bool ParentReserveHolds(float energy, float maxEnergy, float health, float maxHealth,
+        float energyCost, float healthCost, float reserve, bool transferEnabled)
+    {
+        float remainingEnergy = energy - energyCost;
+        float remainingHealth = health - healthCost;
+        return remainingEnergy >= reserve * maxEnergy && remainingHealth >= reserve * maxHealth
+            && !(transferEnabled && (remainingEnergy <= 0f || remainingHealth <= 0f));
+    }
+
     public static bool CheckParent(IBreeder parent, bool hasFreeSlot, SimulationRules rules, out ColonyStats.BirthFailure failure)
     {
         failure = ColonyStats.BirthFailure.Capacity;
         if (!hasFreeSlot) return false;
 
-        float energyCost = parent.ReproduceEnergyCost;
-        float healthCost = parent.ReproduceHealthCost;
-        float reserve = rules.ReproductionTransferEnabled ? rules.BirthParentReserve : 0f;
-        float remainingEnergy = parent.Stats.En - energyCost;
-        float remainingHealth = parent.Stats.Hp - healthCost;
-        if (!(remainingEnergy >= reserve * parent.Stats.MaxEnergy && remainingHealth >= reserve * parent.Stats.MaxHealth) ||
-            (rules.ReproductionTransferEnabled && (remainingEnergy <= 0f || remainingHealth <= 0f)))
+        var stats = parent.Stats;
+        if (!ParentReserveHolds(stats.En, stats.MaxEnergy, stats.Hp, stats.MaxHealth,
+                parent.ReproduceEnergyCost, parent.ReproduceHealthCost, ParentReserve(rules), rules.ReproductionTransferEnabled))
         {
             failure = ColonyStats.BirthFailure.ParentReserve;
             return false;

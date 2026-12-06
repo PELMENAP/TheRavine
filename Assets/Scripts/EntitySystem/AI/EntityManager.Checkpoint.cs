@@ -14,7 +14,8 @@ public partial class EntityManager
         if (!_simulationStarted || !WorldAuthority.IsAuthority) return null;
         for (int i = 0; i < _colonies.Count; i++) _colonies[i].Brain.CompletePending();
         foreach (var entity in _entities)
-            if (!entity.SettleFuel()) throw new InvalidOperationException($"Cannot settle fuel for agent {entity.EntityId}");
+            if ((entity.IsDeathPending || entity.IsDisposed) && !entity.SettleFuel())
+                throw new InvalidOperationException($"Cannot settle fuel for agent {entity.EntityId}");
         int live = 0;
         foreach (var entity in _entities)
             if (!entity.IsDeathPending && !entity.IsDisposed) live++;
@@ -50,6 +51,7 @@ public partial class EntityManager
                 Stress = e.Stress, LonelySeconds = e.LonelySeconds, StressLevel = (byte)e.StressLevel,
                 Help = CaptureHelp(e),
                 Health = e.Stats.Hp, Energy = e.Stats.En, Stomach = e.Digestion.Stomach, Carrying = e.Carrying,
+                HeldPrefabId = e.HasHeldObject ? e.HeldObject : 0, HeldAmount = e.HeldAmount, HeldOrigin = e.HeldOrigin,
                 AttackRemaining = Math.Max(0, e.AttackReadyTime - now),
                 ReviewRemaining = Math.Max(0, e.NextCasteReview - now),
                 Genes = GeneticParameters.AsReadOnlySpan(in e.Brain.Context.CoordMLP.Params).ToArray()

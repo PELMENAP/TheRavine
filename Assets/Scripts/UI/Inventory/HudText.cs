@@ -5,7 +5,10 @@ namespace TheRavine.Inventory
         public const string HeirContinues = "You continue as a descendant.";
         public const string NoHeir = "A new body begins elsewhere.";
         public const string UnknownCause = "unknown cause";
-        public const string ColdAtNight = "Nights are cold outside a nest.";
+        public static readonly string ColdAtNight = string.Concat(
+            "Nights are cold outside a nest. ",
+            KeyHints.Of(HintAction.BodyReadings).Keys, " shows body readings; ",
+            KeyHints.Of(HintAction.Deposit).Keys, " at your nest deposits fuel.");
 
         private static readonly string[] DeathCauses =
         {

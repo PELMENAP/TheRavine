@@ -419,6 +419,100 @@ public class PlayerSkillGraphTests
     }
 
     [Test]
+    public void HeirSkillLevelsSurviveSuccession()
+    {
+        var genes = GeneticParameters.Default;
+        var colonyTopology = SkillGraphTopology.Create(_atlas, float4.zero);
+        using var agents = new SkillStoreHolder(new SkillGraphStore(4, _atlas.Count));
+        agents.Store.Reset(2, in genes, colonyTopology, _atlas);
+        agents.Store.SetLevel(2, 1, 7.5f, 5f);
+        agents.Store.SetLevel(2, 3, 12f, 5f);
+        agents.Store.SetLevel(2, 4, 3.25f, 5f);
+        agents.Store.SetLevel(2, 4, 1f, 5f);
+
+        var heir = new BodyHeir { EntityId = 9, Genes = genes };
+        heir.Skills = SkillInheritance.Capture(agents.Store, 2, 5f, colonyTopology, in SimulationRules.Frame);
+        colonyTopology.Dispose();
+        Assert.IsNotNull(heir.Skills);
+
+        var copy = heir.Genes;
+        using var player = new Holder(PlayerSkillGraph.CreateInherited(_atlas, ref copy, heir.Found ? heir.Skills : null, true));
+        for (int v = 0; v < _atlas.Count; v++)
+        {
+            Assert.AreEqual(agents.Store.Level(2, v), player.Graph.Store.Level(PlayerSkillGraph.Slot, v), 1e-3f, "level " + v);
+            Assert.AreEqual(agents.Store.Peak(2, v), player.Graph.Store.Peak(PlayerSkillGraph.Slot, v), 1e-3f, "peak " + v);
+        }
+        Assert.AreEqual(7.5f, player.Graph.Store.Level(PlayerSkillGraph.Slot, 1), 1e-3f);
+        Assert.AreEqual(3.25f, player.Graph.Store.Peak(PlayerSkillGraph.Slot, 4), 1e-3f);
+        Assert.AreEqual(genes.SkillOriginX, copy.SkillOriginX);
+        Assert.AreEqual(genes.PlastHebb, copy.PlastHebb);
+        Assert.IsTrue(player.Graph.Store.IsDirty(PlayerSkillGraph.Slot));
+    }
+
+    [Test]
+    public void EveryIndexKeepsItsLevelWhateverForestTheHeirColonyDrew()
+    {
+        var genes = GeneticParameters.Default;
+        var colonyTopology = SkillGraphTopology.Create(_atlas, new float4(0.24f, -0.21f, 0.17f, -0.23f));
+        using var agents = new SkillStoreHolder(new SkillGraphStore(4, _atlas.Count));
+        agents.Store.Reset(1, in genes, colonyTopology, _atlas);
+        for (int v = 0; v < _atlas.Count; v++) agents.Store.SetLevel(1, v, 1f + v * 0.5f, 5f);
+
+        var captured = SkillInheritance.Capture(agents.Store, 1, 5f, colonyTopology, in SimulationRules.Frame);
+        colonyTopology.Dispose();
+        Assert.IsTrue(captured.Matches(_atlas.Count));
+
+        var copy = genes;
+        using var player = new Holder(PlayerSkillGraph.CreateInherited(_atlas, ref copy, captured, true));
+        Assert.AreEqual(0ul, player.Graph.Topology.PrunedMask, "a new topology prunes nothing, so no level is frozen out");
+        for (int v = 0; v < _atlas.Count; v++)
+        {
+            Assert.AreEqual(captured.Levels[v], player.Graph.Store.Level(PlayerSkillGraph.Slot, v), 1e-3f, "level " + v);
+            Assert.AreEqual(captured.Peaks[v], player.Graph.Store.Peak(PlayerSkillGraph.Slot, v), 1e-3f, "peak " + v);
+        }
+    }
+
+    [Test]
+    public void SuccessionWithoutHeirStartsAFreshGraph()
+    {
+        var none = new BodyHeir();
+        Assert.IsFalse(none.Found);
+        Assert.IsNull(none.Skills);
+
+        var genes = GeneticParameters.Default;
+        using var fresh = new Holder(PlayerSkillGraph.CreateInherited(_atlas, ref genes, none.Found ? none.Skills : null, true));
+        for (int v = 0; v < _atlas.Count; v++)
+        {
+            Assert.AreEqual(0f, fresh.Graph.Store.Level(PlayerSkillGraph.Slot, v));
+            Assert.AreEqual(0f, fresh.Graph.Store.Peak(PlayerSkillGraph.Slot, v));
+        }
+
+        var wrongSize = new SkillInheritance { Levels = new float[_atlas.Count + 1], Peaks = new float[_atlas.Count + 1] };
+        var other = GeneticParameters.Default;
+        using var rejected = new Holder(PlayerSkillGraph.CreateInherited(_atlas, ref other, wrongSize, true));
+        Assert.AreEqual(0f, rejected.Graph.Store.Level(PlayerSkillGraph.Slot, 0));
+    }
+
+    [Test]
+    public void InheritedLevelsAreSanitised()
+    {
+        var inherited = new SkillInheritance { Levels = new float[_atlas.Count], Peaks = new float[_atlas.Count] };
+        inherited.Levels[0] = float.NaN;
+        inherited.Levels[1] = -4f;
+        inherited.Levels[2] = float.PositiveInfinity;
+        inherited.Levels[3] = 9f;
+        inherited.Peaks[3] = 2f;
+        var genes = GeneticParameters.Default;
+        using var player = new Holder(PlayerSkillGraph.CreateInherited(_atlas, ref genes, inherited, true));
+        var store = player.Graph.Store;
+        Assert.AreEqual(0f, store.Level(PlayerSkillGraph.Slot, 0));
+        Assert.AreEqual(0f, store.Level(PlayerSkillGraph.Slot, 1));
+        Assert.AreEqual(0f, store.Level(PlayerSkillGraph.Slot, 2));
+        Assert.AreEqual(9f, store.Level(PlayerSkillGraph.Slot, 3), 1e-3f);
+        Assert.AreEqual(9f, store.Peak(PlayerSkillGraph.Slot, 3), 1e-3f);
+    }
+
+    [Test]
     public void AwardNeverAllocates()
     {
         float now = 0f;
@@ -435,6 +529,13 @@ public class PlayerSkillGraphTests
         c.Rows = (ulong[])p.Rows.Clone();
         c.Bridges = (ushort[])p.Bridges.Clone();
         return c;
+    }
+
+    private sealed class SkillStoreHolder : System.IDisposable
+    {
+        public readonly SkillGraphStore Store;
+        public SkillStoreHolder(SkillGraphStore store) => Store = store;
+        public void Dispose() => Store.Dispose();
     }
 
     private sealed class Holder : System.IDisposable

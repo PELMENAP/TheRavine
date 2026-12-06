@@ -22,8 +22,9 @@ namespace TheRavine.Generator
 
     public sealed class ChunkData : IDisposable
     {
-        private const int Size       = MapGenerator.mapChunkSize;
-        public  const int TotalCells = Size * Size;
+        private const int Size       = MapGenerator.TerrainSide;
+        public  const int TerrainCells = Size * Size;
+        public  const int BuildCells   = MapGenerator.BuildCells;
         public  const byte NotGenerated = byte.MaxValue;
 
         public NativeArray<float>          HeightRaw;
@@ -70,21 +71,66 @@ namespace TheRavine.Generator
         public ChunkEcology Ecology;
         public bool EcologyDirty;
         public bool EcologyPending;
+        public NativeArray<float> Compaction;
+        public int CompactionVersion { get; private set; }
+        public int HumusVersion;
+        internal ChunkData DirtyPrevious, DirtyNext;
+        internal long DirtyKey;
+        internal bool DirtyQueued;
 
         public ChunkData()
         {
-            HeightRaw      = new NativeArray<float> (TotalCells, Allocator.Persistent);
-            BiomeMap       = new NativeArray<int>   (TotalCells, Allocator.Persistent);
-            Occupancy      = new NativeArray<int>   (TotalCells, Allocator.Persistent);
-            LevelMask      = new NativeArray<byte>  (TotalCells, Allocator.Persistent);
+            HeightRaw      = new NativeArray<float> (TerrainCells, Allocator.Persistent);
+            BiomeMap       = new NativeArray<int>   (TerrainCells, Allocator.Persistent);
+            Occupancy      = new NativeArray<int>   (BuildCells, Allocator.Persistent);
+            LevelMask      = new NativeArray<byte>  (BuildCells, Allocator.Persistent);
             UpperHandles   = new NativeParallelHashMap<int, int>(16, Allocator.Persistent);
             HeightEdits    = new NativeParallelHashMap<int, float>(16, Allocator.Persistent);
-            MoveCost       = new NativeArray<byte>  (TotalCells, Allocator.Persistent);
-            Climate        = new NativeArray<float2>(TotalCells, Allocator.Persistent);
-            RiverBlend     = new NativeArray<float> (TotalCells, Allocator.Persistent);
-            WaterDistance  = new NativeArray<byte>  (TotalCells, Allocator.Persistent);
+            MoveCost       = new NativeArray<byte>  (TerrainCells, Allocator.Persistent);
+            Climate        = new NativeArray<float2>(TerrainCells, Allocator.Persistent);
+            RiverBlend     = new NativeArray<float> (TerrainCells, Allocator.Persistent);
+            WaterDistance  = new NativeArray<byte>  (TerrainCells, Allocator.Persistent);
             Objects        = new NativeList<ObjectInstInfo>(16, Allocator.Persistent);
             ElevatedCount  = new NativeArray<int>   (1, Allocator.Persistent);
+            Compaction     = new NativeArray<float> (SoilGrid.Cells, Allocator.Persistent);
+        }
+
+        public float CompactionAt(int sub) => (uint)sub < SoilGrid.Cells ? Compaction[sub] : 0f;
+
+        public void AddCompaction(int sub, float amount)
+        {
+            if ((uint)sub >= SoilGrid.Cells || !(amount > 0f)) return;
+            float before = Compaction[sub];
+            float after = Mathf.Min(before + amount, 1f);
+            if (after == before) return;
+            Compaction[sub] = after;
+            CompactionVersion++;
+            if (SoilGrid.Quantize(after) != SoilGrid.Quantize(before)) EcologyDirty = true;
+        }
+
+        public void RelaxCompaction(float keep)
+        {
+            bool any = false;
+            bool persisted = false;
+            for (int i = 0; i < SoilGrid.Cells; i++)
+            {
+                float before = Compaction[i];
+                if (before <= 0f) continue;
+                float after = before * keep;
+                if (after < SoilGrid.Floor) after = 0f;
+                Compaction[i] = after;
+                any = true;
+                persisted |= SoilGrid.Quantize(after) != SoilGrid.Quantize(before);
+            }
+            if (!any) return;
+            CompactionVersion++;
+            if (persisted) EcologyDirty = true;
+        }
+
+        internal void RestoreCompaction(byte[] levels)
+        {
+            for (int i = 0; i < SoilGrid.Cells; i++) Compaction[i] = SoilGrid.Dequantize(levels[i]);
+            CompactionVersion++;
         }
 
         public unsafe ObstacleChunk ObstacleView() => new ObstacleChunk
@@ -155,13 +201,13 @@ namespace TheRavine.Generator
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static int UpperKey(int cellIdx, int level) => (cellIdx << 3) | level;
 
-        public PlacementResult CanAdd(int primaryIdx, ReadOnlySpan<int> additionalIdxs, int levels, int baseLevel)
-            => Validate(primaryIdx, additionalIdxs, levels, baseLevel);
+        public PlacementResult CanAdd(int primaryIdx, ReadOnlySpan<int> additionalIdxs, int levels, int baseLevel) =>
+            Validate(primaryIdx, additionalIdxs, levels, baseLevel);
 
         private PlacementResult Validate(int primaryIdx, ReadOnlySpan<int> additionalIdxs, int levels, int baseLevel)
         {
             bool ground = baseLevel == 0;
-            if ((uint)primaryIdx >= TotalCells) return PlacementResult.OutOfBounds;
+            if ((uint)primaryIdx >= BuildCells) return PlacementResult.OutOfBounds;
             if (ground && Occupancy[primaryIdx] != 0) return PlacementResult.Occupied;
 
             int secCount = additionalIdxs.Length;
@@ -170,7 +216,7 @@ namespace TheRavine.Generator
             for (int i = 0; i < secCount; i++)
             {
                 int ac = additionalIdxs[i];
-                if ((uint)ac >= TotalCells) return PlacementResult.OutOfBounds;
+                if ((uint)ac >= BuildCells) return PlacementResult.OutOfBounds;
                 if (ac == primaryIdx || (ground && Occupancy[ac] != 0)) return PlacementResult.Occupied;
                 for (int j = 0; j < i; j++)
                     if (additionalIdxs[j] == ac) return PlacementResult.Occupied;
@@ -276,9 +322,11 @@ namespace TheRavine.Generator
             return buildings != null && buildings.TryGetValue(anchorIdx, out volume);
         }
 
+        public bool HasRoofAt(int cellIdx) => (uint)cellIdx < BuildCells && LevelMask[cellIdx] != 0;
+
         public bool HasLevelAt(int cellIdx, int level)
         {
-            if ((uint)cellIdx >= TotalCells || (uint)level >= (uint)ObjectInfo.MaxLevels) return false;
+            if ((uint)cellIdx >= BuildCells || (uint)level >= (uint)ObjectInfo.MaxLevels) return false;
             if (level == 0) return Occupancy[cellIdx] != 0;
             return (LevelMask[cellIdx] & (1 << level)) != 0 || UpperHandles.ContainsKey(UpperKey(cellIdx, level));
         }
@@ -287,7 +335,7 @@ namespace TheRavine.Generator
         {
             info = default;
             if (level == 0) return TryGetObject(cellIdx, out info);
-            if ((uint)cellIdx >= TotalCells || (uint)level >= (uint)ObjectInfo.MaxLevels) return false;
+            if ((uint)cellIdx >= BuildCells || (uint)level >= (uint)ObjectInfo.MaxLevels) return false;
             if (!UpperHandles.TryGetValue(UpperKey(cellIdx, level), out int handle)) return false;
 
             int objIdx = handle - 1;
@@ -301,7 +349,7 @@ namespace TheRavine.Generator
         public bool TryGetObject(int cellIdx, out ObjectInstInfo info)
         {
             info = default;
-            if ((uint)cellIdx >= TotalCells) return false;
+            if ((uint)cellIdx >= BuildCells) return false;
 
             int h = Occupancy[cellIdx];
             if (h == 0) return false;
@@ -312,11 +360,38 @@ namespace TheRavine.Generator
             info = Objects[objIdx];
             return true;
         }
+        public bool TerrainCellOccupied(int terrainIdx)
+        {
+            int anchor = MapGenerator.BuildAnchorOf(terrainIdx);
+            for (int s = 0; s < MapGenerator.BuildPerTerrain; s++)
+                if (Occupancy[anchor + (s % MapGenerator.BuildSub) + (s / MapGenerator.BuildSub) * MapGenerator.BuildSide] != 0) return true;
+            return false;
+        }
+
+        public bool TryGetTerrainCellObject(int terrainIdx, out ObjectInstInfo info) =>
+            TryGetTerrainCellObject(terrainIdx, out info, out _);
+
+        public bool TryGetTerrainCellObject(int terrainIdx, out ObjectInstInfo info, out int buildIdx)
+        {
+            for (int s = 0; s < MapGenerator.BuildPerTerrain; s++)
+            {
+                buildIdx = MapGenerator.BuildOfTerrain(terrainIdx, s);
+                if (TryGetObject(buildIdx, out info)) return true;
+            }
+
+            buildIdx = MapGenerator.BuildAnchorOf(terrainIdx);
+            info = default;
+            return false;
+        }
+
+        public bool RemoveTerrainCellObject(int terrainIdx) =>
+            TryGetTerrainCellObject(terrainIdx, out _, out int buildIdx) && RemoveObject(buildIdx);
+
         public bool RemoveObject(int cellIdx) => RemoveObject(cellIdx, 0);
 
         public bool RemoveObject(int cellIdx, int level)
         {
-            if ((uint)cellIdx >= TotalCells || (uint)level >= (uint)ObjectInfo.MaxLevels) return false;
+            if ((uint)cellIdx >= BuildCells || (uint)level >= (uint)ObjectInfo.MaxLevels) return false;
 
             int primaryHandle;
             if (level == 0)
@@ -386,8 +461,8 @@ namespace TheRavine.Generator
         {
             unsafe
             {
-                UnsafeUtility.MemClear(Occupancy.GetUnsafePtr(), (long)TotalCells * sizeof(int));
-                UnsafeUtility.MemClear(LevelMask.GetUnsafePtr(), TotalCells);
+                UnsafeUtility.MemClear(Occupancy.GetUnsafePtr(), (long)BuildCells * sizeof(int));
+                UnsafeUtility.MemClear(LevelMask.GetUnsafePtr(), BuildCells);
             }
 
             for (int i = 0; i < Objects.Length; i++)
@@ -407,7 +482,7 @@ namespace TheRavine.Generator
 
         public bool SetHeight(int cellIdx, float height)
         {
-            if ((uint)cellIdx >= TotalCells || HeightRaw[cellIdx] == height) return false;
+            if ((uint)cellIdx >= TerrainCells || HeightRaw[cellIdx] == height) return false;
 
             HeightRaw[cellIdx] = height;
             HeightEdits[cellIdx] = height;
@@ -420,7 +495,7 @@ namespace TheRavine.Generator
 
         internal void RestoreHeight(int cellIdx, float height)
         {
-            if ((uint)cellIdx >= TotalCells) return;
+            if ((uint)cellIdx >= TerrainCells) return;
 
             HeightRaw[cellIdx] = height;
             HeightEdits[cellIdx] = height;
@@ -455,6 +530,9 @@ namespace TheRavine.Generator
             Ecology = null;
             EcologyDirty = false;
             EcologyPending = false;
+            if (Compaction.IsCreated) for (int i = 0; i < SoilGrid.Cells; i++) Compaction[i] = 0f;
+            CompactionVersion++;
+            HumusVersion++;
             Epoch++;
             DetailLevel = NotGenerated;
             IsDirty = false;
@@ -497,6 +575,7 @@ namespace TheRavine.Generator
             if (WaterDistance.IsCreated)  WaterDistance.Dispose();
             if (Objects.IsCreated)        Objects.Dispose();
             if (ElevatedCount.IsCreated)  ElevatedCount.Dispose();
+            if (Compaction.IsCreated)     Compaction.Dispose();
         }
     }
 }

@@ -14,16 +14,22 @@ namespace TheRavine.ObjectControl
         [SerializeField]
         public List<ObjectInfo> objectInfos = new();
 
+        [SerializeField]
+        public List<BlueprintInfo> blueprints = new();
+
         private ObjectInfo[] byId = Array.Empty<ObjectInfo>();
         private int[] denseById = Array.Empty<int>();
         private ObjectInfo[] dense = Array.Empty<ObjectInfo>();
         private int denseCount;
         private readonly Dictionary<GameObject, int> idByPrefab = new();
+        private readonly Dictionary<int, BlueprintInfo> blueprintById = new();
 
         public int Count => denseCount;
         public int IdCapacity => byId.Length;
 
         public ObjectInfo Get(int id) => (uint)id < (uint)byId.Length ? byId[id] : null;
+
+        public BlueprintInfo GetBlueprint(int id) => blueprintById.TryGetValue(id, out BlueprintInfo blueprint) ? blueprint : null;
 
         public int DenseIndexOf(int id) => (uint)id < (uint)denseById.Length ? denseById[id] : -1;
 
@@ -42,6 +48,7 @@ namespace TheRavine.ObjectControl
             dense = Array.Empty<ObjectInfo>();
             denseCount = 0;
             idByPrefab.Clear();
+            blueprintById.Clear();
         }
 
         public void Rebuild()
@@ -83,6 +90,14 @@ namespace TheRavine.ObjectControl
 
                 if (info.ObjectPrefab != null)
                     idByPrefab.TryAdd(info.ObjectPrefab, id);
+            }
+
+            for (int i = 0; i < blueprints.Count; i++)
+            {
+                BlueprintInfo blueprint = blueprints[i];
+                if (blueprint == null) continue;
+                if (blueprint.Id == NoneId || !blueprintById.TryAdd(blueprint.Id, blueprint))
+                    Debug.LogError($"[ObjectInfoRegistry] {blueprint.name}: invalid or duplicate blueprint id {blueprint.Id}");
             }
         }
 

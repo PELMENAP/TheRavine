@@ -1,5 +1,3 @@
-using Unity.Mathematics;
-
 using TheRavine.Generator;
 
 namespace TheRavine.EntityControl
@@ -13,16 +11,10 @@ namespace TheRavine.EntityControl
 
     public static class PlacementPreviewRules
     {
-        public static bool InReach(float2 from, float2 cell, float crosshairDistance, float tolerance)
-        {
-            float limit = math.max(crosshairDistance, 0f) + math.max(tolerance, 0f);
-            return math.lengthsq(cell - from) <= limit * limit;
-        }
-
-        public static PlacementPreviewState Resolve(bool placeable, WorldEditResult edit, bool inReach)
+        public static PlacementPreviewState Resolve(bool placeable, WorldEditResult edit)
         {
             if (!placeable) return PlacementPreviewState.Hidden;
-            return edit == WorldEditResult.Ok && inReach ? PlacementPreviewState.Free : PlacementPreviewState.Blocked;
+            return edit == WorldEditResult.Ok ? PlacementPreviewState.Free : PlacementPreviewState.Blocked;
         }
     }
 }

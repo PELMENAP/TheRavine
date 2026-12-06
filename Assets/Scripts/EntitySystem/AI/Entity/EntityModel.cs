@@ -331,6 +331,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         Stats.En = math.min(saved.Energy, Stats.MaxEnergy);
         Digestion.Ingest(saved.Stomach);
         Carry(saved.Carrying);
+        RestoreHeldObject(in saved);
         _attackReadyTime = SimulationClock.TimeD + saved.AttackRemaining;
         NextCasteReview = SimulationClock.TimeD + saved.ReviewRemaining;
         BeginHomeostasis();
@@ -550,6 +551,8 @@ public partial class EntityModel : IEntity, IFoodReceiver
         => _map != null && _map.TrySampleHeightBilinear(site.x, site.y, out float height)
            && MapGenerator.AboveWater(_map.Ravine, height, site.y, _map.WaterLevel) > 0f;
 
+    public float GroundSpeedMul = 1f;
+
     public float SpeedMul
     {
         get
@@ -557,7 +560,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
             ref readonly var r = ref SimulationRules.Frame;
             float lethargy = Virology != null ? Virology.Modifiers.Lethargy : 0f;
             float mul = (1f - lethargy * r.LethargySlow) * (Carrying > 0f ? r.CarrySpeedMul : 1f) * (HasHeldObject ? r.HeldObjectSpeedMul : 1f)
-                      * CreatureCore.SenescenceSpeedMul(_senescence, in r);
+                      * CreatureCore.SenescenceSpeedMul(_senescence, in r) * GroundSpeedMul;
             return math.max(mul, r.MinSpeedMul);
         }
     }

@@ -17,6 +17,8 @@ Design: `docs/design/skill_graph.md`. Rules: `SimulationRules.Skills.cs`; `Rules
   one iterative Tarjan pass rebuilds bridges, `CliqueSize`, `CycleFactor`, `ComponentOf`.
 - `SkillGraphMath`: static rules 1–12 of the design, Burst-compatible, rules by `in RulesFrame`.
 - `SkillGraphStore`: per-agent SoA (`Levels`, `Peaks`, `LastUsed`, `Talents`, `Roots`, `Dirty`); `Reset`, `Retarget`, `AddXp`, `Materialize`, `RemoveSwapBack`.
+- `SkillInheritance`: levels and peaks of one store block, one bounded copy per succession (`Capture` materialises the decay first, `Apply` clamps and writes);
+  `BodyHeir.Skills` carries it and `PlayerSkillGraph.CreateInherited` builds the player graph from it, keeping the heir's skill genes.
 - `SkillGraphQuery.Fill` writes a `SkillGraphSnapshot` for a view through `ISkillGraphSource`; `ISkillGraphCommands` is the command side (`PlayerSkillGraph` implements both).
   View: `docs/map/inventory-ui.md`.
 - `SkillModifiers`: one multiplier per `SkillChannel`; `From(store, index, topology, atlas)`.

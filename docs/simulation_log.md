@@ -396,3 +396,18 @@ The eleven columns are the last ones of every row, after `guest_interactions_fai
 | `cell_species_dominant_share` | world | 0…1 | snapshot | Cells of the most numerous species / `cell_count`; empty with no cell. 1 means one species holds the world |
 
 The ledger gains seven flows that are not written as columns: inflow `CellSoilIntake`, `CellYield` (signed net energy of the reactions run inside cells), `CellSeed`; outflow `CellBasal` (maintenance and morphogen production), `CellDivision`, `CellFruitCost`, `CellDeath` (energy of dying cells that does not go to the soil). Their sum is already inside `flow_inflow`, `flow_outflow` and `ledger_residual`, and the energy of the cells is inside `stock_total` (`EnergyLedger.StockCells`). Soil taken by cells is booked as `flow_soil_release`, the share of dying cells' energy stored in the soil as `flow_soil_return`, fruit as `flow_food_spawn`.
+
+
+## Valley Without Food
+
+1. Open a gameplay scene and run **Tools → Ravine → Scenarios → Apply Valley Without Food to Scene**. This creates the asset only if missing and sets the scene's scenario field. Run Play in a fresh world. For CLI-only setup, use **Create Valley Without Food** instead.
+2. Run two independent batches with the same scene and rules. Use a fresh checkout or isolated profile without a restored population. Choose separate empty output folders.
+
+```bash
+bash tools/headless_run.sh --out /tmp/valley-control --seconds 360 --replicates 5 --scenario Assets/ValleyWithoutFood.asset --arm control
+bash tools/headless_run.sh --out /tmp/valley-null --seconds 360 --replicates 5 --scenario Assets/ValleyWithoutFood.asset --arm null_policy
+```
+
+The `scenario_site` object in the run JSON records the first site's centre, radius, multiplier and start time. The `scenario_site_visitors` column counts living non-wild agents standing in chunks covered by that active site at the sample. This measures arrival, not food consumption, and is blank without an independent site.
+
+Check each run JSON for the intended arm and fresh brain origin. Compare the first positive visitor sample after the configured shock and the original colony's final `alive`; keep no-arrival runs in the denominator. The visitor column is sampled, not an exact arrival timestamp. Check any missing colony row: zero-member colonies are not logged. Analyse independent replicates as the unit, not individual agents.

@@ -48,7 +48,7 @@ namespace TheRavine.EntityControl
                 ? new float2(aim.x + self.x, aim.y + self.z)
                 : new float2(aimNorm.x * aimComponent.CrosshairDistance + self.x, aimNorm.y * aimComponent.CrosshairDistance + self.z);
 
-            aimCell = AimSnap.Resolve(target, aimCell, aimHysteresis);
+            aimCell = AimSnap.Resolve(target, aimCell, aimHysteresis, AimSnap.TerrainAligned(aimInfo));
             Vector3 aimPosition = map.GetRealPosition(aimCell);
             if (aimPlaceable == null && map.TryGetObject(aimCell, aimLevel, out ObjectInstInfo aimObject))
                 aimPosition = aimObject.Position;
@@ -71,10 +71,9 @@ namespace TheRavine.EntityControl
 
             placementOutline ??= new PlacementOutline(previewFreeColor, previewBlockedColor, previewLineWidth);
 
-            WorldEditResult edit = WorldEdits.CanPlace(map, aimObjects, aimCell, aimLevel, aimInfo.Id, out _);
-            float2 cell = new(Position2Int.GetX(aimCell), Position2Int.GetY(aimCell));
-            bool inReach = PlacementPreviewRules.InReach(new float2(self.x, self.z), cell, aimComponent.CrosshairDistance, reachTolerance);
-            placementOutline.Show(aimCell, aimInfo, y, PlacementPreviewRules.Resolve(true, edit, inReach));
+            WorldEditResult edit = WorldEdits.CanPlace(map, aimObjects.infoRegistry, new float2(self.x, self.z),
+                aimComponent.CrosshairDistance + reachTolerance, aimCell, aimLevel, aimInfo.Id, 1, 1, out _);
+            placementOutline.Show(aimCell, aimInfo, y, PlacementPreviewRules.Resolve(true, edit));
         }
 
         private void UpdateAimLevel()
@@ -183,13 +182,12 @@ namespace TheRavine.EntityControl
         {
             WorldEditResult result = WorldEditResult.Refused;
             PlacementResult placement = PlacementResult.Ok;
-            if (aimComponent != null && TryResolveEditor(position, aimComponent.CrosshairDistance, out MapGenerator generator, out ObjectSystem objects))
+            if (aimComponent != null && TryResolveEditor(position, aimComponent.CrosshairDistance, out MapGenerator generator, out ObjectSystem objects, out float reach))
             {
                 IInventoryItemInfo item = UsesLedger ? objects.GetInfo(objectId)?.InventoryItemInfo : null;
-                if (UsesLedger && ledger.Count(item) < 1)
-                    result = WorldEditResult.NotOwned;
-                else
-                    result = WorldEdits.TryPlace(generator, objects, position, level, objectId, out placement);
+                Vector3 self = transform.position;
+                result = WorldEdits.TryPlace(generator, objects.infoRegistry, new float2(self.x, self.z), reach,
+                    position, level, objectId, 1, UsesLedger ? ledger.Count(item) : 1, true, out placement);
 
                 if (result == WorldEditResult.Ok && UsesLedger) ledger.TryDebit(item, 1);
                 if (result == WorldEditResult.Ok) skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
@@ -205,14 +203,13 @@ namespace TheRavine.EntityControl
             int prefabId = ObjectInstInfo.PlaceholderId, amount = 0;
             if (aimComponent != null && TryResolveEditor(position,
                     math.max(aimComponent.PickDistance * math.SQRT2, aimComponent.CrosshairDistance),
-                    out MapGenerator generator, out ObjectSystem objects))
+                    out MapGenerator generator, out ObjectSystem objects, out float reach))
             {
-                WorldEditResult result;
-                if (UsesLedger && generator.TryGetObject(position, level, out ObjectInstInfo target) &&
-                    objects.GetInfo(target.PrefabID)?.InventoryItemInfo is IInventoryItemInfo item && !ledger.CanCredit(item, target.Amount))
-                    result = WorldEditResult.Refused;
-                else
-                    result = WorldEdits.TryPickUp(generator, objects, position, level, out prefabId, out amount);
+                bool canReceive = !(UsesLedger && generator.TryGetObject(position, level, out ObjectInstInfo target) &&
+                    objects.GetInfo(target.PrefabID)?.InventoryItemInfo is IInventoryItemInfo item && !ledger.CanCredit(item, target.Amount));
+                Vector3 self = transform.position;
+                WorldEditResult result = WorldEdits.TryPickUp(generator, objects.infoRegistry, new float2(self.x, self.z), reach,
+                    position, level, canReceive, true, out prefabId, out amount);
                 ok = result == WorldEditResult.Ok;
                 if (ok && UsesLedger) ledger.Credit(objects.GetInfo(prefabId)?.InventoryItemInfo, amount);
                 if (ok) skillGraph?.Award(EntityAction.Take, SimulationClock.Time);
@@ -234,10 +231,11 @@ namespace TheRavine.EntityControl
             entityEventBus?.Invoke(playerEntity, new PickUpResultEvent { Position = position, Level = level, PrefabId = prefabId, Amount = amount, Ok = ok });
         }
 
-        private bool TryResolveEditor(long position, float reach, out MapGenerator generator, out ObjectSystem objects)
+        private bool TryResolveEditor(long position, float reach, out MapGenerator generator, out ObjectSystem objects, out float limit)
         {
             generator = null;
             objects = null;
+            limit = 0f;
 
             if (!ProfileAuthorityReady) return false;
             if (!TryConsumeEdit())
@@ -251,9 +249,8 @@ namespace TheRavine.EntityControl
                 return Refuse(position, EditRefusal.Dead);
 
             Vector3 self = transform.position;
-            float2 delta = new(Position2Int.GetX(position) - self.x, Position2Int.GetY(position) - self.z);
-            float limit = reach + reachTolerance + LatencyCompensation();
-            if (math.lengthsq(delta) > limit * limit)
+            limit = reach + reachTolerance + LatencyCompensation();
+            if (!WorldEdits.InReach(new float2(self.x, self.z), position, limit))
                 return Refuse(position, EditRefusal.OutOfReach);
 
             if (!ServiceLocator.Services.TryGet(out generator) || !ServiceLocator.Services.TryGet(out objects))

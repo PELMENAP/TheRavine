@@ -10,6 +10,11 @@ using TheRavine.EntityControl.Virology;
 
 public partial class EntityModel
 {
+    private float    _taskDistance = -1f;
+    private TaskKind _taskKind;
+    private float    _taskBudget;
+    private double   _nextTaskPost;
+
     private void UpdateHeading()
     {
         float2 p = Position2D;
@@ -71,6 +76,24 @@ public partial class EntityModel
         if (nest != null && !IsWild && nest.TryGetDangerCentroid(r.DangerDirectionMinMass, out float2 danger))
             SetDirectionTarget(DirectionKind.Danger, in self, in danger, in r);
         if (_objectValid && !HasHeldObject) SetDirectionTarget(DirectionKind.Object, in self, in _objectPos, in r);
+        ComputeTask(colony, in self, in r);
+    }
+
+    private void ComputeTask(ColonyState colony, in float2 self, in SimulationRules.RulesFrame r)
+    {
+        _taskDistance = -1f;
+        _taskKind = TaskKind.None;
+        _taskBudget = 0f;
+        if (colony == null || colony.IsWild) return;
+        var board = colony.Tasks;
+        if (!board.TryPickNearest(self, SimulationClock.TimeD, out int i)) return;
+        ref readonly var task = ref board.At(i);
+        float2 d = task.Position - self;
+        float l = math.length(d);
+        _taskDistance = l;
+        _taskKind = task.Kind;
+        _taskBudget = math.saturate(task.Budget / math.max(r.TaskBudget, 1e-3f));
+        SetDirectionTarget(DirectionKind.Task, in self, task.Position, in r);
     }
 
     private void ComputeEscapeDirection(in float2 self, in SimulationRules.RulesFrame r)

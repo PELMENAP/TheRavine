@@ -8,6 +8,9 @@ namespace TheRavine.EntityControl
         Place,
         PickUp,
         Court,
+        Deposit,
+        Mark,
+        Blueprint,
     }
 
     public struct CreatureDecision
@@ -19,6 +22,7 @@ namespace TheRavine.EntityControl
         public long Target;
         public int ObjectId;
         public byte Level;
+        public byte Kind;
     }
 
     public struct CreatureSenses
