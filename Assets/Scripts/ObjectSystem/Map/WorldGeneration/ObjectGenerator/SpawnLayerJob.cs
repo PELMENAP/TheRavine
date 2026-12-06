@@ -90,7 +90,7 @@ namespace TheRavine.Generator
                 cfg.prefabID,
                 1
             );
-            info.PrimaryIdx = idx;
+            info.PrimaryIdx = MapGenerator.BuildAnchorOf(idx);
             info.SpawnConfig = configIndex;
             return true;
         }
@@ -101,9 +101,10 @@ namespace TheRavine.Generator
             for (int i = 0; i < existing.Length; i++)
             {
                 ObjectInstInfo e = existing[i];
-                if ((uint)e.PrimaryIdx >= (uint)(Size * Size)) continue;
+                if ((uint)e.PrimaryIdx >= (uint)MapGenerator.BuildCells) continue;
 
-                int2 cell = new(e.PrimaryIdx & MapGenerator.TerrainRowMask, e.PrimaryIdx >> MapGenerator.TerrainRowShift);
+                int primary = MapGenerator.TerrainIdxOfBuild(e.PrimaryIdx);
+                int2 cell = new(primary & MapGenerator.TerrainRowMask, primary >> MapGenerator.TerrainRowShift);
                 if (e.SpawnConfig >= 0 && e.SpawnConfig < firstConfig)
                 {
                     grid.Mark(cell, configs[e.SpawnConfig].radiusCells);
@@ -115,8 +116,10 @@ namespace TheRavine.Generator
                 for (int s = 0; s < e.SecondaryCount; s++)
                 {
                     int sec = e.SecondaryIdxs[s];
-                    if ((uint)sec < (uint)(Size * Size))
-                        grid.Mark(new int2(sec & MapGenerator.TerrainRowMask, sec >> MapGenerator.TerrainRowShift), 0);
+                    if ((uint)sec >= (uint)MapGenerator.BuildCells) continue;
+
+                    int terrain = MapGenerator.TerrainIdxOfBuild(sec);
+                    grid.Mark(new int2(terrain & MapGenerator.TerrainRowMask, terrain >> MapGenerator.TerrainRowShift), 0);
                 }
             }
             return placed;

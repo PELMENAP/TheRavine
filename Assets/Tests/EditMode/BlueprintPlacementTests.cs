@@ -91,7 +91,7 @@ public class BlueprintPlacementTests
     }
 
     private void Block(long pos) =>
-        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdx(pos), new ObjectInstInfo(Vector3.zero, Wall, 1)));
+        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(pos), new ObjectInstInfo(Vector3.zero, Wall, 1)));
 
     [Test]
     public void BlueprintMatchesSingleCallsCellByCell()

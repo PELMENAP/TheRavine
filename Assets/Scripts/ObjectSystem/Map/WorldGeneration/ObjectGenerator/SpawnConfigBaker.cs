@@ -8,7 +8,14 @@ namespace TheRavine.Generator
         public static NativeArray<ObjectSpawnConfig> BakeSpawnConfigs(
             ObjectSpawnProfileSO[] profiles,
             Allocator allocator,
-            out int[] ringConfigEnd)
+            out int[] ringConfigEnd) =>
+            BakeSpawnConfigs(profiles, allocator, out ringConfigEnd, out _);
+
+        public static NativeArray<ObjectSpawnConfig> BakeSpawnConfigs(
+            ObjectSpawnProfileSO[] profiles,
+            Allocator allocator,
+            out int[] ringConfigEnd,
+            out ObjectInfo[] infos)
         {
             ringConfigEnd = new int[ObjectInfo.MaxVisibleRings + 1];
 
@@ -32,10 +39,12 @@ namespace TheRavine.Generator
             }
 
             var configs = new NativeArray<ObjectSpawnConfig>(count, allocator);
+            infos = new ObjectInfo[count];
 
             for (int k = 0; k < count; k++)
             {
                 var p = profiles[order[k]];
+                infos[k] = p.objectInfo;
                 byte rings = p.objectInfo.VisibleRings;
 
                 configs[k] = new ObjectSpawnConfig

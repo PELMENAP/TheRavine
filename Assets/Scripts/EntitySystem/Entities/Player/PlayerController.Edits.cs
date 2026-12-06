@@ -48,7 +48,7 @@ namespace TheRavine.EntityControl
                 ? new float2(aim.x + self.x, aim.y + self.z)
                 : new float2(aimNorm.x * aimComponent.CrosshairDistance + self.x, aimNorm.y * aimComponent.CrosshairDistance + self.z);
 
-            aimCell = AimSnap.Resolve(target, aimCell, aimHysteresis);
+            aimCell = AimSnap.Resolve(target, aimCell, aimHysteresis, AimSnap.TerrainAligned(aimInfo));
             Vector3 aimPosition = map.GetRealPosition(aimCell);
             if (aimPlaceable == null && map.TryGetObject(aimCell, aimLevel, out ObjectInstInfo aimObject))
                 aimPosition = aimObject.Position;

@@ -173,7 +173,7 @@ namespace TheRavine.Generator
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private bool TryCellHeight(int cellX, int cellZ, out float height)
         {
-            long key = CellToChunk(cellX, cellZ);
+            long key = CellToChunkTerrain(cellX, cellZ);
             if (key != sampleKey)
             {
                 if (!mapData.TryGetValue(key, out ChunkData cd))
@@ -185,7 +185,7 @@ namespace TheRavine.Generator
                 sampleChunk = cd;
             }
 
-            height = sampleChunk.HeightRaw[CellToLocalIdx(cellX, cellZ)];
+            height = sampleChunk.HeightRaw[CellToLocalIdxTerrain(cellX, cellZ)];
             return true;
         }
 
@@ -193,7 +193,7 @@ namespace TheRavine.Generator
         {
             long chunk = WorldToChunk(worldPos);
             if (!mapData.TryGetValue(chunk, out ChunkData cd)) return false;
-            return SetTerrainHeight(chunk, cd, WorldToLocalIdx(worldPos), height);
+            return SetTerrainHeight(chunk, cd, WorldToLocalIdxTerrain(worldPos), height);
         }
 
         private bool SetTerrainHeight(long chunk, ChunkData cd, int idx, float height)

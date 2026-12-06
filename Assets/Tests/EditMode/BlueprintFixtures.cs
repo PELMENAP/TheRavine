@@ -6,13 +6,14 @@ public static class BlueprintFixtures
 {
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
 
-    public static ObjectInfo MakeObject(ushort id, int levels = 1, bool placeable = true, Vector2Int[] extra = null)
+    public static ObjectInfo MakeObject(ushort id, int levels = 1, bool placeable = true, Vector2Int[] extra = null, bool buildGrid = true)
     {
         var info = ScriptableObject.CreateInstance<ObjectInfo>();
         typeof(ObjectInfo).GetField("id", Flags).SetValue(info, id);
         typeof(ObjectInfo).GetField("levels", Flags).SetValue(info, levels);
         typeof(ObjectInfo).GetField("instanceType", Flags).SetValue(info, InstanceType.Interactable);
         if (extra != null) typeof(ObjectInfo).GetField("additionalOccupiedCells", Flags).SetValue(info, extra);
+        typeof(ObjectInfo).GetField("buildGrid", Flags).SetValue(info, buildGrid);
         var item = ScriptableObject.CreateInstance<InventoryItemInfo>();
         typeof(InventoryItemInfo).GetField("_isPlaceable", Flags).SetValue(item, placeable);
         typeof(InventoryItemInfo).GetField("_id", Flags).SetValue(item, "item" + id);

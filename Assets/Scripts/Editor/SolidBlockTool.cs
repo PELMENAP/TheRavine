@@ -67,7 +67,7 @@ public static class SolidBlockTool
             return;
         }
 
-        float buildStep = MapGenerator.TerrainScale;
+        float buildStep = MapGenerator.BuildScale;
         float levelHeight = ReadLevelHeight(db);
         EnsureFolder();
 
@@ -198,6 +198,7 @@ public static class SolidBlockTool
         so.FindProperty("placementKind").enumValueIndex = (int)PlacementKind.Construction3D;
         so.FindProperty("levels").intValue = block.Steps.y;
         SetCells(so.FindProperty("additionalOccupiedCells"), block.ExtraCells());
+        so.FindProperty("buildGrid").boolValue = true;
         so.FindProperty("defaultAmount").intValue = 1;
         so.FindProperty("initialPoolSize").intValue = PoolSize;
         so.FindProperty("collisionKind").enumValueIndex = (int)CollisionKind.Box;

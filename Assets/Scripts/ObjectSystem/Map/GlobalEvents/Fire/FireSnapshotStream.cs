@@ -127,7 +127,7 @@ namespace TheRavine.Generator
             for (int i = 0; i < count; i++)
             {
                 long cell = _entries[i].Cell;
-                long chunk = MapGenerator.CellToChunk(Position2Int.GetX(cell), Position2Int.GetY(cell));
+                long chunk = MapGenerator.CellToChunkTerrain(Position2Int.GetX(cell), Position2Int.GetY(cell));
                 _next[i] = _heads.TryGetValue(chunk, out int head) ? head : -1;
                 _heads[chunk] = i;
             }

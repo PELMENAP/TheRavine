@@ -4,7 +4,8 @@ namespace TheRavine.Generator
 {
     public static unsafe class ObstacleQuery
     {
-        public const int MaxCellReach = 2;
+        public const int MaxCellReach = 2 * MapGenerator.BuildSub;
+        private const int AnchorSlack = MapGenerator.BuildSub - 1;
         public const int MaxSweepSteps = 16;
         private const float Epsilon = 1e-8f;
         private const float NoSupport = -1e30f;
@@ -101,13 +102,13 @@ namespace TheRavine.Generator
             where TLookup : struct, IObstacleLookup
             where TVisitor : struct, IShapeVisitor
         {
-            const float inv = MapGenerator.InvTerrainScale;
+            const float inv = MapGenerator.InvBuildScale;
             float reach = radius + set.MaxExtent;
             int cx = (int)math.floor(center.x * inv);
             int cz = (int)math.floor(center.y * inv);
-            int x0 = math.max((int)math.floor((center.x - reach) * inv), cx - MaxCellReach);
+            int x0 = math.max((int)math.floor((center.x - reach) * inv) - AnchorSlack, cx - MaxCellReach);
             int x1 = math.min((int)math.floor((center.x + reach) * inv), cx + MaxCellReach);
-            int z0 = math.max((int)math.floor((center.y - reach) * inv), cz - MaxCellReach);
+            int z0 = math.max((int)math.floor((center.y - reach) * inv) - AnchorSlack, cz - MaxCellReach);
             int z1 = math.min((int)math.floor((center.y + reach) * inv), cz + MaxCellReach);
 
             long cachedKey = long.MinValue;
@@ -120,7 +121,7 @@ namespace TheRavine.Generator
             for (int z = z0; z <= z1; z++)
             for (int x = x0; x <= x1; x++)
             {
-                long key = MapGenerator.CellToChunk(x, z);
+                long key = MapGenerator.CellToChunkBuild(x, z);
                 if (key != cachedKey)
                 {
                     cachedKey = key;
@@ -128,7 +129,7 @@ namespace TheRavine.Generator
                 }
                 if (!has) continue;
 
-                int idx = MapGenerator.CellToLocalIdx(x, z);
+                int idx = MapGenerator.CellToLocalIdxBuild(x, z);
                 int handle = chunk.Occupancy[idx];
                 if (handle > 0 && handle <= chunk.Objects->Length)
                     hit |= visitor.Visit(in chunk.Objects->Ptr[handle - 1]);

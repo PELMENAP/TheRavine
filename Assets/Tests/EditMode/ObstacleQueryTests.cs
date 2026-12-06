@@ -2,6 +2,7 @@ using NUnit.Framework;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
+using TheRavine.Extensions;
 using TheRavine.Generator;
 
 public class ObstacleQueryTests
@@ -20,7 +21,7 @@ public class ObstacleQueryTests
         public bool TryGetObstacles(long chunkKey, out ObstacleChunk chunk)
         {
             Calls++;
-            if (chunkKey == MapGenerator.CellToChunk(0, 0))
+            if (chunkKey == MapGenerator.CellToChunkBuild(0, 0))
             {
                 chunk = Chunk.ObstacleView();
                 return true;
@@ -61,8 +62,8 @@ public class ObstacleQueryTests
 
     private void Place(int cellX, int cellZ, int id, float y = 0f, int baseLevel = 0)
     {
-        var info = new ObjectInstInfo(new Vector3(cellX * MapGenerator.TerrainScale, y, cellZ * MapGenerator.TerrainScale), id, 1);
-        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.CellToLocalIdx(cellX, cellZ), in info, default, 1, baseLevel));
+        var info = new ObjectInstInfo(new Vector3(cellX * MapGenerator.BuildScale, y, cellZ * MapGenerator.BuildScale), id, 1);
+        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.CellToLocalIdxBuild(cellX, cellZ), in info, default, 1, baseLevel));
     }
 
     private bool Resolve(ref float2 position, float feet, float head, out float2 normal, float stepUp = 0f)
@@ -77,7 +78,7 @@ public class ObstacleQueryTests
     [Test]
     public void CylinderPushesTheBodyToTheSumOfRadii()
     {
-        Place(5, 5, TreeId);
+        Place(10, 10, TreeId);
         float2 p = new float2(10.5f, 10f);
 
         Assert.IsTrue(Resolve(ref p, 0f, 2f, out float2 n));
@@ -89,7 +90,7 @@ public class ObstacleQueryTests
     [Test]
     public void BodyOutsideTheSumOfRadiiIsNotMoved()
     {
-        Place(5, 5, TreeId);
+        Place(10, 10, TreeId);
         float2 p = new float2(11.6f, 10f);
 
         Assert.IsFalse(Resolve(ref p, 0f, 2f, out _));
@@ -99,7 +100,7 @@ public class ObstacleQueryTests
     [Test]
     public void BodyAboveOrBelowTheShapeIsNotMoved()
     {
-        Place(5, 5, TreeId);
+        Place(10, 10, TreeId);
         float2 above = new float2(10.5f, 10f);
         float2 below = new float2(10.5f, 10f);
 
@@ -110,7 +111,7 @@ public class ObstacleQueryTests
     [Test]
     public void BoxPushesAlongTheFaceNormal()
     {
-        Place(5, 5, BlockId);
+        Place(10, 10, BlockId);
         float2 p = new float2(10.8f, 10.1f);
 
         Assert.IsTrue(Resolve(ref p, 0f, 2f, out float2 n));
@@ -122,7 +123,7 @@ public class ObstacleQueryTests
     [Test]
     public void BodyInsideABoxLeavesThroughTheNearestFace()
     {
-        Place(5, 5, BlockId);
+        Place(10, 10, BlockId);
         float2 p = new float2(10.1f, 9.7f);
 
         Assert.IsTrue(Resolve(ref p, 0f, 2f, out float2 n));
@@ -134,7 +135,7 @@ public class ObstacleQueryTests
     [Test]
     public void ElevatedBlockStopsOnlyABodyThatReachesItsHeight()
     {
-        Place(5, 5, BlockId, 1f, 1);
+        Place(10, 10, BlockId, 1f, 1);
         float2 tall = new float2(10.8f, 10f);
         float2 low = new float2(10.8f, 10f);
 
@@ -146,10 +147,10 @@ public class ObstacleQueryTests
     [Test]
     public void RemovedObjectNoLongerBlocks()
     {
-        Place(5, 5, TreeId);
-        Place(7, 5, BlockId, 1f, 1);
-        Assert.IsTrue(_chunk.RemoveObject(MapGenerator.CellToLocalIdx(5, 5)));
-        Assert.IsTrue(_chunk.RemoveObject(MapGenerator.CellToLocalIdx(7, 5), 1));
+        Place(10, 10, TreeId);
+        Place(14, 10, BlockId, 1f, 1);
+        Assert.IsTrue(_chunk.RemoveObject(MapGenerator.CellToLocalIdxBuild(10, 10)));
+        Assert.IsTrue(_chunk.RemoveObject(MapGenerator.CellToLocalIdxBuild(14, 10), 1));
 
         float2 p = new float2(10.5f, 10f);
         float2 q = new float2(14.8f, 10f);
@@ -159,10 +160,35 @@ public class ObstacleQueryTests
     }
 
     [Test]
+    public void BlockOnAnOddBuildCellBlocksWithItsOwnFace()
+    {
+        Place(11, 10, BlockId);
+        float2 p = new float2(11.8f, 10f);
+
+        Assert.IsTrue(Resolve(ref p, 0f, 2f, out float2 n));
+        Assert.AreEqual(12f, p.x, 1e-4f);
+        Assert.AreEqual(1f, n.x, 1e-4f);
+    }
+
+    [Test]
+    public void NaturalObjectIsFoundThroughItsAnchorWhenItsPositionLiesInTheFarHalfOfTheTerrainCell()
+    {
+        var info = new ObjectInstInfo(new Vector3(11.9f, 0f, 11.9f), TreeId, 1);
+        int anchor = MapGenerator.BuildAnchorOf(MapGenerator.WorldToLocalIdxTerrain(Position2Int.Pack(10, 10)));
+        int[] others = { anchor + 1, anchor + MapGenerator.BuildSide, anchor + MapGenerator.BuildSide + 1 };
+        Assert.IsTrue(_chunk.TryAddObject(anchor, in info, others, 1));
+        float2 p = new float2(13f, 11.9f);
+
+        Assert.IsTrue(Resolve(ref p, 0f, 2f, out float2 n));
+        Assert.AreEqual(13.4f, p.x, 1e-4f);
+        Assert.AreEqual(1f, n.x, 1e-4f);
+    }
+
+    [Test]
     public void ResolveDoesNotAllocate()
     {
-        Place(5, 5, TreeId);
-        Place(7, 5, BlockId, 1f, 1);
+        Place(10, 10, TreeId);
+        Place(14, 10, BlockId, 1f, 1);
 
         AllocationAssert.Zero(Probe, 200, "ObstacleQuery.Resolve");
     }
@@ -170,7 +196,7 @@ public class ObstacleQueryTests
     [Test]
     public void CylinderTopSupportsABodyStandingOnIt()
     {
-        Place(5, 5, TreeId);
+        Place(10, 10, TreeId);
 
         Assert.IsTrue(Support(new float2(10.5f, 10f), 3f, out float top));
         Assert.AreEqual(3f, top, 1e-4f);
@@ -181,7 +207,7 @@ public class ObstacleQueryTests
     [Test]
     public void BoxTopSupportsABodyStandingOnIt()
     {
-        Place(5, 5, BlockId);
+        Place(10, 10, BlockId);
 
         Assert.IsTrue(Support(new float2(10.2f, 10f), 1f, out float top));
         Assert.AreEqual(1f, top, 1e-4f);
@@ -190,7 +216,7 @@ public class ObstacleQueryTests
     [Test]
     public void TopAboveTheToleranceGivesNoSupport()
     {
-        Place(5, 5, BlockId);
+        Place(10, 10, BlockId);
 
         Assert.IsFalse(Support(new float2(10.2f, 10f), 0f, out _));
         Assert.IsFalse(Support(new float2(10.2f, 10f), 0.3f, out _));
@@ -199,7 +225,7 @@ public class ObstacleQueryTests
     [Test]
     public void BodyBesideTheShapeHasNoSupport()
     {
-        Place(5, 5, BlockId);
+        Place(10, 10, BlockId);
 
         Assert.IsFalse(Support(new float2(11.6f, 10f), 1f, out _));
     }
@@ -207,8 +233,8 @@ public class ObstacleQueryTests
     [Test]
     public void HighestReachableTopWins()
     {
-        Place(5, 5, TreeId);
-        Place(6, 5, CurbId);
+        Place(10, 10, TreeId);
+        Place(12, 10, CurbId);
 
         Assert.IsTrue(Support(new float2(11.2f, 10f), 2.6f, out float top));
         Assert.AreEqual(3f, top, 1e-4f);
@@ -219,7 +245,7 @@ public class ObstacleQueryTests
     [Test]
     public void LowBoxIsSteppedOntoInsteadOfPushedAside()
     {
-        Place(5, 5, CurbId);
+        Place(10, 10, CurbId);
         float2 pushed = new float2(10.8f, 10f);
         float2 stepped = new float2(10.8f, 10f);
 
@@ -234,7 +260,7 @@ public class ObstacleQueryTests
     [Test]
     public void BoxAboveTheStepToleranceStillPushes()
     {
-        Place(5, 5, BlockId);
+        Place(10, 10, BlockId);
         float2 p = new float2(10.8f, 10f);
 
         Assert.IsTrue(Resolve(ref p, 0f, 2f, out _, StepUp));
@@ -244,7 +270,7 @@ public class ObstacleQueryTests
     [Test]
     public void ElevatedBoxSupportsABodyOnItsTop()
     {
-        Place(5, 5, BlockId, 1f, 1);
+        Place(10, 10, BlockId, 1f, 1);
 
         Assert.IsTrue(Support(new float2(10.2f, 10f), 1.6f, out float top));
         Assert.AreEqual(2f, top, 1e-4f);
@@ -254,7 +280,7 @@ public class ObstacleQueryTests
     [Test]
     public void StandingBodyKeepsItsHeightUntilItWalksOffTheEdge()
     {
-        Place(5, 5, BlockId);
+        Place(10, 10, BlockId);
         float2 on = new float2(10.4f, 10f);
         float2 off = new float2(11.6f, 10f);
 
@@ -267,7 +293,7 @@ public class ObstacleQueryTests
     [Test]
     public void SweptStepThroughACylinderEndsInFrontOfIt()
     {
-        Place(5, 5, TreeId);
+        Place(10, 10, TreeId);
         float2 p = new float2(13f, 10f);
 
         Assert.IsTrue(Sweep(new float2(7f, 10f), ref p, 0f, 2f, out float2 n));
@@ -279,7 +305,7 @@ public class ObstacleQueryTests
     [Test]
     public void SweptStepBesideTheShapeIsUnchanged()
     {
-        Place(5, 5, TreeId);
+        Place(10, 10, TreeId);
         float2 p = new float2(13f, 13f);
 
         Assert.IsFalse(Sweep(new float2(7f, 13f), ref p, 0f, 2f, out _));
@@ -290,7 +316,7 @@ public class ObstacleQueryTests
     [Test]
     public void SweptStepThroughABoxStopsAtItsFace()
     {
-        Place(5, 5, BlockId);
+        Place(10, 10, BlockId);
         float2 p = new float2(13.1f, 10f);
 
         Assert.IsTrue(Sweep(new float2(7.1f, 10f), ref p, 0f, 2f, out float2 n));
@@ -301,7 +327,7 @@ public class ObstacleQueryTests
     [Test]
     public void MoveShorterThanTheRadiusCostsOneResolve()
     {
-        Place(5, 5, TreeId);
+        Place(10, 10, TreeId);
         float2 p = new float2(7.2f, 10f);
         _lookup.Calls = 0;
 
@@ -313,7 +339,7 @@ public class ObstacleQueryTests
     [Test]
     public void SweepStopsAtTheLastResolvedPositionWhenTheBoundIsHit()
     {
-        Place(5, 5, TreeId);
+        Place(10, 10, TreeId);
         float2 p = new float2(7f, 40f);
 
         Assert.IsFalse(Sweep(new float2(7f, 10f), ref p, 0f, 2f, out _));
@@ -324,8 +350,8 @@ public class ObstacleQueryTests
     [Test]
     public void SweepDoesNotAllocate()
     {
-        Place(5, 5, TreeId);
-        Place(7, 5, BlockId, 1f, 1);
+        Place(10, 10, TreeId);
+        Place(14, 10, BlockId, 1f, 1);
 
         AllocationAssert.Zero(SweepProbe, 200, "ObstacleQuery.ResolveSwept and Support");
     }

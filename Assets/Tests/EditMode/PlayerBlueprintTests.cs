@@ -161,10 +161,10 @@ public class PlayerBlueprintTests
     {
         var ledger = Stock(8, 8);
         var budget = new RateBudget();
-        var outcome = Run(ref budget, ledger, reach: MapGenerator.TerrainScale * 0.75f);
+        var outcome = Run(ref budget, ledger, reach: MapGenerator.BuildScale * 0.75f);
         AssertRefused(BlueprintRefusal.World, ledger, 8, 8, outcome);
         Assert.AreEqual(WorldEditResult.Refused, outcome.Report.Result);
-        Assert.IsTrue(WorldEdits.InReach(_self, _anchor, MapGenerator.TerrainScale * 0.75f));
+        Assert.IsTrue(WorldEdits.InReach(_self, _anchor, MapGenerator.BuildScale * 0.75f));
     }
 
     [Test]
@@ -172,7 +172,7 @@ public class PlayerBlueprintTests
     {
         var ledger = Stock(8, 8);
         var blocked = WorldEdits.BlueprintCellPos(_anchor, _hut.CellAt(1).Offset);
-        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdx(blocked), new ObjectInstInfo(Vector3.zero, Wall, 1)));
+        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(blocked), new ObjectInstInfo(Vector3.zero, Wall, 1)));
         var budget = new RateBudget();
         var outcome = Run(ref budget, ledger);
         Assert.AreEqual(BlueprintRefusal.World, outcome.Refusal);

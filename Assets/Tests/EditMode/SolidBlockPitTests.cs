@@ -10,7 +10,7 @@ public class SolidBlockPitTests
 {
     private const string PlayerPrefabPath = "Assets/Prefabs/MainPrefabs/Player.prefab";
     private const int BlockId = 1;
-    private const float CellStep = MapGenerator.TerrainScale;
+    private const float CellStep = MapGenerator.BuildScale;
     private const float LevelHeight = 1f;
     private const int CellX = 5;
     private const int CellZ = 5;
@@ -21,7 +21,7 @@ public class SolidBlockPitTests
 
         public bool TryGetObstacles(long chunkKey, out ObstacleChunk chunk)
         {
-            if (chunkKey == MapGenerator.CellToChunk(0, 0))
+            if (chunkKey == MapGenerator.CellToChunkBuild(0, 0))
             {
                 chunk = Chunk.ObstacleView();
                 return true;
@@ -77,14 +77,14 @@ public class SolidBlockPitTests
         Object.DestroyImmediate(_blockInfo);
     }
 
-    private static float2 CellCentre(int cellX, int cellZ) => new float2(cellX * MapGenerator.TerrainScale, cellZ * MapGenerator.TerrainScale);
+    private static float2 CellCentre(int cellX, int cellZ) => new float2(cellX * MapGenerator.BuildScale, cellZ * MapGenerator.BuildScale);
 
     private void Place(int cellX, int cellZ, int level)
     {
         float y = LevelSpace.SnapY(0f, level, LevelHeight);
         float2 at = CellCentre(cellX, cellZ);
         var info = new ObjectInstInfo(new Vector3(at.x, y, at.y), BlockId, 1);
-        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.CellToLocalIdx(cellX, cellZ), in info, default, 1, level));
+        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.CellToLocalIdxBuild(cellX, cellZ), in info, default, 1, level));
     }
 
     private bool Support(float2 position, float feet, out float top)
@@ -119,7 +119,7 @@ public class SolidBlockPitTests
     [Test]
     public void TheBlockIsAsWideAsTheCellPitchSoNeighboursTouch()
     {
-        Assert.AreEqual(MapGenerator.TerrainScale, CellStep, 1e-5f);
+        Assert.AreEqual(MapGenerator.BuildScale, CellStep, 1e-5f);
         Assert.AreEqual(CellCentre(CellX + 1, CellZ).x - CellCentre(CellX, CellZ).x, 2f * _shapes[BlockId].Half.x, 1e-5f);
     }
 
@@ -132,7 +132,7 @@ public class SolidBlockPitTests
         Assert.Greater(LevelHeight, _stepUp);
         Assert.IsFalse(Support(centre, 0f, out _));
 
-        float2 pushed = centre + new float2(0.8f, 0f);
+        float2 pushed = centre + new float2(0.3f * CellStep, 0f);
         Assert.IsTrue(Resolve(ref pushed, 0f));
         Assert.AreEqual(centre.x + 0.5f * CellStep + _radius, pushed.x, 1e-4f);
     }

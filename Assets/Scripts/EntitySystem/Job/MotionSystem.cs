@@ -74,10 +74,10 @@ public unsafe struct HeightAtlas : IObstacleLookup
     {
         int x = (int)math.floor(wx * MapGenerator.InvTerrainScale);
         int z = (int)math.floor(wz * MapGenerator.InvTerrainScale);
-        return Index.ContainsKey(MapGenerator.CellToChunk(x, z))
-            && Index.ContainsKey(MapGenerator.CellToChunk(x + 1, z))
-            && Index.ContainsKey(MapGenerator.CellToChunk(x, z + 1))
-            && Index.ContainsKey(MapGenerator.CellToChunk(x + 1, z + 1));
+        return Index.ContainsKey(MapGenerator.CellToChunkTerrain(x, z))
+            && Index.ContainsKey(MapGenerator.CellToChunkTerrain(x + 1, z))
+            && Index.ContainsKey(MapGenerator.CellToChunkTerrain(x, z + 1))
+            && Index.ContainsKey(MapGenerator.CellToChunkTerrain(x + 1, z + 1));
     }
 
     public float SpeedModifier(float x, float z, float2 dir)

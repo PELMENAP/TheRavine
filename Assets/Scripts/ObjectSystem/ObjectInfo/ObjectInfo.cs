@@ -32,6 +32,7 @@ public class ObjectInfo : ScriptableObject
     [SerializeField] private ObjectInfo evolutionStep;
 
     [SerializeField] private Vector2Int[] additionalOccupiedCells;
+    [SerializeField] private bool buildGrid;
     [SerializeField] private PlacementKind placementKind;
     [ConditionalField(nameof(behaviourType), BehaviourType.NAL)]
     [SerializeField] private SpreadPattern onDeathPattern;
@@ -72,6 +73,7 @@ public class ObjectInfo : ScriptableObject
     public GameObject ObjectPrefab => objectPrefab;
     public ObjectInfo EvolutionStep => evolutionStep;
     public Vector2Int[] AdditionalOccupiedCells => additionalOccupiedCells;
+    public bool BuildGrid => buildGrid;
     public PlacementKind PlacementKind => placementKind;
     public SpreadPattern OnDeathPattern => onDeathPattern;
     public SpreadPattern OnPickUpPattern => onPickUpPattern;
@@ -114,6 +116,8 @@ public class ObjectInfo : ScriptableObject
     }
 
     public void EditorAssignCanBurn(bool value) => objectCanBurn = value;
+
+    public void EditorAssignBuildGrid(bool value) => buildGrid = value;
 #endif
 }
 

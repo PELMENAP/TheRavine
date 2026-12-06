@@ -23,7 +23,7 @@ public class ShelterTests
     private SimulationRules _rules;
     private readonly List<ObjectInfo> _infos = new();
     private readonly long _cell = Position2Int.Pack(20, 20);
-    private readonly long _next = Position2Int.Pack(22, 20);
+    private readonly long _next = Position2Int.Pack(21, 20);
 
     [SetUp]
     public void SetUp()
@@ -114,14 +114,15 @@ public class ShelterTests
     }
 
     [Test]
-    public void ShelteredReadsTheCellUnderThePosition()
+    public void ShelteredReadsTheBuildCellUnderThePosition()
     {
         Enable(true);
         Place(_cell, Roof, 1);
         ref readonly var r = ref SimulationRules.Frame;
         Assert.IsTrue(CreatureCore.Sheltered(_map, new float2(20.2f, 20.9f), in r));
-        Assert.IsTrue(CreatureCore.Sheltered(_map, new float2(21.9f, 21.1f), in r));
-        Assert.IsFalse(CreatureCore.Sheltered(_map, new float2(22.1f, 20.5f), in r));
+        Assert.IsTrue(CreatureCore.Sheltered(_map, new float2(20.9f, 20.1f), in r));
+        Assert.IsFalse(CreatureCore.Sheltered(_map, new float2(21.1f, 20.5f), in r));
+        Assert.IsFalse(CreatureCore.Sheltered(_map, new float2(20.5f, 21.1f), in r));
         Assert.IsFalse(CreatureCore.Sheltered(_map, new float2(19.9f, 20.5f), in r));
     }
 

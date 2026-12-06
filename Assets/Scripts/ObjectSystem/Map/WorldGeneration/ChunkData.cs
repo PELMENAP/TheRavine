@@ -24,6 +24,7 @@ namespace TheRavine.Generator
     {
         private const int Size       = MapGenerator.TerrainSide;
         public  const int TerrainCells = Size * Size;
+        public  const int BuildCells   = MapGenerator.BuildCells;
         public  const byte NotGenerated = byte.MaxValue;
 
         public NativeArray<float>          HeightRaw;
@@ -81,8 +82,8 @@ namespace TheRavine.Generator
         {
             HeightRaw      = new NativeArray<float> (TerrainCells, Allocator.Persistent);
             BiomeMap       = new NativeArray<int>   (TerrainCells, Allocator.Persistent);
-            Occupancy      = new NativeArray<int>   (TerrainCells, Allocator.Persistent);
-            LevelMask      = new NativeArray<byte>  (TerrainCells, Allocator.Persistent);
+            Occupancy      = new NativeArray<int>   (BuildCells, Allocator.Persistent);
+            LevelMask      = new NativeArray<byte>  (BuildCells, Allocator.Persistent);
             UpperHandles   = new NativeParallelHashMap<int, int>(16, Allocator.Persistent);
             HeightEdits    = new NativeParallelHashMap<int, float>(16, Allocator.Persistent);
             MoveCost       = new NativeArray<byte>  (TerrainCells, Allocator.Persistent);
@@ -206,7 +207,7 @@ namespace TheRavine.Generator
         private PlacementResult Validate(int primaryIdx, ReadOnlySpan<int> additionalIdxs, int levels, int baseLevel)
         {
             bool ground = baseLevel == 0;
-            if ((uint)primaryIdx >= TerrainCells) return PlacementResult.OutOfBounds;
+            if ((uint)primaryIdx >= BuildCells) return PlacementResult.OutOfBounds;
             if (ground && Occupancy[primaryIdx] != 0) return PlacementResult.Occupied;
 
             int secCount = additionalIdxs.Length;
@@ -215,7 +216,7 @@ namespace TheRavine.Generator
             for (int i = 0; i < secCount; i++)
             {
                 int ac = additionalIdxs[i];
-                if ((uint)ac >= TerrainCells) return PlacementResult.OutOfBounds;
+                if ((uint)ac >= BuildCells) return PlacementResult.OutOfBounds;
                 if (ac == primaryIdx || (ground && Occupancy[ac] != 0)) return PlacementResult.Occupied;
                 for (int j = 0; j < i; j++)
                     if (additionalIdxs[j] == ac) return PlacementResult.Occupied;
@@ -321,11 +322,11 @@ namespace TheRavine.Generator
             return buildings != null && buildings.TryGetValue(anchorIdx, out volume);
         }
 
-        public bool HasRoofAt(int cellIdx) => (uint)cellIdx < TerrainCells && LevelMask[cellIdx] != 0;
+        public bool HasRoofAt(int cellIdx) => (uint)cellIdx < BuildCells && LevelMask[cellIdx] != 0;
 
         public bool HasLevelAt(int cellIdx, int level)
         {
-            if ((uint)cellIdx >= TerrainCells || (uint)level >= (uint)ObjectInfo.MaxLevels) return false;
+            if ((uint)cellIdx >= BuildCells || (uint)level >= (uint)ObjectInfo.MaxLevels) return false;
             if (level == 0) return Occupancy[cellIdx] != 0;
             return (LevelMask[cellIdx] & (1 << level)) != 0 || UpperHandles.ContainsKey(UpperKey(cellIdx, level));
         }
@@ -334,7 +335,7 @@ namespace TheRavine.Generator
         {
             info = default;
             if (level == 0) return TryGetObject(cellIdx, out info);
-            if ((uint)cellIdx >= TerrainCells || (uint)level >= (uint)ObjectInfo.MaxLevels) return false;
+            if ((uint)cellIdx >= BuildCells || (uint)level >= (uint)ObjectInfo.MaxLevels) return false;
             if (!UpperHandles.TryGetValue(UpperKey(cellIdx, level), out int handle)) return false;
 
             int objIdx = handle - 1;
@@ -348,7 +349,7 @@ namespace TheRavine.Generator
         public bool TryGetObject(int cellIdx, out ObjectInstInfo info)
         {
             info = default;
-            if ((uint)cellIdx >= TerrainCells) return false;
+            if ((uint)cellIdx >= BuildCells) return false;
 
             int h = Occupancy[cellIdx];
             if (h == 0) return false;
@@ -363,7 +364,7 @@ namespace TheRavine.Generator
 
         public bool RemoveObject(int cellIdx, int level)
         {
-            if ((uint)cellIdx >= TerrainCells || (uint)level >= (uint)ObjectInfo.MaxLevels) return false;
+            if ((uint)cellIdx >= BuildCells || (uint)level >= (uint)ObjectInfo.MaxLevels) return false;
 
             int primaryHandle;
             if (level == 0)
@@ -433,8 +434,8 @@ namespace TheRavine.Generator
         {
             unsafe
             {
-                UnsafeUtility.MemClear(Occupancy.GetUnsafePtr(), (long)TerrainCells * sizeof(int));
-                UnsafeUtility.MemClear(LevelMask.GetUnsafePtr(), TerrainCells);
+                UnsafeUtility.MemClear(Occupancy.GetUnsafePtr(), (long)BuildCells * sizeof(int));
+                UnsafeUtility.MemClear(LevelMask.GetUnsafePtr(), BuildCells);
             }
 
             for (int i = 0; i < Objects.Length; i++)

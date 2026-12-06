@@ -27,16 +27,59 @@ namespace TheRavine.Generator
             Position2Int.Pack(Position2Int.GetX(worldPos) >> ChunkShift, Position2Int.GetY(worldPos) >> ChunkShift);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static int WorldToLocalIdx(long worldPos) =>
-            CellToLocalIdx(Position2Int.GetX(worldPos) >> TerrainShift, Position2Int.GetY(worldPos) >> TerrainShift);
+        public static int WorldToLocalIdxTerrain(long worldPos) =>
+            CellToLocalIdxTerrain(Position2Int.GetX(worldPos) >> TerrainShift, Position2Int.GetY(worldPos) >> TerrainShift);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static long CellToChunk(int cellX, int cellZ) =>
+        public static int WorldToLocalIdxBuild(long worldPos) =>
+            BuildIdx(Position2Int.GetX(worldPos) >> BuildShift, Position2Int.GetY(worldPos) >> BuildShift);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static long CellToChunkTerrain(int cellX, int cellZ) =>
             Position2Int.Pack(cellX >> TerrainRowShift, cellZ >> TerrainRowShift);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static int CellToLocalIdx(int cellX, int cellZ) =>
+        public static long CellToChunkBuild(int cellX, int cellZ) =>
+            Position2Int.Pack(cellX >> BuildRowShift, cellZ >> BuildRowShift);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int CellToLocalIdxTerrain(int cellX, int cellZ) =>
             ((cellZ & TerrainRowMask) << TerrainRowShift) | (cellX & TerrainRowMask);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int CellToLocalIdxBuild(int cellX, int cellZ) =>
+            ((cellZ & BuildRowMask) << BuildRowShift) | (cellX & BuildRowMask);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int BuildIdx(int cellX, int cellZ) => CellToLocalIdxBuild(cellX, cellZ);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static long BuildCellOf(long worldPos) =>
+            Position2Int.Pack(Position2Int.GetX(worldPos) >> BuildShift, Position2Int.GetY(worldPos) >> BuildShift);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static long BuildCellToWorld(long buildCell) =>
+            Position2Int.Pack(Position2Int.GetX(buildCell) << BuildShift, Position2Int.GetY(buildCell) << BuildShift);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int TerrainIdxOfBuild(int buildIdx) =>
+            ((((buildIdx >> BuildRowShift) >> BuildSubShift) << TerrainRowShift) | ((buildIdx & BuildRowMask) >> BuildSubShift));
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int BuildAnchorOf(int terrainIdx) =>
+            ((((terrainIdx >> TerrainRowShift) << BuildSubShift) << BuildRowShift) | ((terrainIdx & TerrainRowMask) << BuildSubShift));
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static long BuildIdxToWorld(long chunk, int buildIdx) =>
+            Position2Int.Pack(
+                (Position2Int.GetX(chunk) << ChunkShift) + BuildCellX(buildIdx) * BuildScale,
+                (Position2Int.GetY(chunk) << ChunkShift) + BuildCellZ(buildIdx) * BuildScale);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int BuildCellX(int buildIdx) => buildIdx & BuildRowMask;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int BuildCellZ(int buildIdx) => buildIdx >> BuildRowShift;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int ChunkCoord(float world) => (int)math.floor(world * InvChunkSize);
@@ -109,7 +152,7 @@ namespace TheRavine.Generator
 
         public Vector3 GetRealPosition(long pos) => new(
             Position2Int.GetX(pos),
-            ChunkForCell(WorldToChunk(pos)).HeightRaw[WorldToLocalIdx(pos)],
+            ChunkForCell(WorldToChunk(pos)).HeightRaw[WorldToLocalIdxTerrain(pos)],
             Position2Int.GetY(pos));
     }
 }

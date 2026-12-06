@@ -72,6 +72,7 @@ namespace TheRavine.Generator
         private NativeArray<byte> spawnGridBuffer;
         private NativeArray<float> waterPad;
         private readonly int[] ringConfigEnd;
+        private readonly Vector2Int[][] spawnFootprints;
         private readonly bool spawnEnabled;
         private readonly int worldSeed;
                 
@@ -171,7 +172,8 @@ namespace TheRavine.Generator
             spawnOutput     = new NativeArray<ObjectInstInfo>(math.max(1, settings.maxObjectsPerChunk), Allocator.Persistent);
             spawnCount      = new NativeReference<int>(0, Allocator.Persistent);
             spawnGridBuffer = new NativeArray<byte>(totalCells, Allocator.Persistent);
-            spawnConfigs    = SpawnConfigBaker.BakeSpawnConfigs(settings.spawnProfiles, Allocator.Persistent, out ringConfigEnd);
+            spawnConfigs    = SpawnConfigBaker.BakeSpawnConfigs(settings.spawnProfiles, Allocator.Persistent, out ringConfigEnd, out ObjectInfo[] spawnInfos);
+            spawnFootprints = BakeSpawnFootprints(spawnInfos);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -359,9 +361,12 @@ namespace TheRavine.Generator
             for (int i = 0; i < chunkData.Objects.Length; i++)
             {
                 ObjectInstInfo obj = chunkData.Objects[i];
-                if (obj.BaseLevel != 0 || (uint)obj.PrimaryIdx >= totalCells || obj.Position.y != chunkData.HeightRaw[obj.PrimaryIdx]) continue;
+                if (obj.BaseLevel != 0 || (uint)obj.PrimaryIdx >= MapGenerator.BuildCells) continue;
 
-                float y = noiseMap[obj.PrimaryIdx];
+                int terrainCell = MapGenerator.TerrainIdxOfBuild(obj.PrimaryIdx);
+                if (obj.Position.y != chunkData.HeightRaw[terrainCell]) continue;
+
+                float y = noiseMap[terrainCell];
                 if (y == obj.Position.y) continue;
 
                 obj.Position.y = y;
@@ -496,12 +501,54 @@ namespace TheRavine.Generator
                 gridBuffer = spawnGridBuffer
             }.Schedule(dependency).Complete();
 
+            Span<int> secondary = stackalloc int[ObjectInstInfo.MaxSecondary];
             int finalCount = spawnCount.Value;
             for (int i = 0; i < finalCount; i++)
             {
                 ObjectInstInfo inst = spawnOutput[i];
-                chunkData.TryAddObject(inst.PrimaryIdx, in inst);
+                int count = SpawnSecondary(inst.SpawnConfig, inst.PrimaryIdx, secondary);
+                if (count < 0) continue;
+                chunkData.TryAddObject(inst.PrimaryIdx, in inst, secondary[..count], 1);
             }
+        }
+
+        private int SpawnSecondary(int config, int primaryIdx, Span<int> secondary)
+        {
+            if ((uint)config >= (uint)spawnFootprints.Length) return 0;
+
+            Vector2Int[] deltas = spawnFootprints[config];
+            if (deltas == null) return -1;
+
+            int x = MapGenerator.BuildCellX(primaryIdx);
+            int z = MapGenerator.BuildCellZ(primaryIdx);
+            for (int k = 0; k < deltas.Length; k++)
+            {
+                int cx = x + deltas[k].x;
+                int cz = z + deltas[k].y;
+                if ((uint)cx >= (uint)MapGenerator.BuildSide || (uint)cz >= (uint)MapGenerator.BuildSide) return -1;
+                secondary[k] = MapGenerator.CellToLocalIdxBuild(cx, cz);
+            }
+            return deltas.Length;
+        }
+
+        private static Vector2Int[][] BakeSpawnFootprints(ObjectInfo[] infos)
+        {
+            var table = new Vector2Int[infos.Length][];
+            Span<Vector2Int> cells = stackalloc Vector2Int[ObjectInstInfo.MaxSecondary];
+            for (int i = 0; i < infos.Length; i++)
+            {
+                int count = Footprint.Resolve(infos[i], Vector2Int.zero, cells);
+                if (count > cells.Length)
+                {
+                    RavineLog.Warning($"[ChunkGenerator] {infos[i].name} needs {count} secondary cells, the limit is {ObjectInstInfo.MaxSecondary}; it is not spawned");
+                    continue;
+                }
+
+                var deltas = new Vector2Int[count];
+                for (int k = 0; k < count; k++) deltas[k] = cells[k] / MapGenerator.BuildScale;
+                table[i] = deltas;
+            }
+            return table;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

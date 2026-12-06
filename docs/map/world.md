@@ -34,9 +34,9 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 
 - Constants in `MapGenerator`: `TerrainSide` (cells per side), `TerrainScale` (world units per cell), `chunkSize`, `WindowSide`; `ChunkData.TerrainCells`.
 - Chunk persistence belongs to the authoritative session; a remote replica cannot save local chunk files during teardown.
-- Coordinate helpers: `WorldToChunk`, `WorldToLocalIdx`, `CellToChunk`, `ChunkForCell`. Cell and chunk keys: `Position2Int.Pack`.
-- Noise: static `Noise` in `Assets/Scripts/ObjectSystem/Map/Tools/Noise.cs`; settings in `NoiseLayerSettings.cs` next to it.
-- Chunk jobs: `BiomeModifierJob`, `HydraulicErosionJob`, `TerrainFinalizeJob`; object spawn: `SpawnLayerJob` in the ObjectGenerator folder.
+- Build layer (`Occupancy`, objects): `BuildScale` (1 unit), `BuildSub`, `BuildSide`, `BuildCells`. Natural objects anchor on the even build cell, cover 2x2; `BuildGrid` ones take one.
+- Helpers: `WorldToChunk`, `WorldToLocalIdxTerrain/Build`, `CellToChunkTerrain/Build`, `BuildCellOf`, `TerrainIdxOfBuild`; keys `Position2Int.Pack`.
+- Noise: `Noise`, settings `NoiseLayerSettings`. Chunk jobs: `BiomeModifierJob`, `HydraulicErosionJob`, `TerrainFinalizeJob`; spawn: `SpawnLayerJob`.
 - Landform layer (local terrain, river and erosion rules): `docs/map/landforms.md`.
 - Ravine shape (`RavineProfile`, plateau generator `plateauSettings`, relative water `MapGenerator.AboveWater`, chunk file format 5): `docs/map/ravine.md`.
 

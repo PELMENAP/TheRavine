@@ -252,7 +252,7 @@ public class WorldCommandBufferTests
                 var chunk = new ChunkData();
                 typeof(ChunkData).GetProperty("DetailLevel").SetValue(chunk, (byte)0);
                 chunks[MapGenerator.WorldToChunk(cell)] = chunk;
-                Assert.IsTrue(chunk.TryAddObject(MapGenerator.WorldToLocalIdx(cell), new ObjectInstInfo(Vector3.zero, 1, 1)));
+                Assert.IsTrue(chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(cell), new ObjectInstInfo(Vector3.zero, 1, 1)));
             }
 
             var agents = new EntityModel[512];
@@ -435,16 +435,16 @@ public class WorldCommandBufferTests
     }
 
     [Test]
-    public void PendingRemoveCoversWholeCellUntilApplied()
+    public void PendingRemoveCoversItsBuildCellOnlyUntilApplied()
     {
         long pos = Position2Int.Pack(10, 10);
-        long sameCell = Position2Int.Pack(11, 11);
-        long otherCell = Position2Int.Pack(12, 10);
+        long neighbour = Position2Int.Pack(11, 10);
+        long above = Position2Int.Pack(10, 11);
         _buffer.Push(Remove(pos));
 
         Assert.IsTrue(_buffer.HasPendingRemove(pos));
-        Assert.IsTrue(_buffer.HasPendingRemove(sameCell));
-        Assert.IsFalse(_buffer.HasPendingRemove(otherCell));
+        Assert.IsFalse(_buffer.HasPendingRemove(neighbour));
+        Assert.IsFalse(_buffer.HasPendingRemove(above));
 
         _buffer.Apply(_world, FrameBudget.Unlimited, _stats);
 
@@ -456,7 +456,7 @@ public class WorldCommandBufferTests
     {
         long pos = Position2Int.Pack(10, 10);
         _buffer.Push(Remove(pos));
-        _buffer.Push(Remove(Position2Int.Pack(11, 10)));
+        _buffer.Push(Remove(pos));
 
         _buffer.Apply(_world, 0L, _stats);
 
@@ -465,6 +465,20 @@ public class WorldCommandBufferTests
         _buffer.Apply(_world, FrameBudget.Unlimited, _stats);
 
         Assert.IsFalse(_buffer.HasPendingRemove(pos));
+    }
+
+    [Test]
+    public void PendingRemoveOfOneBuildCellDoesNotHoldItsTerrainCellNeighbours()
+    {
+        long pos = Position2Int.Pack(10, 10);
+        _buffer.Push(Remove(pos));
+
+        for (int dz = 0; dz < MapGenerator.BuildSub; dz++)
+        for (int dx = 0; dx < MapGenerator.BuildSub; dx++)
+        {
+            long other = Position2Int.Pack(10 + dx, 10 + dz);
+            Assert.AreEqual(dx == 0 && dz == 0, _buffer.HasPendingRemove(other), $"{dx},{dz}");
+        }
     }
 
     [Test]

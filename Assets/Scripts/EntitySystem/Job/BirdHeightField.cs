@@ -97,7 +97,7 @@ namespace TheRavine.EntityControl
             if ((uint)sx >= (uint)ChunkSide || (uint)sz >= (uint)ChunkSide) { value = 0f; return false; }
             long p = ptrs[sz * ChunkSide + sx];
             if (p == 0) { value = 0f; return false; }
-            value = ((float*)p)[MapGenerator.CellToLocalIdx(cx, cz)];
+            value = ((float*)p)[MapGenerator.CellToLocalIdxTerrain(cx, cz)];
             return true;
         }
     }

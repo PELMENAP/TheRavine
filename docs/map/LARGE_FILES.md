@@ -16,21 +16,22 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 762 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 752 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 725 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 678 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 672 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 637 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 635 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 621 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 553 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 554 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 516 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
+| `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -570,6 +571,33 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 721–729 class RiveParseException
   - 725 RiveParseException
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
+
+- 15–34 class ErosionBudget
+  - 22 CanStart
+  - 33 Spend
+- 36–594 class ChunkGenerator
+  - 81 ChunkGenerator
+  - 179 ChunkSeed
+  - 182 Generate
+  - 306 RunEpochs
+  - 328 CatchUpTerrain
+  - 401 BuildWaterDistance
+  - 455 RaiseDetail
+  - 478 RunSpawn
+  - 515 SpawnSecondary
+  - 534 BakeSpawnFootprints
+  - 554 CellWorldZ
+  - 557 Dispose
+- 596–672 struct WaterDistanceJob
+  - 607 Execute
+- 674–684 struct ReliefFromHeightJob
+  - 683 Execute
+- 686–696 struct HeightFromReliefJob
+  - 695 Execute
+- 698–724 struct FillChunkArraysJob
+  - 716 Execute
+
 ## `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`
 
 - 12–683 class RiveInterpreterSecurityTests
@@ -632,31 +660,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 643 VariableSubstitutionDoesNotRewriteCommandWords
   - 657 VariableSubstitutionIsSinglePassAndKeepsUnknownPlaceholders
   - 669 SubstitutionOfManyBracesIsLinear
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
-
-- 15–34 class ErosionBudget
-  - 22 CanStart
-  - 33 Spend
-- 36–547 class ChunkGenerator
-  - 80 ChunkGenerator
-  - 177 ChunkSeed
-  - 180 Generate
-  - 304 RunEpochs
-  - 326 CatchUpTerrain
-  - 396 BuildWaterDistance
-  - 450 RaiseDetail
-  - 473 RunSpawn
-  - 507 CellWorldZ
-  - 510 Dispose
-- 549–625 struct WaterDistanceJob
-  - 560 Execute
-- 627–637 struct ReliefFromHeightJob
-  - 636 Execute
-- 639–649 struct HeightFromReliefJob
-  - 648 Execute
-- 651–677 struct FillChunkArraysJob
-  - 669 Execute
 
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
@@ -875,49 +878,49 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 
-- 23–552 class ChunkData
-  - 50 SetFoodTable
-  - 52 IsFoodPrefab
-  - 80 ChunkData
-  - 97 CompactionAt
-  - 99 AddCompaction
-  - 110 RelaxCompaction
-  - 129 RestoreCompaction
-  - 145 TryAddObject
-  - 149 TryAddObject
-  - 152 TryAddObject
-  - 155 TryAddObject
-  - 197 SpanMask
-  - 200 UpperKey
-  - 203 CanAdd
-  - 206 Validate
-  - 231 UpperLevelsFree
-  - 239 RegisterUpper
-  - 255 UnregisterUpper
-  - 271 RemapUpper
-  - 282 AddVolume
-  - 306 SetLevelBit
-  - 308 ClearVolume
-  - 318 TryGetBuilding
-  - 324 HasRoofAt
-  - 326 HasLevelAt
-  - 333 TryGetObject
-  - 347 TryGetObject
-  - 362 RemoveObject
-  - 364 RemoveObject
-  - 430 ClearDirty
-  - 432 ClearObjects
-  - 455 SetHeight
-  - 468 RestoreHeight
-  - 479 LevelsAt
-  - 481 MarkPersisted
-  - 482 MarkPersistedAt
-  - 484 CommitRestore
-  - 491 ResetForReuse
-  - 516 CommitErosion
-  - 523 InvalidateWater
-  - 531 CommitGeneration
-  - 536 Dispose
+- 23–553 class ChunkData
+  - 51 SetFoodTable
+  - 53 IsFoodPrefab
+  - 81 ChunkData
+  - 98 CompactionAt
+  - 100 AddCompaction
+  - 111 RelaxCompaction
+  - 130 RestoreCompaction
+  - 146 TryAddObject
+  - 150 TryAddObject
+  - 153 TryAddObject
+  - 156 TryAddObject
+  - 198 SpanMask
+  - 201 UpperKey
+  - 204 CanAdd
+  - 207 Validate
+  - 232 UpperLevelsFree
+  - 240 RegisterUpper
+  - 256 UnregisterUpper
+  - 272 RemapUpper
+  - 283 AddVolume
+  - 307 SetLevelBit
+  - 309 ClearVolume
+  - 319 TryGetBuilding
+  - 325 HasRoofAt
+  - 327 HasLevelAt
+  - 334 TryGetObject
+  - 348 TryGetObject
+  - 363 RemoveObject
+  - 365 RemoveObject
+  - 431 ClearDirty
+  - 433 ClearObjects
+  - 456 SetHeight
+  - 469 RestoreHeight
+  - 480 LevelsAt
+  - 482 MarkPersisted
+  - 483 MarkPersistedAt
+  - 485 CommitRestore
+  - 492 ResetForReuse
+  - 517 CommitErosion
+  - 524 InvalidateWater
+  - 532 CommitGeneration
+  - 537 Dispose
 
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 
@@ -1093,4 +1096,47 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 426 AccumulateCopy
   - 453 AccumulateAndClear
   - 487 ClearGrad
+
+## `Assets/Tests/EditMode/WorldCommandBufferTests.cs`
+
+- 11–504 class WorldCommandBufferTests
+  - 81 SetUp
+  - 89 TearDown
+  - 109 CheckpointRestoresHeldFuelOnAgent
+  - 141 DirtyChunksAreQueuedWithoutAllocationsAndCanBeReused
+  - 187 DirtyChunkReusedDuringNotificationIsReportedAgain
+  - 224 SuccessfulAgentPickupAndDropAcrossChunksDoNotAllocate
+  - 301 PublishedRemovalIsReportedOnlyWhenApplied
+  - 319 CommandsApplyInPushOrder
+  - 335 ExpectedPrefabMismatchIsStaleAndKeepsObject
+  - 349 ExpectedPrefabOfMissingObjectIsStale
+  - 359 MatchingExpectationRemoves
+  - 371 UncheckedRemoveOfMissingObjectHasNoEffect
+  - 382 AddOnOccupiedCellIsRejected
+  - 394 ExhaustedBudgetAppliesOneCommandAndCarriesRemainder
+  - 412 CarriedCommandsKeepOrderAcrossFrames
+  - 425 ApplyOneReportsResultWithoutBuffering
+  - 437 PendingRemoveCoversItsBuildCellOnlyUntilApplied
+  - 454 PendingRemovesAreCountedPerCell
+  - 470 PendingRemoveOfOneBuildCellDoesNotHoldItsTerrainCellNeighbours
+  - 484 AddsDoNotMarkPendingRemoves
+  - 493 DisposeReleasesAllocationsAndIsRepeatable
+  - 13–26 class DirtyObserver
+    - 18 UpdateChunk
+    - 19 Tick
+    - 20 OnChunkDirty
+    - 25 Dispose
+  - 28–40 class StationaryMotor
+    - 31 StationaryMotor
+    - 32 Position
+    - 33 BindSlot
+    - 34 BeginMove
+    - 35 BeginMove
+    - 38 DrainEnergy
+    - 39 Stop
+  - 42–75 class FakeWorld
+    - 47 TryGetObject
+    - 59 RemoveObject
+    - 65 TryAddObject
+    - 74 GetRealPosition
 

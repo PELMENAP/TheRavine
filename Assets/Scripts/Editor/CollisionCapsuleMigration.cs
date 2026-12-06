@@ -51,7 +51,7 @@ public static class CollisionCapsuleMigration
 
     private static bool TryReadSteps(out float buildStep, out float levelHeight)
     {
-        buildStep = MapGenerator.TerrainScale;
+        buildStep = MapGenerator.BuildScale;
         levelHeight = 0f;
 
         MapGenerator[] generators = ItemPipelineValidator.LoadGenerators();

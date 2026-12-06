@@ -12,7 +12,7 @@ namespace TheRavine.Generator
     {
         private const int Magic = 0x53565243;
         private const byte HeightsFlag = 1;
-        public const int MaxBytes = 4 + 1 + ChunkData.TerrainCells * (4 + 8 + ObjectInfo.MaxLevels * 64) + 8;
+        public const int MaxBytes = 4 + 1 + ChunkData.TerrainCells * (4 + 8) + ChunkData.BuildCells * ObjectInfo.MaxLevels * 64 + 8;
 
         public static unsafe byte[] Capture(ChunkData chunk, bool includeHeights = true)
         {
@@ -87,7 +87,7 @@ namespace TheRavine.Generator
                     staged.HeightEdits[cell] = height;
                 }
                 int objects = reader.ReadInt32();
-                if (objects < 0 || objects > ChunkData.TerrainCells * ObjectInfo.MaxLevels) return false;
+                if (objects < 0 || objects > ChunkData.BuildCells * ObjectInfo.MaxLevels) return false;
                 for (int i = 0; i < objects; i++)
                 {
                     int prefab = reader.ReadInt32();

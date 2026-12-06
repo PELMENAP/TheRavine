@@ -367,7 +367,7 @@ namespace TheRavine.Generator
                     }
 
                     int count = reader.ReadInt32();
-                    if (count < 0 || count > ChunkData.TerrainCells) return false;
+                    if (count < 0 || count > ChunkData.BuildCells) return false;
 
                     int unknown = 0;
 
@@ -384,7 +384,7 @@ namespace TheRavine.Generator
                         int levels = reader.ReadByte();
                         int secondaryCount = reader.ReadByte();
 
-                        if (primary < 0 || primary >= ChunkData.TerrainCells) return false;
+                        if (primary < 0 || primary >= ChunkData.BuildCells) return false;
                         if (levels < 1 || secondaryCount > ObjectInstInfo.MaxSecondary) return false;
                         if (baseLevel + levels > ObjectInfo.MaxLevels) return false;
                         if (!math.isfinite(x) || !math.isfinite(y) || !math.isfinite(z))

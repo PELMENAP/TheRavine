@@ -129,7 +129,7 @@ public class WorldSnapshotSchedulerTests
     private static long CellOf(int x, int z) => Position2Int.Pack(x, z);
 
     private void PlaceFuel(long cell) =>
-        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdx(cell), new ObjectInstInfo(Vector3.zero, Fuel, 1)));
+        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(cell), new ObjectInstInfo(Vector3.zero, Fuel, 1)));
 
     [Test]
     public void SensorFindsFuelAtItsWorldPosition()
@@ -284,7 +284,7 @@ public class WorldSnapshotSchedulerTests
         Drain(Client);
         Assert.AreEqual(0, Scan(Client));
 
-        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdx(CellOf(10, 12)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
+        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(CellOf(10, 12)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
 
         Assert.AreEqual(1, Scan(Client));
         Drain(Client);
@@ -296,9 +296,9 @@ public class WorldSnapshotSchedulerTests
     {
         Subscribe(Client);
         Drain(Client);
-        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdx(CellOf(2, 2)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
+        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(CellOf(2, 2)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
         Assert.AreEqual(1, Scan(Client));
-        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdx(CellOf(4, 2)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
+        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(CellOf(4, 2)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
         Assert.AreEqual(0, Scan(Client));
         Assert.AreEqual(1, _scheduler.PendingCount(Client));
         using var replica = new ChunkData();
@@ -315,7 +315,7 @@ public class WorldSnapshotSchedulerTests
         const ulong other = 2UL;
         _subscriptions[other] = new Dictionary<long, ulong>();
         _scheduler.AddClient(other);
-        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdx(CellOf(2, 2)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
+        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(CellOf(2, 2)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
         Assert.AreEqual(0, Scan(other));
         Assert.AreEqual(1, Scan(Client));
     }
@@ -388,7 +388,7 @@ public class WorldSnapshotSchedulerTests
         Assert.AreEqual(1, first[4]);
         Assert.GreaterOrEqual(first.Length, HeightBytes);
 
-        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdx(CellOf(6, 6)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
+        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(CellOf(6, 6)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
         Assert.AreEqual(1, Scan(Client));
         byte[] followUp = Receive(Client);
         Assert.AreEqual(0, followUp[4]);
@@ -423,7 +423,7 @@ public class WorldSnapshotSchedulerTests
         Assert.IsTrue(ChunkSnapshotCodec.TryApply(replica, ChunkSnapshotCodec.Capture(_chunk)));
         replica.HeightRaw[9] = 11f;
 
-        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdx(CellOf(6, 6)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
+        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(CellOf(6, 6)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
         Assert.AreEqual(1, Scan(Client));
         byte[] objectsOnly = Receive(Client);
         Assert.AreEqual(0, objectsOnly[4]);

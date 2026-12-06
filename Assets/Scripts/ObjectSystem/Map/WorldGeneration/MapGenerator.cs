@@ -39,7 +39,18 @@ namespace TheRavine.Generator
         public const float InvTerrainScale = 1f / TerrainScale;
         public const float InvChunkSize = 1f / chunkSize;
 
+        public const int BuildScale = 1;
+        public const int BuildSub = TerrainScale / BuildScale;
+        public const int BuildSide = TerrainSide * BuildSub;
+        public const int BuildShift = 0;
+        public const int BuildSubShift = 1;
+        public const int BuildRowShift = TerrainRowShift + BuildSubShift;
+        public const int BuildRowMask = BuildSide - 1;
+        public const int BuildCells = BuildSide * BuildSide;
+        public const float InvBuildScale = 1f / BuildScale;
+
         private const int ShiftCheck = 1 / ((1 << TerrainShift) == TerrainScale && (1 << TerrainRowShift) == TerrainSide && (1 << ChunkShift) == chunkSize ? 1 : 0);
+        private const int BuildShiftCheck = 1 / ((1 << BuildShift) == BuildScale && (1 << BuildSubShift) == BuildSub && (1 << BuildRowShift) == BuildSide && BuildScale * BuildSide == chunkSize && BuildSub * BuildScale == TerrainScale ? 1 : 0);
 
         private LongDictionary<ChunkData> mapData = new();
         private readonly Stack<ChunkData> chunkPool = new(64);
@@ -185,7 +196,7 @@ namespace TheRavine.Generator
 
             Commands = new WorldCommandBuffer(256);
             Collision?.Dispose();
-            Collision = new CollisionTable(objectSystem != null ? objectSystem.infoRegistry : null, TerrainScale, Settings.levelHeight);
+            Collision = new CollisionTable(objectSystem != null ? objectSystem.infoRegistry : null, BuildScale, Settings.levelHeight);
             chunkRequests = new long[chunkRequestCapacity];
             chunkRequestCount = 0;
 

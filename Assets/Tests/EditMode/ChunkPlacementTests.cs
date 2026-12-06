@@ -1,5 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
+using System;
+using TheRavine.Extensions;
 using TheRavine.Generator;
 
 public class ChunkPlacementTests
@@ -65,7 +67,7 @@ public class ChunkPlacementTests
         Assert.IsFalse(_chunk.TryAddObject(-1, Info(), default, 1, out PlacementResult result));
         Assert.AreEqual(PlacementResult.OutOfBounds, result);
 
-        Assert.IsFalse(_chunk.TryAddObject(10, Info(), new[] { ChunkData.TerrainCells }, 1, out result));
+        Assert.IsFalse(_chunk.TryAddObject(10, Info(), new[] { ChunkData.BuildCells }, 1, out result));
         Assert.AreEqual(PlacementResult.OutOfBounds, result);
 
         Assert.IsFalse(_chunk.TryAddObject(10, Info(), new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, 1, out result));
@@ -102,5 +104,74 @@ public class ChunkPlacementTests
 
         Assert.IsTrue(_chunk.TryAddObject(20, Info(), new[] { 30 }, 2, out result));
         Assert.AreEqual(PlacementResult.Ok, result);
+    }
+
+    [Test]
+    public void NaturalObjectBlocksTheFourBuildCellsItCoversAndNothingElse()
+    {
+        var tree = ScriptableObject.CreateInstance<ObjectInfo>();
+        try
+        {
+            long world = Position2Int.Pack(40, 52);
+            Vector2Int anchor = Footprint.Anchor(tree, Position2Int.UnpackToVector(world));
+            Span<Vector2Int> cells = stackalloc Vector2Int[ObjectInstInfo.MaxSecondary];
+            int count = Footprint.Resolve(tree, anchor, cells);
+            Assert.AreEqual(3, count);
+
+            Span<int> secondary = stackalloc int[ObjectInstInfo.MaxSecondary];
+            for (int i = 0; i < count; i++) secondary[i] = MapGenerator.WorldToLocalIdxBuild(Position2Int.Pack(cells[i]));
+            int primary = MapGenerator.WorldToLocalIdxBuild(Position2Int.Pack(anchor));
+            Assert.AreEqual(MapGenerator.BuildAnchorOf(MapGenerator.WorldToLocalIdxTerrain(world)), primary);
+
+            Assert.IsTrue(_chunk.TryAddObject(primary, Info(5), secondary[..count].ToArray(), 1, out PlacementResult result));
+            Assert.AreEqual(PlacementResult.Ok, result);
+
+            int occupied = 0;
+            for (int i = 0; i < ChunkData.BuildCells; i++)
+                if (_chunk.Occupancy[i] != 0) occupied++;
+            Assert.AreEqual(MapGenerator.BuildSub * MapGenerator.BuildSub, occupied);
+
+            int x = MapGenerator.BuildCellX(primary), z = MapGenerator.BuildCellZ(primary);
+            for (int dz = -1; dz <= MapGenerator.BuildSub; dz++)
+            for (int dx = -1; dx <= MapGenerator.BuildSub; dx++)
+            {
+                bool covered = dx >= 0 && dx < MapGenerator.BuildSub && dz >= 0 && dz < MapGenerator.BuildSub;
+                Assert.AreEqual(covered, _chunk.HasLevelAt(MapGenerator.BuildIdx(x + dx, z + dz), 0), $"cell {dx},{dz}");
+            }
+
+            Assert.IsTrue(_chunk.TryGetObject(MapGenerator.BuildIdx(x + 1, z + 1), out ObjectInstInfo found));
+            Assert.AreEqual(5, found.PrefabID);
+            Assert.AreEqual(primary, found.PrimaryIdx);
+            Assert.IsTrue(_chunk.TryAddObject(MapGenerator.BuildIdx(x + 2, z), Info(), default, 1));
+            Assert.IsFalse(_chunk.TryAddObject(MapGenerator.BuildIdx(x + 1, z), Info(), default, 1));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(tree);
+        }
+    }
+
+    [Test]
+    public void BuildGridBlockSitsOnOneOddBuildCellInsideATerrainCellOfItsOwn()
+    {
+        var block = ScriptableObject.CreateInstance<ObjectInfo>();
+        typeof(ObjectInfo).GetField("buildGrid", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(block, true);
+        try
+        {
+            long world = Position2Int.Pack(41, 53);
+            Assert.AreEqual(world, Footprint.Anchor(block, world));
+            Assert.AreEqual(0, Footprint.Count(block));
+
+            int primary = MapGenerator.WorldToLocalIdxBuild(world);
+            Assert.IsTrue(_chunk.TryAddObject(primary, Info(6), default, 1));
+
+            int sibling = MapGenerator.BuildIdx(MapGenerator.BuildCellX(primary) - 1, MapGenerator.BuildCellZ(primary));
+            Assert.IsFalse(_chunk.HasLevelAt(sibling, 0));
+            Assert.IsTrue(_chunk.TryAddObject(sibling, Info(7), default, 1));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(block);
+        }
     }
 }
