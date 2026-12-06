@@ -79,7 +79,7 @@ Connections use protocol version 6. World baselines are queued once per chunk su
    The heir is the nearest living descendant (`LineageStore.IsDescendant`; ties: youngest).
 7. The heir leaves silently (`ReleaseSilently`) and the body takes its genes, age, loci, ids, colony and position; without an heir the body gets new genes and no colony at the world spawn point.
 8. `PlayerController.ChangeBody` drops the inventory as world objects (`MapGenerator.TryPlaceSnapped`) and moves the body.
-   The owner is told by `BodyChangedClientRpc` and `ProfilePositionClientRpc`; skill levels are not carried over.
+   The owner is told by `BodyChangedClientRpc` (heir found, cause; the host owner too) and `ProfilePositionClientRpc`; skill levels are not carried over.
 9. Profile version 5 stores `PlayerBodySave` (genes, age, loci, body id, parent, mate, colony id); versions 1 to 4 still load without a body.
 
 ## Skill graph

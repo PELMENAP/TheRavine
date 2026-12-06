@@ -35,7 +35,7 @@ namespace TheRavine.EntityControl
             (playerEntity as PlayerEntity)?.TryCourt();
         }
 
-        internal void ChangeBody(bool heir, Vector3 heirPosition)
+        internal void ChangeBody(bool heir, Vector3 heirPosition, DeathCause cause)
         {
             if (!IsServer) return;
             Vector3 at = transform.position;
@@ -60,16 +60,16 @@ namespace TheRavine.EntityControl
             intentSprint = false;
             brakeDirection = Vector2.zero;
 
-            if (IsOwner) return;
-            ProfilePositionClientRpc(target, OwnerTarget());
-            BodyChangedClientRpc(OwnerTarget());
+            if (!IsOwner) ProfilePositionClientRpc(target, OwnerTarget());
+            BodyChangedClientRpc(heir, (byte)cause, OwnerTarget());
         }
 
         [ClientRpc]
-        private void BodyChangedClientRpc(ClientRpcParams rpcParams = default)
+        private void BodyChangedClientRpc(bool heir, byte cause, ClientRpcParams rpcParams = default)
         {
-            if (!IsOwner || IsServer) return;
-            if (ServiceLocator.Services.TryGet(out IInventoryDrain drain)) drain.DrainAll();
+            if (!IsOwner) return;
+            if (!IsServer && ServiceLocator.Services.TryGet(out IInventoryDrain drain)) drain.DrainAll();
+            entityEventBus?.Invoke(playerEntity, new BodyChangedEvent { Heir = heir, Cause = cause });
         }
 
         private void DropInventory(Vector3 at)

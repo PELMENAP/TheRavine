@@ -317,6 +317,8 @@ namespace TheRavine.EntityControl
             succeeding = false;
             if (stats == null || stats.IsDisposed || body == null) return;
 
+            DeathCause cause = mortality.Cause;
+
             var rules = SimulationRules.Active;
             GeneticParameters genes = heir.Found ? heir.Genes : PlayerBodyGenes.NewBody();
             AdoptGenes(in genes);
@@ -347,7 +349,7 @@ namespace TheRavine.EntityControl
             stats.Hp = health * stats.MaxHealth;
             energy.Sync();
             lastCycleTime = SimulationClock.TimeD;
-            playerController.ChangeBody(heir.Found, heir.Position);
+            playerController.ChangeBody(heir.Found, heir.Position, cause);
         }
 
         private float BurnDamage(float dt)

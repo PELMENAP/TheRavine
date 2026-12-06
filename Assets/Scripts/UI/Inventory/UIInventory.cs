@@ -22,6 +22,7 @@ namespace TheRavine.Inventory
         [SerializeField] private UIDragger uIDragger;
         [SerializeField] private InventoryInputHandler inventoryInputHandler;
         [SerializeField, Min(0.1f)] private float layoutRetryInterval = 1f;
+        [SerializeField, Min(1f)] private float messageSeconds = 5f;
 
         private InventoryTester tester;
         private EventDrivenInventoryProxy eventDrivenInventoryProxy;
@@ -34,6 +35,7 @@ namespace TheRavine.Inventory
         private EventBus playerEventBus;
         private WorldEditFeedback feedback;
         private DamageFlash damageFlash;
+        private HudMessage hudMessage;
         private UIInventorySlot[] uiSlots;
         private bool layoutDirty;
         private double nextLayoutSend;
@@ -105,6 +107,7 @@ namespace TheRavine.Inventory
             tester = new InventoryTester(uiSlots, infoManager, eventDrivenInventoryProxy);
             feedback = new WorldEditFeedback(generator);
             damageFlash = new DamageFlash();
+            hudMessage = new HudMessage();
             
 
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce += OnInventoryStateChanged;
@@ -146,6 +149,7 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<PlaceResultEvent>(OnPlaceResult);
                 playerEventBus.Unsubscribe<PickUpResultEvent>(OnPickUpResult);
                 playerEventBus.Unsubscribe<OwnerDamagedEvent>(OnOwnerDamaged);
+                playerEventBus.Unsubscribe<BodyChangedEvent>(OnBodyChanged);
                 playerEventBus = null;
             }
             inventoryInputHandler.UnregisterInput();
@@ -206,6 +210,7 @@ namespace TheRavine.Inventory
                 playerEventBus.Subscribe<PlaceResultEvent>(OnPlaceResult);
                 playerEventBus.Subscribe<PickUpResultEvent>(OnPickUpResult);
                 playerEventBus.Subscribe<OwnerDamagedEvent>(OnOwnerDamaged);
+                playerEventBus.Subscribe<BodyChangedEvent>(OnBodyChanged);
             }
             catch (Exception ex)
             {
@@ -284,6 +289,8 @@ namespace TheRavine.Inventory
         }
 
         private void OnOwnerDamaged(AEntity entity, OwnerDamagedEvent e) => damageFlash?.Show();
+
+        private void OnBodyChanged(AEntity entity, BodyChangedEvent e) => hudMessage?.Show(HudText.Succession(e.Heir, e.Cause), messageSeconds);
 
         private void PlayEditSound(SFXType type, long position)
         {
@@ -426,6 +433,8 @@ namespace TheRavine.Inventory
             feedback = null;
             damageFlash?.Dispose();
             damageFlash = null;
+            hudMessage?.Dispose();
+            hudMessage = null;
 
             ServiceLocator.Services.Unregister<IPlacementSource>(this);
             ServiceLocator.Services.Unregister<IInventoryLayoutRules>(this);
