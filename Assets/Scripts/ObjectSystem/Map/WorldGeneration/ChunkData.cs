@@ -155,6 +155,9 @@ namespace TheRavine.Generator
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static int UpperKey(int cellIdx, int level) => (cellIdx << 3) | level;
 
+        public PlacementResult CanAdd(int primaryIdx, ReadOnlySpan<int> additionalIdxs, int levels, int baseLevel)
+            => Validate(primaryIdx, additionalIdxs, levels, baseLevel);
+
         private PlacementResult Validate(int primaryIdx, ReadOnlySpan<int> additionalIdxs, int levels, int baseLevel)
         {
             bool ground = baseLevel == 0;

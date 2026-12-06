@@ -245,8 +245,28 @@ namespace TheRavine.Generator
 
         public static WorldEditResult TryPlace(MapGenerator generator, ObjectSystem objects, long pos, int level, int objectId, out PlacementResult placement)
         {
+            WorldEditResult precheck = CheckPlaceable(objects, level, objectId, out ObjectInfo info, out placement);
+            if (precheck != WorldEditResult.Ok) return precheck;
+
+            placement = generator.TryPlaceSnapped(pos, info, 1, level);
+            if (placement == PlacementResult.Ok) generator.ExtraUpdate();
+
+            return placement == PlacementResult.Ok ? WorldEditResult.Ok : WorldEditResult.Rejected;
+        }
+
+        public static WorldEditResult CanPlace(MapGenerator generator, ObjectSystem objects, long pos, int level, int objectId, out PlacementResult placement)
+        {
+            WorldEditResult precheck = CheckPlaceable(objects, level, objectId, out ObjectInfo info, out placement);
+            if (precheck != WorldEditResult.Ok) return precheck;
+
+            placement = generator.CheckPlacement(pos, info, level);
+            return placement == PlacementResult.Ok ? WorldEditResult.Ok : WorldEditResult.Rejected;
+        }
+
+        private static WorldEditResult CheckPlaceable(ObjectSystem objects, int level, int objectId, out ObjectInfo info, out PlacementResult placement)
+        {
             placement = PlacementResult.Ok;
-            ObjectInfo info = objects.GetInfo(objectId);
+            info = objects.GetInfo(objectId);
             if (info == null) return WorldEditResult.UnknownObject;
             if (info.InventoryItemInfo == null || !info.InventoryItemInfo.isPlaceable) return WorldEditResult.NotPlaceable;
 
@@ -257,10 +277,7 @@ namespace TheRavine.Generator
                 return WorldEditResult.Refused;
             }
 
-            placement = generator.TryPlaceSnapped(pos, info, 1, level);
-            if (placement == PlacementResult.Ok) generator.ExtraUpdate();
-
-            return placement == PlacementResult.Ok ? WorldEditResult.Ok : WorldEditResult.Rejected;
+            return WorldEditResult.Ok;
         }
 
         public static void MirrorPickUp(MapGenerator generator, long pos, int prefabId) =>

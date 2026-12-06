@@ -31,6 +31,9 @@ namespace TheRavine.EntityControl
         [SerializeField] private float reachTolerance = 2f;
         [SerializeField] private float maxLatencyCompensation = 0.5f;
         [SerializeField] private float aimHysteresis = 0.15f;
+        [SerializeField] private Color previewFreeColor = new(0.45f, 0.72f, 0.5f, 1f);
+        [SerializeField] private Color previewBlockedColor = new(1f, 0.32f, 0.28f, 1f);
+        [SerializeField, Min(0.01f)] private float previewLineWidth = 0.08f;
         [SerializeField] private float movementMinimum, sendInterval = 0.1f, maxStepHeight = 0.6f;
         [SerializeField] private float intentTimeout = 0.6f;
         [SerializeField] private float editRate = 20f, editBurst = 16f, refuseLogInterval = 5f;
@@ -80,6 +83,8 @@ namespace TheRavine.EntityControl
         private int aimLevel;
         private object aimPlaceable;
         private ObjectInfo aimInfo;
+        private ObjectSystem aimObjects;
+        private PlacementOutline placementOutline;
         private CameraInputController cameraInput;
 
         private IController currentController;
@@ -392,6 +397,7 @@ namespace TheRavine.EntityControl
             aimCell = AimSnap.NoCell;
             aimLevel = 0;
             aimPlaceable = null;
+            placementOutline?.Hide();
             if (cameraInput != null) cameraInput.WheelCaptured = false;
         }
 
@@ -459,6 +465,8 @@ namespace TheRavine.EntityControl
             Jump.action.canceled -= OnJumpCanceled;
 
             if (cameraInput != null) cameraInput.WheelCaptured = false;
+            placementOutline?.Dispose();
+            placementOutline = null;
             settingsSubscriptions.Dispose();
             currentController?.MeetEnds();
             unsubscribe?.Dispose();

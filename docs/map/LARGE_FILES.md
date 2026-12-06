@@ -28,6 +28,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 502 |
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -948,4 +949,45 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 426 AccumulateCopy
   - 453 AccumulateAndClear
   - 487 ClearGrad
+
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
+
+- 23–501 class ChunkData
+  - 50 SetFoodTable
+  - 52 IsFoodPrefab
+  - 74 ChunkData
+  - 100 TryAddObject
+  - 104 TryAddObject
+  - 107 TryAddObject
+  - 110 TryAddObject
+  - 152 SpanMask
+  - 155 UpperKey
+  - 158 CanAdd
+  - 161 Validate
+  - 186 UpperLevelsFree
+  - 194 RegisterUpper
+  - 210 UnregisterUpper
+  - 226 RemapUpper
+  - 237 AddVolume
+  - 261 SetLevelBit
+  - 263 ClearVolume
+  - 273 TryGetBuilding
+  - 279 HasLevelAt
+  - 286 TryGetObject
+  - 300 TryGetObject
+  - 315 RemoveObject
+  - 317 RemoveObject
+  - 383 ClearDirty
+  - 385 ClearObjects
+  - 408 SetHeight
+  - 421 RestoreHeight
+  - 432 LevelsAt
+  - 434 MarkPersisted
+  - 435 MarkPersistedAt
+  - 437 CommitRestore
+  - 444 ResetForReuse
+  - 466 CommitErosion
+  - 473 InvalidateWater
+  - 481 CommitGeneration
+  - 486 Dispose
 

@@ -118,6 +118,55 @@ namespace TheRavine.Generator
             SetTerrainHeight(chunk, cd, idx, objectY);
         }
 
+        private static PlacementResult ResolveLocalCells(
+            long chunk,
+            int primaryIdx,
+            ReadOnlySpan<Vector2Int> additionalWorldCells,
+            Span<int> additionalLocalIdxs,
+            out int unique,
+            out int rejected)
+        {
+            unique = 0;
+            rejected = -1;
+
+            int secCount = additionalWorldCells.Length;
+            if (secCount > ObjectInstInfo.MaxSecondary) return PlacementResult.TooManyCells;
+
+            for (int i = 0; i < secCount; i++)
+            {
+                long worldCell = Position2Int.Pack(additionalWorldCells[i]);
+
+                if (WorldToChunk(worldCell) != chunk)
+                {
+                    rejected = i;
+                    return PlacementResult.CrossChunk;
+                }
+
+                int local = WorldToLocalIdx(worldCell);
+                if (local == primaryIdx || additionalLocalIdxs[..unique].IndexOf(local) >= 0) continue;
+                additionalLocalIdxs[unique++] = local;
+            }
+
+            return PlacementResult.Ok;
+        }
+
+        public PlacementResult CheckPlacement(long worldPos, ObjectInfo info, int baseLevel)
+        {
+            Span<Vector2Int> cells = stackalloc Vector2Int[ObjectInstInfo.MaxSecondary];
+            int count = Footprint.Resolve(info, Position2Int.UnpackToVector(worldPos), cells);
+            if (count > cells.Length) return PlacementResult.TooManyCells;
+
+            long chunk = WorldToChunk(worldPos);
+            if (!mapData.TryGetValue(chunk, out ChunkData cd)) return PlacementResult.NoChunk;
+
+            int primaryIdx = WorldToLocalIdx(worldPos);
+            Span<int> additionalLocalIdxs = stackalloc int[ObjectInstInfo.MaxSecondary];
+            PlacementResult resolved = ResolveLocalCells(chunk, primaryIdx, cells[..count], additionalLocalIdxs, out int unique, out _);
+            if (resolved != PlacementResult.Ok) return resolved;
+
+            return cd.CanAdd(primaryIdx, additionalLocalIdxs[..unique], info.Levels, baseLevel);
+        }
+
         public PlacementResult TryAddObjectEx(
             long worldPos,
             Vector3 realPos,
@@ -133,31 +182,17 @@ namespace TheRavine.Generator
 
             int primaryIdx = WorldToLocalIdx(worldPos);
 
-            int secCount = additionalWorldCells.Length;
-            if (secCount > ObjectInstInfo.MaxSecondary)
-            {
-                RavineLog.Warning($"[MapGenerator] Too many secondary cells: {secCount} > {ObjectInstInfo.MaxSecondary}");
-                return PlacementResult.TooManyCells;
-            }
-
             Span<int> additionalLocalIdxs = stackalloc int[ObjectInstInfo.MaxSecondary];
-            int unique = 0;
-
-            for (int i = 0; i < secCount; i++)
+            PlacementResult cells = ResolveLocalCells(chunk, primaryIdx, additionalWorldCells, additionalLocalIdxs, out int unique, out int rejected);
+            if (cells != PlacementResult.Ok)
             {
-                long worldCell = Position2Int.Pack(additionalWorldCells[i]);
-
-                if (WorldToChunk(worldCell) != chunk)
-                {
+                if (cells == PlacementResult.TooManyCells)
+                    RavineLog.Warning($"[MapGenerator] Too many secondary cells: {additionalWorldCells.Length} > {ObjectInstInfo.MaxSecondary}");
+                else if (cells == PlacementResult.CrossChunk)
                     RavineLog.Warning(
-                        $"[MapGenerator] AdditionalCell {additionalWorldCells[i]} falls outside " +
+                        $"[MapGenerator] AdditionalCell {additionalWorldCells[rejected]} falls outside " +
                         $"primary chunk {chunk}. Cross-chunk multi-cell objects are not supported.");
-                    return PlacementResult.CrossChunk;
-                }
-
-                int local = WorldToLocalIdx(worldCell);
-                if (local == primaryIdx || additionalLocalIdxs[..unique].IndexOf(local) >= 0) continue;
-                additionalLocalIdxs[unique++] = local;
+                return cells;
             }
 
             var info = new ObjectInstInfo(realPos, prefabID, amount);

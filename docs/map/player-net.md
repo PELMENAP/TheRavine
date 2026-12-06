@@ -3,6 +3,7 @@
 Root: `Assets/Scripts/EntitySystem/Entities/Player/`, `Assets/Scripts/GameSceneManagerSystem/`.
 Assembly: `EntitySystem`; the connection classes are in `Assembly-CSharp`.
 Tests: `Assets/Tests/EditMode/RateBudgetTests.cs`, `Assets/Tests/EditMode/JumpChargeLimitTests.cs`, `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`, `Assets/Tests/EditMode/PlayerLineageTests.cs`.
+Preview tests: `Assets/Tests/EditMode/PlacementPreviewTests.cs`.
 
 Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC registry and the only list of RPCs; do not copy it here.
 
@@ -31,7 +32,8 @@ Connections use protocol version 6. World baselines are queued once per chunk su
 | `NetworkConnectionManager` | `Assets/Scripts/GameSceneManagerSystem/NetworkConnectionManager.cs` | Starts host / server / client |
 | `NetworkTransportConfig` | `Assets/Scripts/GameSceneManagerSystem/NetworkTransportConfig.cs` | Transport settings |
 | `NetworkUIController` | `Assets/Scripts/GameSceneManagerSystem/NetworkUIController.cs` | Mode and address UI |
-| `WorldEdits` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | `TryPlace`, `TryPickUp` validation on the server |
+| `WorldEdits` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | `TryPlace`, `TryPickUp` on the server; `CanPlace` is the read-only probe of `TryPlace` |
+| `PlacementOutline` | `Assets/Scripts/EntitySystem/Entities/Player/PlacementOutline.cs` | Aim preview: pooled footprint outline, green or red; `PlacementPreviewRules` decides the state |
 
 `PlayerController.cs` is over 500 lines: take the member's line from `docs/map/LARGE_FILES.md`.
 
@@ -55,6 +57,7 @@ Connections use protocol version 6. World baselines are queued once per chunk su
 5. `StopMoveServerRpc` clears the intent; speed decays at the server `Deceleration`.
 6. `JumpServerRpc(charge)`: force from `baseJumpForce` and `jumpForceCurve`; the charge is capped by `JumpChargeLimit`.
 7. Place and pick-up: reach check against the server position, `editRate` / `editBurst` budget, then `WorldEdits`.
+   Aiming with a placeable draws a footprint outline from `WorldEdits.CanPlace` and the reach `CrosshairDistance + reachTolerance`; it never writes.
 8. A remote player's placement is debited from `PlayerItemLedger`; pick-ups and `CraftRequestServerRpc` credit it.
    Layout submissions are checked against the server's slot schema, item catalogue and ledger totals.
 9. Returning players receive a one-use challenge on a preflight connection and prove their profile secret during connection approval.

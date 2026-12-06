@@ -55,9 +55,26 @@ namespace TheRavine.EntityControl
             else
                 aimPosition.y = map.PlacementY(aimCell, aimInfo, aimLevel);
             crosshair.position = aimPosition;
+            UpdatePlacementPreview(self, aimPosition.y);
 
             crosshair.gameObject.SetActive(true);
             isAccurance = true;
+        }
+
+        private void UpdatePlacementPreview(Vector3 self, float y)
+        {
+            if (aimPlaceable == null || aimInfo == null || aimObjects == null || aimCell == AimSnap.NoCell || aimComponent == null)
+            {
+                placementOutline?.Hide();
+                return;
+            }
+
+            placementOutline ??= new PlacementOutline(previewFreeColor, previewBlockedColor, previewLineWidth);
+
+            WorldEditResult edit = WorldEdits.CanPlace(map, aimObjects, aimCell, aimLevel, aimInfo.Id, out _);
+            float2 cell = new(Position2Int.GetX(aimCell), Position2Int.GetY(aimCell));
+            bool inReach = PlacementPreviewRules.InReach(new float2(self.x, self.z), cell, aimComponent.CrosshairDistance, reachTolerance);
+            placementOutline.Show(aimCell, aimInfo, y, PlacementPreviewRules.Resolve(true, edit, inReach));
         }
 
         private void UpdateAimLevel()
@@ -79,7 +96,7 @@ namespace TheRavine.EntityControl
                 aimPlaceable = placeable;
                 aimInfo = null;
                 int aimObjectId = placeable != null ? placement.ActivePlaceableObjectId : -1;
-                if (aimObjectId >= 0 && ServiceLocator.Services.TryGet(out ObjectSystem aimObjects))
+                if (aimObjectId >= 0 && ServiceLocator.Services.TryGet(out aimObjects))
                     aimInfo = aimObjects.GetInfo(aimObjectId);
                 aimLevel = 0;
                 cameraInput.ConsumeWheelStep();
