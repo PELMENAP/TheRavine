@@ -13,8 +13,8 @@ namespace TheRavine.Generator
     {
         public const int Radius = MapGenerator.chunkScale + 1;
         public const int Side = 2 * Radius + 1;
-        public const int Cells = Side * MapGenerator.mapChunkSize;
-        public const int MeshOrigin = (Radius - MapGenerator.chunkScale) * MapGenerator.mapChunkSize;
+        public const int Cells = Side * MapGenerator.TerrainSide;
+        public const int MeshOrigin = (Radius - MapGenerator.chunkScale) * MapGenerator.TerrainSide;
 
         private fixed long heights[Side * Side];
         private fixed long climates[Side * Side];
@@ -33,8 +33,8 @@ namespace TheRavine.Generator
         {
             cellX = math.clamp(cellX, 0, Cells - 1);
             cellZ = math.clamp(cellZ, 0, Cells - 1);
-            slot = (cellZ >> MapGenerator.RowShift) * Side + (cellX >> MapGenerator.RowShift);
-            local = ((cellZ & MapGenerator.RowMask) << MapGenerator.RowShift) | (cellX & MapGenerator.RowMask);
+            slot = (cellZ >> MapGenerator.TerrainRowShift) * Side + (cellX >> MapGenerator.TerrainRowShift);
+            local = ((cellZ & MapGenerator.TerrainRowMask) << MapGenerator.TerrainRowShift) | (cellX & MapGenerator.TerrainRowMask);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -17,7 +17,8 @@
         "GUID:bfdb90a0006f64869b9c0846fb78a1e7",
         "GUID:5c391389087566545bdec2817d84d3ef",
         "GUID:3b570a5146f9d4f0fa107ed4559471a3",
-        "UIInventory"
+        "UIInventory",
+        "Unity.Netcode.Runtime"
     ],
     "includePlatforms": [
         "Editor"

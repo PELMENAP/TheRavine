@@ -8,7 +8,14 @@ namespace TheRavine.Generator
         public static NativeArray<ObjectSpawnConfig> BakeSpawnConfigs(
             ObjectSpawnProfileSO[] profiles,
             Allocator allocator,
-            out int[] ringConfigEnd)
+            out int[] ringConfigEnd) =>
+            BakeSpawnConfigs(profiles, allocator, out ringConfigEnd, out _);
+
+        public static NativeArray<ObjectSpawnConfig> BakeSpawnConfigs(
+            ObjectSpawnProfileSO[] profiles,
+            Allocator allocator,
+            out int[] ringConfigEnd,
+            out ObjectInfo[] infos)
         {
             ringConfigEnd = new int[ObjectInfo.MaxVisibleRings + 1];
 
@@ -32,10 +39,12 @@ namespace TheRavine.Generator
             }
 
             var configs = new NativeArray<ObjectSpawnConfig>(count, allocator);
+            infos = new ObjectInfo[count];
 
             for (int k = 0; k < count; k++)
             {
                 var p = profiles[order[k]];
+                infos[k] = p.objectInfo;
                 byte rings = p.objectInfo.VisibleRings;
 
                 configs[k] = new ObjectSpawnConfig
@@ -43,7 +52,7 @@ namespace TheRavine.Generator
                     prefabID = p.objectInfo.Id,
                     density = p.density,
                     minDistance = p.minDistance,
-                    radiusCells = (int)math.ceil(math.max(p.minDistance, 0f) / MapGenerator.scale),
+                    radiusCells = (int)math.ceil(math.max(p.minDistance, 0f) / MapGenerator.TerrainScale),
                     layer = (byte)p.layer,
                     visibleRings = rings,
                     heightRange = new float4(p.mask.heightMin, p.mask.heightMax, 0f, 0f),

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21925bc93a2cbd7c58c87cf89d661a28, type: 3}
+  m_Name: SolidBlock2x2x2
+  m_EditorClassIdentifier: Inventory::InventoryItemInfo
+  _isPlaceable: 1
+  _id: SolidBlock2x2x2
+  _title: SolidBlock2x2x2
+  _maxItemsInInventorySlot: 100
+  _spriteIcon: {fileID: 21300000, guid: dd1cc4d83cd2a3c448a4ec02b9916485, type: 3}
+  _infoSprite: {fileID: 21300000, guid: dd1cc4d83cd2a3c448a4ec02b9916485, type: 3}
+  _prefab: {fileID: 7760346248677982566, guid: f59a82b9628447c4cbabe13b30e2695a, type: 3}
+  _slotMask: 131
+  _description: A plain solid block, 2 x 2 x 2 cells.

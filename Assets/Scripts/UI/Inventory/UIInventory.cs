@@ -13,7 +13,7 @@ using TheRavine.Events;
 
 namespace TheRavine.Inventory
 {
-    public class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules, IInventoryDrain
+    public class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules, IInventoryDrain, IInventoryGrant
     {
         [SerializeField] private UIInventorySlot[] activeCells;
         [SerializeField] private RectTransform cell;
@@ -22,6 +22,11 @@ namespace TheRavine.Inventory
         [SerializeField] private UIDragger uIDragger;
         [SerializeField] private InventoryInputHandler inventoryInputHandler;
         [SerializeField, Min(0.1f)] private float layoutRetryInterval = 1f;
+        [SerializeField, Min(1f)] private float messageSeconds = 5f;
+        [SerializeField, Min(1f)] private float hintSeconds = 8f;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        [SerializeField, Min(0)] private int devBlockCount = 100;
+#endif
 
         private InventoryTester tester;
         private EventDrivenInventoryProxy eventDrivenInventoryProxy;
@@ -33,6 +38,9 @@ namespace TheRavine.Inventory
         private PlayerEntity player;
         private EventBus playerEventBus;
         private WorldEditFeedback feedback;
+        private DamageFlash damageFlash;
+        private HudMessage hudMessage;
+        private ColdHintPresenter coldHint;
         private UIInventorySlot[] uiSlots;
         private bool layoutDirty;
         private double nextLayoutSend;
@@ -42,6 +50,7 @@ namespace TheRavine.Inventory
         private readonly List<PendingPlace> pendingPlaces = new();
         private readonly Dictionary<(long Position, byte Level), PendingPickUp> pendingPickUps = new();
         private readonly PickUpReservation pickUpReservation = new();
+        private readonly SpendReservation spendReservation = new();
 
         private struct PendingPickUp
         {
@@ -98,11 +107,15 @@ namespace TheRavine.Inventory
             ServiceLocator.Register<IPlacementSource>(this);
             ServiceLocator.Register<IInventoryLayoutRules>(this);
             ServiceLocator.Register<IInventoryDrain>(this);
+            ServiceLocator.Register<IInventoryGrant>(this);
 
             infoManager = new InfoManager(dataItems);
             uiSlots = slotList.ToArray();
             tester = new InventoryTester(uiSlots, infoManager, eventDrivenInventoryProxy);
             feedback = new WorldEditFeedback(generator);
+            damageFlash = new DamageFlash();
+            hudMessage = new HudMessage();
+            coldHint = new ColdHintPresenter(hudMessage, hintSeconds);
             
 
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce += OnInventoryStateChanged;
@@ -142,7 +155,11 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<PlaceEvent>(PlaceObjectEvent);
                 playerEventBus.Unsubscribe<PickUpEvent>(PickUpEvent);
                 playerEventBus.Unsubscribe<PlaceResultEvent>(OnPlaceResult);
+                playerEventBus.Unsubscribe<DepositResultEvent>(OnDepositResult);
+                playerEventBus.Unsubscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
                 playerEventBus.Unsubscribe<PickUpResultEvent>(OnPickUpResult);
+                playerEventBus.Unsubscribe<OwnerDamagedEvent>(OnOwnerDamaged);
+                playerEventBus.Unsubscribe<BodyChangedEvent>(OnBodyChanged);
                 playerEventBus = null;
             }
             inventoryInputHandler.UnregisterInput();
@@ -151,6 +168,7 @@ namespace TheRavine.Inventory
             pendingPickUps.Clear();
             pendingPlaces.Clear();
             pickUpReservation.Clear();
+            spendReservation.Clear();
             tester.SetDataFromSerializableList(Array.Empty<SerializableInventorySlot>());
         }
 
@@ -178,7 +196,7 @@ namespace TheRavine.Inventory
                 else
                 {
                     var state = worldRegistry.GetCurrentState();
-                    if (!(state.starterKitIssued ?? state.cycleCount >= 1))
+                    if (state.starterKitIssued != true)
                     {
                         tester.FillSlots(true);
                         worldRegistry.UpdateState(s =>
@@ -193,6 +211,9 @@ namespace TheRavine.Inventory
                     {
                         tester.SetDataFromSerializableList(playerData.ProfileInventory ?? state.inventory);
                     }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    GrantDevBlocks();
+#endif
                 }
 
                 if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
@@ -201,13 +222,33 @@ namespace TheRavine.Inventory
                 playerEventBus.Subscribe<PlaceEvent>(PlaceObjectEvent);
                 playerEventBus.Subscribe<PickUpEvent>(PickUpEvent);
                 playerEventBus.Subscribe<PlaceResultEvent>(OnPlaceResult);
+                playerEventBus.Subscribe<DepositResultEvent>(OnDepositResult);
+                playerEventBus.Subscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
                 playerEventBus.Subscribe<PickUpResultEvent>(OnPickUpResult);
+                playerEventBus.Subscribe<OwnerDamagedEvent>(OnOwnerDamaged);
+                playerEventBus.Subscribe<BodyChangedEvent>(OnBodyChanged);
             }
             catch (Exception ex)
             {
                 logger.LogError($"[UIInventory] Ошибка загрузки инвентаря: {ex.Message}");
             }
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void GrantDevBlocks()
+        {
+            int index = inventoryInputHandler.ActiveCellIndex - 1;
+            InventorySlot preferred = index >= 0 && index < activeCells.Length && activeCells[index] != null ? activeCells[index].slot : null;
+            for (int i = 0; i < DevBlockGrant.ItemIds.Length; i++)
+            {
+                IInventoryItemInfo info = infoManager.FindInfo(DevBlockGrant.ItemIds[i]);
+                if (info == null) continue;
+
+                int granted = DevBlockGrant.TopUp(eventDrivenInventoryProxy, this, info, amount => infoManager.GetInventoryItem(info.id, amount), devBlockCount, i == 0 ? preferred : null);
+                if (granted > 0) logger.LogInfo($"[UIInventory] Dev grant: {granted} {info.id}");
+            }
+        }
+#endif
 
         private bool TryGetActiveCell(out UIInventorySlot cell)
         {
@@ -239,6 +280,18 @@ namespace TheRavine.Inventory
             {
                 ObjectInfo info = GetActivePlaceableInfo();
                 return info != null ? info.Id : -1;
+            }
+        }
+
+        public int ActiveHeldObjectId
+        {
+            get
+            {
+                if (objectSystem == null || !TryGetActiveCell(out UIInventorySlot cell)) return -1;
+                GameObject prefab = cell.slot.item.info.prefab;
+                if (prefab == null || !objectSystem.TryGetIdByPrefab(prefab, out int objectId)) return -1;
+                ObjectInfo info = objectSystem.GetInfo(objectId);
+                return info != null && info.EmitsWhenHeld ? info.Id : -1;
             }
         }
 
@@ -279,9 +332,20 @@ namespace TheRavine.Inventory
                 pendingPlaces.RemoveAt(pendingPlaces.Count - 1);
         }
 
+        private void OnOwnerDamaged(AEntity entity, OwnerDamagedEvent e) => damageFlash?.Show();
+
+        private void OnBodyChanged(AEntity entity, BodyChangedEvent e) => hudMessage?.Show(HudText.Succession(e.Heir, e.Cause), messageSeconds);
+
+        private void PlayEditSound(SFXType type, long position)
+        {
+            if (generator == null) return;
+            SFXSystem.Instance?.PlayRandom(type, generator.GetRealPosition(position));
+        }
+
         private void OnPlaceResult(AEntity entity, PlaceResultEvent e)
         {
-            if (!e.Ok) feedback?.Refused(e.Position, WorldEditFeedback.ReasonOf(e.Edit, e.Placement));
+            if (e.Ok) PlayEditSound(SFXType.DropItem, e.Position);
+            else feedback?.Refused(e.Position, WorldEditFeedback.ReasonOf(e.Edit, e.Placement));
             if (pendingPlaces.Count == 0) return;
 
             PendingPlace pending = pendingPlaces[0];
@@ -299,6 +363,49 @@ namespace TheRavine.Inventory
             eventDrivenInventoryProxy.ConsumeFromSlot(this, slot, 1);
         }
 
+        public bool TryReserveObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts)
+        {
+            if (eventDrivenInventoryProxy == null || objectSystem == null) return false;
+            for (int i = 0; i < objectIds.Length; i++)
+            {
+                string id = ItemIdOf(objectIds[i]);
+                if (!spendReservation.Fits(id, counts[i], eventDrivenInventoryProxy.GetItemAmount(id))) return false;
+            }
+            for (int i = 0; i < objectIds.Length; i++) spendReservation.Reserve(ItemIdOf(objectIds[i]), counts[i]);
+            return true;
+        }
+
+        public void ReleaseObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts)
+        {
+            if (objectSystem == null) return;
+            for (int i = 0; i < objectIds.Length; i++) spendReservation.Release(ItemIdOf(objectIds[i]), counts[i]);
+        }
+
+        private string ItemIdOf(int objectId) => objectSystem.GetInfo(objectId)?.InventoryItemInfo?.id;
+
+        private void OnDepositResult(AEntity entity, DepositResultEvent e)
+        {
+            ReadOnlySpan<int> ids = stackalloc int[] { e.ObjectId };
+            ReadOnlySpan<int> one = stackalloc int[] { 1 };
+            ReleaseObjects(ids, one);
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.DepositUnits(e.Result));
+        }
+
+        private void OnBlueprintResult(AEntity entity, PlaceBlueprintResultEvent e)
+        {
+            BlueprintInfo blueprint = objectSystem.infoRegistry.GetBlueprint(e.BlueprintId);
+            if (blueprint == null) return;
+
+            Span<int> ids = stackalloc int[BlueprintInfo.CellCap];
+            Span<int> counts = stackalloc int[BlueprintInfo.CellCap];
+            int kinds = blueprint.Tally(blueprint.CellCount, ids, counts);
+            ReleaseObjects(ids[..kinds], counts[..kinds]);
+
+            kinds = blueprint.Tally(e.Placed, ids, counts);
+            for (int i = 0; i < kinds; i++)
+                InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(ids[i]), counts[i]);
+        }
+
         private void OnInventoryStateChanged(object sender)
         {
             if (player == null) return;
@@ -309,6 +416,7 @@ namespace TheRavine.Inventory
 
         private void LateUpdate()
         {
+            coldHint?.Tick(player, Time.unscaledTimeAsDouble);
             if (!layoutDirty || player == null || !player.IsRemoteOwner || !player.ProfileInventoryReady ||
                 Time.unscaledTimeAsDouble < nextLayoutSend) return;
             if (player.IsInventoryLayoutAcknowledged(layoutSequence)) { layoutDirty = false; return; }
@@ -345,6 +453,7 @@ namespace TheRavine.Inventory
                 feedback?.Refused(e.Position, WorldEditFeedback.PickUpRefusal);
                 return;
             }
+            PlayEditSound(SFXType.PickupItem, e.Position);
 
             ObjectInfo data = objectSystem.GetInfo(e.PrefabId);
             if (data == null || data.InventoryItemInfo == null) return;
@@ -395,6 +504,13 @@ namespace TheRavine.Inventory
             }
         }
 
+        public bool TryGrant(IInventoryItemInfo info, int amount)
+        {
+            if (info is not InventoryItemInfo concrete || infoManager == null || eventDrivenInventoryProxy == null) return false;
+            IInventoryItem item = infoManager.GetInventoryItemByInfo(concrete, amount);
+            return item != null && eventDrivenInventoryProxy.TryToAdd(this, item);
+        }
+
         public SerializableInventorySlot[] DrainAll()
         {
             if (tester == null) return Array.Empty<SerializableInventorySlot>();
@@ -410,10 +526,16 @@ namespace TheRavine.Inventory
             UnbindPlayer();
             feedback?.Dispose();
             feedback = null;
+            damageFlash?.Dispose();
+            damageFlash = null;
+            hudMessage?.Dispose();
+            hudMessage = null;
+            coldHint = null;
 
             ServiceLocator.Services.Unregister<IPlacementSource>(this);
             ServiceLocator.Services.Unregister<IInventoryLayoutRules>(this);
             ServiceLocator.Services.Unregister<IInventoryDrain>(this);
+            ServiceLocator.Services.Unregister<IInventoryGrant>(this);
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce -= OnInventoryStateChanged;
             eventDrivenInventoryProxy.Dispose();
 

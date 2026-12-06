@@ -32,6 +32,7 @@ public class ObjectInfo : ScriptableObject
     [SerializeField] private ObjectInfo evolutionStep;
 
     [SerializeField] private Vector2Int[] additionalOccupiedCells;
+    [SerializeField] private bool buildGrid;
     [SerializeField] private PlacementKind placementKind;
     [ConditionalField(nameof(behaviourType), BehaviourType.NAL)]
     [SerializeField] private SpreadPattern onDeathPattern;
@@ -60,6 +61,9 @@ public class ObjectInfo : ScriptableObject
     [Header("Fire")]
     [SerializeField] private bool objectCanBurn;
 
+    [Header("Held")]
+    [SerializeField] private bool emitsWhenHeld;
+
     public ushort Id => id;
     public ushort DefaultAmount => defaultAmount;
     public ushort InitialPoolSize => initialPoolSize;
@@ -72,6 +76,7 @@ public class ObjectInfo : ScriptableObject
     public GameObject ObjectPrefab => objectPrefab;
     public ObjectInfo EvolutionStep => evolutionStep;
     public Vector2Int[] AdditionalOccupiedCells => additionalOccupiedCells;
+    public bool BuildGrid => buildGrid;
     public PlacementKind PlacementKind => placementKind;
     public SpreadPattern OnDeathPattern => onDeathPattern;
     public SpreadPattern OnPickUpPattern => onPickUpPattern;
@@ -83,6 +88,7 @@ public class ObjectInfo : ScriptableObject
     public float DecaySeconds => decaySeconds;
     public CollisionKind CollisionKind => collisionKind;
     public bool ObjectCanBurn => objectCanBurn;
+    public bool EmitsWhenHeld => emitsWhenHeld;
 
     public CollisionShape BakeCollision(float buildStep, float levelHeight)
     {
@@ -114,6 +120,10 @@ public class ObjectInfo : ScriptableObject
     }
 
     public void EditorAssignCanBurn(bool value) => objectCanBurn = value;
+
+    public void EditorAssignEmitsWhenHeld(bool value) => emitsWhenHeld = value;
+
+    public void EditorAssignBuildGrid(bool value) => buildGrid = value;
 #endif
 }
 

@@ -10,6 +10,9 @@ public static class ColonyMarks
             ColonyChannel.Territory, r.TerritoryMark * dt);
     }
 
+    public static void Food(NestState nest, float2 foodPos, float dt, in SimulationRules.RulesFrame r)
+        => nest?.Mark(ColonyChannel.Food, foodPos, r.NestFoodMark * dt);
+
     public static void Sickness(NestState nest, float2 p, float dt, in SimulationRules.RulesFrame r)
         => nest?.Mark(ColonyChannel.Sickness, p, r.SickMark * dt);
 

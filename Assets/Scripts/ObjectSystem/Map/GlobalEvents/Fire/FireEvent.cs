@@ -27,8 +27,8 @@ namespace TheRavine.Generator
 
     public sealed class FireEvent : IMapEvent, IRandomTickHandler
     {
-        private const float InvScale = 1f / MapGenerator.scale;
-        private const float HalfCell = MapGenerator.scale * 0.5f;
+        private const float InvTerrainScale = 1f / MapGenerator.TerrainScale;
+        private const float HalfCell = MapGenerator.TerrainScale * 0.5f;
 
         private readonly GlobalMapEvents _events;
         private readonly MapGenerator _map;
@@ -79,7 +79,7 @@ namespace TheRavine.Generator
                 _sizeById[id] = FireMath.Size(in shape, rules);
             }
 
-            _heatReach = (int)math.ceil(FireMath.HeatRadius(math.max(rules.maxSize, rules.minSize), rules) * InvScale);
+            _heatReach = (int)math.ceil(FireMath.HeatRadius(math.max(rules.maxSize, rules.minSize), rules) * InvTerrainScale);
             _heatBounds = EmptyBounds;
 
             int burning = math.max(rules.maxBurning, 16);
@@ -105,9 +105,9 @@ namespace TheRavine.Generator
             float season = FireMath.SeasonFactor(_events.SeasonValue(now), _events.IsWinter(now), _rules.seasonBias);
             if (season <= 0f) return;
 
-            int worldX = ((Position2Int.GetX(e.Chunk) << MapGenerator.RowShift) + (e.Cell & MapGenerator.RowMask)) << MapGenerator.CellShift;
-            int worldZ = ((Position2Int.GetY(e.Chunk) << MapGenerator.RowShift) + (e.Cell >> MapGenerator.RowShift)) << MapGenerator.CellShift;
-            long cell = Position2Int.Pack(worldX >> MapGenerator.CellShift, worldZ >> MapGenerator.CellShift);
+            int worldX = ((Position2Int.GetX(e.Chunk) << MapGenerator.TerrainRowShift) + (e.Cell & MapGenerator.TerrainRowMask)) << MapGenerator.TerrainShift;
+            int worldZ = ((Position2Int.GetY(e.Chunk) << MapGenerator.TerrainRowShift) + (e.Cell >> MapGenerator.TerrainRowShift)) << MapGenerator.TerrainShift;
+            long cell = Position2Int.Pack(worldX >> MapGenerator.TerrainShift, worldZ >> MapGenerator.TerrainShift);
             if (_burning.ContainsKey(cell)) return;
             float dry = _events.Weather != null ? 1f - _events.Weather.WetnessAt(CellCenter(cell)) : 1f;
             if (RavineRandom.RangeFloat() >= _rules.ignitionChance * season * dry) return;
@@ -144,7 +144,7 @@ namespace TheRavine.Generator
             primary = cell;
             size = 0f;
 
-            long packed = Position2Int.Pack(Position2Int.GetX(cell) << MapGenerator.CellShift, Position2Int.GetY(cell) << MapGenerator.CellShift);
+            long packed = Position2Int.Pack(Position2Int.GetX(cell) << MapGenerator.TerrainShift, Position2Int.GetY(cell) << MapGenerator.TerrainShift);
             if (_map.Commands.HasPendingRemove(packed) || !_map.TryGetObject(packed, out ObjectInstInfo inst)) return false;
 
             size = SizeOf(inst.PrefabID);
@@ -188,8 +188,8 @@ namespace TheRavine.Generator
                 if (!_burning.TryGetValue(cell, out FireCell fire)) continue;
 
                 long packed = Position2Int.Pack(
-                    Position2Int.GetX(cell) << MapGenerator.CellShift,
-                    Position2Int.GetY(cell) << MapGenerator.CellShift);
+                    Position2Int.GetX(cell) << MapGenerator.TerrainShift,
+                    Position2Int.GetY(cell) << MapGenerator.TerrainShift);
 
                 if (commands.HasPendingRemove(packed)
                     || !_map.TryGetObject(packed, out ObjectInstInfo inst)
@@ -254,7 +254,7 @@ namespace TheRavine.Generator
         }
 
         private static long ChunkOf(long cell) =>
-            Position2Int.Pack(Position2Int.GetX(cell) >> MapGenerator.RowShift, Position2Int.GetY(cell) >> MapGenerator.RowShift);
+            Position2Int.Pack(Position2Int.GetX(cell) >> MapGenerator.TerrainRowShift, Position2Int.GetY(cell) >> MapGenerator.TerrainRowShift);
 
         private void MarkChanged(long cell)
         {
@@ -307,7 +307,7 @@ namespace TheRavine.Generator
         public bool ApplyChunkSnapshot(long chunk, ulong revision, FireSnapshotCell[] cells, int count)
         {
             if (_disposed || cells == null || count < 0 || count > cells.Length ||
-                count > ChunkData.TotalCells) return false;
+                count > ChunkData.TerrainCells) return false;
             if (_receivedRevisions.TryGetValue(chunk, out ulong previous) && revision <= previous) return false;
 
             _snapshotCells.Clear();
@@ -411,8 +411,8 @@ namespace TheRavine.Generator
             float4 b = _heatBounds;
             if (p.x < b.x || p.y < b.y || p.x > b.z || p.y > b.w) return 0f;
 
-            int cx = (int)math.floor(p.x * InvScale);
-            int cz = (int)math.floor(p.y * InvScale);
+            int cx = (int)math.floor(p.x * InvTerrainScale);
+            int cz = (int)math.floor(p.y * InvTerrainScale);
             float best = 0f;
 
             for (int dz = -_heatReach; dz <= _heatReach; dz++)
@@ -451,9 +451,9 @@ namespace TheRavine.Generator
             distance = -1f;
             if (radiusCells <= 0 || cells.Length == 0) return false;
 
-            int cx = (int)math.floor(p.x * InvScale);
-            int cz = (int)math.floor(p.y * InvScale);
-            float limit = radiusCells * MapGenerator.scale;
+            int cx = (int)math.floor(p.x * InvTerrainScale);
+            int cz = (int)math.floor(p.y * InvTerrainScale);
+            float limit = radiusCells * MapGenerator.TerrainScale;
             float best  = limit * limit;
             bool found  = false;
             int bestX = 0, bestZ = 0;
@@ -487,9 +487,9 @@ namespace TheRavine.Generator
             distance = -1f;
             if (radiusCells <= 0 || burning.IsEmpty) return false;
 
-            int cx = (int)math.floor(p.x * InvScale);
-            int cz = (int)math.floor(p.y * InvScale);
-            float limit = radiusCells * MapGenerator.scale;
+            int cx = (int)math.floor(p.x * InvTerrainScale);
+            int cz = (int)math.floor(p.y * InvTerrainScale);
+            float limit = radiusCells * MapGenerator.TerrainScale;
             float best  = limit * limit;
             bool found  = false;
 
@@ -512,11 +512,11 @@ namespace TheRavine.Generator
         }
 
         public static long CellOf(float wx, float wz)
-            => Position2Int.Pack((int)math.floor(wx * InvScale), (int)math.floor(wz * InvScale));
+            => Position2Int.Pack((int)math.floor(wx * InvTerrainScale), (int)math.floor(wz * InvTerrainScale));
 
         public static float2 CellCenter(long cell)
-            => new(Position2Int.GetX(cell) * MapGenerator.scale + HalfCell,
-                   Position2Int.GetY(cell) * MapGenerator.scale + HalfCell);
+            => new(Position2Int.GetX(cell) * MapGenerator.TerrainScale + HalfCell,
+                   Position2Int.GetY(cell) * MapGenerator.TerrainScale + HalfCell);
 
         public void Render(Camera camera) => _view?.Render(camera);
 

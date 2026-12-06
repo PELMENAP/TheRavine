@@ -21,6 +21,23 @@ public partial class EntityModel
         _trailCount = 0;
     }
 
+    public bool PostTask()
+    {
+        var colony = Colony;
+        if (colony == null || colony.IsWild) return false;
+        ref readonly var r = ref SimulationRules.Frame;
+        float2 at = Position2D;
+        var kind = ColonyTaskBoard.NeedKindAt(colony, _warmth, at, in r);
+        return ColonyTaskBoard.TryPost(colony, kind, at, _warmth, ref _nextTaskPost, SimulationClock.TimeD, in r);
+    }
+
+    public float CompleteTask(TaskKind kind)
+    {
+        var colony = Colony;
+        if (colony == null || colony.IsWild) return 0f;
+        return colony.Tasks.Complete(kind, Position2D, SimulationClock.TimeD, in SimulationRules.Frame);
+    }
+
     public void ShareMemoryWithColony()
     {
         var colony = Colony;

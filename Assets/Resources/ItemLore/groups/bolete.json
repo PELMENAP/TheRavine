@@ -50,6 +50,52 @@
         "What waits in the shadow beneath the cap of this thing?",
         "Would the underside of this thing hold a drop of rain?"
       ]
+    },
+    {
+      "id": "edible",
+      "kind": "danger",
+      "salience": 3,
+      "known": [
+        "harmless to eat in every kind, the pores beneath the cap being the sign",
+        "no kind with a spongy underside has ever sickened a belly",
+        "a sponge under the cap marks the safe sort, fit for any hungry beast"
+      ],
+      "partial": [
+        "the safe sort",
+        "nothing to fear in the belly",
+        "taken without worry",
+        "harmless, as a rule"
+      ],
+      "rumor": [
+        "trusted by every nest without a test",
+        "passed to the young before any other food",
+        "kept apart from the gilled kinds in every pouch",
+        "said to be a hatchling's earliest food"
+      ],
+      "wrong": [
+        {
+          "text": "poison hides in the pores and must be wiped out before eating",
+          "confusedWith": ""
+        },
+        {
+          "text": "safe only for the paw that spotted the cap before any other",
+          "confusedWith": ""
+        },
+        {
+          "text": "deadly on the days the Pulse stumbles",
+          "confusedWith": ""
+        },
+        {
+          "text": "bait laid by the Reaper to fatten the careless",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Would the flesh of this thing bruise under a claw?",
+        "How does this thing smell when snapped apart?",
+        "Is the underside of this thing wet or dry to a paw?",
+        "What colour would this thing turn when cut?"
+      ]
     }
   ]
 }

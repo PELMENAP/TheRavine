@@ -33,7 +33,7 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 | Agent commands | `Assets/Scripts/EntitySystem/AI/Entity/Commands/` | The tick method of every command; `EntityCommandRunner` |
 | Plans | `Assets/Scripts/EntitySystem/AI/Plans/PlanRunner.cs` | `Tick`, `Advance`, `ResolveDestination` |
 | Vectorisation | `Assets/Scripts/EntitySystem/AI/InputVectorizer.cs` | whole file |
-| Metabolism | `Assets/Scripts/EntitySystem/AI/Entity/CreatureCore.cs` | `Metabolize`, `StepVirology`, `ReadVitals`, `StepResidence`, `AcceptsMate`, `CheckAgeDeath` |
+| Metabolism | `Assets/Scripts/EntitySystem/AI/Entity/CreatureCore.cs` | `Metabolize`, `StepWarmth`, `AtNest`, `Sheltered`, `StepVirology`, `ReadVitals`, `StepResidence`, `CheckAgeDeath` |
 | Knowledge | `Assets/Scripts/EntitySystem/AI/Knowledge/KnowledgeSystem.cs`, `KnowledgeMath.cs` | `Observe`, `Search`, `Teach`, `Evaluate`; `EntityModel.StepKnowledge` |
 | Virology | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`, `Assets/Scripts/EntitySystem/Virology/Ribosome.cs` | `VirologyComponent.Step`, `Ribosome.Step`, `Relax` |
 | Infection | `Assets/Scripts/EntitySystem/Virology/InfectionService.cs`, `VirologyEvents.cs` | `ProcessSpread` and the `TryTransmit` family; `VirologyEvents.Note*` (integer increments) |
@@ -68,8 +68,8 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 | Skill sweep | `Assets/Scripts/EntitySystem/AI/Skills/SkillDecayJob.cs` | `SkillDecayJob`, `SkillGraphStore.ScheduleDecay`; marker `EntityManager.SkillDecaySweep` |
 | Skill solver | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphSolver.cs` | `Step`, once per `SkillSolverInterval` per colony, scratch buffers only; marker `SkillGraphSolver.Step` |
 | Colony fields | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | `Mark`, `MarkPair`, `FieldAt`, `SampleDirection`, decay and shift jobs |
-| Points of interest | `Assets/Scripts/EntitySystem/AI/Colony/ColonyPoiBoard.cs` | `Offer`, `TryPickBest` |
-| Speech | `Assets/Scripts/EntitySystem/AI/Speech/SpeechBus.cs`, `ColonySpeechTables.cs` | `Emit`, `TryStartCooldown`, `InboxAt`, `Flush`, `ApplyArm`, `SpeechDeliverJob`; `RecordEmission` |
+| POI, tasks | `Assets/Scripts/EntitySystem/AI/Colony/ColonyPoiBoard.cs`, `ColonyTaskBoard.cs` | `Offer`, `TryPickBest`; `TryPost`, `TryPickNearest`, `Complete`; `EntityModel.ComputeTask` |
+| Speech | `Assets/Scripts/EntitySystem/AI/Speech/SpeechBus.cs`, `ColonySpeechTables.cs` | `Emit`, `TryStartCooldown`, `InboxAt`, `Flush`, `ApplyArm`, `SpeechDeliverJob`, `RecordListen` |
 | Behaviour logs | `Assets/Scripts/EntitySystem/AI/Debug/BehaviourDescriptorLog.cs`, `BehaviourMotifLog.cs` | `Note*`, `NoteAction` (null-checked, off by default) |
 | Colony stats | `Assets/Scripts/EntitySystem/AI/Colony/ColonyStats.cs` | `RecordHabit` |
 | Gradient conflict | `Assets/Scripts/EntitySystem/AI/SharedAI/GradientConflict.cs` | `DelayedPerceptron.AccumulateGroupConflict` only in a conflict cycle |
@@ -129,7 +129,7 @@ Allocation tests: `CellTests.SchedulingTheChunkTickAllocatesNothing`, `CellViewT
 `FarObjectRenderer`, `GrassSystem`, `EndlessTerrain`, `EndlessLiquids`, `RavineBackdrop`: per-frame `Tick` and `Render`. Shader properties by cached id only.
 `GrassSystem.Update` also runs `ApplySector` and `BuildFar` (at most `lodBlocksPerFrame` far blocks per frame) and `DispatchNear` when the camera moved:
 cached ids, no allocation, one draw per built block.
-`GrassTrampleField.Stamp` and `StampCreature`, `EntityManager.StampAgents`, `SoilShaderFeed.Publish`: no allocation; tests `GrassTrampleFieldTests`, `SoilShaderFeedTests`.
+`StampCreature`, `EntityManager.StampAgents` and `TreadAgents`, `ChunkFoodIndex.Tread`, `SoilShaderFeed.Publish`: no allocation; tests `GrassTrampleFieldTests`, `SoilGroundTests`.
 
 ## Replication
 

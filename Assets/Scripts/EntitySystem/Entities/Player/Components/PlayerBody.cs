@@ -1,3 +1,4 @@
+using System;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -15,6 +16,8 @@ namespace TheRavine.EntityControl
         private EntityTuning baseTuning;
         private NestResidence residence;
         private double courtUntil;
+        private double nextTaskPost;
+        private Action<byte> birthReport;
         private Vector3 position;
 
         public FitnessComponent Fitness { get; private set; } = new();
@@ -39,7 +42,11 @@ namespace TheRavine.EntityControl
         public StatsComponent Stats => stats;
         public VirologyComponent Virology => virology;
         public ulong LineageId => virology != null ? virology.EndogenousLineage : 0UL;
+        public bool AtNest { get; private set; }
         public bool IsCourting => SimulationClock.TimeD < courtUntil;
+        public float ResidenceSeconds => residence.Seconds;
+        public bool IsDead => mortality != null && mortality.IsDead;
+        public bool HasVitals => stats != null && !stats.IsDisposed;
 
         public float SelectionFitness
             => CreatureCore.SelectionFitness(Fitness.Evaluate(TimeAlive), Colony != null && !Colony.IsWild ? Colony.Score : 0f,
@@ -61,11 +68,17 @@ namespace TheRavine.EntityControl
             MaxAge = CreatureCore.MaxAge(in genes, rules.BaseMaxAge);
             Senescence = CreatureCore.Senescence(AgeFraction, SimulationRules.Frame);
             residence.Reset();
+            AtNest = false;
             courtUntil = 0d;
+            nextTaskPost = 0d;
             Fitness = new FitnessComponent();
         }
 
         public void BindSkills(PlayerSkillGraph graph) => skillGraph = graph;
+
+        public void BindBirthReport(Action<byte> report) => birthReport = report;
+
+        public void ReportBirth(byte outcome) => birthReport?.Invoke(outcome);
 
         public void BindTuning(in EntityTuning tuning) => baseTuning = tuning;
 
@@ -83,7 +96,14 @@ namespace TheRavine.EntityControl
         public void SetColony(ColonyState colony)
         {
             Colony = colony;
+            AtNest = false;
             residence.Reset();
+        }
+
+        public bool StepAtNest(float2 p, in SimulationRules.RulesFrame r)
+        {
+            AtNest = Colony != null && !Colony.IsWild && CreatureCore.AtNest(Colony.Nest, p, AtNest, in r);
+            return AtNest;
         }
 
         public void RecordStored(float amount) => StoredTotal += math.max(0f, amount);
@@ -103,6 +123,9 @@ namespace TheRavine.EntityControl
         public float EatYield(FoodKind kind, in SimulationRules.RulesFrame r)
             => CreatureCore.EatYield(in genes, kind, Senescence, in r);
 
+        public bool TryPostTask(TaskKind kind, float2 position, WarmthField field, double now, in SimulationRules.RulesFrame r)
+            => IsAvailable && ColonyTaskBoard.TryPost(Colony, kind, position, field, ref nextTaskPost, now, in r);
+
         public void NoteCourt(double now, in SimulationRules.RulesFrame r) => courtUntil = now + r.CourtHoldSeconds;
 
         public void ClearCourt() => courtUntil = 0d;
@@ -116,6 +139,18 @@ namespace TheRavine.EntityControl
         public void MarkPresence(float2 p, float dt, in SimulationRules.RulesFrame r)
         {
             if (Colony != null && !Colony.IsWild) ColonyMarks.Presence(Colony.Nest, p, dt, false, in r);
+        }
+
+        public void MarkFood(ChunkFoodIndex foodIndex, float2 p, float dt, in SimulationRules.RulesFrame r)
+        {
+            if (foodIndex == null || Colony == null || Colony.IsWild) return;
+            if (!foodIndex.TryFindNearestFood(p.x, p.y, DetectionRadius, out long cell, out _, Colony.ColonyId)) return;
+            MarkFoodAt(ChunkFoodIndex.CellCenter(cell), dt, in r);
+        }
+
+        public void MarkFoodAt(float2 foodPos, float dt, in SimulationRules.RulesFrame r)
+        {
+            if (Colony != null && !Colony.IsWild) ColonyMarks.Food(Colony.Nest, foodPos, dt, in r);
         }
 
         public void MarkSickness(float2 p, float dt, in SimulationRules.RulesFrame r)

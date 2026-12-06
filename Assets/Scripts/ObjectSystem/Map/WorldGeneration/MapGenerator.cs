@@ -26,26 +26,37 @@ namespace TheRavine.Generator
         [SerializeField] private ChunkGenerationSettings plateauSettings;
         private ChunkGenerationSettings activeSettings;
 
-        public const int mapChunkSize = 64, chunkScale = 1, scale = 2;
-        public const int chunkSize = scale * mapChunkSize;
-        public const int generationSize = scale * mapChunkSize * (1 + 2 * chunkScale);
+        public const int TerrainSide = 64, chunkScale = 1, TerrainScale = 2;
+        public const int chunkSize = TerrainScale * TerrainSide;
+        public const int generationSize = TerrainScale * TerrainSide * (1 + 2 * chunkScale);
         public const float maxTerrainHeight = 100f;
 
-        public const int CellShift = 1;
-        public const int RowShift = 6;
-        public const int ChunkShift = CellShift + RowShift;
-        public const int RowMask = mapChunkSize - 1;
+        public const int TerrainShift = 1;
+        public const int TerrainRowShift = 6;
+        public const int ChunkShift = TerrainShift + TerrainRowShift;
+        public const int TerrainRowMask = TerrainSide - 1;
         public const int WindowSide = 2 * chunkScale + 1;
-        public const float InvScale = 1f / scale;
+        public const float InvTerrainScale = 1f / TerrainScale;
         public const float InvChunkSize = 1f / chunkSize;
 
-        private const int ShiftCheck = 1 / ((1 << CellShift) == scale && (1 << RowShift) == mapChunkSize && (1 << ChunkShift) == chunkSize ? 1 : 0);
+        public const int BuildScale = 1;
+        public const int BuildSub = TerrainScale / BuildScale;
+        public const int BuildSide = TerrainSide * BuildSub;
+        public const int BuildShift = 0;
+        public const int BuildSubShift = 1;
+        public const int BuildRowShift = TerrainRowShift + BuildSubShift;
+        public const int BuildRowMask = BuildSide - 1;
+        public const int BuildCells = BuildSide * BuildSide;
+        public const int BuildPerTerrain = BuildSub * BuildSub;
+        public const float InvBuildScale = 1f / BuildScale;
+
+        private const int ShiftCheck = 1 / ((1 << TerrainShift) == TerrainScale && (1 << TerrainRowShift) == TerrainSide && (1 << ChunkShift) == chunkSize ? 1 : 0);
+        private const int BuildShiftCheck = 1 / ((1 << BuildShift) == BuildScale && (1 << BuildSubShift) == BuildSub && (1 << BuildRowShift) == BuildSide && BuildScale * BuildSide == chunkSize && BuildSub * BuildScale == TerrainScale ? 1 : 0);
 
         private LongDictionary<ChunkData> mapData = new();
         private readonly Stack<ChunkData> chunkPool = new(64);
         private long[] evictBuffer = new long[256];
-        private long[] dirtyKeys = new long[16];
-        private int dirtyCount;
+        private ChunkData dirtyHead, dirtyTail;
 
         private long sampleKey = long.MinValue;
         private ChunkData sampleChunk;
@@ -186,7 +197,7 @@ namespace TheRavine.Generator
 
             Commands = new WorldCommandBuffer(256);
             Collision?.Dispose();
-            Collision = new CollisionTable(objectSystem != null ? objectSystem.infoRegistry : null, Settings.buildStep, Settings.levelHeight);
+            Collision = new CollisionTable(objectSystem != null ? objectSystem.infoRegistry : null, BuildScale, Settings.levelHeight);
             chunkRequests = new long[chunkRequestCapacity];
             chunkRequestCount = 0;
 
@@ -459,6 +470,7 @@ namespace TheRavine.Generator
             UnloadStamp++;
             foreach (var cd in mapData) cd.Value.Dispose();
             mapData.Clear();
+            dirtyHead = dirtyTail = null;
 
             while (chunkPool.Count > 0)
                 chunkPool.Pop().Dispose();

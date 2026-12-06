@@ -5,9 +5,8 @@ using TheRavine.SFX.AmbientSounds;
 
 public enum AmbientType
 {
-    Nature_Day,
-    Nature_Night,
-    Radio,
+    Braaams = 0,
+    Radio = 2,
     Wind,
     Rain,
     Cave,

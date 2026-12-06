@@ -28,7 +28,8 @@ public partial class EntityManager : MonoBehaviour
     [Header("Colonies")]
     [SerializeField] private Transform[] colonyOrigins;
     [SerializeField] private ExperimentScenario scenario;
-    private readonly FoodZone[] _foodZones = new FoodZone[ExperimentScenario.MaxColonies];
+    private Vector3 _scenarioOrigin;
+    private readonly FoodZone[] _foodZones = new FoodZone[ExperimentScenario.MaxFoodZones];
 
     [Header("Food")]
     [SerializeField] private int maxFood = 100;
@@ -116,6 +117,8 @@ public partial class EntityManager : MonoBehaviour
     public EntitySpatialGrid Grid => _grid;
 
     public int MaxPopulation => maxPopulation;
+    public int AgentCount => _entities.Count;
+    public int PuppetCount => _puppets != null ? _puppets.Count : 0;
     public event Action<EntityModel> OnEntitySpawned;
     public event Action<EntityModel> OnEntityDied;
 
@@ -245,7 +248,7 @@ public partial class EntityManager : MonoBehaviour
             }
             if (SimulationRules.Active.SimulationLogEnabled && now >= _nextSimulationLogTime)
             {
-                _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Active.SystemFlagsLabel(), scenario, _anomalies);
+                _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Active.SystemFlagsLabel(), scenario, _anomalies, _scenarioOrigin);
                 _simulationLog.Sample(now, _colonies, _entities.Count, _ledger, _evolution, _speech, _descriptors, _entities, maxPopulation, _motifs, _canvas, _food?.Biosphere, FoodIndex);
                 _nextSimulationLogTime = now + SimulationRules.Active.SimulationLogIntervalSeconds;
             }
@@ -264,6 +267,7 @@ public partial class EntityManager : MonoBehaviour
         _planner.Flush();
         _motion.Step();
         StampAgents(SimulationClock.DeltaTime);
+        TreadAgents(SimulationClock.DeltaTime);
         TickSnapshots();
     }
 
@@ -307,6 +311,23 @@ public partial class EntityManager : MonoBehaviour
         }
     }
 
+    private void TreadAgents(float dt)
+    {
+        int count = _entities.Count;
+        var food = FoodIndex;
+        if (food == null || dt <= 0f || count == 0) return;
+
+        NativeArray<float3> positions = _motion.Positions;
+        if (!positions.IsCreated) return;
+
+        for (int i = 0; i < count; i++)
+        {
+            var e = _entities[i];
+            if (e == null || e.IsDisposed || e.IsDeathPending) continue;
+            e.GroundSpeedMul = food.Tread(positions[i].xz, _motion.VelocityBySlot(i), e.Stats.MaxEnergy, dt);
+        }
+    }
+
     private void ApplyFireHeat()
     {
         FireEvent fire = _fire;
@@ -317,7 +338,7 @@ public partial class EntityManager : MonoBehaviour
         float step = fire.LastStep;
         float4 bounds = fire.HeatBounds;
         int senseCells = SimulationRules.Frame.FireSenseRadius;
-        float sense = senseCells * MapGenerator.scale;
+        float sense = senseCells * MapGenerator.TerrainScale;
         float4 reach = new float4(bounds.x - sense, bounds.y - sense, bounds.z + sense, bounds.w + sense);
         for (int i = 0; i < _entities.Count; i++)
         {
@@ -362,7 +383,7 @@ public partial class EntityManager : MonoBehaviour
         _weatherStepSeen = weather.StepIndex;
         if (weather.StepGroundStrikes == 0) return;
 
-        float sense = SimulationRules.Frame.FireSenseRadius * MapGenerator.scale;
+        float sense = SimulationRules.Frame.FireSenseRadius * MapGenerator.TerrainScale;
         float4 bounds = weather.StrikeBounds;
         float4 reach = new float4(bounds.x - sense, bounds.y - sense, bounds.z + sense, bounds.w + sense);
         for (int i = 0; i < _entities.Count; i++)
@@ -628,7 +649,8 @@ public partial class EntityManager : MonoBehaviour
     private void ApplyScenarioFood(ChunkFoodIndex foodIndex)
     {
         if (foodIndex == null) return;
-        int count = scenario != null ? scenario.BuildZones(transform.position, _foodZones) : 0;
+        _scenarioOrigin = transform.position;
+        int count = scenario != null ? scenario.BuildZones(_scenarioOrigin, _foodZones) : 0;
         foodIndex.SetFoodZones(_foodZones, count);
     }
 

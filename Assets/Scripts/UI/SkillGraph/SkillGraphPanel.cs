@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -38,6 +39,8 @@ public sealed class SkillGraphPanel : MonoBehaviour
     private int _revision = int.MinValue;
     private int _version = int.MinValue;
     private int _checksum;
+
+    public static event Action Opened;
 
     public bool IsOpen { get; private set; }
 
@@ -100,6 +103,7 @@ public sealed class SkillGraphPanel : MonoBehaviour
             _input.DisableAll();
             _input.EnableUI();
         }
+        Opened?.Invoke();
         _revision = int.MinValue;
         Refresh();
         _refresh = _shell.schedule.Execute(Refresh).Every(RefreshMs);

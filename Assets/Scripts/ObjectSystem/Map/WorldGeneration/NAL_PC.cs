@@ -29,7 +29,7 @@ namespace TheRavine.Generator
         private const int GrowDecayChance = 25;
         private const int MaxSpawns = 4;
         private const double ReportIntervalSeconds = 10d;
-        private const int NeighbourRadiusCells = (MapGenerator.scale + (1 << MapGenerator.CellShift) - 1) >> MapGenerator.CellShift;
+        private const int NeighbourRadiusCells = (MapGenerator.TerrainScale + (1 << MapGenerator.TerrainShift) - 1) >> MapGenerator.TerrainShift;
 
         private readonly MapGenerator generator;
         private readonly ObjectInfoRegistry registry;
@@ -82,9 +82,9 @@ namespace TheRavine.Generator
             float perTick = RandomTickMath.CellsPerTick(tickRules.cellsPerChunkPerTick, ring, tickRules.farCellDivisor);
             if (perTick <= 0f) return;
 
-            float rate = RandomTickMath.SamplingRate(perTick, ChunkData.TotalCells);
+            float rate = RandomTickMath.SamplingRate(perTick, ChunkData.TerrainCells);
             float meanHit = RandomTickMath.MeanHitSeconds(
-                ChunkData.TotalCells, tickRules.cellsPerChunkPerTick, tickRules.tickSeconds, ring, tickRules.farCellDivisor);
+                ChunkData.TerrainCells, tickRules.cellsPerChunkPerTick, tickRules.tickSeconds, ring, tickRules.farCellDivisor);
             float evolveChance = RandomTickMath.GrowEvolveChance(deltaTicks, rate, tickRules.growAcceptChance);
             float growRemoveChance = RandomTickMath.GrowRemovalChance(deltaTicks, rate, tickRules.growAcceptChance, GrowDecayChance);
 
@@ -101,7 +101,10 @@ namespace TheRavine.Generator
                 bool decay = p.Kind == NalSpeciesParams.KindDecay;
                 if (!decay && p.Kind != (byte)BehaviourType.GROW) continue;
 
-                long packed = WorldCell(chunkKey, inst.PrimaryIdx, out _, out _);
+                int terrainIdx = MapGenerator.TerrainIdxOfBuild(inst.PrimaryIdx);
+                if (inst.PrimaryIdx != MapGenerator.BuildAnchorOf(terrainIdx)) continue;
+
+                long packed = WorldCell(chunkKey, terrainIdx, out _, out _);
                 if (commands.HasPendingRemove(packed)) continue;
 
                 Stats.CatchUpClosedFormObjects++;
@@ -130,8 +133,8 @@ namespace TheRavine.Generator
 
         private static long WorldCell(long chunk, int cell, out int worldX, out int worldZ)
         {
-            worldX = ((Position2Int.GetX(chunk) << MapGenerator.RowShift) + (cell & MapGenerator.RowMask)) << MapGenerator.CellShift;
-            worldZ = ((Position2Int.GetY(chunk) << MapGenerator.RowShift) + (cell >> MapGenerator.RowShift)) << MapGenerator.CellShift;
+            worldX = ((Position2Int.GetX(chunk) << MapGenerator.TerrainRowShift) + (cell & MapGenerator.TerrainRowMask)) << MapGenerator.TerrainShift;
+            worldZ = ((Position2Int.GetY(chunk) << MapGenerator.TerrainRowShift) + (cell >> MapGenerator.TerrainRowShift)) << MapGenerator.TerrainShift;
             return Position2Int.Pack(worldX, worldZ);
         }
 
@@ -149,7 +152,10 @@ namespace TheRavine.Generator
             }
             else if (p.Kind == (byte)BehaviourType.GROW)
             {
-                if (RavineRandom.RangeFloat() >= tickRules.growAcceptChance) return;
+                float accept = tickRules.growAcceptChance;
+                if (tickRules.compactionGrowthLoss > 0f && generator.TryGetChunk(e.Chunk, out ChunkData ground))
+                    accept *= 1f - tickRules.compactionGrowthLoss * ground.Compaction[SoilGrid.OfLocalCell(e.Cell & MapGenerator.TerrainRowMask, e.Cell >> MapGenerator.TerrainRowShift)];
+                if (RavineRandom.RangeFloat() >= accept) return;
             }
             else if (p.Kind != NalSpeciesParams.KindDecay) return;
 
@@ -194,7 +200,7 @@ namespace TheRavine.Generator
             if (p.Kind == NalSpeciesParams.KindDecay)
             {
                 float meanHit = RandomTickMath.MeanHitSeconds(
-                    ChunkData.TotalCells, tickRules.cellsPerChunkPerTick, tickRules.tickSeconds, e.Ring, tickRules.farCellDivisor);
+                    ChunkData.TerrainCells, tickRules.cellsPerChunkPerTick, tickRules.tickSeconds, e.Ring, tickRules.farCellDivisor);
                 if (RavineRandom.RangeFloat() < RandomTickMath.DecayChance(meanHit, p.DecaySeconds))
                 {
                     Stats.Decays++;
@@ -237,8 +243,8 @@ namespace TheRavine.Generator
 
         private bool HasNeighbour(Vector2Int pos)
         {
-            int cellX = pos.x >> MapGenerator.CellShift;
-            int cellZ = pos.y >> MapGenerator.CellShift;
+            int cellX = pos.x >> MapGenerator.TerrainShift;
+            int cellZ = pos.y >> MapGenerator.TerrainShift;
 
             for (int dx = -NeighbourRadiusCells; dx <= NeighbourRadiusCells; dx++)
             {
@@ -246,8 +252,8 @@ namespace TheRavine.Generator
                 {
                     if (dx == 0 && dz == 0) continue;
 
-                    long cell = Position2Int.Pack((cellX + dx) << MapGenerator.CellShift, (cellZ + dz) << MapGenerator.CellShift);
-                    if (generator.ContainsObject(cell) && !commands.HasPendingRemove(cell)) return true;
+                    long cell = Position2Int.Pack((cellX + dx) << MapGenerator.TerrainShift, (cellZ + dz) << MapGenerator.TerrainShift);
+                    if (generator.ContainsObjectInTerrainCell(cell) && !commands.HasPendingRemove(cell)) return true;
                 }
             }
 

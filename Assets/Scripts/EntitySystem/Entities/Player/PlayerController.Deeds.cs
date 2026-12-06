@@ -1,0 +1,114 @@
+using System;
+using UnityEngine;
+using Unity.Mathematics;
+using Unity.Netcode;
+
+using TheRavine.Base;
+using TheRavine.ObjectControl;
+
+namespace TheRavine.EntityControl
+{
+    public partial class PlayerController
+    {
+        private RateBudget depositBudget;
+        [SerializeField] private float depositRate = 2f, depositBurst = 4f;
+        private RateBudget markBudget;
+        [SerializeField] private float markRate = 1f, markBurst = 2f;
+
+        private bool TryConsumeDeposit()
+        {
+            if (depositBudget.TryConsume(Time.unscaledTimeAsDouble, depositRate, depositBurst)) return true;
+
+            refusedEdits++;
+            return false;
+        }
+
+        private bool TryConsumeMark()
+        {
+            if (markBudget.TryConsume(Time.unscaledTimeAsDouble, markRate, markBurst)) return true;
+
+            refusedEdits++;
+            return false;
+        }
+
+        public bool RequestMark(byte kind)
+        {
+            if (!IsSpawned || !IsOwner) return false;
+            MarkRequestServerRpc(kind);
+            return true;
+        }
+
+        public bool RequestDeposit(int objectId)
+        {
+            if (!IsSpawned || !IsOwner) return false;
+            ReadOnlySpan<int> ids = stackalloc int[] { objectId };
+            ReadOnlySpan<int> one = stackalloc int[] { 1 };
+            if (!ReserveStock(ids, one)) return false;
+            DepositFuelRequestServerRpc(objectId);
+            return true;
+        }
+
+        private static bool ReserveStock(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts) =>
+            !ServiceLocator.Services.TryGet(out IPlacementSource placement) || placement.TryReserveObjects(objectIds, counts);
+
+        private void QueueDeposit()
+        {
+            if (humanMind == null || !ServiceLocator.Services.TryGet(out IPlacementSource placement) || placement.ActivePlaceable == null) return;
+            humanMind.QueueAct(CreatureAct.Deposit, 0L, placement.ActivePlaceableObjectId);
+        }
+
+        [ServerRpc]
+        private void DepositFuelRequestServerRpc(int objectId)
+        {
+            FuelDepositResult result = FuelDepositResult.NotReady;
+            if ((uint)objectId <= ushort.MaxValue && ProfileAuthorityReady && TryConsumeDeposit())
+                result = TryDepositFuel(objectId);
+            DepositFuelResultClientRpc(objectId, (byte)result, OwnerTarget());
+        }
+
+        private FuelDepositResult TryDepositFuel(int objectId)
+        {
+            if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value) return FuelDepositResult.Dead;
+            if (!ServiceLocator.Services.TryGet(out ObjectSystem objects) || !ServiceLocator.Services.TryGet(out WarmthField warmth))
+                return FuelDepositResult.NotReady;
+            ServiceLocator.Services.TryGet(out EnergyLedger energy);
+
+            Vector3 self = transform.position;
+            FuelDepositResult result = PlayerFuelDeposit.Try(player.Body, new float2(self.x, self.z), objects.GetInfo(objectId),
+                UsesLedger ? ledger : null, warmth, energy, in SimulationRules.Frame, out _);
+            if (result == FuelDepositResult.Ok) skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
+            else refusedEdits++;
+            return result;
+        }
+
+        [ServerRpc]
+        private void MarkRequestServerRpc(byte kind)
+        {
+            bool ok = false;
+            if (ColonyTaskBoard.IsKind(kind) && ProfileAuthorityReady && TryConsumeMark()) ok = TryMarkTask((TaskKind)kind);
+            MarkResultClientRpc(kind, ok, OwnerTarget());
+        }
+
+        private bool TryMarkTask(TaskKind kind)
+        {
+            if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value) return false;
+            ServiceLocator.Services.TryGet(out WarmthField warmth);
+            Vector3 self = transform.position;
+            bool ok = player.Body != null && player.Body.TryPostTask(kind, new float2(self.x, self.z), warmth, SimulationClock.TimeD, in SimulationRules.Frame);
+            if (!ok) refusedEdits++;
+            return ok;
+        }
+
+        [ClientRpc]
+        private void MarkResultClientRpc(byte kind, bool ok, ClientRpcParams rpcParams = default)
+        {
+            entityEventBus?.Invoke(playerEntity, new MarkResultEvent { Kind = kind, Ok = ok });
+        }
+
+        [ClientRpc]
+        private void DepositFuelResultClientRpc(int objectId, byte result, ClientRpcParams rpcParams = default)
+        {
+            entityEventBus?.Invoke(playerEntity, new DepositResultEvent { ObjectId = objectId, Result = result });
+        }
+    }
+}

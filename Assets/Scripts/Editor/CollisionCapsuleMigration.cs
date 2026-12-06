@@ -51,7 +51,7 @@ public static class CollisionCapsuleMigration
 
     private static bool TryReadSteps(out float buildStep, out float levelHeight)
     {
-        buildStep = 0f;
+        buildStep = MapGenerator.BuildScale;
         levelHeight = 0f;
 
         MapGenerator[] generators = ItemPipelineValidator.LoadGenerators();
@@ -61,14 +61,13 @@ public static class CollisionCapsuleMigration
             return false;
         }
 
-        buildStep = generators[0].Settings.buildStep;
         levelHeight = generators[0].Settings.levelHeight;
 
         for (int i = 1; i < generators.Length; i++)
         {
             ChunkGenerationSettings other = generators[i].Settings;
-            if (other != null && (other.buildStep != buildStep || other.levelHeight != levelHeight))
-                Debug.LogWarning($"{Tag} {generators[i].name} has buildStep {other.buildStep} and levelHeight {other.levelHeight}, values of {generators[0].name} are used", generators[i]);
+            if (other != null && other.levelHeight != levelHeight)
+                Debug.LogWarning($"{Tag} {generators[i].name} has levelHeight {other.levelHeight}, value of {generators[0].name} are used", generators[i]);
         }
         return true;
     }

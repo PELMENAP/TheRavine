@@ -62,6 +62,9 @@ namespace TheRavine.Base
             this.logger = logger;
             this.actionMapController = actionMapController;
             SkillGraphLauncher.Ensure();
+            TheRavine.Overlay.F3Overlay.Ensure();
+            BodyReasonsLauncher.Ensure();
+            ControlHintsLauncher.Ensure();
             actionMapController.DisableAll();
             actionMapController.EnableUI();
             actionMapController.SwitchToGameplay();
@@ -83,6 +86,8 @@ namespace TheRavine.Base
                 new TeleportCommand(),
                 new SetValueCommand(),
                 new DebugCommand(),
+                new GiveCommand(),
+                new SpawnCommand(),
                 new ShowServiceLocatorCommand()
             );
 #endif

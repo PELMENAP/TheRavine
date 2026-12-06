@@ -14,6 +14,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float agentEditBurst = 2f;
     [SerializeField, FrameField] private int agentEditsPerFrame = 4;
     [SerializeField, FrameField] private float heldObjectSpeedMul = 0.6f;
+    [SerializeField, FrameField] private float heldFlameHeatPerSecond = 0.5f;
     [SerializeField, FrameField] private float dangerDirectionMinMass = 0.25f;
     [SerializeField] private int fireSenseRadius = 12;
     [SerializeField, FrameField] private float fireStress = 0.6f;
@@ -113,6 +114,11 @@ public sealed partial class SimulationRules
     [SerializeField] private float speechDecodeLossWeight = 0.2f;
     [SerializeField, FrameField] private bool speechMuteSampling;
     [SerializeField] private float speechMuteFraction = 0.05f;
+    [SerializeField] private int speechMeaningMinSamples = 8;
+    [SerializeField] private int speechMeaningWindow = 256;
+    [SerializeField] private float speechMeaningMinShare = 0.5f;
+    [SerializeField] private float speechMeaningMinLift = 1.5f;
+    [SerializeField] private float speechMeaningKeep = 0.8f;
     [SerializeField, FrameField] private float synergyWindow = 6f;
     [SerializeField, FrameField] private float warnWindow = 4f;
     [SerializeField, FrameField] private float warnDangerThreshold = 0.5f;
@@ -220,6 +226,11 @@ public sealed partial class SimulationRules
     public float SpeechDecodeLossWeight => speechDecodeLossWeight;
     public bool SpeechMuteSampling => speechMuteSampling;
     public float SpeechMuteFraction => speechMuteFraction;
+    public int SpeechMeaningMinSamples => speechMeaningMinSamples;
+    public int SpeechMeaningWindow => speechMeaningWindow;
+    public float SpeechMeaningMinShare => speechMeaningMinShare;
+    public float SpeechMeaningMinLift => speechMeaningMinLift;
+    public float SpeechMeaningKeep => speechMeaningKeep;
     public float SkipWeakHpFraction => skipWeakHpFraction;
     public int SkipCrowdCount => skipCrowdCount;
     public float CrowdRadius => crowdRadius;
@@ -235,6 +246,7 @@ public sealed partial class SimulationRules
     public float AgentEditBurst => agentEditBurst;
     public int AgentEditsPerFrame => agentEditsPerFrame;
     public float HeldObjectSpeedMul => heldObjectSpeedMul;
+    public float HeldFlameHeatPerSecond => heldFlameHeatPerSecond;
     public float DangerDirectionMinMass => dangerDirectionMinMass;
     public int FireSenseRadius => fireSenseRadius;
     public float FireStress => fireStress;

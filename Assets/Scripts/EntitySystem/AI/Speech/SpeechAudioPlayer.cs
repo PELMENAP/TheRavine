@@ -118,12 +118,8 @@ public sealed class SpeechAudioPlayer : MonoBehaviour
         int n = audible.Length;
         if (n == 0) return;
 
-        if (!TryGetListenerPosition(out Vector3 listener))
-        {
-            noListener = true;
-            return;
-        }
-        noListener = false;
+        noListener = !TryGetListenerPosition(out Vector3 listener);
+        if (noListener) return;
 
         if (!_grouped) TryAssignGroup();
 

@@ -43,7 +43,7 @@ namespace TheRavine.EntitySystem.Biosphere
     [BurstCompile(FloatMode = FloatMode.Fast)]
     public struct CellTickJob : IJob
     {
-        public const int ChunkSide  = TheRavine.Generator.MapGenerator.mapChunkSize;
+        public const int ChunkSide  = TheRavine.Generator.MapGenerator.TerrainSide;
         public const int ChunkShift = 6;
         public const int ChunkCells = ChunkSide * ChunkSide;
         private const int ChunkCheck = 1 / (ChunkSide == 1 << ChunkShift ? 1 : 0);

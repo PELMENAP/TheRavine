@@ -65,11 +65,11 @@ public readonly struct CorpseBite
 
 public sealed class ChunkFoodIndex
 {
-    private const int   Size       = MapGenerator.mapChunkSize;
+    private const int   Size       = MapGenerator.TerrainSide;
     private const int   ChunkShift = 6;
     private const int   ChunkMask  = Size - 1;
-    private const float InvScale   = 1f / MapGenerator.scale;
-    private const float HalfCell   = MapGenerator.scale * 0.5f;
+    private const float InvTerrainScale   = 1f / MapGenerator.TerrainScale;
+    private const float HalfCell   = MapGenerator.TerrainScale * 0.5f;
     private readonly MapGenerator _map;
     private readonly ObjectInfoRegistry _registry;
     private readonly ObjectInfo[] _foodByKind = new ObjectInfo[(int)FoodKind.Meat + 1];
@@ -137,6 +137,7 @@ public sealed class ChunkFoodIndex
         public float Fertility = -1f;
         public float Depletion;
         public float SoilEnergy;
+        public readonly float[] Humus = new float[SoilGrid.Cells];
         public double FoodEnergy;
         public float GrowthBudget;
         public float MaturityBudget;
@@ -153,6 +154,7 @@ public sealed class ChunkFoodIndex
             Fertility      = -1f;
             Depletion      = 0f;
             SoilEnergy     = 0f;
+            System.Array.Clear(Humus, 0, Humus.Length);
             FoodEnergy     = 0.0;
             GrowthBudget   = 0f;
             MaturityBudget = 0f;
@@ -196,11 +198,11 @@ public sealed class ChunkFoodIndex
     private bool _keysDirty = true;
 
     public static float2 CellCenter(long cell)
-        => new float2(Position2Int.GetX(cell) * MapGenerator.scale + HalfCell,
-                      Position2Int.GetY(cell) * MapGenerator.scale + HalfCell);
+        => new float2(Position2Int.GetX(cell) * MapGenerator.TerrainScale + HalfCell,
+                      Position2Int.GetY(cell) * MapGenerator.TerrainScale + HalfCell);
 
     public static long CellOf(float wx, float wz)
-        => Position2Int.Pack((int)math.floor(wx * InvScale), (int)math.floor(wz * InvScale));
+        => Position2Int.Pack((int)math.floor(wx * InvTerrainScale), (int)math.floor(wz * InvTerrainScale));
 
     public float ReturnToSoil(float wx, float wz, float amount)
     {
@@ -211,9 +213,30 @@ public sealed class ChunkFoodIndex
         var fc = Resolve(Position2Int.Pack(Position2Int.GetX(cell) >> ChunkShift, Position2Int.GetY(cell) >> ChunkShift), out _);
         if (fc == null) return 0f;
 
-        AddSoil(fc, stored);
+        AddSoilAt(fc, SoilGrid.OfWorld(wx, wz), stored);
         return stored;
     }
+
+    public float Tread(float2 position, float2 velocity, float maxEnergy, float dt)
+    {
+        if (_map == null) return 1f;
+        ref readonly var r = ref SimulationRules.Frame;
+        if (!_map.TryGetChunk(SoilGrid.ChunkOfWorld(position.x, position.y), out ChunkData cd) || cd == null) return 1f;
+
+        int sub = SoilGrid.OfWorld(position.x, position.y);
+        float body = math.clamp(math.sqrt(maxEnergy / r.CompactionBodyEnergy), 0.5f, 2.5f);
+        float walk = math.saturate(math.length(velocity) / r.CompactionReferenceSpeed);
+        cd.AddCompaction(sub, r.CompactionPerSecond * body * walk * dt);
+        return GroundSpeed(cd.Compaction[sub], in r);
+    }
+
+    public float GroundSpeedAt(float2 position)
+    {
+        if (_map == null || !_map.TryGetChunk(SoilGrid.ChunkOfWorld(position.x, position.y), out ChunkData cd) || cd == null) return 1f;
+        return GroundSpeed(cd.Compaction[SoilGrid.OfWorld(position.x, position.y)], in SimulationRules.Frame);
+    }
+
+    public static float GroundSpeed(float compaction, in SimulationRules.RulesFrame r) => math.lerp(1f, r.CompactionSpeedMul, compaction);
 
     public int CopyChunkKeys(ref long[] buffer)
     {
@@ -258,6 +281,7 @@ public sealed class ChunkFoodIndex
                 fc.Depletion = 0f;
                 _soilTotal -= fc.SoilEnergy;
                 fc.SoilEnergy = 0f;
+                System.Array.Clear(fc.Humus, 0, fc.Humus.Length);
             }
 
             System.Array.Copy(fc.Rows, fc.PrevRows, Size);
@@ -269,12 +293,15 @@ public sealed class ChunkFoodIndex
                 ObjectInstInfo info = cd.Objects[i];
                 if ((uint)info.PrefabID >= (uint)_foodTable.Length || !_foodTable[info.PrefabID]) continue;
 
-                int idx = info.PrimaryIdx;
-                if ((uint)idx >= (uint)ChunkData.TotalCells) continue;
+                if ((uint)info.PrimaryIdx >= (uint)ChunkData.BuildCells) continue;
 
+                int idx = MapGenerator.TerrainIdxOfBuild(info.PrimaryIdx);
                 int lz = idx / Size;
                 int lx = idx - lz * Size;
-                fc.Rows[lz] |= 1UL << lx;
+                ulong bit = 1UL << lx;
+                if ((fc.Rows[lz] & bit) != 0UL) continue;
+
+                fc.Rows[lz] |= bit;
                 fc.Count++;
             }
 
@@ -321,7 +348,8 @@ public sealed class ChunkFoodIndex
     {
         if (cd.EcologyPending || !_chunks.TryGetValue(chunkKey, out FoodChunk fc) || !ReferenceEquals(fc.Source, cd)) return;
 
-        var ecology = new ChunkEcology { Fertility = fc.Fertility, Depletion = fc.Depletion, SoilEnergy = fc.SoilEnergy };
+        var ecology = new ChunkEcology { Fertility = fc.Fertility, Depletion = fc.Depletion, SoilEnergy = fc.SoilEnergy, Humus = new float[SoilGrid.Cells] };
+        System.Array.Copy(fc.Humus, ecology.Humus, SoilGrid.Cells);
         int baseX = Position2Int.GetX(chunkKey) << ChunkShift;
         int baseZ = Position2Int.GetY(chunkKey) << ChunkShift;
         for (int z = 0; z < Size; z++)
@@ -356,7 +384,11 @@ public sealed class ChunkFoodIndex
         cd.EcologyPending = false;
         fc.Fertility = ecology.Fertility;
         fc.Depletion = ecology.Depletion;
-        AddSoil(fc, ecology.SoilEnergy - fc.SoilEnergy);
+        System.Array.Clear(fc.Humus, 0, SoilGrid.Cells);
+        float restored = 0f;
+        if (ecology.Humus != null)
+            for (int i = 0; i < SoilGrid.Cells; i++) { fc.Humus[i] = ecology.Humus[i]; restored += fc.Humus[i]; }
+        Commit(fc, restored - fc.SoilEnergy);
         int baseX = Position2Int.GetX(chunkKey) << ChunkShift;
         int baseZ = Position2Int.GetY(chunkKey) << ChunkShift;
         foreach (var corpse in ecology.Corpses)
@@ -462,10 +494,10 @@ public sealed class ChunkFoodIndex
 
         float r2 = radiusWorld * radiusWorld;
 
-        int minCellX = (int)math.floor((worldX - radiusWorld) * InvScale);
-        int maxCellX = (int)math.floor((worldX + radiusWorld) * InvScale);
-        int minCellZ = (int)math.floor((worldZ - radiusWorld) * InvScale);
-        int maxCellZ = (int)math.floor((worldZ + radiusWorld) * InvScale);
+        int minCellX = (int)math.floor((worldX - radiusWorld) * InvTerrainScale);
+        int maxCellX = (int)math.floor((worldX + radiusWorld) * InvTerrainScale);
+        int minCellZ = (int)math.floor((worldZ - radiusWorld) * InvTerrainScale);
+        int maxCellZ = (int)math.floor((worldZ + radiusWorld) * InvTerrainScale);
 
         int minChunkX = minCellX >> ChunkShift, maxChunkX = maxCellX >> ChunkShift;
         int minChunkZ = minCellZ >> ChunkShift, maxChunkZ = maxCellZ >> ChunkShift;
@@ -499,7 +531,7 @@ public sealed class ChunkFoodIndex
                 ulong row = fc.Rows[lz] & xMask;
                 if (row == 0UL) continue;
 
-                float wz = (baseZ + lz) * MapGenerator.scale + HalfCell - worldZ;
+                float wz = (baseZ + lz) * MapGenerator.TerrainScale + HalfCell - worldZ;
                 float dz2 = wz * wz;
                 if (dz2 > r2 || dz2 >= bestSqr) continue;
 
@@ -508,7 +540,7 @@ public sealed class ChunkFoodIndex
                     int lx = math.tzcnt(row);
                     row &= row - 1UL;
 
-                    float wx = (baseX + lx) * MapGenerator.scale + HalfCell - worldX;
+                    float wx = (baseX + lx) * MapGenerator.TerrainScale + HalfCell - worldX;
                     float sqr = wx * wx + dz2;
                     if (sqr > r2 || sqr >= bestSqr) continue;
                     if (filter && _taboo.TryGetValue(Position2Int.Pack(baseX + lx, baseZ + lz), out int owner)
@@ -539,7 +571,7 @@ public sealed class ChunkFoodIndex
 
         fc = Resolve(Position2Int.Pack(cellX >> ChunkShift, cellZ >> ChunkShift), out cd);
         if (fc == null) return false;
-        if (!cd.TryGetObject(idx, out ObjectInstInfo info)) return false;
+        if (!cd.TryGetTerrainCellObject(idx, out ObjectInstInfo info)) return false;
 
         ObjectInfo food = FoodInfoOf(info.PrefabID);
         if (food == null) return false;
@@ -661,8 +693,8 @@ public sealed class ChunkFoodIndex
         infected = (fc.Infected[lz] & (1UL << lx)) != 0UL;
 
         double energy = TryFoodKind(cd, idx, out FoodKind kind) && kind != FoodKind.Meat ? NutritionOf(fc, idx, kind) : 0.0;
-        if (!cd.RemoveObject(idx)) return false;
-        _map.Commands?.TouchCell(cell);
+        if (!cd.RemoveTerrainCellObject(idx)) return false;
+        _map.Commands?.TouchTerrainCell(cell);
 
         fc.Rows[lz]     &= ~(1UL << lx);
         fc.Infected[lz] &= ~(1UL << lx);
@@ -689,20 +721,22 @@ public sealed class ChunkFoodIndex
         int lz  = cellZ & ChunkMask;
         int idx = lz * Size + lx;
 
-        if (cd.Occupancy[idx] != 0) return false;
+        if (cd.TerrainCellOccupied(idx)) return false;
 
         float h = cd.HeightRaw[idx];
-        if (MapGenerator.AboveWater(_map.Ravine, h, cellZ * MapGenerator.scale, SimulationRules.Frame.WaterLevel) <= 0f) return false;
+        if (MapGenerator.AboveWater(_map.Ravine, h, cellZ * MapGenerator.TerrainScale, SimulationRules.Frame.WaterLevel) <= 0f) return false;
 
         ObjectInfo food = FoodByKind(kind);
         if (food == null) return false;
 
         var info = new ObjectInstInfo(
-            new Vector3(cellX * MapGenerator.scale + HalfCell, h, cellZ * MapGenerator.scale + HalfCell),
+            new Vector3(cellX * MapGenerator.TerrainScale + HalfCell, h, cellZ * MapGenerator.TerrainScale + HalfCell),
             food.Id, (int)kind);
 
-        if (!cd.TryAddObject(idx, in info)) return false;
-        _map.Commands?.TouchCell(Position2Int.Pack(cellX, cellZ));
+        System.Span<int> secondary = stackalloc int[ObjectInstInfo.MaxSecondary];
+        int secondaryCount = Footprint.ResolveLocalIdxs(food, cellX, cellZ, secondary);
+        if (secondaryCount < 0 || !cd.TryAddObject(MapGenerator.BuildAnchorOf(idx), in info, secondary[..secondaryCount])) return false;
+        _map.Commands?.TouchTerrainCell(Position2Int.Pack(cellX, cellZ));
 
         fc.Rows[lz] |= 1UL << lx;
         fc.Maturity[idx] = 0;
@@ -718,8 +752,8 @@ public sealed class ChunkFoodIndex
     {
         if (_map == null || source.Codons == null || source.Count <= 0 || maxCells <= 0) return 0;
 
-        int cx = (int)math.floor(position.x * InvScale);
-        int cz = (int)math.floor(position.y * InvScale);
+        int cx = (int)math.floor(position.x * InvTerrainScale);
+        int cz = (int)math.floor(position.y * InvTerrainScale);
         int infected = 0;
 
         for (int dz = -radiusCells; dz <= radiusCells; dz++)
@@ -762,8 +796,8 @@ public sealed class ChunkFoodIndex
             return false;
         }
 
-        int cx = (int)math.floor(position.x * InvScale);
-        int cz = (int)math.floor(position.y * InvScale);
+        int cx = (int)math.floor(position.x * InvTerrainScale);
+        int cz = (int)math.floor(position.y * InvTerrainScale);
         int search = math.max(0, r.CorpseSearchCells) + (fallback ? math.max(0, r.CorpseFallbackCells) : 0);
 
         for (int ring = 0; ring <= search; ring++)
@@ -829,6 +863,7 @@ public sealed class ChunkFoodIndex
         int   burst    = math.max(1, r.FoodRegenBurst);
         float recovery = r.PastureRecoveryPerSecond * dt;
         bool  soilBound = r.SoilReturnFraction > 0f && r.SoilPerDepletion > 0f;
+        float keepCompaction = math.exp2(-dt / r.CompactionHalfLife);
         float wiltP     = winter && r.WinterWiltTau > 0f ? 1f - math.exp(-dt / r.WinterWiltTau) : 0f;
 
         for (int k = 0; k < n; k++)
@@ -856,6 +891,8 @@ public sealed class ChunkFoodIndex
                 wiltedEnergy  += wilted - stored;
             }
 
+            cd.RelaxCompaction(keepCompaction);
+
             float recovered = recovery;
             if (soilBound)
             {
@@ -873,7 +910,7 @@ public sealed class ChunkFoodIndex
             float K = r.FoodChunkCapacity * fc.Fertility * season * (1f - fc.Depletion);
             if (_zoneCount > 0)
                 K *= FoodZone.MultiplierAt(_zones, _zoneCount,
-                    new float2((baseX + Size * 0.5f) * MapGenerator.scale, (baseZ + Size * 0.5f) * MapGenerator.scale), now);
+                    new float2((baseX + Size * 0.5f) * MapGenerator.TerrainScale, (baseZ + Size * 0.5f) * MapGenerator.TerrainScale), now);
             int   N = fc.Count;
             if (K <= 0f || N >= K || FoodCount >= maxFood) { fc.GrowthBudget = 0f; continue; }
 
@@ -886,6 +923,7 @@ public sealed class ChunkFoodIndex
             {
                 int lx = RavineRandom.RangeInt(0, Size);
                 int lz = RavineRandom.RangeInt(0, Size);
+                if (RavineRandom.RangeFloat() < cd.Compaction[SoilGrid.OfLocalCell(lx, lz)] * r.CompactionFertilityLoss) continue;
                 FoodKind kind = RollKind(cd.BiomeMap[lz * Size + lx], in r);
                 if (AddAt(fc, cd, baseX + lx, baseZ + lz, kind))
                     spawnedEnergy += NutritionOf(fc, lz * Size + lx, kind);
@@ -906,9 +944,9 @@ public sealed class ChunkFoodIndex
 
         int baseZ = Position2Int.GetY(chunkKey) << ChunkShift;
         float water = SimulationRules.Frame.WaterLevel;
-        for (int idx = 0; idx < ChunkData.TotalCells; idx++)
+        for (int idx = 0; idx < ChunkData.TerrainCells; idx++)
         {
-            float z = (baseZ + idx / Size) * MapGenerator.scale;
+            float z = (baseZ + idx / Size) * MapGenerator.TerrainScale;
             float h = cd.HeightRaw[idx];
             heights[idx] = h;
             mask[idx] = (byte)(MapGenerator.AboveWater(_map.Ravine, h, z, water) > 0f ? 1 : 0);
@@ -926,8 +964,8 @@ public sealed class ChunkFoodIndex
     }
 
     public static float2 ChunkCenter(long chunkKey)
-        => new float2((Position2Int.GetX(chunkKey) << ChunkShift) * MapGenerator.scale + Size * HalfCell,
-                      (Position2Int.GetY(chunkKey) << ChunkShift) * MapGenerator.scale + Size * HalfCell);
+        => new float2((Position2Int.GetX(chunkKey) << ChunkShift) * MapGenerator.TerrainScale + Size * HalfCell,
+                      (Position2Int.GetY(chunkKey) << ChunkShift) * MapGenerator.TerrainScale + Size * HalfCell);
 
     public bool TryAddFruit(long chunkKey, int localIdx, int searchCells, int maxFood, out float nutrition)
     {
@@ -969,13 +1007,26 @@ public sealed class ChunkFoodIndex
         return false;
     }
 
+    public bool TryGetGround(long chunkKey, out ChunkData chunk, out float[] humus)
+    {
+        if (_chunks.TryGetValue(chunkKey, out FoodChunk fc) && fc.Source != null && fc.Fertility >= 0f)
+        {
+            chunk = fc.Source;
+            humus = fc.Humus;
+            return true;
+        }
+        chunk = null;
+        humus = null;
+        return false;
+    }
+
     public float NestScarcity(float2 position, int radiusChunks)
     {
         if (_map == null) return 0f;
         ref readonly var r = ref SimulationRules.Frame;
 
-        int cx = (int)math.floor(position.x * InvScale) >> ChunkShift;
-        int cz = (int)math.floor(position.y * InvScale) >> ChunkShift;
+        int cx = (int)math.floor(position.x * InvTerrainScale) >> ChunkShift;
+        int cz = (int)math.floor(position.y * InvTerrainScale) >> ChunkShift;
         int   count    = 0;
         float capacity = 0f;
 
@@ -1004,7 +1055,7 @@ public sealed class ChunkFoodIndex
     private static float ComputeFertility(ChunkData cd, in SimulationRules.RulesFrame r)
     {
         float sum = 0f;
-        int total = ChunkData.TotalCells;
+        int total = ChunkData.TerrainCells;
         for (int i = 0; i < total; i++) sum += r.BiomeFertility(cd.BiomeMap[i]);
         return sum / total;
     }
@@ -1035,7 +1086,7 @@ public sealed class ChunkFoodIndex
                 int  idx  = lz * Size + lx;
                 long cell = Position2Int.Pack(baseX + lx, baseZ + lz);
                 if (_claimCount > 0 && FindClaim(cell) >= 0) continue;
-                if (!cd.TryGetObject(idx, out ObjectInstInfo info)) continue;
+                if (!cd.TryGetTerrainCellObject(idx, out ObjectInstInfo info)) continue;
 
                 ObjectInfo food = FoodInfoOf(info.PrefabID);
                 if (food == null || food.FoodKind != FoodKind.Plant) continue;
@@ -1066,7 +1117,7 @@ public sealed class ChunkFoodIndex
                 int before = fc.Maturity[idx];
                 fc.Maturity[idx] = (byte)math.min(255, fc.Maturity[idx] + steps);
                 int grown = fc.Maturity[idx] - before;
-                if (grown == 0 || !cd.TryGetObject(idx, out ObjectInstInfo info)) continue;
+                if (grown == 0 || !cd.TryGetTerrainCellObject(idx, out ObjectInstInfo info)) continue;
 
                 ObjectInfo food = FoodInfoOf(info.PrefabID);
                 if (food == null) continue;
@@ -1107,7 +1158,7 @@ public sealed class ChunkFoodIndex
                     int lx = math.tzcnt(row);
                     row &= row - 1UL;
                     int idx = lz * Size + lx;
-                    if (!cd.TryGetObject(idx, out ObjectInstInfo info)) continue;
+                    if (!cd.TryGetTerrainCellObject(idx, out ObjectInstInfo info)) continue;
 
                     ObjectInfo food = FoodInfoOf(info.PrefabID);
                     if (food == null || food.FoodKind == FoodKind.Meat) continue;
@@ -1139,15 +1190,43 @@ public sealed class ChunkFoodIndex
 
     private void AddSoil(FoodChunk fc, float delta)
     {
+        if (delta > 0f)
+        {
+            float share = delta / SoilGrid.Cells;
+            for (int i = 0; i < SoilGrid.Cells; i++) fc.Humus[i] += share;
+        }
+        else if (delta < 0f)
+        {
+            float keep = fc.SoilEnergy > 0f ? math.max(0f, 1f + delta / fc.SoilEnergy) : 0f;
+            for (int i = 0; i < SoilGrid.Cells; i++) fc.Humus[i] *= keep;
+            delta = fc.SoilEnergy * (keep - 1f);
+        }
+        Commit(fc, delta);
+    }
+
+    private void AddSoilAt(FoodChunk fc, int sub, float delta)
+    {
+        float before = fc.Humus[sub];
+        float after = math.max(0f, before + delta);
+        fc.Humus[sub] = after;
+        Commit(fc, after - before);
+    }
+
+    private void Commit(FoodChunk fc, float delta)
+    {
         fc.SoilEnergy += delta;
         _soilTotal    += delta;
-        if (delta != 0f && fc.Source != null) fc.Source.EcologyDirty = true;
+        if (delta != 0f && fc.Source != null)
+        {
+            fc.Source.EcologyDirty = true;
+            fc.Source.HumusVersion++;
+        }
     }
 
     private bool TryFoodKind(ChunkData cd, int idx, out FoodKind kind)
     {
         kind = default;
-        if (!cd.TryGetObject(idx, out ObjectInstInfo info)) return false;
+        if (!cd.TryGetTerrainCellObject(idx, out ObjectInstInfo info)) return false;
         ObjectInfo food = FoodInfoOf(info.PrefabID);
         if (food == null) return false;
         kind = food.FoodKind;

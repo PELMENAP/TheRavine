@@ -72,17 +72,17 @@ public unsafe struct HeightAtlas : IObstacleLookup
 
     public bool Covers(float wx, float wz)
     {
-        int x = (int)math.floor(wx * MapGenerator.InvScale);
-        int z = (int)math.floor(wz * MapGenerator.InvScale);
-        return Index.ContainsKey(MapGenerator.CellToChunk(x, z))
-            && Index.ContainsKey(MapGenerator.CellToChunk(x + 1, z))
-            && Index.ContainsKey(MapGenerator.CellToChunk(x, z + 1))
-            && Index.ContainsKey(MapGenerator.CellToChunk(x + 1, z + 1));
+        int x = (int)math.floor(wx * MapGenerator.InvTerrainScale);
+        int z = (int)math.floor(wz * MapGenerator.InvTerrainScale);
+        return Index.ContainsKey(MapGenerator.CellToChunkTerrain(x, z))
+            && Index.ContainsKey(MapGenerator.CellToChunkTerrain(x + 1, z))
+            && Index.ContainsKey(MapGenerator.CellToChunkTerrain(x, z + 1))
+            && Index.ContainsKey(MapGenerator.CellToChunkTerrain(x + 1, z + 1));
     }
 
     public float SpeedModifier(float x, float z, float2 dir)
     {
-        const float s = MapGenerator.scale;
+        const float s = MapGenerator.TerrainScale;
         long key  = long.MinValue;
         int  slot = -1;
         float3 normal = MapGenerator.NormalFromHeights(
@@ -93,10 +93,10 @@ public unsafe struct HeightAtlas : IObstacleLookup
 
     private float Sample(float wx, float wz, ref long cachedKey, ref int cachedSlot)
     {
-        const int size = MapGenerator.mapChunkSize;
+        const int size = MapGenerator.TerrainSide;
 
-        float gx = wx / MapGenerator.scale;
-        float gz = wz / MapGenerator.scale;
+        float gx = wx / MapGenerator.TerrainScale;
+        float gz = wz / MapGenerator.TerrainScale;
 
         int cx = (int)math.floor(gx / size);
         int cz = (int)math.floor(gz / size);
@@ -136,7 +136,7 @@ public unsafe struct HeightAtlas : IObstacleLookup
 
     private float Cell(int cx, int cz, int lx, int lz)
     {
-        const int size = MapGenerator.mapChunkSize;
+        const int size = MapGenerator.TerrainSide;
         if (lx >= size) { lx -= size; cx++; }
         if (lz >= size) { lz -= size; cz++; }
 
@@ -552,7 +552,7 @@ public sealed unsafe class MotionSystem : IDisposable
 
     private void SyncAtlas()
     {
-        const float margin = AtlasMarginCells * MapGenerator.scale;
+        const float margin = AtlasMarginCells * MapGenerator.TerrainScale;
 
         int stamp;
         do

@@ -23,6 +23,9 @@ namespace TheRavine.EntityControl
         private PlayerSkillGraph skills;
         private readonly PlayerStress stress = new();
         private EntitySpatialGrid grid;
+        private ChunkFoodIndex foodIndex;
+        private WarmthField warmth;
+        private EnergyLedger energyLedger;
         private PlayerBody body;
         private ColonyRegistry colonies;
         private ColonyPopulation population;
@@ -85,6 +88,7 @@ namespace TheRavine.EntityControl
             body = new PlayerBody();
             body.Configure(in genes, 0f, 0u, stats, mortality, virology, rules);
             body.BindSkills(skills);
+            body.BindBirthReport(ReportBirth);
 
             base.AddComponentToEntity(stats);
             base.AddComponentToEntity(energy);
@@ -156,12 +160,21 @@ namespace TheRavine.EntityControl
             CreatureCore.StepVirology(virology, stats, mortality, dt, in host);
             ref var mods = ref virology.Modifiers;
 
-            float environmentMul = CreatureCore.EnvironmentDrainMul(0f, night, mods.Fever, winter, in rules);
+            bool atNest = body.StepAtNest(here, in rules);
+            if (map == null) ServiceLocator.Services.TryGet(out map);
+            bool sheltered = CreatureCore.Sheltered(map, here, in rules);
+            float environmentMul = CreatureCore.EnvironmentDrainMul(0f, CreatureCore.ExposedAtNight(night, atNest, sheltered), mods.Fever, winter, in rules);
             StepStress(dt, environmentMul, night || winter, in rules);
             float basalMul = environmentMul * CreatureCore.StressDrainMul(stress.Effect, in rules) * immuneUpkeepMul * body.UpkeepMul(in rules);
-            CreatureCore.Metabolize(stats, mortality, dt, 0f, mods.MetabolismMultiplier, basalMul,
-                in rules, out float metabolismCredit);
+            if (warmth == null) ServiceLocator.Services.TryGet(out warmth);
+            CreatureCore.StepWarmth(warmth, here, stats, mortality, dt, 0f, mods.MetabolismMultiplier, basalMul,
+                in rules, out float metabolismCredit, out _, out _, out _, out _, out _, out _);
             virology.CreditDurableEffects(0f, metabolismCredit, stats.MaxEnergy);
+            if (playerController.HoldsFlame)
+            {
+                if (energyLedger == null) ServiceLocator.Services.TryGet(out energyLedger);
+                CreatureCore.EmitHeld(warmth, energyLedger, here, rules.HeldFlameHeatPerSecond, dt);
+            }
             float burn = BurnDamage(dt);
             if (burn > 0f)
             {
@@ -205,6 +218,7 @@ namespace TheRavine.EntityControl
             var joined = body.StepResidence(colonies, here, dt, in rules);
             if (joined != null && (population == null || population.HasFreeSlot(joined))) body.SetColony(joined);
             body.MarkPresence(here, dt, in rules);
+            if (foodIndex != null || ServiceLocator.Services.TryGet(out foodIndex)) body.MarkFood(foodIndex, here, dt, in rules);
             body.MarkSickness(here, dt, in rules);
         }
 
@@ -284,17 +298,70 @@ namespace TheRavine.EntityControl
             return true;
         }
 
-        public bool TryCourt()
+        public CourtResult TryCourt()
         {
-            if (body == null || !body.IsAvailable || body.IsCourting) return false;
             ResolveSimulation();
-            if (population == null || body.Colony == null || body.Colony.IsWild) return false;
-            body.NoteCourt(SimulationClock.TimeD, in SimulationRules.Frame);
+            ref readonly var r = ref SimulationRules.Frame;
+            bool present = body != null && body.HasVitals && population != null;
+            var colony = present ? body.Colony : null;
+            bool civil = colony != null && !colony.IsWild;
+            CourtResult result = CourtGate.Evaluate(present,
+                present && body.IsDead,
+                present && body.IsCourting,
+                civil,
+                civil && population.HasFreeSlot(colony),
+                present && CreatureCore.CanReproduce(body.Stats.En, body.Stats.Hp, body.ReproduceEnergyCost, body.ReproduceHealthCost));
+            if (result != CourtResult.Queued) return result;
+            body.NoteCourt(SimulationClock.TimeD, in r);
             population.QueueChildOf(body);
-            return true;
+            return result;
         }
 
-        private void AdoptGenes(in GeneticParameters genes)
+        public BodyReadStatus TryRead(BodyReading into)
+        {
+            if (into == null) return BodyReadStatus.NotReady;
+            if (playerController == null || !playerController.IsOwner || IsDisposed) return into.Status = BodyReadStatus.NotReady;
+            if (IsRemoteOwner) return into.Status = BodyReadStatus.RemoteOwner;
+            if (body == null || !body.HasVitals || !IsActive.Value) return into.Status = BodyReadStatus.NotReady;
+            if (body.IsDead) return into.Status = BodyReadStatus.Dead;
+
+            ResolveSimulation();
+            if (map == null) ServiceLocator.Services.TryGet(out map);
+            if (warmth == null) ServiceLocator.Services.TryGet(out warmth);
+            ref readonly var r = ref SimulationRules.Frame;
+            double now = SimulationClock.TimeD;
+            float2 here = transformComponent != null ? ((float3)transformComponent.GetEntityPosition()).xz : float2.zero;
+
+            var cold = new ColdInput
+            {
+                WellFed = 0f,
+                Fever = virology != null ? virology.Modifiers.Fever : 0f,
+                Warmth = warmth != null ? warmth.Read(warmth.Index(here)) : 0f,
+                Night = CreatureCore.IsNightPhase(CreatureCore.DayPhase(ref dayCycle), in r),
+                AtNest = body.AtNest,
+                Sheltered = CreatureCore.Sheltered(map, here, in r),
+                Winter = SeasonClock.IsWinter((float)now),
+                Dormant = false,
+            };
+            var colony = body.Colony;
+            bool civil = colony != null && !colony.IsWild;
+            var court = CourtInput.Of(body, civil && population != null && population.HasFreeSlot(colony), body.ResidenceSeconds, SimulationRules.Active);
+
+            CreatureCore.ReadVitals(stats, virology, out into.Health, out into.Energy, out _);
+            into.Stress = stress.Smooth;
+            into.Warmth = cold.Warmth;
+            into.Count = CreatureReasons.Fill(into.Rows, in cold, into.Energy, in court, in r);
+            into.CourtResult = playerController.LastCourtResult;
+            into.CourtOutcome = playerController.LastCourtOutcome;
+            return into.Status = BodyReadStatus.Ok;
+        }
+
+        private void ReportBirth(byte outcome)
+        {
+            if (playerController != null) playerController.NotifyCourtOutcome(outcome);
+        }
+
+        private void AdoptGenes(in GeneticParameters genes, SkillInheritance inherited = null)
         {
             var rules = SimulationRules.Active;
             var previous = virology;
@@ -305,7 +372,7 @@ namespace TheRavine.EntityControl
             immuneUpkeepMul = CreatureCore.ImmuneUpkeepMul(in genes, rules);
 
             var copy = genes;
-            var created = PlayerSkillGraph.Create(SkillAtlas.Active, ref copy, null, WorldAuthority.IsAuthority);
+            var created = PlayerSkillGraph.CreateInherited(SkillAtlas.Active, ref copy, inherited, WorldAuthority.IsAuthority);
             RemoveComponent<PlayerSkillGraph>();
             skills = created;
             AddComponentToEntity(skills);
@@ -317,9 +384,11 @@ namespace TheRavine.EntityControl
             succeeding = false;
             if (stats == null || stats.IsDisposed || body == null) return;
 
+            DeathCause cause = mortality.Cause;
+
             var rules = SimulationRules.Active;
             GeneticParameters genes = heir.Found ? heir.Genes : PlayerBodyGenes.NewBody();
-            AdoptGenes(in genes);
+            AdoptGenes(in genes, heir.Found ? heir.Skills : null);
             if (heir.Found)
             {
                 body.Configure(in genes, heir.Age, heir.MateLoci, stats, mortality, virology, rules);
@@ -347,7 +416,7 @@ namespace TheRavine.EntityControl
             stats.Hp = health * stats.MaxHealth;
             energy.Sync();
             lastCycleTime = SimulationClock.TimeD;
-            playerController.ChangeBody(heir.Found, heir.Position);
+            playerController.ChangeBody(heir.Found, heir.Position, cause);
         }
 
         private float BurnDamage(float dt)
@@ -398,6 +467,8 @@ namespace TheRavine.EntityControl
             if (population != null) population.QueueSuccession(body, position, mortality.Cause, ApplySuccession);
             else ApplySuccession(default);
         }
+
+        public bool Teleport(float x, float z) => playerController != null && playerController.TeleportTo(x, z);
 
         public bool IsRemoteOwner => playerController.IsOwner && !playerController.IsServer;
         public bool ProfileInventoryReady => playerController.ProfileInventoryReady;

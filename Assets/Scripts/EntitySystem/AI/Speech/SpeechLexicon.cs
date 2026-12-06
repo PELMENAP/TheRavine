@@ -18,7 +18,8 @@ public sealed class SpeechLexicon : ScriptableObject
 
     private static SpeechLexicon _default;
     private static readonly string[] DefaultLabels = BuildDefaultLabels();
-    private static readonly string[] MeaningCache = new string[1 << SimulationRules.SpeechContextBits];
+    private static readonly string[] MeaningCache = new string[SpeechMetrics.MeaningKeys];
+    private static readonly string[] ActionLabels = BuildActionLabels();
 
     private readonly Dictionary<int, string> _utteranceLabels = new();
 
@@ -33,6 +34,14 @@ public sealed class SpeechLexicon : ScriptableObject
             }
             return _default;
         }
+    }
+
+    private static string[] BuildActionLabels()
+    {
+        var names = Enum.GetNames(typeof(EntityAction));
+        var labels = new string[ActionCatalog.Count];
+        for (int i = 0; i < labels.Length; i++) labels[i] = i < names.Length ? names[i].ToLowerInvariant() : string.Empty;
+        return labels;
     }
 
     private static string[] BuildDefaultLabels()
@@ -117,23 +126,62 @@ public sealed class SpeechLexicon : ScriptableObject
         return label;
     }
 
-    public static string Meaning(int token, float minShare = 0.5f, long minSamples = 8)
-    {
-        int mask = SpeechMetrics.ContextMask(token, minShare, out long samples);
-        if (samples < minSamples || mask == 0) return string.Empty;
+    public static string Meaning(int colony, int token) => MeaningText(SpeechMetrics.Meaning(colony, token));
 
-        var cached = MeaningCache[mask];
+    public static string MeaningText(int key)
+    {
+        if (key <= 0 || key >= MeaningCache.Length) return string.Empty;
+
+        var cached = MeaningCache[key];
         if (cached != null) return cached;
 
         var sb = new StringBuilder();
+        int mask = SpeechMetrics.MeaningContextMask(key);
         for (int b = 0; b < SimulationRules.SpeechContextBits; b++)
         {
             if ((mask & (1 << b)) == 0) continue;
             if (sb.Length > 0) sb.Append('+');
             sb.Append(SpeechMetrics.ContextNames[b]);
         }
+        int action = SpeechMetrics.MeaningAction(key);
+        if (action >= 0 && action < ActionLabels.Length)
+        {
+            if (sb.Length > 0) sb.Append(' ');
+            sb.Append('>').Append(ActionLabels[action]);
+        }
         cached = sb.ToString();
-        MeaningCache[mask] = cached;
+        MeaningCache[key] = cached;
         return cached;
+    }
+
+    public int AppendWorldLabel(StringBuilder sb, int colony, ushort tokens, int len, int maxChars)
+    {
+        sb.Clear();
+        len = Math.Min(len, SimulationRules.SpeechLen);
+        for (int i = 0; i < len; i++)
+        {
+            if (i > 0) sb.Append(' ');
+            AppendPlain(sb, TokenLabel((tokens >> (i * SimulationRules.SpeechTokenBits)) & (SimulationRules.SpeechVocab - 1)));
+        }
+
+        int shown = 0;
+        int previous = 0;
+        for (int i = 0; i < len; i++)
+        {
+            int key = SpeechMetrics.Meaning(colony, (tokens >> (i * SimulationRules.SpeechTokenBits)) & (SimulationRules.SpeechVocab - 1));
+            if (key == 0 || key == previous) continue;
+            previous = key;
+            sb.Append(shown++ == 0 ? " : " : " / ");
+            AppendPlain(sb, MeaningText(key));
+        }
+
+        if (sb.Length > maxChars) sb.Length = Math.Max(maxChars, 0);
+        return sb.Length;
+    }
+
+    private static void AppendPlain(StringBuilder sb, string text)
+    {
+        for (int i = 0; i < text.Length; i++)
+            sb.Append(char.IsControl(text[i]) ? ' ' : text[i]);
     }
 }

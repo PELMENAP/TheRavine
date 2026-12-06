@@ -220,6 +220,11 @@ public partial class EntityModel
     public void NoteCommandStart(int action)
     {
         _speechBus?.RecordListen(ColonyIndex, Speech.HasLoudest, action);
+        if (Speech.HasLoudest)
+        {
+            var heard = Speech.Loudest;
+            SpeechMetrics.RecordHeard(in heard, action, ColonyIndex);
+        }
         int goal = (int)Brain.Context.CurrentGoal;
         _descriptors?.NoteAction(ManagerIndex, action, goal);
         Colony?.Stats.RecordHabit(_lastStartedAction, action, goal, _headDayPhase);
@@ -233,7 +238,7 @@ public partial class EntityModel
     {
         Speech.SetOwn(in utterance);
         _speechBus?.Emit(in utterance);
-        SpeechMetrics.RecordEmission(in utterance);
+        SpeechMetrics.RecordEmission(in utterance, ColonyIndex);
         _descriptors?.NoteSpeech(ManagerIndex);
         PropagateWarn();
     }

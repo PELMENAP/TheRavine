@@ -15,35 +15,6 @@ MonoBehaviour:
   configs:
   - <Type>k__BackingField: 0
     <Layers>k__BackingField:
-    - <Name>k__BackingField: ost
-      <AudioChannel>k__BackingField: 4
-      <Clips>k__BackingField:
-      - {fileID: 8300000, guid: 75a1bb3e6080f8539b688f6e4181b935, type: 3}
-      - {fileID: 8300000, guid: ff63d6f2a6ba634bea3b0416cf0a633d, type: 3}
-      <Volume>k__BackingField: 0.3
-      <MinDelay>k__BackingField: 5
-      <MaxDelay>k__BackingField: 10
-      <FadeSpeed>k__BackingField: 0.1
-      <Crossfade>k__BackingField: 1
-      <DelayIsFirst>k__BackingField: 1
-      <Priority>k__BackingField: -10
-    - <Name>k__BackingField: music
-      <AudioChannel>k__BackingField: 1
-      <Clips>k__BackingField:
-      - {fileID: 8300000, guid: ed23cfa81e372a51ab07c56debcd673e, type: 3}
-      - {fileID: 8300000, guid: cc86778885f3c4e8b8750abbd6ff66ee, type: 3}
-      - {fileID: 8300000, guid: 56bd46dde698d323dac989b84278cd25, type: 3}
-      - {fileID: 8300000, guid: 9e1c899ad4b503772bcd2083179915e8, type: 3}
-      - {fileID: 8300000, guid: bd699a1e09356b418b8fd7a379475e83, type: 3}
-      - {fileID: 8300000, guid: e12275597f9cbd33c8f46b6e18ed4e5f, type: 3}
-      - {fileID: 8300000, guid: 1f55f89d64ba6f43bbc4c6061a68fa3b, type: 3}
-      <Volume>k__BackingField: 0.3
-      <MinDelay>k__BackingField: 10
-      <MaxDelay>k__BackingField: 30
-      <FadeSpeed>k__BackingField: 1
-      <Crossfade>k__BackingField: 1
-      <DelayIsFirst>k__BackingField: 1
-      <Priority>k__BackingField: 0
     - <Name>k__BackingField: braams
       <AudioChannel>k__BackingField: 2
       <Clips>k__BackingField:
@@ -63,28 +34,5 @@ MonoBehaviour:
       <FadeSpeed>k__BackingField: 0
       <Crossfade>k__BackingField: 0
       <DelayIsFirst>k__BackingField: 0
-      <Priority>k__BackingField: 0
-    <AutoTransition>k__BackingField: 1
-  - <Type>k__BackingField: 1
-    <Layers>k__BackingField:
-    - <Name>k__BackingField: 
-      <AudioChannel>k__BackingField: 0
-      <Clips>k__BackingField: []
-      <Volume>k__BackingField: 0
-      <MinDelay>k__BackingField: 0
-      <MaxDelay>k__BackingField: 0
-      <FadeSpeed>k__BackingField: 0
-      <Crossfade>k__BackingField: 0
-      <DelayIsFirst>k__BackingField: 1
-      <Priority>k__BackingField: 0
-    - <Name>k__BackingField: 
-      <AudioChannel>k__BackingField: 0
-      <Clips>k__BackingField: []
-      <Volume>k__BackingField: 0
-      <MinDelay>k__BackingField: 0
-      <MaxDelay>k__BackingField: 0
-      <FadeSpeed>k__BackingField: 0
-      <Crossfade>k__BackingField: 0
-      <DelayIsFirst>k__BackingField: 1
       <Priority>k__BackingField: 0
     <AutoTransition>k__BackingField: 1
