@@ -1,0 +1,102 @@
+{
+  "itemId": "Kirieshky",
+  "names": {
+    "name": "kirieshky",
+    "number": "pl"
+  },
+  "facets": [
+    {
+      "id": "bread",
+      "kind": "material",
+      "salience": 5,
+      "known": [
+        "dried pieces of bread made from rye and wheat",
+        "crisp morsels of rye and wheat bread dried all the way through",
+        "rye and wheat baked into bread and broken into dry pieces"
+      ],
+      "partial": [
+        "dry bread in pieces",
+        "crisp bits of baked grain",
+        "baked grain with a dry crumb",
+        "bread dried until brittle"
+      ],
+      "rumor": [
+        "kept dry by wrapping the pieces before carrying any food out of the den",
+        "carried on long trails because the pieces keep when soft bread turns",
+        "set aside for the cold with crumbs left in the seams of the wrapping",
+        "shared on the trail where soft bread would crush in a pouch"
+      ],
+      "wrong": [
+        {
+          "text": "chips of bark dried for packing a hearth",
+          "confusedWith": ""
+        },
+        {
+          "text": "a scatter of hard seeds meant to be soaked in mud",
+          "confusedWith": ""
+        },
+        {
+          "text": "bits of crumbling stone shaped by the rain",
+          "confusedWith": ""
+        },
+        {
+          "text": "hardened crumbs of wax for sealing a joint",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this stuff break so sharply?",
+        "Does this stuff leave dust on a paw?",
+        "Would this stuff soften against a wet stone?",
+        "How much noise does this stuff make inside a pouch?"
+      ]
+    },
+    {
+      "id": "seasoning",
+      "kind": "look",
+      "salience": 4,
+      "known": [
+        "dry and crisp, dusted with a savoury coating that smells of cheese",
+        "cheese-scented seasoning clinging to the rough faces of the crisp pieces",
+        "savoury with a cheese smell and dry grains of seasoning on the surface"
+      ],
+      "partial": [
+        "dry with a savoury smell",
+        "dusted with a salty coating",
+        "crisp and strongly scented",
+        "coated in a fine powder"
+      ],
+      "rumor": [
+        "shaken in the wrapping to share the seasoning among the pieces",
+        "kept closed so the smell would stay with the crumbs",
+        "set down on a dry ledge so the coating would stay loose",
+        "saved until the break in a trail when the scent would be welcome"
+      ],
+      "wrong": [
+        {
+          "text": "scented with dried grass to keep sleeping beasts close",
+          "confusedWith": ""
+        },
+        {
+          "text": "coated in ash swept up after the hearth went out",
+          "confusedWith": ""
+        },
+        {
+          "text": "dusty from being stored with ground stone",
+          "confusedWith": ""
+        },
+        {
+          "text": "covered with spores from a cap that grew inside the wrap",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "What gives this stuff such a sharp smell?",
+        "Why is this stuff dustier on the rough parts?",
+        "Does rubbing this stuff leave a smell on a paw?",
+        "Would the smell of this stuff grow stronger when crushed?"
+      ]
+    }
+  ],
+  "impressions": []
+}

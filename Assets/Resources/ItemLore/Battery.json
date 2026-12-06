@@ -1,0 +1,102 @@
+{
+  "itemId": "Battery",
+  "names": {
+    "name": "battery",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "cells",
+      "kind": "material",
+      "salience": 4,
+      "known": [
+        "joined cells held together inside an outer casing",
+        "a casing enclosing separate cells linked to work together",
+        "separate cells connected beneath the outer cover"
+      ],
+      "partial": [
+        "joined beneath the cover",
+        "made of parts held together",
+        "a closed casing with hidden parts beneath the surface",
+        "layered inside"
+      ],
+      "rumor": [
+        "bound under the cover where damp paws cannot loosen the joins",
+        "assembled by touch when the old workrooms went dark",
+        "marked on the outside so the joins could be read by feel",
+        "wrapped tight to keep grit away from the hidden joins"
+      ],
+      "wrong": [
+        {
+          "text": "a hollow weight filled with beads for counting breaths",
+          "confusedWith": ""
+        },
+        {
+          "text": "solid iron with a seam scratched in for a grip",
+          "confusedWith": ""
+        },
+        {
+          "text": "wire wound around a dry root",
+          "confusedWith": ""
+        },
+        {
+          "text": "sealed case for ground pigment",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "What makes this thing feel so dense in the paw?",
+        "Why does this thing feel smoother along the sides?",
+        "Would this thing rattle if shaken?",
+        "Does this thing feel different at the ends?"
+      ]
+    },
+    {
+      "id": "charge",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "made to supply stored charge to an old machine through its contacts",
+        "a source of power for old machinery when its contacts are connected",
+        "fitted with contacts to pass stored charge into an old mechanism"
+      ],
+      "partial": [
+        "meant to feed a machine",
+        "made for an old mechanism",
+        "something that supplies power",
+        "useful when fitted where the contacts meet"
+      ],
+      "rumor": [
+        "kept dry beside a sleeping machine until needed",
+        "carried wrapped in cloth so the contacts stayed clean",
+        "recognised by the fit of its contacts before its marks could be read",
+        "saved for a machine the Gear Tongue could still wake"
+      ],
+      "wrong": [
+        {
+          "text": "a noise weight for waking a beast before the hearth goes cold",
+          "confusedWith": ""
+        },
+        {
+          "text": "meant to be set in the ground as a trail marker",
+          "confusedWith": ""
+        },
+        {
+          "text": "healing stone sealed to draw fever from a wound",
+          "confusedWith": ""
+        },
+        {
+          "text": "clasp for fastening the lid of a heavy chest",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this thing have bare patches at the ends?",
+        "How firmly do the small nubs on this thing hold?",
+        "Would this thing roll on a flat ledge?",
+        "Does this thing feel cold where the surface shines?"
+      ]
+    }
+  ],
+  "impressions": []
+}

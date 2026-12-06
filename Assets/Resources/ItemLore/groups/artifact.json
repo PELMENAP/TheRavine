@@ -1,0 +1,77 @@
+{
+  "itemId": "artifact",
+  "names": {
+    "name": "artifact",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "worked",
+      "kind": "origin",
+      "salience": 2,
+      "known": [
+        "made by deliberate work, with the marks of its shaping still visible",
+        "shaped for a purpose, traces of the work still on the surface",
+        "finished by careful work that left signs of how the material was handled"
+      ],
+      "partial": [
+        "made by someone",
+        "shaped for a reason",
+        "worked into a useful form",
+        "bearing marks of careful handling"
+      ],
+      "rumor": [
+        "recognisable to an elder by the faint marks left during making",
+        "passed down by creatures who knew what each mark meant",
+        "kept in a den until someone found a use for the old work",
+        "set aside by the keeper who could recognise the marks without looking"
+      ],
+      "wrong": [
+        {
+          "text": "a cast-off shell left by something growing beneath the floor",
+          "confusedWith": ""
+        },
+        {
+          "text": "stone broken from a den wall by the rain",
+          "confusedWith": ""
+        },
+        {
+          "text": "mud pressed into shape by the weight of a sleeping beast",
+          "confusedWith": ""
+        },
+        {
+          "text": "the husk of a root that dried under stone",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "How does this thing feel where the surface changes?",
+        "Where is this thing worn smooth?",
+        "Would this thing make a sound if dropped?",
+        "Does this thing smell different at the edges?"
+      ]
+    }
+  ],
+  "impressions": [
+    {
+      "lens": "hungry",
+      "text": "a small find to turn over while the belly waits"
+    },
+    {
+      "lens": "wary",
+      "text": "a shape worth looking over before tucking close to the skin"
+    },
+    {
+      "lens": "curious",
+      "text": "a surface a paw keeps turning toward the light"
+    },
+    {
+      "lens": "handy",
+      "text": "something to feel around the edges before deciding where to set down"
+    },
+    {
+      "lens": "elder",
+      "text": "the kind of find that brings back the feel of an old den"
+    }
+  ]
+}
