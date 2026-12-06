@@ -144,26 +144,5 @@
       ]
     }
   ],
-  "impressions": [
-    {
-      "lens": "hungry",
-      "text": "white and heavy, promising a belly that stays full"
-    },
-    {
-      "lens": "wary",
-      "text": "too clean to trust, like a mouth washed before a lie"
-    },
-    {
-      "lens": "curious",
-      "text": "so white the cap seems to hold a lamp inside"
-    },
-    {
-      "lens": "handy",
-      "text": "a thick stalk that settles firmly in the paw, good to carry far"
-    },
-    {
-      "lens": "elder",
-      "text": "the pale cap the old ones saved for the days before a long climb"
-    }
-  ]
+  "impressions": []
 }
