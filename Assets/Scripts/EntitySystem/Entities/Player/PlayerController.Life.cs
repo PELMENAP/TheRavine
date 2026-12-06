@@ -48,6 +48,21 @@ namespace TheRavine.EntityControl
                 target = new Vector3(point.x, SpawnHeightY, point.y);
             }
 
+            Relocate(target);
+
+            if (!IsOwner) ProfilePositionClientRpc(target, OwnerTarget());
+            BodyChangedClientRpc(heir, (byte)cause, OwnerTarget());
+        }
+
+        public bool TeleportTo(float x, float z)
+        {
+            if (!IsServer || !math.isfinite(x) || !math.isfinite(z)) return false;
+            Relocate(new Vector3(x, SpawnHeightY, z));
+            return true;
+        }
+
+        private void Relocate(Vector3 target)
+        {
             transform.position = target;
             if (playerRigidbody != null)
             {
@@ -59,9 +74,6 @@ namespace TheRavine.EntityControl
             intentSpeed = 0f;
             intentSprint = false;
             brakeDirection = Vector2.zero;
-
-            if (!IsOwner) ProfilePositionClientRpc(target, OwnerTarget());
-            BodyChangedClientRpc(heir, (byte)cause, OwnerTarget());
         }
 
         [ClientRpc]

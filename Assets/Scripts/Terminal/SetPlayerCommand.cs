@@ -59,7 +59,11 @@ namespace TheRavine.Base
                 context.Display("Превышен лимит мира");
                 return UniTask.CompletedTask;
             }
-            context.PlayersData[0].GetEntityComponent<TransformComponent>().GetEntityTransform().position = new Vector2(x, y);
+            if (context.PlayersData[0] is not PlayerEntity player || !player.Teleport(x, y))
+            {
+                context.Display("Телепорт доступен только хосту");
+                return UniTask.CompletedTask;
+            }
             context.Display($"Выполнен телепорт на координаты: {x}, {y}");
             return UniTask.CompletedTask;
         }

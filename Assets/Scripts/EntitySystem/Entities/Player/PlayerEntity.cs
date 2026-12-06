@@ -409,6 +409,8 @@ namespace TheRavine.EntityControl
             else ApplySuccession(default);
         }
 
+        public bool Teleport(float x, float z) => playerController != null && playerController.TeleportTo(x, z);
+
         public bool IsRemoteOwner => playerController.IsOwner && !playerController.IsServer;
         public bool ProfileInventoryReady => playerController.ProfileInventoryReady;
         public SerializableInventorySlot[] ProfileInventory => playerController.ProfileInventory;

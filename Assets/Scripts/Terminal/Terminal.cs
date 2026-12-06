@@ -83,6 +83,8 @@ namespace TheRavine.Base
                 new TeleportCommand(),
                 new SetValueCommand(),
                 new DebugCommand(),
+                new GiveCommand(),
+                new SpawnCommand(),
                 new ShowServiceLocatorCommand()
             );
 #endif

@@ -13,7 +13,7 @@ using TheRavine.Events;
 
 namespace TheRavine.Inventory
 {
-    public class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules, IInventoryDrain
+    public class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules, IInventoryDrain, IInventoryGrant
     {
         [SerializeField] private UIInventorySlot[] activeCells;
         [SerializeField] private RectTransform cell;
@@ -103,6 +103,7 @@ namespace TheRavine.Inventory
             ServiceLocator.Register<IPlacementSource>(this);
             ServiceLocator.Register<IInventoryLayoutRules>(this);
             ServiceLocator.Register<IInventoryDrain>(this);
+            ServiceLocator.Register<IInventoryGrant>(this);
 
             infoManager = new InfoManager(dataItems);
             uiSlots = slotList.ToArray();
@@ -420,6 +421,13 @@ namespace TheRavine.Inventory
             }
         }
 
+        public bool TryGrant(IInventoryItemInfo info, int amount)
+        {
+            if (info is not InventoryItemInfo concrete || infoManager == null || eventDrivenInventoryProxy == null) return false;
+            IInventoryItem item = infoManager.GetInventoryItemByInfo(concrete, amount);
+            return item != null && eventDrivenInventoryProxy.TryToAdd(this, item);
+        }
+
         public SerializableInventorySlot[] DrainAll()
         {
             if (tester == null) return Array.Empty<SerializableInventorySlot>();
@@ -444,6 +452,7 @@ namespace TheRavine.Inventory
             ServiceLocator.Services.Unregister<IPlacementSource>(this);
             ServiceLocator.Services.Unregister<IInventoryLayoutRules>(this);
             ServiceLocator.Services.Unregister<IInventoryDrain>(this);
+            ServiceLocator.Services.Unregister<IInventoryGrant>(this);
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce -= OnInventoryStateChanged;
             eventDrivenInventoryProxy.Dispose();
 
