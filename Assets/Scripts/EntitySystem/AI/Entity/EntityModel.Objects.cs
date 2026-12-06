@@ -3,6 +3,7 @@ using Unity.Mathematics;
 using TheRavine.Base;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
+using TheRavine.Extensions;
 
 public partial class EntityModel
 {
@@ -15,6 +16,7 @@ public partial class EntityModel
     private bool   _objectValid;
     private int    _objectPrefab;
     private long   _heldOrigin;
+    public long HeldOrigin => _heldOrigin;
     private float2 _objectPos;
     private float  _objectDistance = -1f;
 
@@ -34,16 +36,16 @@ public partial class EntityModel
     {
         if (!WorldAuthority.IsAuthority || HasHeldObject || !_objectValid || _map == null || _objectRegistry == null) return false;
         float reach = SimulationRules.Frame.EatRange;
-        if (math.distancesq(Position2D, _objectPos) > reach * reach) return false;
-
-        long cell = ChunkFoodIndex.CellOf(_objectPos.x, _objectPos.y);
-        if (_map.Commands != null && _map.Commands.HasPendingRemove(cell)) return false;
+        long cell = Position2Int.Pack((int)math.floor(_objectPos.x), (int)math.floor(_objectPos.y));
         _objectValid = false;
         _objectDistance = -1f;
-        if (!ObjectSensor.TryTakeFuel(_map, _objectRegistry, cell, _objectPrefab, out var item)) return false;
+        if (!_map.TryGetObject(cell, out var item) || item.PrefabID != _objectPrefab ||
+            !ObjectSensor.IsFuel(_objectRegistry.Get(item.PrefabID), in item)) return false;
+        if (WorldEdits.TryPickUp(_map, _objectRegistry, Position2D, reach, cell, 0, !HasHeldObject, false, out int prefab, out int amount) != WorldEditResult.Ok)
+            return false;
 
-        HeldObject = item.PrefabID;
-        HeldAmount = item.Amount;
+        HeldObject = prefab;
+        HeldAmount = amount;
         _heldOrigin = cell;
         Colony?.Stats.RecordInteraction(ColonyStats.Interaction.ObjectsTaken);
         return true;
@@ -52,12 +54,8 @@ public partial class EntityModel
     public float DepositObject()
     {
         if (!WorldAuthority.IsAuthority || !HasHeldObject || !IsAtNest || _warmth == null) return 0f;
-        float heat = ReleaseFuelHeat(Position2D);
-        if (heat > 0f)
-        {
-            Colony?.Stats.RecordInteraction(ColonyStats.Interaction.ObjectsPlaced);
-            Colony?.Stats.RecordInteraction(ColonyStats.Interaction.ObjectDeliveryEnergy, heat);
-        }
+        float heat = CreatureCore.DepositFuel(_warmth, Ledger, Colony?.Stats, Position2D, HeldAmount, in SimulationRules.Frame);
+        if (heat > 0f) ClearHeldObject();
         return heat;
     }
 
@@ -65,10 +63,11 @@ public partial class EntityModel
     {
         if (!HasHeldObject) return true;
         if (!WorldAuthority.IsAuthority || _map == null) return false;
-        var info = _objectRegistry?.Get(HeldObject);
-        if (info == null) return false;
-        _map.GetMapData(MapGenerator.WorldToChunk(_heldOrigin));
-        if (_map.TryPlaceSnapped(_heldOrigin, info, HeldAmount, 0) != PlacementResult.Ok) return false;
+        if (_objectRegistry == null) return false;
+        float2 self = Position2D;
+        long cell = Position2Int.Pack((int)math.floor(self.x), (int)math.floor(self.y));
+        _map.GetMapData(MapGenerator.WorldToChunk(cell));
+        if (!TryPlaceHeld(self, cell) && (cell == _heldOrigin || !TryPlaceHeld(self, _heldOrigin))) return false;
         ClearHeldObject();
         return true;
     }
@@ -76,10 +75,9 @@ public partial class EntityModel
     public void DropHeldObject(float2 position)
     {
         if (!WorldAuthority.IsAuthority || !HasHeldObject || _map == null) return;
-        var info = _objectRegistry?.Get(HeldObject);
-        long cell = ChunkFoodIndex.CellOf(position.x, position.y);
-        if (info != null && (_map.TryPlaceSnapped(cell, info, HeldAmount, 0) == PlacementResult.Ok ||
-            (cell != _heldOrigin && _map.TryPlaceSnapped(_heldOrigin, info, HeldAmount, 0) == PlacementResult.Ok)))
+        long cell = Position2Int.Pack((int)math.floor(position.x), (int)math.floor(position.y));
+        if (_objectRegistry != null && (TryPlaceHeld(position, cell) ||
+            (cell != _heldOrigin && TryPlaceHeld(position, _heldOrigin))))
         {
             ClearHeldObject();
             return;
@@ -87,14 +85,14 @@ public partial class EntityModel
         if (_warmth != null) ReleaseFuelHeat(position);
     }
 
+    private bool TryPlaceHeld(float2 self, long cell) =>
+        WorldEdits.TryPlace(_map, _objectRegistry, self, SimulationRules.Frame.EatRange, cell, 0,
+            HeldObject, HeldAmount, HeldAmount, false, out _) == WorldEditResult.Ok;
+
     private float ReleaseFuelHeat(float2 position)
     {
-        float heat = HeldAmount * SimulationRules.Frame.ObjectFuelHeatPerUnit;
-        if (!(heat > 0f) || !math.isfinite(heat)) return 0f;
-        ClearHeldObject();
-        _warmth.Add(_warmth.Index(position), heat);
-        Ledger.Flows.FuelHeat += heat;
-        Ledger.Flows.WarmthEmit += heat;
+        float heat = CreatureCore.ReleaseFuel(_warmth, Ledger, position, HeldAmount, in SimulationRules.Frame);
+        if (heat > 0f) ClearHeldObject();
         return heat;
     }
 
@@ -102,5 +100,17 @@ public partial class EntityModel
     {
         HeldObject = ObjectInstInfo.PlaceholderId;
         HeldAmount = 0;
+        _heldOrigin = 0;
+    }
+
+    private void RestoreHeldObject(in PopulationSnapshot.Agent saved)
+    {
+        if (saved.HeldPrefabId == 0) return;
+        var item = new ObjectInstInfo(default, saved.HeldPrefabId, saved.HeldAmount);
+        if (_objectRegistry == null || !ObjectSensor.IsFuel(_objectRegistry.Get(saved.HeldPrefabId), in item))
+            throw new System.IO.InvalidDataException("Invalid held fuel in population checkpoint");
+        HeldObject = saved.HeldPrefabId;
+        HeldAmount = saved.HeldAmount;
+        _heldOrigin = saved.HeldOrigin;
     }
 }

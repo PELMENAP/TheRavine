@@ -242,6 +242,7 @@ namespace TheRavine.Generator
 
         private void ReleaseChunk(long chunkKey, ChunkData cd)
         {
+            UnqueueDirty(cd);
             randomTicks?.OnChunkReleased(chunkKey);
             mapData.Remove(chunkKey);
             ChunkUnloaded?.Invoke(chunkKey);

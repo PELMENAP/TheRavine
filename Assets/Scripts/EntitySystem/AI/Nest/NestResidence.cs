@@ -17,8 +17,10 @@ public struct NestResidence
             Seconds = 0f;
         }
         Seconds += dt;
-        return Seconds >= requiredSeconds;
+        return Reached(Seconds, requiredSeconds);
     }
+
+    public static bool Reached(float seconds, float requiredSeconds) => seconds >= requiredSeconds;
 
     public void Reset()
     {

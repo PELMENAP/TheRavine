@@ -311,10 +311,10 @@ namespace TheRavine.Generator
         {
             int cx = Position2Int.GetX(cell);
             int cz = Position2Int.GetY(cell);
-            float x = cx << MapGenerator.CellShift;
-            float z = cz << MapGenerator.CellShift;
+            float x = cx << MapGenerator.TerrainShift;
+            float z = cz << MapGenerator.TerrainShift;
 
-            float3 position = _map.TryGetObject(Position2Int.Pack(cx << MapGenerator.CellShift, cz << MapGenerator.CellShift), out ObjectInstInfo inst)
+            float3 position = _map.TryGetObject(Position2Int.Pack(cx << MapGenerator.TerrainShift, cz << MapGenerator.TerrainShift), out ObjectInstInfo inst)
                 ? (float3)inst.Position
                 : new float3(x, _map.SampleHeightBilinear(x, z), z);
 

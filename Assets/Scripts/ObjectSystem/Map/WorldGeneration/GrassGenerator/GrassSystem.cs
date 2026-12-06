@@ -59,7 +59,7 @@ public partial class GrassSystem : MonoBehaviour
     [SerializeField, Range(0.1f, 10f)] private float replaceTurnDegrees = 1f;
     [SerializeField, Min(0f)] private float shadowDistance = 90f;
 
-    private const int terrainResolution = 1 + 3 * MapGenerator.mapChunkSize;
+    private const int terrainResolution = 1 + 3 * MapGenerator.TerrainSide;
     private const int vertexCount = terrainResolution * terrainResolution;
     private const int maxGrassInstances = 300000;
     private const int instanceStride = 28;

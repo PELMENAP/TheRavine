@@ -217,12 +217,15 @@ public sealed partial class ColonyPopulation
         }
     }
 
-    public bool SpawnChild(IBreeder parent)
+    public bool SpawnChild(IBreeder parent) => TryBirth(parent, out _);
+
+    private bool TryBirth(IBreeder parent, out byte outcome)
     {
+        outcome = BirthOutcome.NotAttempted;
         var colony = parent.Colony;
         if (parent.IsWild || colony == null) return false;
         var rules = SimulationRules.Active;
-        if (!BirthRule.CheckParent(parent, HasFreeSlot(colony), rules, out var failure)) return RejectBirth(colony, failure);
+        if (!BirthRule.CheckParent(parent, HasFreeSlot(colony), rules, out var failure)) return RejectBirth(colony, failure, out outcome);
 
         var mate = _evolution.SelectMate(parent, out bool declined);
         var plan = BirthRule.Resolve(parent, mate, declined, in _tuning, rules);
@@ -231,7 +234,7 @@ public sealed partial class ColonyPopulation
             parent.Stats.En -= plan.EnergyCost;
             if (parent.Accounted) _ledger.Flows.Reproduce += plan.EnergyCost;
         }
-        if (!plan.Ok) return RejectBirth(colony, plan.Failure);
+        if (!plan.Ok) return RejectBirth(colony, plan.Failure, out outcome);
 
         var childCtx = colony.Brain.CreateContext(plan.ChildGenes);
         var pos      = parent.Position
@@ -239,8 +242,12 @@ public sealed partial class ColonyPopulation
                      + Vector3.up * rules.ChildSpawnLift;
         float2? birthVitals = plan.HasVitals ? plan.Vitals : null;
 
-        return SpawnEntity(pos, colony, childCtx, parent, mate, birthVitals, null, plan.ChildLoci) != null
-            || RejectBirth(colony, ColonyStats.BirthFailure.Spawn);
+        if (SpawnEntity(pos, colony, childCtx, parent, mate, birthVitals, null, plan.ChildLoci) != null)
+        {
+            outcome = BirthOutcome.Born;
+            return true;
+        }
+        return RejectBirth(colony, ColonyStats.BirthFailure.Spawn, out outcome);
     }
 
     private void BookBirth(IBreeder parent, float energyCost, float startEnergy, bool transfer)
@@ -264,9 +271,10 @@ public sealed partial class ColonyPopulation
     {
         if (body == null || !body.IsAvailable) return false;
         body.BindTuning(in _tuning);
-        if (!SpawnChild(body)) return false;
-        body.Fitness.Register(EntityModel.FitnessEvent.Reproduced, 0f);
-        return true;
+        bool born = TryBirth(body, out byte outcome);
+        body.ReportBirth(outcome);
+        if (born) body.Fitness.Register(EntityModel.FitnessEvent.Reproduced, 0f);
+        return born;
     }
 
     public static bool TryBirthTransfer(float2 costs, float2 childLimits, SimulationRules rules, out float2 transfer)
@@ -276,9 +284,10 @@ public sealed partial class ColonyPopulation
             && math.all(transfer >= childLimits * rules.BirthChildReserve);
     }
 
-    private static bool RejectBirth(ColonyState colony, ColonyStats.BirthFailure reason)
+    private static bool RejectBirth(ColonyState colony, ColonyStats.BirthFailure reason, out byte outcome)
     {
         colony.Stats.BirthFailures[(int)reason]++;
+        outcome = BirthOutcome.Failed(reason);
         return false;
     }
 

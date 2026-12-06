@@ -188,7 +188,7 @@ namespace TheRavine.Generator
                 Counter = counter,
                 CellsPerChunkPerTick = rules.cellsPerChunkPerTick,
                 FarCellDivisor = math.max(rules.farCellDivisor, 1f),
-                TotalCells = ChunkData.TotalCells,
+                TerrainCells = ChunkData.TerrainCells,
                 Seed = (uint)RavineRandom.RangeInt(1, int.MaxValue)
             }.ScheduleParallel(length, JobBatchSize, default).Complete();
         }

@@ -60,6 +60,12 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float pastureRecoveryPerSecond = 0.005f;
     [SerializeField, FrameField] private float soilReturnFraction = 0f;
     [SerializeField, FrameField] private float soilPerDepletion = 800f;
+    [SerializeField, FrameField] private float compactionPerSecond = 0.05f;
+    [SerializeField, FrameField] private float compactionHalfLife = 900f;
+    [SerializeField, FrameField] private float compactionSpeedMul = 1.2f;
+    [SerializeField, FrameField] private float compactionFertilityLoss = 0.8f;
+    [SerializeField, FrameField] private float compactionBodyEnergy = 100f;
+    [SerializeField, FrameField] private float compactionReferenceSpeed = 3f;
     [SerializeField, FrameField] private float warmthDecayPerSecond = 0.1f;
     [SerializeField, FrameField] private float seasonAmplitude = 0.3f;
     [SerializeField, FrameField] private float seasonPeriod = 600f;
@@ -142,6 +148,12 @@ public sealed partial class SimulationRules
     public float PastureRecoveryPerSecond => pastureRecoveryPerSecond;
     public float SoilReturnFraction => soilReturnFraction;
     public float SoilPerDepletion => soilPerDepletion;
+    public float CompactionPerSecond => compactionPerSecond;
+    public float CompactionHalfLife => compactionHalfLife;
+    public float CompactionSpeedMul => compactionSpeedMul;
+    public float CompactionFertilityLoss => compactionFertilityLoss;
+    public float CompactionBodyEnergy => compactionBodyEnergy;
+    public float CompactionReferenceSpeed => compactionReferenceSpeed;
     public float WarmthDecayPerSecond => warmthDecayPerSecond;
     public float SeasonAmplitude => seasonAmplitude;
     public float SeasonPeriod => seasonPeriod;

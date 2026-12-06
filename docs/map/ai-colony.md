@@ -6,8 +6,8 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 ## Population checkpoints
 
 - World authority captures live agents from motion slots and skips pending deaths. Colony IDs identify codex authors and optional brain files.
-- Population version 4 stores colony and agent ID high-water marks, experiment arm, learning genome, nest location, food, hunger and leader.
-  Version 3 adds each agent's help log, version 4 the mate id and compatibility loci (`docs/map/lineage-knowledge.md`); older files load without them.
+- Population version 5 stores colony and agent ID high-water marks, experiment arm, learning genome, nest location, food, hunger and leader.
+  Version 5 also stores held objects; version 3 adds help logs and version 4 mate id and compatibility loci; older files load without these fields.
 - Agent records store identity, parent ID, position, simulation age, caste, phenotype, health, energy, stomach, carried food, stress, the loneliness timer,
   the stress level and the help log (partner id, balance, comfort accumulator and the ages of the last events).
 - Startup checks scene capacity and gene ranges, prepares chunks, restores colonies and brains, then registers agent slots and resolves leaders and parents.
@@ -43,7 +43,7 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 - Joining by residence: `CreatureCore.StepResidence` accumulates `NestResidence` seconds while a creature stays inside a civil nest radius; at `colonyJoinSeconds` it is a join.
   A wild agent queues `EntityModel.OnJoinColony`; `ColonyPopulation.ProcessPendingJoins` (tick window close) runs `JoinColony` (free slot, `Transfer`, worker caste).
   A player body takes the same call from `PlayerEntity` and is accepted when `HasFreeSlot` holds; it is not a member slot of the colony.
-- `ColonyMarks`: the one writer of presence, sickness, hazard, harm and trail marks into `NestState`, used by `EntityModel` and `PlayerBody`.
+- `ColonyMarks`: the one writer of presence, food, sickness, hazard, harm and trail marks into `NestState`, used by `EntityModel` and `PlayerBody` (the trail only by `EntityModel`, on a delivery).
 - Migration votes require dry ground within the configured distance band. The final site must be dry and within one nest radius of the agent committing the move.
 - Colony genome (`ColonyGenome` in `Assets/Scripts/EntitySystem/AI/Colony/ColonyGenome.cs`):
   `BaseLearningRate`, `MaxGradientNorm`, `EntropyRegularization`, the genes that only the shared training reads (`DelayedPerceptron.EnqueueTraining`).
@@ -65,6 +65,15 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
   `CasteModifiers.Fear` (`predatorFearMul`) scales outnumbered, startle and foreign-harm stress; `CasteModifiers.HuntBias` (`predatorHuntBias`) biases the `Hunt` plan.
 - `NestState` (`Assets/Scripts/EntitySystem/AI/Nest/NestState.cs`): channel fields in `NativeArray`, read through `ColonyFieldView`.
 - Channels (`ColonyChannel`): `Food`, `Danger`, `Trail`, `KinDeath`, `Explored`, `Sickness`, `Territory`.
+- `ColonyTaskBoard` (`ColonyState.Tasks`, `Assets/Scripts/EntitySystem/AI/Colony/ColonyTaskBoard.cs`): fixed-capacity shared task marks, ephemeral (never saved, cleared on `Relocate`).
+  A task is a position, a `TaskKind` (`BringFuel`, `BringFood`), a remaining budget of completions and an expiry on `SimulationClock`; rules `task*` in `SimulationRules.Colony.cs`.
+  One posting rule for everyone, `ColonyTaskBoard.TryPost`: civil colony, position inside its nest, `Need` of the kind above zero, per-poster cooldown `taskPostCooldown` (a refusal starts none).
+  `Need` reads the warmth in the poster's cell and the nest storage fraction, the same values for an agent and a player body.
+  An agent posts in `SignalCommand.BeginMark` through `EntityModel.PostTask`, kind from `NeedKind` (cold hearth or low storage); a player body through `RequestMark`.
+  A mark merges within `taskMergeRadius` of the same kind: the expiry extends, the budget is `min(left, taskBudget)`; a full board drops the task that expires first; no priority, owner or order.
+  `Complete` pays `taskReward` to the brain of an agent finishing the matching deed (`PutCommand`) within `taskRadius`, once per completion.
+  It lowers the budget; a player fuel deposit lowers it too.
+  The board creates and pays no energy.
 - `ColonyPoiBoard`: shared points of interest; `Offer` merges, `ReportEmpty` lowers `EnergyEma` of a point within the merge radius and never creates one.
   `ColonyStats`: counters per colony.
   `EnergyLedger`: energy flows of the world.

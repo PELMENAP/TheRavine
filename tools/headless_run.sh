@@ -17,6 +17,8 @@ Options:
   --replicates N      number of independent runs (default 1)
   --scene PATH        scene asset path (default Assets/Scenes/TestScene/FreeScene.unity)
   --rules PATH        SimulationRules asset path (default: the one assigned in the scene)
+  --scenario PATH     override the ExperimentScenario assigned in the scene
+  --arm NAME          force control or null_policy for civil colonies, using fresh brains
   --fps N             fixed frame rate of simulated time (default 30)
   --wall S            fail a replicate after S wall-clock seconds (default: no limit)
   --no-analyze        skip tools/simlog_analyze.py
@@ -41,6 +43,8 @@ ticks=""
 replicates=1
 scene=""
 rules=""
+scenario=""
+arm=""
 fps=""
 wall=""
 analyze=1
@@ -54,6 +58,8 @@ while [ $# -gt 0 ]; do
     --replicates) [ $# -ge 2 ] || fail "--replicates needs a value"; replicates="$2"; shift 2 ;;
     --scene) [ $# -ge 2 ] || fail "--scene needs a value"; scene="$2"; shift 2 ;;
     --rules) [ $# -ge 2 ] || fail "--rules needs a value"; rules="$2"; shift 2 ;;
+    --scenario) [ $# -ge 2 ] || fail "--scenario needs a value"; scenario="$2"; shift 2 ;;
+    --arm) [ $# -ge 2 ] || fail "--arm needs a value"; arm="$2"; shift 2 ;;
     --fps) [ $# -ge 2 ] || fail "--fps needs a value"; fps="$2"; shift 2 ;;
     --wall) [ $# -ge 2 ] || fail "--wall needs a value"; wall="$2"; shift 2 ;;
     --no-analyze) analyze=0; shift ;;
@@ -65,6 +71,7 @@ done
 [ -n "$seconds$ticks" ] || { usage >&2; fail "--seconds or --ticks is required"; }
 case "$replicates" in ''|*[!0-9]*) fail "--replicates must be a positive integer" ;; esac
 [ "$replicates" -ge 1 ] || fail "--replicates must be a positive integer"
+case "$arm" in ''|control|null_policy) ;; *) fail "--arm must be control or null_policy" ;; esac
 [ -n "${UNITY_PATH:-}" ] || fail "UNITY_PATH is not set"
 [ -x "$UNITY_PATH" ] || fail "UNITY_PATH is not executable: $UNITY_PATH"
 
@@ -81,6 +88,8 @@ for ((i = 0; i < replicates; i++)); do
   [ -z "$ticks" ] || args+=(-simTicks "$ticks")
   [ -z "$scene" ] || args+=(-simScene "$scene")
   [ -z "$rules" ] || args+=(-simRules "$rules")
+  [ -z "$scenario" ] || args+=(-simScenario "$scenario")
+  [ -z "$arm" ] || args+=(-simArm "$arm")
   [ -z "$fps" ] || args+=(-simFps "$fps")
   [ -z "$wall" ] || args+=(-simWallSeconds "$wall")
 

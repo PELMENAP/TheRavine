@@ -1,0 +1,133 @@
+.body-backdrop {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--ravine-bg-backdrop);
+}
+
+.body-window {
+    width: 640px;
+    padding: 16px;
+    flex-direction: column;
+    background-color: var(--ravine-surface-panel);
+    border-width: 1px;
+    border-color: var(--ravine-border-frame);
+    color: var(--ravine-ink-primary);
+    font-size: 13px;
+}
+
+.body-header {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.body-title {
+    flex-grow: 1;
+    font-size: 14px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+}
+
+.body-button {
+    padding: 4px 12px;
+    border-width: 1px;
+    border-radius: 0;
+    border-color: var(--ravine-border-frame);
+    background-color: var(--ravine-surface-slot);
+    color: var(--ravine-ink-primary);
+}
+
+.body-button:hover {
+    background-color: var(--ravine-surface-hover);
+}
+
+.body-notice {
+    color: var(--ravine-ink-secondary);
+    white-space: normal;
+}
+
+.body-section {
+    margin-top: 12px;
+}
+
+.body-section__title {
+    margin-bottom: 4px;
+    font-size: 13px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    color: var(--ravine-ink-secondary);
+}
+
+.body-row {
+    flex-direction: row;
+    align-items: center;
+    height: 20px;
+}
+
+.body-row__label {
+    flex-grow: 1;
+    flex-basis: 0;
+    color: var(--ravine-ink-primary);
+}
+
+.body-row__value {
+    width: 72px;
+    -unity-text-align: middle-right;
+    color: var(--ravine-ink-primary);
+}
+
+.body-row__limit {
+    width: 80px;
+    margin-left: 8px;
+    -unity-text-align: middle-right;
+    color: var(--ravine-ink-secondary);
+}
+
+.body-row__state {
+    width: 56px;
+    margin-left: 8px;
+    -unity-text-align: middle-right;
+    color: var(--ravine-ink-secondary);
+}
+
+.body-row__source {
+    width: 160px;
+    margin-left: 12px;
+    font-size: 11px;
+    color: var(--ravine-ink-muted);
+}
+
+.body-row--refused .body-row__value,
+.body-row--refused .body-row__state {
+    color: var(--ravine-signal-refusal);
+}
+
+.body-bar {
+    width: 160px;
+    height: 4px;
+    margin-left: 12px;
+    background-color: var(--ravine-surface-slot);
+}
+
+.body-bar__fill {
+    height: 4px;
+    width: 0;
+    background-color: var(--ravine-ink-secondary);
+}
+
+.body-bar__fill--vitality {
+    background-color: var(--ravine-stat-vitality);
+}
+
+.body-bar__fill--energy {
+    background-color: var(--ravine-stat-energy);
+}
+
+.body-value--thermal {
+    color: var(--ravine-stat-thermal);
+}

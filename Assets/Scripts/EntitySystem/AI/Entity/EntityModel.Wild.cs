@@ -7,8 +7,7 @@ public partial class EntityModel
 
     private bool ComputeAtHome(NestState nest, in float2 self, in SimulationRules.RulesFrame r)
     {
-        if (nest != null)
-            return nest.Contains(self, IsAtNest ? nest.Radius * math.max(r.NestExitRadiusMul, 1f) : nest.Radius);
+        if (nest != null) return CreatureCore.AtNest(nest, self, IsAtNest, in r);
         if (!_hasDen) return false;
         float radius = r.NestRadius * (IsAtNest ? math.max(r.NestExitRadiusMul, 1f) : 1f);
         return math.distancesq(self, _den) <= radius * radius;

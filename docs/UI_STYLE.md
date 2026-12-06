@@ -128,6 +128,8 @@ Two families with fixed roles:
 | HUD, inventory | uGUI, 9-slice | `UIInventory`, `UIInventorySlot`, `UIDragger`, `WorldEditFeedback` |
 | World labels | world-space uGUI | `EntityView` |
 | Graphs and inspectors | UI Toolkit runtime, `Painter2D` | `SkillGraphPanel`, `SkillGraphCanvas`, `SkillNodeElement` |
+| Body readings (local body, read only) | UI Toolkit runtime | `BodyReasonsPanel`, `BodyReasonsLauncher`, `BodyReasonsView` |
+| Control hints, ambient body cue | UI Toolkit runtime, non-modal | `ControlHintsPanel`, `ControlHintsLauncher`, `ControlHintsView`, `AmbientCue` |
 | Terminal | uGUI | `docs/map/terminal.md` |
 | Main menu | live scene plus a thin overlay | `WorldManagerUI`, `SettingsUI` |
 

@@ -7,7 +7,7 @@ namespace TheRavine.Base
 {
     public sealed class PopulationSnapshot
     {
-        public const int Version = 4;
+        public const int Version = 5;
         public const int MaxHelpEntries = 32;
         public const int MinVersion = 1;
         public const int GeneCount = 53;
@@ -33,6 +33,8 @@ namespace TheRavine.Base
         public struct Agent
         {
             public int Id, ColonyId, Parent, Mate;
+            public int HeldPrefabId, HeldAmount;
+            public long HeldOrigin;
             public uint MateLoci;
             public Vector3 Position;
             public float Age, Health, Energy, Stomach, Carrying;
@@ -88,6 +90,8 @@ namespace TheRavine.Base
                 Require(a.Caste < 4 && WorldCoordinate(a.Position.x) && WorldCoordinate(a.Position.y) && WorldCoordinate(a.Position.z), "invalid caste or position");
                 Require(PositiveOrZero(a.Age) && a.Health > 0 && Finite(a.Health) && PositiveOrZero(a.Energy) &&
                     PositiveOrZero(a.Stomach) && PositiveOrZero(a.Carrying) && Duration(a.AttackRemaining) && Duration(a.ReviewRemaining), "invalid vitals");
+                Require(a.HeldPrefabId >= 0 && a.HeldPrefabId < 0xF000 &&
+                    (a.HeldPrefabId == 0 ? a.HeldAmount == 0 : a.HeldAmount > 0), "invalid held object");
                 Require(Finite(a.Stress) && a.Stress >= 0 && a.Stress <= 1 && PositiveOrZero(a.LonelySeconds) && a.StressLevel <= 2, "invalid stress state");
                 Require(a.Help == null || a.Help.Length <= MaxHelpEntries, "too many help entries");
                 if (a.Help != null)

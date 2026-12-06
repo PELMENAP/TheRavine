@@ -27,7 +27,7 @@ public class RandomTickJobTests
 
     private void Setup(int handle, bool accepted, int outputCapacity, int chunks, int ring, int rounds)
     {
-        _occupancy = new NativeArray<int>(ChunkData.TotalCells, Allocator.Persistent);
+        _occupancy = new NativeArray<int>(ChunkData.BuildCells, Allocator.Persistent);
         for (int i = 0; i < _occupancy.Length; i++) _occupancy[i] = handle;
 
         _objects = new NativeList<ObjectInstInfo>(1, Allocator.Persistent);
@@ -54,7 +54,7 @@ public class RandomTickJobTests
             Counter = _counter,
             CellsPerChunkPerTick = cellsPerChunkPerTick,
             FarCellDivisor = 8f,
-            TotalCells = ChunkData.TotalCells,
+            TerrainCells = ChunkData.TerrainCells,
             Seed = 12345u
         };
         for (int i = 0; i < chunks; i++) job.Execute(i);
@@ -131,7 +131,7 @@ public class RandomTickJobTests
         {
             Assert.AreEqual(0L, _output[i].Chunk);
             Assert.AreEqual(2, _output[i].Ring);
-            Assert.That(_output[i].Cell, Is.InRange(0, ChunkData.TotalCells - 1));
+            Assert.That(_output[i].Cell, Is.InRange(0, ChunkData.TerrainCells - 1));
         }
     }
 }

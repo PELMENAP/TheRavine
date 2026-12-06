@@ -1,6 +1,8 @@
 using Unity.Mathematics;
 
 using TheRavine.Base;
+using TheRavine.Extensions;
+using TheRavine.Generator;
 using TheRavine.EntityControl.Virology;
 
 public static class CreatureCore
@@ -16,20 +18,42 @@ public static class CreatureCore
             ? phase >= r.NightStart || phase < r.NightEnd
             : phase >= r.NightStart && phase < r.NightEnd;
 
+    public static float WellFedFactor(float wellFed, in SimulationRules.RulesFrame r)
+        => 1f - r.WellFedBasalReduction * wellFed;
+
+    public static float NightFactor(bool exposedAtNight, in SimulationRules.RulesFrame r)
+        => exposedAtNight ? r.NightOutsideDrainMul : 1f;
+
+    public static float FeverFactor(float fever, in SimulationRules.RulesFrame r)
+        => 1f + fever * r.FeverDrainMul;
+
+    public static float SeasonFactor(bool winter, bool dormant, in SimulationRules.RulesFrame r)
+        => dormant ? r.HibernateDrainMul : winter ? r.WinterDrainMul : 1f;
+
     public static float EnvironmentDrainMul(float wellFed, bool exposedAtNight, float fever, bool winter,
         in SimulationRules.RulesFrame r, bool dormant = false)
-        => (1f - r.WellFedBasalReduction * wellFed)
-         * (exposedAtNight ? r.NightOutsideDrainMul : 1f)
-         * (1f + fever * r.FeverDrainMul)
-         * (dormant ? r.HibernateDrainMul : winter ? r.WinterDrainMul : 1f);
+        => WellFedFactor(wellFed, in r)
+         * NightFactor(exposedAtNight, in r)
+         * FeverFactor(fever, in r)
+         * SeasonFactor(winter, dormant, in r);
+
+    public static bool Sheltered(MapGenerator map, float2 position, in SimulationRules.RulesFrame r)
+        => r.SheltersEnabled && map != null
+           && map.HasRoofAt(Position2Int.Pack((int)math.floor(position.x), (int)math.floor(position.y)));
+
+    public static bool ExposedAtNight(bool night, bool atNest, bool sheltered)
+        => night && !(atNest || sheltered);
 
     public const int StressCalm = 0;
     public const int StressStressed = 1;
     public const int StressHigh = 2;
 
+    public static bool IsHungry(float energyFraction, in SimulationRules.RulesFrame r)
+        => r.StressHungerThreshold > 0f && energyFraction < r.StressHungerThreshold;
+
     public static float HungerStressRate(float energyFraction, in SimulationRules.RulesFrame r)
     {
-        if (!r.StressSourcesEnabled || r.StressHungerThreshold <= 0f) return 0f;
+        if (!r.StressSourcesEnabled || !IsHungry(energyFraction, in r)) return 0f;
         return r.StressHungerRate * math.saturate(1f - energyFraction / r.StressHungerThreshold);
     }
 
@@ -120,8 +144,14 @@ public static class CreatureCore
         return true;
     }
 
+    public static bool CanReproduce(float energy, float health, float energyCost, float healthCost)
+        => energy >= energyCost && health >= healthCost;
+
+    public static bool ConsentEnergyHolds(float energyFraction, in SimulationRules.RulesFrame r)
+        => energyFraction > r.MateConsentMinEnergy;
+
     public static bool AcceptsMate(bool courting, float energyFraction, in SimulationRules.RulesFrame r)
-        => !r.MateConsentEnabled || (courting && energyFraction > r.MateConsentMinEnergy);
+        => !r.MateConsentEnabled || (courting && ConsentEnergyHolds(energyFraction, in r));
 
     public static float EnergyFraction(StatsComponent stats)
         => stats != null && !stats.IsDisposed && stats.MaxEnergy > 0f ? math.saturate(stats.En / stats.MaxEnergy) : 0f;
@@ -178,6 +208,46 @@ public static class CreatureCore
         float metabolismMultiplier, float basalMul, in SimulationRules.RulesFrame r, out float metabolismCredit)
         => Metabolize(stats, mortality, dt, movementEnergy, metabolismMultiplier, basalMul, in r,
             0f, out metabolismCredit, out _, out _, out _, out _, out _, out _);
+
+    public static float ReleaseFuel(WarmthField warmth, EnergyLedger ledger, float2 position, int amount, in SimulationRules.RulesFrame r)
+    {
+        float heat = amount * r.ObjectFuelHeatPerUnit;
+        if (warmth == null || !(heat > 0f) || !math.isfinite(heat)) return 0f;
+        warmth.Add(warmth.Index(position), heat);
+        if (ledger != null)
+        {
+            ledger.Flows.FuelHeat += heat;
+            ledger.Flows.WarmthEmit += heat;
+        }
+        return heat;
+    }
+
+    public static float DepositFuel(WarmthField warmth, EnergyLedger ledger, ColonyStats stats, float2 position, int amount, in SimulationRules.RulesFrame r)
+    {
+        float heat = ReleaseFuel(warmth, ledger, position, amount, in r);
+        if (heat > 0f && stats != null)
+        {
+            stats.RecordInteraction(ColonyStats.Interaction.ObjectsPlaced);
+            stats.RecordInteraction(ColonyStats.Interaction.ObjectDeliveryEnergy, heat);
+        }
+        return heat;
+    }
+
+    public static bool AtNest(NestState nest, float2 p, bool wasAtNest, in SimulationRules.RulesFrame r)
+        => nest != null && nest.Contains(p, wasAtNest ? nest.Radius * math.max(r.NestExitRadiusMul, 1f) : nest.Radius);
+
+    public static void StepWarmth(WarmthField warmth, float2 at, StatsComponent stats, MortalityComponent mortality, float dt,
+        float movementEnergy, float metabolismMultiplier, float basalMul, in SimulationRules.RulesFrame r,
+        out float metabolismCredit, out float basalSpent, out float moveSpent, out float starvationReturned,
+        out float clampGain, out float warmthDrawn, out float warmthEmitted)
+    {
+        bool warm = warmth != null && (r.WarmthDrawFraction > 0f || r.BasalEmitFraction > 0f);
+        int cell = warm ? warmth.Index(at) : 0;
+        float here = warm ? warmth.Read(cell) : 0f;
+        Metabolize(stats, mortality, dt, movementEnergy, metabolismMultiplier, basalMul, in r, here,
+            out metabolismCredit, out basalSpent, out moveSpent, out starvationReturned, out clampGain, out warmthDrawn, out warmthEmitted);
+        if (warm) warmth.Add(cell, warmthEmitted - warmthDrawn);
+    }
 
     public static void Metabolize(StatsComponent stats, MortalityComponent mortality, float dt, float movementEnergy,
         float metabolismMultiplier, float basalMul, in SimulationRules.RulesFrame r, float warmthAvailable,

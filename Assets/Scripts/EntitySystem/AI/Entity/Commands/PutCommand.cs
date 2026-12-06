@@ -14,7 +14,9 @@ public class PutCommand : EntityCommand
         if (model.HasHeldObject)
         {
             float heat = model.DepositObject();
-            return heat > 0f ? Complete(r.StoreFoodReward * heat / math.max(r.NestStorageNorm, 1e-3f)) : Fail();
+            if (!(heat > 0f)) return Fail();
+            float fuelBonus = model.CompleteTask(TaskKind.BringFuel);
+            return Complete(r.StoreFoodReward * heat / math.max(r.NestStorageNorm, 1e-3f) + fuelBonus);
         }
         double deliveryTime = model.CarryDuration;
         float carried = model.TakeCarried();
@@ -30,6 +32,7 @@ public class PutCommand : EntityCommand
         model.DepositTrail();
         model.ShareMemoryWithColony();
         if (model.TryGetFoodSite(out float2 site)) model.RecruitNearby(site, r.RecruitCount, nest.Radius);
-        return Complete(r.StoreFoodReward * stored / math.max(r.NestStorageNorm, 1e-3f));
+        float foodBonus = stored > 0f ? model.CompleteTask(TaskKind.BringFood) : 0f;
+        return Complete(r.StoreFoodReward * stored / math.max(r.NestStorageNorm, 1e-3f) + foodBonus);
     }
 }

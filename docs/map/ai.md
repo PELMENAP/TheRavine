@@ -5,7 +5,7 @@ Tests: `Assets/Tests/EditMode/`.
 Brain: `BrainAllocationTests`, `BrainLearningTests`, `BrainArchitectureVersionTests`, `SnapshotVersionTests`, `DecisionRingTests`.
 Tick and per-agent systems: `SoaSwapBackTests`, `TickWindowBudgetTests`, `RulesDefaultsTests`, `SignalMaskTests`.
 Perception: `EntitySpatialGridSurveyTests`, `SurveySystemTests`, `FamiliarityTests`, `FoodLookupAllocationTests`.
-Behaviour: `EvolutionDynamicsTests`, `PredispositionTests`, `CuriositySurplusTests`, `StartleTests`.
+Behaviour: `EvolutionDynamicsTests`, `PredispositionTests`, `CuriositySurplusTests`, `StartleTests`, `CreatureReasonsTests`.
 Biosphere: `ChemistryTests`, `CellTests`.
 
 Sub-maps: `docs/map/ai-colony.md` (checkpoints, colonies), `docs/map/ai-skills-stress.md`, `docs/map/ai-experiments.md` (arms, logs, headless runs), `docs/map/codex.md`.
@@ -23,7 +23,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 |---|---|---|
 | `EntityManager` | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | MonoBehaviour: lifecycle, tick driver, colonies, visibility, brain saving |
 | `EntityModel` | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | One agent; partial files below |
-| `SoilShaderFeed` | `Assets/Scripts/EntitySystem/AI/Perception/SoilShaderFeed.cs` | 5x5 chunks of `ChunkFoodIndex.TryGetSoil` to the grass shader per `EcologyTickInterval`; owned by `EntityManager` |
+| `SoilShaderFeed` | `Assets/Scripts/EntitySystem/AI/Perception/SoilShaderFeed.cs` | soil, humus and compaction of 5x5 chunks to the grass shader, only when dirty; owned by `EntityManager` |
 | `SharedHierarchicalBrain` | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.cs` | One brain per colony, weights shared by its agents |
 | `SimulationRules` | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.cs` | All simulation constants (ScriptableObject); `Frame` snapshot for the tick |
 | `ColonyRegistry` | `Assets/Scripts/EntitySystem/AI/Colony/ColonyRegistry.cs` | Colonies by index and id; `Views` for jobs |
@@ -44,8 +44,14 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
   `SignalCommand` from the goal of the decision;
   `GiveCommand` from the receiver;
   `TakeCommand` and `PutCommand` from the direction and the carried load.
-- `ObjectSensor` finds portable fuel. Harvest can approach and pick it up from the map, then deposit it in the nest as heat.
+- `ObjectSensor` finds portable fuel: `IsFuel(info)` tests an item kind, `IsFuel(info, inst)` adds the instance checks.
+  Harvest approaches and uses `WorldEdits` to pick it up, then deposits it in the nest as heat.
+  Heat comes from `CreatureCore.ReleaseFuel` and `DepositFuel` (field, ledger flows, colony interactions), called by `EntityModel` and `PlayerFuelDeposit`.
 - `CreatureCore`: metabolism, vitals and virology step shared by agents and the player.
+  `StepWarmth` reads and writes the `WarmthField` around `Metabolize`; `AtNest` is the nest test with exit hysteresis.
+- `CreatureReasons` (`Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs`): `Reason` rows (kind, value, threshold, met) for the cold chain, hunger and court,
+  filled into a caller `Span<Reason>` from plain inputs (`ColdInput`, `CourtInput.Of(IBreeder, ...)`) by the functions the decisions call
+  (`CreatureCore.*Factor`, `IsHungry`, `AcceptsMate`, `BirthRule.ParentReserveHolds`, `NestResidence.Reached`); it never decides and it is not in the tick.
 - `EntityTuning`: per-agent multipliers by `Caste` (`Worker`, `Soldier`, `Scout`, `Nurse`) and for predators; `CasteModifiers.Range` scales the radius of `Frontier` and `Levy` directions.
 - View side: `EntityViewModel`, `EntityView` in the same folder.
 
@@ -56,7 +62,8 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
   Subsets: Survive `Idle MoveTo Eat Rest`; Hunt `Idle MoveTo Attack Signal`; Forage `MoveTo Eat Signal Take Put`; Social `Idle MoveTo Reproduce Signal Give`.
 - Directions (`DirectionKind`, 14 kinds): `Food`, `NestFood`, `OwnPoi`, `ColonyPoi`, `Frontier`, `Migration`, `Flock`, `Levy`, `Nest`, `Escape`, `Kin`, `Danger`, `Object`, `Task`.
   Every executor outputs a direction choice and an offset; the available kinds are a `ushort` mask (`EntityModel.ComputeDirections`), narrowed per plan by `PlanCatalog.DirectionMask`.
-  `Task` is reserved for the colony task board and is never set yet; with `maskTaskSignal` its bit is cleared from the mask after `ComputeDirections` (`EntityModel.Cycle.cs`).
+  `Task` points at the nearest live task of the colony board (`EntityModel.ComputeTask`, `docs/map/ai-colony.md`) and feeds `TaskDir`, `TaskProximity`, `TaskReward`, `TaskKind` of the vectorizer.
+  With `maskTaskSignal` its bit is cleared from the mask after `ComputeDirections` (`EntityModel.Cycle.cs`).
 - Exec aux layout per goal: Hunt and Social keep heading, curvature, style, tempo and speech first, then the direction block, then the offset,
   then the speech-context decode bits (`SharedHierarchicalBrain.DirectionAux`, `DirOffsetAux`, `ExecAux`).
 - Genetic predisposition: `GeneticParameters.Predisposition0..2` (`SimulationRules.PredispositionSize`, range [-1, 1]) are phenotypic genes:
@@ -86,7 +93,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 - `EntitySpatialGrid`: counting-sort buckets of agents; `FindNearest`, `FindInRadius`, `Survey` (the reference for `SurveySystem`, not called in the tick).
 - `Survey` and `SurveySystem` keep the foreign creature with the lowest score `distance × huntStickMul (last victim) × lerp(huntLowHpMul, 1, Hp fraction) × familiarity`; they also count crowd and kin.
 - The grid SoA (colony, alive, HP fraction, cell) is filled in `Rebuild`; `EntityModel.GridSlot` is its slot; death and damage write it in O(1) (`NoteDeath`, `NoteHp`).
-- `ChunkFoodIndex`: food, corpses, payloads and taboo marks per chunk; `TryFindNearestFood`, `TryClaim`, `BiteMeat`.
+- `ChunkFoodIndex`: food, corpses, payloads and taboo marks per chunk; `TryFindNearestFood`, `TryClaim`, `BiteMeat`. Food on any of a terrain cell's four build cells counts.
 - `TerrainSensor`, `TerrainSample`, `TerrainSteering`: terrain rings around an agent and the steering bias from them.
 - `ObjectSensor`: nearest pickable world object (`InventoryItemInfo != null`, not food) within `ObjectSenseRadius` cells through `IWorldCommandTarget.TryGetObject`.
 - `WarmthField`: scalar field on hashed cells. `PlayerPresence`: players as seen by agents (`TryFindNearest`, `ReportHit`).
@@ -109,16 +116,19 @@ All are indexed by `EntityModel.ManagerIndex` and expose `RemoveSwapBack`. The r
 
 - `Utterance`: a short token sequence. `SpeechLexicon`: token labels and encoding. `SpeechMetrics`: entropy, mutual information, decode accuracy.
 - `SpeechVoiceBank`: Burst synthesis of syllables. `SpeechAudioPlayer`: plays audible utterances. `SpeechLabelFeed`: text labels.
-- Players speak through the same bus (`PlayerController.SpeakServerRpc`).
+- Observed meaning (no scripted dictionary, no LLM): `SpeechMetrics` keeps per-colony windowed counters of a token against the speaker's context bits (`RecordEmission`)
+  and against the action a same-colony listener starts after hearing it (`RecordHeard`, from `EntityModel.NoteCommandStart`).
+  `SpeechMetrics.Meaning(colony, token)` resolves a packed key on read: a context bit or action counts when its share and its lift over the colony baseline pass
+  the `SpeechMeaning*` rules, with hysteresis. `SpeechLexicon.Meaning` and `AppendWorldLabel` turn the key into text from fixed names.
+- `SpeechLabelFeed` also owns a fixed pool of world-space labels (`TextMeshPro`, rich text off, character cap).
+  A label is rewritten only when its packed state key (tokens, length, meaning keys) changes; with no audible utterance and no live label the feed does nothing.
+  Labels sit where the voice came from and expire on `SimulationClock`.
 
 ## Other
 
-- Fire is a map event: `docs/map/map-events.md`.
-  `EntityManager` sets `GlobalMapEvents.Season` to `SeasonClockSource` and, once per fire step (`ApplyFireHeat`),
-  applies `FireEvent.HeatDamageAt` to agents and calls `EntityModel.ReportHazard` for agents within `fireSenseRadius` of a burning cell (threat source, stress, negative memory mark,
-  colony `Danger` mark).
-- Wild winds are a map event: `docs/map/map-events.md`.
-  `EntityManager.ApplyWildWind` runs once per wind step while `WildWindEvent.Active`: an agent in the band reports itself and takes `DamageAt` with `DeathCause.Wind`.
+- Fire is a map event (`docs/map/map-events.md`): `EntityManager` sets `GlobalMapEvents.Season` to `SeasonClockSource`; once per fire step `ApplyFireHeat` applies `FireEvent.HeatDamageAt`
+  and calls `EntityModel.ReportHazard` for agents within `fireSenseRadius` of a burning cell (threat source, stress, negative memory mark, colony `Danger` mark).
+- Wild winds are a map event: `EntityManager.ApplyWildWind` runs once per wind step while `WildWindEvent.Active`; an agent in the band reports itself and takes `DamageAt` with `DeathCause.Wind`.
 - Laws that change rule axes at run time (codex): `docs/map/codex.md`; `EnergyFlows.Codex` is the outflow of spent votes.
 - Rules are partial files `SimulationRules.<Area>.cs` in `Assets/Scripts/EntitySystem/AI/Rules/`; the asset is `Assets/Scripts/EntitySystem/AI/SimulationRules.asset`.
 - `RulesFrame` is generated by `tools/rulesframe.py` into `SimulationRules.Frame.g.cs` from the `[FrameField]` fields (`FrameFieldAttribute`; an optional argument is the frame name).

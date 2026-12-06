@@ -76,9 +76,17 @@ public sealed partial class ColonyPopulation
             Position = heir.Position,
             HealthFraction = heir.Stats.MaxHealth > 0f ? math.saturate(heir.Stats.Hp / heir.Stats.MaxHealth) : 1f,
             Energy = heir.BodyEnergy,
+            Skills = CaptureSkills(heir),
         };
         ReleaseSilently(heir);
         return state;
+    }
+
+    private SkillInheritance CaptureSkills(EntityModel heir)
+    {
+        var colony = heir.Colony;
+        if (_skills == null || colony == null) return null;
+        return SkillInheritance.Capture(_skills, heir.ManagerIndex, SimulationClock.Time, colony.SkillTopology, in SimulationRules.Frame);
     }
 
     private EntityModel FindHeir(int bodyId, float3 from)

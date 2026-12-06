@@ -1,0 +1,30 @@
+# Soil: compaction and humus
+Root: `Assets/Scripts/ObjectSystem/Map/WorldGeneration/`, `Assets/Scripts/EntitySystem/AI/Perception/`. Assemblies: `ObjectSystem`, `EntitySystem`.
+Tests: `Assets/Tests/EditMode/` — `SoilGroundTests`, `ChunkEcologyRecoveryTests`, `ChunkStoreTests`, `SoilShaderFeedTests`. World map: `docs/map/world.md`.
+
+## Entry points
+| Type | File | Role |
+|---|---|---|
+| `SoilGrid` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/SoilGrid.cs` | 16x16 sub-cells per chunk, 4x4 map cells each: addressing, byte quantization |
+| `ChunkData` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | `Compaction` (0..1 per sub-cell), `AddCompaction`, `RelaxCompaction`, `CompactionVersion`, `HumusVersion` |
+| `ChunkFoodIndex` | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `FoodChunk.Humus` grid, `Tread`, `GroundSpeedAt`, `ReturnToSoil`, `TryGetGround` |
+| `SoilShaderFeed` | `Assets/Scripts/EntitySystem/AI/Perception/SoilShaderFeed.cs` | Fills `_SoilBuffer` and `_SoilGridBuffer` of `GrassSoilBuffer`, uploads only what changed |
+
+## Data flow
+1. Every creature treads the same way: `EntityManager.TreadAgents` and `PlayerController.TreadSoil` call `ChunkFoodIndex.Tread` with position, velocity and `MaxEnergy`.
+2. `Tread` adds `CompactionPerSecond` scaled by body and walk to the sub-cell and returns `GroundSpeed`: `EntityModel.GroundSpeedMul` in `SpeedMul`, `groundSpeedMul` in the player speed.
+3. `TickEcology` relaxes `Compaction` by `CompactionHalfLife` and skips a food spawn on a sub-cell with probability `compaction * CompactionFertilityLoss`.
+4. NAL GROW acceptance in `NalTickHandler.OnRandomTick` is scaled by `1 - WorldTickRules.compactionGrowthLoss * compaction`.
+5. `ReturnToSoil` (digestion, death, corpse spoilage by `SpoilToSoil`) adds to the humus of the sub-cell at the position; wilting and `DrawSoil` act on the whole grid.
+6. `ChunkFoodIndex.SoilEnergy` is always the sum of `Humus`. `CaptureChunk` and `RestoreChunk` move the grid through `ChunkEcology.Humus`.
+7. `SoilShaderFeed.Publish` refills a chunk slot only when its `HumusVersion`, `CompactionVersion` or `Epoch` changed; the shader thins and lowers blades by compaction, enriches by humus.
+
+## Invariants
+- Compaction is simulation data, not the render-bound `GrassTrampleField`; the planner trail channel is never used for it.
+- `ChunkStore` format 8 per chunk: fertility, depletion, humus floats, compaction bytes, corpses. Older formats are refused whole, objects were indexed by terrain cell.
+- Loaded humus per cell and in total is at most `ChunkStore.MaxSoilEnergy`, a corpse at most `ChunkStore.MaxCorpseEnergy`; a record out of range drops the ecology and compaction, not the objects.
+- A compaction change dirties the chunk only when the stored byte changes; humus and compaction are not replicated to clients.
+- `GrassSoilBuffer` binds both buffers neutral while `GrassSystem` runs.
+
+## Hot paths
+`ChunkFoodIndex.Tread`, `GroundSpeedAt`, `SoilShaderFeed.Publish`: see `docs/map/HOT_PATHS.md`.

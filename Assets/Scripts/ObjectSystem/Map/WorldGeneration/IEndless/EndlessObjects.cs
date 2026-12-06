@@ -11,7 +11,7 @@ namespace TheRavine.Generator.EndlessGenerators
     {
         private const int ViewCapacity = MapGenerator.WindowSide * MapGenerator.WindowSide;
         private const int LevelShift = 3;
-        private const int SlotCount = ChunkData.TotalCells << LevelShift;
+        private const int SlotCount = ChunkData.BuildCells << LevelShift;
 
         private sealed class ChunkView
         {
@@ -114,7 +114,7 @@ namespace TheRavine.Generator.EndlessGenerators
                 if (dense < 0) continue;
 
                 PoolManager.Pool pool = poolByDense[dense];
-                if (pool == null || (uint)info.PrimaryIdx >= ChunkData.TotalCells || info.BaseLevel >= ObjectInfo.MaxLevels) continue;
+                if (pool == null || (uint)info.PrimaryIdx >= ChunkData.BuildCells || info.BaseLevel >= ObjectInfo.MaxLevels) continue;
 
                 int cell = (info.PrimaryIdx << LevelShift) | info.BaseLevel;
                 Vector3 position = info.Position;

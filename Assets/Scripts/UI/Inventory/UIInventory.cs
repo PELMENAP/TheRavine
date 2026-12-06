@@ -22,6 +22,9 @@ namespace TheRavine.Inventory
         [SerializeField] private UIDragger uIDragger;
         [SerializeField] private InventoryInputHandler inventoryInputHandler;
         [SerializeField, Min(0.1f)] private float layoutRetryInterval = 1f;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        [SerializeField, Min(0)] private int devBlockCount = 100;
+#endif
 
         private InventoryTester tester;
         private EventDrivenInventoryProxy eventDrivenInventoryProxy;
@@ -42,6 +45,7 @@ namespace TheRavine.Inventory
         private readonly List<PendingPlace> pendingPlaces = new();
         private readonly Dictionary<(long Position, byte Level), PendingPickUp> pendingPickUps = new();
         private readonly PickUpReservation pickUpReservation = new();
+        private readonly SpendReservation spendReservation = new();
 
         private struct PendingPickUp
         {
@@ -142,6 +146,8 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<PlaceEvent>(PlaceObjectEvent);
                 playerEventBus.Unsubscribe<PickUpEvent>(PickUpEvent);
                 playerEventBus.Unsubscribe<PlaceResultEvent>(OnPlaceResult);
+                playerEventBus.Unsubscribe<DepositResultEvent>(OnDepositResult);
+                playerEventBus.Unsubscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
                 playerEventBus.Unsubscribe<PickUpResultEvent>(OnPickUpResult);
                 playerEventBus = null;
             }
@@ -151,6 +157,7 @@ namespace TheRavine.Inventory
             pendingPickUps.Clear();
             pendingPlaces.Clear();
             pickUpReservation.Clear();
+            spendReservation.Clear();
             tester.SetDataFromSerializableList(Array.Empty<SerializableInventorySlot>());
         }
 
@@ -178,7 +185,7 @@ namespace TheRavine.Inventory
                 else
                 {
                     var state = worldRegistry.GetCurrentState();
-                    if (!(state.starterKitIssued ?? state.cycleCount >= 1))
+                    if (state.starterKitIssued != true)
                     {
                         tester.FillSlots(true);
                         worldRegistry.UpdateState(s =>
@@ -193,6 +200,9 @@ namespace TheRavine.Inventory
                     {
                         tester.SetDataFromSerializableList(playerData.ProfileInventory ?? state.inventory);
                     }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    GrantDevBlocks();
+#endif
                 }
 
                 if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
@@ -201,6 +211,8 @@ namespace TheRavine.Inventory
                 playerEventBus.Subscribe<PlaceEvent>(PlaceObjectEvent);
                 playerEventBus.Subscribe<PickUpEvent>(PickUpEvent);
                 playerEventBus.Subscribe<PlaceResultEvent>(OnPlaceResult);
+                playerEventBus.Subscribe<DepositResultEvent>(OnDepositResult);
+                playerEventBus.Subscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
                 playerEventBus.Subscribe<PickUpResultEvent>(OnPickUpResult);
             }
             catch (Exception ex)
@@ -208,6 +220,22 @@ namespace TheRavine.Inventory
                 logger.LogError($"[UIInventory] Ошибка загрузки инвентаря: {ex.Message}");
             }
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void GrantDevBlocks()
+        {
+            int index = inventoryInputHandler.ActiveCellIndex - 1;
+            InventorySlot preferred = index >= 0 && index < activeCells.Length && activeCells[index] != null ? activeCells[index].slot : null;
+            for (int i = 0; i < DevBlockGrant.ItemIds.Length; i++)
+            {
+                IInventoryItemInfo info = infoManager.FindInfo(DevBlockGrant.ItemIds[i]);
+                if (info == null) continue;
+
+                int granted = DevBlockGrant.TopUp(eventDrivenInventoryProxy, this, info, amount => infoManager.GetInventoryItem(info.id, amount), devBlockCount, i == 0 ? preferred : null);
+                if (granted > 0) logger.LogInfo($"[UIInventory] Dev grant: {granted} {info.id}");
+            }
+        }
+#endif
 
         private bool TryGetActiveCell(out UIInventorySlot cell)
         {
@@ -297,6 +325,49 @@ namespace TheRavine.Inventory
             if (slot == null || slot.item != pending.Item) return;
 
             eventDrivenInventoryProxy.ConsumeFromSlot(this, slot, 1);
+        }
+
+        public bool TryReserveObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts)
+        {
+            if (eventDrivenInventoryProxy == null || objectSystem == null) return false;
+            for (int i = 0; i < objectIds.Length; i++)
+            {
+                string id = ItemIdOf(objectIds[i]);
+                if (!spendReservation.Fits(id, counts[i], eventDrivenInventoryProxy.GetItemAmount(id))) return false;
+            }
+            for (int i = 0; i < objectIds.Length; i++) spendReservation.Reserve(ItemIdOf(objectIds[i]), counts[i]);
+            return true;
+        }
+
+        public void ReleaseObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts)
+        {
+            if (objectSystem == null) return;
+            for (int i = 0; i < objectIds.Length; i++) spendReservation.Release(ItemIdOf(objectIds[i]), counts[i]);
+        }
+
+        private string ItemIdOf(int objectId) => objectSystem.GetInfo(objectId)?.InventoryItemInfo?.id;
+
+        private void OnDepositResult(AEntity entity, DepositResultEvent e)
+        {
+            ReadOnlySpan<int> ids = stackalloc int[] { e.ObjectId };
+            ReadOnlySpan<int> one = stackalloc int[] { 1 };
+            ReleaseObjects(ids, one);
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.DepositUnits(e.Result));
+        }
+
+        private void OnBlueprintResult(AEntity entity, PlaceBlueprintResultEvent e)
+        {
+            BlueprintInfo blueprint = objectSystem.infoRegistry.GetBlueprint(e.BlueprintId);
+            if (blueprint == null) return;
+
+            Span<int> ids = stackalloc int[BlueprintInfo.CellCap];
+            Span<int> counts = stackalloc int[BlueprintInfo.CellCap];
+            int kinds = blueprint.Tally(blueprint.CellCount, ids, counts);
+            ReleaseObjects(ids[..kinds], counts[..kinds]);
+
+            kinds = blueprint.Tally(e.Placed, ids, counts);
+            for (int i = 0; i < kinds; i++)
+                InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(ids[i]), counts[i]);
         }
 
         private void OnInventoryStateChanged(object sender)

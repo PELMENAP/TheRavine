@@ -20,6 +20,7 @@ public sealed class ColonyState : IDisposable
         => Brain == null ? 0 : group == 0 ? Brain.Coordinator.TotalTrainingSteps : Brain.Executors[group - 1].TotalTrainingSteps;
     public readonly ColonyStats Stats = new();
     public readonly ColonyPoiBoard Pois;
+    public readonly ColonyTaskBoard Tasks;
     public readonly float[] LeaderPlanProbs = new float[PlanCatalog.Count];
     public EntityModel Leader { get; private set; }
     public bool HasLeaderPrior { get; private set; }
@@ -232,6 +233,7 @@ public sealed class ColonyState : IDisposable
         ColonyId = colonyId;
         Nest     = new NestState(position);
         Pois     = new ColonyPoiBoard(SimulationRules.Active.ColonyPoiCount);
+        Tasks    = new ColonyTaskBoard(SimulationRules.Active.TaskCapacity);
         Brain    = brain;
         if (saved is { } c)
         {
@@ -288,6 +290,7 @@ public sealed class ColonyState : IDisposable
         Nest.Relocate(position);
         Stats.RecordRelocation();
         ClearSites();
+        Tasks.Clear();
 
         if (storage > 0f && food != null)
         {

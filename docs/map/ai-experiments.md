@@ -84,6 +84,13 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
   Fed by `GiveCommand` (`NoteTransfer`), `WorldCodexService.TryPropose/TryInvest` (`NoteInvestment`); `NoteRelief(giverId, receiverId, amount)` is the entry point for relief systems.
   `SimulationLog` calls `ConsumeWindow` and `SampleConcentration` once per sample.
 
+## Valley Without Food
+- `ValleyWithoutFoodMenu` creates an editable scenario asset; its Apply command assigns it to the open scene without saving the scene.
+- `ScenarioFoodSite` describes fixed food zones independent of nests. The asset caps them at 16; the first site is sampled by the log.
+- The preset stops food growth near a nest after 75 simulation seconds and raises carrying capacity at a separate site. Existing food is not removed.
+- The preset does not author terrain or guarantee that a specific route crosses a river. Check land and reachability in the chosen scene.
+- Headless `--scenario` temporarily overrides the scene asset. `--arm` forces control or null policy for civil colonies, disables saved brain loading and leaves the original rules asset unchanged.
+
 ## Logs and headless runs
 
 - Headless run: `HeadlessSimulation.Run` (`Assets/Scripts/Editor/HeadlessSimulation.cs`, `-batchmode -nographics -executeMethod`) plays a scene, flushes `SimulationLog` and stores it per replicate;
