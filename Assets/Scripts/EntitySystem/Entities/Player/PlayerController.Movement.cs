@@ -91,12 +91,38 @@ namespace TheRavine.EntityControl
             if (IsSpawned && !IsServer) MirrorVitals();
             if (!IsOwner) return;
 
+            UpdateOwnerFeedback();
             UpdateJumpIndicator();
             if (staminaFill != null)
             {
                 staminaFill.localScale = new Vector3(staminaRatio.Value, jumpIndicatorWidth, jumpIndicatorWidth);
                 staminaFill.localPosition = ViewOrientation.YawRotation * new Vector3(staminaIndicatorXOffset - staminaRatio.Value * 0.5f, staminaIndicatorYOffset, 0f);
             }
+        }
+
+        private void UpdateOwnerFeedback()
+        {
+            Vector3 position = transform.position;
+            float distance = strideHasLast ? math.length(new float2(position.x - strideLastPosition.x, position.z - strideLastPosition.z)) : 0f;
+            strideLastPosition = position;
+            strideHasLast = true;
+
+            StrideEvent stride = strideCycle.Advance(distance, LocalGrounded(position), Time.deltaTime, strideLength, landMinAirTime);
+            if (stride == StrideEvent.Step) SFXSystem.Instance?.PlayFootstep(position);
+            else if (stride == StrideEvent.Land) SFXSystem.Instance?.PlayLand(position);
+
+            if (stats == null || stats.IsDisposed) return;
+            if (!damageTrigger.Observe(stats.Hp, Time.unscaledTimeAsDouble, damageFlashEpsilon, damageFlashCooldown)) return;
+
+            SFXSystem.Instance?.PlayRandom(SFXType.Impact, position);
+            entityEventBus?.Invoke(playerEntity, new OwnerDamagedEvent());
+        }
+
+        private bool LocalGrounded(Vector3 position)
+        {
+            if (IsServer) return terrainResolver != null && terrainResolver.IsGrounded;
+            if (map == null) return false;
+            return position.y - map.SampleHeightBilinear(position.x, position.z) <= groundProbeTolerance;
         }
 
         private void UpdateJumpIndicator()

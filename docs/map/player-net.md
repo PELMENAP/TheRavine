@@ -3,7 +3,7 @@
 Root: `Assets/Scripts/EntitySystem/Entities/Player/`, `Assets/Scripts/GameSceneManagerSystem/`.
 Assembly: `EntitySystem`; the connection classes are in `Assembly-CSharp`.
 Tests: `Assets/Tests/EditMode/RateBudgetTests.cs`, `Assets/Tests/EditMode/JumpChargeLimitTests.cs`, `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`, `Assets/Tests/EditMode/PlayerLineageTests.cs`.
-Preview tests: `Assets/Tests/EditMode/PlacementPreviewTests.cs`.
+Other tests: `Assets/Tests/EditMode/PlacementPreviewTests.cs`, `StrideCycleTests.cs`, `DamageTriggerTests.cs`.
 
 Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC registry and the only list of RPCs; do not copy it here.
 
@@ -23,6 +23,7 @@ Connections use protocol version 6. World baselines are queued once per chunk su
 | `HumanMind` | `Assets/Scripts/EntitySystem/Entities/Player/Mind/HumanMind.cs` | `ICreatureMind` over an `IController`; `ScriptedMind`; `DecisionExecutor` runs it on `IBodyRequests` |
 | `RateBudget` | `Assets/Scripts/Core/Utilities/RateBudget.cs` | GCRA rate limit per player and per client stream |
 | `JumpChargeLimit` | `Assets/Scripts/EntitySystem/Entities/Player/Components/JumpChargeLimit.cs` | Caps a jump charge by server time |
+| `StrideCycle`, `DamageTrigger` | `Assets/Scripts/EntitySystem/Entities/Player/Components/StrideCycle.cs`, `DamageTrigger.cs` | Pure rules: owner footsteps, landing, damage flash |
 | `PlayerSkillGraph` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerSkillGraph.cs` | Player skill graph: store of capacity 1, own topology, commands, replication packets, save |
 | `PlayerStamina` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerStamina.cs` | Stamina integration |
 | `TerrainPhysicsResolver` | `Assets/Scripts/EntitySystem/Entities/Player/Components/TerrainPhysicsResolver.cs` | Terrain contact for the player body |
@@ -63,6 +64,7 @@ Connections use protocol version 6. World baselines are queued once per chunk su
 9. Returning players receive a one-use challenge on a preflight connection and prove their profile secret during connection approval.
 10. The server restores the verified profile's position, vitals and inventory; new players receive a profile after admission.
 11. Health and energy are published by the server; clients apply them through `PlayerEntity.ApplyServerVitals`.
+    The owner plays footsteps, landing and the damage sound in `PlayerController.UpdateOwnerFeedback`; `UIInventory` plays place and pick-up sounds and the flash.
 12. Refusals are counted; one summary line per `refuseLogInterval`, no formatting per refusal.
 
 ## Body and lineage

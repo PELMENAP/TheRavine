@@ -33,6 +33,7 @@ namespace TheRavine.Inventory
         private PlayerEntity player;
         private EventBus playerEventBus;
         private WorldEditFeedback feedback;
+        private DamageFlash damageFlash;
         private UIInventorySlot[] uiSlots;
         private bool layoutDirty;
         private double nextLayoutSend;
@@ -103,6 +104,7 @@ namespace TheRavine.Inventory
             uiSlots = slotList.ToArray();
             tester = new InventoryTester(uiSlots, infoManager, eventDrivenInventoryProxy);
             feedback = new WorldEditFeedback(generator);
+            damageFlash = new DamageFlash();
             
 
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce += OnInventoryStateChanged;
@@ -143,6 +145,7 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<PickUpEvent>(PickUpEvent);
                 playerEventBus.Unsubscribe<PlaceResultEvent>(OnPlaceResult);
                 playerEventBus.Unsubscribe<PickUpResultEvent>(OnPickUpResult);
+                playerEventBus.Unsubscribe<OwnerDamagedEvent>(OnOwnerDamaged);
                 playerEventBus = null;
             }
             inventoryInputHandler.UnregisterInput();
@@ -202,6 +205,7 @@ namespace TheRavine.Inventory
                 playerEventBus.Subscribe<PickUpEvent>(PickUpEvent);
                 playerEventBus.Subscribe<PlaceResultEvent>(OnPlaceResult);
                 playerEventBus.Subscribe<PickUpResultEvent>(OnPickUpResult);
+                playerEventBus.Subscribe<OwnerDamagedEvent>(OnOwnerDamaged);
             }
             catch (Exception ex)
             {
@@ -279,9 +283,18 @@ namespace TheRavine.Inventory
                 pendingPlaces.RemoveAt(pendingPlaces.Count - 1);
         }
 
+        private void OnOwnerDamaged(AEntity entity, OwnerDamagedEvent e) => damageFlash?.Show();
+
+        private void PlayEditSound(SFXType type, long position)
+        {
+            if (generator == null) return;
+            SFXSystem.Instance?.PlayRandom(type, generator.GetRealPosition(position));
+        }
+
         private void OnPlaceResult(AEntity entity, PlaceResultEvent e)
         {
-            if (!e.Ok) feedback?.Refused(e.Position, WorldEditFeedback.ReasonOf(e.Edit, e.Placement));
+            if (e.Ok) PlayEditSound(SFXType.DropItem, e.Position);
+            else feedback?.Refused(e.Position, WorldEditFeedback.ReasonOf(e.Edit, e.Placement));
             if (pendingPlaces.Count == 0) return;
 
             PendingPlace pending = pendingPlaces[0];
@@ -345,6 +358,7 @@ namespace TheRavine.Inventory
                 feedback?.Refused(e.Position, WorldEditFeedback.PickUpRefusal);
                 return;
             }
+            PlayEditSound(SFXType.PickupItem, e.Position);
 
             ObjectInfo data = objectSystem.GetInfo(e.PrefabId);
             if (data == null || data.InventoryItemInfo == null) return;
@@ -410,6 +424,8 @@ namespace TheRavine.Inventory
             UnbindPlayer();
             feedback?.Dispose();
             feedback = null;
+            damageFlash?.Dispose();
+            damageFlash = null;
 
             ServiceLocator.Services.Unregister<IPlacementSource>(this);
             ServiceLocator.Services.Unregister<IInventoryLayoutRules>(this);

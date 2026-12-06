@@ -59,6 +59,10 @@ namespace TheRavine.EntityControl
 
         [Header("Sprint")]
         [SerializeField] private float sprintMultiplier = 1.6f;
+        [SerializeField, Min(0.1f)] private float strideLength = 1.6f;
+        [SerializeField, Min(0f)] private float landMinAirTime = 0.15f;
+        [SerializeField, Min(0f)] private float groundProbeTolerance = 0.3f;
+        [SerializeField, Min(0f)] private float damageFlashEpsilon = 0.5f, damageFlashCooldown = 0.6f;
         [SerializeField] private float staminaPerMaxEnergy = 0.5f, capAtZeroEnergy = 0.3f;
         [SerializeField] private float staminaDrainFraction = 0.2f, staminaRegenFraction = 0.15f;
         [SerializeField] private float staminaRecoveryDelay = 1f, energyPerStamina = 0.2f;
@@ -85,6 +89,10 @@ namespace TheRavine.EntityControl
         private ObjectInfo aimInfo;
         private ObjectSystem aimObjects;
         private PlacementOutline placementOutline;
+        private StrideCycle strideCycle;
+        private DamageTrigger damageTrigger;
+        private Vector3 strideLastPosition;
+        private bool strideHasLast;
         private CameraInputController cameraInput;
 
         private IController currentController;

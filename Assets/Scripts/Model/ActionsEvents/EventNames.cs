@@ -13,3 +13,4 @@ public struct PlaceResultEvent : IGameEvent { public long Position; public byte 
 public struct AimAddition : IGameEvent { public Vector2 Position; }
 public struct CameraPlace : IGameEvent { public float scale; public float yaw; public float pitch; }
 public struct ViewClick : IGameEvent { }
+public struct OwnerDamagedEvent : IGameEvent { }
