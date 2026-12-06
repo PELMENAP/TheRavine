@@ -208,6 +208,7 @@ namespace TheRavine.EntityControl
             if (IsOwner)
             {
                 playerCamera = playerEntity.GetEntityComponent<CameraComponent>()?.GetCamera();
+                BindWorldAudio();
 
                 ServiceLocator.GetService<GlobalSettingsController>().Settings
                     .Select(s => s.controlType)
@@ -425,6 +426,7 @@ namespace TheRavine.EntityControl
             profileSaveSubscription?.Dispose();
             profileSaveSubscription = null;
             profileAuthenticated = false;
+            UnbindWorldAudio();
             pendingLayout = null;
             pendingLayoutReceived = null;
             allowedCraftResult = null;

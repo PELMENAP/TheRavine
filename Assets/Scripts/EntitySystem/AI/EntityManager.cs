@@ -737,6 +737,7 @@ public partial class EntityManager : MonoBehaviour
             _fire = map.Events.Fire;
             _wind = map.Events.Wind;
             _weather = map.Events.Weather;
+            AmbientSystem.Instance?.SetEnvironment(new TheRavine.EntityControl.WorldAmbienceProbe(_weather, _fire));
         }
 
         if (!TheRavine.Base.WorldAuthority.IsAuthority || !isActiveAndEnabled) return;
@@ -1430,6 +1431,7 @@ public partial class EntityManager : MonoBehaviour
         _fire = null;
         _wind = null;
         _weather = null;
+        AmbientSystem.Instance?.SetEnvironment(null);
         _infection?.Dispose();
         _population?.FlushDeferredDisposals();
         _population = null;

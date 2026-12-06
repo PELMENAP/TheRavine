@@ -108,7 +108,7 @@ All are indexed by `EntityModel.ManagerIndex` and expose `RemoveSwapBack`. The r
 ## Speech (`Assets/Scripts/EntitySystem/AI/Speech/`)
 
 - `Utterance`: a short token sequence. `SpeechLexicon`: token labels and encoding. `SpeechMetrics`: entropy, mutual information, decode accuracy.
-- `SpeechVoiceBank`: Burst synthesis of syllables. `SpeechAudioPlayer`: plays audible utterances. `SpeechLabelFeed`: text labels.
+- `SpeechVoiceBank`: Burst synthesis of syllables. `SpeechAudioPlayer`: plays audible utterances; each is one `VoiceBudget` group (`docs/map/core.md`). `SpeechLabelFeed`: text labels.
 - Players speak through the same bus (`PlayerController.SpeakServerRpc`).
 
 ## Other

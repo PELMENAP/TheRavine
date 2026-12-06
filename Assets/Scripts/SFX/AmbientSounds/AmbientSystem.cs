@@ -2,17 +2,23 @@ using UnityEngine;
 using System.Threading;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
+using TheRavine.SFX.Audio;
+using TheRavine.SFX.AmbientSounds;
 
 public class AmbientSystem : MonoBehaviour
 {
     public static AmbientSystem Instance { get; private set; }
 
     [SerializeField] private AmbientLibrary library;
+    [SerializeField, Min(0.05f)] private float parameterInterval = 0.25f;
     
     private AudioService audioService;
     private AmbientType? currentAmbient;
     private List<AmbientLayerController> activeControllers = new();
     private CancellationTokenSource lifetimeCts;
+    private readonly ParametricAmbience parametric = new();
+    private IAmbientEnvironment environment;
+    private float parameterTimer;
 
     private void Awake()
     {
@@ -28,6 +34,24 @@ public class AmbientSystem : MonoBehaviour
     private void Start()
     {
         audioService = AudioService.Instance;
+    }
+
+    public void SetEnvironment(IAmbientEnvironment value) => environment = value;
+
+    private void Update()
+    {
+        if (library == null || audioService == null) return;
+
+        float dt = Time.unscaledDeltaTime;
+        parameterTimer += dt;
+        if (parameterTimer >= parameterInterval)
+        {
+            parameterTimer = 0f;
+            var director = WorldSoundDirector.Instance;
+            bool hasListener = director != null && director.HasListener;
+            parametric.Evaluate(library, environment, hasListener, hasListener ? director.ListenerPosition : default);
+        }
+        parametric.Advance(dt, library, audioService);
     }
 
     private void OnDestroy()
@@ -77,6 +101,7 @@ public class AmbientSystem : MonoBehaviour
 
     public void StopAll()
     {
+        parametric.Stop(audioService);
         foreach (var controller in activeControllers)
             controller.Stop(0f).Forget();
         

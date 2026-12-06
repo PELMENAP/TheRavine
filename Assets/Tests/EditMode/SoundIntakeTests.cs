@@ -1,0 +1,430 @@
+using NUnit.Framework;
+using UnityEngine;
+using TheRavine.SFX.Audio;
+using TheRavine.Extensions;
+using TheRavine.SFX.AmbientSounds;
+
+public class SoundIntakeTests
+{
+    private static SoundRequest Step(float x) => SoundRequest.Create(SoundCue.Footstep, new Vector3(x, 0f, 0f), 1f);
+
+    private static SoundCandidate Candidate(float score, long cell, int family = 1, int level = 0)
+        => new SoundCandidate { Score = score, Cell = cell, Family = family, Level = level };
+
+    private static AudioClip Clip() => AudioClip.Create("t", 64, 1, 8000, false);
+
+    private sealed class FakeEnvironment : IAmbientEnvironment
+    {
+        public float Wind;
+        public bool HasFire;
+        public Vector3 FireCenter;
+        public float FireDistance;
+
+        public bool TryReadWind(Vector3 listener, out float speed)
+        {
+            speed = Wind;
+            return true;
+        }
+
+        public bool TryReadFire(Vector3 listener, float radius, out Vector3 center, out float distance)
+        {
+            center = FireCenter;
+            distance = FireDistance;
+            return HasFire;
+        }
+    }
+
+    [Test]
+    public void FootstepBurstLeavesCapacityForProtectedRequests()
+    {
+        var queue = new SoundRequestQueue(8, 4);
+        for (int i = 0; i < 40; i++) queue.SubmitOrdinary(Step(i));
+
+        Assert.AreEqual(8, queue.OrdinaryCount);
+        Assert.AreEqual(32, queue.DroppedOrdinary);
+        Assert.AreEqual(SubmitResult.Accepted, queue.SubmitCritical(Step(0).AsProtected()));
+        Assert.AreEqual(SubmitResult.Accepted, queue.SubmitCritical(Step(1).AsProtected()));
+        Assert.AreEqual(2, queue.CriticalCount);
+        Assert.AreEqual(0, queue.DroppedCritical);
+    }
+
+    [Test]
+    public void OrdinaryOverflowKeepsTheOldestAndReportsFull()
+    {
+        var queue = new SoundRequestQueue(3, 2);
+        for (int i = 0; i < 5; i++) queue.SubmitOrdinary(Step(i));
+
+        Assert.AreEqual(SubmitResult.Full, queue.SubmitOrdinary(Step(9)));
+        Assert.IsTrue(queue.TryDequeueOrdinary(out SoundRequest first));
+        Assert.AreEqual(0f, first.Position.x);
+        Assert.IsTrue(queue.TryDequeueOrdinary(out SoundRequest second));
+        Assert.AreEqual(1f, second.Position.x);
+    }
+
+    [Test]
+    public void CriticalOverflowKeepsTheNewest()
+    {
+        var queue = new SoundRequestQueue(2, 2);
+        for (int i = 0; i < 5; i++) queue.SubmitCritical(Step(i).AsProtected());
+
+        Assert.AreEqual(2, queue.CriticalCount);
+        Assert.AreEqual(3, queue.DroppedCritical);
+        Assert.IsTrue(queue.TryDequeueCritical(out SoundRequest a));
+        Assert.IsTrue(queue.TryDequeueCritical(out SoundRequest b));
+        Assert.AreEqual(3f, a.Position.x);
+        Assert.AreEqual(4f, b.Position.x);
+        Assert.IsFalse(queue.TryDequeueCritical(out _));
+    }
+
+    [Test]
+    public void ClearDropsPendingRequestsOfBothRings()
+    {
+        var queue = new SoundRequestQueue(4, 4);
+        queue.SubmitOrdinary(Step(1));
+        queue.SubmitCritical(Step(2).AsProtected());
+        queue.Clear();
+
+        Assert.AreEqual(0, queue.OrdinaryCount);
+        Assert.AreEqual(0, queue.CriticalCount);
+        Assert.IsFalse(queue.TryDequeueOrdinary(out _));
+    }
+
+    [Test]
+    public void SubmitAndDequeueDoNotAllocateOnceWarm()
+    {
+        var queue = new SoundRequestQueue(8, 4);
+        var request = Step(3).WithSurface(SoundSurface.Sand, 1).WithCell(Position2Int.Pack(3, 4)).WithBody(0.4f, 0.6f);
+        AllocationAssert.Zero(() =>
+        {
+            queue.SubmitOrdinary(request);
+            queue.SubmitCritical(request);
+            queue.TryDequeueCritical(out _);
+            queue.TryDequeueOrdinary(out _);
+        }, 64, "SoundRequestQueue");
+    }
+
+    [Test]
+    public void NeighbouringCellsWithTheSameZAreIndependent()
+    {
+        var dedupe = new SoundDedupe(64);
+        long a = Position2Int.Pack(5, 7);
+        long b = Position2Int.Pack(6, 7);
+        dedupe.Mark(1, a, 0, 10.0, 0.0);
+
+        Assert.IsTrue(dedupe.IsCoolingDown(1, a, 0, 1.0));
+        Assert.IsFalse(dedupe.IsCoolingDown(1, b, 0, 1.0));
+    }
+
+    [Test]
+    public void NegativeCellsKeepTheirOwnIdentity()
+    {
+        var dedupe = new SoundDedupe(64);
+        long[] cells = { Position2Int.Pack(-1, -1), Position2Int.Pack(-1, 0), Position2Int.Pack(0, -1), Position2Int.Pack(0, 0) };
+        for (int i = 0; i < cells.Length; i++)
+            for (int j = i + 1; j < cells.Length; j++) Assert.AreNotEqual(cells[i], cells[j]);
+
+        dedupe.Mark(1, cells[0], 0, 10.0, 0.0);
+        Assert.IsTrue(dedupe.IsCoolingDown(1, cells[0], 0, 1.0));
+        for (int i = 1; i < cells.Length; i++) Assert.IsFalse(dedupe.IsCoolingDown(1, cells[i], 0, 1.0), $"cell {i}");
+    }
+
+    [Test]
+    public void FamilyAndLevelSeparateTheIdentity()
+    {
+        var dedupe = new SoundDedupe(64);
+        long cell = Position2Int.Pack(2, 2);
+        dedupe.Mark(1, cell, 0, 10.0, 0.0);
+
+        Assert.IsFalse(dedupe.IsCoolingDown(2, cell, 0, 1.0));
+        Assert.IsFalse(dedupe.IsCoolingDown(1, cell, 1, 1.0));
+    }
+
+    [Test]
+    public void CollidingIdentitiesNeverAliasEachOther()
+    {
+        var dedupe = new SoundDedupe(16);
+        for (int x = -20; x < 20; x++) dedupe.Mark(1, Position2Int.Pack(x, x * 3), 0, 100.0, 0.0);
+
+        for (int x = -20; x < 20; x++)
+        {
+            long probe = Position2Int.Pack(x, x * 3 + 1);
+            Assert.IsFalse(dedupe.IsCoolingDown(1, probe, 0, 1.0), $"x={x}");
+        }
+    }
+
+    [Test]
+    public void CooldownExpiresAndADroppedRequestLeavesNoCooldown()
+    {
+        var dedupe = new SoundDedupe(64);
+        long played = Position2Int.Pack(1, 1);
+        long dropped = Position2Int.Pack(9, 9);
+
+        dedupe.Mark(1, played, 0, 2.0, 1.0);
+        Assert.IsTrue(dedupe.IsCoolingDown(1, played, 0, 1.5));
+        Assert.IsFalse(dedupe.IsCoolingDown(1, played, 0, 2.0));
+        Assert.IsFalse(dedupe.IsCoolingDown(1, dropped, 0, 1.5));
+    }
+
+    [Test]
+    public void DedupeChecksAndMarksDoNotAllocate()
+    {
+        var dedupe = new SoundDedupe(64);
+        long cell = Position2Int.Pack(-4, 8);
+        double now = 0.0;
+        AllocationAssert.Zero(() =>
+        {
+            now += 0.01;
+            if (!dedupe.IsCoolingDown(1, cell, 0, now)) dedupe.Mark(1, cell, 0, now + 0.1, now);
+        }, 64, "SoundDedupe");
+    }
+
+    [Test]
+    public void TopKStaysBoundedAndSortedAndReturnsLosers()
+    {
+        var topK = new SoundTopK(3);
+        float[] scores = { 0.2f, 0.9f, 0.5f, 0.1f, 0.7f, 0.95f };
+        int losers = 0;
+        for (int i = 0; i < scores.Length; i++)
+            if (topK.Offer(Candidate(scores[i], i), out SoundCandidate loser))
+            {
+                losers++;
+                Assert.Less(loser.Score, 0.9f);
+            }
+
+        Assert.AreEqual(3, topK.Count);
+        Assert.AreEqual(3, losers);
+        Assert.AreEqual(0.95f, topK.At(0).Score);
+        Assert.AreEqual(0.9f, topK.At(1).Score);
+        Assert.AreEqual(0.7f, topK.At(2).Score);
+    }
+
+    [Test]
+    public void TopKFindsIdentityAndRemovesIt()
+    {
+        var topK = new SoundTopK(4);
+        topK.Offer(Candidate(0.5f, 11), out _);
+        topK.Offer(Candidate(0.6f, 12), out _);
+        topK.Offer(Candidate(0.4f, 13), out _);
+
+        int at = topK.FindIdentity(1, 12, 0);
+        Assert.AreEqual(0, at);
+        Assert.AreEqual(-1, topK.FindIdentity(1, 14, 0));
+        topK.RemoveAt(at);
+        Assert.AreEqual(2, topK.Count);
+        Assert.AreEqual(-1, topK.FindIdentity(1, 12, 0));
+    }
+
+    [Test]
+    public void TopKOfferDoesNotAllocate()
+    {
+        var topK = new SoundTopK(4);
+        float s = 0f;
+        AllocationAssert.Zero(() =>
+        {
+            s += 0.013f;
+            topK.Offer(Candidate(s % 1f, (long)(s * 100f)), out _);
+            if (topK.Count == topK.Capacity) topK.Clear();
+        }, 64, "SoundTopK");
+    }
+
+    [Test]
+    public void MissingSurfaceFallsBackToTheUnknownEntry()
+    {
+        var grass = new SoundCueEntry { Cue = SoundCue.Footstep, Surface = SoundSurface.Grass, Clips = new[] { Clip() } };
+        var fallback = new SoundCueEntry { Cue = SoundCue.Footstep, Surface = SoundSurface.Unknown, Clips = new[] { Clip() } };
+        var table = new SoundCueTable(new[] { grass, fallback }, null);
+
+        Assert.AreEqual(0, table.Find(SoundCue.Footstep, SoundSurface.Grass));
+        Assert.AreEqual(1, table.Find(SoundCue.Footstep, SoundSurface.Sand));
+        Assert.AreEqual(1, table.Find(SoundCue.Footstep, SoundSurface.Unknown));
+        Assert.AreEqual(-1, table.Find(SoundCue.Land, SoundSurface.Grass));
+        Assert.AreEqual(-1, table.Find(SoundCue.None, SoundSurface.Grass));
+    }
+
+    [Test]
+    public void EntriesWithoutClipsAreSkippedSoTheFallbackStillWorks()
+    {
+        var empty = new SoundCueEntry { Cue = SoundCue.Land, Surface = SoundSurface.Rock, Clips = new AudioClip[1] };
+        var fallback = new SoundCueEntry { Cue = SoundCue.Land, Surface = SoundSurface.Unknown, Clips = new[] { Clip() } };
+        var table = new SoundCueTable(new[] { empty, fallback }, null);
+
+        Assert.AreEqual(1, table.Find(SoundCue.Land, SoundSurface.Rock));
+    }
+
+    [Test]
+    public void ProfileOverrideReplacesTheDefaultForItsCue()
+    {
+        var custom = new SoundCueProfile { Cue = SoundCue.Gather, Radius = 7f };
+        var table = new SoundCueTable(null, new[] { custom });
+
+        Assert.AreEqual(7f, table.ProfileOf(SoundCue.Gather).Radius);
+        Assert.AreEqual(SoundCueProfile.Default(SoundCue.Land).Radius, table.ProfileOf(SoundCue.Land).Radius);
+    }
+
+    [Test]
+    public void NeutralModulationLeavesPitchAndVolumeUnchanged()
+    {
+        var entry = new SoundCueEntry();
+        var profile = new SoundCueProfile { IntensityFloor = 0f };
+
+        Assert.AreEqual(1.1f, SoundModulation.Pitch(1.1f, entry, SoundRequest.NeutralBody, SoundRequest.NeutralBody), 1e-5f);
+        Assert.AreEqual(0.8f, SoundModulation.Volume(0.8f, entry, profile, 1f, SoundRequest.NeutralBody, SoundRequest.NeutralBody), 1e-5f);
+    }
+
+    [Test]
+    public void BodyParametersMoveThePitchOnlyWhenTheEntryAsksForIt()
+    {
+        var flat = new SoundCueEntry();
+        var shaped = new SoundCueEntry { SizePitch = -0.5f };
+
+        Assert.AreEqual(1f, SoundModulation.Pitch(1f, flat, 1f, 0.5f), 1e-5f);
+        Assert.Less(SoundModulation.Pitch(1f, shaped, 1f, 0.5f), 1f);
+        Assert.GreaterOrEqual(SoundModulation.Pitch(1f, shaped, 1f, 0.5f), SoundModulation.PitchFloor);
+    }
+
+    [Test]
+    public void OpposedCrowdsFillDifferentBucketsWithDifferentCentroids()
+    {
+        var field = new FootstepClusterField(8, 2, 30f, 0.1f, 0.3f, 0.8f, 0.05f, 1f, 16);
+        Vector3 listener = Vector3.zero;
+        Vector3 east = new Vector3(10f, 0f, 0f);
+        Vector3 west = new Vector3(-10f, 0f, 0f);
+
+        Assert.AreNotEqual(field.BucketOf(listener, east), field.BucketOf(listener, west));
+        for (int i = 0; i < 6; i++)
+        {
+            field.Add(listener, east, 1f);
+            field.Add(listener, west, 1f);
+        }
+        field.Advance(0.2f);
+
+        int e = field.BucketOf(listener, east);
+        int w = field.BucketOf(listener, west);
+        Assert.Greater(field.TargetOf(e), 0f);
+        Assert.Greater(field.TargetOf(w), 0f);
+        Assert.Greater(field.CentroidOf(e).x, 0f);
+        Assert.Less(field.CentroidOf(w).x, 0f);
+    }
+
+    [Test]
+    public void ClusterLevelRespectsTheCeilingAndDecaysToSilence()
+    {
+        var field = new FootstepClusterField(4, 1, 30f, 0.1f, 5f, 0.6f, 0.01f, 0.2f, 100);
+        Vector3 pos = new Vector3(5f, 0f, 0f);
+        int bucket = field.BucketOf(Vector3.zero, pos);
+
+        for (int i = 0; i < 50; i++) field.Add(Vector3.zero, pos, 1f);
+        field.Advance(0.1f);
+        Assert.LessOrEqual(field.LevelOf(bucket), 0.6f + 1e-4f);
+        Assert.Greater(field.LevelOf(bucket), 0.3f);
+
+        for (int i = 0; i < 100; i++) field.Advance(0.1f);
+        Assert.AreEqual(0f, field.LevelOf(bucket));
+    }
+
+    [Test]
+    public void ClusterBucketRefusesHitsBeyondItsBound()
+    {
+        var field = new FootstepClusterField(4, 1, 30f, 1f, 0.3f, 0.8f, 0.05f, 1f, 3);
+        Vector3 pos = new Vector3(5f, 0f, 0f);
+        int accepted = 0;
+        for (int i = 0; i < 10; i++) if (field.Add(Vector3.zero, pos, 1f)) accepted++;
+
+        Assert.AreEqual(3, accepted);
+    }
+
+    [Test]
+    public void ClusterAddAndAdvanceDoNotAllocate()
+    {
+        var field = new FootstepClusterField(8, 2, 30f, 0.1f, 0.3f, 0.8f, 0.05f, 1f, 16);
+        Vector3 pos = new Vector3(6f, 0f, -3f);
+        AllocationAssert.Zero(() =>
+        {
+            field.Add(Vector3.zero, pos, 1f);
+            field.Advance(0.05f);
+        }, 64, "FootstepClusterField");
+    }
+
+    [Test]
+    public void AmbienceGateKeepsItsStateBetweenTheTwoThresholds()
+    {
+        var gate = new AmbienceGate();
+
+        gate.Evaluate(0.1f, 0.2f, 0.1f);
+        Assert.IsFalse(gate.On);
+        gate.Evaluate(0.25f, 0.2f, 0.1f);
+        Assert.IsTrue(gate.On);
+        gate.Evaluate(0.15f, 0.2f, 0.1f);
+        Assert.IsTrue(gate.On);
+        gate.Evaluate(0.05f, 0.2f, 0.1f);
+        Assert.IsFalse(gate.On);
+        Assert.AreEqual(0f, gate.Target);
+    }
+
+    [Test]
+    public void AmbienceGateSmoothsUpAndFinishesAtZero()
+    {
+        var gate = new AmbienceGate();
+        gate.Evaluate(0.8f, 0.2f, 0.1f);
+        gate.Advance(0.1f, 1f, 1f);
+        Assert.Greater(gate.Level, 0f);
+        Assert.Less(gate.Level, 0.8f);
+
+        gate.Evaluate(0f, 0.2f, 0.1f);
+        for (int i = 0; i < 200; i++) gate.Advance(0.1f, 1f, 1f);
+        Assert.AreEqual(0f, gate.Level);
+        Assert.IsFalse(gate.Active);
+    }
+
+    [Test]
+    public void AmbienceWithoutClipsStaysSilentEvenInAStrongWind()
+    {
+        var library = ScriptableObject.CreateInstance<AmbientLibrary>();
+        try
+        {
+            var ambience = new ParametricAmbience();
+            var env = new FakeEnvironment { Wind = 50f, HasFire = true, FireDistance = 1f };
+            ambience.Evaluate(library, env, true, Vector3.zero);
+
+            Assert.IsFalse(ambience.WindOn);
+            Assert.IsFalse(ambience.FireOn);
+        }
+        finally
+        {
+            Object.DestroyImmediate(library);
+        }
+    }
+
+    [Test]
+    public void AmbienceFollowsTheEnvironmentAndNeedsAListener()
+    {
+        var library = ScriptableObject.CreateInstance<AmbientLibrary>();
+        var clip = Clip();
+        try
+        {
+            library.Wind.Clip = clip;
+            library.Fire.Clip = clip;
+            var ambience = new ParametricAmbience();
+            var env = new FakeEnvironment { Wind = 20f, HasFire = true, FireCenter = new Vector3(5f, 0f, 0f), FireDistance = 5f };
+
+            ambience.Evaluate(library, env, false, Vector3.zero);
+            Assert.IsFalse(ambience.WindOn);
+            Assert.IsFalse(ambience.FireOn);
+
+            ambience.Evaluate(library, env, true, Vector3.zero);
+            Assert.IsTrue(ambience.WindOn);
+            Assert.IsTrue(ambience.FireOn);
+
+            env.Wind = 0f;
+            env.HasFire = false;
+            ambience.Evaluate(library, env, true, Vector3.zero);
+            Assert.IsFalse(ambience.WindOn);
+            Assert.IsFalse(ambience.FireOn);
+        }
+        finally
+        {
+            Object.DestroyImmediate(clip);
+            Object.DestroyImmediate(library);
+        }
+    }
+}

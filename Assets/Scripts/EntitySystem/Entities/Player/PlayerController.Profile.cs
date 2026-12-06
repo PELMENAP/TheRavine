@@ -292,6 +292,7 @@ namespace TheRavine.EntityControl
             playerRigidbody.position = profileRestorePosition;
             playerRigidbody.linearVelocity = Vector3.zero;
             profilePositionPending = false;
+            NotifyAudioRelocated();
         }
 
         [ClientRpc]

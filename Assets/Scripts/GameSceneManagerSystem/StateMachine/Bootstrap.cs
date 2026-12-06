@@ -123,6 +123,7 @@ namespace TheRavine.Base
                 RunStep(entities.DropCarriedObjects, "drop carried objects");
             }
 
+            RunStep(ReleaseWorldAudio, "world audio");
             RunStep(BreakUpSceneServices, "break up");
             WorldAuthority.SetReplicaSession(false);
             if (entities != null) RunStep(entities.ReleaseServices, "entity services");
@@ -130,6 +131,8 @@ namespace TheRavine.Base
             RunStep(ServiceLocator.ClearAll, "clear services");
             if (restoreGlobalServices) RunStep(RestoreGlobalServices, "global services");
         }
+
+        private static void ReleaseWorldAudio() => TheRavine.SFX.Audio.WorldSoundDirector.Instance?.ReleaseWorld();
 
         private void BreakUpSceneServices()
         {

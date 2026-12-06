@@ -1,10 +1,15 @@
 using UnityEngine;
+using TheRavine.SFX.Audio;
 
 public class UISoundSystem : MonoBehaviour
 {
     public static UISoundSystem Instance { get; private set; }
 
     [SerializeField] private UISoundLibrary library;
+    [SerializeField] private UISoundType[] criticalTypes =
+    {
+        UISoundType.Confirm, UISoundType.Deny, UISoundType.Success, UISoundType.Error
+    };
 
     private AudioService audioService;
 
@@ -26,12 +31,12 @@ public class UISoundSystem : MonoBehaviour
             Debug.LogError("AudioService not found! UISoundSystem requires AudioService.");
     }
 
-    public PooledAudio Play(UISoundType type, Vector3? position = null)
+    public AudioHandle Play(UISoundType type, Vector3? position = null)
     {
-        if (library == null || audioService == null) return null;
+        if (library == null || audioService == null) return default;
 
         var data = library.GetData(type);
-        if (data == null || data.Clips.Length == 0) return null;
+        if (data == null || data.Clips.Length == 0) return default;
 
         var clip = data.Clips[UnityEngine.Random.Range(0, data.Clips.Length)];
         
@@ -41,17 +46,44 @@ public class UISoundSystem : MonoBehaviour
         config.Priority = data.Priority;
         config.Position = position ?? Vector3.zero;
         config.Is3D = false;
+        config.Category = VoiceCategory.Ui;
+        config.Protection = ProtectionOf(type);
+        config.Score = VoiceBudget.ClampScore(ScoreOf(type) + 0.05f * data.Priority);
 
         return audioService.Play(AudioChannel.UI, config);
     }
 
-    public PooledAudio PlayClick() => Play(UISoundType.Click);
-    public PooledAudio PlayHover() => Play(UISoundType.Hover);
-    public PooledAudio PlayDeny() => Play(UISoundType.Deny);
-    public PooledAudio PlayConfirm() => Play(UISoundType.Confirm);
-    public PooledAudio PlayOpen() => Play(UISoundType.Open);
-    public PooledAudio PlayClose() => Play(UISoundType.Close);
-    public PooledAudio PlaySuccess() => Play(UISoundType.Success);
-    public PooledAudio PlayError() => Play(UISoundType.Error);
-    public PooledAudio PlayNotification() => Play(UISoundType.Notification);
+    private VoiceProtection ProtectionOf(UISoundType type)
+    {
+        if (criticalTypes != null)
+        {
+            for (int i = 0; i < criticalTypes.Length; i++)
+                if (criticalTypes[i] == type) return VoiceProtection.Critical;
+        }
+        return type == UISoundType.Notification ? VoiceProtection.Protected : VoiceProtection.None;
+    }
+
+    private static float ScoreOf(UISoundType type)
+    {
+        switch (type)
+        {
+            case UISoundType.Hover: return 0.3f;
+            case UISoundType.Click: return 0.6f;
+            case UISoundType.Open:
+            case UISoundType.Close:
+            case UISoundType.Terminal: return 0.5f;
+            case UISoundType.Notification: return 0.7f;
+            default: return 0.95f;
+        }
+    }
+
+    public AudioHandle PlayClick() => Play(UISoundType.Click);
+    public AudioHandle PlayHover() => Play(UISoundType.Hover);
+    public AudioHandle PlayDeny() => Play(UISoundType.Deny);
+    public AudioHandle PlayConfirm() => Play(UISoundType.Confirm);
+    public AudioHandle PlayOpen() => Play(UISoundType.Open);
+    public AudioHandle PlayClose() => Play(UISoundType.Close);
+    public AudioHandle PlaySuccess() => Play(UISoundType.Success);
+    public AudioHandle PlayError() => Play(UISoundType.Error);
+    public AudioHandle PlayNotification() => Play(UISoundType.Notification);
 }

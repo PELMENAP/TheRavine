@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using TheRavine.SFX.Audio;
 
 public class MusicSystem : MonoBehaviour
 {
@@ -9,12 +10,12 @@ public class MusicSystem : MonoBehaviour
     [SerializeField] private MusicLibrary library;
     
     private AudioService audioService;
-    private PooledAudio currentTrack;
+    private AudioHandle currentTrack;
     private MusicTrackType? currentTrackType;
     private CancellationTokenSource transitionCts;
 
     public MusicTrackType? CurrentTrack => currentTrackType;
-    public bool IsPlaying => currentTrack != null && currentTrack.Source.isPlaying;
+    public bool IsPlaying => currentTrack.IsPlaying;
 
     private void Awake()
     {
@@ -50,33 +51,36 @@ public class MusicSystem : MonoBehaviour
         transitionCts?.Cancel();
         transitionCts = new CancellationTokenSource();
 
-        var fadeOutDuration = currentTrack != null ? 
+        var fadeOutDuration = currentTrack.IsValid && currentTrackType.HasValue ? 
             library.GetTrack(currentTrackType.Value)?.FadeOutDuration ?? 2f : 2f;
 
-        if (crossfade && currentTrack != null)
+        if (crossfade && currentTrack.IsValid)
         {
             var fadeOutTask = currentTrack.FadeOut(fadeOutDuration, transitionCts.Token);
             
             var config = AudioPlayConfig.Default(track.Clip);
             config.Volume = 0f;
             config.Loop = track.Loop;
+            config.Protection = VoiceProtection.Protected;
             
             var newTrack = audioService.Play(AudioChannel.Music, config);
             currentTrack = newTrack;
             currentTrackType = trackType;
 
-            var fadeInTask = newTrack?.FadeVolume(track.Volume, track.FadeInDuration, transitionCts.Token);
+            var fadeInTask = newTrack.IsValid
+                ? newTrack.FadeVolume(track.Volume, track.FadeInDuration, transitionCts.Token)
+                : UniTask.CompletedTask;
 
-            await UniTask.WhenAll(fadeOutTask, fadeInTask ?? UniTask.CompletedTask);
+            await UniTask.WhenAll(fadeOutTask, fadeInTask);
         }
         else
         {
-            if (currentTrack != null)
-                audioService.Stop(currentTrack);
+            audioService.Stop(currentTrack);
 
             var config = AudioPlayConfig.Default(track.Clip);
             config.Volume = track.Volume;
             config.Loop = track.Loop;
+            config.Protection = VoiceProtection.Protected;
             
             currentTrack = audioService.Play(AudioChannel.Music, config);
             currentTrackType = trackType;
@@ -85,7 +89,7 @@ public class MusicSystem : MonoBehaviour
 
     public async UniTask Stop(bool fade = true)
     {
-        if (currentTrack == null) return;
+        if (!currentTrack.IsValid) return;
 
         transitionCts?.Cancel();
         transitionCts = new CancellationTokenSource();
@@ -102,32 +106,32 @@ public class MusicSystem : MonoBehaviour
             audioService?.Stop(currentTrack);
         }
 
-        currentTrack = null;
+        currentTrack = default;
         currentTrackType = null;
     }
 
     public void SetVolume(float volume)
     {
-        if (currentTrack?.Source != null)
+        if (currentTrack.IsValid)
             currentTrack.Source.volume = volume;
     }
 
     public async UniTask Pause(float fadeDuration = 0.5f)
     {
-        if (currentTrack?.Source == null || !currentTrack.Source.isPlaying) return;
+        if (!currentTrack.IsPlaying) return;
         
         await currentTrack.FadeVolume(0f, fadeDuration);
-        currentTrack.Source.Pause();
+        audioService?.Pause(currentTrack);
     }
 
     public async UniTask Resume(float fadeDuration = 0.5f)
     {
-        if (currentTrack?.Source == null || currentTrack.Source.isPlaying) return;
+        if (!currentTrack.IsValid || currentTrack.IsPlaying) return;
         
         var targetVolume = currentTrackType.HasValue ? 
             library.GetTrack(currentTrackType.Value)?.Volume ?? 1f : 1f;
         
-        currentTrack.Source.UnPause();
+        audioService?.Resume(currentTrack);
         await currentTrack.FadeVolume(targetVolume, fadeDuration);
     }
 }

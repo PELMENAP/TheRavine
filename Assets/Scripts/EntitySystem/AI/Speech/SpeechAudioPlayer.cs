@@ -1,6 +1,7 @@
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Audio;
+using TheRavine.SFX.Audio;
 
 public sealed class SpeechAudioPlayer : MonoBehaviour
 {
@@ -21,7 +22,11 @@ public sealed class SpeechAudioPlayer : MonoBehaviour
     private SpeechVoiceBank _bank;
     private AudioSource[] _sources;
     private double[] _busyUntil;
-    private float[] _score;
+    private VoiceTicket[] _ticket;
+    private int[] _group;
+    private int[] _picked;
+    private VoiceTicket[] _tickets;
+    private System.Action<int> _displaced;
     private bool _grouped;
     private bool _attached;
     private AudioListener _listener;
@@ -31,6 +36,7 @@ public sealed class SpeechAudioPlayer : MonoBehaviour
     [SerializeField] private int outOfRange;
     [SerializeField] private int played;
     [SerializeField] private int dropped;
+    [SerializeField] private int cancelled;
     [SerializeField] private bool noListener;
 
     public void Bind(SpeechBus bus)
@@ -59,7 +65,11 @@ public sealed class SpeechAudioPlayer : MonoBehaviour
         _bank = new SpeechVoiceBank(sampleRate, syllableSeconds, baseFrequency, voiceStep, gain);
         _sources = new AudioSource[voices];
         _busyUntil = new double[voices];
-        _score = new float[voices];
+        _ticket = new VoiceTicket[voices];
+        _group = new int[voices];
+        _picked = new int[SimulationRules.SpeechLen];
+        _tickets = new VoiceTicket[SimulationRules.SpeechLen];
+        _displaced = OnVoiceDisplaced;
 
         for (int i = 0; i < voices; i++)
         {
@@ -81,7 +91,11 @@ public sealed class SpeechAudioPlayer : MonoBehaviour
         Attach();
     }
 
-    private void OnDisable() => Detach();
+    private void OnDisable()
+    {
+        ReleaseAll();
+        Detach();
+    }
 
     private void OnDestroy()
     {
@@ -91,6 +105,8 @@ public sealed class SpeechAudioPlayer : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (_ticket != null) ReleaseFinished(AudioSettings.dspTime);
+
         if (_bus == null)
         {
             if (ServiceLocator.Services.TryGet(out _bus)) Attach();
@@ -136,15 +152,38 @@ public sealed class SpeechAudioPlayer : MonoBehaviour
     private void Play(in Utterance u, float score, float height, double dsp, float gap)
     {
         int len = math.min((int)u.Len, SimulationRules.SpeechLen);
-        for (int k = 0; k < len; k++)
+        if (len <= 0) return;
+
+        int free = 0;
+        for (int i = 0; i < _sources.Length && free < len; i++)
         {
-            int v = Acquire(score, dsp);
-            if (v < 0)
+            if (_busyUntil[i] > dsp) continue;
+            _picked[free++] = i;
+        }
+        if (free < len)
+        {
+            dropped++;
+            return;
+        }
+
+        var service = AudioService.Instance;
+        int group = 0;
+        if (service != null)
+        {
+            group = service.NextGroupId();
+            if (!service.TryAcquireExternal(VoiceCategory.Speech, VoiceProtection.Protected, score, group, len, _tickets, _displaced))
             {
                 dropped++;
                 return;
             }
+        }
+
+        for (int k = 0; k < len; k++)
+        {
+            int v = _picked[k];
             played++;
+            _ticket[v] = service != null ? _tickets[k] : default;
+            _group[v] = group;
 
             var src = _sources[v];
             var clip = _bank.Get(u.Voice, u.Token(k));
@@ -157,12 +196,62 @@ public sealed class SpeechAudioPlayer : MonoBehaviour
             src.PlayScheduled(start);
 
             _busyUntil[v] = start + clip.length;
-            _score[v] = score;
+        }
+    }
+
+    private void ReleaseFinished(double dsp)
+    {
+        var service = AudioService.Instance;
+        for (int i = 0; i < _ticket.Length; i++)
+        {
+            if (!_ticket[i].IsValid && _group[i] == 0) continue;
+            if (_busyUntil[i] > dsp) continue;
+            if (service != null && _ticket[i].IsValid) service.ReleaseExternal(_ticket[i]);
+            _ticket[i] = default;
+            _group[i] = 0;
+        }
+    }
+
+    private void OnVoiceDisplaced(int group)
+    {
+        if (_group == null) return;
+        for (int i = 0; i < _group.Length; i++)
+        {
+            if (_group[i] != group) continue;
+            if (_sources[i] != null) _sources[i].Stop();
+            _busyUntil[i] = 0d;
+            _ticket[i] = default;
+            _group[i] = 0;
+        }
+        cancelled++;
+    }
+
+    private void ReleaseAll()
+    {
+        if (_ticket == null) return;
+        var service = AudioService.Instance;
+        for (int i = 0; i < _ticket.Length; i++)
+        {
+            if (_group[i] != 0 || _ticket[i].IsValid)
+            {
+                if (_sources[i] != null) _sources[i].Stop();
+                if (service != null && _ticket[i].IsValid) service.ReleaseExternal(_ticket[i]);
+            }
+            _busyUntil[i] = 0d;
+            _ticket[i] = default;
+            _group[i] = 0;
         }
     }
 
     private bool TryGetListenerPosition(out Vector3 position)
     {
+        var director = WorldSoundDirector.Instance;
+        if (director != null && director.HasListener)
+        {
+            position = director.ListenerPosition;
+            return true;
+        }
+
         if (_listener == null || !_listener.isActiveAndEnabled) _listener = FindFirstObjectByType<AudioListener>();
         if (_listener != null)
         {
@@ -218,20 +307,6 @@ public sealed class SpeechAudioPlayer : MonoBehaviour
         };
         bool ok = _bus.Emit(in u);
         Debug.Log($"[SpeechAudioPlayer] тест через шину: Emit={ok}; прозвучит после ближайшей доставки, если сетка готова");
-    }
-
-    private int Acquire(float score, double dsp)
-    {
-        int quietest = -1;
-        float quietestScore = score;
-        for (int i = 0; i < _sources.Length; i++)
-        {
-            if (_busyUntil[i] <= dsp) return i;
-            if (_score[i] >= quietestScore) continue;
-            quietestScore = _score[i];
-            quietest = i;
-        }
-        return quietest;
     }
 
     private void TryAssignGroup()

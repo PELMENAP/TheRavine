@@ -7,7 +7,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1454 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1456 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1335 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1252 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
@@ -26,6 +26,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
+| `Assets/Scripts/SFX/Audio/AudioService.cs` | 516 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 
@@ -88,7 +89,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 16–1454 class EntityManager
+- 16–1456 class EntityManager
   - 102 RegisterEnergyConsumer
   - 103 UnregisterEnergyConsumer
   - 122 RaiseSpawned
@@ -128,33 +129,33 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 666 LoadBrainAsync
   - 704 ApplyLoadedBrain
   - 720 Start
-  - 804 DelaySimulation
-  - 815 TickAgents
-  - 865 PromoteUrgent
-  - 915 CloseTickWindow
-  - 944 SweepSkills
-  - 959 SolveSkills
-  - 973 RunTickBatch
-  - 1033 BeginColonyBatches
-  - 1038 RunColonyDecisions
-  - 1043 RunFlocking
-  - 1061 TickColonies
-  - 1117 UpdatePack
-  - 1133 ChooseCaste
-  - 1171 Stimulus
-  - 1178 TickNests
-  - 1231 SetEntityVisible
-  - 1242 SetEntitiesVisible
-  - 1248 RebuildTickSnapshot
-  - 1279 UpdateVisibility
-  - 1308 UpdateVisibilityByCamera
-  - 1338 CreateNestViews
-  - 1349 DropCarriedObjects
-  - 1359 ReleaseServices
-  - 1365 UnregisterServices
-  - 1391 ResolveRules
-  - 1407 OnDestroy
-  - 1413 DisposeSimulation
+  - 805 DelaySimulation
+  - 816 TickAgents
+  - 866 PromoteUrgent
+  - 916 CloseTickWindow
+  - 945 SweepSkills
+  - 960 SolveSkills
+  - 974 RunTickBatch
+  - 1034 BeginColonyBatches
+  - 1039 RunColonyDecisions
+  - 1044 RunFlocking
+  - 1062 TickColonies
+  - 1118 UpdatePack
+  - 1134 ChooseCaste
+  - 1172 Stimulus
+  - 1179 TickNests
+  - 1232 SetEntityVisible
+  - 1243 SetEntitiesVisible
+  - 1249 RebuildTickSnapshot
+  - 1280 UpdateVisibility
+  - 1309 UpdateVisibilityByCamera
+  - 1339 CreateNestViews
+  - 1350 DropCarriedObjects
+  - 1360 ReleaseServices
+  - 1366 UnregisterServices
+  - 1392 ResolveRules
+  - 1408 OnDestroy
+  - 1414 DisposeSimulation
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
@@ -908,6 +909,48 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 454 ExistsAsync
   - 459 RefreshWorldListAsync
   - 506 Dispose
+
+## `Assets/Scripts/SFX/Audio/AudioService.cs`
+
+- 10–10 enum AudioChannel
+- 12–48 struct AudioPlayConfig
+- 50–68 class PooledAudio
+- 70–516 class AudioService
+  - 124 Awake
+  - 141 Start
+  - 147 BindSettingsAsync
+  - 160 ApplyVolumes
+  - 167 SetMixerVolume
+  - 176 OnDestroy
+  - 187 InitializeChannelConfigs
+  - 201 InitializeBudget
+  - 208 Prewarm
+  - 215 CreateAudioSource
+  - 225 GetMixerGroup
+  - 239 Play
+  - 279 TryAcquireExternal
+  - 299 ReleaseExternal
+  - 306 ReleaseExternalGroup
+  - 308 NextGroupId
+  - 315 ReleaseVictims
+  - 339 IsGroupHandled
+  - 346 ConfigureAndPlay
+  - 382 Update
+  - 397 Stop
+  - 403 Pause
+  - 411 Resume
+  - 420 StopInternal
+  - 430 RetireVoice
+  - 446 StopAll
+  - 457 StopCategory
+  - 467 RefreshWorldScores
+  - 480 SetChannelVolume
+  - 489 GetChannelVolume
+  - 495 TransitionToSnapshot
+  - 500 GetActiveCount
+  - 511 LinearToDb
+  - 514 DbToLinear
+  - 113–122 struct ChannelConfig
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 
