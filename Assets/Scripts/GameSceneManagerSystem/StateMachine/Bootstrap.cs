@@ -53,7 +53,7 @@ namespace TheRavine.Base
             else if (network != null && network.IsServer && ServiceLocator.Players.GetAllPlayers().Count > 0)
                 OnPlayerRegistered(ServiceLocator.Players.GetAllPlayers()[0]);
 
-            AmbientSystem.Instance.PlayAmbient(AmbientType.Nature_Day).Forget();
+            AmbientSystem.Instance.PlayAmbient(AmbientType.Braaams).Forget();
         }
 
         private void ContinueStartFirstPlayer()

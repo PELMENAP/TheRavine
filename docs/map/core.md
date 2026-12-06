@@ -100,6 +100,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 - Folders under `Assets/Scripts/SFX/`: `Audio`, `UISounds`, `AmbientSounds`, `RadioSounds`, `MusicSoudns`, `SFXSounds`.
 - `AmbientSystem`: `Assets/Scripts/SFX/AmbientSounds/AmbientSystem.cs`.
+- `Bootstrap` starts the randomized `Braaams` layer from `AmbientLibrary`.
 - Agent speech synthesis is not here: `docs/map/ai.md`, section Speech.
 
 ## Utilities
