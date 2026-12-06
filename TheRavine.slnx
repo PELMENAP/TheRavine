@@ -2,6 +2,7 @@
   <Project Path="EntitySystem.csproj" />
   <Project Path="EntitySystem.Tests.EditMode.csproj" />
   <Project Path="Tayx.Graphy.Editor.csproj" />
+  <Project Path="UIInventory.csproj" />
   <Project Path="UniTask.csproj" />
   <Project Path="UniTask.Linq.csproj" />
   <Project Path="LitMotion.csproj" />
@@ -19,7 +20,6 @@
   <Project Path="UniTask.TextMeshPro.csproj" />
   <Project Path="Inventory.csproj" />
   <Project Path="Rive.csproj" />
-  <Project Path="UIInventory.csproj" />
   <Project Path="undream.llmunity.Editor.csproj" />
   <Project Path="Cloud.Unum.USearch.csproj" />
   <Project Path="EventSystem.csproj" />
