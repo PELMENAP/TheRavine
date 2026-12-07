@@ -16,6 +16,7 @@ namespace TheRavine.EntityControl
         private MortalityComponent mortality;
         private VirologyComponent virology;
         private EnergyComponent energy;
+        private DigestionComponent digestion;
         private DayCycle dayCycle;
         private TransformComponent transformComponent;
         private MapGenerator map;
@@ -79,6 +80,8 @@ namespace TheRavine.EntityControl
             startHealthFraction = stats.Hp / stats.MaxHealth;
             startEnergyFraction = stats.En / stats.MaxEnergy;
             energy = new EnergyComponent(stats);
+            digestion = new DigestionComponent();
+            digestion.Configure(stats.MaxEnergy * rules.StomachCapacityFraction);
             mortality = new MortalityComponent(stats);
             mortality.Died += OnDied;
             virology = CreatureCore.CreateVirology(in genes, null, rules);
@@ -92,6 +95,7 @@ namespace TheRavine.EntityControl
 
             base.AddComponentToEntity(stats);
             base.AddComponentToEntity(energy);
+            base.AddComponentToEntity(digestion);
             base.AddComponentToEntity(mortality);
             base.AddComponentToEntity(virology);
             base.AddComponentToEntity(skills);
@@ -159,6 +163,7 @@ namespace TheRavine.EntityControl
             };
             CreatureCore.StepVirology(virology, stats, mortality, dt, in host);
             ref var mods = ref virology.Modifiers;
+            digestion.Tick(stats, dt, false, 1f, mods.RegenMultiplier, in rules, out _, out _);
 
             bool atNest = body.StepAtNest(here, in rules);
             if (map == null) ServiceLocator.Services.TryGet(out map);
@@ -241,6 +246,7 @@ namespace TheRavine.EntityControl
 
             ref readonly var mods = ref skills.Modifiers;
             stats.Rescale(baseMaxHealth * mods.Health, baseMaxEnergy * mods.EnergyCapacity);
+            digestion.Resize(stats.MaxEnergy * SimulationRules.Active.StomachCapacityFraction);
             energy.Sync();
         }
 
@@ -414,6 +420,7 @@ namespace TheRavine.EntityControl
             float stored = heir.Found ? math.min(heir.Energy, stats.MaxEnergy) : startEnergyFraction * stats.MaxEnergy;
             stats.En = stored;
             stats.Hp = health * stats.MaxHealth;
+            digestion.Configure(stats.MaxEnergy * rules.StomachCapacityFraction);
             energy.Sync();
             lastCycleTime = SimulationClock.TimeD;
             playerController.ChangeBody(heir.Found, heir.Position, cause);
@@ -474,6 +481,21 @@ namespace TheRavine.EntityControl
         public bool ProfileInventoryReady => playerController.ProfileInventoryReady;
         public SerializableInventorySlot[] ProfileInventory => playerController.ProfileInventory;
         public bool ProfileHasInventoryLayout => playerController.ProfileHasInventoryLayout;
+
+        public bool RequestEat(int objectId) => playerController != null && playerController.RequestEat(objectId);
+
+        public EatResult TryEat(ObjectInfo info, PlayerItemLedger ledger)
+        {
+            if (IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return EatResult.Dead;
+
+            EatResult result = PlayerEating.Try(body, digestion, info, ledger, in SimulationRules.Frame, out _, out float damage);
+            if (result == EatResult.Ok && damage > 0f)
+            {
+                mortality.NoteHarm(DeathCause.Toxic, stats.Hp - damage);
+                stats.Hp -= damage;
+            }
+            return result;
+        }
 
         public bool RequestPlace(long position, int objectId, byte level = 0) => playerController.RequestPlace(position, objectId, level);
         public bool RequestPickUp(long position, byte level = 0) => playerController.RequestPickUp(position, level);

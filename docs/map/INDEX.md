@@ -53,8 +53,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Bot/BotBehavious` | 3 | 55 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 456 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 19 | 3276 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 17 | 1686 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 20 | 3357 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 18 | 1728 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 116 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 163 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerBehaviours` | 3 | 79 |
@@ -68,7 +68,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 356 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 4 | 380 |
 | `Assets/Scripts/GameSceneManagerSystem/States` | 5 | 159 |
-| `Assets/Scripts/Model/ActionsEvents` | 3 | 72 |
+| `Assets/Scripts/Model/ActionsEvents` | 3 | 73 |
 | `Assets/Scripts/Model/BehavioursMap` | 5 | 324 |
 | `Assets/Scripts/Model/BehavioursMap/Aim` | 2 | 63 |
 | `Assets/Scripts/Model/BehavioursMap/Currency` | 3 | 50 |
@@ -78,7 +78,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Model/BehavioursMap/Random` | 2 | 136 |
 | `Assets/Scripts/Model/BehavioursMap/View` | 4 | 288 |
 | `Assets/Scripts/Model/EntitySkills` | 2 | 19 |
-| `Assets/Scripts/Model/InventoryModel` | 13 | 994 |
+| `Assets/Scripts/Model/InventoryModel` | 13 | 1000 |
 | `Assets/Scripts/Model/InventoryModel/IInventory` | 3 | 28 |
 | `Assets/Scripts/ObjectSystem` | 2 | 211 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 197 |
@@ -118,11 +118,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Body` | 3 | 549 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
 | `Assets/Scripts/UI/Hints` | 4 | 641 |
-| `Assets/Scripts/UI/Inventory` | 15 | 1874 |
+| `Assets/Scripts/UI/Inventory` | 15 | 1920 |
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 134 | 26646 |
+| `Assets/Tests/EditMode` | 135 | 26836 |
 
 ## Assemblies
 
@@ -155,7 +155,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 |---|---|---|---|
 | ActionFlags | enum | `Assets/Scripts/EntitySystem/AI/ActionCatalog.cs` | 3 |
 | ActionInfo | struct | `Assets/Scripts/EntitySystem/AI/ActionCatalog.cs` | 14 |
-| AimAddition | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 18 |
+| AimAddition | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 19 |
 | AmbientConfig | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 49 |
 | AmbientCues | enum | `Assets/Scripts/UI/Hints/AmbientCue.cs` | 5 |
 | AmbientLayer | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 16 |
@@ -185,7 +185,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | BlueprintRefusal | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBlueprint.cs` | 7 |
 | BlueprintReject | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintInfo.cs` | 6 |
 | BlueprintResult | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 246 |
-| BodyChangedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 22 |
+| BodyChangedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 23 |
 | BodyReadStatus | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/BodyReading.cs` | 3 |
 | BoidAgent | struct | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | 7 |
 | BoidBucketJob | struct | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | 26 |
@@ -195,7 +195,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | BoidJob | struct | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | 68 |
 | BoidOutput | struct | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | 18 |
 | BrainForwardJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 73 |
-| CameraPlace | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 19 |
+| CameraPlace | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 20 |
 | CasinoSlotPref | class | `Assets/Scripts/EntitySystem/Casino/CasinoSlotsPref.cs` | 3 |
 | Caste | enum | `Assets/Scripts/EntitySystem/AI/Entity/EntityTuning.cs` | 4 |
 | CasteModifiers | struct | `Assets/Scripts/EntitySystem/AI/Entity/EntityTuning.cs` | 13 |
@@ -234,9 +234,9 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ControlType | enum | `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs` | 81 |
 | CorpseBite | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 39 |
 | CourtInput | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 43 |
-| CourtOutcomeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 16 |
+| CourtOutcomeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 17 |
 | CourtResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/CourtGate.cs` | 3 |
-| CourtResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 15 |
+| CourtResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 16 |
 | CraftMatch | struct | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | 10 |
 | CraftRecipe | class | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | 18 |
 | CraftStack | struct | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | 4 |
@@ -260,6 +260,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | DigitalLockInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 15 |
 | Direction | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/WaveFunctionCollapseAlgorithm.cs` | 10 |
 | DirectionKind | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 17 |
+| EatResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerEating.cs` | 3 |
+| EatResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 14 |
 | EditFileCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 105 |
 | EditorCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 70 |
 | EffectModifiers | struct | `Assets/Scripts/EntitySystem/Virology/Ribosome.cs` | 6 |
@@ -339,6 +341,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IInventoryGrant | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 17 |
 | IInventoryLayoutRules | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 6 |
 | IItemLoreSource | interface | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | 8 |
+| IItemUse | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 22 |
 | IMainComponent | interface | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/MainComponent.cs` | 1 |
 | IMapSeason | interface | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/IMapEvent.cs` | 12 |
 | IMovementComponent | interface | `Assets/Scripts/Model/BehavioursMap/Movement/MovementComponent.cs` | 3 |
@@ -395,7 +398,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | LoreVocabulary | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 74 |
 | LSTMMemory | class | `Assets/Scripts/EntitySystem/AI/LSTM/LSTMMemoryStorage.cs` | 5 |
 | LtcMode | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/LtcNeuron.cs` | 4 |
-| MarkResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 14 |
+| MarkResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 15 |
 | MenuSection | enum | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs` | 11 |
 | MenuSectionData | struct | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs` | 18 |
 | MimicWork | struct | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/MimicLegJob.cs` | 6 |
@@ -417,7 +420,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | NewScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 329 |
 | ObjectSpawnConfig | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 36 |
 | ObjectViewMotionSettings | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs` | 7 |
-| OwnerDamagedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 21 |
+| OwnerDamagedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 22 |
 | PackLeashTests | class | `Assets/Tests/EditMode/PredatorPressureTests.cs` | 64 |
 | Pair | struct | `Assets/Scripts/Core/Utilities/Extentions.cs` | 97 |
 | PerceptronApplyJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 195 |
@@ -430,7 +433,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PerturbationEntry | struct | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Variance.cs` | 24 |
 | PickUpEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 9 |
 | PickUpResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 11 |
-| PlaceBlueprintResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 17 |
+| PlaceBlueprintResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 18 |
 | PlaceEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 10 |
 | PlacementKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 137 |
 | PlacementPreviewState | enum | `Assets/Scripts/EntitySystem/Entities/Player/PlacementPreviewRules.cs` | 5 |
@@ -560,7 +563,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | VarianceAxis | enum | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Variance.cs` | 5 |
 | VectorizerFrame | struct | `Assets/Scripts/EntitySystem/AI/InputVectorizer.cs` | 5 |
 | ViewBlock | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ViewWedge.cs` | 8 |
-| ViewClick | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 20 |
+| ViewClick | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 21 |
 | ViewOrientMode | enum | `Assets/Scripts/Model/BehavioursMap/View/ViewOrientedTransform.cs` | 5 |
 | ViralPayload | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 15 |
 | WaitNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 101 |

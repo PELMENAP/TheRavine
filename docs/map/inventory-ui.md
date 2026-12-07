@@ -39,6 +39,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 5. The server side of placement and pick-up is in `docs/map/player-net.md`.
 6. A fuel deposit or a blueprint reserves its stock at send time (`IPlacementSource.TryReserveObjects`); the result event releases it.
    `UIInventory` consumes one unit on an Ok `DepositResultEvent`, and the first `Placed` cells' materials on `PlaceBlueprintResultEvent` (`BlueprintInfo.Tally`).
+7. Use in the item context menu (RMB on a slot): `UIItemContextMenu` asks `IItemUse` (`UIInventory`); food goes to `PlayerController.RequestEat`, `EatResultEvent` consumes one unit.
 
 ## Item data
 

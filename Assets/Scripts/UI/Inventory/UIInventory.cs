@@ -13,7 +13,7 @@ using TheRavine.Events;
 
 namespace TheRavine.Inventory
 {
-    public class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules, IInventoryDrain, IInventoryGrant
+    public class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules, IInventoryDrain, IInventoryGrant, IItemUse
     {
         [SerializeField] private UIInventorySlot[] activeCells;
         [SerializeField] private RectTransform cell;
@@ -108,6 +108,7 @@ namespace TheRavine.Inventory
             ServiceLocator.Register<IInventoryLayoutRules>(this);
             ServiceLocator.Register<IInventoryDrain>(this);
             ServiceLocator.Register<IInventoryGrant>(this);
+            ServiceLocator.Register<IItemUse>(this);
 
             infoManager = new InfoManager(dataItems);
             uiSlots = slotList.ToArray();
@@ -156,6 +157,7 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<PickUpEvent>(PickUpEvent);
                 playerEventBus.Unsubscribe<PlaceResultEvent>(OnPlaceResult);
                 playerEventBus.Unsubscribe<DepositResultEvent>(OnDepositResult);
+                playerEventBus.Unsubscribe<EatResultEvent>(OnEatResult);
                 playerEventBus.Unsubscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
                 playerEventBus.Unsubscribe<PickUpResultEvent>(OnPickUpResult);
                 playerEventBus.Unsubscribe<OwnerDamagedEvent>(OnOwnerDamaged);
@@ -223,6 +225,7 @@ namespace TheRavine.Inventory
                 playerEventBus.Subscribe<PickUpEvent>(PickUpEvent);
                 playerEventBus.Subscribe<PlaceResultEvent>(OnPlaceResult);
                 playerEventBus.Subscribe<DepositResultEvent>(OnDepositResult);
+                playerEventBus.Subscribe<EatResultEvent>(OnEatResult);
                 playerEventBus.Subscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
                 playerEventBus.Subscribe<PickUpResultEvent>(OnPickUpResult);
                 playerEventBus.Subscribe<OwnerDamagedEvent>(OnOwnerDamaged);
@@ -391,6 +394,27 @@ namespace TheRavine.Inventory
             InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.DepositUnits(e.Result));
         }
 
+        public bool CanUse(IInventoryItemInfo info) => TryResolveEdible(info, out _);
+
+        public bool TryUse(IInventoryItemInfo info) =>
+            player != null && TryResolveEdible(info, out int objectId) && player.RequestEat(objectId);
+
+        private bool TryResolveEdible(IInventoryItemInfo info, out int objectId)
+        {
+            objectId = -1;
+            if (info == null || info.prefab == null || objectSystem == null) return false;
+            return objectSystem.TryGetIdByPrefab(info.prefab, out objectId) && PlayerEating.IsEdible(objectSystem.GetInfo(objectId));
+        }
+
+        private void OnEatResult(AEntity entity, EatResultEvent e)
+        {
+            ReadOnlySpan<int> ids = stackalloc int[] { e.ObjectId };
+            ReadOnlySpan<int> one = stackalloc int[] { 1 };
+            ReleaseObjects(ids, one);
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.EatUnits(e.Result));
+            if (e.Result != (byte)EatResult.Ok) hudMessage?.Show(HudText.EatRefusal(e.Result), messageSeconds);
+        }
+
         private void OnBlueprintResult(AEntity entity, PlaceBlueprintResultEvent e)
         {
             BlueprintInfo blueprint = objectSystem.infoRegistry.GetBlueprint(e.BlueprintId);
@@ -536,6 +560,7 @@ namespace TheRavine.Inventory
             ServiceLocator.Services.Unregister<IInventoryLayoutRules>(this);
             ServiceLocator.Services.Unregister<IInventoryDrain>(this);
             ServiceLocator.Services.Unregister<IInventoryGrant>(this);
+            ServiceLocator.Services.Unregister<IItemUse>(this);
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce -= OnInventoryStateChanged;
             eventDrivenInventoryProxy.Dispose();
 

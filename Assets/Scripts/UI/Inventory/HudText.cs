@@ -22,6 +22,17 @@ namespace TheRavine.Inventory
             "lightning"
         };
 
+        public const string NotHungry = "Not hungry";
+        public const string NotEdible = "Not edible";
+        public const string CannotEat = "Cannot eat now";
+
+        public static string EatRefusal(byte result) => (EatResult)result switch
+        {
+            EatResult.Full => NotHungry,
+            EatResult.NotFood => NotEdible,
+            _ => CannotEat,
+        };
+
         public static string CauseName(byte cause) =>
             cause < DeathCauses.Length ? DeathCauses[cause] : UnknownCause;
 
