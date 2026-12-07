@@ -54,14 +54,20 @@ namespace TheRavine.SFX.Audio
             if (body == null) return 0f;
 
             Vector3 previous = Position;
-            Position = body.position;
-            Place();
+            SnapToBody();
             if (unscaledNow >= nextScan)
             {
                 nextScan = unscaledNow + RescanSeconds;
                 Suspend();
             }
             return (Position - previous).magnitude;
+        }
+
+        internal void SnapToBody()
+        {
+            if (body == null) return;
+            Position = body.position;
+            Place();
         }
 
         private void Place()

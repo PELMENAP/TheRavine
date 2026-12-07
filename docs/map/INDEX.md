@@ -21,8 +21,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Utilities` | 12 | 2021 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 26 | 3739 |
-| `Assets/Scripts/EntitySystem` | 9 | 1072 |
-| `Assets/Scripts/EntitySystem/AI` | 12 | 2768 |
+| `Assets/Scripts/EntitySystem` | 10 | 1117 |
+| `Assets/Scripts/EntitySystem/AI` | 12 | 2771 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
@@ -53,14 +53,14 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Bot/BotBehavious` | 3 | 55 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 456 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 19 | 3288 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 17 | 1686 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 19 | 3311 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 17 | 1690 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 116 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 163 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerBehaviours` | 3 | 79 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 2 | 29 |
-| `Assets/Scripts/EntitySystem/Job` | 9 | 3140 |
+| `Assets/Scripts/EntitySystem/Job` | 9 | 3208 |
 | `Assets/Scripts/EntitySystem/StaticNPC` | 1 | 1 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2553 |
 | `Assets/Scripts/GameSceneManagerSystem` | 3 | 524 |
@@ -100,8 +100,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL` | 2 | 20 |
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 2 | 145 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 180 |
-| `Assets/Scripts/SFX/AmbientSounds` | 6 | 489 |
-| `Assets/Scripts/SFX/Audio` | 19 | 2186 |
+| `Assets/Scripts/SFX/AmbientSounds` | 7 | 583 |
+| `Assets/Scripts/SFX/Audio` | 19 | 2203 |
 | `Assets/Scripts/SFX/MusicSoudns` | 2 | 189 |
 | `Assets/Scripts/SFX/RadioSounds` | 1 | 87 |
 | `Assets/Scripts/SFX/SFXSounds` | 2 | 234 |
@@ -118,7 +118,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Body` | 3 | 549 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
 | `Assets/Scripts/UI/Hints` | 4 | 641 |
-| `Assets/Scripts/UI/Inventory` | 15 | 1874 |
+| `Assets/Scripts/UI/Inventory` | 15 | 1881 |
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
@@ -307,8 +307,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | GrassCullMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 502 |
 | GrassTextureArrayFactory | class | `Assets/Scripts/Editor/GrassTextureArrayBaker.cs` | 32 |
 | GrassTrampleSettings | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassTrampleField.cs` | 8 |
-| HeightAtlas | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 50 |
-| HeightChunk | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 44 |
+| HeightAtlas | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 53 |
+| HeightChunk | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 47 |
 | HeightFromReliefJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 686 |
 | HeightWindow | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/TerrainMeshJobs.cs` | 12 |
 | HeldFlameResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/HeldFlame.cs` | 5 |
@@ -402,9 +402,9 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | MimicWork | struct | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/MimicLegJob.cs` | 6 |
 | MobNAL | class | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 274 |
 | MobSpawnData | struct | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 267 |
-| MotionApplyJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 292 |
-| MotionJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 148 |
-| MotionState | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 12 |
+| MotionApplyJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 311 |
+| MotionJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 151 |
+| MotionState | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 14 |
 | MoveIntent | enum | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 8 |
 | MoveMobsJob | struct | `Assets/Scripts/EntitySystem/Job/MoveJob.cs` | 253 |
 | MusicTrack | class | `Assets/Scripts/SFX/MusicSoudns/MusicLibrary.cs` | 31 |

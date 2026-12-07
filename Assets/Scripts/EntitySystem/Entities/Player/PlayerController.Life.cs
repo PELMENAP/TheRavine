@@ -21,7 +21,12 @@ namespace TheRavine.EntityControl
 
         private void UnbindWorldAudio() => WorldSoundDirector.Instance?.UnbindBody(transform);
 
-        private static void NotifyAudioRelocated() => WorldSoundDirector.Instance?.NotifyRelocated();
+        private void NotifyAudioRelocated()
+        {
+            strideCycle.Reset();
+            strideHasLast = false;
+            WorldSoundDirector.Instance?.NotifyRelocated();
+        }
 
         private float AgeSpeedMul()
             => playerEntity is PlayerEntity player && player.Body != null ? player.Body.SpeedMul(in SimulationRules.Frame) : 1f;

@@ -121,7 +121,7 @@ namespace TheRavine.SFX.Audio
 
         public void NotifyRelocated()
         {
-            relocationEpoch++;
+            listener?.SnapToBody();
             ResetTransient();
         }
 
@@ -137,6 +137,7 @@ namespace TheRavine.SFX.Audio
 
         private void ResetTransient()
         {
+            relocationEpoch++;
             queue?.Clear();
             OnTransientReset();
         }

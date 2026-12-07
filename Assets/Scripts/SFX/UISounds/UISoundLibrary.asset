@@ -12,4 +12,32 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 287fd371874d8cb73ae7deb1760134e2, type: 3}
   m_Name: UISoundLibrary
   m_EditorClassIdentifier: UIInventory::UISoundLibrary
-  sounds: []
+  sounds:
+  - <Type>k__BackingField: 0
+    <Clips>k__BackingField:
+    - {fileID: 8300000, guid: 2e79ebc0cebbf3b4ab009a2b2c254152, type: 3}
+    <Volume>k__BackingField: 0.45
+    <PitchMin>k__BackingField: 1
+    <PitchMax>k__BackingField: 1
+    <Priority>k__BackingField: 0
+  - <Type>k__BackingField: 3
+    <Clips>k__BackingField:
+    - {fileID: 8300000, guid: b7db31768d395474e93cf6b669564caf, type: 3}
+    <Volume>k__BackingField: 0.58
+    <PitchMin>k__BackingField: 1
+    <PitchMax>k__BackingField: 1
+    <Priority>k__BackingField: 0
+  - <Type>k__BackingField: 2
+    <Clips>k__BackingField:
+    - {fileID: 8300000, guid: 94d6afbc8e403344ea8e361ced7bfb49, type: 3}
+    <Volume>k__BackingField: 0.52
+    <PitchMin>k__BackingField: 1
+    <PitchMax>k__BackingField: 1
+    <Priority>k__BackingField: 0
+  - <Type>k__BackingField: 8
+    <Clips>k__BackingField:
+    - {fileID: 8300000, guid: 1942d3fb4eb0f73468288b287f95a351, type: 3}
+    <Volume>k__BackingField: 0.4
+    <PitchMin>k__BackingField: 1
+    <PitchMax>k__BackingField: 1
+    <Priority>k__BackingField: 0

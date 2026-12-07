@@ -7,7 +7,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1503 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1506 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1379 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1331 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
@@ -18,14 +18,14 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 725 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
+| `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 672 |
+| `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 637 |
-| `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 635 |
-| `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 621 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 581 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 545 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 552 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 526 |
@@ -94,75 +94,75 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 16–1503 class EntityManager
-  - 105 RegisterEnergyConsumer
-  - 106 UnregisterEnergyConsumer
-  - 127 RaiseSpawned
-  - 128 RaiseDied
-  - 187 GetRandomEntity
-  - 190 SeedProbeStrain
-  - 193 SpawnEntity
-  - 200 SpawnChild
-  - 202 UpdateDiagnostics
-  - 211 EvolveGenotypes
-  - 217 SeedRandomStrain
-  - 220 Update
-  - 277 TickSnapshots
-  - 285 TickPuppets
-  - 296 StampAgents
-  - 317 TreadAgents
-  - 334 ApplyFireHeat
-  - 362 ApplyWildWind
-  - 382 ApplyLightning
-  - 407 DecayWarmth
-  - 415 SampleEnergy
-  - 438 ReportThreat
-  - 449 Awake
-  - 535 InitializePopulation
-  - 554 CreateCodex
-  - 575 CaptureCodex
-  - 584 StepCodex
-  - 592 CreateColonies
-  - 616 AddExtraColonies
-  - 640 ScoreColonySite
-  - 652 ApplyScenarioFood
-  - 660 AddColony
-  - 670 SaveBrain
-  - 673 LoadBrain
-  - 676 BrainModelName
-  - 678 ColonyModelName
-  - 681 SaveBestBrainAsync
-  - 691 LoadBrainAsync
-  - 729 ApplyLoadedBrain
-  - 745 Start
-  - 830 DelaySimulation
-  - 841 TickAgents
-  - 891 PromoteUrgent
-  - 941 CloseTickWindow
-  - 970 SweepSkills
-  - 985 SolveSkills
-  - 999 RunTickBatch
-  - 1059 BeginColonyBatches
-  - 1064 RunColonyDecisions
-  - 1069 RunFlocking
-  - 1087 TickColonies
-  - 1143 UpdatePack
-  - 1159 ChooseCaste
-  - 1197 Stimulus
-  - 1204 TickNests
-  - 1258 SetEntityVisible
-  - 1269 SetEntityLabelNear
-  - 1279 SetEntitiesVisible
-  - 1285 RebuildTickSnapshot
-  - 1316 UpdateVisibility
-  - 1345 UpdateVisibilityByCamera
-  - 1386 CreateNestViews
-  - 1397 DropCarriedObjects
-  - 1407 ReleaseServices
-  - 1413 UnregisterServices
-  - 1439 ResolveRules
-  - 1455 OnDestroy
-  - 1461 DisposeSimulation
+- 16–1506 class EntityManager
+  - 106 RegisterEnergyConsumer
+  - 107 UnregisterEnergyConsumer
+  - 128 RaiseSpawned
+  - 129 RaiseDied
+  - 188 GetRandomEntity
+  - 191 SeedProbeStrain
+  - 194 SpawnEntity
+  - 201 SpawnChild
+  - 203 UpdateDiagnostics
+  - 212 EvolveGenotypes
+  - 218 SeedRandomStrain
+  - 221 Update
+  - 278 TickSnapshots
+  - 286 TickPuppets
+  - 297 StampAgents
+  - 318 TreadAgents
+  - 335 ApplyFireHeat
+  - 363 ApplyWildWind
+  - 383 ApplyLightning
+  - 408 DecayWarmth
+  - 416 SampleEnergy
+  - 439 ReportThreat
+  - 450 Awake
+  - 536 InitializePopulation
+  - 555 CreateCodex
+  - 576 CaptureCodex
+  - 585 StepCodex
+  - 593 CreateColonies
+  - 617 AddExtraColonies
+  - 641 ScoreColonySite
+  - 653 ApplyScenarioFood
+  - 661 AddColony
+  - 671 SaveBrain
+  - 674 LoadBrain
+  - 677 BrainModelName
+  - 679 ColonyModelName
+  - 682 SaveBestBrainAsync
+  - 692 LoadBrainAsync
+  - 730 ApplyLoadedBrain
+  - 746 Start
+  - 833 DelaySimulation
+  - 844 TickAgents
+  - 894 PromoteUrgent
+  - 944 CloseTickWindow
+  - 973 SweepSkills
+  - 988 SolveSkills
+  - 1002 RunTickBatch
+  - 1062 BeginColonyBatches
+  - 1067 RunColonyDecisions
+  - 1072 RunFlocking
+  - 1090 TickColonies
+  - 1146 UpdatePack
+  - 1162 ChooseCaste
+  - 1200 Stimulus
+  - 1207 TickNests
+  - 1261 SetEntityVisible
+  - 1272 SetEntityLabelNear
+  - 1282 SetEntitiesVisible
+  - 1288 RebuildTickSnapshot
+  - 1319 UpdateVisibility
+  - 1348 UpdateVisibilityByCamera
+  - 1389 CreateNestViews
+  - 1400 DropCarriedObjects
+  - 1410 ReleaseServices
+  - 1416 UnregisterServices
+  - 1442 ResolveRules
+  - 1458 OnDestroy
+  - 1464 DisposeSimulation
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
@@ -664,6 +664,43 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 657 VariableSubstitutionIsSinglePassAndKeepsUnknownPlaceholders
   - 669 SubstitutionOfManyBracesIsLinear
 
+## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
+
+- 14–45 struct MotionState
+- 47–51 struct HeightChunk
+- 53–149 struct HeightAtlas
+  - 58 TryGetObstacles
+  - 69 SampleHeight
+  - 76 Covers
+  - 86 SpeedModifier
+  - 97 Sample
+  - 140 Cell
+- 151–309 struct MotionJob
+  - 178 Execute
+  - 302 Finish
+- 311–319 struct MotionApplyJob
+  - 317 Execute
+- 321–679 class MotionSystem
+  - 356 MotionSystem
+  - 374 Inject
+  - 382 PositionOf
+  - 385 SetPosition
+  - 392 RemoveSwapBack
+  - 414 Start
+  - 448 Stop
+  - 459 VelocityOf
+  - 462 VelocityBySlot
+  - 469 TakePending
+  - 479 Step
+  - 541 PrepareAtlas
+  - 551 WindowOf
+  - 561 AppendWindow
+  - 587 SetHeld
+  - 596 SyncAtlas
+  - 630 TouchWindow
+  - 637 Finish
+  - 660 Dispose
+
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
 - 12–672 class PlayerLineageTests
@@ -714,64 +751,9 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 590 EnableView
     - 591 DisableView
 
-## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
-
-- 11–637 class EntityModel
-  - 24 IsAliveForTick
-  - 27 SubmitDecision
-  - 34 BeginCycle
-  - 51 ContinueCycle
-  - 63 NoisyDirection
-  - 70 UpdateDormancy
-  - 87 RunCycleHead
-  - 172 RunCycleTail
-  - 522 ComputePlanHints
-  - 573 EndCycle
-  - 594 NotifyView
-  - 596 StartDecision
-  - 613 ComputeDangerLevel
-  - 626 ComputeBreedReadiness
-
-## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
-
-- 12–42 struct MotionState
-- 44–48 struct HeightChunk
-- 50–146 struct HeightAtlas
-  - 55 TryGetObstacles
-  - 66 SampleHeight
-  - 73 Covers
-  - 83 SpeedModifier
-  - 94 Sample
-  - 137 Cell
-- 148–290 struct MotionJob
-  - 171 Execute
-  - 283 Finish
-- 292–300 struct MotionApplyJob
-  - 298 Execute
-- 302–635 class MotionSystem
-  - 336 MotionSystem
-  - 353 Inject
-  - 361 PositionOf
-  - 364 SetPosition
-  - 369 RemoveSwapBack
-  - 389 Start
-  - 423 Stop
-  - 434 VelocityOf
-  - 437 VelocityBySlot
-  - 444 TakePending
-  - 454 Step
-  - 498 PrepareAtlas
-  - 508 WindowOf
-  - 518 AppendWindow
-  - 544 SetHeld
-  - 553 SyncAtlas
-  - 587 TouchWindow
-  - 594 Finish
-  - 617 Dispose
-
 ## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
 
-- 15–620 class BoidsBehaviour
+- 15–644 class BoidsBehaviour
   - 63 Awake
   - 66 Start
   - 72 OnMapUpdate
@@ -789,17 +771,36 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 406 ApplyViewRotations
   - 415 TickFlocks
   - 432 LateUpdate
-  - 444 CollectTakeOffs
-  - 456 RaiseTakeOffAlarms
-  - 479 ValidatePerches
-  - 497 UpdateAnimation
-  - 537 Progress
-  - 540 CompleteJobs
-  - 547 DisableBoids
-  - 554 SetBirdsVisible
-  - 562 OnDisable
-  - 564 OnDestroy
-  - 570 DisposeAll
+  - 445 PlayNearbyBirdCall
+  - 468 CollectTakeOffs
+  - 480 RaiseTakeOffAlarms
+  - 503 ValidatePerches
+  - 521 UpdateAnimation
+  - 561 Progress
+  - 564 CompleteJobs
+  - 571 DisableBoids
+  - 578 SetBirdsVisible
+  - 586 OnDisable
+  - 588 OnDestroy
+  - 594 DisposeAll
+
+## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
+
+- 11–637 class EntityModel
+  - 24 IsAliveForTick
+  - 27 SubmitDecision
+  - 34 BeginCycle
+  - 51 ContinueCycle
+  - 63 NoisyDirection
+  - 70 UpdateDormancy
+  - 87 RunCycleHead
+  - 172 RunCycleTail
+  - 522 ComputePlanHints
+  - 573 EndCycle
+  - 594 NotifyView
+  - 596 StartDecision
+  - 613 ComputeDangerLevel
+  - 626 ComputeBreedReadiness
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 
@@ -931,40 +932,40 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 16–544 class UIInventory
-  - 49 FindItem
-  - 69 HasItem
-  - 72 SetUp
-  - 130 OnPlayerRegistered
-  - 141 OnPlayerUnregistered
-  - 147 UnbindPlayer
-  - 175 AddUniqueSlot
-  - 180 LoadInventoryDataAsync
-  - 238 GrantDevBlocks
-  - 253 TryGetActiveCell
-  - 266 HasPlaceableInActiveCell
-  - 269 GetActivePlaceableInfo
-  - 311 PlaceObjectEvent
-  - 335 OnOwnerDamaged
-  - 337 OnBodyChanged
-  - 339 PlayEditSound
-  - 345 OnPlaceResult
-  - 366 TryReserveObjects
-  - 378 ReleaseObjects
-  - 384 ItemIdOf
-  - 386 OnDepositResult
-  - 394 OnBlueprintResult
-  - 409 OnInventoryStateChanged
-  - 417 LateUpdate
-  - 427 PickUpEvent
-  - 447 OnPickUpResult
-  - 473 TryFindSlotRect
-  - 491 SaveInventory
-  - 507 TryGrant
-  - 514 DrainAll
-  - 522 BreakUp
-  - 55–59 struct PendingPickUp
-  - 61–67 struct PendingPlace
+- 17–551 class UIInventory
+  - 50 FindItem
+  - 70 HasItem
+  - 73 SetUp
+  - 131 OnPlayerRegistered
+  - 142 OnPlayerUnregistered
+  - 148 UnbindPlayer
+  - 176 AddUniqueSlot
+  - 181 LoadInventoryDataAsync
+  - 239 GrantDevBlocks
+  - 254 TryGetActiveCell
+  - 267 HasPlaceableInActiveCell
+  - 270 GetActivePlaceableInfo
+  - 312 PlaceObjectEvent
+  - 336 OnOwnerDamaged
+  - 338 OnBodyChanged
+  - 340 PlayEditSound
+  - 352 OnPlaceResult
+  - 373 TryReserveObjects
+  - 385 ReleaseObjects
+  - 391 ItemIdOf
+  - 393 OnDepositResult
+  - 401 OnBlueprintResult
+  - 416 OnInventoryStateChanged
+  - 424 LateUpdate
+  - 434 PickUpEvent
+  - 454 OnPickUpResult
+  - 480 TryFindSlotRect
+  - 498 SaveInventory
+  - 514 TryGrant
+  - 521 DrainAll
+  - 529 BreakUp
+  - 56–60 struct PendingPickUp
+  - 62–68 struct PendingPlace
 
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 

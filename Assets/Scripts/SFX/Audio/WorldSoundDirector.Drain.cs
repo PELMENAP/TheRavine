@@ -112,6 +112,12 @@ namespace TheRavine.SFX.Audio
             for (int i = 0; i < ranked.Count; i++)
             {
                 ref readonly SoundCandidate candidate = ref ranked.At(i);
+                if (dedupe.IsCoolingDown(candidate.Family, candidate.Cell, candidate.Level, now))
+                {
+                    cooledDown++;
+                    continue;
+                }
+
                 if (!library.TryRealize(in candidate.Request, in candidate.Choice, out SoundCuePlay play))
                 {
                     unresolved++;

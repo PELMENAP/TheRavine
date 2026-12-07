@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using TheRavine.SFX.Audio;
 using TheRavine.SFX.AmbientSounds;
+using TheRavine.Base;
 
 public class AmbientSystem : MonoBehaviour
 {
@@ -19,6 +20,11 @@ public class AmbientSystem : MonoBehaviour
     private readonly ParametricAmbience parametric = new();
     private IAmbientEnvironment environment;
     private float parameterTimer;
+    private readonly System.Random birdRandom = new();
+    private AudioHandle birdVoice;
+    private double nextBirdCall;
+    private int lastBirdClip = -1;
+    private int listenerEpoch;
 
     private void Awake()
     {
@@ -36,22 +42,91 @@ public class AmbientSystem : MonoBehaviour
         audioService = AudioService.Instance;
     }
 
-    public void SetEnvironment(IAmbientEnvironment value) => environment = value;
+    public void SetEnvironment(IAmbientEnvironment value)
+    {
+        if (ReferenceEquals(environment, value)) return;
+        environment = value;
+        ResetEnvironmentAudio();
+    }
 
     private void Update()
     {
         if (library == null || audioService == null) return;
+
+        var director = WorldSoundDirector.Instance;
+        int epoch = director != null ? director.RelocationEpoch : 0;
+        if (epoch != listenerEpoch)
+        {
+            listenerEpoch = epoch;
+            ResetEnvironmentAudio();
+        }
 
         float dt = Time.unscaledDeltaTime;
         parameterTimer += dt;
         if (parameterTimer >= parameterInterval)
         {
             parameterTimer = 0f;
-            var director = WorldSoundDirector.Instance;
             bool hasListener = director != null && director.HasListener;
             parametric.Evaluate(library, environment, hasListener, hasListener ? director.ListenerPosition : default);
         }
         parametric.Advance(dt, library, audioService);
+    }
+
+    public bool TryBeginBirdSample(out Vector3 listener, out float radius)
+    {
+        listener = default;
+        radius = 0f;
+        var director = WorldSoundDirector.Instance;
+        BirdCallSettings birds = library != null ? library.Birds : null;
+        if (audioService == null || AudioListener.pause || director == null || !director.HasListener ||
+            birds?.Clips == null || birds.Clips.Length == 0 || birds.Volume <= 0f || birdVoice.IsValid)
+            return false;
+
+        double now = Time.unscaledTimeAsDouble;
+        if (now < nextBirdCall) return false;
+
+        float phase = WorldDayPhase.Value;
+        float daylight = WorldDayPhase.Sun == null || (phase >= DayConstants.DayStart && phase <= DayConstants.DayEnd)
+            ? 1f : birds.NightActivity;
+        float activity = daylight * (1f - birds.WindActivityLoss * parametric.WindLevel);
+        float interval = Mathf.Lerp(birds.MinInterval, Mathf.Max(birds.MinInterval, birds.MaxInterval), (float)birdRandom.NextDouble());
+        nextBirdCall = now + interval;
+        if (birdRandom.NextDouble() >= activity) return false;
+
+        listener = director.ListenerPosition;
+        radius = birds.Radius;
+        return true;
+    }
+
+    public void PlayBirdCall(Vector3 position)
+    {
+        BirdCallSettings birds = library.Birds;
+        AudioClip[] clips = birds.Clips;
+        int index = birdRandom.Next(clips.Length);
+        if (clips.Length > 1 && index == lastBirdClip) index = (index + 1) % clips.Length;
+        AudioClip clip = clips[index];
+        if (clip == null) return;
+
+        var config = AudioPlayConfig.Default(clip);
+        config.Is3D = true;
+        config.Position = position;
+        config.MinDistance = 3f;
+        config.MaxDistance = birds.Radius;
+        config.Volume = birds.Volume;
+        config.Pitch = Mathf.Lerp(0.95f, 1.05f, (float)birdRandom.NextDouble());
+        config.Category = VoiceCategory.Ambience;
+        config.Score = 0.2f;
+        birdVoice = audioService.Play(AudioChannel.SFX, config);
+        if (birdVoice.IsValid) lastBirdClip = index;
+    }
+
+    private void ResetEnvironmentAudio()
+    {
+        audioService?.Stop(birdVoice);
+        birdVoice = default;
+        nextBirdCall = 0d;
+        parameterTimer = parameterInterval;
+        parametric.Stop(audioService);
     }
 
     private void OnDestroy()
@@ -101,7 +176,7 @@ public class AmbientSystem : MonoBehaviour
 
     public void StopAll()
     {
-        parametric.Stop(audioService);
+        ResetEnvironmentAudio();
         foreach (var controller in activeControllers)
             controller.Stop(0f).Forget();
         

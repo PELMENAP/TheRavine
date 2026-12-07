@@ -10,6 +10,7 @@ using TheRavine.ObjectControl;
 using TheRavine.Extensions;
 using TheRavine.EntityControl;
 using TheRavine.Events;
+using TheRavine.SFX.Audio;
 
 namespace TheRavine.Inventory
 {
@@ -336,15 +337,21 @@ namespace TheRavine.Inventory
 
         private void OnBodyChanged(AEntity entity, BodyChangedEvent e) => hudMessage?.Show(HudText.Succession(e.Heir, e.Cause), messageSeconds);
 
-        private void PlayEditSound(SFXType type, long position)
+        private void PlayEditSound(SoundCue cue, long position, byte level)
         {
-            if (generator == null) return;
-            SFXSystem.Instance?.PlayRandom(type, generator.GetRealPosition(position));
+            var director = WorldSoundDirector.Instance;
+            if (generator == null || director == null || !director.HasListener) return;
+            int x = Position2Int.GetX(position), z = Position2Int.GetY(position);
+            if (!generator.TrySampleHeightBilinear(x, z, out float height)) return;
+            if (generator.Settings != null) height = LevelSpace.SnapY(height, level, generator.Settings.levelHeight);
+            var request = SoundRequest.Create(cue, new Vector3(x, height, z))
+                .WithSurface(SoundSurface.Unknown, level);
+            director.Submit(in request);
         }
 
         private void OnPlaceResult(AEntity entity, PlaceResultEvent e)
         {
-            if (e.Ok) PlayEditSound(SFXType.DropItem, e.Position);
+            if (e.Ok) PlayEditSound(SoundCue.PlaceBlock, e.Position, e.Level);
             else feedback?.Refused(e.Position, WorldEditFeedback.ReasonOf(e.Edit, e.Placement));
             if (pendingPlaces.Count == 0) return;
 
@@ -453,7 +460,7 @@ namespace TheRavine.Inventory
                 feedback?.Refused(e.Position, WorldEditFeedback.PickUpRefusal);
                 return;
             }
-            PlayEditSound(SFXType.PickupItem, e.Position);
+            PlayEditSound(SoundCue.Gather, e.Position, e.Level);
 
             ObjectInfo data = objectSystem.GetInfo(e.PrefabId);
             if (data == null || data.InventoryItemInfo == null) return;

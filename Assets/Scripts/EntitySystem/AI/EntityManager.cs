@@ -49,6 +49,7 @@ public partial class EntityManager : MonoBehaviour
 
     [Header("Speech audio")]
     [SerializeField] private bool speechAudio = true;
+    [SerializeField, Min(0f)] private float agentAudioStride = 1.6f;
     [SerializeField] private bool speechLabels = true;
 
     [Header("Snapshot stream")]
@@ -268,7 +269,7 @@ public partial class EntityManager : MonoBehaviour
 
         _speech.Flush(_grid, SimulationClock.TimeD);
         _planner.Flush();
-        _motion.Step();
+        _motion.Step(agentAudioStride);
         StampAgents(SimulationClock.DeltaTime);
         TreadAgents(SimulationClock.DeltaTime);
         TickSnapshots();
@@ -762,8 +763,10 @@ public partial class EntityManager : MonoBehaviour
             _fire = map.Events.Fire;
             _wind = map.Events.Wind;
             _weather = map.Events.Weather;
-            AmbientSystem.Instance?.SetEnvironment(new TheRavine.EntityControl.WorldAmbienceProbe(_weather, _fire));
         }
+
+        ServiceLocator.Services.TryGet(out WindField ambientWind);
+        AmbientSystem.Instance?.SetEnvironment(new TheRavine.EntityControl.WorldAmbienceProbe(_weather, _fire, ambientWind));
 
         if (!TheRavine.Base.WorldAuthority.IsAuthority || !isActiveAndEnabled) return;
         var registry = _checkpointRegistry;
