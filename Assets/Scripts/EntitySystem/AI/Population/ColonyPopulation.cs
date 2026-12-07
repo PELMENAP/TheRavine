@@ -400,6 +400,7 @@ public sealed partial class ColonyPopulation
     private void RemoveEntitySwapBack(EntityModel model)
     {
         int idx = model.ManagerIndex;
+        if (idx < 0) return;
 
         if ((uint)idx >= (uint)_entities.Count || !ReferenceEquals(_entities[idx], model))
         {

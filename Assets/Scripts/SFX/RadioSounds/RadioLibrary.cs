@@ -65,7 +65,7 @@ public class RadioLibrary : ScriptableObject
 public class RadioInstance
 {
     public Transform Transform;
-    public PooledAudio CurrentAudio;
+    public AudioHandle CurrentAudio;
     public RadioMood CurrentMood;
     public HashSet<int> PlayedInCurrentMood;
     public CancellationTokenSource Cts;

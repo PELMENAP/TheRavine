@@ -99,7 +99,24 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 ## Sound
 
 - Folders under `Assets/Scripts/SFX/`: `Audio`, `UISounds`, `AmbientSounds`, `RadioSounds`, `MusicSoudns`, `SFXSounds`.
-- `AmbientSystem`: `Assets/Scripts/SFX/AmbientSounds/AmbientSystem.cs`.
+- `AmbientSystem`: `Assets/Scripts/SFX/AmbientSounds/AmbientSystem.cs`; wind and fire loops: `ParametricAmbience`, `AmbienceGate`, source `IAmbientEnvironment`.
+- `AudioService` owns sources, mixer routing and `AudioHandle` leases (a stale handle is inert). Every play goes through `VoiceBudget`.
+- `VoiceBudget` (`Assets/Scripts/SFX/Audio/VoiceBudget.cs`): one allocator for categories Ui, Music, Speech, World, Cluster, Ambience. Rules: `VoiceBudgetSettings`.
+- Capacity is the real-voice setting minus headroom. A rule has Reserved, Max, CriticalSlots and BaseScore; score 0..1 maps to `AudioSource.priority` by `ToUnityPriority`.
+- Protection None, Protected, Critical: an equal-protection voice is displaced only by a higher score plus `replaceMargin`. A music crossfade counts both tracks.
+- A speech utterance is admitted as one group (`TryAcquire` with count); a rejected group evicts nothing. `ReleaseGroup` cancels all its scheduled tokens.
+- `SpeechAudioPlayer` releases a group when a protected cue displaces it. The world SFX pool is prewarmed (`VoiceBudgetSettings.prewarm`).
+- Semantic path: `WorldSoundDirector.Submit(SoundRequest)` from any producer, one `Drain` in `LateUpdate`, listener `WorldAudioListener` at the local body.
+- `SoundRequestQueue`: ordinary ring drops new on overflow (diverted to `FootstepClusterField`), critical ring keeps the newest. Reject beyond max hearing radius first.
+- `Drain` order: cue radius, `SoundCueTable.Find` (surface falls back to Unknown), `SoundDedupe` by family, `Position2Int.Pack` cell and level, `SoundTopK`, budget.
+- The dedupe cooldown is marked only after the voice started. Variant choice runs after dedupe. Data: `SoundCueEntry`, `SoundCueProfile` in `SFXLibrary`.
+- `PlayerController` binds the listener (`BindWorldAudio`), calls `NotifyAudioRelocated` on teleport and succession; `Bootstrap` calls `ReleaseWorld` on teardown.
+- `WorldAmbienceProbe` combines `WindField` and weather gusts and locates active fires. `EntityManager` binds it even on clients without local weather simulation.
+- `WorldContactAudio` submits player and agent contacts with built support or loaded soil compaction. `UIInventory` submits successful gather and place cues.
+- `BoidsBehaviour` samples finished bird positions on an audio interval. `AmbientSystem` plays one spatial call and reduces activity at night and in strong wind.
+- Imported cue and loop sources are listed in [audio credits](../audio-credits.txt).
+- Tests: `VoiceBudgetTests`, `SoundIntakeTests`. `AudioService` and `WorldSoundDirector` need a scene, so they are not EditMode-tested.
+- `Bootstrap` starts the randomized `Braaams` layer from `AmbientLibrary`.
 - Agent speech synthesis is not here: `docs/map/ai.md`, section Speech.
 
 ## Utilities

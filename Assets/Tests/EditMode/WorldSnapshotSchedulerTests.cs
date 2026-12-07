@@ -39,6 +39,7 @@ public class WorldSnapshotSchedulerTests
     [SetUp]
     public void SetUp()
     {
+        _subscriptions.Clear();
         _go = new GameObject("world snapshot scheduler");
         _map = _go.AddComponent<MapGenerator>();
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;

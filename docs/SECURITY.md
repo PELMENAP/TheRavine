@@ -39,6 +39,8 @@ There is one world and the server keeps it. A client sends intent, never results
 
 The philosophy allows any creature to change the rules. It forbids a creature changing them only for itself.
 
+Equality here means equal rules, not equal outcomes: an advantage earned through the same path with the same costs is legitimate and stays with its owner. What is forbidden is an advantage that comes from who the creature is (host, player, local process) rather than from what it did.
+
 - A power either exists for everyone through the same server path with the same costs (energy, cooldown, reach), or it is a developer tool that is compiled out of release builds (`#if UNITY_EDITOR || DEVELOPMENT_BUILD`) and refused while a session has remote clients.
 - The host's local input goes through the same validation as a remote RPC. "It is the host" is never a reason to skip a check.
 - AI agents and humans use the same action API and the same validation. `SpeakServerRpc` is the reference: alive check, length, bit range, cooldown, energy cost, then emit.

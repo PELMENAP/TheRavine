@@ -2,7 +2,7 @@
 
 Map: `docs/map/player-net.md`. Before changing an RPC: `docs/SECURITY.md`; the RPC registry is its section 14.
 
-- The player is one of the creatures. No rule, bonus or shortcut that exists only for the player or only for the host.
+- The player is one of the creatures. No rule, bonus or shortcut that exists only for the player or only for the host. What a player earns through the common rules is theirs and is not levelled.
 - An RPC argument is intent (direction, charge, cell, index), never a value (force, speed, position, currency, health).
 - Identity is `OwnerClientId` or the sender id from the transport, never an argument.
 - Order in a handler: rate budget, cheap argument checks (`math.isfinite`, range, length), then lookups, then the effect.

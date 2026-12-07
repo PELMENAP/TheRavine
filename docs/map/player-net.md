@@ -112,7 +112,7 @@ Connections use protocol version 7; the world snapshot carries build-cell object
 - Landing on walkable ground or on an obstacle top grants jump support. The server can consume it once, including within `coyoteTime` after leaving support.
   Contact with a steep terrain face does not grant support.
 - Feet for both queries are `pos.y - halfHeight + GroundOffset`: the surface height at the body centre, the same frame as the shape bottoms.
-- A displacement beyond `ObstacleQuery.SweepReach` or a `SetActive` call counts as a relocation: no sweep, the previous position is dropped.
+- A displacement beyond `ObstacleQuery.SweepReach` or a `SetActive` call counts as a relocation: no sweep, the previous position is dropped; `NotifyAudioRelocated` resets `WorldSoundDirector`.
 - `StepServerMovement` removes the velocity component directed into the obstacle or terrain face (`ClipVelocity`), so the player slides along it.
 - Body size: `bodyRadius` and `characterHalfHeight` of `PlayerController`. Collision data: `docs/map/world.md`, section Collision.
 

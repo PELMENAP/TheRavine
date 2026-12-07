@@ -117,7 +117,7 @@ public class EntityView : AEntityView
         label.color    = Color.white;
         ViewOrientedTransform.Attach(label.gameObject, ViewOrientMode.Full);
 
-        model.OnUpdate.Subscribe(_ => Render(model));
+        Bind(model.OnUpdate.Subscribe(_ => Render(model)));
     }
 
     private void Render(EntityModel model)

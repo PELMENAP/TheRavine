@@ -7,7 +7,7 @@ Open-world sandbox game developed in Unity.
 **The Ravine** is an open-source multi-agent artificial-life sandbox (Unity 6, C#, Apache-2.0) where humans and AI agents live in one world under the same rules.
 
 - **What it is:** an A-Life ecosystem and a testbed for emergent behaviour; colonies of learning agents forage, hunt, communicate, reproduce, evolve and compete in an infinite streamed world.
-- **Equality:** the player is one creature among others; every rule that works for the player works for all creatures, and vice versa.
+- **Equality before the laws of nature:** the player is one creature among others; every rule that works for the player works for all creatures, and vice versa. Creatures are born different, and what a creature earns under the common laws stays its own: equal rules, not equal outcomes.
 - **Learning, not scripts:** one shared neural brain per colony (hierarchical LSTM, online reinforcement learning, novelty reward); roles such as castes emerge from adaptation.
 - **Rules are data:** simulation constants live in one ScriptableObject and can be changed.
 - **Home page:** https://pelmenap.github.io/TheRavine/
@@ -19,7 +19,7 @@ Open-world sandbox game developed in Unity.
 The Ravine is a virtual place where humans and AI live and coexist under the same conditions. The player is an equally valued creature, like any other; the world is an A-Life-style ecosystem, not a script built around the player.
 
 - **Absolute freedom:** the world can be changed by the player and by itself; any creature may change the code and the rules of the game.
-- **Equality:** all creatures and players are under the same conditions and must adapt and interact.
+- **Equality before the laws of nature:** all creatures and players live by the same laws and must adapt and interact; gifts are innate, the choice is everyone's own, and the better adapted gain more.
 - **AI as a player:** not only humans but also artificial intelligence can play in The Ravine.
 - **Image over volume:** 3D models are in most cases redundant: the eye sees a 2D projection on the monitor and completes the volume itself; the viewer may look in any direction (free yaw, limited pitch) and flat objects turn toward the camera.
 - **Performance is a condition of freedom:** many living creatures are possible only with cheap simulation.

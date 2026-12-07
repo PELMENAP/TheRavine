@@ -49,6 +49,7 @@ public partial class EntityManager : MonoBehaviour
 
     [Header("Speech audio")]
     [SerializeField] private bool speechAudio = true;
+    [SerializeField, Min(0f)] private float agentAudioStride = 1.6f;
     [SerializeField] private bool speechLabels = true;
 
     [Header("Snapshot stream")]
@@ -64,6 +65,8 @@ public partial class EntityManager : MonoBehaviour
     [SerializeField] private bool cullOutsideActiveChunks = true;
     [SerializeField] private int  cullChunkMargin = 0;
     [SerializeField] private float cullAxisMargin = 8f;
+    [SerializeField, Min(0f)] private float labelRadius = 48f;
+    [SerializeField, Range(0f, 0.5f)] private float labelHysteresis = 0.15f;
     private Camera _cullCamera;
     private MapGenerator _map;
     private FireEvent _fire;
@@ -180,6 +183,7 @@ public partial class EntityManager : MonoBehaviour
     private static readonly ProfilerMarker BatchMarker       = new("EntityManager.RunTickBatch");
     private static readonly ProfilerMarker CloseWindowMarker = new("EntityManager.CloseTickWindow");
     private static readonly ProfilerMarker SkillSweepMarker  = new("EntityManager.SkillDecaySweep");
+    private static readonly ProfilerMarker NestsMarker       = new("EntityManager.TickNests");
 
     public EntityModel GetRandomEntity()
         => _entities.Count == 0 ? null : _entities[RavineRandom.RangeInt(0, _entities.Count)];
@@ -265,7 +269,7 @@ public partial class EntityManager : MonoBehaviour
 
         _speech.Flush(_grid, SimulationClock.TimeD);
         _planner.Flush();
-        _motion.Step();
+        _motion.Step(agentAudioStride);
         StampAgents(SimulationClock.DeltaTime);
         TreadAgents(SimulationClock.DeltaTime);
         TickSnapshots();
@@ -761,6 +765,9 @@ public partial class EntityManager : MonoBehaviour
             _weather = map.Events.Weather;
         }
 
+        ServiceLocator.Services.TryGet(out WindField ambientWind);
+        AmbientSystem.Instance?.SetEnvironment(new TheRavine.EntityControl.WorldAmbienceProbe(_weather, _fire, ambientWind));
+
         if (!TheRavine.Base.WorldAuthority.IsAuthority || !isActiveAndEnabled) return;
         var registry = _checkpointRegistry;
         if (registry != null && !registry.OwnsPopulation(CapturePopulation)) return;
@@ -1199,6 +1206,7 @@ public partial class EntityManager : MonoBehaviour
 
     private void TickNests()
     {
+        using var scope = NestsMarker.Auto();
         float now = SimulationClock.Time;
         float dt  = now - _lastNestTime;
         _lastNestTime = now;
@@ -1259,6 +1267,16 @@ public partial class EntityManager : MonoBehaviour
         bool wasVisible = culling.IsVisible;
         culling.SetVisible(visible);
         if (visible && !wasVisible && culling.IsVisible) model.NotifyView();
+    }
+
+    private void SetEntityLabelNear(EntityModel model, bool near)
+    {
+        var culling = model.VisualCulling;
+        if (culling == null) return;
+
+        bool wasNear = culling.IsLabelNear;
+        culling.SetLabelNear(near);
+        if (near && !wasNear && culling.IsLabelShown) model.NotifyView();
     }
 
     public void SetEntitiesVisible(IReadOnlyList<EntityModel> targets, bool visible)
@@ -1338,6 +1356,11 @@ public partial class EntityManager : MonoBehaviour
         float orthoHalf = cam.orthographicSize * cam.aspect;
         float halfWidthPerDepth = math.tan(math.radians(cam.fieldOfView * 0.5f)) * cam.aspect;
         float height2 = cp.y * cp.y;
+        bool labelLod = labelRadius > 0f;
+        float labelShow2 = labelRadius * labelRadius;
+        float labelHide = labelRadius * (1f + labelHysteresis);
+        float labelHide2 = labelHide * labelHide;
+        float labelHeight2 = ortho ? 0f : height2;
 
         for (int i = 0; i < _entities.Count; i++)
         {
@@ -1354,6 +1377,12 @@ public partial class EntityManager : MonoBehaviour
                 visible = math.abs(rel.x * rightAxis.x + rel.y * rightAxis.y) <= halfWidth + margin;
             }
             SetEntityVisible(e, visible);
+
+            if (!visible) continue;
+            var culling = e.VisualCulling;
+            if (culling == null) continue;
+            bool near = !labelLod || math.lengthsq(rel) + labelHeight2 <= (culling.IsLabelNear ? labelHide2 : labelShow2);
+            SetEntityLabelNear(e, near);
         }
     }
 
@@ -1452,6 +1481,7 @@ public partial class EntityManager : MonoBehaviour
         _fire = null;
         _wind = null;
         _weather = null;
+        AmbientSystem.Instance?.SetEnvironment(null);
         _infection?.Dispose();
         _population?.FlushDeferredDisposals();
         _population = null;

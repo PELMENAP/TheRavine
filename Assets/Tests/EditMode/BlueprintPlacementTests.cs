@@ -164,7 +164,7 @@ public class BlueprintPlacementTests
     {
         var hut = Hut();
         int version = _chunk.Version, objects = _chunk.Objects.Length;
-        var report = WorldEdits.TryPlaceBlueprint(_map, _registry, hut, _self, 2.5f, _anchor, id => 8);
+        var report = WorldEdits.TryPlaceBlueprint(_map, _registry, hut, _self, 1.25f, _anchor, id => 8);
         AssertUntouched(hut, version, objects, report, 3, WorldEditResult.Refused);
     }
 

@@ -31,6 +31,7 @@ The flocking of agents (not birds) is `BoidSystem` in `Assets/Scripts/EntitySyst
 5. Positions are read with `MotionSystem.PositionOf`; velocity by ManagerIndex with `VelocityBySlot`; nothing in the tick reads a `Transform`.
 6. `MotionSystem.RemoveSwapBack` is called from `ColonyPopulation.RemoveEntitySwapBack`.
 7. `HeightAtlas` is synced from loaded chunks (`PrepareAtlas`, `SyncAtlas`); it is rebuilt on change, not every frame.
+   Audible stride distance is accumulated by ManagerIndex in `MotionJob`. Completed contact requests are submitted on the main thread.
    `SyncAtlas` never generates a chunk: a missing one is requested (`MapGenerator.RequestChunk`) and the agent's `MotionState.Held` stays set until the window is complete; a held agent does not move.
    `MotionSystem` is a service: `EntityManager` registers it, `MobController` reads its atlas and `Obstacles`.
 8. `MobController.Update` fills the mob velocities, prepares the atlas around the mob positions, schedules `MoveMobsJob` and completes it in the same call:

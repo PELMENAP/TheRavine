@@ -14,7 +14,6 @@ public class ChunkEvictionTests
     private const int Seed = 42;
     private string _worldId;
     private ChunkStore _store;
-    private ChunkData _source;
     private ChunkData _restored;
 
     [SetUp]
@@ -22,14 +21,12 @@ public class ChunkEvictionTests
     {
         _worldId  = "chunk_store_test_" + Guid.NewGuid().ToString("N");
         _store    = ChunkStore.ForWorld(_worldId, Seed);
-        _source   = new ChunkData();
         _restored = new ChunkData();
     }
 
     [TearDown]
     public void TearDown()
     {
-        _source.Dispose();
         _restored.Dispose();
         Directory.Delete(WorldRegistry.GetWorldDirectory(_worldId), true);
     }
@@ -64,10 +61,11 @@ public class ChunkEvictionTests
         try
         {
             WorldAuthority.SetReplicaSession(false);
-            _source.Ecology = new ChunkEcology { Fertility = 0.5f, Depletion = 0.1f, SoilEnergy = 7f };
-            _source.EcologyDirty = true;
-            chunks[key] = _source;
-            Assert.IsTrue(_source.NeedsSave);
+            var source = new ChunkData();
+            chunks[key] = source;
+            source.Ecology = new ChunkEcology { Fertility = 0.5f, Depletion = 0.1f, SoilEnergy = 7f };
+            source.EcologyDirty = true;
+            Assert.IsTrue(source.NeedsSave);
             Assert.IsFalse(File.Exists(FileOf(key)));
 
             Evict(map);
@@ -78,7 +76,7 @@ public class ChunkEvictionTests
         }
         finally
         {
-            chunks.TryRemove(key, out _);
+            if (chunks.TryRemove(key, out var remaining)) remaining.Dispose();
             UnityEngine.Object.DestroyImmediate(go);
         }
     }
@@ -96,8 +94,8 @@ public class ChunkEvictionTests
             {
                 keys[i] = Position2Int.Pack(40 + i, 40);
                 var chunk = new ChunkData();
-                Assert.IsTrue(chunk.TryAddObject(10, Info(1)));
                 chunks[keys[i]] = chunk;
+                Assert.IsTrue(chunk.TryAddObject(10, Info(1)));
             }
 
             Evict(map);
@@ -127,8 +125,9 @@ public class ChunkEvictionTests
         try
         {
             WorldAuthority.SetReplicaSession(true);
-            Assert.IsTrue(_source.TryAddObject(10, Info(1)));
-            chunks[key] = _source;
+            var source = new ChunkData();
+            chunks[key] = source;
+            Assert.IsTrue(source.TryAddObject(10, Info(1)));
 
             Evict(map);
 
@@ -138,7 +137,7 @@ public class ChunkEvictionTests
         finally
         {
             WorldAuthority.SetReplicaSession(false);
-            chunks.TryRemove(key, out _);
+            if (chunks.TryRemove(key, out var remaining)) remaining.Dispose();
             UnityEngine.Object.DestroyImmediate(go);
         }
     }

@@ -1,12 +1,12 @@
 using UnityEngine;
 using System.Collections.Generic;
 using TheRavine.Extensions;
+using TheRavine.SFX.AmbientSounds;
 
 public enum AmbientType
 {
-    Nature_Day,
-    Nature_Night,
-    Radio,
+    Braaams = 0,
+    Radio = 2,
     Wind,
     Rain,
     Cave,
@@ -54,10 +54,41 @@ public class AmbientConfig
     [field: SerializeField] public bool AutoTransition { get; private set; } = false;
 }
 
+[System.Serializable]
+public class WindLoop
+{
+    public AudioClip Clip;
+    [Range(0f, 1f)] public float Volume = 0.6f;
+    [Min(0.1f)] public float FullSpeed = 10f;
+    [Range(0f, 1f)] public float OnThreshold = 0.12f;
+    [Range(0f, 1f)] public float OffThreshold = 0.06f;
+    [Min(0.05f)] public float Attack = 1.5f;
+    [Min(0.05f)] public float Release = 3f;
+}
+
+[System.Serializable]
+public class FireLoop
+{
+    public AudioClip Clip;
+    [Range(0f, 1f)] public float Volume = 0.7f;
+    [Min(2f)] public float Radius = 30f;
+    [Range(0f, 1f)] public float OnThreshold = 0.08f;
+    [Range(0f, 1f)] public float OffThreshold = 0.03f;
+    [Min(0.05f)] public float Attack = 0.6f;
+    [Min(0.05f)] public float Release = 1.5f;
+}
+
 [CreateAssetMenu(fileName = "AmbientLibrary", menuName = "Audio/Ambient Library")]
 public class AmbientLibrary : ScriptableObject
 {
     [SerializeField] private AmbientConfig[] configs;
+    [SerializeField] private WindLoop windLoop = new();
+    [SerializeField] private FireLoop fireLoop = new();
+    [SerializeField] private BirdCallSettings birdCalls = new();
+
+    public WindLoop Wind => windLoop ??= new WindLoop();
+    public FireLoop Fire => fireLoop ??= new FireLoop();
+    public BirdCallSettings Birds => birdCalls;
     private Dictionary<AmbientType, AmbientConfig> configMap;
 
     private void OnEnable() => BuildLookup();

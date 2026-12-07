@@ -53,7 +53,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
   filled into a caller `Span<Reason>` from plain inputs (`ColdInput`, `CourtInput.Of(IBreeder, ...)`) by the functions the decisions call
   (`CreatureCore.*Factor`, `IsHungry`, `AcceptsMate`, `BirthRule.ParentReserveHolds`, `NestResidence.Reached`); it never decides and it is not in the tick.
 - `EntityTuning`: per-agent multipliers by `Caste` (`Worker`, `Soldier`, `Scout`, `Nurse`) and for predators; `CasteModifiers.Range` scales the radius of `Frontier` and `Levy` directions.
-- View side: `EntityViewModel`, `EntityView` in the same folder.
+- View side: `EntityViewModel`, `EntityView`; far labels are hidden by `VisualCullingComponent.SetLabelNear` (`EntityManager.labelRadius`, hysteresis `labelHysteresis`).
 
 ## Brain (`Assets/Scripts/EntitySystem/AI/SharedAI/`)
 
@@ -115,7 +115,7 @@ All are indexed by `EntityModel.ManagerIndex` and expose `RemoveSwapBack`. The r
 ## Speech (`Assets/Scripts/EntitySystem/AI/Speech/`)
 
 - `Utterance`: a short token sequence. `SpeechLexicon`: token labels and encoding. `SpeechMetrics`: entropy, mutual information, decode accuracy.
-- `SpeechVoiceBank`: Burst synthesis of syllables. `SpeechAudioPlayer`: plays audible utterances. `SpeechLabelFeed`: text labels.
+- `SpeechVoiceBank`: Burst synthesis of syllables. `SpeechAudioPlayer`: plays audible utterances; each is one `VoiceBudget` group (`docs/map/core.md`). `SpeechLabelFeed`: text labels.
 - Observed meaning (no scripted dictionary, no LLM): `SpeechMetrics` keeps per-colony windowed counters of a token against the speaker's context bits (`RecordEmission`)
   and against the action a same-colony listener starts after hearing it (`RecordHeard`, from `EntityModel.NoteCommandStart`).
   `SpeechMetrics.Meaning(colony, token)` resolves a packed key on read: a context bit or action counts when its share and its lift over the colony baseline pass

@@ -9,12 +9,24 @@ using TheRavine.Base;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.Inventory;
+using TheRavine.SFX.Audio;
 
 namespace TheRavine.EntityControl
 {
     public partial class PlayerController
     {
         private const int DropRing = 25;
+
+        private void BindWorldAudio() => WorldSoundDirector.Instance?.BindBody(transform);
+
+        private void UnbindWorldAudio() => WorldSoundDirector.Instance?.UnbindBody(transform);
+
+        private void NotifyAudioRelocated()
+        {
+            strideCycle.Reset();
+            strideHasLast = false;
+            WorldSoundDirector.Instance?.NotifyRelocated();
+        }
 
         private float AgeSpeedMul()
             => playerEntity is PlayerEntity player && player.Body != null ? player.Body.SpeedMul(in SimulationRules.Frame) : 1f;
@@ -99,12 +111,14 @@ namespace TheRavine.EntityControl
             intentSpeed = 0f;
             intentSprint = false;
             brakeDirection = Vector2.zero;
+            if (IsOwner) NotifyAudioRelocated();
         }
 
         [ClientRpc]
         private void BodyChangedClientRpc(bool heir, byte cause, ClientRpcParams rpcParams = default)
         {
             if (!IsOwner) return;
+            NotifyAudioRelocated();
             if (!IsServer && ServiceLocator.Services.TryGet(out IInventoryDrain drain)) drain.DrainAll();
             entityEventBus?.Invoke(playerEntity, new BodyChangedEvent { Heir = heir, Cause = cause });
         }

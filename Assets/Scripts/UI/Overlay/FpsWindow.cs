@@ -4,7 +4,7 @@ namespace TheRavine.Overlay
 {
     public struct FpsWindow
     {
-        private float elapsed;
+        private double elapsed;
         private int frames;
         private float worst;
 
@@ -21,10 +21,10 @@ namespace TheRavine.Overlay
             if (delta > worst) worst = delta;
             if (elapsed < math.max(windowSeconds, 0.05f)) return false;
 
-            Fps = frames / elapsed;
+            Fps = (float)(frames / elapsed);
             WorstMs = worst * 1000f;
             HasValue = true;
-            elapsed = 0f;
+            elapsed = 0d;
             frames = 0;
             worst = 0f;
             return true;
