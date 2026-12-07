@@ -39,6 +39,7 @@ Task prompts and instructions are in English. The final explanation to the user 
 
 ## Philosophy
 - The player is one of the creatures: a rule that works for the player works for all creatures, and vice versa. No hidden advantages or special paths for the player.
+- Equality is before the laws, not of outcome: innate differences and earned advantages are kept; never level, redistribute or cap a creature's achievements to equalise them.
 - Rules are data that can be changed: parameters live in SimulationRules / ScriptableObject, not in code.
 - Do not script what can emerge by itself: no scripted roles or scenarios if the behaviour can come from adaptation and learning.
 - Liveliness and scale matter more than detail: nothing should limit the amount of life.

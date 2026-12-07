@@ -25,7 +25,7 @@
     "networking": "Netcode for GameObjects, server-authoritative",
     "deterministic": false,
     "principles": [
-      "The player is one of the creatures: every rule applies equally to humans, AI agents and simulated creatures.",
+      "The player is one of the creatures: every rule applies equally to humans, AI agents and simulated creatures; outcomes are earned, not levelled.",
       "Rules are data: simulation constants live in SimulationRules.",
       "Behaviour emerges from adaptation and learning, not from scripted roles.",
       "Liveliness and scale over detail."

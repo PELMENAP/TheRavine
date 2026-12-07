@@ -14,12 +14,15 @@ The world is open to change from every side: by the player, by the creatures, an
 
 Rules are not walls but part of the world, and they may change too. The only constraints are those the world imposes on everyone equally.
 
-## 2. Equality
+## 2. Equality Before the Laws of Nature
 
-The player is an equally valued creature, like any other.
+The player is a creature like any other. Equality in the Ravine is equality before the laws of nature, not equality of outcome.
 
-- All creatures and players are placed under the same conditions.
-- No one has hidden advantages: neither the player over the others, nor some creatures over the others.
+- The laws are the same for everyone: the player, the AI and every creature live by the same rules, pay the same costs and face the same consequences.
+- Creatures are born different. Innate gifts (genome, body, inherited traits) are part of nature, not a privilege, and the world does not level them.
+- Every creature has a choice. What it makes of its gifts depends on it alone: how it learns, adapts and acts.
+- What is earned belongs to the one who earned it. A creature that becomes stronger, more skilful or better adapted gains more, and the world does not take its achievements away to share them out among the others.
+- Equality forbids hidden advantages, not earned ones: no power is granted by who or what a creature is (player, host, human, AI), only by what it has done under the common laws.
 - Everyone must adapt and interact with the others: cooperate, compete, avoid.
 - To the world, the player is part of the environment, not its center.
 
@@ -39,6 +42,7 @@ Not only humans can play, but also artificial intelligence.
 
 - The Ravine is a virtual place where humans and AI live and coexist under the same conditions.
 - The nature of the player grants neither privileges nor restrictions: the rules are the same for everyone.
+- A human and an AI are judged by the same measure: by their choices and what they achieve, not by what they are.
 
 ## 5. Image Over Volume
 
@@ -69,7 +73,7 @@ The goal is to make better not only the creatures and the environment, but also 
 ## 8. Principles
 
 1. Do not script what can emerge by itself.
-2. Do not single out the player: every rule applies equally to everyone.
+2. Do not single out the player: every rule applies equally to everyone; outcomes follow from gifts and choices and are not levelled.
 3. Rules are data that can be changed.
 4. Appearance, including the camera view angle, must not change the essence of the world.
 5. Nothing should hinder the scale of life.

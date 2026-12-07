@@ -7,7 +7,7 @@ Status: in active development. There is no public hosted server, no headless bui
 Key facts:
 
 - Engine: Unity 6000.3 (URP), C#, Netcode for GameObjects, server-authoritative.
-- Equality rule: every rule that works for the player works for all creatures, and vice versa. The host has no hidden powers.
+- Equality rule: every rule that works for the player works for all creatures, and vice versa. The host has no hidden powers. Equality is before the laws, not of outcome: innate differences and earned advantages are kept.
 - Rules are data: simulation constants live in the SimulationRules ScriptableObject, not in code.
 - Agent brain: one SharedHierarchicalBrain per colony; a coordinator picks a goal, an executor picks an action; each level is an LSTM with a delayed perceptron, trained online with reward-weighted truncated BPTT, a TD critic and a novelty reward (random network distillation).
 - Goals: Survive, Hunt, Forage, Social.
