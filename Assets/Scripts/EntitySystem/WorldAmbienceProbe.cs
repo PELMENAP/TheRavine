@@ -30,7 +30,7 @@ namespace TheRavine.EntityControl
             distance = -1f;
             if (fire == null || fire.IsDisposed) return false;
 
-            int cells = Mathf.Max(1, Mathf.CeilToInt(radius / MapGenerator.scale));
+            int cells = Mathf.Max(1, Mathf.CeilToInt(radius / MapGenerator.TerrainScale));
             if (!fire.TryFindNearestBurning(new float2(listener.x, listener.z), cells, out float2 found, out float meters)) return false;
 
             center = new Vector3(found.x, listener.y, found.y);
