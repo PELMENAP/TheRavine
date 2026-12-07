@@ -111,7 +111,10 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `Drain` order: cue radius, `SoundCueTable.Find` (surface falls back to Unknown), `SoundDedupe` by family, `Position2Int.Pack` cell and level, `SoundTopK`, budget.
 - The dedupe cooldown is marked only after the voice started. Variant choice runs after dedupe. Data: `SoundCueEntry`, `SoundCueProfile` in `SFXLibrary`.
 - `PlayerController` binds the listener (`BindWorldAudio`), calls `NotifyAudioRelocated` on teleport and succession; `Bootstrap` calls `ReleaseWorld` on teardown.
-- `WorldAmbienceProbe` (`Assets/Scripts/EntitySystem/WorldAmbienceProbe.cs`) feeds `WeatherEvent.WindAt` and `FireEvent.TryFindNearestBurning`; set in `EntityManager`.
+- `WorldAmbienceProbe` combines `WindField` and weather gusts and locates active fires. `EntityManager` binds it even on clients without local weather simulation.
+- `WorldContactAudio` submits player and agent contacts with built support or loaded soil compaction. `UIInventory` submits successful gather and place cues.
+- `BoidsBehaviour` samples finished bird positions on an audio interval. `AmbientSystem` plays one spatial call and reduces activity at night and in strong wind.
+- Imported cue and loop sources are listed in [audio credits](../audio-credits.txt).
 - Tests: `VoiceBudgetTests`, `SoundIntakeTests`. `AudioService` and `WorldSoundDirector` need a scene, so they are not EditMode-tested.
 - `Bootstrap` starts the randomized `Braaams` layer from `AmbientLibrary`.
 - Agent speech synthesis is not here: `docs/map/ai.md`, section Speech.

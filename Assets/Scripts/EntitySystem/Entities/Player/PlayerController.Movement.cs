@@ -17,6 +17,7 @@ using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.ViewControl;
 using TheRavine.Inventory;
+using TheRavine.SFX.Audio;
 using TMPro;
 
 namespace TheRavine.EntityControl
@@ -122,22 +123,39 @@ namespace TheRavine.EntityControl
             strideLastPosition = position;
             strideHasLast = true;
 
-            StrideEvent stride = strideCycle.Advance(distance, LocalGrounded(position), Time.deltaTime, strideLength, landMinAirTime);
-            if (stride == StrideEvent.Step) SFXSystem.Instance?.PlayFootstep(position);
-            else if (stride == StrideEvent.Land) SFXSystem.Instance?.PlayLand(position);
+            Vector3 feet = position;
+            feet.y = TerrainPhysicsResolver.FeetHeight(position.y, characterHalfHeight);
+            bool grounded = LocalGrounded(feet, out bool built);
+            StrideEvent stride = strideCycle.Advance(distance, grounded, Time.deltaTime, strideLength, landMinAirTime);
+            if (stride != StrideEvent.None)
+            {
+                float speed = math.saturate(distance / math.max(Time.deltaTime * strideLength * 4f, 0.01f));
+                WorldContactAudio.Submit(WorldSoundDirector.Instance, map,
+                    stride == StrideEvent.Step ? SoundCue.Footstep : SoundCue.Land,
+                    feet, built, 1f, speed);
+            }
 
             if (stats == null || stats.IsDisposed) return;
             if (!damageTrigger.Observe(stats.Hp, Time.unscaledTimeAsDouble, damageFlashEpsilon, damageFlashCooldown)) return;
 
-            SFXSystem.Instance?.PlayRandom(SFXType.Impact, position);
+            WorldContactAudio.Submit(WorldSoundDirector.Instance, map, SoundCue.BodyImpact, position, false, 1f, 0f);
             entityEventBus?.Invoke(playerEntity, new OwnerDamagedEvent());
         }
 
-        private bool LocalGrounded(Vector3 position)
+        private bool LocalGrounded(Vector3 feet, out bool built)
         {
-            if (IsServer) return terrainResolver != null && terrainResolver.IsGrounded;
-            if (map == null) return false;
-            return position.y - map.SampleHeightBilinear(position.x, position.z) <= groundProbeTolerance;
+            if (IsServer && terrainResolver != null)
+            {
+                built = terrainResolver.IsOnStructure;
+                return terrainResolver.IsGrounded;
+            }
+
+            built = false;
+            if (map == null || !map.TrySampleHeightBilinear(feet.x, feet.z, out float terrain)) return false;
+            if (feet.y - terrain <= groundProbeTolerance) return true;
+            built = map.SupportObstacles(new float2(feet.x, feet.z), bodyRadius, feet.y, groundProbeTolerance, out float top)
+                && math.abs(top - feet.y) <= groundProbeTolerance;
+            return built;
         }
 
         private void UpdateJumpIndicator()

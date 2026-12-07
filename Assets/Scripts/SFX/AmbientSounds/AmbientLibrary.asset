@@ -36,3 +36,32 @@ MonoBehaviour:
       <DelayIsFirst>k__BackingField: 0
       <Priority>k__BackingField: 0
     <AutoTransition>k__BackingField: 1
+  windLoop:
+    Clip: {fileID: 8300000, guid: f983967e61e26354f813c6968cc76fdf, type: 3}
+    Volume: 0.48
+    FullSpeed: 4
+    OnThreshold: 0.055
+    OffThreshold: 0.028
+    Attack: 1.5
+    Release: 3
+  fireLoop:
+    Clip: {fileID: 8300000, guid: 52f4c1a219bcd0140a6e631d5ee537d9, type: 3}
+    Volume: 0.42
+    Radius: 30
+    OnThreshold: 0.08
+    OffThreshold: 0.03
+    Attack: 0.6
+    Release: 1.5
+  birdCalls:
+    Clips:
+    - {fileID: 8300000, guid: a7e28af7f3ed6384d8664c774aa7ef02, type: 3}
+    - {fileID: 8300000, guid: 8641c2f0a15aeae43831b48432f19285, type: 3}
+    - {fileID: 8300000, guid: e9ca8584af9c160428faa49cf6767bfd, type: 3}
+    - {fileID: 8300000, guid: 96de8a84bb891bd4197d328739b16c41, type: 3}
+    - {fileID: 8300000, guid: 8262cc82150217c4eb4813b863901497, type: 3}
+    Volume: 0.55
+    Radius: 36
+    MinInterval: 2.5
+    MaxInterval: 6
+    NightActivity: 0.12
+    WindActivityLoss: 0.75

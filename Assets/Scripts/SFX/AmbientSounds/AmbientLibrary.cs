@@ -84,9 +84,11 @@ public class AmbientLibrary : ScriptableObject
     [SerializeField] private AmbientConfig[] configs;
     [SerializeField] private WindLoop windLoop = new();
     [SerializeField] private FireLoop fireLoop = new();
+    [SerializeField] private BirdCallSettings birdCalls = new();
 
     public WindLoop Wind => windLoop ??= new WindLoop();
     public FireLoop Fire => fireLoop ??= new FireLoop();
+    public BirdCallSettings Birds => birdCalls;
     private Dictionary<AmbientType, AmbientConfig> configMap;
 
     private void OnEnable() => BuildLookup();

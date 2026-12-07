@@ -37,6 +37,10 @@ namespace TheRavine.SFX.Audio
         private void ResetClusters()
         {
             if (clusters == null) return;
+            AudioService service = AudioService.Instance;
+            if (service != null)
+                for (int i = 0; i < clusterHandle.Length; i++)
+                    service.Stop(clusterHandle[i]);
             clusters.Clear();
             System.Array.Clear(clusterVolume, 0, clusterVolume.Length);
             System.Array.Clear(clusterHandle, 0, clusterHandle.Length);
