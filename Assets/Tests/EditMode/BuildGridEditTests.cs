@@ -51,6 +51,7 @@ public class BuildGridEditTests
         _chunk.Dispose();
         Object.DestroyImmediate(_go);
         foreach (var info in _infos) BlueprintFixtures.Destroy(info);
+        _infos.Clear();
         Object.DestroyImmediate(_registry);
     }
 

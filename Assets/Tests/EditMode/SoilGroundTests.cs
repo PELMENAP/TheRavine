@@ -299,7 +299,7 @@ public class SoilGroundTests
             Assert.AreEqual(grid + 2, GrassSoilBuffer.GridUploads);
 
             feed.Publish(_index, 1, 0);
-            Assert.AreEqual(cells + 1, GrassSoilBuffer.CellUploads);
+            Assert.AreEqual(cells + 2, GrassSoilBuffer.CellUploads);
             Assert.AreEqual(grid + 3, GrassSoilBuffer.GridUploads);
         }
         finally

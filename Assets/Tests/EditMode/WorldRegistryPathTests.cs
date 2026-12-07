@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using NUnit.Framework;
 using TheRavine.Base;
 using UnityEngine;
@@ -228,6 +229,33 @@ public class WorldRegistryPathTests
         }
     }
 
+    private static void WriteLegacyProfile(string root, PlayerProfileData profile, int version)
+    {
+        string path = Path.Combine(root, "players", profile.Id.ToString("N") + ".player");
+        using var writer = new BinaryWriter(File.Create(path));
+        writer.Write(0x46505256);
+        writer.Write(version);
+        writer.Write(profile.Id.ToByteArray());
+        writer.Write(profile.TokenHash);
+        writer.Write(profile.HasBody);
+        writer.Write(profile.Position.x);
+        writer.Write(profile.Position.y);
+        writer.Write(profile.Position.z);
+        writer.Write(profile.Health);
+        writer.Write(profile.Energy);
+        writer.Write(profile.Inventory.Length);
+        foreach (var slot in profile.Inventory)
+        {
+            writer.Write(slot.isEmpty);
+            writer.Write(slot.amount);
+            byte[] title = Encoding.UTF8.GetBytes(slot.title);
+            writer.Write(title.Length);
+            writer.Write(title);
+            if (version >= 3) writer.Write(slot.maxStack);
+        }
+        if (version >= 2) writer.Write(false);
+    }
+
     [Test]
     public void LegacyPlayerProfileRemainsReadableWithoutSkills()
     {
@@ -237,11 +265,7 @@ public class WorldRegistryPathTests
         {
             var store = new PlayerProfileStore(world);
             var profile = store.Issue(out byte[] token);
-            string path = Path.Combine(root, "players", profile.Id.ToString("N") + ".player");
-            byte[] data = File.ReadAllBytes(path);
-            Array.Resize(ref data, data.Length - 2);
-            BitConverter.GetBytes(1).CopyTo(data, 4);
-            File.WriteAllBytes(path, data);
+            WriteLegacyProfile(root, profile, 1);
             Assert.IsTrue(store.Authenticate(profile.Id, token, out var loaded));
             Assert.IsNull(loaded.Skills);
         }
@@ -261,15 +285,7 @@ public class WorldRegistryPathTests
             var store = new PlayerProfileStore(world);
             var profile = store.Issue(out byte[] token);
             profile.Inventory = new[] { new SerializableInventorySlot { title = "stone", amount = 3, isEmpty = false, maxStack = 16 } };
-            store.Save(profile);
-            string path = Path.Combine(root, "players", profile.Id.ToString("N") + ".player");
-            byte[] current = File.ReadAllBytes(path);
-            int limitOffset = 90 + System.Text.Encoding.UTF8.GetByteCount("stone");
-            var legacy = new byte[current.Length - sizeof(int) - 1];
-            Buffer.BlockCopy(current, 0, legacy, 0, limitOffset);
-            Buffer.BlockCopy(current, limitOffset + sizeof(int), legacy, limitOffset, legacy.Length - limitOffset);
-            BitConverter.GetBytes(2).CopyTo(legacy, 4);
-            File.WriteAllBytes(path, legacy);
+            WriteLegacyProfile(root, profile, 2);
             Assert.IsTrue(store.Authenticate(profile.Id, token, out var loaded));
             Assert.AreEqual("stone", loaded.Inventory[0].title);
             Assert.AreEqual(3, loaded.Inventory[0].amount);
@@ -292,12 +308,7 @@ public class WorldRegistryPathTests
             var store = new PlayerProfileStore(world);
             var profile = store.Issue(out byte[] token);
             profile.Inventory = new[] { new SerializableInventorySlot { title = "stone", amount = 3, isEmpty = false, maxStack = 16 } };
-            store.Save(profile);
-            string path = Path.Combine(root, "players", profile.Id.ToString("N") + ".player");
-            byte[] data = File.ReadAllBytes(path);
-            Array.Resize(ref data, data.Length - 1);
-            BitConverter.GetBytes(3).CopyTo(data, 4);
-            File.WriteAllBytes(path, data);
+            WriteLegacyProfile(root, profile, 3);
             Assert.IsTrue(store.Authenticate(profile.Id, token, out var loaded));
             Assert.IsFalse(loaded.HasInventoryLayout);
             Assert.AreEqual(3, loaded.Inventory[0].amount);
