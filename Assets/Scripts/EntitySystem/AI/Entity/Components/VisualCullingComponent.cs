@@ -8,6 +8,8 @@ public sealed class VisualCullingComponent : IComponent
     private readonly GameObject _labelObject;
 
     public bool IsVisible { get; private set; } = true;
+    public bool IsLabelNear { get; private set; } = true;
+    public bool IsLabelShown => IsVisible && IsLabelNear;
     public bool IsDisposed { get; private set; }
 
     public VisualCullingComponent(GameObject root, GameObject labelObject = null, bool toggleColliders = false)
@@ -33,7 +35,16 @@ public sealed class VisualCullingComponent : IComponent
             _mimic.enabled = visible;
 
         if (_labelObject != null)
-            _labelObject.SetActive(visible);
+            _labelObject.SetActive(IsLabelShown);
+    }
+
+    public void SetLabelNear(bool near)
+    {
+        if (IsDisposed || IsLabelNear == near) return;
+        IsLabelNear = near;
+
+        if (_labelObject != null && IsVisible)
+            _labelObject.SetActive(near);
     }
 
     public void Dispose() => IsDisposed = true;

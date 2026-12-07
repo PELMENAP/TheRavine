@@ -212,6 +212,7 @@ public sealed partial class SimulationRules
     [SerializeField] private float[] colonyChannelTau = { 120f, 60f, 90f, 180f, 300f, 60f, 240f };
     [SerializeField] private float colonyChannelDefaultTau = 60f;
     [SerializeField, FrameField] private float nestFoodPeakMin = 0.2f;
+    [SerializeField, Min(0f)] private float nestIdleMass = 1e-4f;
     [SerializeField, FrameField] private float nestFoodMark = 0.5f;
     [SerializeField, FrameField] private float nestDangerMark = 5f;
     [SerializeField, FrameField] private float alarmTau = 20f;
@@ -431,6 +432,7 @@ public sealed partial class SimulationRules
     public float NestMapCellSize => nestMapCellSize;
     public float NestMapMaxValue => nestMapMaxValue;
     public float NestFoodPeakMin => nestFoodPeakMin;
+    public float NestIdleMass => nestIdleMass;
     public float NestFoodMark => nestFoodMark;
     public float NestDangerMark => nestDangerMark;
     public float AlarmTau => alarmTau;

@@ -15,7 +15,7 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 | `EntitySystem` | `Assets/Scripts/EntitySystem/EntitySystem.cs` | Scene service: `CreateMob`, list `global` of ticked entities, boids set-up |
 | `MobGenerator` | `Assets/Scripts/EntitySystem/MobGenerator.cs` | Chunk-based spawn and despawn of mobs by player position |
 | `AEntityViewModel` | `Assets/Scripts/EntitySystem/AEntityViewModel.cs` | `NetworkBehaviour`; subscribes to `Entity.IsActive` and `Entity.OnUpdate` |
-| `AEntityView` | `Assets/Scripts/EntitySystem/AEntityView.cs` | UI bindings to the view model |
+| `AEntityView` | `Assets/Scripts/EntitySystem/AEntityView.cs` | Bindings to the view model; `Bind` keeps subscriptions, disposed on `Initialize` again and in `OnDestroy` |
 | `StatePatternComponent` | `Assets/Scripts/EntitySystem/StatePatternComponent.cs` | Entity FSM: current `AState` plus `CommandScheduler` |
 | `CommandScheduler` | `Assets/Scripts/EntitySystem/Command/CommandScheduler.cs` | Async command queue of a state |
 

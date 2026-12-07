@@ -7,14 +7,14 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1478 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1503 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1379 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1331 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 827 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 762 |
-| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 752 |
+| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 753 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 725 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
@@ -94,74 +94,75 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 16–1478 class EntityManager
-  - 103 RegisterEnergyConsumer
-  - 104 UnregisterEnergyConsumer
-  - 125 RaiseSpawned
-  - 126 RaiseDied
-  - 184 GetRandomEntity
-  - 187 SeedProbeStrain
-  - 190 SpawnEntity
-  - 197 SpawnChild
-  - 199 UpdateDiagnostics
-  - 208 EvolveGenotypes
-  - 214 SeedRandomStrain
-  - 217 Update
-  - 274 TickSnapshots
-  - 282 TickPuppets
-  - 293 StampAgents
-  - 314 TreadAgents
-  - 331 ApplyFireHeat
-  - 359 ApplyWildWind
-  - 379 ApplyLightning
-  - 404 DecayWarmth
-  - 412 SampleEnergy
-  - 435 ReportThreat
-  - 446 Awake
-  - 532 InitializePopulation
-  - 551 CreateCodex
-  - 572 CaptureCodex
-  - 581 StepCodex
-  - 589 CreateColonies
-  - 613 AddExtraColonies
-  - 637 ScoreColonySite
-  - 649 ApplyScenarioFood
-  - 657 AddColony
-  - 667 SaveBrain
-  - 670 LoadBrain
-  - 673 BrainModelName
-  - 675 ColonyModelName
-  - 678 SaveBestBrainAsync
-  - 688 LoadBrainAsync
-  - 726 ApplyLoadedBrain
-  - 742 Start
-  - 827 DelaySimulation
-  - 838 TickAgents
-  - 888 PromoteUrgent
-  - 938 CloseTickWindow
-  - 967 SweepSkills
-  - 982 SolveSkills
-  - 996 RunTickBatch
-  - 1056 BeginColonyBatches
-  - 1061 RunColonyDecisions
-  - 1066 RunFlocking
-  - 1084 TickColonies
-  - 1140 UpdatePack
-  - 1156 ChooseCaste
-  - 1194 Stimulus
-  - 1201 TickNests
-  - 1254 SetEntityVisible
-  - 1265 SetEntitiesVisible
-  - 1271 RebuildTickSnapshot
-  - 1302 UpdateVisibility
-  - 1331 UpdateVisibilityByCamera
-  - 1361 CreateNestViews
-  - 1372 DropCarriedObjects
-  - 1382 ReleaseServices
-  - 1388 UnregisterServices
-  - 1414 ResolveRules
-  - 1430 OnDestroy
-  - 1436 DisposeSimulation
+- 16–1503 class EntityManager
+  - 105 RegisterEnergyConsumer
+  - 106 UnregisterEnergyConsumer
+  - 127 RaiseSpawned
+  - 128 RaiseDied
+  - 187 GetRandomEntity
+  - 190 SeedProbeStrain
+  - 193 SpawnEntity
+  - 200 SpawnChild
+  - 202 UpdateDiagnostics
+  - 211 EvolveGenotypes
+  - 217 SeedRandomStrain
+  - 220 Update
+  - 277 TickSnapshots
+  - 285 TickPuppets
+  - 296 StampAgents
+  - 317 TreadAgents
+  - 334 ApplyFireHeat
+  - 362 ApplyWildWind
+  - 382 ApplyLightning
+  - 407 DecayWarmth
+  - 415 SampleEnergy
+  - 438 ReportThreat
+  - 449 Awake
+  - 535 InitializePopulation
+  - 554 CreateCodex
+  - 575 CaptureCodex
+  - 584 StepCodex
+  - 592 CreateColonies
+  - 616 AddExtraColonies
+  - 640 ScoreColonySite
+  - 652 ApplyScenarioFood
+  - 660 AddColony
+  - 670 SaveBrain
+  - 673 LoadBrain
+  - 676 BrainModelName
+  - 678 ColonyModelName
+  - 681 SaveBestBrainAsync
+  - 691 LoadBrainAsync
+  - 729 ApplyLoadedBrain
+  - 745 Start
+  - 830 DelaySimulation
+  - 841 TickAgents
+  - 891 PromoteUrgent
+  - 941 CloseTickWindow
+  - 970 SweepSkills
+  - 985 SolveSkills
+  - 999 RunTickBatch
+  - 1059 BeginColonyBatches
+  - 1064 RunColonyDecisions
+  - 1069 RunFlocking
+  - 1087 TickColonies
+  - 1143 UpdatePack
+  - 1159 ChooseCaste
+  - 1197 Stimulus
+  - 1204 TickNests
+  - 1258 SetEntityVisible
+  - 1269 SetEntityLabelNear
+  - 1279 SetEntitiesVisible
+  - 1285 RebuildTickSnapshot
+  - 1316 UpdateVisibility
+  - 1345 UpdateVisibilityByCamera
+  - 1386 CreateNestViews
+  - 1397 DropCarriedObjects
+  - 1407 ReleaseServices
+  - 1413 UnregisterServices
+  - 1439 ResolveRules
+  - 1455 OnDestroy
+  - 1461 DisposeSimulation
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
@@ -488,7 +489,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
 
-- 9–752 class ColonyPopulation
+- 9–753 class ColonyPopulation
   - 63 RestoreLastId
   - 68 HasFreeSlot
   - 76 ColonyPopulation
@@ -509,22 +510,22 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 379 FlushDeferredDisposals
   - 389 DiscardEntities
   - 400 RemoveEntitySwapBack
-  - 443 ElectLeader
-  - 460 HandleLeaderDeath
-  - 479 CheckExtinctions
-  - 499 PickFissionParent
-  - 515 PickDonor
-  - 533 ReseedColony
-  - 570 ReplaceColonyBrain
-  - 584 MoveFissionShare
-  - 609 TickTransplants
-  - 624 Transplant
-  - 650 MoveMember
-  - 657 JoinColony
-  - 666 QueueJoin
-  - 668 ProcessPendingJoins
-  - 677 Transfer
-  - 721 TickPredators
+  - 444 ElectLeader
+  - 461 HandleLeaderDeath
+  - 480 CheckExtinctions
+  - 500 PickFissionParent
+  - 516 PickDonor
+  - 534 ReseedColony
+  - 571 ReplaceColonyBrain
+  - 585 MoveFissionShare
+  - 610 TickTransplants
+  - 625 Transplant
+  - 651 MoveMember
+  - 658 JoinColony
+  - 667 QueueJoin
+  - 669 ProcessPendingJoins
+  - 678 Transfer
+  - 722 TickPredators
   - 44–48 struct PendingJoin
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
