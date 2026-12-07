@@ -1,3 +1,5 @@
+using TheRavine.EntityControl;
+
 namespace TheRavine.Inventory
 {
     public static class HudText
