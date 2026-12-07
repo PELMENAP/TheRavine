@@ -15,13 +15,10 @@
   <Project Path="UniTask.Addressables.csproj" />
   <Project Path="Core.csproj" />
   <Project Path="Audio.csproj" />
-  <Project Path="undream.llmunity.Runtime.csproj" />
   <Project Path="Tayx.Graphy.csproj" />
   <Project Path="UniTask.TextMeshPro.csproj" />
   <Project Path="Inventory.csproj" />
   <Project Path="Rive.csproj" />
-  <Project Path="undream.llmunity.Editor.csproj" />
-  <Project Path="Cloud.Unum.USearch.csproj" />
   <Project Path="EventSystem.csproj" />
   <Project Path="SkillSystem.csproj" />
   <Project Path="DialogGraph.csproj" />

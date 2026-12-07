@@ -22,11 +22,10 @@ Read only what the task touches. The Philosophy and Project constraints sections
 | A new mechanic or rule | [PHILOSOPHY.md](PHILOSOPHY.md) |
 
 ## Search
-- Search `Assets/Scripts` and `Assets/Tests` only. Third-party code: `Assets/Plugins`, `Assets/Packages`, `Assets/LLMUnity`; do not read it.
+- Search `Assets/Scripts` and `Assets/Tests` only. Third-party code: `Assets/Plugins`, `Assets/Packages`; do not read it.
 - Do not read `*.meta`, `Assets/Scripts/Core/NewInputSystem/GameInput.cs` (generated), `Assets/Scripts/ObjectSystem/Map/Tools/FastNoiseLite.cs` (vendored).
-- A type is often not in a file of its name: `grep -n "TypeName" docs/map/INDEX.md` gives file and line.
+- `docs/map/INDEX.md` gives each type's file and line and lists assembly references.
 - A file over 500 lines: take the member's line from `docs/map/LARGE_FILES.md` and read that range, not the file.
-- Assemblies and their references: `docs/map/INDEX.md`, section Assemblies.
 
 ## Documentation
 - A change that moves, renames, adds or deletes a file or type named in `docs/map` updates that map in the same commit.

@@ -116,7 +116,7 @@ All are indexed by `EntityModel.ManagerIndex` and expose `RemoveSwapBack`. The r
 
 - `Utterance`: a short token sequence. `SpeechLexicon`: token labels and encoding. `SpeechMetrics`: entropy, mutual information, decode accuracy.
 - `SpeechVoiceBank`: Burst synthesis of syllables. `SpeechAudioPlayer`: plays audible utterances; each is one `VoiceBudget` group (`docs/map/core.md`). `SpeechLabelFeed`: text labels.
-- Observed meaning (no scripted dictionary, no LLM): `SpeechMetrics` keeps per-colony windowed counters of a token against the speaker's context bits (`RecordEmission`)
+- `SpeechMetrics` infers meaning from use. It keeps per-colony windowed counters of a token against the speaker's context bits (`RecordEmission`)
   and against the action a same-colony listener starts after hearing it (`RecordHeard`, from `EntityModel.NoteCommandStart`).
   `SpeechMetrics.Meaning(colony, token)` resolves a packed key on read: a context bit or action counts when its share and its lift over the colony baseline pass
   the `SpeechMeaning*` rules, with hysteresis. `SpeechLexicon.Meaning` and `AppendWorldLabel` turn the key into text from fixed names.

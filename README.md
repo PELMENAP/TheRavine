@@ -29,7 +29,7 @@ Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
 ## Unique Systems
 - Natural Artificial Life
 - Procedural audio synthesis
-- Local LLM item descriptions
+- Procedural item descriptions from lore, observer knowledge, and doubt
 - Rive scripting language
 - Wave Function Collapse
 - Infinite world streaming
@@ -63,7 +63,6 @@ Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
 - **ZString / Cysharp.Text** — zero-allocation string building
 - **ZLinq** — zero-allocation LINQ
 - **Unity.Jobs + Burst** — heavy computations
-- **LLMUnity** — local LLM for item descriptions
 - **NaughtyAttributes** — editor utilities
 
 ## Opening the project

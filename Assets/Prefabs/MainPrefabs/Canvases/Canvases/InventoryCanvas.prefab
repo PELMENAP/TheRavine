@@ -3405,7 +3405,6 @@ MonoBehaviour:
   title: {fileID: 6483849522992979090}
   image: {fileID: 2074648486}
   _itemTagProvider: {fileID: 0}
-  _llmAgent: {fileID: 0}
   generatingWindow: {fileID: 0}
 --- !u!1001 &28870577767309783
 PrefabInstance:

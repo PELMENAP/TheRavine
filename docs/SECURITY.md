@@ -15,8 +15,8 @@ Before writing code that accepts anything from outside, name who sends it and wh
 - **Local player on their own machine**: owns their machine and their single-player saves. Tampering with one's own offline world is not an attack; tampering that reaches other players is.
 - **Scripts (Rive) and future mods**: creatures changing the rules. Treated as untrusted code with a budget.
 - **Files from strangers**: shared worlds, chunks, neural models, gesture libraries. A file is a message from an unknown sender.
-- **Generated text**: LLM output, speech, names, `~print`. Text may contain markup and instructions.
-- **Third-party code**: vendored packages and native libraries (`Assets/Packages`, `Assets/LLMUnity`). Runs with full trust, so it is trusted only at a known version (section 16).
+- **Generated text**: item descriptions, speech, names, `~print`. Text may contain markup and instructions.
+- **Third-party code**: vendored packages and native libraries (`Assets/Packages`, `Assets/Plugins`). Runs with full trust, so it is trusted only at a known version (section 16).
 
 A trust boundary is wherever one of these enters the simulation: RPC handler, file reader, script interpreter, text renderer.
 
@@ -135,9 +135,9 @@ Rive scripts are how creatures change the world's rules. The interpreter is a sa
 
 ## 11. Text Is Code for Someone
 
-- TextMeshPro rich text parses `<...>` tags. Text from other creatures (names, speech, LLM output, script output) is escaped or rendered with `richText = false`.
+- TextMeshPro rich text parses `<...>` tags. Text from other creatures (names, speech, script output) and item descriptions are escaped or rendered with `richText = false`.
 - Text sent over the network has a byte limit before it is decoded.
-- LLM prompts treat player and world text as data; LLM output is never parsed into commands, ids, or rule changes without the same validation as any other input.
+- Treat generated text as data. Validate it like any other input before interpreting it as commands, ids, or rule changes.
 - Log messages built from untrusted input are truncated and stripped of control characters.
 
 ## 12. Fail Closed, Keep Living
@@ -266,8 +266,8 @@ A vulnerability that affects other players (a remote client breaks equality or t
 | Script recursion | Depth limit; one shared operation budget per top-level execution |
 | Script long-running through waits | Total wall-time budget per execution |
 | Script gains terminal powers of the local player | Commands from scripts go through the author's permissions and the server path |
-| Rich-text tags in names, speech, LLM output | Escape `<` or `richText = false` |
-| LLM output used as an instruction | Treat as untrusted text; validate like any other input |
+| Rich-text tags in names, speech, item descriptions | Escape `<` or `richText = false` |
+| Generated text used as an instruction | Treat as untrusted text and validate it like any other input |
 | Mismatched client version | Connection approval with `ProtocolVersion` |
 | Eavesdropping on an internet session | Transport encryption (DTLS) |
 | Secret or private address in the repository | Configuration outside the repo; rotate if leaked |
