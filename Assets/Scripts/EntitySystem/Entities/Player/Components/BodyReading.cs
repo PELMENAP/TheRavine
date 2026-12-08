@@ -17,6 +17,8 @@ namespace TheRavine.EntityControl
         public float Energy;
         public float Stress;
         public float Warmth;
+        public float AgeFraction;
+        public float SpeedMul;
         public byte CourtResult = CourtGate.NoReply;
         public byte CourtOutcome = BirthOutcome.None;
     }

@@ -204,4 +204,17 @@ public class BodyReasonsViewTests
             Assert.IsNotEmpty(BodyReasonsView.Value(in rows[i]));
         }
     }
+
+    [Test]
+    public void TryReadClearsAgeAndSpeedWhenTheStatusIsNotOk()
+    {
+        var reading = new BodyReading { Status = BodyReadStatus.Ok, AgeFraction = 0.6f, SpeedMul = 0.8f };
+
+        BodyReadStatus status = new PlayerEntity(null).TryRead(reading);
+
+        Assert.AreNotEqual(BodyReadStatus.Ok, status);
+        Assert.AreEqual(status, reading.Status);
+        Assert.AreEqual(0f, reading.AgeFraction);
+        Assert.AreEqual(0f, reading.SpeedMul);
+    }
 }

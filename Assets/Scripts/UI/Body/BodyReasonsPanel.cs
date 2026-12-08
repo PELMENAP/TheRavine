@@ -26,6 +26,8 @@ public sealed class BodyReasonsPanel : MonoBehaviour
     private StatRow _energy;
     private StatRow _stress;
     private StatRow _warmth;
+    private StatRow _age;
+    private StatRow _speed;
     private TextRow _request;
     private TextRow _birth;
     private readonly ReasonRow[] _rows = new ReasonRow[CreatureReasons.Capacity];
@@ -171,6 +173,10 @@ public sealed class BodyReasonsPanel : MonoBehaviour
         vitals.Add(_energy.Root);
         vitals.Add(_stress.Root);
         vitals.Add(_warmth.Root);
+        _age = new StatRow("Age", string.Empty, true);
+        _speed = new StatRow("Walking speed factor", string.Empty, false);
+        vitals.Add(_age.Root);
+        vitals.Add(_speed.Root);
         _content.Add(vitals);
 
         var cold = Section("COLD");
@@ -236,6 +242,8 @@ public sealed class BodyReasonsPanel : MonoBehaviour
         _energy.Bind(_reading.Energy, ReasonQuantity.Fraction);
         _stress.Bind(_reading.Stress, ReasonQuantity.Fraction);
         _warmth.Bind(_reading.Warmth, ReasonQuantity.Warmth);
+        _age.Bind(_reading.AgeFraction, ReasonQuantity.Fraction);
+        _speed.Bind(_reading.SpeedMul, ReasonQuantity.Factor);
 
         for (int i = 0; i < _seen.Length; i++) _seen[i] = false;
         for (int i = 0; i < _reading.Count; i++)

@@ -25,6 +25,10 @@ namespace TheRavine.Inventory
         [SerializeField, Min(0.1f)] private float layoutRetryInterval = 1f;
         [SerializeField, Min(1f)] private float messageSeconds = 5f;
         [SerializeField, Min(1f)] private float hintSeconds = 8f;
+        [SerializeField, Min(0.5f)] private float ageMessageSeconds = 2.5f;
+        [SerializeField, Range(0f, 1f)] private float ageMature = 0.30f;
+        [SerializeField, Range(0f, 1f)] private float ageOld = 0.70f;
+        [SerializeField, Range(0f, 1f)] private float ageNearLimit = 0.90f;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         [SerializeField, Min(0)] private int devBlockCount = 100;
 #endif
@@ -42,6 +46,7 @@ namespace TheRavine.Inventory
         private DamageFlash damageFlash;
         private HudMessage hudMessage;
         private ColdHintPresenter coldHint;
+        private AgeMilestonePresenter ageMilestone;
         private UIInventorySlot[] uiSlots;
         private bool layoutDirty;
         private double nextLayoutSend;
@@ -118,6 +123,7 @@ namespace TheRavine.Inventory
             damageFlash = new DamageFlash();
             hudMessage = new HudMessage();
             coldHint = new ColdHintPresenter(hudMessage, hintSeconds);
+            ageMilestone = new AgeMilestonePresenter(hudMessage, ageMessageSeconds, new[] { ageMature, ageOld, ageNearLimit });
             
 
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce += OnInventoryStateChanged;
@@ -338,7 +344,11 @@ namespace TheRavine.Inventory
 
         private void OnOwnerDamaged(AEntity entity, OwnerDamagedEvent e) => damageFlash?.Show();
 
-        private void OnBodyChanged(AEntity entity, BodyChangedEvent e) => hudMessage?.Show(HudText.Succession(e.Heir, e.Cause), messageSeconds);
+        private void OnBodyChanged(AEntity entity, BodyChangedEvent e)
+        {
+            ageMilestone?.Reset();
+            hudMessage?.Show(HudText.Succession(e.Heir, e.Cause), messageSeconds);
+        }
 
         private void PlayEditSound(SoundCue cue, long position, byte level)
         {
@@ -448,6 +458,7 @@ namespace TheRavine.Inventory
         private void LateUpdate()
         {
             coldHint?.Tick(player, Time.unscaledTimeAsDouble);
+            ageMilestone?.Tick(player, Time.unscaledTimeAsDouble);
             if (!layoutDirty || player == null || !player.IsRemoteOwner || !player.ProfileInventoryReady ||
                 Time.unscaledTimeAsDouble < nextLayoutSend) return;
             if (player.IsInventoryLayoutAcknowledged(layoutSequence)) { layoutDirty = false; return; }
@@ -562,6 +573,7 @@ namespace TheRavine.Inventory
             hudMessage?.Dispose();
             hudMessage = null;
             coldHint = null;
+            ageMilestone = null;
 
             ServiceLocator.Services.Unregister<IPlacementSource>(this);
             ServiceLocator.Services.Unregister<IInventoryLayoutRules>(this);

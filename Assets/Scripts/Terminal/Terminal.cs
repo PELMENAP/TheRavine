@@ -65,6 +65,7 @@ namespace TheRavine.Base
             TheRavine.Overlay.F3Overlay.Ensure();
             BodyReasonsLauncher.Ensure();
             ControlHintsLauncher.Ensure();
+            BodyStackLauncher.Ensure();
             actionMapController.DisableAll();
             actionMapController.EnableUI();
             actionMapController.SwitchToGameplay();

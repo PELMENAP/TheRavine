@@ -1,0 +1,51 @@
+.stack {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    padding: 8px 12px;
+    flex-direction: column;
+    background-color: var(--ravine-surface-slot);
+    font-size: 11px;
+}
+
+.stack-row {
+    flex-direction: row;
+    align-items: center;
+    height: 16px;
+}
+
+.stack-code {
+    width: 20px;
+    margin-right: 8px;
+    color: var(--ravine-ink-secondary);
+}
+
+.stack-track {
+    width: 64px;
+    height: 2px;
+    flex-direction: row;
+    background-color: var(--ravine-border-subtle);
+}
+
+.stack-fill {
+    height: 2px;
+}
+
+.stack-fill--vitality {
+    background-color: var(--ravine-stat-vitality);
+}
+
+.stack-fill--energy {
+    background-color: var(--ravine-stat-energy);
+}
+
+.stack-fill--thermal {
+    background-color: var(--ravine-stat-thermal);
+}
+
+.stack-number {
+    width: 40px;
+    margin-left: 8px;
+    -unity-text-align: middle-right;
+    color: var(--ravine-ink-primary);
+}
