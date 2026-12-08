@@ -6,6 +6,7 @@ namespace TheRavine.SFX.AmbientSounds
     public sealed class ParametricAmbience
     {
         private AmbienceGate wind;
+        private AmbienceGate windBed;
         private AmbienceGate fire;
         private AudioHandle windVoice;
         private AudioHandle fireVoice;
@@ -20,8 +21,10 @@ namespace TheRavine.SFX.AmbientSounds
         public void Evaluate(AmbientLibrary library, IAmbientEnvironment environment, bool hasListener, Vector3 listener)
         {
             WindLoop windLoop = library.Wind;
+            windBed.On = windLoop.Clip != null && hasListener;
+            windBed.Target = windBed.On ? 1f : 0f;
             float windValue = 0f;
-            if (windLoop.Clip != null && hasListener && environment != null && environment.TryReadWind(listener, out float speed))
+            if (windBed.On && environment != null && environment.TryReadWind(listener, out float speed))
                 windValue = Mathf.Clamp01(speed / Mathf.Max(0.1f, windLoop.FullSpeed));
             wind.Evaluate(windValue, windLoop.OnThreshold, windLoop.OffThreshold);
 
@@ -43,7 +46,8 @@ namespace TheRavine.SFX.AmbientSounds
 
             WindLoop windLoop = library.Wind;
             wind.Advance(dt, windLoop.Attack, windLoop.Release);
-            if (wind.Active && windLoop.Clip != null)
+            windBed.Advance(dt, windLoop.Attack, windLoop.Release);
+            if (windBed.Active && windLoop.Clip != null)
             {
                 if (!windVoice.IsValid)
                 {
@@ -53,7 +57,8 @@ namespace TheRavine.SFX.AmbientSounds
                     config.Category = VoiceCategory.Ambience;
                     windVoice = service.Play(AudioChannel.SFX, config);
                 }
-                if (windVoice.IsValid) windVoice.Source.volume = wind.Level * windLoop.Volume;
+                if (windVoice.IsValid)
+                    windVoice.Source.volume = windBed.Level * Mathf.Lerp(windLoop.CalmGain, 1f, wind.Level) * windLoop.Volume;
             }
             else if (windVoice.IsValid)
             {
@@ -101,6 +106,7 @@ namespace TheRavine.SFX.AmbientSounds
             windVoice = default;
             fireVoice = default;
             wind.Reset();
+            windBed.Reset();
             fire.Reset();
         }
     }

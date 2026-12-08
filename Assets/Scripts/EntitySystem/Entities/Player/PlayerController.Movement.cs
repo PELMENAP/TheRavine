@@ -126,13 +126,17 @@ namespace TheRavine.EntityControl
             Vector3 feet = position;
             feet.y = TerrainPhysicsResolver.FeetHeight(position.y, characterHalfHeight);
             bool grounded = LocalGrounded(feet, out bool built);
-            StrideEvent stride = strideCycle.Advance(distance, grounded, Time.deltaTime, strideLength, landMinAirTime);
+            StrideEvent stride = strideCycle.Advance(distance, grounded, Time.deltaTime, strideLength, landMinAirTime,
+                minStepInterval, feet.y);
             if (stride != StrideEvent.None)
             {
+                bool landed = stride == StrideEvent.Land;
                 float speed = math.saturate(distance / math.max(Time.deltaTime * strideLength * 4f, 0.01f));
+                float impact = landed
+                    ? math.max(0.05f, math.sqrt(math.saturate(strideCycle.LandingHeight / math.max(0.1f, fullVolumeFallHeight))))
+                    : 1f;
                 WorldContactAudio.Submit(WorldSoundDirector.Instance, map,
-                    stride == StrideEvent.Step ? SoundCue.Footstep : SoundCue.Land,
-                    feet, built, 1f, speed);
+                    landed ? SoundCue.Land : SoundCue.Footstep, feet, built, impact, landed ? SoundRequest.NeutralBody : speed);
             }
 
             if (stats == null || stats.IsDisposed) return;

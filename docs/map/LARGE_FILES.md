@@ -7,7 +7,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1506 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1511 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1379 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1331 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
@@ -29,8 +29,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 552 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
+| `Assets/Scripts/SFX/Audio/AudioService.cs` | 519 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
-| `Assets/Scripts/SFX/Audio/AudioService.cs` | 516 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
@@ -94,7 +94,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 16–1506 class EntityManager
+- 16–1511 class EntityManager
   - 106 RegisterEnergyConsumer
   - 107 UnregisterEnergyConsumer
   - 128 RaiseSpawned
@@ -113,56 +113,57 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 318 TreadAgents
   - 335 ApplyFireHeat
   - 363 ApplyWildWind
-  - 383 ApplyLightning
-  - 408 DecayWarmth
-  - 416 SampleEnergy
-  - 439 ReportThreat
-  - 450 Awake
-  - 536 InitializePopulation
-  - 555 CreateCodex
-  - 576 CaptureCodex
-  - 585 StepCodex
-  - 593 CreateColonies
-  - 617 AddExtraColonies
-  - 641 ScoreColonySite
-  - 653 ApplyScenarioFood
-  - 661 AddColony
-  - 671 SaveBrain
-  - 674 LoadBrain
-  - 677 BrainModelName
-  - 679 ColonyModelName
-  - 682 SaveBestBrainAsync
-  - 692 LoadBrainAsync
-  - 730 ApplyLoadedBrain
-  - 746 Start
-  - 833 DelaySimulation
-  - 844 TickAgents
-  - 894 PromoteUrgent
-  - 944 CloseTickWindow
-  - 973 SweepSkills
-  - 988 SolveSkills
-  - 1002 RunTickBatch
-  - 1062 BeginColonyBatches
-  - 1067 RunColonyDecisions
-  - 1072 RunFlocking
-  - 1090 TickColonies
-  - 1146 UpdatePack
-  - 1162 ChooseCaste
-  - 1200 Stimulus
-  - 1207 TickNests
-  - 1261 SetEntityVisible
-  - 1272 SetEntityLabelNear
-  - 1282 SetEntitiesVisible
-  - 1288 RebuildTickSnapshot
-  - 1319 UpdateVisibility
-  - 1348 UpdateVisibilityByCamera
-  - 1389 CreateNestViews
-  - 1400 DropCarriedObjects
-  - 1410 ReleaseServices
-  - 1416 UnregisterServices
-  - 1442 ResolveRules
-  - 1458 OnDestroy
-  - 1464 DisposeSimulation
+  - 383 OnLightningPresented
+  - 386 ApplyLightning
+  - 411 DecayWarmth
+  - 419 SampleEnergy
+  - 442 ReportThreat
+  - 453 Awake
+  - 539 InitializePopulation
+  - 558 CreateCodex
+  - 579 CaptureCodex
+  - 588 StepCodex
+  - 596 CreateColonies
+  - 620 AddExtraColonies
+  - 644 ScoreColonySite
+  - 656 ApplyScenarioFood
+  - 664 AddColony
+  - 674 SaveBrain
+  - 677 LoadBrain
+  - 680 BrainModelName
+  - 682 ColonyModelName
+  - 685 SaveBestBrainAsync
+  - 695 LoadBrainAsync
+  - 733 ApplyLoadedBrain
+  - 749 Start
+  - 837 DelaySimulation
+  - 848 TickAgents
+  - 898 PromoteUrgent
+  - 948 CloseTickWindow
+  - 977 SweepSkills
+  - 992 SolveSkills
+  - 1006 RunTickBatch
+  - 1066 BeginColonyBatches
+  - 1071 RunColonyDecisions
+  - 1076 RunFlocking
+  - 1094 TickColonies
+  - 1150 UpdatePack
+  - 1166 ChooseCaste
+  - 1204 Stimulus
+  - 1211 TickNests
+  - 1265 SetEntityVisible
+  - 1276 SetEntityLabelNear
+  - 1286 SetEntitiesVisible
+  - 1292 RebuildTickSnapshot
+  - 1323 UpdateVisibility
+  - 1352 UpdateVisibilityByCamera
+  - 1393 CreateNestViews
+  - 1404 DropCarriedObjects
+  - 1414 ReleaseServices
+  - 1420 UnregisterServices
+  - 1446 ResolveRules
+  - 1462 OnDestroy
+  - 1468 DisposeSimulation
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
@@ -1083,6 +1084,48 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 521 Render
   - 523 Dispose
 
+## `Assets/Scripts/SFX/Audio/AudioService.cs`
+
+- 10–10 enum AudioChannel
+- 12–50 struct AudioPlayConfig
+- 52–70 class PooledAudio
+- 72–519 class AudioService
+  - 126 Awake
+  - 143 Start
+  - 149 BindSettingsAsync
+  - 162 ApplyVolumes
+  - 169 SetMixerVolume
+  - 178 OnDestroy
+  - 189 InitializeChannelConfigs
+  - 203 InitializeBudget
+  - 210 Prewarm
+  - 217 CreateAudioSource
+  - 227 GetMixerGroup
+  - 241 Play
+  - 281 TryAcquireExternal
+  - 301 ReleaseExternal
+  - 308 ReleaseExternalGroup
+  - 310 NextGroupId
+  - 317 ReleaseVictims
+  - 341 IsGroupHandled
+  - 348 ConfigureAndPlay
+  - 385 Update
+  - 400 Stop
+  - 406 Pause
+  - 414 Resume
+  - 423 StopInternal
+  - 433 RetireVoice
+  - 449 StopAll
+  - 460 StopCategory
+  - 470 RefreshWorldScores
+  - 483 SetChannelVolume
+  - 492 GetChannelVolume
+  - 498 TransitionToSnapshot
+  - 503 GetActiveCount
+  - 514 LinearToDb
+  - 517 DbToLinear
+  - 115–124 struct ChannelConfig
+
 ## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
 
 - 13–517 class WorldRegistry
@@ -1108,48 +1151,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 454 ExistsAsync
   - 459 RefreshWorldListAsync
   - 506 Dispose
-
-## `Assets/Scripts/SFX/Audio/AudioService.cs`
-
-- 10–10 enum AudioChannel
-- 12–48 struct AudioPlayConfig
-- 50–68 class PooledAudio
-- 70–516 class AudioService
-  - 124 Awake
-  - 141 Start
-  - 147 BindSettingsAsync
-  - 160 ApplyVolumes
-  - 167 SetMixerVolume
-  - 176 OnDestroy
-  - 187 InitializeChannelConfigs
-  - 201 InitializeBudget
-  - 208 Prewarm
-  - 215 CreateAudioSource
-  - 225 GetMixerGroup
-  - 239 Play
-  - 279 TryAcquireExternal
-  - 299 ReleaseExternal
-  - 306 ReleaseExternalGroup
-  - 308 NextGroupId
-  - 315 ReleaseVictims
-  - 339 IsGroupHandled
-  - 346 ConfigureAndPlay
-  - 382 Update
-  - 397 Stop
-  - 403 Pause
-  - 411 Resume
-  - 420 StopInternal
-  - 430 RetireVoice
-  - 446 StopAll
-  - 457 StopCategory
-  - 467 RefreshWorldScores
-  - 480 SetChannelVolume
-  - 489 GetChannelVolume
-  - 495 TransitionToSnapshot
-  - 500 GetActiveCount
-  - 511 LinearToDb
-  - 514 DbToLinear
-  - 113–122 struct ChannelConfig
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 
