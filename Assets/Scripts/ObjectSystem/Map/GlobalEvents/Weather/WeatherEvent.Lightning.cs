@@ -27,6 +27,10 @@ namespace TheRavine.Generator
         public int StepGroundStrikes => _stepGround;
         public float4 StrikeBounds => _strikeBounds;
 
+        public event System.Action<WeatherStrike> LightningPresented;
+
+        internal void PresentLightning(in WeatherStrike strike) => LightningPresented?.Invoke(strike);
+
         public WeatherStrike StrikeAt(int serial) => _strikes[(int)((uint)serial % (uint)_strikes.Length)];
 
         public float LightningDamageAt(float2 p)

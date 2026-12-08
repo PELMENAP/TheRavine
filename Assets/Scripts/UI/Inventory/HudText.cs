@@ -24,6 +24,11 @@ namespace TheRavine.Inventory
             "lightning"
         };
 
+        public const string AgeMature = "Age: mature";
+        public const string AgeOld = "Age: old";
+        public const string AgeNearLimit = "Age: near the limit";
+        public const string NestPrefix = "Nest \u00B7 Colony ";
+
         public const string NotHungry = "Not hungry";
         public const string NotEdible = "Not edible";
         public const string CannotEat = "Cannot eat now";
@@ -33,6 +38,16 @@ namespace TheRavine.Inventory
             EatResult.Full => NotHungry,
             EatResult.NotFood => NotEdible,
             _ => CannotEat,
+        };
+
+        public static string NestEntered(int colonyId) => string.Concat(NestPrefix, ColonyPhenotype.Code(colonyId));
+
+        public static string AgeMilestone(int index) => index switch
+        {
+            0 => AgeMature,
+            1 => AgeOld,
+            2 => AgeNearLimit,
+            _ => string.Empty,
         };
 
         public static string CauseName(byte cause) =>

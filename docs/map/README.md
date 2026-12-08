@@ -23,6 +23,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/map-events.md` | `GlobalMapEvents` over `MapGenerator`: fire, wild winds, weather |
 | `docs/map/jobs.md` | Agent motion, move planner, bird boids, menu boids |
 | `docs/map/inventory-ui.md` | Inventory, craft, item data, UI |
+| `docs/map/body-ui.md` | Body readings panel, control hints, ambient cue, body stack, age milestones |
 | `docs/map/terminal.md` | Terminal, Rive interpreter, gestures |
 | `docs/map/HOT_PATHS.md` | Files and methods under the zero-allocation rule, tick order |
 | `docs/map/INDEX.md` | Generated: folders, assemblies, type → file |

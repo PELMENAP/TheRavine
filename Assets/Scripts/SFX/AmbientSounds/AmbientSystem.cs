@@ -18,6 +18,7 @@ public class AmbientSystem : MonoBehaviour
     private List<AmbientLayerController> activeControllers = new();
     private CancellationTokenSource lifetimeCts;
     private readonly ParametricAmbience parametric = new();
+    private readonly ThunderPlayback thunder = new();
     private IAmbientEnvironment environment;
     private float parameterTimer;
     private readonly System.Random birdRandom = new();
@@ -54,12 +55,7 @@ public class AmbientSystem : MonoBehaviour
         if (library == null || audioService == null) return;
 
         var director = WorldSoundDirector.Instance;
-        int epoch = director != null ? director.RelocationEpoch : 0;
-        if (epoch != listenerEpoch)
-        {
-            listenerEpoch = epoch;
-            ResetEnvironmentAudio();
-        }
+        SynchronizeListener(director);
 
         float dt = Time.unscaledDeltaTime;
         parameterTimer += dt;
@@ -70,6 +66,26 @@ public class AmbientSystem : MonoBehaviour
             parametric.Evaluate(library, environment, hasListener, hasListener ? director.ListenerPosition : default);
         }
         parametric.Advance(dt, library, audioService);
+        if (director != null && director.HasListener)
+            thunder.Update(audioService, director.ListenerPosition);
+    }
+
+    public void QueueThunder(Vector3 position, float strength, bool grounded)
+    {
+        var director = WorldSoundDirector.Instance;
+        if (library != null && director != null && director.HasListener)
+        {
+            SynchronizeListener(director);
+            thunder.Enqueue(library.Thunder, position, director.ListenerPosition, strength, grounded);
+        }
+    }
+
+    private void SynchronizeListener(WorldSoundDirector director)
+    {
+        int epoch = director != null ? director.RelocationEpoch : 0;
+        if (epoch == listenerEpoch) return;
+        listenerEpoch = epoch;
+        ResetEnvironmentAudio();
     }
 
     public bool TryBeginBirdSample(out Vector3 listener, out float radius)
@@ -110,8 +126,9 @@ public class AmbientSystem : MonoBehaviour
         var config = AudioPlayConfig.Default(clip);
         config.Is3D = true;
         config.Position = position;
-        config.MinDistance = 3f;
+        config.MinDistance = Mathf.Min(birds.NearDistance, birds.Radius - 1f);
         config.MaxDistance = birds.Radius;
+        config.LinearRolloff = true;
         config.Volume = birds.Volume;
         config.Pitch = Mathf.Lerp(0.95f, 1.05f, (float)birdRandom.NextDouble());
         config.Category = VoiceCategory.Ambience;
@@ -127,6 +144,7 @@ public class AmbientSystem : MonoBehaviour
         nextBirdCall = 0d;
         parameterTimer = parameterInterval;
         parametric.Stop(audioService);
+        thunder.Stop(audioService);
     }
 
     private void OnDestroy()

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using Unity.Mathematics;
@@ -28,9 +29,7 @@ public class EntityView : AEntityView
     private const string SatedHex    = "#7CD67C";
     private const string StressHex   = "#D080FF";
     private const string CarryHex    = "#E0C080";
-
-    private static readonly string[] ColonyHex =
-        { "#4DA6FF", "#FF6B6B", "#6BFF8A", "#FFD24D", "#C77DFF", "#4DFFF0", "#FF9E4D", "#FF6BD5" };
+    private const string NeutralInkHex = "#A3A094";
 
     private static readonly string[] CasteHex  = { "#D9D9D9", "#FF5A5A", "#5AD1FF", "#FFB3E6" };
     private static readonly string[] CasteName = { "Worker", "Soldier", "Scout", "Nurse" };
@@ -45,17 +44,18 @@ public class EntityView : AEntityView
     private static readonly string[] Gradient = BuildGradient();
 
     private readonly StringBuilder _sb = new(256);
+    private readonly CreatureTint _tint = new();
 
     private struct LabelKey : System.IEquatable<LabelKey>
     {
         public int  Colony, Kind, Leader, Plan, Source, Action;
-        public int  Hp, HpBucket, En, EnBucket, Carry, Flags, Stress;
+        public int  Hp, HpBucket, En, EnBucket, Carry, Flags, Stress, Kin;
         public int  Speech, Viral, ViralTamed, ViralSign, ViralMagnitude;
 
         public bool Equals(LabelKey o)
             => Colony == o.Colony && Kind == o.Kind && Leader == o.Leader && Plan == o.Plan && Source == o.Source
             && Action == o.Action && Hp == o.Hp && HpBucket == o.HpBucket && En == o.En && EnBucket == o.EnBucket
-            && Carry == o.Carry && Flags == o.Flags && Stress == o.Stress && Speech == o.Speech && Viral == o.Viral
+            && Carry == o.Carry && Flags == o.Flags && Stress == o.Stress && Kin == o.Kin && Speech == o.Speech && Viral == o.Viral
             && ViralTamed == o.ViralTamed && ViralSign == o.ViralSign && ViralMagnitude == o.ViralMagnitude;
     }
 
@@ -74,6 +74,7 @@ public class EntityView : AEntityView
         {
             Colony   = model.Colony != null ? model.Colony.ColonyId : 0,
             Kind     = model.IsWild ? 1 : model.IsJuvenile ? 2 : 3 + (int)model.Caste,
+            Kin      = KinObserver.IsKin(ColonyState.PhenotypeId(model.Colony)) ? 1 : 0,
             Leader   = model.IsLeader ? 1 : 0,
             Plan     = plan < PlanKind.Count ? (int)plan : (int)PlanKind.Count + (int)model.Brain.CurrentGoal,
             Source   = running ? (int)model.CurrentSource : -1,
@@ -116,12 +117,24 @@ public class EntityView : AEntityView
         label.richText = true;
         label.color    = Color.white;
         ViewOrientedTransform.Attach(label.gameObject, ViewOrientMode.Full);
+        _tint.Bind(CollectBodyRenderers());
 
         Bind(model.OnUpdate.Subscribe(_ => Render(model)));
     }
 
+    private Renderer[] CollectBodyRenderers()
+    {
+        var all = GetComponentsInChildren<Renderer>(true);
+        var body = new List<Renderer>(all.Length);
+        for (int i = 0; i < all.Length; i++)
+            if (all[i].GetComponent<TMP_Text>() == null) body.Add(all[i]);
+        return body.ToArray();
+    }
+
     private void Render(EntityModel model)
     {
+        _tint.Apply(ColonyState.PhenotypeId(model.Colony), model.AgeFraction);
+
         if (!label.gameObject.activeInHierarchy) return;
 
         var key = KeyOf(model);
@@ -134,7 +147,7 @@ public class EntityView : AEntityView
 
         var colony = model.Colony;
         if (colony != null)
-            Open(sb, ColonyHex[(colony.ColonyId - 1 & 0x7FFFFFFF) % ColonyHex.Length]).Append('C').Append(colony.ColonyId).Close();
+            Open(sb, key.Kin == 1 ? ColonyPhenotype.Hex(ColonyState.PhenotypeId(colony)) : NeutralInkHex).Append('C').Append(ColonyPhenotype.Code(colony.ColonyId)).Close();
 
         if (model.IsWild) Open(sb.Append(' '), WildHex).Append("wild").Close();
         else if (model.IsJuvenile) Open(sb.Append(' '), JuvenileHex).Append("juv").Close();

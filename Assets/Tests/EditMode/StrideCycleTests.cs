@@ -48,6 +48,41 @@ public class StrideCycleTests
     }
 
     [Test]
+    public void FastMovementRespectsTheMinimumStepInterval()
+    {
+        var cycle = new StrideCycle();
+        const float interval = 0.28f;
+        const float dt = 0.02f;
+        cycle.Advance(0f, true, dt, Stride, MinAir, interval);
+        int previous = -100;
+        int steps = 0;
+        for (int i = 0; i < 100; i++)
+        {
+            if (cycle.Advance(10f, true, dt, Stride, MinAir, interval) != StrideEvent.Step) continue;
+            Assert.GreaterOrEqual((i - previous) * dt, interval - 0.0001f);
+            previous = i;
+            steps++;
+        }
+        Assert.That(steps, Is.InRange(6, 8));
+        Assert.AreEqual(StrideEvent.None, cycle.Advance(0f, true, 1f, Stride, MinAir, interval));
+    }
+
+    [Test]
+    public void LandingHeightUsesTheHighestAirborneSampleAndTheLandingSurface()
+    {
+        var cycle = new StrideCycle();
+        cycle.Advance(0f, true, 0.02f, Stride, MinAir, footHeight: 4f);
+        cycle.Advance(0f, false, 0.1f, Stride, MinAir, footHeight: 7f);
+        cycle.Advance(0f, false, 0.1f, Stride, MinAir, footHeight: 5f);
+        Assert.AreEqual(StrideEvent.Land, cycle.Advance(0f, true, 0.02f, Stride, MinAir, footHeight: 2f));
+        Assert.AreEqual(5f, cycle.LandingHeight);
+
+        cycle.Advance(0f, false, 0.2f, Stride, MinAir, footHeight: 1.5f);
+        Assert.AreEqual(StrideEvent.Land, cycle.Advance(0f, true, 0.02f, Stride, MinAir, footHeight: 1f));
+        Assert.AreEqual(1f, cycle.LandingHeight);
+    }
+
+    [Test]
     public void AirborneBodyMakesNoStepsAndLandsOnce()
     {
         var cycle = new StrideCycle();

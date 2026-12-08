@@ -68,6 +68,7 @@ namespace TheRavine.SFX.Audio
                 case SoundCue.Land:
                     profile.Radius = 24f;
                     profile.Priority = 0.55f;
+                    profile.IntensityFloor = 0.1f;
                     profile.Cooldown = 0.25f;
                     break;
                 case SoundCue.BodyImpact:

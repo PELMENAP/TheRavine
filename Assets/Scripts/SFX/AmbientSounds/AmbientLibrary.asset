@@ -38,8 +38,9 @@ MonoBehaviour:
     <AutoTransition>k__BackingField: 1
   windLoop:
     Clip: {fileID: 8300000, guid: f983967e61e26354f813c6968cc76fdf, type: 3}
-    Volume: 0.48
-    FullSpeed: 4
+    Volume: 0.54
+    CalmGain: 0.24
+    FullSpeed: 2.3
     OnThreshold: 0.055
     OffThreshold: 0.028
     Attack: 1.5
@@ -59,9 +60,17 @@ MonoBehaviour:
     - {fileID: 8300000, guid: e9ca8584af9c160428faa49cf6767bfd, type: 3}
     - {fileID: 8300000, guid: 96de8a84bb891bd4197d328739b16c41, type: 3}
     - {fileID: 8300000, guid: 8262cc82150217c4eb4813b863901497, type: 3}
-    Volume: 0.55
-    Radius: 36
+    Volume: 0.78
+    Radius: 120
+    NearDistance: 28
     MinInterval: 2.5
     MaxInterval: 6
     NightActivity: 0.12
     WindActivityLoss: 0.75
+  thunder:
+    Close: {fileID: 8300000, guid: ecda96d135653d44faf9bc103d327829, type: 3}
+    Distant: {fileID: 8300000, guid: d9793b87ce62d0943b80427ccd5b0609, type: 3}
+    Volume: 0.88
+    MinimumGain: 0.26
+    CloseDistance: 165
+    FadeDistance: 1000

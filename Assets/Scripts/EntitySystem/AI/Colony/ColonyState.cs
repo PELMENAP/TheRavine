@@ -41,6 +41,14 @@ public sealed class ColonyState : IDisposable
         else CasteCounts[bucket] += delta;
     }
     public readonly bool IsWild;
+
+    public static int PhenotypeId(ColonyState colony)
+        => colony != null && !colony.IsWild ? colony.ColonyId : ColonyPhenotype.NoColony;
+
+    public static float NestDepth(ColonyState colony, float2 position)
+        => colony == null || colony.IsWild || colony.Nest == null ? 0f
+            : math.saturate(1f - math.distance(position, colony.Nest.Position) / math.max(colony.Nest.Radius, 0.01f));
+
     public readonly ColonyArm Arm;
     public ColonyGenome Genome { get; private set; }
     public float Scarcity;

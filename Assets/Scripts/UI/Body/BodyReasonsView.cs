@@ -107,6 +107,8 @@ public static class BodyReasonsView
         };
     }
 
+    public static string ColonyText(int colonyId) => colonyId < 0 ? "None" : ColonyPhenotype.Code(colonyId);
+
     public static string Percent(float fraction) => Format(ReasonQuantity.Fraction, fraction);
 
     public static string StatusText(BodyReadStatus status) => status switch
