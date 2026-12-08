@@ -70,6 +70,7 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 - Eight muted pigments of similar luminance, indexed by `(colonyId - 1)` modulo eight, stone for `-1`.
 - `Weather` lerps toward `AshSlate` along a smoothstep from `WeatherStart` (0.35) to `WeatherFull` (0.95).
 - `EntityView.Render` calls `CreatureTint.Apply`; the packed key (colony, one of `AgeSteps` age buckets) gates the `SetPropertyBlock` calls on `_Color` and `_BaseColor`.
+- `CreatureTint.Bind` creates the shared material block on the first nonempty renderer binding.
 - The player body is tinted the same way by `PlayerController.UpdateBodyTint` (`PlayerController.Tint.cs`), on the server only, since colony and age are not replicated.
 - The label tag is `C` plus `ColonyPhenotype.Code`; `LabelKey.Kin` is folded into the key; kin gets the pigment hex, everyone else neutral ink.
 - `ColonyCuePresenter` publishes `KinObserver.ColonyId` every 0.25 s while the status is Ok; `UIInventory` clears it on destroy.

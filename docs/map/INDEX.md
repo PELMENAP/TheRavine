@@ -29,7 +29,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1283 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 13 | 4324 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 3 | 966 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 26 | 3767 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 26 | 3773 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1610 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 716 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 1 | 230 |
