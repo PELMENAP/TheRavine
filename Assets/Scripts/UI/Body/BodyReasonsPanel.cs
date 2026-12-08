@@ -28,6 +28,7 @@ public sealed class BodyReasonsPanel : MonoBehaviour
     private StatRow _warmth;
     private StatRow _age;
     private StatRow _speed;
+    private TextRow _colony;
     private TextRow _request;
     private TextRow _birth;
     private readonly ReasonRow[] _rows = new ReasonRow[CreatureReasons.Capacity];
@@ -38,6 +39,7 @@ public sealed class BodyReasonsPanel : MonoBehaviour
     private ActionMapController _input;
     private BodyReadStatus _status = (BodyReadStatus)byte.MaxValue;
     private int _requestCode = -1;
+    private int _colonyId = int.MinValue;
     private int _outcomeCode = -1;
 
     public static event Action Opened;
@@ -177,6 +179,8 @@ public sealed class BodyReasonsPanel : MonoBehaviour
         _speed = new StatRow("Walking speed factor", string.Empty, false);
         vitals.Add(_age.Root);
         vitals.Add(_speed.Root);
+        _colony = new TextRow("Colony");
+        vitals.Add(_colony.Root);
         _content.Add(vitals);
 
         var cold = Section("COLD");
@@ -244,6 +248,11 @@ public sealed class BodyReasonsPanel : MonoBehaviour
         _warmth.Bind(_reading.Warmth, ReasonQuantity.Warmth);
         _age.Bind(_reading.AgeFraction, ReasonQuantity.Fraction);
         _speed.Bind(_reading.SpeedMul, ReasonQuantity.Factor);
+        if (_reading.ColonyId != _colonyId)
+        {
+            _colonyId = _reading.ColonyId;
+            _colony.Set(BodyReasonsView.ColonyText(_colonyId));
+        }
 
         for (int i = 0; i < _seen.Length; i++) _seen[i] = false;
         for (int i = 0; i < _reading.Count; i++)

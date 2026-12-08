@@ -206,9 +206,9 @@ public class BodyReasonsViewTests
     }
 
     [Test]
-    public void TryReadClearsAgeAndSpeedWhenTheStatusIsNotOk()
+    public void TryReadClearsAgeSpeedAndColonyWhenTheStatusIsNotOk()
     {
-        var reading = new BodyReading { Status = BodyReadStatus.Ok, AgeFraction = 0.6f, SpeedMul = 0.8f };
+        var reading = new BodyReading { Status = BodyReadStatus.Ok, AgeFraction = 0.6f, SpeedMul = 0.8f, ColonyId = 5 };
 
         BodyReadStatus status = new PlayerEntity(null).TryRead(reading);
 
@@ -216,5 +216,14 @@ public class BodyReasonsViewTests
         Assert.AreEqual(status, reading.Status);
         Assert.AreEqual(0f, reading.AgeFraction);
         Assert.AreEqual(0f, reading.SpeedMul);
+        Assert.AreEqual(-1, reading.ColonyId);
+    }
+
+    [Test]
+    public void ColonyTextIsTwoDigitsOrNone()
+    {
+        Assert.AreEqual("02", BodyReasonsView.ColonyText(2));
+        Assert.AreEqual("None", BodyReasonsView.ColonyText(-1));
+        Assert.AreEqual(-1, new BodyReading().ColonyId);
     }
 }

@@ -102,6 +102,7 @@ namespace TheRavine.EntityControl
             }
             StampTrample();
             TreadSoil();
+            UpdateBodyTint();
             if (IsSpawned && !IsServer) MirrorVitals();
             if (IsServer && IsSpawned) TickHeldServer();
             if (!IsOwner) return;

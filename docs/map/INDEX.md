@@ -26,10 +26,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1275 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1283 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 13 | 4324 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 3 | 966 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 23 | 3615 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 26 | 3767 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1610 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 716 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 1 | 230 |
@@ -53,8 +53,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Bot/BotBehavious` | 3 | 55 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 456 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 20 | 3396 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 18 | 1734 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 21 | 3441 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 18 | 1736 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 116 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 163 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerBehaviours` | 3 | 79 |
@@ -115,14 +115,14 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Terminal/Rive/Core` | 9 | 2171 |
 | `Assets/Scripts/Test` | 5 | 781 |
 | `Assets/Scripts/UI` | 2 | 171 |
-| `Assets/Scripts/UI/Body` | 7 | 1049 |
+| `Assets/Scripts/UI/Body` | 8 | 1121 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
 | `Assets/Scripts/UI/Hints` | 4 | 641 |
-| `Assets/Scripts/UI/Inventory` | 16 | 1992 |
+| `Assets/Scripts/UI/Inventory` | 17 | 2043 |
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 142 | 28311 |
+| `Assets/Tests/EditMode` | 145 | 28718 |
 
 ## Assemblies
 
@@ -422,6 +422,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | NalStats | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/NAL_PC.cs` | 10 |
 | NalTickHandler | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/NAL_PC.cs` | 27 |
 | NegativePoint | struct | `Assets/Scripts/EntitySystem/AI/Entity/Components/PointsOfInterestComponent.cs` | 10 |
+| NestZoneCueSettings | struct | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | 4 |
+| NestZoneCueState | struct | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | 19 |
 | NetWeights | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 21 |
 | NewScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 329 |
 | ObjectSpawnConfig | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 36 |
@@ -482,7 +484,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ResourcesLoreSource | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | 15 |
 | Result | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 89 |
 | ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 69 |
-| RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 208 |
+| RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 221 |
 | RingBuffer | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 710 |
 | RiveExtensions | class | `Assets/Scripts/Terminal/Rive/Core/RiveExtentions.cs` | 1 |
 | RiveFrame | class | `Assets/Scripts/Terminal/Rive/Core/RiveRun.cs` | 17 |

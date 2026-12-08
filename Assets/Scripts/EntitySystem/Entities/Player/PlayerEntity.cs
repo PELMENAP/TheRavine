@@ -328,6 +328,8 @@ namespace TheRavine.EntityControl
             if (into == null) return BodyReadStatus.NotReady;
             into.AgeFraction = 0f;
             into.SpeedMul = 0f;
+            into.ColonyId = ColonyPhenotype.NoColony;
+            into.NestDepth = 0f;
             if (playerController == null || !playerController.IsOwner || IsDisposed) return into.Status = BodyReadStatus.NotReady;
             if (IsRemoteOwner) return into.Status = BodyReadStatus.RemoteOwner;
             if (body == null || !body.HasVitals || !IsActive.Value) return into.Status = BodyReadStatus.NotReady;
@@ -360,6 +362,8 @@ namespace TheRavine.EntityControl
             into.Warmth = cold.Warmth;
             into.AgeFraction = math.saturate(body.AgeFraction);
             into.SpeedMul = body.SpeedMul(in r);
+            into.ColonyId = ColonyState.PhenotypeId(body.Colony);
+            into.NestDepth = ColonyState.NestDepth(body.Colony, here);
             into.Count = CreatureReasons.Fill(into.Rows, in cold, into.Energy, in court, in r);
             into.CourtResult = playerController.LastCourtResult;
             into.CourtOutcome = playerController.LastCourtOutcome;

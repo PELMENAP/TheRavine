@@ -29,6 +29,8 @@ namespace TheRavine.Inventory
         [SerializeField, Range(0f, 1f)] private float ageMature = 0.30f;
         [SerializeField, Range(0f, 1f)] private float ageOld = 0.70f;
         [SerializeField, Range(0f, 1f)] private float ageNearLimit = 0.90f;
+        [SerializeField, Min(0.5f)] private float nestCueSeconds = 2f;
+        [SerializeField] private NestZoneCueSettings nestCue = NestZoneCueSettings.Default;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         [SerializeField, Min(0)] private int devBlockCount = 100;
 #endif
@@ -47,6 +49,7 @@ namespace TheRavine.Inventory
         private HudMessage hudMessage;
         private ColdHintPresenter coldHint;
         private AgeMilestonePresenter ageMilestone;
+        private ColonyCuePresenter colonyCue;
         private UIInventorySlot[] uiSlots;
         private bool layoutDirty;
         private double nextLayoutSend;
@@ -124,6 +127,7 @@ namespace TheRavine.Inventory
             hudMessage = new HudMessage();
             coldHint = new ColdHintPresenter(hudMessage, hintSeconds);
             ageMilestone = new AgeMilestonePresenter(hudMessage, ageMessageSeconds, new[] { ageMature, ageOld, ageNearLimit });
+            colonyCue = new ColonyCuePresenter(hudMessage, nestCueSeconds, in nestCue);
             
 
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce += OnInventoryStateChanged;
@@ -347,6 +351,7 @@ namespace TheRavine.Inventory
         private void OnBodyChanged(AEntity entity, BodyChangedEvent e)
         {
             ageMilestone?.Reset();
+            colonyCue?.Reset();
             hudMessage?.Show(HudText.Succession(e.Heir, e.Cause), messageSeconds);
         }
 
@@ -459,6 +464,7 @@ namespace TheRavine.Inventory
         {
             coldHint?.Tick(player, Time.unscaledTimeAsDouble);
             ageMilestone?.Tick(player, Time.unscaledTimeAsDouble);
+            colonyCue?.Tick(player, Time.unscaledTimeAsDouble);
             if (!layoutDirty || player == null || !player.IsRemoteOwner || !player.ProfileInventoryReady ||
                 Time.unscaledTimeAsDouble < nextLayoutSend) return;
             if (player.IsInventoryLayoutAcknowledged(layoutSequence)) { layoutDirty = false; return; }
@@ -574,6 +580,8 @@ namespace TheRavine.Inventory
             hudMessage = null;
             coldHint = null;
             ageMilestone = null;
+            colonyCue = null;
+            KinObserver.Clear();
 
             ServiceLocator.Services.Unregister<IPlacementSource>(this);
             ServiceLocator.Services.Unregister<IInventoryLayoutRules>(this);

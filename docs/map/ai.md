@@ -53,7 +53,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
   filled into a caller `Span<Reason>` from plain inputs (`ColdInput`, `CourtInput.Of(IBreeder, ...)`) by the functions the decisions call
   (`CreatureCore.*Factor`, `IsHungry`, `AcceptsMate`, `BirthRule.ParentReserveHolds`, `NestResidence.Reached`); it never decides and it is not in the tick.
 - `EntityTuning`: per-agent multipliers by `Caste` (`Worker`, `Soldier`, `Scout`, `Nurse`) and for predators; `CasteModifiers.Range` scales the radius of `Frontier` and `Levy` directions.
-- View side: `EntityViewModel`, `EntityView`; far labels are hidden by `VisualCullingComponent.SetLabelNear` (`EntityManager.labelRadius`, hysteresis `labelHysteresis`).
+- View side: `EntityViewModel`, `EntityView` (colony tint, kin tag: `docs/map/body-ui.md`); far labels hidden by `VisualCullingComponent.SetLabelNear` (`EntityManager.labelRadius`, `labelHysteresis`).
 
 ## Brain (`Assets/Scripts/EntitySystem/AI/SharedAI/`)
 

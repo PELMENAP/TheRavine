@@ -2,6 +2,7 @@
 
 Root: `Assets/Scripts/UI/Body/`, `Assets/Scripts/UI/Hints/`, `Assets/Scripts/UI/Inventory/`. Assembly: `UIInventory`. Style rules: `docs/UI_STYLE.md`.
 Tests: `BodyReasonsViewTests`, `AmbientCueTests`, `ControlHintsViewTests`, `BodyStackRuleTests`, `AgeMilestoneRuleTests`, `ColdHintRuleTests`.
+Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`.
 
 ## Entry points
 
@@ -11,6 +12,10 @@ Tests: `BodyReasonsViewTests`, `AmbientCueTests`, `ControlHintsViewTests`, `Body
 | `BodyStackPanel`, `BodyStackLauncher` | `Assets/Scripts/UI/Body/BodyStackPanel.cs`, `BodyStackLauncher.cs` | Bottom-right lines for health, energy and cold, present only while a value deviates |
 | `BodyStackRule` | `Assets/Scripts/UI/Body/BodyStackRule.cs` | Pure: a `BodyReading` and the previous state give the visible rows and their numbers |
 | `AgeMilestoneRule` | `Assets/Scripts/UI/Body/AgeMilestoneRule.cs` | Pure: which age threshold is newly crossed, once per life |
+| `ColonyPhenotype` | `Assets/Scripts/EntitySystem/AI/Entity/ColonyPhenotype.cs` | Pure: pigment by colony id, age weathering, packed tint key, colony code and hex |
+| `CreatureTint`, `KinObserver` | `Assets/Scripts/EntitySystem/AI/Entity/CreatureTint.cs`, `KinObserver.cs` | Cached `MaterialPropertyBlock` tint writer; the observed body's colony for the kin mark |
+| `NestZoneCueRule` | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | Pure: fires once on entering the own nest zone, with hysteresis and cooldown |
+| `ColonyCuePresenter` | `Assets/Scripts/UI/Inventory/ColonyCuePresenter.cs` | Shows the nest cue through `HudMessage`; feeds `KinObserver` |
 | `AgeMilestonePresenter` | `Assets/Scripts/UI/Inventory/AgeMilestonePresenter.cs` | Shows the milestone text through `HudMessage` and a click sound |
 
 ## Body readings view
@@ -55,6 +60,22 @@ Tests: `BodyReasonsViewTests`, `AmbientCueTests`, `ControlHintsViewTests`, `Body
 - A milestone met while the display is busy is consumed and not shown later, so a message in progress is never cut.
 - `AgeMilestonePresenter` is ticked from `UIInventory.LateUpdate` once a second and shows `HudText.AgeMilestone` and `UISoundSystem.PlayClick`.
 - `UIInventory.OnBodyChanged` resets it; `ageMature`, `ageOld`, `ageNearLimit` and `ageMessageSeconds` are `[SerializeField]` on `UIInventory`.
+
+## Colony belonging and weathering
+
+- `BodyReading.ColonyId` is `ColonyState.PhenotypeId` of the body colony (`-1` for none or wild).
+- The `R` panel shows it as the row `Colony` (`BodyReasonsView.ColonyText`: two digits or `None`).
+- `BodyReading.NestDepth` is `ColonyState.NestDepth`: 1 at the nest centre, 0 at its radius; both reset when the status is not Ok.
+- `ColonyPhenotype` lives in `EntitySystem`: `EntityView` and `PlayerController` use it, and `UIInventory` depends on `EntitySystem`, not the reverse.
+- Eight muted pigments of similar luminance, indexed by `(colonyId - 1)` modulo eight, stone for `-1`.
+- `Weather` lerps toward `AshSlate` along a smoothstep from `WeatherStart` (0.35) to `WeatherFull` (0.95).
+- `EntityView.Render` calls `CreatureTint.Apply`; the packed key (colony, one of `AgeSteps` age buckets) gates the `SetPropertyBlock` calls on `_Color` and `_BaseColor`.
+- The player body is tinted the same way by `PlayerController.UpdateBodyTint` (`PlayerController.Tint.cs`), on the server only, since colony and age are not replicated.
+- The label tag is `C` plus `ColonyPhenotype.Code`; `LabelKey.Kin` is folded into the key; kin gets the pigment hex, everyone else neutral ink.
+- `ColonyCuePresenter` publishes `KinObserver.ColonyId` every 0.25 s while the status is Ok; `UIInventory` clears it on destroy.
+- `NestZoneCueRule.Evaluate` fires once on entering above `EnterThreshold`; leaving below `ExitThreshold` starts `ReenterCooldownSeconds`.
+- The first reading, a colony change and `Reset` (new body) never fire; an entry met while the display is busy is consumed.
+- Settings are `nestCue` and `nestCueSeconds` on `UIInventory`.
 
 ## Invariants
 

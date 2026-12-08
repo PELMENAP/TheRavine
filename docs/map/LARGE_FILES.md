@@ -22,11 +22,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 672 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 637 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 589 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 597 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 581 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 556 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 552 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
@@ -804,44 +804,44 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 17–588 class UIInventory
-  - 55 FindItem
-  - 75 HasItem
-  - 78 SetUp
-  - 138 OnPlayerRegistered
-  - 149 OnPlayerUnregistered
-  - 155 UnbindPlayer
-  - 184 AddUniqueSlot
-  - 189 LoadInventoryDataAsync
-  - 248 GrantDevBlocks
-  - 263 TryGetActiveCell
-  - 276 HasPlaceableInActiveCell
-  - 279 GetActivePlaceableInfo
-  - 321 PlaceObjectEvent
-  - 345 OnOwnerDamaged
-  - 347 OnBodyChanged
-  - 353 PlayEditSound
-  - 365 OnPlaceResult
-  - 386 TryReserveObjects
-  - 398 ReleaseObjects
-  - 404 ItemIdOf
-  - 406 OnDepositResult
-  - 414 CanUse
-  - 416 TryUse
-  - 419 TryResolveEdible
-  - 426 OnEatResult
-  - 435 OnBlueprintResult
-  - 450 OnInventoryStateChanged
-  - 458 LateUpdate
-  - 469 PickUpEvent
-  - 489 OnPickUpResult
-  - 515 TryFindSlotRect
-  - 533 SaveInventory
-  - 549 TryGrant
-  - 556 DrainAll
-  - 564 BreakUp
-  - 61–65 struct PendingPickUp
-  - 67–73 struct PendingPlace
+- 17–596 class UIInventory
+  - 58 FindItem
+  - 78 HasItem
+  - 81 SetUp
+  - 142 OnPlayerRegistered
+  - 153 OnPlayerUnregistered
+  - 159 UnbindPlayer
+  - 188 AddUniqueSlot
+  - 193 LoadInventoryDataAsync
+  - 252 GrantDevBlocks
+  - 267 TryGetActiveCell
+  - 280 HasPlaceableInActiveCell
+  - 283 GetActivePlaceableInfo
+  - 325 PlaceObjectEvent
+  - 349 OnOwnerDamaged
+  - 351 OnBodyChanged
+  - 358 PlayEditSound
+  - 370 OnPlaceResult
+  - 391 TryReserveObjects
+  - 403 ReleaseObjects
+  - 409 ItemIdOf
+  - 411 OnDepositResult
+  - 419 CanUse
+  - 421 TryUse
+  - 424 TryResolveEdible
+  - 431 OnEatResult
+  - 440 OnBlueprintResult
+  - 455 OnInventoryStateChanged
+  - 463 LateUpdate
+  - 475 PickUpEvent
+  - 495 OnPickUpResult
+  - 521 TryFindSlotRect
+  - 539 SaveInventory
+  - 555 TryGrant
+  - 562 DrainAll
+  - 570 BreakUp
+  - 64–68 struct PendingPickUp
+  - 70–76 struct PendingPlace
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 
@@ -933,6 +933,51 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 559 AtlasHandle
     - 560 Dispose
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 11–555 class PlayerEntity
+  - 44 PlayerEntity
+  - 49 AddComponentsToEntity
+  - 65 AddCreatureComponents
+  - 105 AddWorldComponents
+  - 110 Init
+  - 115 SetUp
+  - 120 UpdateEntityCycle
+  - 134 TickMetabolism
+  - 209 ResolveSimulation
+  - 215 StepColony
+  - 230 StepStress
+  - 242 RefreshSkillEffects
+  - 255 AwardSkillXp
+  - 257 CaptureSkills
+  - 267 CaptureProfileSkills
+  - 275 RestoreProfileSkills
+  - 290 CaptureProfileBody
+  - 292 RestoreProfileBody
+  - 307 TryCourt
+  - 326 TryRead
+  - 373 ReportBirth
+  - 378 AdoptGenes
+  - 396 ApplySuccession
+  - 437 BurnDamage
+  - 447 WindDamage
+  - 463 LightningDamage
+  - 475 OnDied
+  - 486 Teleport
+  - 493 RequestEat
+  - 495 TryEat
+  - 508 RequestPlace
+  - 509 RequestPickUp
+  - 510 RequestCraft
+  - 511 RequestInventoryLayout
+  - 512 IsInventoryLayoutAcknowledged
+  - 514 RestoreProfileVitals
+  - 522 ApplyServerVitals
+  - 530 SetBehaviourIdle
+  - 537 SetBehaviourDialog
+  - 544 SetBehaviourSit
+  - 551 DeepClean
+
 ## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
 
 - 7–556 class PlayerSkillGraphTests
@@ -970,51 +1015,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 541–555 class Holder
     - 545 Holder
     - 550 Dispose
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
-
-- 11–551 class PlayerEntity
-  - 44 PlayerEntity
-  - 49 AddComponentsToEntity
-  - 65 AddCreatureComponents
-  - 105 AddWorldComponents
-  - 110 Init
-  - 115 SetUp
-  - 120 UpdateEntityCycle
-  - 134 TickMetabolism
-  - 209 ResolveSimulation
-  - 215 StepColony
-  - 230 StepStress
-  - 242 RefreshSkillEffects
-  - 255 AwardSkillXp
-  - 257 CaptureSkills
-  - 267 CaptureProfileSkills
-  - 275 RestoreProfileSkills
-  - 290 CaptureProfileBody
-  - 292 RestoreProfileBody
-  - 307 TryCourt
-  - 326 TryRead
-  - 369 ReportBirth
-  - 374 AdoptGenes
-  - 392 ApplySuccession
-  - 433 BurnDamage
-  - 443 WindDamage
-  - 459 LightningDamage
-  - 471 OnDied
-  - 482 Teleport
-  - 489 RequestEat
-  - 491 TryEat
-  - 504 RequestPlace
-  - 505 RequestPickUp
-  - 506 RequestCraft
-  - 507 RequestInventoryLayout
-  - 508 IsInventoryLayoutAcknowledged
-  - 510 RestoreProfileVitals
-  - 518 ApplyServerVitals
-  - 526 SetBehaviourIdle
-  - 533 SetBehaviourDialog
-  - 540 SetBehaviourSit
-  - 547 DeepClean
 
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 
