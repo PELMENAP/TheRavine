@@ -86,7 +86,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 - `InfoManager` keys `DataItems` by id; an asset missing from `DataItems` cannot be loaded from a save.
 - Recipe indices are part of the client / server contract: reordering `CraftModel.Shared` breaks remote crafting.
 - Lore files are untrusted input: validated on import and again on load, rendered with `<>{}` removed (`docs/SECURITY.md` sections 7 and 11).
-- UI is not a hot path; clarity over speed (`docs/OPTIMIZATION.md` section 17).
+- UI is not a hot path; clarity over speed (`docs/OPTIMIZATION.md` section 9).
 
 ## Hot paths
 

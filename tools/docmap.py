@@ -19,7 +19,7 @@ NESTED_INSTRUCTION_LINES = 30
 LINE_CHARS = 200
 CHECKED_DOCS = ["README.md", "CLAUDE.md", "AGENTS.md", "docs/PROMPT_TEMPLATE.md", "docs/UI_STYLE.md"]
 CHECKED_DIRS = ["docs/map"]
-SCRIPT_RELATIVE_DOCS = ["docs/OPTIMIZATION.md", "docs/SECURITY.md"]
+SCRIPT_RELATIVE_DOCS = ["docs/OPTIMIZATION.md", "docs/ALGORITHMS.md", "docs/SECURITY.md"]
 PATH_EXT = (".cs", ".md", ".hlsl", ".shader", ".compute", ".asmdef", ".asset", ".prefab", ".unity", ".py", ".yml", ".json", ".inputactions")
 
 TYPE_RX = re.compile(r"\b(class|struct|interface|enum|record)\s+([A-Za-z_]\w*)")
@@ -386,7 +386,7 @@ IDENT_RX = re.compile(r"^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*(\(\))?$")
 WORD_RX = re.compile(r"[A-Za-z_]\w*")
 IDENT_SOURCES = (".cs", ".hlsl", ".shader", ".compute", ".asmdef", ".inputactions")
 IDENT_DIRS = ["Assets/Scripts", "Assets/Tests", "Assets/Shaders"]
-IDENT_DOCS_SKIP = {INDEX_PATH, LARGE_PATH, "docs/OPTIMIZATION.md", "docs/SECURITY.md", "docs/PROMPT_TEMPLATE.md"}
+IDENT_DOCS_SKIP = {INDEX_PATH, LARGE_PATH, "docs/OPTIMIZATION.md", "docs/ALGORITHMS.md", "docs/SECURITY.md", "docs/PROMPT_TEMPLATE.md"}
 IDENT_ALLOW = {"main", "grep", "git", "mv", "python3", "gen", "check", "strict", "meta", "asmdef", "md", "cs", "ignore",
                "UPM", "CLAUDE", "AGENTS", "README", "TODO", "N", "K", "M"}
 

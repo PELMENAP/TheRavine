@@ -302,9 +302,7 @@ A vulnerability that affects other players (a remote client breaks equality or t
 8. For the interpreter: state per execution, shared budget across nested calls, depth limit, per-iteration count, budgeted built-ins, parser limits, bounded total time with cancellation (section 8).
 9. On failure: refuse, return the authoritative state, keep the world running (section 12).
 10. Add malicious-input tests for the boundary that changed and run the static checks (section 13).
-11. A gap found and not fixed goes to the chat report (DEFERRED); it is never committed.
-12. Write in the style of the surrounding code: no `#region`, no XML summaries, no comments.
-13. Priority order on conflict: performance → correctness → extensibility. Boundary checks are O(1) and count as correctness; they are never traded away, they are made cheap.
+11. Boundary checks are O(1) and count as correctness: they are never traded away for performance, they are made cheap.
 
 ---
 

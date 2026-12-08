@@ -3,7 +3,7 @@
 Root: `Assets/Scripts/EntitySystem/Job/`. Assembly: `EntitySystem`. Namespace: mostly `TheRavine.EntityControl`.
 Tests: `Assets/Tests/EditMode/SoaSwapBackTests.cs`, `Assets/Tests/EditMode/MimicLegJobTests.cs`.
 
-Job rules (attributes, allocators, batch sizes, one `Complete` per batch): `docs/OPTIMIZATION.md` section 15.
+Job rules (attributes, allocators, batch sizes, one `Complete` per batch): `docs/OPTIMIZATION.md` section 7.
 `BoidsBehaviour.cs` and `MotionSystem.cs` are over 500 lines: take the member's line from `docs/map/LARGE_FILES.md`.
 
 ## Entry points

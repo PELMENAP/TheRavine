@@ -46,7 +46,7 @@ Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
 - Spatial hashing
 - Native Collections
 - Reactive event system
-- Optimization principles and techniques: [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) (AI contributors: read it before changing hot paths)
+- Optimization contract for hot paths: [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) (AI contributors: read it before changing hot paths); general techniques: [docs/ALGORITHMS.md](docs/ALGORITHMS.md)
 
 ## Security
 - Server-authoritative world: clients send intent, not results
@@ -78,7 +78,8 @@ Own code is in `Assets/Scripts`; EditMode tests are in `Assets/Tests/EditMode` (
 | [AGENTS.md](AGENTS.md) | Rules for AI contributors, routing table, search rules; `CLAUDE.md` imports it |
 | [docs/map/README.md](docs/map/README.md) | Architecture maps, one per subsystem; generated code index |
 | [docs/map/HOT_PATHS.md](docs/map/HOT_PATHS.md) | Tick order and the code under the zero-allocation rule |
-| [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) | Optimization principles, catalog and procedure |
+| [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) | Hot-path contract: budgets, constraints, reuse table, SoA registry, jobs, procedure |
+| [docs/ALGORITHMS.md](docs/ALGORITHMS.md) | Algorithmic techniques and the symptom → technique catalog, read on demand |
 | [docs/SECURITY.md](docs/SECURITY.md) | Security principles, RPC registry, catalog and procedure |
 | [docs/simulation_log.md](docs/simulation_log.md) | Columns of the simulation log |
 | [docs/PROMPT_TEMPLATE.md](docs/PROMPT_TEMPLATE.md) | Template of a task prompt |

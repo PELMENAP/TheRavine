@@ -1,10 +1,9 @@
 # Hot paths
 
-Code listed here runs per agent per tick or per frame. The constraints of `docs/OPTIMIZATION.md` section 2 are mandatory for it:
-zero allocation, no LINQ, no closures, no `Transform` reads, `Unity.Mathematics`, no per-agent string work.
+Code listed here runs per agent per tick or per frame. The constraints of `docs/OPTIMIZATION.md` section 2 are mandatory for it.
 
 A file not listed here and not called from a method listed here is not hot. Menu, editor, loading, UI and debug views are never hot
-(`docs/OPTIMIZATION.md` section 17). When a change adds a method to a tick, add it here in the same commit.
+(`docs/OPTIMIZATION.md` section 9). When a change adds a method to a tick, add it here in the same commit.
 
 ## Agent tick
 
@@ -144,6 +143,5 @@ RPC handlers in `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs
 ## Guards
 
 - `AllocationAssert.Zero` in `Assets/Tests/EditMode/AllocationAssert.cs`; used by `BrainAllocationTests`.
-- `SoaSwapBackTests` covers every per-agent SoA system; the registry is `docs/OPTIMIZATION.md` section 14.
+- `SoaSwapBackTests` covers every per-agent SoA system; the registry is `docs/OPTIMIZATION.md` section 6.
 - Sound intake per frame: `WorldSoundDirector.Submit`, `Drain`, `UpdateClusters`, `SoundRequestQueue`, `SoundDedupe`, `SoundTopK`, `FootstepClusterField`; `SoundIntakeTests`.
-- New hot code gets an allocation test; a new SoA system gets a swap-back test.

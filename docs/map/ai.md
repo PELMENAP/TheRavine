@@ -11,7 +11,7 @@ Biosphere: `ChemistryTests`, `CellTests`.
 Sub-maps: `docs/map/ai-colony.md` (checkpoints, colonies), `docs/map/ai-skills-stress.md`, `docs/map/ai-experiments.md` (arms, logs, headless runs), `docs/map/codex.md`.
 Lineage and knowledge: `docs/map/lineage-knowledge.md`.
 Biosphere (flag `biosphereEnabled`): `docs/map/biosphere.md`. It adds seven `Cell*` flows and `StockCells` to `EnergyLedger`.
-Tick order and hot methods: `docs/map/HOT_PATHS.md`. Existing structures to reuse: `docs/OPTIMIZATION.md` section 13.
+Tick order and hot methods: `docs/map/HOT_PATHS.md`. Existing structures to reuse: `docs/OPTIMIZATION.md` section 5.
 Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/map/LARGE_FILES.md`.
 `SharedHierarchicalBrain` partial files in `Assets/Scripts/EntitySystem/AI/SharedAI/`:
 `SharedHierarchicalBrain.Decide.cs` (batch, `RunDecisions`), `.Learning.cs` (rewards, gradients, intrinsic), `.Snapshot.cs` (save, load, distance).
@@ -110,7 +110,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 
 The `Feeding` latch of `InstinctSystem` keeps the `Eat` reflex until the stomach reaches `SatedFill`.
 An urgent creature moves to the front of the batch only inside the same window.
-All are indexed by `EntityModel.ManagerIndex` and expose `RemoveSwapBack`. The registry is `docs/OPTIMIZATION.md` section 14.
+All are indexed by `EntityModel.ManagerIndex` and expose `RemoveSwapBack`. The registry is `docs/OPTIMIZATION.md` section 6.
 
 ## Speech (`Assets/Scripts/EntitySystem/AI/Speech/`)
 

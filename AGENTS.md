@@ -25,7 +25,7 @@ Read only what the task touches. The Philosophy and Project constraints sections
 - Search `Assets/Scripts` and `Assets/Tests` only. Third-party code: `Assets/Plugins`, `Assets/Packages`; do not read it.
 - Do not read `*.meta`, `Assets/Scripts/Core/NewInputSystem/GameInput.cs` (generated), `Assets/Scripts/ObjectSystem/Map/Tools/FastNoiseLite.cs` (vendored).
 - `docs/map/INDEX.md` gives each type's file and line and lists assembly references.
-- A file over 500 lines: take the member's line from `docs/map/LARGE_FILES.md` and read that range, not the file.
+- `docs/map/LARGE_FILES.md` outlines the members of files over 500 lines with their line numbers.
 
 ## Documentation
 - A change that moves, renames, adds or deletes a file or type named in `docs/map` updates that map in the same commit.
@@ -51,30 +51,30 @@ If a task item contradicts the philosophy, do not perform it: describe the confl
 - Priority: performance → correctness → extensibility.
 - Determinism is not required: RavineRandom, parallel reductions with floating-point order, FloatMode.Fast are allowed; do not propagate seeds.
 - Libraries: UniTask, R3 (reactive code only where it already exists; do not add new reactive code), LitMotion.
-- No #region, no XML summaries, no comments in code. Style must match the surrounding code.
-- Zero allocation on hot paths: agent tick, Decide/ForwardPass/Train, perception, Ribosome.Step, movement, instincts, colony blackboard. No LINQ, new[], ToArray(), List or closures in the tick.
-- Unity.Mathematics instead of Mathf in new hot-path code. NativeArray/NativeList: explicit Dispose and IsCreated checks.
-- Mass per-agent computations (instincts, boids, colony fields): SoA NativeArray indexed by ManagerIndex + Burst job; keep indices synchronised on swap-back removal.
+- Write code that reads like the surrounding code: match its comment density, naming and idioms. No `#region`.
+- Zero allocation per tick on hot paths (`docs/map/HOT_PATHS.md`); their rules are in `docs/OPTIMIZATION.md`.
 - New numeric constants of agent simulation — only in SimulationRules, never hard-coded. A field read on a hot path gets `[FrameField]`, then `python3 tools/rulesframe.py gen`.
 - Player tuning and UI constants — [SerializeField] next to existing fields; name such an exception in the report.
-- Simulation time — only SimulationClock. Time.time, Time.deltaTime, UniTask.Delay(ms) are forbidden in agent logic. Player input/physics may use Time.unscaledTime and Time.deltaTime if the file does.
+- Simulation time is only SimulationClock; Time.time, Time.deltaTime and UniTask.Delay are not used in agent logic.
+  Player input and physics may use Unity time where the file already does.
 - Do not create a PR unless asked. Do not multiply commits — only when meaningful; do not write the model identifier in commit messages.
 - Tests may be written and modified. Never delete, skip or weaken an existing test to make it pass; change one only with the behaviour it checks. State in the report whether tests were run.
-- If a change alters the size of network inputs or outputs: increment SharedBrainSnapshot.Version and state explicitly that saved brains are incompatible.
 - If a change touches network code: the server is the source of truth; validate client requests on the server.
 - If a change removes code: grep the name across Assets and the GUID from .meta across .prefab/.unity/.asset files first. Delete a script together with its .meta. Do not hand-edit asset YAML.
 
 ## Task procedure
-- Perform task items strictly in order; after each item, run the verification below.
-- If an item lacks the content of a file, request that specific file (path) and stop at that item without guessing its content. Perform the other items.
+- Perform the items in order. Each item is checked against its "Done when".
+- A file the task names but the repository does not have: say so in the report, do not guess its content, go on with the other items.
 
 ## Verification
-- Verify by reading. CI `unity-tests.yml` compiles and runs EditMode tests on `claude/**` pushes; the agent does not wait; the author tests locally. State that compilation was not checked locally.
-- Re-read your own diff: check for allocations on hot paths, comments, hard-coded simulation constants, and special paths for the player.
+- Unity does not run in the agent's environment. CI `unity-tests.yml` compiles and runs EditMode tests on `claude/**` pushes.
+- After the push, wait for that run when the session can; on a failure, fix it and push again, at most two rounds, then report the failure.
+  If the run cannot be awaited, state that compilation was not checked.
+- Before the push, re-read the whole diff once: allocations on hot paths, hard-coded simulation constants, special paths for the player.
 - Do not claim something is "verified" if the verification was not performed.
 
 ## Response format
 1. For each item: what was changed (files), what was verified, what was not verified.
 2. Expected effect of each item — one line.
 3. Push to the session's branch: `git push -u origin <branch>`. On a network error, retry with waits of 2, 4, 8, 16 seconds.
-4. DEFERRED: noticed but not part of the current item or stage — decisions that require the author, conflicts with the philosophy, side problems found. One line per element.
+4. DEFERRED, only when there is something to put there: decisions that require the author, conflicts with the philosophy, side problems found. One line per element.
