@@ -59,6 +59,7 @@ public class WindLoop
 {
     public AudioClip Clip;
     [Range(0f, 1f)] public float Volume = 0.6f;
+    [Range(0f, 1f)] public float CalmGain = 0.24f;
     [Min(0.1f)] public float FullSpeed = 10f;
     [Range(0f, 1f)] public float OnThreshold = 0.12f;
     [Range(0f, 1f)] public float OffThreshold = 0.06f;
@@ -85,10 +86,12 @@ public class AmbientLibrary : ScriptableObject
     [SerializeField] private WindLoop windLoop = new();
     [SerializeField] private FireLoop fireLoop = new();
     [SerializeField] private BirdCallSettings birdCalls = new();
+    [SerializeField] private ThunderSettings thunder = new();
 
     public WindLoop Wind => windLoop ??= new WindLoop();
     public FireLoop Fire => fireLoop ??= new FireLoop();
     public BirdCallSettings Birds => birdCalls;
+    public ThunderSettings Thunder => thunder;
     private Dictionary<AmbientType, AmbientConfig> configMap;
 
     private void OnEnable() => BuildLookup();

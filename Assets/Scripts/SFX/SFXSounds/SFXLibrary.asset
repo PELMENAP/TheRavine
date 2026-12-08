@@ -27,7 +27,7 @@ MonoBehaviour:
     <Critical>k__BackingField: 0
   - <Type>k__BackingField: 2
     <Clips>k__BackingField:
-    - {fileID: 8300000, guid: ef1daa22081f0bb42abecd297a105282, type: 3}
+    - {fileID: 8300000, guid: 193f0441033cf31449c3219520e89719, type: 3}
     <VolumeMin>k__BackingField: 0.585
     <VolumeMax>k__BackingField: 0.65
     <PitchMin>k__BackingField: 0.95
@@ -172,25 +172,25 @@ MonoBehaviour:
   - Cue: 2
     Surface: 0
     Clips:
-    - {fileID: 8300000, guid: ef1daa22081f0bb42abecd297a105282, type: 3}
-    Gain: 0.65
-    PitchMin: 0.89
-    PitchMax: 1.05
+    - {fileID: 8300000, guid: 193f0441033cf31449c3219520e89719, type: 3}
+    Gain: 0.7
+    PitchMin: 0.94
+    PitchMax: 1
     SizePitch: -0.13
     SizeGain: 0.14
-    SpeedPitch: 0.035
-    SpeedGain: 0.25
+    SpeedPitch: 0
+    SpeedGain: 0
   - Cue: 2
     Surface: 6
     Clips:
-    - {fileID: 8300000, guid: 6068516c8a09bc84d8a0678e6d7f7c3e, type: 3}
-    Gain: 0.55
-    PitchMin: 0.89
-    PitchMax: 1.04
+    - {fileID: 8300000, guid: ddabf1d8588413c4db2efca9a9208be5, type: 3}
+    Gain: 0.7
+    PitchMin: 0.94
+    PitchMax: 1
     SizePitch: -0.13
     SizeGain: 0.14
-    SpeedPitch: 0.035
-    SpeedGain: 0.25
+    SpeedPitch: 0
+    SpeedGain: 0
   - Cue: 3
     Surface: 0
     Clips:
@@ -224,6 +224,17 @@ MonoBehaviour:
     PitchMax: 0.98
     SizePitch: 0
     SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 2
+    Surface: 7
+    Clips:
+    - {fileID: 8300000, guid: ddabf1d8588413c4db2efca9a9208be5, type: 3}
+    Gain: 0.7
+    PitchMin: 0.94
+    PitchMax: 1
+    SizePitch: -0.13
+    SizeGain: 0.14
     SpeedPitch: 0
     SpeedGain: 0
   cueProfiles: []

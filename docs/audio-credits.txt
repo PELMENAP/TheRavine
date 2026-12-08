@@ -7,12 +7,12 @@ Assets/Audio/Environment/Ravine_Wind.ogg
 SketchMan3, Wind Whoosh Loop, derived from JaggedStone's Loopable Dungeon Ambience.
 https://opengameart.org/content/wind-whoosh-loop
 https://opengameart.org/node/29778
-The source Ogg is used as the wind loop.
+The source Ogg is peak-normalized with a broad low-mid lift for the wind loop.
 
 Assets/Audio/Environment/Bird_Call_01.wav through Bird_Call_05.wav
 isaiah658, Ambient Bird Sounds.
 https://opengameart.org/content/ambient-bird-sounds
-Five excerpts, downmixed to mono, high-passed, faded and peak-normalized.
+Five excerpts, downmixed to mono, high-passed, faded, compressed and peak-normalized.
 
 Assets/Audio/Environment/Campfire_Crackle.wav
 AntumDeluge, Fire Crackling.
@@ -22,12 +22,24 @@ The source fire-1.wav was crossfaded into a loop and peak-normalized.
 Assets/Audio/SFX/Foley/Fantozzi-Sand*.wav and Fantozzi-Stone*.wav
 Fantozzi, single steps compiled by qubodup.
 https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
-Six FLAC recordings, downmixed, high-passed and peak-normalized.
+Six FLAC recordings, downmixed, high-passed, lengthened and peak-normalized.
 
 Assets/Audio/SFX/Foley/footstep_*.ogg, impact*.ogg and Footstep_Cluster.wav
 Kenney, Impact Sounds.
 https://kenney.nl/assets/impact-sounds
 The cluster loop layers Kenney's grass footsteps, low-passed and peak-normalized.
+The individual footsteps are lengthened with a short filtered tail.
+
+Assets/Audio/SFX/Foley/Land_Soil.wav and Land_Built.wav
+Kenney, Impact Sounds.
+https://kenney.nl/assets/impact-sounds
+Low-passed, slowed derivatives of impactSoft_heavy_000.ogg and impactWood_medium_000.ogg.
+
+Assets/Audio/Environment/Thunder_Close.ogg and Thunder_Distant.ogg
+Fission9, Thunder, Close, CC0 1.0.
+https://freesound.org/people/Fission9/sounds/505113/
+Public listening copy served by https://www.panor.tech/sound/r/211/
+Trimmed, downmixed, faded and peak-normalized. Distant variant is low-passed and slowed.
 
 Assets/Audio/UI/*.ogg and Assets/Audio/SFX/Foley/Gather.wav
 Kenney, Interface Sounds.

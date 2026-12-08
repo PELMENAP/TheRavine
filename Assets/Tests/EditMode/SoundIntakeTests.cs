@@ -13,6 +13,14 @@ public class SoundIntakeTests
 
     private static AudioClip Clip() => AudioClip.Create("t", 64, 1, 8000, false);
 
+    [Test]
+    public void ThunderArrivesAfterTheFlashAndScalesWithDistance()
+    {
+        Assert.Greater(ThunderPlayback.DelayFor(0f), 0d);
+        Assert.AreEqual(1d, ThunderPlayback.DelayFor(343f), 0.001d);
+        Assert.AreEqual(3d, ThunderPlayback.DelayFor(1029f), 0.001d);
+    }
+
     private sealed class FakeEnvironment : IAmbientEnvironment
     {
         public float Wind;

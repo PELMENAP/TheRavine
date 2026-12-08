@@ -96,6 +96,7 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 6. `LightningDamageAt(p)` and `TryFindNearestStrike` read the ground strikes of the last step; the cause is `DeathCause.Lightning`.
 7. Agents: `EntityManager.ApplyLightning` once per weather step after `ApplyWildWind`: `ReportHazard` within `fireSenseRadius` of a strike, then `LightningDamageAt`.
 8. Players: `PlayerEntity.LightningDamage` in the metabolism next to `WindDamage`: the same function, the same `StepIndex`-seen pattern.
+9. `LightningView` publishes each consumed strike once. `EntityManager` forwards it to `AmbientSystem` for thunder delayed by distance to the listener.
 
 ## Weather rendering
 

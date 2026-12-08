@@ -380,6 +380,9 @@ public partial class EntityManager : MonoBehaviour
         }
     }
 
+    private static void OnLightningPresented(WeatherStrike strike)
+        => AmbientSystem.Instance?.QueueThunder((Vector3)strike.Position, strike.Strength, strike.Ground != 0);
+
     private void ApplyLightning()
     {
         WeatherEvent weather = _weather;
@@ -763,6 +766,7 @@ public partial class EntityManager : MonoBehaviour
             _fire = map.Events.Fire;
             _wind = map.Events.Wind;
             _weather = map.Events.Weather;
+            if (_weather != null) _weather.LightningPresented += OnLightningPresented;
         }
 
         ServiceLocator.Services.TryGet(out WindField ambientWind);
@@ -1480,6 +1484,7 @@ public partial class EntityManager : MonoBehaviour
         _nestViews.Clear();
         _fire = null;
         _wind = null;
+        if (_weather != null) _weather.LightningPresented -= OnLightningPresented;
         _weather = null;
         AmbientSystem.Instance?.SetEnvironment(null);
         _infection?.Dispose();

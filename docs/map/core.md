@@ -113,7 +113,10 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `PlayerController` binds the listener (`BindWorldAudio`), calls `NotifyAudioRelocated` on teleport and succession; `Bootstrap` calls `ReleaseWorld` on teardown.
 - `WorldAmbienceProbe` combines `WindField` and weather gusts and locates active fires. `EntityManager` binds it even on clients without local weather simulation.
 - `WorldContactAudio` submits player and agent contacts with built support or loaded soil compaction. `UIInventory` submits successful gather and place cues.
+- Owner contact audio uses `StrideCycle`: walked distance and a minimum step interval, then peak-to-contact height for the landing gain.
 - `BoidsBehaviour` samples finished bird positions on an audio interval. `AmbientSystem` plays one spatial call and reduces activity at night and in strong wind.
+- Bird calls use linear attenuation with a configurable near distance. A quiet wind bed stays active for the bound listener and rises with sampled gusts.
+- `ThunderPlayback` queues presented lightning on DSP time and uses protected ambience voices. It bypasses the routine world effect radius.
 - Imported cue and loop sources are listed in [audio credits](../audio-credits.txt).
 - Tests: `VoiceBudgetTests`, `SoundIntakeTests`. `AudioService` and `WorldSoundDirector` need a scene, so they are not EditMode-tested.
 - `Bootstrap` starts the randomized `Braaams` layer from `AmbientLibrary`.

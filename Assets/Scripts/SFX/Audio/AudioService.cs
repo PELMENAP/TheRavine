@@ -23,6 +23,8 @@ public struct AudioPlayConfig
     public float Score;
     public float MinDistance;
     public float MaxDistance;
+    public bool LinearRolloff;
+    public float StereoPan;
     public double ScheduledDsp;
     public float RawSalience;
     public float HearRadius;
@@ -357,6 +359,7 @@ public class AudioService : MonoBehaviour
         src.pitch = config.Pitch;
         src.loop = config.Loop;
         src.mute = false;
+        src.panStereo = config.StereoPan;
         src.priority = VoiceBudget.ToUnityPriority(score);
         src.transform.position = config.Position;
         src.spatialBlend = config.Is3D ? 1f : 0f;
@@ -364,7 +367,7 @@ public class AudioService : MonoBehaviour
         {
             float min = config.MinDistance > 0f ? config.MinDistance : channelConfig.MinDistance;
             float maxDistance = config.MaxDistance > 0f ? config.MaxDistance : channelConfig.MaxDistance;
-            src.rolloffMode = AudioRolloffMode.Logarithmic;
+            src.rolloffMode = config.LinearRolloff ? AudioRolloffMode.Linear : AudioRolloffMode.Logarithmic;
             src.minDistance = min > 0f ? min : 1f;
             src.maxDistance = maxDistance > 0f ? maxDistance : 50f;
         }
