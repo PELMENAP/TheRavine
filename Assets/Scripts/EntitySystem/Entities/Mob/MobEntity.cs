@@ -10,7 +10,7 @@ namespace TheRavine.EntityControl
         [SerializeField] private Animator animator;
         public MobEntity(EntityInfo entityInfo, RavineLogger logger)
         {
-            base.AddComponentToEntity(new MainComponent(entityInfo.name, entityInfo.Prefab.GetInstanceID(), 0));
+            base.AddComponentToEntity(new MainComponent(entityInfo.name, entityInfo.Prefab, 0));
             // moveController.SetInitialValues(this, logger);
         }
         public override void SetUp()

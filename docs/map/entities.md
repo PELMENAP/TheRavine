@@ -23,7 +23,7 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 
 | Component | File | Holds |
 |---|---|---|
-| `MainComponent` | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/MainComponent.cs` | name, prefab id, client id |
+| `MainComponent` | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/MainComponent.cs` | name, prefab reference, client id |
 | `TransformComponent` | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/TransformComponent.cs` | entity and model transforms |
 | `MovementComponent` | `Assets/Scripts/Model/BehavioursMap/Movement/MovementComponent.cs` | base speed, acceleration, deceleration, velocity |
 | `EnergyComponent` | `Assets/Scripts/Model/BehavioursMap/Energy/EnergyComponent.cs` | energy, max energy (reactive) |

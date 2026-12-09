@@ -22,7 +22,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 672 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 637 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 597 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 598 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 581 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
@@ -805,7 +805,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 17–596 class UIInventory
+- 17–597 class UIInventory
   - 58 FindItem
   - 78 HasItem
   - 81 SetUp
@@ -815,32 +815,32 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 188 AddUniqueSlot
   - 193 LoadInventoryDataAsync
   - 252 GrantDevBlocks
-  - 267 TryGetActiveCell
-  - 280 HasPlaceableInActiveCell
-  - 283 GetActivePlaceableInfo
-  - 325 PlaceObjectEvent
-  - 349 OnOwnerDamaged
-  - 351 OnBodyChanged
-  - 358 PlayEditSound
-  - 370 OnPlaceResult
-  - 391 TryReserveObjects
-  - 403 ReleaseObjects
-  - 409 ItemIdOf
-  - 411 OnDepositResult
-  - 419 CanUse
-  - 421 TryUse
-  - 424 TryResolveEdible
-  - 431 OnEatResult
-  - 440 OnBlueprintResult
-  - 455 OnInventoryStateChanged
-  - 463 LateUpdate
-  - 475 PickUpEvent
-  - 495 OnPickUpResult
-  - 521 TryFindSlotRect
-  - 539 SaveInventory
-  - 555 TryGrant
-  - 562 DrainAll
-  - 570 BreakUp
+  - 268 TryGetActiveCell
+  - 281 HasPlaceableInActiveCell
+  - 284 GetActivePlaceableInfo
+  - 326 PlaceObjectEvent
+  - 350 OnOwnerDamaged
+  - 352 OnBodyChanged
+  - 359 PlayEditSound
+  - 371 OnPlaceResult
+  - 392 TryReserveObjects
+  - 404 ReleaseObjects
+  - 410 ItemIdOf
+  - 412 OnDepositResult
+  - 420 CanUse
+  - 422 TryUse
+  - 425 TryResolveEdible
+  - 432 OnEatResult
+  - 441 OnBlueprintResult
+  - 456 OnInventoryStateChanged
+  - 464 LateUpdate
+  - 476 PickUpEvent
+  - 496 OnPickUpResult
+  - 522 TryFindSlotRect
+  - 540 SaveInventory
+  - 556 TryGrant
+  - 563 DrainAll
+  - 571 BreakUp
   - 64–68 struct PendingPickUp
   - 70–76 struct PendingPlace
 

@@ -37,12 +37,12 @@ namespace TheRavine.EntityControl
         [SerializeField, Min(8192)] private int snapshotBytesPerFrame = 16384;
         public int ProfileChallengeCapacity => profileChallengeCapacity;
         private RateBudget profileIssueBudget;
-        private Dictionary<int, EntityInfo> mobInfo;
-        public EntityInfo GetMobInfo(int id) => mobInfo[id];
-        public bool TryGetMobInfo(int id, out EntityInfo info)
+        private Dictionary<GameObject, EntityInfo> mobInfo;
+        public EntityInfo GetMobInfo(GameObject prefab) => mobInfo[prefab];
+        public bool TryGetMobInfo(GameObject prefab, out EntityInfo info)
         {
             info = null;
-            return mobInfo != null && mobInfo.TryGetValue(id, out info);
+            return prefab != null && mobInfo != null && mobInfo.TryGetValue(prefab, out info);
         }
         private RavineLogger logger;
         private System.IDisposable playersSubscription;
@@ -62,7 +62,7 @@ namespace TheRavine.EntityControl
             logger = ServiceLocator.GetService<RavineLogger>();
             logger.LogInfo("EntitySystem service is available now");
             global  = new List<AEntity>();
-            mobInfo = new Dictionary<int, EntityInfo>(4);
+            mobInfo = new Dictionary<GameObject, EntityInfo>(_mobInfo.Length);
             ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
             ServiceLocator.Players.PlayerUnregistered += OnPlayerUnregistered;
 
@@ -75,7 +75,7 @@ namespace TheRavine.EntityControl
                     logger.LogInfo("EntitySystem get all players list");
                 });
 
-            for (int i = 0; i < _mobInfo.Length; i++) mobInfo[_mobInfo[i].Prefab.GetInstanceID()] = _mobInfo[i];
+            for (int i = 0; i < _mobInfo.Length; i++) mobInfo[_mobInfo[i].Prefab] = _mobInfo[i];
 
             callback?.Invoke();
         }

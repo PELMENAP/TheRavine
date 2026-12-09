@@ -189,7 +189,7 @@ public class CasinoSlots : MonoBehaviour
     {
         gamble.SetActive(true);
         var value = 1f;
-        LMotion.Create(1f, 0f, 3f).Bind(x => value = x);
+        _ = LMotion.Create(1f, 0f, 3f).Bind(x => value = x);
         agree = false;
         disagree = false;
 
@@ -246,7 +246,7 @@ public class CasinoSlots : MonoBehaviour
         await UniTask.Delay(200, cancellationToken: _cts.Token);
 
         var value = 1f;
-        LMotion.Create(1f, 0f, 3f).Bind(x => value = x);
+        _ = LMotion.Create(1f, 0f, 3f).Bind(x => value = x);
         agree = false;
         disagree = false;
 

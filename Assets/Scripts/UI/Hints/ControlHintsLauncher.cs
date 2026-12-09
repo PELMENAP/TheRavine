@@ -33,7 +33,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
 
     public static void Ensure()
     {
-        if (FindFirstObjectByType<ControlHintsLauncher>() != null) return;
+        if (FindAnyObjectByType<ControlHintsLauncher>() != null) return;
 
         var root = new GameObject("ControlHintsLauncher");
         DontDestroyOnLoad(root);

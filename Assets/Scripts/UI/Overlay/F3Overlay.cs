@@ -33,7 +33,7 @@ namespace TheRavine.Overlay
 
         public static void Ensure()
         {
-            if (FindFirstObjectByType<F3Overlay>() != null) return;
+            if (FindAnyObjectByType<F3Overlay>() != null) return;
 
             var root = new GameObject("F3Overlay");
             DontDestroyOnLoad(root);
@@ -111,7 +111,7 @@ namespace TheRavine.Overlay
             else builder.Append("--");
 
             builder.Append('\n');
-            if (manager == null) manager = FindFirstObjectByType<EntityManager>();
+            if (manager == null) manager = FindAnyObjectByType<EntityManager>();
             if (manager == null) builder.Append("Agents --");
             else if (WorldAuthority.IsAuthority) builder.Append("Agents ").Append(manager.AgentCount);
             else builder.Append("Agents nearby ").Append(manager.PuppetCount);

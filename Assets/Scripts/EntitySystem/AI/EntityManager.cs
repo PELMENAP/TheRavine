@@ -504,9 +504,9 @@ public partial class EntityManager : MonoBehaviour
             _knowledge = new KnowledgeSystem(_capacity);
             ServiceLocator.Register(_knowledge);
         }
-        if (speechAudio && FindFirstObjectByType<SpeechAudioPlayer>() == null)
+        if (speechAudio && FindAnyObjectByType<SpeechAudioPlayer>() == null)
             gameObject.AddComponent<SpeechAudioPlayer>().Bind(_speech);
-        if (speechLabels && FindFirstObjectByType<SpeechLabelFeed>() == null)
+        if (speechLabels && FindAnyObjectByType<SpeechLabelFeed>() == null)
             gameObject.AddComponent<SpeechLabelFeed>().Bind(_speech);
         ServiceLocator.Register(_grid, disposeOnClear: false);
         ServiceLocator.Register(_players);

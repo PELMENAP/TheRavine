@@ -26,11 +26,7 @@ public class RavineLogger
     private long lastFlushTicks;
     private bool fileLimitReached;
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-    private readonly bool isDebugBuild = true;
-#else
-    private bool isDebugBuild = false;
-#endif
+    private readonly bool isDebugBuild = Debug.isDebugBuild;
     
     private const string ErrorPrefix = "[ERROR] ";
     private const string WarningPrefix = "[WARNING] ";

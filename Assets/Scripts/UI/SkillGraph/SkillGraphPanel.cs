@@ -56,7 +56,7 @@ public sealed class SkillGraphPanel : MonoBehaviour
 
     public static void ToggleLocal()
     {
-        var existing = FindFirstObjectByType<SkillGraphPanel>();
+        var existing = FindAnyObjectByType<SkillGraphPanel>();
         if (existing != null && existing.IsOpen)
         {
             existing.Close();
@@ -71,7 +71,7 @@ public sealed class SkillGraphPanel : MonoBehaviour
 
     public static SkillGraphPanel Obtain()
     {
-        var found = FindFirstObjectByType<SkillGraphPanel>();
+        var found = FindAnyObjectByType<SkillGraphPanel>();
         if (found != null) return found;
         var created = new GameObject("SkillGraphPanel");
         created.SetActive(false);

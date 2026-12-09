@@ -14,7 +14,7 @@ public class ServiceContainerTests
 
     private sealed class PlayerProbe : TheRavine.EntityControl.AEntity
     {
-        public PlayerProbe(ulong id) => AddComponentToEntity(new MainComponent("player", 0, id));
+        public PlayerProbe(ulong id) => AddComponentToEntity(new MainComponent("player", null, id));
         public override void Init() { }
         public override void SetUp() { }
         public override void UpdateEntityCycle() { }

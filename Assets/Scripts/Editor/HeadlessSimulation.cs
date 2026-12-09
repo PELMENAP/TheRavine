@@ -108,7 +108,7 @@ public static class HeadlessSimulation
         SessionState.SetString(FailureKey, string.Empty);
 
         EditorSceneManager.OpenScene(SessionState.GetString(SceneKey, ScenePath), OpenSceneMode.Single);
-        var manager = UnityEngine.Object.FindFirstObjectByType<EntityManager>(FindObjectsInactive.Include);
+        var manager = UnityEngine.Object.FindAnyObjectByType<EntityManager>(FindObjectsInactive.Include);
         if (manager == null) throw new InvalidOperationException("the scene has no EntityManager");
 
         string rulesPath = SessionState.GetString(RulesKey, string.Empty);

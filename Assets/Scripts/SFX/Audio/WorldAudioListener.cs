@@ -77,7 +77,11 @@ namespace TheRavine.SFX.Audio
 
         private void Suspend()
         {
+#if UNITY_6000_7_OR_NEWER
+            AudioListener[] all = Object.FindObjectsByType<AudioListener>();
+#else
             AudioListener[] all = Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None);
+#endif
             for (int i = 0; i < all.Length; i++)
             {
                 AudioListener other = all[i];

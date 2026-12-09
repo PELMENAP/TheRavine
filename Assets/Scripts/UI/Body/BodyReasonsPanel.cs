@@ -58,7 +58,7 @@ public sealed class BodyReasonsPanel : MonoBehaviour
 
     public static void ToggleLocal()
     {
-        var existing = FindFirstObjectByType<BodyReasonsPanel>();
+        var existing = FindAnyObjectByType<BodyReasonsPanel>();
         if (existing != null && existing.IsOpen)
         {
             existing.Close();
@@ -73,7 +73,7 @@ public sealed class BodyReasonsPanel : MonoBehaviour
 
     private static BodyReasonsPanel Obtain()
     {
-        var found = FindFirstObjectByType<BodyReasonsPanel>();
+        var found = FindAnyObjectByType<BodyReasonsPanel>();
         if (found != null) return found;
         var created = new GameObject("BodyReasonsPanel");
         created.SetActive(false);

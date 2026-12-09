@@ -82,15 +82,18 @@ namespace TheRavine.Base
                 new CodexCommand()
             );
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            CommandManager.Register(
-                new TeleportCommand(),
-                new SetValueCommand(),
-                new DebugCommand(),
-                new GiveCommand(),
-                new SpawnCommand(),
-                new ShowServiceLocatorCommand()
-            );
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
+            if (Debug.isDebugBuild)
+            {
+                CommandManager.Register(
+                    new TeleportCommand(),
+                    new SetValueCommand(),
+                    new DebugCommand(),
+                    new GiveCommand(),
+                    new SpawnCommand(),
+                    new ShowServiceLocatorCommand()
+                );
+            }
 #endif
 
             graphyManager.SetActive(false);

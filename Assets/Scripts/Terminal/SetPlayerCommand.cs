@@ -1,4 +1,4 @@
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -15,6 +15,7 @@ namespace TheRavine.Base
     {
         public static bool TryEnter(CommandContext context)
         {
+            if (!Debug.isDebugBuild) return false;
             if (!WorldAuthority.HasRemotePeers)
                 return true;
 

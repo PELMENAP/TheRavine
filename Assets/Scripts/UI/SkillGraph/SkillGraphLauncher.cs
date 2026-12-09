@@ -18,7 +18,7 @@ public sealed class SkillGraphLauncher : MonoBehaviour
 
     public static void Ensure()
     {
-        if (FindFirstObjectByType<SkillGraphLauncher>() != null) return;
+        if (FindAnyObjectByType<SkillGraphLauncher>() != null) return;
 
         var root = new GameObject("SkillGraphLauncher");
         DontDestroyOnLoad(root);

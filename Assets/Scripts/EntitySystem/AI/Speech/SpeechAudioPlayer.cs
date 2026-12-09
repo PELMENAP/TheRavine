@@ -248,7 +248,7 @@ public sealed class SpeechAudioPlayer : MonoBehaviour
             return true;
         }
 
-        if (_listener == null || !_listener.isActiveAndEnabled) _listener = FindFirstObjectByType<AudioListener>();
+        if (_listener == null || !_listener.isActiveAndEnabled) _listener = FindAnyObjectByType<AudioListener>();
         if (_listener != null)
         {
             position = _listener.transform.position;

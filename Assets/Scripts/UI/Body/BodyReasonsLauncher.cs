@@ -9,7 +9,7 @@ public sealed class BodyReasonsLauncher : MonoBehaviour
 
     public static void Ensure()
     {
-        if (FindFirstObjectByType<BodyReasonsLauncher>() != null) return;
+        if (FindAnyObjectByType<BodyReasonsLauncher>() != null) return;
 
         var root = new GameObject("BodyReasonsLauncher");
         DontDestroyOnLoad(root);

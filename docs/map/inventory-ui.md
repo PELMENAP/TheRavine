@@ -116,6 +116,6 @@ None.
 - `SolidBlockTool` creates the prefab, material, icon, `InventoryItemInfo` and `ObjectInfo` (`buildGrid`) by `SerializedObject`; sizes in `BuildScale` and `levelHeight` steps; a rerun changes nothing.
 - Sizes are in grid steps (cell = `MapGenerator.TerrainScale`, level = `levelHeight`): `Levels` = y, `additionalOccupiedCells` = the other x*z cells, box `collisionSteps` = size.
 - A cell is `MapGenerator.TerrainScale` = 2 world units and a block step equals it, so blocks on neighbouring cells touch.
-- `UIInventory.GrantDevBlocks` runs after the local inventory loads, only for the host or a single player, under `UNITY_EDITOR || DEVELOPMENT_BUILD`.
+- `UIInventory.GrantDevBlocks` runs after the local inventory loads for the host or a single player when `Debug.isDebugBuild` is true.
 - It tops up every block size to `devBlockCount` (active hotbar slot first, other hotbar slots, then bag) and never exceeds it; no `PlayerItemLedger` credit, remote owners are untouched.
 - Tests: `SolidBlockAssetTests`, `DevBlockGrantTests`, `SolidBlockPitTests`.

@@ -24,13 +24,13 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 ## Commands
 
 - Base: `HelpCommand`, `ClearCommand`, `PrintCommand` in `Assets/Scripts/Terminal/BaseCommands.cs`.
-- Debug, compiled only in the editor and development builds: `TeleportCommand`, `SetValueCommand` (`SetPlayerCommand.cs`), `DebugCommand`.
-- `GiveCommand` (`~give <itemId> [amount]`) and `SpawnCommand` (`~spawn <1..64>`): `Assets/Scripts/Terminal/DebugWorldCommands.cs`, same `#if`.
+- `TeleportCommand`, `SetValueCommand` (`SetPlayerCommand.cs`) and `DebugCommand` are registered when `Debug.isDebugBuild` is true.
+- `GiveCommand` (`~give <itemId> [amount]`) and `SpawnCommand` (`~spawn <1..64>`) share this gate in `Assets/Scripts/Terminal/DebugWorldCommands.cs`.
   `~give` adds through `IInventoryGrant` (the pick-up path of `UIInventory`), up to the stack limit.
   `~spawn` calls `ColonyPopulation.SpawnEntity` near the local player with default genes.
   Argument parsing is `DebugCommandArgs` (`Assets/Scripts/Core/Utilities/DebugCommandArgs.cs`, pure, tested).
 - `~tp i x y` takes the two map axes (world x and z) and relocates the body through `PlayerEntity.Teleport`; only the host can do it.
-- Debug commands call `DebugCommandGate.TryEnter`, which refuses while `WorldAuthority.HasRemotePeers`.
+- `DebugCommandGate.TryEnter` requires `Debug.isDebugBuild` and refuses while `WorldAuthority.HasRemotePeers`.
 - `RotateCommand`: `Assets/Scripts/Terminal/GeneratorCommands.cs`.
 - `SkillGraphCommand` (`~skills`, `~sk`): `Assets/Scripts/Terminal/SkillGraphCommand.cs`; toggles `SkillGraphPanel` for the local player; a normal command, not a debug one.
   Key `I` and a button do the same, see `docs/map/inventory-ui.md`.

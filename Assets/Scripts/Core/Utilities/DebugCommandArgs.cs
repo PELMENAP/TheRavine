@@ -1,4 +1,3 @@
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System.Globalization;
 
 namespace TheRavine.Base
@@ -74,4 +73,3 @@ namespace TheRavine.Base
         }
     }
 }
-#endif

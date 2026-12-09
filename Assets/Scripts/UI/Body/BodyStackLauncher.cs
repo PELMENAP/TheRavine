@@ -12,7 +12,7 @@ public sealed class BodyStackLauncher : MonoBehaviour
 
     public static void Ensure()
     {
-        if (FindFirstObjectByType<BodyStackLauncher>() != null) return;
+        if (FindAnyObjectByType<BodyStackLauncher>() != null) return;
 
         var root = new GameObject("BodyStackLauncher");
         DontDestroyOnLoad(root);

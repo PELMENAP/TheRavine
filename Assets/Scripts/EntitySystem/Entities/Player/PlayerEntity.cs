@@ -54,7 +54,7 @@ namespace TheRavine.EntityControl
             base.AddComponentToEntity(new EventBusComponent());
             base.AddComponentToEntity(new SkillComponent());
             AddCreatureComponents(entityInfo.EnergyInfo, aEntityModelView is Unity.Netcode.NetworkBehaviour network && network.IsServer && network.IsOwner);
-            base.AddComponentToEntity(new MainComponent(entityInfo.name, entityInfo.Prefab.GetInstanceID(), clientId));
+            base.AddComponentToEntity(new MainComponent(entityInfo.name, entityInfo.Prefab, clientId));
             base.AddComponentToEntity(new MovementComponent(entityInfo.MovementInfo));
             base.AddComponentToEntity(new AimComponent(entityInfo.AimStatsInfo));
             transformComponent = new TransformComponent(aEntityModelView.transform, aEntityModelView.transform);

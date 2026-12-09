@@ -31,7 +31,7 @@ namespace TheRavine.Inventory
         [SerializeField, Range(0f, 1f)] private float ageNearLimit = 0.90f;
         [SerializeField, Min(0.5f)] private float nestCueSeconds = 2f;
         [SerializeField] private NestZoneCueSettings nestCue = NestZoneCueSettings.Default;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
         [SerializeField, Min(0)] private int devBlockCount = 100;
 #endif
 
@@ -224,7 +224,7 @@ namespace TheRavine.Inventory
                     {
                         tester.SetDataFromSerializableList(playerData.ProfileInventory ?? state.inventory);
                     }
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
                     GrantDevBlocks();
 #endif
                 }
@@ -248,9 +248,10 @@ namespace TheRavine.Inventory
             }
         }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
         private void GrantDevBlocks()
         {
+            if (!Debug.isDebugBuild) return;
             int index = inventoryInputHandler.ActiveCellIndex - 1;
             InventorySlot preferred = index >= 0 && index < activeCells.Length && activeCells[index] != null ? activeCells[index].slot : null;
             for (int i = 0; i < DevBlockGrant.ItemIds.Length; i++)

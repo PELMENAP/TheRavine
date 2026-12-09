@@ -7,7 +7,11 @@ public class EnableAllSpriteShadows : EditorWindow
     [MenuItem("Tools/Enable All Sprite Cast Shadows")]
     public static void EnableShadows()
     {
+#if UNITY_6000_7_OR_NEWER
+        SpriteRenderer[] renderers = FindObjectsByType<SpriteRenderer>();
+#else
         SpriteRenderer[] renderers = FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None);
+#endif
 
         int count = 0;
         foreach (SpriteRenderer renderer in renderers)

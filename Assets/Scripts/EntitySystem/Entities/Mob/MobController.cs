@@ -246,7 +246,7 @@ namespace TheRavine.EntityControl
             var main = mobEntity.GetEntityComponent<MainComponent>();
             if (main != null
                 && ServiceLocator.Services.TryGet(out EntitySystem entities)
-                && entities.TryGetMobInfo(main.GetPrefabID(), out EntityInfo info))
+                && entities.TryGetMobInfo(main.Prefab, out EntityInfo info))
                 return new float3(info.BodyRadius, info.BodyHeight, info.GroundOffset);
 
             return new float3(SimulationRules.Frame.AgentBodyRadius, SimulationRules.Frame.AgentBodyHeight, 0f);
