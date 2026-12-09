@@ -100,7 +100,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL` | 2 | 20 |
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 2 | 145 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 180 |
-| `Assets/Scripts/SFX/AmbientSounds` | 9 | 726 |
+| `Assets/Scripts/SFX/AmbientSounds` | 9 | 727 |
 | `Assets/Scripts/SFX/Audio` | 19 | 2207 |
 | `Assets/Scripts/SFX/MusicSoudns` | 2 | 189 |
 | `Assets/Scripts/SFX/RadioSounds` | 1 | 87 |

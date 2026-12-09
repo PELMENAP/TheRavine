@@ -21,12 +21,13 @@ namespace TheRavine.SFX.AmbientSounds
         public void Evaluate(AmbientLibrary library, IAmbientEnvironment environment, bool hasListener, Vector3 listener)
         {
             WindLoop windLoop = library.Wind;
-            windBed.On = windLoop.Clip != null && hasListener;
-            windBed.Target = windBed.On ? 1f : 0f;
+            bool canPlayWind = windLoop.Clip != null && hasListener;
             float windValue = 0f;
-            if (windBed.On && environment != null && environment.TryReadWind(listener, out float speed))
+            if (canPlayWind && environment != null && environment.TryReadWind(listener, out float speed))
                 windValue = Mathf.Clamp01(speed / Mathf.Max(0.1f, windLoop.FullSpeed));
             wind.Evaluate(windValue, windLoop.OnThreshold, windLoop.OffThreshold);
+            windBed.On = canPlayWind && wind.On;
+            windBed.Target = windBed.On ? 1f : 0f;
 
             FireLoop fireLoop = library.Fire;
             float fireValue = 0f;
