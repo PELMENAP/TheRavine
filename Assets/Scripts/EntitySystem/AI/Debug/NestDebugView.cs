@@ -15,6 +15,7 @@ public sealed class NestDebugView : MonoBehaviour
     [SerializeField] private float groundOffset    = 0.5f;
     [SerializeField] private int   ringSegments    = 48;
     [SerializeField] private float ringWidth       = 0.4f;
+    [SerializeField, Min(0.1f)] private float relocationPulseSeconds = 2.5f;
     [SerializeField] private float fontSize        = 6f;
 
     [Header("Colony")]
@@ -78,6 +79,8 @@ public sealed class NestDebugView : MonoBehaviour
     private float  _ringRadius = -1f;
     private float  _groundY;
     private bool   _hasGround;
+    private Color  _ringColor;
+    private float  _relocationPulse;
 
     public ColonyState Colony => _colony;
 
@@ -104,7 +107,9 @@ public sealed class NestDebugView : MonoBehaviour
         isWild   = colony.IsWild;
         gameObject.name = isWild ? "Nest (wild)" : $"Nest C{colony.ColonyId}";
 
-        Color color = isWild ? WildColor : Palette[(colony.ColonyId - 1 & 0x7FFFFFFF) % Palette.Length];
+        _ringColor = isWild ? WildColor : Palette[(colony.ColonyId - 1 & 0x7FFFFFFF) % Palette.Length];
+        relocations = colony.Nest.Relocations;
+        _relocationPulse = 0f;
 
         if (label != null)
         {
@@ -123,8 +128,8 @@ public sealed class NestDebugView : MonoBehaviour
             ring.loop          = true;
             ring.startWidth    = ringWidth;
             ring.endWidth      = ringWidth;
-            ring.startColor    = color;
-            ring.endColor      = color;
+            ring.startColor    = _ringColor;
+            ring.endColor      = _ringColor;
             ring.positionCount = math.max(ringSegments, 8);
         }
 
@@ -134,6 +139,11 @@ public sealed class NestDebugView : MonoBehaviour
     private void Update()
     {
         if (_colony == null) return;
+        if (_relocationPulse > 0f)
+        {
+            _relocationPulse = Mathf.Max(0f, _relocationPulse - Time.deltaTime);
+            ApplyRelocationPulse(_relocationPulse / relocationPulseSeconds);
+        }
         float now = SimulationClock.Time;
         if (now < _nextRefresh) return;
         _nextRefresh = now + refreshInterval;
@@ -155,6 +165,7 @@ public sealed class NestDebugView : MonoBehaviour
         juveniles    = colony.JuvenileCount;
         leaderId     = colony.Leader != null ? colony.Leader.EntityId : -1;
         colonyPois   = colony.Pois.Count;
+        bool moved   = relocations != nest.Relocations;
         relocations  = nest.Relocations;
         reseeds      = st.Reseeds;
         quorumVotes  = colony.SiteVotesMax;
@@ -186,8 +197,25 @@ public sealed class NestDebugView : MonoBehaviour
 
         SampleMembers(colony);
         UpdateTransform(nest);
+        if (moved && ring != null)
+        {
+            _relocationPulse = relocationPulseSeconds;
+            ApplyRelocationPulse(1f);
+            AmbientSystem.Instance?.PlayNestRelocation(transform.position);
+        }
         if (showLabel) WriteLabel(r);
         else if (label != null && label.text.Length > 0) label.SetText(string.Empty);
+    }
+
+    private void ApplyRelocationPulse(float strength)
+    {
+        if (ring == null) return;
+        Color color = Color.Lerp(_ringColor, Color.white, strength * 0.8f);
+        ring.startColor = color;
+        ring.endColor = color;
+        float width = ringWidth * (1f + strength);
+        ring.startWidth = width;
+        ring.endWidth = width;
     }
 
     private void SampleMembers(ColonyState colony)

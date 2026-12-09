@@ -27,7 +27,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1283 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 13 | 4324 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 13 | 4352 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 3 | 966 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 26 | 3773 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1610 |
@@ -66,7 +66,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/GameSceneManagerSystem` | 3 | 524 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 274 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 356 |
-| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 4 | 383 |
+| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 4 | 381 |
 | `Assets/Scripts/GameSceneManagerSystem/States` | 5 | 159 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 73 |
 | `Assets/Scripts/Model/BehavioursMap` | 5 | 324 |
@@ -93,14 +93,14 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 7 | 1527 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 417 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 3 | 717 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 466 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 469 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 5 | 446 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 498 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo` | 4 | 339 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL` | 2 | 20 |
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 2 | 145 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 180 |
-| `Assets/Scripts/SFX/AmbientSounds` | 9 | 747 |
+| `Assets/Scripts/SFX/AmbientSounds` | 9 | 812 |
 | `Assets/Scripts/SFX/Audio` | 19 | 2260 |
 | `Assets/Scripts/SFX/MusicSoudns` | 2 | 189 |
 | `Assets/Scripts/SFX/RadioSounds` | 1 | 87 |
@@ -122,7 +122,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 145 | 28834 |
+| `Assets/Tests/EditMode` | 145 | 28865 |
 
 ## Assemblies
 
@@ -535,7 +535,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | SplashEvent | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 5 |
 | StatementNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 55 |
 | StrideEvent | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/StrideCycle.cs` | 5 |
-| StringBuilderNumeric | class | `Assets/Scripts/EntitySystem/AI/Debug/NestDebugView.cs` | 305 |
+| StringBuilderNumeric | class | `Assets/Scripts/EntitySystem/AI/Debug/NestDebugView.cs` | 333 |
 | SubmitResult | enum | `Assets/Scripts/SFX/Audio/SoundRequestQueue.cs` | 3 |
 | SurveyInput | struct | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | 8 |
 | SurveyJob | struct | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | 47 |

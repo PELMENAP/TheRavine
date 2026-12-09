@@ -12,7 +12,7 @@ The source Ogg is peak-normalized with a broad low-mid lift for the wind loop.
 Assets/Audio/Environment/Bird_Call_01.wav through Bird_Call_05.wav
 isaiah658, Ambient Bird Sounds.
 https://opengameart.org/content/ambient-bird-sounds
-Five excerpts, downmixed to mono, high-passed, faded, compressed and peak-normalized.
+Five phrases with their natural gaps, downmixed to mono, high-passed, faded and peak-normalized.
 
 Assets/Audio/Environment/Campfire_Crackle.wav
 AntumDeluge, Fire Crackling.
@@ -40,6 +40,11 @@ Fission9, Thunder, Close, CC0 1.0.
 https://freesound.org/people/Fission9/sounds/505113/
 Public listening copy served by https://www.panor.tech/sound/r/211/
 Trimmed, downmixed, faded and peak-normalized. Distant variant is low-passed and slowed.
+
+Assets/Audio/Environment/Thunder_Crack.wav
+foad, Thunderstorm lightning strike, CC0 1.0.
+https://freesound.org/people/foad/sounds/243614/
+The public high-quality preview was trimmed around the close strike, downmixed and faded.
 
 Assets/Audio/UI/*.ogg and Assets/Audio/SFX/Foley/Gather.wav
 Kenney, Interface Sounds.

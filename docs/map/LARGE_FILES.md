@@ -33,6 +33,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
+| `Assets/Tests/EditMode/SoundIntakeTests.cs` | 504 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
@@ -1193,6 +1194,48 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 426 AccumulateCopy
   - 453 AccumulateAndClear
   - 487 ClearGrad
+
+## `Assets/Tests/EditMode/SoundIntakeTests.cs`
+
+- 7–504 class SoundIntakeTests
+  - 9 Step
+  - 14 Clip
+  - 16 ThunderArrivesAfterTheFlashAndScalesWithDistance
+  - 24 AdjacentChunkUsesTheCrackForGroundStrikes
+  - 37 ThunderFadesToSilenceWithDistance
+  - 46 RipplesFadeGraduallyAsTheirSourceSinksBelowTheSurface
+  - 80 FootstepBurstLeavesCapacityForProtectedRequests
+  - 94 OrdinaryOverflowKeepsTheOldestAndReportsFull
+  - 107 CriticalOverflowKeepsTheNewest
+  - 122 ClearDropsPendingRequestsOfBothRings
+  - 135 SubmitAndDequeueDoNotAllocateOnceWarm
+  - 149 NeighbouringCellsWithTheSameZAreIndependent
+  - 161 NegativeCellsKeepTheirOwnIdentity
+  - 174 FamilyAndLevelSeparateTheIdentity
+  - 185 CollidingIdentitiesNeverAliasEachOther
+  - 198 CooldownExpiresAndADroppedRequestLeavesNoCooldown
+  - 211 DedupeChecksAndMarksDoNotAllocate
+  - 224 TopKStaysBoundedAndSortedAndReturnsLosers
+  - 244 TopKFindsIdentityAndRemovesIt
+  - 260 TopKOfferDoesNotAllocate
+  - 273 MissingSurfaceFallsBackToTheUnknownEntry
+  - 287 EntriesWithoutClipsAreSkippedSoTheFallbackStillWorks
+  - 297 ProfileOverrideReplacesTheDefaultForItsCue
+  - 307 NeutralModulationLeavesPitchAndVolumeUnchanged
+  - 317 BodyParametersMoveThePitchOnlyWhenTheEntryAsksForIt
+  - 328 OpposedCrowdsFillDifferentBucketsWithDifferentCentroids
+  - 352 ClusterLevelRespectsTheCeilingAndDecaysToSilence
+  - 368 ClusterBucketRefusesHitsBeyondItsBound
+  - 379 ClusterAddAndAdvanceDoNotAllocate
+  - 391 AmbienceGateKeepsItsStateBetweenTheTwoThresholds
+  - 407 AmbienceGateSmoothsUpAndFinishesAtZero
+  - 422 AmbienceWithoutClipsStaysSilentEvenInAStrongWind
+  - 441 AmbienceFollowsTheEnvironmentAndNeedsAListener
+  - 474 LowlandWindOnlyAudibleDuringGusts
+  - 55–78 class FakeEnvironment
+    - 63 TryReadWind
+    - 70 WaterDepth
+    - 72 TryReadFire
 
 ## `Assets/Tests/EditMode/WorldCommandBufferTests.cs`
 

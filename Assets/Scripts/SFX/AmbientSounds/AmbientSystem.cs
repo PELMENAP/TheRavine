@@ -25,7 +25,9 @@ public class AmbientSystem : MonoBehaviour
     private float parameterTimer;
     private readonly System.Random birdRandom = new();
     private AudioHandle birdVoice;
+    private AudioHandle nestRelocationVoice;
     private double nextBirdCall;
+    private double nextNestRelocation;
     private int lastBirdClip = -1;
     private int listenerEpoch;
     private float submersion;
@@ -75,18 +77,44 @@ public class AmbientSystem : MonoBehaviour
             parameterTimer = 0f;
         }
         parametric.Advance(dt, library, audioService);
-        if (director != null && director.HasListener)
-            thunder.Update(audioService, director.ListenerPosition);
+        if (hasListener)
+            thunder.Update(audioService, library.Thunder, position);
     }
 
-    public void QueueThunder(Vector3 position, float strength, bool grounded)
+    public void QueueThunder(Vector3 position, float strength, bool grounded, int chunkSize)
     {
         var director = WorldSoundDirector.Instance;
         if (library != null && director != null && director.HasListener)
         {
             SynchronizeListener(director);
-            thunder.Enqueue(library.Thunder, position, director.ListenerPosition, strength, grounded);
+            thunder.Enqueue(library.Thunder, position, director.ListenerPosition, strength, grounded, chunkSize);
         }
+    }
+
+    public void PlayNestRelocation(Vector3 position)
+    {
+        var director = WorldSoundDirector.Instance;
+        if (audioService == null || AudioListener.pause || library == null || library.NestRelocationSting == null ||
+            director == null || !director.HasListener) return;
+
+        SynchronizeListener(director);
+        float radius = library.NestRelocationRadius;
+        double now = Time.unscaledTimeAsDouble;
+        if (now < nextNestRelocation || nestRelocationVoice.IsValid ||
+            (position - director.ListenerPosition).sqrMagnitude >= radius * radius) return;
+
+        var config = AudioPlayConfig.Default(library.NestRelocationSting);
+        config.Is3D = true;
+        config.Position = position;
+        config.Volume = library.NestRelocationVolume;
+        config.MinDistance = radius * 0.25f;
+        config.MaxDistance = radius;
+        config.LinearRolloff = true;
+        config.Category = VoiceCategory.Ambience;
+        config.Protection = VoiceProtection.Protected;
+        config.Score = 0.48f;
+        nestRelocationVoice = audioService.Play(AudioChannel.SFX, config);
+        if (nestRelocationVoice.IsValid) nextNestRelocation = now + library.NestRelocationCooldown;
     }
 
     private void SynchronizeListener(WorldSoundDirector director)
@@ -141,16 +169,24 @@ public class AmbientSystem : MonoBehaviour
         config.Volume = birds.Volume;
         config.Pitch = Mathf.Lerp(0.95f, 1.05f, (float)birdRandom.NextDouble());
         config.Category = VoiceCategory.Ambience;
+        config.Protection = VoiceProtection.Protected;
         config.Score = 0.2f;
         birdVoice = audioService.Play(AudioChannel.SFX, config);
-        if (birdVoice.IsValid) lastBirdClip = index;
+        if (birdVoice.IsValid)
+        {
+            lastBirdClip = index;
+            nextBirdCall += clip.length / config.Pitch;
+        }
     }
 
     private void ResetEnvironmentAudio()
     {
         audioService?.Stop(birdVoice);
+        audioService?.Stop(nestRelocationVoice);
         birdVoice = default;
+        nestRelocationVoice = default;
         nextBirdCall = 0d;
+        nextNestRelocation = 0d;
         parameterTimer = parameterInterval;
         submersion = 0f;
         audioService?.SetSubmersion(0f);

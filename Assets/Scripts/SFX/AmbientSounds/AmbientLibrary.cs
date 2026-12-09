@@ -87,11 +87,19 @@ public class AmbientLibrary : ScriptableObject
     [SerializeField] private FireLoop fireLoop = new();
     [SerializeField] private BirdCallSettings birdCalls = new();
     [SerializeField] private ThunderSettings thunder = new();
+    [SerializeField] private AudioClip nestRelocationSting;
+    [SerializeField, Range(0f, 1f)] private float nestRelocationVolume = 0.18f;
+    [SerializeField, Min(2f)] private float nestRelocationRadius = 85f;
+    [SerializeField, Min(0f)] private float nestRelocationCooldown = 35f;
 
     public WindLoop Wind => windLoop ??= new WindLoop();
     public FireLoop Fire => fireLoop ??= new FireLoop();
     public BirdCallSettings Birds => birdCalls;
     public ThunderSettings Thunder => thunder;
+    public AudioClip NestRelocationSting => nestRelocationSting;
+    public float NestRelocationVolume => nestRelocationVolume;
+    public float NestRelocationRadius => nestRelocationRadius;
+    public float NestRelocationCooldown => nestRelocationCooldown;
     private Dictionary<AmbientType, AmbientConfig> configMap;
 
     private void OnEnable() => BuildLookup();

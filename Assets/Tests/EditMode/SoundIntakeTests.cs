@@ -21,6 +21,37 @@ public class SoundIntakeTests
         Assert.AreEqual(3d, ThunderPlayback.DelayFor(1029f), 0.001d);
     }
 
+    [Test]
+    public void AdjacentChunkUsesTheCrackForGroundStrikes()
+    {
+        var listener = new Vector3(-127f, 0f, -127f);
+        var adjacent = new Vector3(120f, 0f, 120f);
+        var farther = new Vector3(130f, 0f, 120f);
+        Assert.IsTrue(ThunderPlayback.IsCloseStrike(adjacent, listener, 165f, true, 128));
+        Assert.IsFalse(ThunderPlayback.IsCloseStrike(adjacent, listener, 165f, false, 128));
+        Assert.IsFalse(ThunderPlayback.IsCloseStrike(farther, listener, 165f, true, 128));
+        Assert.IsTrue(ThunderPlayback.IsCloseStrike(new Vector3(0f, 0f, 126f),
+            new Vector3(0f, 0f, 259f), 165f, true, 128));
+    }
+
+    [Test]
+    public void ThunderFadesToSilenceWithDistance()
+    {
+        Assert.AreEqual(1f, ThunderPlayback.DistanceGain(0f, 1000f));
+        Assert.AreEqual(0.25f, ThunderPlayback.DistanceGain(500f, 1000f));
+        Assert.AreEqual(0f, ThunderPlayback.DistanceGain(1000f, 1000f));
+        Assert.AreEqual(0f, ThunderPlayback.DistanceGain(1400f, 1000f));
+    }
+
+    [Test]
+    public void RipplesFadeGraduallyAsTheirSourceSinksBelowTheSurface()
+    {
+        Assert.AreEqual(1f, RippleTrigger.DepthGain(0f, 8f));
+        Assert.Greater(RippleTrigger.DepthGain(3f, 8f), 0f);
+        Assert.Greater(RippleTrigger.DepthGain(3f, 8f), RippleTrigger.DepthGain(6f, 8f));
+        Assert.AreEqual(0f, RippleTrigger.DepthGain(8f, 8f));
+    }
+
     private sealed class FakeEnvironment : IAmbientEnvironment
     {
         public float Wind;

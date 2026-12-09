@@ -382,7 +382,7 @@ public partial class EntityManager : MonoBehaviour
     }
 
     private static void OnLightningPresented(WeatherStrike strike)
-        => AmbientSystem.Instance?.QueueThunder((Vector3)strike.Position, strike.Strength, strike.Ground != 0);
+        => AmbientSystem.Instance?.QueueThunder((Vector3)strike.Position, strike.Strength, strike.Ground != 0, MapGenerator.chunkSize);
 
     private void ApplyLightning()
     {

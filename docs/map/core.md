@@ -118,11 +118,11 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `WorldContactAudio` submits player and agent contacts with built support or loaded soil compaction. `UIInventory` submits successful gather and place cues.
 - Owner contact audio uses `StrideCycle`: walked distance and a minimum step interval, then peak-to-contact height for the landing gain.
 - `BoidsBehaviour` samples finished bird positions on an audio interval. `AmbientSystem` plays one spatial call and reduces activity at night and in strong wind.
-- Bird calls use linear attenuation with a configurable near distance. A quiet wind bed stays active for the bound listener and rises with sampled gusts.
-- `ThunderPlayback` queues presented lightning on DSP time and uses protected ambience voices. It bypasses the routine world effect radius.
+- Bird calls use protected voices and linear attenuation. The next interval includes the duration of the entire call.
+- `ThunderPlayback` queues presented lightning on DSP time, selects a crack for near strikes, and attenuates the sound at arrival using listener distance.
 - Imported cue and loop sources are listed in [audio credits](../audio-credits.txt).
 - Tests: `VoiceBudgetTests`, `SoundIntakeTests`. `AudioService` and `WorldSoundDirector` need a scene, so they are not EditMode-tested.
-- `Bootstrap` starts the randomized `Braaams` layer from `AmbientLibrary`.
+- `NestDebugView` brightens the relocated nest's ring and plays the spatial sting from `AmbientLibrary` when the listener is in range.
 - Agent speech synthesis is not here: `docs/map/ai.md`, section Speech.
 
 ## Utilities
