@@ -69,6 +69,44 @@ public class ChunkStoreTests
     }
 
     [Test]
+    public void RestoredLegacyFoodKeepsItsCellAndReceivesPickupAmount()
+    {
+        long key = Position2Int.Pack(0, 0);
+        const int terrain = 65;
+        int primary = MapGenerator.BuildAnchorOf(terrain);
+        var old = new ObjectInstInfo(new Vector3(2f, 19f, 2f), 1, 0);
+        Assert.IsTrue(_source.TryAddObject(primary, in old));
+        Assert.IsTrue(_store.TrySave(key, _source));
+
+        var info = ScriptableObject.CreateInstance<ObjectInfo>();
+        var item = ScriptableObject.CreateInstance<InventoryItemInfo>();
+        var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
+        try
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            info.EditorAssignId(1);
+            typeof(ObjectInfo).GetField("defaultAmount", flags).SetValue(info, (ushort)1);
+            typeof(ObjectInfo).GetField("isFood", flags).SetValue(info, true);
+            typeof(ObjectInfo).GetField("inventoryItemInfo", flags).SetValue(info, item);
+            typeof(ObjectInfo).GetField("behaviourType", flags).SetValue(info, BehaviourType.NAL);
+            catalog.objectInfos.Add(info);
+            catalog.Rebuild();
+
+            _restored.HeightRaw[terrain] = 12f;
+            Assert.IsTrue(_store.TryRestore(key, _restored, catalog: catalog, alignNaturalObjects: true));
+            Assert.IsTrue(_restored.TryGetObject(primary, out ObjectInstInfo restored));
+            Assert.AreEqual(1, restored.Amount);
+            Assert.AreEqual(new Vector3(2f, 12f, 2f), restored.Position);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(catalog);
+            UnityEngine.Object.DestroyImmediate(item);
+            UnityEngine.Object.DestroyImmediate(info);
+        }
+    }
+
+    [Test]
     public void EcologyAndCorpsesRoundTrip()
     {
         long key = Position2Int.Pack(3, -2);

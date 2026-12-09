@@ -279,7 +279,7 @@ MonoBehaviour:
   migrationHungerWeight: 1
   migrationDangerWeight: 0.5
   migrateLegs: 3
-  migrateLegRadius: 20
+  migrateLegRadius: 32
   migrationMinPressure: 0.15
   casteSoldierThreshold: 0.2
   casteWorkerThreshold: 0.3
@@ -337,7 +337,7 @@ MonoBehaviour:
   workerDamageTakenMul: 1.3
   nonWorkerStoreEfficiency: 0.8
   scoutLevyAlphaMul: 0.7
-  scoutRangeMul: 1.5
+  scoutRangeMul: 2
   scoutPoiWeightMul: 2
   scoutCarryMul: 0.6
   nurseSpeedMul: 0.85
@@ -367,16 +367,16 @@ MonoBehaviour:
   quorumSize: 3
   quorumSites: 4
   quorumMergeRadius: 10
-  quorumWindow: 120
+  quorumWindow: 175
   quorumMaxDanger: 0.3
   quorumMinDistance: 20
-  quorumMaxDistance: 60
+  quorumMaxDistance: 115
   quorumSlopeLimit: 0.5
   quorumDepressionMul: 2
   quorumFoodNorm: 0.2
   quorumSlopeWeight: 1
   quorumHeightWeight: 1
-  quorumFoodWeight: 0.5
+  quorumFoodWeight: 1.65
   pressureTau: 60
   pressureFromDamage: 3
   pressureFromKill: 0.3
@@ -477,7 +477,7 @@ MonoBehaviour:
   scarcityForeignForageBias: 1.5
   scoutVoteWeight: 2
   scarcityChunkRadius: 1
-  quorumMigrateBias: 2
+  quorumMigrateBias: 3.2
   transplantSchedule: []
   transplantTrainGuests: 0
   extraCivilColonies: 0
@@ -597,7 +597,7 @@ MonoBehaviour:
   hungerRestDrop: 3
   dietPlantFloor: 0.7
   dietMeatFloor: 0.7
-  winterWiltTau: 120
+  winterWiltTau: 540
   unreachableFoodSeconds: 120
   terminalPenalty: -1
   interruptionReward: -0.1
@@ -882,8 +882,8 @@ MonoBehaviour:
   wanderGradientSamples: 6
   wanderGradientMin: 0.05
   levyAlpha: 1.2
-  levyMinStep: 10
-  levyMaxStep: 100
+  levyMinStep: 14
+  levyMaxStep: 125
   patrolLegs: 5
   fleeMaxLegs: 4
   tetherRadius: 8

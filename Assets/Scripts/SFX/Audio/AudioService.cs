@@ -52,6 +52,8 @@ public struct AudioPlayConfig
 public sealed class PooledAudio
 {
     public AudioSource Source;
+    internal AudioLowPassFilter LowPass;
+    internal AudioChorusFilter Chorus;
     public AudioChannel Channel;
     public VoiceCategory Category;
     public VoiceProtection Protection;
@@ -91,6 +93,10 @@ public class AudioService : MonoBehaviour
     [Header("Voice budget")]
     [SerializeField] private VoiceBudgetSettings budgetSettings = new();
 
+    [Header("Underwater SFX")]
+    [SerializeField, Range(100f, 5000f)] private float submergedCutoff = 750f;
+    [SerializeField, Range(0f, 1f)] private float submergedChorus = 0.18f;
+
     private readonly Stack<PooledAudio> pool = new(VoiceBudget.MaxSlots);
     private readonly PooledAudio[] bySlot = new PooledAudio[VoiceBudget.MaxSlots];
     private readonly Action<int>[] clientBySlot = new Action<int>[VoiceBudget.MaxSlots];
@@ -106,6 +112,7 @@ public class AudioService : MonoBehaviour
     private int nextGroup;
     private int rejected;
     private int displaced;
+    private float submersion;
 
     public Observable<(AudioChannel channel, AudioClip clip)> OnSoundPlayed => onSoundPlayed;
     public VoiceBudget Budget => budget;
@@ -221,7 +228,16 @@ public class AudioService : MonoBehaviour
 
         var src = go.AddComponent<AudioSource>();
         src.playOnAwake = false;
-        return new PooledAudio { Source = src };
+        var lowPass = go.AddComponent<AudioLowPassFilter>();
+        lowPass.enabled = false;
+        var chorus = go.AddComponent<AudioChorusFilter>();
+        chorus.enabled = false;
+        chorus.delay = 18f;
+        chorus.rate = 0.68f;
+        chorus.depth = 0.35f;
+        chorus.wetMix2 = 0f;
+        chorus.wetMix3 = 0f;
+        return new PooledAudio { Source = src, LowPass = lowPass, Chorus = chorus };
     }
 
     public AudioMixerGroup GetMixerGroup(AudioChannel channel)
@@ -363,6 +379,7 @@ public class AudioService : MonoBehaviour
         src.priority = VoiceBudget.ToUnityPriority(score);
         src.transform.position = config.Position;
         src.spatialBlend = config.Is3D ? 1f : 0f;
+        ApplySubmersion(pooled, channel);
         if (config.Is3D)
         {
             float min = config.MinDistance > 0f ? config.MinDistance : channelConfig.MinDistance;
@@ -380,6 +397,32 @@ public class AudioService : MonoBehaviour
 
         if (config.ScheduledDsp > now) src.PlayScheduled(config.ScheduledDsp);
         else src.Play();
+    }
+
+    internal void SetSubmersion(float value)
+    {
+        if (submersion == value) return;
+        submersion = value;
+        for (int i = 0; i < bySlot.Length; i++)
+        {
+            PooledAudio voice = bySlot[i];
+            if (voice != null && voice.Channel == AudioChannel.SFX)
+                ApplySubmersion(voice, voice.Channel);
+        }
+    }
+
+    private void ApplySubmersion(PooledAudio voice, AudioChannel channel)
+    {
+        bool wet = channel == AudioChannel.SFX && submersion > 0f;
+        if (wet)
+        {
+            voice.LowPass.cutoffFrequency = 22000f * Mathf.Pow(submergedCutoff / 22000f, submersion);
+            float mix = submergedChorus * submersion;
+            voice.Chorus.wetMix1 = mix;
+            voice.Chorus.dryMix = 1f - mix;
+        }
+        voice.LowPass.enabled = wet;
+        voice.Chorus.enabled = wet && submergedChorus > 0f;
     }
 
     private void Update()

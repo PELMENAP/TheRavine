@@ -151,27 +151,26 @@ namespace TheRavine.Generator
 
                 if (cfg.useClusters)
                 {
-                    int centersPlaced = 0;
-                    int gridDiv = (int)math.max(1, math.sqrt(cfg.clusterCount));
-                    float cellSize = ChunkWorld / gridDiv;
+                    int rows = (int)math.ceil(math.sqrt(cfg.clusterCount));
+                    float rowHeight = ChunkWorld / rows;
 
-                    for (int gy = 0; gy < gridDiv && centersPlaced < cfg.clusterCount; gy++)
+                    for (int gy = 0; gy < rows && placed < capacity; gy++)
                     {
-                        for (int gx = 0; gx < gridDiv && centersPlaced < cfg.clusterCount; gx++)
+                        int columns = (cfg.clusterCount + rows - 1 - gy) / rows;
+                        float2 cellSize = new(ChunkWorld / columns, rowHeight);
+                        for (int gx = 0; gx < columns && placed < capacity; gx++)
                         {
                             float2 basePos = new float2(gx + 0.5f, gy + 0.5f) * cellSize;
                             float2 jitter = 0.8f * cellSize * new float2(rng.GetFloat() - 0.5f, rng.GetFloat() - 0.5f);
                             float2 centerPos = basePos + jitter;
 
-                            centersPlaced++;
-
-                            for (int k = 0; k < cfg.clusterSize; k++)
+                            for (int k = 0; k < cfg.clusterSize && placed < capacity; k++)
                             {
                                 float angle = rng.GetFloat() * math.PI * 2f;
-                                float dist = rng.GetFloat() * cfg.clusterRadius;
+                                float dist = math.sqrt(rng.GetFloat()) * cfg.clusterRadius;
                                 float2 memberPos = centerPos + new float2(math.cos(angle), math.sin(angle)) * dist;
 
-                                if (placed < capacity && TryPlace(memberPos, ref grid, ref rng, cfg, c, out ObjectInstInfo inst))
+                                if (TryPlace(memberPos, ref grid, ref rng, cfg, c, out ObjectInstInfo inst))
                                 {
                                     output[written++] = inst;
                                     placed++;

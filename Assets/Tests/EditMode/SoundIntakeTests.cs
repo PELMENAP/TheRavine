@@ -24,15 +24,19 @@ public class SoundIntakeTests
     private sealed class FakeEnvironment : IAmbientEnvironment
     {
         public float Wind;
+        public float Exposure = 1f;
         public bool HasFire;
         public Vector3 FireCenter;
         public float FireDistance;
 
-        public bool TryReadWind(Vector3 listener, out float speed)
+        public bool TryReadWind(Vector3 listener, out float speed, out float exposure)
         {
             speed = Wind;
+            exposure = Exposure;
             return true;
         }
+
+        public float WaterDepth(Vector3 listener) => 0f;
 
         public bool TryReadFire(Vector3 listener, float radius, out Vector3 center, out float distance)
         {
@@ -428,6 +432,37 @@ public class SoundIntakeTests
             ambience.Evaluate(library, env, true, Vector3.zero);
             Assert.IsFalse(ambience.WindOn);
             Assert.IsFalse(ambience.FireOn);
+        }
+        finally
+        {
+            Object.DestroyImmediate(clip);
+            Object.DestroyImmediate(library);
+        }
+    }
+
+    [Test]
+    public void LowlandWindOnlyAudibleDuringGusts()
+    {
+        var library = ScriptableObject.CreateInstance<AmbientLibrary>();
+        var clip = Clip();
+        try
+        {
+            library.Wind.Clip = clip;
+            var ambience = new ParametricAmbience();
+            var env = new FakeEnvironment { Wind = 2f, Exposure = 0f };
+            ambience.Evaluate(library, env, true, Vector3.zero);
+            Assert.IsFalse(ambience.WindOn);
+
+            env.Wind = 7f;
+            ambience.Evaluate(library, env, true, Vector3.zero);
+            Assert.IsTrue(ambience.WindOn);
+
+            for (int i = 0; i < 60; i++) ambience.Evaluate(library, env, true, Vector3.zero);
+            Assert.IsFalse(ambience.WindOn);
+
+            env.Exposure = 1f;
+            ambience.Evaluate(library, env, true, Vector3.zero);
+            Assert.IsTrue(ambience.WindOn);
         }
         finally
         {

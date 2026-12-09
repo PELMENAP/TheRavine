@@ -12,6 +12,8 @@ public class AmbientSystem : MonoBehaviour
 
     [SerializeField] private AmbientLibrary library;
     [SerializeField, Min(0.05f)] private float parameterInterval = 0.25f;
+    [SerializeField, Min(0f)] private float earHeight = 0.65f;
+    [SerializeField, Min(0.01f)] private float fullMuffleDepth = 0.45f;
     
     private AudioService audioService;
     private AmbientType? currentAmbient;
@@ -26,6 +28,7 @@ public class AmbientSystem : MonoBehaviour
     private double nextBirdCall;
     private int lastBirdClip = -1;
     private int listenerEpoch;
+    private float submersion;
 
     private void Awake()
     {
@@ -59,11 +62,17 @@ public class AmbientSystem : MonoBehaviour
 
         float dt = Time.unscaledDeltaTime;
         parameterTimer += dt;
+        bool hasListener = director != null && director.HasListener;
+        Vector3 position = hasListener ? director.ListenerPosition : default;
+        float depth = hasListener && environment != null
+            ? environment.WaterDepth(position + Vector3.up * earHeight)
+            : 0f;
+        submersion = Mathf.MoveTowards(submersion, Mathf.Clamp01(depth / fullMuffleDepth), dt * 5f);
+        audioService.SetSubmersion(submersion);
         if (parameterTimer >= parameterInterval)
         {
+            parametric.Evaluate(library, environment, hasListener, position, parameterTimer);
             parameterTimer = 0f;
-            bool hasListener = director != null && director.HasListener;
-            parametric.Evaluate(library, environment, hasListener, hasListener ? director.ListenerPosition : default);
         }
         parametric.Advance(dt, library, audioService);
         if (director != null && director.HasListener)
@@ -143,6 +152,8 @@ public class AmbientSystem : MonoBehaviour
         birdVoice = default;
         nextBirdCall = 0d;
         parameterTimer = parameterInterval;
+        submersion = 0f;
+        audioService?.SetSubmersion(0f);
         parametric.Stop(audioService);
         thunder.Stop(audioService);
     }

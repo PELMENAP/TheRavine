@@ -13,21 +13,21 @@ MonoBehaviour:
   m_Name: SaffronSpawnProfile
   m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.ObjectSpawnProfileSO
   layer: 2
-  density: 20
-  minDistance: 3
+  density: 79.3457
+  minDistance: 2
   mask:
-    heightMin: 0.1
-    heightMax: 0.7
-    tempMin: 0
-    tempMax: 0.6
-    moistMin: 0.6
-    moistMax: 1
-    noiseScale: 0.035
-    noiseThreshold: 0.6
-    noiseWeight: 0.9
+    heightMin: 0.075
+    heightMax: 0.6
+    tempMin: 0.32
+    tempMax: 0.85
+    moistMin: 0.18
+    moistMax: 0.68
+    noiseScale: 0.027
+    noiseThreshold: 0.47
+    noiseWeight: 0.52
   clusters:
     useClusters: 1
-    clusterCount: 10
-    clusterSize: 10
-    clusterRadius: 10
+    clusterCount: 5
+    clusterSize: 26
+    clusterRadius: 17
   objectInfo: {fileID: 11400000, guid: ee1052fd7c1103e43b56138c6a16ed2c, type: 2}

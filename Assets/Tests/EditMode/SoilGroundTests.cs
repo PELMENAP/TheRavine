@@ -73,7 +73,7 @@ public class SoilGroundTests
     }
 
     private void Tick(float dt = 0.5f)
-        => _index.TickEcology(dt, 0.0, 1f, 0, false, out _, out _, out _, out _, out _, out _);
+        => _index.TickEcology(dt, 0.0, false, out _, out _, out _, out _, out _);
 
     private static readonly float2 Walk = new float2(3f, 0f);
 

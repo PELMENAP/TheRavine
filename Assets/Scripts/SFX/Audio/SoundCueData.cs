@@ -87,6 +87,12 @@ namespace TheRavine.SFX.Audio
                     profile.Priority = 0.65f;
                     profile.Cooldown = 0.2f;
                     break;
+                case SoundCue.WaterRipple:
+                    profile.Radius = 14f;
+                    profile.Priority = 0.4f;
+                    profile.IntensityFloor = 0.12f;
+                    profile.Cooldown = 0.32f;
+                    break;
             }
             return profile;
         }

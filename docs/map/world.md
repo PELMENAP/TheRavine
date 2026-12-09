@@ -110,7 +110,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - Far rings get fewer cells (`farCellDivisor`). The tick cost does not depend on the number of objects.
 - Hits on primary object cells go to `IRandomTickHandler` subscribers: `NalTickHandler`, `FireEvent` (map events: `docs/map/map-events.md`).
 - A chunk that re-enters the square catches up: up to `catchUpBurstRounds` extra rounds per tick, bounded by `catchUpMaxSeconds`.
-- NAL probabilities: `NalRules` and `RandomTickMath`. Objects with `decaySeconds` above zero and no behaviour rot.
+- NAL uses `NalRules` and `RandomTickMath`. Mushrooms spread to unoccupied land cells. Objects with a positive `decaySeconds` and no behaviour rot.
 - Every world change made by a handler goes through `WorldCommandBuffer`.
 
 ## Saving

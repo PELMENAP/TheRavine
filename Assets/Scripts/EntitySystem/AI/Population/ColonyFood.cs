@@ -38,7 +38,7 @@ public sealed class ColonyFood
 
     public void Tick()
     {
-        if (_index == null || _maxFood <= 0) return;
+        if (_index == null) return;
 
         var rules = SimulationRules.Active;
         float now = SimulationClock.Time;
@@ -48,12 +48,9 @@ public sealed class ColonyFood
         if (dt > rules.EcologyMaxStep) dt = rules.EcologyMaxStep;
 
         bool winter  = SeasonClock.IsWinter(now);
-        float season = (1f + rules.SeasonAmplitude * SeasonClock.Value(now))
-                     * (winter ? rules.WinterGrowthMul : 1f);
-        _index.TickEcology(dt, SimulationClock.TimeD, season, _maxFood, winter, out float spawned, out float matured, out float spoiled,
+        _index.TickEcology(dt, SimulationClock.TimeD, winter, out float matured, out float spoiled,
             out float soilReleased, out float wilted, out float soilStored);
         ref var flows = ref _ledger.Flows;
-        flows.FoodSpawn      += spawned;
         flows.FoodMaturation += matured;
         flows.CorpseSpoil    += spoiled;
         flows.SoilRelease    += soilReleased;

@@ -13,21 +13,21 @@ MonoBehaviour:
   m_Name: BrownBoletusSpawnProfile
   m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.ObjectSpawnProfileSO
   layer: 2
-  density: 20
-  minDistance: 3
+  density: 91.552734
+  minDistance: 2
   mask:
-    heightMin: 0.1
-    heightMax: 0.7
-    tempMin: 0
-    tempMax: 0.6
-    moistMin: 0.6
-    moistMax: 1
-    noiseScale: 0.035
-    noiseThreshold: 0.6
-    noiseWeight: 0.9
+    heightMin: 0.055
+    heightMax: 0.48
+    tempMin: 0.16
+    tempMax: 0.64
+    moistMin: 0.43
+    moistMax: 0.92
+    noiseScale: 0.02
+    noiseThreshold: 0.43
+    noiseWeight: 0.52
   clusters:
     useClusters: 1
-    clusterCount: 10
-    clusterSize: 10
-    clusterRadius: 10
+    clusterCount: 6
+    clusterSize: 25
+    clusterRadius: 16
   objectInfo: {fileID: 11400000, guid: 52b6faea7c6afbc07a303852604016cb, type: 2}

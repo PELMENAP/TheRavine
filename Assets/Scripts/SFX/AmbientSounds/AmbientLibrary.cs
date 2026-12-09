@@ -59,7 +59,7 @@ public class WindLoop
 {
     public AudioClip Clip;
     [Range(0f, 1f)] public float Volume = 0.6f;
-    [Range(0f, 1f)] public float CalmGain = 0.24f;
+    [Min(0.1f)] public float GustMemory = 6f;
     [Min(0.1f)] public float FullSpeed = 10f;
     [Range(0f, 1f)] public float OnThreshold = 0.12f;
     [Range(0f, 1f)] public float OffThreshold = 0.06f;
@@ -99,6 +99,7 @@ public class AmbientLibrary : ScriptableObject
     private void BuildLookup()
     {
         configMap = new Dictionary<AmbientType, AmbientConfig>();
+        if (configs == null) return;
         foreach (var config in configs)
             configMap[config.Type] = config;
     }

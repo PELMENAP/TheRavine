@@ -12,6 +12,7 @@ using Unity.Profiling;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.EntityControl.Virology;
+using TheRavine.SFX.Audio;
 
 public partial class EntityManager : MonoBehaviour
 {
@@ -770,7 +771,8 @@ public partial class EntityManager : MonoBehaviour
         }
 
         ServiceLocator.Services.TryGet(out WindField ambientWind);
-        AmbientSystem.Instance?.SetEnvironment(new TheRavine.EntityControl.WorldAmbienceProbe(_weather, _fire, ambientWind));
+        AmbientSystem.Instance?.SetEnvironment(new TheRavine.EntityControl.WorldAmbienceProbe(map, _weather, _fire, ambientWind));
+        RippleStampSystem.OnSplash += OnSplash;
 
         if (!TheRavine.Base.WorldAuthority.IsAuthority || !isActiveAndEnabled) return;
         var registry = _checkpointRegistry;
@@ -1419,6 +1421,7 @@ public partial class EntityManager : MonoBehaviour
 
     private void UnregisterServices()
     {
+        RippleStampSystem.OnSplash -= OnSplash;
         _checkpointRegistry?.ReleasePopulation(CapturePopulation);
         _checkpointRegistry = null;
         _codexSave?.Dispose();
@@ -1441,6 +1444,15 @@ public partial class EntityManager : MonoBehaviour
         services.Unregister(_planner);
         services.Unregister(_motion);
         services.Unregister(_infection?.Service);
+    }
+
+    private static void OnSplash(SplashEvent splash)
+    {
+        var director = WorldSoundDirector.Instance;
+        if (director == null || !director.HasListener) return;
+        var request = SoundRequest.Create(SoundCue.WaterRipple, splash.Position, splash.Energy)
+            .WithSurface(SoundSurface.Water, 0);
+        director.Submit(in request);
     }
 
     private SimulationRules ResolveRules()

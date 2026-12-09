@@ -52,7 +52,7 @@ MonoBehaviour:
     heightNoiseSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.001
+      frequency: 0.00125
       octaves: 3
       lacunarity: 2
       gain: 0.5
@@ -60,7 +60,7 @@ MonoBehaviour:
     riverNoiseSettings:
       noiseType: 1
       fractalType: 2
-      frequency: 0.001
+      frequency: 0.00115
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -84,7 +84,7 @@ MonoBehaviour:
     continentalnessSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.0007
+      frequency: 0.00085
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -92,7 +92,7 @@ MonoBehaviour:
     ruggednessSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.0011
+      frequency: 0.00135
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -100,10 +100,10 @@ MonoBehaviour:
     ridgeNoiseSettings:
       noiseType: 0
       fractalType: 2
-      frequency: 0.004
-      octaves: 4
+      frequency: 0.0028
+      octaves: 2
       lacunarity: 2
-      gain: 0.5
+      gain: 0.38
       weightedStrength: 0
     landformWarpSettings:
       noiseType: 0
@@ -117,7 +117,7 @@ MonoBehaviour:
     - name: Hills
       continentalness: 0.55
       ruggedness: 0.5
-      heightScale: 1
+      heightScale: 0.8
       heightOffset: 0
       ridgeWeight: 0
       warpAmplitude: 0
@@ -130,7 +130,7 @@ MonoBehaviour:
     - name: Ocean
       continentalness: 0.1
       ruggedness: 0.25
-      heightScale: 0.35
+      heightScale: 0.3
       heightOffset: -0.7
       ridgeWeight: 0
       warpAmplitude: 0
@@ -143,9 +143,9 @@ MonoBehaviour:
     - name: Archipelago
       continentalness: 0.15
       ruggedness: 0.8
-      heightScale: 0.9
+      heightScale: 0.65
       heightOffset: -0.55
-      ridgeWeight: 0.5
+      ridgeWeight: 0.28
       warpAmplitude: 30
       terraceWeight: 0
       terraceStep: 0
@@ -156,7 +156,7 @@ MonoBehaviour:
     - name: Floodplain
       continentalness: 0.4
       ruggedness: 0.12
-      heightScale: 0.25
+      heightScale: 0.22
       heightOffset: -0.05
       ridgeWeight: 0
       warpAmplitude: 0
@@ -169,7 +169,7 @@ MonoBehaviour:
     - name: Plains
       continentalness: 0.6
       ruggedness: 0.2
-      heightScale: 0.45
+      heightScale: 0.38
       heightOffset: 0.05
       ridgeWeight: 0
       warpAmplitude: 10
@@ -182,8 +182,8 @@ MonoBehaviour:
     - name: Plateau
       continentalness: 0.85
       ruggedness: 0.3
-      heightScale: 0.6
-      heightOffset: 0.45
+      heightScale: 0.5
+      heightOffset: 0.38
       ridgeWeight: 0.1
       warpAmplitude: 15
       terraceWeight: 0.8
@@ -195,9 +195,9 @@ MonoBehaviour:
     - name: Badlands
       continentalness: 0.5
       ruggedness: 0.85
-      heightScale: 1
+      heightScale: 0.7
       heightOffset: 0.1
-      ridgeWeight: 0.35
+      ridgeWeight: 0.2
       warpAmplitude: 45
       terraceWeight: 0.5
       terraceStep: 0.08
@@ -208,10 +208,10 @@ MonoBehaviour:
     - name: Mountains
       continentalness: 0.9
       ruggedness: 0.85
-      heightScale: 1.7
-      heightOffset: 0.35
-      ridgeWeight: 0.8
-      warpAmplitude: 25
+      heightScale: 0.82
+      heightOffset: 0.22
+      ridgeWeight: 0.28
+      warpAmplitude: 14
       terraceWeight: 0
       terraceStep: 0
       riverWidth: 0.5
@@ -458,7 +458,7 @@ MonoBehaviour:
     heightNoiseSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.001
+      frequency: 0.00125
       octaves: 3
       lacunarity: 2
       gain: 0.5
@@ -466,7 +466,7 @@ MonoBehaviour:
     riverNoiseSettings:
       noiseType: 1
       fractalType: 2
-      frequency: 0.001
+      frequency: 0.00115
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -490,7 +490,7 @@ MonoBehaviour:
     continentalnessSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.0007
+      frequency: 0.00085
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -498,7 +498,7 @@ MonoBehaviour:
     ruggednessSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.0011
+      frequency: 0.00135
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -506,10 +506,10 @@ MonoBehaviour:
     ridgeNoiseSettings:
       noiseType: 0
       fractalType: 2
-      frequency: 0.004
-      octaves: 4
+      frequency: 0.0028
+      octaves: 2
       lacunarity: 2
-      gain: 0.5
+      gain: 0.38
       weightedStrength: 0
     landformWarpSettings:
       noiseType: 0
@@ -523,7 +523,7 @@ MonoBehaviour:
     - name: Hills
       continentalness: 0.55
       ruggedness: 0.5
-      heightScale: 1
+      heightScale: 0.8
       heightOffset: 0
       ridgeWeight: 0
       warpAmplitude: 0
@@ -536,7 +536,7 @@ MonoBehaviour:
     - name: Plains
       continentalness: 0.6
       ruggedness: 0.2
-      heightScale: 0.45
+      heightScale: 0.38
       heightOffset: 0.05
       ridgeWeight: 0
       warpAmplitude: 10
@@ -549,8 +549,8 @@ MonoBehaviour:
     - name: Plateau
       continentalness: 0.85
       ruggedness: 0.3
-      heightScale: 0.6
-      heightOffset: 0.45
+      heightScale: 0.5
+      heightOffset: 0.38
       ridgeWeight: 0.1
       warpAmplitude: 15
       terraceWeight: 0.8

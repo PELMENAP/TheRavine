@@ -236,8 +236,16 @@ namespace TheRavine.Generator
 
                 int tx = worldX + (int)(RavineRandom.RangeFloat(-1f, 1f) * p.Distance);
                 int tz = worldZ + (int)(RavineRandom.RangeFloat(-1f, 1f) * p.Distance);
-                spawned++;
-                if (PushAdd(Position2Int.Pack(tx, tz), spawn, ring)) Stats.SpawnPushed++;
+                long target = Footprint.Anchor(spawn, Position2Int.Pack(tx, tz));
+                if (RavineProfile.IsWall(generator.Ravine.Blend(tz))
+                    || !generator.TryGetChunk(MapGenerator.WorldToChunk(target), out ChunkData chunk)
+                    || chunk.TerrainCellOccupied(MapGenerator.WorldToLocalIdxTerrain(target))
+                    || !generator.IsHeightIsLiveAble(target)) continue;
+                if (PushAdd(target, spawn, ring))
+                {
+                    spawned++;
+                    Stats.SpawnPushed++;
+                }
             }
         }
 

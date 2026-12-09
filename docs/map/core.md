@@ -100,6 +100,9 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 - Folders under `Assets/Scripts/SFX/`: `Audio`, `UISounds`, `AmbientSounds`, `RadioSounds`, `MusicSoudns`, `SFXSounds`.
 - `AmbientSystem`: `Assets/Scripts/SFX/AmbientSounds/AmbientSystem.cs`; wind and fire loops: `ParametricAmbience`, `AmbienceGate`, source `IAmbientEnvironment`.
+- `WorldAmbienceProbe` uses local weather and wind. On high ground the wind loop follows wind speed, and lower down it follows gusts above the recent wind average.
+- `AudioService` fades in low-pass and chorus on world SFX according to the depth of the listener's ears. Footsteps below the surface use the sand cue.
+- `RippleStampSystem.OnSplash` submits a positional `WaterRipple` cue through the world sound intake.
 - `AudioService` owns sources, mixer routing and `AudioHandle` leases (a stale handle is inert). Every play goes through `VoiceBudget`.
 - `VoiceBudget` (`Assets/Scripts/SFX/Audio/VoiceBudget.cs`): one allocator for categories Ui, Music, Speech, World, Cluster, Ambience. Rules: `VoiceBudgetSettings`.
 - Capacity is the real-voice setting minus headroom. A rule has Reserved, Max, CriticalSlots and BaseScore; score 0..1 maps to `AudioSource.priority` by `ToUnityPriority`.

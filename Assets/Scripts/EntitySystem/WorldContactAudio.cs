@@ -16,7 +16,9 @@ namespace TheRavine.EntityControl
             var request = SoundRequest.Create(cue, position, intensity);
             if (cue == SoundCue.Footstep || cue == SoundCue.Land)
             {
-                SoundSurface surface = built ? SoundSurface.Built : GroundSurface(map, position);
+                bool submerged = cue == SoundCue.Footstep && map != null && position.y < map.WaterSurfaceY(position.z)
+                    && map.TryGetWaterSurface(position.x, position.z, out _);
+                SoundSurface surface = submerged ? SoundSurface.Sand : built ? SoundSurface.Built : GroundSurface(map, position);
                 byte level = 0;
                 if (built && map != null && map.Settings != null && map.Settings.levelHeight > 0f &&
                     map.TrySampleHeightBilinear(position.x, position.z, out float terrain))

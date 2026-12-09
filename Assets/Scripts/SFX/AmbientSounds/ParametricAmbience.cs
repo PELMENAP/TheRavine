@@ -6,28 +6,35 @@ namespace TheRavine.SFX.AmbientSounds
     public sealed class ParametricAmbience
     {
         private AmbienceGate wind;
-        private AmbienceGate windBed;
         private AmbienceGate fire;
         private AudioHandle windVoice;
         private AudioHandle fireVoice;
         private Vector3 firePosition;
         private Vector3 fireGoal;
+        private float averageWind;
+        private bool hasAverageWind;
 
         public float WindLevel => wind.Level;
         public float FireLevel => fire.Level;
         public bool WindOn => wind.On;
         public bool FireOn => fire.On;
 
-        public void Evaluate(AmbientLibrary library, IAmbientEnvironment environment, bool hasListener, Vector3 listener)
+        public void Evaluate(AmbientLibrary library, IAmbientEnvironment environment, bool hasListener, Vector3 listener,
+            float interval = 0.25f)
         {
             WindLoop windLoop = library.Wind;
             bool canPlayWind = windLoop.Clip != null && hasListener;
             float windValue = 0f;
-            if (canPlayWind && environment != null && environment.TryReadWind(listener, out float speed))
-                windValue = Mathf.Clamp01(speed / Mathf.Max(0.1f, windLoop.FullSpeed));
+            if (canPlayWind && environment != null && environment.TryReadWind(listener, out float speed, out float exposure))
+            {
+                if (!hasAverageWind) averageWind = speed;
+                hasAverageWind = true;
+                float gust = Mathf.Max(0f, speed - averageWind);
+                averageWind = Mathf.Lerp(averageWind, speed, 1f - Mathf.Exp(-interval / Mathf.Max(0.1f, windLoop.GustMemory)));
+                windValue = Mathf.Clamp01(Mathf.Lerp(gust, speed, exposure) / Mathf.Max(0.1f, windLoop.FullSpeed));
+            }
+            else hasAverageWind = false;
             wind.Evaluate(windValue, windLoop.OnThreshold, windLoop.OffThreshold);
-            windBed.On = canPlayWind && wind.On;
-            windBed.Target = windBed.On ? 1f : 0f;
 
             FireLoop fireLoop = library.Fire;
             float fireValue = 0f;
@@ -47,8 +54,7 @@ namespace TheRavine.SFX.AmbientSounds
 
             WindLoop windLoop = library.Wind;
             wind.Advance(dt, windLoop.Attack, windLoop.Release);
-            windBed.Advance(dt, windLoop.Attack, windLoop.Release);
-            if (windBed.Active && windLoop.Clip != null)
+            if (wind.Active && windLoop.Clip != null)
             {
                 if (!windVoice.IsValid)
                 {
@@ -59,7 +65,7 @@ namespace TheRavine.SFX.AmbientSounds
                     windVoice = service.Play(AudioChannel.SFX, config);
                 }
                 if (windVoice.IsValid)
-                    windVoice.Source.volume = windBed.Level * Mathf.Lerp(windLoop.CalmGain, 1f, wind.Level) * windLoop.Volume;
+                    windVoice.Source.volume = wind.Level * windLoop.Volume;
             }
             else if (windVoice.IsValid)
             {
@@ -107,7 +113,7 @@ namespace TheRavine.SFX.AmbientSounds
             windVoice = default;
             fireVoice = default;
             wind.Reset();
-            windBed.Reset();
+            hasAverageWind = false;
             fire.Reset();
         }
     }

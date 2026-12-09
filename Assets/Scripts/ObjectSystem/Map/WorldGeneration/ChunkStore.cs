@@ -212,19 +212,29 @@ namespace TheRavine.Generator
             }
         }
 
-        public bool TryRestore(long chunkKey, ChunkData chunk, long worldTick = 0L, ObjectInfoRegistry catalog = null)
+        public bool TryRestore(long chunkKey, ChunkData chunk, long worldTick = 0L, ObjectInfoRegistry catalog = null,
+            bool alignNaturalObjects = false)
         {
             string path = PathOf(chunkKey);
             if (!File.Exists(path) || !TryRead(path, chunkKey, catalog)) return false;
 
             chunk.ClearObjects();
 
-            int failed = 0;
-            for (int i = 0; i < _infos.Count; i++)
-                if (!ApplyObject(chunk, _infos[i])) failed++;
-
             for (int i = 0; i < _editCells.Count; i++)
                 chunk.RestoreHeight(_editCells[i], _editHeights[i]);
+
+            int failed = 0;
+            for (int i = 0; i < _infos.Count; i++)
+            {
+                ObjectInstInfo info = _infos[i];
+                if (alignNaturalObjects && info.BaseLevel == 0)
+                {
+                    ObjectInfo kind = catalog?.Get(info.PrefabID);
+                    if (info.SpawnConfig >= 0 || (kind != null && kind.IsFood && kind.BehaviourType == BehaviourType.NAL))
+                        info.Position.y = chunk.HeightRaw[MapGenerator.TerrainIdxOfBuild(info.PrimaryIdx)];
+                }
+                if (!ApplyObject(chunk, info)) failed++;
+            }
 
             chunk.Ecology = _ecology;
             if (_ecology?.Compaction != null) chunk.RestoreCompaction(_ecology.Compaction);
@@ -393,6 +403,10 @@ namespace TheRavine.Generator
                             return false;
                         }
 
+                        ObjectInfo objectInfo = catalog?.Get(prefab);
+                        if (amount == 0 && objectInfo != null && objectInfo.IsFood && objectInfo.InventoryItemInfo != null)
+                            amount = objectInfo.DefaultAmount;
+
                         var info = new ObjectInstInfo(new Vector3(x, y, z), prefab, amount);
                         info.PrimaryIdx = primary;
                         info.SpawnConfig = spawnConfig;
@@ -402,7 +416,7 @@ namespace TheRavine.Generator
                         for (int k = 0; k < secondaryCount; k++)
                             info.SecondaryIdxs[k] = reader.ReadInt32();
 
-                        if (catalog != null && catalog.Get(prefab) == null)
+                        if (catalog != null && objectInfo == null)
                         {
                             unknown++;
                             continue;

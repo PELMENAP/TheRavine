@@ -139,7 +139,6 @@ public sealed class ChunkFoodIndex
         public float SoilEnergy;
         public readonly float[] Humus = new float[SoilGrid.Cells];
         public double FoodEnergy;
-        public float GrowthBudget;
         public float MaturityBudget;
 
         public void Reset()
@@ -156,7 +155,6 @@ public sealed class ChunkFoodIndex
             SoilEnergy     = 0f;
             System.Array.Clear(Humus, 0, Humus.Length);
             FoodEnergy     = 0.0;
-            GrowthBudget   = 0f;
             MaturityBudget = 0f;
         }
     }
@@ -731,7 +729,7 @@ public sealed class ChunkFoodIndex
 
         var info = new ObjectInstInfo(
             new Vector3(cellX * MapGenerator.TerrainScale + HalfCell, h, cellZ * MapGenerator.TerrainScale + HalfCell),
-            food.Id, (int)kind);
+            food.Id, kind == FoodKind.Meat ? (int)kind : food.DefaultAmount);
 
         System.Span<int> secondary = stackalloc int[ObjectInstInfo.MaxSecondary];
         int secondaryCount = Footprint.ResolveLocalIdxs(food, cellX, cellZ, secondary);
@@ -834,11 +832,10 @@ public sealed class ChunkFoodIndex
         _zoneCount = zones == null ? 0 : math.clamp(count, 0, zones.Length);
     }
 
-    public void TickEcology(float dt, double now, float season, int maxFood, bool winter,
-        out float spawnedEnergy, out float maturedEnergy, out float spoiledEnergy, out float soilReleased,
+    public void TickEcology(float dt, double now, bool winter,
+        out float maturedEnergy, out float spoiledEnergy, out float soilReleased,
         out float wiltedEnergy, out float soilStored)
     {
-        spawnedEnergy = 0f;
         maturedEnergy = 0f;
         spoiledEnergy = 0f;
         soilReleased  = 0f;
@@ -857,10 +854,7 @@ public sealed class ChunkFoodIndex
         }
         int n = _ecologyKeyCount;
 
-        float growth   = r.FoodGrowthRate;
-        float seed     = r.FoodSeedFraction;
         float matSteps = r.FoodMaturityPerSecond * 255f * dt;
-        int   burst    = math.max(1, r.FoodRegenBurst);
         float recovery = r.PastureRecoveryPerSecond * dt;
         bool  soilBound = r.SoilReturnFraction > 0f && r.SoilPerDepletion > 0f;
         float keepCompaction = math.exp2(-dt / r.CompactionHalfLife);
@@ -874,7 +868,11 @@ public sealed class ChunkFoodIndex
 
             if (fc.Fertility < 0f) { fc.Fertility = ComputeFertility(cd, in r); cd.EcologyDirty = true; }
 
-            fc.MaturityBudget += matSteps;
+            if (fc.Count > 0)
+            {
+                float multiplier = _zoneCount == 0 ? 1f : FoodZone.MultiplierAt(_zones, _zoneCount, ChunkCenter(key), now);
+                fc.MaturityBudget += matSteps * multiplier;
+            }
             int steps = (int)fc.MaturityBudget;
             if (steps > 0)
             {
@@ -904,31 +902,6 @@ public sealed class ChunkFoodIndex
             float previousDepletion = fc.Depletion;
             fc.Depletion = math.max(0f, fc.Depletion - recovered);
             if (fc.Depletion != previousDepletion) cd.EcologyDirty = true;
-
-            int baseX = Position2Int.GetX(key) << ChunkShift;
-            int baseZ = Position2Int.GetY(key) << ChunkShift;
-            float K = r.FoodChunkCapacity * fc.Fertility * season * (1f - fc.Depletion);
-            if (_zoneCount > 0)
-                K *= FoodZone.MultiplierAt(_zones, _zoneCount,
-                    new float2((baseX + Size * 0.5f) * MapGenerator.TerrainScale, (baseZ + Size * 0.5f) * MapGenerator.TerrainScale), now);
-            int   N = fc.Count;
-            if (K <= 0f || N >= K || FoodCount >= maxFood) { fc.GrowthBudget = 0f; continue; }
-
-            fc.GrowthBudget += (growth * N * (1f - N / K) + growth * K * seed) * dt;
-            int spawn = math.min((int)fc.GrowthBudget, burst);
-            if (spawn <= 0) continue;
-            fc.GrowthBudget -= spawn;
-
-            for (int s = 0; s < spawn && FoodCount < maxFood; s++)
-            {
-                int lx = RavineRandom.RangeInt(0, Size);
-                int lz = RavineRandom.RangeInt(0, Size);
-                if (RavineRandom.RangeFloat() < cd.Compaction[SoilGrid.OfLocalCell(lx, lz)] * r.CompactionFertilityLoss) continue;
-                FoodKind kind = RollKind(cd.BiomeMap[lz * Size + lx], in r);
-                if (AddAt(fc, cd, baseX + lx, baseZ + lz, kind))
-                    spawnedEnergy += NutritionOf(fc, lz * Size + lx, kind);
-            }
-            if (fc.GrowthBudget > burst) fc.GrowthBudget = burst;
         }
 
         spoiledEnergy = TickMeat(dt, in r, ref soilStored);
@@ -1041,15 +1014,6 @@ public sealed class ChunkFoodIndex
         }
 
         return capacity > 1e-3f ? 1f - math.saturate(count / capacity) : 0f;
-    }
-
-    public FoodKind RollKind(int biome, in SimulationRules.RulesFrame r)
-    {
-        float roll = RavineRandom.RangeFloat();
-        float toxic = r.BiomeToxicity(biome);
-        if (roll < toxic) return FoodKind.Toxic;
-        if (roll < toxic + r.LargeFoodChance) return FoodKind.Large;
-        return FoodKind.Plant;
     }
 
     private static float ComputeFertility(ChunkData cd, in SimulationRules.RulesFrame r)

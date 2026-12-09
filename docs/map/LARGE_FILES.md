@@ -7,9 +7,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1511 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1523 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1379 |
-| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1331 |
+| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1295 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 827 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
@@ -24,12 +24,12 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 637 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 597 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 581 |
+| `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 556 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
-| `Assets/Scripts/SFX/Audio/AudioService.cs` | 519 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
@@ -94,76 +94,77 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 16–1511 class EntityManager
-  - 106 RegisterEnergyConsumer
-  - 107 UnregisterEnergyConsumer
-  - 128 RaiseSpawned
-  - 129 RaiseDied
-  - 188 GetRandomEntity
-  - 191 SeedProbeStrain
-  - 194 SpawnEntity
-  - 201 SpawnChild
-  - 203 UpdateDiagnostics
-  - 212 EvolveGenotypes
-  - 218 SeedRandomStrain
-  - 221 Update
-  - 278 TickSnapshots
-  - 286 TickPuppets
-  - 297 StampAgents
-  - 318 TreadAgents
-  - 335 ApplyFireHeat
-  - 363 ApplyWildWind
-  - 383 OnLightningPresented
-  - 386 ApplyLightning
-  - 411 DecayWarmth
-  - 419 SampleEnergy
-  - 442 ReportThreat
-  - 453 Awake
-  - 539 InitializePopulation
-  - 558 CreateCodex
-  - 579 CaptureCodex
-  - 588 StepCodex
-  - 596 CreateColonies
-  - 620 AddExtraColonies
-  - 644 ScoreColonySite
-  - 656 ApplyScenarioFood
-  - 664 AddColony
-  - 674 SaveBrain
-  - 677 LoadBrain
-  - 680 BrainModelName
-  - 682 ColonyModelName
-  - 685 SaveBestBrainAsync
-  - 695 LoadBrainAsync
-  - 733 ApplyLoadedBrain
-  - 749 Start
-  - 837 DelaySimulation
-  - 848 TickAgents
-  - 898 PromoteUrgent
-  - 948 CloseTickWindow
-  - 977 SweepSkills
-  - 992 SolveSkills
-  - 1006 RunTickBatch
-  - 1066 BeginColonyBatches
-  - 1071 RunColonyDecisions
-  - 1076 RunFlocking
-  - 1094 TickColonies
-  - 1150 UpdatePack
-  - 1166 ChooseCaste
-  - 1204 Stimulus
-  - 1211 TickNests
-  - 1265 SetEntityVisible
-  - 1276 SetEntityLabelNear
-  - 1286 SetEntitiesVisible
-  - 1292 RebuildTickSnapshot
-  - 1323 UpdateVisibility
-  - 1352 UpdateVisibilityByCamera
-  - 1393 CreateNestViews
-  - 1404 DropCarriedObjects
-  - 1414 ReleaseServices
-  - 1420 UnregisterServices
-  - 1446 ResolveRules
-  - 1462 OnDestroy
-  - 1468 DisposeSimulation
+- 17–1523 class EntityManager
+  - 107 RegisterEnergyConsumer
+  - 108 UnregisterEnergyConsumer
+  - 129 RaiseSpawned
+  - 130 RaiseDied
+  - 189 GetRandomEntity
+  - 192 SeedProbeStrain
+  - 195 SpawnEntity
+  - 202 SpawnChild
+  - 204 UpdateDiagnostics
+  - 213 EvolveGenotypes
+  - 219 SeedRandomStrain
+  - 222 Update
+  - 279 TickSnapshots
+  - 287 TickPuppets
+  - 298 StampAgents
+  - 319 TreadAgents
+  - 336 ApplyFireHeat
+  - 364 ApplyWildWind
+  - 384 OnLightningPresented
+  - 387 ApplyLightning
+  - 412 DecayWarmth
+  - 420 SampleEnergy
+  - 443 ReportThreat
+  - 454 Awake
+  - 540 InitializePopulation
+  - 559 CreateCodex
+  - 580 CaptureCodex
+  - 589 StepCodex
+  - 597 CreateColonies
+  - 621 AddExtraColonies
+  - 645 ScoreColonySite
+  - 657 ApplyScenarioFood
+  - 665 AddColony
+  - 675 SaveBrain
+  - 678 LoadBrain
+  - 681 BrainModelName
+  - 683 ColonyModelName
+  - 686 SaveBestBrainAsync
+  - 696 LoadBrainAsync
+  - 734 ApplyLoadedBrain
+  - 750 Start
+  - 839 DelaySimulation
+  - 850 TickAgents
+  - 900 PromoteUrgent
+  - 950 CloseTickWindow
+  - 979 SweepSkills
+  - 994 SolveSkills
+  - 1008 RunTickBatch
+  - 1068 BeginColonyBatches
+  - 1073 RunColonyDecisions
+  - 1078 RunFlocking
+  - 1096 TickColonies
+  - 1152 UpdatePack
+  - 1168 ChooseCaste
+  - 1206 Stimulus
+  - 1213 TickNests
+  - 1267 SetEntityVisible
+  - 1278 SetEntityLabelNear
+  - 1288 SetEntitiesVisible
+  - 1294 RebuildTickSnapshot
+  - 1325 UpdateVisibility
+  - 1354 UpdateVisibilityByCamera
+  - 1395 CreateNestViews
+  - 1406 DropCarriedObjects
+  - 1416 ReleaseServices
+  - 1422 UnregisterServices
+  - 1449 OnSplash
+  - 1458 ResolveRules
+  - 1474 OnDestroy
+  - 1480 DisposeSimulation
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
@@ -221,77 +222,76 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 39–64 struct CorpseBite
   - 46 CorpseBite
   - 54 Plan
-- 66–1331 class ChunkFoodIndex
+- 66–1295 class ChunkFoodIndex
   - 92 ChunkFoodIndex
   - 98 FoodByKind
   - 104 BuildFoodTable
   - 121 FoodInfoOf
-  - 167 RentChunk
-  - 173 ReturnChunk
-  - 200 CellCenter
-  - 204 CellOf
-  - 207 ReturnToSoil
-  - 220 Tread
-  - 233 GroundSpeedAt
-  - 239 GroundSpeed
-  - 241 CopyChunkKeys
-  - 249 Resolve
-  - 345 RestoreLoadedChunk
-  - 347 CaptureChunk
-  - 379 RestoreChunk
-  - 414 MarkEcology
-  - 420 ReleaseCell
-  - 431 ReleaseChunkState
-  - 451 PruneUnloaded
-  - 476 EnsureKeyBuffer
-  - 483 TryFindNearestFood
-  - 565 TryLocate
-  - 583 TryGetKind
-  - 591 TryGetTraits
-  - 601 NutritionOf
-  - 611 TryClaim
-  - 650 BiteMeat
-  - 677 TryTakePayload
-  - 684 DropPayload
-  - 689 RemoveAt
-  - 718 AddAt
-  - 751 InfectNearby
-  - 789 TryAddCorpse
-  - 831 SetFoodZones
-  - 837 TickEcology
-  - 939 FillLandMask
-  - 957 DrawSoil
-  - 966 ChunkCenter
-  - 970 TryAddFruit
-  - 995 TryGetSoil
-  - 1010 TryGetGround
-  - 1023 NestScarcity
-  - 1046 RollKind
-  - 1055 ComputeFertility
-  - 1063 SpoilToSoil
-  - 1071 WiltPlants
-  - 1105 AgeFood
-  - 1132 SumEnergy
-  - 1139 SumEnergyScan
-  - 1173 SetMeat
-  - 1180 RemoveMeat
-  - 1185 AddFood
-  - 1191 AddSoil
-  - 1207 AddSoilAt
-  - 1215 Commit
-  - 1226 TryFoodKind
-  - 1236 ScanFood
-  - 1253 TickMeat
-  - 1285 RemoveSpoiledCorpse
-  - 1293 MarkUnreachable
-  - 1295 ExpireUnreachable
-  - 1306 FindClaim
-  - 1313 AddClaim
-  - 1319 RemoveClaimAt
-  - 1326 ExpireClaims
-  - 127–162 class FoodChunk
-    - 145 Reset
-  - 183–188 struct LargeClaim
+  - 165 RentChunk
+  - 171 ReturnChunk
+  - 198 CellCenter
+  - 202 CellOf
+  - 205 ReturnToSoil
+  - 218 Tread
+  - 231 GroundSpeedAt
+  - 237 GroundSpeed
+  - 239 CopyChunkKeys
+  - 247 Resolve
+  - 343 RestoreLoadedChunk
+  - 345 CaptureChunk
+  - 377 RestoreChunk
+  - 412 MarkEcology
+  - 418 ReleaseCell
+  - 429 ReleaseChunkState
+  - 449 PruneUnloaded
+  - 474 EnsureKeyBuffer
+  - 481 TryFindNearestFood
+  - 563 TryLocate
+  - 581 TryGetKind
+  - 589 TryGetTraits
+  - 599 NutritionOf
+  - 609 TryClaim
+  - 648 BiteMeat
+  - 675 TryTakePayload
+  - 682 DropPayload
+  - 687 RemoveAt
+  - 716 AddAt
+  - 749 InfectNearby
+  - 787 TryAddCorpse
+  - 829 SetFoodZones
+  - 835 TickEcology
+  - 912 FillLandMask
+  - 930 DrawSoil
+  - 939 ChunkCenter
+  - 943 TryAddFruit
+  - 968 TryGetSoil
+  - 983 TryGetGround
+  - 996 NestScarcity
+  - 1019 ComputeFertility
+  - 1027 SpoilToSoil
+  - 1035 WiltPlants
+  - 1069 AgeFood
+  - 1096 SumEnergy
+  - 1103 SumEnergyScan
+  - 1137 SetMeat
+  - 1144 RemoveMeat
+  - 1149 AddFood
+  - 1155 AddSoil
+  - 1171 AddSoilAt
+  - 1179 Commit
+  - 1190 TryFoodKind
+  - 1200 ScanFood
+  - 1217 TickMeat
+  - 1249 RemoveSpoiledCorpse
+  - 1257 MarkUnreachable
+  - 1259 ExpireUnreachable
+  - 1270 FindClaim
+  - 1277 AddClaim
+  - 1283 RemoveClaimAt
+  - 1290 ExpireClaims
+  - 127–160 class FoodChunk
+    - 144 Reset
+  - 181–186 struct LargeClaim
 
 ## `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`
 
@@ -894,6 +894,50 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 559 CommitGeneration
   - 564 Dispose
 
+## `Assets/Scripts/SFX/Audio/AudioService.cs`
+
+- 10–10 enum AudioChannel
+- 12–50 struct AudioPlayConfig
+- 52–72 class PooledAudio
+- 74–562 class AudioService
+  - 133 Awake
+  - 150 Start
+  - 156 BindSettingsAsync
+  - 169 ApplyVolumes
+  - 176 SetMixerVolume
+  - 185 OnDestroy
+  - 196 InitializeChannelConfigs
+  - 210 InitializeBudget
+  - 217 Prewarm
+  - 224 CreateAudioSource
+  - 243 GetMixerGroup
+  - 257 Play
+  - 297 TryAcquireExternal
+  - 317 ReleaseExternal
+  - 324 ReleaseExternalGroup
+  - 326 NextGroupId
+  - 333 ReleaseVictims
+  - 357 IsGroupHandled
+  - 364 ConfigureAndPlay
+  - 402 SetSubmersion
+  - 414 ApplySubmersion
+  - 428 Update
+  - 443 Stop
+  - 449 Pause
+  - 457 Resume
+  - 466 StopInternal
+  - 476 RetireVoice
+  - 492 StopAll
+  - 503 StopCategory
+  - 513 RefreshWorldScores
+  - 526 SetChannelVolume
+  - 535 GetChannelVolume
+  - 541 TransitionToSnapshot
+  - 546 GetActiveCount
+  - 557 LinearToDb
+  - 560 DbToLinear
+  - 122–131 struct ChannelConfig
+
 ## `Assets/Tests/EditMode/SkillGraphTests.cs`
 
 - 6–562 class SkillGraphTests
@@ -1083,48 +1127,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 517 CellCenter
   - 521 Render
   - 523 Dispose
-
-## `Assets/Scripts/SFX/Audio/AudioService.cs`
-
-- 10–10 enum AudioChannel
-- 12–50 struct AudioPlayConfig
-- 52–70 class PooledAudio
-- 72–519 class AudioService
-  - 126 Awake
-  - 143 Start
-  - 149 BindSettingsAsync
-  - 162 ApplyVolumes
-  - 169 SetMixerVolume
-  - 178 OnDestroy
-  - 189 InitializeChannelConfigs
-  - 203 InitializeBudget
-  - 210 Prewarm
-  - 217 CreateAudioSource
-  - 227 GetMixerGroup
-  - 241 Play
-  - 281 TryAcquireExternal
-  - 301 ReleaseExternal
-  - 308 ReleaseExternalGroup
-  - 310 NextGroupId
-  - 317 ReleaseVictims
-  - 341 IsGroupHandled
-  - 348 ConfigureAndPlay
-  - 385 Update
-  - 400 Stop
-  - 406 Pause
-  - 414 Resume
-  - 423 StopInternal
-  - 433 RetireVoice
-  - 449 StopAll
-  - 460 StopCategory
-  - 470 RefreshWorldScores
-  - 483 SetChannelVolume
-  - 492 GetChannelVolume
-  - 498 TransitionToSnapshot
-  - 503 GetActiveCount
-  - 514 LinearToDb
-  - 517 DbToLinear
-  - 115–124 struct ChannelConfig
 
 ## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
 

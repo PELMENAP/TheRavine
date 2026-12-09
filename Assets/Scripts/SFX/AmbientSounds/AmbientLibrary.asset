@@ -39,12 +39,12 @@ MonoBehaviour:
   windLoop:
     Clip: {fileID: 8300000, guid: f983967e61e26354f813c6968cc76fdf, type: 3}
     Volume: 0.54
-    CalmGain: 0.24
-    FullSpeed: 2.3
-    OnThreshold: 0.055
-    OffThreshold: 0.028
-    Attack: 1.5
-    Release: 3
+    GustMemory: 3.2
+    FullSpeed: 1.15
+    OnThreshold: 0.065
+    OffThreshold: 0.033
+    Attack: 0.48
+    Release: 1.2
   fireLoop:
     Clip: {fileID: 8300000, guid: 52f4c1a219bcd0140a6e631d5ee537d9, type: 3}
     Volume: 0.42

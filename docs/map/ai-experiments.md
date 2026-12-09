@@ -69,14 +69,14 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 - `maskStressInput`: `InputVectorizer.Vectorize` writes 0 into the stress slot (`StateOffset + 12`); input size and layout are unchanged.
   The stress that instincts read (`InstinctInput.Stress`) is not masked.
 - `ExperimentScenario` (`Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs`): ScriptableObject assigned to `EntityManager.scenario`.
-  Per civil colony: nest offset from the spawn point and a food modifier (`foodMultiplier` inside `foodRadius` of the nest, on in the window `foodStartSeconds`,
+  Per civil colony: nest offset from the spawn point and a food maturation modifier (`foodMultiplier` inside `foodRadius` of the nest, on in the window `foodStartSeconds`,
   `foodActiveSeconds` on / `foodInactiveSeconds` off, in `SimulationClock` time;
   active 0 or inactive 0 means always on after the start).
   `foundersPerColony` founders are spawned per civil colony.
   Without a scenario `colonyOrigins` and `initialCount` work as before.
   Only initial conditions: no behaviour is scripted.
 - `FoodZone` (same file): a modifier built by `ExperimentScenario.BuildZones` and given to `ChunkFoodIndex.SetFoodZones`;
-  `TickEcology` multiplies the chunk capacity `K` by the product of the zones that contain the chunk centre and are on.
+  `TickEcology` multiplies the maturation rate of existing food by the product of the active zones that contain the chunk centre.
   Zones stay at the nest positions of the scenario even if a nest relocates.
   Colonies with multiplier 1 build no zone.
 - `AnomalyDetector` (`Assets/Scripts/EntitySystem/AI/Debug/AnomalyDetector.cs`): counts transfer loops, relief farming and law-investment concentration; never blocks.
