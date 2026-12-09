@@ -20,7 +20,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Timer` | 4 | 271 |
 | `Assets/Scripts/Core/Utilities` | 12 | 2019 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 26 | 3747 |
+| `Assets/Scripts/Editor` | 26 | 3739 |
 | `Assets/Scripts/EntitySystem` | 10 | 1138 |
 | `Assets/Scripts/EntitySystem/AI` | 12 | 2788 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
@@ -53,7 +53,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Bot/BotBehavious` | 3 | 55 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 456 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 21 | 3451 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 21 | 3447 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 18 | 1755 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 116 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 163 |
@@ -101,7 +101,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 2 | 145 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 180 |
 | `Assets/Scripts/SFX/AmbientSounds` | 9 | 812 |
-| `Assets/Scripts/SFX/Audio` | 19 | 2260 |
+| `Assets/Scripts/SFX/Audio` | 19 | 2256 |
 | `Assets/Scripts/SFX/MusicSoudns` | 2 | 189 |
 | `Assets/Scripts/SFX/RadioSounds` | 1 | 87 |
 | `Assets/Scripts/SFX/SFXSounds` | 2 | 234 |

@@ -1,6 +1,6 @@
 # TheRavine — rules for AI contributors
 
-Unity 6, C#. Own code: `Assets/Scripts`. Tests: `Assets/Tests/EditMode`. Task prompts follow [docs/PROMPT_TEMPLATE.md](docs/PROMPT_TEMPLATE.md).
+Unity 6.7 (`6000.7.0f1`), C#. Own code: `Assets/Scripts`. Tests: `Assets/Tests/EditMode`. Task prompts follow [docs/PROMPT_TEMPLATE.md](docs/PROMPT_TEMPLATE.md).
 
 ## What to read
 Read only what the task touches. The Philosophy and Project constraints sections below are sufficient for everything else.
@@ -67,9 +67,9 @@ If a task item contradicts the philosophy, do not perform it: describe the confl
 - A file the task names but the repository does not have: say so in the report, do not guess its content, go on with the other items.
 
 ## Verification
-- Unity does not run in the agent's environment. CI `unity-tests.yml` compiles and runs EditMode tests on `claude/**` pushes.
+- Compile and run tests only in Unity 6.7, using the editor version in `ProjectSettings/ProjectVersion.txt`. CI `unity-tests.yml` uses that version for EditMode tests on `claude/**` pushes.
 - After the push, wait for that run when the session can; on a failure, fix it and push again, at most two rounds, then report the failure.
-  If the run cannot be awaited, state that compilation was not checked.
+  If CI skips Unity or the run cannot be awaited, report which local checks were performed.
 - Before the push, re-read the whole diff once: allocations on hot paths, hard-coded simulation constants, special paths for the player.
 - Do not claim something is "verified" if the verification was not performed.
 

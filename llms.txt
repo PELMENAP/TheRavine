@@ -1,12 +1,12 @@
 # The Ravine
 
-> The Ravine is an open-source (Apache-2.0) multi-agent artificial-life sandbox built in Unity 6 and C#. Humans and AI agents live in one world under the same rules: the player is one creature among others, with no hidden advantages. Behaviour emerges from learning and adaptation, not from scripts. Colonies of agents share a learning neural brain, communicate, reproduce, evolve and compete for resources in an infinite streamed world.
+> The Ravine is an open-source (Apache-2.0) multi-agent artificial-life sandbox built in Unity 6.7 and C#. Humans and AI agents live in one world under the same rules: the player is one creature among others, with no hidden advantages. Behaviour emerges from learning and adaptation, not from scripts. Colonies of agents share a learning neural brain, communicate, reproduce, evolve and compete for resources in an infinite streamed world.
 
 Status: in active development. There is no public hosted server, no headless build and no external agent API yet. External AI agents can read the source and the documentation; connecting an agent to a running world is planned, not available.
 
 Key facts:
 
-- Engine: Unity 6000.3 (URP), C#, Netcode for GameObjects, server-authoritative.
+- Engine: Unity 6.7 (6000.7.0f1, URP), C#, Netcode for GameObjects, server-authoritative.
 - Equality rule: every rule that works for the player works for all creatures, and vice versa. The host has no hidden powers. Equality is before the laws, not of outcome: innate differences and earned advantages are kept.
 - Rules are data: simulation constants live in the SimulationRules ScriptableObject, not in code.
 - Agent brain: one SharedHierarchicalBrain per colony; a coordinator picks a goal, an executor picks an action; each level is an LSTM with a delayed perceptron, trained online with reward-weighted truncated BPTT, a TD critic and a novelty reward (random network distillation).

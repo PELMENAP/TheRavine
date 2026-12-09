@@ -34,13 +34,12 @@ jobs:
         with:
           path: Library
           key: Library-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/manifest.json', 'Packages/packages-lock.json') }}
-          restore-keys: |
-            Library-
       - name: Compile and run EditMode tests
         if: steps.license.outputs.present == 'true'
-        uses: game-ci/unity-test-runner@v4.3.1
+        uses: game-ci/unity-test-runner@v4.3.2
         with:
-          unityVersion: 6000.3.28f1
+          unityVersion: auto # Unity 6.7, pinned in ProjectSettings/ProjectVersion.txt.
+          containerRegistryImageVersion: '4.0.0'
           projectPath: .
           testMode: editmode
           artifactsPath: editmode-results

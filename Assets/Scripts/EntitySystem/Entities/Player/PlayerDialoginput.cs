@@ -37,11 +37,7 @@ namespace TheRavine.EntityControl
             controller = GetComponentInParent<PlayerController>();
             if (controller != null && controller.IsOwner) return controller;
 
-#if UNITY_6000_7_OR_NEWER
             foreach (var candidate in FindObjectsByType<PlayerController>())
-#else
-            foreach (var candidate in FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
-#endif
                 if (candidate.IsOwner) return controller = candidate;
             return null;
         }

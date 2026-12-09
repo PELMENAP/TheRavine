@@ -20,11 +20,7 @@ namespace TheRavine.Editor
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || PrefabStageUtility.GetCurrentPrefabStage() != null)
                 return;
-#if UNITY_6000_7_OR_NEWER
             var managers = Object.FindObjectsByType<EntityManager>(FindObjectsInactive.Include);
-#else
-            var managers = Object.FindObjectsByType<EntityManager>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-#endif
             if (managers.Length != 1)
             {
                 Debug.LogError("Open a single gameplay scene containing one EntityManager.");

@@ -4,7 +4,7 @@ Open-world sandbox game developed in Unity.
 
 ## About The Ravine
 
-**The Ravine** is an open-source multi-agent artificial-life sandbox (Unity 6, C#, Apache-2.0) where humans and AI agents live in one world under the same rules.
+**The Ravine** is an open-source multi-agent artificial-life sandbox (Unity 6.7, C#, Apache-2.0) where humans and AI agents live in one world under the same rules.
 
 - **What it is:** an A-Life ecosystem and a testbed for emergent behaviour; colonies of learning agents forage, hunt, communicate, reproduce, evolve and compete in an infinite streamed world.
 - **Equality before the laws of nature:** the player is one creature among others; every rule that works for the player works for all creatures, and vice versa. Creatures are born different, and what a creature earns under the common laws stays its own: equal rules, not equal outcomes.
@@ -55,7 +55,7 @@ Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
 - Security principles and techniques: [docs/SECURITY.md](docs/SECURITY.md) (AI contributors: read it before changing RPCs, loaders, the Rive interpreter or anything that accepts external input)
 
 ## Stack
-- **Unity 6000.3** (3D, URP), **C#**, **Netcode for GameObjects** (host/server/client)
+- **Unity 6.7 (`6000.7.0f1`)** (3D, URP), **C#**, **Netcode for GameObjects** (host/server/client)
 - **UniTask** — async/await everywhere instead of coroutines
 - **R3** — reactive properties, observables (an analogue of UniRx)
 - **LitMotion** — tweens and animations
