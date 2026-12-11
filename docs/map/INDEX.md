@@ -22,27 +22,27 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 23 | 3129 |
 | `Assets/Scripts/EntitySystem` | 8 | 1022 |
-| `Assets/Scripts/EntitySystem/AI` | 12 | 2737 |
+| `Assets/Scripts/EntitySystem/AI` | 12 | 2741 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1275 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 13 | 4280 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1288 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 14 | 4482 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 3 | 966 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 23 | 3598 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1610 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 23 | 3599 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1612 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 705 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 1 | 230 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 441 |
 | `Assets/Scripts/EntitySystem/AI/Knowledge` | 2 | 444 |
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
-| `Assets/Scripts/EntitySystem/AI/Nest` | 3 | 459 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 10 | 2747 |
-| `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 589 |
+| `Assets/Scripts/EntitySystem/AI/Nest` | 3 | 469 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 11 | 2783 |
+| `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 600 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 13 | 2079 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4360 |
-| `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 3926 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4366 |
+| `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 3928 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 20 | 2212 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
 | `Assets/Scripts/EntitySystem/AI/Speech` | 8 | 1659 |
@@ -120,7 +120,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Inventory` | 9 | 1503 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 948 |
-| `Assets/Tests/EditMode` | 118 | 24319 |
+| `Assets/Tests/EditMode` | 119 | 24449 |
 
 ## Assemblies
 
@@ -348,6 +348,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | InteractorListCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 6 |
 | InteractorRegistry | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 156 |
 | InteractorResetCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 36 |
+| InterruptCause | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanRunner.cs` | 3 |
 | IObjectViewMotionHost | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs` | 17 |
 | IReadOnlyAimComponent | interface | `Assets/Scripts/Model/BehavioursMap/Aim/AimComponent.cs` | 5 |
 | ISerializableNeuralModel | interface | `Assets/Scripts/EntitySystem/AI/NeuralModelStorage.cs` | 8 |

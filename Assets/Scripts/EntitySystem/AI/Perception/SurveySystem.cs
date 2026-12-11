@@ -152,6 +152,7 @@ public struct SurveyJob : IJobFor
 public sealed class SurveySystem : IDisposable
 {
     private static readonly ProfilerMarker ScheduleMarker = new("SurveySystem.Schedule");
+    private static readonly ProfilerMarker JobsMarker = new("Perception.SurveyJobs");
 
     private NativeArray<SurveyInput>  _inputs;
     private NativeArray<SurveyOutput> _outputs;
@@ -169,9 +170,16 @@ public sealed class SurveySystem : IDisposable
     public void Write(int index, in SurveyInput input)
     {
         if ((uint)index >= (uint)Capacity) return;
+        PerceptionCounters.Grid++;
         var q = input;
         q.Active = 1;
         _inputs[index] = q;
+    }
+
+    public void Run(EntitySpatialGrid grid, int start, int end)
+    {
+        using var scope = JobsMarker.Auto();
+        Schedule(grid, start, end).Complete();
     }
 
     public SurveyOutput Output(int index)

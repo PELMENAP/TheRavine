@@ -32,7 +32,7 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 | Agent behaviour | `Assets/Scripts/EntitySystem/AI/Entity/` | Other `EntityModel.*.cs` partial files when called from the cycle |
 | Agent commands | `Assets/Scripts/EntitySystem/AI/Entity/Commands/` | The tick method of every command; `EntityCommandRunner` |
 | Plans | `Assets/Scripts/EntitySystem/AI/Plans/PlanRunner.cs` | `Tick`, `Advance`, `ResolveDestination` |
-| Vectorisation | `Assets/Scripts/EntitySystem/AI/InputVectorizer.cs` | whole file |
+| Vectorisation | `Assets/Scripts/EntitySystem/AI/InputVectorizer.cs` | whole file; marker `Perception.Vectorize` in `Vectorize` |
 | Metabolism | `Assets/Scripts/EntitySystem/AI/Entity/CreatureCore.cs` | `Metabolize`, `StepWarmth`, `AtNest`, `Sheltered`, `StepVirology`, `ReadVitals`, `StepResidence`, `CheckAgeDeath` |
 | Knowledge | `Assets/Scripts/EntitySystem/AI/Knowledge/KnowledgeSystem.cs`, `KnowledgeMath.cs` | `Observe`, `Search`, `Teach`, `Evaluate`; `EntityModel.StepKnowledge` |
 | Virology | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`, `Assets/Scripts/EntitySystem/Virology/Ribosome.cs` | `VirologyComponent.Step`, `Ribosome.Step`, `Relax` |
@@ -53,11 +53,11 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 
 | Area | File | Hot methods |
 |---|---|---|
-| Neighbours | `Assets/Scripts/EntitySystem/AI/Perception/EntitySpatialGrid.cs` | `Rebuild`, `NoteDeath`, `NoteHp`, `FindNearest`, `FindInRadius`, `CountAlarmed` (`Survey` is the reference) |
-| Survey | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | `Write`, `Schedule`, `Output`, `SurveyJob` |
+| Neighbours | `Assets/Scripts/EntitySystem/AI/Perception/EntitySpatialGrid.cs` | `Rebuild`, `NoteDeath`, `NoteHp`, `FindNearest`, `FindInRadius`, `CountAlarmed`; `PerceptionCounters` |
+| Survey | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | `Write`, `Schedule`, `Run`, `Output`, `SurveyJob`; marker `Perception.SurveyJobs` in `Run` |
 | Food | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `TryFindNearestFood`, `TryLocate`, `TryClaim`, `BiteMeat`, `TryTakePayload` |
-| Terrain | `Assets/Scripts/EntitySystem/AI/Perception/TerrainSensor.cs`, `Assets/Scripts/EntitySystem/AI/Perception/TerrainSteering.cs` | whole files |
-| Objects | `Assets/Scripts/EntitySystem/AI/Perception/ObjectSensor.cs`, `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Objects.cs` | `TryFindNearest`, `ScanObject` |
+| Terrain | `Assets/Scripts/EntitySystem/AI/Perception/TerrainSensor.cs`, `Assets/Scripts/EntitySystem/AI/Perception/TerrainSteering.cs` | whole files; marker `Perception.Terrain` in `TrySample` |
+| Objects | `Assets/Scripts/EntitySystem/AI/Perception/ObjectSensor.cs`, `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Objects.cs` | `TryFindNearest`, `ScanObject`; marker `Perception.Object` |
 | Fields | `Assets/Scripts/EntitySystem/AI/Perception/WarmthField.cs`, `Assets/Scripts/EntitySystem/AI/Perception/PlayerPresence.cs` | `Read`, `Add`; `TryFindNearest` |
 | Instincts | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | `Write`, `Schedule`, `Output`, `InstinctJob` |
 | Utility | `Assets/Scripts/EntitySystem/AI/Utility/UtilityPriorSystem.cs` | `Write`, `Schedule`, `Output`, `UtilityPriorJob` |

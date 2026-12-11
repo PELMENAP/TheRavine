@@ -100,8 +100,12 @@ public sealed class TerrainSensor
         return n;
     }
 
+    private static readonly Unity.Profiling.ProfilerMarker SampleMarker = new("Perception.Terrain");
+
     public bool TrySample(float worldX, float worldZ, out TerrainSample sample)
     {
+        using var scope = SampleMarker.Auto();
+        PerceptionCounters.Terrain++;
         sample = default;
         if (_map == null) return false;
 

@@ -161,6 +161,7 @@ public sealed class EntitySpatialGrid : IDisposable
     public EntityModel FindNearest(Vector3 origin, EntityModel self, float radius, out float distance)
     {
         using var scope = FindNearestMarker.Auto();
+        PerceptionCounters.Grid++;
         distance = -1f;
         if (_count == 0) return null;
 
@@ -300,6 +301,7 @@ public sealed class EntitySpatialGrid : IDisposable
     public int FindInRadius(Vector3 origin, EntityModel self, float radius, EntityModel[] result)
     {
         using var scope = FindInRadiusMarker.Auto();
+        PerceptionCounters.Grid++;
         int cap = result.Length;
         if (_count == 0 || cap == 0) return 0;
 

@@ -481,6 +481,7 @@ public sealed class ChunkFoodIndex
         out long worldCell, out float distance, int excludeColony = 0)
     {
         using var scope = FindFoodMarker.Auto();
+        PerceptionCounters.Food++;
         bool filter = excludeColony != 0 && _taboo.Count > 0;
         bool skipUnreachable = _unreachable.Count > 0;
         double nowTime = skipUnreachable ? SimulationClock.TimeD : 0d;

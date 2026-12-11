@@ -238,6 +238,16 @@ public sealed unsafe class NestState : IDisposable
 
     public float FieldAt(ColonyChannel channel, float2 p) => _view.FieldAt(channel, p);
 
+    public float ExploredShare(float threshold)
+    {
+        if (_decayScheduled || !_field.IsCreated || _cells <= 0) return -1f;
+        float* data = _view.Data + (int)ColonyChannel.Explored * _cells;
+        int hit = 0;
+        for (int i = 0; i < _cells; i++)
+            if (data[i] >= threshold) hit++;
+        return (float)hit / _cells;
+    }
+
     public float SampleDirection(float2 origin, float radius, int samples, float phase,
         float foodWeight, float dangerWeight, out float2 bestDir)
     {
