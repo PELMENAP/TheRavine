@@ -16,6 +16,11 @@ public sealed class ColonyStats
     public readonly int[] CommandsBySource = new int[(int)CommandSource.Count];
     public readonly int[] PlansStarted    = new int[PlanCatalog.Count];
     public readonly int[] PlansCompleted  = new int[PlanCatalog.Count];
+    public readonly int[] PlansFailed     = new int[PlanCatalog.Count];
+    public readonly int[] PlansInterrupted = new int[PlanCatalog.Count * (int)InterruptCause.Count];
+    public readonly double[] PlanPlannedSeconds     = new double[PlanCatalog.Count];
+    public readonly double[] PlanActualSeconds      = new double[PlanCatalog.Count];
+    public readonly double[] PlanAchievedIdleSeconds = new double[PlanCatalog.Count];
     public readonly int[] Attacks         = new int[(int)AttackTarget.Count];
     public readonly int[] ActionsStarted  = new int[ActionCatalog.Count];
     public const int PhaseBins = 50;
@@ -32,6 +37,7 @@ public sealed class ColonyStats
     public float GuestLifespanSum;
     public int   GuestFailed;
     public int   Reseeds;
+    public double FoodEatenEnergy;
     public int   ForeignHarmTicks;
     public int   WarmthDrawTicks;
     public int   Relocations;
@@ -166,6 +172,7 @@ public sealed class ColonyStats
         return best < 0 ? PlanKind.Count : (PlanKind)best;
     }
     public void RecordStorageEaten(float amount)  => StorageEaten  += amount;
+    public void RecordFoodEaten(float amount)     => FoodEatenEnergy += amount;
     public void RecordStorageStored(float amount) => StorageStored += amount;
 
     public void SampleMembers(float meanFill, float restAtNestShare, float storageShare)
@@ -191,11 +198,17 @@ public sealed class ColonyStats
 
     public void RecordCommand(CommandSource source) => CommandsBySource[(int)source]++;
 
-    public void RecordPlan(PlanKind plan, bool completed)
+    public void RecordPlan(PlanKind plan, EntityCommandStatus status, InterruptCause cause, float plannedSeconds, float actualSeconds, float achievedIdleSeconds)
     {
         if (plan >= PlanKind.Count) return;
-        PlansStarted[(int)plan]++;
-        if (completed) PlansCompleted[(int)plan]++;
+        int p = (int)plan;
+        PlansStarted[p]++;
+        if (status == EntityCommandStatus.Completed) PlansCompleted[p]++;
+        else if (status == EntityCommandStatus.Failed) PlansFailed[p]++;
+        else if (status == EntityCommandStatus.Interrupted && cause < InterruptCause.Count) PlansInterrupted[p * (int)InterruptCause.Count + (int)cause]++;
+        PlanPlannedSeconds[p] += plannedSeconds;
+        PlanActualSeconds[p] += actualSeconds;
+        PlanAchievedIdleSeconds[p] += achievedIdleSeconds;
     }
 
     public float SourceFraction(CommandSource source)

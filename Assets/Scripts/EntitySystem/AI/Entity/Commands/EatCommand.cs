@@ -122,6 +122,7 @@ public class EatCommand : EntityCommand
         float due   = _portion * frac - _eaten;
         if (due <= 0f) return;
         model.IngestFood(due, _yield);
+        model.Colony?.Stats.RecordFoodEaten(due);
         _eaten += due;
     }
 
@@ -130,6 +131,7 @@ public class EatCommand : EntityCommand
         float due = _portion - _eaten;
         if (due <= 0f) return false;
         model.IngestFood(due, _yield);
+        model.Colony?.Stats.RecordFoodEaten(due);
         _eaten = _portion;
         return true;
     }

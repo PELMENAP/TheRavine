@@ -501,6 +501,270 @@ def print_virus(columns, rows, max_lag):
           f"mean dominant tenure {fmt(float(np.mean(spells)) if spells else math.nan, 2)} samples, mean (new+lost)/alive per sample {fmt(churn)}")
 
 
+RECOVERY_METRICS = [("alive", "alive"), ("born", "births per sample"), ("coverage", "coverage")]
+
+
+def recovery_stats(times, values, perturb_at, until, baseline_window, frac, hold):
+    times = np.asarray(times, dtype=float)
+    values = np.nan_to_num(np.asarray(values, dtype=float), nan=0.0)
+    start = int(np.searchsorted(times, perturb_at, side="left"))
+    stop = int(np.searchsorted(times, until, side="left"))
+    pre = values[max(0, start - baseline_window):start]
+    if not len(pre) or stop <= start:
+        return None
+    baseline = float(np.median(pre))
+    post = values[start:stop]
+    minimum = float(post.min())
+    result = {"baseline": baseline, "depth": math.nan, "latency": None, "min": minimum}
+    if baseline <= 0:
+        result["status"] = "no baseline"
+        return result
+    result["depth"] = minimum / baseline
+    threshold = frac * baseline
+    trough = int(np.argmin(post))
+    first = 0 if minimum >= threshold else trough
+    for i in range(first, len(post) - hold + 1):
+        if bool(np.all(post[i:i + hold] >= threshold)):
+            result["latency"] = float(times[start + i] - perturb_at)
+            result["status"] = "recovered"
+            return result
+    result["status"] = "censored"
+    return result
+
+
+def recovery_grid(rows, times):
+    index = {t: i for i, t in enumerate(times)}
+    grid = {}
+    for r in rows:
+        if r["scope"] != "colony" or r.get("is_wild", "0") == "1":
+            continue
+        key = (r.get("arm") or CONTROL_ARM, r["colony_id"])
+        entry = grid.setdefault(key, {m: np.zeros(len(times)) for m, _ in RECOVERY_METRICS})
+        i = index.get(num(r["time_s"]))
+        if i is None:
+            continue
+        for m, _ in RECOVERY_METRICS:
+            if m in r:
+                v = num(r[m])
+                entry[m][i] = 0.0 if math.isnan(v) else v
+    return grid
+
+
+def range_text(values, digits=2):
+    values = [v for v in values if v is not None and not math.isnan(v)]
+    if not values:
+        return "-"
+    return f"{fmt(float(np.median(values)), digits)} [{fmt(min(values), digits)}..{fmt(max(values), digits)}]"
+
+
+def nanmedian(values):
+    values = np.asarray(values, dtype=float)
+    values = values[~np.isnan(values)]
+    return float(np.median(values)) if values.size else math.nan
+
+
+def print_renewal(columns, rows, perturb_at, baseline_window):
+    names = ["flow_food_spawn", "flow_food_maturation", "food_eaten_energy"]
+    if any(n not in columns for n in names):
+        return
+    world = [r for r in rows if r["scope"] == "world"]
+    t = np.array([num(r["time_s"]) for r in world])
+    renewal = np.array([num(r["flow_food_spawn"]) + num(r["flow_food_maturation"]) for r in world])
+    eaten = np.array([num(r["food_eaten_energy"]) for r in world])
+    ratio = np.where(eaten > 0, renewal / np.where(eaten > 0, eaten, 1.0), np.nan)
+    print("  food renewal / food eaten (world, median of samples):")
+    for shock in sorted(perturb_at):
+        s = int(np.searchsorted(t, shock, side="left"))
+        before = ratio[max(0, s - baseline_window):s]
+        after = ratio[s:]
+        print(f"    shock {shock:.0f}s: before {fmt(nanmedian(before))}, after {fmt(nanmedian(after))}")
+
+
+def print_exploration(columns, rows, perturb_at, baseline_window):
+    if "exploration_scale" not in columns:
+        return
+    times = sorted({num(r["time_s"]) for r in rows if r["scope"] == "world"})
+    grid = {}
+    index = {t: i for i, t in enumerate(times)}
+    for r in rows:
+        if r["scope"] != "colony" or r.get("is_wild", "0") == "1":
+            continue
+        key = (r.get("arm") or CONTROL_ARM, r["colony_id"])
+        series = grid.setdefault(key, np.full(len(times), math.nan))
+        i = index.get(num(r["time_s"]))
+        if i is not None:
+            series[i] = num(r["exploration_scale"])
+    print("  exploration_scale per arm (median [min..max] over colonies; exploration_scale is 1 at the start and falls with training steps, or with the fitness plateaus):")
+    for arm in sorted({a for a, _ in grid}, key=arm_sort_key):
+        series = [grid[key] for key in grid if key[0] == arm]
+        parts = [f"start {range_text([x[~np.isnan(x)][0] if (~np.isnan(x)).any() else math.nan for x in series], 3)}"]
+        for shock in sorted(perturb_at):
+            s = int(np.searchsorted(times, shock, side="left"))
+            before = [nanmedian(x[max(0, s - baseline_window):s]) for x in series]
+            after = [nanmedian(x[s:]) for x in series]
+            parts.append(f"shock {shock:.0f}s before {range_text(before, 3)} after {range_text(after, 3)}")
+        parts.append(f"end {range_text([x[~np.isnan(x)][-1] if (~np.isnan(x)).any() else math.nan for x in series], 3)}")
+        print(f"    {arm:<22}" + "; ".join(parts))
+
+
+
+def print_recovery_shock(columns, rows, perturb_at, baseline_window, frac, hold):
+    times = sorted({num(r["time_s"]) for r in rows if r["scope"] == "world"})
+    perturb_at = sorted(perturb_at)
+    print()
+    print("== Recovery (scenario perturbation) ==")
+    missing = [m for m, _ in RECOVERY_METRICS if m not in columns]
+    if missing:
+        print(f"(missing columns: {', '.join(missing)})")
+    if not times:
+        print("no world rows in the log")
+        return
+    grid = recovery_grid(rows, times)
+    arms = sorted({arm for arm, _ in grid}, key=arm_sort_key)
+    print(f"baseline = median of {baseline_window} samples before the shock; recovered = metric >= {frac:g} x baseline for {hold} consecutive samples,"
+          " searched from the trough; a colony with no row at a sample counts 0; replicates = colonies of the arm; median [min..max] over replicates")
+    for k, shock in enumerate(perturb_at):
+        until = perturb_at[k + 1] if k + 1 < len(perturb_at) else math.inf
+        print(f"shock at {shock:.0f}s" + ("" if math.isinf(until) else f" (up to {until:.0f}s)"))
+        for arm in arms:
+            keys = [key for key in grid if key[0] == arm]
+            print(f"  arm {arm}: replicates={len(keys)}")
+            for metric, label in RECOVERY_METRICS:
+                if metric not in columns:
+                    continue
+                stats = [recovery_stats(times, grid[key][metric], shock, until, baseline_window, frac, hold) for key in keys]
+                stats = [x for x in stats if x is not None]
+                if not stats:
+                    print(f"    {label:<18}no baseline samples before the shock")
+                    continue
+                recovered = [x["latency"] for x in stats if x["status"] == "recovered"]
+                censored = sum(1 for x in stats if x["status"] == "censored")
+                line = (f"    {label:<18}baseline {range_text([x['baseline'] for x in stats])}  depth {range_text([x['depth'] for x in stats])}  "
+                        f"latency s {range_text(recovered, 1)}  recovered {len(recovered)}/{len(stats)}")
+                if censored:
+                    line += f"  censored {censored}"
+                print(line)
+            if "alive" in columns:
+                start = int(np.searchsorted(times, shock, side="left"))
+                stop = int(np.searchsorted(times, until, side="left"))
+                counted = extinct = 0
+                if start > 0 and stop > start:
+                    for key in keys:
+                        counted += 1
+                        if bool(np.any(grid[key]["alive"][start:stop] <= 0)):
+                            extinct += 1
+                print(f"    extinction rate   {extinct}/{counted}" + (f" = {fmt(extinct / counted, 2)}" if counted else ""))
+    print_renewal(columns, rows, perturb_at, baseline_window)
+    print_exploration(columns, rows, perturb_at, baseline_window)
+
+
+def self_check_recovery():
+    import contextlib
+    import io
+
+    def row(t, cid, alive, born, coverage):
+        return {"time_s": str(t), "scope": "colony", "colony_id": str(cid), "alive": str(alive), "born": str(born),
+                "coverage": str(coverage), "arm": "control", "is_wild": "0", "exploration_scale": str(1.0 if t < 100 else 0.5)}
+
+    steps = list(range(0, 300, 10))
+    recovering = {100: 40, 110: 50, 120: 60, 130: 80, 140: 92, 150: 95}
+    first = [recovering.get(t, 100 if t < 100 else 97) for t in steps]
+    second = [100 if t < 100 else 30 for t in steps]
+    rows = [{"time_s": str(t), "scope": "world"} for t in steps]
+    for k, t in enumerate(steps):
+        rows.append(row(t, 1, first[k], first[k] // 10, first[k] / 200.0))
+        rows.append(row(t, 2, second[k], second[k] // 10, second[k] / 200.0))
+        if t < 100:
+            rows.append(row(t, 3, 100, 10, 0.5))
+    columns = ["time_s", "scope", "colony_id", "alive", "born", "coverage", "arm", "is_wild", "exploration_scale"]
+    times = [float(t) for t in steps]
+    a = recovery_stats(times, first, 100.0, math.inf, 5, 0.9, 2)
+    assert a["status"] == "recovered" and a["latency"] == 40.0 and abs(a["depth"] - 0.4) < 1e-9, a
+    b = recovery_stats(times, second, 100.0, math.inf, 5, 0.9, 2)
+    assert b["status"] == "censored" and b["latency"] is None and abs(b["depth"] - 0.3) < 1e-9, b
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        print_recovery_shock(columns, rows, [100.0], 5, 0.9, 2)
+    text = out.getvalue()
+    assert "censored 2" in text, text
+    assert "extinction rate   1/3" in text, text
+    assert "latency s 40.0 [40.0..40.0]  recovered 1/3" in text, text
+    assert "start 1.000 [1.000..1.000]" in text and "before 1.000 [1.000..1.000] after 0.500 [0.500..0.500]" in text, text
+    plan_columns = ["plan_graze_started", "plan_graze_completed", "plan_graze_failed", "plan_graze_planned_s", "plan_graze_actual_s",
+                    "plan_graze_achieved_idle_s", "plan_graze_int_stress", "plan_graze_int_reflex", "plan_graze_int_urgent", "plan_graze_int_other"]
+    plan_rows = {"control": [
+        dict(zip(plan_columns, ["10", "4", "1", "100", "60", "12", "1", "2", "1", "1"])),
+        dict(zip(plan_columns, ["10", "6", "1", "100", "40", "8", "0", "0", "1", "1"])),
+    ]}
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        print_plan_termination(plan_columns, plan_rows)
+    plan_text = out.getvalue()
+    line = [l for l in plan_text.splitlines() if l.strip().startswith("graze")][0].split()
+    assert line[1:5] == ["20", "0.50", "0.10", "0.35"], line
+    assert line[5:9] == ["0.14", "0.29", "0.29", "0.29"], line
+    assert line[9] == "0.50" and line[10] == "0.20", line
+    print(text)
+    print(plan_text)
+    print("self-check passed")
+
+
+PLAN_INT_CAUSES = ["stress", "reflex", "urgent", "other"]
+
+
+def plan_kinds(columns):
+    kinds = []
+    for c in columns:
+        if c.startswith("plan_") and c.endswith("_planned_s"):
+            kinds.append(c[len("plan_"):-len("_planned_s")])
+    return kinds
+
+
+def column_sum(rows, column):
+    total = 0.0
+    for r in rows:
+        v = num(r.get(column))
+        if not math.isnan(v):
+            total += v
+    return total
+
+
+def share(numerator, denominator):
+    return numerator / denominator if denominator > 0 else math.nan
+
+
+def print_plan_termination(columns, arm_rows):
+    print()
+    print("== Plan termination (per arm and plan kind, sums over the colony rows) ==")
+    kinds = plan_kinds(columns)
+    if not kinds:
+        print("(no plan termination columns in the simulation log)")
+        return
+    print("completed / failed = share of plans ended; interrupts = share of the plan's interrupts by cause (other includes membership, new decision, dormancy, death);"
+          " actual/planned = sum of actual seconds / sum of planned seconds; idle share = sum of achieved_idle_s / sum of actual seconds")
+    header = (f"{'plan':<10}{'ended':>8}{'compl':>7}{'fail':>7}{'intr':>7}  "
+              + "".join(f"{c:>8}" for c in PLAN_INT_CAUSES) + f"{'act/plan':>10}{'idle share':>12}")
+    for arm in sorted(arm_rows, key=arm_sort_key):
+        rows = arm_rows[arm]
+        print(f"arm {arm}:")
+        print("  " + header)
+        for kind in kinds:
+            ended = column_sum(rows, f"plan_{kind}_started")
+            if ended <= 0:
+                continue
+            completed = column_sum(rows, f"plan_{kind}_completed")
+            failed = column_sum(rows, f"plan_{kind}_failed")
+            causes = [column_sum(rows, f"plan_{kind}_int_{c}") for c in PLAN_INT_CAUSES]
+            interrupted = sum(causes)
+            planned = column_sum(rows, f"plan_{kind}_planned_s")
+            actual = column_sum(rows, f"plan_{kind}_actual_s")
+            idle = column_sum(rows, f"plan_{kind}_achieved_idle_s")
+            print(f"  {kind:<10}{ended:>8.0f}{fmt(share(completed, ended), 2):>7}{fmt(share(failed, ended), 2):>7}{fmt(share(interrupted, ended), 2):>7}  "
+                  + "".join(f"{fmt(share(c, interrupted), 2):>8}" for c in causes)
+                  + f"{fmt(share(actual, planned), 2):>10}{fmt(share(idle, actual), 2):>12}")
+
+
+
 def print_recovery(columns, rows, arm_rows, band, pre_window, hold):
     if "perturbation_active" not in columns:
         print("\n(no perturbation column in the simulation log)")
@@ -1017,7 +1281,7 @@ def print_motif_activity(motif_path, life_path, steps, threshold, seed, top_k):
 
 def main():
     parser = argparse.ArgumentParser(description="Compare experiment arms in a TheRavine simulation log and its behavioural descriptor file")
-    parser.add_argument("simlog", help="simulation_log_<stamp>.csv")
+    parser.add_argument("simlog", nargs="?", help="simulation_log_<stamp>.csv")
     parser.add_argument("descriptors", nargs="?", help="behaviour_descriptors_<stamp>.csv")
     parser.add_argument("--k-max", type=int, default=8)
     parser.add_argument("--max-rows", type=int, default=1500, help="per-arm cap for silhouette (the matrix is rows x rows)")
@@ -1031,7 +1295,11 @@ def main():
     parser.add_argument("--max-lag", type=int, default=6, help="lags (in samples) of the lagged correlations")
     parser.add_argument("--band", type=float, default=0.1, help="recovery band, fraction of the pre-shock mean")
     parser.add_argument("--pre-window", type=int, default=6)
-    parser.add_argument("--hold", type=int, default=2)
+    parser.add_argument("--hold", type=int, default=2, help="consecutive samples inside the band (--band) or above the recovery fraction (--recover-frac)")
+    parser.add_argument("--perturb-at", type=float, action="append", default=[], metavar="SECONDS", help="time of a scenario shock (repeatable): prints the Recovery section")
+    parser.add_argument("--baseline-window", type=int, default=6, help="samples before a shock whose median is the baseline of the Recovery section")
+    parser.add_argument("--recover-frac", type=float, default=0.9, help="a metric has recovered at this fraction of its baseline")
+    parser.add_argument("--self-check", action="store_true", help="run the synthetic check of the Recovery section and exit")
     parser.add_argument("--motifs", help="behaviour_motifs_<stamp>.csv; with --life adds motif components to the Bedau-Packard activity")
     parser.add_argument("--motif-k", type=int, default=0, help="motifs kept per agent for the activity (0: as many as the file has per row)")
     parser.add_argument("--speech-tables", help="speech_tables_<stamp>.csv (per-colony context x token counts)")
@@ -1039,6 +1307,12 @@ def main():
     parser.add_argument("--div-block", type=int, default=1, help="samples pooled into one block for the inter-colony divergence (1: the log's own windows)")
     parser.add_argument("--div-min-count", type=float, default=20.0, help="skip a block with fewer events than this in either colony")
     args = parser.parse_args()
+
+    if args.self_check:
+        self_check_recovery()
+        return 0
+    if not args.simlog:
+        parser.error("simlog is required")
 
     columns, rows = read_rows(args.simlog)
     arm_rows, started = colony_tables(columns, rows)
@@ -1048,9 +1322,16 @@ def main():
     print_population(arm_rows)
     print_behaviour(arm_rows, started, [r for r in rows if r["scope"] == "world"])
     print_world(columns, rows)
+    print_plan_termination(columns, arm_rows)
     print_predator_prey(columns, rows, args.max_lag)
     print_virus(columns, rows, args.max_lag)
     print_recovery(columns, rows, arm_rows, args.band, args.pre_window, args.hold)
+    if args.perturb_at:
+        print_recovery_shock(columns, rows, args.perturb_at, max(args.baseline_window, 1), args.recover_frac, max(args.hold, 1))
+    else:
+        print()
+        print("== Exploration schedule ==")
+        print_exploration(columns, rows, [], max(args.baseline_window, 1))
     print_inter_colony(columns, rows, args.speech_tables, args.div_block, args.div_min_count)
     if args.brain_distance:
         print_brain_distance(args.brain_distance)

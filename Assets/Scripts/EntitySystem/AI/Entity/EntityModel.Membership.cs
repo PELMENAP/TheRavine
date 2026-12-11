@@ -20,7 +20,7 @@ public partial class EntityModel
 
     internal void Rebind(ColonyState colony)
     {
-        _plan?.Interrupt();
+        _plan?.Interrupt(InterruptCause.Membership);
         InterruptCommand();
         Motor?.Stop();
         Colony = colony;

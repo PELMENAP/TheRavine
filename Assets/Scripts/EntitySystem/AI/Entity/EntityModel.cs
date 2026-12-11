@@ -732,7 +732,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         Mortality = new MortalityComponent(Stats);
         Mortality.Died += () =>
         {
-            _plan.Interrupt();
+            _plan.Interrupt(InterruptCause.Other);
             InterruptCommand();
         };
         Mortality.Died += () => death?.OnDeath();

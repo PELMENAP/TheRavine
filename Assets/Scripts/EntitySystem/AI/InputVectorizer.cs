@@ -99,8 +99,12 @@ public class InputVectorizer : IDisposable
 
     public int GetVectorSize() => VectorSize;
 
+    private static readonly Unity.Profiling.ProfilerMarker VectorizeMarker = new("Perception.Vectorize");
+
     public float[] Vectorize(in VectorizerFrame f, double[] actionTimes, in TerrainSample terrain)
     {
+        using var scope = VectorizeMarker.Auto();
+        PerceptionCounters.Vectorize++;
         var v = _vector;
         float health = f.Health, energy = f.Energy;
 

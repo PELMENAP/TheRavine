@@ -1022,7 +1022,7 @@ public partial class EntityManager : MonoBehaviour
             surveyLength = i - start + 1;
         }
 
-        if (surveyLength > 0) _survey.Schedule(_grid, 0, surveyLength).Complete();
+        if (surveyLength > 0) _survey.Run(_grid, 0, surveyLength);
 
         int lo = int.MaxValue, hi = -1;
         for (int i = start; i < end; i++)

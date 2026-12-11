@@ -113,6 +113,8 @@ public partial class SharedHierarchicalBrain
         _plateauThreshold = _plateauThreshold * r.EpsilonPlateauThresholdGrowth + r.EpsilonPlateauThresholdStep;
     }
 
+    public float ExplorationDecayNow => ExplorationDecay();
+
     private float ExplorationDecay()
     {
         ref readonly var rules = ref SimulationRules.Frame;

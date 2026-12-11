@@ -6,9 +6,13 @@ using TheRavine.ObjectControl;
 
 public static class ObjectSensor
 {
+    private static readonly Unity.Profiling.ProfilerMarker FindMarker = new("Perception.Object");
+
     public static bool TryFindNearest(IWorldCommandTarget world, ObjectInfoRegistry registry, in float2 self, int radius,
         out float2 position, out float distance, out int prefabId)
     {
+        using var scope = FindMarker.Auto();
+        PerceptionCounters.Object++;
         position = default;
         distance = -1f;
         prefabId = ObjectInstInfo.PlaceholderId;

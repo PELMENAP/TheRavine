@@ -214,7 +214,7 @@ public class RulesDefaultsTests
         Assert.IsFalse(r.KnowledgeEnabled);
         Assert.AreEqual(
             "stress_sources=0 social_relief=0 help_log=0 task_board=0 depots=0 trails=0 huddling=0 shelters=0 mask_stress_input=0 mask_task_signal=0"
-            + " stress_contagion=0 player_stress=0 mate_loci=0 knowledge=0",
+            + " stress_contagion=0 player_stress=0 mate_loci=0 knowledge=0 perf_columns=0",
             r.SystemFlagsLabel());
     }
 
@@ -237,6 +237,7 @@ public class RulesDefaultsTests
         Assert.IsFalse(asset.PlayerStressEnabled, nameof(asset.PlayerStressEnabled));
         Assert.IsFalse(asset.MateLociEnabled, nameof(asset.MateLociEnabled));
         Assert.IsFalse(asset.KnowledgeEnabled, nameof(asset.KnowledgeEnabled));
+        Assert.IsFalse(asset.PerfColumnsEnabled, nameof(asset.PerfColumnsEnabled));
     }
 
     [Test]

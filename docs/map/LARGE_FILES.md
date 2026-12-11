@@ -7,9 +7,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1533 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1523 |
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1379 |
-| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1295 |
+| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1296 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 827 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
@@ -93,6 +93,60 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 574 Run
   - 581 ExpectError
 
+## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
+
+- 11–1533 class SimulationLog
+  - 205 SimulationLog
+  - 217 SimulationLog
+  - 249 NoteTick
+  - 261 Sample
+  - 486 SampleScenarioSite
+  - 505 WriteScenarioVisitors
+  - 511 WriteWorldOnly
+  - 553 IsNight
+  - 561 Fill
+  - 623 WriteColonyDiagnostics
+  - 642 WriteWorldDiagnostics
+  - 681 WritePlanKinds
+  - 686 WriteFeedFails
+  - 691 WritePredisposition
+  - 709 WriteSaturation
+  - 734 WriteSpeechMetrics
+  - 744 WriteAttackFails
+  - 751 WriteCommon
+  - 800 WriteComma
+  - 802 WriteNext
+  - 808 WriteInt
+  - 810 WriteFloat
+  - 812 BuildHeader
+  - 905 WriteInteractions
+  - 914 WriteCodex
+  - 947 WriteBirthFailures
+  - 952 WriteTraining
+  - 968 SampleStress
+  - 992 WriteStress
+  - 1041 WriteBaseline
+  - 1093 WriteStressWindow
+  - 1119 SampleHelp
+  - 1137 WriteSocialWindow
+  - 1172 WriteRunSidecar
+  - 1249 JsonText
+  - 1267 CasteName
+  - 1269 SampleStage3
+  - 1300 WriteStage3
+  - 1350 WriteLineage
+  - 1372 WriteBiosphere
+  - 1401 WriteRecovery
+  - 1414 NotePlanSeconds
+  - 1422 WritePlanTermination
+  - 1437 WriteSense
+  - 1451 WriteExploration
+  - 1471 WritePerf
+  - 1481 WriteConflictWorld
+  - 1500 AddConflict
+  - 1507 SnakeCase
+  - 1519 Dispose
+
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
 - 17–1523 class EntityManager
@@ -167,53 +221,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1474 OnDestroy
   - 1480 DisposeSimulation
 
-## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
-
-- 11–1379 class SimulationLog
-  - 192 SimulationLog
-  - 223 NoteTick
-  - 235 Sample
-  - 437 SampleScenarioSite
-  - 456 WriteScenarioVisitors
-  - 462 WriteWorldOnly
-  - 504 IsNight
-  - 512 Fill
-  - 563 WriteColonyDiagnostics
-  - 582 WriteWorldDiagnostics
-  - 621 WritePlanKinds
-  - 626 WriteFeedFails
-  - 631 WritePredisposition
-  - 649 WriteSaturation
-  - 674 WriteSpeechMetrics
-  - 684 WriteAttackFails
-  - 691 WriteCommon
-  - 740 WriteComma
-  - 742 WriteNext
-  - 748 WriteInt
-  - 750 WriteFloat
-  - 752 BuildHeader
-  - 833 WriteInteractions
-  - 842 WriteCodex
-  - 875 WriteBirthFailures
-  - 880 WriteTraining
-  - 896 SampleStress
-  - 920 WriteStress
-  - 969 WriteBaseline
-  - 1021 WriteStressWindow
-  - 1047 SampleHelp
-  - 1065 WriteSocialWindow
-  - 1100 WriteRunSidecar
-  - 1177 JsonText
-  - 1195 CasteName
-  - 1197 SampleStage3
-  - 1228 WriteStage3
-  - 1278 WriteLineage
-  - 1300 WriteBiosphere
-  - 1329 WriteConflictWorld
-  - 1348 AddConflict
-  - 1355 SnakeCase
-  - 1367 Dispose
-
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
 - 10–13 interface IFoodReceiver
@@ -223,7 +230,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 39–64 struct CorpseBite
   - 46 CorpseBite
   - 54 Plan
-- 66–1295 class ChunkFoodIndex
+- 66–1296 class ChunkFoodIndex
   - 92 ChunkFoodIndex
   - 98 FoodByKind
   - 104 BuildFoodTable
@@ -247,49 +254,49 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 449 PruneUnloaded
   - 474 EnsureKeyBuffer
   - 481 TryFindNearestFood
-  - 563 TryLocate
-  - 581 TryGetKind
-  - 589 TryGetTraits
-  - 599 NutritionOf
-  - 609 TryClaim
-  - 648 BiteMeat
-  - 675 TryTakePayload
-  - 682 DropPayload
-  - 687 RemoveAt
-  - 716 AddAt
-  - 749 InfectNearby
-  - 787 TryAddCorpse
-  - 829 SetFoodZones
-  - 835 TickEcology
-  - 912 FillLandMask
-  - 930 DrawSoil
-  - 939 ChunkCenter
-  - 943 TryAddFruit
-  - 968 TryGetSoil
-  - 983 TryGetGround
-  - 996 NestScarcity
-  - 1019 ComputeFertility
-  - 1027 SpoilToSoil
-  - 1035 WiltPlants
-  - 1069 AgeFood
-  - 1096 SumEnergy
-  - 1103 SumEnergyScan
-  - 1137 SetMeat
-  - 1144 RemoveMeat
-  - 1149 AddFood
-  - 1155 AddSoil
-  - 1171 AddSoilAt
-  - 1179 Commit
-  - 1190 TryFoodKind
-  - 1200 ScanFood
-  - 1217 TickMeat
-  - 1249 RemoveSpoiledCorpse
-  - 1257 MarkUnreachable
-  - 1259 ExpireUnreachable
-  - 1270 FindClaim
-  - 1277 AddClaim
-  - 1283 RemoveClaimAt
-  - 1290 ExpireClaims
+  - 564 TryLocate
+  - 582 TryGetKind
+  - 590 TryGetTraits
+  - 600 NutritionOf
+  - 610 TryClaim
+  - 649 BiteMeat
+  - 676 TryTakePayload
+  - 683 DropPayload
+  - 688 RemoveAt
+  - 717 AddAt
+  - 750 InfectNearby
+  - 788 TryAddCorpse
+  - 830 SetFoodZones
+  - 836 TickEcology
+  - 913 FillLandMask
+  - 931 DrawSoil
+  - 940 ChunkCenter
+  - 944 TryAddFruit
+  - 969 TryGetSoil
+  - 984 TryGetGround
+  - 997 NestScarcity
+  - 1020 ComputeFertility
+  - 1028 SpoilToSoil
+  - 1036 WiltPlants
+  - 1070 AgeFood
+  - 1097 SumEnergy
+  - 1104 SumEnergyScan
+  - 1138 SetMeat
+  - 1145 RemoveMeat
+  - 1150 AddFood
+  - 1156 AddSoil
+  - 1172 AddSoilAt
+  - 1180 Commit
+  - 1191 TryFoodKind
+  - 1201 ScanFood
+  - 1218 TickMeat
+  - 1250 RemoveSpoiledCorpse
+  - 1258 MarkUnreachable
+  - 1260 ExpireUnreachable
+  - 1271 FindClaim
+  - 1278 AddClaim
+  - 1284 RemoveClaimAt
+  - 1291 ExpireClaims
   - 127–160 class FoodChunk
     - 144 Reset
   - 181–186 struct LargeClaim
