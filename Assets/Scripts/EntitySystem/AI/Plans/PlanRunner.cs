@@ -1,5 +1,7 @@
 using Unity.Mathematics;
 
+public enum InterruptCause : byte { Stress = 0, Reflex = 1, Urgent = 2, Membership = 3, Other = 4, Count }
+
 public sealed class PlanRunner
 {
     private const int MaxStartAttempts = 4;
@@ -8,6 +10,7 @@ public sealed class PlanRunner
     private PlanProgress  _p;
     private BrainDecision _decision;
     private double _start;
+    private double _achievedAt = double.NaN;
     private float  _return;
     private bool   _active;
     private bool   _ending;
@@ -33,6 +36,7 @@ public sealed class PlanRunner
         _p.MaxStrikes  = _model.HuntMaxStrikes;
         _decision = decision;
         _start    = SimulationClock.TimeD;
+        _achievedAt = double.NaN;
         _return   = 0f;
         _active   = true;
         _ending   = false;
@@ -59,11 +63,14 @@ public sealed class PlanRunner
         if (!_model.IsCommandRunning) Advance(EntityCommandStatus.Failed, -1);
     }
 
-    public void Interrupt()
+    public void Interrupt(InterruptCause cause)
     {
         if (!_active || _ending) return;
-        Stop(EntityCommandStatus.Interrupted);
+        Stop(EntityCommandStatus.Interrupted, cause);
     }
+
+    public static float AchievedIdle(bool achieved, double achievedAt, double now)
+        => achieved && !double.IsNaN(achievedAt) ? (float)math.max(now - achievedAt, 0d) : 0f;
 
     public void OnStepFinished(EntityCommandStatus status, float reward, int action)
     {
@@ -76,17 +83,19 @@ public sealed class PlanRunner
 
     private void Advance(EntityCommandStatus status, int action)
     {
-        if (!_model.IsAliveForPlan) { Stop(EntityCommandStatus.Interrupted); return; }
+        if (!_model.IsAliveForPlan) { Stop(EntityCommandStatus.Interrupted, InterruptCause.Other); return; }
 
         double now = SimulationClock.TimeD;
         if (now != _instantTick) { _instantTick = now; _instantSteps = 0; }
         if (++_instantSteps > SimulationRules.Active.PlanMaxInstantSteps) { End(EntityCommandStatus.Failed); return; }
         if (SimulationClock.Time >= _decision.PlanEnd) { End(EntityCommandStatus.Completed); return; }
-        if (AbandonUnderStress()) { End(EntityCommandStatus.Interrupted); return; }
+        if (AbandonUnderStress()) { End(EntityCommandStatus.Interrupted, InterruptCause.Stress); return; }
 
         for (int attempt = 0; attempt < MaxStartAttempts; attempt++)
         {
             int next = PlanCatalog.Next(ref _p, CurrentHints(), status, action);
+            if (!_p.Achieved) _achievedAt = double.NaN;
+            else if (double.IsNaN(_achievedAt)) _achievedAt = now;
             if (_p.NeedsDestination)
             {
                 _p.NeedsDestination = false;
@@ -162,14 +171,14 @@ public sealed class PlanRunner
         return false;
     }
 
-    private void Stop(EntityCommandStatus status)
+    private void Stop(EntityCommandStatus status, InterruptCause cause = InterruptCause.Other)
     {
         _ending = true;
         _model.InterruptCommand();
-        End(status);
+        End(status, cause);
     }
 
-    private void End(EntityCommandStatus status)
+    private void End(EntityCommandStatus status, InterruptCause cause = InterruptCause.Other)
     {
         if (!_active) return;
         _active = false;
@@ -186,7 +195,9 @@ public sealed class PlanRunner
         brain.CompleteDecision(in _decision, total, SimulationClock.Time, status);
         brain.Context.GoalEndTime = 0f;
         var stats = _model.Colony?.Stats;
-        stats?.RecordPlan(_p.Kind, status == EntityCommandStatus.Completed);
+        double now = SimulationClock.TimeD;
+        stats?.RecordPlan(_p.Kind, status, cause, (float)math.max(_decision.PlanEnd - _start, 0d), (float)(now - _start),
+            AchievedIdle(_p.Achieved, _achievedAt, now));
         if (_model.CasteFixed && !_model.IsJuvenile) stats?.RecordCastePlan(_model.Caste, _p.Kind);
     }
 }

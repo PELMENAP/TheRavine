@@ -25,7 +25,8 @@ public partial class EntityModel
 
         if (output.StartleStress > 0f) AddStress(output.StartleStress * (1f - _familiarity) * _casteMods.Fear);
 
-        if (output.Interrupt != 0 || output.Reflex != InstinctBits.NoReflex) _plan.Interrupt();
+        if (output.Interrupt != 0 || output.Reflex != InstinctBits.NoReflex)
+            _plan.Interrupt(output.Reflex != InstinctBits.NoReflex ? InterruptCause.Reflex : InterruptCause.Urgent);
         if (output.Reflex == InstinctBits.NoReflex)
         {
             TrySummit();
@@ -52,7 +53,7 @@ public partial class EntityModel
         float2 uphill = math.normalizesafe(new float2(_lastTerrain.GradX, _lastTerrain.GradZ));
         if (math.lengthsq(uphill) < 1e-6f) return;
 
-        _plan.Interrupt();
+        _plan.Interrupt(InterruptCause.Other);
         int action = (int)EntityAction.MoveTo;
         var climb = new BrainDecision(action, 0, 0, Brain.CurrentGoal, _cycleNow,
             ActionDurationTable.Max(action), in uphill, direction: (byte)DirectionKind.None);

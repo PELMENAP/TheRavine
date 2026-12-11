@@ -79,7 +79,7 @@ public partial class EntityModel
         if (!_winter || !IsAtNest || IsHungry || !hpOk || now < _dormantBlockUntil) return;
         if (Stats.En < Stats.MaxEnergy * rules.HibernateEnterEnergy) return;
 
-        _plan.Interrupt();
+        _plan.Interrupt(InterruptCause.Other);
         _runner.Interrupt();
         _dormant = true;
     }
@@ -595,7 +595,7 @@ public partial class EntityModel
 
     private void StartDecision(in BrainDecision decision)
     {
-        _plan.Interrupt();
+        _plan.Interrupt(InterruptCause.Other);
         _runner.Interrupt();
 
         if (decision.HasPlan)

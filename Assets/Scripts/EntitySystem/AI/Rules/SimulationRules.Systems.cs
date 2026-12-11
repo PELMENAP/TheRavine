@@ -15,7 +15,9 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private bool stressContagionEnabled;
     [SerializeField, FrameField] private bool playerStressEnabled;
 
+    [SerializeField] private bool perfColumnsEnabled;
     [SerializeField] private float stressHighThreshold = 0.6f;
+    [SerializeField] private float coverageExploredThreshold = 0.02f;
     [SerializeField] private float anomalyLoopWindow = 30f;
     [SerializeField] private float anomalyReliefPairThreshold = 1f;
     [SerializeField] private float anomalyMinInvestment = 1e-3f;
@@ -38,7 +40,9 @@ public sealed partial class SimulationRules
     public float StressContagionRate => stressContagionRate;
     public float StressContagionRadius => stressContagionRadius;
 
+    public bool PerfColumnsEnabled => perfColumnsEnabled;
     public float StressHighThreshold => stressHighThreshold;
+    public float CoverageExploredThreshold => coverageExploredThreshold;
     public float AnomalyLoopWindow => anomalyLoopWindow;
     public float AnomalyReliefPairThreshold => anomalyReliefPairThreshold;
     public float AnomalyMinInvestment => anomalyMinInvestment;
@@ -61,6 +65,7 @@ public sealed partial class SimulationRules
         AppendFlag(sb, "player_stress", playerStressEnabled);
         AppendFlag(sb, "mate_loci", mateLociEnabled);
         AppendFlag(sb, "knowledge", knowledgeEnabled);
+        AppendFlag(sb, "perf_columns", perfColumnsEnabled);
         return sb.ToString();
     }
 
@@ -91,6 +96,7 @@ public sealed partial class SimulationRules
         stressLrFloor = Mathf.Clamp01(stressLrFloor);
         stressAbandonChance = Mathf.Clamp01(stressAbandonChance);
         stressHighThreshold = Mathf.Clamp01(stressHighThreshold);
+        coverageExploredThreshold = Mathf.Max(coverageExploredThreshold, 0f);
         anomalyLoopWindow = Mathf.Max(anomalyLoopWindow, 0f);
         anomalyReliefPairThreshold = Mathf.Max(anomalyReliefPairThreshold, 0f);
         anomalyMinInvestment = Mathf.Max(anomalyMinInvestment, 0f);

@@ -396,3 +396,92 @@ The eleven columns are the last ones of every row, after `guest_interactions_fai
 | `cell_species_dominant_share` | world | 0…1 | snapshot | Cells of the most numerous species / `cell_count`; empty with no cell. 1 means one species holds the world |
 
 The ledger gains seven flows that are not written as columns: inflow `CellSoilIntake`, `CellYield` (signed net energy of the reactions run inside cells), `CellSeed`; outflow `CellBasal` (maintenance and morphogen production), `CellDivision`, `CellFruitCost`, `CellDeath` (energy of dying cells that does not go to the soil). Their sum is already inside `flow_inflow`, `flow_outflow` and `ledger_residual`, and the energy of the cells is inside `stock_total` (`EnergyLedger.StockCells`). Soil taken by cells is booked as `flow_soil_release`, the share of dying cells' energy stored in the soil as `flow_soil_return`, fruit as `flow_food_spawn`.
+
+## Columns added in revision 14 (stage 1: resilience, perception cost, plan termination)
+
+The columns are appended after `cell_species_dominant_share`, in the order of the sections below. Window columns are deltas since the previous sample of the same scope; the world row sums all colonies. The first three are written in both scopes (the world row leaves `coverage` empty).
+
+### Recovery columns
+
+| Column | Scope | Unit | Kind | Meaning and computation |
+|---|---|---|---|---|
+| `coverage` | colony | 0…1 | snapshot | Share of the nest field cells (`nestMapSize`² cells around the nest) whose `ColonyChannel.Explored` value is at least `SimulationRules.coverageExploredThreshold` (default 0.02): `NestState.ExploredShare`. The channel is marked by every civil agent's presence and decays with its tau, so it is the share of the nest map walked over recently, not a count over the sample window. Empty for the wild colony and for the world row |
+| `reseeds` | both | events | window | Δ `ColonyStats.Reseeds`: brain replacements after an extinction (`ColonyPopulation.ReseedColony`, every reseed mode and fission) |
+| `food_eaten_energy` | both | energy | window | Δ `ColonyStats.FoodEatenEnergy`: energy ingested by `EatCommand` (`Deliver` and `Finish`, from world food, carried food and nest storage). A large-food portion received from a partner (`Phase.Waiting`) is not counted |
+
+Resource renewal already exists as `flow_food_spawn + flow_food_maturation` (world row, `EnergyLedger.Window`), and the stock as `stock_food`. Renewal over consumption is `(flow_food_spawn + flow_food_maturation) / food_eaten_energy` of the world row; the analyzer prints its median before and after each shock. Extinction events are the `reseeds` column; an extinct colony has no colony row at the sample, so `alive` is absent there and the analyzer counts it as 0.
+
+### A shock without code
+
+The perturbation is the food window of an `ExperimentScenario` colony (`foodStartSeconds`, `foodActiveSeconds`, `foodInactiveSeconds`, `foodMultiplier`, `foodRadius`). The zone multiplies food regrowth near the nest while it is on; `FoodZone.IsOn` is true from `foodStartSeconds`, and with active 0 or inactive 0 it stays on.
+
+- Food collapse at time T: `foodStartSeconds = T`, `foodActiveSeconds = 0`, `foodMultiplier` below 1 (0 removes regrowth near the nest).
+- End of a bonus at time T: `foodMultiplier` above 1, `foodStartSeconds = 0`, `foodActiveSeconds = T`, `foodInactiveSeconds` very long (for example 1e9): the zone is on until T and off afterwards.
+
+Give the colonies of one arm the same window; the replicates are the colonies of an arm (several colonies per arm in the scenario, or several runs concatenated by arm). Print the section with
+
+`python3 tools/simlog_analyze.py simulation_log_<stamp>.csv --perturb-at T [--perturb-at T2] [--baseline-window 6] [--recover-frac 0.9] [--hold 2]`
+
+For each shock, arm and metric (`alive`, births per sample = `born`, `coverage`) it prints, as median [min..max] over the arm's colonies:
+
+- baseline: median of the `--baseline-window` samples before T;
+- depth: minimum of the samples from T (to the next shock) divided by the baseline;
+- latency: seconds from T to the first sample from which the metric stays at or above `--recover-frac` × baseline for `--hold` samples; the search starts at the trough when the metric fell below the threshold, so a drop that comes later than T is not read as an instant recovery; `censored` counts the colonies that never recovered;
+- extinction rate: colonies with `alive` 0 (or no row) at any sample from T to the next shock, over the colonies that had a baseline.
+
+A colony with no row at a sample counts 0 for every metric. `python3 tools/simlog_analyze.py --self-check` runs the section on a synthetic series with a known drop (depth 0.4, latency 40 s), a never-recovering colony (`censored`) and an extinct one.
+
+### Perception cost columns
+
+World row only; the colony rows leave them empty. The counters are plain `static int` increments in `PerceptionCounters` (main thread), reset after every sample, so each is a window sum.
+
+| Column | Scope | Unit | Kind | Meaning and computation |
+|---|---|---|---|---|
+| `sense_food_calls` | world | calls | window | `ChunkFoodIndex.TryFindNearestFood` calls: the per-agent food lookup of the cycle and the re-lookup of `EatCommand` |
+| `sense_grid_calls` | world | calls | window | `EntitySpatialGrid.FindNearest` and `FindInRadius` calls, plus one per agent written to the survey batch (`SurveySystem.Write`, the query that `SurveyJob` answers in Burst) |
+| `sense_terrain_calls` | world | calls | window | `TerrainSensor.TrySample` calls (the per-agent terrain read of the cycle and the colony-site scoring) |
+| `sense_object_calls` | world | calls | window | `ObjectSensor.TryFindNearest` calls (`EntityModel.ScanObject`) |
+| `sense_vectorize_calls` | world | calls | window | `InputVectorizer.Vectorize` calls: one per agent cycle |
+
+Time columns exist only while `SimulationRules.perfColumnsEnabled` is on (off in the main asset, `perf_columns` in `SystemFlagsLabel()` and the run file). They are the last columns of the row. With the flag off, the header has no `perf_*` column and no recorder is created.
+
+| Column | Scope | Unit | Kind | Meaning and computation |
+|---|---|---|---|---|
+| `perf_perception_terrain_ms` | world | ms | window | Mean time of one `Perception.Terrain` marker call (`TerrainSensor.TrySample`) |
+| `perf_perception_object_ms` | world | ms | window | Mean time of one `Perception.Object` call (`ObjectSensor.TryFindNearest`) |
+| `perf_perception_vectorize_ms` | world | ms | window | Mean time of one `Perception.Vectorize` call (`InputVectorizer.Vectorize`) |
+| `perf_perception_survey_jobs_ms` | world | ms | window | Mean time of one `Perception.SurveyJobs` call: `SurveySystem.Run`, scheduling and completing the survey job of one tick batch |
+| `perf_entity_manager_tick_agents_ms` | world | ms | window | Mean time of one `EntityManager.TickAgents` marker call (one per frame) |
+| `perf_entity_manager_run_tick_batch_ms` | world | ms | window | Mean time of one `EntityManager.RunTickBatch` marker call (one per tick window) |
+
+Each value is the mean of the samples that a `Unity.Profiling.ProfilerRecorder` (category Scripts, capacity 8192, created once with the log and disposed with it) holds for its marker at the sample; the recorder is reset after reading, so the mean covers the last 8192 calls of the window at most. Total time of a marker in the window ≈ mean × number of calls (the `sense_*` counters above for the perception markers). A marker that had no call, or a player build where the profiler has no data, leaves the cell empty. Recording the markers makes them slower: use the flag for profiling runs only.
+
+### Plan termination columns
+
+One block per plan kind (`PlanCatalog.Names` in enum order, snake case), after the `sense_*` columns, written in both scopes (the world row sums all colonies). `plan_<name>_started` and `_completed` keep their meaning: a plan is counted when it ends. All counters are updated in one place, `PlanRunner.End` → `ColonyStats.RecordPlan`, with no allocation.
+
+| Column | Scope | Unit | Kind | Meaning and computation |
+|---|---|---|---|---|
+| `plan_<name>_planned_s` | both | s | window | Δ sum over the ended plans of `BrainDecision.PlanEnd − start of the plan`: the duration the brain chose at decision time (`DurationFromLogit`, clamped by `PlanMinSecondsByPlan` / `PlanMaxSecondsByPlan`) |
+| `plan_<name>_actual_s` | both | s | window | Δ sum of `SimulationClock.TimeD` at the end − start of the plan, whatever the status |
+| `plan_<name>_achieved_idle_s` | both | s | window | Δ sum of seconds between `PlanProgress.Achieved` becoming true (read after each `PlanCatalog.Next`) and the end of the plan. 0 for a plan that never achieved, or whose `Next` returned `Complete` at once. `Achieved` turning false again clears the mark |
+| `plan_<name>_int_stress` | both | plans | window | Plans ended with status `Interrupted` by `AbandonUnderStress` (`InterruptCause.Stress`) |
+| `plan_<name>_int_reflex` | both | plans | window | Interrupted by an instinct reflex (`InterruptCause.Reflex`: `ApplyInstinct` with `output.Reflex` set) |
+| `plan_<name>_int_urgent` | both | plans | window | Interrupted by `output.Interrupt` without a reflex (`InterruptCause.Urgent`) |
+| `plan_<name>_int_other` | both | plans | window | `InterruptCause.Other` plus `InterruptCause.Membership`: a new decision replacing the plan (`StartDecision`), hibernation, the summit climb, death, a creature that is no longer alive for the plan, and a colony change (`Rebind`). `ColonyStats` keeps `Membership` apart; the log folds it in |
+| `plan_<name>_failed` | both | plans | window | Plans ended with status `Failed` |
+
+Per plan kind and row, `completed + failed + int_stress + int_reflex + int_urgent + int_other = started`: every plan is counted once, when it ends, with exactly one status.
+
+Reading the block: `Σ actual_s / Σ planned_s` is the actual/planned ratio of the plan kind; `Σ achieved_idle_s / Σ actual_s` is the idle share. A high idle share means that plans keep running after their goal is reached (stale persistence). A high early-interrupt share (`int_*` over `started`) with a low completion rate means that plans are replaced before they finish (premature replanning). `python3 tools/simlog_analyze.py simulation_log_<stamp>.csv` prints the "Plan termination" section per arm and plan kind: completion, failure and interrupt rates, the share of each cause, the actual/planned ratio and the idle share.
+
+### Exploration schedule column
+
+| Column | Scope | Unit | Kind | Meaning and computation |
+|---|---|---|---|---|
+| `exploration_scale` | both | 0…1 | snapshot | `SharedHierarchicalBrain.ExplorationDecayNow`, a read-only view of `ExplorationDecay()`: the factor of the epsilon of `Decide` and of the curiosity weight of the goal return. With `epsilonScheduleMode` Exponential it is `exp(−total training steps × epsilonDecayPerStep)`; with plateau mode it is the plateau scale that drops each time the mean fitness passes the plateau threshold (`ReportMeanFitness`). Equals 1 before any training step. Colony row: the colony's brain; world row: mean over the civil colonies with a brain; empty without a brain. Nothing in the schedule changed |
+
+`python3 tools/simlog_analyze.py` prints `exploration_scale` per arm (start, before and after each `--perturb-at` shock, end) in the Recovery section, or in an "Exploration schedule" section when no shock is given.
+
+Comparison recipe, Exponential against plateau: make two `SimulationRules` assets that differ only in `epsilonScheduleMode` (and nothing else: the plateau parameters keep their values in both), run the same `ExperimentScenario` (same food window, same colonies per arm and the same number of colonies, that is seeds, per arm) for the same simulated time and the same compute budget (`simulationTimeScale`, `maxPopulation`, same machine and tick settings). Run the analyzer on both logs with the same `--perturb-at` and compare `exploration_scale`, the depth and latency of `alive`, births per sample and `coverage`, and the extinction rate. A plateau run whose `exploration_scale` stays at 1 never passed its fitness threshold; read that together with `avg_fitness`.
+

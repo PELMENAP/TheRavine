@@ -44,7 +44,11 @@ public sealed class SimulationLog : IDisposable
     private static readonly int OffBirthFails = OffFeedFails + EatFailCount + TakeFailCount;
     private static readonly int OffGoals = OffBirthFails + (int)ColonyStats.BirthFailure.Count;
     private static readonly int OffGuests = OffGoals + SharedHierarchicalBrain.GoalCount;
-    private static readonly int Stride = OffGuests + 2;
+    private static readonly int OffReseeds = OffGuests + 2;
+    private const int PlanEndFields = 5;
+    private const int PlanSecondFields = 3;
+    private static readonly int OffPlanEnds = OffReseeds + 1;
+    private static readonly int Stride = OffPlanEnds + PlanCatalog.Count * PlanEndFields;
 
     private const int ResidualColumns = 8;
 
@@ -93,6 +97,7 @@ public sealed class SimulationLog : IDisposable
 
     private static readonly int WorldOnlyColumns = ResidualColumns + FlowColumns.Length + StockColumns.Length;
     private static readonly string WorldOnlyPlaceholder = new string(',', WorldOnlyColumns);
+    private static readonly string SensePlaceholder = new string(',', 5);
     private static readonly string VirusPlaceholder = new string(',', 11);
     private static readonly string BiospherePlaceholder = new string(',', 7 + ChemistryTable.MaxElements);
     private static readonly string SaturationPlaceholder = new string(',', (int)ColonyArm.Count);
@@ -168,6 +173,12 @@ public sealed class SimulationLog : IDisposable
     private readonly double[] _stressHighDelta   = new double[ColonyRegistry.MaxColonies];
     private readonly double[] _worldStressAdded  = new double[StressSourceCount];
     private double _worldStressSeconds, _worldStressHigh;
+    private readonly double[] _prevFoodEaten  = new double[ColonyRegistry.MaxColonies];
+    private readonly double[] _foodEatenDelta = new double[ColonyRegistry.MaxColonies];
+    private double _worldFoodEaten;
+    private readonly double[] _prevPlanSeconds  = new double[ColonyRegistry.MaxColonies * PlanCatalog.Count * PlanSecondFields];
+    private readonly double[] _planSecondsDelta = new double[ColonyRegistry.MaxColonies * PlanCatalog.Count * PlanSecondFields];
+    private readonly double[] _worldPlanSeconds = new double[PlanCatalog.Count * PlanSecondFields];
     private const int SocialFields = 8;
     private readonly double[] _prevSocial   = new double[ColonyRegistry.MaxColonies * SocialFields];
     private readonly double[] _socialDelta  = new double[ColonyRegistry.MaxColonies * SocialFields];
@@ -175,13 +186,27 @@ public sealed class SimulationLog : IDisposable
     private readonly double[] _helpAbs      = new double[ColonyRegistry.MaxColonies];
     private readonly int[]    _helpEntries  = new int[ColonyRegistry.MaxColonies];
 
-    private StreamWriter _writer;
+    private TextWriter _writer;
+    private readonly bool _perfColumns = SimulationRules.Active.PerfColumnsEnabled;
+    private PerfRecorders _perf;
     private bool _disposed;
     private string _stamp;
     private ColonySpeechTableLog _speechTables;
     private BrainDistanceLog _brainDistance;
 
     public bool IsOpen => _writer != null;
+
+    public SimulationLog(TextWriter writer)
+    {
+        _scenarioName = "none";
+        _flagSet = string.Empty;
+        _prevAllocated = GC.GetAllocatedBytesForCurrentThread();
+        _stamp = "memory";
+        _runWritten = true;
+        _writer = writer;
+        _writer.WriteLine(BuildHeader(_conflictColumns, _perfColumns));
+        if (_perfColumns) _perf = new PerfRecorders();
+    }
 
     public SimulationLog(string scenarioName = null, string flagSet = null, ExperimentScenario scenario = null, AnomalyDetector anomalies = null)
     {
@@ -197,8 +222,9 @@ public sealed class SimulationLog : IDisposable
             _stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss", Inv);
             string path = Path.Combine(dir, $"simulation_log_{_stamp}.csv");
             _writer = new StreamWriter(path, false, new UTF8Encoding(false));
-            _writer.WriteLine(BuildHeader(_conflictColumns));
+            _writer.WriteLine(BuildHeader(_conflictColumns, _perfColumns));
             _writer.Flush();
+            if (_perfColumns) _perf = new PerfRecorders();
             var rules = SimulationRules.Active;
             if (rules.ColonySpeechTableEnabled) _speechTables = new ColonySpeechTableLog(_stamp);
             if (rules.BrainDistanceEnabled) _brainDistance = new BrainDistanceLog(_stamp, rules.BrainDistanceMaxColonies);
@@ -260,6 +286,8 @@ public sealed class SimulationLog : IDisposable
         Array.Clear(_worldStressAdded, 0, _worldStressAdded.Length);
         _worldStressSeconds = 0d;
         _worldStressHigh = 0d;
+        _worldFoodEaten = 0d;
+        Array.Clear(_worldPlanSeconds, 0, _worldPlanSeconds.Length);
         Array.Clear(_worldSocial, 0, _worldSocial.Length);
 
         int n = Math.Min(colonies.Count, ColonyRegistry.MaxColonies);
@@ -308,6 +336,16 @@ public sealed class SimulationLog : IDisposable
                 _socialDelta[slot] = delta;
                 _worldSocial[k] += delta;
             }
+            for (int p = 0; p < PlanCatalog.Count; p++)
+            {
+                int slot = (c * PlanCatalog.Count + p) * PlanSecondFields;
+                NotePlanSeconds(slot, p * PlanSecondFields, 0, s.PlanPlannedSeconds[p]);
+                NotePlanSeconds(slot, p * PlanSecondFields, 1, s.PlanActualSeconds[p]);
+                NotePlanSeconds(slot, p * PlanSecondFields, 2, s.PlanAchievedIdleSeconds[p]);
+            }
+            _foodEatenDelta[c] = s.FoodEatenEnergy - _prevFoodEaten[c];
+            _prevFoodEaten[c] = s.FoodEatenEnergy;
+            _worldFoodEaten += _foodEatenDelta[c];
             _worldStressSeconds += _stressSecondsDelta[c];
             _worldStressHigh += _stressHighDelta[c];
             if (!colony.IsWild) civil += colony.MemberCount;
@@ -368,6 +406,11 @@ public sealed class SimulationLog : IDisposable
             WriteSocialWindow(-1, ledger);
             WriteLineage(null, _world, 0, worldGuestLifespan);
             WriteBiosphere(biosphere, foodIndex);
+            WriteRecovery(null, _world, 0, _worldFoodEaten);
+            WriteSense(true);
+            WritePlanTermination(_worldPlanSeconds, 0, _world, 0);
+            WriteExploration(null, colonies, n);
+            WritePerf(true);
             _writer.WriteLine();
             ledger?.ResetWindow();
 
@@ -399,6 +442,11 @@ public sealed class SimulationLog : IDisposable
                 WriteSocialWindow(c, null);
                 WriteLineage(colony, _delta, c * Stride, _deltaGuestLifespan[c]);
                 _writer.Write(BiospherePlaceholder);
+                WriteRecovery(colony, _delta, c * Stride, _foodEatenDelta[c]);
+                WriteSense(false);
+                WritePlanTermination(_planSecondsDelta, c * PlanCatalog.Count * PlanSecondFields, _delta, c * Stride);
+                WriteExploration(colony, colonies, n);
+                WritePerf(false);
                 _writer.WriteLine();
             }
             if (canvas != null && canvas.IsActive) canvas.Update(time, colonies, speech, _stamp);
@@ -410,6 +458,7 @@ public sealed class SimulationLog : IDisposable
             _writer.Flush();
             descriptors?.Sample(_stamp, now, entities);
             motifs?.Sample(_stamp, now, entities);
+            PerceptionCounters.Reset();
             Array.Clear(_tickBins, 0, _tickBins.Length);
             _tickSamples = 0;
             _tickMsSum = 0d;
@@ -516,6 +565,17 @@ public sealed class SimulationLog : IDisposable
         for (int g = 0; g < SharedHierarchicalBrain.GoalCount; g++) dst[OffGoals + g] = s.GoalsStarted[g];
         dst[OffGuests]     = s.GuestDeaths;
         dst[OffGuests + 1] = s.GuestFailed;
+        dst[OffReseeds]    = s.Reseeds;
+        for (int p = 0; p < PlanCatalog.Count; p++)
+        {
+            int b = OffPlanEnds + p * PlanEndFields;
+            int c = p * (int)InterruptCause.Count;
+            dst[b]     = s.PlansInterrupted[c + (int)InterruptCause.Stress];
+            dst[b + 1] = s.PlansInterrupted[c + (int)InterruptCause.Reflex];
+            dst[b + 2] = s.PlansInterrupted[c + (int)InterruptCause.Urgent];
+            dst[b + 3] = s.PlansInterrupted[c + (int)InterruptCause.Membership] + s.PlansInterrupted[c + (int)InterruptCause.Other];
+            dst[b + 4] = s.PlansFailed[p];
+        }
         for (int k = 0; k < SourceActions.Length; k++)
         {
             int action = (int)SourceActions[k];
@@ -713,7 +773,7 @@ public sealed class SimulationLog : IDisposable
 
     private void WriteFloat(float value) => _writer.Write(value.ToString("G6", Inv));
 
-    private static string BuildHeader(bool conflict)
+    public static string BuildHeader(bool conflict, bool perf)
     {
         var sb = new StringBuilder(8192);
         sb.Append("time_s,season,winter,scope,colony_id,alive,born,died");
@@ -791,6 +851,18 @@ public sealed class SimulationLog : IDisposable
         for (int e = 0; e < ChemistryTable.MaxElements; e++)
             sb.Append(",chem_mass_").Append(e < elements.Length && !string.IsNullOrEmpty(elements[e]) ? elements[e].ToLowerInvariant() : "e" + e);
         sb.Append(",cell_species_alive,cell_species_dominant_share");
+        sb.Append(",coverage,reseeds,food_eaten_energy");
+        sb.Append(",sense_food_calls,sense_grid_calls,sense_terrain_calls,sense_object_calls,sense_vectorize_calls");
+        for (int p = 0; p < PlanCatalog.Count; p++)
+        {
+            string name = "plan_" + SnakeCase(PlanCatalog.Names[p]);
+            sb.Append(',').Append(name).Append("_planned_s,").Append(name).Append("_actual_s,").Append(name).Append("_achieved_idle_s");
+            sb.Append(',').Append(name).Append("_int_stress,").Append(name).Append("_int_reflex,").Append(name).Append("_int_urgent,");
+            sb.Append(name).Append("_int_other,").Append(name).Append("_failed");
+        }
+        sb.Append(",exploration_scale");
+        if (perf)
+            for (int i = 0; i < PerfRecorders.Columns.Length; i++) sb.Append(',').Append(PerfRecorders.Columns[i]);
         return sb.ToString();
     }
 
@@ -1282,6 +1354,86 @@ public sealed class SimulationLog : IDisposable
         biosphere.ResetCounters();
     }
 
+    private void WriteRecovery(ColonyState colony, int[] d, int o, double foodEaten)
+    {
+        WriteComma();
+        if (colony != null && !colony.IsWild && colony.MemberCount > 0)
+        {
+            float share = colony.Nest.ExploredShare(SimulationRules.Active.CoverageExploredThreshold);
+            if (share >= 0f) WriteFloat(share);
+        }
+        WriteNext(d[o + OffReseeds]);
+        WriteComma();
+        _writer.Write(foodEaten.ToString("G9", Inv));
+    }
+
+    private void NotePlanSeconds(int slot, int worldSlot, int field, double value)
+    {
+        double delta = value - _prevPlanSeconds[slot + field];
+        _prevPlanSeconds[slot + field] = value;
+        _planSecondsDelta[slot + field] = delta;
+        _worldPlanSeconds[worldSlot + field] += delta;
+    }
+
+    private void WritePlanTermination(double[] seconds, int secondsOffset, int[] d, int o)
+    {
+        for (int p = 0; p < PlanCatalog.Count; p++)
+        {
+            int so = secondsOffset + p * PlanSecondFields;
+            int eo = o + OffPlanEnds + p * PlanEndFields;
+            for (int k = 0; k < PlanSecondFields; k++)
+            {
+                WriteComma();
+                _writer.Write(seconds[so + k].ToString("G9", Inv));
+            }
+            for (int k = 0; k < PlanEndFields; k++) WriteNext(d[eo + k]);
+        }
+    }
+
+    private void WriteSense(bool world)
+    {
+        if (!world)
+        {
+            _writer.Write(SensePlaceholder);
+            return;
+        }
+        WriteNext(PerceptionCounters.Food);
+        WriteNext(PerceptionCounters.Grid);
+        WriteNext(PerceptionCounters.Terrain);
+        WriteNext(PerceptionCounters.Object);
+        WriteNext(PerceptionCounters.Vectorize);
+    }
+
+    private void WriteExploration(ColonyState colony, ColonyRegistry colonies, int n)
+    {
+        WriteComma();
+        if (colony != null)
+        {
+            if (colony.Brain != null) WriteFloat(colony.Brain.ExplorationDecayNow);
+            return;
+        }
+        double sum = 0d;
+        int count = 0;
+        for (int c = 0; c < n; c++)
+        {
+            var other = colonies[c];
+            if (other.IsWild || other.Brain == null) continue;
+            sum += other.Brain.ExplorationDecayNow;
+            count++;
+        }
+        if (count > 0) WriteFloat((float)(sum / count));
+    }
+
+    private void WritePerf(bool world)
+    {
+        if (!_perfColumns) return;
+        for (int i = 0; i < PerfRecorders.Columns.Length; i++)
+        {
+            WriteComma();
+            if (world && _perf != null && _perf.TryTakeMeanMs(i, out double ms)) WriteFloat((float)ms);
+        }
+    }
+
     private void WriteConflictWorld(ColonyRegistry colonies, int n)
     {
         Array.Clear(_conflictSum, 0, _conflictSum.Length);
@@ -1329,6 +1481,8 @@ public sealed class SimulationLog : IDisposable
         _writer = null;
         _speechTables?.Dispose();
         _speechTables = null;
+        _perf?.Dispose();
+        _perf = null;
         _brainDistance?.Dispose();
         _brainDistance = null;
     }
