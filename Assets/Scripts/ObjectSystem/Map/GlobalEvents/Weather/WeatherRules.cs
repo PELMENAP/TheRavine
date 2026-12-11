@@ -47,6 +47,10 @@ namespace TheRavine.Generator
         public float cloudPlaneY = 1000f;
         public float middleCloudPlaneY = 2000f;
         public float cirrusCloudPlaneY = 4000f;
+        [Tooltip("Height of the lowest cloud slab above cloudPlaneY.")]
+        [Min(1f)] public float cloudThickness = 600f;
+        [Tooltip("Height of the middle cloud slab above middleCloudPlaneY.")]
+        [Min(1f)] public float middleCloudThickness = 500f;
         [Range(0f, 1f)] public float fairWeatherCover = 0.46f;
         [Range(0f, 1f)] public float cloudClumping = 0.85f;
         [Tooltip("Size of the two lower cloud layers; 1 is the old size.")]
@@ -96,6 +100,8 @@ namespace TheRavine.Generator
             cloudSpread = Mathf.Max(cloudSpread, 1f);
             middleCloudPlaneY = Mathf.Max(middleCloudPlaneY, cloudPlaneY + 1f);
             cirrusCloudPlaneY = Mathf.Max(cirrusCloudPlaneY, middleCloudPlaneY + 1f);
+            cloudThickness = Mathf.Clamp(cloudThickness, 1f, middleCloudPlaneY - cloudPlaneY);
+            middleCloudThickness = Mathf.Clamp(middleCloudThickness, 1f, cirrusCloudPlaneY - middleCloudPlaneY);
             groundThreshold = Mathf.Max(groundThreshold, strikeThreshold);
             candidateSamples = Mathf.Max(candidateSamples, 1);
             strikeHistory = Mathf.Max(strikeHistory, 1);

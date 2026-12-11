@@ -18,6 +18,8 @@ namespace TheRavine.Generator
         private static readonly int ScaleId     = Shader.PropertyToID("_Scale");
         private static readonly int ScrollId    = Shader.PropertyToID("_Scroll");
         private static readonly int SoftnessId  = Shader.PropertyToID("_Softness");
+        private static readonly int ErosionId   = Shader.PropertyToID("_Erosion");
+        private static readonly int EdgeWarpId  = Shader.PropertyToID("_EdgeWarp");
 
         private readonly Material _material;
         private readonly RenderTexture _target;
@@ -85,6 +87,8 @@ namespace TheRavine.Generator
                 if (cloud.HasFloat(ScaleId)) _material.SetFloat(ScaleId, cloud.GetFloat(ScaleId));
                 if (cloud.HasFloat(ScrollId)) _material.SetFloat(ScrollId, cloud.GetFloat(ScrollId));
                 if (cloud.HasFloat(SoftnessId)) _material.SetFloat(SoftnessId, cloud.GetFloat(SoftnessId));
+                if (cloud.HasFloat(ErosionId)) _material.SetFloat(ErosionId, cloud.GetFloat(ErosionId));
+                if (cloud.HasFloat(EdgeWarpId)) _material.SetFloat(EdgeWarpId, cloud.GetFloat(EdgeWarpId));
             }
             _material.SetVector(BakeRectId, new Vector4(origin.x, origin.y, _size, 0f));
             _material.SetVector(ParamsId, new Vector4((float)now, rules.fairWeatherCover, rules.cloudClumping, 0f));

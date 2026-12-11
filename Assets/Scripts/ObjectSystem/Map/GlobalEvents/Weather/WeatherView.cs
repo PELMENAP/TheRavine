@@ -53,6 +53,7 @@ namespace TheRavine.Generator
         private static readonly int SunDirectionId = Shader.PropertyToID("_WeatherSunDirection");
         private static readonly int ShadowId    = Shader.PropertyToID("_WeatherShadow");
         private static readonly int CloudShapeId = Shader.PropertyToID("_CloudShape");
+        private static readonly int CloudSlabId = Shader.PropertyToID("_CloudSlab");
         private static readonly int CloudPlaneId = Shader.PropertyToID("_CloudPlane");
         private static readonly int CloudLayerId = Shader.PropertyToID("_CloudLayer");
         private static readonly int NoiseId = Shader.PropertyToID("_CloudNoise");
@@ -235,6 +236,7 @@ namespace TheRavine.Generator
                 float3 eye = camera.transform.position;
                 Shader.SetGlobalVector(ShadowId, new Vector4(_settings.cloudShadow, _weather.Rules.cloudPlaneY, _settings.cloudShadowContrast, 0f));
                 Shader.SetGlobalVector(CloudShapeId, new Vector4(_weather.Rules.cloudSize, _weather.Rules.cloudWisps, 0f, 0f));
+                Shader.SetGlobalVector(CloudSlabId, new Vector4(_weather.Rules.cloudThickness, _weather.Rules.middleCloudThickness, 0f, 0f));
                 if (_weather.Version != _version)
                 {
                     _version = _weather.Version;

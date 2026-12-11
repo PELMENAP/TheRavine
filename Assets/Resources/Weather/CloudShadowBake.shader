@@ -5,6 +5,8 @@ Shader "Hidden/The Ravine/Weather/Cloud Shadow Bake"
         _Scale ("Fine Detail Scale", Float) = 0.0016
         _Scroll ("Drift Speed", Float) = 4
         _Softness ("Edge Softness", Float) = 0.14
+        _Erosion ("Silhouette Erosion", Float) = 1
+        _EdgeWarp ("Silhouette Warp", Float) = 0.7
         _BakeRect ("Rect", Vector) = (0, 0, 1, 0)
         _BakeParams ("Params", Vector) = (0, 0, 0, 0)
     }
@@ -32,6 +34,8 @@ Shader "Hidden/The Ravine/Weather/Cloud Shadow Bake"
                 float  _Scale;
                 float  _Scroll;
                 float  _Softness;
+                float  _Erosion;
+                float  _EdgeWarp;
                 float4 _BakeRect;
                 float4 _BakeParams;
             CBUFFER_END
@@ -61,7 +65,7 @@ Shader "Hidden/The Ravine/Weather/Cloud Shadow Bake"
                 float cover = CloudCover(_BakeParams.y, weatherCloud, 0.0);
                 float2 filter = CloudMipFilter(xz, 0.0);
                 float2 cloudXZ = CloudWarpedPosition(xz, CloudDrift(_BakeParams.x, _Scroll, 0.0), 0.0, filter);
-                float density = CloudDensity(cloudXZ, 1.0, cover, 0.0, filter, _Scale, _Softness, _BakeParams.z, weatherCloud);
+                float density = CloudCoverage(cloudXZ, 1.0, cover, 0.0, filter, _Scale, _Softness, _BakeParams.z, weatherCloud, float2(_Erosion, _EdgeWarp));
                 return half4(density, 0.0, 0.0, 1.0);
             }
             ENDHLSL

@@ -103,18 +103,19 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 - Globals `_WeatherWind` and `_WeatherShadow`; the shader side is `Assets/Shaders/Effects/WeatherCommon.hlsl`.
 - `Assets/Resources/Weather/Rain.shader`: mesh-less drops wrapped in a box around the camera; a drop is kept by the local rain.
 - The `RAIN_SHAFT` variant draws soft camera-facing shafts after water and before local drops. Unloaded cells use the ravine elevation for their base.
-- `Assets/Resources/Weather/CloudLayer.shader` draws three world layers at Y = 1000, 2000 and 4000 by default. Rain shafts, lightning and storm shading use the lowest layer.
-- Fair Weather Cover controls background coverage. Cloud Clumping favors broad shapes on the two lower layers. The upper cirrus layer uses the original long curved strands.
+- `Assets/Resources/Weather/CloudLayer.shader` draws three world layers at Y = 1000, 2000 and 4000 by default. The two lower are slabs (`cloudThickness`, `_CloudSlab`).
+- Fair Weather Cover controls background coverage. Cloud Clumping favors broad shapes on the two lower layers. Cirrus is warped isotropic noise (`CloudCirrus`).
 - The cloud quads are drawn at the far depth (no depth output), so they show only over sky; their queue is before the backdrop, water and rain.
 - Noise comes from one tileable `R8` texture `_CloudNoise` (`CloudNoise.Create`), shared density code is `Assets/Shaders/Effects/CloudDensity.hlsl`.
-- Low layers are jittered cells (`CloudMass`): a cell holds one cloud or none; `cloudSize` and `cloudWisps` (`WeatherRules`, global `_CloudShape`) set size and small wisps.
+- Low layers are jittered cells (`CloudMass`), only a coverage mask; `cloudSize` and `cloudWisps` (`WeatherRules`, global `_CloudShape`) set size and wisps.
+- The silhouette is a 3 to 4 octave fBm (`CloudFbm`) of a cell-warped position (`_Erosion`, `_EdgeWarp`); `CloudCoverage` is the shared 2D coverage.
 - The cloud weather window fades over a fifth of its side (`WeatherCloudWindowWeight`), so storm cores are not cut.
-- The two lower layers get volume from the sun-side taps: Beer absorption, powder, silver rim, dark thick cores and one view-parallax tap.
+- The slab march takes 4 to 12 steps with growing spacing and jitter (Beer–Lambert); the lowest layer adds 3 sun taps (absorption, powder, silver rim). A debug keyword shows density only.
 - Rain and Shaft share a shader. An empty Shaft field uses Rain as its source. The Editor refreshes render copies during Play Mode.
 - `LightningView` builds each bolt on the CPU (midpoint displacement, 2 to 3 branches, fixed segment budget) into one `GraphicsBuffer`.
 - `Assets/Resources/Weather/Lightning.shader` draws the bolt as ribbons with return strokes; one pooled point light follows the strokes.
 - `_LightningFlash` is read by the rain, cloud and sky (`Assets/Shaders/Skybox/Skybox.shader`) shaders.
-- `CloudShadowMap` bakes the lowest layer into an anchored `R8` texture every `cloudShadowInterval` of `SimulationClock`.
+- `CloudShadowMap` bakes the lowest layer into an anchored `R8` texture every `cloudShadowInterval` of `SimulationClock`; the bake calls `CloudCoverage`, no march.
 - Terrain and grass project the same sun direction as the bake. `cloudShadow` sets strength and `cloudShadowContrast` deepens it.
 - Terrain also reduces ambient lighting inside the shadow. The weather map supplies a fallback outside the baked footprint or when the bake is disabled.
 - `WeatherView` writes `SkyCover.Value` and `SkyCover.Rain`; `DayCycle.ApplyVisuals` dims the sun, `FogCycle.Apply` thickens the fog.
