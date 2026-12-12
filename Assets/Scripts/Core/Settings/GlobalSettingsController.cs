@@ -13,18 +13,23 @@ namespace TheRavine.Base
         private readonly ReactiveProperty<GlobalSettings> _settings;
         private readonly CompositeDisposable _disposables = new();
         private readonly CancellationTokenSource _lifetime = new();
+        private readonly IClientGraphics _graphics;
+        private readonly SemaphoreSlim _saveGate = new(1, 1);
+        private int _saveRevision;
         private bool _disposed;
+        private bool _edited;
 
         public ReadOnlyReactiveProperty<GlobalSettings> Settings { get; }
 
         public GlobalSettings GetCurrent() => _settings.Value;
 
-        public GlobalSettingsController(IAsyncPersistentStorage persistenceStorage, RavineLogger logger)
+        public GlobalSettingsController(IAsyncPersistentStorage persistenceStorage, RavineLogger logger, IClientGraphics graphics)
         {
             _repository = new(persistenceStorage);
             _logger = logger;
+            _graphics = graphics;
             
-            _settings = new ReactiveProperty<GlobalSettings>(new GlobalSettings());
+            _settings = new ReactiveProperty<GlobalSettings>(Defaults());
             Settings = _settings.ToReadOnlyReactiveProperty();
 
             _settings.Subscribe(ApplyDisplayAndGraphics).AddTo(_disposables);
@@ -32,24 +37,22 @@ namespace TheRavine.Base
             LoadAsync(_lifetime.Token).Forget();
         }
 
-        private static void ApplyDisplayAndGraphics(GlobalSettings s)
-        {
-            int quality = Mathf.Clamp(s.qualityLevel, 0, QualitySettings.count - 1);
-            if (QualitySettings.GetQualityLevel() != quality)
-                QualitySettings.SetQualityLevel(quality);
+        private static GlobalSettings Defaults() => new() { graphicsVersion = GraphicsOptions.Version };
 
-            QualitySettings.shadows = s.enableShadows ? ShadowQuality.All : ShadowQuality.Disable;
+        private void ApplyDisplayAndGraphics(GlobalSettings s)
+        {
+            if (Application.isBatchMode || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            _graphics?.Apply(s);
             QualitySettings.vSyncCount = s.vSync ? 1 : 0;
             Application.targetFrameRate = s.vSync || s.targetFps <= 0 ? -1 : s.targetFps;
 
+            FullScreenMode mode = s.fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
             if (s.resolutionWidth > 0 && s.resolutionHeight > 0 &&
                 (Screen.width != s.resolutionWidth || Screen.height != s.resolutionHeight))
             {
-                Screen.SetResolution(s.resolutionWidth, s.resolutionHeight, s.fullscreen);
+                Screen.SetResolution(s.resolutionWidth, s.resolutionHeight, mode);
             }
-
-            FullScreenMode mode = s.fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
-            if (Screen.fullScreenMode != mode)
+            else if (Screen.fullScreenMode != mode)
                 Screen.fullScreenMode = mode;
         }
 
@@ -63,8 +66,10 @@ namespace TheRavine.Base
                 {
                     var settings = await _repository.LoadAsync(ct);
                     ct.ThrowIfCancellationRequested();
+                    if (_edited) return;
                     if (settings != null)
                     {
+                        settings.NormalizeGraphics();
                         _settings.Value = settings;
                         if (!ct.IsCancellationRequested) _logger.LogInfo("[GlobalSettings] Настройки загружены");
                     }
@@ -97,6 +102,8 @@ namespace TheRavine.Base
 
             var settings = _settings.Value.Clone();
             modifier(settings);
+            settings.NormalizeGraphics();
+            _edited = true;
             _settings.Value = settings;
 
             if (persist) SaveAsync().Forget();
@@ -104,9 +111,14 @@ namespace TheRavine.Base
 
         public async UniTask<bool> SaveAsync()
         {
+            // Encryption runs on worker threads. Keep an older write from replacing the last selection.
+            var snapshot = _settings.Value;
+            int revision = ++_saveRevision;
+            await _saveGate.WaitAsync();
             try
             {
-                await _repository.SaveAsync(_settings.Value);
+                if (revision != _saveRevision) return false;
+                await _repository.SaveAsync(snapshot);
                 _logger.LogInfo("[GlobalSettings] Настройки сохранены");
                 return true;
             }
@@ -115,11 +127,16 @@ namespace TheRavine.Base
                 _logger.LogError($"[GlobalSettings] Ошибка сохранения: {ex.Message}");
                 return false;
             }
+            finally
+            {
+                _saveGate.Release();
+            }
         }
 
         public async UniTask ResetToDefaultAsync()
         {
-            _settings.Value = new GlobalSettings();
+            _edited = true;
+            _settings.Value = Defaults();
             await SaveAsync();
             _logger.LogInfo("[GlobalSettings] Сброшены к умолчанию");
         }
@@ -132,6 +149,7 @@ namespace TheRavine.Base
             _lifetime.Dispose();
             _disposables.Dispose();
             _settings?.Dispose();
+            _graphics?.Dispose();
         }
     }
 }

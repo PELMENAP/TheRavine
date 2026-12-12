@@ -163,10 +163,9 @@ namespace TheRavine.Base
 
         private void SetupQualityDropdown()
         {
-            qualityDropdown.ClearOptions();
-            qualityDropdown.AddOptions(QualitySettings.names.AsValueEnumerable().ToList());
+            qualityDropdown.SetupQualityOptions();
             qualityDropdown.onValueChanged.AddListener(value =>
-                _controller.Update(s => s.qualityLevel = value));
+                _controller.Update(s => s.SelectPreset(GraphicsOptions.FromIndex(value))));
         }
 
         private void SetupGrassDensityDropdown()
@@ -208,7 +207,12 @@ namespace TheRavine.Base
 
         private void UpdateView(GlobalSettings settings)
         {
-            qualityDropdown.SetValueWithoutNotify(settings.qualityLevel);
+            int profile = GraphicsOptions.IndexOf((GraphicsPreset)settings.qualityLevel);
+            bool custom = settings.scale != ScaleChoice.Preset || settings.tone != ToneChoice.Preset ||
+                          settings.ambient != AmbientChoice.Preset;
+            qualityDropdown.SetValueWithoutNotify(profile);
+            if (qualityDropdown.captionText != null)
+                qualityDropdown.captionText.text = custom ? GraphicsOptions.Labels[profile] + " *" : GraphicsOptions.Labels[profile];
             grassDensityDropdown.SetValueWithoutNotify(_grassDensityLevels.IndexOf(settings.grassDensityFactor));
             shadowToggle.SetIsOnWithoutNotify(settings.enableShadows);
             joystickToggle.SetIsOnWithoutNotify(settings.controlType == ControlType.Mobile);

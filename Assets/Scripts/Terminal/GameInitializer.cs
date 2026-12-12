@@ -49,7 +49,7 @@ public class GameInitializer : MonoBehaviour
 
         IAsyncPersistentStorage persistenceStorage = new EncryptedPlayerPrefsStorage();
 
-        GlobalSettingsController globalSettings = new(persistenceStorage, logger);
+        GlobalSettingsController globalSettings = new(persistenceStorage, logger, new ClientGraphics());
         ServiceLocator.Register(globalSettings);
 
         WorldRegistry worldRegistry = new(persistenceStorage, logger, EntityManager.ValidatePopulationGenes);

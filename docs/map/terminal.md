@@ -23,6 +23,7 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 
 ## Commands
 
+- `GraphicsCommand` in `Assets/Scripts/Terminal/GraphicsCommand.cs`: local graphics overrides via `~gfx` ([graphics](graphics.md)).
 - Base: `HelpCommand`, `ClearCommand`, `PrintCommand` in `Assets/Scripts/Terminal/BaseCommands.cs`.
 - `TeleportCommand`, `SetValueCommand` (`SetPlayerCommand.cs`) and `DebugCommand` are registered when `Debug.isDebugBuild` is true.
 - `GiveCommand` (`~give <itemId> [amount]`) and `SpawnCommand` (`~spawn <1..64>`) share this gate in `Assets/Scripts/Terminal/DebugWorldCommands.cs`.

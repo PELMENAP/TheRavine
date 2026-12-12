@@ -69,7 +69,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `PlayerProfileStore`: version 4 bounded per-player files under the world directory; token hashes, body, skills, inventory stack limits and the layout-presence flag. Versions 1–3 remain readable.
   Versions 1 and 2 remain readable; their inventory entries lack stack limits.
 - `GlobalSettingsRepository` key `global_game_settings`; `ScriptFileManager` key `script_file_{name}`.
-- `GlobalSettings`: quality, grass, control type, smooth camera rotation.
+- `GlobalSettings`: versioned graphics profiles, grass, control type and smooth camera rotation. See [graphics](graphics.md).
 - `WorldState`: stable world UUID and legacy profile migration key; seed, player position, cycle count, inventory, last save time,
   rule multipliers, player skills, `CodexSave` (laws, opposition, price estimator; see `docs/map/codex.md`).
 - `WorldConfiguration`: world name, difficulty, autosave interval, time scale.

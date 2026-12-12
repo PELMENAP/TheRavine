@@ -5,7 +5,7 @@ namespace TheRavine.Base
     [MemoryPackable]
     public partial class GlobalSettings : IEquatable<GlobalSettings>
     {
-        public int qualityLevel = 2;
+        public int qualityLevel = (int)GraphicsPreset.Default;
         public bool enableShadows = true;
         public bool enableParticles = true;
         public bool enableProfiling = false;
@@ -27,10 +27,44 @@ namespace TheRavine.Base
         public float musicVolume = 1f;
         public float sfxVolume = 1f;
 
+        // MemoryPack stores members by position. Keep the original fields above in order.
+        public int graphicsVersion;
+        public ScaleChoice scale;
+        public ToneChoice tone;
+        public AmbientChoice ambient;
+
+        public void NormalizeGraphics()
+        {
+            if (graphicsVersion == 0)
+            {
+                qualityLevel = qualityLevel <= 0 ? (int)GraphicsPreset.Low : (int)GraphicsPreset.Default;
+                graphicsVersion = GraphicsOptions.Version;
+            }
+            if ((uint)qualityLevel > (uint)GraphicsPreset.Ultra) qualityLevel = (int)GraphicsPreset.Default;
+            if ((uint)scale > (uint)ScaleChoice.Performance) scale = ScaleChoice.Preset;
+            if ((uint)tone > (uint)ToneChoice.AgX) tone = ToneChoice.Preset;
+            if ((uint)ambient > (uint)AmbientChoice.High || qualityLevel == (int)GraphicsPreset.Low)
+                ambient = AmbientChoice.Preset;
+        }
+
+        public void SelectPreset(GraphicsPreset preset)
+        {
+            graphicsVersion = GraphicsOptions.Version;
+            qualityLevel = (int)preset;
+            scale = ScaleChoice.Preset;
+            tone = ToneChoice.Preset;
+            ambient = AmbientChoice.Preset;
+            NormalizeGraphics();
+        }
+
 
         public void CopyFrom(GlobalSettings other)
         {
             qualityLevel = other.qualityLevel;
+            graphicsVersion = other.graphicsVersion;
+            scale = other.scale;
+            tone = other.tone;
+            ambient = other.ambient;
             enableShadows = other.enableShadows;
             enableParticles = other.enableParticles;
             enableProfiling = other.enableProfiling;
@@ -60,6 +94,8 @@ namespace TheRavine.Base
             if (other == null) return false;
             
             return qualityLevel == other.qualityLevel &&
+                   graphicsVersion == other.graphicsVersion &&
+                   scale == other.scale && tone == other.tone && ambient == other.ambient &&
                    enableShadows == other.enableShadows &&
                    enableParticles == other.enableParticles &&
                    enableProfiling == other.enableProfiling &&

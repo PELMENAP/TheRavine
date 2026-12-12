@@ -248,8 +248,13 @@ public sealed class SpeechAudioPlayer : MonoBehaviour
             return true;
         }
 
-        if (_listener == null || !_listener.isActiveAndEnabled) _listener = FindAnyObjectByType<AudioListener>();
-        if (_listener != null)
+        if (_listener == null || !_listener.isActiveAndEnabled)
+        {
+            var main = Camera.main;
+            if (main == null || !main.TryGetComponent(out _listener) || !_listener.isActiveAndEnabled)
+                _listener = FindAnyObjectByType<AudioListener>();
+        }
+        if (_listener != null && _listener.isActiveAndEnabled)
         {
             position = _listener.transform.position;
             return true;

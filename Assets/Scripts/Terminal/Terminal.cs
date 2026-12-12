@@ -77,6 +77,7 @@ namespace TheRavine.Base
                 new HelpCommand(),
                 new PrintCommand(),
                 new ClearCommand(),
+                new GraphicsCommand(),
                 new RotateCommand(),
                 new SkillGraphCommand(actionMapController),
                 new CodexCommand()

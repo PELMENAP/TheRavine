@@ -5,6 +5,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | File | Covers |
 |---|---|
 | `docs/map/core.md` | Entry point, scene lifecycle, services, saves, settings, timers, input, sound, day cycle |
+| `docs/map/graphics.md` | Client quality profiles, URP, ambient occlusion, display settings |
 | `docs/map/entities.md` | `AEntity`, components, player / mob entities, mob streaming, small gameplay modules |
 | `docs/map/player-net.md` | Player controller, Netcode, server authority, camera input |
 | `docs/map/ai.md` | Agents, shared brain, perception, speech, per-agent systems |
