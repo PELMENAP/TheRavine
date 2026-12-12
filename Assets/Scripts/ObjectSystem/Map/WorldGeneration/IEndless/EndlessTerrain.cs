@@ -64,6 +64,17 @@ namespace TheRavine.Generator
 
             public int BuiltBlocks { get; private set; }
 
+            // Terrain blocks whose renderer is enabled now: the geometry that can contribute to lighting.
+            public int ActiveBlocks
+            {
+                get
+                {
+                    int count = central.Active ? 1 : 0;
+                    for (int i = 0; i < pool.Length; i++) if (pool[i].Active) count++;
+                    return count;
+                }
+            }
+
             public EndlessTerrain(MapGenerator _generator, ChunkGenerationSettings settings)
             {
                 generator = _generator;

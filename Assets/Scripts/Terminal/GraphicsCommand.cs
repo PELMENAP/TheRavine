@@ -9,13 +9,29 @@ namespace TheRavine.Base
     {
         public string Name => "~graphics";
         public string ShortName => "~gfx";
-        public string Description => "Графика: scale native|quality|balanced|performance, tone project|neutral|aces|agx, ao off|ssao|low|medium|high. Сброс: preset для параметра, ~gfx reset для всех";
+        public string Description => "Графика: scale native|quality|balanced|performance, tone project|neutral|aces|agx, ao off|ssao|low|medium|high, gi off|scgi|probes (эксперимент, не сохраняется), gi trace on|off. Сброс: preset для параметра, ~gfx reset для всех";
         private double nextChange;
 
         public UniTask ExecuteAsync(string[] args, CommandContext context)
         {
             if (Application.isBatchMode || !ServiceLocator.Services.TryGet(out GlobalSettingsController controller))
                 return UniTask.CompletedTask;
+            if (args.Length == 4 && args[1] == "gi" && args[2] == "trace" && (args[3] == "on" || args[3] == "off"))
+            {
+                string path = controller.Graphics.SetTrace(args[3] == "on");
+                context.Display(path != null ? $"Трасса: {path}" : "Трасса остановлена");
+                return UniTask.CompletedTask;
+            }
+            if (args.Length is 2 or 3 && args[1] == "gi")
+            {
+                if (args.Length == 3 && (!LightingResolver.TryParse(args[2], out var mode) || !controller.Graphics.SetLighting(mode)))
+                {
+                    context.Display(Description);
+                    return UniTask.CompletedTask;
+                }
+                DisplayLighting(controller, context);
+                return UniTask.CompletedTask;
+            }
             if (args.Length != 1)
             {
                 if (Time.unscaledTimeAsDouble < nextChange) return UniTask.CompletedTask;
@@ -39,7 +55,15 @@ namespace TheRavine.Base
                 context.Display($"URP: {urp.activeUpscalerName}");
                 context.Display($"Доступны: {string.Join(", ", urp.availableUpscalerIds)}");
             }
+            if (args.Length == 1) DisplayLighting(controller, context);
             return UniTask.CompletedTask;
+        }
+
+        private static void DisplayLighting(GlobalSettingsController controller, CommandContext context)
+        {
+            var graphics = controller.Graphics;
+            context.Display($"GI: {graphics.Lighting}");
+            if (!string.IsNullOrEmpty(graphics.LightingDetail)) context.Display(graphics.LightingDetail);
         }
     }
 }

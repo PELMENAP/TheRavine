@@ -81,6 +81,8 @@ namespace TheRavine.Generator
         private static readonly int RavineProfileId = Shader.PropertyToID("_RavineProfile");
         public long WindowCenter => windowCenter;
         public ViewSector Sector => sector;
+        public int TerrainBuiltBlocks => (endless != null ? endless[0] as EndlessTerrain : null)?.BuiltBlocks ?? 0;
+        public int TerrainActiveBlocks => (endless != null ? endless[0] as EndlessTerrain : null)?.ActiveBlocks ?? 0;
         public int LodRingCount => lodRingCount;
         public int LoadedChunkCount => mapData.Count;
 

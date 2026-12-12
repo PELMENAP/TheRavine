@@ -35,6 +35,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 504 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 502 |
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -1286,4 +1287,29 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 59 RemoveObject
     - 65 TryAddObject
     - 74 GetRealPosition
+
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
+
+- 23–501 class MapGenerator
+  - 166 SetUp
+  - 236 SetupEndless
+  - 257 CreateBackdrop
+  - 277 BindFirstPlayer
+  - 287 BindPlayer
+  - 302 UnbindPlayer
+  - 311 OnSectorChanged
+  - 325 TryGetViewerChunk
+  - 332 ApplyImmediate
+  - 335 ApplyWorldCommands
+  - 351 Update
+  - 382 ExtraUpdate
+  - 384 PlateauSettings
+  - 399 BreakUp
+  - 405 OnDisable
+  - 430 IgniteNearViewer
+  - 447 SpawnRainNearViewer
+  - 450 SpawnThunderstormNearViewer
+  - 453 SpawnDryThunderstormNearViewer
+  - 456 SpawnWeatherNearViewer
+  - 466 OnDestroy
 

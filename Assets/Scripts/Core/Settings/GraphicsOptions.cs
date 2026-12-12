@@ -6,6 +6,10 @@ namespace TheRavine.Base
     public interface IClientGraphics : IDisposable
     {
         void Apply(GlobalSettings settings);
+        LightingStatus Lighting { get; }
+        string LightingDetail { get; }
+        bool SetLighting(LightingMode mode);
+        string SetTrace(bool on);
     }
 
     public enum GraphicsPreset { Low = 0, Default = 1, Medium = 2, High = 3, Ultra = 4 }

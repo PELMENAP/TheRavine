@@ -23,6 +23,8 @@ namespace TheRavine.Base
 
         public GlobalSettings GetCurrent() => _settings.Value;
 
+        public IClientGraphics Graphics => _graphics;
+
         public GlobalSettingsController(IAsyncPersistentStorage persistenceStorage, RavineLogger logger, IClientGraphics graphics)
         {
             _repository = new(persistenceStorage);

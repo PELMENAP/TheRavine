@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TheRavine.Base;
+using TheRavine.Generator;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -21,6 +22,45 @@ public sealed class ClientGraphics : IClientGraphics
     private bool selectUpscaler;
     private Vector3 lastPosition;
 
+    // Experimental lighting. Requested mode is never stored: a restart returns to the existing lighting.
+    private LightingMode requestedLighting;
+    private LightingStatus lighting;
+    private readonly LightingFallbackGate fallbackGate = new();
+    private SurfaceCacheBinding surfaceCache;
+    private VolumeComponent surfaceCacheComponent;
+    private RuntimeProbeLayer probes;
+    private string lightingDetail = string.Empty;
+    private float nextLightingCheck;
+    private readonly LightingTrace trace = new();
+
+    public LightingStatus Lighting => lighting;
+    public string LightingDetail => probes != null ? probes.Summary : lightingDetail;
+
+    public bool SetLighting(LightingMode mode)
+    {
+        if (!Enum.IsDefined(typeof(LightingMode), mode)) return false;
+        requestedLighting = mode;
+        fallbackGate.Reset();
+        if (!applied)
+        {
+            lighting = LightingResolver.Resolve(mode, Capabilities());
+            return true;
+        }
+        if (RefreshLighting()) ApplyLightingChange();
+        return true;
+    }
+
+    // Starts or stops the stage D CSV trace. Returns the file path, or null when stopped.
+    public string SetTrace(bool on)
+    {
+        if (!on)
+        {
+            trace.Stop();
+            return null;
+        }
+        return trace.Start();
+    }
+
     public void Apply(GlobalSettings settings)
     {
         var next = new GraphicsOptions(settings);
@@ -37,7 +77,57 @@ public sealed class ClientGraphics : IClientGraphics
         RestoreCamera();
         if (pipelineChanged) ConfigurePipeline();
         resetHistory = true;
+        RefreshLighting();
         ConfigureVolume();
+    }
+
+    private LightingCapabilities Capabilities()
+    {
+        bool urp = GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset;
+        bool feature = false, overrideFound = false;
+        if (requestedLighting == LightingMode.SurfaceCache && urp)
+        {
+            surfaceCache ??= new SurfaceCacheBinding();
+            surfaceCache.Resolve();
+            feature = surfaceCache.FeaturePresent(GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset);
+            overrideFound = surfaceCache.OverrideUsable;
+        }
+        bool world = requestedLighting == LightingMode.Probes && ServiceLocator.Services.TryGet(out MapGenerator _);
+        bool probeApi = requestedLighting == LightingMode.Probes && RuntimeProbeLayer.ApiAvailable;
+        return new LightingCapabilities(Application.isBatchMode, SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null,
+            urp, SystemInfo.supportsComputeShaders, feature, overrideFound, Camera.main != null, world, probeApi);
+    }
+
+    // Recomputes the effective mode. Returns true when it changed and the volume or probe layer must follow.
+    private bool RefreshLighting()
+    {
+        var next = LightingResolver.Resolve(requestedLighting, Capabilities());
+        bool changed = next.Effective != lighting.Effective;
+        bool statusChanged = !next.Equals(lighting);
+        lighting = next;
+        if (statusChanged && surfaceCache != null && requestedLighting == LightingMode.SurfaceCache)
+            lightingDetail = surfaceCache.Describe();
+        if (fallbackGate.ShouldReport(next))
+            Debug.LogWarning($"Experimental lighting unavailable ({next.Fallback}). Using the existing lighting. {lightingDetail}");
+        if (changed && next.Effective != LightingMode.Probes) DisposeProbes();
+        if (next.Effective == LightingMode.Probes)
+        {
+            probes ??= new RuntimeProbeLayer();
+            if (ServiceLocator.Services.TryGet(out MapGenerator map)) probes.Bind(map);
+        }
+        return changed;
+    }
+
+    private void ApplyLightingChange()
+    {
+        resetHistory = true;
+        ConfigureVolume();
+    }
+
+    private void DisposeProbes()
+    {
+        probes?.Dispose();
+        probes = null;
     }
 
     private void ConfigurePipeline()
@@ -68,8 +158,10 @@ public sealed class ClientGraphics : IClientGraphics
     {
         bool tone = options.Tone != ToneChoice.Project;
         bool ao = options.Ambient != AmbientChoice.Off && options.Preset != GraphicsPreset.Low;
-        if ((!tone && !ao) || !(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
+        bool gi = lighting.Effective == LightingMode.SurfaceCache;
+        if ((!tone && !ao && !gi) || !(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
         {
+            ReleaseSurfaceCache();
             if (volume != null) volume.enabled = false;
             return;
         }
@@ -112,6 +204,12 @@ public sealed class ClientGraphics : IClientGraphics
         occlusion.useComputeShader = false;
         occlusion.temporalFilter = false;
         occlusion.intensity = ao ? 0.4f : 0f;
+        if (gi)
+        {
+            surfaceCacheComponent ??= surfaceCache.Add(profile);
+            surfaceCache.SetEnabled(surfaceCacheComponent, true);
+        }
+        else ReleaseSurfaceCache();
         profile.Reset();
         volume.enabled = true;
     }
@@ -122,8 +220,29 @@ public sealed class ClientGraphics : IClientGraphics
             volume.weight = cameraData != null && camera.gameObject == cameraData.gameObject ? 1f : 0f;
     }
 
+    // The enable parameter goes off before the override leaves the profile, so the cache stops even if removal is deferred.
+    private void ReleaseSurfaceCache()
+    {
+        if (surfaceCache == null) return;
+        surfaceCache.SetEnabled(surfaceCacheComponent, false);
+        surfaceCache.Remove(profile);
+        surfaceCacheComponent = null;
+    }
+
     private void BeforeFrame(ScriptableRenderContext context, List<Camera> cameras)
     {
+        if (trace.Running)
+            trace.Sample(ServiceLocator.Services.TryGet(out MapGenerator traced) ? traced : null, Camera.main, lighting);
+        if (requestedLighting != LightingMode.Existing)
+        {
+            // Prerequisites are re-checked once a second so a late world or camera is picked up without per-frame reflection.
+            if (Time.unscaledTime >= nextLightingCheck)
+            {
+                nextLightingCheck = Time.unscaledTime + 1f;
+                if (RefreshLighting()) ApplyLightingChange();
+            }
+            if (lighting.Effective == LightingMode.Probes) probes?.Tick(Camera.main);
+        }
         if (!resetHistory && (volume == null || !volume.enabled)) return;
         var camera = Camera.main;
         if (camera == null || !cameras.Contains(camera)) return;
@@ -194,6 +313,11 @@ public sealed class ClientGraphics : IClientGraphics
         RenderPipelineManager.beginCameraRendering -= BeforeCamera;
         RestoreCamera();
         ReleasePipeline();
+        trace.Stop();
+        DisposeProbes();
+        ReleaseSurfaceCache();
+        requestedLighting = LightingMode.Existing;
+        lighting = default;
         if (volume != null)
         {
             volume.enabled = false;
