@@ -21,7 +21,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Utilities` | 12 | 2019 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 26 | 3739 |
-| `Assets/Scripts/EntitySystem` | 10 | 1138 |
+| `Assets/Scripts/EntitySystem` | 10 | 1147 |
 | `Assets/Scripts/EntitySystem/AI` | 12 | 2792 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
@@ -122,7 +122,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1076 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 146 | 28995 |
+| `Assets/Tests/EditMode` | 146 | 29069 |
 
 ## Assemblies
 
@@ -410,6 +410,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | MenuSectionData | struct | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs` | 18 |
 | MimicWork | struct | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/MimicLegJob.cs` | 6 |
 | MobNAL | class | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 274 |
+| MobPrefabTests | class | `Assets/Tests/EditMode/ServiceContainerTests.cs` | 140 |
 | MobSpawnData | struct | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 267 |
 | MotionApplyJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 311 |
 | MotionJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 151 |

@@ -1,4 +1,8 @@
 using System;
+using System.Reflection;
+using TheRavine.EntityControl;
+using Unity.Mathematics;
+using UnityEditor;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
@@ -129,6 +133,70 @@ public class ServiceContainerTests
         finally
         {
             ServiceLocator.Services.Unregister(first);
+        }
+    }
+}
+
+public class MobPrefabTests
+{
+    private static void Configure(EntityInfo info, GameObject prefab, float radius, float height, float offset)
+    {
+        using var settings = new SerializedObject(info);
+        settings.FindProperty("_prefab").objectReferenceValue = prefab;
+        settings.FindProperty("_bodyRadius").floatValue = radius;
+        settings.FindProperty("_bodyHeight").floatValue = height;
+        settings.FindProperty("_groundOffset").floatValue = offset;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    [Test]
+    public void BodyLookupUsesPrefabIdentityAndFallsBackForMissingEntries()
+    {
+        var rules = TestRules.Bind();
+        var owner = new GameObject("registry");
+        var first = new GameObject("same name");
+        var second = new GameObject("same name");
+        var small = ScriptableObject.CreateInstance<EntityInfo>();
+        var large = ScriptableObject.CreateInstance<EntityInfo>();
+        var missing = ScriptableObject.CreateInstance<EntityInfo>();
+        var entities = owner.AddComponent<TheRavine.EntityControl.EntitySystem>();
+        try
+        {
+            Configure(small, first, 0.25f, 0.5f, 0.1f);
+            Configure(large, second, 1f, 3f, 0.5f);
+            const BindingFlags flags = BindingFlags.NonPublic;
+            var type = entities.GetType();
+            type.GetField("_mobInfo", flags | BindingFlags.Instance)
+                .SetValue(entities, new EntityInfo[] { small, null, missing, large });
+            type.GetMethod("RebuildMobIndex", flags | BindingFlags.Instance)
+                .Invoke(entities, null);
+            Assert.IsTrue(ServiceLocator.Services.Register(entities));
+
+            var bodyOf = typeof(MobController)
+                .GetMethod("BodyOf", flags | BindingFlags.Static);
+            float3 Body(EntityInfo info)
+            {
+                using var mob = new MobEntity(info, null);
+                return (float3)bodyOf.Invoke(null, new object[] { mob });
+            }
+
+            Assert.AreEqual(new float3(0.25f, 0.5f, 0.1f), Body(small));
+            Assert.AreEqual(new float3(1f, 3f, 0.5f), Body(large));
+            var fallback = new float3(SimulationRules.Frame.AgentBodyRadius, SimulationRules.Frame.AgentBodyHeight, 0f);
+            Assert.AreEqual(fallback, Body(missing));
+            Configure(missing, owner, 2f, 4f, 0f);
+            Assert.AreEqual(fallback, Body(missing));
+        }
+        finally
+        {
+            ServiceLocator.Services.Unregister(entities);
+            UnityEngine.Object.DestroyImmediate(owner);
+            UnityEngine.Object.DestroyImmediate(first);
+            UnityEngine.Object.DestroyImmediate(second);
+            UnityEngine.Object.DestroyImmediate(small);
+            UnityEngine.Object.DestroyImmediate(large);
+            UnityEngine.Object.DestroyImmediate(missing);
+            TestRules.Release(rules);
         }
     }
 }

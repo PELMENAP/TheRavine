@@ -44,6 +44,17 @@ namespace TheRavine.EntityControl
             info = null;
             return prefab != null && mobInfo != null && mobInfo.TryGetValue(prefab, out info);
         }
+        private void RebuildMobIndex()
+        {
+            int count = _mobInfo?.Length ?? 0;
+            mobInfo = new Dictionary<GameObject, EntityInfo>(count);
+            for (int i = 0; i < count; i++)
+            {
+                var info = _mobInfo[i];
+                if (info != null && info.Prefab != null) mobInfo[info.Prefab] = info;
+            }
+        }
+
         private RavineLogger logger;
         private System.IDisposable playersSubscription;
         private ChunkFoodIndex foodIndex;
@@ -62,7 +73,7 @@ namespace TheRavine.EntityControl
             logger = ServiceLocator.GetService<RavineLogger>();
             logger.LogInfo("EntitySystem service is available now");
             global  = new List<AEntity>();
-            mobInfo = new Dictionary<GameObject, EntityInfo>(_mobInfo.Length);
+            RebuildMobIndex();
             ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
             ServiceLocator.Players.PlayerUnregistered += OnPlayerUnregistered;
 
@@ -74,8 +85,6 @@ namespace TheRavine.EntityControl
                     SetUpCameraInput();
                     logger.LogInfo("EntitySystem get all players list");
                 });
-
-            for (int i = 0; i < _mobInfo.Length; i++) mobInfo[_mobInfo[i].Prefab] = _mobInfo[i];
 
             callback?.Invoke();
         }

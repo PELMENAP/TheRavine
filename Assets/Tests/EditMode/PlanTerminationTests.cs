@@ -90,6 +90,7 @@ public class PlanTerminationTests
             var colony = registry.Add(new float2(0f, 0f), null, 8);
             colony.Stats.RecordPlan(PlanKind.Graze, EntityCommandStatus.Interrupted, InterruptCause.Reflex, 10f, 4f, 0f);
             colony.Stats.RecordPlan(PlanKind.Graze, EntityCommandStatus.Completed, InterruptCause.Other, 10f, 10f, 2f);
+            colony.Stats.RecordFoodEaten(7f);
             log = new SimulationLog(writer);
             log.Sample(10.0, registry, 0, null, null, null);
             log.Dispose();
@@ -104,6 +105,11 @@ public class PlanTerminationTests
             int failed = System.Array.IndexOf(header, "plan_graze_failed");
             int interrupted = System.Array.IndexOf(header, "plan_graze_int_reflex");
             var row = lines[1].TrimEnd('\r').Split(',');
+            int visitors = System.Array.IndexOf(header, "scenario_site_visitors");
+            Assert.GreaterOrEqual(visitors, 0);
+            Assert.AreEqual("coverage", header[visitors + 1]);
+            Assert.AreEqual("", row[visitors]);
+            Assert.AreEqual("7", row[System.Array.IndexOf(header, "food_eaten_energy")]);
             Assert.GreaterOrEqual(failed, 0);
             Assert.AreEqual("1", row[interrupted]);
             Assert.AreEqual("0", row[failed]);
