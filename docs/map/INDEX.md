@@ -21,7 +21,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Timer` | 4 | 271 |
 | `Assets/Scripts/Core/Utilities` | 12 | 2019 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 28 | 4198 |
+| `Assets/Scripts/Editor` | 28 | 4182 |
 | `Assets/Scripts/EntitySystem` | 10 | 1147 |
 | `Assets/Scripts/EntitySystem/AI` | 12 | 2792 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
@@ -64,7 +64,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3208 |
 | `Assets/Scripts/EntitySystem/StaticNPC` | 1 | 1 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2553 |
-| `Assets/Scripts/GameSceneManagerSystem` | 8 | 1285 |
+| `Assets/Scripts/GameSceneManagerSystem` | 8 | 1306 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 274 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 356 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 4 | 381 |
@@ -507,7 +507,6 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | RndTrainJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/RandomNetworkDistillation.cs` | 170 |
 | RotateCommand | class | `Assets/Scripts/Terminal/GeneratorCommands.cs` | 12 |
 | RuntimeProbeSetTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 84 |
-| RuntimeProbeSink | class | `Assets/Scripts/GameSceneManagerSystem/RuntimeProbeLayer.cs` | 206 |
 | SaveScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 286 |
 | ScaleChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 16 |
 | ScenarioColony | class | `Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs` | 6 |

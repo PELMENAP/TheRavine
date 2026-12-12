@@ -6,6 +6,7 @@ using System.Reflection;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEditor.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -26,7 +27,7 @@ public static class LightingVariantBuild
     [Serializable]
     private sealed class Snapshot
     {
-        public bool staticBatching, dynamicBatching;
+        public bool staticBatching;
         public int meshBufferTarget;
         public string defaultPipeline;
         public string[] qualityPipelines;
@@ -133,27 +134,10 @@ public static class LightingVariantBuild
 
     private static void Apply(Variant variant)
     {
-        PlayerSettings.GetBatchingForPlatform(Target, out _, out bool dynamic);
-        PlayerSettings.SetBatchingForPlatform(Target, false, dynamic);
-        using (var graphics = new SerializedObject(LoadSettings(GraphicsAsset)))
-        {
-            SerializedProperty property = graphics.FindProperty("m_DefaultMeshBufferTarget");
-            property.intValue = RawBufferValue(property);
-            graphics.ApplyModifiedPropertiesWithoutUndo();
-        }
+        PlayerSettings.SetStaticBatchingForPlatform(Target, false);
+        EditorGraphicsSettings.defaultMeshBufferTarget = DefaultMeshBufferTarget.Raw;
         if (variant == Variant.D2) InstallSurfaceCache();
         AssetDatabase.SaveAssets();
-    }
-
-    private static int RawBufferValue(SerializedProperty property)
-    {
-        if (property.propertyType == SerializedPropertyType.Enum && property.enumNames.Length > 0)
-        {
-            int index = Array.FindIndex(property.enumNames, n => string.Equals(n, "Raw", StringComparison.OrdinalIgnoreCase));
-            if (index < 0) throw new BuildFailedException("Default Mesh Buffer Target has no Raw entry.");
-            return index;
-        }
-        return (int)GraphicsBuffer.Target.Raw;
     }
 
     // Clones the renderer and the URP assets that use it, adds the Surface Cache feature to the clone and points
@@ -226,10 +210,10 @@ public static class LightingVariantBuild
     private static Snapshot Capture()
     {
         var snapshot = new Snapshot();
-        PlayerSettings.GetBatchingForPlatform(Target, out snapshot.staticBatching, out snapshot.dynamicBatching);
+        snapshot.staticBatching = PlayerSettings.GetStaticBatchingForPlatform(Target);
+        snapshot.meshBufferTarget = (int)EditorGraphicsSettings.defaultMeshBufferTarget;
         using (var graphics = new SerializedObject(LoadSettings(GraphicsAsset)))
         {
-            snapshot.meshBufferTarget = graphics.FindProperty("m_DefaultMeshBufferTarget").intValue;
             snapshot.defaultPipeline = PathOf(graphics.FindProperty("m_CustomRenderPipeline"));
         }
         using (var quality = new SerializedObject(LoadSettings(QualityAsset)))
@@ -249,16 +233,28 @@ public static class LightingVariantBuild
             if (!requireState) Debug.Log("Stage D: nothing to restore.");
             return;
         }
+        // Default Mesh Buffer Target cannot change in Play mode: wait for edit mode instead of throwing.
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            void OnMode(PlayModeStateChange change)
+            {
+                if (change != PlayModeStateChange.EnteredEditMode) return;
+                EditorApplication.playModeStateChanged -= OnMode;
+                Restore(reason, requireState);
+            }
+            EditorApplication.playModeStateChanged += OnMode;
+            return;
+        }
         if (EditorApplication.isCompiling || EditorApplication.isUpdating || BuildPipeline.isBuildingPlayer)
         {
             EditorApplication.delayCall += () => Restore(reason, requireState);
             return;
         }
         var original = JsonUtility.FromJson<Snapshot>(File.ReadAllText(StatePath));
-        PlayerSettings.SetBatchingForPlatform(Target, original.staticBatching, original.dynamicBatching);
+        PlayerSettings.SetStaticBatchingForPlatform(Target, original.staticBatching);
+        EditorGraphicsSettings.defaultMeshBufferTarget = (DefaultMeshBufferTarget)original.meshBufferTarget;
         using (var graphics = new SerializedObject(LoadSettings(GraphicsAsset)))
         {
-            graphics.FindProperty("m_DefaultMeshBufferTarget").intValue = original.meshBufferTarget;
             graphics.FindProperty("m_CustomRenderPipeline").objectReferenceValue = Load(original.defaultPipeline);
             graphics.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -274,7 +270,7 @@ public static class LightingVariantBuild
         AssetDatabase.Refresh();
 
         Snapshot now = Capture();
-        bool same = now.staticBatching == original.staticBatching && now.dynamicBatching == original.dynamicBatching &&
+        bool same = now.staticBatching == original.staticBatching &&
             now.meshBufferTarget == original.meshBufferTarget && now.defaultPipeline == original.defaultPipeline &&
             string.Join("|", now.qualityPipelines) == string.Join("|", original.qualityPipelines);
         if (same)
@@ -289,7 +285,7 @@ public static class LightingVariantBuild
     {
         var problems = new List<string>();
         if (!snapshot.staticBatching) problems.Add("static batching is off");
-        if (snapshot.meshBufferTarget != 0) problems.Add($"mesh buffer target is {snapshot.meshBufferTarget}, expected the original 0");
+        if (snapshot.meshBufferTarget != (int)DefaultMeshBufferTarget.None) problems.Add($"mesh buffer target is {(DefaultMeshBufferTarget)snapshot.meshBufferTarget}, expected None");
         return problems.Count == 0 ? null : string.Join("; ", problems);
     }
 

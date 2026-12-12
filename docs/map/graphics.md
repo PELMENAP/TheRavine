@@ -47,15 +47,31 @@ The request lives only in `ClientGraphics`: it is not in `GlobalSettings`, survi
 `Assets/Scripts/Core/Lighting/LightingMode.cs` resolves the effective mode from `LightingCapabilities`. Any missing prerequisite keeps the existing lighting.
 `LightingFallbackGate` logs one warning per status change; `ClientGraphics` re-checks prerequisites once a second while a mode is requested.
 Surface Cache needs URP, compute shaders, a renderer feature and a volume override whose type names contain `SurfaceCache`.
-`Assets/Scripts/GameSceneManagerSystem/SurfaceCacheBinding.cs` finds them by name in `Unity.RenderPipelines*` assemblies and drives the override's enable parameter.
-The override is added to the local volume profile only while the mode is effective; off sets the enable parameter false and then removes it.
-Probes: `RuntimeProbeLayer` follows `MapGenerator.ChunkLoaded/ChunkUnloaded` with `RuntimeProbeSet` (radius 2, hysteresis 1, 3x3 probes at two heights per chunk).
-Topology (register, remove, tetrahedralize) runs only when the chunk set changes; daylight coefficients are rewritten every 0.5 s and only on change.
+`Assets/Scripts/GameSceneManagerSystem/SurfaceCacheBinding.cs` finds the override by name in `Unity.RenderPipelines*` assemblies and drives its State parameter (bool, or an enum with on/off names).
+The feature is detected on the active renderer by type name, without an assembly scan. The override is added to the local volume profile while the mode is effective.
+Off sets State to Disabled, which stops the cache and drops its data (Unity 6.7 manual; zero intensity keeps it running).
+A renderer that carries the feature keeps the override with State Disabled while the mode is off: an absent override means the default, Enabled. Without the feature the override is removed.
+Probes use the Unity 6.7 runtime API, one `LightProbes` object per chunk: constructor, `SetPositionsSelf`, `SetSHCoefficientsSelf`, then static `Append`, `Remove` and `Tetrahedralize`.
+`RuntimeProbeLayer` follows `MapGenerator.ChunkLoaded/ChunkUnloaded` with `RuntimeProbeSet` (radius 2, hysteresis 1, 3x3 probes at two heights per chunk).
+Topology (Append, Remove, one Tetrahedralize) runs only when the chunk set changes. Daylight coefficients are rewritten once a second and only for groups whose quantized value changed.
+Unity applies new coefficients only after a tetrahedralization, so each coefficient pass ends with one counted `Tetrahedralize`, separate from the topology one.
+Teardown removes only the objects created here, tetrahedralizes once, destroys them and warns if the scene probe count differs from the one at bind.
 Coefficients are an approximation: sky and ground ambient plus one sun lobe from `WorldDayPhase.Sun` and the biome tint (`ProbeDaylight`). No occlusion or bounce.
-`RuntimeProbeSink` resolves `LightProbes.AddProbes/RemoveProbes/UpdateProbes/Tetrahedralize` by exact signature; absent signatures give fallback `NoProbeApi`.
+The sun lobe uses the direction from the probe to the light, as `SphericalHarmonicsL2.AddDirectionalLight` documents; the ground bounce comes from below.
 `~gfx gi trace on|off` writes a per-frame CSV to the persistent data path. Columns: sector, `MapGenerator.TerrainActiveBlocks`, `TerrainBuiltBlocks` and delta,
 frame ms, pose, daylight, mode. Diagnostic only.
-Profiler markers: `Ravine.Probes.Register`, `Remove`, `Tetrahedralize`, `Coefficients`. `~gfx gi` prints their cumulative milliseconds.
+Profiler markers: `Ravine.Probes.Register`, `Remove`, `Tetrahedralize`, `Coefficients`, `TetrahedralizeCoefficients`. `~gfx gi` prints their cumulative milliseconds.
+`tools/stage_d_stats.py` reads trace CSVs. `summary`: per run. `compare BASE_DIR OTHER_DIR`: median of run medians, p95, p99, spread, verdict inconclusive inside the spread, SHORT under the protocol.
+`sectors`: frame spike and built blocks after each sector change.
+
+## Documented Surface Cache constraints (Unity 6.7 manual)
+
+To be confirmed in the Player; none of them is verified here.
+- URP only; needs compute shaders. Hardware ray tracing only on DX12, other APIs use the compute fallback. Static batching off and Default Mesh Buffer Target Raw for the whole project.
+- Renderers contribute when their rendering layer mask intersects the override's Rendering Layer Mask (all layers by default).
+- Alpha-cutout materials block and bounce light as solid. Skinned meshes receive but do not bounce.
+- Transparent materials get no indirect light. Lightmaps and Adaptive Probe Volumes stop applying to opaque surfaces.
+- Terrain, Forward+ and indirect draws (`RenderMeshIndirect`, `DrawMeshInstancedIndirect`) are not covered by the pages read; the coverage run decides.
 
 ## Stage D build variants
 
@@ -63,9 +79,13 @@ Profiler markers: `Ravine.Probes.Register`, `Remove`, `Tetrahedralize`, `Coeffic
 
 | Variant | Static batching | Default Mesh Buffer Target | Renderer |
 |---|---|---|---|
-| D0 | as found (on) | as found (0) | tracked assets, no Surface Cache |
+| D0 | as found (on) | as found (None) | tracked assets, no Surface Cache |
 | D1 | off | Raw | tracked assets |
 | D2 | off | Raw | clones of the URP assets and renderer in `Assets/_StageDTemp`, plus Surface Cache |
+
+Settings go through `PlayerSettings.SetStaticBatchingForPlatform` and `EditorGraphicsSettings.defaultMeshBufferTarget`; pipeline references are edited with `SerializedObject`.
+The Low and Default URP assets share the HighFidelity renderer, so D2 clones one renderer and both cloned pipeline assets use it: D2 differs from D1 only by the feature.
+In a D2 build the mode is `off` after start and the disabled override keeps the cache stopped until `~gfx gi scgi`.
 
 Batch: `-batchmode -executeMethod LightingVariantBuild.BuildFromCommandLine -stageDVariant D1 -stageDOut <dir>` (Windows x64 target).
 The snapshot is written to Library/StageDLightingState.json (not tracked) before the first change and restored in `finally` and on the next editor start.
@@ -75,6 +95,7 @@ D2 refuses to build when the installed URP has no Surface Cache feature type.
 
 ## Acceptance runs
 
+Status: pending. The CI Unity EditMode job was skipped (the Unity license secret is missing), no Unity editor was available while implementing, and nothing below has been run.
 Done only after these run in Unity 6.7 on Windows x64 DX12; measurements and captures stay outside git.
 1. Clean import, then EditMode with a fresh XML containing executed tests; run the stage C Player (Original and Low, AO, exposure, scale, restart).
 2. Build D0, D1, D2; check each manifest; after the builds `git status` shows no change in `ProjectSettings` or `Assets/Settings`.

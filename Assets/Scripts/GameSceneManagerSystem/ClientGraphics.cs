@@ -27,6 +27,7 @@ public sealed class ClientGraphics : IClientGraphics
     private LightingStatus lighting;
     private readonly LightingFallbackGate fallbackGate = new();
     private SurfaceCacheBinding surfaceCache;
+    private bool featureInRenderer;
     private VolumeComponent surfaceCacheComponent;
     private RuntimeProbeLayer probes;
     private string lightingDetail = string.Empty;
@@ -83,13 +84,14 @@ public sealed class ClientGraphics : IClientGraphics
 
     private LightingCapabilities Capabilities()
     {
-        bool urp = GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset;
-        bool feature = false, overrideFound = false;
-        if (requestedLighting == LightingMode.SurfaceCache && urp)
+        var asset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+        bool urp = asset != null;
+        bool feature = urp && SurfaceCacheBinding.FeaturePresent(asset), overrideFound = false;
+        featureInRenderer = feature;
+        if (feature || requestedLighting == LightingMode.SurfaceCache)
         {
             surfaceCache ??= new SurfaceCacheBinding();
             surfaceCache.Resolve();
-            feature = surfaceCache.FeaturePresent(GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset);
             overrideFound = surfaceCache.OverrideUsable;
         }
         bool world = requestedLighting == LightingMode.Probes && ServiceLocator.Services.TryGet(out MapGenerator _);
@@ -159,9 +161,11 @@ public sealed class ClientGraphics : IClientGraphics
         bool tone = options.Tone != ToneChoice.Project;
         bool ao = options.Ambient != AmbientChoice.Off && options.Preset != GraphicsPreset.Low;
         bool gi = lighting.Effective == LightingMode.SurfaceCache;
-        if ((!tone && !ao && !gi) || !(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
+        // A renderer that carries the feature runs it with the default State (Enabled) unless an override says otherwise.
+        bool holdOff = !gi && featureInRenderer && surfaceCache != null && surfaceCache.OverrideUsable;
+        if ((!tone && !ao && !gi && !holdOff) || !(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
         {
-            ReleaseSurfaceCache();
+            ReleaseSurfaceCache(false);
             if (volume != null) volume.enabled = false;
             return;
         }
@@ -204,12 +208,12 @@ public sealed class ClientGraphics : IClientGraphics
         occlusion.useComputeShader = false;
         occlusion.temporalFilter = false;
         occlusion.intensity = ao ? 0.4f : 0f;
-        if (gi)
+        if (gi || holdOff)
         {
             surfaceCacheComponent ??= surfaceCache.Add(profile);
-            surfaceCache.SetEnabled(surfaceCacheComponent, true);
+            surfaceCache.SetEnabled(surfaceCacheComponent, gi);
         }
-        else ReleaseSurfaceCache();
+        else ReleaseSurfaceCache(false);
         profile.Reset();
         volume.enabled = true;
     }
@@ -220,11 +224,13 @@ public sealed class ClientGraphics : IClientGraphics
             volume.weight = cameraData != null && camera.gameObject == cameraData.gameObject ? 1f : 0f;
     }
 
-    // The enable parameter goes off before the override leaves the profile, so the cache stops even if removal is deferred.
-    private void ReleaseSurfaceCache()
+    // State goes to Disabled first, which stops the cache and drops its data. The override then leaves the profile
+    // unless the renderer still carries the feature: then it stays disabled, because absent means the default Enabled.
+    private void ReleaseSurfaceCache(bool keepDisabled)
     {
         if (surfaceCache == null) return;
         surfaceCache.SetEnabled(surfaceCacheComponent, false);
+        if (keepDisabled) return;
         surfaceCache.Remove(profile);
         surfaceCacheComponent = null;
     }
@@ -315,7 +321,7 @@ public sealed class ClientGraphics : IClientGraphics
         ReleasePipeline();
         trace.Stop();
         DisposeProbes();
-        ReleaseSurfaceCache();
+        ReleaseSurfaceCache(false);
         requestedLighting = LightingMode.Existing;
         lighting = default;
         if (volume != null)
