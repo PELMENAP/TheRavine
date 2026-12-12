@@ -69,20 +69,27 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 - `maskStressInput`: `InputVectorizer.Vectorize` writes 0 into the stress slot (`StateOffset + 12`); input size and layout are unchanged.
   The stress that instincts read (`InstinctInput.Stress`) is not masked.
 - `ExperimentScenario` (`Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs`): ScriptableObject assigned to `EntityManager.scenario`.
-  Per civil colony: nest offset from the spawn point and a food modifier (`foodMultiplier` inside `foodRadius` of the nest, on in the window `foodStartSeconds`,
+  Per civil colony: nest offset from the spawn point and a food maturation modifier (`foodMultiplier` inside `foodRadius` of the nest, on in the window `foodStartSeconds`,
   `foodActiveSeconds` on / `foodInactiveSeconds` off, in `SimulationClock` time;
   active 0 or inactive 0 means always on after the start).
   `foundersPerColony` founders are spawned per civil colony.
   Without a scenario `colonyOrigins` and `initialCount` work as before.
   Only initial conditions: no behaviour is scripted.
 - `FoodZone` (same file): a modifier built by `ExperimentScenario.BuildZones` and given to `ChunkFoodIndex.SetFoodZones`;
-  `TickEcology` multiplies the chunk capacity `K` by the product of the zones that contain the chunk centre and are on.
+  `TickEcology` multiplies the maturation rate of existing food by the product of the active zones that contain the chunk centre.
   Zones stay at the nest positions of the scenario even if a nest relocates.
   Colonies with multiplier 1 build no zone.
 - `AnomalyDetector` (`Assets/Scripts/EntitySystem/AI/Debug/AnomalyDetector.cs`): counts transfer loops, relief farming and law-investment concentration; never blocks.
   Created by `EntityManager` only with `simulationLogEnabled`, bound as `AnomalyDetector.Current` (null otherwise), also set as `WorldCodexService.Anomalies`.
   Fed by `GiveCommand` (`NoteTransfer`), `WorldCodexService.TryPropose/TryInvest` (`NoteInvestment`); `NoteRelief(giverId, receiverId, amount)` is the entry point for relief systems.
   `SimulationLog` calls `ConsumeWindow` and `SampleConcentration` once per sample.
+
+## Valley Without Food
+- `ValleyWithoutFoodMenu` creates an editable scenario asset; its Apply command assigns it to the open scene without saving the scene.
+- `ScenarioFoodSite` describes fixed food zones independent of nests. The asset caps them at 16; the first site is sampled by the log.
+- The preset stops food growth near a nest after 75 simulation seconds and raises carrying capacity at a separate site. Existing food is not removed.
+- The preset does not author terrain or guarantee that a specific route crosses a river. Check land and reachability in the chosen scene.
+- Headless `--scenario` temporarily overrides the scene asset. `--arm` forces control or null policy for civil colonies, disables saved brain loading and leaves the original rules asset unchanged.
 
 ## Logs and headless runs
 

@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.InputSystem;
 
 using TheRavine.EntityControl;
@@ -7,47 +6,42 @@ using TheRavine.Base;
 
 public class PauseUI : MonoBehaviour, ISetAble
 {
-    [SerializeField] private GameObject window, stats, mobileInput;
-    [SerializeField] private Button enterPauseButton, quitPauseButton;
+    [SerializeField] private GameObject window, mobileInput;
     [SerializeField] private InputActionReference EnterRef;
     [SerializeField] private InputActionReference QuitRef;
     private ActionMapController actionMapController;
     private PlayerEntity playerData;
-    private InputBindingAdapter enterInputBindingAdapter, quitInputBindingAdapter;
+    private InputAction enterAction, quitAction;
+    private bool isActive;
+
     public void SetUp(ISetAble.Callback callback)
     {
+        UnbindInput();
         actionMapController = ServiceLocator.GetService<ActionMapController>();
-        playerData = (PlayerEntity) ServiceLocator.Players.GetAllPlayers()[0];
+        playerData = (PlayerEntity)ServiceLocator.Players.GetAllPlayers()[0];
 
-        // EnterRef.action.performed += ChangeTerminalState;
-        // QuitRef.action.performed += ChangeTerminalState;
+        enterAction = EnterRef.action;
+        quitAction = QuitRef.action;
+        enterAction.performed += TogglePause;
+        quitAction.performed += TogglePause;
 
-        enterInputBindingAdapter = InputBindingAdapter.Bind(enterPauseButton, EnterRef, ChangeTerminalState);
-        quitInputBindingAdapter = InputBindingAdapter.Bind(quitPauseButton, QuitRef, ChangeTerminalState);
-        
+        isActive = false;
         window.SetActive(false);
         mobileInput.SetActive(IsMobileControl());
 
         callback?.Invoke();
     }
 
-    private bool isActive = false;
-
     private static bool IsMobileControl() =>
         ServiceLocator.GetService<GlobalSettingsController>().GetCurrent().controlType == ControlType.Mobile;
 
-
-    public void ChangeTerminalState()
+    private void TogglePause(InputAction.CallbackContext context)
     {
         if (playerData == null || playerData.IsDisposed) return;
+        if (!isActive && !actionMapController.IsGamePlayActive()) return;
         isActive = !isActive;
         if (isActive)
         {
-            if (!actionMapController.IsGamePlayActive())
-            {
-                isActive = !isActive;
-                return;
-            }
             playerData.SetBehaviourSit();
             actionMapController.SwitchToPause();
         }
@@ -60,20 +54,19 @@ public class PauseUI : MonoBehaviour, ISetAble
         window.SetActive(isActive);
     }
 
-    public void ChangeStatsState() => stats.SetActive(!stats.activeSelf);
-
-    private void OnDestroy()
+    private void UnbindInput()
     {
-        // EnterRef.action.performed -= ChangeTerminalState;
-        // QuitRef.action.performed -= ChangeTerminalState;
+        if (enterAction != null) enterAction.performed -= TogglePause;
+        if (quitAction != null) quitAction.performed -= TogglePause;
+        enterAction = null;
+        quitAction = null;
+    }
 
-        enterInputBindingAdapter.Unbind();
-        quitInputBindingAdapter.Unbind();
-    }    
+    private void OnDestroy() => UnbindInput();
+
     public void BreakUp(ISetAble.Callback callback)
     {
-        OnDestroy();
-
+        UnbindInput();
         callback?.Invoke();
     }
 }

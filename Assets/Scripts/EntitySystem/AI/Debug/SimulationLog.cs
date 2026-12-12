@@ -3,8 +3,10 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using UnityEngine;
+using Unity.Mathematics;
 
 using TheRavine.Base;
+using TheRavine.Generator;
 using TheRavine.EntitySystem.Biosphere;
 public sealed class SimulationLog : IDisposable
 {
@@ -157,6 +159,10 @@ public sealed class SimulationLog : IDisposable
     private readonly string _scenarioName;
     private readonly string _flagSet;
     private readonly ExperimentScenario _scenario;
+    private readonly bool _hasScenarioSite;
+    private readonly FoodZone _scenarioSite;
+    private readonly int[] _siteVisitors;
+    private int _worldSiteVisitors;
     private readonly AnomalyDetector _anomalies;
     private bool _runWritten;
     private const int StressSourceCount = (int)ColonyStats.StressSource.Count;
@@ -208,11 +214,13 @@ public sealed class SimulationLog : IDisposable
         if (_perfColumns) _perf = new PerfRecorders();
     }
 
-    public SimulationLog(string scenarioName = null, string flagSet = null, ExperimentScenario scenario = null, AnomalyDetector anomalies = null)
+    public SimulationLog(string scenarioName = null, string flagSet = null, ExperimentScenario scenario = null, AnomalyDetector anomalies = null, Vector3 scenarioOrigin = default)
     {
         _scenarioName = string.IsNullOrEmpty(scenarioName) ? "none" : scenarioName;
         _flagSet = flagSet ?? string.Empty;
         _scenario = scenario;
+        _hasScenarioSite = scenario != null && scenario.TryGetFoodSite(0, scenarioOrigin, out _scenarioSite);
+        if (_hasScenarioSite) _siteVisitors = new int[ColonyRegistry.MaxColonies];
         _anomalies = anomalies;
         _prevAllocated = GC.GetAllocatedBytesForCurrentThread();
         try
@@ -268,6 +276,7 @@ public sealed class SimulationLog : IDisposable
             _runWritten = true;
             WriteRunSidecar(now, colonies);
         }
+        SampleScenarioSite(now, entities);
         SampleStage3(entities);
         SampleStress(entities);
         SampleHelp(entities, time);
@@ -406,6 +415,7 @@ public sealed class SimulationLog : IDisposable
             WriteSocialWindow(-1, ledger);
             WriteLineage(null, _world, 0, worldGuestLifespan);
             WriteBiosphere(biosphere, foodIndex);
+            WriteScenarioVisitors(_worldSiteVisitors);
             WriteRecovery(null, _world, 0, _worldFoodEaten);
             WriteSense(true);
             WritePlanTermination(_worldPlanSeconds, 0, _world, 0);
@@ -442,6 +452,7 @@ public sealed class SimulationLog : IDisposable
                 WriteSocialWindow(c, null);
                 WriteLineage(colony, _delta, c * Stride, _deltaGuestLifespan[c]);
                 _writer.Write(BiospherePlaceholder);
+                WriteScenarioVisitors(_hasScenarioSite ? _siteVisitors[colony.Index] : 0);
                 WriteRecovery(colony, _delta, c * Stride, _foodEatenDelta[c]);
                 WriteSense(false);
                 WritePlanTermination(_planSecondsDelta, c * PlanCatalog.Count * PlanSecondFields, _delta, c * Stride);
@@ -470,6 +481,31 @@ public sealed class SimulationLog : IDisposable
             RavineLog.Warning($"SimulationLog: запись остановлена: {e.Message}");
             Dispose();
         }
+    }
+
+    private void SampleScenarioSite(double now, System.Collections.Generic.List<EntityModel> entities)
+    {
+        if (!_hasScenarioSite) return;
+        _worldSiteVisitors = 0;
+        Array.Clear(_siteVisitors, 0, _siteVisitors.Length);
+        if (entities == null || !_scenarioSite.IsOn(now)) return;
+
+        const float chunk = MapGenerator.chunkSize;
+        for (int i = 0; i < entities.Count; i++)
+        {
+            var entity = entities[i];
+            if (entity == null || entity.IsDisposed || entity.IsDeathPending || entity.Colony == null || entity.IsWild) continue;
+            float2 center = (math.floor(entity.Position2D / chunk) + 0.5f) * chunk;
+            if (!(math.distancesq(center, _scenarioSite.Center) <= _scenarioSite.RadiusSq)) continue;
+            _siteVisitors[entity.ColonyIndex]++;
+            _worldSiteVisitors++;
+        }
+    }
+
+    private void WriteScenarioVisitors(int count)
+    {
+        WriteComma();
+        if (_hasScenarioSite) _writer.Write(count.ToString(Inv));
     }
 
     private void WriteWorldOnly(EnergyLedger ledger, EvolutionService evolution, float residual)
@@ -850,7 +886,7 @@ public sealed class SimulationLog : IDisposable
         var elements = SimulationRules.Active.BiosphereElements;
         for (int e = 0; e < ChemistryTable.MaxElements; e++)
             sb.Append(",chem_mass_").Append(e < elements.Length && !string.IsNullOrEmpty(elements[e]) ? elements[e].ToLowerInvariant() : "e" + e);
-        sb.Append(",cell_species_alive,cell_species_dominant_share");
+        sb.Append(",cell_species_alive,cell_species_dominant_share,scenario_site_visitors");
         sb.Append(",coverage,reseeds,food_eaten_energy");
         sb.Append(",sense_food_calls,sense_grid_calls,sense_terrain_calls,sense_object_calls,sense_vectorize_calls");
         for (int p = 0; p < PlanCatalog.Count; p++)
@@ -1153,6 +1189,14 @@ public sealed class SimulationLog : IDisposable
             sb.Append("{\n");
             sb.Append("  \"stamp\": ").Append(JsonText(_stamp)).Append(",\n");
             sb.Append("  \"scenario\": ").Append(JsonText(_scenarioName)).Append(",\n");
+            if (_hasScenarioSite)
+            {
+                sb.Append("  \"scenario_site\": {\"x\": ").Append(_scenarioSite.Center.x.ToString("G9", Inv));
+                sb.Append(", \"z\": ").Append(_scenarioSite.Center.y.ToString("G9", Inv));
+                sb.Append(", \"radius\": ").Append(math.sqrt(_scenarioSite.RadiusSq).ToString("G9", Inv));
+                sb.Append(", \"multiplier\": ").Append(_scenarioSite.Multiplier.ToString("G9", Inv));
+                sb.Append(", \"start_s\": ").Append(_scenarioSite.Start.ToString("G9", Inv)).Append("},\n");
+            }
             sb.Append("  \"flags\": ").Append(JsonText(_flagSet)).Append(",\n");
             sb.Append("  \"time_s\": ").Append(now.ToString("G9", Inv)).Append(",\n");
             sb.Append("  \"season_value\": ").Append(SeasonClock.Value(time).ToString("G6", Inv)).Append(",\n");

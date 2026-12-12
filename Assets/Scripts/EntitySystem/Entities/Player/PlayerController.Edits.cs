@@ -48,16 +48,32 @@ namespace TheRavine.EntityControl
                 ? new float2(aim.x + self.x, aim.y + self.z)
                 : new float2(aimNorm.x * aimComponent.CrosshairDistance + self.x, aimNorm.y * aimComponent.CrosshairDistance + self.z);
 
-            aimCell = AimSnap.Resolve(target, aimCell, aimHysteresis);
+            aimCell = AimSnap.Resolve(target, aimCell, aimHysteresis, AimSnap.TerrainAligned(aimInfo));
             Vector3 aimPosition = map.GetRealPosition(aimCell);
             if (aimPlaceable == null && map.TryGetObject(aimCell, aimLevel, out ObjectInstInfo aimObject))
                 aimPosition = aimObject.Position;
             else
                 aimPosition.y = map.PlacementY(aimCell, aimInfo, aimLevel);
             crosshair.position = aimPosition;
+            UpdatePlacementPreview(self, aimPosition.y);
 
             crosshair.gameObject.SetActive(true);
             isAccurance = true;
+        }
+
+        private void UpdatePlacementPreview(Vector3 self, float y)
+        {
+            if (aimPlaceable == null || aimInfo == null || aimObjects == null || aimCell == AimSnap.NoCell || aimComponent == null)
+            {
+                placementOutline?.Hide();
+                return;
+            }
+
+            placementOutline ??= new PlacementOutline(previewFreeColor, previewBlockedColor, previewLineWidth);
+
+            WorldEditResult edit = WorldEdits.CanPlace(map, aimObjects.infoRegistry, new float2(self.x, self.z),
+                aimComponent.CrosshairDistance + reachTolerance, aimCell, aimLevel, aimInfo.Id, 1, 1, out _);
+            placementOutline.Show(aimCell, aimInfo, y, PlacementPreviewRules.Resolve(true, edit));
         }
 
         private void UpdateAimLevel()
@@ -79,7 +95,7 @@ namespace TheRavine.EntityControl
                 aimPlaceable = placeable;
                 aimInfo = null;
                 int aimObjectId = placeable != null ? placement.ActivePlaceableObjectId : -1;
-                if (aimObjectId >= 0 && ServiceLocator.Services.TryGet(out ObjectSystem aimObjects))
+                if (aimObjectId >= 0 && ServiceLocator.Services.TryGet(out aimObjects))
                     aimInfo = aimObjects.GetInfo(aimObjectId);
                 aimLevel = 0;
                 cameraInput.ConsumeWheelStep();

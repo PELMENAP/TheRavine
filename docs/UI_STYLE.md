@@ -20,7 +20,7 @@ Applies to every view: HUD, inventory, world labels, terminal, skill graph, sett
 5. **Colour is a signal.** Earthy neutral base; accents are muted mineral pigments of one brightness. One screen has one main accent: the active selection, a critical deficit, or the edited node. Two tokens may share a hue only if they never meet on one screen.
 6. **Tools are part of the world.** Terminal, codex output and the skill graph use the same tokens, grid and brackets as the inventory; none looks like a debug overlay.
 7. **Cheap UI means more life.** A closed panel or a culled label costs nothing per frame. Text is rewritten only when its value changes. Telemetry refreshes at most every 0.1–0.25 s (the skill graph uses 250 ms).
-8. **World text is hostile.** LLM descriptions, NPC speech, names, speech tokens and Rive output are rendered with rich text off or with tags escaped, have a length limit and never break the layout (`docs/SECURITY.md` section 11).
+8. **World text is hostile.** Item descriptions, NPC speech, names, speech tokens and Rive output are rendered with rich text off or with tags escaped, have a length limit and never break the layout (`docs/SECURITY.md` section 11).
 9. **Intent only.** A button sends a request; the server decides. A refusal is shown calmly with its reason and no local guess (`docs/SECURITY.md` section 3).
 10. **Quiet chrome, rich moments.** Frames, buttons and labels stay quiet. Colour and detail go into one or two moments per view that show content: the skill graph, body telemetry, a colony schematic. A moment is never decoration.
 
@@ -63,7 +63,7 @@ Source of truth: `Assets/Resources/UI/DesignTokens.uss`. A UI Toolkit sheet uses
 - Space shows grouping: the gap inside a group is smaller than the gap between groups.
 - Equal things have equal size: rows of one list share one height and one gap, sibling panels share one padding.
 - Icons, labels and numbers each sit in one column; numbers align right. No stray offsets and no one-off values off the grid.
-- Text padding: at least 12 px in narrow inspectors and menus, 16 px in reading panels (LLM, codex, terminal). Text never touches a border.
+- Text padding: at least 12 px in narrow inspectors and menus, 16 px in reading panels (item lore, codex, terminal). Text never touches a border.
 - HUD safe margin: at least 16 px from the screen edge at the reference resolution.
 - Icons: one pixel scale per view (32 or 48 px base), 6–8 px from the slot edge so they do not touch the brackets.
 - Pixel art: point filtering, no compression, no mixed pixel densities in one view.
@@ -126,9 +126,11 @@ Two families with fixed roles:
 | Layer | Technology | Code |
 |---|---|---|
 | HUD, inventory | uGUI, 9-slice | `UIInventory`, `UIInventorySlot`, `UIDragger`, `WorldEditFeedback` |
-| World labels | world-space uGUI | `EntityView` |
+| World labels | world-space `TextMeshPro`, billboard by `ViewOrientedTransform` | `EntityView` |
 | Graphs and inspectors | UI Toolkit runtime, `Painter2D` | `SkillGraphPanel`, `SkillGraphCanvas`, `SkillNodeElement` |
 | Body readings (local body, read only) | UI Toolkit runtime | `BodyReasonsPanel`, `BodyReasonsLauncher`, `BodyReasonsView` |
+| Control hints, ambient body cue | UI Toolkit runtime, non-modal | `ControlHintsPanel`, `ControlHintsLauncher`, `ControlHintsView`, `AmbientCue` |
+| Body stack (health, energy, cold lines) | UI Toolkit runtime, non-modal | `BodyStackPanel`, `BodyStackLauncher`, `BodyStackRule` |
 | Terminal | uGUI | `docs/map/terminal.md` |
 | Main menu | live scene plus a thin overlay | `WorldManagerUI`, `SettingsUI` |
 

@@ -75,9 +75,9 @@ namespace TheRavine.EntitySystem.Biosphere
 
         public bool TryQueueWorld(float wx, float wz, int species, float energy)
         {
-            const float chunkWorld = CellTickJob.ChunkSide * TheRavine.Generator.MapGenerator.scale;
-            int lx = (int)math.floor((wx - TheRavine.Extensions.Position2Int.GetX(Key) * chunkWorld) / TheRavine.Generator.MapGenerator.scale);
-            int lz = (int)math.floor((wz - TheRavine.Extensions.Position2Int.GetY(Key) * chunkWorld) / TheRavine.Generator.MapGenerator.scale);
+            const float chunkWorld = CellTickJob.ChunkSide * TheRavine.Generator.MapGenerator.TerrainScale;
+            int lx = (int)math.floor((wx - TheRavine.Extensions.Position2Int.GetX(Key) * chunkWorld) / TheRavine.Generator.MapGenerator.TerrainScale);
+            int lz = (int)math.floor((wz - TheRavine.Extensions.Position2Int.GetY(Key) * chunkWorld) / TheRavine.Generator.MapGenerator.TerrainScale);
             if ((uint)lx >= CellTickJob.ChunkSide || (uint)lz >= CellTickJob.ChunkSide) return false;
 
             int pos = lz * CellTickJob.ChunkSide + lx;

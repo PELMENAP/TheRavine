@@ -397,9 +397,24 @@ The eleven columns are the last ones of every row, after `guest_interactions_fai
 
 The ledger gains seven flows that are not written as columns: inflow `CellSoilIntake`, `CellYield` (signed net energy of the reactions run inside cells), `CellSeed`; outflow `CellBasal` (maintenance and morphogen production), `CellDivision`, `CellFruitCost`, `CellDeath` (energy of dying cells that does not go to the soil). Their sum is already inside `flow_inflow`, `flow_outflow` and `ledger_residual`, and the energy of the cells is inside `stock_total` (`EnergyLedger.StockCells`). Soil taken by cells is booked as `flow_soil_release`, the share of dying cells' energy stored in the soil as `flow_soil_return`, fruit as `flow_food_spawn`.
 
+
+## Valley Without Food
+
+1. Open a gameplay scene and run **Tools → Ravine → Scenarios → Apply Valley Without Food to Scene**. This creates the asset only if missing and sets the scene's scenario field. Run Play in a fresh world. For CLI-only setup, use **Create Valley Without Food** instead.
+2. Run two independent batches with the same scene and rules. Use a fresh checkout or isolated profile without a restored population. Choose separate empty output folders.
+
+```bash
+bash tools/headless_run.sh --out /tmp/valley-control --seconds 360 --replicates 5 --scenario Assets/ValleyWithoutFood.asset --arm control
+bash tools/headless_run.sh --out /tmp/valley-null --seconds 360 --replicates 5 --scenario Assets/ValleyWithoutFood.asset --arm null_policy
+```
+
+The `scenario_site` object in the run JSON records the first site's centre, radius, multiplier and start time. The `scenario_site_visitors` column counts living non-wild agents standing in chunks covered by that active site at the sample. This measures arrival, not food consumption, and is blank without an independent site.
+
+Check each run JSON for the intended arm and fresh brain origin. Compare the first positive visitor sample after the configured shock and the original colony's final `alive`; keep no-arrival runs in the denominator. The visitor column is sampled, not an exact arrival timestamp. Check any missing colony row: zero-member colonies are not logged. Analyse independent replicates as the unit, not individual agents.
+
 ## Columns added in revision 14 (stage 1: resilience, perception cost, plan termination)
 
-The columns are appended after `cell_species_dominant_share`, in the order of the sections below. Window columns are deltas since the previous sample of the same scope; the world row sums all colonies. The first three are written in both scopes (the world row leaves `coverage` empty).
+The columns are appended after `scenario_site_visitors`, in the order of the sections below. Window columns are deltas since the previous sample of the same scope; the world row sums all colonies. The first three are written in both scopes (the world row leaves `coverage` empty).
 
 ### Recovery columns
 
@@ -484,4 +499,3 @@ Reading the block: `Σ actual_s / Σ planned_s` is the actual/planned ratio of t
 `python3 tools/simlog_analyze.py` prints `exploration_scale` per arm (start, before and after each `--perturb-at` shock, end) in the Recovery section, or in an "Exploration schedule" section when no shock is given.
 
 Comparison recipe, Exponential against plateau: make two `SimulationRules` assets that differ only in `epsilonScheduleMode` (and nothing else: the plateau parameters keep their values in both), run the same `ExperimentScenario` (same food window, same colonies per arm and the same number of colonies, that is seeds, per arm) for the same simulated time and the same compute budget (`simulationTimeScale`, `maxPopulation`, same machine and tick settings). Run the analyzer on both logs with the same `--perturb-at` and compare `exploration_scale`, the depth and latency of `alive`, births per sample and `coverage`, and the extinction rate. A plateau run whose `exploration_scale` stays at 1 never passed its fitness threshold; read that together with `avg_fitness`.
-

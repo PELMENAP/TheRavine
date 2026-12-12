@@ -47,7 +47,6 @@ crashlytics-build.properties
 /[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
 
 # Temporary auto-generated Android Assets
-*.gguf
 /[Aa]ssets/[Ss]treamingAssets/
 
 # Crash dumps
@@ -56,7 +55,6 @@ mono_crash*
 
 # Python cache of tools/
 __pycache__/
-/LLMUnityBuild
 
 # Editor backup files
 *~

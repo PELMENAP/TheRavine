@@ -32,13 +32,13 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 
 ## Grid
 
-- Constants in `MapGenerator`: `mapChunkSize` (cells per side), `scale` (world units per cell), `chunkSize`, `WindowSide`.
+- Constants in `MapGenerator`: `TerrainSide` (cells per side), `TerrainScale` (world units per cell), `chunkSize`, `WindowSide`; `ChunkData.TerrainCells`.
 - Chunk persistence belongs to the authoritative session; a remote replica cannot save local chunk files during teardown.
-- Coordinate helpers: `WorldToChunk`, `WorldToLocalIdx`, `CellToChunk`, `ChunkForCell`. Cell and chunk keys: `Position2Int.Pack`.
-- Noise: static `Noise` in `Assets/Scripts/ObjectSystem/Map/Tools/Noise.cs`; settings in `NoiseLayerSettings.cs` next to it.
-- Chunk jobs: `BiomeModifierJob`, `HydraulicErosionJob`, `TerrainFinalizeJob`; object spawn: `SpawnLayerJob` in the ObjectGenerator folder.
+- Build layer (`Occupancy`, objects): `BuildScale` (1 unit), `BuildSub`, `BuildSide`, `BuildCells`. Natural objects anchor on the even build cell, cover 2x2; `BuildGrid` ones take one.
+- Helpers: `WorldToChunk`, `WorldToLocalIdxTerrain/Build`, `CellToChunkTerrain/Build`, `BuildCellOf`, `TerrainIdxOfBuild`, `BuildAnchorOf`. Random tick, NAL and fire read the anchor build cell.
+- Noise: `Noise`, settings `NoiseLayerSettings`. Chunk jobs: `BiomeModifierJob`, `HydraulicErosionJob`, `TerrainFinalizeJob`; spawn: `SpawnLayerJob`.
 - Landform layer (local terrain, river and erosion rules): `docs/map/landforms.md`.
-- Ravine shape (`RavineProfile`, plateau generator `plateauSettings`, relative water `MapGenerator.AboveWater`, chunk file format 5): `docs/map/ravine.md`.
+- Ravine shape (`RavineProfile`, plateau generator `plateauSettings`, relative water `MapGenerator.AboveWater`, chunk file format 8): `docs/map/ravine.md`.
 
 ## Frame flow
 
@@ -86,7 +86,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 
 - No PhysX for world objects: a body is a circle with a vertical span, pushed out of object shapes found through `ChunkData.Occupancy`.
 - Shape of an object kind is data in `ObjectInfo`: `CollisionKind` is `None`, `Cylinder` (radius and height in world units) or `Box`.
-- A box is `collisionSteps` in build-grid steps: x and z times `buildStep`, y times `levelHeight` (both in `ChunkGenerationSettings`).
+- A box is `collisionSteps` in steps: x, z times `MapGenerator.TerrainScale` (one cell), y times `levelHeight`; its prefab fills it exactly (`SolidBlockAssetTests`).
 - `collisionOffsetSteps` moves the shape from the object position, in the same steps. The shape bottom is the object's y.
 - `CollisionTable` bakes every `ObjectInfo.BakeCollision` into `CollisionShape` by object id; `MapGenerator.Collision` owns it.
 - `ObstacleQuery` is the only collision for world objects: `Resolve`, `ResolveSwept` and `Support`. All are generic over `IObstacleLookup` and Burst-compatible.
@@ -110,7 +110,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - Far rings get fewer cells (`farCellDivisor`). The tick cost does not depend on the number of objects.
 - Hits on primary object cells go to `IRandomTickHandler` subscribers: `NalTickHandler`, `FireEvent` (map events: `docs/map/map-events.md`).
 - A chunk that re-enters the square catches up: up to `catchUpBurstRounds` extra rounds per tick, bounded by `catchUpMaxSeconds`.
-- NAL probabilities: `NalRules` and `RandomTickMath`. Objects with `decaySeconds` above zero and no behaviour rot.
+- NAL uses `NalRules` and `RandomTickMath`. Mushrooms spread to unoccupied land cells. Objects with a positive `decaySeconds` and no behaviour rot.
 - Every world change made by a handler goes through `WorldCommandBuffer`.
 
 ## Saving
@@ -123,7 +123,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - File: header with magic, version, seed, chunk key, objects, height edits and chunk ecology; writes through `AtomicFile`.
 - Chunk ecology stores fertility, depletion, soil energy and corpse energy, taboo and optional viral payload; old chunks use ecology defaults.
 - Non-finite values or an oversized file reject the whole file; unknown object ids are skipped.
-- An invalid or truncated ecology record (format 6) drops only the ecology; objects and height edits are restored.
+- An invalid or truncated ecology record (format 8) drops only the ecology; objects and height edits are restored.
 
 ## Replication
 

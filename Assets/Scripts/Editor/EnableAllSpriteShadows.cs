@@ -7,7 +7,7 @@ public class EnableAllSpriteShadows : EditorWindow
     [MenuItem("Tools/Enable All Sprite Cast Shadows")]
     public static void EnableShadows()
     {
-        SpriteRenderer[] renderers = FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None);
+        SpriteRenderer[] renderers = FindObjectsByType<SpriteRenderer>();
 
         int count = 0;
         foreach (SpriteRenderer renderer in renderers)

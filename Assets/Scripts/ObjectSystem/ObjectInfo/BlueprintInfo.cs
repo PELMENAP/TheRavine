@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using TheRavine.ObjectControl;
+using TheRavine.Generator;
 
 public enum BlueprintReject : byte
 {
@@ -124,15 +125,20 @@ public class BlueprintInfo : ScriptableObject
         int topB = b.Level + Mathf.Max(infoB.Levels, 1);
         if (a.Level >= topB || b.Level >= topA) return false;
 
-        Vector2Int[] extraA = infoA.AdditionalOccupiedCells;
-        Vector2Int[] extraB = infoB.AdditionalOccupiedCells;
-        int countA = 1 + (extraA != null ? extraA.Length : 0);
-        int countB = 1 + (extraB != null ? extraB.Length : 0);
-        for (int i = 0; i < countA; i++)
+        Span<Vector2Int> cellsA = stackalloc Vector2Int[ObjectInstInfo.MaxSecondary];
+        Span<Vector2Int> cellsB = stackalloc Vector2Int[ObjectInstInfo.MaxSecondary];
+        Vector2Int originA = Footprint.Anchor(infoA, a.Offset * MapGenerator.BuildScale);
+        Vector2Int originB = Footprint.Anchor(infoB, b.Offset * MapGenerator.BuildScale);
+        int countA = Footprint.Resolve(infoA, originA, cellsA);
+        int countB = Footprint.Resolve(infoB, originB, cellsB);
+        if (countA > cellsA.Length || countB > cellsB.Length) return true;
+
+        for (int i = -1; i < countA; i++)
         {
-            Vector2Int cellA = a.Offset + (i == 0 ? Vector2Int.zero : extraA[i - 1]);
+            Vector2Int cellA = i < 0 ? originA : cellsA[i];
+            if (cellA == originB) return true;
             for (int j = 0; j < countB; j++)
-                if (cellA == b.Offset + (j == 0 ? Vector2Int.zero : extraB[j - 1])) return true;
+                if (cellA == cellsB[j]) return true;
         }
         return false;
     }

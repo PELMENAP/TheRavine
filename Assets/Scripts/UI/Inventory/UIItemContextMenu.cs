@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using TMPro;
 
+using TheRavine.Base;
 using TheRavine.EntityControl;
 using TheRavine.InventoryElements;
 
@@ -65,7 +66,7 @@ namespace TheRavine.Inventory
             if (slot == null || slot.isEmpty) { Close(); return; }
 
             bool storage = slot.kind.IsStorage();
-            bool canUse = storage && slot.item is ItemClass itemClass && itemClass.IsUsable;
+            bool canUse = storage && (slot.item is ItemClass itemClass && itemClass.IsUsable || CanUseByService(slot.item));
             bool canSplit = storage && slot.amount > 1;
             bool canUnequip = slot.kind.IsEquipment();
             if (!canUse && !canSplit && !canUnequip) { Close(); return; }
@@ -162,14 +163,21 @@ namespace TheRavine.Inventory
             if (amountText != null) amountText.text = splitAmount.ToString();
         }
 
+        private static bool CanUseByService(IInventoryItem item) =>
+            item != null && ServiceLocator.Services.TryGet(out IItemUse use) && use.CanUse(item.info);
+
         private void OnUse()
         {
             var slot = target != null ? target.slot : null;
             Close();
             if (slot == null || slot.isEmpty || inventory == null) return;
-            if (slot.item is ItemClass itemClass && itemClass.IsUsable &&
-                itemClass.TryUse(new UseContext { Entity = entity, Inventory = inventory }))
-                inventory.ConsumeFromSlot(this, slot, 1);
+            if (slot.item is ItemClass itemClass && itemClass.IsUsable)
+            {
+                if (itemClass.TryUse(new UseContext { Entity = entity, Inventory = inventory }))
+                    inventory.ConsumeFromSlot(this, slot, 1);
+                return;
+            }
+            if (ServiceLocator.Services.TryGet(out IItemUse use) && use.CanUse(slot.item.info)) use.TryUse(slot.item.info);
         }
 
         private void OnSplit()

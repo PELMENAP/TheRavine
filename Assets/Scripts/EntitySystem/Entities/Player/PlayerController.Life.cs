@@ -9,12 +9,24 @@ using TheRavine.Base;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.Inventory;
+using TheRavine.SFX.Audio;
 
 namespace TheRavine.EntityControl
 {
     public partial class PlayerController
     {
         private const int DropRing = 25;
+
+        private void BindWorldAudio() => WorldSoundDirector.Instance?.BindBody(transform);
+
+        private void UnbindWorldAudio() => WorldSoundDirector.Instance?.UnbindBody(transform);
+
+        private void NotifyAudioRelocated()
+        {
+            strideCycle.Reset();
+            strideHasLast = false;
+            WorldSoundDirector.Instance?.NotifyRelocated();
+        }
 
         private float AgeSpeedMul()
             => playerEntity is PlayerEntity player && player.Body != null ? player.Body.SpeedMul(in SimulationRules.Frame) : 1f;
@@ -34,8 +46,8 @@ namespace TheRavine.EntityControl
         [ServerRpc]
         private void CourtServerRpc()
         {
-            if (!ProfileAuthorityReady || !TryConsumeCourt()) return;
-            CourtResult result = playerEntity is PlayerEntity player ? player.TryCourt() : CourtResult.NotAvailable;
+            if (!TryConsumeCourt()) return;
+            CourtResult result = ProfileAuthorityReady && playerEntity is PlayerEntity player ? player.TryCourt() : CourtResult.NotAvailable;
             CourtResultClientRpc((byte)result, OwnerTarget());
         }
 
@@ -59,7 +71,7 @@ namespace TheRavine.EntityControl
             entityEventBus?.Invoke(playerEntity, new CourtOutcomeEvent { Outcome = outcome });
         }
 
-        internal void ChangeBody(bool heir, Vector3 heirPosition)
+        internal void ChangeBody(bool heir, Vector3 heirPosition, DeathCause cause)
         {
             if (!IsServer) return;
             Vector3 at = transform.position;
@@ -72,6 +84,22 @@ namespace TheRavine.EntityControl
                 target = new Vector3(point.x, SpawnHeightY, point.y);
             }
 
+            Relocate(target);
+            ClearHeld();
+
+            if (!IsOwner) ProfilePositionClientRpc(target, OwnerTarget());
+            BodyChangedClientRpc(heir, (byte)cause, OwnerTarget());
+        }
+
+        public bool TeleportTo(float x, float z)
+        {
+            if (!IsServer || !math.isfinite(x) || !math.isfinite(z)) return false;
+            Relocate(new Vector3(x, SpawnHeightY, z));
+            return true;
+        }
+
+        private void Relocate(Vector3 target)
+        {
             transform.position = target;
             if (playerRigidbody != null)
             {
@@ -83,17 +111,16 @@ namespace TheRavine.EntityControl
             intentSpeed = 0f;
             intentSprint = false;
             brakeDirection = Vector2.zero;
-
-            if (IsOwner) return;
-            ProfilePositionClientRpc(target, OwnerTarget());
-            BodyChangedClientRpc(OwnerTarget());
+            if (IsOwner) NotifyAudioRelocated();
         }
 
         [ClientRpc]
-        private void BodyChangedClientRpc(ClientRpcParams rpcParams = default)
+        private void BodyChangedClientRpc(bool heir, byte cause, ClientRpcParams rpcParams = default)
         {
-            if (!IsOwner || IsServer) return;
-            if (ServiceLocator.Services.TryGet(out IInventoryDrain drain)) drain.DrainAll();
+            if (!IsOwner) return;
+            NotifyAudioRelocated();
+            if (!IsServer && ServiceLocator.Services.TryGet(out IInventoryDrain drain)) drain.DrainAll();
+            entityEventBus?.Invoke(playerEntity, new BodyChangedEvent { Heir = heir, Cause = cause });
         }
 
         private void DropInventory(Vector3 at)

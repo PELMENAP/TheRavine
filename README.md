@@ -4,10 +4,10 @@ Open-world sandbox game developed in Unity.
 
 ## About The Ravine
 
-**The Ravine** is an open-source multi-agent artificial-life sandbox (Unity 6, C#, Apache-2.0) where humans and AI agents live in one world under the same rules.
+**The Ravine** is an open-source multi-agent artificial-life sandbox (Unity 6.7, C#, Apache-2.0) where humans and AI agents live in one world under the same rules.
 
 - **What it is:** an A-Life ecosystem and a testbed for emergent behaviour; colonies of learning agents forage, hunt, communicate, reproduce, evolve and compete in an infinite streamed world.
-- **Equality:** the player is one creature among others; every rule that works for the player works for all creatures, and vice versa.
+- **Equality before the laws of nature:** the player is one creature among others; every rule that works for the player works for all creatures, and vice versa. Creatures are born different, and what a creature earns under the common laws stays its own: equal rules, not equal outcomes.
 - **Learning, not scripts:** one shared neural brain per colony (hierarchical LSTM, online reinforcement learning, novelty reward); roles such as castes emerge from adaptation.
 - **Rules are data:** simulation constants live in one ScriptableObject and can be changed.
 - **Home page:** https://pelmenap.github.io/TheRavine/
@@ -19,7 +19,7 @@ Open-world sandbox game developed in Unity.
 The Ravine is a virtual place where humans and AI live and coexist under the same conditions. The player is an equally valued creature, like any other; the world is an A-Life-style ecosystem, not a script built around the player.
 
 - **Absolute freedom:** the world can be changed by the player and by itself; any creature may change the code and the rules of the game.
-- **Equality:** all creatures and players are under the same conditions and must adapt and interact.
+- **Equality before the laws of nature:** all creatures and players live by the same laws and must adapt and interact; gifts are innate, the choice is everyone's own, and the better adapted gain more.
 - **AI as a player:** not only humans but also artificial intelligence can play in The Ravine.
 - **Image over volume:** 3D models are in most cases redundant: the eye sees a 2D projection on the monitor and completes the volume itself; the viewer may look in any direction (free yaw, limited pitch) and flat objects turn toward the camera.
 - **Performance is a condition of freedom:** many living creatures are possible only with cheap simulation.
@@ -29,7 +29,7 @@ Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
 ## Unique Systems
 - Natural Artificial Life
 - Procedural audio synthesis
-- Local LLM item descriptions
+- Procedural item descriptions from lore, observer knowledge, and doubt
 - Rive scripting language
 - Wave Function Collapse
 - Infinite world streaming
@@ -46,7 +46,7 @@ Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
 - Spatial hashing
 - Native Collections
 - Reactive event system
-- Optimization principles and techniques: [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) (AI contributors: read it before changing hot paths)
+- Optimization contract for hot paths: [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) (AI contributors: read it before changing hot paths); general techniques: [docs/ALGORITHMS.md](docs/ALGORITHMS.md)
 
 ## Security
 - Server-authoritative world: clients send intent, not results
@@ -55,7 +55,7 @@ Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
 - Security principles and techniques: [docs/SECURITY.md](docs/SECURITY.md) (AI contributors: read it before changing RPCs, loaders, the Rive interpreter or anything that accepts external input)
 
 ## Stack
-- **Unity 6000.3** (3D, URP), **C#**, **Netcode for GameObjects** (host/server/client)
+- **Unity 6.7 (`6000.7.0f1`)** (3D, URP), **C#**, **Netcode for GameObjects** (host/server/client)
 - **UniTask** — async/await everywhere instead of coroutines
 - **R3** — reactive properties, observables (an analogue of UniRx)
 - **LitMotion** — tweens and animations
@@ -63,7 +63,6 @@ Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
 - **ZString / Cysharp.Text** — zero-allocation string building
 - **ZLinq** — zero-allocation LINQ
 - **Unity.Jobs + Burst** — heavy computations
-- **LLMUnity** — local LLM for item descriptions
 - **NaughtyAttributes** — editor utilities
 
 ## Opening the project
@@ -79,7 +78,8 @@ Own code is in `Assets/Scripts`; EditMode tests are in `Assets/Tests/EditMode` (
 | [AGENTS.md](AGENTS.md) | Rules for AI contributors, routing table, search rules; `CLAUDE.md` imports it |
 | [docs/map/README.md](docs/map/README.md) | Architecture maps, one per subsystem; generated code index |
 | [docs/map/HOT_PATHS.md](docs/map/HOT_PATHS.md) | Tick order and the code under the zero-allocation rule |
-| [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) | Optimization principles, catalog and procedure |
+| [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) | Hot-path contract: budgets, constraints, reuse table, SoA registry, jobs, procedure |
+| [docs/ALGORITHMS.md](docs/ALGORITHMS.md) | Algorithmic techniques and the symptom → technique catalog, read on demand |
 | [docs/SECURITY.md](docs/SECURITY.md) | Security principles, RPC registry, catalog and procedure |
 | [docs/simulation_log.md](docs/simulation_log.md) | Columns of the simulation log |
 | [docs/PROMPT_TEMPLATE.md](docs/PROMPT_TEMPLATE.md) | Template of a task prompt |

@@ -15,8 +15,8 @@ Before writing code that accepts anything from outside, name who sends it and wh
 - **Local player on their own machine**: owns their machine and their single-player saves. Tampering with one's own offline world is not an attack; tampering that reaches other players is.
 - **Scripts (Rive) and future mods**: creatures changing the rules. Treated as untrusted code with a budget.
 - **Files from strangers**: shared worlds, chunks, neural models, gesture libraries. A file is a message from an unknown sender.
-- **Generated text**: LLM output, speech, names, `~print`. Text may contain markup and instructions.
-- **Third-party code**: vendored packages and native libraries (`Assets/Packages`, `Assets/LLMUnity`). Runs with full trust, so it is trusted only at a known version (section 16).
+- **Generated text**: item descriptions, speech, names, `~print`. Text may contain markup and instructions.
+- **Third-party code**: vendored packages and native libraries (`Assets/Packages`, `Assets/Plugins`). Runs with full trust, so it is trusted only at a known version (section 16).
 
 A trust boundary is wherever one of these enters the simulation: RPC handler, file reader, script interpreter, text renderer.
 
@@ -39,7 +39,9 @@ There is one world and the server keeps it. A client sends intent, never results
 
 The philosophy allows any creature to change the rules. It forbids a creature changing them only for itself.
 
-- A power either exists for everyone through the same server path with the same costs (energy, cooldown, reach), or it is a developer tool that is compiled out of release builds (`#if UNITY_EDITOR || DEVELOPMENT_BUILD`) and refused while a session has remote clients.
+Equality here means equal rules, not equal outcomes: an advantage earned through the same path with the same costs is legitimate and stays with its owner. What is forbidden is an advantage that comes from who the creature is (host, player, local process) rather than from what it did.
+
+- A power either exists for everyone through the same server path with the same costs (energy, cooldown, reach), or it is a developer tool gated by `Debug.isDebugBuild` and refused while a session has remote clients.
 - The host's local input goes through the same validation as a remote RPC. "It is the host" is never a reason to skip a check.
 - AI agents and humans use the same action API and the same validation. `SpeakServerRpc` is the reference: alive check, length, bit range, cooldown, energy cost, then emit.
 - Rule changes are data (PHILOSOPHY §7.3): validated like any other input, applied by the server, visible to all.
@@ -133,9 +135,9 @@ Rive scripts are how creatures change the world's rules. The interpreter is a sa
 
 ## 11. Text Is Code for Someone
 
-- TextMeshPro rich text parses `<...>` tags. Text from other creatures (names, speech, LLM output, script output) is escaped or rendered with `richText = false`.
+- TextMeshPro rich text parses `<...>` tags. Text from other creatures (names, speech, script output) and item descriptions are escaped or rendered with `richText = false`.
 - Text sent over the network has a byte limit before it is decoded.
-- LLM prompts treat player and world text as data; LLM output is never parsed into commands, ids, or rule changes without the same validation as any other input.
+- Treat generated text as data. Validate it like any other input before interpreting it as commands, ids, or rule changes.
 - Log messages built from untrusted input are truncated and stripped of control characters.
 
 ## 12. Fail Closed, Keep Living
@@ -189,12 +191,15 @@ Every RPC of the project is in this table. A new RPC is added here in the same c
 | `PlayerController.UpdateClientPositionClientRpc` | server → clients | — | `sendInterval`, skipped when unchanged | all |
 | `PlayerController.SkillTopologyClientRpc` | server → owner | — | sent when `PlayerSkillGraph.StateVersion` changes; resent on a sync request | owner |
 | `PlayerController.SkillLevelsClientRpc` | server → owner | — | every `SkillReplicateInterval`, skipped when the 16-bit levels did not change | owner |
-| `PlayerController.CourtServerRpc` | — (the act `Court` of the player's mind) | authenticated owner; `CourtGate.Evaluate`: body present, alive, no court window open, in a civil colony with a free slot (`ColonyPopulation.HasFreeSlot`, as the birth rule), consenting by `CreatureCore.AcceptsMate`; then the window opens and the birth is queued, and `ColonyPopulation` runs the agent birth rule with the player body as parent (costs, reserves, consent, incompatibility, loci) | `courtRate` / `courtBurst`; one court window of `courtHoldSeconds` per accepted request; a request over the budget is dropped and counted (`refusedEdits`) with no reply | owner `CourtResultClientRpc` for every request that passed the budget; birth log and colony stats |
+| `PlayerController.CourtServerRpc` | — (the act `Court` of the player's mind) | authenticated owner; `CourtGate.Evaluate`: body present, alive, no court window open, in a civil colony with a free slot (`ColonyPopulation.HasFreeSlot`, as the birth rule), with energy and health for the birth cost by `CreatureCore.CanReproduce`, as the agent hint; then the window opens and the birth is queued, and `ColonyPopulation` runs the agent birth rule with the player body as parent (costs, reserves, consent, incompatibility, loci) | `courtRate` / `courtBurst`; one court window of `courtHoldSeconds` per accepted request; a request over the budget is dropped and counted (`refusedEdits`) with no reply | owner `CourtResultClientRpc` for every request that passed the budget; birth log and colony stats |
 | `PlayerController.CourtResultClientRpc` | server → owner; `CourtResult` code | — | one per request that passed the court budget | owner |
 | `PlayerController.CourtOutcomeClientRpc` | server → owner; `BirthOutcome` code (born, a `BirthFailure` plus one, or not attempted) | — | one per queued court, sent when the birth ran at the tick window close | owner |
-| `PlayerController.BodyChangedClientRpc` | server → owner; no value | owner only; the server already dropped the inventory and moved the body; the owner empties its local inventory view | once per death of the body | owner |
+| `PlayerController.BodyChangedClientRpc` | server → owner; heir found (bool), death cause (byte) | owner only; the server already dropped the inventory and moved the body; the owner empties its remote inventory view and shows a message; an unknown cause byte reads as unknown | once per death of the body, host owner included | owner |
 | `PlayerController.DepositFuelRequestServerRpc` | object id (the item to give the nest) | id within 16 bits; authenticated owner; active; body alive and in a civil colony; server position inside the nest (`CreatureCore.AtNest`, as agents); the id is fuel by `ObjectSensor.IsFuel`; one item in the ledger where `UsesLedger`; then one item is debited and `CreatureCore.DepositFuel` runs, as `PutCommand` does for an agent | `depositRate` / `depositBurst`; the host goes through the same budget | owner result through the row below |
 | `PlayerController.DepositFuelResultClientRpc` | server → owner; object id, result code | — | one per request | owner |
+| `PlayerController.EatRequestServerRpc` | object id (the item to eat) | id within 16 bits; authenticated owner; body alive; the id is plant or toxic food with an item (`PlayerEating.IsEdible`); stomach below `SatedFill`; one item in the ledger where `UsesLedger`; then the stomach takes `EatEnergyFood` times the diet yield | `eatRate` / `eatBurst`; the host goes through the same budget | owner `EatResultClientRpc` for every request, also a refused one |
+| `PlayerController.EatResultClientRpc` | server → owner; object id, result code | — | one per request | owner |
+| `PlayerController.SetHeldServerRpc` | object id of the held item, or none (`netHeldObject` is a server-written `NetworkVariable<ushort>`) | id within 16 bits; authenticated owner; active; body alive; the id is an `ObjectInfo` with `emitsWhenHeld`; one item in the ledger where `UsesLedger` (`HeldFlame.Validate`); a refusal sets none; the server clears it when the body dies or the ledger runs out | `heldRate` / `heldBurst`; an excess request is dropped and counted (`refusedEdits`), no reply | `netHeldObject` replicates to every client |
 | `PlayerController.MarkRequestServerRpc` | task kind | kind within `TaskKind`; authenticated owner; active; body alive, in a civil colony and inside its nest at the server position; the kind has a need above zero from the warmth at the server position and the nest storage (`ColonyTaskBoard.Need`, as for an agent); per-poster cooldown `taskPostCooldown`, started only by an accepted post | `markRate` / `markBurst`; the host goes through the same budget | owner result through the row below |
 | `PlayerController.MarkResultClientRpc` | server → owner; kind, accepted | — | one per request | owner |
 | `PlayerController.PlaceResultClientRpc` | server → client | — | one per request | owner |
@@ -261,8 +266,8 @@ A vulnerability that affects other players (a remote client breaks equality or t
 | Script recursion | Depth limit; one shared operation budget per top-level execution |
 | Script long-running through waits | Total wall-time budget per execution |
 | Script gains terminal powers of the local player | Commands from scripts go through the author's permissions and the server path |
-| Rich-text tags in names, speech, LLM output | Escape `<` or `richText = false` |
-| LLM output used as an instruction | Treat as untrusted text; validate like any other input |
+| Rich-text tags in names, speech, item descriptions | Escape `<` or `richText = false` |
+| Generated text used as an instruction | Treat as untrusted text and validate it like any other input |
 | Mismatched client version | Connection approval with `ProtocolVersion` |
 | Eavesdropping on an internet session | Transport encryption (DTLS) |
 | Secret or private address in the repository | Configuration outside the repo; rotate if leaked |
@@ -297,9 +302,7 @@ A vulnerability that affects other players (a remote client breaks equality or t
 8. For the interpreter: state per execution, shared budget across nested calls, depth limit, per-iteration count, budgeted built-ins, parser limits, bounded total time with cancellation (section 8).
 9. On failure: refuse, return the authoritative state, keep the world running (section 12).
 10. Add malicious-input tests for the boundary that changed and run the static checks (section 13).
-11. A gap found and not fixed goes to the chat report (DEFERRED); it is never committed.
-12. Write in the style of the surrounding code: no `#region`, no XML summaries, no comments.
-13. Priority order on conflict: performance → correctness → extensibility. Boundary checks are O(1) and count as correctness; they are never traded away, they are made cheap.
+11. Boundary checks are O(1) and count as correctness: they are never traded away for performance, they are made cheap.
 
 ---
 

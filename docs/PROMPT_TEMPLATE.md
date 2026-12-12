@@ -5,23 +5,18 @@ Filling rules (delete before sending):
 - Blocks in [square brackets] are included only if the task touches them.
 - The number of items in TASK is as many as needed; each item is self-contained: files, actions, and a readiness criterion.
 - The prompt is written in English. The explanation to the user after the work is written in Russian.
-- The rules are not copied here. Language, philosophy, project constraints, verification and response format live in
-  [AGENTS.md](../AGENTS.md), which Codex loads by itself and Claude Code loads through the import line of `CLAUDE.md`.
-  The single source is that file.
+- The rules are not copied here, and neither is the list of documents to read: rules, the routing table to maps and guides,
+  verification and response format live in [AGENTS.md](../AGENTS.md), which Codex loads by itself and Claude Code loads
+  through the import line of `CLAUDE.md`. The single source is that file.
+- Describe the contract, not the implementation: what must hold and how it is checked. A reference file to imitate and a test
+  say more than a paragraph of steps.
 - For a tool that does not load `AGENTS.md`: paste its sections from "Language" to "Response format" after TASK, unchanged.
-
-## RULES
-
-Follow `AGENTS.md` of the repository: language, philosophy, project constraints, task procedure, verification, response format.
-Read the map of the affected area first: <docs/map/<area>.md>.
-[If the task is on a hot path] Read `docs/OPTIMIZATION.md` and follow its procedure.
-[If the task touches RPCs, loaders, the Rive interpreter or external input] Read `docs/SECURITY.md` and follow its procedure.
 
 ## CONTEXT
 
 Task: <1–3 sentences: what to do and why>.
 
-Known facts about the problem (facts from the code, with files and lines; line numbers are approximate, verify against the file):
+[If already known] Facts about the problem (from the code, with files and lines; line numbers are approximate, verify against the file):
 1. <symptom> — <file:line>, <cause in the code>.
 2. <...>
 
@@ -30,13 +25,14 @@ Known facts about the problem (facts from the code, with files and lines; line n
 
 ## TASK
 
-One stage. Perform the items strictly in order.
+One stage.
 
 ### Item 1. <Short name>
 Files: <paths>.
-- <What to change, concretely: signatures, behaviour, where values come from>.
-- <What NOT to change>.
-- Done when: <observable result>.
+- <What must hold after the change: behaviour, public signatures, where values come from>.
+[If an existing file shows the pattern] Follow: <path of the reference file>.
+[Only if a nearby change is tempting and wrong] Leave as is: <what and why>.
+- Done when: <a test, a command or another observable result that shows the item works>.
 
 ### Item 2. <...>
 Files: <...>.
@@ -45,6 +41,3 @@ Files: <...>.
 ## BRANCH
 
 Push to branch <branch name>.
-
-## DEFERRED
-<Noticed but not part of the current item or stage: decisions that require the author; conflicts with the philosophy; side problems found. One line per element.>

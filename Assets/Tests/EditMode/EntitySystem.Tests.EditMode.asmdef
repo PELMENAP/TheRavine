@@ -15,7 +15,10 @@
         "GUID:f51ebe6a0ceec4240a699833d6309b23",
         "GUID:48588a2b558e4c18b9f75e8fa6d003f3",
         "GUID:bfdb90a0006f64869b9c0846fb78a1e7",
-        "UIInventory"
+        "GUID:5c391389087566545bdec2817d84d3ef",
+        "GUID:3b570a5146f9d4f0fa107ed4559471a3",
+        "UIInventory",
+        "Unity.Netcode.Runtime"
     ],
     "includePlatforms": [
         "Editor"
@@ -24,7 +27,9 @@
     "allowUnsafeCode": false,
     "overrideReferences": true,
     "precompiledReferences": [
-        "nunit.framework.dll"
+        "MemoryPack.Core.dll",
+        "nunit.framework.dll",
+        "R3.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

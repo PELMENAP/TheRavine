@@ -41,8 +41,8 @@ namespace TheRavine.Generator
         private void SimulateDroplet(ref Random rng)
         {
             float2 pos = new(
-                rng.NextFloat(1, MapGenerator.mapChunkSize - 1),
-                rng.NextFloat(1, MapGenerator.mapChunkSize - 1));
+                rng.NextFloat(1, MapGenerator.TerrainSide - 1),
+                rng.NextFloat(1, MapGenerator.TerrainSide - 1));
 
             float2 dir = 0;
 
@@ -110,9 +110,9 @@ namespace TheRavine.Generator
             int cy = (int)pos.y;
 
             int xStart = math.max(cx - (int)r, 0);
-            int xEnd = math.min(cx + (int)r, MapGenerator.mapChunkSize - 1);
+            int xEnd = math.min(cx + (int)r, MapGenerator.TerrainSide - 1);
             int yStart = math.max(cy - (int)r, 0);
-            int yEnd = math.min(cy + (int)r, MapGenerator.mapChunkSize - 1);
+            int yEnd = math.min(cy + (int)r, MapGenerator.TerrainSide - 1);
 
             float r2 = r * r;
             float invR2 = 1f / r2;
@@ -128,7 +128,7 @@ namespace TheRavine.Generator
                     if (d2 > r2) continue;
 
                     float w = 1f - d2 * invR2;
-                    int idx = y * MapGenerator.mapChunkSize + x;
+                    int idx = y * MapGenerator.TerrainSide + x;
                     float currentHeight = heightMap[idx] + deltaMap[idx];
 
                     if (!settings.allowInfiniteErosionDepth)
@@ -196,19 +196,19 @@ namespace TheRavine.Generator
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private bool IsInside(float2 p)
         {
-            return p.x >= 0 && p.y >= 0 && p.x < MapGenerator.mapChunkSize - 1 && p.y < MapGenerator.mapChunkSize - 1;
+            return p.x >= 0 && p.y >= 0 && p.x < MapGenerator.TerrainSide - 1 && p.y < MapGenerator.TerrainSide - 1;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private bool IsInside(int x, int y)
         {
-            return x >= 0 && y >= 0 && x < MapGenerator.mapChunkSize && y < MapGenerator.mapChunkSize;
+            return x >= 0 && y >= 0 && x < MapGenerator.TerrainSide && y < MapGenerator.TerrainSide;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private int Idx(int x, int y)
         {
-            return y * MapGenerator.mapChunkSize + x;
+            return y * MapGenerator.TerrainSide + x;
         }
 
         private struct HeightSample

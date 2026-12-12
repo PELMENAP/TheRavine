@@ -13,7 +13,7 @@ namespace TheRavine.EntityControl
 {
     public class MobController : MonoBehaviour, ISetAble
     {
-        private const float AtlasMargin = (ObstacleQuery.MaxCellReach + 1) * MapGenerator.scale;
+        private const float AtlasMargin = (ObstacleQuery.MaxCellReach + 1) * MapGenerator.BuildScale;
 
         private RavineLogger logger;
         public int GetEntityCount() => mobEntities.Length;
@@ -246,7 +246,7 @@ namespace TheRavine.EntityControl
             var main = mobEntity.GetEntityComponent<MainComponent>();
             if (main != null
                 && ServiceLocator.Services.TryGet(out EntitySystem entities)
-                && entities.TryGetMobInfo(main.GetPrefabID(), out EntityInfo info))
+                && entities.TryGetMobInfo(main.Prefab, out EntityInfo info))
                 return new float3(info.BodyRadius, info.BodyHeight, info.GroundOffset);
 
             return new float3(SimulationRules.Frame.AgentBodyRadius, SimulationRules.Frame.AgentBodyHeight, 0f);

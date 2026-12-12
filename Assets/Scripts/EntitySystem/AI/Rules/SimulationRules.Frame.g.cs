@@ -15,6 +15,7 @@ public sealed partial class SimulationRules
         public readonly float AgentEditBurst;
         public readonly int AgentEditsPerFrame;
         public readonly float HeldObjectSpeedMul;
+        public readonly float HeldFlameHeatPerSecond;
         public readonly float DangerDirectionMinMass;
         public readonly float FireStress;
         public readonly float FireDangerMark;
@@ -712,6 +713,7 @@ public sealed partial class SimulationRules
             AgentEditBurst = r.agentEditBurst;
             AgentEditsPerFrame = r.agentEditsPerFrame;
             HeldObjectSpeedMul = r.heldObjectSpeedMul;
+            HeldFlameHeatPerSecond = r.heldFlameHeatPerSecond;
             DangerDirectionMinMass = r.dangerDirectionMinMass;
             FireStress = r.fireStress;
             FireDangerMark = r.fireDangerMark;

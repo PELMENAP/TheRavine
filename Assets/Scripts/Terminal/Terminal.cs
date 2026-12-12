@@ -62,7 +62,10 @@ namespace TheRavine.Base
             this.logger = logger;
             this.actionMapController = actionMapController;
             SkillGraphLauncher.Ensure();
+            TheRavine.Overlay.F3Overlay.Ensure();
             BodyReasonsLauncher.Ensure();
+            ControlHintsLauncher.Ensure();
+            BodyStackLauncher.Ensure();
             actionMapController.DisableAll();
             actionMapController.EnableUI();
             actionMapController.SwitchToGameplay();
@@ -74,18 +77,24 @@ namespace TheRavine.Base
                 new HelpCommand(),
                 new PrintCommand(),
                 new ClearCommand(),
+                new GraphicsCommand(),
                 new RotateCommand(),
                 new SkillGraphCommand(actionMapController),
                 new CodexCommand()
             );
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            CommandManager.Register(
-                new TeleportCommand(),
-                new SetValueCommand(),
-                new DebugCommand(),
-                new ShowServiceLocatorCommand()
-            );
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
+            if (Debug.isDebugBuild)
+            {
+                CommandManager.Register(
+                    new TeleportCommand(),
+                    new SetValueCommand(),
+                    new DebugCommand(),
+                    new GiveCommand(),
+                    new SpawnCommand(),
+                    new ShowServiceLocatorCommand()
+                );
+            }
 #endif
 
             graphyManager.SetActive(false);

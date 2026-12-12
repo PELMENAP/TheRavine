@@ -12,6 +12,7 @@ using Unity.Profiling;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.EntityControl.Virology;
+using TheRavine.SFX.Audio;
 
 public partial class EntityManager : MonoBehaviour
 {
@@ -28,7 +29,8 @@ public partial class EntityManager : MonoBehaviour
     [Header("Colonies")]
     [SerializeField] private Transform[] colonyOrigins;
     [SerializeField] private ExperimentScenario scenario;
-    private readonly FoodZone[] _foodZones = new FoodZone[ExperimentScenario.MaxColonies];
+    private Vector3 _scenarioOrigin;
+    private readonly FoodZone[] _foodZones = new FoodZone[ExperimentScenario.MaxFoodZones];
 
     [Header("Food")]
     [SerializeField] private int maxFood = 100;
@@ -48,6 +50,7 @@ public partial class EntityManager : MonoBehaviour
 
     [Header("Speech audio")]
     [SerializeField] private bool speechAudio = true;
+    [SerializeField, Min(0f)] private float agentAudioStride = 1.6f;
     [SerializeField] private bool speechLabels = true;
 
     [Header("Snapshot stream")]
@@ -63,6 +66,8 @@ public partial class EntityManager : MonoBehaviour
     [SerializeField] private bool cullOutsideActiveChunks = true;
     [SerializeField] private int  cullChunkMargin = 0;
     [SerializeField] private float cullAxisMargin = 8f;
+    [SerializeField, Min(0f)] private float labelRadius = 48f;
+    [SerializeField, Range(0f, 0.5f)] private float labelHysteresis = 0.15f;
     private Camera _cullCamera;
     private MapGenerator _map;
     private FireEvent _fire;
@@ -116,6 +121,8 @@ public partial class EntityManager : MonoBehaviour
     public EntitySpatialGrid Grid => _grid;
 
     public int MaxPopulation => maxPopulation;
+    public int AgentCount => _entities.Count;
+    public int PuppetCount => _puppets != null ? _puppets.Count : 0;
     public event Action<EntityModel> OnEntitySpawned;
     public event Action<EntityModel> OnEntityDied;
 
@@ -177,6 +184,7 @@ public partial class EntityManager : MonoBehaviour
     private static readonly ProfilerMarker BatchMarker       = new("EntityManager.RunTickBatch");
     private static readonly ProfilerMarker CloseWindowMarker = new("EntityManager.CloseTickWindow");
     private static readonly ProfilerMarker SkillSweepMarker  = new("EntityManager.SkillDecaySweep");
+    private static readonly ProfilerMarker NestsMarker       = new("EntityManager.TickNests");
 
     public EntityModel GetRandomEntity()
         => _entities.Count == 0 ? null : _entities[RavineRandom.RangeInt(0, _entities.Count)];
@@ -245,7 +253,7 @@ public partial class EntityManager : MonoBehaviour
             }
             if (SimulationRules.Active.SimulationLogEnabled && now >= _nextSimulationLogTime)
             {
-                _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Active.SystemFlagsLabel(), scenario, _anomalies);
+                _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Active.SystemFlagsLabel(), scenario, _anomalies, _scenarioOrigin);
                 _simulationLog.Sample(now, _colonies, _entities.Count, _ledger, _evolution, _speech, _descriptors, _entities, maxPopulation, _motifs, _canvas, _food?.Biosphere, FoodIndex);
                 _nextSimulationLogTime = now + SimulationRules.Active.SimulationLogIntervalSeconds;
             }
@@ -262,7 +270,7 @@ public partial class EntityManager : MonoBehaviour
 
         _speech.Flush(_grid, SimulationClock.TimeD);
         _planner.Flush();
-        _motion.Step();
+        _motion.Step(agentAudioStride);
         StampAgents(SimulationClock.DeltaTime);
         TreadAgents(SimulationClock.DeltaTime);
         TickSnapshots();
@@ -335,7 +343,7 @@ public partial class EntityManager : MonoBehaviour
         float step = fire.LastStep;
         float4 bounds = fire.HeatBounds;
         int senseCells = SimulationRules.Frame.FireSenseRadius;
-        float sense = senseCells * MapGenerator.scale;
+        float sense = senseCells * MapGenerator.TerrainScale;
         float4 reach = new float4(bounds.x - sense, bounds.y - sense, bounds.z + sense, bounds.w + sense);
         for (int i = 0; i < _entities.Count; i++)
         {
@@ -373,6 +381,9 @@ public partial class EntityManager : MonoBehaviour
         }
     }
 
+    private static void OnLightningPresented(WeatherStrike strike)
+        => AmbientSystem.Instance?.QueueThunder((Vector3)strike.Position, strike.Strength, strike.Ground != 0, MapGenerator.chunkSize);
+
     private void ApplyLightning()
     {
         WeatherEvent weather = _weather;
@@ -380,7 +391,7 @@ public partial class EntityManager : MonoBehaviour
         _weatherStepSeen = weather.StepIndex;
         if (weather.StepGroundStrikes == 0) return;
 
-        float sense = SimulationRules.Frame.FireSenseRadius * MapGenerator.scale;
+        float sense = SimulationRules.Frame.FireSenseRadius * MapGenerator.TerrainScale;
         float4 bounds = weather.StrikeBounds;
         float4 reach = new float4(bounds.x - sense, bounds.y - sense, bounds.z + sense, bounds.w + sense);
         for (int i = 0; i < _entities.Count; i++)
@@ -493,9 +504,9 @@ public partial class EntityManager : MonoBehaviour
             _knowledge = new KnowledgeSystem(_capacity);
             ServiceLocator.Register(_knowledge);
         }
-        if (speechAudio && FindFirstObjectByType<SpeechAudioPlayer>() == null)
+        if (speechAudio && FindAnyObjectByType<SpeechAudioPlayer>() == null)
             gameObject.AddComponent<SpeechAudioPlayer>().Bind(_speech);
-        if (speechLabels && FindFirstObjectByType<SpeechLabelFeed>() == null)
+        if (speechLabels && FindAnyObjectByType<SpeechLabelFeed>() == null)
             gameObject.AddComponent<SpeechLabelFeed>().Bind(_speech);
         ServiceLocator.Register(_grid, disposeOnClear: false);
         ServiceLocator.Register(_players);
@@ -646,7 +657,8 @@ public partial class EntityManager : MonoBehaviour
     private void ApplyScenarioFood(ChunkFoodIndex foodIndex)
     {
         if (foodIndex == null) return;
-        int count = scenario != null ? scenario.BuildZones(transform.position, _foodZones) : 0;
+        _scenarioOrigin = transform.position;
+        int count = scenario != null ? scenario.BuildZones(_scenarioOrigin, _foodZones) : 0;
         foodIndex.SetFoodZones(_foodZones, count);
     }
 
@@ -755,7 +767,12 @@ public partial class EntityManager : MonoBehaviour
             _fire = map.Events.Fire;
             _wind = map.Events.Wind;
             _weather = map.Events.Weather;
+            if (_weather != null) _weather.LightningPresented += OnLightningPresented;
         }
+
+        ServiceLocator.Services.TryGet(out WindField ambientWind);
+        AmbientSystem.Instance?.SetEnvironment(new TheRavine.EntityControl.WorldAmbienceProbe(map, _weather, _fire, ambientWind));
+        RippleStampSystem.OnSplash += OnSplash;
 
         if (!TheRavine.Base.WorldAuthority.IsAuthority || !isActiveAndEnabled) return;
         var registry = _checkpointRegistry;
@@ -1195,6 +1212,7 @@ public partial class EntityManager : MonoBehaviour
 
     private void TickNests()
     {
+        using var scope = NestsMarker.Auto();
         float now = SimulationClock.Time;
         float dt  = now - _lastNestTime;
         _lastNestTime = now;
@@ -1255,6 +1273,16 @@ public partial class EntityManager : MonoBehaviour
         bool wasVisible = culling.IsVisible;
         culling.SetVisible(visible);
         if (visible && !wasVisible && culling.IsVisible) model.NotifyView();
+    }
+
+    private void SetEntityLabelNear(EntityModel model, bool near)
+    {
+        var culling = model.VisualCulling;
+        if (culling == null) return;
+
+        bool wasNear = culling.IsLabelNear;
+        culling.SetLabelNear(near);
+        if (near && !wasNear && culling.IsLabelShown) model.NotifyView();
     }
 
     public void SetEntitiesVisible(IReadOnlyList<EntityModel> targets, bool visible)
@@ -1334,6 +1362,11 @@ public partial class EntityManager : MonoBehaviour
         float orthoHalf = cam.orthographicSize * cam.aspect;
         float halfWidthPerDepth = math.tan(math.radians(cam.fieldOfView * 0.5f)) * cam.aspect;
         float height2 = cp.y * cp.y;
+        bool labelLod = labelRadius > 0f;
+        float labelShow2 = labelRadius * labelRadius;
+        float labelHide = labelRadius * (1f + labelHysteresis);
+        float labelHide2 = labelHide * labelHide;
+        float labelHeight2 = ortho ? 0f : height2;
 
         for (int i = 0; i < _entities.Count; i++)
         {
@@ -1350,6 +1383,12 @@ public partial class EntityManager : MonoBehaviour
                 visible = math.abs(rel.x * rightAxis.x + rel.y * rightAxis.y) <= halfWidth + margin;
             }
             SetEntityVisible(e, visible);
+
+            if (!visible) continue;
+            var culling = e.VisualCulling;
+            if (culling == null) continue;
+            bool near = !labelLod || math.lengthsq(rel) + labelHeight2 <= (culling.IsLabelNear ? labelHide2 : labelShow2);
+            SetEntityLabelNear(e, near);
         }
     }
 
@@ -1382,6 +1421,7 @@ public partial class EntityManager : MonoBehaviour
 
     private void UnregisterServices()
     {
+        RippleStampSystem.OnSplash -= OnSplash;
         _checkpointRegistry?.ReleasePopulation(CapturePopulation);
         _checkpointRegistry = null;
         _codexSave?.Dispose();
@@ -1404,6 +1444,15 @@ public partial class EntityManager : MonoBehaviour
         services.Unregister(_planner);
         services.Unregister(_motion);
         services.Unregister(_infection?.Service);
+    }
+
+    private static void OnSplash(SplashEvent splash)
+    {
+        var director = WorldSoundDirector.Instance;
+        if (director == null || !director.HasListener) return;
+        var request = SoundRequest.Create(SoundCue.WaterRipple, splash.Position, splash.Energy)
+            .WithSurface(SoundSurface.Water, 0);
+        director.Submit(in request);
     }
 
     private SimulationRules ResolveRules()
@@ -1447,7 +1496,9 @@ public partial class EntityManager : MonoBehaviour
         _nestViews.Clear();
         _fire = null;
         _wind = null;
+        if (_weather != null) _weather.LightningPresented -= OnLightningPresented;
         _weather = null;
+        AmbientSystem.Instance?.SetEnvironment(null);
         _infection?.Dispose();
         _population?.FlushDeferredDisposals();
         _population = null;

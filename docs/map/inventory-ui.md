@@ -11,7 +11,13 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 | `EventDrivenInventoryProxy` | `Assets/Scripts/Model/InventoryModel/EventDrivenInventoryProxy.cs` | Wrapper that raises added / removed / changed events |
 | `CraftModel` | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | Recipes (`CraftRecipe`), matching; shared catalogue `CraftModel.Shared` |
 | `UIInventory` | `Assets/Scripts/UI/Inventory/UIInventory.cs` | Inventory view (`ISetAble`); listens to the player's place and pick-up events |
+| `HudMessage`, `HudText` | `Assets/Scripts/UI/Inventory/HudMessage.cs`, `HudText.cs` | Centred non-blocking message on unscaled time and its English string table; succession message |
+| `ColdHintPresenter`, `ColdHintRule` | `Assets/Scripts/UI/Inventory/ColdHintPresenter.cs`, `ColdHintRule.cs` | One cold-night hint per session from state: night, outside a nest, drain above 1 |
+| `DamageFlash` | `Assets/Scripts/UI/Inventory/DamageFlash.cs` | Short flat tint on owner damage |
 | `InventoryMirror` | `Assets/Scripts/UI/Inventory/InventoryMirror.cs` | Consumes by item id across slots, once per call; `SpendReservation` holds stock for requests in flight |
+| `DevBlockGrant` | `Assets/Scripts/UI/Inventory/DevBlockGrant.cs` | Editor and development builds only: pure top-up of the `SolidBlock` item to `UIInventory.devBlockCount` |
+| `SolidBlockTool` | `Assets/Scripts/Editor/SolidBlockTool.cs` | Menu Tools/Ravine/Dev/Create Test Block: placeable `SolidBlock`, `SolidBlock2x1x1`, `SolidBlock2x2x2` |
+| `EmberTool` | `Assets/Scripts/Editor/EmberTool.cs` | Menu Tools/Ravine/Dev/Create Ember: unplaceable item `Ember` whose `ObjectInfo` has `emitsWhenHeld` (held in the active hotbar cell) |
 | `WorldEditFeedback` | `Assets/Scripts/UI/Inventory/WorldEditFeedback.cs` | Local human only: refusal marker with a short reason and `UISoundSystem.PlayDeny`; pick-up icon flight to the slot |
 | `CraftService` | `Assets/Scripts/UI/CraftService.cs` | Checks recipes, drives the progress bar, reports a remote player's craft to the server |
 | `CraftPresenter` | `Assets/Scripts/UI/CraftPresenter.cs` | Presenter of the craft panel |
@@ -32,6 +38,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 5. The server side of placement and pick-up is in `docs/map/player-net.md`.
 6. A fuel deposit or a blueprint reserves its stock at send time (`IPlacementSource.TryReserveObjects`); the result event releases it.
    `UIInventory` consumes one unit on an Ok `DepositResultEvent`, and the first `Placed` cells' materials on `PlaceBlueprintResultEvent` (`BlueprintInfo.Tally`).
+7. Use in the item context menu (RMB on a slot): `UIItemContextMenu` asks `IItemUse` (`UIInventory`); food goes to `PlayerController.RequestEat`, `EatResultEvent` consumes one unit.
 
 ## Item data
 
@@ -67,6 +74,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 
 ## Other UI
 
+- Body readings, control hints, ambient cue and the body stack: `docs/map/body-ui.md`.
 - Settings and world list: `Assets/Scripts/UI/Settings/` — `SettingsUI`, `SettingsCarousel`, `WorldManagerUI`, `WorldSettingsUI`, `WorldItemUI`.
 - Pause: `Assets/Scripts/GameSceneManagerSystem/Menu/PauseUI.cs`.
 - Console input focus: `Assets/Scripts/UI/Console/AlwaysFocusedInput.cs`; the console itself is `docs/map/terminal.md`.
@@ -78,7 +86,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 - `InfoManager` keys `DataItems` by id; an asset missing from `DataItems` cannot be loaded from a save.
 - Recipe indices are part of the client / server contract: reordering `CraftModel.Shared` breaks remote crafting.
 - Lore files are untrusted input: validated on import and again on load, rendered with `<>{}` removed (`docs/SECURITY.md` sections 7 and 11).
-- UI is not a hot path; clarity over speed (`docs/OPTIMIZATION.md` section 17).
+- UI is not a hot path; clarity over speed (`docs/OPTIMIZATION.md` section 9).
 
 ## Hot paths
 
@@ -103,13 +111,11 @@ None.
 - The key and the button act only while the Gameplay map is active and a local player graph exists; opening disables all maps and enables UI, closing returns to Gameplay.
 - `PanelSettings` fallback carries an empty `ThemeStyleSheet`; controls are styled in the USS file (class `skill-button`).
 
-## Body readings view
+## Dev block grant
 
-- Runtime UI Toolkit, assembly `UIInventory`, `Assets/Scripts/UI/Body/`; style `Assets/Resources/UI/BodyReasons.uss` over `Assets/Resources/UI/DesignTokens.uss` (tokens only).
-- `BodyReasonsLauncher` (made by `Terminal.Setup`): a runtime `InputAction`, key `R` (`KeyBinding`; no other binding takes it); no button, no `Update`.
-- `BodyReasonsPanel.ToggleLocal` opens only on the Gameplay map and switches maps like `SkillGraphPanel`; the panel is destroyed on close, so a closed panel runs nothing.
-- Data: `PlayerEntity.TryRead(BodyReading)` fills the vitals and `CreatureReasons` rows of the local authoritative body;
-  a remote owner, a dead or a loading body gives a `BodyReadStatus` and one notice line.
-- `BodyReasonsView` is the pure part: fixed name tables, one format per quantity, `MaxText` cap, refusal tone only for unmet hunger and court rows,
-  `CourtResultText` and `BirthText` decode server codes only. Tests: `Assets/Tests/EditMode/BodyReasonsViewTests.cs`.
-- A label is rewritten only when its displayed key changed (`BodyReasonsView.Key`); refresh is a scheduled item every 250 ms; the panel sends no RPC.
+- `SolidBlockTool` creates the prefab, material, icon, `InventoryItemInfo` and `ObjectInfo` (`buildGrid`) by `SerializedObject`; sizes in `BuildScale` and `levelHeight` steps; a rerun changes nothing.
+- Sizes are in grid steps (cell = `MapGenerator.TerrainScale`, level = `levelHeight`): `Levels` = y, `additionalOccupiedCells` = the other x*z cells, box `collisionSteps` = size.
+- A cell is `MapGenerator.TerrainScale` = 2 world units and a block step equals it, so blocks on neighbouring cells touch.
+- `UIInventory.GrantDevBlocks` runs after the local inventory loads for the host or a single player when `Debug.isDebugBuild` is true.
+- It tops up every block size to `devBlockCount` (active hotbar slot first, other hotbar slots, then bag) and never exceeds it; no `PlayerItemLedger` credit, remote owners are untouched.
+- Tests: `SolidBlockAssetTests`, `DevBlockGrantTests`, `SolidBlockPitTests`.

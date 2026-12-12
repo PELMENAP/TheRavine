@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using TheRavine.SFX.Audio;
 
 public class AmbientLayerController
 {
@@ -8,8 +9,8 @@ public class AmbientLayerController
     private readonly AudioService audioService;
     private readonly CancellationToken globalToken;
     
-    private PooledAudio currentAudio;
-    private PooledAudio nextAudio;
+    private AudioHandle currentAudio;
+    private AudioHandle nextAudio;
     private CancellationTokenSource loopCts;
     private bool isRunning;
 
@@ -49,11 +50,11 @@ public class AmbientLayerController
                 continue;
             }
 
-            if (layer.Crossfade && currentAudio != null)
+            if (layer.Crossfade && currentAudio.IsValid)
             {
                 nextAudio = PlayClip(clip, 0f);
                 
-                if (nextAudio != null)
+                if (nextAudio.IsValid)
                 {
                     var fadeOut = currentAudio.FadeOut(layer.FadeSpeed, ct);
                     var fadeIn = nextAudio.FadeVolume(layer.Volume, layer.FadeSpeed, ct);
@@ -72,12 +73,13 @@ public class AmbientLayerController
         }
     }
 
-    private PooledAudio PlayClip(AudioClip clip, float volume)
+    private AudioHandle PlayClip(AudioClip clip, float volume)
     {
         var config = AudioPlayConfig.Default(clip);
         config.Volume = volume;
         config.Priority = layer.Priority;
         config.Is3D = false;
+        config.Category = VoiceCategory.Ambience;
         
         return audioService.Play(layer.AudioChannel, config);
     }
@@ -87,10 +89,10 @@ public class AmbientLayerController
         isRunning = false;
         loopCts?.Cancel();
 
-        if (currentAudio != null)
+        if (currentAudio.IsValid)
             await currentAudio.FadeOut(fadeTime);
         
-        if (nextAudio != null)
+        if (nextAudio.IsValid)
             await nextAudio.FadeOut(fadeTime);
 
         loopCts?.Dispose();
@@ -98,7 +100,7 @@ public class AmbientLayerController
 
     public void SetVolume(float volume)
     {
-        if (currentAudio?.Source != null)
+        if (currentAudio.IsValid)
             currentAudio.Source.volume = volume;
     }
 }

@@ -8,7 +8,7 @@ namespace TheRavine.EntitySystem.Biosphere
 {
     public sealed class CellInstances
     {
-        private const float ChunkWorld = CellTickJob.ChunkSide * MapGenerator.scale;
+        private const float ChunkWorld = CellTickJob.ChunkSide * MapGenerator.TerrainScale;
 
         public Matrix4x4[][] Matrices = new Matrix4x4[0][];
         public int[] Counts = new int[0];
@@ -64,8 +64,8 @@ namespace TheRavine.EntitySystem.Biosphere
                 for (int i = 0; i < count && total < look.MaxInstances; i++)
                 {
                     int p = pos[i];
-                    float x = bx + ((p & (CellTickJob.ChunkSide - 1)) + 0.5f) * MapGenerator.scale;
-                    float z = bz + ((p >> CellTickJob.ChunkShift) + 0.5f) * MapGenerator.scale;
+                    float x = bx + ((p & (CellTickJob.ChunkSide - 1)) + 0.5f) * MapGenerator.TerrainScale;
+                    float z = bz + ((p >> CellTickJob.ChunkShift) + 0.5f) * MapGenerator.TerrainScale;
                     float dx = x - cx, dz = z - cz;
                     if (dx * dx + dz * dz > r2) continue;
 

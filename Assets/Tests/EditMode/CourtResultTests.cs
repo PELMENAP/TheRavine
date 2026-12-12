@@ -26,7 +26,7 @@ public class CourtResultTests
         Assert.AreEqual(CourtResult.AlreadyCourting, CourtGate.Evaluate(true, false, true, true, true, true));
         Assert.AreEqual(CourtResult.NoColony, CourtGate.Evaluate(true, false, false, false, true, true));
         Assert.AreEqual(CourtResult.NoFreeSlot, CourtGate.Evaluate(true, false, false, true, false, true));
-        Assert.AreEqual(CourtResult.ConsentNotMet, CourtGate.Evaluate(true, false, false, true, true, false));
+        Assert.AreEqual(CourtResult.CannotReproduce, CourtGate.Evaluate(true, false, false, true, true, false));
         Assert.AreEqual(CourtResult.Queued, CourtGate.Evaluate(true, false, false, true, true, true));
     }
 
@@ -56,8 +56,8 @@ public class CourtResultTests
         Assert.AreEqual(3, (byte)CourtResult.AlreadyCourting);
         Assert.AreEqual(4, (byte)CourtResult.NoColony);
         Assert.AreEqual(5, (byte)CourtResult.NoFreeSlot);
-        Assert.AreEqual(6, (byte)CourtResult.ConsentNotMet);
-        Assert.IsTrue(CourtGate.IsResult((byte)CourtResult.ConsentNotMet));
+        Assert.AreEqual(6, (byte)CourtResult.CannotReproduce);
+        Assert.IsTrue(CourtGate.IsResult((byte)CourtResult.CannotReproduce));
         Assert.IsFalse(CourtGate.IsResult((byte)CourtResult.Count));
         Assert.IsFalse(CourtGate.IsResult(CourtGate.NoReply));
     }

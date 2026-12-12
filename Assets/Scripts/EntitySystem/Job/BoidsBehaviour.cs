@@ -439,6 +439,30 @@ namespace TheRavine.EntityControl
             CollectTakeOffs();
             RaiseTakeOffAlarms();
             UpdateAnimation();
+            PlayNearbyBirdCall();
+        }
+
+        private void PlayNearbyBirdCall()
+        {
+            if (_count == 0 || !_birdsVisible) return;
+            var ambience = AmbientSystem.Instance;
+            if (ambience == null || !ambience.TryBeginBirdSample(out Vector3 listener, out float radius)) return;
+
+            float radiusSq = radius * radius;
+            float best = radiusSq;
+            int candidate = -1;
+            for (int i = 0; i < _count; i++)
+            {
+                if (_state[i] == BirdState.TakeOff || _panic[i] >= 0f) continue;
+                float distanceSq = math.distancesq((float3)listener, _pos[i]);
+                if (distanceSq >= radiusSq) continue;
+                float score = _state[i] == BirdState.Perched ? distanceSq * 0.5f : distanceSq;
+                if (score >= best) continue;
+                best = score;
+                candidate = i;
+            }
+
+            if (candidate >= 0) ambience.PlayBirdCall((Vector3)_pos[candidate]);
         }
 
         private void CollectTakeOffs()

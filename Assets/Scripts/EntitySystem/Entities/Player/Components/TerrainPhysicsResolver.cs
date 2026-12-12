@@ -29,6 +29,9 @@ namespace TheRavine.EntityControl
         private double                lastSupportedTime = double.NegativeInfinity;
 
         public bool IsGrounded { get; private set; }
+        public bool IsOnStructure { get; private set; }
+
+        public static float FeetHeight(float center, float halfHeight) => center - halfHeight + GroundOffset;
 
         public TerrainPhysicsResolver(MapGenerator _map, Rigidbody _rb, float _halfHeight, float _maxStepHeight, float _bodyRadius)
         {
@@ -135,7 +138,7 @@ namespace TheRavine.EntityControl
 
             float2 travel = destination - origin;
             float distance = math.length(travel);
-            int steps = (int)math.ceil(distance / (MapGenerator.scale * 0.5f));
+            int steps = (int)math.ceil(distance / (MapGenerator.TerrainScale * 0.5f));
             float2 accepted = origin;
             float feetOffset = GroundOffset - halfHeight;
             float previousFeet = previous.y + feetOffset;
@@ -191,9 +194,10 @@ namespace TheRavine.EntityControl
                 return false;
             }
 
-            float feet = position.y - halfHeight + GroundOffset;
+            float feet = FeetHeight(position.y, halfHeight);
             bool walkable = math.lengthsq(gradient) <= MaxWalkableGradientSq;
-            if (map.SupportObstacles(new float2(position.x, position.z), bodyRadius, feet, maxStepHeight, out float top) && top > ground)
+            IsOnStructure = map.SupportObstacles(new float2(position.x, position.z), bodyRadius, feet, maxStepHeight, out float top) && top > ground;
+            if (IsOnStructure)
             {
                 ground = top;
                 walkable = true;

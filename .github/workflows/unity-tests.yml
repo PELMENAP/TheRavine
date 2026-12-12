@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "claude/**"
+      - "migration/unity-6.7"
   workflow_dispatch:
 
 concurrency:
@@ -11,43 +12,69 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  license:
+    runs-on: ubuntu-latest
+    outputs:
+      present: ${{ steps.check.outputs.present }}
+    steps:
+      - name: Check Unity license availability
+        id: check
+        env:
+          PRESENT: ${{ secrets.UNITY_LICENSE != '' }}
+        run: |
+          echo "present=$PRESENT" >> "$GITHUB_OUTPUT"
+          if [[ "$PRESENT" != true ]]; then
+            echo "::warning::UNITY_LICENSE is missing. Unity compilation and EditMode tests skipped."
+            echo "### Unity checks skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "UNITY_LICENSE is missing. Compilation and EditMode tests are still required for migration approval." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   editmode:
+    needs: license
+    if: needs.license.outputs.present == 'true'
     runs-on: ubuntu-latest
     env:
-      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+      RESULTS: editmode-results-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-      - name: Unity license is configured
-        id: license
-        run: |
-          if [ -z "$UNITY_LICENSE" ]; then
-            echo "::notice title=unity-tests skipped::Secret UNITY_LICENSE is absent; compile and EditMode tests were not run."
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/checkout@v4
-        if: steps.license.outputs.present == 'true'
       - uses: actions/cache@v4
-        if: steps.license.outputs.present == 'true'
         with:
           path: Library
           key: Library-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/manifest.json', 'Packages/packages-lock.json') }}
-          restore-keys: |
-            Library-
       - name: Compile and run EditMode tests
-        if: steps.license.outputs.present == 'true'
-        uses: game-ci/unity-test-runner@v4.3.1
+        uses: game-ci/unity-test-runner@v4.3.2
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          unityVersion: 6000.3.28f1
+          unityVersion: auto
+          containerRegistryImageVersion: '4.0.0'
           projectPath: .
           testMode: editmode
-          artifactsPath: editmode-results
+          artifactsPath: ${{ env.RESULTS }}
+      - name: Verify EditMode results
+        run: |
+          python3 - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report = Path(os.environ["RESULTS"]) / "editmode-results.xml"
+          root = ET.parse(report).getroot()
+          counts = {key: int(root.get(key, "0")) for key in ("passed", "failed", "skipped", "inconclusive")}
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print("### EditMode", file=summary)
+              print(", ".join(f"{key} = {value}" for key, value in counts.items()), file=summary)
+          if root.tag != "test-run" or root.get("result") != "Passed" or counts["failed"]:
+              raise SystemExit("EditMode run did not pass")
+          if counts["passed"] < 1 or root.find(".//test-case[@result='Passed']") is None:
+              raise SystemExit("No passing EditMode test cases found")
+          PY
       - name: Upload test results
-        if: always() && steps.license.outputs.present == 'true'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: editmode-results
-          path: editmode-results
-          if-no-files-found: warn
+          path: ${{ env.RESULTS }}
+          if-no-files-found: error

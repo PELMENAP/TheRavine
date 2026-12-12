@@ -42,7 +42,7 @@ Tests: `Assets/Tests/EditMode/RavineProfileTests.cs`, `Assets/Tests/EditMode/Chu
 
 ## Saving
 
-- Chunk files store absolute heights and object y. Format 5 marks files written with the profile.
+- Chunk files store absolute heights and object y. Format 8 indexes objects by build cell; older files are refused.
 - Files of format below 5 are read only for chunks whose z range has no elevation; elsewhere they are refused like an unknown version.
 
 ## Invariants

@@ -1,0 +1,56 @@
+{
+  "itemId": "Politics",
+  "names": {
+    "name": "politics",
+    "number": "mass"
+  },
+  "facets": [
+    {
+      "id": "power",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "an account of how rulers, public bodies and individuals use power to pursue their aims",
+        "a study of how power helps the city, its institutions and its people press their claims",
+        "written about how public bodies and private interests press their aims through authority"
+      ],
+      "partial": [
+        "about how authority is used",
+        "concerned with who gets a say",
+        "a record of how interests compete",
+        "written about power in shared life"
+      ],
+      "rumor": [
+        "kept open beside the Tablets of Accord when the city argued over an old rule",
+        "read aloud when neighbours could agree on the words but not on the rule",
+        "copied by creatures who wanted to know whose wishes had shaped the laws",
+        "brought to the table when a public rule hid a private wish"
+      ],
+      "wrong": [
+        {
+          "text": "a record of which bloodlines can outlast the cold",
+          "confusedWith": ""
+        },
+        {
+          "text": "directions for repairing an old machine with the Gear Tongue",
+          "confusedWith": ""
+        },
+        {
+          "text": "names of the nests cleared of illness before the Great Erasures",
+          "confusedWith": ""
+        },
+        {
+          "text": "weather signs learned by watching the Fog",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why are the marks on this thing so closely spaced?",
+        "How clearly can the marks on this thing be read from the side?",
+        "Would the marks on this thing fade in the rain?",
+        "Where do separate groups of marks on this thing begin?"
+      ]
+    }
+  ],
+  "impressions": []
+}

@@ -270,7 +270,7 @@ public sealed partial class SimulationRules
 
     public BiosphereParams BuildBiosphereParams()
     {
-        int side = math.clamp(math.ceilpow2(biosphereFieldSide), 2, TheRavine.Generator.MapGenerator.mapChunkSize);
+        int side = math.clamp(math.ceilpow2(biosphereFieldSide), 2, TheRavine.Generator.MapGenerator.TerrainSide);
         return new BiosphereParams
         {
             Enabled           = biosphereEnabled,
@@ -306,7 +306,7 @@ public sealed partial class SimulationRules
         biosphereViewMaxInstances = math.clamp(biosphereViewMaxInstances, 0, 200000);
         biosphereViewCellSize = math.max(biosphereViewCellSize, 0.01f);
         biosphereViewEnergyScaleMin = math.saturate(biosphereViewEnergyScaleMin);
-        biosphereFieldSide = math.clamp(biosphereFieldSide, 2, TheRavine.Generator.MapGenerator.mapChunkSize);
+        biosphereFieldSide = math.clamp(biosphereFieldSide, 2, TheRavine.Generator.MapGenerator.TerrainSide);
         biosphereMaxCellsPerChunk = math.clamp(biosphereMaxCellsPerChunk, 1, 4095);
         biosphereFoundersPerChunk = math.max(biosphereFoundersPerChunk, 0);
         biosphereReseedRate = math.max(biosphereReseedRate, 0f);

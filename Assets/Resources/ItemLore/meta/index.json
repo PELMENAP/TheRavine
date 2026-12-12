@@ -8,11 +8,32 @@
       "genus": "mushroom"
     },
     {
+      "itemId": "Battery",
+      "name": "battery",
+      "number": "sg",
+      "species": "",
+      "genus": "artifact"
+    },
+    {
       "itemId": "BirchBolete",
       "name": "birch bolete",
       "number": "sg",
       "species": "bolete",
       "genus": "mushroom"
+    },
+    {
+      "itemId": "Kirieshky",
+      "name": "kirieshky",
+      "number": "pl",
+      "species": "",
+      "genus": "artifact"
+    },
+    {
+      "itemId": "Politics",
+      "name": "politics",
+      "number": "mass",
+      "species": "",
+      "genus": "artifact"
     },
     {
       "itemId": "Porchini",
@@ -27,6 +48,13 @@
       "number": "sg",
       "species": "",
       "genus": "mushroom"
+    },
+    {
+      "itemId": "Ticket",
+      "name": "ticket",
+      "number": "sg",
+      "species": "",
+      "genus": "artifact"
     },
     {
       "itemId": "Toadstool",

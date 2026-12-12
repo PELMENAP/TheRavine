@@ -37,7 +37,7 @@ namespace TheRavine.Base
         }
     }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
     public class DebugCommand : IValidatedCommand
     {
         public string Name => "~debug";
@@ -90,7 +90,7 @@ namespace TheRavine.Base
         }
     }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
     public class ShowServiceLocatorCommand : IValidatedCommand
     {
         public string Name => "~showSLRS";

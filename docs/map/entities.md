@@ -15,7 +15,7 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 | `EntitySystem` | `Assets/Scripts/EntitySystem/EntitySystem.cs` | Scene service: `CreateMob`, list `global` of ticked entities, boids set-up |
 | `MobGenerator` | `Assets/Scripts/EntitySystem/MobGenerator.cs` | Chunk-based spawn and despawn of mobs by player position |
 | `AEntityViewModel` | `Assets/Scripts/EntitySystem/AEntityViewModel.cs` | `NetworkBehaviour`; subscribes to `Entity.IsActive` and `Entity.OnUpdate` |
-| `AEntityView` | `Assets/Scripts/EntitySystem/AEntityView.cs` | UI bindings to the view model |
+| `AEntityView` | `Assets/Scripts/EntitySystem/AEntityView.cs` | Bindings to the view model; `Bind` keeps subscriptions, disposed on `Initialize` again and in `OnDestroy` |
 | `StatePatternComponent` | `Assets/Scripts/EntitySystem/StatePatternComponent.cs` | Entity FSM: current `AState` plus `CommandScheduler` |
 | `CommandScheduler` | `Assets/Scripts/EntitySystem/Command/CommandScheduler.cs` | Async command queue of a state |
 
@@ -23,7 +23,7 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 
 | Component | File | Holds |
 |---|---|---|
-| `MainComponent` | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/MainComponent.cs` | name, prefab id, client id |
+| `MainComponent` | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/MainComponent.cs` | name, prefab reference, client id |
 | `TransformComponent` | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/TransformComponent.cs` | entity and model transforms |
 | `MovementComponent` | `Assets/Scripts/Model/BehavioursMap/Movement/MovementComponent.cs` | base speed, acceleration, deceleration, velocity |
 | `EnergyComponent` | `Assets/Scripts/Model/BehavioursMap/Energy/EnergyComponent.cs` | energy, max energy (reactive) |

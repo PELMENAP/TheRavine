@@ -1,3 +1,5 @@
+using UnityEngine;
+
 public interface IMainComponent : IComponent
 {
     string GetEntityName();
@@ -7,18 +9,17 @@ public interface IMainComponent : IComponent
 public class MainComponent : IMainComponent
 {
     private string Name { get; }
-    private int PrefabID { get;}
+    public GameObject Prefab { get; }
     private ulong ClientID {get; set;}
     
-    public MainComponent(string _name, int _prefabID, ulong _clientID)
+    public MainComponent(string _name, GameObject prefab, ulong _clientID)
     {
         Name = _name;
-        PrefabID = _prefabID;
+        Prefab = prefab;
         ClientID = _clientID;
     }
 
     public string GetEntityName() => Name;
-    public int GetPrefabID() => PrefabID;
     public ulong GetClientID() => ClientID;
 
     private string[] facts =  { "Хочет знать как устроен мир", "Слышал, что кириешки можно использовать для розжига", };

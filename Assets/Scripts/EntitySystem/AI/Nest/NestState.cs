@@ -4,6 +4,7 @@ using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using Unity.Mathematics;
+using Unity.Profiling;
 
 public enum ColonyChannel : byte
 {
@@ -48,7 +49,8 @@ public static class ColonyFieldStats
     public const int DangerMass   = 5;
     public const int DangerX      = 6;
     public const int DangerY      = 7;
-    public const int Count        = 8;
+    public const int TotalMass    = 8;
+    public const int Count        = 9;
 }
 
 [BurstCompile(FloatPrecision.Low, FloatMode.Fast)]
@@ -66,12 +68,20 @@ public struct ColonyFieldDecayJob : IJob
         int food     = (int)ColonyChannel.Food;
         int danger   = (int)ColonyChannel.Danger;
 
+        float otherMass = 0f;
         for (int c = 0; c < channels; c++)
         {
             if (c == food || c == danger) continue;
             float k   = Keep[c];
             int   off = c * Cells;
-            for (int i = 0; i < Cells; i++) Field[off + i] *= k;
+            float sum = 0f;
+            for (int i = 0; i < Cells; i++)
+            {
+                float v = Field[off + i] * k;
+                Field[off + i] = v;
+                sum += v;
+            }
+            otherMass += sum;
         }
 
         float kFood   = Keep[food];
@@ -120,6 +130,7 @@ public struct ColonyFieldDecayJob : IJob
         Stats[ColonyFieldStats.DangerMass] = dMass;
         Stats[ColonyFieldStats.DangerX]    = dMass > 1e-6f ? dx / dMass : 0f;
         Stats[ColonyFieldStats.DangerY]    = dMass > 1e-6f ? dy / dMass : 0f;
+        Stats[ColonyFieldStats.TotalMass]  = otherMass + mass + dMass;
     }
 }
 
@@ -175,8 +186,14 @@ public sealed unsafe class NestState : IDisposable
     private NativeArray<float> _scratch;
     private NativeArray<float> _keep;
     private NativeArray<float> _stats;
+    private static readonly ProfilerMarker BeginMarker    = new("NestState.BeginTick");
+    private static readonly ProfilerMarker EndMarker      = new("NestState.EndTick");
+    private static readonly ProfilerMarker CompleteMarker = new("NestState.DecayComplete");
+
     private JobHandle _decay;
     private bool _decayScheduled;
+    private bool _tickOpen;
+    private bool _live;
     private ColonyFieldView _view;
     private readonly int   _size;
     private readonly int   _cells;
@@ -197,6 +214,7 @@ public sealed unsafe class NestState : IDisposable
         _scratch = new NativeArray<float>(_cells * ChannelCount, Allocator.Persistent);
         _keep    = new NativeArray<float>(ChannelCount, Allocator.Persistent);
         _stats   = new NativeArray<float>(ColonyFieldStats.Count, Allocator.Persistent);
+        _stats[ColonyFieldStats.PeakIndex] = -1f;
 
         RefreshView();
     }
@@ -224,6 +242,7 @@ public sealed unsafe class NestState : IDisposable
         if (!_view.TryIndex(p, out int i)) return;
         float* cell = _view.Data + (int)channel * _cells + i;
         *cell = math.min(*cell + amount, SimulationRules.Frame.NestMapMaxValue);
+        if (amount > 0f) _live = true;
     }
 
     public void MarkPair(float2 p, ColonyChannel a, float amountA, ColonyChannel b, float amountB)
@@ -234,6 +253,7 @@ public sealed unsafe class NestState : IDisposable
         float* cb = _view.Data + (int)b * _cells + i;
         *ca = math.min(*ca + amountA, max);
         *cb = math.min(*cb + amountB, max);
+        if (amountA > 0f || amountB > 0f) _live = true;
     }
 
     public float FieldAt(ColonyChannel channel, float2 p) => _view.FieldAt(channel, p);
@@ -309,8 +329,12 @@ public sealed unsafe class NestState : IDisposable
 
     public void BeginTick(float dt)
     {
+        using var scope = BeginMarker.Auto();
         _decayScheduled = false;
+        _tickOpen = false;
         if (dt <= 0f) return;
+        _tickOpen = true;
+        if (!_live) return;
         var r = SimulationRules.Active;
 
         for (int c = 0; c < ChannelCount; c++)
@@ -329,10 +353,16 @@ public sealed unsafe class NestState : IDisposable
 
     public void EndTick(float dt, int membersNearNest, float scarcity = 0f, float pressure = 0f)
     {
-        if (!_decayScheduled) return;
-        _decayScheduled = false;
-        _decay.Complete();
+        using var scope = EndMarker.Auto();
+        if (!_tickOpen) return;
+        _tickOpen = false;
         var r = SimulationRules.Active;
+        if (_decayScheduled)
+        {
+            _decayScheduled = false;
+            using (CompleteMarker.Auto()) _decay.Complete();
+            if (_stats[ColonyFieldStats.TotalMass] < r.NestIdleMass) Settle();
+        }
 
         int peak = (int)_stats[ColonyFieldStats.PeakIndex];
         HasFoodPeak = peak >= 0 && _stats[ColonyFieldStats.PeakValue] >= r.NestFoodPeakMin;
@@ -345,6 +375,14 @@ public sealed unsafe class NestState : IDisposable
         DangerAtNest = FieldAt(ColonyChannel.Danger, Position);
 
         UpdateMigration(dt, r, scarcity, pressure);
+    }
+
+    private void Settle()
+    {
+        UnsafeUtility.MemClear(_field.GetUnsafePtr(), (long)_field.Length * sizeof(float));
+        for (int i = 0; i < ColonyFieldStats.Count; i++) _stats[i] = 0f;
+        _stats[ColonyFieldStats.PeakIndex] = -1f;
+        _live = false;
     }
 
     private void UpdateMigration(float dt, SimulationRules r, float scarcity, float pressure)

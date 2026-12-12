@@ -280,8 +280,8 @@ namespace TheRavine.EntitySystem.Biosphere
                 float r = radius * math.sqrt(RavineRandom.RangeFloat());
                 float x = wx + math.cos(angle) * r;
                 float z = wz + math.sin(angle) * r;
-                int cellX = (int)math.floor(x / TheRavine.Generator.MapGenerator.scale);
-                int cellZ = (int)math.floor(z / TheRavine.Generator.MapGenerator.scale);
+                int cellX = (int)math.floor(x / TheRavine.Generator.MapGenerator.TerrainScale);
+                int cellZ = (int)math.floor(z / TheRavine.Generator.MapGenerator.TerrainScale);
                 long key = TheRavine.Extensions.Position2Int.Pack(cellX >> 6, cellZ >> 6);
                 if (_byKey.TryGetValue(key, out ChunkBiosphere chunk) && chunk.TryQueueWorld(x, z, species, e)) queued++;
             }

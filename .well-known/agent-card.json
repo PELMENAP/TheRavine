@@ -20,12 +20,12 @@
   "environment": {
     "kind": "multi-agent artificial-life sandbox",
     "tags": ["a-life", "multi-agent", "reinforcement-learning", "emergence", "ecosystem", "evolution", "colonies", "unity", "open-world"],
-    "engine": "Unity 6000.3 URP",
+    "engine": "Unity 6.7 (6000.7.0f1, URP)",
     "language": "C#",
     "networking": "Netcode for GameObjects, server-authoritative",
     "deterministic": false,
     "principles": [
-      "The player is one of the creatures: every rule applies equally to humans, AI agents and simulated creatures.",
+      "The player is one of the creatures: every rule applies equally to humans, AI agents and simulated creatures; outcomes are earned, not levelled.",
       "Rules are data: simulation constants live in SimulationRules.",
       "Behaviour emerges from adaptation and learning, not from scripted roles.",
       "Liveliness and scale over detail."

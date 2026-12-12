@@ -1,12 +1,12 @@
 using UnityEngine;
 using System.Collections.Generic;
 using TheRavine.Extensions;
+using TheRavine.SFX.AmbientSounds;
 
 public enum AmbientType
 {
-    Nature_Day,
-    Nature_Night,
-    Radio,
+    Braaams = 0,
+    Radio = 2,
     Wind,
     Rain,
     Cave,
@@ -54,10 +54,52 @@ public class AmbientConfig
     [field: SerializeField] public bool AutoTransition { get; private set; } = false;
 }
 
+[System.Serializable]
+public class WindLoop
+{
+    public AudioClip Clip;
+    [Range(0f, 1f)] public float Volume = 0.6f;
+    [Min(0.1f)] public float GustMemory = 6f;
+    [Min(0.1f)] public float FullSpeed = 10f;
+    [Range(0f, 1f)] public float OnThreshold = 0.12f;
+    [Range(0f, 1f)] public float OffThreshold = 0.06f;
+    [Min(0.05f)] public float Attack = 1.5f;
+    [Min(0.05f)] public float Release = 3f;
+}
+
+[System.Serializable]
+public class FireLoop
+{
+    public AudioClip Clip;
+    [Range(0f, 1f)] public float Volume = 0.7f;
+    [Min(2f)] public float Radius = 30f;
+    [Range(0f, 1f)] public float OnThreshold = 0.08f;
+    [Range(0f, 1f)] public float OffThreshold = 0.03f;
+    [Min(0.05f)] public float Attack = 0.6f;
+    [Min(0.05f)] public float Release = 1.5f;
+}
+
 [CreateAssetMenu(fileName = "AmbientLibrary", menuName = "Audio/Ambient Library")]
 public class AmbientLibrary : ScriptableObject
 {
     [SerializeField] private AmbientConfig[] configs;
+    [SerializeField] private WindLoop windLoop = new();
+    [SerializeField] private FireLoop fireLoop = new();
+    [SerializeField] private BirdCallSettings birdCalls = new();
+    [SerializeField] private ThunderSettings thunder = new();
+    [SerializeField] private AudioClip nestRelocationSting;
+    [SerializeField, Range(0f, 1f)] private float nestRelocationVolume = 0.18f;
+    [SerializeField, Min(2f)] private float nestRelocationRadius = 85f;
+    [SerializeField, Min(0f)] private float nestRelocationCooldown = 35f;
+
+    public WindLoop Wind => windLoop ??= new WindLoop();
+    public FireLoop Fire => fireLoop ??= new FireLoop();
+    public BirdCallSettings Birds => birdCalls;
+    public ThunderSettings Thunder => thunder;
+    public AudioClip NestRelocationSting => nestRelocationSting;
+    public float NestRelocationVolume => nestRelocationVolume;
+    public float NestRelocationRadius => nestRelocationRadius;
+    public float NestRelocationCooldown => nestRelocationCooldown;
     private Dictionary<AmbientType, AmbientConfig> configMap;
 
     private void OnEnable() => BuildLookup();
@@ -65,6 +107,7 @@ public class AmbientLibrary : ScriptableObject
     private void BuildLookup()
     {
         configMap = new Dictionary<AmbientType, AmbientConfig>();
+        if (configs == null) return;
         foreach (var config in configs)
             configMap[config.Type] = config;
     }

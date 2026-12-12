@@ -17,6 +17,7 @@ using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.ViewControl;
 using TheRavine.Inventory;
+using TheRavine.SFX.Audio;
 using TMPro;
 
 namespace TheRavine.EntityControl
@@ -101,15 +102,65 @@ namespace TheRavine.EntityControl
             }
             StampTrample();
             TreadSoil();
+            UpdateBodyTint();
             if (IsSpawned && !IsServer) MirrorVitals();
+            if (IsServer && IsSpawned) TickHeldServer();
             if (!IsOwner) return;
 
+            UpdateHeldRequest();
+            UpdateOwnerFeedback();
             UpdateJumpIndicator();
             if (staminaFill != null)
             {
                 staminaFill.localScale = new Vector3(staminaRatio.Value, jumpIndicatorWidth, jumpIndicatorWidth);
                 staminaFill.localPosition = ViewOrientation.YawRotation * new Vector3(staminaIndicatorXOffset - staminaRatio.Value * 0.5f, staminaIndicatorYOffset, 0f);
             }
+        }
+
+        private void UpdateOwnerFeedback()
+        {
+            Vector3 position = transform.position;
+            float distance = strideHasLast ? math.length(new float2(position.x - strideLastPosition.x, position.z - strideLastPosition.z)) : 0f;
+            strideLastPosition = position;
+            strideHasLast = true;
+
+            Vector3 feet = position;
+            feet.y = TerrainPhysicsResolver.FeetHeight(position.y, characterHalfHeight);
+            bool grounded = LocalGrounded(feet, out bool built);
+            StrideEvent stride = strideCycle.Advance(distance, grounded, Time.deltaTime, strideLength, landMinAirTime,
+                minStepInterval, feet.y);
+            if (stride != StrideEvent.None)
+            {
+                bool landed = stride == StrideEvent.Land;
+                float speed = math.saturate(distance / math.max(Time.deltaTime * strideLength * 4f, 0.01f));
+                float impact = landed
+                    ? math.max(0.05f, math.sqrt(math.saturate(strideCycle.LandingHeight / math.max(0.1f, fullVolumeFallHeight))))
+                    : 1f;
+                WorldContactAudio.Submit(WorldSoundDirector.Instance, map,
+                    landed ? SoundCue.Land : SoundCue.Footstep, feet, built, impact, landed ? SoundRequest.NeutralBody : speed);
+            }
+
+            if (stats == null || stats.IsDisposed) return;
+            if (!damageTrigger.Observe(stats.Hp, Time.unscaledTimeAsDouble, damageFlashEpsilon, damageFlashCooldown)) return;
+
+            WorldContactAudio.Submit(WorldSoundDirector.Instance, map, SoundCue.BodyImpact, position, false, 1f, 0f);
+            entityEventBus?.Invoke(playerEntity, new OwnerDamagedEvent());
+        }
+
+        private bool LocalGrounded(Vector3 feet, out bool built)
+        {
+            if (IsServer && terrainResolver != null)
+            {
+                built = terrainResolver.IsOnStructure;
+                return terrainResolver.IsGrounded;
+            }
+
+            built = false;
+            if (map == null || !map.TrySampleHeightBilinear(feet.x, feet.z, out float terrain)) return false;
+            if (feet.y - terrain <= groundProbeTolerance) return true;
+            built = map.SupportObstacles(new float2(feet.x, feet.z), bodyRadius, feet.y, groundProbeTolerance, out float top)
+                && math.abs(top - feet.y) <= groundProbeTolerance;
+            return built;
         }
 
         private void UpdateJumpIndicator()

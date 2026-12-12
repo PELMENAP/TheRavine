@@ -73,7 +73,7 @@ public class SoilGroundTests
     }
 
     private void Tick(float dt = 0.5f)
-        => _index.TickEcology(dt, 0.0, 1f, 0, false, out _, out _, out _, out _, out _, out _);
+        => _index.TickEcology(dt, 0.0, false, out _, out _, out _, out _, out _);
 
     private static readonly float2 Walk = new float2(3f, 0f);
 
@@ -225,7 +225,7 @@ public class SoilGroundTests
     public void ACorpseSpoilsIntoItsOwnSubCell()
     {
         const int cell = 10;
-        Assert.IsTrue(_chunk.TryAddObject(cell, new ObjectInstInfo(new Vector3(21f, 0f, 1f), 1, 1)));
+        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.BuildAnchorOf(cell), new ObjectInstInfo(new Vector3(21f, 0f, 1f), 1, 1)));
         _chunk.Ecology = new ChunkEcology { Fertility = 0.5f };
         _chunk.Ecology.Corpses.Add(new ChunkCorpse { Cell = cell, Energy = 1000f });
         _chunk.EcologyPending = true;
@@ -299,7 +299,7 @@ public class SoilGroundTests
             Assert.AreEqual(grid + 2, GrassSoilBuffer.GridUploads);
 
             feed.Publish(_index, 1, 0);
-            Assert.AreEqual(cells + 1, GrassSoilBuffer.CellUploads);
+            Assert.AreEqual(cells + 2, GrassSoilBuffer.CellUploads);
             Assert.AreEqual(grid + 3, GrassSoilBuffer.GridUploads);
         }
         finally
@@ -340,7 +340,7 @@ public class SoilGroundTests
         Assert.AreEqual(SoilGrid.Side, SoilGrid.OfWorld(0f, 8f));
         Assert.AreEqual(SoilGrid.Cells - 1, SoilGrid.OfWorld(127.9f, 127.9f));
         Assert.AreEqual(SoilGrid.OfWorld(-0.1f, -0.1f), SoilGrid.Cells - 1);
-        for (int idx = 0; idx < ChunkData.TotalCells; idx += 37)
+        for (int idx = 0; idx < ChunkData.TerrainCells; idx += 37)
             Assert.AreEqual(SoilGrid.OfLocalCell(idx & 63, idx >> 6), SoilGrid.OfCellIndex(idx));
         Assert.AreEqual(Position2Int.Pack(-1, 0), SoilGrid.ChunkOfWorld(-0.1f, 0f));
         Assert.AreEqual(Position2Int.Pack(1, 2), SoilGrid.ChunkOfWorld(128f, 256f));

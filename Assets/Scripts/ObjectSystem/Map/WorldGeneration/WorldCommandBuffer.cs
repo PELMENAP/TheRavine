@@ -106,11 +106,19 @@ namespace TheRavine.Generator
             pendingRemoves[cell] = pending;
         }
 
+        public void TouchTerrainCell(long terrainCell)
+        {
+            if (!HasAnyPendingRemove) return;
+            int bx = Position2Int.GetX(terrainCell) << MapGenerator.BuildSubShift;
+            int bz = Position2Int.GetY(terrainCell) << MapGenerator.BuildSubShift;
+            for (int s = 0; s < MapGenerator.BuildPerTerrain; s++)
+                TouchCell(Position2Int.Pack(bx + s % MapGenerator.BuildSub, bz + s / MapGenerator.BuildSub));
+        }
+
         private bool StampMatches(long worldPos, int stamp) =>
             pendingRemoves.TryGetValue(CellKey(worldPos), out PendingCell pending) && pending.Stamp == stamp;
 
-        private static long CellKey(long worldPos) =>
-            Position2Int.Pack(Position2Int.GetX(worldPos) >> MapGenerator.CellShift, Position2Int.GetY(worldPos) >> MapGenerator.CellShift);
+        private static long CellKey(long worldPos) => MapGenerator.BuildCellOf(worldPos);
 
         private void ReleasePendingRemove(long worldPos)
         {
@@ -338,8 +346,8 @@ namespace TheRavine.Generator
 
         public static long BlueprintCellPos(long anchorWorldPos, Vector2Int offset) =>
             Position2Int.Pack(
-                Position2Int.GetX(anchorWorldPos) + offset.x * MapGenerator.scale,
-                Position2Int.GetY(anchorWorldPos) + offset.y * MapGenerator.scale);
+                Position2Int.GetX(anchorWorldPos) + offset.x * MapGenerator.BuildScale,
+                Position2Int.GetY(anchorWorldPos) + offset.y * MapGenerator.BuildScale);
 
         public static BlueprintResult TryPlaceBlueprint(MapGenerator generator, ObjectInfoRegistry registry, BlueprintInfo blueprint,
             float2 self, float reach, long anchorWorldPos, Func<int, int> stockOf) =>

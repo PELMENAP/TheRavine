@@ -20,9 +20,12 @@ public class InventoryMirrorTests
     {
         _wall = Item("wall");
         _roof = Item("roof");
-        var c = BlueprintFixtures.Cell;
         _mixed = BlueprintFixtures.MakeBlueprint(3, 16, 4,
-            c(0, 0, 0, Wall), c(1, 0, 0, Wall), c(0, 1, 0, Wall), c(1, 1, 0, Wall), c(0, 0, 1, Roof));
+            BlueprintFixtures.Cell(0, 0, 0, Wall),
+            BlueprintFixtures.Cell(1, 0, 0, Wall),
+            BlueprintFixtures.Cell(0, 1, 0, Wall),
+            BlueprintFixtures.Cell(1, 1, 0, Wall),
+            BlueprintFixtures.Cell(0, 0, 1, Roof));
     }
 
     [TearDown]

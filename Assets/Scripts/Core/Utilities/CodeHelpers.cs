@@ -205,7 +205,7 @@ namespace TheRavine.Base
         public static void SetupQualityOptions(this TMP_Dropdown dropdown)
         {
             dropdown.ClearOptions();
-            dropdown.AddOptions(QualitySettings.names.ToList());
+            dropdown.AddOptions(GraphicsOptions.Labels.ToList());
         }
     }
 

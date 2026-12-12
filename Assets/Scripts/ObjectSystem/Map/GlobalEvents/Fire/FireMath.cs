@@ -20,7 +20,7 @@ namespace TheRavine.Generator
             => math.saturate(1f - distance / (reach + 1f));
 
         public static float HeatRadius(float size, FireRules r)
-            => MapGenerator.scale * 0.5f + r.heatRadiusPerSize * size;
+            => MapGenerator.TerrainScale * 0.5f + r.heatRadiusPerSize * size;
 
         public static float HeatCover(float distance, float radius)
             => radius > 0f ? math.saturate((radius - distance) / (radius * 0.5f)) : 0f;

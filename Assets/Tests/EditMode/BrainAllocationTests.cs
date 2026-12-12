@@ -209,14 +209,14 @@ public class BrainAllocationTests
             var self = new float2(10.5f, 20.5f);
             Position2Int.Unpack(ChunkFoodIndex.CellOf(self.x, self.y), out int cx, out int cy);
             var world = new ObjectWorld();
-            long far     = Position2Int.Pack((cx + 3) * MapGenerator.scale, cy * MapGenerator.scale);
-            long near    = Position2Int.Pack(cx * MapGenerator.scale, (cy + 2) * MapGenerator.scale);
-            long nearest = Position2Int.Pack((cx + 1) * MapGenerator.scale, cy * MapGenerator.scale);
+            long far     = Position2Int.Pack((cx + 3) * MapGenerator.TerrainScale, cy * MapGenerator.TerrainScale);
+            long near    = Position2Int.Pack(cx * MapGenerator.TerrainScale, (cy + 2) * MapGenerator.TerrainScale);
+            long nearest = Position2Int.Pack((cx + 1) * MapGenerator.TerrainScale, cy * MapGenerator.TerrainScale);
             world.Objects[far]     = 1;
             world.Objects[near]    = 1;
             world.Objects[nearest] = 2;
-            world.Objects[Position2Int.Pack(cx * MapGenerator.scale, (cy - 1) * MapGenerator.scale)] = 3;
-            world.Objects[Position2Int.Pack((cx + 40) * MapGenerator.scale, cy * MapGenerator.scale)] = 1;
+            world.Objects[Position2Int.Pack(cx * MapGenerator.TerrainScale, (cy - 1) * MapGenerator.TerrainScale)] = 3;
+            world.Objects[Position2Int.Pack((cx + 40) * MapGenerator.TerrainScale, cy * MapGenerator.TerrainScale)] = 1;
 
             bool found = ObjectSensor.TryFindNearest(world, registry, in self, _rules.ObjectSenseRadius, out float2 pos, out float dist, out int prefabId);
             Assert.IsTrue(found);

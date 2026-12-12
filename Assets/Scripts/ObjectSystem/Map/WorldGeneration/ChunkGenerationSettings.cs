@@ -25,7 +25,7 @@ namespace TheRavine.Generator
         public NoiseLayerSettings ruggednessSettings      = NoiseLayerSettings.DefaultRuggedness;
         public NoiseLayerSettings ridgeNoiseSettings      = NoiseLayerSettings.DefaultRidge;
         public NoiseLayerSettings landformWarpSettings    = NoiseLayerSettings.DefaultLandformWarp;
-        public LandformSettings[] landforms = LandformPresets.All;
+        public LandformSettings[] landforms = (LandformSettings[])LandformPresets.All.Clone();
         public float landformBlendRadius = 0.3f;
         public float landformBaseWeight  = 0.05f;
         public float landformContrast    = 1.6f;
@@ -71,7 +71,6 @@ namespace TheRavine.Generator
 
         [Header("Levels")]
         [Min(0.01f)] public float levelHeight = 1f;
-        [Min(0.01f)] public float buildStep = 1f;
 
         [Header("Far Objects")]
         [Min(1)] public int farMaxInstances = 65536;

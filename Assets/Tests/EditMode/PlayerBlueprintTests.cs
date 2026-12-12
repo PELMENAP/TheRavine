@@ -44,10 +44,15 @@ public class PlayerBlueprintTests
             _infos.Add(info);
             _registry.objectInfos.Add(info);
         }
-        var cell = BlueprintFixtures.Cell;
         _hut = BlueprintFixtures.MakeBlueprint(5, 16, 4,
-            cell(0, 0, 0, Wall), cell(1, 0, 0, Wall), cell(0, 1, 0, Wall), cell(1, 1, 0, Wall),
-            cell(0, 0, 1, Roof), cell(1, 0, 1, Roof), cell(0, 1, 1, Roof), cell(1, 1, 1, Roof));
+            BlueprintFixtures.Cell(0, 0, 0, Wall),
+            BlueprintFixtures.Cell(1, 0, 0, Wall),
+            BlueprintFixtures.Cell(0, 1, 0, Wall),
+            BlueprintFixtures.Cell(1, 1, 0, Wall),
+            BlueprintFixtures.Cell(0, 0, 1, Roof),
+            BlueprintFixtures.Cell(1, 0, 1, Roof),
+            BlueprintFixtures.Cell(0, 1, 1, Roof),
+            BlueprintFixtures.Cell(1, 1, 1, Roof));
         _registry.blueprints.Add(_hut);
         _registry.Rebuild();
     }
@@ -135,8 +140,9 @@ public class PlayerBlueprintTests
     {
         var budget = new RateBudget();
         var ledger = Stock(8, 8);
+        long distantAnchor = WorldEdits.BlueprintCellPos(_anchor, new Vector2Int(2, 0));
 
-        AssertRefused(BlueprintRefusal.OutOfReach, ledger, 8, 8, Run(ref budget, ledger, reach: 1f));
+        AssertRefused(BlueprintRefusal.OutOfReach, ledger, 8, 8, Run(ref budget, ledger, reach: 1f, anchor: distantAnchor));
         AssertRefused(BlueprintRefusal.Unknown, ledger, 8, 8, Run(ref budget, ledger, id: 99));
         AssertRefused(BlueprintRefusal.Argument, ledger, 8, 8, Run(ref budget, ledger, id: -1));
         AssertRefused(BlueprintRefusal.Argument, ledger, 8, 8, Run(ref budget, ledger, id: 70000));
@@ -151,11 +157,22 @@ public class PlayerBlueprintTests
     }
 
     [Test]
+    public void ACellOutOfReachRefusesTheWholeRequestEvenWhenTheAnchorIsInReach()
+    {
+        var ledger = Stock(8, 8);
+        var budget = new RateBudget();
+        var outcome = Run(ref budget, ledger, reach: MapGenerator.BuildScale * 0.75f);
+        AssertRefused(BlueprintRefusal.World, ledger, 8, 8, outcome);
+        Assert.AreEqual(WorldEditResult.Refused, outcome.Report.Result);
+        Assert.IsTrue(WorldEdits.InReach(_self, _anchor, MapGenerator.BuildScale * 0.75f));
+    }
+
+    [Test]
     public void AnOccupiedCellRefusesTheWholeRequest()
     {
         var ledger = Stock(8, 8);
         var blocked = WorldEdits.BlueprintCellPos(_anchor, _hut.CellAt(1).Offset);
-        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdx(blocked), new ObjectInstInfo(Vector3.zero, Wall, 1)));
+        Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(blocked), new ObjectInstInfo(Vector3.zero, Wall, 1)));
         var budget = new RateBudget();
         var outcome = Run(ref budget, ledger);
         Assert.AreEqual(BlueprintRefusal.World, outcome.Refusal);

@@ -8,6 +8,7 @@ using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using UnityEngine;
 using Unity.Collections;
+using UnityEngine.TestTools;
 
 public class ChunkStoreTests
 {
@@ -68,6 +69,44 @@ public class ChunkStoreTests
     }
 
     [Test]
+    public void RestoredLegacyFoodKeepsItsCellAndReceivesPickupAmount()
+    {
+        long key = Position2Int.Pack(0, 0);
+        const int terrain = 65;
+        int primary = MapGenerator.BuildAnchorOf(terrain);
+        var old = new ObjectInstInfo(new Vector3(2f, 19f, 2f), 1, 0);
+        Assert.IsTrue(_source.TryAddObject(primary, in old));
+        Assert.IsTrue(_store.TrySave(key, _source));
+
+        var info = ScriptableObject.CreateInstance<ObjectInfo>();
+        var item = ScriptableObject.CreateInstance<InventoryItemInfo>();
+        var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
+        try
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            info.EditorAssignId(1);
+            typeof(ObjectInfo).GetField("defaultAmount", flags).SetValue(info, (ushort)1);
+            typeof(ObjectInfo).GetField("isFood", flags).SetValue(info, true);
+            typeof(ObjectInfo).GetField("inventoryItemInfo", flags).SetValue(info, item);
+            typeof(ObjectInfo).GetField("behaviourType", flags).SetValue(info, BehaviourType.NAL);
+            catalog.objectInfos.Add(info);
+            catalog.Rebuild();
+
+            _restored.HeightRaw[terrain] = 12f;
+            Assert.IsTrue(_store.TryRestore(key, _restored, catalog: catalog, alignNaturalObjects: true));
+            Assert.IsTrue(_restored.TryGetObject(primary, out ObjectInstInfo restored));
+            Assert.AreEqual(1, restored.Amount);
+            Assert.AreEqual(new Vector3(2f, 12f, 2f), restored.Position);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(catalog);
+            UnityEngine.Object.DestroyImmediate(item);
+            UnityEngine.Object.DestroyImmediate(info);
+        }
+    }
+
+    [Test]
     public void EcologyAndCorpsesRoundTrip()
     {
         long key = Position2Int.Pack(3, -2);
@@ -95,22 +134,31 @@ public class ChunkStoreTests
     }
 
     [Test]
-    public void LegacyChunkHasDefaultEcology()
+    public void FilesOfAnOlderFormatAreRefused()
     {
         long key = Position2Int.Pack(0, 0);
+        Assert.IsTrue(_source.TryAddObject(10, Info(1)));
         Assert.IsTrue(_store.TrySave(key, _source));
-        byte[] current = File.ReadAllBytes(FileOf(key));
-        Array.Resize(ref current, current.Length - 16);
-        BitConverter.GetBytes(5).CopyTo(current, 4);
-        File.WriteAllBytes(FileOf(key), current);
-        Assert.IsTrue(_store.TryRestore(key, _restored));
-        Assert.IsNull(_restored.Ecology);
+        byte[] good = File.ReadAllBytes(FileOf(key));
+        int current = BitConverter.ToInt32(good, 4);
+
+        for (int format = 1; format < current; format++)
+        {
+            byte[] data = (byte[])good.Clone();
+            BitConverter.GetBytes(format).CopyTo(data, 4);
+            File.WriteAllBytes(FileOf(key), data);
+            Assert.IsFalse(_store.TryRestore(key, _restored), $"format {format}");
+            Assert.AreEqual(0, _restored.Objects.Length, $"format {format}");
+            Assert.AreEqual(0, _store.PeekErosionEpoch(key), $"format {format}");
+        }
     }
 
     [Test]
     public void LoadedEcologyRestoresIndexOnce()
     {
         long key = Position2Int.Pack(0, 0);
+        const int firstTerrainCell = 10;
+        const int secondTerrainCell = 20;
         var go = new GameObject("ecology restore test");
         var map = go.AddComponent<MapGenerator>();
         var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
@@ -124,12 +172,12 @@ public class ChunkStoreTests
             typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(meat, FoodKind.Meat);
             catalog.objectInfos.Add(meat);
             catalog.Rebuild();
-            Assert.IsTrue(_source.TryAddObject(10, Info(1)));
-            Assert.IsTrue(_source.TryAddObject(20, Info(1)));
+            Assert.IsTrue(_source.TryAddObject(MapGenerator.BuildAnchorOf(firstTerrainCell), Info(1)));
+            Assert.IsTrue(_source.TryAddObject(MapGenerator.BuildAnchorOf(secondTerrainCell), Info(1)));
             _source.Ecology = new ChunkEcology { Fertility = 0.75f, Depletion = 0.3f, SoilEnergy = 12.5f };
-            _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = 10, Energy = 2.5f, TabooColony = 8,
+            _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = firstTerrainCell, Energy = 2.5f, TabooColony = 8,
                 StrainId = 42, LineageId = 99, Codons = new ushort[] { 1, 7, 42 } });
-            _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = 20, Energy = 4f });
+            _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = secondTerrainCell, Energy = 4f });
             Assert.IsTrue(_store.TrySave(key, _source));
             Assert.IsTrue(_store.TryRestore(key, _restored, 0L, catalog));
             chunks[key] = _restored;
@@ -141,11 +189,11 @@ public class ChunkStoreTests
             Assert.AreEqual(12.5f, soilEnergy);
             index.CaptureChunk(key, _restored);
             Assert.AreEqual(2, _restored.Ecology.Corpses.Count);
-            var infected = _restored.Ecology.Corpses.Find(c => c.Cell == 10);
+            var infected = _restored.Ecology.Corpses.Find(c => c.Cell == firstTerrainCell);
             Assert.AreEqual(2.5f, infected.Energy);
             Assert.AreEqual(8, infected.TabooColony);
             CollectionAssert.AreEqual(new ushort[] { 1, 7, 42 }, infected.Codons);
-            Assert.IsNull(_restored.Ecology.Corpses.Find(c => c.Cell == 20).Codons);
+            Assert.IsNull(_restored.Ecology.Corpses.Find(c => c.Cell == secondTerrainCell).Codons);
         }
         finally
         {
@@ -161,6 +209,7 @@ public class ChunkStoreTests
     public void LoadedEcologyWaitsForFoodCatalog()
     {
         long key = Position2Int.Pack(0, 0);
+        const int terrainCell = 10;
         var go = new GameObject("delayed ecology restore test");
         var map = go.AddComponent<MapGenerator>();
         var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
@@ -169,9 +218,9 @@ public class ChunkStoreTests
         var chunks = (LongDictionary<ChunkData>)mapDataField.GetValue(map);
         try
         {
-            Assert.IsTrue(_source.TryAddObject(10, Info(1)));
+            Assert.IsTrue(_source.TryAddObject(MapGenerator.BuildAnchorOf(terrainCell), Info(1)));
             _source.Ecology = new ChunkEcology { Fertility = 0.75f, Depletion = 0.3f, SoilEnergy = 12.5f };
-            _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = 10, Energy = 2.5f, TabooColony = 8,
+            _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = terrainCell, Energy = 2.5f, TabooColony = 8,
                 StrainId = 42, LineageId = 99, Codons = new ushort[] { 1, 7, 42 } });
             Assert.IsTrue(_store.TrySave(key, _source));
             Assert.IsTrue(_store.TryRestore(key, _restored));
@@ -367,8 +416,9 @@ public class ChunkStoreTests
         Assert.IsTrue(_store.TrySave(key, _source));
         byte[] good = File.ReadAllBytes(FileOf(key));
 
-        var padded = new byte[80 + ChunkData.TotalCells * (64L + 8L + 32L + 2L * 96L) + 1];
+        var padded = new byte[ChunkStore.MaxFileBytes + 1];
         Array.Copy(good, padded, good.Length);
+        LogAssert.Expect(LogType.Warning, $"[ChunkStore] Chunk {key}: file is larger than {ChunkStore.MaxFileBytes} bytes, file ignored");
         AssertRestoreRefused(key, padded, "padded");
 
         File.WriteAllBytes(FileOf(key), good);
@@ -400,7 +450,7 @@ public class ChunkStoreTests
     }
 
     [Test]
-    public void PreRavineFileIsReadOnlyInTheValley()
+    public void PreBuildGridFilesAreRefusedEverywhere()
     {
         var ravine = new RavineProfile(1000f, 100f, 5000f);
         var store = ChunkStore.ForWorld(_worldId, Seed, ravine);
@@ -412,13 +462,13 @@ public class ChunkStoreTests
             Assert.IsTrue(_source.TryAddObject(5, Info(1)));
             Assert.IsTrue(store.TrySave(key, _source));
             byte[] data = File.ReadAllBytes(FileOf(key));
-            BitConverter.GetBytes(4).CopyTo(data, 4);
+            BitConverter.GetBytes(7).CopyTo(data, 4);
             File.WriteAllBytes(FileOf(key), data);
             _source.ClearObjects();
         }
 
-        Assert.IsTrue(store.TryRestore(valley, _restored));
-        _restored.ClearObjects();
+        Assert.AreEqual(0, store.PeekErosionEpoch(valley));
+        Assert.IsFalse(store.TryRestore(valley, _restored));
         Assert.AreEqual(0, store.PeekErosionEpoch(plateau));
         Assert.IsFalse(store.TryRestore(plateau, _restored));
         Assert.AreEqual(0, _restored.Objects.Length);

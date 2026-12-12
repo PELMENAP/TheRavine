@@ -1,10 +1,9 @@
 # Hot paths
 
-Code listed here runs per agent per tick or per frame. The constraints of `docs/OPTIMIZATION.md` section 2 are mandatory for it:
-zero allocation, no LINQ, no closures, no `Transform` reads, `Unity.Mathematics`, no per-agent string work.
+Code listed here runs per agent per tick or per frame. The constraints of `docs/OPTIMIZATION.md` section 2 are mandatory for it.
 
 A file not listed here and not called from a method listed here is not hot. Menu, editor, loading, UI and debug views are never hot
-(`docs/OPTIMIZATION.md` section 17). When a change adds a method to a tick, add it here in the same commit.
+(`docs/OPTIMIZATION.md` section 9). When a change adds a method to a tick, add it here in the same commit.
 
 ## Agent tick
 
@@ -67,12 +66,10 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 | Skills math | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphMath.cs` | math functions; `EntityModel.RefreshSkillTuning` |
 | Skill sweep | `Assets/Scripts/EntitySystem/AI/Skills/SkillDecayJob.cs` | `SkillDecayJob`, `SkillGraphStore.ScheduleDecay`; marker `EntityManager.SkillDecaySweep` |
 | Skill solver | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphSolver.cs` | `Step`, once per `SkillSolverInterval` per colony, scratch buffers only; marker `SkillGraphSolver.Step` |
-| Colony fields | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | `Mark`, `MarkPair`, `FieldAt`, `SampleDirection`, decay and shift jobs |
+| Colony fields | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | `Mark`, `MarkPair`, `FieldAt`, `SampleDirection`, decay and shift jobs; markers `NestState.BeginTick`, `EndTick` |
 | POI, tasks | `Assets/Scripts/EntitySystem/AI/Colony/ColonyPoiBoard.cs`, `ColonyTaskBoard.cs` | `Offer`, `TryPickBest`; `TryPost`, `TryPickNearest`, `Complete`; `EntityModel.ComputeTask` |
-| Speech | `Assets/Scripts/EntitySystem/AI/Speech/SpeechBus.cs` | `Emit`, `TryStartCooldown`, `InboxAt`, `Flush`, `ApplyArm`, `RecordListen`, `SpeechDeliverJob` |
-| Speech tables | `Assets/Scripts/EntitySystem/AI/Speech/ColonySpeechTables.cs` | `RecordEmission`, `RecordListen` |
-| Behaviour descriptor log | `Assets/Scripts/EntitySystem/AI/Debug/BehaviourDescriptorLog.cs` | `Note*` (null-checked, off by default) |
-| Behaviour motif log | `Assets/Scripts/EntitySystem/AI/Debug/BehaviourMotifLog.cs` | `NoteAction` (null-checked, off by default) |
+| Speech | `Assets/Scripts/EntitySystem/AI/Speech/SpeechBus.cs`, `ColonySpeechTables.cs` | `Emit`, `TryStartCooldown`, `InboxAt`, `Flush`, `ApplyArm`, `SpeechDeliverJob`, `RecordListen` |
+| Behaviour logs | `Assets/Scripts/EntitySystem/AI/Debug/BehaviourDescriptorLog.cs`, `BehaviourMotifLog.cs` | `Note*`, `NoteAction` (null-checked, off by default) |
 | Colony stats | `Assets/Scripts/EntitySystem/AI/Colony/ColonyStats.cs` | `RecordHabit` |
 | Gradient conflict | `Assets/Scripts/EntitySystem/AI/SharedAI/GradientConflict.cs` | `DelayedPerceptron.AccumulateGroupConflict` only in a conflict cycle |
 
@@ -131,6 +128,7 @@ Allocation tests: `CellTests.SchedulingTheChunkTickAllocatesNothing`, `CellViewT
 `FarObjectRenderer`, `GrassSystem`, `EndlessTerrain`, `EndlessLiquids`, `RavineBackdrop`: per-frame `Tick` and `Render`. Shader properties by cached id only.
 `GrassSystem.Update` also runs `ApplySector` and `BuildFar` (at most `lodBlocksPerFrame` far blocks per frame) and `DispatchNear` when the camera moved:
 cached ids, no allocation, one draw per built block.
+`EntityView.Render` (per visible agent): `CreatureTint.Apply` writes its `MaterialPropertyBlock` only when the packed tint key changes; the label only when `LabelKey` changes.
 `StampCreature`, `EntityManager.StampAgents` and `TreadAgents`, `ChunkFoodIndex.Tread`, `SoilShaderFeed.Publish`: no allocation; tests `GrassTrampleFieldTests`, `SoilGroundTests`.
 
 ## Replication
@@ -146,5 +144,5 @@ RPC handlers in `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs
 ## Guards
 
 - `AllocationAssert.Zero` in `Assets/Tests/EditMode/AllocationAssert.cs`; used by `BrainAllocationTests`.
-- `SoaSwapBackTests` covers every per-agent SoA system; the registry is `docs/OPTIMIZATION.md` section 14.
-- New hot code gets an allocation test; a new SoA system gets a swap-back test.
+- `SoaSwapBackTests` covers every per-agent SoA system; the registry is `docs/OPTIMIZATION.md` section 6.
+- Sound intake per frame: `WorldSoundDirector.Submit`, `Drain`, `UpdateClusters`, `SoundRequestQueue`, `SoundDedupe`, `SoundTopK`, `FootstepClusterField`; `SoundIntakeTests`.

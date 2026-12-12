@@ -64,6 +64,7 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
   boid weights come from `packBoid*`.
   `CasteModifiers.Fear` (`predatorFearMul`) scales outnumbered, startle and foreign-harm stress; `CasteModifiers.HuntBias` (`predatorHuntBias`) biases the `Hunt` plan.
 - `NestState` (`Assets/Scripts/EntitySystem/AI/Nest/NestState.cs`): channel fields in `NativeArray`, read through `ColonyFieldView`.
+  A mark wakes the decay job; once the total mass is under `nestIdleMass` the field is cleared and no job is scheduled until the next mark. Markers `NestState.BeginTick`, `EndTick`, `DecayComplete`.
 - Channels (`ColonyChannel`): `Food`, `Danger`, `Trail`, `KinDeath`, `Explored`, `Sickness`, `Territory`.
 - `ColonyTaskBoard` (`ColonyState.Tasks`, `Assets/Scripts/EntitySystem/AI/Colony/ColonyTaskBoard.cs`): fixed-capacity shared task marks, ephemeral (never saved, cleared on `Relocate`).
   A task is a position, a `TaskKind` (`BringFuel`, `BringFood`), a remaining budget of completions and an expiry on `SimulationClock`; rules `task*` in `SimulationRules.Colony.cs`.

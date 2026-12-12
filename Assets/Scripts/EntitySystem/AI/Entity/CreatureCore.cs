@@ -144,6 +144,9 @@ public static class CreatureCore
         return true;
     }
 
+    public static bool CanReproduce(float energy, float health, float energyCost, float healthCost)
+        => energy >= energyCost && health >= healthCost;
+
     public static bool ConsentEnergyHolds(float energyFraction, in SimulationRules.RulesFrame r)
         => energyFraction > r.MateConsentMinEnergy;
 
@@ -209,6 +212,19 @@ public static class CreatureCore
     public static float ReleaseFuel(WarmthField warmth, EnergyLedger ledger, float2 position, int amount, in SimulationRules.RulesFrame r)
     {
         float heat = amount * r.ObjectFuelHeatPerUnit;
+        if (warmth == null || !(heat > 0f) || !math.isfinite(heat)) return 0f;
+        warmth.Add(warmth.Index(position), heat);
+        if (ledger != null)
+        {
+            ledger.Flows.FuelHeat += heat;
+            ledger.Flows.WarmthEmit += heat;
+        }
+        return heat;
+    }
+
+    public static float EmitHeld(WarmthField warmth, EnergyLedger ledger, float2 position, float heatPerSecond, float dt)
+    {
+        float heat = heatPerSecond * dt;
         if (warmth == null || !(heat > 0f) || !math.isfinite(heat)) return 0f;
         warmth.Add(warmth.Index(position), heat);
         if (ledger != null)

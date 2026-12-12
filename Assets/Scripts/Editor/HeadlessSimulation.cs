@@ -12,6 +12,8 @@ public static class HeadlessSimulation
     private const string TempFolder = "Assets/_HeadlessTemp";
     private const string ActiveKey = "HeadlessSimulation.Active";
     private const string SceneKey = "HeadlessSimulation.Scene";
+    private const string ScenarioKey = "HeadlessSimulation.Scenario";
+    private const string ArmKey = "HeadlessSimulation.Arm";
     private const string RulesKey = "HeadlessSimulation.Rules";
     private const string TempRulesKey = "HeadlessSimulation.TempRules";
     private const string SecondsKey = "HeadlessSimulation.Seconds";
@@ -41,6 +43,8 @@ public static class HeadlessSimulation
             string[] args = Environment.GetCommandLineArgs();
             string scene = ReadString(args, "-simScene", ScenePath);
             string rules = ReadString(args, "-simRules", string.Empty);
+            string scenario = ReadString(args, "-simScenario", string.Empty);
+            string arm = ReadString(args, "-simArm", string.Empty);
             float seconds = ReadFloat(args, "-simSeconds", 0f);
             int ticks = ReadInt(args, "-simTicks", 0);
             int replicates = ReadInt(args, "-simReplicates", 1);
@@ -56,11 +60,18 @@ public static class HeadlessSimulation
             if (string.IsNullOrEmpty(output)) throw new ArgumentException("set -simOut");
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(scene) == null) throw new ArgumentException($"scene not found: {scene}");
 
+            if (!string.IsNullOrEmpty(scenario) && AssetDatabase.LoadAssetAtPath<ExperimentScenario>(scenario) == null)
+                throw new ArgumentException($"ExperimentScenario not found: {scenario}");
+            if (arm.Length > 0 && arm != "control" && arm != "null_policy")
+                throw new ArgumentException("-simArm must be control or null_policy");
+
             Directory.CreateDirectory(output);
 
             SessionState.SetBool(ActiveKey, true);
             SessionState.SetString(SceneKey, scene);
             SessionState.SetString(RulesKey, rules);
+            SessionState.SetString(ScenarioKey, scenario);
+            SessionState.SetString(ArmKey, arm);
             SessionState.SetString(TempRulesKey, string.Empty);
             SessionState.SetFloat(SecondsKey, seconds);
             SessionState.SetInt(TicksKey, ticks);
@@ -97,8 +108,10 @@ public static class HeadlessSimulation
         SessionState.SetString(FailureKey, string.Empty);
 
         EditorSceneManager.OpenScene(SessionState.GetString(SceneKey, ScenePath), OpenSceneMode.Single);
-        var manager = UnityEngine.Object.FindFirstObjectByType<EntityManager>(FindObjectsInactive.Include);
-        if (manager == null) throw new InvalidOperationException("the scene has no EntityManager");
+        var managers = UnityEngine.Object.FindObjectsByType<EntityManager>(FindObjectsInactive.Include);
+        if (managers.Length != 1)
+            throw new InvalidOperationException($"Expected one EntityManager in the benchmark scene, found {managers.Length}.");
+        var manager = managers[0];
 
         string rulesPath = SessionState.GetString(RulesKey, string.Empty);
         SimulationRules rules = string.IsNullOrEmpty(rulesPath) ? null : AssetDatabase.LoadAssetAtPath<SimulationRules>(rulesPath);
@@ -109,7 +122,15 @@ public static class HeadlessSimulation
         if (rules == null) rules = rulesProperty.objectReferenceValue as SimulationRules;
         if (rules == null) throw new InvalidOperationException("the EntityManager has no SimulationRules assigned");
 
-        rules = EnsureLogEnabled(rules);
+        string scenarioPath = SessionState.GetString(ScenarioKey, string.Empty);
+        string arm = SessionState.GetString(ArmKey, string.Empty);
+        if (scenarioPath.Length > 0)
+        {
+            managerObject.FindProperty("scenario").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ExperimentScenario>(scenarioPath);
+        }
+        if (arm.Length > 0) managerObject.FindProperty("useSavedBrain").boolValue = false;
+
+        rules = PrepareRules(rules, arm);
         rulesProperty.objectReferenceValue = rules;
         managerObject.ApplyModifiedPropertiesWithoutUndo();
 
@@ -118,25 +139,36 @@ public static class HeadlessSimulation
         EditorApplication.EnterPlaymode();
     }
 
-    private static SimulationRules EnsureLogEnabled(SimulationRules rules)
+    private static SimulationRules PrepareRules(SimulationRules rules, string arm)
     {
         var serialized = new SerializedObject(rules);
         var flag = serialized.FindProperty("simulationLogEnabled");
         if (flag == null) throw new InvalidOperationException("SimulationRules has no simulationLogEnabled");
-        if (flag.boolValue) return rules;
+        if (flag.boolValue && arm.Length == 0) return rules;
 
         if (!AssetDatabase.IsValidFolder(TempFolder)) AssetDatabase.CreateFolder("Assets", "_HeadlessTemp");
-        string path = $"{TempFolder}/{rules.name}.headless.asset";
-        AssetDatabase.DeleteAsset(path);
+        string previous = SessionState.GetString(TempRulesKey, string.Empty);
+        if (previous.Length > 0) AssetDatabase.DeleteAsset(previous);
+        string path = AssetDatabase.GenerateUniqueAssetPath($"{TempFolder}/{rules.name}.headless.asset");
         if (!AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(rules), path)) throw new InvalidOperationException($"cannot copy {rules.name} to {path}");
+        SessionState.SetString(TempRulesKey, path);
         AssetDatabase.ImportAsset(path);
         var copy = AssetDatabase.LoadAssetAtPath<SimulationRules>(path);
         var copyObject = new SerializedObject(copy);
         copyObject.FindProperty("simulationLogEnabled").boolValue = true;
+        if (arm.Length > 0)
+        {
+            for (int a = (int)ColonyArm.Control + 1; a < (int)ColonyArm.Count; a++)
+            {
+                var colonyArm = (ColonyArm)a;
+                var fraction = copyObject.FindProperty($"arm{colonyArm}Fraction");
+                if (fraction == null) throw new InvalidOperationException($"missing arm fraction: {colonyArm}");
+                fraction.floatValue = colonyArm == ColonyArm.NullPolicy && arm == "null_policy" ? 1f : 0f;
+            }
+        }
         copyObject.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(copy);
-        AssetDatabase.SaveAssets();
-        SessionState.SetString(TempRulesKey, path);
+        AssetDatabase.SaveAssetIfDirty(copy);
         return copy;
     }
 
@@ -270,7 +302,8 @@ public static class HeadlessSimulation
     {
         string temp = SessionState.GetString(TempRulesKey, string.Empty);
         if (!string.IsNullOrEmpty(temp)) AssetDatabase.DeleteAsset(temp);
-        if (AssetDatabase.IsValidFolder(TempFolder)) AssetDatabase.DeleteAsset(TempFolder);
+        if (AssetDatabase.IsValidFolder(TempFolder) && Directory.GetFileSystemEntries(TempFolder).Length == 0)
+            AssetDatabase.DeleteAsset(TempFolder);
 
         SessionState.SetBool(ActiveKey, false);
         EditorApplication.playModeStateChanged -= OnPlayModeChanged;

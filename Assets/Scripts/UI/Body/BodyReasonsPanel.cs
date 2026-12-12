@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -25,6 +26,9 @@ public sealed class BodyReasonsPanel : MonoBehaviour
     private StatRow _energy;
     private StatRow _stress;
     private StatRow _warmth;
+    private StatRow _age;
+    private StatRow _speed;
+    private TextRow _colony;
     private TextRow _request;
     private TextRow _birth;
     private readonly ReasonRow[] _rows = new ReasonRow[CreatureReasons.Capacity];
@@ -35,7 +39,10 @@ public sealed class BodyReasonsPanel : MonoBehaviour
     private ActionMapController _input;
     private BodyReadStatus _status = (BodyReadStatus)byte.MaxValue;
     private int _requestCode = -1;
+    private int _colonyId = int.MinValue;
     private int _outcomeCode = -1;
+
+    public static event Action Opened;
 
     public bool IsOpen { get; private set; }
 
@@ -51,7 +58,7 @@ public sealed class BodyReasonsPanel : MonoBehaviour
 
     public static void ToggleLocal()
     {
-        var existing = FindFirstObjectByType<BodyReasonsPanel>();
+        var existing = FindAnyObjectByType<BodyReasonsPanel>();
         if (existing != null && existing.IsOpen)
         {
             existing.Close();
@@ -66,7 +73,7 @@ public sealed class BodyReasonsPanel : MonoBehaviour
 
     private static BodyReasonsPanel Obtain()
     {
-        var found = FindFirstObjectByType<BodyReasonsPanel>();
+        var found = FindAnyObjectByType<BodyReasonsPanel>();
         if (found != null) return found;
         var created = new GameObject("BodyReasonsPanel");
         created.SetActive(false);
@@ -91,6 +98,7 @@ public sealed class BodyReasonsPanel : MonoBehaviour
             _input.DisableAll();
             _input.EnableUI();
         }
+        Opened?.Invoke();
         Refresh();
         _refresh = _shell.schedule.Execute(Refresh).Every(RefreshMs);
     }
@@ -167,6 +175,12 @@ public sealed class BodyReasonsPanel : MonoBehaviour
         vitals.Add(_energy.Root);
         vitals.Add(_stress.Root);
         vitals.Add(_warmth.Root);
+        _age = new StatRow("Age", string.Empty, true);
+        _speed = new StatRow("Walking speed factor", string.Empty, false);
+        vitals.Add(_age.Root);
+        vitals.Add(_speed.Root);
+        _colony = new TextRow("Colony");
+        vitals.Add(_colony.Root);
         _content.Add(vitals);
 
         var cold = Section("COLD");
@@ -232,16 +246,24 @@ public sealed class BodyReasonsPanel : MonoBehaviour
         _energy.Bind(_reading.Energy, ReasonQuantity.Fraction);
         _stress.Bind(_reading.Stress, ReasonQuantity.Fraction);
         _warmth.Bind(_reading.Warmth, ReasonQuantity.Warmth);
+        _age.Bind(_reading.AgeFraction, ReasonQuantity.Fraction);
+        _speed.Bind(_reading.SpeedMul, ReasonQuantity.Factor);
+        if (_reading.ColonyId != _colonyId)
+        {
+            _colonyId = _reading.ColonyId;
+            _colony.Set(BodyReasonsView.ColonyText(_colonyId));
+        }
 
         for (int i = 0; i < _seen.Length; i++) _seen[i] = false;
         for (int i = 0; i < _reading.Count; i++)
         {
             ref readonly Reason reason = ref _reading.Rows[i];
+            if (!BodyReasonsView.HasRow(reason.Kind)) continue;
             int index = (int)reason.Kind;
             _rows[index].Bind(in reason);
             _seen[index] = true;
         }
-        for (int i = 0; i < _rows.Length; i++) _rows[i].Show(_seen[i]);
+        for (int i = 0; i < _rows.Length; i++) _rows[i]?.Show(_seen[i]);
 
         if (_reading.CourtResult != _requestCode)
         {

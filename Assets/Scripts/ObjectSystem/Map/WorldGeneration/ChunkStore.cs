@@ -15,14 +15,14 @@ namespace TheRavine.Generator
     public sealed class ChunkStore
     {
         private const int Magic  = 0x4B435652;
-        private const int Format = 7;
-        private const int MinFormat = 1;
+        private const int Format = 8;
+        private const int MinFormat = 8;
         private const int RavineFormat = 5;
         private const int HumusFormat = 7;
         public const float MaxSoilEnergy = 1e7f;
         public const float MaxCorpseEnergy = 1e6f;
         private const int MaxPayloadCodons = 96;
-        private const long MaxFileBytes = 80L + ChunkData.TotalCells * (64L + 8L + 32L + 2L * MaxPayloadCodons) + SoilGrid.Cells * (4L + 1L);
+        public const long MaxFileBytes = 80L + ChunkData.BuildCells * 64L + ChunkData.TerrainCells * (8L + 32L + 2L * MaxPayloadCodons) + SoilGrid.Cells * (4L + 1L);
 
         private string _directory;
         private readonly int _seed;
@@ -212,19 +212,29 @@ namespace TheRavine.Generator
             }
         }
 
-        public bool TryRestore(long chunkKey, ChunkData chunk, long worldTick = 0L, ObjectInfoRegistry catalog = null)
+        public bool TryRestore(long chunkKey, ChunkData chunk, long worldTick = 0L, ObjectInfoRegistry catalog = null,
+            bool alignNaturalObjects = false)
         {
             string path = PathOf(chunkKey);
             if (!File.Exists(path) || !TryRead(path, chunkKey, catalog)) return false;
 
             chunk.ClearObjects();
 
-            int failed = 0;
-            for (int i = 0; i < _infos.Count; i++)
-                if (!ApplyObject(chunk, _infos[i])) failed++;
-
             for (int i = 0; i < _editCells.Count; i++)
                 chunk.RestoreHeight(_editCells[i], _editHeights[i]);
+
+            int failed = 0;
+            for (int i = 0; i < _infos.Count; i++)
+            {
+                ObjectInstInfo info = _infos[i];
+                if (alignNaturalObjects && info.BaseLevel == 0)
+                {
+                    ObjectInfo kind = catalog?.Get(info.PrefabID);
+                    if (info.SpawnConfig >= 0 || (kind != null && kind.IsFood && kind.BehaviourType == BehaviourType.NAL))
+                        info.Position.y = chunk.HeightRaw[MapGenerator.TerrainIdxOfBuild(info.PrimaryIdx)];
+                }
+                if (!ApplyObject(chunk, info)) failed++;
+            }
 
             chunk.Ecology = _ecology;
             if (_ecology?.Compaction != null) chunk.RestoreCompaction(_ecology.Compaction);
@@ -298,11 +308,11 @@ namespace TheRavine.Generator
                 }
 
                 int corpseCount = reader.ReadInt32();
-                if (corpseCount < 0 || corpseCount > ChunkData.TotalCells ||
+                if (corpseCount < 0 || corpseCount > ChunkData.TerrainCells ||
                     reader.BaseStream.Length - reader.BaseStream.Position < (long)corpseCount * 32L) return false;
 
                 var result = new ChunkEcology { Fertility = fertility, Depletion = depletion, SoilEnergy = soilEnergy, Humus = humus, Compaction = compaction };
-                var seen = new bool[ChunkData.TotalCells];
+                var seen = new bool[ChunkData.TerrainCells];
                 for (int i = 0; i < corpseCount; i++)
                 {
                     var corpse = new ChunkCorpse
@@ -311,7 +321,7 @@ namespace TheRavine.Generator
                         StrainId = reader.ReadUInt64(), LineageId = reader.ReadUInt64()
                     };
                     int codonCount = reader.ReadInt32();
-                    if ((uint)corpse.Cell >= ChunkData.TotalCells || seen[corpse.Cell] ||
+                    if ((uint)corpse.Cell >= ChunkData.TerrainCells || seen[corpse.Cell] ||
                         !math.isfinite(corpse.Energy) || corpse.Energy <= 0f || corpse.Energy > MaxCorpseEnergy || codonCount < 0 || codonCount > MaxPayloadCodons ||
                         reader.BaseStream.Length - reader.BaseStream.Position < codonCount * 2L) return false;
                     seen[corpse.Cell] = true;
@@ -367,7 +377,7 @@ namespace TheRavine.Generator
                     }
 
                     int count = reader.ReadInt32();
-                    if (count < 0 || count > ChunkData.TotalCells) return false;
+                    if (count < 0 || count > ChunkData.BuildCells) return false;
 
                     int unknown = 0;
 
@@ -384,7 +394,7 @@ namespace TheRavine.Generator
                         int levels = reader.ReadByte();
                         int secondaryCount = reader.ReadByte();
 
-                        if (primary < 0 || primary >= ChunkData.TotalCells) return false;
+                        if (primary < 0 || primary >= ChunkData.BuildCells) return false;
                         if (levels < 1 || secondaryCount > ObjectInstInfo.MaxSecondary) return false;
                         if (baseLevel + levels > ObjectInfo.MaxLevels) return false;
                         if (!math.isfinite(x) || !math.isfinite(y) || !math.isfinite(z))
@@ -392,6 +402,10 @@ namespace TheRavine.Generator
                             RavineLog.Warning($"[ChunkStore] Chunk {chunkKey}: object position is not finite, file ignored");
                             return false;
                         }
+
+                        ObjectInfo objectInfo = catalog?.Get(prefab);
+                        if (amount == 0 && objectInfo != null && objectInfo.IsFood && objectInfo.InventoryItemInfo != null)
+                            amount = objectInfo.DefaultAmount;
 
                         var info = new ObjectInstInfo(new Vector3(x, y, z), prefab, amount);
                         info.PrimaryIdx = primary;
@@ -402,7 +416,7 @@ namespace TheRavine.Generator
                         for (int k = 0; k < secondaryCount; k++)
                             info.SecondaryIdxs[k] = reader.ReadInt32();
 
-                        if (catalog != null && catalog.Get(prefab) == null)
+                        if (catalog != null && objectInfo == null)
                         {
                             unknown++;
                             continue;
@@ -417,13 +431,13 @@ namespace TheRavine.Generator
                     if (format >= 3)
                     {
                         int editCount = reader.ReadInt32();
-                        if (editCount < 0 || editCount > ChunkData.TotalCells) return false;
+                        if (editCount < 0 || editCount > ChunkData.TerrainCells) return false;
 
                         for (int i = 0; i < editCount; i++)
                         {
                             int cell = reader.ReadInt32();
                             float height = reader.ReadSingle();
-                            if (cell < 0 || cell >= ChunkData.TotalCells) return false;
+                            if (cell < 0 || cell >= ChunkData.TerrainCells) return false;
                             if (!math.isfinite(height))
                             {
                                 RavineLog.Warning($"[ChunkStore] Chunk {chunkKey}: terrain edit height is not finite, file ignored");

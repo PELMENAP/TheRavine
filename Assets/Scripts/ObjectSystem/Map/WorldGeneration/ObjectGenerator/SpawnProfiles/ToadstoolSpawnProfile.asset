@@ -13,21 +13,21 @@ MonoBehaviour:
   m_Name: ToadstoolSpawnProfile
   m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.ObjectSpawnProfileSO
   layer: 2
-  density: 20
-  minDistance: 3
+  density: 102.53906
+  minDistance: 2
   mask:
-    heightMin: 0.1
-    heightMax: 0.7
-    tempMin: 0
-    tempMax: 0.6
-    moistMin: 0.6
-    moistMax: 1
-    noiseScale: 0.035
-    noiseThreshold: 0.6
-    noiseWeight: 0.9
+    heightMin: 0.06
+    heightMax: 0.59
+    tempMin: 0.13
+    tempMax: 0.73
+    moistMin: 0.32
+    moistMax: 0.96
+    noiseScale: 0.034
+    noiseThreshold: 0.49
+    noiseWeight: 0.52
   clusters:
     useClusters: 1
-    clusterCount: 10
-    clusterSize: 10
-    clusterRadius: 10
+    clusterCount: 7
+    clusterSize: 24
+    clusterRadius: 17
   objectInfo: {fileID: 11400000, guid: 96f33b9848660268f96576146d324d0d, type: 2}

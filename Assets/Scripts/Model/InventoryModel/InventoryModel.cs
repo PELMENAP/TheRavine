@@ -14,6 +14,17 @@ namespace TheRavine.Inventory
         SerializableInventorySlot[] DrainAll();
     }
 
+    public interface IInventoryGrant
+    {
+        bool TryGrant(IInventoryItemInfo info, int amount);
+    }
+
+    public interface IItemUse
+    {
+        bool CanUse(IInventoryItemInfo info);
+        bool TryUse(IInventoryItemInfo info);
+    }
+
     public class InventoryModel
     {
         public int Capacity { get; set; }

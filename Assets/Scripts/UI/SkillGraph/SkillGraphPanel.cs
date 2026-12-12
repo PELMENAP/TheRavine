@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -39,6 +40,8 @@ public sealed class SkillGraphPanel : MonoBehaviour
     private int _version = int.MinValue;
     private int _checksum;
 
+    public static event Action Opened;
+
     public bool IsOpen { get; private set; }
 
     public static bool TryGetLocalGraph(out PlayerSkillGraph graph)
@@ -53,7 +56,7 @@ public sealed class SkillGraphPanel : MonoBehaviour
 
     public static void ToggleLocal()
     {
-        var existing = FindFirstObjectByType<SkillGraphPanel>();
+        var existing = FindAnyObjectByType<SkillGraphPanel>();
         if (existing != null && existing.IsOpen)
         {
             existing.Close();
@@ -68,7 +71,7 @@ public sealed class SkillGraphPanel : MonoBehaviour
 
     public static SkillGraphPanel Obtain()
     {
-        var found = FindFirstObjectByType<SkillGraphPanel>();
+        var found = FindAnyObjectByType<SkillGraphPanel>();
         if (found != null) return found;
         var created = new GameObject("SkillGraphPanel");
         created.SetActive(false);
@@ -100,6 +103,7 @@ public sealed class SkillGraphPanel : MonoBehaviour
             _input.DisableAll();
             _input.EnableUI();
         }
+        Opened?.Invoke();
         _revision = int.MinValue;
         Refresh();
         _refresh = _shell.schedule.Execute(Refresh).Every(RefreshMs);

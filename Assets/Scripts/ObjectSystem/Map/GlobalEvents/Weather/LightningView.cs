@@ -176,6 +176,7 @@ namespace TheRavine.Generator
                     WeatherStrike strike = _weather.StrikeAt(serial);
                     AddFlash(in strike, now);
                     if (strike.Ground != 0) AddBolt(in strike, now);
+                    _weather.PresentLightning(in strike);
                 }
                 _seen = count;
             }

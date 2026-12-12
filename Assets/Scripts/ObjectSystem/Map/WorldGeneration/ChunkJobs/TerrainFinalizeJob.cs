@@ -16,7 +16,7 @@ namespace TheRavine.Generator
         [ReadOnly] public int mountainRegionIndex;
         [ReadOnly] public RavineProfile ravine;
         [ReadOnly] public float originZ;
-        private const float cellWorldDist = 1f / (MapGenerator.scale * 2f);
+        private const float cellWorldDist = 1f / (MapGenerator.TerrainScale * 2f);
 
         [WriteOnly] public NativeArray<int> regionMap;
         [WriteOnly] public NativeArray<int> biomeMap;
@@ -65,17 +65,17 @@ namespace TheRavine.Generator
                 biomeMap[index] = best;
             }
 
-            int x = index % MapGenerator.mapChunkSize;
-            int z = index / MapGenerator.mapChunkSize;
+            int x = index % MapGenerator.TerrainSide;
+            int z = index / MapGenerator.TerrainSide;
 
             int x0 = math.max(0, x - 1);
-            int x1 = math.min(MapGenerator.mapChunkSize - 1, x + 1);
+            int x1 = math.min(MapGenerator.TerrainSide - 1, x + 1);
             int z0 = math.max(0, z - 1);
-            int z1 = math.min(MapGenerator.mapChunkSize - 1, z + 1);
+            int z1 = math.min(MapGenerator.TerrainSide - 1, z + 1);
 
             float scale = MapGenerator.maxTerrainHeight * cellWorldDist;
-            float dx = (heightValues[z * MapGenerator.mapChunkSize + x1] - heightValues[z * MapGenerator.mapChunkSize + x0]) * scale;
-            float dz = (heightValues[z1 * MapGenerator.mapChunkSize + x]  - heightValues[z0 * MapGenerator.mapChunkSize + x])  * scale;
+            float dx = (heightValues[z * MapGenerator.TerrainSide + x1] - heightValues[z * MapGenerator.TerrainSide + x0]) * scale;
+            float dz = (heightValues[z1 * MapGenerator.TerrainSide + x]  - heightValues[z0 * MapGenerator.TerrainSide + x])  * scale;
 
             float gradient = math.sqrt(dx * dx + dz * dz);
             if (gradient >= MaxGradient)

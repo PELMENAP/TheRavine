@@ -1,4 +1,4 @@
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -15,6 +15,7 @@ namespace TheRavine.Base
     {
         public static bool TryEnter(CommandContext context)
         {
+            if (!Debug.isDebugBuild) return false;
             if (!WorldAuthority.HasRemotePeers)
                 return true;
 
@@ -59,7 +60,11 @@ namespace TheRavine.Base
                 context.Display("Превышен лимит мира");
                 return UniTask.CompletedTask;
             }
-            context.PlayersData[0].GetEntityComponent<TransformComponent>().GetEntityTransform().position = new Vector2(x, y);
+            if (context.PlayersData[0] is not PlayerEntity player || !player.Teleport(x, y))
+            {
+                context.Display("Телепорт доступен только хосту");
+                return UniTask.CompletedTask;
+            }
             context.Display($"Выполнен телепорт на координаты: {x}, {y}");
             return UniTask.CompletedTask;
         }

@@ -6,10 +6,10 @@ using TheRavine.Generator;
 
 public sealed class TerrainSensor
 {
-    private const int   Size        = MapGenerator.mapChunkSize;
+    private const int   Size        = MapGenerator.TerrainSide;
     private const int   ChunkMask   = Size - 1;
     private static readonly int ChunkShift;
-    private const float InvScale    = 1f / MapGenerator.scale;
+    private const float InvTerrainScale    = 1f / MapGenerator.TerrainScale;
     private const float InvMaxH     = 1f / MapGenerator.maxTerrainHeight;
     private const float InvCost     = 1f / 255f;
 
@@ -23,7 +23,7 @@ public sealed class TerrainSensor
     {
         if (Size <= 0 || (Size & ChunkMask) != 0)
             throw new InvalidOperationException(
-                $"TerrainSensor: mapChunkSize({Size}) must be a positive power of two");
+                $"TerrainSensor: TerrainSide({Size}) must be a positive power of two");
 
         ChunkShift = math.tzcnt((uint)Size);
     }
@@ -109,8 +109,8 @@ public sealed class TerrainSensor
         sample = default;
         if (_map == null) return false;
 
-        int cellX = (int)math.floor(worldX * InvScale);
-        int cellZ = (int)math.floor(worldZ * InvScale);
+        int cellX = (int)math.floor(worldX * InvTerrainScale);
+        int cellZ = (int)math.floor(worldZ * InvTerrainScale);
 
         long chunkKey = Position2Int.Pack(cellX >> ChunkShift, cellZ >> ChunkShift);
         if (!_map.TryGetChunk(chunkKey, out ChunkData cd) || cd == null)
@@ -140,8 +140,8 @@ public sealed class TerrainSensor
         float hD = hasD ? cd.HeightRaw[baseIdx - Size] : h;
         float hU = hasU ? cd.HeightRaw[baseIdx + Size] : h;
 
-        float spanX = ((hasL ? 1 : 0) + (hasR ? 1 : 0)) * MapGenerator.scale;
-        float spanZ = ((hasD ? 1 : 0) + (hasU ? 1 : 0)) * MapGenerator.scale;
+        float spanX = ((hasL ? 1 : 0) + (hasR ? 1 : 0)) * MapGenerator.TerrainScale;
+        float spanZ = ((hasD ? 1 : 0) + (hasU ? 1 : 0)) * MapGenerator.TerrainScale;
 
         float gx = spanX > 0f ? (hR - hL) / spanX : 0f;
         float gz = spanZ > 0f ? (hU - hD) / spanZ : 0f;
@@ -158,7 +158,7 @@ public sealed class TerrainSensor
         EncodeBiome(cd.BiomeMap[baseIdx], biome);
 
         sample = new TerrainSample(
-            math.saturate((h - _map.Ravine.Elevation(cellZ * MapGenerator.scale)) * InvMaxH),
+            math.saturate((h - _map.Ravine.Elevation(cellZ * MapGenerator.TerrainScale)) * InvMaxH),
             math.saturate(slopeDeg * math.rcp(rules.SlopeMaxDeg)),
             math.clamp(gx, -1f, 1f),
             math.clamp(gz, -1f, 1f),
@@ -211,7 +211,7 @@ public sealed class TerrainSensor
             if ((uint)nx < (uint)Size && (uint)nz < (uint)Size)
             {
                 known++;
-                if (cd.Occupancy[baseIdx + RingDx[i] + RingDzMul[i]] != 0) busy++;
+                if (cd.TerrainCellOccupied(baseIdx + RingDx[i] + RingDzMul[i])) busy++;
                 continue;
             }
 
@@ -219,7 +219,7 @@ public sealed class TerrainSensor
             if (n == null) continue;
 
             known++;
-            if (n.Occupancy[(nz & ChunkMask) * Size + (nx & ChunkMask)] != 0) busy++;
+            if (n.TerrainCellOccupied((nz & ChunkMask) * Size + (nx & ChunkMask))) busy++;
         }
 
         return known > 0 ? (float)busy / known : 0f;

@@ -3,7 +3,7 @@
 Root: `Assets/Scripts/Core/`, `Assets/Scripts/GameSceneManagerSystem/`, `Assets/Scripts/SFX/`.
 Assemblies: `Core`, `Audio`; `Assets/Scripts/GameSceneManagerSystem/` is in `Assembly-CSharp`.
 Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/AtomicFileTests.cs`,
-`Assets/Tests/EditMode/RavineLoggerTests.cs`, `Assets/Tests/EditMode/WorldRegistryPathTests.cs`, `Assets/Tests/EditMode/WorldAuthorityTests.cs`.
+`Assets/Tests/EditMode/RavineLoggerTests.cs`, `Assets/Tests/EditMode/WorldRegistryPathTests.cs`, `Assets/Tests/EditMode/WorldAuthorityTests.cs`, `Assets/Tests/EditMode/FpsWindowTests.cs`.
 
 ## Entry points
 
@@ -16,6 +16,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 | `ServiceLocator` | `Assets/Scripts/Core/ServiceLocator/ServiceLocator.cs` | `Services` (by type) and `Players` (`PlayerContainer`) |
 | `SimulationClock` | `Assets/Scripts/Core/SimulationClock.cs` | The only source of simulation time |
 | `WorldAuthority` | `Assets/Scripts/Core/WorldAuthority.cs` | `IsAuthority`, `HasRemotePeers` |
+| `F3Overlay` | `Assets/Scripts/UI/Overlay/F3Overlay.cs` | Key F3 text block: FPS (`FpsWindow`), agent count, day phase and rain; created by `Terminal.Setup`, reads only |
 | `SkyCover` | `Assets/Scripts/Core/SkyCover.cs` | Static cloud cover and rain over the camera, written by `WeatherView`; visuals only |
 | `RavineLogger` | `Assets/Scripts/Core/RavineLogger.cs` | Buffered file log; static facade in `Assets/Scripts/Core/RavineLog.cs` |
 | `WorldRegistry` | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | Create / load / unload / delete / rename / save worlds |
@@ -68,7 +69,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `PlayerProfileStore`: version 4 bounded per-player files under the world directory; token hashes, body, skills, inventory stack limits and the layout-presence flag. Versions 1–3 remain readable.
   Versions 1 and 2 remain readable; their inventory entries lack stack limits.
 - `GlobalSettingsRepository` key `global_game_settings`; `ScriptFileManager` key `script_file_{name}`.
-- `GlobalSettings`: quality, grass, control type, smooth camera rotation.
+- `GlobalSettings`: versioned graphics profiles, grass, control type and smooth camera rotation. See [graphics](graphics.md).
 - `WorldState`: stable world UUID and legacy profile migration key; seed, player position, cycle count, inventory, last save time,
   rule multipliers, player skills, `CodexSave` (laws, opposition, price estimator; see `docs/map/codex.md`).
 - `WorldConfiguration`: world name, difficulty, autosave interval, time scale.
@@ -98,7 +99,30 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 ## Sound
 
 - Folders under `Assets/Scripts/SFX/`: `Audio`, `UISounds`, `AmbientSounds`, `RadioSounds`, `MusicSoudns`, `SFXSounds`.
-- `AmbientSystem`: `Assets/Scripts/SFX/AmbientSounds/AmbientSystem.cs`.
+- `AmbientSystem`: `Assets/Scripts/SFX/AmbientSounds/AmbientSystem.cs`; wind and fire loops: `ParametricAmbience`, `AmbienceGate`, source `IAmbientEnvironment`.
+- `WorldAmbienceProbe` uses local weather and wind. On high ground the wind loop follows wind speed, and lower down it follows gusts above the recent wind average.
+- `AudioService` fades in low-pass and chorus on world SFX according to the depth of the listener's ears. Footsteps below the surface use the sand cue.
+- `RippleStampSystem.OnSplash` submits a positional `WaterRipple` cue through the world sound intake.
+- `AudioService` owns sources, mixer routing and `AudioHandle` leases (a stale handle is inert). Every play goes through `VoiceBudget`.
+- `VoiceBudget` (`Assets/Scripts/SFX/Audio/VoiceBudget.cs`): one allocator for categories Ui, Music, Speech, World, Cluster, Ambience. Rules: `VoiceBudgetSettings`.
+- Capacity is the real-voice setting minus headroom. A rule has Reserved, Max, CriticalSlots and BaseScore; score 0..1 maps to `AudioSource.priority` by `ToUnityPriority`.
+- Protection None, Protected, Critical: an equal-protection voice is displaced only by a higher score plus `replaceMargin`. A music crossfade counts both tracks.
+- A speech utterance is admitted as one group (`TryAcquire` with count); a rejected group evicts nothing. `ReleaseGroup` cancels all its scheduled tokens.
+- `SpeechAudioPlayer` releases a group when a protected cue displaces it. The world SFX pool is prewarmed (`VoiceBudgetSettings.prewarm`).
+- Semantic path: `WorldSoundDirector.Submit(SoundRequest)` from any producer, one `Drain` in `LateUpdate`, listener `WorldAudioListener` at the local body.
+- `SoundRequestQueue`: ordinary ring drops new on overflow (diverted to `FootstepClusterField`), critical ring keeps the newest. Reject beyond max hearing radius first.
+- `Drain` order: cue radius, `SoundCueTable.Find` (surface falls back to Unknown), `SoundDedupe` by family, `Position2Int.Pack` cell and level, `SoundTopK`, budget.
+- The dedupe cooldown is marked only after the voice started. Variant choice runs after dedupe. Data: `SoundCueEntry`, `SoundCueProfile` in `SFXLibrary`.
+- `PlayerController` binds the listener (`BindWorldAudio`), calls `NotifyAudioRelocated` on teleport and succession; `Bootstrap` calls `ReleaseWorld` on teardown.
+- `WorldAmbienceProbe` combines `WindField` and weather gusts and locates active fires. `EntityManager` binds it even on clients without local weather simulation.
+- `WorldContactAudio` submits player and agent contacts with built support or loaded soil compaction. `UIInventory` submits successful gather and place cues.
+- Owner contact audio uses `StrideCycle`: walked distance and a minimum step interval, then peak-to-contact height for the landing gain.
+- `BoidsBehaviour` samples finished bird positions on an audio interval. `AmbientSystem` plays one spatial call and reduces activity at night and in strong wind.
+- Bird calls use protected voices and linear attenuation. The next interval includes the duration of the entire call.
+- `ThunderPlayback` queues presented lightning on DSP time, selects a crack for near strikes, and attenuates the sound at arrival using listener distance.
+- Imported cue and loop sources are listed in [audio credits](../audio-credits.txt).
+- Tests: `VoiceBudgetTests`, `SoundIntakeTests`. `AudioService` and `WorldSoundDirector` need a scene, so they are not EditMode-tested.
+- `NestDebugView` brightens the relocated nest's ring and plays the spatial sting from `AmbientLibrary` when the listener is in range.
 - Agent speech synthesis is not here: `docs/map/ai.md`, section Speech.
 
 ## Utilities

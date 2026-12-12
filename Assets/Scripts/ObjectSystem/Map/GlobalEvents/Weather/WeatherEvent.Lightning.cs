@@ -27,6 +27,10 @@ namespace TheRavine.Generator
         public int StepGroundStrikes => _stepGround;
         public float4 StrikeBounds => _strikeBounds;
 
+        public event System.Action<WeatherStrike> LightningPresented;
+
+        internal void PresentLightning(in WeatherStrike strike) => LightningPresented?.Invoke(strike);
+
         public WeatherStrike StrikeAt(int serial) => _strikes[(int)((uint)serial % (uint)_strikes.Length)];
 
         public float LightningDamageAt(float2 p)
@@ -107,9 +111,9 @@ namespace TheRavine.Generator
             for (int k = 0; k < _rules.candidateSamples; k++)
             {
                 float2 q = around + RandomDisk() * _rules.strikeRadius;
-                int cx = (int)math.floor(q.x * MapGenerator.InvScale);
-                int cz = (int)math.floor(q.y * MapGenerator.InvScale);
-                long packed = Position2Int.Pack(cx << MapGenerator.CellShift, cz << MapGenerator.CellShift);
+                int cx = (int)math.floor(q.x * MapGenerator.InvTerrainScale);
+                int cz = (int)math.floor(q.y * MapGenerator.InvTerrainScale);
+                long packed = Position2Int.Pack(cx << MapGenerator.TerrainShift, cz << MapGenerator.TerrainShift);
                 if (fire == null || _map.Commands.HasPendingRemove(packed) || !_map.TryGetObject(packed, out ObjectInstInfo inst)) continue;
 
                 float size = fire.SizeOf(inst.PrefabID);

@@ -18,7 +18,7 @@ Every number below is a default of a `SimulationRules` field or of the atlas ass
 5. A completed agent action passes one place: `EntityCommandRunner.cs` near line 85 (`stats.RecordCompleted(action)`).
 6. Periodic colony work runs in `EntityManager.CloseTickWindow` (near line 586), outside the per-agent loops.
 7. Swap-back removal is one place: `ColonyPopulation.RemoveEntitySwapBack` (near line 269); registry in
-   `docs/OPTIMIZATION.md` section 14; tests in `Assets/Tests/EditMode/SoaSwapBackTests.cs`.
+   `docs/OPTIMIZATION.md` section 6; tests in `Assets/Tests/EditMode/SoaSwapBackTests.cs`.
 8. Simulation time is `SimulationClock.Time` (seconds, float) and `TimeD`; there is no integer tick counter.
 9. `Assets/Scripts/Model/EntitySkills/` already holds ability skills (`ISkill`, `FlyingSkill`, `SwimmingSkill`) in an
    assembly named `SkillSystem`. New types use the prefix `SkillGraph` / `SkillAtlas`; no type is named `SkillSystem`.

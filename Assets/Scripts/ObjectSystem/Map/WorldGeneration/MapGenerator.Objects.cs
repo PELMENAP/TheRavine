@@ -58,6 +58,7 @@ namespace TheRavine.Generator
 
         public PlacementResult TryAddFromInfo(long worldPos, Vector3 realPos, ObjectInfo info, int amount, int levels, int baseLevel = 0)
         {
+            worldPos = Footprint.Anchor(info, worldPos);
             Span<Vector2Int> cells = stackalloc Vector2Int[ObjectInstInfo.MaxSecondary];
             int count = Footprint.Resolve(info, Position2Int.UnpackToVector(worldPos), cells);
             if (count > cells.Length)
@@ -71,14 +72,22 @@ namespace TheRavine.Generator
 
         public float PlacementY(long worldPos, ObjectInfo info, int baseLevel)
         {
+            worldPos = Footprint.Anchor(info, worldPos);
             float top = GetRealPosition(worldPos).y;
             if (info != null)
             {
                 Span<Vector2Int> cells = stackalloc Vector2Int[ObjectInstInfo.MaxSecondary];
                 int count = Footprint.Resolve(info, Position2Int.UnpackToVector(worldPos), cells);
                 if (count > cells.Length) count = 0;
+                long last = Footprint.TerrainAnchor(worldPos);
                 for (int i = 0; i < count; i++)
-                    top = math.max(top, GetRealPosition(Position2Int.Pack(cells[i])).y);
+                {
+                    long cell = Position2Int.Pack(cells[i]);
+                    long terrain = Footprint.TerrainAnchor(cell);
+                    if (terrain == last) continue;
+                    last = terrain;
+                    top = math.max(top, GetRealPosition(cell).y);
+                }
             }
 
             return LevelSpace.SnapY(top, baseLevel, Settings.levelHeight);
@@ -86,6 +95,7 @@ namespace TheRavine.Generator
 
         public PlacementResult TryPlaceSnapped(long worldPos, ObjectInfo info, int amount, int baseLevel)
         {
+            worldPos = Footprint.Anchor(info, worldPos);
             Span<Vector2Int> cells = stackalloc Vector2Int[ObjectInstInfo.MaxSecondary];
             int count = Footprint.Resolve(info, Position2Int.UnpackToVector(worldPos), cells);
             if (count > cells.Length)
@@ -112,7 +122,7 @@ namespace TheRavine.Generator
             long chunk = WorldToChunk(worldPos);
             if (!mapData.TryGetValue(chunk, out ChunkData cd)) return;
 
-            int idx = WorldToLocalIdx(worldPos);
+            int idx = WorldToLocalIdxTerrain(worldPos);
             if (!LevelSpace.NeedsFill(objectY, cd.HeightRaw[idx], Settings.levelHeight)) return;
 
             SetTerrainHeight(chunk, cd, idx, objectY);
@@ -143,6 +153,7 @@ namespace TheRavine.Generator
 
         public PlacementResult CanPlaceSnapped(long worldPos, ObjectInfo info, int baseLevel)
         {
+            worldPos = Footprint.Anchor(info, worldPos);
             Span<Vector2Int> cells = stackalloc Vector2Int[ObjectInstInfo.MaxSecondary];
             int count = Footprint.Resolve(info, Position2Int.UnpackToVector(worldPos), cells);
             if (count > cells.Length) return PlacementResult.TooManyCells;
@@ -167,7 +178,7 @@ namespace TheRavine.Generator
             cd = ChunkForCell(chunk);
             if (cd == null) return PlacementResult.NoChunk;
 
-            primaryIdx = WorldToLocalIdx(worldPos);
+            primaryIdx = WorldToLocalIdxBuild(worldPos);
 
             int secCount = additionalWorldCells.Length;
             if (secCount > ObjectInstInfo.MaxSecondary)
@@ -188,7 +199,7 @@ namespace TheRavine.Generator
                     return PlacementResult.CrossChunk;
                 }
 
-                int local = WorldToLocalIdx(worldCell);
+                int local = WorldToLocalIdxBuild(worldCell);
                 if (local == primaryIdx || additionalLocalIdxs[..unique].IndexOf(local) >= 0) continue;
                 additionalLocalIdxs[unique++] = local;
             }
@@ -214,7 +225,7 @@ namespace TheRavine.Generator
                 return false;
             }
 
-            return cd.TryGetObject(WorldToLocalIdx(worldPos), out info);
+            return cd.TryGetObject(WorldToLocalIdxBuild(worldPos), out info);
         }
 
         public bool TryGetObject(long worldPos, int level, out ObjectInstInfo info)
@@ -225,7 +236,7 @@ namespace TheRavine.Generator
                 return false;
             }
 
-            return cd.TryGetObject(WorldToLocalIdx(worldPos), level, out info);
+            return cd.TryGetObject(WorldToLocalIdxBuild(worldPos), level, out info);
         }
 
         public bool RemoveObject(long worldPos) => RemoveObject(worldPos, 0);
@@ -236,12 +247,26 @@ namespace TheRavine.Generator
             if (!mapData.TryGetValue(chunk, out ChunkData cd))
                 return false;
 
-            if (!cd.RemoveObject(WorldToLocalIdx(worldPos), level))
+            int idx = WorldToLocalIdxBuild(worldPos);
+            bool track = Commands != null && Commands.HasAnyPendingRemove;
+            ObjectInstInfo removed = default;
+            if (track) cd.TryGetObject(idx, level, out removed);
+
+            if (!cd.RemoveObject(idx, level))
                 return false;
 
             MarkChunkDirty(chunk);
             TouchEdited(worldPos, default);
+            if (track) TouchObjectCells(chunk, in removed);
             return true;
+        }
+
+        private unsafe void TouchObjectCells(long chunk, in ObjectInstInfo obj)
+        {
+            WorldCommandBuffer commands = Commands;
+            commands.Touch(BuildIdxToWorld(chunk, obj.PrimaryIdx));
+            for (int i = 0; i < obj.SecondaryCount; i++)
+                commands.Touch(BuildIdxToWorld(chunk, obj.SecondaryIdxs[i]));
         }
 
         public bool ContainsObject(long worldPos)
@@ -249,18 +274,26 @@ namespace TheRavine.Generator
             if (!mapData.TryGetValue(WorldToChunk(worldPos), out ChunkData cd))
                 return false;
 
-            return cd.Occupancy[WorldToLocalIdx(worldPos)] != 0;
+            return cd.Occupancy[WorldToLocalIdxBuild(worldPos)] != 0;
+        }
+
+        public bool ContainsObjectInTerrainCell(long worldPos)
+        {
+            if (!mapData.TryGetValue(WorldToChunk(worldPos), out ChunkData cd))
+                return false;
+
+            return cd.TerrainCellOccupied(WorldToLocalIdxTerrain(worldPos));
         }
 
         public bool HasRoofAt(long worldPos) =>
-            mapData.TryGetValue(WorldToChunk(worldPos), out ChunkData cd) && cd.HasRoofAt(WorldToLocalIdx(worldPos));
+            mapData.TryGetValue(WorldToChunk(worldPos), out ChunkData cd) && cd.HasRoofAt(WorldToLocalIdxBuild(worldPos));
 
         public bool IsOccupiedAt(long worldPos, int level)
         {
             if (!mapData.TryGetValue(WorldToChunk(worldPos), out ChunkData cd))
                 return false;
 
-            return cd.HasLevelAt(WorldToLocalIdx(worldPos), level);
+            return cd.HasLevelAt(WorldToLocalIdxBuild(worldPos), level);
         }
 
         public bool TryToAddPositionToChunk(long worldPos)
@@ -274,7 +307,7 @@ namespace TheRavine.Generator
             var placeholder = new ObjectInstInfo(
                 GetRealPosition(worldPos), ObjectInstInfo.PlaceholderId, 0);
 
-            if (!cd.TryAddObject(WorldToLocalIdx(worldPos), in placeholder))
+            if (!cd.TryAddObject(WorldToLocalIdxBuild(worldPos), in placeholder))
                 return false;
 
             MarkChunkDirty(chunk);

@@ -22,7 +22,7 @@ public static class BodyReasonsView
 
     private static readonly string[] CourtResults =
     {
-        "accepted", "body not available", "body dead", "already courting", "no civil colony", "no free slot", "consent not met",
+        "accepted", "body not available", "body dead", "already courting", "no civil colony", "no free slot", "not enough energy or health",
     };
 
     private static readonly string[] BirthFailures =
@@ -34,10 +34,12 @@ public static class BodyReasonsView
     {
         ReasonKind.ColdWellFed or ReasonKind.ColdNight or ReasonKind.ColdFever or ReasonKind.ColdSeason or ReasonKind.ColdDrain => ReasonQuantity.Factor,
         ReasonKind.WarmthHere => ReasonQuantity.Warmth,
-        ReasonKind.Hunger or ReasonKind.CourtConsent or ReasonKind.CourtReserve => ReasonQuantity.Fraction,
+        ReasonKind.Hunger or ReasonKind.CourtAbility or ReasonKind.CourtReserve => ReasonQuantity.Fraction,
         ReasonKind.CourtResidence => ReasonQuantity.Seconds,
         _ => ReasonQuantity.Flag,
     };
+
+    public static bool HasRow(ReasonKind kind) => kind != ReasonKind.WarmthHere;
 
     public static bool IsCondition(ReasonKind kind) => kind >= ReasonKind.Hunger;
 
@@ -57,7 +59,7 @@ public static class BodyReasonsView
         ReasonKind.CourtColony => "In a civil colony",
         ReasonKind.CourtSlot => "Free colony slot",
         ReasonKind.CourtIdle => "Court window open",
-        ReasonKind.CourtConsent => "Energy against consent line",
+        ReasonKind.CourtAbility => "Energy and health against birth cost",
         ReasonKind.CourtReserve => "Reserve left after birth cost",
         ReasonKind.CourtResidence => "Seconds at a nest",
         _ => Dash,
@@ -105,6 +107,8 @@ public static class BodyReasonsView
         };
     }
 
+    public static string ColonyText(int colonyId) => colonyId < 0 ? "None" : ColonyPhenotype.Code(colonyId);
+
     public static string Percent(float fraction) => Format(ReasonQuantity.Fraction, fraction);
 
     public static string StatusText(BodyReadStatus status) => status switch
@@ -135,8 +139,8 @@ public static class BodyReasonsView
     private static string Relation(ReasonKind kind) => kind switch
     {
         ReasonKind.ColdWellFed or ReasonKind.ColdNight or ReasonKind.ColdFever or ReasonKind.ColdSeason or ReasonKind.ColdDrain => "<=",
-        ReasonKind.Hunger or ReasonKind.CourtReserve or ReasonKind.CourtResidence => ">=",
-        ReasonKind.WarmthHere or ReasonKind.CourtConsent => ">",
+        ReasonKind.Hunger or ReasonKind.CourtAbility or ReasonKind.CourtReserve or ReasonKind.CourtResidence => ">=",
+        ReasonKind.WarmthHere => ">",
         _ => "=",
     };
 

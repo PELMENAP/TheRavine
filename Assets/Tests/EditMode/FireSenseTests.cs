@@ -42,7 +42,7 @@ public class FireSenseTests
             {
                 float2 p = round % 3 == 0
                     ? FireEvent.CellCenter(Position2Int.Pack(rng.Next(-5, 6), rng.Next(-5, 6)))
-                    : new float2((float)rng.NextDouble() * 40f - 20f, (float)rng.NextDouble() * 40f - 20f) * MapGenerator.scale;
+                    : new float2((float)rng.NextDouble() * 40f - 20f, (float)rng.NextDouble() * 40f - 20f) * MapGenerator.TerrainScale;
                 AssertSame(map, dense, p, rng.Next(0, 16), $"round {round}");
             }
             finally
@@ -97,7 +97,7 @@ public class FireSenseTests
             {
                 bool found = FireEvent.FindNearestBurningDense(dense.AsArray(), p, 6, out _, out float distance);
                 Assert.AreEqual(cell == 6, found, $"cell {cell}");
-                if (found) Assert.AreEqual(6f * MapGenerator.scale, distance, 1e-4f);
+                if (found) Assert.AreEqual(6f * MapGenerator.TerrainScale, distance, 1e-4f);
                 AssertSame(map, dense, p, 6, $"cell {cell}");
             }
             finally

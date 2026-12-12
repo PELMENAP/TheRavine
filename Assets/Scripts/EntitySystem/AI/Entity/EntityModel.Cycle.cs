@@ -544,7 +544,7 @@ public partial class EntityModel
         if (Stats.En >= AttackCommand.EnergyBudget(tuning.AttackEnergyCost, tuning.EnergyCostRunning, tuning.RunSpeed,
                 SpeedMul, HuntTargetDistance, in r))
             h |= PlanHint.CanAttack;
-        if (Stats.En >= tuning.ReproduceEnergyCost && Stats.Hp >= tuning.ReproduceHealthCost) h |= PlanHint.CanReproduce;
+        if (CreatureCore.CanReproduce(Stats.En, Stats.Hp, tuning.ReproduceEnergyCost, tuning.ReproduceHealthCost)) h |= PlanHint.CanReproduce;
         if (IsSated) h |= PlanHint.Sated;
         if (Stats.Hp >= Stats.MaxHealth) h |= PlanHint.HpFull;
         if (Points.Count > 0) h |= PlanHint.HasPoi;

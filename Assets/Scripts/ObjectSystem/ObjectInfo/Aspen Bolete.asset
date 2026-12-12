@@ -23,7 +23,7 @@ MonoBehaviour:
   decaySeconds: 0
   isFood: 1
   foodKind: 0
-  evolutionStep: {fileID: 0}
+  evolutionStep: {fileID: 11400000}
   additionalOccupiedCells: []
   placementKind: 0
   onDeathPattern: {fileID: 0}

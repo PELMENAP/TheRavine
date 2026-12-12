@@ -7,6 +7,8 @@ namespace TheRavine.Inventory
     {
         public static int DepositUnits(byte result) => result == (byte)FuelDepositResult.Ok ? 1 : 0;
 
+        public static int EatUnits(byte result) => result == (byte)EatResult.Ok ? 1 : 0;
+
         public static int Consume(EventDrivenInventoryProxy proxy, object sender, string itemId, int amount)
         {
             if (proxy == null || itemId == null || amount <= 0) return 0;

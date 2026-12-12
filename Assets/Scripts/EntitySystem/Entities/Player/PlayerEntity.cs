@@ -16,6 +16,7 @@ namespace TheRavine.EntityControl
         private MortalityComponent mortality;
         private VirologyComponent virology;
         private EnergyComponent energy;
+        private DigestionComponent digestion;
         private DayCycle dayCycle;
         private TransformComponent transformComponent;
         private MapGenerator map;
@@ -25,6 +26,7 @@ namespace TheRavine.EntityControl
         private EntitySpatialGrid grid;
         private ChunkFoodIndex foodIndex;
         private WarmthField warmth;
+        private EnergyLedger energyLedger;
         private PlayerBody body;
         private ColonyRegistry colonies;
         private ColonyPopulation population;
@@ -52,7 +54,7 @@ namespace TheRavine.EntityControl
             base.AddComponentToEntity(new EventBusComponent());
             base.AddComponentToEntity(new SkillComponent());
             AddCreatureComponents(entityInfo.EnergyInfo, aEntityModelView is Unity.Netcode.NetworkBehaviour network && network.IsServer && network.IsOwner);
-            base.AddComponentToEntity(new MainComponent(entityInfo.name, entityInfo.Prefab.GetInstanceID(), clientId));
+            base.AddComponentToEntity(new MainComponent(entityInfo.name, entityInfo.Prefab, clientId));
             base.AddComponentToEntity(new MovementComponent(entityInfo.MovementInfo));
             base.AddComponentToEntity(new AimComponent(entityInfo.AimStatsInfo));
             transformComponent = new TransformComponent(aEntityModelView.transform, aEntityModelView.transform);
@@ -78,6 +80,8 @@ namespace TheRavine.EntityControl
             startHealthFraction = stats.Hp / stats.MaxHealth;
             startEnergyFraction = stats.En / stats.MaxEnergy;
             energy = new EnergyComponent(stats);
+            digestion = new DigestionComponent();
+            digestion.Configure(stats.MaxEnergy * rules.StomachCapacityFraction);
             mortality = new MortalityComponent(stats);
             mortality.Died += OnDied;
             virology = CreatureCore.CreateVirology(in genes, null, rules);
@@ -91,6 +95,7 @@ namespace TheRavine.EntityControl
 
             base.AddComponentToEntity(stats);
             base.AddComponentToEntity(energy);
+            base.AddComponentToEntity(digestion);
             base.AddComponentToEntity(mortality);
             base.AddComponentToEntity(virology);
             base.AddComponentToEntity(skills);
@@ -158,6 +163,7 @@ namespace TheRavine.EntityControl
             };
             CreatureCore.StepVirology(virology, stats, mortality, dt, in host);
             ref var mods = ref virology.Modifiers;
+            digestion.Tick(stats, dt, false, 1f, mods.RegenMultiplier, in rules, out _, out _);
 
             bool atNest = body.StepAtNest(here, in rules);
             if (map == null) ServiceLocator.Services.TryGet(out map);
@@ -169,6 +175,11 @@ namespace TheRavine.EntityControl
             CreatureCore.StepWarmth(warmth, here, stats, mortality, dt, 0f, mods.MetabolismMultiplier, basalMul,
                 in rules, out float metabolismCredit, out _, out _, out _, out _, out _, out _);
             virology.CreditDurableEffects(0f, metabolismCredit, stats.MaxEnergy);
+            if (playerController.HoldsFlame)
+            {
+                if (energyLedger == null) ServiceLocator.Services.TryGet(out energyLedger);
+                CreatureCore.EmitHeld(warmth, energyLedger, here, rules.HeldFlameHeatPerSecond, dt);
+            }
             float burn = BurnDamage(dt);
             if (burn > 0f)
             {
@@ -235,6 +246,7 @@ namespace TheRavine.EntityControl
 
             ref readonly var mods = ref skills.Modifiers;
             stats.Rescale(baseMaxHealth * mods.Health, baseMaxEnergy * mods.EnergyCapacity);
+            digestion.Resize(stats.MaxEnergy * SimulationRules.Active.StomachCapacityFraction);
             energy.Sync();
         }
 
@@ -304,7 +316,7 @@ namespace TheRavine.EntityControl
                 present && body.IsCourting,
                 civil,
                 civil && population.HasFreeSlot(colony),
-                present && CreatureCore.AcceptsMate(true, CreatureCore.EnergyFraction(body.Stats), in r));
+                present && CreatureCore.CanReproduce(body.Stats.En, body.Stats.Hp, body.ReproduceEnergyCost, body.ReproduceHealthCost));
             if (result != CourtResult.Queued) return result;
             body.NoteCourt(SimulationClock.TimeD, in r);
             population.QueueChildOf(body);
@@ -313,10 +325,15 @@ namespace TheRavine.EntityControl
 
         public BodyReadStatus TryRead(BodyReading into)
         {
-            if (into == null || playerController == null || !playerController.IsOwner || IsDisposed) return BodyReadStatus.NotReady;
-            if (IsRemoteOwner) return BodyReadStatus.RemoteOwner;
-            if (body == null || !body.HasVitals || !IsActive.Value) return BodyReadStatus.NotReady;
-            if (body.IsDead) return BodyReadStatus.Dead;
+            if (into == null) return BodyReadStatus.NotReady;
+            into.AgeFraction = 0f;
+            into.SpeedMul = 0f;
+            into.ColonyId = ColonyPhenotype.NoColony;
+            into.NestDepth = 0f;
+            if (playerController == null || !playerController.IsOwner || IsDisposed) return into.Status = BodyReadStatus.NotReady;
+            if (IsRemoteOwner) return into.Status = BodyReadStatus.RemoteOwner;
+            if (body == null || !body.HasVitals || !IsActive.Value) return into.Status = BodyReadStatus.NotReady;
+            if (body.IsDead) return into.Status = BodyReadStatus.Dead;
 
             ResolveSimulation();
             if (map == null) ServiceLocator.Services.TryGet(out map);
@@ -343,10 +360,14 @@ namespace TheRavine.EntityControl
             CreatureCore.ReadVitals(stats, virology, out into.Health, out into.Energy, out _);
             into.Stress = stress.Smooth;
             into.Warmth = cold.Warmth;
+            into.AgeFraction = math.saturate(body.AgeFraction);
+            into.SpeedMul = body.SpeedMul(in r);
+            into.ColonyId = ColonyState.PhenotypeId(body.Colony);
+            into.NestDepth = ColonyState.NestDepth(body.Colony, here);
             into.Count = CreatureReasons.Fill(into.Rows, in cold, into.Energy, in court, in r);
             into.CourtResult = playerController.LastCourtResult;
             into.CourtOutcome = playerController.LastCourtOutcome;
-            return BodyReadStatus.Ok;
+            return into.Status = BodyReadStatus.Ok;
         }
 
         private void ReportBirth(byte outcome)
@@ -377,6 +398,8 @@ namespace TheRavine.EntityControl
             succeeding = false;
             if (stats == null || stats.IsDisposed || body == null) return;
 
+            DeathCause cause = mortality.Cause;
+
             var rules = SimulationRules.Active;
             GeneticParameters genes = heir.Found ? heir.Genes : PlayerBodyGenes.NewBody();
             AdoptGenes(in genes, heir.Found ? heir.Skills : null);
@@ -405,9 +428,10 @@ namespace TheRavine.EntityControl
             float stored = heir.Found ? math.min(heir.Energy, stats.MaxEnergy) : startEnergyFraction * stats.MaxEnergy;
             stats.En = stored;
             stats.Hp = health * stats.MaxHealth;
+            digestion.Configure(stats.MaxEnergy * rules.StomachCapacityFraction);
             energy.Sync();
             lastCycleTime = SimulationClock.TimeD;
-            playerController.ChangeBody(heir.Found, heir.Position);
+            playerController.ChangeBody(heir.Found, heir.Position, cause);
         }
 
         private float BurnDamage(float dt)
@@ -459,10 +483,27 @@ namespace TheRavine.EntityControl
             else ApplySuccession(default);
         }
 
+        public bool Teleport(float x, float z) => playerController != null && playerController.TeleportTo(x, z);
+
         public bool IsRemoteOwner => playerController.IsOwner && !playerController.IsServer;
         public bool ProfileInventoryReady => playerController.ProfileInventoryReady;
         public SerializableInventorySlot[] ProfileInventory => playerController.ProfileInventory;
         public bool ProfileHasInventoryLayout => playerController.ProfileHasInventoryLayout;
+
+        public bool RequestEat(int objectId) => playerController != null && playerController.RequestEat(objectId);
+
+        public EatResult TryEat(ObjectInfo info, PlayerItemLedger ledger)
+        {
+            if (IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return EatResult.Dead;
+
+            EatResult result = PlayerEating.Try(body, digestion, info, ledger, in SimulationRules.Frame, out _, out float damage);
+            if (result == EatResult.Ok && damage > 0f)
+            {
+                mortality.NoteHarm(DeathCause.Toxic, stats.Hp - damage);
+                stats.Hp -= damage;
+            }
+            return result;
+        }
 
         public bool RequestPlace(long position, int objectId, byte level = 0) => playerController.RequestPlace(position, objectId, level);
         public bool RequestPickUp(long position, byte level = 0) => playerController.RequestPickUp(position, level);

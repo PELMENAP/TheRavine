@@ -16,12 +16,12 @@ MonoBehaviour:
   density: 50
   minDistance: 1
   mask:
-    heightMin: 0.394
-    heightMax: 0.705
-    tempMin: 0.216
-    tempMax: 0.883
-    moistMin: 0.394
-    moistMax: 0.907
+    heightMin: 0.1
+    heightMax: 0.72
+    tempMin: 0.05
+    tempMax: 0.67
+    moistMin: 0.43
+    moistMax: 0.99
     noiseScale: 0.05
     noiseThreshold: 0.175
     noiseWeight: 0.507

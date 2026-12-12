@@ -13,7 +13,7 @@ namespace TheRavine.Generator
     {
         public sealed class EndlessTerrain : IEndless, IViewDirectional
         {
-            private const int BlockCells = MapGenerator.WindowSide * MapGenerator.mapChunkSize;
+            private const int BlockCells = MapGenerator.WindowSide * MapGenerator.TerrainSide;
             private const float BlockWorld = MapGenerator.WindowSide * MapGenerator.chunkSize;
             private const float BoundsHeight = 1000f;
             private const int RowBatch = 8;
@@ -63,6 +63,17 @@ namespace TheRavine.Generator
             private ViewSector sector;
 
             public int BuiltBlocks { get; private set; }
+
+            // Terrain blocks whose renderer is enabled now: the geometry that can contribute to lighting.
+            public int ActiveBlocks
+            {
+                get
+                {
+                    int count = central.Active ? 1 : 0;
+                    for (int i = 0; i < pool.Length; i++) if (pool[i].Active) count++;
+                    return count;
+                }
+            }
 
             public EndlessTerrain(MapGenerator _generator, ChunkGenerationSettings settings)
             {
@@ -123,8 +134,8 @@ namespace TheRavine.Generator
 
             private static int ValidStep(int step)
             {
-                step = math.clamp(step, 1, MapGenerator.mapChunkSize);
-                return math.min(math.ceilpow2(step), MapGenerator.mapChunkSize);
+                step = math.clamp(step, 1, MapGenerator.TerrainSide);
+                return math.min(math.ceilpow2(step), MapGenerator.TerrainSide);
             }
 
             private static MeshLevel CreateLevel(int step, float skirtDepth)
@@ -142,7 +153,7 @@ namespace TheRavine.Generator
                     Verts = verts,
                     VertexCount = vertexCount,
                     IndexCount = indices.Length,
-                    SkirtDepth = skirtDepth * step * MapGenerator.scale,
+                    SkirtDepth = skirtDepth * step * MapGenerator.TerrainScale,
                     Indices = indices
                 };
             }
@@ -366,7 +377,7 @@ namespace TheRavine.Generator
                     Heights = window,
                     Step = level.Step,
                     Verts = level.Verts,
-                    CellSize = MapGenerator.scale,
+                    CellSize = MapGenerator.TerrainScale,
                     SkirtDepth = level.SkirtDepth,
                     Vertices = meshData.GetVertexData<TerrainVertex>()
                 }.ScheduleParallel(level.Verts + 4, RowBatch, default);
