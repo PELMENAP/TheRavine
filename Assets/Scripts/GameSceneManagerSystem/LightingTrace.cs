@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Text;
 using TheRavine.Base;
@@ -35,6 +36,8 @@ internal sealed class LightingTrace
         writer = null;
     }
 
+    private static string Number(float value) => value.ToString("R", CultureInfo.InvariantCulture);
+
     public void Sample(MapGenerator map, Camera camera, in LightingStatus status)
     {
         if (writer == null) return;
@@ -42,10 +45,10 @@ internal sealed class LightingTrace
         Vector3 p = camera != null ? camera.transform.position : Vector3.zero;
         float yaw = camera != null ? camera.transform.eulerAngles.y : 0f;
         line.Clear()
-            .Append(frame++).Append(',').Append(Time.unscaledTime - start).Append(',').Append(Time.unscaledDeltaTime * 1000f).Append(',')
+            .Append(frame++).Append(',').Append(Number(Time.unscaledTime - start)).Append(',').Append(Number(Time.unscaledDeltaTime * 1000f)).Append(',')
             .Append(map != null ? map.Sector.Index : -1).Append(',').Append(map != null ? map.TerrainActiveBlocks : 0).Append(',')
-            .Append(built).Append(',').Append(lastBuilt < 0 ? 0 : built - lastBuilt).Append(',').Append(WorldDayPhase.Value).Append(',')
-            .Append(yaw).Append(',').Append(p.x).Append(',').Append(p.y).Append(',').Append(p.z).Append(',')
+            .Append(built).Append(',').Append(lastBuilt < 0 ? 0 : built - lastBuilt).Append(',').Append(Number(WorldDayPhase.Value)).Append(',')
+            .Append(Number(yaw)).Append(',').Append(Number(p.x)).Append(',').Append(Number(p.y)).Append(',').Append(Number(p.z)).Append(',')
             .Append(status.Requested).Append(',').Append(status.Effective).Append(',').Append(status.Fallback);
         lastBuilt = built;
         writer.WriteLine(line);

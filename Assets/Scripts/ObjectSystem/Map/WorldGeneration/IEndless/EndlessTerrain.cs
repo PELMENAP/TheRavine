@@ -69,11 +69,14 @@ namespace TheRavine.Generator
             {
                 get
                 {
-                    int count = central.Active ? 1 : 0;
-                    for (int i = 0; i < pool.Length; i++) if (pool[i].Active) count++;
+                    int count = Rendering(central) ? 1 : 0;
+                    for (int i = 0; i < pool.Length; i++) if (Rendering(pool[i])) count++;
                     return count;
                 }
             }
+
+            private static bool Rendering(MeshTarget block) =>
+                block.Renderer != null && block.Renderer.enabled && block.Renderer.gameObject.activeInHierarchy;
 
             public EndlessTerrain(MapGenerator _generator, ChunkGenerationSettings settings)
             {
@@ -93,6 +96,7 @@ namespace TheRavine.Generator
                 {
                     Level = levels[0],
                     Mesh = CreateMesh("TerrainCentral"),
+                    Renderer = generator.terrainFilter.GetComponent<MeshRenderer>(),
                     Transform = generator.terrainTransform,
                     Active = true
                 };
@@ -106,7 +110,7 @@ namespace TheRavine.Generator
                 pendingBlocks = new int[math.max(poolSize, 1)];
                 handles = new NativeArray<JobHandle>(math.max(poolSize, 1), Allocator.Persistent);
 
-                var material = generator.terrainFilter.GetComponent<MeshRenderer>().sharedMaterial;
+                var material = central.Renderer.sharedMaterial;
                 var root = generator.terrainTransform.parent;
 
                 for (int i = 0; i < pool.Length; i++)

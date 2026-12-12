@@ -11,8 +11,8 @@ using Debug = UnityEngine.Debug;
 
 // Bounded set of runtime light probes around the camera, one LightProbes object per chunk (Unity 6.7 runtime API:
 // constructor, SetPositionsSelf, SetSHCoefficientsSelf, Append, Remove, Tetrahedralize).
-// Topology (Append, Remove, one Tetrahedralize) changes only when chunks enter or leave the set. Daylight rewrites
-// coefficients on a slower cadence; Unity needs a Tetrahedralize to apply them, so that is a separate, counted pass.
+// Registrations and daylight updates share one tetrahedralization. The separate timing bucket
+// counts frames where only the daylight coefficients changed.
 // Unrelated scene probes are never touched: only objects created here are removed and destroyed.
 internal sealed class RuntimeProbeLayer : IDisposable
 {
@@ -47,7 +47,9 @@ internal sealed class RuntimeProbeLayer : IDisposable
     private readonly List<long> add = new(16), drop = new(16), keys = new(64);
     private MapGenerator map;
     private float nextCoefficients;
-    private bool dirtyTopology;
+    private float retryAt;
+    private bool retry, failedWrite;
+    public bool Ready => groups.Count != 0 && !retry && !failedWrite && WorldDayPhase.Sun != null;
     private int sceneProbesAtBind;
 
     public int Live => groups.Count;
@@ -83,53 +85,82 @@ internal sealed class RuntimeProbeLayer : IDisposable
 
     public void Tick(Camera camera)
     {
-        if (map == null || camera == null) return;
-        Vector3 position = camera.transform.position;
-        set.SetFocus(Mathf.FloorToInt(position.x / MapGenerator.chunkSize), Mathf.FloorToInt(position.z / MapGenerator.chunkSize));
+        if (map == null || camera == null || WorldDayPhase.Sun == null)
+            set.ClearFocus();
+        else
+        {
+            Vector3 position = camera.transform.position;
+            set.SetFocus(Mathf.FloorToInt(position.x / MapGenerator.chunkSize), Mathf.FloorToInt(position.z / MapGenerator.chunkSize));
+        }
+        float now = Time.unscaledTime;
+        if (retry && now >= retryAt)
+        {
+            retry = false;
+            set.Retry();
+        }
+
+        bool topology = false;
         if (set.Plan(add, drop))
         {
             for (int i = 0; i < drop.Count; i++) Release(drop[i]);
-            for (int i = 0; i < add.Count; i++) Acquire(add[i]);
-            dirtyTopology = true;
+            topology = drop.Count != 0;
+            for (int i = 0; i < add.Count; i++)
+            {
+                if (Acquire(add[i])) topology = true;
+                else
+                {
+                    set.Reject(add[i]);
+                    if (!retry) retryAt = now + Cadence;
+                    retry = true;
+                }
+            }
         }
-        if (dirtyTopology)
+        bool coefficients = false;
+        if (topology || now >= nextCoefficients)
         {
-            dirtyTopology = false;
-            long start = Stopwatch.GetTimestamp();
-            using (Tetra.Auto()) LightProbes.Tetrahedralize();
+            nextCoefficients = now + Cadence;
+            coefficients = UpdateDaylight();
+        }
+        if (!topology && !coefficients) return;
+        // Apply both changes together so new groups never expose a separate zero-light pass.
+        long start = Stopwatch.GetTimestamp();
+        using ((topology ? Tetra : TetraCoefficients).Auto()) LightProbes.Tetrahedralize();
+        if (topology)
+        {
             TetraMs += Elapsed(start);
             Tetrahedralizations++;
-            // Fresh groups carry the current daylight at once instead of waiting for the cadence.
-            nextCoefficients = 0f;
         }
-        if (Time.unscaledTime >= nextCoefficients)
+        else
         {
-            nextCoefficients = Time.unscaledTime + Cadence;
-            UpdateDaylight();
+            CoefficientTetraMs += Elapsed(start);
+            CoefficientTetrahedralizations++;
         }
     }
 
-    private void Acquire(long chunk)
+    private bool Acquire(long chunk)
     {
-        if (groups.ContainsKey(chunk) || !map.TryGetChunk(chunk, out ChunkData data)) return;
+        if (groups.ContainsKey(chunk)) return true;
+        if (!map.TryGetChunk(chunk, out ChunkData data)) return false;
         long start = Stopwatch.GetTimestamp();
         using (Register.Auto())
         {
             Group group = spare.Count > 0 ? spare.Pop() : new Group();
             Place(chunk, data, group);
             group.HasLit = false;
-            for (int i = 0; i < PerGroup; i++) group.Sh[i] = default;
-            if (!group.Probes.SetPositionsSelf(group.Positions, false) || !group.Probes.SetSHCoefficientsSelf(group.Sh))
+            Light sun = WorldDayPhase.Sun;
+            if (sun == null || !group.Probes.SetPositionsSelf(group.Positions, false) ||
+                !Write(group, Daylight(group, sun.color.linear * sun.intensity, sun.transform.forward)))
             {
                 spare.Push(group);
-                Debug.LogWarning($"Runtime probes rejected the positions of chunk {chunk}.");
-                return;
+                return false;
             }
+            CoefficientWrites++;
             LightProbes.Append(group.Probes);
             groups[chunk] = group;
             Registrations++;
         }
         RegisterMs += Elapsed(start);
+        return true;
     }
 
     private void Release(long chunk)
@@ -152,7 +183,7 @@ internal sealed class RuntimeProbeLayer : IDisposable
                 {
                     float wx = (cx + (x + 0.5f) / Side) * MapGenerator.chunkSize;
                     float wz = (cz + (z + 0.5f) / Side) * MapGenerator.chunkSize;
-                    int idx = MapGenerator.CellToLocalIdxTerrain((int)wx >> MapGenerator.TerrainShift, (int)wz >> MapGenerator.TerrainShift);
+                    int idx = MapGenerator.CellToLocalIdxTerrain(Mathf.FloorToInt(wx) >> MapGenerator.TerrainShift, Mathf.FloorToInt(wz) >> MapGenerator.TerrainShift);
                     float ground = data.HeightRaw.IsCreated ? data.HeightRaw[idx] : 0f;
                     group.Positions[i] = new Vector3(wx, ground + (layer == 0 ? LowHeight : HighHeight), wz);
                 }
@@ -166,10 +197,28 @@ internal sealed class RuntimeProbeLayer : IDisposable
         group.Tint = new Vector3(tint.r, tint.g, tint.b);
     }
 
-    private void UpdateDaylight()
+    private static ProbeDaylight Daylight(Group g, Color c, Vector3 d) =>
+        ProbeDaylight.From(c.r, c.g, c.b, d.x, d.y, d.z, g.Tint.x, g.Tint.y, g.Tint.z, SkyFraction, GroundFraction);
+
+    private static bool Write(Group g, in ProbeDaylight next)
+    {
+        SphericalHarmonicsL2 sh = default;
+        sh.AddAmbientLight(new Color(next.SkyR, next.SkyG, next.SkyB));
+        var direction = new Vector3(-next.SunDirX, -next.SunDirY, -next.SunDirZ);
+        sh.AddDirectionalLight(direction, new Color(next.SunR, next.SunG, next.SunB), 1f);
+        sh.AddDirectionalLight(Vector3.down, new Color(next.GroundR, next.GroundG, next.GroundB), 1f);
+        for (int i = 0; i < g.Sh.Length; i++) g.Sh[i] = sh;
+        if (!g.Probes.SetSHCoefficientsSelf(g.Sh)) return false;
+        g.Lit = next;
+        g.HasLit = true;
+        return true;
+    }
+
+    private bool UpdateDaylight()
     {
         Light sun = WorldDayPhase.Sun;
-        if (sun == null || groups.Count == 0) return;
+        failedWrite = sun == null;
+        if (failedWrite || groups.Count == 0) return false;
         Color c = sun.color.linear * sun.intensity;
         Vector3 d = sun.transform.forward;
         long start = Stopwatch.GetTimestamp();
@@ -181,27 +230,19 @@ internal sealed class RuntimeProbeLayer : IDisposable
             for (int k = 0; k < keys.Count; k++)
             {
                 Group g = groups[keys[k]];
-                ProbeDaylight next = ProbeDaylight.From(c.r, c.g, c.b, d.x, d.y, d.z, g.Tint.x, g.Tint.y, g.Tint.z, SkyFraction, GroundFraction);
+                var next = Daylight(g, c, d);
                 if (g.HasLit && g.Lit.SameAs(next, Quantum)) continue;
-                g.Lit = next;
-                g.HasLit = true;
-                SphericalHarmonicsL2 sh = default;
-                sh.AddAmbientLight(new Color(next.SkyR, next.SkyG, next.SkyB));
-                // Direction points from the probe towards the light, so the sun's travel direction is negated.
-                sh.AddDirectionalLight(new Vector3(-next.SunDirX, -next.SunDirY, -next.SunDirZ), new Color(next.SunR, next.SunG, next.SunB), 1f);
-                sh.AddDirectionalLight(Vector3.down, new Color(next.GroundR, next.GroundG, next.GroundB), 1f);
-                for (int i = 0; i < g.Sh.Length; i++) g.Sh[i] = sh;
-                if (g.Probes.SetSHCoefficientsSelf(g.Sh)) written++;
+                if (!Write(g, next))
+                {
+                    failedWrite = true;
+                    continue;
+                }
+                written++;
             }
         }
         CoefficientMs += Elapsed(start);
-        if (written == 0) return;
         CoefficientWrites += written;
-        // Unity applies new coefficients only after a tetrahedralization, once per pass for all groups.
-        start = Stopwatch.GetTimestamp();
-        using (TetraCoefficients.Auto()) LightProbes.Tetrahedralize();
-        CoefficientTetraMs += Elapsed(start);
-        CoefficientTetrahedralizations++;
+        return written > 0;
     }
 
     private static int SceneProbeCount() => LightmapSettings.lightProbes != null ? LightmapSettings.lightProbes.count : 0;
@@ -224,7 +265,8 @@ internal sealed class RuntimeProbeLayer : IDisposable
             Group group = spare.Pop();
             if (group.Probes != null) UnityEngine.Object.Destroy(group.Probes);
         }
-        dirtyTopology = false;
+        retry = failedWrite = false;
+        retryAt = nextCoefficients = 0f;
         if (had && SceneProbeCount() != sceneProbesAtBind)
             Debug.LogWarning($"Runtime probes: scene probe count changed from {sceneProbesAtBind} to {SceneProbeCount()} after teardown.");
     }

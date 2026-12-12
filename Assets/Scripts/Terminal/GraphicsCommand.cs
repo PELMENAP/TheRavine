@@ -9,13 +9,34 @@ namespace TheRavine.Base
     {
         public string Name => "~graphics";
         public string ShortName => "~gfx";
-        public string Description => "Графика: scale native|quality|balanced|performance, tone project|neutral|aces|agx, ao off|ssao|low|medium|high, gi off|scgi|probes (эксперимент, не сохраняется), gi trace on|off. Сброс: preset для параметра, ~gfx reset для всех";
+        public string Description => "Графика: scale native|quality|balanced|performance, tone project|neutral|aces|agx, ao off|ssao|low|medium|high, ssr off|half|full, gi off|scgi|probes (эксперимент, не сохраняется), gi trace on|off. Сброс: preset для параметра, ~gfx reset для всех";
         private double nextChange;
 
         public UniTask ExecuteAsync(string[] args, CommandContext context)
         {
             if (Application.isBatchMode || !ServiceLocator.Services.TryGet(out GlobalSettingsController controller))
                 return UniTask.CompletedTask;
+            if (args.Length >= 2 && args[1] == "ssr")
+            {
+                if (args.Length == 3 && args[2] is "off" or "half" or "full")
+                {
+                    if (Time.unscaledTimeAsDouble < nextChange) return UniTask.CompletedTask;
+                    nextChange = Time.unscaledTimeAsDouble + 0.5;
+                    controller.Graphics.SetReflections(args[2] switch
+                    {
+                        "half" => ReflectionChoice.Half,
+                        "full" => ReflectionChoice.Full,
+                        _ => ReflectionChoice.Off
+                    });
+                }
+                else if (args.Length != 2)
+                {
+                    context.Display(Description);
+                    return UniTask.CompletedTask;
+                }
+                context.Display(controller.Graphics.ReflectionStatus);
+                return UniTask.CompletedTask;
+            }
             if (args.Length == 4 && args[1] == "gi" && args[2] == "trace" && (args[3] == "on" || args[3] == "off"))
             {
                 string path = controller.Graphics.SetTrace(args[3] == "on");
@@ -55,7 +76,11 @@ namespace TheRavine.Base
                 context.Display($"URP: {urp.activeUpscalerName}");
                 context.Display($"Доступны: {string.Join(", ", urp.availableUpscalerIds)}");
             }
-            if (args.Length == 1) DisplayLighting(controller, context);
+            if (args.Length == 1)
+            {
+                DisplayLighting(controller, context);
+                context.Display(controller.Graphics.ReflectionStatus);
+            }
             return UniTask.CompletedTask;
         }
 

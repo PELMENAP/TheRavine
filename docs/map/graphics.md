@@ -46,23 +46,23 @@ The feature remains available for URP shader stripping and only enqueues passes 
 The request lives only in `ClientGraphics`: it is not in `GlobalSettings`, survives profile and AO changes, and is `off` after a restart.
 `Assets/Scripts/Core/Lighting/LightingMode.cs` resolves the effective mode from `LightingCapabilities`. Any missing prerequisite keeps the existing lighting.
 `LightingFallbackGate` logs one warning per status change; `ClientGraphics` re-checks prerequisites once a second while a mode is requested.
-Surface Cache needs URP, compute shaders, a renderer feature and a volume override whose type names contain `SurfaceCache`.
-`Assets/Scripts/GameSceneManagerSystem/SurfaceCacheBinding.cs` finds the override by name in `Unity.RenderPipelines*` assemblies and drives its State parameter (bool, or an enum with on/off names).
-The feature is detected on the active renderer by type name, without an assembly scan. The override is added to the local volume profile while the mode is effective.
-Off sets State to Disabled, which stops the cache and drops its data (Unity 6.7 manual; zero intensity keeps it running).
-A renderer that carries the feature keeps the override with State Disabled while the mode is off: an absent override means the default, Enabled. Without the feature the override is removed.
+The D2 renderer uses `Assets/Scripts/GameSceneManagerSystem/SurfaceCacheBinding.cs`. It targets the main camera and checks the blended volume state.
+`ClientGraphics` looks up the feature on the camera renderer. Hardware and compute backends must support inline ray tracing.
+The feature skips the entire GI pass for off, fallback and other cameras. This preserves normal indirect lighting and avoids the URP disabled-state zero GI pass.
+The local volume uses `SurfaceCacheGIVolumeOverride.enabled`. Changing targets releases the previous cache. Platforms without Surface Cache use a no-op feature.
 Probes use the Unity 6.7 runtime API, one `LightProbes` object per chunk: constructor, `SetPositionsSelf`, `SetSHCoefficientsSelf`, then static `Append`, `Remove` and `Tetrahedralize`.
 `RuntimeProbeLayer` follows `MapGenerator.ChunkLoaded/ChunkUnloaded` with `RuntimeProbeSet` (radius 2, hysteresis 1, 3x3 probes at two heights per chunk).
-Topology (Append, Remove, one Tetrahedralize) runs only when the chunk set changes. Daylight coefficients are rewritten once a second and only for groups whose quantized value changed.
-Unity applies new coefficients only after a tetrahedralization, so each coefficient pass ends with one counted `Tetrahedralize`, separate from the topology one.
+Membership events, focus changes and retries trigger planning. A failed registration releases its reservation until the next retry.
+Initial coefficients precede registration. A failed write never advances the cached daylight value. Topology and coefficient changes share one tetrahedralization per update.
 Teardown removes only the objects created here, tetrahedralizes once, destroys them and warns if the scene probe count differs from the one at bind.
 Coefficients are an approximation: sky and ground ambient plus one sun lobe from `WorldDayPhase.Sun` and the biome tint (`ProbeDaylight`). No occlusion or bounce.
 The sun lobe uses the direction from the probe to the light, as `SphericalHarmonicsL2.AddDirectionalLight` documents; the ground bounce comes from below.
 `~gfx gi trace on|off` writes a per-frame CSV to the persistent data path. Columns: sector, `MapGenerator.TerrainActiveBlocks`, `TerrainBuiltBlocks` and delta,
 frame ms, pose, daylight, mode. Diagnostic only.
 Profiler markers: `Ravine.Probes.Register`, `Remove`, `Tetrahedralize`, `Coefficients`, `TetrahedralizeCoefficients`. `~gfx gi` prints their cumulative milliseconds.
-`tools/stage_d_stats.py` reads trace CSVs. `summary`: per run. `compare BASE_DIR OTHER_DIR`: median of run medians, p95, p99, spread, verdict inconclusive inside the spread, SHORT under the protocol.
-`sectors`: frame spike and built blocks after each sector change.
+`tools/stage_d_stats.py` reads invariant-culture traces. `summary` reports individual runs and `sectors` reports frame spikes and blocks built after each sector change.
+`compare BASE_DIR OTHER_DIR BASE_MODE OTHER_MODE` requires each measured frame to match the supplied mode without fallback.
+Modes are `Existing`, `SurfaceCache` and `Probes`. Short runs and invalid traces receive no speed verdict. Trace formatting adds overhead.
 
 ## Documented Surface Cache constraints (Unity 6.7 manual)
 
@@ -79,28 +79,21 @@ To be confirmed in the Player; none of them is verified here.
 
 | Variant | Static batching | Default Mesh Buffer Target | Renderer |
 |---|---|---|---|
-| D0 | as found (on) | as found (None) | tracked assets, no Surface Cache |
-| D1 | off | Raw | tracked assets |
-| D2 | off | Raw | clones of the URP assets and renderer in `Assets/_StageDTemp`, plus Surface Cache |
+| D0 | as found | as found | AO control |
+| D1 | off | Raw | AO control |
+| D2 | off | Raw | AO and Surface Cache |
+| E1 | as found | as found | AO and opaque SSR |
 
-Settings go through `PlayerSettings.SetStaticBatchingForPlatform` and `EditorGraphicsSettings.defaultMeshBufferTarget`; pipeline references are edited with `SerializedObject`.
-The Low and Default URP assets share the HighFidelity renderer, so D2 clones one renderer and both cloned pipeline assets use it: D2 differs from D1 only by the feature.
-In a D2 build the mode is `off` after start and the disabled override keeps the cache stopped until `~gfx gi scgi`.
+All variants clone the shared renderer and Low and Default pipelines into a unique folder. AO is installed on the copy before the manifest is captured.
+The editor writes StageDLightingState.json in Library. This snapshot records settings and copy GUIDs. Restoration runs in finally and at editor startup.
+Cleanup checks the folder GUID and removes only owned copies after the settings match. Unresolved snapshots block another build.
+Batch entry point is `LightingVariantBuild.BuildFromCommandLine` with `-stageDVariant D0|D1|D2|E1` and `-stageDOut <dir>`.
+`-stageDAbort` simulates an interruption after applying the variant. The next editor startup handles recovery.
+The manifest records commit, pre-build dirty state, Unity and URP versions, settings, pipeline paths and renderer features.
 
-Batch: `-batchmode -executeMethod LightingVariantBuild.BuildFromCommandLine -stageDVariant D1 -stageDOut <dir>` (Windows x64 target).
-The snapshot is written to Library/StageDLightingState.json (not tracked) before the first change and restored in `finally` and on the next editor start.
-`-stageDAbort` applies the variant and exits without restoring: the next start must log "project settings restored" and leave `git status` clean.
-The manifest records commit, Unity and URP versions, effective settings, renderer features and any difference from the expected D0 values.
-D2 refuses to build when the installed URP has no Surface Cache feature type.
+## Opaque screen space reflections (E1)
 
-## Acceptance runs
-
-Status: pending. The CI Unity EditMode job was skipped (the Unity license secret is missing), no Unity editor was available while implementing, and nothing below has been run.
-Done only after these run in Unity 6.7 on Windows x64 DX12; measurements and captures stay outside git.
-1. Clean import, then EditMode with a fresh XML containing executed tests; run the stage C Player (Original and Low, AO, exposure, scale, restart).
-2. Build D0, D1, D2; check each manifest; after the builds `git status` shows no change in `ProjectSettings` or `Assets/Settings`.
-3. `~gfx gi scgi` beside a wall: capture off, on, off from one pose; the cache must stop when off. Repeat after a scene change and a camera swap.
-4. Probes: `~gfx gi probes`, cross chunk borders and teleport; the live group count stays at most `MaxOwned` and returns to zero after `~gfx gi off`.
-5. Sector runs: slow and fast 360° turns at a wall with the trace on and `DayCycle` frozen; compare a shared receiver with D1. Then boundary, teleport, pooled reuse, wall removal, building.
-6. Coverage: terrain, rocks, walls, trees, pooled objects, alpha-clipped foliage, billboards, `FarObjectRenderer` indirect draws, near and far grass; record contributes, receives, or neither.
-7. Protocol: 30 s warm-up, five 120 s runs per scenario, one 60 min route; same save, scene, camera path, weather and time. Compare D1-D0 on Low, D2-D1, probes-D0.
+**Tools → Ravine → Lighting → Stage E → Build E1** prepares the isolated renderer with `Assets/Scripts/GameSceneManagerSystem/RavineReflections.cs`.
+`~gfx ssr off|half|full` selects the local opaque reflection mode. `~gfx ssr` reports the selection or a missing renderer or perspective camera.
+SSR starts off. Only the main perspective camera may enqueue the pass. The local volume requests linear marching and half or full resolution.
+The feature leaves transparent water and its environment reflection path unchanged. The request is independent of GI and never written to GlobalSettings.

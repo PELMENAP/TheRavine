@@ -10,9 +10,12 @@ namespace TheRavine.Base
         string LightingDetail { get; }
         bool SetLighting(LightingMode mode);
         string SetTrace(bool on);
+        string ReflectionStatus { get; }
+        void SetReflections(ReflectionChoice choice);
     }
 
     public enum GraphicsPreset { Low = 0, Default = 1, Medium = 2, High = 3, Ultra = 4 }
+    public enum ReflectionChoice { Off, Half, Full }
     public enum ScaleChoice { Preset, Native, Quality, Balanced, Performance }
     public enum ToneChoice { Preset, Project, Neutral, ACES, AgX }
     public enum AmbientChoice { Preset, Off, SSAO, Low, Medium, High }

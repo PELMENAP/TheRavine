@@ -7,15 +7,15 @@ namespace TheRavine.Base
 
     public enum LightingFallback
     {
-        None, Batch, NullDevice, NotUrp, NoCompute, NoFeature, NoOverride, NoCamera, NoWorld, NoProbeApi
+        None, Batch, NullDevice, NotUrp, NoCompute, NoFeature, NoOverride, NoCamera, NoWorld, NoProbeApi, NoBackend, NoProbes
     }
 
     public readonly struct LightingCapabilities
     {
-        public readonly bool Headless, NullDevice, Urp, Compute, Feature, Override, Camera, World, ProbeApi;
+        public readonly bool Headless, NullDevice, Urp, Compute, Feature, Override, Camera, World, ProbeApi, Backend;
 
         public LightingCapabilities(bool headless, bool nullDevice, bool urp, bool compute,
-            bool feature, bool overrideFound, bool camera, bool world, bool probeApi)
+            bool feature, bool overrideFound, bool camera, bool world, bool probeApi, bool backend = true)
         {
             Headless = headless;
             NullDevice = nullDevice;
@@ -26,6 +26,7 @@ namespace TheRavine.Base
             Camera = camera;
             World = world;
             ProbeApi = probeApi;
+            Backend = backend;
         }
     }
 
@@ -77,9 +78,10 @@ namespace TheRavine.Base
         private static LightingFallback SurfaceCacheReason(in LightingCapabilities caps) =>
             !caps.Urp ? LightingFallback.NotUrp :
             !caps.Compute ? LightingFallback.NoCompute :
+            !caps.Camera ? LightingFallback.NoCamera :
             !caps.Feature ? LightingFallback.NoFeature :
             !caps.Override ? LightingFallback.NoOverride :
-            !caps.Camera ? LightingFallback.NoCamera : LightingFallback.None;
+            !caps.Backend ? LightingFallback.NoBackend : LightingFallback.None;
 
         private static LightingFallback ProbeReason(in LightingCapabilities caps) =>
             !caps.World ? LightingFallback.NoWorld :
