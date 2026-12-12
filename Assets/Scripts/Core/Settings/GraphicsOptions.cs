@@ -12,6 +12,7 @@ namespace TheRavine.Base
         string SetTrace(bool on);
         string ReflectionStatus { get; }
         void SetReflections(ReflectionChoice choice);
+        bool SetReflectionSurfaces(ReflectionSurfaces surfaces);
     }
 
     public enum GraphicsPreset { Low = 0, Default = 1, Medium = 2, High = 3, Ultra = 4 }

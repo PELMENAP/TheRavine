@@ -62,6 +62,228 @@ Shader "The Ravine/Water/WaterShader"
             "RenderPipeline" = "UniversalPipeline"
         }
 
+        // Both passes share one vertex stage, one property block and one normal function so that the
+        // forward pass and the DepthNormals pass see the same displaced position and the same surface normal.
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+
+        TEXTURE2D(NormalMap);            SAMPLER(samplerNormalMap);
+        TEXTURE2D(RippleTex);            SAMPLER(samplerRippleTex);
+
+        CBUFFER_START(RippleBuffer)
+            float4 RippleWindow;
+        CBUFFER_END
+
+        CBUFFER_START(UnityPerMaterial)
+            float4 ShallowColor;
+            float4 DeepColor;
+            float4 FoamColor;
+            float4 UV1;
+            float4 UV2;
+            float2 WaterSpeed1;
+            float2 WaterSpeed2;
+            float WaterLerp;
+            float NormalStrength;
+            float Depth;
+            float Foam;
+            float FoamScale;
+            float FoamShoreStrength;
+            float FoamCrestStrength;
+            float FoamRippleStrength;
+            float FoamIntensity;
+            float FoamThreshold;
+            float RippleRefraction;
+            float RippleShading;
+            float Displacement;
+            float Scale;
+            float Smoothness;
+            float ReflectionStrength;
+            float FresnelF0;
+            float SunGlint;
+            float SunGlintPower;
+            float ReflectionDistortion;
+            float ReflectionGain;
+            float NightFloor;
+            float BodyBoost;
+            float4 Absorption;
+            float AbsorptionStrength;
+            float ShoreSoftness;
+            float UnderwaterOpacity;
+            float DebugView;
+            float Turbidity;
+        CBUFFER_END
+
+        struct Attributes
+        {
+            float4 positionOS : POSITION;
+            float3 normalOS   : NORMAL;
+            float4 tangentOS  : TANGENT;
+        };
+
+        struct Varyings
+        {
+            float4 positionCS  : SV_POSITION;
+            float3 positionWS  : TEXCOORD0;
+            float3 normalWS    : TEXCOORD1;
+            float4 tangentWS   : TEXCOORD2;
+            float2 uv0         : TEXCOORD3;
+            float4 positionNDC : TEXCOORD4;
+            float3 viewDirWS   : TEXCOORD5;
+            float  fogFactor   : TEXCOORD6;
+        };
+
+        float2 GradientNoise_Dir(float2 p)
+        {
+            p = p % 289;
+            float x = (34 * p.x + 1) * p.x % 289 + p.y;
+            x = (34 * x + 1) * x;
+            return normalize(float2(x - floor(x + 0.5), abs(x) - 0.5));
+        }
+
+        float GradientNoise(float2 UV, float2 scaleXY)
+        {
+            float2 p = UV * scaleXY;
+            float2 ip = floor(p);
+            float2 fp = frac(p);
+            float d00 = dot(GradientNoise_Dir(ip), fp);
+            float d01 = dot(GradientNoise_Dir(ip + float2(0, 1)), fp - float2(0, 1));
+            float d10 = dot(GradientNoise_Dir(ip + float2(1, 0)), fp - float2(1, 0));
+            float d11 = dot(GradientNoise_Dir(ip + float2(1, 1)), fp - float2(1, 1));
+            fp = fp * fp * fp * (fp * (fp * 6 - 15) + 10);
+            return lerp(lerp(d00, d01, fp.y), lerp(d10, d11, fp.y), fp.x) + 0.5;
+        }
+
+        float2 TilingAndOffset(float2 UV, float2 Tiling, float2 Offset)
+        {
+            return UV * Tiling + Offset;
+        }
+
+        float2 RotateWaterDetail(float2 uv)
+        {
+            return float2(dot(uv, float2(0.8, -0.6)), dot(uv, float2(0.6, 0.8)));
+        }
+
+        float3 NormalStrengthFun(float3 normal, float strength)
+        {
+            return float3(normal.rg * strength, lerp(1, normal.b, saturate(strength)));
+        }
+
+        float3 GerstnerWave(
+            float2 worldXZ,
+            float amplitude,
+            float wavelength,
+            float speed,
+            float2 direction,
+            inout float2 slopeXZ)
+        {
+            float k = 6.2831853 / wavelength;
+            float phase = k * dot(direction, worldXZ) + speed * _Time.y;
+            float s, c;
+            sincos(phase, s, c);
+
+            float ka = k * amplitude * c;
+            slopeXZ += direction * ka;
+
+            return float3(
+                direction.x * amplitude * c,
+                amplitude * s,
+                direction.y * amplitude * c
+            );
+        }
+
+        Varyings vert(Attributes input)
+        {
+            Varyings output;
+
+            float3 worldPos = TransformObjectToWorld(input.positionOS.xyz);
+            float2 noiseUV = worldPos.xz / Scale;
+            float time = _TimeParameters.x / 100.0;
+            float2 animatedUV = TilingAndOffset(noiseUV, float2(1, 1), time.xx);
+
+            float2 slopeXZ = 0.0;
+            float3 wave1 = GerstnerWave(worldPos.xz, 0.15, 8.0, 1.5, normalize(float2(1.0, 0.3)), slopeXZ);
+            float3 wave2 = GerstnerWave(worldPos.xz, 0.08, 4.73, 2.1, normalize(float2(-0.7, 1.0)), slopeXZ);
+            float3 wave3 = GerstnerWave(worldPos.xz, 0.04, 2.31, 3.0, normalize(float2(0.2, -1.0)), slopeXZ);
+
+            float displacement = GradientNoise(animatedUV, float2(10, 10)) * Displacement * 0.15;
+
+            float3 displacedPositionWS = worldPos + wave1 + wave2 + wave3;
+            displacedPositionWS.y += displacement;
+
+            float4 positionCS = TransformWorldToHClip(displacedPositionWS);
+            float4 ndc = positionCS * 0.5;
+            float4 positionNDC;
+            positionNDC.xy = float2(ndc.x, ndc.y * _ProjectionParams.x) + ndc.w;
+            positionNDC.zw = positionCS.zw;
+
+            VertexNormalInputs normalInputs = GetVertexNormalInputs(input.normalOS, input.tangentOS);
+            float3 waveNormalWS = normalize(float3(-slopeXZ.x, 1.0, -slopeXZ.y));
+            float3 waveTangentWS = normalize(normalInputs.tangentWS - waveNormalWS * dot(normalInputs.tangentWS, waveNormalWS));
+
+            output.positionCS = positionCS;
+            output.positionWS = displacedPositionWS;
+            output.normalWS = waveNormalWS;
+            output.tangentWS = float4(waveTangentWS, input.tangentOS.w * GetOddNegativeScale());
+            output.uv0 = worldPos.xz * RippleWindow.z;
+            output.positionNDC = positionNDC;
+            output.viewDirWS = GetWorldSpaceNormalizeViewDir(displacedPositionWS);
+            output.fogFactor = ComputeFogFactor(positionCS.z);
+
+            return output;
+        }
+
+        // Normal of the visible surface: two scrolling maps, then the ripple field inside its snapped window.
+        // rippleHeight and the two detail coordinates are returned because the forward pass shades foam with them.
+        void WaterNormal(Varyings input, out float3 normalWS, out float rippleHeight, out float2 rotatedUV, out float2 warp)
+        {
+            float2 worldUV = input.positionWS.xz;
+            float2 uv1 = TilingAndOffset(worldUV, UV1.xy, UV1.zw + _TimeParameters.x * WaterSpeed1);
+            float3 normal1 = UnpackNormal(SAMPLE_TEXTURE2D(NormalMap, samplerNormalMap, uv1));
+
+            rotatedUV = RotateWaterDetail(worldUV);
+            warp = sin(rotatedUV * float2(0.21, 0.17));
+            float2 uv2 = TilingAndOffset(rotatedUV * 1.37, UV2.xy, UV2.zw + _TimeParameters.x * WaterSpeed2) + warp * 0.22;
+            float3 normal2 = UnpackNormal(SAMPLE_TEXTURE2D(NormalMap, samplerNormalMap, uv2));
+            normal2.xy = float2(dot(normal2.xy, float2(0.8, 0.6)), dot(normal2.xy, float2(-0.6, 0.8)));
+
+            float3 normalTS = NormalStrengthFun(lerp(normal1, normal2, WaterLerp), NormalStrength);
+
+            float2 rippleUV = input.uv0;
+            float2 rippleDelta = abs(rippleUV - RippleWindow.xy);
+            float rippleEdge = 1.0 - smoothstep(0.44, 0.49, max(rippleDelta.x, rippleDelta.y));
+
+            rippleHeight = 0.0;
+            float3 finalNormalTS = normalTS;
+
+            [branch]
+            if (rippleEdge > 1e-4)
+            {
+                float3 rippleData = SAMPLE_TEXTURE2D_LOD(RippleTex, samplerRippleTex, rippleUV, 0).rgb;
+                rippleHeight = abs(rippleData.r) * rippleEdge;
+                float3 rippleNormalTS = normalize(float3(
+                    -rippleData.g * RippleRefraction,
+                    -rippleData.b * RippleRefraction,
+                    1.0));
+                finalNormalTS = normalize(lerp(normalTS, rippleNormalTS, saturate(rippleHeight * 2.0)));
+            }
+
+            float3x3 tangentToWorld = CreateTangentToWorld(
+                normalize(input.normalWS), normalize(input.tangentWS.xyz), input.tangentWS.w);
+            float3 baseNormalWS = NormalizeNormalPerPixel(TransformTangentToWorld(normalTS, tangentToWorld));
+            float3 rippleNormalWS = NormalizeNormalPerPixel(TransformTangentToWorld(finalNormalTS, tangentToWorld));
+            normalWS = NormalizeNormalPerPixel(lerp(baseNormalWS, rippleNormalWS, RippleShading));
+        }
+
+        // Normal used for the reflection lookup. The DepthNormals pass writes the same vector, so a screen-space
+        // hit and the environment term answer the same question.
+        float3 WaterReflectNormal(float3 normalWS)
+        {
+            return normalize(lerp(float3(0.0, 1.0, 0.0), normalWS, ReflectionDistortion));
+        }
+        ENDHLSL
+
         Pass
         {
             Name "ForwardLit"
@@ -82,113 +304,10 @@ Shader "The Ravine/Water/WaterShader"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_REFLECTION
 
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
-
-            TEXTURE2D(NormalMap);            SAMPLER(samplerNormalMap);
             TEXTURE2D(FoamTexture);          SAMPLER(samplerFoamTexture);
-            TEXTURE2D(RippleTex);            SAMPLER(samplerRippleTex);
             TEXTURE2D(_CameraDepthTexture);  SAMPLER(sampler_CameraDepthTexture);
-
-            CBUFFER_START(RippleBuffer)
-                float4 RippleWindow;
-            CBUFFER_END
-
-            CBUFFER_START(UnityPerMaterial)
-                float4 ShallowColor;
-                float4 DeepColor;
-                float4 FoamColor;
-                float4 UV1;
-                float4 UV2;
-                float2 WaterSpeed1;
-                float2 WaterSpeed2;
-                float WaterLerp;
-                float NormalStrength;
-                float Depth;
-                float Foam;
-                float FoamScale;
-                float FoamShoreStrength;
-                float FoamCrestStrength;
-                float FoamRippleStrength;
-                float FoamIntensity;
-                float FoamThreshold;
-                float RippleRefraction;
-                float RippleShading;
-                float Displacement;
-                float Scale;
-                float Smoothness;
-                float ReflectionStrength;
-                float FresnelF0;
-                float SunGlint;
-                float SunGlintPower;
-                float ReflectionDistortion;
-                float ReflectionGain;
-                float NightFloor;
-                float BodyBoost;
-                float4 Absorption;
-                float AbsorptionStrength;
-                float ShoreSoftness;
-                float UnderwaterOpacity;
-                float DebugView;
-                float Turbidity;
-            CBUFFER_END
-
-            struct Attributes
-            {
-                float4 positionOS : POSITION;
-                float3 normalOS   : NORMAL;
-                float4 tangentOS  : TANGENT;
-            };
-
-            struct Varyings
-            {
-                float4 positionCS  : SV_POSITION;
-                float3 positionWS  : TEXCOORD0;
-                float3 normalWS    : TEXCOORD1;
-                float4 tangentWS   : TEXCOORD2;
-                float2 uv0         : TEXCOORD3;
-                float4 positionNDC : TEXCOORD4;
-                float3 viewDirWS   : TEXCOORD5;
-                float  fogFactor   : TEXCOORD6;
-            };
-
-            float2 GradientNoise_Dir(float2 p)
-            {
-                p = p % 289;
-                float x = (34 * p.x + 1) * p.x % 289 + p.y;
-                x = (34 * x + 1) * x;
-                return normalize(float2(x - floor(x + 0.5), abs(x) - 0.5));
-            }
-
-            float GradientNoise(float2 UV, float2 scaleXY)
-            {
-                float2 p = UV * scaleXY;
-                float2 ip = floor(p);
-                float2 fp = frac(p);
-                float d00 = dot(GradientNoise_Dir(ip), fp);
-                float d01 = dot(GradientNoise_Dir(ip + float2(0, 1)), fp - float2(0, 1));
-                float d10 = dot(GradientNoise_Dir(ip + float2(1, 0)), fp - float2(1, 0));
-                float d11 = dot(GradientNoise_Dir(ip + float2(1, 1)), fp - float2(1, 1));
-                fp = fp * fp * fp * (fp * (fp * 6 - 15) + 10);
-                return lerp(lerp(d00, d01, fp.y), lerp(d10, d11, fp.y), fp.x) + 0.5;
-            }
-
-            float2 TilingAndOffset(float2 UV, float2 Tiling, float2 Offset)
-            {
-                return UV * Tiling + Offset;
-            }
-
-            float2 RotateWaterDetail(float2 uv)
-            {
-                return float2(dot(uv, float2(0.8, -0.6)), dot(uv, float2(0.6, 0.8)));
-            }
-
-            float3 NormalStrengthFun(float3 normal, float strength)
-            {
-                return float3(normal.rg * strength, lerp(1, normal.b, saturate(strength)));
-            }
 
             float SceneDepth_Eye(float2 screenUV)
             {
@@ -196,113 +315,14 @@ Shader "The Ravine/Water/WaterShader"
                 return LinearEyeDepth(rawDepth, _ZBufferParams);
             }
 
-            float3 GerstnerWave(
-                float2 worldXZ,
-                float amplitude,
-                float wavelength,
-                float speed,
-                float2 direction,
-                inout float2 slopeXZ)
-            {
-                float k = 6.2831853 / wavelength;
-                float phase = k * dot(direction, worldXZ) + speed * _Time.y;
-                float s, c;
-                sincos(phase, s, c);
-
-                float ka = k * amplitude * c;
-                slopeXZ += direction * ka;
-
-                return float3(
-                    direction.x * amplitude * c,
-                    amplitude * s,
-                    direction.y * amplitude * c
-                );
-            }
-
-            Varyings vert(Attributes input)
-            {
-                Varyings output;
-
-                float3 worldPos = TransformObjectToWorld(input.positionOS.xyz);
-                float2 noiseUV = worldPos.xz / Scale;
-                float time = _TimeParameters.x / 100.0;
-                float2 animatedUV = TilingAndOffset(noiseUV, float2(1, 1), time.xx);
-
-                float2 slopeXZ = 0.0;
-                float3 wave1 = GerstnerWave(worldPos.xz, 0.15, 8.0, 1.5, normalize(float2(1.0, 0.3)), slopeXZ);
-                float3 wave2 = GerstnerWave(worldPos.xz, 0.08, 4.73, 2.1, normalize(float2(-0.7, 1.0)), slopeXZ);
-                float3 wave3 = GerstnerWave(worldPos.xz, 0.04, 2.31, 3.0, normalize(float2(0.2, -1.0)), slopeXZ);
-
-                float displacement = GradientNoise(animatedUV, float2(10, 10)) * Displacement * 0.15;
-
-                float3 displacedPositionWS = worldPos + wave1 + wave2 + wave3;
-                displacedPositionWS.y += displacement;
-
-                float4 positionCS = TransformWorldToHClip(displacedPositionWS);
-                float4 ndc = positionCS * 0.5;
-                float4 positionNDC;
-                positionNDC.xy = float2(ndc.x, ndc.y * _ProjectionParams.x) + ndc.w;
-                positionNDC.zw = positionCS.zw;
-
-                VertexNormalInputs normalInputs = GetVertexNormalInputs(input.normalOS, input.tangentOS);
-                float3 waveNormalWS = normalize(float3(-slopeXZ.x, 1.0, -slopeXZ.y));
-                float3 waveTangentWS = normalize(normalInputs.tangentWS - waveNormalWS * dot(normalInputs.tangentWS, waveNormalWS));
-
-                output.positionCS = positionCS;
-                output.positionWS = displacedPositionWS;
-                output.normalWS = waveNormalWS;
-                output.tangentWS = float4(waveTangentWS, input.tangentOS.w * GetOddNegativeScale());
-                output.uv0 = worldPos.xz * RippleWindow.z;
-                output.positionNDC = positionNDC;
-                output.viewDirWS = GetWorldSpaceNormalizeViewDir(displacedPositionWS);
-                output.fogFactor = ComputeFogFactor(positionCS.z);
-
-                return output;
-            }
-
             float4 frag(Varyings input, float facing : VFACE) : SV_Target
             {
                 float isFrontFace = step(0.0, facing);
 
-                // === NORMAL MAPS ===
-                float2 worldUV = input.positionWS.xz;
-                float2 uv1 = TilingAndOffset(worldUV, UV1.xy, UV1.zw + _TimeParameters.x * WaterSpeed1);
-                float3 normal1 = UnpackNormal(SAMPLE_TEXTURE2D(NormalMap, samplerNormalMap, uv1));
-
-                float2 rotatedUV = RotateWaterDetail(worldUV);
-                float2 warp = sin(rotatedUV * float2(0.21, 0.17));
-                float2 uv2 = TilingAndOffset(rotatedUV * 1.37, UV2.xy, UV2.zw + _TimeParameters.x * WaterSpeed2) + warp * 0.22;
-                float3 normal2 = UnpackNormal(SAMPLE_TEXTURE2D(NormalMap, samplerNormalMap, uv2));
-                normal2.xy = float2(dot(normal2.xy, float2(0.8, 0.6)), dot(normal2.xy, float2(-0.6, 0.8)));
-
-                float3 normalTS = NormalStrengthFun(lerp(normal1, normal2, WaterLerp), NormalStrength);
-
-                // === RIPPLES (1 выборка вместо 6, только внутри окна) ===
-                float2 rippleUV = input.uv0;
-                float2 rippleDelta = abs(rippleUV - RippleWindow.xy);
-                float rippleEdge = 1.0 - smoothstep(0.44, 0.49, max(rippleDelta.x, rippleDelta.y));
-
-                float rippleHeight = 0.0;
-                float3 finalNormalTS = normalTS;
-
-                [branch]
-                if (rippleEdge > 1e-4)
-                {
-                    float3 rippleData = SAMPLE_TEXTURE2D_LOD(RippleTex, samplerRippleTex, rippleUV, 0).rgb;
-                    rippleHeight = abs(rippleData.r) * rippleEdge;
-                    float3 rippleNormalTS = normalize(float3(
-                        -rippleData.g * RippleRefraction,
-                        -rippleData.b * RippleRefraction,
-                        1.0));
-                    finalNormalTS = normalize(lerp(normalTS, rippleNormalTS, saturate(rippleHeight * 2.0)));
-                }
-
-                // === NORMALS TO WORLD SPACE ===
-                float3x3 tangentToWorld = CreateTangentToWorld(
-                    normalize(input.normalWS), normalize(input.tangentWS.xyz), input.tangentWS.w);
-                float3 baseNormalWS = NormalizeNormalPerPixel(TransformTangentToWorld(normalTS, tangentToWorld));
-                float3 rippleNormalWS = NormalizeNormalPerPixel(TransformTangentToWorld(finalNormalTS, tangentToWorld));
-                float3 normalWS = NormalizeNormalPerPixel(lerp(baseNormalWS, rippleNormalWS, RippleShading));
+                float3 normalWS;
+                float rippleHeight;
+                float2 rotatedUV, warp;
+                WaterNormal(input, normalWS, rippleHeight, rotatedUV, warp);
 
                 float3 viewDirWS = normalize(input.viewDirWS);
 
@@ -345,7 +365,7 @@ Shader "The Ravine/Water/WaterShader"
 
                 float3 baseColor = lerp(waterColor, FoamColor.rgb, foam.rgb);
 
-                float3 reflectNormal = normalize(lerp(float3(0.0, 1.0, 0.0), normalWS, ReflectionDistortion));
+                float3 reflectNormal = WaterReflectNormal(normalWS);
                 float3 reflectDir = reflect(-viewDirWS, reflectNormal);
                 reflectDir.y = abs(reflectDir.y);
 
@@ -434,6 +454,44 @@ Shader "The Ravine/Water/WaterShader"
                 float shoreMask = max(shoreEdge, foamMask);
 
                 return float4(finalColor * (alpha * shoreMask), alpha * shoreMask);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+            ZTest LEqual
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex vert
+            #pragma fragment fragDepthNormals
+
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+
+            // Used only when URP draws transparent objects into the depth-normal input of screen-space reflections.
+            // Smoothness goes to alpha, where the reflection pass expects it. The surface is treated as opaque here,
+            // shore fade and foam alpha belong to the forward pass.
+            half4 fragDepthNormals(Varyings input) : SV_Target
+            {
+                float3 normalWS;
+                float rippleHeight;
+                float2 rotatedUV, warp;
+                WaterNormal(input, normalWS, rippleHeight, rotatedUV, warp);
+                float3 reflectNormal = WaterReflectNormal(normalWS);
+
+                #if defined(_GBUFFER_NORMALS_OCT)
+                    float2 octNormal = PackNormalOctQuadEncode(reflectNormal);
+                    half3 packed = PackFloat2To888(saturate(octNormal * 0.5 + 0.5));
+                    return half4(packed, (half)Smoothness);
+                #else
+                    return half4((half3)NormalizeNormalPerPixel(reflectNormal), (half)Smoothness);
+                #endif
             }
             ENDHLSL
         }

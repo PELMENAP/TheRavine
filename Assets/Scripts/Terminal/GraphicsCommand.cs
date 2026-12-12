@@ -9,7 +9,7 @@ namespace TheRavine.Base
     {
         public string Name => "~graphics";
         public string ShortName => "~gfx";
-        public string Description => "Графика: scale native|quality|balanced|performance, tone project|neutral|aces|agx, ao off|ssao|low|medium|high, ssr off|half|full, gi off|scgi|probes (эксперимент, не сохраняется), gi trace on|off. Сброс: preset для параметра, ~gfx reset для всех";
+        public string Description => "Графика: scale native|quality|balanced|performance, tone project|neutral|aces|agx, ao off|ssao|low|medium|high, ssr off|half|full, ssr surfaces opaque|transparent, gi off|scgi|probes (эксперимент, не сохраняется), gi trace on|off. Сброс: preset для параметра, ~gfx reset для всех";
         private double nextChange;
 
         public UniTask ExecuteAsync(string[] args, CommandContext context)
@@ -18,7 +18,18 @@ namespace TheRavine.Base
                 return UniTask.CompletedTask;
             if (args.Length >= 2 && args[1] == "ssr")
             {
-                if (args.Length == 3 && args[2] is "off" or "half" or "full")
+                if (args.Length == 4 && args[2] == "surfaces")
+                {
+                    if (!ReflectionResolver.TryParse(args[3], out var surfaces))
+                    {
+                        context.Display(Description);
+                        return UniTask.CompletedTask;
+                    }
+                    if (Time.unscaledTimeAsDouble < nextChange) return UniTask.CompletedTask;
+                    nextChange = Time.unscaledTimeAsDouble + 0.5;
+                    controller.Graphics.SetReflectionSurfaces(surfaces);
+                }
+                else if (args.Length == 3 && args[2] is "off" or "half" or "full")
                 {
                     if (Time.unscaledTimeAsDouble < nextChange) return UniTask.CompletedTask;
                     nextChange = Time.unscaledTimeAsDouble + 0.5;

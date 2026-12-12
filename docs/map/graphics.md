@@ -97,3 +97,32 @@ The manifest records commit, pre-build dirty state, Unity and URP versions, sett
 `~gfx ssr off|half|full` selects the local opaque reflection mode. `~gfx ssr` reports the selection or a missing renderer or perspective camera.
 SSR starts off. Only the main perspective camera may enqueue the pass. The local volume requests linear marching and half or full resolution.
 The feature leaves transparent water and its environment reflection path unchanged. The request is independent of GI and never written to GlobalSettings.
+
+## Transparent water reflections (E2, source-reviewed only)
+
+`~gfx ssr surfaces opaque|transparent` selects which surfaces take part; it is independent of `off|half|full` and of GI, local, and opaque after a restart. Unknown words change nothing.
+`Assets/Scripts/Core/Lighting/ReflectionPlan.cs` resolves the request. Transparent needs the E1 renderer, a perspective main camera and a water material with a pass named DepthNormals.
+Without that pass the request degrades to opaque, never to off. `~gfx ssr` states the reason. The volume mode becomes opaques and transparents only in the transparent plan.
+`RavineReflections` also requires a game camera at the base of its stack, so scene view, probe, preview and overlay cameras keep the environment reflection.
+`Assets/Shaders/Water/Water.shader` has two passes over one shared vertex stage, property block and normal function, so both see the same displaced position and normal.
+ForwardLit declares the URP reflection keyword. Its existing environment call with the screen UV is the single reflection term; the Fresnel mix runs once after it and is untouched.
+With the keyword off the formula is the previous one. DepthNormals writes the reflection normal and smoothness with depth, back faces culled.
+Nothing draws it unless URP asks for transparent depth normals.
+D0, D1, D2 and E1 never request it: E1 mode stays opaques only. No texture, copy or pass is added by this change.
+
+Order of one frame on the E1 renderer (events marked as assumed come from the Unity manual, not from package source):
+
+| Step | Producer | Consumer |
+|---|---|---|
+| Depth texture | URP depth prepass (priming forced, prepass copy) | water depth fade and foam, caustics, underwater post, fog |
+| Normals | URP depth-normal prepass, opaque queue only | AO, SSR; water is excluded by its queue |
+| Opaque colour | camera colour target | caustics add into it; underwater post and fog read it |
+| SSR (assumed) | RavineReflections | water ForwardLit through the URP helper |
+| Water | ForwardLit, transparent queue, premultiplied | later colour consumers |
+| Underwater post | AfterRenderingTransparents, only below the surface | absorption and fog of the camera below water |
+| Volumetric fog | BeforeRenderingPostProcessing, depth and colour | one fog segment from the camera to the water plane or surface |
+
+Neither URP asset requests the opaque texture and no project pass asks for colour input; the water shader samples depth only.
+Scene fog of the render settings is off in the test scene, so MixFog in the water pass is neutral there and the volumetric pass is the only fog on water pixels.
+Ripples: the state texture is bound by a property block on the renderer of the original water object only, the window vector is global and snapped. Pooled blocks read the black default.
+The window of 96 m always lies inside the central 384 m block, so the central-only binding is intended and unchanged.
