@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TheRavine.Generator;
 using UnityEngine;
 
 public readonly struct SplashEvent
@@ -67,7 +68,7 @@ public class RippleStampSystem : MonoBehaviour
 
     public void RecalculateMetrics(int textureSize)
     {
-        windowSize = Mathf.Max(16f, windowSize);
+        windowSize = Mathf.Clamp(windowSize, 16f, MapGenerator.RippleWindowLimit);
         _waterSizeInv = 1f / windowSize;
         float texelSize = windowSize / textureSize;
         _minRadiusMeters = texelSize * MinRadiusTexels;

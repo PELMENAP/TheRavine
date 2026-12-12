@@ -31,11 +31,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 517 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 504 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 502 |
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -1163,6 +1163,32 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 459 RefreshWorldListAsync
   - 506 Dispose
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
+
+- 23–516 class MapGenerator
+  - 169 SetUp
+  - 239 SetupEndless
+  - 260 CreateBackdrop
+  - 280 BindFirstPlayer
+  - 290 BindPlayer
+  - 305 UnbindPlayer
+  - 314 OnSectorChanged
+  - 329 TryGetViewerPosition
+  - 340 TryGetViewerChunk
+  - 347 ApplyImmediate
+  - 350 ApplyWorldCommands
+  - 366 Update
+  - 397 ExtraUpdate
+  - 399 PlateauSettings
+  - 414 BreakUp
+  - 420 OnDisable
+  - 445 IgniteNearViewer
+  - 462 SpawnRainNearViewer
+  - 465 SpawnThunderstormNearViewer
+  - 468 SpawnDryThunderstormNearViewer
+  - 471 SpawnWeatherNearViewer
+  - 481 OnDestroy
+
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 
 - 10–500 class GrassSystem
@@ -1287,29 +1313,4 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 59 RemoveObject
     - 65 TryAddObject
     - 74 GetRealPosition
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
-
-- 23–501 class MapGenerator
-  - 166 SetUp
-  - 236 SetupEndless
-  - 257 CreateBackdrop
-  - 277 BindFirstPlayer
-  - 287 BindPlayer
-  - 302 UnbindPlayer
-  - 311 OnSectorChanged
-  - 325 TryGetViewerChunk
-  - 332 ApplyImmediate
-  - 335 ApplyWorldCommands
-  - 351 Update
-  - 382 ExtraUpdate
-  - 384 PlateauSettings
-  - 399 BreakUp
-  - 405 OnDisable
-  - 430 IgniteNearViewer
-  - 447 SpawnRainNearViewer
-  - 450 SpawnThunderstormNearViewer
-  - 453 SpawnDryThunderstormNearViewer
-  - 456 SpawnWeatherNearViewer
-  - 466 OnDestroy
 

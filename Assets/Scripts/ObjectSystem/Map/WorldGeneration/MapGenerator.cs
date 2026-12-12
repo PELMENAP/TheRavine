@@ -38,6 +38,9 @@ namespace TheRavine.Generator
         public const int WindowSide = 2 * chunkScale + 1;
         public const float InvTerrainScale = 1f / TerrainScale;
         public const float InvChunkSize = 1f / chunkSize;
+        // The ripple window follows the viewer inside the central water block. The block spans WindowSide chunks around the viewer's
+        // chunk, so the viewer may sit up to half a chunk off its centre: a window wider than this would leave the block.
+        public const float RippleWindowLimit = (WindowSide - 1) * chunkSize;
 
         public const int BuildScale = 1;
         public const int BuildSub = TerrainScale / BuildScale;
@@ -320,6 +323,18 @@ namespace TheRavine.Generator
                         directional.SetSector(sector);
             }
             evictionPending = true;
+        }
+
+        // The point that selects the window and the central water block: the player MapGenerator itself is bound to.
+        public bool TryGetViewerPosition(out Vector3 position)
+        {
+            if (viewer == null)
+            {
+                position = default;
+                return false;
+            }
+            position = viewer.position + viewerOffset;
+            return true;
         }
 
         public bool TryGetViewerChunk(out int x, out int z)

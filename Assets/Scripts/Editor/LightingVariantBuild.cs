@@ -17,6 +17,8 @@ using Debug = UnityEngine.Debug;
 //   D0: static batching and mesh buffer target as found, no SCGI.
 //   D1: static batching off, default mesh buffer target Raw, no SCGI.
 //   D2: D1 plus Surface Cache on a cloned renderer, referenced by cloned URP assets (originals are never edited).
+//   E1: D0 settings, AO and opaque SSR on the renderer at index 0, plus an AO-only control renderer at index 1 that is never selected
+//       and only keeps the SSR-off shader variants (see Apply).
 // Batch mode: -executeMethod LightingVariantBuild.BuildFromCommandLine -stageDVariant D0|D1|D2|E1 -stageDOut <dir> [-stageDAbort]
 [InitializeOnLoad]
 public static class LightingVariantBuild
@@ -166,17 +168,35 @@ public static class LightingVariantBuild
         Copy(state, RendererPath, rendererClone);
         var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererClone);
         GraphicsProfileSetup.EnsureAmbientOcclusion(renderer);
+        RejectExperimentalLighting(renderer);
+        if (variant == Variant.D2)
+            GraphicsProfileSetup.AddFeature<SurfaceCacheBinding>(renderer, "Stage D Surface Cache");
+        UniversalRendererData control = null;
+        if (variant == Variant.E1)
+        {
+            GraphicsProfileSetup.AddFeature<RavineReflections>(renderer, "Stage E Reflections");
+            // URP prefilters per pipeline asset. When every renderer of an asset has the SSR feature and unused variants are
+            // stripped, ShaderBuildPreprocessor selects only the _SCREEN_SPACE_REFLECTION variant (everyRendererHasSSR,
+            // ShaderBuildPreprocessor.cs 738-756 and 1239-1248). Transparent draws run with the keyword off while the mode is
+            // opaques only (DrawObjectsPass.cs 364-366), so the water would find no variant. A second, never selected renderer
+            // without SSR keeps both variants. It is the D0 renderer with AO and sits behind the SSR renderer at index 1.
+            string controlClone = $"{state.folder}/ControlRenderer.asset";
+            Copy(state, RendererPath, controlClone);
+            control = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(controlClone);
+            GraphicsProfileSetup.EnsureAmbientOcclusion(control);
+            RejectExperimentalLighting(control);
+        }
+        InstallPipelines(state, renderer, control);
+    }
+
+    private static void RejectExperimentalLighting(UniversalRendererData renderer)
+    {
         foreach (var existing in renderer.rendererFeatures)
             if (existing is SurfaceCacheGIRendererFeature || existing is ScreenSpaceReflectionRendererFeature)
                 throw new BuildFailedException("The control renderer already contains experimental lighting.");
-        if (variant == Variant.D2)
-            GraphicsProfileSetup.AddFeature<SurfaceCacheBinding>(renderer, "Stage D Surface Cache");
-        if (variant == Variant.E1)
-            GraphicsProfileSetup.AddFeature<RavineReflections>(renderer, "Stage E Reflections");
-        InstallPipelines(state, renderer);
     }
 
-    private static void InstallPipelines(Snapshot state, UniversalRendererData renderer)
+    private static void InstallPipelines(Snapshot state, UniversalRendererData renderer, UniversalRendererData control)
     {
         var clones = new Dictionary<string, RenderPipelineAsset>();
         RenderPipelineAsset Clone(RenderPipelineAsset source)
@@ -193,6 +213,15 @@ public static class LightingVariantBuild
                 if (list == null || list.arraySize != 1 || PathOf(list.GetArrayElementAtIndex(0)) != RendererPath)
                     throw new BuildFailedException($"Unexpected renderer configuration in {path}.");
                 list.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+                if (control != null)
+                {
+                    // Index 0 stays the default renderer, so cameras that select -1 or 0 keep the SSR renderer.
+                    SerializedProperty defaultIndex = asset.FindProperty("m_DefaultRendererIndex");
+                    if (defaultIndex == null || defaultIndex.intValue != 0)
+                        throw new BuildFailedException($"Unexpected default renderer index in {path}.");
+                    list.arraySize = 2;
+                    list.GetArrayElementAtIndex(1).objectReferenceValue = control;
+                }
                 asset.ApplyModifiedPropertiesWithoutUndo();
             }
             clones[path] = clone;
@@ -339,6 +368,9 @@ public static class LightingVariantBuild
         var data = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
         if (data != null)
             foreach (var feature in data.rendererFeatures) renderers.Add(feature == null ? "null" : $"{feature.GetType().Name}:{feature.isActive}");
+        var controlData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>($"{original.folder}/ControlRenderer.asset");
+        if (controlData != null)
+            foreach (var feature in controlData.rendererFeatures) renderers.Add(feature == null ? "control:null" : $"control:{feature.GetType().Name}:{feature.isActive}");
         return JsonUtility.ToJson(new ManifestData
         {
             variant = variant.ToString(),

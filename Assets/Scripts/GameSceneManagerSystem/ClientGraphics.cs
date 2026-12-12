@@ -40,59 +40,63 @@ public sealed class ClientGraphics : IClientGraphics
     public string LightingDetail => probes != null ? probes.Summary : lightingDetail;
 
     // Local, never stored: a restart returns to off. Resolution and surfaces are independent choices.
-    private ReflectionChoice reflections;
-    private ReflectionSurfaces reflectionSurfaces;
+    // The selection owns the requested modes and the applied plan: the volume, the camera binding and the status read the plan only.
+    private readonly ReflectionSelection reflection = new();
+    private float nextReflectionCheck;
+    private Material waterMaterial;
+    private Shader waterShader;
+    private bool waterHasPass;
 
-    public string ReflectionStatus
-    {
-        get
-        {
-            var plan = ReflectionResolver.Resolve(reflections, reflectionSurfaces, ReflectionCaps());
-            switch (plan.Fallback)
-            {
-                case ReflectionFallback.Off: return "SSR off";
-                case ReflectionFallback.NoCamera: return "SSR unavailable: no main camera";
-                case ReflectionFallback.Orthographic: return "SSR unavailable: perspective camera required";
-                case ReflectionFallback.NoRenderer: return "SSR unavailable: E1 renderer required";
-            }
-            string surfaces = plan.Transparent ? "opaque + transparent" : "opaque";
-            string note = plan.Fallback == ReflectionFallback.NoWaterPass ? " (transparent requested: water material has no DepthNormals pass)" : string.Empty;
-            return $"SSR {surfaces} · {reflections} · Linear{note}";
-        }
-    }
+    public string ReflectionStatus => reflection.Describe();
 
     public void SetReflections(ReflectionChoice choice)
     {
-        if (reflections == choice || !Enum.IsDefined(typeof(ReflectionChoice), choice)) return;
-        reflections = choice;
-        if (applied) ApplyLightingChange();
+        if (!Enum.IsDefined(typeof(ReflectionChoice), choice)) return;
+        ApplyReflections(choice, reflection.Surfaces);
     }
 
     public bool SetReflectionSurfaces(ReflectionSurfaces surfaces)
     {
         if (!Enum.IsDefined(typeof(ReflectionSurfaces), surfaces)) return false;
-        if (reflectionSurfaces == surfaces) return true;
-        reflectionSurfaces = surfaces;
-        if (applied && reflections != ReflectionChoice.Off) ApplyLightingChange();
+        ApplyReflections(reflection.Choice, surfaces);
         return true;
     }
 
-    private ReflectionCapabilities ReflectionCaps()
+    // A repeated request re-resolves against the live capabilities: it applies only when the plan really changed.
+    private void ApplyReflections(ReflectionChoice choice, ReflectionSurfaces surfaces)
     {
-        var camera = Camera.main;
-        bool renderer = FindFeature<RavineReflections>(GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset, camera) != null;
-        // Only the water material of the live map is consulted, and only when transparent surfaces were requested.
-        bool waterPass = renderer && reflectionSurfaces == ReflectionSurfaces.Transparent && WaterHasDepthNormals();
-        return new ReflectionCapabilities(camera != null, camera != null && !camera.orthographic, renderer, waterPass);
+        bool changed = reflection.Set(choice, surfaces, ReflectionCaps(surfaces));
+        nextReflectionCheck = Time.unscaledTime + 1f;
+        if (changed && applied) ApplyLightingChange();
     }
 
-    // The pass is named in Water.shader; a material whose shader lacks it reports -1 and keeps the opaque-only mode.
-    private static bool WaterHasDepthNormals()
+    // Eligibility mirrors RavineReflections.AddRenderPasses: the main perspective game camera at the base of its stack.
+    private ReflectionCapabilities ReflectionCaps(ReflectionSurfaces surfaces)
     {
-        if (!ServiceLocator.Services.TryGet(out MapGenerator map) || map.waterTransform == null) return false;
-        if (!map.waterTransform.TryGetComponent(out MeshRenderer water)) return false;
+        var camera = Camera.main;
+        bool game = camera != null && camera.cameraType == CameraType.Game &&
+            (!camera.TryGetComponent(out UniversalAdditionalCameraData data) || data.renderType == CameraRenderType.Base);
+        bool renderer = FindFeature<RavineReflections>(GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset, camera) != null;
+        // The water material of the live map is inspected only while transparent surfaces are requested.
+        var water = renderer && surfaces == ReflectionSurfaces.Transparent ? WaterSourceOfMap() : WaterSource.NoMap;
+        return new ReflectionCapabilities(camera != null, game, camera != null && !camera.orthographic, renderer, water);
+    }
+
+    // The pass is named in Water.shader. The pass lookup is cached per material and shader instance: a registered map,
+    // a replaced material or a replaced shader is noticed by the bounded refresh, not by a lookup every frame.
+    private WaterSource WaterSourceOfMap()
+    {
+        if (!ServiceLocator.Services.TryGet(out MapGenerator map) || map == null) return WaterSource.NoMap;
+        if (map.waterTransform == null || !map.waterTransform.TryGetComponent(out MeshRenderer water)) return WaterSource.NoWater;
         Material material = water.sharedMaterial;
-        return material != null && material.FindPass(RavineReflections.WaterPass) >= 0;
+        if (material == null || material.shader == null) return WaterSource.NoWater;
+        if (material != waterMaterial || material.shader != waterShader)
+        {
+            waterMaterial = material;
+            waterShader = material.shader;
+            waterHasPass = material.FindPass(RavineReflections.WaterPass) >= 0;
+        }
+        return waterHasPass ? WaterSource.Ready : WaterSource.NoPass;
     }
 
     public bool SetLighting(LightingMode mode)
@@ -246,8 +250,9 @@ public sealed class ClientGraphics : IClientGraphics
         bool tone = options.Tone != ToneChoice.Project;
         bool ao = options.Ambient != AmbientChoice.Off && options.Preset != GraphicsPreset.Low;
         bool gi = lighting.Effective == LightingMode.SurfaceCache;
-        var reflection = ReflectionResolver.Resolve(reflections, reflectionSurfaces, ReflectionCaps());
-        bool ssr = reflection.Active;
+        reflection.Refresh(ReflectionCaps(reflection.Surfaces));
+        var plan = reflection.Plan;
+        bool ssr = plan.Active;
         if ((!tone && !ao && !gi && !ssr) || !(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
         {
             if (volume != null) volume.enabled = false;
@@ -303,8 +308,8 @@ public sealed class ClientGraphics : IClientGraphics
         {
             if (!profile.TryGet(out Reflections settings)) settings = profile.Add<Reflections>();
             settings.mode.Override(!ssr ? Reflections.ReflectionMode.Disabled
-                : reflection.Transparent ? Reflections.ReflectionMode.OpaquesAndTransparents : Reflections.ReflectionMode.OpaquesOnly);
-            settings.resolution.Override(reflections == ReflectionChoice.Full ? Reflections.Resolution.Full : Reflections.Resolution.Half);
+                : plan.Transparent ? Reflections.ReflectionMode.OpaquesAndTransparents : Reflections.ReflectionMode.OpaquesOnly);
+            settings.resolution.Override(plan.Resolution == ReflectionChoice.Full ? Reflections.Resolution.Full : Reflections.Resolution.Half);
             settings.marchingMethod.Override(Reflections.MarchingMethod.Linear);
         }
         profile.Reset();
@@ -319,14 +324,24 @@ public sealed class ClientGraphics : IClientGraphics
 
     private void BeforeFrame(ScriptableRenderContext context, List<Camera> cameras)
     {
-        if (requestedLighting == LightingMode.Existing && reflections == ReflectionChoice.Off &&
+        if (requestedLighting == LightingMode.Existing && reflection.Choice == ReflectionChoice.Off &&
             !trace.Running && !resetHistory && (volume == null || !volume.enabled)) return;
         bool changedCamera = lightingCamera != Camera.main;
-        if (reflections != ReflectionChoice.Off && changedCamera && requestedLighting == LightingMode.Existing)
+        bool reflecting = reflection.Choice != ReflectionChoice.Off;
+        // While SSR is requested the plan is re-resolved about once a second and on every camera change: the map and its
+        // water material register late, can disappear, and the camera can switch projection or stack role in place.
+        bool rebuild = false;
+        if (reflecting && (changedCamera || Time.unscaledTime >= nextReflectionCheck))
+        {
+            nextReflectionCheck = Time.unscaledTime + 1f;
+            rebuild = reflection.Refresh(ReflectionCaps(reflection.Surfaces));
+        }
+        if (reflecting && changedCamera && requestedLighting == LightingMode.Existing)
         {
             lightingCamera = Camera.main;
-            ApplyLightingChange();
+            rebuild = true;
         }
+        if (rebuild) ApplyLightingChange();
         if (requestedLighting != LightingMode.Existing)
         {
             if (surfaceCache != null && surfaceCache.Rejected) overrideRejected = true;
@@ -334,7 +349,7 @@ public sealed class ClientGraphics : IClientGraphics
                 (overrideRejected && lighting.Effective == LightingMode.SurfaceCache))
             {
                 nextLightingCheck = Time.unscaledTime + 1f;
-                if (RefreshLighting() || (changedCamera && reflections != ReflectionChoice.Off)) ApplyLightingChange();
+                if (RefreshLighting() || (changedCamera && reflecting)) ApplyLightingChange();
             }
             if (lighting.Effective == LightingMode.Probes) probes?.Tick(Camera.main);
         }
@@ -375,7 +390,7 @@ public sealed class ClientGraphics : IClientGraphics
             if (options.Tone != ToneChoice.Project) cameraData.renderPostProcessing = true;
             if (options.Ambient != AmbientChoice.Off && options.Preset != GraphicsPreset.Low)
                 RavineAmbientOcclusion.Target = camera;
-            if (reflections != ReflectionChoice.Off && profile.Has<Reflections>()) RavineReflections.Target = camera;
+            if (reflection.Plan.Active && profile.Has<Reflections>()) RavineReflections.Target = camera;
             volume.weight = 1f;
             if (!cameraData.requiresVolumeFrameworkUpdate) camera.UpdateVolumeStack();
         }
@@ -422,8 +437,10 @@ public sealed class ClientGraphics : IClientGraphics
         if (surfaceCache != null) surfaceCache.Select(null);
         surfaceCache = null;
         lightingCamera = null;
-        reflections = ReflectionChoice.Off;
-        reflectionSurfaces = ReflectionSurfaces.Opaque;
+        reflection.Reset();
+        waterMaterial = null;
+        waterShader = null;
+        waterHasPass = false;
         requestedLighting = LightingMode.Existing;
         lighting = default;
         if (volume != null)

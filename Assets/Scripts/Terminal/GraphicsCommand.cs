@@ -11,6 +11,8 @@ namespace TheRavine.Base
         public string ShortName => "~gfx";
         public string Description => "Графика: scale native|quality|balanced|performance, tone project|neutral|aces|agx, ao off|ssao|low|medium|high, ssr off|half|full, ssr surfaces opaque|transparent, gi off|scgi|probes (эксперимент, не сохраняется), gi trace on|off. Сброс: preset для параметра, ~gfx reset для всех";
         private double nextChange;
+        // SSR resolution and surfaces are independent controls with independent limits: one never blocks the other.
+        private double nextResolution, nextSurfaces;
 
         public UniTask ExecuteAsync(string[] args, CommandContext context)
         {
@@ -25,14 +27,12 @@ namespace TheRavine.Base
                         context.Display(Description);
                         return UniTask.CompletedTask;
                     }
-                    if (Time.unscaledTimeAsDouble < nextChange) return UniTask.CompletedTask;
-                    nextChange = Time.unscaledTimeAsDouble + 0.5;
+                    if (!Allow(ref nextSurfaces, context)) return UniTask.CompletedTask;
                     controller.Graphics.SetReflectionSurfaces(surfaces);
                 }
                 else if (args.Length == 3 && args[2] is "off" or "half" or "full")
                 {
-                    if (Time.unscaledTimeAsDouble < nextChange) return UniTask.CompletedTask;
-                    nextChange = Time.unscaledTimeAsDouble + 0.5;
+                    if (!Allow(ref nextResolution, context)) return UniTask.CompletedTask;
                     controller.Graphics.SetReflections(args[2] switch
                     {
                         "half" => ReflectionChoice.Half,
@@ -93,6 +93,19 @@ namespace TheRavine.Base
                 context.Display(controller.Graphics.ReflectionStatus);
             }
             return UniTask.CompletedTask;
+        }
+
+        // A limited command says so instead of being dropped, and leaves the state untouched.
+        private static bool Allow(ref double next, CommandContext context)
+        {
+            double now = Time.unscaledTimeAsDouble;
+            if (now < next)
+            {
+                context.Display($"Слишком часто, повторите через {next - now:F1} с");
+                return false;
+            }
+            next = now + 0.5;
+            return true;
         }
 
         private static void DisplayLighting(GlobalSettingsController controller, CommandContext context)
