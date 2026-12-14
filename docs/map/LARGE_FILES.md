@@ -23,7 +23,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 637 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 598 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 581 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 593 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 556 |
@@ -855,53 +855,54 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 
-- 23–580 class ChunkData
+- 23–592 class ChunkData
   - 51 SetFoodTable
   - 53 IsFoodPrefab
-  - 81 ChunkData
-  - 98 CompactionAt
-  - 100 AddCompaction
-  - 111 RelaxCompaction
-  - 130 RestoreCompaction
-  - 146 TryAddObject
-  - 150 TryAddObject
-  - 153 TryAddObject
-  - 156 TryAddObject
-  - 198 SpanMask
-  - 201 UpperKey
-  - 204 CanAdd
-  - 207 Validate
-  - 232 UpperLevelsFree
-  - 240 RegisterUpper
-  - 256 UnregisterUpper
-  - 272 RemapUpper
-  - 283 AddVolume
-  - 307 SetLevelBit
-  - 309 ClearVolume
-  - 319 TryGetBuilding
-  - 325 HasRoofAt
-  - 327 HasLevelAt
-  - 334 TryGetObject
-  - 348 TryGetObject
-  - 363 TerrainCellOccupied
-  - 371 TryGetTerrainCellObject
-  - 374 TryGetTerrainCellObject
-  - 387 RemoveTerrainCellObject
-  - 390 RemoveObject
-  - 392 RemoveObject
-  - 458 ClearDirty
-  - 460 ClearObjects
-  - 483 SetHeight
-  - 496 RestoreHeight
-  - 507 LevelsAt
-  - 509 MarkPersisted
-  - 510 MarkPersistedAt
-  - 512 CommitRestore
-  - 519 ResetForReuse
-  - 544 CommitErosion
-  - 551 InvalidateWater
-  - 559 CommitGeneration
-  - 564 Dispose
+  - 92 ChunkData
+  - 109 CompactionAt
+  - 111 AddCompaction
+  - 122 RelaxCompaction
+  - 141 RestoreCompaction
+  - 157 TryAddObject
+  - 161 TryAddObject
+  - 164 TryAddObject
+  - 167 TryAddObject
+  - 209 SpanMask
+  - 212 UpperKey
+  - 215 CanAdd
+  - 218 Validate
+  - 243 UpperLevelsFree
+  - 251 RegisterUpper
+  - 267 UnregisterUpper
+  - 283 RemapUpper
+  - 294 AddVolume
+  - 318 SetLevelBit
+  - 320 ClearVolume
+  - 330 TryGetBuilding
+  - 336 HasRoofAt
+  - 338 HasLevelAt
+  - 345 TryGetObject
+  - 359 TryGetObject
+  - 374 TerrainCellOccupied
+  - 382 TryGetTerrainCellObject
+  - 385 TryGetTerrainCellObject
+  - 398 RemoveTerrainCellObject
+  - 401 RemoveObject
+  - 403 RemoveObject
+  - 469 ClearDirty
+  - 471 ClearObjects
+  - 494 SetHeight
+  - 507 RestoreHeight
+  - 518 LevelsAt
+  - 520 MarkPersisted
+  - 521 MarkPersistedAt
+  - 522 MarkEcologyPersistedAt
+  - 524 CommitRestore
+  - 531 ResetForReuse
+  - 556 CommitErosion
+  - 563 InvalidateWater
+  - 571 CommitGeneration
+  - 576 Dispose
 
 ## `Assets/Scripts/SFX/Audio/AudioService.cs`
 

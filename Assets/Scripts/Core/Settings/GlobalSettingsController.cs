@@ -14,8 +14,14 @@ namespace TheRavine.Base
         private readonly CompositeDisposable _disposables = new();
         private readonly CancellationTokenSource _lifetime = new();
         private readonly IClientGraphics _graphics;
-        private readonly SemaphoreSlim _saveGate = new(1, 1);
         private int _saveRevision;
+
+        // Shared by every controller of the process: the replacement created when the scene services are rebuilt must see the
+        // writes of the one it replaces, and an old write must not land after a newer selection.
+        private static SettingsWriteSequencer s_writes = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetWrites() => s_writes = new SettingsWriteSequencer();
         private bool _disposed;
         private bool _edited;
 
@@ -62,6 +68,9 @@ namespace TheRavine.Base
         {
             try
             {
+                // A write of the previous controller may still be encrypting or queued: read only after it has been stored.
+                await s_writes.WhenIdleAsync(ct);
+                ct.ThrowIfCancellationRequested();
                 bool exists = await _repository.ExistsAsync(ct);
                 ct.ThrowIfCancellationRequested();
                 if (exists)
@@ -113,25 +122,27 @@ namespace TheRavine.Base
 
         public async UniTask<bool> SaveAsync()
         {
-            // Encryption runs on worker threads. Keep an older write from replacing the last selection.
+            // Encryption runs on worker threads. The ticket is taken here, in acceptance order, before the first await, so an
+            // older write of this or of a previous controller cannot replace the last selection.
             var snapshot = _settings.Value;
             int revision = ++_saveRevision;
-            await _saveGate.WaitAsync();
+            var writes = s_writes;
+            long ticket = writes.Accept();
             try
             {
-                if (revision != _saveRevision) return false;
-                await _repository.SaveAsync(snapshot);
-                _logger.LogInfo("[GlobalSettings] Настройки сохранены");
-                return true;
+                bool stored = await writes.WriteAsync(ticket, async () =>
+                {
+                    if (revision != _saveRevision) return false;
+                    await _repository.SaveAsync(snapshot);
+                    _logger.LogInfo("[GlobalSettings] Настройки сохранены");
+                    return true;
+                });
+                return stored;
             }
             catch (Exception ex)
             {
                 _logger.LogError($"[GlobalSettings] Ошибка сохранения: {ex.Message}");
                 return false;
-            }
-            finally
-            {
-                _saveGate.Release();
             }
         }
 

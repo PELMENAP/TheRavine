@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Unity.Netcode;
 using System;
 using TheRavine.Base;
@@ -51,9 +52,27 @@ public class NetworkConnectionManager : INetworkConnectionManager
         return await StartNetworkModeAsync(() => NetworkManager.Singleton.StartHost());
     }
 
+    // A dedicated server has no player to choose a world and refuses every remote client without one (ApproveConnection), so the
+    // world must already be loaded from the menu. The check runs before anything changes: no scene switch, no transport start.
+    public static bool TryRequireLoadedWorld(out string error)
+    {
+        if (ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.HasLoadedWorld)
+        {
+            error = null;
+            return true;
+        }
+        error = "Dedicated server needs a loaded world: select or create a world in the menu first. Nothing was started.";
+        return false;
+    }
+
     public async UniTask<bool> StartServerAsync()
     {
         if (pendingStart != null) return false;
+        if (!TryRequireLoadedWorld(out string error))
+        {
+            Debug.LogError(error);
+            return false;
+        }
         WorldAuthority.SetReplicaSession(false);
         return await StartNetworkModeAsync(() => NetworkManager.Singleton.StartServer());
     }
@@ -260,6 +279,7 @@ public class NetworkConnectionManager : INetworkConnectionManager
         if (ReferenceEquals(activeClientAttempt, this)) activeClientAttempt = null;
         CancelPendingAdmission();
         if (NetworkManager.Singleton != null) NetworkManager.Singleton.Shutdown();
+        ReleaseReplicaOutsideGame();
     }
 
     private async UniTask<bool> StartNetworkModeAsync(Func<bool> startAction)
@@ -283,6 +303,14 @@ public class NetworkConnectionManager : INetworkConnectionManager
         {
             pendingStart = null;
             pendingResult = null;
+            ReleaseReplicaOutsideGame();
         }
+    }
+
+    // A replica session belongs to the game scene and ends with its teardown. A start or a disconnect that never reached
+    // the game scene leaves the menu, where the next session, possibly offline, must start as an authority.
+    private void ReleaseReplicaOutsideGame()
+    {
+        if (SceneManager.GetActiveScene().buildIndex != targetSceneIndex) WorldAuthority.SetReplicaSession(false);
     }
 }

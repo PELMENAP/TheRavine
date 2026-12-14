@@ -52,7 +52,7 @@ public class RippleEffect : MonoBehaviour
         _renderer = GetComponent<Renderer>();
         _mpb = new MaterialPropertyBlock();
 
-        if (simCompute == null)
+        if (simCompute == null || !RippleStampSystem.GpuAvailable)
         {
             enabled = false;
             return;
@@ -66,7 +66,7 @@ public class RippleEffect : MonoBehaviour
 
     private void OnEnable()
     {
-        if (simCompute == null)
+        if (simCompute == null || !RippleStampSystem.GpuAvailable)
         {
             enabled = false;
             return;

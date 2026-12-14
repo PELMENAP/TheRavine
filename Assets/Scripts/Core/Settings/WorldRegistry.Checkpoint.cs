@@ -26,7 +26,7 @@ namespace TheRavine.Base
         public async UniTask<bool> SaveCurrentWorldAsync(CancellationToken cancellationToken = default)
         {
             await UniTask.SwitchToMainThread();
-            if (disposed || !HasLoadedWorld) return false;
+            if (disposed || !HasLoadedWorld || WorldAuthority.IsRemoteClient) return false;
             var owner = currentState;
             var provider = populationProvider;
             string world = currentWorldId.Value;
@@ -77,7 +77,7 @@ namespace TheRavine.Base
                 checkpointGate.Release();
             }
 
-            bool OwnsCheckpoint() => !disposed && !cancellationToken.IsCancellationRequested &&
+            bool OwnsCheckpoint() => !disposed && !cancellationToken.IsCancellationRequested && !WorldAuthority.IsRemoteClient &&
                 ReferenceEquals(currentState, owner) && currentWorldId.Value == world && populationProvider == provider;
         }
     }
