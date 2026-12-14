@@ -19,6 +19,26 @@ namespace TheRavine.Base
 
         public int Pending => _pending;
 
+        // The newest ticket whose value is stored.
+        public long StoredTicket
+        {
+            get { lock (_lock) return _stored; }
+        }
+
+        // Orders an edit without queueing a write: the write of an edit that is saved later (a slider released after a
+        // debounce) keeps the place the edit was accepted in, and an edit that is never saved holds nobody up.
+        public long Stamp()
+        {
+            lock (_lock) return ++_next;
+        }
+
+        // Queues the write of a stamped edit.
+        public Task<bool> WriteStampedAsync(long ticket, Func<Task<bool>> write)
+        {
+            lock (_lock) _pending++;
+            return WriteAsync(ticket, write);
+        }
+
         // Main thread, at the moment the edit is accepted.
         public long Accept()
         {

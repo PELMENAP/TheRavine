@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Netcode;
 
 namespace TheRavine.Base
@@ -55,16 +56,34 @@ namespace TheRavine.Base
 
         public static bool IsAuthority => Role != WorldRole.Replica;
 
+        // Peers other than the local host: a host counts itself among the connected ids, a dedicated server does not, so the
+        // peer is told apart by identity and not by the size of the list.
+        public static int CountRemotePeers(IReadOnlyList<ulong> connected, ulong serverClientId)
+        {
+            int remote = 0;
+            for (int i = 0; i < connected.Count; i++)
+                if (connected[i] != serverClientId) remote++;
+            return remote;
+        }
+
+        // A replica is always inside a shared session; a server side counts the clients that are not its own host.
+        public static bool HasPeers(bool listening, bool isServer, int remoteClients) =>
+            listening && (!isServer || remoteClients > 0);
+
         public static bool HasRemotePeers
         {
             get
             {
                 NetworkManager network = NetworkManager.Singleton;
-                if (network == null || !network.IsListening)
-                    return false;
-
-                return !network.IsServer || network.ConnectedClientsIds.Count > 1;
+                if (network == null || !network.IsListening) return false;
+                return HasPeers(true, network.IsServer, network.IsServer ? CountRemotePeers(network.ConnectedClientsIds, NetworkManager.ServerClientId) : 0);
             }
         }
+
+        // Commands that act on the world as its only owner: an authority with nobody else in the session. A replica whose
+        // transport dropped has no peers either, and is still not an owner.
+        public static bool Solo(WorldRole role, bool hasPeers) => role != WorldRole.Replica && !hasPeers;
+
+        public static bool IsSoloAuthority => Solo(Role, HasRemotePeers);
     }
 }

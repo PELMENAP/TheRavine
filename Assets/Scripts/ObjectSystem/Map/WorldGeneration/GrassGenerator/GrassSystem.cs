@@ -140,6 +140,7 @@ public partial class GrassSystem : MonoBehaviour
             isShadows = true;
         }
 
+        if (!GraphicsDeviceAvailability.CanCompute) isGrass = false;
         if(!isGrass) return;
         InitializeSystem();
     }

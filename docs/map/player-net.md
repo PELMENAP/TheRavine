@@ -31,9 +31,9 @@ Connections use protocol version 7; the world snapshot carries build-cell object
 | `PCController` | `Assets/Scripts/EntitySystem/Entities/Player/PCController.cs` | Mouse and keyboard `IController` |
 | `JoistickController` | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack/JoistickController.cs` | Touch `IController` |
 | `CameraInputController` | `Assets/Scripts/EntitySystem/CameraInputController.cs` | Camera zoom and 90В° turns |
-| `NetworkConnectionManager` | `Assets/Scripts/GameSceneManagerSystem/NetworkConnectionManager.cs` | Starts host / server / client; server needs a loaded world; a replica ends with the game scene |
-| `NetworkTransportConfig` | `Assets/Scripts/GameSceneManagerSystem/NetworkTransportConfig.cs` | Transport settings |
-| `NetworkUIController` | `Assets/Scripts/GameSceneManagerSystem/NetworkUIController.cs` | Mode and address UI |
+| `NetworkConnectionManager` | `Assets/Scripts/GameSceneManagerSystem/NetworkConnectionManager.cs` | Host / server / client as one `LaunchAttempt`; server needs a loaded world |
+| `LaunchGate` | `Assets/Scripts/Core/LaunchAttempt.cs` | The one launch in flight; `Cancelled` is per attempt: a cancelled attempt starts no client and no host fallback |
+| `NetworkUIController` | `Assets/Scripts/GameSceneManagerSystem/NetworkUIController.cs` | Mode and address UI over `NetworkTransportConfig`; `-ravineServer <world>` (`DedicatedLaunchArgs`) |
 | `WorldEdits` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | `TryPlace`, `TryPickUp`; `CanPlace` is the read-only probe that `PlacementOutline` (Player folder) draws |
 
 `PlayerController.cs` is over 500 lines: take the member's line from `docs/map/LARGE_FILES.md`.
@@ -140,10 +140,10 @@ Connections use protocol version 7; the world snapshot carries build-cell object
 - Requests use the transport owner; a profile UUID is accepted only with its token and is bound to that connection.
 - Profile challenges are bounded, expire and can be consumed only once; admission has serialized capacity, timeout and request budget.
 - A saved world UUID selects local credentials across renames; legacy name-keyed credentials are copied after successful authentication.
-- Every RPC has a server budget and its row in `docs/SECURITY.md` section 14.
-- The player gets no special path: the same rules as any creature (`PHILOSOPHY.md`).
-- Player input and physics may use Unity time where the file already does; agent logic may not.
-- `DayCycle` and currency network variables are written by the server only.
+- Every RPC has a server budget and its row in `docs/SECURITY.md` section 14. The player gets no special path (`PHILOSOPHY.md`).
+- Dedicated server: load the world first, from the menu (Edit) or `-ravineServer <world>`; no world is chosen or created, otherwise nothing starts.
+- Without a graphics device (`GraphicsDeviceAvailability`) no fader camera, `FarObjectRenderer`, grass or ripple buffer exists; chunks, collision, soil and splashes stay.
+- Player input and physics may use Unity time where the file already does; agent logic may not. `DayCycle` and currency variables are written by the server only.
 
 ## Hot paths
 

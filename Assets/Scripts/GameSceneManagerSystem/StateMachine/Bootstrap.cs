@@ -56,7 +56,7 @@ namespace TheRavine.Base
 
         private void ContinueStartFirstPlayer()
         {
-            AddCameraToStack(FaderOnTransit.Instance.GetFaderCamera());
+            AddFaderCameraToStack();
 
             gameStateMachine.StartGame();
         }
@@ -68,6 +68,12 @@ namespace TheRavine.Base
                 (network.IsClient && player.GetEntityComponent<MainComponent>()?.GetClientID() != network.LocalClientId)) return;
             _gameStarted = true;
             ContinueStartFirstPlayer();
+        }
+
+        // The fader is a screen overlay: without a graphics device (dedicated server) it is neither created nor needed to start.
+        private void AddFaderCameraToStack()
+        {
+            if (GraphicsDeviceAvailability.HasDevice) AddCameraToStack(FaderOnTransit.Instance.GetFaderCamera());
         }
 
         public void AddCameraToStack(Camera _cameraToAdd)
@@ -91,6 +97,17 @@ namespace TheRavine.Base
             SaveAndLeaveAsync().Forget();
         }
 
+        // The launch that loaded this scene was cancelled or its network did not start: nothing ran, so nothing is saved.
+        public void AbandonLaunch()
+        {
+            if (_transitStarted) return;
+            _transitStarted = true;
+            sceneLoader ??= new SceneLoader();
+            if (toMenuPauseButton != null) toMenuPauseButton.interactable = false;
+            AddFaderCameraToStack();
+            sceneLoader.LoadScene(0, () => ReleaseServices(restoreGlobalServices: true)).Forget();
+        }
+
         private async UniTask SaveAndLeaveAsync()
         {
             var entities = FindAnyObjectByType<EntityManager>();
@@ -104,7 +121,7 @@ namespace TheRavine.Base
                 toMenuPauseButton.interactable = true;
                 return;
             }
-            AddCameraToStack(FaderOnTransit.Instance.GetFaderCamera());
+            AddFaderCameraToStack();
             sceneLoader.LoadScene(0, () => ReleaseServices(restoreGlobalServices: true)).Forget();
         }
 

@@ -36,6 +36,55 @@ public class WorldAuthorityTests
         Assert.IsFalse(WorldAuthority.UsesFirstPlayerAsViewer);
     }
 
+    // Peers are told apart by identity: a host lists itself (id 0) among the connected clients, a dedicated server does not.
+    [Test]
+    public void AHostAloneHasNoRemotePeers()
+    {
+        int remote = WorldAuthority.CountRemotePeers(new ulong[] { 0 }, 0);
+        Assert.AreEqual(0, remote);
+        Assert.IsFalse(WorldAuthority.HasPeers(true, true, remote));
+    }
+
+    [Test]
+    public void AHostWithOnePeerHasARemotePeer()
+    {
+        int remote = WorldAuthority.CountRemotePeers(new ulong[] { 0, 3 }, 0);
+        Assert.AreEqual(1, remote);
+        Assert.IsTrue(WorldAuthority.HasPeers(true, true, remote));
+    }
+
+    [Test]
+    public void ADedicatedServerWithExactlyOneClientHasARemotePeer()
+    {
+        int remote = WorldAuthority.CountRemotePeers(new ulong[] { 7 }, 0);
+        Assert.AreEqual(1, remote);
+        Assert.IsTrue(WorldAuthority.HasPeers(true, true, remote));
+    }
+
+    [Test]
+    public void ADedicatedServerWithoutClientsHasNoRemotePeers()
+    {
+        int remote = WorldAuthority.CountRemotePeers(new ulong[0], 0);
+        Assert.IsFalse(WorldAuthority.HasPeers(true, true, remote));
+    }
+
+    [Test]
+    public void AListeningClientIsAlwaysInASharedSessionAndAStoppedTransportHasNoPeers()
+    {
+        Assert.IsTrue(WorldAuthority.HasPeers(true, false, 0));
+        Assert.IsFalse(WorldAuthority.HasPeers(false, true, 4));
+    }
+
+    [TestCase(WorldRole.Offline, false, true)]
+    [TestCase(WorldRole.Host, false, true)]
+    [TestCase(WorldRole.Host, true, false)]
+    [TestCase(WorldRole.Server, true, false)]
+    [TestCase(WorldRole.Server, false, true)]
+    [TestCase(WorldRole.Replica, true, false)]
+    [TestCase(WorldRole.Replica, false, false)]
+    public void SoloCommandsNeedAnAuthorityWithNobodyElse(WorldRole role, bool peers, bool expected) =>
+        Assert.AreEqual(expected, WorldAuthority.Solo(role, peers));
+
     [Test]
     public void LeavingTheReplicaSessionRestoresOfflineAuthority()
     {

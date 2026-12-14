@@ -32,7 +32,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 517 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 504 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
@@ -1192,25 +1192,25 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 
-- 10–500 class GrassSystem
+- 10–501 class GrassSystem
   - 126 Start
-  - 147 Update
-  - 175 InitializeSystem
-  - 261 MeshForRing
-  - 264 UpdateGrassPlacement
-  - 279 PlaceGrass
-  - 302 UploadHeights
-  - 317 WindowBounds
-  - 328 PlaceBlock
-  - 344 DispatchPlace
-  - 371 ResolveCamera
-  - 377 PublishView
-  - 386 ViewChanged
-  - 398 DispatchNear
-  - 453 RenderGrass
-  - 473 OnDisable
-- 502–515 class GrassCullMath
-  - 504 CellRect
+  - 148 Update
+  - 176 InitializeSystem
+  - 262 MeshForRing
+  - 265 UpdateGrassPlacement
+  - 280 PlaceGrass
+  - 303 UploadHeights
+  - 318 WindowBounds
+  - 329 PlaceBlock
+  - 345 DispatchPlace
+  - 372 ResolveCamera
+  - 378 PublishView
+  - 387 ViewChanged
+  - 399 DispatchNear
+  - 454 RenderGrass
+  - 474 OnDisable
+- 503–516 class GrassCullMath
+  - 505 CellRect
 
 ## `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs`
 

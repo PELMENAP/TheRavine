@@ -21,8 +21,10 @@ public static class GrassSoilBuffer
     public static int CellUploads { get; private set; }
     public static int GridUploads { get; private set; }
 
+    // No graphics device (dedicated server): nothing is allocated or published; SoilShaderFeed keeps its CPU state.
     public static void EnsureBound()
     {
+        if (!TheRavine.Base.GraphicsDeviceAvailability.HasDevice) return;
         if (buffer != null && buffer.IsValid() && grid != null && grid.IsValid()) return;
 
         buffer?.Release();
@@ -44,6 +46,7 @@ public static class GrassSoilBuffer
     public static void Publish(NativeArray<float4> cells, NativeArray<float2> humusCompaction, Vector4 origin, bool cellsDirty, bool gridDirty)
     {
         EnsureBound();
+        if (buffer == null) return;
         if (cellsDirty) { buffer.SetData(cells); CellUploads++; }
         if (gridDirty) { grid.SetData(humusCompaction); GridUploads++; }
         Shader.SetGlobalBuffer(BufferId, buffer);

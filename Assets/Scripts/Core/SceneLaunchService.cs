@@ -38,7 +38,7 @@ public sealed class SceneLaunchService
 
     public async UniTask LaunchScene(int index)
     {
-        if (isBusy.Value) return;
+        if (isBusy.Value || TheRavine.Base.LaunchGate.Busy) return;
 
         isBusy.Value = true;
         AddCameraToStack(faderCamera);

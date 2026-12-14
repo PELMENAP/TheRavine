@@ -18,7 +18,7 @@ namespace TheRavine.Base
 
         public bool Validate(CommandContext context)
         {
-            if (WorldAuthority.IsAuthority && !WorldAuthority.HasRemotePeers) return true;
+            if (WorldAuthority.IsSoloAuthority) return true;
 
             context.Display(CodexErrorText.Message(CodexError.NotAuthority));
             return false;

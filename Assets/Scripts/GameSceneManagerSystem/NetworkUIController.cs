@@ -7,6 +7,7 @@ using System.Collections.Generic;
 
 using TMPro;
 using Cysharp.Threading.Tasks;
+using TheRavine.Base;
 public class NetworkUIController : MonoBehaviour
 {
     [Header("Network Buttons")]
@@ -30,7 +31,9 @@ public class NetworkUIController : MonoBehaviour
     private INetworkConnectionManager connectionManager;
     private INetworkTransportConfig transportConfig;
     private SceneLoader sceneLoader;
+    private bool cancelRequested;
 
+    private const double WorldListWaitSeconds = 15d;
     private readonly List<Action> eventUnsubscribers = new();
 
     private void Awake()
@@ -43,6 +46,53 @@ public class NetworkUIController : MonoBehaviour
     {
         InitializeIPConfiguration();
         SubscribeToNetworkEvents();
+        StartDedicatedFromCommandLine().Forget();
+    }
+
+    // "-ravineServer <world>": the world is named explicitly, loaded from the registry and only then is the server started. A
+    // missing world or a failed load stops here with the reason; no other world is loaded or created in its place.
+    private async UniTaskVoid StartDedicatedFromCommandLine()
+    {
+        DedicatedLaunchRequest request = DedicatedLaunchArgs.Read(Environment.GetCommandLineArgs(), out string world, out string error);
+        if (request == DedicatedLaunchRequest.None) return;
+        if (request == DedicatedLaunchRequest.Invalid)
+        {
+            Debug.LogError(error);
+            return;
+        }
+        var token = this.GetCancellationTokenOnDestroy();
+        try
+        {
+            double deadline = Time.unscaledTimeAsDouble + WorldListWaitSeconds;
+            WorldRegistry registry = null;
+            while (Time.unscaledTimeAsDouble < deadline &&
+                   !(ServiceLocator.Services.TryGet(out registry) && registry.AvailableWorlds.Contains(world)))
+                await UniTask.Yield(PlayerLoopTiming.Update, token);
+            if (registry == null || !registry.AvailableWorlds.Contains(world))
+            {
+                Debug.LogError($"Dedicated server: world '{world}' does not exist. Nothing was started.");
+                return;
+            }
+            if (!await registry.LoadWorldAsync(world) || registry.CurrentWorldId.CurrentValue != world)
+            {
+                Debug.LogError($"Dedicated server: world '{world}' did not load ({registry.LastLoadError ?? "see the log"}). Nothing was started.");
+                return;
+            }
+            if (this == null) return;
+            cancelRequested = false;
+            SetButtonsInteractable(false);
+            bool started = await connectionManager.StartServerAsync();
+            if (!started)
+            {
+                if (this != null) SetButtonsInteractable(true);
+                Debug.LogError($"Dedicated server: world '{world}' is loaded but the server did not start");
+                return;
+            }
+            if (ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave)) autosave.Start();
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private void InitializeDependencies()
@@ -57,7 +107,7 @@ public class NetworkUIController : MonoBehaviour
         hostButton?.onClick.AddListener(() => StartNetworkModeAsync(connectionManager.StartHostAsync).Forget());
         serverButton.onClick.AddListener(() => StartNetworkModeAsync(connectionManager.StartServerAsync).Forget());
         clientButton.onClick.AddListener(() => StartNetworkModeAsync(connectionManager.StartClientAsync).Forget());
-        disconnectButton?.onClick.AddListener(connectionManager.Disconnect);
+        disconnectButton?.onClick.AddListener(OnDisconnectClicked);
         
         SetButtonsInteractable(true);
 
@@ -85,17 +135,26 @@ public class NetworkUIController : MonoBehaviour
         }
     }
 
-    private async UniTaskVoid StartNetworkModeAsync(Func<UniTask<bool>> startAction)
+    private async UniTask StartNetworkModeAsync(Func<UniTask<bool>> startAction)
     {
+        cancelRequested = false;
         SetButtonsInteractable(false);
 
         bool success = await startAction.Invoke();
-        
+        if (this == null) return;
+
         if (!success)
         {
-            Debug.LogError("Failed to start network mode");
+            if (cancelRequested) Debug.Log("Network start cancelled");
+            else Debug.LogError("Failed to start network mode");
             SetButtonsInteractable(true);
         }
+    }
+
+    private void OnDisconnectClicked()
+    {
+        cancelRequested = true;
+        connectionManager.Disconnect();
     }
 
     private void OnIPInputChanged(string newIP)

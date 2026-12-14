@@ -31,13 +31,13 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
   `~spawn` calls `ColonyPopulation.SpawnEntity` near the local player with default genes.
   Argument parsing is `DebugCommandArgs` (`Assets/Scripts/Core/Utilities/DebugCommandArgs.cs`, pure, tested).
 - `~tp i x y` takes the two map axes (world x and z) and relocates the body through `PlayerEntity.Teleport`; only the host can do it.
-- `DebugCommandGate.TryEnter` requires `Debug.isDebugBuild` and refuses while `WorldAuthority.HasRemotePeers`.
+- `DebugCommandGate.TryEnter` requires `Debug.isDebugBuild` and refuses unless `WorldAuthority.IsSoloAuthority` (an authority with no remote peer).
 - `RotateCommand`: `Assets/Scripts/Terminal/GeneratorCommands.cs`.
 - `SkillGraphCommand` (`~skills`, `~sk`): `Assets/Scripts/Terminal/SkillGraphCommand.cs`; toggles `SkillGraphPanel` for the local player; a normal command, not a debug one.
   Key `I` and a button do the same, see `docs/map/inventory-ui.md`.
 - `CodexCommand` (`~codex`, `~cx`): `Assets/Scripts/Terminal/CodexCommand.cs`;
   `list`, `explain`, `propose`, `vote`;
-  a normal command refused while `WorldAuthority.HasRemotePeers`;
+  a normal command refused unless `WorldAuthority.IsSoloAuthority`;
   author is the local player's `CodexAuthor`, see `docs/map/codex.md`.
 - Script commands: `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` (eight classes), `Assets/Scripts/Terminal/Rive/InteractorCommands.cs`.
 - Script files: `ScriptFileManager`; editor UI: `ScriptEditorPresenter`, `RiveInputUI`.

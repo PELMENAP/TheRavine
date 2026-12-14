@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+using TheRavine.Base;
+
+// The menu launch as an ordered sequence of callbacks: the button, the fade, the scene activation, the game scene asking for
+// the network, the end of the attempt. Cancellation belongs to the attempt that was cancelled.
+public class LaunchAttemptTests
+{
+    private int _starts;
+
+    [SetUp]
+    public void SetUp()
+    {
+        LaunchGate.Reset();
+        WorldAuthority.SetReplicaSession(false);
+        _starts = 0;
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        LaunchGate.Reset();
+        WorldAuthority.SetReplicaSession(false);
+    }
+
+    private bool Start()
+    {
+        _starts++;
+        return true;
+    }
+
+    private LaunchAttempt Begin(LaunchKind kind)
+    {
+        Assert.IsTrue(LaunchGate.TryBegin(kind, Start, out LaunchAttempt attempt));
+        return attempt;
+    }
+
+    [Test]
+    public void ACancelledAttemptNeverStartsTheClientWhenTheSceneComesUp()
+    {
+        LaunchAttempt attempt = Begin(LaunchKind.Client);
+        Assert.IsTrue(WorldAuthority.IsRemoteClient);
+
+        LaunchGate.CancelCurrent();
+        LaunchStep step = LaunchGate.Resolve(networkExists: true, listening: false);
+
+        Assert.AreEqual(LaunchStep.Nothing, step);
+        Assert.IsFalse(attempt.TryStart());
+        Assert.AreEqual(0, _starts);
+        Assert.IsFalse(attempt.Result.HasValue);
+    }
+
+    [Test]
+    public void ACancelledAttemptDoesNotFallBackToTheLocalHostWhileTheListenerIsStopped()
+    {
+        Begin(LaunchKind.Client);
+        LaunchGate.CancelCurrent();
+
+        Assert.AreEqual(LaunchStep.Nothing, LaunchGate.Resolve(true, false));
+        Assert.AreEqual(LaunchStep.Nothing, LaunchGate.Resolve(false, false));
+    }
+
+    [Test]
+    public void OnlyTheOwnerOfTheSlotFreesIt()
+    {
+        LaunchAttempt first = Begin(LaunchKind.Client);
+        LaunchGate.CancelCurrent();
+        Assert.IsFalse(LaunchGate.TryBegin(LaunchKind.Host, Start, out _));
+
+        Assert.IsTrue(LaunchGate.End(first, inGameScene: false));
+        Assert.IsFalse(LaunchGate.Busy);
+        Assert.IsFalse(WorldAuthority.IsRemoteClient);
+    }
+
+    [Test]
+    public void ADeliberateOfflineLaunchAfterACancelledOneStartsTheLocalHost()
+    {
+        LaunchAttempt first = Begin(LaunchKind.Client);
+        LaunchGate.CancelCurrent();
+        LaunchGate.End(first, inGameScene: false);
+
+        Assert.AreEqual(LaunchStep.HostFallback, LaunchGate.Resolve(true, false));
+        LaunchAttempt host = Begin(LaunchKind.Host);
+        Assert.IsFalse(WorldAuthority.IsRemoteClient);
+        Assert.AreEqual(LaunchStep.RunAttempt, LaunchGate.Resolve(true, false));
+        Assert.IsTrue(host.TryStart());
+        Assert.AreEqual(1, _starts);
+    }
+
+    [Test]
+    public void AStaleCompletionNeverReleasesTheNewerSession()
+    {
+        LaunchAttempt older = Begin(LaunchKind.Client);
+        LaunchGate.CancelCurrent();
+        LaunchGate.End(older, false);
+
+        LaunchAttempt newer = Begin(LaunchKind.Client);
+        Assert.IsTrue(WorldAuthority.IsRemoteClient);
+
+        Assert.IsFalse(LaunchGate.End(older, false));
+        Assert.IsTrue(WorldAuthority.IsRemoteClient);
+        Assert.IsTrue(LaunchGate.Busy);
+        Assert.IsTrue(older.Cancelled);
+        Assert.IsFalse(newer.Cancelled);
+    }
+
+    [Test]
+    public void ARetryOfACancelledAttemptStaysCancelledWhenANewerAttemptStarts()
+    {
+        LaunchAttempt older = Begin(LaunchKind.Client);
+        Assert.IsTrue(older.TryStart());
+        LaunchGate.End(older, inGameScene: true);
+        older.Cancel();
+
+        LaunchAttempt newer = Begin(LaunchKind.Client);
+        Assert.IsTrue(older.Cancelled);
+        Assert.IsFalse(newer.Cancelled);
+        Assert.IsFalse(older.TryStart());
+        Assert.IsTrue(newer.TryStart());
+    }
+
+    [Test]
+    public void TheReplicaFlagBelongsToTheGameSceneOnceItIsLoaded()
+    {
+        LaunchAttempt attempt = Begin(LaunchKind.Client);
+        Assert.IsTrue(attempt.TryStart());
+
+        LaunchGate.End(attempt, inGameScene: true);
+
+        Assert.IsTrue(WorldAuthority.IsRemoteClient);
+        Assert.IsFalse(WorldAuthority.IsAuthority);
+    }
+
+    [Test]
+    public void AFailedStartIsRecordedAndNeverRunsTwice()
+    {
+        var log = new List<string>();
+        Assert.IsTrue(LaunchGate.TryBegin(LaunchKind.Host, () =>
+        {
+            log.Add("start");
+            throw new InvalidOperationException("port busy");
+        }, out LaunchAttempt attempt));
+
+        Assert.IsTrue(attempt.TryStart());
+        Assert.IsFalse(attempt.TryStart());
+
+        Assert.AreEqual(1, log.Count);
+        Assert.AreEqual(false, attempt.Result);
+        Assert.IsInstanceOf<InvalidOperationException>(attempt.Failure);
+        Assert.AreEqual(LaunchStep.Nothing, LaunchGate.Resolve(true, false));
+    }
+
+    [Test]
+    public void AHostOrServerAttemptNeverMakesTheSessionAReplica()
+    {
+        WorldAuthority.SetReplicaSession(true);
+        LaunchAttempt server = Begin(LaunchKind.Server);
+        Assert.IsFalse(WorldAuthority.IsRemoteClient);
+        LaunchGate.End(server, false);
+    }
+
+    [Test]
+    public void ACallbackOrderOfCancelThenSceneThenLateStartLeavesOnlyTheCancelledMarks()
+    {
+        var order = new List<string>();
+        LaunchGate.TryBegin(LaunchKind.Client, () =>
+        {
+            order.Add("start");
+            return true;
+        }, out LaunchAttempt attempt);
+
+        order.Add("button");
+        order.Add("fade");
+        LaunchGate.CancelCurrent();
+        order.Add("cancel");
+        order.Add("scene:" + LaunchGate.Resolve(true, false));
+        order.Add("late:" + attempt.TryStart());
+        LaunchGate.End(attempt, inGameScene: false);
+        order.Add("end:" + WorldAuthority.IsRemoteClient);
+
+        CollectionAssert.AreEqual(
+            new[] { "button", "fade", "cancel", "scene:Nothing", "late:False", "end:False" }, order);
+    }
+
+    [TestCase(new string[0], DedicatedLaunchRequest.None, null)]
+    [TestCase(new[] { "game.exe", "-batchmode" }, DedicatedLaunchRequest.None, null)]
+    [TestCase(new[] { "-ravineServer", "Alpha" }, DedicatedLaunchRequest.World, "Alpha")]
+    [TestCase(new[] { "-batchmode", "-RAVINESERVER", " Alpha " }, DedicatedLaunchRequest.World, "Alpha")]
+    [TestCase(new[] { "-ravineServer" }, DedicatedLaunchRequest.Invalid, null)]
+    [TestCase(new[] { "-ravineServer", "-batchmode" }, DedicatedLaunchRequest.Invalid, null)]
+    [TestCase(new[] { "-ravineServer", "a/b" }, DedicatedLaunchRequest.Invalid, null)]
+    [TestCase(new[] { "-ravineServer", "  " }, DedicatedLaunchRequest.Invalid, null)]
+    public void TheDedicatedWorldIsNamedExplicitlyOrNothingStarts(string[] args, DedicatedLaunchRequest expected, string world)
+    {
+        Assert.AreEqual(expected, DedicatedLaunchArgs.Read(args, out string actual, out string error));
+        Assert.AreEqual(world, actual);
+        Assert.AreEqual(expected == DedicatedLaunchRequest.Invalid, error != null);
+    }
+
+    [Test]
+    public void ANullDeviceNeverAllowsGpuWork()
+    {
+        Assert.IsFalse(GraphicsDeviceAvailability.Allows(UnityEngine.Rendering.GraphicsDeviceType.Null, true));
+        Assert.IsFalse(GraphicsDeviceAvailability.Allows(UnityEngine.Rendering.GraphicsDeviceType.Direct3D12, false));
+        Assert.IsTrue(GraphicsDeviceAvailability.Allows(UnityEngine.Rendering.GraphicsDeviceType.Direct3D12, true));
+    }
+}

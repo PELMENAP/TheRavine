@@ -250,7 +250,7 @@ namespace TheRavine.Generator
             if (Settings.endlessFlag[2])
             {
                 endless[2] = new EndlessObjects(this, objectSystem, objectMotion);
-                if (lodRingCount > 0)
+                if (lodRingCount > 0 && GraphicsDeviceAvailability.HasDevice)
                     endless[3] = new FarObjectRenderer(this, objectSystem, Settings);
             }
             if (terrain && !Ravine.IsFlat)

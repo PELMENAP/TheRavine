@@ -158,8 +158,7 @@ public class RippleStampSystem : MonoBehaviour
 
     // No compute device (dedicated server, -nographics): no GPU buffer is created, so the window never becomes valid and no stamp
     // is queued. Splash events do not depend on it.
-    public static bool GpuAvailable =>
-        SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null && SystemInfo.supportsComputeShaders;
+    public static bool GpuAvailable => TheRavine.Base.GraphicsDeviceAvailability.CanCompute;
 
     private void OnEnable()
     {

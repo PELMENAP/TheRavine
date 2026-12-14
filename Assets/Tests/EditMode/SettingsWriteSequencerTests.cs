@@ -165,4 +165,36 @@ public class SettingsWriteSequencerTests
         Assert.IsTrue(await Write("after", release));
         Assert.AreEqual("after", _stored);
     }
+
+    [Test]
+    public async Task AStampedEditThatIsNeverWrittenHoldsNobodyUp()
+    {
+        _writes.Stamp();
+        await _writes.WhenIdleAsync(CancellationToken.None);
+        Assert.AreEqual(0, _writes.Pending);
+    }
+
+    [Test]
+    public async Task AStampedWriteKeepsTheOrderOfItsEditWhateverTheFlushOrder()
+    {
+        long first = _writes.Stamp();
+        long second = _writes.Stamp();
+
+        Assert.IsTrue(await _writes.WriteStampedAsync(second, () =>
+        {
+            _stored = "second";
+            return Task.FromResult(true);
+        }));
+        bool ran = false;
+        Assert.IsTrue(await _writes.WriteStampedAsync(first, () =>
+        {
+            ran = true;
+            return Task.FromResult(true);
+        }));
+
+        Assert.IsFalse(ran);
+        Assert.AreEqual("second", _stored);
+        Assert.AreEqual(second, _writes.StoredTicket);
+        Assert.AreEqual(0, _writes.Pending);
+    }
 }
