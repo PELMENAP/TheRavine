@@ -103,9 +103,9 @@ Nothing here was compiled or run. URP statements cite the public reference revis
 `~gfx ssr surfaces opaque|transparent` is independent of `off|half|full` and of GI, local, and opaque after a restart. Unknown words change nothing. Each control has its own half-second limit.
 `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` holds the requested modes and the applied plan. The volume, the camera binding and `~gfx ssr` read the plan only.
 The status is source-level configuration, not proof of GPU work. The plan is resolved on each request, on a camera change and about once a second while SSR is requested,
-so a late or unloaded map, a replaced material or shader, a projection or stack role change are followed. Pass tags are cached per material; enablement and queue are read each time.
-Transparent needs the E1 renderer, a perspective main camera that is a game camera at the base of its stack, and a water material with the pass DepthNormals.
-Otherwise it degrades to opaque, never to off, and the status names the reason. `RavineReflections` applies the same camera test, so other cameras keep the environment reflection.
+so a late or unloaded map, a replaced material or shader, a projection or stack role change follows. LightMode tags are cached per material and shader; enablement, queue, layer are read each time.
+SSR itself needs the E1 renderer and a perspective main camera at the base of its stack; without them nothing is enqueued, the plan is inactive and the environment reflection stays.
+Transparent also needs usable water (see the list after the table). With the feature active but the water unusable the plan degrades to opaque, never to off, and the status names the reason.
 `Assets/Shaders/Water/Water.shader` has two passes over one vertex stage, property block and normal function, so both see the same displaced position and normal.
 ForwardLit declares the URP reflection keyword. Its existing environment call with the screen UV is the single reflection term. In URP it is a deprecated wrapper of the six-argument helper.
 That helper blends once, lerp(environment, SSR colour, SSR confidence) (GlobalIllumination.hlsl 543-599). The water Fresnel mix runs once after it. With the keyword off the SSR colour is zero.
@@ -131,8 +131,8 @@ Order of a frame on the E1 renderer (UniversalRendererRenderGraph.cs, Scriptable
 
 Steps 2 and 3 share one event bucket and run in order of value. Step 4 runs in the bucket that starts at 250, before the opaque draw, so every later pass reads the plane.
 Underwater means camera height below the water level plus the near-plane margin (default 0.3 m): the post pass then covers a near plane that clips the surface.
-A camera or renderer that cannot run the feature (secondary, orthographic, reflection, another renderer) is inactive: no pass is enqueued and the environment reflection stays.
-Unavailable water (no map, no water renderer, no DepthNormals pass, that pass disabled, a queue outside 2501-5000, a layer outside the transparent mask) degrades transparent to opaque.
+Inactive: a camera or renderer that cannot run the feature (secondary, orthographic, reflection, another renderer) enqueues no pass and keeps the environment reflection.
+Opaque fallback: unusable water (no map, no water renderer, no pass tagged DepthNormals or DepthNormalsOnly, that pass disabled, a queue outside 2501-5000, a layer outside the transparent mask).
 The requested mode is kept and returns when the water does. Hiding only the central block changes none of those facts, because pooled blocks share the material.
 
 The transparent mode reads the raw colour history of step 10 (water and absorption, no fog); the opaques-only mode reads that of step 7.
@@ -144,7 +144,7 @@ FogCycle drives density and height mask from the day cycle and rain, so day and 
 The fog clip uses one plane per camera from the height provider; the water plane pass writes it even when caustics and underwater post are off. Transparent particles receive no SSR.
 
 Ripples: the state texture is bound by a property block on the central water renderer only; the window vector is global and snapped. Pooled blocks read the black default.
-The ripple window follows the viewer chosen by MapGenerator, so it stays on the local water after any registration order, respawn or teleport, and keeps its last place while the viewer is missing.
-The window is limited to 256 m so it lies inside the central 384 m block, which keeps the central-only binding correct; the default is 96 m.
+The window (default 96 m) follows the viewer MapGenerator chose, in any registration order, respawn or teleport, and holds its place without a viewer; 256 m caps it inside the central block.
 A splash waits in `RippleStampQueue` with its world position until the next 30 Hz step. The step shifts the window first, then drops queued stamps outside the new one.
 A whole-window shift gives the same wrapped coordinate, so a stamp survives only when its world position lies in the new window. Disable and re-enable empty the queue.
+`RippleWindowState` takes stamps only while the stamp buffer exists; each ripple step restores it at the held centre, so a restarted or replaced system works with a still viewer. Splashes still fire.

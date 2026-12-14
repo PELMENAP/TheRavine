@@ -44,7 +44,13 @@ namespace TheRavine.Base
         public const int TransparentQueueMin = 2501;
         public const int TransparentQueueMax = 5000;
 
-        public static bool AcceptsLightMode(string lightMode) => lightMode == DepthNormals || lightMode == DepthNormalsOnly;
+        public enum Tag { None, DepthNormals, DepthNormalsOnly }
+
+        // The one classification of a pass LightMode: ClientGraphics sorts the tags of the water shader with it.
+        public static Tag Classify(string lightMode) =>
+            lightMode == DepthNormals ? Tag.DepthNormals : lightMode == DepthNormalsOnly ? Tag.DepthNormalsOnly : Tag.None;
+
+        public static bool AcceptsLightMode(string lightMode) => Classify(lightMode) != Tag.None;
 
         public static bool InTransparentQueue(int queue) => queue >= TransparentQueueMin && queue <= TransparentQueueMax;
 

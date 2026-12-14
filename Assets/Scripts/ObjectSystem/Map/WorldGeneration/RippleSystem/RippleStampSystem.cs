@@ -92,6 +92,36 @@ public sealed class RippleStampQueue
     }
 }
 
+// The snapped window the queued stamps are checked against. The centre is always the latest one RippleEffect published;
+// Valid says whether stamps may be queued: only while the GPU side exists and a window was published to it. A restart or a
+// replacement of the stamp system leaves Valid false until the next ripple step calls Ensure, even if the viewer never moved.
+public sealed class RippleWindowState
+{
+    public Vector2 Center { get; private set; }
+    public float HalfLimit;
+    public bool Valid { get; private set; }
+
+    public void Invalidate() => Valid = false;
+
+    // A window shift. The centre is recorded even while the stamp buffer is missing, but no stamp is accepted then.
+    public void Publish(Vector2 center, bool bufferAlive)
+    {
+        Center = center;
+        Valid = bufferAlive;
+    }
+
+    // Once per ripple step at the current snapped centre. Returns true when it made the window valid again.
+    public bool Ensure(Vector2 center, bool bufferAlive)
+    {
+        if (Valid || !bufferAlive) return false;
+        Center = center;
+        Valid = true;
+        return true;
+    }
+
+    public bool Accepts(Vector2 world) => Valid && RippleStampQueue.InWindow(world, Center, HalfLimit);
+}
+
 public class RippleStampSystem : MonoBehaviour
 {
     public static RippleStampSystem Instance { get; private set; }
@@ -108,9 +138,7 @@ public class RippleStampSystem : MonoBehaviour
     private readonly RippleStampData[] _stampArray = new RippleStampData[MaxStamps];
     private readonly RippleStampQueue _pending = new(MaxStamps);
 
-    private Vector2 _windowCenter;
-    private bool _hasWindow;
-    private float _windowHalfLimit;
+    private readonly RippleWindowState _window = new();
     private float _waterSizeInv;
     private float _minRadiusMeters;
 
@@ -121,6 +149,11 @@ public class RippleStampSystem : MonoBehaviour
     {
         Instance = this;
         RecalculateMetrics(RippleEffect.TextureSize);
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     private void OnEnable()
@@ -138,7 +171,7 @@ public class RippleStampSystem : MonoBehaviour
     // The window and every queued stamp belong to a texture that no longer exists or is about to be reset.
     public void InvalidateWindow()
     {
-        _hasWindow = false;
+        _window.Invalidate();
         _pending.Clear();
     }
 
@@ -148,17 +181,28 @@ public class RippleStampSystem : MonoBehaviour
         _waterSizeInv = 1f / windowSize;
         float texelSize = windowSize / textureSize;
         _minRadiusMeters = texelSize * MinRadiusTexels;
-        _windowHalfLimit = windowSize * 0.5f - 8f * texelSize;
+        _window.HalfLimit = windowSize * 0.5f - 8f * texelSize;
     }
 
+    // The shader reads the window whatever the stamp buffer does, so the vector is published on every shift.
     public void SetSnappedWindowCenter(float snappedWorldX, float snappedWorldZ)
     {
-        _windowCenter = new Vector2(snappedWorldX, snappedWorldZ);
-        _hasWindow = true;
+        _window.Publish(new Vector2(snappedWorldX, snappedWorldZ), _stampBuffer != null);
+        PublishWindowVector(snappedWorldX, snappedWorldZ);
+    }
+
+    // Called by RippleEffect every ripple step with the centre it already holds, so a restarted or replaced stamp system
+    // takes part again without a viewer move. Queued stamps were dropped when the window was invalidated.
+    public void EnsureWindow(float snappedWorldX, float snappedWorldZ)
+    {
+        if (_window.Ensure(new Vector2(snappedWorldX, snappedWorldZ), _stampBuffer != null))
+            PublishWindowVector(snappedWorldX, snappedWorldZ);
+    }
+
+    private void PublishWindowVector(float snappedWorldX, float snappedWorldZ) =>
         Shader.SetGlobalVector(
             RippleWindowId,
             new Vector4(snappedWorldX * _waterSizeInv, snappedWorldZ * _waterSizeInv, _waterSizeInv, 0f));
-    }
 
     [Obsolete("Window center is managed by RippleEffect via SetSnappedWindowCenter.")]
     public void SetWaterPosition(float waterX, float waterZ) { }
@@ -169,9 +213,8 @@ public class RippleStampSystem : MonoBehaviour
 
         OnSplash?.Invoke(new SplashEvent(worldPos, radius, Mathf.Abs(strength)));
 
-        if (!_hasWindow) return;
         var world = new Vector2(worldPos.x, worldPos.z);
-        if (!RippleStampQueue.InWindow(world, _windowCenter, _windowHalfLimit)) return;
+        if (!_window.Accepts(world)) return;
 
         float safeRadius = Mathf.Max(radius, _minRadiusMeters);
         var data = new RippleStampData
@@ -189,7 +232,7 @@ public class RippleStampSystem : MonoBehaviour
         buffer = _stampBuffer;
         if (buffer == null) return 0;
 
-        int count = _pending.Drain(_windowCenter, _windowHalfLimit, _stampArray);
+        int count = _pending.Drain(_window.Center, _window.HalfLimit, _stampArray);
         if (count > 0)
             buffer.SetData(_stampArray, 0, 0, count);
 

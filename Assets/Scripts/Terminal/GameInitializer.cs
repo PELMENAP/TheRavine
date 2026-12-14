@@ -78,7 +78,7 @@ public class GameInitializer : MonoBehaviour
 
     private void OnApplicationPause(bool pauseStatus)
     {
-        if (pauseStatus && ServiceLocator.Services.TryGet<WorldRegistry>(out var worldRegistry))
+        if (pauseStatus && !WorldAuthority.IsRemoteClient && ServiceLocator.Services.TryGet<WorldRegistry>(out var worldRegistry))
         {
             worldRegistry.SaveCurrentWorldAsync().Forget();
         }

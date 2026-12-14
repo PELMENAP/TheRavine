@@ -125,6 +125,7 @@ public class RippleEffect : MonoBehaviour
         int newCenterTz = Mathf.RoundToInt(targetPos.z / texelSize);
 
         UpdateWindowAndClearStrip(stampSystem, newCenterTx, newCenterTz, texelSize);
+        stampSystem.EnsureWindow(_centerTx * texelSize, _centerTz * texelSize);
 
         int pendingStamps = stampSystem.UploadStamps(out ComputeBuffer stampBuf);
         if (stampBuf == null)

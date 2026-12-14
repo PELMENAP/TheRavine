@@ -240,6 +240,18 @@ public class ReflectionPlanTests
     public void OnlyTheTagsOfTheUrpDepthNormalPassAreAccepted(string lightMode, bool accepted) =>
         Assert.AreEqual(accepted, WaterEligibility.AcceptsLightMode(lightMode));
 
+    // ClientGraphics sorts the LightMode tags of the water shader with Classify, so this is the production decision.
+    [TestCase("DepthNormals", WaterEligibility.Tag.DepthNormals)]
+    [TestCase("DepthNormalsOnly", WaterEligibility.Tag.DepthNormalsOnly)]
+    [TestCase("UniversalForward", WaterEligibility.Tag.None)]
+    [TestCase("depthnormals", WaterEligibility.Tag.None)]
+    [TestCase(null, WaterEligibility.Tag.None)]
+    public void TheShaderTagClassificationMatchesTheAcceptedSet(string lightMode, WaterEligibility.Tag expected)
+    {
+        Assert.AreEqual(expected, WaterEligibility.Classify(lightMode));
+        Assert.AreEqual(expected != WaterEligibility.Tag.None, WaterEligibility.AcceptsLightMode(lightMode));
+    }
+
     [TestCase(2000, false)]
     [TestCase(2500, false)]
     [TestCase(2501, true)]

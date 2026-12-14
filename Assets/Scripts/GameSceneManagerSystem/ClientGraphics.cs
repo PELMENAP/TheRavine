@@ -100,11 +100,15 @@ public sealed class ClientGraphics : IClientGraphics
             waterMaterial = material;
             waterShader = material.shader;
             waterDepthNormals = waterDepthNormalsOnly = false;
-            for (int i = 0; i < material.passCount; i++)
+            // FindPassTagValue is declared on Shader; the material only supplies the mutable enablement and queue below.
+            Shader shader = waterShader;
+            for (int i = 0; i < shader.passCount; i++)
             {
-                string mode = material.FindPassTagValue(i, lightModeTag).name;
-                if (mode == WaterEligibility.DepthNormals) waterDepthNormals = true;
-                else if (mode == WaterEligibility.DepthNormalsOnly) waterDepthNormalsOnly = true;
+                switch (WaterEligibility.Classify(shader.FindPassTagValue(i, lightModeTag).name))
+                {
+                    case WaterEligibility.Tag.DepthNormals: waterDepthNormals = true; break;
+                    case WaterEligibility.Tag.DepthNormalsOnly: waterDepthNormalsOnly = true; break;
+                }
             }
         }
         bool enabled = (waterDepthNormals && material.GetShaderPassEnabled(WaterEligibility.DepthNormals)) ||
