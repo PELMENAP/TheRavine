@@ -6,9 +6,6 @@ using UnityEngine.Rendering.Universal;
 // preview, overlay and secondary cameras keep the environment reflection of the water material.
 public sealed class RavineReflections : ScreenSpaceReflectionRendererFeature
 {
-    // Name of the water pass that supplies depth and normals for transparent reflections.
-    internal const string WaterPass = "DepthNormals";
-
     internal static Camera Target;
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)

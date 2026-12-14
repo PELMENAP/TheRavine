@@ -43,9 +43,11 @@ public sealed class ClientGraphics : IClientGraphics
     // The selection owns the requested modes and the applied plan: the volume, the camera binding and the status read the plan only.
     private readonly ReflectionSelection reflection = new();
     private float nextReflectionCheck;
+    private static readonly ShaderTagId lightModeTag = new("LightMode");
+    // Stable per material and shader: which accepted LightMode tags the water material carries. The mutable state is not cached.
     private Material waterMaterial;
     private Shader waterShader;
-    private bool waterHasPass;
+    private bool waterDepthNormals, waterDepthNormalsOnly;
 
     public string ReflectionStatus => reflection.Describe();
 
@@ -76,27 +78,40 @@ public sealed class ClientGraphics : IClientGraphics
         var camera = Camera.main;
         bool game = camera != null && camera.cameraType == CameraType.Game &&
             (!camera.TryGetComponent(out UniversalAdditionalCameraData data) || data.renderType == CameraRenderType.Base);
-        bool renderer = FindFeature<RavineReflections>(GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset, camera) != null;
-        // The water material of the live map is inspected only while transparent surfaces are requested.
-        var water = renderer && surfaces == ReflectionSurfaces.Transparent ? WaterSourceOfMap() : WaterSource.NoMap;
+        var feature = FindFeature<RavineReflections>(GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset, camera, out var rendererData);
+        bool renderer = feature != null;
+        // The water of the live map is inspected only while transparent surfaces are requested.
+        var water = renderer && surfaces == ReflectionSurfaces.Transparent
+            ? WaterEligibility.Evaluate(WaterFacts(rendererData)) : WaterSource.NoMap;
         return new ReflectionCapabilities(camera != null, game, camera != null && !camera.orthographic, renderer, water);
     }
 
-    // The pass is named in Water.shader. The pass lookup is cached per material and shader instance: a registered map,
-    // a replaced material or a replaced shader is noticed by the bounded refresh, not by a lookup every frame.
-    private WaterSource WaterSourceOfMap()
+    // Reads what URP's draw filter of the SSR transparent depth normals looks at (shader tag, pass enabled on the material, effective
+    // queue, layer against the transparent layer mask). The tags are scanned once per material and shader instance; the
+    // enabled flag, queue and layer are read on every refresh and request, never per frame. Renderer.enabled is not read.
+    private WaterPassFacts WaterFacts(ScriptableRendererData rendererData)
     {
-        if (!ServiceLocator.Services.TryGet(out MapGenerator map) || map == null) return WaterSource.NoMap;
-        if (map.waterTransform == null || !map.waterTransform.TryGetComponent(out MeshRenderer water)) return WaterSource.NoWater;
+        if (!ServiceLocator.Services.TryGet(out MapGenerator map) || map == null) return default;
+        if (map.waterTransform == null || !map.waterTransform.TryGetComponent(out MeshRenderer water)) return new WaterPassFacts(true, false, false, false, 0, false);
         Material material = water.sharedMaterial;
-        if (material == null || material.shader == null) return WaterSource.NoWater;
+        if (material == null || material.shader == null) return new WaterPassFacts(true, false, false, false, 0, false);
         if (material != waterMaterial || material.shader != waterShader)
         {
             waterMaterial = material;
             waterShader = material.shader;
-            waterHasPass = material.FindPass(RavineReflections.WaterPass) >= 0;
+            waterDepthNormals = waterDepthNormalsOnly = false;
+            for (int i = 0; i < material.passCount; i++)
+            {
+                string mode = material.FindPassTagValue(i, lightModeTag).name;
+                if (mode == WaterEligibility.DepthNormals) waterDepthNormals = true;
+                else if (mode == WaterEligibility.DepthNormalsOnly) waterDepthNormalsOnly = true;
+            }
         }
-        return waterHasPass ? WaterSource.Ready : WaterSource.NoPass;
+        bool enabled = (waterDepthNormals && material.GetShaderPassEnabled(WaterEligibility.DepthNormals)) ||
+            (waterDepthNormalsOnly && material.GetShaderPassEnabled(WaterEligibility.DepthNormalsOnly));
+        bool layer = rendererData is UniversalRendererData universal &&
+            (universal.transparentLayerMask.value & (1 << water.gameObject.layer)) != 0;
+        return new WaterPassFacts(true, true, waterDepthNormals || waterDepthNormalsOnly, enabled, material.renderQueue, layer);
     }
 
     public bool SetLighting(LightingMode mode)
@@ -145,20 +160,28 @@ public sealed class ClientGraphics : IClientGraphics
         ConfigureVolume();
     }
 
-    private static T FindFeature<T>(UniversalRenderPipelineAsset asset, Camera camera) where T : ScriptableRendererFeature
+    private static T FindFeature<T>(UniversalRenderPipelineAsset asset, Camera camera) where T : ScriptableRendererFeature =>
+        FindFeature<T>(asset, camera, out _);
+
+    private static T FindFeature<T>(UniversalRenderPipelineAsset asset, Camera camera, out ScriptableRendererData data) where T : ScriptableRendererFeature
     {
+        data = null;
         if (asset == null || camera == null || camera.cameraType != CameraType.Game || camera.cullingMask == 0)
             return null;
 
-        var renderer = camera.TryGetComponent(out UniversalAdditionalCameraData data)
-            ? data.scriptableRenderer : asset.GetRenderer(-1);
+        var renderer = camera.TryGetComponent(out UniversalAdditionalCameraData additional)
+            ? additional.scriptableRenderer : asset.GetRenderer(-1);
         var renderers = asset.renderers;
         var entries = asset.rendererDataList;
         for (int i = 0; i < renderers.Length && i < entries.Length; i++)
         {
             if (renderer == null || renderers[i] != renderer || entries[i] == null) continue;
             foreach (var feature in entries[i].rendererFeatures)
-                if (feature is T binding && binding.isActive) return binding;
+                if (feature is T binding && binding.isActive)
+                {
+                    data = entries[i];
+                    return binding;
+                }
         }
         return null;
     }
@@ -440,7 +463,7 @@ public sealed class ClientGraphics : IClientGraphics
         reflection.Reset();
         waterMaterial = null;
         waterShader = null;
-        waterHasPass = false;
+        waterDepthNormals = waterDepthNormalsOnly = false;
         requestedLighting = LightingMode.Existing;
         lighting = default;
         if (volume != null)

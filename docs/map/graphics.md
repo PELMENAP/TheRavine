@@ -99,51 +99,52 @@ SSR starts off. Only the main perspective camera may enqueue the pass. The local
 The feature leaves transparent water and its environment reflection path unchanged. The request is independent of GI and never written to GlobalSettings.
 
 ## Transparent water reflections (E2, source-reviewed only)
-
 Nothing here was compiled or run. URP statements cite the public reference revision 6de268e9 of package 17.7.0; the editor package may differ.
-
-`~gfx ssr surfaces opaque|transparent` is independent of `off|half|full` and of GI, local, and opaque after a restart. Unknown words change nothing.
-Each of the two controls has its own half-second limit; a limited command answers that it was limited.
+`~gfx ssr surfaces opaque|transparent` is independent of `off|half|full` and of GI, local, and opaque after a restart. Unknown words change nothing. Each control has its own half-second limit.
 `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` holds the requested modes and the applied plan. The volume, the camera binding and `~gfx ssr` read the plan only.
-The status is source-level configuration, not proof of GPU work. The plan is resolved on each request, on a camera change and about once a second while SSR is requested.
-That covers a late or unloaded map, a replaced water renderer, material or shader, a projection change and a stack role change. The pass lookup is cached per material and shader.
+The status is source-level configuration, not proof of GPU work. The plan is resolved on each request, on a camera change and about once a second while SSR is requested,
+so a late or unloaded map, a replaced material or shader, a projection or stack role change are followed. Pass tags are cached per material; enablement and queue are read each time.
 Transparent needs the E1 renderer, a perspective main camera that is a game camera at the base of its stack, and a water material with the pass DepthNormals.
 Otherwise it degrades to opaque, never to off, and the status names the reason. `RavineReflections` applies the same camera test, so other cameras keep the environment reflection.
-
 `Assets/Shaders/Water/Water.shader` has two passes over one vertex stage, property block and normal function, so both see the same displaced position and normal.
 ForwardLit declares the URP reflection keyword. Its existing environment call with the screen UV is the single reflection term. In URP it is a deprecated wrapper of the six-argument helper.
 That helper blends once, lerp(environment, SSR colour, SSR confidence) (GlobalIllumination.hlsl 543-599). The water Fresnel mix runs once after it. With the keyword off the SSR colour is zero.
 DepthNormals writes the reflection normal in URP packing and smoothness in alpha, back faces culled. Only the SSR transparent depth-normal pass draws it, and treats water as an opaque hit.
-
 DrawObjectsPass.cs 364-369 sets the SSR keyword for the opaque queue and for transparents only in the transparent mode. In the opaques-only mode the water runs with the keyword off.
 ShaderBuildPreprocessor.cs 738-756 and 1239-1248 prefilter per pipeline asset: with every renderer on SSR and unused variants stripped, only the keyword-on variant stays.
 The E1 pipelines keep the SSR renderer at index 0 and add an AO-only control renderer at index 1 that no camera selects, so both variants stay.
-The control renderer is cloned, listed in the manifest and cleaned up with the other copies.
+Order of a frame on the E1 renderer (UniversalRendererRenderGraph.cs, ScriptableRenderPass.cs, ScreenSpaceReflectionPass.cs, ScreenSpaceReflectionDepthNormalOnlyTransparentPass.cs):
 
-Order of a frame on the E1 renderer (UniversalRendererRenderGraph.cs, ScreenSpaceReflectionPass.cs, ScreenSpaceReflectionDepthNormalOnlyTransparentPass.cs):
+| Step | Event (value) | Pass | Reads | Writes |
+|---|---|---|---|---|
+| 1 | depth prepass | URP depth normals, opaque queue | opaque geometry | camera depth and normals |
+| 2 | AfterRenderingPrePasses (200) | SSR transparent depth normals, transparent mode | camera depth and normals | private copies with the DepthNormals pass drawn; globals untouched |
+| 3 | AfterRenderingPrePasses + 5 (205) | SSR | depth and normals (private in transparent mode), colour history | SSR texture |
+| 4 | BeforeRenderingOpaques (250) | water plane | camera, water height provider | global water level, underwater flag |
+| 5 | opaque draw | opaque forward | SSR texture | camera colour |
+| 6 | AfterRenderingOpaques + 1 (301) | caustics, when enabled | depth, shadows | added into camera colour |
+| 7 | before transparents | colour history capture 1 | camera colour | history of opaques only |
+| 8 | transparent draw | water ForwardLit | depth for shore, probes, SSR texture in transparent mode | premultiplied camera colour |
+| 9 | AfterRenderingTransparents (500) | underwater post, only when the camera is below the surface | camera colour, depth | new camera colour |
+| 10 | after that event | colour history capture 2 | camera colour | raw history with water, absorption, no fog |
+| 11 | BeforeRenderingPostProcessing (550) | volumetric fog | colour, depth, shadows, global water level | camera colour |
 
-| Event | Pass | Reads | Writes |
-|---|---|---|---|
-| BeforeRenderingOpaques | water plane | camera, water height provider | global water level, underwater flag |
-| depth prepass | URP depth normals, opaque queue | opaque geometry | camera depth and normals |
-| AfterRenderingPrePasses | SSR transparent depth normals, transparent mode | camera depth and normals copies | private depth and normals with the DepthNormals pass drawn; globals untouched |
-| AfterRenderingPrePasses + 5 | SSR | depth and normals (private in transparent mode), previous frame colour | SSR texture |
-| AfterRenderingOpaques + 1 | caustics | depth, shadows | added into camera colour |
-| transparent queue | water ForwardLit | depth for shore, probes, SSR texture in transparent mode | premultiplied camera colour |
-| AfterRenderingTransparents | underwater post, below the surface only | camera colour, depth | new camera colour |
-| after that event | raw colour history copy | camera colour | history for the next frame |
-| BeforeRenderingPostProcessing | volumetric fog | colour, depth, shadows, global water level | camera colour |
+Steps 2 and 3 share one event bucket and run in order of value. Step 4 runs in the bucket that starts at 250, before the opaque draw, so every later pass reads the plane.
+Underwater means camera height below the water level plus the near-plane margin (default 0.3 m): the post pass then covers a near plane that clips the surface.
+A camera or renderer that cannot run the feature (secondary, orthographic, reflection, another renderer) is inactive: no pass is enqueued and the environment reflection stays.
+Unavailable water (no map, no water renderer, no DepthNormals pass, that pass disabled, a queue outside 2501-5000, a layer outside the transparent mask) degrades transparent to opaque.
+The requested mode is kept and returns when the water does. Hiding only the central block changes none of those facts, because pooled blocks share the material.
 
-The transparent mode reads the raw colour history (water and absorption, no fog); the opaques-only mode reads the history before transparents.
+The transparent mode reads the raw colour history of step 10 (water and absorption, no fog); the opaques-only mode reads that of step 7.
 Without a history no previous colour is bound; where the SSR alpha is zero the helper returns the environment term.
 No URP asset requests the opaque texture and no project pass asks for colour input; the water pass samples depth only.
-Absorption comes from depth, transmission from the premultiplied blend and distortion from the normal.
-Scene colour is not refracted. Such a path needs an explicit colour input, rejection of invalid UVs and foreground samples, and alpha reduced to match.
-Volumetric fog is the only fog on water pixels (scene fog is off in the test scene, so MixFog is neutral).
-It runs once over camera to surface or opaque pixel; reflected colour has no fog from probes or history.
+Absorption comes from depth, transmission from the premultiplied blend and distortion from the normal; scene colour is not refracted.
+Volumetric fog is the only fog on water pixels (scene fog is off in the test scene). It runs once over camera to surface or opaque pixel; reflections carry no fog.
 FogCycle drives density and height mask from the day cycle and rain, so day and night change only that pass. The fog resolution (full, half or quarter, asset half) is separate from SSR and AO.
 The fog clip uses one plane per camera from the height provider; the water plane pass writes it even when caustics and underwater post are off. Transparent particles receive no SSR.
 
 Ripples: the state texture is bound by a property block on the central water renderer only; the window vector is global and snapped. Pooled blocks read the black default.
 The ripple window follows the viewer chosen by MapGenerator, so it stays on the local water after any registration order, respawn or teleport, and keeps its last place while the viewer is missing.
 The window is limited to 256 m so it lies inside the central 384 m block, which keeps the central-only binding correct; the default is 96 m.
+A splash waits in `RippleStampQueue` with its world position until the next 30 Hz step. The step shifts the window first, then drops queued stamps outside the new one.
+A whole-window shift gives the same wrapped coordinate, so a stamp survives only when its world position lies in the new window. Disable and re-enable empty the queue.

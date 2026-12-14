@@ -461,6 +461,8 @@ Shader "The Ravine/Water/WaterShader"
         Pass
         {
             Name "DepthNormals"
+            // URP draws the pass by this LightMode tag (DepthNormals or DepthNormalsOnly), and only for materials whose queue is
+            // transparent and whose pass is enabled. ClientGraphics reads the same facts before it asks for transparent SSR.
             Tags { "LightMode" = "DepthNormals" }
 
             ZWrite On

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using TheRavine.Generator;
 using UnityEngine;
 
@@ -17,6 +16,82 @@ public readonly struct SplashEvent
     }
 }
 
+// GPU layout of one stamp, read by the ripple compute shader: 16 bytes.
+public struct RippleStampData
+{
+    public Vector2 center;
+    public float invRadius;
+    public float strength;
+}
+
+// Splashes wait here between FixedUpdate and the next 30 Hz ripple step. A stamp keeps its world position because the
+// uploaded centre is only the wrapped coordinate: the same wrapped value belongs to every window shifted by a whole
+// window size. The window can move before the step runs, so each stamp is validated against the window at drain time.
+public sealed class RippleStampQueue
+{
+    private struct Pending
+    {
+        public Vector2 World;
+        public RippleStampData Data;
+    }
+
+    private readonly Pending[] _items;
+    private int _count;
+
+    public RippleStampQueue(int capacity) => _items = new Pending[capacity];
+
+    public int Count => _count;
+
+    public void Clear() => _count = 0;
+
+    // A full queue replaces its weakest entry only for a stronger stamp.
+    public void Add(Vector2 world, in RippleStampData data)
+    {
+        if (_count < _items.Length)
+        {
+            _items[_count++] = new Pending { World = world, Data = data };
+            return;
+        }
+
+        int weakest = 0;
+        float weakestAbs = Mathf.Abs(_items[0].Data.strength);
+        for (int i = 1; i < _count; i++)
+        {
+            float a = Mathf.Abs(_items[i].Data.strength);
+            if (a < weakestAbs)
+            {
+                weakestAbs = a;
+                weakest = i;
+            }
+        }
+
+        if (Mathf.Abs(data.strength) > weakestAbs)
+            _items[weakest] = new Pending { World = world, Data = data };
+    }
+
+    // Copies the stamps that lie inside the window into the destination and empties the queue. Returns how many were copied.
+    public int Drain(Vector2 windowCenter, float halfLimit, RippleStampData[] destination)
+    {
+        int written = 0;
+        for (int i = 0; i < _count && written < destination.Length; i++)
+            if (InWindow(_items[i].World, windowCenter, halfLimit))
+                destination[written++] = _items[i].Data;
+        _count = 0;
+        return written;
+    }
+
+    public static bool InWindow(Vector2 world, Vector2 center, float halfLimit) =>
+        Mathf.Abs(world.x - center.x) <= halfLimit && Mathf.Abs(world.y - center.y) <= halfLimit;
+
+    // Wrapped window coordinate in [0, 1): the texture repeats every window size, negative world coordinates included.
+    public static Vector2 WrapUv(float worldX, float worldZ, float invSize)
+    {
+        float u = worldX * invSize;
+        float v = worldZ * invSize;
+        return new Vector2(u - Mathf.Floor(u), v - Mathf.Floor(v));
+    }
+}
+
 public class RippleStampSystem : MonoBehaviour
 {
     public static RippleStampSystem Instance { get; private set; }
@@ -29,17 +104,13 @@ public class RippleStampSystem : MonoBehaviour
 
     private static readonly int RippleWindowId = Shader.PropertyToID("RippleWindow");
 
-    private struct StampData
-    {
-        public Vector2 center;
-        public float invRadius;
-        public float strength;
-    }
-
     private ComputeBuffer _stampBuffer;
-    private readonly StampData[] _stampArray = new StampData[MaxStamps];
-    private readonly List<StampData> _pending = new(32);
+    private readonly RippleStampData[] _stampArray = new RippleStampData[MaxStamps];
+    private readonly RippleStampQueue _pending = new(MaxStamps);
 
+    private Vector2 _windowCenter;
+    private bool _hasWindow;
+    private float _windowHalfLimit;
     private float _waterSizeInv;
     private float _minRadiusMeters;
 
@@ -61,10 +132,15 @@ public class RippleStampSystem : MonoBehaviour
     {
         _stampBuffer?.Release();
         _stampBuffer = null;
+        InvalidateWindow();
     }
-    private Vector2 _windowCenter;
-    private bool _hasWindow;
-    private float _windowHalfLimit;
+
+    // The window and every queued stamp belong to a texture that no longer exists or is about to be reset.
+    public void InvalidateWindow()
+    {
+        _hasWindow = false;
+        _pending.Clear();
+    }
 
     public void RecalculateMetrics(int textureSize)
     {
@@ -94,59 +170,28 @@ public class RippleStampSystem : MonoBehaviour
         OnSplash?.Invoke(new SplashEvent(worldPos, radius, Mathf.Abs(strength)));
 
         if (!_hasWindow) return;
-        if (Mathf.Abs(worldPos.x - _windowCenter.x) > _windowHalfLimit ||
-            Mathf.Abs(worldPos.z - _windowCenter.y) > _windowHalfLimit)
-            return;
+        var world = new Vector2(worldPos.x, worldPos.z);
+        if (!RippleStampQueue.InWindow(world, _windowCenter, _windowHalfLimit)) return;
 
         float safeRadius = Mathf.Max(radius, _minRadiusMeters);
-        float uvX = worldPos.x * _waterSizeInv;
-        float uvZ = worldPos.z * _waterSizeInv;
-        Vector2 uv = new(uvX - Mathf.Floor(uvX), uvZ - Mathf.Floor(uvZ));
-
-        var data = new StampData
+        var data = new RippleStampData
         {
-            center = uv,
+            center = RippleStampQueue.WrapUv(worldPos.x, worldPos.z, _waterSizeInv),
             invRadius = windowSize / safeRadius,
             strength = strength
         };
-
-        if (_pending.Count < MaxStamps)
-        {
-            _pending.Add(data);
-        }
-        else
-        {
-            int weakestIdx = 0;
-            float weakestAbs = Mathf.Abs(_pending[0].strength);
-            for (int i = 1; i < _pending.Count; i++)
-            {
-                float a = Mathf.Abs(_pending[i].strength);
-                if (a < weakestAbs)
-                {
-                    weakestAbs = a;
-                    weakestIdx = i;
-                }
-            }
-
-            if (Mathf.Abs(strength) > weakestAbs)
-                _pending[weakestIdx] = data;
-        }
+        _pending.Add(world, in data);
     }
 
+    // Called after the window was shifted for this step: stamps queued for the old window and now outside it are dropped.
     public int UploadStamps(out ComputeBuffer buffer)
     {
         buffer = _stampBuffer;
         if (buffer == null) return 0;
 
-        int count = _pending.Count;
+        int count = _pending.Drain(_windowCenter, _windowHalfLimit, _stampArray);
         if (count > 0)
-        {
-            for (int i = 0; i < count; i++)
-                _stampArray[i] = _pending[i];
-
             buffer.SetData(_stampArray, 0, 0, count);
-            _pending.Clear();
-        }
 
         return count;
     }

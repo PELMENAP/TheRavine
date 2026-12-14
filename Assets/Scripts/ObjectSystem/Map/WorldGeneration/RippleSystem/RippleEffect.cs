@@ -84,6 +84,7 @@ public class RippleEffect : MonoBehaviour
         _centerInitialized = false;
         _hasFollow = false;
         _accumulator = 0f;
+        RippleStampSystem.Instance?.InvalidateWindow();
         ApplyRippleTexture(_stateA);
     }
 
@@ -91,6 +92,7 @@ public class RippleEffect : MonoBehaviour
     {
         DestroyRT(ref _stateA);
         DestroyRT(ref _stateB);
+        RippleStampSystem.Instance?.InvalidateWindow();
     }
 
     private static void DestroyRT(ref RenderTexture rt)

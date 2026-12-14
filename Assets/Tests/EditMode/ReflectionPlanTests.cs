@@ -40,6 +40,9 @@ public class ReflectionPlanTests
     [TestCase(WaterSource.NoMap, ReflectionFallback.NoMap)]
     [TestCase(WaterSource.NoWater, ReflectionFallback.NoWater)]
     [TestCase(WaterSource.NoPass, ReflectionFallback.NoWaterPass)]
+    [TestCase(WaterSource.PassDisabled, ReflectionFallback.WaterPassDisabled)]
+    [TestCase(WaterSource.QueueOutOfRange, ReflectionFallback.WaterQueue)]
+    [TestCase(WaterSource.LayerExcluded, ReflectionFallback.WaterLayer)]
     public void MissingWaterDegradesToOpaqueNotToOffAndSaysWhy(WaterSource water, ReflectionFallback reason)
     {
         var plan = ReflectionResolver.Resolve(ReflectionChoice.Half, ReflectionSurfaces.Transparent, Caps(water: water));
@@ -223,6 +226,77 @@ public class ReflectionPlanTests
         Assert.AreEqual(ReflectionChoice.Off, selection.Choice);
         Assert.AreEqual(ReflectionSurfaces.Opaque, selection.Surfaces);
         Assert.AreEqual(ReflectionPlan.Off, selection.Plan);
+    }
+
+    private static WaterPassFacts Facts(bool map = true, bool renderer = true, bool hasPass = true, bool passEnabled = true,
+        int queue = 3000, bool layer = true) => new(map, renderer, hasPass, passEnabled, queue, layer);
+
+    [TestCase("DepthNormals", true)]
+    [TestCase("DepthNormalsOnly", true)]
+    [TestCase("UniversalForward", false)]
+    [TestCase("ShadowCaster", false)]
+    [TestCase("", false)]
+    [TestCase(null, false)]
+    public void OnlyTheTagsOfTheUrpDepthNormalPassAreAccepted(string lightMode, bool accepted) =>
+        Assert.AreEqual(accepted, WaterEligibility.AcceptsLightMode(lightMode));
+
+    [TestCase(2000, false)]
+    [TestCase(2500, false)]
+    [TestCase(2501, true)]
+    [TestCase(3000, true)]
+    [TestCase(5000, true)]
+    [TestCase(5001, false)]
+    public void TheTransparentQueueRangeIsTheUrpOne(int queue, bool inRange) =>
+        Assert.AreEqual(inRange ? WaterSource.Ready : WaterSource.QueueOutOfRange, WaterEligibility.Evaluate(Facts(queue: queue)));
+
+    [Test]
+    public void EachMissingFactNamesItsOwnReasonInOrder()
+    {
+        Assert.AreEqual(WaterSource.Ready, WaterEligibility.Evaluate(Facts()));
+        Assert.AreEqual(WaterSource.NoMap, WaterEligibility.Evaluate(Facts(map: false, renderer: false)));
+        Assert.AreEqual(WaterSource.NoWater, WaterEligibility.Evaluate(Facts(renderer: false)));
+        Assert.AreEqual(WaterSource.NoPass, WaterEligibility.Evaluate(Facts(hasPass: false, passEnabled: false)),
+            "a material whose passes carry no accepted LightMode is not eligible, whatever its pass names are");
+        Assert.AreEqual(WaterSource.PassDisabled, WaterEligibility.Evaluate(Facts(passEnabled: false)));
+        Assert.AreEqual(WaterSource.QueueOutOfRange, WaterEligibility.Evaluate(Facts(queue: 2000)));
+        Assert.AreEqual(WaterSource.LayerExcluded, WaterEligibility.Evaluate(Facts(layer: false)));
+    }
+
+    [Test]
+    public void ADisabledPassOnTheSameMaterialTakesTheTransparentWorkOutAndBack()
+    {
+        var selection = new ReflectionSelection();
+        selection.Set(ReflectionChoice.Half, ReflectionSurfaces.Transparent, Caps(water: WaterEligibility.Evaluate(Facts())));
+        Assert.IsTrue(selection.Plan.Transparent);
+
+        // Same camera, material and shader: only the mutable pass state changes.
+        Assert.IsTrue(selection.Refresh(Caps(water: WaterEligibility.Evaluate(Facts(passEnabled: false)))));
+        Assert.IsTrue(selection.Plan.Active);
+        Assert.IsFalse(selection.Plan.Transparent);
+        Assert.AreEqual(ReflectionFallback.WaterPassDisabled, selection.Plan.Fallback);
+        StringAssert.Contains("disabled", selection.Describe());
+        Assert.AreEqual(ReflectionSurfaces.Transparent, selection.Surfaces, "the request is kept through the fallback");
+
+        Assert.IsFalse(selection.Set(ReflectionChoice.Half, ReflectionSurfaces.Transparent, Caps(water: WaterEligibility.Evaluate(Facts(passEnabled: false)))),
+            "a duplicate request reads the state again and changes nothing while it is still disabled");
+        Assert.IsTrue(selection.Set(ReflectionChoice.Half, ReflectionSurfaces.Transparent, Caps(water: WaterEligibility.Evaluate(Facts()))),
+            "a duplicate request after the pass is enabled again restores the transparent plan");
+        Assert.IsTrue(selection.Plan.Transparent);
+    }
+
+    [Test]
+    public void AnOpaqueQueueOverrideAndAnIncompatibleTagFallBackAndRecover()
+    {
+        var selection = new ReflectionSelection();
+        selection.Set(ReflectionChoice.Full, ReflectionSurfaces.Transparent, Caps(water: WaterEligibility.Evaluate(Facts())));
+
+        Assert.IsTrue(selection.Refresh(Caps(water: WaterEligibility.Evaluate(Facts(queue: 2000)))));
+        Assert.AreEqual(ReflectionFallback.WaterQueue, selection.Plan.Fallback);
+        Assert.IsTrue(selection.Refresh(Caps(water: WaterEligibility.Evaluate(Facts(hasPass: false, passEnabled: false)))));
+        Assert.AreEqual(ReflectionFallback.NoWaterPass, selection.Plan.Fallback);
+        Assert.IsTrue(selection.Refresh(Caps(water: WaterEligibility.Evaluate(Facts()))));
+        Assert.IsTrue(selection.Plan.Transparent);
+        Assert.AreEqual(ReflectionChoice.Full, selection.Plan.Resolution);
     }
 
     private static void AssertOff(ReflectionCapabilities caps, ReflectionFallback reason)

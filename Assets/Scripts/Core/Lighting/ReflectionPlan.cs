@@ -5,12 +5,58 @@ namespace TheRavine.Base
     // Which surfaces take part in screen-space reflections. Opaque is the E1 behaviour and the fallback of Transparent.
     public enum ReflectionSurfaces { Opaque, Transparent }
 
-    // What the transparent mode finds on the live map. Only Ready allows it.
-    public enum WaterSource { NoMap, NoWater, NoPass, Ready }
+    // What the transparent mode finds on the live map. Only Ready allows it. Everything else is a reason why URP would not draw
+    // the water into the transparent depth normals: no map, no water renderer, no pass with an accepted LightMode, that pass
+    // switched off on the material, a render queue outside the transparent range, or a layer outside the transparent layer mask.
+    public enum WaterSource { NoMap, NoWater, NoPass, PassDisabled, QueueOutOfRange, LayerExcluded, Ready }
 
     public enum ReflectionFallback
     {
-        None, Off, NoCamera, NotBaseCamera, Orthographic, NoRenderer, NoMap, NoWater, NoWaterPass
+        None, Off, NoCamera, NotBaseCamera, Orthographic, NoRenderer, NoMap, NoWater, NoWaterPass, WaterPassDisabled, WaterQueue, WaterLayer
+    }
+
+    // Raw facts about the water of the live map. Map and Renderer say whether the map and a water renderer with a material exist.
+    // HasPass and its two LightMode tags are stable per material and shader; PassEnabled, Queue and LayerAccepted are mutable
+    // and are read again at every refresh. Whether the central block is currently drawn is deliberately not a fact: the
+    // pooled blocks share the material and the central renderer may be suppressed for a moment (EndlessLiquids).
+    public readonly struct WaterPassFacts
+    {
+        public readonly bool Map, Renderer, HasPass, PassEnabled, LayerAccepted;
+        public readonly int Queue;
+
+        public WaterPassFacts(bool map, bool renderer, bool hasPass, bool passEnabled, int queue, bool layerAccepted)
+        {
+            Map = map;
+            Renderer = renderer;
+            HasPass = hasPass;
+            PassEnabled = passEnabled;
+            Queue = queue;
+            LayerAccepted = layerAccepted;
+        }
+    }
+
+    // The decision of the URP draw filter of the SSR transparent depth-normal pass: shader tags DepthNormals and DepthNormalsOnly,
+    // RenderQueueRange.transparent and the transparent layer mask of the renderer.
+    public static class WaterEligibility
+    {
+        public const string DepthNormals = "DepthNormals";
+        public const string DepthNormalsOnly = "DepthNormalsOnly";
+        public const int TransparentQueueMin = 2501;
+        public const int TransparentQueueMax = 5000;
+
+        public static bool AcceptsLightMode(string lightMode) => lightMode == DepthNormals || lightMode == DepthNormalsOnly;
+
+        public static bool InTransparentQueue(int queue) => queue >= TransparentQueueMin && queue <= TransparentQueueMax;
+
+        public static WaterSource Evaluate(in WaterPassFacts facts)
+        {
+            if (!facts.Map) return WaterSource.NoMap;
+            if (!facts.Renderer) return WaterSource.NoWater;
+            if (!facts.HasPass) return WaterSource.NoPass;
+            if (!facts.PassEnabled) return WaterSource.PassDisabled;
+            if (!InTransparentQueue(facts.Queue)) return WaterSource.QueueOutOfRange;
+            return facts.LayerAccepted ? WaterSource.Ready : WaterSource.LayerExcluded;
+        }
     }
 
     public readonly struct ReflectionCapabilities
@@ -71,6 +117,9 @@ namespace TheRavine.Base
                 case WaterSource.Ready: return new(true, true, resolution, ReflectionFallback.None);
                 case WaterSource.NoMap: return new(true, false, resolution, ReflectionFallback.NoMap);
                 case WaterSource.NoWater: return new(true, false, resolution, ReflectionFallback.NoWater);
+                case WaterSource.PassDisabled: return new(true, false, resolution, ReflectionFallback.WaterPassDisabled);
+                case WaterSource.QueueOutOfRange: return new(true, false, resolution, ReflectionFallback.WaterQueue);
+                case WaterSource.LayerExcluded: return new(true, false, resolution, ReflectionFallback.WaterLayer);
                 default: return new(true, false, resolution, ReflectionFallback.NoWaterPass);
             }
         }
@@ -137,6 +186,9 @@ namespace TheRavine.Base
                 ReflectionFallback.NoMap => " (transparent requested: no map registered, opaque only)",
                 ReflectionFallback.NoWater => " (transparent requested: no water renderer, opaque only)",
                 ReflectionFallback.NoWaterPass => " (transparent requested: water material has no DepthNormals pass, opaque only)",
+                ReflectionFallback.WaterPassDisabled => " (transparent requested: the DepthNormals pass is disabled on the water material, opaque only until it is enabled)",
+                ReflectionFallback.WaterQueue => " (transparent requested: the water render queue is outside 2501-5000, opaque only until it is back)",
+                ReflectionFallback.WaterLayer => " (transparent requested: the water layer is outside the renderer's transparent layer mask, opaque only)",
                 _ => string.Empty
             };
             return $"SSR configured: {surfaces} · {plan.Resolution} · Linear{note}";
