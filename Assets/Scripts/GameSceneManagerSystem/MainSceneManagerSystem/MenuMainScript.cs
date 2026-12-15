@@ -53,12 +53,57 @@ namespace TheRavine.Base
 
         private SceneLaunchService sceneLaunch;
 
+        private static bool commandLineChecked;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetCommandLine() => commandLineChecked = false;
+
         private void Start()
         {
+            // The multiplayer panel can be inactive. Resolve the command once, before menu navigation or the fader.
+            if (!commandLineChecked)
+            {
+                commandLineChecked = true;
+                var request = DedicatedLaunchArgs.Read(Environment.GetCommandLineArgs(), out string world, out string error);
+                if (request != DedicatedLaunchRequest.None)
+                {
+                    if (request == DedicatedLaunchRequest.Invalid) ReportServerFailure(error);
+                    else LaunchServerAsync(world, gameSceneIndex, destroyCancellationToken).Forget();
+                    return;
+                }
+            }
+            if (!GraphicsDeviceAvailability.HasDevice) return;
             InitializeSceneLauncher();
             InitializeComponents();
             SetupSectionSystem();
             StartInitialization();
+        }
+
+        private static async UniTask LaunchServerAsync(string world, int sceneIndex, System.Threading.CancellationToken token)
+        {
+            try
+            {
+                var registry = ServiceLocator.GetService<WorldRegistry>();
+                await UniTask.WaitUntil(() => !registry.IsLoading.CurrentValue, cancellationToken: token);
+                if (!registry.AvailableWorlds.Contains(world) || !await registry.LoadWorldAsync(world) ||
+                    registry.CurrentWorldId.CurrentValue != world)
+                {
+                    ReportServerFailure($"Dedicated server could not load world '{world}'.");
+                    return;
+                }
+                token.ThrowIfCancellationRequested();
+                // The menu is destroyed by the successful scene switch. Its token only covers world selection.
+                var connection = new NetworkConnectionManager(new SceneLoader(), sceneIndex);
+                if (!await connection.StartServerAsync()) ReportServerFailure($"Failed to start server for '{world}'.");
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            catch (Exception ex) { ReportServerFailure(ex.Message); }
+        }
+
+        private static void ReportServerFailure(string message)
+        {
+            Debug.LogError(message);
+            if (Application.isBatchMode) Application.Quit(1);
         }
 
         private void InitializeSceneLauncher()

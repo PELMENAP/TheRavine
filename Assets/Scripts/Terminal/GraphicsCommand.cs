@@ -16,7 +16,7 @@ namespace TheRavine.Base
 
         public UniTask ExecuteAsync(string[] args, CommandContext context)
         {
-            if (Application.isBatchMode || !ServiceLocator.Services.TryGet(out GlobalSettingsController controller))
+            if (Application.isBatchMode || !GraphicsDeviceAvailability.HasDevice || !ServiceLocator.Services.TryGet(out GlobalSettingsController controller))
                 return UniTask.CompletedTask;
             if (args.Length >= 2 && args[1] == "ssr")
             {
@@ -67,16 +67,19 @@ namespace TheRavine.Base
             if (args.Length != 1)
             {
                 if (Time.unscaledTimeAsDouble < nextChange) return UniTask.CompletedTask;
-                var settings = controller.GetCurrent().Clone();
                 if (args.Length == 2 && args[1] == "reset")
-                    settings.SelectPreset((GraphicsPreset)settings.qualityLevel);
-                else if (args.Length != 3 || !GraphicsOptions.TrySet(settings, args[1], args[2]))
+                    controller.Update(s => s.SelectPreset((GraphicsPreset)s.qualityLevel));
+                else
                 {
-                    context.Display(Description);
-                    return UniTask.CompletedTask;
+                    if (args.Length != 3 || !GraphicsOptions.TrySet(controller.GetCurrent().Clone(), args[1], args[2]))
+                    {
+                        context.Display(Description);
+                        return UniTask.CompletedTask;
+                    }
+                    string key = args[1], value = args[2];
+                    controller.Update(s => GraphicsOptions.TrySet(s, key, value));
                 }
                 nextChange = Time.unscaledTimeAsDouble + 0.5;
-                controller.Update(s => s.CopyFrom(settings));
             }
             var options = new GraphicsOptions(controller.GetCurrent());
             var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;

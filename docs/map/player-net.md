@@ -33,7 +33,7 @@ Connections use protocol version 7; the world snapshot carries build-cell object
 | `CameraInputController` | `Assets/Scripts/EntitySystem/CameraInputController.cs` | Camera zoom and 90В° turns |
 | `NetworkConnectionManager` | `Assets/Scripts/GameSceneManagerSystem/NetworkConnectionManager.cs` | Host / server / client as one `LaunchAttempt`; server needs a loaded world |
 | `LaunchGate` | `Assets/Scripts/Core/LaunchAttempt.cs` | The one launch in flight; `Cancelled` is per attempt: a cancelled attempt starts no client and no host fallback |
-| `NetworkUIController` | `Assets/Scripts/GameSceneManagerSystem/NetworkUIController.cs` | Mode and address UI over `NetworkTransportConfig`; `-ravineServer <world>` (`DedicatedLaunchArgs`) |
+| `NetworkUIController` | `Assets/Scripts/GameSceneManagerSystem/NetworkUIController.cs` | UI over `NetworkTransportConfig`. `MenuMainScript` reads `DedicatedLaunchArgs` before UI setup |
 | `WorldEdits` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | `TryPlace`, `TryPickUp`; `CanPlace` is the read-only probe that `PlacementOutline` (Player folder) draws |
 
 `PlayerController.cs` is over 500 lines: take the member's line from `docs/map/LARGE_FILES.md`.
@@ -51,7 +51,7 @@ Connections use protocol version 7; the world snapshot carries build-cell object
 ## Data flow
 
 1. Architecture: host = server + client (listen server), Netcode for GameObjects.
-   Scene initialization starts the requested host, server or client mode once; a normal launch defaults to host.
+   `LaunchGate` keeps a cancelled `LaunchAttempt` through scene activation and teardown. Only a game launched without a network request defaults to host.
 2. A client sends intent only: direction, charge, cell, recipe index. The server computes the result.
 3. `MoveServerRpc` stores the validated intent; the server integrates stamina, acceleration and velocity in `FixedUpdate`.
 4. Intent older than `intentTimeout` counts as zero; state is broadcast every `sendInterval`, skipped when unchanged.

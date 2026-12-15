@@ -84,6 +84,11 @@ public sealed class BoidsMenuBackground : MonoBehaviour
 
     private void OnEnable()
     {
+        if (!TheRavine.Base.GraphicsDeviceAvailability.CanCompute)
+        {
+            enabled = false;
+            return;
+        }
         flock = new BoidFlockGpu(compute, count, extents, perception);
 
         mesh = BoidFlockGpu.BuildMesh();

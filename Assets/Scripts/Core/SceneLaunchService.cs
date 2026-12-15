@@ -13,7 +13,7 @@ public sealed class SceneLaunchService
     private readonly int testSceneIndex;
     private readonly UniversalAdditionalCameraData cameraData;
 
-    public bool CanLaunch => !isBusy.Value;
+    public bool CanLaunch => !isBusy.Value && !TheRavine.Base.LaunchGate.Busy;
 
     public SceneLaunchService(
         int gameIndex,
@@ -38,7 +38,7 @@ public sealed class SceneLaunchService
 
     public async UniTask LaunchScene(int index)
     {
-        if (isBusy.Value || TheRavine.Base.LaunchGate.Busy) return;
+        if (!CanLaunch) return;
 
         isBusy.Value = true;
         AddCameraToStack(faderCamera);

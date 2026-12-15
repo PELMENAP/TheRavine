@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Threading;
 using Cysharp.Threading.Tasks;
 using R3;
 using UnityEngine;
@@ -13,15 +11,11 @@ namespace TheRavine.Base
         private readonly RavineLogger _logger;
         private readonly ReactiveProperty<GlobalSettings> _settings;
         private readonly CompositeDisposable _disposables = new();
-        private readonly CancellationTokenSource _lifetime = new();
         private readonly IClientGraphics _graphics;
         private readonly SettingsLedger _ledger;
         private readonly bool _applyDisplay;
         private readonly UniTaskCompletionSource _ready = new();
-        private readonly List<Action<GlobalSettings>> _early = new();
 
-        // The first controller of the process reads the stored settings; a replacement starts from the ledger instead. Until the
-        // stored settings are read, edits are replayed on top of them and nothing is written, so they never replace what is stored.
         private bool _loaded;
         private bool _unsaved;
         private bool _disposed;
@@ -57,14 +51,14 @@ namespace TheRavine.Base
                 // The previous owner may have been disposed with its last edit unwritten, or its write may have failed.
                 if (_ledger.HasUnstored) SaveAsync().Forget();
             }
-            else LoadAsync(_lifetime.Token).Forget();
+            else LoadAsync().Forget();
         }
 
         private static GlobalSettings Defaults() => new() { graphicsVersion = GraphicsOptions.Version };
 
         private void ApplyDisplayAndGraphics(GlobalSettings s)
         {
-            if (!_applyDisplay || Application.isBatchMode || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            if (!_applyDisplay || Application.isBatchMode || !GraphicsDeviceAvailability.HasDevice) return;
             _graphics?.Apply(s);
             QualitySettings.vSyncCount = s.vSync ? 1 : 0;
             Application.targetFrameRate = s.vSync || s.targetFps <= 0 ? -1 : s.targetFps;
@@ -79,64 +73,21 @@ namespace TheRavine.Base
                 Screen.fullScreenMode = mode;
         }
 
-        private async UniTask LoadAsync(CancellationToken ct)
+        private async UniTask LoadAsync()
         {
-            GlobalSettings stored = null;
-            try
-            {
-                // A write of a previous owner may still be encrypting or queued: read only after it has been stored.
-                await _ledger.Writes.WhenIdleAsync(ct);
-                ct.ThrowIfCancellationRequested();
-                bool exists = await _repository.ExistsAsync(ct);
-                ct.ThrowIfCancellationRequested();
-                if (exists)
-                {
-                    stored = await _repository.LoadAsync(ct);
-                    ct.ThrowIfCancellationRequested();
-                    if (stored == null)
-                        _logger.LogWarning("[GlobalSettings] Сохранённые настройки не прочитаны, используются настройки по умолчанию");
-                    else if (_early.Count == 0) _logger.LogInfo("[GlobalSettings] Настройки загружены");
-                }
-                else
-                {
-                    _logger.LogInfo("[GlobalSettings] Используются настройки по умолчанию");
-                }
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                _ready.TrySetCanceled();
-                return;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError($"[GlobalSettings] Ошибка загрузки: {ex.Message}");
-                stored = null;
-            }
-            FinishLoad(stored);
-        }
-
-        // Edits made before the stored settings were read are applied to them in the order they were accepted. A reset among them
-        // replaces every field, so it wins over what was read and over the edits before it.
-        private void FinishLoad(GlobalSettings stored)
-        {
-            if (_loaded || _disposed) return;
-            GlobalSettings result = stored ?? Defaults();
-            result.NormalizeGraphics();
-            bool edited = _early.Count > 0;
-            for (int i = 0; i < _early.Count; i++)
-            {
-                _early[i](result);
-                result.NormalizeGraphics();
-            }
-            _early.Clear();
+            var stored = await _ledger.ReadOnceAsync(_repository, _logger);
+            if (_disposed) return;
+            var settings = _ledger.Latest() ?? stored?.Clone() ?? Defaults();
+            settings.NormalizeGraphics();
+            _unsaved = _ledger.ApplyPending(settings, _logger);
             _loaded = true;
-            if (edited || stored != null) _settings.Value = result;
-            if (edited)
-            {
-                _ledger.Record(result);
-                _unsaved = true;
-            }
+            _settings.Value = settings;
             _ready.TrySetResult();
+            if (_ledger.FlushOnLoad)
+            {
+                _ledger.FlushOnLoad = false;
+                if (_unsaved) SaveAsync().Forget();
+            }
         }
 
         public void Update(Action<GlobalSettings> modifier, bool persist = true)
@@ -153,20 +104,20 @@ namespace TheRavine.Base
         private async UniTask<bool> Accept(Action<GlobalSettings> modifier, bool persist)
         {
             if (_disposed) return false;
-            var settings = _settings.Value.Clone();
-            modifier(settings);
-            settings.NormalizeGraphics();
-            _settings.Value = settings;
-
             if (!_loaded)
             {
-                _early.Add(modifier);
+                _unsaved = true;
+                _ledger.Enqueue(modifier);
                 if (!await WhenReady()) return false;
                 return !persist || await SaveAsync();
             }
 
+            var settings = _ledger.Latest() ?? _settings.Value.Clone();
+            modifier(settings);
+            settings.NormalizeGraphics();
             _ledger.Record(settings);
             _unsaved = true;
+            _settings.Value = settings;
             return !persist || await SaveAsync();
         }
 
@@ -222,8 +173,11 @@ namespace TheRavine.Base
             // An edit accepted without a write (a slider waiting for its debounce) is written now, so closing the owner never drops it.
             if (_unsaved && _loaded) SaveAsync().Forget();
             _disposed = true;
-            _lifetime.Cancel();
-            _lifetime.Dispose();
+            if (!_loaded)
+            {
+                if (_unsaved) _ledger.FlushOnLoad = true;
+                _ready.TrySetCanceled();
+            }
             _disposables.Dispose();
             _settings?.Dispose();
             _graphics?.Dispose();

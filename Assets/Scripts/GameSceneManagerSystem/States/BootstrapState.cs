@@ -16,13 +16,13 @@ namespace TheRavine.Base
         public void OnEnter()
         {
             Initializer.LogBootstrapInfo("Entry point state reached");
-            FaderOnTransit.Instance.SetLogs("Выполнен вход в игру");
-            FaderOnTransit.Instance.SetLogs("Создание точки входа");
+            if (GraphicsDeviceAvailability.HasDevice) FaderOnTransit.Instance.SetLogs("Выполнен вход в игру");
+            if (GraphicsDeviceAvailability.HasDevice) FaderOnTransit.Instance.SetLogs("Создание точки входа");
             Initializer.StartNewServices(currentSetAbleScripts, () => Initializer.StateMachine.SwitchState<InitialState>());
         }
         public void OnExit()
         {
-            FaderOnTransit.Instance.SetLogs("Точка входа создана");
+            if (GraphicsDeviceAvailability.HasDevice) FaderOnTransit.Instance.SetLogs("Точка входа создана");
         }
     }
 }

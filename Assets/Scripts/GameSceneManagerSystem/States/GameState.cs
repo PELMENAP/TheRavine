@@ -15,7 +15,7 @@ namespace TheRavine.Base
             {
                 Initializer.LogBootstrapInfo("GAME IS STARTED");
                 
-                FaderOnTransit.Instance.FadeOut(() => aboba = true);
+                if (GraphicsDeviceAvailability.HasDevice) FaderOnTransit.Instance.FadeOut(() => aboba = true);
                 Initializer.OnGameAlreadyStarted();
             }
             public void OnExit()

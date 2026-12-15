@@ -40,4 +40,4 @@ Files: <...>.
 
 ## BRANCH
 
-Push to branch <branch name>.
+Follow the branch rule in [AGENTS.md](../AGENTS.md).

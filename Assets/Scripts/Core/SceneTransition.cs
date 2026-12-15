@@ -16,52 +16,40 @@ public class SceneLoader
         if (_isLoading) return false;
 
         _isLoading = true;
-        bool waitFading = true;
-
-        float fadeDeadline = Time.unscaledTime + FadeTimeoutSeconds;
         try
         {
-            FaderOnTransit.Instance.FadeIn(() => waitFading = false);
-        }
-        catch (Exception ex)
-        {
-            waitFading = false;
-            Debug.LogError($"SceneLoader: fade failed: {ex}");
-        }
-
-        await UniTask.WaitUntil(() => waitFading == false || Time.unscaledTime >= fadeDeadline);
-
-        if (cancelled != null && cancelled())
-        {
-            _isLoading = false;
-            try { FaderOnTransit.Instance.FadeOut(null); }
-            catch (Exception ex) { Debug.LogError($"SceneLoader: fade back failed: {ex}"); }
-            return false;
-        }
-
-        try
-        {
-            beforeLoad?.Invoke();
-        }
-        catch (Exception ex)
-        {
-            Debug.LogError($"SceneLoader: beforeLoad failed: {ex}");
-        }
-
-        var loadScene = SceneManager.LoadSceneAsync(numberSceneToTranslate);
-        loadScene.allowSceneActivation = false; 
-
-        while (!loadScene.isDone)
-        {
-            if (loadScene.progress >= 0.9f)
+            if (TheRavine.Base.GraphicsDeviceAvailability.HasDevice) await FadeInAsync();
+            if (cancelled?.Invoke() == true)
             {
-                loadScene.allowSceneActivation = true;
+                if (TheRavine.Base.GraphicsDeviceAvailability.HasDevice) FaderOnTransit.Instance.FadeOut(null);
+                return false;
             }
 
-            await UniTask.Yield();
-        }
+            try { beforeLoad?.Invoke(); }
+            catch (Exception ex) { Debug.LogError($"SceneLoader: beforeLoad failed: {ex}"); }
 
-        _isLoading = false;
-        return true;
+            var operation = SceneManager.LoadSceneAsync(numberSceneToTranslate);
+            while (!operation.isDone) await UniTask.Yield();
+            return true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private static async UniTask FadeInAsync()
+    {
+        bool faded = false;
+        float deadline = Time.unscaledTime + FadeTimeoutSeconds;
+        try
+        {
+            FaderOnTransit.Instance.FadeIn(() => faded = true);
+            await UniTask.WaitUntil(() => faded || Time.unscaledTime >= deadline);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"SceneLoader: fade failed: {ex}");
+        }
     }
 }

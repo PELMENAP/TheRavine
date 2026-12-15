@@ -23,8 +23,9 @@ namespace TheRavine.Base
         private bool _gameStarted;
         private void Start()
         {
+            if (LaunchGate.Current?.Cancelled == true) return;
             sceneLoader = new SceneLoader();
-            toMenuPauseButton.onClick.AddListener(SwitchToMainMenu);
+            if (toMenuPauseButton != null) toMenuPauseButton.onClick.AddListener(SwitchToMainMenu);
 
 
             if (isTest)
@@ -64,7 +65,7 @@ namespace TheRavine.Base
         private void OnPlayerRegistered(AEntity player)
         {
             var network = NetworkManager.Singleton;
-            if (_gameStarted || network == null || (!network.IsClient && !network.IsServer) ||
+            if (_transitStarted || _gameStarted || network == null || (!network.IsClient && !network.IsServer) ||
                 (network.IsClient && player.GetEntityComponent<MainComponent>()?.GetClientID() != network.LocalClientId)) return;
             _gameStarted = true;
             ContinueStartFirstPlayer();
@@ -93,7 +94,7 @@ namespace TheRavine.Base
             if (_transitStarted || sceneLoader == null) return;
 
             _transitStarted = true;
-            toMenuPauseButton.interactable = false;
+            if (toMenuPauseButton != null) toMenuPauseButton.interactable = false;
             SaveAndLeaveAsync().Forget();
         }
 
@@ -118,7 +119,7 @@ namespace TheRavine.Base
             {
                 if (resume) entities.enabled = true;
                 _transitStarted = false;
-                toMenuPauseButton.interactable = true;
+                if (toMenuPauseButton != null) toMenuPauseButton.interactable = true;
                 return;
             }
             AddFaderCameraToStack();
@@ -140,7 +141,6 @@ namespace TheRavine.Base
 
             RunStep(ReleaseWorldAudio, "world audio");
             RunStep(BreakUpSceneServices, "break up");
-            WorldAuthority.SetReplicaSession(false);
             if (entities != null) RunStep(entities.ReleaseServices, "entity services");
             RunStep(ShutdownNetwork, "network shutdown");
             RunStep(ServiceLocator.ClearAll, "clear services");
@@ -180,6 +180,7 @@ namespace TheRavine.Base
         private void OnDisable()
         {
             ReleaseServices(restoreGlobalServices: false);
+            LaunchGate.Reset();
             if (toMenuPauseButton != null) toMenuPauseButton.onClick.RemoveAllListeners();
         }
     }

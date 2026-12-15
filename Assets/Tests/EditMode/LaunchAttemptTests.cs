@@ -42,7 +42,7 @@ public class LaunchAttemptTests
         LaunchAttempt attempt = Begin(LaunchKind.Client);
         Assert.IsTrue(WorldAuthority.IsRemoteClient);
 
-        LaunchGate.CancelCurrent();
+        Assert.IsTrue(LaunchGate.Cancel(LaunchGate.Current));
         LaunchStep step = LaunchGate.Resolve(networkExists: true, listening: false);
 
         Assert.AreEqual(LaunchStep.Nothing, step);
@@ -55,17 +55,34 @@ public class LaunchAttemptTests
     public void ACancelledAttemptDoesNotFallBackToTheLocalHostWhileTheListenerIsStopped()
     {
         Begin(LaunchKind.Client);
-        LaunchGate.CancelCurrent();
+        Assert.IsTrue(LaunchGate.Cancel(LaunchGate.Current));
 
         Assert.AreEqual(LaunchStep.Nothing, LaunchGate.Resolve(true, false));
         Assert.AreEqual(LaunchStep.Nothing, LaunchGate.Resolve(false, false));
+    }
+
+    [TestCase(LaunchKind.Client)]
+    [TestCase(LaunchKind.Server)]
+    [TestCase(LaunchKind.Host)]
+    public void LateBootstrapCannotStartAHostWhileTheCancelledSceneIsLeaving(LaunchKind kind)
+    {
+        LaunchAttempt attempt = Begin(kind);
+        attempt.Cancel();
+        Assert.IsTrue(LaunchGate.End(attempt, inGameScene: true));
+        Assert.IsFalse(LaunchGate.TryBegin(LaunchKind.Host, Start, out _));
+        Assert.AreEqual(LaunchStep.Nothing, LaunchGate.Resolve(true, false));
+        Assert.IsFalse(attempt.TryStart());
+        Assert.AreEqual(kind == LaunchKind.Client, WorldAuthority.IsRemoteClient);
+        LaunchGate.Reset();
+        Assert.AreEqual(LaunchStep.HostFallback, LaunchGate.Resolve(true, false));
+        Assert.IsTrue(WorldAuthority.IsAuthority);
     }
 
     [Test]
     public void OnlyTheOwnerOfTheSlotFreesIt()
     {
         LaunchAttempt first = Begin(LaunchKind.Client);
-        LaunchGate.CancelCurrent();
+        Assert.IsTrue(LaunchGate.Cancel(LaunchGate.Current));
         Assert.IsFalse(LaunchGate.TryBegin(LaunchKind.Host, Start, out _));
 
         Assert.IsTrue(LaunchGate.End(first, inGameScene: false));
@@ -77,7 +94,7 @@ public class LaunchAttemptTests
     public void ADeliberateOfflineLaunchAfterACancelledOneStartsTheLocalHost()
     {
         LaunchAttempt first = Begin(LaunchKind.Client);
-        LaunchGate.CancelCurrent();
+        Assert.IsTrue(LaunchGate.Cancel(LaunchGate.Current));
         LaunchGate.End(first, inGameScene: false);
 
         Assert.AreEqual(LaunchStep.HostFallback, LaunchGate.Resolve(true, false));
@@ -92,12 +109,13 @@ public class LaunchAttemptTests
     public void AStaleCompletionNeverReleasesTheNewerSession()
     {
         LaunchAttempt older = Begin(LaunchKind.Client);
-        LaunchGate.CancelCurrent();
+        Assert.IsTrue(LaunchGate.Cancel(LaunchGate.Current));
         LaunchGate.End(older, false);
 
         LaunchAttempt newer = Begin(LaunchKind.Client);
         Assert.IsTrue(WorldAuthority.IsRemoteClient);
 
+        Assert.IsFalse(LaunchGate.Cancel(older));
         Assert.IsFalse(LaunchGate.End(older, false));
         Assert.IsTrue(WorldAuthority.IsRemoteClient);
         Assert.IsTrue(LaunchGate.Busy);
@@ -111,7 +129,7 @@ public class LaunchAttemptTests
         LaunchAttempt older = Begin(LaunchKind.Client);
         Assert.IsTrue(older.TryStart());
         LaunchGate.End(older, inGameScene: true);
-        older.Cancel();
+        LaunchGate.Reset();
 
         LaunchAttempt newer = Begin(LaunchKind.Client);
         Assert.IsTrue(older.Cancelled);
@@ -130,6 +148,20 @@ public class LaunchAttemptTests
 
         Assert.IsTrue(WorldAuthority.IsRemoteClient);
         Assert.IsFalse(WorldAuthority.IsAuthority);
+    }
+
+    [Test]
+    public void ATransportCallbackCannotStartTheSameAttemptAgain()
+    {
+        Assert.IsTrue(LaunchGate.TryBegin(LaunchKind.Client, () =>
+        {
+            _starts++;
+            Assert.AreEqual(LaunchStep.Nothing, LaunchGate.Resolve(true, false));
+            return true;
+        }, out LaunchAttempt attempt));
+        Assert.IsTrue(attempt.TryStart());
+        Assert.IsNull(attempt.Failure);
+        Assert.AreEqual(1, _starts);
     }
 
     [Test]
@@ -172,7 +204,7 @@ public class LaunchAttemptTests
 
         order.Add("button");
         order.Add("fade");
-        LaunchGate.CancelCurrent();
+        Assert.IsTrue(LaunchGate.Cancel(LaunchGate.Current));
         order.Add("cancel");
         order.Add("scene:" + LaunchGate.Resolve(true, false));
         order.Add("late:" + attempt.TryStart());
@@ -189,6 +221,7 @@ public class LaunchAttemptTests
     [TestCase(new[] { "-batchmode", "-RAVINESERVER", " Alpha " }, DedicatedLaunchRequest.World, "Alpha")]
     [TestCase(new[] { "-ravineServer" }, DedicatedLaunchRequest.Invalid, null)]
     [TestCase(new[] { "-ravineServer", "-batchmode" }, DedicatedLaunchRequest.Invalid, null)]
+    [TestCase(new[] { "-ravineServer", "One", "-ravineServer", "Two" }, DedicatedLaunchRequest.Invalid, null)]
     [TestCase(new[] { "-ravineServer", "a/b" }, DedicatedLaunchRequest.Invalid, null)]
     [TestCase(new[] { "-ravineServer", "  " }, DedicatedLaunchRequest.Invalid, null)]
     public void TheDedicatedWorldIsNamedExplicitlyOrNothingStarts(string[] args, DedicatedLaunchRequest expected, string world)

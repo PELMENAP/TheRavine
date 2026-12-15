@@ -70,6 +70,17 @@ Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
 Open the repository root in the Unity Editor of the version in `ProjectSettings/ProjectVersion.txt`.
 Own code is in `Assets/Scripts`; EditMode tests are in `Assets/Tests/EditMode` (Test Runner window).
 
+## Dedicated server
+
+Create a world in the menu first. Run the game with the same local save data and pass its exact world name in quotes.
+
+```sh
+./TheRavine -batchmode -nographics -ravineServer "My World"
+```
+
+The menu loads that world before opening the server. An invalid, missing or unreadable world stops startup with a log entry and exit code 1 in batch mode.
+The simulation starts when the first player joins.
+
 ## Documentation
 
 | Document | Content |

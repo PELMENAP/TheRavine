@@ -28,14 +28,15 @@ public class GameInitializer : MonoBehaviour
         DontDestroyOnLoad(this);
         ServiceLocator.ClearAll();
 
-        if (clearAllPlayerPrefs)
+        if (clearAllPlayerPrefs && !DedicatedLaunchArgs.Requested)
             PlayerPrefs.DeleteAll();
         InitializeServices();
     }
 
     public void InitializeServices()
     {
-        _onMessageDisplayTerminal = terminal.Display;
+        bool graphics = GraphicsDeviceAvailability.HasDevice;
+        _onMessageDisplayTerminal = graphics ? terminal.Display : null;
 
         RavineLogger logger = new RavineLogger(_onMessageDisplayTerminal);
         ServiceLocator.Register(logger);
@@ -44,12 +45,15 @@ public class GameInitializer : MonoBehaviour
         _actionMapController = new ActionMapController(inputAsset, logger);
         ServiceLocator.Register(_actionMapController);
 
-        terminal.gameObject.SetActive(true);
-        terminal.Setup(logger, _actionMapController);
+        if (graphics)
+        {
+            terminal.gameObject.SetActive(true);
+            terminal.Setup(logger, _actionMapController);
+        }
 
         IAsyncPersistentStorage persistenceStorage = new EncryptedPlayerPrefsStorage();
 
-        GlobalSettingsController globalSettings = new(persistenceStorage, logger, new ClientGraphics());
+        GlobalSettingsController globalSettings = new(persistenceStorage, logger, graphics ? new ClientGraphics() : null);
         ServiceLocator.Register(globalSettings);
 
         WorldRegistry worldRegistry = new(persistenceStorage, logger, EntityManager.ValidatePopulationGenes);
@@ -61,7 +65,7 @@ public class GameInitializer : MonoBehaviour
         WorldSettingsController worldSettings = new(worldRegistry, autosave, logger);
         ServiceLocator.Register(worldSettings);
 
-        if (createTestWorld)
+        if (createTestWorld && !DedicatedLaunchArgs.Requested)
         {
             worldRegistry.CreateWorldAsync("test").Forget();
         }
@@ -78,7 +82,7 @@ public class GameInitializer : MonoBehaviour
 
     private void OnApplicationPause(bool pauseStatus)
     {
-        if (pauseStatus && !WorldAuthority.IsRemoteClient && ServiceLocator.Services.TryGet<WorldRegistry>(out var worldRegistry))
+        if (pauseStatus && WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet<WorldRegistry>(out var worldRegistry))
         {
             worldRegistry.SaveCurrentWorldAsync().Forget();
         }

@@ -7,8 +7,12 @@ namespace TheRavine.Base
     // camera or draw is created for it, while the data the simulation owns (chunks, soil, splash events) is still produced.
     public static class GraphicsDeviceAvailability
     {
+#if UNITY_SERVER
+        public static bool HasDevice => false;
+#else
         public static bool HasDevice => Allows(SystemInfo.graphicsDeviceType, true);
-        public static bool CanCompute => Allows(SystemInfo.graphicsDeviceType, SystemInfo.supportsComputeShaders);
+#endif
+        public static bool CanCompute => HasDevice && SystemInfo.supportsComputeShaders;
 
         public static bool Allows(GraphicsDeviceType device, bool supportsCompute) => device != GraphicsDeviceType.Null && supportsCompute;
     }

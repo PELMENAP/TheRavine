@@ -273,34 +273,41 @@ public class SoilGroundTests
     {
         _index.RestoreLoadedChunk(Key);
         Tick();
-        var feed = new SoilShaderFeed();
+        int cellUpdates = 0, gridUpdates = 0;
+        int cells = GrassSoilBuffer.CellUploads, grid = GrassSoilBuffer.GridUploads;
+        var feed = new SoilShaderFeed((data, soil, origin, cellsDirty, gridDirty) =>
+        {
+            if (cellsDirty) cellUpdates++;
+            if (gridDirty) gridUpdates++;
+            GrassSoilBuffer.Publish(data, soil, origin, cellsDirty, gridDirty);
+        });
+        void CheckUploads(int expectedCells, int expectedGrid)
+        {
+            Assert.AreEqual(expectedCells, cellUpdates);
+            Assert.AreEqual(expectedGrid, gridUpdates);
+            Assert.AreEqual(cells + (GraphicsDeviceAvailability.CanCompute ? expectedCells : 0), GrassSoilBuffer.CellUploads);
+            Assert.AreEqual(grid + (GraphicsDeviceAvailability.CanCompute ? expectedGrid : 0), GrassSoilBuffer.GridUploads);
+        }
         try
         {
             feed.Publish(_index, 0, 0);
-            int cells = GrassSoilBuffer.CellUploads;
-            int grid = GrassSoilBuffer.GridUploads;
-
+            CheckUploads(1, 1);
             feed.Publish(_index, 0, 0);
-            Assert.AreEqual(cells, GrassSoilBuffer.CellUploads);
-            Assert.AreEqual(grid, GrassSoilBuffer.GridUploads);
+            CheckUploads(1, 1);
 
             _chunk.AddCompaction(5, 0.5f);
             feed.Publish(_index, 0, 0);
-            Assert.AreEqual(cells, GrassSoilBuffer.CellUploads);
-            Assert.AreEqual(grid + 1, GrassSoilBuffer.GridUploads);
+            CheckUploads(1, 2);
 
             _index.ReturnToSoil(30f, 70f, 12f);
             feed.Publish(_index, 0, 0);
-            Assert.AreEqual(cells + 1, GrassSoilBuffer.CellUploads);
-            Assert.AreEqual(grid + 2, GrassSoilBuffer.GridUploads);
+            CheckUploads(2, 3);
 
             feed.Publish(_index, 0, 0);
-            Assert.AreEqual(cells + 1, GrassSoilBuffer.CellUploads);
-            Assert.AreEqual(grid + 2, GrassSoilBuffer.GridUploads);
+            CheckUploads(2, 3);
 
             feed.Publish(_index, 1, 0);
-            Assert.AreEqual(cells + 2, GrassSoilBuffer.CellUploads);
-            Assert.AreEqual(grid + 3, GrassSoilBuffer.GridUploads);
+            CheckUploads(3, 4);
         }
         finally
         {
@@ -314,7 +321,7 @@ public class SoilGroundTests
     {
         _index.RestoreLoadedChunk(Key);
         Tick();
-        var feed = new SoilShaderFeed();
+        var feed = new SoilShaderFeed(GrassSoilBuffer.Publish);
         try
         {
             AllocationAssert.Zero(() =>

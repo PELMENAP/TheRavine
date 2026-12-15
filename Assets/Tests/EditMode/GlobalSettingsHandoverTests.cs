@@ -16,7 +16,7 @@ public class GlobalSettingsHandoverTests
     private sealed class GatedStorage : IAsyncPersistentStorage
     {
         public GlobalSettings Stored;
-        public int Saves;
+        public int Saves, Reads;
         public readonly List<UniTaskCompletionSource> Writes = new();
         public UniTaskCompletionSource ReadGate;
         public bool GateWrites;
@@ -39,6 +39,7 @@ public class GlobalSettingsHandoverTests
         public async UniTask<T> LoadAsync<T>(string key, CancellationToken ct = default)
         {
             if (ReadGate != null) await ReadGate.Task;
+            Reads++;
             return (T)(object)Stored?.Clone();
         }
 
@@ -297,5 +298,99 @@ public class GlobalSettingsHandoverTests
         Assert.AreEqual(0, _storage.Saves);
         Assert.AreEqual(30, _storage.Stored.targetFps);
         Assert.IsFalse(_ledger.HasAccepted);
+    }
+
+    [Test]
+    public async Task FpsEditPreservesThePreviousControllersPendingUltraProfile()
+    {
+        _storage.GateWrites = true;
+        using (var first = NewController())
+            first.Update(s => { s.SelectPreset(GraphicsPreset.Ultra); s.masterVolume = 0.25f; });
+
+        using var second = NewController();
+        second.Update(s => s.targetFps = 120);
+        Assert.AreEqual((int)GraphicsPreset.Ultra, second.GetCurrent().qualityLevel);
+        Assert.AreEqual(1, _storage.Saves);
+        _storage.GateWrites = false;
+        _storage.ReleaseWrite(0);
+        Assert.IsTrue(await second.SaveAsync());
+        Assert.AreEqual((int)GraphicsPreset.Ultra, _storage.Stored.qualityLevel);
+        Assert.AreEqual(120, _storage.Stored.targetFps);
+        Assert.AreEqual(0.25f, _storage.Stored.masterVolume);
+        Assert.AreEqual(2, _storage.Saves);
+    }
+
+    [Test]
+    public async Task FirstReadSurvivesSceneChangeAndAppliesEachEditOnce()
+    {
+        _storage.Stored = new GlobalSettings();
+        _storage.Stored.SelectPreset(GraphicsPreset.Ultra);
+        _storage.Stored.vSync = true;
+        _storage.Stored.targetFps = 30;
+        _storage.ReadGate = new UniTaskCompletionSource();
+        int calls = 0;
+        using (var first = NewController())
+            first.Update(s => { calls++; s.musicVolume = 0.2f; }, persist: false);
+        using var second = NewController();
+        second.Update(s => s.targetFps = 60); // Same as the placeholder, different from storage.
+        second.Update(s => s.tone = ToneChoice.Neutral);
+        Assert.AreEqual(0, _storage.Saves);
+
+        _storage.ReadGate.TrySetResult();
+        Assert.IsTrue(await second.SaveAsync());
+        Assert.AreEqual(1, _storage.Reads);
+        Assert.AreEqual(1, calls);
+        Assert.AreEqual((int)GraphicsPreset.Ultra, _storage.Stored.qualityLevel);
+        Assert.AreEqual(60, _storage.Stored.targetFps);
+        Assert.AreEqual(0.2f, _storage.Stored.musicVolume);
+        Assert.IsTrue(_storage.Stored.vSync);
+        Assert.AreEqual(ToneChoice.Neutral, _storage.Stored.tone);
+        Assert.IsTrue(second.GetCurrent().Equals(_storage.Stored));
+    }
+
+    [Test]
+    public async Task ReplacementFlushesAnEarlyEditEvenWithoutNewInput()
+    {
+        _storage.Stored = new GlobalSettings();
+        _storage.Stored.SelectPreset(GraphicsPreset.Ultra);
+        _storage.ReadGate = new UniTaskCompletionSource();
+        using (var first = NewController())
+            first.Update(s => s.musicVolume = 0.3f, persist: false);
+        using var second = NewController();
+        _storage.ReadGate.TrySetResult();
+        await Settle();
+        Assert.AreEqual(1, _storage.Reads);
+        Assert.AreEqual(1, _storage.Saves);
+        Assert.AreEqual(0.3f, _storage.Stored.musicVolume);
+        Assert.AreEqual((int)GraphicsPreset.Ultra, second.GetCurrent().qualityLevel);
+    }
+
+    [Test]
+    public async Task ResetDuringLoadReplacesEarlierEditsAndKeepsLaterOnes()
+    {
+        _storage.Stored = new GlobalSettings();
+        _storage.Stored.SelectPreset(GraphicsPreset.Ultra);
+        _storage.ReadGate = new UniTaskCompletionSource();
+        using var controller = NewController();
+        controller.Update(s => s.vSync = true);
+        var reset = controller.ResetToDefaultAsync();
+        controller.Update(s => s.targetFps = 120);
+        _storage.ReadGate.TrySetResult();
+        await reset;
+        Assert.AreEqual((int)GraphicsPreset.Default, _storage.Stored.qualityLevel);
+        Assert.IsFalse(_storage.Stored.vSync);
+        Assert.AreEqual(120, _storage.Stored.targetFps);
+    }
+
+    [Test]
+    public async Task LateFlushCannotRestoreAnOldSnapshot()
+    {
+        var old = NewController();
+        old.Update(s => s.musicVolume = 0.4f, persist: false);
+        old.Dispose();
+        using var current = NewController();
+        current.Update(s => s.musicVolume = 0.1f);
+        await old.SaveAsync();
+        Assert.AreEqual(0.1f, _storage.Stored.musicVolume);
     }
 }

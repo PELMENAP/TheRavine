@@ -139,7 +139,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 - Simulation code reads time from `SimulationClock`, never from Unity time.
 - Simulation code never reads `SkyCover`; it is written and read by visuals only.
-- Nothing registers a service by writing into the container directly. A replaced `GlobalSettingsController` starts from `SettingsLedger`, not from defaults.
+- Nothing registers a service by writing into the container directly. `SettingsLedger` shares one initial read and applies pending edits once across controllers.
 - `OnDisable` of `Bootstrap` releases services without creating replacements. A repeated release has no effect.
 - `BreakUp` never frees memory that an `Update` of a still-loaded scene object can reach; it stops work and unsubscribes.
 - `BreakUp` always invokes its callback, also after a failure; otherwise the services after it are not broken up.

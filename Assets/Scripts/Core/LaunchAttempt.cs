@@ -33,6 +33,7 @@ namespace TheRavine.Base
         public bool TryStart()
         {
             if (Cancelled || Result.HasValue) return false;
+            Result = false; // A synchronous callback from the transport must not start this attempt twice.
             try { Result = _start(); }
             catch (Exception ex)
             {
@@ -48,14 +49,15 @@ namespace TheRavine.Base
     public static class LaunchGate
     {
         private static LaunchAttempt _current;
+        private static LaunchAttempt _sceneAttempt;
 
         public static LaunchAttempt Current => _current;
-        public static bool Busy => _current != null;
+        public static bool Busy => _current != null || _sceneAttempt != null;
 
         // Replica status is decided with the attempt: only a client request makes the session a replica.
         public static bool TryBegin(LaunchKind kind, Func<bool> start, out LaunchAttempt attempt)
         {
-            if (_current != null)
+            if (Busy)
             {
                 attempt = null;
                 return false;
@@ -66,12 +68,17 @@ namespace TheRavine.Base
             return true;
         }
 
-        public static void CancelCurrent() => _current?.Cancel();
+        public static bool Cancel(LaunchAttempt attempt)
+        {
+            if (attempt == null || !ReferenceEquals(_current ?? _sceneAttempt, attempt)) return false;
+            attempt.Cancel();
+            return true;
+        }
 
         public static LaunchStep Resolve(bool networkExists, bool listening)
         {
             if (_current != null) return _current.Cancelled || _current.Result.HasValue ? LaunchStep.Nothing : LaunchStep.RunAttempt;
-            return networkExists && !listening ? LaunchStep.HostFallback : LaunchStep.Nothing;
+            return _sceneAttempt == null && networkExists && !listening ? LaunchStep.HostFallback : LaunchStep.Nothing;
         }
 
         // Only the owner of the slot frees it. The replica flag ends with the attempt unless the game scene is alive: there it
@@ -80,11 +87,19 @@ namespace TheRavine.Base
         {
             if (attempt == null || !ReferenceEquals(_current, attempt)) return false;
             _current = null;
-            if (!inGameScene) WorldAuthority.SetReplicaSession(false);
+            if (inGameScene) _sceneAttempt = attempt;
+            else WorldAuthority.SetReplicaSession(false);
             return true;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void Reset() => _current = null;
+        public static void Reset()
+        {
+            _current?.Cancel();
+            _current = null;
+            _sceneAttempt?.Cancel();
+            _sceneAttempt = null;
+            WorldAuthority.SetReplicaSession(false);
+        }
     }
 }

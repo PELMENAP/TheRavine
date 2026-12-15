@@ -125,6 +125,7 @@ public partial class GrassSystem : MonoBehaviour
 
     private void Start()
     {
+        if (!GraphicsDeviceAvailability.CanCompute) return;
         try
         {
             var gameSettings = ServiceLocator.GetService<GlobalSettingsController>().GetCurrent();
@@ -140,7 +141,6 @@ public partial class GrassSystem : MonoBehaviour
             isShadows = true;
         }
 
-        if (!GraphicsDeviceAvailability.CanCompute) isGrass = false;
         if(!isGrass) return;
         InitializeSystem();
     }
@@ -491,7 +491,7 @@ public partial class GrassSystem : MonoBehaviour
         nearBlock = null;
         windowReady = false;
         placedWithCull = false;
-        Shader.SetGlobalVector(GrassViewId, Vector4.zero);
+        if (GraphicsDeviceAvailability.HasDevice) Shader.SetGlobalVector(GrassViewId, Vector4.zero);
 
         ReleaseFar();
 

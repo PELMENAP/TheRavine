@@ -30,8 +30,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 522 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 517 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 504 |
@@ -1138,6 +1138,32 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 521 Render
   - 523 Dispose
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
+
+- 23–521 class MapGenerator
+  - 169 SetUp
+  - 242 SetupEndless
+  - 265 CreateBackdrop
+  - 285 BindFirstPlayer
+  - 295 BindPlayer
+  - 310 UnbindPlayer
+  - 319 OnSectorChanged
+  - 334 TryGetViewerPosition
+  - 345 TryGetViewerChunk
+  - 352 ApplyImmediate
+  - 355 ApplyWorldCommands
+  - 371 Update
+  - 402 ExtraUpdate
+  - 404 PlateauSettings
+  - 419 BreakUp
+  - 425 OnDisable
+  - 450 IgniteNearViewer
+  - 467 SpawnRainNearViewer
+  - 470 SpawnThunderstormNearViewer
+  - 473 SpawnDryThunderstormNearViewer
+  - 476 SpawnWeatherNearViewer
+  - 486 OnDestroy
+
 ## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
 
 - 13–517 class WorldRegistry
@@ -1163,32 +1189,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 454 ExistsAsync
   - 459 RefreshWorldListAsync
   - 506 Dispose
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
-
-- 23–516 class MapGenerator
-  - 169 SetUp
-  - 239 SetupEndless
-  - 260 CreateBackdrop
-  - 280 BindFirstPlayer
-  - 290 BindPlayer
-  - 305 UnbindPlayer
-  - 314 OnSectorChanged
-  - 329 TryGetViewerPosition
-  - 340 TryGetViewerChunk
-  - 347 ApplyImmediate
-  - 350 ApplyWorldCommands
-  - 366 Update
-  - 397 ExtraUpdate
-  - 399 PlateauSettings
-  - 414 BreakUp
-  - 420 OnDisable
-  - 445 IgniteNearViewer
-  - 462 SpawnRainNearViewer
-  - 465 SpawnThunderstormNearViewer
-  - 468 SpawnDryThunderstormNearViewer
-  - 471 SpawnWeatherNearViewer
-  - 481 OnDestroy
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 

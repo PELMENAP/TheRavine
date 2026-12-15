@@ -24,14 +24,20 @@ public sealed class SoilShaderFeed : IDisposable
     private bool _placed;
     private float _nextRefresh;
 
-    public SoilShaderFeed()
+    public delegate void Upload(NativeArray<float4> cells, NativeArray<float2> grid, Vector4 origin, bool cellsDirty, bool gridDirty);
+    private readonly Upload _upload;
+
+    public SoilShaderFeed(Upload upload = null)
     {
+        if (upload == null && !TheRavine.Base.GraphicsDeviceAvailability.CanCompute) return;
+        _upload = upload ?? GrassSoilBuffer.Publish;
         _cells = new NativeArray<float4>(Cells, Allocator.Persistent);
         _grid = new NativeArray<float2>(GrassSoilBuffer.GridCells, Allocator.Persistent);
     }
 
     public void Update(ChunkFoodIndex index, MapGenerator map)
     {
+        if (!_cells.IsCreated) return;
         if (index == null || map == null || !map.TryGetViewerChunk(out int cx, out int cz))
         {
             GrassSoilBuffer.Disable();
@@ -88,7 +94,7 @@ public sealed class SoilShaderFeed : IDisposable
 
         if (!cellsDirty && !gridDirty) return;
 
-        GrassSoilBuffer.Publish(_cells, _grid, new Vector4(
+        _upload(_cells, _grid, new Vector4(
             (centerX - Half) * MapGenerator.chunkSize,
             (centerZ - Half) * MapGenerator.chunkSize,
             MapGenerator.chunkSize,
@@ -116,7 +122,7 @@ public sealed class SoilShaderFeed : IDisposable
 
     public void Dispose()
     {
-        GrassSoilBuffer.Disable();
+        if (_cells.IsCreated) GrassSoilBuffer.Disable();
         if (_cells.IsCreated) _cells.Dispose();
         if (_grid.IsCreated) _grid.Dispose();
     }
