@@ -47,7 +47,6 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 2. It calls `EntitySystem.CreateMob`, which instantiates the prefab and calls `AEntity.Init`.
 3. The entity's view model subscribes to the entity; despawn clears the subscriptions (`DisposableBag`).
 4. `EntitySystem.FixedUpdate` ticks the entities in `global`; today these are players only.
-5. Entity commands: `IScheduledCommand` in `Assets/Scripts/EntitySystem/Command/IScheduledCommand.cs`, with `MoveAlongPathCommand`, `PrintMessageCommand`.
 
 ## Shared types
 
@@ -60,8 +59,7 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 | Module | Folder | Contents |
 |---|---|---|
 | Casino | `Assets/Scripts/EntitySystem/Casino/` | `CasinoSlots`, `CalculateWin`, `UICasinoSlots` |
-| Static NPC | `Assets/Scripts/EntitySystem/StaticNPC/` | `IsaNPCchatBot.cs` (one line, empty) |
-| Interaction | `Assets/Scripts/EntitySystem/Info/InteractionComponent/` | `InteractionComponent`, `BindInfo` |
+| Interaction | `Assets/Scripts/EntitySystem/Info/InteractionComponent/` | `BindInfo` input references |
 | Skills | `Assets/Scripts/Model/EntitySkills/` | `SkillComponent`, `SkillData` |
 | Experiments | `Assets/Scripts/Test/` | `PointDraw`, `PriceChart`, `Market`, `MarketCore`, `MarketSimulator`; referenced from a test scene and a prefab |
 | Editor tools | `Assets/Scripts/Editor/` | `TreeMeshBaker`, `SimulationRulesEditor`, `StrainCodonTableBuilder`, grass bakers |

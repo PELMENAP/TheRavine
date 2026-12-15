@@ -17,7 +17,6 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
   `SharedHierarchicalBrain.ApplyPendingGradients` reduces them in `DelayedPerceptron.AccumulateGroupConflict` into `GradientConflict` (`Cos` of each caste pair over all four executors,
   `Norm` = norm of the summed gradients divided by the caste's ticket count) before the real apply, which is unchanged.
   With the flag off nothing is allocated.
-  `SharedGradientAccumulator` is not on this path.
 - LTC update mode (`LtcMode`, math in `Assets/Scripts/EntitySystem/AI/SharedAI/LtcNeuron.cs`, called by `NeuralKernels.Layer` and the backward pass): `Legacy` is `h' = (h + dt·f)/(1 + dt/tau)`;
   `Bounded` (arm `BoundedLtc`) is `z = dt/(tau + dt)`, `h' = (1 − z)·h + z·f`, whose state stays in [-1, 1], with the exact backward pass (no `tau` gradient where `tau` is clamped).
   `tau` is clamped to `[ltcTauMin, ltcTauMax]` (defaults `TauEpsilon` and `float.MaxValue`, so `Legacy` is unchanged).

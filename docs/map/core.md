@@ -81,8 +81,6 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 ## Time
 
 - `SimulationClock.Advance` is called only from `EntityManager.Update`.
-- `TimeInvoker` (`Assets/Scripts/Core/Timer/TimeInvoker.cs`): DontDestroyOnLoad singleton, per-frame and per-second events, scaled and unscaled.
-- `SyncedTimer` (`Assets/Scripts/Core/Timer/SyncedTimer.cs`): subscribes to `TimeInvoker`, supports pause.
 - `DayCycle` (`Assets/Scripts/Core/DayCycle.cs`): network day / night, server-written; `FogCycle` (`Assets/Scripts/Core/FogCycle.cs`): fog.
 - `DayCycle.ApplyVisuals` multiplies sun intensity by `1 - SkyCover.Value * cloudDim`; `FogCycle.Apply` multiplies density by `1 + SkyCover.Rain * fogBoost`.
 - `DayCycle` publishes its phase and sun light to `WorldDayPhase.Value` and `WorldDayPhase.Sun` (`Assets/Scripts/Core/WorldDayPhase.cs`).
@@ -127,7 +125,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 ## Utilities
 
-- `Assets/Scripts/Core/Utilities/`: `PriorityQueue`, `IndexedSet`, `IntDictionary`, `LongDictionary`, `Position2Int`, `EnumerableSnapshot`.
+- `Assets/Scripts/Core/Utilities/`: `PriorityQueue`, `IndexedSet`, `LongDictionary`, `Position2Int`.
 - `Position2Int.Pack` is the cell and chunk key used across the project.
 - `RavineRandom` is declared in `Assets/Scripts/Model/BehavioursMap/Random/FastRandom.cs`.
 
