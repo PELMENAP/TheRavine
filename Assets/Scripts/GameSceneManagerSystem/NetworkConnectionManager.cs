@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Unity.Netcode;
 using System;
 using TheRavine.Base;
@@ -20,8 +21,6 @@ public class NetworkConnectionManager : INetworkConnectionManager
     private static float admissionRate;
     private static float admissionBurst;
     private static RateBudget admissionBudget;
-    private static Func<bool> pendingStart;
-    private static bool? pendingResult;
     private static NetworkConnectionManager activeClientAttempt;
     private readonly SceneLoader sceneLoader;
     private readonly int targetSceneIndex;
@@ -31,13 +30,18 @@ public class NetworkConnectionManager : INetworkConnectionManager
     private readonly float admissionRequestBurst;
     private NetworkManager clientNetwork;
     private bool awaitingChallenge;
-    private bool cancelled;
+    private LaunchAttempt ownedAttempt;
 
-    public NetworkConnectionManager(SceneLoader sceneLoader, int targetSceneIndex, int admissionCapacity, float admissionTimeout,
-        float admissionRequestRate, float admissionRequestBurst)
+    // The command-line launch uses the game scene's admission settings in GameStateMachine.Initialize.
+    public NetworkConnectionManager(SceneLoader sceneLoader, int targetSceneIndex)
     {
         this.sceneLoader = sceneLoader ?? throw new ArgumentNullException(nameof(sceneLoader));
         this.targetSceneIndex = targetSceneIndex;
+    }
+
+    public NetworkConnectionManager(SceneLoader sceneLoader, int targetSceneIndex, int admissionCapacity, float admissionTimeout,
+        float admissionRequestRate, float admissionRequestBurst) : this(sceneLoader, targetSceneIndex)
+    {
         this.admissionCapacity = admissionCapacity;
         this.admissionTimeout = admissionTimeout;
         this.admissionRequestRate = admissionRequestRate;
@@ -46,23 +50,44 @@ public class NetworkConnectionManager : INetworkConnectionManager
 
     public async UniTask<bool> StartHostAsync()
     {
-        if (pendingStart != null) return false;
-        WorldAuthority.SetReplicaSession(false);
-        return await StartNetworkModeAsync(() => NetworkManager.Singleton.StartHost());
+        if (LaunchGate.Busy) return false;
+        return await StartNetworkModeAsync(LaunchKind.Host, () => NetworkManager.Singleton.StartHost());
+    }
+
+    // A dedicated server has no player to choose a world and refuses every remote client without one (ApproveConnection), so the
+    // world must already be loaded from the menu. The check runs before anything changes: no scene switch, no transport start.
+    public static bool TryRequireLoadedWorld(out string error)
+    {
+        if (ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.HasLoadedWorld)
+        {
+            error = null;
+            return true;
+        }
+        error = "Create a world in the menu, then launch with -ravineServer <world>. Nothing was started.";
+        return false;
     }
 
     public async UniTask<bool> StartServerAsync()
     {
-        if (pendingStart != null) return false;
-        WorldAuthority.SetReplicaSession(false);
-        return await StartNetworkModeAsync(() => NetworkManager.Singleton.StartServer());
+        if (LaunchGate.Busy) return false;
+        if (!TryRequireLoadedWorld(out string error))
+        {
+            Debug.LogError(error);
+            return false;
+        }
+        var world = ServiceLocator.GetService<WorldRegistry>();
+        string selected = world.CurrentWorldId.CurrentValue;
+        bool started = await StartNetworkModeAsync(LaunchKind.Server, () =>
+            ServiceLocator.Services.TryGet(out WorldRegistry current) && ReferenceEquals(current, world) &&
+            current.HasLoadedWorld && current.CurrentWorldId.CurrentValue == selected && NetworkManager.Singleton.StartServer());
+        if (started && ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave) && !autosave.IsEnabled) autosave.Start();
+        return started;
     }
 
     public async UniTask<bool> StartClientAsync()
     {
-        if (pendingStart != null) return false;
-        WorldAuthority.SetReplicaSession(true);
-        return await StartNetworkModeAsync(StartClientWithChallenge);
+        if (LaunchGate.Busy) return false;
+        return await StartNetworkModeAsync(LaunchKind.Client, StartClientWithChallenge);
     }
 
     public static void PrepareProtocol()
@@ -138,25 +163,21 @@ public class NetworkConnectionManager : INetworkConnectionManager
         admissionRate = float.IsNaN(rate) || float.IsInfinity(rate) ? 0f : Mathf.Max(0f, rate);
         admissionBurst = float.IsNaN(burst) || float.IsInfinity(burst) ? 0f : Mathf.Max(0f, burst);
         PrepareProtocol();
-        if (pendingStart != null)
+        NetworkManager network = NetworkManager.Singleton;
+        switch (LaunchGate.Resolve(network != null, network != null && network.IsListening))
         {
-            if (pendingResult.HasValue) return;
-            PlayerAdmissionReservations.Clear();
-            admissionBudget = default;
-            try { pendingResult = pendingStart(); }
-            catch (Exception ex)
-            {
-                pendingResult = false;
-                Debug.LogError($"Failed to start network mode: {ex.Message}");
-            }
-            return;
-        }
-        if (NetworkManager.Singleton != null && !NetworkManager.Singleton.IsListening)
-        {
-            WorldAuthority.SetReplicaSession(false);
-            PlayerAdmissionReservations.Clear();
-            admissionBudget = default;
-            NetworkManager.Singleton.StartHost();
+            case LaunchStep.RunAttempt:
+                PlayerAdmissionReservations.Clear();
+                admissionBudget = default;
+                LaunchAttempt attempt = LaunchGate.Current;
+                if (attempt.TryStart() && attempt.Failure != null) Debug.LogError($"Failed to start network mode: {attempt.Failure.Message}");
+                break;
+            case LaunchStep.HostFallback:
+                WorldAuthority.SetReplicaSession(false);
+                PlayerAdmissionReservations.Clear();
+                admissionBudget = default;
+                network.StartHost();
+                break;
         }
     }
 
@@ -164,7 +185,7 @@ public class NetworkConnectionManager : INetworkConnectionManager
     {
         clientNetwork = NetworkManager.Singleton;
         if (clientNetwork == null) return false;
-        cancelled = false;
+        if (ownedAttempt == null || ownedAttempt.Cancelled || !ReferenceEquals(ownedAttempt, LaunchGate.Current)) return false;
         awaitingChallenge = true;
         activeClientAttempt = this;
         clientNetwork.NetworkConfig.ConnectionData = new byte[] { 0 };
@@ -180,8 +201,14 @@ public class NetworkConnectionManager : INetworkConnectionManager
     private void OnChallengeDisconnect(ulong client)
     {
         if (!awaitingChallenge || clientNetwork == null) return;
+        LaunchAttempt attempt = ownedAttempt;
         awaitingChallenge = false;
         clientNetwork.OnClientDisconnectCallback -= OnChallengeDisconnect;
+        if (attempt == null || attempt.Cancelled)
+        {
+            if (ReferenceEquals(activeClientAttempt, this)) activeClientAttempt = null;
+            return;
+        }
         string reason = clientNetwork.DisconnectReason;
         if (!PlayerAdmissionProtocol.TryReadChallengeReason(reason, out string world, out string legacy, out byte[] nonce))
         {
@@ -202,7 +229,7 @@ public class NetworkConnectionManager : INetworkConnectionManager
             byte[] request = PlayerAdmissionProtocol.CreateRequest(nonce, id, proof);
             PlayerAdmissionReservations.ClientWorldId = world;
             PlayerAdmissionReservations.ClientLegacyWorldId = legacy;
-            RetryClientAsync(clientNetwork, request).Forget();
+            RetryClientAsync(clientNetwork, request, attempt).Forget();
         }
         catch (Exception ex)
         {
@@ -217,15 +244,18 @@ public class NetworkConnectionManager : INetworkConnectionManager
         }
     }
 
-    private async UniTaskVoid RetryClientAsync(NetworkManager network, byte[] request)
+    // The retry reads the flag of the attempt that began it: a later attempt of the same manager has its own flag and cannot
+    // revive a retry that was cancelled.
+    private async UniTask RetryClientAsync(NetworkManager network, byte[] request, LaunchAttempt attempt)
     {
         try
         {
             double deadline = Time.unscaledTimeAsDouble + challengeLifetime;
+            if (attempt.Cancelled) return;
             network.Shutdown();
             await UniTask.Yield();
-            while (network != null && network.ShutdownInProgress && !cancelled && Time.unscaledTimeAsDouble < deadline) await UniTask.Yield();
-            if (cancelled || network == null || network.ShutdownInProgress || Time.unscaledTimeAsDouble >= deadline) return;
+            while (network != null && network.ShutdownInProgress && !attempt.Cancelled && Time.unscaledTimeAsDouble < deadline) await UniTask.Yield();
+            if (attempt.Cancelled || !ReferenceEquals(ownedAttempt, attempt) || network == null || network.ShutdownInProgress || Time.unscaledTimeAsDouble >= deadline) return;
             network.NetworkConfig.ConnectionData = request;
             if (!network.StartClient()) Debug.LogError("Failed to reconnect with player profile");
         }
@@ -235,7 +265,7 @@ public class NetworkConnectionManager : INetworkConnectionManager
         }
         finally
         {
-            if (ReferenceEquals(activeClientAttempt, this)) activeClientAttempt = null;
+            if (ReferenceEquals(activeClientAttempt, this) && ReferenceEquals(ownedAttempt, attempt)) activeClientAttempt = null;
         }
     }
 
@@ -243,7 +273,7 @@ public class NetworkConnectionManager : INetworkConnectionManager
     {
         if (activeClientAttempt != null)
         {
-            activeClientAttempt.cancelled = true;
+            activeClientAttempt.ownedAttempt?.Cancel();
             activeClientAttempt.awaitingChallenge = false;
             if (activeClientAttempt.clientNetwork != null)
                 activeClientAttempt.clientNetwork.OnClientDisconnectCallback -= activeClientAttempt.OnChallengeDisconnect;
@@ -254,25 +284,32 @@ public class NetworkConnectionManager : INetworkConnectionManager
 
     public void Disconnect()
     {
-        cancelled = true;
-        awaitingChallenge = false;
-        if (clientNetwork != null) clientNetwork.OnClientDisconnectCallback -= OnChallengeDisconnect;
-        if (ReferenceEquals(activeClientAttempt, this)) activeClientAttempt = null;
+        if (!LaunchGate.Cancel(ownedAttempt)) return;
         CancelPendingAdmission();
         if (NetworkManager.Singleton != null) NetworkManager.Singleton.Shutdown();
     }
 
-    private async UniTask<bool> StartNetworkModeAsync(Func<bool> startAction)
+    // The attempt owns the request from the button press to the first network start. A Disconnect pressed on the way withdraws
+    // the scene switch while the screen fades; once the scene is loading it cannot be taken back, so the game scene that comes up
+    // finds a cancelled attempt, starts no network and the menu is restored from it.
+    private async UniTask<bool> StartNetworkModeAsync(LaunchKind kind, Func<bool> startAction)
     {
-        if (pendingStart != null) return false;
-        pendingStart = startAction;
-        pendingResult = null;
+        if (ServiceLocator.Services.TryGet(out SceneLaunchService scenes) && !scenes.CanLaunch) return false;
+        if (!LaunchGate.TryBegin(kind, startAction, out LaunchAttempt attempt)) return false;
+        ownedAttempt = attempt;
         try
         {
-            await sceneLoader.LoadScene(targetSceneIndex);
-            await UniTask.Yield();
-            if (!pendingResult.HasValue) StartGameNetwork(admissionCapacity, admissionTimeout, admissionRequestRate, admissionRequestBurst);
-            return pendingResult == true;
+            if (!await sceneLoader.LoadScene(targetSceneIndex, null, () => attempt.Cancelled)) return false;
+            await UniTask.NextFrame();
+            if (!ReferenceEquals(attempt, LaunchGate.Current)) return false;
+            if (admissionCapacity > 0 && InGameScene && !attempt.Cancelled && !attempt.Result.HasValue)
+                StartGameNetwork(admissionCapacity, admissionTimeout, admissionRequestRate, admissionRequestBurst);
+            if (attempt.Cancelled || attempt.Result != true)
+            {
+                ReturnToMenuFromGameScene();
+                return false;
+            }
+            return true;
         }
         catch (Exception ex)
         {
@@ -281,8 +318,19 @@ public class NetworkConnectionManager : INetworkConnectionManager
         }
         finally
         {
-            pendingStart = null;
-            pendingResult = null;
+            LaunchGate.End(attempt, InGameScene);
+            if (!InGameScene && ReferenceEquals(ownedAttempt, attempt)) ownedAttempt = null;
         }
+    }
+
+    private bool InGameScene => SceneManager.GetActiveScene().buildIndex == targetSceneIndex;
+
+    // A game scene that came up without a network has nothing to run. Its own teardown ends the replica flag and the services.
+    private void ReturnToMenuFromGameScene()
+    {
+        if (!InGameScene) return;
+        Bootstrap bootstrap = UnityEngine.Object.FindAnyObjectByType<Bootstrap>();
+        if (bootstrap != null) bootstrap.AbandonLaunch();
+        else Debug.LogError("Game scene started without a network and has no Bootstrap to leave through");
     }
 }

@@ -9,11 +9,11 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 18 | 1402 |
+| `Assets/Scripts/Core` | 21 | 1581 |
 | `Assets/Scripts/Core/Lighting` | 3 | 239 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 316 |
-| `Assets/Scripts/Core/Settings` | 6 | 1063 |
+| `Assets/Scripts/Core/Settings` | 7 | 1113 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 146 |
 | `Assets/Scripts/Core/Settings/WorldData` | 14 | 1540 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 142 |
@@ -39,7 +39,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 3 | 507 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 11 | 2752 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 11 | 2758 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 600 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 14 | 2113 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4373 |
@@ -64,10 +64,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3208 |
 | `Assets/Scripts/EntitySystem/StaticNPC` | 1 | 1 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2553 |
-| `Assets/Scripts/GameSceneManagerSystem` | 8 | 1285 |
-| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 274 |
-| `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 356 |
-| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 4 | 381 |
+| `Assets/Scripts/GameSceneManagerSystem` | 8 | 1348 |
+| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 319 |
+| `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 361 |
+| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 4 | 399 |
 | `Assets/Scripts/GameSceneManagerSystem/States` | 5 | 159 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 73 |
 | `Assets/Scripts/Model/BehavioursMap` | 5 | 324 |
@@ -82,19 +82,19 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Model/InventoryModel` | 13 | 1000 |
 | `Assets/Scripts/Model/InventoryModel/IInventory` | 3 | 28 |
 | `Assets/Scripts/ObjectSystem` | 2 | 211 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 197 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 200 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1302 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 9 | 1847 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 836 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 2970 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 29 | 5985 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 29 | 5990 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 7 | 954 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1154 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1162 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 7 | 1538 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 417 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 3 | 717 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 469 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 470 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 5 | 446 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 498 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo` | 4 | 339 |
@@ -110,7 +110,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 107 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 12 | 1283 |
+| `Assets/Scripts/Terminal` | 12 | 1290 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 7 | 736 |
 | `Assets/Scripts/Terminal/Rive` | 5 | 825 |
 | `Assets/Scripts/Terminal/Rive/Core` | 9 | 2171 |
@@ -123,7 +123,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1080 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 148 | 29475 |
+| `Assets/Tests/EditMode` | 150 | 29879 |
 
 ## Assemblies
 
@@ -256,6 +256,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | DebugCommandGate | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 14 |
 | DebugCommandText | class | `Assets/Scripts/Terminal/DebugWorldCommands.cs` | 12 |
 | DecisionWindow | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/BrainDecision.cs` | 80 |
+| DedicatedLaunchRequest | enum | `Assets/Scripts/Core/DedicatedLaunchArgs.cs` | 5 |
 | DelayedItem | class | `Assets/Scripts/EntitySystem/AI/SharedAI/DecisionRing.cs` | 3 |
 | DelayedPerceptron | class | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptronStorage.cs` | 4 |
 | DelegateStock | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 237 |
@@ -314,7 +315,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | GetInputNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 47 |
 | GiveCommand | class | `Assets/Scripts/Terminal/DebugWorldCommands.cs` | 37 |
 | GraphicsPreset | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 15 |
-| GrassCullMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 502 |
+| GrassCullMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 503 |
 | GrassTextureArrayFactory | class | `Assets/Scripts/Editor/GrassTextureArrayBaker.cs` | 32 |
 | GrassTrampleSettings | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassTrampleField.cs` | 8 |
 | HeightAtlas | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 53 |
@@ -358,7 +359,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Impression | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 42 |
 | IndexAccessNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 132 |
 | IndexAssignNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 138 |
-| INetworkConnectionManager | interface | `Assets/Scripts/GameSceneManagerSystem/NetworkConnectionManager.cs` | 8 |
+| INetworkConnectionManager | interface | `Assets/Scripts/GameSceneManagerSystem/NetworkConnectionManager.cs` | 9 |
 | INetworkTransportConfig | interface | `Assets/Scripts/GameSceneManagerSystem/NetworkTransportConfig.cs` | 5 |
 | INeuralModelFactory | interface | `Assets/Scripts/EntitySystem/AI/NeuralModelStorage.cs` | 13 |
 | InputCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 66 |
@@ -393,6 +394,9 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | KnowledgeLevel | enum | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 5 |
 | LandformParams | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/LandformBlend.cs` | 6 |
 | LandformSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 148 |
+| LaunchGate | class | `Assets/Scripts/Core/LaunchAttempt.cs` | 49 |
+| LaunchKind | enum | `Assets/Scripts/Core/LaunchAttempt.cs` | 6 |
+| LaunchStep | enum | `Assets/Scripts/Core/LaunchAttempt.cs` | 10 |
 | LayoutHelpers | class | `Assets/Scripts/Core/Utilities/CodeHelpers.cs` | 318 |
 | LedgerStock | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBlueprint.cs` | 28 |
 | LegParams | struct | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/LegStore.cs` | 9 |
@@ -617,6 +621,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | WorldCommandStats | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 29 |
 | WorldEditResult | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 215 |
 | WorldEdits | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 254 |
+| WorldRole | enum | `Assets/Scripts/Core/WorldAuthority.cs` | 5 |
 | WrongBelief | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 22 |
 | XorShift32 | struct | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | 274 |
 

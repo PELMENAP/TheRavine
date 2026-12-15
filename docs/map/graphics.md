@@ -5,6 +5,10 @@
 - `GlobalSettingsController` owns `ClientGraphics` from `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs`. Batch mode and the null graphics device skip display changes.
 - Tests in `Assets/Tests/EditMode/GraphicsOptionsTests.cs` cover compatibility, overrides, scales and menu mapping.
 
+- `SettingsWriteSequencer` shares the first read and the latest profile across controllers. Pending edits run once in order after the read. Writes serialize the latest snapshot.
+- `GraphicsDeviceAvailability` gates visual startup, including the menu, transitions, terrain and compute buffers. Water queries use the configured liquid flag even without a mesh.
+- `GlobalSettingsHandoverTests` and `LaunchAttemptTests` cover delayed reads and writes, launch cancellation, world selection and graphics capability checks.
+
 ## Presets
 
 The existing Unity quality levels remain Low and Default. The menu entries map to stable stored IDs independently of Unity indices.

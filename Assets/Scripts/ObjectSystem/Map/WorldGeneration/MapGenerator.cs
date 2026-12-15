@@ -185,12 +185,15 @@ namespace TheRavine.Generator
             Ravine = RavineProfile.From(Settings);
             chunkGenerator = new ChunkGenerator(Settings, Ravine, seed);
             plateauGenerator = Ravine.IsFlat ? null : new ChunkGenerator(PlateauSettings(), Ravine, seed);
-            Shader.SetGlobalVector(RavineProfileId, new Vector4(Ravine.HalfWidth, Ravine.InvRun, Ravine.Height, 0f));
+            if (GraphicsDeviceAvailability.HasDevice)
+            {
+                Shader.SetGlobalVector(RavineProfileId, new Vector4(Ravine.HalfWidth, Ravine.InvRun, Ravine.Height, 0f));
+                BiomeShaderGlobals.Apply(Settings, biomeAlbedo);
+            }
             if (worldLoaded) BindChunkStore(worldRegistry);
 
             sector = ViewOrientation.Sector;
             ViewOrientation.SectorChanged += OnSectorChanged;
-            BiomeShaderGlobals.Apply(Settings, biomeAlbedo);
 
             BindFirstPlayer();
 
@@ -240,6 +243,8 @@ namespace TheRavine.Generator
             lodRingCount = terrain ? math.min(Settings.maxLodRing, steps?.Length ?? 0) : 0;
 
             endless = new IEndless[5];
+            // Simulation still uses the configured ring count and the same chunk window without any renderers.
+            if (!GraphicsDeviceAvailability.HasDevice) return;
             if (terrain)
                 endless[0] = new EndlessTerrain(this, Settings);
             if (Settings.endlessFlag[1])

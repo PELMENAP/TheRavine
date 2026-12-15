@@ -24,7 +24,7 @@ Tests: `Assets/Tests/EditMode/` — `SoilGroundTests`, `ChunkEcologyRecoveryTest
 - `ChunkStore` format 8 per chunk: fertility, depletion, humus floats, compaction bytes, corpses. Older formats are refused whole, objects were indexed by terrain cell.
 - Loaded humus per cell and in total is at most `ChunkStore.MaxSoilEnergy`, a corpse at most `ChunkStore.MaxCorpseEnergy`; a record out of range drops the ecology and compaction, not the objects.
 - A compaction change dirties the chunk only when the stored byte changes; humus and compaction are not replicated to clients.
-- `GrassSoilBuffer` binds both buffers neutral while `GrassSystem` runs.
+- `GrassSoilBuffer` binds both buffers neutral while `GrassSystem` runs. Without compute support, the shader feed and GPU buffers stay inactive.
 
 ## Hot paths
 `ChunkFoodIndex.Tread`, `GroundSpeedAt`, `SoilShaderFeed.Publish`: see `docs/map/HOT_PATHS.md`.

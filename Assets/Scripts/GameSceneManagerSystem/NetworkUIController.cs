@@ -30,11 +30,17 @@ public class NetworkUIController : MonoBehaviour
     private INetworkConnectionManager connectionManager;
     private INetworkTransportConfig transportConfig;
     private SceneLoader sceneLoader;
+    private bool cancelRequested;
 
     private readonly List<Action> eventUnsubscribers = new();
 
     private void Awake()
     {
+        if (!TheRavine.Base.GraphicsDeviceAvailability.HasDevice)
+        {
+            enabled = false;
+            return;
+        }
         InitializeDependencies();
         SetupUI();
     }
@@ -57,7 +63,7 @@ public class NetworkUIController : MonoBehaviour
         hostButton?.onClick.AddListener(() => StartNetworkModeAsync(connectionManager.StartHostAsync).Forget());
         serverButton.onClick.AddListener(() => StartNetworkModeAsync(connectionManager.StartServerAsync).Forget());
         clientButton.onClick.AddListener(() => StartNetworkModeAsync(connectionManager.StartClientAsync).Forget());
-        disconnectButton?.onClick.AddListener(connectionManager.Disconnect);
+        disconnectButton?.onClick.AddListener(OnDisconnectClicked);
         
         SetButtonsInteractable(true);
 
@@ -85,17 +91,26 @@ public class NetworkUIController : MonoBehaviour
         }
     }
 
-    private async UniTaskVoid StartNetworkModeAsync(Func<UniTask<bool>> startAction)
+    private async UniTask StartNetworkModeAsync(Func<UniTask<bool>> startAction)
     {
+        cancelRequested = false;
         SetButtonsInteractable(false);
 
         bool success = await startAction.Invoke();
-        
+        if (this == null) return;
+
         if (!success)
         {
-            Debug.LogError("Failed to start network mode");
+            if (cancelRequested) Debug.Log("Network start cancelled");
+            else Debug.LogError("Failed to start network mode");
             SetButtonsInteractable(true);
         }
+    }
+
+    private void OnDisconnectClicked()
+    {
+        cancelRequested = true;
+        connectionManager.Disconnect();
     }
 
     private void OnIPInputChanged(string newIP)
@@ -160,10 +175,10 @@ public class NetworkUIController : MonoBehaviour
 
     private void SetButtonsInteractable(bool interactable)
     {
-        hostButton.interactable = interactable;
+        if (hostButton != null) hostButton.interactable = interactable;
         serverButton.interactable = interactable;
         clientButton.interactable = interactable;
-        disconnectButton.interactable = !interactable;
+        if (disconnectButton != null) disconnectButton.interactable = !interactable;
     }
 
     private void OnDestroy()

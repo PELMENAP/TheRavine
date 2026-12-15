@@ -13,6 +13,7 @@ public class GrassPlayersManger : MonoBehaviour
 
     private void OnEnable()
     {
+        if (!GraphicsDeviceAvailability.CanCompute) return;
         ComputeShader compute = trampleCompute != null ? trampleCompute : Resources.Load<ComputeShader>(ResourcePath);
         if (compute == null)
         {

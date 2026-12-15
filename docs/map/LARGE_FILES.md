@@ -31,11 +31,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 515 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 507 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 504 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 502 |
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -1165,25 +1165,25 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 
-- 10–500 class GrassSystem
+- 10–501 class GrassSystem
   - 126 Start
-  - 147 Update
-  - 175 InitializeSystem
-  - 261 MeshForRing
-  - 264 UpdateGrassPlacement
-  - 279 PlaceGrass
-  - 302 UploadHeights
-  - 317 WindowBounds
-  - 328 PlaceBlock
-  - 344 DispatchPlace
-  - 371 ResolveCamera
-  - 377 PublishView
-  - 386 ViewChanged
-  - 398 DispatchNear
-  - 453 RenderGrass
-  - 473 OnDisable
-- 502–515 class GrassCullMath
-  - 504 CellRect
+  - 148 Update
+  - 176 InitializeSystem
+  - 262 MeshForRing
+  - 265 UpdateGrassPlacement
+  - 280 PlaceGrass
+  - 303 UploadHeights
+  - 318 WindowBounds
+  - 329 PlaceBlock
+  - 345 DispatchPlace
+  - 372 ResolveCamera
+  - 378 PublishView
+  - 387 ViewChanged
+  - 399 DispatchNear
+  - 454 RenderGrass
+  - 474 OnDisable
+- 503–516 class GrassCullMath
+  - 505 CellRect
 
 ## `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs`
 
@@ -1202,6 +1202,31 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 426 AccumulateCopy
   - 453 AccumulateAndClear
   - 487 ClearGrad
+
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
+
+- 23–506 class MapGenerator
+  - 166 SetUp
+  - 239 SetupEndless
+  - 262 CreateBackdrop
+  - 282 BindFirstPlayer
+  - 292 BindPlayer
+  - 307 UnbindPlayer
+  - 316 OnSectorChanged
+  - 330 TryGetViewerChunk
+  - 337 ApplyImmediate
+  - 340 ApplyWorldCommands
+  - 356 Update
+  - 387 ExtraUpdate
+  - 389 PlateauSettings
+  - 404 BreakUp
+  - 410 OnDisable
+  - 435 IgniteNearViewer
+  - 452 SpawnRainNearViewer
+  - 455 SpawnThunderstormNearViewer
+  - 458 SpawnDryThunderstormNearViewer
+  - 461 SpawnWeatherNearViewer
+  - 471 OnDestroy
 
 ## `Assets/Tests/EditMode/SoundIntakeTests.cs`
 
@@ -1287,29 +1312,4 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 59 RemoveObject
     - 65 TryAddObject
     - 74 GetRealPosition
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
-
-- 23–501 class MapGenerator
-  - 166 SetUp
-  - 236 SetupEndless
-  - 257 CreateBackdrop
-  - 277 BindFirstPlayer
-  - 287 BindPlayer
-  - 302 UnbindPlayer
-  - 311 OnSectorChanged
-  - 325 TryGetViewerChunk
-  - 332 ApplyImmediate
-  - 335 ApplyWorldCommands
-  - 351 Update
-  - 382 ExtraUpdate
-  - 384 PlateauSettings
-  - 399 BreakUp
-  - 405 OnDisable
-  - 430 IgniteNearViewer
-  - 447 SpawnRainNearViewer
-  - 450 SpawnThunderstormNearViewer
-  - 453 SpawnDryThunderstormNearViewer
-  - 456 SpawnWeatherNearViewer
-  - 466 OnDestroy
 

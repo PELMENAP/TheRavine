@@ -19,11 +19,11 @@ namespace TheRavine.Base
         {
             Initializer.LogBootstrapInfo("Initial state reached");
             Initializer.StartNewServices(currentSetAbleScripts, () => isChangeState = true);
-            FaderOnTransit.Instance.SetLogs("Загрузка ресурсов");
+            if (GraphicsDeviceAvailability.HasDevice) FaderOnTransit.Instance.SetLogs("Загрузка ресурсов");
         }
         public void OnExit()
         {
-            FaderOnTransit.Instance.SetLogs("Загрузка ресурсов завершена");
+            if (GraphicsDeviceAvailability.HasDevice) FaderOnTransit.Instance.SetLogs("Загрузка ресурсов завершена");
         }
         public void OnTick()
         {

@@ -20,11 +20,11 @@ namespace TheRavine.Base
         {
             Initializer.LogBootstrapInfo("Loading state reached");
             Initializer.StartNewServices(currentSetAbleScripts, () => isChangeState = true);
-            FaderOnTransit.Instance.SetLogs("Создание сцены");
+            if (GraphicsDeviceAvailability.HasDevice) FaderOnTransit.Instance.SetLogs("Создание сцены");
         }
         public void OnExit()
         {
-            FaderOnTransit.Instance.SetLogs("Сцена создана");
+            if (GraphicsDeviceAvailability.HasDevice) FaderOnTransit.Instance.SetLogs("Сцена создана");
         }
         public void OnTick()
         {
@@ -36,7 +36,7 @@ namespace TheRavine.Base
             }
             if (timer >= timerStep * 10)
             {
-                FaderOnTransit.Instance.SetLogs($"Загрузка сцены {timer}%");
+                if (GraphicsDeviceAvailability.HasDevice) FaderOnTransit.Instance.SetLogs($"Загрузка сцены {timer}%");
                 timerStep += 1;
             }
         }

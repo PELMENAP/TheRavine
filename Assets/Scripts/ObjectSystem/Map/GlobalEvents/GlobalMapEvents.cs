@@ -16,6 +16,7 @@ namespace TheRavine.Generator
         private readonly Camera[] _cameraBuffer = new Camera[8];
         private Camera _camera;
         private double _nextSeasonPublish;
+        private readonly bool _render = GraphicsDeviceAvailability.HasDevice;
         private bool _disposed;
 
         public MapEventRules Rules { get; }
@@ -32,18 +33,18 @@ namespace TheRavine.Generator
             {
                 Weather = new WeatherEvent(this, map, rules.weather);
                 Add(Weather);
-                if (weatherView != null && weatherView.enabled) Weather.AttachView(WeatherView.TryCreate(Weather, map, weatherView));
+                if (_render && weatherView != null && weatherView.enabled) Weather.AttachView(WeatherView.TryCreate(Weather, map, weatherView));
             }
 
             Fire = new FireEvent(this, map, registry, rules.fire);
             ticks.Register(Fire);
             Add(Fire);
-            if (fireView != null && fireView.enabled) Fire.AttachView(FireView.TryCreate(Fire, map, fireView));
+            if (_render && fireView != null && fireView.enabled) Fire.AttachView(FireView.TryCreate(Fire, map, fireView));
 
             if (map.Ravine.IsFlat || rules.wildWind == null) return;
             Wind = new WildWindEvent(map, rules.wildWind);
             Add(Wind);
-            Wind.AttachView(WildWindView.TryCreate(Wind, windView));
+            if (_render) Wind.AttachView(WildWindView.TryCreate(Wind, windView));
         }
 
         public void Add(IMapEvent mapEvent)
@@ -67,6 +68,7 @@ namespace TheRavine.Generator
                 for (int i = 0; i < _count; i++) _events[i].Step(now, dt);
             }
 
+            if (!_render) return;
             PublishSeason();
 
             if (_camera == null) _camera = FindCamera();
@@ -110,6 +112,7 @@ namespace TheRavine.Generator
             Array.Clear(_events, 0, _count);
             _count = 0;
             Season = null;
+            if (!_render) return;
             Shader.SetGlobalFloat(SeasonId, 0f);
             Shader.SetGlobalFloat(WinterTintId, 0f);
             _camera = null;

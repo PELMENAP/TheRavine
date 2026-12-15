@@ -48,14 +48,13 @@ public class RippleEffect : MonoBehaviour
 
     private void Awake()
     {
-        _renderer = GetComponent<Renderer>();
-        _mpb = new MaterialPropertyBlock();
-
-        if (simCompute == null)
+        if (!RippleStampSystem.GpuAvailable || simCompute == null)
         {
             enabled = false;
             return;
         }
+        _renderer = GetComponent<Renderer>();
+        _mpb = new MaterialPropertyBlock();
 
         _kernelClearAll = simCompute.FindKernel("ClearAll");
         _kernelClearStrip = simCompute.FindKernel("ClearStrip");
@@ -83,7 +82,7 @@ public class RippleEffect : MonoBehaviour
 
     private void OnEnable()
     {
-        if (simCompute == null)
+        if (!RippleStampSystem.GpuAvailable || simCompute == null)
         {
             enabled = false;
             return;

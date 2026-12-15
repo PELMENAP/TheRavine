@@ -15,7 +15,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 | `ServiceRegisterMachine` | `Assets/Scripts/GameSceneManagerSystem/StateMachine/ServiceRegisterMachine.cs` | Runs the queue of `ISetAble` services of a state |
 | `ServiceLocator` | `Assets/Scripts/Core/ServiceLocator/ServiceLocator.cs` | `Services` (by type) and `Players` (`PlayerContainer`) |
 | `SimulationClock` | `Assets/Scripts/Core/SimulationClock.cs` | The only source of simulation time |
-| `WorldAuthority` | `Assets/Scripts/Core/WorldAuthority.cs` | `IsAuthority`, `HasRemotePeers` |
+| `WorldAuthority` | `Assets/Scripts/Core/WorldAuthority.cs` | A replica has no authority even while disconnected. Scene teardown clears the role |
 | `F3Overlay` | `Assets/Scripts/UI/Overlay/F3Overlay.cs` | Key F3 text block: FPS (`FpsWindow`), agent count, day phase and rain; created by `Terminal.Setup`, reads only |
 | `SkyCover` | `Assets/Scripts/Core/SkyCover.cs` | Static cloud cover and rain over the camera, written by `WeatherView`; visuals only |
 | `RavineLogger` | `Assets/Scripts/Core/RavineLogger.cs` | Buffered file log; static facade in `Assets/Scripts/Core/RavineLog.cs` |
@@ -143,7 +143,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `OnDisable` of `Bootstrap` releases services without creating replacements. A repeated release has no effect.
 - `BreakUp` never frees memory that an `Update` of a still-loaded scene object can reach; it stops work and unsubscribes.
 - `BreakUp` always invokes its callback, also after a failure; otherwise the services after it are not broken up.
-- `SceneLoader.LoadScene` loads the scene even if the fade does not report completion or the `beforeLoad` callback throws.
+- `SceneLoader.LoadScene` checks cancellation before loading. A fade timeout or a failing `beforeLoad` callback still allows the transition.
 
 ## Hot paths
 

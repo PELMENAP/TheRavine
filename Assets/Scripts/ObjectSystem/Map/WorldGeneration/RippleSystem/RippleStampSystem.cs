@@ -18,6 +18,7 @@ public readonly struct SplashEvent
 
 public class RippleStampSystem : MonoBehaviour
 {
+    public static bool GpuAvailable => TheRavine.Base.GraphicsDeviceAvailability.CanCompute;
     public static RippleStampSystem Instance { get; private set; }
     public static event Action<SplashEvent> OnSplash;
 
@@ -53,6 +54,7 @@ public class RippleStampSystem : MonoBehaviour
 
     private void OnEnable()
     {
+        if (!GpuAvailable) return;
         _stampBuffer ??= new ComputeBuffer(MaxStamps, 16);
     }
 
