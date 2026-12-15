@@ -73,7 +73,7 @@ namespace TheRavine.Base
                 AddFaderCameraToStack();
                 await gameStateMachine.InitializeAsync();
                 if (stopping || _transitStarted) return;
-                if (ServiceLocator.Services.TryGet(out EntitySystem entities)) entities.BeginGame();
+                if (ServiceLocator.Services.TryGet(out EntityControl.EntitySystem entities)) entities.BeginGame();
                 if (WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet(out WorldRegistry registry) &&
                     registry.HasLoadedWorld && ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave) && !autosave.IsEnabled)
                     autosave.Start();

@@ -48,7 +48,7 @@ public static class SceneLoader
 
             AsyncOperation operation = BeginLoad(index, test);
             if (operation == null) throw new InvalidOperationException($"Scene {index} could not be loaded");
-            await operation;
+            await Awaitable.FromAsyncOperation(operation);
             return true;
         }
         catch
