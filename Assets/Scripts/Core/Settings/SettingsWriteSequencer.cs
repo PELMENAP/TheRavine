@@ -5,10 +5,7 @@ using System.Threading.Tasks;
 
 namespace TheRavine.Base
 {
-    // Orders the writes of one stored value across owners that replace each other (the global settings controller is recreated
-    // when the scene services are rebuilt). An accepted edit gets a ticket in acceptance order. Writes run one at a time; a
-    // write whose ticket is older than one already stored is not run, so a delayed write of an old owner can never replace a
-    // newer selection. A loader waits until every accepted write has finished before it reads the stored value.
+    // Tickets preserve acceptance order across overlapping writes, delayed flushes and controller replacement.
     public sealed class SettingsWriteSequencer
     {
         private readonly SemaphoreSlim _gate = new(1, 1);
@@ -17,7 +14,7 @@ namespace TheRavine.Base
         private long _next, _stored;
         private int _pending;
 
-        public int Pending => _pending;
+        public int Pending { get { lock (_lock) return _pending; } }
 
         // The newest ticket whose value is stored.
         public long StoredTicket
@@ -60,7 +57,7 @@ namespace TheRavine.Base
                 {
                     if (ticket <= _stored) return true;
                     if (!await write().ConfigureAwait(true)) return false;
-                    _stored = ticket;
+                    lock (_lock) _stored = ticket;
                     return true;
                 }
                 finally

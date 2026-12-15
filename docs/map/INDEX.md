@@ -9,13 +9,13 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 22 | 1689 |
+| `Assets/Scripts/Core` | 22 | 1695 |
 | `Assets/Scripts/Core/Lighting` | 4 | 479 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
-| `Assets/Scripts/Core/ServiceLocator` | 3 | 316 |
-| `Assets/Scripts/Core/Settings` | 8 | 1303 |
+| `Assets/Scripts/Core/ServiceLocator` | 3 | 336 |
+| `Assets/Scripts/Core/Settings` | 8 | 1327 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 146 |
-| `Assets/Scripts/Core/Settings/WorldData` | 14 | 1540 |
+| `Assets/Scripts/Core/Settings/WorldData` | 14 | 1564 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 142 |
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Utilities` | 9 | 852 |
@@ -59,10 +59,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3208 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2553 |
-| `Assets/Scripts/GameSceneManagerSystem` | 9 | 1505 |
+| `Assets/Scripts/GameSceneManagerSystem` | 9 | 1513 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 319 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 364 |
-| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 258 |
+| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 275 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 64 |
 | `Assets/Scripts/Model/BehavioursMap` | 4 | 126 |
 | `Assets/Scripts/Model/BehavioursMap/Aim` | 2 | 35 |
@@ -104,8 +104,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 107 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 12 | 1339 |
-| `Assets/Scripts/Terminal/PDollar/Scripts` | 7 | 736 |
+| `Assets/Scripts/Terminal` | 12 | 1350 |
+| `Assets/Scripts/Terminal/PDollar/Scripts` | 7 | 745 |
 | `Assets/Scripts/Terminal/Rive` | 5 | 825 |
 | `Assets/Scripts/Terminal/Rive/Core` | 9 | 2171 |
 | `Assets/Scripts/Test` | 5 | 781 |
@@ -117,7 +117,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1080 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 156 | 31354 |
+| `Assets/Tests/EditMode` | 156 | 31463 |
 
 ## Assemblies
 
@@ -399,7 +399,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | MenuSectionData | struct | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs` | 18 |
 | MimicWork | struct | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/MimicLegJob.cs` | 6 |
 | MobNAL | class | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 275 |
-| MobPrefabTests | class | `Assets/Tests/EditMode/ServiceContainerTests.cs` | 140 |
+| MobPrefabTests | class | `Assets/Tests/EditMode/ServiceContainerTests.cs` | 185 |
 | MobSpawnData | struct | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 268 |
 | MotionApplyJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 311 |
 | MotionJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 151 |

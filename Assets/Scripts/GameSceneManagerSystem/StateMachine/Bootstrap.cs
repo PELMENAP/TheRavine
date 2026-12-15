@@ -121,16 +121,23 @@ namespace TheRavine.Base
             var entities = FindAnyObjectByType<EntityManager>();
             bool resume = entities != null && entities.enabled;
             if (resume) entities.enabled = false;
+            ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave);
+            bool restartAutosave = autosave != null && autosave.IsEnabled;
+            if (restartAutosave) await autosave.StopAsync();
+            if (stopping) return;
             if (WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet(out WorldRegistry registry) &&
                 registry.HasLoadedWorld && !await registry.SaveCurrentWorldAsync())
             {
-                if (resume) entities.enabled = true;
+                if (stopping) return;
+                if (resume && entities != null) entities.enabled = true;
+                if (restartAutosave) autosave.Start();
                 _transitStarted = false;
                 if (toMenuPauseButton != null) toMenuPauseButton.interactable = true;
                 return;
             }
+            if (stopping) return;
             AddFaderCameraToStack();
-            sceneLoader.LoadScene(0, ShutdownAsync).Forget();
+            await sceneLoader.LoadScene(0, ShutdownAsync);
         }
 
         private async UniTask ShutdownAsync()
@@ -155,6 +162,7 @@ namespace TheRavine.Base
         {
             ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
 
+            if (ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave)) await autosave.EndSessionAsync();
             EntityManager entities = FindAnyObjectByType<EntityManager>();
             if (entities != null)
             {
@@ -168,23 +176,32 @@ namespace TheRavine.Base
             try { if (gameStateMachine != null) await gameStateMachine.ShutdownAsync(); }
             catch (Exception ex) { Debug.LogError($"Scene shutdown failed: {ex}"); }
             if (entities != null) RunStep(entities.ReleaseServices, "entity services");
-            RunStep(ShutdownNetwork, "network shutdown");
-            RunStep(ServiceLocator.ClearAll, "clear services");
-            if (_transitStarted) RunStep(RestoreGlobalServices, "global services");
+            try
+            {
+                NetworkConnectionManager.CancelPendingAdmission();
+                var network = NetworkManager.Singleton;
+                if (network != null)
+                {
+                    network.Shutdown();
+                    await UniTask.WaitUntil(() => network == null || !network.ShutdownInProgress);
+                }
+            }
+            catch (Exception ex) { Debug.LogError($"Network shutdown failed: {ex}"); }
+
+            if (ServiceLocator.Services.TryGet(out WorldRegistry registry))
+            {
+                try { await registry.ReleaseSessionAsync(); }
+                catch (Exception ex) { Debug.LogError($"World release failed: {ex}"); }
+            }
+
+            RunStep(ServiceLocator.ClearSession, "session services");
+            if (GameInitializer.Instance != null) RunStep(GameInitializer.Instance.ReleaseWorld, "application bindings");
+            SimulationClock.Reset();
+            SkyCover.Clear();
+            TheRavine.ViewControl.ViewOrientation.ClearPivot();
         }
 
         private static void ReleaseWorldAudio() => TheRavine.SFX.Audio.WorldSoundDirector.Instance?.ReleaseWorld();
-
-        private static void ShutdownNetwork()
-        {
-            NetworkConnectionManager.CancelPendingAdmission();
-            if (NetworkManager.Singleton != null) NetworkManager.Singleton.Shutdown();
-        }
-
-        private static void RestoreGlobalServices()
-        {
-            if (GameInitializer.Instance != null) GameInitializer.Instance.InitializeServices();
-        }
 
         private static void RunStep(Action step, string name)
         {

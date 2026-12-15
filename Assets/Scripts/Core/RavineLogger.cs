@@ -6,7 +6,7 @@ using System.IO;
 using System.Text;
 using UnityEngine;
 
-public class RavineLogger
+public class RavineLogger : IDisposable
 {
     private readonly string logFilePath;
     private readonly Action<string> onMessageDisplayTerminal;
@@ -168,6 +168,12 @@ public class RavineLogger
             if (flushNow || pending.Length >= FlushChars || Stopwatch.GetTimestamp() - lastFlushTicks >= Stopwatch.Frequency)
                 FlushLocked();
         }
+    }
+
+    public void Dispose()
+    {
+        Application.quitting -= Flush;
+        Flush();
     }
 
     public void Flush()

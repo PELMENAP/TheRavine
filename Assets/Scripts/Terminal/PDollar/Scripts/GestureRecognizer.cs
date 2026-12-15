@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
-using R3;
 using TMPro;
 using TheRavine.EntityControl;
 using Cysharp.Threading.Tasks;
@@ -54,6 +53,8 @@ namespace TheRavine.Extensions
 
         private void OnDestroy()
         {
+            ServiceLocator.Players.PlayerRegistered -= BindCamera;
+            ServiceLocator.Players.PlayerUnregistered -= UnbindCamera;
             addGestureButton.onClick.RemoveListener(AddGesture);
             enableGestureSettings.onClick.RemoveListener(ChangeSettings);
 
@@ -80,23 +81,31 @@ namespace TheRavine.Extensions
             repository.Load();
             libraryView.Initialize(repository);
 
-            ServiceLocator.WhenPlayersNonEmpty()
-                .Subscribe(_ => GetCameraToService(ServiceLocator.Players.GetAllPlayers()).Forget());
+            ServiceLocator.Players.PlayerRegistered += BindCamera;
+            ServiceLocator.Players.PlayerUnregistered += UnbindCamera;
+            foreach (var player in ServiceLocator.Players.GetAllPlayers()) BindCamera(player);
         }
 
-        private async UniTaskVoid GetCameraToService(IReadOnlyList<AEntity> list)
+        private AEntity cameraOwner;
+
+        private async void BindCamera(AEntity player)
         {
-            CameraComponent cameraComponent = await WaitUntilComponentReady<CameraComponent>(list[0]);
-            mainCamera = cameraComponent.GetCamera();
-            isInitialized = true;
+            if (!TheRavine.Base.WorldAuthority.TryGetLocalClientId(out var id) ||
+                player.GetEntityComponent<MainComponent>()?.GetClientID() != id) return;
+            cameraOwner = player;
+            if (await UniTask.WaitUntil(() => cameraOwner != player || player.IsDisposed || player.HasComponent<CameraComponent>(),
+                cancellationToken: destroyCancellationToken).SuppressCancellationThrow()) return;
+            if (cameraOwner != player || player.IsDisposed) return;
+            mainCamera = player.GetEntityComponent<CameraComponent>().GetCamera();
+            isInitialized = mainCamera != null;
         }
 
-        private async UniTask<T> WaitUntilComponentReady<T>(AEntity aEntity) where T : IComponent
+        private void UnbindCamera(AEntity player)
         {
-            while (!aEntity.HasComponent<T>())
-                await UniTask.Yield();
-
-            return aEntity.GetEntityComponent<T>();
+            if (cameraOwner != player) return;
+            cameraOwner = null;
+            mainCamera = null;
+            isInitialized = false;
         }
 
         private void Update()

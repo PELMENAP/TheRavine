@@ -13,7 +13,12 @@ public class ServiceContainerTests
     private sealed class Probe : IDisposable
     {
         public bool IsDisposed { get; private set; }
-        public void Dispose() => IsDisposed = true;
+        public int DisposeCount { get; private set; }
+        public void Dispose()
+        {
+            IsDisposed = true;
+            DisposeCount++;
+        }
     }
 
     private sealed class PlayerProbe : TheRavine.EntityControl.AEntity
@@ -118,6 +123,46 @@ public class ServiceContainerTests
         Assert.IsFalse(container.TryGet(out SkillGraphStore _));
         Assert.IsTrue(ownedProbe.IsDisposed);
         Assert.DoesNotThrow(() => store.RemoveSwapBack(0, 0));
+    }
+
+    [Test]
+    public void ApplicationServicesSurviveRepeatedSessionsAndEachOwnerDisposesOnce()
+    {
+        var container = new ServiceContainer();
+        var application = new Probe();
+        Assert.IsTrue(container.Register(application, application: true));
+        for (int i = 0; i < 3; i++)
+        {
+            var session = new Probe();
+            Assert.IsTrue(container.Register<IDisposable>(session));
+            Assert.IsTrue(container.Register<object>(session));
+            container.ClearSession();
+            container.ClearSession();
+            Assert.AreEqual(1, session.DisposeCount);
+            Assert.AreSame(application, container.Get<Probe>());
+            Assert.IsFalse(application.IsDisposed);
+        }
+        container.Clear();
+        container.Clear();
+        Assert.AreEqual(1, application.DisposeCount);
+    }
+
+    [Test]
+    public void SessionCleanupUnbindsPlayersAndReusesClientIds()
+    {
+        var players = new PlayerContainer();
+        int removed = 0;
+        players.PlayerUnregistered += _ => removed++;
+        for (int i = 0; i < 2; i++)
+        {
+            using var player = new PlayerProbe(5);
+            Assert.IsTrue(players.RegisterPlayer(player));
+            Assert.AreSame(player, players.GetPlayerByName("player"));
+            players.Clear();
+            Assert.IsNull(players.GetPlayerById(5));
+            Assert.IsNull(players.GetPlayerByName("player"));
+            Assert.AreEqual(i + 1, removed);
+        }
     }
 
     [Test]

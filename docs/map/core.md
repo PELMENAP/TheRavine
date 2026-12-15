@@ -27,7 +27,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 ## Lifecycle
 
-1. `GameInitializer.Awake` registers: `RavineLogger`, `ActionMapController`, `GlobalSettingsController`, `WorldRegistry`, `AutosaveCoordinator`, `WorldSettingsController`.
+1. `GameInitializer.Awake` registers storage and `RavineLogger`, `ActionMapController`, `GlobalSettingsController`, `WorldRegistry`, `AutosaveCoordinator`, `WorldSettingsController`.
 2. Main menu: `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs`; world list UI in `Assets/Scripts/UI/Settings/`.
 3. `SceneLaunchService` (`Assets/Scripts/Core/SceneLaunchService.cs`) switches to the game scene; `SceneLoader` is in `Assets/Scripts/Core/SceneTransition.cs`.
 4. `Bootstrap` waits for the local player (first player on a dedicated server). Test scenes use their own lists immediately.
@@ -35,15 +35,17 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 6. `AmbientSystem` starts with its GameObject. `EntityManager` owns the simulation warmup and the ambient probe. Mob services run where included in a scene list.
 7. Bootstrap.SwitchToMainMenu saves the world before starting the fade. A failed checkpoint leaves the scene running.
 8. ReleaseServicesAsync runs after the fade and before LoadSceneAsync.
-9. `ReleaseServicesAsync`: `EntityManager` disabled → `SceneSession.ShutdownAsync` → `EntityManager.ReleaseServices` → Netcode `Shutdown` → `ClearAll`.
-   It then runs `InitializeServices` for an explicit return to the menu.
+9. `ReleaseServicesAsync`: `EntityManager` disabled → `SceneSession.ShutdownAsync` → `EntityManager.ReleaseServices` → Netcode `Shutdown` → `ReleaseSessionAsync` → `ClearSession`.
+   `WorldRegistry` retains the menu catalogue. Its loaded state, profiles, population provider, autosave hooks and world settings are cleared on exit.
 10. Each step of `ReleaseServicesAsync` is guarded: a failing step is logged and the next ones still run.
 11. The game scene keeps running for several frames after `ReleaseServicesAsync`, until the menu scene activates.
 12. `GameInitializer.OnDestroy` (active `Instance` only): `ServiceLocator.ClearAll()` and `RavineLog.Shutdown()`.
 
 ## Services
 
-- New services register in `ServiceLocator`.
+- `ServiceLocator.Register` defaults to session lifetime. Only application owners use `application: true`. `ClearSession` also removes the old players.
+- `AutosaveCoordinator` and `WorldSettingsController` belong to the application. The loop drains before teardown and restarts on a failed exit checkpoint.
+- `GameInitializer` waits for pending settings writes on application quit. `SettingsLedger` retains edit order across delayed writes and controller replacement.
 - Legacy static `Instance` classes, not a pattern for new code: `MusicSystem`, `AmbientSystem`, `AudioService`, `SFXSystem`, `UISoundSystem`,
   `RippleStampSystem`, `GameInitializer`, `FaderOnTransit`, `DialogSystem`.
 - `ServiceContainer.Register` returns `false` on a repeated type or on `null`; it never replaces.

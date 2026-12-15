@@ -452,6 +452,20 @@ public sealed class ClientGraphics : IClientGraphics
         runtime = null;
     }
 
+    public void ReleaseWorld()
+    {
+        RestoreCamera();
+        cameraData = null;
+        DisposeProbes();
+        if (surfaceCache != null) surfaceCache.Select(null);
+        surfaceCache = null;
+        lightingCamera = null;
+        waterMaterial = null;
+        waterShader = null;
+        waterDepthNormals = waterDepthNormalsOnly = false;
+        nextReflectionCheck = nextLightingCheck = 0f;
+    }
+
     public void Dispose()
     {
         if (!applied) return;
@@ -461,14 +475,8 @@ public sealed class ClientGraphics : IClientGraphics
         RestoreCamera();
         ReleasePipeline();
         trace.Stop();
-        DisposeProbes();
-        if (surfaceCache != null) surfaceCache.Select(null);
-        surfaceCache = null;
-        lightingCamera = null;
+        ReleaseWorld();
         reflection.Reset();
-        waterMaterial = null;
-        waterShader = null;
-        waterDepthNormals = waterDepthNormalsOnly = false;
         requestedLighting = LightingMode.Existing;
         lighting = default;
         if (volume != null)

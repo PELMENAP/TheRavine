@@ -2,7 +2,7 @@
 
 - Storage and migration live in `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs`.
 - `Assets/Scripts/Core/Settings/GraphicsOptions.cs` resolves presets. `Assets/Scripts/UI/Settings/SettingsUI.cs` shows their labels in menu order.
-- `GlobalSettingsController` owns `ClientGraphics` from `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs`. Batch mode and the null graphics device skip display changes.
+- `GlobalSettingsController` owns `ClientGraphics` from `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs`. Exit drops camera and probes. Batch and null devices skip display changes.
 - Tests in `Assets/Tests/EditMode/` include `GraphicsOptionsTests`, `GlobalSettingsHandoverTests` and `LaunchAttemptTests`.
 
 ## Presets

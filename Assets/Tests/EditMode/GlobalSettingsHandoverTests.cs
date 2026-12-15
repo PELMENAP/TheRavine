@@ -286,6 +286,40 @@ public class GlobalSettingsHandoverTests
     }
 
     [Test]
+    public async Task QuitDuringInitialReadFlushesSliderAndPreservesStoredFields()
+    {
+        _storage.Stored = new GlobalSettings { graphicsVersion = GraphicsOptions.Version, targetFps = 45 };
+        _storage.ReadGate = new UniTaskCompletionSource();
+        _storage.GateWrites = true;
+        using var settings = NewController();
+        settings.Update(s => s.masterVolume = 0.25f, persist: false);
+        var flush = settings.FlushAsync();
+        Assert.AreEqual(UniTaskStatus.Pending, flush.Status);
+        Assert.AreEqual(0, _storage.Saves);
+        _storage.ReadGate.TrySetResult();
+        await ReleaseAll();
+        Assert.IsTrue(await flush);
+        Assert.AreEqual(45, _storage.Stored.targetFps);
+        Assert.AreEqual(0.25f, _storage.Stored.masterVolume);
+        Assert.AreEqual(0, _ledger.Writes.Pending);
+    }
+
+    [Test]
+    public async Task QuitWaitsForOldWriteAndStoresLaterDebouncedEdit()
+    {
+        _storage.GateWrites = true;
+        using var settings = NewController();
+        settings.Update(s => s.targetFps = 45);
+        settings.Update(s => s.targetFps = 90, persist: false);
+        var flush = settings.FlushAsync();
+        Assert.AreEqual(UniTaskStatus.Pending, flush.Status);
+        await ReleaseAll();
+        Assert.IsTrue(await flush);
+        Assert.AreEqual(90, _storage.Stored.targetFps);
+        Assert.IsFalse(_ledger.HasUnstored);
+    }
+
+    [Test]
     public async Task AControllerDisposedBeforeItsLoadStoresNothing()
     {
         _storage.Stored = new GlobalSettings { graphicsVersion = GraphicsOptions.Version, targetFps = 30 };

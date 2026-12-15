@@ -13,7 +13,7 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 | `Terminal` | `Assets/Scripts/Terminal/Terminal.cs` | Console UI with history; registers commands in `Setup`; `ProcessInput` |
 | `CommandManager` | `Assets/Scripts/Terminal/CommandManager.cs` | Commands by name and alias |
 | `ICommand`, `IValidatedCommand` | `Assets/Scripts/Terminal/ICommand.cs` | Terminal command contract |
-| `CommandContext` | `Assets/Scripts/Terminal/CommandContext.cs` | What a command may reach |
+| `CommandContext` | `Assets/Scripts/Terminal/CommandContext.cs` | Resolves players and the current map on demand without retaining a previous scene |
 | `RiveRuntime` | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.cs` | Program registry, run limits, cancellation |
 | `RiveParser` | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | Source → AST, with limits |
 | `RiveExecutor` | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | Executes the AST; no mutable fields |

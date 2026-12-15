@@ -40,13 +40,13 @@ namespace TheRavine.Base
                     }
                     else
                     {
-                        LoadCurrentWorldConfigAsync().Forget();
+                        LoadCurrentWorldConfig();
                     }
                 })
                 .AddTo(_disposables);
         }
 
-        private async UniTaskVoid LoadCurrentWorldConfigAsync()
+        private void LoadCurrentWorldConfig()
         {
             try
             {
@@ -59,7 +59,6 @@ namespace TheRavine.Base
                 _logger.LogError($"[WorldSettings] Ошибка загрузки: {ex.Message}");
             }
 
-            await UniTask.CompletedTask;
         }
 
         public void Update(Action<WorldConfiguration> modifier)

@@ -161,6 +161,15 @@ namespace TheRavine.Base
             }
         }
 
+        public async UniTask<bool> FlushAsync()
+        {
+            if (!await WhenReady()) return false;
+            await _ledger.Writes.WhenIdleAsync(System.Threading.CancellationToken.None);
+            if (_ledger.HasUnstored) await SaveAsync();
+            await _ledger.Writes.WhenIdleAsync(System.Threading.CancellationToken.None);
+            return !_ledger.HasUnstored;
+        }
+
         public async UniTask ResetToDefaultAsync()
         {
             await Accept(s => s.CopyFrom(Defaults()), true);

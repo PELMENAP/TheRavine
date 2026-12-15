@@ -148,7 +148,11 @@ public class PlayerContainer
 
     public void Clear()
     {
-        _players.Clear();
+        while (_players.Count != 0)
+        {
+            try { UnregisterPlayer(_players[_players.Count - 1]); }
+            catch (Exception ex) { Debug.LogException(ex); }
+        }
         _playersByClientId.Clear();
         _playersByDisplayName.Clear();
         _nameCounters.Clear();

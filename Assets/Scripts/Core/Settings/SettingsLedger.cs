@@ -5,9 +5,7 @@ using Cysharp.Threading.Tasks;
 
 namespace TheRavine.Base
 {
-    // The settings the player has accepted, shared by every controller of the process. The controller is recreated when the scene
-    // services are rebuilt; the replacement starts from the latest accepted selection and not from the defaults, and every write
-    // is ordered by the ticket of the edit it carries, so a delayed write or a late flush of an old owner cannot replace a newer one.
+    // Keep the accepted selection and early edits across controller replacement, including delayed slider writes.
     public sealed class SettingsLedger
     {
         private readonly UniTaskCompletionSource<GlobalSettings> _initial = new();
@@ -29,7 +27,7 @@ namespace TheRavine.Base
 
         public GlobalSettings Latest() => _accepted?.Clone();
 
-        // A scene change can replace the controller while storage is still decrypting the profile.
+        // A controller can be replaced while storage is still decrypting the profile.
         // Keep the read and pending edits here. Only a live controller consumes them and starts a write.
         internal UniTask<GlobalSettings> ReadOnceAsync(GlobalSettingsRepository repository, RavineLogger logger)
         {

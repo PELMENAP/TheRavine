@@ -2,9 +2,9 @@ using System.Collections.Generic;
 using ZLinq;
 using UnityEngine.InputSystem;
 using R3;
-using NUnit.Framework.Internal;
+using System;
 
-public class ActionMapController
+public class ActionMapController : IDisposable
 {
     private readonly InputActionAsset _actionAsset;
     private readonly Dictionary<string, InputActionMap> _actionMaps;
