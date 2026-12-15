@@ -8,6 +8,7 @@ using NUnit.Framework;
 using TheRavine.Base;
 using UnityEngine;
 using UnityEngine.TestTools;
+using GlobalSettings = TheRavine.Base.GlobalSettings;
 
 // The production controller, a ledger and a storage whose writes finish when the test releases them: a delayed write of the
 // owner that is being replaced, a replacement that edits before or after it loads, a reset, and the delayed slider flush.

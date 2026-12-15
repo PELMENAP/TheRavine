@@ -64,7 +64,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3208 |
 | `Assets/Scripts/EntitySystem/StaticNPC` | 1 | 1 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2553 |
-| `Assets/Scripts/GameSceneManagerSystem` | 9 | 1504 |
+| `Assets/Scripts/GameSceneManagerSystem` | 9 | 1505 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 319 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 361 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 4 | 399 |
@@ -123,7 +123,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1080 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 154 | 31223 |
+| `Assets/Tests/EditMode` | 154 | 31225 |
 
 ## Assemblies
 

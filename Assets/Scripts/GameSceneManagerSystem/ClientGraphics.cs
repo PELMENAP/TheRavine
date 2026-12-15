@@ -7,6 +7,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 using Reflections = UnityEngine.Rendering.Universal.ScreenSpaceReflectionVolumeSettings;
+using ShadowQuality = UnityEngine.ShadowQuality;
 
 public sealed class ClientGraphics : IClientGraphics
 {
