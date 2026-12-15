@@ -11,8 +11,8 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 |---|---|---|
 | `GameInitializer` | `Assets/Scripts/Terminal/GameInitializer.cs` | DontDestroyOnLoad; creates the global services in `Awake`, before the game scene loads |
 | `Bootstrap` | `Assets/Scripts/GameSceneManagerSystem/StateMachine/Bootstrap.cs` | Game scene start; return to the main menu (`SwitchToMainMenu`) |
-| `GameStateMachine` | `Assets/Scripts/GameSceneManagerSystem/StateMachine/GameStateMachine.cs` | Runs the scene states |
-| `ServiceRegisterMachine` | `Assets/Scripts/GameSceneManagerSystem/StateMachine/ServiceRegisterMachine.cs` | Runs the queue of `ISetAble` services of a state |
+| `GameStateMachine` | `Assets/Scripts/GameSceneManagerSystem/StateMachine/GameStateMachine.cs` | Serialized service lists and gameplay UI |
+| `SceneSession` | `Assets/Scripts/Core/SceneSession.cs` | Owns startup, cancellation and ordered cleanup of `ISetAble` services |
 | `ServiceLocator` | `Assets/Scripts/Core/ServiceLocator/ServiceLocator.cs` | `Services` (by type) and `Players` (`PlayerContainer`) |
 | `SimulationClock` | `Assets/Scripts/Core/SimulationClock.cs` | The only source of simulation time |
 | `WorldAuthority` | `Assets/Scripts/Core/WorldAuthority.cs` | `Role` (offline, host, server, replica: no checkpoint), `IsAuthority`, `IsRemoteClient`, `HasRemotePeers`, `IsSoloAuthority` |
@@ -30,15 +30,15 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 1. `GameInitializer.Awake` registers: `RavineLogger`, `ActionMapController`, `GlobalSettingsController`, `WorldRegistry`, `AutosaveCoordinator`, `WorldSettingsController`.
 2. Main menu: `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs`; world list UI in `Assets/Scripts/UI/Settings/`.
 3. `SceneLaunchService` (`Assets/Scripts/Core/SceneLaunchService.cs`) switches to the game scene; `SceneLoader` is in `Assets/Scripts/Core/SceneTransition.cs`.
-4. Game scene: `Bootstrap` → `GameStateMachine`; states in `Assets/Scripts/GameSceneManagerSystem/States/`.
-5. State order: `BootstrapState` → `InitialState` → `LoadingState` → `GameState`.
-6. Service order, roughly: Bootstrap `DayCycle`, `AmbientSystem`; Initial `ObjectSystem`, `EntitySystem`, `MobController`; Loading `MapGenerator`, `MobGenerator`, `UIInventory`, `PauseUI`.
+4. `Bootstrap` waits for the local player (first player on a dedicated server). Test scenes use their own lists immediately.
+5. The three arrays on `GameStateMachine` run in serialized order. Main: `ObjectSystem`, `MapGenerator`, `EntitySystem` → `DayCycle`, `UIInventory` → `PauseUI`.
+6. `AmbientSystem` starts with its GameObject. `EntityManager` owns the simulation warmup and the ambient probe. Mob services run where included in a scene list.
 7. Bootstrap.SwitchToMainMenu saves the world before starting the fade. A failed checkpoint leaves the scene running.
-8. ReleaseServices runs after the fade and before LoadSceneAsync.
-9. `ReleaseServices`: `EntityManager` disabled → `BreakUpServices` → `EntityManager.ReleaseServices` → Netcode `Shutdown` → `ClearAll`.
+8. ReleaseServicesAsync runs after the fade and before LoadSceneAsync.
+9. `ReleaseServicesAsync`: `EntityManager` disabled → `SceneSession.ShutdownAsync` → `EntityManager.ReleaseServices` → Netcode `Shutdown` → `ClearAll`.
    It then runs `InitializeServices` for an explicit return to the menu.
-10. Each step of `ReleaseServices` is guarded: a failing step is logged and the next ones still run.
-11. The game scene keeps running for several frames after `ReleaseServices`, until the menu scene activates.
+10. Each step of `ReleaseServicesAsync` is guarded: a failing step is logged and the next ones still run.
+11. The game scene keeps running for several frames after `ReleaseServicesAsync`, until the menu scene activates.
 12. `GameInitializer.OnDestroy` (active `Instance` only): `ServiceLocator.ClearAll()` and `RavineLog.Shutdown()`.
 
 ## Services
@@ -140,7 +140,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - Nothing registers a service by writing into the container directly. `SettingsLedger` shares one initial read and applies pending edits once across controllers.
 - `OnDisable` of `Bootstrap` releases services without creating replacements. A repeated release has no effect.
 - `BreakUp` never frees memory that an `Update` of a still-loaded scene object can reach; it stops work and unsubscribes.
-- `BreakUp` always invokes its callback, also after a failure; otherwise the services after it are not broken up.
+- Shutdown cancels and joins setup before synchronous `BreakUp` in registration order, including a partially started service. A failure is logged and cleanup continues.
 - `SceneLoader.LoadScene` loads the scene even if the fade does not report completion or `beforeLoad` throws; it returns false when a `cancelled` check withdrew it.
 
 ## Hot paths

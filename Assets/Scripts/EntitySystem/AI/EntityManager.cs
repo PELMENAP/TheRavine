@@ -676,7 +676,7 @@ public partial class EntityManager : MonoBehaviour
     private void SaveBrain() => SaveBestBrainAsync().Forget();
 
     [ContextMenu("Load Brain")]
-    private void LoadBrain() => LoadBrainAsync().Forget();
+    private void LoadBrain() => LoadBrainAsync(destroyCancellationToken).Forget();
 
     private string BrainModelName(bool wideSocial) => wideSocial ? savedModelName + "_wide_social" : savedModelName;
 
@@ -693,7 +693,7 @@ public partial class EntityManager : MonoBehaviour
         }
     }
 
-    private async UniTask LoadBrainAsync()
+    private async UniTask LoadBrainAsync(CancellationToken token)
     {
         SharedHierarchicalBrain fallback = null;
 
@@ -702,7 +702,8 @@ public partial class EntityManager : MonoBehaviour
             var colony   = _colonies[c];
             bool wideSocial = colony.Brain.WideSocialExecutor;
             string file  = ColonyModelName(colony);
-            var snapshot = await NeuralModelStorage.LoadAsync<SharedBrainSnapshot>(file, destroyCancellationToken);
+            var snapshot = await NeuralModelStorage.LoadAsync<SharedBrainSnapshot>(file, token);
+            token.ThrowIfCancellationRequested();
             var brain    = snapshot != null
                 ? SharedHierarchicalBrain.FromSnapshot(snapshot, InputVectorizer.VectorSize, lstmHidden, wideSocial)
                 : null;
@@ -712,7 +713,8 @@ public partial class EntityManager : MonoBehaviour
                 if (!colony.IsWild && colony.Index >= _firstExtraColony) continue;
                 if (fallback == null)
                 {
-                    var shared = await NeuralModelStorage.LoadAsync<SharedBrainSnapshot>(BrainModelName(wideSocial), destroyCancellationToken);
+                    var shared = await NeuralModelStorage.LoadAsync<SharedBrainSnapshot>(BrainModelName(wideSocial), token);
+                    token.ThrowIfCancellationRequested();
                     fallback = shared != null
                         ? SharedHierarchicalBrain.FromSnapshot(shared, InputVectorizer.VectorSize, lstmHidden, wideSocial)
                         : null;
@@ -747,17 +749,41 @@ public partial class EntityManager : MonoBehaviour
     }
 
     
+    private CancellationTokenSource startup;
+    private readonly UniTaskCompletionSource startupFinished = new();
+
     private async void Start()
     {
-        if (_rulesMissing) return;
-        if (await DelaySimulation(SimulationRules.Active.StartupDelaySeconds, destroyCancellationToken)) return;
+        startup = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
+        try { await InitializeSimulationAsync(startup.Token); }
+        catch (OperationCanceledException) when (startup.IsCancellationRequested) { }
+        catch (Exception ex) { RavineLog.Error($"EntityManager startup failed: {ex}"); }
+        finally
+        {
+            startup.Dispose();
+            startup = null;
+            startupFinished.TrySetResult();
+        }
+    }
 
-        var (mapCancelled, map) = await ServiceLocator.WaitUntilServiceReady<MapGenerator>(destroyCancellationToken).SuppressCancellationThrow();
+    public UniTask StopStartupAsync()
+    {
+        if (startup == null) return UniTask.CompletedTask;
+        startup.Cancel();
+        return startupFinished.Task;
+    }
+
+    private async UniTask InitializeSimulationAsync(CancellationToken token)
+    {
+        if (_rulesMissing) return;
+        if (await DelaySimulation(SimulationRules.Active.StartupDelaySeconds, token)) return;
+
+        var (mapCancelled, map) = await ServiceLocator.WaitUntilServiceReady<MapGenerator>(token).SuppressCancellationThrow();
         if (mapCancelled) return;
         _motion.Inject(map);
         _map = map;
 
-        var (foodCancelled, foodIndex) = await ServiceLocator.WaitUntilServiceReady<ChunkFoodIndex>(destroyCancellationToken).SuppressCancellationThrow();
+        var (foodCancelled, foodIndex) = await ServiceLocator.WaitUntilServiceReady<ChunkFoodIndex>(token).SuppressCancellationThrow();
         if (foodCancelled) return;
         _food.Bind(foodIndex, SimulationClock.Time);
 
@@ -786,7 +812,7 @@ public partial class EntityManager : MonoBehaviour
             InitializePopulation();
             if (useSavedBrain)
             {
-                try { await LoadBrainAsync(); }
+                try { await LoadBrainAsync(token); }
                 catch (OperationCanceledException) { return; }
                 catch (Exception ex) { RavineLog.Warning($"[EntityManager] Using initialized brain: {ex.Message}"); }
             }
@@ -1473,6 +1499,7 @@ public partial class EntityManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        startup?.Cancel();
         DisposeSimulation();
         SimulationRules.ReleaseVariant();
     }

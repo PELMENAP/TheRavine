@@ -1,3 +1,4 @@
+using System.Threading;
 using UnityEngine;
 using System;
 using System.Collections.Generic;
@@ -78,8 +79,11 @@ namespace TheRavine.Inventory
         public bool HasItem(InventoryItemInfo info) => 
             info != null && eventDrivenInventoryProxy.HasItem(info.id);
 
-        public void SetUp(ISetAble.Callback callback)
-        {            
+        private CancellationToken sessionToken;
+
+        public UniTask SetUpAsync(CancellationToken token)
+        {
+            sessionToken = token;
             logger = ServiceLocator.GetService<RavineLogger>();
             generator = ServiceLocator.GetService<MapGenerator>();
             objectSystem = ServiceLocator.GetService<ObjectSystem>();
@@ -134,12 +138,14 @@ namespace TheRavine.Inventory
             ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
             ServiceLocator.Players.PlayerUnregistered += OnPlayerUnregistered;
             if (WorldAuthority.TryGetLocalClientId(out ulong localId) && ServiceLocator.Players.TryGetPlayerById(localId, out AEntity local))
-                OnPlayerRegistered(local);
+                return BindPlayerAsync(local);
 
-            callback?.Invoke();
+            return UniTask.CompletedTask;
         }
 
-        private void OnPlayerRegistered(AEntity candidate)
+        private void OnPlayerRegistered(AEntity candidate) => BindPlayerAsync(candidate).Forget();
+
+        private async UniTask BindPlayerAsync(AEntity candidate)
         {
             if (player != null || !WorldAuthority.TryGetLocalClientId(out ulong localId) || candidate is not PlayerEntity local ||
                 local.IsDisposed || local.GetEntityComponent<MainComponent>()?.GetClientID() != localId) return;
@@ -147,7 +153,7 @@ namespace TheRavine.Inventory
             inventoryInputHandler.RegisterInput(local);
             uIDragger.SetUp(eventDrivenInventoryProxy, local.GetEntityComponent<MainComponent>(), local);
             craftService.SetUp(infoManager, eventDrivenInventoryProxy, local);
-            LoadInventoryDataAsync(local).Forget();
+            await LoadInventoryDataAsync(local);
         }
 
         private void OnPlayerUnregistered(AEntity candidate)
@@ -190,62 +196,58 @@ namespace TheRavine.Inventory
             if (!list.Contains(slot)) list.Add(slot);
         }
 
-        private async UniTaskVoid LoadInventoryDataAsync(PlayerEntity playerData)
+        private async UniTask LoadInventoryDataAsync(PlayerEntity playerData)
         {
-            try
+            await UniTask.WaitUntil(() => !ReferenceEquals(player, playerData) || playerData.IsDisposed || playerData.ProfileInventoryReady ||
+                playerData.ProfileFailed, cancellationToken: sessionToken);
+            if (playerData.ProfileFailed) throw new InvalidOperationException("Player profile unavailable");
+            if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
+            if (playerData.IsRemoteOwner)
             {
-                await UniTask.WaitUntil(() => !ReferenceEquals(player, playerData) || playerData.IsDisposed || playerData.ProfileInventoryReady, cancellationToken: destroyCancellationToken);
-                if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
-                if (playerData.IsRemoteOwner)
+                if (playerData.ProfileHasInventoryLayout)
+                    tester.SetDataFromSerializableList(playerData.ProfileInventory);
+                else if (!tester.SetLegacyData(playerData.ProfileInventory))
                 {
-                    if (playerData.ProfileHasInventoryLayout)
-                        tester.SetDataFromSerializableList(playerData.ProfileInventory);
-                    else if (!tester.SetLegacyData(playerData.ProfileInventory))
+                    throw new InvalidOperationException("Legacy inventory does not fit the available storage");
+                }
+            }
+            else if (worldRegistry.HasLoadedWorld)
+            {
+                var state = worldRegistry.GetCurrentState();
+                if (state.starterKitIssued != true)
+                {
+                    tester.FillSlots(true);
+                    worldRegistry.UpdateState(s =>
                     {
-                        logger.LogError("[UIInventory] Legacy inventory does not fit the available storage");
-                        return;
-                    }
+                        s.starterKitIssued = true;
+                        s.inventory = tester.Serialize();
+                    });
+                    await worldRegistry.SaveCurrentWorldAsync();
+                    sessionToken.ThrowIfCancellationRequested();
+                    if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
+                    logger.LogInfo("[UIInventory] Начальное состояние сохранено");
                 }
                 else
                 {
-                    var state = worldRegistry.GetCurrentState();
-                    if (state.starterKitIssued != true)
-                    {
-                        tester.FillSlots(true);
-                        worldRegistry.UpdateState(s =>
-                        {
-                            s.starterKitIssued = true;
-                            s.inventory = tester.Serialize();
-                        });
-                        await worldRegistry.SaveCurrentWorldAsync();
-                        logger.LogInfo("[UIInventory] Начальное состояние сохранено");
-                    }
-                    else
-                    {
-                        tester.SetDataFromSerializableList(playerData.ProfileInventory ?? state.inventory);
-                    }
-#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
-                    GrantDevBlocks();
-#endif
+                    tester.SetDataFromSerializableList(playerData.ProfileInventory ?? state.inventory);
                 }
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
+                GrantDevBlocks();
+#endif
+            }
 
-                if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
-                if (playerData.IsRemoteOwner) layoutDirty = true;
-                playerEventBus = playerData.GetEntityComponent<EventBusComponent>().EventBus;
-                playerEventBus.Subscribe<PlaceEvent>(PlaceObjectEvent);
-                playerEventBus.Subscribe<PickUpEvent>(PickUpEvent);
-                playerEventBus.Subscribe<PlaceResultEvent>(OnPlaceResult);
-                playerEventBus.Subscribe<DepositResultEvent>(OnDepositResult);
-                playerEventBus.Subscribe<EatResultEvent>(OnEatResult);
-                playerEventBus.Subscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
-                playerEventBus.Subscribe<PickUpResultEvent>(OnPickUpResult);
-                playerEventBus.Subscribe<OwnerDamagedEvent>(OnOwnerDamaged);
-                playerEventBus.Subscribe<BodyChangedEvent>(OnBodyChanged);
-            }
-            catch (Exception ex)
-            {
-                logger.LogError($"[UIInventory] Ошибка загрузки инвентаря: {ex.Message}");
-            }
+            if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
+            if (playerData.IsRemoteOwner) layoutDirty = true;
+            playerEventBus = playerData.GetEntityComponent<EventBusComponent>().EventBus;
+            playerEventBus.Subscribe<PlaceEvent>(PlaceObjectEvent);
+            playerEventBus.Subscribe<PickUpEvent>(PickUpEvent);
+            playerEventBus.Subscribe<PlaceResultEvent>(OnPlaceResult);
+            playerEventBus.Subscribe<DepositResultEvent>(OnDepositResult);
+            playerEventBus.Subscribe<EatResultEvent>(OnEatResult);
+            playerEventBus.Subscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
+            playerEventBus.Subscribe<PickUpResultEvent>(OnPickUpResult);
+            playerEventBus.Subscribe<OwnerDamagedEvent>(OnOwnerDamaged);
+            playerEventBus.Subscribe<BodyChangedEvent>(OnBodyChanged);
         }
 
 #if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
@@ -568,7 +570,7 @@ namespace TheRavine.Inventory
             return items;
         }
 
-        public void BreakUp(ISetAble.Callback callback)
+        public void BreakUp()
         {
             ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
             ServiceLocator.Players.PlayerUnregistered -= OnPlayerUnregistered;
@@ -589,10 +591,12 @@ namespace TheRavine.Inventory
             ServiceLocator.Services.Unregister<IInventoryDrain>(this);
             ServiceLocator.Services.Unregister<IInventoryGrant>(this);
             ServiceLocator.Services.Unregister<IItemUse>(this);
+            if (eventDrivenInventoryProxy == null) return;
+            ServiceLocator.Services.Unregister(eventDrivenInventoryProxy);
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce -= OnInventoryStateChanged;
             eventDrivenInventoryProxy.Dispose();
+            eventDrivenInventoryProxy = null;
 
-            callback?.Invoke();
         }
     }
 }

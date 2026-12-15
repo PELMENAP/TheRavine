@@ -1,3 +1,5 @@
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -14,9 +16,10 @@ public class PauseUI : MonoBehaviour, ISetAble
     private InputAction enterAction, quitAction;
     private bool isActive;
 
-    public void SetUp(ISetAble.Callback callback)
+    public UniTask SetUpAsync(CancellationToken token)
     {
         UnbindInput();
+        if (!GraphicsDeviceAvailability.HasDevice) return UniTask.CompletedTask;
         actionMapController = ServiceLocator.GetService<ActionMapController>();
         if (WorldAuthority.TryGetLocalClientId(out ulong localId))
             playerData = ServiceLocator.Players.GetPlayerById(localId) as PlayerEntity;
@@ -30,7 +33,7 @@ public class PauseUI : MonoBehaviour, ISetAble
         window.SetActive(false);
         mobileInput.SetActive(IsMobileControl());
 
-        callback?.Invoke();
+        return UniTask.CompletedTask;
     }
 
     private static bool IsMobileControl() =>
@@ -65,9 +68,8 @@ public class PauseUI : MonoBehaviour, ISetAble
 
     private void OnDestroy() => UnbindInput();
 
-    public void BreakUp(ISetAble.Callback callback)
+    public void BreakUp()
     {
         UnbindInput();
-        callback?.Invoke();
     }
 }

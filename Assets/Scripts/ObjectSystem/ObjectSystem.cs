@@ -1,3 +1,5 @@
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace TheRavine.ObjectControl
@@ -21,7 +23,7 @@ namespace TheRavine.ObjectControl
 
         public void Release(int id, PooledObject obj) => poolManager.Release(id, obj);
 
-        public void SetUp(ISetAble.Callback callback)
+        public UniTask SetUpAsync(CancellationToken token)
         {
             ServiceLocator.Register(this);
 
@@ -34,19 +36,19 @@ namespace TheRavine.ObjectControl
                 RegisterPool(info.Id, info.ObjectPrefab, info.InitialPoolSize);
             }
 
-            callback?.Invoke();
+            return UniTask.CompletedTask;
         }
 
-        public void BreakUp(ISetAble.Callback callback)
+        public void BreakUp()
         {
             OnDisable();
-            callback?.Invoke();
         }
 
         private void OnDisable()
         {
             infoRegistry?.Clear();
             poolManager?.Dispose();
+            poolManager = null;
         }
     }
 }

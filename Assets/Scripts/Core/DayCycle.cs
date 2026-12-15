@@ -36,24 +36,23 @@ namespace TheRavine.Base
         private float localTime;
         private bool wasDay;
         private bool disposed;
-        public void SetUp(ISetAble.Callback callback)
+        public UniTask SetUpAsync(CancellationToken token)
         {
             ServiceLocator.Register(this);
             sun = GetComponent<Light>();
             WorldDayPhase.Sun = sun;
-            cts = new CancellationTokenSource();
+            cts = CancellationTokenSource.CreateLinkedTokenSource(token);
 
             if (IsServer)
                 ServerLoop(cts.Token).Forget();
 
             ClientLoop(cts.Token).Forget();
-            callback?.Invoke();
+            return UniTask.CompletedTask;
         }
 
-        public void BreakUp(ISetAble.Callback callback)
+        public void BreakUp()
         {
             OnDisable();
-            callback?.Invoke();
         }
 
         private void OnDisable()
@@ -61,7 +60,7 @@ namespace TheRavine.Base
             if (disposed) return;
             disposed = true;
             WorldDayPhase.Clear();
-            Shader.SetGlobalFloat(WorldNightBlendId, 0f);
+            if (GraphicsDeviceAvailability.HasDevice) Shader.SetGlobalFloat(WorldNightBlendId, 0f);
 
             serverTime?.Dispose();
             isDay?.Dispose();
@@ -110,7 +109,7 @@ namespace TheRavine.Base
                     bool nowDay = localTime >= DayConstants.DayStart && localTime <= DayConstants.DayEnd;
                     isDay.Value = nowDay;
 
-                    ApplyVisuals(localTime);
+                    if (GraphicsDeviceAvailability.HasDevice) ApplyVisuals(localTime);
 
                     await UniTask.Yield(PlayerLoopTiming.Update, token);
                 }

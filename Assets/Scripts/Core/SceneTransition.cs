@@ -11,7 +11,7 @@ public class SceneLoader
     // True when the scene was loaded. A transition that is already running, or one withdrawn through cancelled while the screen
     // was fading, loads nothing; a withdrawn one fades back so the scene it left is visible again. Once the load has started it
     // cannot be taken back.
-    public async UniTask<bool> LoadScene(int numberSceneToTranslate, Action beforeLoad = null, Func<bool> cancelled = null)
+    public async UniTask<bool> LoadScene(int numberSceneToTranslate, Func<UniTask> beforeLoad = null, Func<bool> cancelled = null)
     {
         if (_isLoading) return false;
 
@@ -25,7 +25,7 @@ public class SceneLoader
                 return false;
             }
 
-            try { beforeLoad?.Invoke(); }
+            try { if (beforeLoad != null) await beforeLoad(); }
             catch (Exception ex) { Debug.LogError($"SceneLoader: beforeLoad failed: {ex}"); }
 
             var operation = SceneManager.LoadSceneAsync(numberSceneToTranslate);

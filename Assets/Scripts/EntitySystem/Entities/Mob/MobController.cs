@@ -1,3 +1,5 @@
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
@@ -34,7 +36,7 @@ namespace TheRavine.EntityControl
         private MoveMobsJob moveMobsJob;
         private JobHandle moveJobHandle;
 
-        public void SetUp(ISetAble.Callback callback)
+        public UniTask SetUpAsync(CancellationToken token)
         {
             ServiceLocator.Register(this);
             
@@ -51,7 +53,7 @@ namespace TheRavine.EntityControl
             mobPositions = new NativeList<float2>(Allocator.Persistent);
             mobIndex = new Dictionary<AEntity, int>();
 
-            callback?.Invoke();
+            return UniTask.CompletedTask;
         }
 
         public void AddMobToUpdate(AEntity mobEntity)
@@ -204,7 +206,7 @@ namespace TheRavine.EntityControl
             moveJobHandle.Complete();
         }
 
-        public void BreakUp(ISetAble.Callback callback)
+        public void BreakUp()
         {
             try
             {
@@ -233,12 +235,11 @@ namespace TheRavine.EntityControl
             {
                 logger?.LogError($"Error during break up: {ex.Message}");
             }
-            callback?.Invoke();
         }
 
         private void OnDisable()
         {
-            BreakUp(null);
+            BreakUp();
         }
 
         private static float3 BodyOf(AEntity mobEntity)

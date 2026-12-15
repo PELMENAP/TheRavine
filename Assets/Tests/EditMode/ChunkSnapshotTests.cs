@@ -64,7 +64,7 @@ public class ChunkSnapshotTests
             typeof(MapGenerator).GetMethod("SaveModifiedChunks", flags).Invoke(map, new object[] { true });
             map.UnloadChunk(saved);
             WorldAuthority.SetReplicaSession(false);
-            map.BreakUp(null);
+            map.BreakUp();
             CollectionAssert.AreEqual(before, File.ReadAllBytes(FileOf(saved)));
             Assert.IsFalse(File.Exists(FileOf(unsaved)));
         }

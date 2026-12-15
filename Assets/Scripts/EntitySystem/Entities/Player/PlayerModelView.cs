@@ -16,65 +16,36 @@ namespace TheRavine.EntityControl
 
         private CameraComponent cameraComponent;
         private NetworkObject spawnedCamera;
-        private RavineLogger logger;
+        private System.Threading.CancellationTokenSource spawn;
+
         public override async void OnNetworkSpawn()
         {
-            logger = ServiceLocator.GetService<RavineLogger>();
-
-            await CreatePlayerEntity();
-            if (!IsSpawned || PlayerEntity.IsDisposed) return;
-            SetupLocator();
-            await SetupNetworking();
-
-            if (!IsSpawned || PlayerEntity.IsDisposed) return;
-
-            PlayerEntity.SetUp();
-            PlayerEntity.AddWorldComponents(ServiceLocator.GetService<WorldRegistry>());
-        }
-
-        private void SetupLocator()
-        {
+            var player = new PlayerEntity();
+            Initialize(player);
+            spawn = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
+            var token = spawn.Token;
             try
             {
-                if(ServiceLocator.Players.RegisterPlayer(PlayerEntity))
-                {
-                    logger.LogInfo($"Player entity {OwnerClientId} is registered in service locator");
-                }
-            }
-            catch (Exception ex)
-            {
-                logger.LogError($"Player entity {NetworkManager.Singleton.LocalClientId} cannot setup locator: {ex.Message}");
-            }
-        }
-
-        private async UniTask CreatePlayerEntity()
-        {
-            base.Initialize(new PlayerEntity());
-            PlayerEntity.AddComponentsToEntity(playerInfo, this, OwnerClientId);
-
-            PlayerEntity.Init();
-
-            await UniTask.CompletedTask;
-        }
-
-        private async UniTask SetupNetworking()
-        {
-            try
-            {
+                player.AddComponentsToEntity(playerInfo, this, OwnerClientId);
+                player.Init();
+                if (!ServiceLocator.Players.RegisterPlayer(player))
+                    throw new InvalidOperationException("Duplicate player registration");
                 if (IsClient && IsOwner) RequestCameraServerRpc();
-                if (!IsOwner && !IsServer) return;
-
-                EntitySystem entitySystem = await ServiceLocator.WaitUntilServiceReady<EntitySystem>();
-                if (!IsSpawned || PlayerEntity.IsDisposed) return;
-                entitySystem.AddToGlobal(PlayerEntity);
-
-                await UniTask.CompletedTask;
+                var entities = await ServiceLocator.WaitUntilServiceReady<EntitySystem>(token);
+                if (token.IsCancellationRequested || !IsSpawned || player.IsDisposed) return;
+                if (IsOwner || IsServer) entities.AddToGlobal(player);
+                player.SetUp();
+                var registry = ServiceLocator.GetService<WorldRegistry>();
+                if (registry.HasLoadedWorld && !WorldAuthority.IsRemoteClient) player.AddWorldComponents(registry);
             }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
             catch (Exception ex)
             {
-                logger.LogError($"Player entity {NetworkManager.Singleton.LocalClientId} cannot setup networking: {ex.Message}");
+                player.ProfileFailed = true;
+                RavineLog.Error($"Player {OwnerClientId} setup failed: {ex}");
             }
         }
+
         [ServerRpc]
         private void RequestCameraServerRpc()
         {
@@ -128,6 +99,9 @@ namespace TheRavine.EntityControl
         } 
         public override void OnNetworkDespawn()
         {
+            spawn?.Cancel();
+            spawn?.Dispose();
+            spawn = null;
             if (Entity is AEntity entity) ServiceLocator.Players.UnregisterPlayer(entity);
             base.OnNetworkDespawn();
         }
@@ -136,7 +110,7 @@ namespace TheRavine.EntityControl
         {
             Subscriptions.Dispose();
             cameraComponent?.Dispose();
-            PlayerEntity.Dispose();
+            PlayerEntity?.Dispose();
             base.OnDestroy();
         }
     }

@@ -239,17 +239,33 @@ namespace TheRavine.EntityControl
             }
             if (IsServer)
             {
+                if (!worldRegistry.HasLoadedWorld)
+                {
+                    if (!IsOwner) NetworkManager.DisconnectClient(OwnerClientId);
+                    else
+                    {
+                        profileAuthenticated = true;
+                        ProfileInventoryReady = true;
+                        DelayedInit(worldRegistry).Forget();
+                    }
+                    return;
+                }
                 profileWorldId = worldRegistry.GetCurrentState().worldIdentity;
                 profileSessions = worldRegistry.ProfilesForCurrentWorld();
                 if (profileSessions == null)
                 {
                     if (!IsOwner) NetworkManager.DisconnectClient(OwnerClientId);
+                    else ((PlayerEntity)playerEntity).ProfileFailed = true;
                     return;
                 }
                 profileSaveSubscription = ServiceLocator.GetService<AutosaveCoordinator>().SubscribeBeforeSave(SaveProfile);
                 if (IsOwner)
                 {
-                    if (!AuthenticateLocalProfile(worldRegistry)) return;
+                    if (!AuthenticateLocalProfile(worldRegistry))
+                    {
+                        ((PlayerEntity)playerEntity).ProfileFailed = true;
+                        return;
+                    }
                 }
                 else if (PlayerAdmissionReservations.TryClaim(OwnerClientId, profileSessions, out profile))
                 {
@@ -317,7 +333,7 @@ namespace TheRavine.EntityControl
             if (IsServer)
             {
                 spawnOrigin = transform.position;
-                WorldState worldState = IsOwner ? worldRegistry.GetCurrentState() : null;
+                WorldState worldState = IsOwner && worldRegistry.HasLoadedWorld ? worldRegistry.GetCurrentState() : null;
 
                 if (profileAuthenticated && profile != null && profile.HasBody)
                 {
@@ -335,7 +351,8 @@ namespace TheRavine.EntityControl
                 }
             }
 
-            await UniTask.Delay(5000);
+            if (await UniTask.Delay(5000, cancellationToken: destroyCancellationToken).SuppressCancellationThrow()) return;
+            if (!IsSpawned || playerEntity.IsDisposed) return;
             playerRigidbody.useGravity = true;
             terrainResolver.SetActive(true);
         }

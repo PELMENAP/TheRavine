@@ -1,3 +1,5 @@
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -166,7 +168,7 @@ namespace TheRavine.Generator
 
         private IEndless[] endless;
 
-        public void SetUp(ISetAble.Callback callback)
+        public UniTask SetUpAsync(CancellationToken token)
         {
             CanPersistChunks();
             ServiceLocator.Register(this);
@@ -236,7 +238,7 @@ namespace TheRavine.Generator
 
             SetupEndless();
             ready = true;
-            callback?.Invoke();
+            return UniTask.CompletedTask;
         }
 
         private void SetupEndless()
@@ -416,10 +418,9 @@ namespace TheRavine.Generator
             return plateau;
         }
 
-        public void BreakUp(ISetAble.Callback callback)
+        public void BreakUp()
         {
             OnDisable();
-            callback?.Invoke();
         }
 
         private void OnDisable()

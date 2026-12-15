@@ -3,7 +3,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Rendering.Universal;
 using Cysharp.Threading.Tasks;
-using R3;
 using Unity.Netcode;
 using TheRavine.Generator;
 using TheRavine.EntityControl;
@@ -19,56 +18,64 @@ namespace TheRavine.Base
 
         [SerializeField] private Button toMenuPauseButton;
         private bool _transitStarted;
-        private bool _servicesReleased;
-        private bool _gameStarted;
+        private readonly UniTaskCompletionSource stopped = new();
+        private bool stopping, initializing;
+
         private void Start()
         {
-            if (LaunchGate.Current?.Cancelled == true) return;
             sceneLoader = new SceneLoader();
             if (toMenuPauseButton != null) toMenuPauseButton.onClick.AddListener(SwitchToMainMenu);
-
-
-            if (isTest)
+            if (LaunchGate.Current?.Cancelled == true) return;
+            try
             {
-                if (!ServiceLocator.Services.TryGet(out RavineLogger logger))
+                if (isTest && !ServiceLocator.Services.TryGet(out RavineLogger _))
+                    ServiceLocator.Register(new RavineLogger(null));
+
+                gameStateMachine.StartNetwork();
+                if (isTest)
                 {
-                    logger = new RavineLogger(null);
-                    ServiceLocator.Register(logger);
+                    InitializeAsync().Forget();
+                    return;
                 }
-                gameStateMachine.Initialize(logger);
-                gameStateMachine.StartGame();
 
-                return;
+                ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
+                var network = NetworkManager.Singleton;
+                if (network != null && network.IsClient && ServiceLocator.Players.TryGetPlayerById(network.LocalClientId, out var local))
+                    OnPlayerRegistered(local);
+                else if (network != null && network.IsServer && ServiceLocator.Players.GetAllPlayers().Count > 0)
+                    OnPlayerRegistered(ServiceLocator.Players.GetAllPlayers()[0]);
             }
-            else
+            catch (Exception ex)
             {
-                gameStateMachine.Initialize(ServiceLocator.GetService<RavineLogger>());
+                Debug.LogError($"Bootstrap network startup failed: {ex}");
+                AbandonLaunch();
             }
-
-
-            ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
-            var network = NetworkManager.Singleton;
-            if (network != null && network.IsClient &&
-                ServiceLocator.Players.TryGetPlayerById(network.LocalClientId, out var localPlayer))
-                OnPlayerRegistered(localPlayer);
-            else if (network != null && network.IsServer && ServiceLocator.Players.GetAllPlayers().Count > 0)
-                OnPlayerRegistered(ServiceLocator.Players.GetAllPlayers()[0]);
         }
 
-        private void ContinueStartFirstPlayer()
+        private async UniTask InitializeAsync()
         {
-            AddFaderCameraToStack();
-
-            gameStateMachine.StartGame();
+            if (initializing || stopping || _transitStarted) return;
+            initializing = true;
+            ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
+            try
+            {
+                AddFaderCameraToStack();
+                await gameStateMachine.InitializeAsync();
+            }
+            catch (OperationCanceledException) when (stopping) { }
+            catch (Exception ex)
+            {
+                Debug.LogError($"Scene initialization failed: {ex}");
+                AbandonLaunch();
+            }
         }
 
         private void OnPlayerRegistered(AEntity player)
         {
             var network = NetworkManager.Singleton;
-            if (_transitStarted || _gameStarted || network == null || (!network.IsClient && !network.IsServer) ||
+            if (_transitStarted || initializing || network == null || (!network.IsClient && !network.IsServer) ||
                 (network.IsClient && player.GetEntityComponent<MainComponent>()?.GetClientID() != network.LocalClientId)) return;
-            _gameStarted = true;
-            ContinueStartFirstPlayer();
+            InitializeAsync().Forget();
         }
 
         // The fader is a screen overlay: without a graphics device (dedicated server) it is neither created nor needed to start.
@@ -91,7 +98,7 @@ namespace TheRavine.Base
 
         public void SwitchToMainMenu()
         {
-            if (_transitStarted || sceneLoader == null) return;
+            if (stopping || _transitStarted || sceneLoader == null) return;
 
             _transitStarted = true;
             if (toMenuPauseButton != null) toMenuPauseButton.interactable = false;
@@ -101,12 +108,12 @@ namespace TheRavine.Base
         // The launch that loaded this scene was cancelled or its network did not start: nothing ran, so nothing is saved.
         public void AbandonLaunch()
         {
-            if (_transitStarted) return;
+            if (stopping || _transitStarted) return;
             _transitStarted = true;
             sceneLoader ??= new SceneLoader();
             if (toMenuPauseButton != null) toMenuPauseButton.interactable = false;
             AddFaderCameraToStack();
-            sceneLoader.LoadScene(0, () => ReleaseServices(restoreGlobalServices: true)).Forget();
+            sceneLoader.LoadScene(0, ShutdownAsync).Forget();
         }
 
         private async UniTask SaveAndLeaveAsync()
@@ -123,36 +130,50 @@ namespace TheRavine.Base
                 return;
             }
             AddFaderCameraToStack();
-            sceneLoader.LoadScene(0, () => ReleaseServices(restoreGlobalServices: true)).Forget();
+            sceneLoader.LoadScene(0, ShutdownAsync).Forget();
         }
 
-        private void ReleaseServices(bool restoreGlobalServices)
+        private async UniTask ShutdownAsync()
         {
-            if (_servicesReleased) return;
-            _servicesReleased = true;
+            if (stopping)
+            {
+                await stopped.Task;
+                return;
+            }
+            stopping = true;
+            try
+            {
+                await ReleaseServicesAsync();
+            }
+            finally
+            {
+                stopped.TrySetResult();
+            }
+        }
+
+        private async UniTask ReleaseServicesAsync()
+        {
             ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
 
             EntityManager entities = FindAnyObjectByType<EntityManager>();
             if (entities != null)
             {
                 entities.enabled = false;
+                try { await entities.StopStartupAsync(); }
+                catch (Exception ex) { Debug.LogError($"EntityManager startup failed: {ex}"); }
                 RunStep(entities.DropCarriedObjects, "drop carried objects");
             }
 
             RunStep(ReleaseWorldAudio, "world audio");
-            RunStep(BreakUpSceneServices, "break up");
+            try { if (gameStateMachine != null) await gameStateMachine.ShutdownAsync(); }
+            catch (Exception ex) { Debug.LogError($"Scene shutdown failed: {ex}"); }
             if (entities != null) RunStep(entities.ReleaseServices, "entity services");
             RunStep(ShutdownNetwork, "network shutdown");
             RunStep(ServiceLocator.ClearAll, "clear services");
-            if (restoreGlobalServices) RunStep(RestoreGlobalServices, "global services");
+            if (_transitStarted) RunStep(RestoreGlobalServices, "global services");
         }
 
         private static void ReleaseWorldAudio() => TheRavine.SFX.Audio.WorldSoundDirector.Instance?.ReleaseWorld();
-
-        private void BreakUpSceneServices()
-        {
-            if (gameStateMachine != null) gameStateMachine.BreakUpServices();
-        }
 
         private static void ShutdownNetwork()
         {
@@ -179,9 +200,9 @@ namespace TheRavine.Base
 
         private void OnDisable()
         {
-            ReleaseServices(restoreGlobalServices: false);
+            ShutdownAsync().Forget();
             LaunchGate.Reset();
-            if (toMenuPauseButton != null) toMenuPauseButton.onClick.RemoveAllListeners();
+            if (toMenuPauseButton != null) toMenuPauseButton.onClick.RemoveListener(SwitchToMainMenu);
         }
     }
 }
