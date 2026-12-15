@@ -1,11 +1,6 @@
 using UnityEngine;
 
-public interface IMovementComponent : IComponent
-{
-    void SetBaseSpeed(float baseSpeed);
-}
-
-public class MovementComponent : IMovementComponent
+public sealed class MovementComponent : IComponent
 {
     public float BaseSpeed { get; private set; } 
     public float Acceleration { get; private set; }

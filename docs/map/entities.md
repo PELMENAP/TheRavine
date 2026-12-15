@@ -30,7 +30,6 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 | `CurrencyComponent` | `Assets/Scripts/Model/BehavioursMap/Currency/CurrencyComponent.cs` | currency (`SafeInt`, reactive) |
 | `AimComponent` | `Assets/Scripts/Model/BehavioursMap/Aim/AimComponent.cs` | crosshair distance, pick distance |
 | `EventBusComponent` | `Assets/Scripts/Model/ActionsEvents/EventBusComponent.cs` | per-entity event bus |
-| `SkillComponent` | `Assets/Scripts/Model/EntitySkills/SkillComponent.cs` | marker component added to the player entity |
 | `CameraComponent` | `Assets/Scripts/EntitySystem/Entities/CameraComponent.cs` | smoothed pivot with aim offset, rigid orbit by yaw, pitch and distance; local player only |
 
 ## Concrete entities
@@ -60,7 +59,7 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 |---|---|---|
 | Casino | `Assets/Scripts/EntitySystem/Casino/` | `CasinoSlots`, `CalculateWin`, `UICasinoSlots` |
 | Interaction | `Assets/Scripts/EntitySystem/Info/InteractionComponent/` | `BindInfo` input references |
-| Skills | `Assets/Scripts/Model/EntitySkills/` | `SkillComponent`, `SkillData` |
+| Skills | `Assets/Scripts/Model/EntitySkills/` | `SkillData` assets for swimming and flying. Player and agent progression uses [skill graphs](ai-skills-stress.md) |
 | Experiments | `Assets/Scripts/Test/` | `PointDraw`, `PriceChart`, `Market`, `MarketCore`, `MarketSimulator`; referenced from a test scene and a prefab |
 | Editor tools | `Assets/Scripts/Editor/` | `TreeMeshBaker`, `SimulationRulesEditor`, `StrainCodonTableBuilder`, grass bakers |
 

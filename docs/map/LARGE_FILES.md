@@ -26,8 +26,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 593 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 556 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 555 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 522 |
@@ -988,51 +988,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 559 AtlasHandle
     - 560 Dispose
 
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
-
-- 11–555 class PlayerEntity
-  - 44 PlayerEntity
-  - 49 AddComponentsToEntity
-  - 65 AddCreatureComponents
-  - 105 AddWorldComponents
-  - 110 Init
-  - 115 SetUp
-  - 120 UpdateEntityCycle
-  - 134 TickMetabolism
-  - 209 ResolveSimulation
-  - 215 StepColony
-  - 230 StepStress
-  - 242 RefreshSkillEffects
-  - 255 AwardSkillXp
-  - 257 CaptureSkills
-  - 267 CaptureProfileSkills
-  - 275 RestoreProfileSkills
-  - 290 CaptureProfileBody
-  - 292 RestoreProfileBody
-  - 307 TryCourt
-  - 326 TryRead
-  - 373 ReportBirth
-  - 378 AdoptGenes
-  - 396 ApplySuccession
-  - 437 BurnDamage
-  - 447 WindDamage
-  - 463 LightningDamage
-  - 475 OnDied
-  - 486 Teleport
-  - 493 RequestEat
-  - 495 TryEat
-  - 508 RequestPlace
-  - 509 RequestPickUp
-  - 510 RequestCraft
-  - 511 RequestInventoryLayout
-  - 512 IsInventoryLayoutAcknowledged
-  - 514 RestoreProfileVitals
-  - 522 ApplyServerVitals
-  - 530 SetBehaviourIdle
-  - 537 SetBehaviourDialog
-  - 544 SetBehaviourSit
-  - 551 DeepClean
-
 ## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
 
 - 7–556 class PlayerSkillGraphTests
@@ -1070,6 +1025,51 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 541–555 class Holder
     - 545 Holder
     - 550 Dispose
+
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 11–554 class PlayerEntity
+  - 44 PlayerEntity
+  - 49 AddComponentsToEntity
+  - 64 AddCreatureComponents
+  - 104 AddWorldComponents
+  - 109 Init
+  - 114 SetUp
+  - 119 UpdateEntityCycle
+  - 133 TickMetabolism
+  - 208 ResolveSimulation
+  - 214 StepColony
+  - 229 StepStress
+  - 241 RefreshSkillEffects
+  - 254 AwardSkillXp
+  - 256 CaptureSkills
+  - 266 CaptureProfileSkills
+  - 274 RestoreProfileSkills
+  - 289 CaptureProfileBody
+  - 291 RestoreProfileBody
+  - 306 TryCourt
+  - 325 TryRead
+  - 372 ReportBirth
+  - 377 AdoptGenes
+  - 395 ApplySuccession
+  - 436 BurnDamage
+  - 446 WindDamage
+  - 462 LightningDamage
+  - 474 OnDied
+  - 485 Teleport
+  - 492 RequestEat
+  - 494 TryEat
+  - 507 RequestPlace
+  - 508 RequestPickUp
+  - 509 RequestCraft
+  - 510 RequestInventoryLayout
+  - 511 IsInventoryLayoutAcknowledged
+  - 513 RestoreProfileVitals
+  - 521 ApplyServerVitals
+  - 529 SetBehaviourIdle
+  - 536 SetBehaviourDialog
+  - 543 SetBehaviourSit
+  - 550 DeepClean
 
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 

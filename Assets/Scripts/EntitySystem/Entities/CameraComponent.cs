@@ -5,13 +5,7 @@ using TheRavine.EntityControl;
 using TheRavine.Generator;
 using TheRavine.ViewControl;
 
-public interface ICameraComponent : IComponent
-{
-    void CameraUpdate();
-    Camera GetCamera();
-}
-
-public class CameraComponent : ICameraComponent
+public sealed class CameraComponent : IComponent
 {
     private Camera camera;
     private Transform cameraTransform;

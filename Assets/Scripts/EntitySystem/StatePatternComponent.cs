@@ -3,15 +3,7 @@ using System;
 using Cysharp.Threading.Tasks;
 
 
-public interface IStatePatternComponent : IComponent
-{
-    AState behaviourCurrent { get; set; }
-    UniTask SetBehaviourAsync(AState newBehaviour);
-    void AddBehaviour(Type type, AState behaviour);
-    AState GetBehaviour<T>() where T : AState;
-}
-
-public class StatePatternComponent : IStatePatternComponent
+public sealed class StatePatternComponent : IComponent
 {
     public AState behaviourCurrent { get; set; }
     private Dictionary<Type, AState> behavioursMap { get; set; }
@@ -42,7 +34,6 @@ public class StatePatternComponent : IStatePatternComponent
     }
 
     public AState GetBehaviour<T>() where T : AState => behavioursMap[typeof(T)];
-    public AState GetBehaviourByType(Type t) => behavioursMap[t];
 
     public void Dispose()
     {

@@ -52,7 +52,6 @@ namespace TheRavine.EntityControl
             playerController = aEntityModelView.gameObject.GetComponent<PlayerController>();;
             base.AddComponentToEntity(statePatternComponent);
             base.AddComponentToEntity(new EventBusComponent());
-            base.AddComponentToEntity(new SkillComponent());
             AddCreatureComponents(entityInfo.EnergyInfo, aEntityModelView is Unity.Netcode.NetworkBehaviour network && network.IsServer && network.IsOwner);
             base.AddComponentToEntity(new MainComponent(entityInfo.name, entityInfo.Prefab, clientId));
             base.AddComponentToEntity(new MovementComponent(entityInfo.MovementInfo));

@@ -1,12 +1,6 @@
 using UnityEngine;
 
-public interface IMainComponent : IComponent
-{
-    string GetEntityName();
-    ulong GetClientID();
-}
-
-public class MainComponent : IMainComponent
+public sealed class MainComponent : IComponent
 {
     private string Name { get; }
     public GameObject Prefab { get; }
