@@ -624,6 +624,20 @@ public class PlayerLineageTests
     }
 
     [Test]
+    public void SuspensionDiscardsElapsedMovementTime()
+    {
+        var executor = new DecisionExecutor();
+        var body = new Recorder();
+        var move = new CreatureDecision { Move = new float2(0f, 1f) };
+        executor.Execute(in move, 0.08f, 0.1f, 0.1f, body);
+        executor.Restart();
+        executor.Execute(in move, 0.03f, 0.1f, 0.1f, body);
+        Assert.AreEqual(0, body.Moves);
+        executor.Execute(in move, 0.08f, 0.1f, 0.1f, body);
+        Assert.AreEqual(1, body.Moves);
+    }
+
+    [Test]
     public void ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody()
     {
         var executor = new DecisionExecutor();

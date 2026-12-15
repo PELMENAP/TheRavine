@@ -179,9 +179,9 @@ namespace TheRavine.EntityControl
 
         private static bool IsSprintHeld() => Keyboard.current != null && Keyboard.current.rightCtrlKey.isPressed;
 
-        public void Move()
+        private void Move()
         {
-            if (isAimMode || !IsOwner || inputSuspended) return;
+            if (isAimMode) return;
 
             humanMind ??= new HumanMind(currentController, ViewOrientation.ToWorld, IsSprintHeld);
             humanMind.Bind(currentController);
@@ -353,17 +353,16 @@ namespace TheRavine.EntityControl
         }
         private void OnJumpStarted(InputAction.CallbackContext ctx)
         {
-            if (!IsOwner || inputSuspended) return;
+            if (!CanControl) return;
             jumpCharge.StartCharge();
         }
 
         private void OnJumpCanceled(InputAction.CallbackContext ctx)
         {
-            if (!IsOwner) return;
-            jumpCharge.Release();
+            if (CanControl) jumpCharge.Release();
         }
 
-        public void TryJump()
+        private void TryJump()
         {
             if (!IsOwner || !jumpCharge.JumpRequested) return;
             jumpCharge.ConsumeJump();

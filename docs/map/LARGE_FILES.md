@@ -17,9 +17,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 753 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 725 |
+| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 686 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
-| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 672 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 637 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 598 |
@@ -27,9 +27,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 555 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 536 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 522 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
@@ -611,6 +611,57 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 698–724 struct FillChunkArraysJob
   - 716 Execute
 
+## `Assets/Tests/EditMode/PlayerLineageTests.cs`
+
+- 12–686 class PlayerLineageTests
+  - 16 SetUp
+  - 23 TearDown
+  - 26 SetRule
+  - 58 NewBody
+  - 69 BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot
+  - 85 BodyAndCreatureCoreShareTheAgingFormulas
+  - 103 ConsentNeedsCourtingAndEnergyAndCanBeSwitchedOff
+  - 117 TournamentOnlyPicksConsentingCandidatesAndReportsDecline
+  - 147 ConsentSwitchRestoresTheOldTournament
+  - 159 TournamentAllocatesNothing
+  - 171 DeclinedChoiceBecomesAnExplicitBirthFailure
+  - 182 ResidenceAtANestCompletesOnlyAfterTheRequiredStay
+  - 198 BodyWithoutAColonyJoinsTheNestItStaysAt
+  - 223 SickMarksUseTheSameThresholdsForEveryCreature
+  - 232 BodyMarksTheSameCellsByTheSameAmountsAsAnAgent
+  - 276 BodyWithoutACivilColonyMarksNothing
+  - 301 BodyMarkingAllocatesNothing
+  - 325 CourtingLastsTheRuleWindow
+  - 336 BodyJoinsTheTournamentLikeAnAgent
+  - 355 ReproductionCostsComeFromTheSameTuningAsAgents
+  - 366 HeirIsTheNearestDescendantAndTiesGoToTheYoungest
+  - 379 DescendantsAreFoundThroughTheLineage
+  - 396 BodyGenesRoundTripAndRejectBadData
+  - 415 FirstBodyGetsFreshFiniteGenesAndEveryBodyDiffers
+  - 427 ProfileKeepsTheBodyAndReadsOlderVersions
+  - 471 ProfileRefusesMalformedBodies
+  - 525 SharedCreatureRulesAllocateNothing
+  - 594 HumanMindTurnsControllerInputIntoADecision
+  - 610 ScriptedMindReplaysItsScriptAndThenIdles
+  - 626 SuspensionDiscardsElapsedMovementTime
+  - 640 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
+  - 32–56 class Fake
+    - 51 Fake
+  - 549–581 class Recorder
+    - 564 SendMove
+    - 572 RequestPlace
+    - 573 RequestPickUp
+    - 574 RequestCourt
+    - 575 RequestMark
+    - 579 RequestBlueprint
+    - 580 RequestDeposit
+  - 583–592 class FakeController
+    - 587 GetMove
+    - 588 GetAim
+    - 589 MeetEnds
+    - 590 EnableView
+    - 591 DisableView
+
 ## `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`
 
 - 12–683 class RiveInterpreterSecurityTests
@@ -710,56 +761,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 630 TouchWindow
   - 637 Finish
   - 660 Dispose
-
-## `Assets/Tests/EditMode/PlayerLineageTests.cs`
-
-- 12–672 class PlayerLineageTests
-  - 16 SetUp
-  - 23 TearDown
-  - 26 SetRule
-  - 58 NewBody
-  - 69 BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot
-  - 85 BodyAndCreatureCoreShareTheAgingFormulas
-  - 103 ConsentNeedsCourtingAndEnergyAndCanBeSwitchedOff
-  - 117 TournamentOnlyPicksConsentingCandidatesAndReportsDecline
-  - 147 ConsentSwitchRestoresTheOldTournament
-  - 159 TournamentAllocatesNothing
-  - 171 DeclinedChoiceBecomesAnExplicitBirthFailure
-  - 182 ResidenceAtANestCompletesOnlyAfterTheRequiredStay
-  - 198 BodyWithoutAColonyJoinsTheNestItStaysAt
-  - 223 SickMarksUseTheSameThresholdsForEveryCreature
-  - 232 BodyMarksTheSameCellsByTheSameAmountsAsAnAgent
-  - 276 BodyWithoutACivilColonyMarksNothing
-  - 301 BodyMarkingAllocatesNothing
-  - 325 CourtingLastsTheRuleWindow
-  - 336 BodyJoinsTheTournamentLikeAnAgent
-  - 355 ReproductionCostsComeFromTheSameTuningAsAgents
-  - 366 HeirIsTheNearestDescendantAndTiesGoToTheYoungest
-  - 379 DescendantsAreFoundThroughTheLineage
-  - 396 BodyGenesRoundTripAndRejectBadData
-  - 415 FirstBodyGetsFreshFiniteGenesAndEveryBodyDiffers
-  - 427 ProfileKeepsTheBodyAndReadsOlderVersions
-  - 471 ProfileRefusesMalformedBodies
-  - 525 SharedCreatureRulesAllocateNothing
-  - 594 HumanMindTurnsControllerInputIntoADecision
-  - 610 ScriptedMindReplaysItsScriptAndThenIdles
-  - 626 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
-  - 32–56 class Fake
-    - 51 Fake
-  - 549–581 class Recorder
-    - 564 SendMove
-    - 572 RequestPlace
-    - 573 RequestPickUp
-    - 574 RequestCourt
-    - 575 RequestMark
-    - 579 RequestBlueprint
-    - 580 RequestDeposit
-  - 583–592 class FakeController
-    - 587 GetMove
-    - 588 GetAim
-    - 589 MeetEnds
-    - 590 EnableView
-    - 591 DisableView
 
 ## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
 
@@ -1026,51 +1027,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 545 Holder
     - 550 Dispose
 
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
-
-- 11–554 class PlayerEntity
-  - 44 PlayerEntity
-  - 49 AddComponentsToEntity
-  - 64 AddCreatureComponents
-  - 104 AddWorldComponents
-  - 109 Init
-  - 114 SetUp
-  - 119 UpdateEntityCycle
-  - 133 TickMetabolism
-  - 208 ResolveSimulation
-  - 214 StepColony
-  - 229 StepStress
-  - 241 RefreshSkillEffects
-  - 254 AwardSkillXp
-  - 256 CaptureSkills
-  - 266 CaptureProfileSkills
-  - 274 RestoreProfileSkills
-  - 289 CaptureProfileBody
-  - 291 RestoreProfileBody
-  - 306 TryCourt
-  - 325 TryRead
-  - 372 ReportBirth
-  - 377 AdoptGenes
-  - 395 ApplySuccession
-  - 436 BurnDamage
-  - 446 WindDamage
-  - 462 LightningDamage
-  - 474 OnDied
-  - 485 Teleport
-  - 492 RequestEat
-  - 494 TryEat
-  - 507 RequestPlace
-  - 508 RequestPickUp
-  - 509 RequestCraft
-  - 510 RequestInventoryLayout
-  - 511 IsInventoryLayoutAcknowledged
-  - 513 RestoreProfileVitals
-  - 521 ApplyServerVitals
-  - 529 SetBehaviourIdle
-  - 536 SetBehaviourDialog
-  - 543 SetBehaviourSit
-  - 550 DeepClean
-
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 
 - 6–538 class ItemLoreValidator
@@ -1137,6 +1093,48 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 517 CellCenter
   - 521 Render
   - 523 Dispose
+
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 10–535 class PlayerEntity
+  - 43 AddComponentsToEntity
+  - 56 AddCreatureComponents
+  - 96 AddWorldComponents
+  - 101 Init
+  - 106 SetUp
+  - 111 UpdateEntityCycle
+  - 125 TickMetabolism
+  - 200 ResolveSimulation
+  - 206 StepColony
+  - 221 StepStress
+  - 233 RefreshSkillEffects
+  - 246 AwardSkillXp
+  - 248 CaptureSkills
+  - 258 CaptureProfileSkills
+  - 266 RestoreProfileSkills
+  - 281 CaptureProfileBody
+  - 283 RestoreProfileBody
+  - 298 TryCourt
+  - 317 TryRead
+  - 364 ReportBirth
+  - 369 AdoptGenes
+  - 387 ApplySuccession
+  - 428 BurnDamage
+  - 438 WindDamage
+  - 454 LightningDamage
+  - 466 OnDied
+  - 477 Teleport
+  - 484 RequestEat
+  - 486 TryEat
+  - 499 RequestPlace
+  - 500 RequestPickUp
+  - 501 RequestCraft
+  - 502 RequestInventoryLayout
+  - 503 IsInventoryLayoutAcknowledged
+  - 505 RestoreProfileVitals
+  - 513 ApplyServerVitals
+  - 521 SetControlMode
+  - 531 DeepClean
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
 

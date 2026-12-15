@@ -23,12 +23,12 @@ namespace TheRavine.EntityControl
 {
     public partial class PlayerController
     {
-        private void OnActionStarted(InputAction.CallbackContext ctx) => isHolding = !inputSuspended;
+        private void OnActionStarted(InputAction.CallbackContext ctx) => isHolding = CanControl;
         private void OnActionCanceled(InputAction.CallbackContext ctx) => isHolding = false;
 
-        public void Aim()
+        private void Aim()
         {
-            if (!isHolding || inputSuspended)
+            if (!isHolding)
             {
                 ResetAim();
                 return;
@@ -117,14 +117,17 @@ namespace TheRavine.EntityControl
             entityEventBus.Invoke(playerEntity, new AimAddition { Position = aimNorm });
         }
 
-        public void ChangeAimMode() => isAimMode = !isAimMode;
+        public void ChangeAimMode()
+        {
+            if (CanControl) isAimMode = !isAimMode;
+        }
 
         public void AimRaiseMobile() => AimRaise(new InputAction.CallbackContext());
         public void AimPlaceMobile() => AimPlace(new InputAction.CallbackContext());
 
         private void AimRaise(InputAction.CallbackContext obj)
         {
-            if (inputSuspended) return;
+            if (!CanControl) return;
             if (!isAccurance)
             {
                 int currentX = Mathf.RoundToInt(transform.position.x);
@@ -143,7 +146,7 @@ namespace TheRavine.EntityControl
 
         private void AimPlace(InputAction.CallbackContext obj)
         {
-            if (inputSuspended) return;
+            if (!CanControl) return;
             if (crosshair.gameObject.activeSelf && canPlace && aimCell != AimSnap.NoCell)
                 Placing().Forget();
         }

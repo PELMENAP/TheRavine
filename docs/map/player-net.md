@@ -117,8 +117,8 @@ Connections use protocol version 7; the world snapshot carries build-cell object
 - Body size: `bodyRadius` and `characterHalfHeight` of `PlayerController`. Collision data: `docs/map/world.md`, section Collision.
 
 - `PlayerEntity` ticks in `EntitySystem.FixedUpdate`: every player on the server, only its own on a client.
-- Metabolism runs only where `WorldAuthority.IsAuthority`; behaviour runs only for the owner.
-- Player behaviours: `Assets/Scripts/EntitySystem/Entities/Player/PlayerBehaviours/`.
+- Metabolism runs only where `WorldAuthority.IsAuthority`; input runs only for the active owner.
+- `PlayerEntity.SetControlMode` switches synchronously. Leaving Active cancels movement, aim, jump and double tap before the inventory or pause action map disables gameplay.
 
 ## Camera
 

@@ -49,7 +49,7 @@ namespace TheRavine.EntityControl
 
         private async UniTask CreatePlayerEntity()
         {
-            base.Initialize(new PlayerEntity(logger));
+            base.Initialize(new PlayerEntity());
             PlayerEntity.AddComponentsToEntity(playerInfo, this, OwnerClientId);
 
             PlayerEntity.Init();

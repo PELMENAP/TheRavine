@@ -21,6 +21,7 @@ namespace TheRavine.Inventory
         private ActionMapController actionMapController;
         public void RegisterInput(PlayerEntity playerData)
         {
+            if (this.playerData != null) UnregisterInput();
             enterToggleAction.action.performed += ToggleInventory;
             quitToggleAction.action.performed += ToggleInventory;
             selectSlot.action.performed += HandleDigitInput;
@@ -39,7 +40,11 @@ namespace TheRavine.Inventory
             if (isInventoryActive)
             {
                 isInventoryActive = false;
-                actionMapController?.SwitchToGameplay();
+                if (playerData != null && !playerData.IsDisposed && actionMapController.IsActive("Inventory"))
+                {
+                    actionMapController.SwitchToGameplay();
+                    playerData.SetControlMode(PlayerControlMode.Active);
+                }
                 if (grid != null) grid.SetActive(false);
                 if (mobileInput != null) mobileInput.SetActive(true);
             }
@@ -54,22 +59,21 @@ namespace TheRavine.Inventory
         private void ToggleInventory(InputAction.CallbackContext context)
         {
             if (playerData == null || playerData.IsDisposed) return;
-            isInventoryActive = !isInventoryActive;
-            
-            if (isInventoryActive && !actionMapController.IsGamePlayActive()) 
-                return;
+            if (!isInventoryActive && (!actionMapController.IsGamePlayActive() ||
+                playerData.ControlMode != PlayerControlMode.Active)) return;
 
+            isInventoryActive = !isInventoryActive;
             if (isInventoryActive)
             {
+                playerData.SetControlMode(PlayerControlMode.Suspended);
                 actionMapController.SwitchToInventory();
-                playerData.SetBehaviourSit();
             }
             else
             {
-                actionMapController.SwitchToGameplay();      
-                playerData.SetBehaviourIdle();
+                actionMapController.SwitchToGameplay();
+                playerData.SetControlMode(PlayerControlMode.Active);
             }
-            
+
             if (ServiceLocator.GetService<GlobalSettingsController>().GetCurrent().controlType == ControlType.Mobile)
                 mobileInput.SetActive(!isInventoryActive);
             

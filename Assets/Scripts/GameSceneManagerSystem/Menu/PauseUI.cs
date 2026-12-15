@@ -18,7 +18,8 @@ public class PauseUI : MonoBehaviour, ISetAble
     {
         UnbindInput();
         actionMapController = ServiceLocator.GetService<ActionMapController>();
-        playerData = (PlayerEntity)ServiceLocator.Players.GetAllPlayers()[0];
+        if (WorldAuthority.TryGetLocalClientId(out ulong localId))
+            playerData = ServiceLocator.Players.GetPlayerById(localId) as PlayerEntity;
 
         enterAction = EnterRef.action;
         quitAction = QuitRef.action;
@@ -38,17 +39,17 @@ public class PauseUI : MonoBehaviour, ISetAble
     private void TogglePause(InputAction.CallbackContext context)
     {
         if (playerData == null || playerData.IsDisposed) return;
-        if (!isActive && !actionMapController.IsGamePlayActive()) return;
+        if (!isActive && (!actionMapController.IsGamePlayActive() || playerData.ControlMode != PlayerControlMode.Active)) return;
         isActive = !isActive;
         if (isActive)
         {
-            playerData.SetBehaviourSit();
+            playerData.SetControlMode(PlayerControlMode.Suspended);
             actionMapController.SwitchToPause();
         }
         else
         {
-            playerData.SetBehaviourIdle();
             actionMapController.SwitchToGameplay();
+            playerData.SetControlMode(PlayerControlMode.Active);
         }
         if (IsMobileControl()) mobileInput.SetActive(!isActive);
         window.SetActive(isActive);

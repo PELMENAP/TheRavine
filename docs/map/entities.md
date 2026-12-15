@@ -16,8 +16,6 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 | `MobGenerator` | `Assets/Scripts/EntitySystem/MobGenerator.cs` | Chunk-based spawn and despawn of mobs by player position |
 | `AEntityViewModel` | `Assets/Scripts/EntitySystem/AEntityViewModel.cs` | `NetworkBehaviour`; subscribes to `Entity.IsActive` and `Entity.OnUpdate` |
 | `AEntityView` | `Assets/Scripts/EntitySystem/AEntityView.cs` | Bindings to the view model; `Bind` keeps subscriptions, disposed on `Initialize` again and in `OnDestroy` |
-| `StatePatternComponent` | `Assets/Scripts/EntitySystem/StatePatternComponent.cs` | Entity FSM: current `AState` plus `CommandScheduler` |
-| `CommandScheduler` | `Assets/Scripts/EntitySystem/Command/CommandScheduler.cs` | Async command queue of a state |
 
 ## Components
 
@@ -65,7 +63,7 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 
 ## Invariants
 
-- Three unrelated command contracts: `IScheduledCommand` (entity commands here), `IEntityCommand` (agent commands, `EntityCommandRunner`), `ICommand` (terminal, `Assets/Scripts/Terminal/ICommand.cs`).
+- Independent command contracts include `IEntityCommand` (agent commands, `EntityCommandRunner`), `ICommand` (terminal, `Assets/Scripts/Terminal/ICommand.cs`).
 - R3 stays where it is (`AEntity.IsActive`, `OnUpdate`, `EnergyComponent`, `CurrencyComponent`); agent hot paths do not use it.
 - A disposed `PlayerEntity` removes itself from `ServiceLocator.Players`; `EntitySystem` skips disposed entities.
 

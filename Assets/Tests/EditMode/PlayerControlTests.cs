@@ -1,0 +1,37 @@
+using NUnit.Framework;
+using TheRavine.EntityControl;
+
+public class PlayerControlTests
+{
+    [Test]
+    public void RepeatedModalTransitionsAndDisposalAreSafe()
+    {
+        using var player = new PlayerEntity();
+        Assert.AreEqual(PlayerControlMode.Suspended, player.ControlMode);
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.IsTrue(player.SetControlMode(PlayerControlMode.Active));
+            Assert.IsFalse(player.SetControlMode(PlayerControlMode.Active));
+            Assert.IsTrue(player.SetControlMode(PlayerControlMode.Dialogue));
+            Assert.IsFalse(player.SetControlMode(PlayerControlMode.Dialogue));
+            Assert.IsTrue(player.SetControlMode(PlayerControlMode.Suspended));
+            Assert.IsFalse(player.SetControlMode(PlayerControlMode.Suspended));
+        }
+        player.Dispose();
+        Assert.IsFalse(player.SetControlMode(PlayerControlMode.Active));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void MapSwitchCancelsBothHeldAndReleasedJump(bool held)
+    {
+        var charge = new JumpChargeDetector();
+        charge.StartCharge();
+        if (!held) charge.Release();
+        charge.Cancel();
+        charge.Release();
+        Assert.IsFalse(charge.IsCharging);
+        Assert.IsFalse(charge.JumpRequested);
+        Assert.AreEqual(0f, charge.ChargeNormalized);
+    }
+}
