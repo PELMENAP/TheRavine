@@ -63,7 +63,9 @@ Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
 - **ZString / Cysharp.Text** — zero-allocation string building
 - **ZLinq** — zero-allocation LINQ
 - **Unity.Jobs + Burst** — heavy computations
-- **NaughtyAttributes** — editor utilities
+- **ObservableCollections** — observable collections bound to R3
+- **Graphy** — in-game performance monitor
+- **MTree** — tree meshes and wind for vegetation
 
 ## Opening the project
 
