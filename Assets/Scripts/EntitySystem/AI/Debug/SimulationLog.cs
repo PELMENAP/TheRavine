@@ -1197,6 +1197,7 @@ public sealed class SimulationLog : IDisposable
             sb.Append("{\n");
             sb.Append("  \"stamp\": ").Append(JsonText(_stamp)).Append(",\n");
             sb.Append("  \"scenario\": ").Append(JsonText(_scenarioName)).Append(",\n");
+            sb.Append("  \"rules\": ").Append(JsonText(SimulationRules.Active.name)).Append(",\n");
             if (_hasScenarioSite)
             {
                 sb.Append("  \"scenario_site\": {\"x\": ").Append(_scenarioSite.Center.x.ToString("G9", Inv));

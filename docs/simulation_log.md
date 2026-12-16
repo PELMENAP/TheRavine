@@ -286,7 +286,7 @@ Reading a stall: `population_capped = 1` with a low `starvation_death_share`, lo
 
 ## Run file
 
-When the log is opened (first sample), `run_<yyyyMMdd_HHmmss>.json` is written next to `simulation_log_<same stamp>.csv`. Fields: `stamp`, `scenario` (`ExperimentScenario` asset name, `none` without one), `flags` (the ten system flags and signal masks of `SimulationRules` as `name=0/1`), `time_s`, `season_value` (−1…1), `season_phase` (0…1 of `seasonPeriod`), `winter`, `brain_origin` (`fresh`, `loaded`, `mixed` or `none` over the civil colonies; per colony the raw `ColonyState.BrainOrigin`), and `colonies`: `colony_id`, `wild`, `nest_x`, `nest_z`, `arm`, `brain_origin` and, for civil colonies of a scenario, the food modifier of that colony (`food_multiplier`, `food_radius`, `food_start_s`, `food_active_s`, `food_inactive_s`).
+When the log is opened (first sample), `run_<yyyyMMdd_HHmmss>.json` is written next to `simulation_log_<same stamp>.csv`. Fields: `stamp`, `scenario` (`ExperimentScenario` asset name, `none` without one), `rules` (name of the active `SimulationRules` asset, so runs with `--rules` variants can be told apart), `flags` (the ten system flags and signal masks of `SimulationRules` as `name=0/1`), `time_s`, `season_value` (−1…1), `season_phase` (0…1 of `seasonPeriod`), `winter`, `brain_origin` (`fresh`, `loaded`, `mixed` or `none` over the civil colonies; per colony the raw `ColonyState.BrainOrigin`), and `colonies`: `colony_id`, `wild`, `nest_x`, `nest_z`, `arm`, `brain_origin` and, for civil colonies of a scenario, the food modifier of that colony (`food_multiplier`, `food_radius`, `food_start_s`, `food_active_s`, `food_inactive_s`).
 
 ## Columns added in revision 10 (stage 1a: stress)
 

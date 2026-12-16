@@ -7,7 +7,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1550 |
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1546 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1547 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1296 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
@@ -117,7 +117,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 11–1546 class SimulationLog
+- 11–1547 class SimulationLog
   - 207 SimulationLog
   - 219 SimulationLog
   - 251 NoteTick
@@ -152,23 +152,23 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1127 SampleHelp
   - 1145 WriteSocialWindow
   - 1180 WriteRunSidecar
-  - 1257 JsonText
-  - 1275 CasteName
-  - 1277 SampleStage3
-  - 1308 WriteStage3
-  - 1358 WriteLineage
-  - 1380 WriteBiosphere
-  - 1409 WriteRecovery
-  - 1422 NotePlanSeconds
-  - 1430 WritePlanTermination
-  - 1445 WriteSense
-  - 1459 WriteReproduction
-  - 1464 WriteExploration
-  - 1484 WritePerf
-  - 1494 WriteConflictWorld
-  - 1513 AddConflict
-  - 1520 SnakeCase
-  - 1532 Dispose
+  - 1258 JsonText
+  - 1276 CasteName
+  - 1278 SampleStage3
+  - 1309 WriteStage3
+  - 1359 WriteLineage
+  - 1381 WriteBiosphere
+  - 1410 WriteRecovery
+  - 1423 NotePlanSeconds
+  - 1431 WritePlanTermination
+  - 1446 WriteSense
+  - 1460 WriteReproduction
+  - 1465 WriteExploration
+  - 1485 WritePerf
+  - 1495 WriteConflictWorld
+  - 1514 AddConflict
+  - 1521 SnakeCase
+  - 1533 Dispose
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
