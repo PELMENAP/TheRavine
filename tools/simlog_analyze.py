@@ -580,10 +580,11 @@ def print_renewal(columns, rows, perturb_at, baseline_window):
     eaten = np.array([num(r["food_eaten_energy"]) for r in world])
     ratio = np.where(eaten > 0, renewal / np.where(eaten > 0, eaten, 1.0), np.nan)
     print("  food renewal / food eaten (world, median of samples):")
-    for shock in sorted(perturb_at):
-        s = int(np.searchsorted(t, shock, side="left"))
+    shocks = sorted(perturb_at)
+    edges = np.searchsorted(t, shocks, side="left").tolist() + [len(t)]
+    for shock, s, stop in zip(shocks, edges, edges[1:]):
         before = ratio[max(0, s - baseline_window):s]
-        after = ratio[s:]
+        after = ratio[s:stop]
         print(f"    shock {shock:.0f}s: before {fmt(nanmedian(before))}, after {fmt(nanmedian(after))}")
 
 
@@ -602,13 +603,14 @@ def print_exploration(columns, rows, perturb_at, baseline_window):
         if i is not None:
             series[i] = num(r["exploration_scale"])
     print("  exploration_scale per arm (median [min..max] over colonies; exploration_scale is 1 at the start and falls with training steps, or with the fitness plateaus):")
+    shocks = sorted(perturb_at)
+    edges = np.searchsorted(times, shocks, side="left").tolist() + [len(times)]
     for arm in sorted({a for a, _ in grid}, key=arm_sort_key):
         series = [grid[key] for key in grid if key[0] == arm]
         parts = [f"start {range_text([x[~np.isnan(x)][0] if (~np.isnan(x)).any() else math.nan for x in series], 3)}"]
-        for shock in sorted(perturb_at):
-            s = int(np.searchsorted(times, shock, side="left"))
+        for shock, s, stop in zip(shocks, edges, edges[1:]):
             before = [nanmedian(x[max(0, s - baseline_window):s]) for x in series]
-            after = [nanmedian(x[s:]) for x in series]
+            after = [nanmedian(x[s:stop]) for x in series]
             parts.append(f"shock {shock:.0f}s before {range_text(before, 3)} after {range_text(after, 3)}")
         parts.append(f"end {range_text([x[~np.isnan(x)][-1] if (~np.isnan(x)).any() else math.nan for x in series], 3)}")
         print(f"    {arm:<22}" + "; ".join(parts))
@@ -779,6 +781,28 @@ def self_check_recovery():
     assert "no positive pre-shock baseline" in cohort_report([lost])
     scenario = cohort_report([a_colony, lost], include_alive=False)
     assert "recovered 1/1" in scenario and "extinction rate" not in scenario, scenario
+
+    def check_after(changed, shocks, food, exploration):
+        samples = []
+        for t in range(0, 80, 10):
+            samples.append(dict(scope="world", time_s=str(t), flow_food_spawn="9" if t in changed else "1",
+                                flow_food_maturation="0", food_eaten_energy="1"))
+            samples.append(dict(row(t, 1, 100, 10, 1), exploration_scale="0.2" if t in changed else "1"))
+        fields = samples[0].keys() | samples[1].keys()
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            print_renewal(fields, samples, shocks, 2)
+            print_exploration(fields, samples, shocks, 2)
+        values = [part.split()[0].rstrip(";") for part in output.getvalue().split(" after ")[1:]]
+        assert values == food + exploration, output.getvalue()
+
+    tail = {50, 60, 70}
+    check_after(set(), [20, 40], ["1.000", "1.000"], ["1.000", "1.000"])
+    check_after(tail, [40, 20], ["1.000", "9.000"], ["1.000", "0.200"])
+    check_after(tail, [20], ["5.000"], ["0.600"])
+    check_after({30}, [20, 40], ["5.000", "1.000"], ["0.600", "1.000"])
+    check_after({40}, [30, 40, 50], ["1.000", "9.000", "1.000"], ["1.000", "0.200", "1.000"])
+    check_after(set(), [31, 40], ["-", "1.000"], ["-", "1.000"])
 
     plan_columns = ["plan_graze_started", "plan_graze_completed", "plan_graze_failed", "plan_graze_planned_s", "plan_graze_actual_s",
                     "plan_graze_achieved_idle_s", "plan_graze_int_stress", "plan_graze_int_reflex", "plan_graze_int_urgent", "plan_graze_int_other"]
