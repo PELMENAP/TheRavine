@@ -143,7 +143,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `Bootstrap.OnDisable` joins shutdown before releasing its launch. Application services survive. Gameplay input and world autosave start after setup.
 - `BreakUp` never frees memory that an `Update` of a still-loaded scene object can reach; it stops work and unsubscribes.
 - Shutdown cancels and joins setup before synchronous `BreakUp` in registration order, including a partially started service. A failure is logged and cleanup continues.
-- `SceneLoader.LoadScene` loads the scene even if the fade does not report completion or `beforeLoad` throws; it returns false when a `cancelled` check withdrew it.
+- `SceneLoader` checks scene availability before fading and cancellation before activation. In the Editor, an unlisted test scene loads from `Assets/Scenes/TestScene/FreeScene.unity`.
 
 ## Hot paths
 
