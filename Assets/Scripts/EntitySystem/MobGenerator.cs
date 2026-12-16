@@ -359,7 +359,7 @@ namespace TheRavine.EntityControl
                     GameObject curMob = entitySystem.CreateMob(Extension.GetRandomPointAround(item.First, 2), item.Second);
                     if (curMob == null) continue;
 
-                    var viewModel = curMob.GetComponent<AEntityViewModel>();
+                    var viewModel = curMob.GetComponentInChildren<AEntityViewModel>();
                     if (viewModel != null && viewModel.Entity is AEntity entity)
                         onSpawned?.Invoke(entity, curMob, item.First);
                 }

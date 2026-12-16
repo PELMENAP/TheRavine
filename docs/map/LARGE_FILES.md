@@ -12,7 +12,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1296 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 827 |
-| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 781 |
+| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 783 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 762 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 754 |
@@ -416,57 +416,58 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
-- 12–781 class PlayerLineageTests
+- 12–783 class PlayerLineageTests
   - 16 SetUp
   - 23 TearDown
   - 26 SetRule
   - 58 NewBody
-  - 69 BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot
-  - 85 BodyAndCreatureCoreShareTheAgingFormulas
-  - 103 ConsentNeedsCourtingAndEnergyAndCanBeSwitchedOff
-  - 117 TournamentOnlyPicksConsentingCandidatesAndReportsDecline
-  - 147 TournamentNeverMissesTheOnlyConsentingCandidate
-  - 181 DeclineNeedsASameColonyCandidateWhoRefuses
-  - 213 TournamentKeepsSelectionPressureAmongConsentingCandidates
-  - 242 ConsentSwitchRestoresTheOldTournament
-  - 254 TournamentAllocatesNothing
-  - 266 DeclinedChoiceBecomesAnExplicitBirthFailure
-  - 277 ResidenceAtANestCompletesOnlyAfterTheRequiredStay
-  - 293 BodyWithoutAColonyJoinsTheNestItStaysAt
-  - 318 SickMarksUseTheSameThresholdsForEveryCreature
-  - 327 BodyMarksTheSameCellsByTheSameAmountsAsAnAgent
-  - 371 BodyWithoutACivilColonyMarksNothing
-  - 396 BodyMarkingAllocatesNothing
-  - 420 CourtingLastsTheRuleWindow
-  - 431 BodyJoinsTheTournamentLikeAnAgent
-  - 450 ReproductionCostsComeFromTheSameTuningAsAgents
-  - 461 HeirIsTheNearestDescendantAndTiesGoToTheYoungest
-  - 474 DescendantsAreFoundThroughTheLineage
-  - 491 BodyGenesRoundTripAndRejectBadData
-  - 510 FirstBodyGetsFreshFiniteGenesAndEveryBodyDiffers
-  - 522 ProfileKeepsTheBodyAndReadsOlderVersions
-  - 566 ProfileRefusesMalformedBodies
-  - 620 SharedCreatureRulesAllocateNothing
-  - 689 HumanMindTurnsControllerInputIntoADecision
-  - 705 ScriptedMindReplaysItsScriptAndThenIdles
-  - 721 SuspensionDiscardsElapsedMovementTime
-  - 735 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
+  - 61 NewBody
+  - 71 BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot
+  - 87 BodyAndCreatureCoreShareTheAgingFormulas
+  - 105 ConsentNeedsCourtingAndEnergyAndCanBeSwitchedOff
+  - 119 TournamentOnlyPicksConsentingCandidatesAndReportsDecline
+  - 149 TournamentNeverMissesTheOnlyConsentingCandidate
+  - 183 DeclineNeedsASameColonyCandidateWhoRefuses
+  - 215 TournamentKeepsSelectionPressureAmongConsentingCandidates
+  - 244 ConsentSwitchRestoresTheOldTournament
+  - 256 TournamentAllocatesNothing
+  - 268 DeclinedChoiceBecomesAnExplicitBirthFailure
+  - 279 ResidenceAtANestCompletesOnlyAfterTheRequiredStay
+  - 295 BodyWithoutAColonyJoinsTheNestItStaysAt
+  - 320 SickMarksUseTheSameThresholdsForEveryCreature
+  - 329 BodyMarksTheSameCellsByTheSameAmountsAsAnAgent
+  - 373 BodyWithoutACivilColonyMarksNothing
+  - 398 BodyMarkingAllocatesNothing
+  - 422 CourtingLastsTheRuleWindow
+  - 433 BodyJoinsTheTournamentLikeAnAgent
+  - 452 ReproductionCostsComeFromTheSameTuningAsAgents
+  - 463 HeirIsTheNearestDescendantAndTiesGoToTheYoungest
+  - 476 DescendantsAreFoundThroughTheLineage
+  - 493 BodyGenesRoundTripAndRejectBadData
+  - 512 FirstBodyGetsFreshFiniteGenesAndEveryBodyDiffers
+  - 524 ProfileKeepsTheBodyAndReadsOlderVersions
+  - 568 ProfileRefusesMalformedBodies
+  - 622 SharedCreatureRulesAllocateNothing
+  - 691 HumanMindTurnsControllerInputIntoADecision
+  - 707 ScriptedMindReplaysItsScriptAndThenIdles
+  - 723 SuspensionDiscardsElapsedMovementTime
+  - 737 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
   - 32–56 class Fake
     - 51 Fake
-  - 644–676 class Recorder
-    - 659 SendMove
-    - 667 RequestPlace
-    - 668 RequestPickUp
-    - 669 RequestCourt
-    - 670 RequestMark
-    - 674 RequestBlueprint
-    - 675 RequestDeposit
-  - 678–687 class FakeController
-    - 682 GetMove
-    - 683 GetAim
-    - 684 MeetEnds
-    - 685 EnableView
-    - 686 DisableView
+  - 646–678 class Recorder
+    - 661 SendMove
+    - 669 RequestPlace
+    - 670 RequestPickUp
+    - 671 RequestCourt
+    - 672 RequestMark
+    - 676 RequestBlueprint
+    - 677 RequestDeposit
+  - 680–689 class FakeController
+    - 684 GetMove
+    - 685 GetAim
+    - 686 MeetEnds
+    - 687 EnableView
+    - 688 DisableView
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs`
 

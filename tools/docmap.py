@@ -17,7 +17,7 @@ MAP_LINES = 150
 ROOT_INSTRUCTION_LINES = 80
 NESTED_INSTRUCTION_LINES = 30
 LINE_CHARS = 200
-CHECKED_DOCS = ["README.md", "CLAUDE.md", "AGENTS.md", "docs/PROMPT_TEMPLATE.md", "docs/UI_STYLE.md"]
+CHECKED_DOCS = ["README.md", "CLAUDE.md", "GEMINI.md", "AGENTS.md", "docs/PROMPT_TEMPLATE.md", "docs/UI_STYLE.md"]
 CHECKED_DIRS = ["docs/map"]
 SCRIPT_RELATIVE_DOCS = ["docs/OPTIMIZATION.md", "docs/ALGORITHMS.md", "docs/SECURITY.md"]
 PATH_EXT = (".cs", ".md", ".hlsl", ".shader", ".compute", ".asmdef", ".asset", ".prefab", ".unity", ".py", ".yml", ".json", ".inputactions")
@@ -339,7 +339,7 @@ def doc_files():
             out += [rel(os.path.join(d, f)) for f in files if f.endswith(".md")]
     for base in CODE_ROOTS:
         for d, _, files in os.walk(os.path.join(ROOT, base)):
-            out += [rel(os.path.join(d, f)) for f in files if f in ("CLAUDE.md", "AGENTS.md")]
+            out += [rel(os.path.join(d, f)) for f in files if f in ("CLAUDE.md", "GEMINI.md", "AGENTS.md")]
     return sorted(set(out))
 
 
@@ -388,7 +388,7 @@ IDENT_SOURCES = (".cs", ".hlsl", ".shader", ".compute", ".asmdef", ".inputaction
 IDENT_DIRS = ["Assets/Scripts", "Assets/Tests", "Assets/Shaders"]
 IDENT_DOCS_SKIP = {INDEX_PATH, LARGE_PATH, "docs/OPTIMIZATION.md", "docs/ALGORITHMS.md", "docs/SECURITY.md", "docs/PROMPT_TEMPLATE.md"}
 IDENT_ALLOW = {"main", "grep", "git", "mv", "python3", "gen", "check", "strict", "meta", "asmdef", "md", "cs", "ignore",
-               "UPM", "CLAUDE", "AGENTS", "README", "TODO", "N", "K", "M"}
+               "UPM", "CLAUDE", "GEMINI", "AGENTS", "README", "TODO", "N", "K", "M"}
 
 
 def known_words():
@@ -438,9 +438,9 @@ def budgeted_docs():
             continue
         if doc.startswith("docs/map/"):
             out.append((doc, MAP_LINES))
-        elif doc in ("CLAUDE.md", "AGENTS.md"):
+        elif doc in ("CLAUDE.md", "GEMINI.md", "AGENTS.md"):
             out.append((doc, ROOT_INSTRUCTION_LINES))
-        elif doc.endswith(("/CLAUDE.md", "/AGENTS.md")):
+        elif doc.endswith(("/CLAUDE.md", "/GEMINI.md", "/AGENTS.md")):
             out.append((doc, NESTED_INSTRUCTION_LINES))
     return out
 

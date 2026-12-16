@@ -86,7 +86,7 @@ The simulation starts when the first player joins.
 | Document | Content |
 |---|---|
 | [PHILOSOPHY.md](PHILOSOPHY.md) | What the world is and what it must not become |
-| [AGENTS.md](AGENTS.md) | Rules for AI contributors, routing table, search rules; `CLAUDE.md` imports it |
+| [AGENTS.md](AGENTS.md) | Rules for AI contributors, routing table, search rules; `CLAUDE.md` and `GEMINI.md` import it |
 | [docs/map/README.md](docs/map/README.md) | Architecture maps, one per subsystem; generated code index |
 | [docs/map/HOT_PATHS.md](docs/map/HOT_PATHS.md) | Tick order and the code under the zero-allocation rule |
 | [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) | Hot-path contract: budgets, constraints, reuse table, SoA registry, jobs, procedure |

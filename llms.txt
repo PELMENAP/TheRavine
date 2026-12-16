@@ -31,10 +31,11 @@ Key facts:
 
 ## Contributing with AI
 
-- [CLAUDE.md](https://pelmenap.github.io/TheRavine/CLAUDE.md): rules for AI contributors, routing table, constraints
+- [CLAUDE.md](https://pelmenap.github.io/TheRavine/CLAUDE.md): import of AGENTS.md for Claude Code
+- [GEMINI.md](https://pelmenap.github.io/TheRavine/GEMINI.md): import of AGENTS.md for Gemini-based contributors
 - [Hot paths](https://pelmenap.github.io/TheRavine/docs/map/HOT_PATHS.md): tick order and the zero-allocation rule
 - [Security](https://pelmenap.github.io/TheRavine/docs/SECURITY.md): server authority, RPC registry, Rive sandbox
-- [AGENTS.md](https://pelmenap.github.io/TheRavine/AGENTS.md): pointer to CLAUDE.md, the routing table to docs/map and the search rules
+- [AGENTS.md](https://pelmenap.github.io/TheRavine/AGENTS.md): rules for AI contributors (Codex, Antigravity, Claude, Gemini), routing table to docs/map and search rules
 
 ## Optional
 

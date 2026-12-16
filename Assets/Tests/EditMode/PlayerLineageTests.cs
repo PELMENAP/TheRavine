@@ -56,12 +56,14 @@ public class PlayerLineageTests
     }
 
     private static PlayerBody NewBody(float age, out StatsComponent stats, out MortalityComponent mortality)
+        => NewBody(age, GeneticParameters.Default, out stats, out mortality);
+
+    private static PlayerBody NewBody(float age, in GeneticParameters genes, out StatsComponent stats, out MortalityComponent mortality)
     {
         stats = new StatsComponent();
         stats.FillComponent(100f, 100f);
         mortality = new MortalityComponent(stats);
         var body = new PlayerBody();
-        var genes = GeneticParameters.Default;
         body.Configure(in genes, age, 0u, stats, mortality, null, SimulationRules.Active);
         return body;
     }
@@ -69,13 +71,13 @@ public class PlayerLineageTests
     [Test]
     public void BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot()
     {
-        var young = NewBody(0f, out var youngStats, out var youngMortality);
+        var genes = GeneticParameters.Default;
+        var young = NewBody(0f, in genes, out var youngStats, out var youngMortality);
         Assert.IsFalse(young.StepAge(1f, in SimulationRules.Frame));
         Assert.IsFalse(youngMortality.IsDead);
         Assert.Greater(youngStats.Hp, 0f);
 
-        var old = NewBody(0f, out _, out _);
-        var aged = NewBody(old.MaxAge + 1f, out var agedStats, out var agedMortality);
+        var aged = NewBody(young.MaxAge + 1f, in genes, out var agedStats, out var agedMortality);
         Assert.IsTrue(aged.StepAge(1f, in SimulationRules.Frame));
         Assert.IsTrue(agedMortality.IsDead);
         Assert.AreEqual(DeathCause.Age, agedMortality.Cause);
@@ -86,13 +88,13 @@ public class PlayerLineageTests
     public void BodyAndCreatureCoreShareTheAgingFormulas()
     {
         var genes = GeneticParameters.Default;
-        var body = NewBody(0f, out _, out _);
+        var body = NewBody(0f, in genes, out _, out _);
         float maxAge = CreatureCore.MaxAge(in genes, SimulationRules.Active.BaseMaxAge);
         Assert.AreEqual(maxAge, SimulationRules.Active.BaseMaxAge * genes.MaxAgeMul, 1e-3f);
         Assert.Greater(maxAge, 0f);
         Assert.AreEqual(0.5f, CreatureCore.AgeFraction(maxAge * 0.5f, maxAge), 1e-5f);
 
-        var aged = NewBody(maxAge, out _, out _);
+        var aged = NewBody(maxAge, in genes, out _, out _);
         float s0 = CreatureCore.Senescence(0f, in SimulationRules.Frame);
         float s1 = CreatureCore.Senescence(1f, in SimulationRules.Frame);
         Assert.GreaterOrEqual(s1, s0);
