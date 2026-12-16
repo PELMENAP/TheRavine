@@ -1,3 +1,5 @@
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -38,6 +40,9 @@ namespace TheRavine.Generator
         public const int WindowSide = 2 * chunkScale + 1;
         public const float InvTerrainScale = 1f / TerrainScale;
         public const float InvChunkSize = 1f / chunkSize;
+        // The ripple window follows the viewer inside the central water block. The block spans WindowSide chunks around the viewer's
+        // chunk, so the viewer may sit up to half a chunk off its centre: a window wider than this would leave the block.
+        public const float RippleWindowLimit = (WindowSide - 1) * chunkSize;
 
         public const int BuildScale = 1;
         public const int BuildSub = TerrainScale / BuildScale;
@@ -163,7 +168,7 @@ namespace TheRavine.Generator
 
         private IEndless[] endless;
 
-        public void SetUp(ISetAble.Callback callback)
+        public UniTask SetUpAsync(CancellationToken token)
         {
             CanPersistChunks();
             ServiceLocator.Register(this);
@@ -185,12 +190,15 @@ namespace TheRavine.Generator
             Ravine = RavineProfile.From(Settings);
             chunkGenerator = new ChunkGenerator(Settings, Ravine, seed);
             plateauGenerator = Ravine.IsFlat ? null : new ChunkGenerator(PlateauSettings(), Ravine, seed);
-            Shader.SetGlobalVector(RavineProfileId, new Vector4(Ravine.HalfWidth, Ravine.InvRun, Ravine.Height, 0f));
+            if (GraphicsDeviceAvailability.HasDevice)
+            {
+                Shader.SetGlobalVector(RavineProfileId, new Vector4(Ravine.HalfWidth, Ravine.InvRun, Ravine.Height, 0f));
+                BiomeShaderGlobals.Apply(Settings, biomeAlbedo);
+            }
             if (worldLoaded) BindChunkStore(worldRegistry);
 
             sector = ViewOrientation.Sector;
             ViewOrientation.SectorChanged += OnSectorChanged;
-            BiomeShaderGlobals.Apply(Settings, biomeAlbedo);
 
             BindFirstPlayer();
 
@@ -230,7 +238,7 @@ namespace TheRavine.Generator
 
             SetupEndless();
             ready = true;
-            callback?.Invoke();
+            return UniTask.CompletedTask;
         }
 
         private void SetupEndless()
@@ -240,6 +248,8 @@ namespace TheRavine.Generator
             lodRingCount = terrain ? math.min(Settings.maxLodRing, steps?.Length ?? 0) : 0;
 
             endless = new IEndless[5];
+            // Simulation still uses the configured ring count and the same chunk window without any renderers.
+            if (!GraphicsDeviceAvailability.HasDevice) return;
             if (terrain)
                 endless[0] = new EndlessTerrain(this, Settings);
             if (Settings.endlessFlag[1])
@@ -322,6 +332,18 @@ namespace TheRavine.Generator
             evictionPending = true;
         }
 
+        // The point that selects the window and the central water block: the player MapGenerator itself is bound to.
+        public bool TryGetViewerPosition(out Vector3 position)
+        {
+            if (viewer == null)
+            {
+                position = default;
+                return false;
+            }
+            position = viewer.position + viewerOffset;
+            return true;
+        }
+
         public bool TryGetViewerChunk(out int x, out int z)
         {
             x = Position2Int.GetX(windowCenter);
@@ -396,10 +418,9 @@ namespace TheRavine.Generator
             return plateau;
         }
 
-        public void BreakUp(ISetAble.Callback callback)
+        public void BreakUp()
         {
             OnDisable();
-            callback?.Invoke();
         }
 
         private void OnDisable()

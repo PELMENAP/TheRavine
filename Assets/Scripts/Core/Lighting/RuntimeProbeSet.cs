@@ -12,11 +12,13 @@ namespace TheRavine.Base
 
         private readonly HashSet<long> loaded = new();
         private readonly HashSet<long> owned = new();
+        private readonly HashSet<long> invalidated = new();
+        private readonly HashSet<long> rejected = new();
         private readonly List<long> scratch = new(32);
         private readonly int radius;
         private readonly int hysteresis;
         private int focusX, focusZ;
-        private bool hasFocus;
+        private bool hasFocus, dirty;
 
         public RuntimeProbeSet(int radius, int hysteresis = 1)
         {
@@ -30,34 +32,65 @@ namespace TheRavine.Base
         public int MaxOwned => (2 * (radius + hysteresis) + 1) * (2 * (radius + hysteresis) + 1);
         public bool Owns(long chunk) => owned.Contains(chunk);
 
-        public void ChunkLoaded(long chunk) => loaded.Add(chunk);
-        public void ChunkUnloaded(long chunk) => loaded.Remove(chunk);
+        public void ChunkLoaded(long chunk) => dirty |= loaded.Add(chunk);
+        public void ChunkUnloaded(long chunk)
+        {
+            if (!loaded.Remove(chunk)) return;
+            dirty = true;
+            rejected.Remove(chunk);
+            if (owned.Contains(chunk)) invalidated.Add(chunk);
+        }
+
+        public void Reject(long chunk)
+        {
+            if (owned.Remove(chunk)) rejected.Add(chunk);
+        }
+
+        public void Retry()
+        {
+            rejected.Clear();
+            dirty = true;
+        }
 
         public void SetFocus(int chunkX, int chunkZ)
         {
+            if (hasFocus && focusX == chunkX && focusZ == chunkZ) return;
+            dirty = true;
             focusX = chunkX;
             focusZ = chunkZ;
             hasFocus = true;
         }
 
-        public void ClearFocus() => hasFocus = false;
+        public void ClearFocus()
+        {
+            if (!hasFocus) return;
+            hasFocus = false;
+            dirty = true;
+        }
 
         // Fills the chunks to register and to remove since the previous call. Returns true when either is non-empty.
         public bool Plan(List<long> add, List<long> remove)
         {
             add.Clear();
             remove.Clear();
+            if (!dirty) return false;
+            dirty = false;
             scratch.Clear();
             foreach (long chunk in owned)
-                if (!hasFocus || !loaded.Contains(chunk) || Distance(chunk) > radius + hysteresis) scratch.Add(chunk);
+                if (!hasFocus || invalidated.Contains(chunk) || !loaded.Contains(chunk) || Distance(chunk) > radius + hysteresis) scratch.Add(chunk);
+            invalidated.Clear();
             for (int i = 0; i < scratch.Count; i++)
             {
                 owned.Remove(scratch[i]);
                 remove.Add(scratch[i]);
             }
             if (hasFocus)
-                foreach (long chunk in loaded)
-                    if (Distance(chunk) <= radius && owned.Add(chunk)) add.Add(chunk);
+                for (int x = -radius; x <= radius; x++)
+                    for (int z = -radius; z <= radius; z++)
+                    {
+                        long chunk = ((long)(focusX + x) << 32) | (uint)(focusZ + z);
+                        if (loaded.Contains(chunk) && !rejected.Contains(chunk) && owned.Add(chunk)) add.Add(chunk);
+                    }
             return add.Count > 0 || remove.Count > 0;
         }
 
@@ -68,6 +101,8 @@ namespace TheRavine.Base
             foreach (long chunk in owned) remove.Add(chunk);
             owned.Clear();
             loaded.Clear();
+            invalidated.Clear();
+            rejected.Clear();
             hasFocus = false;
         }
 

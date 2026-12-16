@@ -171,21 +171,10 @@ namespace TheRavine.Base
 
         private async UniTask<bool> EnterWorldAndStartGameAsync(string worldName)
         {
-            var success = await _worldRegistry.LoadWorldAsync(worldName);
-            if (!success) return false;
-
-            var sceneLaunchService = ServiceLocator.GetService<SceneLaunchService>();
-            if (sceneLaunchService == null || !sceneLaunchService.CanLaunch)
-            {
-                _logger.LogError("SceneLaunchService недоступен");
-                return false;
-            }
-
-            await sceneLaunchService.LaunchGame();
-            
-            var autosave = ServiceLocator.GetService<AutosaveCoordinator>();
-            autosave?.Start();
-
+            var scenes = ServiceLocator.GetService<SceneLaunchService>();
+            if (!scenes.CanLaunch || _worldRegistry.IsLoading.CurrentValue) return false;
+            if (!await _worldRegistry.LoadWorldAsync(worldName) || this == null ||
+                _worldRegistry.CurrentWorldId.CurrentValue != worldName || !await scenes.LaunchGame()) return false;
             _logger.LogInfo($"Вход в мир '{worldName}' выполнен");
             return true;
         }

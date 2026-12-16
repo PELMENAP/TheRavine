@@ -72,14 +72,7 @@ namespace TheRavine.Generator
                 if (kv.Value.EcologyPending) restoreChunkEcology?.Invoke(kv.Key);
         }
 
-        private struct CapturedChunk
-        {
-            public long Key;
-            public ChunkData Chunk;
-            public int Version;
-        }
-
-        private readonly List<CapturedChunk> capturedChunks = new();
+        private readonly List<ChunkCapture> capturedChunks = new();
 
         private async UniTask CheckpointChunksAsync(CancellationToken ct)
         {
@@ -96,37 +89,30 @@ namespace TheRavine.Generator
                 CaptureChunkEcology?.Invoke(kv.Key, cd);
                 randomTicks?.StampActive(kv.Key, cd);
                 batch.Add(new ChunkStore.Capture(kv.Key, chunkStore.Serialize(kv.Key, cd)));
-                capturedChunks.Add(new CapturedChunk { Key = kv.Key, Chunk = cd, Version = cd.Version });
-                cd.EcologyDirty = false;
+                capturedChunks.Add(new ChunkCapture(kv.Key, cd));
             }
             if (batch.Count == 0) return;
 
             ChunkStore store = chunkStore;
+            // The dirty flags of a captured chunk stay set until its own write is confirmed; the chunk therefore keeps an owner
+            // of its changes (the next checkpoint or the eviction save) if the worker fails or aborts.
             var failed = new List<long>();
+            var committed = new HashSet<long>();
+            int expected = capturedChunks.Count;
             store.BeginWrites(batch);
             try
             {
-                await UniTask.RunOnThreadPool(() => store.WriteCaptured(batch, failed));
+                await UniTask.RunOnThreadPool(() => store.WriteCaptured(batch, failed, committed));
             }
             finally
             {
                 await UniTask.SwitchToMainThread();
-                CompleteCapture(failed);
+                ChunkCaptureLedger.Acknowledge(capturedChunks, committed, LiveChunk);
             }
-            if (failed.Count > 0) throw new System.IO.IOException($"Failed to save {failed.Count} chunks");
+            if (committed.Count != expected) throw new System.IO.IOException($"Failed to save {expected - committed.Count} chunks");
         }
 
-        private void CompleteCapture(List<long> failed)
-        {
-            for (int i = 0; i < capturedChunks.Count; i++)
-            {
-                CapturedChunk captured = capturedChunks[i];
-                if (!mapData.TryGetValue(captured.Key, out ChunkData current) || !ReferenceEquals(current, captured.Chunk)) continue;
-                if (failed.Contains(captured.Key)) current.EcologyDirty = true;
-                else current.MarkPersistedAt(captured.Version);
-            }
-            capturedChunks.Clear();
-        }
+        private ChunkData LiveChunk(long key) => mapData.TryGetValue(key, out ChunkData chunk) ? chunk : null;
 
         private void SaveModifiedChunks(bool checkpoint = false)
         {

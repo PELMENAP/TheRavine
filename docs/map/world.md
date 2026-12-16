@@ -54,9 +54,8 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 
 - `EndlessTerrain`: central window mesh with collider and a pool of block meshes for the blocks of the current view sector.
 - `EndlessLiquids`: LOD water blocks on the same blocks, index-based edge stitching against a coarser neighbour on any world side.
-  - Water surface uses scene depth, environment reflections and alpha blending.
+  - Water surface uses scene depth, environment reflections and alpha blending; a DepthNormals pass serves transparent SSR ([graphics](graphics.md)).
   - Water normals use two decorrelated samples. The underside blends with the scene at every angle.
-  - `WaterUnderwaterFeature` owns caustics and underwater post-processing in the High Fidelity renderer.
 - `EndlessObjects` reuses object instances through `ObjectSystem` and animates only an existing view whose `ChunkData.Version` changed; streaming a new view never animates.
 - `ObjectViewMotion` (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs`): LitMotion slots, fixed budget; over budget a change is instant.
 - A new object pops in, a removed one shrinks and is then released; `ReleaseView` cancels motions and releases at once. `PooledObject.BaseScale` is restored in `Pool.Get`.
@@ -116,6 +115,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 ## Saving
 
 - `ChunkStore` stores `NeedsSave` chunks in `worlds/{worldId}/chunks/`: a checkpoint serializes in one frame, writes on a worker; eviction and scene exit write inline. A replica never persists.
+  `ChunkCaptureLedger` acknowledges only keys the worker reports committed; the rest stay dirty.
 - On generation the file is applied on top of the procedural result (`TryRestore`).
 - Before a population checkpoint, held fuel returns to its source cell. A blocked placement leaves it with the agent and fails the save.
 - Fuel pickup and settlement modify the same chunk. A failed write leaves the chunk dirty for retry and keeps the previous population file available.

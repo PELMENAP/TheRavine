@@ -1,3 +1,5 @@
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -14,11 +16,13 @@ public class PauseUI : MonoBehaviour, ISetAble
     private InputAction enterAction, quitAction;
     private bool isActive;
 
-    public void SetUp(ISetAble.Callback callback)
+    public UniTask SetUpAsync(CancellationToken token)
     {
         UnbindInput();
+        if (!GraphicsDeviceAvailability.HasDevice) return UniTask.CompletedTask;
         actionMapController = ServiceLocator.GetService<ActionMapController>();
-        playerData = (PlayerEntity)ServiceLocator.Players.GetAllPlayers()[0];
+        if (WorldAuthority.TryGetLocalClientId(out ulong localId))
+            playerData = ServiceLocator.Players.GetPlayerById(localId) as PlayerEntity;
 
         enterAction = EnterRef.action;
         quitAction = QuitRef.action;
@@ -29,7 +33,7 @@ public class PauseUI : MonoBehaviour, ISetAble
         window.SetActive(false);
         mobileInput.SetActive(IsMobileControl());
 
-        callback?.Invoke();
+        return UniTask.CompletedTask;
     }
 
     private static bool IsMobileControl() =>
@@ -38,17 +42,17 @@ public class PauseUI : MonoBehaviour, ISetAble
     private void TogglePause(InputAction.CallbackContext context)
     {
         if (playerData == null || playerData.IsDisposed) return;
-        if (!isActive && !actionMapController.IsGamePlayActive()) return;
+        if (!isActive && (!actionMapController.IsGamePlayActive() || playerData.ControlMode != PlayerControlMode.Active)) return;
         isActive = !isActive;
         if (isActive)
         {
-            playerData.SetBehaviourSit();
+            playerData.SetControlMode(PlayerControlMode.Suspended);
             actionMapController.SwitchToPause();
         }
         else
         {
-            playerData.SetBehaviourIdle();
             actionMapController.SwitchToGameplay();
+            playerData.SetControlMode(PlayerControlMode.Active);
         }
         if (IsMobileControl()) mobileInput.SetActive(!isActive);
         window.SetActive(isActive);
@@ -64,9 +68,8 @@ public class PauseUI : MonoBehaviour, ISetAble
 
     private void OnDestroy() => UnbindInput();
 
-    public void BreakUp(ISetAble.Callback callback)
+    public void BreakUp()
     {
         UnbindInput();
-        callback?.Invoke();
     }
 }

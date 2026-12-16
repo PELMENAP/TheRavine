@@ -207,26 +207,51 @@ public sealed class EvolutionService
         declined = false;
         if (count <= 0) return null;
 
+        int sameColony = 0;
+        int willing = 0;
+        for (int i = 0; i < count; i++)
+        {
+            var cand = pool[i];
+            if (!IsMateCandidate(self, cand)) continue;
+            sameColony++;
+            if (Consents(cand, in r)) willing++;
+        }
+
+        if (willing == 0)
+        {
+            declined = sameColony > 0;
+            return null;
+        }
+
         int size = r.TournamentSize;
         if (size < 1) size = 1;
 
         IBreeder best = null;
         float bestFit = float.NegativeInfinity;
-        int sameColony = 0;
-
         for (int i = 0; i < size; i++)
         {
-            var cand = pool[rng.Range(0, count)];
-            if (cand == null || ReferenceEquals(cand, self) || !cand.IsAvailable || cand.Colony != self.Colony) continue;
-            sameColony++;
-            if (!CreatureCore.AcceptsMate(cand.IsCourting, CreatureCore.EnergyFraction(cand.Stats), in r)) continue;
-
+            var cand = WillingAt(self, pool, count, rng.Range(0, willing), in r);
             float f = cand.SelectionFitness;
             if (f > bestFit) { bestFit = f; best = cand; }
         }
-
-        declined = best == null && sameColony > 0;
         return best;
+    }
+
+    private static bool IsMateCandidate(IBreeder self, IBreeder cand)
+        => cand != null && !ReferenceEquals(cand, self) && cand.IsAvailable && cand.Colony == self.Colony;
+
+    private static bool Consents(IBreeder cand, in SimulationRules.RulesFrame r)
+        => CreatureCore.AcceptsMate(cand.IsCourting, CreatureCore.EnergyFraction(cand.Stats), in r);
+
+    private static IBreeder WillingAt(IBreeder self, IBreeder[] pool, int count, int index, in SimulationRules.RulesFrame r)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            var cand = pool[i];
+            if (!IsMateCandidate(self, cand) || !Consents(cand, in r)) continue;
+            if (index-- == 0) return cand;
+        }
+        return null;
     }
 
     public void Evolve()

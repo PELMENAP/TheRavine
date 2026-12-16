@@ -1,5 +1,4 @@
 using System;
-using System.Threading;
 using Cysharp.Threading.Tasks;
 using R3;
 using UnityEngine;
@@ -12,12 +11,17 @@ namespace TheRavine.Base
         private readonly RavineLogger _logger;
         private readonly ReactiveProperty<GlobalSettings> _settings;
         private readonly CompositeDisposable _disposables = new();
-        private readonly CancellationTokenSource _lifetime = new();
         private readonly IClientGraphics _graphics;
-        private readonly SemaphoreSlim _saveGate = new(1, 1);
-        private int _saveRevision;
+        private readonly SettingsLedger _ledger;
+        private readonly bool _applyDisplay;
+        private readonly UniTaskCompletionSource _ready = new();
+
+        private bool _loaded;
+        private bool _unsaved;
         private bool _disposed;
-        private bool _edited;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetLedger() => SettingsLedger.ResetProcess();
 
         public ReadOnlyReactiveProperty<GlobalSettings> Settings { get; }
 
@@ -25,25 +29,36 @@ namespace TheRavine.Base
 
         public IClientGraphics Graphics => _graphics;
 
-        public GlobalSettingsController(IAsyncPersistentStorage persistenceStorage, RavineLogger logger, IClientGraphics graphics)
+        public GlobalSettingsController(IAsyncPersistentStorage persistenceStorage, RavineLogger logger, IClientGraphics graphics,
+            SettingsLedger ledger = null, bool applyDisplay = true)
         {
             _repository = new(persistenceStorage);
             _logger = logger;
             _graphics = graphics;
-            
-            _settings = new ReactiveProperty<GlobalSettings>(Defaults());
+            _ledger = ledger ?? SettingsLedger.Process;
+            _applyDisplay = applyDisplay;
+
+            GlobalSettings baseline = _ledger.Latest();
+            _loaded = baseline != null;
+            _settings = new ReactiveProperty<GlobalSettings>(baseline ?? Defaults());
             Settings = _settings.ToReadOnlyReactiveProperty();
 
             _settings.Subscribe(ApplyDisplayAndGraphics).AddTo(_disposables);
 
-            LoadAsync(_lifetime.Token).Forget();
+            if (_loaded)
+            {
+                _ready.TrySetResult();
+                // The previous owner may have been disposed with its last edit unwritten, or its write may have failed.
+                if (_ledger.HasUnstored) SaveAsync().Forget();
+            }
+            else LoadAsync().Forget();
         }
 
         private static GlobalSettings Defaults() => new() { graphicsVersion = GraphicsOptions.Version };
 
         private void ApplyDisplayAndGraphics(GlobalSettings s)
         {
-            if (Application.isBatchMode || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            if (!_applyDisplay || Application.isBatchMode || !GraphicsDeviceAvailability.HasDevice) return;
             _graphics?.Apply(s);
             QualitySettings.vSyncCount = s.vSync ? 1 : 0;
             Application.targetFrameRate = s.vSync || s.targetFps <= 0 ? -1 : s.targetFps;
@@ -58,39 +73,20 @@ namespace TheRavine.Base
                 Screen.fullScreenMode = mode;
         }
 
-        private async UniTask LoadAsync(CancellationToken ct)
+        private async UniTask LoadAsync()
         {
-            try
+            var stored = await _ledger.ReadOnceAsync(_repository, _logger);
+            if (_disposed) return;
+            var settings = _ledger.Latest() ?? stored?.Clone() ?? Defaults();
+            settings.NormalizeGraphics();
+            _unsaved = _ledger.ApplyPending(settings, _logger);
+            _loaded = true;
+            _settings.Value = settings;
+            _ready.TrySetResult();
+            if (_ledger.FlushOnLoad)
             {
-                bool exists = await _repository.ExistsAsync(ct);
-                ct.ThrowIfCancellationRequested();
-                if (exists)
-                {
-                    var settings = await _repository.LoadAsync(ct);
-                    ct.ThrowIfCancellationRequested();
-                    if (_edited) return;
-                    if (settings != null)
-                    {
-                        settings.NormalizeGraphics();
-                        _settings.Value = settings;
-                        if (!ct.IsCancellationRequested) _logger.LogInfo("[GlobalSettings] Настройки загружены");
-                    }
-                    else
-                    {
-                        _logger.LogWarning("[GlobalSettings] Сохранённые настройки не прочитаны, используются настройки по умолчанию");
-                    }
-                }
-                else
-                {
-                    _logger.LogInfo("[GlobalSettings] Используются настройки по умолчанию");
-                }
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError($"[GlobalSettings] Ошибка загрузки: {ex.Message}");
+                _ledger.FlushOnLoad = false;
+                if (_unsaved) SaveAsync().Forget();
             }
         }
 
@@ -102,53 +98,95 @@ namespace TheRavine.Base
                 return;
             }
 
-            var settings = _settings.Value.Clone();
-            modifier(settings);
-            settings.NormalizeGraphics();
-            _edited = true;
-            _settings.Value = settings;
-
-            if (persist) SaveAsync().Forget();
+            Accept(modifier, persist).Forget();
         }
 
-        public async UniTask<bool> SaveAsync()
+        private async UniTask<bool> Accept(Action<GlobalSettings> modifier, bool persist)
         {
-            // Encryption runs on worker threads. Keep an older write from replacing the last selection.
-            var snapshot = _settings.Value;
-            int revision = ++_saveRevision;
-            await _saveGate.WaitAsync();
+            if (_disposed) return false;
+            if (!_loaded)
+            {
+                _unsaved = true;
+                _ledger.Enqueue(modifier);
+                if (!await WhenReady()) return false;
+                return !persist || await SaveAsync();
+            }
+
+            var settings = _ledger.Latest() ?? _settings.Value.Clone();
+            modifier(settings);
+            settings.NormalizeGraphics();
+            _ledger.Record(settings);
+            _unsaved = true;
+            _settings.Value = settings;
+            return !persist || await SaveAsync();
+        }
+
+        private async UniTask<bool> WhenReady()
+        {
             try
             {
-                if (revision != _saveRevision) return false;
-                await _repository.SaveAsync(snapshot);
-                _logger.LogInfo("[GlobalSettings] Настройки сохранены");
+                await _ready.Task;
                 return true;
+            }
+            catch (OperationCanceledException)
+            {
+                return false;
+            }
+        }
+
+        // Writes the latest accepted selection, whichever owner accepted it: a delayed flush of this controller can store a newer
+        // edit but never an older one, and it keeps the ticket the edit was accepted with.
+        public async UniTask<bool> SaveAsync()
+        {
+            if (!await WhenReady()) return false;
+            if (!_ledger.HasAccepted) _ledger.Record(_settings.Value);
+            GlobalSettings snapshot = _ledger.AcceptedSnapshot;
+            long ticket = _ledger.AcceptedTicket;
+            _unsaved = false;
+            try
+            {
+                return await _ledger.Writes.WriteStampedAsync(ticket, async () =>
+                {
+                    if (ticket != _ledger.AcceptedTicket) return false;
+                    await _repository.SaveAsync(snapshot);
+                    _logger.LogInfo("[GlobalSettings] Настройки сохранены");
+                    return true;
+                });
             }
             catch (Exception ex)
             {
+                _unsaved = true;
                 _logger.LogError($"[GlobalSettings] Ошибка сохранения: {ex.Message}");
                 return false;
             }
-            finally
-            {
-                _saveGate.Release();
-            }
+        }
+
+        public async UniTask<bool> FlushAsync()
+        {
+            if (!await WhenReady()) return false;
+            await _ledger.Writes.WhenIdleAsync(System.Threading.CancellationToken.None);
+            if (_ledger.HasUnstored) await SaveAsync();
+            await _ledger.Writes.WhenIdleAsync(System.Threading.CancellationToken.None);
+            return !_ledger.HasUnstored;
         }
 
         public async UniTask ResetToDefaultAsync()
         {
-            _edited = true;
-            _settings.Value = Defaults();
-            await SaveAsync();
+            await Accept(s => s.CopyFrom(Defaults()), true);
             _logger.LogInfo("[GlobalSettings] Сброшены к умолчанию");
         }
 
         public void Dispose()
         {
             if (_disposed) return;
+            // An edit accepted without a write (a slider waiting for its debounce) is written now, so closing the owner never drops it.
+            if (_unsaved && _loaded) SaveAsync().Forget();
             _disposed = true;
-            _lifetime.Cancel();
-            _lifetime.Dispose();
+            if (!_loaded)
+            {
+                if (_unsaved) _ledger.FlushOnLoad = true;
+                _ready.TrySetCanceled();
+            }
             _disposables.Dispose();
             _settings?.Dispose();
             _graphics?.Dispose();

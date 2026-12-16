@@ -3,53 +3,88 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class SceneLoader
+public static class SceneLoader
 {
     private const float FadeTimeoutSeconds = 4f;
-    private bool _isLoading = false;
+#if UNITY_EDITOR
+    private const string TestScenePath = "Assets/Scenes/TestScene/FreeScene.unity";
+#endif
+    private static UniTaskCompletionSource transition;
+    public static bool IsLoading => transition != null;
+    public static UniTask WhenIdle => transition == null ? UniTask.CompletedTask : transition.Task;
 
-    public async UniTask LoadScene(int numberSceneToTranslate, Action beforeLoad = null)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void Reset() => transition = null;
+
+    // True when the scene was loaded. A transition that is already running, or one withdrawn through cancelled while the screen
+    // was fading, loads nothing; a withdrawn one fades back so the scene it left is visible again. Once the load has started it
+    // cannot be taken back.
+    public static async UniTask<bool> LoadScene(int index, Func<UniTask> beforeLoad = null, Func<bool> cancelled = null, bool test = false)
     {
-        if (_isLoading) return;
+        if (IsLoading) return false;
+        bool available = index >= 0 && index < SceneManager.sceneCountInBuildSettings;
+#if UNITY_EDITOR
+        if (!available && test && index >= 0)
+            available = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.SceneAsset>(TestScenePath) != null;
+#endif
+        if (!available)
+        {
+            Debug.LogWarning($"Scene {index} is unavailable");
+            return false;
+        }
 
-        _isLoading = true;
-        bool waitFading = true;
-
-        float fadeDeadline = Time.unscaledTime + FadeTimeoutSeconds;
+        var done = transition = new UniTaskCompletionSource();
         try
         {
-            FaderOnTransit.Instance.FadeIn(() => waitFading = false);
-        }
-        catch (Exception ex)
-        {
-            waitFading = false;
-            Debug.LogError($"SceneLoader: fade failed: {ex}");
-        }
-
-        await UniTask.WaitUntil(() => waitFading == false || Time.unscaledTime >= fadeDeadline);
-
-        try
-        {
-            beforeLoad?.Invoke();
-        }
-        catch (Exception ex)
-        {
-            Debug.LogError($"SceneLoader: beforeLoad failed: {ex}");
-        }
-
-        var loadScene = SceneManager.LoadSceneAsync(numberSceneToTranslate);
-        loadScene.allowSceneActivation = false; 
-
-        while (!loadScene.isDone)
-        {
-            if (loadScene.progress >= 0.9f)
+            if (TheRavine.Base.GraphicsDeviceAvailability.HasDevice) await FadeInAsync();
+            if (cancelled?.Invoke() == true)
             {
-                loadScene.allowSceneActivation = true;
+                if (TheRavine.Base.GraphicsDeviceAvailability.HasDevice) FaderOnTransit.Instance.FadeOut(null);
+                return false;
             }
 
-            await UniTask.Yield();
-        }
+            try { if (beforeLoad != null) await beforeLoad(); }
+            catch (Exception ex) { Debug.LogError($"SceneLoader: beforeLoad failed: {ex}"); }
 
-        _isLoading = false;
+            AsyncOperation operation = BeginLoad(index, test);
+            if (operation == null) throw new InvalidOperationException($"Scene {index} could not be loaded");
+            await Awaitable.FromAsyncOperation(operation);
+            return true;
+        }
+        catch
+        {
+            if (TheRavine.Base.GraphicsDeviceAvailability.HasDevice) FaderOnTransit.Instance.FadeOut(null);
+            throw;
+        }
+        finally
+        {
+            if (ReferenceEquals(transition, done)) transition = null;
+            done.TrySetResult();
+        }
+    }
+
+    private static AsyncOperation BeginLoad(int index, bool test)
+    {
+#if UNITY_EDITOR
+        if (test && index >= SceneManager.sceneCountInBuildSettings)
+            return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                TestScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+        return SceneManager.LoadSceneAsync(index);
+    }
+
+    private static async UniTask FadeInAsync()
+    {
+        bool faded = false;
+        float deadline = Time.unscaledTime + FadeTimeoutSeconds;
+        try
+        {
+            FaderOnTransit.Instance.FadeIn(() => faded = true);
+            await UniTask.WaitUntil(() => faded || Time.unscaledTime >= deadline);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"SceneLoader: fade failed: {ex}");
+        }
     }
 }

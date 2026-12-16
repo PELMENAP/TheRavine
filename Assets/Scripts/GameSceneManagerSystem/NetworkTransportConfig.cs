@@ -2,15 +2,7 @@ using Unity.Netcode.Transports.UTP;
 using System;
 using System.Net.Sockets;
 
-public interface INetworkTransportConfig
-{
-    string IPAddress { get; set; }
-    bool IsValidIP(string ip);
-    string GetLocalIPAddress();
-}
-
-// Конфигурация транспорта
-public class NetworkTransportConfig : INetworkTransportConfig
+public sealed class NetworkTransportConfig
 {
     private readonly UnityTransport transport;
 

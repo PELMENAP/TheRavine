@@ -210,7 +210,7 @@ public class BodyReasonsViewTests
     {
         var reading = new BodyReading { Status = BodyReadStatus.Ok, AgeFraction = 0.6f, SpeedMul = 0.8f, ColonyId = 5 };
 
-        BodyReadStatus status = new PlayerEntity(null).TryRead(reading);
+        BodyReadStatus status = new PlayerEntity().TryRead(reading);
 
         Assert.AreNotEqual(BodyReadStatus.Ok, status);
         Assert.AreEqual(status, reading.Status);

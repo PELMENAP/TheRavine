@@ -11,11 +11,11 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 |---|---|---|
 | `GameInitializer` | `Assets/Scripts/Terminal/GameInitializer.cs` | DontDestroyOnLoad; creates the global services in `Awake`, before the game scene loads |
 | `Bootstrap` | `Assets/Scripts/GameSceneManagerSystem/StateMachine/Bootstrap.cs` | Game scene start; return to the main menu (`SwitchToMainMenu`) |
-| `GameStateMachine` | `Assets/Scripts/GameSceneManagerSystem/StateMachine/GameStateMachine.cs` | Runs the scene states |
-| `ServiceRegisterMachine` | `Assets/Scripts/GameSceneManagerSystem/StateMachine/ServiceRegisterMachine.cs` | Runs the queue of `ISetAble` services of a state |
+| `GameStateMachine` | `Assets/Scripts/GameSceneManagerSystem/StateMachine/GameStateMachine.cs` | Ordered services, admission limits and gameplay UI |
+| `SceneSession` | `Assets/Scripts/Core/SceneSession.cs` | Owns startup, cancellation and ordered cleanup of `ISetAble` services |
 | `ServiceLocator` | `Assets/Scripts/Core/ServiceLocator/ServiceLocator.cs` | `Services` (by type) and `Players` (`PlayerContainer`) |
 | `SimulationClock` | `Assets/Scripts/Core/SimulationClock.cs` | The only source of simulation time |
-| `WorldAuthority` | `Assets/Scripts/Core/WorldAuthority.cs` | `IsAuthority`, `HasRemotePeers` |
+| `WorldAuthority` | `Assets/Scripts/Core/WorldAuthority.cs` | `Role` (offline, host, server, replica: no checkpoint), `IsAuthority`, `IsRemoteClient`, `HasRemotePeers`, `IsSoloAuthority` |
 | `F3Overlay` | `Assets/Scripts/UI/Overlay/F3Overlay.cs` | Key F3 text block: FPS (`FpsWindow`), agent count, day phase and rain; created by `Terminal.Setup`, reads only |
 | `SkyCover` | `Assets/Scripts/Core/SkyCover.cs` | Static cloud cover and rain over the camera, written by `WeatherView`; visuals only |
 | `RavineLogger` | `Assets/Scripts/Core/RavineLogger.cs` | Buffered file log; static facade in `Assets/Scripts/Core/RavineLog.cs` |
@@ -27,23 +27,25 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 ## Lifecycle
 
-1. `GameInitializer.Awake` registers: `RavineLogger`, `ActionMapController`, `GlobalSettingsController`, `WorldRegistry`, `AutosaveCoordinator`, `WorldSettingsController`.
+1. `GameInitializer.Awake` registers storage and `RavineLogger`, `ActionMapController`, `GlobalSettingsController`, `WorldRegistry`, `AutosaveCoordinator`, `WorldSettingsController`.
 2. Main menu: `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs`; world list UI in `Assets/Scripts/UI/Settings/`.
-3. `SceneLaunchService` (`Assets/Scripts/Core/SceneLaunchService.cs`) switches to the game scene; `SceneLoader` is in `Assets/Scripts/Core/SceneTransition.cs`.
-4. Game scene: `Bootstrap` → `GameStateMachine`; states in `Assets/Scripts/GameSceneManagerSystem/States/`.
-5. State order: `BootstrapState` → `InitialState` → `LoadingState` → `GameState`.
-6. Service order, roughly: Bootstrap `DayCycle`, `AmbientSystem`; Initial `ObjectSystem`, `EntitySystem`, `MobController`; Loading `MapGenerator`, `MobGenerator`, `UIInventory`, `PauseUI`.
+3. `SceneLaunchService` delegates local and test requests to `NetworkConnectionManager`. All launches and returns share one `SceneLoader` in `Assets/Scripts/Core/SceneTransition.cs`.
+4. `Bootstrap` starts the selected transport and waits for the local player or first dedicated server player. Tests start their lists immediately.
+5. The three arrays on `GameStateMachine` run in serialized order. Main: `ObjectSystem`, `MapGenerator`, `EntitySystem` → `DayCycle`, `UIInventory` → `PauseUI`.
+6. `AmbientSystem` starts with its GameObject. `EntityManager` owns the simulation warmup and the ambient probe. Mob services run where included in a scene list.
 7. Bootstrap.SwitchToMainMenu saves the world before starting the fade. A failed checkpoint leaves the scene running.
-8. ReleaseServices runs after the fade and before LoadSceneAsync.
-9. `ReleaseServices`: `EntityManager` disabled → `BreakUpServices` → `EntityManager.ReleaseServices` → Netcode `Shutdown` → `ClearAll`.
-   It then runs `InitializeServices` for an explicit return to the menu.
-10. Each step of `ReleaseServices` is guarded: a failing step is logged and the next ones still run.
-11. The game scene keeps running for several frames after `ReleaseServices`, until the menu scene activates.
+8. ReleaseServicesAsync runs after the fade and before LoadSceneAsync.
+9. `ReleaseServicesAsync`: `EntityManager` disabled → `SceneSession.ShutdownAsync` → `EntityManager.ReleaseServices` → Netcode `Shutdown` → `ReleaseSessionAsync` → `ClearSession`.
+   `WorldRegistry` retains the menu catalogue. Its loaded state, profiles, population provider, autosave hooks and world settings are cleared on exit.
+10. Each step of `ReleaseServicesAsync` is guarded: a failing step is logged and the next ones still run.
+11. The game scene keeps running for several frames after `ReleaseServicesAsync`, until the menu scene activates.
 12. `GameInitializer.OnDestroy` (active `Instance` only): `ServiceLocator.ClearAll()` and `RavineLog.Shutdown()`.
 
 ## Services
 
-- New services register in `ServiceLocator`.
+- `ServiceLocator.Register` defaults to session lifetime. Only application owners use `application: true`. `ClearSession` also removes the old players.
+- `AutosaveCoordinator` and `WorldSettingsController` belong to the application. The loop drains before teardown and restarts on a failed exit checkpoint.
+- `GameInitializer` waits for pending settings writes on application quit. `SettingsLedger` retains edit order across delayed writes and controller replacement.
 - Legacy static `Instance` classes, not a pattern for new code: `MusicSystem`, `AmbientSystem`, `AudioService`, `SFXSystem`, `UISoundSystem`,
   `RippleStampSystem`, `GameInitializer`, `FaderOnTransit`, `DialogSystem`.
 - `ServiceContainer.Register` returns `false` on a repeated type or on `null`; it never replaces.
@@ -66,9 +68,9 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `WorldStateRepository` key `world_data_{id}`; `WorldConfigRepository` key `world_settings_{id}`.
 - `WorldRegistry` owns the current world’s `PlayerProfileSessions`; checkpoints flush detached pending profiles before publishing the world.
 - Loading or unloading a world is refused while player profile sessions are attached.
-- `PlayerProfileStore`: version 4 bounded per-player files under the world directory; token hashes, body, skills, inventory stack limits and the layout-presence flag. Versions 1–3 remain readable.
-  Versions 1 and 2 remain readable; their inventory entries lack stack limits.
-- `GlobalSettingsRepository` key `global_game_settings`; `ScriptFileManager` key `script_file_{name}`.
+- `PlayerProfileStore`: version 5 bounded per-player files under the world directory; token hashes, skills, stack limits, the layout flag and the body. Versions 1–5 are readable;
+  versions below 5 carry no body, below 4 no layout flag, below 3 no stack limits, and version 1 no skills. An unreadable or invalid file loads as absent.
+- `GlobalSettingsRepository` key `global_game_settings`; `SettingsLedger` keeps accepted settings, `SettingsWriteSequencer` orders writes by ticket. `ScriptFileManager` key `script_file_{name}`.
 - `GlobalSettings`: versioned graphics profiles, grass, control type and smooth camera rotation. See [graphics](graphics.md).
 - `WorldState`: stable world UUID and legacy profile migration key; seed, player position, cycle count, inventory, last save time,
   rule multipliers, player skills, `CodexSave` (laws, opposition, price estimator; see `docs/map/codex.md`).
@@ -81,8 +83,6 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 ## Time
 
 - `SimulationClock.Advance` is called only from `EntityManager.Update`.
-- `TimeInvoker` (`Assets/Scripts/Core/Timer/TimeInvoker.cs`): DontDestroyOnLoad singleton, per-frame and per-second events, scaled and unscaled.
-- `SyncedTimer` (`Assets/Scripts/Core/Timer/SyncedTimer.cs`): subscribes to `TimeInvoker`, supports pause.
 - `DayCycle` (`Assets/Scripts/Core/DayCycle.cs`): network day / night, server-written; `FogCycle` (`Assets/Scripts/Core/FogCycle.cs`): fog.
 - `DayCycle.ApplyVisuals` multiplies sun intensity by `1 - SkyCover.Value * cloudDim`; `FogCycle.Apply` multiplies density by `1 + SkyCover.Rain * fogBoost`.
 - `DayCycle` publishes its phase and sun light to `WorldDayPhase.Value` and `WorldDayPhase.Sun` (`Assets/Scripts/Core/WorldDayPhase.cs`).
@@ -127,7 +127,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 ## Utilities
 
-- `Assets/Scripts/Core/Utilities/`: `PriorityQueue`, `IndexedSet`, `IntDictionary`, `LongDictionary`, `Position2Int`, `EnumerableSnapshot`.
+- `Assets/Scripts/Core/Utilities/`: `PriorityQueue`, `IndexedSet`, `LongDictionary`, `Position2Int`.
 - `Position2Int.Pack` is the cell and chunk key used across the project.
 - `RavineRandom` is declared in `Assets/Scripts/Model/BehavioursMap/Random/FastRandom.cs`.
 
@@ -139,11 +139,11 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 - Simulation code reads time from `SimulationClock`, never from Unity time.
 - Simulation code never reads `SkyCover`; it is written and read by visuals only.
-- Nothing registers a service by writing into the container directly.
-- `OnDisable` of `Bootstrap` releases services without creating replacements. A repeated release has no effect.
+- Nothing registers a service by writing into the container directly. `SettingsLedger` shares one initial read and applies pending edits once across controllers.
+- `Bootstrap.OnDisable` joins shutdown before releasing its launch. Application services survive. Gameplay input and world autosave start after setup.
 - `BreakUp` never frees memory that an `Update` of a still-loaded scene object can reach; it stops work and unsubscribes.
-- `BreakUp` always invokes its callback, also after a failure; otherwise the services after it are not broken up.
-- `SceneLoader.LoadScene` loads the scene even if the fade does not report completion or the `beforeLoad` callback throws.
+- Shutdown cancels and joins setup before synchronous `BreakUp` in registration order, including a partially started service. A failure is logged and cleanup continues.
+- `SceneLoader` checks scene availability before fading and cancellation before activation. In the Editor, an unlisted test scene loads from `Assets/Scenes/TestScene/FreeScene.unity`.
 
 ## Hot paths
 

@@ -91,6 +91,10 @@ public class PlanTerminationTests
             colony.Stats.RecordPlan(PlanKind.Graze, EntityCommandStatus.Interrupted, InterruptCause.Reflex, 10f, 4f, 0f);
             colony.Stats.RecordPlan(PlanKind.Graze, EntityCommandStatus.Completed, InterruptCause.Other, 10f, 10f, 2f);
             colony.Stats.RecordFoodEaten(7f);
+            colony.Stats.RecordBirthKind(true);
+            colony.Stats.RecordBirthKind(false);
+            colony.Stats.RecordBirthKind(false);
+            colony.Stats.RecordRestFailBlocked();
             log = new SimulationLog(writer);
             log.Sample(10.0, registry, 0, null, null, null);
             log.Dispose();
@@ -111,6 +115,9 @@ public class PlanTerminationTests
             Assert.AreEqual("", row[visitors]);
             Assert.AreEqual("7", row[System.Array.IndexOf(header, "food_eaten_energy")]);
             Assert.GreaterOrEqual(failed, 0);
+            Assert.AreEqual("1", row[System.Array.IndexOf(header, "birth_sexual")]);
+            Assert.AreEqual("2", row[System.Array.IndexOf(header, "birth_clonal")]);
+            Assert.AreEqual("1", row[System.Array.IndexOf(header, "rest_fail_blocked")]);
             Assert.AreEqual("1", row[interrupted]);
             Assert.AreEqual("0", row[failed]);
         }

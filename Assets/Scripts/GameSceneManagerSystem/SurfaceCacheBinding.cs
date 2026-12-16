@@ -1,104 +1,73 @@
-using System;
-using System.Collections.Generic;
-using System.Reflection;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+#if SURFACE_CACHE_SUPPORTED || UNITY_EDITOR
+using UnityEngine.Rendering.UnifiedRayTracing;
+using FeatureBase = UnityEngine.Rendering.Universal.SurfaceCacheGIRendererFeature;
+#else
+using FeatureBase = UnityEngine.Rendering.Universal.ScriptableRendererFeature;
+#endif
 
-// Surface Cache GI lives in the URP package as a renderer feature paired with a volume override.
-// The types are found by name at run time so the project compiles and the existing lighting keeps working
-// on any package, platform or renderer asset that does not carry them. Nothing here is referenced statically.
-internal sealed class SurfaceCacheBinding
+// Only the D2 renderer carries this feature. Skipping the whole pass preserves the normal
+// lightmap/SH path. URP's disabled volume alone still enqueues a black irradiance pass.
+public sealed class SurfaceCacheBinding : FeatureBase
 {
-    private const string Marker = "SurfaceCache";
-    private static readonly string[] EnableNames = { "enable", "enabled", "isenabled" };
+    private Camera target;
+    internal bool Rejected { get; private set; }
 
-    private Type featureType, overrideType;
-    private MemberInfo enableMember;
-    private bool resolved;
-
-    public Type FeatureType => featureType;
-    public Type OverrideType => overrideType;
-    public bool HasEnableParameter => enableMember != null;
-
-    public void Resolve()
+    internal static string Backend
     {
-        if (resolved) return;
-        resolved = true;
-        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+        get
         {
-            if (!assembly.GetName().Name.StartsWith("Unity.RenderPipelines", StringComparison.Ordinal)) continue;
-            foreach (Type type in Types(assembly))
-            {
-                if (type.IsAbstract || type.Name.IndexOf(Marker, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                if (featureType == null && typeof(ScriptableRendererFeature).IsAssignableFrom(type)) featureType = type;
-                else if (overrideType == null && typeof(VolumeComponent).IsAssignableFrom(type)) overrideType = type;
-            }
+#if SURFACE_CACHE_SUPPORTED || UNITY_EDITOR
+            if ((RayTracingContext.GetCapabilities(RayTracingBackend.Hardware) & CapabilityMask.InlineRayTracing) != 0)
+                return "Hardware";
+            if ((RayTracingContext.GetCapabilities(RayTracingBackend.Compute) & CapabilityMask.InlineRayTracing) != 0)
+                return "Compute";
+#endif
+            return null;
         }
-        if (overrideType != null) enableMember = FindEnable(overrideType);
     }
 
-    // The feature must be in the renderer the pipeline asset renders with. A missing asset or renderer reads as absent.
-    public bool FeaturePresent(UniversalRenderPipelineAsset asset)
+    internal void Select(Camera camera)
     {
-        if (featureType == null || asset == null) return false;
-        ScriptableRenderer renderer = asset.scriptableRenderer;
-        if (renderer == null) return false;
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        for (Type type = renderer.GetType(); type != null; type = type.BaseType)
-        {
-            object list = type.GetProperty("rendererFeatures", flags | BindingFlags.DeclaredOnly)?.GetValue(renderer) ??
-                type.GetField("rendererFeatures", flags | BindingFlags.DeclaredOnly)?.GetValue(renderer);
-            if (list is not System.Collections.IEnumerable features) continue;
-            foreach (object feature in features)
-                if (feature != null && featureType.IsInstanceOfType(feature) && ((ScriptableRendererFeature)feature).isActive) return true;
-            return false;
-        }
-        return false;
+        if (ReferenceEquals(target, camera)) return;
+        ReleaseCache();
+        target = camera;
+        Rejected = false;
     }
 
-    public bool OverrideUsable => overrideType != null && enableMember != null;
-
-    public VolumeComponent Add(VolumeProfile profile)
+    // Renderer initialization can happen before the user opts in. URP calls Create again
+    // from AddRenderPasses when the first eligible camera needs resources.
+    public override void Create()
     {
-        if (!OverrideUsable) return null;
-        return profile.Has(overrideType) ? profile.components.Find(c => c != null && c.GetType() == overrideType) : profile.Add(overrideType, false);
+#if SURFACE_CACHE_SUPPORTED || UNITY_EDITOR
+        if (target != null) base.Create();
+#endif
     }
 
-    // Disabling the enable parameter is what stops the cache. Zero intensity can leave it running.
-    public bool SetEnabled(VolumeComponent component, bool on)
+    public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
     {
-        if (component == null || enableMember == null) return false;
-        object value = enableMember is FieldInfo f ? f.GetValue(component) : ((PropertyInfo)enableMember).GetValue(component);
-        if (value is not VolumeParameter<bool> parameter) return false;
-        parameter.overrideState = true;
-        parameter.value = on;
-        component.active = on;
-        return true;
+#if SURFACE_CACHE_SUPPORTED || UNITY_EDITOR
+        if (target == null || renderingData.cameraData.camera != target || target != Camera.main) return;
+        var state = VolumeManager.instance.stack.GetComponent<SurfaceCacheGIVolumeOverride>();
+        Rejected = state == null || !state.enabled.value;
+        if (Rejected) return;
+        base.AddRenderPasses(renderer, ref renderingData);
+#endif
     }
 
-    public void Remove(VolumeProfile profile)
+    private void ReleaseCache()
     {
-        if (profile != null && overrideType != null && profile.Has(overrideType)) profile.Remove(overrideType);
+#if SURFACE_CACHE_SUPPORTED || UNITY_EDITOR
+        if (!ReferenceEquals(target, null)) base.Dispose(true);
+#endif
     }
 
-    public string Describe() =>
-        $"feature {featureType?.Name ?? "-"}, override {overrideType?.Name ?? "-"}, enable {enableMember?.Name ?? "-"}, " +
-        $"compute {SystemInfo.supportsComputeShaders}, raytracing {SystemInfo.supportsRayTracing}, device {SystemInfo.graphicsDeviceType}";
-
-    private static MemberInfo FindEnable(Type type)
+    protected override void Dispose(bool disposing)
     {
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public;
-        foreach (FieldInfo field in type.GetFields(flags))
-            if (typeof(VolumeParameter<bool>).IsAssignableFrom(field.FieldType) && Array.IndexOf(EnableNames, field.Name.ToLowerInvariant()) >= 0) return field;
-        foreach (PropertyInfo property in type.GetProperties(flags))
-            if (property.CanRead && typeof(VolumeParameter<bool>).IsAssignableFrom(property.PropertyType) && Array.IndexOf(EnableNames, property.Name.ToLowerInvariant()) >= 0) return property;
-        return null;
-    }
-
-    private static IEnumerable<Type> Types(Assembly assembly)
-    {
-        try { return assembly.GetTypes(); }
-        catch (ReflectionTypeLoadException e) { return Array.FindAll(e.Types, t => t != null); }
+        target = null;
+        Rejected = false;
+        base.Dispose(disposing);
     }
 }

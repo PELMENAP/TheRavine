@@ -17,7 +17,6 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
   `SharedHierarchicalBrain.ApplyPendingGradients` reduces them in `DelayedPerceptron.AccumulateGroupConflict` into `GradientConflict` (`Cos` of each caste pair over all four executors,
   `Norm` = norm of the summed gradients divided by the caste's ticket count) before the real apply, which is unchanged.
   With the flag off nothing is allocated.
-  `SharedGradientAccumulator` is not on this path.
 - LTC update mode (`LtcMode`, math in `Assets/Scripts/EntitySystem/AI/SharedAI/LtcNeuron.cs`, called by `NeuralKernels.Layer` and the backward pass): `Legacy` is `h' = (h + dt·f)/(1 + dt/tau)`;
   `Bounded` (arm `BoundedLtc`) is `z = dt/(tau + dt)`, `h' = (1 − z)·h + z·f`, whose state stays in [-1, 1], with the exact backward pass (no `tau` gradient where `tau` is clamped).
   `tau` is clamped to `[ltcTauMin, ltcTauMax]` (defaults `TauEpsilon` and `float.MaxValue`, so `Legacy` is unchanged).
@@ -121,4 +120,7 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 - Revision 14 (stage 1): `PerceptionCounters` (sensor call counters, reset by `SimulationLog` per sample), `PerfRecorders` (`ProfilerRecorder` per marker, only with `perfColumnsEnabled`).
   `NestState.ExploredShare` feeds `coverage`; `ColonyStats.RecordPlan` and `FoodEatenEnergy` feed the plan termination and `food_eaten_energy` columns;
   `SharedHierarchicalBrain.ExplorationDecayNow` feeds `exploration_scale`. Tests: `PlanTerminationTests`. Analysis: `--perturb-at`, `--self-check` of `tools/simlog_analyze.py`.
+- Reproduction variants: menu `Tools/Ravine/Rules/Create Reproduction Variants` (`Assets/Scripts/Editor/ReproductionRulesMenu.cs`) writes `SimulationRules.ConsentLow` (`mateConsentMinEnergy` 0.3)
+  and `SimulationRules.ConsentOff` (`mateConsentEnabled` false) next to the main asset, via `SerializedObject`.
+  Columns `birth_sexual`, `birth_clonal`, `rest_fail_blocked`; recipe: `docs/simulation_log.md`.
 - Log columns: `docs/simulation_log.md`.

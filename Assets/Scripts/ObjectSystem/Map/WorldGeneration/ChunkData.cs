@@ -69,7 +69,18 @@ namespace TheRavine.Generator
         public int ErosionEpoch;
         public int SpreadOwed;
         public ChunkEcology Ecology;
-        public bool EcologyDirty;
+        private bool _ecologyDirty;
+        public int EcologyRevision { get; private set; }
+        // Each set to true is a new revision, so a checkpoint can tell its own capture from an ecology change made after it.
+        public bool EcologyDirty
+        {
+            get => _ecologyDirty;
+            set
+            {
+                _ecologyDirty = value;
+                if (value) EcologyRevision++;
+            }
+        }
         public bool EcologyPending;
         public NativeArray<float> Compaction;
         public int CompactionVersion { get; private set; }
@@ -508,6 +519,7 @@ namespace TheRavine.Generator
 
         internal void MarkPersisted() { SavedVersion = Version; EcologyDirty = false; }
         internal void MarkPersistedAt(int version) { if (version - SavedVersion > 0) SavedVersion = version; }
+        internal void MarkEcologyPersistedAt(int revision) { if (_ecologyDirty && EcologyRevision == revision) _ecologyDirty = false; }
 
         internal void CommitRestore(byte detailLevel)
         {

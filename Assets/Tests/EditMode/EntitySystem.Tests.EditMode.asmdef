@@ -29,6 +29,7 @@
     "precompiledReferences": [
         "MemoryPack.Core.dll",
         "nunit.framework.dll",
+        "ObservableCollections.dll",
         "R3.dll"
     ],
     "autoReferenced": false,

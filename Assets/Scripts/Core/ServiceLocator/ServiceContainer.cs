@@ -4,14 +4,15 @@ using UnityEngine;
 
 public class ServiceContainer
 {
-    private readonly Dictionary<Type, (object Service, bool DisposeOnClear)> _services = new();
+    private readonly Dictionary<Type, (object Service, bool DisposeOnClear, bool Application)> _services = new();
+    private readonly List<Type> _remove = new();
     private readonly List<IDisposable> _clearBuffer = new();
 
-    public bool Register<T>(T service, bool disposeOnClear = true) where T : class
+    public bool Register<T>(T service, bool disposeOnClear = true, bool application = false) where T : class
     {
         if (service == null || _services.ContainsKey(typeof(T)))
             return false;
-        _services[typeof(T)] = (service, disposeOnClear);
+        _services[typeof(T)] = (service, disposeOnClear, application);
         return true;
     }
 
@@ -19,7 +20,7 @@ public class ServiceContainer
     {
         if (service == null) return null;
         _services.TryGetValue(typeof(T), out var previous);
-        _services[typeof(T)] = (service, true);
+        _services[typeof(T)] = (service, true, previous.Application);
         return previous.Service as T;
     }
 
@@ -48,13 +49,22 @@ public class ServiceContainer
         throw new InvalidOperationException($"Сервис {typeof(T).Name} не зарегистрирован");
     }
 
-    public void Clear()
+    public void ClearSession() => Clear(includeApplication: false);
+    public void Clear() => Clear(includeApplication: true);
+
+    private void Clear(bool includeApplication)
     {
-        _clearBuffer.Clear();
-        foreach (var entry in _services.Values)
-            if (entry.DisposeOnClear && entry.Service is IDisposable disposable && entry.Service is not UnityEngine.Object)
+        foreach (var pair in _services)
+        {
+            var entry = pair.Value;
+            if (entry.Application && !includeApplication) continue;
+            _remove.Add(pair.Key);
+            if (entry.DisposeOnClear && entry.Service is IDisposable disposable && entry.Service is not UnityEngine.Object &&
+                (includeApplication || !HasApplicationOwner(disposable)) && !QueuedForDisposal(disposable))
                 _clearBuffer.Add(disposable);
-        _services.Clear();
+        }
+        foreach (var type in _remove) _services.Remove(type);
+        _remove.Clear();
 
         for (int i = 0; i < _clearBuffer.Count; i++)
         {
@@ -70,6 +80,21 @@ public class ServiceContainer
         }
         _clearBuffer.Clear();
     }
+
+    private bool HasApplicationOwner(object service)
+    {
+        foreach (var registration in _services.Values)
+            if (registration.Application && ReferenceEquals(registration.Service, service)) return true;
+        return false;
+    }
+
+    private bool QueuedForDisposal(IDisposable service)
+    {
+        for (int i = 0; i < _clearBuffer.Count; i++)
+            if (ReferenceEquals(_clearBuffer[i], service)) return true;
+        return false;
+    }
+
     public List<string> GetRegisteredServices()
     {
         List<string> services = new List<string>();

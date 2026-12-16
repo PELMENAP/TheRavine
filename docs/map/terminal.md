@@ -12,8 +12,8 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 |---|---|---|
 | `Terminal` | `Assets/Scripts/Terminal/Terminal.cs` | Console UI with history; registers commands in `Setup`; `ProcessInput` |
 | `CommandManager` | `Assets/Scripts/Terminal/CommandManager.cs` | Commands by name and alias |
-| `ICommand`, `IValidatedCommand` | `Assets/Scripts/Terminal/ICommand.cs` | Terminal command contract (not `IScheduledCommand`) |
-| `CommandContext` | `Assets/Scripts/Terminal/CommandContext.cs` | What a command may reach |
+| `ICommand`, `IValidatedCommand` | `Assets/Scripts/Terminal/ICommand.cs` | Terminal command contract |
+| `CommandContext` | `Assets/Scripts/Terminal/CommandContext.cs` | Resolves players and the current map on demand without retaining a previous scene |
 | `RiveRuntime` | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.cs` | Program registry, run limits, cancellation |
 | `RiveParser` | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | Source → AST, with limits |
 | `RiveExecutor` | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | Executes the AST; no mutable fields |
@@ -23,7 +23,7 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 
 ## Commands
 
-- `GraphicsCommand` in `Assets/Scripts/Terminal/GraphicsCommand.cs`: local graphics overrides via `~gfx` ([graphics](graphics.md)).
+- `GraphicsCommand` in `Assets/Scripts/Terminal/GraphicsCommand.cs`: local graphics overrides, experimental GI, SSR resolution and surfaces via `~gfx` ([graphics](graphics.md)).
 - Base: `HelpCommand`, `ClearCommand`, `PrintCommand` in `Assets/Scripts/Terminal/BaseCommands.cs`.
 - `TeleportCommand`, `SetValueCommand` (`SetPlayerCommand.cs`) and `DebugCommand` are registered when `Debug.isDebugBuild` is true.
 - `GiveCommand` (`~give <itemId> [amount]`) and `SpawnCommand` (`~spawn <1..64>`) share this gate in `Assets/Scripts/Terminal/DebugWorldCommands.cs`.
@@ -31,13 +31,13 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
   `~spawn` calls `ColonyPopulation.SpawnEntity` near the local player with default genes.
   Argument parsing is `DebugCommandArgs` (`Assets/Scripts/Core/Utilities/DebugCommandArgs.cs`, pure, tested).
 - `~tp i x y` takes the two map axes (world x and z) and relocates the body through `PlayerEntity.Teleport`; only the host can do it.
-- `DebugCommandGate.TryEnter` requires `Debug.isDebugBuild` and refuses while `WorldAuthority.HasRemotePeers`.
+- `DebugCommandGate.TryEnter` requires `Debug.isDebugBuild` and refuses unless `WorldAuthority.IsSoloAuthority` (an authority with no remote peer).
 - `RotateCommand`: `Assets/Scripts/Terminal/GeneratorCommands.cs`.
 - `SkillGraphCommand` (`~skills`, `~sk`): `Assets/Scripts/Terminal/SkillGraphCommand.cs`; toggles `SkillGraphPanel` for the local player; a normal command, not a debug one.
   Key `I` and a button do the same, see `docs/map/inventory-ui.md`.
 - `CodexCommand` (`~codex`, `~cx`): `Assets/Scripts/Terminal/CodexCommand.cs`;
   `list`, `explain`, `propose`, `vote`;
-  a normal command refused while `WorldAuthority.HasRemotePeers`;
+  a normal command refused unless `WorldAuthority.IsSoloAuthority`;
   author is the local player's `CodexAuthor`, see `docs/map/codex.md`.
 - Script commands: `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` (eight classes), `Assets/Scripts/Terminal/Rive/InteractorCommands.cs`.
 - Script files: `ScriptFileManager`; editor UI: `ScriptEditorPresenter`, `RiveInputUI`.

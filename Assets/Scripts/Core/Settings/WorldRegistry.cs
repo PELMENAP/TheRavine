@@ -33,7 +33,8 @@ namespace TheRavine.Base
         private PlayerProfileSessions profileSessions;
         private bool hasUnsavedChanges;
         private long revision;
-        internal object WorldSession => currentState;
+        public object WorldSession { get; private set; }
+        public bool OwnsSession(object session) => !disposed && HasLoadedWorld && ReferenceEquals(session, WorldSession);
 
         public ObservableList<string> AvailableWorlds { get; }
         public ReadOnlyReactiveProperty<string> CurrentWorldId { get; }
@@ -171,6 +172,7 @@ namespace TheRavine.Base
                 populationProvider = null;
                 bool sameWorld = currentState != null && currentWorldId.Value == worldId;
                 currentState = state;
+                WorldSession = new object();
                 currentConfig = config;
                 if (!sameWorld)
                 {
@@ -213,14 +215,7 @@ namespace TheRavine.Base
             try
             {
                 if (disposed || !ReferenceEquals(currentState, unloading) || profileSessions?.HasActiveSessions == true) return false;
-                populationProvider = null;
-                LoadedPopulation = null;
-                currentState = null;
-                currentConfig = null;
-                profileStore = null;
-                profileSessions = null;
-                hasUnsavedChanges = false;
-                currentWorldId.Value = null;
+                ClearLoadedWorld();
                 logger.LogInfo("[WorldRegistry] Мир выгружен");
                 return true;
             }
@@ -228,6 +223,35 @@ namespace TheRavine.Base
             {
                 checkpointGate.Release();
             }
+        }
+
+        // Bootstrap has already checkpointed the active world (or abandoned startup). Never publish a partial world here.
+        public async UniTask ReleaseSessionAsync()
+        {
+            var owner = currentState;
+            await checkpointGate.WaitAsync();
+            try
+            {
+                if (disposed || !ReferenceEquals(owner, currentState)) return;
+                if (profileSessions?.HasActiveSessions == true)
+                    throw new InvalidOperationException("Network players still own this world");
+                profileSessions?.FlushPendingSaves();
+                ClearLoadedWorld();
+            }
+            finally { checkpointGate.Release(); }
+        }
+
+        private void ClearLoadedWorld()
+        {
+            populationProvider = null;
+            LoadedPopulation = null;
+            currentState = null;
+            WorldSession = null;
+            currentConfig = null;
+            profileStore = null;
+            profileSessions = null;
+            hasUnsavedChanges = false;
+            currentWorldId.Value = null;
         }
 
         public async UniTask<bool> DeleteWorldAsync(string worldId)

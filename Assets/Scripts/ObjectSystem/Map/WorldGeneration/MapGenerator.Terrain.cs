@@ -31,7 +31,7 @@ namespace TheRavine.Generator
         public bool TryGetWaterSurface(float x, float z, out float surface)
         {
             surface = WaterSurfaceY(z);
-            return endless != null && endless[1] != null && !RavineProfile.IsWall(Ravine.Blend(z))
+            return endless != null && Settings.endlessFlag[1] && !RavineProfile.IsWall(Ravine.Blend(z))
                 && TrySampleHeightBilinear(x, z, out float ground) && ground < surface;
         }
 

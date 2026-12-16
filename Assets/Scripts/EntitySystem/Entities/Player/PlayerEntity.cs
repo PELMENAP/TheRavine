@@ -1,4 +1,3 @@
-using Cysharp.Threading.Tasks;
 using R3;
 using Unity.Mathematics;
 
@@ -10,7 +9,7 @@ namespace TheRavine.EntityControl
 {
     public class PlayerEntity : AEntity
     {
-        private StatePatternComponent statePatternComponent;
+        public PlayerControlMode ControlMode { get; private set; }
         private PlayerController playerController;
         private StatsComponent stats;
         private MortalityComponent mortality;
@@ -40,19 +39,11 @@ namespace TheRavine.EntityControl
         private int windStepSeen = -1;
         private int lightningStepSeen = -1;
         private ulong clientId;
-        private readonly RavineLogger logger;
-        public PlayerEntity(RavineLogger logger)
-        {
-            this.logger = logger;
-        }
 
         public void AddComponentsToEntity(EntityInfo entityInfo, AEntityViewModel aEntityModelView, ulong clientId)
         {
-            statePatternComponent = new StatePatternComponent();
-            playerController = aEntityModelView.gameObject.GetComponent<PlayerController>();;
-            base.AddComponentToEntity(statePatternComponent);
+            playerController = aEntityModelView.gameObject.GetComponent<PlayerController>();
             base.AddComponentToEntity(new EventBusComponent());
-            base.AddComponentToEntity(new SkillComponent());
             AddCreatureComponents(entityInfo.EnergyInfo, aEntityModelView is Unity.Netcode.NetworkBehaviour network && network.IsServer && network.IsOwner);
             base.AddComponentToEntity(new MainComponent(entityInfo.name, entityInfo.Prefab, clientId));
             base.AddComponentToEntity(new MovementComponent(entityInfo.MovementInfo));
@@ -109,13 +100,13 @@ namespace TheRavine.EntityControl
 
         public override void Init()
         {
-            playerController.SetInitialValues(this, logger);
+            playerController.SetInitialValues(this);
         }
 
         public override void SetUp()
         {
             playerController.SetUp();
-            SetBehaviourIdle();
+            if (ServiceLocator.GetService<EntitySystem>().GameplayReady) SetControlMode(PlayerControlMode.Active);
         }
         public override void UpdateEntityCycle()
         {
@@ -126,8 +117,8 @@ namespace TheRavine.EntityControl
                 skills.Tick(SimulationClock.Time);
             }
             RefreshSkillEffects();
-            if (playerController.IsOwner && statePatternComponent.behaviourCurrent != null)
-                statePatternComponent.behaviourCurrent.Update();
+            if (ControlMode == PlayerControlMode.Active && playerController.IsOwner)
+                playerController.ProcessInput();
             base.OnUpdate.Execute(Unit.Default);
         }
 
@@ -486,6 +477,7 @@ namespace TheRavine.EntityControl
         public bool Teleport(float x, float z) => playerController != null && playerController.TeleportTo(x, z);
 
         public bool IsRemoteOwner => playerController.IsOwner && !playerController.IsServer;
+        public bool ProfileFailed { get; internal set; }
         public bool ProfileInventoryReady => playerController.ProfileInventoryReady;
         public SerializableInventorySlot[] ProfileInventory => playerController.ProfileInventory;
         public bool ProfileHasInventoryLayout => playerController.ProfileHasInventoryLayout;
@@ -527,25 +519,14 @@ namespace TheRavine.EntityControl
             energy.Sync();
         }
 
-        public void SetBehaviourIdle()
+        public bool SetControlMode(PlayerControlMode mode)
         {
-            statePatternComponent.SetBehaviourAsync(statePatternComponent.GetBehaviour<PlayerBehaviourIdle>()).Forget();
-            playerController.Resume();
-            playerController.EnableComponents();
-        }
-
-        public void SetBehaviourDialog()
-        {
-            statePatternComponent.SetBehaviourAsync(statePatternComponent.GetBehaviour<PlayerBehaviourDialogue>()).Forget();
-            playerController.SetZeroValues();
-            playerController.DisableComponents();
-        }
-
-        public void SetBehaviourSit()
-        {
-            statePatternComponent.SetBehaviourAsync(statePatternComponent.GetBehaviour<PlayerBehaviourSit>()).Forget();
-            playerController.Suspend();
-            playerController.DisableComponents();
+            if (IsDisposed || mode == ControlMode) return false;
+            bool wasActive = ControlMode == PlayerControlMode.Active;
+            ControlMode = mode;
+            if (playerController != null && wasActive != (mode == PlayerControlMode.Active))
+                playerController.ApplyControlMode(mode);
+            return true;
         }
 
         public override void DeepClean()

@@ -63,18 +63,18 @@ If a task item contradicts the philosophy, do not perform it: describe the confl
 - If a change removes code: grep the name across Assets and the GUID from .meta across .prefab/.unity/.asset files first. Delete a script together with its .meta. Do not hand-edit asset YAML.
 
 ## Task procedure
+- Use the existing `claude/practical-mendel` branch for every commit and push. Switch to it before editing, even if the session starts on another branch. Never create other branches.
 - Perform the items in order. Each item is checked against its "Done when".
 - A file the task names but the repository does not have: say so in the report, do not guess its content, go on with the other items.
 
 ## Verification
 - Compile and run tests only in Unity 6.7, using the editor version in `ProjectSettings/ProjectVersion.txt`. CI `unity-tests.yml` uses that version for EditMode tests on `claude/**` pushes.
-- After the push, wait for that run when the session can; on a failure, fix it and push again, at most two rounds, then report the failure.
-  If CI skips Unity or the run cannot be awaited, report which local checks were performed.
+- Wait for CI when possible. On failure, fix and push again for up to two rounds, then report the failure. If Unity is skipped or the run cannot be awaited, report the local checks.
 - Before the push, re-read the whole diff once: allocations on hot paths, hard-coded simulation constants, special paths for the player.
 - Do not claim something is "verified" if the verification was not performed.
 
 ## Response format
 1. For each item: what was changed (files), what was verified, what was not verified.
 2. Expected effect of each item — one line.
-3. Push to the session's branch: `git push -u origin <branch>`. On a network error, retry with waits of 2, 4, 8, 16 seconds.
+3. Push with `git push -u origin claude/practical-mendel`. On a network error, retry with waits of 2, 4, 8, 16 seconds.
 4. DEFERRED, only when there is something to put there: decisions that require the author, conflicts with the philosophy, side problems found. One line per element.

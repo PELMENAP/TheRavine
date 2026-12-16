@@ -118,6 +118,7 @@ namespace TheRavine.EntityControl
         private void BodyChangedClientRpc(bool heir, byte cause, ClientRpcParams rpcParams = default)
         {
             if (!IsOwner) return;
+            CancelInput();
             NotifyAudioRelocated();
             if (!IsServer && ServiceLocator.Services.TryGet(out IInventoryDrain drain)) drain.DrainAll();
             entityEventBus?.Invoke(playerEntity, new BodyChangedEvent { Heir = heir, Cause = cause });

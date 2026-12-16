@@ -393,6 +393,66 @@ public class PopulationCheckpointTests
     });
 
     [UnityTest]
+    public IEnumerator DedicatedLaunchRequiresTheSameLoadedWorldThroughActivation() => UniTask.ToCoroutine(async () =>
+    {
+        var manager = Type.GetType("NetworkConnectionManager, Assembly-CSharp", true);
+        var check = manager.GetMethod("TryRequireLoadedWorld");
+        Assert.IsNotNull(check);
+        using var logger = new RavineLogger(null, "dedicated-start-test.log");
+        using var registry = new WorldRegistry(new MemoryStorage(), logger);
+        Assert.IsTrue(ServiceLocator.Services.Register(registry));
+        try
+        {
+            var args = new object[1];
+            Assert.AreEqual(false, check.Invoke(null, args));
+            Assert.IsNotNull(args[0]);
+            Assert.IsTrue(await registry.CreateWorldAsync(world));
+            Assert.AreEqual(false, check.Invoke(null, args));
+            Assert.IsTrue(await registry.LoadWorldAsync(world));
+            object selected = registry.WorldSession;
+            Assert.AreEqual(true, check.Invoke(null, args));
+            Assert.IsNull(args[0]);
+            Assert.IsTrue(registry.OwnsSession(selected));
+            await registry.ReleaseSessionAsync();
+            Assert.AreEqual(false, check.Invoke(null, args));
+            Assert.IsTrue(await registry.LoadWorldAsync(world));
+            Assert.IsFalse(registry.OwnsSession(selected));
+            Assert.IsTrue(registry.OwnsSession(registry.WorldSession));
+        }
+        finally { ServiceLocator.Services.Unregister(registry); }
+    });
+
+    [UnityTest]
+    public IEnumerator ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner() => UniTask.ToCoroutine(async () =>
+    {
+        var storage = new MemoryStorage();
+        using var logger = new RavineLogger(null, "session-test.log");
+        using var registry = new WorldRegistry(storage, logger);
+        using var periodic = new AutosaveCoordinator(registry, logger);
+        string other = "next_" + world.Substring(0, 20);
+        Assert.IsTrue(await registry.CreateWorldAsync(world));
+        Assert.IsTrue(await registry.CreateWorldAsync(other));
+        Assert.IsTrue(await registry.LoadWorldAsync(world));
+        int calls = 0;
+        using var hook = periodic.SubscribeBeforeSave(() => calls++);
+        registry.UpdateState(s => s.currency = 37);
+        Assert.IsTrue(await registry.SaveCurrentWorldAsync());
+        periodic.Start();
+        await periodic.EndSessionAsync();
+        await registry.ReleaseSessionAsync();
+        Assert.IsFalse(periodic.IsEnabled);
+        Assert.IsFalse(registry.HasLoadedWorld);
+        Assert.IsNull(registry.LoadedPopulation);
+        Assert.IsTrue(registry.AvailableWorlds.Contains(world));
+        Assert.IsTrue(await registry.LoadWorldAsync(other));
+        Assert.IsTrue(await registry.SaveCurrentWorldAsync());
+        Assert.AreEqual(1, calls);
+        await registry.ReleaseSessionAsync();
+        Assert.IsTrue(await registry.LoadWorldAsync(world));
+        Assert.AreEqual(37, registry.GetCurrentState().currency);
+    });
+
+    [UnityTest]
     public IEnumerator PeriodicSaveCapturesAndDisposedOwnerCannotPublish() => UniTask.ToCoroutine(async () =>
     {
         var storage = new MemoryStorage();

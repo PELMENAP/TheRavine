@@ -35,7 +35,7 @@ namespace TheRavine.EntityControl
 
         private Vector2Int oldChunkPosition;
 
-        public void SetUp(ISetAble.Callback callback)
+        public UniTask SetUpAsync(CancellationToken token)
         {
             ServiceLocator.Register(this);
 
@@ -51,7 +51,7 @@ namespace TheRavine.EntityControl
             _nalSystem.StartNALProcess().Forget();
             _nalSystem.RunLifecycle(ServiceLocator.GetService<EntitySystem>(), RegisterSpawnedEntity).Forget();
 
-            callback?.Invoke();
+            return UniTask.CompletedTask;
         }
 
         private ChunkEntityData GetOrCreateChunkData(Vector2Int pos)
@@ -227,15 +227,15 @@ namespace TheRavine.EntityControl
             }
         }
 
-        public void BreakUp(ISetAble.Callback callback)
+        public void BreakUp()
         {
+            OnDisable();
             ServiceLocator.Services.Unregister(this);
             if (mapGenerator != null)
             {
                 mapGenerator.chunkGenerator.onSpawnPoint -= AddSpawnPoint;
                 mapGenerator.onUpdate -= UpdateChunks;
             }
-            callback?.Invoke();
         }
 
         private void OnDisable()
@@ -243,6 +243,7 @@ namespace TheRavine.EntityControl
             mapData.Clear();
             entityChunkLookup.Clear();
             _nalSystem?.Dispose();
+            _nalSystem = null;
         }
     }
 
@@ -358,7 +359,7 @@ namespace TheRavine.EntityControl
                     GameObject curMob = entitySystem.CreateMob(Extension.GetRandomPointAround(item.First, 2), item.Second);
                     if (curMob == null) continue;
 
-                    var viewModel = curMob.GetComponent<AEntityViewModel>();
+                    var viewModel = curMob.GetComponentInChildren<AEntityViewModel>();
                     if (viewModel != null && viewModel.Entity is AEntity entity)
                         onSpawned?.Invoke(entity, curMob, item.First);
                 }

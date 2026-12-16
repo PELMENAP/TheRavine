@@ -84,7 +84,8 @@ namespace TheRavine.EntityControl
         private double speechReadyTime;
         private bool isAccurance;
         private bool isHolding;
-        private bool inputSuspended;
+        private bool CanControl => IsSpawned && IsOwner && playerEntity is PlayerEntity player &&
+            !player.IsDisposed && player.ControlMode == PlayerControlMode.Active;
         private long aimCell = AimSnap.NoCell;
         private int aimLevel;
         private object aimPlaceable;
@@ -99,12 +100,10 @@ namespace TheRavine.EntityControl
 
         private IController currentController;
         private MapGenerator map;
-        private RavineLogger logger;
         private MovementComponent movementComponent;
         private EventBus entityEventBus;
         private AimComponent aimComponent;
         private ControlType controlType;
-        private bool controllerViewEnabled;
         private Camera playerCamera;
         private AEntity playerEntity;
 
@@ -190,10 +189,9 @@ namespace TheRavine.EntityControl
             profileClientLegacyWorldId = PlayerAdmissionReservations.ClientLegacyWorldId;
         }
 
-        public void SetInitialValues(AEntity entity, RavineLogger logger)
+        public void SetInitialValues(AEntity entity)
         {
             playerEntity = entity;
-            this.logger = logger;
             lastJumpTime = Time.timeAsDouble;
 
             playerAnimator.SetUpAsync().Forget();
@@ -205,6 +203,7 @@ namespace TheRavine.EntityControl
                 staminaPerMaxEnergy, capAtZeroEnergy, staminaDrainFraction,
                 staminaRegenFraction, staminaRecoveryDelay, energyPerStamina);
 
+            if (!IsOwner) return;
             Raise.action.performed += AimRaise;
 
             RightClick.action.started += OnActionStarted;
@@ -240,17 +239,33 @@ namespace TheRavine.EntityControl
             }
             if (IsServer)
             {
+                if (!worldRegistry.HasLoadedWorld)
+                {
+                    if (!IsOwner) NetworkManager.DisconnectClient(OwnerClientId);
+                    else
+                    {
+                        profileAuthenticated = true;
+                        ProfileInventoryReady = true;
+                        DelayedInit(worldRegistry).Forget();
+                    }
+                    return;
+                }
                 profileWorldId = worldRegistry.GetCurrentState().worldIdentity;
                 profileSessions = worldRegistry.ProfilesForCurrentWorld();
                 if (profileSessions == null)
                 {
                     if (!IsOwner) NetworkManager.DisconnectClient(OwnerClientId);
+                    else ((PlayerEntity)playerEntity).ProfileFailed = true;
                     return;
                 }
                 profileSaveSubscription = ServiceLocator.GetService<AutosaveCoordinator>().SubscribeBeforeSave(SaveProfile);
                 if (IsOwner)
                 {
-                    if (!AuthenticateLocalProfile(worldRegistry)) return;
+                    if (!AuthenticateLocalProfile(worldRegistry))
+                    {
+                        ((PlayerEntity)playerEntity).ProfileFailed = true;
+                        return;
+                    }
                 }
                 else if (PlayerAdmissionReservations.TryClaim(OwnerClientId, profileSessions, out profile))
                 {
@@ -280,6 +295,12 @@ namespace TheRavine.EntityControl
             DelayedInit(worldRegistry).Forget();
         }
 
+        internal void BindCamera(Camera camera)
+        {
+            playerCamera = camera;
+            if (currentController is PCController) ApplyControlType(controlType);
+        }
+
         private void ApplyControlType(ControlType type)
         {
             controlType = type;
@@ -298,7 +319,8 @@ namespace TheRavine.EntityControl
                 _ => null
             };
 
-            if (controllerViewEnabled) currentController?.EnableView();
+            if (CanControl) currentController?.EnableView();
+            else currentController?.DisableView();
         }
 
         private void SavePlayerPosition(WorldRegistry worldRegistry)
@@ -311,13 +333,14 @@ namespace TheRavine.EntityControl
 
         private async UniTaskVoid DelayedInit(WorldRegistry worldRegistry)
         {
+            var spawningPlayer = playerEntity;
             playerRigidbody.useGravity = false;
             terrainResolver.SetActive(false);
 
             if (IsServer)
             {
                 spawnOrigin = transform.position;
-                WorldState worldState = IsOwner ? worldRegistry.GetCurrentState() : null;
+                WorldState worldState = IsOwner && worldRegistry.HasLoadedWorld ? worldRegistry.GetCurrentState() : null;
 
                 if (profileAuthenticated && profile != null && profile.HasBody)
                 {
@@ -335,7 +358,8 @@ namespace TheRavine.EntityControl
                 }
             }
 
-            await UniTask.Delay(5000);
+            if (await UniTask.Delay(5000, cancellationToken: destroyCancellationToken).SuppressCancellationThrow()) return;
+            if (!IsSpawned || !ReferenceEquals(playerEntity, spawningPlayer) || spawningPlayer.IsDisposed) return;
             playerRigidbody.useGravity = true;
             terrainResolver.SetActive(true);
         }
@@ -353,7 +377,6 @@ namespace TheRavine.EntityControl
             skillGraph?.BindCommandSender(RequestSkillCommand);
             mortalityComponent = playerEntity.GetEntityComponent<MortalityComponent>();
             energyComponent = playerEntity.GetEntityComponent<EnergyComponent>();
-            InitStatePattern(playerEntity.GetEntityComponent<StatePatternComponent>());
         }
 
         private void AttachViewOrientation()
@@ -370,36 +393,40 @@ namespace TheRavine.EntityControl
             if (staminaFill != null) ViewOrientedTransform.Attach(staminaFill.gameObject, ViewOrientMode.Yaw);
         }
 
-        private void InitStatePattern(StatePatternComponent component)
+        internal void ProcessInput()
         {
-            Action actions = Move;
-            actions += Aim;
-            actions += TryJump;
-            component.AddBehaviour(typeof(PlayerBehaviourIdle), new PlayerBehaviourIdle(this, actions, logger));
-
-            component.AddBehaviour(typeof(PlayerBehaviourSit), new PlayerBehaviourSit(this, null));
+            if (!CanControl || currentController == null) return;
+            Move();
+            Aim();
+            TryJump();
         }
 
-        public void SetZeroValues()
+        internal void ApplyControlMode(PlayerControlMode mode)
         {
-            playerAnimator.Animate(movementDirection, 0);
-            movementDirection = Vector2.zero;
+            if (!IsOwner) return;
+            if (mode == PlayerControlMode.Active)
+            {
+                currentController?.EnableView();
+                return;
+            }
+
+            CancelInput();
+            currentController?.DisableView();
+            if (IsSpawned && NetworkManager != null && NetworkManager.IsListening && !NetworkManager.ShutdownInProgress) StopMoveServerRpc();
         }
 
-        public void Suspend()
+        private void CancelInput()
         {
-            inputSuspended = true;
             isHolding = false;
+            isAimMode = false;
             jumpCharge.Cancel();
+            forwardTap.Reset();
+            if (jumpIndicator != null) jumpIndicator.gameObject.SetActive(false);
             ResetAim();
-            SetZeroValues();
+            entityEventBus?.Invoke(playerEntity, new AimAddition { Position = Vector2.zero });
+            if (playerAnimator != null) playerAnimator.Animate(movementDirection, 0);
+            movementDirection = Vector2.zero;
             bodyExecutor.Restart();
-            if (IsSpawned && IsOwner) StopMoveServerRpc();
-        }
-
-        public void Resume()
-        {
-            inputSuspended = false;
         }
 
         private void ResetAim()
@@ -409,24 +436,15 @@ namespace TheRavine.EntityControl
             aimCell = AimSnap.NoCell;
             aimLevel = 0;
             aimPlaceable = null;
+            aimInfo = null;
+            aimObjects = null;
             placementOutline?.Hide();
             if (cameraInput != null) cameraInput.WheelCaptured = false;
         }
 
-        public void EnableComponents()
-        {
-            controllerViewEnabled = true;
-            currentController?.EnableView();
-        }
-
-        public void DisableComponents()
-        {
-            controllerViewEnabled = false;
-            currentController?.DisableView();
-        }
-
         public override void OnNetworkDespawn()
         {
+            if (playerEntity is PlayerEntity player) player.SetControlMode(PlayerControlMode.Suspended);
             UnsubscribeHeld();
             if (IsServer && profileSessions != null)
             {

@@ -14,7 +14,11 @@ namespace TheRavine.EntityControl
         public DoubleTapDetector(float doubleTapWindow = 0.2f)
         {
             this.doubleTapWindow = doubleTapWindow;
+            Reset();
+        }
 
+        public void Reset()
+        {
             lastTapTime = -999f;
             lastPressed = false;
             IsBoostActive = false;

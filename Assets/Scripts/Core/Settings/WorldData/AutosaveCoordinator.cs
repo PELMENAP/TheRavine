@@ -11,6 +11,8 @@ namespace TheRavine.Base
         private readonly RavineLogger _logger;
         private int _intervalSeconds = 20;
         private bool _isRunning;
+        private int activeLoops;
+        private UniTaskCompletionSource drained;
         private CancellationTokenSource _cts;
 
         private readonly List<Func<CancellationToken, UniTask>> _beforeSaveHandlers = new();
@@ -81,6 +83,7 @@ namespace TheRavine.Base
             }
             _isRunning = true;
             _cts = new CancellationTokenSource();
+            if (activeLoops++ == 0) drained = new UniTaskCompletionSource();
             RunAutosaveLoopAsync(_cts.Token).Forget();
             _logger.LogInfo($"[Autosave] Запущено (интервал {_intervalSeconds}с)");
         }
@@ -95,7 +98,28 @@ namespace TheRavine.Base
             _logger.LogInfo("[Autosave] Остановлено");
         }
 
-        private async UniTaskVoid RunAutosaveLoopAsync(CancellationToken ct)
+        public UniTask StopAsync()
+        {
+            Stop();
+            return activeLoops == 0 ? UniTask.CompletedTask : drained.Task;
+        }
+
+        public async UniTask EndSessionAsync()
+        {
+            await StopAsync();
+            _beforeSaveHandlers.Clear();
+        }
+
+        private async UniTask RunAutosaveLoopAsync(CancellationToken ct)
+        {
+            try { await RunAsync(ct); }
+            finally
+            {
+                if (--activeLoops == 0) drained.TrySetResult();
+            }
+        }
+
+        private async UniTask RunAsync(CancellationToken ct)
         {
             while (!ct.IsCancellationRequested)
             {

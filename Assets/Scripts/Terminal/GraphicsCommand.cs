@@ -9,13 +9,45 @@ namespace TheRavine.Base
     {
         public string Name => "~graphics";
         public string ShortName => "~gfx";
-        public string Description => "Графика: scale native|quality|balanced|performance, tone project|neutral|aces|agx, ao off|ssao|low|medium|high, gi off|scgi|probes (эксперимент, не сохраняется), gi trace on|off. Сброс: preset для параметра, ~gfx reset для всех";
+        public string Description => "Графика: scale native|quality|balanced|performance, tone project|neutral|aces|agx, ao off|ssao|low|medium|high, ssr off|half|full, ssr surfaces opaque|transparent, gi off|scgi|probes (эксперимент, не сохраняется), gi trace on|off. Сброс: preset для параметра, ~gfx reset для всех";
         private double nextChange;
+        // SSR resolution and surfaces are independent controls with independent limits: one never blocks the other.
+        private double nextResolution, nextSurfaces;
 
         public UniTask ExecuteAsync(string[] args, CommandContext context)
         {
-            if (Application.isBatchMode || !ServiceLocator.Services.TryGet(out GlobalSettingsController controller))
+            if (Application.isBatchMode || !GraphicsDeviceAvailability.HasDevice || !ServiceLocator.Services.TryGet(out GlobalSettingsController controller))
                 return UniTask.CompletedTask;
+            if (args.Length >= 2 && args[1] == "ssr")
+            {
+                if (args.Length == 4 && args[2] == "surfaces")
+                {
+                    if (!ReflectionResolver.TryParse(args[3], out var surfaces))
+                    {
+                        context.Display(Description);
+                        return UniTask.CompletedTask;
+                    }
+                    if (!Allow(ref nextSurfaces, context)) return UniTask.CompletedTask;
+                    controller.Graphics.SetReflectionSurfaces(surfaces);
+                }
+                else if (args.Length == 3 && args[2] is "off" or "half" or "full")
+                {
+                    if (!Allow(ref nextResolution, context)) return UniTask.CompletedTask;
+                    controller.Graphics.SetReflections(args[2] switch
+                    {
+                        "half" => ReflectionChoice.Half,
+                        "full" => ReflectionChoice.Full,
+                        _ => ReflectionChoice.Off
+                    });
+                }
+                else if (args.Length != 2)
+                {
+                    context.Display(Description);
+                    return UniTask.CompletedTask;
+                }
+                context.Display(controller.Graphics.ReflectionStatus);
+                return UniTask.CompletedTask;
+            }
             if (args.Length == 4 && args[1] == "gi" && args[2] == "trace" && (args[3] == "on" || args[3] == "off"))
             {
                 string path = controller.Graphics.SetTrace(args[3] == "on");
@@ -35,16 +67,19 @@ namespace TheRavine.Base
             if (args.Length != 1)
             {
                 if (Time.unscaledTimeAsDouble < nextChange) return UniTask.CompletedTask;
-                var settings = controller.GetCurrent().Clone();
                 if (args.Length == 2 && args[1] == "reset")
-                    settings.SelectPreset((GraphicsPreset)settings.qualityLevel);
-                else if (args.Length != 3 || !GraphicsOptions.TrySet(settings, args[1], args[2]))
+                    controller.Update(s => s.SelectPreset((GraphicsPreset)s.qualityLevel));
+                else
                 {
-                    context.Display(Description);
-                    return UniTask.CompletedTask;
+                    if (args.Length != 3 || !GraphicsOptions.TrySet(controller.GetCurrent().Clone(), args[1], args[2]))
+                    {
+                        context.Display(Description);
+                        return UniTask.CompletedTask;
+                    }
+                    string key = args[1], value = args[2];
+                    controller.Update(s => GraphicsOptions.TrySet(s, key, value));
                 }
                 nextChange = Time.unscaledTimeAsDouble + 0.5;
-                controller.Update(s => s.CopyFrom(settings));
             }
             var options = new GraphicsOptions(controller.GetCurrent());
             var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
@@ -55,8 +90,25 @@ namespace TheRavine.Base
                 context.Display($"URP: {urp.activeUpscalerName}");
                 context.Display($"Доступны: {string.Join(", ", urp.availableUpscalerIds)}");
             }
-            if (args.Length == 1) DisplayLighting(controller, context);
+            if (args.Length == 1)
+            {
+                DisplayLighting(controller, context);
+                context.Display(controller.Graphics.ReflectionStatus);
+            }
             return UniTask.CompletedTask;
+        }
+
+        // A limited command says so instead of being dropped, and leaves the state untouched.
+        private static bool Allow(ref double next, CommandContext context)
+        {
+            double now = Time.unscaledTimeAsDouble;
+            if (now < next)
+            {
+                context.Display($"Слишком часто, повторите через {next - now:F1} с");
+                return false;
+            }
+            next = now + 0.5;
+            return true;
         }
 
         private static void DisplayLighting(GlobalSettingsController controller, CommandContext context)

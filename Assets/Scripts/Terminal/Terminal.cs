@@ -57,7 +57,7 @@ namespace TheRavine.Base
             GestureCommandBus.OnGestureCommand += ProcessInput;
         }
 
-        public async void Setup(RavineLogger logger, ActionMapController actionMapController)
+        public void Setup(RavineLogger logger, ActionMapController actionMapController)
         {
             this.logger = logger;
             this.actionMapController = actionMapController;
@@ -98,7 +98,7 @@ namespace TheRavine.Base
 #endif
 
             graphyManager.SetActive(false);
-            _context = new CommandContext(outputWindow, CommandManager, null, graphyManager, scriptEditor, interpreter);
+            _context = new CommandContext(outputWindow, CommandManager, graphyManager, scriptEditor, interpreter);
 
             if (scriptEditor != null)
             {
@@ -120,18 +120,8 @@ namespace TheRavine.Base
                 );
             }
 
-            await UniTask.CompletedTask;
-
             ProcessInput("~clear");
-            WaitForDependencies().Forget();
-            BindWorldLifetimeAsync().Forget();
-        }
-
-        private async UniTaskVoid BindWorldLifetimeAsync()
-        {
-            var registry = await ServiceLocator.WaitUntilServiceReady<WorldRegistry>();
-            if (this == null) return;
-
+            var registry = ServiceLocator.GetService<WorldRegistry>();
             _worldSubscription = registry.CurrentWorldId.Subscribe(_ => interpreter.CancelAll());
         }
 
@@ -180,28 +170,10 @@ namespace TheRavine.Base
             }
         }
 
-        private async UniTaskVoid WaitForDependencies()
+        public void ReleaseWorld()
         {
-            while (true)
-            {
-                try
-                {
-                    if (ServiceLocator.Services.TryGet(out MapGenerator generator))
-                    {
-                        _context.SetPlayers(ServiceLocator.Players.GetAllPlayers());
-                        _context.SetGenerator(generator);
-                        break;
-                    }
-
-                    await UniTask.Delay(5000);
-                }
-                catch (Exception ex)
-                {
-                    logger.LogError($"Error waiting for dependencies: {ex.Message}");
-                    await UniTask.Delay(1000);
-                }
-            }
-            logger.LogInfo($"Все службы Terminal инициализированны");
+            interpreter?.CancelAll();
+            if (terminalObject != null) terminalObject.SetActive(false);
         }
 
         private void HandleEnter() => ProcessCurrentInput();
@@ -261,12 +233,13 @@ namespace TheRavine.Base
             }
         }
 
-        public void Display(string message) => _context.Display(message);
+        public void Display(string message) => _context?.Display(message);
 
         private void OnDestroy()
         {
             _worldSubscription?.Dispose();
             interpreter?.Dispose();
+            _context?.Dispose();
         }
 
         private void OnDisable()

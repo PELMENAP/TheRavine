@@ -1,6 +1,5 @@
+using TheRavine.Generator;
 using UnityEngine;
-using Cysharp.Threading.Tasks;
-using TheRavine.EntityControl;
 
 [RequireComponent(typeof(Renderer))]
 public class RippleEffect : MonoBehaviour
@@ -11,7 +10,6 @@ public class RippleEffect : MonoBehaviour
     private const int MaxStepsPerFrame = 2;
 
     [SerializeField] private ComputeShader simCompute;
-    [SerializeField] private Transform followTarget;
     [SerializeField, Min(0.1f)] private float waveSpeedMetersPerSec = 3.2f;
     [SerializeField, Range(0.90f, 0.998f)] private float damping = 0.985f;
 
@@ -45,17 +43,19 @@ public class RippleEffect : MonoBehaviour
     private int _centerTx;
     private int _centerTz;
     private bool _centerInitialized;
+    private MapGenerator _map;
+    private Vector3 _lastFollow;
+    private bool _hasFollow;
 
     private void Awake()
     {
-        _renderer = GetComponent<Renderer>();
-        _mpb = new MaterialPropertyBlock();
-
-        if (simCompute == null)
+        if (!RippleStampSystem.GpuAvailable || simCompute == null)
         {
             enabled = false;
             return;
         }
+        _renderer = GetComponent<Renderer>();
+        _mpb = new MaterialPropertyBlock();
 
         _kernelClearAll = simCompute.FindKernel("ClearAll");
         _kernelClearStrip = simCompute.FindKernel("ClearStrip");
@@ -63,27 +63,9 @@ public class RippleEffect : MonoBehaviour
         _groups = TextureSize / 8;
     }
 
-    private void Start()
-    {
-        BindPlayer().Forget();
-    }
-
-    private async UniTaskVoid BindPlayer()
-    {
-        var token = destroyCancellationToken;
-        var players = ServiceLocator.Players;
-
-        await UniTask.WaitUntil(() => players.GetAllPlayers().Count > 0, cancellationToken: token);
-
-        AEntity player = players.GetAllPlayers()[0];
-        await UniTask.WaitUntil(() => player.HasComponent<TransformComponent>(), cancellationToken: token);
-
-        followTarget = player.GetEntityComponent<TransformComponent>().GetEntityTransform();
-    }
-
     private void OnEnable()
     {
-        if (simCompute == null)
+        if (!RippleStampSystem.GpuAvailable || simCompute == null)
         {
             enabled = false;
             return;
@@ -99,7 +81,9 @@ public class RippleEffect : MonoBehaviour
         ClearTexture(_stateB);
 
         _centerInitialized = false;
+        _hasFollow = false;
         _accumulator = 0f;
+        RippleStampSystem.Instance?.InvalidateWindow();
         ApplyRippleTexture(_stateA);
     }
 
@@ -107,6 +91,7 @@ public class RippleEffect : MonoBehaviour
     {
         DestroyRT(ref _stateA);
         DestroyRT(ref _stateB);
+        RippleStampSystem.Instance?.InvalidateWindow();
     }
 
     private static void DestroyRT(ref RenderTexture rt)
@@ -139,6 +124,7 @@ public class RippleEffect : MonoBehaviour
         int newCenterTz = Mathf.RoundToInt(targetPos.z / texelSize);
 
         UpdateWindowAndClearStrip(stampSystem, newCenterTx, newCenterTz, texelSize);
+        stampSystem.EnsureWindow(_centerTx * texelSize, _centerTz * texelSize);
 
         int pendingStamps = stampSystem.UploadStamps(out ComputeBuffer stampBuf);
         if (stampBuf == null)
@@ -170,9 +156,20 @@ public class RippleEffect : MonoBehaviour
 
         ApplyRippleTexture(_stateA);
     }
+    // The window follows the point MapGenerator uses for its own window and central water block (the local client's player,
+    // or the first player on a server without a client), so ripples stay on the water block that is shown whatever the
+    // registration order, respawn or disconnect. While that player is missing the window keeps its last position: it neither
+    // jumps to another player nor clears. Only before the first position it falls back to the camera.
     private Vector3 ResolveFollowPosition()
     {
-        if (followTarget != null) return followTarget.position;
+        if (_map == null) ServiceLocator.Services.TryGet(out _map);
+        if (_map != null && _map.TryGetViewerPosition(out Vector3 viewer))
+        {
+            _lastFollow = viewer;
+            _hasFollow = true;
+            return viewer;
+        }
+        if (_hasFollow) return _lastFollow;
         var cam = Camera.main;
         return cam != null ? cam.transform.position : transform.position;
     }

@@ -5,8 +5,8 @@ using TheRavine.Base;
 public class LightingModeTests
 {
     private static LightingCapabilities Caps(bool headless = false, bool nullDevice = false, bool urp = true, bool compute = true,
-        bool feature = true, bool overrideFound = true, bool camera = true, bool world = true, bool probeApi = true) =>
-        new(headless, nullDevice, urp, compute, feature, overrideFound, camera, world, probeApi);
+        bool feature = true, bool overrideFound = true, bool camera = true, bool world = true, bool probeApi = true, bool backend = true) =>
+        new(headless, nullDevice, urp, compute, feature, overrideFound, camera, world, probeApi, backend);
 
     [Test]
     public void ExistingLightingIsTheDefaultAndNeverFallsBack()
@@ -27,6 +27,7 @@ public class LightingModeTests
         AssertFallback(Caps(compute: false), LightingFallback.NoCompute);
         AssertFallback(Caps(feature: false), LightingFallback.NoFeature);
         AssertFallback(Caps(overrideFound: false), LightingFallback.NoOverride);
+        AssertFallback(Caps(backend: false), LightingFallback.NoBackend);
         AssertFallback(Caps(camera: false), LightingFallback.NoCamera);
     }
 
@@ -106,6 +107,24 @@ public class RuntimeProbeSetTests
     }
 
     [Test]
+    public void RejectedGroupRetriesWithoutAnotherLoadEvent()
+    {
+        var set = new RuntimeProbeSet(1);
+        long key = Key(-1, 0);
+        set.ChunkLoaded(key);
+        set.SetFocus(0, 0);
+        Assert.IsTrue(set.Plan(add, remove));
+        set.Reject(key);
+        Assert.IsFalse(set.Owns(key));
+        set.SetFocus(0, 0);
+        Assert.IsFalse(set.Plan(add, remove));
+        set.Retry();
+        Assert.IsTrue(set.Plan(add, remove));
+        CollectionAssert.AreEqual(new[] { key }, add);
+        Assert.IsTrue(set.Owns(key));
+    }
+
+    [Test]
     public void DuplicateEventsDoNotDuplicateGroups()
     {
         var set = new RuntimeProbeSet(1);
@@ -135,6 +154,22 @@ public class RuntimeProbeSetTests
         set.ChunkLoaded(Key(1, 1));
         set.Plan(add, remove);
         CollectionAssert.AreEqual(new[] { Key(1, 1) }, add);
+    }
+
+    [Test]
+    public void SameFrameReloadReplacesThePreviousChunkGeometry()
+    {
+        var set = new RuntimeProbeSet(1);
+        long key = Key(0, -1);
+        set.SetFocus(0, 0);
+        set.ChunkLoaded(key);
+        set.Plan(add, remove);
+        set.ChunkUnloaded(key);
+        set.ChunkLoaded(key);
+        Assert.IsTrue(set.Plan(add, remove));
+        CollectionAssert.AreEqual(new[] { key }, remove);
+        CollectionAssert.AreEqual(new[] { key }, add);
+        Assert.IsFalse(set.Plan(add, remove));
     }
 
     [Test]

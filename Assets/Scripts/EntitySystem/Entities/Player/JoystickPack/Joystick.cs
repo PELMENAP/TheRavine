@@ -32,6 +32,7 @@ public class Joystick : MonoBehaviour
     private Vector2 normal;
     private void OnDrag(InputAction.CallbackContext context)
     {
+        if (!isActiveAndEnabled) return;
         foreach (Touch touch in Touch.activeTouches)
         {
             switch (touch.phase)
@@ -73,6 +74,14 @@ public class Joystick : MonoBehaviour
                     break;
             }
         }
+    }
+
+    private void OnDisable()
+    {
+        isOver = false;
+        input = movement = normal = Vector2.zero;
+        if (handle != null) handle.anchoredPosition = Vector2.zero;
+        if (hover != null) hover.SetActive(false);
     }
 
     public void OnDisabling()

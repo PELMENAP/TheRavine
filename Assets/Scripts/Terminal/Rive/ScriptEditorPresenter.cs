@@ -23,7 +23,7 @@ namespace TheRavine.Base
             this.logger = logger;
             terminalContext = context;
 
-            scriptFileManager = new ScriptFileManager(new EncryptedPlayerPrefsStorage());
+            scriptFileManager = new ScriptFileManager(ServiceLocator.GetService<IAsyncPersistentStorage>());
 
             editorPanel?.SetActive(false);
 

@@ -23,19 +23,19 @@ public sealed class WaterUnderwaterFeature : ScriptableRendererFeature
     private static readonly int WaterLevelId = Shader.PropertyToID("_WaterLevel");
     private static readonly int CameraUnderwaterId = Shader.PropertyToID("_CameraUnderwater");
 
+    private WaterPlanePass _planePass;
     private CausticsPass _causticsPass;
     private UnderwaterPostPass _underwaterPass;
 
     public override void Create()
     {
+        _planePass = new WaterPlanePass();
         _causticsPass = new CausticsPass();
         _underwaterPass = new UnderwaterPostPass();
     }
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
     {
-        if (settings.effectMaterial == null) return;
-
         var camType = renderingData.cameraData.cameraType;
         if (camType != CameraType.Game && camType != CameraType.SceneView) return;
 
@@ -43,6 +43,13 @@ public sealed class WaterUnderwaterFeature : ScriptableRendererFeature
         float waterLevel = WaterHeightProvider != null ? WaterHeightProvider(camPos) : settings.defaultWaterLevel;
         bool isUnderwater = camPos.y < waterLevel + settings.nearPlaneMargin;
         float underwaterFlag = isUnderwater ? 1f : 0f;
+
+        // The plane is published for every game and scene camera, with or without the effect material, caustics or
+        // underwater post. Fog reads it after them, so a camera that skips both passes still gets its own plane.
+        _planePass.Setup(waterLevel, underwaterFlag);
+        renderer.EnqueuePass(_planePass);
+
+        if (settings.effectMaterial == null) return;
 
         if (settings.enableCaustics)
         {
@@ -54,6 +61,47 @@ public sealed class WaterUnderwaterFeature : ScriptableRendererFeature
         {
             _underwaterPass.Setup(settings.effectMaterial, waterLevel, underwaterFlag);
             renderer.EnqueuePass(_underwaterPass);
+        }
+    }
+
+    // Sole writer that does not depend on another pass being enabled. The caustics and underwater passes repeat the same
+    // two values for the shaders they draw; the volumetric fog clip reads them later in the same camera.
+    private sealed class WaterPlanePass : ScriptableRenderPass
+    {
+        private float _waterLevel;
+        private float _cameraUnderwater;
+
+        private sealed class PassData
+        {
+            public float WaterLevel;
+            public float CameraUnderwater;
+        }
+
+        public WaterPlanePass()
+        {
+            renderPassEvent = RenderPassEvent.BeforeRenderingOpaques;
+        }
+
+        public void Setup(float waterLevel, float cameraUnderwater)
+        {
+            _waterLevel = waterLevel;
+            _cameraUnderwater = cameraUnderwater;
+        }
+
+        public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
+        {
+            using var builder = renderGraph.AddUnsafePass<PassData>("WaterPlanePass", out var passData);
+            passData.WaterLevel = _waterLevel;
+            passData.CameraUnderwater = _cameraUnderwater;
+
+            builder.AllowPassCulling(false);
+            builder.AllowGlobalStateModification(true);
+
+            builder.SetRenderFunc(static (PassData data, UnsafeGraphContext ctx) =>
+            {
+                ctx.cmd.SetGlobalFloat(WaterLevelId, data.WaterLevel);
+                ctx.cmd.SetGlobalFloat(CameraUnderwaterId, data.CameraUnderwater);
+            });
         }
     }
 

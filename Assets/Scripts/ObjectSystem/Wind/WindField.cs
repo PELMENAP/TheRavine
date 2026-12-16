@@ -1,4 +1,5 @@
 using System;
+using TheRavine.Base;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
@@ -139,7 +140,7 @@ namespace TheRavine.Generator
 
         private void LoadMap()
         {
-            if (grassMaterial == null || !grassMaterial.HasTexture(WindMapId)) return;
+            if (!GraphicsDeviceAvailability.HasDevice || grassMaterial == null || !grassMaterial.HasTexture(WindMapId)) return;
             Texture tex = grassMaterial.GetTexture(WindMapId);
             if (tex == null) return;
 

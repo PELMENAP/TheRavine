@@ -2,6 +2,7 @@ using System.IO;
 using MemoryPack;
 using NUnit.Framework;
 using TheRavine.Base;
+using GlobalSettings = TheRavine.Base.GlobalSettings;
 
 public class GraphicsOptionsTests
 {

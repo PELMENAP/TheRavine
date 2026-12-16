@@ -19,7 +19,7 @@ public class SoilShaderFeedTests
     public void PublishDoesNotAllocate()
     {
         var index = new ChunkFoodIndex(null, null);
-        var feed = new SoilShaderFeed();
+        var feed = new SoilShaderFeed(GrassSoilBuffer.Publish);
         try
         {
             AllocationAssert.Zero(() => feed.Publish(index, 3, -2), 64, "SoilShaderFeed.Publish");

@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -24,10 +25,19 @@ namespace TheRavine.EntityControl
             return curMob;
         }
         private List<AEntity> global;
+        internal bool GameplayReady { get; private set; }
+
+        public void BeginGame()
+        {
+            if (GameplayReady) return;
+            GameplayReady = true;
+            for (int i = 0; i < global.Count; i++)
+                if (global[i] is PlayerEntity player) player.SetControlMode(PlayerControlMode.Active);
+        }
+
         public void AddToGlobal(AEntity entity)
         {
-            global.Add(entity);
-            // logger.LogInfo(entity.GetEntityComponent<MainComponent>().GetEntityName() + " added to EntitySystem!");
+            if (!global.Contains(entity)) global.Add(entity);
         }
         [SerializeField] private EntityInfo[] _mobInfo;
         [SerializeField] private BoidsBehaviour boidsBehaviour;
@@ -63,12 +73,10 @@ namespace TheRavine.EntityControl
         private WorldSnapshotStream worldSnapshots;
         private CameraInputController cameraInput;
         private AEntity cameraPlayer;
-        private bool brokenUp;
-        public void SetUp(ISetAble.Callback callback)
+        public UniTask SetUpAsync(CancellationToken token)
         {
             ServiceLocator.Register(this);
-            brokenUp = false;
-            RegisterFoodIndex().Forget();
+            RegisterFoodIndex();
 
             logger = ServiceLocator.GetService<RavineLogger>();
             logger.LogInfo("EntitySystem service is available now");
@@ -86,13 +94,12 @@ namespace TheRavine.EntityControl
                     logger.LogInfo("EntitySystem get all players list");
                 });
 
-            callback?.Invoke();
+            return UniTask.CompletedTask;
         }
-        private async UniTaskVoid RegisterFoodIndex()
+        private void RegisterFoodIndex()
         {
-            var map     = await ServiceLocator.WaitUntilServiceReady<MapGenerator>();
-            var objects = await ServiceLocator.WaitUntilServiceReady<ObjectSystem>();
-            if (brokenUp) return;
+            var map     = ServiceLocator.GetService<MapGenerator>();
+            var objects = ServiceLocator.GetService<ObjectSystem>();
 
             map.BindWaterLevel(SimulationRules.Frame.WaterLevel);
             foodIndex = new ChunkFoodIndex(map, objects.infoRegistry);
@@ -134,6 +141,7 @@ namespace TheRavine.EntityControl
 
         private void OnPlayerUnregistered(AEntity player)
         {
+            global?.Remove(player);
             if (player != cameraPlayer) return;
             cameraInput?.Stop();
             if (cameraInput != null) ServiceLocator.Services.Unregister(cameraInput);
@@ -149,7 +157,7 @@ namespace TheRavine.EntityControl
 
         private void FixedUpdate()
         {
-            if(global == null) return;
+            if (!GameplayReady || global == null) return;
             for (int i = 0; i < global.Count; i++)
                 if (!global[i].IsDisposed) global[i].UpdateEntityCycle();
         }
@@ -164,18 +172,20 @@ namespace TheRavine.EntityControl
             snapshotSubscriptions = null;
         }
 
-        public void BreakUp(ISetAble.Callback callback)
+        public void BreakUp()
         {
+            GameplayReady = false;
+            ServiceLocator.Players.PlayerUnregistered -= OnPlayerUnregistered;
             try
             {
-                for (int i = 0; i < global.Count; i++) global[i].Dispose();
+                if (global != null)
+                    for (int i = 0; i < global.Count; i++) global[i].Dispose();
             }
             finally
             {
-                global.Clear();
+                global?.Clear();
             }
             if(boidsBehaviour != null) boidsBehaviour.DisableBoids();
-            brokenUp = true;
             DisposeSnapshots();
             if (foodIndex != null) ServiceLocator.Services.Unregister(foodIndex);
             foodIndex = null;
@@ -184,7 +194,6 @@ namespace TheRavine.EntityControl
             cameraInput = null;
             cameraPlayer = null;
             OnDestroy();
-            callback?.Invoke();
         }
 
         public void OnDestroy()

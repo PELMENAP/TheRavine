@@ -17,8 +17,8 @@ namespace TheRavine.Base
         private bool _disposed = false;
 
         public TextMeshProUGUI OutputWindow { get; }
-        public IReadOnlyList<AEntity> PlayersData { get; private set; }
-        public MapGenerator Generator { get; private set; }
+        public IReadOnlyList<AEntity> PlayersData => ServiceLocator.Players.GetAllPlayers();
+        public MapGenerator Generator => ServiceLocator.Services.TryGet(out MapGenerator map) ? map : null;
         public readonly GameObject Graphy;
         public readonly CommandManager CommandManager;
         public readonly ScriptFileManager scriptFileManager;
@@ -29,17 +29,15 @@ namespace TheRavine.Base
         public CommandContext(
             TextMeshProUGUI output, 
             CommandManager commandManager, 
-            MapGenerator gen, 
             GameObject graphy,
             ScriptEditorPresenter scriptEditor,
             RiveRuntime scriptInterpreter)
         {
             OutputWindow = output;
-            Generator = gen;
             Graphy = graphy;
             CommandManager = commandManager;
 
-            scriptFileManager = new ScriptFileManager(new EncryptedPlayerPrefsStorage());
+            scriptFileManager = new ScriptFileManager(ServiceLocator.GetService<IAsyncPersistentStorage>());
             
             ScriptEditor = scriptEditor;
             ScriptInterpreter = scriptInterpreter;
@@ -77,8 +75,6 @@ namespace TheRavine.Base
             OutputWindow.text = string.Empty;
         }
         
-        public void SetPlayers(IReadOnlyList<AEntity> players) => PlayersData = players;
-        public void SetGenerator(MapGenerator gen) => Generator = gen;
 
         public void Dispose()
         {

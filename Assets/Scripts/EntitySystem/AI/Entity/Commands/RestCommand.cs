@@ -10,18 +10,24 @@ public class RestCommand : EntityCommand
 
     protected override EntityCommandStatus OnBegin()
     {
-        if (model.RestBlockedByHunger) return Fail(SimulationRules.Active.InfeasibleActionReward);
+        if (model.RestBlockedByHunger) return FailBlocked(SimulationRules.Active);
         model.Motor.Stop();
         _prev   = SimulationClock.TimeD;
         _rested = 0f;
         return EntityCommandStatus.Running;
     }
 
+    private EntityCommandStatus FailBlocked(SimulationRules r)
+    {
+        model.Colony?.Stats.RecordRestFailBlocked();
+        return Fail(r.InfeasibleActionReward);
+    }
+
     protected override EntityCommandStatus OnTick(float dt)
     {
         var r     = SimulationRules.Active;
         var stats = model.Stats;
-        if (model.RestBlockedByHunger) return Fail(r.InfeasibleActionReward);
+        if (model.RestBlockedByHunger) return FailBlocked(r);
 
         double end = decision.EndTime;
         double t   = math.min(SimulationClock.TimeD, end);

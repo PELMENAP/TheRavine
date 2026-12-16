@@ -16,7 +16,7 @@ namespace TheRavine.Base
         public static bool TryEnter(CommandContext context)
         {
             if (!Debug.isDebugBuild) return false;
-            if (!WorldAuthority.HasRemotePeers)
+            if (WorldAuthority.IsSoloAuthority)
                 return true;
 
             context.Display("Отладочные команды недоступны в общей сессии");

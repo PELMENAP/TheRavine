@@ -27,7 +27,7 @@ public sealed class GraphicsProfileSetup : IPreprocessBuildWithReport
     public void OnPreprocessBuild(BuildReport report)
     {
         if (report.summary.namedBuildTarget.Equals(NamedBuildTarget.Server)) return;
-        Install();
+        if (!LightingVariantBuild.PreparingVariant) Install();
     }
 
     [MenuItem("Tools/Ravine/Rendering/Install profile ambient occlusion")]
@@ -36,6 +36,11 @@ public sealed class GraphicsProfileSetup : IPreprocessBuildWithReport
         if (EditorApplication.isPlaying) return;
         var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
         if (renderer == null) throw new BuildFailedException($"Missing URP renderer at {RendererPath}");
+        EnsureAmbientOcclusion(renderer);
+    }
+
+    internal static void EnsureAmbientOcclusion(UniversalRendererData renderer)
+    {
         foreach (var feature in renderer.rendererFeatures)
         {
             if (feature is RavineAmbientOcclusion && feature.isActive) return;
@@ -43,23 +48,28 @@ public sealed class GraphicsProfileSetup : IPreprocessBuildWithReport
                 throw new BuildFailedException("Resolve the existing or disabled ambient occlusion feature before installing Ravine AO.");
         }
 
+        AddFeature<RavineAmbientOcclusion>(renderer, "Ravine Ambient Occlusion");
+    }
+
+    internal static void AddFeature<T>(UniversalRendererData renderer, string label) where T : ScriptableRendererFeature
+    {
         using var data = new SerializedObject(renderer);
         var features = data.FindProperty("m_RendererFeatures");
         var ids = data.FindProperty("m_RendererFeatureMap");
         if (features == null || ids == null || features.arraySize != ids.arraySize)
             throw new BuildFailedException("Unexpected URP renderer feature layout.");
 
-        var ao = ScriptableObject.CreateInstance<RavineAmbientOcclusion>();
-        ao.name = "Ravine Ambient Occlusion";
-        AssetDatabase.AddObjectToAsset(ao, renderer);
-        if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(ao, out _, out long id) || id == 0)
+        var feature = ScriptableObject.CreateInstance<T>();
+        feature.name = label;
+        AssetDatabase.AddObjectToAsset(feature, renderer);
+        if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out _, out long id) || id == 0)
         {
-            Object.DestroyImmediate(ao, true);
-            throw new BuildFailedException("Cannot determine the local identifier for Ravine AO.");
+            Object.DestroyImmediate(feature, true);
+            throw new BuildFailedException($"Cannot determine the local identifier for {label}.");
         }
         int index = features.arraySize;
         features.arraySize = ids.arraySize = index + 1;
-        features.GetArrayElementAtIndex(index).objectReferenceValue = ao;
+        features.GetArrayElementAtIndex(index).objectReferenceValue = feature;
         ids.GetArrayElementAtIndex(index).longValue = id;
         data.ApplyModifiedPropertiesWithoutUndo();
         renderer.SetDirty();

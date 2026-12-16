@@ -10,9 +10,9 @@ public static class ServiceLocator
     }
     public static PlayerContainer Players { get; } = new PlayerContainer();
 
-    public static bool Register<T>(T service, bool disposeOnClear = true) where T : class
+    public static bool Register<T>(T service, bool disposeOnClear = true, bool application = false) where T : class
     {
-        if (Services.Register(service, disposeOnClear)) return true;
+        if (Services.Register(service, disposeOnClear, application)) return true;
 
         string message = service == null
             ? $"ServiceLocator: отказ регистрации {typeof(T).Name}: сервис null"
@@ -40,6 +40,12 @@ public static class ServiceLocator
             await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
         }
         return service;
+    }
+
+    public static void ClearSession()
+    {
+        Players.Clear();
+        Services.ClearSession();
     }
 
     public static void ClearAll()

@@ -93,7 +93,7 @@ namespace TheRavine.Generator
                 {
                     AtomicFile.WriteAllBytes(PathOf(chunkKey), data);
                 }
-                catch (IOException e)
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
                 {
                     RavineLog.Warning($"[ChunkStore] Save failed for chunk {chunkKey}: {e.Message}");
                     return false;
@@ -115,22 +115,48 @@ namespace TheRavine.Generator
             }
         }
 
-        public void WriteCaptured(List<Capture> captures, List<long> failed)
+        // Keys are added to committed only with positive evidence: the capture was written, or a newer synchronous write
+        // superseded it. A key that failed, or was never reached because something aborted the batch, is added to failed.
+        // Whatever happens, no key stays in flight.
+        public void WriteCaptured(List<Capture> captures, List<long> failed, ICollection<long> committed = null)
         {
-            for (int i = 0; i < captures.Count; i++)
+            int visited = 0;
+            try
             {
-                Capture capture = captures[i];
-                lock (_ioGate)
+                for (; visited < captures.Count; visited++)
                 {
-                    try
+                    Capture capture = captures[visited];
+                    lock (_ioGate)
                     {
-                        if (!_superseded.Remove(capture.Key)) AtomicFile.WriteAllBytes(PathOf(capture.Key), capture.Data);
+                        try
+                        {
+                            if (!_superseded.Remove(capture.Key)) AtomicFile.WriteAllBytes(PathOf(capture.Key), capture.Data);
+                            committed?.Add(capture.Key);
+                        }
+                        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                        {
+                            failed.Add(capture.Key);
+                        }
+                        finally
+                        {
+                            _inFlight.Remove(capture.Key);
+                        }
                     }
-                    catch (IOException)
+                }
+            }
+            finally
+            {
+                if (visited < captures.Count)
+                {
+                    lock (_ioGate)
                     {
-                        failed.Add(capture.Key);
+                        for (int i = visited; i < captures.Count; i++)
+                        {
+                            failed.Add(captures[i].Key);
+                            _inFlight.Remove(captures[i].Key);
+                            _superseded.Remove(captures[i].Key);
+                        }
                     }
-                    _inFlight.Remove(capture.Key);
                 }
             }
         }

@@ -1,9 +1,5 @@
 using UnityEngine;
 
-public interface IEnergySink
-{
-    bool TryConsume(float amount);
-}
 public interface IEntityMotor
 {
     Vector3 Position();
