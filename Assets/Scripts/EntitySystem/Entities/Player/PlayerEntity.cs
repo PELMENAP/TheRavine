@@ -106,7 +106,7 @@ namespace TheRavine.EntityControl
         public override void SetUp()
         {
             playerController.SetUp();
-            SetControlMode(PlayerControlMode.Active);
+            if (ServiceLocator.GetService<EntitySystem>().GameplayReady) SetControlMode(PlayerControlMode.Active);
         }
         public override void UpdateEntityCycle()
         {

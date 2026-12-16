@@ -60,7 +60,7 @@ public class ServiceContainer
             if (entry.Application && !includeApplication) continue;
             _remove.Add(pair.Key);
             if (entry.DisposeOnClear && entry.Service is IDisposable disposable && entry.Service is not UnityEngine.Object &&
-                !_clearBuffer.Contains(disposable))
+                (includeApplication || !HasApplicationOwner(disposable)) && !QueuedForDisposal(disposable))
                 _clearBuffer.Add(disposable);
         }
         foreach (var type in _remove) _services.Remove(type);
@@ -80,6 +80,21 @@ public class ServiceContainer
         }
         _clearBuffer.Clear();
     }
+
+    private bool HasApplicationOwner(object service)
+    {
+        foreach (var registration in _services.Values)
+            if (registration.Application && ReferenceEquals(registration.Service, service)) return true;
+        return false;
+    }
+
+    private bool QueuedForDisposal(IDisposable service)
+    {
+        for (int i = 0; i < _clearBuffer.Count; i++)
+            if (ReferenceEquals(_clearBuffer[i], service)) return true;
+        return false;
+    }
+
     public List<string> GetRegisteredServices()
     {
         List<string> services = new List<string>();

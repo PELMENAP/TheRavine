@@ -3,19 +3,24 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class SceneLoader
+public static class SceneLoader
 {
     private const float FadeTimeoutSeconds = 4f;
-    private bool _isLoading = false;
+    private static UniTaskCompletionSource transition;
+    public static bool IsLoading => transition != null;
+    public static UniTask WhenIdle => transition == null ? UniTask.CompletedTask : transition.Task;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void Reset() => transition = null;
 
     // True when the scene was loaded. A transition that is already running, or one withdrawn through cancelled while the screen
     // was fading, loads nothing; a withdrawn one fades back so the scene it left is visible again. Once the load has started it
     // cannot be taken back.
-    public async UniTask<bool> LoadScene(int numberSceneToTranslate, Func<UniTask> beforeLoad = null, Func<bool> cancelled = null)
+    public static async UniTask<bool> LoadScene(int index, Func<UniTask> beforeLoad = null, Func<bool> cancelled = null, bool test = false)
     {
-        if (_isLoading) return false;
+        if (IsLoading) return false;
 
-        _isLoading = true;
+        var done = transition = new UniTaskCompletionSource();
         try
         {
             if (TheRavine.Base.GraphicsDeviceAvailability.HasDevice) await FadeInAsync();
@@ -28,14 +33,26 @@ public class SceneLoader
             try { if (beforeLoad != null) await beforeLoad(); }
             catch (Exception ex) { Debug.LogError($"SceneLoader: beforeLoad failed: {ex}"); }
 
-            var operation = SceneManager.LoadSceneAsync(numberSceneToTranslate);
-            while (!operation.isDone) await UniTask.Yield();
+            AsyncOperation operation = BeginLoad(index, test);
+            if (operation == null) throw new InvalidOperationException($"Scene {index} could not be loaded");
+            await operation;
             return true;
         }
         finally
         {
-            _isLoading = false;
+            if (ReferenceEquals(transition, done)) transition = null;
+            done.TrySetResult();
         }
+    }
+
+    private static AsyncOperation BeginLoad(int index, bool test)
+    {
+#if UNITY_EDITOR
+        if (test && index >= SceneManager.sceneCountInBuildSettings)
+            return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Scenes/TestScene/FreeScene.unity", new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+        return SceneManager.LoadSceneAsync(index);
     }
 
     private static async UniTask FadeInAsync()

@@ -27,17 +27,17 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
-| `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 539 |
+| `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 537 |
+| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 531 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 523 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 509 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 504 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 502 |
-| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 501 |
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
@@ -1034,31 +1034,32 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
 
-- 13–538 class WorldRegistry
-  - 47 ReportLoadError
-  - 53 WorldRegistry
-  - 73 IsValidWorldName
-  - 85 CreateWorldAsync
-  - 136 LoadWorldAsync
-  - 199 UnloadWorldAsync
-  - 227 ReleaseSessionAsync
-  - 242 ClearLoadedWorld
-  - 254 DeleteWorldAsync
-  - 293 RenameWorldAsync
-  - 385 GetWorldDirectory
-  - 387 TryGetSafeWorldDirectory
-  - 403 DeleteDirectoryIfExists
-  - 408 MoveDirectoryIfExists
-  - 415 GetCurrentWorldId
-  - 417 ProfilesForCurrentWorld
-  - 426 GetCurrentState
-  - 434 GetCurrentConfig
-  - 442 UpdateState
-  - 455 UpdateConfig
-  - 470 LoadWorldDataAsync
-  - 475 ExistsAsync
-  - 480 RefreshWorldListAsync
-  - 527 Dispose
+- 13–541 class WorldRegistry
+  - 37 OwnsSession
+  - 48 ReportLoadError
+  - 54 WorldRegistry
+  - 74 IsValidWorldName
+  - 86 CreateWorldAsync
+  - 137 LoadWorldAsync
+  - 201 UnloadWorldAsync
+  - 229 ReleaseSessionAsync
+  - 244 ClearLoadedWorld
+  - 257 DeleteWorldAsync
+  - 296 RenameWorldAsync
+  - 388 GetWorldDirectory
+  - 390 TryGetSafeWorldDirectory
+  - 406 DeleteDirectoryIfExists
+  - 411 MoveDirectoryIfExists
+  - 418 GetCurrentWorldId
+  - 420 ProfilesForCurrentWorld
+  - 429 GetCurrentState
+  - 437 GetCurrentConfig
+  - 445 UpdateState
+  - 458 UpdateConfig
+  - 473 LoadWorldDataAsync
+  - 478 ExistsAsync
+  - 483 RefreshWorldListAsync
+  - 530 Dispose
 
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 
@@ -1169,6 +1170,44 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 522 SetControlMode
   - 532 DeepClean
 
+## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
+
+- 12–531 class PopulationCheckpointTests
+  - 16 Example
+  - 42 Clean
+  - 49 MissingPopulatedAndEmptyAreDistinct
+  - 71 StressStateSurvivesTheRoundTrip
+  - 84 HelpLogSurvivesTheRoundTripAndAgentsWithoutEntriesStayEmpty
+  - 106 VersionTwoCheckpointLoadsWithStressAndNoHelp
+  - 119 VersionFourKeepsMateAndLoci
+  - 132 HeldObjectSurvivesCheckpointAndInvalidStockIsRejected
+  - 150 VersionThreeCheckpointLoadsWithoutMateOrLoci
+  - 164 MateYoungerThanChildIsRefused
+  - 172 RefusesInvalidHelpEntries
+  - 186 TruncatedHelpRecordsAreRefused
+  - 197 VersionOneCheckpointLoadsWithZeroStress
+  - 213 RefusesInvalidStressState
+  - 226 WriteVersionThree
+  - 228 WriteVersionTwo
+  - 230 WriteVersionOne
+  - 232 WriteLegacy
+  - 288 InvalidReplacementPreservesPreviousCheckpoint
+  - 304 RefusesCorruptHeaderBeforeReadingRecords
+  - 320 ChecksSceneCapacityAndGeneRangesBeforeRegistration
+  - 330 ProfileSessionsBelongToWorldAndFlushBeforeSwitch
+  - 362 OrderedCheckpointsAndSwitchKeepTheOwningWorld
+  - 395 DedicatedLaunchRequiresTheSameLoadedWorldThroughActivation
+  - 425 ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner
+  - 455 PeriodicSaveCapturesAndDisposedOwnerCannotPublish
+  - 492 CorruptCheckpointFailsWorldLoadAndKeepsBytes
+  - 508–530 class MemoryStorage
+    - 513 PauseNextWrite
+    - 514 Resume
+    - 516 SaveAsync
+    - 522 LoadAsync
+    - 524 ExistsAsync
+    - 525 DeleteAsync
+
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
 
 - 25–522 class MapGenerator
@@ -1234,6 +1273,25 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 426 AccumulateCopy
   - 453 AccumulateAndClear
   - 487 ClearGrad
+
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
+
+- 24–508 class PlayerController
+  - 183 OnNetworkSpawn
+  - 192 SetInitialValues
+  - 217 SetUp
+  - 298 BindCamera
+  - 304 ApplyControlType
+  - 326 SavePlayerPosition
+  - 334 DelayedInit
+  - 367 GetPlayerComponents
+  - 382 AttachViewOrientation
+  - 396 ProcessInput
+  - 404 ApplyControlMode
+  - 418 CancelInput
+  - 432 ResetAim
+  - 445 OnNetworkDespawn
+  - 487 OnDisable
 
 ## `Assets/Tests/EditMode/SoundIntakeTests.cs`
 
@@ -1319,59 +1377,4 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 59 RemoveObject
     - 65 TryAddObject
     - 74 GetRealPosition
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
-
-- 24–501 class PlayerController
-  - 183 OnNetworkSpawn
-  - 192 SetInitialValues
-  - 217 SetUp
-  - 298 ApplyControlType
-  - 320 SavePlayerPosition
-  - 328 DelayedInit
-  - 360 GetPlayerComponents
-  - 375 AttachViewOrientation
-  - 389 ProcessInput
-  - 397 ApplyControlMode
-  - 411 CancelInput
-  - 425 ResetAim
-  - 438 OnNetworkDespawn
-  - 480 OnDisable
-
-## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
-
-- 12–501 class PopulationCheckpointTests
-  - 16 Example
-  - 42 Clean
-  - 49 MissingPopulatedAndEmptyAreDistinct
-  - 71 StressStateSurvivesTheRoundTrip
-  - 84 HelpLogSurvivesTheRoundTripAndAgentsWithoutEntriesStayEmpty
-  - 106 VersionTwoCheckpointLoadsWithStressAndNoHelp
-  - 119 VersionFourKeepsMateAndLoci
-  - 132 HeldObjectSurvivesCheckpointAndInvalidStockIsRejected
-  - 150 VersionThreeCheckpointLoadsWithoutMateOrLoci
-  - 164 MateYoungerThanChildIsRefused
-  - 172 RefusesInvalidHelpEntries
-  - 186 TruncatedHelpRecordsAreRefused
-  - 197 VersionOneCheckpointLoadsWithZeroStress
-  - 213 RefusesInvalidStressState
-  - 226 WriteVersionThree
-  - 228 WriteVersionTwo
-  - 230 WriteVersionOne
-  - 232 WriteLegacy
-  - 288 InvalidReplacementPreservesPreviousCheckpoint
-  - 304 RefusesCorruptHeaderBeforeReadingRecords
-  - 320 ChecksSceneCapacityAndGeneRangesBeforeRegistration
-  - 330 ProfileSessionsBelongToWorldAndFlushBeforeSwitch
-  - 362 OrderedCheckpointsAndSwitchKeepTheOwningWorld
-  - 395 ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner
-  - 425 PeriodicSaveCapturesAndDisposedOwnerCannotPublish
-  - 462 CorruptCheckpointFailsWorldLoadAndKeepsBytes
-  - 478–500 class MemoryStorage
-    - 483 PauseNextWrite
-    - 484 Resume
-    - 486 SaveAsync
-    - 492 LoadAsync
-    - 494 ExistsAsync
-    - 495 DeleteAsync
 

@@ -1,66 +1,37 @@
 using System;
 using Cysharp.Threading.Tasks;
-using R3;
+using TheRavine.Base;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+
 public sealed class SceneLaunchService
 {
-    private readonly SceneLoader loader;
+    private readonly Func<int, bool, UniTask<bool>> launch;
     private readonly Camera faderCamera;
-    private readonly ReactiveProperty<bool> isBusy;
-
     private readonly int gameSceneIndex;
     private readonly int testSceneIndex;
     private readonly UniversalAdditionalCameraData cameraData;
 
-    public bool CanLaunch => !isBusy.Value && !TheRavine.Base.LaunchGate.Busy;
+    public bool CanLaunch => !SceneLoader.IsLoading && !LaunchGate.Busy;
 
-    public SceneLaunchService(
-        int gameIndex,
-        int testIndex,
-        SceneLoader sceneLoader,
-        UniversalAdditionalCameraData cameraData,
-        Camera faderCamera)
+    public SceneLaunchService(int gameIndex, int testIndex, Func<int, bool, UniTask<bool>> launch,
+        UniversalAdditionalCameraData cameraData, Camera faderCamera)
     {
-        this.loader = sceneLoader;
+        this.launch = launch;
         this.cameraData = cameraData;
-        this.gameSceneIndex = gameIndex;
-        this.testSceneIndex = testIndex;
+        gameSceneIndex = gameIndex;
+        testSceneIndex = testIndex;
         this.faderCamera = faderCamera;
-        this.isBusy = new(false);
     }
 
-    public UniTask LaunchGame() =>
-        LaunchScene(gameSceneIndex);
+    public UniTask<bool> LaunchGame() => LaunchScene(gameSceneIndex, false);
+    public UniTask<bool> LaunchTest() => LaunchScene(testSceneIndex, true);
 
-    public UniTask LaunchTest() =>
-        LaunchScene(testSceneIndex);
-
-    public async UniTask LaunchScene(int index)
+    private UniTask<bool> LaunchScene(int index, bool test)
     {
-        if (!CanLaunch) return;
-
-        isBusy.Value = true;
-        AddCameraToStack(faderCamera);
-
-        try
-        {
-            await loader.LoadScene(index);
-        }
-        catch (Exception ex)
-        {
-            Debug.LogError($"Ошибка загрузки сцены {index}: {ex.Message}");
-            isBusy.Value = false;
-        }
-        finally
-        {
-            isBusy.Value = false;
-        }
-    }
-
-    private void AddCameraToStack(Camera cam)
-    {
-        if (cam != null && cameraData != null)
-            cameraData.cameraStack.Add(cam);
+        if (!CanLaunch) return UniTask.FromResult(false);
+        if (faderCamera != null && cameraData != null && !cameraData.cameraStack.Contains(faderCamera))
+            cameraData.cameraStack.Add(faderCamera);
+        return launch(index, test);
     }
 }

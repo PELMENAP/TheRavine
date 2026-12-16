@@ -12,26 +12,36 @@ namespace TheRavine.Base
     public class Bootstrap : MonoBehaviour
     {
         [SerializeField] private UniversalAdditionalCameraData _cameraData;
-        private SceneLoader sceneLoader;
+        private LaunchAttempt launch;
         [SerializeField] private GameStateMachine gameStateMachine;
         [SerializeField] private bool isTest;
 
         [SerializeField] private Button toMenuPauseButton;
         private bool _transitStarted;
         private readonly UniTaskCompletionSource stopped = new();
-        private bool stopping, initializing;
+        private bool stopping, initializing, ready;
 
         private void Start()
         {
-            sceneLoader = new SceneLoader();
+            launch = LaunchGate.Owner;
             if (toMenuPauseButton != null) toMenuPauseButton.onClick.AddListener(SwitchToMainMenu);
-            if (LaunchGate.Current?.Cancelled == true) return;
+            if (launch?.Cancelled == true)
+            {
+                AbandonLaunch();
+                return;
+            }
             try
             {
                 if (isTest && !ServiceLocator.Services.TryGet(out RavineLogger _))
                     ServiceLocator.Register(new RavineLogger(null));
 
-                gameStateMachine.StartNetwork();
+                bool started = gameStateMachine.StartNetwork();
+                launch ??= LaunchGate.Owner;
+                if (!started)
+                {
+                    AbandonLaunch();
+                    return;
+                }
                 if (isTest)
                 {
                     InitializeAsync().Forget();
@@ -47,6 +57,7 @@ namespace TheRavine.Base
             }
             catch (Exception ex)
             {
+                launch ??= LaunchGate.Owner;
                 Debug.LogError($"Bootstrap network startup failed: {ex}");
                 AbandonLaunch();
             }
@@ -61,8 +72,14 @@ namespace TheRavine.Base
             {
                 AddFaderCameraToStack();
                 await gameStateMachine.InitializeAsync();
+                if (stopping || _transitStarted) return;
+                if (ServiceLocator.Services.TryGet(out EntitySystem entities)) entities.BeginGame();
+                if (WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet(out WorldRegistry registry) &&
+                    registry.HasLoadedWorld && ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave) && !autosave.IsEnabled)
+                    autosave.Start();
+                ready = true;
             }
-            catch (OperationCanceledException) when (stopping) { }
+            catch (OperationCanceledException) when (stopping || _transitStarted) { }
             catch (Exception ex)
             {
                 Debug.LogError($"Scene initialization failed: {ex}");
@@ -98,22 +115,37 @@ namespace TheRavine.Base
 
         public void SwitchToMainMenu()
         {
-            if (stopping || _transitStarted || sceneLoader == null) return;
+            if (stopping || _transitStarted) return;
+            if (!ready)
+            {
+                AbandonLaunch();
+                return;
+            }
 
             _transitStarted = true;
             if (toMenuPauseButton != null) toMenuPauseButton.interactable = false;
             SaveAndLeaveAsync().Forget();
         }
 
-        // The launch that loaded this scene was cancelled or its network did not start: nothing ran, so nothing is saved.
+        // A failed initialization or disconnected replica has no authoritative checkpoint to publish.
         public void AbandonLaunch()
         {
             if (stopping || _transitStarted) return;
             _transitStarted = true;
-            sceneLoader ??= new SceneLoader();
+            launch ??= LaunchGate.Owner;
+            LaunchGate.Cancel(launch);
+            if (gameStateMachine != null) gameStateMachine.CancelInitialization();
             if (toMenuPauseButton != null) toMenuPauseButton.interactable = false;
             AddFaderCameraToStack();
-            sceneLoader.LoadScene(0, ShutdownAsync).Forget();
+            ReturnToMenuAsync().Forget();
+        }
+
+        private async UniTask ReturnToMenuAsync()
+        {
+            // A cancellation can arrive in Start, before the loader has finished activating this scene.
+            await SceneLoader.WhenIdle;
+            if (stopping || !ReferenceEquals(LaunchGate.Owner, launch)) return;
+            await SceneLoader.LoadScene(0, ShutdownAsync);
         }
 
         private async UniTask SaveAndLeaveAsync()
@@ -137,7 +169,7 @@ namespace TheRavine.Base
             }
             if (stopping) return;
             AddFaderCameraToStack();
-            await sceneLoader.LoadScene(0, ShutdownAsync);
+            await ReturnToMenuAsync();
         }
 
         private async UniTask ShutdownAsync()
@@ -148,6 +180,8 @@ namespace TheRavine.Base
                 return;
             }
             stopping = true;
+            LaunchGate.Cancel(launch);
+            if (gameStateMachine != null) gameStateMachine.CancelInitialization();
             try
             {
                 await ReleaseServicesAsync();
@@ -182,8 +216,13 @@ namespace TheRavine.Base
                 var network = NetworkManager.Singleton;
                 if (network != null)
                 {
-                    network.Shutdown();
-                    await UniTask.WaitUntil(() => network == null || !network.ShutdownInProgress);
+                    if (network.IsListening && !network.ShutdownInProgress) network.Shutdown();
+                    if (network.ShutdownInProgress) await UniTask.WaitUntil(() => network == null || !network.ShutdownInProgress);
+                    if (network != null)
+                    {
+                        network.ConnectionApprovalCallback = null;
+                        network.NetworkConfig.ConnectionData = Array.Empty<byte>();
+                    }
                 }
             }
             catch (Exception ex) { Debug.LogError($"Network shutdown failed: {ex}"); }
@@ -215,10 +254,15 @@ namespace TheRavine.Base
             }
         }
 
+        private async UniTask ReleaseSceneAsync()
+        {
+            await ShutdownAsync();
+            LaunchGate.ReleaseScene(launch);
+        }
+
         private void OnDisable()
         {
-            ShutdownAsync().Forget();
-            LaunchGate.Reset();
+            ReleaseSceneAsync().Forget();
             if (toMenuPauseButton != null) toMenuPauseButton.onClick.RemoveListener(SwitchToMainMenu);
         }
     }

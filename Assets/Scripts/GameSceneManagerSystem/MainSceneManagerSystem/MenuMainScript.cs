@@ -93,7 +93,7 @@ namespace TheRavine.Base
                 }
                 token.ThrowIfCancellationRequested();
                 // The menu is destroyed by the successful scene switch. Its token only covers world selection.
-                var connection = new NetworkConnectionManager(new SceneLoader(), sceneIndex);
+                var connection = new NetworkConnectionManager(sceneIndex);
                 if (!await connection.StartServerAsync()) ReportServerFailure($"Failed to start server for '{world}'.");
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -111,7 +111,7 @@ namespace TheRavine.Base
             sceneLaunch = new SceneLaunchService(
                 gameSceneIndex,
                 testSceneIndex,
-                new SceneLoader(),
+                NetworkConnectionManager.LaunchLocalAsync,
                 cameraData,
                 FaderOnTransit.Instance.GetFaderCamera()
             );
@@ -187,7 +187,7 @@ namespace TheRavine.Base
 
         private void AddCameraToStack(Camera cam)
         {
-            if (cam != null && cameraData != null)
+            if (cam != null && cameraData != null && !cameraData.cameraStack.Contains(cam))
                 cameraData.cameraStack.Add(cam);
         }
 

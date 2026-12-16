@@ -295,6 +295,12 @@ namespace TheRavine.EntityControl
             DelayedInit(worldRegistry).Forget();
         }
 
+        internal void BindCamera(Camera camera)
+        {
+            playerCamera = camera;
+            if (currentController is PCController) ApplyControlType(controlType);
+        }
+
         private void ApplyControlType(ControlType type)
         {
             controlType = type;
@@ -327,6 +333,7 @@ namespace TheRavine.EntityControl
 
         private async UniTaskVoid DelayedInit(WorldRegistry worldRegistry)
         {
+            var spawningPlayer = playerEntity;
             playerRigidbody.useGravity = false;
             terrainResolver.SetActive(false);
 
@@ -352,7 +359,7 @@ namespace TheRavine.EntityControl
             }
 
             if (await UniTask.Delay(5000, cancellationToken: destroyCancellationToken).SuppressCancellationThrow()) return;
-            if (!IsSpawned || playerEntity.IsDisposed) return;
+            if (!IsSpawned || !ReferenceEquals(playerEntity, spawningPlayer) || spawningPlayer.IsDisposed) return;
             playerRigidbody.useGravity = true;
             terrainResolver.SetActive(true);
         }
@@ -405,7 +412,7 @@ namespace TheRavine.EntityControl
 
             CancelInput();
             currentController?.DisableView();
-            if (IsSpawned && !NetworkManager.ShutdownInProgress) StopMoveServerRpc();
+            if (IsSpawned && NetworkManager != null && NetworkManager.IsListening && !NetworkManager.ShutdownInProgress) StopMoveServerRpc();
         }
 
         private void CancelInput()

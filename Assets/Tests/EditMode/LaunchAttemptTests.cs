@@ -231,6 +231,55 @@ public class LaunchAttemptTests
         Assert.AreEqual(expected == DedicatedLaunchRequest.Invalid, error != null);
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void CancellationCompletesTheWaitingLauncherAndNeverStartsTransport(bool activated)
+    {
+        var client = Begin(LaunchKind.Client);
+        var pending = client.Started;
+        Assert.AreEqual(Cysharp.Threading.Tasks.UniTaskStatus.Pending, pending.Status);
+        Assert.IsTrue(LaunchGate.Cancel(client));
+        Assert.IsFalse(pending.GetAwaiter().GetResult());
+        Assert.IsFalse(client.TryStart());
+        Assert.IsTrue(LaunchGate.End(client, activated));
+        Assert.AreEqual(activated, WorldAuthority.IsRemoteClient);
+        if (activated)
+        {
+            Assert.IsFalse(LaunchGate.TryBegin(LaunchKind.Host, Start, out _));
+            Assert.IsTrue(LaunchGate.ReleaseScene(client));
+        }
+
+        var offline = Begin(LaunchKind.Host);
+        Assert.IsFalse(LaunchGate.ReleaseScene(client));
+        Assert.IsTrue(offline.TryStart());
+        Assert.IsTrue(offline.Started.GetAwaiter().GetResult());
+        Assert.AreEqual(1, _starts);
+        Assert.IsTrue(WorldAuthority.IsAuthority);
+    }
+
+    [Test]
+    public void FailedTransportKeepsReplicaUntilMenuTeardownThenAllowsExplicitTest()
+    {
+        Assert.IsTrue(LaunchGate.TryBegin(LaunchKind.Client, () => false, out var failed));
+        Assert.IsTrue(failed.TryStart());
+        Assert.IsFalse(failed.Started.GetAwaiter().GetResult());
+        Assert.IsTrue(LaunchGate.End(failed, true));
+        Assert.IsTrue(LaunchGate.Cancel(failed));
+        Assert.AreEqual(LaunchStep.Nothing, LaunchGate.Resolve(true, false));
+        Assert.IsTrue(WorldAuthority.IsRemoteClient);
+        Assert.IsTrue(LaunchGate.ReleaseScene(failed));
+        Assert.IsFalse(LaunchGate.Busy);
+        var test = Begin(LaunchKind.Test);
+        Assert.IsTrue(test.TryStart());
+        Assert.IsFalse(test.TryStart());
+        Assert.IsTrue(LaunchGate.End(test, true));
+        Assert.IsFalse(LaunchGate.Cancel(failed));
+        Assert.IsFalse(LaunchGate.ReleaseScene(failed));
+        Assert.AreSame(test, LaunchGate.Owner);
+        Assert.IsTrue(WorldAuthority.IsAuthority);
+        Assert.AreEqual(1, _starts);
+    }
+
     [Test]
     public void ANullDeviceNeverAllowsGpuWork()
     {

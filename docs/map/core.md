@@ -11,7 +11,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 |---|---|---|
 | `GameInitializer` | `Assets/Scripts/Terminal/GameInitializer.cs` | DontDestroyOnLoad; creates the global services in `Awake`, before the game scene loads |
 | `Bootstrap` | `Assets/Scripts/GameSceneManagerSystem/StateMachine/Bootstrap.cs` | Game scene start; return to the main menu (`SwitchToMainMenu`) |
-| `GameStateMachine` | `Assets/Scripts/GameSceneManagerSystem/StateMachine/GameStateMachine.cs` | Serialized service lists and gameplay UI |
+| `GameStateMachine` | `Assets/Scripts/GameSceneManagerSystem/StateMachine/GameStateMachine.cs` | Ordered services, admission limits and gameplay UI |
 | `SceneSession` | `Assets/Scripts/Core/SceneSession.cs` | Owns startup, cancellation and ordered cleanup of `ISetAble` services |
 | `ServiceLocator` | `Assets/Scripts/Core/ServiceLocator/ServiceLocator.cs` | `Services` (by type) and `Players` (`PlayerContainer`) |
 | `SimulationClock` | `Assets/Scripts/Core/SimulationClock.cs` | The only source of simulation time |
@@ -29,8 +29,8 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 1. `GameInitializer.Awake` registers storage and `RavineLogger`, `ActionMapController`, `GlobalSettingsController`, `WorldRegistry`, `AutosaveCoordinator`, `WorldSettingsController`.
 2. Main menu: `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs`; world list UI in `Assets/Scripts/UI/Settings/`.
-3. `SceneLaunchService` (`Assets/Scripts/Core/SceneLaunchService.cs`) switches to the game scene; `SceneLoader` is in `Assets/Scripts/Core/SceneTransition.cs`.
-4. `Bootstrap` waits for the local player (first player on a dedicated server). Test scenes use their own lists immediately.
+3. `SceneLaunchService` delegates local and test requests to `NetworkConnectionManager`. All launches and returns share one `SceneLoader` in `Assets/Scripts/Core/SceneTransition.cs`.
+4. `Bootstrap` starts the selected transport and waits for the local player or first dedicated server player. Tests start their lists immediately.
 5. The three arrays on `GameStateMachine` run in serialized order. Main: `ObjectSystem`, `MapGenerator`, `EntitySystem` → `DayCycle`, `UIInventory` → `PauseUI`.
 6. `AmbientSystem` starts with its GameObject. `EntityManager` owns the simulation warmup and the ambient probe. Mob services run where included in a scene list.
 7. Bootstrap.SwitchToMainMenu saves the world before starting the fade. A failed checkpoint leaves the scene running.
@@ -140,7 +140,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - Simulation code reads time from `SimulationClock`, never from Unity time.
 - Simulation code never reads `SkyCover`; it is written and read by visuals only.
 - Nothing registers a service by writing into the container directly. `SettingsLedger` shares one initial read and applies pending edits once across controllers.
-- `OnDisable` of `Bootstrap` releases services without creating replacements. A repeated release has no effect.
+- `Bootstrap.OnDisable` joins shutdown before releasing its launch. Application services survive. Gameplay input and world autosave start after setup.
 - `BreakUp` never frees memory that an `Update` of a still-loaded scene object can reach; it stops work and unsubscribes.
 - Shutdown cancels and joins setup before synchronous `BreakUp` in registration order, including a partially started service. A failure is logged and cleanup continues.
 - `SceneLoader.LoadScene` loads the scene even if the fade does not report completion or `beforeLoad` throws; it returns false when a `cancelled` check withdrew it.

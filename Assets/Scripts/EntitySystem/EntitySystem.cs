@@ -25,6 +25,16 @@ namespace TheRavine.EntityControl
             return curMob;
         }
         private List<AEntity> global;
+        internal bool GameplayReady { get; private set; }
+
+        public void BeginGame()
+        {
+            if (GameplayReady) return;
+            GameplayReady = true;
+            for (int i = 0; i < global.Count; i++)
+                if (global[i] is PlayerEntity player) player.SetControlMode(PlayerControlMode.Active);
+        }
+
         public void AddToGlobal(AEntity entity)
         {
             if (!global.Contains(entity)) global.Add(entity);
@@ -147,7 +157,7 @@ namespace TheRavine.EntityControl
 
         private void FixedUpdate()
         {
-            if(global == null) return;
+            if (!GameplayReady || global == null) return;
             for (int i = 0; i < global.Count; i++)
                 if (!global[i].IsDisposed) global[i].UpdateEntityCycle();
         }
@@ -164,6 +174,7 @@ namespace TheRavine.EntityControl
 
         public void BreakUp()
         {
+            GameplayReady = false;
             ServiceLocator.Players.PlayerUnregistered -= OnPlayerUnregistered;
             try
             {

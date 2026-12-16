@@ -3,7 +3,6 @@ using UnityEngine.UI;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using System;
-using System.Collections.Generic;
 
 using TMPro;
 using Cysharp.Threading.Tasks;
@@ -23,16 +22,12 @@ public class NetworkUIController : MonoBehaviour
     [Header("Settings")]
     [SerializeField] private int targetSceneIndex;
     [SerializeField] private UnityTransport transport;
-    [SerializeField, Min(1)] private int profileAdmissionCapacity = 128;
-    [SerializeField, Min(1f)] private float profileAdmissionTimeout = 15f;
-    [SerializeField, Min(0.1f)] private float profileAdmissionRate = 20f, profileAdmissionBurst = 40f;
 
-    private INetworkConnectionManager connectionManager;
-    private INetworkTransportConfig transportConfig;
-    private SceneLoader sceneLoader;
+    private NetworkConnectionManager connectionManager;
+    private NetworkTransportConfig transportConfig;
     private bool cancelRequested;
 
-    private readonly List<Action> eventUnsubscribers = new();
+    private NetworkManager network;
 
     private void Awake()
     {
@@ -54,8 +49,7 @@ public class NetworkUIController : MonoBehaviour
     private void InitializeDependencies()
     {
         transportConfig = new NetworkTransportConfig(transport);
-        sceneLoader = new SceneLoader();
-        connectionManager = new NetworkConnectionManager(sceneLoader, targetSceneIndex, profileAdmissionCapacity, profileAdmissionTimeout, profileAdmissionRate, profileAdmissionBurst);
+        connectionManager = new NetworkConnectionManager(targetSceneIndex);
     }
 
     private void SetupUI()
@@ -79,16 +73,11 @@ public class NetworkUIController : MonoBehaviour
 
     private void SubscribeToNetworkEvents()
     {
-        if (NetworkManager.Singleton != null)
-        {
-            NetworkManager.Singleton.OnServerStarted += OnServerStarted;
-            NetworkManager.Singleton.OnClientConnectedCallback += OnClientConnected;
-            NetworkManager.Singleton.OnClientDisconnectCallback += OnClientDisconnected;
-
-            eventUnsubscribers.Add(() => NetworkManager.Singleton.OnServerStarted -= OnServerStarted);
-            eventUnsubscribers.Add(() => NetworkManager.Singleton.OnClientConnectedCallback -= OnClientConnected);
-            eventUnsubscribers.Add(() => NetworkManager.Singleton.OnClientDisconnectCallback -= OnClientDisconnected);
-        }
+        network = NetworkManager.Singleton;
+        if (network == null) return;
+        network.OnServerStarted += OnServerStarted;
+        network.OnClientConnectedCallback += OnClientConnected;
+        network.OnClientDisconnectCallback += OnClientDisconnected;
     }
 
     private async UniTask StartNetworkModeAsync(Func<UniTask<bool>> startAction)
@@ -167,7 +156,7 @@ public class NetworkUIController : MonoBehaviour
     private void OnClientDisconnected(ulong clientId)
     {
         Debug.Log($"Client {clientId} disconnected");
-        if (clientId == NetworkManager.Singleton.LocalClientId)
+        if (network != null && clientId == network.LocalClientId)
         {
             SetButtonsInteractable(true);
         }
@@ -183,18 +172,9 @@ public class NetworkUIController : MonoBehaviour
 
     private void OnDestroy()
     {
-        foreach (var unsubscriber in eventUnsubscribers)
-        {
-            try
-            {
-                unsubscriber?.Invoke();
-            }
-            catch (Exception ex)
-            {
-                Debug.LogError($"Error unsubscribing from event: {ex.Message}");
-            }
-        }
-        
-        eventUnsubscribers.Clear();
+        if (network == null) return;
+        network.OnServerStarted -= OnServerStarted;
+        network.OnClientConnectedCallback -= OnClientConnected;
+        network.OnClientDisconnectCallback -= OnClientDisconnected;
     }
 }

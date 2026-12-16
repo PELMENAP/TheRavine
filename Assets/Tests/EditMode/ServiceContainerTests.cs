@@ -148,6 +148,21 @@ public class ServiceContainerTests
     }
 
     [Test]
+    public void SessionAliasDoesNotDisposeItsApplicationOwner()
+    {
+        var container = new ServiceContainer();
+        var owner = new Probe();
+        Assert.IsTrue(container.Register(owner, application: true));
+        Assert.IsTrue(container.Register<IDisposable>(owner));
+        container.ClearSession();
+        Assert.IsFalse(container.TryGet<IDisposable>(out _));
+        Assert.AreSame(owner, container.Get<Probe>());
+        Assert.AreEqual(0, owner.DisposeCount);
+        container.Clear();
+        Assert.AreEqual(1, owner.DisposeCount);
+    }
+
+    [Test]
     public void SessionCleanupUnbindsPlayersAndReusesClientIds()
     {
         var players = new PlayerContainer();

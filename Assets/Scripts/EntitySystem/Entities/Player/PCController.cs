@@ -24,6 +24,7 @@ public class PCController : IController
 
     public Vector2 GetAim()
     {
+        if (cam == null || mouse == null) return Vector2.zero;
         Vector3 playerPos = playerTransform.position;
         float planeY = playerPos.y + aimPlaneHeight;
         

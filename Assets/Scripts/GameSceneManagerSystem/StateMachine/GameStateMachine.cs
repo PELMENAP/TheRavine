@@ -16,7 +16,7 @@ namespace TheRavine.Base
 
         private readonly SceneSession session = new();
 
-        public void StartNetwork() =>
+        public bool StartNetwork() =>
             NetworkConnectionManager.StartGameNetwork(profileAdmissionCapacity, profileAdmissionTimeout, profileAdmissionRate, profileAdmissionBurst);
 
         public async UniTask InitializeAsync()
@@ -44,6 +44,8 @@ namespace TheRavine.Base
             if (inventoryCanvas != null) inventoryCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
             FaderOnTransit.Instance.FadeOut(null);
         }
+
+        public void CancelInitialization() => session.Cancel();
 
         public UniTask ShutdownAsync() => session.ShutdownAsync();
     }

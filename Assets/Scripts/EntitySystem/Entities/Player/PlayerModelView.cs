@@ -30,7 +30,7 @@ namespace TheRavine.EntityControl
                 player.Init();
                 if (!ServiceLocator.Players.RegisterPlayer(player))
                     throw new InvalidOperationException("Duplicate player registration");
-                if (IsClient && IsOwner) RequestCameraServerRpc();
+                if (IsClient && IsOwner && GraphicsDeviceAvailability.HasDevice) RequestCameraServerRpc();
                 var entities = await ServiceLocator.WaitUntilServiceReady<EntitySystem>(token);
                 if (token.IsCancellationRequested || !IsSpawned || player.IsDisposed) return;
                 if (IsOwner || IsServer) entities.AddToGlobal(player);
@@ -67,6 +67,7 @@ namespace TheRavine.EntityControl
                 cameraComponent = new CameraComponent();
                 cameraComponent.SetUp(PlayerEntity, camera, cameraObject.transform);
                 PlayerEntity.AddComponentToEntity(cameraComponent);
+                GetComponent<PlayerController>().BindCamera(camera);
             }
             DisableOtherCameras(clientId, camera);
         }

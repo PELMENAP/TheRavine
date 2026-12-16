@@ -1,9 +1,10 @@
 using System;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace TheRavine.Base
 {
-    public enum LaunchKind { Host, Server, Client }
+    public enum LaunchKind { Host, Server, Client, Test }
 
     // What the game scene does with the network when it asks for it: run the menu's request, leave the network alone, or fall back
     // to a local host for a launch that did not come from the network menu (single player).
@@ -15,6 +16,8 @@ namespace TheRavine.Base
     public sealed class LaunchAttempt
     {
         private readonly Func<bool> _start;
+        private readonly UniTaskCompletionSource<bool> completion = new();
+        public UniTask<bool> Started => completion.Task;
 
         public LaunchAttempt(LaunchKind kind, Func<bool> start)
         {
@@ -27,7 +30,11 @@ namespace TheRavine.Base
         public bool? Result { get; private set; }
         public Exception Failure { get; private set; }
 
-        public void Cancel() => Cancelled = true;
+        public void Cancel()
+        {
+            Cancelled = true;
+            completion.TrySetResult(false);
+        }
 
         // Runs the start at most once; a cancelled or finished attempt starts nothing.
         public bool TryStart()
@@ -40,6 +47,7 @@ namespace TheRavine.Base
                 Result = false;
                 Failure = ex;
             }
+            completion.TrySetResult(!Cancelled && Result == true);
             return true;
         }
     }
@@ -52,7 +60,8 @@ namespace TheRavine.Base
         private static LaunchAttempt _sceneAttempt;
 
         public static LaunchAttempt Current => _current;
-        public static bool Busy => _current != null || _sceneAttempt != null;
+        public static LaunchAttempt Owner => _current ?? _sceneAttempt;
+        public static bool Busy => Owner != null;
 
         // Replica status is decided with the attempt: only a client request makes the session a replica.
         public static bool TryBegin(LaunchKind kind, Func<bool> start, out LaunchAttempt attempt)
@@ -70,7 +79,7 @@ namespace TheRavine.Base
 
         public static bool Cancel(LaunchAttempt attempt)
         {
-            if (attempt == null || !ReferenceEquals(_current ?? _sceneAttempt, attempt)) return false;
+            if (attempt == null || !ReferenceEquals(Owner, attempt)) return false;
             attempt.Cancel();
             return true;
         }
@@ -92,14 +101,24 @@ namespace TheRavine.Base
             return true;
         }
 
+        public static bool ReleaseScene(LaunchAttempt attempt)
+        {
+            if (attempt == null || !ReferenceEquals(Owner, attempt)) return false;
+            _current = null;
+            _sceneAttempt = null;
+            WorldAuthority.SetReplicaSession(false);
+            attempt.Cancel();
+            return true;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Reset()
         {
-            _current?.Cancel();
+            var owner = Owner;
             _current = null;
-            _sceneAttempt?.Cancel();
             _sceneAttempt = null;
             WorldAuthority.SetReplicaSession(false);
+            owner?.Cancel();
         }
     }
 }

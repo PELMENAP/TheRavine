@@ -9,11 +9,11 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 22 | 1695 |
+| `Assets/Scripts/Core` | 22 | 1708 |
 | `Assets/Scripts/Core/Lighting` | 4 | 479 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
-| `Assets/Scripts/Core/ServiceLocator` | 3 | 336 |
-| `Assets/Scripts/Core/Settings` | 8 | 1327 |
+| `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
+| `Assets/Scripts/Core/Settings` | 8 | 1330 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 146 |
 | `Assets/Scripts/Core/Settings/WorldData` | 14 | 1564 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 142 |
@@ -21,7 +21,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Utilities` | 9 | 852 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 28 | 4262 |
-| `Assets/Scripts/EntitySystem` | 8 | 1041 |
+| `Assets/Scripts/EntitySystem` | 8 | 1052 |
 | `Assets/Scripts/EntitySystem/AI` | 12 | 2819 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
@@ -51,7 +51,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 115 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 457 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 22 | 3425 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 22 | 3434 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 18 | 1759 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 163 |
@@ -59,10 +59,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3208 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2553 |
-| `Assets/Scripts/GameSceneManagerSystem` | 9 | 1513 |
+| `Assets/Scripts/GameSceneManagerSystem` | 9 | 1471 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 319 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 364 |
-| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 275 |
+| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 321 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 64 |
 | `Assets/Scripts/Model/BehavioursMap` | 4 | 126 |
 | `Assets/Scripts/Model/BehavioursMap/Aim` | 2 | 35 |
@@ -115,9 +115,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Hints` | 4 | 641 |
 | `Assets/Scripts/UI/Inventory` | 17 | 2052 |
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
-| `Assets/Scripts/UI/Settings` | 5 | 1080 |
+| `Assets/Scripts/UI/Settings` | 5 | 1069 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 156 | 31463 |
+| `Assets/Tests/EditMode` | 156 | 31557 |
 
 ## Assemblies
 
@@ -341,8 +341,6 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Impression | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 42 |
 | IndexAccessNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 132 |
 | IndexAssignNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 138 |
-| INetworkConnectionManager | interface | `Assets/Scripts/GameSceneManagerSystem/NetworkConnectionManager.cs` | 9 |
-| INetworkTransportConfig | interface | `Assets/Scripts/GameSceneManagerSystem/NetworkTransportConfig.cs` | 5 |
 | INeuralModelFactory | interface | `Assets/Scripts/EntitySystem/AI/NeuralModelStorage.cs` | 13 |
 | InputCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 66 |
 | InstanceType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 143 |
@@ -371,9 +369,9 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | KnowledgeLevel | enum | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 5 |
 | LandformParams | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/LandformBlend.cs` | 6 |
 | LandformSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 148 |
-| LaunchGate | class | `Assets/Scripts/Core/LaunchAttempt.cs` | 49 |
-| LaunchKind | enum | `Assets/Scripts/Core/LaunchAttempt.cs` | 6 |
-| LaunchStep | enum | `Assets/Scripts/Core/LaunchAttempt.cs` | 10 |
+| LaunchGate | class | `Assets/Scripts/Core/LaunchAttempt.cs` | 57 |
+| LaunchKind | enum | `Assets/Scripts/Core/LaunchAttempt.cs` | 7 |
+| LaunchStep | enum | `Assets/Scripts/Core/LaunchAttempt.cs` | 11 |
 | LedgerStock | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBlueprint.cs` | 28 |
 | LegParams | struct | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/LegStore.cs` | 9 |
 | LegState | enum | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/LegStore.cs` | 7 |
@@ -399,7 +397,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | MenuSectionData | struct | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs` | 18 |
 | MimicWork | struct | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/MimicLegJob.cs` | 6 |
 | MobNAL | class | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 275 |
-| MobPrefabTests | class | `Assets/Tests/EditMode/ServiceContainerTests.cs` | 185 |
+| MobPrefabTests | class | `Assets/Tests/EditMode/ServiceContainerTests.cs` | 200 |
 | MobSpawnData | struct | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 268 |
 | MotionApplyJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 311 |
 | MotionJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 151 |

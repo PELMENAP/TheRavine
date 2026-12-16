@@ -58,6 +58,13 @@ namespace TheRavine.Base
             }
         }
 
+        public void Cancel()
+        {
+            if (lifetime.IsCancellationRequested) return;
+            try { lifetime.Cancel(); }
+            catch (Exception ex) { Debug.LogException(ex); }
+        }
+
         public async UniTask ShutdownAsync()
         {
             if (stopping)
@@ -68,8 +75,7 @@ namespace TheRavine.Base
             stopping = true;
             try
             {
-                try { lifetime.Cancel(); }
-                catch (Exception ex) { Debug.LogException(ex); }
+                Cancel();
                 if (initializing) await initialized.Task;
                 foreach (var service in started)
                 {

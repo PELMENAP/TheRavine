@@ -33,7 +33,8 @@ namespace TheRavine.Base
         private PlayerProfileSessions profileSessions;
         private bool hasUnsavedChanges;
         private long revision;
-        internal object WorldSession => currentState;
+        public object WorldSession { get; private set; }
+        public bool OwnsSession(object session) => !disposed && HasLoadedWorld && ReferenceEquals(session, WorldSession);
 
         public ObservableList<string> AvailableWorlds { get; }
         public ReadOnlyReactiveProperty<string> CurrentWorldId { get; }
@@ -171,6 +172,7 @@ namespace TheRavine.Base
                 populationProvider = null;
                 bool sameWorld = currentState != null && currentWorldId.Value == worldId;
                 currentState = state;
+                WorldSession = new object();
                 currentConfig = config;
                 if (!sameWorld)
                 {
@@ -244,6 +246,7 @@ namespace TheRavine.Base
             populationProvider = null;
             LoadedPopulation = null;
             currentState = null;
+            WorldSession = null;
             currentConfig = null;
             profileStore = null;
             profileSessions = null;
