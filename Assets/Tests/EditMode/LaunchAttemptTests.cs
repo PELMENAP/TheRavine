@@ -258,6 +258,21 @@ public class LaunchAttemptTests
     }
 
     [Test]
+    public void MissingGameSceneLeavesTheMenuAndLaunchSlotAvailable()
+    {
+        var manager = Type.GetType("NetworkConnectionManager, Assembly-CSharp", true);
+        var launch = manager.GetMethod("LaunchLocalAsync");
+        Assert.IsNotNull(launch);
+        var result = (Cysharp.Threading.Tasks.UniTask<bool>)launch.Invoke(null, new object[] { int.MaxValue, false });
+        Assert.IsFalse(result.GetAwaiter().GetResult());
+        Assert.IsFalse(SceneLoader.IsLoading);
+        Assert.IsFalse(LaunchGate.Busy);
+        Assert.IsTrue(WorldAuthority.IsAuthority);
+        Assert.IsTrue(Begin(LaunchKind.Host).TryStart());
+        Assert.AreEqual(1, _starts);
+    }
+
+    [Test]
     public void FailedTransportKeepsReplicaUntilMenuTeardownThenAllowsExplicitTest()
     {
         Assert.IsTrue(LaunchGate.TryBegin(LaunchKind.Client, () => false, out var failed));
