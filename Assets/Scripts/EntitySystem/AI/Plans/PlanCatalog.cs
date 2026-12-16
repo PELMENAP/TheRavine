@@ -245,7 +245,7 @@ public static class PlanCatalog
                     : 0;
 
             case PlanKind.Rest:
-                if (Has(h, PlanHint.RestBlocked) && (Has(h, PlanHint.FoodVisible) || Has(h, PlanHint.NestHasFood))) return 0;
+                if (Has(h, PlanHint.RestBlocked)) return 0;
                 return Bit(EntityAction.Rest) | (Has(h, PlanHint.AtNest) || !Has(h, PlanHint.HasHome) ? 0 : Bit(EntityAction.MoveTo));
 
             case PlanKind.Flee:

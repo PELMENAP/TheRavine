@@ -704,8 +704,22 @@ def self_check_recovery():
     assert line[1:5] == ["20", "0.50", "0.10", "0.35"], line
     assert line[5:9] == ["0.14", "0.29", "0.29", "0.29"], line
     assert line[9] == "0.50" and line[10] == "0.20", line
+    repro = {"control": []}
+    for births, clonal, no_consent, reserve, started in [(1, 2, 4, 1, 10), (3, 0, 5, 0, 10)]:
+        repro["control"].append([dict(zip(REPRODUCTION_COLUMNS + ["colony_id", "is_wild"],
+            [str(started), str(births), str(clonal), str(no_consent), str(reserve), "20", "8", "6", str(len(repro["control"])), "0"]))])
+    repro["control"] = [r for rows in repro["control"] for r in rows]
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        print_reproduction(REPRODUCTION_COLUMNS, repro)
+    repro_text = out.getvalue()
+    assert "attempts            10 [10..10]" in repro_text, repro_text
+    assert "sexual birth        0.20 [0.10..0.30]" in repro_text, repro_text
+    assert "no consent          0.45 [0.40..0.50]" in repro_text, repro_text
+    assert "rest failure rate   0.40 [0.40..0.40]" in repro_text and "rest blocked share  0.75 [0.75..0.75]" in repro_text, repro_text
     print(text)
     print(plan_text)
+    print(repro_text)
     print("self-check passed")
 
 
@@ -762,6 +776,58 @@ def print_plan_termination(columns, arm_rows):
             print(f"  {kind:<10}{ended:>8.0f}{fmt(share(completed, ended), 2):>7}{fmt(share(failed, ended), 2):>7}{fmt(share(interrupted, ended), 2):>7}  "
                   + "".join(f"{fmt(share(c, interrupted), 2):>8}" for c in causes)
                   + f"{fmt(share(actual, planned), 2):>10}{fmt(share(idle, actual), 2):>12}")
+
+
+
+REPRODUCTION_COLUMNS = ["reproduce_started", "birth_sexual", "birth_clonal", "birth_fail_no_consent", "birth_fail_parent_reserve",
+                        "rest_started", "rest_failed", "rest_fail_blocked"]
+
+
+def reproduction_replicates(arm_rows_of_arm):
+    colonies = {}
+    for r in arm_rows_of_arm:
+        if r.get("is_wild", "0") == "1":
+            continue
+        colonies.setdefault(r["colony_id"], []).append(r)
+    result = []
+    for cid in sorted(colonies):
+        rows = colonies[cid]
+        total = {c: column_sum(rows, c) for c in REPRODUCTION_COLUMNS}
+        attempts = total["reproduce_started"]
+        item = {"attempts": attempts}
+        if attempts > 0:
+            item["sexual"] = total["birth_sexual"] / attempts
+            item["clonal"] = total["birth_clonal"] / attempts
+            item["no_consent"] = total["birth_fail_no_consent"] / attempts
+            item["parent_reserve"] = total["birth_fail_parent_reserve"] / attempts
+            item["other"] = max(0.0, 1.0 - item["sexual"] - item["clonal"] - item["no_consent"] - item["parent_reserve"])
+        if total["rest_started"] > 0:
+            item["rest_fail_rate"] = total["rest_failed"] / total["rest_started"]
+        if total["rest_failed"] > 0:
+            item["rest_blocked_share"] = total["rest_fail_blocked"] / total["rest_failed"]
+        result.append(item)
+    return result
+
+
+def print_reproduction(columns, arm_rows):
+    print()
+    print("== Reproduction (per arm; replicates = civil colonies, sums over the run; median [min..max]) ==")
+    missing = [c for c in REPRODUCTION_COLUMNS if c not in columns]
+    if missing:
+        print(f"(missing columns: {', '.join(missing)})")
+        return
+    print("shares are of reproduce_started: sexual / clonal = births with / without a mate, no consent and parent reserve = refused attempts, other = the rest"
+          " (running at the end, birth_fail_capacity and the other refusals); rest failure rate = rest_failed / rest_started; blocked share = rest_fail_blocked / rest_failed")
+    keys = [("attempts", "attempts", 0), ("sexual", "sexual birth", 2), ("clonal", "clonal birth", 2), ("no_consent", "no consent", 2),
+            ("parent_reserve", "parent reserve", 2), ("other", "other", 2), ("rest_fail_rate", "rest failure rate", 2),
+            ("rest_blocked_share", "rest blocked share", 2)]
+    for arm in sorted(arm_rows, key=arm_sort_key):
+        reps = reproduction_replicates(arm_rows[arm])
+        if not reps:
+            continue
+        print(f"arm {arm}: replicates={len(reps)}")
+        for key, label, digits in keys:
+            print(f"    {label:<20}{range_text([x.get(key) for x in reps], digits)}")
 
 
 
@@ -1323,6 +1389,7 @@ def main():
     print_behaviour(arm_rows, started, [r for r in rows if r["scope"] == "world"])
     print_world(columns, rows)
     print_plan_termination(columns, arm_rows)
+    print_reproduction(columns, arm_rows)
     print_predator_prey(columns, rows, args.max_lag)
     print_virus(columns, rows, args.max_lag)
     print_recovery(columns, rows, arm_rows, args.band, args.pre_window, args.hold)

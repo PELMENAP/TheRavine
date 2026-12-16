@@ -120,4 +120,7 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 - Revision 14 (stage 1): `PerceptionCounters` (sensor call counters, reset by `SimulationLog` per sample), `PerfRecorders` (`ProfilerRecorder` per marker, only with `perfColumnsEnabled`).
   `NestState.ExploredShare` feeds `coverage`; `ColonyStats.RecordPlan` and `FoodEatenEnergy` feed the plan termination and `food_eaten_energy` columns;
   `SharedHierarchicalBrain.ExplorationDecayNow` feeds `exploration_scale`. Tests: `PlanTerminationTests`. Analysis: `--perturb-at`, `--self-check` of `tools/simlog_analyze.py`.
+- Reproduction variants: menu `Tools/Ravine/Rules/Create Reproduction Variants` (`Assets/Scripts/Editor/ReproductionRulesMenu.cs`) writes `SimulationRules.ConsentLow` (`mateConsentMinEnergy` 0.3)
+  and `SimulationRules.ConsentOff` (`mateConsentEnabled` false) next to the main asset, via `SerializedObject`.
+  Columns `birth_sexual`, `birth_clonal`, `rest_fail_blocked`; recipe: `docs/simulation_log.md`.
 - Log columns: `docs/simulation_log.md`.

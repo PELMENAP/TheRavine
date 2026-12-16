@@ -20,17 +20,17 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Utilities` | 9 | 852 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 28 | 4262 |
+| `Assets/Scripts/Editor` | 29 | 4321 |
 | `Assets/Scripts/EntitySystem` | 8 | 1052 |
 | `Assets/Scripts/EntitySystem/AI` | 12 | 2819 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1296 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 14 | 4554 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1306 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 14 | 4567 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 3 | 966 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 26 | 3770 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1612 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1618 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 716 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 1 | 230 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 441 |
@@ -40,7 +40,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Nest` | 3 | 507 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 11 | 2758 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 600 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 14 | 2113 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 14 | 2139 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4373 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3824 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 20 | 2212 |
@@ -117,7 +117,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1069 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 156 | 31557 |
+| `Assets/Tests/EditMode` | 157 | 31735 |
 
 ## Assemblies
 

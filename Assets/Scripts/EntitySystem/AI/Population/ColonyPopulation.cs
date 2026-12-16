@@ -244,6 +244,7 @@ public sealed partial class ColonyPopulation
 
         if (SpawnEntity(pos, colony, childCtx, parent, mate, birthVitals, null, plan.ChildLoci) != null)
         {
+            colony.Stats.RecordBirthKind(mate != null);
             outcome = BirthOutcome.Born;
             return true;
         }

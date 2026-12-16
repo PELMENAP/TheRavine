@@ -145,6 +145,101 @@ public class PlayerLineageTests
     }
 
     [Test]
+    public void TournamentNeverMissesTheOnlyConsentingCandidate()
+    {
+        var registry = new ColonyRegistry();
+        try
+        {
+            var home = registry.Add(new float2(0f, 0f), null, 8);
+            var other = registry.Add(new float2(500f, 0f), null, 8);
+            var self = new Fake(1f) { Colony = home };
+            var willing = new Fake(1f) { Colony = home, IsCourting = true, SelectionFitness = 1f };
+            var pool = new IBreeder[12];
+            pool[0] = self;
+            pool[1] = willing;
+            for (int i = 2; i < 7; i++) pool[i] = new Fake(1f) { Colony = home, IsCourting = false, SelectionFitness = 50f };
+            for (int i = 7; i < 10; i++) pool[i] = new Fake(1f) { Colony = other, IsCourting = true, SelectionFitness = 90f };
+            pool[10] = new Fake(0f) { Colony = home, IsCourting = true, SelectionFitness = 70f };
+            pool[11] = new Fake(1f) { Colony = home, IsCourting = true, IsAvailable = false, SelectionFitness = 80f };
+            var before = (IBreeder[])pool.Clone();
+
+            for (uint seed = 1; seed <= 200; seed++)
+            {
+                var rng = new XorShift32(seed);
+                var best = EvolutionService.TournamentPick(self, pool, pool.Length, in SimulationRules.Frame, ref rng, out bool declined);
+                Assert.AreSame(willing, best, $"seed {seed}");
+                Assert.IsFalse(declined, $"seed {seed}");
+            }
+            CollectionAssert.AreEqual(before, pool);
+        }
+        finally
+        {
+            registry.Dispose();
+        }
+    }
+
+    [Test]
+    public void DeclineNeedsASameColonyCandidateWhoRefuses()
+    {
+        var registry = new ColonyRegistry();
+        try
+        {
+            var home = registry.Add(new float2(0f, 0f), null, 8);
+            var other = registry.Add(new float2(500f, 0f), null, 8);
+            var self = new Fake(1f) { Colony = home };
+            var reluctant = new Fake(1f) { Colony = home, IsCourting = false };
+            var tired = new Fake(0f) { Colony = home, IsCourting = true };
+            var stranger = new Fake(1f) { Colony = other, IsCourting = true };
+
+            var refusing = new IBreeder[] { self, reluctant, tired, stranger };
+            var alone = new IBreeder[] { self, stranger, stranger };
+            for (uint seed = 1; seed <= 50; seed++)
+            {
+                var rng = new XorShift32(seed);
+                Assert.IsNull(EvolutionService.TournamentPick(self, refusing, refusing.Length, in SimulationRules.Frame, ref rng, out bool declined));
+                Assert.IsTrue(declined, $"seed {seed}");
+
+                rng = new XorShift32(seed);
+                Assert.IsNull(EvolutionService.TournamentPick(self, alone, alone.Length, in SimulationRules.Frame, ref rng, out declined));
+                Assert.IsFalse(declined, $"seed {seed}");
+            }
+        }
+        finally
+        {
+            registry.Dispose();
+        }
+    }
+
+    [Test]
+    public void TournamentKeepsSelectionPressureAmongConsentingCandidates()
+    {
+        var self = new Fake(1f);
+        var weak = new Fake(1f) { IsCourting = true, SelectionFitness = 1f };
+        var strong = new Fake(1f) { IsCourting = true, SelectionFitness = 2f };
+        var pool = new IBreeder[] { weak, strong };
+
+        SetRule(_rules, "tournamentSize", 1);
+        bool weakPicked = false, strongPicked = false;
+        for (uint seed = 1; seed <= 200; seed++)
+        {
+            var rng = new XorShift32(seed);
+            var best = EvolutionService.TournamentPick(self, pool, pool.Length, in SimulationRules.Frame, ref rng, out _);
+            weakPicked |= ReferenceEquals(best, weak);
+            strongPicked |= ReferenceEquals(best, strong);
+        }
+        Assert.IsTrue(weakPicked && strongPicked);
+
+        SetRule(_rules, "tournamentSize", 3);
+        int strongWins = 0;
+        for (uint seed = 1; seed <= 200; seed++)
+        {
+            var rng = new XorShift32(seed);
+            if (ReferenceEquals(EvolutionService.TournamentPick(self, pool, pool.Length, in SimulationRules.Frame, ref rng, out _), strong)) strongWins++;
+        }
+        Assert.Greater(strongWins, 100);
+    }
+
+    [Test]
     public void ConsentSwitchRestoresTheOldTournament()
     {
         SetRule(_rules, "mateConsentEnabled", false);

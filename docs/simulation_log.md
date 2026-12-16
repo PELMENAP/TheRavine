@@ -499,3 +499,36 @@ Reading the block: `Σ actual_s / Σ planned_s` is the actual/planned ratio of t
 `python3 tools/simlog_analyze.py` prints `exploration_scale` per arm (start, before and after each `--perturb-at` shock, end) in the Recovery section, or in an "Exploration schedule" section when no shock is given.
 
 Comparison recipe, Exponential against plateau: make two `SimulationRules` assets that differ only in `epsilonScheduleMode` (and nothing else: the plateau parameters keep their values in both), run the same `ExperimentScenario` (same food window, same colonies per arm and the same number of colonies, that is seeds, per arm) for the same simulated time and the same compute budget (`simulationTimeScale`, `maxPopulation`, same machine and tick settings). Run the analyzer on both logs with the same `--perturb-at` and compare `exploration_scale`, the depth and latency of `alive`, births per sample and `coverage`, and the extinction rate. A plateau run whose `exploration_scale` stays at 1 never passed its fitness threshold; read that together with `avg_fitness`.
+
+## Columns added in revision 15 (stage 2: reproduction)
+
+The three columns follow `exploration_scale` (before the `perf_*` columns). Window columns are deltas of `ColonyStats` since the previous sample; the world row sums all colonies, the wild colony included. They are written in both scopes.
+
+| Column | Scope | Unit | Kind | Meaning and computation |
+|---|---|---|---|---|
+| `birth_sexual` | both | births | window | Δ `ColonyStats.BirthsSexual`: births with a mate (`ColonyPopulation.TryBirth`, after `SpawnEntity` succeeded, the child has two parents and crossover ran) |
+| `birth_clonal` | both | births | window | Δ `ColonyStats.BirthsClonal`: births without a mate (one parent, mutated copy of its genes). Initial, reseed and predator spawns do not pass `TryBirth` and are in neither column |
+| `rest_fail_blocked` | both | commands | window | Δ `ColonyStats.RestFailBlocked`: `rest` commands that ended `Failed` because `EntityModel.RestBlockedByHunger` was true (`RestCommand.FailBlocked`, at the start and during the command). It is a part of `rest_failed` |
+
+Per window `birth_sexual + birth_clonal` is the number of organic births (`life_log` births of `TryBirth`), and `reproduce_started` is the number of attempts, so the outcome shares are:
+
+| Metric | Formula |
+|---|---|
+| sexual birth share | `birth_sexual / reproduce_started` |
+| clonal birth share | `birth_clonal / reproduce_started` |
+| no consent share | `birth_fail_no_consent / reproduce_started` |
+| parent reserve share | `birth_fail_parent_reserve / reproduce_started` |
+| rest failure rate | `rest_failed / rest_started` |
+| blocked share of rest failures | `rest_fail_blocked / rest_failed` |
+
+`python3 tools/simlog_analyze.py simulation_log_<stamp>.csv` prints the "Reproduction" section: per arm, over the civil colonies (the replicates of one log), the median and the range [min..max] of the attempts, of the shares above (with `other`, the remainder: attempts still running at the end of the run and the other `birth_fail_*` reasons), of the rest failure rate and of the blocked share.
+
+### Consent variants
+
+The menu `Tools/Ravine/Rules/Create Reproduction Variants` (`Assets/Scripts/Editor/ReproductionRulesMenu.cs`) creates, or on a later run copies again from the main asset and updates, two assets next to `SimulationRules.asset` through `SerializedObject`, and never changes the main one:
+
+- `SimulationRules.ConsentLow.asset`: `mateConsentMinEnergy` 0.3;
+- `SimulationRules.ConsentOff.asset`: `mateConsentEnabled` false (every available same-colony neighbour consents).
+
+Comparison recipe: run `tools/headless_run.sh --out <dir> --seconds S --replicates N --rules <asset>` three times with the main asset `Assets/Scripts/EntitySystem/AI/SimulationRules.asset`, `SimulationRules.ConsentLow.asset` and `SimulationRules.ConsentOff.asset`, with the same `S`, the same `N` and the same `--scenario` (or none). Print the "Reproduction" section of each run's log, and compare the sexual and clonal shares, the no consent share, the rest failure rate and the blocked share between the arms; the population (`alive`) and `born` curves give the effect on the population.
+

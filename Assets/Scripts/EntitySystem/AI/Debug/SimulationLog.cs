@@ -50,7 +50,9 @@ public sealed class SimulationLog : IDisposable
     private const int PlanEndFields = 5;
     private const int PlanSecondFields = 3;
     private static readonly int OffPlanEnds = OffReseeds + 1;
-    private static readonly int Stride = OffPlanEnds + PlanCatalog.Count * PlanEndFields;
+    private const int ReproductionFields = 3;
+    private static readonly int OffReproduction = OffPlanEnds + PlanCatalog.Count * PlanEndFields;
+    private static readonly int Stride = OffReproduction + ReproductionFields;
 
     private const int ResidualColumns = 8;
 
@@ -420,6 +422,7 @@ public sealed class SimulationLog : IDisposable
             WriteSense(true);
             WritePlanTermination(_worldPlanSeconds, 0, _world, 0);
             WriteExploration(null, colonies, n);
+            WriteReproduction(_world, 0);
             WritePerf(true);
             _writer.WriteLine();
             ledger?.ResetWindow();
@@ -457,6 +460,7 @@ public sealed class SimulationLog : IDisposable
                 WriteSense(false);
                 WritePlanTermination(_planSecondsDelta, c * PlanCatalog.Count * PlanSecondFields, _delta, c * Stride);
                 WriteExploration(colony, colonies, n);
+                WriteReproduction(_delta, c * Stride);
                 WritePerf(false);
                 _writer.WriteLine();
             }
@@ -602,6 +606,9 @@ public sealed class SimulationLog : IDisposable
         dst[OffGuests]     = s.GuestDeaths;
         dst[OffGuests + 1] = s.GuestFailed;
         dst[OffReseeds]    = s.Reseeds;
+        dst[OffReproduction]     = s.BirthsSexual;
+        dst[OffReproduction + 1] = s.BirthsClonal;
+        dst[OffReproduction + 2] = s.RestFailBlocked;
         for (int p = 0; p < PlanCatalog.Count; p++)
         {
             int b = OffPlanEnds + p * PlanEndFields;
@@ -897,6 +904,7 @@ public sealed class SimulationLog : IDisposable
             sb.Append(name).Append("_int_other,").Append(name).Append("_failed");
         }
         sb.Append(",exploration_scale");
+        sb.Append(",birth_sexual,birth_clonal,rest_fail_blocked");
         if (perf)
             for (int i = 0; i < PerfRecorders.Columns.Length; i++) sb.Append(',').Append(PerfRecorders.Columns[i]);
         return sb.ToString();
@@ -1446,6 +1454,11 @@ public sealed class SimulationLog : IDisposable
         WriteNext(PerceptionCounters.Terrain);
         WriteNext(PerceptionCounters.Object);
         WriteNext(PerceptionCounters.Vectorize);
+    }
+
+    private void WriteReproduction(int[] d, int o)
+    {
+        for (int k = 0; k < ReproductionFields; k++) WriteNext(d[o + OffReproduction + k]);
     }
 
     private void WriteExploration(ColonyState colony, ColonyRegistry colonies, int n)

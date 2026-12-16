@@ -81,4 +81,6 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 - `SeasonClock`: season value and winter test from `SimulationRules.Frame`; `WinterApproach` feeds agents, `WinterTint` (smooth both ways) feeds the grass shader.
 - `CasteThresholdSystem` (`Assets/Scripts/EntitySystem/AI/Caste/CasteThresholdSystem.cs`): per-agent caste thresholds, SoA.
 - `ColonyFood`: food regrowth and corpses. `EvolutionService`: fitness statistics, partner selection, crossover.
+  `EvolutionService.TournamentPick`: `TournamentSize` picks with replacement among the consenting same-colony candidates; a decline needs a same-colony candidate and none consenting.
+  `ColonyPopulation.TryBirth` books `ColonyStats.BirthsSexual` (with a mate) or `BirthsClonal`.
 - `InfectionCoordinator`: wrapper over `InfectionService`; see `docs/map/virology.md`.

@@ -47,6 +47,9 @@ public sealed class ColonyStats
     public int   AttackFailLurkTimeout;
     public readonly int[] EatFails  = new int[(int)EatFail.Count];
     public readonly int[] TakeFails = new int[(int)TakeFail.Count];
+    public int   BirthsSexual;
+    public int   BirthsClonal;
+    public int   RestFailBlocked;
 
     public float StorageEaten;
     public float StorageStored;
@@ -157,6 +160,13 @@ public sealed class ColonyStats
     public void RecordAttackFailLurkTimeout() => AttackFailLurkTimeout++;
     public void RecordEatFail(EatFail reason)   => EatFails[(int)reason]++;
     public void RecordTakeFail(TakeFail reason) => TakeFails[(int)reason]++;
+    public void RecordRestFailBlocked()         => RestFailBlocked++;
+
+    public void RecordBirthKind(bool sexual)
+    {
+        if (sexual) BirthsSexual++;
+        else BirthsClonal++;
+    }
 
     public void RecordCastePlan(Caste caste, PlanKind plan)
     {

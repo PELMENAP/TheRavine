@@ -21,7 +21,7 @@ Tests: `Assets/Tests/EditMode/LineageTests.cs`, `Assets/Tests/EditMode/PlayerLin
 6. `EvolutionService.LociDivergence` compares sampled allele frequencies of two colonies (diagnostic only).
 7. Population checkpoint version 4 stores `Mate` and `MateLoci` per agent.
 8. `IBreeder` is the creature contract of birth (`EntityModel`, `PlayerBody`); `BirthRule.CheckParent` and `Resolve` hold the reserve, consent, incompatibility, loci and transfer checks.
-9. `EvolutionService.SelectMate` pools nearby agents and `PlayerPresence` bodies; `TournamentPick` keeps candidates with `CreatureCore.AcceptsMate`.
+9. `EvolutionService.SelectMate` pools nearby agents and `PlayerPresence` bodies; `TournamentPick` runs its tournament among the candidates with `CreatureCore.AcceptsMate`.
    `AcceptsMate`: courting and energy above `mateConsentMinEnergy`; `BirthRule.ParentReserveHolds` is the reserve arithmetic of `CheckParent`; `CreatureReasons` reads both.
    `CreatureCore.CanReproduce`: the initiator predicate of `PlanHint.CanReproduce`, `CourtGate` and `CreatureReasons`.
 10. A tournament with same-colony candidates and no consenting one is `BirthFailure.NoConsent`; `mateConsentEnabled = false` restores the old unconditional choice.

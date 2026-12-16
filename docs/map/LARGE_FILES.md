@@ -7,17 +7,17 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1550 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1546 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1533 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1296 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 827 |
+| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 781 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 762 |
-| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 753 |
+| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 754 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 725 |
-| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 686 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
@@ -115,6 +115,61 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1500 OnDestroy
   - 1507 DisposeSimulation
 
+## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
+
+- 11–1546 class SimulationLog
+  - 207 SimulationLog
+  - 219 SimulationLog
+  - 251 NoteTick
+  - 263 Sample
+  - 490 SampleScenarioSite
+  - 509 WriteScenarioVisitors
+  - 515 WriteWorldOnly
+  - 557 IsNight
+  - 565 Fill
+  - 630 WriteColonyDiagnostics
+  - 649 WriteWorldDiagnostics
+  - 688 WritePlanKinds
+  - 693 WriteFeedFails
+  - 698 WritePredisposition
+  - 716 WriteSaturation
+  - 741 WriteSpeechMetrics
+  - 751 WriteAttackFails
+  - 758 WriteCommon
+  - 807 WriteComma
+  - 809 WriteNext
+  - 815 WriteInt
+  - 817 WriteFloat
+  - 819 BuildHeader
+  - 913 WriteInteractions
+  - 922 WriteCodex
+  - 955 WriteBirthFailures
+  - 960 WriteTraining
+  - 976 SampleStress
+  - 1000 WriteStress
+  - 1049 WriteBaseline
+  - 1101 WriteStressWindow
+  - 1127 SampleHelp
+  - 1145 WriteSocialWindow
+  - 1180 WriteRunSidecar
+  - 1257 JsonText
+  - 1275 CasteName
+  - 1277 SampleStage3
+  - 1308 WriteStage3
+  - 1358 WriteLineage
+  - 1380 WriteBiosphere
+  - 1409 WriteRecovery
+  - 1422 NotePlanSeconds
+  - 1430 WritePlanTermination
+  - 1445 WriteSense
+  - 1459 WriteReproduction
+  - 1464 WriteExploration
+  - 1484 WritePerf
+  - 1494 WriteConflictWorld
+  - 1513 AddConflict
+  - 1520 SnakeCase
+  - 1532 Dispose
+
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
 - 9–560 class ItemDescriberTests
@@ -171,60 +226,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 567 SetUp
   - 574 Run
   - 581 ExpectError
-
-## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
-
-- 11–1533 class SimulationLog
-  - 205 SimulationLog
-  - 217 SimulationLog
-  - 249 NoteTick
-  - 261 Sample
-  - 486 SampleScenarioSite
-  - 505 WriteScenarioVisitors
-  - 511 WriteWorldOnly
-  - 553 IsNight
-  - 561 Fill
-  - 623 WriteColonyDiagnostics
-  - 642 WriteWorldDiagnostics
-  - 681 WritePlanKinds
-  - 686 WriteFeedFails
-  - 691 WritePredisposition
-  - 709 WriteSaturation
-  - 734 WriteSpeechMetrics
-  - 744 WriteAttackFails
-  - 751 WriteCommon
-  - 800 WriteComma
-  - 802 WriteNext
-  - 808 WriteInt
-  - 810 WriteFloat
-  - 812 BuildHeader
-  - 905 WriteInteractions
-  - 914 WriteCodex
-  - 947 WriteBirthFailures
-  - 952 WriteTraining
-  - 968 SampleStress
-  - 992 WriteStress
-  - 1041 WriteBaseline
-  - 1093 WriteStressWindow
-  - 1119 SampleHelp
-  - 1137 WriteSocialWindow
-  - 1172 WriteRunSidecar
-  - 1249 JsonText
-  - 1267 CasteName
-  - 1269 SampleStage3
-  - 1300 WriteStage3
-  - 1350 WriteLineage
-  - 1372 WriteBiosphere
-  - 1401 WriteRecovery
-  - 1414 NotePlanSeconds
-  - 1422 WritePlanTermination
-  - 1437 WriteSense
-  - 1451 WriteExploration
-  - 1471 WritePerf
-  - 1481 WriteConflictWorld
-  - 1500 AddConflict
-  - 1507 SnakeCase
-  - 1519 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -413,6 +414,60 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 811 DeepClean
   - 14–14 enum FitnessEvent
 
+## `Assets/Tests/EditMode/PlayerLineageTests.cs`
+
+- 12–781 class PlayerLineageTests
+  - 16 SetUp
+  - 23 TearDown
+  - 26 SetRule
+  - 58 NewBody
+  - 69 BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot
+  - 85 BodyAndCreatureCoreShareTheAgingFormulas
+  - 103 ConsentNeedsCourtingAndEnergyAndCanBeSwitchedOff
+  - 117 TournamentOnlyPicksConsentingCandidatesAndReportsDecline
+  - 147 TournamentNeverMissesTheOnlyConsentingCandidate
+  - 181 DeclineNeedsASameColonyCandidateWhoRefuses
+  - 213 TournamentKeepsSelectionPressureAmongConsentingCandidates
+  - 242 ConsentSwitchRestoresTheOldTournament
+  - 254 TournamentAllocatesNothing
+  - 266 DeclinedChoiceBecomesAnExplicitBirthFailure
+  - 277 ResidenceAtANestCompletesOnlyAfterTheRequiredStay
+  - 293 BodyWithoutAColonyJoinsTheNestItStaysAt
+  - 318 SickMarksUseTheSameThresholdsForEveryCreature
+  - 327 BodyMarksTheSameCellsByTheSameAmountsAsAnAgent
+  - 371 BodyWithoutACivilColonyMarksNothing
+  - 396 BodyMarkingAllocatesNothing
+  - 420 CourtingLastsTheRuleWindow
+  - 431 BodyJoinsTheTournamentLikeAnAgent
+  - 450 ReproductionCostsComeFromTheSameTuningAsAgents
+  - 461 HeirIsTheNearestDescendantAndTiesGoToTheYoungest
+  - 474 DescendantsAreFoundThroughTheLineage
+  - 491 BodyGenesRoundTripAndRejectBadData
+  - 510 FirstBodyGetsFreshFiniteGenesAndEveryBodyDiffers
+  - 522 ProfileKeepsTheBodyAndReadsOlderVersions
+  - 566 ProfileRefusesMalformedBodies
+  - 620 SharedCreatureRulesAllocateNothing
+  - 689 HumanMindTurnsControllerInputIntoADecision
+  - 705 ScriptedMindReplaysItsScriptAndThenIdles
+  - 721 SuspensionDiscardsElapsedMovementTime
+  - 735 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
+  - 32–56 class Fake
+    - 51 Fake
+  - 644–676 class Recorder
+    - 659 SendMove
+    - 667 RequestPlace
+    - 668 RequestPickUp
+    - 669 RequestCourt
+    - 670 RequestMark
+    - 674 RequestBlueprint
+    - 675 RequestDeposit
+  - 678–687 class FakeController
+    - 682 GetMove
+    - 683 GetAim
+    - 684 MeetEnds
+    - 685 EnableView
+    - 686 DisableView
+
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs`
 
 - 6–708 class SimulationDebugDashboard
@@ -503,7 +558,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
 
-- 9–753 class ColonyPopulation
+- 9–754 class ColonyPopulation
   - 63 RestoreLastId
   - 68 HasFreeSlot
   - 76 ColonyPopulation
@@ -512,34 +567,34 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 143 RegisterEntity
   - 220 SpawnChild
   - 222 TryBirth
-  - 253 BookBirth
-  - 270 SpawnChildOf
-  - 280 TryBirthTransfer
-  - 287 RejectBirth
-  - 294 RandomPosition
-  - 301 RaiseTickUrgent
-  - 303 HandleEntityDied
-  - 311 ProcessPendingDeaths
-  - 340 BroadcastDeath
-  - 379 FlushDeferredDisposals
-  - 389 DiscardEntities
-  - 400 RemoveEntitySwapBack
-  - 444 ElectLeader
-  - 461 HandleLeaderDeath
-  - 480 CheckExtinctions
-  - 500 PickFissionParent
-  - 516 PickDonor
-  - 534 ReseedColony
-  - 571 ReplaceColonyBrain
-  - 585 MoveFissionShare
-  - 610 TickTransplants
-  - 625 Transplant
-  - 651 MoveMember
-  - 658 JoinColony
-  - 667 QueueJoin
-  - 669 ProcessPendingJoins
-  - 678 Transfer
-  - 722 TickPredators
+  - 254 BookBirth
+  - 271 SpawnChildOf
+  - 281 TryBirthTransfer
+  - 288 RejectBirth
+  - 295 RandomPosition
+  - 302 RaiseTickUrgent
+  - 304 HandleEntityDied
+  - 312 ProcessPendingDeaths
+  - 341 BroadcastDeath
+  - 380 FlushDeferredDisposals
+  - 390 DiscardEntities
+  - 401 RemoveEntitySwapBack
+  - 445 ElectLeader
+  - 462 HandleLeaderDeath
+  - 481 CheckExtinctions
+  - 501 PickFissionParent
+  - 517 PickDonor
+  - 535 ReseedColony
+  - 572 ReplaceColonyBrain
+  - 586 MoveFissionShare
+  - 611 TickTransplants
+  - 626 Transplant
+  - 652 MoveMember
+  - 659 JoinColony
+  - 668 QueueJoin
+  - 670 ProcessPendingJoins
+  - 679 Transfer
+  - 723 TickPredators
   - 44–48 struct PendingJoin
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
@@ -614,57 +669,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 695 Execute
 - 698–724 struct FillChunkArraysJob
   - 716 Execute
-
-## `Assets/Tests/EditMode/PlayerLineageTests.cs`
-
-- 12–686 class PlayerLineageTests
-  - 16 SetUp
-  - 23 TearDown
-  - 26 SetRule
-  - 58 NewBody
-  - 69 BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot
-  - 85 BodyAndCreatureCoreShareTheAgingFormulas
-  - 103 ConsentNeedsCourtingAndEnergyAndCanBeSwitchedOff
-  - 117 TournamentOnlyPicksConsentingCandidatesAndReportsDecline
-  - 147 ConsentSwitchRestoresTheOldTournament
-  - 159 TournamentAllocatesNothing
-  - 171 DeclinedChoiceBecomesAnExplicitBirthFailure
-  - 182 ResidenceAtANestCompletesOnlyAfterTheRequiredStay
-  - 198 BodyWithoutAColonyJoinsTheNestItStaysAt
-  - 223 SickMarksUseTheSameThresholdsForEveryCreature
-  - 232 BodyMarksTheSameCellsByTheSameAmountsAsAnAgent
-  - 276 BodyWithoutACivilColonyMarksNothing
-  - 301 BodyMarkingAllocatesNothing
-  - 325 CourtingLastsTheRuleWindow
-  - 336 BodyJoinsTheTournamentLikeAnAgent
-  - 355 ReproductionCostsComeFromTheSameTuningAsAgents
-  - 366 HeirIsTheNearestDescendantAndTiesGoToTheYoungest
-  - 379 DescendantsAreFoundThroughTheLineage
-  - 396 BodyGenesRoundTripAndRejectBadData
-  - 415 FirstBodyGetsFreshFiniteGenesAndEveryBodyDiffers
-  - 427 ProfileKeepsTheBodyAndReadsOlderVersions
-  - 471 ProfileRefusesMalformedBodies
-  - 525 SharedCreatureRulesAllocateNothing
-  - 594 HumanMindTurnsControllerInputIntoADecision
-  - 610 ScriptedMindReplaysItsScriptAndThenIdles
-  - 626 SuspensionDiscardsElapsedMovementTime
-  - 640 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
-  - 32–56 class Fake
-    - 51 Fake
-  - 549–581 class Recorder
-    - 564 SendMove
-    - 572 RequestPlace
-    - 573 RequestPickUp
-    - 574 RequestCourt
-    - 575 RequestMark
-    - 579 RequestBlueprint
-    - 580 RequestDeposit
-  - 583–592 class FakeController
-    - 587 GetMove
-    - 588 GetAim
-    - 589 MeetEnds
-    - 590 EnableView
-    - 591 DisableView
 
 ## `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`
 
