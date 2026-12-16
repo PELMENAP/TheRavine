@@ -635,10 +635,19 @@ def print_recovery_shock(columns, rows, perturb_at, baseline_window, frac, hold)
     for k, shock in enumerate(perturb_at):
         until = perturb_at[k + 1] if k + 1 < len(perturb_at) else math.inf
         print(f"shock at {shock:.0f}s" + ("" if math.isinf(until) else f" (up to {until:.0f}s)"))
+        start, stop = np.searchsorted(times, [shock, until])
+        pre = slice(max(0, start - baseline_window), start)
         for arm in arms:
             keys = [key for key in grid if key[0] == arm]
+            if "alive" in columns:
+                keys = [key for key in keys if start > 0 and np.median(grid[key]["alive"][pre]) > 0]
             print(f"  arm {arm}: replicates={len(keys)}")
-            start, stop = np.searchsorted(times, [shock, until])
+            if not keys:
+                print("    no colonies with a positive pre-shock alive baseline")
+                continue
+            if stop <= start:
+                print("    no samples in the shock window")
+                continue
             boundaries = {key: min((i for i in grid[key].get("reseeds", ()) if start <= i < stop), default=None)
                           for key in keys}
             if "reseeds" in columns:
@@ -648,9 +657,9 @@ def print_recovery_shock(columns, rows, perturb_at, baseline_window, frac, hold)
                     continue
                 stats = [recovery_stats(times, grid[key][metric], shock, until, baseline_window, frac, hold, boundaries[key])
                          for key in keys]
-                stats = [x for x in stats if x is not None]
+                stats = [x for x in stats if x is not None and x["status"] != "no baseline"]
                 if not stats:
-                    print(f"    {label:<18}no baseline samples before the shock")
+                    print(f"    {label:<18}no positive pre-shock baseline")
                     continue
                 recovered = [x["latency"] for x in stats if x["status"] == "recovered"]
                 censored = sum(1 for x in stats if x["status"] == "censored")
@@ -660,13 +669,8 @@ def print_recovery_shock(columns, rows, perturb_at, baseline_window, frac, hold)
                     line += f"  censored {censored}"
                 print(line)
             if "alive" in columns:
-                counted = extinct = 0
-                if start > 0 and stop > start:
-                    for key in keys:
-                        counted += 1
-                        if boundaries[key] is not None or np.any(grid[key]["alive"][start:stop] <= 0):
-                            extinct += 1
-                print(f"    extinction rate   {extinct}/{counted}" + (f" = {fmt(extinct / counted, 2)}" if counted else ""))
+                extinct = sum(1 for key in keys if boundaries[key] is not None or np.any(grid[key]["alive"][start:stop] <= 0))
+                print(f"    extinction rate   {extinct}/{len(keys)} = {fmt(extinct / len(keys), 2)}")
     print_renewal(columns, rows, perturb_at, baseline_window)
     print_exploration(columns, rows, perturb_at, baseline_window)
 
@@ -736,6 +740,45 @@ def self_check_recovery():
     assert scenario.count("latency s 0.0 [0.0..0.0]  recovered 1/1") == 3 and "reseeded 1/1" in scenario, scenario
     scenario = report(stable, {10, 40}, (20, 40)).split("shock at 40s")[0]
     assert "reseeded 0/1" in scenario and "extinction rate   0/1" in scenario and scenario.count("recovered 1/1") == 3, scenario
+
+    def cohort_report(colonies, shocks=(20,), include_alive=True):
+        samples = [{"scope": "world", "time_s": str(t)} for t in range(0, 50, 10)]
+        fields = [c for c in columns if c != "exploration_scale"] + ["reseeds"]
+        if not include_alive:
+            fields.remove("alive")
+        for cid, series, born in colonies:
+            for t, v in zip(range(0, 50, 10), series):
+                if v is None:
+                    continue
+                sample = dict(row(t, cid, v, born, 1), reseeds="0")
+                if not include_alive:
+                    del sample["alive"]
+                samples.append(sample)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            print_recovery_shock(fields, samples, shocks, 2, 0.9, 2)
+        return output.getvalue()
+
+    a_colony = (1, [100, 100, 4, 95, 100], 10)
+    late = (2, [None, None, None, 50, 50], 10)
+    zero = (2, [0, 0, 0, 50, 50], 10)
+    control = cohort_report([a_colony])
+    assert "replicates=1" in control and "baseline 100.00" in control and "recovered 1/1" in control, control
+    assert "extinction rate   0/1" in control and "reseeded 0/1" in control, control
+    for other in (late, zero):
+        assert cohort_report([a_colony, other]) == control
+    scenario = cohort_report([late])
+    assert "replicates=0" in scenario and "no colonies" in scenario and "0/0" not in scenario, scenario
+    scenario = cohort_report([a_colony, late], (20, 40))
+    assert "replicates=2" in scenario.split("shock at 40s")[1], scenario
+    lost = (3, [100, 100, None, None, None], 0)
+    scenario = cohort_report([a_colony, lost])
+    assert "extinction rate   1/2" in scenario and "reseeded 0/2" in scenario, scenario
+    assert "recovered 1/2" in scenario.split("births per sample")[0], scenario
+    assert "recovered 1/1" in scenario.split("births per sample")[1].splitlines()[0], scenario
+    assert "no positive pre-shock baseline" in cohort_report([lost])
+    scenario = cohort_report([a_colony, lost], include_alive=False)
+    assert "recovered 1/1" in scenario and "extinction rate" not in scenario, scenario
 
     plan_columns = ["plan_graze_started", "plan_graze_completed", "plan_graze_failed", "plan_graze_planned_s", "plan_graze_actual_s",
                     "plan_graze_achieved_idle_s", "plan_graze_int_stress", "plan_graze_int_reflex", "plan_graze_int_urgent", "plan_graze_int_other"]
