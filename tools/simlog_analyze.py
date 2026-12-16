@@ -504,7 +504,7 @@ def print_virus(columns, rows, max_lag):
 RECOVERY_METRICS = [("alive", "alive"), ("born", "births per sample"), ("coverage", "coverage")]
 
 
-def recovery_stats(times, values, perturb_at, until, baseline_window, frac, hold):
+def recovery_stats(times, values, perturb_at, until, baseline_window, frac, hold, reseed_index=None):
     times = np.asarray(times, dtype=float)
     values = np.nan_to_num(np.asarray(values, dtype=float), nan=0.0)
     start = int(np.searchsorted(times, perturb_at, side="left"))
@@ -513,11 +513,16 @@ def recovery_stats(times, values, perturb_at, until, baseline_window, frac, hold
     if not len(pre) or stop <= start:
         return None
     baseline = float(np.median(pre))
+    if reseed_index is not None:
+        stop = reseed_index
     post = values[start:stop]
-    minimum = float(post.min())
+    minimum = float(post.min()) if len(post) else math.nan
     result = {"baseline": baseline, "depth": math.nan, "latency": None, "min": minimum}
     if baseline <= 0:
         result["status"] = "no baseline"
+        return result
+    if not len(post):
+        result["status"] = "reseeded"
         return result
     result["depth"] = minimum / baseline
     threshold = frac * baseline
@@ -528,7 +533,7 @@ def recovery_stats(times, values, perturb_at, until, baseline_window, frac, hold
             result["latency"] = float(times[start + i] - perturb_at)
             result["status"] = "recovered"
             return result
-    result["status"] = "censored"
+    result["status"] = "censored" if reseed_index is None else "reseeded"
     return result
 
 
@@ -543,6 +548,8 @@ def recovery_grid(rows, times):
         i = index.get(num(r["time_s"]))
         if i is None:
             continue
+        if num(r.get("reseeds", "0")) > 0:
+            entry.setdefault("reseeds", []).append(i)
         for m, _ in RECOVERY_METRICS:
             if m in r:
                 v = num(r[m])
@@ -619,6 +626,8 @@ def print_recovery_shock(columns, rows, perturb_at, baseline_window, frac, hold)
     if not times:
         print("no world rows in the log")
         return
+    if "reseeds" not in columns:
+        print("WARNING: missing reseeds column, replacement populations may count as recovery and extinction may be missed.")
     grid = recovery_grid(rows, times)
     arms = sorted({arm for arm, _ in grid}, key=arm_sort_key)
     print(f"baseline = median of {baseline_window} samples before the shock; recovered = metric >= {frac:g} x baseline for {hold} consecutive samples,"
@@ -629,10 +638,16 @@ def print_recovery_shock(columns, rows, perturb_at, baseline_window, frac, hold)
         for arm in arms:
             keys = [key for key in grid if key[0] == arm]
             print(f"  arm {arm}: replicates={len(keys)}")
+            start, stop = np.searchsorted(times, [shock, until])
+            boundaries = {key: min((i for i in grid[key].get("reseeds", ()) if start <= i < stop), default=None)
+                          for key in keys}
+            if "reseeds" in columns:
+                print(f"    reseeded {sum(i is not None for i in boundaries.values())}/{len(keys)}")
             for metric, label in RECOVERY_METRICS:
                 if metric not in columns:
                     continue
-                stats = [recovery_stats(times, grid[key][metric], shock, until, baseline_window, frac, hold) for key in keys]
+                stats = [recovery_stats(times, grid[key][metric], shock, until, baseline_window, frac, hold, boundaries[key])
+                         for key in keys]
                 stats = [x for x in stats if x is not None]
                 if not stats:
                     print(f"    {label:<18}no baseline samples before the shock")
@@ -645,13 +660,11 @@ def print_recovery_shock(columns, rows, perturb_at, baseline_window, frac, hold)
                     line += f"  censored {censored}"
                 print(line)
             if "alive" in columns:
-                start = int(np.searchsorted(times, shock, side="left"))
-                stop = int(np.searchsorted(times, until, side="left"))
                 counted = extinct = 0
                 if start > 0 and stop > start:
                     for key in keys:
                         counted += 1
-                        if bool(np.any(grid[key]["alive"][start:stop] <= 0)):
+                        if boundaries[key] is not None or np.any(grid[key]["alive"][start:stop] <= 0):
                             extinct += 1
                 print(f"    extinction rate   {extinct}/{counted}" + (f" = {fmt(extinct / counted, 2)}" if counted else ""))
     print_renewal(columns, rows, perturb_at, baseline_window)
@@ -690,6 +703,40 @@ def self_check_recovery():
     assert "extinction rate   1/3" in text, text
     assert "latency s 40.0 [40.0..40.0]  recovered 1/3" in text, text
     assert "start 1.000 [1.000..1.000]" in text and "before 1.000 [1.000..1.000] after 0.500 [0.500..0.500]" in text, text
+    assert "WARNING: missing reseeds column" in text, text
+
+    def report(values, events, shocks=(20,), neighbor=False):
+        samples = []
+        for t, v in zip(range(0, 50, 10), values):
+            samples.append({"time_s": str(t), "scope": "world", "reseeds": "1"})
+            samples.append(dict(row(t, 1, v, v, v), reseeds=str(int(t in events))))
+            if neighbor:
+                samples.append(dict(row(t, 2, v, v, v), reseeds="0"))
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            print_recovery_shock(columns + ["reseeds"], samples, shocks, 2, 0.9, 2)
+        return output.getvalue()
+
+    for low in (0, 4):
+        values = [100, 100, low, 95, 100]
+        scenario = report(values, {30})
+        assert scenario.count("latency s -  recovered 0/1") == 3, scenario
+        assert "reseeded 1/1" in scenario and "extinction rate   1/1" in scenario, scenario
+    values = [100, 100, 4, 95, 100]
+    scenario = report(values, set())
+    assert scenario.count("latency s 10.0 [10.0..10.0]  recovered 1/1") == 3, scenario
+    assert "reseeded 0/1" in scenario and "extinction rate   0/1" in scenario, scenario
+    scenario = report(values, {30}, neighbor=True)
+    assert "reseeded 1/2" in scenario and "extinction rate   1/2" in scenario and scenario.count("recovered 1/2") == 3, scenario
+    for event in (20, 40):  # no original samples, or hold cut short
+        scenario = report(values, {event})
+        assert scenario.count("latency s -  recovered 0/1") == 3 and "extinction rate   1/1" in scenario, scenario
+    stable = [100, 100, 95, 95, 0]
+    scenario = report(stable, {40})
+    assert scenario.count("latency s 0.0 [0.0..0.0]  recovered 1/1") == 3 and "reseeded 1/1" in scenario, scenario
+    scenario = report(stable, {10, 40}, (20, 40)).split("shock at 40s")[0]
+    assert "reseeded 0/1" in scenario and "extinction rate   0/1" in scenario and scenario.count("recovered 1/1") == 3, scenario
+
     plan_columns = ["plan_graze_started", "plan_graze_completed", "plan_graze_failed", "plan_graze_planned_s", "plan_graze_actual_s",
                     "plan_graze_achieved_idle_s", "plan_graze_int_stress", "plan_graze_int_reflex", "plan_graze_int_urgent", "plan_graze_int_other"]
     plan_rows = {"control": [
