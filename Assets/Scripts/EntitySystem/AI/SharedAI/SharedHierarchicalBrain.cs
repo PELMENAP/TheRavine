@@ -132,6 +132,11 @@ public partial class SharedHierarchicalBrain : IDisposable
 
     public bool ProgressNovelty => _progressNovelty && _progress != null;
 
+    private bool _recycleNeurons;
+    private long _recycledReported;
+
+    public bool RecyclesNeurons => _recycleNeurons;
+
     private JobHandle _pending;
     private bool      _trainingScheduled;
 

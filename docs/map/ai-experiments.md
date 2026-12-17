@@ -29,8 +29,18 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 - Reservoir init: the arm `OrthogonalReservoir` replaces the recurrent block of each gate of a newly created `LSTMMemory` by a random orthogonal matrix scaled to `reservoirSpectralRadius`
   (`LSTMMemory.OrthogonalizeRecurrent`);
   a brain loaded from a file keeps its saved reservoir.
+- Neuron recycling (`Assets/Scripts/EntitySystem/AI/DelayedPerceptron/NeuronRecycler.cs`, `DelayedPerceptron.Plasticity.cs`):
+  with `PlasticitySettings.Track` (`simulationLogEnabled` or the arm `NeuronRecycling`) `PerceptronApplyJob` writes for each neuron the mean absolute gradient of its parameters
+  over the applied contributions (`GradMag`, untouched neurons 0); `DelayedPerceptron.StepPlasticity` keeps an EMA per hidden neuron (`plasticityUtilityDecay`) and its age in applications.
+  Every `plasticityCheckInterval` applications a hidden neuron whose EMA is at most `plasticityDormantRatio` times its layer mean is dormant (`DormantNeurons`; a layer with zero mean is not judged).
+  In the arm `NeuronRecycling` at most `ceil(plasticityRecycleShare × layer size)` dormant neurons of at least `plasticityMaturity` applications per layer, lowest EMA first,
+  are recycled (`NeuronRecycler.Recycle`): incoming weights and τ weights redrawn from the initial distribution (`InitIncoming`, also used at construction), bias redrawn, τ bias 0,
+  outgoing weights and τ weights of the next layer zeroed; age 0, `NeuronsRecycled`, `WeightVersion` incremented.
+  A neuron whose next layer is residual still passes its output through the residual connection.
+  Output neurons, the reservoir, the critics and the RND net are never recycled. Utility and age are not saved; the coordinator and the four executors are covered.
+  `SharedHierarchicalBrain.DormantShare` (−1 before any check) and `TakeNeuronsRecycled` feed the log columns `dormant_share` and `neurons_recycled`.
 - Experiment arm (`ColonyArm` in `Assets/Scripts/EntitySystem/AI/Colony/ColonyArm.cs`):
-  `Control`, `SpeechMuted`, `SpeechShuffled`, `NullPolicy`, `BoundedLtc`, `ProgressNovelty`, `OrthogonalReservoir`.
+  `Control`, `SpeechMuted`, `SpeechShuffled`, `NullPolicy`, `BoundedLtc`, `ProgressNovelty`, `OrthogonalReservoir`, `NeuronRecycling`.
   `ColonyState` draws it once in its constructor through `ColonyArms.Draw` from `SimulationRules.arm<Name>Fraction` (`SimulationRules.ArmFraction`;
   all 0: every colony is `Control`);
   the wild colony is always `Control`.

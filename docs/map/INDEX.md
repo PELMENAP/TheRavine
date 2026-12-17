@@ -26,9 +26,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1306 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 14 | 4568 |
-| `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 3 | 966 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1308 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 14 | 4602 |
+| `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 26 | 3770 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1618 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 716 |
@@ -41,8 +41,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Perception` | 11 | 2758 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 600 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 14 | 2139 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4373 |
-| `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3824 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4391 |
+| `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3874 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 20 | 2212 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
 | `Assets/Scripts/EntitySystem/AI/Speech` | 8 | 1736 |
@@ -117,7 +117,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1069 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 157 | 31752 |
+| `Assets/Tests/EditMode` | 158 | 31964 |
 
 ## Assemblies
 
@@ -222,7 +222,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ColdInput | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 31 |
 | CollatzInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 132 |
 | CollectionHelpers | class | `Assets/Scripts/Core/Utilities/CodeHelpers.cs` | 16 |
-| ColonyArms | class | `Assets/Scripts/EntitySystem/AI/Colony/ColonyArm.cs` | 15 |
+| ColonyArms | class | `Assets/Scripts/EntitySystem/AI/Colony/ColonyArm.cs` | 16 |
 | ColonyChannel | enum | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 9 |
 | ColonyFieldDecayJob | struct | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 56 |
 | ColonyFieldShiftJob | struct | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 137 |
@@ -442,6 +442,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PlanRequest | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 10 |
 | PlanResult | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 28 |
 | PlanWeights | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 34 |
+| PlasticitySettings | struct | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/NeuronRecycler.cs` | 3 |
 | PlayerContext | struct | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/Contexts.cs` | 2 |
 | PlayerDialogInput | class | `Assets/Scripts/EntitySystem/Entities/Player/PlayerDialoginput.cs` | 6 |
 | PlayerPrefsHintStore | class | `Assets/Scripts/UI/Hints/ControlHintsLauncher.cs` | 9 |

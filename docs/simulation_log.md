@@ -208,7 +208,7 @@ Appended after `listener_shift` and before the optional `grad_*` columns, in thi
 
 | Column | Scope | Unit | Meaning and computation |
 |---|---|---|---|
-| `h_saturated_<arm>` | world | 0…1 | One column per arm name in enum order (`control`, `speech_muted`, `speech_shuffled`, `null_policy`, `bounded_ltc`, `progress_novelty`, `orthogonal_reservoir`). Share of hidden states `h` of the coordinator and the four executors with `|h| > 0.95`, over all living agents of colonies of that arm, at the sample (`PerceptronContext.CountSaturated`). Empty when the arm has no agent. In `bounded_ltc` colonies `|h| ≤ 1` always |
+| `h_saturated_<arm>` | world | 0…1 | One column per arm name in enum order (`control`, `speech_muted`, `speech_shuffled`, `null_policy`, `bounded_ltc`, `progress_novelty`, `orthogonal_reservoir`, `neuron_recycling`). Share of hidden states `h` of the coordinator and the four executors with `|h| > 0.95`, over all living agents of colonies of that arm, at the sample (`PerceptronContext.CountSaturated`). Empty when the arm has no agent. In `bounded_ltc` colonies `|h| ≤ 1` always |
 | `predisposition_dist` | both | distance | Mean Euclidean distance between the inherited predisposition vectors of colony members: all pairs of at most 64 members taken at an even stride (`EvolutionService.MeanPredispositionDistance`); world row: member-weighted mean over colonies with at least 2 members |
 
 The descriptor file gets `predisposition_0 … predisposition_<PredispositionSize−1>` after `energy_surplus`. `tools/simlog_analyze.py` prints `h_sat` and `pre_dist` per arm, and, with the descriptor file, the correlation ratio η² of each predisposition dimension on the shared cluster label (pooled and per arm) and its strongest Pearson correlation with a behavioural feature.
@@ -534,3 +534,15 @@ The menu `Tools/Ravine/Rules/Create Reproduction Variants` (`Assets/Scripts/Edit
 
 Comparison recipe: run `tools/headless_run.sh --out <dir> --seconds S --replicates N --rules <asset>` three times with the main asset `Assets/Scripts/EntitySystem/AI/SimulationRules.asset`, `SimulationRules.ConsentLow.asset` and `SimulationRules.ConsentOff.asset`, with the same `S`, the same `N` and the same `--scenario` (or none). Print the "Reproduction" section of each run's log, and compare the sexual and clonal shares, the no consent share, the rest failure rate and the blocked share between the arms; the population (`alive`) and `born` curves give the effect on the population.
 
+## Columns added in revision 16 (plasticity)
+
+The two columns follow `rest_fail_blocked` (before the `perf_*` columns) and are written in both scopes.
+The measurement runs only while `simulationLogEnabled` is set or the colony's arm is `neuron_recycling` (`docs/map/ai-experiments.md`, Neuron recycling).
+
+| Column | Scope | Unit | Kind | Meaning and computation |
+|---|---|---|---|---|
+| `dormant_share` | both | 0…1 | snapshot | `SharedHierarchicalBrain.DormantShare`: dormant hidden neurons of the coordinator and the four executors at their last check, divided by their hidden neurons; world: mean over civil colonies with members; empty before the first check |
+| `neurons_recycled` | both | neurons | window | `SharedHierarchicalBrain.TakeNeuronsRecycled`: neurons recycled since the previous sample; 0 outside the `neuron_recycling` arm; world: sum over all colonies |
+
+Comparison recipe: set `armNeuronRecyclingFraction` to 0.5 in an experiment rules asset with `simulationLogEnabled`, run long enough for several `plasticityMaturity` periods,
+and compare `dormant_share`, `avg_fitness`, births and lifespan of the `neuron_recycling` colonies with the `control` colonies of the same log.

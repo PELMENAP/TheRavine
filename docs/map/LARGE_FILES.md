@@ -6,16 +6,16 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1581 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1550 |
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1547 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1296 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 827 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 783 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
-| `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 762 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 754 |
+| `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 725 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
@@ -38,6 +38,62 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 509 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 504 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
+
+## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
+
+- 11–1581 class SimulationLog
+  - 209 SimulationLog
+  - 221 SimulationLog
+  - 253 NoteTick
+  - 265 Sample
+  - 497 SampleScenarioSite
+  - 516 WriteScenarioVisitors
+  - 522 WriteWorldOnly
+  - 564 IsNight
+  - 572 Fill
+  - 637 WriteColonyDiagnostics
+  - 656 WriteWorldDiagnostics
+  - 695 WritePlanKinds
+  - 700 WriteFeedFails
+  - 705 WritePredisposition
+  - 723 WriteSaturation
+  - 748 WriteSpeechMetrics
+  - 758 WriteAttackFails
+  - 765 WriteCommon
+  - 814 WriteComma
+  - 816 WriteNext
+  - 822 WriteInt
+  - 824 WriteFloat
+  - 826 BuildHeader
+  - 921 WriteInteractions
+  - 930 WriteCodex
+  - 963 WriteBirthFailures
+  - 968 WriteTraining
+  - 984 SampleStress
+  - 1008 WriteStress
+  - 1057 WriteBaseline
+  - 1109 WriteStressWindow
+  - 1135 SampleHelp
+  - 1153 WriteSocialWindow
+  - 1188 WriteRunSidecar
+  - 1266 JsonText
+  - 1284 CasteName
+  - 1286 SampleStage3
+  - 1317 WriteStage3
+  - 1367 WriteLineage
+  - 1389 WriteBiosphere
+  - 1418 WriteRecovery
+  - 1431 NotePlanSeconds
+  - 1439 WritePlanTermination
+  - 1454 WriteSense
+  - 1468 WriteReproduction
+  - 1473 WriteExploration
+  - 1493 WritePlasticity
+  - 1519 WritePerf
+  - 1529 WriteConflictWorld
+  - 1548 AddConflict
+  - 1555 SnakeCase
+  - 1567 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
@@ -114,61 +170,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1484 ResolveRules
   - 1500 OnDestroy
   - 1507 DisposeSimulation
-
-## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
-
-- 11–1547 class SimulationLog
-  - 207 SimulationLog
-  - 219 SimulationLog
-  - 251 NoteTick
-  - 263 Sample
-  - 490 SampleScenarioSite
-  - 509 WriteScenarioVisitors
-  - 515 WriteWorldOnly
-  - 557 IsNight
-  - 565 Fill
-  - 630 WriteColonyDiagnostics
-  - 649 WriteWorldDiagnostics
-  - 688 WritePlanKinds
-  - 693 WriteFeedFails
-  - 698 WritePredisposition
-  - 716 WriteSaturation
-  - 741 WriteSpeechMetrics
-  - 751 WriteAttackFails
-  - 758 WriteCommon
-  - 807 WriteComma
-  - 809 WriteNext
-  - 815 WriteInt
-  - 817 WriteFloat
-  - 819 BuildHeader
-  - 913 WriteInteractions
-  - 922 WriteCodex
-  - 955 WriteBirthFailures
-  - 960 WriteTraining
-  - 976 SampleStress
-  - 1000 WriteStress
-  - 1049 WriteBaseline
-  - 1101 WriteStressWindow
-  - 1127 SampleHelp
-  - 1145 WriteSocialWindow
-  - 1180 WriteRunSidecar
-  - 1258 JsonText
-  - 1276 CasteName
-  - 1278 SampleStage3
-  - 1309 WriteStage3
-  - 1359 WriteLineage
-  - 1381 WriteBiosphere
-  - 1410 WriteRecovery
-  - 1423 NotePlanSeconds
-  - 1431 WritePlanTermination
-  - 1446 WriteSense
-  - 1460 WriteReproduction
-  - 1465 WriteExploration
-  - 1485 WritePerf
-  - 1495 WriteConflictWorld
-  - 1514 AddConflict
-  - 1521 SnakeCase
-  - 1533 Dispose
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -518,45 +519,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 746 Record
   - 737–742 struct Stats
 
-## `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs`
-
-- 7–762 class DelayedPerceptron
-  - 63 DelayedPerceptron
-  - 66 DelayedPerceptron
-  - 74 DelayedPerceptron
-  - 82 BuildResidualMask
-  - 90 HasResidual
-  - 92 BuildContextLayout
-  - 99 CreateContext
-  - 104 DurationFromLogit
-  - 124 ApplyLtc
-  - 131 SetLearningGenes
-  - 139 SetLtc
-  - 147 EnsureNative
-  - 166 SyncManaged
-  - 174 BeginForward
-  - 180 FinishDecide
-  - 312 FlushTerminal
-  - 370 FlushOldest
-  - 392 EnqueueTraining
-  - 456 ResolveBpttSteps
-  - 479 EnsureTrainingBuffers
-  - 494 EnsureGroupBuffers
-  - 504 AccumulateGroupConflict
-  - 561 ScheduleTraining
-  - 606 CompleteTraining
-  - 624 ApplyAccumulatedGradients
-  - 661 RouletteWheelSelection
-  - 672 CalculateOutputEntropy
-  - 680 SampleGaussian
-  - 687 DiscountTime
-  - 690 TerminalReward
-  - 693 Softplus
-  - 696 InitWeightsAndBiases
-  - 731 CloneWeights
-  - 741 GetGeneticParameters
-  - 743 Dispose
-
 ## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
 
 - 9–754 class ColonyPopulation
@@ -597,6 +559,45 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 679 Transfer
   - 723 TickPredators
   - 44–48 struct PendingJoin
+
+## `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs`
+
+- 7–748 class DelayedPerceptron
+  - 63 DelayedPerceptron
+  - 66 DelayedPerceptron
+  - 74 DelayedPerceptron
+  - 82 BuildResidualMask
+  - 90 HasResidual
+  - 92 BuildContextLayout
+  - 99 CreateContext
+  - 104 DurationFromLogit
+  - 124 ApplyLtc
+  - 131 SetLearningGenes
+  - 139 SetLtc
+  - 147 EnsureNative
+  - 166 SyncManaged
+  - 174 BeginForward
+  - 180 FinishDecide
+  - 312 FlushTerminal
+  - 370 FlushOldest
+  - 392 EnqueueTraining
+  - 456 ResolveBpttSteps
+  - 479 EnsureTrainingBuffers
+  - 494 EnsureGroupBuffers
+  - 504 AccumulateGroupConflict
+  - 561 ScheduleTraining
+  - 606 CompleteTraining
+  - 624 ApplyAccumulatedGradients
+  - 665 RouletteWheelSelection
+  - 676 CalculateOutputEntropy
+  - 684 SampleGaussian
+  - 691 DiscountTime
+  - 694 TerminalReward
+  - 697 Softplus
+  - 700 InitWeightsAndBiases
+  - 716 CloneWeights
+  - 726 GetGeneticParameters
+  - 728 Dispose
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
 

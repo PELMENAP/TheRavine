@@ -184,6 +184,8 @@ public sealed class SimulationLog : IDisposable
     private readonly double[] _prevFoodEaten  = new double[ColonyRegistry.MaxColonies];
     private readonly double[] _foodEatenDelta = new double[ColonyRegistry.MaxColonies];
     private double _worldFoodEaten;
+    private readonly int[] _recycledDelta = new int[ColonyRegistry.MaxColonies];
+    private int _worldRecycled;
     private readonly double[] _prevPlanSeconds  = new double[ColonyRegistry.MaxColonies * PlanCatalog.Count * PlanSecondFields];
     private readonly double[] _planSecondsDelta = new double[ColonyRegistry.MaxColonies * PlanCatalog.Count * PlanSecondFields];
     private readonly double[] _worldPlanSeconds = new double[PlanCatalog.Count * PlanSecondFields];
@@ -298,6 +300,7 @@ public sealed class SimulationLog : IDisposable
         _worldStressSeconds = 0d;
         _worldStressHigh = 0d;
         _worldFoodEaten = 0d;
+        _worldRecycled = 0;
         Array.Clear(_worldPlanSeconds, 0, _worldPlanSeconds.Length);
         Array.Clear(_worldSocial, 0, _worldSocial.Length);
 
@@ -357,6 +360,8 @@ public sealed class SimulationLog : IDisposable
             _foodEatenDelta[c] = s.FoodEatenEnergy - _prevFoodEaten[c];
             _prevFoodEaten[c] = s.FoodEatenEnergy;
             _worldFoodEaten += _foodEatenDelta[c];
+            _recycledDelta[c] = colony.Brain != null ? colony.Brain.TakeNeuronsRecycled() : 0;
+            _worldRecycled += _recycledDelta[c];
             _worldStressSeconds += _stressSecondsDelta[c];
             _worldStressHigh += _stressHighDelta[c];
             if (!colony.IsWild) civil += colony.MemberCount;
@@ -423,6 +428,7 @@ public sealed class SimulationLog : IDisposable
             WritePlanTermination(_worldPlanSeconds, 0, _world, 0);
             WriteExploration(null, colonies, n);
             WriteReproduction(_world, 0);
+            WritePlasticity(null, colonies, n, _worldRecycled);
             WritePerf(true);
             _writer.WriteLine();
             ledger?.ResetWindow();
@@ -461,6 +467,7 @@ public sealed class SimulationLog : IDisposable
                 WritePlanTermination(_planSecondsDelta, c * PlanCatalog.Count * PlanSecondFields, _delta, c * Stride);
                 WriteExploration(colony, colonies, n);
                 WriteReproduction(_delta, c * Stride);
+                WritePlasticity(colony, colonies, n, _recycledDelta[c]);
                 WritePerf(false);
                 _writer.WriteLine();
             }
@@ -905,6 +912,7 @@ public sealed class SimulationLog : IDisposable
         }
         sb.Append(",exploration_scale");
         sb.Append(",birth_sexual,birth_clonal,rest_fail_blocked");
+        sb.Append(",dormant_share,neurons_recycled");
         if (perf)
             for (int i = 0; i < PerfRecorders.Columns.Length; i++) sb.Append(',').Append(PerfRecorders.Columns[i]);
         return sb.ToString();
@@ -1480,6 +1488,32 @@ public sealed class SimulationLog : IDisposable
             count++;
         }
         if (count > 0) WriteFloat((float)(sum / count));
+    }
+
+    private void WritePlasticity(ColonyState colony, ColonyRegistry colonies, int n, int recycled)
+    {
+        WriteComma();
+        if (colony != null)
+        {
+            float share = colony.Brain != null ? colony.Brain.DormantShare : -1f;
+            if (share >= 0f) WriteFloat(share);
+        }
+        else
+        {
+            double sum = 0d;
+            int count = 0;
+            for (int c = 0; c < n; c++)
+            {
+                var other = colonies[c];
+                if (other.IsWild || other.MemberCount <= 0 || other.Brain == null) continue;
+                float share = other.Brain.DormantShare;
+                if (share < 0f) continue;
+                sum += share;
+                count++;
+            }
+            if (count > 0) WriteFloat((float)(sum / count));
+        }
+        WriteNext(recycled);
     }
 
     private void WritePerf(bool world)

@@ -52,6 +52,7 @@ public partial class SharedHierarchicalBrain
         }
 
         _progressNovelty = arm == ColonyArm.ProgressNovelty;
+        _recycleNeurons  = arm == ColonyArm.NeuronRecycling;
         if (_progressNovelty && _progress == null) ServiceLocator.Services.TryGet(out _progress);
 
         if (freshReservoir && arm == ColonyArm.OrthogonalReservoir)
@@ -80,12 +81,49 @@ public partial class SharedHierarchicalBrain
 
         if (ConflictCycle()) MeasureConflict();
 
-        coordinator.ApplyAccumulatedGradients(lr, decay, GlobalDiagnostics);
+        var plasticity = PlasticitySettings.From(rules, rules.SimulationLogEnabled, _recycleNeurons);
+        coordinator.ApplyAccumulatedGradients(lr, decay, GlobalDiagnostics, in plasticity);
         for (int i = 0; i < GoalCount; i++)
-            executors[i].ApplyAccumulatedGradients(lr, decay, GlobalDiagnostics);
+            executors[i].ApplyAccumulatedGradients(lr, decay, GlobalDiagnostics, in plasticity);
 
         _rnd.TrainSweep();
         GlobalTrainingSteps++;
+    }
+
+    public float DormantShare
+    {
+        get
+        {
+            int dormant = 0, hidden = 0;
+            AddDormant(coordinator, ref dormant, ref hidden);
+            for (int g = 0; g < GoalCount; g++) AddDormant(executors[g], ref dormant, ref hidden);
+            return hidden > 0 ? (float)dormant / hidden : -1f;
+        }
+    }
+
+    private static void AddDormant(DelayedPerceptron mlp, ref int dormant, ref int hidden)
+    {
+        if (!mlp.PlasticityMeasured) return;
+        dormant += mlp.DormantNeurons;
+        hidden  += mlp.HiddenNeurons;
+    }
+
+    public long NeuronsRecycled
+    {
+        get
+        {
+            long total = coordinator.NeuronsRecycled;
+            for (int g = 0; g < GoalCount; g++) total += executors[g].NeuronsRecycled;
+            return total;
+        }
+    }
+
+    public int TakeNeuronsRecycled()
+    {
+        long total = NeuronsRecycled;
+        int delta  = (int)(total - _recycledReported);
+        _recycledReported = total;
+        return delta;
     }
 
     private void MeasureConflict()

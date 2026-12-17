@@ -40,6 +40,11 @@ public sealed partial class SimulationRules
     [SerializeField] private float optimizerBaseLearningRate = 0.01f;
     [SerializeField] private float optimizerWeightDecay = 1e-5f;
     [SerializeField] private float optimizerMaxGradNorm = 3f;
+    [SerializeField] private float plasticityUtilityDecay = 0.95f;
+    [SerializeField] private float plasticityDormantRatio = 0.1f;
+    [SerializeField] private int plasticityMaturity = 300;
+    [SerializeField] private int plasticityCheckInterval = 30;
+    [SerializeField] private float plasticityRecycleShare = 0.05f;
     [SerializeField, FrameField] private float eliteFraction = 0.1f;
     [SerializeField, FrameField] private float infeasibleActionHealthPenalty = 0f;
     [SerializeField, FrameField] private float rewardStdFloor = 0.05f;
@@ -180,6 +185,11 @@ public sealed partial class SimulationRules
     public float OptimizerBaseLearningRate => optimizerBaseLearningRate;
     public float OptimizerWeightDecay => optimizerWeightDecay;
     public float OptimizerMaxGradNorm => optimizerMaxGradNorm;
+    public float PlasticityUtilityDecay => plasticityUtilityDecay;
+    public float PlasticityDormantRatio => plasticityDormantRatio;
+    public int PlasticityMaturity => plasticityMaturity;
+    public int PlasticityCheckInterval => plasticityCheckInterval;
+    public float PlasticityRecycleShare => plasticityRecycleShare;
     public float EliteFraction => eliteFraction;
     public float InfeasibleActionHealthPenalty => infeasibleActionHealthPenalty;
     public float RewardStdFloor => rewardStdFloor;

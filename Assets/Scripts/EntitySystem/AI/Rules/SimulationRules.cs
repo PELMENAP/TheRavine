@@ -131,6 +131,11 @@ public sealed partial class SimulationRules : ScriptableObject
         if (!(agentTickInterval >= MinAgentTickInterval)) agentTickInterval = MinAgentTickInterval;
         if (!(optimizerBaseLearningRate >= LearningRateFloor)) optimizerBaseLearningRate = LearningRateFloor;
         if (!(optimizerWeightDecay >= 0f)) optimizerWeightDecay = 0f;
+        plasticityUtilityDecay = plasticityUtilityDecay >= 0f ? math.min(plasticityUtilityDecay, 1f) : 0f;
+        if (!(plasticityDormantRatio >= 0f)) plasticityDormantRatio = 0f;
+        if (plasticityMaturity < 0) plasticityMaturity = 0;
+        if (plasticityCheckInterval < 1) plasticityCheckInterval = 1;
+        plasticityRecycleShare = plasticityRecycleShare >= 0f ? math.min(plasticityRecycleShare, 1f) : 0f;
         if (maxRing < 1) maxRing = 1;
         if (!(slopeMaxDeg > 0f)) slopeMaxDeg = 1f;
         if (!(relSpan > 0f)) relSpan = 1f;

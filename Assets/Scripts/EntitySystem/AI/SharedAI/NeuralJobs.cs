@@ -201,12 +201,14 @@ public unsafe struct PerceptronApplyJob : IJobParallelFor
     [NativeDisableUnsafePtrRestriction] public float* Accum;
     [NativeDisableUnsafePtrRestriction] public byte*  AccumTouched;
     [NativeDisableUnsafePtrRestriction] public int*   NonFinite;
+    [NativeDisableUnsafePtrRestriction] public float* GradMag;
 
     public int   Threads;
     public int   ParamStride;
     public int   NeuronTotal;
     public float Inv;
     public float WeightDecay;
+    public float InvCount;
 
     public void Execute(int nid)
     {
@@ -223,6 +225,7 @@ public unsafe struct PerceptronApplyJob : IJobParallelFor
         if (touched == 0)
         {
             NonFinite[nid] = 0;
+            if (GradMag != null) GradMag[nid] = 0f;
             return;
         }
 
@@ -231,11 +234,13 @@ public unsafe struct PerceptronApplyJob : IJobParallelFor
         int bi     = Layout->BiasRowOffset[l] + (n << 1);
         int wb     = Layout->WeightTotal + bi;
         int nf     = 0;
+        float mag  = 0f;
 
         for (int k = 0; k < rowLen; k++)
         {
             float sum = 0f;
             for (int j = 0; j < touched; j++) sum += Accum[list[j] * ParamStride + wi + k];
+            mag += math.abs(sum);
 
             float old = W[wi + k];
             float val = old + sum * Inv - WeightDecay * old;
@@ -246,6 +251,7 @@ public unsafe struct PerceptronApplyJob : IJobParallelFor
         {
             float sum = 0f;
             for (int j = 0; j < touched; j++) sum += Accum[list[j] * ParamStride + wb + k];
+            mag += math.abs(sum);
 
             float val = B[bi + k] + sum * Inv;
             if (math.isfinite(val)) B[bi + k] = val; else nf++;
@@ -262,5 +268,6 @@ public unsafe struct PerceptronApplyJob : IJobParallelFor
         }
 
         NonFinite[nid] = nf;
+        if (GradMag != null) GradMag[nid] = mag * InvCount / (rowLen + 2);
     }
 }
