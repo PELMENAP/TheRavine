@@ -104,6 +104,12 @@ public static class CreatureCore
     public static float StressLearningScale(float effect, in SimulationRules.RulesFrame r)
         => math.max(r.StressLrFloor, 1f - r.StressLrMul * effect);
 
+    public static float StressHabitMul(float effect, float mul)
+        => 1f + mul * effect;
+
+    public static float StressHabitMul(float effect, in SimulationRules.RulesFrame r)
+        => StressHabitMul(effect, r.StressHabitMul);
+
     public static float StressAbandonChance(float effect, in SimulationRules.RulesFrame r)
         => r.StressAbandonChance * effect;
 

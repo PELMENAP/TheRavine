@@ -52,7 +52,9 @@ public sealed class SimulationLog : IDisposable
     private static readonly int OffPlanEnds = OffReseeds + 1;
     private const int ReproductionFields = 3;
     private static readonly int OffReproduction = OffPlanEnds + PlanCatalog.Count * PlanEndFields;
-    private static readonly int Stride = OffReproduction + ReproductionFields;
+    private const int StressShareFields = 4;
+    private static readonly int OffStressShare = OffReproduction + ReproductionFields;
+    private static readonly int Stride = OffStressShare + StressShareFields;
 
     private const int ResidualColumns = 8;
 
@@ -429,6 +431,7 @@ public sealed class SimulationLog : IDisposable
             WriteExploration(null, colonies, n);
             WriteReproduction(_world, 0);
             WritePlasticity(null, colonies, n, _worldRecycled);
+            WriteStressShare(_world, 0);
             WritePerf(true);
             _writer.WriteLine();
             ledger?.ResetWindow();
@@ -468,6 +471,7 @@ public sealed class SimulationLog : IDisposable
                 WriteExploration(colony, colonies, n);
                 WriteReproduction(_delta, c * Stride);
                 WritePlasticity(colony, colonies, n, _recycledDelta[c]);
+                WriteStressShare(_delta, c * Stride);
                 WritePerf(false);
                 _writer.WriteLine();
             }
@@ -616,6 +620,10 @@ public sealed class SimulationLog : IDisposable
         dst[OffReproduction]     = s.BirthsSexual;
         dst[OffReproduction + 1] = s.BirthsClonal;
         dst[OffReproduction + 2] = s.RestFailBlocked;
+        dst[OffStressShare]     = s.StressedCommands;
+        dst[OffStressShare + 1] = s.StressedInstinctCommands;
+        dst[OffStressShare + 2] = s.CalmCommands;
+        dst[OffStressShare + 3] = s.CalmInstinctCommands;
         for (int p = 0; p < PlanCatalog.Count; p++)
         {
             int b = OffPlanEnds + p * PlanEndFields;
@@ -913,6 +921,7 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",exploration_scale");
         sb.Append(",birth_sexual,birth_clonal,rest_fail_blocked");
         sb.Append(",dormant_share,neurons_recycled");
+        sb.Append(",instinct_share_stressed,instinct_share_calm");
         if (perf)
             for (int i = 0; i < PerfRecorders.Columns.Length; i++) sb.Append(',').Append(PerfRecorders.Columns[i]);
         return sb.ToString();
@@ -1468,6 +1477,19 @@ public sealed class SimulationLog : IDisposable
     private void WriteReproduction(int[] d, int o)
     {
         for (int k = 0; k < ReproductionFields; k++) WriteNext(d[o + OffReproduction + k]);
+    }
+
+    private void WriteStressShare(int[] d, int o)
+    {
+        int b = o + OffStressShare;
+        WriteShare(d[b + 1], d[b]);
+        WriteShare(d[b + 3], d[b + 2]);
+    }
+
+    private void WriteShare(int part, int total)
+    {
+        WriteComma();
+        if (total > 0) WriteFloat(part / (float)total);
     }
 
     private void WriteExploration(ColonyState colony, ColonyRegistry colonies, int n)

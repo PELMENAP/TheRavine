@@ -6,7 +6,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1581 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1603 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1550 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1296 |
@@ -21,7 +21,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 637 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 638 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 602 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 593 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
@@ -41,59 +41,61 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 11–1581 class SimulationLog
-  - 209 SimulationLog
-  - 221 SimulationLog
-  - 253 NoteTick
-  - 265 Sample
-  - 497 SampleScenarioSite
-  - 516 WriteScenarioVisitors
-  - 522 WriteWorldOnly
-  - 564 IsNight
-  - 572 Fill
-  - 637 WriteColonyDiagnostics
-  - 656 WriteWorldDiagnostics
-  - 695 WritePlanKinds
-  - 700 WriteFeedFails
-  - 705 WritePredisposition
-  - 723 WriteSaturation
-  - 748 WriteSpeechMetrics
-  - 758 WriteAttackFails
-  - 765 WriteCommon
-  - 814 WriteComma
-  - 816 WriteNext
-  - 822 WriteInt
-  - 824 WriteFloat
-  - 826 BuildHeader
-  - 921 WriteInteractions
-  - 930 WriteCodex
-  - 963 WriteBirthFailures
-  - 968 WriteTraining
-  - 984 SampleStress
-  - 1008 WriteStress
-  - 1057 WriteBaseline
-  - 1109 WriteStressWindow
-  - 1135 SampleHelp
-  - 1153 WriteSocialWindow
-  - 1188 WriteRunSidecar
-  - 1266 JsonText
-  - 1284 CasteName
-  - 1286 SampleStage3
-  - 1317 WriteStage3
-  - 1367 WriteLineage
-  - 1389 WriteBiosphere
-  - 1418 WriteRecovery
-  - 1431 NotePlanSeconds
-  - 1439 WritePlanTermination
-  - 1454 WriteSense
-  - 1468 WriteReproduction
-  - 1473 WriteExploration
-  - 1493 WritePlasticity
-  - 1519 WritePerf
-  - 1529 WriteConflictWorld
-  - 1548 AddConflict
-  - 1555 SnakeCase
-  - 1567 Dispose
+- 11–1603 class SimulationLog
+  - 211 SimulationLog
+  - 223 SimulationLog
+  - 255 NoteTick
+  - 267 Sample
+  - 501 SampleScenarioSite
+  - 520 WriteScenarioVisitors
+  - 526 WriteWorldOnly
+  - 568 IsNight
+  - 576 Fill
+  - 645 WriteColonyDiagnostics
+  - 664 WriteWorldDiagnostics
+  - 703 WritePlanKinds
+  - 708 WriteFeedFails
+  - 713 WritePredisposition
+  - 731 WriteSaturation
+  - 756 WriteSpeechMetrics
+  - 766 WriteAttackFails
+  - 773 WriteCommon
+  - 822 WriteComma
+  - 824 WriteNext
+  - 830 WriteInt
+  - 832 WriteFloat
+  - 834 BuildHeader
+  - 930 WriteInteractions
+  - 939 WriteCodex
+  - 972 WriteBirthFailures
+  - 977 WriteTraining
+  - 993 SampleStress
+  - 1017 WriteStress
+  - 1066 WriteBaseline
+  - 1118 WriteStressWindow
+  - 1144 SampleHelp
+  - 1162 WriteSocialWindow
+  - 1197 WriteRunSidecar
+  - 1275 JsonText
+  - 1293 CasteName
+  - 1295 SampleStage3
+  - 1326 WriteStage3
+  - 1376 WriteLineage
+  - 1398 WriteBiosphere
+  - 1427 WriteRecovery
+  - 1440 NotePlanSeconds
+  - 1448 WritePlanTermination
+  - 1463 WriteSense
+  - 1477 WriteReproduction
+  - 1482 WriteStressShare
+  - 1489 WriteShare
+  - 1495 WriteExploration
+  - 1515 WritePlasticity
+  - 1541 WritePerf
+  - 1551 WriteConflictWorld
+  - 1570 AddConflict
+  - 1577 SnakeCase
+  - 1589 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
@@ -807,7 +809,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
-- 11–637 class EntityModel
+- 11–638 class EntityModel
   - 24 IsAliveForTick
   - 27 SubmitDecision
   - 34 BeginCycle
@@ -816,12 +818,12 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 70 UpdateDormancy
   - 87 RunCycleHead
   - 172 RunCycleTail
-  - 522 ComputePlanHints
-  - 573 EndCycle
-  - 594 NotifyView
-  - 596 StartDecision
-  - 613 ComputeDangerLevel
-  - 626 ComputeBreedReadiness
+  - 523 ComputePlanHints
+  - 574 EndCycle
+  - 595 NotifyView
+  - 597 StartDecision
+  - 614 ComputeDangerLevel
+  - 627 ComputeBreedReadiness
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 

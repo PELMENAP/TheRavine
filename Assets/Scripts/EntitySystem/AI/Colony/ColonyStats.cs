@@ -50,6 +50,10 @@ public sealed class ColonyStats
     public int   BirthsSexual;
     public int   BirthsClonal;
     public int   RestFailBlocked;
+    public int   StressedCommands;
+    public int   StressedInstinctCommands;
+    public int   CalmCommands;
+    public int   CalmInstinctCommands;
 
     public float StorageEaten;
     public float StorageStored;
@@ -207,6 +211,13 @@ public sealed class ColonyStats
     }
 
     public void RecordCommand(CommandSource source) => CommandsBySource[(int)source]++;
+
+    public void RecordCommandStress(bool stressed, CommandSource source)
+    {
+        bool instinct = source == CommandSource.Instinct;
+        if (stressed) { StressedCommands++; if (instinct) StressedInstinctCommands++; }
+        else { CalmCommands++; if (instinct) CalmInstinctCommands++; }
+    }
 
     public void RecordPlan(PlanKind plan, EntityCommandStatus status, InterruptCause cause, float plannedSeconds, float actualSeconds, float achievedIdleSeconds)
     {

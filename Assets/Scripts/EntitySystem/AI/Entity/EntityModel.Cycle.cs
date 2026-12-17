@@ -482,6 +482,7 @@ public partial class EntityModel
             Carrying        = Carrying / math.max(CarryCapacity, 1e-3f),
             LocalDanger     = frame.LocalDanger * (1f - mods.FearInvert),
             Stress          = Stress * (1f - mods.FearInvert),
+            StressEffect    = StressEffect,
             Alarm           = frame.Alarm,
             EntityDistance  = _nearestDistance,
             FoodDistance    = _foodValid ? _foodDistance : -1f,

@@ -53,6 +53,7 @@ public sealed partial class SimulationRules
         public readonly float StressDiscountMul;
         public readonly float StressLrMul;
         public readonly float StressLrFloor;
+        public readonly float StressHabitMul;
         public readonly float StressAbandonChance;
         public readonly float StressNestRecoveryMul;
         public readonly float StressPerceptionNoise;
@@ -751,6 +752,7 @@ public sealed partial class SimulationRules
             StressDiscountMul = r.stressDiscountMul;
             StressLrMul = r.stressLrMul;
             StressLrFloor = r.stressLrFloor;
+            StressHabitMul = r.stressHabitMul;
             StressAbandonChance = r.stressAbandonChance;
             StressNestRecoveryMul = r.stressNestRecoveryMul;
             StressPerceptionNoise = r.stressPerceptionNoise;

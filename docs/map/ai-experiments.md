@@ -133,4 +133,6 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 - Reproduction variants: menu `Tools/Ravine/Rules/Create Reproduction Variants` (`Assets/Scripts/Editor/ReproductionRulesMenu.cs`) writes `SimulationRules.ConsentLow` (`mateConsentMinEnergy` 0.3)
   and `SimulationRules.ConsentOff` (`mateConsentEnabled` false) next to the main asset, via `SerializedObject`.
   Columns `birth_sexual`, `birth_clonal`, `rest_fail_blocked`; recipe: `docs/simulation_log.md`.
+- Stress variant: menu `Tools/Ravine/Rules/Create Stress Variants` (`Assets/Scripts/Editor/StressRulesMenu.cs`) writes `SimulationRules.StressHabit` (`stressDiscountMul` 0, `stressLrMul` 0,
+  `stressHabitMul` 1, stress sources and the log on). Columns `instinct_share_stressed`, `instinct_share_calm`; recipe: `docs/simulation_log.md`. Tests: `StressHabitTests`.
 - Log columns: `docs/simulation_log.md`.

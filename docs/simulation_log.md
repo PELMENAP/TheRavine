@@ -546,3 +546,25 @@ The measurement runs only while `simulationLogEnabled` is set or the colony's ar
 
 Comparison recipe: set `armNeuronRecyclingFraction` to 0.5 in an experiment rules asset with `simulationLogEnabled`, run long enough for several `plasticityMaturity` periods,
 and compare `dormant_share`, `avg_fitness`, births and lifespan of the `neuron_recycling` colonies with the `control` colonies of the same log.
+
+## Columns added in revision 17 (stress habit shift)
+
+The two columns follow `neurons_recycled` (before the `perf_*` columns) and are written in both scopes. They are window columns: the world row sums the counters of all colonies, the wild colony included.
+
+| Column | Scope | Unit | Kind | Meaning and computation |
+|---|---|---|---|---|
+| `instinct_share_stressed` | both | 0…1 | window | Δ `ColonyStats.StressedInstinctCommands` / Δ `ColonyStats.StressedCommands`: commands with source `Instinct` among all commands started in the window by creatures whose `StressLevel` was above calm when the command started (`EntityCommandRunner.Start`); empty when no such command started |
+| `instinct_share_calm` | both | 0…1 | window | The same for creatures at `StressLevel` calm: Δ `CalmInstinctCommands` / Δ `CalmCommands`; empty when no such command started |
+
+The sum of the two denominators equals the sum of all `CommandsBySource` of the window, so `instinct_share` is their weighted mean. With `stressSourcesEnabled` off nobody leaves calm and `instinct_share_stressed` stays empty.
+
+### Habit shift
+
+Rule `stressHabitMul` (default 0, neutral) multiplies every urge rate of the instinct job (night home, nurse leash, nursery, tether, pack) by `1 + stressHabitMul × StressEffect` (`CreatureCore.StressHabitMul`). It models the shift from goal-directed to habitual behaviour under stress; rules without priority (panic, carry, eat) and the reflex priorities are unchanged. `stressDiscountMul` and `stressLrMul` stay rules.
+
+The menu `Tools/Ravine/Rules/Create Stress Variants` (`Assets/Scripts/Editor/StressRulesMenu.cs`) creates, or on a later run copies again from the main asset and updates, `SimulationRules.StressHabit.asset` next to `SimulationRules.asset` through `SerializedObject`: `stressDiscountMul` 0, `stressLrMul` 0, `stressHabitMul` 1, `stressSourcesEnabled` true, `simulationLogEnabled` true. The main asset is never written.
+
+Comparison recipe: run `tools/headless_run.sh --out <dir> --seconds S --replicates N --rules <asset>` twice, with `SimulationRules.Experiment.asset` (discount and learning-rate effects, `stressHabitMul` 0) and with `SimulationRules.StressHabit.asset`, with the same `S`, `N` and `--scenario`. Compare between the arms:
+
+- `instinct_share_stressed` − `instinct_share_calm`: the habit shift raises the instinct share of stressed creatures, the difference is the measure of the shift;
+- `stress_mean`, `avg_fitness`, `born`, `mean_lifespan_s` and the shares of the death causes.

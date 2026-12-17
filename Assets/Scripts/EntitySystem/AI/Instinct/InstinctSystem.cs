@@ -34,6 +34,7 @@ public struct InstinctInput
     public float Carrying;
     public float LocalDanger;
     public float Stress;
+    public float StressEffect;
     public float Alarm;
     public float EntityDistance;
     public float FoodDistance;
@@ -133,6 +134,7 @@ public struct InstinctRules
     public float StartleCooldown;
     public float PackRadius;
     public float PackRate;
+    public float StressHabitMul;
 
     public static InstinctRules Capture()
     {
@@ -157,6 +159,7 @@ public struct InstinctRules
             StartleCooldown    = r.StartleCooldown,
             PackRadius         = r.PackRadius,
             PackRate           = r.PackRate,
+            StressHabitMul     = r.StressHabitMul,
         };
     }
 }
@@ -211,6 +214,7 @@ public struct InstinctJob : IJobFor
         bool sick       = x.Sick != 0;
         bool forage     = hungry && edible && !hasThreat;
         var  rng        = new Unity.Mathematics.Random(math.hash(new uint2((uint)i, math.asuint(x.Now))) | 1u);
+        float habit     = CreatureCore.StressHabitMul(x.StressEffect, R.StressHabitMul);
 
         uint mask   = 0u;
         byte reflex = InstinctBits.NoReflex;
@@ -228,19 +232,19 @@ public struct InstinctJob : IJobFor
         else if (panic && !wasPanic && !atNest && !sick && x.NestDistance >= 0f && rng.NextFloat() < g.PanicHome)
             Pick(ref reflex, ref prio, ref mask, ref dir, Move, Nest, 5, InstinctBits.Panic);
         else if (x.Night != 0 && !atNest && !sick && !forage && x.NestDistance >= 0f
-                 && Urge(ref rng, R.NightHomeRate * g.Home, x.Dt))
+                 && Urge(ref rng, R.NightHomeRate * g.Home * habit, x.Dt))
             Pick(ref reflex, ref prio, ref mask, ref dir, Move, Nest, 5, InstinctBits.Night);
         else if (x.Caste == (byte)global::Caste.Nurse && !juvenile && !sick && x.NestDistance > R.NurseLeash
-                 && Urge(ref rng, R.NurseLeashRate * g.Home, x.Dt))
+                 && Urge(ref rng, R.NurseLeashRate * g.Home * habit, x.Dt))
             Pick(ref reflex, ref prio, ref mask, ref dir, Move, Nest, 5, InstinctBits.Leash);
         else if (young && x.Colonial != 0 && !forage && !sick && x.NestDistance > R.NurseryRadius
-                 && Urge(ref rng, R.NurseryRate * g.Nursery, x.Dt))
+                 && Urge(ref rng, R.NurseryRate * g.Nursery * habit, x.Dt))
             Pick(ref reflex, ref prio, ref mask, ref dir, Move, Nest, 4, InstinctBits.Nursery);
         else if (juvenile && !forage && x.ParentDistance > R.TetherRadius
-                 && Urge(ref rng, R.TetherRate * g.Tether, x.Dt))
+                 && Urge(ref rng, R.TetherRate * g.Tether * habit, x.Dt))
             Pick(ref reflex, ref prio, ref mask, ref dir, Move, Kin, 4, InstinctBits.Tether);
         else if (x.PackDistance > R.PackRadius && !forage && !hasThreat && !sick
-                 && Urge(ref rng, R.PackRate * g.Tether, x.Dt))
+                 && Urge(ref rng, R.PackRate * g.Tether * habit, x.Dt))
             Pick(ref reflex, ref prio, ref mask, ref dir, Move, Kin, 4, InstinctBits.Pack);
         else if (atNest && !hungry && !sick && x.HungryKin != 0 && x.Stomach >= R.TrophallaxisMinFill
                  && x.PlanActive == 0 && x.Busy == 0)

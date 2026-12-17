@@ -51,7 +51,9 @@ Design: `docs/design/skill_graph.md`. Rules: `SimulationRules.Skills.cs`; `Rules
   detection radius `× (1 − stressRadiusShrink × s)`;
   discount `gamma ^ (1 + stressDiscountMul × s)` per agent through `EntityBrainContext.Gamma` (coordinator and executor TD, goal return, terminal flush, plan return);
   learning rate of each training ticket `× max(stressLrFloor, 1 − stressLrMul × s)` through `PerceptronContext.LearningScale` (the colony genome is not touched);
-  plan abandon chance `stressAbandonChance × s` at each plan step (the plan ends `Interrupted`).
+  plan abandon chance `stressAbandonChance × s` at each plan step (the plan ends `Interrupted`);
+  habit shift (`stressHabitMul`, default 0): every `Urge` rate of `InstinctJob` `× (1 + stressHabitMul × s)`
+  (`CreatureCore.StressHabitMul`, `s` in `InstinctInput.StressEffect`); same for every creature.
   `EntityBrainContext.SetStressScales` is written every cycle.
   The input size is unchanged.
 - Social relief (`socialReliefEnabled`;

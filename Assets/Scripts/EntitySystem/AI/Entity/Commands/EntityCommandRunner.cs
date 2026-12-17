@@ -35,6 +35,7 @@ public sealed class EntityCommandRunner
         _startedBySource[(int)source]++;
         var stats = _model.Colony?.Stats;
         stats?.RecordCommand(source);
+        stats?.RecordCommandStress(_model.StressLevel > CreatureCore.StressCalm, source);
         stats?.RecordAction(decision.Action);
         stats?.RecordActionSource(decision.Action, source);
         if (source == CommandSource.Brain && decision.RareAction)

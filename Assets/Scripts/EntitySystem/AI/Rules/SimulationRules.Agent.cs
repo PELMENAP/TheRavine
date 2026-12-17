@@ -58,6 +58,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float stressDiscountMul = 0.5f;
     [SerializeField, FrameField] private float stressLrMul = 0.5f;
     [SerializeField, FrameField] private float stressLrFloor = 0.3f;
+    [SerializeField, FrameField] private float stressHabitMul = 0f;
     [SerializeField, FrameField] private float stressAbandonChance = 0.1f;
     [SerializeField, FrameField] private float stressNestRecoveryMul = 3f;
     [SerializeField, FrameField] private float stressPerceptionNoise = 0.5f;
