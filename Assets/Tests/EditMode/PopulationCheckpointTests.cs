@@ -69,6 +69,33 @@ public class PopulationCheckpointTests
     }
 
     [Test]
+    public void EveryColonyArmSurvivesTheRoundTrip()
+    {
+        var s = Example();
+        for (byte arm = 0; arm < (byte)ColonyArm.Count; arm++)
+        {
+            s.Colonies[0].Arm = arm;
+            using var stream = new MemoryStream();
+            PopulationRepository.Write(stream, s);
+            stream.Position = 0;
+            var loaded = PopulationRepository.Read(stream, s.Seed, s.WorldCreated);
+            Assert.AreEqual(arm, loaded.Colonies[0].Arm);
+        }
+    }
+
+    [TestCase((byte)ColonyArm.Count)]
+    [TestCase(byte.MaxValue)]
+    public void UnknownColonyArmIsRejectedOnLoad(byte arm)
+    {
+        var s = Example();
+        s.Colonies[0].Arm = arm;
+        using var stream = new MemoryStream();
+        PopulationRepository.Write(stream, s);
+        stream.Position = 0;
+        Assert.Throws<InvalidDataException>(() => PopulationRepository.Read(stream, s.Seed, s.WorldCreated));
+    }
+
+    [Test]
     public void StressStateSurvivesTheRoundTrip()
     {
         var s = Example();

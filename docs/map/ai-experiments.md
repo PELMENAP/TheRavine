@@ -39,12 +39,12 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
   A neuron whose next layer is residual still passes its output through the residual connection.
   Output neurons, the reservoir, the critics and the RND net are never recycled. Utility and age are not saved; the coordinator and the four executors are covered.
   `SharedHierarchicalBrain.DormantShare` (−1 before any check) and `TakeNeuronsRecycled` feed the log columns `dormant_share` and `neurons_recycled`.
-- Experiment arm (`ColonyArm` in `Assets/Scripts/EntitySystem/AI/Colony/ColonyArm.cs`):
+- Experiment arm (`ColonyArm` in `Assets/Scripts/Core/Settings/WorldData/ColonyArm.cs`):
   `Control`, `SpeechMuted`, `SpeechShuffled`, `NullPolicy`, `BoundedLtc`, `ProgressNovelty`, `OrthogonalReservoir`, `NeuronRecycling`, `SkillBlind`.
   `ColonyState` draws it once in its constructor through `ColonyArms.Draw` from `SimulationRules.arm<Name>Fraction` (`SimulationRules.ArmFraction`;
   all 0: every colony is `Control`);
   the wild colony is always `Control`.
-  Colony state is not saved, so the arm is not either.
+  Population checkpoints store the arm as a byte. Restored colonies keep it. New colonies use `Assets/Scripts/EntitySystem/AI/Colony/ColonyArms.cs` for the draw.
   The arm reaches the speech bus through `SpeechBus.Reset(..., arm)` per agent and the brain through `SharedHierarchicalBrain.SetArm` (called by `ColonyState` for a new brain and by `ReplaceBrain`);
   the log column is `arm`.
   `SkillBlind` (`skill_blind`, `armSkillBlindFraction`) zeroes the skill slots of the input of every member of the colony (`SkillInput.ForColony`); stats are unchanged.

@@ -26,12 +26,12 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 593 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
+| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 558 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 537 |
-| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 531 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 523 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
@@ -1004,6 +1004,46 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 559 AtlasHandle
     - 560 Dispose
 
+## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
+
+- 12–558 class PopulationCheckpointTests
+  - 16 Example
+  - 42 Clean
+  - 49 MissingPopulatedAndEmptyAreDistinct
+  - 71 EveryColonyArmSurvivesTheRoundTrip
+  - 86 UnknownColonyArmIsRejectedOnLoad
+  - 98 StressStateSurvivesTheRoundTrip
+  - 111 HelpLogSurvivesTheRoundTripAndAgentsWithoutEntriesStayEmpty
+  - 133 VersionTwoCheckpointLoadsWithStressAndNoHelp
+  - 146 VersionFourKeepsMateAndLoci
+  - 159 HeldObjectSurvivesCheckpointAndInvalidStockIsRejected
+  - 177 VersionThreeCheckpointLoadsWithoutMateOrLoci
+  - 191 MateYoungerThanChildIsRefused
+  - 199 RefusesInvalidHelpEntries
+  - 213 TruncatedHelpRecordsAreRefused
+  - 224 VersionOneCheckpointLoadsWithZeroStress
+  - 240 RefusesInvalidStressState
+  - 253 WriteVersionThree
+  - 255 WriteVersionTwo
+  - 257 WriteVersionOne
+  - 259 WriteLegacy
+  - 315 InvalidReplacementPreservesPreviousCheckpoint
+  - 331 RefusesCorruptHeaderBeforeReadingRecords
+  - 347 ChecksSceneCapacityAndGeneRangesBeforeRegistration
+  - 357 ProfileSessionsBelongToWorldAndFlushBeforeSwitch
+  - 389 OrderedCheckpointsAndSwitchKeepTheOwningWorld
+  - 422 DedicatedLaunchRequiresTheSameLoadedWorldThroughActivation
+  - 452 ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner
+  - 482 PeriodicSaveCapturesAndDisposedOwnerCannotPublish
+  - 519 CorruptCheckpointFailsWorldLoadAndKeepsBytes
+  - 535–557 class MemoryStorage
+    - 540 PauseNextWrite
+    - 541 Resume
+    - 543 SaveAsync
+    - 549 LoadAsync
+    - 551 ExistsAsync
+    - 552 DeleteAsync
+
 ## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
 
 - 7–556 class PlayerSkillGraphTests
@@ -1179,44 +1219,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 514 ApplyServerVitals
   - 522 SetControlMode
   - 532 DeepClean
-
-## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
-
-- 12–531 class PopulationCheckpointTests
-  - 16 Example
-  - 42 Clean
-  - 49 MissingPopulatedAndEmptyAreDistinct
-  - 71 StressStateSurvivesTheRoundTrip
-  - 84 HelpLogSurvivesTheRoundTripAndAgentsWithoutEntriesStayEmpty
-  - 106 VersionTwoCheckpointLoadsWithStressAndNoHelp
-  - 119 VersionFourKeepsMateAndLoci
-  - 132 HeldObjectSurvivesCheckpointAndInvalidStockIsRejected
-  - 150 VersionThreeCheckpointLoadsWithoutMateOrLoci
-  - 164 MateYoungerThanChildIsRefused
-  - 172 RefusesInvalidHelpEntries
-  - 186 TruncatedHelpRecordsAreRefused
-  - 197 VersionOneCheckpointLoadsWithZeroStress
-  - 213 RefusesInvalidStressState
-  - 226 WriteVersionThree
-  - 228 WriteVersionTwo
-  - 230 WriteVersionOne
-  - 232 WriteLegacy
-  - 288 InvalidReplacementPreservesPreviousCheckpoint
-  - 304 RefusesCorruptHeaderBeforeReadingRecords
-  - 320 ChecksSceneCapacityAndGeneRangesBeforeRegistration
-  - 330 ProfileSessionsBelongToWorldAndFlushBeforeSwitch
-  - 362 OrderedCheckpointsAndSwitchKeepTheOwningWorld
-  - 395 DedicatedLaunchRequiresTheSameLoadedWorldThroughActivation
-  - 425 ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner
-  - 455 PeriodicSaveCapturesAndDisposedOwnerCannotPublish
-  - 492 CorruptCheckpointFailsWorldLoadAndKeepsBytes
-  - 508–530 class MemoryStorage
-    - 513 PauseNextWrite
-    - 514 Resume
-    - 516 SaveAsync
-    - 522 LoadAsync
-    - 524 ExistsAsync
-    - 525 DeleteAsync
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
 

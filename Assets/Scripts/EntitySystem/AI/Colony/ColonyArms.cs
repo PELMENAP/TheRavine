@@ -1,19 +1,5 @@
 using Unity.Mathematics;
 
-public enum ColonyArm : byte
-{
-    Control,
-    SpeechMuted,
-    SpeechShuffled,
-    NullPolicy,
-    BoundedLtc,
-    ProgressNovelty,
-    OrthogonalReservoir,
-    NeuronRecycling,
-    SkillBlind,
-    Count,
-}
-
 public static class ColonyArms
 {
     private static readonly string[] Names =
