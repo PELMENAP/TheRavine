@@ -437,6 +437,8 @@ Give the colonies of one arm the same window; the replicates are the colonies of
 
 `python3 tools/simlog_analyze.py simulation_log_<stamp>.csv --perturb-at T [--perturb-at T2] [--baseline-window 6] [--recover-frac 0.9] [--hold 2]`
 
+Population recovery is measured by `alive` and births per sample (`born`). The `coverage` metric measures the nest's explored area and may retain traces from before a reseed.
+
 For each shock, arm and metric (`alive`, births per sample = `born`, `coverage`) it prints, as median [min..max] over the arm's colonies:
 
 - baseline: median of the `--baseline-window` samples before T;

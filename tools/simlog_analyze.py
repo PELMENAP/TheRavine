@@ -622,6 +622,9 @@ def print_recovery_shock(columns, rows, perturb_at, baseline_window, frac, hold)
     perturb_at = sorted(perturb_at)
     print()
     print("== Recovery (scenario perturbation) ==")
+    if "coverage" in columns:
+        print("Population recovery is measured by alive and births per sample. "
+              "Coverage measures the nest's explored area and may retain traces from before a reseed.")
     missing = [m for m, _ in RECOVERY_METRICS if m not in columns]
     if missing:
         print(f"(missing columns: {', '.join(missing)})")
@@ -720,6 +723,14 @@ def self_check_recovery():
     assert "start 1.000 [1.000..1.000]" in text and "before 1.000 [1.000..1.000] after 0.500 [0.500..0.500]" in text, text
     assert "WARNING: missing reseeds column" in text, text
 
+    note = ("Population recovery is measured by alive and births per sample. "
+            "Coverage measures the nest's explored area and may retain traces from before a reseed.")
+    for fields, expected in ((columns, 1), ([c for c in columns if c != "coverage"], 0)):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            print_recovery_shock(fields, rows, [100.0, 200.0], 5, 0.9, 2)
+        assert output.getvalue().splitlines().count(note) == expected, output.getvalue()
+
     def report(values, events, shocks=(20,), neighbor=False):
         samples = []
         for t, v in zip(range(0, 50, 10), values):
@@ -788,8 +799,8 @@ def self_check_recovery():
     lost = (3, [100, 100, None, None, None], 0)
     scenario = cohort_report([a_colony, lost])
     assert "extinction rate   1/2" in scenario and "reseeded 0/2" in scenario, scenario
-    assert "recovered 1/2" in scenario.split("births per sample")[0], scenario
-    assert "recovered 1/1" in scenario.split("births per sample")[1].splitlines()[0], scenario
+    assert "recovered 1/2" in scenario.split("\n    births per sample")[0], scenario
+    assert "recovered 1/1" in scenario.split("\n    births per sample")[1].splitlines()[0], scenario
     assert "no positive pre-shock baseline" in cohort_report([lost])
     scenario = cohort_report([a_colony, lost], include_alive=False)
     assert "recovered 1/1" in scenario and "extinction rate" not in scenario, scenario
