@@ -22,6 +22,8 @@ The Ravine is a virtual place where humans and AI live and coexist under the sam
 - **Equality before the laws of nature:** all creatures and players live by the same laws and must adapt and interact; gifts are innate, the choice is everyone's own, and the better adapted gain more.
 - **AI as a player:** not only humans but also artificial intelligence can play in The Ravine.
 - **Image over volume:** 3D models are in most cases redundant: the eye sees a 2D projection on the monitor and completes the volume itself; the viewer may look in any direction (free yaw, limited pitch) and flat objects turn toward the camera.
+- **Imperfection by design:** an optimised, immortal, self-sufficient system in a closed world stagnates; mortality and the cost of upkeep are safeguards against that, not defects.
+- **Long-term vector:** The Ravine is an early testbed for the author's goal of autonomous artificial beings that continue human thought by 2076 (see [PHILOSOPHY.md](PHILOSOPHY.md), sections 8 and 9).
 - **Performance is a condition of freedom:** many living creatures are possible only with cheap simulation.
 
 Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
@@ -94,6 +96,7 @@ The simulation starts when the first player joins.
 | [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) | Hot-path contract: budgets, constraints, reuse table, SoA registry, jobs, procedure |
 | [docs/ALGORITHMS.md](docs/ALGORITHMS.md) | Algorithmic techniques and the symptom → technique catalog, read on demand |
 | [docs/SECURITY.md](docs/SECURITY.md) | Security principles, RPC registry, catalog and procedure |
+| [docs/design/post_v0.1_directions.md](docs/design/post_v0.1_directions.md) | Design directions for milestones after v0.1; not part of v0.1 |
 | [docs/simulation_log.md](docs/simulation_log.md) | Columns of the simulation log |
 | [docs/PROMPT_TEMPLATE.md](docs/PROMPT_TEMPLATE.md) | Template of a task prompt |
 
