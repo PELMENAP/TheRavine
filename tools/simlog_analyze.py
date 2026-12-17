@@ -638,11 +638,19 @@ def print_recovery_shock(columns, rows, perturb_at, baseline_window, frac, hold)
         until = perturb_at[k + 1] if k + 1 < len(perturb_at) else math.inf
         print(f"shock at {shock:.0f}s" + ("" if math.isinf(until) else f" (up to {until:.0f}s)"))
         start, stop = np.searchsorted(times, [shock, until])
-        pre = slice(max(0, start - baseline_window), start)
+        last_reseed = {key: max((i for i in entry.get("reseeds", ()) if i < start), default=-1)
+                       for key, entry in grid.items()}
+
+        def pre_window(key, metric):
+            # Birth counts span the reseed interval, state samples include the new population.
+            first = last_reseed[key] + (1 if metric == "born" else 0)
+            return min(baseline_window, start - max(0, first))
+
         for arm in arms:
             keys = [key for key in grid if key[0] == arm]
             if "alive" in columns:
-                keys = [key for key in keys if start > 0 and np.median(grid[key]["alive"][pre]) > 0]
+                keys = [key for key in keys
+                        if start > 0 and np.median(grid[key]["alive"][start - pre_window(key, "alive"):start]) > 0]
             print(f"  arm {arm}: replicates={len(keys)}")
             if not keys:
                 print("    no colonies with a positive pre-shock alive baseline")
@@ -657,7 +665,8 @@ def print_recovery_shock(columns, rows, perturb_at, baseline_window, frac, hold)
             for metric, label in RECOVERY_METRICS:
                 if metric not in columns:
                     continue
-                stats = [recovery_stats(times, grid[key][metric], shock, until, baseline_window, frac, hold, boundaries[key])
+                stats = [recovery_stats(times, grid[key][metric], shock, until, pre_window(key, metric),
+                                        frac, hold, boundaries[key])
                          for key in keys]
                 stats = [x for x in stats if x is not None and x["status"] != "no baseline"]
                 if not stats:
@@ -741,6 +750,9 @@ def self_check_recovery():
     scenario = report(stable, {40})
     assert scenario.count("latency s 0.0 [0.0..0.0]  recovered 1/1") == 3 and "reseeded 1/1" in scenario, scenario
     scenario = report(stable, {10, 40}, (20, 40)).split("shock at 40s")[0]
+    assert "reseeded 0/1" in scenario and "extinction rate   0/1" in scenario and scenario.count("recovered 1/1") == 2, scenario
+    assert "births per sample no positive pre-shock baseline" in scenario, scenario
+    scenario = report(stable, {0, 40}, (20, 40)).split("shock at 40s")[0]
     assert "reseeded 0/1" in scenario and "extinction rate   0/1" in scenario and scenario.count("recovered 1/1") == 3, scenario
 
     def cohort_report(colonies, shocks=(20,), include_alive=True):
@@ -803,6 +815,30 @@ def self_check_recovery():
     check_after({30}, [20, 40], ["5.000", "1.000"], ["0.600", "1.000"])
     check_after({40}, [30, 40, 50], ["1.000", "9.000", "1.000"], ["1.000", "0.200", "1.000"])
     check_after(set(), [31, 40], ["-", "1.000"], ["-", "1.000"])
+
+    def pre_shock_report(old, events, neighbor=False):
+        samples = []
+        for t, v in zip(range(0, 60, 10), [old, old, 10, 4, 10, 10]):
+            samples.append(dict(scope="world", time_s=str(t), reseeds=str(int(t == 20))))
+            samples.append(dict(row(t, 1, v, v, v / 100), reseeds=str(int(t in events))))
+            if neighbor:
+                samples.append(dict(row(t, 2, 0, 0, 0), reseeds=str(int(t == 20))))
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            print_recovery_shock(columns + ["reseeds"], samples, [30], 3, 0.9, 2)
+        return output.getvalue()
+
+    current = pre_shock_report(100, {20})
+    assert "baseline 10.00 [10.00..10.00]" in current and "baseline 0.10 [0.10..0.10]" in current, current
+    assert current.count("depth 0.40 [0.40..0.40]  latency s 10.0 [10.0..10.0]  recovered 1/1") == 2, current
+    assert "births per sample no positive pre-shock baseline" in current, current
+    for old in (0, 10, 100):
+        assert pre_shock_report(old, {20}) == current
+        assert pre_shock_report(old, {10, 20}) == current
+    unchanged = pre_shock_report(100, set(), neighbor=True)
+    assert unchanged.count("recovered 0/1") == 3 and "baseline 100.00" in unchanged, unchanged
+    clean = pre_shock_report(100, {10})
+    assert "births per sample baseline 10.00" in clean and "baseline 55.00" in clean, clean
 
     plan_columns = ["plan_graze_started", "plan_graze_completed", "plan_graze_failed", "plan_graze_planned_s", "plan_graze_actual_s",
                     "plan_graze_achieved_idle_s", "plan_graze_int_stress", "plan_graze_int_reflex", "plan_graze_int_urgent", "plan_graze_int_other"]
