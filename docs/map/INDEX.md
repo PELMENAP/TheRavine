@@ -22,14 +22,14 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 30 | 4387 |
 | `Assets/Scripts/EntitySystem` | 8 | 1052 |
-| `Assets/Scripts/EntitySystem/AI` | 12 | 2819 |
+| `Assets/Scripts/EntitySystem/AI` | 12 | 2826 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1319 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 14 | 4624 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1320 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 15 | 4687 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 26 | 3777 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 26 | 3784 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1619 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 716 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 1 | 230 |
@@ -41,9 +41,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Perception` | 11 | 2758 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 600 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 14 | 2139 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4394 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4401 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3874 |
-| `Assets/Scripts/EntitySystem/AI/Skills` | 20 | 2212 |
+| `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
 | `Assets/Scripts/EntitySystem/AI/Speech` | 8 | 1736 |
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 113 |
@@ -117,7 +117,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1069 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 159 | 32110 |
+| `Assets/Tests/EditMode` | 160 | 32358 |
 
 ## Assemblies
 
@@ -222,7 +222,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ColdInput | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 31 |
 | CollatzInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 132 |
 | CollectionHelpers | class | `Assets/Scripts/Core/Utilities/CodeHelpers.cs` | 16 |
-| ColonyArms | class | `Assets/Scripts/EntitySystem/AI/Colony/ColonyArm.cs` | 16 |
+| ColonyArms | class | `Assets/Scripts/EntitySystem/AI/Colony/ColonyArm.cs` | 17 |
 | ColonyChannel | enum | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 9 |
 | ColonyFieldDecayJob | struct | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 56 |
 | ColonyFieldShiftJob | struct | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 137 |

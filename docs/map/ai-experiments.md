@@ -1,7 +1,7 @@
 # AI experiments: arms, ablations, instrumentation
 
 Root: `Assets/Scripts/EntitySystem/AI/`. Assembly: `EntitySystem`. Agent and colony map: `docs/map/ai.md`.
-Tests: `Assets/Tests/EditMode/` — `ExperimentArmTests`, `ExperimentScenarioTests`, `AnomalyDetectorTests`, `LtcNeuronTests`, `NoveltyProgressTests`, `ReservoirMemoryCapacityTests`.
+Tests: `Assets/Tests/EditMode/` — `ExperimentArmTests`, `SkillInputTests`, `ExperimentScenarioTests`, `AnomalyDetectorTests`, `LtcNeuronTests`, `NoveltyProgressTests`, `ReservoirMemoryCapacityTests`.
 Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 
 ## Brain modes and arms
@@ -40,13 +40,14 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
   Output neurons, the reservoir, the critics and the RND net are never recycled. Utility and age are not saved; the coordinator and the four executors are covered.
   `SharedHierarchicalBrain.DormantShare` (−1 before any check) and `TakeNeuronsRecycled` feed the log columns `dormant_share` and `neurons_recycled`.
 - Experiment arm (`ColonyArm` in `Assets/Scripts/EntitySystem/AI/Colony/ColonyArm.cs`):
-  `Control`, `SpeechMuted`, `SpeechShuffled`, `NullPolicy`, `BoundedLtc`, `ProgressNovelty`, `OrthogonalReservoir`, `NeuronRecycling`.
+  `Control`, `SpeechMuted`, `SpeechShuffled`, `NullPolicy`, `BoundedLtc`, `ProgressNovelty`, `OrthogonalReservoir`, `NeuronRecycling`, `SkillBlind`.
   `ColonyState` draws it once in its constructor through `ColonyArms.Draw` from `SimulationRules.arm<Name>Fraction` (`SimulationRules.ArmFraction`;
   all 0: every colony is `Control`);
   the wild colony is always `Control`.
   Colony state is not saved, so the arm is not either.
   The arm reaches the speech bus through `SpeechBus.Reset(..., arm)` per agent and the brain through `SharedHierarchicalBrain.SetArm` (called by `ColonyState` for a new brain and by `ReplaceBrain`);
   the log column is `arm`.
+  `SkillBlind` (`skill_blind`, `armSkillBlindFraction`) zeroes the skill slots of the input of every member of the colony (`SkillInput.ForColony`); stats are unchanged.
   The older per-agent `speechMuteSampling` (listener deafness) is separate and unchanged.
 - Transplant (`transplantSchedule`, `transplantTrainGuests`): `ColonyPopulation.TickTransplants` from `CloseTickWindow`;
   `EntityModel.GuestOfColonyId`, `ColonyState.GuestCount`, `EntityBrainContext.TrainOff` (read in `RunDecisions` and `EnqueueDecision`), `ColonyStats.Guest*`.

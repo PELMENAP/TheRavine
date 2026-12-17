@@ -43,6 +43,30 @@ public struct SkillModifiers
         return m;
     }
 
+    public float Get(SkillChannel channel)
+    {
+        switch (channel)
+        {
+            case SkillChannel.Speed: return Speed;
+            case SkillChannel.RunSpeed: return RunSpeed;
+            case SkillChannel.MoveEnergyCost: return MoveEnergyCost;
+            case SkillChannel.Attack: return Attack;
+            case SkillChannel.Cooldown: return Cooldown;
+            case SkillChannel.GroupBonus: return GroupBonus;
+            case SkillChannel.DamageTaken: return DamageTaken;
+            case SkillChannel.Health: return Health;
+            case SkillChannel.RestHeal: return RestHeal;
+            case SkillChannel.EnergyCapacity: return EnergyCapacity;
+            case SkillChannel.EatSpeed: return EatSpeed;
+            case SkillChannel.Detection: return Detection;
+            case SkillChannel.Carry: return Carry;
+            case SkillChannel.StoreEfficiency: return StoreEfficiency;
+            case SkillChannel.Feed: return Feed;
+            case SkillChannel.ReproduceCost: return ReproduceCost;
+            default: return 1f;
+        }
+    }
+
     public void Multiply(SkillChannel channel, float factor)
     {
         switch (channel)

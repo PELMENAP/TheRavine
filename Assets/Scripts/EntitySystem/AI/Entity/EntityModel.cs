@@ -607,6 +607,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
     private BehaviourDescriptorLog _descriptors;
     private BehaviourMotifLog _motifs;
     private readonly float[] _predisposition = new float[SimulationRules.PredispositionSize];
+    private readonly float[] _skillInput = new float[InputVectorizer.SkillSlots];
     private static readonly EntityModel[] Neighbors = new EntityModel[16];
 
     private long  _foodCell;

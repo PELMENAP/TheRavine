@@ -14,6 +14,10 @@ public partial class EntityModel
         ApplyTuning();
     }
 
+    public float SkillIndex => SkillInput.Index(_skillInput);
+
+    public float[] SkillFrame => SkillInput.ForColony(Colony, _skillInput);
+
     private SkillModifiers CurrentSkillModifiers()
     {
         var colony = Colony;
@@ -25,6 +29,7 @@ public partial class EntityModel
     private void ApplyTuning(bool recordFlow = true)
     {
         var skills = CurrentSkillModifiers();
+        SkillInput.Encode(in skills, SimulationRules.Frame.SkillInputScale, _skillInput);
         _casteMods = CasteModifiers.Combine(in _roleMods, in skills);
         RestHealMul = _casteMods.RestHeal;
 

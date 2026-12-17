@@ -126,6 +126,7 @@ public sealed partial class SimulationRules : ScriptableObject
 
     private void OnValidate()
     {
+        skillInputScale = skillInputScale >= 0f ? math.min(skillInputScale, 10f) : 0f;
         if (!(minLearningRate >= LearningRateFloor)) minLearningRate = LearningRateFloor;
         if (!(lrDecayPerSecond >= 0f)) lrDecayPerSecond = 0f;
         if (!(agentTickInterval >= MinAgentTickInterval)) agentTickInterval = MinAgentTickInterval;

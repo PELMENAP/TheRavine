@@ -22,6 +22,10 @@ Design: `docs/design/skill_graph.md`. Rules: `SimulationRules.Skills.cs`; `Rules
 - `SkillGraphQuery.Fill` writes a `SkillGraphSnapshot` for a view through `ISkillGraphSource`; `ISkillGraphCommands` is the command side (`PlayerSkillGraph` implements both).
   View: `docs/map/inventory-ui.md`.
 - `SkillModifiers`: one multiplier per `SkillChannel`; `From(store, index, topology, atlas)`.
+- Skill input: `InputVectorizer.SkillSlots` (`SkillChannel.Count − 1`) slots at `SkillOffset`, the last of the vector. `EntityModel.ApplyTuning` encodes the `SkillModifiers` it already computes
+  (`SkillInput.Encode`: slot `c − 1` = `clamp(log(m_c) × skillInputScale, −1, 1)`, neutral 0) into a cached array that `VectorizerFrame.Skills` passes on.
+  `SkillInput.ForColony` returns null for a colony of the arm `SkillBlind`: its slots read 0, stats still change.
+  `EntityModel.SkillIndex` (mean `|slot|`) feeds the log column `skill_fitness_corr`.
 - `SkillGraphXp.Award` adds the XP of a completed `EntityAction`; `EntityCommandRunner.Finish` calls it through `EntityModel.AwardSkillXp` for every creature.
 - `EntityModel.RefreshSkillTuning` re-expresses tuning at the start of a cycle when the store `Dirty` flag is set; `EntityTuning.Express` with `SkillModifiers` and `CasteModifiers.Combine`.
 - `SkillDecayJob`: Burst sweep over a sliding window of agents from `EntityManager.SweepSkills`; reads per-colony cycle factors published by `SkillGraphStore.PublishColony`.

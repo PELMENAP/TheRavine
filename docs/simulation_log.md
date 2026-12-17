@@ -165,7 +165,7 @@ The three columns are appended at the end of every row, after `take_fail_claim`,
 
 | Column | Scope | Unit | Meaning and computation |
 |---|---|---|---|
-| `arm` | colony | text | `ColonyArms.Name(ColonyState.Arm)`: `control`, `speech_muted`, `speech_shuffled` or `null_policy`. Drawn once at colony creation from `armSpeechMutedFraction`, `armSpeechShuffledFraction`, `armNullPolicyFraction` (all 0 by default). The wild colony is `control`. Empty in the world row |
+| `arm` | colony | text | `ColonyArms.Name(ColonyState.Arm)`: `control`, `speech_muted`, `speech_shuffled`, `null_policy` or another arm of `ColonyArms` (`skill_blind` among them). Drawn once at colony creation from `armSpeechMutedFraction`, `armSpeechShuffledFraction`, `armNullPolicyFraction` (all 0 by default). The wild colony is `control`. Empty in the world row |
 | `speech_mi_bits` | both | bits | Mutual information between the speaker's `SpeechContextBits` context (64 values) and the emitted token, from the window's context×token count table of the colony (one sample per token slot of every non-reflex utterance, counted in `SpeechBus.ApplyArm` before mute or shuffle changes it). Plug-in estimate minus the Miller–Madow term `(Kc−1)(Kt−1)/(2N ln 2)` (Kc, Kt: used contexts and tokens), clamped at 0; 0 for an empty table. World row: the sum of the colony tables |
 | `listener_shift` | both | 0…1 | Total variation distance `½ Σ |P(action | fresh token) − P(action | no token)|` over the actions started by agents of the colony in the window. "Fresh token" is `SpeechComponent.HasLoudest` at the moment the command starts (`EntityCommandRunner.Start`, every source); 0 when either side has no sample. World row: the sum of the colony tables. In a `speech_muted` colony the colony's own speech never arrives, so it measures only what other colonies' speech does |
 | `grad_cos_<a>_<b>` | world | −1…1 | Only with `gradientConflictEnabled`. Cosine similarity of the summed executor gradients of caste `<a>` and caste `<b>` (`worker`, `soldier`, `scout`, `nurse`; pairs in the order worker–soldier, worker–scout, worker–nurse, soldier–scout, soldier–nurse, scout–nurse), taken over all four executors as one vector. Measured in one training application out of `gradientConflictInterval`; the world value is the mean over colonies measured since the previous row; empty when none was measured or a caste had no contribution |
@@ -208,7 +208,7 @@ Appended after `listener_shift` and before the optional `grad_*` columns, in thi
 
 | Column | Scope | Unit | Meaning and computation |
 |---|---|---|---|
-| `h_saturated_<arm>` | world | 0…1 | One column per arm name in enum order (`control`, `speech_muted`, `speech_shuffled`, `null_policy`, `bounded_ltc`, `progress_novelty`, `orthogonal_reservoir`, `neuron_recycling`). Share of hidden states `h` of the coordinator and the four executors with `|h| > 0.95`, over all living agents of colonies of that arm, at the sample (`PerceptronContext.CountSaturated`). Empty when the arm has no agent. In `bounded_ltc` colonies `|h| ≤ 1` always |
+| `h_saturated_<arm>` | world | 0…1 | One column per arm name in enum order (`control`, `speech_muted`, `speech_shuffled`, `null_policy`, `bounded_ltc`, `progress_novelty`, `orthogonal_reservoir`, `neuron_recycling`, `skill_blind`). Share of hidden states `h` of the coordinator and the four executors with `|h| > 0.95`, over all living agents of colonies of that arm, at the sample (`PerceptronContext.CountSaturated`). Empty when the arm has no agent. In `bounded_ltc` colonies `|h| ≤ 1` always |
 | `predisposition_dist` | both | distance | Mean Euclidean distance between the inherited predisposition vectors of colony members: all pairs of at most 64 members taken at an even stride (`EvolutionService.MeanPredispositionDistance`); world row: member-weighted mean over colonies with at least 2 members |
 
 The descriptor file gets `predisposition_0 … predisposition_<PredispositionSize−1>` after `energy_surplus`. `tools/simlog_analyze.py` prints `h_sat` and `pre_dist` per arm, and, with the descriptor file, the correlation ratio η² of each predisposition dimension on the shared cluster label (pooled and per arm) and its strongest Pearson correlation with a behavioural feature.
@@ -568,3 +568,24 @@ Comparison recipe: run `tools/headless_run.sh --out <dir> --seconds S --replicat
 
 - `instinct_share_stressed` − `instinct_share_calm`: the habit shift raises the instinct share of stressed creatures, the difference is the measure of the shift;
 - `stress_mean`, `avg_fitness`, `born`, `mean_lifespan_s` and the shares of the death causes.
+
+## Columns added in revision 18 (earned skills as input)
+
+`skill_fitness_corr` sits right after `avg_fitness` (before `avg_entropy`), in both scopes. It is computed in the log pass only, from reused accumulators (`CorrelationAccumulator`); nothing is added on the tick path.
+
+| Column | Scope | Unit | Kind | Meaning and computation |
+|---|---|---|---|---|
+| `skill_fitness_corr` | both | −1…1 | snapshot | Pearson correlation, over the living members at the sample, between the skill index `mean_c |slot_c|` (`EntityModel.SkillIndex`: the encoded skill input, computed for blind colonies too) and `EntityModel.GetFitness()`. Colony row: the colony's members; world row: all living members pooled, the wild colony included. Empty with fewer than 5 members or when either variance is 0 |
+
+Sample sizes are small (a colony holds tens of members), so read the median over the samples of a run and over replicates, not single cells.
+
+### Skill input and the `skill_blind` arm
+
+The brain input has `SkillSlots` (16) more slots at `SkillOffset`: for channel `c`, `clamp(log(m_c) × skillInputScale, −1, 1)` of the creature's `SkillModifiers` multiplier (0 for a neutral creature). `SharedBrainSnapshot.Version` is 14, saved brains of version 13 and older are incompatible. The arm `skill_blind` (`armSkillBlindFraction`) is a law for the whole colony: its members read 0 in the skill slots while skills change their stats exactly as before.
+
+Comparison recipe: in an experiment rules asset (`SimulationRules.Experiment.asset`, a copy of it) set `armSkillBlindFraction` to 0.5 and run `tools/headless_run.sh --out <dir> --seconds S --replicates N --rules <asset>` with the same scenario; use enough colonies per run (or replicates) that both arms are drawn. Per arm (`arm` column, colony rows) compare:
+
+- `skill_fitness_corr`: if the policy uses skills, the correlation between skill and fitness is higher in `control` than in `skill_blind`;
+- `born` and `mean_lifespan_s` (colony rows).
+
+`avg_fitness` exists only in the world row and does not split by arm: for it, run two separate logs with `armSkillBlindFraction` 0 and 1 and compare the world `avg_fitness` of the two runs.

@@ -29,6 +29,7 @@ public sealed partial class SimulationRules
     [SerializeField] private float armProgressNoveltyFraction;
     [SerializeField] private float armOrthogonalReservoirFraction;
     [SerializeField] private float armNeuronRecyclingFraction;
+    [SerializeField] private float armSkillBlindFraction;
     [SerializeField, FrameField] private float kinColonyWeight = 0.5f;
     [SerializeField, FrameField] private float kinLineageWeight = 0.5f;
     [SerializeField, FrameField] private float witnessPenalty = -0.2f;
@@ -256,6 +257,7 @@ public sealed partial class SimulationRules
     public float ArmProgressNoveltyFraction => armProgressNoveltyFraction;
     public float ArmOrthogonalReservoirFraction => armOrthogonalReservoirFraction;
     public float ArmNeuronRecyclingFraction => armNeuronRecyclingFraction;
+    public float ArmSkillBlindFraction => armSkillBlindFraction;
 
     public float ArmFraction(ColonyArm arm)
     {
@@ -268,6 +270,7 @@ public sealed partial class SimulationRules
             case ColonyArm.ProgressNovelty:     return armProgressNoveltyFraction;
             case ColonyArm.OrthogonalReservoir: return armOrthogonalReservoirFraction;
             case ColonyArm.NeuronRecycling:     return armNeuronRecyclingFraction;
+            case ColonyArm.SkillBlind:          return armSkillBlindFraction;
             default:                            return 0f;
         }
     }

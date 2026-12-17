@@ -51,6 +51,7 @@ public struct VectorizerFrame
     public int    Caste;
     public float[] SpeechBag;
     public float[] Predisposition;
+    public float[] Skills;
     public float2 SpeechDir;
     public float  SpeechDist;
     public float  SpeechKin;
@@ -77,7 +78,9 @@ public class InputVectorizer : IDisposable
     public const int PlanEmaOffset   = TailOffset + TailSlots;
     public const int SeasonOffset    = PlanEmaOffset + PlanCatalog.Count;
     public const int PredispositionOffset = SeasonOffset + 2;
-    public const int VectorSize      = PredispositionOffset + SimulationRules.PredispositionSize;
+    public const int SkillOffset     = PredispositionOffset + SimulationRules.PredispositionSize;
+    public const int SkillSlots      = (int)SkillChannel.Count - 1;
+    public const int VectorSize      = SkillOffset + SkillSlots;
 
     private float _maxHealth;
     private float _maxEnergy;
@@ -214,6 +217,10 @@ public class InputVectorizer : IDisposable
         var pre = f.Predisposition;
         for (int i = 0; i < SimulationRules.PredispositionSize; i++)
             v[PredispositionOffset + i] = pre != null && i < pre.Length ? pre[i] : 0f;
+
+        var skills = f.Skills;
+        for (int i = 0; i < SkillSlots; i++)
+            v[SkillOffset + i] = skills != null && i < skills.Length ? skills[i] : 0f;
         return v;
     }
 

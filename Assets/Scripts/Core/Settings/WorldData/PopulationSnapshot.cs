@@ -78,7 +78,7 @@ namespace TheRavine.Base
             foreach (var c in Colonies)
             {
                 Require(c.Id > 0 && c.Id <= LastColonyId && colonies.Add(c.Id), "invalid or duplicate colony ID");
-                Require(c.Leader >= 0 && c.Leader <= LastEntityId && c.Arm < 7 && !(hasWild && c.Wild), "invalid colony");
+                Require(c.Leader >= 0 && c.Leader <= LastEntityId && c.Arm < (int)ColonyArm.Count && !(hasWild && c.Wild), "invalid colony");
                 hasWild |= c.Wild;
                 Require(WorldCoordinate(c.X) && WorldCoordinate(c.Z) && PositiveOrZero(c.Storage) && c.Hunger >= 0 && c.Hunger <= 1 && Duration(c.ElectionRemaining), "invalid nest");
                 Require(PositiveOrZero(c.LearningRate) && PositiveOrZero(c.GradientNorm) && PositiveOrZero(c.Entropy), "invalid colony genome");

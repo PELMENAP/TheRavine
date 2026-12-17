@@ -312,6 +312,7 @@ public partial class EntityModel
             Caste             = (int)Caste,
             SpeechBag         = Speech.Bag,
             Predisposition    = _predisposition,
+            Skills            = SkillFrame,
             SpeechDir         = Speech.Dir,
             SpeechDist        = Speech.Dist,
             SpeechKin         = Speech.Kin,

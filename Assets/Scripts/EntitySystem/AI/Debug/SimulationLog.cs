@@ -102,7 +102,12 @@ public sealed class SimulationLog : IDisposable
     };
 
     private static readonly int WorldOnlyColumns = ResidualColumns + FlowColumns.Length + StockColumns.Length;
-    private static readonly string WorldOnlyPlaceholder = new string(',', WorldOnlyColumns);
+    private const int FitnessPrefixColumns = 7;
+    private const int SkillCorrMinMembers = 5;
+    private static readonly string FitnessPrefixPlaceholder = new string(',', FitnessPrefixColumns);
+    private static readonly string FitnessSuffixPlaceholder = new string(',', WorldOnlyColumns - FitnessPrefixColumns);
+    private readonly CorrelationAccumulator[] _skillCorr = new CorrelationAccumulator[ColonyRegistry.MaxColonies];
+    private CorrelationAccumulator _worldSkillCorr;
     private static readonly string SensePlaceholder = new string(',', 5);
     private static readonly string VirusPlaceholder = new string(',', 11);
     private static readonly string BiospherePlaceholder = new string(',', 7 + ChemistryTable.MaxElements);
@@ -285,6 +290,7 @@ public sealed class SimulationLog : IDisposable
         SampleScenarioSite(now, entities);
         SampleStage3(entities);
         SampleStress(entities);
+        SampleSkillCorrelation(entities);
         SampleHelp(entities, time);
         if (_anomalies != null)
         {
@@ -443,7 +449,9 @@ public sealed class SimulationLog : IDisposable
                 var s = colony.Stats;
                 WriteCommon(time, season, winter, night, "colony", colony.ColonyId, colony.MemberCount, _delta, c * Stride,
                     _deltaLifespan[c], s.MeanFill, s.RestAtNestShare, s.StorageShare);
-                _writer.Write(WorldOnlyPlaceholder);
+                _writer.Write(FitnessPrefixPlaceholder);
+                WriteSkillCorrelation(in _skillCorr[colony.Index]);
+                _writer.Write(FitnessSuffixPlaceholder);
                 WriteAttackFails(_delta, c * Stride);
                 WriteColonyDiagnostics(colony);
                 WritePlanKinds(_delta, c * Stride);
@@ -539,6 +547,7 @@ public sealed class SimulationLog : IDisposable
         WriteInt(evolution != null ? evolution.FitnessOutliers : 0);
         WriteComma();
         WriteFloat(evolution != null ? evolution.AvgFitness : 0f);
+        WriteSkillCorrelation(in _worldSkillCorr);
         WriteComma();
         WriteFloat(evolution != null ? evolution.AvgEntropy : 0f);
 
@@ -850,7 +859,7 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",plans_started,plans_completed,brain_share,instinct_share,plan_share,relocations");
         sb.Append(",attacks_own,attacks_foreign,attacks_player,foreign_harm_ticks,warmth_draw_ticks");
         sb.Append(",mean_fill,rest_at_nest_share,storage_share,night");
-        sb.Append(",ledger_residual,fitness_p10,fitness_p50,fitness_p90,fitness_max,fitness_outliers,avg_fitness,avg_entropy");
+        sb.Append(",ledger_residual,fitness_p10,fitness_p50,fitness_p90,fitness_max,fitness_outliers,avg_fitness,skill_fitness_corr,avg_entropy");
         for (int i = 0; i < FlowColumns.Length; i++) sb.Append(',').Append(FlowColumns[i].Name);
         for (int i = 0; i < StockColumns.Length; i++) sb.Append(',').Append(StockColumns[i]);
         sb.Append(",attack_fail_no_target,attack_fail_target_lost,attack_fail_low_energy,attack_fail_lurk_timeout");
@@ -1012,6 +1021,30 @@ public sealed class SimulationLog : IDisposable
             _stressCount[c]++;
             if (stress >= threshold) _stressHigh[c]++;
         }
+    }
+
+    private void SampleSkillCorrelation(System.Collections.Generic.List<EntityModel> entities)
+    {
+        Array.Clear(_skillCorr, 0, _skillCorr.Length);
+        _worldSkillCorr.Reset();
+        if (entities == null) return;
+        for (int i = 0; i < entities.Count; i++)
+        {
+            var e = entities[i];
+            if (e == null || e.IsDisposed || e.Colony == null) continue;
+            int c = e.Colony.Index;
+            if ((uint)c >= (uint)_skillCorr.Length) continue;
+            float skill = e.SkillIndex;
+            float fitness = e.GetFitness();
+            _skillCorr[c].Add(skill, fitness);
+            _worldSkillCorr.Add(skill, fitness);
+        }
+    }
+
+    private void WriteSkillCorrelation(in CorrelationAccumulator corr)
+    {
+        WriteComma();
+        if (corr.TryGet(SkillCorrMinMembers, out float r)) WriteFloat(r);
     }
 
     private void WriteStress(ColonyState colony, ColonyRegistry colonies, int n)

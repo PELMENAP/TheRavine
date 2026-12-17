@@ -4,6 +4,7 @@ using TheRavine.EntityControl.Virology;
 
 public sealed partial class SimulationRules
 {
+    [SerializeField, FrameField] private float skillInputScale = 1f;
     [SerializeField, FrameField] private float terminalPenalty = -1f;
     [SerializeField, FrameField] private float interruptionReward = -0.1f;
     [SerializeField, FrameField] private float failureReward = -0.2f;

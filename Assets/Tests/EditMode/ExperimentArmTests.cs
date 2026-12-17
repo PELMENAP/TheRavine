@@ -62,6 +62,16 @@ public class ExperimentArmTests
     }
 
     [Test]
+    public void SkillBlindFractionSelectsTheArmAndKeepsItsName()
+    {
+        Set("armSkillBlindFraction", 1f);
+        for (int i = 0; i < 50; i++) Assert.AreEqual(ColonyArm.SkillBlind, ColonyArms.Draw(_rules, false));
+        for (int i = 0; i < 50; i++) Assert.AreEqual(ColonyArm.Control, ColonyArms.Draw(_rules, true));
+        Assert.AreEqual("skill_blind", ColonyArms.Name(ColonyArm.SkillBlind));
+        Assert.AreEqual(1f, _rules.ArmFraction(ColonyArm.SkillBlind));
+    }
+
+    [Test]
     public void ArmNamesAreStableAndUnknownFallsBackToControl()
     {
         Assert.AreEqual("null_policy", ColonyArms.Name(ColonyArm.NullPolicy));
