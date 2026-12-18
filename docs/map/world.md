@@ -28,6 +28,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 | `ObjectSystem` | `Assets/Scripts/ObjectSystem/ObjectSystem.cs` | Registry of placed object instances; pooling through `PoolManager` |
 | `ObjectInfoRegistry` | `Assets/Scripts/ObjectSystem/ObjectInfoRegistry.cs` | Catalogue of all `ObjectInfo` and of `BlueprintInfo` (`blueprints`, `GetBlueprint`) |
 | `FarObjectRenderer` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | Instanced far-LOD objects and billboards |
+| `ParticleService` | `Assets/Scripts/ObjectSystem/Particles/ParticleService.cs` | Wind-driven direct-render particles (`ParticlePool`, `ParticlePreset`, `LeafParticleEmitter`) |
 | `FrameBudget` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/FrameBudget.cs` | Deadline inside a frame |
 
 ## Grid
@@ -146,5 +147,4 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - `ChunkData.ElevatedCount` equals the number of objects with a base level above zero; every add, remove and clear keeps it.
 
 ## Hot paths
-
 `docs/map/HOT_PATHS.md`, sections World and Rendering.

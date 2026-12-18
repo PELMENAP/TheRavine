@@ -24,6 +24,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 602 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 593 |
+| `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 568 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
@@ -932,6 +933,34 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 563 InvalidateWater
   - 571 CommitGeneration
   - 576 Dispose
+
+## `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs`
+
+- 10–317 class ParticlePool
+  - 59 ParticlePool
+  - 83 AllocateEmitters
+  - 100 GrowEmitters
+  - 118 ResizeCopy
+  - 126 ResizeCopyFill
+  - 135 RegisterEmitter
+  - 168 UnregisterEmitter
+  - 188 SetEmitterTransform
+  - 195 SetEmitterEmission
+  - 202 Step
+  - 211 Step
+  - 255 StepNaiveReference
+  - 266 Clear
+  - 279 GetPosition
+  - 280 GetVelocity
+  - 281 GetAge
+  - 282 GetEmitterAlive
+  - 284 Dispose
+- 319–520 class ParticleStepMath
+  - 323 NextHash
+  - 331 Next01
+  - 334 Execute
+- 522–567 struct ParticleStepJob
+  - 558 Execute
 
 ## `Assets/Scripts/SFX/Audio/AudioService.cs`
 

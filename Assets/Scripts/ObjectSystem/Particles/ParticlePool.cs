@@ -1,0 +1,568 @@
+using System;
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Jobs;
+using Unity.Mathematics;
+using Unity.Profiling;
+
+namespace TheRavine.Generator
+{
+    public sealed class ParticlePool : IDisposable
+    {
+        private static readonly ProfilerMarker StepMarker = new("Particles.Step");
+
+        private const int DefaultEmitterCapacity = 64;
+
+        private readonly int _capacity;
+        private int _emitterCapacity;
+        private bool _disposed;
+
+        private NativeArray<float3> _pos;
+        private NativeArray<float3> _vel;
+        private NativeArray<float> _age;
+        private NativeArray<float> _life;
+        private NativeArray<float> _size0;
+        private NativeArray<float> _rot;
+        private NativeArray<float> _rotSpeed;
+        private NativeArray<float> _seed;
+        private NativeArray<float4> _color;
+        private NativeArray<int> _particleEmitter;
+        private NativeArray<int> _particleEmitterGen;
+        private NativeArray<ParticleGpuData> _gpu;
+        private NativeArray<int> _counters;
+
+        private NativeArray<float3> _emitterPos;
+        private NativeArray<float3> _emitterHalfExtents;
+        private NativeArray<float> _emitterRate;
+        private NativeArray<int> _emitterMaxAlive;
+        private NativeArray<int> _emitterAlive;
+        private NativeArray<float> _emitterAccum;
+        private NativeArray<uint> _emitterRng;
+        private NativeArray<int> _emitterGen;
+        private NativeArray<byte> _emitterActive;
+
+        private NativeArray<int> _activeHandles;
+        private NativeArray<int> _handleToDense;
+        private NativeArray<int> _freeHandles;
+        private int _activeEmitterCount;
+        private int _freeCount;
+        private int _allocatedHandles;
+
+        private NativeArray<float2> _fallbackWindMap;
+
+        public ParticleSimParams Params;
+        public int Capacity => _capacity;
+        public int AliveCount => _counters.IsCreated ? _counters[0] : 0;
+        public int EmitterCount => _activeEmitterCount;
+        public NativeArray<ParticleGpuData> GpuData => _gpu;
+
+        public ParticlePool(int capacity, in ParticleSimParams simParams, int initialEmitters = DefaultEmitterCapacity)
+        {
+            _capacity = math.max(16, capacity);
+            _emitterCapacity = math.max(8, initialEmitters);
+            Params = simParams;
+
+            _pos = new NativeArray<float3>(_capacity, Allocator.Persistent);
+            _vel = new NativeArray<float3>(_capacity, Allocator.Persistent);
+            _age = new NativeArray<float>(_capacity, Allocator.Persistent);
+            _life = new NativeArray<float>(_capacity, Allocator.Persistent);
+            _size0 = new NativeArray<float>(_capacity, Allocator.Persistent);
+            _rot = new NativeArray<float>(_capacity, Allocator.Persistent);
+            _rotSpeed = new NativeArray<float>(_capacity, Allocator.Persistent);
+            _seed = new NativeArray<float>(_capacity, Allocator.Persistent);
+            _color = new NativeArray<float4>(_capacity, Allocator.Persistent);
+            _particleEmitter = new NativeArray<int>(_capacity, Allocator.Persistent);
+            _particleEmitterGen = new NativeArray<int>(_capacity, Allocator.Persistent);
+            _gpu = new NativeArray<ParticleGpuData>(_capacity, Allocator.Persistent);
+            _counters = new NativeArray<int>(2, Allocator.Persistent);
+
+            AllocateEmitters(_emitterCapacity);
+            _fallbackWindMap = new NativeArray<float2>(1, Allocator.Persistent);
+        }
+
+        private void AllocateEmitters(int capacity)
+        {
+            _emitterPos = new NativeArray<float3>(capacity, Allocator.Persistent);
+            _emitterHalfExtents = new NativeArray<float3>(capacity, Allocator.Persistent);
+            _emitterRate = new NativeArray<float>(capacity, Allocator.Persistent);
+            _emitterMaxAlive = new NativeArray<int>(capacity, Allocator.Persistent);
+            _emitterAlive = new NativeArray<int>(capacity, Allocator.Persistent);
+            _emitterAccum = new NativeArray<float>(capacity, Allocator.Persistent);
+            _emitterRng = new NativeArray<uint>(capacity, Allocator.Persistent);
+            _emitterGen = new NativeArray<int>(capacity, Allocator.Persistent);
+            _emitterActive = new NativeArray<byte>(capacity, Allocator.Persistent);
+            _activeHandles = new NativeArray<int>(capacity, Allocator.Persistent);
+            _handleToDense = new NativeArray<int>(capacity, Allocator.Persistent);
+            _freeHandles = new NativeArray<int>(capacity, Allocator.Persistent);
+            for (int i = 0; i < capacity; i++) _handleToDense[i] = -1;
+        }
+
+        private void GrowEmitters()
+        {
+            int next = _emitterCapacity * 2;
+            ResizeCopy(ref _emitterPos, next);
+            ResizeCopy(ref _emitterHalfExtents, next);
+            ResizeCopy(ref _emitterRate, next);
+            ResizeCopy(ref _emitterMaxAlive, next);
+            ResizeCopy(ref _emitterAlive, next);
+            ResizeCopy(ref _emitterAccum, next);
+            ResizeCopy(ref _emitterRng, next);
+            ResizeCopy(ref _emitterGen, next);
+            ResizeCopy(ref _emitterActive, next);
+            ResizeCopy(ref _activeHandles, next);
+            ResizeCopyFill(ref _handleToDense, next, -1);
+            ResizeCopy(ref _freeHandles, next);
+            _emitterCapacity = next;
+        }
+
+        private static void ResizeCopy<T>(ref NativeArray<T> array, int nextCapacity) where T : struct
+        {
+            var grown = new NativeArray<T>(nextCapacity, Allocator.Persistent);
+            NativeArray<T>.Copy(array, grown, array.Length);
+            array.Dispose();
+            array = grown;
+        }
+
+        private static void ResizeCopyFill(ref NativeArray<int> array, int nextCapacity, int fill)
+        {
+            var grown = new NativeArray<int>(nextCapacity, Allocator.Persistent);
+            NativeArray<int>.Copy(array, grown, array.Length);
+            for (int i = array.Length; i < nextCapacity; i++) grown[i] = fill;
+            array.Dispose();
+            array = grown;
+        }
+
+        public int RegisterEmitter(float3 position, float3 boxSize, float rate, int maxAlive, uint seed = 0u)
+        {
+            if (_disposed) return -1;
+
+            int handle;
+            if (_freeCount > 0)
+            {
+                handle = _freeHandles[--_freeCount];
+            }
+            else
+            {
+                if (_allocatedHandles >= _emitterCapacity) GrowEmitters();
+                handle = _allocatedHandles++;
+            }
+
+            if (seed == 0u) seed = (uint)(handle + 1) * 0x9E3779B9u ^ 0x85EBCA6Bu;
+
+            int dense = _activeEmitterCount++;
+            _activeHandles[dense] = handle;
+            _handleToDense[handle] = dense;
+
+            _emitterPos[handle] = position;
+            _emitterHalfExtents[handle] = math.max(boxSize, float3.zero) * 0.5f;
+            _emitterRate[handle] = math.max(0f, rate);
+            _emitterMaxAlive[handle] = math.max(0, maxAlive);
+            _emitterAlive[handle] = 0;
+            _emitterAccum[handle] = 0f;
+            _emitterRng[handle] = seed;
+            _emitterGen[handle] = _emitterGen[handle] + 1;
+            _emitterActive[handle] = 1;
+            return handle;
+        }
+
+        public void UnregisterEmitter(int handle)
+        {
+            if (_disposed || (uint)handle >= (uint)_allocatedHandles || _emitterActive[handle] == 0) return;
+
+            _emitterActive[handle] = 0;
+            _emitterAlive[handle] = 0;
+            _emitterGen[handle] = _emitterGen[handle] + 1;
+
+            int dense = _handleToDense[handle];
+            int last = --_activeEmitterCount;
+            if (dense != last)
+            {
+                int moved = _activeHandles[last];
+                _activeHandles[dense] = moved;
+                _handleToDense[moved] = dense;
+            }
+            _handleToDense[handle] = -1;
+            _freeHandles[_freeCount++] = handle;
+        }
+
+        public void SetEmitterTransform(int handle, float3 position, float3 boxSize)
+        {
+            if (_disposed || (uint)handle >= (uint)_allocatedHandles || _emitterActive[handle] == 0) return;
+            _emitterPos[handle] = position;
+            _emitterHalfExtents[handle] = math.max(boxSize, float3.zero) * 0.5f;
+        }
+
+        public void SetEmitterEmission(int handle, float rate, int maxAlive)
+        {
+            if (_disposed || (uint)handle >= (uint)_allocatedHandles || _emitterActive[handle] == 0) return;
+            _emitterRate[handle] = math.max(0f, rate);
+            _emitterMaxAlive[handle] = math.max(0, maxAlive);
+        }
+
+        public void Step(float dt, float time, float3 cameraPos, float2 extraWind, WindField windField)
+        {
+            if (_disposed) return;
+            WindSampler sampler = windField != null
+                ? windField.GetSampler(time, _fallbackWindMap)
+                : WindField.Constant(float2.zero, 0f, time, _fallbackWindMap);
+            Step(dt, time, cameraPos, extraWind, in sampler);
+        }
+
+        public void Step(float dt, float time, float3 cameraPos, float2 extraWind, in WindSampler wind)
+        {
+            if (_disposed || dt < 0f) return;
+            if (_activeEmitterCount == 0 && _counters[0] == 0) return;
+
+            using (StepMarker.Auto())
+            {
+                var job = new ParticleStepJob
+                {
+                    Dt = dt,
+                    Time = time,
+                    CameraPos = cameraPos,
+                    ExtraWind = extraWind,
+                    Wind = wind,
+                    Params = Params,
+                    Capacity = _capacity,
+                    ActiveEmitterCount = _activeEmitterCount,
+                    Pos = _pos,
+                    Vel = _vel,
+                    Age = _age,
+                    Life = _life,
+                    Size0 = _size0,
+                    Rot = _rot,
+                    RotSpeed = _rotSpeed,
+                    Seed = _seed,
+                    Color = _color,
+                    ParticleEmitter = _particleEmitter,
+                    ParticleEmitterGen = _particleEmitterGen,
+                    Gpu = _gpu,
+                    Counters = _counters,
+                    EmitterPos = _emitterPos,
+                    EmitterHalfExtents = _emitterHalfExtents,
+                    EmitterRate = _emitterRate,
+                    EmitterMaxAlive = _emitterMaxAlive,
+                    EmitterAlive = _emitterAlive,
+                    EmitterAccum = _emitterAccum,
+                    EmitterRng = _emitterRng,
+                    EmitterGen = _emitterGen,
+                    ActiveHandles = _activeHandles
+                };
+                job.Run();
+            }
+        }
+
+        public void StepNaiveReference(float dt, float time, float3 cameraPos, float2 extraWind, in WindSampler wind)
+        {
+            if (_disposed || dt < 0f) return;
+            ParticleStepMath.Execute(
+                dt, time, cameraPos, extraWind, in wind, in Params, _capacity, _activeEmitterCount,
+                _pos, _vel, _age, _life, _size0, _rot, _rotSpeed, _seed, _color,
+                _particleEmitter, _particleEmitterGen, _gpu, _counters,
+                _emitterPos, _emitterHalfExtents, _emitterRate, _emitterMaxAlive, _emitterAlive,
+                _emitterAccum, _emitterRng, _emitterGen, _activeHandles);
+        }
+
+        public void Clear()
+        {
+            if (_disposed) return;
+            _counters[0] = 0;
+            _counters[1] = 0;
+            for (int i = 0; i < _activeEmitterCount; i++)
+            {
+                int h = _activeHandles[i];
+                _emitterAlive[h] = 0;
+                _emitterAccum[h] = 0f;
+            }
+        }
+
+        public float3 GetPosition(int index) => _pos[index];
+        public float3 GetVelocity(int index) => _vel[index];
+        public float GetAge(int index) => _age[index];
+        public float GetEmitterAlive(int handle) => (uint)handle < (uint)_allocatedHandles ? _emitterAlive[handle] : 0;
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+
+            if (_pos.IsCreated) _pos.Dispose();
+            if (_vel.IsCreated) _vel.Dispose();
+            if (_age.IsCreated) _age.Dispose();
+            if (_life.IsCreated) _life.Dispose();
+            if (_size0.IsCreated) _size0.Dispose();
+            if (_rot.IsCreated) _rot.Dispose();
+            if (_rotSpeed.IsCreated) _rotSpeed.Dispose();
+            if (_seed.IsCreated) _seed.Dispose();
+            if (_color.IsCreated) _color.Dispose();
+            if (_particleEmitter.IsCreated) _particleEmitter.Dispose();
+            if (_particleEmitterGen.IsCreated) _particleEmitterGen.Dispose();
+            if (_gpu.IsCreated) _gpu.Dispose();
+            if (_counters.IsCreated) _counters.Dispose();
+
+            if (_emitterPos.IsCreated) _emitterPos.Dispose();
+            if (_emitterHalfExtents.IsCreated) _emitterHalfExtents.Dispose();
+            if (_emitterRate.IsCreated) _emitterRate.Dispose();
+            if (_emitterMaxAlive.IsCreated) _emitterMaxAlive.Dispose();
+            if (_emitterAlive.IsCreated) _emitterAlive.Dispose();
+            if (_emitterAccum.IsCreated) _emitterAccum.Dispose();
+            if (_emitterRng.IsCreated) _emitterRng.Dispose();
+            if (_emitterGen.IsCreated) _emitterGen.Dispose();
+            if (_emitterActive.IsCreated) _emitterActive.Dispose();
+            if (_activeHandles.IsCreated) _activeHandles.Dispose();
+            if (_handleToDense.IsCreated) _handleToDense.Dispose();
+            if (_freeHandles.IsCreated) _freeHandles.Dispose();
+            if (_fallbackWindMap.IsCreated) _fallbackWindMap.Dispose();
+        }
+    }
+
+    internal static class ParticleStepMath
+    {
+        private const float TwoPi = math.PI * 2f;
+
+        private static uint NextHash(ref uint state)
+        {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            return state == 0u ? 1u : state;
+        }
+
+        private static float Next01(ref uint state)
+            => (NextHash(ref state) & 0xFFFFFFu) * (1f / 16777216f);
+
+        public static void Execute(
+            float dt,
+            float time,
+            float3 cameraPos,
+            float2 extraWind,
+            in WindSampler wind,
+            in ParticleSimParams p,
+            int capacity,
+            int activeEmitterCount,
+            NativeArray<float3> pos,
+            NativeArray<float3> vel,
+            NativeArray<float> age,
+            NativeArray<float> life,
+            NativeArray<float> size0,
+            NativeArray<float> rot,
+            NativeArray<float> rotSpeed,
+            NativeArray<float> seed,
+            NativeArray<float4> color,
+            NativeArray<int> particleEmitter,
+            NativeArray<int> particleEmitterGen,
+            NativeArray<ParticleGpuData> gpu,
+            NativeArray<int> counters,
+            NativeArray<float3> emitterPos,
+            NativeArray<float3> emitterHalfExtents,
+            NativeArray<float> emitterRate,
+            NativeArray<int> emitterMaxAlive,
+            NativeArray<int> emitterAlive,
+            NativeArray<float> emitterAccum,
+            NativeArray<uint> emitterRng,
+            NativeArray<int> emitterGen,
+            NativeArray<int> activeHandles)
+        {
+            int count = counters[0];
+            bool hasDrag = p.Drag > 1e-4f;
+            float drag = hasDrag ? p.Drag : 1f;
+            float invDrag = 1f / drag;
+            float dragBlend = hasDrag ? 1f - math.exp(-drag * dt) : 0f;
+            float viewDistSq = p.ViewDistanceSq;
+            bool cullByDistance = viewDistSq > 0f;
+
+            // 1. Update living particles and swap-back expired ones.
+            int i = 0;
+            while (i < count)
+            {
+                float a = age[i] + dt;
+                float l = life[i];
+                if (a >= l)
+                {
+                    int h = particleEmitter[i];
+                    if ((uint)h < (uint)emitterGen.Length && particleEmitterGen[i] == emitterGen[h] && emitterAlive[h] > 0)
+                        emitterAlive[h] = emitterAlive[h] - 1;
+
+                    int last = --count;
+                    if (i != last)
+                    {
+                        pos[i] = pos[last];
+                        vel[i] = vel[last];
+                        age[i] = age[last];
+                        life[i] = life[last];
+                        size0[i] = size0[last];
+                        rot[i] = rot[last];
+                        rotSpeed[i] = rotSpeed[last];
+                        seed[i] = seed[last];
+                        color[i] = color[last];
+                        particleEmitter[i] = particleEmitter[last];
+                        particleEmitterGen[i] = particleEmitterGen[last];
+                    }
+                    continue;
+                }
+
+                float3 cp = pos[i];
+                float3 cv = vel[i];
+                float s = seed[i];
+
+                float2 w = wind.Sample(cp.xz) + extraWind;
+                float3 force = p.BaseForce + new float3(w.x, 0f, w.y) * p.WindInfluence;
+
+                if (hasDrag)
+                {
+                    float phase = time * p.FlutterFrequency + s * TwoPi;
+                    float3 flutter = new float3(
+                        math.sin(phase) * p.FlutterStrength,
+                        0f,
+                        math.cos(phase * 0.73f + s * 11.3f) * p.FlutterStrength);
+                    float3 targetVel = force * invDrag + flutter;
+                    cv = math.lerp(cv, targetVel, dragBlend);
+                }
+                else
+                {
+                    cv += force * dt;
+                }
+
+                cp += cv * dt;
+                float r = rot[i] + rotSpeed[i] * dt;
+                float normAge = math.saturate(a / l);
+                float sz = size0[i] * p.SizeCurve.Evaluate(normAge);
+
+                pos[i] = cp;
+                vel[i] = cv;
+                age[i] = a;
+                rot[i] = r;
+
+                gpu[i] = new ParticleGpuData
+                {
+                    PosSize = new float4(cp, sz),
+                    Color = color[i],
+                    RotAgeSeed = new float4(r, normAge, s, cv.x * cv.x + cv.z * cv.z)
+                };
+                i++;
+            }
+
+            // 2. Spawn new particles from in-range emitters.
+            if (dt > 0f && count < capacity)
+            {
+                for (int d = 0; d < activeEmitterCount && count < capacity; d++)
+                {
+                    int h = activeHandles[d];
+                    float3 ePos = emitterPos[h];
+                    if (cullByDistance && math.distancesq(ePos, cameraPos) > viewDistSq)
+                        continue;
+
+                    int maxAlive = emitterMaxAlive[h];
+                    int alive = emitterAlive[h];
+                    float rate = emitterRate[h];
+                    if (alive >= maxAlive || rate <= 0f)
+                        continue;
+
+                    float acc = emitterAccum[h] + rate * dt;
+                    int toSpawn = (int)math.floor(acc);
+                    if (toSpawn <= 0)
+                    {
+                        emitterAccum[h] = acc;
+                        continue;
+                    }
+
+                    emitterAccum[h] = acc - toSpawn;
+                    int roomEmitter = maxAlive - alive;
+                    int roomPool = capacity - count;
+                    int spawnCount = math.min(math.min(toSpawn, p.MaxSpawnPerEmitterStep), math.min(roomEmitter, roomPool));
+                    uint rng = emitterRng[h];
+                    float3 half = emitterHalfExtents[h];
+                    int gen = emitterGen[h];
+
+                    for (int sp = 0; sp < spawnCount; sp++)
+                    {
+                        float3 offset = new float3(
+                            (Next01(ref rng) * 2f - 1f) * half.x,
+                            (Next01(ref rng) * 2f - 1f) * half.y,
+                            (Next01(ref rng) * 2f - 1f) * half.z);
+                        float3 pPos = ePos + offset;
+                        float pLife = math.lerp(p.LifetimeRange.x, p.LifetimeRange.y, Next01(ref rng));
+                        float pSize = math.lerp(p.SizeRange.x, p.SizeRange.y, Next01(ref rng));
+                        float pRot = math.lerp(p.StartRotationRad.x, p.StartRotationRad.y, Next01(ref rng));
+                        float pRotSpd = math.lerp(p.AngularVelocityRad.x, p.AngularVelocityRad.y, Next01(ref rng));
+                        float pSeed = Next01(ref rng);
+                        float4 pCol = math.lerp(p.ColorMin, p.ColorMax, Next01(ref rng));
+                        float sz = pSize * p.SizeCurve.Evaluate(0f);
+
+                        int idx = count++;
+                        pos[idx] = pPos;
+                        vel[idx] = float3.zero;
+                        age[idx] = 0f;
+                        life[idx] = pLife;
+                        size0[idx] = pSize;
+                        rot[idx] = pRot;
+                        rotSpeed[idx] = pRotSpd;
+                        seed[idx] = pSeed;
+                        color[idx] = pCol;
+                        particleEmitter[idx] = h;
+                        particleEmitterGen[idx] = gen;
+
+                        gpu[idx] = new ParticleGpuData
+                        {
+                            PosSize = new float4(pPos, sz),
+                            Color = pCol,
+                            RotAgeSeed = new float4(pRot, 0f, pSeed, 0f)
+                        };
+                    }
+
+                    emitterAlive[h] = alive + spawnCount;
+                    emitterRng[h] = rng;
+                }
+            }
+
+            counters[0] = count;
+        }
+    }
+
+    [BurstCompile(FloatPrecision.Low, FloatMode.Fast)]
+    internal struct ParticleStepJob : IJob
+    {
+        public float Dt;
+        public float Time;
+        public float3 CameraPos;
+        public float2 ExtraWind;
+        public WindSampler Wind;
+        public ParticleSimParams Params;
+        public int Capacity;
+        public int ActiveEmitterCount;
+
+        public NativeArray<float3> Pos;
+        public NativeArray<float3> Vel;
+        public NativeArray<float> Age;
+        public NativeArray<float> Life;
+        public NativeArray<float> Size0;
+        public NativeArray<float> Rot;
+        public NativeArray<float> RotSpeed;
+        public NativeArray<float> Seed;
+        public NativeArray<float4> Color;
+        public NativeArray<int> ParticleEmitter;
+        public NativeArray<int> ParticleEmitterGen;
+        public NativeArray<ParticleGpuData> Gpu;
+        public NativeArray<int> Counters;
+
+        [ReadOnly] public NativeArray<float3> EmitterPos;
+        [ReadOnly] public NativeArray<float3> EmitterHalfExtents;
+        [ReadOnly] public NativeArray<float> EmitterRate;
+        [ReadOnly] public NativeArray<int> EmitterMaxAlive;
+        public NativeArray<int> EmitterAlive;
+        public NativeArray<float> EmitterAccum;
+        public NativeArray<uint> EmitterRng;
+        [ReadOnly] public NativeArray<int> EmitterGen;
+        [ReadOnly] public NativeArray<int> ActiveHandles;
+
+        public void Execute()
+        {
+            ParticleStepMath.Execute(
+                Dt, Time, CameraPos, ExtraWind, in Wind, in Params, Capacity, ActiveEmitterCount,
+                Pos, Vel, Age, Life, Size0, Rot, RotSpeed, Seed, Color,
+                ParticleEmitter, ParticleEmitterGen, Gpu, Counters,
+                EmitterPos, EmitterHalfExtents, EmitterRate, EmitterMaxAlive, EmitterAlive,
+                EmitterAccum, EmitterRng, EmitterGen, ActiveHandles);
+        }
+    }
+}
