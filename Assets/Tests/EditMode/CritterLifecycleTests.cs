@@ -131,8 +131,24 @@ public class CritterLifecycleTests
     }
 
     [Test]
+    public void CrittersSpawnAndRenderByDefault()
+    {
+        var p = SimulationRules.Frame.Critters;
+        Assert.IsTrue(p.Enabled);
+        Assert.IsTrue(_rules.CritterViewEnabled);
+        Assert.Greater(p.FoundersPerChunk, 0);
+        Assert.Greater(p.ReseedRate, 0f);
+        var system = Make();
+        system.Step(p.TickInterval, in p);
+        Assert.Greater(system.Seeded, 0);
+    }
+
+    [Test]
     public void FlagOffAllocatesNothing()
     {
+        typeof(SimulationRules).GetField("crittersEnabled", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+            .SetValue(_rules, false);
+        SimulationRules.Bind(_rules);
         int before = CritterStore.LiveStores;
         Assert.IsFalse(SimulationRules.Frame.Critters.Enabled);
         Assert.IsNull(new ColonyFood(16, new EnergyLedger()).Critters);

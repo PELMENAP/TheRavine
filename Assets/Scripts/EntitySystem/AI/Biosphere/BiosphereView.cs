@@ -19,7 +19,6 @@ namespace TheRavine.EntitySystem.Biosphere
         private Material[] _materials;
         private Material _baseMaterial;
         private bool _ownsBase;
-        private Camera _camera;
         private int _seen = -1;
         private Vector3 _builtAt;
         private bool _panel;
@@ -41,10 +40,8 @@ namespace TheRavine.EntitySystem.Biosphere
         private void LateUpdate()
         {
             if (_system == null || _look == null) return;
-            if (_camera == null) _camera = Camera.main;
-            if (_camera == null) return;
+            if (!CameraComponent.TryGetViewPoint(out Vector3 at)) return;
 
-            Vector3 at = _camera.transform.position;
             float moved = (at - _builtAt).sqrMagnitude;
             // Chains still running own the cell arrays: draw the last built frame and rebuild after they are collected.
             if (!_system.IsPending && (_seen != _system.Revision || moved > _look.RefreshDistance * _look.RefreshDistance))

@@ -3,6 +3,8 @@ using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using TheRavine.Base;
+using TheRavine.EntitySystem.Biosphere;
+using TheRavine.EntitySystem.Critters;
 using TheRavine.Extensions;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
@@ -49,6 +51,39 @@ public class SoilGroundTests
         _chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_map);
         _chunks[Key] = _chunk;
         _index = new ChunkFoodIndex(_map, _catalog);
+    }
+
+    [Test]
+    public void LifeDiscoversLoadedChunksBeforeAnyFoodLookup()
+    {
+        long[] keys = Array.Empty<long>();
+        Assert.AreEqual(1, _index.CopyChunkKeys(ref keys));
+        Assert.AreEqual(Key, keys[0]);
+        _chunks.TryRemove(Key, out _);
+        Assert.AreEqual(0, _index.CopyChunkKeys(ref keys));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void LifeSeedsOnlyDryTerrainBeforeAnyFoodLookup(bool dry)
+    {
+        float height = SimulationRules.Frame.WaterLevel + (dry ? 1f : -1f);
+        for (int i = 0; i < _chunk.HeightRaw.Length; i++)
+        {
+            float z = (i / MapGenerator.TerrainSide) * MapGenerator.TerrainScale;
+            _chunk.HeightRaw[i] = _map.Ravine.Elevation(z) + height;
+        }
+
+        var ledger = new EnergyLedger();
+        using var cells = new BiosphereSystem(_rules);
+        cells.Tick(_rules.EcologyTickInterval, _index, ledger, 16);
+        Assert.AreEqual(dry, cells.CellCount > 0);
+
+        var p = _rules.BuildCritterParams();
+        using var critters = new CritterSystem(new ChunkFoodCritterEnvironment(_index), ledger,
+            _rules.CritterSpecies, p.Capacity, _rules.CritterMaxObservers);
+        critters.Step(p.TickInterval, in p);
+        Assert.AreEqual(dry, critters.Seeded > 0);
     }
 
     [TearDown]

@@ -3,9 +3,14 @@
 Root: `Assets/Scripts/EntitySystem/AI/Critters/`. Assembly: `EntitySystem`. Namespace: `TheRavine.EntitySystem.Critters`.
 Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Critters.cs`. Tests: `Assets/Tests/EditMode/` — `CritterLifecycleTests`, `CritterControllerTests`.
 
-Behind `SimulationRules.crittersEnabled` (default off). With the flag off no `CritterSystem` exists, nothing is allocated and
+Behind `SimulationRules.crittersEnabled` (default on). With the flag off no `CritterSystem` exists, nothing is allocated and
 nothing is scheduled; turning it off at runtime disposes the system. A critter has a tiny evolved controller and no learning:
 it adapts only by selection and mutation. Nothing here is saved.
+
+Each loaded terrain chunk enters the simulation independently of food searches.
+By default, placement tries 12 founders on dry land per chunk. Reseeding accrues 0.2 founders per simulation second per chunk below the population threshold.
+
+The view uses the local camera pivot, then the main camera or an active game camera rendering the Default layer.
 
 ## Entry points
 

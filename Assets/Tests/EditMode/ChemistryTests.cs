@@ -36,8 +36,20 @@ public class ChemistryTests
         => ChemistryMath.ElementMass(table.View, amounts, 0);
 
     [Test]
-    public void FlagIsOffByDefaultAndNothingExistsWhileOff()
+    public void CellsSpawnAndRenderByDefault()
     {
+        var p = _rules.BuildBiosphereParams();
+        Assert.IsTrue(_rules.BiosphereEnabled);
+        Assert.IsTrue(p.Enabled);
+        Assert.IsTrue(_rules.BiosphereViewEnabled);
+        Assert.Greater(p.FoundersPerChunk, 0);
+        Assert.Greater(p.ReseedRate, 0f);
+    }
+
+    [Test]
+    public void NothingExistsWhileOff()
+    {
+        SetField(_rules, "biosphereEnabled", false);
         Assert.IsFalse(_rules.BiosphereEnabled);
         Assert.IsFalse(_rules.BuildBiosphereParams().Enabled);
         Assert.IsNull(new ColonyFood(16, new EnergyLedger()).Biosphere);
