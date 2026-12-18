@@ -23,13 +23,13 @@ public sealed partial class SimulationRules
         public float[] controller;
     }
 
-    [SerializeField, FrameField] private bool crittersEnabled = false;
+    [SerializeField, FrameField] private bool crittersEnabled = true;
     [SerializeField] private int   critterCapacity = 4096;
     [SerializeField] private int   critterMaxPopulation = 200000;
     [SerializeField] private float critterTickInterval = 0.25f;
     [SerializeField] private float critterMaxStep = 1f;
-    [SerializeField] private int   critterFoundersPerChunk = 8;
-    [SerializeField] private float critterReseedRate = 0.05f;
+    [SerializeField] private int   critterFoundersPerChunk = 12;
+    [SerializeField] private float critterReseedRate = 0.2f;
     [SerializeField] private float critterReseedRareBias = 0.05f;
     [SerializeField] private int   critterReseedMaxPerChunk = 12;
     [SerializeField] private float critterFounderNoise = 0.3f;

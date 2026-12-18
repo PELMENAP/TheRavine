@@ -239,12 +239,7 @@ public sealed class ChunkFoodIndex
     public static float GroundSpeed(float compaction, in SimulationRules.RulesFrame r) => math.lerp(1f, r.CompactionSpeedMul, compaction);
 
     public int CopyChunkKeys(ref long[] buffer)
-    {
-        if (buffer.Length < _chunks.Count) buffer = new long[math.ceilpow2(_chunks.Count)];
-        int n = 0;
-        foreach (var kv in _chunks) buffer[n++] = kv.Key;
-        return n;
-    }
+        => _map != null ? _map.CopyLoadedChunkKeys(ref buffer) : 0;
 
     private FoodChunk Resolve(long chunkKey, out ChunkData cd)
     {

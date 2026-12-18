@@ -62,11 +62,11 @@ public sealed partial class SimulationRules
         public CellGene[] genome;
     }
 
-    [SerializeField, FrameField] private bool biosphereEnabled = false;
+    [SerializeField, FrameField] private bool biosphereEnabled = true;
     [SerializeField] private int   biosphereFieldSide = 8;
     [SerializeField] private int   biosphereMaxCellsPerChunk = 256;
-    [SerializeField] private int   biosphereFoundersPerChunk = 4;
-    [SerializeField] private float biosphereReseedRate = 0.02f;
+    [SerializeField] private int   biosphereFoundersPerChunk = 16;
+    [SerializeField] private float biosphereReseedRate = 0.2f;
     [SerializeField] private float biosphereReseedRareBias = 0.05f;
     [SerializeField] private int   biosphereReseedMaxCells = 64;
     [SerializeField] private int   biosphereFruitPerChunkTick = 4;

@@ -3,8 +3,11 @@
 Root: `Assets/Scripts/EntitySystem/AI/Biosphere/`. Assembly: `EntitySystem`. Namespace: `TheRavine.EntitySystem.Biosphere`.
 Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Biosphere.cs`. Tests: `Assets/Tests/EditMode/` — `ChemistryTests`, `CellTests`.
 
-Behind `SimulationRules.biosphereEnabled` (default off). With the flag off no `BiosphereSystem` exists, no native memory is
+Behind `SimulationRules.biosphereEnabled` (default on). With the flag off no `BiosphereSystem` exists, no native memory is
 allocated and no job is scheduled. Nothing here is saved.
+
+Each loaded terrain chunk enters the simulation independently of food searches.
+By default, placement tries 16 founders on dry land per chunk. Reseeding accrues 0.2 founders per simulation second per chunk below the population threshold.
 
 ## Entry points
 

@@ -36,6 +36,14 @@ namespace TheRavine.Generator
             return true;
         }
 
+        public int CopyLoadedChunkKeys(ref long[] buffer)
+        {
+            if (buffer.Length < mapData.Count) buffer = new long[math.ceilpow2(mapData.Count)];
+            int count = 0;
+            foreach (var kv in mapData) buffer[count++] = kv.Key;
+            return count;
+        }
+
         public void VisitLoadedChunks(Action<long> visitor)
         {
             if (visitor == null) return;
