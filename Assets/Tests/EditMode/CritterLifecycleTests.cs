@@ -4,13 +4,18 @@ using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.EntitySystem.Critters;
 
+[TestFixture(false)]
+[TestFixture(true)]
 public class CritterLifecycleTests
 {
+    private readonly bool _deferred;
     private SimulationRules _rules;
     private CritterParams _p;
     private CritterTestEnvironment _env;
     private EnergyLedger _ledger;
     private CritterSystem _system;
+
+    public CritterLifecycleTests(bool deferred) => _deferred = deferred;
 
     [SetUp]
     public void SetUp()
@@ -31,7 +36,14 @@ public class CritterLifecycleTests
     }
 
     private CritterSystem Make(int maxObservers = 4)
-        => _system = new CritterSystem(_env, _ledger, _rules.CritterSpecies, _p.Capacity, maxObservers);
+        => _system = new CritterSystem(_env, _ledger, _rules.CritterSpecies, _p.Capacity, maxObservers) { Deferred = _deferred };
+
+    // One tick, closed before the test reads the store: the deferred state schedules and completes in two calls.
+    private void Run(CritterSystem system, float dt)
+    {
+        system.Step(dt, in _p);
+        system.CompletePending();
+    }
 
     private void Sample()
         => _ledger.Sample(0f, 0f, _env.Food, _env.Corpses, _env.Soil, 0f, 0f, _system.EnergyStock);
@@ -44,14 +56,14 @@ public class CritterLifecycleTests
         _p.ReseedMaxPerChunk = 30;
         var system = Make();
 
-        system.Step(0.25f, in _p);
+        Run(system, 0.25f);
         Sample();
 
         for (int tick = 0; tick < 200; tick++)
         {
             _env.Food += 20f;
             _ledger.Flows.FoodSpawn += 20f;
-            system.Step(0.25f, in _p);
+            Run(system, 0.25f);
             Sample();
 
             float tolerance = 0.05f + 1e-5f * _ledger.Stock;
@@ -163,11 +175,11 @@ public class CritterLifecycleTests
         _p.ReseedMaxPerChunk = 4;
         var system = Make();
 
-        system.Step(0.25f, in _p);
+        Run(system, 0.25f);
         Assert.Greater(system.Count, 0);
 
         system.Store.Clear();
-        for (int i = 0; i < 5 && system.Count == 0; i++) system.Step(0.25f, in _p);
+        for (int i = 0; i < 5 && system.Count == 0; i++) Run(system, 0.25f);
         Assert.Greater(system.Count, 0);
     }
 
@@ -180,14 +192,14 @@ public class CritterLifecycleTests
         _p.MutationChance = 1f;
         _p.MutationSigma = 0.5f;
         var system = Make();
-        system.Step(0.25f, in _p);
+        Run(system, 0.25f);
 
         int parent = AddCritter(system, 2, new float2(60f, 60f), 200f);
         int genes = CritterGenome.Count;
         var before = new float[genes];
         for (int g = 0; g < genes; g++) before[g] = system.Store.Genome[CritterStore.GenomeOffset(parent) + g];
 
-        system.Step(0.25f, in _p);
+        Run(system, 0.25f);
         Assert.Greater(system.Born, 0, "parent reproduced");
 
         bool differs = false;
@@ -207,14 +219,14 @@ public class CritterLifecycleTests
         _p.ReseedRate = 0f;
         _p.AttackBase = 1f;
         var system = Make();
-        system.Step(0.25f, in _p);
+        Run(system, 0.25f);
         Sample();
 
         AddCritter(system, 2, new float2(60f, 60f), 30f);
         AddCritter(system, 0, new float2(60.5f, 60f), 20f);
         _ledger.Flows.CritterSeed += 50f;
 
-        system.Step(0.25f, in _p);
+        Run(system, 0.25f);
         Sample();
 
         Assert.AreEqual(1, system.KilledByCritter);
@@ -230,11 +242,11 @@ public class CritterLifecycleTests
         _p.FoundersPerChunk = 0;
         _p.ReseedRate = 0f;
         var system = Make();
-        system.Step(0.25f, in _p);
+        Run(system, 0.25f);
 
         float power = 1f;
         AddCritter(system, 0, new float2(30f, 30f), 20f);
-        system.Step(0.001f, in _p);
+        Run(system, 0.001f);
         Assert.AreEqual(1, system.Count);
 
         float2 spot = system.Store.Pos[0];
@@ -243,7 +255,7 @@ public class CritterLifecycleTests
         Assert.AreEqual(0, system.Count);
 
         AddCritter(system, 0, spot, agentEnergy);
-        system.Step(0.001f, in _p);
+        Run(system, 0.001f);
         float2 spot2 = system.Store.Pos[0];
         bool playerHit = system.TryStrike(spot2, 2f, power, 0f, in _p, out float playerEnergy);
         Assert.AreEqual(agentHit, playerHit);
@@ -262,14 +274,14 @@ public class CritterLifecycleTests
         _p.FoundersPerChunk = 0;
         _p.ReseedRate = 0f;
         var system = Make();
-        system.Step(0.25f, in _p);
+        Run(system, 0.25f);
 
         float power = CreatureCore.CritterStrikePower(in agent, in SimulationRules.Frame);
         bool[] hit = new bool[2];
         for (int body = 0; body < 2; body++)
         {
             AddCritter(system, 0, new float2(30f, 30f), 20f);
-            system.Step(0.001f, in _p);
+            Run(system, 0.001f);
             float2 at = system.Store.Pos[0];
             hit[body] = system.TryStrike(at + new float2(0.5f, 0f), 2f, power, 0.4f, in _p, out _);
             system.Store.Clear();
@@ -285,7 +297,7 @@ public class CritterLifecycleTests
         _p.StrikeBase = 0f;
         _p.StrikeSlope = 0f;
         var system = Make();
-        system.Step(0.25f, in _p);
+        Run(system, 0.25f);
         AddCritter(system, 0, new float2(30f, 30f), 20f);
         Assert.IsFalse(system.TryStrike(new float2(30f, 30f), 2f, 1f, 0.5f, in _p, out _));
         Assert.AreEqual(1, system.Count);

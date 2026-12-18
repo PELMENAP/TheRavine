@@ -6,32 +6,26 @@ public static class LifeRulesMenu
     private const string SourcePath = "Assets/Scripts/EntitySystem/AI/SimulationRules.asset";
     private const string TargetPath = "Assets/Scripts/EntitySystem/AI/SimulationRules.Life.asset";
 
+    // Target cell count, name suffix, critter capacity, critter founders per chunk.
+    private static readonly (int cells, string name, int critterCapacity, int critterFounders)[] Loads =
+    {
+        (50000, "LifeLoad50k", 4096, 12),
+        (100000, "LifeLoad100k", 8192, 16),
+        (500000, "LifeLoad500k", 32768, 24),
+        (1000000, "LifeLoad1M", 65536, 32),
+    };
+
+    // The loaded terrain of FreeScene is taken as 7 x 7 chunks (retainRadius 3); a chunk holds at most 4095 cells.
+    private const int AssumedChunks = 49;
+    private const int MaxCellsPerChunk = 4095;
+
+    private static string LoadPath(string name) => "Assets/Scripts/EntitySystem/AI/SimulationRules." + name + ".asset";
+
     [MenuItem("Tools/Ravine/Rules/Create Life Variant")]
     public static void CreateOrUpdate()
     {
-        var source = AssetDatabase.LoadAssetAtPath<SimulationRules>(SourcePath);
-        if (source == null)
-        {
-            Debug.LogError("Life rules: the base asset is missing at " + SourcePath);
-            return;
-        }
-
-        var target = AssetDatabase.LoadAssetAtPath<SimulationRules>(TargetPath);
-        if (target == null)
-        {
-            if (!AssetDatabase.CopyAsset(SourcePath, TargetPath))
-            {
-                Debug.LogError("Life rules: cannot copy " + SourcePath + " to " + TargetPath);
-                return;
-            }
-            target = AssetDatabase.LoadAssetAtPath<SimulationRules>(TargetPath);
-        }
-        else
-        {
-            string name = target.name;
-            EditorUtility.CopySerialized(source, target);
-            target.name = name;
-        }
+        var target = Copy(SourcePath, TargetPath);
+        if (target == null) return;
 
         var so = new SerializedObject(target);
         if (!SetBool(so, "biosphereEnabled", true) | !SetBool(so, "biosphereViewEnabled", true)
@@ -48,6 +42,77 @@ public static class LifeRulesMenu
         EditorUtility.SetDirty(target);
         AssetDatabase.SaveAssets();
         Debug.Log("Life rules written to " + TargetPath);
+    }
+
+    [MenuItem("Tools/Ravine/Rules/Create Life Load Variants")]
+    public static void CreateLoadVariants()
+    {
+        CreateOrUpdate();
+        foreach (var load in Loads)
+        {
+            string path = LoadPath(load.name);
+            var target = Copy(TargetPath, path);
+            if (target == null) return;
+
+            int perChunk = Mathf.Min(Mathf.CeilToInt(load.cells / (float)AssumedChunks), MaxCellsPerChunk);
+            var so = new SerializedObject(target);
+            if (!SetInt(so, "biosphereMaxCellsPerChunk", perChunk) | !SetInt(so, "biosphereReseedMaxCells", perChunk)
+                | !SetInt(so, "biosphereFoundersPerChunk", Mathf.Clamp(perChunk / 4, 16, 512))
+                | !SetFloat(so, "biosphereReseedRate", 1f)
+                | !SetInt(so, "critterCapacity", load.critterCapacity)
+                | !SetInt(so, "critterFoundersPerChunk", load.critterFounders)
+                | !SetInt(so, "critterReseedMaxPerChunk", load.critterFounders * 2)
+                | !SetFloat(so, "critterReseedRate", 0.5f)
+                | !SetBool(so, "simulationLogEnabled", true) | !SetBool(so, "perfColumnsEnabled", true))
+            {
+                Debug.LogError("Life rules: a load field is missing");
+                return;
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(target);
+            Debug.Log($"Life load written to {path}: {perChunk} cells per chunk limit, target {load.cells} cells");
+        }
+
+        // The same 100k load with the jobs completed inside the tick, for the comparison with the deferred default.
+        var sync = Copy(LoadPath("LifeLoad100k"), LoadPath("LifeLoad100kSync"));
+        if (sync != null)
+        {
+            var syncObject = new SerializedObject(sync);
+            if (SetBool(syncObject, "lifeJobsDeferred", false))
+            {
+                syncObject.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(sync);
+            }
+            else Debug.LogError("Life rules: lifeJobsDeferred is missing");
+        }
+        AssetDatabase.SaveAssets();
+    }
+
+    private static SimulationRules Copy(string sourcePath, string targetPath)
+    {
+        var source = AssetDatabase.LoadAssetAtPath<SimulationRules>(sourcePath);
+        if (source == null)
+        {
+            Debug.LogError("Life rules: the source asset is missing at " + sourcePath);
+            return null;
+        }
+
+        var target = AssetDatabase.LoadAssetAtPath<SimulationRules>(targetPath);
+        if (target == null)
+        {
+            if (!AssetDatabase.CopyAsset(sourcePath, targetPath))
+            {
+                Debug.LogError("Life rules: cannot copy " + sourcePath + " to " + targetPath);
+                return null;
+            }
+            return AssetDatabase.LoadAssetAtPath<SimulationRules>(targetPath);
+        }
+
+        string name = target.name;
+        EditorUtility.CopySerialized(source, target);
+        target.name = name;
+        return target;
     }
 
     private static bool SetBool(SerializedObject so, string field, bool value)

@@ -27,7 +27,7 @@ allocated and no job is scheduled. Nothing here is saved.
 
 ## Data flow
 
-1. `ColonyFood.Tick` calls `BiosphereSystem.Tick` after `ChunkFoodIndex.TickEcology` while `RulesFrame.BiosphereEnabled`.
+1. `ColonyFood.Tick` calls `BiosphereSystem.Tick` after `ChunkFoodIndex.TickEcology` while `RulesFrame.BiosphereEnabled`, in a frame that carries no critter tick.
    With the flag off it disposes an existing system.
 2. `SyncChunks` creates a `ChunkBiosphere` for each key of `ChunkFoodIndex.CopyChunkKeys` (land mask from `FillLandMask`)
    and disposes those whose key is gone. A new chunk gets `biosphereFoundersPerChunk` founders: `BiosphereSystem.PickSpecies`
@@ -39,8 +39,11 @@ allocated and no job is scheduled. Nothing here is saved.
    `ChemistryDiffusionJob` (reads the current buffer, writes the spare), `ChemistryExchangeJob`; then the buffers flip.
 5. `CellTickJob` first removes the species of `ChunkBiosphere.KillMask`, then applies seeds; per cell: sense morphogens, run the genome, take substances, react inside the cell, take soil energy,
    pay basal drain (death at zero), excrete, produce morphogens, fruit, apoptosis, divide into a free land cell of the chunk.
-6. `BiosphereSystem.Collect` after `Complete`: flows to `EnergyLedger`, `ChunkFoodIndex.DrawSoil`, `ReturnToSoil` for dead
+6. `BiosphereSystem.CompletePending` (`Wait`, then `Collect`): flows to `EnergyLedger`, `ChunkFoodIndex.DrawSoil`, `ReturnToSoil` for dead
    cells, `TryAddFruit` for fruit (a plant item; creatures eat it through `TryClaim`, counted by `FruitEaten`).
+   With `lifeJobsDeferred` `Tick` first closes the previous tick, syncs, reseeds, schedules and returns; the chains run across the frame boundary.
+   `SampleEnergy`, `SimulationLog.Sample`, `SeedAround` and `Dispose` close the open tick first; `BiosphereView` draws its last frame while one is open.
+   Markers: `BiosphereSystem.Sync`, `.Reseed`, `.Schedule`, `.Wait`, `.Collect`, `.View`.
 
 ## Appearance
 

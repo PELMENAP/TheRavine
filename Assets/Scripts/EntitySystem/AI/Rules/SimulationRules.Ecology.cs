@@ -71,6 +71,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float seasonPeriod = 600f;
     [SerializeField, FrameField] private float ecologyTickInterval = 0.5f;
     [SerializeField, FrameField] private float ecologyMaxStep = 2f;
+    [SerializeField, FrameField] private bool lifeJobsDeferred = true;
     [SerializeField, FrameField] private float largeFoodChance = 0.05f;
     [SerializeField, FrameField] private float largeFoodEnergy = 60f;
     [SerializeField, FrameField] private float largeFoodWindow = 3f;

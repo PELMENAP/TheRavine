@@ -472,8 +472,29 @@ Time columns exist only while `SimulationRules.perfColumnsEnabled` is on (off in
 | `perf_perception_survey_jobs_ms` | world | ms | window | Mean time of one `Perception.SurveyJobs` call: `SurveySystem.Run`, scheduling and completing the survey job of one tick batch |
 | `perf_entity_manager_tick_agents_ms` | world | ms | window | Mean time of one `EntityManager.TickAgents` marker call (one per frame) |
 | `perf_entity_manager_run_tick_batch_ms` | world | ms | window | Mean time of one `EntityManager.RunTickBatch` marker call (one per tick window) |
+| `perf_colony_food_tick_ms`, `_p95` | world | ms | window | Mean and 95th percentile of one `ColonyFood.Tick` call (one per frame): critter tick, ecology tick and biosphere tick together |
+| `perf_chunk_food_index_tick_ecology_ms`, `_p95` | world | ms | window | `ChunkFoodIndex.TickEcology`: the ecology tick, once per `ecologyTickInterval` |
+| `perf_biosphere_system_tick_ms`, `_p95` | world | ms | window | `BiosphereSystem.Tick`, the whole tick; in deferred mode it excludes the wait of the chains |
+| `perf_biosphere_system_sync_ms`, `_p95` | world | ms | window | `SyncChunks`: chunk creation and disposal, land masks |
+| `perf_biosphere_system_reseed_ms`, `_p95` | world | ms | window | `Reseed`: founder budgets and seed requests |
+| `perf_biosphere_system_schedule_ms`, `_p95` | world | ms | window | The loop that schedules one chain per chunk |
+| `perf_biosphere_system_wait_ms`, `_p95` | world | ms | window | The `Complete` call only: the time the main thread waits for the chains. Near 0 when the chains were done before the call |
+| `perf_biosphere_system_collect_ms`, `_p95` | world | ms | window | `Collect`: flows to the ledger, soil draws, fruit |
+| `perf_biosphere_system_view_ms`, `_p95` | world | ms | window | `UpdateView`: creates or destroys the view and tools objects (the view's own draw is outside the marker) |
+| `perf_critter_system_tick_ms`, `_p95` | world | ms | window | `CritterSystem.Tick` marker: sync, reseed and scheduling of one tick (and the close in non-deferred mode) |
+| `perf_critter_system_sync_ms`, `_p95` | world | ms | window | `CritterWorld.Sync`: slots, land masks, food snapshot |
+| `perf_critter_system_reseed_ms`, `_p95` | world | ms | window | `CritterReseeder.Reseed` |
+| `perf_critter_system_schedule_ms`, `_p95` | world | ms | window | Observer copy and scheduling of the chain |
+| `perf_critter_system_wait_ms`, `_p95` | world | ms | window | The `Complete` of the chain only |
+| `perf_critter_system_resolve_ms`, `_p95` | world | ms | window | The managed pass: predation, eating, reproduction |
+| `perf_critter_system_finish_ms`, `_p95` | world | ms | window | Removal with swap-back, corpses, recount |
+| `perf_critter_system_view_ms`, `_p95` | world | ms | window | `UpdateView` of the critter view object |
+| `perf_frame_ms_p95`, `perf_frame_ms_max` | world | ms | window | 95th percentile and maximum of the main-thread frame time (`ProfilerCategory.Internal`, "Main Thread") over the frames of the window |
+| `perf_gc_alloc_bytes` | world | bytes | window | Sum of "GC Allocated In Frame" (`ProfilerCategory.Memory`) over the frames of the window |
 
-Each value is the mean of the samples that a `Unity.Profiling.ProfilerRecorder` (category Scripts, capacity 8192, created once with the log and disposed with it) holds for its marker at the sample; the recorder is reset after reading, so the mean covers the last 8192 calls of the window at most. Total time of a marker in the window ≈ mean × number of calls (the `sense_*` counters above for the perception markers). A marker that had no call, or a player build where the profiler has no data, leaves the cell empty. Recording the markers makes them slower: use the flag for profiling runs only.
+The `_p95` column is the nearest-rank 95th percentile of the same samples as the mean (`PerfRecorders.Percentile`, partial selection in a buffer allocated once). The column order is: the six columns above, then mean and `_p95` per phase marker in the order of this table, then the three frame columns; they are the last columns of the row.
+
+Each value is read from the samples that a `Unity.Profiling.ProfilerRecorder` (category Scripts, capacity 8192, created once with the log and disposed with it) holds for its marker at the sample; the recorder is reset after reading, so a value covers the last 8192 calls of the window at most. Total time of a marker in the window ≈ mean × number of calls (the `sense_*` counters above for the perception markers). A marker that had no call, or a player build where the profiler has no data, leaves the cell empty. Recording the markers makes them slower: use the flag for profiling runs only.
 
 ### Plan termination columns
 
@@ -625,3 +646,15 @@ Mode: a colony reproduces by uniform crossover (`GeneticParameters.Crossover`, e
 Comparison recipe: one `tools/headless_run.sh` run on the experiment asset (`SimulationRules.Experiment.asset`, `linkedCrossoverFraction` 0.5 by default, so about half of the colonies are linked; use several `--replicates` or a larger colony count). Split the colony rows by `crossover` and compare `linked` against `uniform` on `avg_fitness`, `born`, `mean_lifespan_s`, the death-cause shares and the drift of `recombination_rate` over time. `recombination_rate` is a heritable gene in both modes but only the linked mode reads it, so its drift in `uniform` colonies is neutral and serves as the baseline.
 
 Saves: population checkpoints carry the mode as a byte in the colony record and `PopulationSnapshot.Version` is 6 (`MinVersion` 6): saves of version 5 and older are refused whole. Saved brains are unaffected.
+
+## Life load
+
+Rule `lifeJobsDeferred` (default true): the biosphere and critter chains are scheduled in one frame and closed later (`CompletePending`): the critter tick before the next agent batch, the biosphere tick at the next ecology tick or at the first reader (energy sample, log sample). With false both systems complete inside their tick. The critter tick never shares a frame with the ecology tick; no constant is involved.
+
+`Tools/Ravine/Rules/Create Life Load Variants` writes `SimulationRules.LifeLoad50k`, `LifeLoad100k`, `LifeLoad500k`, `LifeLoad1M` (copies of `SimulationRules.Life` with `biosphereMaxCellsPerChunk`, `biosphereReseedMaxCells`, `biosphereFoundersPerChunk`, `biosphereReseedRate`, `critterCapacity`, `critterFoundersPerChunk`, `critterReseedMaxPerChunk`, `critterReseedRate` raised, `simulationLogEnabled` and `perfColumnsEnabled` on) and `SimulationRules.LifeLoad100kSync` (the 100k load with `lifeJobsDeferred` off). The cell limit per chunk is the target divided by 49 chunks (7 × 7, `retainRadius` 3), at most 4095; the 500k and 1M targets need more land chunks than that, so they are reached only on a terrain window of 123 and 245 full chunks.
+
+Recipe, one run per variant: `tools/headless_run.sh --rules <variant> --seconds 600 --replicates 3 --fps 30`. Read from the world rows: `cells` and `critters` (report the count actually reached next to the target), `perf_frame_ms_p95`, `perf_frame_ms_max`, `perf_gc_alloc_bytes`, and the phase columns (`perf_biosphere_system_wait_ms_p95`, `perf_critter_system_wait_ms_p95`, `perf_colony_food_tick_ms_p95`). Compare `LifeLoad100k` against `LifeLoad100kSync` for the effect of the deferred completion: the wait columns and the frame p95 should drop, `cells`, `critters` and the energy flow columns should stay within the noise of the replicates.
+
+## Columns added in revision 21 (life performance)
+
+Only the perf columns above: with `perfColumnsEnabled` the header gains the phase and frame columns (mean and `_p95` per phase marker, `perf_frame_ms_p95`, `perf_frame_ms_max`, `perf_gc_alloc_bytes`). With the flag off the header is unchanged.

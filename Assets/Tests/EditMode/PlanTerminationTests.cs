@@ -137,6 +137,7 @@ public class PlanTerminationTests
         Assert.IsTrue(on.StartsWith(off));
         var extra = on.Substring(off.Length).TrimStart(',').Split(',');
         CollectionAssert.AreEqual(PerfRecorders.Columns, extra);
-        Assert.AreEqual(PerfRecorders.Markers.Length, PerfRecorders.Columns.Length);
+        foreach (string marker in PerfRecorders.Markers)
+            Assert.Contains("perf_" + PerfRecorders.Snake(marker) + "_ms", PerfRecorders.Columns, marker);
     }
 }

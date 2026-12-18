@@ -25,17 +25,22 @@ it adapts only by selection and mutation. Nothing here is saved.
 | `CritterView` | `Assets/Scripts/EntitySystem/AI/Critters/CritterView.cs` | Made by `CritterSystem` while `critterViewEnabled`; `CritterInstances` and `CritterLook` hold matrices and appearance |
 | `PointGrid` | `Assets/Scripts/EntitySystem/AI/Flock/PointGrid.cs` | Counting-sort hash grid over an `IGridPoints` view; shared with `BoidBucketJob` |
 | `CritterRulesMenu` | `Assets/Scripts/Editor/CritterRulesMenu.cs` | `Tools/Ravine/Rules/Create Critter Variants`: rules variants `Critters` (all species) and `CritterGrazers` (one) |
-| `LifeRulesMenu` | `Assets/Scripts/Editor/LifeRulesMenu.cs` | `Tools/Ravine/Rules/Create Life Variant`: `SimulationRules.Life`, biosphere and critters on (views, log), denser founders, faster reseed|
+| `LifeRulesMenu` | `Assets/Scripts/Editor/LifeRulesMenu.cs` | `Tools/Ravine/Rules/Create Life Variant`: `SimulationRules.Life`, biosphere and critters on, denser founders, faster reseed |
+| `LifeRulesMenu` (load) | `Assets/Scripts/Editor/LifeRulesMenu.cs` | `Create Life Load Variants`: `LifeLoad50k` … `1M`, `LifeLoad100kSync`; recipe in `docs/simulation_log.md` |
 
 ## Tick order
 
-1. `ColonyFood.Tick` calls `CritterSystem.Tick`; it runs when `critterTickInterval` has passed. The food snapshot refreshes every `ecologyTickInterval`.
+1. `ColonyFood.Tick` calls `CritterSystem.Tick` when `critterTickInterval` has passed, never in the frame of the ecology tick (it runs in the next frame, `dt` from its own last tick).
+   The food snapshot refreshes in the first critter tick after an ecology tick (`NoteEcologyTick`).
 2. `CritterWorld.Sync`: slots for the chunks of `ChunkFoodIndex.CopyChunkKeys`, land mask once per chunk, plant and fruit blocks.
 3. `CritterReseeder.Reseed`: founders are a `CritterSeed` inflow. Observers (agents and players, one rule) are copied to a native array.
-4. One chain, one `Complete`: `CritterGridJob` → `CritterSenseJob` → `CritterDecideJob` → `CritterActJob` → `CritterMetabolismJob`.
+4. `ScheduleChain`: `CritterGridJob` → `CritterSenseJob` → `CritterDecideJob` → `CritterActJob` → `CritterMetabolismJob`; the handle is stored.
    A job writes only its own index; a step onto water or an unloaded chunk is refused and the critter turns.
-5. Managed pass in index order: predation, eating (`ICritterEnvironment.TryEat`), reproduction, then removal with swap-back.
+5. `CompletePending`: one `Complete`, then the managed pass in index order: predation, eating (`ICritterEnvironment.TryEat`), reproduction, then removal with swap-back.
    The dead become a corpse (`TryAddCorpse`) or soil (`ReturnToSoil`); critters in unloaded chunks are despawned the same way.
+   With `lifeJobsDeferred` `Step` returns after scheduling and `EntityManager.TickAgents` closes the tick before the agent batch; without it `Step` closes it at once.
+   `TryFindNearest`, `TryStrike`, `SampleEnergy`, `SimulationLog.Sample` and `Dispose` call `CompletePending` first; `CritterView` draws its last frame while a tick is open.
+   Markers: `CritterSystem.Sync`, `.Reseed`, `.Schedule`, `.Wait`, `.Resolve`, `.Finish`, `.View`.
 
 ## Flows
 
@@ -48,7 +53,7 @@ rest becomes a corpse. `CritterLifecycleTests` checks the ledger identity per ti
 - Genes are appended to `CritterGenome` (after `IdxMutationScale`, with a range in `GeneRanges`); never reorder. The controller block has fixed room
   (`MaxSense`, `MaxOutput`), so sensors and outputs never move the genes behind them.
 - A sensor is appended to `CritterSense` and written in `CritterSenseJob`; an output is appended to `CritterOutput` and read in `CritterActJob`.
-- At most one new stage job is inserted into the chain in `CritterSystem.RunChain`; its own data lives in its own `CritterStore` columns.
+- At most one new stage job is inserted into the chain in `CritterSystem.ScheduleChain`; its own data lives in its own `CritterStore` columns.
 - Every constant goes to `SimulationRules.Critters.cs`; fields read in jobs go through `CritterParams`.
 - No `switch` on species: a species is data (`critterSpecies`) and a tag the child inherits.
 

@@ -37,7 +37,8 @@ namespace TheRavine.EntitySystem.Critters
             if (_camera == null) _camera = Camera.main;
             if (_camera == null) return;
 
-            if (_seen != _system.TickCount)
+            // A tick still running owns the store: draw the last built frame and rebuild after it closes.
+            if (!_system.IsPending && _seen != _system.TickCount)
             {
                 _seen = _system.TickCount;
                 Vector3 at = _camera.transform.position;

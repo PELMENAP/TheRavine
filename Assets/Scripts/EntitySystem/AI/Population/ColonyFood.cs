@@ -1,4 +1,5 @@
 using Unity.Mathematics;
+using Unity.Profiling;
 using TheRavine.Generator;
 using TheRavine.EntityControl.Virology;
 using TheRavine.EntitySystem.Biosphere;
@@ -6,6 +7,8 @@ using TheRavine.EntitySystem.Critters;
 
 public sealed class ColonyFood
 {
+    private static readonly ProfilerMarker TickMarker = new("ColonyFood.Tick");
+
     private readonly int _maxFood;
     private readonly EnergyLedger _ledger;
     private ChunkFoodIndex _index;
@@ -49,15 +52,42 @@ public sealed class ColonyFood
         _critters = null;
     }
 
+    // The ecology tick is due. A frame with the ecology tick carries no critter tick: critters run on the next frame
+    // with dt measured from their own last tick, so no simulated time is lost and the two peaks do not coincide.
+    public static bool EcologyDue(float now, float lastEcology, float interval) => now - lastEcology >= interval;
+
+    // The two life ticks of one frame: the critter tick never shares a frame with the ecology tick.
+    public static void Plan(float now, float lastEcology, float ecologyInterval, float critterDt, float critterInterval,
+        out bool ecology, out bool critters)
+    {
+        ecology = EcologyDue(now, lastEcology, ecologyInterval);
+        critters = !ecology && CritterSystem.TickDue(critterDt, critterInterval);
+    }
+
+    // Closes the critter tick scheduled by the previous frame. Agents call it before they read the critter store;
+    // they never read the cell arrays, so the biosphere chains keep running until the next ecology tick or a reader.
+    public void CompleteCritters() => _critters?.CompletePending();
+
+    // Closes every scheduled life tick: the readers of the energy stocks and of the log call it first.
+    public void CompletePending()
+    {
+        _critters?.CompletePending();
+        _biosphere?.CompletePending();
+    }
+
     public void Tick()
     {
         if (_index == null) return;
+        using var scope = TickMarker.Auto();
 
         var rules = SimulationRules.Active;
         float now = SimulationClock.Time;
-        TickCritters(rules, now);
         float dt  = now - _lastEcologyTime;
-        if (dt < rules.EcologyTickInterval) return;
+        if (!EcologyDue(now, _lastEcologyTime, rules.EcologyTickInterval))
+        {
+            TickCritters(rules, now);
+            return;
+        }
         _lastEcologyTime = now;
         if (dt > rules.EcologyMaxStep) dt = rules.EcologyMaxStep;
 
@@ -71,6 +101,7 @@ public sealed class ColonyFood
         flows.Wilt           += wilted;
         flows.SoilReturn     += soilStored;
 
+        _critters?.NoteEcologyTick();
         TickBiosphere(dt);
     }
 
@@ -82,6 +113,7 @@ public sealed class ColonyFood
             return;
         }
         _biosphere ??= new BiosphereSystem(SimulationRules.Active);
+        _biosphere.Deferred = SimulationRules.Frame.LifeJobsDeferred;
         _biosphere.Tick(dt, _index, _ledger, _maxFood);
     }
 
@@ -96,6 +128,7 @@ public sealed class ColonyFood
         _critters ??= new CritterSystem(new ChunkFoodCritterEnvironment(_index), _ledger, rules.CritterSpecies, p.Capacity,
             rules.CritterMaxObservers) { Observers = CritterObservers };
         _critters.Observers = CritterObservers;
+        _critters.Deferred = SimulationRules.Frame.LifeJobsDeferred;
         _index.Critters = _critters;
         _critters.Tick(now, rules.EcologyTickInterval);
     }

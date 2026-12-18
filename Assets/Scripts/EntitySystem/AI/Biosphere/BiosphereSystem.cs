@@ -10,6 +10,12 @@ namespace TheRavine.EntitySystem.Biosphere
     public sealed class BiosphereSystem : IDisposable
     {
         private static readonly ProfilerMarker TickMarker = new("BiosphereSystem.Tick");
+        private static readonly ProfilerMarker SyncMarker = new("BiosphereSystem.Sync");
+        private static readonly ProfilerMarker ReseedMarker = new("BiosphereSystem.Reseed");
+        private static readonly ProfilerMarker ScheduleMarker = new("BiosphereSystem.Schedule");
+        private static readonly ProfilerMarker WaitMarker = new("BiosphereSystem.Wait");
+        private static readonly ProfilerMarker CollectMarker = new("BiosphereSystem.Collect");
+        private static readonly ProfilerMarker ViewMarker = new("BiosphereSystem.View");
 
         private readonly ChemistryTable _table;
         private readonly LongDictionary<ChunkBiosphere> _byKey = new(16);
@@ -28,7 +34,15 @@ namespace TheRavine.EntitySystem.Biosphere
         private int _count;
         private int _stamp;
         private bool _disposed;
+        private bool _pending;
+        private int _pendingCount;
+        private int _pendingMaxFood;
+        private ChunkFoodIndex _pendingIndex;
+        private EnergyLedger _pendingLedger;
 
+        // True: Tick schedules the chains and returns; the next Tick or CompletePending collects them. False: Tick collects at once.
+        public bool Deferred { get; set; }
+        public bool IsPending => _pending;
         public int ChunkCount => _count;
         public ChemistryTable Table => _table;
         public int CellCount { get; private set; }
@@ -77,13 +91,14 @@ namespace TheRavine.EntitySystem.Biosphere
         public void Tick(float dt, ChunkFoodIndex index, EnergyLedger ledger, int maxFood)
         {
             if (_disposed || index == null || !(dt > 0f)) return;
+            CompletePending();
             using var scope = TickMarker.Auto();
 
             ref readonly var p = ref SimulationRules.Frame.Biosphere;
             ChemistryView view = _table.View;
 
-            SyncChunks(index, in p, in view);
-            UpdateView();
+            using (SyncMarker.Auto()) SyncChunks(index, in p, in view);
+            using (ViewMarker.Auto()) UpdateView();
             if (_count == 0)
             {
                 CellCount = 0;
@@ -103,19 +118,40 @@ namespace TheRavine.EntitySystem.Biosphere
                 _handles = new NativeArray<JobHandle>(math.ceilpow2(_count), Allocator.Persistent);
             }
 
-            Reseed(dt, in p);
+            using (ReseedMarker.Auto()) Reseed(dt, in p);
 
-            uint seed = (uint)RavineRandom.RangeInt(1, int.MaxValue);
-            for (int i = 0; i < _count; i++)
+            using (ScheduleMarker.Auto())
             {
-                ChunkBiosphere chunk = _active[i];
-                index.TryGetSoil(chunk.Key, out _, out _, out float soil);
-                _handles[i] = chunk.Schedule(in view, in p, _founder, dt, soil, seed + (uint)i * 2654435761u, default);
+                uint seed = (uint)RavineRandom.RangeInt(1, int.MaxValue);
+                for (int i = 0; i < _count; i++)
+                {
+                    ChunkBiosphere chunk = _active[i];
+                    index.TryGetSoil(chunk.Key, out _, out _, out float soil);
+                    _handles[i] = chunk.Schedule(in view, in p, _founder, dt, soil, seed + (uint)i * 2654435761u, default);
+                }
             }
 
-            JobHandle.CombineDependencies(_handles.GetSubArray(0, _count)).Complete();
+            _pending = true;
+            _pendingCount = _count;
+            _pendingMaxFood = maxFood;
+            _pendingIndex = index;
+            _pendingLedger = ledger;
+            if (!Deferred) CompletePending();
+        }
 
-            Collect(index, ledger, maxFood, in p);
+        // Closes the tick that Tick scheduled: waits for the chains, then collects the flows into the ledger and the index.
+        // Readers of the cell arrays outside the chain call it first; with nothing pending it does nothing.
+        public void CompletePending()
+        {
+            if (!_pending) return;
+            _pending = false;
+            ChunkFoodIndex index = _pendingIndex;
+            EnergyLedger ledger = _pendingLedger;
+            _pendingIndex = null;
+            _pendingLedger = null;
+
+            using (WaitMarker.Auto()) JobHandle.CombineDependencies(_handles.GetSubArray(0, _pendingCount)).Complete();
+            using (CollectMarker.Auto()) Collect(index, ledger, _pendingMaxFood, in SimulationRules.Frame.Biosphere);
         }
 
         private void Collect(ChunkFoodIndex index, EnergyLedger ledger, int maxFood, in BiosphereParams p)
@@ -271,6 +307,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public int SeedAround(float wx, float wz, int species, int count, float radius, float energy)
         {
             if (_disposed || (uint)species >= (uint)_speciesCount) return 0;
+            CompletePending();
 
             float e = energy > 0f ? energy : _energies[species];
             int queued = 0;
@@ -322,6 +359,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public void Dispose()
         {
             if (_disposed) return;
+            CompletePending();
             _disposed = true;
             DestroyView();
             DestroyTools();

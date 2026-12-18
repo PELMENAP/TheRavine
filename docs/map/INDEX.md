@@ -20,15 +20,15 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Utilities` | 9 | 852 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 32 | 4524 |
+| `Assets/Scripts/Editor` | 32 | 4589 |
 | `Assets/Scripts/EntitySystem` | 8 | 1052 |
-| `Assets/Scripts/EntitySystem/AI` | 12 | 2909 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
+| `Assets/Scripts/EntitySystem/AI` | 12 | 2911 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1901 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 13 | 1344 |
-| `Assets/Scripts/EntitySystem/AI/Critters` | 14 | 1740 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 15 | 4748 |
+| `Assets/Scripts/EntitySystem/AI/Critters` | 14 | 1800 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 15 | 4930 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 26 | 3814 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1626 |
@@ -39,10 +39,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 3 | 507 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 11 | 2819 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 11 | 2829 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 600 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 14 | 2187 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 21 | 4602 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 14 | 2220 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 21 | 4605 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3874 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -118,7 +118,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1069 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 165 | 33130 |
+| `Assets/Tests/EditMode` | 168 | 33516 |
 
 ## Assemblies
 

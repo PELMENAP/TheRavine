@@ -46,7 +46,8 @@ namespace TheRavine.EntitySystem.Biosphere
 
             Vector3 at = _camera.transform.position;
             float moved = (at - _builtAt).sqrMagnitude;
-            if (_seen != _system.Revision || moved > _look.RefreshDistance * _look.RefreshDistance)
+            // Chains still running own the cell arrays: draw the last built frame and rebuild after they are collected.
+            if (!_system.IsPending && (_seen != _system.Revision || moved > _look.RefreshDistance * _look.RefreshDistance))
             {
                 _seen = _system.Revision;
                 _builtAt = at;

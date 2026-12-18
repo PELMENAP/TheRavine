@@ -117,7 +117,7 @@ Zero allocation: Burst jobs over preallocated `NativeArray`s, no `List`, no LINQ
 
 | Area | File | Hot methods |
 |---|---|---|
-| Driver | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | `Tick`, `Collect`, `SyncChunks`; marker `BiosphereSystem.Tick` |
+| Driver | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | `Tick`, `CompletePending`, `Collect`, `SyncChunks`; markers `BiosphereSystem.Tick`, `.Schedule`, `.Wait`, `.Collect` |
 | Cells | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs`, `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | whole files |
 | Chemistry | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs`, `ChemistryMath.cs`, `ChemistryField.cs` in the same folder | whole files |
 | Food index | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `DrawSoil`, `TryAddFruit`, `CopyChunkKeys`; the fruit count in `TryClaim` |
@@ -147,4 +147,4 @@ RPC handlers in `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs
 - `SoaSwapBackTests` covers every per-agent SoA system; the registry is `docs/OPTIMIZATION.md` section 6.
 - Sound intake per frame: `WorldSoundDirector.Submit`, `Drain`, `UpdateClusters`, `SoundRequestQueue`, `SoundDedupe`, `SoundTopK`, `FootstepClusterField`; `SoundIntakeTests`.
 
-Critters (`crittersEnabled`): `docs/map/critters.md`; `CritterSystem.Step` and `CritterJobs` run one chain per `critterTickInterval`, no per-agent work.
+Critters (`crittersEnabled`): `docs/map/critters.md`; `CritterSystem.Step`, `CompletePending` and `CritterJobs` run one chain per `critterTickInterval` (markers `CritterSystem.*`), no per-agent work.

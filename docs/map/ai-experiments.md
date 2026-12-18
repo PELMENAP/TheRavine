@@ -140,4 +140,6 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
   Columns `birth_sexual`, `birth_clonal`, `rest_fail_blocked`; recipe: `docs/simulation_log.md`.
 - Stress variant: menu `Tools/Ravine/Rules/Create Stress Variants` (`Assets/Scripts/Editor/StressRulesMenu.cs`) writes `SimulationRules.StressHabit` (`stressDiscountMul` 0, `stressLrMul` 0,
   `stressHabitMul` 1, stress sources and the log on). Columns `instinct_share_stressed`, `instinct_share_calm`; recipe: `docs/simulation_log.md`. Tests: `StressHabitTests`.
+- Life load variants: menu `Tools/Ravine/Rules/Create Life Load Variants` (`Assets/Scripts/Editor/LifeRulesMenu.cs`)
+  writes `SimulationRules.LifeLoad50k` … `1M` and `LifeLoad100kSync` with perf columns on; recipe: `docs/simulation_log.md` (Life load).
 - Log columns: `docs/simulation_log.md`.

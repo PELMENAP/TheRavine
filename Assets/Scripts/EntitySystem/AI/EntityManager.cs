@@ -430,6 +430,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         float nest = 0f;
         for (int c = 0; c < _colonies.Count; c++) nest += _colonies[c].Nest.Storage;
 
+        _food?.CompletePending();
         float food = 0f, corpses = 0f, soil = 0f;
         var index = FoodIndex;
         if (index != null) index.SumEnergy(out food, out corpses, out soil);
@@ -886,6 +887,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private void TickAgents(float dt)
     {
         using var scope = TickAgentsMarker.Auto();
+        _food.CompleteCritters();
         if (!_windowOpen && _entities.Count == 0)
         {
             StepCodex();

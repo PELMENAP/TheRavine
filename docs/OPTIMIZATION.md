@@ -119,6 +119,7 @@ Rules:
 - Burst attributes follow the existing jobs: `[BurstCompile(FloatPrecision.Low, FloatMode.Fast)]` for steering and instincts, `FloatPrecision.Standard` where positions accumulate.
 - Schedule everything for the batch, combine the handles, call `Complete` once. `Complete` inside a per-agent loop is a defect.
 - A job that outlives the method stores its handle, and every reader completes it first (as `SharedHierarchicalBrain.CompletePending`).
+  The life systems do the same (`BiosphereSystem`, `CritterSystem`, rule `lifeJobsDeferred`): a view may skip a rebuild while the tick is open instead of completing it.
 - Allocators: `Persistent` for system buffers sized from capacity; `TempJob` only for scratch disposed in the same method; nothing is allocated per tick.
 - A parallel job writes only its own index. Shared accumulators are per-thread slots summed after the job (as the gradient accumulators of `DelayedPerceptron`).
 - Reading neighbours that the same job writes requires double buffering: read the previous state, write the next.

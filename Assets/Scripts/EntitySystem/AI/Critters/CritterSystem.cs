@@ -11,6 +11,12 @@ namespace TheRavine.EntitySystem.Critters
     {
         private static readonly ProfilerMarker TickMarker = new("CritterSystem.Tick");
         private static readonly ProfilerMarker ResolveMarker = new("CritterSystem.Resolve");
+        private static readonly ProfilerMarker SyncMarker = new("CritterSystem.Sync");
+        private static readonly ProfilerMarker ReseedMarker = new("CritterSystem.Reseed");
+        private static readonly ProfilerMarker ScheduleMarker = new("CritterSystem.Schedule");
+        private static readonly ProfilerMarker WaitMarker = new("CritterSystem.Wait");
+        private static readonly ProfilerMarker FinishMarker = new("CritterSystem.Finish");
+        private static readonly ProfilerMarker ViewMarker = new("CritterSystem.View");
 
         private readonly ICritterEnvironment _env;
         private readonly EnergyLedger _ledger;
@@ -25,7 +31,13 @@ namespace TheRavine.EntitySystem.Critters
 
         private float _lastTick = float.NaN;
         private float _lastFood = float.NegativeInfinity;
+        private bool _foodStale = true;
         private bool _gridDirty = true;
+        private bool _pending;
+        private JobHandle _handle;
+        private int _pendingCount;
+        private float _pendingDt;
+        private CritterParams _pendingParams;
         private bool _disposed;
         private CritterView _view;
 
@@ -69,31 +81,47 @@ namespace TheRavine.EntitySystem.Critters
 
         public ICritterObserverSource Observers { get; set; }
 
+        // True: Step schedules the chain and returns; CompletePending closes the tick. False: Step closes it at once.
+        public bool Deferred { get; set; }
+        public bool IsPending => _pending;
+
+        // The ecology tick ran: the next critter tick refreshes its food snapshot.
+        public void NoteEcologyTick() => _foodStale = true;
+
+        public static bool TickDue(float dt, float interval) => dt >= interval;
+
         public void Tick(float now, float ecologyInterval)
         {
             ref readonly var p = ref SimulationRules.Frame.Critters;
             if (!p.Enabled) return;
             if (float.IsNaN(_lastTick)) _lastTick = now;
             float dt = now - _lastTick;
-            if (dt < p.TickInterval) return;
+            if (!TickDue(dt, p.TickInterval)) return;
             _lastTick = now;
             if (dt > p.MaxStep) dt = p.MaxStep;
 
-            bool food = now - _lastFood >= ecologyInterval;
-            if (food) _lastFood = now;
+            bool food = _foodStale || now - _lastFood >= ecologyInterval;
+            if (food)
+            {
+                _lastFood = now;
+                _foodStale = false;
+            }
             Step(dt, in p, food);
         }
 
         public void Step(float dt, in CritterParams p, bool refreshFood = true)
         {
             if (_disposed || !(dt > 0f)) return;
+            CompletePending();
             using var scope = TickMarker.Auto();
 
             _world.InitialBudget = p.FoundersPerChunk;
-            _world.Sync(_env, refreshFood);
+            using (SyncMarker.Auto()) _world.Sync(_env, refreshFood);
 
             float seedEnergy = 0f;
-            int added = CritterReseeder.Reseed(dt, in p, _world, _store, _templates, _species, _speciesCount, _weights, ref seedEnergy);
+            int added;
+            using (ReseedMarker.Auto())
+                added = CritterReseeder.Reseed(dt, in p, _world, _store, _templates, _species, _speciesCount, _weights, ref seedEnergy);
             if (added > 0)
             {
                 Seeded += added;
@@ -103,19 +131,46 @@ namespace TheRavine.EntitySystem.Critters
             int n = _store.Count;
             if (n > 0)
             {
-                int observers = 0;
-                if (Observers != null) observers = math.clamp(Observers.CollectObservers(_observers, _observers.Length), 0, _observers.Length);
-                RunChain(n, dt, in p, observers);
-                using var resolve = ResolveMarker.Auto();
-                Resolve(n, dt, in p);
+                using (ScheduleMarker.Auto())
+                {
+                    int observers = 0;
+                    if (Observers != null) observers = math.clamp(Observers.CollectObservers(_observers, _observers.Length), 0, _observers.Length);
+                    _handle = ScheduleChain(n, dt, in p, observers);
+                }
+                _pending = true;
+                _pendingCount = n;
+                _pendingDt = dt;
+                _pendingParams = p;
+                if (!Deferred) CompletePending();
+                return;
             }
-            Finish(in p);
-            UpdateView();
+
+            using (FinishMarker.Auto()) Finish(in p);
+            using (ViewMarker.Auto()) UpdateView();
             _gridDirty = true;
             TickCount++;
         }
 
-        private void RunChain(int n, float dt, in CritterParams p, int observers)
+        // Closes the tick that Step scheduled: waits for the chain, then books the managed resolution.
+        // Every reader of the store outside the chain calls it first; with nothing pending it does nothing.
+        public void CompletePending() => CloseTick(true);
+
+        private void CloseTick(bool view)
+        {
+            if (!_pending) return;
+            _pending = false;
+
+            using (WaitMarker.Auto()) _handle.Complete();
+            _handle = default;
+            using (ResolveMarker.Auto()) Resolve(_pendingCount, _pendingDt, in _pendingParams);
+            using (FinishMarker.Auto()) Finish(in _pendingParams);
+            if (view)
+                using (ViewMarker.Auto()) UpdateView();
+            _gridDirty = true;
+            TickCount++;
+        }
+
+        private JobHandle ScheduleChain(int n, float dt, in CritterParams p, int observers)
         {
             float invCell = 1f / p.SenseRadius;
             uint seed = (uint)RavineRandom.RangeInt(1, int.MaxValue);
@@ -147,11 +202,11 @@ namespace TheRavine.EntitySystem.Critters
                 Heading = _store.Heading, Speed = _store.Speed, Intent = _store.Intent, P = p, Dt = dt, Seed = seed,
             }.Schedule(n, 64, decide);
 
-            new CritterMetabolismJob
+            return new CritterMetabolismJob
             {
                 Genome = _store.Genome, Speed = _store.Speed, Energy = _store.Energy, Age = _store.Age,
                 Drain = _store.Drain, State = _store.State, P = p, Dt = dt,
-            }.Schedule(n, 64, act).Complete();
+            }.Schedule(n, 64, act);
         }
 
         private void Resolve(int n, float dt, in CritterParams p)
@@ -370,7 +425,9 @@ namespace TheRavine.EntitySystem.Critters
             index = -1;
             position = default;
             distance = 0f;
-            if (_disposed || _store.Count == 0) return false;
+            if (_disposed) return false;
+            CompletePending();
+            if (_store.Count == 0) return false;
 
             EnsureGrid(in p);
             float invCell = 1f / p.SenseRadius;
@@ -416,6 +473,7 @@ namespace TheRavine.EntitySystem.Critters
         public bool TryStrike(float2 from, float reach, float power, float roll, in CritterParams p, out float energy)
         {
             energy = 0f;
+            CompletePending();
             if (!FindNearest(from, reach, in p, out int index, out float2 position, out _)) return false;
 
             float size = new CritterGenes(_store.Genome, CritterStore.GenomeOffset(index)).Size;
@@ -439,6 +497,7 @@ namespace TheRavine.EntitySystem.Critters
         public void Dispose()
         {
             if (_disposed) return;
+            CloseTick(false);
             _disposed = true;
             DestroyView();
             _store.Dispose();

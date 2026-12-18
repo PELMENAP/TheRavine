@@ -835,7 +835,17 @@ public sealed class ChunkFoodIndex
         _zoneCount = zones == null ? 0 : math.clamp(count, 0, zones.Length);
     }
 
+    private static readonly ProfilerMarker TickEcologyMarker = new("ChunkFoodIndex.TickEcology");
+
     public void TickEcology(float dt, double now, bool winter,
+        out float maturedEnergy, out float spoiledEnergy, out float soilReleased,
+        out float wiltedEnergy, out float soilStored)
+    {
+        using var scope = TickEcologyMarker.Auto();
+        TickEcologyCore(dt, now, winter, out maturedEnergy, out spoiledEnergy, out soilReleased, out wiltedEnergy, out soilStored);
+    }
+
+    private void TickEcologyCore(float dt, double now, bool winter,
         out float maturedEnergy, out float spoiledEnergy, out float soilReleased,
         out float wiltedEnergy, out float soilStored)
     {

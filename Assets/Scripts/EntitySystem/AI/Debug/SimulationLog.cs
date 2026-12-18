@@ -283,6 +283,8 @@ public sealed class SimulationLog : IDisposable
         CritterSystem critters = null)
     {
         if (_writer == null || colonies == null) return;
+        biosphere?.CompletePending();
+        critters?.CompletePending();
 
         float time   = (float)now;
         float season = SeasonClock.Value(time);
@@ -1635,10 +1637,12 @@ public sealed class SimulationLog : IDisposable
     private void WritePerf(bool world)
     {
         if (!_perfColumns) return;
+        bool read = world && _perf != null;
+        if (read) _perf.Take();
         for (int i = 0; i < PerfRecorders.Columns.Length; i++)
         {
             WriteComma();
-            if (world && _perf != null && _perf.TryTakeMeanMs(i, out double ms)) WriteFloat((float)ms);
+            if (read && _perf.TryGetValue(i, out double value)) WriteFloat((float)value);
         }
     }
 
