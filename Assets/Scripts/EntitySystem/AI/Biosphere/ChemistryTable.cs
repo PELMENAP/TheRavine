@@ -121,16 +121,23 @@ namespace TheRavine.EntitySystem.Biosphere
             }
             else
             {
-                using var compiled = new NativeArray<ReactionDef>(reactionCount, Allocator.Temp);
-                int accepted = 0;
-                for (int i = 0; i < reactionCount; i++)
+                var compiled = new NativeArray<ReactionDef>(reactionCount, Allocator.Temp);
+                try
                 {
-                    if (TryCompile(reactions[i], out ReactionDef def)) compiled[accepted++] = def;
-                    else _rejected++;
-                }
+                    int accepted = 0;
+                    for (int i = 0; i < reactionCount; i++)
+                    {
+                        if (TryCompile(reactions[i], out ReactionDef def)) compiled[accepted++] = def;
+                        else _rejected++;
+                    }
 
-                _reactions = new NativeArray<ReactionDef>(accepted, Allocator.Persistent);
-                for (int i = 0; i < accepted; i++) _reactions[i] = compiled[i];
+                    _reactions = new NativeArray<ReactionDef>(accepted, Allocator.Persistent);
+                    for (int i = 0; i < accepted; i++) _reactions[i] = compiled[i];
+                }
+                finally
+                {
+                    compiled.Dispose();
+                }
             }
 
             int typeCount = math.clamp(types.Length, 1, CellProgram.MaxTypes);

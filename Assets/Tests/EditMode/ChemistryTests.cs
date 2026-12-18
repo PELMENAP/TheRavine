@@ -225,22 +225,30 @@ public class ChemistryTests
         foreach (int side in new[] { 1, 2, 3, 4, 5, 7, 8, 16 })
         {
             int len = side * side * view.Channels;
-            using var read = new NativeArray<float>(len, Allocator.Temp);
-            using var expected = new NativeArray<float>(len, Allocator.Temp);
-            using var actual = new NativeArray<float>(len, Allocator.Temp);
+            var read = new NativeArray<float>(len, Allocator.Temp);
+            var expected = new NativeArray<float>(len, Allocator.Temp);
+            var actual = new NativeArray<float>(len, Allocator.Temp);
+            try
+            {
+                for (int i = 0; i < len; i++) read[i] = (float)rng.NextDouble() * 10f;
 
-            for (int i = 0; i < len; i++) read[i] = (float)rng.NextDouble() * 10f;
+                float* r = (float*)Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeReadOnlyPtr(read);
+                float* e = (float*)Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafePtr(expected);
+                float* a = (float*)Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafePtr(actual);
 
-            float* r = (float*)Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeReadOnlyPtr(read);
-            float* e = (float*)Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafePtr(expected);
-            float* a = (float*)Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafePtr(actual);
+                const float dt = 0.75f;
+                DiffuseNaive(in view, r, e, side, dt);
+                ChemistryKernels.Diffuse(in view, r, a, side, dt);
 
-            const float dt = 0.75f;
-            DiffuseNaive(in view, r, e, side, dt);
-            ChemistryKernels.Diffuse(in view, r, a, side, dt);
-
-            for (int i = 0; i < len; i++)
-                Assert.AreEqual(expected[i], actual[i], 1e-4f * math.max(1f, math.abs(expected[i])), $"side {side} index {i}");
+                for (int i = 0; i < len; i++)
+                    Assert.AreEqual(expected[i], actual[i], 1e-4f * math.max(1f, math.abs(expected[i])), $"side {side} index {i}");
+            }
+            finally
+            {
+                read.Dispose();
+                expected.Dispose();
+                actual.Dispose();
+            }
         }
     }
 
