@@ -6,7 +6,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1693 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1697 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1560 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1355 |
@@ -26,7 +26,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 593 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
-| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 558 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
@@ -41,7 +40,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 12–1693 class SimulationLog
+- 12–1697 class SimulationLog
   - 224 SimulationLog
   - 236 SimulationLog
   - 268 NoteTick
@@ -58,47 +57,47 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 735 WritePredisposition
   - 753 WriteSaturation
   - 778 WriteSpeechMetrics
-  - 788 WriteAttackFails
-  - 795 WriteCommon
-  - 844 WriteComma
-  - 846 WriteNext
-  - 852 WriteInt
-  - 854 WriteFloat
-  - 856 BuildHeader
-  - 954 WriteInteractions
-  - 963 WriteCodex
-  - 996 WriteBirthFailures
-  - 1001 WriteTraining
-  - 1017 SampleStress
-  - 1041 SampleSkillCorrelation
-  - 1059 WriteSkillCorrelation
-  - 1065 WriteStress
-  - 1114 WriteBaseline
-  - 1166 WriteStressWindow
-  - 1192 SampleHelp
-  - 1210 WriteSocialWindow
-  - 1245 WriteRunSidecar
-  - 1323 JsonText
-  - 1341 CasteName
-  - 1343 SampleStage3
-  - 1374 WriteStage3
-  - 1424 WriteLineage
-  - 1446 WriteBiosphere
-  - 1478 WriteCritters
-  - 1517 WriteRecovery
-  - 1530 NotePlanSeconds
-  - 1538 WritePlanTermination
-  - 1553 WriteSense
-  - 1567 WriteReproduction
-  - 1572 WriteStressShare
-  - 1579 WriteShare
-  - 1585 WriteExploration
-  - 1605 WritePlasticity
-  - 1631 WritePerf
-  - 1641 WriteConflictWorld
-  - 1660 AddConflict
-  - 1667 SnakeCase
-  - 1679 Dispose
+  - 792 WriteAttackFails
+  - 799 WriteCommon
+  - 848 WriteComma
+  - 850 WriteNext
+  - 856 WriteInt
+  - 858 WriteFloat
+  - 860 BuildHeader
+  - 958 WriteInteractions
+  - 967 WriteCodex
+  - 1000 WriteBirthFailures
+  - 1005 WriteTraining
+  - 1021 SampleStress
+  - 1045 SampleSkillCorrelation
+  - 1063 WriteSkillCorrelation
+  - 1069 WriteStress
+  - 1118 WriteBaseline
+  - 1170 WriteStressWindow
+  - 1196 SampleHelp
+  - 1214 WriteSocialWindow
+  - 1249 WriteRunSidecar
+  - 1327 JsonText
+  - 1345 CasteName
+  - 1347 SampleStage3
+  - 1378 WriteStage3
+  - 1428 WriteLineage
+  - 1450 WriteBiosphere
+  - 1482 WriteCritters
+  - 1521 WriteRecovery
+  - 1534 NotePlanSeconds
+  - 1542 WritePlanTermination
+  - 1557 WriteSense
+  - 1571 WriteReproduction
+  - 1576 WriteStressShare
+  - 1583 WriteShare
+  - 1589 WriteExploration
+  - 1609 WritePlasticity
+  - 1635 WritePerf
+  - 1645 WriteConflictWorld
+  - 1664 AddConflict
+  - 1671 SnakeCase
+  - 1683 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
@@ -1009,46 +1008,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 556–561 class AtlasHandle
     - 559 AtlasHandle
     - 560 Dispose
-
-## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
-
-- 12–558 class PopulationCheckpointTests
-  - 16 Example
-  - 42 Clean
-  - 49 MissingPopulatedAndEmptyAreDistinct
-  - 71 EveryColonyArmSurvivesTheRoundTrip
-  - 86 UnknownColonyArmIsRejectedOnLoad
-  - 98 StressStateSurvivesTheRoundTrip
-  - 111 HelpLogSurvivesTheRoundTripAndAgentsWithoutEntriesStayEmpty
-  - 133 VersionTwoCheckpointLoadsWithStressAndNoHelp
-  - 146 VersionFourKeepsMateAndLoci
-  - 159 HeldObjectSurvivesCheckpointAndInvalidStockIsRejected
-  - 177 VersionThreeCheckpointLoadsWithoutMateOrLoci
-  - 191 MateYoungerThanChildIsRefused
-  - 199 RefusesInvalidHelpEntries
-  - 213 TruncatedHelpRecordsAreRefused
-  - 224 VersionOneCheckpointLoadsWithZeroStress
-  - 240 RefusesInvalidStressState
-  - 253 WriteVersionThree
-  - 255 WriteVersionTwo
-  - 257 WriteVersionOne
-  - 259 WriteLegacy
-  - 315 InvalidReplacementPreservesPreviousCheckpoint
-  - 331 RefusesCorruptHeaderBeforeReadingRecords
-  - 347 ChecksSceneCapacityAndGeneRangesBeforeRegistration
-  - 357 ProfileSessionsBelongToWorldAndFlushBeforeSwitch
-  - 389 OrderedCheckpointsAndSwitchKeepTheOwningWorld
-  - 422 DedicatedLaunchRequiresTheSameLoadedWorldThroughActivation
-  - 452 ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner
-  - 482 PeriodicSaveCapturesAndDisposedOwnerCannotPublish
-  - 519 CorruptCheckpointFailsWorldLoadAndKeepsBytes
-  - 535–557 class MemoryStorage
-    - 540 PauseNextWrite
-    - 541 Resume
-    - 543 SaveAsync
-    - 549 LoadAsync
-    - 551 ExistsAsync
-    - 552 DeleteAsync
 
 ## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
 

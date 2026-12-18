@@ -35,7 +35,9 @@ Creatures change the medium they live in, and the change feeds back on them:
   - Each gene has a range and a mutation scale, and the mutation chance is itself a gene.
 - Reproduction is clonal with mutation, or sexual:
   - the partner is chosen by a tournament over fitness among consenting candidates (`EvolutionService.TournamentPick`, `CreatureCore.AcceptsMate`);
-  - crossover takes each gene from either parent with equal chance and averages the predisposition genes (`GeneticParameters.Crossover`).
+  - uniform crossover takes each gene from either parent with equal chance and averages the predisposition genes (`GeneticParameters.Crossover`);
+  - linked crossover inherits genes in seven linkage groups, switching the source parent between neighbouring genes of a group at a rate set by the evolvable gene `RecombinationRate` (`GeneticParameters.LinkedCrossover`);
+  - the mode is a law of the colony that receives the child (`ColonyState.Crossover`, drawn at creation with `linkedCrossoverFraction`), and applies to every parent of that colony, the player body included.
 - Reproductive isolation emerges: 32 compatibility loci (`MateLoci`) give Dobzhansky–Muller conflicts that make hybrids of diverged lines inviable.
 - Cell genomes drift by mutation at division. The species tag is inherited and never read to choose behaviour.
 - Nothing is selected by a script. Fitness is measured from outcomes (food, reproduction, damage, survival), and selection acts through survival and mate choice.

@@ -48,6 +48,10 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
   The arm reaches the speech bus through `SpeechBus.Reset(..., arm)` per agent and the brain through `SharedHierarchicalBrain.SetArm` (called by `ColonyState` for a new brain and by `ReplaceBrain`);
   the log column is `arm`.
   `SkillBlind` (`skill_blind`, `armSkillBlindFraction`) zeroes the skill slots of the input of every member of the colony (`SkillInput.ForColony`); stats are unchanged.
+- Crossover mode (`CrossoverMode` in `Assets/Scripts/Core/Settings/WorldData/CrossoverMode.cs`, `CrossoverModes` in `Assets/Scripts/EntitySystem/AI/Colony/CrossoverModes.cs`):
+  a second factor independent of the arm, so the two combine. `ColonyState.Crossover` (`Uniform` or `Linked`) is drawn once with chance `linkedCrossoverFraction` (0.5; wild is `Uniform`),
+  saved in the colony record (`PopulationSnapshot.Version` 6) and kept by fission. Reseed and fission donors (`ColonyPopulation.PickDonor`, `PickFissionParent`) must match arm and mode.
+  Log columns `crossover` and `recombination_rate`; comparison recipe in `docs/simulation_log.md`, revision 20.
   The older per-agent `speechMuteSampling` (listener deafness) is separate and unchanged.
 - Transplant (`transplantSchedule`, `transplantTrainGuests`): `ColonyPopulation.TickTransplants` from `CloseTickWindow`;
   `EntityModel.GuestOfColonyId`, `ColonyState.GuestCount`, `EntityBrainContext.TrainOff` (read in `RunDecisions` and `EnqueueDecision`), `ColonyStats.Guest*`.

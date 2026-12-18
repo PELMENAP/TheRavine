@@ -425,7 +425,7 @@ public sealed class SimulationLog : IDisposable
             WriteWorldDiagnostics(colonies, n);
             WritePlanKinds(_world, 0);
             WriteFeedFails(_world, 0);
-            WriteSpeechMetrics(null, _worldSpeech);
+            WriteSpeechMetrics(null, _worldSpeech, null);
             WriteSaturation(entities);
             WritePredisposition(colonies, n, evolution);
             if (_conflictColumns) WriteConflictWorld(colonies, n);
@@ -466,7 +466,7 @@ public sealed class SimulationLog : IDisposable
                 WriteColonyDiagnostics(colony);
                 WritePlanKinds(_delta, c * Stride);
                 WriteFeedFails(_delta, c * Stride);
-                WriteSpeechMetrics(colony, speech?.TablesOf(colony.Index));
+                WriteSpeechMetrics(colony, speech?.TablesOf(colony.Index), evolution);
                 _writer.Write(SaturationPlaceholder);
                 WriteComma();
                 WriteFloat(evolution != null ? evolution.MeanPredispositionDistance(colony) : 0f);
@@ -775,10 +775,14 @@ public sealed class SimulationLog : IDisposable
         }
     }
 
-    private void WriteSpeechMetrics(ColonyState colony, ColonySpeechTables tables)
+    private void WriteSpeechMetrics(ColonyState colony, ColonySpeechTables tables, EvolutionService evolution)
     {
         WriteComma();
         if (colony != null) _writer.Write(ColonyArms.Name(colony.Arm));
+        WriteComma();
+        if (colony != null) _writer.Write(CrossoverModes.Name(colony.Crossover));
+        WriteComma();
+        if (colony != null && evolution != null) WriteFloat(evolution.MeanGene(colony, GeneticParameters.IdxRecombinationRate));
         WriteComma();
         WriteFloat(tables != null ? tables.MutualInformationBits() : 0f);
         WriteComma();
@@ -891,7 +895,7 @@ public sealed class SimulationLog : IDisposable
         }
         sb.Append(",eat_fail_no_food,eat_fail_claim,eat_fail_empty,eat_fail_large_no_partner");
         sb.Append(",take_fail_no_food,take_fail_kind,take_fail_claim");
-        sb.Append(",arm,speech_mi_bits,listener_shift");
+        sb.Append(",arm,crossover,recombination_rate,speech_mi_bits,listener_shift");
         for (int a = 0; a < (int)ColonyArm.Count; a++) sb.Append(",h_saturated_").Append(ColonyArms.Name((ColonyArm)a));
         sb.Append(",predisposition_dist");
         if (conflict)

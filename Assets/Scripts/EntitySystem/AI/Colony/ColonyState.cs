@@ -50,6 +50,7 @@ public sealed class ColonyState : IDisposable
             : math.saturate(1f - math.distance(position, colony.Nest.Position) / math.max(colony.Nest.Radius, 0.01f));
 
     public readonly ColonyArm Arm;
+    public readonly CrossoverMode Crossover;
     public ColonyGenome Genome { get; private set; }
     public float Scarcity;
     public float Pressure { get; private set; }
@@ -229,6 +230,7 @@ public sealed class ColonyState : IDisposable
         IsWild = wild;
         var rules = SimulationRules.Active;
         Arm = saved.HasValue ? (ColonyArm)saved.Value.Arm : ColonyArms.Draw(rules, wild);
+        Crossover = saved.HasValue ? (CrossoverMode)saved.Value.Crossover : CrossoverModes.Draw(rules, wild);
         int sites = math.max(rules.QuorumSites, 1);
         _voterStride = math.max(rules.QuorumSize, 1) * 2;
         _sitePos     = new float2[sites];

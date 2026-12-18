@@ -119,6 +119,23 @@ public sealed class EvolutionService
         return TerminalPenaltyMath.For(SimulationRules.Active, cause, _fitnessStatsReady, z);
     }
 
+    // Mean of one gene over the living members; read by the log pass only.
+    public float MeanGene(ColonyState colony, int gene)
+    {
+        var members = colony.Members;
+        double sum = 0d;
+        int got = 0;
+        for (int i = 0; i < members.Length; i++)
+        {
+            var model = _entities[members[i]];
+            if (model == null || model.IsDisposed) continue;
+            var genes = model.Brain.Context.CoordMLP.Params;
+            sum += GeneticParameters.AsReadOnlySpan(in genes)[gene];
+            got++;
+        }
+        return got > 0 ? (float)(sum / got) : 0f;
+    }
+
     public float MeanPredispositionDistance(ColonyState colony)
     {
         const int size = SimulationRules.PredispositionSize;
@@ -298,7 +315,7 @@ public sealed class EvolutionService
             var pb = _entities[_evolveIndices[eliteStart + _tournamentRng.Range(0, eliteCount)]]
                      .Brain.Context.CoordMLP.Params;
 
-            GeneticParameters.Crossover(in pa, in pb, out var child);
+            CrossoverModes.Recombine(colony.Crossover, in pa, in pb, out var child);
 
             var ctx = target.Brain.Context;
             var own = ctx.CoordMLP.Params;

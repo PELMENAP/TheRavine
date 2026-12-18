@@ -505,7 +505,7 @@ public sealed partial class ColonyPopulation
         for (int c = 0; c < colonies.Count; c++)
         {
             var colony = colonies[c];
-            if (colony == exclude || colony.IsWild || colony.Arm != exclude.Arm) continue;
+            if (colony == exclude || colony.IsWild || colony.Arm != exclude.Arm || colony.Crossover != exclude.Crossover) continue;
             int adults = colony.AdultCount;
             if (adults <= bestAdults) continue;
             bestAdults = adults;
@@ -521,7 +521,7 @@ public sealed partial class ColonyPopulation
         for (int c = 0; c < colonies.Count; c++)
         {
             var colony = colonies[c];
-            if (colony == exclude || colony.IsWild || colony.MemberCount == 0 || colony.Arm != exclude.Arm) continue;
+            if (colony == exclude || colony.IsWild || colony.MemberCount == 0 || colony.Arm != exclude.Arm || colony.Crossover != exclude.Crossover) continue;
             float score = colony.Score;
             if (score <= bestScore) continue;
             bestScore = score;

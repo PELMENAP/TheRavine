@@ -33,7 +33,7 @@ public partial class EntityManager
             var c = _colonies[i];
             snapshot.Colonies[i] = new PopulationSnapshot.Colony
             {
-                Id = c.ColonyId, Wild = c.IsWild, Arm = (byte)c.Arm,
+                Id = c.ColonyId, Wild = c.IsWild, Arm = (byte)c.Arm, Crossover = (byte)c.Crossover,
                 Leader = c.Leader?.EntityId ?? 0, X = c.Nest.Position.x, Z = c.Nest.Position.y,
                 Hunger = c.Nest.Hunger, Storage = c.Nest.Storage, LearningRate = c.Genome.BaseLearningRate,
                 GradientNorm = c.Genome.MaxGradientNorm, Entropy = c.Genome.EntropyRegularization,

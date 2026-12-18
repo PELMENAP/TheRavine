@@ -7,10 +7,10 @@ namespace TheRavine.Base
 {
     public sealed class PopulationSnapshot
     {
-        public const int Version = 5;
+        public const int Version = 6;
         public const int MaxHelpEntries = 32;
-        public const int MinVersion = 1;
-        public const int GeneCount = 53;
+        public const int MinVersion = 6;
+        public const int GeneCount = 54;
         public const int MaxAgents = 65536;
         public const int MaxColonies = 256;
 
@@ -19,6 +19,7 @@ namespace TheRavine.Base
             public int Id, Leader;
             public bool Wild;
             public byte Arm;
+            public byte Crossover;
             public float X, Z, Storage, Hunger, LearningRate, GradientNorm, Entropy;
             public double ElectionRemaining;
         }
@@ -78,7 +79,7 @@ namespace TheRavine.Base
             foreach (var c in Colonies)
             {
                 Require(c.Id > 0 && c.Id <= LastColonyId && colonies.Add(c.Id), "invalid or duplicate colony ID");
-                Require(c.Leader >= 0 && c.Leader <= LastEntityId && c.Arm < (int)ColonyArm.Count && !(hasWild && c.Wild), "invalid colony");
+                Require(c.Leader >= 0 && c.Leader <= LastEntityId && c.Arm < (int)ColonyArm.Count && c.Crossover < (int)CrossoverMode.Count && !(hasWild && c.Wild), "invalid colony");
                 hasWild |= c.Wild;
                 Require(WorldCoordinate(c.X) && WorldCoordinate(c.Z) && PositiveOrZero(c.Storage) && c.Hunger >= 0 && c.Hunger <= 1 && Duration(c.ElectionRemaining), "invalid nest");
                 Require(PositiveOrZero(c.LearningRate) && PositiveOrZero(c.GradientNorm) && PositiveOrZero(c.Entropy), "invalid colony genome");

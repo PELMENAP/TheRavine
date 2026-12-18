@@ -55,6 +55,9 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
   step from `ParameterRanges`).
   The per-agent copies of these three genes stay in `GeneticParameters` but the training no longer reads them while the brain has a colony genome.
   Behavioural genes (including `SoftmaxTemperature` and `EntropyAlpha`) stay per agent.
+- Crossover mode: `ColonyState.Crossover` decides how a child of this colony is recombined
+  (`BirthRule.Resolve`: parent colony, else mate colony, else uniform; `EvolutionService` learning-gene refresh: the refreshed colony).
+  Linked crossover (`GeneticParameters.LinkedCrossover`) is described in `docs/map/lineage-knowledge.md`; the draw and donor rule in `docs/map/ai-experiments.md`.
 - `ColonyState.Pressure`: 0..1, raised by damage from a foreign attacker and by `Killed` deaths, decays with `pressureTau`.
   It raises the soldier stimulus in `EntityManager.ChooseCaste`, lowers the vote weight the quorum needs (`pressureQuorumRelief`),
   adds to the nest danger term of migration and to the `Migrate` plan bias.

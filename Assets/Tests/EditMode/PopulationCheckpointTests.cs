@@ -22,7 +22,7 @@ public class PopulationCheckpointTests
             Colonies = new[] { new PopulationSnapshot.Colony
             {
                 Id = 65, Leader = 7, X = -80, Z = 400, Hunger = 0.25f, Storage = 230,
-                Arm = (byte)ColonyArm.SpeechMuted, LearningRate = 0.1f, GradientNorm = 2, Entropy = 0.2f, ElectionRemaining = 31
+                Arm = (byte)ColonyArm.SpeechMuted, Crossover = (byte)CrossoverMode.Linked, LearningRate = 0.1f, GradientNorm = 2, Entropy = 0.2f, ElectionRemaining = 31
             } },
             Agents = new[] { new PopulationSnapshot.Agent
             {
@@ -131,32 +131,6 @@ public class PopulationCheckpointTests
     }
 
     [Test]
-    public void VersionTwoCheckpointLoadsWithStressAndNoHelp()
-    {
-        var s = Example();
-        using var stream = new MemoryStream();
-        WriteVersionTwo(stream, s);
-        stream.Position = 0;
-        var loaded = PopulationRepository.Read(stream, s.Seed, s.WorldCreated);
-        Assert.AreEqual(0.55f, loaded.Agents[0].Stress);
-        Assert.AreEqual(1, loaded.Agents[0].StressLevel);
-        Assert.IsNull(loaded.Agents[0].Help);
-    }
-
-    [Test]
-    public void VersionFourKeepsMateAndLoci()
-    {
-        var s = Example();
-        using var stream = new MemoryStream();
-        WriteLegacy(stream, s, 4);
-        stream.Position = 0;
-        var loaded = PopulationRepository.Read(stream, s.Seed, s.WorldCreated);
-        Assert.AreEqual(5, loaded.Agents[0].Mate);
-        Assert.AreEqual(0x80000005u, loaded.Agents[0].MateLoci);
-        Assert.AreEqual(0, loaded.Agents[0].HeldPrefabId);
-    }
-
-    [Test]
     public void HeldObjectSurvivesCheckpointAndInvalidStockIsRejected()
     {
         var s = Example();
@@ -172,20 +146,6 @@ public class PopulationCheckpointTests
         Assert.AreEqual(-123, agent.HeldOrigin);
         s.Agents[0].HeldAmount = 0;
         Assert.Throws<InvalidDataException>(() => s.Validate(s.Seed, s.WorldCreated));
-    }
-
-    [Test]
-    public void VersionThreeCheckpointLoadsWithoutMateOrLoci()
-    {
-        var s = Example();
-        using var stream = new MemoryStream();
-        WriteVersionThree(stream, s);
-        stream.Position = 0;
-        var loaded = PopulationRepository.Read(stream, s.Seed, s.WorldCreated);
-        Assert.AreEqual(0, loaded.Agents[0].Mate);
-        Assert.AreEqual(0u, loaded.Agents[0].MateLoci);
-        Assert.AreEqual(0.55f, loaded.Agents[0].Stress);
-        Assert.AreEqual(0, loaded.Agents[0].Help.Length);
     }
 
     [Test]
@@ -221,22 +181,6 @@ public class PopulationCheckpointTests
         Assert.Throws<InvalidDataException>(() => PopulationRepository.Read(stream, s.Seed, s.WorldCreated));
     }
 
-    [Test]
-    public void VersionOneCheckpointLoadsWithZeroStress()
-    {
-        var s = Example();
-        using var stream = new MemoryStream();
-        WriteVersionOne(stream, s);
-        stream.Position = 0;
-        var loaded = PopulationRepository.Read(stream, s.Seed, s.WorldCreated);
-        Assert.AreEqual(1, loaded.Agents.Length);
-        Assert.AreEqual(s.Agents[0].Energy, loaded.Agents[0].Energy);
-        Assert.AreEqual(0f, loaded.Agents[0].Stress);
-        Assert.AreEqual(0f, loaded.Agents[0].LonelySeconds);
-        Assert.AreEqual(0, loaded.Agents[0].StressLevel);
-        CollectionAssert.AreEqual(s.Agents[0].Genes, loaded.Agents[0].Genes);
-    }
-
     [TestCase(1.5f, 0f, (byte)0)]
     [TestCase(float.NaN, 0f, (byte)0)]
     [TestCase(0.5f, -1f, (byte)0)]
@@ -250,66 +194,53 @@ public class PopulationCheckpointTests
         Assert.Throws<InvalidDataException>(() => s.Validate(s.Seed, s.WorldCreated));
     }
 
-    private static void WriteVersionThree(Stream stream, PopulationSnapshot s) => WriteLegacy(stream, s, 3);
-
-    private static void WriteVersionTwo(Stream stream, PopulationSnapshot s) => WriteLegacy(stream, s, 2);
-
-    private static void WriteVersionOne(Stream stream, PopulationSnapshot s) => WriteLegacy(stream, s, 1);
-
-    private static void WriteLegacy(Stream stream, PopulationSnapshot s, int version)
+    [TestCase(1)]
+    [TestCase(4)]
+    [TestCase(5)]
+    public void OlderVersionsAreRefusedWhole(int version)
     {
-        using var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true);
-        w.Write(0x31504F50u);
-        w.Write(version);
-        w.Write(s.Seed);
-        w.Write(s.WorldCreated);
-        w.Write(s.Captured);
-        w.Write(s.LastEntityId);
-        w.Write(s.LastColonyId);
-        w.Write(s.Colonies.Length);
-        w.Write(s.Agents.Length);
-        foreach (var c in s.Colonies)
+        var s = Example();
+        using var stream = new MemoryStream();
+        PopulationRepository.Write(stream, s);
+        stream.Position = 4;
+        using (var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) writer.Write(version);
+        stream.Position = 0;
+        Assert.Throws<InvalidDataException>(() => PopulationRepository.Read(stream, s.Seed, s.WorldCreated));
+    }
+
+    [Test]
+    public void EveryCrossoverModeSurvivesTheRoundTrip()
+    {
+        var s = Example();
+        for (byte mode = 0; mode < (byte)CrossoverMode.Count; mode++)
         {
-            w.Write(c.Id);
-            w.Write(c.Leader);
-            w.Write(c.Wild);
-            w.Write(c.Arm);
-            w.Write(c.X);
-            w.Write(c.Z);
-            w.Write(c.Storage);
-            w.Write(c.Hunger);
-            w.Write(c.LearningRate);
-            w.Write(c.GradientNorm);
-            w.Write(c.Entropy);
-            w.Write(c.ElectionRemaining);
+            s.Colonies[0].Crossover = mode;
+            using var stream = new MemoryStream();
+            PopulationRepository.Write(stream, s);
+            stream.Position = 0;
+            var loaded = PopulationRepository.Read(stream, s.Seed, s.WorldCreated);
+            Assert.AreEqual(mode, loaded.Colonies[0].Crossover);
         }
-        foreach (var a in s.Agents)
-        {
-            w.Write(a.Id);
-            w.Write(a.ColonyId);
-            w.Write(a.Parent);
-            w.Write(a.Position.x);
-            w.Write(a.Position.y);
-            w.Write(a.Position.z);
-            w.Write(a.Age);
-            w.Write(a.Health);
-            w.Write(a.Energy);
-            w.Write(a.Stomach);
-            w.Write(a.Carrying);
-            w.Write(a.AttackRemaining);
-            w.Write(a.ReviewRemaining);
-            w.Write(a.Caste);
-            w.Write(a.Fixed);
-            if (version >= 2)
-            {
-                w.Write(a.Stress);
-                w.Write(a.LonelySeconds);
-                w.Write(a.StressLevel);
-            }
-            if (version >= 3) w.Write((byte)0);
-            if (version >= 4) { w.Write(a.Mate); w.Write(a.MateLoci); }
-            foreach (float gene in a.Genes) w.Write(gene);
-        }
+    }
+
+    [TestCase((byte)CrossoverMode.Count)]
+    [TestCase(byte.MaxValue)]
+    public void UnknownCrossoverModeIsRejectedOnLoad(byte mode)
+    {
+        var s = Example();
+        s.Colonies[0].Crossover = mode;
+        using var stream = new MemoryStream();
+        PopulationRepository.Write(stream, s);
+        stream.Position = 0;
+        Assert.Throws<InvalidDataException>(() => PopulationRepository.Read(stream, s.Seed, s.WorldCreated));
+    }
+
+    [Test]
+    public void GenesOfTheOldShapeAreRefused()
+    {
+        var s = Example();
+        s.Agents[0].Genes = new float[PopulationSnapshot.GeneCount - 1];
+        Assert.Throws<InvalidDataException>(() => s.Validate(s.Seed, s.WorldCreated));
     }
 
     [TestCase("duplicate")]

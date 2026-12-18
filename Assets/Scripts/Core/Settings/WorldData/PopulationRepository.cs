@@ -8,7 +8,7 @@ namespace TheRavine.Base
     {
         private const uint Magic = 0x31504F50;
         private const int HeaderBytes = 44;
-        private const int ColonyBytes = 46;
+        private const int ColonyBytes = 47;
         private const int AgentBytesV1 = 62 + sizeof(float) * GeneCount;
         private const int StressBytes = 2 * sizeof(float) + sizeof(byte);
         private const int AgentBytesV2 = AgentBytesV1 + StressBytes;
@@ -88,7 +88,7 @@ namespace TheRavine.Base
             for (int i = 0; i < nc; i++)
                 s.Colonies[i] = new Colony
                 {
-                    Id = r.ReadInt32(), Leader = r.ReadInt32(), Wild = ReadFlag(r), Arm = r.ReadByte(),
+                    Id = r.ReadInt32(), Leader = r.ReadInt32(), Wild = ReadFlag(r), Arm = r.ReadByte(), Crossover = r.ReadByte(),
                     X = r.ReadSingle(), Z = r.ReadSingle(), Storage = r.ReadSingle(), Hunger = r.ReadSingle(),
                     LearningRate = r.ReadSingle(), GradientNorm = r.ReadSingle(), Entropy = r.ReadSingle(), ElectionRemaining = r.ReadDouble()
                 };
@@ -171,6 +171,7 @@ namespace TheRavine.Base
                 w.Write(c.Leader);
                 w.Write(c.Wild);
                 w.Write(c.Arm);
+                w.Write(c.Crossover);
                 w.Write(c.X);
                 w.Write(c.Z);
                 w.Write(c.Storage);

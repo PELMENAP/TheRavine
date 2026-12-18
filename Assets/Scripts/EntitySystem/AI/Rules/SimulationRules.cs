@@ -210,6 +210,7 @@ public sealed partial class SimulationRules : ScriptableObject
         if (!(heldObjectSpeedMul > 0f)) heldObjectSpeedMul = 1f;
         if (!(heldFlameHeatPerSecond >= 0f)) heldFlameHeatPerSecond = 0f;
         if (!(dangerDirectionMinMass >= 0f)) dangerDirectionMinMass = 0f;
+        linkedCrossoverFraction = linkedCrossoverFraction >= 0f ? (linkedCrossoverFraction <= 1f ? linkedCrossoverFraction : 1f) : 0f;
         ValidateSkills();
         ValidateCodex();
         ValidateSystems();

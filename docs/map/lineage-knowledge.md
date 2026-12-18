@@ -9,6 +9,7 @@ Tests: `Assets/Tests/EditMode/LineageTests.cs`, `Assets/Tests/EditMode/PlayerLin
 | `LineageStore` | `Assets/Scripts/EntitySystem/AI/Lineage/LineageStore.cs` | Two-parent records by entity id; `Relatedness`; held by `ColonyPopulation.Lineage` |
 | `MateLoci` | `Assets/Scripts/EntitySystem/AI/Lineage/MateLoci.cs` | 32 inherited compatibility loci: `Cross`, `Mutate`, `Pair`, `Conflicts`, `Viability`, `Divergence` |
 | `GeneticDistance` | `Assets/Scripts/EntitySystem/AI/Lineage/GeneticDistance.cs` | Normalised distance of two `GeneticParameters` over fixed gene ranges |
+| `GeneticParameters` | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | `Crossover` (uniform), `LinkedCrossover` over 7 `LinkageGroups` (gene `RecombinationRate`); mode: `CrossoverModes` |
 | `KnowledgeSystem` | `Assets/Scripts/EntitySystem/AI/Knowledge/KnowledgeSystem.cs` | Per-agent SoA: observation ring, best and taught expression, `Observe`, `Search`, `Teach`, `Predict` |
 | `KnowledgeMath` | `Assets/Scripts/EntitySystem/AI/Knowledge/KnowledgeMath.cs` | Postfix expressions of at most 16 nodes: `IsValid`, `Evaluate`, `Mutate`, `ModelCost`, `DataCost` |
 

@@ -9,6 +9,7 @@ public struct BirthPlan
     public float HealthCost;
     public uint ChildLoci;
     public GeneticParameters ChildGenes;
+    public CrossoverMode Crossover;
     public bool HasVitals;
     public float2 Vitals;
 }
@@ -78,7 +79,8 @@ public static class BirthRule
         if (mate != null)
         {
             var mateParams = mate.Genes;
-            GeneticParameters.Crossover(in parentParams, in mateParams, out plan.ChildGenes);
+            plan.Crossover = CrossoverModes.Of(parent.Colony ?? mate.Colony);
+            CrossoverModes.Recombine(plan.Crossover, in parentParams, in mateParams, out plan.ChildGenes);
         }
         else plan.ChildGenes = parentParams.GetMutatedGeneticParameters();
 

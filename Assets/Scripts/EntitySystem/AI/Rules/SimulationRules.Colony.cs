@@ -30,6 +30,7 @@ public sealed partial class SimulationRules
     [SerializeField] private float armOrthogonalReservoirFraction;
     [SerializeField] private float armNeuronRecyclingFraction;
     [SerializeField] private float armSkillBlindFraction;
+    [SerializeField] private float linkedCrossoverFraction = 0.5f;
     [SerializeField, FrameField] private float kinColonyWeight = 0.5f;
     [SerializeField, FrameField] private float kinLineageWeight = 0.5f;
     [SerializeField, FrameField] private float witnessPenalty = -0.2f;
@@ -258,6 +259,7 @@ public sealed partial class SimulationRules
     public float ArmOrthogonalReservoirFraction => armOrthogonalReservoirFraction;
     public float ArmNeuronRecyclingFraction => armNeuronRecyclingFraction;
     public float ArmSkillBlindFraction => armSkillBlindFraction;
+    public float LinkedCrossoverFraction => linkedCrossoverFraction;
 
     public float ArmFraction(ColonyArm arm)
     {
