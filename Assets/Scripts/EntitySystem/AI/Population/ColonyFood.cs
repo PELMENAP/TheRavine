@@ -42,9 +42,14 @@ public sealed class ColonyFood
 
     public void Dispose()
     {
+        DisposeBiosphere();
+        DisposeCritters();
+    }
+
+    private void DisposeBiosphere()
+    {
         _biosphere?.Dispose();
         _biosphere = null;
-        DisposeCritters();
     }
 
     private void DisposeCritters()
@@ -119,7 +124,7 @@ public sealed class ColonyFood
     {
         if (!SimulationRules.Frame.BiosphereEnabled)
         {
-            if (_biosphere != null) Dispose();
+            if (_biosphere != null) DisposeBiosphere();
             return;
         }
         _biosphere ??= new BiosphereSystem(SimulationRules.Active);

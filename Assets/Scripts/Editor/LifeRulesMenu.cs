@@ -6,18 +6,20 @@ public static class LifeRulesMenu
     private const string SourcePath = "Assets/Scripts/EntitySystem/AI/SimulationRules.asset";
     private const string TargetPath = "Assets/Scripts/EntitySystem/AI/SimulationRules.Life.asset";
 
+    // The loaded terrain of FreeScene is taken as 7 x 7 chunks (retainRadius 3); a chunk holds at most 4095 cells
+    // (short occupancy encoding), so 49 chunks hold at most 200,655 cells. Targets above that require more loaded chunks
+    // (500k needs >= 123 chunks, 1M needs >= 245 chunks) and are not represented as clamped 49-chunk assets.
+    private const int AssumedChunks = 49;
+    private const int MaxCellsPerChunk = 4095;
+    private const int MaxAssumedCells = AssumedChunks * MaxCellsPerChunk;
+
     // Target cell count, name suffix, critter capacity, critter founders per chunk.
     private static readonly (int cells, string name, int critterCapacity, int critterFounders)[] Loads =
     {
         (50000, "LifeLoad50k", 4096, 12),
         (100000, "LifeLoad100k", 8192, 16),
-        (500000, "LifeLoad500k", 32768, 24),
-        (1000000, "LifeLoad1M", 65536, 32),
+        (MaxAssumedCells, "LifeLoad200k", 16384, 24),
     };
-
-    // The loaded terrain of FreeScene is taken as 7 x 7 chunks (retainRadius 3); a chunk holds at most 4095 cells.
-    private const int AssumedChunks = 49;
-    private const int MaxCellsPerChunk = 4095;
 
     private static string LoadPath(string name) => "Assets/Scripts/EntitySystem/AI/SimulationRules." + name + ".asset";
 
@@ -55,6 +57,9 @@ public static class LifeRulesMenu
             if (target == null) return;
 
             int perChunk = Mathf.Min(Mathf.CeilToInt(load.cells / (float)AssumedChunks), MaxCellsPerChunk);
+            int effectiveCap = perChunk * AssumedChunks;
+            if (load.cells > MaxAssumedCells)
+                Debug.LogWarning($"Life load {load.name} target {load.cells} exceeds {AssumedChunks} chunks * {MaxCellsPerChunk} cells ({MaxAssumedCells}); capped at {effectiveCap}");
             var so = new SerializedObject(target);
             if (!SetInt(so, "biosphereMaxCellsPerChunk", perChunk) | !SetInt(so, "biosphereReseedMaxCells", perChunk)
                 | !SetInt(so, "biosphereFoundersPerChunk", Mathf.Clamp(perChunk / 4, 16, 512))
@@ -71,7 +76,7 @@ public static class LifeRulesMenu
 
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(target);
-            Debug.Log($"Life load written to {path}: {perChunk} cells per chunk limit, target {load.cells} cells");
+            Debug.Log($"Life load written to {path}: {perChunk} cells per chunk limit, {effectiveCap} max over {AssumedChunks} chunks (target {load.cells} cells)");
         }
 
         // The same 100k load with the jobs completed inside the tick, for the comparison with the deferred default.

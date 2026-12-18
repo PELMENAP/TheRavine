@@ -106,6 +106,7 @@ namespace TheRavine.Generator
 
         private readonly ChunkData[] waterNeighborhood = new ChunkData[9];
         private int chunkSetVersion;
+        public int ChunkSetVersion => chunkSetVersion;
         private int streamedChunks;
         private int lookaheadDx, lookaheadDz;
         private int lookaheadVersion = -1;

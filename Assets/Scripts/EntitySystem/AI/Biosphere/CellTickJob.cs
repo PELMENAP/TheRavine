@@ -61,6 +61,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public uint  KillMask;
         public int   Capacity;
         public int   FruitCapacity;
+        public bool  ComputeMass;
 
         public float* Field;
         public int*   Pos;
@@ -78,6 +79,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public CellGene* SeedGenes;
         public CellGene* FruitGenes;
         public FruitRequest* Fruit;
+        public float* DeathSoil;
         public int*   Counters;
         public float* Sums;
 
@@ -91,17 +93,21 @@ namespace TheRavine.EntitySystem.Biosphere
                 FieldSide = slot.FieldSide, FieldShift = slot.FieldShift,
                 SeedCount = slot.SeedCount, SpeciesCount = speciesCount, KillMask = slot.KillMask,
                 Capacity = slot.Capacity, FruitCapacity = slot.FruitCapacity,
+                ComputeMass = slot.ComputeMass != 0,
                 Field = flip ? slot.FieldB : slot.FieldA,
                 Pos = slot.Pos, Energy = slot.Energy, Timer = slot.Timer, FruitTimer = slot.FruitTimer,
                 Type = slot.Type, Species = slot.Species, Genes = slot.Genes, Content = slot.Content,
                 Occupancy = slot.Occupancy, Land = slot.Land, Seeds = slot.Seeds, Founder = founder,
                 SeedGenes = slot.SeedGenes, FruitGenes = slot.FruitGenes,
-                Fruit = slot.Fruit, Counters = slot.Counters, Sums = slot.Sums
+                Fruit = slot.Fruit, DeathSoil = slot.DeathSoil, Counters = slot.Counters, Sums = slot.Sums
             };
         }
 
         private void ResetTick()
         {
+            if (DeathSoil != null && Sums[CellTally.Death] > 0f)
+                for (int i = 0; i < TheRavine.Generator.SoilGrid.Cells; i++) DeathSoil[i] = 0f;
+
             Counters[CellTally.Births] = 0;
             Counters[CellTally.Deaths] = 0;
             Counters[CellTally.Fruits] = 0;
@@ -352,7 +358,9 @@ namespace TheRavine.EntitySystem.Biosphere
             int genome = CellProgram.GenomeSize;
 
             for (int s = 0; s < S; s++) Field[fo + s] += Content[i * S + s];
-            Sums[CellTally.Death] += math.max(Energy[i], 0f);
+            float died = math.max(Energy[i], 0f);
+            Sums[CellTally.Death] += died;
+            if (died > 0f && DeathSoil != null) DeathSoil[TheRavine.Generator.SoilGrid.OfCellIndex(Pos[i])] += died;
             Occupancy[Pos[i]] = 0;
 
             int last = Counters[CellTally.Count] - 1;
@@ -378,22 +386,36 @@ namespace TheRavine.EntitySystem.Biosphere
             int S = Chem.Substances;
             int count = Counters[CellTally.Count];
             float energy = 0f;
-            float4 mass = float4.zero;
             for (int k = 0; k < CellProgram.MaxSpecies; k++) Counters[CellTally.SpeciesBase + k] = 0;
 
-            for (int i = 0; i < count; i++)
+            if (ComputeMass)
             {
-                Counters[CellTally.SpeciesBase + Species[i]]++;
-                energy += Energy[i];
-                mass += ChemistryMath.ElementMass(in Chem, Content, i * S);
+                float4 mass = float4.zero;
+                for (int i = 0; i < count; i++)
+                {
+                    Counters[CellTally.SpeciesBase + Species[i]]++;
+                    energy += Energy[i];
+                    mass += ChemistryMath.ElementMass(in Chem, Content, i * S);
+                }
+
+                int channels = Chem.Channels;
+                int cells = FieldSide * FieldSide;
+                for (int c = 0; c < cells; c++) mass += ChemistryMath.ElementMass(in Chem, Field, c * channels);
+
+                for (int e = 0; e < 4; e++) Sums[CellTally.Mass + e] = mass[e];
+            }
+            else
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    Counters[CellTally.SpeciesBase + Species[i]]++;
+                    energy += Energy[i];
+                }
+
+                for (int e = 0; e < 4; e++) Sums[CellTally.Mass + e] = 0f;
             }
 
-            int channels = Chem.Channels;
-            int cells = FieldSide * FieldSide;
-            for (int c = 0; c < cells; c++) mass += ChemistryMath.ElementMass(in Chem, Field, c * channels);
-
             Sums[CellTally.Energy] = energy;
-            for (int e = 0; e < 4; e++) Sums[CellTally.Mass + e] = mass[e];
         }
     }
 }

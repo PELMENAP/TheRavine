@@ -8,6 +8,7 @@ using TheRavine.Extensions;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using Unity.Collections;
+using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -166,7 +167,7 @@ public class BiosphereBatchTests
     public void DeferredTicksOver64ChunksKeepTheEnergyBalanceAndTheElementMass()
     {
         var ledger = new EnergyLedger();
-        using var system = new BiosphereSystem(_rules) { Deferred = true };
+        using var system = new BiosphereSystem(_rules) { Deferred = true, ComputeMass = true };
         system.Tick(0.5f, _index, ledger, 16);
         system.CompletePending();
         Assert.AreEqual(Chunks, system.ChunkCount);
@@ -213,5 +214,182 @@ public class BiosphereBatchTests
             system.Tick(0.5f, _index, ledger, 16);
             system.CompletePending();
         }, 16, "BiosphereSystem.Tick + CompletePending");
+    }
+
+    [Test]
+    public void TurningOffBiospherePreservesActiveCritters()
+    {
+        SetField(_rules, "biosphereEnabled", true);
+        SetField(_rules, "crittersEnabled", true);
+        SimulationRules.Bind(_rules);
+        SimulationClock.Reset();
+        var food = new ColonyFood(16, new EnergyLedger());
+        try
+        {
+            food.Bind(_index, 0f);
+            SimulationClock.SetTime(0.05);
+            food.Tick();
+            var critters = food.Critters;
+            Assert.IsNotNull(critters);
+            Assert.AreSame(critters, _index.Critters);
+
+            double nextEcology = _rules.EcologyTickInterval + 0.05;
+            SimulationClock.SetTime(nextEcology);
+            food.Tick();
+            Assert.IsNotNull(food.Biosphere);
+            Assert.AreSame(critters, food.Critters);
+
+            SetField(_rules, "biosphereEnabled", false);
+            SimulationRules.Bind(_rules);
+            SimulationClock.SetTime(nextEcology + _rules.EcologyTickInterval + 0.05);
+            food.Tick();
+
+            Assert.IsNull(food.Biosphere);
+            Assert.AreSame(critters, food.Critters);
+            Assert.AreSame(critters, _index.Critters);
+        }
+        finally
+        {
+            food.Dispose();
+            SimulationClock.Reset();
+        }
+    }
+
+    [Test]
+    public void DeferredFruitSearchCellsUsesScheduledTickRuleValue()
+    {
+        SetField(_rules, "biosphereFruitSearchCells", 0);
+        SetField(_rules, "biosphereFoundersPerChunk", 0);
+        SetField(_rules, "biosphereReseedRate", 0f);
+        SimulationRules.Bind(_rules);
+
+        var ledger = new EnergyLedger();
+        using var system = new BiosphereSystem(_rules) { Deferred = true };
+        system.Tick(0.5f, _index, ledger, 16);
+        system.CompletePending();
+
+        ChunkBiosphere chunk = system.Chunks[0];
+        chunk.Counters[CellTally.Count] = 0;
+        // Inject a fruit request on a cell already occupied by plant food with FruitSearchCells=0 during Tick.
+        // Change FruitSearchCells to 3 before CompletePending; scheduled value 0 must still be used.
+        int localIdx = 0;
+        long chunkKey = chunk.Key;
+        Assert.IsTrue(_index.TryAddFruit(chunkKey, localIdx, 0, 16, out _));
+        int foodBefore = _index.FoodCount;
+
+        system.Tick(0.5f, _index, ledger, 16);
+        Assert.IsTrue(system.IsPending);
+
+        // Wait for the scheduled job to finish writing chunk buffers while keeping _pending open,
+        // then inject a fruit request and mutate the live rule before CompletePending.
+        var handleField = typeof(BiosphereSystem).GetField("_handle", BindingFlags.Instance | BindingFlags.NonPublic);
+        ((JobHandle)handleField.GetValue(system)).Complete();
+        handleField.SetValue(system, default(JobHandle));
+        chunk.Fruit[0] = new FruitRequest { Pos = localIdx, Energy = 1f };
+        chunk.Counters[CellTally.Fruits] = 1;
+        SetField(_rules, "biosphereFruitSearchCells", 3);
+        SimulationRules.Bind(_rules);
+
+        // CompletePending must use scheduled FruitSearchCells == 0, so the occupied cell cannot place a fruit.
+        system.CompletePending();
+        Assert.AreEqual(foodBefore, _index.FoodCount);
+    }
+
+    [Test]
+    public void DeadCellsReturnEnergyToLocalSoilSubCellWithExactConservation()
+    {
+        SetField(_rules, "biosphereFoundersPerChunk", 0);
+        SetField(_rules, "biosphereReseedRate", 0f);
+        SimulationRules.Bind(_rules);
+
+        var ledger = new EnergyLedger();
+        using var system = new BiosphereSystem(_rules);
+        system.Tick(0.5f, _index, ledger, 16);
+
+        ChunkBiosphere chunk = system.Chunks[0];
+        // Ensure chunk ground/humus is initialized in ChunkFoodIndex.
+        Assert.IsTrue(_index.TryAddFruit(chunk.Key, 0, 0, 16, out _));
+        Assert.IsTrue(_index.TryGetGround(chunk.Key, out _, out float[] humus));
+
+        int cornerCell = 0; // sub-cell 0, far from chunk center
+        int centerSub = SoilGrid.OfLocalCell(MapGenerator.TerrainSide / 2, MapGenerator.TerrainSide / 2);
+        Assert.AreNotEqual(0, centerSub);
+        float beforeCorner = humus[0];
+        float beforeCenter = humus[centerSub];
+
+        Assert.IsTrue(chunk.QueueSeed(cornerCell, 2f, 0));
+        system.Tick(0.5f, _index, ledger, 16);
+        Assert.AreEqual(1, chunk.CellCount);
+        float energyAtDeath = chunk.Energy[0];
+        Assert.Greater(energyAtDeath, 0f);
+
+        ledger.Flows = default;
+        system.RequestKill(1u << 0);
+        system.Tick(0.5f, _index, ledger, 16);
+
+        float expectedStored = energyAtDeath * SimulationRules.Frame.SoilReturnFraction;
+        Assert.AreEqual(0, chunk.CellCount);
+        Assert.AreEqual(1, chunk.Deaths);
+        Assert.AreEqual(expectedStored, ledger.Flows.SoilReturn, 1e-5f);
+        Assert.AreEqual(energyAtDeath, ledger.Flows.SoilReturn + ledger.Flows.CellDeath, 1e-5f);
+        Assert.AreEqual(beforeCorner + expectedStored, humus[0], 1e-5f);
+        Assert.AreEqual(beforeCenter, humus[centerSub], 1e-5f);
+    }
+
+    [Test]
+    public void TryAddFruitCrossesChunkBorderWhenHomeCellAndChunkAreBlocked()
+    {
+        long keyA = Position2Int.Pack(0, 0);
+        long keyB = Position2Int.Pack(1, 0);
+        // Place at the east edge of chunk (0,0), with (63,0) already occupied so ring 1 spills into chunk (1,0).
+        int edgeIdx = MapGenerator.TerrainSide - 1;
+        Assert.IsTrue(_index.TryAddFruit(keyA, edgeIdx, 0, 16, out _));
+        Assert.IsTrue(_index.TryAddFruit(keyA, edgeIdx - 1, 0, 16, out _));
+        Assert.IsTrue(_index.TryAddFruit(keyA, edgeIdx + MapGenerator.TerrainSide, 0, 16, out _));
+        Assert.IsTrue(_index.TryAddFruit(keyA, edgeIdx - 1 + MapGenerator.TerrainSide, 0, 16, out _));
+
+        // Now only cells in chunk (1,0) are free in ring 1.
+        Assert.IsTrue(_index.TryAddFruit(keyA, edgeIdx, 1, 16, out float nutrition));
+        Assert.GreaterOrEqual(nutrition, 0f);
+        Assert.AreEqual(5, _index.FruitCount);
+        Assert.AreEqual(5, _index.FoodCount);
+        long placedInEast = Position2Int.Pack(MapGenerator.TerrainSide, 0);
+        Assert.IsTrue(_index.TryGetKind(placedInEast, out FoodKind kind, out _) && kind == FoodKind.Plant);
+    }
+
+    [Test]
+    public void SyncChunksPicksUpAddedAndRemovedChunksImmediately()
+    {
+        var ledger = new EnergyLedger();
+        using var system = new BiosphereSystem(_rules);
+        system.Tick(0.5f, _index, ledger, 16);
+        Assert.AreEqual(Chunks, system.ChunkCount);
+
+        long removedKey = Position2Int.Pack(0, 0);
+        _map.RemoveChunk(removedKey);
+        system.Tick(0.5f, _index, ledger, 16);
+        Assert.AreEqual(Chunks - 1, system.ChunkCount);
+
+        long addedKey = Position2Int.Pack(Side + 2, Side + 2);
+        var extra = new ChunkData();
+        float water = SimulationRules.Frame.WaterLevel;
+        for (int i = 0; i < extra.HeightRaw.Length; i++)
+        {
+            float z = (((Side + 2) << 6) + i / MapGenerator.TerrainSide) * MapGenerator.TerrainScale;
+            extra.HeightRaw[i] = _map.Ravine.Elevation(z) + water + 1f;
+        }
+        try
+        {
+            _loaded[addedKey] = extra;
+            var verField = typeof(MapGenerator).GetField("chunkSetVersion", BindingFlags.Instance | BindingFlags.NonPublic);
+            verField.SetValue(_map, (int)verField.GetValue(_map) + 1);
+            system.Tick(0.5f, _index, ledger, 16);
+            Assert.AreEqual(Chunks, system.ChunkCount);
+        }
+        finally
+        {
+            _loaded.TryRemove(addedKey, out _);
+            extra.Dispose();
+        }
     }
 }

@@ -24,6 +24,7 @@ namespace TheRavine.EntitySystem.Biosphere
         [NativeDisableUnsafePtrRestriction] public FruitRequest* Fruit;
         [NativeDisableUnsafePtrRestriction] public CellGene* SeedGenes;
         [NativeDisableUnsafePtrRestriction] public CellGene* FruitGenes;
+        [NativeDisableUnsafePtrRestriction] public float* DeathSoil;
         [NativeDisableUnsafePtrRestriction] public int*   Counters;
         [NativeDisableUnsafePtrRestriction] public float* Sums;
         [NativeDisableUnsafePtrRestriction] public float* FieldA;
@@ -42,6 +43,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public uint  KillMask;
         // 0: FieldA is Current. The job toggles it after the step; the system applies it to ChemistryField in CompletePending.
         public byte  Flip;
+        public byte  ComputeMass;
     }
 
     // One job for every chunk: cell tick, then reactions, diffusion and exchange through the slot's own double buffer.

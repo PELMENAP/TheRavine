@@ -29,6 +29,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public NativeArray<FruitRequest> Fruit;
         public NativeArray<CellGene> SeedGenes;
         public NativeArray<CellGene> FruitGenes;
+        public NativeArray<float> DeathSoil;
         public NativeArray<int>   Counters;
         public NativeArray<float> Sums;
         public int Stamp;
@@ -46,6 +47,10 @@ namespace TheRavine.EntitySystem.Biosphere
 
         public ChunkBiosphere(long key, in BiosphereParams p, in ChemistryView view)
         {
+            if (p.FieldSide < 1 || p.FieldSide > CellTickJob.ChunkSide || (p.FieldSide & (p.FieldSide - 1)) != 0)
+                throw new ArgumentOutOfRangeException(nameof(p), p.FieldSide,
+                    $"biosphereFieldSide must be a power of two in [1, {CellTickJob.ChunkSide}]");
+
             Key        = key;
             Capacity   = p.MaxCellsPerChunk;
             FieldShift = math.tzcnt(CellTickJob.ChunkSide / p.FieldSide);
@@ -67,6 +72,7 @@ namespace TheRavine.EntitySystem.Biosphere
             Fruit      = new NativeArray<FruitRequest>(math.max(p.FruitPerChunkTick, 1), Allocator.Persistent);
             SeedGenes  = new NativeArray<CellGene>(Seeds.Length * CellProgram.GenomeSize, Allocator.Persistent);
             FruitGenes = new NativeArray<CellGene>(Fruit.Length * CellProgram.GenomeSize, Allocator.Persistent);
+            DeathSoil  = new NativeArray<float>(TheRavine.Generator.SoilGrid.Cells, Allocator.Persistent);
             Counters   = new NativeArray<int>(CellTally.CounterLength, Allocator.Persistent);
             Sums       = new NativeArray<float>(CellTally.SumLength, Allocator.Persistent);
         }
@@ -121,6 +127,7 @@ namespace TheRavine.EntitySystem.Biosphere
             slot.Fruit      = (FruitRequest*)Fruit.GetUnsafePtr();
             slot.SeedGenes  = (CellGene*)SeedGenes.GetUnsafePtr();
             slot.FruitGenes = (CellGene*)FruitGenes.GetUnsafePtr();
+            slot.DeathSoil  = (float*)DeathSoil.GetUnsafePtr();
             slot.Counters   = (int*)Counters.GetUnsafePtr();
             slot.Sums       = (float*)Sums.GetUnsafePtr();
             slot.FieldA     = (float*)Field.BufferA.GetUnsafePtr();
@@ -133,13 +140,14 @@ namespace TheRavine.EntitySystem.Biosphere
         }
 
         // Hands the queued seeds and kills to the slot and clears them here. Called right before the slot is scheduled.
-        public void WriteTick(ref ChunkSlot slot, float soilBudget, uint seed)
+        public void WriteTick(ref ChunkSlot slot, float soilBudget, uint seed, bool computeMass = false)
         {
-            slot.SoilBudget = soilBudget;
-            slot.Seed       = seed;
-            slot.SeedCount  = SeedCount;
-            slot.KillMask   = KillMask;
-            slot.Flip       = (byte)(Field.Flipped ? 1 : 0);
+            slot.SoilBudget  = soilBudget;
+            slot.Seed        = seed;
+            slot.SeedCount   = SeedCount;
+            slot.KillMask    = KillMask;
+            slot.Flip        = (byte)(Field.Flipped ? 1 : 0);
+            slot.ComputeMass = (byte)(computeMass ? 1 : 0);
             SeedCount = 0;
             KillMask  = 0u;
         }
@@ -147,12 +155,12 @@ namespace TheRavine.EntitySystem.Biosphere
         // One chunk through BiosphereStepJob, for tests and tools. BiosphereSystem schedules every chunk in one job instead.
         // The slot lives in a TempJob array that the returned handle disposes; the field flips here, there is no CompletePending.
         public JobHandle Schedule(in ChemistryView view, in BiosphereParams p, NativeArray<CellGene> founder,
-            float dt, float soilBudget, uint seed, JobHandle dependency)
+            float dt, float soilBudget, uint seed, JobHandle dependency, bool computeMass = true)
         {
             var slots = new NativeArray<ChunkSlot>(1, Allocator.TempJob);
             var slot = default(ChunkSlot);
             Bind(ref slot);
-            WriteTick(ref slot, soilBudget, seed);
+            WriteTick(ref slot, soilBudget, seed, computeMass);
             slots[0] = slot;
             JobHandle h = BiosphereStepJob.ScheduleAll(slots, 1, in view, in p, founder, dt, dependency);
             Field.Flip();
@@ -177,6 +185,7 @@ namespace TheRavine.EntitySystem.Biosphere
             if (Fruit.IsCreated)      Fruit.Dispose();
             if (SeedGenes.IsCreated)  SeedGenes.Dispose();
             if (FruitGenes.IsCreated) FruitGenes.Dispose();
+            if (DeathSoil.IsCreated)  DeathSoil.Dispose();
             if (Counters.IsCreated)   Counters.Dispose();
             if (Sums.IsCreated)       Sums.Dispose();
         }

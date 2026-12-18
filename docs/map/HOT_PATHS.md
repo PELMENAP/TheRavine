@@ -125,7 +125,7 @@ Zero allocation: Burst jobs over preallocated `NativeArray`s, no `List`, no LINQ
 Allocation tests: `CellTests.SchedulingTheChunkTickAllocatesNothing`, `CellViewTests`. `BiosphereView.LateUpdate` draws cached matrices.
 ## Rendering
 
-`FarObjectRenderer`, `GrassSystem`, `EndlessTerrain`, `EndlessLiquids`, `RavineBackdrop`: per-frame `Tick` and `Render`. Shader properties by cached id only.
+`FarObjectRenderer`, `GrassSystem`, `EndlessTerrain`, `EndlessLiquids`, `RavineBackdrop`, `ParticleService`: per-frame `Tick`/`Render`, cached shader ids; `ParticlePoolTests`.
 `GrassSystem.Update` also runs `ApplySector` and `BuildFar` (at most `lodBlocksPerFrame` far blocks per frame) and `DispatchNear` when the camera moved:
 cached ids, no allocation, one draw per built block.
 `EntityView.Render` (per visible agent): `CreatureTint.Apply` writes its `MaterialPropertyBlock` only when the packed tint key changes; the label only when `LabelKey` changes.

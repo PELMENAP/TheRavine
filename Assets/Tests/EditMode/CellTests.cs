@@ -434,4 +434,49 @@ public class CellTests
 
         AllocationAssert.Zero(() => Run(0.5f, 1f), 32, "ChunkBiosphere.Schedule");
     }
+
+    [Test]
+    public void FieldSideValidationEnforcesPowerOfTwoInRange()
+    {
+        foreach (int invalid in new[] { 0, -4, 3, 5, 6, 7, 12, 128 })
+        {
+            SetField(_rules, "biosphereFieldSide", invalid);
+            typeof(SimulationRules).GetMethod("OnValidate", BindingFlags.NonPublic | BindingFlags.Instance)?.Invoke(_rules, null);
+            var p = _rules.BuildBiosphereParams();
+            Assert.GreaterOrEqual(p.FieldSide, 1);
+            Assert.LessOrEqual(p.FieldSide, CellTickJob.ChunkSide);
+            Assert.AreEqual(0, p.FieldSide & (p.FieldSide - 1), $"invalid input {invalid} produced {p.FieldSide}");
+        }
+
+        using var table = ChemistryTable.Build(_rules);
+        ChemistryView view = table.View;
+        foreach (int bad in new[] { 0, -1, 3, 6, 12, CellTickJob.ChunkSide * 2 })
+        {
+            var badParams = _rules.BuildBiosphereParams();
+            badParams.FieldSide = bad;
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => new ChunkBiosphere(0L, in badParams, in view), $"FieldSide={bad}");
+        }
+    }
+
+    [Test]
+    public void MassAccumulationCanBeSkippedWithoutBreakingCountsOrEnergy()
+    {
+        Build(Gene(GeneSensor.Always, GeneCompare.Below, 0f, GeneAction.None));
+        _chunk.QueueSeed(100, 4f, 0);
+        _chunk.QueueSeed(200, 6f, 0);
+        float4 massBefore = MassTotal();
+
+        _chunk.Schedule(in _view, in _p, _founder, 0.2f, 0f, _seed++, default, computeMass: false).Complete();
+
+        Assert.AreEqual(2, _chunk.CellCount);
+        Assert.AreEqual(2, _chunk.SpeciesCells(0));
+        Assert.AreEqual(EnergyTotal(), _chunk.Sums[CellTally.Energy], 1e-4f);
+        for (int e = 0; e < 4; e++) Assert.AreEqual(0f, _chunk.Sums[CellTally.Mass + e]);
+
+        _chunk.Schedule(in _view, in _p, _founder, 0.2f, 0f, _seed++, default, computeMass: true).Complete();
+        AssertMassConserved(massBefore);
+        float4 reported = new float4(_chunk.Sums[CellTally.Mass], _chunk.Sums[CellTally.Mass + 1], _chunk.Sums[CellTally.Mass + 2], _chunk.Sums[CellTally.Mass + 3]);
+        float4 actual = MassTotal();
+        for (int e = 0; e < 4; e++) Assert.AreEqual(actual[e], reported[e], 1e-3f * math.max(1f, actual[e]), $"element {e}");
+    }
 }

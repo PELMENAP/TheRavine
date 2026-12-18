@@ -228,6 +228,29 @@ public sealed class ChunkFoodIndex : ISeedSite
         return stored;
     }
 
+    public float ReturnToSoilLocal(long chunkKey, NativeArray<float> deathBySubCell)
+    {
+        float fraction = SimulationRules.Frame.SoilReturnFraction;
+        if (_map == null || !(fraction > 0f) || !deathBySubCell.IsCreated) return 0f;
+
+        var fc = Resolve(chunkKey, out _);
+        if (fc == null) return 0f;
+
+        float stored = 0f;
+        int count = math.min(deathBySubCell.Length, SoilGrid.Cells);
+        for (int sub = 0; sub < count; sub++)
+        {
+            float died = deathBySubCell[sub];
+            if (!(died > 0f)) continue;
+            float before = fc.Humus[sub];
+            float after = math.max(0f, before + died * fraction);
+            fc.Humus[sub] = after;
+            stored += after - before;
+        }
+        if (stored != 0f) Commit(fc, stored);
+        return stored;
+    }
+
     public float Tread(float2 position, float2 velocity, float maxEnergy, float dt)
     {
         if (_map == null) return 1f;
@@ -307,6 +330,8 @@ public sealed class ChunkFoodIndex : ISeedSite
 
     public int CopyChunkKeys(ref long[] buffer)
         => _map != null ? _map.CopyLoadedChunkKeys(ref buffer) : 0;
+
+    public int ChunkSetVersion => _map != null ? _map.ChunkSetVersion : 0;
 
     private FoodChunk Resolve(long chunkKey, out ChunkData cd)
     {
@@ -1209,6 +1234,11 @@ public sealed class ChunkFoodIndex : ISeedSite
         int cx = (Position2Int.GetX(chunkKey) << ChunkShift) + (localIdx & ChunkMask);
         int cz = (Position2Int.GetY(chunkKey) << ChunkShift) + localIdx / Size;
 
+        bool hasLast = false;
+        long lastKey = 0L;
+        FoodChunk lastFc = null;
+        ChunkData lastCd = null;
+
         for (int ring = 0; ring <= searchCells; ring++)
         for (int dz = -ring; dz <= ring; dz++)
         for (int dx = -ring; dx <= ring; dx++)
@@ -1216,7 +1246,22 @@ public sealed class ChunkFoodIndex : ISeedSite
             if (math.max(math.abs(dx), math.abs(dz)) != ring) continue;
 
             int x = cx + dx, z = cz + dz;
-            var fc = Resolve(Position2Int.Pack(x >> ChunkShift, z >> ChunkShift), out ChunkData cd);
+            long key = Position2Int.Pack(x >> ChunkShift, z >> ChunkShift);
+            FoodChunk fc;
+            ChunkData cd;
+            if (hasLast && key == lastKey)
+            {
+                fc = lastFc;
+                cd = lastCd;
+            }
+            else
+            {
+                fc = Resolve(key, out cd);
+                hasLast = true;
+                lastKey = key;
+                lastFc = fc;
+                lastCd = cd;
+            }
             if (fc == null || !AddAt(fc, cd, x, z, FoodKind.Plant)) continue;
 
             _fruit[Position2Int.Pack(x, z)] = withOrigin ? Origins.Rent(species, genes, geneOffset) : FruitOrigin.None;

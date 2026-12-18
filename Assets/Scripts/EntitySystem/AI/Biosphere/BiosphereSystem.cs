@@ -36,10 +36,16 @@ namespace TheRavine.EntitySystem.Biosphere
         private long[] _keys = new long[16];
         private int _count;
         private int _stamp;
+        private int _lastChunkSetVersion = -1;
+        private ChunkFoodIndex _lastSyncIndex;
         private bool _disposed;
         private bool _pending;
+        private bool _pendingComputeMass;
+        private bool _massRequested;
+        private bool _elementMassValid;
         private int _pendingCount;
         private int _pendingMaxFood;
+        private int _pendingFruitSearchCells;
         private ChunkFoodIndex _pendingIndex;
         private EnergyLedger _pendingLedger;
         private ChunkFoodIndex _sinkIndex;
@@ -53,7 +59,10 @@ namespace TheRavine.EntitySystem.Biosphere
 
         // True: Tick schedules the chains and returns; the next Tick or CompletePending collects them. False: Tick collects at once.
         public bool Deferred { get; set; }
+        // True: compute ChemistryMath.ElementMass on every tick. Leave false in steady state; SimulationLog calls RequestElementMass / SampleElementMass.
+        public bool ComputeMass { get; set; }
         public bool IsPending => _pending;
+        public void RequestElementMass() => _massRequested = true;
         public int ChunkCount => _count;
         public ChemistryTable Table => _table;
         public int CellCount { get; private set; }
@@ -118,15 +127,17 @@ namespace TheRavine.EntitySystem.Biosphere
                 CellCount = 0;
                 EnergyStock = 0f;
                 ElementMass = float4.zero;
+                _elementMassValid = true;
                 SpeciesAlive = 0;
                 DominantShare = 0f;
                 System.Array.Clear(_speciesTotals, 0, _speciesTotals.Length);
-                SpeciesAlive = 0;
-                DominantShare = 0f;
                 return;
             }
 
             using (ReseedMarker.Auto()) Reseed(dt, in p);
+
+            bool computeMass = ComputeMass || _massRequested;
+            _massRequested = false;
 
             using (ScheduleMarker.Auto())
             {
@@ -137,14 +148,16 @@ namespace TheRavine.EntitySystem.Biosphere
                 {
                     ChunkBiosphere chunk = _active[i];
                     index.TryGetSoil(chunk.Key, out _, out _, out float soil);
-                    chunk.WriteTick(ref UnsafeUtility.ArrayElementAsRef<ChunkSlot>(slots, i), soil, seed + (uint)i * 2654435761u);
+                    chunk.WriteTick(ref UnsafeUtility.ArrayElementAsRef<ChunkSlot>(slots, i), soil, seed + (uint)i * 2654435761u, computeMass);
                 }
                 _handle = BiosphereStepJob.ScheduleAll(_slots, _count, in view, in p, _founder, dt, default);
             }
 
             _pending = true;
+            _pendingComputeMass = computeMass;
             _pendingCount = _count;
             _pendingMaxFood = maxFood;
+            _pendingFruitSearchCells = p.FruitSearchCells;
             _pendingIndex = index;
             _pendingLedger = ledger;
             if (!Deferred) CompletePending();
@@ -164,7 +177,7 @@ namespace TheRavine.EntitySystem.Biosphere
             using (WaitMarker.Auto()) _handle.Complete();
             _handle = default;
             ApplyFlips();
-            using (CollectMarker.Auto()) Collect(index, ledger, _pendingMaxFood, in SimulationRules.Frame.Biosphere);
+            using (CollectMarker.Auto()) Collect(index, ledger, _pendingMaxFood, _pendingFruitSearchCells, _pendingComputeMass);
         }
 
         // The job toggled each slot's flip; the fields follow it. _active is unchanged since Tick: SyncChunks runs only after CompletePending.
@@ -191,7 +204,7 @@ namespace TheRavine.EntitySystem.Biosphere
             }
         }
 
-        private void Collect(ChunkFoodIndex index, EnergyLedger ledger, int maxFood, in BiosphereParams p)
+        private void Collect(ChunkFoodIndex index, EnergyLedger ledger, int maxFood, int fruitSearchCells, bool computeMass)
         {
             ref var flows = ref ledger.Flows;
             int cells = 0;
@@ -217,8 +230,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 float death = sums[CellTally.Death];
                 if (death > 0f)
                 {
-                    float2 at = ChunkFoodIndex.ChunkCenter(chunk.Key);
-                    float stored = index.ReturnToSoil(at.x, at.y, death);
+                    float stored = index.ReturnToSoilLocal(chunk.Key, chunk.DeathSoil);
                     flows.SoilReturn += stored;
                     flows.CellDeath  += death - stored;
                 }
@@ -237,14 +249,15 @@ namespace TheRavine.EntitySystem.Biosphere
                 int fruits = chunk.FruitCount;
                 for (int f = 0; f < fruits; f++)
                 {
-                    if (index.TryAddFruit(chunk.Key, fruit[f].Pos, p.FruitSearchCells, maxFood, out float nutrition,
+                    if (index.TryAddFruit(chunk.Key, fruit[f].Pos, fruitSearchCells, maxFood, out float nutrition,
                             chunk.FruitGenes, f * CellProgram.GenomeSize, fruit[f].Species, true))
                         flows.FoodSpawn += nutrition;
                 }
 
                 cells  += chunk.CellCount;
                 energy += sums[CellTally.Energy];
-                mass   += new float4(sums[CellTally.Mass], sums[CellTally.Mass + 1], sums[CellTally.Mass + 2], sums[CellTally.Mass + 3]);
+                if (computeMass)
+                    mass += new float4(sums[CellTally.Mass], sums[CellTally.Mass + 1], sums[CellTally.Mass + 2], sums[CellTally.Mass + 3]);
                 Divisions += chunk.Births;
                 Deaths    += chunk.Deaths;
             }
@@ -261,13 +274,41 @@ namespace TheRavine.EntitySystem.Biosphere
             Revision++;
             CellCount   = cells;
             EnergyStock = energy;
+            ElementMass = computeMass ? mass : float4.zero;
+            _elementMassValid = computeMass;
+        }
+
+        public float4 SampleElementMass()
+        {
+            if (_disposed) return float4.zero;
+            CompletePending();
+            if (_elementMassValid) return ElementMass;
+
+            ChemistryView view = _table.View;
+            int substances = view.Substances;
+            float4 mass = float4.zero;
+            for (int i = 0; i < _count; i++)
+            {
+                ChunkBiosphere chunk = _active[i];
+                mass += chunk.Field.ElementMass(in view);
+                var content = chunk.Content;
+                int cellCount = chunk.CellCount;
+                for (int c = 0; c < cellCount; c++)
+                    mass += ChemistryMath.ElementMass(in view, content, c * substances);
+            }
             ElementMass = mass;
+            _elementMassValid = true;
+            return mass;
         }
 
         private void SyncChunks(ChunkFoodIndex index, in BiosphereParams p, in ChemistryView view)
         {
+            int version = index.ChunkSetVersion;
+            if (ReferenceEquals(index, _lastSyncIndex) && version == _lastChunkSetVersion) return;
+
             int n = index.CopyChunkKeys(ref _keys);
             _stamp++;
+            bool allReady = true;
 
             for (int i = 0; i < n; i++)
             {
@@ -282,6 +323,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 if (!index.FillLandMask(key, chunk.Land, chunk.Height))
                 {
                     chunk.Dispose();
+                    allReady = false;
                     continue;
                 }
 
@@ -303,6 +345,9 @@ namespace TheRavine.EntitySystem.Biosphere
                 _active[_count] = null;
                 _slotsDirty = true;
             }
+
+            _lastSyncIndex = index;
+            _lastChunkSetVersion = allReady ? version : -1;
         }
 
         public static int PickSpecies(float[] weights, int count, float roll)
