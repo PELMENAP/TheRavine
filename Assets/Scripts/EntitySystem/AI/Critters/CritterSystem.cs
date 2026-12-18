@@ -169,25 +169,27 @@ namespace TheRavine.EntitySystem.Critters
 
         private void Predation(int n, in CritterParams p, ref EnergyFlows flows)
         {
+            var energy = _store.Energy;
+            var state = _store.State;
             for (int i = 0; i < n; i++)
             {
-                if (_store.State[i] != CritterState.Alive || (_store.Intent[i] & CritterIntent.Attack) == 0) continue;
+                if (state[i] != CritterState.Alive || (_store.Intent[i] & CritterIntent.Attack) == 0) continue;
                 int j = _store.Target[i];
-                if ((uint)j >= (uint)n || j == i || _store.State[j] != CritterState.Alive) continue;
+                if ((uint)j >= (uint)n || j == i || state[j] != CritterState.Alive) continue;
 
-                float cost = math.min(_store.Energy[i], p.AttackCost);
-                _store.Energy[i] -= cost;
+                float cost = math.min(energy[i], p.AttackCost);
+                energy[i] -= cost;
                 flows.CritterDrain += cost;
 
                 var hunter = new CritterGenes(_store.Genome, CritterStore.GenomeOffset(i));
                 var prey = new CritterGenes(_store.Genome, CritterStore.GenomeOffset(j));
                 if (!(RavineRandom.RangeFloat() < AttackChance(in p, hunter.Size, prey.Size))) continue;
 
-                float room = math.max(p.EnergyPerSize * hunter.Size - _store.Energy[i], 0f);
-                float gain = math.min(_store.Energy[j] * p.MeatEfficiency * hunter.DietMeat, room);
-                _store.Energy[i] += gain;
-                _store.Energy[j] -= gain;
-                _store.State[j] = CritterState.KilledCritter;
+                float room = math.max(p.EnergyPerSize * hunter.Size - energy[i], 0f);
+                float gain = math.min(energy[j] * p.MeatEfficiency * hunter.DietMeat, room);
+                energy[i] += gain;
+                energy[j] -= gain;
+                state[j] = CritterState.KilledCritter;
             }
         }
 
@@ -199,6 +201,7 @@ namespace TheRavine.EntitySystem.Critters
 
         private void Feeding(int n, in CritterParams p, ref EnergyFlows flows)
         {
+            var energy = _store.Energy;
             for (int i = 0; i < n; i++)
             {
                 if (_store.State[i] != CritterState.Alive || (_store.Intent[i] & CritterIntent.Eat) == 0) continue;
@@ -210,9 +213,9 @@ namespace TheRavine.EntitySystem.Critters
                 if (!_env.TryEat(_store.Pos[i], plant, fruit, out float nutrition, out bool wasFruit)) continue;
 
                 float share = wasFruit ? genes.DietFruit : genes.DietPlant;
-                float room = math.max(p.EnergyPerSize * genes.Size - _store.Energy[i], 0f);
+                float room = math.max(p.EnergyPerSize * genes.Size - energy[i], 0f);
                 float gain = math.min(nutrition * p.DigestEfficiency * share, room);
-                _store.Energy[i] += gain;
+                energy[i] += gain;
                 flows.CritterEat += nutrition - gain;
             }
         }
@@ -240,14 +243,15 @@ namespace TheRavine.EntitySystem.Critters
                     p.MutationChance, p.MutationSigma, ref rng);
 
                 float capacity = p.EnergyPerSize * genome[CritterStore.GenomeOffset(c) + CritterGenome.IdxSize];
+                var energies = _store.Energy;
                 float kept = energy - cost - child;
                 if (child > capacity)
                 {
                     kept += child - capacity;
                     child = capacity;
-                    _store.Energy[c] = child;
+                    energies[c] = child;
                 }
-                _store.Energy[i] = kept;
+                energies[i] = kept;
                 flows.CritterBirth += cost;
                 Born++;
             }
