@@ -94,7 +94,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 498 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo` | 4 | 339 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL` | 2 | 20 |
-| `Assets/Scripts/ObjectSystem/Particles` | 4 | 1210 |
+| `Assets/Scripts/ObjectSystem/Particles` | 4 | 1218 |
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 2 | 145 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 181 |
 | `Assets/Scripts/SFX/AmbientSounds` | 9 | 812 |

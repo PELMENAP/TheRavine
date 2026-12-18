@@ -49,7 +49,6 @@ namespace TheRavine.Generator
 #endif
         }
 
-        private readonly Dictionary<int, Channel> _byKey = new(4);
         private readonly List<Channel> _channels = new(4);
         private readonly Camera[] _cameraBuffer = new Camera[8];
         private Camera _camera;
@@ -121,13 +120,24 @@ namespace TheRavine.Generator
             LeafParticleEmitter dynamicOwner, out int channelKey)
         {
             if (preset == null) preset = Resources.Load<ParticlePreset>(DefaultLeafPresetPath);
-            channelKey = preset != null ? preset.GetInstanceID() : 0;
+            channelKey = -1;
             if (_disposed) return -1;
 
-            if (!_byKey.TryGetValue(channelKey, out Channel channel))
+            Channel channel = null;
+            for (int i = 0; i < _channels.Count; i++)
+            {
+                if (ReferenceEquals(_channels[i].Preset, preset))
+                {
+                    channelKey = i;
+                    channel = _channels[i];
+                    break;
+                }
+            }
+
+            if (channel == null)
             {
                 channel = CreateChannel(preset);
-                _byKey[channelKey] = channel;
+                channelKey = _channels.Count;
                 _channels.Add(channel);
             }
 
@@ -137,17 +147,16 @@ namespace TheRavine.Generator
 
         public void Unregister(int channelKey, int handle, LeafParticleEmitter dynamicOwner)
         {
-            if (_disposed || handle < 0) return;
-            if (!_byKey.TryGetValue(channelKey, out Channel channel)) return;
+            if (_disposed || handle < 0 || (uint)channelKey >= (uint)_channels.Count) return;
+            Channel channel = _channels[channelKey];
             channel.Pool.UnregisterEmitter(handle);
             if (dynamicOwner != null) channel.DynamicEmitters.Remove(dynamicOwner);
         }
 
         public void UpdateEmitterTransform(int channelKey, int handle, float3 position, float3 boxSize)
         {
-            if (_disposed || handle < 0) return;
-            if (_byKey.TryGetValue(channelKey, out Channel channel))
-                channel.Pool.SetEmitterTransform(handle, position, boxSize);
+            if (_disposed || handle < 0 || (uint)channelKey >= (uint)_channels.Count) return;
+            _channels[channelKey].Pool.SetEmitterTransform(handle, position, boxSize);
         }
 
         private Channel CreateChannel(ParticlePreset preset)
@@ -355,7 +364,6 @@ namespace TheRavine.Generator
                 if (ch.OwnsMaterial && ch.Material != null) Destroy(ch.Material);
             }
             _channels.Clear();
-            _byKey.Clear();
 
             if (_instance == this) _instance = null;
         }
