@@ -25,6 +25,7 @@ it adapts only by selection and mutation. Nothing here is saved.
 | `CritterView` | `Assets/Scripts/EntitySystem/AI/Critters/CritterView.cs` | Made by `CritterSystem` while `critterViewEnabled`; `CritterInstances` and `CritterLook` hold matrices and appearance |
 | `PointGrid` | `Assets/Scripts/EntitySystem/AI/Flock/PointGrid.cs` | Counting-sort hash grid over an `IGridPoints` view; shared with `BoidBucketJob` |
 | `CritterRulesMenu` | `Assets/Scripts/Editor/CritterRulesMenu.cs` | `Tools/Ravine/Rules/Create Critter Variants`: rules variants `Critters` (all species) and `CritterGrazers` (one) |
+| `LifeRulesMenu` | `Assets/Scripts/Editor/LifeRulesMenu.cs` | `Tools/Ravine/Rules/Create Life Variant`: `SimulationRules.Life`, biosphere and critters on (views, log), denser founders, faster reseed|
 
 ## Tick order
 
