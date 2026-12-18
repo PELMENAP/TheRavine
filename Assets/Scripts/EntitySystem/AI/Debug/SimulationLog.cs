@@ -1466,10 +1466,11 @@ public sealed class SimulationLog : IDisposable
         WriteComma();
         if (cells > 0) WriteFloat(biosphere.EnergyStock / cells);
         WriteNext(fruitEaten - _prevFruitEaten);
+        float4 mass = biosphere.SampleElementMass();
         for (int e = 0; e < ChemistryTable.MaxElements; e++)
         {
             WriteComma();
-            WriteFloat(biosphere.ElementMass[e]);
+            WriteFloat(mass[e]);
         }
         WriteNext(biosphere.SpeciesAlive);
         WriteComma();

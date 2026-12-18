@@ -20,15 +20,15 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Utilities` | 9 | 852 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 32 | 4589 |
+| `Assets/Scripts/Editor` | 32 | 4594 |
 | `Assets/Scripts/EntitySystem` | 8 | 1052 |
-| `Assets/Scripts/EntitySystem/AI` | 12 | 2911 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 16 | 2031 |
+| `Assets/Scripts/EntitySystem/AI` | 12 | 2913 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 16 | 2572 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 13 | 1344 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 14 | 1803 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 15 | 4931 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 15 | 4932 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 26 | 3814 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1626 |
@@ -39,10 +39,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 3 | 507 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 11 | 2899 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 11 | 2944 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 600 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 14 | 2230 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 21 | 4605 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 14 | 2235 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 21 | 4608 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3874 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -82,7 +82,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 9 | 1847 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 836 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 2970 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 30 | 6084 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 30 | 6085 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 7 | 954 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1162 |
@@ -118,7 +118,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1069 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 171 | 34096 |
+| `Assets/Tests/EditMode` | 171 | 34440 |
 
 ## Assemblies
 
@@ -167,7 +167,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | BinaryOperator | enum | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 34 |
 | BinaryOpNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 27 |
 | BiomeSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 125 |
-| BiosphereStepJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChunkSlot.cs` | 46 |
+| BiosphereStepJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChunkSlot.cs` | 48 |
 | BirdCanopyStampJob | struct | `Assets/Scripts/EntitySystem/Job/BirdHeightField.cs` | 105 |
 | BirdGrid | struct | `Assets/Scripts/EntitySystem/Job/AccelerationJob.cs` | 10 |
 | BirdGridJob | struct | `Assets/Scripts/EntitySystem/Job/AccelerationJob.cs` | 18 |
@@ -209,7 +209,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CellTally | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 18 |
 | CellTypeDef | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryTable.cs` | 18 |
 | ChecksumInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 102 |
-| ChemistryDiffusionJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | 68 |
+| ChemistryDiffusionJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | 147 |
 | ChemistryKernels | class | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | 10 |
 | ChemistryView | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryTable.cs` | 26 |
 | ChunkCapture | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkCaptureLedger.cs` | 8 |

@@ -252,6 +252,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                 _soilFeed.Update(FoodIndex, _map);
                 _nextSoilFeedTime = now + SimulationRules.Active.EcologyTickInterval;
             }
+            if (SimulationRules.Active.SimulationLogEnabled && now + SimulationRules.Active.EcologyTickInterval >= _nextSimulationLogTime)
+                _food?.Biosphere?.RequestElementMass();
             if (SimulationRules.Active.SimulationLogEnabled && now >= _nextSimulationLogTime)
             {
                 _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Active.SystemFlagsLabel(), scenario, _anomalies, _scenarioOrigin);

@@ -157,8 +157,91 @@ public class ChemistryTests
         var amounts = Filled(table.Substances, 2f);
         float energy = ChemistryMath.React(table.View, amounts, 0, 1f, false, 0f);
         Assert.AreEqual(0f, energy);
+        Assert.AreEqual(0, table.View.Reactions.Length);
         for (int s = 0; s < amounts.Length; s++) Assert.AreEqual(2f, amounts[s]);
         amounts.Dispose();
+    }
+
+    [Test]
+    public void AcceptedReactionsAreCompactedAndZeroReactionsHaveEmptyTable()
+    {
+        var good = Fireable(_rules.BiosphereReactions[0]);
+        var bad = new SimulationRules.ReactionRule
+        {
+            name = "Bad",
+            reactants = new[] { new SimulationRules.ChemTerm(0, 1) },
+            products = new[] { new SimulationRules.ChemTerm(1, 1) },
+            rate = 1f, cellRate = 1f, energyYield = 5f
+        };
+        SetField(_rules, "biosphereReactions", new[] { bad, good, bad });
+        using (var table = ChemistryTable.Build(_rules))
+        {
+            Assert.AreEqual(2, table.Rejected);
+            Assert.AreEqual(1, table.View.Reactions.Length);
+            Assert.AreEqual(good.energyYield, table.View.Reactions[0].EnergyYield, 1e-6f);
+        }
+
+        SetField(_rules, "biosphereReactions", System.Array.Empty<SimulationRules.ReactionRule>());
+        using (var empty = ChemistryTable.Build(_rules))
+        {
+            Assert.AreEqual(0, empty.Rejected);
+            Assert.AreEqual(0, empty.View.Reactions.Length);
+            var amounts = Filled(empty.Substances, 3f);
+            Assert.AreEqual(0f, ChemistryMath.React(empty.View, amounts, 0, 1f, false, 0f));
+            for (int s = 0; s < amounts.Length; s++) Assert.AreEqual(3f, amounts[s]);
+            amounts.Dispose();
+        }
+    }
+
+    private static unsafe void DiffuseNaive(in ChemistryView chem, float* read, float* write, int side, float dt)
+    {
+        int channels = chem.Channels;
+        for (int z = 0; z < side; z++)
+        for (int x = 0; x < side; x++)
+        {
+            int c = z * side + x;
+            for (int ch = 0; ch < channels; ch++)
+            {
+                float k = math.min(0.25f, chem.Diffusion[ch] * dt);
+                int i = c * channels + ch;
+                float v = read[i];
+                float acc = 0f;
+                if (x > 0)        acc += read[i - channels] - v;
+                if (x < side - 1) acc += read[i + channels] - v;
+                if (z > 0)        acc += read[i - side * channels] - v;
+                if (z < side - 1) acc += read[i + side * channels] - v;
+                write[i] = v + k * acc;
+            }
+        }
+    }
+
+    [Test]
+    public unsafe void OptimizedDiffusionMatchesNaiveReferenceAcrossSizes()
+    {
+        using var table = ChemistryTable.Build(_rules);
+        ChemistryView view = table.View;
+        var rng = new System.Random(29);
+
+        foreach (int side in new[] { 1, 2, 3, 4, 5, 7, 8, 16 })
+        {
+            int len = side * side * view.Channels;
+            using var read = new NativeArray<float>(len, Allocator.Temp);
+            using var expected = new NativeArray<float>(len, Allocator.Temp);
+            using var actual = new NativeArray<float>(len, Allocator.Temp);
+
+            for (int i = 0; i < len; i++) read[i] = (float)rng.NextDouble() * 10f;
+
+            float* r = (float*)Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeReadOnlyPtr(read);
+            float* e = (float*)Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafePtr(expected);
+            float* a = (float*)Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafePtr(actual);
+
+            const float dt = 0.75f;
+            DiffuseNaive(in view, r, e, side, dt);
+            ChemistryKernels.Diffuse(in view, r, a, side, dt);
+
+            for (int i = 0; i < len; i++)
+                Assert.AreEqual(expected[i], actual[i], 1e-4f * math.max(1f, math.abs(expected[i])), $"side {side} index {i}");
+        }
     }
 
     [Test]
