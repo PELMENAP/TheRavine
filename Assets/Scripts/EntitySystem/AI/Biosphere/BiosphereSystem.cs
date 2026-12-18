@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace TheRavine.EntitySystem.Biosphere
 {
-    public sealed class BiosphereSystem : IDisposable, ISeedSink
+    public sealed class BiosphereSystem : IDisposable, ISeedSink, IGrazeSite
     {
         private static readonly ProfilerMarker TickMarker = new("BiosphereSystem.Tick");
         private static readonly ProfilerMarker SyncMarker = new("BiosphereSystem.Sync");
@@ -56,6 +56,16 @@ namespace TheRavine.EntitySystem.Biosphere
         private Drop[] _drops = new Drop[64];
         private CellGene[] _dropGenes = new CellGene[64 * CellProgram.GenomeSize];
         private int _dropCount;
+
+        // Grazes the critters asked for since the last tick; they join the chunk queues before the next schedule. The results of the
+        // tick that just closed wait in _grazeOut until the critter system takes them.
+        private const int MaxGrazeAsks = 4096;
+        private struct GrazeAsk { public long Key; public int Pos; public long Critter; }
+        private GrazeAsk[] _grazeAsks = new GrazeAsk[64];
+        private int _grazeAskCount;
+        private GrazeResult[] _grazeOut = new GrazeResult[64];
+        private int _grazeOutCount;
+        private float _grazeTransit;
 
         // True: Tick schedules the chains and returns; the next Tick or CompletePending collects them. False: Tick collects at once.
         public bool Deferred { get; set; }
@@ -116,12 +126,14 @@ namespace TheRavine.EntitySystem.Biosphere
 
             _sinkIndex = index;
             index.Seeds = this;
+            index.Grazing = this;
             ref readonly var p = ref SimulationRules.Frame.Biosphere;
             ChemistryView view = _table.View;
 
             using (SyncMarker.Auto()) SyncChunks(index, in p, in view);
             using (ViewMarker.Auto()) UpdateView();
             FlushDrops(index, ledger);
+            FlushGrazes();
             if (_count == 0)
             {
                 CellCount = 0;
@@ -245,12 +257,14 @@ namespace TheRavine.EntitySystem.Biosphere
                     flows.GutRelease += stored;
                 }
 
+                CollectGrazes(chunk);
+
                 var fruit = chunk.Fruit;
                 int fruits = chunk.FruitCount;
                 for (int f = 0; f < fruits; f++)
                 {
                     if (index.TryAddFruit(chunk.Key, fruit[f].Pos, fruitSearchCells, maxFood, out float nutrition,
-                            chunk.FruitGenes, f * CellProgram.GenomeSize, fruit[f].Species, true))
+                            chunk.FruitGenes, f * CellProgram.GenomeSize, fruit[f].Species, true, fruit[f].Toxin))
                         flows.FoodSpawn += nutrition;
                 }
 
@@ -462,6 +476,72 @@ namespace TheRavine.EntitySystem.Biosphere
             _dropCount = 0;
         }
 
+        public bool TryQueueGraze(float2 position, long critter)
+        {
+            if (_disposed || _grazeAskCount >= MaxGrazeAsks) return false;
+
+            int cellX = (int)math.floor(position.x / TheRavine.Generator.MapGenerator.TerrainScale);
+            int cellZ = (int)math.floor(position.y / TheRavine.Generator.MapGenerator.TerrainScale);
+            long key = TheRavine.Extensions.Position2Int.Pack(cellX >> 6, cellZ >> 6);
+            if (!_byKey.ContainsKey(key)) return false;
+
+            if (_grazeAskCount == _grazeAsks.Length) Array.Resize(ref _grazeAsks, _grazeAskCount * 2);
+            _grazeAsks[_grazeAskCount++] = new GrazeAsk { Key = key, Pos = ((cellZ & 63) << 6) + (cellX & 63), Critter = critter };
+            return true;
+        }
+
+        public float GrazeInTransit => _grazeTransit;
+
+        public int TakeGrazeResults(ref GrazeResult[] buffer)
+        {
+            int n = _grazeOutCount;
+            if (n == 0) return 0;
+            if (buffer == null || buffer.Length < n) buffer = new GrazeResult[math.ceilpow2(n)];
+            Array.Copy(_grazeOut, buffer, n);
+            _grazeOutCount = 0;
+            _grazeTransit = 0f;
+            return n;
+        }
+
+        // A request the chunk cannot take (unloaded, queue full) is answered empty at once, so the critter is free to ask again.
+        private void FlushGrazes()
+        {
+            for (int k = 0; k < _grazeAskCount; k++)
+            {
+                GrazeAsk a = _grazeAsks[k];
+                if (_byKey.TryGetValue(a.Key, out ChunkBiosphere chunk) && chunk.QueueGraze(a.Pos, a.Critter)) continue;
+                AddGrazeResult(new GrazeResult { Critter = a.Critter, Pos = a.Pos, Position = CellCenter(a.Key, a.Pos) });
+            }
+            _grazeAskCount = 0;
+        }
+
+        private void CollectGrazes(ChunkBiosphere chunk)
+        {
+            int done = chunk.GrazeDone;
+            for (int k = 0; k < done; k++)
+            {
+                GrazeResult r = chunk.GrazeResults[k];
+                r.Position = CellCenter(chunk.Key, r.Pos);
+                AddGrazeResult(r);
+            }
+            chunk.GrazeDone = 0;
+        }
+
+        private void AddGrazeResult(in GrazeResult r)
+        {
+            if (_grazeOutCount == _grazeOut.Length) Array.Resize(ref _grazeOut, _grazeOutCount * 2);
+            _grazeOut[_grazeOutCount++] = r;
+            _grazeTransit += r.Energy;
+        }
+
+        private static float2 CellCenter(long chunkKey, int pos)
+        {
+            const float scale = TheRavine.Generator.MapGenerator.TerrainScale;
+            int x = (TheRavine.Extensions.Position2Int.GetX(chunkKey) << 6) + (pos & 63);
+            int z = (TheRavine.Extensions.Position2Int.GetY(chunkKey) << 6) + (pos >> 6);
+            return new float2((x + 0.5f) * scale, (z + 0.5f) * scale);
+        }
+
         public void RequestKill(uint speciesMask) => _killMask |= speciesMask;
 
         public void RequestReseedNow() => _forceReseed = true;
@@ -499,6 +579,7 @@ namespace TheRavine.EntitySystem.Biosphere
             CompletePending();
             _disposed = true;
             if (_sinkIndex != null && ReferenceEquals(_sinkIndex.Seeds, this)) _sinkIndex.Seeds = null;
+            if (_sinkIndex != null && ReferenceEquals(_sinkIndex.Grazing, this)) _sinkIndex.Grazing = null;
             DestroyView();
             DestroyTools();
             for (int i = 0; i < _count; i++) _active[i].Dispose();

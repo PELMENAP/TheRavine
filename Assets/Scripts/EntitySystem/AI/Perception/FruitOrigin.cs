@@ -11,6 +11,7 @@ public sealed class FruitOrigin
 
     private CellGene[] _genes = new CellGene[32 * GenomeSize];
     private int[] _species = new int[32];
+    private float[] _toxin = new float[32];
     private int[] _free = new int[32];
     private int _freeCount;
     private int _next;
@@ -22,7 +23,10 @@ public sealed class FruitOrigin
 
     public int SpeciesOf(int block) => (uint)block < (uint)_next ? _species[block] : 0;
 
-    public int Rent(int species, NativeArray<CellGene> source, int offset)
+    // The toxin dose the fruit carries from the cell that made it; every eater pays it by the same rule.
+    public float ToxinOf(int block) => (uint)block < (uint)_next ? _toxin[block] : 0f;
+
+    public int Rent(int species, NativeArray<CellGene> source, int offset, float toxin = 0f)
     {
         int block;
         if (_freeCount > 0) block = _free[--_freeCount];
@@ -33,10 +37,12 @@ public sealed class FruitOrigin
             {
                 int size = _species.Length * 2;
                 System.Array.Resize(ref _species, size);
+                System.Array.Resize(ref _toxin, size);
                 System.Array.Resize(ref _genes, size * GenomeSize);
             }
         }
         _species[block] = species;
+        _toxin[block] = toxin;
         int at = block * GenomeSize;
         for (int g = 0; g < GenomeSize; g++) _genes[at + g] = source[offset + g];
         Live++;
@@ -64,6 +70,7 @@ public interface ISeedSite
     bool TryPlantSeed(float2 position, int block, float energy);
     float ReturnSeedToSoil(float2 position, float amount);
     void FreeOrigin(int block);
+    float ToxinOf(int block);
 }
 
 // One slot of gut: the genome block of a swallowed seed, seconds left, the energy held. Block < 0 is empty.

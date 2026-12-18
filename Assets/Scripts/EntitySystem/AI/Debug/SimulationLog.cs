@@ -118,7 +118,7 @@ public sealed class SimulationLog : IDisposable
     private CorrelationAccumulator _worldSkillCorr;
     private static readonly string SensePlaceholder = new string(',', 5);
     private static readonly string VirusPlaceholder = new string(',', 11);
-    private const int CritterColumns = 11;
+    private const int CritterColumns = 14;
     private static readonly string CritterPlaceholder = new string(',', CritterColumns);
     private static readonly string BiospherePlaceholder = new string(',', 8 + ChemistryTable.MaxElements);
     private static readonly string SaturationPlaceholder = new string(',', (int)ColonyArm.Count);
@@ -199,6 +199,9 @@ public sealed class SimulationLog : IDisposable
     private readonly double[] _worldStressAdded  = new double[StressSourceCount];
     private double _worldStressSeconds, _worldStressHigh;
     private readonly double[] _prevFoodEaten  = new double[ColonyRegistry.MaxColonies];
+    private readonly double[] _prevStolen     = new double[ColonyRegistry.MaxColonies];
+    private readonly double[] _stolenDelta    = new double[ColonyRegistry.MaxColonies];
+    private double _worldStolen;
     private readonly double[] _foodEatenDelta = new double[ColonyRegistry.MaxColonies];
     private double _worldFoodEaten;
     private readonly int[] _recycledDelta = new int[ColonyRegistry.MaxColonies];
@@ -321,6 +324,7 @@ public sealed class SimulationLog : IDisposable
         _worldStressSeconds = 0d;
         _worldStressHigh = 0d;
         _worldFoodEaten = 0d;
+        _worldStolen = 0d;
         _worldRecycled = 0;
         Array.Clear(_worldPlanSeconds, 0, _worldPlanSeconds.Length);
         Array.Clear(_worldSocial, 0, _worldSocial.Length);
@@ -381,6 +385,9 @@ public sealed class SimulationLog : IDisposable
             _foodEatenDelta[c] = s.FoodEatenEnergy - _prevFoodEaten[c];
             _prevFoodEaten[c] = s.FoodEatenEnergy;
             _worldFoodEaten += _foodEatenDelta[c];
+            _stolenDelta[c] = s.StorageStolen - _prevStolen[c];
+            _prevStolen[c] = s.StorageStolen;
+            _worldStolen += _stolenDelta[c];
             _recycledDelta[c] = colony.Brain != null ? colony.Brain.TakeNeuronsRecycled() : 0;
             _worldRecycled += _recycledDelta[c];
             _worldStressSeconds += _stressSecondsDelta[c];
@@ -452,6 +459,7 @@ public sealed class SimulationLog : IDisposable
             WritePlasticity(null, colonies, n, _worldRecycled);
             WriteStressShare(_world, 0);
             WriteCritters(critters);
+            WriteStolen(_worldStolen);
             WritePerf(true);
             _writer.WriteLine();
             ledger?.ResetWindow();
@@ -495,6 +503,7 @@ public sealed class SimulationLog : IDisposable
                 WritePlasticity(colony, colonies, n, _recycledDelta[c]);
                 WriteStressShare(_delta, c * Stride);
                 _writer.Write(CritterPlaceholder);
+                WriteStolen(_stolenDelta[c]);
                 WritePerf(false);
                 _writer.WriteLine();
             }
@@ -954,6 +963,7 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",instinct_share_stressed,instinct_share_calm");
         sb.Append(",critters,critter_born,critter_died_hunger,critter_died_age,critter_killed_by_critter,critter_killed_by_creature");
         sb.Append(",critter_mean_energy,critter_diet_plant,critter_diet_cell,critter_diet_meat,critter_species_alive");
+        sb.Append(",critter_died_toxic,critter_infected,critter_viral_transmissions,storage_stolen");
         if (perf)
             for (int i = 0; i < PerfRecorders.Columns.Length; i++) sb.Append(',').Append(PerfRecorders.Columns[i]);
         return sb.ToString();
@@ -1483,6 +1493,7 @@ public sealed class SimulationLog : IDisposable
     }
 
     private CritterSystem _lastCritters;
+    private long _prevCritterToxic, _prevCritterViral;
     private long _prevCritterBorn, _prevCritterHunger, _prevCritterAge, _prevCritterByCritter, _prevCritterByCreature;
 
     private void WriteCritters(CritterSystem critters)
@@ -1498,6 +1509,7 @@ public sealed class SimulationLog : IDisposable
         {
             _lastCritters = critters;
             _prevCritterBorn = _prevCritterHunger = _prevCritterAge = _prevCritterByCritter = _prevCritterByCreature = 0;
+            _prevCritterToxic = _prevCritterViral = 0;
         }
 
         int n = critters.Count;
@@ -1516,12 +1528,24 @@ public sealed class SimulationLog : IDisposable
         WriteComma();
         if (n > 0) WriteFloat(critters.DietMeatMean);
         WriteNext(critters.SpeciesAlive);
+        WriteNext((int)(critters.DiedToxic - _prevCritterToxic));
+        WriteNext(critters.InfectedCount);
+        WriteNext((int)(critters.ViralTransmissions - _prevCritterViral));
 
+        _prevCritterToxic = critters.DiedToxic;
+        _prevCritterViral = critters.ViralTransmissions;
         _prevCritterBorn = critters.Born;
         _prevCritterHunger = critters.DiedHunger;
         _prevCritterAge = critters.DiedAge;
         _prevCritterByCritter = critters.KilledByCritter;
         _prevCritterByCreature = critters.KilledByCreature;
+    }
+
+    // Storage a non-member body took from the nest in the window; the world row sums the colonies.
+    private void WriteStolen(double value)
+    {
+        WriteComma();
+        WriteFloat((float)value);
     }
 
     private void WriteRecovery(ColonyState colony, int[] d, int o, double foodEaten)

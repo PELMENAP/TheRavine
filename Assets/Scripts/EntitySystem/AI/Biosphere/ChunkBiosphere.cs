@@ -9,6 +9,7 @@ namespace TheRavine.EntitySystem.Biosphere
     public sealed class ChunkBiosphere : IDisposable
     {
         public const int SeedCapacity = 64;
+        public const int GrazeCapacity = 128;
 
         public readonly long Key;
         public readonly ChemistryField Field;
@@ -29,11 +30,16 @@ namespace TheRavine.EntitySystem.Biosphere
         public NativeArray<FruitRequest> Fruit;
         public NativeArray<CellGene> SeedGenes;
         public NativeArray<CellGene> FruitGenes;
+        public NativeArray<GrazeRequest> Grazes;
+        public NativeArray<GrazeResult> GrazeResults;
         public NativeArray<float> DeathSoil;
         public NativeArray<int>   Counters;
         public NativeArray<float> Sums;
         public int Stamp;
         public int SeedCount;
+        public int GrazeCount;
+        // Requests the last scheduled tick answered; Collect reads that many results.
+        public int GrazeDone;
         public float ReseedBudget;
         public uint KillMask;
 
@@ -72,6 +78,8 @@ namespace TheRavine.EntitySystem.Biosphere
             Fruit      = new NativeArray<FruitRequest>(math.max(p.FruitPerChunkTick, 1), Allocator.Persistent);
             SeedGenes  = new NativeArray<CellGene>(Seeds.Length * CellProgram.GenomeSize, Allocator.Persistent);
             FruitGenes = new NativeArray<CellGene>(Fruit.Length * CellProgram.GenomeSize, Allocator.Persistent);
+            Grazes     = new NativeArray<GrazeRequest>(GrazeCapacity, Allocator.Persistent);
+            GrazeResults = new NativeArray<GrazeResult>(GrazeCapacity, Allocator.Persistent);
             DeathSoil  = new NativeArray<float>(TheRavine.Generator.SoilGrid.Cells, Allocator.Persistent);
             Counters   = new NativeArray<int>(CellTally.CounterLength, Allocator.Persistent);
             Sums       = new NativeArray<float>(CellTally.SumLength, Allocator.Persistent);
@@ -91,6 +99,13 @@ namespace TheRavine.EntitySystem.Biosphere
             int k = SeedCount++;
             Seeds[k] = new SeedRequest { Pos = pos, Species = species, Energy = energy, Custom = 1 };
             for (int g = 0; g < CellProgram.GenomeSize; g++) SeedGenes[k * CellProgram.GenomeSize + g] = genes[offset + g];
+            return true;
+        }
+
+        public bool QueueGraze(int pos, long critter)
+        {
+            if (GrazeCount >= GrazeCapacity) return false;
+            Grazes[GrazeCount++] = new GrazeRequest { Pos = pos, Critter = critter };
             return true;
         }
 
@@ -127,6 +142,8 @@ namespace TheRavine.EntitySystem.Biosphere
             slot.Fruit      = (FruitRequest*)Fruit.GetUnsafePtr();
             slot.SeedGenes  = (CellGene*)SeedGenes.GetUnsafePtr();
             slot.FruitGenes = (CellGene*)FruitGenes.GetUnsafePtr();
+            slot.Grazes     = (GrazeRequest*)Grazes.GetUnsafePtr();
+            slot.GrazeResults = (GrazeResult*)GrazeResults.GetUnsafePtr();
             slot.DeathSoil  = (float*)DeathSoil.GetUnsafePtr();
             slot.Counters   = (int*)Counters.GetUnsafePtr();
             slot.Sums       = (float*)Sums.GetUnsafePtr();
@@ -145,6 +162,9 @@ namespace TheRavine.EntitySystem.Biosphere
             slot.SoilBudget  = soilBudget;
             slot.Seed        = seed;
             slot.SeedCount   = SeedCount;
+            slot.GrazeCount  = GrazeCount;
+            GrazeDone        = GrazeCount;
+            GrazeCount       = 0;
             slot.KillMask    = KillMask;
             slot.Flip        = (byte)(Field.Flipped ? 1 : 0);
             slot.ComputeMass = (byte)(computeMass ? 1 : 0);
@@ -185,6 +205,8 @@ namespace TheRavine.EntitySystem.Biosphere
             if (Fruit.IsCreated)      Fruit.Dispose();
             if (SeedGenes.IsCreated)  SeedGenes.Dispose();
             if (FruitGenes.IsCreated) FruitGenes.Dispose();
+            if (Grazes.IsCreated)     Grazes.Dispose();
+            if (GrazeResults.IsCreated) GrazeResults.Dispose();
             if (DeathSoil.IsCreated)  DeathSoil.Dispose();
             if (Counters.IsCreated)   Counters.Dispose();
             if (Sums.IsCreated)       Sums.Dispose();

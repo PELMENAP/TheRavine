@@ -12,6 +12,7 @@ public class EatCommand : EntityCommand
     private double _start;
     private double _end;
     private float  _toxicity;
+    private float  _dose;
     private float  _yield;
 
     public EatCommand(EntityModel model) : base(model) { }
@@ -22,6 +23,7 @@ public class EatCommand : EntityCommand
     {
         var r = SimulationRules.Active;
         model.Motor.Stop();
+        _dose = 0f;
 
         if (model.Carrying > 0f)
             return StartEating(model.TakeCarried(), 0f, FoodKind.Plant);
@@ -38,6 +40,15 @@ public class EatCommand : EntityCommand
             model.Colony?.Stats.RecordStorageEaten(take);
             model.Ledger.Flows.StoreLoss += take - take / cost;
             return StartEating(take / cost, 0f, FoodKind.Plant);
+        }
+
+        // A body standing in a nest that is not its own takes from its storage by the law every body shares (critters too).
+        if (!foodNear && r.NestRaidPortion > 0f)
+        {
+            float2 at = model.Position2D;
+            var colony = model.Colony;
+            float raided = NestRaid.Bite(colony != null ? colony.NestAt(at) : null, colony != null ? colony.ColonyId : -1, at, in SimulationRules.Frame);
+            if (raided > 0f) return StartEating(raided, 0f, FoodKind.Plant);
         }
 
         if (!foodNear) return Fail(ColonyStats.EatFail.NoFood);
@@ -76,6 +87,9 @@ public class EatCommand : EntityCommand
             model.ConsumeReceivedFood();
             return EntityCommandStatus.Running;
         }
+
+        // The toxin dose of a fruit is read before the gut takes its seed, which frees the origin block.
+        if (claim.Origin >= 0) _dose = index.ToxinOf(claim.Origin);
 
         // The body keeps part of a fruit as a seed in its gut; only the rest is eaten.
         float seed = model.TakeSeed(claim.Origin, claim.Energy);
@@ -120,8 +134,16 @@ public class EatCommand : EntityCommand
         Deliver();
         if (!Elapsed(_end)) return EntityCommandStatus.Running;
 
-        if (_toxicity > 0f) model.TakeDamage(SimulationRules.Active.ToxicDamage, null, DeathCause.Toxic);
+        Poison();
         return Complete();
+    }
+
+    // The food kind's toxicity and the fruit's toxin dose, paid once; the dose by the formula critters pay from their energy.
+    private void Poison()
+    {
+        float harm = (_toxicity > 0f ? SimulationRules.Active.ToxicDamage : 0f) + CreatureCore.ToxinCost(_dose, in SimulationRules.Frame);
+        _dose = 0f;
+        if (harm > 0f) model.TakeDamage(harm, null, DeathCause.Toxic);
     }
 
     private void Deliver()
@@ -159,8 +181,7 @@ public class EatCommand : EntityCommand
 
     protected override void OnCancel()
     {
-        if (_phase == Phase.Eating && Finish() && _toxicity > 0f && !model.IsDisposed && !model.IsDeathPending)
-            model.TakeDamage(SimulationRules.Active.ToxicDamage, null, DeathCause.Toxic);
+        if (_phase == Phase.Eating && Finish() && !model.IsDisposed && !model.IsDeathPending) Poison();
         _portion = 0f;
         _eaten   = 0f;
     }

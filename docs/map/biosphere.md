@@ -50,6 +50,9 @@ The view uses the local camera pivot, then the main camera or an active game cam
    cells (returning energy to local `SoilGrid` sub-cells via `DeathSoil`), `TryAddFruit` for fruit (a plant item; creatures eat it through `TryClaim`, counted by `FruitEaten`).
    The fruit keeps the genome of its producing cell in the `FruitOrigin` pool (freed when the fruit is eaten, spoils or wilts); a body that carries the seed
    drops it through `ISeedSink` (`BiosphereSystem` drop queue, flushed in `Tick`) as a `SeedRequest` with that genome; a refused seed returns its energy to the soil (`CellTally.Rejected`).
+   Grazing: `BiosphereSystem.TryQueueGraze` (`IGrazeSite`) queues a `GrazeRequest` for the next tick; `CellTickJob.ApplyGrazes` runs after the seeds
+   and takes `cellGrazeFraction` of the cell's energy and of each substance (they go back to the field). It writes a `GrazeResult` with the toxin dose
+   (`ChemistryView.Toxicity`); `Collect` hands results to `CritterSystem`, in transit they are the critters' stock. A fruit carries the dose of its cell (`FruitOrigin.ToxinOf`).
    `ElementMass` accumulation in `CellTickJob.Finish` is gated by `ComputeMass` / `RequestElementMass`; `SimulationLog` calls `SampleElementMass`.
    With `lifeJobsDeferred` `Tick` first closes the previous tick, syncs, reseeds, schedules and returns; the chains run across the frame boundary, with `FruitSearchCells` cached at schedule time.
    `SampleEnergy`, `SimulationLog.Sample`, `SeedAround` and `Dispose` close the open tick first, and `SyncChunks` runs only after that; `BiosphereView` draws its last frame while one is open.

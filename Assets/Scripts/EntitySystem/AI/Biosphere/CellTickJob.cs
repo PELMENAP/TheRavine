@@ -16,6 +16,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public int   Pos;
         public float Energy;
         public int   Species;
+        // Toxin dose the producing cell held when the fruit was made: the sum of its content weighted by substance toxicity.
+        public float Toxin;
     }
 
     public static class CellTally
@@ -38,7 +40,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public const int Energy = 7;
         public const int Mass = 8;
         public const int Rejected = 12;
-        public const int SumLength = 13;
+        public const int Grazed = 13;
+        public const int SumLength = 14;
     }
 
     // The cell tick of one chunk, run by BiosphereStepJob over a ChunkSlot. Plain struct over the slot's raw pointers.
@@ -57,6 +60,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public int   FieldSide;
         public int   FieldShift;
         public int   SeedCount;
+        public int   GrazeCount;
         public int   SpeciesCount;
         public uint  KillMask;
         public int   Capacity;
@@ -79,6 +83,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public CellGene* SeedGenes;
         public CellGene* FruitGenes;
         public FruitRequest* Fruit;
+        public GrazeRequest* Grazes;
+        public GrazeResult*  GrazeResults;
         public float* DeathSoil;
         public int*   Counters;
         public float* Sums;
@@ -91,7 +97,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 Chem = chem, P = p, Dt = dt,
                 SoilBudget = slot.SoilBudget, Seed = slot.Seed,
                 FieldSide = slot.FieldSide, FieldShift = slot.FieldShift,
-                SeedCount = slot.SeedCount, SpeciesCount = speciesCount, KillMask = slot.KillMask,
+                SeedCount = slot.SeedCount, GrazeCount = slot.GrazeCount, SpeciesCount = speciesCount, KillMask = slot.KillMask,
                 Capacity = slot.Capacity, FruitCapacity = slot.FruitCapacity,
                 ComputeMass = slot.ComputeMass != 0,
                 Field = flip ? slot.FieldB : slot.FieldA,
@@ -99,7 +105,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 Type = slot.Type, Species = slot.Species, Genes = slot.Genes, Content = slot.Content,
                 Occupancy = slot.Occupancy, Land = slot.Land, Seeds = slot.Seeds, Founder = founder,
                 SeedGenes = slot.SeedGenes, FruitGenes = slot.FruitGenes,
-                Fruit = slot.Fruit, DeathSoil = slot.DeathSoil, Counters = slot.Counters, Sums = slot.Sums
+                Fruit = slot.Fruit, Grazes = slot.Grazes, GrazeResults = slot.GrazeResults, DeathSoil = slot.DeathSoil, Counters = slot.Counters, Sums = slot.Sums
             };
         }
 
@@ -114,6 +120,7 @@ namespace TheRavine.EntitySystem.Biosphere
             Counters[CellTally.Seeded] = 0;
             for (int i = 0; i < CellTally.Energy; i++) Sums[i] = 0f;
             Sums[CellTally.Rejected] = 0f;
+            Sums[CellTally.Grazed] = 0f;
         }
 
         public void Execute()
@@ -122,6 +129,7 @@ namespace TheRavine.EntitySystem.Biosphere
             var rng = new Random(Seed | 1u);
             ApplyKills();
             ApplySeeds();
+            ApplyGrazes();
 
             float soil = SoilBudget;
             int i = 0;
@@ -182,6 +190,41 @@ namespace TheRavine.EntitySystem.Biosphere
                 Counters[CellTally.Count] = c + 1;
                 Counters[CellTally.Seeded]++;
                 Sums[CellTally.Seed] += req.Energy;
+            }
+        }
+
+        // Critters on living cells take a share of the cell's energy and of each substance in it. The substances go back to the
+        // field where the cell stands (the grazer excretes them at once), so element mass stays in the chunk; the energy leaves
+        // with the result and the critter system books who gets it. A cell at zero energy dies in its own step.
+        private void ApplyGrazes()
+        {
+            if (GrazeCount == 0) return;
+            int S = Chem.Substances;
+            float fraction = P.GrazeFraction;
+            for (int k = 0; k < GrazeCount; k++)
+            {
+                GrazeRequest req = Grazes[k];
+                var result = new GrazeResult { Critter = req.Critter, Pos = req.Pos };
+                int c = (uint)req.Pos < (uint)ChunkCells ? Occupancy[req.Pos] - 1 : -1;
+                if (c >= 0 && c < Counters[CellTally.Count])
+                {
+                    float taken = math.max(Energy[c], 0f) * fraction;
+                    Energy[c] -= taken;
+                    Sums[CellTally.Grazed] += taken;
+                    result.Energy = taken;
+
+                    int fo = FieldOffsetOf(Pos[c]);
+                    float dose = 0f;
+                    for (int s = 0; s < S; s++)
+                    {
+                        float eaten = Content[c * S + s] * fraction;
+                        Content[c * S + s] -= eaten;
+                        Field[fo + s] += eaten;
+                        dose += eaten * Chem.Toxicity[s];
+                    }
+                    result.Dose = dose;
+                }
+                GrazeResults[k] = result;
             }
         }
 
@@ -261,7 +304,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 {
                     Energy[i] -= td.FruitEnergy;
                     Sums[CellTally.FruitCost] += td.FruitEnergy;
-                    Fruit[fruits] = new FruitRequest { Pos = p, Energy = td.FruitEnergy, Species = Species[i] };
+                    Fruit[fruits] = new FruitRequest { Pos = p, Energy = td.FruitEnergy, Species = Species[i], Toxin = ContentDose(co) };
                     for (int g = 0; g < CellProgram.GenomeSize; g++) FruitGenes[fruits * CellProgram.GenomeSize + g] = Genes[i * CellProgram.GenomeSize + g];
                     Counters[CellTally.Fruits] = fruits + 1;
                     FruitTimer[i] = 0f;
@@ -278,6 +321,13 @@ namespace TheRavine.EntitySystem.Biosphere
                 Divide(i, free, ref rng);
 
             return true;
+        }
+
+        private float ContentDose(int co)
+        {
+            float dose = 0f;
+            for (int s = 0; s < Chem.Substances; s++) dose += Content[co + s] * Chem.Toxicity[s];
+            return dose;
         }
 
         private float Credit(int i, float delta)

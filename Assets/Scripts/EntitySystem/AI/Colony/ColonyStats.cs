@@ -56,6 +56,8 @@ public sealed class ColonyStats
     public int   CalmInstinctCommands;
 
     public float StorageEaten;
+    // Storage that bodies outside the colony took from its nest; booked by the nest, not by the raider.
+    public float StorageStolen;
     public float StorageStored;
     public float MeanFill;
     public float RestAtNestShare;
@@ -186,6 +188,7 @@ public sealed class ColonyStats
         return best < 0 ? PlanKind.Count : (PlanKind)best;
     }
     public void RecordStorageEaten(float amount)  => StorageEaten  += amount;
+    public void RecordStorageStolen(float amount) => StorageStolen += amount;
     public void RecordFoodEaten(float amount)     => FoodEatenEnergy += amount;
     public void RecordStorageStored(float amount) => StorageStored += amount;
 

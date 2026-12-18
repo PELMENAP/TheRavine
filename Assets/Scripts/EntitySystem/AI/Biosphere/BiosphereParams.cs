@@ -25,5 +25,6 @@ namespace TheRavine.EntitySystem.Biosphere
         public float MutationChance;
         public float MutationSigma;
         public float MorphogenCost;
+        public float GrazeFraction;
     }
 }

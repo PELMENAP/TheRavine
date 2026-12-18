@@ -31,6 +31,7 @@ namespace TheRavine.EntitySystem.Biosphere
         [Unity.Collections.ReadOnly] public NativeArray<float>       Reference;
         [Unity.Collections.ReadOnly] public NativeArray<float>       Exchange;
         [Unity.Collections.ReadOnly] public NativeArray<float>       Decay;
+        [Unity.Collections.ReadOnly] public NativeArray<float>       Toxicity;
         [Unity.Collections.ReadOnly] public NativeArray<CellTypeDef> Types;
         public int Substances;
         public int Morphogens;
@@ -50,6 +51,7 @@ namespace TheRavine.EntitySystem.Biosphere
         private NativeArray<float>       _reference;
         private NativeArray<float>       _exchange;
         private NativeArray<float>       _decay;
+        private NativeArray<float>       _toxicity;
         private NativeArray<CellTypeDef> _types;
         private int _substances;
         private int _morphogens;
@@ -69,6 +71,7 @@ namespace TheRavine.EntitySystem.Biosphere
             Reference   = _reference,
             Exchange    = _exchange,
             Decay       = _decay,
+            Toxicity    = _toxicity,
             Types       = _types,
             Substances  = _substances,
             Morphogens  = _morphogens,
@@ -97,6 +100,7 @@ namespace TheRavine.EntitySystem.Biosphere
             _reference   = new NativeArray<float>(_substances, Allocator.Persistent);
             _exchange    = new NativeArray<float>(_substances, Allocator.Persistent);
             _decay       = new NativeArray<float>(math.max(_morphogens, 1), Allocator.Persistent);
+            _toxicity    = new NativeArray<float>(_substances, Allocator.Persistent);
 
             for (int s = 0; s < _substances; s++)
             {
@@ -105,6 +109,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 _diffusion[s]   = math.max(def.diffusion, 0f);
                 _reference[s]   = math.max(def.reference, 0f);
                 _exchange[s]    = math.max(def.exchange, 0f);
+                _toxicity[s]    = math.max(def.toxicity, 0f);
             }
 
             for (int m = 0; m < _morphogens; m++)
@@ -202,6 +207,7 @@ namespace TheRavine.EntitySystem.Biosphere
             if (_reference.IsCreated)   _reference.Dispose();
             if (_exchange.IsCreated)    _exchange.Dispose();
             if (_decay.IsCreated)       _decay.Dispose();
+            if (_toxicity.IsCreated)    _toxicity.Dispose();
             if (_types.IsCreated)       _types.Dispose();
         }
     }

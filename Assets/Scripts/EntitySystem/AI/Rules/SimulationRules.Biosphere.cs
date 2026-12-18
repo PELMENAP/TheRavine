@@ -26,6 +26,8 @@ public sealed partial class SimulationRules
         public float  diffusion;
         public float  reference;
         public float  exchange;
+        [Tooltip("Harm per unit amount to a body that eats it; 0 for harmless substances.")]
+        public float  toxicity;
     }
 
     [Serializable]
@@ -75,6 +77,8 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField, Range(0f, 0.9f)] private float cellSeedShare = 0.25f;
     [Tooltip("Seconds a swallowed seed stays in the gut before it is dropped under the carrier.")]
     [SerializeField, FrameField] private float cellSeedGutSeconds = 30f;
+    [Tooltip("Share of a cell's energy and of each substance a critter takes with one graze.")]
+    [SerializeField, Range(0f, 1f)] private float cellGrazeFraction = 0.3f;
     [SerializeField] private int   biosphereMorphogens = 2;
     [SerializeField] private float biosphereMorphogenDiffusion0 = 0.2f;
     [SerializeField] private float biosphereMorphogenDiffusion1 = 0.2f;
@@ -304,7 +308,8 @@ public sealed partial class SimulationRules
             DivideChildShare  = math.saturate(cellDivideChildShare),
             MutationChance    = math.saturate(cellMutationChance),
             MutationSigma     = math.max(cellMutationSigma, 0f),
-            MorphogenCost     = math.max(cellMorphogenCost, 0f)
+            MorphogenCost     = math.max(cellMorphogenCost, 0f),
+            GrazeFraction     = math.saturate(cellGrazeFraction)
         };
     }
 
@@ -325,6 +330,9 @@ public sealed partial class SimulationRules
         biosphereFruitSearchCells = math.max(biosphereFruitSearchCells, 0);
         cellSeedShare = math.clamp(cellSeedShare, 0f, 0.9f);
         cellSeedGutSeconds = math.max(cellSeedGutSeconds, 1f);
+        cellGrazeFraction = math.saturate(cellGrazeFraction);
+        if (biosphereSubstances != null)
+            for (int i = 0; i < biosphereSubstances.Length; i++) biosphereSubstances[i].toxicity = math.max(biosphereSubstances[i].toxicity, 0f);
         biosphereMorphogens = math.clamp(biosphereMorphogens, 0, CellProgram.MaxMorphogens);
         if (biosphereElements == null || biosphereElements.Length != ChemistryTable.MaxElements)
             Array.Resize(ref biosphereElements, ChemistryTable.MaxElements);

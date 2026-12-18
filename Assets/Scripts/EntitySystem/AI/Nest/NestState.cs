@@ -34,6 +34,13 @@ public unsafe struct ColonyFieldView
         return true;
     }
 
+    // True when the field overlaps the square of the given side whose lower corner is `corner`.
+    public readonly bool Covers(float2 corner, float side)
+    {
+        float extent = Size / InvCell;
+        return corner.x < Origin.x + extent && corner.x + side > Origin.x && corner.y < Origin.y + extent && corner.y + side > Origin.y;
+    }
+
     public readonly float At(ColonyChannel channel, int index) => Data[(int)channel * Cells + index];
 
     public readonly float FieldAt(ColonyChannel channel, float2 p) => TryIndex(p, out int i) ? At(channel, i) : 0f;

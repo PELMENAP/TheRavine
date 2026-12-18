@@ -37,6 +37,8 @@ An infection is a viral segment inserted by `TryInsertSegment`; a recovery is a 
 4. After a tick batch `EntityManager.TickAgents` calls `InfectionCoordinator.Spread`, which runs `InfectionService.ProcessSpread` on that batch.
 5. Food carries payloads: `ChunkFoodIndex.TryTakePayload`, `DropPayload`.
 6. Players use the same component through `CreatureCore`; there is no player-only path.
+7. Critters carry no tape: `CritterStore` holds the `ViralPayload` they took (`ChunkFoodIndex.TryTakeEatenPayload`) and a load; a carrier's corpse keeps it (`TryAddCorpse` with a payload),
+   so an agent is infected by the existing corpse path (`TryTakePayload`). Details: `docs/map/critters.md`, Interactions.
 
 ## Tools and debug
 

@@ -39,6 +39,8 @@ public sealed class ColonyFood
     public BiosphereSystem Biosphere => _biosphere;
     public CritterSystem Critters => _critters;
     public ICritterObserverSource CritterObservers { get; set; }
+    // The nests critters sense danger from, mark flight in and raid; set once the registry exists.
+    public ColonyRegistry Colonies { get; set; }
 
     public void Dispose()
     {
@@ -142,6 +144,7 @@ public sealed class ColonyFood
         }
         _critters ??= new CritterSystem(new ChunkFoodCritterEnvironment(_index), _ledger, rules.CritterSpecies, p.Capacity,
             rules.CritterMaxObservers) { Observers = CritterObservers };
+        if (_critters.FoodEnvironment != null) _critters.FoodEnvironment.Colonies = Colonies;
         _critters.Observers = CritterObservers;
         _critters.Deferred = SimulationRules.Frame.LifeJobsDeferred;
         _index.Critters = _critters;

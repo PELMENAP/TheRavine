@@ -15,7 +15,8 @@ namespace TheRavine.EntitySystem.Critters
         public const int AgentLat     = 10;
         public const int Energy       = 11;
         public const int Age          = 12;
-        public const int Count        = 13;
+        public const int Danger       = 13;
+        public const int Count        = 14;
 
         private const int LayoutCheck = 1 / (Count <= CritterGenome.MaxSense ? 1 : 0);
     }

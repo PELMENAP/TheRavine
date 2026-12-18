@@ -232,6 +232,7 @@ public partial class EntityModel
         bool sheltered = CreatureCore.Sheltered(_map, self, in rules);
         if (nest != null && _foodValid && !_foodIsCritter) ColonyMarks.Food(nest, foodPos, dt, in rules);
         if (nest != null && !IsWild) ColonyMarks.Presence(nest, self, dt, Caste == Caste.Scout, in rules);
+        if (nest != null && !IsWild && (InstinctLatches & InstinctBits.Panic) != 0) ColonyMarks.Flight(nest, self, dt, in rules);
         if (IsWild) StepColonyJoin(dt, in self, in rules);
         SampleTrail(in self, nowD, in rules);
         StatsComponent    playerStats    = null;

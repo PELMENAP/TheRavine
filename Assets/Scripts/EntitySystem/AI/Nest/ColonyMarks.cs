@@ -27,6 +27,10 @@ public static class ColonyMarks
         if (atNest) nest.RaiseAlarm(norm * r.AlarmFromDamage);
     }
 
+    // One mark for every body that flees: a panicking agent and a fleeing critter leave the same danger, per second of flight.
+    public static void Flight(NestState nest, float2 p, float dt, in SimulationRules.RulesFrame r)
+        => nest?.Mark(ColonyChannel.Danger, p, r.FlightDangerMark * dt);
+
     public static void Trail(NestState nest, float2 p, in SimulationRules.RulesFrame r)
         => nest?.Mark(ColonyChannel.Trail, p, r.TrailDeposit);
 

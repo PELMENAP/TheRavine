@@ -18,6 +18,7 @@ namespace TheRavine.EntitySystem.Critters
         [ReadOnly] public NativeArray<byte> Land;
         [ReadOnly] public NativeArray<byte> Plant;
         [ReadOnly] public NativeArray<byte> Fruit;
+        [ReadOnly] public NativeArray<float> Danger;
 
         public bool TryLocate(float2 position, out int slot, out int cellIndex, out int block)
         {
@@ -54,6 +55,13 @@ namespace TheRavine.EntitySystem.Critters
             return math.saturate(Plant[slot * Blocks + block] / norm);
         }
 
+        // The strongest Danger of the nests whose field covers the critter's block, as the colonies record it (0 outside every nest).
+        public float DangerAt(float2 position)
+        {
+            if (!TryLocate(position, out int slot, out _, out int block)) return 0f;
+            return Danger[slot * Blocks + block];
+        }
+
         public float FruitAt(float2 position, float norm)
         {
             if (!TryLocate(position, out int slot, out _, out int block)) return 0f;
@@ -67,6 +75,8 @@ namespace TheRavine.EntitySystem.Critters
         private NativeArray<byte>  _land;
         private NativeArray<byte>  _plant;
         private NativeArray<byte>  _fruit;
+        private NativeArray<float> _danger;
+        private bool[] _dangerSet = new bool[16];
         private NativeArray<float> _height;
         private NativeArray<byte>  _occupancy;
         private NativeArray<byte>  _maskScratch;
@@ -98,6 +108,7 @@ namespace TheRavine.EntitySystem.Critters
             _land  = new NativeArray<byte>(_capacity * CritterWorldView.LandCells, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             _plant = new NativeArray<byte>(_capacity * CritterWorldView.Blocks, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             _fruit = new NativeArray<byte>(_capacity * CritterWorldView.Blocks, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            _danger = new NativeArray<float>(_capacity * CritterWorldView.Blocks, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             _height = new NativeArray<float>(_capacity * CritterWorldView.LandCells, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             _occupancy = new NativeArray<byte>(_capacity * CritterWorldView.LandCells, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             _maskScratch   = new NativeArray<byte>(CritterWorldView.LandCells, Allocator.Persistent, NativeArrayOptions.ClearMemory);
@@ -110,6 +121,7 @@ namespace TheRavine.EntitySystem.Critters
             Land  = _land,
             Plant = _plant,
             Fruit = _fruit,
+            Danger = _danger,
         };
 
         public bool TryGetSlot(long chunkKey, out int slot) => _slots.TryGetValue(chunkKey, out slot);
@@ -213,6 +225,20 @@ namespace TheRavine.EntitySystem.Critters
 
         private bool[] _slotUsedMark = new bool[16];
 
+        // Once per critter tick: the danger the nests record, copied into a per-chunk snapshot the sense job reads.
+        public void RefreshDanger(ICritterEnvironment env)
+        {
+            for (int s = 0; s < _slotCount; s++)
+            {
+                if (!_slotUsed[s]) continue;
+                var blocks = _danger.GetSubArray(s * CritterWorldView.Blocks, CritterWorldView.Blocks);
+                if (env.FillDanger(_slotKey[s], blocks)) { _dangerSet[s] = true; continue; }
+                if (!_dangerSet[s]) continue;
+                for (int b = 0; b < CritterWorldView.Blocks; b++) blocks[b] = 0f;
+                _dangerSet[s] = false;
+            }
+        }
+
         private void RefreshFood(ICritterEnvironment env)
         {
             ChunkTotal = 0;
@@ -256,6 +282,8 @@ namespace TheRavine.EntitySystem.Critters
             Budget[slot] = InitialBudget;
             ChunkCount[slot] = 0;
             for (int s = 0; s < CritterGenome.MaxSpecies; s++) SpeciesCount[slot * CritterGenome.MaxSpecies + s] = 0;
+            for (int b = 0; b < CritterWorldView.Blocks; b++) _danger[slot * CritterWorldView.Blocks + b] = 0f;
+            _dangerSet[slot] = false;
             _slots[key] = slot;
             return slot;
         }
@@ -275,6 +303,7 @@ namespace TheRavine.EntitySystem.Critters
             Array.Resize(ref _slotKey, size);
             Array.Resize(ref _slotUsed, size);
             Array.Resize(ref _slotUsedMark, size);
+            Array.Resize(ref _dangerSet, size);
             Array.Resize(ref Budget, size);
             Array.Resize(ref ChunkCount, size);
             Array.Resize(ref LandCellCount, size);
@@ -287,6 +316,10 @@ namespace TheRavine.EntitySystem.Critters
             Resize(ref _occupancy, capacity * CritterWorldView.LandCells);
             Resize(ref _plant, capacity * CritterWorldView.Blocks);
             Resize(ref _fruit, capacity * CritterWorldView.Blocks);
+            var danger = new NativeArray<float>(capacity * CritterWorldView.Blocks, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            NativeArray<float>.Copy(_danger, danger, _danger.Length);
+            _danger.Dispose();
+            _danger = danger;
             var height = new NativeArray<float>(capacity * CritterWorldView.LandCells, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             NativeArray<float>.Copy(_height, height, _height.Length);
             _height.Dispose();
@@ -316,6 +349,7 @@ namespace TheRavine.EntitySystem.Critters
             if (_land.IsCreated) _land.Dispose();
             if (_plant.IsCreated) _plant.Dispose();
             if (_fruit.IsCreated) _fruit.Dispose();
+            if (_danger.IsCreated) _danger.Dispose();
             if (_height.IsCreated) _height.Dispose();
             if (_occupancy.IsCreated) _occupancy.Dispose();
             if (_maskScratch.IsCreated) _maskScratch.Dispose();

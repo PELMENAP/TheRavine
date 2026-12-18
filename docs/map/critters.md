@@ -2,7 +2,7 @@
 
 Root: `Assets/Scripts/EntitySystem/AI/Critters/`. Assembly: `EntitySystem`. Namespace: `TheRavine.EntitySystem.Critters`.
 Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Critters.cs`. Tests: `Assets/Tests/EditMode/` — `CritterLifecycleTests`, `CritterControllerTests`,
-`CritterLatticeTests`, `CritterSeedTests`.
+`CritterLatticeTests`, `CritterSeedTests`, `CritterInteractionTests`, `CellGrazeTests`.
 
 Behind `SimulationRules.crittersEnabled` (default on). With the flag off no `CritterSystem` exists, nothing is allocated and
 nothing is scheduled; turning it off at runtime disposes the system. A critter has a tiny evolved controller and no learning:
@@ -55,6 +55,22 @@ The view uses the local camera pivot, then the main camera or an active game cam
 - Seeds: a fruit with an origin block puts `cellSeedShare` of its nutrition into a one-slot gut (`CreatureCore.TakeSeed`); after `cellSeedGutSeconds` or at death it is dropped (`DropSeed`)
   through `ISeedSite` into `BiosphereSystem` with the producing cell's genome; a refused seed returns to soil (`GutHold` out, `GutRelease` in). Agents use the same rule.
 - Carrion: gene `DietCarrion` (normalised with the other diets) bites corpses through `ChunkFoodIndex.TryClaim`; viral payloads stay on the corpse.
+
+## Interactions
+
+- Grazing: gene `DietCell` (fifth diet). An eater with nothing to pick up queues `GrazeRequest` through `IGrazeSite` (`BiosphereSystem`); the chunk step takes `cellGrazeFraction`
+  of the cell's energy and of each substance before the cell tick. The result returns by the critter's stable id (`CritterStore.Id`, `TryFind`; the store reorders), read in `ApplyGrazes`.
+  The critter gains `energy × DietCell × digest`, the rest is dung. A result whose critter is gone returns to the soil;
+  energy in `GrazeInTransit` counts in `EnergyStock`.
+- Toxin: a substance has `toxicity`; the dose of a bite (or of a fruit, carried in the origin pool: `ToxinOf`) costs `CreatureCore.ToxinCost` = dose × `critterToxinCost`.
+  A critter pays it from its energy (`CritterDrain`) and dies `DeadToxic` (`critter_died_toxic`) when it cannot; an agent takes the same number as damage in `EatCommand`.
+- Strains: a critter holds the `ViralPayload` of the food or corpse it took (`TryTakeEatenPayload`, slot in `CritterStore.Strain`) and a `Load`. Load grows by `critterViralGrowth`,
+  falls by `critterViralClearance` and gene `Immune` (upkeep `critterImmuneUpkeep`), raises the drain by `critterViralDrainMul`. Critters in one cell pass a copy with `critterViralContactChance`
+  (candidates are the block the grid was built for at the start of the tick). A carrier's corpse keeps the strain (`TryAddCorpse` with a payload); recovery or death returns the buffer.
+- Raids: with nothing to eat, a critter with `DietPlant` standing in a nest of another colony takes `NestRaid.Bite` (`nestRaidPortion`), the law agents use in `EatCommand` when not at their own nest.
+  A raid books `StorageStolen`, marks `Danger` (`nestRaidDangerMark`) and the food is digested like any plant.
+- Alarm: sensor `CritterSense.Danger` reads a per-chunk snapshot (`CritterWorld.RefreshDanger`, once per tick) of the strongest nest `Danger`. A critter at full speed with a larger body near
+  flees (`Flee`); its position is marked once per tick in every covering nest through `MarkFlight` = `ColonyMarks.Flight`, the same rule a panicking agent marks by.
 
 ## Flows
 

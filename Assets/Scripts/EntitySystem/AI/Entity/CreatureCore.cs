@@ -168,6 +168,9 @@ public static class CreatureCore
     public static float StressAbandonChance(float effect, in SimulationRules.RulesFrame r)
         => r.StressAbandonChance * effect;
 
+    // The harm of a toxin dose, one rule for every body: a critter pays it from its energy, an agent takes it as damage.
+    public static float ToxinCost(float dose, in SimulationRules.RulesFrame r) => math.max(dose, 0f) * r.CritterToxinCost;
+
     public static float ImmuneUpkeepMul(in GeneticParameters genes, SimulationRules r)
         => 1f + genes.ImmuneInvestment * r.ImmuneUpkeep;
 

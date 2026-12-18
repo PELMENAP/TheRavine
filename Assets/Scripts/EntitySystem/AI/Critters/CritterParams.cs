@@ -34,5 +34,13 @@ namespace TheRavine.EntitySystem.Critters
         public float MutationSigma;
         public float CorpseMinEnergy;
         public int   CellCapacity;
+        public float FleeSpeed;
+        public float ViralGrowth;
+        public float ViralDrainMul;
+        public float ViralClearance;
+        public float ImmuneClearance;
+        public float ImmuneUpkeep;
+        public float ViralContact;
+        public float ViralStart;
     }
 }

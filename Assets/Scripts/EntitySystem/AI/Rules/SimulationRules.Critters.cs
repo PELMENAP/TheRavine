@@ -17,6 +17,8 @@ public sealed partial class SimulationRules
         public float  dietFruit;
         public float  dietMeat;
         public float  dietCarrion;
+        public float  dietCell;
+        public float  immune;
         public float  size;
         public float  maxAge;
         public float  litterEnergy;
@@ -59,6 +61,24 @@ public sealed partial class SimulationRules
     [SerializeField] private float critterMutationChance = 0.1f;
     [SerializeField] private float critterMutationSigma = 0.1f;
     [SerializeField] private float critterCorpseMinEnergy = 2f;
+    [Tooltip("Harm a body takes per unit of toxin dose: a critter pays it from its energy, an agent as damage.")]
+    [SerializeField, FrameField] private float critterToxinCost = 1f;
+    [Tooltip("Speed output at or above which a critter with a larger body near it counts as fleeing.")]
+    [SerializeField, Range(0f, 1f)] private float critterFleeSpeed = 0.95f;
+    [Tooltip("Viral load a critter gains per second while infected.")]
+    [SerializeField] private float critterViralGrowth = 0.02f;
+    [Tooltip("Extra basal drain per unit of viral load (drain is multiplied by 1 + this x load).")]
+    [SerializeField] private float critterViralDrainMul = 1f;
+    [Tooltip("Viral load a critter loses per second.")]
+    [SerializeField] private float critterViralClearance = 0.01f;
+    [Tooltip("Extra clearance per second at full ImmuneInvestment.")]
+    [SerializeField] private float critterImmuneClearance = 0.05f;
+    [Tooltip("Extra basal drain at full ImmuneInvestment (drain is multiplied by 1 + this x gene).")]
+    [SerializeField] private float critterImmuneUpkeep = 0.5f;
+    [Tooltip("Chance per critter tick that an infected critter passes its strain to another one in the same terrain cell.")]
+    [SerializeField, Range(0f, 1f)] private float critterViralContactChance = 0.1f;
+    [Tooltip("Viral load a critter starts with when infected.")]
+    [SerializeField, Range(0f, 1f)] private float critterViralLoadStart = 0.2f;
     [SerializeField] private bool  critterViewEnabled = true;
     [SerializeField] private float critterViewRadius = 80f;
     [SerializeField] private int   critterViewMaxInstances = 20000;
@@ -164,6 +184,14 @@ public sealed partial class SimulationRules
             MutationSigma     = math.max(critterMutationSigma, 0f),
             CorpseMinEnergy   = math.max(critterCorpseMinEnergy, 0f),
             CellCapacity      = math.clamp(critterCellCapacity, 1, 8),
+            FleeSpeed         = math.saturate(critterFleeSpeed),
+            ViralGrowth       = math.max(critterViralGrowth, 0f),
+            ViralDrainMul     = math.max(critterViralDrainMul, 0f),
+            ViralClearance    = math.max(critterViralClearance, 0f),
+            ImmuneClearance   = math.max(critterImmuneClearance, 0f),
+            ImmuneUpkeep      = math.max(critterImmuneUpkeep, 0f),
+            ViralContact      = math.saturate(critterViralContactChance),
+            ViralStart        = math.saturate(critterViralLoadStart),
         };
     }
 
@@ -179,6 +207,9 @@ public sealed partial class SimulationRules
         critterViewMaxInstances = math.clamp(critterViewMaxInstances, 0, 200000);
         critterViewBaseSize = math.max(critterViewBaseSize, 0.01f);
         critterStrikePower = math.max(critterStrikePower, 0f);
+        critterToxinCost = math.max(critterToxinCost, 0f);
+        critterViralContactChance = math.saturate(critterViralContactChance);
+        critterViralLoadStart = math.saturate(critterViralLoadStart);
         if (critterSpecies == null || critterSpecies.Length == 0) critterSpecies = new CritterSpeciesRule[1];
         if (critterSpecies.Length > CritterGenome.MaxSpecies) Array.Resize(ref critterSpecies, CritterGenome.MaxSpecies);
         for (int i = 0; i < critterSpecies.Length; i++)

@@ -91,6 +91,7 @@ public sealed class ChunkFoodIndex : ISeedSite
 
     public FruitOrigin Origins { get; } = new();
     public ISeedSink Seeds { get; set; }
+    public TheRavine.EntitySystem.Biosphere.IGrazeSite Grazing { get; set; }
 
     public CritterSystem Critters { get; set; }
     public int FoodCount { get; private set; }
@@ -1170,6 +1171,7 @@ public sealed class ChunkFoodIndex : ISeedSite
             energy = claim.Energy;
             wasFruit = isFruit;
             origin = claim.Origin;
+            NoteEaten(cell, claim.Infected);
             return true;
         }
         return false;
@@ -1196,9 +1198,28 @@ public sealed class ChunkFoodIndex : ISeedSite
             if (!TryClaim(cell, null, 0d, out FoodClaim claim) || !(claim.Energy > 0f)) continue;
 
             energy = claim.Energy;
+            NoteEaten(cell, claim.Infected);
             return true;
         }
         return false;
+    }
+
+    private long _eatenCell;
+    private bool _eatenInfected;
+
+    private void NoteEaten(long cell, bool infected)
+    {
+        _eatenCell = cell;
+        _eatenInfected = infected;
+    }
+
+    // The strain on the food the last TryEatNear / TryEatCarrion took, handed to the eater as agents take it; none for clean food.
+    public bool TryTakeEatenPayload(out ViralPayload payload)
+    {
+        payload = default;
+        if (!_eatenInfected) return false;
+        _eatenInfected = false;
+        return TryTakePayload(_eatenCell, out payload);
     }
 
     public bool TryPlantSeed(float2 position, int block, float energy)
@@ -1207,6 +1228,8 @@ public sealed class ChunkFoodIndex : ISeedSite
     public float ReturnSeedToSoil(float2 position, float amount) => ReturnToSoil(position.x, position.y, amount);
 
     public void FreeOrigin(int block) => Origins.Release(block);
+
+    public float ToxinOf(int block) => Origins.ToxinOf(block);
 
     public float DrawSoil(long chunkKey, float amount)
     {
@@ -1226,7 +1249,7 @@ public sealed class ChunkFoodIndex : ISeedSite
 
     // With an origin the fruit remembers the genome of the cell it grew from, so an eater can plant it somewhere else.
     public bool TryAddFruit(long chunkKey, int localIdx, int searchCells, int maxFood, out float nutrition,
-        NativeArray<TheRavine.EntitySystem.Biosphere.CellGene> genes, int geneOffset, int species, bool withOrigin)
+        NativeArray<TheRavine.EntitySystem.Biosphere.CellGene> genes, int geneOffset, int species, bool withOrigin, float toxin = 0f)
     {
         nutrition = 0f;
         if (_map == null || FoodCount >= maxFood) return false;
@@ -1264,7 +1287,7 @@ public sealed class ChunkFoodIndex : ISeedSite
             }
             if (fc == null || !AddAt(fc, cd, x, z, FoodKind.Plant)) continue;
 
-            _fruit[Position2Int.Pack(x, z)] = withOrigin ? Origins.Rent(species, genes, geneOffset) : FruitOrigin.None;
+            _fruit[Position2Int.Pack(x, z)] = withOrigin ? Origins.Rent(species, genes, geneOffset, toxin) : FruitOrigin.None;
             nutrition = NutritionOf(fc, (z & ChunkMask) * Size + (x & ChunkMask), FoodKind.Plant);
             return true;
         }

@@ -6,12 +6,13 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1705 |
-| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1601 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1729 |
+| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1624 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1564 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 844 |
+| `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 824 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 783 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 754 |
@@ -20,23 +21,22 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 725 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 652 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 653 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
-| `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 635 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 602 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 593 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 593 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 568 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
+| `Assets/Tests/EditMode/SoilGroundTests.cs` | 542 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 537 |
-| `Assets/Tests/EditMode/SoilGroundTests.cs` | 533 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 524 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 512 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 509 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 504 |
@@ -44,64 +44,65 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 12–1705 class SimulationLog
-  - 226 SimulationLog
-  - 238 SimulationLog
-  - 270 NoteTick
-  - 282 Sample
-  - 524 SampleScenarioSite
-  - 543 WriteScenarioVisitors
-  - 549 WriteWorldOnly
-  - 594 IsNight
-  - 602 Fill
-  - 671 WriteColonyDiagnostics
-  - 690 WriteWorldDiagnostics
-  - 729 WritePlanKinds
-  - 734 WriteFeedFails
-  - 739 WritePredisposition
-  - 757 WriteSaturation
-  - 782 WriteSpeechMetrics
-  - 796 WriteAttackFails
-  - 803 WriteCommon
-  - 852 WriteComma
-  - 854 WriteNext
-  - 860 WriteInt
-  - 862 WriteFloat
-  - 864 BuildHeader
-  - 962 WriteInteractions
-  - 971 WriteCodex
-  - 1004 WriteBirthFailures
-  - 1009 WriteTraining
-  - 1025 SampleStress
-  - 1049 SampleSkillCorrelation
-  - 1067 WriteSkillCorrelation
-  - 1073 WriteStress
-  - 1122 WriteBaseline
-  - 1174 WriteStressWindow
-  - 1200 SampleHelp
-  - 1218 WriteSocialWindow
-  - 1253 WriteRunSidecar
-  - 1331 JsonText
-  - 1349 CasteName
-  - 1351 SampleStage3
-  - 1382 WriteStage3
-  - 1432 WriteLineage
-  - 1454 WriteBiosphere
-  - 1488 WriteCritters
-  - 1527 WriteRecovery
-  - 1540 NotePlanSeconds
-  - 1548 WritePlanTermination
-  - 1563 WriteSense
-  - 1577 WriteReproduction
-  - 1582 WriteStressShare
-  - 1589 WriteShare
-  - 1595 WriteExploration
-  - 1615 WritePlasticity
-  - 1641 WritePerf
-  - 1653 WriteConflictWorld
-  - 1672 AddConflict
-  - 1679 SnakeCase
-  - 1691 Dispose
+- 12–1729 class SimulationLog
+  - 229 SimulationLog
+  - 241 SimulationLog
+  - 273 NoteTick
+  - 285 Sample
+  - 533 SampleScenarioSite
+  - 552 WriteScenarioVisitors
+  - 558 WriteWorldOnly
+  - 603 IsNight
+  - 611 Fill
+  - 680 WriteColonyDiagnostics
+  - 699 WriteWorldDiagnostics
+  - 738 WritePlanKinds
+  - 743 WriteFeedFails
+  - 748 WritePredisposition
+  - 766 WriteSaturation
+  - 791 WriteSpeechMetrics
+  - 805 WriteAttackFails
+  - 812 WriteCommon
+  - 861 WriteComma
+  - 863 WriteNext
+  - 869 WriteInt
+  - 871 WriteFloat
+  - 873 BuildHeader
+  - 972 WriteInteractions
+  - 981 WriteCodex
+  - 1014 WriteBirthFailures
+  - 1019 WriteTraining
+  - 1035 SampleStress
+  - 1059 SampleSkillCorrelation
+  - 1077 WriteSkillCorrelation
+  - 1083 WriteStress
+  - 1132 WriteBaseline
+  - 1184 WriteStressWindow
+  - 1210 SampleHelp
+  - 1228 WriteSocialWindow
+  - 1263 WriteRunSidecar
+  - 1341 JsonText
+  - 1359 CasteName
+  - 1361 SampleStage3
+  - 1392 WriteStage3
+  - 1442 WriteLineage
+  - 1464 WriteBiosphere
+  - 1499 WriteCritters
+  - 1545 WriteStolen
+  - 1551 WriteRecovery
+  - 1564 NotePlanSeconds
+  - 1572 WritePlanTermination
+  - 1587 WriteSense
+  - 1601 WriteReproduction
+  - 1606 WriteStressShare
+  - 1613 WriteShare
+  - 1619 WriteExploration
+  - 1639 WritePlasticity
+  - 1665 WritePerf
+  - 1677 WriteConflictWorld
+  - 1696 AddConflict
+  - 1703 SnakeCase
+  - 1715 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -112,95 +113,98 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 42–67 struct CorpseBite
   - 49 CorpseBite
   - 57 Plan
-- 69–1601 class ChunkFoodIndex
-  - 100 ChunkFoodIndex
-  - 106 FoodByKind
-  - 112 BuildFoodTable
-  - 129 FoodInfoOf
-  - 176 RentChunk
-  - 182 ReturnChunk
-  - 211 CellCenter
-  - 215 CellOf
-  - 218 ReturnToSoil
-  - 231 ReturnToSoilLocal
-  - 254 Tread
-  - 266 TreadBatch
-  - 290 ReturnToSoilBatch
-  - 317 HumusAt
-  - 323 GroundSpeedAt
-  - 329 GroundSpeed
-  - 331 CopyChunkKeys
-  - 336 Resolve
-  - 432 RestoreLoadedChunk
-  - 434 CaptureChunk
-  - 466 RestoreChunk
-  - 501 MarkEcology
-  - 507 DropFruit
-  - 513 ReleaseCell
-  - 524 ReleaseChunkState
-  - 544 PruneUnloaded
-  - 569 EnsureKeyBuffer
-  - 576 TryFindNearestFood
-  - 659 TryLocate
-  - 677 TryGetKind
-  - 685 TryGetTraits
-  - 695 NutritionOf
-  - 705 TryClaim
-  - 757 BiteMeat
-  - 784 TryTakePayload
-  - 791 DropPayload
-  - 796 RemoveAt
-  - 825 AddAt
-  - 858 InfectNearby
-  - 896 TryAddCorpse
-  - 938 SetFoodZones
-  - 947 TickEcologyFrame
-  - 957 TickEcology
-  - 982 TickEcologySlice
-  - 1030 EcologyTimeOf
-  - 1032 RefreshEcologyKeys
-  - 1042 TickChunkEcology
-  - 1091 TickEcologyGlobal
-  - 1101 FillLandMask
-  - 1121 FillFoodBlocks
-  - 1136 CopyFruitCells
-  - 1145 TryEatNear
-  - 1180 TryEatCarrion
-  - 1204 TryPlantSeed
-  - 1207 ReturnSeedToSoil
-  - 1209 FreeOrigin
-  - 1211 DrawSoil
-  - 1220 ChunkCenter
-  - 1224 TryAddFruit
-  - 1228 TryAddFruit
-  - 1274 TryGetSoil
-  - 1289 TryGetGround
-  - 1302 NestScarcity
-  - 1325 ComputeFertility
-  - 1333 SpoilToSoil
-  - 1341 WiltPlants
-  - 1375 AgeFood
-  - 1402 SumEnergy
-  - 1409 SumEnergyScan
-  - 1443 SetMeat
-  - 1450 RemoveMeat
-  - 1455 AddFood
-  - 1461 AddSoil
-  - 1477 AddSoilAt
-  - 1485 Commit
-  - 1496 TryFoodKind
-  - 1506 ScanFood
-  - 1523 TickMeat
-  - 1555 RemoveSpoiledCorpse
-  - 1563 MarkUnreachable
-  - 1565 ExpireUnreachable
-  - 1576 FindClaim
-  - 1583 AddClaim
-  - 1589 RemoveClaimAt
-  - 1596 ExpireClaims
-  - 135–171 class FoodChunk
-    - 154 Reset
-  - 192–197 struct LargeClaim
+- 69–1624 class ChunkFoodIndex
+  - 101 ChunkFoodIndex
+  - 107 FoodByKind
+  - 113 BuildFoodTable
+  - 130 FoodInfoOf
+  - 177 RentChunk
+  - 183 ReturnChunk
+  - 212 CellCenter
+  - 216 CellOf
+  - 219 ReturnToSoil
+  - 232 ReturnToSoilLocal
+  - 255 Tread
+  - 267 TreadBatch
+  - 291 ReturnToSoilBatch
+  - 318 HumusAt
+  - 324 GroundSpeedAt
+  - 330 GroundSpeed
+  - 332 CopyChunkKeys
+  - 337 Resolve
+  - 433 RestoreLoadedChunk
+  - 435 CaptureChunk
+  - 467 RestoreChunk
+  - 502 MarkEcology
+  - 508 DropFruit
+  - 514 ReleaseCell
+  - 525 ReleaseChunkState
+  - 545 PruneUnloaded
+  - 570 EnsureKeyBuffer
+  - 577 TryFindNearestFood
+  - 660 TryLocate
+  - 678 TryGetKind
+  - 686 TryGetTraits
+  - 696 NutritionOf
+  - 706 TryClaim
+  - 758 BiteMeat
+  - 785 TryTakePayload
+  - 792 DropPayload
+  - 797 RemoveAt
+  - 826 AddAt
+  - 859 InfectNearby
+  - 897 TryAddCorpse
+  - 939 SetFoodZones
+  - 948 TickEcologyFrame
+  - 958 TickEcology
+  - 983 TickEcologySlice
+  - 1031 EcologyTimeOf
+  - 1033 RefreshEcologyKeys
+  - 1043 TickChunkEcology
+  - 1092 TickEcologyGlobal
+  - 1102 FillLandMask
+  - 1122 FillFoodBlocks
+  - 1137 CopyFruitCells
+  - 1146 TryEatNear
+  - 1182 TryEatCarrion
+  - 1210 NoteEaten
+  - 1217 TryTakeEatenPayload
+  - 1225 TryPlantSeed
+  - 1228 ReturnSeedToSoil
+  - 1230 FreeOrigin
+  - 1232 ToxinOf
+  - 1234 DrawSoil
+  - 1243 ChunkCenter
+  - 1247 TryAddFruit
+  - 1251 TryAddFruit
+  - 1297 TryGetSoil
+  - 1312 TryGetGround
+  - 1325 NestScarcity
+  - 1348 ComputeFertility
+  - 1356 SpoilToSoil
+  - 1364 WiltPlants
+  - 1398 AgeFood
+  - 1425 SumEnergy
+  - 1432 SumEnergyScan
+  - 1466 SetMeat
+  - 1473 RemoveMeat
+  - 1478 AddFood
+  - 1484 AddSoil
+  - 1500 AddSoilAt
+  - 1508 Commit
+  - 1519 TryFoodKind
+  - 1529 ScanFood
+  - 1546 TickMeat
+  - 1578 RemoveSpoiledCorpse
+  - 1586 MarkUnreachable
+  - 1588 ExpireUnreachable
+  - 1599 FindClaim
+  - 1606 AddClaim
+  - 1612 RemoveClaimAt
+  - 1619 ExpireClaims
+  - 136–172 class FoodChunk
+    - 155 Reset
+  - 193–198 struct LargeClaim
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
@@ -444,6 +448,46 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 805 Dispose
   - 828 DeepClean
   - 14–14 enum FitnessEvent
+
+## `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs`
+
+- 12–823 class CritterSystem
+  - 84 CritterSystem
+  - 108 NoteEcologyTick
+  - 110 TickDue
+  - 112 Tick
+  - 131 Step
+  - 182 CompletePending
+  - 184 CloseTick
+  - 199 ScheduleChain
+  - 246 Resolve
+  - 266 ApplyGrazes
+  - 313 PayToxin
+  - 326 EnsureBatch
+  - 339 DisposeBatch
+  - 349 Tread
+  - 369 Predation
+  - 395 AttackChance
+  - 398 StrikeChance
+  - 401 Feeding
+  - 475 Infect
+  - 489 Virology
+  - 526 Alarm
+  - 543 StepGuts
+  - 559 ReleaseGut
+  - 567 Reproduction
+  - 606 Finish
+  - 625 Tally
+  - 638 Bury
+  - 665 Recount
+  - 703 UpdateView
+  - 711 DestroyView
+  - 717 EnsureGrid
+  - 729 TryFindNearest
+  - 738 FindNearest
+  - 779 TryStrike
+  - 785 TryStrike
+  - 810 Dispose
 
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
@@ -804,7 +848,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
-- 11–652 class EntityModel
+- 11–653 class EntityModel
   - 24 IsAliveForTick
   - 27 SubmitDecision
   - 34 BeginCycle
@@ -813,12 +857,12 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 70 UpdateDormancy
   - 87 RunCycleHead
   - 172 RunCycleTail
-  - 537 ComputePlanHints
-  - 588 EndCycle
-  - 609 NotifyView
-  - 611 StartDecision
-  - 628 ComputeDangerLevel
-  - 641 ComputeBreedReadiness
+  - 538 ComputePlanHints
+  - 589 EndCycle
+  - 610 NotifyView
+  - 612 StartDecision
+  - 629 ComputeDangerLevel
+  - 642 ComputeBreedReadiness
 
 ## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
 
@@ -852,41 +896,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 586 OnDisable
   - 588 OnDestroy
   - 594 DisposeAll
-
-## `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs`
-
-- 10–634 class CritterSystem
-  - 74 CritterSystem
-  - 97 NoteEcologyTick
-  - 99 TickDue
-  - 101 Tick
-  - 120 Step
-  - 165 CompletePending
-  - 167 CloseTick
-  - 182 ScheduleChain
-  - 229 Resolve
-  - 244 EnsureBatch
-  - 257 DisposeBatch
-  - 267 Tread
-  - 287 Predation
-  - 313 AttackChance
-  - 316 StrikeChance
-  - 319 Feeding
-  - 377 StepGuts
-  - 393 ReleaseGut
-  - 401 Reproduction
-  - 440 Finish
-  - 459 Tally
-  - 470 Bury
-  - 480 Recount
-  - 515 UpdateView
-  - 523 DestroyView
-  - 529 EnsureGrid
-  - 541 TryFindNearest
-  - 550 FindNearest
-  - 591 TryStrike
-  - 597 TryStrike
-  - 622 Dispose
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
@@ -929,6 +938,42 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 573 BreakUp
   - 65–69 struct PendingPickUp
   - 71–77 struct PendingPlace
+
+## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
+
+- 11–592 class BiosphereSystem
+  - 75 RequestElementMass
+  - 91 SpeciesCells
+  - 93 BiosphereSystem
+  - 115 ResetCounters
+  - 121 Tick
+  - 180 CompletePending
+  - 196 ApplyFlips
+  - 202 RebuildSlots
+  - 219 Collect
+  - 295 SampleElementMass
+  - 318 SyncChunks
+  - 367 PickSpecies
+  - 383 SeedFounders
+  - 398 Reseed
+  - 416 SeedAround
+  - 437 TryPlantSeed
+  - 461 FlushDrops
+  - 479 TryQueueGraze
+  - 495 TakeGrazeResults
+  - 507 FlushGrazes
+  - 518 CollectGrazes
+  - 530 AddGrazeResult
+  - 537 CellCenter
+  - 545 RequestKill
+  - 547 RequestReseedNow
+  - 549 SpeciesName
+  - 551 UpdateView
+  - 564 DestroyTools
+  - 570 DestroyView
+  - 576 Dispose
+  - 55–55 struct Drop
+  - 63–63 struct GrazeAsk
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 
@@ -1160,6 +1205,56 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 483 RefreshWorldListAsync
   - 530 Dispose
 
+## `Assets/Tests/EditMode/SoilGroundTests.cs`
+
+- 14–542 class SoilGroundTests
+  - 33 SetUp
+  - 56 LifeDiscoversLoadedChunksBeforeAnyFoodLookup
+  - 66 LifeSeedsOnlyDryTerrainBeforeAnyFoodLookup
+  - 89 TearDown
+  - 104 SetRule
+  - 110 Tick
+  - 115 RepeatedFootTrafficRaisesCompaction
+  - 135 StandingStillAddsNothingAndHeavierBodiesCompactFaster
+  - 147 CompactionChangesGroundSpeedThroughRulesFrame
+  - 170 UnloadedGroundIsNeutral
+  - 178 TreadOnTheHotPathAllocatesNothing
+  - 191 EcologyTickRelaxesCompactionByItsHalfLife
+  - 204 CompactionDirtiesTheChunkOnlyWhenTheStoredLevelChanges
+  - 218 SoilReturnedAtAPositionEnrichesOnlyThatSubCell
+  - 245 DrawingSoilTakesProportionallyFromEverySubCell
+  - 259 ACorpseSpoilsIntoItsOwnSubCell
+  - 281 HumusAndCompactionSurviveASaveAndRestore
+  - 306 FeedUploadsEachGridOnlyWhenItChanged
+  - 354 FeedPublishesBothFieldsWithoutAllocating
+  - 376 SubCellAddressingMatchesWorldAndCellCoordinates
+  - 391 CritterAndAgentTreadByTheSameLaw
+  - 479 MakeDry
+  - 489 CritterDungReturnsToTheChunkItStandsIn
+  - 434–477 class DungEnvironment
+    - 438 DungEnvironment
+    - 440 CopyChunkKeys
+    - 446 FillLandMask
+    - 448 FillFoodBlocks
+    - 449 CopyFruitCells
+    - 450 TryEat
+    - 457 TryEatCarrion
+    - 458 TryPlantSeed
+    - 459 ReturnSeedToSoil
+    - 460 FreeOrigin
+    - 461 TryAddCorpse
+    - 462 TryAddCorpse
+    - 463 TryTakeEatenPayload
+    - 464 ToxinOf
+    - 465 TryQueueGraze
+    - 466 TakeGrazeResults
+    - 468 TryRaidNest
+    - 469 FillDanger
+    - 470 MarkFlight
+    - 471 ReturnToSoil
+    - 472 TreadBatch
+    - 475 ReturnToSoilBatch
+
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 
 - 6–538 class ItemLoreValidator
@@ -1269,48 +1364,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 522 SetControlMode
   - 532 DeepClean
 
-## `Assets/Tests/EditMode/SoilGroundTests.cs`
-
-- 14–533 class SoilGroundTests
-  - 33 SetUp
-  - 56 LifeDiscoversLoadedChunksBeforeAnyFoodLookup
-  - 66 LifeSeedsOnlyDryTerrainBeforeAnyFoodLookup
-  - 89 TearDown
-  - 104 SetRule
-  - 110 Tick
-  - 115 RepeatedFootTrafficRaisesCompaction
-  - 135 StandingStillAddsNothingAndHeavierBodiesCompactFaster
-  - 147 CompactionChangesGroundSpeedThroughRulesFrame
-  - 170 UnloadedGroundIsNeutral
-  - 178 TreadOnTheHotPathAllocatesNothing
-  - 191 EcologyTickRelaxesCompactionByItsHalfLife
-  - 204 CompactionDirtiesTheChunkOnlyWhenTheStoredLevelChanges
-  - 218 SoilReturnedAtAPositionEnrichesOnlyThatSubCell
-  - 245 DrawingSoilTakesProportionallyFromEverySubCell
-  - 259 ACorpseSpoilsIntoItsOwnSubCell
-  - 281 HumusAndCompactionSurviveASaveAndRestore
-  - 306 FeedUploadsEachGridOnlyWhenItChanged
-  - 354 FeedPublishesBothFieldsWithoutAllocating
-  - 376 SubCellAddressingMatchesWorldAndCellCoordinates
-  - 391 CritterAndAgentTreadByTheSameLaw
-  - 470 MakeDry
-  - 480 CritterDungReturnsToTheChunkItStandsIn
-  - 434–468 class DungEnvironment
-    - 438 DungEnvironment
-    - 440 CopyChunkKeys
-    - 446 FillLandMask
-    - 448 FillFoodBlocks
-    - 449 CopyFruitCells
-    - 450 TryEat
-    - 457 TryEatCarrion
-    - 458 TryPlantSeed
-    - 459 ReturnSeedToSoil
-    - 460 FreeOrigin
-    - 461 TryAddCorpse
-    - 462 ReturnToSoil
-    - 463 TreadBatch
-    - 466 ReturnToSoilBatch
-
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
 
 - 25–523 class MapGenerator
@@ -1358,35 +1411,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 474 OnDisable
 - 503–516 class GrassCullMath
   - 505 CellRect
-
-## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
-
-- 11–511 class BiosphereSystem
-  - 65 RequestElementMass
-  - 81 SpeciesCells
-  - 83 BiosphereSystem
-  - 105 ResetCounters
-  - 111 Tick
-  - 168 CompletePending
-  - 184 ApplyFlips
-  - 190 RebuildSlots
-  - 207 Collect
-  - 281 SampleElementMass
-  - 304 SyncChunks
-  - 353 PickSpecies
-  - 369 SeedFounders
-  - 384 Reseed
-  - 402 SeedAround
-  - 423 TryPlantSeed
-  - 447 FlushDrops
-  - 465 RequestKill
-  - 467 RequestReseedNow
-  - 469 SpeciesName
-  - 471 UpdateView
-  - 484 DestroyTools
-  - 490 DestroyView
-  - 496 Dispose
-  - 55–55 struct Drop
 
 ## `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs`
 

@@ -1,6 +1,7 @@
 using System;
 using Unity.Collections;
 using Unity.Mathematics;
+using TheRavine.EntityControl.Virology;
 
 namespace TheRavine.EntitySystem.Critters
 {
@@ -11,6 +12,7 @@ namespace TheRavine.EntitySystem.Critters
         public const byte DeadAge       = 3;
         public const byte KilledCritter = 4;
         public const byte KilledCreature = 5;
+        public const byte DeadToxic     = 6;
     }
 
     public static class CritterIntent
@@ -66,6 +68,19 @@ namespace TheRavine.EntitySystem.Critters
         private NativeArray<byte>   _species;
         private NativeArray<byte>   _state;
         private NativeArray<float>  _genome;
+        // A stable id per critter (generation << 32 | handle slot): the store reorders on removal, answers that arrive later use the id.
+        private NativeArray<long>   _id;
+        private NativeArray<int>    _handleDense;
+        private NativeArray<int>    _handleGen;
+        private NativeArray<int>    _handleFree;
+        private int _handleNext;
+        private int _handleFreeCount;
+        private NativeArray<byte>   _grazing;
+        // Viral load (0 = clean) and, with a load, the strain it came from: a payload with a rented codon buffer, returned on recovery or death.
+        private NativeArray<float>  _load;
+        private ViralPayload[]      _strain;
+        // Set by the act job while the critter flees (full speed away from a larger body or an attacker); the system turns it into marks.
+        private NativeArray<byte>   _flee;
 
         private NativeArray<float> _sense;
         private NativeArray<float> _output;
@@ -102,6 +117,31 @@ namespace TheRavine.EntitySystem.Critters
         public NativeArray<byte>   Species => _species;
         public NativeArray<byte>   State => _state;
         public NativeArray<float>  Genome => _genome;
+        public NativeArray<long>   Id => _id;
+        public NativeArray<byte>   Grazing => _grazing;
+        public NativeArray<float>  Load => _load;
+        public NativeArray<byte>   Flee => _flee;
+        public ViralPayload[]      Strain => _strain;
+
+        public bool TryFind(long id, out int index)
+        {
+            index = -1;
+            int slot = (int)(id & 0xFFFFFFFFL);
+            if ((uint)slot >= (uint)_handleNext || (int)(id >> 32) != _handleGen[slot]) return false;
+            int dense = _handleDense[slot];
+            if ((uint)dense >= (uint)Count || _id[dense] != id) return false;
+            index = dense;
+            return true;
+        }
+
+        // The strain slots exist only once something was infected.
+        public void SetStrain(int index, ref ViralPayload payload)
+        {
+            if (_strain == null) _strain = new ViralPayload[Capacity];
+            else if (_strain.Length < Capacity) Array.Resize(ref _strain, Capacity);
+            _strain[index] = payload;
+            payload = default;
+        }
 
         public NativeArray<float> Sense => _sense;
         public NativeArray<float> Output => _output;
@@ -167,6 +207,16 @@ namespace TheRavine.EntitySystem.Critters
             _intent[i]   = 0;
             _target[i]   = -1;
             _drain[i]    = 0f;
+            _grazing[i]  = 0;
+            _load[i]     = 0f;
+            _flee[i]     = 0;
+            if (_strain != null) _strain[i] = default;
+
+            int slot;
+            if (_handleFreeCount > 0) slot = _handleFree[--_handleFreeCount];
+            else slot = _handleNext++;
+            _handleDense[slot] = i;
+            _id[i] = ((long)_handleGen[slot] << 32) | (uint)slot;
             return i;
         }
 
@@ -174,8 +224,24 @@ namespace TheRavine.EntitySystem.Critters
         {
             int last = Count - 1;
             if ((uint)index > (uint)last) return;
+
+            // A strain still held here goes back to the pool; the system takes it out first when a corpse inherits it.
+            if (_strain != null) ViralPayloadPool.Release(ref _strain[index]);
+            int freed = (int)(_id[index] & 0xFFFFFFFFL);
+            _handleGen[freed]++;
+            _handleFree[_handleFreeCount++] = freed;
             if (index != last)
             {
+                _id[index] = _id[last];
+                _handleDense[(int)(_id[index] & 0xFFFFFFFFL)] = index;
+                _grazing[index] = _grazing[last];
+                _load[index] = _load[last];
+                _flee[index] = _flee[last];
+                if (_strain != null)
+                {
+                    _strain[index] = _strain[last];
+                    _strain[last] = default;
+                }
                 _cell[index]    = _cell[last];
                 _prev[index]    = _prev[last];
                 _pos[index]     = _pos[last];
@@ -212,7 +278,21 @@ namespace TheRavine.EntitySystem.Critters
             _cellEnd = new NativeArray<int>(math.max(buckets, MinBuckets) + 1, Allocator.Persistent, NativeArrayOptions.ClearMemory);
         }
 
-        public void Clear() => Count = 0;
+        // Every rented codon buffer goes back to the pool when the store goes.
+        private void ReleaseStrains()
+        {
+            if (_strain == null) return;
+            for (int i = 0; i < Count && i < _strain.Length; i++) ViralPayloadPool.Release(ref _strain[i]);
+        }
+
+        public void Clear()
+        {
+            ReleaseStrains();
+            for (int s = 0; s < _handleNext; s++) _handleGen[s]++;
+            _handleNext = 0;
+            _handleFreeCount = 0;
+            Count = 0;
+        }
 
         private void Allocate(int capacity, int keep)
         {
@@ -243,6 +323,13 @@ namespace TheRavine.EntitySystem.Critters
             var drain   = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             var bucketOf = new NativeArray<int>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             var items   = new NativeArray<int>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var id      = new NativeArray<long>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var handleDense = new NativeArray<int>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var handleGen = new NativeArray<int>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var handleFree = new NativeArray<int>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var grazing = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var load    = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var flee    = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
 
             int buckets = math.max(MinBuckets, _cellEnd.IsCreated ? _cellEnd.Length - 1 : 0);
             var cellEnd = new NativeArray<int>(buckets + 1, Allocator.Persistent, NativeArrayOptions.ClearMemory);
@@ -274,7 +361,19 @@ namespace TheRavine.EntitySystem.Critters
                 NativeArray<int>.Copy(_target, target, keep);
                 NativeArray<float>.Copy(_targetDist, targetDist, keep);
                 NativeArray<float>.Copy(_drain, drain, keep);
+                NativeArray<long>.Copy(_id, id, keep);
+                NativeArray<byte>.Copy(_grazing, grazing, keep);
+                NativeArray<float>.Copy(_load, load, keep);
+                NativeArray<byte>.Copy(_flee, flee, keep);
             }
+            if (_handleDense.IsCreated)
+            {
+                int used = math.min(_handleNext, _handleDense.Length);
+                NativeArray<int>.Copy(_handleDense, handleDense, used);
+                NativeArray<int>.Copy(_handleGen, handleGen, used);
+                NativeArray<int>.Copy(_handleFree, handleFree, math.min(_handleFreeCount, _handleFree.Length));
+            }
+            if (_strain != null && _strain.Length < capacity) Array.Resize(ref _strain, capacity);
 
             DisposeArrays();
 
@@ -284,6 +383,8 @@ namespace TheRavine.EntitySystem.Critters
             _pos = pos; _heading = heading; _speed = speed; _energy = energy; _age = age;
             _species = species; _state = state; _genome = genome;
             _sense = sense; _output = output; _intent = intent; _target = target; _targetDist = targetDist;
+            _id = id; _handleDense = handleDense; _handleGen = handleGen; _handleFree = handleFree;
+            _grazing = grazing; _load = load; _flee = flee;
             _drain = drain; _bucketOf = bucketOf; _items = items; _cellEnd = cellEnd;
             Capacity = capacity;
         }
@@ -318,12 +419,20 @@ namespace TheRavine.EntitySystem.Critters
             if (_bucketOf.IsCreated) _bucketOf.Dispose();
             if (_items.IsCreated) _items.Dispose();
             if (_cellEnd.IsCreated) _cellEnd.Dispose();
+            if (_id.IsCreated) _id.Dispose();
+            if (_handleDense.IsCreated) _handleDense.Dispose();
+            if (_handleGen.IsCreated) _handleGen.Dispose();
+            if (_handleFree.IsCreated) _handleFree.Dispose();
+            if (_grazing.IsCreated) _grazing.Dispose();
+            if (_load.IsCreated) _load.Dispose();
+            if (_flee.IsCreated) _flee.Dispose();
         }
 
         public void Dispose()
         {
             if (_disposed) return;
             _disposed = true;
+            ReleaseStrains();
             DisposeArrays();
             LiveStores--;
         }

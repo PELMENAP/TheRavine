@@ -73,6 +73,7 @@ namespace TheRavine.EntitySystem.Critters
             float r = P.SenseRadius;
             Sense[s0 + CritterSense.PlantDensity] = World.PlantAt(pos, P.DensityNorm);
             Sense[s0 + CritterSense.FruitDensity] = World.FruitAt(pos, P.DensityNorm);
+            Sense[s0 + CritterSense.Danger] = 1f - math.exp(-World.DangerAt(pos));
             Sense[s0 + CritterSense.PlantGradFwd] = World.PlantAt(pos + fwd * r, P.DensityNorm) - World.PlantAt(pos - fwd * r, P.DensityNorm);
             Sense[s0 + CritterSense.PlantGradLat] = World.PlantAt(pos + left * r, P.DensityNorm) - World.PlantAt(pos - left * r, P.DensityNorm);
 
@@ -174,6 +175,7 @@ namespace TheRavine.EntitySystem.Critters
         public NativeArray<byte>   WantStep;
         public NativeArray<float>  Speed;
         public NativeArray<byte>   Intent;
+        public NativeArray<byte>   Flee;
         public CritterParams P;
         public float Dt;
         public uint  Seed;
@@ -198,11 +200,14 @@ namespace TheRavine.EntitySystem.Critters
             WantStep[i] = (byte)(steps >= 1f ? 1 : 0);
             StepTo[i] = Cell[i] + CritterHeading.StepOf(heading);
             Speed[i] = speed;
+            // Full speed with a larger body in range is flight; the system turns it into danger marks.
+            Flee[i] = (byte)(Output[o0 + CritterOutput.Speed] >= P.FleeSpeed && Sense[s0 + CritterSense.BiggerNear] > 0f ? 1 : 0);
 
             var genes = new CritterGenes(Genome, i * CritterGenome.Count);
             byte intent = 0;
             if (Output[o0 + CritterOutput.Eat] > 0f
-                && (Sense[s0 + CritterSense.PlantDensity] > 0f || Sense[s0 + CritterSense.FruitDensity] > 0f || genes.DietCarrion > 0f))
+                && (Sense[s0 + CritterSense.PlantDensity] > 0f || Sense[s0 + CritterSense.FruitDensity] > 0f
+                    || genes.DietCarrion > 0f || genes.DietCell > 0f))
                 intent |= CritterIntent.Eat;
             if (Output[o0 + CritterOutput.Attack] > 0f && Target[i] >= 0 && TargetDist[i] <= P.Reach)
                 intent |= CritterIntent.Attack;
@@ -283,6 +288,7 @@ namespace TheRavine.EntitySystem.Critters
         public NativeArray<float> Energy;
         public NativeArray<float> Age;
         public NativeArray<float> Drain;
+        public NativeArray<float> Load;
         public NativeArray<byte>  State;
         public CritterParams P;
         public float Dt;
@@ -293,7 +299,13 @@ namespace TheRavine.EntitySystem.Critters
             float size = math.max(Genome[g0 + CritterGenome.IdxSize], 0.05f);
             float maxAge = math.max(Genome[g0 + CritterGenome.IdxMaxAge], 1f);
 
-            float drain = (P.BasalDrain * size + P.MoveCost * size * Speed[i]) * Dt;
+            // Immune upkeep is paid always, as an agent's is; a viral load adds to the drain and runs its course by growth against clearance.
+            float immune = math.saturate(Genome[g0 + CritterGenome.IdxImmune]);
+            float load = Load[i];
+            float drain = (P.BasalDrain * size + P.MoveCost * size * Speed[i]) * Dt
+                        * (1f + immune * P.ImmuneUpkeep) * (1f + P.ViralDrainMul * load);
+            if (load > 0f)
+                Load[i] = math.clamp(load + (P.ViralGrowth - P.ViralClearance - immune * P.ImmuneClearance) * Dt, 0f, 1f);
             drain = math.min(drain, Energy[i]);
             Energy[i] -= drain;
             Drain[i] = drain;

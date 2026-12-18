@@ -673,3 +673,13 @@ What the perf columns now measure: `perf_biosphere_system_schedule_ms` is one `B
 ## Columns added in revision 23 (critter lattice, dung, seeds)
 
 Two world flow columns, `flow_gut_hold` and `flow_gut_release`, right after `flow_critter_death` (meaning in the flow table above); the colony rows leave them empty. A seed that is planted is a `CellSeed` inflow, so the identity closes: fruit energy = intake + seed (`gut_hold`), and the seed ends as `cell_seed` or as `gut_release` plus soil.
+
+## Columns added in revision 24 (critter interactions)
+
+World columns after `critter_species_alive` (the colony rows leave them empty, except `storage_stolen`): `critter_died_toxic` (window deaths from a toxin cost, count), `critter_infected` (critters with a viral load now, count),
+`critter_viral_transmissions` (window infections of critters by food, corpse or contact, count). Colony and world rows: `storage_stolen` (window, energy taken from nest storage by bodies of other colonies and critters,
+`ColonyStats.StorageStolen`; the world row sums the colonies), the last column before the perf columns.
+
+Recipes: toxicity drift: a rules variant with `toxicity` above 0 on one substance and `cellGrazeFraction` above 0, critters with `dietCell` above 0; read `critter_died_toxic`, `cell_count` and the species counts.
+Raids: `nestRaidPortion` 0 turns them off; compare `storage_stolen` with 0 and with the default. Flight marks: `flightDangerMark` 0 turns off the mark of panicking agents and fleeing critters.
+

@@ -459,6 +459,15 @@ public class SoilGroundTests
         public float ReturnSeedToSoil(float2 position, float amount) => _real.ReturnSeedToSoil(position, amount);
         public void FreeOrigin(int block) => _real.FreeOrigin(block);
         public bool TryAddCorpse(float2 position, float energy) => false;
+        public bool TryAddCorpse(float2 position, float energy, ref ViralPayload payload, bool hasPayload) => false;
+        public bool TryTakeEatenPayload(out ViralPayload payload) { payload = default; return false; }
+        public float ToxinOf(int block) => _real.ToxinOf(block);
+        public bool TryQueueGraze(float2 position, long critter) => false;
+        public int TakeGrazeResults(ref GrazeResult[] buffer) => 0;
+        public float GrazeInTransit => 0f;
+        public float TryRaidNest(float2 position) => 0f;
+        public bool FillDanger(long chunkKey, Unity.Collections.NativeArray<float> blocks) => false;
+        public void MarkFlight(Unity.Collections.NativeArray<float2> positions, int count, float dt) { }
         public float ReturnToSoil(float2 position, float amount) => _real.ReturnToSoil(position, amount);
         public void TreadBatch(Unity.Collections.NativeArray<int2> cells, Unity.Collections.NativeArray<float> speed,
             Unity.Collections.NativeArray<float> maxEnergy, int count, float dt, Unity.Collections.NativeArray<float> groundSpeed)

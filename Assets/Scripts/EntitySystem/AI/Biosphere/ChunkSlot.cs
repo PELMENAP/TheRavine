@@ -24,6 +24,8 @@ namespace TheRavine.EntitySystem.Biosphere
         [NativeDisableUnsafePtrRestriction] public FruitRequest* Fruit;
         [NativeDisableUnsafePtrRestriction] public CellGene* SeedGenes;
         [NativeDisableUnsafePtrRestriction] public CellGene* FruitGenes;
+        [NativeDisableUnsafePtrRestriction] public GrazeRequest* Grazes;
+        [NativeDisableUnsafePtrRestriction] public GrazeResult*  GrazeResults;
         [NativeDisableUnsafePtrRestriction] public float* DeathSoil;
         [NativeDisableUnsafePtrRestriction] public int*   Counters;
         [NativeDisableUnsafePtrRestriction] public float* Sums;
@@ -40,6 +42,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public float SoilBudget;
         public uint  Seed;
         public int   SeedCount;
+        public int   GrazeCount;
         public uint  KillMask;
         // 0: FieldA is Current. The job toggles it after the step; the system applies it to ChemistryField in CompletePending.
         public byte  Flip;

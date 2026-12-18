@@ -224,6 +224,9 @@ public sealed class ColonyState : IDisposable
 
     private readonly ColonyRegistry _registry;
 
+    // The colony whose nest covers the point, any colony's; null outside every nest.
+    public ColonyState NestAt(float2 p) => _registry?.NestAt(p);
+
     public ColonyState(ColonyRegistry registry, int index, int colonyId, float2 position, SharedHierarchicalBrain brain, int capacity,
         bool wild = false, TheRavine.Base.PopulationSnapshot.Colony? saved = null)
     {

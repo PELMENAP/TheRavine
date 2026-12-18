@@ -4,6 +4,8 @@ using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Profiling;
 using UnityEngine;
+using TheRavine.EntityControl.Virology;
+using TheRavine.EntitySystem.Biosphere;
 
 namespace TheRavine.EntitySystem.Critters
 {
@@ -33,6 +35,10 @@ namespace TheRavine.EntitySystem.Critters
         private NativeArray<float> _batchGround;
         private NativeArray<int>   _batchIndex;
         private readonly float[] _weights;
+        private GrazeResult[] _graze = new GrazeResult[64];
+        // Positions of the critters that fled this tick; the nests mark danger under them in one batched call.
+        private NativeArray<float2> _flightAt;
+        private float _energyStock;
         private const float BlockUnits = 8f * TheRavine.Generator.MapGenerator.TerrainScale;
 
         private float _lastTick = float.NaN;
@@ -54,9 +60,13 @@ namespace TheRavine.EntitySystem.Critters
         public long KilledByCreature { get; private set; }
         public long Seeded { get; private set; }
         public long Despawned { get; private set; }
+        public long DiedToxic { get; private set; }
+        public long ViralTransmissions { get; private set; }
+        public int InfectedCount { get; private set; }
 
         public int Count => _store.Count;
-        public float EnergyStock { get; private set; }
+        // The energy grazed from cells and not yet booked to a critter is still the tier's: it counts until the result is applied.
+        public float EnergyStock => _energyStock + _env.GrazeInTransit;
         public float MeanEnergy { get; private set; }
         public float DietPlantMean { get; private set; }
         public float DietFruitMean { get; private set; }
@@ -88,6 +98,7 @@ namespace TheRavine.EntitySystem.Critters
         }
 
         public ICritterObserverSource Observers { get; set; }
+        public ChunkFoodCritterEnvironment FoodEnvironment => _env as ChunkFoodCritterEnvironment;
 
         // True: Step schedules the chain and returns; CompletePending closes the tick. False: Step closes it at once.
         public bool Deferred { get; set; }
@@ -124,7 +135,11 @@ namespace TheRavine.EntitySystem.Critters
             using var scope = TickMarker.Auto();
 
             _world.InitialBudget = p.FoundersPerChunk;
-            using (SyncMarker.Auto()) _world.Sync(_env, refreshFood);
+            using (SyncMarker.Auto())
+            {
+                _world.Sync(_env, refreshFood);
+                _world.RefreshDanger(_env);
+            }
 
             float seedEnergy = 0f;
             int added;
@@ -154,6 +169,8 @@ namespace TheRavine.EntitySystem.Critters
                 return;
             }
 
+            // Nobody left to graze, but a result may still be on its way: it goes back to the soil.
+            ApplyGrazes(in p, ref _ledger.Flows);
             using (FinishMarker.Auto()) Finish(in p);
             using (ViewMarker.Auto()) UpdateView();
             _gridDirty = true;
@@ -206,7 +223,7 @@ namespace TheRavine.EntitySystem.Critters
             var act = new CritterActJob
             {
                 Genome = _store.Genome, Sense = _store.Sense, Output = _store.Output, Target = _store.Target,
-                TargetDist = _store.TargetDist, Energy = _store.Energy, Cell = _store.Cell, Ground = _store.Ground,
+                TargetDist = _store.TargetDist, Energy = _store.Energy, Cell = _store.Cell, Ground = _store.Ground, Flee = _store.Flee,
                 Heading = _store.Heading, HeadAcc = _store.HeadAcc, StepAcc = _store.StepAcc, StepTo = _store.StepTo,
                 WantStep = _store.WantStep, Speed = _store.Speed, Intent = _store.Intent, P = p, Dt = dt, Seed = seed,
             }.Schedule(n, 64, decide);
@@ -222,7 +239,7 @@ namespace TheRavine.EntitySystem.Critters
             return new CritterMetabolismJob
             {
                 Genome = _store.Genome, Speed = _store.Speed, Energy = _store.Energy, Age = _store.Age,
-                Drain = _store.Drain, State = _store.State, P = p, Dt = dt,
+                Drain = _store.Drain, State = _store.State, Load = _store.Load, P = p, Dt = dt,
             }.Schedule(n, 64, step);
         }
 
@@ -234,11 +251,76 @@ namespace TheRavine.EntitySystem.Critters
             for (int i = 0; i < n; i++) drained += _store.Drain[i];
             flows.CritterDrain += drained;
 
+            ApplyGrazes(in p, ref flows);
             Predation(n, in p, ref flows);
             Feeding(n, in p, ref flows);
+            Virology(n, in p);
             StepGuts(n, dt, ref flows);
             Reproduction(n, in p, ref flows);
             Tread(n, dt, in p);
+            Alarm(n, dt);
+        }
+
+        // What the biosphere took from the cells the critters grazed: the gain by the diet gene, the toxin as a cost, the rest as dung.
+        // A critter that is gone by the time its result arrives (the id no longer resolves) leaves the energy to the soil where it grazed.
+        private void ApplyGrazes(in CritterParams p, ref EnergyFlows flows)
+        {
+            int count = _env.TakeGrazeResults(ref _graze);
+            if (count == 0) return;
+
+            ref readonly var frame = ref SimulationRules.Frame;
+            EnsureBatch(count);
+            int dung = 0;
+            float undigested = 0f;
+            var energy = _store.Energy;
+            for (int k = 0; k < count; k++)
+            {
+                GrazeResult r = _graze[k];
+                if (!_store.TryFind(r.Critter, out int i) || _store.State[i] != CritterState.Alive)
+                {
+                    if (!(r.Energy > 0f)) continue;
+                    float kept = _env.ReturnToSoil(r.Position, r.Energy);
+                    flows.SoilReturn += kept;
+                    flows.CritterDeath += r.Energy - kept;
+                    continue;
+                }
+
+                _store.Grazing[i] = 0;
+                var genes = new CritterGenes(_store.Genome, CritterStore.GenomeOffset(i));
+                float room = math.max(p.EnergyPerSize * genes.Size - energy[i], 0f);
+                float gain = math.min(r.Energy * p.DigestEfficiency * genes.DietCell, room);
+                energy[i] += gain;
+
+                float loss = r.Energy - gain;
+                if (loss > 0f)
+                {
+                    undigested += loss;
+                    _batchCell[dung] = _store.Cell[i];
+                    _batchA[dung] = loss;
+                    dung++;
+                }
+
+                PayToxin(i, r.Dose, in frame, ref flows);
+            }
+
+            if (dung == 0) return;
+            float stored = _env.ReturnToSoilBatch(_batchCell, _batchA, dung);
+            flows.SoilReturn += stored;
+            flows.CritterEat += undigested - stored;
+        }
+
+        // The dose of a toxic substance or fruit costs the eater energy by the formula agents take as damage; a critter that cannot pay dies of it.
+        private void PayToxin(int i, float dose, in SimulationRules.RulesFrame frame, ref EnergyFlows flows)
+        {
+            float cost = CreatureCore.ToxinCost(dose, in frame);
+            if (!(cost > 0f)) return;
+
+            var energy = _store.Energy;
+            float paid = math.min(energy[i], cost);
+            energy[i] -= paid;
+            flows.CritterDrain += paid;
+            if (paid >= cost - 1e-6f && energy[i] > 0f) return;
+            if (_store.State[i] == CritterState.Alive) _store.State[i] = CritterState.DeadToxic;
         }
 
         private void EnsureBatch(int needed)
@@ -331,7 +413,8 @@ namespace TheRavine.EntitySystem.Critters
                 bool plant = genes.DietPlant > 0f;
                 bool fruit = genes.DietFruit > 0f;
                 bool carrion = genes.DietCarrion > 0f;
-                if (!plant && !fruit && !carrion) continue;
+                bool cells = genes.DietCell > 0f;
+                if (!plant && !fruit && !carrion && !cells) continue;
 
                 float nutrition = 0f, share = 0f;
                 int origin = FruitOrigin.None;
@@ -343,7 +426,21 @@ namespace TheRavine.EntitySystem.Critters
                     ate = true;
                     share = genes.DietCarrion;
                 }
-                if (!ate) continue;
+                // Nothing to pick up here: a body inside a nest that is not its own raids it by the shared law, else it grazes the cell it stands on.
+                if (!ate && plant && (nutrition = _env.TryRaidNest(_store.Pos[i])) > 0f)
+                {
+                    ate = true;
+                    share = genes.DietPlant;
+                }
+                if (!ate)
+                {
+                    if (cells && _store.Grazing[i] == 0 && _env.TryQueueGraze(_store.Pos[i], _store.Id[i])) _store.Grazing[i] = 1;
+                    continue;
+                }
+
+                // A strain on the food goes into the eater; the corpse or plant it came from lost it.
+                if (_env.TryTakeEatenPayload(out ViralPayload eaten)) Infect(i, ref eaten, in p);
+                float dose = origin >= 0 ? _env.ToxinOf(origin) : 0f;
 
                 // A fruit's seed stays in the gut as seed energy, by the rule agents use; only the rest is digested.
                 if (origin >= 0)
@@ -358,6 +455,7 @@ namespace TheRavine.EntitySystem.Critters
                 float room = math.max(p.EnergyPerSize * genes.Size - energy[i], 0f);
                 float gain = math.min(nutrition * p.DigestEfficiency * share, room);
                 energy[i] += gain;
+                PayToxin(i, dose, in frame, ref flows);
 
                 // What the gut did not take is dung: it goes back to the soil under the critter, as an agent's digestion loss does.
                 float loss = nutrition - gain;
@@ -371,6 +469,74 @@ namespace TheRavine.EntitySystem.Critters
             float stored = _env.ReturnToSoilBatch(_batchCell, _batchA, dung);
             flows.SoilReturn += stored;
             flows.CritterEat += undigested - stored;
+        }
+
+        // A critter that carries nothing takes the strain; one that already carries one keeps its own and the offered buffer goes back.
+        private void Infect(int i, ref ViralPayload payload, in CritterParams p)
+        {
+            if (payload.Codons == null || payload.Count <= 0 || _store.Load[i] > 0f || _store.State[i] != CritterState.Alive)
+            {
+                ViralPayloadPool.Release(ref payload);
+                return;
+            }
+            _store.SetStrain(i, ref payload);
+            _store.Load[i] = p.ViralStart;
+            ViralTransmissions++;
+        }
+
+        // Recovered critters give their strain back; carriers pass a copy to a critter in the same cell with the contact chance.
+        // The candidates are the critters of the block the grid was built for at the start of the tick.
+        private void Virology(int n, in CritterParams p)
+        {
+            var strain = _store.Strain;
+            if (strain == null) return;
+
+            var load = _store.Load;
+            var state = _store.State;
+            for (int i = 0; i < n; i++)
+            {
+                if (load[i] <= 0f)
+                {
+                    if (strain[i].Codons != null) ViralPayloadPool.Release(ref strain[i]);
+                    continue;
+                }
+                if (state[i] != CritterState.Alive || strain[i].Codons == null) continue;
+
+                int b = _store.BucketOf[i];
+                int start = b == 0 ? 0 : _store.CellEnd[b - 1];
+                int end = _store.CellEnd[b];
+                for (int k = start; k < end; k++)
+                {
+                    int j = _store.Items[k];
+                    if (j == i || (uint)j >= (uint)n || state[j] != CritterState.Alive || load[j] > 0f) continue;
+                    if (!_store.Cell[j].Equals(_store.Cell[i]) || !(RavineRandom.RangeFloat() < p.ViralContact)) continue;
+
+                    var copy = new ViralPayload
+                    {
+                        Codons = ViralPayloadPool.Rent(), Count = strain[i].Count,
+                        StrainId = strain[i].StrainId, LineageId = strain[i].LineageId,
+                    };
+                    Array.Copy(strain[i].Codons, copy.Codons, copy.Count);
+                    Infect(j, ref copy, in p);
+                }
+            }
+        }
+
+        // Every critter that fled marks danger where it stands, by the rule a panicking agent marks by; one batched call per tick.
+        private void Alarm(int n, float dt)
+        {
+            if (!_flightAt.IsCreated || _flightAt.Length < n)
+            {
+                if (_flightAt.IsCreated) _flightAt.Dispose();
+                _flightAt = new NativeArray<float2>(math.max(n, 64), Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            }
+            int fled = 0;
+            for (int i = 0; i < n; i++)
+            {
+                if (_store.Flee[i] == 0 || _store.State[i] != CritterState.Alive) continue;
+                _flightAt[fled++] = _store.Pos[i];
+            }
+            if (fled > 0) _env.MarkFlight(_flightAt, fled, dt);
         }
 
         // Seeds the critters swallowed fall under them when the gut time is up; one rule for every body (CreatureCore.DropSeed).
@@ -450,7 +616,7 @@ namespace TheRavine.EntitySystem.Critters
                 }
                 else Tally(state);
                 ReleaseGut(i, ref flows);
-                Bury(_store.Pos[i], _store.Energy[i], in p, ref flows);
+                Bury(i, in p, ref flows);
                 _store.RemoveSwapBack(i);
             }
             Recount();
@@ -464,13 +630,32 @@ namespace TheRavine.EntitySystem.Critters
                 case CritterState.DeadAge: DiedAge++; break;
                 case CritterState.KilledCritter: KilledByCritter++; break;
                 case CritterState.KilledCreature: KilledByCreature++; break;
+                case CritterState.DeadToxic: DiedToxic++; break;
             }
         }
 
-        private void Bury(float2 position, float energy, in CritterParams p, ref EnergyFlows flows)
+        // The body becomes a corpse that keeps the strain it carried, so an agent that eats it is infected by the existing corpse path.
+        private void Bury(int i, in CritterParams p, ref EnergyFlows flows)
         {
-            if (!(energy > 0f)) return;
-            if (energy >= p.CorpseMinEnergy && _env.TryAddCorpse(position, energy)) return;
+            float2 position = _store.Pos[i];
+            float energy = _store.Energy[i];
+            var strain = _store.Strain;
+            bool carries = strain != null && _store.Load[i] > 0f && strain[i].Codons != null;
+            ViralPayload payload = default;
+            if (carries)
+            {
+                payload = strain[i];
+                strain[i] = default;
+            }
+
+            if (!(energy > 0f))
+            {
+                if (carries) ViralPayloadPool.Release(ref payload);
+                return;
+            }
+            // TryAddCorpse releases the payload when it makes no corpse.
+            if (energy >= p.CorpseMinEnergy && _env.TryAddCorpse(position, energy, ref payload, carries)) return;
+            if (carries) ViralPayloadPool.Release(ref payload);
 
             float stored = _env.ReturnToSoil(position, energy);
             flows.SoilReturn += stored;
@@ -484,6 +669,7 @@ namespace TheRavine.EntitySystem.Critters
 
             double energy = 0.0, plant = 0.0, fruit = 0.0, meat = 0.0;
             int n = _store.Count;
+            int infected = 0;
             for (int i = 0; i < n; i++)
             {
                 if (_world.SlotOf(_store.Pos[i], out int slot))
@@ -493,6 +679,7 @@ namespace TheRavine.EntitySystem.Critters
                 }
                 SpeciesCounts[_store.Species[i]]++;
                 energy += _store.Energy[i];
+                if (_store.Load[i] > 0f) infected++;
 
                 var genes = new CritterGenes(_store.Genome, CritterStore.GenomeOffset(i));
                 plant += genes.DietPlant;
@@ -500,7 +687,8 @@ namespace TheRavine.EntitySystem.Critters
                 meat += genes.DietMeat;
             }
 
-            EnergyStock = (float)energy;
+            _energyStock = (float)energy;
+            InfectedCount = infected;
             float inv = n > 0 ? 1f / n : 0f;
             MeanEnergy = (float)energy * inv;
             DietPlantMean = (float)plant * inv;
@@ -610,10 +798,10 @@ namespace TheRavine.EntitySystem.Critters
                 _world.SpeciesCount[slot * CritterGenome.MaxSpecies + _store.Species[index]]--;
             }
             SpeciesCounts[_store.Species[index]]--;
-            EnergyStock -= energy;
+            _energyStock -= energy;
             KilledByCreature++;
             ReleaseGut(index, ref _ledger.Flows);
-            Bury(position, energy, in p, ref _ledger.Flows);
+            Bury(index, in p, ref _ledger.Flows);
             _store.RemoveSwapBack(index);
             _gridDirty = true;
             return true;
@@ -630,6 +818,7 @@ namespace TheRavine.EntitySystem.Critters
             if (_templates.IsCreated) _templates.Dispose();
             if (_observers.IsCreated) _observers.Dispose();
             DisposeBatch();
+            if (_flightAt.IsCreated) _flightAt.Dispose();
         }
     }
 }

@@ -546,7 +546,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         NeuralModelStorage.RegisterFactory(new SharedBrainSnapshotFactory());
         _infection = new InfectionCoordinator((uint)UnityEngine.Random.Range(1, int.MaxValue));
         ServiceLocator.Register(_infection.Service, disposeOnClear: false);
-        _food       = new ColonyFood(maxFood, _ledger) { CritterObservers = this };
+        _food       = new ColonyFood(maxFood, _ledger) { CritterObservers = this, Colonies = _colonies };
         _soilFeed   = new SoilShaderFeed();
     }
 

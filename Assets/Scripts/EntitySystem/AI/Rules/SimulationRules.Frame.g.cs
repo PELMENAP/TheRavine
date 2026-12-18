@@ -282,6 +282,9 @@ public sealed partial class SimulationRules
         public readonly float NestFoodPeakMin;
         public readonly float NestFoodMark;
         public readonly float NestDangerMark;
+        public readonly float NestRaidPortion;
+        public readonly float NestRaidDangerMark;
+        public readonly float FlightDangerMark;
         public readonly float AlarmTau;
         public readonly int AlarmHuntMinMembers;
         public readonly float AlarmFromDamage;
@@ -298,6 +301,7 @@ public sealed partial class SimulationRules
         public readonly float QuorumMigrateBias;
         public readonly bool CrittersEnabled;
         public readonly float CritterStrikePower;
+        public readonly float CritterToxinCost;
         public readonly float EatEnergyFood;
         public readonly int FoodRegenBurst;
         public readonly float StarvationDamage;
@@ -988,6 +992,9 @@ public sealed partial class SimulationRules
             NestFoodPeakMin = r.nestFoodPeakMin;
             NestFoodMark = r.nestFoodMark;
             NestDangerMark = r.nestDangerMark;
+            NestRaidPortion = r.nestRaidPortion;
+            NestRaidDangerMark = r.nestRaidDangerMark;
+            FlightDangerMark = r.flightDangerMark;
             AlarmTau = r.alarmTau;
             AlarmHuntMinMembers = r.alarmHuntMinMembers;
             AlarmFromDamage = r.alarmFromDamage;
@@ -1004,6 +1011,7 @@ public sealed partial class SimulationRules
             QuorumMigrateBias = r.quorumMigrateBias;
             CrittersEnabled = r.crittersEnabled;
             CritterStrikePower = r.critterStrikePower;
+            CritterToxinCost = r.critterToxinCost;
             EatEnergyFood = r.eatEnergyFood;
             FoodRegenBurst = r.foodRegenBurst;
             StarvationDamage = r.starvationDamage;

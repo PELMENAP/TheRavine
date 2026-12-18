@@ -218,6 +218,12 @@ public sealed partial class SimulationRules
     [SerializeField, Min(0f)] private float nestIdleMass = 1e-4f;
     [SerializeField, FrameField] private float nestFoodMark = 0.5f;
     [SerializeField, FrameField] private float nestDangerMark = 5f;
+    [Tooltip("Most storage a body that is not a member of a nest takes with one bite from inside it.")]
+    [SerializeField, FrameField] private float nestRaidPortion = 5f;
+    [Tooltip("Danger a nest records at the point where a foreign body raided its storage.")]
+    [SerializeField, FrameField] private float nestRaidDangerMark = 5f;
+    [Tooltip("Danger a fleeing body marks per second at its position, in every nest whose field covers it.")]
+    [SerializeField, FrameField] private float flightDangerMark = 2f;
     [SerializeField, FrameField] private float alarmTau = 20f;
     [SerializeField, FrameField] private int alarmHuntMinMembers = 5;
     [SerializeField, FrameField] private float alarmFromDamage = 2f;
@@ -443,6 +449,9 @@ public sealed partial class SimulationRules
     public float NestIdleMass => nestIdleMass;
     public float NestFoodMark => nestFoodMark;
     public float NestDangerMark => nestDangerMark;
+    public float NestRaidPortion => nestRaidPortion;
+    public float NestRaidDangerMark => nestRaidDangerMark;
+    public float FlightDangerMark => flightDangerMark;
     public float AlarmTau => alarmTau;
     public int AlarmHuntMinMembers => alarmHuntMinMembers;
     public float AlarmFromDamage => alarmFromDamage;
