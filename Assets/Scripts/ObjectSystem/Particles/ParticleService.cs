@@ -12,6 +12,7 @@ namespace TheRavine.Generator
     {
         private const string DefaultLeafShaderPath = "Particles/LeafParticle";
         private const string DefaultLeafPresetPath = "Particles/BirchLeafPreset";
+        private const string ParticleShaderPrefix = "The Ravine/Particles/";
         private const int MinBufferCapacity = 64;
         private const float MaxStepDt = 0.1f;
 
@@ -55,6 +56,7 @@ namespace TheRavine.Generator
         private WindField _windField;
         private MapGenerator _map;
         private bool _canRender;
+        private bool _seenSimClock;
         private bool _disposed;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -198,8 +200,13 @@ namespace TheRavine.Generator
         {
             if (preset != null && preset.material != null)
             {
-                ownsMaterial = false;
-                return preset.material;
+                Shader matShader = preset.material.shader;
+                if (matShader != null && matShader.name.StartsWith(ParticleShaderPrefix, System.StringComparison.Ordinal))
+                {
+                    ownsMaterial = false;
+                    return preset.material;
+                }
+                RavineLog.Warning($"[Particles] material '{preset.material.name}' on preset '{preset.name}' uses shader '{(matShader != null ? matShader.name : "null")}', falling back to {DefaultLeafShaderPath}");
             }
 
             Shader shader = Resources.Load<Shader>(DefaultLeafShaderPath);
@@ -233,8 +240,12 @@ namespace TheRavine.Generator
                 if (_camera == null || !_camera.isActiveAndEnabled) _camera = FindCamera();
                 float3 eye = _camera != null ? (float3)_camera.transform.position : float3.zero;
 
-                float dt = math.clamp(SimulationClock.DeltaTime, 0f, MaxStepDt);
-                float now = SimulationClock.Time;
+                // Menu and standalone scenes may not run EntityManager (the only caller of SimulationClock.Advance).
+                if (SimulationClock.TimeD > 0d || SimulationClock.DeltaTime > 0f) _seenSimClock = true;
+                else if (SimulationClock.TimeD == 0d) _seenSimClock = false;
+
+                float dt = math.clamp(_seenSimClock ? SimulationClock.DeltaTime : Time.deltaTime, 0f, MaxStepDt);
+                float now = _seenSimClock ? SimulationClock.Time : Time.time;
 
                 if (_windField == null) ServiceLocator.Services.TryGet(out _windField);
                 if (_map == null) ServiceLocator.Services.TryGet(out _map);

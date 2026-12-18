@@ -20,7 +20,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Utilities` | 9 | 852 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 33 | 4768 |
+| `Assets/Scripts/Editor` | 33 | 4769 |
 | `Assets/Scripts/EntitySystem` | 8 | 1052 |
 | `Assets/Scripts/EntitySystem/AI` | 12 | 2913 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 16 | 2579 |
@@ -94,7 +94,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 498 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo` | 4 | 339 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL` | 2 | 20 |
-| `Assets/Scripts/ObjectSystem/Particles` | 4 | 1218 |
+| `Assets/Scripts/ObjectSystem/Particles` | 4 | 1229 |
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 2 | 145 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 181 |
 | `Assets/Scripts/SFX/AmbientSounds` | 9 | 812 |

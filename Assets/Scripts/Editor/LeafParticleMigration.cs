@@ -43,6 +43,7 @@ public static class LeafParticleMigration
         }
 
         var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(BirchLeavesTexturePath);
+        preset.material = null;
         preset.texture = texture;
         preset.baseColor = new Color(0.67627156f, 0.6830191f, 0.33442098f, 1f);
         preset.alphaCutoff = 0.247f;
