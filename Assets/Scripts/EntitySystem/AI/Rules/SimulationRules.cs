@@ -216,6 +216,7 @@ public sealed partial class SimulationRules : ScriptableObject
         ValidateSocial();
         ValidateCulture();
         ValidateBiosphere();
+        ValidateCritters();
         ValidateLineage();
         ValidateKnowledge();
     }

@@ -10,7 +10,7 @@ Biosphere: `ChemistryTests`, `CellTests`.
 
 Sub-maps: `docs/map/ai-colony.md` (checkpoints, colonies), `docs/map/ai-skills-stress.md`, `docs/map/ai-experiments.md` (arms, logs, headless runs), `docs/map/codex.md`.
 Lineage and knowledge: `docs/map/lineage-knowledge.md`.
-Biosphere (flag `biosphereEnabled`): `docs/map/biosphere.md`. It adds seven `Cell*` flows and `StockCells` to `EnergyLedger`.
+Biosphere (flag `biosphereEnabled`): `docs/map/biosphere.md`. It adds seven `Cell*` flows and `StockCells` to `EnergyLedger`. Critters (flag `crittersEnabled`): `docs/map/critters.md`.
 Tick order and hot methods: `docs/map/HOT_PATHS.md`. Existing structures to reuse: `docs/OPTIMIZATION.md` section 5.
 Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/map/LARGE_FILES.md`.
 `SharedHierarchicalBrain` partial files in `Assets/Scripts/EntitySystem/AI/SharedAI/`:

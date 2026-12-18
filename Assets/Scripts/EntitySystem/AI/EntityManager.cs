@@ -13,8 +13,9 @@ using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.EntityControl.Virology;
 using TheRavine.SFX.Audio;
+using TheRavine.EntitySystem.Critters;
 
-public partial class EntityManager : MonoBehaviour
+public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 {
     
     [Header("Prefabs")]
@@ -254,7 +255,7 @@ public partial class EntityManager : MonoBehaviour
             if (SimulationRules.Active.SimulationLogEnabled && now >= _nextSimulationLogTime)
             {
                 _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Active.SystemFlagsLabel(), scenario, _anomalies, _scenarioOrigin);
-                _simulationLog.Sample(now, _colonies, _entities.Count, _ledger, _evolution, _speech, _descriptors, _entities, maxPopulation, _motifs, _canvas, _food?.Biosphere, FoodIndex);
+                _simulationLog.Sample(now, _colonies, _entities.Count, _ledger, _evolution, _speech, _descriptors, _entities, maxPopulation, _motifs, _canvas, _food?.Biosphere, FoodIndex, _food?.Critters);
                 _nextSimulationLogTime = now + SimulationRules.Active.SimulationLogIntervalSeconds;
             }
             if (now >= _tickStartTime)
@@ -433,8 +434,17 @@ public partial class EntityManager : MonoBehaviour
         var index = FoodIndex;
         if (index != null) index.SumEnergy(out food, out corpses, out soil);
 
-        _ledger.Sample(body, nest, food, corpses, soil, _warmth.Total, _food?.Biosphere?.EnergyStock ?? 0f);
+        _ledger.Sample(body, nest, food, corpses, soil, _warmth.Total, _food?.Biosphere?.EnergyStock ?? 0f,
+            _food?.Critters?.EnergyStock ?? 0f);
         _codex?.NoteEnergy(in _ledger.Last);
+    }
+
+    int ICritterObserverSource.CollectObservers(NativeArray<float2> buffer, int max)
+    {
+        int n = 0;
+        for (int i = 0; i < _entities.Count && n < max; i++) buffer[n++] = _entities[i].Position2D;
+        for (int i = 0; i < _players.Count && n < max; i++) buffer[n++] = _players.PositionAt(i);
+        return n;
     }
 
     private MovePlanner _planner;
@@ -533,7 +543,7 @@ public partial class EntityManager : MonoBehaviour
         NeuralModelStorage.RegisterFactory(new SharedBrainSnapshotFactory());
         _infection = new InfectionCoordinator((uint)UnityEngine.Random.Range(1, int.MaxValue));
         ServiceLocator.Register(_infection.Service, disposeOnClear: false);
-        _food       = new ColonyFood(maxFood, _ledger);
+        _food       = new ColonyFood(maxFood, _ledger) { CritterObservers = this };
         _soilFeed   = new SoilShaderFeed();
     }
 

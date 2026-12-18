@@ -294,6 +294,8 @@ public sealed partial class SimulationRules
         public readonly float ScoutVoteWeight;
         public readonly int ScarcityChunkRadius;
         public readonly float QuorumMigrateBias;
+        public readonly bool CrittersEnabled;
+        public readonly float CritterStrikePower;
         public readonly float EatEnergyFood;
         public readonly int FoodRegenBurst;
         public readonly float StarvationDamage;
@@ -703,6 +705,7 @@ public sealed partial class SimulationRules
         public readonly float[] UtilityWeights;
         public readonly int[] PlanCasteDomain;
         public readonly TheRavine.EntitySystem.Biosphere.BiosphereParams Biosphere;
+        public readonly TheRavine.EntitySystem.Critters.CritterParams Critters;
 
         public RulesFrame(SimulationRules r)
         {
@@ -994,6 +997,8 @@ public sealed partial class SimulationRules
             ScoutVoteWeight = r.scoutVoteWeight;
             ScarcityChunkRadius = r.scarcityChunkRadius;
             QuorumMigrateBias = r.quorumMigrateBias;
+            CrittersEnabled = r.crittersEnabled;
+            CritterStrikePower = r.critterStrikePower;
             EatEnergyFood = r.eatEnergyFood;
             FoodRegenBurst = r.foodRegenBurst;
             StarvationDamage = r.starvationDamage;
@@ -1403,6 +1408,7 @@ public sealed partial class SimulationRules
             UtilityWeights = d.UtilityWeights;
             PlanCasteDomain = d.PlanCasteDomain;
             Biosphere = d.Biosphere;
+            Critters = d.Critters;
         }
     }
 }

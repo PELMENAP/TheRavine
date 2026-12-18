@@ -43,12 +43,19 @@ public class EatCommand : EntityCommand
         if (!foodNear) return Fail(ColonyStats.EatFail.NoFood);
 
         long cell = model.CachedFoodCell;
+        bool hunted = model.CachedFoodIsCritter;
         model.InvalidateCachedFood();
         double now = SimulationClock.TimeD;
+        int colonyId = model.Colony != null ? model.Colony.ColonyId : 0;
+        if (hunted)
+        {
+            float2 at = model.Position2D;
+            if (!model.StrikeCritter(out _) || !index.TryFindNearestFood(at.x, at.y, r.EatRange, out cell, out _, colonyId))
+                return Fail(ColonyStats.EatFail.Claim, 0f);
+        }
         if (!index.TryClaim(cell, model, now, out var claim))
         {
             float2 here = model.Position2D;
-            int colonyId = model.Colony != null ? model.Colony.ColonyId : 0;
             if (!index.TryFindNearestFood(here.x, here.y, r.EatRange, out long next, out _, colonyId) || next == cell
                 || !index.TryClaim(next, model, now, out claim))
                 return Fail(ColonyStats.EatFail.Claim, 0f);

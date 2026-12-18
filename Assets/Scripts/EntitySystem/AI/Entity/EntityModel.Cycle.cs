@@ -204,6 +204,17 @@ public partial class EntityModel
             _foodIndex.TryFindNearestFood(pos.x, pos.z, detect, out _foodCell, out _foodDistance, Colony.ColonyId))
             _foodValid = true;
 
+        _foodIsCritter = false;
+        var critters = _foodIndex?.Critters;
+        if (!_foodValid && critters != null &&
+            critters.TryFindNearest(new float2(pos.x, pos.z), detect, out _, out float2 critterAt, out float critterDistance))
+        {
+            _foodCell      = ChunkFoodIndex.CellOf(critterAt.x, critterAt.y);
+            _foodDistance  = critterDistance;
+            _foodValid     = true;
+            _foodIsCritter = true;
+        }
+
         ScanObject(in self, in rules);
 
         FoodTraits foodTraits = default;
@@ -219,7 +230,7 @@ public partial class EntityModel
         var nest = Nest;
         IsAtNest = ComputeAtHome(nest, in self, in rules);
         bool sheltered = CreatureCore.Sheltered(_map, self, in rules);
-        if (nest != null && _foodValid) ColonyMarks.Food(nest, foodPos, dt, in rules);
+        if (nest != null && _foodValid && !_foodIsCritter) ColonyMarks.Food(nest, foodPos, dt, in rules);
         if (nest != null && !IsWild) ColonyMarks.Presence(nest, self, dt, Caste == Caste.Scout, in rules);
         if (IsWild) StepColonyJoin(dt, in self, in rules);
         SampleTrail(in self, nowD, in rules);

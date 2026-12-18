@@ -6,6 +6,7 @@ using TheRavine.Extensions;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.EntityControl.Virology;
+using TheRavine.EntitySystem.Critters;
 
 public interface IFoodReceiver
 {
@@ -85,6 +86,7 @@ public sealed class ChunkFoodIndex
     private readonly LongDictionary<double> _unreachable = new(16);
     private readonly LongDictionary<byte> _fruit = new(16);
 
+    public CritterSystem Critters { get; set; }
     public int FoodCount { get; private set; }
     public int FruitEaten { get; private set; }
     public int FruitCount => _fruit.Count;
@@ -926,6 +928,63 @@ public sealed class ChunkFoodIndex
             mask[idx] = (byte)(MapGenerator.AboveWater(_map.Ravine, h, z, water) > 0f ? 1 : 0);
         }
         return true;
+    }
+
+    public const int FoodBlocksPerChunk = 64;
+
+    public void FillFoodBlocks(long chunkKey, NativeArray<byte> plant)
+    {
+        for (int b = 0; b < FoodBlocksPerChunk; b++) plant[b] = 0;
+        if (!_chunks.TryGetValue(chunkKey, out FoodChunk fc) || fc.Count == 0) return;
+
+        for (int lz = 0; lz < Size; lz++)
+        {
+            ulong row = fc.Rows[lz];
+            if (row == 0UL) continue;
+            int blockRow = (lz >> 3) << 3;
+            for (int bx = 0; bx < 8; bx++)
+                plant[blockRow + bx] += (byte)math.countbits((row >> (bx << 3)) & 0xFFUL);
+        }
+    }
+
+    public int CopyFruitCells(ref long[] buffer)
+    {
+        int n = _fruit.Count;
+        if (buffer.Length < n) buffer = new long[math.ceilpow2(math.max(n, 16))];
+        int k = 0;
+        foreach (var kv in _fruit) buffer[k++] = kv.Key;
+        return k;
+    }
+
+    public bool TryEatNear(float2 position, bool plant, bool fruit, out float energy, out bool wasFruit)
+    {
+        energy = 0f;
+        wasFruit = false;
+        if (_map == null || (!plant && !fruit)) return false;
+
+        int cx = (int)math.floor(position.x * InvTerrainScale);
+        int cz = (int)math.floor(position.y * InvTerrainScale);
+        for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            int x = cx + dx, z = cz + dz;
+            if (!_chunks.TryGetValue(Position2Int.Pack(x >> ChunkShift, z >> ChunkShift), out FoodChunk fc)) continue;
+
+            int lx = x & ChunkMask;
+            int lz = z & ChunkMask;
+            if ((fc.Rows[lz] & (1UL << lx)) == 0UL) continue;
+
+            long cell = Position2Int.Pack(x, z);
+            bool isFruit = _fruit.Count > 0 && _fruit.ContainsKey(cell);
+            if (isFruit ? !fruit : !plant) continue;
+            if (!TryGetKind(cell, out FoodKind kind, out _) || kind != FoodKind.Plant) continue;
+            if (!TryClaim(cell, null, 0d, out FoodClaim claim) || !(claim.Energy > 0f)) continue;
+
+            energy = claim.Energy;
+            wasFruit = isFruit;
+            return true;
+        }
+        return false;
     }
 
     public float DrawSoil(long chunkKey, float amount)

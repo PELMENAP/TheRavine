@@ -20,6 +20,8 @@ public sealed class PlayerPresence
 
     public int Count => _count;
 
+    public float2 PositionAt(int index) => _positions[index];
+
     public event Action<Transform, float, EntityModel> Hit;
 
     public void Refresh()

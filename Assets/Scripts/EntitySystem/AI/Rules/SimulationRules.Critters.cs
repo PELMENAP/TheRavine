@@ -1,0 +1,189 @@
+using System;
+using UnityEngine;
+using Unity.Mathematics;
+using TheRavine.EntitySystem.Critters;
+
+public sealed partial class SimulationRules
+{
+    [Serializable]
+    public struct CritterSpeciesRule
+    {
+        public string name;
+        public float  weight;
+        public float  founderEnergy;
+        public Color  color;
+        public float  scale;
+        public float  dietPlant;
+        public float  dietFruit;
+        public float  dietMeat;
+        public float  size;
+        public float  maxAge;
+        public float  litterEnergy;
+        public float  mutationScale;
+        public float[] controller;
+    }
+
+    [SerializeField, FrameField] private bool crittersEnabled = false;
+    [SerializeField] private int   critterCapacity = 4096;
+    [SerializeField] private int   critterMaxPopulation = 200000;
+    [SerializeField] private float critterTickInterval = 0.25f;
+    [SerializeField] private float critterMaxStep = 1f;
+    [SerializeField] private int   critterFoundersPerChunk = 8;
+    [SerializeField] private float critterReseedRate = 0.05f;
+    [SerializeField] private float critterReseedRareBias = 0.05f;
+    [SerializeField] private int   critterReseedMaxPerChunk = 12;
+    [SerializeField] private float critterFounderNoise = 0.3f;
+    [SerializeField] private float critterSenseRadius = 12f;
+    [SerializeField] private float critterReach = 1.5f;
+    [SerializeField] private float critterDensityNorm = 4f;
+    [SerializeField] private float critterMaxSpeed = 3f;
+    [SerializeField] private float critterTurnRate = 3f;
+    [SerializeField] private float critterWander = 1f;
+    [SerializeField] private int   critterMaxObservers = 512;
+    [SerializeField] private float critterEnergyPerSize = 40f;
+    [SerializeField] private float critterBasalDrain = 0.03f;
+    [SerializeField] private float critterMoveCost = 0.01f;
+    [SerializeField] private float critterDigestEfficiency = 0.8f;
+    [SerializeField] private float critterMeatEfficiency = 0.7f;
+    [SerializeField] private float critterAttackBase = 0.5f;
+    [SerializeField] private float critterAttackSlope = 0.25f;
+    [SerializeField] private float critterAttackCost = 0.2f;
+    [SerializeField] private float critterStrikeBase = 0.5f;
+    [SerializeField] private float critterStrikeSlope = 0.25f;
+    [SerializeField, FrameField] private float critterStrikePower = 1f;
+    [SerializeField] private float critterBirthCost = 1f;
+    [SerializeField] private float critterChildShare = 0.5f;
+    [SerializeField] private float critterMutationChance = 0.1f;
+    [SerializeField] private float critterMutationSigma = 0.1f;
+    [SerializeField] private float critterCorpseMinEnergy = 2f;
+    [SerializeField] private bool  critterViewEnabled = true;
+    [SerializeField] private float critterViewRadius = 80f;
+    [SerializeField] private int   critterViewMaxInstances = 20000;
+    [SerializeField] private float critterViewBaseSize = 0.5f;
+    [SerializeField] private Material critterViewMaterial;
+
+    [SerializeField] private CritterSpeciesRule[] critterSpecies =
+    {
+        new CritterSpeciesRule
+        {
+            name = "Grazer", weight = 1f, founderEnergy = 20f,
+            color = new Color(0.85f, 0.8f, 0.45f, 1f), scale = 1f,
+            dietPlant = 1f, dietFruit = 0f, dietMeat = 0f,
+            size = 1f, maxAge = 600f, litterEnergy = 60f, mutationScale = 0.5f,
+            controller = DefaultController(0),
+        },
+        new CritterSpeciesRule
+        {
+            name = "Fruiter", weight = 0.5f, founderEnergy = 20f,
+            color = new Color(0.9f, 0.45f, 0.5f, 1f), scale = 0.8f,
+            dietPlant = 0.1f, dietFruit = 1f, dietMeat = 0f,
+            size = 0.7f, maxAge = 500f, litterEnergy = 40f, mutationScale = 0.5f,
+            controller = DefaultController(1),
+        },
+        new CritterSpeciesRule
+        {
+            name = "Hunter", weight = 0.15f, founderEnergy = 30f,
+            color = new Color(0.55f, 0.35f, 0.75f, 1f), scale = 1.3f,
+            dietPlant = 0f, dietFruit = 0f, dietMeat = 1f,
+            size = 1.6f, maxAge = 800f, litterEnergy = 90f, mutationScale = 0.5f,
+            controller = DefaultController(2),
+        },
+    };
+
+    private static float[] DefaultController(int kind)
+    {
+        var w = new float[CritterGenome.ControllerCount];
+        CritterGenome.WireBias(w, CritterOutput.Eat, 1f);
+        CritterGenome.WireBias(w, CritterOutput.Reproduce, 1f);
+        CritterGenome.WireBias(w, CritterOutput.Speed, 0.3f);
+        CritterGenome.Wire(w, CritterOutput.Speed, CritterSense.BiggerNear, 1.5f);
+        CritterGenome.Wire(w, CritterOutput.Turn, CritterSense.BiggerLat, -2f);
+        if (kind == 0)
+        {
+            CritterGenome.Wire(w, CritterOutput.Turn, CritterSense.PlantGradLat, 3f);
+            CritterGenome.Wire(w, CritterOutput.Speed, CritterSense.PlantDensity, -0.5f);
+        }
+        else if (kind == 1)
+        {
+            CritterGenome.Wire(w, CritterOutput.Speed, CritterSense.FruitDensity, -0.5f);
+        }
+        else
+        {
+            CritterGenome.WireBias(w, CritterOutput.Attack, -0.5f);
+            CritterGenome.Wire(w, CritterOutput.Attack, CritterSense.SmallerNear, 3f);
+            CritterGenome.Wire(w, CritterOutput.Turn, CritterSense.SmallerLat, 2f);
+            CritterGenome.Wire(w, CritterOutput.Speed, CritterSense.SmallerNear, 0.5f);
+        }
+        return w;
+    }
+
+    public CritterSpeciesRule[] CritterSpecies => critterSpecies;
+    public bool  CritterViewEnabled => critterViewEnabled;
+    public float CritterViewRadius => critterViewRadius;
+    public int   CritterViewMaxInstances => critterViewMaxInstances;
+    public float CritterViewBaseSize => critterViewBaseSize;
+    public Material CritterViewMaterial => critterViewMaterial;
+    public int   CritterMaxObservers => critterMaxObservers;
+
+    public CritterParams BuildCritterParams()
+    {
+        return new CritterParams
+        {
+            Enabled           = crittersEnabled,
+            Capacity          = math.max(critterCapacity, 16),
+            MaxPopulation     = math.max(critterMaxPopulation, 16),
+            TickInterval      = math.max(critterTickInterval, 0.02f),
+            MaxStep           = math.max(critterMaxStep, critterTickInterval),
+            FoundersPerChunk  = math.max(critterFoundersPerChunk, 0),
+            ReseedRate        = math.max(critterReseedRate, 0f),
+            ReseedRareBias    = math.max(critterReseedRareBias, 0f),
+            ReseedMaxPerChunk = math.max(critterReseedMaxPerChunk, 0),
+            FounderNoise      = math.saturate(critterFounderNoise),
+            SenseRadius       = math.max(critterSenseRadius, 1f),
+            Reach             = math.max(critterReach, 0.1f),
+            DensityNorm       = math.max(critterDensityNorm, 1e-3f),
+            MaxSpeed          = math.max(critterMaxSpeed, 0f),
+            TurnRate          = math.max(critterTurnRate, 0f),
+            Wander            = math.max(critterWander, 0f),
+            EnergyPerSize     = math.max(critterEnergyPerSize, 1e-3f),
+            BasalDrain        = math.max(critterBasalDrain, 0f),
+            MoveCost          = math.max(critterMoveCost, 0f),
+            DigestEfficiency  = math.saturate(critterDigestEfficiency),
+            MeatEfficiency    = math.saturate(critterMeatEfficiency),
+            AttackBase        = critterAttackBase,
+            AttackSlope       = math.max(critterAttackSlope, 0f),
+            AttackCost        = math.max(critterAttackCost, 0f),
+            StrikeBase        = critterStrikeBase,
+            StrikeSlope       = math.max(critterStrikeSlope, 0f),
+            BirthCost         = math.max(critterBirthCost, 0f),
+            ChildShare        = math.saturate(critterChildShare),
+            MutationChance    = math.saturate(critterMutationChance),
+            MutationSigma     = math.max(critterMutationSigma, 0f),
+            CorpseMinEnergy   = math.max(critterCorpseMinEnergy, 0f),
+        };
+    }
+
+    private void ValidateCritters()
+    {
+        critterCapacity = math.clamp(critterCapacity, 16, 4000000);
+        critterMaxPopulation = math.clamp(critterMaxPopulation, 16, 4000000);
+        critterTickInterval = math.max(critterTickInterval, 0.02f);
+        critterMaxStep = math.max(critterMaxStep, critterTickInterval);
+        critterMaxObservers = math.clamp(critterMaxObservers, 0, 65536);
+        critterViewRadius = math.max(critterViewRadius, 0f);
+        critterViewMaxInstances = math.clamp(critterViewMaxInstances, 0, 200000);
+        critterViewBaseSize = math.max(critterViewBaseSize, 0.01f);
+        critterStrikePower = math.max(critterStrikePower, 0f);
+        if (critterSpecies == null || critterSpecies.Length == 0) critterSpecies = new CritterSpeciesRule[1];
+        if (critterSpecies.Length > CritterGenome.MaxSpecies) Array.Resize(ref critterSpecies, CritterGenome.MaxSpecies);
+        for (int i = 0; i < critterSpecies.Length; i++)
+        {
+            ref var s = ref critterSpecies[i];
+            s.weight = math.max(s.weight, 0f);
+            s.founderEnergy = math.max(s.founderEnergy, 0f);
+            s.scale = math.max(s.scale, 0.01f);
+            if (s.controller == null) s.controller = new float[CritterGenome.ControllerCount];
+            else if (s.controller.Length != CritterGenome.ControllerCount) Array.Resize(ref s.controller, CritterGenome.ControllerCount);
+        }
+    }
+}

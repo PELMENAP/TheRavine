@@ -36,27 +36,20 @@ public struct BoidBucketJob : IJob
 
     public void Execute()
     {
-        int buckets = Mask + 1;
-        for (int b = 0; b <= buckets; b++) CellEnd[b] = 0;
+        var points = new BoidGridPoints { Agents = Agents };
+        PointGrid.Build(ref points, CellEnd, Items, BucketOf, Count, Mask, InvCell);
+    }
+}
 
-        for (int i = 0; i < Count; i++)
-        {
-            var a = Agents[i];
-            if (a.Active == 0) { BucketOf[i] = -1; continue; }
-            int2 c = (int2)math.floor(a.Position * InvCell);
-            int  b = BoidHash.Bucket(c, Mask);
-            BucketOf[i] = b;
-            CellEnd[b + 1]++;
-        }
+public struct BoidGridPoints : IGridPoints
+{
+    [ReadOnly] public NativeArray<BoidAgent> Agents;
 
-        for (int b = 0; b < buckets; b++) CellEnd[b + 1] += CellEnd[b];
-
-        for (int i = 0; i < Count; i++)
-        {
-            int b = BucketOf[i];
-            if (b < 0) continue;
-            Items[CellEnd[b]++] = i;
-        }
+    public bool TryGet(int index, out float2 position)
+    {
+        var a = Agents[index];
+        position = a.Position;
+        return a.Active != 0;
     }
 }
 

@@ -1,0 +1,37 @@
+namespace TheRavine.EntitySystem.Critters
+{
+    public struct CritterParams
+    {
+        public bool  Enabled;
+        public int   Capacity;
+        public int   MaxPopulation;
+        public float TickInterval;
+        public float MaxStep;
+        public int   FoundersPerChunk;
+        public float ReseedRate;
+        public float ReseedRareBias;
+        public int   ReseedMaxPerChunk;
+        public float FounderNoise;
+        public float SenseRadius;
+        public float Reach;
+        public float DensityNorm;
+        public float MaxSpeed;
+        public float TurnRate;
+        public float Wander;
+        public float EnergyPerSize;
+        public float BasalDrain;
+        public float MoveCost;
+        public float DigestEfficiency;
+        public float MeatEfficiency;
+        public float AttackBase;
+        public float AttackSlope;
+        public float AttackCost;
+        public float StrikeBase;
+        public float StrikeSlope;
+        public float BirthCost;
+        public float ChildShare;
+        public float MutationChance;
+        public float MutationSigma;
+        public float CorpseMinEnergy;
+    }
+}

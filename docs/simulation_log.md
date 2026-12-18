@@ -589,3 +589,27 @@ Comparison recipe: in an experiment rules asset (`SimulationRules.Experiment.ass
 - `born` and `mean_lifespan_s` (colony rows).
 
 `avg_fitness` exists only in the world row and does not split by arm: for it, run two separate logs with `armSkillBlindFraction` 0 and 1 and compare the world `avg_fitness` of the two runs.
+
+## Columns added in revision 19 (critters)
+
+Behind `crittersEnabled`; with the flag off every critter column is empty and the new flow and stock columns are 0. The five critter flows sit before `flow_inflow` (they are part of it and of `flow_outflow`), `stock_critters` before `stock_total`. The columns below sit after `instinct_share_calm` and before `perf_*`. They are world-row columns; colony rows leave them empty.
+
+| Column | Scope | Unit | Kind | Meaning and computation |
+|---|---|---|---|---|
+| `flow_critter_seed` | world | energy | window | Founder energy placed by `CritterReseeder` (inflow) |
+| `flow_critter_eat` | world | energy | window | Nutrition taken from food and not digested, plus overflow beyond the body capacity (outflow) |
+| `flow_critter_drain` | world | energy | window | Basal, movement and attack cost of critters (outflow) |
+| `flow_critter_birth` | world | energy | window | Birth cost; the child's share is not a flow (outflow) |
+| `flow_critter_death` | world | energy | window | Energy of a dead critter that corpse and soil could not hold (outflow) |
+| `stock_critters` | world | energy | snapshot | Energy held by living critters; part of `stock_total` |
+| `critters` | world | count | snapshot | Living critters |
+| `critter_born` | world | count | window | Births of critters (not founders) |
+| `critter_died_hunger` | world | count | window | Deaths at zero energy |
+| `critter_died_age` | world | count | window | Deaths at max age |
+| `critter_killed_by_critter` | world | count | window | Critters killed by another critter |
+| `critter_killed_by_creature` | world | count | window | Critters killed by an agent or the player through `TryStrike` |
+| `critter_mean_energy` | world | energy | snapshot | Mean energy per living critter; empty when none |
+| `critter_diet_plant`, `critter_diet_cell`, `critter_diet_meat` | world | 0…1 | snapshot | Genome means of the normalized diet genes (plant, cell fruit, meat); sum 1; empty when none |
+| `critter_species_alive` | world | count | snapshot | Species with at least one living critter |
+
+Diet drift: run `tools/headless_run.sh --rules <SimulationRules.CritterGrazers asset>` (made by `Tools/Ravine/Rules/Create Critter Variants`; one plant-eating species) and read `critter_diet_plant`, `critter_diet_cell`, `critter_diet_meat` over time: with selection and mutation the means move away from the founder template. `SimulationRules.Critters` keeps all three default species.

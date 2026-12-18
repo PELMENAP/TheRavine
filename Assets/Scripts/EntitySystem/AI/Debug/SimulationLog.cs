@@ -8,6 +8,7 @@ using Unity.Mathematics;
 using TheRavine.Base;
 using TheRavine.Generator;
 using TheRavine.EntitySystem.Biosphere;
+using TheRavine.EntitySystem.Critters;
 public sealed class SimulationLog : IDisposable
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -91,6 +92,11 @@ public sealed class SimulationLog : IDisposable
         ("flow_soil_return",       f => f.SoilReturn),
         ("flow_warmth_emit",       f => f.WarmthEmit),
         ("flow_metabolism_credit", f => f.MetabolismCredit),
+        ("flow_critter_seed",      f => f.CritterSeed),
+        ("flow_critter_eat",       f => f.CritterEat),
+        ("flow_critter_drain",     f => f.CritterDrain),
+        ("flow_critter_birth",     f => f.CritterBirth),
+        ("flow_critter_death",     f => f.CritterDeath),
         ("flow_inflow",            f => f.Inflow),
         ("flow_codex",             f => f.Codex),
         ("flow_outflow",           f => f.Outflow),
@@ -98,7 +104,7 @@ public sealed class SimulationLog : IDisposable
 
     private static readonly string[] StockColumns =
     {
-        "stock_entities", "stock_nest", "stock_food", "stock_corpses", "stock_soil", "stock_warmth", "stock_total",
+        "stock_entities", "stock_nest", "stock_food", "stock_corpses", "stock_soil", "stock_warmth", "stock_critters", "stock_total",
     };
 
     private static readonly int WorldOnlyColumns = ResidualColumns + FlowColumns.Length + StockColumns.Length;
@@ -110,6 +116,8 @@ public sealed class SimulationLog : IDisposable
     private CorrelationAccumulator _worldSkillCorr;
     private static readonly string SensePlaceholder = new string(',', 5);
     private static readonly string VirusPlaceholder = new string(',', 11);
+    private const int CritterColumns = 11;
+    private static readonly string CritterPlaceholder = new string(',', CritterColumns);
     private static readonly string BiospherePlaceholder = new string(',', 7 + ChemistryTable.MaxElements);
     private static readonly string SaturationPlaceholder = new string(',', (int)ColonyArm.Count);
     private static readonly string ConflictPlaceholder = new string(',', GradientConflict.Pairs + GradientConflict.Groups);
@@ -271,7 +279,8 @@ public sealed class SimulationLog : IDisposable
 
     public void Sample(double now, ColonyRegistry colonies, int alive, EnergyLedger ledger, EvolutionService evolution, SpeechBus speech,
         BehaviourDescriptorLog descriptors = null, System.Collections.Generic.List<EntityModel> entities = null, int populationLimit = 0,
-        BehaviourMotifLog motifs = null, ColonyCanvas canvas = null, BiosphereSystem biosphere = null, ChunkFoodIndex foodIndex = null)
+        BehaviourMotifLog motifs = null, ColonyCanvas canvas = null, BiosphereSystem biosphere = null, ChunkFoodIndex foodIndex = null,
+        CritterSystem critters = null)
     {
         if (_writer == null || colonies == null) return;
 
@@ -438,6 +447,7 @@ public sealed class SimulationLog : IDisposable
             WriteReproduction(_world, 0);
             WritePlasticity(null, colonies, n, _worldRecycled);
             WriteStressShare(_world, 0);
+            WriteCritters(critters);
             WritePerf(true);
             _writer.WriteLine();
             ledger?.ResetWindow();
@@ -480,6 +490,7 @@ public sealed class SimulationLog : IDisposable
                 WriteReproduction(_delta, c * Stride);
                 WritePlasticity(colony, colonies, n, _recycledDelta[c]);
                 WriteStressShare(_delta, c * Stride);
+                _writer.Write(CritterPlaceholder);
                 WritePerf(false);
                 _writer.WriteLine();
             }
@@ -570,6 +581,8 @@ public sealed class SimulationLog : IDisposable
         WriteFloat(ledger != null ? ledger.StockSoil : 0f);
         WriteComma();
         WriteFloat(ledger != null ? ledger.StockWarmth : 0f);
+        WriteComma();
+        WriteFloat(ledger != null ? ledger.StockCritters : 0f);
         WriteComma();
         WriteFloat(ledger != null ? ledger.Stock : 0f);
     }
@@ -931,6 +944,8 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",birth_sexual,birth_clonal,rest_fail_blocked");
         sb.Append(",dormant_share,neurons_recycled");
         sb.Append(",instinct_share_stressed,instinct_share_calm");
+        sb.Append(",critters,critter_born,critter_died_hunger,critter_died_age,critter_killed_by_critter,critter_killed_by_creature");
+        sb.Append(",critter_mean_energy,critter_diet_plant,critter_diet_cell,critter_diet_meat,critter_species_alive");
         if (perf)
             for (int i = 0; i < PerfRecorders.Columns.Length; i++) sb.Append(',').Append(PerfRecorders.Columns[i]);
         return sb.ToString();
@@ -1455,6 +1470,48 @@ public sealed class SimulationLog : IDisposable
 
         _prevFruitEaten = fruitEaten;
         biosphere.ResetCounters();
+    }
+
+    private CritterSystem _lastCritters;
+    private long _prevCritterBorn, _prevCritterHunger, _prevCritterAge, _prevCritterByCritter, _prevCritterByCreature;
+
+    private void WriteCritters(CritterSystem critters)
+    {
+        if (critters == null || !SimulationRules.Frame.Critters.Enabled)
+        {
+            _lastCritters = null;
+            _writer.Write(CritterPlaceholder);
+            return;
+        }
+
+        if (!ReferenceEquals(_lastCritters, critters))
+        {
+            _lastCritters = critters;
+            _prevCritterBorn = _prevCritterHunger = _prevCritterAge = _prevCritterByCritter = _prevCritterByCreature = 0;
+        }
+
+        int n = critters.Count;
+        WriteNext(n);
+        WriteNext((int)(critters.Born - _prevCritterBorn));
+        WriteNext((int)(critters.DiedHunger - _prevCritterHunger));
+        WriteNext((int)(critters.DiedAge - _prevCritterAge));
+        WriteNext((int)(critters.KilledByCritter - _prevCritterByCritter));
+        WriteNext((int)(critters.KilledByCreature - _prevCritterByCreature));
+        WriteComma();
+        if (n > 0) WriteFloat(critters.MeanEnergy);
+        WriteComma();
+        if (n > 0) WriteFloat(critters.DietPlantMean);
+        WriteComma();
+        if (n > 0) WriteFloat(critters.DietFruitMean);
+        WriteComma();
+        if (n > 0) WriteFloat(critters.DietMeatMean);
+        WriteNext(critters.SpeciesAlive);
+
+        _prevCritterBorn = critters.Born;
+        _prevCritterHunger = critters.DiedHunger;
+        _prevCritterAge = critters.DiedAge;
+        _prevCritterByCritter = critters.KilledByCritter;
+        _prevCritterByCreature = critters.KilledByCreature;
     }
 
     private void WriteRecovery(ColonyState colony, int[] d, int o, double foodEaten)

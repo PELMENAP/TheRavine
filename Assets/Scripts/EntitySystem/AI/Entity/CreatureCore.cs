@@ -104,6 +104,17 @@ public static class CreatureCore
     public static float StressLearningScale(float effect, in SimulationRules.RulesFrame r)
         => math.max(r.StressLrFloor, 1f - r.StressLrMul * effect);
 
+    public static float CritterStrikePower(in EntityTuning tuning, in SimulationRules.RulesFrame r)
+        => tuning.AttackDamage * r.CritterStrikePower;
+
+    public static bool StrikeCritter(ChunkFoodIndex index, float2 from, in EntityTuning tuning,
+        in SimulationRules.RulesFrame r, out float energy)
+    {
+        energy = 0f;
+        var critters = index?.Critters;
+        return critters != null && critters.TryStrike(from, tuning.AttackRange, CritterStrikePower(in tuning, in r), out energy);
+    }
+
     public static float StressHabitMul(float effect, float mul)
         => 1f + mul * effect;
 

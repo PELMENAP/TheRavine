@@ -613,11 +613,19 @@ public partial class EntityModel : IEntity, IFoodReceiver
     private long  _foodCell;
     private float _foodDistance = -1f;
     private bool  _foodValid;
+    private bool  _foodIsCritter;
 
     public bool  CachedFoodValid    => _foodValid;
+    public bool  CachedFoodIsCritter => _foodIsCritter;
     public long  CachedFoodCell     => _foodCell;
     public float CachedFoodDistance => _foodDistance;
-    public void  InvalidateCachedFood() => _foodValid = false;
+    public void  InvalidateCachedFood() { _foodValid = false; _foodIsCritter = false; }
+
+    public bool StrikeCritter(out float energy)
+    {
+        var tuning = Tuning;
+        return CreatureCore.StrikeCritter(_foodIndex, Position2D, in tuning, in SimulationRules.Frame, out energy);
+    }
 
     private EntityModel _nearest;
     private float       _nearestDistance = -1f;

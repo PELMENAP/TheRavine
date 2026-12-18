@@ -148,6 +148,12 @@ namespace TheRavine.EntityControl
             MarkFoodAt(ChunkFoodIndex.CellCenter(cell), dt, in r);
         }
 
+        public bool StrikeCritter(ChunkFoodIndex foodIndex, float2 p, in SimulationRules.RulesFrame r, out float energy)
+        {
+            var tuning = Express();
+            return CreatureCore.StrikeCritter(foodIndex, p, in tuning, in r, out energy);
+        }
+
         public void MarkFoodAt(float2 foodPos, float dt, in SimulationRules.RulesFrame r)
         {
             if (Colony != null && !Colony.IsWild) ColonyMarks.Food(Colony.Nest, foodPos, dt, in r);

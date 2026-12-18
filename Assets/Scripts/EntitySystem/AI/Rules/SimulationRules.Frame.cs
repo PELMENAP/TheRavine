@@ -58,10 +58,12 @@ public sealed partial class SimulationRules
         public readonly float[] UtilityWeights;
         public readonly int[] PlanCasteDomain;
         public readonly TheRavine.EntitySystem.Biosphere.BiosphereParams Biosphere;
+        public readonly TheRavine.EntitySystem.Critters.CritterParams Critters;
 
         public FrameDerived(SimulationRules r)
         {
             Biosphere = r.BuildBiosphereParams();
+            Critters = r.BuildCritterParams();
             GradientConflictInterval = math.max(r.gradientConflictInterval, 1);
             NoveltyFastRate = math.saturate(r.noveltyFastRate);
             NoveltySlowRate = math.saturate(r.noveltySlowRate);
