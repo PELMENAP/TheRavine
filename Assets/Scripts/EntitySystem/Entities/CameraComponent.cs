@@ -112,4 +112,41 @@ public sealed class CameraComponent : IComponent
     }
 
     public Camera GetCamera() => camera;
+
+    private static Camera[] cameras = System.Array.Empty<Camera>();
+
+    public static bool TryGetViewPoint(out Vector3 point, bool raycast = false)
+    {
+        if (ViewOrientation.HasPivot)
+        {
+            point = ViewOrientation.Pivot;
+            return true;
+        }
+
+        Camera view = Camera.main;
+        if (view == null)
+        {
+            int count = Camera.allCamerasCount;
+            if (cameras.Length < count) cameras = new Camera[count];
+            count = Camera.GetAllCameras(cameras);
+            for (int i = 0; i < count; i++)
+            {
+                Camera candidate = cameras[i];
+                if (candidate == null || !candidate.isActiveAndEnabled || candidate.cameraType != CameraType.Game ||
+                    candidate.targetTexture != null || (candidate.cullingMask & 1) == 0) continue;
+                if (view == null || candidate.depth > view.depth) view = candidate;
+            }
+            System.Array.Clear(cameras, 0, count);
+        }
+
+        point = default;
+        if (view == null) return false;
+        point = view.transform.position;
+        if (raycast)
+        {
+            Ray ray = view.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            if (Physics.Raycast(ray, out RaycastHit hit, 2000f)) point = hit.point;
+        }
+        return true;
+    }
 }

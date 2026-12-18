@@ -4,6 +4,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.EntitySystem.Biosphere;
 using TheRavine.Extensions;
+using TheRavine.ViewControl;
 
 public class CellViewTests
 {
@@ -25,6 +26,27 @@ public class CellViewTests
         _chunk = new ChunkBiosphere(Position2Int.Pack(1, 2), in _p, in _view);
         _look = CellLook.Build(_rules);
         _chunks = new[] { _chunk };
+    }
+
+    [Test]
+    public void LifeViewsAndSeedingUseTheLocalPivotWithoutACameraTag()
+    {
+        bool hadPivot = ViewOrientation.HasPivot;
+        Vector3 previous = ViewOrientation.Pivot;
+        try
+        {
+            var focus = new Vector3(135f, 12f, -70f);
+            ViewOrientation.SetPivot(focus);
+            Assert.IsTrue(CameraComponent.TryGetViewPoint(out var center));
+            Assert.IsTrue(CameraComponent.TryGetViewPoint(out var seed, raycast: true));
+            Assert.AreEqual(focus, center);
+            Assert.AreEqual(focus, seed);
+        }
+        finally
+        {
+            if (hadPivot) ViewOrientation.SetPivot(previous);
+            else ViewOrientation.ClearPivot();
+        }
     }
 
     [TearDown]

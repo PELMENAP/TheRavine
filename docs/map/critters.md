@@ -10,6 +10,8 @@ it adapts only by selection and mutation. Nothing here is saved.
 Each loaded terrain chunk enters the simulation independently of food searches.
 By default, placement tries 12 founders on dry land per chunk. Reseeding accrues 0.2 founders per simulation second per chunk below the population threshold.
 
+The view uses the local camera pivot, then the main camera or an active game camera rendering the Default layer.
+
 ## Entry points
 
 | Type | File | Role |

@@ -23,17 +23,9 @@ namespace TheRavine.EntitySystem.Biosphere
 
         private bool TryFocus(out Vector3 point)
         {
-            point = default;
-            Camera camera = Camera.main;
-            if (camera == null)
-            {
-                Debug.LogWarning("[Biosphere] no main camera to take the view point from");
-                return false;
-            }
-
-            Ray ray = camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            point = Physics.Raycast(ray, out RaycastHit hit, 2000f) ? hit.point : camera.transform.position;
-            return true;
+            if (CameraComponent.TryGetViewPoint(out point, raycast: true)) return true;
+            Debug.LogWarning("[Biosphere] no player view or active world camera for seeding");
+            return false;
         }
 
         [ContextMenu("Seed selected species at view")]

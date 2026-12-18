@@ -9,6 +9,8 @@ allocated and no job is scheduled. Nothing here is saved.
 Each loaded terrain chunk enters the simulation independently of food searches.
 By default, placement tries 16 founders on dry land per chunk. Reseeding accrues 0.2 founders per simulation second per chunk below the population threshold.
 
+The view uses the local camera pivot, then the main camera or an active game camera rendering the Default layer.
+
 ## Entry points
 
 | Type | File | Role |
@@ -48,7 +50,7 @@ By default, placement tries 16 founders on dry land per chunk. Reseeding accrues
 ## Appearance
 
 Species give colour and `CellShape`, the cell type gives scale and tint, energy shrinks the cell. All of it is data in
-`SimulationRules` and only draws: no simulation code reads it. Cells farther than `biosphereViewRadius` from `Camera.main`
+`SimulationRules` and only draws: no simulation code reads it. Cells farther than `biosphereViewRadius` from the view point
 are not drawn; the view needs no scene object and is absent in batch mode and in tests.
 
 ## Invariants
