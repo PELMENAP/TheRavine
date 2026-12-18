@@ -16,6 +16,7 @@ public sealed partial class SimulationRules
         public float  dietPlant;
         public float  dietFruit;
         public float  dietMeat;
+        public float  dietCarrion;
         public float  size;
         public float  maxAge;
         public float  litterEnergy;
@@ -39,6 +40,8 @@ public sealed partial class SimulationRules
     [SerializeField] private float critterMaxSpeed = 3f;
     [SerializeField] private float critterTurnRate = 3f;
     [SerializeField] private float critterWander = 1f;
+    [Tooltip("Most critters one terrain cell holds; a step into a full cell is refused and the critter turns.")]
+    [SerializeField, Range(1, 8)] private int critterCellCapacity = 2;
     [SerializeField] private int   critterMaxObservers = 512;
     [SerializeField] private float critterEnergyPerSize = 40f;
     [SerializeField] private float critterBasalDrain = 0.03f;
@@ -160,6 +163,7 @@ public sealed partial class SimulationRules
             MutationChance    = math.saturate(critterMutationChance),
             MutationSigma     = math.max(critterMutationSigma, 0f),
             CorpseMinEnergy   = math.max(critterCorpseMinEnergy, 0f),
+            CellCapacity      = math.clamp(critterCellCapacity, 1, 8),
         };
     }
 
@@ -168,6 +172,7 @@ public sealed partial class SimulationRules
         critterCapacity = math.clamp(critterCapacity, 16, 4000000);
         critterMaxPopulation = math.clamp(critterMaxPopulation, 16, 4000000);
         critterTickInterval = math.max(critterTickInterval, 0.02f);
+        critterCellCapacity = math.clamp(critterCellCapacity, 1, 8);
         critterMaxStep = math.max(critterMaxStep, critterTickInterval);
         critterMaxObservers = math.clamp(critterMaxObservers, 0, 65536);
         critterViewRadius = math.max(critterViewRadius, 0f);

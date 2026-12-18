@@ -59,24 +59,43 @@ public class CritterControllerTests
     {
         Assert.LessOrEqual(CritterSense.Count, CritterGenome.MaxSense);
         Assert.LessOrEqual(CritterOutput.Count, CritterGenome.MaxOutput);
-        Assert.AreEqual(CritterGenome.Count, CritterGenome.IdxMutationScale + 1);
+        Assert.AreEqual(CritterGenome.Count, CritterGenome.IdxDietCarrion + 1);
+        Assert.AreEqual(CritterGenome.IdxMutationScale + 1, CritterGenome.IdxDietCarrion, "a new gene is appended, never inserted");
     }
 
     [Test]
-    public void GridMatchesTheBoidGridOnTheSamePoints()
+    public void GridPutsEveryCritterIntoItsFoodBlock()
     {
-        var pos = new NativeArray<float2>(64, Allocator.Temp);
-        for (int i = 0; i < 64; i++) pos[i] = new float2(i * 3.7f % 50f, i * 5.3f % 50f);
-        var cellEnd = new NativeArray<int>(129, Allocator.Temp);
-        var items = new NativeArray<int>(64, Allocator.Temp);
-        var bucketOf = new NativeArray<int>(64, Allocator.Temp);
-        new CritterGridJob { Pos = pos, CellEnd = cellEnd, Items = items, BucketOf = bucketOf, Count = 64, Mask = 127, InvCell = 0.1f }.Run();
+        var env = new CritterTestEnvironment { Keys = CritterTestEnvironment.ChunkBlock(2) };
+        using var world = new CritterWorld();
+        world.Sync(env, true);
+        using var store = new CritterStore(64);
+        for (int i = 0; i < 64; i++) store.AddCell(new int2(i * 7 % 128, i * 11 % 128), 0, 0, 1f);
+        store.EnsureBuckets(world.BucketCount);
+        new CritterGridJob
+        {
+            Cell = store.Cell, World = world.View, CellEnd = store.CellEnd, Items = store.Items, BucketOf = store.BucketOf,
+            Count = 64, Buckets = world.BucketCount,
+        }.Run();
 
-        Assert.AreEqual(64, cellEnd[127]);
+        int total = 0;
         var seen = new bool[64];
-        for (int k = 0; k < 64; k++) seen[items[k]] = true;
+        for (int b = 0; b < world.BucketCount; b++)
+        {
+            int start = b == 0 ? 0 : store.CellEnd[b - 1];
+            for (int k = start; k < store.CellEnd[b]; k++)
+            {
+                int j = store.Items[k];
+                int2 cell = store.Cell[j];
+                Assert.IsTrue(world.View.TryLocateCell(cell, out int slot, out _, out int block));
+                Assert.AreEqual(slot * CritterWorldView.Blocks + block, b);
+                Assert.AreEqual(b, store.BucketOf[j]);
+                seen[j] = true;
+                total++;
+            }
+        }
+        Assert.AreEqual(64, total);
         foreach (bool s in seen) Assert.IsTrue(s);
-        pos.Dispose(); cellEnd.Dispose(); items.Dispose(); bucketOf.Dispose();
     }
 
     [Test]

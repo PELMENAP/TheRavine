@@ -5,40 +5,49 @@ using Unity.Mathematics;
 
 namespace TheRavine.EntitySystem.Critters
 {
-    public struct CritterGridPoints : IGridPoints
-    {
-        [ReadOnly] public NativeArray<float2> Pos;
-
-        public bool TryGet(int index, out float2 position)
-        {
-            position = Pos[index];
-            return true;
-        }
-    }
-
+    // Counting sort of the critters into the 8x8 food blocks of the loaded chunks: bucket = slot * 64 + block, no hash.
+    // After the job CellEnd[b] is the end of bucket b; bucket b spans [b == 0 ? 0 : CellEnd[b - 1], CellEnd[b]).
     [BurstCompile(FloatPrecision.Low, FloatMode.Fast)]
     public struct CritterGridJob : IJob
     {
-        [ReadOnly] public NativeArray<float2> Pos;
+        [ReadOnly] public NativeArray<int2> Cell;
+        [ReadOnly] public CritterWorldView  World;
         public NativeArray<int> CellEnd;
         public NativeArray<int> Items;
         public NativeArray<int> BucketOf;
-        public int   Count;
-        public int   Mask;
-        public float InvCell;
+        public int Count;
+        public int Buckets;
 
         public void Execute()
         {
-            var points = new CritterGridPoints { Pos = Pos };
-            PointGrid.Build(ref points, CellEnd, Items, BucketOf, Count, Mask, InvCell);
+            for (int b = 0; b < Buckets; b++) CellEnd[b] = 0;
+            for (int i = 0; i < Count; i++)
+            {
+                int bucket = World.TryLocateCell(Cell[i], out int slot, out _, out int block) ? slot * CritterWorldView.Blocks + block : -1;
+                BucketOf[i] = bucket;
+                if (bucket >= 0) CellEnd[bucket]++;
+            }
+            int run = 0;
+            for (int b = 0; b < Buckets; b++)
+            {
+                int c = CellEnd[b];
+                CellEnd[b] = run;
+                run += c;
+            }
+            for (int i = 0; i < Count; i++)
+            {
+                int bucket = BucketOf[i];
+                if (bucket >= 0) Items[CellEnd[bucket]++] = i;
+            }
         }
     }
 
     [BurstCompile(FloatPrecision.Low, FloatMode.Fast)]
     public struct CritterSenseJob : IJobParallelFor
     {
+        [ReadOnly] public NativeArray<int2>   Cell;
         [ReadOnly] public NativeArray<float2> Pos;
-        [ReadOnly] public NativeArray<float>  Heading;
+        [ReadOnly] public NativeArray<byte>   Heading;
         [ReadOnly] public NativeArray<float>  Energy;
         [ReadOnly] public NativeArray<float>  Age;
         [ReadOnly] public NativeArray<byte>   Species;
@@ -52,14 +61,11 @@ namespace TheRavine.EntitySystem.Critters
         public NativeArray<float> TargetDist;
         public CritterParams P;
         public int ObserverCount;
-        public int Mask;
-        public float InvCell;
 
         public void Execute(int i)
         {
             float2 pos = Pos[i];
-            float h = Heading[i];
-            float2 fwd = new float2(math.cos(h), math.sin(h));
+            float2 fwd = CritterHeading.Forward(Heading[i]);
             float2 left = new float2(-fwd.y, fwd.x);
             int s0 = i * CritterSense.Count;
             for (int k = 0; k < CritterSense.Count; k++) Sense[s0 + k] = 0f;
@@ -77,14 +83,14 @@ namespace TheRavine.EntitySystem.Critters
             float bestBigger = r * r, bestSmaller = r * r, bestSame = r * r;
             int   biggerAt = -1, smallerAt = -1, sameAt = -1;
 
-            int2 cell = (int2)math.floor(pos * InvCell);
-            FixedList64Bytes<int> seen = default;
-            for (int dy = -1; dy <= 1; dy++)
+            // The 3x3 food blocks around the critter cover at least one block (16 units) in every direction.
+            int2 cell = Cell[i];
+            int bx = cell.x >> 3, bz = cell.y >> 3;
+            for (int dz = -1; dz <= 1; dz++)
             for (int dx = -1; dx <= 1; dx++)
             {
-                int b = BoidHash.Bucket(cell + new int2(dx, dy), Mask);
-                if (seen.Contains(b)) continue;
-                seen.Add(b);
+                int b = World.BucketOfBlock(bx + dx, bz + dz);
+                if (b < 0) continue;
 
                 int start = b == 0 ? 0 : CellEnd[b - 1];
                 int end = CellEnd[b];
@@ -149,6 +155,7 @@ namespace TheRavine.EntitySystem.Critters
             => CritterController.Run(Genome, i * CritterGenome.Count, Sense, i * CritterSense.Count, Output, i * CritterOutput.Count);
     }
 
+    // Turns by whole directions and accumulates distance; a step is only wanted here, CritterStepJob resolves it.
     [BurstCompile(FloatPrecision.Low, FloatMode.Fast)]
     public struct CritterActJob : IJobParallelFor
     {
@@ -158,9 +165,13 @@ namespace TheRavine.EntitySystem.Critters
         [ReadOnly] public NativeArray<int>    Target;
         [ReadOnly] public NativeArray<float>  TargetDist;
         [ReadOnly] public NativeArray<float>  Energy;
-        [ReadOnly] public CritterWorldView    World;
-        public NativeArray<float2> Pos;
-        public NativeArray<float>  Heading;
+        [ReadOnly] public NativeArray<int2>   Cell;
+        [ReadOnly] public NativeArray<float>  Ground;
+        public NativeArray<byte>   Heading;
+        public NativeArray<float>  HeadAcc;
+        public NativeArray<float>  StepAcc;
+        public NativeArray<int2>   StepTo;
+        public NativeArray<byte>   WantStep;
         public NativeArray<float>  Speed;
         public NativeArray<byte>   Intent;
         public CritterParams P;
@@ -173,36 +184,94 @@ namespace TheRavine.EntitySystem.Critters
             int o0 = i * CritterOutput.Count;
             int s0 = i * CritterSense.Count;
 
-            float heading = Heading[i]
-                          + Output[o0 + CritterOutput.Turn] * P.TurnRate * Dt
-                          + (rng.NextFloat() - 0.5f) * 2f * P.Wander * Dt;
-            float speed = P.MaxSpeed * math.saturate(Output[o0 + CritterOutput.Speed]);
-
-            float2 pos = Pos[i];
-            if (speed > 0f)
-            {
-                float2 next = pos + new float2(math.cos(heading), math.sin(heading)) * speed * Dt;
-                if (World.IsLand(next)) pos = next;
-                else
-                {
-                    heading += rng.NextBool() ? math.PI * 0.5f : -math.PI * 0.5f;
-                    speed = 0f;
-                }
-            }
-
-            Pos[i] = pos;
+            float turn = Output[o0 + CritterOutput.Turn] * P.TurnRate * Dt
+                       + (rng.NextFloat() - 0.5f) * 2f * P.Wander * Dt;
+            float acc = HeadAcc[i] + turn / CritterHeading.Angle;
+            int whole = (int)acc;
+            HeadAcc[i] = acc - whole;
+            byte heading = (byte)((Heading[i] + whole) & 7);
             Heading[i] = heading;
+
+            float speed = P.MaxSpeed * math.saturate(Output[o0 + CritterOutput.Speed]);
+            float steps = math.min(StepAcc[i] + speed * Ground[i] * Dt * CritterWorldView.CellScale, 2f);
+            StepAcc[i] = steps;
+            WantStep[i] = (byte)(steps >= 1f ? 1 : 0);
+            StepTo[i] = Cell[i] + CritterHeading.StepOf(heading);
             Speed[i] = speed;
 
             var genes = new CritterGenes(Genome, i * CritterGenome.Count);
             byte intent = 0;
-            if (Output[o0 + CritterOutput.Eat] > 0f && (Sense[s0 + CritterSense.PlantDensity] > 0f || Sense[s0 + CritterSense.FruitDensity] > 0f))
+            if (Output[o0 + CritterOutput.Eat] > 0f
+                && (Sense[s0 + CritterSense.PlantDensity] > 0f || Sense[s0 + CritterSense.FruitDensity] > 0f || genes.DietCarrion > 0f))
                 intent |= CritterIntent.Eat;
             if (Output[o0 + CritterOutput.Attack] > 0f && Target[i] >= 0 && TargetDist[i] <= P.Reach)
                 intent |= CritterIntent.Attack;
             if (Output[o0 + CritterOutput.Reproduce] > 0f && Energy[i] >= genes.LitterEnergy)
                 intent |= CritterIntent.Reproduce;
             Intent[i] = intent;
+        }
+    }
+
+    // Resolves the wanted steps in index order against the cell capacity and the land mask. One job, because the
+    // occupancy counters are shared; a refused critter turns a quarter circle and keeps its accumulated distance.
+    [BurstCompile(FloatPrecision.Low, FloatMode.Fast)]
+    public struct CritterStepJob : IJob
+    {
+        [ReadOnly] public CritterWorldView World;
+        public NativeArray<byte>   Occupancy;
+        public NativeArray<int2>   Cell;
+        public NativeArray<int2>   Prev;
+        public NativeArray<float2> Pos;
+        public NativeArray<byte>   Heading;
+        public NativeArray<float>  StepAcc;
+        public NativeArray<float>  Speed;
+        [ReadOnly] public NativeArray<int2> StepTo;
+        public NativeArray<byte>   WantStep;
+        public NativeArray<byte>   Moved;
+        public int  Count;
+        public int  OccupiedCells;
+        public int  Capacity;
+        public uint Seed;
+
+        public void Execute()
+        {
+            var rng = Unity.Mathematics.Random.CreateFromIndex(Seed);
+            for (int c = 0; c < OccupiedCells; c++) Occupancy[c] = 0;
+
+            for (int i = 0; i < Count; i++)
+            {
+                Prev[i] = Cell[i];
+                Moved[i] = 0;
+                if (World.TryLocateCell(Cell[i], out int slot, out int idx, out _))
+                {
+                    int at = slot * CritterWorldView.LandCells + idx;
+                    if (Occupancy[at] < 255) Occupancy[at]++;
+                }
+            }
+
+            for (int i = 0; i < Count; i++)
+            {
+                if (WantStep[i] == 0) continue;
+
+                int2 to = StepTo[i];
+                bool ok = World.TryLocateCell(to, out int slot, out int idx, out _);
+                int at = slot * CritterWorldView.LandCells + idx;
+                ok = ok && World.Land[at] != 0 && Occupancy[at] < Capacity;
+                if (!ok)
+                {
+                    Heading[i] = (byte)((Heading[i] + (rng.NextBool() ? 2 : 6)) & 7);
+                    Speed[i] = 0f;
+                    continue;
+                }
+
+                if (World.TryLocateCell(Cell[i], out int fromSlot, out int fromIdx, out _))
+                    Occupancy[fromSlot * CritterWorldView.LandCells + fromIdx]--;
+                Occupancy[at]++;
+                Cell[i] = to;
+                Pos[i] = CritterStore.CenterOf(to);
+                StepAcc[i] -= 1f;
+                Moved[i] = 1;
+            }
         }
     }
 

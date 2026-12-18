@@ -575,6 +575,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
 
     private TerrainSensor _terrain;
     private ChunkFoodIndex _foodIndex;
+    private SeedGut _gut = SeedGut.Empty;
     private TerrainSample _lastTerrain = TerrainSample.Invalid;
 
     public ref readonly TerrainSample LastTerrain => ref _lastTerrain;
@@ -672,6 +673,12 @@ public partial class EntityModel : IEntity, IFoodReceiver
 
     public ChunkFoodIndex FoodIndex => _foodIndex;
 
+    // A fruit's origin block from the claim: the body keeps part of it as a seed in its gut, the rest is eaten (CreatureCore.TakeSeed).
+    public float TakeSeed(int origin, float nutrition)
+        => _ledger != null
+            ? CreatureCore.TakeSeed(ref _gut, _foodIndex, origin, nutrition, in SimulationRules.Frame, ref _ledger.Flows)
+            : 0f;
+
     private EnergyLedger _ledger;
     private WarmthField  _warmth;
     public EnergyLedger Ledger => _ledger;
@@ -743,6 +750,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         {
             _plan.Interrupt(InterruptCause.Other);
             InterruptCommand();
+            if (_gut.Held && _ledger != null) CreatureCore.DropSeed(ref _gut, Position2D, _foodIndex, false, ref _ledger.Flows);
         };
         Mortality.Died += () => death?.OnDeath();
 

@@ -97,6 +97,8 @@ public sealed class SimulationLog : IDisposable
         ("flow_critter_drain",     f => f.CritterDrain),
         ("flow_critter_birth",     f => f.CritterBirth),
         ("flow_critter_death",     f => f.CritterDeath),
+        ("flow_gut_hold",          f => f.GutHold),
+        ("flow_gut_release",       f => f.GutRelease),
         ("flow_inflow",            f => f.Inflow),
         ("flow_codex",             f => f.Codex),
         ("flow_outflow",           f => f.Outflow),

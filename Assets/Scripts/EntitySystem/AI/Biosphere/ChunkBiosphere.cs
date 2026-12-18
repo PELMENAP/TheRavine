@@ -27,6 +27,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public NativeArray<float> Height;
         public NativeArray<SeedRequest> Seeds;
         public NativeArray<FruitRequest> Fruit;
+        public NativeArray<CellGene> SeedGenes;
+        public NativeArray<CellGene> FruitGenes;
         public NativeArray<int>   Counters;
         public NativeArray<float> Sums;
         public int Stamp;
@@ -63,6 +65,8 @@ namespace TheRavine.EntitySystem.Biosphere
             Height     = new NativeArray<float>(CellTickJob.ChunkCells, Allocator.Persistent);
             Seeds      = new NativeArray<SeedRequest>(math.max(p.FoundersPerChunk, SeedCapacity), Allocator.Persistent);
             Fruit      = new NativeArray<FruitRequest>(math.max(p.FruitPerChunkTick, 1), Allocator.Persistent);
+            SeedGenes  = new NativeArray<CellGene>(Seeds.Length * CellProgram.GenomeSize, Allocator.Persistent);
+            FruitGenes = new NativeArray<CellGene>(Fruit.Length * CellProgram.GenomeSize, Allocator.Persistent);
             Counters   = new NativeArray<int>(CellTally.CounterLength, Allocator.Persistent);
             Sums       = new NativeArray<float>(CellTally.SumLength, Allocator.Persistent);
         }
@@ -71,6 +75,16 @@ namespace TheRavine.EntitySystem.Biosphere
         {
             if (SeedCount >= Seeds.Length) return false;
             Seeds[SeedCount++] = new SeedRequest { Pos = pos, Species = species, Energy = energy };
+            return true;
+        }
+
+        // A swallowed seed: it keeps the genome of the cell its fruit grew from.
+        public bool QueueCarriedSeed(int pos, float energy, int species, CellGene[] genes, int offset)
+        {
+            if (SeedCount >= Seeds.Length) return false;
+            int k = SeedCount++;
+            Seeds[k] = new SeedRequest { Pos = pos, Species = species, Energy = energy, Custom = 1 };
+            for (int g = 0; g < CellProgram.GenomeSize; g++) SeedGenes[k * CellProgram.GenomeSize + g] = genes[offset + g];
             return true;
         }
 
@@ -105,6 +119,8 @@ namespace TheRavine.EntitySystem.Biosphere
             slot.Land       = (byte*)Land.GetUnsafePtr();
             slot.Seeds      = (SeedRequest*)Seeds.GetUnsafePtr();
             slot.Fruit      = (FruitRequest*)Fruit.GetUnsafePtr();
+            slot.SeedGenes  = (CellGene*)SeedGenes.GetUnsafePtr();
+            slot.FruitGenes = (CellGene*)FruitGenes.GetUnsafePtr();
             slot.Counters   = (int*)Counters.GetUnsafePtr();
             slot.Sums       = (float*)Sums.GetUnsafePtr();
             slot.FieldA     = (float*)Field.BufferA.GetUnsafePtr();
@@ -159,6 +175,8 @@ namespace TheRavine.EntitySystem.Biosphere
             if (Height.IsCreated)     Height.Dispose();
             if (Seeds.IsCreated)      Seeds.Dispose();
             if (Fruit.IsCreated)      Fruit.Dispose();
+            if (SeedGenes.IsCreated)  SeedGenes.Dispose();
+            if (FruitGenes.IsCreated) FruitGenes.Dispose();
             if (Counters.IsCreated)   Counters.Dispose();
             if (Sums.IsCreated)       Sums.Dispose();
         }

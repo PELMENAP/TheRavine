@@ -625,6 +625,8 @@ Behind `crittersEnabled`; with the flag off every critter column is empty and th
 | `flow_critter_drain` | world | energy | window | Basal, movement and attack cost of critters (outflow) |
 | `flow_critter_birth` | world | energy | window | Birth cost; the child's share is not a flow (outflow) |
 | `flow_critter_death` | world | energy | window | Energy of a dead critter that corpse and soil could not hold (outflow) |
+| `flow_gut_hold` | world | energy | window | Seed energy taken from eaten fruit into a gut of a critter or agent (outflow) |
+| `flow_gut_release` | world | energy | window | Seed energy that came out of a gut and was refused or orphaned, returned to the soil (inflow) |
 | `stock_critters` | world | energy | snapshot | Energy held by living critters; part of `stock_total` |
 | `critters` | world | count | snapshot | Living critters |
 | `critter_born` | world | count | window | Births of critters (not founders) |
@@ -668,3 +670,6 @@ What the perf columns now measure: `perf_biosphere_system_schedule_ms` is one `B
 
 `tools/headless_run.sh --rules <SimulationRules.LifeLoad100k asset> --seconds 600 --replicates 3 --fps 30`, then read `cell_chunks`, `cells`, `perf_biosphere_system_schedule_ms_p95`, `perf_chunk_food_index_tick_ecology_ms_p95` and `perf_frame_ms_p95`. Scheduling cost is inflated by the editor safety checks and the job debugger: run the same recipe in a development player as well and report both.
 
+## Columns added in revision 23 (critter lattice, dung, seeds)
+
+Two world flow columns, `flow_gut_hold` and `flow_gut_release`, right after `flow_critter_death` (meaning in the flow table above); the colony rows leave them empty. A seed that is planted is a `CellSeed` inflow, so the identity closes: fruit energy = intake + seed (`gut_hold`), and the seed ends as `cell_seed` or as `gut_release` plus soil.

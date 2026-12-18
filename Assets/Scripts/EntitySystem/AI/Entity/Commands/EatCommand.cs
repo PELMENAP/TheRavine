@@ -53,11 +53,11 @@ public class EatCommand : EntityCommand
             if (!model.StrikeCritter(out _) || !index.TryFindNearestFood(at.x, at.y, r.EatRange, out cell, out _, colonyId))
                 return Fail(ColonyStats.EatFail.Claim, 0f);
         }
-        if (!index.TryClaim(cell, model, now, out var claim))
+        if (!index.TryClaim(cell, model, now, out var claim, true))
         {
             float2 here = model.Position2D;
             if (!index.TryFindNearestFood(here.x, here.y, r.EatRange, out long next, out _, colonyId) || next == cell
-                || !index.TryClaim(next, model, now, out claim))
+                || !index.TryClaim(next, model, now, out claim, true))
                 return Fail(ColonyStats.EatFail.Claim, 0f);
             cell = next;
         }
@@ -77,7 +77,9 @@ public class EatCommand : EntityCommand
             return EntityCommandStatus.Running;
         }
 
-        return StartEating(claim.Energy, claim.Toxicity, claim.Kind);
+        // The body keeps part of a fruit as a seed in its gut; only the rest is eaten.
+        float seed = model.TakeSeed(claim.Origin, claim.Energy);
+        return StartEating(claim.Energy - seed, claim.Toxicity, claim.Kind);
     }
 
     private EntityCommandStatus StartEating(float portion, float toxicity, FoodKind kind)

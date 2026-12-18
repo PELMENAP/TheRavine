@@ -71,6 +71,10 @@ public sealed partial class SimulationRules
     [SerializeField] private int   biosphereReseedMaxCells = 64;
     [SerializeField] private int   biosphereFruitPerChunkTick = 4;
     [SerializeField] private int   biosphereFruitSearchCells = 2;
+    [Tooltip("Share of a fruit's nutrition an eater carries as a seed instead of digesting it, when its gut is free.")]
+    [SerializeField, FrameField, Range(0f, 0.9f)] private float cellSeedShare = 0.25f;
+    [Tooltip("Seconds a swallowed seed stays in the gut before it is dropped under the carrier.")]
+    [SerializeField, FrameField] private float cellSeedGutSeconds = 30f;
     [SerializeField] private int   biosphereMorphogens = 2;
     [SerializeField] private float biosphereMorphogenDiffusion0 = 0.2f;
     [SerializeField] private float biosphereMorphogenDiffusion1 = 0.2f;
@@ -231,6 +235,8 @@ public sealed partial class SimulationRules
     };
 
     public bool BiosphereEnabled => biosphereEnabled;
+    public float CellSeedShare => cellSeedShare;
+    public float CellSeedGutSeconds => cellSeedGutSeconds;
     public bool BiosphereViewEnabled => biosphereViewEnabled;
     public bool BiosphereViewPanel => biosphereViewPanel;
     public float BiosphereViewRadius => biosphereViewRadius;
@@ -314,6 +320,8 @@ public sealed partial class SimulationRules
         biosphereReseedMaxCells = math.clamp(biosphereReseedMaxCells, 0, 4095);
         biosphereFruitPerChunkTick = math.max(biosphereFruitPerChunkTick, 0);
         biosphereFruitSearchCells = math.max(biosphereFruitSearchCells, 0);
+        cellSeedShare = math.clamp(cellSeedShare, 0f, 0.9f);
+        cellSeedGutSeconds = math.max(cellSeedGutSeconds, 1f);
         biosphereMorphogens = math.clamp(biosphereMorphogens, 0, CellProgram.MaxMorphogens);
         if (biosphereElements == null || biosphereElements.Length != ChemistryTable.MaxElements)
             Array.Resize(ref biosphereElements, ChemistryTable.MaxElements);

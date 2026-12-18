@@ -7,12 +7,15 @@ namespace TheRavine.EntitySystem.Biosphere
         public int   Pos;
         public int   Species;
         public float Energy;
+        // 1: a swallowed seed that brings its own genome (SeedGenes at the request's index); its energy is returned to the soil when it is refused.
+        public int   Custom;
     }
 
     public struct FruitRequest
     {
         public int   Pos;
         public float Energy;
+        public int   Species;
     }
 
     public static class CellTally
@@ -34,7 +37,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public const int Seed = 6;
         public const int Energy = 7;
         public const int Mass = 8;
-        public const int SumLength = 12;
+        public const int Rejected = 12;
+        public const int SumLength = 13;
     }
 
     // The cell tick of one chunk, run by BiosphereStepJob over a ChunkSlot. Plain struct over the slot's raw pointers.
@@ -71,6 +75,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public byte*  Land;
         public SeedRequest* Seeds;
         public CellGene* Founder;
+        public CellGene* SeedGenes;
+        public CellGene* FruitGenes;
         public FruitRequest* Fruit;
         public int*   Counters;
         public float* Sums;
@@ -89,6 +95,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 Pos = slot.Pos, Energy = slot.Energy, Timer = slot.Timer, FruitTimer = slot.FruitTimer,
                 Type = slot.Type, Species = slot.Species, Genes = slot.Genes, Content = slot.Content,
                 Occupancy = slot.Occupancy, Land = slot.Land, Seeds = slot.Seeds, Founder = founder,
+                SeedGenes = slot.SeedGenes, FruitGenes = slot.FruitGenes,
                 Fruit = slot.Fruit, Counters = slot.Counters, Sums = slot.Sums
             };
         }
@@ -100,6 +107,7 @@ namespace TheRavine.EntitySystem.Biosphere
             Counters[CellTally.Fruits] = 0;
             Counters[CellTally.Seeded] = 0;
             for (int i = 0; i < CellTally.Energy; i++) Sums[i] = 0f;
+            Sums[CellTally.Rejected] = 0f;
         }
 
         public void Execute()
@@ -145,10 +153,12 @@ namespace TheRavine.EntitySystem.Biosphere
             for (int k = 0; k < SeedCount; k++)
             {
                 int c = Counters[CellTally.Count];
-                if (c >= capacity) break;
-
                 SeedRequest req = Seeds[k];
-                if ((uint)req.Pos >= (uint)ChunkCells || Land[req.Pos] == 0 || Occupancy[req.Pos] != 0) continue;
+                if (c >= capacity || (uint)req.Pos >= (uint)ChunkCells || Land[req.Pos] == 0 || Occupancy[req.Pos] != 0)
+                {
+                    if (req.Custom != 0) Sums[CellTally.Rejected] += req.Energy;
+                    continue;
+                }
 
                 Pos[c] = req.Pos;
                 Energy[c] = req.Energy;
@@ -157,7 +167,10 @@ namespace TheRavine.EntitySystem.Biosphere
                 int species = (uint)req.Species < (uint)SpeciesCount ? req.Species : 0;
                 Type[c] = 0;
                 Species[c] = species;
-                for (int g = 0; g < genome; g++) Genes[c * genome + g] = Founder[species * genome + g];
+                if (req.Custom != 0)
+                    for (int g = 0; g < genome; g++) Genes[c * genome + g] = SeedGenes[k * genome + g];
+                else
+                    for (int g = 0; g < genome; g++) Genes[c * genome + g] = Founder[species * genome + g];
                 for (int s = 0; s < Chem.Substances; s++) Content[c * Chem.Substances + s] = 0f;
                 Occupancy[req.Pos] = (short)(c + 1);
                 Counters[CellTally.Count] = c + 1;
@@ -242,7 +255,8 @@ namespace TheRavine.EntitySystem.Biosphere
                 {
                     Energy[i] -= td.FruitEnergy;
                     Sums[CellTally.FruitCost] += td.FruitEnergy;
-                    Fruit[fruits] = new FruitRequest { Pos = p, Energy = td.FruitEnergy };
+                    Fruit[fruits] = new FruitRequest { Pos = p, Energy = td.FruitEnergy, Species = Species[i] };
+                    for (int g = 0; g < CellProgram.GenomeSize; g++) FruitGenes[fruits * CellProgram.GenomeSize + g] = Genes[i * CellProgram.GenomeSize + g];
                     Counters[CellTally.Fruits] = fruits + 1;
                     FruitTimer[i] = 0f;
                 }

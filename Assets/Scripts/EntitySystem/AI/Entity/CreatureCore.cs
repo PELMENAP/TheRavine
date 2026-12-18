@@ -115,6 +115,50 @@ public static class CreatureCore
         return critters != null && critters.TryStrike(from, tuning.AttackRange, CritterStrikePower(in tuning, in r), out energy);
     }
 
+    // Seed carrying: one rule for every body that eats fruit (agents, critters, the player's body). A body with a free gut keeps
+    // cellSeedShare of the fruit as a seed; the rest is food. The origin block passes to the gut or is freed here, never leaked.
+    // Returns the energy that left the food and sits in the gut; the caller eats the nutrition without it.
+    public static float TakeSeed(ref SeedGut gut, ISeedSite site, int origin, float nutrition, in SimulationRules.RulesFrame r,
+        ref EnergyFlows flows)
+    {
+        if (origin < 0) return 0f;
+        float energy = nutrition * r.CellSeedShare;
+        if (gut.Held || site == null || !(energy > 0f) || !(r.CellSeedGutSeconds > 0f))
+        {
+            site?.FreeOrigin(origin);
+            return 0f;
+        }
+
+        gut = new SeedGut { Block = origin, Timer = r.CellSeedGutSeconds, Energy = energy };
+        flows.GutHold += energy;
+        return energy;
+    }
+
+    public static bool SeedDue(ref SeedGut gut, float dt)
+    {
+        if (!gut.Held) return false;
+        gut.Timer -= dt;
+        return gut.Timer <= 0f;
+    }
+
+    // Drops the seed where the body stands. A seed the world cannot take (water, no chunk, full queue) or that is dropped by a
+    // dying carrier returns its energy to the soil there.
+    public static void DropSeed(ref SeedGut gut, float2 position, ISeedSite site, bool plant, ref EnergyFlows flows)
+    {
+        if (!gut.Held) return;
+        if (site != null)
+        {
+            if (!(plant && site.TryPlantSeed(position, gut.Block, gut.Energy)))
+            {
+                float stored = site.ReturnSeedToSoil(position, gut.Energy);
+                flows.SoilReturn += stored;
+                flows.GutRelease += stored;
+            }
+            site.FreeOrigin(gut.Block);
+        }
+        gut = SeedGut.Empty;
+    }
+
     public static float StressHabitMul(float effect, float mul)
         => 1f + mul * effect;
 

@@ -46,22 +46,20 @@ namespace TheRavine.EntitySystem.Critters
             NativeArray<float> templates, SimulationRules.CritterSpeciesRule[] species, ref float seedEnergy)
         {
             var land = world.LandOf(slot);
+            long key = world.KeyOfSlot(slot);
             int cell = -1;
             for (int attempt = 0; attempt < 8; attempt++)
             {
                 int c = RavineRandom.RangeInt(0, CritterWorldView.LandCells);
-                if (land[c] != 0) { cell = c; break; }
+                if (land[c] != 0 && world.TryOccupy(slot, c, p.CellCapacity)) { cell = c; break; }
             }
             if (cell < 0) return false;
 
-            long key = world.KeyOfSlot(slot);
             int cx = (Position2Int.GetX(key) << CritterWorldView.ChunkShift) + (cell & (CritterWorldView.ChunkSize - 1));
             int cz = (Position2Int.GetY(key) << CritterWorldView.ChunkShift) + (cell >> CritterWorldView.ChunkShift);
-            var position = new float2((cx + RavineRandom.RangeFloat()) * MapGenerator.TerrainScale,
-                                      (cz + RavineRandom.RangeFloat()) * MapGenerator.TerrainScale);
 
             float energy = species[kind].founderEnergy;
-            int index = store.Add(position, RavineRandom.RangeFloat(0f, math.PI * 2f), (byte)kind, energy);
+            int index = store.AddCell(new int2(cx, cz), (byte)RavineRandom.RangeInt(0, 8), (byte)kind, energy);
             var rng = new Unity.Mathematics.Random((uint)RavineRandom.RangeInt(1, int.MaxValue));
             CritterGenome.Mutate(templates, kind * CritterGenome.Count, store.Genome, CritterStore.GenomeOffset(index),
                 p.FounderNoise, p.MutationSigma, ref rng);

@@ -33,5 +33,6 @@ namespace TheRavine.EntitySystem.Critters
         public float MutationChance;
         public float MutationSigma;
         public float CorpseMinEnergy;
+        public int   CellCapacity;
     }
 }

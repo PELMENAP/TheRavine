@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace TheRavine.EntitySystem.Biosphere
 {
-    public sealed class BiosphereSystem : IDisposable
+    public sealed class BiosphereSystem : IDisposable, ISeedSink
     {
         private static readonly ProfilerMarker TickMarker = new("BiosphereSystem.Tick");
         private static readonly ProfilerMarker SyncMarker = new("BiosphereSystem.Sync");
@@ -42,6 +42,14 @@ namespace TheRavine.EntitySystem.Biosphere
         private int _pendingMaxFood;
         private ChunkFoodIndex _pendingIndex;
         private EnergyLedger _pendingLedger;
+        private ChunkFoodIndex _sinkIndex;
+
+        // Seeds that bodies dropped since the last tick; they join the chunk queues before the next schedule, never while jobs run.
+        private const int MaxDrops = 4096;
+        private struct Drop { public long Key; public int Pos; public int Species; public float Energy; }
+        private Drop[] _drops = new Drop[64];
+        private CellGene[] _dropGenes = new CellGene[64 * CellProgram.GenomeSize];
+        private int _dropCount;
 
         // True: Tick schedules the chains and returns; the next Tick or CompletePending collects them. False: Tick collects at once.
         public bool Deferred { get; set; }
@@ -97,11 +105,14 @@ namespace TheRavine.EntitySystem.Biosphere
             CompletePending();
             using var scope = TickMarker.Auto();
 
+            _sinkIndex = index;
+            index.Seeds = this;
             ref readonly var p = ref SimulationRules.Frame.Biosphere;
             ChemistryView view = _table.View;
 
             using (SyncMarker.Auto()) SyncChunks(index, in p, in view);
             using (ViewMarker.Auto()) UpdateView();
+            FlushDrops(index, ledger);
             if (_count == 0)
             {
                 CellCount = 0;
@@ -212,11 +223,22 @@ namespace TheRavine.EntitySystem.Biosphere
                     flows.CellDeath  += death - stored;
                 }
 
+                // A swallowed seed the cell tick could not place is soil again; its energy left the carrier when it was swallowed.
+                float rejected = sums[CellTally.Rejected];
+                if (rejected > 0f)
+                {
+                    float2 at = ChunkFoodIndex.ChunkCenter(chunk.Key);
+                    float stored = index.ReturnToSoil(at.x, at.y, rejected);
+                    flows.SoilReturn += stored;
+                    flows.GutRelease += stored;
+                }
+
                 var fruit = chunk.Fruit;
                 int fruits = chunk.FruitCount;
                 for (int f = 0; f < fruits; f++)
                 {
-                    if (index.TryAddFruit(chunk.Key, fruit[f].Pos, p.FruitSearchCells, maxFood, out float nutrition))
+                    if (index.TryAddFruit(chunk.Key, fruit[f].Pos, p.FruitSearchCells, maxFood, out float nutrition,
+                            chunk.FruitGenes, f * CellProgram.GenomeSize, fruit[f].Species, true))
                         flows.FoodSpawn += nutrition;
                 }
 
@@ -353,6 +375,48 @@ namespace TheRavine.EntitySystem.Biosphere
             return queued;
         }
 
+        public bool TryPlantSeed(float2 position, CellGene[] genes, int offset, int species, float energy)
+        {
+            if (_disposed || _dropCount >= MaxDrops || !(energy > 0f)) return false;
+
+            int cellX = (int)math.floor(position.x / TheRavine.Generator.MapGenerator.TerrainScale);
+            int cellZ = (int)math.floor(position.y / TheRavine.Generator.MapGenerator.TerrainScale);
+            long key = TheRavine.Extensions.Position2Int.Pack(cellX >> 6, cellZ >> 6);
+            if (!_byKey.TryGetValue(key, out ChunkBiosphere chunk)) return false;
+
+            int pos = ((cellZ & 63) << 6) + (cellX & 63);
+            if (chunk.Land[pos] == 0) return false;
+
+            if (_dropCount == _drops.Length)
+            {
+                Array.Resize(ref _drops, _dropCount * 2);
+                Array.Resize(ref _dropGenes, _dropCount * 2 * CellProgram.GenomeSize);
+            }
+            _drops[_dropCount] = new Drop { Key = key, Pos = pos, Species = species, Energy = energy };
+            Array.Copy(genes, offset, _dropGenes, _dropCount * CellProgram.GenomeSize, CellProgram.GenomeSize);
+            _dropCount++;
+            return true;
+        }
+
+        // A drop the chunk cannot take any more (unloaded, queue full) goes to the soil where it fell: nothing is lost.
+        private void FlushDrops(ChunkFoodIndex index, EnergyLedger ledger)
+        {
+            if (_dropCount == 0) return;
+            ref var flows = ref ledger.Flows;
+            for (int k = 0; k < _dropCount; k++)
+            {
+                Drop d = _drops[k];
+                if (_byKey.TryGetValue(d.Key, out ChunkBiosphere chunk)
+                    && chunk.QueueCarriedSeed(d.Pos, d.Energy, d.Species, _dropGenes, k * CellProgram.GenomeSize)) continue;
+
+                float2 at = ChunkFoodIndex.ChunkCenter(d.Key);
+                float stored = index.ReturnToSoil(at.x, at.y, d.Energy);
+                flows.SoilReturn += stored;
+                flows.GutRelease += stored;
+            }
+            _dropCount = 0;
+        }
+
         public void RequestKill(uint speciesMask) => _killMask |= speciesMask;
 
         public void RequestReseedNow() => _forceReseed = true;
@@ -389,6 +453,7 @@ namespace TheRavine.EntitySystem.Biosphere
             if (_disposed) return;
             CompletePending();
             _disposed = true;
+            if (_sinkIndex != null && ReferenceEquals(_sinkIndex.Seeds, this)) _sinkIndex.Seeds = null;
             DestroyView();
             DestroyTools();
             for (int i = 0; i < _count; i++) _active[i].Dispose();

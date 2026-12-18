@@ -50,15 +50,18 @@ public struct EnergyFlows
     public float CritterBirth;
     public float CritterDeath;
 
+    public float GutHold;
+    public float GutRelease;
+
     public readonly float Inflow
         => FoodSpawn + FoodMaturation + ChildStart + FuelHeat + SpawnStart + StarvationReturn + ClampGain + ViralNet + RescaleNet
-         + CellSoilIntake + CellYield + CellSeed + CritterSeed;
+         + CellSoilIntake + CellYield + CellSeed + CritterSeed + GutRelease;
 
     public readonly float Outflow
         => Basal + Movement + DigestionLoss + Speech + Threaten + Dash + Strike + Reproduce + RestHeal
          + CorpseSpoil + DeathLoss + YieldLoss + OverflowLoss + StoreLoss + Wilt + SoilRelease + WarmthDraw + WarmthDecay + Codex + Social
          + CellBasal + CellDivision + CellFruitCost + CellDeath
-         + CritterEat + CritterDrain + CritterBirth + CritterDeath;
+         + CritterEat + CritterDrain + CritterBirth + CritterDeath + GutHold;
 
     public void Add(in EnergyFlows o)
     {
@@ -111,6 +114,9 @@ public struct EnergyFlows
         CritterDrain += o.CritterDrain;
         CritterBirth += o.CritterBirth;
         CritterDeath += o.CritterDeath;
+
+        GutHold     += o.GutHold;
+        GutRelease += o.GutRelease;
     }
 }
 

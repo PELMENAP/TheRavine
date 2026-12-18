@@ -365,6 +365,8 @@ public partial class EntityModel
         if (warmthDrawn > 0f) Colony?.Stats.RecordWarmthDraw();
 
         float soilStored = _foodIndex != null ? _foodIndex.ReturnToSoil(pos.x, pos.z, digestLoss) : 0f;
+        if (_gut.Held && CreatureCore.SeedDue(ref _gut, dt))
+            CreatureCore.DropSeed(ref _gut, new float2(pos.x, pos.z), _foodIndex, true, ref _ledger.Flows);
 
         ref var flows = ref _ledger.Flows;
         flows.DigestionLoss    += digestLoss - soilStored;

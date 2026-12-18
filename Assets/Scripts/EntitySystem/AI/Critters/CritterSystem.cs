@@ -26,8 +26,14 @@ namespace TheRavine.EntitySystem.Critters
         private readonly CritterWorld _world;
         private readonly NativeArray<float> _templates;
         private NativeArray<float2> _observers;
+        // Scratch for the batched soil calls: bodies that stepped (tread) and eaters that left undigested energy (dung).
+        private NativeArray<int2>  _batchCell;
+        private NativeArray<float> _batchA;
+        private NativeArray<float> _batchB;
+        private NativeArray<float> _batchGround;
+        private NativeArray<int>   _batchIndex;
         private readonly float[] _weights;
-        private readonly int[] _seen = new int[25];
+        private const float BlockUnits = 8f * TheRavine.Generator.MapGenerator.TerrainScale;
 
         private float _lastTick = float.NaN;
         private float _lastFood = float.NegativeInfinity;
@@ -58,6 +64,8 @@ namespace TheRavine.EntitySystem.Critters
         public int SpeciesAlive { get; private set; }
         public int[] SpeciesCounts { get; }
         public int TickCount { get; private set; }
+        // Simulation time of the last critter tick; the view interpolates from the previous cell to the cell of that tick.
+        public float LastTickTime => _lastTick;
         public CritterStore Store => _store;
         public CritterWorld World => _world;
         public int SpeciesCount => _speciesCount;
@@ -131,6 +139,7 @@ namespace TheRavine.EntitySystem.Critters
             int n = _store.Count;
             if (n > 0)
             {
+                _store.EnsureBuckets(_world.BucketCount);
                 using (ScheduleMarker.Auto())
                 {
                     int observers = 0;
@@ -172,22 +181,21 @@ namespace TheRavine.EntitySystem.Critters
 
         private JobHandle ScheduleChain(int n, float dt, in CritterParams p, int observers)
         {
-            float invCell = 1f / p.SenseRadius;
             uint seed = (uint)RavineRandom.RangeInt(1, int.MaxValue);
             var view = _world.View;
 
             var grid = new CritterGridJob
             {
-                Pos = _store.Pos, CellEnd = _store.CellEnd, Items = _store.Items, BucketOf = _store.BucketOf,
-                Count = n, Mask = _store.Mask, InvCell = invCell,
+                Cell = _store.Cell, World = view, CellEnd = _store.CellEnd, Items = _store.Items, BucketOf = _store.BucketOf,
+                Count = n, Buckets = _world.BucketCount,
             }.Schedule();
 
             var sense = new CritterSenseJob
             {
-                Pos = _store.Pos, Heading = _store.Heading, Energy = _store.Energy, Age = _store.Age,
+                Cell = _store.Cell, Pos = _store.Pos, Heading = _store.Heading, Energy = _store.Energy, Age = _store.Age,
                 Species = _store.Species, Genome = _store.Genome, CellEnd = _store.CellEnd, Items = _store.Items,
                 Observers = _observers, World = view, Sense = _store.Sense, Target = _store.Target, TargetDist = _store.TargetDist,
-                P = p, ObserverCount = observers, Mask = _store.Mask, InvCell = invCell,
+                P = p, ObserverCount = observers,
             }.Schedule(n, 64, grid);
 
             var decide = new CritterDecideJob
@@ -198,15 +206,24 @@ namespace TheRavine.EntitySystem.Critters
             var act = new CritterActJob
             {
                 Genome = _store.Genome, Sense = _store.Sense, Output = _store.Output, Target = _store.Target,
-                TargetDist = _store.TargetDist, Energy = _store.Energy, World = view, Pos = _store.Pos,
-                Heading = _store.Heading, Speed = _store.Speed, Intent = _store.Intent, P = p, Dt = dt, Seed = seed,
+                TargetDist = _store.TargetDist, Energy = _store.Energy, Cell = _store.Cell, Ground = _store.Ground,
+                Heading = _store.Heading, HeadAcc = _store.HeadAcc, StepAcc = _store.StepAcc, StepTo = _store.StepTo,
+                WantStep = _store.WantStep, Speed = _store.Speed, Intent = _store.Intent, P = p, Dt = dt, Seed = seed,
             }.Schedule(n, 64, decide);
+
+            var step = new CritterStepJob
+            {
+                World = view, Occupancy = _world.Occupancy, Cell = _store.Cell, Prev = _store.Prev, Pos = _store.Pos,
+                Heading = _store.Heading, StepAcc = _store.StepAcc, Speed = _store.Speed, StepTo = _store.StepTo,
+                WantStep = _store.WantStep, Moved = _store.Moved, Count = n,
+                OccupiedCells = _world.SlotCount * CritterWorldView.LandCells, Capacity = p.CellCapacity, Seed = seed ^ 0x9E3779B9u,
+            }.Schedule(act);
 
             return new CritterMetabolismJob
             {
                 Genome = _store.Genome, Speed = _store.Speed, Energy = _store.Energy, Age = _store.Age,
                 Drain = _store.Drain, State = _store.State, P = p, Dt = dt,
-            }.Schedule(n, 64, act);
+            }.Schedule(n, 64, step);
         }
 
         private void Resolve(int n, float dt, in CritterParams p)
@@ -219,7 +236,52 @@ namespace TheRavine.EntitySystem.Critters
 
             Predation(n, in p, ref flows);
             Feeding(n, in p, ref flows);
+            StepGuts(n, dt, ref flows);
             Reproduction(n, in p, ref flows);
+            Tread(n, dt, in p);
+        }
+
+        private void EnsureBatch(int needed)
+        {
+            if (_batchCell.IsCreated && _batchCell.Length >= needed) return;
+            int size = math.max(needed, 64);
+            if (_batchCell.IsCreated) size = math.max(size, _batchCell.Length * 2);
+            DisposeBatch();
+            _batchCell = new NativeArray<int2>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            _batchA = new NativeArray<float>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            _batchB = new NativeArray<float>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            _batchGround = new NativeArray<float>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            _batchIndex = new NativeArray<int>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+        }
+
+        private void DisposeBatch()
+        {
+            if (_batchCell.IsCreated) _batchCell.Dispose();
+            if (_batchA.IsCreated) _batchA.Dispose();
+            if (_batchB.IsCreated) _batchB.Dispose();
+            if (_batchGround.IsCreated) _batchGround.Dispose();
+            if (_batchIndex.IsCreated) _batchIndex.Dispose();
+        }
+
+        // Critters that stepped tread the soil under them by the law agents use; the ground they stand on slows the next tick.
+        private void Tread(int n, float dt, in CritterParams p)
+        {
+            EnsureBatch(n);
+            int moved = 0;
+            for (int i = 0; i < n; i++)
+            {
+                if (_store.Moved[i] == 0) continue;
+                _batchCell[moved] = _store.Cell[i];
+                _batchA[moved] = _store.Speed[i] * _store.Ground[i];
+                _batchB[moved] = p.EnergyPerSize * _store.Genome[CritterStore.GenomeOffset(i) + CritterGenome.IdxSize];
+                _batchIndex[moved] = i;
+                moved++;
+            }
+            if (moved == 0) return;
+
+            _env.TreadBatch(_batchCell, _batchA, _batchB, moved, dt, _batchGround);
+            var ground = _store.Ground;
+            for (int k = 0; k < moved; k++) ground[_batchIndex[k]] = _batchGround[k];
         }
 
         private void Predation(int n, in CritterParams p, ref EnergyFlows flows)
@@ -257,6 +319,10 @@ namespace TheRavine.EntitySystem.Critters
         private void Feeding(int n, in CritterParams p, ref EnergyFlows flows)
         {
             var energy = _store.Energy;
+            ref readonly var frame = ref SimulationRules.Frame;
+            EnsureBatch(n);
+            int dung = 0;
+            float undigested = 0f;
             for (int i = 0; i < n; i++)
             {
                 if (_store.State[i] != CritterState.Alive || (_store.Intent[i] & CritterIntent.Eat) == 0) continue;
@@ -264,15 +330,72 @@ namespace TheRavine.EntitySystem.Critters
                 var genes = new CritterGenes(_store.Genome, CritterStore.GenomeOffset(i));
                 bool plant = genes.DietPlant > 0f;
                 bool fruit = genes.DietFruit > 0f;
-                if (!plant && !fruit) continue;
-                if (!_env.TryEat(_store.Pos[i], plant, fruit, out float nutrition, out bool wasFruit)) continue;
+                bool carrion = genes.DietCarrion > 0f;
+                if (!plant && !fruit && !carrion) continue;
 
-                float share = wasFruit ? genes.DietFruit : genes.DietPlant;
+                float nutrition = 0f, share = 0f;
+                int origin = FruitOrigin.None;
+                bool wasFruit = false;
+                bool ate = (plant || fruit) && _env.TryEat(_store.Pos[i], plant, fruit, out nutrition, out wasFruit, out origin);
+                if (ate) share = wasFruit ? genes.DietFruit : genes.DietPlant;
+                else if (carrion && _env.TryEatCarrion(_store.Pos[i], out nutrition))
+                {
+                    ate = true;
+                    share = genes.DietCarrion;
+                }
+                if (!ate) continue;
+
+                // A fruit's seed stays in the gut as seed energy, by the rule agents use; only the rest is digested.
+                if (origin >= 0)
+                {
+                    var gut = new SeedGut { Block = _store.GutBlock[i], Timer = _store.GutTimer[i], Energy = _store.GutEnergy[i] };
+                    nutrition -= CreatureCore.TakeSeed(ref gut, _env, origin, nutrition, in frame, ref flows);
+                    _store.GutBlock[i] = gut.Block;
+                    _store.GutTimer[i] = gut.Timer;
+                    _store.GutEnergy[i] = gut.Energy;
+                }
+
                 float room = math.max(p.EnergyPerSize * genes.Size - energy[i], 0f);
                 float gain = math.min(nutrition * p.DigestEfficiency * share, room);
                 energy[i] += gain;
-                flows.CritterEat += nutrition - gain;
+
+                // What the gut did not take is dung: it goes back to the soil under the critter, as an agent's digestion loss does.
+                float loss = nutrition - gain;
+                undigested += loss;
+                _batchCell[dung] = _store.Cell[i];
+                _batchA[dung] = loss;
+                dung++;
             }
+            if (dung == 0) return;
+
+            float stored = _env.ReturnToSoilBatch(_batchCell, _batchA, dung);
+            flows.SoilReturn += stored;
+            flows.CritterEat += undigested - stored;
+        }
+
+        // Seeds the critters swallowed fall under them when the gut time is up; one rule for every body (CreatureCore.DropSeed).
+        private void StepGuts(int n, float dt, ref EnergyFlows flows)
+        {
+            var block = _store.GutBlock;
+            for (int i = 0; i < n; i++)
+            {
+                if (block[i] < 0 || _store.State[i] != CritterState.Alive) continue;
+
+                var gut = new SeedGut { Block = block[i], Timer = _store.GutTimer[i], Energy = _store.GutEnergy[i] };
+                if (CreatureCore.SeedDue(ref gut, dt)) CreatureCore.DropSeed(ref gut, _store.Pos[i], _env, true, ref flows);
+                block[i] = gut.Block;
+                _store.GutTimer[i] = gut.Timer;
+                _store.GutEnergy[i] = gut.Energy;
+            }
+        }
+
+        // A critter that leaves the store takes no seed with it: the energy goes to the soil where it stood.
+        private void ReleaseGut(int i, ref EnergyFlows flows)
+        {
+            if (_store.GutBlock[i] < 0) return;
+            var gut = new SeedGut { Block = _store.GutBlock[i], Timer = _store.GutTimer[i], Energy = _store.GutEnergy[i] };
+            CreatureCore.DropSeed(ref gut, _store.Pos[i], _env, false, ref flows);
+            _store.GutBlock[i] = -1;
         }
 
         private void Reproduction(int n, in CritterParams p, ref EnergyFlows flows)
@@ -286,12 +409,14 @@ namespace TheRavine.EntitySystem.Critters
                 float energy = _store.Energy[i];
                 if (energy < genes.LitterEnergy) continue;
 
+                // The child takes the parent's cell or a free neighbour; a crowded neighbourhood has no room for it.
+                if (!_world.TryPlaceNear(_store.Cell[i], p.CellCapacity, out int2 birthCell)) continue;
+
                 float cost = math.min(energy, p.BirthCost);
                 float child = (energy - cost) * p.ChildShare;
-                float2 position = _store.Pos[i];
                 byte species = _store.Species[i];
 
-                int c = _store.Add(position, RavineRandom.RangeFloat(0f, math.PI * 2f), species, child);
+                int c = _store.AddCell(birthCell, (byte)RavineRandom.RangeInt(0, 8), species, child);
                 var rng = new Unity.Mathematics.Random((uint)RavineRandom.RangeInt(1, int.MaxValue));
                 var genome = _store.Genome;
                 CritterGenome.Mutate(genome, CritterStore.GenomeOffset(i), genome, CritterStore.GenomeOffset(c),
@@ -324,6 +449,7 @@ namespace TheRavine.EntitySystem.Critters
                     Despawned++;
                 }
                 else Tally(state);
+                ReleaseGut(i, ref flows);
                 Bury(_store.Pos[i], _store.Energy[i], in p, ref flows);
                 _store.RemoveSwapBack(i);
             }
@@ -403,10 +529,11 @@ namespace TheRavine.EntitySystem.Critters
         private void EnsureGrid(in CritterParams p)
         {
             if (!_gridDirty || _store.Count == 0) return;
+            _store.EnsureBuckets(_world.BucketCount);
             new CritterGridJob
             {
-                Pos = _store.Pos, CellEnd = _store.CellEnd, Items = _store.Items, BucketOf = _store.BucketOf,
-                Count = _store.Count, Mask = _store.Mask, InvCell = 1f / p.SenseRadius,
+                Cell = _store.Cell, World = _world.View, CellEnd = _store.CellEnd, Items = _store.Items, BucketOf = _store.BucketOf,
+                Count = _store.Count, Buckets = _world.BucketCount,
             }.Run();
             _gridDirty = false;
         }
@@ -430,20 +557,17 @@ namespace TheRavine.EntitySystem.Critters
             if (_store.Count == 0) return false;
 
             EnsureGrid(in p);
-            float invCell = 1f / p.SenseRadius;
-            int span = math.clamp((int)math.ceil(radius * invCell), 1, 2);
-            int2 cell = (int2)math.floor(from * invCell);
+            int span = math.clamp((int)math.ceil(radius / BlockUnits), 1, 3);
+            int2 cell = CritterStore.CellOf(from);
+            int bx = cell.x >> 3, bz = cell.y >> 3;
+            var view = _world.View;
             float best = radius * radius;
-            int seenCount = 0;
 
-            for (int dy = -span; dy <= span; dy++)
+            for (int dz = -span; dz <= span; dz++)
             for (int dx = -span; dx <= span; dx++)
             {
-                int b = BoidHash.Bucket(cell + new int2(dx, dy), _store.Mask);
-                bool dup = false;
-                for (int k = 0; k < seenCount; k++) if (_seen[k] == b) { dup = true; break; }
-                if (dup) continue;
-                if (seenCount < _seen.Length) _seen[seenCount++] = b;
+                int b = view.BucketOfBlock(bx + dx, bz + dz);
+                if (b < 0) continue;
 
                 int start = b == 0 ? 0 : _store.CellEnd[b - 1];
                 int end = _store.CellEnd[b];
@@ -488,6 +612,7 @@ namespace TheRavine.EntitySystem.Critters
             SpeciesCounts[_store.Species[index]]--;
             EnergyStock -= energy;
             KilledByCreature++;
+            ReleaseGut(index, ref _ledger.Flows);
             Bury(position, energy, in p, ref _ledger.Flows);
             _store.RemoveSwapBack(index);
             _gridDirty = true;
@@ -504,6 +629,7 @@ namespace TheRavine.EntitySystem.Critters
             _world.Dispose();
             if (_templates.IsCreated) _templates.Dispose();
             if (_observers.IsCreated) _observers.Dispose();
+            DisposeBatch();
         }
     }
 }

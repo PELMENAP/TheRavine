@@ -18,7 +18,6 @@ namespace TheRavine.EntitySystem.Critters
         private Material[] _materials;
         private Material _baseMaterial;
         private bool _ownsBase;
-        private int _seen = -1;
 
         public static CritterView Create(CritterSystem system, CritterLook look)
         {
@@ -36,10 +35,11 @@ namespace TheRavine.EntitySystem.Critters
             if (!CameraComponent.TryGetViewPoint(out Vector3 at)) return;
 
             // A tick still running owns the store: draw the last built frame and rebuild after it closes.
-            if (!_system.IsPending && _seen != _system.TickCount)
+            // Between ticks the instances are rebuilt every frame: each critter is drawn part of the way from its previous cell.
+            if (!_system.IsPending)
             {
-                _seen = _system.TickCount;
-                _instances.Rebuild(_system, at.x, at.z, _look);
+                float f = CritterInstances.Factor(SimulationClock.Time, _system.LastTickTime, SimulationRules.Frame.Critters.TickInterval);
+                _instances.Rebuild(_system, at.x, at.z, _look, f);
             }
             Draw();
         }

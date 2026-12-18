@@ -109,6 +109,8 @@ public sealed partial class SimulationRules
         public readonly float SenescenceSpeedLoss;
         public readonly float SenescenceDigestLoss;
         public readonly bool BiosphereEnabled;
+        public readonly float CellSeedShare;
+        public readonly float CellSeedGutSeconds;
         public readonly float KinSearchRangeMul;
         public readonly float PoiEnergyEmaAlpha;
         public readonly float PoiDistanceCost;
@@ -813,6 +815,8 @@ public sealed partial class SimulationRules
             SenescenceSpeedLoss = r.senescenceSpeedLoss;
             SenescenceDigestLoss = r.senescenceDigestLoss;
             BiosphereEnabled = r.biosphereEnabled;
+            CellSeedShare = r.cellSeedShare;
+            CellSeedGutSeconds = r.cellSeedGutSeconds;
             KinSearchRangeMul = r.kinSearchRangeMul;
             PoiEnergyEmaAlpha = r.poiEnergyEmaAlpha;
             PoiDistanceCost = r.poiDistanceCost;

@@ -105,7 +105,7 @@ Note: `birds` and `mobs` are currently ambient layers outside `EnergyLedger` and
 | Concentrating | Accumulation of elements and energy in bodies and stores | Body energy, stomach, nest storage, carrying, cell content |
 | Destructive | Breakdown of dead matter back to the medium | Corpse spoilage, `ReturnToSoil`, cell apoptosis, digestion loss |
 | Environment-forming | Change of the medium by life | Compaction, humus, nest fields, warmth, morphogens, laws |
-| Transport | Movement of matter by organisms | Carrying food to the nest, migration, corpses dropped where a body dies, viral payloads in food |
+| Transport | Movement of matter by organisms | Carrying food to the nest, migration, corpses dropped where a body dies, critter dung, cell seeds carried in a gut of critter or agent, viral payloads in food |
 | Gas and redox | Exchange with the atmosphere and chemical transformation | Reactions inside cells and in the chemistry field (`ChemistryMath`) |
 
 ### 2.3 Hierarchy of organisation (systems biology)

@@ -387,4 +387,147 @@ public class SoilGroundTests
         Assert.AreEqual(Position2Int.Pack(-1, 0), SoilGrid.ChunkOfWorld(-0.1f, 0f));
         Assert.AreEqual(Position2Int.Pack(1, 2), SoilGrid.ChunkOfWorld(128f, 256f));
     }
+
+    [Test]
+    public void CritterAndAgentTreadByTheSameLaw()
+    {
+        var walk = new float2(3f, 0f);
+        float2 agentAt = new float2(10f, 10f);
+        float2 critterAt = new float2(10f + 40f, 10f);
+        int agentSub = SoilGrid.OfWorld(agentAt.x, agentAt.y);
+        int critterSub = SoilGrid.OfWorld(critterAt.x, critterAt.y);
+        int2 critterCell = new int2((int)(critterAt.x / MapGenerator.TerrainScale), (int)(critterAt.y / MapGenerator.TerrainScale));
+
+        var cells = new Unity.Collections.NativeArray<int2>(1, Unity.Collections.Allocator.Persistent);
+        var speed = new Unity.Collections.NativeArray<float>(1, Unity.Collections.Allocator.Persistent);
+        var maxEnergy = new Unity.Collections.NativeArray<float>(1, Unity.Collections.Allocator.Persistent);
+        var ground = new Unity.Collections.NativeArray<float>(1, Unity.Collections.Allocator.Persistent);
+        try
+        {
+            cells[0] = critterCell;
+            speed[0] = math.length(walk);
+            maxEnergy[0] = 100f;
+            for (int i = 0; i < 6; i++)
+            {
+                float agentGround = _index.Tread(agentAt, walk, 100f, 1f);
+                _index.TreadBatch(cells, speed, maxEnergy, 1, 1f, ground);
+                Assert.AreEqual(_chunk.Compaction[agentSub], _chunk.Compaction[critterSub], 1e-6f, $"step {i}");
+                Assert.AreEqual(agentGround, ground[0], 1e-6f, $"ground {i}");
+            }
+            Assert.Greater(_chunk.Compaction[critterSub], 0f);
+            Assert.Less(ground[0], 1f);
+
+            cells[0] = new int2(5000, 5000);
+            _index.TreadBatch(cells, speed, maxEnergy, 1, 1f, ground);
+            Assert.AreEqual(1f, ground[0]);
+
+            cells[0] = critterCell;
+            AllocationAssert.Zero(() => _index.TreadBatch(cells, speed, maxEnergy, 1, 0.01f, ground), 500, "ChunkFoodIndex.TreadBatch");
+        }
+        finally
+        {
+            cells.Dispose(); speed.Dispose(); maxEnergy.Dispose(); ground.Dispose();
+        }
+    }
+
+    // Plant food everywhere and a fixed bite: only the soil side of the environment is the real index.
+    private sealed class DungEnvironment : ICritterEnvironment
+    {
+        private readonly ChunkFoodCritterEnvironment _real;
+        public long[] Keys;
+        public DungEnvironment(ChunkFoodIndex index, params long[] keys) { _real = new ChunkFoodCritterEnvironment(index); Keys = keys; }
+
+        public int CopyChunkKeys(ref long[] buffer)
+        {
+            if (buffer.Length < Keys.Length) buffer = new long[Keys.Length];
+            for (int i = 0; i < Keys.Length; i++) buffer[i] = Keys[i];
+            return Keys.Length;
+        }
+        public bool FillLandMask(long chunkKey, Unity.Collections.NativeArray<byte> mask, Unity.Collections.NativeArray<float> heights)
+            => _real.FillLandMask(chunkKey, mask, heights);
+        public void FillFoodBlocks(long chunkKey, Unity.Collections.NativeArray<byte> plant) { for (int i = 0; i < plant.Length; i++) plant[i] = 4; }
+        public int CopyFruitCells(ref long[] buffer) => 0;
+        public bool TryEat(float2 position, bool plant, bool fruit, out float energy, out bool wasFruit, out int origin)
+        {
+            energy = 10f;
+            wasFruit = false;
+            origin = FruitOrigin.None;
+            return plant;
+        }
+        public bool TryEatCarrion(float2 position, out float energy) => _real.TryEatCarrion(position, out energy);
+        public bool TryPlantSeed(float2 position, int block, float energy) => _real.TryPlantSeed(position, block, energy);
+        public float ReturnSeedToSoil(float2 position, float amount) => _real.ReturnSeedToSoil(position, amount);
+        public void FreeOrigin(int block) => _real.FreeOrigin(block);
+        public bool TryAddCorpse(float2 position, float energy) => false;
+        public float ReturnToSoil(float2 position, float amount) => _real.ReturnToSoil(position, amount);
+        public void TreadBatch(Unity.Collections.NativeArray<int2> cells, Unity.Collections.NativeArray<float> speed,
+            Unity.Collections.NativeArray<float> maxEnergy, int count, float dt, Unity.Collections.NativeArray<float> groundSpeed)
+            => _real.TreadBatch(cells, speed, maxEnergy, count, dt, groundSpeed);
+        public float ReturnToSoilBatch(Unity.Collections.NativeArray<int2> cells, Unity.Collections.NativeArray<float> amount, int count)
+            => _real.ReturnToSoilBatch(cells, amount, count);
+    }
+
+    private void MakeDry(ChunkData chunk, int chunkZ)
+    {
+        float height = SimulationRules.Frame.WaterLevel + 1f;
+        for (int i = 0; i < chunk.HeightRaw.Length; i++)
+        {
+            float z = (chunkZ * MapGenerator.TerrainSide + i / MapGenerator.TerrainSide) * MapGenerator.TerrainScale;
+            chunk.HeightRaw[i] = _map.Ravine.Elevation(z) + height;
+        }
+    }
+
+    [Test]
+    public void CritterDungReturnsToTheChunkItStandsIn()
+    {
+        long keyB = Position2Int.Pack(1, 0);
+        var chunkB = new ChunkData();
+        _chunks[keyB] = chunkB;
+        try
+        {
+            MakeDry(_chunk, 0);
+            MakeDry(chunkB, 0);
+            _index.RestoreLoadedChunk(Key);
+            _index.RestoreLoadedChunk(keyB);
+            Tick();
+
+            var p = _rules.BuildCritterParams();
+            p.Enabled = true;
+            p.FoundersPerChunk = 0;
+            p.ReseedRate = 0f;
+            p.Wander = 0f;
+            var ledger = new EnergyLedger();
+            using var system = new CritterSystem(new DungEnvironment(_index, Key, keyB), ledger, _rules.CritterSpecies, p.Capacity, 4);
+
+            int2 cellA = new int2(63, 10);
+            int c = CritterLifecycleTests.AddCritter(system, 0, CritterStore.CenterOf(cellA), 1f);
+            var genome = system.Store.Genome;
+            int g0 = CritterStore.GenomeOffset(c);
+            for (int k = 0; k < CritterGenome.ControllerCount; k++) genome[g0 + k] = 0f;
+            genome[g0 + CritterGenome.BiasIndex(CritterOutput.Eat)] = 10f;
+            genome[g0 + CritterGenome.BiasIndex(CritterOutput.Speed)] = 10f;
+            genome[g0 + CritterGenome.IdxMaxAge] = 1e6f;
+
+            float2 inA = CritterStore.CenterOf(cellA);
+            float2 inB = CritterStore.CenterOf(new int2(64, 10));
+
+            system.Step(0.25f, in p);
+            Assert.AreEqual(cellA, system.Store.Cell[0], "the first tick must not leave chunk A");
+            float humusA = _index.HumusAt(inA);
+            Assert.Greater(humusA, 0f, "the dung of the first bite lands in chunk A");
+            Assert.AreEqual(0f, _index.HumusAt(inB));
+
+            var acc = system.Store.StepAcc;
+            acc[0] = 1f;
+            system.Step(0.25f, in p);
+            Assert.AreEqual(new int2(64, 10), system.Store.Cell[0], "the second tick steps into chunk B");
+            Assert.Greater(_index.HumusAt(inB), 0f, "the dung of the second bite lands in chunk B");
+            Assert.AreEqual(humusA, _index.HumusAt(inA), 1e-5f);
+        }
+        finally
+        {
+            _chunks.TryRemove(keyB, out _);
+            chunkB.Dispose();
+        }
+    }
 }

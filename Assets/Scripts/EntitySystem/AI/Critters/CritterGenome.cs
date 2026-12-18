@@ -8,6 +8,7 @@ namespace TheRavine.EntitySystem.Critters
         public readonly float DietPlant;
         public readonly float DietFruit;
         public readonly float DietMeat;
+        public readonly float DietCarrion;
         public readonly float Size;
         public readonly float MaxAge;
         public readonly float LitterEnergy;
@@ -18,19 +19,22 @@ namespace TheRavine.EntitySystem.Critters
             float plant = math.max(block[offset + CritterGenome.IdxDietPlant], 0f);
             float fruit = math.max(block[offset + CritterGenome.IdxDietFruit], 0f);
             float meat  = math.max(block[offset + CritterGenome.IdxDietMeat], 0f);
-            float sum   = plant + fruit + meat;
+            float carrion = math.max(block[offset + CritterGenome.IdxDietCarrion], 0f);
+            float sum   = plant + fruit + meat + carrion;
             if (sum > 1e-6f)
             {
                 float inv = 1f / sum;
                 DietPlant = plant * inv;
                 DietFruit = fruit * inv;
                 DietMeat  = meat * inv;
+                DietCarrion = carrion * inv;
             }
             else
             {
                 DietPlant = 1f;
                 DietFruit = 0f;
                 DietMeat  = 0f;
+                DietCarrion = 0f;
             }
             Size          = math.max(block[offset + CritterGenome.IdxSize], 0.05f);
             MaxAge        = math.max(block[offset + CritterGenome.IdxMaxAge], 1f);
@@ -56,7 +60,8 @@ namespace TheRavine.EntitySystem.Critters
         public const int IdxMaxAge        = IdxSize + 1;
         public const int IdxLitterEnergy  = IdxMaxAge + 1;
         public const int IdxMutationScale = IdxLitterEnergy + 1;
-        public const int Count            = IdxMutationScale + 1;
+        public const int IdxDietCarrion   = IdxMutationScale + 1;
+        public const int Count            = IdxDietCarrion + 1;
 
         public const float WeightLimit = 4f;
 
@@ -68,6 +73,7 @@ namespace TheRavine.EntitySystem.Critters
             new float2(0.3f, 3f),
             new float2(20f, 2000f),
             new float2(2f, 200f),
+            new float2(0f, 1f),
             new float2(0f, 1f),
         };
 
@@ -114,6 +120,7 @@ namespace TheRavine.EntitySystem.Critters
             block[offset + IdxDietPlant]     = rule.dietPlant;
             block[offset + IdxDietFruit]     = rule.dietFruit;
             block[offset + IdxDietMeat]      = rule.dietMeat;
+            block[offset + IdxDietCarrion]   = rule.dietCarrion;
             block[offset + IdxSize]          = math.clamp(rule.size, 0.3f, 3f);
             block[offset + IdxMaxAge]        = math.clamp(rule.maxAge, 20f, 2000f);
             block[offset + IdxLitterEnergy]  = math.clamp(rule.litterEnergy, 2f, 200f);

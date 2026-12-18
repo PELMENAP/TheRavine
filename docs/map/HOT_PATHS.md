@@ -147,4 +147,4 @@ RPC handlers in `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs
 - `SoaSwapBackTests` covers every per-agent SoA system; the registry is `docs/OPTIMIZATION.md` section 6.
 - Sound intake per frame: `WorldSoundDirector.Submit`, `Drain`, `UpdateClusters`, `SoundRequestQueue`, `SoundDedupe`, `SoundTopK`, `FootstepClusterField`; `SoundIntakeTests`.
 
-Critters (`crittersEnabled`): `docs/map/critters.md`; `CritterSystem.Step`, `CompletePending` and `CritterJobs` run one chain per `critterTickInterval` (markers `CritterSystem.*`), no per-agent work.
+Critters (`crittersEnabled`): `docs/map/critters.md`; `CritterSystem.Step`, `CompletePending`, `CritterJobs` (lattice step, `TreadBatch`): one chain per `critterTickInterval` (`CritterSystem.*`).

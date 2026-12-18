@@ -97,8 +97,8 @@ public class CritterLifecycleTests
         store.RemoveSwapBack(1);
 
         Assert.AreEqual(4, store.Count);
-        Assert.AreEqual(new float2(4f, 8f), store.Pos[1]);
-        Assert.AreEqual(0.4f, store.Heading[1], 1e-6f);
+        Assert.AreEqual(CritterStore.CenterOf(new int2(2, 4)), store.Pos[1]);
+        Assert.AreEqual(CritterStore.HeadingOf(0.4f), store.Heading[1]);
         Assert.AreEqual(4.5f, store.Speed[1], 1e-6f);
         Assert.AreEqual(14f, store.Energy[1], 1e-6f);
         Assert.AreEqual(4.25f, store.Age[1], 1e-6f);
@@ -109,7 +109,7 @@ public class CritterLifecycleTests
         Assert.AreEqual(0.04f, store.Drain[1], 1e-6f);
         for (int g = 0; g < CritterGenome.Count; g++)
             Assert.AreEqual(4000f + g, store.Genome[CritterStore.GenomeOffset(1) + g], $"gene {g}");
-        Assert.AreEqual(2f, store.Pos[2].x);
+        Assert.AreEqual(CritterStore.CenterOf(new int2(1, 2)).x, store.Pos[2].x);
     }
 
     [Test]

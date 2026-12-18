@@ -1,11 +1,13 @@
 # Critters: a mobile middle tier between agents and cells
 
 Root: `Assets/Scripts/EntitySystem/AI/Critters/`. Assembly: `EntitySystem`. Namespace: `TheRavine.EntitySystem.Critters`.
-Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Critters.cs`. Tests: `Assets/Tests/EditMode/` — `CritterLifecycleTests`, `CritterControllerTests`.
+Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Critters.cs`. Tests: `Assets/Tests/EditMode/` — `CritterLifecycleTests`, `CritterControllerTests`,
+`CritterLatticeTests`, `CritterSeedTests`.
 
 Behind `SimulationRules.crittersEnabled` (default on). With the flag off no `CritterSystem` exists, nothing is allocated and
 nothing is scheduled; turning it off at runtime disposes the system. A critter has a tiny evolved controller and no learning:
 it adapts only by selection and mutation. Nothing here is saved.
+A critter stands on a terrain cell (`Cell`, `MapGenerator.TerrainScale` units), moves one cell per step along one of 8 headings and the view interpolates `Prev`→`Cell`.
 
 Each loaded terrain chunk enters the simulation independently of food searches.
 By default, placement tries 12 founders on dry land per chunk. Reseeding accrues 0.2 founders per simulation second per chunk below the population threshold.
@@ -17,18 +19,17 @@ The view uses the local camera pivot, then the main camera or an active game cam
 | Type | File | Role |
 |---|---|---|
 | `CritterSystem` | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | One per world: `Step`, the job chain, the managed resolve pass, `TryFindNearest`, `TryStrike` |
-| `CritterStore` | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | SoA of `NativeArray`s (position, heading, speed, energy, age, species, state, genome), scratch columns, swap-back |
+| `CritterStore` | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | SoA of `NativeArray`s (`Cell`, `Prev`, `Pos`, byte `Heading`, `StepAcc`, `Ground`, gut, energy, genome), swap-back |
 | `CritterGenome` | `Assets/Scripts/EntitySystem/AI/Critters/CritterGenome.cs` | Flat float block per critter: layout (`Count`, `Idx*`), `CritterGenes` view, `Mutate`, `WriteTemplate` |
 | `CritterSense` | `Assets/Scripts/EntitySystem/AI/Critters/CritterSense.cs` | Sensor indices; `CritterOutput` holds the output indices |
 | `CritterController` | `Assets/Scripts/EntitySystem/AI/Critters/CritterController.cs` | One linear layer and tanh from the sense vector to the outputs, weights from the genome |
-| `CritterGridJob` | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | Also `CritterSenseJob`, `CritterDecideJob`, `CritterActJob`, `CritterMetabolismJob` |
+| `CritterGridJob` | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | Bucket = 8×8 food block; also `CritterSenseJob`, `Decide`, `Act`, `CritterStepJob`, `Metabolism` jobs |
 | `CritterWorld` | `Assets/Scripts/EntitySystem/AI/Critters/CritterWorld.cs` | Per-chunk snapshot: land mask, plant and fruit density per 8×8 block, budgets and counts; `CritterWorldView` for jobs |
 | `ICritterEnvironment` | `Assets/Scripts/EntitySystem/AI/Critters/ICritterEnvironment.cs` | What the system needs from the world; `ChunkFoodCritterEnvironment` is the `ChunkFoodIndex` adapter |
 | `ICritterObserverSource` | `Assets/Scripts/EntitySystem/AI/Critters/ICritterObserverSource.cs` | Agent and player bodies as one position list; `EntityManager` implements it |
 | `CritterReseeder` | `Assets/Scripts/EntitySystem/AI/Critters/CritterReseeder.cs` | Founder budget per land chunk, species weighted down by their count in the chunk, cap per chunk |
 | `CritterParams` | `Assets/Scripts/EntitySystem/AI/Critters/CritterParams.cs` | Blittable scalars of the rules, `RulesFrame.Critters` |
 | `CritterView` | `Assets/Scripts/EntitySystem/AI/Critters/CritterView.cs` | Made by `CritterSystem` while `critterViewEnabled`; `CritterInstances` and `CritterLook` hold matrices and appearance |
-| `PointGrid` | `Assets/Scripts/EntitySystem/AI/Flock/PointGrid.cs` | Counting-sort hash grid over an `IGridPoints` view; shared with `BoidBucketJob` |
 | `CritterRulesMenu` | `Assets/Scripts/Editor/CritterRulesMenu.cs` | `Tools/Ravine/Rules/Create Critter Variants`: rules variants `Critters` (all species) and `CritterGrazers` (one) |
 | `LifeRulesMenu` | `Assets/Scripts/Editor/LifeRulesMenu.cs` | `Tools/Ravine/Rules/Create Life Variant`: `SimulationRules.Life`, biosphere and critters on, denser founders, faster reseed |
 | `LifeRulesMenu` (load) | `Assets/Scripts/Editor/LifeRulesMenu.cs` | `Create Life Load Variants`: `LifeLoad50k` … `1M`, `LifeLoad100kSync`; recipe in `docs/simulation_log.md` |
@@ -39,17 +40,25 @@ The view uses the local camera pivot, then the main camera or an active game cam
    The food snapshot refreshes in the first critter tick after an ecology tick (`NoteEcologyTick`).
 2. `CritterWorld.Sync`: slots for the chunks of `ChunkFoodIndex.CopyChunkKeys`, land mask once per chunk, plant and fruit blocks.
 3. `CritterReseeder.Reseed`: founders are a `CritterSeed` inflow. Observers (agents and players, one rule) are copied to a native array.
-4. `ScheduleChain`: `CritterGridJob` → `CritterSenseJob` → `CritterDecideJob` → `CritterActJob` → `CritterMetabolismJob`; the handle is stored.
-   A job writes only its own index; a step onto water or an unloaded chunk is refused and the critter turns.
-5. `CompletePending`: one `Complete`, then the managed pass in index order: predation, eating (`ICritterEnvironment.TryEat`), reproduction, then removal with swap-back.
+4. `ScheduleChain`: `CritterGridJob` → `CritterSenseJob` (3×3 blocks) → `CritterDecideJob` → `CritterActJob` (turn, `StepAcc`) → `CritterStepJob` → `CritterMetabolismJob`; the handle is stored.
+   Jobs but `CritterStepJob` write only their own index. `CritterStepJob` resolves steps in index order against land and `critterCellCapacity`; a refused step turns the critter and keeps `StepAcc`.
+5. `CompletePending`: one `Complete`, then the managed pass in index order: predation, eating (`TryEat`, carrion `TryEatCarrion`), dung, gut seeds, treading, reproduction, then removal with swap-back.
    The dead become a corpse (`TryAddCorpse`) or soil (`ReturnToSoil`); critters in unloaded chunks are despawned the same way.
    With `lifeJobsDeferred` `Step` returns after scheduling and `EntityManager.TickAgents` closes the tick before the agent batch; without it `Step` closes it at once.
    `TryFindNearest`, `TryStrike`, `SampleEnergy`, `SimulationLog.Sample` and `Dispose` call `CompletePending` first; `CritterView` draws its last frame while a tick is open.
    Markers: `CritterSystem.Sync`, `.Reseed`, `.Schedule`, `.Wait`, `.Resolve`, `.Finish`, `.View`.
 
+## Soil, dung and seeds
+
+- Treading: critters that stepped go once per tick through `ChunkFoodIndex.TreadBatch` (same `Compaction.TreadAmount` as `Tread`); their next speed is multiplied by `Ground`.
+- Dung: nutrition not assimilated is returned with `ReturnToSoilBatch` at the critter's cell; the stored part is `SoilReturn`, the rest stays `CritterEat`.
+- Seeds: a fruit with an origin block puts `cellSeedShare` of its nutrition into a one-slot gut (`CreatureCore.TakeSeed`); after `cellSeedGutSeconds` or at death it is dropped (`DropSeed`)
+  through `ISeedSite` into `BiosphereSystem` with the producing cell's genome; a refused seed returns to soil (`GutHold` out, `GutRelease` in). Agents use the same rule.
+- Carrion: gene `DietCarrion` (normalised with the other diets) bites corpses through `ChunkFoodIndex.TryClaim`; viral payloads stay on the corpse.
+
 ## Flows
 
-`CritterSeed` (inflow); `CritterEat` (nutrition not digested), `CritterDrain` (basal, movement, attack), `CritterBirth`, `CritterDeath`
+`CritterSeed` (inflow); `GutHold`, `GutRelease` (seed energy in a gut); `CritterEat` (nutrition not digested), `CritterDrain` (basal, movement, attack), `CritterBirth`, `CritterDeath`
 (energy that corpse and soil could not hold); stock `StockCritters`. Predation moves energy to the hunter by `critterMeatEfficiency` and the
 rest becomes a corpse. `CritterLifecycleTests` checks the ledger identity per tick.
 

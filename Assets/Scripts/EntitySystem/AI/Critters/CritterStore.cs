@@ -20,12 +20,46 @@ namespace TheRavine.EntitySystem.Critters
         public const byte Reproduce = 4;
     }
 
+    // Eight directions, 0 = +x, counter-clockwise by 45 degrees; a step moves one cell, diagonals included.
+    public static class CritterHeading
+    {
+        public const float Angle = math.PI / 4f;
+
+        public static int2 StepOf(byte heading)
+        {
+            int h = heading & 7;
+            int dx = (h == 7 || h == 0 || h == 1) ? 1 : (h >= 3 && h <= 5) ? -1 : 0;
+            int dz = (h >= 1 && h <= 3) ? 1 : (h >= 5 && h <= 7) ? -1 : 0;
+            return new int2(dx, dz);
+        }
+
+        // Unit vector of the direction in world axes (x, z), used by the sensors and by the view.
+        public static float2 Forward(byte heading)
+        {
+            float a = (heading & 7) * Angle;
+            return new float2(math.cos(a), math.sin(a));
+        }
+    }
+
     public sealed class CritterStore : IDisposable
     {
         public static int LiveStores { get; private set; }
+        private const int MinBuckets = 1024;
 
+        // Position is the terrain cell; _pos is derived from it (cell centre in world units) and written wherever the cell changes.
+        private NativeArray<int2>   _cell;
+        private NativeArray<int2>   _prev;
         private NativeArray<float2> _pos;
-        private NativeArray<float>  _heading;
+        private NativeArray<byte>   _heading;
+        private NativeArray<float>  _headAcc;
+        private NativeArray<float>  _stepAcc;
+        private NativeArray<float>  _ground;
+        private NativeArray<int>    _gutBlock;
+        private NativeArray<float>  _gutTimer;
+        private NativeArray<float>  _gutEnergy;
+        private NativeArray<int2>   _stepTo;
+        private NativeArray<byte>   _wantStep;
+        private NativeArray<byte>   _moved;
         private NativeArray<float>  _speed;
         private NativeArray<float>  _energy;
         private NativeArray<float>  _age;
@@ -47,10 +81,21 @@ namespace TheRavine.EntitySystem.Critters
 
         public int Count { get; private set; }
         public int Capacity { get; private set; }
-        public int Mask { get; private set; }
 
+        public NativeArray<int2>   Cell => _cell;
+        public NativeArray<int2>   Prev => _prev;
         public NativeArray<float2> Pos => _pos;
-        public NativeArray<float>  Heading => _heading;
+        public NativeArray<byte>   Heading => _heading;
+        public NativeArray<float>  HeadAcc => _headAcc;
+        public NativeArray<float>  StepAcc => _stepAcc;
+        public NativeArray<float>  Ground => _ground;
+        // One slot of gut per critter: the genome block of a swallowed seed (-1 when empty), seconds left, energy held.
+        public NativeArray<int>    GutBlock => _gutBlock;
+        public NativeArray<float>  GutTimer => _gutTimer;
+        public NativeArray<float>  GutEnergy => _gutEnergy;
+        public NativeArray<int2>   StepTo => _stepTo;
+        public NativeArray<byte>   WantStep => _wantStep;
+        public NativeArray<byte>   Moved => _moved;
         public NativeArray<float>  Speed => _speed;
         public NativeArray<float>  Energy => _energy;
         public NativeArray<float>  Age => _age;
@@ -85,20 +130,43 @@ namespace TheRavine.EntitySystem.Critters
             Allocate(capacity, Count);
         }
 
+        public static int2 CellOf(float2 position)
+            => new int2((int)math.floor(position.x * CritterWorldView.CellScale), (int)math.floor(position.y * CritterWorldView.CellScale));
+
+        public static float2 CenterOf(int2 cell)
+            => new float2((cell.x + 0.5f) * TheRavine.Generator.MapGenerator.TerrainScale, (cell.y + 0.5f) * TheRavine.Generator.MapGenerator.TerrainScale);
+
+        public static byte HeadingOf(float radians)
+            => (byte)(((int)math.round(radians * (4f / math.PI))) & 7);
+
         public int Add(float2 position, float heading, byte species, float energy)
+            => AddCell(CellOf(position), HeadingOf(heading), species, energy);
+
+        public int AddCell(int2 cell, byte heading, byte species, float energy)
         {
             EnsureCapacity(Count + 1);
             int i = Count++;
-            _pos[i]     = position;
-            _heading[i] = heading;
-            _speed[i]   = 0f;
-            _energy[i]  = energy;
-            _age[i]     = 0f;
-            _species[i] = species;
-            _state[i]   = CritterState.Alive;
-            _intent[i]  = 0;
-            _target[i]  = -1;
-            _drain[i]   = 0f;
+            _cell[i]     = cell;
+            _prev[i]     = cell;
+            _pos[i]      = CenterOf(cell);
+            _heading[i]  = (byte)(heading & 7);
+            _headAcc[i]  = 0f;
+            _stepAcc[i]  = 0f;
+            _ground[i]   = 1f;
+            _gutBlock[i] = -1;
+            _gutTimer[i] = 0f;
+            _gutEnergy[i] = 0f;
+            _stepTo[i]   = cell;
+            _wantStep[i] = 0;
+            _moved[i]    = 0;
+            _speed[i]    = 0f;
+            _energy[i]   = energy;
+            _age[i]      = 0f;
+            _species[i]  = species;
+            _state[i]    = CritterState.Alive;
+            _intent[i]   = 0;
+            _target[i]   = -1;
+            _drain[i]    = 0f;
             return i;
         }
 
@@ -108,8 +176,19 @@ namespace TheRavine.EntitySystem.Critters
             if ((uint)index > (uint)last) return;
             if (index != last)
             {
+                _cell[index]    = _cell[last];
+                _prev[index]    = _prev[last];
                 _pos[index]     = _pos[last];
                 _heading[index] = _heading[last];
+                _headAcc[index] = _headAcc[last];
+                _stepAcc[index] = _stepAcc[last];
+                _ground[index]  = _ground[last];
+                _gutBlock[index] = _gutBlock[last];
+                _gutTimer[index] = _gutTimer[last];
+                _gutEnergy[index] = _gutEnergy[last];
+                _stepTo[index]  = _stepTo[last];
+                _wantStep[index] = _wantStep[last];
+                _moved[index]   = _moved[last];
                 _speed[index]   = _speed[last];
                 _energy[index]  = _energy[last];
                 _age[index]     = _age[last];
@@ -125,12 +204,31 @@ namespace TheRavine.EntitySystem.Critters
             Count = last;
         }
 
+        // The block grid has one bucket per 8x8 food block of every world slot; call it before a job reads the grid.
+        public void EnsureBuckets(int buckets)
+        {
+            if (_cellEnd.IsCreated && _cellEnd.Length > buckets) return;
+            if (_cellEnd.IsCreated) _cellEnd.Dispose();
+            _cellEnd = new NativeArray<int>(math.max(buckets, MinBuckets) + 1, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+        }
+
         public void Clear() => Count = 0;
 
         private void Allocate(int capacity, int keep)
         {
+            var cell    = new NativeArray<int2>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            var prev    = new NativeArray<int2>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
             var pos     = new NativeArray<float2>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
-            var heading = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            var heading = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            var headAcc = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            var stepAcc = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            var ground  = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            var gutBlock = new NativeArray<int>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            var gutTimer = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            var gutEnergy = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            var stepTo  = new NativeArray<int2>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            var wantStep = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            var moved   = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
             var speed   = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
             var energy  = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
             var age     = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
@@ -146,13 +244,24 @@ namespace TheRavine.EntitySystem.Critters
             var bucketOf = new NativeArray<int>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             var items   = new NativeArray<int>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
 
-            int buckets = math.max(64, math.ceilpow2(capacity / 2));
+            int buckets = math.max(MinBuckets, _cellEnd.IsCreated ? _cellEnd.Length - 1 : 0);
             var cellEnd = new NativeArray<int>(buckets + 1, Allocator.Persistent, NativeArrayOptions.ClearMemory);
 
             if (keep > 0)
             {
+                NativeArray<int2>.Copy(_cell, cell, keep);
+                NativeArray<int2>.Copy(_prev, prev, keep);
                 NativeArray<float2>.Copy(_pos, pos, keep);
-                NativeArray<float>.Copy(_heading, heading, keep);
+                NativeArray<byte>.Copy(_heading, heading, keep);
+                NativeArray<float>.Copy(_headAcc, headAcc, keep);
+                NativeArray<float>.Copy(_stepAcc, stepAcc, keep);
+                NativeArray<float>.Copy(_ground, ground, keep);
+                NativeArray<int>.Copy(_gutBlock, gutBlock, keep);
+                NativeArray<float>.Copy(_gutTimer, gutTimer, keep);
+                NativeArray<float>.Copy(_gutEnergy, gutEnergy, keep);
+                NativeArray<int2>.Copy(_stepTo, stepTo, keep);
+                NativeArray<byte>.Copy(_wantStep, wantStep, keep);
+                NativeArray<byte>.Copy(_moved, moved, keep);
                 NativeArray<float>.Copy(_speed, speed, keep);
                 NativeArray<float>.Copy(_energy, energy, keep);
                 NativeArray<float>.Copy(_age, age, keep);
@@ -169,16 +278,29 @@ namespace TheRavine.EntitySystem.Critters
 
             DisposeArrays();
 
+            _cell = cell; _prev = prev; _headAcc = headAcc; _stepAcc = stepAcc; _ground = ground; _stepTo = stepTo;
+            _gutBlock = gutBlock; _gutTimer = gutTimer; _gutEnergy = gutEnergy;
+            _wantStep = wantStep; _moved = moved;
             _pos = pos; _heading = heading; _speed = speed; _energy = energy; _age = age;
             _species = species; _state = state; _genome = genome;
             _sense = sense; _output = output; _intent = intent; _target = target; _targetDist = targetDist;
             _drain = drain; _bucketOf = bucketOf; _items = items; _cellEnd = cellEnd;
             Capacity = capacity;
-            Mask = buckets - 1;
         }
 
         private void DisposeArrays()
         {
+            if (_cell.IsCreated) _cell.Dispose();
+            if (_prev.IsCreated) _prev.Dispose();
+            if (_headAcc.IsCreated) _headAcc.Dispose();
+            if (_stepAcc.IsCreated) _stepAcc.Dispose();
+            if (_ground.IsCreated) _ground.Dispose();
+            if (_gutBlock.IsCreated) _gutBlock.Dispose();
+            if (_gutTimer.IsCreated) _gutTimer.Dispose();
+            if (_gutEnergy.IsCreated) _gutEnergy.Dispose();
+            if (_stepTo.IsCreated) _stepTo.Dispose();
+            if (_wantStep.IsCreated) _wantStep.Dispose();
+            if (_moved.IsCreated) _moved.Dispose();
             if (_pos.IsCreated) _pos.Dispose();
             if (_heading.IsCreated) _heading.Dispose();
             if (_speed.IsCreated) _speed.Dispose();

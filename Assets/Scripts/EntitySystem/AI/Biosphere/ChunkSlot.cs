@@ -22,6 +22,8 @@ namespace TheRavine.EntitySystem.Biosphere
         [NativeDisableUnsafePtrRestriction] public byte*  Land;
         [NativeDisableUnsafePtrRestriction] public SeedRequest*  Seeds;
         [NativeDisableUnsafePtrRestriction] public FruitRequest* Fruit;
+        [NativeDisableUnsafePtrRestriction] public CellGene* SeedGenes;
+        [NativeDisableUnsafePtrRestriction] public CellGene* FruitGenes;
         [NativeDisableUnsafePtrRestriction] public int*   Counters;
         [NativeDisableUnsafePtrRestriction] public float* Sums;
         [NativeDisableUnsafePtrRestriction] public float* FieldA;
