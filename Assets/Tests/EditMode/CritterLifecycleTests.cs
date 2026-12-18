@@ -68,12 +68,18 @@ public class CritterLifecycleTests
         for (int i = 0; i < 5; i++)
         {
             int c = store.Add(new float2(i, i * 2f), i * 0.1f, (byte)i, 10f + i);
-            store.Speed[c] = i + 0.5f;
-            store.Age[c] = i + 0.25f;
-            store.Intent[c] = (byte)i;
-            store.Target[c] = i;
-            store.Drain[c] = i * 0.01f;
-            for (int g = 0; g < CritterGenome.Count; g++) store.Genome[CritterStore.GenomeOffset(c) + g] = i * 1000f + g;
+            var speed = store.Speed;
+            speed[c] = i + 0.5f;
+            var age = store.Age;
+            age[c] = i + 0.25f;
+            var intent = store.Intent;
+            intent[c] = (byte)i;
+            var target = store.Target;
+            target[c] = i;
+            var drain = store.Drain;
+            drain[c] = i * 0.01f;
+            var genome = store.Genome;
+            for (int g = 0; g < CritterGenome.Count; g++) genome[CritterStore.GenomeOffset(c) + g] = i * 1000f + g;
         }
 
         store.RemoveSwapBack(1);
@@ -101,7 +107,8 @@ public class CritterLifecycleTests
         for (int i = 0; i < 100; i++)
         {
             int c = store.Add(new float2(i, 0f), 0f, 0, i);
-            store.Genome[CritterStore.GenomeOffset(c) + CritterGenome.IdxSize] = i + 1f;
+            var genome = store.Genome;
+            genome[CritterStore.GenomeOffset(c) + CritterGenome.IdxSize] = i + 1f;
         }
         Assert.AreEqual(128, store.Capacity);
         for (int i = 0; i < 100; i++)
@@ -290,7 +297,8 @@ public class CritterLifecycleTests
         int c = store.Add(position, 0f, (byte)species, energy);
         var template = new NativeArray<float>(CritterGenome.Count, Allocator.Temp);
         CritterGenome.WriteTemplate(in system.Species[species], template, 0);
-        for (int g = 0; g < CritterGenome.Count; g++) store.Genome[CritterStore.GenomeOffset(c) + g] = template[g];
+        var genome = store.Genome;
+        for (int g = 0; g < CritterGenome.Count; g++) genome[CritterStore.GenomeOffset(c) + g] = template[g];
         template.Dispose();
         return c;
     }

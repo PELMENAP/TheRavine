@@ -67,7 +67,12 @@ namespace TheRavine.EntitySystem.Critters
                 p.FounderNoise, p.MutationSigma, ref rng);
 
             float capacity = p.EnergyPerSize * store.Genome[CritterStore.GenomeOffset(index) + CritterGenome.IdxSize];
-            if (energy > capacity) { energy = capacity; store.Energy[index] = energy; }
+            if (energy > capacity)
+            {
+                energy = capacity;
+                var energies = store.Energy;
+                energies[index] = energy;
+            }
             seedEnergy += energy;
             return true;
         }
