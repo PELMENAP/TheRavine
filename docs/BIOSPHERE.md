@@ -16,6 +16,7 @@ Every principle is a law of the world, so it holds for every creature, the playe
 - Every flow is booked in `EnergyLedger` (`Assets/Scripts/EntitySystem/AI/Colony/EnergyLedger.cs`). Tests check the ledger identity for agents (`EnergyLedger`) and for cells (`CellTests`).
 - Birth, death, digestion and decay move energy between pools and never create it. A birth transfers energy from the parent (`BirthRule`, `ColonyPopulation.TryBirthTransfer`). A death returns the body to a corpse or to humus.
 - Chemistry conserves every element: `ChemistryTable` rejects an unbalanced reaction (`docs/map/biosphere.md`).
+- Outside `ChemistryTable`, organic matter and energy are tracked as one conserved currency in `EnergyLedger`; soil fertility is the mineral pool, while seasonal primary production (`SeasonClock`) is the external energy input that converts it into food.
 
 ### 1.2 Biogenic migration of atoms (Vernadsky's first biogeochemical principle)
 - Matter circulates. Plants grow from soil fertility. Creatures eat plants, meat and fruit. Digestion losses, deaths and spoiled corpses return to humus (`ChunkFoodIndex.ReturnToSoil`), and humus feeds growth and cells again (`DrawSoil`).
@@ -86,11 +87,13 @@ Creatures change the medium they live in, and the change feeds back on them:
 
 | Category | Meaning | In the world |
 |---|---|---|
-| Living matter | The sum of living organisms | Agents (`EntityModel`), predators, the player body, biosphere cells, birds, mobs |
+| Living matter | The sum of living organisms | Agents (`EntityModel`), predators, the player body, biosphere cells; ambient layers (`birds`, `mobs`) |
 | Biogenic matter | Made by life and no longer alive | Corpses, carried and stored food, fruit of cells, nest storage |
 | Bio-inert matter | Made jointly by life and inert processes | Soil humus and compaction (`docs/map/soil.md`), chemistry field substances |
 | Inert matter | Formed without life | Terrain, rock, water, landforms (`docs/map/landforms.md`, `docs/map/ravine.md`) |
-| Energy inflow | The external driver of the cycles | Plant growth from fertility, seasons (`SeasonClock`), heat and fuel, lightning (`docs/map/map-events.md`) |
+| Energy inflow | The external driver of the cycles | Seasonal primary production (`SeasonClock`) driving plant regrowth over soil fertility, founder seeds, heat and fuel, lightning (`docs/map/map-events.md`) |
+
+Note: `birds` and `mobs` are currently ambient layers outside `EnergyLedger` and the trophic web below until migrated to the full lifecycle.
 
 ### 2.2 Functions of living matter (Vernadsky)
 
@@ -128,6 +131,8 @@ Creatures change the medium they live in, and the change feeds back on them:
 
 Diet is a gene (`DietCarnivory`), so the place of a creature in the web is inherited and selected, not assigned.
 
+Because digestion and metabolic upkeep lose energy at every step, biomass and headcount naturally form an ecological pyramid: dense lower tiers (10⁴–10⁵ cells and producers) support progressively smaller populations of complex consumers and predators (10² agents). This aligns trophic structure with the simulation budgets in [OPTIMIZATION.md](OPTIMIZATION.md).
+
 ## 3. Requirements for a new mechanic
 
 A mechanic that adds or changes life in the world:
@@ -136,6 +141,6 @@ A mechanic that adds or changes life in the world:
 3. Takes matter from an existing pool and returns it to one (section 1.2).
 4. Has a cost of upkeep and a way to die or decay (section 1.6).
 5. Keeps heritable parameters in a genome with ranges and mutation, and species as data (sections 1.4 and 1.11).
-6. Applies by the same formula to the player and to every creature (section 1.10).
+6. Applies by the same formula to the player and to every creature at that level, and by one shared rule whenever levels interact (section 1.10).
 7. Leaves behaviour to emerge from genes, learning and local interaction, with no scripted roles (section 1.8).
 8. Follows [OPTIMIZATION.md](OPTIMIZATION.md): scale of life comes before detail (PHILOSOPHY.md, section 6).
