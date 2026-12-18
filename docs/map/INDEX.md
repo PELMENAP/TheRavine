@@ -23,7 +23,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Editor` | 32 | 4594 |
 | `Assets/Scripts/EntitySystem` | 8 | 1052 |
 | `Assets/Scripts/EntitySystem/AI` | 12 | 2913 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 16 | 2572 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 16 | 2579 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 13 | 1344 |
@@ -118,7 +118,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1069 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 171 | 34440 |
+| `Assets/Tests/EditMode` | 171 | 34448 |
 
 ## Assemblies
 
