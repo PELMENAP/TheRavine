@@ -1,5 +1,6 @@
 using System;
 using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using Unity.Mathematics;
 
@@ -89,51 +90,57 @@ namespace TheRavine.EntitySystem.Biosphere
             for (int i = 0; i < Land.Length; i++) Land[i] = value;
         }
 
-        public void ResetTick()
+        // Fills the slot's pointers and fixed scalars from this chunk's arrays. The per-tick scalars are the caller's.
+        public unsafe void Bind(ref ChunkSlot slot)
         {
-            Counters[CellTally.Births] = 0;
-            Counters[CellTally.Deaths] = 0;
-            Counters[CellTally.Fruits] = 0;
-            Counters[CellTally.Seeded] = 0;
-            for (int i = 0; i < CellTally.Energy; i++) Sums[i] = 0f;
+            slot.Pos        = (int*)Pos.GetUnsafePtr();
+            slot.Energy     = (float*)Energy.GetUnsafePtr();
+            slot.Timer      = (float*)Timer.GetUnsafePtr();
+            slot.FruitTimer = (float*)FruitTimer.GetUnsafePtr();
+            slot.Type       = (int*)Type.GetUnsafePtr();
+            slot.Species    = (int*)Species.GetUnsafePtr();
+            slot.Genes      = (CellGene*)Genes.GetUnsafePtr();
+            slot.Content    = (float*)Content.GetUnsafePtr();
+            slot.Occupancy  = (short*)Occupancy.GetUnsafePtr();
+            slot.Land       = (byte*)Land.GetUnsafePtr();
+            slot.Seeds      = (SeedRequest*)Seeds.GetUnsafePtr();
+            slot.Fruit      = (FruitRequest*)Fruit.GetUnsafePtr();
+            slot.Counters   = (int*)Counters.GetUnsafePtr();
+            slot.Sums       = (float*)Sums.GetUnsafePtr();
+            slot.FieldA     = (float*)Field.BufferA.GetUnsafePtr();
+            slot.FieldB     = (float*)Field.BufferB.GetUnsafePtr();
+            slot.Key           = Key;
+            slot.Capacity      = Capacity;
+            slot.FruitCapacity = Fruit.Length;
+            slot.FieldSide     = Field.Side;
+            slot.FieldShift    = FieldShift;
         }
 
+        // Hands the queued seeds and kills to the slot and clears them here. Called right before the slot is scheduled.
+        public void WriteTick(ref ChunkSlot slot, float soilBudget, uint seed)
+        {
+            slot.SoilBudget = soilBudget;
+            slot.Seed       = seed;
+            slot.SeedCount  = SeedCount;
+            slot.KillMask   = KillMask;
+            slot.Flip       = (byte)(Field.Flipped ? 1 : 0);
+            SeedCount = 0;
+            KillMask  = 0u;
+        }
+
+        // One chunk through BiosphereStepJob, for tests and tools. BiosphereSystem schedules every chunk in one job instead.
+        // The slot lives in a TempJob array that the returned handle disposes; the field flips here, there is no CompletePending.
         public JobHandle Schedule(in ChemistryView view, in BiosphereParams p, NativeArray<CellGene> founder,
             float dt, float soilBudget, uint seed, JobHandle dependency)
         {
-            ResetTick();
-            JobHandle h = new CellTickJob
-            {
-                Chem       = view,
-                P          = p,
-                Dt         = dt,
-                SoilBudget = soilBudget,
-                Seed       = seed,
-                FieldSide  = Field.Side,
-                FieldShift = FieldShift,
-                SeedCount  = SeedCount,
-                KillMask   = KillMask,
-                SpeciesCount = founder.Length / CellProgram.GenomeSize,
-                Field      = Field.Current,
-                Pos        = Pos,
-                Energy     = Energy,
-                Timer      = Timer,
-                FruitTimer = FruitTimer,
-                Type       = Type,
-                Species    = Species,
-                Genes      = Genes,
-                Content    = Content,
-                Occupancy  = Occupancy,
-                Land       = Land,
-                Seeds      = Seeds,
-                Founder    = founder,
-                Fruit      = Fruit,
-                Counters   = Counters,
-                Sums       = Sums
-            }.Schedule(dependency);
-            SeedCount = 0;
-            KillMask = 0u;
-            return Field.ScheduleStep(in view, dt, p.ReactionMinExtent, true, h);
+            var slots = new NativeArray<ChunkSlot>(1, Allocator.TempJob);
+            var slot = default(ChunkSlot);
+            Bind(ref slot);
+            WriteTick(ref slot, soilBudget, seed);
+            slots[0] = slot;
+            JobHandle h = BiosphereStepJob.ScheduleAll(slots, 1, in view, in p, founder, dt, dependency);
+            Field.Flip();
+            return slots.Dispose(h);
         }
 
         public void Dispose()

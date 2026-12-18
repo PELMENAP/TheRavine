@@ -1,0 +1,206 @@
+using System;
+using System.IO;
+using System.Reflection;
+using NUnit.Framework;
+using TheRavine.Base;
+using TheRavine.Extensions;
+using TheRavine.Generator;
+using TheRavine.ObjectControl;
+using Unity.Collections;
+using UnityEngine;
+
+public class EcologySliceTests
+{
+    private const int Side = 20;
+    private const int Chunks = Side * Side / 2;
+    private const float Frame = 1f / 30f;
+
+    private SimulationRules _rules;
+    private SimulationRules _oldRules;
+    private string _worldId;
+    private ChunkStore _store;
+    private ObjectInfoRegistry _catalog;
+    private ObjectInfo _meat;
+    private ObjectInfo _plant;
+    private readonly System.Collections.Generic.List<World> _worlds = new();
+
+    private static readonly FieldInfo Active = typeof(SimulationRules).GetField("_active", BindingFlags.Static | BindingFlags.NonPublic);
+
+    private sealed class World : IDisposable
+    {
+        public GameObject Go;
+        public MapGenerator Map;
+        public LongDictionary<ChunkData> Loaded;
+        public ChunkData[] Data = new ChunkData[Chunks];
+        public long[] Keys = new long[Chunks];
+        public ChunkFoodIndex Index;
+
+        public void Dispose()
+        {
+            for (int c = 0; c < Chunks; c++)
+            {
+                Loaded.TryRemove(Keys[c], out _);
+                Data[c].Dispose();
+            }
+            UnityEngine.Object.DestroyImmediate(Go);
+        }
+    }
+
+    [SetUp]
+    public void SetUp()
+    {
+        _worldId = "ecology_slice_test_" + Guid.NewGuid().ToString("N");
+        _store = ChunkStore.ForWorld(_worldId, 7);
+        _catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
+        _meat = MakeFood(1, FoodKind.Meat);
+        _plant = MakeFood(2, FoodKind.Plant);
+        _catalog.objectInfos.Add(_meat);
+        _catalog.objectInfos.Add(_plant);
+        _catalog.Rebuild();
+        _rules = ScriptableObject.CreateInstance<SimulationRules>();
+        _oldRules = (SimulationRules)Active.GetValue(null);
+        SimulationRules.Bind(_rules);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        foreach (var w in _worlds) w.Dispose();
+        _worlds.Clear();
+        UnityEngine.Object.DestroyImmediate(_catalog);
+        UnityEngine.Object.DestroyImmediate(_meat);
+        UnityEngine.Object.DestroyImmediate(_plant);
+        SimulationRules.Bind(_oldRules);
+        UnityEngine.Object.DestroyImmediate(_rules);
+        ChunkData.SetFoodTable(null);
+        string directory = WorldRegistry.GetWorldDirectory(_worldId);
+        if (Directory.Exists(directory)) Directory.Delete(directory, true);
+    }
+
+    private static ObjectInfo MakeFood(ushort id, FoodKind kind)
+    {
+        var info = ScriptableObject.CreateInstance<ObjectInfo>();
+        info.EditorAssignId(id);
+        typeof(ObjectInfo).GetField("isFood", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(info, true);
+        typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(info, kind);
+        return info;
+    }
+
+    // 200 dry chunks known to the index.
+    private World MakeWorld()
+    {
+        var w = new World { Go = new GameObject("ecology slice test") };
+        w.Map = w.Go.AddComponent<MapGenerator>();
+        w.Loaded = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(w.Map);
+        float water = SimulationRules.Frame.WaterLevel;
+        for (int c = 0; c < Chunks; c++)
+        {
+            int cx = c % Side, cz = c / Side;
+            var data = new ChunkData();
+            for (int i = 0; i < data.HeightRaw.Length; i++)
+            {
+                float z = ((cz << 6) + i / MapGenerator.TerrainSide) * MapGenerator.TerrainScale;
+                data.HeightRaw[i] = w.Map.Ravine.Elevation(z) + water + 1f;
+            }
+            w.Data[c] = data;
+            w.Keys[c] = Position2Int.Pack(cx, cz);
+            w.Loaded[w.Keys[c]] = data;
+        }
+        w.Index = new ChunkFoodIndex(w.Map, _catalog);
+
+        using var mask = new NativeArray<byte>(ChunkData.TerrainCells, Allocator.Temp);
+        using var heights = new NativeArray<float>(ChunkData.TerrainCells, Allocator.Temp);
+        for (int c = 0; c < Chunks; c++) Assert.IsTrue(w.Index.FillLandMask(w.Keys[c], mask, heights));
+        _worlds.Add(w);
+        return w;
+    }
+
+    [Test]
+    public void EveryChunkIsVisitedOncePerEcologyInterval()
+    {
+        var w = MakeWorld();
+        var last = new double[Chunks];
+        var visits = new int[Chunks];
+        for (int c = 0; c < Chunks; c++) last[c] = w.Index.EcologyTimeOf(w.Keys[c]);
+
+        int frames = (int)(20f / Frame);
+        for (int f = 1; f <= frames; f++)
+        {
+            double now = f * (double)Frame;
+            w.Index.TickEcologySlice(Frame, now, false, out _, out _, out _, out _);
+            for (int c = 0; c < Chunks; c++)
+            {
+                double t = w.Index.EcologyTimeOf(w.Keys[c]);
+                if (t != last[c]) visits[c]++;
+                last[c] = t;
+            }
+        }
+
+        int expected = (int)(20f / SimulationRules.Frame.EcologyTickInterval);
+        for (int c = 0; c < Chunks; c++)
+            Assert.That(visits[c], Is.InRange(expected - 1, expected + 1), $"chunk {c}");
+    }
+
+    [Test]
+    public void SlicedMaturationMatchesTheUnslicedTickWithinOnePercent()
+    {
+        var sliced = MakeWorld();
+        var full = MakeWorld();
+        foreach (var w in new[] { sliced, full })
+            for (int c = 0; c < Chunks; c++)
+                Assert.IsTrue(w.Index.TryAddFruit(w.Keys[c], 100, 2, int.MaxValue, out _), $"plant in chunk {c}");
+
+        // The slice needs the first visit to start every chunk's clock; the cycle after the window drains the last visits.
+        int frames = (int)(20.5f / Frame);
+        float maturedSliced = 0f;
+        for (int f = 1; f <= frames; f++)
+        {
+            sliced.Index.TickEcologySlice(Frame, f * (double)Frame, false, out float m, out _, out _, out _);
+            maturedSliced += m;
+        }
+
+        float maturedFull = 0f;
+        for (int k = 1; k <= 40; k++)
+        {
+            full.Index.TickEcology(0.5f, k * 0.5, false, out float m, out _, out _, out _, out _);
+            maturedFull += m;
+        }
+
+        Assert.Greater(maturedFull, 0f, "the plants mature");
+        Assert.AreEqual(maturedFull, maturedSliced, 0.01f * maturedFull);
+    }
+
+    [Test]
+    public void AChunkThatJoinsMidCycleStartsItsClockAtTheJoin()
+    {
+        var w = MakeWorld();
+        for (int f = 1; f <= 60; f++) w.Index.TickEcologySlice(Frame, f * (double)Frame, false, out _, out _, out _, out _);
+
+        long joined = Position2Int.Pack(Side + 3, 0);
+        var data = new ChunkData();
+        for (int i = 0; i < data.HeightRaw.Length; i++)
+            data.HeightRaw[i] = w.Map.Ravine.Elevation((i / MapGenerator.TerrainSide) * MapGenerator.TerrainScale) + SimulationRules.Frame.WaterLevel + 1f;
+        w.Loaded[joined] = data;
+        try
+        {
+            using var mask = new NativeArray<byte>(ChunkData.TerrainCells, Allocator.Temp);
+            using var heights = new NativeArray<float>(ChunkData.TerrainCells, Allocator.Temp);
+            Assert.IsTrue(w.Index.FillLandMask(joined, mask, heights));
+            Assert.AreEqual(-1.0, w.Index.EcologyTimeOf(joined));
+
+            double joinedAt = 0.0;
+            for (int f = 61; f <= 61 + 40 && joinedAt == 0.0; f++)
+            {
+                w.Index.TickEcologySlice(Frame, f * (double)Frame, false, out _, out _, out _, out _);
+                joinedAt = w.Index.EcologyTimeOf(joined);
+                if (joinedAt > 0.0) Assert.AreEqual(f * (double)Frame, joinedAt, 1e-9, "the first visit sets the clock to now");
+            }
+            Assert.Greater(joinedAt, 0.0, "the new chunk is reached within a cycle");
+        }
+        finally
+        {
+            w.Loaded.TryRemove(joined, out _);
+            data.Dispose();
+        }
+    }
+}

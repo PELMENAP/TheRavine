@@ -1,6 +1,3 @@
-using Unity.Burst;
-using Unity.Collections;
-using Unity.Jobs;
 using Unity.Mathematics;
 
 namespace TheRavine.EntitySystem.Biosphere
@@ -40,8 +37,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public const int SumLength = 12;
     }
 
-    [BurstCompile(FloatMode = FloatMode.Fast)]
-    public struct CellTickJob : IJob
+    // The cell tick of one chunk, run by BiosphereStepJob over a ChunkSlot. Plain struct over the slot's raw pointers.
+    public unsafe struct CellTickJob
     {
         public const int ChunkSide  = TheRavine.Generator.MapGenerator.TerrainSide;
         public const int ChunkShift = 6;
@@ -58,26 +55,56 @@ namespace TheRavine.EntitySystem.Biosphere
         public int   SeedCount;
         public int   SpeciesCount;
         public uint  KillMask;
+        public int   Capacity;
+        public int   FruitCapacity;
 
-        public NativeArray<float> Field;
-        public NativeArray<int>   Pos;
-        public NativeArray<float> Energy;
-        public NativeArray<float> Timer;
-        public NativeArray<float> FruitTimer;
-        public NativeArray<int>   Type;
-        public NativeArray<int>   Species;
-        public NativeArray<CellGene> Genes;
-        public NativeArray<float> Content;
-        public NativeArray<short> Occupancy;
-        [ReadOnly] public NativeArray<byte> Land;
-        [ReadOnly] public NativeArray<SeedRequest> Seeds;
-        [ReadOnly] public NativeArray<CellGene> Founder;
-        public NativeArray<FruitRequest> Fruit;
-        public NativeArray<int>   Counters;
-        public NativeArray<float> Sums;
+        public float* Field;
+        public int*   Pos;
+        public float* Energy;
+        public float* Timer;
+        public float* FruitTimer;
+        public int*   Type;
+        public int*   Species;
+        public CellGene* Genes;
+        public float* Content;
+        public short* Occupancy;
+        public byte*  Land;
+        public SeedRequest* Seeds;
+        public CellGene* Founder;
+        public FruitRequest* Fruit;
+        public int*   Counters;
+        public float* Sums;
+
+        public static CellTickJob Bind(in ChunkSlot slot, in ChemistryView chem, in BiosphereParams p, CellGene* founder, int speciesCount, float dt)
+        {
+            bool flip = slot.Flip != 0;
+            return new CellTickJob
+            {
+                Chem = chem, P = p, Dt = dt,
+                SoilBudget = slot.SoilBudget, Seed = slot.Seed,
+                FieldSide = slot.FieldSide, FieldShift = slot.FieldShift,
+                SeedCount = slot.SeedCount, SpeciesCount = speciesCount, KillMask = slot.KillMask,
+                Capacity = slot.Capacity, FruitCapacity = slot.FruitCapacity,
+                Field = flip ? slot.FieldB : slot.FieldA,
+                Pos = slot.Pos, Energy = slot.Energy, Timer = slot.Timer, FruitTimer = slot.FruitTimer,
+                Type = slot.Type, Species = slot.Species, Genes = slot.Genes, Content = slot.Content,
+                Occupancy = slot.Occupancy, Land = slot.Land, Seeds = slot.Seeds, Founder = founder,
+                Fruit = slot.Fruit, Counters = slot.Counters, Sums = slot.Sums
+            };
+        }
+
+        private void ResetTick()
+        {
+            Counters[CellTally.Births] = 0;
+            Counters[CellTally.Deaths] = 0;
+            Counters[CellTally.Fruits] = 0;
+            Counters[CellTally.Seeded] = 0;
+            for (int i = 0; i < CellTally.Energy; i++) Sums[i] = 0f;
+        }
 
         public void Execute()
         {
+            ResetTick();
             var rng = new Random(Seed | 1u);
             ApplyKills();
             ApplySeeds();
@@ -114,7 +141,7 @@ namespace TheRavine.EntitySystem.Biosphere
         private void ApplySeeds()
         {
             int genome = CellProgram.GenomeSize;
-            int capacity = Pos.Length;
+            int capacity = Capacity;
             for (int k = 0; k < SeedCount; k++)
             {
                 int c = Counters[CellTally.Count];
@@ -211,7 +238,7 @@ namespace TheRavine.EntitySystem.Biosphere
             {
                 FruitTimer[i] += Dt;
                 int fruits = Counters[CellTally.Fruits];
-                if (FruitTimer[i] >= td.FruitInterval && Energy[i] >= td.FruitEnergy && fruits < Fruit.Length)
+                if (FruitTimer[i] >= td.FruitInterval && Energy[i] >= td.FruitEnergy && fruits < FruitCapacity)
                 {
                     Energy[i] -= td.FruitEnergy;
                     Sums[CellTally.FruitCost] += td.FruitEnergy;
@@ -227,7 +254,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 return false;
             }
 
-            if (d.Divide && Energy[i] >= P.DivideEnergy && Counters[CellTally.Count] < Pos.Length && TryFindFree(p, ref rng, out int free))
+            if (d.Divide && Energy[i] >= P.DivideEnergy && Counters[CellTally.Count] < Capacity && TryFindFree(p, ref rng, out int free))
                 Divide(i, free, ref rng);
 
             return true;

@@ -13,7 +13,7 @@ Tests: `Assets/Tests/EditMode/` — `SoilGroundTests`, `ChunkEcologyRecoveryTest
 ## Data flow
 1. Every creature treads the same way: `EntityManager.TreadAgents` and `PlayerController.TreadSoil` call `ChunkFoodIndex.Tread` with position, velocity and `MaxEnergy`.
 2. `Tread` adds `CompactionPerSecond` scaled by body and walk to the sub-cell and returns `GroundSpeed`: `EntityModel.GroundSpeedMul` in `SpeedMul`, `groundSpeedMul` in the player speed.
-3. `TickEcology` relaxes `Compaction` by `CompactionHalfLife` and skips a food spawn on a sub-cell with probability `compaction * CompactionFertilityLoss`.
+3. `TickEcologySlice` (a round-robin slice per frame) relaxes `Compaction` by `CompactionHalfLife`; compaction skips a food spawn on a sub-cell with probability `compaction * CompactionFertilityLoss`.
 4. NAL GROW acceptance in `NalTickHandler.OnRandomTick` is scaled by `1 - WorldTickRules.compactionGrowthLoss * compaction`.
 5. `ReturnToSoil` (digestion, death, corpse spoilage by `SpoilToSoil`) adds to the humus of the sub-cell at the position; wilting and `DrawSoil` act on the whole grid.
 6. `ChunkFoodIndex.SoilEnergy` is always the sum of `Humus`. `CaptureChunk` and `RestoreChunk` move the grid through `ChunkEcology.Humus`.

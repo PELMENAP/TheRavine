@@ -112,15 +112,15 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 
 ## Biosphere
 
-Behind `biosphereEnabled`; driven from `ColonyFood.Tick` every `ecologyTickInterval`, not per agent.
+Behind `biosphereEnabled`; driven from `ColonyFood.Tick` (cells every `ecologyTickInterval`, the ecology slice every frame), not per agent.
 Zero allocation: Burst jobs over preallocated `NativeArray`s, no `List`, no LINQ, no closures.
 
 | Area | File | Hot methods |
 |---|---|---|
-| Driver | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | `Tick`, `CompletePending`, `Collect`, `SyncChunks`; markers `BiosphereSystem.Tick`, `.Schedule`, `.Wait`, `.Collect` |
-| Cells | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs`, `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | whole files |
+| Driver | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | `Tick` (one batch job), `CompletePending`, `Collect`, `SyncChunks`; markers `.Tick`, `.Schedule`, `.Wait`, `.Collect` |
+| Cells | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs`, `ChunkSlot.cs`, `CellGene.cs` in the same folder | whole files |
 | Chemistry | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs`, `ChemistryMath.cs`, `ChemistryField.cs` in the same folder | whole files |
-| Food index | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `DrawSoil`, `TryAddFruit`, `CopyChunkKeys` and `MapGenerator.CopyLoadedChunkKeys`; the fruit count in `TryClaim` |
+| Food index | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `TickEcologySlice`, `DrawSoil`, `TryAddFruit`, `CopyChunkKeys`, `MapGenerator.CopyLoadedChunkKeys`, `TryClaim` |
 
 Allocation tests: `CellTests.SchedulingTheChunkTickAllocatesNothing`, `CellViewTests`. `BiosphereView.LateUpdate` draws cached matrices.
 ## Rendering

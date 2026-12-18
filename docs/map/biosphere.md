@@ -15,13 +15,14 @@ The view uses the local camera pivot, then the main camera or an active game cam
 
 | Type | File | Role |
 |---|---|---|
-| `BiosphereSystem` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | One per world while the flag is on: a `ChunkBiosphere` per chunk of `ChunkFoodIndex`, one `Complete`, flows |
+| `BiosphereSystem` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | One per world while the flag is on: a `ChunkBiosphere` per chunk, one `BiosphereStepJob`, one `Complete`, flows |
 | `ChunkBiosphere` | `Assets/Scripts/EntitySystem/AI/Biosphere/ChunkBiosphere.cs` | Field and cell population of one chunk; owns and disposes its `NativeArray`s |
 | `ChemistryField` | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryField.cs` | Double-buffered concentrations: substances first, then morphogens |
 | `ChemistryTable` | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryTable.cs` | Built once from the rules; blittable `ChemistryView` for jobs; rejects unbalanced reactions |
 | `ChemistryMath` | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryMath.cs` | `React`, `Extent`, `ElementMass`; used by the field and by the cells |
-| `ChemistryReactionJob` | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | Also `ChemistryDiffusionJob`, `ChemistryExchangeJob`: the Burst jobs of the field |
-| `CellTickJob` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | The only code that changes cells |
+| `ChemistryKernels` | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | Static `React`, `Diffuse`, `Exchange`, `Step` over a chunk's pointers; `ChemistryDiffusionJob` for one field |
+| `CellTickJob` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | The only code that changes cells: a plain struct over a slot's pointers, no longer an `IJob` |
+| `ChunkSlot` | `Assets/Scripts/EntitySystem/AI/Biosphere/ChunkSlot.cs` | Pointers to one chunk's arrays and per-tick scalars; also `BiosphereStepJob`, the parallel job over slots |
 | `CellProgram` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | Genome as a pure function: `CellGene` rules over a `CellSense` give a `CellDecision` |
 | `CellReseeder` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellReseeder.cs` | Permanent reseeding: a founder budget per chunk, species weighted down by their world count |
 | `BiosphereTools` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereTools.cs` | Editor and debug-build component: inspector buttons to seed, kill and reseed (`BiosphereToolsEditor`) |
@@ -32,7 +33,7 @@ The view uses the local camera pivot, then the main camera or an active game cam
 
 ## Data flow
 
-1. `ColonyFood.Tick` calls `BiosphereSystem.Tick` after `ChunkFoodIndex.TickEcology` while `RulesFrame.BiosphereEnabled`, in a frame that carries no critter tick.
+1. `ColonyFood.Tick` calls `BiosphereSystem.Tick` after the ecology of the frame (`ChunkFoodIndex.TickEcologyFrame`) while `RulesFrame.BiosphereEnabled`, in a frame that carries no critter tick.
    With the flag off it disposes an existing system.
 2. `SyncChunks` creates a `ChunkBiosphere` for each key of `ChunkFoodIndex.CopyChunkKeys` (land mask from `FillLandMask`)
    and disposes those whose key is gone. A new chunk gets `biosphereFoundersPerChunk` founders: `BiosphereSystem.PickSpecies`
@@ -40,14 +41,15 @@ The view uses the local camera pivot, then the main camera or an active game cam
 3. Before scheduling, `CellReseeder.Reseed` adds `biosphereReseedRate × dt` to each chunk budget (at most one founder per tick); it is a
    `SeedRequest` of a species drawn by `weight / (1 + biosphereReseedRareBias × cells of the species)`, so extinct species return.
    A chunk with `biosphereReseedMaxCells` cells or more gets none. Founder energy is a `CellSeed` inflow.
-4. Per chunk the soil of `ChunkFoodIndex.TryGetSoil` is the budget. One job chain: `CellTickJob`, `ChemistryReactionJob`,
-   `ChemistryDiffusionJob` (reads the current buffer, writes the spare), `ChemistryExchangeJob`; then the buffers flip.
+4. Per chunk the soil of `ChunkFoodIndex.TryGetSoil` is the budget. `BiosphereSystem` keeps a persistent `NativeArray<ChunkSlot>`, rewritten only when the chunk set changes;
+   before each tick it writes the per-tick scalars of every slot and schedules one `BiosphereStepJob` (batch 1). For slot `i` the job resets the counters, runs `CellTickJob`,
+   then reactions, diffusion (reads the current buffer, writes the spare) and exchange (`ChemistryKernels.Step`); it writes only slot `i`'s memory and toggles its flip.
 5. `CellTickJob` first removes the species of `ChunkBiosphere.KillMask`, then applies seeds; per cell: sense morphogens, run the genome, take substances, react inside the cell, take soil energy,
    pay basal drain (death at zero), excrete, produce morphogens, fruit, apoptosis, divide into a free land cell of the chunk.
-6. `BiosphereSystem.CompletePending` (`Wait`, then `Collect`): flows to `EnergyLedger`, `ChunkFoodIndex.DrawSoil`, `ReturnToSoil` for dead
+6. `BiosphereSystem.CompletePending` (`Wait`, the flips go to `ChemistryField`, then `Collect`): flows to `EnergyLedger`, `ChunkFoodIndex.DrawSoil`, `ReturnToSoil` for dead
    cells, `TryAddFruit` for fruit (a plant item; creatures eat it through `TryClaim`, counted by `FruitEaten`).
    With `lifeJobsDeferred` `Tick` first closes the previous tick, syncs, reseeds, schedules and returns; the chains run across the frame boundary.
-   `SampleEnergy`, `SimulationLog.Sample`, `SeedAround` and `Dispose` close the open tick first; `BiosphereView` draws its last frame while one is open.
+   `SampleEnergy`, `SimulationLog.Sample`, `SeedAround` and `Dispose` close the open tick first, and `SyncChunks` runs only after that; `BiosphereView` draws its last frame while one is open.
    Markers: `BiosphereSystem.Sync`, `.Reseed`, `.Schedule`, `.Wait`, `.Collect`, `.View`.
 
 ## Appearance

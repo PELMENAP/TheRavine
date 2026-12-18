@@ -389,6 +389,7 @@ The eleven columns are the last ones of every row, after `guest_interactions_fai
 | Column | Scope | Unit | Kind | Meaning and computation |
 |---|---|---|---|---|
 | `cell_count` | world | cells | snapshot | Sum over the simulated chunks of the live cells at the end of the last `BiosphereSystem.Tick` (`ChunkBiosphere.CellCount`) |
+| `cell_chunks` | world | chunks | snapshot | Chunks that hold a biosphere: `BiosphereSystem.ChunkCount`, one `BiosphereStepJob` slot each; sits after `cell_count`, empty with the biosphere off |
 | `cell_divisions` | world | divisions | window | Cells born by division since the previous sample (`ChunkBiosphere.Births` summed per tick in `BiosphereSystem.Divisions`, reset after the row is written). Founders are not counted |
 | `cell_deaths` | world | cells | window | Cells removed since the previous sample, by energy at or below zero or by an apoptosis gene (`BiosphereSystem.Deaths`) |
 | `cell_energy_mean` | world | energy per cell | snapshot | `BiosphereSystem.EnergyStock` / `cell_count`, the same stock that the ledger adds to `stock_total`; empty with no cell |
@@ -473,11 +474,11 @@ Time columns exist only while `SimulationRules.perfColumnsEnabled` is on (off in
 | `perf_entity_manager_tick_agents_ms` | world | ms | window | Mean time of one `EntityManager.TickAgents` marker call (one per frame) |
 | `perf_entity_manager_run_tick_batch_ms` | world | ms | window | Mean time of one `EntityManager.RunTickBatch` marker call (one per tick window) |
 | `perf_colony_food_tick_ms`, `_p95` | world | ms | window | Mean and 95th percentile of one `ColonyFood.Tick` call (one per frame): critter tick, ecology tick and biosphere tick together |
-| `perf_chunk_food_index_tick_ecology_ms`, `_p95` | world | ms | window | `ChunkFoodIndex.TickEcology`: the ecology tick, once per `ecologyTickInterval` |
+| `perf_chunk_food_index_tick_ecology_ms`, `_p95` | world | ms | window | `ChunkFoodIndex.TickEcologyFrame`, marker `ChunkFoodIndex.TickEcology`: the ecology of one frame, a slice of the chunks and, once per `ecologyTickInterval`, the global part (meat, claims) |
 | `perf_biosphere_system_tick_ms`, `_p95` | world | ms | window | `BiosphereSystem.Tick`, the whole tick; in deferred mode it excludes the wait of the chains |
 | `perf_biosphere_system_sync_ms`, `_p95` | world | ms | window | `SyncChunks`: chunk creation and disposal, land masks |
 | `perf_biosphere_system_reseed_ms`, `_p95` | world | ms | window | `Reseed`: founder budgets and seed requests |
-| `perf_biosphere_system_schedule_ms`, `_p95` | world | ms | window | The loop that schedules one chain per chunk |
+| `perf_biosphere_system_schedule_ms`, `_p95` | world | ms | window | The slot writes and the one `BiosphereStepJob.Schedule` call for all chunks |
 | `perf_biosphere_system_wait_ms`, `_p95` | world | ms | window | The `Complete` call only: the time the main thread waits for the chains. Near 0 when the chains were done before the call |
 | `perf_biosphere_system_collect_ms`, `_p95` | world | ms | window | `Collect`: flows to the ledger, soil draws, fruit |
 | `perf_biosphere_system_view_ms`, `_p95` | world | ms | window | `UpdateView`: creates or destroys the view and tools objects (the view's own draw is outside the marker) |
@@ -658,3 +659,12 @@ Recipe, one run per variant: `tools/headless_run.sh --rules <variant> --seconds 
 ## Columns added in revision 21 (life performance)
 
 Only the perf columns above: with `perfColumnsEnabled` the header gains the phase and frame columns (mean and `_p95` per phase marker, `perf_frame_ms_p95`, `perf_frame_ms_max`, `perf_gc_alloc_bytes`). With the flag off the header is unchanged.
+
+## Columns added in revision 22 (batched biosphere, sliced ecology)
+
+One world column: `cell_chunks`, right after `cell_count` (meaning in the table of the biosphere columns above); the colony rows leave it empty like the other biosphere columns.
+
+What the perf columns now measure: `perf_biosphere_system_schedule_ms` is one `BiosphereStepJob` schedule for all chunks (it was one chain per chunk), and `perf_chunk_food_index_tick_ecology_ms` is sampled every frame (a slice of the chunks) instead of once per `ecologyTickInterval`; its mean is lower and its `_p95` shows the frames that also carry the global part. Compare before and after on the same variant:
+
+`tools/headless_run.sh --rules <SimulationRules.LifeLoad100k asset> --seconds 600 --replicates 3 --fps 30`, then read `cell_chunks`, `cells`, `perf_biosphere_system_schedule_ms_p95`, `perf_chunk_food_index_tick_ecology_ms_p95` and `perf_frame_ms_p95`. Scheduling cost is inflated by the editor safety checks and the job debugger: run the same recipe in a development player as well and report both.
+

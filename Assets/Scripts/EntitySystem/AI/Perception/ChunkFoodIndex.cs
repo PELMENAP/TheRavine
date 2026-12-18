@@ -142,6 +142,8 @@ public sealed class ChunkFoodIndex
         public readonly float[] Humus = new float[SoilGrid.Cells];
         public double FoodEnergy;
         public float MaturityBudget;
+        // Simulation time of the last ecology visit; -1 until the first one.
+        public double LastEcology = -1.0;
 
         public void Reset()
         {
@@ -158,6 +160,7 @@ public sealed class ChunkFoodIndex
             System.Array.Clear(Humus, 0, Humus.Length);
             FoodEnergy     = 0.0;
             MaturityBudget = 0f;
+            LastEcology    = -1.0;
         }
     }
 
@@ -193,6 +196,8 @@ public sealed class ChunkFoodIndex
     private long[] _pruneKeys = new long[16];
     private long[] _ecologyKeys = new long[16];
     private int _ecologyKeyCount;
+    private int _ecologyCursor;
+    private float _sliceBudget;
     private FoodZone[] _zones = System.Array.Empty<FoodZone>();
     private int _zoneCount;
     private bool _keysDirty = true;
@@ -832,15 +837,18 @@ public sealed class ChunkFoodIndex
 
     private static readonly ProfilerMarker TickEcologyMarker = new("ChunkFoodIndex.TickEcology");
 
-    public void TickEcology(float dt, double now, bool winter,
+    // The ecology of one frame: a slice of the chunks every frame, and, when globalDt is above 0, the global part.
+    public void TickEcologyFrame(float frameDt, float globalDt, double now, bool winter,
         out float maturedEnergy, out float spoiledEnergy, out float soilReleased,
         out float wiltedEnergy, out float soilStored)
     {
         using var scope = TickEcologyMarker.Auto();
-        TickEcologyCore(dt, now, winter, out maturedEnergy, out spoiledEnergy, out soilReleased, out wiltedEnergy, out soilStored);
+        TickEcologySlice(frameDt, now, winter, out maturedEnergy, out soilReleased, out wiltedEnergy, out soilStored);
+        spoiledEnergy = globalDt > 0f ? TickEcologyGlobal(globalDt, now, ref soilStored) : 0f;
     }
 
-    private void TickEcologyCore(float dt, double now, bool winter,
+    // Every chunk once with one dt, then the global part: the unsliced tick. Tests and tools; the game runs TickEcologyFrame.
+    public void TickEcology(float dt, double now, bool winter,
         out float maturedEnergy, out float spoiledEnergy, out float soilReleased,
         out float wiltedEnergy, out float soilStored)
     {
@@ -850,71 +858,138 @@ public sealed class ChunkFoodIndex
         wiltedEnergy  = 0f;
         soilStored    = 0f;
         if (_map == null || dt <= 0f) return;
-        ref readonly var r = ref SimulationRules.Frame;
 
-        if (_keysDirty)
+        RefreshEcologyKeys();
+        for (int k = 0; k < _ecologyKeyCount; k++)
         {
-            _keysDirty = false;
-            if (_ecologyKeys.Length < _chunks.Count) _ecologyKeys = new long[math.ceilpow2(_chunks.Count)];
-            int count = 0;
-            foreach (var kv in _chunks) _ecologyKeys[count++] = kv.Key;
-            _ecologyKeyCount = count;
+            long key = _ecologyKeys[k];
+            var fc = Resolve(key, out ChunkData cd);
+            if (fc == null) continue;
+            fc.LastEcology = now;
+            TickChunkEcology(key, fc, cd, dt, now, winter, ref maturedEnergy, ref soilReleased, ref wiltedEnergy, ref soilStored);
         }
-        int n = _ecologyKeyCount;
+        spoiledEnergy = TickEcologyGlobal(dt, now, ref soilStored);
+    }
 
+    // The next ceil(n * frameDt / ecologyTickInterval) chunks of the round-robin, each with the dt since its own last visit.
+    // The rounding surplus is carried as a debt, so over a cycle every chunk is visited once per ecologyTickInterval.
+    public void TickEcologySlice(float frameDt, double now, bool winter,
+        out float maturedEnergy, out float soilReleased, out float wiltedEnergy, out float soilStored)
+    {
+        maturedEnergy = 0f;
+        soilReleased  = 0f;
+        wiltedEnergy  = 0f;
+        soilStored    = 0f;
+        if (_map == null || !(frameDt > 0f)) return;
+
+        ref readonly var r = ref SimulationRules.Frame;
+        RefreshEcologyKeys();
+        int n = _ecologyKeyCount;
+        if (n == 0) return;
+
+        _sliceBudget += n * frameDt / r.EcologyTickInterval;
+        int budget = (int)math.ceil(_sliceBudget);
+        if (budget <= 0) return;
+        _sliceBudget -= budget;
+        if (budget > n)
+        {
+            budget = n;
+            _sliceBudget = 0f;
+        }
+        if (_ecologyCursor >= n) _ecologyCursor = 0;
+
+        for (int k = 0; k < budget; k++)
+        {
+            long key = _ecologyKeys[_ecologyCursor];
+            if (++_ecologyCursor == n) _ecologyCursor = 0;
+
+            var fc = Resolve(key, out ChunkData cd);
+            if (fc == null) continue;
+
+            if (fc.LastEcology < 0.0)
+            {
+                // A chunk that joins mid-cycle starts its clock here.
+                fc.LastEcology = now;
+                if (fc.Fertility < 0f) { fc.Fertility = ComputeFertility(cd, in r); cd.EcologyDirty = true; }
+                continue;
+            }
+
+            float dt = math.min((float)(now - fc.LastEcology), r.EcologyMaxStep);
+            fc.LastEcology = now;
+            if (!(dt > 0f)) continue;
+            TickChunkEcology(key, fc, cd, dt, now, winter, ref maturedEnergy, ref soilReleased, ref wiltedEnergy, ref soilStored);
+        }
+    }
+
+    public double EcologyTimeOf(long chunkKey) => _chunks.TryGetValue(chunkKey, out FoodChunk fc) ? fc.LastEcology : -1.0;
+
+    private void RefreshEcologyKeys()
+    {
+        if (!_keysDirty) return;
+        _keysDirty = false;
+        if (_ecologyKeys.Length < _chunks.Count) _ecologyKeys = new long[math.ceilpow2(_chunks.Count)];
+        int count = 0;
+        foreach (var kv in _chunks) _ecologyKeys[count++] = kv.Key;
+        _ecologyKeyCount = count;
+    }
+
+    private void TickChunkEcology(long key, FoodChunk fc, ChunkData cd, float dt, double now, bool winter,
+        ref float maturedEnergy, ref float soilReleased, ref float wiltedEnergy, ref float soilStored)
+    {
+        ref readonly var r = ref SimulationRules.Frame;
         float matSteps = r.FoodMaturityPerSecond * 255f * dt;
         float recovery = r.PastureRecoveryPerSecond * dt;
         bool  soilBound = r.SoilReturnFraction > 0f && r.SoilPerDepletion > 0f;
         float keepCompaction = math.exp2(-dt / r.CompactionHalfLife);
         float wiltP     = winter && r.WinterWiltTau > 0f ? 1f - math.exp(-dt / r.WinterWiltTau) : 0f;
 
-        for (int k = 0; k < n; k++)
+        if (fc.Fertility < 0f) { fc.Fertility = ComputeFertility(cd, in r); cd.EcologyDirty = true; }
+
+        if (fc.Count > 0)
         {
-            long key = _ecologyKeys[k];
-            var fc = Resolve(key, out ChunkData cd);
-            if (fc == null) continue;
-
-            if (fc.Fertility < 0f) { fc.Fertility = ComputeFertility(cd, in r); cd.EcologyDirty = true; }
-
-            if (fc.Count > 0)
-            {
-                float multiplier = _zoneCount == 0 ? 1f : FoodZone.MultiplierAt(_zones, _zoneCount, ChunkCenter(key), now);
-                fc.MaturityBudget += matSteps * multiplier;
-            }
-            int steps = (int)fc.MaturityBudget;
-            if (steps > 0)
-            {
-                fc.MaturityBudget -= steps;
-                maturedEnergy += AgeFood(fc, cd, steps, in r);
-            }
-
-            if (wiltP > 0f && fc.Count > 0)
-            {
-                float wilted = WiltPlants(fc, cd, key, wiltP, in r);
-                float stored = wilted * r.SoilReturnFraction;
-                AddSoil(fc, stored);
-                soilStored    += stored;
-                wiltedEnergy  += wilted - stored;
-            }
-
-            cd.RelaxCompaction(keepCompaction);
-
-            float recovered = recovery;
-            if (soilBound)
-            {
-                recovered = math.min(math.min(recovery, fc.Depletion), fc.SoilEnergy / r.SoilPerDepletion);
-                float used = math.min(fc.SoilEnergy, recovered * r.SoilPerDepletion);
-                AddSoil(fc, -used);
-                soilReleased  += used;
-            }
-            float previousDepletion = fc.Depletion;
-            fc.Depletion = math.max(0f, fc.Depletion - recovered);
-            if (fc.Depletion != previousDepletion) cd.EcologyDirty = true;
+            float multiplier = _zoneCount == 0 ? 1f : FoodZone.MultiplierAt(_zones, _zoneCount, ChunkCenter(key), now);
+            fc.MaturityBudget += matSteps * multiplier;
+        }
+        int steps = (int)fc.MaturityBudget;
+        if (steps > 0)
+        {
+            fc.MaturityBudget -= steps;
+            maturedEnergy += AgeFood(fc, cd, steps, in r);
         }
 
-        spoiledEnergy = TickMeat(dt, in r, ref soilStored);
+        if (wiltP > 0f && fc.Count > 0)
+        {
+            float wilted = WiltPlants(fc, cd, key, wiltP, in r);
+            float stored = wilted * r.SoilReturnFraction;
+            AddSoil(fc, stored);
+            soilStored    += stored;
+            wiltedEnergy  += wilted - stored;
+        }
+
+        cd.RelaxCompaction(keepCompaction);
+
+        float recovered = recovery;
+        if (soilBound)
+        {
+            recovered = math.min(math.min(recovery, fc.Depletion), fc.SoilEnergy / r.SoilPerDepletion);
+            float used = math.min(fc.SoilEnergy, recovered * r.SoilPerDepletion);
+            AddSoil(fc, -used);
+            soilReleased  += used;
+        }
+        float previousDepletion = fc.Depletion;
+        fc.Depletion = math.max(0f, fc.Depletion - recovered);
+        if (fc.Depletion != previousDepletion) cd.EcologyDirty = true;
+    }
+
+    // Meat decay and the expiry of claims and unreachable marks: once per ecologyTickInterval, not per chunk.
+    public float TickEcologyGlobal(float dt, double now, ref float soilStored)
+    {
+        if (_map == null || !(dt > 0f)) return 0f;
+        ref readonly var r = ref SimulationRules.Frame;
+        float spoiled = TickMeat(dt, in r, ref soilStored);
         ExpireClaims(now, r.LargeFoodWindow);
         ExpireUnreachable(now);
+        return spoiled;
     }
 
     public bool FillLandMask(long chunkKey, NativeArray<byte> mask, NativeArray<float> heights)

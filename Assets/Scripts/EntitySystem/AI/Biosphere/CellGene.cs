@@ -1,5 +1,6 @@
 using System;
 using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
 using Unity.Mathematics;
 
 namespace TheRavine.EntitySystem.Biosphere
@@ -58,7 +59,10 @@ namespace TheRavine.EntitySystem.Biosphere
             }
         }
 
-        public static CellDecision Step(NativeArray<CellGene> genes, int offset, in CellSense sense, int morphogens, int types)
+        public static unsafe CellDecision Step(NativeArray<CellGene> genes, int offset, in CellSense sense, int morphogens, int types)
+            => Step((CellGene*)genes.GetUnsafeReadOnlyPtr(), offset, in sense, morphogens, types);
+
+        public static unsafe CellDecision Step(CellGene* genes, int offset, in CellSense sense, int morphogens, int types)
         {
             var d = default(CellDecision);
             for (int g = 0; g < GenomeSize; g++)

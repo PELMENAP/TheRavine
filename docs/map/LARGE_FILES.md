@@ -6,10 +6,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1701 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1702 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1562 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
-| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1360 |
+| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1435 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 836 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 783 |
@@ -41,7 +41,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 12–1701 class SimulationLog
+- 12–1702 class SimulationLog
   - 224 SimulationLog
   - 236 SimulationLog
   - 268 NoteTick
@@ -84,21 +84,21 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1380 WriteStage3
   - 1430 WriteLineage
   - 1452 WriteBiosphere
-  - 1484 WriteCritters
-  - 1523 WriteRecovery
-  - 1536 NotePlanSeconds
-  - 1544 WritePlanTermination
-  - 1559 WriteSense
-  - 1573 WriteReproduction
-  - 1578 WriteStressShare
-  - 1585 WriteShare
-  - 1591 WriteExploration
-  - 1611 WritePlasticity
-  - 1637 WritePerf
-  - 1649 WriteConflictWorld
-  - 1668 AddConflict
-  - 1675 SnakeCase
-  - 1687 Dispose
+  - 1485 WriteCritters
+  - 1524 WriteRecovery
+  - 1537 NotePlanSeconds
+  - 1545 WritePlanTermination
+  - 1560 WriteSense
+  - 1574 WriteReproduction
+  - 1579 WriteStressShare
+  - 1586 WriteShare
+  - 1592 WriteExploration
+  - 1612 WritePlasticity
+  - 1638 WritePerf
+  - 1650 WriteConflictWorld
+  - 1669 AddConflict
+  - 1676 SnakeCase
+  - 1688 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
@@ -243,80 +243,85 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 40–65 struct CorpseBite
   - 47 CorpseBite
   - 55 Plan
-- 67–1360 class ChunkFoodIndex
+- 67–1435 class ChunkFoodIndex
   - 94 ChunkFoodIndex
   - 100 FoodByKind
   - 106 BuildFoodTable
   - 123 FoodInfoOf
-  - 167 RentChunk
-  - 173 ReturnChunk
-  - 200 CellCenter
-  - 204 CellOf
-  - 207 ReturnToSoil
-  - 220 Tread
-  - 233 GroundSpeedAt
-  - 239 GroundSpeed
-  - 241 CopyChunkKeys
-  - 244 Resolve
-  - 340 RestoreLoadedChunk
-  - 342 CaptureChunk
-  - 374 RestoreChunk
-  - 409 MarkEcology
-  - 415 ReleaseCell
-  - 426 ReleaseChunkState
-  - 446 PruneUnloaded
-  - 471 EnsureKeyBuffer
-  - 478 TryFindNearestFood
-  - 561 TryLocate
-  - 579 TryGetKind
-  - 587 TryGetTraits
-  - 597 NutritionOf
-  - 607 TryClaim
-  - 646 BiteMeat
-  - 673 TryTakePayload
-  - 680 DropPayload
-  - 685 RemoveAt
-  - 714 AddAt
-  - 747 InfectNearby
-  - 785 TryAddCorpse
-  - 827 SetFoodZones
-  - 835 TickEcology
-  - 843 TickEcologyCore
-  - 920 FillLandMask
-  - 940 FillFoodBlocks
-  - 955 CopyFruitCells
-  - 964 TryEatNear
-  - 995 DrawSoil
-  - 1004 ChunkCenter
-  - 1008 TryAddFruit
-  - 1033 TryGetSoil
-  - 1048 TryGetGround
-  - 1061 NestScarcity
-  - 1084 ComputeFertility
-  - 1092 SpoilToSoil
-  - 1100 WiltPlants
-  - 1134 AgeFood
-  - 1161 SumEnergy
-  - 1168 SumEnergyScan
-  - 1202 SetMeat
-  - 1209 RemoveMeat
-  - 1214 AddFood
-  - 1220 AddSoil
-  - 1236 AddSoilAt
-  - 1244 Commit
-  - 1255 TryFoodKind
-  - 1265 ScanFood
-  - 1282 TickMeat
-  - 1314 RemoveSpoiledCorpse
-  - 1322 MarkUnreachable
-  - 1324 ExpireUnreachable
-  - 1335 FindClaim
-  - 1342 AddClaim
-  - 1348 RemoveClaimAt
-  - 1355 ExpireClaims
-  - 129–162 class FoodChunk
-    - 146 Reset
-  - 183–188 struct LargeClaim
+  - 170 RentChunk
+  - 176 ReturnChunk
+  - 205 CellCenter
+  - 209 CellOf
+  - 212 ReturnToSoil
+  - 225 Tread
+  - 238 GroundSpeedAt
+  - 244 GroundSpeed
+  - 246 CopyChunkKeys
+  - 249 Resolve
+  - 345 RestoreLoadedChunk
+  - 347 CaptureChunk
+  - 379 RestoreChunk
+  - 414 MarkEcology
+  - 420 ReleaseCell
+  - 431 ReleaseChunkState
+  - 451 PruneUnloaded
+  - 476 EnsureKeyBuffer
+  - 483 TryFindNearestFood
+  - 566 TryLocate
+  - 584 TryGetKind
+  - 592 TryGetTraits
+  - 602 NutritionOf
+  - 612 TryClaim
+  - 651 BiteMeat
+  - 678 TryTakePayload
+  - 685 DropPayload
+  - 690 RemoveAt
+  - 719 AddAt
+  - 752 InfectNearby
+  - 790 TryAddCorpse
+  - 832 SetFoodZones
+  - 841 TickEcologyFrame
+  - 851 TickEcology
+  - 876 TickEcologySlice
+  - 924 EcologyTimeOf
+  - 926 RefreshEcologyKeys
+  - 936 TickChunkEcology
+  - 985 TickEcologyGlobal
+  - 995 FillLandMask
+  - 1015 FillFoodBlocks
+  - 1030 CopyFruitCells
+  - 1039 TryEatNear
+  - 1070 DrawSoil
+  - 1079 ChunkCenter
+  - 1083 TryAddFruit
+  - 1108 TryGetSoil
+  - 1123 TryGetGround
+  - 1136 NestScarcity
+  - 1159 ComputeFertility
+  - 1167 SpoilToSoil
+  - 1175 WiltPlants
+  - 1209 AgeFood
+  - 1236 SumEnergy
+  - 1243 SumEnergyScan
+  - 1277 SetMeat
+  - 1284 RemoveMeat
+  - 1289 AddFood
+  - 1295 AddSoil
+  - 1311 AddSoilAt
+  - 1319 Commit
+  - 1330 TryFoodKind
+  - 1340 ScanFood
+  - 1357 TickMeat
+  - 1389 RemoveSpoiledCorpse
+  - 1397 MarkUnreachable
+  - 1399 ExpireUnreachable
+  - 1410 FindClaim
+  - 1417 AddClaim
+  - 1423 RemoveClaimAt
+  - 1430 ExpireClaims
+  - 129–165 class FoodChunk
+    - 148 Reset
+  - 186–191 struct LargeClaim
 
 ## `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`
 

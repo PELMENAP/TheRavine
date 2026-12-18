@@ -46,9 +46,10 @@ namespace TheRavine.EntitySystem.Critters
 
         private void Draw()
         {
+            if (!_instances.Built) return;
             for (int g = 0; g < _look.SpeciesCount; g++)
             {
-                int count = _instances.Counts[g];
+                int count = _instances.CountOf(g);
                 if (count == 0) continue;
 
                 Material material = MaterialOf(g);

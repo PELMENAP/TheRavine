@@ -118,7 +118,7 @@ public sealed class SimulationLog : IDisposable
     private static readonly string VirusPlaceholder = new string(',', 11);
     private const int CritterColumns = 11;
     private static readonly string CritterPlaceholder = new string(',', CritterColumns);
-    private static readonly string BiospherePlaceholder = new string(',', 7 + ChemistryTable.MaxElements);
+    private static readonly string BiospherePlaceholder = new string(',', 8 + ChemistryTable.MaxElements);
     private static readonly string SaturationPlaceholder = new string(',', (int)ColonyArm.Count);
     private static readonly string ConflictPlaceholder = new string(',', GradientConflict.Pairs + GradientConflict.Groups);
 
@@ -932,7 +932,7 @@ public sealed class SimulationLog : IDisposable
         for (int g = 0; g < SharedHierarchicalBrain.GoalCount; g++)
             sb.Append(",goal_").Append(SnakeCase(((SharedHierarchicalBrain.Goal)g).ToString())).Append("_started");
         sb.Append(",guests_alive,guest_deaths,guest_mean_lifespan_s,guest_interactions_failed");
-        sb.Append(",cell_count,cell_divisions,cell_deaths,cell_energy_mean,fruit_eaten");
+        sb.Append(",cell_count,cell_chunks,cell_divisions,cell_deaths,cell_energy_mean,fruit_eaten");
         var elements = SimulationRules.Active.BiosphereElements;
         for (int e = 0; e < ChemistryTable.MaxElements; e++)
             sb.Append(",chem_mass_").Append(e < elements.Length && !string.IsNullOrEmpty(elements[e]) ? elements[e].ToLowerInvariant() : "e" + e);
@@ -1460,6 +1460,7 @@ public sealed class SimulationLog : IDisposable
         int fruitEaten = foodIndex != null ? foodIndex.FruitEaten : 0;
         int cells = biosphere.CellCount;
         WriteNext(cells);
+        WriteNext(biosphere.ChunkCount);
         WriteNext(biosphere.Divisions);
         WriteNext(biosphere.Deaths);
         WriteComma();

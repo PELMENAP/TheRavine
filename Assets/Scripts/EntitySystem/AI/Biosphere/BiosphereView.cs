@@ -57,10 +57,11 @@ namespace TheRavine.EntitySystem.Biosphere
 
         private void Draw()
         {
+            if (!_instances.Built) return;
             int types = _look.TypeCount;
             for (int g = 0; g < _look.Groups; g++)
             {
-                int count = _instances.Counts[g];
+                int count = _instances.CountOf(g);
                 if (count == 0) continue;
 
                 Material material = MaterialOf(g);

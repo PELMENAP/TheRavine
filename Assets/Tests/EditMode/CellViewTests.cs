@@ -76,6 +76,28 @@ public class CellViewTests
     private static int Cell(int lx, int lz) => lz * CellTickJob.ChunkSide + lx;
 
     [Test]
+    public void FreshInstancesAreNotBuiltAndEveryCountIsZero()
+    {
+        var instances = new CellInstances();
+        Assert.IsFalse(instances.Built);
+        foreach (int g in new[] { -1, 0, 1, _look.Groups - 1, _look.Groups, 1000 })
+            Assert.AreEqual(0, instances.CountOf(g), $"group {g}");
+    }
+
+    [Test]
+    public void RebuildMarksTheInstancesBuiltAndCountsTheChunk()
+    {
+        Place(0, Cell(10, 5), 0, 0, _look.EnergyMax, 7f);
+        var instances = new CellInstances();
+
+        instances.Rebuild(_chunks, 1, 149f, 267f, _look);
+
+        Assert.IsTrue(instances.Built);
+        Assert.AreEqual(1, instances.CountOf(0));
+        Assert.AreEqual(0, instances.CountOf(_look.Groups + 3));
+    }
+
+    [Test]
     public void InstanceSitsOnTheCellCentreAtTheTerrainHeight()
     {
         Place(0, Cell(10, 5), 0, 0, _look.EnergyMax, 7f);

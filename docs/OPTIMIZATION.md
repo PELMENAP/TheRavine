@@ -74,6 +74,7 @@ Before writing a structure, check this table. A second spatial index or a second
 | Per-agent Burst computation | `InstinctSystem`, `UtilityPriorSystem` as the template: `Write(index, in input)`, `Schedule(lo, hi)`, `Output(index)`, `RemoveSwapBack` | `EntitySystem/AI/Instinct/`, `EntitySystem/AI/Utility/` |
 | Flocking | `BoidSystem`: bucket job + parallel job over 9 cells | `EntitySystem/AI/Flock/BoidSystem.cs` |
 | Points of a mobile tier on a hash grid (critters) | `PointGrid.Build<T>` over an `IGridPoints` view: `BoidBucketJob` and `CritterGridJob` call it; do not add a third grid | `EntitySystem/AI/Flock/PointGrid.cs`, `EntitySystem/AI/Critters/` |
+| One job over many chunks with their own arrays (biosphere) | `ChunkSlot` table: raw pointers of one chunk plus per-tick scalars, `BiosphereStepJob : IJobParallelFor` writes only its own slot; one schedule call per tick | `EntitySystem/AI/Biosphere/ChunkSlot.cs` |
 | Batched inference and training | `SharedHierarchicalBrain.EnqueueDecision` / `RunDecisions`, `PerceptronBatch`, `NeuralJobs` | `EntitySystem/AI/SharedAI/` |
 | Per-agent float buffers | `ContextSlabs`, `FloatSlabPool` | `EntitySystem/AI/SharedAI/` |
 | Colony fields (food, danger, trail, territory) | `NestState` with `ColonyFieldView`: `Mark`, `MarkPair`, `FieldAt`, decay job | `EntitySystem/AI/Nest/NestState.cs` |

@@ -39,7 +39,13 @@ namespace TheRavine.EntitySystem.Biosphere
                 cur[c * Channels + s] = view.Reference[s];
         }
 
+        public bool Flipped => _flip;
         public void Flip() => _flip = !_flip;
+        public void SetFlipped(bool flipped) => _flip = flipped;
+
+        // Raw buffers for ChunkSlot: A is Current while not flipped, B while flipped.
+        public NativeArray<float> BufferA => _a;
+        public NativeArray<float> BufferB => _b;
 
         public float4 ElementMass(in ChemistryView view)
         {
@@ -57,32 +63,11 @@ namespace TheRavine.EntitySystem.Biosphere
             return sum;
         }
 
-        public JobHandle ScheduleReactions(in ChemistryView view, float dt, float minExtent, JobHandle dependency)
-            => new ChemistryReactionJob
-            {
-                Chem = view, Amounts = Current, Cells = CellCount, Dt = dt, MinExtent = minExtent
-            }.Schedule(dependency);
-
         public JobHandle ScheduleDiffusion(in ChemistryView view, float dt, JobHandle dependency)
             => new ChemistryDiffusionJob
             {
                 Chem = view, Read = Current, Write = Spare, Side = Side, Dt = dt
             }.Schedule(dependency);
-
-        public JobHandle ScheduleExchange(in ChemistryView view, float dt, JobHandle dependency)
-            => new ChemistryExchangeJob
-            {
-                Chem = view, Amounts = Spare, Cells = CellCount, Dt = dt
-            }.Schedule(dependency);
-
-        public JobHandle ScheduleStep(in ChemistryView view, float dt, float minExtent, bool exchange, JobHandle dependency)
-        {
-            JobHandle h = ScheduleReactions(in view, dt, minExtent, dependency);
-            h = ScheduleDiffusion(in view, dt, h);
-            if (exchange) h = ScheduleExchange(in view, dt, h);
-            Flip();
-            return h;
-        }
 
         public void Dispose()
         {

@@ -13,6 +13,7 @@ public sealed class ColonyFood
     private readonly EnergyLedger _ledger;
     private ChunkFoodIndex _index;
     private float _lastEcologyTime;
+    private float _lastFrameTime;
     private BiosphereSystem _biosphere;
     private CritterSystem _critters;
 
@@ -30,6 +31,7 @@ public sealed class ColonyFood
         if (!ReferenceEquals(_index, index)) DisposeCritters();
         _index           = index;
         _lastEcologyTime = now;
+        _lastFrameTime   = now;
     }
 
     public void PruneUnloaded() => _index?.PruneUnloaded();
@@ -82,17 +84,19 @@ public sealed class ColonyFood
 
         var rules = SimulationRules.Active;
         float now = SimulationClock.Time;
+        float frameDt = now - _lastFrameTime;
+        _lastFrameTime = now;
         float dt  = now - _lastEcologyTime;
-        if (!EcologyDue(now, _lastEcologyTime, rules.EcologyTickInterval))
+        bool due  = EcologyDue(now, _lastEcologyTime, rules.EcologyTickInterval);
+        if (due)
         {
-            TickCritters(rules, now);
-            return;
+            _lastEcologyTime = now;
+            if (dt > rules.EcologyMaxStep) dt = rules.EcologyMaxStep;
         }
-        _lastEcologyTime = now;
-        if (dt > rules.EcologyMaxStep) dt = rules.EcologyMaxStep;
 
-        bool winter  = SeasonClock.IsWinter(now);
-        _index.TickEcology(dt, SimulationClock.TimeD, winter, out float matured, out float spoiled,
+        // The chunk slice runs every frame; meat, claims and the biosphere run once per ecologyTickInterval.
+        bool winter = SeasonClock.IsWinter(now);
+        _index.TickEcologyFrame(frameDt, due ? dt : 0f, SimulationClock.TimeD, winter, out float matured, out float spoiled,
             out float soilReleased, out float wilted, out float soilStored);
         ref var flows = ref _ledger.Flows;
         flows.FoodMaturation += matured;
@@ -100,6 +104,12 @@ public sealed class ColonyFood
         flows.SoilRelease    += soilReleased;
         flows.Wilt           += wilted;
         flows.SoilReturn     += soilStored;
+
+        if (!due)
+        {
+            TickCritters(rules, now);
+            return;
+        }
 
         _critters?.NoteEcologyTick();
         TickBiosphere(dt);
