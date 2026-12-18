@@ -19,7 +19,7 @@ Read only what the task touches. The Philosophy and Project constraints sections
 | Terminal, Rive, gestures | [docs/map/terminal.md](docs/map/terminal.md) |
 | A hot path (list: [docs/map/HOT_PATHS.md](docs/map/HOT_PATHS.md)) | [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) |
 | RPCs, loaders, the Rive interpreter, external input | [docs/SECURITY.md](docs/SECURITY.md) |
-| A new mechanic or rule | [PHILOSOPHY.md](PHILOSOPHY.md) |
+| A new mechanic or rule | [PHILOSOPHY.md](PHILOSOPHY.md); for life, energy, genes, death: [docs/BIOSPHERE.md](docs/BIOSPHERE.md) |
 
 ## Search
 - Search `Assets/Scripts` and `Assets/Tests` only. Third-party code: `Assets/Plugins`, `Assets/Packages`; do not read it.
