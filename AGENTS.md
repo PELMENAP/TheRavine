@@ -41,7 +41,7 @@ Task prompts and instructions are in English. The final explanation to the user 
 - Equality is before the laws, not of outcome: innate differences and earned advantages are kept; never level, redistribute or cap a creature's achievements to equalise them.
 - Rules are data that can be changed: parameters live in SimulationRules / ScriptableObject, not in code.
 - Do not script what can emerge by itself: no scripted roles or scenarios if the behaviour can come from adaptation and learning.
-- Liveliness and scale matter more than detail: nothing should limit the amount of life.
+- Liveliness and scale matter more than detail: nothing should limit the amount of life. Levers for the player's experience: PHILOSOPHY.md section 6.
 - Appearance does not change the essence of the world.
 - Growing together: the world improves with the player as well as with the creatures and the environment; it must never become too easy.
 

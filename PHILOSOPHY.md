@@ -61,6 +61,21 @@ Not only humans can play, but also artificial intelligence.
 - Priority of decisions: performance → correctness → extensibility.
 - Exact reproducibility is not a goal: the world must be alive, not repeatable.
 
+### Levers for the player's experience
+
+The Ravine is first a game for a human. To keep the world lively on a real machine, the following levers are allowed. They make computation cheaper or keep life on the screen without changing what the laws are:
+
+- **Replenishment.** Founders may be reseeded so that life does not vanish from the player's world. Every reseed is an inflow booked in the energy ledger. Founders come from mutated copies of living or recently dead members of the same species where they exist, so accumulated evolution is not reset.
+- **Priority near observers.** With the same per-frame budget, creatures near any observer (every player, not one) may tick first. Who ticks first changes; the rules each creature obeys do not.
+- **Coarser time step far from observers.** Far from every observer, life may be updated less often with a proportionally longer step: the same law, a coarser integration. Life never stops there, nothing is replaced by averages, and selection keeps acting.
+- **Cheaper evaluation of the same law.** Subsampled training, reused decisions (action repeat), shared perception samples and skipping exact equilibria are allowed when they compute the same law more cheaply.
+- **Ambient appearance.** Purely visual life near the camera (as birds are now) is allowed. It must not look like something the player can interact with.
+
+Limits of every lever:
+- It is a rule in `SimulationRules` (a flag or a parameter) that can be switched off, never a branch in code.
+- It gives no creature, the player included, an advantage, and makes no rule depend on who is near the observer.
+- It is off in headless experiment runs unless the experiment measures that lever, so measurements stay comparable.
+
 ## 7. Growing Together
 
 The goal is to make better not only the creatures and the environment, but also the human who plays.
@@ -98,6 +113,7 @@ The Ravine is a simulation, and also an early R&D testbed for a long-term goal o
 6. The view angle belongs to the viewer, not to the world.
 7. The world grows with the player and is never too easy.
 8. Finitude and imperfection are safeguards against stagnation: no state of the world is final, and death is not removed to optimise the system.
+9. Levers for the player's experience (Section 6) are allowed: they change how cheaply or how often a law is computed, never what the law is.
 
 ---
 
