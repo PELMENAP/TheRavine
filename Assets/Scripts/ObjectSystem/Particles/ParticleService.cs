@@ -321,7 +321,6 @@ namespace TheRavine.Generator
                     using (DrawMarker.Auto())
                     {
                         float ext = ch.ViewDistance * 2f + 64f;
-                        ch.RenderParams.camera = _camera;
                         ch.RenderParams.worldBounds = new Bounds(eye, new Vector3(ext, 500f, ext));
                         Graphics.RenderPrimitives(in ch.RenderParams, MeshTopology.Triangles, 6, alive);
                     }
@@ -376,6 +375,7 @@ namespace TheRavine.Generator
             }
             _channels.Clear();
 
+            ServiceLocator.Services.Unregister(this);
             if (_instance == this) _instance = null;
         }
     }

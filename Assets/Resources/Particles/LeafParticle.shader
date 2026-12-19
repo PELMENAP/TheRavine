@@ -21,6 +21,79 @@ Shader "The Ravine/Particles/LeafParticle"
             "IgnoreProjector" = "True"
         }
 
+        Cull Off
+
+        HLSLINCLUDE
+        #pragma target 4.5
+
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+        struct ParticleGpuData
+        {
+            float4 posSize;
+            float4 color;
+            float4 rotAgeSeed;
+        };
+
+        StructuredBuffer<ParticleGpuData> _Particles;
+        float4 _ParticleWind;
+        float _WinterTint;
+
+        TEXTURE2D(_BaseMap);
+        SAMPLER(sampler_BaseMap);
+
+        CBUFFER_START(UnityPerMaterial)
+            float4 _BaseColor;
+            float _Cutoff;
+            float _SeasonTintStrength;
+            float4 _AutumnColor;
+            float _WindTiltStrength;
+            float _AmbientGain;
+        CBUFFER_END
+
+        static const float2 QuadCorners[6] =
+        {
+            float2(-0.5, -0.5), float2(0.5, -0.5), float2(0.5, 0.5),
+            float2(-0.5, -0.5), float2(0.5, 0.5), float2(-0.5, 0.5)
+        };
+
+        static const float2 QuadUVs[6] =
+        {
+            float2(0.0, 0.0), float2(1.0, 0.0), float2(1.0, 1.0),
+            float2(0.0, 0.0), float2(1.0, 1.0), float2(0.0, 1.0)
+        };
+
+        void ComputeLeafVertex(uint vid, uint iid, out float3 positionWS, out float2 uv, out float4 color, out float3 normalWS)
+        {
+            ParticleGpuData p = _Particles[iid];
+            float2 corner = QuadCorners[vid] * p.posSize.w;
+
+            float sn, cs;
+            sincos(p.rotAgeSeed.x, sn, cs);
+            float2 rotated = float2(corner.x * cs - corner.y * sn, corner.x * sn + corner.y * cs);
+
+            // Camera-facing basis with subtle tilt toward the live wind direction.
+            float3 camRight = UNITY_MATRIX_V[0].xyz;
+            float3 camUp = UNITY_MATRIX_V[1].xyz;
+            float3 camForward = -UNITY_MATRIX_V[2].xyz;
+
+            float windSpeed = length(_ParticleWind.xy);
+            float tilt = saturate(windSpeed * _WindTiltStrength);
+            float3 windDirWS = windSpeed > 1e-4
+                ? float3(_ParticleWind.x / windSpeed, 0.0, _ParticleWind.y / windSpeed)
+                : float3(0.0, 0.0, 0.0);
+
+            float flutter = sin(p.rotAgeSeed.x * 2.0 + p.rotAgeSeed.z * 6.2831853) * 0.25;
+            float3 leafRight = normalize(camRight + windDirWS * (tilt * 0.35));
+            float3 leafUp = normalize(camUp - windDirWS * (tilt * 0.5 + flutter * 0.15));
+            positionWS = p.posSize.xyz + leafRight * rotated.x + leafUp * rotated.y;
+            uv = QuadUVs[vid];
+            color = p.color;
+            normalWS = normalize(lerp(-camForward, float3(0.0, 1.0, 0.0), 0.35));
+        }
+        ENDHLSL
+
         Pass
         {
             Name "LeafParticles"
@@ -28,51 +101,11 @@ Shader "The Ravine/Particles/LeafParticle"
 
             ZWrite On
             ZTest LEqual
-            Cull Off
 
             HLSLPROGRAM
-            #pragma target 4.5
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
-
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-
-            struct ParticleGpuData
-            {
-                float4 posSize;
-                float4 color;
-                float4 rotAgeSeed;
-            };
-
-            StructuredBuffer<ParticleGpuData> _Particles;
-            float4 _ParticleWind;
-            float _WinterTint;
-
-            TEXTURE2D(_BaseMap);
-            SAMPLER(sampler_BaseMap);
-
-            CBUFFER_START(UnityPerMaterial)
-                float4 _BaseColor;
-                float _Cutoff;
-                float _SeasonTintStrength;
-                float4 _AutumnColor;
-                float _WindTiltStrength;
-                float _AmbientGain;
-            CBUFFER_END
-
-            static const float2 QuadCorners[6] =
-            {
-                float2(-0.5, -0.5), float2(0.5, -0.5), float2(0.5, 0.5),
-                float2(-0.5, -0.5), float2(0.5, 0.5), float2(-0.5, 0.5)
-            };
-
-            static const float2 QuadUVs[6] =
-            {
-                float2(0.0, 0.0), float2(1.0, 0.0), float2(1.0, 1.0),
-                float2(0.0, 0.0), float2(1.0, 1.0), float2(0.0, 1.0)
-            };
 
             struct Varyings
             {
@@ -85,34 +118,16 @@ Shader "The Ravine/Particles/LeafParticle"
 
             Varyings vert(uint vid : SV_VertexID, uint iid : SV_InstanceID)
             {
-                ParticleGpuData p = _Particles[iid];
-                float2 corner = QuadCorners[vid] * p.posSize.w;
-
-                float sn, cs;
-                sincos(p.rotAgeSeed.x, sn, cs);
-                float2 rotated = float2(corner.x * cs - corner.y * sn, corner.x * sn + corner.y * cs);
-
-                // Camera-facing basis with subtle tilt toward the live wind direction.
-                float3 camRight = UNITY_MATRIX_V[0].xyz;
-                float3 camUp = UNITY_MATRIX_V[1].xyz;
-                float3 camForward = -UNITY_MATRIX_V[2].xyz;
-
-                float windSpeed = length(_ParticleWind.xy);
-                float tilt = saturate(windSpeed * _WindTiltStrength);
-                float3 windDirWS = windSpeed > 1e-4
-                    ? float3(_ParticleWind.x / windSpeed, 0.0, _ParticleWind.y / windSpeed)
-                    : float3(0.0, 0.0, 0.0);
-
-                float flutter = sin(p.rotAgeSeed.x * 2.0 + p.rotAgeSeed.z * 6.2831853) * 0.25;
-                float3 leafRight = normalize(camRight + windDirWS * (tilt * 0.35));
-                float3 leafUp = normalize(camUp - windDirWS * (tilt * 0.5 + flutter * 0.15));
-                float3 positionWS = p.posSize.xyz + leafRight * rotated.x + leafUp * rotated.y;
+                float3 positionWS, normalWS;
+                float2 uv;
+                float4 color;
+                ComputeLeafVertex(vid, iid, positionWS, uv, color, normalWS);
 
                 Varyings o;
                 o.positionCS = TransformWorldToHClip(positionWS);
-                o.uv = QuadUVs[vid];
-                o.color = p.color;
-                o.normalWS = normalize(lerp(-camForward, float3(0.0, 1.0, 0.0), 0.35));
+                o.uv = uv;
+                o.color = color;
+                o.normalWS = normalWS;
                 o.fogFactor = ComputeFogFactor(o.positionCS.z);
                 return o;
             }
@@ -133,6 +148,49 @@ Shader "The Ravine/Particles/LeafParticle"
                 half3 rgb = baseRgb * (mainLight.color * ndl + ambient);
                 rgb = MixFog(rgb, i.fogFactor);
                 return half4(rgb, 1.0);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+
+            ZWrite On
+            ZTest LEqual
+            ColorMask R
+
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+
+            struct DepthVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                nointerpolation float alphaMul : TEXCOORD1;
+            };
+
+            DepthVaryings DepthVert(uint vid : SV_VertexID, uint iid : SV_InstanceID)
+            {
+                float3 positionWS, normalWS;
+                float2 uv;
+                float4 color;
+                ComputeLeafVertex(vid, iid, positionWS, uv, color, normalWS);
+
+                DepthVaryings o;
+                o.positionCS = TransformWorldToHClip(positionWS);
+                o.uv = uv;
+                o.alphaMul = _BaseColor.a * color.a;
+                return o;
+            }
+
+            half DepthFrag(DepthVaryings i) : SV_Target
+            {
+                half alpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * i.alphaMul;
+                clip(alpha - _Cutoff);
+                return i.positionCS.z;
             }
             ENDHLSL
         }
