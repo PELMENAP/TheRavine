@@ -27,10 +27,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 602 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 593 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 586 |
+| `Assets/Scripts/Editor/HeadlessSimulation.cs` | 569 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 568 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
-| `Assets/Scripts/Editor/HeadlessSimulation.cs` | 559 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 542 |
@@ -1075,6 +1075,32 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 47–47 struct Drop
   - 55–55 struct GrazeAsk
 
+## `Assets/Scripts/Editor/HeadlessSimulation.cs`
+
+- 10–569 class HeadlessSimulation
+  - 41 HeadlessSimulation
+  - 46 Run
+  - 111 Subscribe
+  - 121 StartReplicate
+  - 170 PrepareRules
+  - 205 ParseOverrides
+  - 221 HasScope
+  - 229 ApplyOverrides
+  - 261 PrepareScenario
+  - 317 CaptureRuntime
+  - 362 WriteMeta
+  - 402 OnPlayModeChanged
+  - 431 Poll
+  - 465 OnLog
+  - 473 CompleteReplicate
+  - 498 CollectOutputs
+  - 530 Finish
+  - 547 ReadString
+  - 554 ReadInt
+  - 562 ReadFloat
+  - 304–315 class RuntimeStats
+  - 335–360 class RunMeta
+
 ## `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs`
 
 - 10–317 class ParticlePool
@@ -1186,32 +1212,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 556–561 class AtlasHandle
     - 559 AtlasHandle
     - 560 Dispose
-
-## `Assets/Scripts/Editor/HeadlessSimulation.cs`
-
-- 10–559 class HeadlessSimulation
-  - 40 HeadlessSimulation
-  - 45 Run
-  - 109 Subscribe
-  - 119 StartReplicate
-  - 160 PrepareRules
-  - 195 ParseOverrides
-  - 211 HasScope
-  - 219 ApplyOverrides
-  - 251 PrepareScenario
-  - 307 CaptureRuntime
-  - 352 WriteMeta
-  - 392 OnPlayModeChanged
-  - 421 Poll
-  - 455 OnLog
-  - 463 CompleteReplicate
-  - 488 CollectOutputs
-  - 520 Finish
-  - 537 ReadString
-  - 544 ReadInt
-  - 552 ReadFloat
-  - 294–305 class RuntimeStats
-  - 325–350 class RunMeta
 
 ## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
 

@@ -34,6 +34,7 @@ public static class HeadlessSimulation
     private const string MetaKey = "HeadlessSimulation.Meta";
     private const string TempScenarioKey = "HeadlessSimulation.TempScenario";
     private const string RuntimeKey = "HeadlessSimulation.Runtime";
+    private const string RenderKey = "HeadlessSimulation.Render";
     private const string LogPrefix = "[HeadlessSimulation] ";
     private const string LogFile = "simulation_log_";
 
@@ -95,6 +96,7 @@ public static class HeadlessSimulation
             SessionState.SetString(SetKey, overrides);
             SessionState.SetBool(MetaKey, meta);
             SessionState.SetString(TempScenarioKey, string.Empty);
+            SessionState.SetBool(RenderKey, !string.IsNullOrEmpty(ReadString(args, "-benchRenderOut", string.Empty)));
 
             Subscribe();
             StartReplicate();
@@ -151,6 +153,14 @@ public static class HeadlessSimulation
         rules = PrepareRules(rules, arm, overrides);
         rulesProperty.objectReferenceValue = rules;
         managerObject.ApplyModifiedPropertiesWithoutUndo();
+
+        // FreeScene keeps the experiment root inactive; activate it in memory for the benchmark run without saving the scene.
+        if (!manager.gameObject.activeSelf) manager.gameObject.SetActive(true);
+        if (SessionState.GetBool(RenderKey, false))
+        {
+            var dashboard = manager.GetComponent<SimulationDebugDashboard>();
+            if (dashboard != null && !dashboard.enabled) dashboard.enabled = true;
+        }
 
         SessionState.SetString(StartUtcKey, DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
         Debug.Log($"{LogPrefix}replicate {SessionState.GetInt(IndexKey, 0)}: scene {SessionState.GetString(SceneKey, ScenePath)}, rules {AssetDatabase.GetAssetPath(rules)}");
