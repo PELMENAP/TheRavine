@@ -106,7 +106,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 107 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 12 | 1350 |
+| `Assets/Scripts/Terminal` | 12 | 1310 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 7 | 745 |
 | `Assets/Scripts/Terminal/Rive` | 5 | 825 |
 | `Assets/Scripts/Terminal/Rive/Core` | 9 | 2171 |
@@ -117,7 +117,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Hints` | 4 | 641 |
 | `Assets/Scripts/UI/Inventory` | 17 | 2052 |
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
-| `Assets/Scripts/UI/Settings` | 5 | 1069 |
+| `Assets/Scripts/UI/Settings` | 5 | 1066 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
 | `Assets/Tests/EditMode` | 176 | 36484 |
 
@@ -127,7 +127,7 @@ References are resolved from GUIDs; `+N` is the number of package assemblies out
 
 | Assembly | Root | References |
 |---|---|---|
-| Core | `Assets/Scripts/Core` | BehavioursMap, LitMotion, LitMotion.Extensions, Tayx.Graphy, UniTask, UniTask.Addressables, UniTask.Linq +8 |
+| Core | `Assets/Scripts/Core` | BehavioursMap, LitMotion, LitMotion.Extensions, UniTask, UniTask.Addressables, UniTask.Linq +8 |
 | DialogGraph | `Assets/Scripts/DialogueSystem` | BehavioursMap |
 | EntitySystem | `Assets/Scripts/EntitySystem` | Audio, BehavioursMap, Core, DialogGraph, EventSystem, Inventory, LitMotion, LitMotion.Extensions, ObjectSystem, UniTask, UniTask.Addressables, UniTask.Linq +8 |
 | EventSystem | `Assets/Scripts/Model/ActionsEvents` | BehavioursMap |
@@ -138,7 +138,7 @@ References are resolved from GUIDs; `+N` is the number of package assemblies out
 | Audio | `Assets/Scripts/SFX` | BehavioursMap, Core, LitMotion, UniTask |
 | Info | `Assets/Scripts/ScriptableData/Item` | BehavioursMap, Inventory |
 | Rive | `Assets/Scripts/Terminal/Rive/Core` | Core, UniTask |
-| UIInventory | `Assets/Scripts/UI` | Audio, BehavioursMap, Core, EntitySystem, EventSystem, Info, Inventory, LitMotion, ObjectSystem, Tayx.Graphy, UniTask, UniTask.Addressables, UniTask.Linq +5 |
+| UIInventory | `Assets/Scripts/UI` | Audio, BehavioursMap, Core, EntitySystem, EventSystem, Info, Inventory, LitMotion, ObjectSystem, UniTask, UniTask.Addressables, UniTask.Linq +5 |
 | EntitySystem.Tests.EditMode | `Assets/Tests/EditMode` | Audio, BehavioursMap, Core, EntitySystem, Info, Inventory, LitMotion, ObjectSystem, Rive, UIInventory, UniTask, Unity.Netcode.Runtime +5 |
 
 Folders compiled into `Assembly-CSharp` (no asmdef above them): `Assets/Scripts/Editor`, `Assets/Scripts/GameSceneManagerSystem`, `Assets/Scripts/Terminal`, `Assets/Scripts/Test`.
@@ -261,7 +261,6 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 141 |
 | DeathCause | enum | `Assets/Scripts/EntitySystem/AI/Entity/Components/MortalityComponent.cs` | 3 |
 | DebugArgError | enum | `Assets/Scripts/Core/Utilities/DebugCommandArgs.cs` | 5 |
-| DebugCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 41 |
 | DebugCommandGate | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 14 |
 | DebugCommandText | class | `Assets/Scripts/Terminal/DebugWorldCommands.cs` | 12 |
 | DecisionWindow | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/BrainDecision.cs` | 80 |
@@ -480,7 +479,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PointPathVisualizer | class | `Assets/Scripts/Test/PointDraw.cs` | 6 |
 | PooledAudio | class | `Assets/Scripts/SFX/Audio/AudioService.cs` | 52 |
 | PooledObject | class | `Assets/Scripts/Core/PoolManager.cs` | 8 |
-| PrintCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 74 |
+| PrintCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 40 |
 | ProbeDaylightTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 260 |
 | ProgramNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 106 |
 | ProteinAction | enum | `Assets/Scripts/EntitySystem/Virology/ProteinTable.cs` | 6 |
@@ -536,7 +535,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | SFXType | enum | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 143 |
 | SharedBrainSnapshotFactory | class | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedBrainSnapshot.cs` | 142 |
 | SharedCentroids | class | `Assets/Scripts/EntitySystem/Virology/TranslationTable.cs` | 10 |
-| ShowServiceLocatorCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 94 |
+| ShowServiceLocatorCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 60 |
 | SimpleUnitAnimator | class | `Assets/Scripts/Core/Utilities/SimpleUnitAnimation.cs` | 3 |
 | SizeCurveLut | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 22 |
 | SkillCommandOp | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerSkillGraph.cs` | 7 |
