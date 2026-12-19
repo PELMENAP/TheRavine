@@ -29,7 +29,7 @@ The flocking of agents (not birds) is `BoidSystem` in `Assets/Scripts/EntitySyst
    A push that leaves almost no progress counts toward `BlockedSeconds`. Body size: `AgentBodyRadius`, `AgentBodyHeight`; the step-up tolerance is `AgentStepUp`.
    The height is `max(terrain, ObstacleQuery.Support)` plus `HeightOffset`: an agent stands on a shape top and drops to the terrain off its edge.
 5. Positions are read with `MotionSystem.PositionOf`; velocity by ManagerIndex with `VelocityBySlot`; nothing in the tick reads a `Transform`.
-6. `MotionSystem.RemoveSwapBack` is called from `ColonyPopulation.RemoveEntitySwapBack`.
+6. `MotionSystem.RemoveSwapBack` is called by `AgentRows.Remove` before the entity list swaps; it is not in the table registry.
 7. `HeightAtlas` is synced from loaded chunks (`PrepareAtlas`, `SyncAtlas`); it is rebuilt on change, not every frame.
    Audible stride distance is accumulated by ManagerIndex in `MotionJob`. Completed contact requests are submitted on the main thread.
    `SyncAtlas` never generates a chunk: a missing one is requested (`MapGenerator.RequestChunk`) and the agent's `MotionState.Held` stays set until the window is complete; a held agent does not move.

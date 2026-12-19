@@ -17,7 +17,7 @@ Read only what the task touches. The Philosophy and Project constraints sections
 | Lifecycle, services, saves, settings, timers, input, sound | [docs/map/core.md](docs/map/core.md) |
 | Inventory, craft, UI; body readings, hints, body stack, age milestones | [inventory-ui](docs/map/inventory-ui.md), [body-ui](docs/map/body-ui.md), [docs/UI_STYLE.md](docs/UI_STYLE.md) |
 | Terminal, Rive, gestures | [docs/map/terminal.md](docs/map/terminal.md) |
-| A hot path ([list](docs/map/HOT_PATHS.md)); frame timing, benchmarks | [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md); [benchmarks](docs/map/benchmarks.md), [docs/BENCHMARKS.md](docs/BENCHMARKS.md) |
+| A hot path ([list](docs/map/HOT_PATHS.md)); per-agent SoA; benchmarks | [OPTIMIZATION](docs/OPTIMIZATION.md); [storage](docs/map/agent-storage.md); [benchmarks](docs/map/benchmarks.md) |
 | RPCs, loaders, the Rive interpreter, external input | [docs/SECURITY.md](docs/SECURITY.md) |
 | A new mechanic or rule | [PHILOSOPHY.md](PHILOSOPHY.md); for life, energy, genes, death: [docs/BIOSPHERE.md](docs/BIOSPHERE.md) |
 

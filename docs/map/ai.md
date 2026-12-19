@@ -110,7 +110,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 The `Feeding` latch of `InstinctSystem` keeps the `Eat` reflex until the stomach reaches `SatedFill`.
 `InstinctSystem` and `UtilityPriorSystem` run only the rows of an `ActiveRowList` (`ActiveRowList.cs`): an interval as a range, else indirect.
 `SurveySystem` rows are `BatchIdx` slots (`BatchMap`); `AgentIdx`, `BatchIdx`, `GridSlot` do not convert. Tests: `SparseSchedulingTests`, `BatchSurveyTests`.
-All but `SurveySystem` are indexed by `EntityModel.ManagerIndex` and expose `RemoveSwapBack`. The registry is `docs/OPTIMIZATION.md` section 6.
+All but `SurveySystem` are indexed by `EntityModel.ManagerIndex` and registered in `AgentRows.BuildRegistry`: `docs/map/agent-storage.md`.
 
 ## Speech (`Assets/Scripts/EntitySystem/AI/Speech/`)
 
@@ -145,6 +145,6 @@ All but `SurveySystem` are indexed by `EntityModel.ManagerIndex` and expose `Rem
 - Simulation time is `SimulationClock`; Unity time is read only where `SimulationClock.Advance` is called.
 - A change of `InputVectorizer.VectorSize`, `PlanCatalog.Count`, `ActionCatalog.Count` or layer sizes increments `SharedBrainSnapshot.Version`.
 - Access to a colony is explicit (`EntityManager.Colonies`, `ColonyRegistry.TryGetById`, `EntityModel.Colony`); nests are not in the `ServiceLocator`.
-- Removal of an agent is swap-back in one place: `ColonyPopulation.RemoveEntitySwapBack`.
+- Removal of an agent is swap-back in one place: `AgentRows.Remove`, called by `ColonyPopulation.RemoveEntitySwapBack`.
 - New numeric constants go into `SimulationRules`; a field the tick reads gets `[FrameField]`, then `python3 tools/rulesframe.py gen`.
 - Agent code never reads `ViewOrientation`.

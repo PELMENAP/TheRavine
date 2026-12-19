@@ -147,6 +147,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private float _lastSkillSweep;
     private int _skillSweepCursor;
     private SpeechBus            _speech;
+    private AgentExperimentLogs _experimentLogs;
     private BehaviourDescriptorLog _descriptors;
     private BehaviourMotifLog _motifs;
     private ColonyCanvas _canvas;
@@ -499,17 +500,15 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         ServiceLocator.Register(_speech, disposeOnClear: false);
         _noveltyProgress = new NoveltyProgressSystem(_capacity);
         ServiceLocator.Register(_noveltyProgress, disposeOnClear: false);
-        if (SimulationRules.Active.SimulationLogEnabled && SimulationRules.Active.BehaviourDescriptorsEnabled)
-        {
-            _descriptors = new BehaviourDescriptorLog(_capacity);
-            ServiceLocator.Register(_descriptors, disposeOnClear: false);
-        }
-        if (SimulationRules.Active.SimulationLogEnabled) _canvas = new ColonyCanvas();
-        if (SimulationRules.Active.SimulationLogEnabled && SimulationRules.Active.MotifTopK > 0)
-        {
-            _motifs = new BehaviourMotifLog(_capacity, SimulationRules.Active.MotifTopK);
-            ServiceLocator.Register(_motifs, disposeOnClear: false);
-        }
+        bool logging = SimulationRules.Active.SimulationLogEnabled;
+        _experimentLogs = AgentExperimentLogs.Create(_capacity,
+            logging && SimulationRules.Active.BehaviourDescriptorsEnabled,
+            logging ? SimulationRules.Active.MotifTopK : 0);
+        _descriptors = _experimentLogs?.Descriptors;
+        _motifs = _experimentLogs?.Motifs;
+        if (_descriptors != null) ServiceLocator.Register(_descriptors, disposeOnClear: false);
+        if (_motifs != null) ServiceLocator.Register(_motifs, disposeOnClear: false);
+        if (logging) _canvas = new ColonyCanvas();
         if (SimulationRules.Active.HelpLogEnabled)
         {
             _helpLog = new HelpLog(_capacity, SimulationRules.Active.HelpLogSize);
@@ -557,7 +556,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     {
         _evolution  = new EvolutionService(_entities, _colonies, (uint)UnityEngine.Random.Range(1, int.MaxValue), _skills);
         _population = new ColonyPopulation(entityPrefab, transform, tuning, maxPopulation, _capacity, spawnRadius,
-            _entities, _colonies, _wild, _food, _evolution, _grid, _motion, _instincts, _survey, _utility, _thresholds, _skills, _boids, _ledger, _speech, !snapshotStream, _descriptors, _noveltyProgress, _helpLog, _motifs, _knowledge);
+            _entities, _colonies, _wild, _food, _evolution, _grid, _motion, _instincts, _utility, _thresholds, _skills, _boids, _ledger, _speech, !snapshotStream, _experimentLogs, _noveltyProgress, _helpLog, _knowledge);
         _evolution.Grid = _grid;
         _evolution.Players = _players;
         ServiceLocator.Register(_population, disposeOnClear: false);
@@ -1521,8 +1520,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _speech?.Dispose();
         _noveltyProgress?.Dispose();
         _lifeLog?.Dispose();
-        _descriptors?.Dispose();
-        _motifs?.Dispose();
+        _experimentLogs?.Dispose();
         _helpLog?.Dispose();
         _grid.Dispose();
         _colonies?.Dispose();

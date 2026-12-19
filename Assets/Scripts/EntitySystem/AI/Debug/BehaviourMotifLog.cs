@@ -3,12 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
-using Unity.Collections;
 using Unity.Mathematics;
 
 using TheRavine.Base;
 
-public sealed class BehaviourMotifLog : IDisposable
+public sealed class BehaviourMotifLog : IAgentSoaTable, IDisposable
 {
     public const int Slots          = 32;
     public const int ContextBuckets = 16;
@@ -23,12 +22,12 @@ public sealed class BehaviourMotifLog : IDisposable
     private readonly int _capacity;
     private readonly int _topK;
 
-    private NativeArray<byte>   _last;
-    private NativeArray<byte>   _before;
-    private NativeArray<byte>   _lastBucket;
-    private NativeArray<byte>   _beforeBucket;
-    private NativeArray<ushort> _keys;
-    private NativeArray<ushort> _counts;
+    private readonly NativeColumn<byte>   _last;
+    private readonly NativeColumn<byte>   _before;
+    private readonly NativeColumn<byte>   _lastBucket;
+    private readonly NativeColumn<byte>   _beforeBucket;
+    private readonly NativeColumn<ushort> _keys;
+    private readonly NativeColumn<ushort> _counts;
 
     private readonly int[] _topIds;
     private readonly int[] _topCounts;
@@ -40,16 +39,14 @@ public sealed class BehaviourMotifLog : IDisposable
     {
         _capacity = math.max(capacity, 1);
         _topK     = math.clamp(topK, 1, Slots);
-        _last         = new NativeArray<byte>(_capacity, Allocator.Persistent);
-        _before       = new NativeArray<byte>(_capacity, Allocator.Persistent);
-        _lastBucket   = new NativeArray<byte>(_capacity, Allocator.Persistent);
-        _beforeBucket = new NativeArray<byte>(_capacity, Allocator.Persistent);
-        _keys         = new NativeArray<ushort>(_capacity * Slots, Allocator.Persistent);
-        _counts       = new NativeArray<ushort>(_capacity * Slots, Allocator.Persistent);
+        _last         = new NativeColumn<byte>(_capacity, 1, NoAction);
+        _before       = new NativeColumn<byte>(_capacity, 1, NoAction);
+        _lastBucket   = new NativeColumn<byte>(_capacity);
+        _beforeBucket = new NativeColumn<byte>(_capacity);
+        _keys         = new NativeColumn<ushort>(_capacity, Slots, Empty);
+        _counts       = new NativeColumn<ushort>(_capacity, Slots);
         _topIds       = new int[_topK];
         _topCounts    = new int[_topK];
-        for (int i = 0; i < _capacity; i++) ClearHistory(i);
-        for (int i = 0; i < _keys.Length; i++) _keys[i] = Empty;
     }
 
     public static int Bucket(byte speechContext)
@@ -91,20 +88,12 @@ public sealed class BehaviourMotifLog : IDisposable
     public void RemoveSwapBack(int index, int last)
     {
         if ((uint)index >= (uint)_capacity || (uint)last >= (uint)_capacity) return;
-        if (index != last)
-        {
-            _before[index]       = _before[last];
-            _last[index]         = _last[last];
-            _beforeBucket[index] = _beforeBucket[last];
-            _lastBucket[index]   = _lastBucket[last];
-            for (int s = 0; s < Slots; s++)
-            {
-                _keys[index * Slots + s]   = _keys[last * Slots + s];
-                _counts[index * Slots + s] = _counts[last * Slots + s];
-            }
-        }
-        ClearRow(last);
-        ClearHistory(last);
+        _before.RemoveSwapBack(index, last);
+        _last.RemoveSwapBack(index, last);
+        _beforeBucket.RemoveSwapBack(index, last);
+        _lastBucket.RemoveSwapBack(index, last);
+        _keys.RemoveSwapBack(index, last);
+        _counts.RemoveSwapBack(index, last);
     }
 
     public int CountOf(int index, int motifId)
@@ -148,20 +137,16 @@ public sealed class BehaviourMotifLog : IDisposable
 
     private void ClearRow(int index)
     {
-        int baseIndex = index * Slots;
-        for (int s = 0; s < Slots; s++)
-        {
-            _keys[baseIndex + s]   = Empty;
-            _counts[baseIndex + s] = 0;
-        }
+        _keys.ResetRow(index);
+        _counts.ResetRow(index);
     }
 
     private void ClearHistory(int index)
     {
-        _last[index]         = NoAction;
-        _before[index]       = NoAction;
-        _lastBucket[index]   = 0;
-        _beforeBucket[index] = 0;
+        _last.ResetRow(index);
+        _before.ResetRow(index);
+        _lastBucket.ResetRow(index);
+        _beforeBucket.ResetRow(index);
     }
 
     public void Sample(string stamp, double now, List<EntityModel> entities)
@@ -248,12 +233,12 @@ public sealed class BehaviourMotifLog : IDisposable
 
     public void Dispose()
     {
-        if (_last.IsCreated)         _last.Dispose();
-        if (_before.IsCreated)       _before.Dispose();
-        if (_lastBucket.IsCreated)   _lastBucket.Dispose();
-        if (_beforeBucket.IsCreated) _beforeBucket.Dispose();
-        if (_keys.IsCreated)         _keys.Dispose();
-        if (_counts.IsCreated)       _counts.Dispose();
+        _last.Dispose();
+        _before.Dispose();
+        _lastBucket.Dispose();
+        _beforeBucket.Dispose();
+        _keys.Dispose();
+        _counts.Dispose();
         _writer?.Dispose();
         _writer = null;
         _disposed = true;

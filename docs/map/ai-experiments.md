@@ -119,7 +119,7 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
   one row per birth (`SpawnEntity`, with parent and mate ids) and per death (`ProcessPendingDeaths`) in `life_log_<stamp>.csv`.
 - `VirologyCensus` (`Assets/Scripts/EntitySystem/AI/Debug/VirologyCensus.cs`): strain, lineage and immunity census over the host list at log time;
   event counters come from `VirologyEvents` (`docs/map/virology.md`).
-- `BehaviourDescriptorLog` (flag `behaviourDescriptorsEnabled`, needs `simulationLogEnabled`): created by `EntityManager` only when both are on and registered in the `ServiceLocator`;
+- `BehaviourDescriptorLog` (flag `behaviourDescriptorsEnabled`, needs `simulationLogEnabled`): created by `EntityManager` (`AgentExperimentLogs`) when both are on, registered in the `ServiceLocator`;
   per-agent window counters in SoA `NativeArray` by `ManagerIndex` (actions started, goal at start, path length from `RunCycleTail`, utterances, strikes, foods eaten),
   fed from `EntityModel.NoteCommandStart`, `Emit`, `RegisterFitnessEvent`;
   `SimulationLog.Sample` calls `Sample`, which writes one row per living agent to `behaviour_descriptors_<same stamp>.csv` and clears the counters.
@@ -127,7 +127,7 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 - `ColonySpeechTableLog` (flag `colonySpeechTableEnabled`) and `BrainDistanceLog` (flag `brainDistanceEnabled`, `SharedHierarchicalBrain.ExecutorDot`,
   `ExecutorNormSq`) are created by `SimulationLog` and written in `Sample` before the speech tables are cleared;
   files and analysis: `docs/simulation_log.md`.
-- `BehaviourMotifLog` (flag `motifTopK` above 0, needs `simulationLogEnabled`): created by `EntityManager`, registered in the `ServiceLocator`;
+- `BehaviourMotifLog` (flag `motifTopK` above 0, needs `simulationLogEnabled`): created by `EntityManager` (`AgentExperimentLogs`, only the enabled logs), registered in the `ServiceLocator`;
   per-agent SoA by `ManagerIndex` (last two actions, buckets, 32-slot motif hash), fed from `EntityModel.NoteCommandStart`, written by `SimulationLog.Sample` to `behaviour_motifs_<stamp>.csv`.
 - `ColonyCanvas` (`Assets/Scripts/EntitySystem/AI/Debug/ColonyCanvas.cs`) and `ColonyCanvasView` (IMGUI window, off by default, component next to `SimulationDebugDashboard`):
   observer view of each civil colony, a 100×100 RGBA image rebuilt in `SimulationLog.Sample` only while the view is open or `canvasExportEnabled` is on (`ColonyCanvas.IsActive`);

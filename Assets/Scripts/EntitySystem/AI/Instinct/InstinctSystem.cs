@@ -363,23 +363,25 @@ public struct InstinctJob : IJobFor
     }
 }
 
-public sealed class InstinctSystem : IDisposable
+public sealed class InstinctSystem : IAgentSoaTable, IDisposable
 {
-    private NativeArray<InstinctInput>  _inputs;
-    private NativeArray<InstinctGenes>  _genes;
-    private NativeArray<InstinctState>  _states;
-    private NativeArray<InstinctOutput> _outputs;
+    private readonly NativeColumn<InstinctInput>  _inputs;
+    private readonly NativeColumn<InstinctGenes>  _genes;
+    private readonly NativeColumn<InstinctState>  _states;
+    private readonly NativeColumn<InstinctOutput> _outputs;
     private NativeArray<int> _noRows;
 
-    public int Capacity => _inputs.IsCreated ? _inputs.Length : 0;
+    private static readonly InstinctOutput NoDecisionYet = new InstinctOutput { Reflex = InstinctBits.NoReflex, NeedsDecision = 1 };
+
+    public int Capacity => _inputs.IsCreated ? _inputs.Rows : 0;
 
     public InstinctSystem(int capacity)
     {
         capacity = Math.Max(capacity, 1);
-        _inputs  = new NativeArray<InstinctInput>(capacity, Allocator.Persistent);
-        _genes   = new NativeArray<InstinctGenes>(capacity, Allocator.Persistent);
-        _states  = new NativeArray<InstinctState>(capacity, Allocator.Persistent);
-        _outputs = new NativeArray<InstinctOutput>(capacity, Allocator.Persistent);
+        _inputs  = new NativeColumn<InstinctInput>(capacity);
+        _genes   = new NativeColumn<InstinctGenes>(capacity);
+        _states  = new NativeColumn<InstinctState>(capacity);
+        _outputs = new NativeColumn<InstinctOutput>(capacity, 1, NoDecisionYet);
         _noRows  = new NativeArray<int>(1, Allocator.Persistent);
     }
 
@@ -389,7 +391,7 @@ public sealed class InstinctSystem : IDisposable
         _inputs[index]  = default;
         _genes[index]   = genes;
         _states[index]  = default;
-        _outputs[index] = new InstinctOutput { Reflex = InstinctBits.NoReflex, NeedsDecision = 1 };
+        _outputs[index] = NoDecisionYet;
     }
 
     public void SetGenes(int index, in InstinctGenes genes)
@@ -415,7 +417,7 @@ public sealed class InstinctSystem : IDisposable
     public InstinctOutput Output(int index)
         => (uint)index < (uint)Capacity
             ? _outputs[index]
-            : new InstinctOutput { Reflex = InstinctBits.NoReflex, NeedsDecision = 1 };
+            : NoDecisionYet;
 
     public InstinctOutput Output(AgentIdx agent) => Output(agent.Value);
 
@@ -448,35 +450,27 @@ public sealed class InstinctSystem : IDisposable
             Indirect = indirect,
             Rows     = rows,
             R        = InstinctRules.Capture(),
-            Inputs   = _inputs,
-            Genes    = _genes,
-            States   = _states,
-            Outputs  = _outputs,
+            Inputs   = _inputs.Array,
+            Genes    = _genes.Array,
+            States   = _states.Array,
+            Outputs  = _outputs.Array,
         }.ScheduleParallel(count, 64, default);
     }
 
     public void RemoveSwapBack(int index, int last)
     {
-        if ((uint)index >= (uint)Capacity || (uint)last >= (uint)Capacity) return;
-        if (index != last)
-        {
-            _inputs[index]  = _inputs[last];
-            _genes[index]   = _genes[last];
-            _states[index]  = _states[last];
-            _outputs[index] = _outputs[last];
-        }
-        _inputs[last]  = default;
-        _genes[last]   = default;
-        _states[last]  = default;
-        _outputs[last] = new InstinctOutput { Reflex = InstinctBits.NoReflex, NeedsDecision = 1 };
+        _inputs.RemoveSwapBack(index, last);
+        _genes.RemoveSwapBack(index, last);
+        _states.RemoveSwapBack(index, last);
+        _outputs.RemoveSwapBack(index, last);
     }
 
     public void Dispose()
     {
-        if (_inputs.IsCreated)  _inputs.Dispose();
-        if (_genes.IsCreated)   _genes.Dispose();
-        if (_states.IsCreated)  _states.Dispose();
-        if (_outputs.IsCreated) _outputs.Dispose();
+        _inputs.Dispose();
+        _genes.Dispose();
+        _states.Dispose();
+        _outputs.Dispose();
         if (_noRows.IsCreated)  _noRows.Dispose();
     }
 }
