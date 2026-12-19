@@ -53,22 +53,22 @@ public unsafe struct UtilityPriorJob : IJobFor
     }
 }
 
-public sealed class UtilityPriorSystem : IDisposable
+public sealed class UtilityPriorSystem : IAgentSoaTable, IDisposable
 {
     private const int Plans = PlanCatalog.Count;
 
-    private NativeArray<UtilityFeatures> _inputs;
-    private NativeArray<float> _outputs;
+    private readonly NativeColumn<UtilityFeatures> _inputs;
+    private readonly NativeColumn<float> _outputs;
     private NativeArray<float> _weights;
     private NativeArray<int> _noRows;
 
-    public int Capacity => _inputs.IsCreated ? _inputs.Length : 0;
+    public int Capacity => _inputs.IsCreated ? _inputs.Rows : 0;
 
     public UtilityPriorSystem(int capacity)
     {
         capacity = Math.Max(capacity, 1);
-        _inputs  = new NativeArray<UtilityFeatures>(capacity, Allocator.Persistent);
-        _outputs = new NativeArray<float>(capacity * Plans, Allocator.Persistent);
+        _inputs  = new NativeColumn<UtilityFeatures>(capacity);
+        _outputs = new NativeColumn<float>(capacity, Plans);
         _weights = new NativeArray<float>(Plans * UtilityFeatures.Count, Allocator.Persistent);
         _noRows  = new NativeArray<int>(1, Allocator.Persistent);
     }
@@ -81,7 +81,7 @@ public sealed class UtilityPriorSystem : IDisposable
     public void Write(AgentIdx agent, in UtilityFeatures features) => Write(agent.Value, in features);
 
     public ReadOnlySpan<float> Output(int index)
-        => (uint)index < (uint)Capacity ? _outputs.AsReadOnlySpan().Slice(index * Plans, Plans) : ReadOnlySpan<float>.Empty;
+        => (uint)index < (uint)Capacity ? _outputs.Array.AsReadOnlySpan().Slice(index * Plans, Plans) : ReadOnlySpan<float>.Empty;
 
     public ReadOnlySpan<float> Output(AgentIdx agent) => Output(agent.Value);
 
@@ -113,27 +113,22 @@ public sealed class UtilityPriorSystem : IDisposable
             Indirect = indirect,
             Rows     = rows,
             Plans    = Plans,
-            Inputs   = _inputs,
+            Inputs   = _inputs.Array,
             Weights  = _weights,
-            Outputs  = _outputs,
+            Outputs  = _outputs.Array,
         }.ScheduleParallel(count, 64, default);
     }
 
     public void RemoveSwapBack(int index, int last)
     {
-        if ((uint)index >= (uint)Capacity || (uint)last >= (uint)Capacity) return;
-        if (index != last)
-        {
-            _inputs[index] = _inputs[last];
-            NativeArray<float>.Copy(_outputs, last * Plans, _outputs, index * Plans, Plans);
-        }
-        _inputs[last] = default;
+        _inputs.RemoveSwapBack(index, last);
+        _outputs.RemoveSwapBack(index, last);
     }
 
     public void Dispose()
     {
-        if (_inputs.IsCreated)  _inputs.Dispose();
-        if (_outputs.IsCreated) _outputs.Dispose();
+        _inputs.Dispose();
+        _outputs.Dispose();
         if (_weights.IsCreated) _weights.Dispose();
         if (_noRows.IsCreated)  _noRows.Dispose();
     }
