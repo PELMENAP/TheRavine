@@ -37,40 +37,6 @@ namespace TheRavine.Base
         }
     }
 
-#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
-    public class DebugCommand : IValidatedCommand
-    {
-        public string Name => "~debug";
-        public string ShortName => "~dbg";
-        public string Description => "Показывает информацию о FPS, Памяти и системе";
-
-        public bool Validate(CommandContext context) => DebugCommandGate.TryEnter(context);
-
-        public UniTask ExecuteAsync(string[] args, CommandContext context)
-        {
-            if (args.Length < 2)
-            {
-                context.Display($"Использование: {Name} i <on> / <off>");
-                return UniTask.CompletedTask;
-            }
-
-            if (args[1] == "on")
-            {
-                context.Graphy.SetActive(true);
-            }
-            else if (args[1] == "off")
-            {
-                context.Graphy.SetActive(false);
-            }
-            else
-            {
-                context.Display($"Добавьте <on> / <off>");
-            }
-            return UniTask.CompletedTask;
-        }
-    }
-#endif
-
     public class PrintCommand : ICommand
     {
         public string Name => "~print";
