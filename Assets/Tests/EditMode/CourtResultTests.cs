@@ -93,7 +93,7 @@ public class CourtResultTests
 
     private static ColonyPopulation NewPopulation(ColonyRegistry registry, int capacity)
         => new(null, null, default, 4, capacity, 1f, new List<EntityModel>(), registry, null, null, null,
-            null, null, null, null, null, null, null, null, null, null, false);
+            null, null, null, null, null, null, null, null, null, false);
 
     [Test]
     public void AQueuedCourtReportsTheCapacityFailureTheBirthRuleProduced()
