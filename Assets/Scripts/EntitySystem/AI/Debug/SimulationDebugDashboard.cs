@@ -78,7 +78,7 @@ public class SimulationDebugDashboard : MonoBehaviour
     private readonly string[] _ledgerText = new string[LedgerLabels.Length];
     private readonly string[] _goalBarText = new string[SharedHierarchicalBrain.GoalCount];
     private readonly string[] _topLines = new string[TopShown];
-    private readonly List<EntityModel> _sortBuf = new(64);
+    private readonly BoundedTopK<EntityModel> _top = new(TopShown);
     private string _avgEntropyText = "";
     private string _avgRewardText = "";
     private string _entropyGraphText = "";
@@ -303,25 +303,21 @@ public class SimulationDebugDashboard : MonoBehaviour
         t[24] = f.MetabolismCredit.ToString("F2");
     }
 
-    private static int CompareEntropyDescending(EntityModel a, EntityModel b) =>
-        b.Brain.Context.CoordMLP.AverageEntropy.CompareTo(a.Brain.Context.CoordMLP.AverageEntropy);
-
     private void BuildTopEntities(IReadOnlyList<EntityModel> entities)
     {
-        _topCount = Mathf.Min(TopShown, entities.Count);
-        if (_topCount == 0) return;
+        _top.Clear();
+        for (int i = 0; i < entities.Count; i++)
+            _top.Offer(entities[i], entities[i].Brain.Context.CoordMLP.AverageEntropy);
 
-        _sortBuf.Clear();
-        for (int i = 0; i < entities.Count; i++) _sortBuf.Add(entities[i]);
-        _sortBuf.Sort(CompareEntropyDescending);
-
+        _topCount = _top.Count;
         for (int i = 0; i < _topCount; i++)
         {
-            var ctx = _sortBuf[i].Brain.Context;
+            var ctx = _top.ItemAt(i).Brain.Context;
             _topLines[i] = $"#{i + 1} G:{ctx.CurrentGoal,-7} "
                          + $"E:{ctx.CoordMLP.AverageEntropy:F2} "
                          + $"T:{ctx.CoordMLP.TrainingSteps}";
         }
+        _top.Clear();
     }
 
     private ColonyState SelectedColony()
@@ -410,7 +406,13 @@ public class SimulationDebugDashboard : MonoBehaviour
 
     private void OnDisable() => ReleaseEnergyConsumer();
 
-    private void OnDestroy() => ReleaseEnergyConsumer();
+    private void OnDestroy()
+    {
+        ReleaseEnergyConsumer();
+        if (_manager == null) return;
+        _manager.OnEntitySpawned -= CountBorn;
+        _manager.OnEntityDied    -= CountDied;
+    }
 
     private void SyncEnergyConsumer()
     {
@@ -435,19 +437,37 @@ public class SimulationDebugDashboard : MonoBehaviour
         for (int i = 0; i < SharedHierarchicalBrain.GoalCount; i++)
             _goalHistory[i] = new RingBuffer<float>(120);
 
-        _manager.OnEntitySpawned += _ => _totalBorn++;
-        _manager.OnEntityDied    += _ => _totalDied++;
+        _manager.OnEntitySpawned += CountBorn;
+        _manager.OnEntityDied    += CountDied;
     }
+
+    private void CountBorn(EntityModel _) => _totalBorn++;
+    private void CountDied(EntityModel _) => _totalDied++;
 
     private void Update()
     {
         SyncEnergyConsumer();
         double now = SimulationClock.TimeD;
         if (double.IsNaN(_startTime)) _startTime = now;
-        if (now < _nextSampleTime) return;
 
-        _nextSampleTime = now + sampleInterval;
+        // Hidden: no population pass, text, ranking or graph buffer. The born/died counters and the uptime
+        // origin above stay cheap.
+        if (!ShouldSample(showDashboard, now, sampleInterval, ref _nextSampleTime)) return;
         SampleMetrics();
+    }
+
+    // False while hidden, and arms the next visible frame to sample at once; otherwise paced by the interval.
+    public static bool ShouldSample(bool visible, double now, double interval, ref double nextSampleTime)
+    {
+        if (!visible)
+        {
+            nextSampleTime = double.NegativeInfinity;
+            return false;
+        }
+        if (now < nextSampleTime) return false;
+
+        nextSampleTime = now + interval;
+        return true;
     }
 
     private void OnGUI()

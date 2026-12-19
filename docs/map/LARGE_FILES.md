@@ -6,15 +6,15 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1729 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1730 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1625 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1564 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 844 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 834 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 798 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 783 |
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 754 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
@@ -44,7 +44,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 12–1729 class SimulationLog
+- 12–1730 class SimulationLog
   - 229 SimulationLog
   - 241 SimulationLog
   - 273 NoteTick
@@ -98,11 +98,11 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1613 WriteShare
   - 1619 WriteExploration
   - 1639 WritePlasticity
-  - 1665 WritePerf
-  - 1677 WriteConflictWorld
-  - 1696 AddConflict
-  - 1703 SnakeCase
-  - 1715 Dispose
+  - 1666 WritePerf
+  - 1678 WriteConflictWorld
+  - 1697 AddConflict
+  - 1704 SnakeCase
+  - 1716 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -489,6 +489,57 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 795 TryStrike
   - 820 Dispose
 
+## `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs`
+
+- 6–728 class SimulationDebugDashboard
+  - 100 SampleMetrics
+  - 167 FormatSpeech
+  - 201 BuildTexts
+  - 245 BuildSelectionTexts
+  - 272 BuildLedgerText
+  - 306 BuildTopEntities
+  - 323 SelectedColony
+  - 331 DrawColonySelector
+  - 351 DrawWindow
+  - 398 FormatDropRatio
+  - 405 OnEnable
+  - 407 OnDisable
+  - 409 OnDestroy
+  - 417 SyncEnergyConsumer
+  - 426 ReleaseEnergyConsumer
+  - 434 Awake
+  - 444 CountBorn
+  - 445 CountDied
+  - 447 Update
+  - 460 ShouldSample
+  - 473 OnGUI
+  - 481 DrawHeader
+  - 488 DrawSection
+  - 496 DrawKV
+  - 503 DrawHLine
+  - 512 DrawMiniGraph
+  - 538 DrawDualGraph
+  - 556 DrawGraphLine
+  - 570 DrawGoalBars
+  - 591 DrawGoalStackedGraph
+  - 624 DrawGenerationInfo
+  - 630 DrawFitnessDistribution
+  - 637 DrawEnergyLedger
+  - 647 DrawTopEntities
+  - 656 DrawGraphBackground
+  - 670 DrawLine
+  - 685 FormatTime
+  - 692 InitStylesIfNeeded
+  - 719 MakeTex
+- 730–753 class RingBuffer
+  - 736 RingBuffer
+  - 738 Push
+  - 740 ToArray
+  - 748 LastOrDefault
+- 755–798 class GenerationTracker
+  - 766 Record
+  - 757–762 struct Stats
+
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
 - 12–783 class PlayerLineageTests
@@ -543,55 +594,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 686 MeetEnds
     - 687 EnableView
     - 688 DisableView
-
-## `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs`
-
-- 6–708 class SimulationDebugDashboard
-  - 100 SampleMetrics
-  - 167 FormatSpeech
-  - 201 BuildTexts
-  - 245 BuildSelectionTexts
-  - 272 BuildLedgerText
-  - 306 CompareEntropyDescending
-  - 309 BuildTopEntities
-  - 327 SelectedColony
-  - 335 DrawColonySelector
-  - 355 DrawWindow
-  - 402 FormatDropRatio
-  - 409 OnEnable
-  - 411 OnDisable
-  - 413 OnDestroy
-  - 415 SyncEnergyConsumer
-  - 424 ReleaseEnergyConsumer
-  - 432 Awake
-  - 442 Update
-  - 453 OnGUI
-  - 461 DrawHeader
-  - 468 DrawSection
-  - 476 DrawKV
-  - 483 DrawHLine
-  - 492 DrawMiniGraph
-  - 518 DrawDualGraph
-  - 536 DrawGraphLine
-  - 550 DrawGoalBars
-  - 571 DrawGoalStackedGraph
-  - 604 DrawGenerationInfo
-  - 610 DrawFitnessDistribution
-  - 617 DrawEnergyLedger
-  - 627 DrawTopEntities
-  - 636 DrawGraphBackground
-  - 650 DrawLine
-  - 665 FormatTime
-  - 672 InitStylesIfNeeded
-  - 699 MakeTex
-- 710–733 class RingBuffer
-  - 716 RingBuffer
-  - 718 Push
-  - 720 ToArray
-  - 728 LastOrDefault
-- 735–778 class GenerationTracker
-  - 746 Record
-  - 737–742 struct Stats
 
 ## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
 
