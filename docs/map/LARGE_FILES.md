@@ -10,10 +10,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1625 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1531 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 917 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 844 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 834 |
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 798 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 783 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 754 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
@@ -30,12 +30,14 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 568 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
+| `Assets/Scripts/Editor/HeadlessSimulation.cs` | 559 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 542 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 537 |
+| `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 532 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 524 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
@@ -342,6 +344,62 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1480 OnDestroy
   - 1487 DisposeSimulation
 
+## `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs`
+
+- 8–847 class SimulationDebugDashboard
+  - 114 SampleMetrics
+  - 181 FormatSpeech
+  - 215 BuildTexts
+  - 259 BuildSelectionTexts
+  - 286 BuildLedgerText
+  - 320 BuildTopEntities
+  - 337 SelectedColony
+  - 345 DrawColonySelector
+  - 365 DrawWindow
+  - 412 FormatDropRatio
+  - 422 RefreshGate
+  - 429 OnEnable
+  - 437 EnsurePerfKey
+  - 446 OnDisable
+  - 459 OnPerfKey
+  - 473 ReadRenderedBenchmarkArgs
+  - 490 UpdatePerf
+  - 523 OnDestroy
+  - 532 SyncEnergyConsumer
+  - 541 ReleaseEnergyConsumer
+  - 549 Awake
+  - 559 CountBorn
+  - 560 CountDied
+  - 562 Update
+  - 578 ShouldSample
+  - 591 OnGUI
+  - 600 DrawHeader
+  - 607 DrawSection
+  - 615 DrawKV
+  - 622 DrawHLine
+  - 631 DrawMiniGraph
+  - 657 DrawDualGraph
+  - 675 DrawGraphLine
+  - 689 DrawGoalBars
+  - 710 DrawGoalStackedGraph
+  - 743 DrawGenerationInfo
+  - 749 DrawFitnessDistribution
+  - 756 DrawEnergyLedger
+  - 766 DrawTopEntities
+  - 775 DrawGraphBackground
+  - 789 DrawLine
+  - 804 FormatTime
+  - 811 InitStylesIfNeeded
+  - 838 MakeTex
+- 849–872 class RingBuffer
+  - 855 RingBuffer
+  - 857 Push
+  - 859 ToArray
+  - 867 LastOrDefault
+- 874–917 class GenerationTracker
+  - 885 Record
+  - 876–881 struct Stats
+
 ## `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`
 
 - 6–858 class VirologyComponent
@@ -490,57 +548,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 789 TryStrike
   - 795 TryStrike
   - 820 Dispose
-
-## `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs`
-
-- 6–728 class SimulationDebugDashboard
-  - 100 SampleMetrics
-  - 167 FormatSpeech
-  - 201 BuildTexts
-  - 245 BuildSelectionTexts
-  - 272 BuildLedgerText
-  - 306 BuildTopEntities
-  - 323 SelectedColony
-  - 331 DrawColonySelector
-  - 351 DrawWindow
-  - 398 FormatDropRatio
-  - 405 OnEnable
-  - 407 OnDisable
-  - 409 OnDestroy
-  - 417 SyncEnergyConsumer
-  - 426 ReleaseEnergyConsumer
-  - 434 Awake
-  - 444 CountBorn
-  - 445 CountDied
-  - 447 Update
-  - 460 ShouldSample
-  - 473 OnGUI
-  - 481 DrawHeader
-  - 488 DrawSection
-  - 496 DrawKV
-  - 503 DrawHLine
-  - 512 DrawMiniGraph
-  - 538 DrawDualGraph
-  - 556 DrawGraphLine
-  - 570 DrawGoalBars
-  - 591 DrawGoalStackedGraph
-  - 624 DrawGenerationInfo
-  - 630 DrawFitnessDistribution
-  - 637 DrawEnergyLedger
-  - 647 DrawTopEntities
-  - 656 DrawGraphBackground
-  - 670 DrawLine
-  - 685 FormatTime
-  - 692 InitStylesIfNeeded
-  - 719 MakeTex
-- 730–753 class RingBuffer
-  - 736 RingBuffer
-  - 738 Push
-  - 740 ToArray
-  - 748 LastOrDefault
-- 755–798 class GenerationTracker
-  - 766 Record
-  - 757–762 struct Stats
 
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
@@ -1180,6 +1187,32 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 559 AtlasHandle
     - 560 Dispose
 
+## `Assets/Scripts/Editor/HeadlessSimulation.cs`
+
+- 10–559 class HeadlessSimulation
+  - 40 HeadlessSimulation
+  - 45 Run
+  - 109 Subscribe
+  - 119 StartReplicate
+  - 160 PrepareRules
+  - 195 ParseOverrides
+  - 211 HasScope
+  - 219 ApplyOverrides
+  - 251 PrepareScenario
+  - 307 CaptureRuntime
+  - 352 WriteMeta
+  - 392 OnPlayModeChanged
+  - 421 Poll
+  - 455 OnLog
+  - 463 CompleteReplicate
+  - 488 CollectOutputs
+  - 520 Finish
+  - 537 ReadString
+  - 544 ReadInt
+  - 552 ReadFloat
+  - 294–305 class RuntimeStats
+  - 325–350 class RunMeta
+
 ## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
 
 - 7–556 class PlayerSkillGraphTests
@@ -1405,6 +1438,34 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 514 ApplyServerVitals
   - 522 SetControlMode
   - 532 DeepClean
+
+## `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs`
+
+- 12–532 class ClientGraphics
+  - 55 SetReflections
+  - 61 SetReflectionSurfaces
+  - 69 ApplyReflections
+  - 77 ReflectionCaps
+  - 93 WaterFacts
+  - 122 SetLighting
+  - 138 SetTrace
+  - 148 Apply
+  - 168 FindFeature
+  - 171 FindFeature
+  - 194 Capabilities
+  - 217 RefreshLighting
+  - 239 ApplyLightingChange
+  - 246 DisposeProbes
+  - 260 TryOverride
+  - 280 Clear
+  - 291 ConfigurePipeline
+  - 315 ConfigureVolume
+  - 386 BeforeCamera
+  - 392 BeforeFrame
+  - 473 RestoreCamera
+  - 486 ReleasePipeline
+  - 496 ReleaseWorld
+  - 510 Dispose
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
 

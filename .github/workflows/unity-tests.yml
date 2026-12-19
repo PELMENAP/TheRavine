@@ -51,6 +51,8 @@ jobs:
           containerRegistryImageVersion: '4.0.0'
           projectPath: .
           testMode: editmode
+          # Hardware-sensitive measurements (Assets/Tests/Performance) are run on purpose, not on shared runners.
+          customParameters: -testCategory "!Performance"
           artifactsPath: ${{ env.RESULTS }}
       - name: Verify EditMode results
         run: |

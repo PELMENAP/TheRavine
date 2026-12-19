@@ -108,9 +108,9 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 ## Logs and headless runs
 
 - Headless run: `HeadlessSimulation.Run` (`Assets/Scripts/Editor/HeadlessSimulation.cs`, `-batchmode -nographics -executeMethod`) plays a scene, flushes `SimulationLog` and stores it per replicate;
-  wrapper `tools/headless_run.sh`.
+  wrapper `tools/headless_run.sh`; `-simSet` overrides and `-simMeta` metadata: [benchmarks](benchmarks.md).
 - Debug, off the hot path: `SimulationDebugDashboard`, `SimulationLog`, `BehaviourDescriptorLog`, `NestDebugView` in `Assets/Scripts/EntitySystem/AI/Debug/`.
-- `SimulationDebugDashboard` samples only while `showDashboard` is on (`ShouldSample`): hidden, no population pass or ranking; the first visible frame samples at once.
+- `SimulationDebugDashboard` samples only while `showDashboard` is on and debug is allowed (`ShouldSample`): hidden, no population pass or ranking; the first visible frame samples at once.
 - Dashboard top list: `BoundedTopK<EntityModel>`, K = 5. `PerfAggregation` (`Assets/Scripts/EntitySystem/AI/Debug/PerfAggregation.cs`): mean per invocation, p95 and max per frame.
 - Tests: `PerfAggregationTests`, `BoundedTopKTests`, `DashboardSamplingTests`.
 - `SimulationLog` writes `h_saturated_<arm>` (share of hidden states with `|h| > 0.95` over the coordinator and executor contexts of the agents of each arm,

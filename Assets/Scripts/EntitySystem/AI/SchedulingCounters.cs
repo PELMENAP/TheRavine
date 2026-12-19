@@ -4,6 +4,14 @@ public static class SchedulingCounters
 {
     public static bool Enabled;
 
+    // The performance overlay reads the newest batch. Only the Last* values are kept for it; the window sums stay with Enabled.
+    public static bool Observed;
+    public static int LastActive;
+    public static int LastInstinctRows;
+    public static int LastUtilityRows;
+    public static int LastSurveyRows;
+    public static bool LastDense;
+
     // CSV columns, in the order WriteValue is called for them.
     public static readonly string[] Columns =
     {
@@ -22,6 +30,12 @@ public static class SchedulingCounters
 
     public static void Note(int active, int instinctRows, int utilityRows, int surveyRows, int rangeRows, bool dense)
     {
+        if (!Enabled && !Observed) return;
+        LastActive = active;
+        LastInstinctRows = instinctRows;
+        LastUtilityRows = utilityRows;
+        LastSurveyRows = surveyRows;
+        LastDense = dense;
         if (!Enabled) return;
         Batches++;
         ActiveAgents += active;

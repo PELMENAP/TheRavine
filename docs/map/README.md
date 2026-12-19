@@ -12,6 +12,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/ai-colony.md` | Population checkpoints, colonies, reseed, fission, nest and caste state |
 | `docs/map/ai-skills-stress.md` | Skill graph, stress, social relief, help log |
 | `docs/map/ai-experiments.md` | Experiment arms, ablations, control scenario, logs, headless runs |
+| `docs/map/benchmarks.md` | Frame bottleneck classifier, performance window, render scale comparison, benchmark suite and comparison tools |
 | `docs/map/codex.md` | Laws over rule axes: price-bounded admissibility, support, aggregation, colony legislator |
 | `docs/map/virology.md` | Genome tape, ribosome, strains, infection |
 | `docs/map/biosphere.md` | Chemistry of four elements, cellular organisms with a regulatory genome |
