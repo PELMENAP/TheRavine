@@ -273,6 +273,7 @@ namespace TheRavine.EntitySystem.Critters
             int dung = 0;
             float undigested = 0f;
             var energy = _store.Energy;
+            var grazing = _store.Grazing;
             for (int k = 0; k < count; k++)
             {
                 GrazeResult r = _graze[k];
@@ -285,7 +286,7 @@ namespace TheRavine.EntitySystem.Critters
                     continue;
                 }
 
-                _store.Grazing[i] = 0;
+                grazing[i] = 0;
                 var genes = new CritterGenes(_store.Genome, CritterStore.GenomeOffset(i));
                 float room = math.max(p.EnergyPerSize * genes.Size - energy[i], 0f);
                 float gain = math.min(r.Energy * p.DigestEfficiency * genes.DietCell, room);
@@ -320,7 +321,8 @@ namespace TheRavine.EntitySystem.Critters
             energy[i] -= paid;
             flows.CritterDrain += paid;
             if (paid >= cost - 1e-6f && energy[i] > 0f) return;
-            if (_store.State[i] == CritterState.Alive) _store.State[i] = CritterState.DeadToxic;
+            var state = _store.State;
+            if (state[i] == CritterState.Alive) state[i] = CritterState.DeadToxic;
         }
 
         private void EnsureBatch(int needed)
@@ -401,6 +403,10 @@ namespace TheRavine.EntitySystem.Critters
         private void Feeding(int n, in CritterParams p, ref EnergyFlows flows)
         {
             var energy = _store.Energy;
+            var grazing = _store.Grazing;
+            var gutBlock = _store.GutBlock;
+            var gutTimer = _store.GutTimer;
+            var gutEnergy = _store.GutEnergy;
             ref readonly var frame = ref SimulationRules.Frame;
             EnsureBatch(n);
             int dung = 0;
@@ -434,7 +440,7 @@ namespace TheRavine.EntitySystem.Critters
                 }
                 if (!ate)
                 {
-                    if (cells && _store.Grazing[i] == 0 && _env.TryQueueGraze(_store.Pos[i], _store.Id[i])) _store.Grazing[i] = 1;
+                    if (cells && grazing[i] == 0 && _env.TryQueueGraze(_store.Pos[i], _store.Id[i])) grazing[i] = 1;
                     continue;
                 }
 
@@ -445,11 +451,11 @@ namespace TheRavine.EntitySystem.Critters
                 // A fruit's seed stays in the gut as seed energy, by the rule agents use; only the rest is digested.
                 if (origin >= 0)
                 {
-                    var gut = new SeedGut { Block = _store.GutBlock[i], Timer = _store.GutTimer[i], Energy = _store.GutEnergy[i] };
+                    var gut = new SeedGut { Block = gutBlock[i], Timer = gutTimer[i], Energy = gutEnergy[i] };
                     nutrition -= CreatureCore.TakeSeed(ref gut, _env, origin, nutrition, in frame, ref flows);
-                    _store.GutBlock[i] = gut.Block;
-                    _store.GutTimer[i] = gut.Timer;
-                    _store.GutEnergy[i] = gut.Energy;
+                    gutBlock[i] = gut.Block;
+                    gutTimer[i] = gut.Timer;
+                    gutEnergy[i] = gut.Energy;
                 }
 
                 float room = math.max(p.EnergyPerSize * genes.Size - energy[i], 0f);
@@ -474,13 +480,14 @@ namespace TheRavine.EntitySystem.Critters
         // A critter that carries nothing takes the strain; one that already carries one keeps its own and the offered buffer goes back.
         private void Infect(int i, ref ViralPayload payload, in CritterParams p)
         {
-            if (payload.Codons == null || payload.Count <= 0 || _store.Load[i] > 0f || _store.State[i] != CritterState.Alive)
+            var load = _store.Load;
+            if (payload.Codons == null || payload.Count <= 0 || load[i] > 0f || _store.State[i] != CritterState.Alive)
             {
                 ViralPayloadPool.Release(ref payload);
                 return;
             }
             _store.SetStrain(i, ref payload);
-            _store.Load[i] = p.ViralStart;
+            load[i] = p.ViralStart;
             ViralTransmissions++;
         }
 
@@ -543,25 +550,28 @@ namespace TheRavine.EntitySystem.Critters
         private void StepGuts(int n, float dt, ref EnergyFlows flows)
         {
             var block = _store.GutBlock;
+            var timer = _store.GutTimer;
+            var gutEnergy = _store.GutEnergy;
             for (int i = 0; i < n; i++)
             {
                 if (block[i] < 0 || _store.State[i] != CritterState.Alive) continue;
 
-                var gut = new SeedGut { Block = block[i], Timer = _store.GutTimer[i], Energy = _store.GutEnergy[i] };
+                var gut = new SeedGut { Block = block[i], Timer = timer[i], Energy = gutEnergy[i] };
                 if (CreatureCore.SeedDue(ref gut, dt)) CreatureCore.DropSeed(ref gut, _store.Pos[i], _env, true, ref flows);
                 block[i] = gut.Block;
-                _store.GutTimer[i] = gut.Timer;
-                _store.GutEnergy[i] = gut.Energy;
+                timer[i] = gut.Timer;
+                gutEnergy[i] = gut.Energy;
             }
         }
 
         // A critter that leaves the store takes no seed with it: the energy goes to the soil where it stood.
         private void ReleaseGut(int i, ref EnergyFlows flows)
         {
-            if (_store.GutBlock[i] < 0) return;
-            var gut = new SeedGut { Block = _store.GutBlock[i], Timer = _store.GutTimer[i], Energy = _store.GutEnergy[i] };
+            var block = _store.GutBlock;
+            if (block[i] < 0) return;
+            var gut = new SeedGut { Block = block[i], Timer = _store.GutTimer[i], Energy = _store.GutEnergy[i] };
             CreatureCore.DropSeed(ref gut, _store.Pos[i], _env, false, ref flows);
-            _store.GutBlock[i] = -1;
+            block[i] = -1;
         }
 
         private void Reproduction(int n, in CritterParams p, ref EnergyFlows flows)

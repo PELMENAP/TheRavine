@@ -12,7 +12,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 844 |
-| `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 824 |
+| `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 834 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 783 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 754 |
@@ -451,7 +451,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs`
 
-- 12–823 class CritterSystem
+- 12–833 class CritterSystem
   - 84 CritterSystem
   - 108 NoteEcologyTick
   - 110 TickDue
@@ -462,32 +462,32 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 199 ScheduleChain
   - 246 Resolve
   - 266 ApplyGrazes
-  - 313 PayToxin
-  - 326 EnsureBatch
-  - 339 DisposeBatch
-  - 349 Tread
-  - 369 Predation
-  - 395 AttackChance
-  - 398 StrikeChance
-  - 401 Feeding
-  - 475 Infect
-  - 489 Virology
-  - 526 Alarm
-  - 543 StepGuts
-  - 559 ReleaseGut
-  - 567 Reproduction
-  - 606 Finish
-  - 625 Tally
-  - 638 Bury
-  - 665 Recount
-  - 703 UpdateView
-  - 711 DestroyView
-  - 717 EnsureGrid
-  - 729 TryFindNearest
-  - 738 FindNearest
-  - 779 TryStrike
-  - 785 TryStrike
-  - 810 Dispose
+  - 314 PayToxin
+  - 328 EnsureBatch
+  - 341 DisposeBatch
+  - 351 Tread
+  - 371 Predation
+  - 397 AttackChance
+  - 400 StrikeChance
+  - 403 Feeding
+  - 481 Infect
+  - 496 Virology
+  - 533 Alarm
+  - 550 StepGuts
+  - 568 ReleaseGut
+  - 577 Reproduction
+  - 616 Finish
+  - 635 Tally
+  - 648 Bury
+  - 675 Recount
+  - 713 UpdateView
+  - 721 DestroyView
+  - 727 EnsureGrid
+  - 739 TryFindNearest
+  - 748 FindNearest
+  - 789 TryStrike
+  - 795 TryStrike
+  - 820 Dispose
 
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 

@@ -27,7 +27,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 13 | 1356 |
-| `Assets/Scripts/EntitySystem/AI/Critters` | 14 | 2663 |
+| `Assets/Scripts/EntitySystem/AI/Critters` | 14 | 2673 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 15 | 4958 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 26 | 3872 |
@@ -119,7 +119,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1069 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 176 | 36035 |
+| `Assets/Tests/EditMode` | 176 | 36036 |
 
 ## Assemblies
 
