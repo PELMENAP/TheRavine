@@ -170,6 +170,7 @@ public sealed class PerfRecorders : IDisposable
             _counts[i] = sample.Count;
         }
         recorder.Reset();
+        recorder.Start();
 
         return PerfAggregation.Reduce(_buffer, _counts, count, Sources[index].Marker, out mean, out p95, out max, out sum, out _);
     }
