@@ -71,7 +71,7 @@ Before writing a structure, check this table. A second spatial index or a second
 |---|---|---|
 | Neighbours of an agent within a radius | `EntitySpatialGrid`: counting-sort buckets, epoch dedupe; `Survey` (reference), `FindNearest`, `FindInRadius`; the tick uses `SurveySystem` | `EntitySystem/AI/Perception/` |
 | Nearest food, food per chunk | `ChunkFoodIndex`: 64-bit row masks, `math.tzcnt` | `EntitySystem/AI/Perception/ChunkFoodIndex.cs` |
-| Per-agent Burst computation | `InstinctSystem`, `UtilityPriorSystem` as the template: `Write(index, in input)`, `Schedule(lo, hi)`, `Output(index)`, `RemoveSwapBack` | `EntitySystem/AI/Instinct/`, `EntitySystem/AI/Utility/` |
+| Per-agent Burst computation | `InstinctSystem`, `UtilityPriorSystem` as the template: `Write(index, in input)`, `Schedule(ActiveRowList)` (only the rows written this batch; a range over `lo..hi` also runs the inactive rows between and rewrites their state), `Output(index)`, `RemoveSwapBack` | `EntitySystem/AI/Instinct/`, `EntitySystem/AI/Utility/` |
 | Flocking | `BoidSystem`: bucket job + parallel job over 9 cells | `EntitySystem/AI/Flock/BoidSystem.cs` |
 | Points of a mobile tier on the terrain lattice (critters) | Bucket = 8×8 food block of `CritterWorld` (counting sort in `CritterGridJob`, no hash); birds keep `PointGrid`; do not add another grid | `EntitySystem/AI/Critters/CritterJobs.cs`, `EntitySystem/AI/Flock/PointGrid.cs` |
 | One job over many chunks with their own arrays (biosphere) | `ChunkSlot` table: raw pointers of one chunk plus per-tick scalars, `BiosphereStepJob : IJobParallelFor` writes only its own slot; one schedule call per tick | `EntitySystem/AI/Biosphere/ChunkSlot.cs` |
@@ -94,7 +94,7 @@ Before writing a structure, check this table. A second spatial index or a second
 Every per-agent array is indexed by `EntityModel.ManagerIndex` and sized from the capacity `maxPopulation + PredatorCount`. Removal is swap-back in one place, `ColonyPopulation.RemoveEntitySwapBack`, which today synchronizes:
 
 - `InstinctSystem`
-- `SurveySystem` (batch-local inputs and outputs indexed by offset in the tick batch; reads neighbour data by grid slot)
+- `SurveySystem` (batch-local inputs and outputs indexed by `BatchIdx`, compact slots from `BatchMap`; not a persistent row; reads neighbour data by grid slot)
 - `BoidSystem`
 - `UtilityPriorSystem`
 - `CasteThresholdSystem`

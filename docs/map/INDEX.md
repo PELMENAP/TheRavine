@@ -22,24 +22,24 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 33 | 4769 |
 | `Assets/Scripts/EntitySystem` | 8 | 1052 |
-| `Assets/Scripts/EntitySystem/AI` | 12 | 2913 |
+| `Assets/Scripts/EntitySystem/AI` | 17 | 3173 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3096 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 13 | 1356 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 14 | 2673 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 17 | 5105 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 17 | 5121 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 26 | 3872 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1649 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 716 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 718 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
-| `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 445 |
+| `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 482 |
 | `Assets/Scripts/EntitySystem/AI/Knowledge` | 2 | 444 |
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 539 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 13 | 3187 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 13 | 3204 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 600 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 14 | 2238 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 21 | 4681 |
@@ -47,7 +47,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
 | `Assets/Scripts/EntitySystem/AI/Speech` | 8 | 1736 |
-| `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 113 |
+| `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 140 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 806 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
@@ -119,7 +119,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1069 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 179 | 36760 |
+| `Assets/Tests/EditMode` | 181 | 37579 |
 
 ## Assemblies
 
@@ -152,6 +152,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ActionFlags | enum | `Assets/Scripts/EntitySystem/AI/ActionCatalog.cs` | 3 |
 | ActionInfo | struct | `Assets/Scripts/EntitySystem/AI/ActionCatalog.cs` | 14 |
 | AgeMilestoneState | struct | `Assets/Scripts/UI/Body/AgeMilestoneRule.cs` | 3 |
+| AgentIdx | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 7 |
 | AimAddition | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 14 |
 | AmbientChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 22 |
 | AmbientConfig | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 49 |
@@ -164,6 +165,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | AttackStyle | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/BrainDecision.cs` | 6 |
 | AudioChannel | enum | `Assets/Scripts/SFX/Audio/AudioService.cs` | 10 |
 | AudioPlayConfig | struct | `Assets/Scripts/SFX/Audio/AudioService.cs` | 12 |
+| BatchIdx | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 27 |
 | BehaviourType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 130 |
 | BinaryOperator | enum | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 34 |
 | BinaryOpNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 27 |
@@ -329,6 +331,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | GrassTrampleSettings | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassTrampleField.cs` | 8 |
 | GrazeRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 6 |
 | GrazeResult | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 13 |
+| GridSlot | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 47 |
 | HeightAtlas | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 53 |
 | HeightChunk | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 47 |
 | HeightFromReliefJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 686 |
@@ -568,7 +571,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | StringBuilderNumeric | class | `Assets/Scripts/EntitySystem/AI/Debug/NestDebugView.cs` | 333 |
 | SubmitResult | enum | `Assets/Scripts/SFX/Audio/SoundRequestQueue.cs` | 3 |
 | SurveyInput | struct | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | 8 |
-| SurveyJob | struct | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | 47 |
+| SurveyJob | struct | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | 50 |
 | SurveyOutput | struct | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | 26 |
 | TaskKind | enum | `Assets/Scripts/EntitySystem/AI/Colony/ColonyTaskBoard.cs` | 3 |
 | TeleportCommand | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 27 |

@@ -167,7 +167,10 @@ public struct InstinctRules
 [BurstCompile(FloatPrecision.Low, FloatMode.Fast)]
 public struct InstinctJob : IJobFor
 {
+    // Dense: row = Offset + index. Indirect: row = Rows[index], Rows unique and below the array length (ActiveRowList).
     public int Offset;
+    public byte Indirect;
+    [ReadOnly] public NativeArray<int> Rows;
     public InstinctRules R;
     [ReadOnly] public NativeArray<InstinctInput> Inputs;
     [ReadOnly] public NativeArray<InstinctGenes> Genes;
@@ -176,7 +179,7 @@ public struct InstinctJob : IJobFor
 
     public void Execute(int index)
     {
-        int i  = Offset + index;
+        int i  = Indirect != 0 ? Rows[index] : Offset + index;
         var x  = Inputs[i];
         var g  = Genes[i];
         var  state   = States[i];
@@ -366,6 +369,7 @@ public sealed class InstinctSystem : IDisposable
     private NativeArray<InstinctGenes>  _genes;
     private NativeArray<InstinctState>  _states;
     private NativeArray<InstinctOutput> _outputs;
+    private NativeArray<int> _noRows;
 
     public int Capacity => _inputs.IsCreated ? _inputs.Length : 0;
 
@@ -376,6 +380,7 @@ public sealed class InstinctSystem : IDisposable
         _genes   = new NativeArray<InstinctGenes>(capacity, Allocator.Persistent);
         _states  = new NativeArray<InstinctState>(capacity, Allocator.Persistent);
         _outputs = new NativeArray<InstinctOutput>(capacity, Allocator.Persistent);
+        _noRows  = new NativeArray<int>(1, Allocator.Persistent);
     }
 
     public void Reset(int index, in InstinctGenes genes)
@@ -397,26 +402,57 @@ public sealed class InstinctSystem : IDisposable
         if ((uint)index < (uint)Capacity) _inputs[index] = input;
     }
 
+    public void Write(AgentIdx agent, in InstinctInput input) => Write(agent.Value, in input);
+
+    // The persistent latches and timers of one row.
+    public InstinctState StateOf(int index) => (uint)index < (uint)Capacity ? _states[index] : default;
+
+    public void SetState(int index, in InstinctState state)
+    {
+        if ((uint)index < (uint)Capacity) _states[index] = state;
+    }
+
     public InstinctOutput Output(int index)
         => (uint)index < (uint)Capacity
             ? _outputs[index]
             : new InstinctOutput { Reflex = InstinctBits.NoReflex, NeedsDecision = 1 };
 
+    public InstinctOutput Output(AgentIdx agent) => Output(agent.Value);
+
+    // Every row of start..end, inactive ones too: their stale inputs are evaluated and their persistent state is
+    // rewritten. The tick does not use it; the rows overload below is the tick path.
     public JobHandle Schedule(int start, int end)
     {
         if (start < 0) start = 0;
         if (end > Capacity) end = Capacity;
         if (end <= start) return default;
 
+        return Schedule(start, 0, _noRows, end - start);
+    }
+
+    // Exactly the listed rows: a contiguous list as the plain range from its first row, any other as an indirect job
+    // over Rows. Work is Count rows in both cases.
+    public JobHandle Schedule(ActiveRowList rows)
+    {
+        int count = rows.Count;
+        if (count == 0 || rows.Max >= Capacity) return default;
+
+        return rows.IsContiguous ? Schedule(rows.Min, 0, rows.Rows, count) : Schedule(0, 1, rows.Rows, count);
+    }
+
+    private JobHandle Schedule(int offset, byte indirect, NativeArray<int> rows, int count)
+    {
         return new InstinctJob
         {
-            Offset  = start,
-            R       = InstinctRules.Capture(),
-            Inputs  = _inputs,
-            Genes   = _genes,
-            States  = _states,
-            Outputs = _outputs,
-        }.ScheduleParallel(end - start, 64, default);
+            Offset   = offset,
+            Indirect = indirect,
+            Rows     = rows,
+            R        = InstinctRules.Capture(),
+            Inputs   = _inputs,
+            Genes    = _genes,
+            States   = _states,
+            Outputs  = _outputs,
+        }.ScheduleParallel(count, 64, default);
     }
 
     public void RemoveSwapBack(int index, int last)
@@ -441,5 +477,6 @@ public sealed class InstinctSystem : IDisposable
         if (_genes.IsCreated)   _genes.Dispose();
         if (_states.IsCreated)  _states.Dispose();
         if (_outputs.IsCreated) _outputs.Dispose();
+        if (_noRows.IsCreated)  _noRows.Dispose();
     }
 }

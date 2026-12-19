@@ -691,3 +691,20 @@ World columns after `critter_species_alive` (the colony rows leave them empty, e
 Recipes: toxicity drift: a rules variant with `toxicity` above 0 on one substance and `cellGrazeFraction` above 0, critters with `dietCell` above 0; read `critter_died_toxic`, `cell_count` and the species counts.
 Raids: `nestRaidPortion` 0 turns them off; compare `storage_stolen` with 0 and with the default. Flight marks: `flightDangerMark` 0 turns off the mark of panicking agents and fleeing critters.
 
+## Columns added in revision 25 (tick scheduling)
+
+Nine world columns, written only while `perfColumnsEnabled` is on, after the last `perf_*` column (so `perf_gc_alloc_bytes` is no longer the last column of the row; header names are the key). The colony rows leave them empty. They are window sums of the tick batches (`SchedulingCounters`, plain integer adds in `EntityManager.RunTickBatch`, off while no log with perf columns is open, reset after every sample).
+
+| Column | Scope | Unit | Kind | Meaning and computation |
+|---|---|---|---|---|
+| `sched_batches` | world | batches | window | Tick batches that scheduled at least one instinct and utility row |
+| `sched_active_agents` | world | agents | window | Sum over those batches of the agents that finished the cycle head and tail (`ContinueCycle` true): the rows whose inputs were written |
+| `sched_instinct_rows` | world | rows | window | Rows `InstinctJob` ran over (one per active agent) |
+| `sched_utility_rows` | world | rows | window | Rows `UtilityPriorJob` ran over |
+| `sched_survey_rows` | world | rows | window | Survey queries of the batches (agents that began a cycle) |
+| `sched_range_rows` | world | rows | window | Rows a contiguous range from the lowest to the highest active `ManagerIndex` would cover; what the schedule did before revision 25 (`sched_range_rows` / `sched_instinct_rows` is the saving) |
+| `sched_batches_dense` | world | batches | window | Batches whose active rows form an interval without gaps (scheduled as a plain range) |
+| `sched_batches_sparse` | world | batches | window | Batches with gaps (scheduled through the row list) |
+| `sched_rows_per_active` | world | ratio | window | (instinct rows + utility rows) / (2 × active agents); 1 by construction since revision 25, empty without active agents |
+
+Semantic change for historical comparison: before revision 25 `InstinctJob` and `UtilityPriorJob` ran over every row between the lowest and the highest active `ManagerIndex` of a batch, so inactive rows in between (agents that did not tick, other batches, free slots) were evaluated from stale inputs and their persistent `InstinctState` (latches, hunger interrupt time, startle cooldown) was rewritten. Urgent promotion makes such batches common: a promoted agent from the far end of the population widened the range to nearly all rows. Since revision 25 only the active rows run; runs from earlier revisions can show different latch and interrupt timing for agents that were skipped by a batch. Survey inputs are packed into consecutive batch slots; results do not change.

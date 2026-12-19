@@ -6,10 +6,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1730 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1746 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1625 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1564 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1531 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 844 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 834 |
@@ -22,6 +22,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 653 |
+| `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 602 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 593 |
@@ -44,65 +45,65 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 12–1730 class SimulationLog
+- 12–1746 class SimulationLog
   - 229 SimulationLog
-  - 241 SimulationLog
-  - 273 NoteTick
-  - 285 Sample
-  - 533 SampleScenarioSite
-  - 552 WriteScenarioVisitors
-  - 558 WriteWorldOnly
-  - 603 IsNight
-  - 611 Fill
-  - 680 WriteColonyDiagnostics
-  - 699 WriteWorldDiagnostics
-  - 738 WritePlanKinds
-  - 743 WriteFeedFails
-  - 748 WritePredisposition
-  - 766 WriteSaturation
-  - 791 WriteSpeechMetrics
-  - 805 WriteAttackFails
-  - 812 WriteCommon
-  - 861 WriteComma
-  - 863 WriteNext
-  - 869 WriteInt
-  - 871 WriteFloat
-  - 873 BuildHeader
-  - 972 WriteInteractions
-  - 981 WriteCodex
-  - 1014 WriteBirthFailures
-  - 1019 WriteTraining
-  - 1035 SampleStress
-  - 1059 SampleSkillCorrelation
-  - 1077 WriteSkillCorrelation
-  - 1083 WriteStress
-  - 1132 WriteBaseline
-  - 1184 WriteStressWindow
-  - 1210 SampleHelp
-  - 1228 WriteSocialWindow
-  - 1263 WriteRunSidecar
-  - 1341 JsonText
-  - 1359 CasteName
-  - 1361 SampleStage3
-  - 1392 WriteStage3
-  - 1442 WriteLineage
-  - 1464 WriteBiosphere
-  - 1499 WriteCritters
-  - 1545 WriteStolen
-  - 1551 WriteRecovery
-  - 1564 NotePlanSeconds
-  - 1572 WritePlanTermination
-  - 1587 WriteSense
-  - 1601 WriteReproduction
-  - 1606 WriteStressShare
-  - 1613 WriteShare
-  - 1619 WriteExploration
-  - 1639 WritePlasticity
-  - 1666 WritePerf
-  - 1678 WriteConflictWorld
-  - 1697 AddConflict
-  - 1704 SnakeCase
-  - 1716 Dispose
+  - 242 SimulationLog
+  - 275 NoteTick
+  - 287 Sample
+  - 536 SampleScenarioSite
+  - 555 WriteScenarioVisitors
+  - 561 WriteWorldOnly
+  - 606 IsNight
+  - 614 Fill
+  - 683 WriteColonyDiagnostics
+  - 702 WriteWorldDiagnostics
+  - 741 WritePlanKinds
+  - 746 WriteFeedFails
+  - 751 WritePredisposition
+  - 769 WriteSaturation
+  - 794 WriteSpeechMetrics
+  - 808 WriteAttackFails
+  - 815 WriteCommon
+  - 864 WriteComma
+  - 866 WriteNext
+  - 872 WriteInt
+  - 874 WriteFloat
+  - 876 BuildHeader
+  - 978 WriteInteractions
+  - 987 WriteCodex
+  - 1020 WriteBirthFailures
+  - 1025 WriteTraining
+  - 1041 SampleStress
+  - 1065 SampleSkillCorrelation
+  - 1083 WriteSkillCorrelation
+  - 1089 WriteStress
+  - 1138 WriteBaseline
+  - 1190 WriteStressWindow
+  - 1216 SampleHelp
+  - 1234 WriteSocialWindow
+  - 1269 WriteRunSidecar
+  - 1347 JsonText
+  - 1365 CasteName
+  - 1367 SampleStage3
+  - 1398 WriteStage3
+  - 1448 WriteLineage
+  - 1470 WriteBiosphere
+  - 1505 WriteCritters
+  - 1551 WriteStolen
+  - 1557 WriteRecovery
+  - 1570 NotePlanSeconds
+  - 1578 WritePlanTermination
+  - 1593 WriteSense
+  - 1607 WriteReproduction
+  - 1612 WriteStressShare
+  - 1619 WriteShare
+  - 1625 WriteExploration
+  - 1645 WritePlasticity
+  - 1672 WritePerf
+  - 1693 WriteConflictWorld
+  - 1712 AddConflict
+  - 1719 SnakeCase
+  - 1731 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -206,83 +207,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 156 Reset
   - 194–199 struct LargeClaim
 
-## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
-
-- 18–1564 class EntityManager
-  - 108 RegisterEnergyConsumer
-  - 109 UnregisterEnergyConsumer
-  - 130 RaiseSpawned
-  - 131 RaiseDied
-  - 190 GetRandomEntity
-  - 193 SeedProbeStrain
-  - 196 SpawnEntity
-  - 203 SpawnChild
-  - 205 UpdateDiagnostics
-  - 214 EvolveGenotypes
-  - 220 SeedRandomStrain
-  - 223 Update
-  - 282 TickSnapshots
-  - 290 TickPuppets
-  - 301 StampAgents
-  - 322 TreadAgents
-  - 339 ApplyFireHeat
-  - 367 ApplyWildWind
-  - 387 OnLightningPresented
-  - 390 ApplyLightning
-  - 415 DecayWarmth
-  - 423 SampleEnergy
-  - 445 CollectObservers
-  - 456 ReportThreat
-  - 467 Awake
-  - 553 InitializePopulation
-  - 572 CreateCodex
-  - 593 CaptureCodex
-  - 602 StepCodex
-  - 610 CreateColonies
-  - 634 AddExtraColonies
-  - 658 ScoreColonySite
-  - 670 ApplyScenarioFood
-  - 678 AddColony
-  - 688 SaveBrain
-  - 691 LoadBrain
-  - 694 BrainModelName
-  - 696 ColonyModelName
-  - 699 SaveBestBrainAsync
-  - 709 LoadBrainAsync
-  - 749 ApplyLoadedBrain
-  - 768 Start
-  - 782 StopStartupAsync
-  - 789 InitializeSimulationAsync
-  - 878 DelaySimulation
-  - 889 TickAgents
-  - 940 PromoteUrgent
-  - 990 CloseTickWindow
-  - 1019 SweepSkills
-  - 1034 SolveSkills
-  - 1048 RunTickBatch
-  - 1108 BeginColonyBatches
-  - 1113 RunColonyDecisions
-  - 1118 RunFlocking
-  - 1136 TickColonies
-  - 1192 UpdatePack
-  - 1208 ChooseCaste
-  - 1246 Stimulus
-  - 1253 TickNests
-  - 1307 SetEntityVisible
-  - 1318 SetEntityLabelNear
-  - 1328 SetEntitiesVisible
-  - 1334 RebuildTickSnapshot
-  - 1365 UpdateVisibility
-  - 1394 UpdateVisibilityByCamera
-  - 1435 CreateNestViews
-  - 1446 DropCarriedObjects
-  - 1456 ReleaseServices
-  - 1462 UnregisterServices
-  - 1489 OnSplash
-  - 1498 ResolveRules
-  - 1514 OnDestroy
-  - 1521 DisposeSimulation
-
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
 - 9–560 class ItemDescriberTests
@@ -339,6 +263,84 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 567 SetUp
   - 574 Run
   - 581 ExpectError
+
+## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
+
+- 18–1531 class EntityManager
+  - 108 RegisterEnergyConsumer
+  - 109 UnregisterEnergyConsumer
+  - 130 RaiseSpawned
+  - 131 RaiseDied
+  - 192 GetRandomEntity
+  - 195 SeedProbeStrain
+  - 198 SpawnEntity
+  - 205 SpawnChild
+  - 207 UpdateDiagnostics
+  - 216 EvolveGenotypes
+  - 222 SeedRandomStrain
+  - 225 Update
+  - 284 TickSnapshots
+  - 292 TickPuppets
+  - 303 StampAgents
+  - 324 TreadAgents
+  - 341 ApplyFireHeat
+  - 369 ApplyWildWind
+  - 389 OnLightningPresented
+  - 392 ApplyLightning
+  - 417 DecayWarmth
+  - 425 SampleEnergy
+  - 447 CollectObservers
+  - 458 ReportThreat
+  - 469 Awake
+  - 556 InitializePopulation
+  - 575 CreateCodex
+  - 596 CaptureCodex
+  - 605 StepCodex
+  - 613 CreateColonies
+  - 637 AddExtraColonies
+  - 661 ScoreColonySite
+  - 673 ApplyScenarioFood
+  - 681 AddColony
+  - 691 SaveBrain
+  - 694 LoadBrain
+  - 697 BrainModelName
+  - 699 ColonyModelName
+  - 702 SaveBestBrainAsync
+  - 712 LoadBrainAsync
+  - 752 ApplyLoadedBrain
+  - 771 Start
+  - 785 StopStartupAsync
+  - 792 InitializeSimulationAsync
+  - 881 DelaySimulation
+  - 892 TickAgents
+  - 943 PromoteUrgent
+  - 945 CloseTickWindow
+  - 974 SweepSkills
+  - 989 SolveSkills
+  - 1004 IsTickable
+  - 1006 RunTickBatch
+  - 1073 BeginColonyBatches
+  - 1078 RunColonyDecisions
+  - 1083 RunFlocking
+  - 1101 TickColonies
+  - 1157 UpdatePack
+  - 1173 ChooseCaste
+  - 1211 Stimulus
+  - 1218 TickNests
+  - 1272 SetEntityVisible
+  - 1283 SetEntityLabelNear
+  - 1293 SetEntitiesVisible
+  - 1299 RebuildTickSnapshot
+  - 1331 UpdateVisibility
+  - 1360 UpdateVisibilityByCamera
+  - 1401 CreateNestViews
+  - 1412 DropCarriedObjects
+  - 1422 ReleaseServices
+  - 1428 UnregisterServices
+  - 1455 OnSplash
+  - 1464 ResolveRules
+  - 1480 OnDestroy
+  - 1487 DisposeSimulation
 
 ## `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`
 
@@ -865,6 +867,44 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 612 StartDecision
   - 629 ComputeDangerLevel
   - 642 ComputeBreedReadiness
+
+## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
+
+- 6–653 class SparseSchedulingTests
+  - 22 SetUp
+  - 32 TearDown
+  - 42 NewInstincts
+  - 56 NewUtility
+  - 65 NewList
+  - 92 Sum
+  - 95 Same
+  - 98 Same
+  - 102 ChangedStates
+  - 113 ChangedUtilityRows
+  - 121 Activate
+  - 135 Run
+  - 139 AssertRowsMatchSingleRowReference
+  - 160 AssertOnlyRowsChanged
+  - 176 ContiguousBatchMatchesTheRangeSchedule
+  - 216 SparseBatchProcessesOnlyTheActiveRows
+  - 237 FirstAndLastRowOfALargePopulationAreTheOnlyRowsProcessed
+  - 256 RangeScheduleRewritesInactiveRowsTheListScheduleKeeps
+  - 280 EmptyBatchSchedulesNothing
+  - 300 SingleActiveAgentIsAContiguousBatchOfOne
+  - 317 DisposedDeathPendingAndInactiveAgentsAreNotScheduled
+  - 365 Snapshot
+  - 373 Rebuild
+  - 383 NewModels
+  - 394 RowsOf
+  - 401 UrgentPromotionFromOutsideTheBatchKeepsManagerIndexAndStaysSparse
+  - 442 RepeatedPromotionAcrossWindowsAlwaysLandsInTheBatchAndNeverRenumbers
+  - 488 PromotionOfAnAlreadyTickedAgentIsDroppedWhenTheSnapshotIsFull
+  - 509 ActiveRowListEnforcesUniquenessAndCapacity
+  - 537 ListLargerThanTheSystemSchedulesNothing
+  - 551 LastRowOfTheCapacityIsScheduled
+  - 564 ManagerIndexChangeAfterSwapBackFollowsTheAgent
+  - 613 SparseSchedulingAllocatesNothing
+  - 630 PromotionAndBatchMapAllocateNothing
 
 ## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
 

@@ -80,6 +80,10 @@ public sealed class EntitySpatialGrid : IDisposable
     public EntityModel LiveModelAt(int slot)
         => (uint)slot < (uint)_count && _alive[slot] != 0 ? _models[slot] : null;
 
+    public EntityModel ModelAt(GridSlot slot) => ModelAt(slot.Value);
+
+    public EntityModel LiveModelAt(GridSlot slot) => LiveModelAt(slot.Value);
+
     private int SlotOfStats(StatsComponent key)
     {
         if (key == null) return -1;

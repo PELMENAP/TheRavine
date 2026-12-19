@@ -135,6 +135,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 
     private InstinctSystem _instincts;
     private SurveySystem _survey;
+    private ActiveRowList _activeRows;
+    private readonly BatchMap _batchMap = new(64);
     private BoidSystem _boids;
     private readonly PlayerPresence _players = new();
     public PlayerPresence Players => _players;
@@ -482,6 +484,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         ServiceLocator.Register(_motion, disposeOnClear: false);
         _instincts = new InstinctSystem(_capacity);
         _survey    = new SurveySystem(_capacity);
+        _activeRows = new ActiveRowList(_capacity);
         _boids     = new BoidSystem(_capacity);
         _utility    = new UtilityPriorSystem(_capacity);
         _thresholds = new CasteThresholdSystem(_capacity);
@@ -937,55 +940,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _food.Tick();
     }
 
-    private void PromoteUrgent(int batch)
-    {
-        int due = _urgent.Count;
-        if (due == 0) return;
-
-        int batchEnd = _tickCursor + batch;
-        int slot = _tickCursor;
-        int keep = 0;
-        for (int i = 0; i < due; i++)
-        {
-            var e = _urgent.At(i);
-            int from = e.TickSlot;
-            bool placed = !e.IsDisposed && !e.IsDeathPending && from >= 0 && from < _tickCount
-                       && ReferenceEquals(_tickSnapshot[from], e);
-            if (!placed || (from >= _tickCursor && from < batchEnd))
-            {
-                e.ClearTickDue();
-                continue;
-            }
-            if (slot >= batchEnd)
-            {
-                _urgent.Keep(keep++, e);
-                continue;
-            }
-
-            var displaced = _tickSnapshot[slot];
-            if (from >= batchEnd)
-            {
-                _tickSnapshot[from] = displaced;
-                if (displaced != null) displaced.TickSlot = from;
-            }
-            else if (_tickCount < _tickSnapshot.Length)
-            {
-                _tickSnapshot[_tickCount] = displaced;
-                if (displaced != null) displaced.TickSlot = _tickCount;
-                _tickCount++;
-            }
-            else
-            {
-                e.ClearTickDue();
-                continue;
-            }
-            _tickSnapshot[slot] = e;
-            e.TickSlot = slot;
-            slot++;
-            e.ClearTickDue();
-        }
-        _urgent.Truncate(keep);
-    }
+    private void PromoteUrgent(int batch) => TickPromotion.Promote(_tickSnapshot, ref _tickCount, _tickCursor, batch, _urgent);
 
     private void CloseTickWindow()
     {
@@ -1045,51 +1000,61 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         }
     }
 
+    // A snapshot entry that takes part in a tick batch at all.
+    public static bool IsTickable(EntityModel e) => e != null && !e.IsDisposed && !e.IsDeathPending;
+
     private void RunTickBatch(int start, int end)
     {
         using var scope = BatchMarker.Auto();
         BeginColonyBatches();
         _players.Refresh();
 
-        int surveyLength = 0;
+        // Survey: the agents that began a cycle get consecutive batch slots, so the job has no gaps.
+        _batchMap.Begin(end - start);
         for (int i = start; i < end; i++)
         {
             var e = _tickSnapshot[i];
-            if (e == null || e.IsDisposed || e.IsDeathPending) continue;
+            if (!IsTickable(e)) continue;
             if (!e.BeginCycle()) continue;
 
-            _survey.Write(i - start, in e.SurveyQuery);
-            surveyLength = i - start + 1;
+            BatchIdx slot = _batchMap.Next;
+            if (_survey.Write(slot, in e.SurveyQuery)) _batchMap.Commit(i - start, slot);
         }
 
-        if (surveyLength > 0) _survey.Run(_grid, 0, surveyLength);
+        int surveyRows = _batchMap.Count;
+        if (surveyRows > 0) _survey.Run(_grid, surveyRows);
 
-        int lo = int.MaxValue, hi = -1;
+        // Only the agents that finished the cycle head and tail are scheduled, each persistent row once.
+        _activeRows.Begin();
         for (int i = start; i < end; i++)
         {
             var e = _tickSnapshot[i];
             if (e == null || e.IsDisposed || !e.SurveyPending) continue;
 
-            int idx = e.ManagerIndex;
-            if (!e.ContinueCycle(_survey.Output(i - start))) continue;
+            BatchIdx surveySlot = _batchMap.SlotOf(i - start);
+            var agent = new AgentIdx(e.ManagerIndex);
+            var survey = surveySlot.IsValid ? _survey.Output(surveySlot) : SurveyOutput.None;
+            if (!e.ContinueCycle(in survey)) continue;
 
-            _instincts.Write(idx, in e.InstinctInput);
-            _utility.Write(idx, in e.UtilityInput);
-            if (idx < lo) lo = idx;
-            if (idx > hi) hi = idx;
+            _instincts.Write(agent, in e.InstinctInput);
+            _utility.Write(agent, in e.UtilityInput);
+            _activeRows.TryAdd(agent);
         }
 
-        if (hi >= lo)
+        if (_activeRows.Count > 0)
         {
-            JobHandle.CombineDependencies(_instincts.Schedule(lo, hi + 1), _utility.Schedule(lo, hi + 1)).Complete();
+            JobHandle.CombineDependencies(_instincts.Schedule(_activeRows), _utility.Schedule(_activeRows)).Complete();
+            int rows = _activeRows.Count;
+            SchedulingCounters.Note(rows, rows, rows, surveyRows, _activeRows.Span, _activeRows.IsContiguous);
         }
 
         for (int i = start; i < end; i++)
         {
             var e = _tickSnapshot[i];
             if (e == null || e.IsDisposed || !e.CycleActive) continue;
-            e.ApplyUtilityPrior(_utility.Output(e.ManagerIndex));
-            var output = _instincts.Output(e.ManagerIndex);
+            var agent = new AgentIdx(e.ManagerIndex);
+            e.ApplyUtilityPrior(_utility.Output(agent));
+            var output = _instincts.Output(agent);
             e.ApplyInstinct(in output);
             e.SubmitDecision(output.NeedsDecision != 0 && !e.IsCommandRunning && !e.Plan.IsActive);
         }
@@ -1343,6 +1308,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             while (cap < required) cap <<= 1;
             _tickSnapshot = new EntityModel[cap];
         }
+        _batchMap.EnsureCapacity(_tickSnapshot.Length);
 
         for (int i = 0; i < count; i++)
         {
@@ -1547,6 +1513,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _motion?.Dispose();
         _instincts?.Dispose();
         _survey?.Dispose();
+        _activeRows?.Dispose();
         _boids?.Dispose();
         _utility?.Dispose();
         _thresholds?.Dispose();

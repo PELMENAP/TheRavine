@@ -31,5 +31,7 @@ public class PerceptionComponent : IComponent
 
     public EntityModel ResolveSlot(int slot) => _grid != null ? _grid.LiveModelAt(slot) : null;
 
+    public EntityModel ResolveSlot(GridSlot slot) => _grid != null ? _grid.LiveModelAt(slot) : null;
+
     public void Dispose() { }
 }
