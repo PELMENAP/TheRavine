@@ -28,7 +28,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 13 | 1356 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 14 | 2673 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6035 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6049 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 26 | 3872 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1649 |
@@ -326,7 +326,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | GeneCompare | enum | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 9 |
 | GeneInstruction | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 36 |
 | GeneParameters | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 24 |
-| GenerationTracker | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 874 |
+| GenerationTracker | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 888 |
 | GeneSensor | enum | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 7 |
 | Geometry | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 101 |
 | GetInputNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 47 |
@@ -518,7 +518,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Result | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 89 |
 | ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 69 |
 | RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 221 |
-| RingBuffer | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 849 |
+| RingBuffer | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 863 |
 | RippleStampData | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 20 |
 | RippleStampQueue | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 30 |
 | RippleWindowState | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 98 |

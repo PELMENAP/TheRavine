@@ -10,7 +10,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1625 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1529 |
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 917 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 931 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 844 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 834 |
@@ -347,59 +347,59 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs`
 
-- 8–847 class SimulationDebugDashboard
-  - 114 SampleMetrics
-  - 181 FormatSpeech
-  - 215 BuildTexts
-  - 259 BuildSelectionTexts
-  - 286 BuildLedgerText
-  - 320 BuildTopEntities
-  - 337 SelectedColony
-  - 345 DrawColonySelector
-  - 365 DrawWindow
-  - 412 FormatDropRatio
-  - 422 RefreshGate
-  - 429 OnEnable
-  - 437 EnsurePerfKey
-  - 446 OnDisable
-  - 459 OnPerfKey
-  - 473 ReadRenderedBenchmarkArgs
-  - 490 UpdatePerf
-  - 523 OnDestroy
-  - 532 SyncEnergyConsumer
-  - 541 ReleaseEnergyConsumer
-  - 549 Awake
-  - 559 CountBorn
-  - 560 CountDied
-  - 562 Update
-  - 578 ShouldSample
-  - 591 OnGUI
-  - 600 DrawHeader
-  - 607 DrawSection
-  - 615 DrawKV
-  - 622 DrawHLine
-  - 631 DrawMiniGraph
-  - 657 DrawDualGraph
-  - 675 DrawGraphLine
-  - 689 DrawGoalBars
-  - 710 DrawGoalStackedGraph
-  - 743 DrawGenerationInfo
-  - 749 DrawFitnessDistribution
-  - 756 DrawEnergyLedger
-  - 766 DrawTopEntities
-  - 775 DrawGraphBackground
-  - 789 DrawLine
-  - 804 FormatTime
-  - 811 InitStylesIfNeeded
-  - 838 MakeTex
-- 849–872 class RingBuffer
-  - 855 RingBuffer
-  - 857 Push
-  - 859 ToArray
-  - 867 LastOrDefault
-- 874–917 class GenerationTracker
-  - 885 Record
-  - 876–881 struct Stats
+- 8–861 class SimulationDebugDashboard
+  - 115 SampleMetrics
+  - 182 FormatSpeech
+  - 216 BuildTexts
+  - 260 BuildSelectionTexts
+  - 287 BuildLedgerText
+  - 321 BuildTopEntities
+  - 338 SelectedColony
+  - 346 DrawColonySelector
+  - 366 DrawWindow
+  - 413 FormatDropRatio
+  - 423 RefreshGate
+  - 430 OnEnable
+  - 438 EnsurePerfKey
+  - 452 OnDisable
+  - 465 OnPerfKey
+  - 479 ReadRenderedBenchmarkArgs
+  - 496 UpdatePerf
+  - 537 OnDestroy
+  - 546 SyncEnergyConsumer
+  - 555 ReleaseEnergyConsumer
+  - 563 Awake
+  - 573 CountBorn
+  - 574 CountDied
+  - 576 Update
+  - 592 ShouldSample
+  - 605 OnGUI
+  - 614 DrawHeader
+  - 621 DrawSection
+  - 629 DrawKV
+  - 636 DrawHLine
+  - 645 DrawMiniGraph
+  - 671 DrawDualGraph
+  - 689 DrawGraphLine
+  - 703 DrawGoalBars
+  - 724 DrawGoalStackedGraph
+  - 757 DrawGenerationInfo
+  - 763 DrawFitnessDistribution
+  - 770 DrawEnergyLedger
+  - 780 DrawTopEntities
+  - 789 DrawGraphBackground
+  - 803 DrawLine
+  - 818 FormatTime
+  - 825 InitStylesIfNeeded
+  - 852 MakeTex
+- 863–886 class RingBuffer
+  - 869 RingBuffer
+  - 871 Push
+  - 873 ToArray
+  - 881 LastOrDefault
+- 888–931 class GenerationTracker
+  - 899 Record
+  - 890–895 struct Stats
 
 ## `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`
 

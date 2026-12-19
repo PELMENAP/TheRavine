@@ -15,6 +15,7 @@ import glob
 import math
 import os
 import platform
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -97,10 +98,27 @@ def expand(suite, workloads, populations, group, include_stress):
     return cases
 
 
+def find_windows_bash():
+    for candidate in (r"C:\Program Files\Git\bin\bash.exe", r"C:\Program Files (x86)\Git\bin\bash.exe"):
+        if os.path.isfile(candidate):
+            return candidate
+    found = shutil.which("bash")
+    if found and "\\system32\\bash.exe" not in found.lower():
+        return found
+    return None
+
+
 def run_case(case, suite, out_dir, args):
     case_dir = out_dir / case["id"].replace("/", "_")
     case_dir.mkdir(parents=True, exist_ok=True)
-    command = [str(ROOT / "tools" / "headless_run.sh"), "--out", str(case_dir), "--no-analyze", "--meta",
+    shell = find_windows_bash() if os.name == "nt" else None
+    if os.name == "nt" and not shell:
+        print("bench_run: Git Bash not found; install Git for Windows or run tools/headless_run.sh under bash", file=sys.stderr)
+        return 3
+    script = (ROOT / "tools" / "headless_run.sh").as_posix() if shell else str(ROOT / "tools" / "headless_run.sh")
+    out_arg = case_dir.as_posix() if shell else str(case_dir)
+    prefix = [shell, script] if shell else [script]
+    command = prefix + ["--out", out_arg, "--no-analyze", "--meta",
                "--seconds", str(case["warmup_s"] + case["measure_s"]), "--fps", str(suite.get("fps", 30)),
                "--replicates", str(args.replicates or case["replicates"]), "--set", ";".join(case["set"])]
     if suite.get("scene"):
@@ -108,11 +126,15 @@ def run_case(case, suite, out_dir, args):
     if case["wall_s"]:
         command += ["--wall", str(case["wall_s"])]
     if case["group"] == "rendered":
-        command += ["--rendered", str(case_dir / "render.json"), "--render-warmup", str(case["warmup_s"])]
+        render_arg = (case_dir / "render.json").as_posix() if shell else str(case_dir / "render.json")
+        command += ["--rendered", render_arg, "--render-warmup", str(case["warmup_s"])]
     print("bench_run: " + " ".join(command))
     if args.dry_run:
         return None
-    return subprocess.run(command, cwd=ROOT).returncode
+    env = os.environ.copy()
+    if shell and env.get("UNITY_PATH"):
+        env["UNITY_PATH"] = env["UNITY_PATH"].replace("\\", "/")
+    return subprocess.run(command, cwd=ROOT, env=env).returncode
 
 
 def replicate_files(case_dir):

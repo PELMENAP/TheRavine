@@ -42,6 +42,7 @@ public class SimulationDebugDashboard : MonoBehaviour
     private string _renderedReport;
     private double _renderedStartAt = double.NaN;
     private bool _renderedStarted;
+    private bool _renderedArgsRead;
     private double _nextSampleTime = double.NegativeInfinity;
     private double _startTime = double.NaN;
     private int    _totalBorn;
@@ -436,11 +437,16 @@ public class SimulationDebugDashboard : MonoBehaviour
     // The key exists only while debug tooling is allowed; a session that becomes shared later never gets one.
     private void EnsurePerfKey()
     {
-        if (!_debugAllowed || _perfKey != null || string.IsNullOrEmpty(perfToggleBinding)) return;
+        if (!_debugAllowed) return;
+        if (!_renderedArgsRead)
+        {
+            _renderedArgsRead = true;
+            ReadRenderedBenchmarkArgs();
+        }
+        if (_perfKey != null || string.IsNullOrEmpty(perfToggleBinding)) return;
         _perfKey = new InputAction("PerfDiagnostics", InputActionType.Button, perfToggleBinding);
         _perfKey.performed += OnPerfKey;
         _perfKey.Enable();
-        ReadRenderedBenchmarkArgs();
     }
 
     private void OnDisable()
@@ -510,13 +516,21 @@ public class SimulationDebugDashboard : MonoBehaviour
         {
             _perf.TryWriteReport(_renderedReport, _manager);
             _renderedReport = null;
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.ExitPlaymode();
+#else
             Application.Quit();
+#endif
         }
         else if (phase == RenderScaleComparison.Phase.Failed)
         {
             Debug.LogError("Rendered benchmark: " + _perf.Comparison.FailureReason);
             _renderedReport = null;
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.ExitPlaymode();
+#else
             Application.Quit(1);
+#endif
         }
     }
 
