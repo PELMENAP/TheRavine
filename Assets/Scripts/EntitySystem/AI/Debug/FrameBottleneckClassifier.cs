@@ -86,7 +86,7 @@ public sealed class FrameBottleneckClassifier
     }
 
     public static FrameSample ToSample(in FrameTiming t) => FrameSample.Create(t.cpuFrameTime,
-        t.cpuMainThreadFrameTime, t.cpuMainThreadPresentWaitTime, t.cpuRenderThreadFrameTime, t.cpuRenderThreadPresentWaitTime, t.gpuFrameTime);
+        t.cpuMainThreadFrameTime, t.cpuMainThreadPresentWaitTime, t.cpuRenderThreadFrameTime, 0d, t.gpuFrameTime);
 
     private static bool Supported()
         => !Application.isBatchMode && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null && FrameTimingManager.IsFeatureEnabled();

@@ -191,13 +191,12 @@ public class FrameBottleneckTests
             cpuMainThreadFrameTime = 15.0,
             cpuMainThreadPresentWaitTime = 3.0,
             cpuRenderThreadFrameTime = 10.0,
-            cpuRenderThreadPresentWaitTime = 2.0,
             gpuFrameTime = 0.0,
         };
         var sample = FrameBottleneckClassifier.ToSample(timing);
         Assert.IsTrue(sample.Valid);
         Assert.AreEqual(12f, sample.MainMs, 1e-4f);
-        Assert.AreEqual(8f, sample.RenderMs, 1e-4f);
+        Assert.AreEqual(10f, sample.RenderMs, 1e-4f);
         Assert.IsTrue(sample.HasRender);
         Assert.IsFalse(sample.HasGpu, "a zero GPU time is a frame whose timing has not arrived");
         Assert.IsFalse(FrameBottleneckClassifier.ToSample(default).Valid);

@@ -17,7 +17,7 @@ Timing on shared runners is noise. `tools/benchmarks/budgets.json` is policy (li
 
 `FrameBottleneckClassifier` reads `FrameTimingManager` once per frame into a `FrameBottleneckAnalyzer` (60-frame rolling window, preallocated, no allocation per sample). It is a hint for what to profile next. It is not a substitute for the Unity Profiler or a GPU capture.
 
-- Samples: total frame time (`cpuFrameTime`), main thread (`cpuMainThreadFrameTime`), render thread (`cpuRenderThreadFrameTime`), GPU (`gpuFrameTime`). The present waits of the two CPU threads are subtracted: a wait is not productive work.
+- Samples: total frame time (`cpuFrameTime`), main thread (`cpuMainThreadFrameTime`), render thread (`cpuRenderThreadFrameTime`), GPU (`gpuFrameTime`). The main-thread present wait (`cpuMainThreadPresentWaitTime`) is subtracted: a wait is not productive work. `FrameTiming` reports no separate present wait for the render thread.
 - A reading that is not finite, negative or beyond `FrameSample.MaxFrameMs` rejects the whole sample (counted in `Rejected`). A zero GPU or render-thread time means "not reported", never "fast".
 - The manager returns frames a few frames late and sometimes none; frames already seen are skipped by `cpuTimeFrameComplete`. The state is `Warming` until the first frame arrives.
 - States: `CpuMain`, `CpuRender`, `Gpu` (a stage busy for at least 80% of the frame), `Mixed` (two such stages within 10% of the frame), `FrameLimited` (no stage saturated and the main thread mostly waiting), `Unknown`.
