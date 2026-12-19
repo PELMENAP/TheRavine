@@ -89,7 +89,8 @@ public sealed class ChunkFoodIndex : ISeedSite
     // Fruit cell -> genome block of the cell it grew from (FruitOrigin.None when it has no origin).
     private readonly LongDictionary<int> _fruit = new(16);
 
-    public FruitOrigin Origins { get; } = new();
+    private FruitOrigin _origins;
+    public FruitOrigin Origins => _origins ??= new FruitOrigin();
     public ISeedSink Seeds { get; set; }
     public TheRavine.EntitySystem.Biosphere.IGrazeSite Grazing { get; set; }
 

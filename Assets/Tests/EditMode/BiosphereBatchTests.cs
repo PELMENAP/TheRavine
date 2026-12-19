@@ -119,6 +119,8 @@ public class BiosphereBatchTests
         ChemistryView view = table.View;
         using var founder = new NativeArray<CellGene>(CellProgram.GenomeSize, Allocator.Persistent);
 
+        using var programs = new CellPrograms();
+        programs.BindFounders(founder);
         var chunks = new ChunkBiosphere[copies];
         var slots = new NativeArray<ChunkSlot>(copies, Allocator.Persistent);
         int length = p.FieldSide * p.FieldSide * view.Channels;
@@ -128,7 +130,7 @@ public class BiosphereBatchTests
         {
             for (int k = 0; k < copies; k++)
             {
-                chunks[k] = new ChunkBiosphere(k, in p, in view);
+                chunks[k] = new ChunkBiosphere(k, in p, in view, programs);
                 var cur = chunks[k].Field.Current;
                 for (int i = 0; i < length; i++)
                 {
@@ -143,7 +145,7 @@ public class BiosphereBatchTests
             }
 
             ChemistryKernels.Step(in view, current, spare, p.FieldSide, dt, p.ReactionMinExtent, true);
-            BiosphereStepJob.ScheduleAll(slots, copies, in view, in p, founder, dt, default).Complete();
+            BiosphereStepJob.ScheduleAll(slots, copies, in view, in p, founder, programs, dt, default).Complete();
 
             for (int k = 0; k < copies; k++)
             {
@@ -355,6 +357,89 @@ public class BiosphereBatchTests
         Assert.AreEqual(5, _index.FoodCount);
         long placedInEast = Position2Int.Pack(MapGenerator.TerrainSide, 0);
         Assert.IsTrue(_index.TryGetKind(placedInEast, out FoodKind kind, out _) && kind == FoodKind.Plant);
+    }
+
+    [Test]
+    public void ExplicitLoggingSamplesSpeciesAndUniformMassWithoutAPanel()
+    {
+        Assert.IsFalse(_rules.SimulationLogEnabled);
+        Assert.IsFalse(_rules.BiosphereViewPanel);
+        SetField(_rules, "simulationLogEnabled", true);
+        SetField(_rules, "biosphereFoundersPerChunk", 0);
+        SetField(_rules, "biosphereReseedRate", 0f);
+        var substances = _rules.BiosphereSubstances;
+        substances[5].reference = 1f;
+        SetField(_rules, "biosphereSubstances", substances);
+        SimulationRules.Bind(_rules);
+        var ledger = new EnergyLedger();
+        using var system = new BiosphereSystem(_rules) { Deferred = true };
+        system.Tick(0.5f, _index, ledger, 16);
+        system.CompletePending();
+        system.Chunks[0].QueueSeed(0, 3f);
+        system.RequestElementMass();
+        system.Tick(0.5f, _index, ledger, 16);
+        using var registry = new ColonyRegistry();
+        registry.Add(float2.zero, null, 8);
+        using var writer = new StringWriter();
+        using var log = new SimulationLog(writer);
+        log.Sample(10.0, registry, 0, ledger, null, null, biosphere: system, foodIndex: _index);
+        Assert.IsFalse(system.IsPending);
+        Assert.IsFalse(system.Chunks[1].Field.HasSpatialBuffers);
+        string[] lines = writer.ToString().Split('\n');
+        string[] header = lines[0].TrimEnd('\r').Split(',');
+        string[] world = lines[1].TrimEnd('\r').Split(',');
+        Assert.AreEqual(header.Length, world.Length);
+        float Value(string name) => float.Parse(world[Array.IndexOf(header, name)], System.Globalization.CultureInfo.InvariantCulture);
+        Assert.AreEqual(1f, Value("cell_count"));
+        Assert.AreEqual(1f, Value("cell_species_alive"));
+        Assert.AreEqual(1f, Value("cell_species_dominant_share"));
+        float vectors = Chunks * system.Chunks[0].Field.CellCount;
+        Assert.AreEqual(vectors * 2f, Value("chem_mass_c"), 0.1f);
+        Assert.AreEqual(vectors * 5f, Value("chem_mass_h"), 0.1f);
+        Assert.AreEqual(vectors * 2f, Value("chem_mass_o"), 0.1f);
+        Assert.AreEqual(vectors, Value("chem_mass_n"), 0.1f);
+    }
+
+    [Test]
+    public void DeferredSlotsRefreshAfterExpansionAndChunkRemoval()
+    {
+        SetField(_rules, "biosphereFoundersPerChunk", 0);
+        SetField(_rules, "biosphereReseedRate", 0f);
+        SimulationRules.Bind(_rules);
+        var ledger = new EnergyLedger();
+        using var system = new BiosphereSystem(_rules) { Deferred = true };
+        system.RequestElementMass();
+        system.Tick(0.5f, _index, ledger, 16);
+        Assert.IsTrue(system.IsPending);
+        Assert.AreEqual(float4.zero, system.SampleElementMass());
+        var first = system.Chunks[0];
+        var last = system.Chunks[Chunks - 1];
+        Assert.IsFalse(first.Field.HasSpatialBuffers);
+        Assert.IsFalse(last.Field.HasSpatialBuffers);
+        system.Tick(0.5f, _index, ledger, 16);
+        Assert.IsTrue(system.IsPending);
+        var field = last.Field.Current;
+        Assert.IsFalse(system.IsPending, "a writable view must wait for the compact slot");
+        field[0] = 2f;
+        first.QueueSeed(0, 3f);
+        system.Tick(0.5f, _index, ledger, 16);
+        Assert.IsTrue(system.IsPending);
+        Assert.IsTrue(first.Field.HasSpatialBuffers);
+        _map.RemoveChunk(first.Key);
+        system.Tick(0.5f, _index, ledger, 16);
+        Assert.IsTrue(system.IsPending);
+        system.CompletePending();
+        Assert.AreEqual(Chunks - 1, system.ChunkCount);
+        Assert.IsFalse(first.Field.IsCreated);
+        Assert.AreSame(last, system.Chunks[0]);
+        Assert.AreEqual(2f, last.Field.SubstanceTotal(0), 1e-4f);
+        Assert.Greater(last.Field.Current[system.Table.Channels], 0f);
+        Assert.AreEqual(0, system.CellCount);
+        Assert.IsTrue(last.QueueSeed(0, 3f));
+        system.Tick(0.5f, _index, ledger, 16);
+        system.CompletePending();
+        Assert.AreEqual(1, system.CellCount);
+        Assert.Greater(last.Content[0], 0f);
     }
 
     [Test]

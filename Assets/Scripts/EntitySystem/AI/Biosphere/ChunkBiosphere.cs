@@ -13,6 +13,10 @@ namespace TheRavine.EntitySystem.Biosphere
 
         public readonly long Key;
         public readonly ChemistryField Field;
+        internal BiosphereSystem World;
+        private NativeArray<ChunkSlot> _single;
+        private JobHandle _singleHandle;
+        private bool _singlePending;
         public readonly int Capacity;
         public readonly int FieldShift;
         public NativeArray<int>   Pos;
@@ -21,7 +25,10 @@ namespace TheRavine.EntitySystem.Biosphere
         public NativeArray<float> FruitTimer;
         public NativeArray<int>   Type;
         public NativeArray<int>   Species;
-        public NativeArray<CellGene> Genes;
+        private readonly CellPrograms _programs;
+        private readonly bool _ownsPrograms;
+        public NativeArray<int> ProgramOffsets;
+        public NativeArray<GeneParameters> Parameters;
         public NativeArray<float> Content;
         public NativeArray<short> Occupancy;
         public NativeArray<byte>  Land;
@@ -51,7 +58,7 @@ namespace TheRavine.EntitySystem.Biosphere
 
         public int SpeciesCells(int species) => Counters[CellTally.SpeciesBase + species];
 
-        public ChunkBiosphere(long key, in BiosphereParams p, in ChemistryView view)
+        public ChunkBiosphere(long key, in BiosphereParams p, in ChemistryView view, CellPrograms programs = null)
         {
             if (p.FieldSide < 1 || p.FieldSide > CellTickJob.ChunkSide || (p.FieldSide & (p.FieldSide - 1)) != 0)
                 throw new ArgumentOutOfRangeException(nameof(p), p.FieldSide,
@@ -60,7 +67,7 @@ namespace TheRavine.EntitySystem.Biosphere
             Key        = key;
             Capacity   = p.MaxCellsPerChunk;
             FieldShift = math.tzcnt(CellTickJob.ChunkSide / p.FieldSide);
-            Field      = new ChemistryField(p.FieldSide, in view);
+            Field      = new ChemistryField(p.FieldSide, in view) { Owner = this };
 
             int substances = view.Substances;
             Pos        = new NativeArray<int>(Capacity, Allocator.Persistent);
@@ -69,7 +76,10 @@ namespace TheRavine.EntitySystem.Biosphere
             FruitTimer = new NativeArray<float>(Capacity, Allocator.Persistent);
             Type       = new NativeArray<int>(Capacity, Allocator.Persistent);
             Species    = new NativeArray<int>(Capacity, Allocator.Persistent);
-            Genes      = new NativeArray<CellGene>(Capacity * CellProgram.GenomeSize, Allocator.Persistent);
+            _ownsPrograms = programs == null;
+            _programs = programs ?? new CellPrograms();
+            ProgramOffsets = new NativeArray<int>(Capacity, Allocator.Persistent);
+            Parameters = new NativeArray<GeneParameters>(Capacity * CellProgram.GenomeSize, Allocator.Persistent);
             Content    = new NativeArray<float>(Capacity * substances, Allocator.Persistent);
             Occupancy  = new NativeArray<short>(CellTickJob.ChunkCells, Allocator.Persistent);
             Land       = new NativeArray<byte>(CellTickJob.ChunkCells, Allocator.Persistent);
@@ -85,6 +95,12 @@ namespace TheRavine.EntitySystem.Biosphere
             Sums       = new NativeArray<float>(CellTally.SumLength, Allocator.Persistent);
         }
 
+        public CellGene GeneAt(int cell, int slot)
+        {
+            CompletePending();
+            return _programs.Code[ProgramOffsets[cell] + slot].With(Parameters[cell * CellProgram.GenomeSize + slot]);
+        }
+
         public bool QueueSeed(int pos, float energy, int species = 0)
         {
             if (SeedCount >= Seeds.Length) return false;
@@ -96,9 +112,12 @@ namespace TheRavine.EntitySystem.Biosphere
         public bool QueueCarriedSeed(int pos, float energy, int species, CellGene[] genes, int offset)
         {
             if (SeedCount >= Seeds.Length) return false;
+            CompletePending();
             int k = SeedCount++;
-            Seeds[k] = new SeedRequest { Pos = pos, Species = species, Energy = energy, Custom = 1 };
-            for (int g = 0; g < CellProgram.GenomeSize; g++) SeedGenes[k * CellProgram.GenomeSize + g] = genes[offset + g];
+            int start = k * CellProgram.GenomeSize;
+            for (int g = 0; g < CellProgram.GenomeSize; g++) SeedGenes[start + g] = genes[offset + g];
+            int program = _programs.Intern(SeedGenes, start);
+            Seeds[k] = new SeedRequest { Pos = pos, Species = species, Energy = energy, Custom = program + 1 };
             return true;
         }
 
@@ -134,7 +153,8 @@ namespace TheRavine.EntitySystem.Biosphere
             slot.FruitTimer = (float*)FruitTimer.GetUnsafePtr();
             slot.Type       = (int*)Type.GetUnsafePtr();
             slot.Species    = (int*)Species.GetUnsafePtr();
-            slot.Genes      = (CellGene*)Genes.GetUnsafePtr();
+            slot.ProgramOffsets = (int*)ProgramOffsets.GetUnsafePtr();
+            slot.Parameters = (GeneParameters*)Parameters.GetUnsafePtr();
             slot.Content    = (float*)Content.GetUnsafePtr();
             slot.Occupancy  = (short*)Occupancy.GetUnsafePtr();
             slot.Land       = (byte*)Land.GetUnsafePtr();
@@ -147,8 +167,8 @@ namespace TheRavine.EntitySystem.Biosphere
             slot.DeathSoil  = (float*)DeathSoil.GetUnsafePtr();
             slot.Counters   = (int*)Counters.GetUnsafePtr();
             slot.Sums       = (float*)Sums.GetUnsafePtr();
-            slot.FieldA     = (float*)Field.BufferA.GetUnsafePtr();
-            slot.FieldB     = (float*)Field.BufferB.GetUnsafePtr();
+            slot.FieldA     = null;
+            slot.FieldB     = null;
             slot.Key           = Key;
             slot.Capacity      = Capacity;
             slot.FruitCapacity = Fruit.Length;
@@ -166,29 +186,45 @@ namespace TheRavine.EntitySystem.Biosphere
             GrazeDone        = GrazeCount;
             GrazeCount       = 0;
             slot.KillMask    = KillMask;
-            slot.Flip        = (byte)(Field.Flipped ? 1 : 0);
+            Field.Prepare(ref slot, SeedCount != 0);
             slot.ComputeMass = (byte)(computeMass ? 1 : 0);
             SeedCount = 0;
             KillMask  = 0u;
         }
 
         // One chunk through BiosphereStepJob, for tests and tools. BiosphereSystem schedules every chunk in one job instead.
-        // The slot lives in a TempJob array that the returned handle disposes; the field flips here, there is no CompletePending.
         public JobHandle Schedule(in ChemistryView view, in BiosphereParams p, NativeArray<CellGene> founder,
             float dt, float soilBudget, uint seed, JobHandle dependency, bool computeMass = true)
         {
-            var slots = new NativeArray<ChunkSlot>(1, Allocator.TempJob);
+            CompletePending();
+            if (SeedCount != 0)
+            {
+                if (!Field.HasSpatialBuffers) dependency.Complete();
+                if (_ownsPrograms) _programs.BindFounders(founder);
+            }
+            if (!_single.IsCreated) _single = new NativeArray<ChunkSlot>(1, Allocator.Persistent);
             var slot = default(ChunkSlot);
             Bind(ref slot);
             WriteTick(ref slot, soilBudget, seed, computeMass);
-            slots[0] = slot;
-            JobHandle h = BiosphereStepJob.ScheduleAll(slots, 1, in view, in p, founder, dt, dependency);
-            Field.Flip();
-            return slots.Dispose(h);
+            _single[0] = slot;
+            _singleHandle = BiosphereStepJob.ScheduleAll(_single, 1, in view, in p, founder, _programs, dt, dependency);
+            _singlePending = true;
+            return _singleHandle;
+        }
+
+        internal void CompletePending()
+        {
+            if (World != null && World.IsPending) World.CompletePending();
+            if (!_singlePending) return;
+            _singleHandle.Complete();
+            _singlePending = false;
+            Field.Apply(_single[0]);
         }
 
         public void Dispose()
         {
+            CompletePending();
+            if (_single.IsCreated) _single.Dispose();
             Field.Dispose();
             if (Pos.IsCreated)        Pos.Dispose();
             if (Energy.IsCreated)     Energy.Dispose();
@@ -196,7 +232,9 @@ namespace TheRavine.EntitySystem.Biosphere
             if (FruitTimer.IsCreated) FruitTimer.Dispose();
             if (Type.IsCreated)       Type.Dispose();
             if (Species.IsCreated)    Species.Dispose();
-            if (Genes.IsCreated)      Genes.Dispose();
+            if (ProgramOffsets.IsCreated) ProgramOffsets.Dispose();
+            if (Parameters.IsCreated) Parameters.Dispose();
+            if (_ownsPrograms) _programs.Dispose();
             if (Content.IsCreated)    Content.Dispose();
             if (Occupancy.IsCreated)  Occupancy.Dispose();
             if (Land.IsCreated)       Land.Dispose();

@@ -101,7 +101,11 @@ public sealed class PerfRecorders : IDisposable
     {
         _recorders = new ProfilerRecorder[Sources.Length];
         for (int i = 0; i < _recorders.Length; i++)
+        {
+            // Keep the CSV columns for historical runs without starting recorders for removed markers.
+            if (Sources[i].Name.StartsWith("BiosphereSystem.", StringComparison.Ordinal)) continue;
             _recorders[i] = ProfilerRecorder.StartNew(Sources[i].Category, Sources[i].Name, Capacity);
+        }
         _values = new double[Cols.Length];
         _have = new bool[Cols.Length];
     }

@@ -3,21 +3,12 @@ using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using Unity.Mathematics;
-using Unity.Profiling;
 using UnityEngine;
 
 namespace TheRavine.EntitySystem.Biosphere
 {
     public sealed class BiosphereSystem : IDisposable, ISeedSink, IGrazeSite
     {
-        private static readonly ProfilerMarker TickMarker = new("BiosphereSystem.Tick");
-        private static readonly ProfilerMarker SyncMarker = new("BiosphereSystem.Sync");
-        private static readonly ProfilerMarker ReseedMarker = new("BiosphereSystem.Reseed");
-        private static readonly ProfilerMarker ScheduleMarker = new("BiosphereSystem.Schedule");
-        private static readonly ProfilerMarker WaitMarker = new("BiosphereSystem.Wait");
-        private static readonly ProfilerMarker CollectMarker = new("BiosphereSystem.Collect");
-        private static readonly ProfilerMarker ViewMarker = new("BiosphereSystem.View");
-
         private readonly ChemistryTable _table;
         private readonly LongDictionary<ChunkBiosphere> _byKey = new(16);
         private ChunkBiosphere[] _active = new ChunkBiosphere[16];
@@ -25,6 +16,7 @@ namespace TheRavine.EntitySystem.Biosphere
         private JobHandle _handle;
         private bool _slotsDirty = true;
         private NativeArray<CellGene> _founder;
+        private readonly CellPrograms _programs = new();
         private readonly float[] _weights = new float[CellProgram.MaxSpecies];
         private readonly float[] _energies = new float[CellProgram.MaxSpecies];
         private readonly float[] _effective = new float[CellProgram.MaxSpecies];
@@ -86,6 +78,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public int Revision { get; private set; }
         public ChunkBiosphere[] Chunks => _active;
         public CellLook Look { get; }
+        internal LongDictionary<ChunkBiosphere> ChunksByKey => _byKey;
         private BiosphereView _view;
 
         public int SpeciesCells(int species) => (uint)species < (uint)_speciesCount ? _speciesTotals[species] : 0;
@@ -108,6 +101,7 @@ namespace TheRavine.EntitySystem.Biosphere
                     _founder[k * CellProgram.GenomeSize + g] = genome[g];
             }
 
+            _programs.BindFounders(_founder);
             if (_table.Rejected > 0)
                 RavineLog.Warning($"[Biosphere] {_table.Rejected} reaction(s) rejected: unbalanced elements or bad substance index");
         }
@@ -122,20 +116,21 @@ namespace TheRavine.EntitySystem.Biosphere
         {
             if (_disposed || index == null || !(dt > 0f)) return;
             CompletePending();
-            using var scope = TickMarker.Auto();
 
+            if (!ReferenceEquals(_sinkIndex, index)) _ = index.Origins;
             _sinkIndex = index;
             index.Seeds = this;
             index.Grazing = this;
             ref readonly var p = ref SimulationRules.Frame.Biosphere;
             ChemistryView view = _table.View;
 
-            using (SyncMarker.Auto()) SyncChunks(index, in p, in view);
-            using (ViewMarker.Auto()) UpdateView();
+            SyncChunks(index, in p, in view);
+            UpdateView();
             FlushDrops(index, ledger);
             FlushGrazes();
             if (_count == 0)
             {
+                if (CellCount != 0) Revision++;
                 CellCount = 0;
                 EnergyStock = 0f;
                 ElementMass = float4.zero;
@@ -146,24 +141,21 @@ namespace TheRavine.EntitySystem.Biosphere
                 return;
             }
 
-            using (ReseedMarker.Auto()) Reseed(dt, in p);
+            Reseed(dt, in p);
 
             bool computeMass = ComputeMass || _massRequested;
             _massRequested = false;
 
-            using (ScheduleMarker.Auto())
+            if (_slotsDirty) RebuildSlots();
+            uint seed = (uint)RavineRandom.RangeInt(1, int.MaxValue);
+            ChunkSlot* slots = (ChunkSlot*)_slots.GetUnsafePtr();
+            for (int i = 0; i < _count; i++)
             {
-                if (_slotsDirty) RebuildSlots();
-                uint seed = (uint)RavineRandom.RangeInt(1, int.MaxValue);
-                ChunkSlot* slots = (ChunkSlot*)_slots.GetUnsafePtr();
-                for (int i = 0; i < _count; i++)
-                {
-                    ChunkBiosphere chunk = _active[i];
-                    index.TryGetSoil(chunk.Key, out _, out _, out float soil);
-                    chunk.WriteTick(ref UnsafeUtility.ArrayElementAsRef<ChunkSlot>(slots, i), soil, seed + (uint)i * 2654435761u, computeMass);
-                }
-                _handle = BiosphereStepJob.ScheduleAll(_slots, _count, in view, in p, _founder, dt, default);
+                ChunkBiosphere chunk = _active[i];
+                index.TryGetSoil(chunk.Key, out _, out _, out float soil);
+                chunk.WriteTick(ref UnsafeUtility.ArrayElementAsRef<ChunkSlot>(slots, i), soil, seed + (uint)i * 2654435761u, computeMass);
             }
+            _handle = BiosphereStepJob.ScheduleAll(_slots, _count, in view, in p, _founder, _programs, dt, default);
 
             _pending = true;
             _pendingComputeMass = computeMass;
@@ -186,17 +178,17 @@ namespace TheRavine.EntitySystem.Biosphere
             _pendingIndex = null;
             _pendingLedger = null;
 
-            using (WaitMarker.Auto()) _handle.Complete();
+            _handle.Complete();
             _handle = default;
             ApplyFlips();
-            using (CollectMarker.Auto()) Collect(index, ledger, _pendingMaxFood, _pendingFruitSearchCells, _pendingComputeMass);
+            Collect(index, ledger, _pendingMaxFood, _pendingFruitSearchCells, _pendingComputeMass);
         }
 
         // The job toggled each slot's flip; the fields follow it. _active is unchanged since Tick: SyncChunks runs only after CompletePending.
         private unsafe void ApplyFlips()
         {
             ChunkSlot* slots = (ChunkSlot*)_slots.GetUnsafeReadOnlyPtr();
-            for (int i = 0; i < _pendingCount; i++) _active[i].Field.SetFlipped(slots[i].Flip != 0);
+            for (int i = 0; i < _pendingCount; i++) _active[i].Field.Apply(in slots[i]);
         }
 
         private unsafe void RebuildSlots()
@@ -333,7 +325,7 @@ namespace TheRavine.EntitySystem.Biosphere
                     continue;
                 }
 
-                chunk = new ChunkBiosphere(key, in p, in view);
+                chunk = new ChunkBiosphere(key, in p, in view, _programs) { World = this };
                 if (!index.FillLandMask(key, chunk.Land, chunk.Height))
                 {
                     chunk.Dispose();
@@ -587,6 +579,7 @@ namespace TheRavine.EntitySystem.Biosphere
             _byKey.Clear();
             if (_slots.IsCreated) _slots.Dispose();
             if (_founder.IsCreated) _founder.Dispose();
+            _programs.Dispose();
             _table.Dispose();
         }
     }

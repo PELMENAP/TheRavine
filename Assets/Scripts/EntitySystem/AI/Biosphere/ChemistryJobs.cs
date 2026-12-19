@@ -11,9 +11,10 @@ namespace TheRavine.EntitySystem.Biosphere
     {
         public static void React(in ChemistryView chem, float* amounts, int cells, float dt, float minExtent)
         {
+            if (chem.Environmental.Length == 0) return;
             int channels = chem.Channels;
             for (int c = 0; c < cells; c++)
-                ChemistryMath.React(in chem, amounts, c * channels, dt, false, minExtent);
+                ChemistryMath.React(chem.Environmental, amounts, c * channels, dt, minExtent);
         }
 
         public static void Diffuse(in ChemistryView chem, float* read, float* write, int side, float dt)
@@ -117,7 +118,7 @@ namespace TheRavine.EntitySystem.Biosphere
             }
         }
 
-        public static void Exchange(in ChemistryView chem, float* amounts, int cells, float dt)
+        public static bool Exchange(in ChemistryView chem, float* amounts, int cells, float dt, bool checkUniform = false)
         {
             int channels = chem.Channels;
             int substances = chem.Substances;
@@ -128,18 +129,30 @@ namespace TheRavine.EntitySystem.Biosphere
                     amounts[o + s] += (chem.Reference[s] - amounts[o + s]) * math.saturate(chem.Exchange[s] * dt);
                 for (int m = 0; m < chem.Morphogens; m++)
                     amounts[o + substances + m] *= math.exp(-chem.Decay[m] * dt);
+
+                // Only on extinction. Stop comparing at the first differing bit, including morphogens.
+                if (checkUniform && c != 0)
+                    checkUniform = UnsafeUtility.MemCmp(amounts, amounts + o, channels * sizeof(float)) == 0;
             }
+            return checkUniform;
+        }
+
+        public static void StepUniform(in ChemistryView chem, float* current, float* spare, float dt, float minExtent)
+        {
+            React(in chem, current, 1, dt, minExtent);
+            if (current != spare) UnsafeUtility.MemCpy(spare, current, chem.Channels * sizeof(float));
+            Exchange(in chem, spare, 1, dt);
         }
 
         public static void Step(in ChemistryView chem, NativeArray<float> current, NativeArray<float> spare, int side, float dt, float minExtent, bool exchange)
             => Step(in chem, (float*)current.GetUnsafePtr(), (float*)spare.GetUnsafePtr(), side, dt, minExtent, exchange);
 
-        public static void Step(in ChemistryView chem, float* current, float* spare, int side, float dt, float minExtent, bool exchange)
+        public static bool Step(in ChemistryView chem, float* current, float* spare, int side, float dt, float minExtent, bool exchange, bool checkUniform = false)
         {
             int cells = side * side;
             React(in chem, current, cells, dt, minExtent);
             Diffuse(in chem, current, spare, side, dt);
-            if (exchange) Exchange(in chem, spare, cells, dt);
+            return exchange && Exchange(in chem, spare, cells, dt, checkUniform);
         }
     }
 

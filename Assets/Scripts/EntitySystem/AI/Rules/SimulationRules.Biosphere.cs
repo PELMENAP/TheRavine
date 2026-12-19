@@ -103,7 +103,7 @@ public sealed partial class SimulationRules
     [SerializeField] private float cellMorphogenCost = 0.02f;
 
     [SerializeField] private bool  biosphereViewEnabled = true;
-    [SerializeField] private bool  biosphereViewPanel = true;
+    [SerializeField] private bool  biosphereViewPanel = false;
     [SerializeField] private float biosphereViewRadius = 120f;
     [SerializeField] private float biosphereViewRefreshDistance = 20f;
     [SerializeField] private int   biosphereViewMaxInstances = 20000;

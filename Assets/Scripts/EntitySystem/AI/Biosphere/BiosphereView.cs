@@ -40,7 +40,7 @@ namespace TheRavine.EntitySystem.Biosphere
         private bool _panel;
         private string _panelText = string.Empty;
         private GUIStyle _style;
-        private readonly StringBuilder _text = new(256);
+        private StringBuilder _text;
         private string[] _speciesHex;
         private int[] _lastPanelCounts;
         private int _lastPanelCells = -1;
@@ -57,6 +57,8 @@ namespace TheRavine.EntitySystem.Biosphere
             view._materials = new Material[look.Groups];
             view._groupProps = new MaterialPropertyBlock[look.Groups];
             for (int g = 0; g < look.Groups; g++) view._groupProps[g] = new MaterialPropertyBlock();
+            if (!panel) return view;
+            view._text = new StringBuilder(256);
             view._lastPanelCounts = new int[look.SpeciesCount];
             view._speciesHex = new string[look.SpeciesCount];
             for (int k = 0; k < look.SpeciesCount; k++)
@@ -78,9 +80,12 @@ namespace TheRavine.EntitySystem.Biosphere
             {
                 _seen = _system.Revision;
                 _builtAt = at;
-                _instances.Rebuild(_system.Chunks, _system.ChunkCount, at.x, at.z, _look);
-                EnsureMode();
-                if (_useIndirect) UploadIndirect(at);
+                _instances.Rebuild(_system.ChunksByKey, at.x, at.z, _look);
+                if (_instances.Total > 0)
+                {
+                    EnsureMode();
+                    if (_useIndirect) UploadIndirect(at);
+                }
                 if (_panel) BuildPanel();
             }
 
@@ -167,7 +172,7 @@ namespace TheRavine.EntitySystem.Biosphere
 
         private void Draw()
         {
-            if (!_instances.Built) return;
+            if (!_instances.Built || _instances.Total == 0) return;
             EnsureMode();
             if (_useIndirect) DrawIndirect();
             else DrawFallback();

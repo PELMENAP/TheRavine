@@ -174,6 +174,73 @@ public class CritterSeedTests
     }
 
     [Test]
+    public void MutatedFruitSurvivesItsSourceAndReplantsWithItsOwnProgram()
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        typeof(SimulationRules).GetField("biosphereFoundersPerChunk", flags).SetValue(_rules, 0);
+        typeof(SimulationRules).GetField("biosphereReseedRate", flags).SetValue(_rules, 0f);
+        SimulationRules.Bind(_rules);
+        var ledger = new EnergyLedger();
+        using var system = new BiosphereSystem(_rules);
+        system.Tick(0.01f, _index, ledger, 16);
+        var p = _rules.BuildBiosphereParams();
+        p.MutationChance = 1f;
+        p.DivideEnergy = 7f;
+        p.UptakeRate = 0f;
+        var view = system.Table.View;
+        var expected = new CellGene[CellProgram.GenomeSize];
+        var gut = SeedGut.Empty;
+        var flows = default(EnergyFlows);
+        float2 at;
+        using (var source = new ChunkBiosphere(Key, in p, in view))
+        using (var founder = Genome(Allocator.Persistent))
+        {
+            var genes = founder;
+            genes[0] = new CellGene { sensor = GeneSensor.Always, action = GeneAction.SetType, arg = 2, rate = 1f };
+            genes[1] = new CellGene { sensor = GeneSensor.Always, action = GeneAction.Divide };
+            source.FillLand(1);
+            source.QueueSeed(100, 9f);
+            source.Schedule(in view, in p, founder, 0.1f, 0f, 23u, default).Complete();
+            Assert.AreEqual(2, source.CellCount);
+            source.Energy[1] = 9f;
+            source.FruitTimer[1] = 25f;
+            source.Schedule(in view, in p, founder, 0.1f, 0f, 31u, default).Complete();
+            Assert.AreEqual(1, source.FruitCount);
+            for (int g = 0; g < expected.Length; g++) expected[g] = source.GeneAt(1, g);
+            Assert.AreNotEqual(genes[0].rate, expected[0].rate);
+            Assert.IsTrue(_index.TryAddFruit(Key, source.Fruit[0].Pos, 2, 16, out _, source.FruitGenes, 0, source.Fruit[0].Species, true));
+            long[] cells = new long[4];
+            Assert.AreEqual(1, _index.CopyFruitCells(ref cells));
+            at = ChunkFoodIndex.CellCenter(cells[0]);
+            Assert.IsTrue(_index.TryEatNear(at, true, true, out float eaten, out _, out int origin));
+            CreatureCore.TakeSeed(ref gut, _index, origin, eaten, in SimulationRules.Frame, ref flows);
+            Assert.IsTrue(gut.Held);
+        }
+
+        CreatureCore.DropSeed(ref gut, at, _index, true, ref flows);
+        Assert.AreEqual(0, _index.Origins.Live);
+        system.Tick(0.01f, _index, ledger, 16);
+        Assert.AreEqual(1, system.CellCount);
+        var target = system.Chunks[0];
+        Assert.AreEqual(2, target.Type[0]);
+        for (int g = 0; g < expected.Length; g++) Assert.AreEqual(expected[g], target.GeneAt(0, g));
+
+        Assert.IsTrue(system.TryPlantSeed(at, expected, 0, 0, 1f));
+        ledger.Flows = default;
+        system.Tick(0.01f, _index, ledger, 16);
+        Assert.AreEqual(1f, target.Sums[CellTally.Rejected]);
+        Assert.AreEqual(SimulationRules.Frame.SoilReturnFraction, ledger.Flows.GutRelease, 1e-5f);
+        Assert.AreEqual(ledger.Flows.GutRelease, ledger.Flows.SoilReturn);
+
+        int revision = system.Revision;
+        _map.RemoveChunk(Key);
+        system.Tick(0.01f, _index, ledger, 16);
+        Assert.AreEqual(0, system.ChunkCount);
+        Assert.AreEqual(0, system.CellCount);
+        Assert.Greater(system.Revision, revision);
+    }
+
+    [Test]
     public void ARefusedOrOrphanedSeedReturnsItsEnergyToTheSoil()
     {
         _index.RestoreLoadedChunk(Key);

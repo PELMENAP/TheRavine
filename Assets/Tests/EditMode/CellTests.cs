@@ -364,12 +364,17 @@ public class CellTests
         Run(0.01f);
 
         Assert.AreEqual(2, _chunk.CellCount);
-        Assert.AreEqual(GeneAction.Divide, _chunk.Genes[0 * CellProgram.GenomeSize].action);
-        Assert.AreEqual(GeneAction.Produce, _chunk.Genes[1 * CellProgram.GenomeSize].action);
+        Assert.AreEqual(GeneAction.Divide, _chunk.GeneAt(0, 0).action);
+        Assert.AreEqual(GeneAction.Produce, _chunk.GeneAt(1, 0).action);
+        Assert.AreNotEqual(_chunk.ProgramOffsets[0], _chunk.ProgramOffsets[1]);
         Assert.AreEqual(0, _chunk.Species[0]);
         Assert.AreEqual(1, _chunk.Species[1]);
         Assert.AreEqual(1, _chunk.SpeciesCells(0));
         Assert.AreEqual(1, _chunk.SpeciesCells(1));
+        _chunk.KillMask = 1u;
+        Run(0.01f);
+        Assert.AreEqual(b[0], _chunk.GeneAt(0, 0));
+        Assert.AreEqual(1, _chunk.Species[0]);
     }
 
     [Test]
@@ -399,6 +404,7 @@ public class CellTests
         _chunk.QueueSeed(300, 5f, 2);
         Run(0.01f);
 
+        Assert.AreEqual(_chunk.ProgramOffsets[0], _chunk.ProgramOffsets[2]);
         var energy = _chunk.Energy;
         energy[0] = 0f;
         Run(0.01f);

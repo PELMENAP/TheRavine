@@ -23,12 +23,12 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Editor` | 33 | 4769 |
 | `Assets/Scripts/EntitySystem` | 8 | 1052 |
 | `Assets/Scripts/EntitySystem/AI` | 12 | 2913 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 17 | 2871 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3096 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 13 | 1356 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 14 | 2673 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 15 | 4958 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 15 | 4962 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 26 | 3872 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1649 |
@@ -39,7 +39,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 539 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 13 | 3186 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 13 | 3187 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 600 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 14 | 2238 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 21 | 4681 |
@@ -119,7 +119,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1069 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 176 | 36036 |
+| `Assets/Tests/EditMode` | 176 | 36483 |
 
 ## Assemblies
 
@@ -168,7 +168,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | BinaryOperator | enum | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 34 |
 | BinaryOpNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 27 |
 | BiomeSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 125 |
-| BiosphereStepJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChunkSlot.cs` | 53 |
+| BiosphereStepJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChunkSlot.cs` | 54 |
 | BirdCanopyStampJob | struct | `Assets/Scripts/EntitySystem/Job/BirdHeightField.cs` | 105 |
 | BirdGrid | struct | `Assets/Scripts/EntitySystem/Job/AccelerationJob.cs` | 10 |
 | BirdGridJob | struct | `Assets/Scripts/EntitySystem/Job/AccelerationJob.cs` | 18 |
@@ -204,15 +204,15 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Caste | enum | `Assets/Scripts/EntitySystem/AI/Entity/EntityTuning.cs` | 4 |
 | CasteModifiers | struct | `Assets/Scripts/EntitySystem/AI/Entity/EntityTuning.cs` | 13 |
 | Cell | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/WaveFunctionCollapseAlgorithm.cs` | 17 |
-| CellDecision | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 32 |
-| CellProgram | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 40 |
-| CellSense | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 25 |
+| CellDecision | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 68 |
+| CellProgram | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 76 |
+| CellSense | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 61 |
 | CellTally | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 23 |
-| CellTypeDef | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryTable.cs` | 18 |
+| CellTypeDef | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryTable.cs` | 20 |
 | ChecksumInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 102 |
-| ChemistryDiffusionJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | 147 |
+| ChemistryDiffusionJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | 160 |
 | ChemistryKernels | class | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | 10 |
-| ChemistryView | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryTable.cs` | 26 |
+| ChemistryView | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryTable.cs` | 28 |
 | ChunkCapture | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkCaptureLedger.cs` | 8 |
 | ChunkCorpse | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkEcology.cs` | 15 |
 | ChunkEntityData | class | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 250 |
@@ -314,10 +314,12 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | FuelDepositResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFuelDeposit.cs` | 5 |
 | FunctionCallNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 41 |
 | GatherHeightsJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/TerrainMeshJobs.cs` | 143 |
-| GeneAction | enum | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 12 |
-| GeneCompare | enum | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 10 |
+| GeneAction | enum | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 11 |
+| GeneCompare | enum | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 9 |
+| GeneInstruction | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 36 |
+| GeneParameters | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 24 |
 | GenerationTracker | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 735 |
-| GeneSensor | enum | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 8 |
+| GeneSensor | enum | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 7 |
 | Geometry | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 101 |
 | GetInputNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 47 |
 | GiveCommand | class | `Assets/Scripts/Terminal/DebugWorldCommands.cs` | 37 |

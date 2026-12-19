@@ -1,6 +1,5 @@
 using System;
 using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
 using Unity.Mathematics;
 
 namespace TheRavine.EntitySystem.Biosphere
@@ -20,6 +19,43 @@ namespace TheRavine.EntitySystem.Biosphere
         public int         arg;
         public float       threshold;
         public float       rate;
+    }
+
+    public struct GeneParameters
+    {
+        public float threshold;
+        public float rate;
+
+        public GeneParameters(in CellGene gene)
+        {
+            threshold = gene.threshold;
+            rate = gene.rate;
+        }
+    }
+
+    public readonly struct GeneInstruction
+    {
+        public readonly GeneSensor sensor;
+        public readonly GeneCompare compare;
+        public readonly GeneAction action;
+        public readonly int arg;
+
+        public GeneInstruction(in CellGene gene)
+        {
+            sensor = gene.sensor;
+            compare = gene.compare;
+            action = gene.action;
+            arg = gene.arg;
+        }
+
+        public bool Matches(in CellGene gene)
+            => sensor == gene.sensor && compare == gene.compare && action == gene.action && arg == gene.arg;
+
+        public CellGene With(in GeneParameters values) => new CellGene
+        {
+            sensor = sensor, compare = compare, action = action, arg = arg,
+            threshold = values.threshold, rate = values.rate
+        };
     }
 
     public struct CellSense
@@ -60,24 +96,33 @@ namespace TheRavine.EntitySystem.Biosphere
         }
 
         public static unsafe CellDecision Step(NativeArray<CellGene> genes, int offset, in CellSense sense, int morphogens, int types)
-            => Step((CellGene*)genes.GetUnsafeReadOnlyPtr(), offset, in sense, morphogens, types);
+        {
+            GeneInstruction* program = stackalloc GeneInstruction[GenomeSize];
+            GeneParameters* values = stackalloc GeneParameters[GenomeSize];
+            for (int g = 0; g < GenomeSize; g++)
+            {
+                program[g] = new GeneInstruction(genes[offset + g]);
+                values[g] = new GeneParameters(genes[offset + g]);
+            }
+            return Step(program, values, in sense, morphogens, types);
+        }
 
-        public static unsafe CellDecision Step(CellGene* genes, int offset, in CellSense sense, int morphogens, int types)
+        public static unsafe CellDecision Step(GeneInstruction* program, GeneParameters* values, in CellSense sense, int morphogens, int types)
         {
             var d = default(CellDecision);
             for (int g = 0; g < GenomeSize; g++)
             {
-                CellGene gene = genes[offset + g];
+                GeneInstruction gene = program[g];
                 if (gene.action == GeneAction.None) continue;
 
                 float v = Read(in sense, gene.sensor);
-                bool fire = gene.compare == GeneCompare.Above ? v > gene.threshold : v < gene.threshold;
+                bool fire = gene.compare == GeneCompare.Above ? v > values[g].threshold : v < values[g].threshold;
                 if (!fire) continue;
 
                 switch (gene.action)
                 {
                     case GeneAction.Produce:
-                        if ((uint)gene.arg < (uint)morphogens) d.Produce[gene.arg] += math.max(gene.rate, 0f);
+                        if ((uint)gene.arg < (uint)morphogens) d.Produce[gene.arg] += math.max(values[g].rate, 0f);
                         break;
                     case GeneAction.Divide:
                         d.Divide = true;

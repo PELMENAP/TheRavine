@@ -191,6 +191,104 @@ public class CellReseedTests
     }
 
     [Test]
+    public void DivisionMutatesOnlyTheChildAndInheritsCurrentValues()
+    {
+        Assert.AreEqual(64, Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<GeneParameters>() * CellProgram.GenomeSize);
+        _p.MutationChance = 1f;
+        _p.DivideEnergy = 7f;
+        _founder[0] = new CellGene { sensor = GeneSensor.Always, action = GeneAction.Divide, threshold = 0.1f, rate = 2f };
+        _chunk.QueueSeed(100, 9f);
+        Run();
+        Assert.AreEqual(2, _chunk.CellCount);
+        CellGene child = _chunk.GeneAt(1, 0);
+        Assert.AreNotEqual(_founder[0].threshold, child.threshold);
+        Assert.AreNotEqual(_founder[0].rate, child.rate);
+        Assert.AreEqual(_founder[0], _chunk.GeneAt(0, 0));
+        Assert.AreEqual(_chunk.ProgramOffsets[0], _chunk.ProgramOffsets[1]);
+
+        _chunk.Energy[0] = 9f;
+        Run();
+        Assert.AreEqual(3, _chunk.CellCount);
+        Assert.AreNotEqual(child.rate, _chunk.GeneAt(2, 0).rate);
+        Assert.AreEqual(child, _chunk.GeneAt(1, 0));
+        _p.MutationChance = 0f;
+        _chunk.Energy[1] = 9f;
+        Run();
+        Assert.AreEqual(4, _chunk.CellCount);
+        for (int g = 0; g < CellProgram.GenomeSize; g++)
+            Assert.AreEqual(_chunk.GeneAt(1, g), _chunk.GeneAt(3, g));
+    }
+
+    [Test]
+    public void ExactExtinctionReusesBothBuffersAcrossReseeds()
+    {
+        Run();
+        Assert.IsFalse(_chunk.Field.HasSpatialBuffers);
+        Assert.AreEqual(1, CellReseeder.Reseed(_chunk, in _p, 1f, false, _weights, _energies, 4));
+        Run();
+        var first = _chunk.Field.Current;
+        var second = _chunk.Field.Spare;
+        for (int i = 0; i < 16; i++)
+        {
+            _chunk.KillMask = 0xffu;
+            Run();
+            Assert.AreEqual(0, _chunk.CellCount);
+            Assert.IsTrue(_chunk.Field.IsUniform);
+            Assert.IsTrue(_chunk.Field.HasSpatialBuffers);
+            Run();
+            Assert.AreEqual(1, CellReseeder.Reseed(_chunk, in _p, 1f, false, _weights, _energies, 4));
+            Run();
+            Assert.AreEqual(1, _chunk.CellCount);
+            Assert.IsFalse(_chunk.Field.IsUniform);
+            var current = _chunk.Field.Current;
+            Assert.IsTrue(first.Equals(current) || second.Equals(current));
+        }
+    }
+
+    [Test]
+    public void ExtinctionKeepsAGradientAndRecolonizationUsesIt()
+    {
+        _chunk.QueueSeed(0, 3f);
+        Run();
+        _chunk.Content[0] = 2f;
+        _chunk.KillMask = 1u;
+        Run();
+        Assert.AreEqual(0, _chunk.CellCount);
+        Assert.IsFalse(_chunk.Field.IsUniform);
+        float atDeath = _chunk.Field.Current[0];
+        Run(0.5f);
+        Assert.Less(_chunk.Field.Current[0], atDeath);
+        Assert.Greater(_chunk.Field.Current[_view.Channels], 0f);
+        Assert.AreEqual(2f, _chunk.Field.SubstanceTotal(0), 1e-4f);
+        _chunk.QueueSeed(0, 3f);
+        Run();
+        Assert.Greater(_chunk.Content[0], 0f);
+    }
+
+    [Test]
+    public void CarriedProgramsGrowBeyondTheSpeciesTableAndStayIndependentOfTags()
+    {
+        _chunk.QueueSeed(100, 3f, 0);
+        Run();
+        var genes = new CellGene[CellProgram.GenomeSize];
+        for (int i = 0; i < 12; i++)
+        {
+            genes[7] = new CellGene { sensor = GeneSensor.Timer, action = GeneAction.SetType, arg = i, threshold = 100f };
+            Assert.IsTrue(_chunk.QueueCarriedSeed(200 + i, 3f, 0, genes, 0));
+        }
+        genes[7].rate = 3f;
+        _chunk.QueueCarriedSeed(300, 3f, 2, genes, 0);
+        Run();
+        Assert.AreEqual(14, _chunk.CellCount);
+        Assert.AreEqual(_founder[0], _chunk.GeneAt(0, 0));
+        for (int i = 0; i < 12; i++) Assert.AreEqual(i, _chunk.GeneAt(i + 1, 7).arg);
+        Assert.AreEqual(_chunk.ProgramOffsets[12], _chunk.ProgramOffsets[13]);
+        Assert.AreEqual(0f, _chunk.GeneAt(12, 7).rate);
+        Assert.AreEqual(3f, _chunk.GeneAt(13, 7).rate);
+        Assert.AreEqual(2, _chunk.Species[13]);
+    }
+
+    [Test]
     public void WorldSeedingLandsInTheOwnChunkOnLandOnly()
     {
         float bx = 1 * 128f, bz = 2 * 128f;

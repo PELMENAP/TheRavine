@@ -7,7 +7,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public int   Pos;
         public int   Species;
         public float Energy;
-        // 1: a swallowed seed that brings its own genome (SeedGenes at the request's index); its energy is returned to the soil when it is refused.
+        // Zero for a founder, otherwise the carried program offset plus one. Refused carried seeds return energy to soil.
         public int   Custom;
     }
 
@@ -66,6 +66,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public int   Capacity;
         public int   FruitCapacity;
         public bool  ComputeMass;
+        public bool  Uniform;
 
         public float* Field;
         public int*   Pos;
@@ -74,7 +75,10 @@ namespace TheRavine.EntitySystem.Biosphere
         public float* FruitTimer;
         public int*   Type;
         public int*   Species;
-        public CellGene* Genes;
+        public GeneInstruction* Programs;
+        public int* FounderPrograms;
+        public int* ProgramOffsets;
+        public GeneParameters* Parameters;
         public float* Content;
         public short* Occupancy;
         public byte*  Land;
@@ -89,7 +93,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public int*   Counters;
         public float* Sums;
 
-        public static CellTickJob Bind(in ChunkSlot slot, in ChemistryView chem, in BiosphereParams p, CellGene* founder, int speciesCount, float dt)
+        public static CellTickJob Bind(in ChunkSlot slot, in ChemistryView chem, in BiosphereParams p, CellGene* founder, int speciesCount, float dt,
+            int* founderPrograms, GeneInstruction* programs)
         {
             bool flip = slot.Flip != 0;
             return new CellTickJob
@@ -99,10 +104,11 @@ namespace TheRavine.EntitySystem.Biosphere
                 FieldSide = slot.FieldSide, FieldShift = slot.FieldShift,
                 SeedCount = slot.SeedCount, GrazeCount = slot.GrazeCount, SpeciesCount = speciesCount, KillMask = slot.KillMask,
                 Capacity = slot.Capacity, FruitCapacity = slot.FruitCapacity,
-                ComputeMass = slot.ComputeMass != 0,
+                ComputeMass = slot.ComputeMass != 0, Uniform = slot.Uniform != 0,
                 Field = flip ? slot.FieldB : slot.FieldA,
                 Pos = slot.Pos, Energy = slot.Energy, Timer = slot.Timer, FruitTimer = slot.FruitTimer,
-                Type = slot.Type, Species = slot.Species, Genes = slot.Genes, Content = slot.Content,
+                Type = slot.Type, Species = slot.Species, Content = slot.Content,
+                ProgramOffsets = slot.ProgramOffsets, Parameters = slot.Parameters, Programs = programs, FounderPrograms = founderPrograms,
                 Occupancy = slot.Occupancy, Land = slot.Land, Seeds = slot.Seeds, Founder = founder,
                 SeedGenes = slot.SeedGenes, FruitGenes = slot.FruitGenes,
                 Fruit = slot.Fruit, Grazes = slot.Grazes, GrazeResults = slot.GrazeResults, DeathSoil = slot.DeathSoil, Counters = slot.Counters, Sums = slot.Sums
@@ -181,10 +187,9 @@ namespace TheRavine.EntitySystem.Biosphere
                 int species = (uint)req.Species < (uint)SpeciesCount ? req.Species : 0;
                 Type[c] = 0;
                 Species[c] = species;
-                if (req.Custom != 0)
-                    for (int g = 0; g < genome; g++) Genes[c * genome + g] = SeedGenes[k * genome + g];
-                else
-                    for (int g = 0; g < genome; g++) Genes[c * genome + g] = Founder[species * genome + g];
+                ProgramOffsets[c] = req.Custom != 0 ? req.Custom - 1 : FounderPrograms[species];
+                CellGene* source = req.Custom != 0 ? SeedGenes + k * genome : Founder + species * genome;
+                for (int g = 0; g < genome; g++) Parameters[c * genome + g] = new GeneParameters(source[g]);
                 for (int s = 0; s < Chem.Substances; s++) Content[c * Chem.Substances + s] = 0f;
                 Occupancy[req.Pos] = (short)(c + 1);
                 Counters[CellTally.Count] = c + 1;
@@ -244,7 +249,9 @@ namespace TheRavine.EntitySystem.Biosphere
             sense.Energy = Energy[i] / P.EnergyMax;
             sense.Timer = Timer[i];
 
-            CellDecision d = CellProgram.Step(Genes, i * CellProgram.GenomeSize, in sense, Chem.Morphogens, Chem.Types.Length);
+            GeneInstruction* program = Programs + ProgramOffsets[i];
+            GeneParameters* values = Parameters + i * CellProgram.GenomeSize;
+            CellDecision d = CellProgram.Step(program, values, in sense, Chem.Morphogens, Chem.Types.Length);
             Type[i] = d.Type;
             CellTypeDef td = Chem.Types[d.Type];
 
@@ -258,7 +265,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 Content[co + s] += take;
             }
 
-            float gain = ChemistryMath.React(in Chem, Content, co, Dt, true, P.ReactionMinExtent);
+            float gain = ChemistryMath.React(Chem.Intracellular, Content, co, Dt, P.ReactionMinExtent);
             Sums[CellTally.Yield] += Credit(i, gain);
 
             float intake = math.min(math.min(P.SoilUptake * td.UptakeMul * Dt, soil), math.max(P.EnergyMax - Energy[i], 0f));
@@ -305,7 +312,8 @@ namespace TheRavine.EntitySystem.Biosphere
                     Energy[i] -= td.FruitEnergy;
                     Sums[CellTally.FruitCost] += td.FruitEnergy;
                     Fruit[fruits] = new FruitRequest { Pos = p, Energy = td.FruitEnergy, Species = Species[i], Toxin = ContentDose(co) };
-                    for (int g = 0; g < CellProgram.GenomeSize; g++) FruitGenes[fruits * CellProgram.GenomeSize + g] = Genes[i * CellProgram.GenomeSize + g];
+                    for (int g = 0; g < CellProgram.GenomeSize; g++)
+                        FruitGenes[fruits * CellProgram.GenomeSize + g] = program[g].With(values[g]);
                     Counters[CellTally.Fruits] = fruits + 1;
                     FruitTimer[i] = 0f;
                 }
@@ -379,6 +387,7 @@ namespace TheRavine.EntitySystem.Biosphere
             FruitTimer[c] = 0f;
             Type[c] = Type[i];
             Species[c] = Species[i];
+            ProgramOffsets[c] = ProgramOffsets[i];
 
             for (int s = 0; s < S; s++)
             {
@@ -389,13 +398,13 @@ namespace TheRavine.EntitySystem.Biosphere
 
             for (int g = 0; g < genome; g++)
             {
-                CellGene gene = Genes[i * genome + g];
+                GeneParameters gene = Parameters[i * genome + g];
                 if (rng.NextFloat() < P.MutationChance)
                 {
                     gene.threshold += (math.abs(gene.threshold) + P.MutationSigma) * rng.NextFloat(-1f, 1f) * P.MutationSigma;
                     gene.rate = math.max(0f, gene.rate * (1f + rng.NextFloat(-1f, 1f) * P.MutationSigma));
                 }
-                Genes[c * genome + g] = gene;
+                Parameters[c * genome + g] = gene;
             }
 
             Counters[CellTally.Count] = c + 1;
@@ -422,7 +431,8 @@ namespace TheRavine.EntitySystem.Biosphere
                 FruitTimer[i] = FruitTimer[last];
                 Type[i] = Type[last];
                 Species[i] = Species[last];
-                for (int g = 0; g < genome; g++) Genes[i * genome + g] = Genes[last * genome + g];
+                ProgramOffsets[i] = ProgramOffsets[last];
+                for (int g = 0; g < genome; g++) Parameters[i * genome + g] = Parameters[last * genome + g];
                 for (int s = 0; s < S; s++) Content[i * S + s] = Content[last * S + s];
                 Occupancy[Pos[i]] = (short)(i + 1);
             }
@@ -450,7 +460,8 @@ namespace TheRavine.EntitySystem.Biosphere
 
                 int channels = Chem.Channels;
                 int cells = FieldSide * FieldSide;
-                for (int c = 0; c < cells; c++) mass += ChemistryMath.ElementMass(in Chem, Field, c * channels);
+                if (Uniform) mass += ChemistryMath.ElementMass(in Chem, Field, 0) * cells;
+                else for (int c = 0; c < cells; c++) mass += ChemistryMath.ElementMass(in Chem, Field, c * channels);
 
                 for (int e = 0; e < 4; e++) Sums[CellTally.Mass + e] = mass[e];
             }

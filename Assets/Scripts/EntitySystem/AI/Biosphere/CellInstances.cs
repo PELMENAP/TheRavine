@@ -127,54 +127,45 @@ namespace TheRavine.EntitySystem.Biosphere
         // False until the first Rebuild: the buffers are empty and nothing may be drawn.
         public bool Built { get; private set; }
 
+        public int CandidateCapacity => _chunks.IsCreated ? _chunks.Length : 0;
+
         public int CountOf(int group) => (uint)group < (uint)Counts.Length ? Counts[group] : 0;
 
         public float4 GetInstance(int group, int index) => _instances[Offsets[group] + index];
 
-        public unsafe void Rebuild(ChunkBiosphere[] chunks, int chunkCount, float cx, float cz, CellLook look)
+        public unsafe void Rebuild(LongDictionary<ChunkBiosphere> chunks, float cx, float cz, CellLook look)
         {
             if (_disposed) return;
 
             int groups = look.Groups;
             int maxInstances = math.max(look.MaxInstances, 0);
-            EnsureBuffers(groups, look.TypeCount, maxInstances, chunkCount);
-
-            for (int t = 0; t < look.TypeCount; t++) _typeScale[t] = look.TypeScale[t];
-
-            if (groups == 0 || maxInstances == 0 || chunkCount == 0)
-            {
-                Array.Clear(Counts, 0, Counts.Length);
-                Array.Clear(Offsets, 0, Offsets.Length);
-                Total = 0;
-                Built = true;
-                return;
-            }
-
             float radius = look.Radius;
-            float reach = radius + ChunkWorld * 0.75f;
-            float reachSq = reach * reach;
+            int minX = (int)math.floor((cx - radius) / ChunkWorld);
+            int minZ = (int)math.floor((cz - radius) / ChunkWorld);
+            int maxX = (int)math.floor((cx + radius) / ChunkWorld);
+            int maxZ = (int)math.floor((cz + radius) / ChunkWorld);
+            EnsureBuffers(groups, look.TypeCount, maxInstances, (maxX - minX + 1) * (maxZ - minZ + 1));
+
             int visible = 0;
-
-            for (int c = 0; c < chunkCount; c++)
+            if (groups > 0 && maxInstances > 0 && chunks.Count != 0)
             {
-                ChunkBiosphere chunk = chunks[c];
-                float bx = Position2Int.GetX(chunk.Key) * ChunkWorld;
-                float bz = Position2Int.GetY(chunk.Key) * ChunkWorld;
-                float mx = bx + ChunkWorld * 0.5f - cx;
-                float mz = bz + ChunkWorld * 0.5f - cz;
-                if (mx * mx + mz * mz > reachSq) continue;
-
-                _chunks[visible++] = new ChunkView
+                for (int z = minZ; z <= maxZ; z++)
+                for (int x = minX; x <= maxX; x++)
                 {
-                    Pos      = (int*)chunk.Pos.GetUnsafeReadOnlyPtr(),
-                    Energy   = (float*)chunk.Energy.GetUnsafeReadOnlyPtr(),
-                    Species  = (int*)chunk.Species.GetUnsafeReadOnlyPtr(),
-                    Type     = (int*)chunk.Type.GetUnsafeReadOnlyPtr(),
-                    Height   = (float*)chunk.Height.GetUnsafeReadOnlyPtr(),
-                    Counters = (int*)chunk.Counters.GetUnsafeReadOnlyPtr(),
-                    BaseX    = bx,
-                    BaseZ    = bz
-                };
+                    if (!chunks.TryGetValue(Position2Int.Pack(x, z), out var chunk) || chunk.CellCount == 0) continue;
+
+                    _chunks[visible++] = new ChunkView
+                    {
+                        Pos      = (int*)chunk.Pos.GetUnsafeReadOnlyPtr(),
+                        Energy   = (float*)chunk.Energy.GetUnsafeReadOnlyPtr(),
+                        Species  = (int*)chunk.Species.GetUnsafeReadOnlyPtr(),
+                        Type     = (int*)chunk.Type.GetUnsafeReadOnlyPtr(),
+                        Height   = (float*)chunk.Height.GetUnsafeReadOnlyPtr(),
+                        Counters = (int*)chunk.Counters.GetUnsafeReadOnlyPtr(),
+                        BaseX    = x * ChunkWorld,
+                        BaseZ    = z * ChunkWorld
+                    };
+                }
             }
 
             if (visible == 0)
@@ -186,6 +177,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 return;
             }
 
+            for (int t = 0; t < look.TypeCount; t++) _typeScale[t] = look.TypeScale[t];
             new RebuildJob
             {
                 Chunks         = _chunks,
@@ -260,9 +252,8 @@ namespace TheRavine.EntitySystem.Biosphere
             int chunkCap = math.max(chunkCount, 1);
             if (!_chunks.IsCreated || _chunks.Length < chunkCap)
             {
-                int grown = math.ceilpow2(chunkCap);
                 DisposeNative(ref _chunks);
-                _chunks = new NativeArray<ChunkView>(grown, Allocator.Persistent);
+                _chunks = new NativeArray<ChunkView>(chunkCap, Allocator.Persistent);
             }
 
             if (!_total.IsCreated) _total = new NativeReference<int>(0, Allocator.Persistent);

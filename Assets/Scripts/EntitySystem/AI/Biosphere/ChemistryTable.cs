@@ -13,6 +13,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public float Rate;
         public float CellRate;
         public float EnergyYield;
+        public byte Reactants;
+        public byte Terms;
     }
 
     public struct CellTypeDef
@@ -26,6 +28,8 @@ namespace TheRavine.EntitySystem.Biosphere
     public struct ChemistryView
     {
         [Unity.Collections.ReadOnly] public NativeArray<ReactionDef> Reactions;
+        [Unity.Collections.ReadOnly] public NativeArray<ReactionDef> Environmental;
+        [Unity.Collections.ReadOnly] public NativeArray<ReactionDef> Intracellular;
         [Unity.Collections.ReadOnly] public NativeArray<int4>        Composition;
         [Unity.Collections.ReadOnly] public NativeArray<float>       Diffusion;
         [Unity.Collections.ReadOnly] public NativeArray<float>       Reference;
@@ -46,6 +50,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public const int MaxTerms      = 4;
 
         private NativeArray<ReactionDef> _reactions;
+        private NativeArray<ReactionDef> _environmental;
+        private NativeArray<ReactionDef> _intracellular;
         private NativeArray<int4>        _composition;
         private NativeArray<float>       _diffusion;
         private NativeArray<float>       _reference;
@@ -66,6 +72,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public ChemistryView View => new ChemistryView
         {
             Reactions   = _reactions,
+            Environmental = _environmental,
+            Intracellular = _intracellular,
             Composition = _composition,
             Diffusion   = _diffusion,
             Reference   = _reference,
@@ -120,29 +128,41 @@ namespace TheRavine.EntitySystem.Biosphere
 
             int reactionCount = math.min(reactions.Length, MaxReactions);
             _rejected = 0;
-            if (reactionCount == 0)
+            var compiled = new NativeArray<ReactionDef>(reactionCount, Allocator.Temp);
+            try
             {
-                _reactions = new NativeArray<ReactionDef>(0, Allocator.Persistent);
-            }
-            else
-            {
-                var compiled = new NativeArray<ReactionDef>(reactionCount, Allocator.Temp);
-                try
+                int accepted = 0, environment = 0, cells = 0;
+                for (int i = 0; i < reactionCount; i++)
                 {
-                    int accepted = 0;
-                    for (int i = 0; i < reactionCount; i++)
+                    if (!TryCompile(reactions[i], out ReactionDef def))
                     {
-                        if (TryCompile(reactions[i], out ReactionDef def)) compiled[accepted++] = def;
-                        else _rejected++;
+                        _rejected++;
+                        continue;
                     }
+                    compiled[accepted++] = def;
+                    if (def.Rate > 0f) environment++;
+                    if (def.CellRate > 0f) cells++;
+                }
 
-                    _reactions = new NativeArray<ReactionDef>(accepted, Allocator.Persistent);
-                    for (int i = 0; i < accepted; i++) _reactions[i] = compiled[i];
-                }
-                finally
+                _reactions = new NativeArray<ReactionDef>(accepted, Allocator.Persistent);
+                _environmental = new NativeArray<ReactionDef>(environment, Allocator.Persistent);
+                _intracellular = new NativeArray<ReactionDef>(cells, Allocator.Persistent);
+                environment = cells = 0;
+                for (int i = 0; i < accepted; i++)
                 {
-                    compiled.Dispose();
+                    ReactionDef def = compiled[i];
+                    _reactions[i] = def;
+                    if (def.Rate > 0f) _environmental[environment++] = def;
+                    if (def.CellRate > 0f)
+                    {
+                        def.Rate = def.CellRate;
+                        _intracellular[cells++] = def;
+                    }
                 }
+            }
+            finally
+            {
+                compiled.Dispose();
             }
 
             int typeCount = math.clamp(types.Length, 1, CellProgram.MaxTypes);
@@ -192,6 +212,8 @@ namespace TheRavine.EntitySystem.Biosphere
             {
                 ReactantSubstance = rs, ReactantCount = rc,
                 ProductSubstance  = ps, ProductCount  = pc,
+                Reactants   = (byte)rule.reactants.Length,
+                Terms       = (byte)math.max(rule.reactants.Length, rule.products.Length),
                 Rate        = math.max(rule.rate, 0f),
                 CellRate    = math.max(rule.cellRate, 0f),
                 EnergyYield = rule.energyYield
@@ -201,6 +223,8 @@ namespace TheRavine.EntitySystem.Biosphere
 
         public void Dispose()
         {
+            if (_environmental.IsCreated) _environmental.Dispose();
+            if (_intracellular.IsCreated) _intracellular.Dispose();
             if (_reactions.IsCreated)   _reactions.Dispose();
             if (_composition.IsCreated) _composition.Dispose();
             if (_diffusion.IsCreated)   _diffusion.Dispose();
