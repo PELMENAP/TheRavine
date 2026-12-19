@@ -10,12 +10,14 @@ public sealed class PerfRecorders : IDisposable
         public readonly ProfilerCategory Category;
         public readonly string Name;
         public readonly double Scale;
+        public readonly bool Marker;
 
-        public Source(ProfilerCategory category, string name, double scale)
+        public Source(ProfilerCategory category, string name, double scale, bool marker)
         {
             Category = category;
             Name = name;
             Scale = scale;
+            Marker = marker;
         }
     }
 
@@ -62,6 +64,7 @@ public sealed class PerfRecorders : IDisposable
 
     private readonly ProfilerRecorder[] _recorders;
     private readonly double[] _buffer = new double[Capacity];
+    private readonly long[] _counts = new long[Capacity];
     private readonly double[] _values;
     private readonly bool[] _have;
 
@@ -76,7 +79,7 @@ public sealed class PerfRecorders : IDisposable
         {
             string name = i < MeanOnly.Length ? MeanOnly[i] : Phases[i - MeanOnly.Length];
             names[i] = name;
-            sources[i] = new Source(ProfilerCategory.Scripts, name, NanosecondsPerMillisecond);
+            sources[i] = new Source(ProfilerCategory.Scripts, name, NanosecondsPerMillisecond, true);
             string stem = "perf_" + Snake(name) + "_ms";
             columns[c++] = new Column(stem, i, Stat.Mean);
             if (i >= MeanOnly.Length) columns[c++] = new Column(stem + "_p95", i, Stat.P95);
@@ -84,8 +87,8 @@ public sealed class PerfRecorders : IDisposable
 
         int frame = markers;
         int gc = markers + 1;
-        sources[frame] = new Source(ProfilerCategory.Internal, "Main Thread", NanosecondsPerMillisecond);
-        sources[gc] = new Source(ProfilerCategory.Memory, "GC Allocated In Frame", 1d);
+        sources[frame] = new Source(ProfilerCategory.Internal, "Main Thread", NanosecondsPerMillisecond, false);
+        sources[gc] = new Source(ProfilerCategory.Memory, "GC Allocated In Frame", 1d, false);
         columns[c++] = new Column("perf_frame_ms_p95", frame, Stat.P95);
         columns[c++] = new Column("perf_frame_ms_max", frame, Stat.Max);
         columns[c++] = new Column("perf_gc_alloc_bytes", gc, Stat.Sum);
@@ -122,6 +125,7 @@ public sealed class PerfRecorders : IDisposable
             for (int c = 0; c < Cols.Length; c++)
             {
                 if (Cols[c].Source != s) continue;
+                if (Cols[c].Stat == Stat.Mean && double.IsNaN(mean)) continue;
                 _have[c] = true;
                 _values[c] = Cols[c].Stat switch
                 {
@@ -144,20 +148,30 @@ public sealed class PerfRecorders : IDisposable
         => TryTakeStats(index, out mean, out p95, out max, out _);
 
     // Values are in the unit of the column: milliseconds for markers and the frame, bytes for the GC counter.
+    // Marker: `mean` is the time of one invocation (NaN when none), `p95`, `max` and `sum` are over the frames
+    // that invoked it. Counter: all four are over the frames. False when the recorder is unavailable or empty.
     public bool TryTakeStats(int index, out double mean, out double p95, out double max, out double sum)
     {
-        mean = p95 = max = sum = 0d;
+        mean = double.NaN;
+        p95 = max = sum = 0d;
         ref ProfilerRecorder recorder = ref _recorders[index];
         if (!recorder.Valid) return false;
-        int count = Math.Min(recorder.Count, _buffer.Length);
-        if (count <= 0) return false;
+        int available = recorder.Count;
+        if (available <= 0) return false;
 
+        // A full recorder wraps around and keeps the newest samples; read those, oldest first.
+        int count = Math.Min(available, _buffer.Length);
+        int first = available - count;
         double scale = Sources[index].Scale;
-        for (int i = 0; i < count; i++) _buffer[i] = recorder.GetSample(i).Value * scale;
+        for (int i = 0; i < count; i++)
+        {
+            ProfilerRecorderSample sample = recorder.GetSample(first + i);
+            _buffer[i] = sample.Value * scale;
+            _counts[i] = sample.Count;
+        }
         recorder.Reset();
 
-        Summarize(_buffer, count, out mean, out p95, out max, out sum);
-        return true;
+        return PerfAggregation.Reduce(_buffer, _counts, count, Sources[index].Marker, out mean, out p95, out max, out sum, out _);
     }
 
     // Mean, nearest-rank 95th percentile, maximum and sum of the first `count` entries; the buffer is reordered.

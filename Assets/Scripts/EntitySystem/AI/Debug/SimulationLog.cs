@@ -1662,6 +1662,7 @@ public sealed class SimulationLog : IDisposable
         WriteNext(recycled);
     }
 
+    // Mean columns are per invocation, the _p95 and max columns per frame; an unavailable or empty window leaves the cell empty (docs/simulation_log.md, perf columns).
     private void WritePerf(bool world)
     {
         if (!_perfColumns) return;
