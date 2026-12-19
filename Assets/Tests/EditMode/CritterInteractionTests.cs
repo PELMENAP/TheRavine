@@ -210,7 +210,8 @@ public class CritterInteractionTests
         using var system = Make(env, ledger);
         AddBody(system, 1f, 0f, 0f, 0f, 20f);
         AddBody(system, 0f, 0f, 0f, 0f, 20f);
-        system.Store.Energy[1] = 20f;
+        var energy = system.Store.Energy;
+        energy[1] = 20f;
 
         system.Step(0.25f, in _p);
 
