@@ -35,6 +35,9 @@ public struct SurveyOutput
     public float NearestDistance;
     public float ForeignDistance;
 
+    public GridSlot Nearest => new GridSlot(NearestSlot);
+    public GridSlot Foreign => new GridSlot(ForeignSlot);
+
     public static SurveyOutput None => new SurveyOutput
     {
         NearestSlot     = -1,
@@ -167,14 +170,22 @@ public sealed class SurveySystem : IDisposable
         for (int i = 0; i < capacity; i++) _outputs[i] = SurveyOutput.None;
     }
 
-    public void Write(int index, in SurveyInput input)
+    // Rows are batch slots of one tick batch (BatchMap), not persistent agent rows; false when the slot is invalid or
+    // beyond the capacity, and nothing is written then.
+    public bool Write(BatchIdx slot, in SurveyInput input)
     {
-        if ((uint)index >= (uint)Capacity) return;
+        if (!slot.IsBelow(Capacity)) return false;
         PerceptionCounters.Grid++;
         var q = input;
         q.Active = 1;
-        _inputs[index] = q;
+        _inputs[slot.Value] = q;
+        return true;
     }
+
+    public void Write(int index, in SurveyInput input) => Write(new BatchIdx(index), in input);
+
+    // Surveys the first `count` batch slots, all of which were written for this batch.
+    public void Run(EntitySpatialGrid grid, int count) => Run(grid, 0, count);
 
     public void Run(EntitySpatialGrid grid, int start, int end)
     {
@@ -182,8 +193,10 @@ public sealed class SurveySystem : IDisposable
         Schedule(grid, start, end).Complete();
     }
 
-    public SurveyOutput Output(int index)
-        => (uint)index < (uint)Capacity ? _outputs[index] : SurveyOutput.None;
+    public SurveyOutput Output(BatchIdx slot)
+        => slot.IsBelow(Capacity) ? _outputs[slot.Value] : SurveyOutput.None;
+
+    public SurveyOutput Output(int index) => Output(new BatchIdx(index));
 
     public JobHandle Schedule(EntitySpatialGrid grid, int start, int end)
     {

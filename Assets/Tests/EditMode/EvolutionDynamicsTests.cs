@@ -108,6 +108,7 @@ public class EvolutionDynamicsTests
     [Test]
     public void ReseedDonorIsChosenInsideTheSameArm()
     {
+        SetField(_baseRules, "linkedCrossoverFraction", 0f);
         SimulationRules.Bind(_baseRules);
         var registry = new ColonyRegistry();
         try

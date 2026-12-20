@@ -241,6 +241,8 @@ public class CritterInteractionTests
         using (var system = Make(env, ledger))
         {
             for (int i = 0; i < 6; i++) AddBody(system, 1f, 0f, 0f, 0f, 30f, new int2(10 + (i & 1), 10));
+            // Sync _energyStock before taking the baseline sample (AddBody writes directly into Store).
+            system.Step(0.25f, in _p);
             Sample(ledger, env, system);
             for (int tick = 0; tick < 1000; tick++)
             {

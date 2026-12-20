@@ -495,7 +495,15 @@ Time columns exist only while `SimulationRules.perfColumnsEnabled` is on (off in
 
 The `_p95` column is the nearest-rank 95th percentile of the same samples as the mean (`PerfRecorders.Percentile`, partial selection in a buffer allocated once). The column order is: the six columns above, then mean and `_p95` per phase marker in the order of this table, then the three frame columns; they are the last columns of the row.
 
-Each value is read from the samples that a `Unity.Profiling.ProfilerRecorder` (category Scripts, capacity 8192, created once with the log and disposed with it) holds for its marker at the sample; the recorder is reset after reading, so a value covers the last 8192 calls of the window at most. Total time of a marker in the window ≈ mean × number of calls (the `sense_*` counters above for the perception markers). A marker that had no call, or a player build where the profiler has no data, leaves the cell empty. Recording the markers makes them slower: use the flag for profiling runs only.
+Each value is read from the samples that a `Unity.Profiling.ProfilerRecorder` (category Scripts, capacity 8192, created once with the log and disposed with it) holds for its marker at the sample; the recorder is reset after reading. The recorder runs with the default options, which sum all invocations of a marker within one frame into one sample; that sample carries the summed time (`Value`) and the number of invocations (`Count`). Semantics of the columns:
+
+- Mean columns (`perf_*_ms` without a suffix) are per invocation: the sum of `Value` over the window divided by the sum of `Count` (`PerfAggregation.TryMeanPerInvocation`), so a frame with 200 `Perception.Terrain` calls weighs 200 times a frame with one. Total time of a marker in the window = mean × the number of invocations (the `sense_*` counters above for the perception markers).
+- `_p95` and `perf_frame_ms_max` are per frame: the nearest-rank percentile and the maximum of the time a marker accumulated in one frame, over the frames in which it was invoked. For a marker invoked once per frame this equals the time of one call; for a marker invoked several times per frame it is the frame total, not one call.
+- `perf_frame_ms_p95` is over the frames of the "Main Thread" counter; `perf_gc_alloc_bytes` is the sum of the frames of the "GC Allocated In Frame" counter.
+- A window holds the newest 8192 frames at most: a full recorder wraps around and drops the oldest samples, and a longer window reports only its newest part.
+- A cell stays empty when the recorder is invalid (player build without profiler data, removed `BiosphereSystem.*` markers), when it holds no sample, or, for a marker, when no sample carries an invocation. Zero is written only for a measured zero.
+
+Historical comparison: before this correction the mean columns divided the per-frame sums by the number of frames, not of invocations. For a marker invoked once per frame (`ColonyFood.Tick`, `ChunkFoodIndex.TickEcology`, `EntityManager.TickAgents`, the life phases) nothing changes. For a marker invoked several times per frame (`Perception.Terrain`, `Perception.Object`, `Perception.Vectorize`, `Perception.SurveyJobs` and `EntityManager.RunTickBatch` when more than one tick window fits in a frame) an old mean is the mean time per frame in which the marker ran, i.e. (time per call × calls per frame); divide it by the calls per frame (window `sense_*` count divided by the number of frames) to compare with a new mean. The `_p95`, `perf_frame_ms_*` and `perf_gc_alloc_bytes` columns are unchanged. The header and the column order are unchanged. Recording the markers makes them slower: use the flag for profiling runs only.
 
 ### Plan termination columns
 
@@ -683,8 +691,25 @@ World columns after `critter_species_alive` (the colony rows leave them empty, e
 Recipes: toxicity drift: a rules variant with `toxicity` above 0 on one substance and `cellGrazeFraction` above 0, critters with `dietCell` above 0; read `critter_died_toxic`, `cell_count` and the species counts.
 Raids: `nestRaidPortion` 0 turns them off; compare `storage_stolen` with 0 and with the default. Flight marks: `flightDangerMark` 0 turns off the mark of panicking agents and fleeing critters.
 
+## Columns added in revision 25 (tick scheduling)
 
-## Columns added in revision 25 (genetic buildings)
+Nine world columns, written only while `perfColumnsEnabled` is on, after the last `perf_*` column (so `perf_gc_alloc_bytes` is no longer the last column of the row; header names are the key). The colony rows leave them empty. They are window sums of the tick batches (`SchedulingCounters`, plain integer adds in `EntityManager.RunTickBatch`, off while no log with perf columns is open, reset after every sample).
+
+| Column | Scope | Unit | Kind | Meaning and computation |
+|---|---|---|---|---|
+| `sched_batches` | world | batches | window | Tick batches that scheduled at least one instinct and utility row |
+| `sched_active_agents` | world | agents | window | Sum over those batches of the agents that finished the cycle head and tail (`ContinueCycle` true): the rows whose inputs were written |
+| `sched_instinct_rows` | world | rows | window | Rows `InstinctJob` ran over (one per active agent) |
+| `sched_utility_rows` | world | rows | window | Rows `UtilityPriorJob` ran over |
+| `sched_survey_rows` | world | rows | window | Survey queries of the batches (agents that began a cycle) |
+| `sched_range_rows` | world | rows | window | Rows a contiguous range from the lowest to the highest active `ManagerIndex` would cover; what the schedule did before revision 25 (`sched_range_rows` / `sched_instinct_rows` is the saving) |
+| `sched_batches_dense` | world | batches | window | Batches whose active rows form an interval without gaps (scheduled as a plain range) |
+| `sched_batches_sparse` | world | batches | window | Batches with gaps (scheduled through the row list) |
+| `sched_rows_per_active` | world | ratio | window | (instinct rows + utility rows) / (2 × active agents); 1 by construction since revision 25, empty without active agents |
+
+Semantic change for historical comparison: before revision 25 `InstinctJob` and `UtilityPriorJob` ran over every row between the lowest and the highest active `ManagerIndex` of a batch, so inactive rows in between (agents that did not tick, other batches, free slots) were evaluated from stale inputs and their persistent `InstinctState` (latches, hunger interrupt time, startle cooldown) was rewritten. Urgent promotion makes such batches common: a promoted agent from the far end of the population widened the range to nearly all rows. Since revision 25 only the active rows run; runs from earlier revisions can show different latch and interrupt timing for agents that were skipped by a batch. Survey inputs are packed into consecutive batch slots; results do not change.
+
+## Columns added in revision 26 (genetic buildings)
 
 Present only when `buildingsEnabled` is on, after `storage_stolen` and before the perf columns, in this order. Window deltas unless stated.
 `cells_placed` (`ColonyStats.CellsPlaced`: cells put in place by bodies of the colony; mending a worn cell is not counted), `cells_decayed` (cells the upkeep sweep took down, `CellsDecayed`),

@@ -48,6 +48,7 @@
       "status": "not-available",
       "publicServer": false,
       "headless": false,
+      "batchSimulationRunner": "tools/headless_run.sh runs Unity batch-mode simulations for experiments; it is not an agent interface",
       "observationActionApi": false,
       "pythonBindings": false,
       "mcpServer": false,

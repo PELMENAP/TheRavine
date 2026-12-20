@@ -186,14 +186,14 @@ public partial class EntityModel
         _descriptors?.NoteMove(ManagerIndex, self);
 
         PerceptionMarker.Begin();
-        _nearest         = Perception.ResolveSlot(survey.NearestSlot);
+        _nearest         = Perception.ResolveSlot(survey.Nearest);
         _nearestDistance = _nearest != null ? survey.NearestDistance : -1f;
         _crowd           = survey.Crowd;
         _kinCrowd        = survey.Kin;
         _kinNear         = survey.KinNear;
         _near            = survey.Near;
         _alarmNear       = survey.AlarmNear;
-        _nearestForeign  = Perception.ResolveSlot(survey.ForeignSlot);
+        _nearestForeign  = Perception.ResolveSlot(survey.Foreign);
         _nearestForeignDistance = _nearestForeign != null ? survey.ForeignDistance : -1f;
         float outnumbered = math.saturate((_crowd - _kinCrowd - _kinCrowd) / math.max(rules.OutnumberedNorm, 1e-3f));
         if (outnumbered > 0f) AddStress(rules.OutnumberedStress * outnumbered * dt * _casteMods.Fear);

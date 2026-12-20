@@ -44,7 +44,6 @@ namespace TheRavine.Generator
         public int   WaterRingStamp;
         public int   WaterHoodVersion;
         public int   WaterHoodMask;
-        public List<StructureSpawnPoint> StructureSpawnPoints;
 
         private static bool[] foodTable = Array.Empty<bool>();
 
@@ -532,7 +531,6 @@ namespace TheRavine.Generator
         {
             ClearObjects();
             if (HeightEdits.IsCreated) HeightEdits.Clear();
-            StructureSpawnPoints?.Clear();
             WaterRingStamp = 0;
             WaterHoodMask = 0;
             LastTick = 0L;

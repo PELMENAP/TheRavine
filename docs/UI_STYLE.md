@@ -131,6 +131,8 @@ Two families with fixed roles:
 | Body readings (local body, read only) | UI Toolkit runtime | `BodyReasonsPanel`, `BodyReasonsLauncher`, `BodyReasonsView` |
 | Control hints, ambient body cue | UI Toolkit runtime, non-modal | `ControlHintsPanel`, `ControlHintsLauncher`, `ControlHintsView`, `AmbientCue` |
 | Body stack (health, energy, cold lines) | UI Toolkit runtime, non-modal | `BodyStackPanel`, `BodyStackLauncher`, `BodyStackRule` |
+| F3 overlay | uGUI, `TextMeshPro` | `F3Overlay` |
+| Debug windows, off by default | IMGUI (`OnGUI`) | `SimulationDebugDashboard`, `ColonyCanvasView` |
 | Terminal | uGUI | `docs/map/terminal.md` |
 | Main menu | live scene plus a thin overlay | `WorldManagerUI`, `SettingsUI` |
 

@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Profiling;
 
 [InitializeOnLoad]
 public static class HeadlessSimulation
@@ -28,6 +30,11 @@ public static class HeadlessSimulation
     private const string StartFrameKey = "HeadlessSimulation.StartFrame";
     private const string StartWallKey = "HeadlessSimulation.StartWall";
     private const string StoppingKey = "HeadlessSimulation.Stopping";
+    private const string SetKey = "HeadlessSimulation.Set";
+    private const string MetaKey = "HeadlessSimulation.Meta";
+    private const string TempScenarioKey = "HeadlessSimulation.TempScenario";
+    private const string RuntimeKey = "HeadlessSimulation.Runtime";
+    private const string RenderKey = "HeadlessSimulation.Render";
     private const string LogPrefix = "[HeadlessSimulation] ";
     private const string LogFile = "simulation_log_";
 
@@ -52,6 +59,11 @@ public static class HeadlessSimulation
             string output = ReadString(args, "-simOut", string.Empty);
             int fps = ReadInt(args, "-simFps", 30);
             float wall = ReadFloat(args, "-simWallSeconds", 0f);
+            // Benchmark overrides, applied to the scene's EntityManager, to a temporary copy of the rules and to a temporary
+            // scenario, never to the committed assets: -simSet "manager.maxPopulation=2000;rules.perfColumnsEnabled=true".
+            string overrides = ReadString(args, "-simSet", string.Empty);
+            bool meta = ReadString(args, "-simMeta", "0") == "1";
+            ParseOverrides(overrides);
 
             if (seconds <= 0f && ticks <= 0) throw new ArgumentException("set -simSeconds or -simTicks");
             if (replicates < 1) throw new ArgumentException("-simReplicates must be at least 1");
@@ -81,6 +93,10 @@ public static class HeadlessSimulation
             SessionState.SetInt(FpsKey, fps);
             SessionState.SetFloat(WallKey, wall);
             SessionState.SetString(FailureKey, string.Empty);
+            SessionState.SetString(SetKey, overrides);
+            SessionState.SetBool(MetaKey, meta);
+            SessionState.SetString(TempScenarioKey, string.Empty);
+            SessionState.SetBool(RenderKey, !string.IsNullOrEmpty(ReadString(args, "-benchRenderOut", string.Empty)));
 
             Subscribe();
             StartReplicate();
@@ -124,27 +140,39 @@ public static class HeadlessSimulation
 
         string scenarioPath = SessionState.GetString(ScenarioKey, string.Empty);
         string arm = SessionState.GetString(ArmKey, string.Empty);
+        var overrides = ParseOverrides(SessionState.GetString(SetKey, string.Empty));
         if (scenarioPath.Length > 0)
         {
             managerObject.FindProperty("scenario").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ExperimentScenario>(scenarioPath);
         }
+        if (HasScope(overrides, "scenario"))
+            managerObject.FindProperty("scenario").objectReferenceValue = PrepareScenario(managerObject.FindProperty("scenario").objectReferenceValue as ExperimentScenario, overrides);
         if (arm.Length > 0) managerObject.FindProperty("useSavedBrain").boolValue = false;
+        ApplyOverrides(managerObject, overrides, "manager");
 
-        rules = PrepareRules(rules, arm);
+        rules = PrepareRules(rules, arm, overrides);
         rulesProperty.objectReferenceValue = rules;
         managerObject.ApplyModifiedPropertiesWithoutUndo();
+
+        // FreeScene keeps the experiment root inactive; activate it in memory for the benchmark run without saving the scene.
+        if (!manager.gameObject.activeSelf) manager.gameObject.SetActive(true);
+        if (SessionState.GetBool(RenderKey, false))
+        {
+            var dashboard = manager.GetComponent<SimulationDebugDashboard>();
+            if (dashboard != null && !dashboard.enabled) dashboard.enabled = true;
+        }
 
         SessionState.SetString(StartUtcKey, DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
         Debug.Log($"{LogPrefix}replicate {SessionState.GetInt(IndexKey, 0)}: scene {SessionState.GetString(SceneKey, ScenePath)}, rules {AssetDatabase.GetAssetPath(rules)}");
         EditorApplication.EnterPlaymode();
     }
 
-    private static SimulationRules PrepareRules(SimulationRules rules, string arm)
+    private static SimulationRules PrepareRules(SimulationRules rules, string arm, List<KeyValuePair<string, string>> overrides)
     {
         var serialized = new SerializedObject(rules);
         var flag = serialized.FindProperty("simulationLogEnabled");
         if (flag == null) throw new InvalidOperationException("SimulationRules has no simulationLogEnabled");
-        if (flag.boolValue && arm.Length == 0) return rules;
+        if (flag.boolValue && arm.Length == 0 && !HasScope(overrides, "rules")) return rules;
 
         if (!AssetDatabase.IsValidFolder(TempFolder)) AssetDatabase.CreateFolder("Assets", "_HeadlessTemp");
         string previous = SessionState.GetString(TempRulesKey, string.Empty);
@@ -156,6 +184,7 @@ public static class HeadlessSimulation
         var copy = AssetDatabase.LoadAssetAtPath<SimulationRules>(path);
         var copyObject = new SerializedObject(copy);
         copyObject.FindProperty("simulationLogEnabled").boolValue = true;
+        ApplyOverrides(copyObject, overrides, "rules");
         if (arm.Length > 0)
         {
             for (int a = (int)ColonyArm.Control + 1; a < (int)ColonyArm.Count; a++)
@@ -170,6 +199,204 @@ public static class HeadlessSimulation
         EditorUtility.SetDirty(copy);
         AssetDatabase.SaveAssetIfDirty(copy);
         return copy;
+    }
+
+    // "scope.property=value;scope.property=value". Scopes: manager, rules, scenario. A property is a serialized field name.
+    private static List<KeyValuePair<string, string>> ParseOverrides(string text)
+    {
+        var result = new List<KeyValuePair<string, string>>();
+        if (string.IsNullOrEmpty(text)) return result;
+        foreach (string part in text.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            int eq = part.IndexOf('=');
+            int dot = part.IndexOf('.');
+            if (eq < 3 || dot < 1 || dot > eq - 2) throw new ArgumentException($"-simSet entry must be scope.property=value: {part}");
+            string scope = part.Substring(0, dot);
+            if (scope != "manager" && scope != "rules" && scope != "scenario") throw new ArgumentException($"-simSet scope must be manager, rules or scenario: {part}");
+            result.Add(new KeyValuePair<string, string>(part.Substring(0, eq).Trim(), part.Substring(eq + 1).Trim()));
+        }
+        return result;
+    }
+
+    private static bool HasScope(List<KeyValuePair<string, string>> overrides, string scope)
+    {
+        string prefix = scope + ".";
+        foreach (var pair in overrides)
+            if (pair.Key.StartsWith(prefix, StringComparison.Ordinal)) return true;
+        return false;
+    }
+
+    private static void ApplyOverrides(SerializedObject target, List<KeyValuePair<string, string>> overrides, string scope)
+    {
+        string prefix = scope + ".";
+        foreach (var pair in overrides)
+        {
+            if (!pair.Key.StartsWith(prefix, StringComparison.Ordinal)) continue;
+            string name = pair.Key.Substring(prefix.Length);
+            var property = target.FindProperty(name);
+            if (property == null) throw new ArgumentException($"-simSet: {scope} has no serialized field {name}");
+            switch (property.propertyType)
+            {
+                case SerializedPropertyType.Boolean:
+                    property.boolValue = pair.Value == "1" || string.Equals(pair.Value, "true", StringComparison.OrdinalIgnoreCase);
+                    break;
+                case SerializedPropertyType.Integer:
+                    property.intValue = int.Parse(pair.Value, NumberStyles.Integer, CultureInfo.InvariantCulture);
+                    break;
+                case SerializedPropertyType.Float:
+                    property.floatValue = float.Parse(pair.Value, NumberStyles.Float, CultureInfo.InvariantCulture);
+                    break;
+                case SerializedPropertyType.String:
+                    property.stringValue = pair.Value;
+                    break;
+                default:
+                    throw new ArgumentException($"-simSet: {pair.Key} has an unsupported type {property.propertyType}");
+            }
+        }
+        target.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // The scenario of the run as a temporary asset: a copy of the one the scene uses (or a default one) with the overrides.
+    // scenario.colonyCount resizes the colony list and spreads the nests along x, scenario.colonySpacing apart (default 300).
+    private static ExperimentScenario PrepareScenario(ExperimentScenario source, List<KeyValuePair<string, string>> overrides)
+    {
+        if (!AssetDatabase.IsValidFolder(TempFolder)) AssetDatabase.CreateFolder("Assets", "_HeadlessTemp");
+        string previous = SessionState.GetString(TempScenarioKey, string.Empty);
+        if (previous.Length > 0) AssetDatabase.DeleteAsset(previous);
+
+        string path = AssetDatabase.GenerateUniqueAssetPath($"{TempFolder}/scenario.headless.asset");
+        string sourcePath = source != null ? AssetDatabase.GetAssetPath(source) : string.Empty;
+        if (sourcePath.Length > 0)
+        {
+            if (!AssetDatabase.CopyAsset(sourcePath, path)) throw new InvalidOperationException($"cannot copy {sourcePath} to {path}");
+        }
+        else AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<ExperimentScenario>(), path);
+        SessionState.SetString(TempScenarioKey, path);
+        AssetDatabase.ImportAsset(path);
+
+        var copy = AssetDatabase.LoadAssetAtPath<ExperimentScenario>(path);
+        var so = new SerializedObject(copy);
+        float spacing = 300f;
+        int colonies = -1;
+        var rest = new List<KeyValuePair<string, string>>();
+        foreach (var pair in overrides)
+        {
+            if (pair.Key == "scenario.colonyCount") colonies = int.Parse(pair.Value, NumberStyles.Integer, CultureInfo.InvariantCulture);
+            else if (pair.Key == "scenario.colonySpacing") spacing = float.Parse(pair.Value, NumberStyles.Float, CultureInfo.InvariantCulture);
+            else rest.Add(pair);
+        }
+        if (colonies >= 0)
+        {
+            if (colonies > ExperimentScenario.MaxColonies) throw new ArgumentException($"scenario.colonyCount is above {ExperimentScenario.MaxColonies}");
+            var list = so.FindProperty("colonies");
+            list.arraySize = colonies;
+            for (int i = 0; i < colonies; i++)
+                list.GetArrayElementAtIndex(i).FindPropertyRelative("nestOffset").vector2Value = new Vector2((i - (colonies - 1) * 0.5f) * spacing, 0f);
+        }
+        ApplyOverrides(so, rest, "scenario");
+        so.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(copy);
+        AssetDatabase.SaveAssetIfDirty(copy);
+        return copy;
+    }
+
+    // Read in play mode just before it ends: what the run held, for the benchmark metadata file.
+    [Serializable]
+    private sealed class RuntimeStats
+    {
+        public int frames;
+        public double sim_seconds;
+        public double wall_seconds;
+        public int population;
+        public long mono_used_bytes;
+        public long total_allocated_bytes;
+        public long total_reserved_bytes;
+        public long gc_total_bytes;
+    }
+
+    private static void CaptureRuntime()
+    {
+        var stats = new RuntimeStats
+        {
+            frames = Time.frameCount - SessionState.GetInt(StartFrameKey, 0),
+            sim_seconds = SimulationClock.TimeD,
+            mono_used_bytes = Profiler.GetMonoUsedSizeLong(),
+            total_allocated_bytes = Profiler.GetTotalAllocatedMemoryLong(),
+            total_reserved_bytes = Profiler.GetTotalReservedMemoryLong(),
+            gc_total_bytes = GC.GetTotalMemory(false),
+        };
+        if (double.TryParse(SessionState.GetString(StartWallKey, "0"), NumberStyles.Float, CultureInfo.InvariantCulture, out double started))
+            stats.wall_seconds = EditorApplication.timeSinceStartup - started;
+        var manager = UnityEngine.Object.FindFirstObjectByType<EntityManager>();
+        if (manager != null) stats.population = manager.AgentCount;
+        SessionState.SetString(RuntimeKey, JsonUtility.ToJson(stats));
+    }
+
+    [Serializable]
+    private sealed class RunMeta
+    {
+        public int schema = 1;
+        public int replicate;
+        public string unity_version;
+        public string os;
+        public string cpu;
+        public int cpu_threads;
+        public int system_memory_mb;
+        public string gpu;
+        public string graphics_api;
+        public string build_configuration;
+        public string scripting_backend;
+        public string burst;
+        public bool jobs_debugger;
+        public string leak_detection;
+        public string scene;
+        public string rules;
+        public string scenario;
+        public string overrides;
+        public float fps;
+        public float seconds;
+        public int ticks;
+        public RuntimeStats runtime;
+    }
+
+    private static void WriteMeta(int index)
+    {
+        if (!SessionState.GetBool(MetaKey, false)) return;
+        try
+        {
+            string rules = SessionState.GetString(RulesKey, string.Empty);
+            var meta = new RunMeta
+            {
+                replicate = index,
+                unity_version = Application.unityVersion,
+                os = SystemInfo.operatingSystem,
+                cpu = SystemInfo.processorModel,
+                cpu_threads = SystemInfo.processorCount,
+                system_memory_mb = SystemInfo.systemMemorySize,
+                gpu = SystemInfo.graphicsDeviceName,
+                graphics_api = SystemInfo.graphicsDeviceType.ToString(),
+                // The editor runs the simulation on Mono; the standalone setting is what a player build would use.
+                build_configuration = "editor-batchmode",
+                scripting_backend = "Mono (editor); standalone setting " + PlayerSettings.GetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone),
+                burst = EditorPrefs.GetBool("BurstCompilation", true) ? "enabled (editor preference)" : "disabled (editor preference)",
+                jobs_debugger = Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobDebuggerEnabled,
+                leak_detection = Unity.Collections.NativeLeakDetection.Mode.ToString(),
+                scene = SessionState.GetString(SceneKey, ScenePath),
+                rules = rules.Length > 0 ? rules : "scene default",
+                scenario = SessionState.GetString(ScenarioKey, string.Empty),
+                overrides = SessionState.GetString(SetKey, string.Empty),
+                fps = SessionState.GetInt(FpsKey, 30),
+                seconds = SessionState.GetFloat(SecondsKey, 0f),
+                ticks = SessionState.GetInt(TicksKey, 0),
+            };
+            string runtime = SessionState.GetString(RuntimeKey, string.Empty);
+            if (runtime.Length > 0) meta.runtime = JsonUtility.FromJson<RuntimeStats>(runtime);
+            File.WriteAllText(Path.Combine(SessionState.GetString(OutKey, string.Empty), $"r{index:D3}_bench_meta.json"), JsonUtility.ToJson(meta, true));
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning(LogPrefix + "benchmark metadata not written: " + e.Message);
+        }
     }
 
     private static void OnPlayModeChanged(PlayModeStateChange state)
@@ -231,6 +458,7 @@ public static class HeadlessSimulation
 
         if (!stop) return;
         SessionState.SetBool(StoppingKey, true);
+        if (SessionState.GetBool(MetaKey, false)) CaptureRuntime();
         EditorApplication.ExitPlaymode();
     }
 
@@ -255,6 +483,7 @@ public static class HeadlessSimulation
             return;
         }
 
+        WriteMeta(index);
         Debug.Log($"{LogPrefix}replicate {index} done");
         if (index >= SessionState.GetInt(LastKey, index))
         {
@@ -302,6 +531,8 @@ public static class HeadlessSimulation
     {
         string temp = SessionState.GetString(TempRulesKey, string.Empty);
         if (!string.IsNullOrEmpty(temp)) AssetDatabase.DeleteAsset(temp);
+        string tempScenario = SessionState.GetString(TempScenarioKey, string.Empty);
+        if (!string.IsNullOrEmpty(tempScenario)) AssetDatabase.DeleteAsset(tempScenario);
         if (AssetDatabase.IsValidFolder(TempFolder) && Directory.GetFileSystemEntries(TempFolder).Length == 0)
             AssetDatabase.DeleteAsset(TempFolder);
 

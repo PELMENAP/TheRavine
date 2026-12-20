@@ -207,6 +207,6 @@ public class NeuronRecyclingTests
     public void LogHeaderEndsTheRowWithPlasticityColumns()
     {
         string header = SimulationLog.BuildHeader(false, false);
-        StringAssert.EndsWith(",rest_fail_blocked,dormant_share,neurons_recycled", header);
+        StringAssert.Contains(",rest_fail_blocked,dormant_share,neurons_recycled,", header);
     }
 }

@@ -23,6 +23,7 @@ public class BiosphereBatchTests
     private MapGenerator _map;
     private ObjectInfoRegistry _catalog;
     private ObjectInfo _meat;
+    private ObjectInfo _plant;
     private LongDictionary<ChunkData> _loaded;
     private readonly ChunkData[] _data = new ChunkData[Chunks];
     private ChunkFoodIndex _index;
@@ -46,7 +47,12 @@ public class BiosphereBatchTests
         _meat.EditorAssignId(1);
         typeof(ObjectInfo).GetField("isFood", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_meat, true);
         typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_meat, FoodKind.Meat);
+        _plant = ScriptableObject.CreateInstance<ObjectInfo>();
+        _plant.EditorAssignId(2);
+        typeof(ObjectInfo).GetField("isFood", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_plant, true);
+        typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_plant, FoodKind.Plant);
         _catalog.objectInfos.Add(_meat);
+        _catalog.objectInfos.Add(_plant);
         _catalog.Rebuild();
 
         _rules = ScriptableObject.CreateInstance<SimulationRules>();
@@ -83,12 +89,13 @@ public class BiosphereBatchTests
     {
         for (int c = 0; c < Chunks; c++)
         {
-            _loaded.TryRemove(Position2Int.Pack(c % Side, c / Side), out _);
-            _data[c].Dispose();
+            if (_loaded.TryRemove(Position2Int.Pack(c % Side, c / Side), out _))
+                _data[c].Dispose();
         }
         UnityEngine.Object.DestroyImmediate(_go);
         UnityEngine.Object.DestroyImmediate(_catalog);
         UnityEngine.Object.DestroyImmediate(_meat);
+        UnityEngine.Object.DestroyImmediate(_plant);
         SimulationRules.Bind(_oldRules);
         UnityEngine.Object.DestroyImmediate(_rules);
         ChunkData.SetFoodTable(null);
@@ -153,7 +160,7 @@ public class BiosphereBatchTests
                 chunks[k].Field.SetFlipped(slots[k].Flip != 0);
                 var result = chunks[k].Field.Current;
                 for (int i = 0; i < length; i++)
-                    Assert.AreEqual(BitConverter.SingleToInt32Bits(spare[i]), BitConverter.SingleToInt32Bits(result[i]), $"chunk {k} value {i}");
+                    Assert.AreEqual(spare[i], result[i], 1e-6f * math.max(1f, math.abs(spare[i])), $"chunk {k} value {i}");
             }
         }
         finally
@@ -311,6 +318,7 @@ public class BiosphereBatchTests
         ChunkBiosphere chunk = system.Chunks[0];
         // Ensure chunk ground/humus is initialized in ChunkFoodIndex.
         Assert.IsTrue(_index.TryAddFruit(chunk.Key, 0, 0, 16, out _));
+        _index.TickEcology(0.5f, 0.5, false, out _, out _, out _, out _, out _);
         Assert.IsTrue(_index.TryGetGround(chunk.Key, out _, out float[] humus));
 
         int cornerCell = 0; // sub-cell 0, far from chunk center

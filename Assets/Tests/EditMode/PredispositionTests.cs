@@ -90,7 +90,7 @@ public class PredispositionTests
         };
 
         var v = vectorizer.Vectorize(in frame, times, in TerrainSample.Invalid);
-        Assert.AreEqual(InputVectorizer.PredispositionOffset + SimulationRules.PredispositionSize, v.Length);
+        Assert.AreEqual(InputVectorizer.VectorSize, v.Length);
         Assert.AreEqual(0.25f, v[InputVectorizer.PredispositionOffset]);
         Assert.AreEqual(-0.5f, v[InputVectorizer.PredispositionOffset + 1]);
         Assert.AreEqual(0.75f, v[InputVectorizer.PredispositionOffset + 2]);

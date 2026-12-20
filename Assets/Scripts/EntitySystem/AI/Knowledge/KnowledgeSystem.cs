@@ -1,7 +1,7 @@
 using System;
 using Unity.Mathematics;
 
-public sealed class KnowledgeSystem
+public sealed class KnowledgeSystem : IAgentSoaTable
 {
     public const int Features = 6;
     public const int Observations = 32;

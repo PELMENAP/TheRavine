@@ -53,7 +53,7 @@ namespace TheRavine.Generator
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static float RangeFactor(float v, float min, float max)
+        internal static float RangeFactor(float v, float min, float max)
         {
             float falloff = math.max((max - min) * 0.2f, 1e-4f);
             return math.smoothstep(min, min + falloff, v) *

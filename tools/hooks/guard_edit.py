@@ -40,11 +40,11 @@ def verdict(name, tool_input):
     if not isinstance(old, str) or not isinstance(new, str):
         return None
     if "#region" in new and new.count("#region") > old.count("#region"):
-        return "Adds #region: forbidden by CLAUDE.md (Project constraints)."
+        return "Adds #region: forbidden by AGENTS.md (Project constraints)."
     if AI in full:
         for token in TIME_TOKENS:
             if count(new, token) > count(old, token):
-                return "Adds %s in the agent folder: forbidden by CLAUDE.md (Simulation time)." % token
+                return "Adds %s in the agent folder: forbidden by AGENTS.md (Project constraints)." % token
     return None
 
 

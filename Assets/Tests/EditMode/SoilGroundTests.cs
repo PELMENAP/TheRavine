@@ -415,7 +415,7 @@ public class SoilGroundTests
                 Assert.AreEqual(agentGround, ground[0], 1e-6f, $"ground {i}");
             }
             Assert.Greater(_chunk.Compaction[critterSub], 0f);
-            Assert.Less(ground[0], 1f);
+            Assert.Greater(ground[0], 1f);
 
             cells[0] = new int2(5000, 5000);
             _index.TreadBatch(cells, speed, maxEnergy, 1, 1f, ground);

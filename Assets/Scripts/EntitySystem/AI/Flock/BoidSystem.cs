@@ -135,7 +135,7 @@ public struct BoidJob : IJobParallelFor
     }
 }
 
-public sealed class BoidSystem : IDisposable
+public sealed class BoidSystem : IAgentSoaTable, IDisposable
 {
     private NativeArray<BoidAgent>  _agents;
     private NativeArray<BoidOutput> _outputs;
