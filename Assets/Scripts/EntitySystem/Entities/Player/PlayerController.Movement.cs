@@ -188,6 +188,7 @@ namespace TheRavine.EntityControl
             if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Court);
             if (Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame) QueueDeposit();
             if (Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame) QueueBlueprint();
+            if (Keyboard.current != null && Keyboard.current.nKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Build);
             if (Keyboard.current != null && Keyboard.current.tKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Mark, kind: (byte)TaskKind.BringFuel);
             if (Keyboard.current != null && Keyboard.current.yKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Mark, kind: (byte)TaskKind.BringFood);
 

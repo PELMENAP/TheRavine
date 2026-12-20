@@ -1,0 +1,43 @@
+# Buildings
+Root: `Assets/Scripts/EntitySystem/AI/Buildings/`. Assembly: `EntitySystem`; `BlueprintSource.cs` and `WorldEdits` are in `ObjectSystem`.
+Flag: `SimulationRules.buildingsEnabled` (off by default). Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Buildings.cs`.
+Tests: `BuildingGeneTests`, `BuildingPlanTests`, `BuildingSiteTests`, `BuildingShieldTests` in `Assets/Tests/EditMode/`.
+
+## Entry points
+| Type | File | Role |
+|---|---|---|
+| `IBlueprintSource` | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | One source abstraction for `BlueprintInfo` and run-time plans |
+| `BlueprintRules` | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | The one validator: `BlueprintReject`, tally, support |
+| `BuildPlan` | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | Run-time plan of `BlueprintInfo.CellCap` cells; no allocation after construction |
+| `BuildingDevelopment` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingDevelopment.cs` | Genes, terrain probe and `XorShift32` to a plan; pure; once per build |
+| `MapBuildProbe` | `Assets/Scripts/EntitySystem/AI/Buildings/MapBuildProbe.cs` | Height and occupancy under the anchor; unloaded tiles read as unbuildable |
+| `BuildSite` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildSite.cs` | A plan, its anchor and the repair time of every cell |
+| `BuildSiteBoard` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildSiteBoard.cs` | Sites of a colony (`ColonyState.Sites`), at most `buildSitesPerColony` |
+| `BuildingWorks` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingWorks.cs` | `TryStart`, `TrySelect`, `Work` (the one work step), `NoteTaken` |
+| `BuildingUpkeep` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingUpkeep.cs` | Batch sweep from `EntityManager.Update` every `buildingSweepInterval` |
+| `BuildingShield` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingShield.cs` | Walls around the nest: warmth kept in the nest cell, storage kept from raids |
+| `BuildCommand` | `Assets/Scripts/EntitySystem/AI/Entity/Commands/BuildCommand.cs` | Agent verb `EntityAction.Build` |
+| `PlayerBuilding` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBuilding.cs` | The player's request through the same selection and work step |
+
+## Data flow
+1. Ten genes (`GeneticParameters.IdxBuildRadius` to `IdxBuildMaterial`) form one linkage group; the material gene indexes `SimulationRules.BuildingMaterial`.
+2. `BuildingDevelopment.Develop`: footprint from radius and elongation, walls on its ring with openings aimed by `buildingWindAngle`.
+3. Roofs go over wall-supported tiles by roof share; levels are bottom-first; the cell cap and radius cap come from `BlueprintInfo` and the rules.
+4. `BuildingWorks.TrySelect` takes the nearest site of the colony that needs a cell or a repair, or starts one from the body's genes when it holds material.
+5. The first site is anchored at the nest centre; later ones where the body stands, at least `buildingSiteSpacing` from the others.
+6. `BuildingWorks.Work` places the next missing cell through `WorldEdits.TryPlaceBlueprintCell`: one stock unit, `buildingEnergyPerCell` booked in `EnergyFlows.Build`.
+7. With nothing missing it mends the stalest cell: energy only. A cell is stale after `buildingDecaySeconds * buildingRepairFraction`.
+8. `BuildingUpkeep.Sweep` removes cells not repaired for `buildingDecaySeconds` (`WorldEdits.Remove`); a site with no standing cell is released.
+9. Brain: `Build` (goal `Forage`) is reachable through plan `Harvest` when `PlanHint.BuildReady` holds; `InputVectorizer` has the slots `BuildNeed` and `HeldMaterial`.
+10. Material: `ObjectSensor.IsMaterial` makes the items of `buildingMaterialIds` portable; held material is placed, never burnt (`EntityModel.HeldIsFuel` gates `PutCommand`).
+11. Dismantling is the pick-up path (`TryTakeObject`, `PickUpRequestServerRpc`); both call `BuildingWorks.NoteTaken`.
+12. A cell of another colony's site counts in `ColonyStats.CellsTaken` and marks `ColonyChannel.Danger` as a raid does.
+13. Function: `BuildingShield.Decay` (from `EntityManager.DecayWarmth`) and `NestRaid.Bite` read the enclosure of the site over the nest.
+14. `buildingWarmthShield` and `buildingRaidShield` set to 0 switch those two effects off; shelter stays the roof rule (`CreatureCore.Sheltered`).
+15. Persistence: `PopulationSnapshot.Site` in the population checkpoint; placed cells persist with the chunks.
+
+## Invariants
+- The player is a body like the others: same development from `PlayerBody.Genes`, same `BuildingWorks.Work`, same energy flow.
+- The player request is intent only: `PlayerController.BuildRequestServerRpc`, row in `docs/SECURITY.md` section 14.
+- No configuration keeps a building free: a worn cell is mended or lost.
+- Sweep, development and the work step allocate nothing; arrays are taken at construction.

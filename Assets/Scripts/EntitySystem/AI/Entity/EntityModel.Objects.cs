@@ -26,7 +26,7 @@ public partial class EntityModel
 
     private void ScanObject(in float2 self, in SimulationRules.RulesFrame r)
     {
-        _objectValid = !HasHeldObject && Nest != null && _warmth != null && r.ObjectFuelHeatPerUnit > 0f
+        _objectValid = !HasHeldObject && Nest != null && ((_warmth != null && r.ObjectFuelHeatPerUnit > 0f) || r.BuildingsEnabled)
             && ObjectSensor.TryFindNearest(_map, _objectRegistry, in self, r.ObjectSenseRadius,
                 out _objectPos, out _objectDistance, out _objectPrefab);
         if (!_objectValid) _objectDistance = -1f;
@@ -40,20 +40,25 @@ public partial class EntityModel
         _objectValid = false;
         _objectDistance = -1f;
         if (!_map.TryGetObject(cell, out var item) || item.PrefabID != _objectPrefab ||
-            !ObjectSensor.IsFuel(_objectRegistry.Get(item.PrefabID), in item)) return false;
+            !ObjectSensor.IsPortable(_objectRegistry.Get(item.PrefabID), in item)) return false;
         if (WorldEdits.TryPickUp(_map, _objectRegistry, Position2D, reach, cell, 0, !HasHeldObject, false, out int prefab, out int amount) != WorldEditResult.Ok)
             return false;
 
         HeldObject = prefab;
         HeldAmount = amount;
         _heldOrigin = cell;
+        if (SimulationRules.Frame.BuildingsEnabled && SimulationRules.Active.IsBuildingMaterial(prefab))
+            BuildingWorks.NoteTaken(Colony?.Registry, cell, 0, ColonyState.PhenotypeId(Colony), in SimulationRules.Frame);
         Colony?.Stats.RecordInteraction(ColonyStats.Interaction.ObjectsTaken);
         return true;
     }
 
+    // What is held is fuel unless the rules name it building material.
+    public bool HeldIsFuel => HasHeldObject && !HasBuildingMaterial;
+
     public float DepositObject()
     {
-        if (!WorldAuthority.IsAuthority || !HasHeldObject || !IsAtNest || _warmth == null) return 0f;
+        if (!WorldAuthority.IsAuthority || !HasHeldObject || !IsAtNest || _warmth == null || !HeldIsFuel) return 0f;
         float heat = CreatureCore.DepositFuel(_warmth, Ledger, Colony?.Stats, Position2D, HeldAmount, in SimulationRules.Frame);
         if (heat > 0f) ClearHeldObject();
         return heat;
@@ -82,7 +87,8 @@ public partial class EntityModel
             ClearHeldObject();
             return;
         }
-        if (_warmth != null) ReleaseFuelHeat(position);
+        if (!HeldIsFuel) ClearHeldObject();
+        else if (_warmth != null) ReleaseFuelHeat(position);
     }
 
     private bool TryPlaceHeld(float2 self, long cell) =>
@@ -107,8 +113,8 @@ public partial class EntityModel
     {
         if (saved.HeldPrefabId == 0) return;
         var item = new ObjectInstInfo(default, saved.HeldPrefabId, saved.HeldAmount);
-        if (_objectRegistry == null || !ObjectSensor.IsFuel(_objectRegistry.Get(saved.HeldPrefabId), in item))
-            throw new System.IO.InvalidDataException("Invalid held fuel in population checkpoint");
+        if (_objectRegistry == null || !ObjectSensor.IsPortable(_objectRegistry.Get(saved.HeldPrefabId), in item))
+            throw new System.IO.InvalidDataException("Invalid held object in population checkpoint");
         HeldObject = saved.HeldPrefabId;
         HeldAmount = saved.HeldAmount;
         _heldOrigin = saved.HeldOrigin;

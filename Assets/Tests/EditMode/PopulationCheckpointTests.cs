@@ -197,6 +197,7 @@ public class PopulationCheckpointTests
     [TestCase(1)]
     [TestCase(4)]
     [TestCase(5)]
+    [TestCase(6)]
     public void OlderVersionsAreRefusedWhole(int version)
     {
         var s = Example();

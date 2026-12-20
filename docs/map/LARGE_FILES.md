@@ -6,14 +6,14 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1729 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1805 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1625 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1564 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1570 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 844 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 845 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 834 |
-| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 783 |
+| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 785 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 754 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
@@ -21,7 +21,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 725 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 653 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 658 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 602 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 593 |
@@ -39,70 +39,73 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 509 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 504 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 504 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 12–1729 class SimulationLog
-  - 229 SimulationLog
-  - 241 SimulationLog
-  - 273 NoteTick
-  - 285 Sample
-  - 533 SampleScenarioSite
-  - 552 WriteScenarioVisitors
-  - 558 WriteWorldOnly
-  - 603 IsNight
-  - 611 Fill
-  - 680 WriteColonyDiagnostics
-  - 699 WriteWorldDiagnostics
-  - 738 WritePlanKinds
-  - 743 WriteFeedFails
-  - 748 WritePredisposition
-  - 766 WriteSaturation
-  - 791 WriteSpeechMetrics
-  - 805 WriteAttackFails
-  - 812 WriteCommon
-  - 861 WriteComma
-  - 863 WriteNext
-  - 869 WriteInt
-  - 871 WriteFloat
-  - 873 BuildHeader
-  - 972 WriteInteractions
-  - 981 WriteCodex
-  - 1014 WriteBirthFailures
-  - 1019 WriteTraining
-  - 1035 SampleStress
-  - 1059 SampleSkillCorrelation
-  - 1077 WriteSkillCorrelation
-  - 1083 WriteStress
-  - 1132 WriteBaseline
-  - 1184 WriteStressWindow
-  - 1210 SampleHelp
-  - 1228 WriteSocialWindow
-  - 1263 WriteRunSidecar
-  - 1341 JsonText
-  - 1359 CasteName
-  - 1361 SampleStage3
-  - 1392 WriteStage3
-  - 1442 WriteLineage
-  - 1464 WriteBiosphere
-  - 1499 WriteCritters
-  - 1545 WriteStolen
-  - 1551 WriteRecovery
-  - 1564 NotePlanSeconds
-  - 1572 WritePlanTermination
-  - 1587 WriteSense
-  - 1601 WriteReproduction
-  - 1606 WriteStressShare
-  - 1613 WriteShare
-  - 1619 WriteExploration
-  - 1639 WritePlasticity
-  - 1665 WritePerf
-  - 1677 WriteConflictWorld
-  - 1696 AddConflict
-  - 1703 SnakeCase
-  - 1715 Dispose
+- 12–1805 class SimulationLog
+  - 235 SimulationLog
+  - 247 SimulationLog
+  - 279 NoteTick
+  - 291 Sample
+  - 543 SampleScenarioSite
+  - 562 WriteScenarioVisitors
+  - 568 WriteWorldOnly
+  - 613 IsNight
+  - 621 Fill
+  - 690 WriteColonyDiagnostics
+  - 709 WriteWorldDiagnostics
+  - 748 WritePlanKinds
+  - 753 WriteFeedFails
+  - 758 WritePredisposition
+  - 776 WriteSaturation
+  - 801 WriteSpeechMetrics
+  - 815 WriteAttackFails
+  - 822 WriteCommon
+  - 871 WriteComma
+  - 873 WriteNext
+  - 879 WriteInt
+  - 881 WriteFloat
+  - 883 BuildHeader
+  - 983 WriteInteractions
+  - 992 WriteCodex
+  - 1025 WriteBirthFailures
+  - 1030 WriteTraining
+  - 1046 SampleStress
+  - 1070 SampleSkillCorrelation
+  - 1088 WriteSkillCorrelation
+  - 1094 WriteStress
+  - 1143 WriteBaseline
+  - 1195 WriteStressWindow
+  - 1221 SampleHelp
+  - 1239 WriteSocialWindow
+  - 1274 WriteRunSidecar
+  - 1352 JsonText
+  - 1370 CasteName
+  - 1372 SampleStage3
+  - 1403 WriteStage3
+  - 1453 WriteLineage
+  - 1475 WriteBiosphere
+  - 1510 WriteCritters
+  - 1561 NoteBuilding
+  - 1579 WriteBuilding
+  - 1621 WriteStolen
+  - 1627 WriteRecovery
+  - 1640 NotePlanSeconds
+  - 1648 WritePlanTermination
+  - 1663 WriteSense
+  - 1677 WriteReproduction
+  - 1682 WriteStressShare
+  - 1689 WriteShare
+  - 1695 WriteExploration
+  - 1715 WritePlasticity
+  - 1741 WritePerf
+  - 1753 WriteConflictWorld
+  - 1772 AddConflict
+  - 1779 SnakeCase
+  - 1791 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -208,80 +211,80 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 18–1564 class EntityManager
+- 18–1570 class EntityManager
   - 108 RegisterEnergyConsumer
   - 109 UnregisterEnergyConsumer
   - 130 RaiseSpawned
   - 131 RaiseDied
-  - 190 GetRandomEntity
-  - 193 SeedProbeStrain
-  - 196 SpawnEntity
-  - 203 SpawnChild
-  - 205 UpdateDiagnostics
-  - 214 EvolveGenotypes
-  - 220 SeedRandomStrain
-  - 223 Update
-  - 282 TickSnapshots
-  - 290 TickPuppets
-  - 301 StampAgents
-  - 322 TreadAgents
-  - 339 ApplyFireHeat
-  - 367 ApplyWildWind
-  - 387 OnLightningPresented
-  - 390 ApplyLightning
-  - 415 DecayWarmth
-  - 423 SampleEnergy
-  - 445 CollectObservers
-  - 456 ReportThreat
-  - 467 Awake
-  - 553 InitializePopulation
-  - 572 CreateCodex
-  - 593 CaptureCodex
-  - 602 StepCodex
-  - 610 CreateColonies
-  - 634 AddExtraColonies
-  - 658 ScoreColonySite
-  - 670 ApplyScenarioFood
-  - 678 AddColony
-  - 688 SaveBrain
-  - 691 LoadBrain
-  - 694 BrainModelName
-  - 696 ColonyModelName
-  - 699 SaveBestBrainAsync
-  - 709 LoadBrainAsync
-  - 749 ApplyLoadedBrain
-  - 768 Start
-  - 782 StopStartupAsync
-  - 789 InitializeSimulationAsync
-  - 878 DelaySimulation
-  - 889 TickAgents
-  - 940 PromoteUrgent
-  - 990 CloseTickWindow
-  - 1019 SweepSkills
-  - 1034 SolveSkills
-  - 1048 RunTickBatch
-  - 1108 BeginColonyBatches
-  - 1113 RunColonyDecisions
-  - 1118 RunFlocking
-  - 1136 TickColonies
-  - 1192 UpdatePack
-  - 1208 ChooseCaste
-  - 1246 Stimulus
-  - 1253 TickNests
-  - 1307 SetEntityVisible
-  - 1318 SetEntityLabelNear
-  - 1328 SetEntitiesVisible
-  - 1334 RebuildTickSnapshot
-  - 1365 UpdateVisibility
-  - 1394 UpdateVisibilityByCamera
-  - 1435 CreateNestViews
-  - 1446 DropCarriedObjects
-  - 1456 ReleaseServices
-  - 1462 UnregisterServices
-  - 1489 OnSplash
-  - 1498 ResolveRules
-  - 1514 OnDestroy
-  - 1521 DisposeSimulation
+  - 191 GetRandomEntity
+  - 194 SeedProbeStrain
+  - 197 SpawnEntity
+  - 204 SpawnChild
+  - 206 UpdateDiagnostics
+  - 215 EvolveGenotypes
+  - 221 SeedRandomStrain
+  - 224 Update
+  - 288 TickSnapshots
+  - 296 TickPuppets
+  - 307 StampAgents
+  - 328 TreadAgents
+  - 345 ApplyFireHeat
+  - 373 ApplyWildWind
+  - 393 OnLightningPresented
+  - 396 ApplyLightning
+  - 421 DecayWarmth
+  - 429 SampleEnergy
+  - 451 CollectObservers
+  - 462 ReportThreat
+  - 473 Awake
+  - 559 InitializePopulation
+  - 578 CreateCodex
+  - 599 CaptureCodex
+  - 608 StepCodex
+  - 616 CreateColonies
+  - 640 AddExtraColonies
+  - 664 ScoreColonySite
+  - 676 ApplyScenarioFood
+  - 684 AddColony
+  - 694 SaveBrain
+  - 697 LoadBrain
+  - 700 BrainModelName
+  - 702 ColonyModelName
+  - 705 SaveBestBrainAsync
+  - 715 LoadBrainAsync
+  - 755 ApplyLoadedBrain
+  - 774 Start
+  - 788 StopStartupAsync
+  - 795 InitializeSimulationAsync
+  - 884 DelaySimulation
+  - 895 TickAgents
+  - 946 PromoteUrgent
+  - 996 CloseTickWindow
+  - 1025 SweepSkills
+  - 1040 SolveSkills
+  - 1054 RunTickBatch
+  - 1114 BeginColonyBatches
+  - 1119 RunColonyDecisions
+  - 1124 RunFlocking
+  - 1142 TickColonies
+  - 1198 UpdatePack
+  - 1214 ChooseCaste
+  - 1252 Stimulus
+  - 1259 TickNests
+  - 1313 SetEntityVisible
+  - 1324 SetEntityLabelNear
+  - 1334 SetEntitiesVisible
+  - 1340 RebuildTickSnapshot
+  - 1371 UpdateVisibility
+  - 1400 UpdateVisibilityByCamera
+  - 1441 CreateNestViews
+  - 1452 DropCarriedObjects
+  - 1462 ReleaseServices
+  - 1468 UnregisterServices
+  - 1495 OnSplash
+  - 1504 ResolveRules
+  - 1520 OnDestroy
+  - 1527 DisposeSimulation
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -396,7 +399,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs`
 
-- 12–844 class EntityModel
+- 12–845 class EntityModel
   - 32 Activate
   - 33 Deactivate
   - 48 AssignId
@@ -444,9 +447,9 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 677 TakeSeed
   - 686 Configure
   - 765 Init
-  - 803 InterruptCommand
-  - 805 Dispose
-  - 828 DeepClean
+  - 804 InterruptCommand
+  - 806 Dispose
+  - 829 DeepClean
   - 14–14 enum FitnessEvent
 
 ## `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs`
@@ -491,7 +494,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
-- 12–783 class PlayerLineageTests
+- 12–785 class PlayerLineageTests
   - 16 SetUp
   - 23 TearDown
   - 26 SetRule
@@ -523,26 +526,27 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 524 ProfileKeepsTheBodyAndReadsOlderVersions
   - 568 ProfileRefusesMalformedBodies
   - 622 SharedCreatureRulesAllocateNothing
-  - 691 HumanMindTurnsControllerInputIntoADecision
-  - 707 ScriptedMindReplaysItsScriptAndThenIdles
-  - 723 SuspensionDiscardsElapsedMovementTime
-  - 737 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
+  - 693 HumanMindTurnsControllerInputIntoADecision
+  - 709 ScriptedMindReplaysItsScriptAndThenIdles
+  - 725 SuspensionDiscardsElapsedMovementTime
+  - 739 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
   - 32–56 class Fake
     - 51 Fake
-  - 646–678 class Recorder
+  - 646–680 class Recorder
     - 661 SendMove
     - 669 RequestPlace
     - 670 RequestPickUp
     - 671 RequestCourt
     - 672 RequestMark
     - 676 RequestBlueprint
-    - 677 RequestDeposit
-  - 680–689 class FakeController
-    - 684 GetMove
-    - 685 GetAim
-    - 686 MeetEnds
-    - 687 EnableView
-    - 688 DisableView
+    - 678 RequestBuild
+    - 679 RequestDeposit
+  - 682–691 class FakeController
+    - 686 GetMove
+    - 687 GetAim
+    - 688 MeetEnds
+    - 689 EnableView
+    - 690 DisableView
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs`
 
@@ -848,7 +852,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
-- 11–653 class EntityModel
+- 11–658 class EntityModel
   - 24 IsAliveForTick
   - 27 SubmitDecision
   - 34 BeginCycle
@@ -857,12 +861,12 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 70 UpdateDormancy
   - 87 RunCycleHead
   - 172 RunCycleTail
-  - 538 ComputePlanHints
-  - 589 EndCycle
-  - 610 NotifyView
-  - 612 StartDecision
-  - 629 ComputeDangerLevel
-  - 642 ComputeBreedReadiness
+  - 541 ComputePlanHints
+  - 594 EndCycle
+  - 615 NotifyView
+  - 617 StartDecision
+  - 634 ComputeDangerLevel
+  - 647 ComputeBreedReadiness
 
 ## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
 
@@ -1448,6 +1452,59 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 432 ResetAim
   - 445 OnNetworkDespawn
   - 487 OnDisable
+
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs`
+
+- 11–27 struct WorldCommand
+- 29–33 class WorldCommandStats
+- 35–53 interface IWorldCommandTarget
+  - 42 TryGetObject
+  - 49 RemoveObject
+  - 51 TryAddObject
+- 55–213 class WorldCommandBuffer
+  - 69 WorldCommandBuffer
+  - 78 Push
+  - 96 HasPendingRemove
+  - 100 Touch
+  - 102 TouchCell
+  - 109 TouchTerrainCell
+  - 118 StampMatches
+  - 121 CellKey
+  - 123 ReleasePendingRemove
+  - 136 Apply
+  - 163 ApplyOne
+  - 208 Dispose
+  - 59–63 struct PendingCell
+- 215–225 enum WorldEditResult
+- 227–230 interface IBlueprintStock
+- 232–235 struct UnlimitedStock
+  - 234 StockOf
+- 237–244 struct DelegateStock
+  - 241 DelegateStock
+  - 243 StockOf
+- 246–252 struct BlueprintResult
+- 254–503 class WorldEdits
+  - 256 InReach
+  - 262 TryPickUp
+  - 272 TryPickUp
+  - 292 TryPlace
+  - 301 CanPlace
+  - 310 Gate
+  - 317 Validate
+  - 336 Place
+  - 347 BlueprintCellPos
+  - 352 TryPlaceBlueprint
+  - 356 TryPlaceBlueprint
+  - 415 TryPlaceBlueprintCell
+  - 426 Remove
+  - 433 MirrorPickUp
+  - 436 MirrorPickUp
+  - 442 MirrorPlace
+  - 445 MirrorPlace
+  - 453 ApplyRemove
+  - 466 MirrorCommand
+  - 472 ApplyAdd
+  - 487 Spread
 
 ## `Assets/Tests/EditMode/SoundIntakeTests.cs`
 

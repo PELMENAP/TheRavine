@@ -202,6 +202,12 @@ public sealed class SimulationLog : IDisposable
     private readonly double[] _prevStolen     = new double[ColonyRegistry.MaxColonies];
     private readonly double[] _stolenDelta    = new double[ColonyRegistry.MaxColonies];
     private double _worldStolen;
+    private readonly bool _buildingColumns = SimulationRules.Active.BuildingsEnabled;
+    private const int BuildFields = 5;
+    private readonly double[] _prevBuild  = new double[ColonyRegistry.MaxColonies * BuildFields];
+    private readonly double[] _buildDelta = new double[ColonyRegistry.MaxColonies * BuildFields];
+    private readonly double[] _worldBuild = new double[BuildFields];
+    private readonly double[] _buildSampler = new double[BuildFields];
     private readonly double[] _foodEatenDelta = new double[ColonyRegistry.MaxColonies];
     private double _worldFoodEaten;
     private readonly int[] _recycledDelta = new int[ColonyRegistry.MaxColonies];
@@ -325,6 +331,7 @@ public sealed class SimulationLog : IDisposable
         _worldStressHigh = 0d;
         _worldFoodEaten = 0d;
         _worldStolen = 0d;
+        Array.Clear(_worldBuild, 0, _worldBuild.Length);
         _worldRecycled = 0;
         Array.Clear(_worldPlanSeconds, 0, _worldPlanSeconds.Length);
         Array.Clear(_worldSocial, 0, _worldSocial.Length);
@@ -388,6 +395,7 @@ public sealed class SimulationLog : IDisposable
             _stolenDelta[c] = s.StorageStolen - _prevStolen[c];
             _prevStolen[c] = s.StorageStolen;
             _worldStolen += _stolenDelta[c];
+            if (_buildingColumns) NoteBuilding(c, s);
             _recycledDelta[c] = colony.Brain != null ? colony.Brain.TakeNeuronsRecycled() : 0;
             _worldRecycled += _recycledDelta[c];
             _worldStressSeconds += _stressSecondsDelta[c];
@@ -460,6 +468,7 @@ public sealed class SimulationLog : IDisposable
             WriteStressShare(_world, 0);
             WriteCritters(critters);
             WriteStolen(_worldStolen);
+            WriteBuilding(null, -1, ledger, evolution, colonies, n);
             WritePerf(true);
             _writer.WriteLine();
             ledger?.ResetWindow();
@@ -504,6 +513,7 @@ public sealed class SimulationLog : IDisposable
                 WriteStressShare(_delta, c * Stride);
                 _writer.Write(CritterPlaceholder);
                 WriteStolen(_stolenDelta[c]);
+                WriteBuilding(colony, c, ledger, evolution, colonies, n);
                 WritePerf(false);
                 _writer.WriteLine();
             }
@@ -964,6 +974,7 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",critters,critter_born,critter_died_hunger,critter_died_age,critter_killed_by_critter,critter_killed_by_creature");
         sb.Append(",critter_mean_energy,critter_diet_plant,critter_diet_cell,critter_diet_meat,critter_species_alive");
         sb.Append(",critter_died_toxic,critter_infected,critter_viral_transmissions,storage_stolen");
+        if (SimulationRules.Active.BuildingsEnabled) sb.Append(BuildingHeader);
         if (perf)
             for (int i = 0; i < PerfRecorders.Columns.Length; i++) sb.Append(',').Append(PerfRecorders.Columns[i]);
         return sb.ToString();
@@ -1542,6 +1553,71 @@ public sealed class SimulationLog : IDisposable
     }
 
     // Storage a non-member body took from the nest in the window; the world row sums the colonies.
+    private const string BuildingHeader =
+        ",cells_placed,cells_decayed,cells_taken_by_others,sites_living,sheltered_night_share,flow_build" +
+        ",build_radius,build_elongation,build_wall_density,build_roof_share,build_height,build_openings,build_opening_angle" +
+        ",build_storage_share,build_symmetry,build_material";
+
+    private void NoteBuilding(int c, ColonyStats s)
+    {
+        _buildSampler[0] = s.CellsPlaced;
+        _buildSampler[1] = s.CellsDecayed;
+        _buildSampler[2] = s.CellsTaken;
+        _buildSampler[3] = s.NightSeconds;
+        _buildSampler[4] = s.NightShelteredSeconds;
+        for (int k = 0; k < BuildFields; k++)
+        {
+            int slot = c * BuildFields + k;
+            double delta = _buildSampler[k] - _prevBuild[slot];
+            _prevBuild[slot] = _buildSampler[k];
+            _buildDelta[slot] = delta;
+            _worldBuild[k] += delta;
+        }
+    }
+
+    // Cells placed, worn away and taken in the window, sites standing now, the share of night member-seconds under a roof, energy spent, gene means.
+    private void WriteBuilding(ColonyState colony, int c, EnergyLedger ledger, EvolutionService evolution, ColonyRegistry colonies, int n)
+    {
+        if (!_buildingColumns) return;
+        bool world = colony == null;
+        for (int k = 0; k < 3; k++)
+        {
+            WriteComma();
+            WriteFloat((float)(world ? _worldBuild[k] : _buildDelta[c * BuildFields + k]));
+        }
+
+        int living = 0;
+        if (world) { for (int i = 0; i < n; i++) living += colonies[i].Sites?.Living ?? 0; }
+        else living = colony.Sites?.Living ?? 0;
+        WriteComma();
+        WriteFloat(living);
+
+        double night = world ? _worldBuild[3] : _buildDelta[c * BuildFields + 3];
+        double sheltered = world ? _worldBuild[4] : _buildDelta[c * BuildFields + 4];
+        WriteComma();
+        if (night > 0d) WriteFloat((float)(sheltered / night));
+
+        WriteComma();
+        if (world) WriteFloat(ledger != null ? ledger.Window.Build : 0f);
+
+        for (int g = GeneticParameters.IdxBuildRadius; g <= GeneticParameters.IdxBuildMaterial; g++)
+        {
+            WriteComma();
+            if (evolution == null) continue;
+            if (!world) { if (!colony.IsWild) WriteFloat(evolution.MeanGene(colony, g)); continue; }
+            double sum = 0d;
+            int members = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int m = colonies[i].MemberCount;
+                if (m <= 0 || colonies[i].IsWild) continue;
+                sum += evolution.MeanGene(colonies[i], g) * m;
+                members += m;
+            }
+            if (members > 0) WriteFloat((float)(sum / members));
+        }
+    }
+
     private void WriteStolen(double value)
     {
         WriteComma();

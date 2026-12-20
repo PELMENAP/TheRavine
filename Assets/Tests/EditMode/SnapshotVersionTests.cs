@@ -81,7 +81,7 @@ public class SnapshotVersionTests
     public void OtherVersionIsRefusedWithError()
     {
         byte[] data = _brain.ToSnapshot().Serialize();
-        BitConverter.GetBytes(SharedBrainSnapshot.Version - 3).CopyTo(data, 4);
+        BitConverter.GetBytes(SharedBrainSnapshot.Version - 4).CopyTo(data, 4);
 
         LogAssert.Expect(LogType.Error, new Regex("версия .* загрузка отменена"));
         Assert.IsNull(SharedBrainSnapshot.Deserialize(data));

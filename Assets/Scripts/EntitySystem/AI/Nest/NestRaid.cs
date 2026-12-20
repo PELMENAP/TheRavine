@@ -10,7 +10,7 @@ public static class NestRaid
         var nest = owner.Nest;
         if (nest == null || !nest.Contains(at)) return 0f;
 
-        float take = math.min(nest.Storage, r.NestRaidPortion);
+        float take = math.min(nest.Storage, r.NestRaidPortion) * (1f - BuildingShield.RaidKept(owner, in r));
         if (!(take > 0f)) return 0f;
 
         nest.Storage -= take;

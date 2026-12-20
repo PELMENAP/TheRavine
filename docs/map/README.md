@@ -16,6 +16,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/virology.md` | Genome tape, ribosome, strains, infection |
 | `docs/map/biosphere.md` | Chemistry of four elements, cellular organisms with a regulatory genome |
 | `docs/map/lineage-knowledge.md` | Two-parent lineage, compatibility loci, per-agent knowledge expressions |
+| `docs/map/buildings.md` | Building genes, run-time plans, build sites, upkeep, walls as shelter, player build RPC |
 | `docs/map/world.md` | Chunks, terrain, objects, collision, random ticks, NAL |
 | `docs/map/world-camera.md` | Camera rings and rendering |
 | `docs/map/soil.md` | Soil compaction from foot traffic, sub-chunk humus grid, chunk format 8, grass shader feed |

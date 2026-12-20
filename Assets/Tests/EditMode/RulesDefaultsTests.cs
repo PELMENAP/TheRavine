@@ -103,9 +103,9 @@ public class RulesDefaultsTests
         Assert.AreEqual(ActionCatalog.Count, r.ActionMinSeconds.Length);
         Assert.AreEqual(ActionCatalog.Count, r.ActionMaxSeconds.Length);
         CollectionAssert.AreEqual(
-            new[] { 0.30f, 0.50f, 0.50f, 0.20f, 0.50f, 0.10f, 1.00f, 0.30f, 0.20f, 0.20f, 0.20f }, r.ActionMinSeconds);
+            new[] { 0.30f, 0.50f, 0.50f, 0.20f, 0.50f, 0.10f, 1.00f, 0.30f, 0.20f, 0.20f, 0.20f, 0.30f }, r.ActionMinSeconds);
         CollectionAssert.AreEqual(
-            new[] { 2.00f, 8.00f, 4.00f, 4.00f, 2.00f, 2.50f, 6.00f, 2.00f, 1.00f, 1.00f, 1.00f }, r.ActionMaxSeconds);
+            new[] { 2.00f, 8.00f, 4.00f, 4.00f, 2.00f, 2.50f, 6.00f, 2.00f, 1.00f, 1.00f, 1.00f, 3.00f }, r.ActionMaxSeconds);
         for (int a = 0; a < ActionCatalog.Count; a++) Assert.LessOrEqual(r.ActionMinSeconds[a], r.ActionMaxSeconds[a]);
 
         Assert.AreEqual(3, r.ObjectSenseRadius);

@@ -349,15 +349,16 @@ namespace TheRavine.Generator
                 Position2Int.GetX(anchorWorldPos) + offset.x * MapGenerator.BuildScale,
                 Position2Int.GetY(anchorWorldPos) + offset.y * MapGenerator.BuildScale);
 
-        public static BlueprintResult TryPlaceBlueprint(MapGenerator generator, ObjectInfoRegistry registry, BlueprintInfo blueprint,
+        public static BlueprintResult TryPlaceBlueprint(MapGenerator generator, ObjectInfoRegistry registry, IBlueprintSource blueprint,
             float2 self, float reach, long anchorWorldPos, Func<int, int> stockOf) =>
             TryPlaceBlueprint(generator, registry, blueprint, self, reach, anchorWorldPos, new DelegateStock(stockOf));
 
-        public static BlueprintResult TryPlaceBlueprint<TStock>(MapGenerator generator, ObjectInfoRegistry registry, BlueprintInfo blueprint,
+        public static BlueprintResult TryPlaceBlueprint<TStock>(MapGenerator generator, ObjectInfoRegistry registry, IBlueprintSource blueprint,
             float2 self, float reach, long anchorWorldPos, TStock stockSource) where TStock : struct, IBlueprintStock
         {
             var report = new BlueprintResult { Failed = -1, Result = WorldEditResult.Refused, Placement = PlacementResult.Ok };
-            if (blueprint == null || !blueprint.TryValidate(registry, out _)) return report;
+            if (blueprint == null || (blueprint is UnityEngine.Object destroyed && destroyed == null)
+                || BlueprintRules.Check(blueprint, registry) != BlueprintReject.None) return report;
 
             int count = blueprint.CellCount;
             Span<int> ids = stackalloc int[BlueprintInfo.CellCap];
@@ -408,6 +409,25 @@ namespace TheRavine.Generator
             if (report.Placed > 0) generator.ExtraUpdate();
             if (report.Failed < 0) report.Result = WorldEditResult.Ok;
             return report;
+        }
+
+        // One cell of a plan through the same checks and placement as the whole plan; the stock is what the placer holds of the cell's object.
+        public static WorldEditResult TryPlaceBlueprintCell(MapGenerator generator, ObjectInfoRegistry registry, IBlueprintSource blueprint, int index,
+            float2 self, float reach, long anchorWorldPos, int stock, bool flush, out PlacementResult placement)
+        {
+            placement = PlacementResult.Ok;
+            if (blueprint == null || (uint)index >= (uint)blueprint.CellCount) return WorldEditResult.Refused;
+            ref readonly BlueprintCell cell = ref blueprint.CellAt(index);
+            return TryPlace(generator, registry, self, reach, BlueprintCellPos(anchorWorldPos, cell.Offset),
+                cell.Level, cell.ObjectId, 1, stock, flush, out placement);
+        }
+
+        // Takes an object out of the world without a receiver: wear and decay, not a pick-up.
+        public static bool Remove(MapGenerator generator, long pos, int level, int prefabId, bool flush)
+        {
+            bool removed = ApplyRemove(generator, pos, prefabId, level);
+            if (removed && flush) generator.ExtraUpdate();
+            return removed;
         }
 
         public static void MirrorPickUp(MapGenerator generator, long pos, int prefabId) =>

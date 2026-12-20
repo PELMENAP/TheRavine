@@ -683,3 +683,19 @@ World columns after `critter_species_alive` (the colony rows leave them empty, e
 Recipes: toxicity drift: a rules variant with `toxicity` above 0 on one substance and `cellGrazeFraction` above 0, critters with `dietCell` above 0; read `critter_died_toxic`, `cell_count` and the species counts.
 Raids: `nestRaidPortion` 0 turns them off; compare `storage_stolen` with 0 and with the default. Flight marks: `flightDangerMark` 0 turns off the mark of panicking agents and fleeing critters.
 
+
+## Columns added in revision 25 (genetic buildings)
+
+Present only when `buildingsEnabled` is on, after `storage_stolen` and before the perf columns, in this order. Window deltas unless stated.
+`cells_placed` (`ColonyStats.CellsPlaced`: cells put in place by bodies of the colony; mending a worn cell is not counted), `cells_decayed` (cells the upkeep sweep took down, `CellsDecayed`),
+`cells_taken_by_others` (cells of the colony's sites lifted by a body of another colony or by the player, `CellsTaken`), `sites_living` (sites with a standing cell now; a snapshot),
+`sheltered_night_share` (member-seconds under a roof at night over member-seconds at night, from `NightSeconds` and `NightShelteredSeconds`; empty when no night second passed),
+`flow_build` (world row only: `EnergyLedger.Window.Build`, the energy paid per placed or mended cell; part of `flow_outflow`),
+then the means over the living members of the ten genes `build_radius`, `build_elongation`, `build_wall_density`, `build_roof_share`, `build_height`, `build_openings`, `build_opening_angle`,
+`build_storage_share`, `build_symmetry`, `build_material` (the world row weights colonies by members; empty for the wild colony).
+The action `Build` adds its own action columns like every verb.
+
+Recipe: run `Tools/Ravine/Rules/Create Building Variants` in the editor (it writes `Assets/Scripts/EntitySystem/AI/SimulationRules.Buildings.asset` with `buildingsEnabled`, `sheltersEnabled` and `simulationLogEnabled` on),
+then `bash tools/headless_run.sh --out <dir> --seconds 1800 --replicates 3 --rules Assets/Scripts/EntitySystem/AI/SimulationRules.Buildings.asset`.
+Read `cells_placed`, `cells_decayed`, `sites_living`, `sheltered_night_share` and the gene means over time; `ledger_residual` must stay within its noise with `flow_build` in the outflow.
+Cells need building material: bodies lift the items of `buildingMaterialIds` from the ground (`ObjectSensor.IsMaterial`), so the world must hold some (player-placed items or dismantled cells).

@@ -57,6 +57,16 @@ public struct GeneticParameters
     public float PlastNeed;
     public float Predisposition0, Predisposition1, Predisposition2;
     public float RecombinationRate;
+    public float BuildRadius;
+    public float BuildElongation;
+    public float BuildWallDensity;
+    public float BuildRoofShare;
+    public float BuildHeight;
+    public float BuildOpenings;
+    public float BuildOpeningAngle;
+    public float BuildStorageShare;
+    public float BuildSymmetry;
+    public float BuildMaterial;
 
     public const int IdxMoveSpeedMul = 0;
     public const int IdxBaseLearningRate = 1;
@@ -104,6 +114,16 @@ public struct GeneticParameters
     public const int IdxPredisposition0 = IdxPlastNeed + 1;
     public const int PredispositionCount = 3;
     public const int IdxRecombinationRate = IdxPredisposition0 + PredispositionCount;
+    public const int IdxBuildRadius = IdxRecombinationRate + 1;
+    public const int IdxBuildElongation = IdxBuildRadius + 1;
+    public const int IdxBuildWallDensity = IdxBuildElongation + 1;
+    public const int IdxBuildRoofShare = IdxBuildWallDensity + 1;
+    public const int IdxBuildHeight = IdxBuildRoofShare + 1;
+    public const int IdxBuildOpenings = IdxBuildHeight + 1;
+    public const int IdxBuildOpeningAngle = IdxBuildOpenings + 1;
+    public const int IdxBuildStorageShare = IdxBuildOpeningAngle + 1;
+    public const int IdxBuildSymmetry = IdxBuildStorageShare + 1;
+    public const int IdxBuildMaterial = IdxBuildSymmetry + 1;
 
     public const float DefaultSkillOrigin = 0.5f;
     public const float DefaultPlasticity = 1f;
@@ -157,6 +177,16 @@ public struct GeneticParameters
         (-1f, 1f, 0.1f),
         (-1f, 1f, 0.1f),
         (0.02f, 0.5f, 0.05f),
+        (1f, 3.5f, 0.25f),
+        (0f, 1f, 0.1f),
+        (0.3f, 1f, 0.08f),
+        (0f, 1f, 0.1f),
+        (1f, 3f, 0.25f),
+        (1f, 4f, 0.3f),
+        (0f, 1f, 0.1f),
+        (0f, 1f, 0.1f),
+        (0f, 1f, 0.1f),
+        (0f, 1f, 0.12f),
     };
 
     public static bool IsPhenotypic(int index)
@@ -213,6 +243,11 @@ public struct GeneticParameters
         {
             IdxCasteAffinityMul, IdxCasteLearnMul, IdxSkillOriginX, IdxSkillOriginY, IdxPlastHebb, IdxPlastStruct,
             IdxPlastExplore, IdxPlastNeed,
+        },
+        new[]
+        {
+            IdxBuildRadius, IdxBuildElongation, IdxBuildWallDensity, IdxBuildRoofShare, IdxBuildHeight, IdxBuildOpenings,
+            IdxBuildOpeningAngle, IdxBuildStorageShare, IdxBuildSymmetry, IdxBuildMaterial,
         },
         new[] { IdxPredisposition0, IdxPredisposition0 + 1, IdxPredisposition0 + 2 },
     };

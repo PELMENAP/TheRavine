@@ -31,6 +31,7 @@ public struct EnergyFlows
     public float WarmthDecay;
     public float Codex;
     public float Social;
+    public float Build;
 
     public float SoilReturn;
     public float WarmthEmit;
@@ -59,7 +60,7 @@ public struct EnergyFlows
 
     public readonly float Outflow
         => Basal + Movement + DigestionLoss + Speech + Threaten + Dash + Strike + Reproduce + RestHeal
-         + CorpseSpoil + DeathLoss + YieldLoss + OverflowLoss + StoreLoss + Wilt + SoilRelease + WarmthDraw + WarmthDecay + Codex + Social
+         + CorpseSpoil + DeathLoss + YieldLoss + OverflowLoss + StoreLoss + Wilt + SoilRelease + WarmthDraw + WarmthDecay + Codex + Social + Build
          + CellBasal + CellDivision + CellFruitCost + CellDeath
          + CritterEat + CritterDrain + CritterBirth + CritterDeath + GutHold;
 
@@ -96,6 +97,7 @@ public struct EnergyFlows
         WarmthDecay   += o.WarmthDecay;
         Codex         += o.Codex;
         Social        += o.Social;
+        Build         += o.Build;
 
         SoilReturn       += o.SoilReturn;
         WarmthEmit       += o.WarmthEmit;

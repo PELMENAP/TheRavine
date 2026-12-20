@@ -11,6 +11,7 @@ namespace TheRavine.EntityControl
         Deposit,
         Mark,
         Blueprint,
+        Build,
     }
 
     public struct CreatureDecision

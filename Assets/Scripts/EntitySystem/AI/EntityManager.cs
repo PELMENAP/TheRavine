@@ -175,6 +175,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private double _nextFitnessStatsTime;
     private double _nextEnergySampleTime;
     private double _nextSoilFeedTime;
+    private double _nextBuildingSweepTime;
     private SoilShaderFeed _soilFeed;
     private GrassTrampleField _trample;
     private TickWindowBudget _tickBudget;
@@ -246,6 +247,11 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                 DecayWarmth(now);
                 if (EnergySamplingRequired) SampleEnergy();
                 _nextEnergySampleTime = now + SimulationRules.Active.EcologyTickInterval;
+            }
+            if (now >= _nextBuildingSweepTime)
+            {
+                _nextBuildingSweepTime = now + SimulationRules.Frame.BuildingSweepInterval;
+                BuildingUpkeep.Sweep(_colonies, _map, now, in SimulationRules.Frame);
             }
             if (now >= _nextSoilFeedTime)
             {
@@ -417,7 +423,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         float dt = (float)(now - _lastWarmthDecayTime);
         _lastWarmthDecayTime = now;
         float keep = dt > 0f ? math.exp(-SimulationRules.Active.WarmthDecayPerSecond * dt) : 1f;
-        _ledger.Flows.WarmthDecay += _warmth.Decay(keep);
+        _ledger.Flows.WarmthDecay += BuildingShield.Decay(_warmth, _colonies, keep, in SimulationRules.Frame);
     }
 
     private void SampleEnergy()
