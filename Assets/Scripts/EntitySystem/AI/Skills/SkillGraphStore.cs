@@ -3,7 +3,7 @@ using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
 
-public sealed class SkillGraphStore : IDisposable
+public sealed class SkillGraphStore : IAgentSoaTable, IDisposable
 {
     private readonly int _capacity;
     private readonly int _skillCount;

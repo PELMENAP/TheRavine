@@ -186,14 +186,14 @@ public partial class EntityModel
         _descriptors?.NoteMove(ManagerIndex, self);
 
         PerceptionMarker.Begin();
-        _nearest         = Perception.ResolveSlot(survey.NearestSlot);
+        _nearest         = Perception.ResolveSlot(survey.Nearest);
         _nearestDistance = _nearest != null ? survey.NearestDistance : -1f;
         _crowd           = survey.Crowd;
         _kinCrowd        = survey.Kin;
         _kinNear         = survey.KinNear;
         _near            = survey.Near;
         _alarmNear       = survey.AlarmNear;
-        _nearestForeign  = Perception.ResolveSlot(survey.ForeignSlot);
+        _nearestForeign  = Perception.ResolveSlot(survey.Foreign);
         _nearestForeignDistance = _nearestForeign != null ? survey.ForeignDistance : -1f;
         float outnumbered = math.saturate((_crowd - _kinCrowd - _kinCrowd) / math.max(rules.OutnumberedNorm, 1e-3f));
         if (outnumbered > 0f) AddStress(rules.OutnumberedStress * outnumbered * dt * _casteMods.Fear);
@@ -230,6 +230,7 @@ public partial class EntityModel
         var nest = Nest;
         IsAtNest = ComputeAtHome(nest, in self, in rules);
         bool sheltered = CreatureCore.Sheltered(_map, self, in rules);
+        NoteNight(dt, night, sheltered);
         if (nest != null && _foodValid && !_foodIsCritter) ColonyMarks.Food(nest, foodPos, dt, in rules);
         if (nest != null && !IsWild) ColonyMarks.Presence(nest, self, dt, Caste == Caste.Scout, in rules);
         if (nest != null && !IsWild && (InstinctLatches & InstinctBits.Panic) != 0) ColonyMarks.Flight(nest, self, dt, in rules);
@@ -300,6 +301,8 @@ public partial class EntityModel
             DangerDir         = DirectionVector(DirectionKind.Danger),
             ObjectDist        = _objectValid ? _objectDistance : -1f,
             HeldObject        = HasHeldObject ? 1f : 0f,
+            BuildNeed         = BuildNeedSignal(in rules, nowD),
+            HeldMaterial      = HasBuildingMaterial ? 1f : 0f,
             Stomach           = Digestion.Fill,
             WellFed           = Digestion.WellFed,
             FoodToxicity      = foodTraits.Toxicity,
@@ -542,7 +545,9 @@ public partial class EntityModel
         if (_foodValid) h |= PlanHint.FoodVisible;
         if (_foodValid && _foodDistance <= r.EatRange) h |= PlanHint.FoodInRange;
         if (Carrying > 0f) h |= PlanHint.Carrying;
-        if (HasHeldObject) h |= PlanHint.HoldingObject;
+        if (HeldIsFuel) h |= PlanHint.HoldingObject;
+        if (HasBuildingMaterial) h |= PlanHint.HoldingMaterial;
+        if (CanBuild) h |= PlanHint.BuildReady;
         if (_objectValid && !HasHeldObject)
         {
             h |= PlanHint.ObjectVisible;

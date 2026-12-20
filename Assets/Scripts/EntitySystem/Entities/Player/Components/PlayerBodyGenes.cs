@@ -6,7 +6,13 @@ namespace TheRavine.EntityControl
 {
     public static class PlayerBodyGenes
     {
-        public static GeneticParameters NewBody() => GeneticParameters.Default.GetMutatedGeneticParameters();
+        // A body made from nothing is born as a colony founder is: the building genes of one drawn template, the rest random.
+        public static GeneticParameters NewBody()
+        {
+            var genes = GeneticParameters.Default;
+            SimulationRules.Active.DrawFounderBuilding()?.WriteFounder(ref genes);
+            return genes.GetMutatedGeneticParameters();
+        }
 
         public static float[] Capture(in GeneticParameters genes)
             => GeneticParameters.AsReadOnlySpan(in genes).ToArray();

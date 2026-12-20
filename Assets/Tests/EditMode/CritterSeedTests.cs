@@ -69,8 +69,7 @@ public class CritterSeedTests
     [TearDown]
     public void TearDown()
     {
-        _loaded.TryRemove(Key, out _);
-        _chunk.Dispose();
+        if (_loaded.TryRemove(Key, out _)) _chunk.Dispose();
         UnityEngine.Object.DestroyImmediate(_go);
         UnityEngine.Object.DestroyImmediate(_catalog);
         UnityEngine.Object.DestroyImmediate(_meat);
@@ -310,6 +309,7 @@ public class CritterSeedTests
         Assert.AreEqual(5, system.Store.GutBlock[0]);
         Assert.AreEqual(CritterTestEnvironment.Nutrition * share, ledger.Window.GutHold, 1e-4f);
 
+        ledger.Flows.FoodSpawn -= env.Food;
         env.Food = 0f;
         system.Step(SimulationRules.Frame.CellSeedGutSeconds + 1f, in _p);
         Sample();

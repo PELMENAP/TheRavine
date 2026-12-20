@@ -264,7 +264,7 @@ namespace TheRavine.Generator
                 sampleKey = long.MinValue;
             }
 
-            if (chunkPool.Count >= Settings.chunkPoolCapacity)
+            if (Settings == null || chunkPool.Count >= Settings.chunkPoolCapacity)
             {
                 cd.Dispose();
                 return;

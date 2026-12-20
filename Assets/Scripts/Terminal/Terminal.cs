@@ -18,7 +18,6 @@ namespace TheRavine.Base
         [SerializeField] private InputActionReference enterRef;
         [SerializeField] private GameObject terminalObject;
         [SerializeField] private Button confirmButton;
-        [SerializeField] private GameObject graphyManager;
         [SerializeField] private ScriptEditorPresenter scriptEditor;
         [SerializeField] private RiveInputUI inputUI;
         private RiveRuntime interpreter;
@@ -89,7 +88,6 @@ namespace TheRavine.Base
                 CommandManager.Register(
                     new TeleportCommand(),
                     new SetValueCommand(),
-                    new DebugCommand(),
                     new GiveCommand(),
                     new SpawnCommand(),
                     new ShowServiceLocatorCommand()
@@ -97,8 +95,7 @@ namespace TheRavine.Base
             }
 #endif
 
-            graphyManager.SetActive(false);
-            _context = new CommandContext(outputWindow, CommandManager, graphyManager, scriptEditor, interpreter);
+            _context = new CommandContext(outputWindow, CommandManager, scriptEditor, interpreter);
 
             if (scriptEditor != null)
             {

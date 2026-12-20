@@ -28,7 +28,7 @@ public static class ObjectSensor
         {
             long cell = Position2Int.Pack(cx + dx, cy + dy);
             long worldPos = Position2Int.Pack((cx + dx) * MapGenerator.TerrainScale, (cy + dy) * MapGenerator.TerrainScale);
-            if (!world.TryGetObject(worldPos, out ObjectInstInfo inst) || !IsFuel(registry.Get(inst.PrefabID), in inst)) continue;
+            if (!world.TryGetObject(worldPos, out ObjectInstInfo inst) || !IsPortable(registry.Get(inst.PrefabID), in inst)) continue;
 
             float2 center = ChunkFoodIndex.CellCenter(cell);
             float d2 = math.distancesq(center, self);
@@ -50,6 +50,13 @@ public static class ObjectSensor
         && info.InventoryItemInfo.isPlaceable && info.PlacementKind == PlacementKind.Surface2D
         && (info.AdditionalOccupiedCells == null || info.AdditionalOccupiedCells.Length == 0)
         && info.OnPickUpPattern == null;
+
+    // A plain item the rules name as building material, lying level 0 where a body can lift it.
+    public static bool IsMaterial(ObjectInfo info, in ObjectInstInfo item)
+        => info != null && SimulationRules.Frame.BuildingsEnabled && SimulationRules.Active.IsBuildingMaterial(item.PrefabID)
+        && info.InventoryItemInfo != null && info.InventoryItemInfo.isPlaceable && item.Amount > 0 && item.Levels == 1;
+
+    public static bool IsPortable(ObjectInfo info, in ObjectInstInfo item) => IsFuel(info, in item) || IsMaterial(info, in item);
 
     public static bool IsFuel(ObjectInfo info, in ObjectInstInfo item)
         => IsFuel(info) && item.Amount > 0 && item.Levels == 1 && item.SecondaryCount <= Footprint.Count(info);

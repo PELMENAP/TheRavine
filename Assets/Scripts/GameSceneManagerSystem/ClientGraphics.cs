@@ -237,6 +237,45 @@ public sealed class ClientGraphics : IClientGraphics
         probes = null;
     }
 
+    // Diagnostic render-scale override: only the runtime pipeline instance is changed, never the shared asset.
+    private bool scaleOverridden;
+    private bool ownsRuntime;
+    private float savedScale = 1f;
+
+    public float Current => runtime != null ? runtime.renderScale
+        : UniversalRenderPipeline.asset != null ? UniversalRenderPipeline.asset.renderScale : 1f;
+
+    public bool TryOverride(float scale)
+    {
+        if (!applied || !(scale > 0f && scale <= 1f) || Application.isBatchMode || !GraphicsDeviceAvailability.HasDevice) return false;
+        if (runtime == null)
+        {
+            var current = QualitySettings.renderPipeline;
+            var source = (current != null ? current : GraphicsSettings.defaultRenderPipeline) as UniversalRenderPipelineAsset;
+            if (source == null) return false;
+            original = current;
+            runtime = Object.Instantiate(source);
+            runtime.hideFlags = HideFlags.DontSave;
+            QualitySettings.renderPipeline = runtime;
+            ownsRuntime = true;
+        }
+        if (!scaleOverridden) savedScale = runtime.renderScale;
+        runtime.renderScale = scale;
+        scaleOverridden = true;
+        return true;
+    }
+
+    public void Clear()
+    {
+        if (!scaleOverridden) return;
+        bool owned = ownsRuntime;
+        scaleOverridden = false;
+        ownsRuntime = false;
+        if (runtime == null) return;
+        if (owned) ReleasePipeline();
+        else runtime.renderScale = savedScale;
+    }
+
     private void ConfigurePipeline()
     {
         ReleasePipeline();
@@ -432,6 +471,8 @@ public sealed class ClientGraphics : IClientGraphics
 
     private void ReleasePipeline()
     {
+        scaleOverridden = false;
+        ownsRuntime = false;
         if (runtime == null) return;
         if (QualitySettings.renderPipeline == runtime) QualitySettings.renderPipeline = original;
         Object.Destroy(runtime);

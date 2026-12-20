@@ -186,8 +186,8 @@ public class EcologySliceTests
             Assert.IsTrue(w.Index.FillLandMask(joined, mask, heights));
             Assert.AreEqual(-1.0, w.Index.EcologyTimeOf(joined));
 
-            double joinedAt = 0.0;
-            for (int f = 61; f <= 61 + 40 && joinedAt == 0.0; f++)
+            double joinedAt = -1.0;
+            for (int f = 61; f <= 61 + 40 && joinedAt <= 0.0; f++)
             {
                 w.Index.TickEcologySlice(Frame, f * (double)Frame, false, out _, out _, out _, out _);
                 joinedAt = w.Index.EcologyTimeOf(joined);

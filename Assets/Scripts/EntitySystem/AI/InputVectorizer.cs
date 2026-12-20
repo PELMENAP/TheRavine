@@ -34,6 +34,8 @@ public struct VectorizerFrame
     public float  FoodInfected;
     public float  Carrying;
     public float  HeldObject;
+    public float  BuildNeed;
+    public float  HeldMaterial;
     public float  NestStorage;
     public float  LocalDanger;
     public float  Alarm;
@@ -71,7 +73,7 @@ public class InputVectorizer : IDisposable
     public const int DirectionOffset = TraceOffset + ActionCount;
     public const int DirectionSlots  = 16;
     public const int StateOffset     = DirectionOffset + DirectionSlots;
-    public const int StateSlots      = 14;
+    public const int StateSlots      = 16;
     public const int TailOffset      = StateOffset + StateSlots;
     public const int SpeechSlots     = SimulationRules.SpeechVocab + 5;
     public const int TailSlots       = 45 + SpeechSlots;
@@ -160,7 +162,9 @@ public class InputVectorizer : IDisposable
         v[s + 10] = f.AtNest;
         v[s + 11] = f.NeighborViralLoad;
         v[s + 12] = rules.MaskStressInput ? 0f : f.Stress;
-        v[s + 13] = f.HeldObject;
+        v[s + 13] = f.BuildNeed;
+        v[s + 14] = f.HeldMaterial;
+        v[s + 15] = f.HeldObject;
 
         int idx = TailOffset;
         v[idx++] = math.saturate(f.InDanger);

@@ -1,16 +1,21 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using TheRavine.Extensions;
 using UnityEngine;
 
 namespace TheRavine.Base
 {
     public sealed class PopulationSnapshot
     {
-        public const int Version = 6;
+        public const int Version = 7;
         public const int MaxHelpEntries = 32;
-        public const int MinVersion = 6;
-        public const int GeneCount = 54;
+        public const int MinVersion = 7;
+        public const int GeneCount = 64;
+        public const int MaxSitesPerColony = 8;
+        public const int MaxSiteCells = 64;
+        public const int MaxSiteOffset = 8;
+        public const int MaxSiteLevels = 8;
         public const int MaxAgents = 65536;
         public const int MaxColonies = 256;
 
@@ -22,6 +27,24 @@ namespace TheRavine.Base
             public byte Crossover;
             public float X, Z, Storage, Hunger, LearningRate, GradientNorm, Entropy;
             public double ElectionRemaining;
+            public Site[] Sites;
+        }
+
+        public struct SiteCell
+        {
+            public sbyte X, Y;
+            public byte Level;
+            public ushort ObjectId;
+            public float RepairAge;
+        }
+
+        public struct Site
+        {
+            public long Anchor;
+            public byte Next, HalfX, HalfY, Height, Ring, Walls;
+            public ushort Footprint;
+            public float StorageShare;
+            public SiteCell[] Cells;
         }
 
         public struct HelpRecord
@@ -67,6 +90,17 @@ namespace TheRavine.Base
 
         private static bool AgeOrNever(float value) => (value >= 0 || value == -1) && Finite(value);
 
+        private static void ValidateSite(in Site site)
+        {
+            Require(site.Cells != null && site.Cells.Length > 0 && site.Cells.Length <= MaxSiteCells && site.Next <= site.Cells.Length, "invalid build site");
+            Require(WorldCoordinate(Position2Int.GetX(site.Anchor)) && WorldCoordinate(Position2Int.GetY(site.Anchor)), "invalid build site anchor");
+            Require(site.HalfX <= MaxSiteOffset && site.HalfY <= MaxSiteOffset && site.Height >= 1 && site.Height <= MaxSiteLevels &&
+                site.Walls <= site.Ring && Finite(site.StorageShare) && site.StorageShare >= 0 && site.StorageShare <= 1, "invalid build site shape");
+            foreach (var cell in site.Cells)
+                Require(cell.X >= -MaxSiteOffset && cell.X <= MaxSiteOffset && cell.Y >= -MaxSiteOffset && cell.Y <= MaxSiteOffset &&
+                    cell.Level < MaxSiteLevels && cell.ObjectId > 0 && cell.ObjectId < 0xF000 && AgeOrNever(cell.RepairAge), "invalid build site cell");
+        }
+
         public void Validate(int seed, long created)
         {
             Require(Seed == seed && WorldCreated == created, "world binding mismatch");
@@ -83,6 +117,9 @@ namespace TheRavine.Base
                 hasWild |= c.Wild;
                 Require(WorldCoordinate(c.X) && WorldCoordinate(c.Z) && PositiveOrZero(c.Storage) && c.Hunger >= 0 && c.Hunger <= 1 && Duration(c.ElectionRemaining), "invalid nest");
                 Require(PositiveOrZero(c.LearningRate) && PositiveOrZero(c.GradientNorm) && PositiveOrZero(c.Entropy), "invalid colony genome");
+                Require(c.Sites == null || c.Sites.Length <= MaxSitesPerColony, "too many build sites");
+                if (c.Sites != null)
+                    foreach (var site in c.Sites) ValidateSite(in site);
             }
             foreach (var a in Agents)
             {

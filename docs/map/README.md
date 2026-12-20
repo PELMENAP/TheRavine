@@ -12,12 +12,16 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/ai-colony.md` | Population checkpoints, colonies, reseed, fission, nest and caste state |
 | `docs/map/ai-skills-stress.md` | Skill graph, stress, social relief, help log |
 | `docs/map/ai-experiments.md` | Experiment arms, ablations, control scenario, logs, headless runs |
+| `docs/map/agent-storage.md` | Per-agent rows: storage registry, `NativeColumn`, swap-back removal, `ManagerIndex` invariant |
+| `docs/map/benchmarks.md` | Frame bottleneck classifier, performance window, render scale comparison, benchmark suite and comparison tools |
 | `docs/map/codex.md` | Laws over rule axes: price-bounded admissibility, support, aggregation, colony legislator |
 | `docs/map/virology.md` | Genome tape, ribosome, strains, infection |
 | `docs/map/biosphere.md` | Chemistry of four elements, cellular organisms with a regulatory genome |
 | `docs/map/lineage-knowledge.md` | Two-parent lineage, compatibility loci, per-agent knowledge expressions |
+| `docs/map/buildings.md` | Building genes, run-time plans, build sites, upkeep, walls as shelter, player build RPC |
 | `docs/map/world.md` | Chunks, terrain, objects, collision, random ticks, NAL |
 | `docs/map/world-camera.md` | Camera rings and rendering |
+| `docs/map/structures.md` | Structures generated with the chunk: presets, greedy collapse, stamping |
 | `docs/map/soil.md` | Soil compaction from foot traffic, sub-chunk humus grid, chunk format 8, grass shader feed |
 | `docs/map/ravine.md` | Ravine profile: elevation by world z, wall, plateau generator, relative water |
 | `docs/map/landforms.md` | Landform layer: local terrain, river and erosion rules from blended presets |
@@ -38,6 +42,8 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 - `python3 tools/rulesframe.py gen` rewrites `SimulationRules.Frame.g.cs` (`RulesFrame`) from the `[FrameField]` fields;
   `check` fails on a stale file, a field without a member or a member without a source.
 - CI runs both checks on every push: `.github/workflows/docs.yml`.
+- `python3 tools/verify.py` bundles the checks that need no Unity (`docs`, `meta`, `soa`, `scope`, `hot`, `release`); the skills in `.claude/skills/` call it.
+- `docs/AI_EVAL.md` describes the optional evaluation of contributor instructions (`tools/eval/run_eval.py`).
 
 ## Rules for these files
 

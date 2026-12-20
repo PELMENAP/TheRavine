@@ -8,7 +8,11 @@ namespace TheRavine.Base
     {
         private const uint Magic = 0x31504F50;
         private const int HeaderBytes = 44;
-        private const int ColonyBytes = 47;
+        private const int ColonyBytes = 48;
+        private const int SiteBytes = sizeof(long) + 6 + sizeof(ushort) + sizeof(float) + 1;
+        private const int SiteCellBytes = 2 + 1 + sizeof(ushort) + sizeof(float);
+        private const int SiteBytesMax = SiteBytes + MaxSiteCells * SiteCellBytes;
+        private const int ColonyBytesMax = ColonyBytes + MaxSitesPerColony * SiteBytesMax;
         private const int AgentBytesV1 = 62 + sizeof(float) * GeneCount;
         private const int StressBytes = 2 * sizeof(float) + sizeof(byte);
         private const int AgentBytesV2 = AgentBytesV1 + StressBytes;
@@ -65,7 +69,7 @@ namespace TheRavine.Base
 
         private static PopulationSnapshot ReadRecords(Stream stream, int seed, long created)
         {
-            Require(stream.Length >= HeaderBytes && stream.Length <= HeaderBytes + ColonyBytes * MaxColonies + AgentBytes * MaxAgents, "invalid file size");
+            Require(stream.Length >= HeaderBytes && stream.Length <= HeaderBytes + ColonyBytesMax * MaxColonies + AgentBytes * MaxAgents, "invalid file size");
             using var r = new BinaryReader(stream, System.Text.Encoding.UTF8, true);
             Require(r.ReadUInt32() == Magic, "unknown format or version");
             int version = r.ReadInt32();
@@ -80,18 +84,21 @@ namespace TheRavine.Base
             Require((uint)nc <= MaxColonies && (uint)na <= MaxAgents, "invalid record counts or length");
             long fixedLength = HeaderBytes + (long)nc * ColonyBytes + (long)na * agentBytes;
             Require(version >= 3
-                ? stream.Length >= fixedLength && stream.Length <= fixedLength + (long)na * MaxHelpEntries * HelpEntryBytes
+                ? stream.Length >= fixedLength && stream.Length <= fixedLength + (long)na * MaxHelpEntries * HelpEntryBytes + (long)nc * MaxSitesPerColony * SiteBytesMax
                 : stream.Length == fixedLength, "invalid record counts or length");
             Require(s.Seed == seed && s.WorldCreated == created, "world binding mismatch");
             s.Colonies = new Colony[nc];
             s.Agents = new Agent[na];
             for (int i = 0; i < nc; i++)
+            {
                 s.Colonies[i] = new Colony
                 {
                     Id = r.ReadInt32(), Leader = r.ReadInt32(), Wild = ReadFlag(r), Arm = r.ReadByte(), Crossover = r.ReadByte(),
                     X = r.ReadSingle(), Z = r.ReadSingle(), Storage = r.ReadSingle(), Hunger = r.ReadSingle(),
                     LearningRate = r.ReadSingle(), GradientNorm = r.ReadSingle(), Entropy = r.ReadSingle(), ElectionRemaining = r.ReadDouble()
                 };
+                s.Colonies[i].Sites = ReadSites(r, stream);
+            }
             for (int i = 0; i < na; i++)
             {
                 ref var a = ref s.Agents[i];
@@ -146,6 +153,68 @@ namespace TheRavine.Base
             return s;
         }
 
+        private static Site[] ReadSites(BinaryReader r, Stream stream)
+        {
+            int count = r.ReadByte();
+            Require(count <= MaxSitesPerColony && stream.Length - stream.Position >= (long)count * SiteBytes, "invalid build site count");
+            if (count == 0) return null;
+            var sites = new Site[count];
+            for (int i = 0; i < count; i++)
+            {
+                ref var site = ref sites[i];
+                site.Anchor = r.ReadInt64();
+                site.Next = r.ReadByte();
+                site.HalfX = r.ReadByte();
+                site.HalfY = r.ReadByte();
+                site.Height = r.ReadByte();
+                site.Ring = r.ReadByte();
+                site.Walls = r.ReadByte();
+                site.Footprint = r.ReadUInt16();
+                site.StorageShare = r.ReadSingle();
+                int cells = r.ReadByte();
+                Require(cells <= MaxSiteCells && stream.Length - stream.Position >= (long)cells * SiteCellBytes, "invalid build site cell count");
+                site.Cells = new SiteCell[cells];
+                for (int c = 0; c < cells; c++)
+                    site.Cells[c] = new SiteCell
+                    {
+                        X = r.ReadSByte(), Y = r.ReadSByte(), Level = r.ReadByte(), ObjectId = r.ReadUInt16(), RepairAge = r.ReadSingle()
+                    };
+            }
+            return sites;
+        }
+
+        private static void WriteSites(BinaryWriter w, Site[] sites)
+        {
+            int count = sites != null ? sites.Length : 0;
+            Require(count <= MaxSitesPerColony, "too many build sites");
+            w.Write((byte)count);
+            for (int i = 0; i < count; i++)
+            {
+                var site = sites[i];
+                int cells = site.Cells != null ? site.Cells.Length : 0;
+                Require(cells <= MaxSiteCells, "too many build site cells");
+                w.Write(site.Anchor);
+                w.Write(site.Next);
+                w.Write(site.HalfX);
+                w.Write(site.HalfY);
+                w.Write(site.Height);
+                w.Write(site.Ring);
+                w.Write(site.Walls);
+                w.Write(site.Footprint);
+                w.Write(site.StorageShare);
+                w.Write((byte)cells);
+                for (int c = 0; c < cells; c++)
+                {
+                    var cell = site.Cells[c];
+                    w.Write(cell.X);
+                    w.Write(cell.Y);
+                    w.Write(cell.Level);
+                    w.Write(cell.ObjectId);
+                    w.Write(cell.RepairAge);
+                }
+            }
+        }
+
         private static bool ReadFlag(BinaryReader r)
         {
             byte flag = r.ReadByte();
@@ -180,6 +249,7 @@ namespace TheRavine.Base
                 w.Write(c.GradientNorm);
                 w.Write(c.Entropy);
                 w.Write(c.ElectionRemaining);
+                WriteSites(w, c.Sites);
             }
             foreach (var a in s.Agents)
             {

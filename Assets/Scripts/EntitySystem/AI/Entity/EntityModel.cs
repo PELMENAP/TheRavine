@@ -774,6 +774,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         _commands[(int)EntityAction.Take]      = new TakeCommand(this);
         _commands[(int)EntityAction.Put]       = new PutCommand(this);
         _commands[(int)EntityAction.MoveNest]  = new MoveNestCommand(this);
+        _commands[(int)EntityAction.Build]     = new BuildCommand(this);
     }
 
     private static readonly Unity.Profiling.ProfilerMarker PerceptionMarker = new("EntityModel.Perception");

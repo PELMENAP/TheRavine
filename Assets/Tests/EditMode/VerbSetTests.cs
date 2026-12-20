@@ -38,7 +38,7 @@ public class VerbSetTests
             new[] { (int)EntityAction.Idle, (int)EntityAction.MoveTo, (int)EntityAction.Attack, (int)EntityAction.Signal },
             SharedHierarchicalBrain.ActionSubsets[(int)SharedHierarchicalBrain.Goal.Hunt]);
         CollectionAssert.AreEqual(
-            new[] { (int)EntityAction.MoveTo, (int)EntityAction.Eat, (int)EntityAction.Signal, (int)EntityAction.Take, (int)EntityAction.Put },
+            new[] { (int)EntityAction.MoveTo, (int)EntityAction.Eat, (int)EntityAction.Signal, (int)EntityAction.Take, (int)EntityAction.Put, (int)EntityAction.Build },
             SharedHierarchicalBrain.ActionSubsets[(int)SharedHierarchicalBrain.Goal.Forage]);
         CollectionAssert.AreEqual(
             new[] { (int)EntityAction.Idle, (int)EntityAction.MoveTo, (int)EntityAction.Reproduce, (int)EntityAction.Signal, (int)EntityAction.Give },
@@ -50,7 +50,7 @@ public class VerbSetTests
     public void EnumOrderIsFixed()
     {
         CollectionAssert.AreEqual(
-            new[] { "Idle", "MoveTo", "Attack", "Eat", "Reproduce", "Signal", "Rest", "Give", "Take", "Put", "MoveNest" },
+            new[] { "Idle", "MoveTo", "Attack", "Eat", "Reproduce", "Signal", "Rest", "Give", "Take", "Put", "MoveNest", "Build" },
             System.Enum.GetNames(typeof(EntityAction)));
         CollectionAssert.AreEqual(
             new[] { "Food", "NestFood", "OwnPoi", "ColonyPoi", "Frontier", "Migration", "Flock", "Levy",

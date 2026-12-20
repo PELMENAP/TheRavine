@@ -73,6 +73,8 @@ public enum PlanHint : ulong
     ObjectInRange = 1UL << 32,
     HoldingObject = 1UL << 33,
     KinStressed  = 1UL << 34,
+    BuildReady   = 1UL << 35,
+    HoldingMaterial = 1UL << 36,
 }
 
 public struct PlanProgress
@@ -231,10 +233,12 @@ public static class PlanCatalog
 
             case PlanKind.Harvest:
                 if (!Has(h, PlanHint.HasNest)) return 0;
-                if (HarvestReturning(h)) return Has(h, PlanHint.AtNest) ? Bit(EntityAction.Put) : Bit(EntityAction.MoveTo);
+                int build = Has(h, PlanHint.BuildReady) ? Bit(EntityAction.Build) : 0;
+                if (HarvestReturning(h)) return (Has(h, PlanHint.AtNest) ? Bit(EntityAction.Put) : Bit(EntityAction.MoveTo)) | build;
+                if (Has(h, PlanHint.HoldingMaterial)) return build;
                 if (Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.ObjectInRange))
-                    return Bit(EntityAction.Take);
-                return Has(h, PlanHint.FoodVisible) || Has(h, PlanHint.ObjectVisible) ? Bit(EntityAction.MoveTo) : 0;
+                    return Bit(EntityAction.Take) | build;
+                return (Has(h, PlanHint.FoodVisible) || Has(h, PlanHint.ObjectVisible) ? Bit(EntityAction.MoveTo) : 0) | build;
 
             case PlanKind.Patrol:
                 return Bit(EntityAction.MoveTo);
@@ -286,6 +290,12 @@ public static class PlanCatalog
                 return p.Ate ? Complete : Fail;
 
             case PlanKind.Harvest:
+                if (lastAction == (int)EntityAction.Build)
+                {
+                    p.Achieved = ok;
+                    return ok ? Complete : Fail;
+                }
+                if (Has(h, PlanHint.HoldingMaterial)) return Has(h, PlanHint.BuildReady) ? Step(ref p, EntityAction.Build) : Fail;
                 if (lastAction == (int)EntityAction.Put)
                 {
                     p.Achieved = ok;

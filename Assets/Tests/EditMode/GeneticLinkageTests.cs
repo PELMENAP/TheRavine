@@ -41,7 +41,7 @@ public class GeneticLinkageTests
         foreach (var group in GeneticParameters.LinkageGroups)
             foreach (int gene in group) seen[gene]++;
         for (int i = 0; i < seen.Length; i++) Assert.AreEqual(1, seen[i], $"gene {i}");
-        Assert.AreEqual(7, GeneticParameters.LinkageGroups.Length);
+        Assert.AreEqual(8, GeneticParameters.LinkageGroups.Length);
         Assert.AreEqual(GeneticParameters.IdxRecombinationRate, GeneticParameters.LinkageGroups[0][8]);
     }
 

@@ -216,6 +216,8 @@ namespace TheRavine.EntityControl
                 ok = result == WorldEditResult.Ok;
                 if (ok && UsesLedger) ledger.Credit(objects.GetInfo(prefabId)?.InventoryItemInfo, amount);
                 if (ok) skillGraph?.Award(EntityAction.Take, SimulationClock.Time);
+                if (ok && SimulationRules.Frame.BuildingsEnabled && ServiceLocator.Services.TryGet(out ColonyRegistry colonies))
+                    BuildingWorks.NoteTaken(colonies, position, level, ColonyState.PhenotypeId((playerEntity as PlayerEntity)?.Body?.Colony), in SimulationRules.Frame);
                 if (!ok) Refuse(position, EditRefusal.PickUp, result);
             }
             PickUpResultClientRpc(position, level, prefabId, amount, ok, OwnerTarget());

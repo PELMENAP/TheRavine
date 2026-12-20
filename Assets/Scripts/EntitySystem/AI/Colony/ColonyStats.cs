@@ -58,6 +58,12 @@ public sealed class ColonyStats
     public float StorageEaten;
     public float StorageStolen;
     public float StorageStored;
+    public int   CellsPlaced;
+    public int   CellsDecayed;
+    public int   CellsTaken;
+    public int   SitesStarted;
+    public double NightSeconds;
+    public double NightShelteredSeconds;
     public float MeanFill;
     public float RestAtNestShare;
     public float StorageShare;
@@ -188,6 +194,16 @@ public sealed class ColonyStats
     }
     public void RecordStorageEaten(float amount)  => StorageEaten  += amount;
     public void RecordStorageStolen(float amount) => StorageStolen += amount;
+    public void RecordCellPlaced() => CellsPlaced++;
+    public void RecordCellDecayed() => CellsDecayed++;
+    public void RecordCellTaken() => CellsTaken++;
+    public void RecordSiteStarted() => SitesStarted++;
+
+    public void RecordNight(float dt, bool sheltered)
+    {
+        NightSeconds += dt;
+        if (sheltered) NightShelteredSeconds += dt;
+    }
     public void RecordFoodEaten(float amount)     => FoodEatenEnergy += amount;
     public void RecordStorageStored(float amount) => StorageStored += amount;
 

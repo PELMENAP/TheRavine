@@ -9,7 +9,7 @@ Behaviour: `EvolutionDynamicsTests`, `PredispositionTests`, `CuriositySurplusTes
 Biosphere: `ChemistryTests`, `CellTests`.
 
 Sub-maps: `docs/map/ai-colony.md` (checkpoints, colonies), `docs/map/ai-skills-stress.md`, `docs/map/ai-experiments.md` (arms, logs, headless runs), `docs/map/codex.md`.
-Lineage and knowledge: `docs/map/lineage-knowledge.md`.
+Lineage and knowledge: `docs/map/lineage-knowledge.md`. Buildings (flag `buildingsEnabled`): `docs/map/buildings.md`.
 Biosphere (flag `biosphereEnabled`): `docs/map/biosphere.md`. It adds seven `Cell*` flows and `StockCells` to `EnergyLedger`. Critters (flag `crittersEnabled`): `docs/map/critters.md`.
 Tick order and hot methods: `docs/map/HOT_PATHS.md`. Existing structures to reuse: `docs/OPTIMIZATION.md` section 5.
 Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/map/LARGE_FILES.md`.
@@ -31,7 +31,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 | `ActionCatalog` | `Assets/Scripts/EntitySystem/AI/ActionCatalog.cs` | Verb table, flags, goal and caste masks; enum in `EntityAction.cs` |
 | `InputVectorizer` | `Assets/Scripts/EntitySystem/AI/InputVectorizer.cs` | Observation → input vector (`VectorSize`) |
 | `TickWindowBudget` | `Assets/Scripts/EntitySystem/AI/TickWindowBudget.cs` | How many agents tick this frame |
-| `UrgentTickQueue` | `Assets/Scripts/EntitySystem/AI/UrgentTickQueue.cs` | Damaged creatures due for an early tick; `EntityManager.PromoteUrgent` moves them to the front of the batch |
+| `UrgentTickQueue` | `Assets/Scripts/EntitySystem/AI/UrgentTickQueue.cs` | Damaged creatures due for an early tick; `TickPromotion.Promote` moves them to the front of the batch, same window only |
 
 ## Agent (`Assets/Scripts/EntitySystem/AI/Entity/`)
 
@@ -108,8 +108,9 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 | `SpeechBus` | `Assets/Scripts/EntitySystem/AI/Speech/SpeechBus.cs` | Delivery of utterances to listeners |
 
 The `Feeding` latch of `InstinctSystem` keeps the `Eat` reflex until the stomach reaches `SatedFill`.
-An urgent creature moves to the front of the batch only inside the same window.
-All are indexed by `EntityModel.ManagerIndex` and expose `RemoveSwapBack`. The registry is `docs/OPTIMIZATION.md` section 6.
+`InstinctSystem` and `UtilityPriorSystem` run only the rows of an `ActiveRowList` (`ActiveRowList.cs`): an interval as a range, else indirect.
+`SurveySystem` rows are `BatchIdx` slots (`BatchMap`); `AgentIdx`, `BatchIdx`, `GridSlot` do not convert. Tests: `SparseSchedulingTests`, `BatchSurveyTests`.
+All but `SurveySystem` are indexed by `EntityModel.ManagerIndex` and registered in `AgentRows.BuildRegistry`: `docs/map/agent-storage.md`.
 
 ## Speech (`Assets/Scripts/EntitySystem/AI/Speech/`)
 
@@ -144,6 +145,6 @@ All are indexed by `EntityModel.ManagerIndex` and expose `RemoveSwapBack`. The r
 - Simulation time is `SimulationClock`; Unity time is read only where `SimulationClock.Advance` is called.
 - A change of `InputVectorizer.VectorSize`, `PlanCatalog.Count`, `ActionCatalog.Count` or layer sizes increments `SharedBrainSnapshot.Version`.
 - Access to a colony is explicit (`EntityManager.Colonies`, `ColonyRegistry.TryGetById`, `EntityModel.Colony`); nests are not in the `ServiceLocator`.
-- Removal of an agent is swap-back in one place: `ColonyPopulation.RemoveEntitySwapBack`.
+- Removal of an agent is swap-back in one place: `AgentRows.Remove`, called by `ColonyPopulation.RemoveEntitySwapBack`.
 - New numeric constants go into `SimulationRules`; a field the tick reads gets `[FrameField]`, then `python3 tools/rulesframe.py gen`.
 - Agent code never reads `ViewOrientation`.

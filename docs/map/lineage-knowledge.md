@@ -9,7 +9,7 @@ Tests: `Assets/Tests/EditMode/LineageTests.cs`, `Assets/Tests/EditMode/PlayerLin
 | `LineageStore` | `Assets/Scripts/EntitySystem/AI/Lineage/LineageStore.cs` | Two-parent records by entity id; `Relatedness`; held by `ColonyPopulation.Lineage` |
 | `MateLoci` | `Assets/Scripts/EntitySystem/AI/Lineage/MateLoci.cs` | 32 inherited compatibility loci: `Cross`, `Mutate`, `Pair`, `Conflicts`, `Viability`, `Divergence` |
 | `GeneticDistance` | `Assets/Scripts/EntitySystem/AI/Lineage/GeneticDistance.cs` | Normalised distance of two `GeneticParameters` over fixed gene ranges |
-| `GeneticParameters` | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | `Crossover` (uniform), `LinkedCrossover` over 7 `LinkageGroups` (gene `RecombinationRate`); mode: `CrossoverModes` |
+| `GeneticParameters` | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | `Crossover` (uniform), `LinkedCrossover` over 8 `LinkageGroups` (gene `RecombinationRate`); mode: `CrossoverModes` |
 | `KnowledgeSystem` | `Assets/Scripts/EntitySystem/AI/Knowledge/KnowledgeSystem.cs` | Per-agent SoA: observation ring, best and taught expression, `Observe`, `Search`, `Teach`, `Predict` |
 | `KnowledgeMath` | `Assets/Scripts/EntitySystem/AI/Knowledge/KnowledgeMath.cs` | Postfix expressions of at most 16 nodes: `IsValid`, `Evaluate`, `Mutate`, `ModelCost`, `DataCost` |
 
@@ -20,7 +20,7 @@ Tests: `Assets/Tests/EditMode/LineageTests.cs`, `Assets/Tests/EditMode/PlayerLin
 4. An inviable embryo costs the parent the reproduction energy (`EnergyFlows.Reproduce`) and counts as `BirthFailure.Inviable`.
 5. Conflicts are Dobzhansky–Muller pairs: a pair hurts only when both derived alleles meet, so diverged lines clash only in hybrids.
 6. `EvolutionService.LociDivergence` compares sampled allele frequencies of two colonies (diagnostic only).
-7. Population checkpoint version 4 stores `Mate` and `MateLoci` per agent.
+7. Population checkpoint version 4 stores `Mate` and `MateLoci` per agent. The ten building genes are one linkage group: `docs/map/buildings.md`.
 8. `IBreeder` is the creature contract of birth (`EntityModel`, `PlayerBody`); `BirthRule.CheckParent` and `Resolve` hold the reserve, consent, incompatibility, loci and transfer checks.
 9. `EvolutionService.SelectMate` pools nearby agents and `PlayerPresence` bodies; `TournamentPick` runs its tournament among the candidates with `CreatureCore.AcceptsMate`.
    `AcceptsMate`: courting and energy above `mateConsentMinEnergy`; `BirthRule.ParentReserveHolds` is the reserve arithmetic of `CheckParent`; `CreatureReasons` reads both.

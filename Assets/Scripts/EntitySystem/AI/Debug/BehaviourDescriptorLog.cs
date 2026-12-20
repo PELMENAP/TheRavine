@@ -3,12 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
-using Unity.Collections;
 using Unity.Mathematics;
 
 using TheRavine.Base;
 
-public sealed class BehaviourDescriptorLog : IDisposable
+public sealed class BehaviourDescriptorLog : IAgentSoaTable, IDisposable
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -17,15 +16,15 @@ public sealed class BehaviourDescriptorLog : IDisposable
 
     private readonly int _capacity;
 
-    private NativeArray<int>   _actions;
-    private NativeArray<int>   _goals;
-    private NativeArray<float> _distance;
-    private NativeArray<float> _lastX;
-    private NativeArray<float> _lastZ;
-    private NativeArray<byte>  _hasLast;
-    private NativeArray<int>   _speech;
-    private NativeArray<int>   _attacks;
-    private NativeArray<int>   _food;
+    private readonly NativeColumn<int>   _actions;
+    private readonly NativeColumn<int>   _goals;
+    private readonly NativeColumn<float> _distance;
+    private readonly NativeColumn<float> _lastX;
+    private readonly NativeColumn<float> _lastZ;
+    private readonly NativeColumn<byte>  _hasLast;
+    private readonly NativeColumn<int>   _speech;
+    private readonly NativeColumn<int>   _attacks;
+    private readonly NativeColumn<int>   _food;
 
     private StreamWriter _writer;
     private double _windowStart;
@@ -34,15 +33,15 @@ public sealed class BehaviourDescriptorLog : IDisposable
     public BehaviourDescriptorLog(int capacity)
     {
         _capacity = math.max(capacity, 1);
-        _actions  = new NativeArray<int>(_capacity * Actions, Allocator.Persistent);
-        _goals    = new NativeArray<int>(_capacity * Goals, Allocator.Persistent);
-        _distance = new NativeArray<float>(_capacity, Allocator.Persistent);
-        _lastX    = new NativeArray<float>(_capacity, Allocator.Persistent);
-        _lastZ    = new NativeArray<float>(_capacity, Allocator.Persistent);
-        _hasLast  = new NativeArray<byte>(_capacity, Allocator.Persistent);
-        _speech   = new NativeArray<int>(_capacity, Allocator.Persistent);
-        _attacks  = new NativeArray<int>(_capacity, Allocator.Persistent);
-        _food     = new NativeArray<int>(_capacity, Allocator.Persistent);
+        _actions  = new NativeColumn<int>(_capacity, Actions);
+        _goals    = new NativeColumn<int>(_capacity, Goals);
+        _distance = new NativeColumn<float>(_capacity);
+        _lastX    = new NativeColumn<float>(_capacity);
+        _lastZ    = new NativeColumn<float>(_capacity);
+        _hasLast  = new NativeColumn<byte>(_capacity);
+        _speech   = new NativeColumn<int>(_capacity);
+        _attacks  = new NativeColumn<int>(_capacity);
+        _food     = new NativeColumn<int>(_capacity);
     }
 
     public void Reset(int index)
@@ -87,20 +86,15 @@ public sealed class BehaviourDescriptorLog : IDisposable
     public void RemoveSwapBack(int index, int last)
     {
         if ((uint)index >= (uint)_capacity || (uint)last >= (uint)_capacity) return;
-        if (index != last)
-        {
-            for (int a = 0; a < Actions; a++) _actions[index * Actions + a] = _actions[last * Actions + a];
-            for (int g = 0; g < Goals; g++) _goals[index * Goals + g] = _goals[last * Goals + g];
-            _distance[index] = _distance[last];
-            _lastX[index]    = _lastX[last];
-            _lastZ[index]    = _lastZ[last];
-            _hasLast[index]  = _hasLast[last];
-            _speech[index]   = _speech[last];
-            _attacks[index]  = _attacks[last];
-            _food[index]     = _food[last];
-        }
-        ClearRow(last);
-        _hasLast[last] = 0;
+        _actions.RemoveSwapBack(index, last);
+        _goals.RemoveSwapBack(index, last);
+        _distance.RemoveSwapBack(index, last);
+        _lastX.RemoveSwapBack(index, last);
+        _lastZ.RemoveSwapBack(index, last);
+        _hasLast.RemoveSwapBack(index, last);
+        _speech.RemoveSwapBack(index, last);
+        _attacks.RemoveSwapBack(index, last);
+        _food.RemoveSwapBack(index, last);
     }
 
     public int ActionCount(int index, int action) => _actions[index * Actions + action];
@@ -112,8 +106,8 @@ public sealed class BehaviourDescriptorLog : IDisposable
 
     private void ClearRow(int index)
     {
-        for (int a = 0; a < Actions; a++) _actions[index * Actions + a] = 0;
-        for (int g = 0; g < Goals; g++) _goals[index * Goals + g] = 0;
+        _actions.ResetRow(index);
+        _goals.ResetRow(index);
         _distance[index] = 0f;
         _speech[index]   = 0;
         _attacks[index]  = 0;
@@ -240,15 +234,15 @@ public sealed class BehaviourDescriptorLog : IDisposable
 
     public void Dispose()
     {
-        if (_actions.IsCreated)  _actions.Dispose();
-        if (_goals.IsCreated)    _goals.Dispose();
-        if (_distance.IsCreated) _distance.Dispose();
-        if (_lastX.IsCreated)    _lastX.Dispose();
-        if (_lastZ.IsCreated)    _lastZ.Dispose();
-        if (_hasLast.IsCreated)  _hasLast.Dispose();
-        if (_speech.IsCreated)   _speech.Dispose();
-        if (_attacks.IsCreated)  _attacks.Dispose();
-        if (_food.IsCreated)     _food.Dispose();
+        _actions.Dispose();
+        _goals.Dispose();
+        _distance.Dispose();
+        _lastX.Dispose();
+        _lastZ.Dispose();
+        _hasLast.Dispose();
+        _speech.Dispose();
+        _attacks.Dispose();
+        _food.Dispose();
         _writer?.Dispose();
         _writer = null;
         _disposed = true;

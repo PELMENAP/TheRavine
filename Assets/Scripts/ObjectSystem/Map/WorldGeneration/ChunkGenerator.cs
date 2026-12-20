@@ -75,6 +75,10 @@ namespace TheRavine.Generator
         private readonly Vector2Int[][] spawnFootprints;
         private readonly bool spawnEnabled;
         private readonly int worldSeed;
+        private readonly StructureTable structures;
+        private StructureCollapse structureCollapse;
+        private NativeArray<StructurePlacement> structureOutput;
+        private NativeReference<int> structureCount;
                 
         public UnityAction<Vector2Int, int, int, Vector2Int> onSpawnPoint;
 
@@ -174,6 +178,14 @@ namespace TheRavine.Generator
             spawnGridBuffer = new NativeArray<byte>(totalCells, Allocator.Persistent);
             spawnConfigs    = SpawnConfigBaker.BakeSpawnConfigs(settings.spawnProfiles, Allocator.Persistent, out ringConfigEnd, out ObjectInfo[] spawnInfos);
             spawnFootprints = BakeSpawnFootprints(spawnInfos);
+
+            if (spawnEnabled && settings.structurePresets != null && settings.structurePresets.Length > 0)
+            {
+                structures = StructureTable.Bake(settings.structurePresets, Allocator.Persistent);
+                structureCollapse = StructureCollapse.Create(Allocator.Persistent);
+                structureOutput = new NativeArray<StructurePlacement>(math.max(1, settings.maxStructurePlacements), Allocator.Persistent);
+                structureCount = new NativeReference<int>(0, Allocator.Persistent);
+            }
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -277,7 +289,9 @@ namespace TheRavine.Generator
 
             if (spawnEnabled)
             {
-                RunSpawn(chunkData, chunkOrigin, hash, 0, ringConfigEnd[ring], fillHandle);
+                fillHandle.Complete();
+                RunStructures(chunkData, chunkOrigin, hash);
+                RunSpawn(chunkData, chunkOrigin, hash, 0, ringConfigEnd[ring], default);
                 chunkData.DetailLevel = (byte)ring;
             }
             else
@@ -512,6 +526,38 @@ namespace TheRavine.Generator
             }
         }
 
+        // Structures go before natural spawn, so spawned objects keep clear of them.
+        private void RunStructures(ChunkData chunkData, int2 chunkOrigin, uint hash)
+        {
+            if (structures == null || structures.Count == 0) return;
+
+            structureCount.Value = 0;
+            new StructureSpawnJob
+            {
+                presets = structures.Presets,
+                tiles = structures.Tiles,
+                allow = structures.Allow,
+                weights = structures.Weights,
+                seeds = structures.Seeds,
+                heightRaw = chunkData.HeightRaw,
+                climate = chunkData.Climate,
+                chunkOrigin = chunkOrigin,
+                seed = hash,
+                ravine = ravine,
+                collapse = structureCollapse,
+                output = structureOutput,
+                outputCount = structureCount
+            }.Run();
+
+            int count = structureCount.Value;
+            for (int i = 0; i < count; i++)
+            {
+                StructurePlacement placement = structureOutput[i];
+                StructureStamp.Apply(chunkData, chunkOrigin, in placement, structures.TileInfos[placement.Tile],
+                    structures.Tiles[placement.Tile], settings.levelHeight);
+            }
+        }
+
         private int SpawnSecondary(int config, int primaryIdx, Span<int> secondary)
         {
             if ((uint)config >= (uint)spawnFootprints.Length) return 0;
@@ -589,6 +635,11 @@ namespace TheRavine.Generator
             if (spawnCount.IsCreated)       spawnCount.Dispose();
             if (spawnGridBuffer.IsCreated)  spawnGridBuffer.Dispose();
             if (waterPad.IsCreated)         waterPad.Dispose();
+
+            structures?.Dispose();
+            structureCollapse.Dispose();
+            if (structureOutput.IsCreated)  structureOutput.Dispose();
+            if (structureCount.IsCreated)   structureCount.Dispose();
 
         }
     }

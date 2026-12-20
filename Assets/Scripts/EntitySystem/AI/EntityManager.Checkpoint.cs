@@ -39,6 +39,7 @@ public partial class EntityManager
                 GradientNorm = c.Genome.MaxGradientNorm, Entropy = c.Genome.EntropyRegularization,
                 ElectionRemaining = Math.Max(0, c.NextElection - now)
             };
+            c.Sites?.Capture(now, out snapshot.Colonies[i].Sites);
         }
         int slot = 0;
         foreach (var e in _entities)

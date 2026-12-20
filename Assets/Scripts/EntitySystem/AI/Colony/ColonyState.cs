@@ -21,6 +21,7 @@ public sealed class ColonyState : IDisposable
     public readonly ColonyStats Stats = new();
     public readonly ColonyPoiBoard Pois;
     public readonly ColonyTaskBoard Tasks;
+    public readonly BuildSiteBoard Sites;
     public readonly float[] LeaderPlanProbs = new float[PlanCatalog.Count];
     public EntityModel Leader { get; private set; }
     public bool HasLeaderPrior { get; private set; }
@@ -226,6 +227,8 @@ public sealed class ColonyState : IDisposable
 
     public ColonyState NestAt(float2 p) => _registry?.NestAt(p);
 
+    public ColonyRegistry Registry => _registry;
+
     public ColonyState(ColonyRegistry registry, int index, int colonyId, float2 position, SharedHierarchicalBrain brain, int capacity,
         bool wild = false, TheRavine.Base.PopulationSnapshot.Colony? saved = null)
     {
@@ -246,12 +249,14 @@ public sealed class ColonyState : IDisposable
         Nest     = new NestState(position);
         Pois     = new ColonyPoiBoard(SimulationRules.Active.ColonyPoiCount);
         Tasks    = new ColonyTaskBoard(SimulationRules.Active.TaskCapacity);
+        if (rules.BuildingsEnabled && !wild) Sites = new BuildSiteBoard();
         Brain    = brain;
         if (saved is { } c)
         {
             Genome = new ColonyGenome { BaseLearningRate = c.LearningRate, MaxGradientNorm = c.GradientNorm, EntropyRegularization = c.Entropy };
             Nest.Storage = c.Storage;
             Nest.RaiseHunger(c.Hunger);
+            Sites?.Restore(c.Sites, BuildingLimits.From(in SimulationRules.Frame), SimulationClock.TimeD);
         }
         else Genome = ColonyGenome.Initial(rules.ColonyGenomeInitialSpread);
         brain?.SetArm(Arm, true);
