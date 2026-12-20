@@ -81,6 +81,9 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
   `Complete` pays `taskReward` to the brain of an agent finishing the matching deed (`PutCommand`) within `taskRadius`, once per completion.
   It lowers the budget; a player fuel deposit lowers it too.
   The board creates and pays no energy.
+- `ColonyNeedsReading` (`Assets/Scripts/EntitySystem/AI/Colony/ColonyNeedsReading.cs`): one blittable reading of the nearest live task and the nearest building site that needs work, by `Fill`.
+  `EntityModel.ComputeTask` takes the task values and the `BuildNeed` slot from it (`withTarget` off: no scan for the next cell); a player body fills the same reading with the target on.
+  `docs/map/colony-ui.md` shows it to the player; a wild colony or none gives an empty reading.
 - `ColonyPoiBoard`: shared points of interest; `Offer` merges, `ReportEmpty` lowers `EnergyEma` of a point within the merge radius and never creates one.
   `ColonyStats`: counters per colony.
   `EnergyLedger`: energy flows of the world.

@@ -31,6 +31,7 @@ namespace TheRavine.Inventory
         [SerializeField, Range(0f, 1f)] private float ageOld = 0.70f;
         [SerializeField, Range(0f, 1f)] private float ageNearLimit = 0.90f;
         [SerializeField, Min(0.5f)] private float nestCueSeconds = 2f;
+        [SerializeField, Min(0.5f)] private float actMessageSeconds = 1.5f;
         [SerializeField] private NestZoneCueSettings nestCue = NestZoneCueSettings.Default;
 #if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
         [SerializeField, Min(0)] private int devBlockCount = 100;
@@ -51,6 +52,7 @@ namespace TheRavine.Inventory
         private ColdHintPresenter coldHint;
         private AgeMilestonePresenter ageMilestone;
         private ColonyCuePresenter colonyCue;
+        private ColonyActPresenter colonyAct;
         private UIInventorySlot[] uiSlots;
         private bool layoutDirty;
         private double nextLayoutSend;
@@ -132,6 +134,7 @@ namespace TheRavine.Inventory
             coldHint = new ColdHintPresenter(hudMessage, hintSeconds);
             ageMilestone = new AgeMilestonePresenter(hudMessage, ageMessageSeconds, new[] { ageMature, ageOld, ageNearLimit });
             colonyCue = new ColonyCuePresenter(hudMessage, nestCueSeconds, in nestCue);
+            colonyAct = new ColonyActPresenter(hudMessage, actMessageSeconds);
             
 
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce += OnInventoryStateChanged;
@@ -178,6 +181,8 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
                 playerEventBus.Unsubscribe<PickUpResultEvent>(OnPickUpResult);
                 playerEventBus.Unsubscribe<OwnerDamagedEvent>(OnOwnerDamaged);
+                playerEventBus.Unsubscribe<BuildResultEvent>(OnBuildResult);
+                playerEventBus.Unsubscribe<MarkResultEvent>(OnMarkResult);
                 playerEventBus.Unsubscribe<BodyChangedEvent>(OnBodyChanged);
                 playerEventBus = null;
             }
@@ -248,6 +253,8 @@ namespace TheRavine.Inventory
             playerEventBus.Subscribe<PickUpResultEvent>(OnPickUpResult);
             playerEventBus.Subscribe<OwnerDamagedEvent>(OnOwnerDamaged);
             playerEventBus.Subscribe<BodyChangedEvent>(OnBodyChanged);
+            playerEventBus.Subscribe<BuildResultEvent>(OnBuildResult);
+            playerEventBus.Subscribe<MarkResultEvent>(OnMarkResult);
         }
 
 #if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
@@ -431,6 +438,10 @@ namespace TheRavine.Inventory
             return objectSystem.TryGetIdByPrefab(info.prefab, out objectId) && PlayerEating.IsEdible(objectSystem.GetInfo(objectId));
         }
 
+        private void OnBuildResult(AEntity entity, BuildResultEvent e) => colonyAct?.OnBuild(e.Result);
+
+        private void OnMarkResult(AEntity entity, MarkResultEvent e) => colonyAct?.OnMark(e.Kind, e.Ok);
+
         private void OnEatResult(AEntity entity, EatResultEvent e)
         {
             ReadOnlySpan<int> ids = stackalloc int[] { e.ObjectId };
@@ -584,6 +595,7 @@ namespace TheRavine.Inventory
             coldHint = null;
             ageMilestone = null;
             colonyCue = null;
+            colonyAct = null;
             KinObserver.Clear();
 
             ServiceLocator.Services.Unregister<IPlacementSource>(this);

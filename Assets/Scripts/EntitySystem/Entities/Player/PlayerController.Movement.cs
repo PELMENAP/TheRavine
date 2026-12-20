@@ -31,6 +31,7 @@ namespace TheRavine.EntityControl
             StepServerMovement(Time.fixedDeltaTime);
             PublishVitals(Time.fixedDeltaTime);
             PublishSkills();
+            PublishNeeds();
         }
 
         private void PublishSkills()

@@ -13,6 +13,7 @@ public partial class EntityModel
     private float    _taskDistance = -1f;
     private TaskKind _taskKind;
     private float    _taskBudget;
+    private ColonyNeedsReading _needs;
     private double   _nextTaskPost;
 
     private void UpdateHeading()
@@ -81,19 +82,11 @@ public partial class EntityModel
 
     private void ComputeTask(ColonyState colony, in float2 self, in SimulationRules.RulesFrame r)
     {
-        _taskDistance = -1f;
-        _taskKind = TaskKind.None;
-        _taskBudget = 0f;
-        if (colony == null || colony.IsWild) return;
-        var board = colony.Tasks;
-        if (!board.TryPickNearest(self, SimulationClock.TimeD, out int i)) return;
-        ref readonly var task = ref board.At(i);
-        float2 d = task.Position - self;
-        float l = math.length(d);
-        _taskDistance = l;
-        _taskKind = task.Kind;
-        _taskBudget = math.saturate(task.Budget / math.max(r.TaskBudget, 1e-3f));
-        SetDirectionTarget(DirectionKind.Task, in self, task.Position, in r);
+        ColonyNeedsReading.Fill(colony, self, HasBuildingMaterial, SimulationClock.TimeD, in r, false, out _needs);
+        _taskDistance = _needs.HasTask ? _needs.TaskDistance : -1f;
+        _taskKind = _needs.HasTask ? _needs.TaskKind : TaskKind.None;
+        _taskBudget = _needs.HasTask ? _needs.TaskBudget : 0f;
+        if (_needs.HasTask) SetDirectionTarget(DirectionKind.Task, in self, _needs.TaskPosition, in r);
     }
 
     private void ComputeEscapeDirection(in float2 self, in SimulationRules.RulesFrame r)

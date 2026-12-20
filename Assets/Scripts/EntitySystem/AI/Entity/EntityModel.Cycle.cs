@@ -301,7 +301,7 @@ public partial class EntityModel
             DangerDir         = DirectionVector(DirectionKind.Danger),
             ObjectDist        = _objectValid ? _objectDistance : -1f,
             HeldObject        = HasHeldObject ? 1f : 0f,
-            BuildNeed         = BuildNeedSignal(in rules, nowD),
+            BuildNeed         = _needs.WantsBuild ? 1f : 0f,
             HeldMaterial      = HasBuildingMaterial ? 1f : 0f,
             Stomach           = Digestion.Fill,
             WellFed           = Digestion.WellFed,

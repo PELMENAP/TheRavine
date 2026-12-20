@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 using TheRavine.Base;
 using TheRavine.EntityControl;
 using TheRavine.Events;
+using TheRavine.Inventory;
 
 public sealed class PlayerPrefsHintStore : IHintStore
 {
@@ -117,6 +118,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
         _bus.Subscribe<DepositResultEvent>(OnDeposit);
         _bus.Subscribe<PlaceBlueprintResultEvent>(OnBlueprint);
         _bus.Subscribe<MarkResultEvent>(OnMark);
+        _bus.Subscribe<BuildResultEvent>(OnBuild);
         _bus.Subscribe<CourtResultEvent>(OnCourt);
         BindMapActions();
 
@@ -133,6 +135,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
             _bus.Unsubscribe<DepositResultEvent>(OnDeposit);
             _bus.Unsubscribe<PlaceBlueprintResultEvent>(OnBlueprint);
             _bus.Unsubscribe<MarkResultEvent>(OnMark);
+            _bus.Unsubscribe<BuildResultEvent>(OnBuild);
             _bus.Unsubscribe<CourtResultEvent>(OnCourt);
             _bus = null;
         }
@@ -192,6 +195,11 @@ public sealed class ControlHintsLauncher : MonoBehaviour
     private void OnMark(AEntity sender, MarkResultEvent e)
     {
         if (e.Ok) _state.Mark(HintAction.Mark);
+    }
+
+    private void OnBuild(AEntity sender, BuildResultEvent e)
+    {
+        if (HudText.BuildIsQuiet(e.Result)) _state.Mark(HintAction.Build);
     }
 
     private void OnCourt(AEntity sender, CourtResultEvent e)

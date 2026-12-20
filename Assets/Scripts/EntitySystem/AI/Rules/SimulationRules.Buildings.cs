@@ -40,12 +40,14 @@ public sealed partial class SimulationRules
     [SerializeField] private float stoneBlockEnergy = 1f;
     [SerializeField] private float stoneSweepInterval = 10f;
     [SerializeField] private int stoneSweepBudget = 4;
+    [SerializeField] private float needsReplicateInterval = 0.5f;
 
     public bool BuildingsEnabled => buildingsEnabled;
     public int StoneBlockId => stoneBlockId;
     public float StoneBlockEnergy => stoneBlockEnergy;
     public float StoneSweepInterval => stoneSweepInterval;
     public int StoneSweepBudget => stoneSweepBudget;
+    public float NeedsReplicateInterval => needsReplicateInterval;
 
     // Blocks a rock of the given width yields: its volume times the rate.
     public float StoneBlocks(float size) => size * size * size * stoneBlocksPerVolume;
@@ -114,5 +116,6 @@ public sealed partial class SimulationRules
         stoneBlockEnergy = Mathf.Max(stoneBlockEnergy, 0f);
         stoneSweepInterval = Mathf.Max(stoneSweepInterval, 0.1f);
         stoneSweepBudget = Mathf.Max(stoneSweepBudget, 1);
+        needsReplicateInterval = Mathf.Max(needsReplicateInterval, 0.1f);
     }
 }

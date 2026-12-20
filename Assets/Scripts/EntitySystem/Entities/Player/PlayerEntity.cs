@@ -314,6 +314,12 @@ namespace TheRavine.EntityControl
             return result;
         }
 
+        public bool TryReadNeeds(out ColonyNeedsReading reading)
+        {
+            reading = default;
+            return playerController != null && !IsDisposed && IsActive.Value && playerController.TryReadNeeds(out reading);
+        }
+
         public BodyReadStatus TryRead(BodyReading into)
         {
             if (into == null) return BodyReadStatus.NotReady;

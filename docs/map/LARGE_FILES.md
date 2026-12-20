@@ -24,7 +24,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 658 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 602 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 614 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 591 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 582 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
@@ -33,11 +33,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 543 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 541 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 537 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 522 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
@@ -955,45 +955,47 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 18–601 class UIInventory
-  - 59 FindItem
-  - 79 HasItem
-  - 84 SetUpAsync
-  - 146 OnPlayerRegistered
-  - 148 BindPlayerAsync
-  - 159 OnPlayerUnregistered
-  - 165 UnbindPlayer
-  - 194 AddUniqueSlot
-  - 199 LoadInventoryDataAsync
-  - 254 GrantDevBlocks
-  - 270 TryGetActiveCell
-  - 283 HasPlaceableInActiveCell
-  - 286 GetActivePlaceableInfo
-  - 328 PlaceObjectEvent
-  - 352 OnOwnerDamaged
-  - 354 OnBodyChanged
-  - 361 PlayEditSound
-  - 373 OnPlaceResult
-  - 394 TryReserveObjects
-  - 406 ReleaseObjects
-  - 412 ItemIdOf
-  - 414 OnDepositResult
-  - 422 CanUse
-  - 424 TryUse
-  - 427 TryResolveEdible
-  - 434 OnEatResult
-  - 443 OnBlueprintResult
-  - 458 OnInventoryStateChanged
-  - 466 LateUpdate
-  - 478 PickUpEvent
-  - 498 OnPickUpResult
-  - 524 TryFindSlotRect
-  - 542 SaveInventory
-  - 558 TryGrant
-  - 565 DrainAll
-  - 573 BreakUp
-  - 65–69 struct PendingPickUp
-  - 71–77 struct PendingPlace
+- 18–613 class UIInventory
+  - 61 FindItem
+  - 81 HasItem
+  - 86 SetUpAsync
+  - 149 OnPlayerRegistered
+  - 151 BindPlayerAsync
+  - 162 OnPlayerUnregistered
+  - 168 UnbindPlayer
+  - 199 AddUniqueSlot
+  - 204 LoadInventoryDataAsync
+  - 261 GrantDevBlocks
+  - 277 TryGetActiveCell
+  - 290 HasPlaceableInActiveCell
+  - 293 GetActivePlaceableInfo
+  - 335 PlaceObjectEvent
+  - 359 OnOwnerDamaged
+  - 361 OnBodyChanged
+  - 368 PlayEditSound
+  - 380 OnPlaceResult
+  - 401 TryReserveObjects
+  - 413 ReleaseObjects
+  - 419 ItemIdOf
+  - 421 OnDepositResult
+  - 429 CanUse
+  - 431 TryUse
+  - 434 TryResolveEdible
+  - 441 OnBuildResult
+  - 443 OnMarkResult
+  - 445 OnEatResult
+  - 454 OnBlueprintResult
+  - 469 OnInventoryStateChanged
+  - 477 LateUpdate
+  - 489 PickUpEvent
+  - 509 OnPickUpResult
+  - 535 TryFindSlotRect
+  - 553 SaveInventory
+  - 569 TryGrant
+  - 576 DrainAll
+  - 584 BreakUp
+  - 67–71 struct PendingPickUp
+  - 73–79 struct PendingPlace
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 
@@ -1291,6 +1293,49 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 545 Holder
     - 550 Dispose
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 10–542 class PlayerEntity
+  - 43 AddComponentsToEntity
+  - 56 AddCreatureComponents
+  - 96 AddWorldComponents
+  - 101 Init
+  - 106 SetUp
+  - 111 UpdateEntityCycle
+  - 125 TickMetabolism
+  - 200 ResolveSimulation
+  - 206 StepColony
+  - 221 StepStress
+  - 233 RefreshSkillEffects
+  - 246 AwardSkillXp
+  - 248 CaptureSkills
+  - 258 CaptureProfileSkills
+  - 266 RestoreProfileSkills
+  - 281 CaptureProfileBody
+  - 283 RestoreProfileBody
+  - 298 TryCourt
+  - 317 TryReadNeeds
+  - 323 TryRead
+  - 370 ReportBirth
+  - 375 AdoptGenes
+  - 393 ApplySuccession
+  - 434 BurnDamage
+  - 444 WindDamage
+  - 460 LightningDamage
+  - 472 OnDied
+  - 483 Teleport
+  - 491 RequestEat
+  - 493 TryEat
+  - 506 RequestPlace
+  - 507 RequestPickUp
+  - 508 RequestCraft
+  - 509 RequestInventoryLayout
+  - 510 IsInventoryLayoutAcknowledged
+  - 512 RestoreProfileVitals
+  - 520 ApplyServerVitals
+  - 528 SetControlMode
+  - 538 DeepClean
+
 ## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
 
 - 13–541 class WorldRegistry
@@ -1436,48 +1481,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 517 CellCenter
   - 521 Render
   - 523 Dispose
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
-
-- 10–536 class PlayerEntity
-  - 43 AddComponentsToEntity
-  - 56 AddCreatureComponents
-  - 96 AddWorldComponents
-  - 101 Init
-  - 106 SetUp
-  - 111 UpdateEntityCycle
-  - 125 TickMetabolism
-  - 200 ResolveSimulation
-  - 206 StepColony
-  - 221 StepStress
-  - 233 RefreshSkillEffects
-  - 246 AwardSkillXp
-  - 248 CaptureSkills
-  - 258 CaptureProfileSkills
-  - 266 RestoreProfileSkills
-  - 281 CaptureProfileBody
-  - 283 RestoreProfileBody
-  - 298 TryCourt
-  - 317 TryRead
-  - 364 ReportBirth
-  - 369 AdoptGenes
-  - 387 ApplySuccession
-  - 428 BurnDamage
-  - 438 WindDamage
-  - 454 LightningDamage
-  - 466 OnDied
-  - 477 Teleport
-  - 485 RequestEat
-  - 487 TryEat
-  - 500 RequestPlace
-  - 501 RequestPickUp
-  - 502 RequestCraft
-  - 503 RequestInventoryLayout
-  - 504 IsInventoryLayoutAcknowledged
-  - 506 RestoreProfileVitals
-  - 514 ApplyServerVitals
-  - 522 SetControlMode
-  - 532 DeepClean
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
 

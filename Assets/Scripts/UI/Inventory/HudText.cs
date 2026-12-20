@@ -40,6 +40,32 @@ namespace TheRavine.Inventory
             _ => CannotEat,
         };
 
+        public const string UnknownResult = "unknown result";
+
+        public static string BuildResult(byte result) => (PlayerBuildResult)result switch
+        {
+            PlayerBuildResult.Placed => "Cell placed",
+            PlayerBuildResult.Mended => "Cell mended",
+            PlayerBuildResult.Rate => "Too many build requests",
+            PlayerBuildResult.Inactive => "The body cannot build now",
+            PlayerBuildResult.NoColony => "No colony to build for",
+            PlayerBuildResult.NotReady => "Building is not ready",
+            PlayerBuildResult.NoSite => "No building site to work on",
+            PlayerBuildResult.NoMaterial => "No building material",
+            PlayerBuildResult.NoEnergy => "Not enough energy to build",
+            PlayerBuildResult.Refused => "Cannot build here",
+            _ => UnknownResult,
+        };
+
+        public static bool BuildIsQuiet(byte result) => result == (byte)PlayerBuildResult.Placed || result == (byte)PlayerBuildResult.Mended;
+
+        public static string MarkResult(byte kind, bool ok) => (TaskKind)kind switch
+        {
+            TaskKind.BringFuel => ok ? "Fuel task marked" : "Fuel task not marked here",
+            TaskKind.BringFood => ok ? "Food task marked" : "Food task not marked here",
+            _ => UnknownResult,
+        };
+
         public static string NestEntered(int colonyId) => string.Concat(NestPrefix, ColonyPhenotype.Code(colonyId));
 
         public static string AgeMilestone(int index) => index switch
