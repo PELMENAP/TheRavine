@@ -6,8 +6,8 @@ Filling rules (delete before sending):
 - The number of items in TASK is as many as needed; each item is self-contained: files, actions, and a readiness criterion.
 - The prompt is written in English. The explanation to the user after the work is written in Russian.
 - The rules are not copied here, and neither is the list of documents to read: rules, the routing table to maps and guides,
-  verification and response format live in [AGENTS.md](../AGENTS.md), which Codex and Antigravity load directly and
-  Claude Code and Gemini load through the import line of `CLAUDE.md` and `GEMINI.md`. The single source is that file.
+  verification and response format live in [AGENTS.md](../AGENTS.md). Tools that read `AGENTS.md` natively load it directly;
+  Claude Code and Gemini load it through the import line of `CLAUDE.md` and `GEMINI.md`. The single source is that file.
 - Describe the contract, not the implementation: what must hold and how it is checked. A reference file to imitate and a test
   say more than a paragraph of steps.
 - For a tool that does not load `AGENTS.md`: paste its sections from "Language" to "Response format" after TASK, unchanged.

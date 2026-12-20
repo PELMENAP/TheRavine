@@ -40,6 +40,8 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 - `python3 tools/rulesframe.py gen` rewrites `SimulationRules.Frame.g.cs` (`RulesFrame`) from the `[FrameField]` fields;
   `check` fails on a stale file, a field without a member or a member without a source.
 - CI runs both checks on every push: `.github/workflows/docs.yml`.
+- `python3 tools/verify.py` bundles the checks that need no Unity (`docs`, `meta`, `soa`, `scope`, `hot`, `release`); the skills in `.claude/skills/` call it.
+- `docs/AI_EVAL.md` describes the optional evaluation of contributor instructions (`tools/eval/run_eval.py`).
 
 ## Rules for these files
 

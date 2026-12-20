@@ -17,7 +17,8 @@ MAP_LINES = 150
 ROOT_INSTRUCTION_LINES = 80
 NESTED_INSTRUCTION_LINES = 30
 LINE_CHARS = 200
-CHECKED_DOCS = ["README.md", "CLAUDE.md", "GEMINI.md", "AGENTS.md", "docs/PROMPT_TEMPLATE.md", "docs/UI_STYLE.md"]
+CHECKED_DOCS = ["README.md", "CLAUDE.md", "GEMINI.md", "AGENTS.md", "docs/PROMPT_TEMPLATE.md", "docs/UI_STYLE.md", "docs/AI_EVAL.md",
+                ".claude/skills/add-agent-soa/SKILL.md", ".claude/skills/performance-audit/SKILL.md", ".claude/skills/release-check/SKILL.md"]
 CHECKED_DIRS = ["docs/map"]
 SCRIPT_RELATIVE_DOCS = ["docs/OPTIMIZATION.md", "docs/ALGORITHMS.md", "docs/SECURITY.md"]
 PATH_EXT = (".cs", ".md", ".hlsl", ".shader", ".compute", ".asmdef", ".asset", ".prefab", ".unity", ".py", ".yml", ".json", ".inputactions")
@@ -388,7 +389,8 @@ IDENT_SOURCES = (".cs", ".hlsl", ".shader", ".compute", ".asmdef", ".inputaction
 IDENT_DIRS = ["Assets/Scripts", "Assets/Tests", "Assets/Shaders"]
 IDENT_DOCS_SKIP = {INDEX_PATH, LARGE_PATH, "docs/OPTIMIZATION.md", "docs/ALGORITHMS.md", "docs/SECURITY.md", "docs/PROMPT_TEMPLATE.md"}
 IDENT_ALLOW = {"main", "grep", "git", "mv", "python3", "gen", "check", "strict", "meta", "asmdef", "md", "cs", "ignore",
-               "UPM", "CLAUDE", "GEMINI", "AGENTS", "README", "TODO", "N", "K", "M"}
+               "UPM", "CLAUDE", "GEMINI", "AGENTS", "README", "TODO", "N", "K", "M", "UNITY_LICENSE", "editmode", "soa", "hot", "docs",
+               "release", "scope", "FAIL", "SKILL"}
 
 
 def known_words():

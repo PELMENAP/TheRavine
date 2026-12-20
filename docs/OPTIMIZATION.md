@@ -150,7 +150,8 @@ Menu, editor tools, loading, one-off UI actions, debug dashboards that are off b
 - Hand-check the edge cases: empty input, a single element, values exactly on thresholds, boundaries of the domain.
 - Tests that already guard the hot path live in `Assets/Tests/EditMode`: `AllocationAssert.Zero` (zero GC bytes over N calls), `BrainAllocationTests`, `SoaSwapBackTests`, `AgentRowsLifecycleTests`, `NativeColumnTests`, `TickWindowBudgetTests`. New hot code gets an allocation test through `AllocationAssert.Zero`; a new SoA system gets a swap-back test and a row in `AgentRowsLifecycleTests`.
 - Measurement is the `ProfilerMarker` of the changed system, before and after, at the configured ceiling. Both numbers, the scene and the population go into the commit message.
-- The benchmark scenario and regression thresholds are not fixed in the repository, and the Performance Testing package is not installed. Until they are, the measurement above is manual and mandatory; an optimization without numbers is a refactoring.
+- The benchmark suite, the run and comparison tools and the regression policy are in [BENCHMARKS.md](BENCHMARKS.md). Baselines are measured on the contributor's hardware and are not stored; thresholds in `tools/benchmarks/budgets.json` are policy, not measurements.
+- A session without Unity cannot take the measurement: the report says so and claims no gain. An optimization without numbers is a refactoring.
 
 ---
 
