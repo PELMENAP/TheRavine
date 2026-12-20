@@ -41,6 +41,10 @@ namespace TheRavine.Generator
         public ObjectSpawnProfileSO[] spawnProfiles;
         public int maxObjectsPerChunk = 2048;
 
+        [Header("Structures")]
+        public GenerationSettingsSO[] structurePresets;
+        [Min(1)] public int maxStructurePlacements = 1024;
+
         [Header("Streaming")]
         [Min(0.5f)] public float frameBudgetMs = 4f;
         [Min(0)] public int maxLodRing = 4;

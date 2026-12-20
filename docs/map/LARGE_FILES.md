@@ -15,16 +15,16 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 834 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 783 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 778 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 776 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 754 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 725 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 653 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 602 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 593 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 591 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 586 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 568 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
@@ -593,6 +593,34 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 746 Record
   - 737–742 struct Stats
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
+
+- 15–34 class ErosionBudget
+  - 22 CanStart
+  - 33 Spend
+- 36–645 class ChunkGenerator
+  - 85 ChunkGenerator
+  - 191 ChunkSeed
+  - 194 Generate
+  - 320 RunEpochs
+  - 342 CatchUpTerrain
+  - 415 BuildWaterDistance
+  - 469 RaiseDetail
+  - 492 RunSpawn
+  - 530 RunStructures
+  - 561 SpawnSecondary
+  - 580 BakeSpawnFootprints
+  - 600 CellWorldZ
+  - 603 Dispose
+- 647–723 struct WaterDistanceJob
+  - 658 Execute
+- 725–735 struct ReliefFromHeightJob
+  - 734 Execute
+- 737–747 struct HeightFromReliefJob
+  - 746 Execute
+- 749–775 struct FillChunkArraysJob
+  - 767 Execute
+
 ## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
 
 - 9–754 class ColonyPopulation
@@ -718,33 +746,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 713 Token
 - 721–729 class RiveParseException
   - 725 RiveParseException
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
-
-- 15–34 class ErosionBudget
-  - 22 CanStart
-  - 33 Spend
-- 36–594 class ChunkGenerator
-  - 81 ChunkGenerator
-  - 179 ChunkSeed
-  - 182 Generate
-  - 306 RunEpochs
-  - 328 CatchUpTerrain
-  - 401 BuildWaterDistance
-  - 455 RaiseDetail
-  - 478 RunSpawn
-  - 515 SpawnSecondary
-  - 534 BakeSpawnFootprints
-  - 554 CellWorldZ
-  - 557 Dispose
-- 596–672 struct WaterDistanceJob
-  - 607 Execute
-- 674–684 struct ReliefFromHeightJob
-  - 683 Execute
-- 686–696 struct HeightFromReliefJob
-  - 695 Execute
-- 698–724 struct FillChunkArraysJob
-  - 716 Execute
 
 ## `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`
 
@@ -941,54 +942,54 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 
-- 23–592 class ChunkData
-  - 51 SetFoodTable
-  - 53 IsFoodPrefab
-  - 92 ChunkData
-  - 109 CompactionAt
-  - 111 AddCompaction
-  - 122 RelaxCompaction
-  - 141 RestoreCompaction
-  - 157 TryAddObject
-  - 161 TryAddObject
-  - 164 TryAddObject
-  - 167 TryAddObject
-  - 209 SpanMask
-  - 212 UpperKey
-  - 215 CanAdd
-  - 218 Validate
-  - 243 UpperLevelsFree
-  - 251 RegisterUpper
-  - 267 UnregisterUpper
-  - 283 RemapUpper
-  - 294 AddVolume
-  - 318 SetLevelBit
-  - 320 ClearVolume
-  - 330 TryGetBuilding
-  - 336 HasRoofAt
-  - 338 HasLevelAt
-  - 345 TryGetObject
-  - 359 TryGetObject
-  - 374 TerrainCellOccupied
-  - 382 TryGetTerrainCellObject
-  - 385 TryGetTerrainCellObject
-  - 398 RemoveTerrainCellObject
-  - 401 RemoveObject
-  - 403 RemoveObject
-  - 469 ClearDirty
-  - 471 ClearObjects
-  - 494 SetHeight
-  - 507 RestoreHeight
-  - 518 LevelsAt
-  - 520 MarkPersisted
-  - 521 MarkPersistedAt
-  - 522 MarkEcologyPersistedAt
-  - 524 CommitRestore
-  - 531 ResetForReuse
-  - 556 CommitErosion
-  - 563 InvalidateWater
-  - 571 CommitGeneration
-  - 576 Dispose
+- 23–590 class ChunkData
+  - 50 SetFoodTable
+  - 52 IsFoodPrefab
+  - 91 ChunkData
+  - 108 CompactionAt
+  - 110 AddCompaction
+  - 121 RelaxCompaction
+  - 140 RestoreCompaction
+  - 156 TryAddObject
+  - 160 TryAddObject
+  - 163 TryAddObject
+  - 166 TryAddObject
+  - 208 SpanMask
+  - 211 UpperKey
+  - 214 CanAdd
+  - 217 Validate
+  - 242 UpperLevelsFree
+  - 250 RegisterUpper
+  - 266 UnregisterUpper
+  - 282 RemapUpper
+  - 293 AddVolume
+  - 317 SetLevelBit
+  - 319 ClearVolume
+  - 329 TryGetBuilding
+  - 335 HasRoofAt
+  - 337 HasLevelAt
+  - 344 TryGetObject
+  - 358 TryGetObject
+  - 373 TerrainCellOccupied
+  - 381 TryGetTerrainCellObject
+  - 384 TryGetTerrainCellObject
+  - 397 RemoveTerrainCellObject
+  - 400 RemoveObject
+  - 402 RemoveObject
+  - 468 ClearDirty
+  - 470 ClearObjects
+  - 493 SetHeight
+  - 506 RestoreHeight
+  - 517 LevelsAt
+  - 519 MarkPersisted
+  - 520 MarkPersistedAt
+  - 521 MarkEcologyPersistedAt
+  - 523 CommitRestore
+  - 530 ResetForReuse
+  - 554 CommitErosion
+  - 561 InvalidateWater
+  - 569 CommitGeneration
+  - 574 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
 

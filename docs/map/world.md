@@ -80,7 +80,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - `WorldEdits.CanPlace` and `TryPlace` share one validation (`MapGenerator.CanPlaceSnapped`); `TryPlaceBlueprint` dry-runs every cell, then applies in order and flushes once.
 - Roof: `ChunkData.LevelMask` sets bits for levels above 0 on the primary and footprint cells, never bit 0; `MapGenerator.HasRoofAt` reads it for loaded chunks only (`CreatureCore.Sheltered`).
 - Trees: `Assets/Scripts/ObjectSystem/TreeGenerator/`. Wind: `WindField` and `WindSampler` in `Assets/Scripts/ObjectSystem/Wind/WindField.cs`.
-- Structures: `WaveFunctionCollapseAlgorithm` and `StructureGenerator` in the StructGenerator folder, rules in `TileRuleSO`, `TilePatternSO`.
+- Structures generated with the chunk (ruins, groves, stone rows): `docs/map/structures.md`.
 
 ## Collision (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision/`)
 

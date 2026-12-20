@@ -18,6 +18,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/lineage-knowledge.md` | Two-parent lineage, compatibility loci, per-agent knowledge expressions |
 | `docs/map/world.md` | Chunks, terrain, objects, collision, random ticks, NAL |
 | `docs/map/world-camera.md` | Camera rings and rendering |
+| `docs/map/structures.md` | Structures generated with the chunk: presets, greedy collapse, stamping |
 | `docs/map/soil.md` | Soil compaction from foot traffic, sub-chunk humus grid, chunk format 8, grass shader feed |
 | `docs/map/ravine.md` | Ravine profile: elevation by world z, wall, plateau generator, relative water |
 | `docs/map/landforms.md` | Landform layer: local terrain, river and erosion rules from blended presets |
