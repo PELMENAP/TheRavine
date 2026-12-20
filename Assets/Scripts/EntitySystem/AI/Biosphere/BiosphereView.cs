@@ -74,22 +74,33 @@ namespace TheRavine.EntitySystem.Biosphere
             if (_system == null || _look == null) return;
             if (!CameraComponent.TryGetViewPoint(out Vector3 at)) return;
 
-            float moved = (at - _builtAt).sqrMagnitude;
             // Chains still running own the cell arrays: draw the last built frame and rebuild after they are collected.
-            if (!_system.IsPending && (_seen != _system.Revision || moved > _look.RefreshDistance * _look.RefreshDistance))
-            {
-                _seen = _system.Revision;
-                _builtAt = at;
-                _instances.Rebuild(_system.ChunksByKey, at.x, at.z, _look);
-                if (_instances.Total > 0)
-                {
-                    EnsureMode();
-                    if (_useIndirect) UploadIndirect(at);
-                }
-                if (_panel) BuildPanel();
-            }
-
+            if (!_system.IsPending) Refresh(at);
             Draw();
+        }
+
+        // Called by the system right after a tick is collected. With deferred ticks the next tick schedules
+        // straight away, so LateUpdate never sees an idle chain: the rebuild has to happen here.
+        public void Collected()
+        {
+            if (_system == null || _look == null) return;
+            if (CameraComponent.TryGetViewPoint(out Vector3 at)) Refresh(at);
+        }
+
+        private void Refresh(Vector3 at)
+        {
+            float moved = (at - _builtAt).sqrMagnitude;
+            if (_seen == _system.Revision && moved <= _look.RefreshDistance * _look.RefreshDistance) return;
+
+            _seen = _system.Revision;
+            _builtAt = at;
+            _instances.Rebuild(_system.ChunksByKey, at.x, at.z, _look);
+            if (_instances.Total > 0)
+            {
+                EnsureMode();
+                if (_useIndirect) UploadIndirect(at);
+            }
+            if (_panel) BuildPanel();
         }
 
         private void EnsureMode()

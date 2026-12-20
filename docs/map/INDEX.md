@@ -23,7 +23,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Editor` | 37 | 5645 |
 | `Assets/Scripts/EntitySystem` | 9 | 1055 |
 | `Assets/Scripts/EntitySystem/AI` | 17 | 3248 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3069 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3081 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 8 | 829 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |

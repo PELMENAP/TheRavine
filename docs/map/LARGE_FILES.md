@@ -26,8 +26,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 602 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 591 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 582 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 581 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 569 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 566 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
@@ -1046,6 +1046,42 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 569 CommitGeneration
   - 574 Dispose
 
+## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
+
+- 10–581 class BiosphereSystem
+  - 65 RequestElementMass
+  - 82 SpeciesCells
+  - 84 BiosphereSystem
+  - 107 ResetCounters
+  - 113 Tick
+  - 169 CompletePending
+  - 187 ApplyFlips
+  - 193 RebuildSlots
+  - 210 Collect
+  - 285 SampleElementMass
+  - 308 SyncChunks
+  - 357 PickSpecies
+  - 373 SeedFounders
+  - 388 Reseed
+  - 406 SeedAround
+  - 427 TryPlantSeed
+  - 450 FlushDrops
+  - 468 TryQueueGraze
+  - 484 TakeGrazeResults
+  - 495 FlushGrazes
+  - 506 CollectGrazes
+  - 518 AddGrazeResult
+  - 525 CellCenter
+  - 533 RequestKill
+  - 535 RequestReseedNow
+  - 537 SpeciesName
+  - 539 UpdateView
+  - 552 DestroyTools
+  - 558 DestroyView
+  - 564 Dispose
+  - 47–47 struct Drop
+  - 53–53 struct GrazeAsk
+
 ## `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs`
 
 - 12–582 class AgentRowsLifecycleTests
@@ -1078,42 +1114,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 142 RunJobs
     - 149 Pick
     - 151 Dispose
-
-## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
-
-- 10–580 class BiosphereSystem
-  - 65 RequestElementMass
-  - 82 SpeciesCells
-  - 84 BiosphereSystem
-  - 107 ResetCounters
-  - 113 Tick
-  - 169 CompletePending
-  - 186 ApplyFlips
-  - 192 RebuildSlots
-  - 209 Collect
-  - 284 SampleElementMass
-  - 307 SyncChunks
-  - 356 PickSpecies
-  - 372 SeedFounders
-  - 387 Reseed
-  - 405 SeedAround
-  - 426 TryPlantSeed
-  - 449 FlushDrops
-  - 467 TryQueueGraze
-  - 483 TakeGrazeResults
-  - 494 FlushGrazes
-  - 505 CollectGrazes
-  - 517 AddGrazeResult
-  - 524 CellCenter
-  - 532 RequestKill
-  - 534 RequestReseedNow
-  - 536 SpeciesName
-  - 538 UpdateView
-  - 551 DestroyTools
-  - 557 DestroyView
-  - 563 Dispose
-  - 47–47 struct Drop
-  - 53–53 struct GrazeAsk
 
 ## `Assets/Scripts/Editor/HeadlessSimulation.cs`
 

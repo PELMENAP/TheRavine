@@ -179,6 +179,7 @@ namespace TheRavine.EntitySystem.Biosphere
             _handle = default;
             ApplyFlips();
             Collect(index, ledger, _pendingMaxFood, _pendingFruitSearchCells, _pendingComputeMass);
+            _view?.Collected();
         }
 
         // The job toggles each slot's flip and the fields follow it.
