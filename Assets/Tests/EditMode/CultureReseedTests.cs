@@ -85,6 +85,7 @@ public class CultureReseedTests
         var registry = new ColonyRegistry();
         try
         {
+            SetField("linkedCrossoverFraction", 0f);
             SetField("armNullPolicyFraction", 1f);
             var otherArm = registry.Add(new float2(0f, 0f), null, 4);
             SetField("armNullPolicyFraction", 0f);

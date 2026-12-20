@@ -139,6 +139,7 @@ namespace TheRavine.EntitySystem.Critters
         {
             if (_strain == null) _strain = new ViralPayload[Capacity];
             else if (_strain.Length < Capacity) Array.Resize(ref _strain, Capacity);
+            ViralPayloadPool.Release(ref _strain[index]);
             _strain[index] = payload;
             payload = default;
         }
