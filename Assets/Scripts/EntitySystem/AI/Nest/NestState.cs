@@ -176,6 +176,8 @@ public sealed unsafe class NestState : IDisposable
     public float  Radius   { get; private set; }
 
     public float Storage;
+    public float Stone;
+    public int StonePlaced;
     public float Alarm { get; private set; }
     public float Hunger { get; private set; }
     public bool  AlarmHunt { get; private set; }

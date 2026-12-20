@@ -4,13 +4,18 @@ public class PutCommand : EntityCommand
 {
     public PutCommand(EntityModel model) : base(model) { }
 
-    public override bool CanExecute() => (model.Carrying > 0f || model.HeldIsFuel) && model.IsAtNest;
+    public override bool CanExecute() => (model.Carrying > 0f || model.HeldIsFuel || model.HeldIsStone) && model.IsAtNest;
 
     protected override EntityCommandStatus OnBegin()
     {
         var nest = model.Nest;
         if (nest == null || !CanExecute()) return Fail();
         ref readonly var r = ref SimulationRules.Frame;
+        if (model.HeldIsStone)
+        {
+            float blocks = model.DepositStone();
+            return blocks > 0f ? Complete(r.StoneDeliveryReward * blocks) : Fail();
+        }
         if (model.HeldIsFuel)
         {
             float heat = model.DepositObject();

@@ -545,7 +545,7 @@ public partial class EntityModel
         if (_foodValid) h |= PlanHint.FoodVisible;
         if (_foodValid && _foodDistance <= r.EatRange) h |= PlanHint.FoodInRange;
         if (Carrying > 0f) h |= PlanHint.Carrying;
-        if (HeldIsFuel) h |= PlanHint.HoldingObject;
+        if (HeldIsFuel || HeldIsStone) h |= PlanHint.HoldingObject;
         if (HasBuildingMaterial) h |= PlanHint.HoldingMaterial;
         if (CanBuild) h |= PlanHint.BuildReady;
         if (_objectValid && !HasHeldObject)

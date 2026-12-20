@@ -179,6 +179,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private double _nextEnergySampleTime;
     private double _nextSoilFeedTime;
     private double _nextBuildingSweepTime;
+    private double _nextStoneSweepTime;
     private SoilShaderFeed _soilFeed;
     private GrassTrampleField _trample;
     private TickWindowBudget _tickBudget;
@@ -264,6 +265,12 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             {
                 _nextBuildingSweepTime = now + SimulationRules.Frame.BuildingSweepInterval;
                 BuildingUpkeep.Sweep(_colonies, _map, now, in SimulationRules.Frame);
+            }
+            if (now >= _nextStoneSweepTime)
+            {
+                _nextStoneSweepTime = now + SimulationRules.Active.StoneSweepInterval;
+                if (ServiceLocator.Services.TryGet(out ObjectSystem objects))
+                    StoneWorks.Sweep(_colonies, _map, objects.infoRegistry, in SimulationRules.Frame);
             }
             if (now >= _nextSoilFeedTime)
             {

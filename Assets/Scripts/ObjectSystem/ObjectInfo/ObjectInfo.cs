@@ -64,7 +64,13 @@ public class ObjectInfo : ScriptableObject
     [Header("Held")]
     [SerializeField] private bool emitsWhenHeld;
 
+    [Header("Stone")]
+    [Tooltip("Width of a rock in world units; 0 for anything that is not stone. A body lifts stone no wider than the rules' gather limit and the nest turns it into blocks by volume.")]
+    [Min(0f)]
+    [SerializeField] private float stoneSize;
+
     public ushort Id => id;
+    public float StoneSize => stoneSize;
     public ushort DefaultAmount => defaultAmount;
     public ushort InitialPoolSize => initialPoolSize;
     public InstanceType InstanceType => instanceType;
