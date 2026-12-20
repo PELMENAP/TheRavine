@@ -225,7 +225,7 @@ namespace TheRavine.Base
             }
         }
 
-        // Bootstrap has already checkpointed the active world (or abandoned startup). Never publish a partial world here.
+        // Bootstrap has checkpointed the active world or abandoned startup; never publish a partial world here.
         public async UniTask ReleaseSessionAsync()
         {
             var owner = currentState;

@@ -11,7 +11,6 @@ namespace TheRavine.Base
         public string ShortName => "~gfx";
         public string Description => "Графика: scale native|quality|balanced|performance, tone project|neutral|aces|agx, ao off|ssao|low|medium|high, ssr off|half|full, ssr surfaces opaque|transparent, gi off|scgi|probes (эксперимент, не сохраняется), gi trace on|off. Сброс: preset для параметра, ~gfx reset для всех";
         private double nextChange;
-        // SSR resolution and surfaces are independent controls with independent limits: one never blocks the other.
         private double nextResolution, nextSurfaces;
 
         public UniTask ExecuteAsync(string[] args, CommandContext context)
@@ -98,7 +97,6 @@ namespace TheRavine.Base
             return UniTask.CompletedTask;
         }
 
-        // A limited command says so instead of being dropped, and leaves the state untouched.
         private static bool Allow(ref double next, CommandContext context)
         {
             double now = Time.unscaledTimeAsDouble;

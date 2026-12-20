@@ -9,19 +9,16 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Debug = UnityEngine.Debug;
 
-// Bounded set of runtime light probes around the camera, one LightProbes object per chunk (Unity 6.7 runtime API:
-// constructor, SetPositionsSelf, SetSHCoefficientsSelf, Append, Remove, Tetrahedralize).
-// Registrations and daylight updates share one tetrahedralization. The separate timing bucket
-// counts frames where only the daylight coefficients changed.
-// Unrelated scene probes are never touched: only objects created here are removed and destroyed.
+// Registrations and daylight updates share one tetrahedralization.
+// Only objects created here are removed and destroyed; unrelated scene probes are never touched.
 internal sealed class RuntimeProbeLayer : IDisposable
 {
-    private const int Radius = 2;               // chunks around the camera chunk
-    private const int Side = 3;                 // probes per chunk side
-    private const float LowHeight = 1.5f;       // above terrain
+    private const int Radius = 2;
+    private const int Side = 3;
+    private const float LowHeight = 1.5f;
     private const float HighHeight = 6f;
-    private const float Cadence = 1f;           // seconds between daylight coefficient passes
-    private const float Quantum = 0.02f;        // daylight change below this skips the rewrite
+    private const float Cadence = 1f;
+    private const float Quantum = 0.02f;
     private const float SkyFraction = 0.35f, GroundFraction = 0.12f;
     private const int PerGroup = Side * Side * 2;
 
@@ -55,7 +52,6 @@ internal sealed class RuntimeProbeLayer : IDisposable
     public int Live => groups.Count;
     public long Registrations, Removals, Tetrahedralizations, CoefficientWrites, CoefficientTetrahedralizations;
     public double RegisterMs, RemoveMs, TetraMs, CoefficientMs, CoefficientTetraMs;
-    // The API is part of the compiled Unity version; headless and null devices are screened by the capability check.
     public static bool ApiAvailable => true;
     public string Summary =>
         $"probes {groups.Count} groups (max {set.MaxOwned}), reg {Registrations} {RegisterMs:F2} ms, rem {Removals} {RemoveMs:F2} ms, " +
@@ -122,7 +118,6 @@ internal sealed class RuntimeProbeLayer : IDisposable
             coefficients = UpdateDaylight();
         }
         if (!topology && !coefficients) return;
-        // Apply both changes together so new groups never expose a separate zero-light pass.
         long start = Stopwatch.GetTimestamp();
         using ((topology ? Tetra : TetraCoefficients).Auto()) LightProbes.Tetrahedralize();
         if (topology)
@@ -249,8 +244,8 @@ internal sealed class RuntimeProbeLayer : IDisposable
 
     private static double Elapsed(long start) => (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
 
-    // Removes only the groups registered here, retetrahedralizes once so the original layout is back, then destroys
-    // the objects (Unity requires Remove and Tetrahedralize before Destroy to avoid a leak).
+    // Removes only the groups registered here and retetrahedralizes once.
+    // Unity requires Remove and Tetrahedralize before Destroy to avoid a leak.
     private void Clear()
     {
         Unbind();

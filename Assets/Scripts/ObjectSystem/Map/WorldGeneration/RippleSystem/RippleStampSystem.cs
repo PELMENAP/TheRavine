@@ -24,9 +24,8 @@ public struct RippleStampData
     public float strength;
 }
 
-// Splashes wait here between FixedUpdate and the next 30 Hz ripple step. A stamp keeps its world position because the
-// uploaded centre is only the wrapped coordinate: the same wrapped value belongs to every window shifted by a whole
-// window size. The window can move before the step runs, so each stamp is validated against the window at drain time.
+// The uploaded centre is only the wrapped coordinate; each stamp is validated against the window at drain time,
+// because the window can move before the step runs.
 public sealed class RippleStampQueue
 {
     private struct Pending
@@ -44,7 +43,6 @@ public sealed class RippleStampQueue
 
     public void Clear() => _count = 0;
 
-    // A full queue replaces its weakest entry only for a stronger stamp.
     public void Add(Vector2 world, in RippleStampData data)
     {
         if (_count < _items.Length)
@@ -69,7 +67,6 @@ public sealed class RippleStampQueue
             _items[weakest] = new Pending { World = world, Data = data };
     }
 
-    // Copies the stamps that lie inside the window into the destination and empties the queue. Returns how many were copied.
     public int Drain(Vector2 windowCenter, float halfLimit, RippleStampData[] destination)
     {
         int written = 0;
@@ -92,9 +89,8 @@ public sealed class RippleStampQueue
     }
 }
 
-// The snapped window the queued stamps are checked against. The centre is always the latest one RippleEffect published;
-// Valid says whether stamps may be queued: only while the GPU side exists and a window was published to it. A restart or a
-// replacement of the stamp system leaves Valid false until the next ripple step calls Ensure, even if the viewer never moved.
+// Valid: stamps may be queued only while the GPU side exists and a window is published to it.
+// A restart or replacement leaves Valid false until the next ripple step calls Ensure.
 public sealed class RippleWindowState
 {
     public Vector2 Center { get; private set; }
@@ -103,14 +99,12 @@ public sealed class RippleWindowState
 
     public void Invalidate() => Valid = false;
 
-    // A window shift. The centre is recorded even while the stamp buffer is missing, but no stamp is accepted then.
     public void Publish(Vector2 center, bool bufferAlive)
     {
         Center = center;
         Valid = bufferAlive;
     }
 
-    // Once per ripple step at the current snapped centre. Returns true when it made the window valid again.
     public bool Ensure(Vector2 center, bool bufferAlive)
     {
         if (Valid || !bufferAlive) return false;
@@ -156,8 +150,6 @@ public class RippleStampSystem : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    // No compute device (dedicated server, -nographics): no GPU buffer is created, so the window never becomes valid and no stamp
-    // is queued. Splash events do not depend on it.
     public static bool GpuAvailable => TheRavine.Base.GraphicsDeviceAvailability.CanCompute;
 
     private void OnEnable()
@@ -172,7 +164,6 @@ public class RippleStampSystem : MonoBehaviour
         InvalidateWindow();
     }
 
-    // The window and every queued stamp belong to a texture that no longer exists or is about to be reset.
     public void InvalidateWindow()
     {
         _window.Invalidate();
@@ -195,8 +186,6 @@ public class RippleStampSystem : MonoBehaviour
         PublishWindowVector(snappedWorldX, snappedWorldZ);
     }
 
-    // Called by RippleEffect every ripple step with the centre it already holds, so a restarted or replaced stamp system
-    // takes part again without a viewer move. Queued stamps were dropped when the window was invalidated.
     public void EnsureWindow(float snappedWorldX, float snappedWorldZ)
     {
         if (_window.Ensure(new Vector2(snappedWorldX, snappedWorldZ), _stampBuffer != null))
@@ -230,7 +219,6 @@ public class RippleStampSystem : MonoBehaviour
         _pending.Add(world, in data);
     }
 
-    // Called after the window was shifted for this step: stamps queued for the old window and now outside it are dropped.
     public int UploadStamps(out ComputeBuffer buffer)
     {
         buffer = _stampBuffer;

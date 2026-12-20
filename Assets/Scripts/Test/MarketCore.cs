@@ -10,7 +10,7 @@ public class MarketCore
 {
     public event Action<TradeLot> OnLotAdded;
     public event Action<TradeLot> OnLotExpired;
-    public event Action<TradeLot, TradeLot, int, float> OnTradeCompleted; // buyer, seller, quantity, price
+    public event Action<TradeLot, TradeLot, int, float> OnTradeCompleted;
 
     private readonly RavineLogger logger;
     private readonly float commissionRate;

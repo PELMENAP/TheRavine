@@ -33,7 +33,6 @@ namespace TheRavine.Base
                 return UniTask.CompletedTask;
             }
             var angle = sbyte.Parse(args[1]);
-            // ctx.Generator.RotateBasis(angle);
             ctx.Display($"Пространство повернуто на {angle}°");
             return UniTask.CompletedTask;
         }

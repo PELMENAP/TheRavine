@@ -2,12 +2,8 @@ using System;
 
 namespace TheRavine.Base
 {
-    // Which surfaces take part in screen-space reflections. Opaque is the E1 behaviour and the fallback of Transparent.
     public enum ReflectionSurfaces { Opaque, Transparent }
 
-    // What the transparent mode finds on the live map. Only Ready allows it. Everything else is a reason why URP would not draw
-    // the water into the transparent depth normals: no map, no water renderer, no pass with an accepted LightMode, that pass
-    // switched off on the material, a render queue outside the transparent range, or a layer outside the transparent layer mask.
     public enum WaterSource { NoMap, NoWater, NoPass, PassDisabled, QueueOutOfRange, LayerExcluded, Ready }
 
     public enum ReflectionFallback
@@ -15,10 +11,6 @@ namespace TheRavine.Base
         None, Off, NoCamera, NotBaseCamera, Orthographic, NoRenderer, NoMap, NoWater, NoWaterPass, WaterPassDisabled, WaterQueue, WaterLayer
     }
 
-    // Raw facts about the water of the live map. Map and Renderer say whether the map and a water renderer with a material exist.
-    // HasPass and its two LightMode tags are stable per material and shader; PassEnabled, Queue and LayerAccepted are mutable
-    // and are read again at every refresh. Whether the central block is currently drawn is deliberately not a fact: the
-    // pooled blocks share the material and the central renderer may be suppressed for a moment (EndlessLiquids).
     public readonly struct WaterPassFacts
     {
         public readonly bool Map, Renderer, HasPass, PassEnabled, LayerAccepted;
@@ -35,8 +27,8 @@ namespace TheRavine.Base
         }
     }
 
-    // The decision of the URP draw filter of the SSR transparent depth-normal pass: shader tags DepthNormals and DepthNormalsOnly,
-    // RenderQueueRange.transparent and the transparent layer mask of the renderer.
+    // Mirrors the URP draw filter of the SSR transparent depth-normal pass:
+    // shader tags DepthNormals and DepthNormalsOnly, RenderQueueRange.transparent, transparent layer mask.
     public static class WaterEligibility
     {
         public const string DepthNormals = "DepthNormals";
@@ -46,7 +38,6 @@ namespace TheRavine.Base
 
         public enum Tag { None, DepthNormals, DepthNormalsOnly }
 
-        // The one classification of a pass LightMode: ClientGraphics sorts the tags of the water shader with it.
         public static Tag Classify(string lightMode) =>
             lightMode == DepthNormals ? Tag.DepthNormals : lightMode == DepthNormalsOnly ? Tag.DepthNormalsOnly : Tag.None;
 
@@ -80,10 +71,6 @@ namespace TheRavine.Base
         }
     }
 
-    // Active: the feature is enqueued for the game camera. Transparent: the volume mode also traces transparent surfaces.
-    // Transparent needs everything Active needs and a water renderer whose material has its own DepthNormals pass;
-    // without it the request degrades to Opaque and never to Off, so the E1 reference keeps working.
-    // The plan is the only description of what is applied: the volume, the camera binding and the status text all read it.
     public readonly struct ReflectionPlan : IEquatable<ReflectionPlan>
     {
         public readonly bool Active, Transparent;
@@ -143,9 +130,6 @@ namespace TheRavine.Base
         }
     }
 
-    // The requested resolution and surfaces plus the plan that is applied for them. Every change of the request or of the
-    // capabilities goes through Set or Refresh, which return true only when the applied plan differs, so repeated
-    // requests cost nothing and a late map registration or an unload is picked up by the same call.
     public sealed class ReflectionSelection
     {
         public ReflectionChoice Choice { get; private set; }
@@ -174,7 +158,6 @@ namespace TheRavine.Base
             Plan = ReflectionPlan.Off;
         }
 
-        // Source-level configuration only: what the volume and the renderer feature are told, not what the GPU ran.
         public string Describe()
         {
             var plan = Plan;

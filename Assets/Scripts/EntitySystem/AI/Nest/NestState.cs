@@ -34,7 +34,6 @@ public unsafe struct ColonyFieldView
         return true;
     }
 
-    // True when the field overlaps the square of the given side whose lower corner is `corner`.
     public readonly bool Covers(float2 corner, float side)
     {
         float extent = Size / InvCell;

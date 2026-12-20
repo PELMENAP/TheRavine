@@ -5,7 +5,6 @@ using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.EntitySystem.Biosphere;
 
-// Grazing on a real chunk: what leaves the cell is the fraction the rules name, the toxin is the substances that went with it.
 public class CellGrazeTests
 {
     private const float Toxicity = 2f;

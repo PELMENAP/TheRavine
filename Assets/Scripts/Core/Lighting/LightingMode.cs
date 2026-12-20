@@ -2,7 +2,7 @@ using System;
 
 namespace TheRavine.Base
 {
-    // Client-only experiment switch. Never stored in GlobalSettings: a restart returns to Existing.
+    // Client-only experiment switch, not stored in GlobalSettings: every start returns to Existing.
     public enum LightingMode { Existing, SurfaceCache, Probes }
 
     public enum LightingFallback
@@ -52,7 +52,6 @@ namespace TheRavine.Base
 
     public static class LightingResolver
     {
-        // Existing lighting is the default and the result of every missing prerequisite.
         public static LightingStatus Resolve(LightingMode requested, in LightingCapabilities caps)
         {
             if (requested == LightingMode.Existing) return new(requested, LightingMode.Existing, LightingFallback.None);
@@ -88,7 +87,6 @@ namespace TheRavine.Base
             !caps.ProbeApi ? LightingFallback.NoProbeApi : LightingFallback.None;
     }
 
-    // Reports a fallback once per change of status, so an unsupported path does not log every frame.
     public sealed class LightingFallbackGate
     {
         private LightingStatus last;

@@ -71,8 +71,8 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 
 - `MoveMobsJob` resolves a mob's new position with `ObstacleQuery.ResolveSwept` and takes its height from terrain plus `ObstacleQuery.Support`; no PhysX.
 - `MobController` keeps SoA per mob: `mobBodies` (radius, height, ground offset from `EntityInfo`) and `mobPositions`, both swap-back with the rest.
-- `RoamMoveController` still uses `Rigidbody2D`, `CircleCollider2D` and `OnTriggerEnter2D`: the trigger is a probe ahead of the mob (`colliderDistance`)
-  that replans the route backwards on contact with another 2D collider. It never meets the 3D world and was left in place.
+- `RoamMoveController` is a stub: its former 2D roaming code (a probe ahead of the mob sized by `colliderDistance`) is no longer in the source.
+  The mob never meets the 3D world through it.
 
 ## Hot paths
 

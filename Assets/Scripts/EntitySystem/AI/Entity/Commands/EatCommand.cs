@@ -42,7 +42,6 @@ public class EatCommand : EntityCommand
             return StartEating(take / cost, 0f, FoodKind.Plant);
         }
 
-        // A body standing in a nest that is not its own takes from its storage by the law every body shares (critters too).
         if (!foodNear && r.NestRaidPortion > 0f)
         {
             float2 at = model.Position2D;
@@ -91,7 +90,6 @@ public class EatCommand : EntityCommand
         // The toxin dose of a fruit is read before the gut takes its seed, which frees the origin block.
         if (claim.Origin >= 0) _dose = index.ToxinOf(claim.Origin);
 
-        // The body keeps part of a fruit as a seed in its gut; only the rest is eaten.
         float seed = model.TakeSeed(claim.Origin, claim.Energy);
         return StartEating(claim.Energy - seed, claim.Toxicity, claim.Kind);
     }
@@ -138,7 +136,6 @@ public class EatCommand : EntityCommand
         return Complete();
     }
 
-    // The food kind's toxicity and the fruit's toxin dose, paid once; the dose by the formula critters pay from their energy.
     private void Poison()
     {
         float harm = (_toxicity > 0f ? SimulationRules.Active.ToxicDamage : 0f) + CreatureCore.ToxinCost(_dose, in SimulationRules.Frame);

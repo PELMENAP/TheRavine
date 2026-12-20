@@ -56,7 +56,6 @@ public sealed class ColonyStats
     public int   CalmInstinctCommands;
 
     public float StorageEaten;
-    // Storage that bodies outside the colony took from its nest; booked by the nest, not by the raider.
     public float StorageStolen;
     public float StorageStored;
     public int   CellsPlaced;

@@ -115,9 +115,7 @@ public static class CreatureCore
         return critters != null && critters.TryStrike(from, tuning.AttackRange, CritterStrikePower(in tuning, in r), out energy);
     }
 
-    // Seed carrying: one rule for every body that eats fruit (agents, critters, the player's body). A body with a free gut keeps
-    // cellSeedShare of the fruit as a seed; the rest is food. The origin block passes to the gut or is freed here, never leaked.
-    // Returns the energy that left the food and sits in the gut; the caller eats the nutrition without it.
+    // The origin block passes to the gut or is freed here, never leaked.
     public static float TakeSeed(ref SeedGut gut, ISeedSite site, int origin, float nutrition, in SimulationRules.RulesFrame r,
         ref EnergyFlows flows)
     {
@@ -141,8 +139,6 @@ public static class CreatureCore
         return gut.Timer <= 0f;
     }
 
-    // Drops the seed where the body stands. A seed the world cannot take (water, no chunk, full queue) or that is dropped by a
-    // dying carrier returns its energy to the soil there.
     public static void DropSeed(ref SeedGut gut, float2 position, ISeedSite site, bool plant, ref EnergyFlows flows)
     {
         if (!gut.Held) return;
@@ -168,7 +164,6 @@ public static class CreatureCore
     public static float StressAbandonChance(float effect, in SimulationRules.RulesFrame r)
         => r.StressAbandonChance * effect;
 
-    // The harm of a toxin dose, one rule for every body: a critter pays it from its energy, an agent takes it as damage.
     public static float ToxinCost(float dose, in SimulationRules.RulesFrame r) => math.max(dose, 0f) * r.CritterToxinCost;
 
     public static float ImmuneUpkeepMul(in GeneticParameters genes, SimulationRules r)

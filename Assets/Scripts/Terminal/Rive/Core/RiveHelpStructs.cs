@@ -123,7 +123,6 @@ namespace TheRavine.Base
         public ExpressionNode Expression { get; set; }
     }
 
-    // Основа для массивов:
     public class ArrayLiteralNode : ExpressionNode
     {
         public List<ExpressionNode> Elements { get; set; } = new();

@@ -1,6 +1,6 @@
 ﻿<Solution>
-  <Project Path="EntitySystem.csproj" />
   <Project Path="EntitySystem.Tests.EditMode.csproj" />
+  <Project Path="EntitySystem.csproj" />
   <Project Path="Tayx.Graphy.Editor.csproj" />
   <Project Path="UIInventory.csproj" />
   <Project Path="UniTask.csproj" />
@@ -13,8 +13,8 @@
   <Project Path="BehavioursMap.csproj" />
   <Project Path="Info.csproj" />
   <Project Path="UniTask.Addressables.csproj" />
-  <Project Path="Core.csproj" />
   <Project Path="Audio.csproj" />
+  <Project Path="Core.csproj" />
   <Project Path="Tayx.Graphy.csproj" />
   <Project Path="UniTask.TextMeshPro.csproj" />
   <Project Path="Inventory.csproj" />

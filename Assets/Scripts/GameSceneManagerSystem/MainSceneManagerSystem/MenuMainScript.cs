@@ -60,7 +60,6 @@ namespace TheRavine.Base
 
         private void Start()
         {
-            // The multiplayer panel can be inactive. Resolve the command once, before menu navigation or the fader.
             if (!commandLineChecked)
             {
                 commandLineChecked = true;
@@ -92,7 +91,6 @@ namespace TheRavine.Base
                     return;
                 }
                 token.ThrowIfCancellationRequested();
-                // The menu is destroyed by the successful scene switch. Its token only covers world selection.
                 var connection = new NetworkConnectionManager(sceneIndex);
                 if (!await connection.StartServerAsync()) ReportServerFailure($"Failed to start server for '{world}'.");
             }

@@ -15,7 +15,7 @@ public class MarketSimulator
         trader1 = new Trader("Trader1", marketCore);
         trader2 = new Trader("Trader2", marketCore);
 
-        events.Add(new PeriodicEvent(10, () => currentTrade = RavineRandom.RangeFloat(lastTrade, targetTrade))); // random can work even if target less than last
+        events.Add(new PeriodicEvent(10, () => currentTrade = RavineRandom.RangeFloat(lastTrade, targetTrade)));
         events.Add(new PeriodicEvent(50, () => UpdateTargetTrade() ));
         events.Add(new PeriodicEvent(100, () => currentGlobalTrade = RavineRandom.RangeFloat(-globalTradeSpread, globalTradeSpread)));
     }
@@ -28,7 +28,7 @@ public class MarketSimulator
         currentGlobalTrade = RavineRandom.RangeFloat(-globalTradeSpread, globalTradeSpread);
     }
 
-    private void UpdateTargetTrade() // create a box where chose a random point - currentTrade
+    private void UpdateTargetTrade()
     {
         lastTrade = targetTrade; 
         targetTrade += RavineRandom.RangeFloat(-targetTradeSpread, targetTradeSpread);

@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using TheRavine.EntitySystem.Critters;
 
 public class LifeScheduleTests
 {

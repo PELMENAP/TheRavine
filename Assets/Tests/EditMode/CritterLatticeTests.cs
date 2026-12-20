@@ -36,7 +36,6 @@ public class CritterLatticeTests
 
     private CritterSystem Make() => _system = new CritterSystem(_env, new EnergyLedger(), _rules.CritterSpecies, 4096, 4);
 
-    // A critter that walks at full speed and does nothing else: no turning, eating, attacking or breeding.
     private static int AddWalker(CritterSystem system, int2 cell, byte heading)
     {
         int c = CritterLifecycleTests.AddCritter(system, 0, CritterStore.CenterOf(cell), 1e6f);
@@ -77,7 +76,6 @@ public class CritterLatticeTests
     [Test]
     public void NoCellHoldsMoreThanTheCapacity()
     {
-        // One critter per cell at the start and room to roam on all sides: every refusal below comes from a full cell.
         _p.CellCapacity = 1;
         var system = Make();
         for (int i = 0; i < 160; i++)
@@ -162,7 +160,6 @@ public class CritterLatticeTests
     public void FindNearestSeesAcrossChunkBorders()
     {
         var system = Make();
-        // Cell 63 of chunk 0 and cell 64 of chunk 1 are neighbours on the lattice.
         int c = CritterLifecycleTests.AddCritter(system, 0, CritterStore.CenterOf(new int2(64, 10)), 20f);
         system.Step(0.001f, in _p);
 

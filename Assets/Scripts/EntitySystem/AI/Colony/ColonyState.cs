@@ -225,7 +225,6 @@ public sealed class ColonyState : IDisposable
 
     private readonly ColonyRegistry _registry;
 
-    // The colony whose nest covers the point, any colony's; null outside every nest.
     public ColonyState NestAt(float2 p) => _registry?.NestAt(p);
 
     public ColonyRegistry Registry => _registry;

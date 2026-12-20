@@ -37,14 +37,12 @@ public sealed class PerfRecorders : IDisposable
 
     private const double NanosecondsPerMillisecond = 1e-6;
 
-    // Markers whose columns carry the mean only, in the order of the first perf revision.
     private static readonly string[] MeanOnly =
     {
         "Perception.Terrain", "Perception.Object", "Perception.Vectorize", "Perception.SurveyJobs",
         "EntityManager.TickAgents", "EntityManager.RunTickBatch",
     };
 
-    // Life phases: mean and 95th percentile.
     private static readonly string[] Phases =
     {
         "ColonyFood.Tick", "ChunkFoodIndex.TickEcology",
@@ -105,7 +103,6 @@ public sealed class PerfRecorders : IDisposable
         _recorders = new ProfilerRecorder[Sources.Length];
         for (int i = 0; i < _recorders.Length; i++)
         {
-            // Keep the CSV columns for historical runs without starting recorders for removed markers.
             if (Sources[i].Name.StartsWith("BiosphereSystem.", StringComparison.Ordinal)) continue;
             _recorders[i] = ProfilerRecorder.StartNew(Sources[i].Category, Sources[i].Name, Capacity);
         }
@@ -115,7 +112,6 @@ public sealed class PerfRecorders : IDisposable
 
     public static int SourceCount => Sources.Length;
 
-    // Reads every recorder once, resets it, and fills one value per column. Nothing is allocated.
     public void Take()
     {
         Array.Clear(_have, 0, _have.Length);
@@ -175,7 +171,6 @@ public sealed class PerfRecorders : IDisposable
         return PerfAggregation.Reduce(_buffer, _counts, count, Sources[index].Marker, out mean, out p95, out max, out sum, out _);
     }
 
-    // Mean, nearest-rank 95th percentile, maximum and sum of the first `count` entries; the buffer is reordered.
     public static void Summarize(double[] buffer, int count, out double mean, out double p95, out double max, out double sum)
     {
         mean = p95 = max = sum = 0d;
@@ -195,7 +190,6 @@ public sealed class PerfRecorders : IDisposable
         p95 = Percentile(buffer, count, 0.95);
     }
 
-    // Nearest-rank percentile by quickselect on the first `count` entries; the buffer is reordered.
     public static double Percentile(double[] buffer, int count, double fraction)
     {
         if (count <= 0) return 0d;

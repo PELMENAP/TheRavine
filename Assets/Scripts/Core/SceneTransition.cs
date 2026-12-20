@@ -16,9 +16,6 @@ public static class SceneLoader
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Reset() => transition = null;
 
-    // True when the scene was loaded. A transition that is already running, or one withdrawn through cancelled while the screen
-    // was fading, loads nothing; a withdrawn one fades back so the scene it left is visible again. Once the load has started it
-    // cannot be taken back.
     public static async UniTask<bool> LoadScene(int index, Func<UniTask> beforeLoad = null, Func<bool> cancelled = null, bool test = false)
     {
         if (IsLoading) return false;

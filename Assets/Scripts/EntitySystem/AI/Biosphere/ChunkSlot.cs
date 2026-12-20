@@ -5,8 +5,7 @@ using Unity.Jobs;
 
 namespace TheRavine.EntitySystem.Biosphere
 {
-    // One chunk's memory as raw pointers plus the scalars of the current tick. BiosphereStepJob reads and writes only its own slot.
-    // The chunk set binds the fixed arrays. WriteTick refreshes the field pointers on expansion and sets per-tick scalars.
+    // Raw pointers into one chunk's memory: BiosphereStepJob reads and writes only its own slot.
     public unsafe struct ChunkSlot
     {
         [NativeDisableUnsafePtrRestriction] public int*   Pos;
@@ -38,19 +37,18 @@ namespace TheRavine.EntitySystem.Biosphere
         public int  FieldSide;
         public int  FieldShift;
 
-        // Per tick.
         public float SoilBudget;
         public uint  Seed;
         public int   SeedCount;
         public int   GrazeCount;
         public uint  KillMask;
-        // 0: FieldA is Current. The job toggles it after the step; the system applies it to ChemistryField in CompletePending.
+        // 0 means FieldA is Current. The job toggles it after the step;
+        // the system applies it to ChemistryField in CompletePending.
         public byte  Flip;
         public byte  ComputeMass;
         public byte  Uniform;
     }
 
-    // One job for every chunk: cell tick, then reactions, diffusion and exchange through the slot's own double buffer.
     [BurstCompile(FloatMode = FloatMode.Fast)]
     public unsafe struct BiosphereStepJob : IJobParallelFor
     {

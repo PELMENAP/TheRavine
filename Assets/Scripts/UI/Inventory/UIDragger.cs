@@ -119,7 +119,6 @@ namespace TheRavine.Inventory
                 eventSystem.RaycastAll(eventData, results);
                 for (int i = 0; i < results.Count; i++)
                 {
-                    // Debug.Log("Hit UI element: " + result.gameObject);
                     lastSlot = (UIInventorySlot)results[i].gameObject.GetComponent("UIInventorySlot");
                     if (lastSlot == null || lastSlot.slot.isEmpty) continue;
                     if(_uiInventory == null) return;
@@ -163,7 +162,6 @@ namespace TheRavine.Inventory
                         eventSystem.RaycastAll(eventData, results);
                         for (int i = 0; i < results.Count; i++)
                         {
-                            // Debug.Log("Hit UI element: " + result.gameObject);
                             lastSlot = (UIInventorySlot)results[i].gameObject.GetComponent("UIInventorySlot");
                             if (lastSlot == null || lastSlot.slot.isEmpty) continue;
                             if(_uiInventory == null) return;

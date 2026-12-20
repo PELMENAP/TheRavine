@@ -9,14 +9,12 @@ namespace TheRavine.EntitySystem.Critters
         public Matrix4x4[][] Matrices = new Matrix4x4[0][];
         public int[] Counts = new int[0];
         public int Total { get; private set; }
-        // False until the first Rebuild: the arrays are empty and nothing may be drawn.
         public bool Built { get; private set; }
 
         public int CountOf(int group) => (uint)group < (uint)Counts.Length ? Counts[group] : 0;
 
         private int[] _fill = new int[0];
 
-        // Share of the way from the previous cell to the current one: 0 at the tick, 1 one tick interval later.
         public static float Factor(float now, float lastTick, float interval)
         {
             if (float.IsNaN(lastTick) || !(interval > 0f)) return 1f;

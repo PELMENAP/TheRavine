@@ -35,7 +35,6 @@ namespace TheRavine.EntitySystem.Critters
             if (!CameraComponent.TryGetViewPoint(out Vector3 at)) return;
 
             // A tick still running owns the store: draw the last built frame and rebuild after it closes.
-            // Between ticks the instances are rebuilt every frame: each critter is drawn part of the way from its previous cell.
             if (!_system.IsPending)
             {
                 float f = CritterInstances.Factor(SimulationClock.Time, _system.LastTickTime, SimulationRules.Frame.Critters.TickInterval);

@@ -39,7 +39,6 @@ public sealed class ColonyFood
     public BiosphereSystem Biosphere => _biosphere;
     public CritterSystem Critters => _critters;
     public ICritterObserverSource CritterObservers { get; set; }
-    // The nests critters sense danger from, mark flight in and raid; set once the registry exists.
     public ColonyRegistry Colonies { get; set; }
 
     public void Dispose()
@@ -61,11 +60,10 @@ public sealed class ColonyFood
         _critters = null;
     }
 
-    // The ecology tick is due. A frame with the ecology tick carries no critter tick: critters run on the next frame
-    // with dt measured from their own last tick, so no simulated time is lost and the two peaks do not coincide.
+    // A frame with the ecology tick carries no critter tick; critters run on the next frame
+    // with dt measured from their own last tick, so no simulated time is lost.
     public static bool EcologyDue(float now, float lastEcology, float interval) => now - lastEcology >= interval;
 
-    // The two life ticks of one frame: the critter tick never shares a frame with the ecology tick.
     public static void Plan(float now, float lastEcology, float ecologyInterval, float critterDt, float critterInterval,
         out bool ecology, out bool critters)
     {
@@ -73,11 +71,11 @@ public sealed class ColonyFood
         critters = !ecology && CritterSystem.TickDue(critterDt, critterInterval);
     }
 
-    // Closes the critter tick scheduled by the previous frame. Agents call it before they read the critter store;
-    // they never read the cell arrays, so the biosphere chains keep running until the next ecology tick or a reader.
+    // Closes the critter tick scheduled by the previous frame.
+    // Agents call it before they read the critter store.
     public void CompleteCritters() => _critters?.CompletePending();
 
-    // Closes every scheduled life tick: the readers of the energy stocks and of the log call it first.
+    // Closes every scheduled life tick: readers of the energy stocks and of the log call it first.
     public void CompletePending()
     {
         _critters?.CompletePending();
@@ -101,7 +99,6 @@ public sealed class ColonyFood
             if (dt > rules.EcologyMaxStep) dt = rules.EcologyMaxStep;
         }
 
-        // The chunk slice runs every frame; meat, claims and the biosphere run once per ecologyTickInterval.
         bool winter = SeasonClock.IsWinter(now);
         _index.TickEcologyFrame(frameDt, due ? dt : 0f, SimulationClock.TimeD, winter, out float matured, out float spoiled,
             out float soilReleased, out float wilted, out float soilStored);

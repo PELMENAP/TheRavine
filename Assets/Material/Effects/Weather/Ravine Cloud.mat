@@ -112,20 +112,28 @@ Material:
     - _Ambient: 1
     - _AtmosphereDensity: 3
     - _BaseCover: 0.05
-    - _BaseDark: 0
+    - _BaseDark: 0.521
+    - _BaseShade: 0.8
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 1
+    - _CirrusShade: 1
+    - _CirrusThickness: 90
+    - _CirrusWarp: 0.87
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _Cull: 2
     - _Cutoff: 0.5
+    - _DebugDensity: 0
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
     - _DstBlendAlpha: 0
+    - _EdgeWarp: 0.7
     - _EnvironmentReflections: 1
+    - _Erosion: 1
     - _Exposure: 1
+    - _Extinction: 0.2
     - _FlashGain: 4
     - _FogAlpha: 1
     - _FogAmount: 1
@@ -146,6 +154,7 @@ Material:
     - _HazeThreshold: 0
     - _LightningSky: 0.6
     - _LowCloudCoreOpacity: 1
+    - _MarchSteps: 12
     - _Metallic: 0
     - _MieAnisotropy: 0.76
     - _MieStrength: 1
@@ -153,23 +162,25 @@ Material:
     - _MoonSize: 5
     - _NightBlend: 0
     - _OcclusionStrength: 1
-    - _Opacity: 0.87
+    - _Opacity: 1
     - _Parallax: 0.07
     - _PhaseLayer1: 0.01
     - _PhaseLayer2: -0.015
     - _PhaseLayer3: 0.02
-    - _Powder: 0.595
+    - _Powder: 0.613
     - _QueueOffset: 0
     - _ReceiveShadows: 1
     - _RotationSpeed1: 0.05
     - _RotationSpeed2: 0.08
     - _RotationSpeed3: 0.11
-    - _Scale: 0.5
-    - _Scroll: 20
-    - _Silver: 1.56
+    - _Scale: 0.01
+    - _Scroll: 249.9
+    - _Silver: 1.08
+    - _SlabBase: 0.2
+    - _SlabTop: 0.6
     - _Smoothness: 0.5
     - _SmoothnessTextureChannel: 0
-    - _Softness: 0.1
+    - _Softness: 0.2
     - _SpecularHighlights: 1
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
@@ -177,6 +188,7 @@ Material:
     - _StarBrightness: 0.5
     - _StarDensity: 0.04
     - _StarSize: 200
+    - _StepGrowth: 2
     - _StepLength: 200
     - _StormDarken: 0.385
     - _Sun: 2

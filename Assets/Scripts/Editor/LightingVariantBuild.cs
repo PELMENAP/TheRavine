@@ -11,15 +11,8 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using Debug = UnityEngine.Debug;
 
-// Stage D standalone variants. All variants use private copies with the same AO feature. D1 and D2 change project settings for the duration of
-// one build and put the original back afterwards, also after a failure, a cancelled build or a killed editor:
-// the snapshot is written to Library before the first change and replayed by InitializeOnLoad on the next start.
-//   D0: static batching and mesh buffer target as found, no SCGI.
-//   D1: static batching off, default mesh buffer target Raw, no SCGI.
-//   D2: D1 plus Surface Cache on a cloned renderer, referenced by cloned URP assets (originals are never edited).
-//   E1: D0 settings, AO and opaque SSR on the renderer at index 0, plus an AO-only control renderer at index 1 that is never selected
-//       and only keeps the SSR-off shader variants (see Apply).
-// Batch mode: -executeMethod LightingVariantBuild.BuildFromCommandLine -stageDVariant D0|D1|D2|E1 -stageDOut <dir> [-stageDAbort]
+// Builds that change project settings write the original snapshot to Library before the first change.
+// InitializeOnLoad replays it, so a cancelled, failed or killed build still restores the settings.
 [InitializeOnLoad]
 public static class LightingVariantBuild
 {
@@ -175,11 +168,8 @@ public static class LightingVariantBuild
         if (variant == Variant.E1)
         {
             GraphicsProfileSetup.AddFeature<RavineReflections>(renderer, "Stage E Reflections");
-            // URP prefilters per pipeline asset. When every renderer of an asset has the SSR feature and unused variants are
-            // stripped, ShaderBuildPreprocessor selects only the _SCREEN_SPACE_REFLECTION variant (everyRendererHasSSR,
-            // ShaderBuildPreprocessor.cs 738-756 and 1239-1248). Transparent draws run with the keyword off while the mode is
-            // opaques only (DrawObjectsPass.cs 364-366), so the water would find no variant. A second, never selected renderer
-            // without SSR keeps both variants. It is the D0 renderer with AO and sits behind the SSR renderer at index 1.
+            // URP strips shader variants per asset: with SSR on every renderer only the _SCREEN_SPACE_REFLECTION variant survives.
+            // A second renderer without SSR keeps the variants that transparent draws need.
             string controlClone = $"{state.folder}/ControlRenderer.asset";
             Copy(state, RendererPath, controlClone);
             control = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(controlClone);
@@ -215,7 +205,6 @@ public static class LightingVariantBuild
                 list.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
                 if (control != null)
                 {
-                    // Index 0 stays the default renderer, so cameras that select -1 or 0 keep the SSR renderer.
                     SerializedProperty defaultIndex = asset.FindProperty("m_DefaultRendererIndex");
                     if (defaultIndex == null || defaultIndex.intValue != 0)
                         throw new BuildFailedException($"Unexpected default renderer index in {path}.");
@@ -274,7 +263,7 @@ public static class LightingVariantBuild
             if (!requireState) Debug.Log("Stage D: nothing to restore.");
             return;
         }
-        // Default Mesh Buffer Target cannot change in Play mode: wait for edit mode instead of throwing.
+        // Default Mesh Buffer Target cannot change in Play mode; wait for edit mode.
         if (EditorApplication.isPlayingOrWillChangePlaymode)
         {
             void OnMode(PlayModeStateChange change)

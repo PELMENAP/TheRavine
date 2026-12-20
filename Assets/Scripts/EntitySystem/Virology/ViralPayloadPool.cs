@@ -8,7 +8,6 @@ namespace TheRavine.EntityControl.Virology
         private static int _count;
 
         public static int Pooled => _count;
-        // Buffers rented and not yet returned: a strain held by a body, food or corpse. A leak shows as a count that never falls.
         public static int Outstanding { get; private set; }
 
         public static ushort[] Rent()

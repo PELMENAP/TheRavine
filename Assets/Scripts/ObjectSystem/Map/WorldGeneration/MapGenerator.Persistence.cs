@@ -94,8 +94,8 @@ namespace TheRavine.Generator
             if (batch.Count == 0) return;
 
             ChunkStore store = chunkStore;
-            // The dirty flags of a captured chunk stay set until its own write is confirmed; the chunk therefore keeps an owner
-            // of its changes (the next checkpoint or the eviction save) if the worker fails or aborts.
+            // Dirty flags of a captured chunk stay set until its own write is confirmed.
+            // A failed or aborted worker therefore leaves the changes to the next checkpoint or eviction.
             var failed = new List<long>();
             var committed = new HashSet<long>();
             int expected = capturedChunks.Count;

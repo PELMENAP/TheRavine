@@ -6,14 +6,12 @@ public static class LifeRulesMenu
     private const string SourcePath = "Assets/Scripts/EntitySystem/AI/SimulationRules.asset";
     private const string TargetPath = "Assets/Scripts/EntitySystem/AI/SimulationRules.Life.asset";
 
-    // The loaded terrain of FreeScene is taken as 7 x 7 chunks (retainRadius 3); a chunk holds at most 4095 cells
-    // (short occupancy encoding), so 49 chunks hold at most 200,655 cells. Targets above that require more loaded chunks
-    // (500k needs >= 123 chunks, 1M needs >= 245 chunks) and are not represented as clamped 49-chunk assets.
+    // A chunk holds at most 4095 cells (short occupancy encoding), so 49 chunks hold at most 200,655.
+    // Targets above that need more loaded chunks; they are not clamped to 49-chunk assets.
     private const int AssumedChunks = 49;
     private const int MaxCellsPerChunk = 4095;
     private const int MaxAssumedCells = AssumedChunks * MaxCellsPerChunk;
 
-    // Target cell count, name suffix, critter capacity, critter founders per chunk.
     private static readonly (int cells, string name, int critterCapacity, int critterFounders)[] Loads =
     {
         (50000, "LifeLoad50k", 4096, 12),
@@ -79,7 +77,6 @@ public static class LifeRulesMenu
             Debug.Log($"Life load written to {path}: {perChunk} cells per chunk limit, {effectiveCap} max over {AssumedChunks} chunks (target {load.cells} cells)");
         }
 
-        // The same 100k load with the jobs completed inside the tick, for the comparison with the deferred default.
         var sync = Copy(LoadPath("LifeLoad100k"), LoadPath("LifeLoad100kSync"));
         if (sync != null)
         {

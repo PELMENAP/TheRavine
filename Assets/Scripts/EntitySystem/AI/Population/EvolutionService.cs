@@ -119,7 +119,6 @@ public sealed class EvolutionService
         return TerminalPenaltyMath.For(SimulationRules.Active, cause, _fitnessStatsReady, z);
     }
 
-    // Mean of one gene over the living members; read by the log pass only.
     public float MeanGene(ColonyState colony, int gene)
     {
         var members = colony.Members;

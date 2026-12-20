@@ -1558,7 +1558,6 @@ public sealed class SimulationLog : IDisposable
         _prevCritterByCreature = critters.KilledByCreature;
     }
 
-    // Storage a non-member body took from the nest in the window; the world row sums the colonies.
     private const string BuildingHeader =
         ",cells_placed,cells_decayed,cells_taken_by_others,sites_living,sheltered_night_share,flow_build" +
         ",build_radius,build_elongation,build_wall_density,build_roof_share,build_height,build_openings,build_opening_angle" +

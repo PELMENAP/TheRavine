@@ -38,7 +38,6 @@ public class CritterLifecycleTests
     private CritterSystem Make(int maxObservers = 4)
         => _system = new CritterSystem(_env, _ledger, _rules.CritterSpecies, _p.Capacity, maxObservers) { Deferred = _deferred };
 
-    // One tick, closed before the test reads the store: the deferred state schedules and completes in two calls.
     private void Run(CritterSystem system, float dt)
     {
         system.Step(dt, in _p);

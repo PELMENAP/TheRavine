@@ -1,4 +1,4 @@
-using Cysharp.Text; // Для ZString
+using Cysharp.Text;
 using System;
 using System.Collections.Generic;
 using Stopwatch = System.Diagnostics.Stopwatch;

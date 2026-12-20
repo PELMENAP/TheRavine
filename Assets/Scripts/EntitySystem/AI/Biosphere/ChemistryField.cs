@@ -25,7 +25,6 @@ namespace TheRavine.EntitySystem.Biosphere
         public bool Flipped { get { Owner?.CompletePending(); return _flip; } }
         private NativeArray<float> Read => _flip && _b.IsCreated ? _b : _a;
 
-        // A writable spatial view escapes here. Only the job can prove uniformity again, at extinction.
         public NativeArray<float> Current { get { Materialize(); return Read; } }
         public NativeArray<float> Spare { get { Materialize(); return _flip ? _a : _b; } }
 
@@ -73,7 +72,6 @@ namespace TheRavine.EntitySystem.Biosphere
                 vector.Dispose();
             }
 
-            // After a return to uniform mode the first vector is authoritative. Reuse both allocations.
             float* first = (float*)Read.GetUnsafePtr();
             if (CellCount > 1) UnsafeUtility.MemCpyReplicate(first + Channels, first, Channels * sizeof(float), CellCount - 1);
             _uniform = false;
@@ -81,9 +79,9 @@ namespace TheRavine.EntitySystem.Biosphere
 
         internal unsafe void Prepare(ref ChunkSlot slot, bool needsSpatial)
         {
-            // Uniform mode is entered only with zero living cells. A queued seed can change that this tick.
+            // Uniform mode is entered only with zero living cells; a queued seed can change that this tick.
             if (_uniform && needsSpatial) Materialize();
-            // The compact slot aliases both sides. Refresh it on first binding or after materialization, even by a tool.
+            // The compact slot aliases both sides; refresh it on first binding or after materialization, even by a tool.
             if (slot.FieldA == null || (slot.FieldA == slot.FieldB && _b.IsCreated))
             {
                 slot.FieldA = (float*)_a.GetUnsafePtr();

@@ -70,7 +70,7 @@ namespace TheRavine.Generator
         public ChunkEcology Ecology;
         private bool _ecologyDirty;
         public int EcologyRevision { get; private set; }
-        // Each set to true is a new revision, so a checkpoint can tell its own capture from an ecology change made after it.
+        // Each set to true is a new revision, so a checkpoint can tell its own capture from a later ecology change.
         public bool EcologyDirty
         {
             get => _ecologyDirty;

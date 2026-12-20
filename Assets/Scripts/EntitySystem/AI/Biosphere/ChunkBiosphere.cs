@@ -45,7 +45,6 @@ namespace TheRavine.EntitySystem.Biosphere
         public int Stamp;
         public int SeedCount;
         public int GrazeCount;
-        // Requests the last scheduled tick answered; Collect reads that many results.
         public int GrazeDone;
         public float ReseedBudget;
         public uint KillMask;
@@ -108,7 +107,6 @@ namespace TheRavine.EntitySystem.Biosphere
             return true;
         }
 
-        // A swallowed seed: it keeps the genome of the cell its fruit grew from.
         public bool QueueCarriedSeed(int pos, float energy, int species, CellGene[] genes, int offset)
         {
             if (SeedCount >= Seeds.Length) return false;
@@ -144,7 +142,6 @@ namespace TheRavine.EntitySystem.Biosphere
             for (int i = 0; i < Land.Length; i++) Land[i] = value;
         }
 
-        // Fills the slot's pointers and fixed scalars from this chunk's arrays. The per-tick scalars are the caller's.
         public unsafe void Bind(ref ChunkSlot slot)
         {
             slot.Pos        = (int*)Pos.GetUnsafePtr();
@@ -176,7 +173,8 @@ namespace TheRavine.EntitySystem.Biosphere
             slot.FieldShift    = FieldShift;
         }
 
-        // Hands the queued seeds and kills to the slot and clears them here. Called right before the slot is scheduled.
+        // Hands the queued seeds and kills to the slot and clears them here.
+        // Call right before the slot is scheduled.
         public void WriteTick(ref ChunkSlot slot, float soilBudget, uint seed, bool computeMass = false)
         {
             slot.SoilBudget  = soilBudget;
@@ -192,7 +190,6 @@ namespace TheRavine.EntitySystem.Biosphere
             KillMask  = 0u;
         }
 
-        // One chunk through BiosphereStepJob, for tests and tools. BiosphereSystem schedules every chunk in one job instead.
         public JobHandle Schedule(in ChemistryView view, in BiosphereParams p, NativeArray<CellGene> founder,
             float dt, float soilBudget, uint seed, JobHandle dependency, bool computeMass = true)
         {

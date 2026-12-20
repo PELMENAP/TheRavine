@@ -3,8 +3,8 @@ using System.Collections.Generic;
 
 namespace TheRavine.Generator
 {
-    // What one checkpoint captured of a chunk. The chunk object, its epoch and the two revisions identify exactly the state
-    // that was serialized, so a later completion cannot acknowledge anything the capture did not contain.
+    // The chunk object, its epoch and the two revisions identify exactly the serialized state;
+    // a later completion never acknowledges what the capture did not contain.
     public readonly struct ChunkCapture
     {
         public readonly long Key;
@@ -23,9 +23,8 @@ namespace TheRavine.Generator
 
     public static class ChunkCaptureLedger
     {
-        // Acknowledges only captures whose key is in committed (written, or superseded by a newer synchronous write).
-        // The chunk must still be the same object in the same epoch: a recycled or replaced chunk is left alone.
-        // Everything else keeps its dirty state, so the next checkpoint or the eviction writes it again.
+        // Acknowledges only captures whose key is committed; a chunk in another object or epoch is left alone.
+        // Everything else keeps its dirty state, so the next checkpoint writes it again.
         public static int Acknowledge(List<ChunkCapture> captures, ICollection<long> committed, Func<long, ChunkData> live)
         {
             int acknowledged = 0;

@@ -430,7 +430,6 @@ public class SoilGroundTests
         }
     }
 
-    // Plant food everywhere and a fixed bite: only the soil side of the environment is the real index.
     private sealed class DungEnvironment : ICritterEnvironment
     {
         private readonly ChunkFoodCritterEnvironment _real;

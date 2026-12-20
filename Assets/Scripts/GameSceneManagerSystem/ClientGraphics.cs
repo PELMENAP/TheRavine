@@ -24,7 +24,6 @@ public sealed class ClientGraphics : IClientGraphics
     private bool selectUpscaler;
     private Vector3 lastPosition;
 
-    // Experimental lighting. Requested mode is never stored: a restart returns to the existing lighting.
     private LightingMode requestedLighting;
     private LightingStatus lighting;
     private readonly LightingFallbackGate fallbackGate = new();
@@ -40,12 +39,9 @@ public sealed class ClientGraphics : IClientGraphics
         ? new LightingStatus(requestedLighting, probes == null || probes.Live == 0 ? LightingMode.Existing : LightingMode.Probes, LightingFallback.NoProbes) : lighting;
     public string LightingDetail => probes != null ? probes.Summary : lightingDetail;
 
-    // Local, never stored: a restart returns to off. Resolution and surfaces are independent choices.
-    // The selection owns the requested modes and the applied plan: the volume, the camera binding and the status read the plan only.
     private readonly ReflectionSelection reflection = new();
     private float nextReflectionCheck;
     private static readonly ShaderTagId lightModeTag = new("LightMode");
-    // Stable per material and shader: which accepted LightMode tags the water material carries. The mutable state is not cached.
     private Material waterMaterial;
     private Shader waterShader;
     private bool waterDepthNormals, waterDepthNormalsOnly;
@@ -65,7 +61,6 @@ public sealed class ClientGraphics : IClientGraphics
         return true;
     }
 
-    // A repeated request re-resolves against the live capabilities: it applies only when the plan really changed.
     private void ApplyReflections(ReflectionChoice choice, ReflectionSurfaces surfaces)
     {
         bool changed = reflection.Set(choice, surfaces, ReflectionCaps(surfaces));
@@ -73,7 +68,7 @@ public sealed class ClientGraphics : IClientGraphics
         if (changed && applied) ApplyLightingChange();
     }
 
-    // Eligibility mirrors RavineReflections.AddRenderPasses: the main perspective game camera at the base of its stack.
+    // Eligibility must mirror RavineReflections.AddRenderPasses: the main perspective game camera at the base of its stack.
     private ReflectionCapabilities ReflectionCaps(ReflectionSurfaces surfaces)
     {
         var camera = Camera.main;
@@ -81,15 +76,11 @@ public sealed class ClientGraphics : IClientGraphics
             (!camera.TryGetComponent(out UniversalAdditionalCameraData data) || data.renderType == CameraRenderType.Base);
         var feature = FindFeature<RavineReflections>(GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset, camera, out var rendererData);
         bool renderer = feature != null;
-        // The water of the live map is inspected only while transparent surfaces are requested.
         var water = renderer && surfaces == ReflectionSurfaces.Transparent
             ? WaterEligibility.Evaluate(WaterFacts(rendererData)) : WaterSource.NoMap;
         return new ReflectionCapabilities(camera != null, game, camera != null && !camera.orthographic, renderer, water);
     }
 
-    // Reads what URP's draw filter of the SSR transparent depth normals looks at (shader tag, pass enabled on the material, effective
-    // queue, layer against the transparent layer mask). The tags are scanned once per material and shader instance; the
-    // enabled flag, queue and layer are read on every refresh and request, never per frame. Renderer.enabled is not read.
     private WaterPassFacts WaterFacts(ScriptableRendererData rendererData)
     {
         if (!ServiceLocator.Services.TryGet(out MapGenerator map) || map == null) return default;
@@ -101,7 +92,6 @@ public sealed class ClientGraphics : IClientGraphics
             waterMaterial = material;
             waterShader = material.shader;
             waterDepthNormals = waterDepthNormalsOnly = false;
-            // FindPassTagValue is declared on Shader; the material only supplies the mutable enablement and queue below.
             Shader shader = waterShader;
             for (int i = 0; i < shader.passCount; i++)
             {
@@ -134,7 +124,6 @@ public sealed class ClientGraphics : IClientGraphics
         return true;
     }
 
-    // Starts or stops the stage D CSV trace. Returns the file path, or null when stopped.
     public string SetTrace(bool on)
     {
         if (!on)
@@ -213,7 +202,6 @@ public sealed class ClientGraphics : IClientGraphics
             urp, SystemInfo.supportsComputeShaders, feature, !overrideRejected, camera != null, world, probeApi, backend);
     }
 
-    // Recomputes the effective mode. Returns true when it changed and the volume or probe layer must follow.
     private bool RefreshLighting()
     {
         var next = LightingResolver.Resolve(requestedLighting, Capabilities());
@@ -300,7 +288,7 @@ public sealed class ClientGraphics : IClientGraphics
         selectUpscaler = false;
         if (source == null) return;
 
-        // Quality levels share their URP assets with the editor. Only modify a runtime instance.
+        // Quality levels share their URP assets with the editor; modify only a runtime instance.
         if (options.Scale != ScaleChoice.Preset || !options.Shadows)
         {
             runtime = Object.Instantiate(source);
@@ -395,8 +383,6 @@ public sealed class ClientGraphics : IClientGraphics
             !trace.Running && !resetHistory && (volume == null || !volume.enabled)) return;
         bool changedCamera = lightingCamera != Camera.main;
         bool reflecting = reflection.Choice != ReflectionChoice.Off;
-        // While SSR is requested the plan is re-resolved about once a second and on every camera change: the map and its
-        // water material register late, can disappear, and the camera can switch projection or stack role in place.
         bool rebuild = false;
         if (reflecting && (changedCamera || Time.unscaledTime >= nextReflectionCheck))
         {

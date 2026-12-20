@@ -42,15 +42,13 @@ namespace TheRavine.EntitySystem.Biosphere
         private EnergyLedger _pendingLedger;
         private ChunkFoodIndex _sinkIndex;
 
-        // Seeds that bodies dropped since the last tick; they join the chunk queues before the next schedule, never while jobs run.
+        // Seeds dropped since the last tick join the chunk queues before the next schedule, never while jobs run.
         private const int MaxDrops = 4096;
         private struct Drop { public long Key; public int Pos; public int Species; public float Energy; }
         private Drop[] _drops = new Drop[64];
         private CellGene[] _dropGenes = new CellGene[64 * CellProgram.GenomeSize];
         private int _dropCount;
 
-        // Grazes the critters asked for since the last tick; they join the chunk queues before the next schedule. The results of the
-        // tick that just closed wait in _grazeOut until the critter system takes them.
         private const int MaxGrazeAsks = 4096;
         private struct GrazeAsk { public long Key; public int Pos; public long Critter; }
         private GrazeAsk[] _grazeAsks = new GrazeAsk[64];
@@ -59,9 +57,9 @@ namespace TheRavine.EntitySystem.Biosphere
         private int _grazeOutCount;
         private float _grazeTransit;
 
-        // True: Tick schedules the chains and returns; the next Tick or CompletePending collects them. False: Tick collects at once.
+        // True: Tick schedules the chains and returns; the next Tick or CompletePending collects them.
+        // False: Tick collects at once.
         public bool Deferred { get; set; }
-        // True: compute ChemistryMath.ElementMass on every tick. Leave false in steady state; SimulationLog calls RequestElementMass / SampleElementMass.
         public bool ComputeMass { get; set; }
         public bool IsPending => _pending;
         public void RequestElementMass() => _massRequested = true;
@@ -167,8 +165,7 @@ namespace TheRavine.EntitySystem.Biosphere
             if (!Deferred) CompletePending();
         }
 
-        // Closes the tick that Tick scheduled: waits for the chains, then collects the flows into the ledger and the index.
-        // Readers of the cell arrays outside the chain call it first; with nothing pending it does nothing.
+        // Closes the tick that Tick scheduled. Readers of the cell arrays outside the chain must call it first.
         public void CompletePending()
         {
             if (!_pending) return;
@@ -182,9 +179,11 @@ namespace TheRavine.EntitySystem.Biosphere
             _handle = default;
             ApplyFlips();
             Collect(index, ledger, _pendingMaxFood, _pendingFruitSearchCells, _pendingComputeMass);
+            _view?.Collected();
         }
 
-        // The job toggled each slot's flip; the fields follow it. _active is unchanged since Tick: SyncChunks runs only after CompletePending.
+        // The job toggles each slot's flip and the fields follow it.
+        // SyncChunks runs only after CompletePending.
         private unsafe void ApplyFlips()
         {
             ChunkSlot* slots = (ChunkSlot*)_slots.GetUnsafeReadOnlyPtr();
@@ -239,7 +238,6 @@ namespace TheRavine.EntitySystem.Biosphere
                     flows.CellDeath  += death - stored;
                 }
 
-                // A swallowed seed the cell tick could not place is soil again; its energy left the carrier when it was swallowed.
                 float rejected = sums[CellTally.Rejected];
                 if (rejected > 0f)
                 {
@@ -449,7 +447,6 @@ namespace TheRavine.EntitySystem.Biosphere
             return true;
         }
 
-        // A drop the chunk cannot take any more (unloaded, queue full) goes to the soil where it fell: nothing is lost.
         private void FlushDrops(ChunkFoodIndex index, EnergyLedger ledger)
         {
             if (_dropCount == 0) return;
@@ -495,7 +492,6 @@ namespace TheRavine.EntitySystem.Biosphere
             return n;
         }
 
-        // A request the chunk cannot take (unloaded, queue full) is answered empty at once, so the critter is free to ask again.
         private void FlushGrazes()
         {
             for (int k = 0; k < _grazeAskCount; k++)

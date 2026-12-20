@@ -10,8 +10,6 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using GlobalSettings = TheRavine.Base.GlobalSettings;
 
-// The production controller, a ledger and a storage whose writes finish when the test releases them: a delayed write of the
-// owner that is being replaced, a replacement that edits before or after it loads, a reset, and the delayed slider flush.
 public class GlobalSettingsHandoverTests
 {
     private sealed class GatedStorage : IAsyncPersistentStorage
@@ -74,7 +72,6 @@ public class GlobalSettingsHandoverTests
         for (int i = 0; i < 40; i++) await Task.Yield();
     }
 
-    // Releases every write that is waiting and every one that starts after it, until the queue has drained.
     private async Task ReleaseAll()
     {
         for (int i = 0; i < 60; i++)
@@ -136,7 +133,6 @@ public class GlobalSettingsHandoverTests
         b.Update(s => s.targetFps = 120);
         await Settle();
 
-        // A's write is the first in the queue and B's waits behind it: the older value is stored first, the newer replaces it.
         await ReleaseAll();
 
         Assert.AreEqual(120, _storage.Stored.targetFps);
@@ -225,7 +221,6 @@ public class GlobalSettingsHandoverTests
     [Test]
     public async Task AFailedWriteIsRetriedByTheReplacementFromTheLedger()
     {
-        // The write of the edit fails and so does the flush at disposal; the replacement finds the edit unstored in the ledger.
         _storage.FailWrites = 2;
         LogAssert.Expect(LogType.Error, new Regex("disk full"));
         LogAssert.Expect(LogType.Error, new Regex("disk full"));
@@ -367,7 +362,7 @@ public class GlobalSettingsHandoverTests
         using (var first = NewController())
             first.Update(s => { calls++; s.musicVolume = 0.2f; }, persist: false);
         using var second = NewController();
-        second.Update(s => s.targetFps = 60); // Same as the placeholder, different from storage.
+        second.Update(s => s.targetFps = 60);
         second.Update(s => s.tone = ToneChoice.Neutral);
         Assert.AreEqual(0, _storage.Saves);
 
