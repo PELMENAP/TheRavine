@@ -67,10 +67,8 @@ If a task item contradicts the philosophy, do not perform it: describe the confl
 - A file the task names but the repository does not have: say so in the report, do not guess its content, go on with the other items.
 
 ## Verification
-- Compile and run tests only in Unity 6.7 (`ProjectSettings/ProjectVersion.txt`). CI `unity-tests.yml` runs EditMode tests on `claude/**` pushes;
-  without the `UNITY_LICENSE` secret its `editmode` job is skipped, and a green run then proves nothing.
-- A session without Unity runs `python3 tools/verify.py docs`, reports compilation and tests as not run, and claims no runtime effect.
-- Wait for CI when possible. On failure, fix and push again for up to two rounds, then report the failure. If Unity is skipped or the run cannot be awaited, report the local checks.
+- Do not compile, run EditMode tests or wait for the `unity-tests.yml` CI run: the author checks compilation and tests in the Unity 6.7 editor.
+- Run `python3 tools/verify.py docs`, report compilation and tests as not run, and claim no runtime effect.
 - Before the push, re-read the whole diff once: allocations on hot paths, hard-coded simulation constants, special paths for the player. Do not claim "verified" for a check that was not performed.
 
 ## Response format
