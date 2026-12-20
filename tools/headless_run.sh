@@ -21,6 +21,12 @@ Options:
   --arm NAME          force control or null_policy for civil colonies, using fresh brains
   --fps N             fixed frame rate of simulated time (default 30)
   --wall S            fail a replicate after S wall-clock seconds (default: no limit)
+  --set LIST          benchmark overrides "scope.property=value;..." (scope: manager, rules, scenario), applied to
+                      the EntityManager, a temporary rules copy and a temporary scenario; never to committed assets
+  --meta              also write r<replicate>_bench_meta.json: editor, hardware and memory facts of the run
+  --rendered FILE     keep the graphics device (no -batchmode / -nographics) and let the dashboard write the render
+                      scale 1.0 / 0.5 comparison to FILE (suffix r<replicate>_ added); needs a display and a GPU
+  --render-warmup S   unscaled seconds before the comparison starts (default 30)
   --no-analyze        skip tools/simlog_analyze.py
   -h, --help          this text
 
@@ -48,6 +54,10 @@ arm=""
 fps=""
 wall=""
 analyze=1
+set=""
+meta=0
+rendered=""
+render_warmup=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -62,6 +72,10 @@ while [ $# -gt 0 ]; do
     --arm) [ $# -ge 2 ] || fail "--arm needs a value"; arm="$2"; shift 2 ;;
     --fps) [ $# -ge 2 ] || fail "--fps needs a value"; fps="$2"; shift 2 ;;
     --wall) [ $# -ge 2 ] || fail "--wall needs a value"; wall="$2"; shift 2 ;;
+    --set) [ $# -ge 2 ] || fail "--set needs a value"; set="$2"; shift 2 ;;
+    --meta) meta=1; shift ;;
+    --rendered) [ $# -ge 2 ] || fail "--rendered needs a value"; rendered="$2"; shift 2 ;;
+    --render-warmup) [ $# -ge 2 ] || fail "--render-warmup needs a value"; render_warmup="$2"; shift 2 ;;
     --no-analyze) analyze=0; shift ;;
     *) usage >&2; fail "unknown argument: $1" ;;
   esac
@@ -81,9 +95,19 @@ out="$(cd "$out" && pwd)"
 
 status=0
 for ((i = 0; i < replicates; i++)); do
-  args=(-batchmode -nographics -projectPath "$root" -logFile "$out/unity_r$(printf '%03d' "$i").log"
-        -executeMethod HeadlessSimulation.Run
+  if [ -n "$rendered" ]; then
+    args=(-projectPath "$root" -logFile "$out/unity_r$(printf '%03d' "$i").log")
+  else
+    args=(-batchmode -nographics -projectPath "$root" -logFile "$out/unity_r$(printf '%03d' "$i").log")
+  fi
+  args+=(-executeMethod HeadlessSimulation.Run
         -simOut "$out" -simReplicates 1 -simFirstReplicate "$i")
+  [ -z "$set" ] || args+=(-simSet "$set")
+  [ "$meta" -eq 0 ] || args+=(-simMeta 1)
+  if [ -n "$rendered" ]; then
+    args+=(-benchRenderOut "$(dirname "$rendered")/r$(printf '%03d' "$i")_$(basename "$rendered")")
+    [ -z "$render_warmup" ] || args+=(-benchRenderWarmup "$render_warmup")
+  fi
   [ -z "$seconds" ] || args+=(-simSeconds "$seconds")
   [ -z "$ticks" ] || args+=(-simTicks "$ticks")
   [ -z "$scene" ] || args+=(-simScene "$scene")

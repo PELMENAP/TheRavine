@@ -1,15 +1,13 @@
 using System;
-using Unity.Collections;
 using Unity.Mathematics;
 
-public sealed class CasteThresholdSystem : IDisposable
+public sealed class CasteThresholdSystem : IAgentSoaTable, IDisposable
 {
-    private NativeArray<float4> _thresholds;
+    private readonly NativeColumn<float4> _thresholds;
 
-    public int Capacity => _thresholds.IsCreated ? _thresholds.Length : 0;
+    public int Capacity => _thresholds.IsCreated ? _thresholds.Rows : 0;
 
-    public CasteThresholdSystem(int capacity)
-        => _thresholds = new NativeArray<float4>(Math.Max(capacity, 1), Allocator.Persistent);
+    public CasteThresholdSystem(int capacity) => _thresholds = new NativeColumn<float4>(capacity);
 
     public static float4 Initial()
     {
@@ -35,15 +33,7 @@ public sealed class CasteThresholdSystem : IDisposable
         _thresholds[index] = t;
     }
 
-    public void RemoveSwapBack(int index, int last)
-    {
-        if ((uint)index >= (uint)Capacity || (uint)last >= (uint)Capacity) return;
-        if (index != last) _thresholds[index] = _thresholds[last];
-        _thresholds[last] = default;
-    }
+    public void RemoveSwapBack(int index, int last) => _thresholds.RemoveSwapBack(index, last);
 
-    public void Dispose()
-    {
-        if (_thresholds.IsCreated) _thresholds.Dispose();
-    }
+    public void Dispose() => _thresholds.Dispose();
 }

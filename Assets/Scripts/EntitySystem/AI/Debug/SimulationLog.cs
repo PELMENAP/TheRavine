@@ -236,6 +236,7 @@ public sealed class SimulationLog : IDisposable
         _writer = writer;
         _writer.WriteLine(BuildHeader(_conflictColumns, _perfColumns));
         if (_perfColumns) _perf = new PerfRecorders();
+        SchedulingCounters.Enabled = _perfColumns;
     }
 
     public SimulationLog(string scenarioName = null, string flagSet = null, ExperimentScenario scenario = null, AnomalyDetector anomalies = null, Vector3 scenarioOrigin = default)
@@ -257,6 +258,7 @@ public sealed class SimulationLog : IDisposable
             _writer.WriteLine(BuildHeader(_conflictColumns, _perfColumns));
             _writer.Flush();
             if (_perfColumns) _perf = new PerfRecorders();
+            SchedulingCounters.Enabled = _perfColumns;
             var rules = SimulationRules.Active;
             if (rules.ColonySpeechTableEnabled) _speechTables = new ColonySpeechTableLog(_stamp);
             if (rules.BrainDistanceEnabled) _brainDistance = new BrainDistanceLog(_stamp, rules.BrainDistanceMaxColonies);
@@ -517,6 +519,7 @@ public sealed class SimulationLog : IDisposable
             descriptors?.Sample(_stamp, now, entities);
             motifs?.Sample(_stamp, now, entities);
             PerceptionCounters.Reset();
+            SchedulingCounters.Reset();
             Array.Clear(_tickBins, 0, _tickBins.Length);
             _tickSamples = 0;
             _tickMsSum = 0d;
@@ -965,7 +968,10 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",critter_mean_energy,critter_diet_plant,critter_diet_cell,critter_diet_meat,critter_species_alive");
         sb.Append(",critter_died_toxic,critter_infected,critter_viral_transmissions,storage_stolen");
         if (perf)
+        {
             for (int i = 0; i < PerfRecorders.Columns.Length; i++) sb.Append(',').Append(PerfRecorders.Columns[i]);
+            for (int i = 0; i < SchedulingCounters.Columns.Length; i++) sb.Append(',').Append(SchedulingCounters.Columns[i]);
+        }
         return sb.ToString();
     }
 
@@ -1662,6 +1668,7 @@ public sealed class SimulationLog : IDisposable
         WriteNext(recycled);
     }
 
+    // Mean columns are per invocation, the _p95 and max columns per frame; an unavailable or empty window leaves the cell empty (docs/simulation_log.md, perf columns).
     private void WritePerf(bool world)
     {
         if (!_perfColumns) return;
@@ -1671,6 +1678,15 @@ public sealed class SimulationLog : IDisposable
         {
             WriteComma();
             if (read && _perf.TryGetValue(i, out double value)) WriteFloat((float)value);
+        }
+
+        // Scheduling counters: window sums of the tick batches; the ratio stays empty without active agents.
+        for (int i = 0; i < SchedulingCounters.Columns.Length; i++)
+        {
+            WriteComma();
+            if (!world) continue;
+            if (i < SchedulingCounters.CountColumns) WriteInt(SchedulingCounters.CountOf(i));
+            else if (SchedulingCounters.ActiveAgents > 0) WriteFloat(SchedulingCounters.RowsPerActive());
         }
     }
 
@@ -1723,6 +1739,7 @@ public sealed class SimulationLog : IDisposable
         _speechTables = null;
         _perf?.Dispose();
         _perf = null;
+        if (_perfColumns) SchedulingCounters.Enabled = false;
         _brainDistance?.Dispose();
         _brainDistance = null;
     }

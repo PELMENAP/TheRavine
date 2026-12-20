@@ -17,20 +17,19 @@ Read only what the task touches. The Philosophy and Project constraints sections
 | Lifecycle, services, saves, settings, timers, input, sound | [docs/map/core.md](docs/map/core.md) |
 | Inventory, craft, UI; body readings, hints, body stack, age milestones | [inventory-ui](docs/map/inventory-ui.md), [body-ui](docs/map/body-ui.md), [docs/UI_STYLE.md](docs/UI_STYLE.md) |
 | Terminal, Rive, gestures | [docs/map/terminal.md](docs/map/terminal.md) |
-| A hot path (list: [docs/map/HOT_PATHS.md](docs/map/HOT_PATHS.md)) | [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) |
+| A hot path ([list](docs/map/HOT_PATHS.md)); per-agent SoA; benchmarks | [OPTIMIZATION](docs/OPTIMIZATION.md); [storage](docs/map/agent-storage.md); [benchmarks](docs/map/benchmarks.md) |
 | RPCs, loaders, the Rive interpreter, external input | [docs/SECURITY.md](docs/SECURITY.md) |
 | A new mechanic or rule | [PHILOSOPHY.md](PHILOSOPHY.md); for life, energy, genes, death: [docs/BIOSPHERE.md](docs/BIOSPHERE.md) |
 
 ## Search
 - Search `Assets/Scripts` and `Assets/Tests` only. Third-party code: `Assets/Plugins`, `Assets/Packages`; do not read it.
-- Do not read `*.meta`, `Assets/Scripts/Core/NewInputSystem/GameInput.cs` (generated), `Assets/Scripts/ObjectSystem/Map/Tools/FastNoiseLite.cs` (vendored).
-- `docs/map/INDEX.md` gives each type's file and line and lists assembly references.
-- `docs/map/LARGE_FILES.md` outlines the members of files over 500 lines with their line numbers.
+- Do not read `*.meta` (except the GUID of a script you remove), `Assets/Scripts/Core/NewInputSystem/GameInput.cs` (generated), `Assets/Scripts/ObjectSystem/Map/Tools/FastNoiseLite.cs` (vendored).
+- `docs/map/INDEX.md` gives each type's file, line and assembly references; `docs/map/LARGE_FILES.md` outlines the members of files over 500 lines.
 
 ## Documentation
 - A change that moves, renames, adds or deletes a file or type named in `docs/map` updates that map in the same commit.
-- After changing `.cs` files run `python3 tools/docmap.py gen`, then `python3 tools/docmap.py check`; commit the regenerated files.
-- Rules for maps and structural rules for new code: [docs/map/README.md](docs/map/README.md).
+- After changing `.cs` files run `python3 tools/docmap.py gen`, then `python3 tools/docmap.py check`; commit the regenerated files. Map rules: [docs/map/README.md](docs/map/README.md).
+- Checklists for recurring work are in `.claude/skills/` (`add-agent-soa`, `performance-audit`, `release-check`); any tool can read them as plain text. Shared checks: `python3 tools/verify.py`.
 - Never commit ideas, backlogs, proposals, known defects, open problems or vulnerabilities (no idea files, TODO lists, DEFERRED sections, audit findings). Keep them in the chat report or outside git.
 
 ## Language
@@ -68,10 +67,11 @@ If a task item contradicts the philosophy, do not perform it: describe the confl
 - A file the task names but the repository does not have: say so in the report, do not guess its content, go on with the other items.
 
 ## Verification
-- Compile and run tests only in Unity 6.7, using the editor version in `ProjectSettings/ProjectVersion.txt`. CI `unity-tests.yml` uses that version for EditMode tests on `claude/**` pushes.
+- Compile and run tests only in Unity 6.7 (`ProjectSettings/ProjectVersion.txt`). CI `unity-tests.yml` runs EditMode tests on `claude/**` pushes;
+  without the `UNITY_LICENSE` secret its `editmode` job is skipped, and a green run then proves nothing.
+- A session without Unity runs `python3 tools/verify.py docs`, reports compilation and tests as not run, and claims no runtime effect.
 - Wait for CI when possible. On failure, fix and push again for up to two rounds, then report the failure. If Unity is skipped or the run cannot be awaited, report the local checks.
-- Before the push, re-read the whole diff once: allocations on hot paths, hard-coded simulation constants, special paths for the player.
-- Do not claim something is "verified" if the verification was not performed.
+- Before the push, re-read the whole diff once: allocations on hot paths, hard-coded simulation constants, special paths for the player. Do not claim "verified" for a check that was not performed.
 
 ## Response format
 1. For each item: what was changed (files), what was verified, what was not verified.

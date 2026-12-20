@@ -25,18 +25,17 @@ public sealed partial class ColonyPopulation
 
     private readonly MotionSystem         _motion;
     private readonly InstinctSystem       _instincts;
-    private readonly SurveySystem         _survey;
     private readonly UtilityPriorSystem   _utility;
     private readonly CasteThresholdSystem _thresholds;
     private readonly SkillGraphStore     _skills;
     private readonly BoidSystem           _boids;
     private readonly EnergyLedger         _ledger;
     private readonly SpeechBus            _speech;
-    private readonly BehaviourDescriptorLog _descriptors;
+    private readonly AgentExperimentLogs   _experimentLogs;
     private readonly NoveltyProgressSystem  _novelty;
     private readonly HelpLog _helpLog;
-    private readonly BehaviourMotifLog _motifs;
     private readonly KnowledgeSystem _knowledge;
+    private readonly AgentRows _rows;
 
     public LifeEventLog LifeLog { get; set; }
     public LineageStore Lineage { get; } = new(SimulationRules.Active.LineageCapacity);
@@ -75,10 +74,9 @@ public sealed partial class ColonyPopulation
 
     public ColonyPopulation(GameObject prefab, Transform parent, EntityTuning tuning, int maxPopulation, int capacity, float spawnRadius,
         List<EntityModel> entities, ColonyRegistry colonies, ColonyState wild, ColonyFood food, EvolutionService evolution,
-        EntitySpatialGrid grid, MotionSystem motion, InstinctSystem instincts, SurveySystem survey, UtilityPriorSystem utility,
+        EntitySpatialGrid grid, MotionSystem motion, InstinctSystem instincts, UtilityPriorSystem utility,
         CasteThresholdSystem thresholds, SkillGraphStore skills, BoidSystem boids, EnergyLedger ledger, SpeechBus speech, bool spawnNetworkObjects,
-        BehaviourDescriptorLog descriptors = null, NoveltyProgressSystem novelty = null, HelpLog helpLog = null, BehaviourMotifLog motifs = null,
-        KnowledgeSystem knowledge = null)
+        AgentExperimentLogs experimentLogs = null, NoveltyProgressSystem novelty = null, HelpLog helpLog = null, KnowledgeSystem knowledge = null)
     {
         _spawnNetworkObjects = spawnNetworkObjects;
         _prefab        = prefab;
@@ -95,18 +93,19 @@ public sealed partial class ColonyPopulation
         _grid          = grid;
         _motion        = motion;
         _instincts     = instincts;
-        _survey        = survey;
         _utility       = utility;
         _thresholds    = thresholds;
         _skills        = skills;
         _boids         = boids;
         _ledger        = ledger;
         _speech        = speech;
-        _descriptors   = descriptors;
+        _experimentLogs = experimentLogs;
         _novelty       = novelty;
         _helpLog       = helpLog;
-        _motifs        = motifs;
         _knowledge     = knowledge;
+        _rows = new AgentRows(entities, motion, grid,
+            AgentRows.BuildRegistry(instincts, boids, utility, thresholds, skills, speech, experimentLogs, novelty, helpLog, knowledge),
+            capacity);
     }
 
     public void StartPredatorClock(double now) => _nextPredatorTime = now;
@@ -132,7 +131,7 @@ public sealed partial class ColonyPopulation
         }
         catch
         {
-            if (_entities.Contains(model)) RemoveEntitySwapBack(model);
+            if (_rows.RowOf(model) >= 0) RemoveEntitySwapBack(model);
             if (model.Brain == null) ctx.Dispose();
             model.Dispose();
             if (go != null) UnityEngine.Object.Destroy(go);
@@ -187,9 +186,7 @@ public sealed partial class ColonyPopulation
         model.OnJoinColony += QueueJoin;
         model.OnUrgentTick += RaiseTickUrgent;
 
-        model.ManagerIndex = _entities.Count;
-        _motion.SetPosition(model.ManagerIndex, position);
-        _entities.Add(model);
+        _rows.Append(model, position);
         colony.AddMember(model);
         model.SyncCount();
         if (!saved.HasValue) colony.Stats.RecordBirth();
@@ -202,8 +199,7 @@ public sealed partial class ColonyPopulation
         bool muted = rules.SpeechMuteSampling && !colony.IsWild && RavineRandom.RangeFloat() < rules.SpeechMuteFraction;
         model.Speech.SetMuted(muted);
         _speech.Reset(model.ManagerIndex, model.ColonyIndex, model.EntityId, muted, colony.Arm);
-        _descriptors?.Reset(model.ManagerIndex);
-        _motifs?.Reset(model.ManagerIndex);
+        _experimentLogs?.Reset(model.ManagerIndex);
         _novelty?.Reset(model.ManagerIndex);
         _helpLog?.Reset(model.ManagerIndex);
         _knowledge?.Reset(model.ManagerIndex);
@@ -400,46 +396,12 @@ public sealed partial class ColonyPopulation
 
     private void RemoveEntitySwapBack(EntityModel model)
     {
-        int idx = model.ManagerIndex;
-        if (idx < 0) return;
-
-        if ((uint)idx >= (uint)_entities.Count || !ReferenceEquals(_entities[idx], model))
+        if (_rows.RowOf(model) >= 0)
         {
-            idx = _entities.IndexOf(model);
-            if (idx < 0) { model.ManagerIndex = -1; return; }
+            model.ClearCount();
+            if (model.IsGuest && model.Colony != null) model.Colony.GuestCount--;
         }
-
-        model.ClearCount();
-        if (model.IsGuest && model.Colony != null) model.Colony.GuestCount--;
-        model.Colony?.RemoveMember(model, _entities);
-        model.Motor.BindSlot(-1);
-
-        int last = _entities.Count - 1;
-        _motion.RemoveSwapBack(idx, last);
-        if (idx != last)
-        {
-            var moved = _entities[last];
-            _entities[idx]    = moved;
-            moved.ManagerIndex = idx;
-            moved.Colony?.RemapMember(moved.ColonySlot, idx);
-        }
-
-        _instincts.RemoveSwapBack(idx, last);
-        _survey.RemoveSwapBack(idx, last);
-        _boids.RemoveSwapBack(idx, last);
-        _utility.RemoveSwapBack(idx, last);
-        _thresholds.RemoveSwapBack(idx, last);
-        _skills.RemoveSwapBack(idx, last);
-        _speech.RemoveSwapBack(idx, last);
-        _descriptors?.RemoveSwapBack(idx, last);
-        _motifs?.RemoveSwapBack(idx, last);
-        _novelty?.RemoveSwapBack(idx, last);
-        _helpLog?.RemoveSwapBack(idx, last);
-        _knowledge?.RemoveSwapBack(idx, last);
-        _grid.MarkStale();
-        _entities.RemoveAt(last);
-        model.ManagerIndex = -1;
-        model.GridSlot = -1;
+        _rows.Remove(model, model.Colony);
     }
 
     public EntityModel ElectLeader(ColonyState colony)

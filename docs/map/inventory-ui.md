@@ -94,7 +94,7 @@ None.
 
 ## Skill graph view
 
-- Runtime UI Toolkit (the only one in the project, the rest is uGUI): `Assets/Scripts/UI/SkillGraph/`, assembly `UIInventory`.
+- Runtime UI Toolkit (technology map: `docs/UI_STYLE.md` section 11): `Assets/Scripts/UI/SkillGraph/`, assembly `UIInventory`.
   Style: `Assets/Resources/UI/SkillGraph.uss` over the tokens of `Assets/Resources/UI/DesignTokens.uss`, loaded first; rules: `docs/UI_STYLE.md`.
 - `SkillGraphPanel`: MonoBehaviour created and destroyed by the `~skills` command; `UIDocument` with a fallback `PanelSettings` when none is assigned; the tree is built in C#.
 - `SkillGraphCanvas`: pan by drag with pointer capture, zoom by wheel, edges in `generateVisualContent` (`Painter2D`), nearest-edge picking through `SkillGraphGeometry`.

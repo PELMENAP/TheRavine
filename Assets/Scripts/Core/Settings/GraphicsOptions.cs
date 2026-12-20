@@ -3,7 +3,17 @@ using System.Collections.Generic;
 
 namespace TheRavine.Base
 {
-    public interface IClientGraphics : IDisposable
+    // A temporary render scale for diagnostics. It never touches the saved settings or a shared pipeline asset: the previous
+    // scale is restored by Clear, by a settings change that rebuilds the pipeline, and on Dispose.
+    public interface IRenderScaleControl
+    {
+        // The scale the pipeline renders at now; 1 without a pipeline that has one.
+        float Current { get; }
+        bool TryOverride(float scale);
+        void Clear();
+    }
+
+    public interface IClientGraphics : IDisposable, IRenderScaleControl
     {
         void Apply(GlobalSettings settings);
         LightingStatus Lighting { get; }

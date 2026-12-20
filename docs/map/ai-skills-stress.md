@@ -83,6 +83,6 @@ Design: `docs/design/skill_graph.md`. Rules: `SimulationRules.Skills.cs`; `Rules
   an entry holds the partner id (`EntityId`, `CodexAuthor.ForPlayer` for players), balance (received minus given, decayed lazily by `helpBalanceTau`),
   comfort accumulator and the times of the last comfort, gift given, gift received and meeting.
   A new partner replaces the free slot or the entry with the oldest meeting.
-  `Reset` at spawn, `RemoveSwapBack` in `ColonyPopulation.RemoveEntitySwapBack`, saved in the agent record.
+  `Reset` at spawn, `RemoveSwapBack` through the `AgentSoaRegistry`, saved in the agent record.
 - `PlanHint.KinStressed` (bit 34) is set while the nearest creature is a stressed kin; it only opens `Give` in the `Court` plan.
 - Player stress (`playerStressEnabled`): `PlayerStress` uses the same `CreatureCore` hunger, cold and contagion rates (`EntitySpatialGrid.CountAlarmed`) and raises basal drain; it is not saved.

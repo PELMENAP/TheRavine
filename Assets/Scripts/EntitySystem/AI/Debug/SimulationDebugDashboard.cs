@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using TheRavine.Base;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(EntityManager))]
 public class SimulationDebugDashboard : MonoBehaviour
@@ -9,6 +11,10 @@ public class SimulationDebugDashboard : MonoBehaviour
     [Header("Display")]
     [SerializeField] private bool showDashboard = true;
     [SerializeField] private int     windowId   = 9999;
+
+    [Header("Performance diagnostics")]
+    // F1 is the control hints and F3 the FPS overlay, so the performance window has its own key.
+    [SerializeField] private string perfToggleBinding = "<Keyboard>/f4";
 
     [Header("Sampling")]
     [SerializeField] private float sampleInterval = 1f;
@@ -28,6 +34,15 @@ public class SimulationDebugDashboard : MonoBehaviour
     private readonly GenerationTracker _generationTracker = new();
 
     private bool _energyConsumerRegistered;
+    private PerfDiagnosticsPanel _perf;
+    private InputAction _perfKey;
+    private bool _perfWanted;
+    private bool _debugAllowed;
+    private double _nextGateCheck;
+    private string _renderedReport;
+    private double _renderedStartAt = double.NaN;
+    private bool _renderedStarted;
+    private bool _renderedArgsRead;
     private double _nextSampleTime = double.NegativeInfinity;
     private double _startTime = double.NaN;
     private int    _totalBorn;
@@ -78,7 +93,7 @@ public class SimulationDebugDashboard : MonoBehaviour
     private readonly string[] _ledgerText = new string[LedgerLabels.Length];
     private readonly string[] _goalBarText = new string[SharedHierarchicalBrain.GoalCount];
     private readonly string[] _topLines = new string[TopShown];
-    private readonly List<EntityModel> _sortBuf = new(64);
+    private readonly BoundedTopK<EntityModel> _top = new(TopShown);
     private string _avgEntropyText = "";
     private string _avgRewardText = "";
     private string _entropyGraphText = "";
@@ -303,25 +318,21 @@ public class SimulationDebugDashboard : MonoBehaviour
         t[24] = f.MetabolismCredit.ToString("F2");
     }
 
-    private static int CompareEntropyDescending(EntityModel a, EntityModel b) =>
-        b.Brain.Context.CoordMLP.AverageEntropy.CompareTo(a.Brain.Context.CoordMLP.AverageEntropy);
-
     private void BuildTopEntities(IReadOnlyList<EntityModel> entities)
     {
-        _topCount = Mathf.Min(TopShown, entities.Count);
-        if (_topCount == 0) return;
+        _top.Clear();
+        for (int i = 0; i < entities.Count; i++)
+            _top.Offer(entities[i], entities[i].Brain.Context.CoordMLP.AverageEntropy);
 
-        _sortBuf.Clear();
-        for (int i = 0; i < entities.Count; i++) _sortBuf.Add(entities[i]);
-        _sortBuf.Sort(CompareEntropyDescending);
-
+        _topCount = _top.Count;
         for (int i = 0; i < _topCount; i++)
         {
-            var ctx = _sortBuf[i].Brain.Context;
+            var ctx = _top.ItemAt(i).Brain.Context;
             _topLines[i] = $"#{i + 1} G:{ctx.CurrentGoal,-7} "
                          + $"E:{ctx.CoordMLP.AverageEntropy:F2} "
                          + $"T:{ctx.CoordMLP.TrainingSteps}";
         }
+        _top.Clear();
     }
 
     private ColonyState SelectedColony()
@@ -406,19 +417,139 @@ public class SimulationDebugDashboard : MonoBehaviour
         return $"{drops} ({pct:0.00}%)";
     }
 
-    private void OnEnable() => SyncEnergyConsumer();
+    private bool DashboardOn => showDashboard && _debugAllowed;
 
-    private void OnDisable() => ReleaseEnergyConsumer();
+    // Debug tooling is a development-build, single-owner feature (docs/SECURITY.md, section 3); re-read about twice a second.
+    private void RefreshGate(double unscaledNow)
+    {
+        if (unscaledNow < _nextGateCheck) return;
+        _nextGateCheck = unscaledNow + 0.5d;
+        _debugAllowed = Debug.isDebugBuild && WorldAuthority.IsSoloAuthority;
+    }
 
-    private void OnDestroy() => ReleaseEnergyConsumer();
+    private void OnEnable()
+    {
+        _debugAllowed = Debug.isDebugBuild && WorldAuthority.IsSoloAuthority;
+        _nextGateCheck = 0d;
+        SyncEnergyConsumer();
+    }
+
+    // The key exists only while debug tooling is allowed; a session that becomes shared later never gets one.
+    private void EnsurePerfKey()
+    {
+        if (!_debugAllowed) return;
+        if (!_renderedArgsRead)
+        {
+            _renderedArgsRead = true;
+            ReadRenderedBenchmarkArgs();
+        }
+        if (_perfKey != null || string.IsNullOrEmpty(perfToggleBinding)) return;
+        _perfKey = new InputAction("PerfDiagnostics", InputActionType.Button, perfToggleBinding);
+        _perfKey.performed += OnPerfKey;
+        _perfKey.Enable();
+    }
+
+    private void OnDisable()
+    {
+        ReleaseEnergyConsumer();
+        if (_perfKey != null)
+        {
+            _perfKey.performed -= OnPerfKey;
+            _perfKey.Dispose();
+            _perfKey = null;
+        }
+        _perfWanted = false;
+        _perf?.SetVisible(false);
+    }
+
+    private void OnPerfKey(InputAction.CallbackContext context)
+    {
+        if (_perfWanted)
+        {
+            _perfWanted = false;
+            return;
+        }
+        // The same input routing as the FPS overlay: only while the gameplay map is active.
+        if (!ServiceLocator.Services.TryGet(out ActionMapController input) || !input.IsGameplayActive) return;
+        _perfWanted = true;
+    }
+
+    // Rendered benchmark runs: -benchRenderOut <file.json> [-benchRenderWarmup <unscaled seconds>] starts the 1.0 / 0.5
+    // comparison after the warm-up, writes the report and quits. Development builds with a window only.
+    private void ReadRenderedBenchmarkArgs()
+    {
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (args[i] == "-benchRenderOut") _renderedReport = args[i + 1];
+            else if (args[i] == "-benchRenderWarmup" && double.TryParse(args[i + 1], System.Globalization.NumberStyles.Float,
+                         System.Globalization.CultureInfo.InvariantCulture, out double warm) && warm >= 0d) _renderedStartAt = warm;
+        }
+        if (string.IsNullOrEmpty(_renderedReport) || !PerfDiagnosticsPanel.CanRun) _renderedReport = null;
+        else
+        {
+            _perfWanted = true;
+            if (double.IsNaN(_renderedStartAt)) _renderedStartAt = 30d;
+        }
+    }
+
+    private void UpdatePerf(double unscaledNow)
+    {
+        bool wanted = _perfWanted && _debugAllowed;
+        if (!wanted && _perfKey != null && !_debugAllowed)
+        {
+            _perfKey.performed -= OnPerfKey;
+            _perfKey.Dispose();
+            _perfKey = null;
+        }
+        if (!wanted && _perf == null) return;
+
+        _perf ??= new PerfDiagnosticsPanel();
+        if (_perf.Visible != wanted) _perf.SetVisible(wanted);
+        if (!_perf.Visible) return;
+        _perf.Update(_manager, unscaledNow);
+        if (_renderedReport == null) return;
+
+        if (!_renderedStarted && unscaledNow >= _renderedStartAt) _renderedStarted = _perf.StartComparison(unscaledNow);
+        var phase = _perf.Comparison.Current;
+        if (phase == RenderScaleComparison.Phase.Done)
+        {
+            _perf.TryWriteReport(_renderedReport, _manager);
+            _renderedReport = null;
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.ExitPlaymode();
+#else
+            Application.Quit();
+#endif
+        }
+        else if (phase == RenderScaleComparison.Phase.Failed)
+        {
+            Debug.LogError("Rendered benchmark: " + _perf.Comparison.FailureReason);
+            _renderedReport = null;
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.ExitPlaymode();
+#else
+            Application.Quit(1);
+#endif
+        }
+    }
+
+    private void OnDestroy()
+    {
+        ReleaseEnergyConsumer();
+        _perf?.Dispose();
+        if (_manager == null) return;
+        _manager.OnEntitySpawned -= CountBorn;
+        _manager.OnEntityDied    -= CountDied;
+    }
 
     private void SyncEnergyConsumer()
     {
-        if (_manager == null || showDashboard == _energyConsumerRegistered) return;
+        if (_manager == null || DashboardOn == _energyConsumerRegistered) return;
 
-        if (showDashboard) _manager.RegisterEnergyConsumer();
+        if (DashboardOn) _manager.RegisterEnergyConsumer();
         else _manager.UnregisterEnergyConsumer();
-        _energyConsumerRegistered = showDashboard;
+        _energyConsumerRegistered = DashboardOn;
     }
 
     private void ReleaseEnergyConsumer()
@@ -435,24 +566,46 @@ public class SimulationDebugDashboard : MonoBehaviour
         for (int i = 0; i < SharedHierarchicalBrain.GoalCount; i++)
             _goalHistory[i] = new RingBuffer<float>(120);
 
-        _manager.OnEntitySpawned += _ => _totalBorn++;
-        _manager.OnEntityDied    += _ => _totalDied++;
+        _manager.OnEntitySpawned += CountBorn;
+        _manager.OnEntityDied    += CountDied;
     }
+
+    private void CountBorn(EntityModel _) => _totalBorn++;
+    private void CountDied(EntityModel _) => _totalDied++;
 
     private void Update()
     {
+        RefreshGate(Time.unscaledTimeAsDouble);
+        EnsurePerfKey();
         SyncEnergyConsumer();
+        UpdatePerf(Time.unscaledTimeAsDouble);
         double now = SimulationClock.TimeD;
         if (double.IsNaN(_startTime)) _startTime = now;
-        if (now < _nextSampleTime) return;
 
-        _nextSampleTime = now + sampleInterval;
+        // Hidden: no population pass, text, ranking or graph buffer. The born/died counters and the uptime
+        // origin above stay cheap.
+        if (!ShouldSample(DashboardOn, now, sampleInterval, ref _nextSampleTime)) return;
         SampleMetrics();
+    }
+
+    // False while hidden, and arms the next visible frame to sample at once; otherwise paced by the interval.
+    public static bool ShouldSample(bool visible, double now, double interval, ref double nextSampleTime)
+    {
+        if (!visible)
+        {
+            nextSampleTime = double.NegativeInfinity;
+            return false;
+        }
+        if (now < nextSampleTime) return false;
+
+        nextSampleTime = now + interval;
+        return true;
     }
 
     private void OnGUI()
     {
-        if (!showDashboard) return;
+        if (_perf != null && _perf.Visible) _perf.Draw();
+        if (!DashboardOn) return;
         InitStylesIfNeeded();
 
         _windowRect = GUI.Window(windowId, _windowRect, DrawWindow, "");

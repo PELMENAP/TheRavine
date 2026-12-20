@@ -11,7 +11,7 @@ Open-world sandbox game developed in Unity.
 - **Learning, not scripts:** one shared neural brain per colony (hierarchical LSTM, online reinforcement learning, novelty reward); roles such as castes emerge from adaptation.
 - **Rules are data:** simulation constants live in one ScriptableObject and can be changed.
 - **Home page:** https://pelmenap.github.io/TheRavine/
-- **For AI agents:** a summary is in [llms.txt](llms.txt), a machine-readable environment passport is in [.well-known/agent-card.json](.well-known/agent-card.json). An external agent interface (headless runs, observation and action API) is planned and not available yet.
+- **For AI agents:** a summary is in [llms.txt](llms.txt), a machine-readable environment passport is in [.well-known/agent-card.json](.well-known/agent-card.json). An external observation and action API is planned and not available yet; see Status.
 - **Keywords:** artificial life, A-Life, multi-agent simulation, emergent behaviour, reinforcement learning environment, evolutionary simulation, open-ended world, AI agents and humans in one world.
 
 ## Philosophy
@@ -27,6 +27,17 @@ The Ravine is a virtual place where humans and AI live and coexist under the sam
 - **Performance is a condition of freedom:** many living creatures are possible only with cheap simulation.
 
 Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
+
+## Status
+
+| Area | State |
+|---|---|
+| Gameplay: streamed world, player, inventory, crafting, Rive terminal, map events, soil, sound | Exists, in development |
+| Simulation: colonies with shared brains, castes, nests, speech, skills, virology, biosphere, critters | Exists, in development |
+| Dedicated server (`-ravineServer`, see below) | Exists; no public hosted server |
+| Headless simulation runs: Unity batch mode, scenarios, arms, replicates (`tools/headless_run.sh`) | Exists; a runner for experiments, not an agent interface |
+| Experiment logging and analysis: `SimulationLog` CSV, `tools/simlog_analyze.py`, benchmarks (`docs/BENCHMARKS.md`) | Exists |
+| External observation and action API for AI agents, Python bindings, MCP server | Planned, not available |
 
 ## Unique Systems
 - Natural Artificial Life
@@ -48,13 +59,13 @@ Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
 - Spatial hashing
 - Native Collections
 - Reactive event system
-- Optimization contract for hot paths: [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) (AI contributors: read it before changing hot paths); general techniques: [docs/ALGORITHMS.md](docs/ALGORITHMS.md)
+- Optimization contract for hot paths: [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md); optional reference of general techniques: [docs/ALGORITHMS.md](docs/ALGORITHMS.md)
 
 ## Security
 - Server-authoritative world: clients send intent, not results
 - Equality as a security property: no creature, host included, gets hidden powers
 - Budgeted sandbox for Rive scripts
-- Security principles and techniques: [docs/SECURITY.md](docs/SECURITY.md) (AI contributors: read it before changing RPCs, loaders, the Rive interpreter or anything that accepts external input)
+- Security principles and techniques: [docs/SECURITY.md](docs/SECURITY.md)
 
 ## Stack
 - **Unity 6.7 (`6000.7.0f1`)** (3D, URP), **C#**, **Netcode for GameObjects** (host/server/client)
@@ -98,6 +109,9 @@ The simulation starts when the first player joins.
 | [docs/SECURITY.md](docs/SECURITY.md) | Security principles, RPC registry, catalog and procedure |
 | [docs/design/post_v0.1_directions.md](docs/design/post_v0.1_directions.md) | Design directions for milestones after v0.1; not part of v0.1 |
 | [docs/simulation_log.md](docs/simulation_log.md) | Columns of the simulation log |
+| [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Frame diagnostics, benchmark suite, comparison between revisions |
+| [docs/UI_STYLE.md](docs/UI_STYLE.md) | UI style rules and the technology map (uGUI, UI Toolkit, IMGUI) |
+| [docs/AI_EVAL.md](docs/AI_EVAL.md) | Optional evaluation of contributor instructions and agent tooling |
 | [docs/PROMPT_TEMPLATE.md](docs/PROMPT_TEMPLATE.md) | Template of a task prompt |
 
 The architecture is described only in `docs/map`. This file does not repeat it.
@@ -106,6 +120,8 @@ The architecture is described only in `docs/map`. This file does not repeat it.
 
 - `python3 tools/docmap.py gen` regenerates `docs/map/INDEX.md` and `docs/map/LARGE_FILES.md`, and writes the goal, action, caste and colony channel lists of [llms.txt](llms.txt) and [.well-known/agent-card.json](.well-known/agent-card.json) from the C# enums.
 - `python3 tools/docmap.py check` verifies that every path and code name in the documentation exists and that those lists match the enums.
+- `python3 tools/rulesframe.py check` verifies that `SimulationRules.Frame.g.cs` matches the `[FrameField]` fields.
+- `python3 tools/verify.py` runs these and the other checks that need no Unity (`docs`, `meta`, `soa`, `scope`, `hot`, `release`); the compile and EditMode tests run in Unity or in CI.
 
 ## License
 

@@ -7,7 +7,6 @@ using ZLinq;
 using TMPro;
 using R3;
 using Cysharp.Threading.Tasks;
-using Tayx.Graphy;
 
 namespace TheRavine.Base
 {
@@ -38,7 +37,6 @@ namespace TheRavine.Base
         [SerializeField] private float saveDebounceSeconds = 0.5f;
 
         private GlobalSettingsController _controller;
-        private GraphyDebugger _profilerComponent;
         private CompositeDisposable _disposables = new();
         private CancellationTokenSource _saveCts;
         private bool _hasPendingSave;
@@ -50,7 +48,6 @@ namespace TheRavine.Base
         private void Start()
         {
             _controller = ServiceLocator.GetService<GlobalSettingsController>();
-            _profilerComponent = profiler?.GetComponent<GraphyDebugger>();
 
             InitializeControls();
             BindToModel();
@@ -252,7 +249,7 @@ namespace TheRavine.Base
 
         private void ApplySettings(GlobalSettings settings)
         {
-            _profilerComponent?.gameObject.SetActive(settings.enableProfiling);
+            if (profiler != null) profiler.SetActive(settings.enableProfiling);
         }
 
         private void OnDisable() => FlushPendingSave();
