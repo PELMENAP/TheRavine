@@ -98,7 +98,7 @@ Contract:
 - `AgentRows` is the only code that assigns `ManagerIndex` or changes the entity list (`Append`, `Remove`). Invariant: `entities[model.ManagerIndex] == model`. `RowOf` checks it in constant time; there is no search fallback.
   A removal whose index does not point at the model is refused and counted (`Violations`); it never removes another row.
 - A table that follows removal implements `IAgentSoaTable` (`RemoveSwapBack(int index, int last)`: row `last` moves into `index`, then `last` is reset) and is registered in `AgentRows.BuildRegistry`.
-  `AgentSoaRegistry` is built once, outside the tick; it throws on a null, a repeated or a late registration. An optional table is passed as null while its rule is off and is not allocated.
+  `AgentSoaRegistry` is built once, outside the tick; it throws on a null, a repeated or a late registration. A table that is null (an optional one whose rule is off) is skipped and never allocated.
   The removal loop walks an array and calls the tables in registration order; a table never reads another table. Interface dispatch stays on the managed side, jobs take the native arrays.
 - Registered: `InstinctSystem`, `BoidSystem`, `UtilityPriorSystem`, `CasteThresholdSystem`, `SkillGraphStore`, `SpeechBus`; optional `AgentExperimentLogs` (`behaviourDescriptorsEnabled`, `motifTopK`), `NoveltyProgressSystem`, `HelpLog` (`helpLogEnabled`), `KnowledgeSystem` (`knowledgeEnabled`).
 - Not registered: `SurveySystem` (batch-local, `BatchIdx`), `MotionSystem` (mover ownership map, moved by `AgentRows.Remove` before the list swaps), colony membership (`RemoveMember`, `RemapMember`),

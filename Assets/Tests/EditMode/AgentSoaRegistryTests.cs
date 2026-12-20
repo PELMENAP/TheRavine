@@ -170,6 +170,8 @@ public class AgentSoaRegistryTests
     {
         { typeof(SurveySystem), "batch-local scratch, rebuilt every batch" },
         { typeof(MotionSystem), "ownership map of active movers, moved by AgentRows before the list swaps" },
+        { typeof(AgentSoaRegistry), "the registry itself forwards the removal to its tables" },
+        { typeof(NativeColumn<>), "a column of one table, moved by that table" },
     };
 
     private static IEnumerable<Type> GameTypes() => typeof(AgentSoaRegistry).Assembly.GetTypes().Where(t => t.IsClass && !t.IsAbstract);

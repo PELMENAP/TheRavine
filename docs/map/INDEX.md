@@ -41,7 +41,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 539 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 13 | 3204 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 600 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 15 | 2328 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 15 | 2329 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 21 | 4681 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3868 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
@@ -120,7 +120,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1066 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 186 | 39064 |
+| `Assets/Tests/EditMode` | 186 | 39069 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies

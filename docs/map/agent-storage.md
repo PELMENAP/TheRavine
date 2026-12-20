@@ -18,7 +18,7 @@ Tests: `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs`, `AgentSoaRegistryTest
 
 `AgentRows.BuildRegistry` registers, in this order: `InstinctSystem`, `BoidSystem`, `UtilityPriorSystem`, `CasteThresholdSystem`, `SkillGraphStore`, `SpeechBus`,
 then when present `AgentExperimentLogs` (`BehaviourDescriptorLog`, `BehaviourMotifLog`), `NoveltyProgressSystem`, `HelpLog`, `KnowledgeSystem`.
-`EntityManager` allocates each optional table only while its rule is on and passes null otherwise.
+`EntityManager` allocates each optional table only while its rule is on; a null table is skipped by `BuildRegistry`.
 
 ## Not registered, on purpose
 

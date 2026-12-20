@@ -18,19 +18,20 @@ public sealed class AgentRows
     private readonly AgentSoaRegistry _tables;
     private readonly int _capacity;
 
-    // The production table set, in removal order. Optional tables are null when their feature is off and are skipped.
-    // Tests build the registry through this method, so a table missing here is missing there too.
+    // The production table set, in removal order. A null table is skipped: an optional one whose feature is off, or a
+    // system a test population does not build. Tests build the registry through this method, so a table missing here
+    // is missing there too.
     public static AgentSoaRegistry BuildRegistry(InstinctSystem instincts, BoidSystem boids, UtilityPriorSystem utility,
         CasteThresholdSystem thresholds, SkillGraphStore skills, SpeechBus speech, AgentExperimentLogs experimentLogs = null,
         NoveltyProgressSystem novelty = null, HelpLog helpLog = null, KnowledgeSystem knowledge = null)
     {
         var tables = new AgentSoaRegistry();
-        tables.Register("instincts", instincts);
-        tables.Register("boids", boids);
-        tables.Register("utility", utility);
-        tables.Register("thresholds", thresholds);
-        tables.Register("skills", skills);
-        tables.Register("speech", speech);
+        tables.RegisterIfPresent("instincts", instincts);
+        tables.RegisterIfPresent("boids", boids);
+        tables.RegisterIfPresent("utility", utility);
+        tables.RegisterIfPresent("thresholds", thresholds);
+        tables.RegisterIfPresent("skills", skills);
+        tables.RegisterIfPresent("speech", speech);
         tables.RegisterIfPresent("experimentLogs", experimentLogs);
         tables.RegisterIfPresent("novelty", novelty);
         tables.RegisterIfPresent("helpLog", helpLog);
