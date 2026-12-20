@@ -1,5 +1,13 @@
+using System;
 using UnityEngine;
 using TheRavine.Base;
+
+[Serializable]
+public struct FounderBuildingEntry
+{
+    public FounderBuildingTemplate template;
+    [Min(0f)] public float weight;
+}
 
 public sealed partial class SimulationRules
 {
@@ -12,6 +20,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float buildingMaxStep = 0.6f;
     [SerializeField, FrameField] private float buildingWindAngle;
     [SerializeField] private int[] buildingMaterialIds = { 40 };
+    [SerializeField] private FounderBuildingEntry[] founderBuildingTemplates = Array.Empty<FounderBuildingEntry>();
     [SerializeField, FrameField] private float buildingReach = 3f;
     [SerializeField, FrameField] private float buildingEnergyPerCell = 2f;
     [SerializeField, FrameField] private float buildingCellReward = 0.05f;
@@ -31,6 +40,29 @@ public sealed partial class SimulationRules
     public int BuildingMaterial(int index)
         => buildingMaterialIds != null && (uint)index < (uint)buildingMaterialIds.Length ? buildingMaterialIds[index] : 0;
 
+    // The template of one colony's founders, drawn by weight; none when the list is empty or every weight is zero.
+    public FounderBuildingTemplate DrawFounderBuilding()
+    {
+        var list = founderBuildingTemplates;
+        if (list == null) return null;
+
+        float total = 0f;
+        for (int i = 0; i < list.Length; i++)
+            if (list[i].template != null) total += Mathf.Max(list[i].weight, 0f);
+        if (total <= 0f) return null;
+
+        float roll = RavineRandom.RangeFloat(0f, total);
+        FounderBuildingTemplate last = null;
+        for (int i = 0; i < list.Length; i++)
+        {
+            if (list[i].template == null || list[i].weight <= 0f) continue;
+            last = list[i].template;
+            roll -= list[i].weight;
+            if (roll < 0f) return last;
+        }
+        return last;
+    }
+
     public bool IsBuildingMaterial(int objectId)
     {
         if (buildingMaterialIds == null) return false;
@@ -47,6 +79,7 @@ public sealed partial class SimulationRules
         buildingMaxLevels = Mathf.Clamp(buildingMaxLevels, 1, ObjectInfo.MaxLevels - 1);
         buildingSupportSpan = Mathf.Clamp(buildingSupportSpan, 0, BlueprintInfo.RadiusCap);
         buildingMaxStep = Mathf.Max(buildingMaxStep, 0f);
+        founderBuildingTemplates ??= Array.Empty<FounderBuildingEntry>();
         buildingReach = Mathf.Max(buildingReach, 0f);
         buildingEnergyPerCell = Mathf.Max(buildingEnergyPerCell, 0f);
         buildingCellReward = Mathf.Max(buildingCellReward, 0f);

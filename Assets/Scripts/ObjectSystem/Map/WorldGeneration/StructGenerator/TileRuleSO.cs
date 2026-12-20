@@ -20,7 +20,7 @@ namespace TheRavine.Generator
         [Tooltip("Allowed neighbours per direction. A direction without a rule allows any tile; a pair is allowed only when both sides allow it.")]
         public TileRule[] rules;
 
-        [Range(1, 100), Tooltip("Higher weight, higher chance of the tile.")]
+        [Range(0, 100), Tooltip("Higher weight, higher chance of the tile; 0 leaves the tile to the initial tile and the initial pattern.")]
         public int weight = 10;
 
         [Range(1, ObjectInfo.MaxLevels), Tooltip("Fewest stacked copies of a build-grid object.")]

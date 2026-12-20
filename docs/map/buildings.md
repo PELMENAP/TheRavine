@@ -16,6 +16,8 @@ Tests: `BuildingGeneTests`, `BuildingPlanTests`, `BuildingSiteTests`, `BuildingS
 | `BuildingWorks` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingWorks.cs` | `TryStart`, `TrySelect`, `Work` (the one work step), `NoteTaken` |
 | `BuildingUpkeep` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingUpkeep.cs` | Batch sweep from `EntityManager.Update` every `buildingSweepInterval` |
 | `BuildingShield` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingShield.cs` | Walls around the nest: warmth kept in the nest cell, storage kept from raids |
+| `FounderBuildingTemplate` | `Assets/Scripts/EntitySystem/AI/Buildings/FounderBuildingTemplate.cs` | Gene means and a spread for the building genes of a colony's founders |
+| `FounderBuildingTemplatesMenu` | `Assets/Scripts/Editor/FounderBuildingTemplatesMenu.cs` | `Tools/Ravine/Buildings/Create Founder Templates`: five templates, listed in the buildings rules variant |
 | `BuildCommand` | `Assets/Scripts/EntitySystem/AI/Entity/Commands/BuildCommand.cs` | Agent verb `EntityAction.Build` |
 | `PlayerBuilding` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBuilding.cs` | The player's request through the same selection and work step |
 
@@ -35,6 +37,10 @@ Tests: `BuildingGeneTests`, `BuildingPlanTests`, `BuildingSiteTests`, `BuildingS
 13. Function: `BuildingShield.Decay` (from `EntityManager.DecayWarmth`) and `NestRaid.Bite` read the enclosure of the site over the nest.
 14. `buildingWarmthShield` and `buildingRaidShield` set to 0 switch those two effects off; shelter stays the roof rule (`CreatureCore.Sheltered`).
 15. Persistence: `PopulationSnapshot.Site` in the population checkpoint; placed cells persist with the chunks.
+
+16. Founders: `SimulationRules.founderBuildingTemplates` (template, weight); `DrawFounderBuilding` picks one per colony at a fresh start (`EntityManager.FounderContext`).
+    Its building genes are drawn around the template means; every other gene stays random. Reseed, restore and birth are unchanged, so selection moves the colony away from it.
+    A new `PlayerBody` (`PlayerBodyGenes.NewBody`) draws a template by the same rule. An empty list leaves founders as random as before.
 
 ## Invariants
 - The player is a body like the others: same development from `PlayerBody.Genes`, same `BuildingWorks.Work`, same energy flow.

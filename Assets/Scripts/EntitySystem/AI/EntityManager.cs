@@ -197,6 +197,15 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     public bool SeedProbeStrain(EntityModel target, ProteinAction[] recipe)
         => _infection != null && _infection.SeedRecipe(target, recipe);
 
+    // A founder of a colony that drew a template starts from the template's building genes; the other genes stay as random as before.
+    private static EntityBrainContext FounderContext(ColonyState colony, FounderBuildingTemplate template)
+    {
+        if (template == null) return null;
+        var genes = GeneticParameters.Default;
+        template.WriteFounder(ref genes);
+        return colony.Brain.CreateContext(genes);
+    }
+
     public EntityModel SpawnEntity(Vector3 position, ColonyState colony, EntityBrainContext inheritedCtx = null, EntityModel parent = null)
     {
         if (_population != null) return _population.SpawnEntity(position, colony, inheritedCtx, parent);
@@ -845,13 +854,20 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                 {
                     var colony = _colonies[c];
                     if (colony.IsWild) continue;
-                    for (int i = 0; i < scenario.FoundersPerColony; i++) SpawnEntity(_population.RandomPosition(colony), colony);
+                    var template = SimulationRules.Active.DrawFounderBuilding();
+                    for (int i = 0; i < scenario.FoundersPerColony; i++) SpawnEntity(_population.RandomPosition(colony), colony, FounderContext(colony, template));
                 }
             }
-            else for (int i = 0; i < initialCount; i++)
+            else
             {
-                var colony = _colonies[i % _population.CivilCount];
-                SpawnEntity(_population.RandomPosition(colony), colony);
+                var templates = new FounderBuildingTemplate[_population.CivilCount];
+                for (int c = 0; c < templates.Length; c++) templates[c] = SimulationRules.Active.DrawFounderBuilding();
+                for (int i = 0; i < initialCount; i++)
+                {
+                    int c = i % _population.CivilCount;
+                    var colony = _colonies[c];
+                    SpawnEntity(_population.RandomPosition(colony), colony, FounderContext(colony, templates[c]));
+                }
             }
         }
         catch (Exception ex)

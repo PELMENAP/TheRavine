@@ -14,6 +14,7 @@ Tests: `Assets/Tests/EditMode/StructureGeneratorTests.cs`.
 | `StructureCollapse` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureCollapse.cs` | Greedy collapse of one grid; reused scratch arrays |
 | `StructureSpawnJob` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureSpawnJob.cs` | Burst: sites of every preset in one chunk, collapse, `StructurePlacement` list |
 | `StructureStamp` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureStamp.cs` | Writes one placement into `ChunkData` |
+| `StructurePresetsMenu` | `Assets/Scripts/Editor/StructurePresetsMenu.cs` | `Tools/Ravine/World/Create Structure Presets`: writes the seven world presets, lists them in `MapGenerator.prefab` |
 | `StructureGenerator` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureGenerator.cs` | Editor gizmo preview of one preset (on `MapGenerator.prefab`) |
 
 ## Data flow
@@ -40,3 +41,18 @@ Tests: `Assets/Tests/EditMode/StructureGeneratorTests.cs`.
   Deeper propagation re-checks at most `maxPropagationIterations` cells. A cell left without options stays empty; there is no backtracking or restart.
 - After `maxStepIterations` steps the open cells get the greedy fill (`IsGreedyCollapse`, direct neighbours only) or stay empty.
 - `integrity` in `StructureSpawnJob` drops each placed tile with probability `1 - integrity`: ruins.
+
+## World presets (folder `Presets` next to the generator, written by the menu)
+
+- Tiles are position-blind: a shape comes from the cells `initialPattern` or `initialTile` pin and from the neighbour rules.
+  A tile of weight 0 is placed only by those pins. Several tiles may share one object; their rules differ.
+- The menu finds each asset by path and sets its fields through `SerializedObject`: a second run keeps assets and GUIDs.
+- Each preset is listed once in `chunkGenerationSettings.structurePresets` (valley, not plateau).
+- `RuinedEnclosure` 10×10: interior pinned empty, ring of `SolidBlock` wall (stack 1–3, fill) and rubble, never two rubble cells in a row; `LeastOptions`, integrity 0.62.
+- `FallenTower` 5×5: `SolidBlock2x2x2` pinned at the centre (stack 2–4, no fill), rubble around it; integrity 0.6.
+- `FairyRing` 7×7: centre 5×5 pinned empty, two gaps pinned on the rim, one mushroom species along each arc; moist mask.
+- `BirchGrove` 14×14: gigant birch at the centre, size classes allowed next to each other by a ladder, saplings never next to a gigant; temperate mask.
+- `SpruceWindbreak` 16×3: adult and teen spruce, gaps never touch, 4 steps then greedy fill; cold mask.
+- `Windfall` 12×12: border pinned empty; a mushroom tile names the side its host stands on and allows only dead wood or a stump there; integrity 0.8.
+- `CairnField` 12×12: `SolidBlock2x1x1` (stack 1–2, no fill) never next to another; dry mask; integrity 0.5.
+- Tests: `Assets/Tests/EditMode/StructurePresetAssetTests.cs` (bake limits, adjacency, band of object share per preset, one check per preset shape).

@@ -8,7 +8,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1822 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1625 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1535 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1551 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 931 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
@@ -215,81 +215,82 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 18–1535 class EntityManager
+- 18–1551 class EntityManager
   - 108 RegisterEnergyConsumer
   - 109 UnregisterEnergyConsumer
   - 130 RaiseSpawned
   - 131 RaiseDied
   - 194 GetRandomEntity
   - 197 SeedProbeStrain
-  - 200 SpawnEntity
-  - 207 SpawnChild
-  - 209 UpdateDiagnostics
-  - 218 EvolveGenotypes
-  - 224 SeedRandomStrain
-  - 227 Update
-  - 291 TickSnapshots
-  - 299 TickPuppets
-  - 310 StampAgents
-  - 331 TreadAgents
-  - 348 ApplyFireHeat
-  - 376 ApplyWildWind
-  - 396 OnLightningPresented
-  - 399 ApplyLightning
-  - 424 DecayWarmth
-  - 432 SampleEnergy
-  - 454 CollectObservers
-  - 465 ReportThreat
-  - 476 Awake
-  - 561 InitializePopulation
-  - 580 CreateCodex
-  - 601 CaptureCodex
-  - 610 StepCodex
-  - 618 CreateColonies
-  - 642 AddExtraColonies
-  - 666 ScoreColonySite
-  - 678 ApplyScenarioFood
-  - 686 AddColony
-  - 696 SaveBrain
-  - 699 LoadBrain
-  - 702 BrainModelName
-  - 704 ColonyModelName
-  - 707 SaveBestBrainAsync
-  - 717 LoadBrainAsync
-  - 757 ApplyLoadedBrain
-  - 776 Start
-  - 790 StopStartupAsync
-  - 797 InitializeSimulationAsync
-  - 886 DelaySimulation
-  - 897 TickAgents
-  - 948 PromoteUrgent
-  - 950 CloseTickWindow
-  - 979 SweepSkills
-  - 994 SolveSkills
-  - 1009 IsTickable
-  - 1011 RunTickBatch
-  - 1078 BeginColonyBatches
-  - 1083 RunColonyDecisions
-  - 1088 RunFlocking
-  - 1106 TickColonies
-  - 1162 UpdatePack
-  - 1178 ChooseCaste
-  - 1216 Stimulus
-  - 1223 TickNests
-  - 1277 SetEntityVisible
-  - 1288 SetEntityLabelNear
-  - 1298 SetEntitiesVisible
-  - 1304 RebuildTickSnapshot
-  - 1336 UpdateVisibility
-  - 1365 UpdateVisibilityByCamera
-  - 1406 CreateNestViews
-  - 1417 DropCarriedObjects
-  - 1427 ReleaseServices
-  - 1433 UnregisterServices
-  - 1460 OnSplash
-  - 1469 ResolveRules
-  - 1485 OnDestroy
-  - 1492 DisposeSimulation
+  - 201 FounderContext
+  - 209 SpawnEntity
+  - 216 SpawnChild
+  - 218 UpdateDiagnostics
+  - 227 EvolveGenotypes
+  - 233 SeedRandomStrain
+  - 236 Update
+  - 300 TickSnapshots
+  - 308 TickPuppets
+  - 319 StampAgents
+  - 340 TreadAgents
+  - 357 ApplyFireHeat
+  - 385 ApplyWildWind
+  - 405 OnLightningPresented
+  - 408 ApplyLightning
+  - 433 DecayWarmth
+  - 441 SampleEnergy
+  - 463 CollectObservers
+  - 474 ReportThreat
+  - 485 Awake
+  - 570 InitializePopulation
+  - 589 CreateCodex
+  - 610 CaptureCodex
+  - 619 StepCodex
+  - 627 CreateColonies
+  - 651 AddExtraColonies
+  - 675 ScoreColonySite
+  - 687 ApplyScenarioFood
+  - 695 AddColony
+  - 705 SaveBrain
+  - 708 LoadBrain
+  - 711 BrainModelName
+  - 713 ColonyModelName
+  - 716 SaveBestBrainAsync
+  - 726 LoadBrainAsync
+  - 766 ApplyLoadedBrain
+  - 785 Start
+  - 799 StopStartupAsync
+  - 806 InitializeSimulationAsync
+  - 902 DelaySimulation
+  - 913 TickAgents
+  - 964 PromoteUrgent
+  - 966 CloseTickWindow
+  - 995 SweepSkills
+  - 1010 SolveSkills
+  - 1025 IsTickable
+  - 1027 RunTickBatch
+  - 1094 BeginColonyBatches
+  - 1099 RunColonyDecisions
+  - 1104 RunFlocking
+  - 1122 TickColonies
+  - 1178 UpdatePack
+  - 1194 ChooseCaste
+  - 1232 Stimulus
+  - 1239 TickNests
+  - 1293 SetEntityVisible
+  - 1304 SetEntityLabelNear
+  - 1314 SetEntitiesVisible
+  - 1320 RebuildTickSnapshot
+  - 1352 UpdateVisibility
+  - 1381 UpdateVisibilityByCamera
+  - 1422 CreateNestViews
+  - 1433 DropCarriedObjects
+  - 1443 ReleaseServices
+  - 1449 UnregisterServices
+  - 1476 OnSplash
+  - 1485 ResolveRules
+  - 1501 OnDestroy
+  - 1508 DisposeSimulation
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 

@@ -142,6 +142,24 @@ public class StructureGeneratorTests
     }
 
     [Test]
+    public void ZeroWeightTileIsPlacedOnlyByTheInitialTile()
+    {
+        TileRuleSO seedOnly = Tile(0), common = Tile(10);
+        GenerationSettingsSO preset = Preset(9, 9, common, seedOnly);
+        preset.initialTile = seedOnly;
+        using StructureTable table = StructureTable.Bake(new[] { preset }, Allocator.Temp);
+
+        for (uint seed = 1; seed <= 40; seed++)
+        {
+            int[] grid = Collapse(table, seed, out _);
+            int seeds = 0;
+            for (int i = 0; i < grid.Length; i++) if (grid[i] == 1) seeds++;
+            Assert.AreEqual(1, seeds, $"seed {seed}");
+            Assert.AreEqual(1, grid[4 * 9 + 4], $"seed {seed}");
+        }
+    }
+
+    [Test]
     public void GreedyFillDecidesWhetherOpenCellsGetTiles()
     {
         TileRuleSO a = Tile();

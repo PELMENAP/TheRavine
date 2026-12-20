@@ -20,11 +20,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Utilities` | 9 | 852 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 35 | 5083 |
+| `Assets/Scripts/Editor` | 37 | 5660 |
 | `Assets/Scripts/EntitySystem` | 9 | 1055 |
-| `Assets/Scripts/EntitySystem/AI` | 17 | 3232 |
+| `Assets/Scripts/EntitySystem/AI` | 17 | 3248 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3096 |
-| `Assets/Scripts/EntitySystem/AI/Buildings` | 7 | 780 |
+| `Assets/Scripts/EntitySystem/AI/Buildings` | 8 | 829 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 13 | 1379 |
@@ -43,7 +43,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Perception` | 13 | 3211 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 610 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 15 | 2329 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 22 | 4785 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 22 | 4818 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3868 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -55,7 +55,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 457 |
 | `Assets/Scripts/EntitySystem/Entities/Player` | 23 | 3495 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 19 | 1817 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 19 | 1823 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 166 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
@@ -92,7 +92,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 417 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 3 | 717 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 559 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 8 | 888 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 8 | 892 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 498 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo` | 5 | 448 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL` | 2 | 20 |
@@ -121,7 +121,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1066 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 192 | 40148 |
+| `Assets/Tests/EditMode` | 194 | 40720 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -320,6 +320,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | FoodZone | struct | `Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs` | 17 |
 | ForLoopNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 81 |
 | ForwardItem | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 8 |
+| FounderBuildingEntry | struct | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Buildings.cs` | 5 |
 | FrameBottleneck | enum | `Assets/Scripts/EntitySystem/AI/Debug/FrameBottleneckAnalyzer.cs` | 5 |
 | FrameSample | struct | `Assets/Scripts/EntitySystem/AI/Debug/FrameBottleneckAnalyzer.cs` | 10 |
 | FrameWindowStats | struct | `Assets/Scripts/EntitySystem/AI/Debug/FrameBottleneckAnalyzer.cs` | 54 |

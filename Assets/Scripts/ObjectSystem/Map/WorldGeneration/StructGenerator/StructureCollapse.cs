@@ -217,9 +217,13 @@ namespace TheRavine.Generator
             int last = -1;
             for (ulong m = domain; m != 0UL; m &= m - 1UL)
             {
-                last = math.tzcnt(m);
-                r -= weights[tileStart + last];
-                if (r < 0f) return last;
+                int tile = math.tzcnt(m);
+                float weight = weights[tileStart + tile];
+                if (weight <= 0f) continue;
+
+                last = tile;
+                r -= weight;
+                if (r < 0f) return tile;
             }
             return last;
         }

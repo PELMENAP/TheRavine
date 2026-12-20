@@ -35,6 +35,7 @@ public static class BuildingRulesMenu
 
         var so = new SerializedObject(target);
         if (!SetBool(so, "buildingsEnabled", true) || !SetBool(so, "sheltersEnabled", true) || !SetBool(so, "simulationLogEnabled", true)) return;
+        FounderBuildingTemplatesMenu.ListIn(so);
         so.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(target);
         AssetDatabase.SaveAssets();
