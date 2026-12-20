@@ -20,11 +20,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Utilities` | 9 | 852 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 37 | 5645 |
+| `Assets/Scripts/Editor` | 36 | 5600 |
 | `Assets/Scripts/EntitySystem` | 9 | 1055 |
 | `Assets/Scripts/EntitySystem/AI` | 17 | 3248 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3081 |
-| `Assets/Scripts/EntitySystem/AI/Buildings` | 8 | 829 |
+| `Assets/Scripts/EntitySystem/AI/Buildings` | 8 | 833 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 13 | 1377 |
@@ -121,7 +121,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1066 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 194 | 40660 |
+| `Assets/Tests/EditMode` | 194 | 40661 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies

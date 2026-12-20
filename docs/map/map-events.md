@@ -132,7 +132,7 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 ## Testing
 
 - `MapGenerator` context menu `Ignite Fire Near Viewer`: ignites up to five burnable objects within `debugIgniteRadius` cells (authority only).
-- Existing `ObjectInfo` assets have `ObjectCanBurn` off; `Tools/Ravine/World/Mark Plant Food As Burnable` marks plant, toxic and large food.
+- Plant food `ObjectInfo` assets have `ObjectCanBurn` on; meat (`Corpse`) and non-food assets have it off.
 
 ## Invariants
 
