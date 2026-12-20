@@ -60,7 +60,7 @@ Tests: `Assets/Tests/EditMode/StructureGeneratorTests.cs`.
 ## Rock outcrops (folder `Rocks` next to the generator, written by `Tools/Ravine/World/Create Rocks`)
 
 - Five presets `Outcrop4`, `Outcrop8`, `Outcrop16`, `Outcrop32`, `Outcrop60`: name = width in world units, grids of 2 to 30 cells.
-  They stack `RockMass` (a `SolidBlock2x2x2`-style box, not gatherable) with Stone and Pebble as scree.
-- Tiles: `Core` (weight 0, pinned at the centre, stack 3-4), `Ridge`, `Edge`, `Scree`, `Chips`, `Void`; a ladder of neighbour rules, scree only two cells from the core.
+  They stack `RockMass`, a `SolidBlock2x2x2`-style box that is not gatherable; the first class has four sites per chunk, later ones fewer.
+- Tiles: `Core` (weight 0, pinned at the centre, stack 3-4), `Ridge`, `Edge`, `Void`; a ladder of neighbour rules, `Void` only next to `Edge`.
 - The count per chunk falls by `exp(-RocksMenu.Falloff)` from class to class; a chunk rolls the preset once (`chunkChance`), then places up to `maxPerChunk` sites.
 - Listed once in `structurePresets`. Tests: `Assets/Tests/EditMode/RockAssetTests.cs`.

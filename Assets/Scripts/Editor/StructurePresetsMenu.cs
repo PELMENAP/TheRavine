@@ -15,8 +15,6 @@ public static class StructurePresetsMenu
     private const string Tag = "[StructurePresets]";
 
     private const string RockMass = "Environment/RockMass.asset";
-    private const string Stone = "Environment/Rocks/Stone.asset";
-    private const string Pebble = "Environment/Rocks/Pebble.asset";
     private const string Block = "Environment/SolidBlock.asset";
     private const string Block2x1 = "Environment/SolidBlock2x1x1.asset";
     private const string Block2x2 = "Environment/SolidBlock2x2x2.asset";
@@ -213,8 +211,8 @@ public static class StructurePresetsMenu
         };
     }
 
-    // Rock outcrops, one preset per size class above the loose stones: a side doubles from class to class (the name is its width in world units),
-    // and the count per chunk falls from class to class by the exponential law the loose stones follow (RocksMenu).
+    // Rock outcrops, one preset per size class: a side doubles from class to class (the name is its width in world units),
+    // and the count per chunk falls from class to class by an exponential law (RocksMenu).
     // A chunk rolls each preset once, then places up to MaxPerChunk of it, so a mean count above one is a count of sites.
     public static readonly int[] OutcropSides = { 2, 4, 8, 16, 30 };
 
@@ -222,14 +220,12 @@ public static class StructurePresetsMenu
     {
         TileDef core = Tile("Core", RockMass, 0).Stack(3, 4, false).Allow(new[] { "Core", "Ridge" });
         TileDef ridge = Tile("Ridge", RockMass, 10).Stack(2, 3, false).Allow(new[] { "Core", "Ridge", "Edge" });
-        TileDef edge = Tile("Edge", RockMass, 8).Stack(1, 2, false).Allow(new[] { "Ridge", "Edge", "Scree", "Chips", "Void" });
-        TileDef scree = Tile("Scree", Stone, 6).Allow(new[] { "Edge", "Scree", "Chips", "Void" });
-        TileDef chips = Tile("Chips", Pebble, 6).Allow(new[] { "Edge", "Scree", "Chips", "Void" });
-        TileDef open = Tile("Void", null, 8).Allow(new[] { "Edge", "Scree", "Chips", "Void" });
+        TileDef edge = Tile("Edge", RockMass, 8).Stack(1, 2, false).Allow(new[] { "Ridge", "Edge", "Void" });
+        TileDef open = Tile("Void", null, 24).Allow(new[] { "Edge", "Void" });
         int sites = Mathf.Clamp(Mathf.CeilToInt(perChunk), 1, 12);
         var def = new PresetDef
         {
-            Name = "Outcrop" + side * MapGenerator.TerrainScale, Grid = new Vector2Int(side, side), Tiles = new[] { core, ridge, edge, scree, chips, open },
+            Name = "Outcrop" + side * MapGenerator.TerrainScale, Grid = new Vector2Int(side, side), Tiles = new[] { core, ridge, edge, open },
             InitialTile = "Core", Steps = 30, Chance = Mathf.Min(perChunk, 1f), MaxPerChunk = sites, SiteAttempts = sites * 2,
             MaxHeightSpan = 2f + side * 0.5f,
             Mask = new DensityMaskAuthoring { heightMin = 0.05f, heightMax = 0.95f, tempMin = 0f, tempMax = 1f, moistMin = 0f, moistMax = 1f, noiseScale = 0.01f }
@@ -240,7 +236,7 @@ public static class StructurePresetsMenu
     }
 
     // Writes the outcrop presets under RocksRoot with the expected count per chunk of the first class, and lists them in the MapGenerator.
-    // The rock objects must exist: RocksMenu writes them first.
+    // The rock mass object must exist: RocksMenu writes it first.
     internal static List<GenerationSettingsSO> WriteOutcrops(float firstPerChunk, float falloff)
     {
         var presets = new List<GenerationSettingsSO>(OutcropSides.Length);
@@ -250,6 +246,10 @@ public static class StructurePresetsMenu
             if (preset == null) return null;
             presets.Add(preset);
         }
+
+        foreach (int side in OutcropSides)
+            foreach (string stale in new[] { "Scree", "Chips" })
+                AssetDatabase.DeleteAsset(RocksRoot + "/Tiles/Outcrop" + side * MapGenerator.TerrainScale + "_" + stale + ".asset");
 
         AssetDatabase.SaveAssets();
         if (!AddToGenerator(presets)) return null;

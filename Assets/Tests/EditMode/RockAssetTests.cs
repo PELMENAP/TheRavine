@@ -7,7 +7,7 @@ using UnityEngine;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 
-// The rocks written by Tools/Ravine/World/Create Rocks: loose stones, their spawn profiles and the outcrop presets.
+// The rocks written by Tools/Ravine/World/Create Rocks: the rock mass block and the outcrop presets.
 public class RockAssetTests
 {
     private const string MenuPath = "Tools/Ravine/World/Create Rocks";
@@ -23,7 +23,7 @@ public class RockAssetTests
     [OneTimeSetUp]
     public void LoadAssets()
     {
-        if (Find().Count < Outcrops.Length || AssetDatabase.LoadAssetAtPath<ObjectInfo>(InfoFolder + "/Rocks/Stone.asset") == null)
+        if (Find().Count < Outcrops.Length || Info("RockMass.asset") == null || Info("Rocks/Stone.asset") != null)
             Assert.IsTrue(EditorApplication.ExecuteMenuItem(MenuPath), "menu item " + MenuPath + " not found");
 
         foreach (KeyValuePair<string, GenerationSettingsSO> pair in Find()) _presets.Add(pair.Key, pair.Value);
@@ -45,24 +45,6 @@ public class RockAssetTests
     private static ObjectInfo Info(string path) => AssetDatabase.LoadAssetAtPath<ObjectInfo>(InfoFolder + "/" + path);
 
     [Test]
-    public void LooseRocksAreLiftableStoneWithACylinderOfTheirWidth()
-    {
-        foreach ((string name, float size) in new[] { ("Pebble", 1f), ("Stone", 2f) })
-        {
-            ObjectInfo info = Info("Rocks/" + name + ".asset");
-            Assert.IsNotNull(info, name);
-            Assert.AreEqual(size, info.StoneSize, name);
-            Assert.AreEqual(InstanceType.Interactable, info.InstanceType, name);
-            Assert.AreEqual(PlacementKind.Surface2D, info.PlacementKind, name);
-            Assert.IsFalse(info.BuildGrid, name);
-            Assert.AreEqual(CollisionKind.Cylinder, info.CollisionKind, name);
-            Assert.AreEqual(0.5f * size, new SerializedObject(info).FindProperty("collisionRadius").floatValue, 1e-4f, name);
-            Assert.IsTrue(info.InventoryItemInfo.isPlaceable, name);
-            Assert.AreNotEqual(ObjectInfoRegistry.NoneId, info.Id, name);
-        }
-    }
-
-    [Test]
     public void TheRockMassIsABoxOfTwoLevelsAndNotStone()
     {
         ObjectInfo mass = Info("RockMass.asset");
@@ -74,14 +56,25 @@ public class RockAssetTests
     }
 
     [Test]
-    public void LooseRockDensityFallsExponentiallyWithSize()
+    public void TheLooseSphereRocksAreGone()
     {
-        var pebble = AssetDatabase.LoadAssetAtPath<ObjectSpawnProfileSO>(ProfileFolder + "/PebbleSpawnProfile.asset");
-        var stone = AssetDatabase.LoadAssetAtPath<ObjectSpawnProfileSO>(ProfileFolder + "/StoneSpawnProfile.asset");
-        Assert.IsNotNull(pebble);
-        Assert.IsNotNull(stone);
-        Assert.AreEqual(Mathf.Exp(-1.1f), stone.density / pebble.density, 1e-3f);
-        Assert.Greater(pebble.density, stone.density);
+        foreach (string name in new[] { "Pebble", "Stone" })
+        {
+            Assert.IsNull(Info("Rocks/" + name + ".asset"), name + " object");
+            Assert.IsNull(AssetDatabase.LoadAssetAtPath<ObjectSpawnProfileSO>(ProfileFolder + "/" + name + "SpawnProfile.asset"), name + " profile");
+        }
+
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GeneratorPath);
+        foreach (ObjectSpawnProfileSO profile in prefab.GetComponentInChildren<MapGenerator>(true).Settings.spawnProfiles)
+            Assert.IsFalse(profile == null || profile.objectInfo == null || profile.objectInfo.StoneSize > 0f, "a stone profile is still listed");
+    }
+
+    [Test]
+    public void OutcropsAreMadeOfRockMassAndEmptyCellsOnly()
+    {
+        foreach (string name in Outcrops)
+            foreach (TileRuleSO tile in _presets[name]._availableTiles)
+                Assert.IsTrue(tile.objectInfo == null || tile.objectInfo.name == "RockMass", $"{name}/{tile.name} uses {tile.objectInfo?.name}");
     }
 
     [Test]
@@ -94,6 +87,7 @@ public class RockAssetTests
             float sites = preset.chunkChance * preset.maxPerChunk;
             Assert.Less(sites, last, name + " is not rarer than the class below");
             Assert.LessOrEqual(preset.siteAttempts, 24, name);
+            Assert.LessOrEqual(sites, 4.5f, name + " is denser than the first class allows");
             last = sites;
         }
     }
@@ -162,19 +156,13 @@ public class RockAssetTests
         ChunkGenerationSettings settings = prefab.GetComponentInChildren<MapGenerator>(true).Settings;
         foreach (string name in Outcrops)
             Assert.AreEqual(1, settings.structurePresets.Count(p => p == _presets[name]), name + " in the structure list");
-        foreach (string name in new[] { "Pebble", "Stone" })
-        {
-            var profile = AssetDatabase.LoadAssetAtPath<ObjectSpawnProfileSO>(ProfileFolder + "/" + name + "SpawnProfile.asset");
-            Assert.AreEqual(1, settings.spawnProfiles.Count(p => p == profile), name + " in the spawn list");
-        }
     }
 
     private static string[] Guids()
     {
         var all = new List<string>();
-        foreach (string folder in new[] { OutcropFolder, InfoFolder + "/Rocks" })
-            foreach (string guid in AssetDatabase.FindAssets("t:ScriptableObject", new[] { folder }))
-                all.Add(guid + ":" + AssetDatabase.GUIDToAssetPath(guid));
+        foreach (string guid in AssetDatabase.FindAssets("t:ScriptableObject", new[] { OutcropFolder }))
+            all.Add(guid + ":" + AssetDatabase.GUIDToAssetPath(guid));
         all.Sort();
         return all.ToArray();
     }
