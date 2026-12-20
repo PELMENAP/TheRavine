@@ -5,6 +5,7 @@ using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
 using TheRavine.Generator;
+using TheRavine.ObjectControl;
 
 // The rocks written by Tools/Ravine/World/Create Rocks: loose stones, their spawn profiles and the outcrop presets.
 public class RockAssetTests
