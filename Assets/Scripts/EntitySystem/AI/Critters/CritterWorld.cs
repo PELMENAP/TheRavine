@@ -36,7 +36,6 @@ namespace TheRavine.EntitySystem.Critters
             return Slots.TryGetValue(Position2Int.Pack(cell.x >> ChunkShift, cell.y >> ChunkShift), out slot);
         }
 
-        // Bucket of the food block (bx, bz) in world block coordinates: slot * 64 + block, or -1 for an unloaded chunk.
         public int BucketOfBlock(int bx, int bz)
         {
             if (!Slots.TryGetValue(Position2Int.Pack(bx >> 3, bz >> 3), out int slot)) return -1;
@@ -55,7 +54,6 @@ namespace TheRavine.EntitySystem.Critters
             return math.saturate(Plant[slot * Blocks + block] / norm);
         }
 
-        // The strongest Danger of the nests whose field covers the critter's block, as the colonies record it (0 outside every nest).
         public float DangerAt(float2 position)
         {
             if (!TryLocate(position, out int slot, out _, out int block)) return 0f;
@@ -146,11 +144,10 @@ namespace TheRavine.EntitySystem.Critters
             return _height[slot * CritterWorldView.LandCells + cell];
         }
 
-        // Critters per cell, recounted by the step job every tick and raised by the placements in between.
+        // Recounted by the step job every tick and raised by the placements in between.
         public NativeArray<byte> Occupancy => _occupancy;
         public int BucketCount => _capacity * CritterWorldView.Blocks;
 
-        // False when the cell is full: placing never puts more than `capacity` critters into one cell.
         public bool TryOccupy(int slot, int cellIndex, int capacity)
         {
             int at = slot * CritterWorldView.LandCells + cellIndex;
@@ -171,7 +168,6 @@ namespace TheRavine.EntitySystem.Critters
             return _slots.TryGetValue(Position2Int.Pack(cell.x >> CritterWorldView.ChunkShift, cell.y >> CritterWorldView.ChunkShift), out slot);
         }
 
-        // Occupies the cell, or the first free neighbour; the child of a crowded parent goes next door, never over the capacity.
         public bool TryPlaceNear(int2 cell, int capacity, out int2 placed)
         {
             placed = cell;
@@ -225,7 +221,6 @@ namespace TheRavine.EntitySystem.Critters
 
         private bool[] _slotUsedMark = new bool[16];
 
-        // Once per critter tick: the danger the nests record, copied into a per-chunk snapshot the sense job reads.
         public void RefreshDanger(ICritterEnvironment env)
         {
             for (int s = 0; s < _slotCount; s++)

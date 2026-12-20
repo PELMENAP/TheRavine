@@ -28,8 +28,8 @@ public sealed class NetworkConnectionManager
 
     public UniTask<bool> StartHostAsync() => StartNetworkModeAsync(LaunchKind.Host, StartLocalHost);
 
-    // A dedicated server has no player to choose a world and refuses every remote client without one (ApproveConnection), so the
-    // world must already be loaded from the menu. The check runs before anything changes: no scene switch, no transport start.
+    // A dedicated server refuses remote clients unless the world is already loaded from the menu.
+    // The check runs before anything changes: no scene switch, no transport start.
     public static bool TryRequireLoadedWorld(out string error)
     {
         if (ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.HasLoadedWorld && !registry.IsLoading.CurrentValue)
@@ -124,7 +124,6 @@ public sealed class NetworkConnectionManager
         }
     }
 
-    // Only the activated game scene commits a request, using the settings on its serialized bootstrap.
     public static bool StartGameNetwork(int capacity, float lifetime, float rate, float burst)
     {
         var network = NetworkManager.Singleton;
@@ -216,7 +215,6 @@ public sealed class NetworkConnectionManager
         attempt != null && !attempt.Cancelled && ReferenceEquals(activeClientAttempt, this) &&
         ReferenceEquals(attempt, ownedAttempt) && ReferenceEquals(LaunchGate.Owner, attempt);
 
-    // The admission protocol has one challenge connection and one proof connection.
     private async UniTask RetryClientAsync(NetworkManager network, byte[] request, LaunchAttempt attempt)
     {
         try
@@ -297,7 +295,7 @@ public sealed class NetworkConnectionManager
                 return false;
             }
 
-            // Start may run on either side of LoadSceneAsync completion. Its result belongs to this exact request.
+            // Start may run on either side of LoadSceneAsync completion; its result belongs to this exact request.
             return await attempt.Started && !attempt.Cancelled && ReferenceEquals(LaunchGate.Owner, attempt);
         }
         catch (Exception ex)

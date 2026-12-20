@@ -4,8 +4,6 @@ namespace TheRavine.Base
 {
     public enum DedicatedLaunchRequest { None, World, Invalid }
 
-    // The command-line selection of a dedicated server: "-ravineServer <world>" names an existing world explicitly. A missing or
-    // malformed name is reported and nothing is started; a world is never chosen, created or substituted on the way.
     public static class DedicatedLaunchArgs
     {
         public const string Flag = "-ravineServer";

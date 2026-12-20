@@ -7,7 +7,6 @@ namespace TheRavine.EntitySystem.Biosphere
         public int   Pos;
         public int   Species;
         public float Energy;
-        // Zero for a founder, otherwise the carried program offset plus one. Refused carried seeds return energy to soil.
         public int   Custom;
     }
 
@@ -16,7 +15,6 @@ namespace TheRavine.EntitySystem.Biosphere
         public int   Pos;
         public float Energy;
         public int   Species;
-        // Toxin dose the producing cell held when the fruit was made: the sum of its content weighted by substance toxicity.
         public float Toxin;
     }
 
@@ -44,7 +42,6 @@ namespace TheRavine.EntitySystem.Biosphere
         public const int SumLength = 14;
     }
 
-    // The cell tick of one chunk, run by BiosphereStepJob over a ChunkSlot. Plain struct over the slot's raw pointers.
     public unsafe struct CellTickJob
     {
         public const int ChunkSide  = TheRavine.Generator.MapGenerator.TerrainSide;
@@ -198,9 +195,8 @@ namespace TheRavine.EntitySystem.Biosphere
             }
         }
 
-        // Critters on living cells take a share of the cell's energy and of each substance in it. The substances go back to the
-        // field where the cell stands (the grazer excretes them at once), so element mass stays in the chunk; the energy leaves
-        // with the result and the critter system books who gets it. A cell at zero energy dies in its own step.
+        // Substances go back to the field where the cell stands, so element mass stays in the chunk.
+        // The energy leaves with the result; a cell at zero energy dies in its own step.
         private void ApplyGrazes()
         {
             if (GrazeCount == 0) return;

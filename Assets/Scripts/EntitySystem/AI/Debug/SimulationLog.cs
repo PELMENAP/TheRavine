@@ -1541,7 +1541,6 @@ public sealed class SimulationLog : IDisposable
         _prevCritterByCreature = critters.KilledByCreature;
     }
 
-    // Storage a non-member body took from the nest in the window; the world row sums the colonies.
     private void WriteStolen(double value)
     {
         WriteComma();

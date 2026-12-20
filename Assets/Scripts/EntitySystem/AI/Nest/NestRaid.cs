@@ -1,6 +1,5 @@
 using Unity.Mathematics;
 
-// The law of a raid, one for every body: a body inside a nest that is not its own takes up to nestRaidPortion of its storage per bite.
 public static class NestRaid
 {
     public static float Bite(ColonyState owner, int raiderColonyId, float2 at, in SimulationRules.RulesFrame r)

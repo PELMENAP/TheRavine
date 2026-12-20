@@ -240,7 +240,7 @@ namespace TheRavine.Generator
                 if (_camera == null || !_camera.isActiveAndEnabled) _camera = FindCamera();
                 float3 eye = _camera != null ? (float3)_camera.transform.position : float3.zero;
 
-                // Menu and standalone scenes may not run EntityManager (the only caller of SimulationClock.Advance).
+                // Menu and standalone scenes may not run EntityManager, the only caller of SimulationClock.Advance.
                 if (SimulationClock.TimeD > 0d || SimulationClock.DeltaTime > 0f) _seenSimClock = true;
                 else if (SimulationClock.TimeD == 0d) _seenSimClock = false;
 

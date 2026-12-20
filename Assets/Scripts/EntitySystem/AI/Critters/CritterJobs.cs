@@ -5,8 +5,8 @@ using Unity.Mathematics;
 
 namespace TheRavine.EntitySystem.Critters
 {
-    // Counting sort of the critters into the 8x8 food blocks of the loaded chunks: bucket = slot * 64 + block, no hash.
-    // After the job CellEnd[b] is the end of bucket b; bucket b spans [b == 0 ? 0 : CellEnd[b - 1], CellEnd[b]).
+    // Counting sort into food blocks: bucket = slot * 64 + block.
+    // After the job, CellEnd[b] is the end of bucket b, and bucket b starts where b - 1 ends.
     [BurstCompile(FloatPrecision.Low, FloatMode.Fast)]
     public struct CritterGridJob : IJob
     {
@@ -84,7 +84,6 @@ namespace TheRavine.EntitySystem.Critters
             float bestBigger = r * r, bestSmaller = r * r, bestSame = r * r;
             int   biggerAt = -1, smallerAt = -1, sameAt = -1;
 
-            // The 3x3 food blocks around the critter cover at least one block (16 units) in every direction.
             int2 cell = Cell[i];
             int bx = cell.x >> 3, bz = cell.y >> 3;
             for (int dz = -1; dz <= 1; dz++)
@@ -156,7 +155,6 @@ namespace TheRavine.EntitySystem.Critters
             => CritterController.Run(Genome, i * CritterGenome.Count, Sense, i * CritterSense.Count, Output, i * CritterOutput.Count);
     }
 
-    // Turns by whole directions and accumulates distance; a step is only wanted here, CritterStepJob resolves it.
     [BurstCompile(FloatPrecision.Low, FloatMode.Fast)]
     public struct CritterActJob : IJobParallelFor
     {
@@ -200,7 +198,6 @@ namespace TheRavine.EntitySystem.Critters
             WantStep[i] = (byte)(steps >= 1f ? 1 : 0);
             StepTo[i] = Cell[i] + CritterHeading.StepOf(heading);
             Speed[i] = speed;
-            // Full speed with a larger body in range is flight; the system turns it into danger marks.
             Flee[i] = (byte)(Output[o0 + CritterOutput.Speed] >= P.FleeSpeed && Sense[s0 + CritterSense.BiggerNear] > 0f ? 1 : 0);
 
             var genes = new CritterGenes(Genome, i * CritterGenome.Count);
@@ -217,8 +214,7 @@ namespace TheRavine.EntitySystem.Critters
         }
     }
 
-    // Resolves the wanted steps in index order against the cell capacity and the land mask. One job, because the
-    // occupancy counters are shared; a refused critter turns a quarter circle and keeps its accumulated distance.
+    // Resolves the steps in index order in one job, because the occupancy counters are shared.
     [BurstCompile(FloatPrecision.Low, FloatMode.Fast)]
     public struct CritterStepJob : IJob
     {
@@ -299,7 +295,6 @@ namespace TheRavine.EntitySystem.Critters
             float size = math.max(Genome[g0 + CritterGenome.IdxSize], 0.05f);
             float maxAge = math.max(Genome[g0 + CritterGenome.IdxMaxAge], 1f);
 
-            // Immune upkeep is paid always, as an agent's is; a viral load adds to the drain and runs its course by growth against clearance.
             float immune = math.saturate(Genome[g0 + CritterGenome.IdxImmune]);
             float load = Load[i];
             float drain = (P.BasalDrain * size + P.MoveCost * size * Speed[i]) * Dt

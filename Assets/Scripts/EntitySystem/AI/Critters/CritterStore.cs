@@ -22,7 +22,7 @@ namespace TheRavine.EntitySystem.Critters
         public const byte Reproduce = 4;
     }
 
-    // Eight directions, 0 = +x, counter-clockwise by 45 degrees; a step moves one cell, diagonals included.
+    // Direction index: 0 = +x, counter-clockwise by 45 degrees.
     public static class CritterHeading
     {
         public const float Angle = math.PI / 4f;
@@ -35,7 +35,7 @@ namespace TheRavine.EntitySystem.Critters
             return new int2(dx, dz);
         }
 
-        // Unit vector of the direction in world axes (x, z), used by the sensors and by the view.
+        // Unit vector in world axes (x, z).
         public static float2 Forward(byte heading)
         {
             float a = (heading & 7) * Angle;
@@ -48,7 +48,7 @@ namespace TheRavine.EntitySystem.Critters
         public static int LiveStores { get; private set; }
         private const int MinBuckets = 1024;
 
-        // Position is the terrain cell; _pos is derived from it (cell centre in world units) and written wherever the cell changes.
+        // _pos is derived from the terrain cell (cell centre in world units) and written wherever the cell changes.
         private NativeArray<int2>   _cell;
         private NativeArray<int2>   _prev;
         private NativeArray<float2> _pos;
@@ -68,7 +68,7 @@ namespace TheRavine.EntitySystem.Critters
         private NativeArray<byte>   _species;
         private NativeArray<byte>   _state;
         private NativeArray<float>  _genome;
-        // A stable id per critter (generation << 32 | handle slot): the store reorders on removal, answers that arrive later use the id.
+        // A stable id per critter (generation << 32 | handle slot); the store reorders on removal.
         private NativeArray<long>   _id;
         private NativeArray<int>    _handleDense;
         private NativeArray<int>    _handleGen;
@@ -76,10 +76,8 @@ namespace TheRavine.EntitySystem.Critters
         private int _handleNext;
         private int _handleFreeCount;
         private NativeArray<byte>   _grazing;
-        // Viral load (0 = clean) and, with a load, the strain it came from: a payload with a rented codon buffer, returned on recovery or death.
         private NativeArray<float>  _load;
         private ViralPayload[]      _strain;
-        // Set by the act job while the critter flees (full speed away from a larger body or an attacker); the system turns it into marks.
         private NativeArray<byte>   _flee;
 
         private NativeArray<float> _sense;
@@ -104,7 +102,6 @@ namespace TheRavine.EntitySystem.Critters
         public NativeArray<float>  HeadAcc => _headAcc;
         public NativeArray<float>  StepAcc => _stepAcc;
         public NativeArray<float>  Ground => _ground;
-        // One slot of gut per critter: the genome block of a swallowed seed (-1 when empty), seconds left, energy held.
         public NativeArray<int>    GutBlock => _gutBlock;
         public NativeArray<float>  GutTimer => _gutTimer;
         public NativeArray<float>  GutEnergy => _gutEnergy;
@@ -134,7 +131,6 @@ namespace TheRavine.EntitySystem.Critters
             return true;
         }
 
-        // The strain slots exist only once something was infected.
         public void SetStrain(int index, ref ViralPayload payload)
         {
             if (_strain == null) _strain = new ViralPayload[Capacity];
@@ -225,7 +221,7 @@ namespace TheRavine.EntitySystem.Critters
             int last = Count - 1;
             if ((uint)index > (uint)last) return;
 
-            // A strain still held here goes back to the pool; the system takes it out first when a corpse inherits it.
+            // A strain still held here goes back to the pool; a corpse inheriting it is taken out first.
             if (_strain != null) ViralPayloadPool.Release(ref _strain[index]);
             int freed = (int)(_id[index] & 0xFFFFFFFFL);
             _handleGen[freed]++;
@@ -270,7 +266,8 @@ namespace TheRavine.EntitySystem.Critters
             Count = last;
         }
 
-        // The block grid has one bucket per 8x8 food block of every world slot; call it before a job reads the grid.
+        // The block grid has one bucket per 8x8 food block of every world slot.
+        // Call it before a job reads the grid.
         public void EnsureBuckets(int buckets)
         {
             if (_cellEnd.IsCreated && _cellEnd.Length > buckets) return;
@@ -278,7 +275,6 @@ namespace TheRavine.EntitySystem.Critters
             _cellEnd = new NativeArray<int>(math.max(buckets, MinBuckets) + 1, Allocator.Persistent, NativeArrayOptions.ClearMemory);
         }
 
-        // Every rented codon buffer goes back to the pool when the store goes.
         private void ReleaseStrains()
         {
             if (_strain == null) return;

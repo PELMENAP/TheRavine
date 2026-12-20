@@ -10,9 +10,8 @@ namespace TheRavine.Base
         private static bool replicaSession;
         public static void SetReplicaSession(bool replica) => replicaSession = replica;
 
-        // The one decision every role query reads. A replica session stays a replica from the moment the client starts until the
-        // session is torn down, so a stopped transport (challenge retry, lost connection, shutdown) never turns it into an
-        // offline authority. Offline, host and dedicated server are the authorities.
+        // A replica stays a replica until the session is torn down, so a stopped transport
+        // never turns it into an offline authority.
         public static WorldRole RoleOf(bool replica, bool hasNetwork, bool listening, bool isServer, bool isClient)
         {
             if (replica) return WorldRole.Replica;
@@ -56,8 +55,8 @@ namespace TheRavine.Base
 
         public static bool IsAuthority => Role != WorldRole.Replica;
 
-        // Peers other than the local host: a host counts itself among the connected ids, a dedicated server does not, so the
-        // peer is told apart by identity and not by the size of the list.
+        // A host counts itself among the connected ids and a dedicated server does not:
+        // tell the local peer apart by identity, not by list size.
         public static int CountRemotePeers(IReadOnlyList<ulong> connected, ulong serverClientId)
         {
             int remote = 0;
@@ -66,7 +65,6 @@ namespace TheRavine.Base
             return remote;
         }
 
-        // A replica is always inside a shared session; a server side counts the clients that are not its own host.
         public static bool HasPeers(bool listening, bool isServer, int remoteClients) =>
             listening && (!isServer || remoteClients > 0);
 
@@ -80,8 +78,6 @@ namespace TheRavine.Base
             }
         }
 
-        // Commands that act on the world as its only owner: an authority with nobody else in the session. A replica whose
-        // transport dropped has no peers either, and is still not an owner.
         public static bool Solo(WorldRole role, bool hasPeers) => role != WorldRole.Replica && !hasPeers;
 
         public static bool IsSoloAuthority => Solo(Role, HasRemotePeers);

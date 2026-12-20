@@ -48,7 +48,6 @@ namespace TheRavine.Base
             if (_loaded)
             {
                 _ready.TrySetResult();
-                // The previous owner may have been disposed with its last edit unwritten, or its write may have failed.
                 if (_ledger.HasUnstored) SaveAsync().Forget();
             }
             else LoadAsync().Forget();
@@ -134,8 +133,8 @@ namespace TheRavine.Base
             }
         }
 
-        // Writes the latest accepted selection, whichever owner accepted it: a delayed flush of this controller can store a newer
-        // edit but never an older one, and it keeps the ticket the edit was accepted with.
+        // Writes the latest accepted selection, whichever owner accepted it.
+        // A delayed flush never stores an older edit over a newer one.
         public async UniTask<bool> SaveAsync()
         {
             if (!await WhenReady()) return false;
@@ -179,7 +178,6 @@ namespace TheRavine.Base
         public void Dispose()
         {
             if (_disposed) return;
-            // An edit accepted without a write (a slider waiting for its debounce) is written now, so closing the owner never drops it.
             if (_unsaved && _loaded) SaveAsync().Forget();
             _disposed = true;
             if (!_loaded)

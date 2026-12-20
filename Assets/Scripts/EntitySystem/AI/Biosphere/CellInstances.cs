@@ -119,12 +119,11 @@ namespace TheRavine.EntitySystem.Biosphere
         private NativeReference<int> _total;
         private bool _disposed;
 
-        // Compact float4 instances (xyz = world position, w = uniform scale), grouped contiguously by (species, type).
+        // Compact float4 instances: xyz = world position, w = uniform scale; grouped contiguously by (species, type).
         public NativeArray<float4> Instances => _instances;
         public int[] Counts = Array.Empty<int>();
         public int[] Offsets = Array.Empty<int>();
         public int Total { get; private set; }
-        // False until the first Rebuild: the buffers are empty and nothing may be drawn.
         public bool Built { get; private set; }
 
         public int CandidateCapacity => _chunks.IsCreated ? _chunks.Length : 0;

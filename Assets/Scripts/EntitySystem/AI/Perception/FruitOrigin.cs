@@ -2,8 +2,8 @@ using Unity.Collections;
 using Unity.Mathematics;
 using TheRavine.EntitySystem.Biosphere;
 
-// Genome blocks of the cells that fruits came from. A block lives from the fruit's birth until the fruit rots or is eaten;
-// an eater that swallows the seed keeps the block until it drops it. Blocks and the free list grow by doubling, never per tick.
+// A block lives from the fruit's birth until the fruit rots or is eaten.
+// An eater that swallows the seed keeps the block until it drops it.
 public sealed class FruitOrigin
 {
     public const int None = -1;
@@ -23,7 +23,6 @@ public sealed class FruitOrigin
 
     public int SpeciesOf(int block) => (uint)block < (uint)_next ? _species[block] : 0;
 
-    // The toxin dose the fruit carries from the cell that made it; every eater pays it by the same rule.
     public float ToxinOf(int block) => (uint)block < (uint)_next ? _toxin[block] : 0f;
 
     public int Rent(int species, NativeArray<CellGene> source, int offset, float toxin = 0f)
@@ -58,13 +57,11 @@ public sealed class FruitOrigin
     }
 }
 
-// Where a swallowed seed is dropped. The biosphere implements it; with no biosphere there is no sink and seeds return to the soil.
 public interface ISeedSink
 {
     bool TryPlantSeed(float2 position, CellGene[] genes, int offset, int species, float energy);
 }
 
-// What a body that carries a seed needs from the world: a place to plant it, the soil to return it to, the block pool.
 public interface ISeedSite
 {
     bool TryPlantSeed(float2 position, int block, float energy);
@@ -73,7 +70,6 @@ public interface ISeedSite
     float ToxinOf(int block);
 }
 
-// One slot of gut: the genome block of a swallowed seed, seconds left, the energy held. Block < 0 is empty.
 public struct SeedGut
 {
     public int   Block;

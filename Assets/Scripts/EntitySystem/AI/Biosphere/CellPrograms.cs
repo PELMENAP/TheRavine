@@ -3,7 +3,7 @@ using Unity.Collections;
 
 namespace TheRavine.EntitySystem.Biosphere
 {
-    // One library per world. Only offsets survive a tick, so growing the list between jobs cannot invalidate a cell.
+    // Cells keep program offsets, not references: growing the list between jobs cannot invalidate a cell.
     public sealed class CellPrograms : IDisposable
     {
         private const int Size = CellProgram.GenomeSize;
@@ -19,7 +19,6 @@ namespace TheRavine.EntitySystem.Biosphere
                 _founders[k] = Intern(genes, k * Size);
         }
 
-        // Only founders and incoming seeds can introduce instructions. Division never needs a lookup.
         internal int Intern(NativeArray<CellGene> genes, int start)
         {
             int end = _code.Length;

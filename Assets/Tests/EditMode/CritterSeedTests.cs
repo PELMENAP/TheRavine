@@ -12,7 +12,6 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
-// Seeds that fruit eaters carry, and carrion that critters eat: the rules every body shares.
 public class CritterSeedTests
 {
     private static readonly long Key = Position2Int.Pack(0, 0);
@@ -252,7 +251,6 @@ public class CritterSeedTests
         float seed = CreatureCore.TakeSeed(ref gut, _index, origin, eaten, in SimulationRules.Frame, ref flows);
         float before = _index.HumusAt(at);
 
-        // No sink: the biosphere is off. The carrier dies: the same.
         CreatureCore.DropSeed(ref gut, at, _index, false, ref flows);
 
         float returned = _index.HumusAt(at) - before;
@@ -312,7 +310,6 @@ public class CritterSeedTests
         Assert.AreEqual(5, system.Store.GutBlock[0]);
         Assert.AreEqual(CritterTestEnvironment.Nutrition * share, ledger.Window.GutHold, 1e-4f);
 
-        // Past the gut time the seed is dropped under the critter; a refused one is soil again.
         env.Food = 0f;
         system.Step(SimulationRules.Frame.CellSeedGutSeconds + 1f, in _p);
         Sample();

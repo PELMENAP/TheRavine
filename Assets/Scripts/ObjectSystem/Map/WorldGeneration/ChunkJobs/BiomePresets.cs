@@ -1,14 +1,6 @@
 using TheRavine.Generator;
 
-// Координаты биомов в пространстве (temperature, moisture) — схема Whittaker:
-//
-//  moisture
-//  1.0 │ Tundra  Taiga   TempRain  TropRain
-//  0.7 │ Tundra  TempFor TempFor   TropFor
-//  0.4 │ Steppe  Steppe  Savanna   Savanna
-//  0.0 │ Tundra  Desert  Desert    Desert
-//      └────────────────────────────────── temperature
-//        0.0     0.25    0.55      0.85
+// Biome coordinates are (temperature, moisture) on the Whittaker scheme.
 
 public static class BiomePresets
 {   

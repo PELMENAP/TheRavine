@@ -130,7 +130,6 @@ public class RippleStampQueueTests
         return window;
     }
 
-    // Same decision the stamp system takes in Stamp: accepted only inside a valid window.
     private static bool TryQueue(RippleWindowState window, RippleStampQueue queue, float x, float z)
     {
         var world = new Vector2(x, z);
@@ -170,7 +169,6 @@ public class RippleStampQueueTests
         Assert.IsFalse(TryQueue(window, queue, Window, 0f));
         Assert.AreEqual(0, queue.Count);
 
-        // The buffer is back: the first step restores the window at the centre the effect holds now, not the old one.
         Assert.IsTrue(window.Ensure(new Vector2(Window, 0f), true));
         Assert.IsFalse(TryQueue(window, queue, 0f, 0f));
         Assert.IsTrue(TryQueue(window, queue, Window, 0f));

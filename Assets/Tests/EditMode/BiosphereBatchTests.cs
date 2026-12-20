@@ -272,8 +272,6 @@ public class BiosphereBatchTests
 
         ChunkBiosphere chunk = system.Chunks[0];
         chunk.Counters[CellTally.Count] = 0;
-        // Inject a fruit request on a cell already occupied by plant food with FruitSearchCells=0 during Tick.
-        // Change FruitSearchCells to 3 before CompletePending; scheduled value 0 must still be used.
         int localIdx = 0;
         long chunkKey = chunk.Key;
         Assert.IsTrue(_index.TryAddFruit(chunkKey, localIdx, 0, 16, out _));
@@ -282,8 +280,6 @@ public class BiosphereBatchTests
         system.Tick(0.5f, _index, ledger, 16);
         Assert.IsTrue(system.IsPending);
 
-        // Wait for the scheduled job to finish writing chunk buffers while keeping _pending open,
-        // then inject a fruit request and mutate the live rule before CompletePending.
         var handleField = typeof(BiosphereSystem).GetField("_handle", BindingFlags.Instance | BindingFlags.NonPublic);
         ((JobHandle)handleField.GetValue(system)).Complete();
         handleField.SetValue(system, default(JobHandle));
@@ -292,7 +288,6 @@ public class BiosphereBatchTests
         SetField(_rules, "biosphereFruitSearchCells", 3);
         SimulationRules.Bind(_rules);
 
-        // CompletePending must use scheduled FruitSearchCells == 0, so the occupied cell cannot place a fruit.
         system.CompletePending();
         Assert.AreEqual(foodBefore, _index.FoodCount);
     }
@@ -309,11 +304,10 @@ public class BiosphereBatchTests
         system.Tick(0.5f, _index, ledger, 16);
 
         ChunkBiosphere chunk = system.Chunks[0];
-        // Ensure chunk ground/humus is initialized in ChunkFoodIndex.
         Assert.IsTrue(_index.TryAddFruit(chunk.Key, 0, 0, 16, out _));
         Assert.IsTrue(_index.TryGetGround(chunk.Key, out _, out float[] humus));
 
-        int cornerCell = 0; // sub-cell 0, far from chunk center
+        int cornerCell = 0;
         int centerSub = SoilGrid.OfLocalCell(MapGenerator.TerrainSide / 2, MapGenerator.TerrainSide / 2);
         Assert.AreNotEqual(0, centerSub);
         float beforeCorner = humus[0];
@@ -343,14 +337,12 @@ public class BiosphereBatchTests
     {
         long keyA = Position2Int.Pack(0, 0);
         long keyB = Position2Int.Pack(1, 0);
-        // Place at the east edge of chunk (0,0), with (63,0) already occupied so ring 1 spills into chunk (1,0).
         int edgeIdx = MapGenerator.TerrainSide - 1;
         Assert.IsTrue(_index.TryAddFruit(keyA, edgeIdx, 0, 16, out _));
         Assert.IsTrue(_index.TryAddFruit(keyA, edgeIdx - 1, 0, 16, out _));
         Assert.IsTrue(_index.TryAddFruit(keyA, edgeIdx + MapGenerator.TerrainSide, 0, 16, out _));
         Assert.IsTrue(_index.TryAddFruit(keyA, edgeIdx - 1 + MapGenerator.TerrainSide, 0, 16, out _));
 
-        // Now only cells in chunk (1,0) are free in ring 1.
         Assert.IsTrue(_index.TryAddFruit(keyA, edgeIdx, 1, 16, out float nutrition));
         Assert.GreaterOrEqual(nutrition, 0f);
         Assert.AreEqual(5, _index.FruitCount);

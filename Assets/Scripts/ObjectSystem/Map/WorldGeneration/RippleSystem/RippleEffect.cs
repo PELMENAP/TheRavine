@@ -156,10 +156,8 @@ public class RippleEffect : MonoBehaviour
 
         ApplyRippleTexture(_stateA);
     }
-    // The window follows the point MapGenerator uses for its own window and central water block (the local client's player,
-    // or the first player on a server without a client), so ripples stay on the water block that is shown whatever the
-    // registration order, respawn or disconnect. While that player is missing the window keeps its last position: it neither
-    // jumps to another player nor clears. Only before the first position it falls back to the camera.
+    // The window follows the point MapGenerator uses for its window and central water block.
+    // While that player is missing it keeps its last position: it never jumps to another player.
     private Vector3 ResolveFollowPosition()
     {
         if (_map == null) ServiceLocator.Services.TryGet(out _map);

@@ -38,7 +38,6 @@ public class ParticlePoolTests
         Assert.AreEqual(5, pool.AliveCount);
         Assert.AreEqual(5f, pool.GetEmitterAlive(h));
 
-        // Stop emitting and advance past lifetime: all expire cleanly.
         pool.SetEmitterEmission(h, 0f, 5);
         pool.Step(0.6f, 1.1f, float3.zero, float2.zero, in wind);
         Assert.AreEqual(5, pool.AliveCount);
@@ -111,7 +110,6 @@ public class ParticlePoolTests
         float3 velBefore = pool.GetVelocity(0);
         Assert.Greater(velBefore.x, 1f);
 
-        // One small step after wind reverses must not teleport the leaf.
         pool.Step(0.05f, 3f, float3.zero, float2.zero, in west);
         float3 posAfterOneStep = pool.GetPosition(0);
         Assert.Less(math.distance(posBefore, posAfterOneStep), 1f);
@@ -162,7 +160,6 @@ public class ParticlePoolTests
         Assert.AreEqual(h1, hReused);
         Assert.AreEqual(0f, pool.GetEmitterAlive(hReused));
 
-        // Old particles from original h1 expire without decrementing hReused below 0.
         pool.SetEmitterEmission(h0, 0f, 5);
         pool.SetEmitterEmission(h2, 0f, 5);
         pool.Step(0.6f, 0.85f, float3.zero, float2.zero, in calm);

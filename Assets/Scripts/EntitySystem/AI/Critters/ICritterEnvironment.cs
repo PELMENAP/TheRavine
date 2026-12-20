@@ -10,28 +10,20 @@ namespace TheRavine.EntitySystem.Critters
         bool FillLandMask(long chunkKey, NativeArray<byte> mask, NativeArray<float> heights);
         void FillFoodBlocks(long chunkKey, NativeArray<byte> plant);
         int CopyFruitCells(ref long[] buffer);
-        // origin: the genome block of a fruit's cell, handed to the eater (FruitOrigin.None for anything else).
         bool TryEat(float2 position, bool plant, bool fruit, out float energy, out bool wasFruit, out int origin);
         bool TryEatCarrion(float2 position, out float energy);
         bool TryAddCorpse(float2 position, float energy);
-        // A corpse that keeps the strain of the body that died: the payload goes to the food index, or back to the pool when no corpse can be made.
         bool TryAddCorpse(float2 position, float energy, ref ViralPayload payload, bool hasPayload);
-        // The strain on the food the last TryEat / TryEatCarrion took; the eater owns it from here.
         bool TryTakeEatenPayload(out ViralPayload payload);
         float ReturnToSoil(float2 position, float amount);
-        // Treading and dung for bodies given as terrain cells; the same laws as for agents and the player, batched per chunk.
         void TreadBatch(NativeArray<int2> cells, NativeArray<float> speed, NativeArray<float> maxEnergy, int count, float dt,
             NativeArray<float> groundSpeed);
         float ReturnToSoilBatch(NativeArray<int2> cells, NativeArray<float> amount, int count);
-        // Grazing: the request joins the biosphere queue of the next tick; results come back later by the critter's stable id.
         bool TryQueueGraze(float2 position, long critter);
         int TakeGrazeResults(ref GrazeResult[] buffer);
         float GrazeInTransit { get; }
-        // Nest storage taken by a body standing inside a nest that is not its own (a critter has none); the colony books the loss.
         float TryRaidNest(float2 position);
-        // Danger the nests record at a chunk's 8x8 blocks (the strongest of the nests whose field covers the block); false when none does.
         bool FillDanger(long chunkKey, NativeArray<float> blocks);
-        // Flight marks, batched per tick: every position that fled, marked in every nest whose field covers it.
         void MarkFlight(NativeArray<float2> positions, int count, float dt);
     }
 

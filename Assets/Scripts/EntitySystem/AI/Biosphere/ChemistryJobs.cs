@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace TheRavine.EntitySystem.Biosphere
 {
-    // One chunk's chemistry: reactions in place, diffusion Current -> Spare, exchange on Spare. BiosphereStepJob calls Step per slot.
     public static unsafe class ChemistryKernels
     {
         public static void React(in ChemistryView chem, float* amounts, int cells, float dt, float minExtent)
@@ -42,7 +41,6 @@ namespace TheRavine.EntitySystem.Biosphere
             int row = side * channels;
             int last = side - 1;
 
-            // Interior cells: branchless 4-neighbour stencil.
             for (int z = 1; z < last; z++)
             {
                 int zBase = z * row;
@@ -59,7 +57,6 @@ namespace TheRavine.EntitySystem.Biosphere
                 }
             }
 
-            // Border rows (z = 0 and z = last).
             int bottomBase = last * row;
             for (int x = 0; x < side; x++)
             {
@@ -70,7 +67,6 @@ namespace TheRavine.EntitySystem.Biosphere
                 DiffuseBorderCell(read, write, ks, channels, row, bottomBase + xOff, hasLeft, hasRight, true, false);
             }
 
-            // Remaining border columns (x = 0 and x = last for interior rows).
             int rightOff = last * channels;
             for (int z = 1; z < last; z++)
             {
@@ -130,7 +126,6 @@ namespace TheRavine.EntitySystem.Biosphere
                 for (int m = 0; m < chem.Morphogens; m++)
                     amounts[o + substances + m] *= math.exp(-chem.Decay[m] * dt);
 
-                // Only on extinction. Stop comparing at the first differing bit, including morphogens.
                 if (checkUniform && c != 0)
                     checkUniform = UnsafeUtility.MemCmp(amounts, amounts + o, channels * sizeof(float)) == 0;
             }
@@ -156,7 +151,6 @@ namespace TheRavine.EntitySystem.Biosphere
         }
     }
 
-    // Single-field diffusion for ChemistryField.ScheduleDiffusion (tests of the diffusion alone).
     [BurstCompile(FloatMode = FloatMode.Fast)]
     public unsafe struct ChemistryDiffusionJob : IJob
     {

@@ -17,9 +17,9 @@ namespace TheRavine.Generator
         
         public enum BorderRuleType
         {
-            Wrap,  // Карта зацикливается (например, планета)
-            Block, // Крайние границы запрещают генерацию
-            Open   // Нет границ, генерация идет бесконечно
+            Wrap,
+            Block,
+            Open
         }
 
         [Tooltip("Жадное добавление оставшихся тайлов.")]

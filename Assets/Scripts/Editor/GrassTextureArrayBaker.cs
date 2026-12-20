@@ -40,7 +40,7 @@ public sealed class GrassTextureArrayFactory
         {
             var src = sprites[i].texture;
             
-            // Спрайт может быть частью атласа — копируем через RenderTexture
+            // A sprite may be part of an atlas, so it is copied through a RenderTexture.
             var rt = RenderTexture.GetTemporary(resolution, resolution, 0, RenderTextureFormat.ARGB32);
             Graphics.Blit(src, rt);
             

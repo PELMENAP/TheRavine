@@ -40,8 +40,8 @@ namespace TheRavine.Generator
         public const int WindowSide = 2 * chunkScale + 1;
         public const float InvTerrainScale = 1f / TerrainScale;
         public const float InvChunkSize = 1f / chunkSize;
-        // The ripple window follows the viewer inside the central water block. The block spans WindowSide chunks around the viewer's
-        // chunk, so the viewer may sit up to half a chunk off its centre: a window wider than this would leave the block.
+        // The viewer may sit up to half a chunk off the centre of the central water block;
+        // a window wider than this would leave the block.
         public const float RippleWindowLimit = (WindowSide - 1) * chunkSize;
 
         public const int BuildScale = 1;
@@ -249,7 +249,6 @@ namespace TheRavine.Generator
             lodRingCount = terrain ? math.min(Settings.maxLodRing, steps?.Length ?? 0) : 0;
 
             endless = new IEndless[5];
-            // Simulation still uses the configured ring count and the same chunk window without any renderers.
             if (!GraphicsDeviceAvailability.HasDevice) return;
             if (terrain)
                 endless[0] = new EndlessTerrain(this, Settings);
@@ -333,7 +332,6 @@ namespace TheRavine.Generator
             evictionPending = true;
         }
 
-        // The point that selects the window and the central water block: the player MapGenerator itself is bound to.
         public bool TryGetViewerPosition(out Vector3 position)
         {
             if (viewer == null)

@@ -10,8 +10,6 @@ using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using UnityEngine;
 
-// The completion logic of a checkpoint: only a key with positive evidence of a committed or superseding write is
-// acknowledged, and an unacknowledged chunk keeps every dirty flag it had.
 public class ChunkCaptureLedgerTests
 {
     private const int Seed = 42;
@@ -75,7 +73,6 @@ public class ChunkCaptureLedgerTests
         return batch;
     }
 
-    // Fails like a worker that dies between two writes: the second key cannot be recorded.
     private sealed class FaultyCommitted : ICollection<long>
     {
         private readonly HashSet<long> _items = new();
@@ -126,7 +123,6 @@ public class ChunkCaptureLedgerTests
         _store.BeginWrites(batch);
         Assert.Throws<InvalidOperationException>(() => _store.WriteCaptured(batch, new List<long>(), new FaultyCommitted(a)));
 
-        // A synchronous save while nothing is in flight must not be recorded as superseding a later capture.
         Assert.IsTrue(_store.TrySave(b, _live[b]));
         Assert.IsTrue(_live[b].TryAddObject(20, Info(2)));
         var next = new List<ChunkCapture>();
@@ -170,7 +166,6 @@ public class ChunkCaptureLedgerTests
         var ledger = new List<ChunkCapture>();
         Capture(ledger, key);
 
-        // The worker has not confirmed: the chunk still needs a save, so an eviction writes it instead of dropping it.
         Assert.IsTrue(chunk.NeedsSave);
         ChunkCaptureLedger.Acknowledge(ledger, new HashSet<long>(), Live);
         Assert.IsTrue(chunk.NeedsSave);

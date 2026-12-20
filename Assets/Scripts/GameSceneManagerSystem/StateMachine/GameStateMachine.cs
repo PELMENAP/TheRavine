@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace TheRavine.Base
 {
-    // Keep the prefab component and its three ordered service lists.
     public sealed class GameStateMachine : MonoBehaviour
     {
         [SerializeField] private GameObject help, ui;

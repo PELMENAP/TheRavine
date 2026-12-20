@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using TheRavine.Base;
 
-// Controlled completion order for the writes of two global settings controllers that replace each other.
 public class SettingsWriteSequencerTests
 {
     private string _stored = "none";
@@ -17,7 +16,6 @@ public class SettingsWriteSequencerTests
         _writes = new SettingsWriteSequencer();
     }
 
-    // A write that stores its value only when the test releases it, like an encryption still running on a worker.
     private Task<bool> Write(string value, TaskCompletionSource<bool> release)
     {
         long ticket = _writes.Accept();

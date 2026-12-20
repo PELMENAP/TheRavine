@@ -34,7 +34,8 @@ namespace TheRavine.Base
             }
         }
 
-        // Unity serializes these lists as MonoBehaviour arrays. Record even a partially started service for cleanup.
+        // Unity serializes these lists as MonoBehaviour arrays.
+        // Record a service even when its start failed partway, so teardown reaches it.
         private async UniTask StartStageAsync(string stage, object[] services)
         {
             var token = lifetime.Token;

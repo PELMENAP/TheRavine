@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using TheRavine.Base;
 
-// The menu launch as an ordered sequence of callbacks: the button, the fade, the scene activation, the game scene asking for
-// the network, the end of the attempt. Cancellation belongs to the attempt that was cancelled.
 public class LaunchAttemptTests
 {
     private int _starts;

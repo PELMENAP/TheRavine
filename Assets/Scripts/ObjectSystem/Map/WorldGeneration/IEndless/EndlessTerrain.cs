@@ -64,7 +64,6 @@ namespace TheRavine.Generator
 
             public int BuiltBlocks { get; private set; }
 
-            // Terrain blocks whose renderer is enabled now: the geometry that can contribute to lighting.
             public int ActiveBlocks
             {
                 get

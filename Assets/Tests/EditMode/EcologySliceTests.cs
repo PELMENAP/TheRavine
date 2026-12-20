@@ -86,7 +86,6 @@ public class EcologySliceTests
         return info;
     }
 
-    // 200 dry chunks known to the index.
     private World MakeWorld()
     {
         var w = new World { Go = new GameObject("ecology slice test") };
@@ -150,7 +149,6 @@ public class EcologySliceTests
             for (int c = 0; c < Chunks; c++)
                 Assert.IsTrue(w.Index.TryAddFruit(w.Keys[c], 100, 2, int.MaxValue, out _), $"plant in chunk {c}");
 
-        // The slice needs the first visit to start every chunk's clock; the cycle after the window drains the last visits.
         int frames = (int)(20.5f / Frame);
         float maturedSliced = 0f;
         for (int f = 1; f <= frames; f++)

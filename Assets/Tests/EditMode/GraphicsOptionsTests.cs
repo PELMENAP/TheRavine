@@ -9,11 +9,10 @@ public class GraphicsOptionsTests
     [Test]
     public void LegacyMemoryPackPayloadKeepsOriginalGraphicsAndOtherPreferences()
     {
-        // Original MemoryPack layout: one member count byte and 16 consecutive unmanaged fields.
         using var buffer = new MemoryStream();
         using var writer = new BinaryWriter(buffer);
         writer.Write((byte)16);
-        writer.Write(2); // Original out-of-range quality level.
+        writer.Write(2);
         writer.Write(true);
         writer.Write(true);
         writer.Write(false);

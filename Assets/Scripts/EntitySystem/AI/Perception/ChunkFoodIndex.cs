@@ -35,7 +35,6 @@ public struct FoodClaim
     public float    Toxicity;
     public bool     Pending;
     public bool     Infected;
-    // Genome block of a fruit's origin cell, handed to the eater (takeOrigin); FruitOrigin.None otherwise.
     public int      Origin;
 }
 
@@ -86,7 +85,6 @@ public sealed class ChunkFoodIndex : ISeedSite
     private readonly LongDictionary<ViralPayload> _payloads = new(16);
     private readonly LongDictionary<int> _taboo = new(16);
     private readonly LongDictionary<double> _unreachable = new(16);
-    // Fruit cell -> genome block of the cell it grew from (FruitOrigin.None when it has no origin).
     private readonly LongDictionary<int> _fruit = new(16);
 
     private FruitOrigin _origins;
@@ -150,7 +148,6 @@ public sealed class ChunkFoodIndex : ISeedSite
         public readonly float[] Humus = new float[SoilGrid.Cells];
         public double FoodEnergy;
         public float MaturityBudget;
-        // Simulation time of the last ecology visit; -1 until the first one.
         public double LastEcology = -1.0;
 
         public void Reset()
@@ -264,7 +261,6 @@ public sealed class ChunkFoodIndex : ISeedSite
         return GroundSpeed(cd.Compaction[sub], in r);
     }
 
-    // Tread for bodies given as terrain cells: the same law per body, the chunk is resolved once per run of bodies in it.
     public void TreadBatch(NativeArray<int2> cells, NativeArray<float> speed, NativeArray<float> maxEnergy, int count, float dt,
         NativeArray<float> groundSpeed)
     {
@@ -288,7 +284,6 @@ public sealed class ChunkFoodIndex : ISeedSite
         }
     }
 
-    // ReturnToSoil for bodies given as terrain cells; returns the energy the soil took. The caller books the rest.
     public float ReturnToSoilBatch(NativeArray<int2> cells, NativeArray<float> amount, int count)
     {
         if (_map == null) return 0f;
@@ -945,7 +940,6 @@ public sealed class ChunkFoodIndex : ISeedSite
 
     private static readonly ProfilerMarker TickEcologyMarker = new("ChunkFoodIndex.TickEcology");
 
-    // The ecology of one frame: a slice of the chunks every frame, and, when globalDt is above 0, the global part.
     public void TickEcologyFrame(float frameDt, float globalDt, double now, bool winter,
         out float maturedEnergy, out float spoiledEnergy, out float soilReleased,
         out float wiltedEnergy, out float soilStored)
@@ -955,7 +949,6 @@ public sealed class ChunkFoodIndex : ISeedSite
         spoiledEnergy = globalDt > 0f ? TickEcologyGlobal(globalDt, now, ref soilStored) : 0f;
     }
 
-    // Every chunk once with one dt, then the global part: the unsliced tick. Tests and tools; the game runs TickEcologyFrame.
     public void TickEcology(float dt, double now, bool winter,
         out float maturedEnergy, out float spoiledEnergy, out float soilReleased,
         out float wiltedEnergy, out float soilStored)
@@ -979,8 +972,6 @@ public sealed class ChunkFoodIndex : ISeedSite
         spoiledEnergy = TickEcologyGlobal(dt, now, ref soilStored);
     }
 
-    // The next ceil(n * frameDt / ecologyTickInterval) chunks of the round-robin, each with the dt since its own last visit.
-    // The rounding surplus is carried as a debt, so over a cycle every chunk is visited once per ecologyTickInterval.
     public void TickEcologySlice(float frameDt, double now, bool winter,
         out float maturedEnergy, out float soilReleased, out float wiltedEnergy, out float soilStored)
     {
@@ -1016,7 +1007,6 @@ public sealed class ChunkFoodIndex : ISeedSite
 
             if (fc.LastEcology < 0.0)
             {
-                // A chunk that joins mid-cycle starts its clock here.
                 fc.LastEcology = now;
                 if (fc.Fertility < 0f) { fc.Fertility = ComputeFertility(cd, in r); cd.EcologyDirty = true; }
                 continue;
@@ -1089,7 +1079,6 @@ public sealed class ChunkFoodIndex : ISeedSite
         if (fc.Depletion != previousDepletion) cd.EcologyDirty = true;
     }
 
-    // Meat decay and the expiry of claims and unreachable marks: once per ecologyTickInterval, not per chunk.
     public float TickEcologyGlobal(float dt, double now, ref float soilStored)
     {
         if (_map == null || !(dt > 0f)) return 0f;
@@ -1178,8 +1167,6 @@ public sealed class ChunkFoodIndex : ISeedSite
         return false;
     }
 
-    // One bite of the corpse in the 3x3 cells around the position: the same claim an agent makes, so what a critter takes
-    // is gone for the agents. A viral payload stays on the corpse.
     public bool TryEatCarrion(float2 position, out float energy)
     {
         energy = 0f;
@@ -1214,7 +1201,6 @@ public sealed class ChunkFoodIndex : ISeedSite
         _eatenInfected = infected;
     }
 
-    // The strain on the food the last TryEatNear / TryEatCarrion took, handed to the eater as agents take it; none for clean food.
     public bool TryTakeEatenPayload(out ViralPayload payload)
     {
         payload = default;
@@ -1248,7 +1234,6 @@ public sealed class ChunkFoodIndex : ISeedSite
     public bool TryAddFruit(long chunkKey, int localIdx, int searchCells, int maxFood, out float nutrition)
         => TryAddFruit(chunkKey, localIdx, searchCells, maxFood, out nutrition, default, 0, 0, false);
 
-    // With an origin the fruit remembers the genome of the cell it grew from, so an eater can plant it somewhere else.
     public bool TryAddFruit(long chunkKey, int localIdx, int searchCells, int maxFood, out float nutrition,
         NativeArray<TheRavine.EntitySystem.Biosphere.CellGene> genes, int geneOffset, int species, bool withOrigin, float toxin = 0f)
     {

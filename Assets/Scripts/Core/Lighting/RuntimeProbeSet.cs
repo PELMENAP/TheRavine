@@ -3,9 +3,6 @@ using System.Collections.Generic;
 
 namespace TheRavine.Base
 {
-    // Which chunks own runtime light probes. Pure bookkeeping: events may repeat or arrive out of order.
-    // A chunk is added inside Radius and dropped only outside Radius + Hysteresis, so a camera standing
-    // on a chunk boundary does not churn the probe topology.
     public sealed class RuntimeProbeSet
     {
         public const int MaxRadius = 4;
@@ -28,7 +25,6 @@ namespace TheRavine.Base
 
         public int OwnedCount => owned.Count;
         public int LoadedCount => loaded.Count;
-        // Hard bound on OwnedCount for a given radius, independent of how many chunks are loaded.
         public int MaxOwned => (2 * (radius + hysteresis) + 1) * (2 * (radius + hysteresis) + 1);
         public bool Owns(long chunk) => owned.Contains(chunk);
 
@@ -68,7 +64,6 @@ namespace TheRavine.Base
             dirty = true;
         }
 
-        // Fills the chunks to register and to remove since the previous call. Returns true when either is non-empty.
         public bool Plan(List<long> add, List<long> remove)
         {
             add.Clear();
@@ -94,7 +89,6 @@ namespace TheRavine.Base
             return add.Count > 0 || remove.Count > 0;
         }
 
-        // Teardown: every owned chunk is returned for removal and the set forgets all chunks.
         public void Release(List<long> remove)
         {
             remove.Clear();

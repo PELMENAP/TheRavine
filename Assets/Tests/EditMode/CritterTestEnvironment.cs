@@ -15,7 +15,6 @@ public sealed class CritterTestEnvironment : ICritterEnvironment
     public float Soil;
     public int PlantBlockCount = 4;
     public long[] Keys = { Position2Int.Pack(0, 0) };
-    // Cells from this column of a chunk on are water.
     public int WaterFromX = int.MaxValue;
 
     public static long[] ChunkBlock(int side)
@@ -46,7 +45,6 @@ public sealed class CritterTestEnvironment : ICritterEnvironment
 
     public int CopyFruitCells(ref long[] buffer) => 0;
 
-    // >= 0: what is eaten is a fruit and hands its eater this origin block.
     public int FruitOriginBlock = -1;
     public bool PlantAccepts = true;
     public int  Planted;
@@ -54,7 +52,6 @@ public sealed class CritterTestEnvironment : ICritterEnvironment
     public int  Freed;
     public int  LastPlantedBlock = -1;
 
-    // True: the plant shows on the food map but nothing can be picked up (a body must find another food).
     public bool EatBlocked;
 
     public bool TryEat(float2 position, bool plant, bool fruit, out float energy, out bool wasFruit, out int origin)
@@ -99,11 +96,9 @@ public sealed class CritterTestEnvironment : ICritterEnvironment
 
     public void FreeOrigin(int block) => Freed++;
 
-    // The toxin dose a fruit's origin block carries.
     public float FruitToxin;
     public float ToxinOf(int block) => block >= 0 ? FruitToxin : 0f;
 
-    // A strain the next food or corpse eaten hands over; set it to a rented payload and the eater takes it.
     public ViralPayload EatenStrain;
     public bool TryTakeEatenPayload(out ViralPayload payload)
     {
@@ -113,7 +108,6 @@ public sealed class CritterTestEnvironment : ICritterEnvironment
         return has;
     }
 
-    // The corpse the last death left, with the strain it kept.
     public ViralPayload CorpseStrain;
     public bool CorpseCarriesStrain;
     public bool TryAddCorpse(float2 position, float energy, ref ViralPayload payload, bool hasPayload)
@@ -134,14 +128,12 @@ public sealed class CritterTestEnvironment : ICritterEnvironment
         return true;
     }
 
-    // Grazing: every queued ask answers on the next TakeGrazeResults with this energy and dose; the energy counts as in transit meanwhile.
     public float GrazeEnergy;
     public float GrazeDose;
     public int GrazeAsks;
     private readonly System.Collections.Generic.List<GrazeResult> _grazes = new();
     public float GrazeInTransit { get; private set; }
 
-    // The energy of the cells: a graze takes it from here and the critters hold it afterwards.
     public float CellStock = 1000f;
 
     public bool TryQueueGraze(float2 position, long critter)
@@ -163,7 +155,6 @@ public sealed class CritterTestEnvironment : ICritterEnvironment
         return n;
     }
 
-    // A nest every body may raid: what is left of the storage is taken in bites.
     public float RaidStorage;
     public float RaidBite = 5f;
     public float TryRaidNest(float2 position)
@@ -173,7 +164,6 @@ public sealed class CritterTestEnvironment : ICritterEnvironment
         return take;
     }
 
-    // The danger of the nests at a chunk's blocks, and the flight marks the system sent.
     public float Danger;
     public int FlightMarks;
     public float FlightDt;

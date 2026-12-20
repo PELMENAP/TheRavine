@@ -6,7 +6,6 @@ using TheRavine.EntitySystem.Biosphere;
 using TheRavine.EntitySystem.Critters;
 using TheRavine.Extensions;
 
-// Grazing and toxin, viral strains, nest raids and flight marks: the laws critters share with agents.
 public class CritterInteractionTests
 {
     private SimulationRules _rules;
@@ -29,7 +28,6 @@ public class CritterInteractionTests
     private CritterSystem Make(CritterTestEnvironment env, EnergyLedger ledger)
         => new CritterSystem(env, ledger, _rules.CritterSpecies, _p.Capacity, 4);
 
-    // A critter that does nothing but eat, with the given diet; its controller is silent except for the eat bias.
     private static int AddBody(CritterSystem system, float plant, float fruit, float carrion, float cell, float energy, int2 at = default)
     {
         if (math.all(at == 0)) at = new int2(10, 10);
@@ -138,7 +136,6 @@ public class CritterInteractionTests
 
         float cost = CreatureCore.ToxinCost(env.ToxinOf(5), in SimulationRules.Frame);
         Assert.AreEqual(system.Store.Drain[0] + cost, ledger.Flows.CritterDrain, 1e-4f);
-        // The agent's EatCommand takes the same number as damage through the same function.
         Assert.AreEqual(2f * SimulationRules.Frame.CritterToxinCost, cost, 1e-6f);
     }
 
@@ -254,7 +251,6 @@ public class CritterInteractionTests
                     Assert.LessOrEqual(math.abs(ledger.Residual), 0.05f + 1e-5f * ledger.Stock, $"energy residual at tick {tick}");
                 }
             }
-            // An offered buffer nobody took goes back too.
             ViralPayloadPool.Release(ref env.EatenStrain);
             ViralPayloadPool.Release(ref env.CorpseStrain);
             Assert.Greater(system.ViralTransmissions, 0L);

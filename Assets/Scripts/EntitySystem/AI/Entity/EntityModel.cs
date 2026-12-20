@@ -673,7 +673,6 @@ public partial class EntityModel : IEntity, IFoodReceiver
 
     public ChunkFoodIndex FoodIndex => _foodIndex;
 
-    // A fruit's origin block from the claim: the body keeps part of it as a seed in its gut, the rest is eaten (CreatureCore.TakeSeed).
     public float TakeSeed(int origin, float nutrition)
         => _ledger != null
             ? CreatureCore.TakeSeed(ref _gut, _foodIndex, origin, nutrition, in SimulationRules.Frame, ref _ledger.Flows)

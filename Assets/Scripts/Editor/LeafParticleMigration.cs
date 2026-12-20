@@ -159,7 +159,6 @@ public static class LeafParticleMigration
         for (int i = 0; i < emitters; i++)
             pool.RegisterEmitter(new float3((i % 25) * 10f, 20f, (i / 25) * 10f), new float3(10f, 20f, 10f), 20f, perEmitter);
 
-        // Fill pool to steady state.
         for (int f = 0; f < warmup; f++) pool.Step(0.05f, f * 0.05f, float3.zero, float2.zero, in wind);
 
         long gcBefore = System.GC.GetAllocatedBytesForCurrentThread();

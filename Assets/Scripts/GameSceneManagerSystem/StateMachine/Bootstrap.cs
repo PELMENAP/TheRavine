@@ -95,7 +95,6 @@ namespace TheRavine.Base
             InitializeAsync().Forget();
         }
 
-        // The fader is a screen overlay: without a graphics device (dedicated server) it is neither created nor needed to start.
         private void AddFaderCameraToStack()
         {
             if (GraphicsDeviceAvailability.HasDevice) AddCameraToStack(FaderOnTransit.Instance.GetFaderCamera());
@@ -127,7 +126,6 @@ namespace TheRavine.Base
             SaveAndLeaveAsync().Forget();
         }
 
-        // A failed initialization or disconnected replica has no authoritative checkpoint to publish.
         public void AbandonLaunch()
         {
             if (stopping || _transitStarted) return;

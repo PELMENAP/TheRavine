@@ -8,8 +8,7 @@ using FeatureBase = UnityEngine.Rendering.Universal.SurfaceCacheGIRendererFeatur
 using FeatureBase = UnityEngine.Rendering.Universal.ScriptableRendererFeature;
 #endif
 
-// Only the D2 renderer carries this feature. Skipping the whole pass preserves the normal
-// lightmap/SH path. URP's disabled volume alone still enqueues a black irradiance pass.
+// URP's disabled volume alone still enqueues a black irradiance pass, so the whole pass is skipped.
 public sealed class SurfaceCacheBinding : FeatureBase
 {
     private Camera target;
@@ -37,8 +36,6 @@ public sealed class SurfaceCacheBinding : FeatureBase
         Rejected = false;
     }
 
-    // Renderer initialization can happen before the user opts in. URP calls Create again
-    // from AddRenderPasses when the first eligible camera needs resources.
     public override void Create()
     {
 #if SURFACE_CACHE_SUPPORTED || UNITY_EDITOR

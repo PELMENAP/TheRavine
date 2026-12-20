@@ -30,7 +30,7 @@ public class PriceChart : MonoBehaviour
     public TextMeshProUGUI maxPriceText;
     public TextMeshProUGUI minPriceText;
 
-    public string numberFormat = "N0"; // Формат отображения чисел
+    public string numberFormat = "N0";
     
     private Queue<float> priceHistory = new Queue<float>();
     private float minPrice = float.MaxValue;
@@ -56,7 +56,6 @@ public class PriceChart : MonoBehaviour
             lineRenderer.alignment = LineAlignment.TransformZ;
             lineRenderer.positionCount = 0;
             
-            // Установка ширины линии
             lineRenderer.startWidth = 0.1f;
             lineRenderer.endWidth = 0.1f;
         }
@@ -118,7 +117,7 @@ public class PriceChart : MonoBehaviour
             minPrice = priceHistoryValueEnumerable.Min();
             maxPrice = priceHistoryValueEnumerable.Max();
             needsRescaling = false;
-            UpdatePriceLabels(); // Обновляем значения min/max в UI
+            UpdatePriceLabels();
         }
 
         lineRenderer.positionCount = priceHistory.Count;

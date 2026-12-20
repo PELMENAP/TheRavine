@@ -115,9 +115,8 @@ namespace TheRavine.Generator
             }
         }
 
-        // Keys are added to committed only with positive evidence: the capture was written, or a newer synchronous write
-        // superseded it. A key that failed, or was never reached because something aborted the batch, is added to failed.
-        // Whatever happens, no key stays in flight.
+        // Keys join committed only with positive evidence: written, or superseded by a newer synchronous write.
+        // A key that failed or was never reached joins failed; no key stays in flight.
         public void WriteCaptured(List<Capture> captures, List<long> failed, ICollection<long> committed = null)
         {
             int visited = 0;

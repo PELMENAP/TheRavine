@@ -371,7 +371,6 @@ namespace TheRavine.Generator
             float viewDistSq = p.ViewDistanceSq;
             bool cullByDistance = viewDistSq > 0f;
 
-            // 1. Update living particles and swap-back expired ones.
             int i = 0;
             while (i < count)
             {
@@ -442,7 +441,6 @@ namespace TheRavine.Generator
                 i++;
             }
 
-            // 2. Spawn new particles from in-range emitters.
             if (dt > 0f && count < capacity)
             {
                 for (int d = 0; d < activeEmitterCount && count < capacity; d++)

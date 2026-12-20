@@ -177,7 +177,6 @@ public class RuntimeProbeSetTests
     {
         var set = new RuntimeProbeSet(2, 1);
         LoadSquare(set, -10, 10);
-        // Standing on a chunk boundary flips the focus chunk every frame. Both sides are registered once, then nothing changes.
         for (int i = 0; i < 2; i++)
         {
             set.SetFocus(i, 0);
@@ -262,7 +261,6 @@ public class ProbeDaylightTests
     [Test]
     public void NightProbesAreDark()
     {
-        // The sun travels upwards at night: it is below the horizon.
         var night = ProbeDaylight.From(1f, 1f, 1f, 0f, 1f, 0f, 1f, 1f, 1f, 0.35f, 0.12f);
         Assert.AreEqual(0f, night.SkyR);
         Assert.AreEqual(0f, night.SunG);

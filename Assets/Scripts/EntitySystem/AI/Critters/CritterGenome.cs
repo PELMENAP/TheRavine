@@ -10,7 +10,6 @@ namespace TheRavine.EntitySystem.Critters
         public readonly float DietMeat;
         public readonly float DietCarrion;
         public readonly float DietCell;
-        // Share of the body's upkeep put into clearing a viral load; a trade-off with the drain it costs.
         public readonly float Immune;
         public readonly float Size;
         public readonly float MaxAge;
