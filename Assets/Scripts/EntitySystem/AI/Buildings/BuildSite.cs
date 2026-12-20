@@ -95,7 +95,11 @@ public sealed class BuildSite
 
     // The next missing cell, or failing that the standing cell that has gone longest without repair.
     public bool TryTarget(double now, float staleAfter, out int index)
-        => Active && (TryNextMissing(out index) || (now - OldestRepair >= staleAfter && TryStalest(now, staleAfter, out index)));
+    {
+        index = -1;
+        return Active && (TryNextMissing(out index)
+            || (now - OldestRepair >= staleAfter && TryStalest(now, staleAfter, out index)));
+    }
 
     public bool NeedsWork(double now, double staleAfter) => Active && (Missing > 0 || now - OldestRepair >= staleAfter);
 
