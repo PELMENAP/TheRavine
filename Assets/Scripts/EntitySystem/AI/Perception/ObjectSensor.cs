@@ -60,7 +60,7 @@ public static class ObjectSensor
     public static bool IsStone(ObjectInfo info, in ObjectInstInfo item)
         => info != null && info.StoneSize > 0f && SimulationRules.Frame.BuildingsEnabled && info.StoneSize <= SimulationRules.Frame.StoneGatherMaxSize
         && info.InstanceType == InstanceType.Interactable && info.InventoryItemInfo != null && info.InventoryItemInfo.isPlaceable
-        && info.PlacementKind == PlacementKind.Surface2D && item.Amount > 0 && item.Levels == 1 && item.SecondaryCount <= Footprint.Count(info);
+        && item.Amount > 0 && item.Levels == 1 && item.SecondaryCount <= Footprint.Count(info);
 
     public static bool IsPortable(ObjectInfo info, in ObjectInstInfo item)
         => IsFuel(info, in item) || IsMaterial(info, in item) || IsStone(info, in item);

@@ -19,7 +19,7 @@ Tests: `BuildingGeneTests`, `BuildingPlanTests`, `BuildingSiteTests`, `BuildingS
 | `FounderBuildingTemplate` | `Assets/Scripts/EntitySystem/AI/Buildings/FounderBuildingTemplate.cs` | Gene means and a spread for the building genes of a colony's founders |
 | `FounderBuildingTemplatesMenu` | `Assets/Scripts/Editor/FounderBuildingTemplatesMenu.cs` | `Tools/Ravine/Buildings/Create Founder Templates`: five templates, listed in the buildings rules variant |
 | `StoneWorks` | `Assets/Scripts/EntitySystem/AI/Buildings/StoneWorks.cs` | Sweep every `stoneSweepInterval`: `NestState.Stone` becomes `SolidBlock` beside the nest for `stoneBlockEnergy` each |
-| `RocksMenu` | `Assets/Scripts/Editor/RocksMenu.cs` | `Tools/Ravine/World/Create Rocks`: RockMass block, outcrop presets, retires the loose rocks |
+| `RocksMenu` | `Assets/Scripts/Editor/RocksMenu.cs` | `Tools/Ravine/World/Create Rocks`: RockMass and RockChunk blocks, outcrop presets, retires the loose rocks |
 | `BuildCommand` | `Assets/Scripts/EntitySystem/AI/Entity/Commands/BuildCommand.cs` | Agent verb `EntityAction.Build` |
 | `PlayerBuilding` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBuilding.cs` | The player's request through the same selection and work step |
 
@@ -44,10 +44,10 @@ Tests: `BuildingGeneTests`, `BuildingPlanTests`, `BuildingSiteTests`, `BuildingS
     Its building genes are drawn around the template means; every other gene stays random. Reseed, restore and birth are unchanged, so selection moves the colony away from it.
     A new `PlayerBody` (`PlayerBodyGenes.NewBody`) draws a template by the same rule. An empty list leaves founders as random as before.
 
-17. Stone: `ObjectInfo.StoneSize` marks a rock; `ObjectSensor.IsStone` makes rocks up to `stoneGatherMaxSize` portable (like fuel and material, level 0, whole).
+17. Stone: `ObjectInfo.StoneSize` marks a rock; `ObjectSensor.IsStone` makes rocks up to `stoneGatherMaxSize` portable (like fuel and material, level 0, whole; any placement kind).
     A held rock is neither fuel nor material (`EntityModel.HeldIsStone`); `PutCommand` at the nest turns it into `NestState.Stone` (`StoneBlocks(size)` = size^3 times `stoneBlocksPerVolume`).
     `StoneWorks.Sweep` places `stoneBlockId` objects on a spiral around the nest and takes `stoneBlockEnergy` from `NestState.Storage` for each; stock is not saved.
-    No shipped object has a stone size: the world rocks are outcrops of blocks (`docs/map/structures.md`) and nothing is gathered until an object sets it.
+    The shipped stone is `RockChunk` (1x1x1 block, `StoneSize` 1, half a block each): the `Chip` tiles of the outcrops; `RockMass` is not gathered.
 
 ## Invariants
 - The player is a body like the others: same development from `PlayerBody.Genes`, same `BuildingWorks.Work`, same energy flow.

@@ -15,6 +15,7 @@ public static class StructurePresetsMenu
     private const string Tag = "[StructurePresets]";
 
     private const string RockMass = "Environment/RockMass.asset";
+    private const string RockChunk = "Environment/RockChunk.asset";
     private const string Block = "Environment/SolidBlock.asset";
     private const string Block2x1 = "Environment/SolidBlock2x1x1.asset";
     private const string Block2x2 = "Environment/SolidBlock2x2x2.asset";
@@ -218,14 +219,15 @@ public static class StructurePresetsMenu
 
     private static PresetDef Outcrop(int side, float perChunk)
     {
-        TileDef core = Tile("Core", RockMass, 0).Stack(3, 4, false).Allow(new[] { "Core", "Ridge" });
-        TileDef ridge = Tile("Ridge", RockMass, 10).Stack(2, 3, false).Allow(new[] { "Core", "Ridge", "Edge" });
-        TileDef edge = Tile("Edge", RockMass, 8).Stack(1, 2, false).Allow(new[] { "Ridge", "Edge", "Void" });
-        TileDef open = Tile("Void", null, 24).Allow(new[] { "Edge", "Void" });
+        TileDef core = Tile("Core", RockMass, 0).Stack(3, 4, false).Allow(new[] { "Core", "Ridge", "Chip" });
+        TileDef ridge = Tile("Ridge", RockMass, 10).Stack(2, 3, false).Allow(new[] { "Core", "Ridge", "Edge", "Chip" });
+        TileDef edge = Tile("Edge", RockMass, 8).Stack(1, 2, false).Allow(new[] { "Ridge", "Edge", "Chip", "Void" });
+        TileDef chip = Tile("Chip", RockChunk, 8).Stack(1, 2, false).Allow(new[] { "Core", "Ridge", "Edge", "Chip", "Void" });
+        TileDef open = Tile("Void", null, 24).Allow(new[] { "Edge", "Chip", "Void" });
         int sites = Mathf.Clamp(Mathf.CeilToInt(perChunk), 1, 12);
         var def = new PresetDef
         {
-            Name = "Outcrop" + side * MapGenerator.TerrainScale, Grid = new Vector2Int(side, side), Tiles = new[] { core, ridge, edge, open },
+            Name = "Outcrop" + side * MapGenerator.TerrainScale, Grid = new Vector2Int(side, side), Tiles = new[] { core, ridge, edge, chip, open },
             InitialTile = "Core", Steps = 30, Chance = Mathf.Min(perChunk, 1f), MaxPerChunk = sites, SiteAttempts = sites * 2,
             MaxHeightSpan = 2f + side * 0.5f,
             Mask = new DensityMaskAuthoring { heightMin = 0.05f, heightMax = 0.95f, tempMin = 0f, tempMax = 1f, moistMin = 0f, moistMax = 1f, noiseScale = 0.01f }
@@ -236,7 +238,7 @@ public static class StructurePresetsMenu
     }
 
     // Writes the outcrop presets under RocksRoot with the expected count per chunk of the first class, and lists them in the MapGenerator.
-    // The rock mass object must exist: RocksMenu writes it first.
+    // The rock mass and rock chunk objects must exist: RocksMenu writes them first.
     internal static List<GenerationSettingsSO> WriteOutcrops(float firstPerChunk, float falloff)
     {
         var presets = new List<GenerationSettingsSO>(OutcropSides.Length);

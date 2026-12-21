@@ -5,7 +5,7 @@ using UnityEngine;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 
-// Writes the rocks of the world: the rock mass block and the outcrop presets that stack it into stone, listed in the MapGenerator prefab.
+// Writes the rocks of the world: the rock mass block, the liftable rock chunk and the outcrop presets that stack them into stone, listed in the MapGenerator prefab.
 // Widths in world units run 4, 8, 16, 32 and 60; the count per chunk falls by exp(-Falloff) from one width to the next.
 // A rock is a structure of small blocks, so its collision is the blocks' own boxes. The rock mass mesh is a placeholder cube.
 // A run also retires the loose pebbles and stones an earlier run wrote: their spawn profiles, objects, items and prefabs.
@@ -14,6 +14,7 @@ public static class RocksMenu
     public const string MenuPath = "Tools/Ravine/World/Create Rocks";
     public const float Falloff = 1.1f;
     public const float FirstPerChunk = 4f;
+    public const float ChunkSize = 1f;
     private const string Tag = "[Rocks]";
     private const string PrefabFolder = "Assets/Prefabs/Rocks";
     private const string ObjectFolder = ItemPipelineValidator.DefaultInfoFolder + "/Environment/Rocks";
@@ -23,12 +24,33 @@ public static class RocksMenu
     [MenuItem(MenuPath)]
     public static void Create()
     {
-        SolidBlockTool.Create(new[] { new SolidBlockTool.BlockSize("RockMass", new Vector3Int(2, 2, 2)) });
+        SolidBlockTool.Create(new[]
+        {
+            new SolidBlockTool.BlockSize("RockMass", new Vector3Int(2, 2, 2)),
+            new SolidBlockTool.BlockSize("RockChunk", new Vector3Int(1, 1, 1)),
+        });
+        if (!MakeLiftable("RockChunk", ChunkSize)) return;
         int retired = Retire();
 
         List<GenerationSettingsSO> outcrops = StructurePresetsMenu.WriteOutcrops(FirstPerChunk, Falloff);
         if (outcrops == null) return;
         Debug.Log($"{Tag} rock mass block and {outcrops.Count} outcrop presets written, {retired} loose rock assets retired");
+    }
+
+    // The chunk is an ordinary one-cell block that a body may lift: the nest dresses it into blocks (StoneWorks).
+    private static bool MakeLiftable(string id, float size)
+    {
+        var info = AssetDatabase.LoadAssetAtPath<ObjectInfo>(SolidBlockTool.ObjectFolder + "/" + id + ".asset");
+        if (info == null)
+        {
+            Debug.LogError($"{Tag} object {id} was not written, no liftable rock");
+            return false;
+        }
+
+        var so = new SerializedObject(info);
+        so.FindProperty("stoneSize").floatValue = size;
+        if (SolidBlockTool.Commit(so, info)) AssetDatabase.SaveAssets();
+        return true;
     }
 
     private static int Retire()

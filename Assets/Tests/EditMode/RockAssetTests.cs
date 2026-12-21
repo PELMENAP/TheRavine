@@ -23,7 +23,7 @@ public class RockAssetTests
     [OneTimeSetUp]
     public void LoadAssets()
     {
-        if (Find().Count < Outcrops.Length || Info("RockMass.asset") == null || Info("Rocks/Stone.asset") != null)
+        if (Find().Count < Outcrops.Length || Info("RockMass.asset") == null || Info("RockChunk.asset") == null || Info("Rocks/Stone.asset") != null)
             Assert.IsTrue(EditorApplication.ExecuteMenuItem(MenuPath), "menu item " + MenuPath + " not found");
 
         foreach (KeyValuePair<string, GenerationSettingsSO> pair in Find()) _presets.Add(pair.Key, pair.Value);
@@ -56,6 +56,19 @@ public class RockAssetTests
     }
 
     [Test]
+    public void TheRockChunkIsALiftableStoneOfOneCell()
+    {
+        ObjectInfo chunk = Info("RockChunk.asset");
+        Assert.IsNotNull(chunk);
+        Assert.AreEqual(1f, chunk.StoneSize);
+        Assert.AreEqual(InstanceType.Interactable, chunk.InstanceType);
+        Assert.AreEqual(CollisionKind.Box, chunk.CollisionKind);
+        Assert.AreEqual(1, chunk.Levels);
+        Assert.IsNotNull(chunk.InventoryItemInfo);
+        Assert.IsTrue(chunk.InventoryItemInfo.isPlaceable);
+    }
+
+    [Test]
     public void TheLooseSphereRocksAreGone()
     {
         foreach (string name in new[] { "Pebble", "Stone" })
@@ -70,11 +83,18 @@ public class RockAssetTests
     }
 
     [Test]
-    public void OutcropsAreMadeOfRockMassAndEmptyCellsOnly()
+    public void OutcropsAreMadeOfRockMassRockChunksAndEmptyCellsOnly()
     {
         foreach (string name in Outcrops)
+        {
+            bool chunks = false;
             foreach (TileRuleSO tile in _presets[name]._availableTiles)
-                Assert.IsTrue(tile.objectInfo == null || tile.objectInfo.name == "RockMass", $"{name}/{tile.name} uses {tile.objectInfo?.name}");
+            {
+                Assert.IsTrue(tile.objectInfo == null || tile.objectInfo.name == "RockMass" || tile.objectInfo.name == "RockChunk", $"{name}/{tile.name} uses {tile.objectInfo?.name}");
+                chunks |= tile.objectInfo != null && tile.objectInfo.name == "RockChunk";
+            }
+            Assert.IsTrue(chunks, name + " has no liftable chunk tile");
+        }
     }
 
     [Test]
@@ -114,6 +134,7 @@ public class RockAssetTests
         {
             using StructureTable table = StructureTable.Bake(new[] { _presets[name] }, Allocator.Temp);
             int w = table.Presets[0].Size.x, h = table.Presets[0].Size.y;
+            int withChips = 0;
             for (uint seed = 1; seed <= Seeds; seed++)
             {
                 StructureCollapse collapse = StructureCollapse.Create(Allocator.Temp);
@@ -121,26 +142,29 @@ public class RockAssetTests
                 {
                     var rng = new FastRandom(seed);
                     collapse.Run(table.Presets[0], table.Allow, table.Weights, table.Seeds, ref rng);
-                    int mass = 0;
+                    int mass = 0, chips = 0;
                     for (int y = 0; y < h; y++)
                     for (int x = 0; x < w; x++)
                     {
                         int a = collapse.Result[y * w + x];
                         Assert.AreNotEqual(StructureCollapse.Undecided, a, $"{name} seed {seed}");
                         if (a < 0) continue;
-                        if (table.TileInfos[a] != null && table.TileInfos[a].name == "RockMass") mass++;
+                        if (table.TileInfos[a] != null) mass++;
+                        if (table.TileInfos[a] != null && table.TileInfos[a].name == "RockChunk") chips++;
                         if (x + 1 < w && collapse.Result[y * w + x + 1] >= 0)
                             Assert.IsTrue((table.Allow[a * 4 + (int)Direction.Right] & (1UL << collapse.Result[y * w + x + 1])) != 0, $"{name} seed {seed} at {x},{y}");
                         if (y + 1 < h && collapse.Result[(y + 1) * w + x] >= 0)
                             Assert.IsTrue((table.Allow[a * 4 + (int)Direction.Up] & (1UL << collapse.Result[(y + 1) * w + x])) != 0, $"{name} seed {seed} at {x},{y}");
                     }
-                    Assert.GreaterOrEqual(mass / (float)(w * h), 0.5f, $"{name} seed {seed}: share of rock mass cells");
+                    Assert.GreaterOrEqual(mass / (float)(w * h), 0.5f, $"{name} seed {seed}: share of rock cells");
+                    withChips += chips > 0 ? 1 : 0;
                 }
                 finally
                 {
                     collapse.Dispose();
                 }
             }
+            Assert.GreaterOrEqual(withChips, Seeds / 2, $"{name}: runs that leave a liftable chunk");
         }
     }
 

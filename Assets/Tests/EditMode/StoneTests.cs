@@ -55,6 +55,18 @@ public class StoneTests : BuildingWorldFixture
     }
 
     [Test]
+    public void AChunkOfTheBuildGridIsLiftedLikeAnyOtherStone()
+    {
+        ObjectInfo chunk = BlueprintFixtures.MakeObject(53, buildGrid: true);
+        typeof(ObjectInfo).GetField("stoneSize", Private).SetValue(chunk, 1f);
+        _rocks.Add(chunk);
+        var item = new ObjectInstInfo(Vector3.zero, 53, 1);
+
+        Assert.IsTrue(ObjectSensor.IsStone(chunk, in item));
+        Assert.IsTrue(ObjectSensor.IsPortable(chunk, in item));
+    }
+
+    [Test]
     public void TheNestTurnsItsStoneIntoBlocksAtTheCostOfStorage()
     {
         NestState nest = Colony.Nest;
