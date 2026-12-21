@@ -67,6 +67,25 @@ public sealed class ColonyState : IDisposable
     }
     public bool  QuorumReady { get; private set; }
 
+    // TerrainSiteScore of the nest's own place, refreshed once per colony window; 0 under water or on unsuitable ground.
+    // Unknown until the terrain at the nest has been sampled: a colony does not bud against a score it has not measured.
+    public float NestScore { get; private set; }
+    public bool  NestScoreKnown { get; private set; }
+    public double LastBudTime { get; private set; } = double.NegativeInfinity;
+
+    public void SetNestScore(float quality)
+    {
+        NestScore = quality > 0f ? quality : 0f;
+        NestScoreKnown = true;
+    }
+
+    // One bud: the sites and their votes start over and the cooldown starts.
+    public void NoteBud(double now)
+    {
+        ClearSites();
+        LastBudTime = now;
+    }
+
     public float StorageEma;
     public float PopulationEma;
     public float HungerEma;
@@ -105,6 +124,7 @@ public sealed class ColonyState : IDisposable
     private int[]    _siteVotes;
     private float[]  _siteWeight;
     private double[] _siteUpdated;
+    private float[]  _siteQuality;
     private int[]    _siteVoters;
     private int      _voterStride;
 
@@ -124,7 +144,8 @@ public sealed class ColonyState : IDisposable
         return (flat * r.QuorumSlopeWeight + height * r.QuorumHeightWeight + food * r.QuorumFoodWeight) / total;
     }
 
-    public void VoteNestSite(float2 position, int voterId, float weight = 1f)
+    // quality: the site score the voter saw (0..1); a site's quality is the mean over its voters.
+    public void VoteNestSite(float2 position, int voterId, float weight = 1f, float quality = 1f)
     {
         ref readonly var r = ref SimulationRules.Frame;
         double now = SimulationClock.TimeD;
@@ -146,6 +167,7 @@ public sealed class ColonyState : IDisposable
             {
                 _siteVoters[baseIdx + votes] = voterId;
                 _sitePos[i] = math.lerp(_sitePos[i], position, 1f / (votes + 1));
+                _siteQuality[i] = math.lerp(_siteQuality[i], quality, 1f / (votes + 1));
                 _siteVotes[i] = votes + 1;
                 _siteWeight[i] += weight;
             }
@@ -158,15 +180,33 @@ public sealed class ColonyState : IDisposable
         _sitePos[slot]     = position;
         _siteVotes[slot]   = 1;
         _siteWeight[slot]  = weight;
+        _siteQuality[slot] = quality;
         _siteUpdated[slot] = now;
         _siteVoters[slot * _voterStride] = voterId;
         RefreshQuorum();
     }
 
     public void RefreshQuorum()
-        => QuorumReady = !IsWild && TryGetQuorumSite(out float2 site) && !Nest.Contains(site);
+        => QuorumReady = SimulationRules.Frame.NestRelocationEnabled && !IsWild && TryGetQuorumSite(out float2 site) && !Nest.Contains(site);
 
-    public bool TryGetQuorumSite(out float2 site)
+    // A member's vote at the end of an exploratory move. Under the Migrate plan the vote is as it always was; under any other plan it needs
+    // buddingEnabled, a known nest score, and a site that beats it by buddingScoreMargin. Dry, outside the nest and away from danger in both cases.
+    public bool CastSiteVote(in SimulationRules.RulesFrame r, in TerrainSample terrain, float2 here, int voterId, bool scout, bool migrating, bool dry)
+    {
+        if (IsWild || !dry || Nest.Contains(here) || Nest.FieldAt(ColonyChannel.Danger, here) >= r.QuorumMaxDanger) return false;
+
+        float score = SiteScore(in r, in terrain, Nest.FieldAt(ColonyChannel.Food, here), math.distance(here, Nest.Position));
+        if (!(score > 0f)) return false;
+        if (!migrating && !(r.BuddingEnabled && NestScoreKnown && score > NestScore + r.BuddingScoreMargin)) return false;
+
+        VoteNestSite(here, voterId, (scout ? r.ScoutVoteWeight : 1f) * score, score);
+        if (!migrating) Stats.RecordOutsideVote();
+        return true;
+    }
+
+    public bool TryGetQuorumSite(out float2 site) => TryGetQuorumSite(out site, out _);
+
+    public bool TryGetQuorumSite(out float2 site, out float quality)
     {
         ref readonly var r = ref SimulationRules.Frame;
         double now = SimulationClock.TimeD;
@@ -181,6 +221,7 @@ public sealed class ColonyState : IDisposable
             if (best < 0 || _siteWeight[i] > _siteWeight[best]) best = i;
         }
         site = best >= 0 ? _sitePos[best] : default;
+        quality = best >= 0 ? _siteQuality[best] : 0f;
         return best >= 0;
     }
 
@@ -230,18 +271,19 @@ public sealed class ColonyState : IDisposable
     public ColonyRegistry Registry => _registry;
 
     public ColonyState(ColonyRegistry registry, int index, int colonyId, float2 position, SharedHierarchicalBrain brain, int capacity,
-        bool wild = false, TheRavine.Base.PopulationSnapshot.Colony? saved = null)
+        bool wild = false, TheRavine.Base.PopulationSnapshot.Colony? saved = null, ColonyArm? arm = null, CrossoverMode? crossover = null)
     {
         IsWild = wild;
         var rules = SimulationRules.Active;
-        Arm = saved.HasValue ? (ColonyArm)saved.Value.Arm : ColonyArms.Draw(rules, wild);
-        Crossover = saved.HasValue ? (CrossoverMode)saved.Value.Crossover : CrossoverModes.Draw(rules, wild);
+        Arm = saved.HasValue ? (ColonyArm)saved.Value.Arm : arm ?? ColonyArms.Draw(rules, wild);
+        Crossover = saved.HasValue ? (CrossoverMode)saved.Value.Crossover : crossover ?? CrossoverModes.Draw(rules, wild);
         int sites = math.max(rules.QuorumSites, 1);
         _voterStride = math.max(rules.QuorumSize, 1) * 2;
         _sitePos     = new float2[sites];
         _siteVotes   = new int[sites];
         _siteWeight  = new float[sites];
         _siteUpdated = new double[sites];
+        _siteQuality = new float[sites];
         _siteVoters  = new int[sites * _voterStride];
         _registry = registry;
         Index    = index;
@@ -300,12 +342,24 @@ public sealed class ColonyState : IDisposable
 
     public void Relocate(float2 position, ChunkFoodIndex food)
     {
+        Stats.RecordRelocation();
+        MoveNest(position, food);
+    }
+
+    // The nest of an extinct colony moves to the site of a bud: the same move as a relocation, not counted as one.
+    public void Found(float2 position, ChunkFoodIndex food)
+    {
+        MoveNest(position, food);
+        NestScoreKnown = false;
+    }
+
+    private void MoveNest(float2 position, ChunkFoodIndex food)
+    {
         var r = SimulationRules.Active;
         float2 old     = Nest.Position;
         float  storage = Nest.Storage;
         Nest.Storage = 0f;
         Nest.Relocate(position);
-        Stats.RecordRelocation();
         ClearSites();
         Tasks.Clear();
 

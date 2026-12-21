@@ -323,6 +323,9 @@ public sealed partial class SimulationRules
         public readonly bool CrittersEnabled;
         public readonly float CritterStrikePower;
         public readonly float CritterToxinCost;
+        public readonly bool BuddingEnabled;
+        public readonly bool NestRelocationEnabled;
+        public readonly float BuddingScoreMargin;
         public readonly float EatEnergyFood;
         public readonly float StarvationDamage;
         public readonly float StarvationEnergyReturn;
@@ -1051,6 +1054,9 @@ public sealed partial class SimulationRules
             CrittersEnabled = r.crittersEnabled;
             CritterStrikePower = r.critterStrikePower;
             CritterToxinCost = r.critterToxinCost;
+            BuddingEnabled = r.buddingEnabled;
+            NestRelocationEnabled = r.nestRelocationEnabled;
+            BuddingScoreMargin = r.buddingScoreMargin;
             EatEnergyFood = r.eatEnergyFood;
             StarvationDamage = r.starvationDamage;
             StarvationEnergyReturn = r.starvationEnergyReturn;

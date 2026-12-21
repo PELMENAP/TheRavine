@@ -55,7 +55,9 @@ public sealed class SimulationLog : IDisposable
     private static readonly int OffReproduction = OffPlanEnds + PlanCatalog.Count * PlanEndFields;
     private const int StressShareFields = 4;
     private static readonly int OffStressShare = OffReproduction + ReproductionFields;
-    private static readonly int Stride = OffStressShare + StressShareFields;
+    private const int BuddingFields = 3;
+    private static readonly int OffBudding = OffStressShare + StressShareFields;
+    private static readonly int Stride = OffBudding + BuddingFields;
 
     private const int ResidualColumns = 8;
 
@@ -471,6 +473,7 @@ public sealed class SimulationLog : IDisposable
             WriteStressShare(_world, 0);
             WriteCritters(critters);
             WriteStolen(_worldStolen);
+            WriteBudding(null, _world, 0, colonies, n);
             WriteBuilding(null, -1, ledger, evolution, colonies, n);
             WritePerf(true);
             _writer.WriteLine();
@@ -516,6 +519,7 @@ public sealed class SimulationLog : IDisposable
                 WriteStressShare(_delta, c * Stride);
                 _writer.Write(CritterPlaceholder);
                 WriteStolen(_stolenDelta[c]);
+                WriteBudding(colony, _delta, c * Stride, colonies, n);
                 WriteBuilding(colony, c, ledger, evolution, colonies, n);
                 WritePerf(false);
                 _writer.WriteLine();
@@ -673,6 +677,9 @@ public sealed class SimulationLog : IDisposable
         dst[OffStressShare + 1] = s.StressedInstinctCommands;
         dst[OffStressShare + 2] = s.CalmCommands;
         dst[OffStressShare + 3] = s.CalmInstinctCommands;
+        dst[OffBudding]     = s.SiteVotesOutsideMigrate;
+        dst[OffBudding + 1] = s.Buds;
+        dst[OffBudding + 2] = s.BudMembersMoved;
         for (int p = 0; p < PlanCatalog.Count; p++)
         {
             int b = OffPlanEnds + p * PlanEndFields;
@@ -978,6 +985,7 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",critters,critter_born,critter_died_hunger,critter_died_age,critter_killed_by_critter,critter_killed_by_creature");
         sb.Append(",critter_mean_energy,critter_diet_plant,critter_diet_cell,critter_diet_meat,critter_species_alive");
         sb.Append(",critter_died_toxic,critter_infected,critter_viral_transmissions,critter_attacks,critter_speed_meat,critter_speed_plant,critter_leg_share,storage_stolen");
+        sb.Append(",nest_score,site_votes_outside_migrate,buds,bud_members_moved,colonies_civil");
         if (SimulationRules.Active.BuildingsEnabled) sb.Append(BuildingHeader);
         if (perf)
         {
@@ -1640,6 +1648,39 @@ public sealed class SimulationLog : IDisposable
     {
         WriteComma();
         WriteFloat((float)value);
+    }
+
+    private void WriteBudding(ColonyState colony, int[] d, int o, ColonyRegistry colonies, int n)
+    {
+        int b = o + OffBudding;
+        WriteComma();
+        if (colony != null)
+        {
+            if (!colony.IsWild && colony.NestScoreKnown) WriteFloat(colony.NestScore);
+        }
+        else
+        {
+            float sum = 0f;
+            int members = 0;
+            for (int c = 0; c < n; c++)
+            {
+                ColonyState k = colonies[c];
+                if (k.IsWild || k.MemberCount <= 0 || !k.NestScoreKnown) continue;
+                sum += k.NestScore * k.MemberCount;
+                members += k.MemberCount;
+            }
+            if (members > 0) WriteFloat(sum / members);
+        }
+        WriteNext(d[b]);
+        WriteNext(d[b + 1]);
+        WriteNext(d[b + 2]);
+        WriteComma();
+        if (colony == null)
+        {
+            int civil = 0;
+            for (int c = 0; c < n; c++) if (!colonies[c].IsWild) civil++;
+            WriteInt(civil);
+        }
     }
 
     private void WriteRecovery(ColonyState colony, int[] d, int o, double foodEaten)

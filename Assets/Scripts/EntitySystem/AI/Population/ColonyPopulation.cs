@@ -454,7 +454,7 @@ public sealed partial class ColonyPopulation
                 continue;
             }
             if (double.IsNaN(colony.ExtinctSince)) { colony.ExtinctSince = now; continue; }
-            if (now - colony.ExtinctSince < r.ColonyRespawnDelay) continue;
+            if (now - colony.ExtinctSince < r.ColonyRespawnDelay + (r.BuddingEnabled ? r.BuddingSlotWait : 0f)) continue;
             var parent = r.FissionEnabled ? PickFissionParent(_colonies, colony, r.FissionMembers) : null;
             ReseedColony(colony, parent ?? PickDonor(_colonies, colony), parent != null);
         }
@@ -502,20 +502,7 @@ public sealed partial class ColonyPopulation
         colony.EmaPrimed    = false;
         colony.Stats.Reseeds++;
 
-        string origin = (fission ? "fission" : "reseeded") + (mode == ReseedMode.MutatedClone ? "_mutated" : mode == ReseedMode.Fresh ? "_fresh" : "");
-        if (mode == ReseedMode.Fresh)
-        {
-            var old = colony.Brain;
-            colony.ResetGenome();
-            ReplaceColonyBrain(colony, new SharedHierarchicalBrain(old.InputSize, old.LstmHidden, old.WideSocialExecutor), origin, 0);
-        }
-        else if (donor != null)
-        {
-            colony.InheritGenome(donor.Genome);
-            var brain = new SharedHierarchicalBrain(donor.Brain);
-            if (mode == ReseedMode.MutatedClone) brain.AddWeightNoise(rules.ReseedWeightSigma);
-            ReplaceColonyBrain(colony, brain, origin, donor.ColonyId);
-        }
+        AdoptDonor(colony, donor, fission ? "fission" : "reseeded");
 
         if (fission && donor != null && MoveFissionShare(donor, colony, rules.FissionShare) > 0) return;
 
@@ -529,6 +516,107 @@ public sealed partial class ColonyPopulation
             SpawnEntity(RandomPosition(colony), colony, colony.Brain.CreateContext(genes));
             if (donor != null) donorMembers = donor.Members;
         }
+    }
+
+    // The brain and colony genome of a colony re-founded from a donor, in the configured reseed mode; origin is "reseeded", "fission" or "bud".
+    private void AdoptDonor(ColonyState colony, ColonyState donor, string kind)
+    {
+        var rules = SimulationRules.Active;
+        var mode  = rules.ReseedMode;
+        string origin = kind + (mode == ReseedMode.MutatedClone ? "_mutated" : mode == ReseedMode.Fresh ? "_fresh" : "");
+        if (mode == ReseedMode.Fresh)
+        {
+            var old = colony.Brain;
+            colony.ResetGenome();
+            ReplaceColonyBrain(colony, new SharedHierarchicalBrain(old.InputSize, old.LstmHidden, old.WideSocialExecutor), origin, 0);
+        }
+        else if (donor != null)
+        {
+            colony.InheritGenome(donor.Genome);
+            var brain = new SharedHierarchicalBrain(donor.Brain);
+            if (mode == ReseedMode.MutatedClone) brain.AddWeightNoise(rules.ReseedWeightSigma);
+            ReplaceColonyBrain(colony, brain, origin, donor.ColonyId);
+        }
+    }
+
+    // Adds a civil colony at runtime (EntityManager: brain, skill topology, views); null when none can be added.
+    public Func<float2, ColonyArm, CrossoverMode, ColonyState> ColonyFactory { get; set; }
+
+    private readonly List<EntityModel> _budAdults = new();
+    private readonly List<EntityModel> _budJuveniles = new();
+
+    // Once per colony window: every civil colony that meets the budding rules founds a daughter colony at its quorum site.
+    public int TickBudding()
+    {
+        var rules = SimulationRules.Active;
+        if (!rules.BuddingEnabled || !TheRavine.Base.WorldAuthority.IsAuthority) return 0;
+
+        double now = SimulationClock.TimeD;
+        int buds = 0;
+        int count = _colonies.Count;
+        for (int c = 0; c < count; c++)
+        {
+            var parent = _colonies[c];
+            if (!ColonyBudding.CanBud(parent, now, rules, out float2 site)) continue;
+
+            var child = ColonyBudding.PickExtinctSlot(_colonies, parent);
+            bool added = false;
+            if (child == null)
+            {
+                if (ColonyFactory == null || !ColonyBudding.HasRoomForNewColony(_colonies, rules)) continue;
+                child = ColonyFactory(site, parent.Arm, parent.Crossover);
+                added = true;
+            }
+            if (child == null) continue;
+
+            Bud(parent, child, site, now, added, rules);
+            buds++;
+        }
+        return buds;
+    }
+
+    private void Bud(ColonyState parent, ColonyState child, float2 site, double now, bool added, SimulationRules rules)
+    {
+        if (!added)
+        {
+            child.ExtinctSince = double.NaN;
+            child.EmaPrimed    = false;
+            child.Found(site, _food != null ? _food.Index : null);
+        }
+        AdoptDonor(child, parent, "bud");
+
+        _budAdults.Clear();
+        _budJuveniles.Clear();
+        var members = parent.Members;
+        for (int i = 0; i < members.Length; i++)
+        {
+            var e = _entities[members[i]];
+            if (e.IsDisposed || e.IsDeathPending || e.IsGuest) continue;
+            (e.IsJuvenile ? _budJuveniles : _budAdults).Add(e);
+        }
+
+        ColonyBudding.PlanMove(_budAdults.Count, _budJuveniles.Count, rules, out int moveAdults, out int moveJuveniles);
+        int moved = MoveShuffled(_budAdults, moveAdults, child) + MoveShuffled(_budJuveniles, moveJuveniles, child);
+        _budAdults.Clear();
+        _budJuveniles.Clear();
+
+        ColonyBudding.MoveStorage(parent, child, rules.BuddingStorageShare);
+        parent.NoteBud(now);
+        child.NoteBud(now);
+        parent.Stats.RecordBud(moved);
+    }
+
+    private int MoveShuffled(List<EntityModel> pool, int want, ColonyState child)
+    {
+        int total = pool.Count;
+        int moved = 0;
+        for (int k = 0; k < want && k < total; k++)
+        {
+            int pick = RavineRandom.RangeInt(k, total);
+            (pool[k], pool[pick]) = (pool[pick], pool[k]);
+            if (MoveMember(pool[k], child, true)) moved++;
+        }
+        return moved;
     }
 
     private void ReplaceColonyBrain(ColonyState colony, SharedHierarchicalBrain brain, string origin, int donorColonyId)

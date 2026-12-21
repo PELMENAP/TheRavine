@@ -45,8 +45,9 @@ public sealed class EvolutionService
         _entities      = entities;
         _colonies      = colonies;
         _tournamentRng = new XorShift32(seed);
-        _colonyFitness = new float[colonies.Count];
-        _colonyAlive   = new int[colonies.Count];
+        // Indexed by colony index; a colony founded at runtime (budding) takes the next one.
+        _colonyFitness = new float[ColonyRegistry.MaxColonies];
+        _colonyAlive   = new int[ColonyRegistry.MaxColonies];
     }
 
     public void UpdateFitnessStats()

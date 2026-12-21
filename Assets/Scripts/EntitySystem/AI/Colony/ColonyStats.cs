@@ -41,6 +41,9 @@ public sealed class ColonyStats
     public int   ForeignHarmTicks;
     public int   WarmthDrawTicks;
     public int   Relocations;
+    public int   SiteVotesOutsideMigrate;
+    public int   Buds;
+    public int   BudMembersMoved;
     public int   AttackFailNoTarget;
     public int   AttackFailTargetLost;
     public int   AttackFailLowEnergy;
@@ -165,6 +168,8 @@ public sealed class ColonyStats
     public void RecordFailed(int action) { if ((uint)action < (uint)ActionsFailed.Length) ActionsFailed[action]++; }
     public void RecordInterrupted(int action) { if ((uint)action < (uint)ActionsInterrupted.Length) ActionsInterrupted[action]++; }
     public void RecordRelocation() => Relocations++;
+    public void RecordOutsideVote() => SiteVotesOutsideMigrate++;
+    public void RecordBud(int membersMoved) { Buds++; BudMembersMoved += membersMoved; }
     public void RecordAttackFailNoTarget()    => AttackFailNoTarget++;
     public void RecordAttackFailTargetLost()  => AttackFailTargetLost++;
     public void RecordAttackFailLowEnergy()   => AttackFailLowEnergy++;

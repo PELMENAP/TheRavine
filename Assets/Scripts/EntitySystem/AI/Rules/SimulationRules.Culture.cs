@@ -30,6 +30,23 @@ public sealed partial class SimulationRules
     [SerializeField] private int fissionMembers = 24;
     [SerializeField] private float fissionShare = 0.5f;
 
+    [Tooltip("A civil colony whose members agree on a site clearly better than its nest buds a daughter colony there; members also vote outside the Migrate plan.")]
+    [SerializeField, FrameField] private bool buddingEnabled;
+    [Tooltip("Off: the quorum never sets QuorumReady, so MoveNest is never chosen; votes and budding work as before.")]
+    [SerializeField, FrameField] private bool nestRelocationEnabled = true;
+    [Tooltip("A site must score this much above the nest's own score to be voted for outside Migrate, and to be budded to.")]
+    [SerializeField, FrameField, Range(0f, 1f)] private float buddingScoreMargin = 0.15f;
+    [SerializeField] private int buddingMinAdults = 24;
+    [SerializeField] private float buddingMinStorage = 40f;
+    [Tooltip("Seconds between two buds of one colony.")]
+    [SerializeField] private float buddingCooldown = 600f;
+    [Tooltip("Civil colonies a bud may add; the registry holds at most ColonyRegistry.MaxColonies including the wild one.")]
+    [SerializeField] private int buddingMaxCivilColonies = 32;
+    [SerializeField, Range(0f, 1f)] private float buddingShare = 0.4f;
+    [SerializeField, Range(0f, 1f)] private float buddingStorageShare = 0.4f;
+    [Tooltip("With budding on, an extinct slot waits this long (after colonyRespawnDelay) for a bud before the ordinary reseed.")]
+    [SerializeField] private float buddingSlotWait = 120f;
+
     [SerializeField] private bool colonySpeechTableEnabled;
     [SerializeField] private bool brainDistanceEnabled;
     [SerializeField] private int brainDistanceMaxColonies = 32;
@@ -53,6 +70,16 @@ public sealed partial class SimulationRules
     public bool FissionEnabled => fissionEnabled;
     public int FissionMembers => fissionMembers;
     public float FissionShare => fissionShare;
+    public bool BuddingEnabled => buddingEnabled;
+    public bool NestRelocationEnabled => nestRelocationEnabled;
+    public float BuddingScoreMargin => buddingScoreMargin;
+    public int BuddingMinAdults => buddingMinAdults;
+    public float BuddingMinStorage => buddingMinStorage;
+    public float BuddingCooldown => buddingCooldown;
+    public int BuddingMaxCivilColonies => buddingMaxCivilColonies;
+    public float BuddingShare => buddingShare;
+    public float BuddingStorageShare => buddingStorageShare;
+    public float BuddingSlotWait => buddingSlotWait;
 
     public int ExtraCivilColonies => extraCivilColonies;
     public float MinColonySpacing => minColonySpacing;
@@ -78,5 +105,13 @@ public sealed partial class SimulationRules
         if (!(reseedWeightSigma >= 0f)) reseedWeightSigma = 0f;
         if (fissionMembers < 2) fissionMembers = 2;
         fissionShare = math.saturate(fissionShare);
+        buddingScoreMargin = math.saturate(buddingScoreMargin);
+        buddingMinAdults = math.max(buddingMinAdults, 2);
+        if (!(buddingMinStorage >= 0f)) buddingMinStorage = 0f;
+        if (!(buddingCooldown >= 0f)) buddingCooldown = 0f;
+        buddingMaxCivilColonies = math.clamp(buddingMaxCivilColonies, 1, ColonyRegistry.MaxColonies - 1);
+        buddingShare = math.saturate(buddingShare);
+        buddingStorageShare = math.saturate(buddingStorageShare);
+        if (!(buddingSlotWait >= 0f)) buddingSlotWait = 0f;
     }
 }

@@ -30,13 +30,19 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
   copy of the best same-arm donor's brain and genome, founders from its mutated genes),
   `MutatedClone` (the same plus Gaussian weight noise of `reseedWeightSigma` times each layer's weight RMS, `SharedHierarchicalBrain.AddWeightNoise`;
   weights only, not taus, biases or the reservoir), `Fresh` (new brain of the same architecture, `ColonyState.ResetGenome`, default founders).
-  `ColonyState.BrainDonorId` is the donor colony of the last replacement (0 for fresh); `BrainOrigin` is `reseeded` or `fission`, followed by `_mutated` or `_fresh` for those modes.
+  `ColonyState.BrainDonorId` is the donor colony of the last replacement (0 for fresh); `BrainOrigin` is `reseeded`, `fission` or `bud`, followed by `_mutated` or `_fresh` for those modes.
   The old brain is disposed after every agent that still uses it (a guest of another colony) is re-pointed to the new one.
 - Fission (`fissionEnabled`, `fissionMembers`, `fissionShare`): when an extinct slot waits for reseed,
   `PickFissionParent` takes the same-arm colony with the most adults above `fissionMembers` (`ColonyState.AdultCount`) instead of the best colony;
   the slot is reseeded from it in the selected mode and `fissionShare` of its members are moved (`ColonyPopulation.MoveMember`, rebound to the new brain, placed near the new nest).
   Without a parent the ordinary reseed runs.
   No branch on caste or player.
+- Budding (`buddingEnabled`, default off): `ColonyState.NestScore` is `ColonySites.Quality` of the nest place, set once per window by `EntityManager.RefreshNestScore`.
+  Exploratory arrivals vote through `ColonyState.CastSiteVote` outside `Migrate` when the site beats `NestScore + buddingScoreMargin`; a site's quality is the mean of its voters' scores.
+  `ColonyPopulation.TickBudding` (once per window, authority only) asks `ColonyBudding.CanBud`: a quorum site better by the margin, `buddingMinAdults`, `buddingMinStorage`, `buddingCooldown`.
+  Slot: `ColonyBudding.PickExtinctSlot` (same arm and crossover; `ColonyState.Found`), else `EntityManager.AddRuntimeColony` below `buddingMaxCivilColonies`; the brain is `AdoptDonor` (origin `bud`).
+  `ColonyBudding.PlanMove` moves `buddingShare` of adults and juveniles with `MoveMember` (the parent keeps `buddingMinAdults / 2`); `MoveStorage` moves `buddingStorageShare`; `NoteBud` clears votes.
+  An extinct slot waits `buddingSlotWait` more before the reseed. `nestRelocationEnabled` off keeps `QuorumReady` unset (`RefreshQuorum`): `MoveNest` is never chosen; brain layouts are unchanged.
 - `ColonyPopulation.MoveMember(model, to, bindToTargetBrain)`: the one place that changes an agent's colony:
   leader cleared, caste bucket and member slot moved, `EntityModel.Rebind` (interrupts plan and command, sets `Colony` and `Nest`), `SpeechBus.SetColony`,
   skill block reset against the new colony graph, grid marked stale, position near the new nest.

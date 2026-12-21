@@ -20,19 +20,19 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Utilities` | 9 | 852 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 38 | 5865 |
+| `Assets/Scripts/Editor` | 39 | 5927 |
 | `Assets/Scripts/EntitySystem` | 9 | 1055 |
-| `Assets/Scripts/EntitySystem/AI` | 17 | 3264 |
+| `Assets/Scripts/EntitySystem/AI` | 17 | 3286 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3295 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 888 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 15 | 1602 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 15 | 1681 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 14 | 2737 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6132 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6173 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 27 | 3985 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1704 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1702 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 718 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 476 |
@@ -42,8 +42,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 13 | 3197 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 610 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 15 | 2325 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 22 | 4882 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 16 | 2468 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 22 | 4923 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3868 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -122,7 +122,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1102 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 201 | 42918 |
+| `Assets/Tests/EditMode` | 202 | 43177 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies

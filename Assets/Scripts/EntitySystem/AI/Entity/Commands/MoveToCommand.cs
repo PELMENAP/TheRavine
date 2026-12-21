@@ -139,19 +139,17 @@ public class MoveToCommand : PlannedMoveCommand
     {
         if (decision.HasDestination)
             _reached = math.distance(model.Position2D, decision.Destination) <= SimulationRules.Frame.PlanArriveRadius;
-        if (move.Blocked || decision.Plan != PlanKind.Migrate || !model.CasteFixed || model.IsJuvenile) return Complete();
+        if (move.Blocked || !model.CasteFixed || model.IsJuvenile) return Complete();
         var colony = model.Colony;
         if (colony == null || colony.IsWild) return Complete();
 
+        // Under Migrate the vote is the old one; under any other plan it needs budding and a site clearly better than the nest.
         ref readonly var r = ref SimulationRules.Frame;
-        float2 here = model.Position2D;
-        var nest = colony.Nest;
-        if (nest.Contains(here) || nest.FieldAt(ColonyChannel.Danger, here) >= r.QuorumMaxDanger) return Complete();
+        bool migrating = decision.Plan == PlanKind.Migrate;
+        if (!migrating && !r.BuddingEnabled) return Complete();
 
-        float score = ColonyState.SiteScore(in r, in model.LastTerrain, nest.FieldAt(ColonyChannel.Food, here),
-            math.distance(here, nest.Position));
-        if (score > 0f && model.IsDryNestSite(here))
-            colony.VoteNestSite(here, model.EntityId, (model.Caste == Caste.Scout ? r.ScoutVoteWeight : 1f) * score);
+        float2 here = model.Position2D;
+        colony.CastSiteVote(in r, in model.LastTerrain, here, model.EntityId, model.Caste == Caste.Scout, migrating, model.IsDryNestSite(here));
         return Complete();
     }
 

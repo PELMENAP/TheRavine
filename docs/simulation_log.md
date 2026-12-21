@@ -754,3 +754,11 @@ Ledger flows `CellEmigrate` (outflow: child energy leaving a chunk) and `CellEmi
 Semantic change for historical comparison: cells divide across chunk borders, `biosphereMaxCellsPerChunk` defaults to 1024, `biosphereReseedRareBias` to 0 and reseeding founds only empty chunks (`biosphereReseedEmptyOnly`), so `cell_count` and `cell_species_alive` of earlier revisions are lower or more mixed.
 Recipe: run `Tools/Ravine/Rules/Create Life Variant` (also writes `SimulationRules.LifeFast`: the same with `biosphereTimeScale` 4) and run both with `tools/headless_run.sh --rules <asset>`;
 read `cell_chunks_contested`, `critter_species_alive`, `cell_species_alive` and the species counts over time, `cell_emigrated` against `cell_emigrant_refused`.
+
+## Columns added in revision 30 (colony budding)
+
+Five columns after `storage_stolen` (before the building and perf columns): `nest_score` (snapshot, `TerrainSiteScore` of the nest place; the world row is the member-weighted mean of civil colonies), `site_votes_outside_migrate` (window, votes of exploratory moves outside the `Migrate` plan),
+`buds` (window, daughter colonies founded by the colony), `bud_members_moved` (window, members that went to daughters), `colonies_civil` (world row only, snapshot, civil colonies including runtime ones). Later columns move five places, so read by header name.
+`BrainOrigin` of a daughter reads `bud`, `bud_mutated` or `bud_fresh`. Votes outside `Migrate` and budding need `buddingEnabled` (default off); `nestRelocationEnabled` off keeps `QuorumReady` unset, so the colony never moves its nest.
+Recipe: run `Tools/Ravine/Rules/Create Budding Variants` (`SimulationRules.Budding`: budding on, relocation off; `SimulationRules.BuddingAndRelocation`: both on) and the base rules with `tools/headless_run.sh --rules <asset>`;
+read mean `nest_score` over time, colonies alive (`colonies_civil`, colony rows), deaths by starvation and population; `buds` against `bud_members_moved`.

@@ -584,6 +584,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _evolution.Grid = _grid;
         _evolution.Players = _players;
         ServiceLocator.Register(_population, disposeOnClear: false);
+        _population.ColonyFactory = AddRuntimeColony;
         _population.Spawned += RaiseSpawned;
         if (SimulationRules.Active.LifeLogEnabled)
         {
@@ -683,14 +684,22 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 
     private float ScoreColonySite(TerrainSensor sensor, ChunkFoodIndex foodIndex, Unity.Mathematics.float2 p)
     {
-        if (sensor == null || !sensor.TrySample(p.x, p.y, out TerrainSample terrain)) return 0f;
-        if (!_map.TrySampleHeightBilinear(p.x, p.y, out float height) || MapGenerator.AboveWater(_map.Ravine, height, p.y, _map.WaterLevel) <= 0f)
-            return ColonySites.Unsuitable;
-
         ref readonly var r = ref SimulationRules.Frame;
         float food = foodIndex != null ? (1f - foodIndex.NestScarcity(p, r.ScarcityChunkRadius)) * r.QuorumFoodNorm : 0f;
-        float score = ColonyState.TerrainSiteScore(in r, in terrain, food);
-        return score > 0f ? score : ColonySites.Unsuitable;
+        return ColonySites.TryQuality(in r, sensor, _map, p, food, out float quality) ? quality : 0f;
+    }
+
+    private TerrainSensor _nestSensor;
+
+    // The nest's own place scored as a nest site, from the terrain and the nest food field; a nest whose terrain is not loaded keeps its last score.
+    private void RefreshNestScore(ColonyState colony)
+    {
+        if (colony.IsWild || _map == null) return;
+        _nestSensor ??= new TerrainSensor(_map);
+        ref readonly var r = ref SimulationRules.Frame;
+        var nest = colony.Nest;
+        if (ColonySites.TryQuality(in r, _nestSensor, _map, nest.Position, nest.FieldAt(ColonyChannel.Food, nest.Position), out float quality))
+            colony.SetNestScore(quality);
     }
 
     private void ApplyScenarioFood(ChunkFoodIndex foodIndex)
@@ -701,11 +710,20 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         foodIndex.SetFoodZones(_foodZones, count);
     }
 
-    private ColonyState AddColony(Vector3 position, bool wild = false, TheRavine.Base.PopulationSnapshot.Colony? saved = null)
+    private ColonyState AddColony(Vector3 position, bool wild = false, TheRavine.Base.PopulationSnapshot.Colony? saved = null,
+        ColonyArm? arm = null, CrossoverMode? crossover = null)
     {
         var colony = _colonies.Add(new Unity.Mathematics.float2(position.x, position.z),
-            new SharedHierarchicalBrain(InputVectorizer.VectorSize, lstmHidden, SimulationRules.Active.WideSocialExecutor), _capacity, wild, saved);
+            new SharedHierarchicalBrain(InputVectorizer.VectorSize, lstmHidden, SimulationRules.Active.WideSocialExecutor), _capacity, wild, saved, arm, crossover);
         _skills.PublishColony(colony.Index, colony.SkillTopology);
+        return colony;
+    }
+
+    // A colony founded by a bud: everything a start colony gets, after the simulation started.
+    private ColonyState AddRuntimeColony(Unity.Mathematics.float2 site, ColonyArm arm, CrossoverMode crossover)
+    {
+        var colony = AddColony(new Vector3(site.x, transform.position.y, site.y), false, null, arm, crossover);
+        if (showNestViews) CreateNestView(colony);
         return colony;
     }
 
@@ -988,6 +1006,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _food.PruneUnloaded();
         TickNests();
         TickColonies();
+        _population.TickBudding();
         _legislator.Tick(_colonies, SimulationClock.TimeD);
         SweepSkills();
         SolveSkills();
@@ -1289,6 +1308,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                 : foodIndex.NestScarcity(nestPos, r.ScarcityChunkRadius);
 
             colony.Nest.EndTick(dt, atNest, colony.Scarcity, colony.Pressure);
+            RefreshNestScore(colony);
             colony.RefreshQuorum();
 
             float inv = members.Length > 0 ? 1f / members.Length : 0f;
@@ -1431,12 +1451,14 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private void CreateNestViews()
     {
         if (!showNestViews) return;
-        for (int c = 0; c < _colonies.Count; c++)
-        {
-            var view = nestViewPrefab != null ? Instantiate(nestViewPrefab) : NestDebugView.Create(null);
-            view.Bind(_colonies[c], this);
-            _nestViews.Add(view);
-        }
+        for (int c = 0; c < _colonies.Count; c++) CreateNestView(_colonies[c]);
+    }
+
+    private void CreateNestView(ColonyState colony)
+    {
+        var view = nestViewPrefab != null ? Instantiate(nestViewPrefab) : NestDebugView.Create(null);
+        view.Bind(colony, this);
+        _nestViews.Add(view);
     }
 
     public void DropCarriedObjects()
