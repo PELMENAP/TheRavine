@@ -8,6 +8,8 @@ using TheRavine.Extensions;
 
 public class CritterInteractionTests
 {
+    private static void Set<T>(NativeArray<T> column, int index, T value) where T : struct => column[index] = value;
+
     private SimulationRules _rules;
     private CritterParams _p;
 
@@ -118,8 +120,8 @@ public class CritterInteractionTests
         using var system = Make(env, new EnergyLedger());
         FightersAt(system, new int2(10, 10), new int2(11, 10), out _, out int prey);
         int g0 = CritterStore.GenomeOffset(prey);
-        system.Store.Genome[g0 + CritterGenome.BiasIndex(CritterOutput.Speed)] = 10f;
-        system.Store.StepAcc[prey] = 1f;
+        Set(system.Store.Genome, g0 + CritterGenome.BiasIndex(CritterOutput.Speed), 10f);
+        Set(system.Store.StepAcc, prey, 1f);
         system.Step(0.25f, in _p);
 
         Assert.AreEqual(new int2(12, 10), system.Store.Cell[prey], "the prey stepped away");

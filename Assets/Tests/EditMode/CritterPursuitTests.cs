@@ -6,6 +6,8 @@ using TheRavine.EntitySystem.Critters;
 // Speed gene and its price, several steps per tick, the forward bearing and committed movement legs.
 public class CritterPursuitTests
 {
+    private static void Set<T>(NativeArray<T> column, int index, T value) where T : struct => column[index] = value;
+
     private const float Dt = 0.25f;
 
     private SimulationRules _rules;
@@ -49,12 +51,12 @@ public class CritterPursuitTests
         genome[g0 + CritterGenome.IdxSize] = size;
         genome[g0 + CritterGenome.IdxSpeed] = speed;
         genome[g0 + CritterGenome.IdxMaxAge] = 1e6f;
-        system.Store.Heading[c] = heading;
+        Set(system.Store.Heading, c, heading);
         return c;
     }
 
     private static void SetCommit(CritterSystem system, int c, float bias)
-        => system.Store.Genome[CritterStore.GenomeOffset(c) + CritterGenome.BiasIndex(CritterOutput.Commit)] = bias;
+        => Set(system.Store.Genome, CritterStore.GenomeOffset(c) + CritterGenome.BiasIndex(CritterOutput.Commit), bias);
 
     [Test]
     public void AHigherSpeedGeneGivesAHigherTopSpeedAndAHigherDrain()
@@ -166,7 +168,7 @@ public class CritterPursuitTests
     {
         var system = Make();
         int c = Add(system, new int2(10, 200), 0, speedBias: 10f);
-        system.Store.StepAcc[c] = 2f;
+        Set(system.Store.StepAcc, c, 2f);
 
         system.Step(Dt, in _p);
 
@@ -189,13 +191,13 @@ public class CritterPursuitTests
         _p.MaxStepsPerTick = 3;
         var system = Make();
         int c = Add(system, new int2(10, 200), 0, speedBias: 10f);
-        system.Store.StepAcc[c] = 5f;
+        Set(system.Store.StepAcc, c, 5f);
         system.Step(Dt, in _p);
         Assert.AreEqual(13, system.Store.Cell[c].x, "three steps, the accumulator was capped at three");
 
         _p.MaxStepsPerTick = 1;
         int d = Add(system, new int2(10, 210), 0, speedBias: 10f);
-        system.Store.StepAcc[d] = 5f;
+        Set(system.Store.StepAcc, d, 5f);
         system.Step(Dt, in _p);
         Assert.AreEqual(11, system.Store.Cell[d].x);
     }
@@ -206,7 +208,7 @@ public class CritterPursuitTests
         _env.WaterFromX = 40;
         var system = Make();
         int c = Add(system, new int2(38, 200), 0, speedBias: 10f);
-        system.Store.StepAcc[c] = 2f;
+        Set(system.Store.StepAcc, c, 2f);
 
         system.Step(Dt, in _p);
 
@@ -288,7 +290,7 @@ public class CritterPursuitTests
     {
         var system = Make();
         int c = Add(system, new int2(3, 200), 0, speed: 2f, speedBias: 10f, commitBias: 0.1257f);
-        system.Store.StepAcc[c] = 2f;
+        Set(system.Store.StepAcc, c, 2f);
 
         system.Step(Dt, in _p);
 
