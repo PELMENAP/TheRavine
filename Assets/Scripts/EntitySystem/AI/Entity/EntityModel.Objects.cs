@@ -53,8 +53,28 @@ public partial class EntityModel
         return true;
     }
 
-    // What is held is fuel unless the rules name it building material.
-    public bool HeldIsFuel => HasHeldObject && !HasBuildingMaterial;
+    // What is held is fuel unless the rules name it building material or it is a rock.
+    public bool HeldIsFuel => HasHeldObject && !HasBuildingMaterial && !HeldIsStone;
+
+    public bool HeldIsStone
+    {
+        get
+        {
+            if (!HasHeldObject || _objectRegistry == null) return false;
+            ObjectInfo info = _objectRegistry.Get(HeldObject);
+            return info != null && info.StoneSize > 0f;
+        }
+    }
+
+    // Hands the held rock to the nest's stone stock; the blocks come out of it later (StoneWorks).
+    public float DepositStone()
+    {
+        if (!WorldAuthority.IsAuthority || !HeldIsStone || !IsAtNest || Nest == null) return 0f;
+        float blocks = SimulationRules.Active.StoneBlocks(_objectRegistry.Get(HeldObject).StoneSize) * HeldAmount;
+        Nest.Stone += blocks;
+        ClearHeldObject();
+        return blocks;
+    }
 
     public float DepositObject()
     {

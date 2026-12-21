@@ -56,3 +56,11 @@ Tests: `Assets/Tests/EditMode/StructureGeneratorTests.cs`.
 - `Windfall` 12×12: border pinned empty; a mushroom tile names the side its host stands on and allows only dead wood or a stump there; integrity 0.8.
 - `CairnField` 12×12: `SolidBlock2x1x1` (stack 1–2, no fill) never next to another; dry mask; integrity 0.5.
 - Tests: `Assets/Tests/EditMode/StructurePresetAssetTests.cs` (bake limits, adjacency, band of object share per preset, one check per preset shape).
+
+## Rock outcrops (folder `Rocks` next to the generator, written by `Tools/Ravine/World/Create Rocks`)
+
+- Five presets `Outcrop4`, `Outcrop8`, `Outcrop16`, `Outcrop32`, `Outcrop60`: name = width in world units, grids of 2 to 30 cells.
+  They stack `RockMass` (a `SolidBlock2x2x2`-style box, fixed) and `RockChunk` (1x1x1, `StoneSize` 1, lifted by bodies); the first class has four sites per chunk, later ones fewer.
+- Tiles: `Core` (weight 0, pinned at the centre, stack 3-4), `Ridge`, `Edge`, `Chip` (RockChunk, stack 1-2, touches any rock tile), `Void` (only next to `Edge` or `Chip`).
+- The count per chunk falls by `exp(-RocksMenu.Falloff)` from class to class; a chunk rolls the preset once (`chunkChance`), then places up to `maxPerChunk` sites.
+- Listed once in `structurePresets`. Tests: `Assets/Tests/EditMode/RockAssetTests.cs`.

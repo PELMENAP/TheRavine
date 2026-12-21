@@ -2,7 +2,7 @@
 
 Root: `Assets/Scripts/UI/Body/`, `Assets/Scripts/UI/Hints/`, `Assets/Scripts/UI/Inventory/`. Assembly: `UIInventory`. Style rules: `docs/UI_STYLE.md`.
 Tests: `BodyReasonsViewTests`, `AmbientCueTests`, `ControlHintsViewTests`, `BodyStackRuleTests`, `AgeMilestoneRuleTests`, `ColdHintRuleTests`.
-Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`.
+Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`. The colony needs view: `docs/map/colony-ui.md`.
 
 ## Entry points
 

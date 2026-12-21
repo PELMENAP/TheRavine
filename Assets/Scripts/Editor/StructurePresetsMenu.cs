@@ -9,12 +9,13 @@ public static class StructurePresetsMenu
 {
     public const string MenuPath = "Tools/Ravine/World/Create Structure Presets";
     public const string Root = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/Presets";
-    private const string TileFolder = Root + "/Tiles";
-    private const string PatternFolder = Root + "/Patterns";
+    public const string RocksRoot = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/Rocks";
     private const string InfoFolder = "Assets/Scripts/ObjectSystem/ObjectInfo/";
     private const string ListField = "chunkGenerationSettings.structurePresets";
     private const string Tag = "[StructurePresets]";
 
+    private const string RockMass = "Environment/RockMass.asset";
+    private const string RockChunk = "Environment/RockChunk.asset";
     private const string Block = "Environment/SolidBlock.asset";
     private const string Block2x1 = "Environment/SolidBlock2x1x1.asset";
     private const string Block2x2 = "Environment/SolidBlock2x2x2.asset";
@@ -211,6 +212,53 @@ public static class StructurePresetsMenu
         };
     }
 
+    // Rock outcrops, one preset per size class: a side doubles from class to class (the name is its width in world units),
+    // and the count per chunk falls from class to class by an exponential law (RocksMenu).
+    // A chunk rolls each preset once, then places up to MaxPerChunk of it, so a mean count above one is a count of sites.
+    public static readonly int[] OutcropSides = { 2, 4, 8, 16, 30 };
+
+    private static PresetDef Outcrop(int side, float perChunk)
+    {
+        TileDef core = Tile("Core", RockMass, 0).Stack(3, 4, false).Allow(new[] { "Core", "Ridge", "Chip" });
+        TileDef ridge = Tile("Ridge", RockMass, 10).Stack(2, 3, false).Allow(new[] { "Core", "Ridge", "Edge", "Chip" });
+        TileDef edge = Tile("Edge", RockMass, 8).Stack(1, 2, false).Allow(new[] { "Ridge", "Edge", "Chip", "Void" });
+        TileDef chip = Tile("Chip", RockChunk, 8).Stack(1, 2, false).Allow(new[] { "Core", "Ridge", "Edge", "Chip", "Void" });
+        TileDef open = Tile("Void", null, 24).Allow(new[] { "Edge", "Chip", "Void" });
+        int sites = Mathf.Clamp(Mathf.CeilToInt(perChunk), 1, 12);
+        var def = new PresetDef
+        {
+            Name = "Outcrop" + side * MapGenerator.TerrainScale, Grid = new Vector2Int(side, side), Tiles = new[] { core, ridge, edge, chip, open },
+            InitialTile = "Core", Steps = 30, Chance = Mathf.Min(perChunk, 1f), MaxPerChunk = sites, SiteAttempts = sites * 2,
+            MaxHeightSpan = 2f + side * 0.5f,
+            Mask = new DensityMaskAuthoring { heightMin = 0.05f, heightMax = 0.95f, tempMin = 0f, tempMax = 1f, moistMin = 0f, moistMax = 1f, noiseScale = 0.01f }
+        };
+        int quarter = side / 4;
+        if (quarter > 0) def.Fill((side >> 1) - quarter, (side >> 1) + quarter - 1, (side >> 1) - quarter, (side >> 1) + quarter - 1, "Core");
+        return def;
+    }
+
+    // Writes the outcrop presets under RocksRoot with the expected count per chunk of the first class, and lists them in the MapGenerator.
+    // The rock mass and rock chunk objects must exist: RocksMenu writes them first.
+    internal static List<GenerationSettingsSO> WriteOutcrops(float firstPerChunk, float falloff)
+    {
+        var presets = new List<GenerationSettingsSO>(OutcropSides.Length);
+        for (int i = 0; i < OutcropSides.Length; i++)
+        {
+            GenerationSettingsSO preset = Write(Outcrop(OutcropSides[i], firstPerChunk * Mathf.Exp(-falloff * i)), RocksRoot);
+            if (preset == null) return null;
+            presets.Add(preset);
+        }
+
+        foreach (int side in OutcropSides)
+            foreach (string stale in new[] { "Scree", "Chips" })
+                AssetDatabase.DeleteAsset(RocksRoot + "/Tiles/Outcrop" + side * MapGenerator.TerrainScale + "_" + stale + ".asset");
+
+        AssetDatabase.SaveAssets();
+        if (!AddToGenerator(presets)) return null;
+        AssetDatabase.SaveAssets();
+        return presets;
+    }
+
     [MenuItem(MenuPath)]
     public static void CreateOrUpdate()
     {
@@ -219,7 +267,7 @@ public static class StructurePresetsMenu
 
         foreach (PresetDef def in defs)
         {
-            GenerationSettingsSO preset = Write(def);
+            GenerationSettingsSO preset = Write(def, Root);
             if (preset == null) return;
             presets.Add(preset);
         }
@@ -230,12 +278,12 @@ public static class StructurePresetsMenu
         Debug.Log($"{Tag} {presets.Count} presets written under {Root}");
     }
 
-    private static GenerationSettingsSO Write(PresetDef def)
+    private static GenerationSettingsSO Write(PresetDef def, string root)
     {
         var tiles = new Dictionary<string, TileRuleSO>();
         foreach (TileDef t in def.Tiles)
         {
-            TileRuleSO tile = LoadOrCreate<TileRuleSO>(TileFolder, def.Name + "_" + t.Name);
+            TileRuleSO tile = LoadOrCreate<TileRuleSO>(root + "/Tiles", def.Name + "_" + t.Name);
             if (tile == null) return null;
             tiles.Add(t.Name, tile);
         }
@@ -258,11 +306,11 @@ public static class StructurePresetsMenu
         TilePatternSO pattern = null;
         if (def.Seeds.Count > 0)
         {
-            pattern = LoadOrCreate<TilePatternSO>(PatternFolder, def.Name + "_Pattern");
+            pattern = LoadOrCreate<TilePatternSO>(root + "/Patterns", def.Name + "_Pattern");
             if (pattern == null || !WritePattern(def, pattern, tiles)) return null;
         }
 
-        GenerationSettingsSO preset = LoadOrCreate<GenerationSettingsSO>(Root, def.Name);
+        GenerationSettingsSO preset = LoadOrCreate<GenerationSettingsSO>(root, def.Name);
         if (preset == null || !WritePreset(def, preset, tiles, pattern)) return null;
         return preset;
     }

@@ -58,7 +58,10 @@ public static class SolidBlockTool
     private static readonly Color BlockColor = new(0.55f, 0.55f, 0.55f, 1f);
 
     [MenuItem(MenuPath)]
-    public static void Create()
+    public static void Create() => Create(Blocks);
+
+    // Writes the given blocks the same way as the test blocks; a rock mass or any other plain block can ride on it.
+    public static void Create(BlockSize[] blocks)
     {
         ItemPipelineValidator.Database db = ItemPipelineValidator.Load();
         if (db.ItemDatabases.Length != 1 || db.Registries.Length != 1)
@@ -73,9 +76,9 @@ public static class SolidBlockTool
 
         bool changed = false;
         Material material = LoadOrCreate(MaterialPath, () => CreateMaterial(), ref changed);
-        for (int i = 0; i < Blocks.Length; i++)
+        for (int i = 0; i < blocks.Length; i++)
         {
-            changed |= CreateBlock(db, Blocks[i], material, buildStep, levelHeight);
+            changed |= CreateBlock(db, blocks[i], material, buildStep, levelHeight);
             db = ItemPipelineValidator.Load();
         }
 
@@ -124,7 +127,7 @@ public static class SolidBlockTool
         return changed;
     }
 
-    private static float ReadLevelHeight(ItemPipelineValidator.Database db)
+    internal static float ReadLevelHeight(ItemPipelineValidator.Database db)
     {
         if (db.Generators.Length == 0) return 1f;
 
@@ -158,14 +161,14 @@ public static class SolidBlockTool
         }
     }
 
-    private static InventoryItemInfo FindItem(ItemPipelineValidator.Database db, string id)
+    internal static InventoryItemInfo FindItem(ItemPipelineValidator.Database db, string id)
     {
         for (int i = 0; i < db.Items.Length; i++)
             if (db.Items[i].id == id) return db.Items[i];
         return null;
     }
 
-    private static ObjectInfo FindInfo(ItemPipelineValidator.Database db, InventoryItemInfo item)
+    internal static ObjectInfo FindInfo(ItemPipelineValidator.Database db, InventoryItemInfo item)
     {
         for (int i = 0; i < db.Infos.Length; i++)
             if (db.Infos[i].InventoryItemInfo == item) return db.Infos[i];
@@ -214,19 +217,19 @@ public static class SolidBlockTool
         for (int i = 0; i < cells.Length; i++) array.GetArrayElementAtIndex(i).vector2IntValue = cells[i];
     }
 
-    private static void SetIfEmpty(SerializedProperty property, string value)
+    internal static void SetIfEmpty(SerializedProperty property, string value)
     {
         if (string.IsNullOrWhiteSpace(property.stringValue)) property.stringValue = value;
     }
 
-    private static bool Commit(SerializedObject so, Object target)
+    internal static bool Commit(SerializedObject so, Object target)
     {
         if (!so.ApplyModifiedPropertiesWithoutUndo()) return false;
         EditorUtility.SetDirty(target);
         return true;
     }
 
-    private static T LoadOrCreateAsset<T>(string path, ref bool changed) where T : ScriptableObject
+    internal static T LoadOrCreateAsset<T>(string path, ref bool changed) where T : ScriptableObject
     {
         var existing = AssetDatabase.LoadAssetAtPath<T>(path);
         if (existing != null) return existing;
@@ -237,7 +240,7 @@ public static class SolidBlockTool
         return created;
     }
 
-    private static T LoadOrCreate<T>(string path, System.Func<T> create, ref bool changed) where T : Object
+    internal static T LoadOrCreate<T>(string path, System.Func<T> create, ref bool changed) where T : Object
     {
         var existing = AssetDatabase.LoadAssetAtPath<T>(path);
         if (existing != null) return existing;
@@ -273,7 +276,7 @@ public static class SolidBlockTool
         return prefab;
     }
 
-    private static Sprite CreateIcon(string path)
+    internal static Sprite CreateIcon(string path)
     {
         var texture = new Texture2D(IconSize, IconSize, TextureFormat.RGBA32, false);
         var fill = (Color32)BlockColor;
@@ -298,7 +301,7 @@ public static class SolidBlockTool
         return AssetDatabase.LoadAssetAtPath<Sprite>(path);
     }
 
-    private static void EnsureFolder()
+    internal static void EnsureFolder()
     {
         if (AssetDatabase.IsValidFolder(Folder)) return;
         AssetDatabase.CreateFolder("Assets/Prefabs", "Dev");

@@ -8,7 +8,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1821 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1610 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1560 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1567 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 931 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
@@ -24,7 +24,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 658 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 602 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 614 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 591 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 582 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
@@ -33,11 +33,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 543 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 541 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 537 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 522 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
@@ -215,83 +215,83 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 18–1560 class EntityManager
+- 18–1567 class EntityManager
   - 108 RegisterEnergyConsumer
   - 109 UnregisterEnergyConsumer
   - 130 RaiseSpawned
   - 131 RaiseDied
-  - 194 GetRandomEntity
-  - 197 SeedProbeStrain
-  - 201 FounderContext
-  - 209 SpawnEntity
-  - 216 SpawnChild
-  - 218 UpdateDiagnostics
-  - 227 EvolveGenotypes
-  - 233 SeedRandomStrain
-  - 236 Update
-  - 300 TickSnapshots
-  - 308 TickPuppets
-  - 319 StampAgents
-  - 340 TreadAgents
-  - 357 ApplyFireHeat
-  - 385 ApplyWildWind
-  - 405 OnLightningPresented
-  - 408 ApplyLightning
-  - 433 DecayWarmth
-  - 441 SampleEnergy
-  - 463 CollectObservers
-  - 474 ReportThreat
-  - 485 Awake
-  - 572 InitializePopulation
-  - 591 CreateCodex
-  - 612 CaptureCodex
-  - 621 StepCodex
-  - 629 CreateColonies
-  - 653 AddExtraColonies
-  - 677 ScoreColonySite
-  - 689 ApplyScenarioFood
-  - 697 AddColony
-  - 707 SaveBrain
-  - 710 LoadBrain
-  - 713 BrainModelName
-  - 715 ColonyModelName
-  - 718 SaveBestBrainAsync
-  - 728 LoadBrainAsync
-  - 768 ApplyLoadedBrain
-  - 787 Start
-  - 801 StopStartupAsync
-  - 808 InitializeSimulationAsync
-  - 904 DelaySimulation
-  - 915 TickAgents
-  - 966 PromoteUrgent
-  - 968 CloseTickWindow
-  - 997 SweepSkills
-  - 1012 SolveSkills
-  - 1027 IsTickable
-  - 1029 RunTickBatch
-  - 1096 BeginColonyBatches
-  - 1101 RunColonyDecisions
-  - 1106 RunFlocking
-  - 1124 TickColonies
-  - 1180 UpdatePack
-  - 1196 ChooseCaste
-  - 1234 Stimulus
-  - 1241 TickNests
-  - 1295 SetEntityVisible
-  - 1306 SetEntityLabelNear
-  - 1316 SetEntitiesVisible
-  - 1322 RebuildTickSnapshot
-  - 1354 UpdateVisibility
-  - 1383 UpdateVisibilityByCamera
-  - 1424 CreateNestViews
-  - 1435 DropCarriedObjects
-  - 1445 ReleaseServices
-  - 1451 UnregisterServices
-  - 1478 OnSplash
-  - 1487 WorldFeatures
-  - 1494 ResolveRules
-  - 1510 OnDestroy
-  - 1517 DisposeSimulation
+  - 195 GetRandomEntity
+  - 198 SeedProbeStrain
+  - 202 FounderContext
+  - 210 SpawnEntity
+  - 217 SpawnChild
+  - 219 UpdateDiagnostics
+  - 228 EvolveGenotypes
+  - 234 SeedRandomStrain
+  - 237 Update
+  - 307 TickSnapshots
+  - 315 TickPuppets
+  - 326 StampAgents
+  - 347 TreadAgents
+  - 364 ApplyFireHeat
+  - 392 ApplyWildWind
+  - 412 OnLightningPresented
+  - 415 ApplyLightning
+  - 440 DecayWarmth
+  - 448 SampleEnergy
+  - 470 CollectObservers
+  - 481 ReportThreat
+  - 492 Awake
+  - 579 InitializePopulation
+  - 598 CreateCodex
+  - 619 CaptureCodex
+  - 628 StepCodex
+  - 636 CreateColonies
+  - 660 AddExtraColonies
+  - 684 ScoreColonySite
+  - 696 ApplyScenarioFood
+  - 704 AddColony
+  - 714 SaveBrain
+  - 717 LoadBrain
+  - 720 BrainModelName
+  - 722 ColonyModelName
+  - 725 SaveBestBrainAsync
+  - 735 LoadBrainAsync
+  - 775 ApplyLoadedBrain
+  - 794 Start
+  - 808 StopStartupAsync
+  - 815 InitializeSimulationAsync
+  - 911 DelaySimulation
+  - 922 TickAgents
+  - 973 PromoteUrgent
+  - 975 CloseTickWindow
+  - 1004 SweepSkills
+  - 1019 SolveSkills
+  - 1034 IsTickable
+  - 1036 RunTickBatch
+  - 1103 BeginColonyBatches
+  - 1108 RunColonyDecisions
+  - 1113 RunFlocking
+  - 1131 TickColonies
+  - 1187 UpdatePack
+  - 1203 ChooseCaste
+  - 1241 Stimulus
+  - 1248 TickNests
+  - 1302 SetEntityVisible
+  - 1313 SetEntityLabelNear
+  - 1323 SetEntitiesVisible
+  - 1329 RebuildTickSnapshot
+  - 1361 UpdateVisibility
+  - 1390 UpdateVisibilityByCamera
+  - 1431 CreateNestViews
+  - 1442 DropCarriedObjects
+  - 1452 ReleaseServices
+  - 1458 UnregisterServices
+  - 1485 OnSplash
+  - 1494 WorldFeatures
+  - 1501 ResolveRules
+  - 1517 OnDestroy
+  - 1524 DisposeSimulation
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -956,45 +956,47 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 18–601 class UIInventory
-  - 59 FindItem
-  - 79 HasItem
-  - 84 SetUpAsync
-  - 146 OnPlayerRegistered
-  - 148 BindPlayerAsync
-  - 159 OnPlayerUnregistered
-  - 165 UnbindPlayer
-  - 194 AddUniqueSlot
-  - 199 LoadInventoryDataAsync
-  - 254 GrantDevBlocks
-  - 270 TryGetActiveCell
-  - 283 HasPlaceableInActiveCell
-  - 286 GetActivePlaceableInfo
-  - 328 PlaceObjectEvent
-  - 352 OnOwnerDamaged
-  - 354 OnBodyChanged
-  - 361 PlayEditSound
-  - 373 OnPlaceResult
-  - 394 TryReserveObjects
-  - 406 ReleaseObjects
-  - 412 ItemIdOf
-  - 414 OnDepositResult
-  - 422 CanUse
-  - 424 TryUse
-  - 427 TryResolveEdible
-  - 434 OnEatResult
-  - 443 OnBlueprintResult
-  - 458 OnInventoryStateChanged
-  - 466 LateUpdate
-  - 478 PickUpEvent
-  - 498 OnPickUpResult
-  - 524 TryFindSlotRect
-  - 542 SaveInventory
-  - 558 TryGrant
-  - 565 DrainAll
-  - 573 BreakUp
-  - 65–69 struct PendingPickUp
-  - 71–77 struct PendingPlace
+- 18–613 class UIInventory
+  - 61 FindItem
+  - 81 HasItem
+  - 86 SetUpAsync
+  - 149 OnPlayerRegistered
+  - 151 BindPlayerAsync
+  - 162 OnPlayerUnregistered
+  - 168 UnbindPlayer
+  - 199 AddUniqueSlot
+  - 204 LoadInventoryDataAsync
+  - 261 GrantDevBlocks
+  - 277 TryGetActiveCell
+  - 290 HasPlaceableInActiveCell
+  - 293 GetActivePlaceableInfo
+  - 335 PlaceObjectEvent
+  - 359 OnOwnerDamaged
+  - 361 OnBodyChanged
+  - 368 PlayEditSound
+  - 380 OnPlaceResult
+  - 401 TryReserveObjects
+  - 413 ReleaseObjects
+  - 419 ItemIdOf
+  - 421 OnDepositResult
+  - 429 CanUse
+  - 431 TryUse
+  - 434 TryResolveEdible
+  - 441 OnBuildResult
+  - 443 OnMarkResult
+  - 445 OnEatResult
+  - 454 OnBlueprintResult
+  - 469 OnInventoryStateChanged
+  - 477 LateUpdate
+  - 489 PickUpEvent
+  - 509 OnPickUpResult
+  - 535 TryFindSlotRect
+  - 553 SaveInventory
+  - 569 TryGrant
+  - 576 DrainAll
+  - 584 BreakUp
+  - 67–71 struct PendingPickUp
+  - 73–79 struct PendingPlace
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 
@@ -1292,6 +1294,49 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 545 Holder
     - 550 Dispose
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 10–542 class PlayerEntity
+  - 43 AddComponentsToEntity
+  - 56 AddCreatureComponents
+  - 96 AddWorldComponents
+  - 101 Init
+  - 106 SetUp
+  - 111 UpdateEntityCycle
+  - 125 TickMetabolism
+  - 200 ResolveSimulation
+  - 206 StepColony
+  - 221 StepStress
+  - 233 RefreshSkillEffects
+  - 246 AwardSkillXp
+  - 248 CaptureSkills
+  - 258 CaptureProfileSkills
+  - 266 RestoreProfileSkills
+  - 281 CaptureProfileBody
+  - 283 RestoreProfileBody
+  - 298 TryCourt
+  - 317 TryReadNeeds
+  - 323 TryRead
+  - 370 ReportBirth
+  - 375 AdoptGenes
+  - 393 ApplySuccession
+  - 434 BurnDamage
+  - 444 WindDamage
+  - 460 LightningDamage
+  - 472 OnDied
+  - 483 Teleport
+  - 491 RequestEat
+  - 493 TryEat
+  - 506 RequestPlace
+  - 507 RequestPickUp
+  - 508 RequestCraft
+  - 509 RequestInventoryLayout
+  - 510 IsInventoryLayoutAcknowledged
+  - 512 RestoreProfileVitals
+  - 520 ApplyServerVitals
+  - 528 SetControlMode
+  - 538 DeepClean
+
 ## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
 
 - 13–541 class WorldRegistry
@@ -1437,48 +1482,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 517 CellCenter
   - 521 Render
   - 523 Dispose
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
-
-- 10–536 class PlayerEntity
-  - 43 AddComponentsToEntity
-  - 56 AddCreatureComponents
-  - 96 AddWorldComponents
-  - 101 Init
-  - 106 SetUp
-  - 111 UpdateEntityCycle
-  - 125 TickMetabolism
-  - 200 ResolveSimulation
-  - 206 StepColony
-  - 221 StepStress
-  - 233 RefreshSkillEffects
-  - 246 AwardSkillXp
-  - 248 CaptureSkills
-  - 258 CaptureProfileSkills
-  - 266 RestoreProfileSkills
-  - 281 CaptureProfileBody
-  - 283 RestoreProfileBody
-  - 298 TryCourt
-  - 317 TryRead
-  - 364 ReportBirth
-  - 369 AdoptGenes
-  - 387 ApplySuccession
-  - 428 BurnDamage
-  - 438 WindDamage
-  - 454 LightningDamage
-  - 466 OnDied
-  - 477 Teleport
-  - 485 RequestEat
-  - 487 TryEat
-  - 500 RequestPlace
-  - 501 RequestPickUp
-  - 502 RequestCraft
-  - 503 RequestInventoryLayout
-  - 504 IsInventoryLayoutAcknowledged
-  - 506 RestoreProfileVitals
-  - 514 ApplyServerVitals
-  - 522 SetControlMode
-  - 532 DeepClean
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
 

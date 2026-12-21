@@ -31,15 +31,6 @@ public partial class EntityModel
         if (HeldAmount <= 0) ClearHeldObject();
     }
 
-    // The two slots the brain reads: a site wants a cell (or can be started), and a building material is in hand.
-    private float BuildNeedSignal(in SimulationRules.RulesFrame r, double now)
-    {
-        var board = Colony?.Sites;
-        if (!r.BuildingsEnabled || board == null) return 0f;
-        if (board.TryNearestNeeding(Position2D, now, BuildingWorks.StaleAfter(in r), out _)) return 1f;
-        return board.Active < r.BuildSitesPerColony ? 1f : 0f;
-    }
-
     // The night member-seconds a colony books and how many of them were under a roof; read by the log.
     private void NoteNight(float dt, bool night, bool sheltered)
     {

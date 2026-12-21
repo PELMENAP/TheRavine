@@ -33,8 +33,25 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float buildingWarmthShield = 0.5f;
     [SerializeField, FrameField] private float buildingRaidShield = 0.5f;
     [SerializeField, FrameField] private float buildingRaidStorageWeight = 0.5f;
+    [SerializeField, FrameField] private float stoneGatherMaxSize = 2f;
+    [SerializeField, FrameField] private float stoneDeliveryReward = 0.05f;
+    [SerializeField] private float stoneBlocksPerVolume = 0.5f;
+    [SerializeField] private int stoneBlockId = 40;
+    [SerializeField] private float stoneBlockEnergy = 1f;
+    [SerializeField] private float stoneSweepInterval = 10f;
+    [SerializeField] private int stoneSweepBudget = 4;
+    [SerializeField] private float needsReplicateInterval = 0.5f;
 
     public bool BuildingsEnabled => buildingsEnabled;
+    public int StoneBlockId => stoneBlockId;
+    public float StoneBlockEnergy => stoneBlockEnergy;
+    public float StoneSweepInterval => stoneSweepInterval;
+    public int StoneSweepBudget => stoneSweepBudget;
+    public float NeedsReplicateInterval => needsReplicateInterval;
+
+    // Blocks a rock of the given width yields: its volume times the rate.
+    public float StoneBlocks(float size) => size * size * size * stoneBlocksPerVolume;
+
     public int BuildingMaterialCount => buildingMaterialIds != null ? buildingMaterialIds.Length : 0;
 
     public int BuildingMaterial(int index)
@@ -92,5 +109,13 @@ public sealed partial class SimulationRules
         buildingWarmthShield = Mathf.Clamp01(buildingWarmthShield);
         buildingRaidShield = Mathf.Clamp01(buildingRaidShield);
         buildingRaidStorageWeight = Mathf.Clamp01(buildingRaidStorageWeight);
+        stoneGatherMaxSize = Mathf.Max(stoneGatherMaxSize, 0f);
+        stoneDeliveryReward = Mathf.Max(stoneDeliveryReward, 0f);
+        stoneBlocksPerVolume = Mathf.Max(stoneBlocksPerVolume, 0f);
+        stoneBlockId = Mathf.Max(stoneBlockId, 0);
+        stoneBlockEnergy = Mathf.Max(stoneBlockEnergy, 0f);
+        stoneSweepInterval = Mathf.Max(stoneSweepInterval, 0.1f);
+        stoneSweepBudget = Mathf.Max(stoneSweepBudget, 1);
+        needsReplicateInterval = Mathf.Max(needsReplicateInterval, 0.1f);
     }
 }

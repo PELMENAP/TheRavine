@@ -130,6 +130,8 @@ public sealed partial class SimulationRules
         public readonly float BuildingWarmthShield;
         public readonly float BuildingRaidShield;
         public readonly float BuildingRaidStorageWeight;
+        public readonly float StoneGatherMaxSize;
+        public readonly float StoneDeliveryReward;
         public readonly float KinSearchRangeMul;
         public readonly float PoiEnergyEmaAlpha;
         public readonly float PoiDistanceCost;
@@ -853,6 +855,8 @@ public sealed partial class SimulationRules
             BuildingWarmthShield = r.buildingWarmthShield;
             BuildingRaidShield = r.buildingRaidShield;
             BuildingRaidStorageWeight = r.buildingRaidStorageWeight;
+            StoneGatherMaxSize = r.stoneGatherMaxSize;
+            StoneDeliveryReward = r.stoneDeliveryReward;
             KinSearchRangeMul = r.kinSearchRangeMul;
             PoiEnergyEmaAlpha = r.poiEnergyEmaAlpha;
             PoiDistanceCost = r.poiDistanceCost;

@@ -65,6 +65,7 @@ namespace TheRavine.Base
             BodyReasonsLauncher.Ensure();
             ControlHintsLauncher.Ensure();
             BodyStackLauncher.Ensure();
+            ColonyNeedsLauncher.Ensure();
             actionMapController.DisableAll();
             actionMapController.EnableUI();
             actionMapController.SwitchToGameplay();
