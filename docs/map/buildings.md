@@ -1,6 +1,6 @@
 # Buildings
 Root: `Assets/Scripts/EntitySystem/AI/Buildings/`. Assembly: `EntitySystem`; `BlueprintSource.cs` and `WorldEdits` are in `ObjectSystem`.
-Flag: `SimulationRules.buildingsEnabled` (off by default). Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Buildings.cs`.
+Flag: `SimulationRules.buildingsEnabled` (on; world setting `featureBuildings`, see `docs/map/ai-experiments.md`). Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Buildings.cs`.
 Tests: `BuildingGeneTests`, `BuildingPlanTests`, `BuildingSiteTests`, `BuildingShieldTests` in `Assets/Tests/EditMode/`.
 
 ## Entry points

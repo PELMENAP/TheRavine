@@ -11,7 +11,7 @@ public struct FounderBuildingEntry
 
 public sealed partial class SimulationRules
 {
-    [SerializeField, FrameField] private bool buildingsEnabled;
+    [SerializeField, FrameField] private bool buildingsEnabled = true;
     [SerializeField, FrameField] private int buildSitesPerColony = 2;
     [SerializeField, FrameField] private int buildingMaxCells = 48;
     [SerializeField, FrameField] private int buildingMaxRadius = 4;

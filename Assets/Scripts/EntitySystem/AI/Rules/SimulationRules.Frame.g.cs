@@ -99,7 +99,6 @@ public sealed partial class SimulationRules
         public readonly bool SpeechMuteSampling;
         public readonly float SynergyWindow;
         public readonly float WarnWindow;
-        public readonly float WarnDangerThreshold;
         public readonly float SpeechRadius;
         public readonly float SkipWeakHpFraction;
         public readonly int SkipCrowdCount;
@@ -323,7 +322,6 @@ public sealed partial class SimulationRules
         public readonly float CritterStrikePower;
         public readonly float CritterToxinCost;
         public readonly float EatEnergyFood;
-        public readonly int FoodRegenBurst;
         public readonly float StarvationDamage;
         public readonly float StarvationEnergyReturn;
         public readonly float StarvationThreshold;
@@ -344,7 +342,6 @@ public sealed partial class SimulationRules
         public readonly float SpringThawFraction;
         public readonly float PreWinterHarvestBias;
         public readonly float PreWinterWorkerStimulus;
-        public readonly float WinterGrowthMul;
         public readonly float WinterDrainMul;
         public readonly float WaterSpeedMul;
         public readonly float WaterDrainMul;
@@ -369,7 +366,6 @@ public sealed partial class SimulationRules
         public readonly float FoodMinNutritionFraction;
         public readonly float FoodMaturityPerSecond;
         public readonly float FoodGrowthRate;
-        public readonly float FoodSeedFraction;
         public readonly float FoodChunkCapacity;
         public readonly float PastureDepletionPerEat;
         public readonly float PastureRecoveryPerSecond;
@@ -378,16 +374,13 @@ public sealed partial class SimulationRules
         public readonly float CompactionPerSecond;
         public readonly float CompactionHalfLife;
         public readonly float CompactionSpeedMul;
-        public readonly float CompactionFertilityLoss;
         public readonly float CompactionBodyEnergy;
         public readonly float CompactionReferenceSpeed;
         public readonly float WarmthDecayPerSecond;
-        public readonly float SeasonAmplitude;
         public readonly float SeasonPeriod;
         public readonly float EcologyTickInterval;
         public readonly float EcologyMaxStep;
         public readonly bool LifeJobsDeferred;
-        public readonly float LargeFoodChance;
         public readonly float LargeFoodEnergy;
         public readonly float LargeFoodWindow;
         public readonly float LargeFoodShare;
@@ -829,7 +822,6 @@ public sealed partial class SimulationRules
             SpeechMuteSampling = r.speechMuteSampling;
             SynergyWindow = r.synergyWindow;
             WarnWindow = r.warnWindow;
-            WarnDangerThreshold = r.warnDangerThreshold;
             SpeechRadius = r.speechRadius;
             SkipWeakHpFraction = r.skipWeakHpFraction;
             SkipCrowdCount = r.skipCrowdCount;
@@ -1053,7 +1045,6 @@ public sealed partial class SimulationRules
             CritterStrikePower = r.critterStrikePower;
             CritterToxinCost = r.critterToxinCost;
             EatEnergyFood = r.eatEnergyFood;
-            FoodRegenBurst = r.foodRegenBurst;
             StarvationDamage = r.starvationDamage;
             StarvationEnergyReturn = r.starvationEnergyReturn;
             StarvationThreshold = r.starvationThreshold;
@@ -1074,7 +1065,6 @@ public sealed partial class SimulationRules
             SpringThawFraction = r.springThawFraction;
             PreWinterHarvestBias = r.preWinterHarvestBias;
             PreWinterWorkerStimulus = r.preWinterWorkerStimulus;
-            WinterGrowthMul = r.winterGrowthMul;
             WinterDrainMul = r.winterDrainMul;
             WaterSpeedMul = r.waterSpeedMul;
             WaterDrainMul = r.waterDrainMul;
@@ -1099,7 +1089,6 @@ public sealed partial class SimulationRules
             FoodMinNutritionFraction = r.foodMinNutritionFraction;
             FoodMaturityPerSecond = r.foodMaturityPerSecond;
             FoodGrowthRate = r.foodGrowthRate;
-            FoodSeedFraction = r.foodSeedFraction;
             FoodChunkCapacity = r.foodChunkCapacity;
             PastureDepletionPerEat = r.pastureDepletionPerEat;
             PastureRecoveryPerSecond = r.pastureRecoveryPerSecond;
@@ -1108,16 +1097,13 @@ public sealed partial class SimulationRules
             CompactionPerSecond = r.compactionPerSecond;
             CompactionHalfLife = r.compactionHalfLife;
             CompactionSpeedMul = r.compactionSpeedMul;
-            CompactionFertilityLoss = r.compactionFertilityLoss;
             CompactionBodyEnergy = r.compactionBodyEnergy;
             CompactionReferenceSpeed = r.compactionReferenceSpeed;
             WarmthDecayPerSecond = r.warmthDecayPerSecond;
-            SeasonAmplitude = r.seasonAmplitude;
             SeasonPeriod = r.seasonPeriod;
             EcologyTickInterval = r.ecologyTickInterval;
             EcologyMaxStep = r.ecologyMaxStep;
             LifeJobsDeferred = r.lifeJobsDeferred;
-            LargeFoodChance = r.largeFoodChance;
             LargeFoodEnergy = r.largeFoodEnergy;
             LargeFoodWindow = r.largeFoodWindow;
             LargeFoodShare = r.largeFoodShare;

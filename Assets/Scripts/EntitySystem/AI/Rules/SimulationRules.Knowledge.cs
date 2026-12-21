@@ -2,7 +2,7 @@ using UnityEngine;
 
 public sealed partial class SimulationRules
 {
-    [SerializeField, FrameField] private bool knowledgeEnabled;
+    [SerializeField, FrameField] private bool knowledgeEnabled = true;
     [SerializeField, FrameField] private float knowledgeObserveInterval = 5f;
     [SerializeField, FrameField] private float knowledgeSearchInterval = 2f;
     [SerializeField, FrameField] private float knowledgeNodeCost = 2f;

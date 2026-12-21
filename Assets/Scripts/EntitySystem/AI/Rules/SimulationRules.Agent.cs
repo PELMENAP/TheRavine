@@ -122,7 +122,6 @@ public sealed partial class SimulationRules
     [SerializeField] private float speechMeaningKeep = 0.8f;
     [SerializeField, FrameField] private float synergyWindow = 6f;
     [SerializeField, FrameField] private float warnWindow = 4f;
-    [SerializeField, FrameField] private float warnDangerThreshold = 0.5f;
     [SerializeField, FrameField] private float speechRadius = 12f;
     [SerializeField, FrameField] private float skipWeakHpFraction = 0.3f;
     [SerializeField, FrameField] private int skipCrowdCount = 3;
@@ -213,7 +212,6 @@ public sealed partial class SimulationRules
     public int RestSocialMax => restSocialMax;
     public float SynergyWindow => synergyWindow;
     public float WarnWindow => warnWindow;
-    public float WarnDangerThreshold => warnDangerThreshold;
     public float SpeechRadius => speechRadius;
     public int SpeechLoudness => speechLoudness;
     public float SpeechMinRadiusFraction => speechMinRadiusFraction;

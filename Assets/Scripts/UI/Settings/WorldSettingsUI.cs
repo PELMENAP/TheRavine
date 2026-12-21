@@ -4,6 +4,7 @@ using TMPro;
 using R3;
 using ZLinq;
 using System;
+using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 
 namespace TheRavine.Base
@@ -30,6 +31,23 @@ namespace TheRavine.Base
         private readonly string[] _autosaveLabels = 
             { "Отключено", "15 сек", "30 сек", "1 мин", "2 мин", "5 мин" };
 
+        private readonly List<(Toggle toggle, Func<WorldConfiguration, bool> read)> _featureToggles = new();
+
+        private static readonly (string label, Func<WorldConfiguration, bool> read, Action<WorldConfiguration, bool> write)[] Features =
+        {
+            ("Знания колонии", c => c.featureKnowledge, (c, v) => c.featureKnowledge = v),
+            ("Деление колоний", c => c.featureFission, (c, v) => c.featureFission = v),
+            ("Локусы спаривания", c => c.featureMateLoci, (c, v) => c.featureMateLoci = v),
+            ("Источники стресса", c => c.featureStressSources, (c, v) => c.featureStressSources = v),
+            ("Социальная разрядка", c => c.featureSocialRelief, (c, v) => c.featureSocialRelief = v),
+            ("Заразность стресса", c => c.featureStressContagion, (c, v) => c.featureStressContagion = v),
+            ("Стресс игрока", c => c.featurePlayerStress, (c, v) => c.featurePlayerStress = v),
+            ("Укрытия", c => c.featureShelters, (c, v) => c.featureShelters = v),
+            ("Постройки", c => c.featureBuildings, (c, v) => c.featureBuildings = v),
+            ("Обучение гостей трансплантата", c => c.featureTransplantTrainGuests, (c, v) => c.featureTransplantTrainGuests = v),
+            ("Периодическая перезапись генотипа", c => c.featurePeriodicGenotype, (c, v) => c.featurePeriodicGenotype = v),
+        };
+
         private void Start()
         {
             _controller = ServiceLocator.GetService<WorldSettingsController>();
@@ -45,6 +63,7 @@ namespace TheRavine.Base
             SetupDifficultyDropdown();
             SetupInputFields();
             SetupToggles();
+            SetupFeatureToggles();
 
             panel?.SetActive(false);
         }
@@ -107,6 +126,21 @@ namespace TheRavine.Base
                 _controller.Update(c => c.generateRivers = value));
         }
 
+        private void SetupFeatureToggles()
+        {
+            foreach (var feature in Features)
+            {
+                Toggle toggle = Instantiate(generateRivers, generateRivers.transform.parent);
+                toggle.onValueChanged.RemoveAllListeners();
+                TMP_Text label = toggle.GetComponentInChildren<TMP_Text>(true);
+                if (label != null) label.text = feature.label;
+
+                var write = feature.write;
+                toggle.onValueChanged.AddListener(value => _controller.Update(c => write(c, value)));
+                _featureToggles.Add((toggle, feature.read));
+            }
+        }
+
         private void BindToModel()
         {
             _controller.Config
@@ -136,6 +170,8 @@ namespace TheRavine.Base
             difficultyDropdown.SetValueWithoutNotify((int)config.difficulty);
             generateStructures.SetIsOnWithoutNotify(config.generateStructures);
             generateRivers.SetIsOnWithoutNotify(config.generateRivers);
+            foreach (var (toggle, read) in _featureToggles)
+                toggle.SetIsOnWithoutNotify(read(config));
         }
 
         private void OnDestroy() => _disposables?.Dispose();

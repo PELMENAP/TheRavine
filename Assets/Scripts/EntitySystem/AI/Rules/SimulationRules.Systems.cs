@@ -2,18 +2,14 @@ using UnityEngine;
 
 public sealed partial class SimulationRules
 {
-    [SerializeField, FrameField] private bool stressSourcesEnabled;
-    [SerializeField, FrameField] private bool socialReliefEnabled;
+    [SerializeField, FrameField] private bool stressSourcesEnabled = true;
+    [SerializeField, FrameField] private bool socialReliefEnabled = true;
     [SerializeField, FrameField] private bool helpLogEnabled;
-    [SerializeField] private bool taskBoardEnabled;
-    [SerializeField] private bool depotsEnabled;
-    [SerializeField] private bool trailsEnabled;
-    [SerializeField] private bool huddlingEnabled;
-    [SerializeField, FrameField] private bool sheltersEnabled;
+    [SerializeField, FrameField] private bool sheltersEnabled = true;
     [SerializeField, FrameField] private bool maskStressInput;
     [SerializeField, FrameField] private bool maskTaskSignal;
-    [SerializeField, FrameField] private bool stressContagionEnabled;
-    [SerializeField, FrameField] private bool playerStressEnabled;
+    [SerializeField, FrameField] private bool stressContagionEnabled = true;
+    [SerializeField, FrameField] private bool playerStressEnabled = true;
 
     [SerializeField] private bool perfColumnsEnabled;
     [SerializeField] private float stressHighThreshold = 0.6f;
@@ -28,10 +24,6 @@ public sealed partial class SimulationRules
     public bool StressSourcesEnabled => stressSourcesEnabled;
     public bool SocialReliefEnabled => socialReliefEnabled;
     public bool HelpLogEnabled => helpLogEnabled;
-    public bool TaskBoardEnabled => taskBoardEnabled;
-    public bool DepotsEnabled => depotsEnabled;
-    public bool TrailsEnabled => trailsEnabled;
-    public bool HuddlingEnabled => huddlingEnabled;
     public bool SheltersEnabled => sheltersEnabled;
     public bool MaskStressInput => maskStressInput;
     public bool MaskTaskSignal => maskTaskSignal;
@@ -48,16 +40,27 @@ public sealed partial class SimulationRules
     public float AnomalyMinInvestment => anomalyMinInvestment;
     public int AnomalyPairCapacity => anomalyPairCapacity;
 
+    public void ApplyWorldFeatures(TheRavine.Base.WorldConfiguration config)
+    {
+        stressSourcesEnabled = config.featureStressSources;
+        socialReliefEnabled = config.featureSocialRelief;
+        stressContagionEnabled = config.featureStressContagion;
+        playerStressEnabled = config.featurePlayerStress;
+        sheltersEnabled = config.featureShelters;
+        knowledgeEnabled = config.featureKnowledge;
+        mateLociEnabled = config.featureMateLoci;
+        fissionEnabled = config.featureFission;
+        buildingsEnabled = config.featureBuildings;
+        transplantTrainGuests = config.featureTransplantTrainGuests;
+        periodicGenotypeOverwrite = config.featurePeriodicGenotype;
+    }
+
     public string SystemFlagsLabel()
     {
         var sb = new System.Text.StringBuilder(96);
         AppendFlag(sb, "stress_sources", stressSourcesEnabled);
         AppendFlag(sb, "social_relief", socialReliefEnabled);
         AppendFlag(sb, "help_log", helpLogEnabled);
-        AppendFlag(sb, "task_board", taskBoardEnabled);
-        AppendFlag(sb, "depots", depotsEnabled);
-        AppendFlag(sb, "trails", trailsEnabled);
-        AppendFlag(sb, "huddling", huddlingEnabled);
         AppendFlag(sb, "shelters", sheltersEnabled);
         AppendFlag(sb, "mask_stress_input", maskStressInput);
         AppendFlag(sb, "mask_task_signal", maskTaskSignal);

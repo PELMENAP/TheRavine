@@ -111,7 +111,6 @@ public sealed partial class SimulationRules
         eatEnergyFood = math.max(0f, eatEnergyFood * foodValue);
         largeFoodEnergy = math.max(0f, largeFoodEnergy * foodValue);
 
-        seasonAmplitude = math.clamp(seasonAmplitude * m[(int)VarianceAxis.SeasonAmplitude], 0f, 0.9f);
         seasonPeriod = math.max(60f, seasonPeriod * m[(int)VarianceAxis.SeasonPeriod]);
 
         float starvation = m[(int)VarianceAxis.Starvation];

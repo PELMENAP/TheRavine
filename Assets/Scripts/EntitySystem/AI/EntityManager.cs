@@ -486,7 +486,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     {
         SimulationRules.ReleaseVariant();
         SimulationRules resolved = ResolveRules();
-        SimulationRules.Bind(resolved != null ? resolved.CreateLawApplied() : null);
+        SimulationRules applied = resolved != null ? resolved.CreateLawApplied() : null;
+        applied?.ApplyWorldFeatures(WorldFeatures());
+        SimulationRules.Bind(applied);
         if (resolved == null)
         {
             _rulesMissing = true;
@@ -1480,6 +1482,13 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         var request = SoundRequest.Create(SoundCue.WaterRipple, splash.Position, splash.Energy)
             .WithSurface(SoundSurface.Water, 0);
         director.Submit(in request);
+    }
+
+    private static TheRavine.Base.WorldConfiguration WorldFeatures()
+    {
+        if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
+            return registry.GetCurrentConfig();
+        return new TheRavine.Base.WorldConfiguration();
     }
 
     private SimulationRules ResolveRules()

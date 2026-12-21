@@ -195,27 +195,44 @@ public class RulesDefaultsTests
     }
 
     [Test]
-    public void SystemFlagsAndMasksAreOffByDefault()
+    public void SystemFlagsDefaultToOnExceptMasksAndLogs()
     {
         var r = _rules;
-        Assert.IsFalse(r.StressSourcesEnabled);
-        Assert.IsFalse(r.SocialReliefEnabled);
+        Assert.IsTrue(r.StressSourcesEnabled);
+        Assert.IsTrue(r.SocialReliefEnabled);
         Assert.IsFalse(r.HelpLogEnabled);
-        Assert.IsFalse(r.TaskBoardEnabled);
-        Assert.IsFalse(r.DepotsEnabled);
-        Assert.IsFalse(r.TrailsEnabled);
-        Assert.IsFalse(r.HuddlingEnabled);
-        Assert.IsFalse(r.SheltersEnabled);
+        Assert.IsTrue(r.SheltersEnabled);
         Assert.IsFalse(r.MaskStressInput);
         Assert.IsFalse(r.MaskTaskSignal);
-        Assert.IsFalse(r.StressContagionEnabled);
-        Assert.IsFalse(r.PlayerStressEnabled);
-        Assert.IsFalse(r.MateLociEnabled);
-        Assert.IsFalse(r.KnowledgeEnabled);
+        Assert.IsTrue(r.StressContagionEnabled);
+        Assert.IsTrue(r.PlayerStressEnabled);
+        Assert.IsTrue(r.MateLociEnabled);
+        Assert.IsTrue(r.KnowledgeEnabled);
         Assert.AreEqual(
-            "stress_sources=0 social_relief=0 help_log=0 task_board=0 depots=0 trails=0 huddling=0 shelters=0 mask_stress_input=0 mask_task_signal=0"
-            + " stress_contagion=0 player_stress=0 mate_loci=0 knowledge=0 perf_columns=0",
+            "stress_sources=1 social_relief=1 help_log=0 shelters=1 mask_stress_input=0 mask_task_signal=0"
+            + " stress_contagion=1 player_stress=1 mate_loci=1 knowledge=1 perf_columns=0",
             r.SystemFlagsLabel());
+    }
+
+    [Test]
+    public void WorldFeatureSwitchesOverrideTheRulesCopy()
+    {
+        var config = new TheRavine.Base.WorldConfiguration { featureKnowledge = false, featureBuildings = false };
+        _rules.ApplyWorldFeatures(config);
+        Assert.IsFalse(_rules.KnowledgeEnabled);
+        Assert.IsFalse(_rules.BuildingsEnabled);
+        Assert.IsTrue(_rules.StressSourcesEnabled);
+
+        SimulationRules.Bind(_rules);
+        try
+        {
+            Assert.IsFalse(SimulationRules.Frame.KnowledgeEnabled);
+            Assert.IsTrue(SimulationRules.Frame.StressSourcesEnabled);
+        }
+        finally
+        {
+            SimulationRules.Bind(null);
+        }
     }
 
     [Test]
@@ -226,10 +243,6 @@ public class RulesDefaultsTests
         Assert.IsFalse(asset.StressSourcesEnabled, nameof(asset.StressSourcesEnabled));
         Assert.IsFalse(asset.SocialReliefEnabled, nameof(asset.SocialReliefEnabled));
         Assert.IsFalse(asset.HelpLogEnabled, nameof(asset.HelpLogEnabled));
-        Assert.IsFalse(asset.TaskBoardEnabled, nameof(asset.TaskBoardEnabled));
-        Assert.IsFalse(asset.DepotsEnabled, nameof(asset.DepotsEnabled));
-        Assert.IsFalse(asset.TrailsEnabled, nameof(asset.TrailsEnabled));
-        Assert.IsFalse(asset.HuddlingEnabled, nameof(asset.HuddlingEnabled));
         Assert.IsFalse(asset.SheltersEnabled, nameof(asset.SheltersEnabled));
         Assert.IsFalse(asset.MaskStressInput, nameof(asset.MaskStressInput));
         Assert.IsFalse(asset.MaskTaskSignal, nameof(asset.MaskTaskSignal));

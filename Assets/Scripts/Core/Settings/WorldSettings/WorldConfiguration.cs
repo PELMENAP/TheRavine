@@ -22,6 +22,17 @@ namespace TheRavine.Base
         public int maxParticleCount = 500;
         public bool generateStructures = false;
         public bool generateRivers = false;
+        public bool featureKnowledge = true;
+        public bool featureFission = true;
+        public bool featureMateLoci = true;
+        public bool featureStressSources = true;
+        public bool featureSocialRelief = true;
+        public bool featureStressContagion = true;
+        public bool featurePlayerStress = true;
+        public bool featureShelters = true;
+        public bool featureBuildings = true;
+        public bool featureTransplantTrainGuests = true;
+        public bool featurePeriodicGenotype = true;
         public DifficultyLevel difficulty = DifficultyLevel.Normal;
         public long createdTime;
         public long lastModifiedTime;
@@ -43,6 +54,17 @@ namespace TheRavine.Base
             maxParticleCount = other.maxParticleCount;
             generateStructures = other.generateStructures;
             generateRivers = other.generateRivers;
+            featureKnowledge = other.featureKnowledge;
+            featureFission = other.featureFission;
+            featureMateLoci = other.featureMateLoci;
+            featureStressSources = other.featureStressSources;
+            featureSocialRelief = other.featureSocialRelief;
+            featureStressContagion = other.featureStressContagion;
+            featurePlayerStress = other.featurePlayerStress;
+            featureShelters = other.featureShelters;
+            featureBuildings = other.featureBuildings;
+            featureTransplantTrainGuests = other.featureTransplantTrainGuests;
+            featurePeriodicGenotype = other.featurePeriodicGenotype;
             difficulty = other.difficulty;
             version = other.version;
             createdTime = other.createdTime;
@@ -78,6 +100,17 @@ namespace TheRavine.Base
                    maxParticleCount == other.maxParticleCount &&
                    generateStructures == other.generateStructures &&
                    generateRivers == other.generateRivers &&
+                   featureKnowledge == other.featureKnowledge &&
+                   featureFission == other.featureFission &&
+                   featureMateLoci == other.featureMateLoci &&
+                   featureStressSources == other.featureStressSources &&
+                   featureSocialRelief == other.featureSocialRelief &&
+                   featureStressContagion == other.featureStressContagion &&
+                   featurePlayerStress == other.featurePlayerStress &&
+                   featureShelters == other.featureShelters &&
+                   featureBuildings == other.featureBuildings &&
+                   featureTransplantTrainGuests == other.featureTransplantTrainGuests &&
+                   featurePeriodicGenotype == other.featurePeriodicGenotype &&
                    difficulty == other.difficulty;
         }
 

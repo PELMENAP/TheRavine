@@ -14,7 +14,7 @@ public struct TransplantEntry
 public sealed partial class SimulationRules
 {
     [SerializeField] private TransplantEntry[] transplantSchedule = Array.Empty<TransplantEntry>();
-    [SerializeField] private bool transplantTrainGuests;
+    [SerializeField] private bool transplantTrainGuests = true;
 
     public ReadOnlySpan<TransplantEntry> TransplantSchedule => transplantSchedule;
     public bool TransplantTrainGuests => transplantTrainGuests;
@@ -26,7 +26,7 @@ public sealed partial class SimulationRules
 
     [SerializeField] private ReseedMode reseedMode = ReseedMode.CloneBest;
     [SerializeField] private float reseedWeightSigma = 0.05f;
-    [SerializeField] private bool fissionEnabled;
+    [SerializeField] private bool fissionEnabled = true;
     [SerializeField] private int fissionMembers = 24;
     [SerializeField] private float fissionShare = 0.5f;
 

@@ -74,9 +74,10 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 
 ## System flags, masks and the control scenario
 
-- `SimulationRules.Systems.cs`: bools `stressSourcesEnabled`, `socialReliefEnabled`, `helpLogEnabled`, `taskBoardEnabled`, `depotsEnabled`, `trailsEnabled`, `huddlingEnabled`,
-  `sheltersEnabled` (all off;
-  the systems themselves are added by later stages) and the ablation masks `maskStressInput`, `maskTaskSignal`.
+- `SimulationRules.Systems.cs`: bools `stressSourcesEnabled`, `socialReliefEnabled`, `sheltersEnabled`, `stressContagionEnabled`,
+  `playerStressEnabled` (on, set per world); `helpLogEnabled` (off); ablation masks `maskStressInput`, `maskTaskSignal` (off).
+  World switches: `EntityManager.Awake` applies the `WorldConfiguration` fields `featureKnowledge` ... `featurePeriodicGenotype`
+  (main-menu panel `WorldSettingsUI`, on by default) via `ApplyWorldFeatures`; asset values of these flags are ignored in a loaded world.
   `RulesFrame` mirrors only the masks.
   `SystemFlagsLabel()` is the flag set written to the run file.
   The same file holds `stressHighThreshold` and the `anomaly*` rules.

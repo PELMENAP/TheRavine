@@ -54,7 +54,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float geneDetectionUpkeep = 0.3f;
     [SerializeField, FrameField] private float geneMinBasalMul = 0.3f;
     [SerializeField, FrameField] private float initBiasRange = 0.1f;
-    [SerializeField, FrameField] private bool periodicGenotypeOverwrite = false;
+    [SerializeField, FrameField] private bool periodicGenotypeOverwrite = true;
     [SerializeField, FrameField] private int rndSamplesPerSweep = 128;
     [SerializeField, FrameField] private float rndLearningRate = 0.01f;
     [SerializeField, FrameField] private float rndNormAlpha = 0.01f;

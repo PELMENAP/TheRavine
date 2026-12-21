@@ -16,13 +16,13 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Settings` | 8 | 1329 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 145 |
 | `Assets/Scripts/Core/Settings/WorldData` | 16 | 1694 |
-| `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 142 |
+| `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 175 |
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Utilities` | 9 | 852 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 36 | 5600 |
 | `Assets/Scripts/EntitySystem` | 9 | 1055 |
-| `Assets/Scripts/EntitySystem/AI` | 17 | 3248 |
+| `Assets/Scripts/EntitySystem/AI` | 17 | 3257 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3081 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 8 | 833 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
@@ -43,7 +43,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Perception` | 13 | 3190 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 610 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 15 | 2325 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 22 | 4818 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 22 | 4787 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3868 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -119,9 +119,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Hints` | 4 | 641 |
 | `Assets/Scripts/UI/Inventory` | 17 | 2050 |
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
-| `Assets/Scripts/UI/Settings` | 5 | 1066 |
+| `Assets/Scripts/UI/Settings` | 5 | 1102 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 194 | 40661 |
+| `Assets/Tests/EditMode` | 194 | 40674 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -281,7 +281,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | DeleteScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 234 |
 | DensityMaskAuthoring | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 9 |
 | DepositResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 8 |
-| DifficultyLevel | enum | `Assets/Scripts/Core/Settings/WorldSettings/WorldConfiguration.cs` | 106 |
+| DifficultyLevel | enum | `Assets/Scripts/Core/Settings/WorldSettings/WorldConfiguration.cs` | 139 |
 | DigitalLockInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 15 |
 | Direction | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/TileRuleSO.cs` | 6 |
 | DirectionKind | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 17 |

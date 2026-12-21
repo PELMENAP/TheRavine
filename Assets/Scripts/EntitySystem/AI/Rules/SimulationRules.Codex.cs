@@ -140,7 +140,6 @@ public sealed partial class SimulationRules
         foodChunkCapacity = s.foodChunkCapacity;
         eatEnergyFood = s.eatEnergyFood;
         largeFoodEnergy = s.largeFoodEnergy;
-        seasonAmplitude = s.seasonAmplitude;
         seasonPeriod = s.seasonPeriod;
         starvationDamage = s.starvationDamage;
         starvationThreshold = s.starvationThreshold;
