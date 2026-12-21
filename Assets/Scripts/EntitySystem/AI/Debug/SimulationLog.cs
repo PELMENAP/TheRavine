@@ -119,7 +119,7 @@ public sealed class SimulationLog : IDisposable
     private CorrelationAccumulator _worldSkillCorr;
     private static readonly string SensePlaceholder = new string(',', 5);
     private static readonly string VirusPlaceholder = new string(',', 11);
-    private const int CritterColumns = 14;
+    private const int CritterColumns = 18;
     private static readonly string CritterPlaceholder = new string(',', CritterColumns);
     private static readonly string BiospherePlaceholder = new string(',', 8 + ChemistryTable.MaxElements);
     private static readonly string SaturationPlaceholder = new string(',', (int)ColonyArm.Count);
@@ -977,7 +977,7 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",instinct_share_stressed,instinct_share_calm");
         sb.Append(",critters,critter_born,critter_died_hunger,critter_died_age,critter_killed_by_critter,critter_killed_by_creature");
         sb.Append(",critter_mean_energy,critter_diet_plant,critter_diet_cell,critter_diet_meat,critter_species_alive");
-        sb.Append(",critter_died_toxic,critter_infected,critter_viral_transmissions,storage_stolen");
+        sb.Append(",critter_died_toxic,critter_infected,critter_viral_transmissions,critter_attacks,critter_speed_meat,critter_speed_plant,critter_leg_share,storage_stolen");
         if (SimulationRules.Active.BuildingsEnabled) sb.Append(BuildingHeader);
         if (perf)
         {
@@ -1512,7 +1512,7 @@ public sealed class SimulationLog : IDisposable
 
     private CritterSystem _lastCritters;
     private long _prevCritterToxic, _prevCritterViral;
-    private long _prevCritterBorn, _prevCritterHunger, _prevCritterAge, _prevCritterByCritter, _prevCritterByCreature;
+    private long _prevCritterBorn, _prevCritterHunger, _prevCritterAge, _prevCritterByCritter, _prevCritterByCreature, _prevCritterAttacks;
 
     private void WriteCritters(CritterSystem critters)
     {
@@ -1526,7 +1526,7 @@ public sealed class SimulationLog : IDisposable
         if (!ReferenceEquals(_lastCritters, critters))
         {
             _lastCritters = critters;
-            _prevCritterBorn = _prevCritterHunger = _prevCritterAge = _prevCritterByCritter = _prevCritterByCreature = 0;
+            _prevCritterBorn = _prevCritterHunger = _prevCritterAge = _prevCritterByCritter = _prevCritterByCreature = _prevCritterAttacks = 0;
             _prevCritterToxic = _prevCritterViral = 0;
         }
 
@@ -1549,7 +1549,15 @@ public sealed class SimulationLog : IDisposable
         WriteNext((int)(critters.DiedToxic - _prevCritterToxic));
         WriteNext(critters.InfectedCount);
         WriteNext((int)(critters.ViralTransmissions - _prevCritterViral));
+        WriteNext((int)(critters.Attacks - _prevCritterAttacks));
+        WriteComma();
+        if (!float.IsNaN(critters.SpeedMeatMean)) WriteFloat(critters.SpeedMeatMean);
+        WriteComma();
+        if (!float.IsNaN(critters.SpeedPlantMean)) WriteFloat(critters.SpeedPlantMean);
+        WriteComma();
+        if (n > 0) WriteFloat(critters.LegShare);
 
+        _prevCritterAttacks = critters.Attacks;
         _prevCritterToxic = critters.DiedToxic;
         _prevCritterViral = critters.ViralTransmissions;
         _prevCritterBorn = critters.Born;

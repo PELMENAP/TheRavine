@@ -56,6 +56,7 @@ namespace TheRavine.EntitySystem.Critters
         public long DiedAge { get; private set; }
         public long KilledByCritter { get; private set; }
         public long KilledByCreature { get; private set; }
+        public long Attacks { get; private set; }
         public long Seeded { get; private set; }
         public long Despawned { get; private set; }
         public long DiedToxic { get; private set; }
@@ -68,6 +69,9 @@ namespace TheRavine.EntitySystem.Critters
         public float DietPlantMean { get; private set; }
         public float DietFruitMean { get; private set; }
         public float DietMeatMean { get; private set; }
+        public float SpeedMeatMean { get; private set; }
+        public float SpeedPlantMean { get; private set; }
+        public float LegShare { get; private set; }
         public int SpeciesAlive { get; private set; }
         public int[] SpeciesCounts { get; }
         public int TickCount { get; private set; }
@@ -87,7 +91,7 @@ namespace TheRavine.EntitySystem.Critters
             _store = new CritterStore(capacity);
             _world = new CritterWorld();
             _templates = new NativeArray<float>(CritterGenome.MaxSpecies * CritterGenome.Count, Allocator.Persistent, NativeArrayOptions.ClearMemory);
-            for (int s = 0; s < _speciesCount; s++) CritterGenome.WriteTemplate(in species[s], _templates, s * CritterGenome.Count);
+            for (int s = 0; s < _speciesCount; s++) CritterGenome.WriteTemplate(in species[s], _templates, s * CritterGenome.Count, SimulationRules.Active.CritterPredatorTurn);
             _observers = new NativeArray<float2>(math.max(maxObservers, 1), Allocator.Persistent, NativeArrayOptions.ClearMemory);
             _weights = new float[CritterGenome.MaxSpecies];
             SpeciesCounts = new int[CritterGenome.MaxSpecies];
@@ -217,7 +221,7 @@ namespace TheRavine.EntitySystem.Critters
             var act = new CritterActJob
             {
                 Genome = _store.Genome, Sense = _store.Sense, Output = _store.Output, Target = _store.Target,
-                TargetDist = _store.TargetDist, Energy = _store.Energy, Cell = _store.Cell, Ground = _store.Ground, Flee = _store.Flee,
+                Energy = _store.Energy, Cell = _store.Cell, Ground = _store.Ground, Flee = _store.Flee, LegTarget = _store.LegTarget, LegTime = _store.LegTime,
                 Heading = _store.Heading, HeadAcc = _store.HeadAcc, StepAcc = _store.StepAcc, StepTo = _store.StepTo,
                 WantStep = _store.WantStep, Speed = _store.Speed, Intent = _store.Intent, P = p, Dt = dt, Seed = seed,
             }.Schedule(n, 64, decide);
@@ -226,7 +230,7 @@ namespace TheRavine.EntitySystem.Critters
             {
                 World = view, Occupancy = _world.Occupancy, Cell = _store.Cell, Prev = _store.Prev, Pos = _store.Pos,
                 Heading = _store.Heading, StepAcc = _store.StepAcc, Speed = _store.Speed, StepTo = _store.StepTo,
-                WantStep = _store.WantStep, Moved = _store.Moved, Count = n,
+                WantStep = _store.WantStep, Moved = _store.Moved, LegTime = _store.LegTime, LegTarget = _store.LegTarget, Count = n, MaxSteps = p.MaxStepsPerTick,
                 OccupiedCells = _world.SlotCount * CritterWorldView.LandCells, Capacity = p.CellCapacity, Seed = seed ^ 0x9E3779B9u,
             }.Schedule(act);
 
@@ -367,7 +371,9 @@ namespace TheRavine.EntitySystem.Critters
                 if (state[i] != CritterState.Alive || (_store.Intent[i] & CritterIntent.Attack) == 0) continue;
                 int j = _store.Target[i];
                 if ((uint)j >= (uint)n || j == i || state[j] != CritterState.Alive) continue;
+                if (!WithinReach(_store.Cell[i], _store.Cell[j], in p)) continue;
 
+                Attacks++;
                 float cost = math.min(energy[i], p.AttackCost);
                 energy[i] -= cost;
                 flows.CritterDrain += cost;
@@ -383,6 +389,10 @@ namespace TheRavine.EntitySystem.Critters
                 state[j] = CritterState.KilledCritter;
             }
         }
+
+        // The cells at resolve time: the target may have stepped away in the same tick.
+        public static bool WithinReach(int2 hunter, int2 target, in CritterParams p)
+            => CritterHeading.Chebyshev(hunter, target) <= p.ReachCells;
 
         public static float AttackChance(in CritterParams p, float hunterSize, float preySize)
             => math.saturate(p.AttackBase + p.AttackSlope * math.log(math.max(hunterSize, 1e-3f) / math.max(preySize, 1e-3f)));
@@ -656,8 +666,9 @@ namespace TheRavine.EntitySystem.Critters
             Array.Clear(SpeciesCounts, 0, SpeciesCounts.Length);
 
             double energy = 0.0, plant = 0.0, fruit = 0.0, meat = 0.0;
+            double speedMeat = 0.0, speedPlant = 0.0;
             int n = _store.Count;
-            int infected = 0;
+            int infected = 0, legs = 0;
             for (int i = 0; i < n; i++)
             {
                 if (_world.SlotOf(_store.Pos[i], out int slot))
@@ -668,11 +679,14 @@ namespace TheRavine.EntitySystem.Critters
                 SpeciesCounts[_store.Species[i]]++;
                 energy += _store.Energy[i];
                 if (_store.Load[i] > 0f) infected++;
+                if (_store.LegTime[i] > 0f) legs++;
 
                 var genes = new CritterGenes(_store.Genome, CritterStore.GenomeOffset(i));
                 plant += genes.DietPlant;
                 fruit += genes.DietFruit;
                 meat += genes.DietMeat;
+                speedMeat += genes.Speed * genes.DietMeat;
+                speedPlant += genes.Speed * genes.DietPlant;
             }
 
             _energyStock = (float)energy;
@@ -682,6 +696,9 @@ namespace TheRavine.EntitySystem.Critters
             DietPlantMean = (float)plant * inv;
             DietFruitMean = (float)fruit * inv;
             DietMeatMean = (float)meat * inv;
+            SpeedMeatMean = meat > 1e-9 ? (float)(speedMeat / meat) : float.NaN;
+            SpeedPlantMean = plant > 1e-9 ? (float)(speedPlant / plant) : float.NaN;
+            LegShare = (float)legs * inv;
 
             int alive = 0;
             for (int s = 0; s < CritterGenome.MaxSpecies; s++) if (SpeciesCounts[s] > 0) alive++;

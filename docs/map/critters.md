@@ -7,7 +7,8 @@ Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Critters.cs`. Tests
 Behind `SimulationRules.crittersEnabled` (default on). With the flag off no `CritterSystem` exists, nothing is allocated and
 nothing is scheduled; turning it off at runtime disposes the system. A critter has a tiny evolved controller and no learning:
 it adapts only by selection and mutation. Nothing here is saved.
-A critter stands on a terrain cell (`Cell`, `MapGenerator.TerrainScale` units), moves one cell per step along one of 8 headings and the view interpolates `Prev`→`Cell`.
+A critter stands on a terrain cell (`Cell`, `MapGenerator.TerrainScale` units) and moves up to `critterMaxStepsPerTick` cells per tick along one of 8 headings.
+The view interpolates `Prev` (the cell at tick start)→`Cell`.
 
 Each loaded terrain chunk enters the simulation independently of food searches.
 By default, placement tries 12 founders on dry land per chunk. Reseeding accrues 0.2 founders per simulation second per chunk below the population threshold.
@@ -19,7 +20,7 @@ The view uses the local camera pivot, then the main camera or an active game cam
 | Type | File | Role |
 |---|---|---|
 | `CritterSystem` | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | One per world: `Step`, the job chain, the managed resolve pass, `TryFindNearest`, `TryStrike` |
-| `CritterStore` | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | SoA of `NativeArray`s (`Cell`, `Prev`, `Pos`, byte `Heading`, `StepAcc`, `Ground`, gut, energy, genome), swap-back |
+| `CritterStore` | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | SoA of `NativeArray`s (`Cell`, `Prev`, `Pos`, `StepAcc`, `LegTarget`, `LegTime`, gut, energy, genome); swap-back |
 | `CritterGenome` | `Assets/Scripts/EntitySystem/AI/Critters/CritterGenome.cs` | Flat float block per critter: layout (`Count`, `Idx*`), `CritterGenes` view, `Mutate`, `WriteTemplate` |
 | `CritterSense` | `Assets/Scripts/EntitySystem/AI/Critters/CritterSense.cs` | Sensor indices; `CritterOutput` holds the output indices |
 | `CritterController` | `Assets/Scripts/EntitySystem/AI/Critters/CritterController.cs` | One linear layer and tanh from the sense vector to the outputs, weights from the genome |
@@ -30,7 +31,7 @@ The view uses the local camera pivot, then the main camera or an active game cam
 | `CritterReseeder` | `Assets/Scripts/EntitySystem/AI/Critters/CritterReseeder.cs` | Founder budget per land chunk, species weighted down by their count in the chunk, cap per chunk |
 | `CritterParams` | `Assets/Scripts/EntitySystem/AI/Critters/CritterParams.cs` | Blittable scalars of the rules, `RulesFrame.Critters` |
 | `CritterView` | `Assets/Scripts/EntitySystem/AI/Critters/CritterView.cs` | Made by `CritterSystem` while `critterViewEnabled`; `CritterInstances` and `CritterLook` hold matrices and appearance |
-| `CritterRulesMenu` | `Assets/Scripts/Editor/CritterRulesMenu.cs` | `Tools/Ravine/Rules/Create Critter Variants`: rules variants `Critters` (all species) and `CritterGrazers` (one) |
+| `CritterRulesMenu` | `Assets/Scripts/Editor/CritterRulesMenu.cs` | `Create Critter Variants`: `Critters`, `CritterGrazers`, `CritterPursuit` |
 | `LifeRulesMenu` | `Assets/Scripts/Editor/LifeRulesMenu.cs` | `Tools/Ravine/Rules/Create Life Variant`: `SimulationRules.Life`, biosphere and critters on, denser founders, faster reseed |
 | `LifeRulesMenu` (load) | `Assets/Scripts/Editor/LifeRulesMenu.cs` | `Create Life Load Variants`: `LifeLoad50k` … `1M`, `LifeLoad100kSync`; recipe in `docs/simulation_log.md` |
 
@@ -40,8 +41,9 @@ The view uses the local camera pivot, then the main camera or an active game cam
    The food snapshot refreshes in the first critter tick after an ecology tick (`NoteEcologyTick`).
 2. `CritterWorld.Sync`: slots for the chunks of `ChunkFoodIndex.CopyChunkKeys`, land mask once per chunk, plant and fruit blocks.
 3. `CritterReseeder.Reseed`: founders are a `CritterSeed` inflow. Observers (agents and players, one rule) are copied to a native array.
-4. `ScheduleChain`: `CritterGridJob` → `CritterSenseJob` (3×3 blocks) → `CritterDecideJob` → `CritterActJob` (turn, `StepAcc`) → `CritterStepJob` → `CritterMetabolismJob`; the handle is stored.
-   Jobs but `CritterStepJob` write only their own index. `CritterStepJob` resolves steps in index order against land and `critterCellCapacity`; a refused step turns the critter and keeps `StepAcc`.
+4. `ScheduleChain`: `CritterGridJob` → `CritterSenseJob` (3×3 blocks) → `CritterDecideJob` → `CritterActJob` (turn or leg, `StepAcc`) → `CritterStepJob` → `CritterMetabolismJob`; the handle is stored.
+   Jobs but `CritterStepJob` write only their own index. `CritterStepJob` resolves steps in index order against land and `critterCellCapacity`:
+   up to `critterMaxStepsPerTick` steps while `StepAcc ≥ 1`; a refused step ends them, turns the critter, keeps `StepAcc` and ends a leg.
 5. `CompletePending`: one `Complete`, then the managed pass in index order: predation, eating (`TryEat`, carrion `TryEatCarrion`), dung, gut seeds, treading, reproduction, then removal with swap-back.
    The dead become a corpse (`TryAddCorpse`) or soil (`ReturnToSoil`); critters in unloaded chunks are despawned the same way.
    With `lifeJobsDeferred` `Step` returns after scheduling and `EntityManager.TickAgents` closes the tick before the agent batch; without it `Step` closes it at once.
@@ -71,6 +73,16 @@ The view uses the local camera pivot, then the main camera or an active game cam
   A raid books `StorageStolen`, marks `Danger` (`nestRaidDangerMark`) and the food is digested like any plant.
 - Alarm: sensor `CritterSense.Danger` reads a per-chunk snapshot (`CritterWorld.RefreshDanger`, once per tick) of the strongest nest `Danger`. A critter at full speed with a larger body near
   flees (`Flee`); its position is marked once per tick in every covering nest through `MarkFlight` = `ColonyMarks.Flight`, the same rule a panicking agent marks by.
+
+## Pursuit
+
+- Reach: an attack needs the target within `critterReachCells` cells (Chebyshev); `CritterSystem.WithinReach` re-checks it in `Predation` after the steps (`Attacks` counts the passed ones).
+- Speed: gene `Speed` (0.5–2). Top speed = `critterMaxSpeed × Speed × size^−critterSizeSpeedExponent`; move drain grows as `(speed / critterMaxSpeed)^(critterSpeedCostExponent−1)`;
+  basal drain × `1 + critterSpeedUpkeep × max(Speed−1, 0)`. `CritterSpeciesRule.speed` 0 reads as 1; `critterPredatorTurn` gives a meat-eating template a `Turn←SmallerLat` weight when it has none.
+- Bearing: sensors `BiggerFwd` and `SmallerFwd` are the dot of the unit direction to the nearest bigger or smaller critter with the heading (1 ahead, −1 behind).
+- Legs: output `Commit` above 0 with no leg sets `LegTarget` = `Cell` + heading × round(`Commit` × `critterLegMaxCells`).
+  While `LegTime` (`critterLegMaxSeconds`) runs, heading points at the target, `Turn` is ignored; a leg ends on arrival, a refused step, timeout or `Flee`. Seeded templates have weight 0 on `Commit`.
+- Log: `critter_attacks`, `critter_speed_meat`, `critter_speed_plant`, `critter_leg_share`; recipe in `docs/simulation_log.md` revision 28.
 
 ## Flows
 

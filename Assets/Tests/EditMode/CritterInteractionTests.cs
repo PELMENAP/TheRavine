@@ -49,6 +49,84 @@ public class CritterInteractionTests
     private static void Sample(EnergyLedger ledger, CritterTestEnvironment env, CritterSystem system)
         => ledger.Sample(0f, env.RaidStorage, env.Food, env.Corpses, env.Soil, 0f, env.CellStock, system.EnergyStock);
 
+    // A hunter (species 2) that attacks whatever is smaller, and a still smaller critter at the given cell.
+    private static void FightersAt(CritterSystem system, int2 hunterCell, int2 preyCell, out int hunter, out int prey)
+    {
+        hunter = CritterLifecycleTests.AddCritter(system, 2, CritterStore.CenterOf(hunterCell), 50f);
+        prey = CritterLifecycleTests.AddCritter(system, 0, CritterStore.CenterOf(preyCell), 20f);
+        var genome = system.Store.Genome;
+        foreach (int c in new[] { hunter, prey })
+        {
+            int g0 = CritterStore.GenomeOffset(c);
+            for (int k = 0; k < CritterGenome.ControllerCount; k++) genome[g0 + k] = 0f;
+            genome[g0 + CritterGenome.IdxMaxAge] = 1e6f;
+        }
+        genome[CritterStore.GenomeOffset(hunter) + CritterGenome.BiasIndex(CritterOutput.Attack)] = 10f;
+    }
+
+    [Test]
+    public void AHunterAttacksAnOrthogonalAndADiagonalNeighbour()
+    {
+        foreach (int2 prey in new[] { new int2(11, 10), new int2(9, 10), new int2(10, 11), new int2(11, 11), new int2(9, 9) })
+        {
+            var env = new CritterTestEnvironment { Food = 0f };
+            using var system = Make(env, new EnergyLedger());
+            FightersAt(system, new int2(10, 10), prey, out _, out _);
+
+            system.Step(0.25f, in _p);
+
+            Assert.AreEqual(1L, system.Attacks, $"prey at {prey}");
+        }
+    }
+
+    [Test]
+    public void AHunterDoesNotAttackAtTwoCells()
+    {
+        foreach (int2 prey in new[] { new int2(12, 10), new int2(10, 12), new int2(12, 12), new int2(12, 11) })
+        {
+            var env = new CritterTestEnvironment { Food = 0f };
+            using var system = Make(env, new EnergyLedger());
+            FightersAt(system, new int2(10, 10), prey, out _, out _);
+
+            system.Step(0.25f, in _p);
+
+            Assert.AreEqual(0L, system.Attacks, $"prey at {prey}");
+        }
+    }
+
+    [Test]
+    public void TheReachIsARuleInCells()
+    {
+        _p.ReachCells = 2;
+        var env = new CritterTestEnvironment { Food = 0f };
+        using var system = Make(env, new EnergyLedger());
+        FightersAt(system, new int2(10, 10), new int2(12, 11), out _, out _);
+        system.Step(0.25f, in _p);
+        Assert.AreEqual(1L, system.Attacks);
+
+        _p.ReachCells = 0;
+        using var other = Make(new CritterTestEnvironment { Food = 0f }, new EnergyLedger());
+        FightersAt(other, new int2(10, 10), new int2(11, 10), out _, out _);
+        other.Step(0.25f, in _p);
+        Assert.AreEqual(0L, other.Attacks, "a reach of zero cells is the own cell only");
+    }
+
+    [Test]
+    public void ATargetThatSteppedAwayInTheSameTickIsNotStruck()
+    {
+        var env = new CritterTestEnvironment { Food = 0f };
+        using var system = Make(env, new EnergyLedger());
+        FightersAt(system, new int2(10, 10), new int2(11, 10), out _, out int prey);
+        int g0 = CritterStore.GenomeOffset(prey);
+        system.Store.Genome[g0 + CritterGenome.BiasIndex(CritterOutput.Speed)] = 10f;
+        system.Store.StepAcc[prey] = 1f;
+        system.Step(0.25f, in _p);
+
+        Assert.AreEqual(new int2(12, 10), system.Store.Cell[prey], "the prey stepped away");
+        Assert.AreEqual(0L, system.Attacks, "the attack was resolved against the cell it has now");
+        Assert.AreEqual(2, system.Count);
+    }
+
     [Test]
     public void AGrazerPaysTheToxinFormulaAndTheLedgerStaysClosed()
     {

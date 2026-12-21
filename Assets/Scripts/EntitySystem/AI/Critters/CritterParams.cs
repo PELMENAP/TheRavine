@@ -13,9 +13,15 @@ namespace TheRavine.EntitySystem.Critters
         public int   ReseedMaxPerChunk;
         public float FounderNoise;
         public float SenseRadius;
-        public float Reach;
+        public int   ReachCells;
         public float DensityNorm;
         public float MaxSpeed;
+        public float SizeSpeedExponent;
+        public float SpeedCostExponent;
+        public float SpeedUpkeep;
+        public int   MaxStepsPerTick;
+        public int   LegMaxCells;
+        public float LegMaxSeconds;
         public float TurnRate;
         public float Wander;
         public float EnergyPerSize;

@@ -35,6 +35,12 @@ namespace TheRavine.EntitySystem.Critters
             return new int2(dx, dz);
         }
 
+        // The heading whose step points most nearly along the cell offset.
+        public static byte Toward(int2 delta)
+            => (byte)(((int)math.round(math.atan2(delta.y, delta.x) * (4f / math.PI))) & 7);
+
+        public static int Chebyshev(int2 a, int2 b) => math.max(math.abs(a.x - b.x), math.abs(a.y - b.y));
+
         // Unit vector in world axes (x, z).
         public static float2 Forward(byte heading)
         {
@@ -79,6 +85,9 @@ namespace TheRavine.EntitySystem.Critters
         private NativeArray<float>  _load;
         private ViralPayload[]      _strain;
         private NativeArray<byte>   _flee;
+        // A committed movement leg: the target cell and the seconds left; the leg is active while LegTime is above 0.
+        private NativeArray<int2>   _legTarget;
+        private NativeArray<float>  _legTime;
 
         private NativeArray<float> _sense;
         private NativeArray<float> _output;
@@ -118,6 +127,8 @@ namespace TheRavine.EntitySystem.Critters
         public NativeArray<byte>   Grazing => _grazing;
         public NativeArray<float>  Load => _load;
         public NativeArray<byte>   Flee => _flee;
+        public NativeArray<int2>   LegTarget => _legTarget;
+        public NativeArray<float>  LegTime => _legTime;
         public ViralPayload[]      Strain => _strain;
 
         public bool TryFind(long id, out int index)
@@ -207,6 +218,8 @@ namespace TheRavine.EntitySystem.Critters
             _grazing[i]  = 0;
             _load[i]     = 0f;
             _flee[i]     = 0;
+            _legTarget[i] = cell;
+            _legTime[i]  = 0f;
             if (_strain != null) _strain[i] = default;
 
             int slot;
@@ -234,6 +247,8 @@ namespace TheRavine.EntitySystem.Critters
                 _grazing[index] = _grazing[last];
                 _load[index] = _load[last];
                 _flee[index] = _flee[last];
+                _legTarget[index] = _legTarget[last];
+                _legTime[index] = _legTime[last];
                 if (_strain != null)
                 {
                     _strain[index] = _strain[last];
@@ -327,6 +342,8 @@ namespace TheRavine.EntitySystem.Critters
             var grazing = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             var load    = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             var flee    = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var legTarget = new NativeArray<int2>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var legTime = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
 
             int buckets = math.max(MinBuckets, _cellEnd.IsCreated ? _cellEnd.Length - 1 : 0);
             var cellEnd = new NativeArray<int>(buckets + 1, Allocator.Persistent, NativeArrayOptions.ClearMemory);
@@ -362,6 +379,8 @@ namespace TheRavine.EntitySystem.Critters
                 NativeArray<byte>.Copy(_grazing, grazing, keep);
                 NativeArray<float>.Copy(_load, load, keep);
                 NativeArray<byte>.Copy(_flee, flee, keep);
+                NativeArray<int2>.Copy(_legTarget, legTarget, keep);
+                NativeArray<float>.Copy(_legTime, legTime, keep);
             }
             if (_handleDense.IsCreated)
             {
@@ -381,7 +400,7 @@ namespace TheRavine.EntitySystem.Critters
             _species = species; _state = state; _genome = genome;
             _sense = sense; _output = output; _intent = intent; _target = target; _targetDist = targetDist;
             _id = id; _handleDense = handleDense; _handleGen = handleGen; _handleFree = handleFree;
-            _grazing = grazing; _load = load; _flee = flee;
+            _grazing = grazing; _load = load; _flee = flee; _legTarget = legTarget; _legTime = legTime;
             _drain = drain; _bucketOf = bucketOf; _items = items; _cellEnd = cellEnd;
             Capacity = capacity;
         }
@@ -423,6 +442,8 @@ namespace TheRavine.EntitySystem.Critters
             if (_grazing.IsCreated) _grazing.Dispose();
             if (_load.IsCreated) _load.Dispose();
             if (_flee.IsCreated) _flee.Dispose();
+            if (_legTarget.IsCreated) _legTarget.Dispose();
+            if (_legTime.IsCreated) _legTime.Dispose();
         }
 
         public void Dispose()

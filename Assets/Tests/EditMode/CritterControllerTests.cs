@@ -59,7 +59,7 @@ public class CritterControllerTests
     {
         Assert.LessOrEqual(CritterSense.Count, CritterGenome.MaxSense);
         Assert.LessOrEqual(CritterOutput.Count, CritterGenome.MaxOutput);
-        Assert.AreEqual(CritterGenome.Count, CritterGenome.IdxImmune + 1);
+        Assert.AreEqual(CritterGenome.Count, CritterGenome.IdxSpeed + 1);
         Assert.AreEqual(CritterGenome.IdxMutationScale + 1, CritterGenome.IdxDietCarrion, "a new gene is appended, never inserted");
         Assert.AreEqual(CritterGenome.IdxDietCarrion + 1, CritterGenome.IdxDietCell);
         Assert.AreEqual(CritterGenome.IdxDietCell + 1, CritterGenome.IdxImmune);

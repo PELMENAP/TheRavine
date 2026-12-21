@@ -732,3 +732,13 @@ It is the energy a well-fed body paid for healing outside rest: `CreatureCore.St
 It is part of `flow_outflow`, so `ledger_residual` stays balanced. A player body heals the same way but is outside the ledger, so its energy is not in this column.
 Semantic change for historical comparison: since revision 27 `EntityTuning.Express` takes the health and energy budget from `baseMaxHealth` and `baseMaxEnergy` instead of the prefab (`experiment.prefab` had 300 and 300), and a well-fed agent heals while idle; runs from earlier revisions have fewer healed agents and, with `baseMaxHealth` 200, less health.
 Recipe: run `Tools/Ravine/Rules/Create Fed Variant` (writes `SimulationRules.Fed`, `starvationDamage` 3, the rest as the base) and run both assets with `tools/headless_run.sh --rules <asset>`; compare `starvation_death_share`, `hungry_share`, `heal_passive` and the `deaths_*` columns.
+
+## Columns added in revision 28 (critter pursuit)
+
+Four world columns between `critter_viral_transmissions` and `storage_stolen`; every later column moves four places to the right, so read by header name. Colony rows leave them empty.
+`critter_attacks` (window, critter attack intents that passed the reach re-check in `CritterSystem.Predation`, count; agent and player strikes are not counted),
+`critter_speed_meat` and `critter_speed_plant` (snapshot, mean of gene `Speed` over living critters weighted by `DietMeat` and `DietPlant`; empty when no critter has that diet),
+`critter_leg_share` (snapshot, share of living critters with an active movement leg, `LegTime` above 0; empty with no critters).
+Semantic change: an attack reaches the neighbouring cells (`critterReachCells`, Chebyshev) instead of the own cell only, and `critterReach` is gone, so `critter_killed_by_critter` of earlier revisions is lower.
+Recipe: run `Tools/Ravine/Rules/Create Critter Variants` (writes `SimulationRules.CritterPursuit`: all species, `critterLegMaxCells` 8) and run it against `SimulationRules.Critters` with `tools/headless_run.sh --rules <asset>`;
+read `critter_killed_by_critter / critter_attacks`, `critter_speed_meat` against `critter_speed_plant` over time (drift by diet) and `critter_leg_share`.

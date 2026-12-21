@@ -19,6 +19,8 @@ public sealed partial class SimulationRules
         public float  dietCarrion;
         public float  dietCell;
         public float  immune;
+        [Tooltip("Speed gene of the founders; 0 reads as 1 so an asset written before the gene keeps today's speed.")]
+        public float  speed;
         public float  size;
         public float  maxAge;
         public float  litterEnergy;
@@ -37,9 +39,24 @@ public sealed partial class SimulationRules
     [SerializeField] private int   critterReseedMaxPerChunk = 12;
     [SerializeField] private float critterFounderNoise = 0.3f;
     [SerializeField] private float critterSenseRadius = 12f;
-    [SerializeField] private float critterReach = 1.5f;
+    [Tooltip("An attack reaches the hunter's own cell and the cells this many steps around it (Chebyshev distance).")]
+    [SerializeField, Range(0, 4)] private int critterReachCells = 1;
     [SerializeField] private float critterDensityNorm = 4f;
     [SerializeField] private float critterMaxSpeed = 3f;
+    [Tooltip("Top speed is critterMaxSpeed x speed gene x size^-this: a larger body is slower.")]
+    [SerializeField] private float critterSizeSpeedExponent = 0.25f;
+    [Tooltip("Move drain scales with (speed / critterMaxSpeed)^(this - 1) on top of the linear cost: 1 is linear, 2 is quadratic.")]
+    [SerializeField] private float critterSpeedCostExponent = 2f;
+    [Tooltip("Basal drain is multiplied by 1 + this x max(speed gene - 1, 0): a fast body costs energy at rest.")]
+    [SerializeField] private float critterSpeedUpkeep = 0.3f;
+    [Tooltip("Most cells a critter steps in one tick when its step accumulator allows; a refused step ends its steps.")]
+    [SerializeField, Range(1, 8)] private int critterMaxStepsPerTick = 2;
+    [Tooltip("A committed leg is Commit output x this many cells long, along the heading.")]
+    [SerializeField] private int critterLegMaxCells = 8;
+    [Tooltip("A leg that has not arrived after this many simulation seconds ends.")]
+    [SerializeField] private float critterLegMaxSeconds = 6f;
+    [Tooltip("Turn weight on the lateral bearing of the nearest smaller critter that a meat-eating template gets when it has none.")]
+    [SerializeField] private float critterPredatorTurn = 2f;
     [SerializeField] private float critterTurnRate = 3f;
     [SerializeField] private float critterWander = 1f;
     [Tooltip("Most critters one terrain cell holds; a step into a full cell is refused and the critter turns.")]
@@ -91,7 +108,7 @@ public sealed partial class SimulationRules
         {
             name = "Grazer", weight = 1f, founderEnergy = 20f,
             color = new Color(0.85f, 0.8f, 0.45f, 1f), scale = 1f,
-            dietPlant = 1f, dietFruit = 0f, dietMeat = 0f,
+            dietPlant = 1f, dietFruit = 0f, dietMeat = 0f, speed = 1f,
             size = 1f, maxAge = 600f, litterEnergy = 60f, mutationScale = 0.5f,
             controller = DefaultController(0),
         },
@@ -99,7 +116,7 @@ public sealed partial class SimulationRules
         {
             name = "Fruiter", weight = 0.5f, founderEnergy = 20f,
             color = new Color(0.9f, 0.45f, 0.5f, 1f), scale = 0.8f,
-            dietPlant = 0.1f, dietFruit = 1f, dietMeat = 0f,
+            dietPlant = 0.1f, dietFruit = 1f, dietMeat = 0f, speed = 1.1f,
             size = 0.7f, maxAge = 500f, litterEnergy = 40f, mutationScale = 0.5f,
             controller = DefaultController(1),
         },
@@ -107,7 +124,7 @@ public sealed partial class SimulationRules
         {
             name = "Hunter", weight = 0.15f, founderEnergy = 30f,
             color = new Color(0.55f, 0.35f, 0.75f, 1f), scale = 1.3f,
-            dietPlant = 0f, dietFruit = 0f, dietMeat = 1f,
+            dietPlant = 0f, dietFruit = 0f, dietMeat = 1f, speed = 1.3f,
             size = 1.6f, maxAge = 800f, litterEnergy = 90f, mutationScale = 0.5f,
             controller = DefaultController(2),
         },
@@ -147,6 +164,7 @@ public sealed partial class SimulationRules
     public float CritterViewBaseSize => critterViewBaseSize;
     public Material CritterViewMaterial => critterViewMaterial;
     public int   CritterMaxObservers => critterMaxObservers;
+    public float CritterPredatorTurn => critterPredatorTurn;
 
     public CritterParams BuildCritterParams()
     {
@@ -163,9 +181,15 @@ public sealed partial class SimulationRules
             ReseedMaxPerChunk = math.max(critterReseedMaxPerChunk, 0),
             FounderNoise      = math.saturate(critterFounderNoise),
             SenseRadius       = math.max(critterSenseRadius, 1f),
-            Reach             = math.max(critterReach, 0.1f),
+            ReachCells        = math.clamp(critterReachCells, 0, 4),
             DensityNorm       = math.max(critterDensityNorm, 1e-3f),
             MaxSpeed          = math.max(critterMaxSpeed, 0f),
+            SizeSpeedExponent = math.max(critterSizeSpeedExponent, 0f),
+            SpeedCostExponent = math.max(critterSpeedCostExponent, 1f),
+            SpeedUpkeep       = math.max(critterSpeedUpkeep, 0f),
+            MaxStepsPerTick   = math.clamp(critterMaxStepsPerTick, 1, 8),
+            LegMaxCells       = math.max(critterLegMaxCells, 0),
+            LegMaxSeconds     = math.max(critterLegMaxSeconds, 0f),
             TurnRate          = math.max(critterTurnRate, 0f),
             Wander            = math.max(critterWander, 0f),
             EnergyPerSize     = math.max(critterEnergyPerSize, 1e-3f),
@@ -201,6 +225,11 @@ public sealed partial class SimulationRules
         critterMaxPopulation = math.clamp(critterMaxPopulation, 16, 4000000);
         critterTickInterval = math.max(critterTickInterval, 0.02f);
         critterCellCapacity = math.clamp(critterCellCapacity, 1, 8);
+        critterReachCells = math.clamp(critterReachCells, 0, 4);
+        critterMaxStepsPerTick = math.clamp(critterMaxStepsPerTick, 1, 8);
+        critterLegMaxCells = math.max(critterLegMaxCells, 0);
+        critterLegMaxSeconds = math.max(critterLegMaxSeconds, 0f);
+        critterPredatorTurn = math.max(critterPredatorTurn, 0f);
         critterMaxStep = math.max(critterMaxStep, critterTickInterval);
         critterMaxObservers = math.clamp(critterMaxObservers, 0, 65536);
         critterViewRadius = math.max(critterViewRadius, 0f);

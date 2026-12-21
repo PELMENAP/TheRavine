@@ -20,7 +20,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Utilities` | 9 | 852 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 38 | 5838 |
+| `Assets/Scripts/Editor` | 38 | 5843 |
 | `Assets/Scripts/EntitySystem` | 9 | 1055 |
 | `Assets/Scripts/EntitySystem/AI` | 17 | 3264 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3081 |
@@ -28,8 +28,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 15 | 1597 |
-| `Assets/Scripts/EntitySystem/AI/Critters` | 14 | 2626 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6120 |
+| `Assets/Scripts/EntitySystem/AI/Critters` | 14 | 2737 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6128 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 27 | 3985 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1704 |
@@ -43,7 +43,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Perception` | 13 | 3197 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 610 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 15 | 2325 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 22 | 4830 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 22 | 4859 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3868 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -122,7 +122,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1102 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 200 | 41961 |
+| `Assets/Tests/EditMode` | 201 | 42447 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -261,17 +261,17 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CraftStack | struct | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | 4 |
 | CreatureAct | enum | `Assets/Scripts/EntitySystem/Entities/Player/Mind/CreatureDecision.cs` | 5 |
 | CreatureSenses | struct | `Assets/Scripts/EntitySystem/Entities/Player/Mind/CreatureDecision.cs` | 30 |
-| CritterActJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 158 |
-| CritterDecideJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 147 |
+| CritterActJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 161 |
+| CritterDecideJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 150 |
 | CritterGenes | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterGenome.cs` | 6 |
 | CritterGridJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 10 |
 | CritterHeading | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 26 |
 | CritterIntent | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 18 |
-| CritterMetabolismJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 279 |
-| CritterOutput | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterSense.cs` | 24 |
+| CritterMetabolismJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 327 |
+| CritterOutput | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterSense.cs` | 26 |
 | CritterSenseJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 45 |
 | CritterState | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 8 |
-| CritterStepJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 218 |
+| CritterStepJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 257 |
 | CritterWorldView | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterWorld.cs` | 9 |
 | DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 141 |
 | DeathCause | enum | `Assets/Scripts/EntitySystem/AI/Entity/Components/MortalityComponent.cs` | 3 |

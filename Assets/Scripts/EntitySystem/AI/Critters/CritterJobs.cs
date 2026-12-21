@@ -112,9 +112,9 @@ namespace TheRavine.EntitySystem.Critters
             Target[i] = smallerAt;
             TargetDist[i] = smallerAt >= 0 ? math.sqrt(bestSmaller) : 0f;
 
-            Write(s0, CritterSense.BiggerNear, CritterSense.BiggerLat, pos, biggerAt, bestBigger, left, r, true);
-            Write(s0, CritterSense.SmallerNear, CritterSense.SmallerLat, pos, smallerAt, bestSmaller, left, r, true);
-            Write(s0, CritterSense.SameNear, -1, pos, sameAt, bestSame, left, r, false);
+            Write(s0, CritterSense.BiggerNear, CritterSense.BiggerLat, CritterSense.BiggerFwd, pos, biggerAt, bestBigger, left, fwd, r, true);
+            Write(s0, CritterSense.SmallerNear, CritterSense.SmallerLat, CritterSense.SmallerFwd, pos, smallerAt, bestSmaller, left, fwd, r, true);
+            Write(s0, CritterSense.SameNear, -1, -1, pos, sameAt, bestSame, left, fwd, r, false);
 
             float bestObs = r * r;
             int obsAt = -1;
@@ -134,13 +134,16 @@ namespace TheRavine.EntitySystem.Critters
             Sense[s0 + CritterSense.Age] = math.saturate(Age[i] / math.max(Genome[g0 + CritterGenome.IdxMaxAge], 1f));
         }
 
-        private void Write(int s0, int near, int lat, float2 pos, int other, float sq, float2 left, float r, bool side)
+        // lat and fwd: the unit direction to the other critter against the left and the forward axis of the heading.
+        private void Write(int s0, int near, int lat, int ahead, float2 pos, int other, float sq, float2 left, float2 fwd, float r, bool side)
         {
             if (other < 0) return;
             float dist = math.sqrt(sq);
             Sense[s0 + near] = 1f - dist / r;
-            if (side && lat >= 0)
-                Sense[s0 + lat] = dist > 1e-4f ? math.dot((Pos[other] - pos) / dist, left) : 0f;
+            if (!side) return;
+            float2 unit = dist > 1e-4f ? (Pos[other] - pos) / dist : float2.zero;
+            if (lat >= 0) Sense[s0 + lat] = math.dot(unit, left);
+            if (ahead >= 0) Sense[s0 + ahead] = math.dot(unit, fwd);
         }
     }
 
@@ -162,7 +165,6 @@ namespace TheRavine.EntitySystem.Critters
         [ReadOnly] public NativeArray<float>  Sense;
         [ReadOnly] public NativeArray<float>  Output;
         [ReadOnly] public NativeArray<int>    Target;
-        [ReadOnly] public NativeArray<float>  TargetDist;
         [ReadOnly] public NativeArray<float>  Energy;
         [ReadOnly] public NativeArray<int2>   Cell;
         [ReadOnly] public NativeArray<float>  Ground;
@@ -174,6 +176,8 @@ namespace TheRavine.EntitySystem.Critters
         public NativeArray<float>  Speed;
         public NativeArray<byte>   Intent;
         public NativeArray<byte>   Flee;
+        public NativeArray<int2>   LegTarget;
+        public NativeArray<float>  LegTime;
         public CritterParams P;
         public float Dt;
         public uint  Seed;
@@ -183,30 +187,65 @@ namespace TheRavine.EntitySystem.Critters
             var rng = Unity.Mathematics.Random.CreateFromIndex(Seed + (uint)i);
             int o0 = i * CritterOutput.Count;
             int s0 = i * CritterSense.Count;
+            var genes = new CritterGenes(Genome, i * CritterGenome.Count);
+            int2 cell = Cell[i];
 
-            float turn = Output[o0 + CritterOutput.Turn] * P.TurnRate * Dt
-                       + (rng.NextFloat() - 0.5f) * 2f * P.Wander * Dt;
-            float acc = HeadAcc[i] + turn / CritterHeading.Angle;
-            int whole = (int)acc;
-            HeadAcc[i] = acc - whole;
-            byte heading = (byte)((Heading[i] + whole) & 7);
+            bool flee = Output[o0 + CritterOutput.Speed] >= P.FleeSpeed && Sense[s0 + CritterSense.BiggerNear] > 0f;
+            Flee[i] = (byte)(flee ? 1 : 0);
+
+            // A leg ends on arrival, on timeout and when the critter flees; a refused step ends it in CritterStepJob.
+            float legLeft = LegTime[i];
+            bool onLeg = legLeft > 0f;
+            if (onLeg)
+            {
+                legLeft -= Dt;
+                if (flee || legLeft <= 0f || math.all(cell == LegTarget[i]))
+                {
+                    legLeft = 0f;
+                    onLeg = false;
+                }
+                LegTime[i] = legLeft;
+            }
+
+            byte heading = Heading[i];
+            if (onLeg)
+            {
+                heading = CritterHeading.Toward(LegTarget[i] - cell);
+                HeadAcc[i] = 0f;
+            }
+            else
+            {
+                float turn = Output[o0 + CritterOutput.Turn] * P.TurnRate * Dt
+                           + (rng.NextFloat() - 0.5f) * 2f * P.Wander * Dt;
+                float acc = HeadAcc[i] + turn / CritterHeading.Angle;
+                int whole = (int)acc;
+                HeadAcc[i] = acc - whole;
+                heading = (byte)((heading + whole) & 7);
+
+                int length = (int)math.round(math.saturate(Output[o0 + CritterOutput.Commit]) * P.LegMaxCells);
+                if (!flee && length >= 1 && P.LegMaxSeconds > 0f)
+                {
+                    LegTarget[i] = cell + CritterHeading.StepOf(heading) * length;
+                    LegTime[i] = P.LegMaxSeconds;
+                }
+            }
             Heading[i] = heading;
 
-            float speed = P.MaxSpeed * math.saturate(Output[o0 + CritterOutput.Speed]);
-            float steps = math.min(StepAcc[i] + speed * Ground[i] * Dt * CritterWorldView.CellScale, 2f);
+            float top = P.MaxSpeed * genes.Speed * math.pow(genes.Size, -P.SizeSpeedExponent);
+            float speed = top * math.saturate(Output[o0 + CritterOutput.Speed]);
+            float steps = math.min(StepAcc[i] + speed * Ground[i] * Dt * CritterWorldView.CellScale, P.MaxStepsPerTick);
             StepAcc[i] = steps;
             WantStep[i] = (byte)(steps >= 1f ? 1 : 0);
-            StepTo[i] = Cell[i] + CritterHeading.StepOf(heading);
+            StepTo[i] = cell + CritterHeading.StepOf(heading);
             Speed[i] = speed;
-            Flee[i] = (byte)(Output[o0 + CritterOutput.Speed] >= P.FleeSpeed && Sense[s0 + CritterSense.BiggerNear] > 0f ? 1 : 0);
 
-            var genes = new CritterGenes(Genome, i * CritterGenome.Count);
             byte intent = 0;
             if (Output[o0 + CritterOutput.Eat] > 0f
                 && (Sense[s0 + CritterSense.PlantDensity] > 0f || Sense[s0 + CritterSense.FruitDensity] > 0f
                     || genes.DietCarrion > 0f || genes.DietCell > 0f))
                 intent |= CritterIntent.Eat;
-            if (Output[o0 + CritterOutput.Attack] > 0f && Target[i] >= 0 && TargetDist[i] <= P.Reach)
+            int target = Target[i];
+            if (Output[o0 + CritterOutput.Attack] > 0f && target >= 0 && CritterHeading.Chebyshev(cell, Cell[target]) <= P.ReachCells)
                 intent |= CritterIntent.Attack;
             if (Output[o0 + CritterOutput.Reproduce] > 0f && Energy[i] >= genes.LitterEnergy)
                 intent |= CritterIntent.Reproduce;
@@ -229,9 +268,12 @@ namespace TheRavine.EntitySystem.Critters
         [ReadOnly] public NativeArray<int2> StepTo;
         public NativeArray<byte>   WantStep;
         public NativeArray<byte>   Moved;
+        public NativeArray<float>  LegTime;
+        [ReadOnly] public NativeArray<int2> LegTarget;
         public int  Count;
         public int  OccupiedCells;
         public int  Capacity;
+        public int  MaxSteps;
         public uint Seed;
 
         public void Execute()
@@ -254,24 +296,30 @@ namespace TheRavine.EntitySystem.Critters
             {
                 if (WantStep[i] == 0) continue;
 
-                int2 to = StepTo[i];
-                bool ok = World.TryLocateCell(to, out int slot, out int idx, out _);
-                int at = slot * CritterWorldView.LandCells + idx;
-                ok = ok && World.Land[at] != 0 && Occupancy[at] < Capacity;
-                if (!ok)
+                // Steps repeat along the heading while the accumulator holds a whole step; a refused step ends them and a leg with them.
+                for (int taken = 0; taken < MaxSteps && StepAcc[i] >= 1f; taken++)
                 {
-                    Heading[i] = (byte)((Heading[i] + (rng.NextBool() ? 2 : 6)) & 7);
-                    Speed[i] = 0f;
-                    continue;
-                }
+                    if (LegTime[i] > 0f && math.all(Cell[i] == LegTarget[i])) break;
+                    int2 to = taken == 0 ? StepTo[i] : Cell[i] + CritterHeading.StepOf(Heading[i]);
+                    bool ok = World.TryLocateCell(to, out int slot, out int idx, out _);
+                    int at = slot * CritterWorldView.LandCells + idx;
+                    ok = ok && World.Land[at] != 0 && Occupancy[at] < Capacity;
+                    if (!ok)
+                    {
+                        Heading[i] = (byte)((Heading[i] + (rng.NextBool() ? 2 : 6)) & 7);
+                        if (taken == 0) Speed[i] = 0f;
+                        LegTime[i] = 0f;
+                        break;
+                    }
 
-                if (World.TryLocateCell(Cell[i], out int fromSlot, out int fromIdx, out _))
-                    Occupancy[fromSlot * CritterWorldView.LandCells + fromIdx]--;
-                Occupancy[at]++;
-                Cell[i] = to;
-                Pos[i] = CritterStore.CenterOf(to);
-                StepAcc[i] -= 1f;
-                Moved[i] = 1;
+                    if (World.TryLocateCell(Cell[i], out int fromSlot, out int fromIdx, out _))
+                        Occupancy[fromSlot * CritterWorldView.LandCells + fromIdx]--;
+                    Occupancy[at]++;
+                    Cell[i] = to;
+                    Pos[i] = CritterStore.CenterOf(to);
+                    StepAcc[i] -= 1f;
+                    Moved[i] = 1;
+                }
             }
         }
     }
@@ -297,7 +345,10 @@ namespace TheRavine.EntitySystem.Critters
 
             float immune = math.saturate(Genome[g0 + CritterGenome.IdxImmune]);
             float load = Load[i];
-            float drain = (P.BasalDrain * size + P.MoveCost * size * Speed[i]) * Dt
+            float speed = Speed[i];
+            float basal = P.BasalDrain * size * (1f + P.SpeedUpkeep * math.max(CritterGenome.SpeedOf(Genome, g0) - 1f, 0f));
+            float move = P.MoveCost * size * speed * math.pow(speed / math.max(P.MaxSpeed, 1e-3f), P.SpeedCostExponent - 1f);
+            float drain = (basal + move) * Dt
                         * (1f + immune * P.ImmuneUpkeep) * (1f + P.ViralDrainMul * load);
             if (load > 0f)
                 Load[i] = math.clamp(load + (P.ViralGrowth - P.ViralClearance - immune * P.ImmuneClearance) * Dt, 0f, 1f);

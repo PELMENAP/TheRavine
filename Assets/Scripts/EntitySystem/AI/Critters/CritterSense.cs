@@ -16,7 +16,9 @@ namespace TheRavine.EntitySystem.Critters
         public const int Energy       = 11;
         public const int Age          = 12;
         public const int Danger       = 13;
-        public const int Count        = 14;
+        public const int BiggerFwd    = 14;
+        public const int SmallerFwd   = 15;
+        public const int Count        = 16;
 
         private const int LayoutCheck = 1 / (Count <= CritterGenome.MaxSense ? 1 : 0);
     }
@@ -28,7 +30,8 @@ namespace TheRavine.EntitySystem.Critters
         public const int Eat       = 2;
         public const int Attack    = 3;
         public const int Reproduce = 4;
-        public const int Count     = 5;
+        public const int Commit    = 5;
+        public const int Count     = 6;
 
         private const int LayoutCheck = 1 / (Count <= CritterGenome.MaxOutput ? 1 : 0);
     }

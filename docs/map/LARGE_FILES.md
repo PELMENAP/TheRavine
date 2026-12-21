@@ -6,14 +6,14 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1822 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1830 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1610 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1567 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 931 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 841 |
-| `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 812 |
+| `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 829 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 787 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 776 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
@@ -49,7 +49,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 12–1822 class SimulationLog
+- 12–1830 class SimulationLog
   - 236 SimulationLog
   - 249 SimulationLog
   - 282 NoteTick
@@ -93,23 +93,23 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1460 WriteLineage
   - 1482 WriteBiosphere
   - 1517 WriteCritters
-  - 1567 NoteBuilding
-  - 1585 WriteBuilding
-  - 1627 WriteStolen
-  - 1633 WriteRecovery
-  - 1646 NotePlanSeconds
-  - 1654 WritePlanTermination
-  - 1669 WriteSense
-  - 1683 WriteReproduction
-  - 1688 WriteStressShare
-  - 1695 WriteShare
-  - 1701 WriteExploration
-  - 1721 WritePlasticity
-  - 1748 WritePerf
-  - 1769 WriteConflictWorld
-  - 1788 AddConflict
-  - 1795 SnakeCase
-  - 1807 Dispose
+  - 1575 NoteBuilding
+  - 1593 WriteBuilding
+  - 1635 WriteStolen
+  - 1641 WriteRecovery
+  - 1654 NotePlanSeconds
+  - 1662 WritePlanTermination
+  - 1677 WriteSense
+  - 1691 WriteReproduction
+  - 1696 WriteStressShare
+  - 1703 WriteShare
+  - 1709 WriteExploration
+  - 1729 WritePlasticity
+  - 1756 WritePerf
+  - 1777 WriteConflictWorld
+  - 1796 AddConflict
+  - 1803 SnakeCase
+  - 1815 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -517,43 +517,44 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs`
 
-- 12–811 class CritterSystem
-  - 80 CritterSystem
-  - 104 NoteEcologyTick
-  - 106 TickDue
-  - 108 Tick
-  - 127 Step
-  - 176 CompletePending
-  - 178 CloseTick
-  - 193 ScheduleChain
-  - 240 Resolve
-  - 258 ApplyGrazes
-  - 305 PayToxin
-  - 319 EnsureBatch
-  - 332 DisposeBatch
-  - 341 Tread
-  - 361 Predation
-  - 387 AttackChance
-  - 390 StrikeChance
-  - 393 Feeding
-  - 466 Infect
-  - 480 Virology
-  - 516 Alarm
-  - 532 StepGuts
-  - 549 ReleaseGut
-  - 558 Reproduction
-  - 596 Finish
-  - 615 Tally
-  - 627 Bury
-  - 653 Recount
-  - 691 UpdateView
-  - 699 DestroyView
-  - 705 EnsureGrid
-  - 717 TryFindNearest
-  - 726 FindNearest
-  - 767 TryStrike
-  - 773 TryStrike
-  - 798 Dispose
+- 12–828 class CritterSystem
+  - 84 CritterSystem
+  - 108 NoteEcologyTick
+  - 110 TickDue
+  - 112 Tick
+  - 131 Step
+  - 180 CompletePending
+  - 182 CloseTick
+  - 197 ScheduleChain
+  - 244 Resolve
+  - 262 ApplyGrazes
+  - 309 PayToxin
+  - 323 EnsureBatch
+  - 336 DisposeBatch
+  - 345 Tread
+  - 365 Predation
+  - 394 WithinReach
+  - 397 AttackChance
+  - 400 StrikeChance
+  - 403 Feeding
+  - 476 Infect
+  - 490 Virology
+  - 526 Alarm
+  - 542 StepGuts
+  - 559 ReleaseGut
+  - 568 Reproduction
+  - 606 Finish
+  - 625 Tally
+  - 637 Bury
+  - 663 Recount
+  - 708 UpdateView
+  - 716 DestroyView
+  - 722 EnsureGrid
+  - 734 TryFindNearest
+  - 743 FindNearest
+  - 784 TryStrike
+  - 790 TryStrike
+  - 815 Dispose
 
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
