@@ -23,6 +23,8 @@ namespace TheRavine.EntitySystem.Biosphere
         [NativeDisableUnsafePtrRestriction] public FruitRequest* Fruit;
         [NativeDisableUnsafePtrRestriction] public CellGene* SeedGenes;
         [NativeDisableUnsafePtrRestriction] public CellGene* FruitGenes;
+        [NativeDisableUnsafePtrRestriction] public EmigrantRequest* Emigrants;
+        [NativeDisableUnsafePtrRestriction] public CellGene* EmigrantGenes;
         [NativeDisableUnsafePtrRestriction] public GrazeRequest* Grazes;
         [NativeDisableUnsafePtrRestriction] public GrazeResult*  GrazeResults;
         [NativeDisableUnsafePtrRestriction] public float* DeathSoil;
@@ -34,6 +36,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public long Key;
         public int  Capacity;
         public int  FruitCapacity;
+        public int  EmigrantCapacity;
         public int  FieldSide;
         public int  FieldShift;
 

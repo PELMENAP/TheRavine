@@ -8,6 +8,20 @@ namespace TheRavine.EntitySystem.Biosphere
         public int   Species;
         public float Energy;
         public int   Custom;
+        // 1: a cell that crossed a chunk border or a spore; a refusal is booked as an emigrant return.
+        public int   Emigrant;
+    }
+
+    // A child that leaves the chunk: Pos is the parent's cell, Dx and Dz the offset in cells. Dist above 0 marks a spore,
+    // whose direction BiosphereSystem draws when it hands the child on.
+    public struct EmigrantRequest
+    {
+        public int   Pos;
+        public int   Dx;
+        public int   Dz;
+        public int   Species;
+        public float Energy;
+        public float Dist;
     }
 
     public struct FruitRequest
@@ -25,6 +39,9 @@ namespace TheRavine.EntitySystem.Biosphere
         public const int Deaths = 2;
         public const int Fruits = 3;
         public const int Seeded = 4;
+        public const int Emigrants = 5;
+        public const int Spores = 6;
+        public const int EmigrantRefused = 7;
         public const int SpeciesBase = 8;
         public const int CounterLength = SpeciesBase + CellProgram.MaxSpecies;
 
@@ -39,7 +56,9 @@ namespace TheRavine.EntitySystem.Biosphere
         public const int Mass = 8;
         public const int Rejected = 12;
         public const int Grazed = 13;
-        public const int SumLength = 14;
+        public const int Emigrated = 14;
+        public const int EmigrantReturn = 15;
+        public const int SumLength = 16;
     }
 
     public unsafe struct CellTickJob
@@ -62,6 +81,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public uint  KillMask;
         public int   Capacity;
         public int   FruitCapacity;
+        public int   EmigrantCapacity;
         public bool  ComputeMass;
         public bool  Uniform;
 
@@ -84,6 +104,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public CellGene* SeedGenes;
         public CellGene* FruitGenes;
         public FruitRequest* Fruit;
+        public EmigrantRequest* Emigrants;
+        public CellGene* EmigrantGenes;
         public GrazeRequest* Grazes;
         public GrazeResult*  GrazeResults;
         public float* DeathSoil;
@@ -101,6 +123,8 @@ namespace TheRavine.EntitySystem.Biosphere
                 FieldSide = slot.FieldSide, FieldShift = slot.FieldShift,
                 SeedCount = slot.SeedCount, GrazeCount = slot.GrazeCount, SpeciesCount = speciesCount, KillMask = slot.KillMask,
                 Capacity = slot.Capacity, FruitCapacity = slot.FruitCapacity,
+                // The outbox is bounded by the rule and by the array made at chunk creation.
+                EmigrantCapacity = math.min(p.EmigrantsPerChunkTick, slot.EmigrantCapacity),
                 ComputeMass = slot.ComputeMass != 0, Uniform = slot.Uniform != 0,
                 Field = flip ? slot.FieldB : slot.FieldA,
                 Pos = slot.Pos, Energy = slot.Energy, Timer = slot.Timer, FruitTimer = slot.FruitTimer,
@@ -108,7 +132,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 ProgramOffsets = slot.ProgramOffsets, Parameters = slot.Parameters, Programs = programs, FounderPrograms = founderPrograms,
                 Occupancy = slot.Occupancy, Land = slot.Land, Seeds = slot.Seeds, Founder = founder,
                 SeedGenes = slot.SeedGenes, FruitGenes = slot.FruitGenes,
-                Fruit = slot.Fruit, Grazes = slot.Grazes, GrazeResults = slot.GrazeResults, DeathSoil = slot.DeathSoil, Counters = slot.Counters, Sums = slot.Sums
+                Fruit = slot.Fruit, Emigrants = slot.Emigrants, EmigrantGenes = slot.EmigrantGenes, Grazes = slot.Grazes, GrazeResults = slot.GrazeResults, DeathSoil = slot.DeathSoil, Counters = slot.Counters, Sums = slot.Sums
             };
         }
 
@@ -121,9 +145,14 @@ namespace TheRavine.EntitySystem.Biosphere
             Counters[CellTally.Deaths] = 0;
             Counters[CellTally.Fruits] = 0;
             Counters[CellTally.Seeded] = 0;
+            Counters[CellTally.Emigrants] = 0;
+            Counters[CellTally.Spores] = 0;
+            Counters[CellTally.EmigrantRefused] = 0;
             for (int i = 0; i < CellTally.Energy; i++) Sums[i] = 0f;
             Sums[CellTally.Rejected] = 0f;
             Sums[CellTally.Grazed] = 0f;
+            Sums[CellTally.Emigrated] = 0f;
+            Sums[CellTally.EmigrantReturn] = 0f;
         }
 
         public void Execute()
@@ -173,7 +202,12 @@ namespace TheRavine.EntitySystem.Biosphere
                 SeedRequest req = Seeds[k];
                 if (c >= capacity || (uint)req.Pos >= (uint)ChunkCells || Land[req.Pos] == 0 || Occupancy[req.Pos] != 0)
                 {
-                    if (req.Custom != 0) Sums[CellTally.Rejected] += req.Energy;
+                    if (req.Emigrant != 0)
+                    {
+                        Sums[CellTally.EmigrantReturn] += req.Energy;
+                        Counters[CellTally.EmigrantRefused]++;
+                    }
+                    else if (req.Custom != 0) Sums[CellTally.Rejected] += req.Energy;
                     continue;
                 }
 
@@ -321,8 +355,18 @@ namespace TheRavine.EntitySystem.Biosphere
                 return false;
             }
 
-            if (d.Divide && Energy[i] >= P.DivideEnergy && Counters[CellTally.Count] < Capacity && TryFindFree(p, ref rng, out int free))
-                Divide(i, free, ref rng);
+            if (d.Spore > 0f && Energy[i] >= P.SporeEnergy && Counters[CellTally.Emigrants] < EmigrantCapacity)
+                Emigrate(i, fo, p, 0, 0, math.max(d.Spore * P.SporeMaxCells, 1f), ref rng);
+
+            if (d.Divide && Energy[i] >= P.DivideEnergy && TryFindFree(p, ref rng, out int free, out int dx, out int dz))
+            {
+                if (free >= 0)
+                {
+                    if (Counters[CellTally.Count] < Capacity) Divide(i, free, ref rng);
+                }
+                else if (Counters[CellTally.Emigrants] < EmigrantCapacity)
+                    Emigrate(i, fo, p, dx, dz, 0f, ref rng);
+            }
 
             return true;
         }
@@ -342,7 +386,9 @@ namespace TheRavine.EntitySystem.Biosphere
             return applied;
         }
 
-        private bool TryFindFree(int p, ref Random rng, out int free)
+        // A free land cell of the chunk: free >= 0. A neighbour across the border returns free = -1 and its offset: the land
+        // and the occupancy there belong to another chunk, so the child leaves through the outbox and the target decides.
+        private bool TryFindFree(int p, ref Random rng, out int free, out int dx, out int dz)
         {
             int lz = p >> ChunkShift;
             int lx = p & (ChunkSide - 1);
@@ -351,17 +397,70 @@ namespace TheRavine.EntitySystem.Biosphere
             {
                 int dir = (start + k) & 7;
                 int idx = dir < 4 ? dir : dir + 1;
-                int x = lx + idx % 3 - 1;
-                int z = lz + idx / 3 - 1;
-                if ((uint)x >= (uint)ChunkSide || (uint)z >= (uint)ChunkSide) continue;
+                int ox = idx % 3 - 1;
+                int oz = idx / 3 - 1;
+                int x = lx + ox;
+                int z = lz + oz;
+                if ((uint)x >= (uint)ChunkSide || (uint)z >= (uint)ChunkSide)
+                {
+                    if (EmigrantCapacity <= 0) continue;
+                    free = -1;
+                    dx = ox;
+                    dz = oz;
+                    return true;
+                }
 
                 int cell = z * ChunkSide + x;
                 if (Land[cell] == 0 || Occupancy[cell] != 0) continue;
                 free = cell;
+                dx = dz = 0;
                 return true;
             }
             free = 0;
+            dx = dz = 0;
             return false;
+        }
+
+        private GeneParameters Mutate(GeneParameters gene, ref Random rng)
+        {
+            if (rng.NextFloat() < P.MutationChance)
+            {
+                gene.threshold += (math.abs(gene.threshold) + P.MutationSigma) * rng.NextFloat(-1f, 1f) * P.MutationSigma;
+                gene.rate = math.max(0f, gene.rate * (1f + rng.NextFloat(-1f, 1f) * P.MutationSigma));
+            }
+            return gene;
+        }
+
+        // The parent pays what a local division costs and the child share at once; the child leaves with a mutated copy of the genome.
+        // Its content share goes back to the field where the parent stands, as a dead cell's content does.
+        private void Emigrate(int i, int fo, int p, int dx, int dz, float dist, ref Random rng)
+        {
+            int S = Chem.Substances;
+            int genome = CellProgram.GenomeSize;
+            int n = Counters[CellTally.Emigrants];
+
+            float cost = math.min(dist > 0f ? P.SporeCost : P.DivideCost, Energy[i]);
+            Energy[i] -= cost;
+            Sums[CellTally.Division] += cost;
+            float share = Energy[i] * P.DivideChildShare;
+            Energy[i] -= share;
+            Sums[CellTally.Emigrated] += share;
+            Timer[i] = 0f;
+
+            for (int s = 0; s < S; s++)
+            {
+                float h = Content[i * S + s] * P.DivideChildShare;
+                Content[i * S + s] -= h;
+                Field[fo + s] += h;
+            }
+
+            GeneInstruction* program = Programs + ProgramOffsets[i];
+            for (int g = 0; g < genome; g++)
+                EmigrantGenes[n * genome + g] = program[g].With(Mutate(Parameters[i * genome + g], ref rng));
+
+            Emigrants[n] = new EmigrantRequest { Pos = p, Dx = dx, Dz = dz, Species = Species[i], Energy = share, Dist = dist };
+            Counters[CellTally.Emigrants] = n + 1;
+            if (dist > 0f) Counters[CellTally.Spores]++;
         }
 
         private void Divide(int i, int free, ref Random rng)
@@ -393,15 +492,7 @@ namespace TheRavine.EntitySystem.Biosphere
             }
 
             for (int g = 0; g < genome; g++)
-            {
-                GeneParameters gene = Parameters[i * genome + g];
-                if (rng.NextFloat() < P.MutationChance)
-                {
-                    gene.threshold += (math.abs(gene.threshold) + P.MutationSigma) * rng.NextFloat(-1f, 1f) * P.MutationSigma;
-                    gene.rate = math.max(0f, gene.rate * (1f + rng.NextFloat(-1f, 1f) * P.MutationSigma));
-                }
-                Parameters[c * genome + g] = gene;
-            }
+                Parameters[c * genome + g] = Mutate(Parameters[i * genome + g], ref rng);
 
             Counters[CellTally.Count] = c + 1;
             Counters[CellTally.Births]++;

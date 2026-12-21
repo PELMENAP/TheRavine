@@ -8,7 +8,7 @@ namespace TheRavine.EntitySystem.Biosphere
 {
     public sealed class ChunkBiosphere : IDisposable
     {
-        public const int SeedCapacity = 64;
+        public const int SeedCapacity = 128;
         public const int GrazeCapacity = 128;
 
         public readonly long Key;
@@ -37,6 +37,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public NativeArray<FruitRequest> Fruit;
         public NativeArray<CellGene> SeedGenes;
         public NativeArray<CellGene> FruitGenes;
+        public NativeArray<EmigrantRequest> Emigrants;
+        public NativeArray<CellGene> EmigrantGenes;
         public NativeArray<GrazeRequest> Grazes;
         public NativeArray<GrazeResult> GrazeResults;
         public NativeArray<float> DeathSoil;
@@ -53,6 +55,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public int Births      => Counters[CellTally.Births];
         public int Deaths      => Counters[CellTally.Deaths];
         public int FruitCount  => Counters[CellTally.Fruits];
+        public int EmigrantCount => Counters[CellTally.Emigrants];
         public float EnergyStock => Sums[CellTally.Energy];
 
         public int SpeciesCells(int species) => Counters[CellTally.SpeciesBase + species];
@@ -87,6 +90,8 @@ namespace TheRavine.EntitySystem.Biosphere
             Fruit      = new NativeArray<FruitRequest>(math.max(p.FruitPerChunkTick, 1), Allocator.Persistent);
             SeedGenes  = new NativeArray<CellGene>(Seeds.Length * CellProgram.GenomeSize, Allocator.Persistent);
             FruitGenes = new NativeArray<CellGene>(Fruit.Length * CellProgram.GenomeSize, Allocator.Persistent);
+            Emigrants  = new NativeArray<EmigrantRequest>(math.max(p.EmigrantsPerChunkTick, 1), Allocator.Persistent);
+            EmigrantGenes = new NativeArray<CellGene>(Emigrants.Length * CellProgram.GenomeSize, Allocator.Persistent);
             Grazes     = new NativeArray<GrazeRequest>(GrazeCapacity, Allocator.Persistent);
             GrazeResults = new NativeArray<GrazeResult>(GrazeCapacity, Allocator.Persistent);
             DeathSoil  = new NativeArray<float>(TheRavine.Generator.SoilGrid.Cells, Allocator.Persistent);
@@ -107,7 +112,7 @@ namespace TheRavine.EntitySystem.Biosphere
             return true;
         }
 
-        public bool QueueCarriedSeed(int pos, float energy, int species, CellGene[] genes, int offset)
+        public bool QueueCarriedSeed(int pos, float energy, int species, CellGene[] genes, int offset, bool emigrant = false)
         {
             if (SeedCount >= Seeds.Length) return false;
             CompletePending();
@@ -115,7 +120,7 @@ namespace TheRavine.EntitySystem.Biosphere
             int start = k * CellProgram.GenomeSize;
             for (int g = 0; g < CellProgram.GenomeSize; g++) SeedGenes[start + g] = genes[offset + g];
             int program = _programs.Intern(SeedGenes, start);
-            Seeds[k] = new SeedRequest { Pos = pos, Species = species, Energy = energy, Custom = program + 1 };
+            Seeds[k] = new SeedRequest { Pos = pos, Species = species, Energy = energy, Custom = program + 1, Emigrant = emigrant ? 1 : 0 };
             return true;
         }
 
@@ -159,6 +164,8 @@ namespace TheRavine.EntitySystem.Biosphere
             slot.Fruit      = (FruitRequest*)Fruit.GetUnsafePtr();
             slot.SeedGenes  = (CellGene*)SeedGenes.GetUnsafePtr();
             slot.FruitGenes = (CellGene*)FruitGenes.GetUnsafePtr();
+            slot.Emigrants  = (EmigrantRequest*)Emigrants.GetUnsafePtr();
+            slot.EmigrantGenes = (CellGene*)EmigrantGenes.GetUnsafePtr();
             slot.Grazes     = (GrazeRequest*)Grazes.GetUnsafePtr();
             slot.GrazeResults = (GrazeResult*)GrazeResults.GetUnsafePtr();
             slot.DeathSoil  = (float*)DeathSoil.GetUnsafePtr();
@@ -169,6 +176,7 @@ namespace TheRavine.EntitySystem.Biosphere
             slot.Key           = Key;
             slot.Capacity      = Capacity;
             slot.FruitCapacity = Fruit.Length;
+            slot.EmigrantCapacity = Emigrants.Length;
             slot.FieldSide     = Field.Side;
             slot.FieldShift    = FieldShift;
         }
@@ -240,6 +248,8 @@ namespace TheRavine.EntitySystem.Biosphere
             if (Fruit.IsCreated)      Fruit.Dispose();
             if (SeedGenes.IsCreated)  SeedGenes.Dispose();
             if (FruitGenes.IsCreated) FruitGenes.Dispose();
+            if (Emigrants.IsCreated)  Emigrants.Dispose();
+            if (EmigrantGenes.IsCreated) EmigrantGenes.Dispose();
             if (Grazes.IsCreated)     Grazes.Dispose();
             if (GrazeResults.IsCreated) GrazeResults.Dispose();
             if (DeathSoil.IsCreated)  DeathSoil.Dispose();

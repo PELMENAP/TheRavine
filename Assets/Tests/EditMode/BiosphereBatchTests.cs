@@ -197,7 +197,7 @@ public class BiosphereBatchTests
 
             ref var f = ref ledger.Flows;
             float expected = before + f.CellSeed + f.CellSoilIntake + f.CellYield
-                           - f.CellBasal - f.CellDivision - f.CellFruitCost - (f.SoilReturn + f.CellDeath);
+                           - f.CellBasal - f.CellDivision - f.CellFruitCost - (f.SoilReturn - f.CellEmigrantReturn + f.CellDeath) - f.CellEmigrate;
             Assert.AreEqual(expected, system.EnergyStock, 1e-3f * math.max(1f, expected) + 0.05f, $"energy at tick {tick}");
 
             float4 mass = system.ElementMass;
@@ -476,5 +476,235 @@ public class BiosphereBatchTests
             _loaded.TryRemove(addedKey, out _);
             extra.Dispose();
         }
+    }
+
+    private static ChunkBiosphere ChunkAt(BiosphereSystem system, int x, int z)
+    {
+        long key = Position2Int.Pack(x, z);
+        for (int i = 0; i < system.ChunkCount; i++) if (system.Chunks[i].Key == key) return system.Chunks[i];
+        return null;
+    }
+
+    private static CellGene Gene(GeneSensor sensor, GeneAction action, float threshold, float rate = 0f)
+        => new CellGene { sensor = sensor, compare = GeneCompare.Above, action = action, threshold = threshold, rate = rate };
+
+    // One species with the given genome, no founders and no reseeding: the test places every cell.
+    private void Quiet(params CellGene[] genome)
+    {
+        SetField(_rules, "biosphereFoundersPerChunk", 0);
+        SetField(_rules, "biosphereReseedRate", 0f);
+        var species = _rules.BiosphereSpecies;
+        species[0].genome = genome;
+        SetField(_rules, "cellSpecies", species);
+        SimulationRules.Bind(_rules);
+    }
+
+    private static float ExpectedStock(float before, in EnergyFlows f)
+        => before + f.CellSeed + f.CellSoilIntake + f.CellYield
+         - f.CellBasal - f.CellDivision - f.CellFruitCost - (f.SoilReturn - f.CellEmigrantReturn + f.CellDeath) - f.CellEmigrate;
+
+    private static int WorldX(ChunkBiosphere chunk, int cell) => (Position2Int.GetX(chunk.Key) << 6) + (chunk.Pos[cell] & 63);
+    private static int WorldZ(ChunkBiosphere chunk, int cell) => (Position2Int.GetY(chunk.Key) << 6) + (chunk.Pos[cell] >> 6);
+
+    [Test]
+    public void ACellAtAChunkEdgeFoundsAMutatedCellInTheEmptyNeighbourChunkAfterTwoTicks()
+    {
+        SetField(_rules, "cellMutationChance", 1f);
+        SetField(_rules, "cellMutationSigma", 0.2f);
+        Quiet(Gene(GeneSensor.Timer, GeneAction.Divide, 0.3f));
+        var ledger = new EnergyLedger();
+        using var system = new BiosphereSystem(_rules);
+        system.Tick(0.5f, _index, ledger, 16);
+        var west = ChunkAt(system, 3, 3);
+        var east = ChunkAt(system, 4, 3);
+        west.FillLand(0);
+        east.FillLand(1);
+        int edge = 10 * 64 + 63;
+        west.Land[edge] = 1;
+        west.QueueSeed(edge, 8f);
+        float before = system.EnergyStock;
+        ledger.Flows = default;
+
+        system.Tick(0.5f, _index, ledger, 16);
+        Assert.AreEqual(1, west.CellCount, "the child left the chunk");
+        Assert.AreEqual(0, east.CellCount, "and lands on the next tick");
+        Assert.AreEqual(1, system.Emigrated);
+        system.Tick(0.5f, _index, ledger, 16);
+
+        Assert.AreEqual(1, east.CellCount);
+        Assert.AreEqual(2, system.CellCount);
+        Assert.AreEqual(0, east.Pos[0] & 63, "the first column of the east chunk");
+        Assert.That(east.Pos[0] >> 6, Is.InRange(9, 11));
+        Assert.AreEqual(0, system.EmigrantRefused);
+        Assert.AreEqual(GeneAction.Divide, east.GeneAt(0, 0).action);
+        Assert.AreNotEqual(west.GeneAt(0, 0).threshold, east.GeneAt(0, 0).threshold, "the child carries a mutated copy");
+        Assert.AreEqual(ExpectedStock(before, in ledger.Flows), system.EnergyStock, 1e-3f * math.max(1f, system.EnergyStock));
+    }
+
+    [Test]
+    public void AnEmigrantThatTheTargetRefusesReturnsItsEnergyToTheSoilAndTheLedgerBalances()
+    {
+        Quiet(Gene(GeneSensor.Timer, GeneAction.Divide, 0.3f));
+        var ledger = new EnergyLedger();
+        using var system = new BiosphereSystem(_rules);
+        system.Tick(0.5f, _index, ledger, 16);
+        var west = ChunkAt(system, 3, 3);
+        var east = ChunkAt(system, 4, 3);
+        west.FillLand(0);
+        east.FillLand(0);
+        int edge = 10 * 64 + 63;
+        west.Land[edge] = 1;
+        west.QueueSeed(edge, 8f);
+        float before = system.EnergyStock;
+        ledger.Flows = default;
+
+        system.Tick(0.5f, _index, ledger, 16);
+        system.Tick(0.5f, _index, ledger, 16);
+
+        ref var f = ref ledger.Flows;
+        Assert.AreEqual(0, east.CellCount);
+        Assert.AreEqual(1, system.CellCount);
+        Assert.AreEqual(1, system.EmigrantRefused);
+        Assert.Greater(f.CellEmigrate, 0f);
+        Assert.AreEqual(f.CellEmigrate * SimulationRules.Frame.SoilReturnFraction, f.CellEmigrantReturn, 1e-4f);
+        Assert.AreEqual(ExpectedStock(before, in f), system.EnergyStock, 1e-3f * math.max(1f, system.EnergyStock));
+    }
+
+    [Test]
+    public void ASporeLandsAtTheRuleDistanceAndPaysItsCost()
+    {
+        SetField(_rules, "biosphereSporeMaxCells", 100f);
+        Quiet(Gene(GeneSensor.Timer, GeneAction.Spore, 0.3f, 1f));
+        var ledger = new EnergyLedger();
+        using var system = new BiosphereSystem(_rules);
+        system.Tick(0.5f, _index, ledger, 16);
+        for (int i = 0; i < system.ChunkCount; i++) system.Chunks[i].FillLand(1);
+        var home = ChunkAt(system, 3, 3);
+        home.QueueSeed(32 * 64 + 32, 5f);
+        float before = system.EnergyStock;
+        ledger.Flows = default;
+
+        system.Tick(0.5f, _index, ledger, 16);
+        Assert.AreEqual(1, system.Spores);
+        Assert.AreEqual(0, system.Emigrated, "a spore is not a border crossing");
+        Assert.AreEqual(SimulationRules.Frame.Biosphere.SporeCost, ledger.Flows.CellDivision, 1e-5f);
+        system.Tick(0.5f, _index, ledger, 16);
+
+        Assert.AreEqual(2, system.CellCount);
+        int homeX = 3 * 64 + 32, homeZ = 3 * 64 + 32;
+        float found = -1f;
+        for (int i = 0; i < system.ChunkCount; i++)
+        {
+            var chunk = system.Chunks[i];
+            for (int c = 0; c < chunk.CellCount; c++)
+            {
+                int x = WorldX(chunk, c), z = WorldZ(chunk, c);
+                if (x == homeX && z == homeZ) continue;
+                found = math.sqrt((x - homeX) * (x - homeX) + (z - homeZ) * (z - homeZ));
+            }
+        }
+        Assert.That(found, Is.InRange(99f, 101f), "rate × biosphereSporeMaxCells, up to the rounding to a cell");
+        Assert.AreEqual(ExpectedStock(before, in ledger.Flows), system.EnergyStock, 1e-3f * math.max(1f, system.EnergyStock));
+    }
+
+    [Test]
+    public void ASporeToAnUnloadedChunkReturnsItsEnergyToTheSoil()
+    {
+        SetField(_rules, "biosphereSporeMaxCells", 4000f);
+        Quiet(Gene(GeneSensor.Timer, GeneAction.Spore, 0.3f, 1f));
+        var ledger = new EnergyLedger();
+        using var system = new BiosphereSystem(_rules);
+        system.Tick(0.5f, _index, ledger, 16);
+        var home = ChunkAt(system, 3, 3);
+        home.FillLand(1);
+        home.QueueSeed(32 * 64 + 32, 5f);
+        float before = system.EnergyStock;
+        ledger.Flows = default;
+
+        system.Tick(0.5f, _index, ledger, 16);
+        system.Tick(0.5f, _index, ledger, 16);
+
+        ref var f = ref ledger.Flows;
+        Assert.AreEqual(1, system.CellCount, "no chunk 4000 cells away is loaded");
+        Assert.AreEqual(1, system.Spores);
+        Assert.AreEqual(1, system.EmigrantRefused);
+        Assert.Greater(f.CellEmigrate, 0f);
+        Assert.AreEqual(f.CellEmigrate * SimulationRules.Frame.SoilReturnFraction, f.CellEmigrantReturn, 1e-4f);
+        Assert.AreEqual(ExpectedStock(before, in f), system.EnergyStock, 1e-3f * math.max(1f, system.EnergyStock));
+    }
+
+    private (int cells, int divisions, float stock) RunScaled(float scale, int ticks)
+    {
+        SetField(_rules, "biosphereTimeScale", scale);
+        Quiet(Gene(GeneSensor.Timer, GeneAction.Divide, 0.9f));
+        var ledger = new EnergyLedger();
+        using var system = new BiosphereSystem(_rules);
+        system.Tick(0.5f, _index, ledger, 16);
+        ChunkAt(system, 3, 3).FillLand(1);
+        ChunkAt(system, 3, 3).QueueSeed(32 * 64 + 32, 8f);
+        for (int t = 0; t < ticks; t++) system.Tick(0.5f, _index, ledger, 16);
+        return (system.CellCount, system.Divisions, system.EnergyStock);
+    }
+
+    [Test]
+    public void OneTickAtTimeScaleTwoEqualsTwoTicksAtTimeScaleOne()
+    {
+        var slow = RunScaled(1f, 2);
+        var fast = RunScaled(2f, 1);
+
+        Assert.AreEqual(2, slow.cells);
+        Assert.AreEqual(slow.cells, fast.cells);
+        Assert.AreEqual(1, slow.divisions);
+        Assert.AreEqual(slow.divisions, fast.divisions);
+        Assert.AreEqual(slow.stock, fast.stock, 1e-3f * slow.stock);
+    }
+
+    [Test]
+    public void TheTimeScaleIsARuleBetweenTheBounds()
+    {
+        SetField(_rules, "biosphereTimeScale", 100f);
+        Assert.AreEqual(8f, _rules.BuildBiosphereParams().TimeScale);
+        SetField(_rules, "biosphereTimeScale", 0f);
+        Assert.AreEqual(0.1f, _rules.BuildBiosphereParams().TimeScale);
+    }
+
+    [Test]
+    public void ContestedChunksAreCountedInTheLogColumns()
+    {
+        SetField(_rules, "simulationLogEnabled", true);
+        var species = _rules.BiosphereSpecies;
+        species[0].genome = new CellGene[0];
+        species[1].genome = new CellGene[0];
+        SetField(_rules, "cellSpecies", species);
+        SetField(_rules, "biosphereFoundersPerChunk", 0);
+        SetField(_rules, "biosphereReseedRate", 0f);
+        SimulationRules.Bind(_rules);
+        var ledger = new EnergyLedger();
+        using var system = new BiosphereSystem(_rules);
+        system.Tick(0.5f, _index, ledger, 16);
+        ChunkAt(system, 1, 1).FillLand(1);
+        ChunkAt(system, 2, 2).FillLand(1);
+        ChunkAt(system, 1, 1).QueueSeed(100, 3f, 0);
+        ChunkAt(system, 1, 1).QueueSeed(200, 3f, 1);
+        ChunkAt(system, 2, 2).QueueSeed(100, 3f, 0);
+        ChunkAt(system, 2, 2).QueueSeed(200, 3f, 0);
+        system.Tick(0.5f, _index, ledger, 16);
+
+        Assert.AreEqual(1, system.ChunksContested);
+
+        using var registry = new ColonyRegistry();
+        registry.Add(float2.zero, null, 8);
+        using var writer = new StringWriter();
+        using var log = new SimulationLog(writer);
+        log.Sample(10.0, registry, 0, ledger, null, null, biosphere: system, foodIndex: _index);
+        string[] lines = writer.ToString().Split('\n');
+        string[] header = lines[0].TrimEnd('\r').Split(',');
+        string[] world = lines[1].TrimEnd('\r').Split(',');
+        Assert.AreEqual(header.Length, world.Length);
+        string Value(string name) => world[Array.IndexOf(header, name)];
+        Assert.AreEqual("1", Value("cell_chunks_contested"));
+        Assert.AreEqual("0", Value("cell_emigrated"));
+        Assert.AreEqual("0", Value("cell_emigrant_refused"));
+        Assert.AreEqual("0", Value("cell_spores"));
     }
 }

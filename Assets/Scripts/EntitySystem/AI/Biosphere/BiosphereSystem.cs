@@ -44,7 +44,7 @@ namespace TheRavine.EntitySystem.Biosphere
 
         // Seeds dropped since the last tick join the chunk queues before the next schedule, never while jobs run.
         private const int MaxDrops = 4096;
-        private struct Drop { public long Key; public int Pos; public int Species; public float Energy; }
+        private struct Drop { public long Key; public int Pos; public int Species; public float Energy; public bool Emigrant; public long Home; }
         private Drop[] _drops = new Drop[64];
         private CellGene[] _dropGenes = new CellGene[64 * CellProgram.GenomeSize];
         private int _dropCount;
@@ -70,6 +70,12 @@ namespace TheRavine.EntitySystem.Biosphere
         public float4 ElementMass { get; private set; }
         public int Divisions { get; private set; }
         public int Deaths { get; private set; }
+        // Window counters, cleared by ResetCounters: children that left a chunk by division, spores, and those either refused.
+        public int Emigrated { get; private set; }
+        public int Spores { get; private set; }
+        public int EmigrantRefused { get; private set; }
+        // Snapshot: loaded chunks that hold two or more living species.
+        public int ChunksContested { get; private set; }
         public int SpeciesAlive { get; private set; }
         public float DominantShare { get; private set; }
         public int SpeciesDefined => _speciesCount;
@@ -108,6 +114,9 @@ namespace TheRavine.EntitySystem.Biosphere
         {
             Divisions = 0;
             Deaths = 0;
+            Emigrated = 0;
+            Spores = 0;
+            EmigrantRefused = 0;
         }
 
         public unsafe void Tick(float dt, ChunkFoodIndex index, EnergyLedger ledger, int maxFood)
@@ -121,6 +130,7 @@ namespace TheRavine.EntitySystem.Biosphere
             index.Grazing = this;
             ref readonly var p = ref SimulationRules.Frame.Biosphere;
             ChemistryView view = _table.View;
+            dt *= p.TimeScale;
 
             SyncChunks(index, in p, in view);
             UpdateView();
@@ -247,6 +257,17 @@ namespace TheRavine.EntitySystem.Biosphere
                     flows.GutRelease += stored;
                 }
 
+                float returned = sums[CellTally.EmigrantReturn];
+                if (returned > 0f)
+                {
+                    float2 at = ChunkFoodIndex.ChunkCenter(chunk.Key);
+                    float stored = index.ReturnToSoil(at.x, at.y, returned);
+                    flows.SoilReturn += stored;
+                    flows.CellEmigrantReturn += stored;
+                }
+                EmigrantRefused += chunk.Counters[CellTally.EmigrantRefused];
+                CollectEmigrants(chunk, index, ref flows);
+
                 CollectGrazes(chunk);
 
                 var fruit = chunk.Fruit;
@@ -272,6 +293,15 @@ namespace TheRavine.EntitySystem.Biosphere
                 if (_speciesTotals[k] > 0) alive++;
                 dominant = math.max(dominant, _speciesTotals[k]);
             }
+
+            int contested = 0;
+            for (int i = 0; i < _count; i++)
+            {
+                int present = 0;
+                for (int k = 0; k < _speciesCount; k++) if (_active[i].SpeciesCells(k) > 0) present++;
+                if (present >= 2) contested++;
+            }
+            ChunksContested = contested;
 
             SpeciesAlive  = alive;
             DominantShare = cells > 0 ? (float)dominant / cells : 0f;
@@ -430,6 +460,14 @@ namespace TheRavine.EntitySystem.Biosphere
 
             int cellX = (int)math.floor(position.x / TheRavine.Generator.MapGenerator.TerrainScale);
             int cellZ = (int)math.floor(position.y / TheRavine.Generator.MapGenerator.TerrainScale);
+            return TryQueueDrop(cellX, cellZ, genes, offset, species, energy, false, 0L);
+        }
+
+        // The drop queue is flushed into the chunk seed queues before the next schedule, never while jobs run.
+        private bool TryQueueDrop(int cellX, int cellZ, CellGene[] genes, int offset, int species, float energy, bool emigrant, long home)
+        {
+            if (_dropCount >= MaxDrops) return false;
+
             long key = TheRavine.Extensions.Position2Int.Pack(cellX >> 6, cellZ >> 6);
             if (!_byKey.TryGetValue(key, out ChunkBiosphere chunk)) return false;
 
@@ -441,10 +479,62 @@ namespace TheRavine.EntitySystem.Biosphere
                 Array.Resize(ref _drops, _dropCount * 2);
                 Array.Resize(ref _dropGenes, _dropCount * 2 * CellProgram.GenomeSize);
             }
-            _drops[_dropCount] = new Drop { Key = key, Pos = pos, Species = species, Energy = energy };
+            _drops[_dropCount] = new Drop { Key = key, Pos = pos, Species = species, Energy = energy, Emigrant = emigrant, Home = home };
             Array.Copy(genes, offset, _dropGenes, _dropCount * CellProgram.GenomeSize, CellProgram.GenomeSize);
             _dropCount++;
             return true;
+        }
+
+        // Children that left a chunk go to the drop queue of the chunk they land in; one that cannot return its energy to the soil at home.
+        private const int SporeAttempts = 4;
+        private CellGene[] _emigrantGenes = new CellGene[CellProgram.GenomeSize];
+
+        private void CollectEmigrants(ChunkBiosphere chunk, ChunkFoodIndex index, ref EnergyFlows flows)
+        {
+            int n = chunk.EmigrantCount;
+            if (n == 0) return;
+
+            int spores = chunk.Counters[CellTally.Spores];
+            flows.CellEmigrate += chunk.Sums[CellTally.Emigrated];
+            Spores += spores;
+            Emigrated += n - spores;
+
+            int genome = CellProgram.GenomeSize;
+            int homeX = TheRavine.Extensions.Position2Int.GetX(chunk.Key) << 6;
+            int homeZ = TheRavine.Extensions.Position2Int.GetY(chunk.Key) << 6;
+            for (int k = 0; k < n; k++)
+            {
+                EmigrantRequest e = chunk.Emigrants[k];
+                for (int g = 0; g < genome; g++) _emigrantGenes[g] = chunk.EmigrantGenes[k * genome + g];
+
+                int fromX = homeX + (e.Pos & 63);
+                int fromZ = homeZ + (e.Pos >> 6);
+                bool queued = false;
+                if (e.Dist > 0f)
+                {
+                    // A spore tries a few directions at its distance and takes the first loaded land cell.
+                    for (int attempt = 0; attempt < SporeAttempts && !queued; attempt++)
+                    {
+                        float angle = RavineRandom.RangeFloat(0f, math.PI * 2f);
+                        queued = TryQueueEmigrant(fromX + (int)math.round(math.cos(angle) * e.Dist), fromZ + (int)math.round(math.sin(angle) * e.Dist),
+                            e, chunk.Key);
+                    }
+                }
+                else queued = TryQueueEmigrant(fromX + e.Dx, fromZ + e.Dz, e, chunk.Key);
+
+                if (queued) continue;
+                EmigrantRefused++;
+                float2 at = ChunkFoodIndex.ChunkCenter(chunk.Key);
+                float stored = index.ReturnToSoil(at.x, at.y, e.Energy);
+                flows.SoilReturn += stored;
+                flows.CellEmigrantReturn += stored;
+            }
+        }
+
+        private bool TryQueueEmigrant(int cellX, int cellZ, in EmigrantRequest e, long home)
+        {
+            if (!(e.Energy > 0f)) return false;
+            return TryQueueDrop(cellX, cellZ, _emigrantGenes, 0, e.Species, e.Energy, true, home);
         }
 
         private void FlushDrops(ChunkFoodIndex index, EnergyLedger ledger)
@@ -454,13 +544,18 @@ namespace TheRavine.EntitySystem.Biosphere
             for (int k = 0; k < _dropCount; k++)
             {
                 Drop d = _drops[k];
-                if (_byKey.TryGetValue(d.Key, out ChunkBiosphere chunk)
-                    && chunk.QueueCarriedSeed(d.Pos, d.Energy, d.Species, _dropGenes, k * CellProgram.GenomeSize)) continue;
+                bool loaded = _byKey.TryGetValue(d.Key, out ChunkBiosphere chunk);
+                if (loaded && chunk.QueueCarriedSeed(d.Pos, d.Energy, d.Species, _dropGenes, k * CellProgram.GenomeSize, d.Emigrant)) continue;
 
-                float2 at = ChunkFoodIndex.ChunkCenter(d.Key);
+                float2 at = ChunkFoodIndex.ChunkCenter(d.Emigrant && !loaded ? d.Home : d.Key);
                 float stored = index.ReturnToSoil(at.x, at.y, d.Energy);
                 flows.SoilReturn += stored;
-                flows.GutRelease += stored;
+                if (d.Emigrant)
+                {
+                    flows.CellEmigrantReturn += stored;
+                    EmigrantRefused++;
+                }
+                else flows.GutRelease += stored;
             }
             _dropCount = 0;
         }

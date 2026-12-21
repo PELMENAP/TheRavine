@@ -26,5 +26,11 @@ namespace TheRavine.EntitySystem.Biosphere
         public float MutationSigma;
         public float MorphogenCost;
         public float GrazeFraction;
+        public int   EmigrantsPerChunkTick;
+        public float SporeEnergy;
+        public float SporeCost;
+        public float SporeMaxCells;
+        public float TimeScale;
+        public bool  ReseedEmptyOnly;
     }
 }

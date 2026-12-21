@@ -96,7 +96,7 @@ public class CellTests
     {
         var s = _chunk.Sums;
         float expected = before + s[CellTally.Seed] + s[CellTally.Soil] + s[CellTally.Yield]
-                       - s[CellTally.Basal] - s[CellTally.Division] - s[CellTally.FruitCost] - s[CellTally.Death];
+                       - s[CellTally.Basal] - s[CellTally.Division] - s[CellTally.FruitCost] - s[CellTally.Death] - s[CellTally.Emigrated];
         Assert.AreEqual(expected, EnergyTotal(), 1e-3f * math.max(1f, expected));
     }
 
@@ -484,5 +484,246 @@ public class CellTests
         float4 reported = new float4(_chunk.Sums[CellTally.Mass], _chunk.Sums[CellTally.Mass + 1], _chunk.Sums[CellTally.Mass + 2], _chunk.Sums[CellTally.Mass + 3]);
         float4 actual = MassTotal();
         for (int e = 0; e < 4; e++) Assert.AreEqual(actual[e], reported[e], 1e-3f * math.max(1f, actual[e]), $"element {e}");
+    }
+
+    // A cell on the east edge whose inside neighbours are not land: every free neighbour lies across the border.
+    private int EdgeCell(int row, params int[] extraLand)
+    {
+        _chunk.FillLand(0);
+        int pos = row * CellTickJob.ChunkSide + CellTickJob.ChunkSide - 1;
+        _chunk.Land[pos] = 1;
+        foreach (int e in extraLand) _chunk.Land[e] = 1;
+        return pos;
+    }
+
+    private void UseEmigrants(int perTick, float mutation = 0f)
+    {
+        SetField(_rules, "biosphereEmigrantsPerChunkTick", perTick);
+        SetField(_rules, "cellMutationChance", mutation);
+    }
+
+    // The timer keeps the first short run quiet: the cell acts in the run that follows it.
+    private static CellGene Divider => Gene(GeneSensor.Timer, GeneCompare.Above, 0.3f, GeneAction.Divide);
+    private static CellGene Sporer(float rate) => Gene(GeneSensor.Timer, GeneCompare.Above, 0.3f, GeneAction.Spore, 0, rate);
+
+    [Test]
+    public void ADivisionIntoANeighbourChunkLeavesThroughTheOutbox()
+    {
+        UseEmigrants(8, 1f);
+        SetField(_rules, "cellMutationSigma", 0.2f);
+        Build(Divider);
+        int pos = EdgeCell(10);
+        _chunk.QueueSeed(pos, 8f);
+        Run(0.01f);
+        Assert.AreEqual(1, _chunk.CellCount);
+        var content = _chunk.Content;
+        content[0] = 1f;
+        float4 massBefore = MassTotal();
+        float energyBefore = EnergyTotal();
+
+        Run(0.5f);
+
+        Assert.AreEqual(1, _chunk.CellCount, "no local cell is made");
+        Assert.AreEqual(0, _chunk.Births);
+        Assert.AreEqual(1, _chunk.EmigrantCount);
+        EmigrantRequest e = _chunk.Emigrants[0];
+        Assert.AreEqual(pos, e.Pos);
+        Assert.AreEqual(1, e.Dx, "the child goes east");
+        Assert.That(e.Dz, Is.InRange(-1, 1));
+        Assert.AreEqual(0f, e.Dist, "a border crossing is not a spore");
+        Assert.AreEqual(_chunk.Sums[CellTally.Emigrated], e.Energy, 1e-5f);
+        Assert.AreEqual(_p.DivideCost, _chunk.Sums[CellTally.Division], 1e-5f, "the parent pays what a local division costs");
+        Assert.AreEqual(_chunk.Energy[0], e.Energy, 1e-3f, "parent and child split the energy by the child share");
+        AssertEnergyBalanced(energyBefore);
+        AssertMassConserved(massBefore);
+        AssertOccupancyConsistent();
+
+        var child = _chunk.EmigrantGenes[0];
+        Assert.AreEqual(GeneAction.Divide, child.action);
+        Assert.AreNotEqual(_chunk.GeneAt(0, 0).threshold, child.threshold, "the child genome is a mutated copy");
+    }
+
+    [Test]
+    public void AFullOutboxMeansNoDivisionThatTick()
+    {
+        UseEmigrants(1);
+        Build(Divider);
+        int a = EdgeCell(10);
+        int b = 30 * CellTickJob.ChunkSide + CellTickJob.ChunkSide - 1;
+        _chunk.Land[b] = 1;
+        _chunk.QueueSeed(a, 8f);
+        _chunk.QueueSeed(b, 8f);
+        Run(0.01f);
+        Assert.AreEqual(2, _chunk.CellCount);
+
+        Run(0.5f);
+
+        Assert.AreEqual(1, _chunk.EmigrantCount);
+        Assert.AreEqual(_p.DivideCost, _chunk.Sums[CellTally.Division], 1e-5f, "only the cell that got a place paid");
+    }
+
+    [Test]
+    public void WithoutAnOutboxNoNeighbourAcrossTheBorderIsConsidered()
+    {
+        UseEmigrants(0);
+        Build(Divider);
+        _chunk.QueueSeed(EdgeCell(10), 8f);
+        Run(0.01f);
+
+        Run(0.5f);
+
+        Assert.AreEqual(0, _chunk.EmigrantCount);
+        Assert.AreEqual(0f, _chunk.Sums[CellTally.Division]);
+    }
+
+    [Test]
+    public void ARefusedEmigrantBooksItsEnergyForTheSoilAndNotAsARejectedSeed()
+    {
+        Build(Gene(GeneSensor.Always, GeneCompare.Below, 0f, GeneAction.None));
+        _chunk.QueueSeed(100, 5f);
+        Run(0.01f);
+        var genes = new CellGene[CellProgram.GenomeSize];
+
+        Assert.IsTrue(_chunk.QueueCarriedSeed(100, 2f, 0, genes, 0, true));
+        Run(0.01f);
+
+        Assert.AreEqual(1, _chunk.CellCount);
+        Assert.AreEqual(2f, _chunk.Sums[CellTally.EmigrantReturn], 1e-6f);
+        Assert.AreEqual(1, _chunk.Counters[CellTally.EmigrantRefused]);
+        Assert.AreEqual(0f, _chunk.Sums[CellTally.Rejected]);
+        Assert.AreEqual(0f, _chunk.Sums[CellTally.Seed]);
+    }
+
+    [Test]
+    public void AnAcceptedEmigrantEntersAsACarriedSeedWithItsGenome()
+    {
+        Build(Gene(GeneSensor.Always, GeneCompare.Below, 0f, GeneAction.None));
+        var genes = new CellGene[CellProgram.GenomeSize];
+        genes[0] = Gene(GeneSensor.Timer, GeneCompare.Above, 0.75f, GeneAction.Divide);
+        Assert.IsTrue(_chunk.QueueCarriedSeed(300, 3f, 0, genes, 0, true));
+
+        Run(0.01f);
+
+        Assert.AreEqual(1, _chunk.CellCount);
+        Assert.AreEqual(3f, _chunk.Sums[CellTally.Seed], 1e-6f);
+        Assert.AreEqual(0, _chunk.Counters[CellTally.EmigrantRefused]);
+        Assert.AreEqual(0.75f, _chunk.GeneAt(0, 0).threshold, 1e-6f);
+        Assert.AreEqual(GeneAction.Divide, _chunk.GeneAt(0, 0).action);
+    }
+
+    [Test]
+    public void ASporeGeneDecidesByTheLargestFiringRateAndNeedsItsThreshold()
+    {
+        var genes = Genes(
+            Gene(GeneSensor.Always, GeneCompare.Above, 0f, GeneAction.Spore, 0, 0.25f),
+            Gene(GeneSensor.Always, GeneCompare.Above, 0f, GeneAction.Spore, 0, 0.5f),
+            Gene(GeneSensor.Energy, GeneCompare.Above, 5f, GeneAction.Spore, 0, 1f));
+        var sense = new CellSense { Energy = 0.5f };
+
+        Assert.AreEqual(0.5f, CellProgram.Step(genes, 0, in sense, 2, 3).Spore, 1e-6f);
+        Assert.AreEqual(0f, CellProgram.Step(Genes(Gene(GeneSensor.Energy, GeneCompare.Above, 5f, GeneAction.Spore, 0, 1f)), 0, in sense, 2, 3).Spore);
+        genes.Dispose();
+    }
+
+    [Test]
+    public void AFiringSporePaysItsCostAndTheChildShareAndLeavesAtTheRuleDistance()
+    {
+        UseEmigrants(8);
+        SetField(_rules, "biosphereSporeMaxCells", 100f);
+        Build(Sporer(0.5f));
+        _chunk.QueueSeed(500, 6f);
+        Run(0.01f);
+        float energyBefore = EnergyTotal();
+
+        Run(0.5f);
+
+        Assert.AreEqual(1, _chunk.EmigrantCount);
+        EmigrantRequest e = _chunk.Emigrants[0];
+        Assert.AreEqual(500, e.Pos);
+        Assert.AreEqual(50f, e.Dist, 1e-4f, "rate × biosphereSporeMaxCells");
+        Assert.AreEqual(1, _chunk.Counters[CellTally.Spores]);
+        Assert.AreEqual(_p.SporeCost, _chunk.Sums[CellTally.Division], 1e-5f);
+        Assert.AreEqual(_chunk.Energy[0], e.Energy, 1e-3f);
+        AssertEnergyBalanced(energyBefore);
+    }
+
+    [Test]
+    public void ASporeNeedsItsEnergyThreshold()
+    {
+        UseEmigrants(8);
+        Build(Sporer(1f));
+        _chunk.QueueSeed(500, _p.SporeEnergy - 0.5f);
+        Run(0.01f);
+
+        Run(0.5f);
+
+        Assert.AreEqual(0, _chunk.EmigrantCount);
+    }
+
+    private void UseReseed(bool emptyOnly)
+    {
+        _p.ReseedEmptyOnly = emptyOnly;
+        _p.ReseedRate = 10f;
+        _p.ReseedMaxCells = 64;
+    }
+
+    [Test]
+    public void ReseedingWithTheFlagOnLeavesAChunkThatHasACellAlone()
+    {
+        Build(Gene(GeneSensor.Always, GeneCompare.Below, 0f, GeneAction.None));
+        _chunk.QueueSeed(100, 5f);
+        Run(0.01f);
+        UseReseed(true);
+
+        int queued = CellReseeder.Reseed(_chunk, in _p, 1f, false, new[] { 1f }, new[] { 5f }, 1);
+
+        Assert.AreEqual(0, queued);
+        Assert.AreEqual(0, _chunk.SeedCount);
+    }
+
+    [Test]
+    public void ReseedingWithTheFlagOnFoundsAnEmptyChunkButNotOneWithAnIncomingSeed()
+    {
+        Build(Gene(GeneSensor.Always, GeneCompare.Below, 0f, GeneAction.None));
+        UseReseed(true);
+        _chunk.QueueSeed(100, 5f);
+        Assert.AreEqual(0, CellReseeder.Reseed(_chunk, in _p, 1f, false, new[] { 1f }, new[] { 5f }, 1), "a seed is already queued");
+        Run(0.01f);
+        Run(0.01f);
+        _chunk.Energy[0] = 0f;
+        Run(0.01f);
+        Assert.AreEqual(0, _chunk.CellCount);
+
+        Assert.AreEqual(1, CellReseeder.Reseed(_chunk, in _p, 1f, false, new[] { 1f }, new[] { 5f }, 1));
+    }
+
+    [Test]
+    public void ReseedingWithTheFlagOffKeepsTheCapRule()
+    {
+        Build(Gene(GeneSensor.Always, GeneCompare.Below, 0f, GeneAction.None));
+        _chunk.QueueSeed(100, 5f);
+        Run(0.01f);
+        UseReseed(false);
+
+        Assert.AreEqual(1, CellReseeder.Reseed(_chunk, in _p, 1f, false, new[] { 1f }, new[] { 5f }, 1));
+
+        _chunk.ReseedBudget = 0f;
+        _p.ReseedMaxCells = 1;
+        Assert.AreEqual(0, CellReseeder.Reseed(_chunk, in _p, 1f, false, new[] { 1f }, new[] { 5f }, 1), "at the cap nothing is founded");
+    }
+
+    [Test]
+    public void TheBiosphereDefaultsAreDenserAndLeaveSelectionAlone()
+    {
+        var p = _rules.BuildBiosphereParams();
+        Assert.AreEqual(1024, p.MaxCellsPerChunk);
+        Assert.AreEqual(60000, _rules.BiosphereViewMaxInstances);
+        Assert.IsTrue(p.ReseedEmptyOnly);
+        Assert.AreEqual(0f, p.ReseedRareBias);
+        Assert.AreEqual(1f, p.TimeScale);
+        Assert.AreEqual(8, p.EmigrantsPerChunkTick);
+        Assert.AreEqual(3f, p.SporeEnergy);
+        Assert.AreEqual(1f, p.SporeCost);
+        Assert.AreEqual(192f, p.SporeMaxCells);
     }
 }

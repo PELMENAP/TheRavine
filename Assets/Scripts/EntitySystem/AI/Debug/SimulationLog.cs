@@ -121,7 +121,7 @@ public sealed class SimulationLog : IDisposable
     private static readonly string VirusPlaceholder = new string(',', 11);
     private const int CritterColumns = 18;
     private static readonly string CritterPlaceholder = new string(',', CritterColumns);
-    private static readonly string BiospherePlaceholder = new string(',', 8 + ChemistryTable.MaxElements);
+    private static readonly string BiospherePlaceholder = new string(',', 12 + ChemistryTable.MaxElements);
     private static readonly string SaturationPlaceholder = new string(',', (int)ColonyArm.Count);
     private static readonly string ConflictPlaceholder = new string(',', GradientConflict.Pairs + GradientConflict.Groups);
 
@@ -961,7 +961,7 @@ public sealed class SimulationLog : IDisposable
         var elements = SimulationRules.Active.BiosphereElements;
         for (int e = 0; e < ChemistryTable.MaxElements; e++)
             sb.Append(",chem_mass_").Append(e < elements.Length && !string.IsNullOrEmpty(elements[e]) ? elements[e].ToLowerInvariant() : "e" + e);
-        sb.Append(",cell_species_alive,cell_species_dominant_share,scenario_site_visitors");
+        sb.Append(",cell_species_alive,cell_species_dominant_share,cell_emigrated,cell_emigrant_refused,cell_spores,cell_chunks_contested,scenario_site_visitors");
         sb.Append(",coverage,reseeds,food_eaten_energy");
         sb.Append(",sense_food_calls,sense_grid_calls,sense_terrain_calls,sense_object_calls,sense_vectorize_calls");
         for (int p = 0; p < PlanCatalog.Count; p++)
@@ -1505,6 +1505,10 @@ public sealed class SimulationLog : IDisposable
         WriteNext(biosphere.SpeciesAlive);
         WriteComma();
         if (cells > 0) WriteFloat(biosphere.DominantShare);
+        WriteNext(biosphere.Emigrated);
+        WriteNext(biosphere.EmigrantRefused);
+        WriteNext(biosphere.Spores);
+        WriteNext(biosphere.ChunksContested);
 
         _prevFruitEaten = fruitEaten;
         biosphere.ResetCounters();

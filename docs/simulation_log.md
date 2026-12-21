@@ -397,6 +397,10 @@ The eleven columns are the last ones of every row, after `guest_interactions_fai
 | `chem_mass_<element>` (four columns) | world | atoms | snapshot | Σ over substances of `count of the element in the substance × amount`, over every field cell of every simulated chunk plus the content of every cell, as measured at the end of the cell job of the last tick. The field exchanges substances with its reference concentrations (`SubstanceRule.exchange`) and chunks enter and leave with the simulated square, so the value is not constant; it is constant inside a chunk with `exchange` 0 |
 | `cell_species_alive` | world | species | snapshot | Number of `SimulationRules.cellSpecies` entries with at least one live cell. A species is the founder genome tag a cell inherits by division; it never changes behaviour |
 | `cell_species_dominant_share` | world | 0…1 | snapshot | Cells of the most numerous species / `cell_count`; empty with no cell. 1 means one species holds the world |
+| `cell_emigrated` | world | cells | window | Children that left their chunk by division across a border since the previous sample (`BiosphereSystem.Emigrated`); spores are not counted here |
+| `cell_emigrant_refused` | world | cells | window | Emigrants and spores that found no place (water, unloaded, occupied or full target): their energy returned to the soil of the source chunk |
+| `cell_spores` | world | cells | window | Spores emitted by a firing `Spore` gene since the previous sample |
+| `cell_chunks_contested` | world | chunks | snapshot | Loaded chunks with two or more living species (`BiosphereSystem.ChunksContested`) |
 
 The ledger gains seven flows that are not written as columns: inflow `CellSoilIntake`, `CellYield` (signed net energy of the reactions run inside cells), `CellSeed`; outflow `CellBasal` (maintenance and morphogen production), `CellDivision`, `CellFruitCost`, `CellDeath` (energy of dying cells that does not go to the soil). Their sum is already inside `flow_inflow`, `flow_outflow` and `ledger_residual`, and the energy of the cells is inside `stock_total` (`EnergyLedger.StockCells`). Soil taken by cells is booked as `flow_soil_release`, the share of dying cells' energy stored in the soil as `flow_soil_return`, fruit as `flow_food_spawn`.
 
@@ -742,3 +746,11 @@ Four world columns between `critter_viral_transmissions` and `storage_stolen`; e
 Semantic change: an attack reaches the neighbouring cells (`critterReachCells`, Chebyshev) instead of the own cell only, and `critterReach` is gone, so `critter_killed_by_critter` of earlier revisions is lower.
 Recipe: run `Tools/Ravine/Rules/Create Critter Variants` (writes `SimulationRules.CritterPursuit`: all species, `critterLegMaxCells` 8) and run it against `SimulationRules.Critters` with `tools/headless_run.sh --rules <asset>`;
 read `critter_killed_by_critter / critter_attacks`, `critter_speed_meat` against `critter_speed_plant` over time (drift by diet) and `critter_leg_share`.
+
+## Columns added in revision 29 (biosphere spread)
+
+Four world columns after `cell_species_dominant_share` (`cell_emigrated`, `cell_emigrant_refused`, `cell_spores`, `cell_chunks_contested`); every later column moves four places to the right, so read by header name.
+Ledger flows `CellEmigrate` (outflow: child energy leaving a chunk) and `CellEmigrantReturn` (inflow: a refused child's energy stored back in the soil) have no column of their own; they are inside `flow_inflow` and `flow_outflow`, and a landing is a `CellSeed`.
+Semantic change for historical comparison: cells divide across chunk borders, `biosphereMaxCellsPerChunk` defaults to 1024, `biosphereReseedRareBias` to 0 and reseeding founds only empty chunks (`biosphereReseedEmptyOnly`), so `cell_count` and `cell_species_alive` of earlier revisions are lower or more mixed.
+Recipe: run `Tools/Ravine/Rules/Create Life Variant` (also writes `SimulationRules.LifeFast`: the same with `biosphereTimeScale` 4) and run both with `tools/headless_run.sh --rules <asset>`;
+read `cell_chunks_contested`, `critter_species_alive`, `cell_species_alive` and the species counts over time, `cell_emigrated` against `cell_emigrant_refused`.

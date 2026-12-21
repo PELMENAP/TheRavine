@@ -66,10 +66,12 @@ public sealed partial class SimulationRules
 
     [SerializeField, FrameField] private bool biosphereEnabled = true;
     [SerializeField] private int   biosphereFieldSide = 8;
-    [SerializeField] private int   biosphereMaxCellsPerChunk = 256;
+    [SerializeField] private int   biosphereMaxCellsPerChunk = 1024;
     [SerializeField] private int   biosphereFoundersPerChunk = 16;
     [SerializeField] private float biosphereReseedRate = 0.2f;
-    [SerializeField] private float biosphereReseedRareBias = 0.05f;
+    [SerializeField] private float biosphereReseedRareBias = 0f;
+    [Tooltip("A chunk gets reseed founders only while it has no cells, so a species that lost a chunk is not revived next to the winner. Off: any chunk below biosphereReseedMaxCells.")]
+    [SerializeField] private bool  biosphereReseedEmptyOnly = true;
     [SerializeField] private int   biosphereReseedMaxCells = 64;
     [SerializeField] private int   biosphereFruitPerChunkTick = 4;
     [SerializeField] private int   biosphereFruitSearchCells = 2;
@@ -101,12 +103,22 @@ public sealed partial class SimulationRules
     [SerializeField] private float cellMutationChance = 0.2f;
     [SerializeField] private float cellMutationSigma = 0.1f;
     [SerializeField] private float cellMorphogenCost = 0.02f;
+    [Tooltip("Cells a chunk can send over its borders or as spores in one tick; a full outbox means no such division.")]
+    [SerializeField, Range(0, 64)] private int   biosphereEmigrantsPerChunkTick = 8;
+    [Tooltip("Energy a cell needs before a firing Spore gene emits a spore.")]
+    [SerializeField] private float cellSporeEnergy = 3f;
+    [Tooltip("Energy a spore costs on top of the child share.")]
+    [SerializeField] private float cellSporeCost = 1f;
+    [Tooltip("Spore distance in world cells at gene rate 1 (rate × this); 192 is three chunks.")]
+    [SerializeField] private float biosphereSporeMaxCells = 192f;
+    [Tooltip("Multiplies the dt of the whole biosphere step: cells, reactions, diffusion, exchange, fruit timers and the reseed budget. Soil regeneration outside the biosphere is not scaled.")]
+    [SerializeField, Range(0.1f, 8f)] private float biosphereTimeScale = 1f;
 
     [SerializeField] private bool  biosphereViewEnabled = true;
     [SerializeField] private bool  biosphereViewPanel = false;
     [SerializeField] private float biosphereViewRadius = 120f;
     [SerializeField] private float biosphereViewRefreshDistance = 20f;
-    [SerializeField] private int   biosphereViewMaxInstances = 20000;
+    [SerializeField] private int   biosphereViewMaxInstances = 60000;
     [SerializeField] private float biosphereViewCellSize = 1.4f;
     [SerializeField] private float biosphereViewEnergyScaleMin = 0.6f;
     [SerializeField] private Material biosphereViewMaterial;
@@ -309,7 +321,13 @@ public sealed partial class SimulationRules
             MutationChance    = math.saturate(cellMutationChance),
             MutationSigma     = math.max(cellMutationSigma, 0f),
             MorphogenCost     = math.max(cellMorphogenCost, 0f),
-            GrazeFraction     = math.saturate(cellGrazeFraction)
+            GrazeFraction     = math.saturate(cellGrazeFraction),
+            EmigrantsPerChunkTick = math.clamp(biosphereEmigrantsPerChunkTick, 0, 64),
+            SporeEnergy       = math.max(cellSporeEnergy, math.max(cellSporeCost, 0f)),
+            SporeCost         = math.max(cellSporeCost, 0f),
+            SporeMaxCells     = math.max(biosphereSporeMaxCells, 1f),
+            TimeScale         = math.clamp(biosphereTimeScale, 0.1f, 8f),
+            ReseedEmptyOnly   = biosphereReseedEmptyOnly
         };
     }
 
@@ -328,6 +346,11 @@ public sealed partial class SimulationRules
         biosphereReseedMaxCells = math.clamp(biosphereReseedMaxCells, 0, 4095);
         biosphereFruitPerChunkTick = math.max(biosphereFruitPerChunkTick, 0);
         biosphereFruitSearchCells = math.max(biosphereFruitSearchCells, 0);
+        biosphereEmigrantsPerChunkTick = math.clamp(biosphereEmigrantsPerChunkTick, 0, 64);
+        cellSporeCost = math.max(cellSporeCost, 0f);
+        cellSporeEnergy = math.max(cellSporeEnergy, cellSporeCost);
+        biosphereSporeMaxCells = math.max(biosphereSporeMaxCells, 1f);
+        biosphereTimeScale = math.clamp(biosphereTimeScale, 0.1f, 8f);
         cellSeedShare = math.clamp(cellSeedShare, 0f, 0.9f);
         cellSeedGutSeconds = math.max(cellSeedGutSeconds, 1f);
         cellGrazeFraction = math.saturate(cellGrazeFraction);

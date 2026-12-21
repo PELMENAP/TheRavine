@@ -40,15 +40,17 @@ The view uses the local camera pivot, then the main camera or an active game cam
    and disposes those whose key is gone. A new chunk gets `biosphereFoundersPerChunk` founders: `BiosphereSystem.PickSpecies`
    draws the species of each by the weights of `SimulationRules.cellSpecies`; the founder is queued as a `SeedRequest`.
 3. Before scheduling, `CellReseeder.Reseed` adds `biosphereReseedRate × dt` to each chunk budget (at most one founder per tick); it is a
-   `SeedRequest` of a species drawn by `weight / (1 + biosphereReseedRareBias × cells of the species)`, so extinct species return.
-   A chunk with `biosphereReseedMaxCells` cells or more gets none. Founder energy is a `CellSeed` inflow.
+   `SeedRequest` of a species drawn by `weight / (1 + biosphereReseedRareBias × cells of the species)` (default 0).
+   With `biosphereReseedEmptyOnly` (default) only a chunk with no cell and no queued seed gets one (`CellReseeder.NeedsFounders`); off, any chunk below `biosphereReseedMaxCells`.
+   Founder energy is a `CellSeed` inflow.
+   `BiosphereSystem.Tick` multiplies its `dt` by `biosphereTimeScale` (cells, reactions, diffusion, exchange, fruit timers, reseed budget); soil regeneration is not scaled.
 4. Per chunk the soil of `ChunkFoodIndex.TryGetSoil` is the budget. `BiosphereSystem` keeps a persistent `NativeArray<ChunkSlot>`, bound when the chunk set changes;
    before each tick it writes the per-tick scalars of every slot and schedules one `BiosphereStepJob` (batch 1). For slot `i` the job resets the counters, runs `CellTickJob`,
    then spatial reactions, diffusion and exchange (`ChemistryKernels.Step`); it writes only slot `i`'s memory and toggles its flip.
    Empty uniform fields run `ChemistryKernels.StepUniform` once per tick without diffusion. A queued seed or writable view expands the current vector before local access.
    `ChunkBiosphere.WriteTick` refreshes expanded pointers before scheduling. On extinction, exchange compares final vectors exactly and keeps spatial storage for reuse.
 5. `CellTickJob` first removes the species of `ChunkBiosphere.KillMask`, then applies seeds; per cell: sense morphogens, run the genome, take substances, react inside the cell, take soil energy,
-   pay basal drain (death at zero), excrete, produce morphogens, fruit, apoptosis, divide into a free land cell of the chunk.
+   pay basal drain (death at zero), excrete, produce morphogens, fruit, apoptosis, spore, divide into a free land cell of the chunk or across its border.
 6. `BiosphereSystem.CompletePending` (field state goes to `ChemistryField`, then `Collect`): flows to `EnergyLedger`, `ChunkFoodIndex.DrawSoil`, `ReturnToSoilLocal` for dead
    cells (returning energy to local `SoilGrid` sub-cells via `DeathSoil`), `TryAddFruit` for fruit (a plant item; creatures eat it through `TryClaim`, counted by `FruitEaten`).
    The fruit keeps the genome of its producing cell in the `FruitOrigin` pool (freed when the fruit is eaten, spoils or wilts); a body that carries the seed
@@ -59,6 +61,13 @@ The view uses the local camera pivot, then the main camera or an active game cam
    `ElementMass` accumulation in `CellTickJob.Finish` is gated by `ComputeMass` / `RequestElementMass`; `SimulationLog` calls `SampleElementMass`.
    With `lifeJobsDeferred` `Tick` first closes the previous tick, syncs, reseeds, schedules and returns; the chains run across the frame boundary, with `FruitSearchCells` cached at schedule time.
    `SampleEnergy`, `SimulationLog.Sample`, `SeedAround` and `Dispose` close the open tick first, and `SyncChunks` runs only after that; `BiosphereView` draws its last frame while one is open.
+   Emigrants: `TryFindFree` also takes a neighbour outside the chunk; the child (position, species, share of energy, mutated `CellGene` snapshot) goes to the outbox `ChunkBiosphere.Emigrants`
+   (`biosphereEmigrantsPerChunkTick`, shared with spores; full means no division, 0 means no crossing).
+   The parent pays `cellDivideCost` and the share at once, the child's content share returns to the field.
+   `Collect` hands each to the drop queue of the target chunk (`CollectEmigrants`, `TryQueueDrop`); `FlushDrops` queues it as a carried seed with `Emigrant` set, so it lands one tick later.
+   Spore: gene action `Spore` fires with `cellSporeEnergy`; the cell pays `cellSporeCost` plus the share, `Dist` = rate × `biosphereSporeMaxCells`.
+   `Collect` draws the direction (4 tries for loaded land).
+   A refusal (water, unloaded, occupied, full queue) returns the energy to the soil of the source chunk: flows `CellEmigrate` (out) and `CellEmigrantReturn` (in); a landing is a `CellSeed`.
    `GeneParameters` holds threshold and rate per slot. Division copies the program offset, then mutates a private copy of each pair.
    `FruitGenes` and `SeedGenes` carry complete `CellGene` snapshots. Incoming programs enter the shared table before the next schedule.
 
@@ -79,7 +88,7 @@ are not drawn; the view needs no scene object and is absent in batch mode and in
 - Diffusion is symmetric over 4 neighbours with closed chunk borders; the read buffer is never written in the same job.
 - Only the exchange job (reference concentrations, morphogen decay) changes mass; morphogens are signals, not matter.
 - Death and division move content and energy, never create them; `CellTests` checks the ledger identity per tick.
-- Cells live inside one chunk. The cell type is recomputed every tick from the morphogen state, never stored as a label.
+- A cell stands in one chunk; only a child crosses a border, through the outbox. The cell type is recomputed every tick from the morphogen state, never stored as a label.
 - A species is data (`cellSpecies`: genome, seeding weight, founder energy) and a tag the cell inherits by division; no code reads it
   to choose behaviour. Genomes drift by mutation at division, the tag does not.
 - Per-chunk arrays have the fixed capacity `biosphereMaxCellsPerChunk`; removal is swap-back inside the job.

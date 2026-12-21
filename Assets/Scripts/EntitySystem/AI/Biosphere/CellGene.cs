@@ -8,7 +8,7 @@ namespace TheRavine.EntitySystem.Biosphere
 
     public enum GeneCompare { Above = 0, Below = 1 }
 
-    public enum GeneAction { None = 0, Produce = 1, Divide = 2, Apoptosis = 3, SetType = 4 }
+    public enum GeneAction { None = 0, Produce = 1, Divide = 2, Apoptosis = 3, SetType = 4, Spore = 5 }
 
     [Serializable]
     public struct CellGene
@@ -71,6 +71,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public int    Type;
         public bool   Divide;
         public bool   Apoptosis;
+        // Largest rate of a firing Spore gene, 0..1 of biosphereSporeMaxCells; 0 means no spore.
+        public float  Spore;
     }
 
     public static class CellProgram
@@ -132,6 +134,9 @@ namespace TheRavine.EntitySystem.Biosphere
                         break;
                     case GeneAction.SetType:
                         if ((uint)gene.arg < (uint)types) d.Type = gene.arg;
+                        break;
+                    case GeneAction.Spore:
+                        d.Spore = math.max(d.Spore, math.saturate(values[g].rate));
                         break;
                 }
             }

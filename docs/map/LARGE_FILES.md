@@ -6,7 +6,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1830 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1834 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1610 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1567 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
@@ -18,18 +18,21 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 776 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
+| `Assets/Tests/EditMode/CellTests.cs` | 729 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 716 |
+| `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 710 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 677 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 659 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 614 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 591 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 582 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 581 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 569 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 569 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 566 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
@@ -49,7 +52,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 12–1830 class SimulationLog
+- 12–1834 class SimulationLog
   - 236 SimulationLog
   - 249 SimulationLog
   - 282 NoteTick
@@ -92,24 +95,24 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1410 WriteStage3
   - 1460 WriteLineage
   - 1482 WriteBiosphere
-  - 1517 WriteCritters
-  - 1575 NoteBuilding
-  - 1593 WriteBuilding
-  - 1635 WriteStolen
-  - 1641 WriteRecovery
-  - 1654 NotePlanSeconds
-  - 1662 WritePlanTermination
-  - 1677 WriteSense
-  - 1691 WriteReproduction
-  - 1696 WriteStressShare
-  - 1703 WriteShare
-  - 1709 WriteExploration
-  - 1729 WritePlasticity
-  - 1756 WritePerf
-  - 1777 WriteConflictWorld
-  - 1796 AddConflict
-  - 1803 SnakeCase
-  - 1815 Dispose
+  - 1521 WriteCritters
+  - 1579 NoteBuilding
+  - 1597 WriteBuilding
+  - 1639 WriteStolen
+  - 1645 WriteRecovery
+  - 1658 NotePlanSeconds
+  - 1666 WritePlanTermination
+  - 1681 WriteSense
+  - 1695 WriteReproduction
+  - 1700 WriteStressShare
+  - 1707 WriteShare
+  - 1713 WriteExploration
+  - 1733 WritePlasticity
+  - 1760 WritePerf
+  - 1781 WriteConflictWorld
+  - 1800 AddConflict
+  - 1807 SnakeCase
+  - 1819 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -726,6 +729,57 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 721–729 class RiveParseException
   - 725 RiveParseException
 
+## `Assets/Tests/EditMode/CellTests.cs`
+
+- 8–729 class CellTests
+  - 18 SetField
+  - 21 SetUp
+  - 37 TearDown
+  - 46 Build
+  - 58 BuildSpecies
+  - 71 BuildSingle
+  - 73 Run
+  - 78 EnergyTotal
+  - 86 MassTotal
+  - 95 AssertEnergyBalanced
+  - 103 AssertMassConserved
+  - 109 AssertOccupancyConsistent
+  - 120 Genes
+  - 130 GenomeStepIsDeterministicForTheSameInputState
+  - 154 CellTypeIsAFunctionOfTheMorphogenStateAndIsNotLatched
+  - 172 ActionsWithOutOfRangeArgumentsAreIgnored
+  - 187 CellWithZeroEnergyIsRemovedAndItsSubstancesReturnToTheField
+  - 217 RemovalKeepsThePopulationDenseAndOccupancyConsistent
+  - 234 DivisionSplitsContentAndEnergyAndBooksTheCost
+  - 258 ARunWithSeveralCellsConservesElementsAndBalancesTheEnergyAccounts
+  - 288 FruitTypeCellPaysEnergyAndEmitsAFruitRequest
+  - 303 ACellWithoutEnoughEnergyDoesNotFruit
+  - 314 DefaultSpeciesAreDistinctWeightedAndFitTheGenomeSize
+  - 338 SpeciesPickFollowsTheWeights
+  - 356 SeededSpeciesCarryTheirOwnGenome
+  - 380 SpeciesTagIsInheritedByDivision
+  - 397 SpeciesTagFollowsItsCellThroughSwapBackRemoval
+  - 424 FoodIndexWithoutAMapRefusesFruit
+  - 434 SchedulingTheChunkTickAllocatesNothing
+  - 444 FieldSideValidationEnforcesPowerOfTwoInRange
+  - 467 MassAccumulationCanBeSkippedWithoutBreakingCountsOrEnergy
+  - 490 EdgeCell
+  - 499 UseEmigrants
+  - 507 Sporer
+  - 509 ADivisionIntoANeighbourChunkLeavesThroughTheOutbox
+  - 546 AFullOutboxMeansNoDivisionThatTick
+  - 565 WithoutAnOutboxNoNeighbourAcrossTheBorderIsConsidered
+  - 579 ARefusedEmigrantBooksItsEnergyForTheSoilAndNotAsARejectedSeed
+  - 597 AnAcceptedEmigrantEntersAsACarriedSeedWithItsGenome
+  - 614 ASporeGeneDecidesByTheLargestFiringRateAndNeedsItsThreshold
+  - 628 AFiringSporePaysItsCostAndTheChildShareAndLeavesAtTheRuleDistance
+  - 650 ASporeNeedsItsEnergyThreshold
+  - 663 UseReseed
+  - 670 ReseedingWithTheFlagOnLeavesAChunkThatHasACellAlone
+  - 684 ReseedingWithTheFlagOnFoundsAnEmptyChunkButNotOneWithAnIncomingSeed
+  - 700 ReseedingWithTheFlagOffKeepsTheCapRule
+  - 715 TheBiosphereDefaultsAreDenserAndLeaveSelectionAlone
+
 ## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
 
 - 9–716 class ColonyPopulation
@@ -766,6 +820,37 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 641 Transfer
   - 685 TickPredators
   - 43–47 struct PendingJoin
+
+## `Assets/Tests/EditMode/BiosphereBatchTests.cs`
+
+- 15–710 class BiosphereBatchTests
+  - 35 SetField
+  - 38 SetUp
+  - 87 TearDown
+  - 106 Pour
+  - 119 BatchedJobGivesTheSameFieldAsTheStaticChemistryPath
+  - 175 DeferredTicksOver64ChunksKeepTheEnergyBalanceAndTheElementMass
+  - 210 TickAndCompletePendingAllocateNothingAfterWarmUp
+  - 228 TurningOffBiospherePreservesActiveCritters
+  - 267 DeferredFruitSearchCellsUsesScheduledTickRuleValue
+  - 302 DeadCellsReturnEnergyToLocalSoilSubCellWithExactConservation
+  - 343 TryAddFruitCrossesChunkBorderWhenHomeCellAndChunkAreBlocked
+  - 362 ExplicitLoggingSamplesSpeciesAndUniformMassWithoutAPanel
+  - 403 DeferredSlotsRefreshAfterExpansionAndChunkRemoval
+  - 445 SyncChunksPicksUpAddedAndRemovedChunksImmediately
+  - 481 ChunkAt
+  - 492 Quiet
+  - 502 ExpectedStock
+  - 506 WorldX
+  - 507 WorldZ
+  - 509 ACellAtAChunkEdgeFoundsAMutatedCellInTheEmptyNeighbourChunkAfterTwoTicks
+  - 544 AnEmigrantThatTheTargetRefusesReturnsItsEnergyToTheSoilAndTheLedgerBalances
+  - 573 ASporeLandsAtTheRuleDistanceAndPaysItsCost
+  - 610 ASporeToAnUnloadedChunkReturnsItsEnergyToTheSoil
+  - 636 RunScaled
+  - 649 OneTickAtTimeScaleTwoEqualsTwoTicksAtTimeScaleOne
+  - 662 TheTimeScaleIsARuleBetweenTheBounds
+  - 671 ContestedChunksAreCountedInTheLogColumns
 
 ## `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`
 
@@ -866,6 +951,45 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 630 TouchWindow
   - 637 Finish
   - 660 Dispose
+
+## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
+
+- 10–676 class BiosphereSystem
+  - 65 RequestElementMass
+  - 88 SpeciesCells
+  - 90 BiosphereSystem
+  - 113 ResetCounters
+  - 122 Tick
+  - 179 CompletePending
+  - 197 ApplyFlips
+  - 203 RebuildSlots
+  - 220 Collect
+  - 315 SampleElementMass
+  - 338 SyncChunks
+  - 387 PickSpecies
+  - 403 SeedFounders
+  - 418 Reseed
+  - 436 SeedAround
+  - 457 TryPlantSeed
+  - 467 TryQueueDrop
+  - 492 CollectEmigrants
+  - 534 TryQueueEmigrant
+  - 540 FlushDrops
+  - 563 TryQueueGraze
+  - 579 TakeGrazeResults
+  - 590 FlushGrazes
+  - 601 CollectGrazes
+  - 613 AddGrazeResult
+  - 620 CellCenter
+  - 628 RequestKill
+  - 630 RequestReseedNow
+  - 632 SpeciesName
+  - 634 UpdateView
+  - 647 DestroyTools
+  - 653 DestroyView
+  - 659 Dispose
+  - 47–47 struct Drop
+  - 53–53 struct GrazeAsk
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
@@ -1051,42 +1175,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 569 CommitGeneration
   - 574 Dispose
 
-## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
-
-- 10–581 class BiosphereSystem
-  - 65 RequestElementMass
-  - 82 SpeciesCells
-  - 84 BiosphereSystem
-  - 107 ResetCounters
-  - 113 Tick
-  - 169 CompletePending
-  - 187 ApplyFlips
-  - 193 RebuildSlots
-  - 210 Collect
-  - 285 SampleElementMass
-  - 308 SyncChunks
-  - 357 PickSpecies
-  - 373 SeedFounders
-  - 388 Reseed
-  - 406 SeedAround
-  - 427 TryPlantSeed
-  - 450 FlushDrops
-  - 468 TryQueueGraze
-  - 484 TakeGrazeResults
-  - 495 FlushGrazes
-  - 506 CollectGrazes
-  - 518 AddGrazeResult
-  - 525 CellCenter
-  - 533 RequestKill
-  - 535 RequestReseedNow
-  - 537 SpeciesName
-  - 539 UpdateView
-  - 552 DestroyTools
-  - 558 DestroyView
-  - 564 Dispose
-  - 47–47 struct Drop
-  - 53–53 struct GrazeAsk
-
 ## `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs`
 
 - 12–582 class AgentRowsLifecycleTests
@@ -1192,6 +1280,30 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 562 ReadFloat
   - 304–315 class RuntimeStats
   - 335–360 class RunMeta
+
+## `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs`
+
+- 5–13 struct SeedRequest
+- 17–25 struct EmigrantRequest
+- 27–33 struct FruitRequest
+- 35–62 class CellTally
+- 64–568 struct CellTickJob
+  - 115 Bind
+  - 139 ResetTick
+  - 158 Execute
+  - 176 ApplyKills
+  - 192 FieldOffsetOf
+  - 195 ApplySeeds
+  - 234 ApplyGrazes
+  - 266 Step
+  - 374 ContentDose
+  - 381 Credit
+  - 391 TryFindFree
+  - 424 Mutate
+  - 436 Emigrate
+  - 466 Divide
+  - 501 Remove
+  - 531 Finish
 
 ## `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs`
 

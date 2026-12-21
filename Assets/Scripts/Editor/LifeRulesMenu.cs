@@ -5,6 +5,8 @@ public static class LifeRulesMenu
 {
     private const string SourcePath = "Assets/Scripts/EntitySystem/AI/SimulationRules.asset";
     private const string TargetPath = "Assets/Scripts/EntitySystem/AI/SimulationRules.Life.asset";
+    private const string FastPath = "Assets/Scripts/EntitySystem/AI/SimulationRules.LifeFast.asset";
+    private const float FastTimeScale = 4f;
 
     // A chunk holds at most 4095 cells (short occupancy encoding), so 49 chunks hold at most 200,655.
     // Targets above that need more loaded chunks; they are not clamped to 49-chunk assets.
@@ -42,6 +44,26 @@ public static class LifeRulesMenu
         EditorUtility.SetDirty(target);
         AssetDatabase.SaveAssets();
         Debug.Log("Life rules written to " + TargetPath);
+        CreateFast();
+    }
+
+    // The life variant with the biosphere run faster, to watch spread and competition within a session.
+    private static void CreateFast()
+    {
+        var fast = Copy(TargetPath, FastPath);
+        if (fast == null) return;
+
+        var so = new SerializedObject(fast);
+        if (!SetFloat(so, "biosphereTimeScale", FastTimeScale))
+        {
+            Debug.LogError("Life rules: biosphereTimeScale is missing");
+            return;
+        }
+
+        so.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(fast);
+        AssetDatabase.SaveAssets();
+        Debug.Log("Life fast rules written to " + FastPath);
     }
 
     [MenuItem("Tools/Ravine/Rules/Create Life Load Variants")]
@@ -61,7 +83,7 @@ public static class LifeRulesMenu
             var so = new SerializedObject(target);
             if (!SetInt(so, "biosphereMaxCellsPerChunk", perChunk) | !SetInt(so, "biosphereReseedMaxCells", perChunk)
                 | !SetInt(so, "biosphereFoundersPerChunk", Mathf.Clamp(perChunk / 4, 16, 512))
-                | !SetFloat(so, "biosphereReseedRate", 1f)
+                | !SetFloat(so, "biosphereReseedRate", 1f) | !SetBool(so, "biosphereReseedEmptyOnly", false)
                 | !SetInt(so, "critterCapacity", load.critterCapacity)
                 | !SetInt(so, "critterFoundersPerChunk", load.critterFounders)
                 | !SetInt(so, "critterReseedMaxPerChunk", load.critterFounders * 2)

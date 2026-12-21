@@ -45,6 +45,9 @@ public struct EnergyFlows
     public float CellDivision;
     public float CellFruitCost;
     public float CellDeath;
+    // Energy of children in flight over a chunk border: out when they leave, back as CellSeed on landing or as CellEmigrantReturn when refused.
+    public float CellEmigrate;
+    public float CellEmigrantReturn;
 
     public float CritterSeed;
     public float CritterEat;
@@ -57,12 +60,12 @@ public struct EnergyFlows
 
     public readonly float Inflow
         => FoodSpawn + FoodMaturation + ChildStart + FuelHeat + SpawnStart + StarvationReturn + ClampGain + ViralNet + RescaleNet
-         + CellSoilIntake + CellYield + CellSeed + CritterSeed + GutRelease;
+         + CellSoilIntake + CellYield + CellSeed + CellEmigrantReturn + CritterSeed + GutRelease;
 
     public readonly float Outflow
         => Basal + Movement + DigestionLoss + Speech + Threaten + Dash + Strike + Reproduce + RestHeal + HealPassive
          + CorpseSpoil + DeathLoss + YieldLoss + OverflowLoss + StoreLoss + Wilt + SoilRelease + WarmthDraw + WarmthDecay + Codex + Social + Build
-         + CellBasal + CellDivision + CellFruitCost + CellDeath
+         + CellBasal + CellDivision + CellFruitCost + CellDeath + CellEmigrate
          + CritterEat + CritterDrain + CritterBirth + CritterDeath + GutHold;
 
     public void Add(in EnergyFlows o)
@@ -112,6 +115,8 @@ public struct EnergyFlows
         CellDivision   += o.CellDivision;
         CellFruitCost  += o.CellFruitCost;
         CellDeath      += o.CellDeath;
+        CellEmigrate   += o.CellEmigrate;
+        CellEmigrantReturn += o.CellEmigrantReturn;
 
         CritterSeed  += o.CritterSeed;
         CritterEat   += o.CritterEat;
