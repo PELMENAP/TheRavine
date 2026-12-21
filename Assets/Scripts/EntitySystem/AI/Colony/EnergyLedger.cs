@@ -20,6 +20,7 @@ public struct EnergyFlows
     public float Strike;
     public float Reproduce;
     public float RestHeal;
+    public float HealPassive;
     public float CorpseSpoil;
     public float DeathLoss;
     public float YieldLoss;
@@ -59,7 +60,7 @@ public struct EnergyFlows
          + CellSoilIntake + CellYield + CellSeed + CritterSeed + GutRelease;
 
     public readonly float Outflow
-        => Basal + Movement + DigestionLoss + Speech + Threaten + Dash + Strike + Reproduce + RestHeal
+        => Basal + Movement + DigestionLoss + Speech + Threaten + Dash + Strike + Reproduce + RestHeal + HealPassive
          + CorpseSpoil + DeathLoss + YieldLoss + OverflowLoss + StoreLoss + Wilt + SoilRelease + WarmthDraw + WarmthDecay + Codex + Social + Build
          + CellBasal + CellDivision + CellFruitCost + CellDeath
          + CritterEat + CritterDrain + CritterBirth + CritterDeath + GutHold;
@@ -86,6 +87,7 @@ public struct EnergyFlows
         Strike        += o.Strike;
         Reproduce     += o.Reproduce;
         RestHeal      += o.RestHeal;
+        HealPassive   += o.HealPassive;
         CorpseSpoil   += o.CorpseSpoil;
         DeathLoss     += o.DeathLoss;
         YieldLoss     += o.YieldLoss;

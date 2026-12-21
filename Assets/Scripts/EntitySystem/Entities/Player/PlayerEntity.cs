@@ -33,8 +33,7 @@ namespace TheRavine.EntityControl
         private bool succeeding;
         private float startHealthFraction;
         private float startEnergyFraction;
-        private float baseMaxHealth;
-        private float baseMaxEnergy;
+        private PlayerRest rest;
         private double lastCycleTime;
         private int windStepSeen = -1;
         private int lightningStepSeen = -1;
@@ -62,12 +61,12 @@ namespace TheRavine.EntityControl
             if (savesSkills && ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.HasLoadedWorld)
                 saved = registry.GetCurrentState().playerSkills;
             skills = PlayerSkillGraph.Create(SkillAtlas.Active, ref genes, saved, WorldAuthority.IsAuthority);
-            baseMaxHealth = rules.BaseMaxHealth;
-            baseMaxEnergy = energyInfo.MaxEnergy;
+            var tuning = PlayerBody.Express(default, in genes, skills);
 
             stats = new StatsComponent();
-            stats.FillComponent(rules.BaseMaxHealth, energyInfo.MaxEnergy);
-            stats.En = math.clamp(energyInfo.Energy, 0f, stats.MaxEnergy);
+            stats.FillComponent(tuning.MaxHealth, tuning.MaxEnergy);
+            float startFraction = energyInfo.MaxEnergy > 0f ? math.saturate(energyInfo.Energy / energyInfo.MaxEnergy) : 1f;
+            stats.En = startFraction * stats.MaxEnergy;
             startHealthFraction = stats.Hp / stats.MaxHealth;
             startEnergyFraction = stats.En / stats.MaxEnergy;
             energy = new EnergyComponent(stats);
@@ -124,7 +123,11 @@ namespace TheRavine.EntityControl
 
         private void TickMetabolism()
         {
-            if (stats == null || stats.IsDisposed || mortality.IsDead) return;
+            if (stats == null || stats.IsDisposed || mortality.IsDead)
+            {
+                EndRest(RestResult.Dead);
+                return;
+            }
 
             ref readonly var rules = ref SimulationRules.Frame;
             double now = SimulationClock.TimeD;
@@ -136,7 +139,12 @@ namespace TheRavine.EntityControl
             float2 here = position.xz;
             ResolveSimulation();
             body.SetPosition(position);
-            if (body.StepAge(dt, in rules)) return;
+            if (body.StepAge(dt, in rules))
+            {
+                EndRest(RestResult.Dead);
+                return;
+            }
+            if (rest.Check(body, out RestResult ended)) playerController.NotifyRest((byte)ended, false);
 
             bool night  = CreatureCore.IsNightPhase(CreatureCore.DayPhase(ref dayCycle), in rules);
             bool winter = SeasonClock.IsWinter((float)now);
@@ -154,14 +162,18 @@ namespace TheRavine.EntityControl
             };
             CreatureCore.StepVirology(virology, stats, mortality, dt, in host);
             ref var mods = ref virology.Modifiers;
-            digestion.Tick(stats, dt, false, 1f, mods.RegenMultiplier, in rules, out _, out _);
-
             bool atNest = body.StepAtNest(here, in rules);
+            var tuning = body.Tuning;
+            digestion.Tick(stats, dt, rest.Resting, tuning.DigestionMul, mods.RegenMultiplier, in rules, out _, out _);
+            if (rest.Resting)
+                CreatureCore.StepRestHeal(stats, dt, atNest, body.RestHealMul, CreatureCore.NurseAura(body.Nest, atNest, in rules), in rules);
+            CreatureCore.StepPassiveHeal(stats, digestion.WellFed, dt, in rules);
+
             if (map == null) ServiceLocator.Services.TryGet(out map);
             bool sheltered = CreatureCore.Sheltered(map, here, in rules);
-            float environmentMul = CreatureCore.EnvironmentDrainMul(0f, CreatureCore.ExposedAtNight(night, atNest, sheltered), mods.Fever, winter, in rules);
+            float environmentMul = CreatureCore.EnvironmentDrainMul(digestion.WellFed, CreatureCore.ExposedAtNight(night, atNest, sheltered), mods.Fever, winter, in rules);
             StepStress(dt, environmentMul, night || winter, in rules);
-            float basalMul = environmentMul * CreatureCore.StressDrainMul(stress.Effect, in rules) * immuneUpkeepMul * body.UpkeepMul(in rules);
+            float basalMul = tuning.BasalDrainMul * environmentMul * CreatureCore.StressDrainMul(stress.Effect, in rules) * immuneUpkeepMul * body.UpkeepMul(in rules);
             if (warmth == null) ServiceLocator.Services.TryGet(out warmth);
             CreatureCore.StepWarmth(warmth, here, stats, mortality, dt, 0f, mods.MetabolismMultiplier, basalMul,
                 in rules, out float metabolismCredit, out _, out _, out _, out _, out _, out _);
@@ -195,6 +207,23 @@ namespace TheRavine.EntityControl
             stats.Commit();
             energy.Sync();
             StepColony(here, dt, in rules);
+        }
+
+        public bool Resting => rest.Resting;
+
+        public RestResult ToggleRest()
+        {
+            if (IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed) return RestResult.NotReady;
+            return rest.Toggle(body);
+        }
+
+        public bool NoteMoveRequest(float speed, float minimum) => rest.NoteMove(speed, minimum);
+
+        private void EndRest(RestResult reason)
+        {
+            if (!rest.Resting) return;
+            rest.Clear();
+            playerController.NotifyRest((byte)reason, false);
         }
 
         private void ResolveSimulation()
@@ -235,8 +264,13 @@ namespace TheRavine.EntityControl
             skills.Refresh();
             if (!skills.ConsumeModifiersChanged() || stats == null || stats.IsDisposed) return;
 
-            ref readonly var mods = ref skills.Modifiers;
-            stats.Rescale(baseMaxHealth * mods.Health, baseMaxEnergy * mods.EnergyCapacity);
+            RescaleBudget();
+        }
+
+        private void RescaleBudget()
+        {
+            var tuning = body.Tuning;
+            stats.Rescale(tuning.MaxHealth, tuning.MaxEnergy);
             digestion.Resize(stats.MaxEnergy * SimulationRules.Active.StomachCapacityFraction);
             energy.Sync();
         }
@@ -287,6 +321,7 @@ namespace TheRavine.EntityControl
             AdoptGenes(in genes);
             body.Configure(in genes, save.Age, save.MateLoci, stats, mortality, virology, SimulationRules.Active);
             body.BindSkills(skills);
+            RescaleBudget();
             body.SetLineage(save.ParentId, save.MateId, save.MateLoci);
             body.AssignId(save.BodyId);
             pendingColonyId = save.ColonyId;
@@ -420,7 +455,9 @@ namespace TheRavine.EntityControl
             population?.EnrollBody(body);
 
             mortality.Revive();
-            stats.Rescale(baseMaxHealth * skills.Modifiers.Health, baseMaxEnergy * skills.Modifiers.EnergyCapacity);
+            rest.Clear();
+            var budget = body.Tuning;
+            stats.Rescale(budget.MaxHealth, budget.MaxEnergy);
             float health = heir.Found ? heir.HealthFraction : startHealthFraction;
             float stored = heir.Found ? math.min(heir.Energy, stats.MaxEnergy) : startEnergyFraction * stats.MaxEnergy;
             stats.En = stored;
@@ -472,6 +509,7 @@ namespace TheRavine.EntityControl
         private void OnDied()
         {
             RavineLog.Warning($"Player {clientId} died: {mortality.Cause}");
+            EndRest(RestResult.Dead);
             if (!WorldAuthority.IsAuthority || succeeding || body == null) return;
             succeeding = true;
             float3 position = transformComponent != null ? (float3)transformComponent.GetEntityPosition() : float3.zero;

@@ -13,11 +13,11 @@ Connections use protocol version 7; the world snapshot carries build-cell object
 | Type | File | Role |
 |---|---|---|
 | `AgentSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | Server: agents by area of interest to every remote client |
-| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | Partials: Movement, Edits, Deeds, Held, Eating, Inventory, Skills, Profile, Limits, Life |
+| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | Partials: Movement, Edits, Deeds, Held, Eating, Rest, Inventory, Skills, Profile, Limits, Life |
 | `PlayerModelView` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerModelView.cs` | Player view model; `OnNetworkSpawn` initialisation; camera request |
 | `PlayerEntity` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | Player entity; metabolism on the authority; `ApplyServerVitals` on clients; `TryRead` fills `BodyReading` |
 | `PlayerItemLedger` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerItemLedger.cs` | Server-side item ledger of a remote player |
-| `PlayerBody` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBody.cs` | `IBreeder` of the player: genes, age, lineage ids, colony, court window; `CreatureCore` rules |
+| `PlayerBody` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBody.cs` | `IBreeder` of the player: genes, age, lineage ids, colony, court window, `Tuning`; `CreatureCore` rules |
 | `PlayerBlueprint` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBlueprint.cs` | Pure server path of a blueprint request: budget per cell, reach, `TryPlaceBlueprint`, ledger |
 | `CourtGate` | `Assets/Scripts/EntitySystem/Entities/Player/Components/CourtGate.cs` | `CourtResult` codes and the pure order of court refusals; `PlayerEntity.TryCourt` builds its inputs |
 | `PlayerFuelDeposit` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFuelDeposit.cs` | Pure fuel-deposit check; `HeldFlame` and `PlayerEating` (eat request, stomach) beside it |
@@ -74,9 +74,9 @@ Connections use protocol version 7; the world snapshot carries build-cell object
 
 1. `PlayerEntity` owns one `PlayerBody` component; a new profile gets `GeneticParameters.Default.GetMutatedGeneticParameters()`, and `PlayerSkillGraph.Create` receives those genes.
 2. On the authority `TickMetabolism` ages the body on `SimulationClock` through `CreatureCore`; past `MaxAge` the body dies with `DeathCause.Age`.
-   Metabolism runs through `CreatureCore.StepWarmth` as for agents: the body draws from and emits into the cached `WarmthField`.
-   `night && !atNest` sets the exposed drain (`PlayerBody.StepAtNest`).
+   Metabolism runs through `CreatureCore.StepWarmth` as for agents (cached `WarmthField`); `night && !atNest` sets the exposed drain (`PlayerBody.StepAtNest`).
    The warmth amounts are not booked in `EnergyLedger`: the player body has no ledger path.
+   Budget, eating, healing as an agent: `EntityTuning.Express`, `CreatureCore.Ingest`, `StepPassiveHeal`; rest (`Z`, `CreatureAct.Rest`, `PlayerRest`) digests slowly, heals by `StepRestHeal`.
 3. Staying at a nest for `colonyJoinSeconds` joins the colony (`CreatureCore.StepResidence`, as `EntityModel.StepColonyJoin`).
    Presence, food, sickness, hazard and harm marks go through `ColonyMarks`; `PlayerBody.MarkFood` finds the nearest food within `DetectionRadius` through `ChunkFoodIndex` as the agent tick does.
    The trail is not marked: an agent deposits it in `PutCommand` on a delivery, and a body carries nothing.

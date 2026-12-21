@@ -352,6 +352,7 @@ public partial class EntityModel
 
         float digested = Digestion.Tick(Stats, dt, resting, digestMul, mods.RegenMultiplier, in rules, out float regenCredit, out float digestLoss);
         Brain.Context.GoalDigested += digested - digestLoss;
+        _ledger.Flows.HealPassive += CreatureCore.StepPassiveHeal(Stats, Digestion.WellFed, dt, in rules);
 
         float environmentMul = CreatureCore.EnvironmentDrainMul(Digestion.WellFed, CreatureCore.ExposedAtNight(night, IsAtNest, sheltered), mods.Fever, _winter, in rules, _dormant);
         UpdateStress(dt, environmentMul, night, in rules);

@@ -14,6 +14,7 @@ public enum HintAction : byte
     Deposit,
     Blueprint,
     Mark,
+    Rest,
     Build,
 }
 
@@ -57,6 +58,7 @@ public static class KeyHints
         new(HintAction.Deposit, "Deposit fuel", "H", null, nameof(PlayerController)),
         new(HintAction.Blueprint, "Place blueprint", "B", null, nameof(PlayerController)),
         new(HintAction.Mark, "Mark fuel or food task", "T / Y", null, nameof(PlayerController)),
+        new(HintAction.Rest, "Rest to heal, move to stop", "Z", null, nameof(PlayerController)),
         new(HintAction.Build, "Build or mend a colony building", "N", null, nameof(PlayerController)),
     };
 

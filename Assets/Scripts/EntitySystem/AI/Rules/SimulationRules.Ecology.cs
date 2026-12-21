@@ -45,6 +45,9 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float wellFedGainPerSecond = 0.05f;
     [SerializeField, FrameField] private float wellFedDecayPerSecond = 0.02f;
     [SerializeField, FrameField] private float wellFedBasalReduction = 0.3f;
+    [SerializeField, FrameField] private float wellFedHealRate = 0.5f;
+    [SerializeField, FrameField] private float wellFedHealMin = 0.3f;
+    [SerializeField, FrameField] private float eatOverflowTolerance = 0.25f;
     [SerializeField, FrameField] private float restAfterEatDigestMul = 1.5f;
     [SerializeField, FrameField] private float nightStart = 0.85f;
     [SerializeField, FrameField] private float nightEnd = 0.15f;
@@ -128,6 +131,9 @@ public sealed partial class SimulationRules
     public float WellFedGainPerSecond => wellFedGainPerSecond;
     public float WellFedDecayPerSecond => wellFedDecayPerSecond;
     public float WellFedBasalReduction => wellFedBasalReduction;
+    public float WellFedHealRate => wellFedHealRate;
+    public float WellFedHealMin => wellFedHealMin;
+    public float EatOverflowTolerance => eatOverflowTolerance;
     public float RestAfterEatDigestMul => restAfterEatDigestMul;
     public float NightStart => nightStart;
     public float NightEnd => nightEnd;

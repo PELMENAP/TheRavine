@@ -676,6 +676,8 @@ public class PlayerLineageTests
         public bool RequestBlueprint(long anchorCell, int blueprintId) { Blueprints++; BlueprintAnchor = anchorCell; BlueprintId = blueprintId; return true; }
         public int Builds;
         public bool RequestBuild() { Builds++; return true; }
+        public int Rests;
+        public bool RequestRest() { Rests++; return true; }
         public bool RequestDeposit(int objectId) { Deposits++; DepositedObject = objectId; return true; }
     }
 

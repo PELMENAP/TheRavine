@@ -30,11 +30,13 @@ namespace TheRavine.EntityControl
             if (digestion.Fill >= body.Genes.SatedFill) return EatResult.Full;
 
             float raw = Nutrition(info.FoodKind, in r);
-            float gain = raw * body.EatYield(info.FoodKind, in r);
+            float yield = body.EatYield(info.FoodKind, in r);
+            float gain = raw * yield;
             if (!(gain > 0f)) return EatResult.NotReady;
+            if (!CreatureCore.FitsStomach(digestion, gain, in r)) return EatResult.Full;
             if (ledger != null && !ledger.TryDebit(info.InventoryItemInfo, 1)) return EatResult.NoStock;
 
-            taken = digestion.Ingest(gain);
+            taken = CreatureCore.Ingest(digestion, raw, yield, out _, out _);
             if (r.TraitsOf(info.FoodKind).Toxicity > 0f) damage = r.ToxicDamage;
             return EatResult.Ok;
         }

@@ -12,6 +12,7 @@ namespace TheRavine.EntityControl
         Mark,
         Blueprint,
         Build,
+        Rest,
     }
 
     public struct CreatureDecision

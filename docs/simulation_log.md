@@ -724,3 +724,11 @@ Recipe: run `Tools/Ravine/Rules/Create Building Variants` in the editor (it writ
 then `bash tools/headless_run.sh --out <dir> --seconds 1800 --replicates 3 --rules Assets/Scripts/EntitySystem/AI/SimulationRules.Buildings.asset`.
 Read `cells_placed`, `cells_decayed`, `sites_living`, `sheltered_night_share` and the gene means over time; `ledger_residual` must stay within its noise with `flow_build` in the outflow.
 Cells need building material: bodies lift the items of `buildingMaterialIds` from the ground (`ObjectSensor.IsMaterial`), so the world must hold some (player-placed items or dismantled cells).
+
+## Columns added in revision 27 (food and healing)
+
+One world column, `heal_passive` (`EnergyLedger.Window.HealPassive`, energy per log window), written inside the flow block right after `flow_rest_heal`; every later flow, stock and residual column moves one place to the right, so read by header name.
+It is the energy a well-fed body paid for healing outside rest: `CreatureCore.StepPassiveHeal` heals `wellFedHealRate × WellFed × dt` health while `WellFed ≥ wellFedHealMin`, at `restHealEnergyCost` per health point, only from energy above `starvationThreshold + restMinEnergyReserve`.
+It is part of `flow_outflow`, so `ledger_residual` stays balanced. A player body heals the same way but is outside the ledger, so its energy is not in this column.
+Semantic change for historical comparison: since revision 27 `EntityTuning.Express` takes the health and energy budget from `baseMaxHealth` and `baseMaxEnergy` instead of the prefab (`experiment.prefab` had 300 and 300), and a well-fed agent heals while idle; runs from earlier revisions have fewer healed agents and, with `baseMaxHealth` 200, less health.
+Recipe: run `Tools/Ravine/Rules/Create Fed Variant` (writes `SimulationRules.Fed`, `starvationDamage` 3, the rest as the base) and run both assets with `tools/headless_run.sh --rules <asset>`; compare `starvation_death_share`, `hungry_share`, `heal_passive` and the `deaths_*` columns.

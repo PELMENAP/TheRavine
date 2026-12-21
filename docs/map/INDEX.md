@@ -20,19 +20,19 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Utilities` | 9 | 852 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 37 | 5786 |
+| `Assets/Scripts/Editor` | 38 | 5838 |
 | `Assets/Scripts/EntitySystem` | 9 | 1055 |
 | `Assets/Scripts/EntitySystem/AI` | 17 | 3264 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3081 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 888 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 15 | 1595 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 15 | 1597 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 14 | 2626 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6119 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6120 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 27 | 3930 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1717 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 27 | 3985 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1704 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 718 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 476 |
@@ -43,7 +43,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Perception` | 13 | 3197 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 610 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 15 | 2325 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 22 | 4816 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 22 | 4830 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3868 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -54,10 +54,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 383 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 24 | 3572 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 19 | 1823 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 25 | 3687 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 20 | 1903 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 166 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 169 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3206 |
@@ -66,7 +66,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 317 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 364 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 318 |
-| `Assets/Scripts/Model/ActionsEvents` | 3 | 65 |
+| `Assets/Scripts/Model/ActionsEvents` | 3 | 66 |
 | `Assets/Scripts/Model/BehavioursMap` | 4 | 126 |
 | `Assets/Scripts/Model/BehavioursMap/Aim` | 2 | 35 |
 | `Assets/Scripts/Model/BehavioursMap/Currency` | 2 | 46 |
@@ -117,12 +117,12 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Body` | 8 | 1121 |
 | `Assets/Scripts/UI/Colony` | 4 | 541 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
-| `Assets/Scripts/UI/Hints` | 4 | 651 |
+| `Assets/Scripts/UI/Hints` | 4 | 660 |
 | `Assets/Scripts/UI/Inventory` | 18 | 2123 |
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1102 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 199 | 41578 |
+| `Assets/Tests/EditMode` | 200 | 41961 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -158,7 +158,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ActionInfo | struct | `Assets/Scripts/EntitySystem/AI/ActionCatalog.cs` | 14 |
 | AgeMilestoneState | struct | `Assets/Scripts/UI/Body/AgeMilestoneRule.cs` | 3 |
 | AgentIdx | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 7 |
-| AimAddition | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 15 |
+| AimAddition | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 16 |
 | AmbientChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 32 |
 | AmbientConfig | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 49 |
 | AmbientCues | enum | `Assets/Scripts/UI/Hints/AmbientCue.cs` | 5 |
@@ -192,7 +192,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | BlueprintReject | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintInfo.cs` | 6 |
 | BlueprintResult | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 246 |
 | BlueprintRules | class | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | 17 |
-| BodyChangedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 19 |
+| BodyChangedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 20 |
 | BodyReadStatus | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/BodyReading.cs` | 3 |
 | BodyStackOutput | struct | `Assets/Scripts/UI/Body/BodyStackRule.cs` | 45 |
 | BodyStackRow | enum | `Assets/Scripts/UI/Body/BodyStackRule.cs` | 6 |
@@ -211,7 +211,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | BuildingLimits | struct | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingDevelopment.cs` | 17 |
 | BuildPlan | class | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | 134 |
 | BuildResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 14 |
-| CameraPlace | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 16 |
+| CameraPlace | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 17 |
 | CasinoSlotPref | class | `Assets/Scripts/EntitySystem/Casino/CasinoSlotsPref.cs` | 3 |
 | Caste | enum | `Assets/Scripts/EntitySystem/AI/Entity/EntityTuning.cs` | 4 |
 | CasteModifiers | struct | `Assets/Scripts/EntitySystem/AI/Entity/EntityTuning.cs` | 13 |
@@ -249,7 +249,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ColonyPoi | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyPoiBoard.cs` | 3 |
 | ColonyTask | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyTaskBoard.cs` | 11 |
 | CommandSource | enum | `Assets/Scripts/EntitySystem/AI/Entity/Commands/EntityCommandRunner.cs` | 1 |
-| ControlHintsState | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 97 |
+| ControlHintsState | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 99 |
 | ControlType | enum | `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs` | 116 |
 | CorpseBite | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 41 |
 | CourtInput | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 43 |
@@ -260,7 +260,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CraftRecipe | class | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | 18 |
 | CraftStack | struct | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | 4 |
 | CreatureAct | enum | `Assets/Scripts/EntitySystem/Entities/Player/Mind/CreatureDecision.cs` | 5 |
-| CreatureSenses | struct | `Assets/Scripts/EntitySystem/Entities/Player/Mind/CreatureDecision.cs` | 29 |
+| CreatureSenses | struct | `Assets/Scripts/EntitySystem/Entities/Player/Mind/CreatureDecision.cs` | 30 |
 | CritterActJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 158 |
 | CritterDecideJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 147 |
 | CritterGenes | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterGenome.cs` | 6 |
@@ -373,7 +373,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IGeneticPhenotype | interface | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | 7 |
 | IGrazeSite | interface | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 21 |
 | IGridPoints | interface | `Assets/Scripts/EntitySystem/AI/Flock/PointGrid.cs` | 4 |
-| IHintStore | interface | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 91 |
+| IHintStore | interface | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 93 |
 | IInteractor | interface | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 7 |
 | IInventoryDrain | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 12 |
 | IInventoryGrant | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 17 |
@@ -410,8 +410,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IValidatedCommand | interface | `Assets/Scripts/Terminal/ICommand.cs` | 20 |
 | IViewDirectional | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/IEndless.cs` | 12 |
 | IWorldCommandTarget | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 35 |
-| KeyHint | struct | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 20 |
-| KeyHints | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 40 |
+| KeyHint | struct | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 21 |
+| KeyHints | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 41 |
 | KnowledgeLevel | enum | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 5 |
 | LandformParams | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/LandformBlend.cs` | 6 |
 | LandformSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 148 |
@@ -463,7 +463,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | NewScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 329 |
 | ObjectSpawnConfig | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 36 |
 | ObjectViewMotionSettings | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs` | 7 |
-| OwnerDamagedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 18 |
+| OwnerDamagedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 19 |
 | PackLeashTests | class | `Assets/Tests/EditMode/PredatorPressureTests.cs` | 64 |
 | Pair | struct | `Assets/Scripts/Core/Utilities/Extentions.cs` | 97 |
 | ParticleBillboardMode | enum | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 8 |
@@ -529,6 +529,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ReservoirItem | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 27 |
 | ReservoirJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 103 |
 | ResourcesLoreSource | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | 15 |
+| RestResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerRest.cs` | 3 |
+| RestResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 15 |
 | Result | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 89 |
 | ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 69 |
 | RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 221 |
@@ -636,7 +638,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | VarianceAxis | enum | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Variance.cs` | 5 |
 | VectorizerFrame | struct | `Assets/Scripts/EntitySystem/AI/InputVectorizer.cs` | 5 |
 | ViewBlock | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ViewWedge.cs` | 8 |
-| ViewClick | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 17 |
+| ViewClick | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 18 |
 | ViewOrientMode | enum | `Assets/Scripts/Model/BehavioursMap/View/ViewOrientedTransform.cs` | 5 |
 | ViralPayload | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 16 |
 | VoiceCategory | enum | `Assets/Scripts/SFX/Audio/VoiceBudget.cs` | 5 |

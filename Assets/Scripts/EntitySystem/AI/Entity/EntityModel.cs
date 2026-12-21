@@ -71,10 +71,8 @@ public partial class EntityModel : IEntity, IFoodReceiver
     {
         get
         {
-            if (!IsHungry) return false;
             ref readonly var g = ref Brain.Context.CoordMLP.Params;
-            float deficit = math.saturate(1f - Stats.En / math.max(Stats.MaxEnergy * g.HungerOn, 1e-3f));
-            return deficit > g.HungryRest;
+            return CreatureCore.RestBlockedByHunger(Stats.En, Stats.MaxEnergy, IsHungry, g.HungerOn, g.HungryRest);
         }
     }
 
@@ -472,10 +470,9 @@ public partial class EntityModel : IEntity, IFoodReceiver
 
     public float IngestFood(float raw, float yield)
     {
-        float gain = raw * yield;
-        float taken = Digestion != null ? Digestion.Ingest(gain) : 0f;
-        _ledger.Flows.YieldLoss    += raw - gain;
-        _ledger.Flows.OverflowLoss += gain - taken;
+        float taken = CreatureCore.Ingest(Digestion, raw, yield, out float yieldLoss, out float overflow);
+        _ledger.Flows.YieldLoss    += yieldLoss;
+        _ledger.Flows.OverflowLoss += overflow;
         return taken;
     }
 

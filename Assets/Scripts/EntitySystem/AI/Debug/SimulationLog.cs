@@ -80,6 +80,7 @@ public sealed class SimulationLog : IDisposable
         ("flow_strike",            f => f.Strike),
         ("flow_reproduce",         f => f.Reproduce),
         ("flow_rest_heal",         f => f.RestHeal),
+        ("heal_passive",           f => f.HealPassive),
         ("flow_corpse_spoil",      f => f.CorpseSpoil),
         ("flow_death_loss",        f => f.DeathLoss),
         ("flow_yield_loss",        f => f.YieldLoss),

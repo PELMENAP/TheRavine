@@ -94,6 +94,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float restMinEnergyReserve = 5f;
     [SerializeField, FrameField] private float baseMaxAge = 1200f;
     [SerializeField] private float baseMaxHealth = 200f;
+    [SerializeField] private float baseMaxEnergy = 300f;
     [SerializeField, FrameField] private float senescenceOnset = 0.7f;
     [SerializeField, FrameField] private float senescenceUpkeep = 1.5f;
     [SerializeField, FrameField] private float groomAmount = 0.2f;
@@ -201,6 +202,7 @@ public sealed partial class SimulationRules
     public float RestMinEnergyReserve => restMinEnergyReserve;
     public float BaseMaxAge => baseMaxAge;
     public float BaseMaxHealth => baseMaxHealth;
+    public float BaseMaxEnergy => baseMaxEnergy;
     public float SenescenceOnset => senescenceOnset;
     public float SenescenceUpkeep => senescenceUpkeep;
     public float GroomAmount => groomAmount;

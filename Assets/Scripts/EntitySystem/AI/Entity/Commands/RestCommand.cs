@@ -37,23 +37,10 @@ public class RestCommand : EntityCommand
             _prev = t;
             _rested += step;
             if (SimulationRules.Frame.SocialReliefEnabled && model.Plan.Kind == PlanKind.Rest) RelieveWithKin(r, step);
-            float hp     = stats.Hp;
-            float en     = stats.En;
-            float cost   = r.RestHealEnergyCost;
-            var   nest   = model.Nest;
-            float aura   = model.IsAtNest && nest != null
-                ? 1f + r.NurseHealAura * math.min(nest.NursesAtNest, r.NurseHealAuraMax)
-                : 1f;
-            float rate   = r.RestHealRate * (model.IsAtNest ? r.NestRestHealMul : 1f) * model.RestHealMul * aura;
-            float spare  = math.max(0f, en - r.StarvationThreshold - r.RestMinEnergyReserve);
-            float budget = cost > 0f ? spare / cost : (spare > 0f ? float.MaxValue : 0f);
-            float heal   = math.min(math.min(rate * step, stats.MaxHealth - hp), budget);
-            if (heal > 0f)
-            {
-                stats.Hp = hp + heal;
-                stats.En = math.max(0f, en - heal * cost);
-                model.Ledger.Flows.RestHeal += en - stats.En;
-            }
+            ref readonly var frame = ref SimulationRules.Frame;
+            float aura = CreatureCore.NurseAura(model.Nest, model.IsAtNest, in frame);
+            float spent = CreatureCore.StepRestHeal(stats, step, model.IsAtNest, model.RestHealMul, aura, in frame);
+            if (spent > 0f) model.Ledger.Flows.RestHeal += spent;
         }
 
         if (t < end) return EntityCommandStatus.Running;

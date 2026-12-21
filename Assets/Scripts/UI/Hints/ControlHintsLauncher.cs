@@ -119,6 +119,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
         _bus.Subscribe<PlaceBlueprintResultEvent>(OnBlueprint);
         _bus.Subscribe<MarkResultEvent>(OnMark);
         _bus.Subscribe<BuildResultEvent>(OnBuild);
+        _bus.Subscribe<RestResultEvent>(OnRest);
         _bus.Subscribe<CourtResultEvent>(OnCourt);
         BindMapActions();
 
@@ -136,6 +137,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
             _bus.Unsubscribe<PlaceBlueprintResultEvent>(OnBlueprint);
             _bus.Unsubscribe<MarkResultEvent>(OnMark);
             _bus.Unsubscribe<BuildResultEvent>(OnBuild);
+            _bus.Unsubscribe<RestResultEvent>(OnRest);
             _bus.Unsubscribe<CourtResultEvent>(OnCourt);
             _bus = null;
         }
@@ -200,6 +202,11 @@ public sealed class ControlHintsLauncher : MonoBehaviour
     private void OnBuild(AEntity sender, BuildResultEvent e)
     {
         if (HudText.BuildIsQuiet(e.Result)) _state.Mark(HintAction.Build);
+    }
+
+    private void OnRest(AEntity sender, RestResultEvent e)
+    {
+        if (e.Result == (byte)RestResult.Started) _state.Mark(HintAction.Rest);
     }
 
     private void OnCourt(AEntity sender, CourtResultEvent e)

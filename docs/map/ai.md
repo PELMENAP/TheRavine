@@ -47,7 +47,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 - `ObjectSensor` finds portable fuel: `IsFuel(info)` tests an item kind, `IsFuel(info, inst)` adds the instance checks.
   Harvest approaches and uses `WorldEdits` to pick it up, then deposits it in the nest as heat.
   Heat comes from `CreatureCore.ReleaseFuel` and `DepositFuel` (field, ledger flows, colony interactions), called by `EntityModel` and `PlayerFuelDeposit`; `EmitHeld`: a held flame.
-- `CreatureCore`: metabolism, vitals and virology step shared by agents and the player.
+- `CreatureCore`: metabolism, vitals, virology, eating (`Ingest`), rest and passive heal (`StepRestHeal`, `StepPassiveHeal`) shared by agents and the player; `RestCommand` calls them.
   `StepWarmth` reads and writes the `WarmthField` around `Metabolize`; `AtNest` is the nest test with exit hysteresis.
 - `CreatureReasons` (`Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs`): `Reason` rows (kind, value, threshold, met) for the cold chain, hunger and court,
   filled into a caller `Span<Reason>` from plain inputs (`ColdInput`, `CourtInput.Of(IBreeder, ...)`) by the functions the decisions call

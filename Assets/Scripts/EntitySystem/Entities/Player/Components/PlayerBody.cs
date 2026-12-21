@@ -52,6 +52,24 @@ namespace TheRavine.EntityControl
             => CreatureCore.SelectionFitness(Fitness.Evaluate(TimeAlive), Colony != null && !Colony.IsWild ? Colony.Score : 0f,
                 StoredTotal, in SimulationRules.Frame);
 
+        public NestState Nest => Colony != null && !Colony.IsWild ? Colony.Nest : null;
+
+        public float RestHealMul
+        {
+            get
+            {
+                var role = CasteModifiers.For(Caste.Worker);
+                return skillGraph != null ? CasteModifiers.Combine(in role, in skillGraph.Modifiers).RestHeal : role.RestHeal;
+            }
+        }
+
+        public bool RestBlockedByHunger()
+        {
+            if (stats == null || stats.IsDisposed) return true;
+            bool hungry = stats.En < stats.MaxEnergy * genes.HungerOn;
+            return CreatureCore.RestBlockedByHunger(stats.En, stats.MaxEnergy, hungry, genes.HungerOn, genes.HungryRest);
+        }
+
         public float ReproduceEnergyCost => Express().ReproduceEnergyCost;
         public float ReproduceHealthCost => Express().ReproduceHealthCost;
         public float DetectionRadius => Express().DetectionRadius;
@@ -177,12 +195,16 @@ namespace TheRavine.EntityControl
             ColonyMarks.Harm(Colony.Nest, p, amount, stats.MaxHealth, Colony.Nest.Contains(p), in r);
         }
 
-        private EntityTuning Express()
+        public static EntityTuning Express(in EntityTuning source, in GeneticParameters bodyGenes, PlayerSkillGraph graph)
         {
             var role = CasteModifiers.For(Caste.Worker);
-            if (skillGraph != null) return EntityTuning.Express(in baseTuning, in genes, in role, in skillGraph.Modifiers);
-            return EntityTuning.Express(in baseTuning, in genes, in role);
+            if (graph != null) return EntityTuning.Express(in source, in bodyGenes, in role, in graph.Modifiers);
+            return EntityTuning.Express(in source, in bodyGenes, in role);
         }
+
+        private EntityTuning Express() => Express(in baseTuning, in genes, skillGraph);
+
+        public EntityTuning Tuning => Express();
 
         public void Dispose() { }
     }

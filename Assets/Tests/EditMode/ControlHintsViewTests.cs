@@ -155,4 +155,19 @@ public class ControlHintsViewTests
         Assert.IsTrue(ControlHintsView.InFirstWindow(Window - 0.1, Window));
         Assert.IsFalse(ControlHintsView.InFirstWindow(Window, Window));
     }
+
+    [Test]
+    public void TheHintRowForRestIsListedWithItsKeyAndFitsTheLabelCap()
+    {
+        ref readonly KeyHint hint = ref KeyHints.Of(HintAction.Rest);
+        Assert.AreEqual("Z", hint.Keys);
+        Assert.IsFalse(hint.FromMap);
+        Assert.LessOrEqual(hint.Label.Length, ControlHintsView.MaxLabel);
+        Assert.LessOrEqual(hint.Keys.Length, ControlHintsView.MaxKeys);
+
+        var state = new ControlHintsState(null);
+        Assert.IsFalse(state.IsDone(HintAction.Rest));
+        Assert.IsTrue(state.Mark(HintAction.Rest));
+        Assert.IsTrue(state.IsDone(HintAction.Rest));
+    }
 }

@@ -146,4 +146,5 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
   `stressHabitMul` 1, stress sources and the log on). Columns `instinct_share_stressed`, `instinct_share_calm`; recipe: `docs/simulation_log.md`. Tests: `StressHabitTests`.
 - Life load variants: menu `Tools/Ravine/Rules/Create Life Load Variants` (`Assets/Scripts/Editor/LifeRulesMenu.cs`)
   writes `SimulationRules.LifeLoad50k` … `1M` and `LifeLoad100kSync` with perf columns on; recipe: `docs/simulation_log.md` (Life load).
+- Fed variant: `Tools/Ravine/Rules/Create Fed Variant` (`FedRulesMenu.cs`): `SimulationRules.Fed`, `starvationDamage` 3; compare `starvation_death_share`, `hungry_share`, `heal_passive`, deaths.
 - Log columns: `docs/simulation_log.md`.
