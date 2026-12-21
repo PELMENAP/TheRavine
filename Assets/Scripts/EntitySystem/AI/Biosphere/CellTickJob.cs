@@ -82,6 +82,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public int   Capacity;
         public int   FruitCapacity;
         public int   EmigrantCapacity;
+        public int   SporeCapacity;
+        public int   OutboxCapacity;
         public bool  ComputeMass;
         public bool  Uniform;
 
@@ -123,8 +125,10 @@ namespace TheRavine.EntitySystem.Biosphere
                 FieldSide = slot.FieldSide, FieldShift = slot.FieldShift,
                 SeedCount = slot.SeedCount, GrazeCount = slot.GrazeCount, SpeciesCount = speciesCount, KillMask = slot.KillMask,
                 Capacity = slot.Capacity, FruitCapacity = slot.FruitCapacity,
-                // The outbox is bounded by the rule and by the array made at chunk creation.
+                // The outbox is bounded by the rules and by the array made at chunk creation; spores and border divisions count separately.
                 EmigrantCapacity = math.min(p.EmigrantsPerChunkTick, slot.EmigrantCapacity),
+                SporeCapacity = math.min(p.SporesPerChunkTick, slot.EmigrantCapacity),
+                OutboxCapacity = slot.EmigrantCapacity,
                 ComputeMass = slot.ComputeMass != 0, Uniform = slot.Uniform != 0,
                 Field = flip ? slot.FieldB : slot.FieldA,
                 Pos = slot.Pos, Energy = slot.Energy, Timer = slot.Timer, FruitTimer = slot.FruitTimer,
@@ -355,7 +359,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 return false;
             }
 
-            if (d.Spore > 0f && Energy[i] >= P.SporeEnergy && Counters[CellTally.Emigrants] < EmigrantCapacity)
+            if (d.Spore > 0f && Energy[i] >= P.SporeEnergy && Counters[CellTally.Spores] < SporeCapacity && Counters[CellTally.Emigrants] < OutboxCapacity)
                 Emigrate(i, fo, p, 0, 0, math.max(d.Spore * P.SporeMaxCells, 1f), ref rng);
 
             if (d.Divide && Energy[i] >= P.DivideEnergy && TryFindFree(p, ref rng, out int free, out int dx, out int dz))
@@ -364,7 +368,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 {
                     if (Counters[CellTally.Count] < Capacity) Divide(i, free, ref rng);
                 }
-                else if (Counters[CellTally.Emigrants] < EmigrantCapacity)
+                else if (Counters[CellTally.Emigrants] - Counters[CellTally.Spores] < EmigrantCapacity && Counters[CellTally.Emigrants] < OutboxCapacity)
                     Emigrate(i, fo, p, dx, dz, 0f, ref rng);
             }
 

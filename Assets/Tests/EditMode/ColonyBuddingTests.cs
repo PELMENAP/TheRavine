@@ -217,6 +217,25 @@ public class ColonyBuddingTests
     }
 
     [Test]
+    public void VotesOutsideMigrationReadyABudButNeverARelocation()
+    {
+        Set("buddingEnabled", true);
+        Set("nestRelocationEnabled", true);
+        var colony = _registry.Add(float2.zero, null, 64);
+        var site = SiteAt();
+        float score = SiteScoreAt(site);
+        for (int i = 0; i < _rules.QuorumSize; i++) colony.VoteNestSite(site, i + 1, 1f, score, false);
+
+        Assert.IsTrue(colony.TryGetQuorumSite(out _, out _), "the bud reads every vote");
+        Assert.IsFalse(colony.TryGetQuorumSite(out _, out _, true), "a relocation reads only the Migrate votes");
+        colony.RefreshQuorum();
+        Assert.IsFalse(colony.QuorumReady);
+
+        for (int i = 0; i < _rules.QuorumSize; i++) colony.VoteNestSite(site, 100 + i, 1f, score, true);
+        Assert.IsTrue(colony.QuorumReady, "Migrate votes still ready a relocation");
+    }
+
+    [Test]
     public void WithRelocationOffTheQuorumNeverReadiesAMoveButVotesStillCount()
     {
         Set("buddingEnabled", true);

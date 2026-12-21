@@ -144,6 +144,7 @@ namespace TheRavine.EntityControl
                 EndRest(RestResult.Dead);
                 return;
             }
+            body.StepHunger();
             if (rest.Check(body, out RestResult ended)) playerController.NotifyRest((byte)ended, false);
 
             bool night  = CreatureCore.IsNightPhase(CreatureCore.DayPhase(ref dayCycle), in rules);

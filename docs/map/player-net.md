@@ -75,7 +75,7 @@ Connections use protocol version 7; the world snapshot carries build-cell object
 1. `PlayerEntity` owns one `PlayerBody` component; a new profile gets `GeneticParameters.Default.GetMutatedGeneticParameters()`, and `PlayerSkillGraph.Create` receives those genes.
 2. On the authority `TickMetabolism` ages the body on `SimulationClock` through `CreatureCore`; past `MaxAge` the body dies with `DeathCause.Age`.
    Metabolism runs through `CreatureCore.StepWarmth` as for agents (cached `WarmthField`); `night && !atNest` sets the exposed drain (`PlayerBody.StepAtNest`).
-   The warmth amounts are not booked in `EnergyLedger`: the player body has no ledger path.
+   Warmth is not in `EnergyLedger` (no player ledger path). Hunger latches as for agents (`PlayerBody.StepHunger`); `WellFed` also grows at `wellFedActiveFill` fill.
    Budget, eating, healing as an agent: `EntityTuning.Express`, `CreatureCore.Ingest`, `StepPassiveHeal`; rest (`Z`, `CreatureAct.Rest`, `PlayerRest`) digests slowly, heals by `StepRestHeal`.
 3. Staying at a nest for `colonyJoinSeconds` joins the colony (`CreatureCore.StepResidence`, as `EntityModel.StepColonyJoin`).
    Presence, food, sickness, hazard and harm marks go through `ColonyMarks`; `PlayerBody.MarkFood` finds the nearest food within `DetectionRadius` through `ChunkFoodIndex` as the agent tick does.

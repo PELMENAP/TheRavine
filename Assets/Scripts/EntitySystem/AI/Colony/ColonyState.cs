@@ -125,6 +125,8 @@ public sealed class ColonyState : IDisposable
     private float[]  _siteWeight;
     private double[] _siteUpdated;
     private float[]  _siteQuality;
+    // The part of _siteWeight cast under the Migrate plan: only it readies a relocation; budding reads the whole weight.
+    private float[]  _siteMigrateWeight;
     private int[]    _siteVoters;
     private int      _voterStride;
 
@@ -145,7 +147,8 @@ public sealed class ColonyState : IDisposable
     }
 
     // quality: the site score the voter saw (0..1); a site's quality is the mean over its voters.
-    public void VoteNestSite(float2 position, int voterId, float weight = 1f, float quality = 1f)
+    // migrating: the vote was cast under the Migrate plan and also counts towards a relocation.
+    public void VoteNestSite(float2 position, int voterId, float weight = 1f, float quality = 1f, bool migrating = true)
     {
         ref readonly var r = ref SimulationRules.Frame;
         double now = SimulationClock.TimeD;
@@ -154,7 +157,7 @@ public sealed class ColonyState : IDisposable
 
         for (int i = 0; i < _sitePos.Length; i++)
         {
-            if (_siteVotes[i] > 0 && now - _siteUpdated[i] > r.QuorumWindow) { _siteVotes[i] = 0; _siteWeight[i] = 0f; }
+            if (_siteVotes[i] > 0 && now - _siteUpdated[i] > r.QuorumWindow) { _siteVotes[i] = 0; _siteWeight[i] = 0f; _siteMigrateWeight[i] = 0f; }
             if (_siteVotes[i] == 0) { if (free < 0) free = i; continue; }
             if (_siteUpdated[i] < _siteUpdated[oldest]) oldest = i;
             if (math.distancesq(_sitePos[i], position) > merge2) continue;
@@ -170,6 +173,7 @@ public sealed class ColonyState : IDisposable
                 _siteQuality[i] = math.lerp(_siteQuality[i], quality, 1f / (votes + 1));
                 _siteVotes[i] = votes + 1;
                 _siteWeight[i] += weight;
+                if (migrating) _siteMigrateWeight[i] += weight;
             }
             _siteUpdated[i] = now;
             RefreshQuorum();
@@ -180,6 +184,7 @@ public sealed class ColonyState : IDisposable
         _sitePos[slot]     = position;
         _siteVotes[slot]   = 1;
         _siteWeight[slot]  = weight;
+        _siteMigrateWeight[slot] = migrating ? weight : 0f;
         _siteQuality[slot] = quality;
         _siteUpdated[slot] = now;
         _siteVoters[slot * _voterStride] = voterId;
@@ -187,7 +192,7 @@ public sealed class ColonyState : IDisposable
     }
 
     public void RefreshQuorum()
-        => QuorumReady = SimulationRules.Frame.NestRelocationEnabled && !IsWild && TryGetQuorumSite(out float2 site) && !Nest.Contains(site);
+        => QuorumReady = SimulationRules.Frame.NestRelocationEnabled && !IsWild && TryGetQuorumSite(out float2 site, out _, true) && !Nest.Contains(site);
 
     // A member's vote at the end of an exploratory move. Under the Migrate plan the vote is as it always was; under any other plan it needs
     // buddingEnabled, a known nest score, and a site that beats it by buddingScoreMargin. Dry, outside the nest and away from danger in both cases.
@@ -199,26 +204,28 @@ public sealed class ColonyState : IDisposable
         if (!(score > 0f)) return false;
         if (!migrating && !(r.BuddingEnabled && NestScoreKnown && score > NestScore + r.BuddingScoreMargin)) return false;
 
-        VoteNestSite(here, voterId, (scout ? r.ScoutVoteWeight : 1f) * score, score);
+        VoteNestSite(here, voterId, (scout ? r.ScoutVoteWeight : 1f) * score, score, migrating);
         if (!migrating) Stats.RecordOutsideVote();
         return true;
     }
 
     public bool TryGetQuorumSite(out float2 site) => TryGetQuorumSite(out site, out _);
 
-    public bool TryGetQuorumSite(out float2 site, out float quality)
+    // migrateOnly: count only the votes cast under the Migrate plan (a relocation); otherwise every vote (a bud).
+    public bool TryGetQuorumSite(out float2 site, out float quality, bool migrateOnly = false)
     {
+        float[] weight = migrateOnly ? _siteMigrateWeight : _siteWeight;
         ref readonly var r = ref SimulationRules.Frame;
         double now = SimulationClock.TimeD;
         float needed = math.max(1f, r.QuorumSize * (1f - Pressure * r.PressureQuorumRelief));
         int best = -1;
         for (int i = 0; i < _sitePos.Length; i++)
         {
-            if (_siteWeight[i] < needed || now - _siteUpdated[i] > r.QuorumWindow) continue;
+            if (weight[i] < needed || now - _siteUpdated[i] > r.QuorumWindow) continue;
             float distanceSq = math.distancesq(Nest.Position, _sitePos[i]);
             if (!(distanceSq >= r.QuorumMinDistance * r.QuorumMinDistance &&
                   distanceSq <= r.QuorumMaxDistance * r.QuorumMaxDistance)) continue;
-            if (best < 0 || _siteWeight[i] > _siteWeight[best]) best = i;
+            if (best < 0 || weight[i] > weight[best]) best = i;
         }
         site = best >= 0 ? _sitePos[best] : default;
         quality = best >= 0 ? _siteQuality[best] : 0f;
@@ -239,6 +246,7 @@ public sealed class ColonyState : IDisposable
     {
         Array.Clear(_siteVotes, 0, _siteVotes.Length);
         Array.Clear(_siteWeight, 0, _siteWeight.Length);
+        Array.Clear(_siteMigrateWeight, 0, _siteMigrateWeight.Length);
         QuorumReady = false;
     }
 
@@ -284,6 +292,7 @@ public sealed class ColonyState : IDisposable
         _siteWeight  = new float[sites];
         _siteUpdated = new double[sites];
         _siteQuality = new float[sites];
+        _siteMigrateWeight = new float[sites];
         _siteVoters  = new int[sites * _voterStride];
         _registry = registry;
         Index    = index;

@@ -23,11 +23,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Editor` | 39 | 5927 |
 | `Assets/Scripts/EntitySystem` | 9 | 1055 |
 | `Assets/Scripts/EntitySystem/AI` | 17 | 3286 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3295 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3300 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 888 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 15 | 1686 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 15 | 1695 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 14 | 2737 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6214 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
@@ -35,7 +35,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1702 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 718 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
-| `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 476 |
+| `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 478 |
 | `Assets/Scripts/EntitySystem/AI/Knowledge` | 2 | 444 |
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
@@ -43,7 +43,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Perception` | 13 | 3197 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 648 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 16 | 2468 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 22 | 4931 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 22 | 4940 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3869 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -54,8 +54,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 383 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 25 | 3687 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 20 | 1903 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 25 | 3688 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 20 | 1912 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 169 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
@@ -122,7 +122,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1102 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 203 | 43325 |
+| `Assets/Tests/EditMode` | 203 | 43413 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -389,12 +389,12 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | InputCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 66 |
 | InstanceType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 149 |
 | InstinctBits | class | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 7 |
-| InstinctGenes | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 69 |
-| InstinctInput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 29 |
-| InstinctJob | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 167 |
-| InstinctOutput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 106 |
-| InstinctRules | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 117 |
-| InstinctState | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 99 |
+| InstinctGenes | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 73 |
+| InstinctInput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 33 |
+| InstinctJob | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 171 |
+| InstinctOutput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 110 |
+| InstinctRules | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 121 |
+| InstinctState | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 103 |
 | InteractorListCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 6 |
 | InteractorRegistry | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 156 |
 | InteractorResetCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 36 |

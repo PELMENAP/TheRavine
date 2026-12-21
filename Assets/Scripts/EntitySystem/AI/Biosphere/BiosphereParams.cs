@@ -27,6 +27,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public float MorphogenCost;
         public float GrazeFraction;
         public int   EmigrantsPerChunkTick;
+        public int   SporesPerChunkTick;
         public float SporeEnergy;
         public float SporeCost;
         public float SporeMaxCells;

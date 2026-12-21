@@ -90,7 +90,7 @@ namespace TheRavine.EntitySystem.Biosphere
             Fruit      = new NativeArray<FruitRequest>(math.max(p.FruitPerChunkTick, 1), Allocator.Persistent);
             SeedGenes  = new NativeArray<CellGene>(Seeds.Length * CellProgram.GenomeSize, Allocator.Persistent);
             FruitGenes = new NativeArray<CellGene>(Fruit.Length * CellProgram.GenomeSize, Allocator.Persistent);
-            Emigrants  = new NativeArray<EmigrantRequest>(math.max(p.EmigrantsPerChunkTick, 1), Allocator.Persistent);
+            Emigrants  = new NativeArray<EmigrantRequest>(math.max(p.EmigrantsPerChunkTick + p.SporesPerChunkTick, 1), Allocator.Persistent);
             EmigrantGenes = new NativeArray<CellGene>(Emigrants.Length * CellProgram.GenomeSize, Allocator.Persistent);
             Grazes     = new NativeArray<GrazeRequest>(GrazeCapacity, Allocator.Persistent);
             GrazeResults = new NativeArray<GrazeResult>(GrazeCapacity, Allocator.Persistent);

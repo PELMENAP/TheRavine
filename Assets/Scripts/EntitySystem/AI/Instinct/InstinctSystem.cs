@@ -24,6 +24,10 @@ public static class InstinctBits
     public const uint Pack    = 1u << 15;
 
     public const byte NoReflex = byte.MaxValue;
+
+    // The hunger latch of every body: on below hungerOn, off only above hungerOff.
+    public static bool HungerLatch(bool wasHungry, float energyFraction, float hungerOn, float hungerOff)
+        => wasHungry ? energyFraction <= math.max(hungerOff, hungerOn) : energyFraction < hungerOn;
 }
 
 public struct InstinctInput
@@ -189,9 +193,7 @@ public struct InstinctJob : IJobFor
         bool wasPanic  = (latches & InstinctBits.Panic) != 0;
         bool wasFeeding = (latches & InstinctBits.Feeding) != 0;
 
-        float hungerOn  = g.HungerOn + x.HungerBias;
-        float hungerOff = math.max(g.HungerOff + x.HungerBias, hungerOn);
-        bool hungry = wasHungry ? x.EnergyFraction <= hungerOff : x.EnergyFraction < hungerOn;
+        bool hungry = InstinctBits.HungerLatch(wasHungry, x.EnergyFraction, g.HungerOn + x.HungerBias, g.HungerOff + x.HungerBias);
 
         float panicDanger = g.PanicDanger * math.max(0.1f, 1f + x.PanicBias);
         float threat = math.max(x.LocalDanger, x.Stress);

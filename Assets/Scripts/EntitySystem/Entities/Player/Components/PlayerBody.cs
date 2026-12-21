@@ -63,11 +63,19 @@ namespace TheRavine.EntityControl
             }
         }
 
+        public bool IsHungry { get; private set; }
+
+        // Once per body tick, by the agents' latch: the threshold alone would start and end a rest on every crossing.
+        public void StepHunger()
+        {
+            if (stats == null || stats.IsDisposed || !(stats.MaxEnergy > 0f)) return;
+            IsHungry = InstinctBits.HungerLatch(IsHungry, stats.En / stats.MaxEnergy, genes.HungerOn, genes.HungerOff);
+        }
+
         public bool RestBlockedByHunger()
         {
             if (stats == null || stats.IsDisposed) return true;
-            bool hungry = stats.En < stats.MaxEnergy * genes.HungerOn;
-            return CreatureCore.RestBlockedByHunger(stats.En, stats.MaxEnergy, hungry, genes.HungerOn, genes.HungryRest);
+            return CreatureCore.RestBlockedByHunger(stats.En, stats.MaxEnergy, IsHungry, genes.HungerOn, genes.HungryRest);
         }
 
         public float ReproduceEnergyCost => Express().ReproduceEnergyCost;
@@ -87,6 +95,7 @@ namespace TheRavine.EntityControl
             Senescence = CreatureCore.Senescence(AgeFraction, SimulationRules.Frame);
             residence.Reset();
             AtNest = false;
+            IsHungry = false;
             courtUntil = 0d;
             nextTaskPost = 0d;
             Fitness = new FitnessComponent();

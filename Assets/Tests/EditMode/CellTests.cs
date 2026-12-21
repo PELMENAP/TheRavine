@@ -648,6 +648,23 @@ public class CellTests
     }
 
     [Test]
+    public void ASporeDoesNotTakeThePlaceOfABorderDivision()
+    {
+        UseEmigrants(1);
+        SetField(_rules, "biosphereSporesPerChunkTick", 1);
+        SetField(_rules, "cellDivideEnergy", 2f);
+        Build(Sporer(1f), Divider);
+        _chunk.QueueSeed(EdgeCell(10), 10f);
+        Run(0.01f);
+
+        Run(0.5f);
+
+        Assert.AreEqual(2, _chunk.EmigrantCount, "the spore and the border division both leave");
+        Assert.AreEqual(1, _chunk.Counters[CellTally.Spores]);
+        Assert.AreEqual(0f, _chunk.Emigrants[1].Dist, "the second place went to the border division");
+    }
+
+    [Test]
     public void ASporeNeedsItsEnergyThreshold()
     {
         UseEmigrants(8);
@@ -722,6 +739,7 @@ public class CellTests
         Assert.AreEqual(0f, p.ReseedRareBias);
         Assert.AreEqual(1f, p.TimeScale);
         Assert.AreEqual(8, p.EmigrantsPerChunkTick);
+        Assert.AreEqual(2, p.SporesPerChunkTick);
         Assert.AreEqual(3f, p.SporeEnergy);
         Assert.AreEqual(1f, p.SporeCost);
         Assert.AreEqual(192f, p.SporeMaxCells);

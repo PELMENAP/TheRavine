@@ -194,12 +194,38 @@ public class FoodAndHealingTests
         foreach (float fraction in new[] { 0.9f, 0.5f, 0.3f, 0.2f, 0.1f, 0.05f, 0f })
         {
             stats.En = 100f * fraction;
+            body.StepHunger();
             bool hungry = fraction < genes.HungerOn;
             bool expected = CreatureCore.RestBlockedByHunger(stats.En, stats.MaxEnergy, hungry, genes.HungerOn, genes.HungryRest);
             Assert.AreEqual(expected, body.RestBlockedByHunger(), $"energy {fraction}");
             Assert.AreEqual(hungry && 1f - fraction / genes.HungerOn > genes.HungryRest, expected, $"energy {fraction}");
         }
         Assert.IsFalse(CreatureCore.RestBlockedByHunger(0f, 100f, false, 0.3f, 0.5f), "a body that is not hungry is never blocked");
+    }
+
+    [Test]
+    public void ABodyStaysHungryUntilItsEnergyPassesHungerOff()
+    {
+        var genes = GeneticParameters.Default;
+        genes.HungerOn = 0.3f;
+        genes.HungerOff = 0.5f;
+        var stats = Stats(100f, 100f, 100f, 100f);
+        var body = NewBody(stats, out _, genes);
+
+        stats.En = 20f;
+        body.StepHunger();
+        Assert.IsTrue(body.IsHungry);
+        stats.En = 40f;
+        body.StepHunger();
+        Assert.IsTrue(body.IsHungry, "between the two thresholds the latch holds");
+        stats.En = 55f;
+        body.StepHunger();
+        Assert.IsFalse(body.IsHungry);
+        stats.En = 40f;
+        body.StepHunger();
+        Assert.IsFalse(body.IsHungry, "and it does not return until hungerOn");
+        Assert.AreEqual(InstinctBits.HungerLatch(true, 0.4f, 0.3f, 0.5f), true);
+        Assert.AreEqual(InstinctBits.HungerLatch(false, 0.4f, 0.3f, 0.5f), false);
     }
 
     [Test]
@@ -249,16 +275,19 @@ public class FoodAndHealingTests
     {
         var genes = GeneticParameters.Default;
         genes.HungerOn = 0.3f;
+        genes.HungerOff = 0.5f;
         genes.HungryRest = 0.5f;
         var stats = Stats(100f, 100f, 100f, 100f);
         var body = NewBody(stats, out _, genes);
         var rest = new PlayerRest();
 
         stats.En = 5f;
+        body.StepHunger();
         Assert.AreEqual(RestResult.Hungry, rest.Toggle(body));
         Assert.IsFalse(rest.Resting);
 
         stats.En = 60f;
+        body.StepHunger();
         Assert.AreEqual(RestResult.Started, rest.Toggle(body));
         Assert.IsTrue(rest.Resting);
     }
@@ -268,6 +297,7 @@ public class FoodAndHealingTests
     {
         var genes = GeneticParameters.Default;
         genes.HungerOn = 0.3f;
+        genes.HungerOff = 0.5f;
         genes.HungryRest = 0.5f;
         var stats = Stats(100f, 100f, 100f, 80f);
         var body = NewBody(stats, out var mortality, genes);
@@ -287,11 +317,13 @@ public class FoodAndHealingTests
         rest.Toggle(body);
         Assert.IsFalse(rest.Check(body, out _));
         stats.En = 5f;
+        body.StepHunger();
         Assert.IsTrue(rest.Check(body, out RestResult reason));
         Assert.AreEqual(RestResult.Hungry, reason);
         Assert.IsFalse(rest.Resting);
 
         stats.En = 80f;
+        body.StepHunger();
         rest.Toggle(body);
         stats.Hp = 0f;
         Assert.IsTrue(mortality.IsDead);
@@ -348,6 +380,25 @@ public class FoodAndHealingTests
         Assert.AreEqual(0.3f, rules.WellFedHealMin);
         Assert.AreEqual(0.25f, rules.EatOverflowTolerance);
         Assert.AreEqual(300f, rules.BaseMaxEnergy);
+        Assert.AreEqual(0.5f, rules.WellFedActiveFill);
+    }
+
+    [Test]
+    public void AnActiveBodyGrowsWellFedOnlyWithAFullEnoughStomach()
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        foreach (bool resting in new[] { false, true })
+        foreach (float fill in new[] { 0.1f, 0.9f })
+        {
+            var stats = Stats(100f, 1000f, 100f, 0f);
+            var digestion = new DigestionComponent();
+            digestion.Configure(100f);
+            digestion.Ingest(100f * fill);
+            digestion.Tick(stats, 0.01f, resting, 1f, 1f, in r, out _, out _);
+
+            bool grows = resting || digestion.Fill >= r.WellFedActiveFill;
+            Assert.AreEqual(grows, digestion.WellFed > 0f, $"resting {resting}, fill {fill}");
+        }
     }
 
     [Test]

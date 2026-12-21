@@ -11,7 +11,7 @@ public class MoveNestCommand : EntityCommand
         site = default;
         var colony = model.Colony;
         if (model.IsWild || !model.CasteFixed || model.IsJuvenile || colony == null ||
-            !colony.TryGetQuorumSite(out site) || colony.Nest.Contains(site)) return false;
+            !colony.TryGetQuorumSite(out site, out _, true) || colony.Nest.Contains(site)) return false;
 
         float radius = colony.Nest.Radius;
         return math.distancesq(model.Position2D, site) <= radius * radius;

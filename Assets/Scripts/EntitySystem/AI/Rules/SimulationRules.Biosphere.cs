@@ -103,8 +103,10 @@ public sealed partial class SimulationRules
     [SerializeField] private float cellMutationChance = 0.2f;
     [SerializeField] private float cellMutationSigma = 0.1f;
     [SerializeField] private float cellMorphogenCost = 0.02f;
-    [Tooltip("Cells a chunk can send over its borders or as spores in one tick; a full outbox means no such division.")]
+    [Tooltip("Cells a chunk can send over its borders in one tick; a full outbox means no such division. Spores have their own limit.")]
     [SerializeField, Range(0, 64)] private int   biosphereEmigrantsPerChunkTick = 8;
+    [Tooltip("Spores a chunk can send in one tick, on top of the border limit, so spores never take the places of border divisions.")]
+    [SerializeField, Range(0, 64)] private int   biosphereSporesPerChunkTick = 2;
     [Tooltip("Energy a cell needs before a firing Spore gene emits a spore.")]
     [SerializeField] private float cellSporeEnergy = 3f;
     [Tooltip("Energy a spore costs on top of the child share.")]
@@ -323,6 +325,7 @@ public sealed partial class SimulationRules
             MorphogenCost     = math.max(cellMorphogenCost, 0f),
             GrazeFraction     = math.saturate(cellGrazeFraction),
             EmigrantsPerChunkTick = math.clamp(biosphereEmigrantsPerChunkTick, 0, 64),
+            SporesPerChunkTick = math.clamp(biosphereSporesPerChunkTick, 0, 64),
             SporeEnergy       = math.max(cellSporeEnergy, math.max(cellSporeCost, 0f)),
             SporeCost         = math.max(cellSporeCost, 0f),
             SporeMaxCells     = math.max(biosphereSporeMaxCells, 1f),
@@ -347,6 +350,7 @@ public sealed partial class SimulationRules
         biosphereFruitPerChunkTick = math.max(biosphereFruitPerChunkTick, 0);
         biosphereFruitSearchCells = math.max(biosphereFruitSearchCells, 0);
         biosphereEmigrantsPerChunkTick = math.clamp(biosphereEmigrantsPerChunkTick, 0, 64);
+        biosphereSporesPerChunkTick = math.clamp(biosphereSporesPerChunkTick, 0, 64);
         cellSporeCost = math.max(cellSporeCost, 0f);
         cellSporeEnergy = math.max(cellSporeEnergy, cellSporeCost);
         biosphereSporeMaxCells = math.max(biosphereSporeMaxCells, 1f);

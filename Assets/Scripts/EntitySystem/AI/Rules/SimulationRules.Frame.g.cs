@@ -368,6 +368,7 @@ public sealed partial class SimulationRules
         public readonly float WellFedBasalReduction;
         public readonly float WellFedHealRate;
         public readonly float WellFedHealMin;
+        public readonly float WellFedActiveFill;
         public readonly float EatOverflowTolerance;
         public readonly float RestAfterEatDigestMul;
         public readonly float NightStart;
@@ -1101,6 +1102,7 @@ public sealed partial class SimulationRules
             WellFedBasalReduction = r.wellFedBasalReduction;
             WellFedHealRate = r.wellFedHealRate;
             WellFedHealMin = r.wellFedHealMin;
+            WellFedActiveFill = r.wellFedActiveFill;
             EatOverflowTolerance = r.eatOverflowTolerance;
             RestAfterEatDigestMul = r.restAfterEatDigestMul;
             NightStart = r.nightStart;

@@ -47,6 +47,8 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float wellFedBasalReduction = 0.3f;
     [SerializeField, FrameField] private float wellFedHealRate = 0.5f;
     [SerializeField, FrameField] private float wellFedHealMin = 0.3f;
+    [Tooltip("An active body grows WellFed while its stomach is at least this full; a resting one grows it with any food in the stomach. Above 1: only rest.")]
+    [SerializeField, FrameField] private float wellFedActiveFill = 0.5f;
     [SerializeField, FrameField] private float eatOverflowTolerance = 0.25f;
     [SerializeField, FrameField] private float restAfterEatDigestMul = 1.5f;
     [SerializeField, FrameField] private float nightStart = 0.85f;
@@ -133,6 +135,7 @@ public sealed partial class SimulationRules
     public float WellFedBasalReduction => wellFedBasalReduction;
     public float WellFedHealRate => wellFedHealRate;
     public float WellFedHealMin => wellFedHealMin;
+    public float WellFedActiveFill => wellFedActiveFill;
     public float EatOverflowTolerance => eatOverflowTolerance;
     public float RestAfterEatDigestMul => restAfterEatDigestMul;
     public float NightStart => nightStart;

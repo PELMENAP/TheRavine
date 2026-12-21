@@ -62,7 +62,7 @@ The view uses the local camera pivot, then the main camera or an active game cam
    With `lifeJobsDeferred` `Tick` first closes the previous tick, syncs, reseeds, schedules and returns; the chains run across the frame boundary, with `FruitSearchCells` cached at schedule time.
    `SampleEnergy`, `SimulationLog.Sample`, `SeedAround` and `Dispose` close the open tick first, and `SyncChunks` runs only after that; `BiosphereView` draws its last frame while one is open.
    Emigrants: `TryFindFree` also takes a neighbour outside the chunk; the child (position, species, share of energy, mutated `CellGene` snapshot) goes to the outbox `ChunkBiosphere.Emigrants`
-   (`biosphereEmigrantsPerChunkTick`, shared with spores; full means no division, 0 means no crossing).
+   (`biosphereEmigrantsPerChunkTick`; full means no division, 0 means no crossing; spores have their own `biosphereSporesPerChunkTick` on top of it).
    The parent pays `cellDivideCost` and the share at once, the child's content share returns to the field.
    `Collect` hands each to the drop queue of the target chunk (`CollectEmigrants`, `TryQueueDrop`); `FlushDrops` queues it as a carried seed with `Emigrant` set, so it lands one tick later.
    Spore: gene action `Spore` fires with `cellSporeEnergy`; the cell pays `cellSporeCost` plus the share, `Dist` = rate × `biosphereSporeMaxCells`.

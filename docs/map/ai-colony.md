@@ -45,6 +45,7 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
   skipped the executor and started no command. Measures: `NoteHungryTime`, the Hunger section of `docs/simulation_log.md`.
 - Budding (`buddingEnabled`, default off): `ColonyState.NestScore` is `ColonySites.Quality` of the nest place, set once per window by `EntityManager.RefreshNestScore`.
   Exploratory arrivals vote through `ColonyState.CastSiteVote` outside `Migrate` when the site beats `NestScore + buddingScoreMargin`; a site's quality is the mean of its voters' scores.
+  They count for budding only: `TryGetQuorumSite(migrateOnly: true)` (`RefreshQuorum`, `MoveNestCommand`) reads votes cast in `Migrate`.
   `ColonyPopulation.TickBudding` (once per window, authority only) asks `ColonyBudding.CanBud`: a quorum site better by the margin, `buddingMinAdults`, `buddingMinStorage`, `buddingCooldown`.
   Slot: `ColonyBudding.PickExtinctSlot` (same arm and crossover; `ColonyState.Found`), else `EntityManager.AddRuntimeColony` below `buddingMaxCivilColonies`; the brain is `AdoptDonor` (origin `bud`).
   `ColonyBudding.PlanMove` moves `buddingShare` of adults and juveniles with `MoveMember` (the parent keeps `buddingMinAdults / 2`); `MoveStorage` moves `buddingStorageShare`; `NoteBud` clears votes.
