@@ -22,6 +22,11 @@ public sealed class ColonyStats
     public readonly double[] PlanActualSeconds      = new double[PlanCatalog.Count];
     public readonly double[] PlanAchievedIdleSeconds = new double[PlanCatalog.Count];
     public readonly int[] Attacks         = new int[(int)AttackTarget.Count];
+    public readonly double[] HungryPlanSeconds = new double[PlanCatalog.Count];
+    public double HungryTotalSeconds;
+    public double HungryIdleSeconds;
+    public double HungryNoFoodKnownSeconds;
+    public int SeekFailLegs;
     public readonly int[] ActionsStarted  = new int[ActionCatalog.Count];
     public const int PhaseBins = 50;
     public readonly int[] GoalsStarted    = new int[SharedHierarchicalBrain.GoalCount];

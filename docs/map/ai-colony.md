@@ -37,6 +37,12 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
   the slot is reseeded from it in the selected mode and `fissionShare` of its members are moved (`ColonyPopulation.MoveMember`, rebound to the new brain, placed near the new nest).
   Without a parent the ordinary reseed runs.
   No branch on caste or player.
+- Hungry agents (`PlanCatalog`, `EntityModel.Cycle.cs`): hint `StoredFood` is `ComputeStoredFood`, the portion rule and juvenile reserve of `ComputeNestFood` from anywhere
+  (a store under the reserve counts only while the colony has no juveniles). A hungry `Seek` with no food in sight and `StoredFood` walks home (`Nest` direction, not a search leg)
+  and eats where `NestHasFood` holds; with an empty store it explores as before. A hungry `Seek` fails by legs at `seekHungryMaxLegs` (a sated one at the drawn `Legs`);
+  after the remembered directions it goes `Frontier` `seekFrontierLegs` times, then one `Levy`. `PlanCatalog.ExecMask` replaces `EntryMask` in the brain: a hungry agent in any plan but `Rest`
+  loses `Idle` when another action is open, and with none open the step is `MoveTo` toward `Frontier`. `Idle` was never in `EntryMask`: the dead end was an infeasible plan that
+  skipped the executor and started no command. Measures: `NoteHungryTime`, the Hunger section of `docs/simulation_log.md`.
 - Budding (`buddingEnabled`, default off): `ColonyState.NestScore` is `ColonySites.Quality` of the nest place, set once per window by `EntityManager.RefreshNestScore`.
   Exploratory arrivals vote through `ColonyState.CastSiteVote` outside `Migrate` when the site beats `NestScore + buddingScoreMargin`; a site's quality is the mean of its voters' scores.
   `ColonyPopulation.TickBudding` (once per window, authority only) asks `ColonyBudding.CanBud`: a quorum site better by the margin, `buddingMinAdults`, `buddingMinStorage`, `buddingCooldown`.

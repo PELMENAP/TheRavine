@@ -146,5 +146,5 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
   `stressHabitMul` 1, stress sources and the log on). Columns `instinct_share_stressed`, `instinct_share_calm`; recipe: `docs/simulation_log.md`. Tests: `StressHabitTests`.
 - Life load variants: `Tools/Ravine/Rules/Create Life Load Variants` (`LifeRulesMenu.cs`): `SimulationRules.LifeLoad50k` … `1M`, `LifeLoad100kSync`, perf columns on; recipe: `docs/simulation_log.md`.
 - Budding variants: `Tools/Ravine/Rules/Create Budding Variants` (`BuddingRulesMenu.cs`): `Budding` (relocation off), `BuddingAndRelocation`; compare `nest_score`, colonies, deaths, population.
-- Fed variant: `Tools/Ravine/Rules/Create Fed Variant` (`FedRulesMenu.cs`): `SimulationRules.Fed`, `starvationDamage` 3; compare `starvation_death_share`, `hungry_share`, `heal_passive`, deaths.
+- Fed variant: `Tools/Ravine/Rules/Create Fed Variant` (`FedRulesMenu.cs`): `SimulationRules.Fed`, `starvationDamage` 3; compare `starvation_death_share`, `hungry_share`, the Hunger section.
 - Log columns: `docs/simulation_log.md`.

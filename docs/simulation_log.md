@@ -762,3 +762,13 @@ Five columns after `storage_stolen` (before the building and perf columns): `nes
 `BrainOrigin` of a daughter reads `bud`, `bud_mutated` or `bud_fresh`. Votes outside `Migrate` and budding need `buddingEnabled` (default off); `nestRelocationEnabled` off keeps `QuorumReady` unset, so the colony never moves its nest.
 Recipe: run `Tools/Ravine/Rules/Create Budding Variants` (`SimulationRules.Budding`: budding on, relocation off; `SimulationRules.BuddingAndRelocation`: both on) and the base rules with `tools/headless_run.sh --rules <asset>`;
 read mean `nest_score` over time, colonies alive (`colonies_civil`, colony rows), deaths by starvation and population; `buds` against `bud_members_moved`.
+
+## Columns added in revision 31 (agent hunger)
+
+Nine plus columns after `colonies_civil` (before the building and perf columns), in this order: `hungry_s`, `hungry_idle_s`, `hungry_plan_<name>_s` for every plan kind, `hungry_no_food_known_s`, `seek_fail_legs`. Later columns move, so read by header name. Seconds are window sums over agents.
+Counted only while the agent is hungry (`IsHungry`): `hungry_s` all of it; `hungry_idle_s` with no command running or an `Idle` command (an infeasible plan skips the executor and starts none, so this is where standing still shows);
+`hungry_plan_<name>_s` under the plan kind that runs (time with no plan is in neither); `hungry_no_food_known_s` with no visible food, no food peak, no POI (own or colony) and no stored food (`StoredFood`);
+`seek_fail_legs` (count) `Seek` plans that failed by running out of legs. Colony rows hold the colony, the world row the sum.
+`python3 tools/simlog_analyze.py <log>` prints a "Hunger" section per arm: the shares of hungry time by plan, in idle and with no food known, and `seek_fail_legs` per `Seek` started.
+Recipe: run the base rules and `SimulationRules.Fed` (`Tools/Ravine/Rules/Create Fed Variant`) before and after this stage with `tools/headless_run.sh --rules <asset>`;
+compare `starvation_death_share`, `hungry_share`, the Hunger section and population.

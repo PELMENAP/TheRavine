@@ -353,6 +353,7 @@ public partial class EntityModel
         float digested = Digestion.Tick(Stats, dt, resting, digestMul, mods.RegenMultiplier, in rules, out float regenCredit, out float digestLoss);
         Brain.Context.GoalDigested += digested - digestLoss;
         _ledger.Flows.HealPassive += CreatureCore.StepPassiveHeal(Stats, Digestion.WellFed, dt, in rules);
+        if (IsHungry) NoteHungryTime(dt, nest, in rules);
 
         float environmentMul = CreatureCore.EnvironmentDrainMul(Digestion.WellFed, CreatureCore.ExposedAtNight(night, IsAtNest, sheltered), mods.Fever, _winter, in rules, _dormant);
         UpdateStress(dt, environmentMul, night, in rules);
@@ -539,6 +540,21 @@ public partial class EntityModel
         return true;
     }
 
+    // Where the time of a hungry agent goes: the plan it runs, standing (no command, or Idle), and having no food to go to.
+    private void NoteHungryTime(float dt, NestState nest, in SimulationRules.RulesFrame r)
+    {
+        var colony = Colony;
+        if (colony == null) return;
+        var stats = colony.Stats;
+        stats.HungryTotalSeconds += dt;
+        var kind = _plan != null ? _plan.Kind : PlanKind.Count;
+        if (kind < PlanKind.Count) stats.HungryPlanSeconds[(int)kind] += dt;
+        if (!IsCommandRunning || LastAction == EntityAction.Idle) stats.HungryIdleSeconds += dt;
+        bool known = _foodValid || ComputeStoredFood(nest, in r) || Points.Count > 0
+                  || (nest != null && nest.HasFoodPeak) || (!colony.IsWild && colony.Pois.Count > 0);
+        if (!known) stats.HungryNoFoodKnownSeconds += dt;
+    }
+
     private PlanHint ComputePlanHints(bool hasThreat)
     {
         ref readonly var r = ref SimulationRules.Frame;
@@ -562,6 +578,7 @@ public partial class EntityModel
         if (_playerValid) h |= PlanHint.PlayerNear;
         if (HasHuntTarget) h |= PlanHint.PreyNear;
         if (_nestFood) h |= PlanHint.NestHasFood;
+        if (ComputeStoredFood(Nest, in r)) h |= PlanHint.StoredFood;
         var tuning = Tuning;
         if (Stats.En >= AttackCommand.EnergyBudget(tuning.AttackEnergyCost, tuning.EnergyCostRunning, tuning.RunSpeed,
                 SpeedMul, HuntTargetDistance, in r))

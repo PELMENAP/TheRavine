@@ -6,7 +6,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1875 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1916 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1610 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1589 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
@@ -24,7 +24,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 677 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 659 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 676 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 614 |
@@ -52,68 +52,71 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 12–1875 class SimulationLog
-  - 238 SimulationLog
-  - 251 SimulationLog
-  - 284 NoteTick
-  - 296 Sample
-  - 551 SampleScenarioSite
-  - 570 WriteScenarioVisitors
-  - 576 WriteWorldOnly
-  - 621 IsNight
-  - 629 Fill
-  - 701 WriteColonyDiagnostics
-  - 720 WriteWorldDiagnostics
-  - 759 WritePlanKinds
-  - 764 WriteFeedFails
-  - 769 WritePredisposition
-  - 787 WriteSaturation
-  - 812 WriteSpeechMetrics
-  - 826 WriteAttackFails
-  - 833 WriteCommon
-  - 882 WriteComma
-  - 884 WriteNext
-  - 890 WriteInt
-  - 892 WriteFloat
-  - 894 BuildHeader
-  - 998 WriteInteractions
-  - 1007 WriteCodex
-  - 1040 WriteBirthFailures
-  - 1045 WriteTraining
-  - 1061 SampleStress
-  - 1085 SampleSkillCorrelation
-  - 1103 WriteSkillCorrelation
-  - 1109 WriteStress
-  - 1158 WriteBaseline
-  - 1210 WriteStressWindow
-  - 1236 SampleHelp
-  - 1254 WriteSocialWindow
-  - 1289 WriteRunSidecar
-  - 1367 JsonText
-  - 1385 CasteName
-  - 1387 SampleStage3
-  - 1418 WriteStage3
-  - 1468 WriteLineage
-  - 1490 WriteBiosphere
-  - 1529 WriteCritters
-  - 1587 NoteBuilding
-  - 1605 WriteBuilding
-  - 1647 WriteStolen
-  - 1653 WriteBudding
-  - 1686 WriteRecovery
-  - 1699 NotePlanSeconds
-  - 1707 WritePlanTermination
-  - 1722 WriteSense
-  - 1736 WriteReproduction
-  - 1741 WriteStressShare
-  - 1748 WriteShare
-  - 1754 WriteExploration
-  - 1774 WritePlasticity
-  - 1801 WritePerf
-  - 1822 WriteConflictWorld
-  - 1841 AddConflict
-  - 1848 SnakeCase
-  - 1860 Dispose
+- 12–1916 class SimulationLog
+  - 244 SimulationLog
+  - 257 SimulationLog
+  - 290 NoteTick
+  - 302 Sample
+  - 561 SampleScenarioSite
+  - 580 WriteScenarioVisitors
+  - 586 WriteWorldOnly
+  - 631 IsNight
+  - 639 Fill
+  - 712 WriteColonyDiagnostics
+  - 731 WriteWorldDiagnostics
+  - 770 WritePlanKinds
+  - 775 WriteFeedFails
+  - 780 WritePredisposition
+  - 798 WriteSaturation
+  - 823 WriteSpeechMetrics
+  - 837 WriteAttackFails
+  - 844 WriteCommon
+  - 893 WriteComma
+  - 895 WriteNext
+  - 901 WriteInt
+  - 903 WriteFloat
+  - 905 BuildHeader
+  - 1012 WriteInteractions
+  - 1021 WriteCodex
+  - 1054 WriteBirthFailures
+  - 1059 WriteTraining
+  - 1075 SampleStress
+  - 1099 SampleSkillCorrelation
+  - 1117 WriteSkillCorrelation
+  - 1123 WriteStress
+  - 1172 WriteBaseline
+  - 1224 WriteStressWindow
+  - 1250 SampleHelp
+  - 1268 WriteSocialWindow
+  - 1303 WriteRunSidecar
+  - 1381 JsonText
+  - 1399 CasteName
+  - 1401 SampleStage3
+  - 1432 WriteStage3
+  - 1482 WriteLineage
+  - 1504 WriteBiosphere
+  - 1543 WriteCritters
+  - 1601 NoteBuilding
+  - 1619 WriteBuilding
+  - 1661 WriteStolen
+  - 1668 NoteHungry
+  - 1677 NoteHungryOne
+  - 1684 WriteHunger
+  - 1694 WriteBudding
+  - 1727 WriteRecovery
+  - 1740 NotePlanSeconds
+  - 1748 WritePlanTermination
+  - 1763 WriteSense
+  - 1777 WriteReproduction
+  - 1782 WriteStressShare
+  - 1789 WriteShare
+  - 1795 WriteExploration
+  - 1815 WritePlasticity
+  - 1842 WritePerf
+  - 1863 WriteConflictWorld
+  - 1882 AddConflict
+  - 1889 SnakeCase
+  - 1901 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -1001,7 +1004,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
-- 11–659 class EntityModel
+- 11–676 class EntityModel
   - 24 IsAliveForTick
   - 27 SubmitDecision
   - 34 BeginCycle
@@ -1010,12 +1013,13 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 70 UpdateDormancy
   - 87 RunCycleHead
   - 172 RunCycleTail
-  - 542 ComputePlanHints
-  - 595 EndCycle
-  - 616 NotifyView
-  - 618 StartDecision
-  - 635 ComputeDangerLevel
-  - 648 ComputeBreedReadiness
+  - 544 NoteHungryTime
+  - 558 ComputePlanHints
+  - 612 EndCycle
+  - 633 NotifyView
+  - 635 StartDecision
+  - 652 ComputeDangerLevel
+  - 665 ComputeBreedReadiness
 
 ## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
 

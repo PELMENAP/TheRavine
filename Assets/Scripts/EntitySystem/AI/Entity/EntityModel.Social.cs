@@ -76,6 +76,18 @@ public partial class EntityModel
         return best;
     }
 
+    // The home store as a goal from anywhere: the portion rule and the juvenile reserve of ComputeNestFood, without standing in the nest.
+    // Whether a juvenile is near cannot be known from afar without a scan, so a store under the reserve counts only while the colony has no juveniles.
+    private bool ComputeStoredFood(NestState nest, in SimulationRules.RulesFrame r)
+    {
+        if (nest == null || IsWild) return false;
+        float storage = nest.Storage;
+        if (storage < r.NestEatPortion * r.NestFoodMinPortionFraction) return false;
+        if (storage >= r.NestJuvenileReserve || IsJuvenile || Caste == Caste.Nurse) return true;
+        var colony = Colony;
+        return colony == null || colony.JuvenileCount == 0;
+    }
+
     private bool ComputeNestFood(NestState nest, in SimulationRules.RulesFrame r)
     {
         if (nest == null || !IsAtNest) return false;

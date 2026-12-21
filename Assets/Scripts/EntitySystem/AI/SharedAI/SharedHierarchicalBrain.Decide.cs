@@ -207,7 +207,7 @@ public partial class SharedHierarchicalBrain
         for (int d = 0; d < n; d++)
         {
             var ctx = _dCtx[d];
-            ctx.ExecMask = PlanCatalog.EntryMask(ctx.CurrentPlan, ctx.PlanHints) & ctx.CasteMask;
+            ctx.ExecMask = PlanCatalog.ExecMask(ctx.CurrentPlan, ctx.PlanHints, ctx.CasteMask, out ctx.ExecFrontier);
             if (ctx.ExecMask != 0 && ctx.CurrentPlan < PlanKind.Count) continue;
 
             ctx.SkipExec    = true;
@@ -318,7 +318,7 @@ public partial class SharedHierarchicalBrain
                 SpeechMetrics.RecordDecode(correct, ctx.DecodeTarget);
             }
 
-            ushort planDirections = PlanCatalog.DirectionMask(ctx.CurrentPlan, ctx.PlanHints);
+            ushort planDirections = PlanCatalog.DirectionMask(ctx.CurrentPlan, ctx.PlanHints, ctx.ExecFrontier);
             ushort availableDirections = (ushort)(ctx.DirectionMask & planDirections);
             if (availableDirections == 0) availableDirections = ctx.DirectionMask;
             direction = PickMasked(ticket, DirectionAux(g), DirectionOutputs, availableDirections);

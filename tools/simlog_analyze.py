@@ -865,6 +865,16 @@ def self_check_recovery():
     assert line[1:5] == ["20", "0.50", "0.10", "0.35"], line
     assert line[5:9] == ["0.14", "0.29", "0.29", "0.29"], line
     assert line[9] == "0.50" and line[10] == "0.20", line
+    hunger_columns = ["hungry_s", "hungry_idle_s", "hungry_plan_graze_s", "hungry_plan_seek_s", "hungry_no_food_known_s", "seek_fail_legs", "plan_seek_started"]
+    hunger_rows = {"control": [dict(zip(hunger_columns, ["100", "20", "10", "50", "30", "3", "10"])),
+                               dict(zip(hunger_columns, ["100", "30", "10", "30", "50", "1", "10"]))]}
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        print_hunger(hunger_columns, hunger_rows)
+    hunger_text = out.getvalue()
+    assert "idle share 0.250" in hunger_text and "no food known share 0.400" in hunger_text, hunger_text
+    assert "graze 0.100" in hunger_text and "seek 0.400" in hunger_text and "no plan 0.500" in hunger_text, hunger_text
+    assert "per Seek started 0.200" in hunger_text, hunger_text
     repro = {"control": []}
     for births, clonal, no_consent, reserve, started in [(1, 2, 4, 1, 10), (3, 0, 5, 0, 10)]:
         repro["control"].append([dict(zip(REPRODUCTION_COLUMNS + ["colony_id", "is_wild"],
@@ -880,6 +890,7 @@ def self_check_recovery():
     assert "rest failure rate   0.40 [0.40..0.40]" in repro_text and "rest blocked share  0.75 [0.75..0.75]" in repro_text, repro_text
     print(text)
     print(plan_text)
+    print(hunger_text)
     print(repro_text)
     print("self-check passed")
 
@@ -938,6 +949,30 @@ def print_plan_termination(columns, arm_rows):
                   + "".join(f"{fmt(share(c, interrupted), 2):>8}" for c in causes)
                   + f"{fmt(share(actual, planned), 2):>10}{fmt(share(idle, actual), 2):>12}")
 
+
+
+def print_hunger(columns, arm_rows):
+    print()
+    print("== Hunger (per arm, sums over the colony rows, seconds of hungry agents) ==")
+    if "hungry_s" not in columns:
+        print("(no hunger columns in the simulation log)")
+        return
+    kinds = [c[len("hungry_plan_"):-len("_s")] for c in columns if c.startswith("hungry_plan_") and c.endswith("_s")]
+    print("share = seconds / hungry_s; idle = no command running or Idle; no food known = no visible food, food peak, POI or stored food;"
+          " seek_fail_legs per Seek started = Seek plans that ran out of legs / Seek plans ended")
+    for arm in sorted(arm_rows, key=arm_sort_key):
+        rows = arm_rows[arm]
+        total = column_sum(rows, "hungry_s")
+        print(f"arm {arm}:  hungry agent-seconds {total:.0f}")
+        if total <= 0:
+            continue
+        print(f"  idle share {fmt(share(column_sum(rows, 'hungry_idle_s'), total), 3)}   "
+              f"no food known share {fmt(share(column_sum(rows, 'hungry_no_food_known_s'), total), 3)}")
+        planned = sum(column_sum(rows, f"hungry_plan_{k}_s") for k in kinds)
+        print("  plan shares  " + "  ".join(f"{k} {fmt(share(column_sum(rows, f'hungry_plan_{k}_s'), total), 3)}" for k in kinds)
+              + f"  (no plan {fmt(share(total - planned, total), 3)})")
+        seek = column_sum(rows, "plan_seek_started")
+        print(f"  seek_fail_legs {column_sum(rows, 'seek_fail_legs'):.0f}   per Seek started {fmt(share(column_sum(rows, 'seek_fail_legs'), seek), 3)}")
 
 
 REPRODUCTION_COLUMNS = ["reproduce_started", "birth_sexual", "birth_clonal", "birth_fail_no_consent", "birth_fail_parent_reserve",
@@ -1550,6 +1585,7 @@ def main():
     print_behaviour(arm_rows, started, [r for r in rows if r["scope"] == "world"])
     print_world(columns, rows)
     print_plan_termination(columns, arm_rows)
+    print_hunger(columns, arm_rows)
     print_reproduction(columns, arm_rows)
     print_predator_prey(columns, rows, args.max_lag)
     print_virus(columns, rows, args.max_lag)

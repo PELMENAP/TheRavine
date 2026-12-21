@@ -57,7 +57,10 @@ public sealed class SimulationLog : IDisposable
     private static readonly int OffStressShare = OffReproduction + ReproductionFields;
     private const int BuddingFields = 3;
     private static readonly int OffBudding = OffStressShare + StressShareFields;
-    private static readonly int Stride = OffBudding + BuddingFields;
+    private static readonly int OffHunger = OffBudding + BuddingFields;
+    private static readonly int Stride = OffHunger + 1;
+    // Seconds of hungry agents: all, idle, one per plan kind, no food known.
+    private static readonly int HungrySeconds = PlanCatalog.Count + 3;
 
     private const int ResidualColumns = 8;
 
@@ -205,6 +208,9 @@ public sealed class SimulationLog : IDisposable
     private readonly double[] _prevStolen     = new double[ColonyRegistry.MaxColonies];
     private readonly double[] _stolenDelta    = new double[ColonyRegistry.MaxColonies];
     private double _worldStolen;
+    private readonly double[] _prevHungry  = new double[ColonyRegistry.MaxColonies * (PlanCatalog.Count + 3)];
+    private readonly double[] _hungryDelta = new double[ColonyRegistry.MaxColonies * (PlanCatalog.Count + 3)];
+    private readonly double[] _worldHungry = new double[PlanCatalog.Count + 3];
     private readonly bool _buildingColumns = SimulationRules.Active.BuildingsEnabled;
     private const int BuildFields = 5;
     private readonly double[] _prevBuild  = new double[ColonyRegistry.MaxColonies * BuildFields];
@@ -336,6 +342,7 @@ public sealed class SimulationLog : IDisposable
         _worldStressHigh = 0d;
         _worldFoodEaten = 0d;
         _worldStolen = 0d;
+        Array.Clear(_worldHungry, 0, _worldHungry.Length);
         Array.Clear(_worldBuild, 0, _worldBuild.Length);
         _worldRecycled = 0;
         Array.Clear(_worldPlanSeconds, 0, _worldPlanSeconds.Length);
@@ -400,6 +407,7 @@ public sealed class SimulationLog : IDisposable
             _stolenDelta[c] = s.StorageStolen - _prevStolen[c];
             _prevStolen[c] = s.StorageStolen;
             _worldStolen += _stolenDelta[c];
+            NoteHungry(c, s);
             if (_buildingColumns) NoteBuilding(c, s);
             _recycledDelta[c] = colony.Brain != null ? colony.Brain.TakeNeuronsRecycled() : 0;
             _worldRecycled += _recycledDelta[c];
@@ -474,6 +482,7 @@ public sealed class SimulationLog : IDisposable
             WriteCritters(critters);
             WriteStolen(_worldStolen);
             WriteBudding(null, _world, 0, colonies, n);
+            WriteHunger(_worldHungry, 0, _world, 0);
             WriteBuilding(null, -1, ledger, evolution, colonies, n);
             WritePerf(true);
             _writer.WriteLine();
@@ -520,6 +529,7 @@ public sealed class SimulationLog : IDisposable
                 _writer.Write(CritterPlaceholder);
                 WriteStolen(_stolenDelta[c]);
                 WriteBudding(colony, _delta, c * Stride, colonies, n);
+                WriteHunger(_hungryDelta, c * HungrySeconds, _delta, c * Stride);
                 WriteBuilding(colony, c, ledger, evolution, colonies, n);
                 WritePerf(false);
                 _writer.WriteLine();
@@ -677,6 +687,7 @@ public sealed class SimulationLog : IDisposable
         dst[OffStressShare + 1] = s.StressedInstinctCommands;
         dst[OffStressShare + 2] = s.CalmCommands;
         dst[OffStressShare + 3] = s.CalmInstinctCommands;
+        dst[OffHunger] = s.SeekFailLegs;
         dst[OffBudding]     = s.SiteVotesOutsideMigrate;
         dst[OffBudding + 1] = s.Buds;
         dst[OffBudding + 2] = s.BudMembersMoved;
@@ -986,6 +997,9 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",critter_mean_energy,critter_diet_plant,critter_diet_cell,critter_diet_meat,critter_species_alive");
         sb.Append(",critter_died_toxic,critter_infected,critter_viral_transmissions,critter_attacks,critter_speed_meat,critter_speed_plant,critter_leg_share,storage_stolen");
         sb.Append(",nest_score,site_votes_outside_migrate,buds,bud_members_moved,colonies_civil");
+        sb.Append(",hungry_s,hungry_idle_s");
+        for (int p = 0; p < PlanCatalog.Count; p++) sb.Append(",hungry_plan_").Append(PlanCatalog.Names[p].ToLowerInvariant()).Append("_s");
+        sb.Append(",hungry_no_food_known_s,seek_fail_legs");
         if (SimulationRules.Active.BuildingsEnabled) sb.Append(BuildingHeader);
         if (perf)
         {
@@ -1648,6 +1662,33 @@ public sealed class SimulationLog : IDisposable
     {
         WriteComma();
         WriteFloat((float)value);
+    }
+
+    // Window seconds of hungry agents of one colony (all, idle, plan kinds, no food known); the world row is their sum.
+    private void NoteHungry(int c, ColonyStats s)
+    {
+        int b = c * HungrySeconds;
+        NoteHungryOne(b, 0, s.HungryTotalSeconds);
+        NoteHungryOne(b, 1, s.HungryIdleSeconds);
+        for (int p = 0; p < PlanCatalog.Count; p++) NoteHungryOne(b, 2 + p, s.HungryPlanSeconds[p]);
+        NoteHungryOne(b, HungrySeconds - 1, s.HungryNoFoodKnownSeconds);
+    }
+
+    private void NoteHungryOne(int b, int k, double total)
+    {
+        _hungryDelta[b + k] = total - _prevHungry[b + k];
+        _prevHungry[b + k] = total;
+        _worldHungry[k] += _hungryDelta[b + k];
+    }
+
+    private void WriteHunger(double[] seconds, int o, int[] d, int io)
+    {
+        for (int k = 0; k < HungrySeconds; k++)
+        {
+            WriteComma();
+            WriteFloat((float)seconds[o + k]);
+        }
+        WriteNext(d[io + OffHunger]);
     }
 
     private void WriteBudding(ColonyState colony, int[] d, int o, ColonyRegistry colonies, int n)

@@ -103,6 +103,8 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float frontierRadius = 40f;
     [SerializeField, FrameField] private int seekMinLegs = 4;
     [SerializeField, FrameField] private int seekMaxLegs = 6;
+    [SerializeField, FrameField, Min(1)] private int seekHungryMaxLegs = 24;
+    [SerializeField, FrameField, Min(1)] private int seekFrontierLegs = 3;
     [SerializeField, FrameField] private float seekStorageLow = 0.25f;
     [SerializeField, FrameField] private float colonyEmaTau = 30f;
     [SerializeField, FrameField] private float colonyRewardWeight = 1f;
@@ -354,6 +356,8 @@ public sealed partial class SimulationRules
     public float FrontierRadius => frontierRadius;
     public int SeekMinLegs => seekMinLegs;
     public int SeekMaxLegs => seekMaxLegs;
+    public int SeekHungryMaxLegs => seekHungryMaxLegs;
+    public int SeekFrontierLegs => seekFrontierLegs;
     public float SeekStorageLow => seekStorageLow;
     public float ColonyEmaTau => colonyEmaTau;
     public float ColonyRewardWeight => colonyRewardWeight;

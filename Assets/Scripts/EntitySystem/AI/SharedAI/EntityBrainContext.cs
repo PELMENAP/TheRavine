@@ -12,6 +12,7 @@ public class EntityBrainContext : System.IDisposable
     public PlanHint PlanHints;
     public int   ExecMask;
     public bool  ExecForced;
+    public bool  ExecFrontier;
     public bool  SkipExec;
     public float GoalBonus;
     public float ColonyStorage;

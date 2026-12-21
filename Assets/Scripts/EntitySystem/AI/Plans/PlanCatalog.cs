@@ -75,6 +75,7 @@ public enum PlanHint : ulong
     KinStressed  = 1UL << 34,
     BuildReady   = 1UL << 35,
     HoldingMaterial = 1UL << 36,
+    StoredFood   = 1UL << 37,
 }
 
 public struct PlanProgress
@@ -94,6 +95,7 @@ public struct PlanProgress
     public int  Hops;
     public int  MaxFailures;
     public int  MaxStrikes;
+    public bool FailedByLegs;
     public bool HasDestination;
     public bool NeedsDestination;
     public Unity.Mathematics.float2 Destination;
@@ -142,14 +144,26 @@ public static class PlanCatalog
         return true;
     }
 
+    // The remembered directions first; then Frontier and Levy: alternating when sated, and when hungry Frontier seekFrontierLegs times in a row, then one Levy.
+    // The run length is kept in the bits of Used above the three memory flags.
     private static byte NextSeekDirection(ref PlanProgress p, PlanHint h)
     {
         if ((p.Used & 1) == 0 && Has(h, PlanHint.ColonyPoi)) { p.Used |= 1; return (byte)DirectionKind.ColonyPoi; }
         if ((p.Used & 2) == 0 && Has(h, PlanHint.HasPoi))    { p.Used |= 2; return (byte)DirectionKind.OwnPoi; }
         if ((p.Used & 4) == 0 && Has(h, PlanHint.FoodPeak))  { p.Used |= 4; return (byte)DirectionKind.NestFood; }
         p.Used |= 7;
-        return (p.Steps & 1) == 0 ? (byte)DirectionKind.Frontier : (byte)DirectionKind.Levy;
+        if (!Has(h, PlanHint.Hungry)) return (p.Steps & 1) == 0 ? (byte)DirectionKind.Frontier : (byte)DirectionKind.Levy;
+
+        int run = p.Used >> 3;
+        bool levy = run >= SimulationRules.Frame.SeekFrontierLegs;
+        p.Used = (p.Used & 7) | ((levy ? 0 : run + 1) << 3);
+        return levy ? (byte)DirectionKind.Levy : (byte)DirectionKind.Frontier;
     }
+
+    // Stored food is worth a walk home: hungry, no food in sight, a store the agent may eat from, and not yet standing in the nest without being able to eat.
+    private static bool GoesHome(PlanHint h)
+        => Has(h, PlanHint.Hungry) && Has(h, PlanHint.StoredFood) && !Has(h, PlanHint.FoodVisible) && !Has(h, PlanHint.Sated)
+        && (Has(h, PlanHint.NestHasFood) || !Has(h, PlanHint.AtNest));
 
     private static ushort Dir(DirectionKind kind) => (ushort)(1 << (int)kind);
 
@@ -172,8 +186,9 @@ public static class PlanCatalog
         => direction <= (byte)DirectionKind.ColonyPoi
         || (direction >= (byte)DirectionKind.Nest && direction < (byte)DirectionKind.Count && direction != (byte)DirectionKind.Escape);
 
-    public static ushort DirectionMask(PlanKind plan, PlanHint h)
+    public static ushort DirectionMask(PlanKind plan, PlanHint h, bool frontier = false)
     {
+        if (frontier) return Dir(DirectionKind.Frontier);
         switch (plan)
         {
             case PlanKind.Graze:
@@ -198,6 +213,7 @@ public static class PlanCatalog
                 return (ushort)(Dir(DirectionKind.Migration) | Dir(DirectionKind.Levy));
 
             case PlanKind.Seek:
+                if (GoesHome(h)) return Dir(DirectionKind.Nest);
                 return Has(h, PlanHint.FoodVisible) && !Has(h, PlanHint.FoodInRange)
                     ? Dir(DirectionKind.Food)
                     : ExploreDirections;
@@ -221,6 +237,20 @@ public static class PlanCatalog
            (Has(h, PlanHint.Carrying) && (Has(h, PlanHint.CarryFull) || !Has(h, PlanHint.FoodVisible)));
 
     public static bool IsFeasible(PlanKind plan, PlanHint h, int casteMask) => (EntryMask(plan, h) & casteMask) != 0;
+
+    // The mask the executor chooses from. A hungry agent in any plan but Rest never stands: Idle is dropped when another action is open,
+    // and with none open the step is a move toward the frontier (frontier set: the direction is fixed too).
+    public static int ExecMask(PlanKind plan, PlanHint h, int casteMask, out bool frontier)
+    {
+        int mask = EntryMask(plan, h) & casteMask;
+        frontier = false;
+        if (plan >= PlanKind.Count || plan == PlanKind.Rest || !Has(h, PlanHint.Hungry)) return mask;
+        int open = mask & ~Bit(EntityAction.Idle);
+        if (open != 0) return open;
+        if ((casteMask & Bit(EntityAction.MoveTo)) == 0) return mask;
+        frontier = true;
+        return Bit(EntityAction.MoveTo);
+    }
 
     public static int EntryMask(PlanKind plan, PlanHint h)
     {
@@ -263,7 +293,7 @@ public static class PlanCatalog
                 if (Has(h, PlanHint.FoodInRange))
                     return Has(h, PlanHint.PreferPickUp) && !Has(h, PlanHint.CarryFull) ? Bit(EntityAction.Take)
                          : Has(h, PlanHint.Sated) ? Bit(EntityAction.MoveTo) : Bit(EntityAction.Eat);
-                return Bit(EntityAction.MoveTo);
+                return Bit(EntityAction.MoveTo) | (GoesHome(h) && Has(h, PlanHint.NestHasFood) ? Bit(EntityAction.Eat) : 0);
 
             case PlanKind.Court:
                 return Bit(EntityAction.Signal)
@@ -383,12 +413,19 @@ public static class PlanCatalog
                 }
                 bool wantsFood = !Has(h, PlanHint.Sated) || (Has(h, PlanHint.PreferPickUp) && !Has(h, PlanHint.CarryFull));
                 if (Has(h, PlanHint.FoodVisible) && wantsFood) return Step(ref p, EntityAction.MoveTo, DirectionKind.Food);
+                if (GoesHome(h))
+                    return Has(h, PlanHint.NestHasFood) ? Step(ref p, EntityAction.Eat) : Step(ref p, EntityAction.MoveTo, DirectionKind.Nest);
                 if (p.Achieved) return Complete;
-                bool seekLeg = lastAction == (int)EntityAction.MoveTo && p.Direction != (byte)DirectionKind.Food;
+                bool seekLeg = lastAction == (int)EntityAction.MoveTo && p.Direction != (byte)DirectionKind.Food && p.Direction != (byte)DirectionKind.Nest;
                 if (ok && seekLeg && CompleteHop(ref p, h, r.PlanMaxHops))
                 {
                     p.Steps++;
-                    if (p.Steps >= p.Legs) return Fail;
+                    int legs = Has(h, PlanHint.Hungry) ? Math.Max(p.Legs, SimulationRules.Frame.SeekHungryMaxLegs) : p.Legs;
+                    if (p.Steps >= legs)
+                    {
+                        p.FailedByLegs = true;
+                        return Fail;
+                    }
                     p.LegDirection = NextSeekDirection(ref p, h);
                 }
                 return Step(ref p, EntityAction.MoveTo);

@@ -199,5 +199,6 @@ public sealed class PlanRunner
         stats?.RecordPlan(_p.Kind, status, cause, (float)math.max(_decision.PlanEnd - _start, 0d), (float)(now - _start),
             AchievedIdle(_p.Achieved, _achievedAt, now));
         if (_model.CasteFixed && !_model.IsJuvenile) stats?.RecordCastePlan(_model.Caste, _p.Kind);
+        if (_p.FailedByLegs && stats != null) stats.SeekFailLegs++;
     }
 }

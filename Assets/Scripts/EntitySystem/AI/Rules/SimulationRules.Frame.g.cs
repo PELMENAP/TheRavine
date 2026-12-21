@@ -213,6 +213,8 @@ public sealed partial class SimulationRules
         public readonly float FrontierRadius;
         public readonly int SeekMinLegs;
         public readonly int SeekMaxLegs;
+        public readonly int SeekHungryMaxLegs;
+        public readonly int SeekFrontierLegs;
         public readonly float SeekStorageLow;
         public readonly float ColonyEmaTau;
         public readonly float ColonyRewardWeight;
@@ -944,6 +946,8 @@ public sealed partial class SimulationRules
             FrontierRadius = r.frontierRadius;
             SeekMinLegs = r.seekMinLegs;
             SeekMaxLegs = r.seekMaxLegs;
+            SeekHungryMaxLegs = r.seekHungryMaxLegs;
+            SeekFrontierLegs = r.seekFrontierLegs;
             SeekStorageLow = r.seekStorageLow;
             ColonyEmaTau = r.colonyEmaTau;
             ColonyRewardWeight = r.colonyRewardWeight;
