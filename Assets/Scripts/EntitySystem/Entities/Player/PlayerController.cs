@@ -459,6 +459,7 @@ namespace TheRavine.EntityControl
                     RavineLog.Warning($"[PlayerController] Player profile save failed: {e.Message}");
                 }
             }
+            if (IsServer) LeaveEconomy();
             profileSaveSubscription?.Dispose();
             profileSaveSubscription = null;
             profileAuthenticated = false;

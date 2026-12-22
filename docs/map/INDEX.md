@@ -15,14 +15,14 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
 | `Assets/Scripts/Core/Settings` | 8 | 1329 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 145 |
-| `Assets/Scripts/Core/Settings/WorldData` | 16 | 1694 |
+| `Assets/Scripts/Core/Settings/WorldData` | 17 | 1737 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 175 |
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Utilities` | 9 | 852 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 32 | 5452 |
 | `Assets/Scripts/EntitySystem` | 9 | 1055 |
-| `Assets/Scripts/EntitySystem/AI` | 17 | 3286 |
+| `Assets/Scripts/EntitySystem/AI` | 17 | 3325 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3300 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 888 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
@@ -42,8 +42,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 13 | 3197 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 648 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 16 | 2468 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 22 | 4940 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 16 | 2472 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 23 | 4968 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3869 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -51,10 +51,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Storage` | 3 | 157 |
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 806 |
+| `Assets/Scripts/EntitySystem/Economy` | 3 | 373 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 383 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 25 | 3688 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 26 | 3768 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 20 | 1912 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 169 |
@@ -122,7 +123,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1102 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 203 | 43392 |
+| `Assets/Tests/EditMode` | 205 | 43712 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -446,6 +447,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | MobNAL | class | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 275 |
 | MobPrefabTests | class | `Assets/Tests/EditMode/ServiceContainerTests.cs` | 200 |
 | MobSpawnData | struct | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 268 |
+| MoneyReason | enum | `Assets/Scripts/EntitySystem/Economy/MoneyLedger.cs` | 1 |
+| MoneyResult | enum | `Assets/Scripts/EntitySystem/Economy/MoneyAccounts.cs` | 4 |
 | MotionApplyJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 311 |
 | MotionJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 151 |
 | MotionState | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 14 |

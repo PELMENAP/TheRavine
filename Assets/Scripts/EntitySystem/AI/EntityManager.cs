@@ -101,6 +101,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         || (_codex != null && _codex.NeedsEnergySamples);
     private WorldCodexService _codex;
     private ColonyLegislator _legislator;
+    private WorldEconomy _economy;
+    private IDisposable _economySave;
     private IDisposable _codexSave;
     private double _lastCodexTime;
     public WorldCodexService Codex => _codex;
@@ -250,6 +252,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (_simulationStarted)
         {
             double now = SimulationClock.TimeD;
+            _economy?.Tick(now);
             if (now >= _nextFitnessStatsTime)
             {
                 UpdateDiagnostics();
@@ -561,6 +564,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             _anomalies.Bind();
         }
         CreateCodex();
+        CreateEconomy();
         if (TheRavine.Base.WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
         {
             _checkpointRegistry = registry;
@@ -624,6 +628,37 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         var save = new TheRavine.Base.CodexSave();
         _codex.Capture(save);
         registry.UpdateState(state => state.codex = save);
+    }
+
+    private void CreateEconomy()
+    {
+        var active = SimulationRules.Active;
+        if (!active.EconomyEnabled) return;
+        _economy = new WorldEconomy(_colonies, active);
+        ServiceLocator.Register(_economy);
+
+        if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
+        {
+            if (!_economy.Load(registry.GetCurrentState().economy))
+                RavineLog.Warning("[EntityManager] Saved economy is invalid: the world starts with an empty economy");
+
+            if (ServiceLocator.Services.TryGet(out TheRavine.Base.AutosaveCoordinator autosave))
+                _economySave = autosave.SubscribeBeforeSave(() => CaptureEconomy(registry));
+        }
+        else _economy.Load(null);
+    }
+
+    private void CaptureEconomy(TheRavine.Base.WorldRegistry registry)
+    {
+        if (_economy == null || !_economy.Bound || !TheRavine.Base.WorldAuthority.IsAuthority || !registry.HasLoadedWorld) return;
+
+        var save = _economy.Capture();
+        bool hosting = _economy.TryHostBalance(out long money);
+        registry.UpdateState(state =>
+        {
+            state.economy = save;
+            if (hosting) state.currency = (int)Math.Min(money, int.MaxValue);
+        });
     }
 
     private void StepCodex()
@@ -867,6 +902,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             else RestoreColonies(saved);
             ApplyScenarioFood(foodIndex);
             InitializePopulation();
+            _economy?.Bind(saved == null);
+            _population.Economy = _economy;
             if (useSavedBrain)
             {
                 try { await LoadBrainAsync(token); }
@@ -1483,6 +1520,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _checkpointRegistry?.ReleasePopulation(CapturePopulation);
         _checkpointRegistry = null;
         _codexSave?.Dispose();
+        _economySave?.Dispose();
         var services = ServiceLocator.Services;
         services.Unregister(_thresholds);
         services.Unregister(_skills);
@@ -1499,6 +1537,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         services.Unregister(_colonies);
         if (_population != null) services.Unregister(_population);
         services.Unregister(_codex);
+        if (_economy != null) services.Unregister(_economy);
         services.Unregister(_planner);
         services.Unregister(_motion);
         services.Unregister(_infection?.Service);

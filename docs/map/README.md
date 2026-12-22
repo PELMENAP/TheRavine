@@ -15,6 +15,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/agent-storage.md` | Per-agent rows: storage registry, `NativeColumn`, swap-back removal, `ManagerIndex` invariant |
 | `docs/map/benchmarks.md` | Frame bottleneck classifier, performance window, render scale comparison, benchmark suite and comparison tools |
 | `docs/map/codex.md` | Laws over rule axes: price-bounded admissibility, support, aggregation, colony legislator |
+| `docs/map/economy.md` | Accounts, money conservation and decay, what of them is saved |
 | `docs/map/virology.md` | Genome tape, ribosome, strains, infection |
 | `docs/map/biosphere.md` | Chemistry of four elements, cellular organisms with a regulatory genome |
 | `docs/map/lineage-knowledge.md` | Two-parent lineage, compatibility loci, per-agent knowledge expressions |

@@ -32,6 +32,7 @@ namespace TheRavine.EntityControl
             PublishVitals(Time.fixedDeltaTime);
             PublishSkills();
             PublishNeeds();
+            PublishMoney();
         }
 
         private void PublishSkills()
@@ -105,6 +106,7 @@ namespace TheRavine.EntityControl
             TreadSoil();
             UpdateBodyTint();
             if (IsSpawned && !IsServer) MirrorVitals();
+            if (IsSpawned && IsOwner) MirrorMoney();
             if (IsServer && IsSpawned) TickHeldServer();
             if (!IsOwner) return;
 

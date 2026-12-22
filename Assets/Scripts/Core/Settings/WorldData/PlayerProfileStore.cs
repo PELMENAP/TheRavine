@@ -16,7 +16,7 @@ namespace TheRavine.Base
     {
         public const int TokenBytes = 32;
         private const int Magic = 0x46505256;
-        private const int Version = 5;
+        private const int Version = 6;
         public const int MaxGenes = 256;
         private const float MaxGeneMagnitude = 1e6f;
         private const int MaxSkills = 64;
@@ -128,6 +128,8 @@ namespace TheRavine.Base
                 WriteSkills(writer, profile.Skills);
                 writer.Write(profile.HasInventoryLayout);
                 WriteBody(writer, profile.Body);
+                writer.Write(profile.Money);
+                writer.Write(profile.MoneyRound);
             });
         }
 
@@ -171,6 +173,12 @@ namespace TheRavine.Base
                 if (version >= 2 && !TryReadSkills(reader, out loaded.Skills)) return false;
                 if (version >= 4) loaded.HasInventoryLayout = reader.ReadBoolean();
                 if (version >= 5 && !TryReadBody(reader, out loaded.Body)) return false;
+                loaded.MoneyRound = 0;
+                if (version >= 6)
+                {
+                    loaded.Money = reader.ReadInt64();
+                    loaded.MoneyRound = reader.ReadInt64();
+                }
                 if (reader.BaseStream.Position != reader.BaseStream.Length || !Valid(loaded)) return false;
                 profile = loaded;
                 return true;
@@ -309,7 +317,7 @@ namespace TheRavine.Base
                 profile.Inventory == null || profile.Inventory.Length > MaxSlots ||
                 !math.isfinite(profile.Position.x) || !math.isfinite(profile.Position.y) || !math.isfinite(profile.Position.z) ||
                 !math.isfinite(profile.Health) || !math.isfinite(profile.Energy) || profile.Health < 0f || profile.Energy < 0f ||
-                !ValidSkills(profile.Skills) || !ValidBody(profile.Body)) return false;
+                !ValidSkills(profile.Skills) || !ValidBody(profile.Body) || profile.Money < 0 || profile.MoneyRound < -1) return false;
             try
             {
                 foreach (SerializableInventorySlot slot in profile.Inventory)

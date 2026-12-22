@@ -337,6 +337,7 @@ namespace TheRavine.EntityControl
                 profile.Skills = (playerEntity as PlayerEntity)?.CaptureProfileSkills();
                 profile.Body = (playerEntity as PlayerEntity)?.CaptureProfileBody();
             }
+            CaptureMoney();
             if (!IsOwner)
             {
                 profile.Inventory = ledger.Capture();

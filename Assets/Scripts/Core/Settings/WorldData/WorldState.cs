@@ -21,6 +21,7 @@ namespace TheRavine.Base
         public bool? starterKitIssued;
         public string worldIdentity;
         public string legacyProfileWorldId;
+        public EconomySave economy;
 
         public WorldState Clone()
         {
@@ -39,7 +40,8 @@ namespace TheRavine.Base
                 codex = this.codex?.Clone(),
                 starterKitIssued = this.starterKitIssued,
                 worldIdentity = this.worldIdentity,
-                legacyProfileWorldId = this.legacyProfileWorldId
+                legacyProfileWorldId = this.legacyProfileWorldId,
+                economy = this.economy?.Clone()
             };
         }
 

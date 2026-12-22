@@ -94,7 +94,16 @@ namespace TheRavine.EntityControl
 
         public void AddWorldComponents(WorldRegistry worldRegistry)
         {
-            base.AddComponentToEntity(new CurrencyComponent(worldRegistry.GetCurrentState().currency));
+            if (!HasComponent<CurrencyComponent>())
+                base.AddComponentToEntity(new CurrencyComponent(worldRegistry.GetCurrentState().currency));
+        }
+
+        // The wallet shows the server balance; a remote owner gets its component with the first value.
+        public void MirrorMoney(long balance)
+        {
+            if (IsDisposed) return;
+            if (!HasComponent<CurrencyComponent>()) AddComponentToEntity(new CurrencyComponent());
+            GetEntityComponent<CurrencyComponent>().ApplyServerValue(CurrencyComponent.AccessToken, (int)math.min(balance, int.MaxValue));
         }
 
         public override void Init()
@@ -432,6 +441,9 @@ namespace TheRavine.EntityControl
             if (stats == null || stats.IsDisposed || body == null) return;
 
             DeathCause cause = mortality.Cause;
+            // With an heir the account stays with the player; without one the money stays with the dead body's colony or the vault.
+            if (!heir.Found && ServiceLocator.Services.TryGet(out WorldEconomy economy))
+                economy.Inherit(CodexAuthor.ForPlayer(clientId), body.Colony);
 
             var rules = SimulationRules.Active;
             GeneticParameters genes = heir.Found ? heir.Genes : PlayerBodyGenes.NewBody();
