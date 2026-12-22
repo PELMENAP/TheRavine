@@ -7,7 +7,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1977 |
-| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1768 |
+| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1777 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1587 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 931 |
@@ -132,7 +132,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 41–66 struct CorpseBite
   - 48 CorpseBite
   - 56 Plan
-- 68–1768 class ChunkFoodIndex
+- 68–1777 class ChunkFoodIndex
   - 105 ChunkFoodIndex
   - 111 FoodByKind
   - 117 BuildFoodTable
@@ -193,47 +193,48 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1195 PickPlant
   - 1212 TickEcologyGlobal
   - 1223 FillLandMask
-  - 1243 FillFoodBlocks
-  - 1258 CopyFruitCells
-  - 1267 TryEatNear
-  - 1303 NoFoodAround
-  - 1312 TryEatCarrion
-  - 1341 NoteEaten
-  - 1347 TryTakeEatenPayload
-  - 1355 TryPlantSeed
-  - 1358 ReturnSeedToSoil
-  - 1360 FreeOrigin
-  - 1362 ToxinOf
-  - 1364 DrawSoil
-  - 1373 ChunkCenter
-  - 1377 TryAddFruit
-  - 1380 TryAddFruit
-  - 1426 TryGetSoil
-  - 1441 TryGetGround
-  - 1454 TryMeanFertility
-  - 1468 NestScarcity
-  - 1491 ComputeFertility
-  - 1500 SpoilToSoil
-  - 1508 WiltPlants
-  - 1542 AgeFood
-  - 1569 SumEnergy
-  - 1576 SumEnergyScan
-  - 1610 SetMeat
-  - 1617 RemoveMeat
-  - 1622 AddFood
-  - 1628 AddSoil
-  - 1644 AddSoilAt
-  - 1652 Commit
-  - 1663 TryFoodKind
-  - 1673 ScanFood
-  - 1690 TickMeat
-  - 1722 RemoveSpoiledCorpse
-  - 1730 MarkUnreachable
-  - 1732 ExpireUnreachable
-  - 1743 FindClaim
-  - 1750 AddClaim
-  - 1756 RemoveClaimAt
-  - 1763 ExpireClaims
+  - 1245 FillFoodBlocks
+  - 1260 BitsPerByte
+  - 1267 CopyFruitCells
+  - 1276 TryEatNear
+  - 1312 NoFoodAround
+  - 1321 TryEatCarrion
+  - 1350 NoteEaten
+  - 1356 TryTakeEatenPayload
+  - 1364 TryPlantSeed
+  - 1367 ReturnSeedToSoil
+  - 1369 FreeOrigin
+  - 1371 ToxinOf
+  - 1373 DrawSoil
+  - 1382 ChunkCenter
+  - 1386 TryAddFruit
+  - 1389 TryAddFruit
+  - 1435 TryGetSoil
+  - 1450 TryGetGround
+  - 1463 TryMeanFertility
+  - 1477 NestScarcity
+  - 1500 ComputeFertility
+  - 1509 SpoilToSoil
+  - 1517 WiltPlants
+  - 1551 AgeFood
+  - 1578 SumEnergy
+  - 1585 SumEnergyScan
+  - 1619 SetMeat
+  - 1626 RemoveMeat
+  - 1631 AddFood
+  - 1637 AddSoil
+  - 1653 AddSoilAt
+  - 1661 Commit
+  - 1672 TryFoodKind
+  - 1682 ScanFood
+  - 1699 TickMeat
+  - 1731 RemoveSpoiledCorpse
+  - 1739 MarkUnreachable
+  - 1741 ExpireUnreachable
+  - 1752 FindClaim
+  - 1759 AddClaim
+  - 1765 RemoveClaimAt
+  - 1772 ExpireClaims
   - 167–208 class FoodChunk
     - 188 Reset
   - 229–234 struct LargeClaim

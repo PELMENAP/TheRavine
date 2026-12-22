@@ -78,17 +78,20 @@ public sealed partial class ChunkFoodIndex
 
     public void FillGnawBlocks(long chunkKey, NativeArray<byte> wood, NativeArray<byte> stone)
     {
-        for (int b = 0; b < FoodBlocksPerChunk; b++) { wood[b] = 0; stone[b] = 0; }
         if (!_chunks.TryGetValue(chunkKey, out FoodChunk fc) || !_map.TryGetChunk(chunkKey, out ChunkData cd)
-            || !ReferenceEquals(fc.Source, cd)) return;
+            || !ReferenceEquals(fc.Source, cd))
+        {
+            NativeArray<byte>.Copy(NoBlocks, wood);
+            NativeArray<byte>.Copy(NoBlocks, stone);
+            return;
+        }
 
         RefreshGnaw(fc.Gnaw, cd);
-        for (int b = 0; b < FoodBlocksPerChunk; b++)
-        {
-            wood[b] = fc.Gnaw.Wood[b];
-            stone[b] = fc.Gnaw.Stone[b];
-        }
+        NativeArray<byte>.Copy(fc.Gnaw.Wood, wood);
+        NativeArray<byte>.Copy(fc.Gnaw.Stone, stone);
     }
+
+    private static readonly byte[] NoBlocks = new byte[FoodBlocksPerChunk];
 
     // One bite of a wooden object, or of a stone, in the 3x3 terrain cells around the position.
     // The same law for every object: a colony building of wood wears like a tree.

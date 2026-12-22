@@ -1240,19 +1240,28 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
     public const int FoodBlocksPerChunk = 64;
 
+    // The critter world asks for every loaded chunk on each of its ticks, so the blocks are written eight at
+    // a time: a NativeArray write per block is what that refresh costs.
     public void FillFoodBlocks(long chunkKey, NativeArray<byte> plant)
     {
-        for (int b = 0; b < FoodBlocksPerChunk; b++) plant[b] = 0;
-        if (!_chunks.TryGetValue(chunkKey, out FoodChunk fc) || fc.Count == 0) return;
+        bool stocked = _chunks.TryGetValue(chunkKey, out FoodChunk fc) && fc.Count > 0;
 
-        for (int lz = 0; lz < Size; lz++)
+        for (int bz = 0; bz < 8; bz++)
         {
-            ulong row = fc.Rows[lz];
-            if (row == 0UL) continue;
-            int blockRow = (lz >> 3) << 3;
-            for (int bx = 0; bx < 8; bx++)
-                plant[blockRow + bx] += (byte)math.countbits((row >> (bx << 3)) & 0xFFUL);
+            ulong counts = 0UL;
+            if (stocked)
+                for (int lz = bz << 3; lz < (bz + 1) << 3; lz++) counts += BitsPerByte(fc.Rows[lz]);
+            plant.ReinterpretStore(bz << 3, counts);
         }
+    }
+
+    // Each byte of the result is the number of set bits in that byte of the row: at most 8, so eight rows add up
+    // without carrying over.
+    private static ulong BitsPerByte(ulong row)
+    {
+        row -= (row >> 1) & 0x5555555555555555UL;
+        row = (row & 0x3333333333333333UL) + ((row >> 2) & 0x3333333333333333UL);
+        return (row + (row >> 4)) & 0x0F0F0F0F0F0F0F0FUL;
     }
 
     public int CopyFruitCells(ref long[] buffer)

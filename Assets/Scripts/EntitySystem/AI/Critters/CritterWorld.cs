@@ -254,6 +254,8 @@ namespace TheRavine.EntitySystem.Critters
             }
         }
 
+        private readonly byte[] _noFruit = new byte[CritterWorldView.Blocks];
+
         private void RefreshFood(ICritterEnvironment env)
         {
             ChunkTotal = 0;
@@ -262,8 +264,7 @@ namespace TheRavine.EntitySystem.Critters
                 if (!_slotUsed[s]) continue;
                 ChunkTotal++;
                 env.FillFoodBlocks(_slotKey[s], _plant.GetSubArray(s * CritterWorldView.Blocks, CritterWorldView.Blocks));
-                var fruit = _fruit.GetSubArray(s * CritterWorldView.Blocks, CritterWorldView.Blocks);
-                for (int b = 0; b < CritterWorldView.Blocks; b++) fruit[b] = 0;
+                NativeArray<byte>.Copy(_noFruit, 0, _fruit, s * CritterWorldView.Blocks, CritterWorldView.Blocks);
                 env.FillGnawBlocks(_slotKey[s], _wood.GetSubArray(s * CritterWorldView.Blocks, CritterWorldView.Blocks),
                     _stone.GetSubArray(s * CritterWorldView.Blocks, CritterWorldView.Blocks));
             }

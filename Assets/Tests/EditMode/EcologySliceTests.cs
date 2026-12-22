@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using NUnit.Framework;
@@ -203,6 +204,30 @@ public class EcologySliceTests
     {
         typeof(SimulationRules).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_rules, value);
         SimulationRules.Bind(_rules);
+    }
+
+    [Test]
+    public void FoodBlocksCountThePlantsOfEveryEightByEightBlock()
+    {
+        var w = MakeWorld();
+        int size = MapGenerator.TerrainSide;
+        var expected = new int[ChunkFoodIndex.FoodBlocksPerChunk];
+        // A full first block, then cells on the block borders and in the far corner of the chunk.
+        var cells = new List<(int x, int z)> { (8, 0), (15, 7), (16, 8), (size - 1, size - 1) };
+        for (int z = 0; z < 8; z++)
+            for (int x = 0; x < 8; x++) cells.Add((x, z));
+        foreach (var (x, z) in cells)
+        {
+            Assert.IsTrue(w.Index.TryAddFruit(w.Keys[0], z * size + x, 2, int.MaxValue, out _), $"plant at {x},{z}");
+            expected[(z >> 3) * 8 + (x >> 3)]++;
+        }
+
+        using var blocks = new NativeArray<byte>(ChunkFoodIndex.FoodBlocksPerChunk, Allocator.Temp);
+        w.Index.FillFoodBlocks(w.Keys[0], blocks);
+        for (int b = 0; b < expected.Length; b++) Assert.AreEqual(expected[b], blocks[b], $"block {b}");
+
+        w.Index.FillFoodBlocks(Position2Int.Pack(Side * 4, Side * 4), blocks);
+        for (int b = 0; b < expected.Length; b++) Assert.AreEqual(0, blocks[b], $"block {b} of a chunk that is not there");
     }
 
     [Test]

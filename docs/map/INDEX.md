@@ -28,7 +28,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 15 | 1703 |
-| `Assets/Scripts/EntitySystem/AI/Critters` | 15 | 3105 |
+| `Assets/Scripts/EntitySystem/AI/Critters` | 15 | 3106 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6275 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 27 | 4017 |
@@ -40,7 +40,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 14 | 3543 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 14 | 3555 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 648 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 16 | 2468 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 23 | 5193 |
@@ -122,7 +122,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1097 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 213 | 44955 |
+| `Assets/Tests/EditMode` | 213 | 44980 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
