@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37e3814eda343189dad3910b22b4a009, type: 3}
+  m_Name: FallenTower_Tower
+  m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.TileRuleSO
+  objectInfo: {fileID: 11400000, guid: 140a4c28bc7b8fb4ca49c620429ba30f, type: 2}
+  rules:
+  - direction: 0
+    allowedNeighbors:
+    - {fileID: 11400000, guid: 9e2348cc02c8ab248ac767c3f1c8b89e, type: 2}
+  - direction: 1
+    allowedNeighbors:
+    - {fileID: 11400000, guid: 9e2348cc02c8ab248ac767c3f1c8b89e, type: 2}
+  - direction: 2
+    allowedNeighbors:
+    - {fileID: 11400000, guid: 9e2348cc02c8ab248ac767c3f1c8b89e, type: 2}
+  - direction: 3
+    allowedNeighbors:
+    - {fileID: 11400000, guid: 9e2348cc02c8ab248ac767c3f1c8b89e, type: 2}
+  weight: 0
+  minStack: 2
+  maxStack: 4
+  fillCell: 0

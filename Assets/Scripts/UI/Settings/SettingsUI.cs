@@ -17,7 +17,6 @@ namespace TheRavine.Base
         [SerializeField] private Toggle shadowToggle;
         [SerializeField] private Toggle joystickToggle;
         [SerializeField] private Toggle particlesToggle;
-        [SerializeField] private Toggle profileToggle;
         [SerializeField] private GameObject profiler;
         [SerializeField] private Toggle grassShadows;
         [SerializeField] private Toggle grassEnable;
@@ -185,9 +184,6 @@ namespace TheRavine.Base
             particlesToggle.onValueChanged.AddListener(value =>
                 _controller.Update(s => s.enableParticles = value));
 
-            profileToggle.onValueChanged.AddListener(value =>
-                _controller.Update(s => s.enableProfiling = value));
-
             grassShadows.onValueChanged.AddListener(value =>
                 _controller.Update(s => s.enableGrassShadows = value));
 
@@ -214,7 +210,6 @@ namespace TheRavine.Base
             shadowToggle.SetIsOnWithoutNotify(settings.enableShadows);
             joystickToggle.SetIsOnWithoutNotify(settings.controlType == ControlType.Mobile);
             particlesToggle.SetIsOnWithoutNotify(settings.enableParticles);
-            profileToggle.SetIsOnWithoutNotify(settings.enableProfiling);
             grassShadows.SetIsOnWithoutNotify(settings.enableGrassShadows);
             grassEnable.SetIsOnWithoutNotify(settings.enableGrass);
 

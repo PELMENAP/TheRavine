@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37e3814eda343189dad3910b22b4a009, type: 3}
+  m_Name: Outcrop16_Chip
+  m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.TileRuleSO
+  objectInfo: {fileID: 11400000, guid: 1e0ee4bd884e6a44e91e1e9cb18d7dbf, type: 2}
+  rules:
+  - direction: 0
+    allowedNeighbors:
+    - {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+    - {fileID: 11400000, guid: b19cbcecbed9ce44b8065569f1e64676, type: 2}
+    - {fileID: 11400000, guid: 074228dac4eaf79418ba42d77205855d, type: 2}
+    - {fileID: 11400000}
+    - {fileID: 11400000, guid: 7ab6a110dcd3f1b459891da912dfd976, type: 2}
+  - direction: 1
+    allowedNeighbors:
+    - {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+    - {fileID: 11400000, guid: b19cbcecbed9ce44b8065569f1e64676, type: 2}
+    - {fileID: 11400000, guid: 074228dac4eaf79418ba42d77205855d, type: 2}
+    - {fileID: 11400000}
+    - {fileID: 11400000, guid: 7ab6a110dcd3f1b459891da912dfd976, type: 2}
+  - direction: 2
+    allowedNeighbors:
+    - {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+    - {fileID: 11400000, guid: b19cbcecbed9ce44b8065569f1e64676, type: 2}
+    - {fileID: 11400000, guid: 074228dac4eaf79418ba42d77205855d, type: 2}
+    - {fileID: 11400000}
+    - {fileID: 11400000, guid: 7ab6a110dcd3f1b459891da912dfd976, type: 2}
+  - direction: 3
+    allowedNeighbors:
+    - {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+    - {fileID: 11400000, guid: b19cbcecbed9ce44b8065569f1e64676, type: 2}
+    - {fileID: 11400000, guid: 074228dac4eaf79418ba42d77205855d, type: 2}
+    - {fileID: 11400000}
+    - {fileID: 11400000, guid: 7ab6a110dcd3f1b459891da912dfd976, type: 2}
+  weight: 8
+  minStack: 1
+  maxStack: 2
+  fillCell: 0

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37e3814eda343189dad3910b22b4a009, type: 3}
+  m_Name: Outcrop8_Edge
+  m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.TileRuleSO
+  objectInfo: {fileID: 11400000, guid: 3bf95fb266abcb142ad102bfae9b7388, type: 2}
+  rules:
+  - direction: 0
+    allowedNeighbors:
+    - {fileID: 11400000, guid: 0004cdcb2645aa84a818af075980f771, type: 2}
+    - {fileID: 11400000}
+    - {fileID: 11400000, guid: 2f333c18c48c03748a81912a382378d4, type: 2}
+    - {fileID: 11400000, guid: ede265389119664438c8461782d04c3b, type: 2}
+  - direction: 1
+    allowedNeighbors:
+    - {fileID: 11400000, guid: 0004cdcb2645aa84a818af075980f771, type: 2}
+    - {fileID: 11400000}
+    - {fileID: 11400000, guid: 2f333c18c48c03748a81912a382378d4, type: 2}
+    - {fileID: 11400000, guid: ede265389119664438c8461782d04c3b, type: 2}
+  - direction: 2
+    allowedNeighbors:
+    - {fileID: 11400000, guid: 0004cdcb2645aa84a818af075980f771, type: 2}
+    - {fileID: 11400000}
+    - {fileID: 11400000, guid: 2f333c18c48c03748a81912a382378d4, type: 2}
+    - {fileID: 11400000, guid: ede265389119664438c8461782d04c3b, type: 2}
+  - direction: 3
+    allowedNeighbors:
+    - {fileID: 11400000, guid: 0004cdcb2645aa84a818af075980f771, type: 2}
+    - {fileID: 11400000}
+    - {fileID: 11400000, guid: 2f333c18c48c03748a81912a382378d4, type: 2}
+    - {fileID: 11400000, guid: ede265389119664438c8461782d04c3b, type: 2}
+  weight: 8
+  minStack: 1
+  maxStack: 2
+  fillCell: 0

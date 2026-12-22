@@ -52,7 +52,7 @@ Material:
     - _Density: 0
     - _HeightMaskBlend: 0.99
     - _HeightMaskFalloff: 9.5
-    - _HeightMaskLength: 18.720312
+    - _HeightMaskLength: 39.15992
     - _HeightMaskOffset: 0
     - _HeightMaskRemapMax: 0.8
     - _HeightMaskRemapMin: 0.2
@@ -63,11 +63,11 @@ Material:
     - _MainLightSelfShadowDistance: 8
     - _MaxDistance: 1000
     - _PhaseG: 0.103
-    - _RayStepCount: 16
+    - _RayStepCount: 12
     - _SelfShadowPower: 1
     - _SelfShadowRemapMax: 0.8
     - _SelfShadowRemapMin: 0.2
-    - _TransmittanceCutoff: 0.001
+    - _TransmittanceCutoff: 0.01
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _HeightMaskTextureAnimation: {r: 0.01, g: 0.02, b: 0, a: 0}

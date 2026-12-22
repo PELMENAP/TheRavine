@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 916606103223405646}
-  m_Mesh: {fileID: 4300000, guid: a83f51cec544841c3b5eb5d75513a113, type: 2}
+  m_Mesh: {fileID: 4300000, guid: e28028e53e1635f4da0a9d7d5d1e5978, type: 2}
 --- !u!23 &3533624651316859073
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -149,15 +149,27 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2598082534582147141, guid: 14140dbf52f5a654d8232b4c0d1344d4, type: 3}
       propertyPath: boxSize.x
-      value: 10
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 2598082534582147141, guid: 14140dbf52f5a654d8232b4c0d1344d4, type: 3}
       propertyPath: boxSize.y
-      value: 20
+      value: 30
       objectReference: {fileID: 0}
     - target: {fileID: 2598082534582147141, guid: 14140dbf52f5a654d8232b4c0d1344d4, type: 3}
       propertyPath: boxSize.z
-      value: 10
+      value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 2598082534582147141, guid: 14140dbf52f5a654d8232b4c0d1344d4, type: 3}
+      propertyPath: boxOffset.y
+      value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 2598082534582147141, guid: 14140dbf52f5a654d8232b4c0d1344d4, type: 3}
+      propertyPath: emissionRate
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 2598082534582147141, guid: 14140dbf52f5a654d8232b4c0d1344d4, type: 3}
+      propertyPath: maxParticles
+      value: 30
       objectReference: {fileID: 0}
     - target: {fileID: 2717022306223089266, guid: 14140dbf52f5a654d8232b4c0d1344d4, type: 3}
       propertyPath: m_LocalPosition.x

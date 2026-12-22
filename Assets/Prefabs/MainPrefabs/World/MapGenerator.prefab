@@ -48,7 +48,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   chunkGenerationSettings:
     isRiver: 1
-    endlessFlag: 01010101
+    endlessFlag: 01010101y
     heightNoiseSettings:
       noiseType: 0
       fractalType: 1
@@ -427,14 +427,29 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 42c5f2ac4ddf8f5fa92f939f203a8a99, type: 2}
     - {fileID: 11400000, guid: a2e5f77f50fa5ed4bbd69a55acc8b957, type: 2}
     maxObjectsPerChunk: 2048
+    structurePresets:
+    - {fileID: 11400000, guid: b1f96c1aa6ce25045927aa2a99943541, type: 2}
+    - {fileID: 11400000, guid: 0ccdd9a4f8a97ce449b0f4cedbbece5b, type: 2}
+    - {fileID: 11400000, guid: 3da02b361e47ad74490b79bded9d4d74, type: 2}
+    - {fileID: 11400000, guid: a8eddb0cd73f4cd428decac56310a92b, type: 2}
+    - {fileID: 11400000, guid: bd57c03aa26331b4cb213fdc8974fee5, type: 2}
+    - {fileID: 11400000, guid: d25b7f4c36e59e448bdcaa7a4bcff29b, type: 2}
+    - {fileID: 11400000, guid: 388d0fab334413a4ca424ec07abe7d53, type: 2}
+    - {fileID: 11400000, guid: 63333b58adc0b0c47bf05f65dc184377, type: 2}
+    - {fileID: 11400000, guid: 632b34641539f7545bbd0c90765726d5, type: 2}
+    - {fileID: 11400000, guid: e8deb404499f4f34ab36c969f38013c2, type: 2}
+    - {fileID: 11400000, guid: ec7ade0c965bf4f41b93688894d3fd30, type: 2}
+    - {fileID: 11400000, guid: 7c7156a2d78d8d246bb4aac92b3b7a33, type: 2}
+    maxStructurePlacements: 1024
     frameBudgetMs: 4
     maxLodRing: 4
-    lodSteps: 04000000080000001000000020000000
+    lodSteps: 04000000080000001000000020000000i
     skirtDepth: 1.5
     waterCells: 128
     retainRadius: 3
     evictionHysteresis: 2
     evictionIdleFrames: 120
+    evictionSavesPerFrame: 4
     evictionScanInterval: 5
     chunkPoolCapacity: 64
     lookaheadEdgeFraction: 0.35
@@ -447,14 +462,13 @@ MonoBehaviour:
     backdropPlateauDepth: 2000
     backdropHazeDensity: 0.00008
     levelHeight: 1
-    buildStep: 1
     farMaxInstances: 65536
     farShadowDistance: 500
     farRebuildIntervalFrames: 30
     farContentRebuildIntervalFrames: 300
   plateauSettings:
     isRiver: 1
-    endlessFlag: 01010100
+    endlessFlag: 01010100y
     heightNoiseSettings:
       noiseType: 0
       fractalType: 1
@@ -768,14 +782,17 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 42c5f2ac4ddf8f5fa92f939f203a8a99, type: 2}
     - {fileID: 11400000, guid: a2e5f77f50fa5ed4bbd69a55acc8b957, type: 2}
     maxObjectsPerChunk: 2048
+    structurePresets: []
+    maxStructurePlacements: 1024
     frameBudgetMs: 4
     maxLodRing: 4
-    lodSteps: 04000000080000001000000020000000
+    lodSteps: 04000000080000001000000020000000i
     skirtDepth: 1.5
     waterCells: 128
     retainRadius: 3
     evictionHysteresis: 2
     evictionIdleFrames: 120
+    evictionSavesPerFrame: 4
     evictionScanInterval: 5
     chunkPoolCapacity: 64
     lookaheadEdgeFraction: 0.35
@@ -788,7 +805,6 @@ MonoBehaviour:
     backdropPlateauDepth: 2000
     backdropHazeDensity: 0.00008
     levelHeight: 1
-    buildStep: 1
     farMaxInstances: 65536
     farShadowDistance: 500
     farRebuildIntervalFrames: 30
@@ -818,6 +834,7 @@ MonoBehaviour:
     perception: 3
     viewDistance: 800
     maxDeltaTime: 0.033
+    flockConcentration: 0.15
     trail: 0.5
     weights:
       separationRadius: 1.1
@@ -842,8 +859,13 @@ MonoBehaviour:
     windSmoothing: 2
     cloudExtent: 5000
     cloudShadow: 0.55
+    cloudShadowContrast: 2.5
     skySmoothing: 1.5
     coverRadius: 250
+    cloudShadowSize: 2048
+    cloudShadowResolution: 128
+    cloudShadowInterval: 0.25
+    cloudNoiseSize: 256
     lightning:
       boltMaterial: {fileID: 0}
       maxBolts: 8
@@ -880,7 +902,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e856a4e05652596abab1247d4886edda, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  preset: {fileID: 0}
   startPoint: {x: 0, y: 0}
+  previewSeed: 1
 --- !u!1 &8499671717806100230
 GameObject:
   m_ObjectHideFlags: 0

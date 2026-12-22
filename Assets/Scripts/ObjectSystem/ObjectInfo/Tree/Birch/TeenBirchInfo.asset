@@ -25,6 +25,7 @@ MonoBehaviour:
   foodKind: 0
   evolutionStep: {fileID: 11400000, guid: 3b41bc4f6c3c5b397bc6bb6f81d8fa8a, type: 2}
   additionalOccupiedCells: []
+  buildGrid: 0
   placementKind: 0
   onDeathPattern: {fileID: 0}
   onPickUpPattern: {fileID: 0}
@@ -39,3 +40,6 @@ MonoBehaviour:
   collisionSteps: {x: 1, y: 1, z: 1}
   collisionOffsetSteps: {x: 0, y: 0, z: 0}
   objectCanBurn: 1
+  woodKind: 1
+  emitsWhenHeld: 0
+  stoneSize: 0

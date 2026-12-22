@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 118de0fcb4e45065d872a19ff9baf6d5, type: 3}
+  m_Name: FairyRing
+  m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.GenerationSettingsSO
+  gridSize: {x: 7, y: 7}
+  _availableTiles:
+  - {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - {fileID: 11400000, guid: 6adc656dd948a0248af60b872bc1088f, type: 2}
+  - {fileID: 11400000, guid: f27636352a443b3418c7d3dae735a09f, type: 2}
+  - {fileID: 11400000, guid: 9295bab6947acf34dae45d258a6cc01b, type: 2}
+  - {fileID: 11400000, guid: 952b74ca176db1246b704c1896d0eae2, type: 2}
+  initialTile: {fileID: 0}
+  initialPattern: {fileID: 11400000, guid: bfa2d53152c57ec42ab11d5206312361, type: 2}
+  collapseOrder: 0
+  IsGreedyCollapse: 1
+  maxPropagationIterations: 20
+  maxStepIterations: 20
+  chunkChance: 0.06
+  maxPerChunk: 1
+  siteAttempts: 6
+  mask:
+    heightMin: 0.1
+    heightMax: 0.6
+    tempMin: 0.2
+    tempMax: 0.8
+    moistMin: 0.55
+    moistMax: 1
+    noiseScale: 0.01
+    noiseThreshold: 0
+    noiseWeight: 0
+  maxHeightSpan: 2
+  integrity: 1
