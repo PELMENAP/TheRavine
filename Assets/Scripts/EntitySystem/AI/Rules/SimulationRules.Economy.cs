@@ -15,6 +15,7 @@ public sealed partial class SimulationRules
     private const long MaxPriceBound = 1_000_000_000L;
     private const int MaxQuantityBound = 10_000;
     private const int MaxPriceBuckets = 128;
+    private const float MaxFee = 0.5f;
 
     [SerializeField] private bool economyEnabled;
     [SerializeField] private long playerStartMoney;
@@ -29,7 +30,15 @@ public sealed partial class SimulationRules
         new() { objectId = 12, basePrice = 4 }, new() { objectId = 13, basePrice = 4 },
         new() { objectId = 37, basePrice = 6 }, new() { objectId = 40, basePrice = 5 },
     };
-    [SerializeField, Range(0f, 1f)] private float exchangeFeeShare = 0.02f;
+    // The fee on each side of a trade: at a nest without a trading post it goes to the vault, at a post to the colony that owns it.
+    [SerializeField, Range(0f, 1f)] private float nestFee = 0.02f;
+    [SerializeField, Range(0f, 1f)] private float postFee = 0.01f;
+    // A standing site is a trading post from this storage share of its plan and this share of standing cells.
+    [SerializeField, Range(0f, 1f)] private float postStorageShare = 0.3f;
+    [SerializeField, Range(0f, 1f)] private float postStandingShare = 0.6f;
+    // What a guest pays the colony of a nest for every interval it heals there as a member would.
+    [SerializeField] private long guestRestFee = 1;
+    [SerializeField] private float guestRestInterval = 5f;
     [SerializeField] private float lotLifetime = 600f;
     [SerializeField] private int maxLotsPerOwnerPerGood = 4;
     [SerializeField] private int maxOrderQuantity = 64;
@@ -63,7 +72,12 @@ public sealed partial class SimulationRules
     public float MoneyDecayShare => moneyDecayShare;
     public int EconomyGoodCount => economyGoods != null ? Math.Min(economyGoods.Length, MaxEconomyGoods) : 0;
     public EconomyGood GoodAt(int index) => economyGoods[index];
-    public float ExchangeFeeShare => exchangeFeeShare;
+    public float NestFee => nestFee;
+    public float PostFee => postFee;
+    public float PostStorageShare => postStorageShare;
+    public float PostStandingShare => postStandingShare;
+    public long GuestRestFee => guestRestFee;
+    public float GuestRestInterval => guestRestInterval;
     public float LotLifetime => lotLifetime;
     public int MaxLotsPerOwnerPerGood => maxLotsPerOwnerPerGood;
     public int MaxOrderQuantity => maxOrderQuantity;
@@ -105,7 +119,12 @@ public sealed partial class SimulationRules
         if (economyGoods.Length > MaxEconomyGoods) Array.Resize(ref economyGoods, MaxEconomyGoods);
         for (int i = 0; i < economyGoods.Length; i++)
             economyGoods[i].basePrice = Math.Clamp(economyGoods[i].basePrice, 1L, MaxPriceBound);
-        exchangeFeeShare = exchangeFeeShare >= 0f ? Mathf.Min(exchangeFeeShare, 1f) : 0f;
+        nestFee = nestFee >= 0f ? Mathf.Min(nestFee, MaxFee) : 0f;
+        postFee = postFee >= 0f ? Mathf.Min(postFee, nestFee) : 0f;
+        postStorageShare = postStorageShare >= 0f ? Mathf.Min(postStorageShare, 1f) : 1f;
+        postStandingShare = postStandingShare > 0f ? Mathf.Min(postStandingShare, 1f) : 1f;
+        guestRestFee = System.Math.Clamp(guestRestFee, 0L, MaxPriceBound);
+        if (!(guestRestInterval >= 1f)) guestRestInterval = 1f;
         if (!(lotLifetime >= 1f)) lotLifetime = 1f;
         maxLotsPerOwnerPerGood = Mathf.Clamp(maxLotsPerOwnerPerGood, 2, 64);
         maxOrderQuantity = Mathf.Clamp(maxOrderQuantity, 1, MaxQuantityBound);

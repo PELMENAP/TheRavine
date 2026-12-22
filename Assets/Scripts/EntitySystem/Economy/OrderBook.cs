@@ -12,8 +12,11 @@ public struct BookLot
     public long Price;
     // Still open.
     public int Quantity;
-    // Money a buy lot still holds in escrow.
+    // Money a buy lot still holds in escrow, its fee included.
     public long Escrow;
+    // The fee of the place the lot was made at, and who gets it.
+    public int FeeTo;
+    public float FeeRate;
     public double Expires;
 }
 

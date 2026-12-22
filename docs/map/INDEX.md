@@ -24,15 +24,15 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem` | 9 | 1061 |
 | `Assets/Scripts/EntitySystem/AI` | 17 | 3335 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3367 |
-| `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 888 |
+| `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 889 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 15 | 1710 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 15 | 1714 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3711 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6327 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6358 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 27 | 4017 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1707 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 27 | 4021 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1730 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 718 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 478 |
@@ -43,7 +43,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Perception` | 14 | 3590 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 648 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 16 | 2473 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 24 | 5361 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 24 | 5380 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3869 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -51,11 +51,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Storage` | 3 | 157 |
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 806 |
-| `Assets/Scripts/EntitySystem/Economy` | 12 | 1564 |
+| `Assets/Scripts/EntitySystem/Economy` | 13 | 1723 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 383 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 27 | 4151 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 27 | 4178 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 21 | 2021 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 169 |
@@ -120,11 +120,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Console` | 1 | 14 |
 | `Assets/Scripts/UI/Hints` | 4 | 660 |
 | `Assets/Scripts/UI/Inventory` | 18 | 2144 |
-| `Assets/Scripts/UI/Market` | 5 | 653 |
+| `Assets/Scripts/UI/Market` | 5 | 662 |
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1097 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 222 | 46764 |
+| `Assets/Tests/EditMode` | 223 | 46987 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -375,6 +375,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | GrazeRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 6 |
 | GrazeResult | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 12 |
 | GridSlot | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 47 |
+| GuestRest | struct | `Assets/Scripts/EntitySystem/Economy/SiteServices.cs` | 62 |
 | HandleEventCommand | class | `Assets/Scripts/Terminal/Rive/RiveEventCommands.cs` | 7 |
 | HeightAtlas | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 53 |
 | HeightChunk | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 47 |
@@ -436,7 +437,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ItemLore | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 49 |
 | ItemLoreValidatorTests | class | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 562 |
 | ItemNames | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 15 |
-| ITradeParty | interface | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 9 |
+| ITradeParty | interface | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 22 |
 | IValidatedCommand | interface | `Assets/Scripts/Terminal/ICommand.cs` | 20 |
 | IViewDirectional | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/IEndless.cs` | 12 |
 | IWorldCommandTarget | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 35 |
@@ -476,7 +477,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | MarketLineKind | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | 28 |
 | MarketResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | 5 |
 | MarketResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 9 |
-| MarketViewEvent | struct | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | 240 |
+| MarketViewEvent | struct | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | 245 |
 | MarkResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 13 |
 | MenuSection | enum | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs` | 11 |
 | MenuSectionData | struct | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs` | 18 |
@@ -671,6 +672,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Token | class | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 772 |
 | TokenType | enum | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 760 |
 | ToneChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 31 |
+| TradeFee | struct | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 9 |
 | TradeHistory | class | `Assets/Scripts/Test/MarketCore.cs` | 321 |
 | TradeLot | class | `Assets/Scripts/Test/MarketCore.cs` | 299 |
 | Trader | class | `Assets/Scripts/Test/MarketCore.cs` | 271 |

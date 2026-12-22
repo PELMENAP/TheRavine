@@ -802,3 +802,13 @@ The columns below follow `seek_fail_legs` (before the building and perf columns)
 | `trade_volume` | world | coins | window | Sum of price × quantity of those trades |
 | `price_<id>` | world | coins | snapshot | Reference price of the market maker; 0 before its first quote |
 | `density_<id>` | world | objects per chunk | snapshot | Density of the good in the last finished census pass |
+
+## Columns added in revision 34 (buildings that serve)
+
+Three columns after `density_<id>`, in world and colony rows, all 0 while `economyEnabled` is off.
+
+| Column | Scope | Unit | Kind | Meaning |
+|---|---|---|---|---|
+| `income_post` | colony, world | coins | window | Fees paid by others for trading at the colony's post (`postFee`) |
+| `income_rest` | colony, world | coins | window | Fees paid by guests resting in the colony's nest (`guestRestFee`) |
+| `build_upkeep` | colony, world | energy | window | Energy spent placing and mending the colony's buildings |

@@ -225,6 +225,11 @@ public sealed class SimulationLog : IDisposable
     private readonly double[] _prevBuild  = new double[ColonyRegistry.MaxColonies * BuildFields];
     private readonly double[] _buildDelta = new double[ColonyRegistry.MaxColonies * BuildFields];
     private readonly double[] _worldBuild = new double[BuildFields];
+    // Post income, rest income and building upkeep of every colony.
+    private const int ServiceFields = 3;
+    private readonly double[] _prevService  = new double[ColonyRegistry.MaxColonies * ServiceFields];
+    private readonly double[] _serviceDelta = new double[ColonyRegistry.MaxColonies * ServiceFields];
+    private readonly double[] _worldService = new double[ServiceFields];
     private readonly double[] _buildSampler = new double[BuildFields];
     private readonly double[] _foodEatenDelta = new double[ColonyRegistry.MaxColonies];
     private double _worldFoodEaten;
@@ -353,6 +358,7 @@ public sealed class SimulationLog : IDisposable
         _worldStolen = 0d;
         Array.Clear(_worldHungry, 0, _worldHungry.Length);
         Array.Clear(_worldBuild, 0, _worldBuild.Length);
+        Array.Clear(_worldService, 0, _worldService.Length);
         _worldRecycled = 0;
         Array.Clear(_worldPlanSeconds, 0, _worldPlanSeconds.Length);
         Array.Clear(_worldSocial, 0, _worldSocial.Length);
@@ -418,6 +424,9 @@ public sealed class SimulationLog : IDisposable
             _worldStolen += _stolenDelta[c];
             NoteHungry(c, s);
             if (_buildingColumns) NoteBuilding(c, s);
+            NoteService(c, 0, s.PostIncome);
+            NoteService(c, 1, s.RestIncome);
+            NoteService(c, 2, s.BuildEnergy);
             _recycledDelta[c] = colony.Brain != null ? colony.Brain.TakeNeuronsRecycled() : 0;
             _worldRecycled += _recycledDelta[c];
             _worldStressSeconds += _stressSecondsDelta[c];
@@ -492,7 +501,7 @@ public sealed class SimulationLog : IDisposable
             WriteStolen(_worldStolen);
             WriteBudding(null, _world, 0, colonies, n);
             WriteHunger(_worldHungry, 0, _world, 0);
-            WriteEconomy(economy, null);
+            WriteEconomy(economy, null, -1);
             WriteBuilding(null, -1, ledger, evolution, colonies, n);
             WriteFoodWeb(critters, foodIndex, ledger);
             WritePerf(true);
@@ -541,7 +550,7 @@ public sealed class SimulationLog : IDisposable
                 WriteStolen(_stolenDelta[c]);
                 WriteBudding(colony, _delta, c * Stride, colonies, n);
                 WriteHunger(_hungryDelta, c * HungrySeconds, _delta, c * Stride);
-                WriteEconomy(economy, colony);
+                WriteEconomy(economy, colony, c);
                 WriteBuilding(colony, c, ledger, evolution, colonies, n);
                 for (int i = 0; i < _critterSpeciesColumns + FoodWebTailColumns; i++) WriteComma();
                 WritePerf(false);
@@ -1615,10 +1624,30 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",money_stock,money_residual,money_vault,money_treasury,trades,trade_volume");
         for (int i = 0; i < rules.EconomyGoodCount; i++) sb.Append(",price_").Append(rules.GoodAt(i).objectId);
         for (int i = 0; i < rules.EconomyGoodCount; i++) sb.Append(",density_").Append(rules.GoodAt(i).objectId);
+        sb.Append(",income_post,income_rest,build_upkeep");
     }
 
-    // World rows: money, the trades of the window and the market of every good. Colony rows: the treasury. Zeros with the economy off.
-    private void WriteEconomy(WorldEconomy economy, ColonyState colony)
+    private void NoteService(int c, int field, double total)
+    {
+        int slot = c * ServiceFields + field;
+        double delta = total - _prevService[slot];
+        _prevService[slot] = total;
+        _serviceDelta[slot] = delta;
+        _worldService[field] += delta;
+    }
+
+    private void WriteService(WorldEconomy economy, int c)
+    {
+        for (int field = 0; field < ServiceFields; field++)
+        {
+            WriteComma();
+            WriteFloat(economy == null ? 0f : (float)(c < 0 ? _worldService[field] : _serviceDelta[c * ServiceFields + field]));
+        }
+    }
+
+    // World rows: money, the trades of the window and the market of every good. Colony rows: the treasury. Both end with what
+    // serving others earned and what the buildings cost in the window. Zeros with the economy off.
+    private void WriteEconomy(WorldEconomy economy, ColonyState colony, int c)
     {
         var rules = SimulationRules.Active;
         int goods = rules.EconomyGoodCount;
@@ -1629,6 +1658,7 @@ public sealed class SimulationLog : IDisposable
             _writer.Write(treasury.ToString(Inv));
             _writer.Write(",,");
             for (int i = 0; i < goods * 2; i++) WriteComma();
+            WriteService(economy, c);
             return;
         }
 
@@ -1648,6 +1678,7 @@ public sealed class SimulationLog : IDisposable
             WriteComma();
             WriteFloat(economy?.Census.Density(i) ?? 0f);
         }
+        WriteService(economy, c);
     }
 
     private void WriteLong(long value)

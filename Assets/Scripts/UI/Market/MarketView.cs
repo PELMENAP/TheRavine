@@ -61,6 +61,15 @@ public static class MarketView
 
     public static string Price(long price) => price > 0 ? price.ToString() : "—";
 
+    // What a buy takes and a sell gives at this limit, with the fee of the place.
+    public static string Total(OrderSide side, long quantity, long price, float fee)
+    {
+        long value = price * quantity;
+        long paid = MoneyAccounts.Share(value, fee);
+        return string.Concat(side == OrderSide.Buy ? "Pay " : "Get ", (side == OrderSide.Buy ? value + paid : value - paid).ToString(),
+            ", fee ", paid.ToString());
+    }
+
     public static string Density(float density, float average)
         => string.Concat("World density ", density.ToString("0.000"), " per chunk, average ", average.ToString("0.000"));
 

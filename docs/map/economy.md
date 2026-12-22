@@ -2,7 +2,8 @@
 Root: `Assets/Scripts/EntitySystem/Economy/`. Assembly: `EntitySystem`. Save type: `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs`.
 Flag: `SimulationRules.economyEnabled` (off). Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`.
 Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests`, `ColonyTraderTests`,
-`MarketViewDataTests`, `MarketViewTests` in `Assets/Tests/EditMode/`.
+`MarketViewDataTests`, `MarketViewTests`,
+`SiteServicesTests` in `Assets/Tests/EditMode/`.
 
 ## Entry points
 | Type | File | Role |
@@ -21,6 +22,7 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `PlayerMarket` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | Pure request validation, `MarketResult` |
 | `PlayerController.Market.cs` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Market.cs` | Market RPCs, the player as `ITradeParty` |
 | `MarketCommand` | `Assets/Scripts/Terminal/MarketCommand.cs` | `~market list / book / buy / sell / cancel` |
+| `SiteServices`, `GuestRest` | `Assets/Scripts/EntitySystem/Economy/SiteServices.cs` | Trading post test, fee of a place, guest of a nest, paid stay |
 | `PriceHistory` | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | Per good a ring of `PriceBucket`: weighted price, range, volume, density |
 | `MarketPacket` | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | What one panel shows; `Build`, `Encode`, `TryDecode`, `MarketViewEvent` |
 | `MarketPanel`, `MarketLauncher` | `Assets/Scripts/UI/Market/MarketPanel.cs`, `MarketLauncher.cs` | Runtime UI Toolkit panel, key M, sheet `Assets/Resources/UI/Market.uss` |
@@ -38,10 +40,11 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 7. A player joins with its saved balance and pays the rounds it missed; `PlayerController.Money.cs` mirrors the balance to the owner in `CurrencyComponent`.
 8. Saved balances: remote player in `PlayerProfileData.Money`, host in `WorldState.currency`, everything else in `WorldState.economy`.
 9. `economyGoods` lists the tradable object ids with their base prices; a sell lot holds goods, a buy lot holds money in `Escrow`.
-10. An incoming order trades against older lots at their price; the fee comes out of the seller's proceeds and goes to the vault.
+10. An incoming order trades against older lots at their price. Each side pays the fee of the place its lot was made at (`TradeFee`):
+    the seller out of the proceeds, the buyer on top of the price, reserved with the lot.
 11. `GoodsCensus.Step` counts `censusChunksPerStep` chunks every `censusStepInterval`; a finished pass updates density and average.
 12. Every `makerInterval` the maker replaces its quotes around base price × (average / density) ^ `priceElasticity`, inside the price bounds.
-13. A player places and cancels inside a civil nest; death and disconnect cancel all its lots (`PlayerEntity.OnDied`, `CloseMarket`).
+13. A player places and cancels at a trading place; death and disconnect cancel all its lots (`PlayerEntity.OnDied`, `CloseMarket`).
 14. Goods for a player go through `IInventoryGrant` (host) or the server ledger and `MarketGoodsClientRpc` (remote); what does not fit stays owed.
 15. `ColonyTrader.Tick` runs after `_legislator.Tick` at window close: it cancels the colony's lots, sells blocks, then buys food and blocks.
 16. Food: ordered by `ColonyTaskBoard.Need(BringFood)`, plant goods only, the cheapest offer. A bought unit adds `PlayerEating.Nutrition(Plant)` to storage
@@ -52,6 +55,11 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 19. `ColonyState.InheritGenome` copies the trading genes with mutation; `EconomySave` keeps them per colony.
 20. Every trade goes to `PriceHistory`; a bucket closes every `priceBucketSeconds`, without trades it keeps the last price. History is not saved.
 21. An open panel names its good (`MarketWatchServerRpc`); the server sends a `MarketPacket` every `marketViewSeconds` while it differs from the last.
+22. A standing site with `StorageShare` and standing cells above the rules is a trading post. A body in its footprint or in the nest of its
+    colony pays `postFee` to that colony, elsewhere `nestFee` to the vault; a colony trades from its nest by the same `FeeAt`.
+23. Nobody pays a fee to itself. Lots of an extinct owner's customers pay the vault (`RedirectFees`).
+24. A resting body with something to heal in a foreign civil nest pays `guestRestFee` per `guestRestInterval` (`GuestRest`), from its own
+    account or its colony's treasury, and heals as a member; without the money rest is unchanged.
 
 ## Invariants
 - `stock = opening + mint + join - leave` (`MoneyLedger.Residual` is zero).

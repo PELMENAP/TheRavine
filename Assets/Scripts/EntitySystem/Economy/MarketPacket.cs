@@ -32,6 +32,8 @@ public sealed class MarketPacket
     public long Balance;
     // Resting while the player may trade here, otherwise why not.
     public MarketResult Trade;
+    // The fee share of the place the player stands at.
+    public float Fee;
     public float Density;
     public float Average;
     // Reference price of every good of the rules, in their order.
@@ -42,7 +44,7 @@ public sealed class MarketPacket
     public DepthLevel[] Asks;
     public OwnLot[] Own;
 
-    public static MarketPacket Build(WorldEconomy economy, SimulationRules rules, int owner, int good, MarketResult trade)
+    public static MarketPacket Build(WorldEconomy economy, SimulationRules rules, int owner, int good, MarketResult trade, float fee)
     {
         int index = rules.EconomyGoodIndex(good);
         if (index < 0) return null;
@@ -52,6 +54,7 @@ public sealed class MarketPacket
             Good = good,
             Balance = economy.Accounts.BalanceOf(owner),
             Trade = trade,
+            Fee = fee,
             Density = economy.Census.Density(index),
             Average = economy.Census.Average(index),
             References = new long[rules.EconomyGoodCount],
@@ -107,6 +110,7 @@ public sealed class MarketPacket
             writer.Write(Good);
             writer.Write(Balance);
             writer.Write((byte)Trade);
+            writer.Write(Fee);
             writer.Write(Density);
             writer.Write(Average);
 
@@ -164,11 +168,12 @@ public sealed class MarketPacket
                 Good = reader.ReadInt32(),
                 Balance = reader.ReadInt64(),
                 Trade = (MarketResult)reader.ReadByte(),
+                Fee = reader.ReadSingle(),
                 Density = reader.ReadSingle(),
                 Average = reader.ReadSingle(),
             };
             if (rules.EconomyGoodIndex(read.Good) < 0 || read.Balance < 0 || read.Trade > MarketResult.NoLot ||
-                !Amount(read.Density) || !Amount(read.Average)) return false;
+                !Amount(read.Fee) || read.Fee > 1f || !Amount(read.Density) || !Amount(read.Average)) return false;
 
             if (reader.ReadByte() != rules.EconomyGoodCount) return false;
             read.References = new long[rules.EconomyGoodCount];

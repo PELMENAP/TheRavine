@@ -13,6 +13,8 @@ public sealed class ColonyTrader
         public ColonyState Colony;
         public int Account;
         public double NextAt;
+        // The colony trades from its nest and pays what that place asks.
+        public TradeFee Fee;
         private readonly ColonyTrader _trader;
 
         public Party(ColonyTrader trader) => _trader = trader;
@@ -74,6 +76,9 @@ public sealed class ColonyTrader
             var party = PartyOf(colony);
             if (now < party.NextAt) continue;
             party.NextAt = now + _rules.TradeWindow;
+            party.Fee = colony.Nest != null
+                ? SiteServices.FeeAt(colonies, colony.Nest.Position, _rules)
+                : new TradeFee(MoneyAccounts.Vault, _rules.NestFee);
             Step(party, now);
         }
     }
@@ -115,7 +120,7 @@ public sealed class ColonyTrader
         // The larger the surplus, the lower the price it accepts.
         float urgency = math.saturate((float)surplus / math.max(_rules.TradeMaxQuantity, 1));
         long price = Bounded(Reference(index) / (1d + party.Colony.TradeGenes.PriceTolerance * urgency));
-        _economy.Exchange.Place(party.Account, block, OrderSide.Sell, quantity, price, now, out _, out _);
+        _economy.Exchange.Place(party.Account, block, OrderSide.Sell, quantity, price, now, out _, out _, party.Fee);
     }
 
     private void BuyFood(Party party, double now)
@@ -148,9 +153,11 @@ public sealed class ColonyTrader
         long budget = _economy.Accounts.BalanceOf(party.Account)
                     - MoneyAccounts.Share(_economy.Holdings(party.Account), genes.MoneyReserve);
         quantity = math.min(quantity, math.min(_rules.TradeMaxQuantity, _rules.MaxOrderQuantity));
+        float rate = party.Fee.Recipient == party.Account ? 0f : party.Fee.Rate;
         quantity = (int)math.min(quantity, math.max(budget, 0L) / price);
+        while (quantity > 0 && ExchangeService.Reserve(price, quantity, rate) > budget) quantity--;
         if (quantity <= 0) return;
-        _economy.Exchange.Place(party.Account, _rules.GoodAt(index).objectId, OrderSide.Buy, quantity, price, now, out _, out _);
+        _economy.Exchange.Place(party.Account, _rules.GoodAt(index).objectId, OrderSide.Buy, quantity, price, now, out _, out _, party.Fee);
     }
 
     // The plant food with the lowest offer of another owner; with no offers, the lowest reference price.

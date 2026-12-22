@@ -94,13 +94,13 @@ namespace TheRavine.EntityControl
             Vector3 self = transform.position;
             PlayerBody body = player.Body;
             MarketResult check = PlayerMarket.CheckOrder(body != null && body.HasVitals, body != null && !body.IsDead,
-                PlayerMarket.AtCivilNest(colonies, new float2(self.x, self.z)), item != null && rules.EconomyGoodIndex(objectId) >= 0,
+                SiteServices.CanTradeAt(colonies, new float2(self.x, self.z), rules), item != null && rules.EconomyGoodIndex(objectId) >= 0,
                 side, quantity, price, UsesLedger ? ledger.Count(item) : int.MaxValue, economy.Accounts.BalanceOf(MoneyAccount),
                 !UsesLedger || side != (byte)OrderSide.Buy || ledger.CanCredit(item, quantity), rules);
             if (check != MarketResult.Resting) return check;
 
             return PlayerMarket.FromBook(economy.Exchange.Place(MoneyAccount, objectId, (OrderSide)side, quantity, price,
-                SimulationClock.TimeD, out lot, out filled));
+                SimulationClock.TimeD, out lot, out filled, SiteServices.FeeAt(colonies, new float2(self.x, self.z), rules)));
         }
 
         [ServerRpc]
@@ -119,7 +119,7 @@ namespace TheRavine.EntityControl
             Vector3 self = transform.position;
             PlayerBody body = player.Body;
             MarketResult check = PlayerMarket.CheckBody(body != null && body.HasVitals, body != null && !body.IsDead,
-                PlayerMarket.AtCivilNest(colonies, new float2(self.x, self.z)));
+                SiteServices.CanTradeAt(colonies, new float2(self.x, self.z), SimulationRules.Active));
             if (check != MarketResult.Resting) return check;
             return economy.Exchange.Cancel(MoneyAccount, lotId) ? MarketResult.Cancelled : MarketResult.NoLot;
         }
@@ -184,7 +184,11 @@ namespace TheRavine.EntityControl
             if (watchedGood < 0 || Time.unscaledTimeAsDouble < nextViewTime || (!moneyJoined && !TryJoinEconomy())) return;
             nextViewTime = Time.unscaledTimeAsDouble + marketViewSeconds;
 
-            var packet = MarketPacket.Build(economy, SimulationRules.Active, MoneyAccount, watchedGood, TradeState());
+            var rules = SimulationRules.Active;
+            float fee = ServiceLocator.Services.TryGet(out ColonyRegistry colonies)
+                ? SiteServices.FeeAt(colonies, new float2(transform.position.x, transform.position.z), rules).Rate
+                : rules.NestFee;
+            var packet = MarketPacket.Build(economy, rules, MoneyAccount, watchedGood, TradeState(), fee);
             if (packet == null) return;
             byte[] data = packet.Encode();
             if (data.AsSpan().SequenceEqual(sentView)) return;
@@ -201,7 +205,7 @@ namespace TheRavine.EntityControl
             Vector3 self = transform.position;
             PlayerBody body = player.Body;
             return PlayerMarket.CheckBody(body != null && body.HasVitals, body != null && !body.IsDead,
-                PlayerMarket.AtCivilNest(colonies, new float2(self.x, self.z)));
+                SiteServices.CanTradeAt(colonies, new float2(self.x, self.z), SimulationRules.Active));
         }
 
         [ClientRpc]

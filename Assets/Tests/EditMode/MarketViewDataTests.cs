@@ -93,6 +93,7 @@ public class MarketViewDataTests
         Good = Toadstool,
         Balance = 120,
         Trade = MarketResult.NotAtNest,
+        Fee = 0.02f,
         Density = 0.25f,
         Average = 0.5f,
         References = new long[] { 4, 4, 6, 5 },
@@ -110,6 +111,7 @@ public class MarketViewDataTests
         Assert.AreEqual(Toadstool, read.Good);
         Assert.AreEqual(120, read.Balance);
         Assert.AreEqual(MarketResult.NotAtNest, read.Trade);
+        Assert.AreEqual(0.02f, read.Fee);
         CollectionAssert.AreEqual(new long[] { 4, 4, 6, 5 }, read.References);
         Assert.AreEqual(2, read.History.Length);
         Assert.AreEqual(6, read.History[0].Max);
@@ -137,6 +139,7 @@ public class MarketViewDataTests
         AssertDropped(p => p.Balance = -1);
         AssertDropped(p => p.Trade = (MarketResult)200);
         AssertDropped(p => p.Density = float.NaN);
+        AssertDropped(p => p.Fee = 2f);
         AssertDropped(p => p.References = new long[] { 1 });
         AssertDropped(p => p.References[0] = -1);
         AssertDropped(p => p.History = new PriceBucket[_rules.PriceBucketCount + 2]);
@@ -179,7 +182,7 @@ public class MarketViewDataTests
         economy.Exchange.Place(Player, Toadstool, OrderSide.Buy, 2, 5, 0d, out _, out _);
         economy.Exchange.Place(Player, Toadstool, OrderSide.Buy, 4, 2, 0d, out int resting, out _);
 
-        var packet = MarketPacket.Build(economy, _rules, Player, Toadstool, MarketResult.Resting);
+        var packet = MarketPacket.Build(economy, _rules, Player, Toadstool, MarketResult.Resting, 0.02f);
 
         Assert.AreEqual(5, packet.History[packet.History.Length - 1].Price);
         Assert.AreEqual(2, packet.History[packet.History.Length - 1].Volume);

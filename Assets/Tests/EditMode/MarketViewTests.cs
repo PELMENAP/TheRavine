@@ -62,6 +62,8 @@ public class MarketViewTests
         Assert.AreEqual(5, MarketView.StartPrice(OrderSide.Buy, bids, Array.Empty<DepthLevel>(), 5));
         Assert.AreEqual(1, MarketView.StartPrice(OrderSide.Sell, null, null, 0));
         Assert.AreEqual(7, MarketView.Total(bids));
+        Assert.AreEqual("Pay 1020, fee 20", MarketView.Total(OrderSide.Buy, 2, 500, 0.02f));
+        Assert.AreEqual("Get 980, fee 20", MarketView.Total(OrderSide.Sell, 2, 500, 0.02f));
     }
 
     [Test]

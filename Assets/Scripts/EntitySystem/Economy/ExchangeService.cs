@@ -5,6 +5,19 @@ public enum LotEnd : byte { Filled, Expired, Cancelled }
 
 public enum OrderResult : byte { Resting, Filled, Closed, BadGood, BadPrice, BadQuantity, NoMoney, NoStock, TooManyLots }
 
+// What an order pays on every trade of it, fixed by the place it was made at.
+public readonly struct TradeFee
+{
+    public readonly int Recipient;
+    public readonly float Rate;
+
+    public TradeFee(int recipient, float rate)
+    {
+        Recipient = recipient;
+        Rate = rate;
+    }
+}
+
 // The goods side of an owner of lots. Calls arrive while the book is matching: a party must not place or cancel from them.
 public interface ITradeParty
 {
@@ -23,6 +36,7 @@ public sealed class ExchangeService
     private readonly Dictionary<int, ITradeParty> _parties = new();
     private readonly Dictionary<int, long> _lastPrice = new();
     private int _lastId;
+    private Action<int, long> _feePaid;
 
     public ExchangeService(MoneyAccounts accounts, SimulationRules rules)
     {
@@ -33,6 +47,8 @@ public sealed class ExchangeService
     public OrderBook Book { get; } = new();
     // Every trade is noted here when set.
     public PriceHistory History { get; set; }
+    // Told of every fee that changed hands.
+    public Action<int, long> FeePaid { set => _feePaid = value; }
     public long Trades { get; private set; }
     public long Volume { get; private set; }
 
@@ -47,7 +63,12 @@ public sealed class ExchangeService
         _parties.Remove(owner);
     }
 
-    public OrderResult Place(int owner, int good, OrderSide side, int quantity, long price, double now, out int lotId, out int filled)
+    // What a buy lot of so many units reserves.
+    public static long Reserve(long price, int quantity, float rate) => price * quantity + MoneyAccounts.Share(price * quantity, rate);
+
+    // Without a place the order pays the nest fee to the vault; nobody pays a fee to itself.
+    public OrderResult Place(int owner, int good, OrderSide side, int quantity, long price, double now, out int lotId, out int filled,
+        TradeFee? place = null)
     {
         lotId = 0;
         filled = 0;
@@ -57,10 +78,12 @@ public sealed class ExchangeService
         if (quantity < 1 || quantity > _rules.MaxOrderQuantity) return OrderResult.BadQuantity;
         if (OpenLots(owner, good) >= _rules.MaxLotsPerOwnerPerGood) return OrderResult.TooManyLots;
 
+        TradeFee fee = place ?? new TradeFee(MoneyAccounts.Vault, _rules.NestFee);
+        float rate = fee.Recipient == owner ? 0f : fee.Rate;
         long escrow = 0;
         if (side == OrderSide.Buy)
         {
-            escrow = price * quantity;
+            escrow = Reserve(price, quantity, rate);
             if (_accounts.TryTransfer(owner, MoneyAccounts.Escrow, escrow, MoneyReason.Escrow) != MoneyResult.Ok) return OrderResult.NoMoney;
         }
         else if (!party.TryEscrow(good, quantity)) return OrderResult.NoStock;
@@ -68,7 +91,7 @@ public sealed class ExchangeService
         var lot = new BookLot
         {
             Id = ++_lastId, Owner = owner, Good = good, Side = side, Price = price, Quantity = quantity, Escrow = escrow,
-            Expires = now + _rules.LotLifetime,
+            Expires = now + _rules.LotLifetime, FeeTo = fee.Recipient, FeeRate = rate,
         };
         Match(ref lot);
         lotId = lot.Id;
@@ -99,6 +122,16 @@ public sealed class ExchangeService
     {
         for (int slot = 0; slot < Book.SlotCount; slot++)
             if (Book.At(slot).Quantity > 0 && Book.At(slot).Expires <= now) Close(slot, LotEnd.Expired);
+    }
+
+    // Open lots whose fee went to an account that is gone pay the vault from now on.
+    public void RedirectFees(int from)
+    {
+        for (int slot = 0; slot < Book.SlotCount; slot++)
+        {
+            ref BookLot lot = ref Book.At(slot);
+            if (lot.Quantity > 0 && lot.FeeTo == from) lot.FeeTo = MoneyAccounts.Vault;
+        }
     }
 
     public int OpenLots(int owner, int good)
@@ -164,13 +197,17 @@ public sealed class ExchangeService
     private void Settle(ref BookLot buy, ref BookLot sell, int quantity, long price)
     {
         long value = price * quantity;
-        long fee = MoneyAccounts.Share(value, _rules.ExchangeFeeShare);
-        _accounts.TryTransfer(MoneyAccounts.Escrow, sell.Owner, value - fee, MoneyReason.Trade);
-        _accounts.TryTransfer(MoneyAccounts.Escrow, MoneyAccounts.Vault, fee, MoneyReason.Fee);
+        long sellFee = MoneyAccounts.Share(value, sell.FeeRate);
+        long buyFee = MoneyAccounts.Share(value, buy.FeeRate);
+        _accounts.TryTransfer(MoneyAccounts.Escrow, sell.Owner, value - sellFee, MoneyReason.Trade);
+        PayFee(sell.FeeTo, sellFee);
+        PayFee(buy.FeeTo, buyFee);
 
-        long unused = (buy.Price - price) * quantity;
+        // The rest of the lot stays reserved at its limit; rounding down never leaves it short.
+        long keep = Reserve(buy.Price, buy.Quantity - quantity, buy.FeeRate);
+        long unused = buy.Escrow - value - buyFee - keep;
         if (unused > 0) _accounts.TryTransfer(MoneyAccounts.Escrow, buy.Owner, unused, MoneyReason.Refund);
-        buy.Escrow -= value + unused;
+        buy.Escrow = keep;
         buy.Quantity -= quantity;
         sell.Quantity -= quantity;
 
@@ -179,6 +216,11 @@ public sealed class ExchangeService
         _lastPrice[buy.Good] = price;
         History?.Record(_rules.EconomyGoodIndex(buy.Good), price, quantity);
         _parties[buy.Owner].Receive(buy.Good, quantity);
+    }
+
+    private void PayFee(int recipient, long fee)
+    {
+        if (_accounts.TryTransfer(MoneyAccounts.Escrow, recipient, fee, MoneyReason.Fee) == MoneyResult.Ok) _feePaid?.Invoke(recipient, fee);
     }
 
     private void Close(int slot, LotEnd end)

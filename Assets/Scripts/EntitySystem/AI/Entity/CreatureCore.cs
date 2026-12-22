@@ -223,6 +223,10 @@ public static class CreatureCore
     public static float NurseAura(NestState nest, bool atNest, in SimulationRules.RulesFrame r)
         => atNest && nest != null ? 1f + r.NurseHealAura * math.min(nest.NursesAtNest, r.NurseHealAuraMax) : 1f;
 
+    // Resting would heal: there is something to heal and energy above the reserve to pay it with.
+    public static bool CanHeal(StatsComponent stats, in SimulationRules.RulesFrame r)
+        => stats.Hp < stats.MaxHealth && stats.En - r.StarvationThreshold - r.RestMinEnergyReserve > 0f;
+
     // Heals while resting; returns the energy it cost.
     public static float StepRestHeal(StatsComponent stats, float step, bool atNest, float healMul, float aura, in SimulationRules.RulesFrame r)
     {

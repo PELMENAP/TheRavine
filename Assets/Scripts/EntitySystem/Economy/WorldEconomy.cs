@@ -33,6 +33,7 @@ public sealed class WorldEconomy
         Census = new GoodsCensus(goods);
         History = new PriceHistory(goods.Length, rules.PriceBucketCount, rules.PriceBucketSeconds);
         Exchange.History = History;
+        Exchange.FeePaid = NoteFee;
     }
 
     public MoneyAccounts Accounts { get; } = new();
@@ -172,7 +173,24 @@ public sealed class WorldEconomy
     public void ColonyExtinct(ColonyState colony)
     {
         Exchange.CancelAll(AccountOf(colony));
+        Exchange.RedirectFees(AccountOf(colony));
         MoveAll(AccountOf(colony), MoneyAccounts.Vault, MoneyReason.Extinction);
+    }
+
+    // A guest pays the colony of the nest it rests in.
+    public bool TryPayRest(int payer, ColonyState host)
+    {
+        long fee = _rules.GuestRestFee;
+        if (fee <= 0) return true;
+        if (payer == AccountOf(host) || Accounts.TryTransfer(payer, AccountOf(host), fee, MoneyReason.Fee) != MoneyResult.Ok) return false;
+        host.Stats.RestIncome += fee;
+        return true;
+    }
+
+    private void NoteFee(int account, long fee)
+    {
+        if (CodexAuthor.IsColony(account) && _colonies.TryGetById(CodexAuthor.ColonyOf(account), out ColonyState colony))
+            colony.Stats.PostIncome += fee;
     }
 
     public void ColonyReseeded(ColonyState colony)

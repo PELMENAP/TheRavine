@@ -5,6 +5,9 @@ public class RestCommand : EntityCommand
     private static readonly EntityModel[] Nearby = new EntityModel[16];
     private double _prev;
     private float  _rested;
+    private GuestRest _guest;
+    private WorldEconomy _economy;
+    private ColonyRegistry _colonies;
 
     public RestCommand(EntityModel model) : base(model) { }
 
@@ -12,6 +15,8 @@ public class RestCommand : EntityCommand
     {
         if (model.RestBlockedByHunger) return FailBlocked(SimulationRules.Active);
         model.Motor.Stop();
+        _economy = ServiceLocator.Services.TryGet(out WorldEconomy economy) ? economy : null;
+        _colonies = _economy != null && ServiceLocator.Services.TryGet(out ColonyRegistry colonies) ? colonies : null;
         _prev   = SimulationClock.TimeD;
         _rested = 0f;
         return EntityCommandStatus.Running;
@@ -38,8 +43,15 @@ public class RestCommand : EntityCommand
             _rested += step;
             if (SimulationRules.Frame.SocialReliefEnabled && model.Plan.Kind == PlanKind.Rest) RelieveWithKin(r, step);
             ref readonly var frame = ref SimulationRules.Frame;
-            float aura = CreatureCore.NurseAura(model.Nest, model.IsAtNest, in frame);
-            float spent = CreatureCore.StepRestHeal(stats, step, model.IsAtNest, model.RestHealMul, aura, in frame);
+            NestState nest = model.Nest;
+            bool served = model.IsAtNest;
+            if (!served && TryGuestRest(step, in frame, out NestState host))
+            {
+                nest = host;
+                served = true;
+            }
+            float aura = CreatureCore.NurseAura(nest, served, in frame);
+            float spent = CreatureCore.StepRestHeal(stats, step, served, model.RestHealMul, aura, in frame);
             if (spent > 0f) model.Ledger.Flows.RestHeal += spent;
         }
 
@@ -48,6 +60,17 @@ public class RestCommand : EntityCommand
         float factor = RestFactor(r);
         model.Brain.Context.GoalRestScore += factor;
         return Complete(r.RestRewardPerSecond * _rested * factor);
+    }
+
+    // A guest whose colony pays heals as at its own nest; nothing is charged while there is nothing to heal.
+    private bool TryGuestRest(float step, in SimulationRules.RulesFrame frame, out NestState nest)
+    {
+        nest = null;
+        if (_colonies == null || model.Colony == null || !CreatureCore.CanHeal(model.Stats, in frame)) return false;
+        ColonyState host = SiteServices.HostAt(_colonies, model.Colony, model.Position2D);
+        if (!_guest.Step(_economy, host, WorldEconomy.AccountOf(model.Colony), step, SimulationRules.Active)) return false;
+        nest = host.Nest;
+        return true;
     }
 
     private void RelieveWithKin(SimulationRules r, float step)

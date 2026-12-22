@@ -6,7 +6,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2029 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2060 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1793 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1638 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
@@ -27,8 +27,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 676 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 641 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 635 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 618 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 611 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 584 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
@@ -57,76 +57,78 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 12–2029 class SimulationLog
-  - 253 SimulationLog
-  - 266 SimulationLog
-  - 299 NoteTick
-  - 311 Sample
-  - 574 SampleScenarioSite
-  - 593 WriteScenarioVisitors
-  - 599 WriteWorldOnly
-  - 644 IsNight
-  - 652 Fill
-  - 725 WriteColonyDiagnostics
-  - 744 WriteWorldDiagnostics
-  - 783 WritePlanKinds
-  - 788 WriteFeedFails
-  - 793 WritePredisposition
-  - 811 WriteSaturation
-  - 836 WriteSpeechMetrics
-  - 850 WriteAttackFails
-  - 857 WriteCommon
-  - 906 WriteComma
-  - 908 WriteNext
-  - 914 WriteInt
-  - 916 WriteFloat
-  - 918 BuildHeader
-  - 1030 WriteInteractions
-  - 1039 WriteCodex
-  - 1072 WriteBirthFailures
-  - 1077 WriteTraining
-  - 1093 SampleStress
-  - 1117 SampleSkillCorrelation
-  - 1135 WriteSkillCorrelation
-  - 1141 WriteStress
-  - 1190 WriteBaseline
-  - 1242 WriteStressWindow
-  - 1268 SampleHelp
-  - 1286 WriteSocialWindow
-  - 1321 WriteRunSidecar
-  - 1397 JsonText
-  - 1415 CasteName
-  - 1417 SampleStage3
-  - 1448 WriteStage3
-  - 1498 WriteLineage
-  - 1520 WriteBiosphere
-  - 1559 WriteCritters
-  - 1612 AppendEconomyHeader
-  - 1621 WriteEconomy
-  - 1653 WriteLong
-  - 1659 CritterSpeciesColumnCount
-  - 1663 WriteFoodWeb
-  - 1714 NoteBuilding
-  - 1732 WriteBuilding
-  - 1774 WriteStolen
-  - 1781 NoteHungry
-  - 1790 NoteHungryOne
-  - 1797 WriteHunger
-  - 1807 WriteBudding
-  - 1840 WriteRecovery
-  - 1853 NotePlanSeconds
-  - 1861 WritePlanTermination
-  - 1876 WriteSense
-  - 1890 WriteReproduction
-  - 1895 WriteStressShare
-  - 1902 WriteShare
-  - 1908 WriteExploration
-  - 1928 WritePlasticity
-  - 1955 WritePerf
-  - 1976 WriteConflictWorld
-  - 1995 AddConflict
-  - 2002 SnakeCase
-  - 2014 Dispose
+- 12–2060 class SimulationLog
+  - 258 SimulationLog
+  - 271 SimulationLog
+  - 304 NoteTick
+  - 316 Sample
+  - 583 SampleScenarioSite
+  - 602 WriteScenarioVisitors
+  - 608 WriteWorldOnly
+  - 653 IsNight
+  - 661 Fill
+  - 734 WriteColonyDiagnostics
+  - 753 WriteWorldDiagnostics
+  - 792 WritePlanKinds
+  - 797 WriteFeedFails
+  - 802 WritePredisposition
+  - 820 WriteSaturation
+  - 845 WriteSpeechMetrics
+  - 859 WriteAttackFails
+  - 866 WriteCommon
+  - 915 WriteComma
+  - 917 WriteNext
+  - 923 WriteInt
+  - 925 WriteFloat
+  - 927 BuildHeader
+  - 1039 WriteInteractions
+  - 1048 WriteCodex
+  - 1081 WriteBirthFailures
+  - 1086 WriteTraining
+  - 1102 SampleStress
+  - 1126 SampleSkillCorrelation
+  - 1144 WriteSkillCorrelation
+  - 1150 WriteStress
+  - 1199 WriteBaseline
+  - 1251 WriteStressWindow
+  - 1277 SampleHelp
+  - 1295 WriteSocialWindow
+  - 1330 WriteRunSidecar
+  - 1406 JsonText
+  - 1424 CasteName
+  - 1426 SampleStage3
+  - 1457 WriteStage3
+  - 1507 WriteLineage
+  - 1529 WriteBiosphere
+  - 1568 WriteCritters
+  - 1621 AppendEconomyHeader
+  - 1630 NoteService
+  - 1639 WriteService
+  - 1650 WriteEconomy
+  - 1684 WriteLong
+  - 1690 CritterSpeciesColumnCount
+  - 1694 WriteFoodWeb
+  - 1745 NoteBuilding
+  - 1763 WriteBuilding
+  - 1805 WriteStolen
+  - 1812 NoteHungry
+  - 1821 NoteHungryOne
+  - 1828 WriteHunger
+  - 1838 WriteBudding
+  - 1871 WriteRecovery
+  - 1884 NotePlanSeconds
+  - 1892 WritePlanTermination
+  - 1907 WriteSense
+  - 1921 WriteReproduction
+  - 1926 WriteStressShare
+  - 1933 WriteShare
+  - 1939 WriteExploration
+  - 1959 WritePlasticity
+  - 1986 WritePerf
+  - 2007 WriteConflictWorld
+  - 2026 AddConflict
+  - 2033 SnakeCase
+  - 2045 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -1132,6 +1134,60 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 588 OnDestroy
   - 594 DisposeAll
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 10–640 class PlayerEntity
+  - 44 AddComponentsToEntity
+  - 57 AddCreatureComponents
+  - 97 AddWorldComponents
+  - 104 MirrorMoney
+  - 111 Init
+  - 116 SetUp
+  - 121 UpdateEntityCycle
+  - 135 TickMetabolism
+  - 236 TryGuestRest
+  - 247 ToggleRest
+  - 253 NoteMoveRequest
+  - 255 EndRest
+  - 262 ResolveSimulation
+  - 268 StepColony
+  - 283 StepStress
+  - 295 RefreshSkillEffects
+  - 303 RescaleBudget
+  - 313 AwardSkillXp
+  - 315 CaptureSkills
+  - 325 CaptureProfileSkills
+  - 333 RestoreProfileSkills
+  - 348 CaptureProfileBody
+  - 350 RestoreProfileBody
+  - 366 TryCourt
+  - 388 TrySenseFood
+  - 401 TryReadNeeds
+  - 407 TryRead
+  - 454 ReportBirth
+  - 459 AdoptGenes
+  - 477 ApplySuccession
+  - 523 BurnDamage
+  - 533 WindDamage
+  - 549 LightningDamage
+  - 561 OnDied
+  - 575 Teleport
+  - 583 RequestEat
+  - 585 RequestMarketOrder
+  - 587 RequestMarketCancel
+  - 588 RequestMarketQuote
+  - 589 RequestMarketWatch
+  - 591 TryEat
+  - 604 RequestPlace
+  - 605 RequestPickUp
+  - 606 RequestCraft
+  - 607 RequestInventoryLayout
+  - 608 IsInventoryLayoutAcknowledged
+  - 610 RestoreProfileVitals
+  - 618 ApplyServerVitals
+  - 626 SetControlMode
+  - 636 DeepClean
+
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
 - 18–634 class UIInventory
@@ -1177,59 +1233,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 605 BreakUp
   - 67–71 struct PendingPickUp
   - 73–79 struct PendingPlace
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
-
-- 10–617 class PlayerEntity
-  - 42 AddComponentsToEntity
-  - 55 AddCreatureComponents
-  - 95 AddWorldComponents
-  - 102 MirrorMoney
-  - 109 Init
-  - 114 SetUp
-  - 119 UpdateEntityCycle
-  - 133 TickMetabolism
-  - 224 ToggleRest
-  - 230 NoteMoveRequest
-  - 232 EndRest
-  - 239 ResolveSimulation
-  - 245 StepColony
-  - 260 StepStress
-  - 272 RefreshSkillEffects
-  - 280 RescaleBudget
-  - 290 AwardSkillXp
-  - 292 CaptureSkills
-  - 302 CaptureProfileSkills
-  - 310 RestoreProfileSkills
-  - 325 CaptureProfileBody
-  - 327 RestoreProfileBody
-  - 343 TryCourt
-  - 365 TrySenseFood
-  - 378 TryReadNeeds
-  - 384 TryRead
-  - 431 ReportBirth
-  - 436 AdoptGenes
-  - 454 ApplySuccession
-  - 500 BurnDamage
-  - 510 WindDamage
-  - 526 LightningDamage
-  - 538 OnDied
-  - 552 Teleport
-  - 560 RequestEat
-  - 562 RequestMarketOrder
-  - 564 RequestMarketCancel
-  - 565 RequestMarketQuote
-  - 566 RequestMarketWatch
-  - 568 TryEat
-  - 581 RequestPlace
-  - 582 RequestPickUp
-  - 583 RequestCraft
-  - 584 RequestInventoryLayout
-  - 585 IsInventoryLayoutAcknowledged
-  - 587 RestoreProfileVitals
-  - 595 ApplyServerVitals
-  - 603 SetControlMode
-  - 613 DeepClean
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 

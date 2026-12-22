@@ -99,6 +99,7 @@ public static class BuildingWorks
 
         body.En -= cost;
         if (ledger != null) ledger.Flows.Build += cost;
+        if (colonyStats != null) colonyStats.BuildEnergy += cost;
         return mend ? Outcome.Repaired : Outcome.Placed;
     }
 

@@ -254,7 +254,7 @@ public sealed class MarketPanel : MonoBehaviour
         _sell.EnableInClassList(SelectedClass, _side == OrderSide.Sell);
         _quantityLabel.text = _quantity.ToString();
         _priceLabel.text = _price.ToString();
-        _total.text = "Total " + _price * _quantity;
+        _total.text = MarketView.Total(_side, _quantity, _price, _packet != null ? _packet.Fee : 0f);
         _reason.text = MarketView.ReadOnlyReason(state);
         _form.SetEnabled(state == MarketResult.Resting);
     }

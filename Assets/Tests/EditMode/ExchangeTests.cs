@@ -60,12 +60,12 @@ public class ExchangeTests
         Assert.AreEqual(OrderResult.Filled, result);
         Assert.AreEqual(8, filled);
         Assert.AreEqual(28, _parties[Buyer].Stock.Of(Good));
-        // 3 and 3 at 900, 2 at 1000; the unused 100 of the first six units returns.
-        Assert.AreEqual(10_000 - 7400, _accounts.BalanceOf(Buyer));
+        // 3 and 3 at 900, 2 at 1000; each side pays 2% of each fill and the unused reserve of the buyer returns.
+        Assert.AreEqual(10_000 - 7400 - 148, _accounts.BalanceOf(Buyer));
         Assert.AreEqual(10_000 + 2700 - 54, _accounts.BalanceOf(B));
         Assert.AreEqual(10_000 + 2700 - 54, _accounts.BalanceOf(C));
         Assert.AreEqual(10_000 + 2000 - 40, _accounts.BalanceOf(A));
-        Assert.AreEqual(148, _accounts.BalanceOf(MoneyAccounts.Vault));
+        Assert.AreEqual(296, _accounts.BalanceOf(MoneyAccounts.Vault));
         Assert.AreEqual(0, _accounts.BalanceOf(MoneyAccounts.Escrow));
         CollectionAssert.AreEqual(new[] { (fromA, LotEnd.Cancelled) }, CancelAndReadEnds(A, fromA));
         Assert.AreEqual(18, _parties[A].Stock.Of(Good), "three units came back with the cancelled rest");
@@ -83,7 +83,7 @@ public class ExchangeTests
         Place(Buyer, OrderSide.Buy, 2, 500, out _);
         Assert.AreEqual(OrderResult.Filled, Place(A, OrderSide.Sell, 2, 100, out _));
 
-        Assert.AreEqual(10_000 - 1000, _accounts.BalanceOf(Buyer));
+        Assert.AreEqual(10_000 - 1000 - 20, _accounts.BalanceOf(Buyer));
         Assert.AreEqual(10_000 + 1000 - 20, _accounts.BalanceOf(A));
     }
 
@@ -93,7 +93,7 @@ public class ExchangeTests
         Place(A, OrderSide.Sell, 4, 900, out int sell);
         Place(Buyer, OrderSide.Buy, 4, 100, out int buy);
         Assert.AreEqual(16, _parties[A].Stock.Of(Good));
-        Assert.AreEqual(9600, _accounts.BalanceOf(Buyer));
+        Assert.AreEqual(10_000 - 408, _accounts.BalanceOf(Buyer), "the fee is reserved with the price");
         Assert.IsFalse(_exchange.Cancel(B, sell), "only the owner cancels");
 
         Assert.IsTrue(_exchange.Cancel(Buyer, buy));

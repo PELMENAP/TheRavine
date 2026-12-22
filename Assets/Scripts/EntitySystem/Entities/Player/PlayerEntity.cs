@@ -29,6 +29,8 @@ namespace TheRavine.EntityControl
         private PlayerBody body;
         private ColonyRegistry colonies;
         private ColonyPopulation population;
+        private WorldEconomy economy;
+        private GuestRest guestRest;
         private int pendingColonyId;
         private bool succeeding;
         private float startHealthFraction;
@@ -176,7 +178,16 @@ namespace TheRavine.EntityControl
             var tuning = body.Tuning;
             digestion.Tick(stats, dt, rest.Resting, tuning.DigestionMul, mods.RegenMultiplier, in rules, out _, out _);
             if (rest.Resting)
-                CreatureCore.StepRestHeal(stats, dt, atNest, body.RestHealMul, CreatureCore.NurseAura(body.Nest, atNest, in rules), in rules);
+            {
+                NestState nest = body.Nest;
+                bool served = atNest;
+                if (!served && TryGuestRest(here, dt, in rules, out NestState host))
+                {
+                    nest = host;
+                    served = true;
+                }
+                CreatureCore.StepRestHeal(stats, dt, served, body.RestHealMul, CreatureCore.NurseAura(nest, served, in rules), in rules);
+            }
             CreatureCore.StepPassiveHeal(stats, digestion.WellFed, dt, in rules);
 
             if (map == null) ServiceLocator.Services.TryGet(out map);
@@ -220,6 +231,18 @@ namespace TheRavine.EntityControl
         }
 
         public bool Resting => rest.Resting;
+
+        // A guest that pays heals as at its own nest; nothing is charged while there is nothing to heal.
+        private bool TryGuestRest(float2 here, float dt, in SimulationRules.RulesFrame rules, out NestState nest)
+        {
+            nest = null;
+            if (colonies == null || !CreatureCore.CanHeal(stats, in rules)) return false;
+            if (economy == null && !ServiceLocator.Services.TryGet(out economy)) return false;
+            ColonyState host = SiteServices.HostAt(colonies, body.Colony, here);
+            if (!guestRest.Step(economy, host, CodexAuthor.ForPlayer(playerController.OwnerClientId), dt, SimulationRules.Active)) return false;
+            nest = host.Nest;
+            return true;
+        }
 
         public RestResult ToggleRest()
         {

@@ -70,6 +70,10 @@ public sealed class ColonyStats
     public int   CellsDecayed;
     public int   CellsTaken;
     public int   SitesStarted;
+    // Money earned by serving others and energy spent keeping the buildings.
+    public long   PostIncome;
+    public long   RestIncome;
+    public double BuildEnergy;
     public double NightSeconds;
     public double NightShelteredSeconds;
     public float MeanFill;
