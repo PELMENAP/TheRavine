@@ -56,6 +56,8 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
   `list`, `explain`, `propose`, `vote`;
   a normal command refused unless `WorldAuthority.IsSoloAuthority`;
   author is the local player's `CodexAuthor`, see `docs/map/codex.md`.
+- `MarketCommand` (`~market`, `~mk`): `Assets/Scripts/Terminal/MarketCommand.cs`; sends the local player's market requests and prints the answers,
+  see `docs/map/economy.md`.
 - Script commands: `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` (ten classes), `Assets/Scripts/Terminal/Rive/InteractorCommands.cs`.
 - `~every <ms> <script> [args]` repeats a script, `~stop <script>` ends the repeat, `~stop all` cancels every run.
 - `~on <event> <script> [args]` and `~off` (`Assets/Scripts/Terminal/Rive/RiveEventCommands.cs`) bind scripts to events; `ScriptFileManager` stores the bindings.

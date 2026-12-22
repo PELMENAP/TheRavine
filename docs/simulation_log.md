@@ -785,3 +785,20 @@ After the building columns, before the perf columns, world row only (colony rows
 `stone_removed` (window counts); `fertility_mean` (mean over indexed chunks); `flow_wood_intake` (window, energy inflow of wood bites); `plant_species_counts` (snapshot, `asset=count` joined by `|`).
 A wrong default shows as: `critter_count_*` of a species at 0 (diet or breeding), `wood_removed` rising without end (`critterWoodBitePortion`), `fertility_mean` pinned at the ceiling (`critterStoneFertility`),
 one plant taking all of `plant_species_counts` (`plantImmigrationWeight`), `flow_food_spawn` near 0 for whole winters (`foodGrowthWinter`).
+
+## Columns added in revision 33 (economy)
+
+One world flow column, `flow_trade_intake`, right after `flow_gut_release` (inflow, energy, window): food a colony bought on the exchange, added to nest storage.
+Picking an item up books no flow, so this energy left `stock_food` as `ledger_residual` earlier. A block a colony dresses for sale is in `flow_build`, given back there if unsold.
+The columns below follow `seek_fail_legs` (before the building and perf columns). All are 0 while `economyEnabled` is off. `<id>` is an object id of `economyGoods`.
+
+| Column | Scope | Unit | Kind | Meaning |
+|---|---|---|---|---|
+| `money_stock` | world | coins | snapshot | Sum of every live account, escrow included |
+| `money_residual` | world | coins | snapshot | `MoneyLedger.Residual`: stock not explained by restored balances, mint, join and leave |
+| `money_vault` | world | coins | snapshot | Vault balance plus the escrow of the market maker's lots |
+| `money_treasury` | colony | coins | snapshot | Colony balance plus the escrow of its lots |
+| `trades` | world | trades | window | Settlements of the exchange |
+| `trade_volume` | world | coins | window | Sum of price × quantity of those trades |
+| `price_<id>` | world | coins | snapshot | Reference price of the market maker; 0 before its first quote |
+| `density_<id>` | world | objects per chunk | snapshot | Density of the good in the last finished census pass |

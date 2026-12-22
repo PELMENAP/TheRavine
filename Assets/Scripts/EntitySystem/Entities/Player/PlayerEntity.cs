@@ -94,7 +94,16 @@ namespace TheRavine.EntityControl
 
         public void AddWorldComponents(WorldRegistry worldRegistry)
         {
-            base.AddComponentToEntity(new CurrencyComponent(worldRegistry.GetCurrentState().currency));
+            if (!HasComponent<CurrencyComponent>())
+                base.AddComponentToEntity(new CurrencyComponent(worldRegistry.GetCurrentState().currency));
+        }
+
+        // The wallet shows the server balance; a remote owner gets its component with the first value.
+        public void MirrorMoney(long balance)
+        {
+            if (IsDisposed) return;
+            if (!HasComponent<CurrencyComponent>()) AddComponentToEntity(new CurrencyComponent());
+            GetEntityComponent<CurrencyComponent>().ApplyServerValue(CurrencyComponent.AccessToken, (int)math.min(balance, int.MaxValue));
         }
 
         public override void Init()
@@ -448,6 +457,9 @@ namespace TheRavine.EntityControl
             if (stats == null || stats.IsDisposed || body == null) return;
 
             DeathCause cause = mortality.Cause;
+            // With an heir the account stays with the player; without one the money stays with the dead body's colony or the vault.
+            if (!heir.Found && ServiceLocator.Services.TryGet(out WorldEconomy economy))
+                economy.Inherit(CodexAuthor.ForPlayer(clientId), body.Colony);
 
             var rules = SimulationRules.Active;
             GeneticParameters genes = heir.Found ? heir.Genes : PlayerBodyGenes.NewBody();
@@ -529,6 +541,8 @@ namespace TheRavine.EntityControl
             EndRest(RestResult.Dead);
             if (!WorldAuthority.IsAuthority || succeeding || body == null) return;
             succeeding = true;
+            // The dead body's lots end at once: goods come back to the inventory it drops, money to the account.
+            playerController.CancelMarketLots();
             float3 position = transformComponent != null ? (float3)transformComponent.GetEntityPosition() : float3.zero;
             ResolveSimulation();
             if (population != null) population.QueueSuccession(body, position, mortality.Cause, ApplySuccession);
@@ -544,6 +558,11 @@ namespace TheRavine.EntityControl
         public bool ProfileHasInventoryLayout => playerController.ProfileHasInventoryLayout;
 
         public bool RequestEat(int objectId) => playerController != null && playerController.RequestEat(objectId);
+
+        public bool RequestMarketOrder(int objectId, OrderSide side, int quantity, long price)
+            => playerController != null && playerController.RequestMarketOrder(objectId, side, quantity, price);
+        public bool RequestMarketCancel(int lotId) => playerController != null && playerController.RequestMarketCancel(lotId);
+        public bool RequestMarketQuote(int objectId) => playerController != null && playerController.RequestMarketQuote(objectId);
 
         public EatResult TryEat(ObjectInfo info, PlayerItemLedger ledger)
         {

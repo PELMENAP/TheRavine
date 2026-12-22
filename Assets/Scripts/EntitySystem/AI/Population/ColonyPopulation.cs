@@ -38,6 +38,7 @@ public sealed partial class ColonyPopulation
     private readonly AgentRows _rows;
 
     public LifeEventLog LifeLog { get; set; }
+    public WorldEconomy Economy { get; set; }
     public LineageStore Lineage { get; } = new(SimulationRules.Active.LineageCapacity);
 
     private struct PendingJoin
@@ -453,6 +454,7 @@ public sealed partial class ColonyPopulation
                 colony.ExtinctSince = double.NaN;
                 continue;
             }
+            Economy?.ColonyExtinct(colony);
             if (double.IsNaN(colony.ExtinctSince)) { colony.ExtinctSince = now; continue; }
             if (now - colony.ExtinctSince < r.ColonyRespawnDelay + (r.BuddingEnabled ? r.BuddingSlotWait : 0f)) continue;
             var parent = r.FissionEnabled ? PickFissionParent(_colonies, colony, r.FissionMembers) : null;
@@ -503,6 +505,7 @@ public sealed partial class ColonyPopulation
         colony.Stats.Reseeds++;
 
         AdoptDonor(colony, donor, fission ? "fission" : "reseeded");
+        Economy?.ColonyReseeded(colony);
 
         if (fission && donor != null && MoveFissionShare(donor, colony, rules.FissionShare) > 0) return;
 
@@ -532,7 +535,7 @@ public sealed partial class ColonyPopulation
         }
         else if (donor != null)
         {
-            colony.InheritGenome(donor.Genome);
+            colony.InheritGenome(donor.Genome, donor.TradeGenes);
             var brain = new SharedHierarchicalBrain(donor.Brain);
             if (mode == ReseedMode.MutatedClone) brain.AddWeightNoise(rules.ReseedWeightSigma);
             ReplaceColonyBrain(colony, brain, origin, donor.ColonyId);
@@ -601,6 +604,7 @@ public sealed partial class ColonyPopulation
         _budJuveniles.Clear();
 
         ColonyBudding.MoveStorage(parent, child, rules.BuddingStorageShare);
+        Economy?.ColonyBudded(parent, child, rules.BuddingStorageShare);
         parent.NoteBud(now);
         child.NoteBud(now);
         parent.Stats.RecordBud(moved);

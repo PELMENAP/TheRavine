@@ -447,6 +447,7 @@ namespace TheRavine.EntityControl
         {
             if (playerEntity is PlayerEntity player) player.SetControlMode(PlayerControlMode.Suspended);
             UnsubscribeHeld();
+            if (IsServer) CloseMarket();
             if (IsServer && profileSessions != null)
             {
                 try
@@ -460,6 +461,7 @@ namespace TheRavine.EntityControl
                     RavineLog.Warning($"[PlayerController] Player profile save failed: {e.Message}");
                 }
             }
+            if (IsServer) LeaveEconomy();
             profileSaveSubscription?.Dispose();
             profileSaveSubscription = null;
             profileAuthenticated = false;

@@ -105,6 +105,7 @@ public sealed class SimulationLog : IDisposable
         ("flow_critter_death",     f => f.CritterDeath),
         ("flow_gut_hold",          f => f.GutHold),
         ("flow_gut_release",       f => f.GutRelease),
+        ("flow_trade_intake",      f => f.TradeIntake),
         ("flow_inflow",            f => f.Inflow),
         ("flow_codex",             f => f.Codex),
         ("flow_outflow",           f => f.Outflow),
@@ -220,6 +221,7 @@ public sealed class SimulationLog : IDisposable
     private readonly double[] _worldHungry = new double[PlanCatalog.Count + 3];
     private readonly bool _buildingColumns = SimulationRules.Active.BuildingsEnabled;
     private const int BuildFields = 5;
+    private long _prevTrades, _prevVolume;
     private readonly double[] _prevBuild  = new double[ColonyRegistry.MaxColonies * BuildFields];
     private readonly double[] _buildDelta = new double[ColonyRegistry.MaxColonies * BuildFields];
     private readonly double[] _worldBuild = new double[BuildFields];
@@ -309,7 +311,7 @@ public sealed class SimulationLog : IDisposable
     public void Sample(double now, ColonyRegistry colonies, int alive, EnergyLedger ledger, EvolutionService evolution, SpeechBus speech,
         BehaviourDescriptorLog descriptors = null, System.Collections.Generic.List<EntityModel> entities = null, int populationLimit = 0,
         BehaviourMotifLog motifs = null, ColonyCanvas canvas = null, BiosphereSystem biosphere = null, ChunkFoodIndex foodIndex = null,
-        CritterSystem critters = null)
+        CritterSystem critters = null, WorldEconomy economy = null)
     {
         if (_writer == null || colonies == null) return;
         biosphere?.CompletePending();
@@ -490,6 +492,7 @@ public sealed class SimulationLog : IDisposable
             WriteStolen(_worldStolen);
             WriteBudding(null, _world, 0, colonies, n);
             WriteHunger(_worldHungry, 0, _world, 0);
+            WriteEconomy(economy, null);
             WriteBuilding(null, -1, ledger, evolution, colonies, n);
             WriteFoodWeb(critters, foodIndex, ledger);
             WritePerf(true);
@@ -538,6 +541,7 @@ public sealed class SimulationLog : IDisposable
                 WriteStolen(_stolenDelta[c]);
                 WriteBudding(colony, _delta, c * Stride, colonies, n);
                 WriteHunger(_hungryDelta, c * HungrySeconds, _delta, c * Stride);
+                WriteEconomy(economy, colony);
                 WriteBuilding(colony, c, ledger, evolution, colonies, n);
                 for (int i = 0; i < _critterSpeciesColumns + FoodWebTailColumns; i++) WriteComma();
                 WritePerf(false);
@@ -1009,6 +1013,7 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",hungry_s,hungry_idle_s");
         for (int p = 0; p < PlanCatalog.Count; p++) sb.Append(",hungry_plan_").Append(PlanCatalog.Names[p].ToLowerInvariant()).Append("_s");
         sb.Append(",hungry_no_food_known_s,seek_fail_legs");
+        AppendEconomyHeader(sb);
         if (SimulationRules.Active.BuildingsEnabled) sb.Append(BuildingHeader);
         var species = SimulationRules.Active.CritterSpecies;
         for (int s = 0; s < CritterSpeciesColumnCount(); s++)
@@ -1602,6 +1607,53 @@ public sealed class SimulationLog : IDisposable
         _prevCritterAge = critters.DiedAge;
         _prevCritterByCritter = critters.KilledByCritter;
         _prevCritterByCreature = critters.KilledByCreature;
+    }
+
+    private static void AppendEconomyHeader(StringBuilder sb)
+    {
+        var rules = SimulationRules.Active;
+        sb.Append(",money_stock,money_residual,money_vault,money_treasury,trades,trade_volume");
+        for (int i = 0; i < rules.EconomyGoodCount; i++) sb.Append(",price_").Append(rules.GoodAt(i).objectId);
+        for (int i = 0; i < rules.EconomyGoodCount; i++) sb.Append(",density_").Append(rules.GoodAt(i).objectId);
+    }
+
+    // World rows: money, the trades of the window and the market of every good. Colony rows: the treasury. Zeros with the economy off.
+    private void WriteEconomy(WorldEconomy economy, ColonyState colony)
+    {
+        var rules = SimulationRules.Active;
+        int goods = rules.EconomyGoodCount;
+        if (colony != null)
+        {
+            _writer.Write(",,,,");
+            long treasury = economy != null && !colony.IsWild ? economy.Holdings(WorldEconomy.AccountOf(colony)) : 0L;
+            _writer.Write(treasury.ToString(Inv));
+            _writer.Write(",,");
+            for (int i = 0; i < goods * 2; i++) WriteComma();
+            return;
+        }
+
+        long stock = economy?.Accounts.Stock ?? 0L;
+        WriteLong(stock);
+        WriteLong(economy != null ? economy.Accounts.Ledger.Residual(stock) : 0L);
+        WriteLong(economy?.Holdings(MoneyAccounts.Vault) ?? 0L);
+        WriteComma();
+        long trades = economy?.Exchange.Trades ?? 0L, volume = economy?.Exchange.Volume ?? 0L;
+        WriteLong(trades - _prevTrades);
+        WriteLong(volume - _prevVolume);
+        _prevTrades = trades;
+        _prevVolume = volume;
+        for (int i = 0; i < goods; i++) WriteLong(economy?.Maker.Reference(i) ?? 0L);
+        for (int i = 0; i < goods; i++)
+        {
+            WriteComma();
+            WriteFloat(economy?.Census.Density(i) ?? 0f);
+        }
+    }
+
+    private void WriteLong(long value)
+    {
+        WriteComma();
+        _writer.Write(value.ToString(Inv));
     }
 
     private static int CritterSpeciesColumnCount()

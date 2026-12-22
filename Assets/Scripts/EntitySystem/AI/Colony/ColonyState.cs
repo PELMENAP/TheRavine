@@ -53,6 +53,7 @@ public sealed class ColonyState : IDisposable
     public readonly ColonyArm Arm;
     public readonly CrossoverMode Crossover;
     public ColonyGenome Genome { get; private set; }
+    public ColonyTradeGenes TradeGenes;
     public float Scarcity;
     public float Pressure { get; private set; }
     public float2 PackCentre { get; private set; }
@@ -310,6 +311,7 @@ public sealed class ColonyState : IDisposable
             Sites?.Restore(c.Sites, BuildingLimits.From(in SimulationRules.Frame), SimulationClock.TimeD);
         }
         else Genome = ColonyGenome.Initial(rules.ColonyGenomeInitialSpread);
+        if (rules.EconomyEnabled) TradeGenes = ColonyTradeGenes.Initial(rules);
         brain?.SetArm(Arm, true);
         brain?.SetLearningGenes(Genome);
         _members = new int[math.max(capacity, 4)];
@@ -340,12 +342,14 @@ public sealed class ColonyState : IDisposable
     public void ResetGenome()
     {
         Genome = ColonyGenome.Initial(SimulationRules.Active.ColonyGenomeInitialSpread);
+        if (SimulationRules.Active.EconomyEnabled) TradeGenes = ColonyTradeGenes.Initial(SimulationRules.Active);
         Brain?.SetLearningGenes(Genome);
     }
 
-    public void InheritGenome(in ColonyGenome parent)
+    public void InheritGenome(in ColonyGenome parent, ColonyTradeGenes? trade = null)
     {
         Genome = parent.Inherited(math.saturate(SimulationRules.Active.ColonyGenomeMutationChance));
+        if (SimulationRules.Active.EconomyEnabled && trade is { } donor) TradeGenes = donor.Inherited(SimulationRules.Active);
         Brain?.SetLearningGenes(Genome);
     }
 

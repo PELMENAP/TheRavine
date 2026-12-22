@@ -24,5 +24,11 @@ namespace TheRavine.Base
         public SerializableInventorySlot[] Inventory = Array.Empty<SerializableInventorySlot>();
         public bool HasInventoryLayout;
         public PlayerBodySave Body;
+        public long Money;
+        // The money decay round the balance is up to date with; -1 until the owner first holds an account in the world.
+        public long MoneyRound = -1;
+        // Goods the owner is owed: what its sell lots held when saved and what did not fit its inventory.
+        public int[] ReturnGoods;
+        public int[] ReturnCounts;
     }
 }

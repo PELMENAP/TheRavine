@@ -1,0 +1,125 @@
+using System;
+using UnityEngine;
+
+// A tradable object and its price at average density.
+[Serializable]
+public struct EconomyGood
+{
+    public int objectId;
+    public long basePrice;
+}
+
+public sealed partial class SimulationRules
+{
+    public const int MaxEconomyGoods = 16;
+    private const long MaxPriceBound = 1_000_000_000L;
+    private const int MaxQuantityBound = 10_000;
+
+    [SerializeField] private bool economyEnabled;
+    [SerializeField] private long playerStartMoney;
+    [SerializeField] private long colonyStartMoney = 1000;
+    [SerializeField] private long vaultStartMoney = 100000;
+    [SerializeField] private float moneyDecayInterval = 600f;
+    [SerializeField, Range(0f, 1f)] private float moneyDecayShare = 0.01f;
+
+    // Toadstool, porcini, saffron and the solid block.
+    [SerializeField] private EconomyGood[] economyGoods =
+    {
+        new() { objectId = 12, basePrice = 4 }, new() { objectId = 13, basePrice = 4 },
+        new() { objectId = 37, basePrice = 6 }, new() { objectId = 40, basePrice = 5 },
+    };
+    [SerializeField, Range(0f, 1f)] private float exchangeFeeShare = 0.02f;
+    [SerializeField] private float lotLifetime = 600f;
+    [SerializeField] private int maxLotsPerOwnerPerGood = 4;
+    [SerializeField] private int maxOrderQuantity = 64;
+    [SerializeField] private long maxOrderPrice = 1_000_000;
+    [SerializeField] private int censusChunksPerStep = 16;
+    [SerializeField] private float censusStepInterval = 0.5f;
+    [SerializeField] private float censusAverageSeconds = 600f;
+    [SerializeField] private float makerInterval = 30f;
+    [SerializeField] private int makerQuantity = 8;
+    [SerializeField, Range(0f, 0.9f)] private float makerSpread = 0.1f;
+    [SerializeField] private float priceElasticity = 0.5f;
+    [SerializeField] private float priceMinMul = 0.25f;
+    [SerializeField] private float priceMaxMul = 4f;
+
+    [SerializeField] private float tradeWindow = 60f;
+    [SerializeField] private int tradeMaxQuantity = 8;
+    // Heritable trading genes of a colony: bounds and the largest step of one mutation.
+    [SerializeField] private Vector2 tradeReserveRange = new(0f, 0.8f);
+    [SerializeField] private float tradeReserveStep = 0.1f;
+    [SerializeField] private Vector2 tradeToleranceRange = new(0.1f, 2f);
+    [SerializeField] private float tradeToleranceStep = 0.2f;
+
+    public bool EconomyEnabled => economyEnabled;
+    public long PlayerStartMoney => playerStartMoney;
+    public long ColonyStartMoney => colonyStartMoney;
+    public long VaultStartMoney => vaultStartMoney;
+    public float MoneyDecayInterval => moneyDecayInterval;
+    public float MoneyDecayShare => moneyDecayShare;
+    public int EconomyGoodCount => economyGoods != null ? Math.Min(economyGoods.Length, MaxEconomyGoods) : 0;
+    public EconomyGood GoodAt(int index) => economyGoods[index];
+    public float ExchangeFeeShare => exchangeFeeShare;
+    public float LotLifetime => lotLifetime;
+    public int MaxLotsPerOwnerPerGood => maxLotsPerOwnerPerGood;
+    public int MaxOrderQuantity => maxOrderQuantity;
+    public long MaxOrderPrice => maxOrderPrice;
+    public int CensusChunksPerStep => censusChunksPerStep;
+    public float CensusStepInterval => censusStepInterval;
+    public float CensusAverageSeconds => censusAverageSeconds;
+    public float MakerInterval => makerInterval;
+    public int MakerQuantity => makerQuantity;
+    public float MakerSpread => makerSpread;
+    public float PriceElasticity => priceElasticity;
+    public float PriceMinMul => priceMinMul;
+    public float PriceMaxMul => priceMaxMul;
+    public float TradeWindow => tradeWindow;
+    public int TradeMaxQuantity => tradeMaxQuantity;
+    public Vector2 TradeReserveRange => tradeReserveRange;
+    public float TradeReserveStep => tradeReserveStep;
+    public Vector2 TradeToleranceRange => tradeToleranceRange;
+    public float TradeToleranceStep => tradeToleranceStep;
+
+    public int EconomyGoodIndex(int objectId)
+    {
+        for (int i = 0; i < EconomyGoodCount; i++)
+            if (economyGoods[i].objectId == objectId) return i;
+        return -1;
+    }
+
+    private void ValidateEconomy()
+    {
+        playerStartMoney = System.Math.Max(playerStartMoney, 0L);
+        colonyStartMoney = System.Math.Max(colonyStartMoney, 0L);
+        vaultStartMoney = System.Math.Max(vaultStartMoney, 0L);
+        if (!(moneyDecayInterval >= 1f)) moneyDecayInterval = 1f;
+        moneyDecayShare = moneyDecayShare >= 0f ? Mathf.Min(moneyDecayShare, 1f) : 0f;
+
+        economyGoods ??= Array.Empty<EconomyGood>();
+        if (economyGoods.Length > MaxEconomyGoods) Array.Resize(ref economyGoods, MaxEconomyGoods);
+        for (int i = 0; i < economyGoods.Length; i++)
+            economyGoods[i].basePrice = Math.Clamp(economyGoods[i].basePrice, 1L, MaxPriceBound);
+        exchangeFeeShare = exchangeFeeShare >= 0f ? Mathf.Min(exchangeFeeShare, 1f) : 0f;
+        if (!(lotLifetime >= 1f)) lotLifetime = 1f;
+        maxLotsPerOwnerPerGood = Mathf.Clamp(maxLotsPerOwnerPerGood, 2, 64);
+        maxOrderQuantity = Mathf.Clamp(maxOrderQuantity, 1, MaxQuantityBound);
+        maxOrderPrice = Math.Clamp(maxOrderPrice, 1L, MaxPriceBound);
+        censusChunksPerStep = Mathf.Max(censusChunksPerStep, 1);
+        if (!(censusStepInterval >= 0.05f)) censusStepInterval = 0.05f;
+        if (!(censusAverageSeconds >= 1f)) censusAverageSeconds = 1f;
+        if (!(makerInterval >= 1f)) makerInterval = 1f;
+        makerQuantity = Mathf.Max(makerQuantity, 0);
+        makerSpread = makerSpread >= 0f ? Mathf.Min(makerSpread, 0.9f) : 0f;
+        if (!(priceElasticity >= 0f)) priceElasticity = 0f;
+        if (!(priceMinMul > 0f)) priceMinMul = 0.01f;
+        if (!(priceMaxMul >= priceMinMul)) priceMaxMul = priceMinMul;
+        if (!(tradeWindow >= 1f)) tradeWindow = 1f;
+        tradeMaxQuantity = Mathf.Clamp(tradeMaxQuantity, 0, MaxQuantityBound);
+        tradeReserveRange.x = Mathf.Clamp01(tradeReserveRange.x);
+        tradeReserveRange.y = Mathf.Clamp(tradeReserveRange.y, tradeReserveRange.x, 1f);
+        tradeReserveStep = Mathf.Max(tradeReserveStep, 0f);
+        tradeToleranceRange.x = Mathf.Max(tradeToleranceRange.x, 0f);
+        tradeToleranceRange.y = Mathf.Max(tradeToleranceRange.y, tradeToleranceRange.x);
+        tradeToleranceStep = Mathf.Max(tradeToleranceStep, 0f);
+    }
+}

@@ -178,6 +178,8 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<PlaceResultEvent>(OnPlaceResult);
                 playerEventBus.Unsubscribe<DepositResultEvent>(OnDepositResult);
                 playerEventBus.Unsubscribe<EatResultEvent>(OnEatResult);
+                playerEventBus.Unsubscribe<MarketResultEvent>(OnMarketResult);
+                playerEventBus.Unsubscribe<MarketGoodsEvent>(OnMarketGoods);
                 playerEventBus.Unsubscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
                 playerEventBus.Unsubscribe<PickUpResultEvent>(OnPickUpResult);
                 playerEventBus.Unsubscribe<OwnerDamagedEvent>(OnOwnerDamaged);
@@ -249,6 +251,8 @@ namespace TheRavine.Inventory
             playerEventBus.Subscribe<PlaceResultEvent>(OnPlaceResult);
             playerEventBus.Subscribe<DepositResultEvent>(OnDepositResult);
             playerEventBus.Subscribe<EatResultEvent>(OnEatResult);
+            playerEventBus.Subscribe<MarketResultEvent>(OnMarketResult);
+            playerEventBus.Subscribe<MarketGoodsEvent>(OnMarketGoods);
             playerEventBus.Subscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
             playerEventBus.Subscribe<PickUpResultEvent>(OnPickUpResult);
             playerEventBus.Subscribe<OwnerDamagedEvent>(OnOwnerDamaged);
@@ -426,6 +430,22 @@ namespace TheRavine.Inventory
             InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.DepositUnits(e.Result));
         }
 
+        private void OnMarketResult(AEntity entity, MarketResultEvent e)
+        {
+            if (e.Reserved <= 0) return;
+            ReadOnlySpan<int> ids = stackalloc int[] { e.ObjectId };
+            ReadOnlySpan<int> counts = stackalloc int[] { e.Reserved };
+            ReleaseObjects(ids, counts);
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), e.Taken);
+        }
+
+        private void OnMarketGoods(AEntity entity, MarketGoodsEvent e)
+        {
+            IInventoryItemInfo info = objectSystem.GetInfo(e.ObjectId)?.InventoryItemInfo;
+            if (info != null && !TryGrant(info, e.Amount))
+                logger.LogWarning($"[UIInventory] No room for {e.Amount} of {info.id} from the market");
+        }
+
         public bool CanUse(IInventoryItemInfo info) => TryResolveEdible(info, out _);
 
         public bool TryUse(IInventoryItemInfo info) =>
@@ -568,7 +588,8 @@ namespace TheRavine.Inventory
 
         public bool TryGrant(IInventoryItemInfo info, int amount)
         {
-            if (info is not InventoryItemInfo concrete || infoManager == null || eventDrivenInventoryProxy == null) return false;
+            // Until the saved inventory is in (the bus is bound after it), a grant would be overwritten.
+            if (info is not InventoryItemInfo concrete || infoManager == null || eventDrivenInventoryProxy == null || playerEventBus == null) return false;
             IInventoryItem item = infoManager.GetInventoryItemByInfo(concrete, amount);
             return item != null && eventDrivenInventoryProxy.TryToAdd(this, item);
         }

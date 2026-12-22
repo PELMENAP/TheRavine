@@ -1,0 +1,58 @@
+# Economy: money and exchange
+Root: `Assets/Scripts/EntitySystem/Economy/`. Assembly: `EntitySystem`. Save type: `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs`.
+Flag: `SimulationRules.economyEnabled` (off). Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`.
+Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests`, `ColonyTraderTests` in `Assets/Tests/EditMode/`.
+
+## Entry points
+| Type | File | Role |
+|---|---|---|
+| `MoneyAccounts` | `Assets/Scripts/EntitySystem/Economy/MoneyAccounts.cs` | `long` balances by `CodexAuthor` id, `Vault`, `Escrow`; `TryTransfer`, `Decay` |
+| `MoneyLedger` | `Assets/Scripts/EntitySystem/Economy/MoneyLedger.cs` | Mint, join, leave, restored stock; volume by `MoneyReason` |
+| `WorldEconomy` | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | Founding, reseed, budding, extinction, inheritance, decay rounds, `Load` / `Capture` |
+| `EconomySave` | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | Vault and its stock, treasuries, `NestState.Stone`, host returns, averages, counters |
+| `OrderBook` | `Assets/Scripts/EntitySystem/Economy/OrderBook.cs` | `BookLot` slots, sides of each good in price-time order |
+| `ExchangeService`, `ITradeParty` | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | `Place`, `Cancel`, `Step` (expiry), escrow, fee, `LotEnd` |
+| `GoodsCensus` | `Assets/Scripts/EntitySystem/Economy/GoodsCensus.cs` | Density per chunk of each good in the NAL rings and its slow average |
+| `MarketMaker` | `Assets/Scripts/EntitySystem/Economy/MarketMaker.cs` | `ReferencePrice`, one buy and one sell quote per good from the vault and its stock |
+| `ColonyTrader` | `Assets/Scripts/EntitySystem/Economy/ColonyTrader.cs` | Once per `tradeWindow` per civil colony: orders by need, the colony as `ITradeParty` |
+| `ColonyTradeGenes` | `Assets/Scripts/EntitySystem/Economy/ColonyTradeGenes.cs` | Heritable `MoneyReserve` and `PriceTolerance` (`ColonyState.TradeGenes`) |
+| `GoodsBag` | `Assets/Scripts/EntitySystem/Economy/GoodsBag.cs` | Counts by object id |
+| `PlayerMarket` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | Pure request validation, `MarketResult` |
+| `PlayerController.Market.cs` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Market.cs` | Market RPCs, the player as `ITradeParty` |
+| `MarketCommand` | `Assets/Scripts/Terminal/MarketCommand.cs` | `~market list / book / buy / sell / cancel` |
+
+`WorldEconomy` is made by `EntityManager.CreateEconomy` only with the flag on, and is registered in `ServiceLocator`. Server only.
+
+## Data flow
+1. A world without a saved block mints `vaultStartMoney`; colonies founded in it get `colonyStartMoney` in `Bind`.
+2. A new owner gets `playerStartMoney` from the vault, not from a mint.
+3. A reseeded colony is funded from the vault; a daughter gets `buddingStorageShare` of the parent's treasury.
+4. The treasury of a colony without members goes to the vault (`ColonyPopulation.CheckExtinctions`).
+5. A dead player body with an heir keeps the account; without one the money goes to its colony, else to the vault (`PlayerEntity.ApplySuccession`).
+6. Every `moneyDecayInterval` each account pays `moneyDecayShare` to the vault, rounded down.
+7. A player joins with its saved balance and pays the rounds it missed; `PlayerController.Money.cs` mirrors the balance to the owner in `CurrencyComponent`.
+8. Saved balances: remote player in `PlayerProfileData.Money`, host in `WorldState.currency`, everything else in `WorldState.economy`.
+9. `economyGoods` lists the tradable object ids with their base prices; a sell lot holds goods, a buy lot holds money in `Escrow`.
+10. An incoming order trades against older lots at their price; the fee comes out of the seller's proceeds and goes to the vault.
+11. `GoodsCensus.Step` counts `censusChunksPerStep` chunks every `censusStepInterval`; a finished pass updates density and average.
+12. Every `makerInterval` the maker replaces its quotes around base price × (average / density) ^ `priceElasticity`, inside the price bounds.
+13. A player places and cancels inside a civil nest; death and disconnect cancel all its lots (`PlayerEntity.OnDied`, `CloseMarket`).
+14. Goods for a player go through `IInventoryGrant` (host) or the server ledger and `MarketGoodsClientRpc` (remote); what does not fit stays owed.
+15. `ColonyTrader.Tick` runs after `_legislator.Tick` at window close: it cancels the colony's lots, sells blocks, then buys food and blocks.
+16. Food: ordered by `ColonyTaskBoard.Need(BringFood)`, plant goods only, the cheapest offer. A bought unit adds `PlayerEating.Nutrition(Plant)` to storage
+    and is booked as `EnergyFlows.TradeIntake`; picking an item up books no flow, so its energy left the stock unbooked.
+17. Blocks: bought for the missing cells of active sites beyond `NestState.Stone` (one block is one unit); surplus stone is sold, each block paid
+    `stoneBlockEnergy` from storage (`flow_build`), given back when the lot ends unsold.
+18. A buy limit is reference × (1 + tolerance × need), a sale limit reference / (1 + tolerance × surplus share); the reserve share of the holdings is not spent.
+19. `ColonyState.InheritGenome` copies the trading genes with mutation; `EconomySave` keeps them per colony.
+
+## Invariants
+- `stock = opening + mint + join - leave` (`MoneyLedger.Residual` is zero).
+- No rule branches on the kind of owner; `Vault` and `Escrow` are the only accounts that do not pay decay.
+- Nothing is captured before `Bind`; an invalid block loads as an empty economy with a warning.
+- The population checkpoint format carries no economy data.
+- A save is written as if every open lot were cancelled: money in the holder's balance, goods in stone, vault stock or owed goods, block energy in storage.
+- A party never places or cancels from an `ITradeParty` callback: the book is matching.
+
+## Hot paths
+None. `ExchangeService`, `GoodsCensus` and `ColonyTrader` allocate only while their arrays grow and for a colony's first trade.

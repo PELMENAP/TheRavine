@@ -13,7 +13,7 @@ Connections use protocol version 7; the world snapshot carries build-cell object
 | Type | File | Role |
 |---|---|---|
 | `AgentSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | Server: agents by area of interest to every remote client |
-| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | Partials: Movement, Edits, Deeds, Held, Eating, Rest, Inventory, Skills, Profile, Limits, Life |
+| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | Parts: Movement, Edits, Deeds, Held, Eating, Rest, Inventory, Skills, Profile, Limits, Life, Money, Market|
 | `PlayerModelView` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerModelView.cs` | Player view model; `OnNetworkSpawn` initialisation; camera request |
 | `PlayerEntity` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | Player entity; metabolism on the authority; `ApplyServerVitals` on clients; `TryRead` fills `BodyReading` |
 | `PlayerItemLedger` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerItemLedger.cs` | Server-side item ledger of a remote player |
@@ -89,7 +89,7 @@ Connections use protocol version 7; the world snapshot carries build-cell object
    Without an heir the body gets new genes and no colony at the world spawn point.
 8. `PlayerController.ChangeBody` drops the inventory as world objects (`MapGenerator.TryPlaceSnapped`) and moves the body.
    The owner is told by `BodyChangedClientRpc` (heir found, cause; the host owner too) and `ProfilePositionClientRpc`; without an heir the skill graph is new.
-9. Profile version 5 stores `PlayerBodySave` (genes, age, loci, body id, parent, mate, colony id); versions 1 to 4 still load without a body.
+9. Profile version 5 and later store `PlayerBodySave` (genes, age, loci, body id, parent, mate, colony id); versions 1 to 4 still load without a body.
 
 ## Skill graph
 

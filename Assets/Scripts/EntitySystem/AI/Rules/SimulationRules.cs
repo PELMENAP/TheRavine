@@ -220,6 +220,7 @@ public sealed partial class SimulationRules : ScriptableObject
         ValidateLineage();
         ValidateKnowledge();
         ValidateBuildings();
+        ValidateEconomy();
     }
 
     private static SimulationRules _active;

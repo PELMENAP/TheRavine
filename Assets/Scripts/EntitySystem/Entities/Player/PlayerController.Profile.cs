@@ -251,6 +251,7 @@ namespace TheRavine.EntityControl
                             allowedCraftAmount = profile.Inventory[i].amount;
                         }
             }
+            RestoreOwed();
             if (playerEntity is PlayerEntity player && (!player.RestoreProfileBody(profile.Body) || !player.RestoreProfileSkills(profile.Skills)))
             {
                 NetworkManager.DisconnectClient(OwnerClientId);
@@ -337,6 +338,7 @@ namespace TheRavine.EntityControl
                 profile.Skills = (playerEntity as PlayerEntity)?.CaptureProfileSkills();
                 profile.Body = (playerEntity as PlayerEntity)?.CaptureProfileBody();
             }
+            CaptureMoney();
             if (!IsOwner)
             {
                 profile.Inventory = ledger.Capture();
