@@ -359,6 +359,22 @@ namespace TheRavine.EntityControl
             return result;
         }
 
+        public float StaminaRatio => playerController != null ? playerController.StaminaRatio : 0f;
+
+        // The nearest food within the detection radius of the body, by the same search agents use.
+        public bool TrySenseFood(out float2 at, out float distance)
+        {
+            at = float2.zero;
+            distance = -1f;
+            if (body == null || transformComponent == null || (foodIndex == null && !ServiceLocator.Services.TryGet(out foodIndex))) return false;
+
+            float2 here = ((float3)transformComponent.GetEntityPosition()).xz;
+            int colonyId = body.Colony != null ? body.Colony.ColonyId : 0;
+            if (!foodIndex.TryFindNearestFood(here.x, here.y, body.DetectionRadius, out long cell, out distance, colonyId)) return false;
+            at = ChunkFoodIndex.CellCenter(cell);
+            return true;
+        }
+
         public bool TryReadNeeds(out ColonyNeedsReading reading)
         {
             reading = default;
@@ -533,7 +549,7 @@ namespace TheRavine.EntityControl
             else ApplySuccession(default);
         }
 
-        public bool Teleport(float x, float z) => playerController != null && playerController.TeleportTo(x, z);
+        public bool Teleport(float x, float z, float? y = null) => playerController != null && playerController.TeleportTo(x, z, y);
 
         public bool IsRemoteOwner => playerController.IsOwner && !playerController.IsServer;
         public bool ProfileFailed { get; internal set; }

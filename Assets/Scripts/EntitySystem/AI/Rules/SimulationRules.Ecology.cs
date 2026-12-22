@@ -56,8 +56,16 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float nightOutsideDrainMul = 1.5f;
     [SerializeField, FrameField] private float foodMinNutritionFraction = 0.3f;
     [SerializeField, FrameField] private float foodMaturityPerSecond = 0.01f;
+    [Tooltip("Plants per second a bare chunk of fertility 1 grows; the rate falls to 0 as the chunk fills to foodChunkCapacity x fertility.")]
     [SerializeField, FrameField] private float foodGrowthRate = 0.02f;
+    [Tooltip("Plants and fruit a chunk of fertility 1 holds; a fuller chunk grows none and refuses fruit.")]
     [SerializeField, FrameField] private float foodChunkCapacity = 40f;
+    [Tooltip("Weight every plant species adds to its count in a chunk when a sprout picks a species: what brings a lost species back.")]
+    [SerializeField, FrameField] private float plantImmigrationWeight = 0.2f;
+    [Tooltip("Growth rate multiplier at midwinter; it follows the season smoothly to the summer value. Both 1: no season.")]
+    [SerializeField, FrameField] private float foodGrowthWinter = 0.25f;
+    [Tooltip("Growth rate multiplier at midsummer. The year's mean multiplier is the mean of the two.")]
+    [SerializeField, FrameField] private float foodGrowthSummer = 1.75f;
     [SerializeField, FrameField] private float pastureDepletionPerEat = 0.02f;
     [SerializeField, FrameField] private float pastureRecoveryPerSecond = 0.005f;
     [SerializeField, FrameField] private float soilReturnFraction = 0f;
@@ -65,12 +73,16 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float compactionPerSecond = 0.05f;
     [SerializeField, FrameField] private float compactionHalfLife = 900f;
     [SerializeField, FrameField] private float compactionSpeedMul = 1.2f;
+    [Tooltip("Chance that fully compacted soil refuses a new plant.")]
+    [SerializeField, FrameField, Range(0f, 1f)] private float compactionFertilityLoss = 0.8f;
     [SerializeField, FrameField] private float compactionBodyEnergy = 100f;
     [SerializeField, FrameField] private float compactionReferenceSpeed = 3f;
     [SerializeField, FrameField] private float warmthDecayPerSecond = 0.1f;
     [SerializeField, FrameField] private float seasonPeriod = 600f;
     [SerializeField, FrameField] private float ecologyTickInterval = 0.5f;
     [SerializeField, FrameField] private float ecologyMaxStep = 2f;
+    [Tooltip("Most chunks one frame's ecology slice takes, so that a long frame does not make the next one longer. Raised when a full cycle would not fit ecologyMaxStep. 0: no limit.")]
+    [SerializeField, FrameField] private int ecologyMaxChunksPerFrame = 32;
     [SerializeField, FrameField] private bool lifeJobsDeferred = true;
     [SerializeField, FrameField] private float largeFoodEnergy = 60f;
     [SerializeField, FrameField] private float largeFoodWindow = 3f;
@@ -145,6 +157,9 @@ public sealed partial class SimulationRules
     public float FoodMaturityPerSecond => foodMaturityPerSecond;
     public float FoodGrowthRate => foodGrowthRate;
     public float FoodChunkCapacity => foodChunkCapacity;
+    public float PlantImmigrationWeight => plantImmigrationWeight;
+    public float FoodGrowthWinter => foodGrowthWinter;
+    public float FoodGrowthSummer => foodGrowthSummer;
     public float PastureDepletionPerEat => pastureDepletionPerEat;
     public float PastureRecoveryPerSecond => pastureRecoveryPerSecond;
     public float SoilReturnFraction => soilReturnFraction;
@@ -152,12 +167,14 @@ public sealed partial class SimulationRules
     public float CompactionPerSecond => compactionPerSecond;
     public float CompactionHalfLife => compactionHalfLife;
     public float CompactionSpeedMul => compactionSpeedMul;
+    public float CompactionFertilityLoss => compactionFertilityLoss;
     public float CompactionBodyEnergy => compactionBodyEnergy;
     public float CompactionReferenceSpeed => compactionReferenceSpeed;
     public float WarmthDecayPerSecond => warmthDecayPerSecond;
     public float SeasonPeriod => seasonPeriod;
     public float EcologyTickInterval => ecologyTickInterval;
     public float EcologyMaxStep => ecologyMaxStep;
+    public int EcologyMaxChunksPerFrame => ecologyMaxChunksPerFrame;
     public float LargeFoodEnergy => largeFoodEnergy;
     public float LargeFoodWindow => largeFoodWindow;
     public float LargeFoodShare => largeFoodShare;

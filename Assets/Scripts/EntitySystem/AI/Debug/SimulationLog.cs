@@ -127,6 +127,13 @@ public sealed class SimulationLog : IDisposable
     private static readonly string VirusPlaceholder = new string(',', 11);
     private const int CritterColumns = 18;
     private static readonly string CritterPlaceholder = new string(',', CritterColumns);
+    // One column per critter species of the rules, then FoodWebTail.
+    private const string FoodWebTail = ",wood_bites,wood_removed,stone_bites,stone_removed,fertility_mean,flow_wood_intake,plant_species_counts";
+    private const int FoodWebTailColumns = 7;
+    private readonly int _critterSpeciesColumns = CritterSpeciesColumnCount();
+    private readonly int[] _plantCounts = new int[ChunkFoodIndex.MaxPlantSpecies];
+    private long _prevWoodBites, _prevWoodRemoved, _prevStoneBites, _prevStoneRemoved;
+    private CritterSystem _lastFoodWebCritters;
     private static readonly string BiospherePlaceholder = new string(',', 12 + ChemistryTable.MaxElements);
     private static readonly string SaturationPlaceholder = new string(',', (int)ColonyArm.Count);
     private static readonly string ConflictPlaceholder = new string(',', GradientConflict.Pairs + GradientConflict.Groups);
@@ -487,6 +494,7 @@ public sealed class SimulationLog : IDisposable
             WriteHunger(_worldHungry, 0, _world, 0);
             WriteEconomy(economy, null);
             WriteBuilding(null, -1, ledger, evolution, colonies, n);
+            WriteFoodWeb(critters, foodIndex, ledger);
             WritePerf(true);
             _writer.WriteLine();
             ledger?.ResetWindow();
@@ -535,6 +543,7 @@ public sealed class SimulationLog : IDisposable
                 WriteHunger(_hungryDelta, c * HungrySeconds, _delta, c * Stride);
                 WriteEconomy(economy, colony);
                 WriteBuilding(colony, c, ledger, evolution, colonies, n);
+                for (int i = 0; i < _critterSpeciesColumns + FoodWebTailColumns; i++) WriteComma();
                 WritePerf(false);
                 _writer.WriteLine();
             }
@@ -1006,6 +1015,10 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",hungry_no_food_known_s,seek_fail_legs");
         AppendEconomyHeader(sb);
         if (SimulationRules.Active.BuildingsEnabled) sb.Append(BuildingHeader);
+        var species = SimulationRules.Active.CritterSpecies;
+        for (int s = 0; s < CritterSpeciesColumnCount(); s++)
+            sb.Append(",critter_count_").Append(string.IsNullOrEmpty(species[s].name) ? "species_" + s : SnakeCase(species[s].name));
+        sb.Append(FoodWebTail);
         if (perf)
         {
             for (int i = 0; i < PerfRecorders.Columns.Length; i++) sb.Append(',').Append(PerfRecorders.Columns[i]);
@@ -1309,9 +1322,7 @@ public sealed class SimulationLog : IDisposable
     {
         try
         {
-            ref readonly var r = ref SimulationRules.Frame;
             float time = (float)now;
-            float period = Mathf.Max(r.SeasonPeriod, 1f);
             int civil = 0, loaded = 0, fallback = 0;
             for (int c = 0; c < colonies.Count; c++)
             {
@@ -1337,7 +1348,7 @@ public sealed class SimulationLog : IDisposable
             sb.Append("  \"flags\": ").Append(JsonText(_flagSet)).Append(",\n");
             sb.Append("  \"time_s\": ").Append(now.ToString("G9", Inv)).Append(",\n");
             sb.Append("  \"season_value\": ").Append(SeasonClock.Value(time).ToString("G6", Inv)).Append(",\n");
-            sb.Append("  \"season_phase\": ").Append((time / period - Mathf.Floor(time / period)).ToString("G6", Inv)).Append(",\n");
+            sb.Append("  \"season_phase\": ").Append(SeasonClock.Phase(time).ToString("G6", Inv)).Append(",\n");
             sb.Append("  \"winter\": ").Append(SeasonClock.IsWinter(time) ? "true" : "false").Append(",\n");
             sb.Append("  \"brain_origin\": ").Append(JsonText(civil == 0 ? "none" : loaded == 0 ? "fresh" : loaded == civil ? "loaded" : "mixed")).Append(",\n");
             sb.Append("  \"brain_fallback_colonies\": ").Append(fallback.ToString(Inv)).Append(",\n");
@@ -1643,6 +1654,56 @@ public sealed class SimulationLog : IDisposable
     {
         WriteComma();
         _writer.Write(value.ToString(Inv));
+    }
+
+    private static int CritterSpeciesColumnCount()
+        => math.min(SimulationRules.Active.CritterSpecies.Length, CritterGenome.MaxSpecies);
+
+    // World row only: the food web.
+    private void WriteFoodWeb(CritterSystem critters, ChunkFoodIndex foodIndex, EnergyLedger ledger)
+    {
+        bool live = critters != null && SimulationRules.Frame.Critters.Enabled;
+        if (!ReferenceEquals(_lastFoodWebCritters, critters))
+        {
+            _lastFoodWebCritters = critters;
+            _prevWoodBites = _prevWoodRemoved = _prevStoneBites = _prevStoneRemoved = 0;
+        }
+
+        for (int s = 0; s < _critterSpeciesColumns; s++)
+        {
+            WriteComma();
+            if (live) _writer.Write(critters.SpeciesCounts[s].ToString(Inv));
+        }
+
+        if (critters != null)
+        {
+            WriteNext((int)(critters.WoodBites - _prevWoodBites));
+            WriteNext((int)(critters.WoodRemoved - _prevWoodRemoved));
+            WriteNext((int)(critters.StoneBites - _prevStoneBites));
+            WriteNext((int)(critters.StoneRemoved - _prevStoneRemoved));
+            _prevWoodBites = critters.WoodBites;
+            _prevWoodRemoved = critters.WoodRemoved;
+            _prevStoneBites = critters.StoneBites;
+            _prevStoneRemoved = critters.StoneRemoved;
+        }
+        else
+            for (int i = 0; i < 4; i++) WriteComma();
+
+        WriteComma();
+        if (foodIndex != null && foodIndex.TryMeanFertility(out float fertility)) WriteFloat(fertility);
+        WriteComma();
+        WriteFloat(ledger != null ? ledger.Window.WoodIntake : 0f);
+
+        WriteComma();
+        if (foodIndex == null) return;
+        foodIndex.CountPlants(_plantCounts);
+        for (int s = 0; s < foodIndex.PlantSpeciesCount; s++)
+        {
+            if (s > 0) _writer.Write('|');
+            _writer.Write(foodIndex.PlantSpecies(s).name.Replace(',', ' ').Replace('|', ' '));
+            _writer.Write('=');
+            _writer.Write(_plantCounts[s].ToString(Inv));
+        }
     }
 
     private const string BuildingHeader =

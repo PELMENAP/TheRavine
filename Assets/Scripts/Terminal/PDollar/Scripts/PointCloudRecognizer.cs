@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 namespace TheRavine.Extensions
 {
@@ -7,16 +8,19 @@ namespace TheRavine.Extensions
         private const float SpatialWeight = 0.7f;
         private const float AngleWeight = 0.3f;
 
-        public static Result Classify(Gesture candidate, Gesture[] trainingSet)
+        private static readonly bool[] matched = new bool[Gesture.SAMPLING_RESOLUTION];
+
+        public static Result Classify(Gesture candidate, IReadOnlyList<Gesture> trainingSet)
         {
-            if (trainingSet == null || trainingSet.Length == 0)
+            if (trainingSet == null || trainingSet.Count == 0)
                 return new Result("No match", 0.0f);
 
             float minDistance = float.MaxValue;
             string gestureClass = "";
 
-            foreach (Gesture template in trainingSet)
+            for (int g = 0; g < trainingSet.Count; g++)
             {
+                Gesture template = trainingSet[g];
                 float dist = CloudDistance(candidate.Points, candidate.Theta, template.Points, template.Theta, minDistance);
                 if (dist < minDistance)
                 {
@@ -40,6 +44,7 @@ namespace TheRavine.Extensions
             float invN = 1f / n;
             float weight = 1f;
             float sum = 0f;
+            System.Array.Clear(matched, 0, n);
 
             for (int i = 0; i < n; i++, weight -= invN)
             {
@@ -48,6 +53,7 @@ namespace TheRavine.Extensions
                 float qt = theta1[i];
 
                 float minDist = float.MaxValue;
+                int nearest = 0;
 
                 for (int j = 0; j < n; j++)
                 {
@@ -60,11 +66,34 @@ namespace TheRavine.Extensions
                         AngleWeight   * (dt * dt);
 
                     if (dist < minDist)
+                    {
                         minDist = dist;
+                        nearest = j;
+                    }
                 }
+                matched[nearest] = true;
 
                 sum += weight * minDist;
 
+                if (sum >= bestDistance)
+                    return sum;
+            }
+
+            // Template points nothing was matched to count as well, else a line would fit any shape that contains it.
+            for (int j = 0; j < n; j++)
+            {
+                if (matched[j]) continue;
+
+                float minDist = float.MaxValue;
+                for (int i = 0; i < n; i++)
+                {
+                    float dx = points1[i].X - points2[j].X;
+                    float dy = points1[i].Y - points2[j].Y;
+                    float dt = theta1[i] - theta2[j];
+                    minDist = Mathf.Min(minDist, SpatialWeight * (dx * dx + dy * dy) + AngleWeight * (dt * dt));
+                }
+
+                sum += minDist;
                 if (sum >= bestDistance)
                     return sum;
             }

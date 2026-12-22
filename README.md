@@ -104,6 +104,7 @@ The simulation starts when the first player joins.
 | [AGENTS.md](AGENTS.md) | Rules for AI contributors, routing table, search rules; `CLAUDE.md` and `GEMINI.md` import it |
 | [docs/map/README.md](docs/map/README.md) | Architecture maps, one per subsystem; generated code index |
 | [docs/map/HOT_PATHS.md](docs/map/HOT_PATHS.md) | Tick order and the code under the zero-allocation rule |
+| [docs/RIVE.md](docs/RIVE.md) | Guide to the in-game script language: syntax, functions, sensors, events, recipes |
 | [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md) | Hot-path contract: budgets, constraints, reuse table, SoA registry, jobs, procedure |
 | [docs/ALGORITHMS.md](docs/ALGORITHMS.md) | Algorithmic techniques and the symptom → technique catalog, read on demand |
 | [docs/SECURITY.md](docs/SECURITY.md) | Security principles, RPC registry, catalog and procedure |

@@ -1,4 +1,5 @@
 using Unity.Mathematics;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace TheRavine.EntitySystem.Critters
@@ -6,6 +7,7 @@ namespace TheRavine.EntitySystem.Critters
     public sealed class CritterView : MonoBehaviour
     {
         private const int BatchLimit = 1023;
+        private static readonly ProfilerMarker RebuildMarker = new("CritterView.Rebuild");
         private static readonly string[] ShaderNames =
         {
             "Universal Render Pipeline/Unlit", "Universal Render Pipeline/Lit", "Unlit/Color", "Standard"
@@ -38,7 +40,7 @@ namespace TheRavine.EntitySystem.Critters
             if (!_system.IsPending)
             {
                 float f = CritterInstances.Factor(SimulationClock.Time, _system.LastTickTime, SimulationRules.Frame.Critters.TickInterval);
-                _instances.Rebuild(_system, at.x, at.z, _look, f);
+                using (RebuildMarker.Auto()) _instances.Rebuild(_system, at.x, at.z, _look, f);
             }
             Draw();
         }
@@ -46,6 +48,7 @@ namespace TheRavine.EntitySystem.Critters
         private void Draw()
         {
             if (!_instances.Built) return;
+            var matrices = _instances.Matrices;
             for (int g = 0; g < _look.SpeciesCount; g++)
             {
                 int count = _instances.CountOf(g);
@@ -60,9 +63,9 @@ namespace TheRavine.EntitySystem.Critters
                     receiveShadows = false,
                     layer = gameObject.layer
                 };
-                var matrices = _instances.Matrices[g];
+                int first = _instances.OffsetOf(g);
                 for (int start = 0; start < count; start += BatchLimit)
-                    Graphics.RenderMeshInstanced(rp, MeshOf(), 0, matrices, math.min(BatchLimit, count - start), start);
+                    Graphics.RenderMeshInstanced(rp, MeshOf(), 0, matrices, math.min(BatchLimit, count - start), first + start);
             }
         }
 
@@ -109,6 +112,7 @@ namespace TheRavine.EntitySystem.Critters
 
         private void OnDestroy()
         {
+            _instances.Dispose();
             if (_materials != null)
                 for (int i = 0; i < _materials.Length; i++)
                     if (_materials[i] != null) Destroy(_materials[i]);

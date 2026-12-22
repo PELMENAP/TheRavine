@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4625ed7799a217540b0934b549ee9ef6, type: 3}
+  m_Name: Outcrop16_Pattern
+  m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.TilePatternSO
+  initialPatterns:
+  - startOffset: {x: -2, y: -2}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+  - startOffset: {x: -1, y: -2}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+  - startOffset: {x: 0, y: -2}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+  - startOffset: {x: 1, y: -2}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+  - startOffset: {x: -2, y: -1}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+  - startOffset: {x: -1, y: -1}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+  - startOffset: {x: 0, y: -1}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+  - startOffset: {x: 1, y: -1}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+  - startOffset: {x: -2, y: 0}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+  - startOffset: {x: -1, y: 0}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+  - startOffset: {x: 0, y: 0}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+  - startOffset: {x: 1, y: 0}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+  - startOffset: {x: -2, y: 1}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+  - startOffset: {x: -1, y: 1}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+  - startOffset: {x: 0, y: 1}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}
+  - startOffset: {x: 1, y: 1}
+    tile: {fileID: 11400000, guid: 94a196b2995b4454aa88a242e7ebb647, type: 2}

@@ -33,7 +33,7 @@ namespace TheRavine.Base
 
     public enum BinaryOperator
     {
-        Add, Subtract, Multiply, Divide,
+        Add, Subtract, Multiply, Divide, Modulo,
         Greater, Less, GreaterOrEqual, LessOrEqual, Equal, NotEqual,
         And, Or 
     }
@@ -50,6 +50,11 @@ namespace TheRavine.Base
     {
         public string InteractorName { get; set; }
         public ExpressionNode Value { get; set; }
+    }
+
+    public class SenseNode : ExpressionNode
+    {
+        public string SensorName { get; set; }
     }
 
     public abstract class StatementNode : AstNode { }
@@ -85,6 +90,16 @@ namespace TheRavine.Base
         public ExpressionNode EndExpression { get; set; }
         public List<StatementNode> Body { get; set; } = new();
     }
+
+    public class WhileNode : StatementNode
+    {
+        public ExpressionNode Condition { get; set; }
+        public List<StatementNode> Body { get; set; } = new();
+    }
+
+    public class BreakNode : StatementNode { }
+
+    public class ContinueNode : StatementNode { }
 
     public class TerminalCommandNode : StatementNode
     {

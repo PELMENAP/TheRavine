@@ -7,6 +7,8 @@
 TEXTURE2D(_WeatherMap);
 SAMPLER(sampler_WeatherMap);
 float4 _WeatherRect;
+// How far the weather has moved since the step that wrote the map.
+float4 _WeatherShift;
 float4 _WeatherWind;
 float  _LightningFlash;
 float4 _WeatherShadow;
@@ -32,7 +34,7 @@ struct WeatherSample
 float WeatherWindowWeight(float2 xz)
 {
     float side = _WeatherRect.w;
-    float2 local = (xz - _WeatherRect.xy) / max(_WeatherRect.z, 1e-3);
+    float2 local = (xz - _WeatherShift.xy - _WeatherRect.xy) / max(_WeatherRect.z, 1e-3);
     float2 edge = saturate(min(local - 0.5, side - 0.5 - local));
     return side > 0.5 ? edge.x * edge.y : 0.0;
 }
@@ -40,7 +42,7 @@ float WeatherWindowWeight(float2 xz)
 float WeatherCloudWindowWeight(float2 xz)
 {
     float side = _WeatherRect.w;
-    float2 local = (xz - _WeatherRect.xy) / max(_WeatherRect.z, 1e-3);
+    float2 local = (xz - _WeatherShift.xy - _WeatherRect.xy) / max(_WeatherRect.z, 1e-3);
     float2 edge = saturate(min(local - 0.5, side - 0.5 - local) / max(side * 0.2, 1.0));
     float2 smoothEdge = edge * edge * (3.0 - 2.0 * edge);
     return side > 0.5 ? smoothEdge.x * smoothEdge.y : 0.0;
@@ -51,7 +53,7 @@ WeatherSample SampleWeatherWithWeight(float3 positionWS, float weight)
     WeatherSample w = (WeatherSample)0;
     if (weight <= 0.0) return w;
 
-    float2 uv = positionWS.xz / (_WeatherRect.z * _WeatherRect.w);
+    float2 uv = (positionWS.xz - _WeatherShift.xy) / (_WeatherRect.z * _WeatherRect.w);
     float4 t = SAMPLE_TEXTURE2D_LOD(_WeatherMap, sampler_WeatherMap, uv, 0.0) * weight;
     w.rain    = t.x;
     w.cloud   = t.y;

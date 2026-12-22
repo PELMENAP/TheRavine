@@ -27,6 +27,7 @@ Key facts:
 - [Environment passport](https://pelmenap.github.io/TheRavine/.well-known/agent-card.json): machine-readable description of the environment and its interface status
 - [AI map](https://pelmenap.github.io/TheRavine/docs/map/ai.md): agents, colonies, shared brain, perception, learning
 - [Simulation log](https://pelmenap.github.io/TheRavine/docs/simulation_log.md): columns of the simulation CSV
+- [Rive language](https://pelmenap.github.io/TheRavine/docs/RIVE.md): guide to the in-game script language
 - [Architecture maps](https://pelmenap.github.io/TheRavine/docs/map/README.md): one map per subsystem
 
 ## Contributing with AI

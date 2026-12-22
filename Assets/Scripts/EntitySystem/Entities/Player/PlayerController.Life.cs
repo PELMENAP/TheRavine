@@ -91,10 +91,25 @@ namespace TheRavine.EntityControl
             BodyChangedClientRpc(heir, (byte)cause, OwnerTarget());
         }
 
-        public bool TeleportTo(float x, float z)
+        // Without a height the body stands on the ground; over an unloaded chunk it arrives above the highest possible
+        // terrain of the place and waits there for the chunk.
+        public bool TeleportTo(float x, float z, float? y = null)
         {
-            if (!IsServer || !math.isfinite(x) || !math.isfinite(z)) return false;
-            Relocate(new Vector3(x, SpawnHeightY, z));
+            if (!IsServer || !math.isfinite(x) || !math.isfinite(z) || (y.HasValue && !math.isfinite(y.Value))) return false;
+
+            float floor = float.NegativeInfinity;
+            float arrival = SpawnHeightY;
+            if (map != null)
+            {
+                if (map.TrySampleHeightBilinear(x, z, out float ground))
+                {
+                    floor = ground + characterHalfHeight;
+                    arrival = floor;
+                }
+                else arrival = map.Ravine.Elevation(z) + MapGenerator.maxTerrainHeight + characterHalfHeight;
+            }
+
+            Relocate(new Vector3(x, math.max(y ?? arrival, floor), z));
             return true;
         }
 

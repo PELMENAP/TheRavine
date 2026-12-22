@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 22 | 1707 |
+| `Assets/Scripts/Core` | 22 | 1731 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
@@ -18,21 +18,21 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Settings/WorldData` | 17 | 1790 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 175 |
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
-| `Assets/Scripts/Core/Utilities` | 9 | 852 |
+| `Assets/Scripts/Core/Utilities` | 10 | 974 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 32 | 5452 |
-| `Assets/Scripts/EntitySystem` | 9 | 1055 |
-| `Assets/Scripts/EntitySystem/AI` | 17 | 3335 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3300 |
+| `Assets/Scripts/Editor` | 32 | 5526 |
+| `Assets/Scripts/EntitySystem` | 9 | 1061 |
+| `Assets/Scripts/EntitySystem/AI` | 17 | 3333 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3309 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 888 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 15 | 1702 |
-| `Assets/Scripts/EntitySystem/AI/Critters` | 14 | 2737 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6266 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 15 | 1710 |
+| `Assets/Scripts/EntitySystem/AI/Critters` | 15 | 3436 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6327 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 27 | 4014 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1702 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 27 | 4017 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1707 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 718 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 478 |
@@ -40,10 +40,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 13 | 3197 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 14 | 3590 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 648 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 16 | 2472 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 23 | 5066 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 24 | 5319 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3869 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -55,18 +55,18 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 383 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 27 | 4060 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 21 | 1991 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 27 | 4096 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 21 | 2021 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 169 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3206 |
-| `Assets/Scripts/EntitySystem/Virology` | 17 | 2556 |
+| `Assets/Scripts/EntitySystem/Virology` | 17 | 2558 |
 | `Assets/Scripts/GameSceneManagerSystem` | 9 | 1483 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 317 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 364 |
-| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 318 |
+| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 319 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 69 |
 | `Assets/Scripts/Model/BehavioursMap` | 4 | 126 |
 | `Assets/Scripts/Model/BehavioursMap/Aim` | 2 | 35 |
@@ -82,10 +82,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem` | 2 | 213 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 200 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1302 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 9 | 1847 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 12 | 2856 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 836 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 2970 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 29 | 6115 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 29 | 6152 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 7 | 946 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1162 |
@@ -95,7 +95,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 545 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 8 | 892 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 498 |
-| `Assets/Scripts/ObjectSystem/ObjectInfo` | 5 | 454 |
+| `Assets/Scripts/ObjectSystem/ObjectInfo` | 5 | 463 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL` | 2 | 20 |
 | `Assets/Scripts/ObjectSystem/Particles` | 4 | 1227 |
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 2 | 145 |
@@ -109,10 +109,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 107 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 13 | 1474 |
-| `Assets/Scripts/Terminal/PDollar/Scripts` | 7 | 745 |
-| `Assets/Scripts/Terminal/Rive` | 5 | 825 |
-| `Assets/Scripts/Terminal/Rive/Core` | 9 | 2170 |
+| `Assets/Scripts/Terminal` | 15 | 2133 |
+| `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 969 |
+| `Assets/Scripts/Terminal/Rive` | 9 | 1326 |
+| `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
 | `Assets/Scripts/Test` | 5 | 780 |
 | `Assets/Scripts/UI` | 2 | 171 |
 | `Assets/Scripts/UI/Body` | 8 | 1121 |
@@ -121,9 +121,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Hints` | 4 | 660 |
 | `Assets/Scripts/UI/Inventory` | 18 | 2144 |
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
-| `Assets/Scripts/UI/Settings` | 5 | 1102 |
+| `Assets/Scripts/UI/Settings` | 5 | 1097 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 210 | 44383 |
+| `Assets/Tests/EditMode` | 220 | 46146 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -165,14 +165,14 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | AmbientCues | enum | `Assets/Scripts/UI/Hints/AmbientCue.cs` | 5 |
 | AmbientLayer | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 16 |
 | AmbientType | enum | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 6 |
-| ArrayLiteralNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 126 |
-| AssignmentNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 63 |
+| ArrayLiteralNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 141 |
+| AssignmentNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 68 |
 | AstNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 11 |
 | AttackStyle | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/BrainDecision.cs` | 6 |
 | AudioChannel | enum | `Assets/Scripts/SFX/Audio/AudioService.cs` | 10 |
 | AudioPlayConfig | struct | `Assets/Scripts/SFX/Audio/AudioService.cs` | 12 |
 | BatchIdx | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 27 |
-| BehaviourType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 136 |
+| BehaviourType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 143 |
 | BinaryOperator | enum | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 34 |
 | BinaryOpNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 27 |
 | BiomeSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 125 |
@@ -210,6 +210,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | BookLot | struct | `Assets/Scripts/EntitySystem/Economy/OrderBook.cs` | 6 |
 | BottleneckThresholds | struct | `Assets/Scripts/EntitySystem/AI/Debug/FrameBottleneckAnalyzer.cs` | 78 |
 | BrainForwardJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 73 |
+| BreakNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 100 |
 | BuildingLimits | struct | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingDevelopment.cs` | 17 |
 | BuildPlan | class | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | 134 |
 | BuildResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 17 |
@@ -229,17 +230,24 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ChunkCapture | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkCaptureLedger.cs` | 8 |
 | ChunkCorpse | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkEcology.cs` | 15 |
 | ChunkEntityData | class | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 250 |
-| ChunkFoodCritterEnvironment | class | `Assets/Scripts/EntitySystem/AI/Critters/ICritterEnvironment.cs` | 30 |
+| ChunkFoodCritterEnvironment | class | `Assets/Scripts/EntitySystem/AI/Critters/ICritterEnvironment.cs` | 37 |
 | ChunkObjects | struct | `Assets/Scripts/EntitySystem/Job/BirdPerchIndex.cs` | 24 |
 | ChunkTickSource | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/RandomTickJob.cs` | 10 |
 | CircularBuffer | class | `Assets/Scripts/Core/Utilities/PriorityQueue.cs` | 96 |
-| ClearCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 27 |
-| CloseScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 368 |
+| ClearCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 30 |
+| CloseScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 476 |
+| CloudFieldInput | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudField.cs` | 27 |
+| CloudInstance | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudField.cs` | 9 |
+| CloudMeshes | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudMeshBuilder.cs` | 23 |
+| CloudMotion | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherMath.cs` | 9 |
+| CloudStorm | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudField.cs` | 18 |
+| CloudVertex | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudMeshBuilder.cs` | 12 |
 | ClusterSettingsAuthoring | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 27 |
 | ColdInput | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 31 |
 | CollatzInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 132 |
 | CollectionHelpers | class | `Assets/Scripts/Core/Utilities/CodeHelpers.cs` | 16 |
 | ColonyChannel | enum | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 9 |
+| ColonyCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 198 |
 | ColonyFieldDecayJob | struct | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 62 |
 | ColonyFieldShiftJob | struct | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 143 |
 | ColonyFieldStats | class | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 48 |
@@ -251,6 +259,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ColonyPoi | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyPoiBoard.cs` | 3 |
 | ColonyTask | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyTaskBoard.cs` | 11 |
 | CommandSource | enum | `Assets/Scripts/EntitySystem/AI/Entity/Commands/EntityCommandRunner.cs` | 1 |
+| ContinueNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 102 |
 | ControlHintsState | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 99 |
 | ControlType | enum | `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs` | 116 |
 | CorpseBite | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 41 |
@@ -263,21 +272,29 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CraftStack | struct | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | 4 |
 | CreatureAct | enum | `Assets/Scripts/EntitySystem/Entities/Player/Mind/CreatureDecision.cs` | 5 |
 | CreatureSenses | struct | `Assets/Scripts/EntitySystem/Entities/Player/Mind/CreatureDecision.cs` | 30 |
-| CritterActJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 161 |
-| CritterDecideJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 150 |
+| CritterActJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 172 |
+| CritterAfterFeedingJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 142 |
+| CritterAttackersJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 11 |
+| CritterDecideJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 161 |
+| CritterEatersJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 48 |
 | CritterGenes | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterGenome.cs` | 6 |
 | CritterGridJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 10 |
 | CritterHeading | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 26 |
 | CritterIntent | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 18 |
-| CritterMetabolismJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 327 |
-| CritterOutput | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterSense.cs` | 26 |
+| CritterLeaversJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 198 |
+| CritterMeal | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 37 |
+| CritterMetabolismJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 338 |
+| CritterOutput | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterSense.cs` | 30 |
+| CritterRecountJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 223 |
 | CritterSenseJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 45 |
 | CritterState | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 8 |
-| CritterStepJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 257 |
+| CritterStepJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 268 |
+| CritterTotals | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 217 |
 | CritterWorldView | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterWorld.cs` | 9 |
-| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 141 |
+| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 161 |
 | DeathCause | enum | `Assets/Scripts/EntitySystem/AI/Entity/Components/MortalityComponent.cs` | 3 |
 | DebugArgError | enum | `Assets/Scripts/Core/Utilities/DebugCommandArgs.cs` | 5 |
+| DebugBiosphere | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 84 |
 | DebugCommandGate | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 14 |
 | DebugCommandText | class | `Assets/Scripts/Terminal/DebugWorldCommands.cs` | 12 |
 | DecisionWindow | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/BrainDecision.cs` | 80 |
@@ -285,7 +302,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | DelayedItem | class | `Assets/Scripts/EntitySystem/AI/SharedAI/DecisionRing.cs` | 3 |
 | DelayedPerceptron | class | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptronStorage.cs` | 4 |
 | DelegateStock | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 237 |
-| DeleteScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 234 |
+| DeleteScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 337 |
 | DensityMaskAuthoring | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 9 |
 | DepositResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 8 |
 | DifficultyLevel | enum | `Assets/Scripts/Core/Settings/WorldSettings/WorldConfiguration.cs` | 139 |
@@ -295,25 +312,25 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | EatResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerEating.cs` | 3 |
 | EatResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 12 |
 | EconomyGood | struct | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 5 |
-| EditFileCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 105 |
-| EditorCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 70 |
+| EditFileCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 175 |
+| EditorCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 140 |
 | EffectModifiers | struct | `Assets/Scripts/EntitySystem/Virology/Ribosome.cs` | 6 |
 | EmigrantRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 17 |
 | EnergyFlows | struct | `Assets/Scripts/EntitySystem/AI/Colony/EnergyLedger.cs` | 1 |
 | EntityCommandStatus | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/BrainDecision.cs` | 4 |
 | ErosionBudget | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 15 |
 | ExecuteScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 7 |
-| ExecutionAction | enum | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 490 |
-| ExecutionResult | struct | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 473 |
+| ExecutionAction | enum | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 553 |
+| ExecutionResult | struct | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 536 |
 | ExpertiseKnowledgeSource | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/IKnowledgeSource.cs` | 8 |
 | ExpressionNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 15 |
-| ExpressionStatementNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 121 |
+| ExpressionStatementNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 136 |
 | Extension | class | `Assets/Scripts/Core/Utilities/Extentions.cs` | 7 |
 | Facet | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 29 |
 | FaderOnTransit | class | `Assets/Scripts/Core/Fader.cs` | 9 |
 | FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 298 |
 | FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 491 |
-| FarMode | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 155 |
+| FarMode | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 162 |
 | FeedingLatchTests | class | `Assets/Tests/EditMode/StartleTests.cs` | 82 |
 | FillChunkArraysJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 749 |
 | FireCell | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 11 |
@@ -324,10 +341,11 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | FlatProbe | struct | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingDevelopment.cs` | 11 |
 | FolkloreSlot | enum | `Assets/Scripts/ScriptableData/Item/Description/Lore/FolkloreMemory.cs` | 6 |
 | FoodClaim | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 31 |
-| FoodKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 162 |
+| FoodKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 169 |
 | FoodTraits | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 24 |
 | FoodZone | struct | `Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs` | 17 |
-| ForLoopNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 81 |
+| ForgetEventCommand | class | `Assets/Scripts/Terminal/Rive/RiveEventCommands.cs` | 60 |
+| ForLoopNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 86 |
 | ForwardItem | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 8 |
 | FounderBuildingEntry | struct | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Buildings.cs` | 5 |
 | FrameBottleneck | enum | `Assets/Scripts/EntitySystem/AI/Debug/FrameBottleneckAnalyzer.cs` | 5 |
@@ -343,7 +361,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | GeneParameters | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 24 |
 | GenerationTracker | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 888 |
 | GeneSensor | enum | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 7 |
-| Geometry | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 101 |
+| Geometry | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 130 |
 | GetInputNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 47 |
 | GiveCommand | class | `Assets/Scripts/Terminal/DebugWorldCommands.cs` | 37 |
 | GraphicsPreset | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 28 |
@@ -353,6 +371,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | GrazeRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 6 |
 | GrazeResult | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 12 |
 | GridSlot | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 47 |
+| HandleEventCommand | class | `Assets/Scripts/Terminal/Rive/RiveEventCommands.cs` | 7 |
 | HeightAtlas | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 53 |
 | HeightChunk | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 47 |
 | HeightFromReliefJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 737 |
@@ -371,10 +390,11 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IEntityCommand | interface | `Assets/Scripts/EntitySystem/AI/Entity/Commands/EntityCommand.cs` | 5 |
 | IEntityDeathHandler | interface | `Assets/Scripts/EntitySystem/AI/Entity/IEntityInterfaces.cs` | 15 |
 | IEntityMotor | interface | `Assets/Scripts/EntitySystem/AI/Entity/IEntityInterfaces.cs` | 3 |
-| IfNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 74 |
+| IfNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 79 |
 | IFoodReceiver | interface | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 11 |
 | IGameEvent | interface | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 2 |
 | IGeneticPhenotype | interface | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | 7 |
+| IgniteCommand | class | `Assets/Scripts/Terminal/DebugEventCommands.cs` | 99 |
 | IGrazeSite | interface | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 21 |
 | IGridPoints | interface | `Assets/Scripts/EntitySystem/AI/Flock/PointGrid.cs` | 4 |
 | IHintStore | interface | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 93 |
@@ -386,11 +406,12 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IItemUse | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 22 |
 | IMapSeason | interface | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/IMapEvent.cs` | 12 |
 | Impression | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 42 |
-| IndexAccessNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 131 |
-| IndexAssignNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 137 |
+| IndexAccessNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 146 |
+| IndexAssignNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 152 |
 | INeuralModelFactory | interface | `Assets/Scripts/EntitySystem/AI/NeuralModelStorage.cs` | 13 |
+| InfectCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 15 |
 | InputCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 66 |
-| InstanceType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 149 |
+| InstanceType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 156 |
 | InstinctBits | class | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 7 |
 | InstinctGenes | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 73 |
 | InstinctInput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 33 |
@@ -417,6 +438,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IWorldCommandTarget | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 35 |
 | KeyHint | struct | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 21 |
 | KeyHints | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 41 |
+| KillSpeciesCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 168 |
 | KnowledgeLevel | enum | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 5 |
 | LandformParams | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/LandformBlend.cs` | 6 |
 | LandformSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 148 |
@@ -437,7 +459,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | LineageRecord | struct | `Assets/Scripts/EntitySystem/AI/Lineage/LineageStore.cs` | 4 |
 | LiteralNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 17 |
 | LocalProfileStatus | enum | `Assets/Scripts/Core/Settings/WorldData/LocalPlayerProfile.cs` | 15 |
-| LogNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 95 |
+| LogNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 110 |
 | LoreIndex | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 68 |
 | LoreIndexEntry | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 58 |
 | LoreVocabulary | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 74 |
@@ -474,7 +496,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | NestZoneCueSettings | struct | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | 4 |
 | NestZoneCueState | struct | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | 19 |
 | NetWeights | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 21 |
-| NewScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 329 |
+| NewScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 437 |
 | ObjectSpawnConfig | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 36 |
 | ObjectViewMotionSettings | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs` | 7 |
 | OrderResult | enum | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 6 |
@@ -499,7 +521,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PickUpResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 6 |
 | PlaceBlueprintResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 16 |
 | PlaceEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 5 |
-| PlacementKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 143 |
+| PlacementKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 150 |
 | PlacementPreviewState | enum | `Assets/Scripts/EntitySystem/Entities/Player/PlacementPreviewRules.cs` | 5 |
 | PlaceResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 7 |
 | PlanHint | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 37 |
@@ -514,15 +536,15 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PlayerContext | struct | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/Contexts.cs` | 2 |
 | PlayerDialogInput | class | `Assets/Scripts/EntitySystem/Entities/Player/PlayerDialoginput.cs` | 6 |
 | PlayerPrefsHintStore | class | `Assets/Scripts/UI/Hints/ControlHintsLauncher.cs` | 10 |
-| Point | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 76 |
-| PointCloudRecognizerPlus | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 5 |
+| Point | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 105 |
+| PointCloudRecognizerPlus | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 6 |
 | PointOfInterest | struct | `Assets/Scripts/EntitySystem/AI/Entity/Components/PointsOfInterestComponent.cs` | 3 |
 | PointPathVisualizer | class | `Assets/Scripts/Test/PointDraw.cs` | 6 |
 | PooledAudio | class | `Assets/Scripts/SFX/Audio/AudioService.cs` | 52 |
 | PooledObject | class | `Assets/Scripts/Core/PoolManager.cs` | 8 |
-| PrintCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 40 |
+| PrintCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 43 |
 | ProbeDaylightTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 259 |
-| ProgramNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 106 |
+| ProgramNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 121 |
 | ProteinAction | enum | `Assets/Scripts/EntitySystem/Virology/ProteinTable.cs` | 6 |
 | ProteinDescriptor | struct | `Assets/Scripts/EntitySystem/Virology/ProteinTable.cs` | 57 |
 | RadioInstance | class | `Assets/Scripts/SFX/RadioSounds/RadioLibrary.cs` | 65 |
@@ -547,38 +569,48 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ResourcesLoreSource | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | 15 |
 | RestResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerRest.cs` | 3 |
 | RestResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 18 |
-| Result | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 89 |
-| ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 69 |
+| Result | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 118 |
+| ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 74 |
 | RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 221 |
 | RingBuffer | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 863 |
 | RippleStampData | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 20 |
 | RippleStampQueue | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 29 |
 | RippleWindowState | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 94 |
-| RiveExtensions | class | `Assets/Scripts/Terminal/Rive/Core/RiveExtentions.cs` | 1 |
-| RiveFrame | class | `Assets/Scripts/Terminal/Rive/Core/RiveRun.cs` | 17 |
-| RiveParseException | class | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 721 |
+| RiveEvent | class | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.Events.cs` | 8 |
+| RiveEventSettings | class | `Assets/Scripts/Terminal/Rive/RiveWorldEvents.cs` | 9 |
+| RiveExtensions | class | `Assets/Scripts/Terminal/Rive/Core/RiveExtentions.cs` | 3 |
+| RiveFrame | class | `Assets/Scripts/Terminal/Rive/Core/RiveRun.cs` | 19 |
+| RiveHandler | class | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.Events.cs` | 16 |
+| RiveParseException | class | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 786 |
 | RiverBlendSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 107 |
-| RiveRuntimeException | class | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.cs` | 281 |
+| RiveRuntimeException | class | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.cs` | 299 |
+| RiveSchedule | class | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.Schedule.cs` | 8 |
 | RndInferJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/RandomNetworkDistillation.cs` | 136 |
 | RndTrainJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/RandomNetworkDistillation.cs` | 170 |
 | RotateCommand | class | `Assets/Scripts/Terminal/GeneratorCommands.cs` | 12 |
+| RuleEdit | enum | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Access.cs` | 8 |
+| RulesCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 300 |
 | RuntimeProbeSetTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 85 |
-| SaveScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 286 |
+| SaveScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 392 |
 | ScaleChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 30 |
 | ScenarioColony | class | `Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs` | 6 |
 | SceneLoader | class | `Assets/Scripts/Core/SceneTransition.cs` | 6 |
-| ScriptInfoCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 146 |
+| ScheduleScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 70 |
+| ScriptInfoCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 216 |
+| SeasonCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 254 |
+| SeedCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 111 |
 | SeedGut | struct | `Assets/Scripts/EntitySystem/AI/Perception/FruitOrigin.cs` | 73 |
 | SeedRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 5 |
 | SendToInteractorNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 49 |
+| SenseNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 55 |
 | SequenceValidatorInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 62 |
 | SerializableInventorySlot | class | `Assets/Scripts/Model/BehavioursMap/SerializableSlot.cs` | 3 |
-| SetValueCommand | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 72 |
+| SetValueCommand | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 69 |
 | SFXCollection | class | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 126 |
 | SFXType | enum | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 143 |
 | SharedBrainSnapshotFactory | class | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedBrainSnapshot.cs` | 142 |
 | SharedCentroids | class | `Assets/Scripts/EntitySystem/Virology/TranslationTable.cs` | 10 |
-| ShowServiceLocatorCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 60 |
+| ShowServiceLocatorCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 63 |
 | SimpleUnitAnimator | class | `Assets/Scripts/Core/Utilities/SimpleUnitAnimation.cs` | 3 |
 | SizeCurveLut | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 22 |
 | SkillCommandOp | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerSkillGraph.cs` | 7 |
@@ -605,7 +637,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | SpeechDeliverJob | struct | `Assets/Scripts/EntitySystem/AI/Speech/SpeechBus.cs` | 20 |
 | SpeechSyllableJob | struct | `Assets/Scripts/EntitySystem/AI/Speech/SpeechVoiceBank.cs` | 7 |
 | SplashEvent | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 5 |
-| StatementNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 55 |
+| StatementNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 60 |
+| StopScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 112 |
 | StrideEvent | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/StrideCycle.cs` | 5 |
 | StringBuilderNumeric | class | `Assets/Scripts/EntitySystem/AI/Debug/NestDebugView.cs` | 333 |
 | StructurePlacement | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureSpawnJob.cs` | 8 |
@@ -618,7 +651,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | SurveyOutput | struct | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | 26 |
 | TaskKind | enum | `Assets/Scripts/EntitySystem/AI/Colony/ColonyTaskBoard.cs` | 3 |
 | TeleportCommand | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 27 |
-| TerminalCommandNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 89 |
+| TerminalCommandNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 104 |
 | TerrainIndexBuilder | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/TerrainMeshJobs.cs` | 168 |
 | TerrainType | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerationSettings.cs` | 6 |
 | TerrainVertex | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/TerrainMeshJobs.cs` | 62 |
@@ -626,8 +659,9 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | TerrainVertexLayout | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/TerrainMeshJobs.cs` | 71 |
 | TilePattern | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/TilePatternSO.cs` | 14 |
 | TileRule | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/TileRuleSO.cs` | 36 |
-| Token | class | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 707 |
-| TokenType | enum | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 696 |
+| TimeCommand | class | `Assets/Scripts/Terminal/DebugEventCommands.cs` | 135 |
+| Token | class | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 772 |
+| TokenType | enum | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 760 |
 | ToneChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 31 |
 | TradeHistory | class | `Assets/Scripts/Test/MarketCore.cs` | 321 |
 | TradeLot | class | `Assets/Scripts/Test/MarketCore.cs` | 299 |
@@ -642,14 +676,14 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | UISetupHelpers | class | `Assets/Scripts/Core/Utilities/CodeHelpers.cs` | 7 |
 | UISoundData | class | `Assets/Scripts/SFX/UISounds/UISoundLibrary.cs` | 38 |
 | UISoundType | enum | `Assets/Scripts/SFX/UISounds/UISoundLibrary.cs` | 52 |
-| UnaryOperator | enum | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 113 |
-| UnaryOpNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 115 |
+| UnaryOperator | enum | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 128 |
+| UnaryOpNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 130 |
 | UnlimitedStock | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 232 |
 | UseContext | struct | `Assets/Scripts/ScriptableData/Item/ItemClass.cs` | 7 |
 | UtilityFeatures | struct | `Assets/Scripts/EntitySystem/AI/Utility/UtilityPriorSystem.cs` | 8 |
 | UtilityPriorJob | struct | `Assets/Scripts/EntitySystem/AI/Utility/UtilityPriorSystem.cs` | 26 |
 | ValueType | enum | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 6 |
-| VariableDeclarationNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 57 |
+| VariableDeclarationNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 62 |
 | VariableNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 22 |
 | VarianceAxis | enum | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Variance.cs` | 5 |
 | VectorizerFrame | struct | `Assets/Scripts/EntitySystem/AI/InputVectorizer.cs` | 5 |
@@ -662,19 +696,23 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | VoiceProtection | enum | `Assets/Scripts/SFX/Audio/VoiceBudget.cs` | 7 |
 | VoiceTicket | struct | `Assets/Scripts/SFX/Audio/VoiceBudget.cs` | 30 |
 | VoiceVerdict | enum | `Assets/Scripts/SFX/Audio/VoiceBudget.cs` | 9 |
-| WaitNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 101 |
+| WaitNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 116 |
 | WaterDistanceJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 647 |
 | WaterEligibility | class | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 32 |
 | WaterPassFacts | struct | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 14 |
 | WaterSource | enum | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 7 |
+| WeatherCommand | class | `Assets/Scripts/Terminal/DebugEventCommands.cs` | 12 |
 | WeatherFieldParams | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherFieldJob.cs` | 8 |
+| WeatherKind | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 25 |
 | WeatherStrike | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.Lightning.cs` | 8 |
 | WeatherViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 13 |
+| WhileNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 94 |
 | WildWindStepJob | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/WildWindEvent.cs` | 186 |
 | WildWindViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/WildWindView.cs` | 8 |
 | WindLoop | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 57 |
 | WindParams | struct | `Assets/Scripts/ObjectSystem/Wind/WindField.cs` | 9 |
 | WindSampler | struct | `Assets/Scripts/ObjectSystem/Wind/WindField.cs` | 16 |
+| WoodKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 171 |
 | WorldCommand | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 11 |
 | WorldCommandStats | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 29 |
 | WorldEditResult | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 215 |

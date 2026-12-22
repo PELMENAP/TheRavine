@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using System;
+using System.Collections.Generic;
 using R3;
 using TMPro;
 
@@ -20,7 +21,9 @@ namespace TheRavine.Base
         [SerializeField] private Button confirmButton;
         [SerializeField] private ScriptEditorPresenter scriptEditor;
         [SerializeField] private RiveInputUI inputUI;
+        [SerializeField] private RiveEventSettings eventSettings = new();
         private RiveRuntime interpreter;
+        private RiveWorldEvents _worldEvents;
         private IDisposable _worldSubscription;
 
         public CommandManager CommandManager { get; private set; }
@@ -28,6 +31,8 @@ namespace TheRavine.Base
         private InputBindingAdapter _confirmBinding;
         private RavineLogger logger;
         private ActionMapController actionMapController;
+        private readonly CommandHistory _history = new();
+        private readonly List<string> _completions = new();
 
         public void SetActiveTerminal()
         {
@@ -53,7 +58,47 @@ namespace TheRavine.Base
             inputField.onSubmit.AddListener(OnInputSubmit);
             inputField.onEndEdit.AddListener(OnInputEndEdit);
 
-            GestureCommandBus.OnGestureCommand += ProcessInput;
+            GestureCommandBus.OnGestureCommand += ProcessGesture;
+        }
+
+        private void LateUpdate()
+        {
+            if (_context == null) return;
+            if (terminalObject.activeSelf && inputField.isFocused) EditLine(Keyboard.current);
+            _worldEvents?.Tick();
+            _context.Flush();
+        }
+
+        private void EditLine(Keyboard keyboard)
+        {
+            if (keyboard == null) return;
+
+            if (keyboard.upArrowKey.wasPressedThisFrame)
+            {
+                if (_history.TryPrevious(out string previous)) SetLine(previous);
+            }
+            else if (keyboard.downArrowKey.wasPressedThisFrame)
+            {
+                if (_history.TryNext(out string next)) SetLine(next);
+            }
+            else if (keyboard.tabKey.wasPressedThisFrame) CompleteLine();
+        }
+
+        private void SetLine(string text)
+        {
+            inputField.text = text;
+            inputField.caretPosition = text.Length;
+        }
+
+        private void CompleteLine()
+        {
+            string line = inputField.text;
+            if (line.Length == 0 || line[0] != '~' || line.IndexOf(' ') >= 0) return;
+
+            string completed = CommandHistory.Complete(CommandManager.ListNames(), line, _completions);
+            if (_completions.Count == 0) return;
+            if (_completions.Count > 1 && completed.Length == line.Length) _context.Display(string.Join("  ", _completions));
+            SetLine(_completions.Count == 1 ? completed + " " : completed);
         }
 
         public void Setup(RavineLogger logger, ActionMapController actionMapController)
@@ -92,6 +137,15 @@ namespace TheRavine.Base
                     new SetValueCommand(),
                     new GiveCommand(),
                     new SpawnCommand(),
+                    new WeatherCommand(),
+                    new IgniteCommand(),
+                    new TimeCommand(),
+                    new SeasonCommand(),
+                    new InfectCommand(),
+                    new SeedCommand(),
+                    new KillSpeciesCommand(),
+                    new ColonyCommand(),
+                    new RulesCommand(),
                     new ShowServiceLocatorCommand()
                 );
             }
@@ -102,6 +156,10 @@ namespace TheRavine.Base
             if (scriptEditor != null)
             {
                 RegisterInteractors();
+                RiveWorldSensors.Register(interpreter);
+                RiveBodySensors.Register(interpreter);
+                _worldEvents = new RiveWorldEvents(interpreter, eventSettings,
+                    (name, message) => _context.DisplayPlain($"Обработчик {name}: {message}"));
                 scriptEditor.Initialize(_context, interpreter, logger);
                 inputUI.Initialize(interpreter, logger);
 
@@ -109,6 +167,10 @@ namespace TheRavine.Base
 
                 CommandManager.Register(
                     new ExecuteScriptCommand(),
+                    new ScheduleScriptCommand(),
+                    new StopScriptCommand(),
+                    new HandleEventCommand(),
+                    new ForgetEventCommand(),
                     new EditorCommand(),
                     new EditFileCommand(),
                     new ScriptInfoCommand(),
@@ -155,7 +217,7 @@ namespace TheRavine.Base
                     }
                     else
                     {
-                        _context.Display($"Неизвестная команда в скрипте: {parts[0]}");
+                        _context.DisplayPlain($"Неизвестная команда в скрипте: {parts[0]}");
                         return false;
                     }
                 }
@@ -194,6 +256,7 @@ namespace TheRavine.Base
             if (string.IsNullOrWhiteSpace(raw)) return;
 
             var input = raw.TrimEnd('\r', '\n');
+            _history.Add(input);
             inputField.text = string.Empty;
 
             inputField.Select();
@@ -202,8 +265,17 @@ namespace TheRavine.Base
             ProcessInput(input);
         }
 
+        // A gesture named by a number answers a script that waits in "get".
+        private void ProcessGesture(string gesture)
+        {
+            if (int.TryParse(gesture, out int value)) interpreter?.PushInput(value);
+            else ProcessInput(gesture);
+        }
+
         public async void ProcessInput(string input)
         {
+            if (_context == null) return;
+
             try
             {
                 var parts = input.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -218,12 +290,12 @@ namespace TheRavine.Base
                     }
                     else
                     {
-                        _context.Display($"Неизвестная команда: {parts[0]}");
+                        _context.DisplayPlain($"Неизвестная команда: {parts[0]}");
                     }
                 }
                 else
                 {
-                    _context.Display(input);
+                    _context.DisplayPlain(input);
                 }
             }
             catch (Exception ex)
@@ -237,6 +309,7 @@ namespace TheRavine.Base
         private void OnDestroy()
         {
             _worldSubscription?.Dispose();
+            _worldEvents?.Dispose();
             interpreter?.Dispose();
             _context?.Dispose();
         }
@@ -244,7 +317,7 @@ namespace TheRavine.Base
         private void OnDisable()
         {
             _confirmBinding?.Unbind();
-            GestureCommandBus.OnGestureCommand -= ProcessInput;
+            GestureCommandBus.OnGestureCommand -= ProcessGesture;
 
             if (inputField != null)
             {

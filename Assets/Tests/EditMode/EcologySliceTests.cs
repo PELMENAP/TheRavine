@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using NUnit.Framework;
@@ -140,6 +141,37 @@ public class EcologySliceTests
             Assert.That(visits[c], Is.InRange(expected - 1, expected + 1), $"chunk {c}");
     }
 
+    private static int Visited(World w, double now)
+    {
+        int visited = 0;
+        for (int c = 0; c < Chunks; c++)
+            if (w.Index.EcologyTimeOf(w.Keys[c]) == now) visited++;
+        return visited;
+    }
+
+    [Test]
+    public void ALongFrameTakesNoMoreChunksThanTheFullCycleNeeds()
+    {
+        SetRule("ecologyMaxChunksPerFrame", 8);
+        var w = MakeWorld();
+
+        w.Index.TickEcologySlice(Frame, Frame, false, out _, out _, out _, out _);
+        Assert.AreEqual(8, Visited(w, Frame), "the limit");
+
+        // Eight frames of a quarter second fill ecologyMaxStep: every chunk has to fit into them.
+        const float Long = 0.25f;
+        int frames = (int)(SimulationRules.Frame.EcologyMaxStep / Long);
+        var seen = new bool[Chunks];
+        for (int f = 1; f <= frames; f++)
+        {
+            double now = 1.0 + f * (double)Long;
+            w.Index.TickEcologySlice(Long, now, false, out _, out _, out _, out _);
+            Assert.AreEqual((Chunks + frames - 1) / frames, Visited(w, now), $"frame {f}");
+            for (int c = 0; c < Chunks; c++) seen[c] |= w.Index.EcologyTimeOf(w.Keys[c]) == now;
+        }
+        CollectionAssert.DoesNotContain(seen, false);
+    }
+
     [Test]
     public void SlicedMaturationMatchesTheUnslicedTickWithinOnePercent()
     {
@@ -166,6 +198,126 @@ public class EcologySliceTests
 
         Assert.Greater(maturedFull, 0f, "the plants mature");
         Assert.AreEqual(maturedFull, maturedSliced, 0.01f * maturedFull);
+    }
+
+    private void SetRule(string field, object value)
+    {
+        typeof(SimulationRules).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_rules, value);
+        SimulationRules.Bind(_rules);
+    }
+
+    [Test]
+    public void FoodBlocksCountThePlantsOfEveryEightByEightBlock()
+    {
+        var w = MakeWorld();
+        int size = MapGenerator.TerrainSide;
+        var expected = new int[ChunkFoodIndex.FoodBlocksPerChunk];
+        // A full first block, then cells on the block borders and in the far corner of the chunk.
+        var cells = new List<(int x, int z)> { (8, 0), (15, 7), (16, 8), (size - 1, size - 1) };
+        for (int z = 0; z < 8; z++)
+            for (int x = 0; x < 8; x++) cells.Add((x, z));
+        foreach (var (x, z) in cells)
+        {
+            Assert.IsTrue(w.Index.TryAddFruit(w.Keys[0], z * size + x, 2, int.MaxValue, out _), $"plant at {x},{z}");
+            expected[(z >> 3) * 8 + (x >> 3)]++;
+        }
+
+        using var blocks = new NativeArray<byte>(ChunkFoodIndex.FoodBlocksPerChunk, Allocator.Temp);
+        w.Index.FillFoodBlocks(w.Keys[0], blocks);
+        for (int b = 0; b < expected.Length; b++) Assert.AreEqual(expected[b], blocks[b], $"block {b}");
+
+        w.Index.FillFoodBlocks(Position2Int.Pack(Side * 4, Side * 4), blocks);
+        for (int b = 0; b < expected.Length; b++) Assert.AreEqual(0, blocks[b], $"block {b} of a chunk that is not there");
+    }
+
+    [Test]
+    public void PlantsGrowBackOnBareChunksUpToTheirCapacity()
+    {
+        var w = MakeWorld();
+        for (int k = 1; k <= 2; k++) w.Index.TickEcology(0.5f, k * 0.5, false, out _, out _, out _, out _, out _);
+        Assert.AreEqual(0, w.Index.FoodCount);
+
+        Assert.AreEqual(0f, w.Index.GrowPlants(0f));
+        float grown = 0f;
+        for (int k = 0; k < 20; k++) grown += w.Index.GrowPlants(1000f);
+        Assert.Greater(w.Index.FoodCount, 0);
+        w.Index.SumEnergy(out float stock, out _, out _);
+        Assert.AreEqual(stock, grown, 1e-3f * grown, "the returned energy is the energy of the new plants");
+
+        for (int k = 0; k < 200; k++) w.Index.GrowPlants(1000f);
+        int full = w.Index.FoodCount;
+        ref readonly var r = ref SimulationRules.Frame;
+        Assert.LessOrEqual(full, Chunks * (r.FoodChunkCapacity * r.BiomeFertility(w.Data[0].BiomeMap[0]) + 1f));
+        SetRule("foodChunkCapacity", 0f);
+        Assert.AreEqual(0f, w.Index.GrowPlants(1000f), "a full chunk grows nothing");
+        Assert.AreEqual(full, w.Index.FoodCount);
+        Assert.IsFalse(w.Index.HasPlantRoom(w.Keys[0]), "and refuses fruit");
+    }
+
+    private ObjectInfo AddSecondPlant()
+    {
+        var second = MakeFood(3, FoodKind.Plant);
+        _catalog.objectInfos.Add(second);
+        _catalog.Rebuild();
+        return second;
+    }
+
+    private static void ComputeFertility(World w)
+    {
+        for (int k = 1; k <= 2; k++) w.Index.TickEcology(0.5f, k * 0.5, false, out _, out _, out _, out _, out _);
+    }
+
+    [Test]
+    public void SproutsTakeASpeciesByItsStandAndImmigration()
+    {
+        var second = AddSecondPlant();
+        try
+        {
+            var w = MakeWorld();
+            ComputeFertility(w);
+
+            var seeded = w.Data[0];
+            for (int i = 0; i < 30; i++)
+            {
+                int idx = i * 65;
+                var info = new ObjectInstInfo(Vector3.zero, _plant.Id, 1);
+                Assert.IsTrue(seeded.TryAddObject(MapGenerator.BuildAnchorOf(idx), in info));
+            }
+            w.Index.RestoreLoadedChunk(w.Keys[0]);
+            w.Index.SumEnergy(out float before, out _, out _);
+
+            float grown = 0f;
+            for (int k = 0; k < 100; k++) grown += w.Index.GrowPlants(100f);
+            w.Index.SumEnergy(out float after, out _, out _);
+            Assert.AreEqual(after - before, grown, 1e-3f * grown, "the returned energy is the change of the food stock");
+
+            var counts = new int[ChunkFoodIndex.MaxPlantSpecies];
+            w.Index.CountPlants(counts);
+            Assert.AreEqual(2, w.Index.PlantSpeciesCount);
+            Assert.Greater(counts[0], 0, "both species grow on bare chunks");
+            Assert.Greater(counts[1], 0, "both species grow on bare chunks");
+            Assert.Greater(w.Index.PlantsIn(w.Keys[0], 0), 3 * w.Index.PlantsIn(w.Keys[0], 1), "a stand grows its own species");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(second); }
+    }
+
+    private int GrowInSeason(float season)
+    {
+        var w = MakeWorld();
+        ComputeFertility(w);
+        for (int k = 0; k < 8; k++) w.Index.GrowPlants(100f, season);
+        return w.Index.FoodCount;
+    }
+
+    [Test]
+    public void SummerGrowsMoreThanWinterAndEqualRulesRemoveTheSeason()
+    {
+        Assert.Greater(GrowInSeason(1f), GrowInSeason(-1f));
+
+        SetRule("foodGrowthWinter", 1f);
+        SetRule("foodGrowthSummer", 1f);
+        int summer = GrowInSeason(1f);
+        Assert.AreEqual(summer, GrowInSeason(-1f), 0.01f * summer);
     }
 
     [Test]

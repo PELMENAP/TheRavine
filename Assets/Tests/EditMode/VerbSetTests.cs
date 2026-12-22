@@ -256,6 +256,15 @@ public class VerbSetTests
         Assert.AreEqual((byte)EntityAction.MoveTo, o.Reflex);
         Assert.AreEqual((byte)DirectionKind.Escape, o.Direction);
 
+        // Stress alone is no direction to run in: a stressed hungry body goes for the food it sees.
+        x = Calm();
+        x.Stress = 1f;
+        x.EnergyFraction = 0f;
+        x.FoodDistance = 1000f;
+        o = Reflex(in x);
+        Assert.AreEqual((byte)EntityAction.MoveTo, o.Reflex);
+        Assert.AreEqual((byte)DirectionKind.Food, o.Direction);
+
         x = Calm();
         x.Carrying = 1f;
         o = Reflex(in x);

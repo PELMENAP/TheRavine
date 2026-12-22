@@ -14,12 +14,6 @@ namespace TheRavine.Generator
         private static readonly int MapId       = Shader.PropertyToID("_CloudShadowMap");
         private static readonly int RectId      = Shader.PropertyToID("_CloudShadowRect");
         private static readonly int BakeRectId  = Shader.PropertyToID("_BakeRect");
-        private static readonly int ParamsId    = Shader.PropertyToID("_BakeParams");
-        private static readonly int ScaleId     = Shader.PropertyToID("_Scale");
-        private static readonly int ScrollId    = Shader.PropertyToID("_Scroll");
-        private static readonly int SoftnessId  = Shader.PropertyToID("_Softness");
-        private static readonly int ErosionId   = Shader.PropertyToID("_Erosion");
-        private static readonly int EdgeWarpId  = Shader.PropertyToID("_EdgeWarp");
 
         private readonly Material _material;
         private readonly RenderTexture _target;
@@ -70,35 +64,27 @@ namespace TheRavine.Generator
             return eye + toSun.xz / math.max(toSun.y, 0.15f) * math.max(planeY - eyeY, 0f);
         }
 
-        public void Update(Material cloud, WeatherRules rules, float2 eye, float eyeY, float3 toSun, bool hasSun)
+        public void Update(CloudFieldView clouds, float planeY, float2 eye, float eyeY, float3 toSun, bool hasSun)
         {
             if (_disposed) return;
 
             double now = SimulationClock.TimeD;
-            float2 origin = SnapOrigin(ShadowCenter(eye, eyeY, rules.cloudPlaneY, toSun, hasSun), _size, _resolution);
+            float2 origin = SnapOrigin(ShadowCenter(eye, eyeY, planeY, toSun, hasSun), _size, _resolution);
             if (_baked && now < _next && math.all(origin == _origin)) return;
 
             _origin = origin;
             _next = now + _interval;
             _baked = true;
 
-            if (cloud != null)
-            {
-                if (cloud.HasFloat(ScaleId)) _material.SetFloat(ScaleId, cloud.GetFloat(ScaleId));
-                if (cloud.HasFloat(ScrollId)) _material.SetFloat(ScrollId, cloud.GetFloat(ScrollId));
-                if (cloud.HasFloat(SoftnessId)) _material.SetFloat(SoftnessId, cloud.GetFloat(SoftnessId));
-                if (cloud.HasFloat(ErosionId)) _material.SetFloat(ErosionId, cloud.GetFloat(ErosionId));
-                if (cloud.HasFloat(EdgeWarpId)) _material.SetFloat(EdgeWarpId, cloud.GetFloat(EdgeWarpId));
-            }
             _material.SetVector(BakeRectId, new Vector4(origin.x, origin.y, _size, 0f));
-            _material.SetVector(ParamsId, new Vector4((float)now, rules.fairWeatherCover, rules.cloudClumping, 0f));
 
             using (BakeMarker.Auto())
             {
                 RenderTexture previous = RenderTexture.active;
                 _commands.Clear();
                 _commands.SetRenderTarget(_target);
-                _commands.DrawProcedural(Matrix4x4.identity, _material, 0, MeshTopology.Triangles, 3);
+                _commands.ClearRenderTarget(false, true, Color.clear);
+                clouds.RecordBake(_commands, _material);
                 Graphics.ExecuteCommandBuffer(_commands);
                 RenderTexture.active = previous;
             }

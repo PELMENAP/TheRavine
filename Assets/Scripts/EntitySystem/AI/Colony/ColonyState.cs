@@ -346,10 +346,10 @@ public sealed class ColonyState : IDisposable
         Brain?.SetLearningGenes(Genome);
     }
 
-    public void InheritGenome(in ColonyGenome parent, in ColonyTradeGenes trade)
+    public void InheritGenome(in ColonyGenome parent, ColonyTradeGenes? trade = null)
     {
         Genome = parent.Inherited(math.saturate(SimulationRules.Active.ColonyGenomeMutationChance));
-        if (SimulationRules.Active.EconomyEnabled) TradeGenes = trade.Inherited(SimulationRules.Active);
+        if (SimulationRules.Active.EconomyEnabled && trade is { } donor) TradeGenes = donor.Inherited(SimulationRules.Active);
         Brain?.SetLearningGenes(Genome);
     }
 

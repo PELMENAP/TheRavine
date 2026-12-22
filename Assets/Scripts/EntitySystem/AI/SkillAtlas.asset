@@ -1,0 +1,272 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 476243aa683f4c3e9d1a18475ba024a5, type: 3}
+  m_Name: SkillAtlas
+  m_EditorClassIdentifier: EntitySystem::SkillAtlas
+  count: 18
+  positions:
+  - {x: 0.6435834, y: 0.042587556}
+  - {x: 0.72793007, y: 0.48491627}
+  - {x: 0.08716866, y: 0.7512946}
+  - {x: 0.47078177, y: 0.59576935}
+  - {x: 0.48860595, y: 0.18117787}
+  - {x: 0.19089654, y: 0.19929038}
+  - {x: 0.5851985, y: 0.90633607}
+  - {x: 0.9593138, y: 0.40719864}
+  - {x: 0.7319264, y: 0.6956869}
+  - {x: 0.9459117, y: 0.60812473}
+  - {x: 0.90255225, y: 0.04081807}
+  - {x: 0.180219, y: 0.5081253}
+  - {x: 0.30430883, y: 0.8448281}
+  - {x: 0.34214872, y: 0.37237075}
+  - {x: 0.7587828, y: 0.20923822}
+  - {x: 0.90815496, y: 0.89498246}
+  - {x: 0.08035034, y: 0.958495}
+  - {x: 0.5508035, y: 0.39499566}
+  potential: 304400000000000088430200000000002818010000000000463902000000000021600200000000001528000000000000089101000000000002460000000000004a92020000000000828100000000000081400000000000002c300200000000004c0901000000000038080200000000009304020000000000400301000000000044900000000000001a69000000000000q
+  meanEdgeLength: 0.30038202
+  skills:
+  - Name: Locomotion
+    Channel: 1
+    IsDivider: 0
+    Curve:
+      P: 0.75
+      L0: 8
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 4
+  - Name: Sprint
+    Channel: 2
+    IsDivider: 0
+    Curve:
+      P: 0.75
+      L0: 8
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 2
+  - Name: Endurance
+    Channel: 3
+    IsDivider: 1
+    Curve:
+      P: 0.75
+      L0: 8
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 4
+  - Name: Strike
+    Channel: 4
+    IsDivider: 0
+    Curve:
+      P: 0.8
+      L0: 6
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 3
+  - Name: Tempo
+    Channel: 5
+    IsDivider: 1
+    Curve:
+      P: 0.75
+      L0: 8
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 3
+  - Name: Menace
+    Channel: 6
+    IsDivider: 0
+    Curve:
+      P: 0.75
+      L0: 8
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 3
+  - Name: Toughness
+    Channel: 7
+    IsDivider: 1
+    Curve:
+      P: 0.75
+      L0: 8
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 2
+  - Name: Vitality
+    Channel: 8
+    IsDivider: 0
+    Curve:
+      P: 0.8
+      L0: 6
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 2
+  - Name: Recovery
+    Channel: 9
+    IsDivider: 0
+    Curve:
+      P: 0.75
+      L0: 8
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 2
+  - Name: Reserves
+    Channel: 10
+    IsDivider: 0
+    Curve:
+      P: 0.8
+      L0: 6
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 1
+  - Name: Digestion
+    Channel: 11
+    IsDivider: 0
+    Curve:
+      P: 0.75
+      L0: 8
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 1
+  - Name: Scent
+    Channel: 12
+    IsDivider: 0
+    Curve:
+      P: 0.45
+      L0: 4
+      C: 0.22
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 1
+  - Name: Hauling
+    Channel: 13
+    IsDivider: 0
+    Curve:
+      P: 0.75
+      L0: 8
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 5
+  - Name: Storekeeping
+    Channel: 14
+    IsDivider: 0
+    Curve:
+      P: 0.75
+      L0: 8
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 5
+  - Name: Nursing
+    Channel: 15
+    IsDivider: 0
+    Curve:
+      P: 0.75
+      L0: 8
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 6
+  - Name: Fertility
+    Channel: 16
+    IsDivider: 1
+    Curve:
+      P: 0.75
+      L0: 8
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 7
+  - Name: Flight
+    Channel: 0
+    IsDivider: 0
+    Curve:
+      P: 0.75
+      L0: 8
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 0
+  - Name: Swimming
+    Channel: 0
+    IsDivider: 0
+    Curve:
+      P: 0.75
+      L0: 8
+      C: 0.12
+    BaseXp: 1
+    XpExp: 0.55
+    Need: 0
+  xpSources:
+  - Action: 1
+    Skill: 0
+    Xp: 1
+  - Action: 1
+    Skill: 1
+    Xp: 0.5
+  - Action: 2
+    Skill: 3
+    Xp: 1
+  - Action: 2
+    Skill: 4
+    Xp: 1
+  - Action: 3
+    Skill: 10
+    Xp: 1
+  - Action: 3
+    Skill: 9
+    Xp: 1
+  - Action: 4
+    Skill: 15
+    Xp: 1
+  - Action: 5
+    Skill: 6
+    Xp: 0.5
+  - Action: 5
+    Skill: 5
+    Xp: 1
+  - Action: 6
+    Skill: 8
+    Xp: 1
+  - Action: 6
+    Skill: 7
+    Xp: 1
+  - Action: 7
+    Skill: 14
+    Xp: 1
+  - Action: 8
+    Skill: 12
+    Xp: 1
+  - Action: 8
+    Skill: 11
+    Xp: 0.5
+  - Action: 9
+    Skill: 13
+    Xp: 1
+  - Action: 9
+    Skill: 2
+    Xp: 0.5
+  - Action: 10
+    Skill: 2
+    Xp: 1
+  - Action: 10
+    Skill: 0
+    Xp: 1

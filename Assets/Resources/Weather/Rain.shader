@@ -80,6 +80,7 @@ Shader "The Ravine/Weather/Rain"
             };
 
             StructuredBuffer<ShaftCell> _RainShafts;
+            float4 _CloudShift;
 #endif
 
             struct Varyings
@@ -103,7 +104,7 @@ Shader "The Ravine/Weather/Rain"
                 ShaftCell c = _RainShafts[iid];
                 float2 corner = WeatherCorners[vid];
 
-                float3 center = float3(c.a.x, 0.0, c.a.y);
+                float3 center = float3(c.a.x + _CloudShift.x, 0.0, c.a.y + _CloudShift.y);
                 float2 toCamera = _WorldSpaceCameraPos.xz - center.xz;
                 float distanceXZ = length(toCamera);
                 float2 right = float2(toCamera.y, -toCamera.x) / max(distanceXZ, 1e-4);

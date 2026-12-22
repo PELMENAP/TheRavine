@@ -2,13 +2,7 @@ Shader "Hidden/The Ravine/Weather/Cloud Shadow Bake"
 {
     Properties
     {
-        _Scale ("Fine Detail Scale", Float) = 0.0016
-        _Scroll ("Drift Speed", Float) = 4
-        _Softness ("Edge Softness", Float) = 0.14
-        _Erosion ("Silhouette Erosion", Float) = 1
-        _EdgeWarp ("Silhouette Warp", Float) = 0.7
         _BakeRect ("Rect", Vector) = (0, 0, 1, 0)
-        _BakeParams ("Params", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -21,52 +15,54 @@ Shader "Hidden/The Ravine/Weather/Cloud Shadow Bake"
             ZTest Always
             ZWrite Off
             Cull Off
-            Blend Off
+            Blend One One
+            BlendOp Max
 
             HLSLPROGRAM
             #pragma target 4.5
             #pragma vertex vert
             #pragma fragment frag
 
-            #include "Assets/Shaders/Effects/CloudDensity.hlsl"
+            #include "Assets/Shaders/Effects/WeatherCommon.hlsl"
+            #include "Assets/Shaders/Effects/CloudMesh.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-                float  _Scale;
-                float  _Scroll;
-                float  _Softness;
-                float  _Erosion;
-                float  _EdgeWarp;
                 float4 _BakeRect;
-                float4 _BakeParams;
             CBUFFER_END
 
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float2 uv : TEXCOORD0;
+                float2 density : TEXCOORD0;
             };
 
-            Varyings vert(uint vid : SV_VertexID)
+            // The footprints of the lowest layer and of the storm clouds, seen from above.
+            Varyings vert(uint vid : SV_VertexID, uint iid : SV_InstanceID)
             {
-                float2 uv = float2((vid << 1) & 2, vid & 2);
-                Varyings o;
-                o.positionCS = float4(uv * 2.0 - 1.0, 0.0, 1.0);
+                CloudInstance cloud = _CloudInstances[iid];
+                float3 cloudBase = CloudBase(cloud);
+                float scale = CloudEdgeScale(cloudBase);
+
+                Varyings o = (Varyings)0;
+                o.positionCS = WeatherCulled();
+                if (cloudBase.y > _CloudLowTop || scale <= 0.001) return o;
+
+                float3 positionWS, normalWS;
+                float depth;
+                CloudTransform(vid, cloud, scale, positionWS, normalWS, depth);
+
+                float2 uv = (positionWS.xz - _BakeRect.xy) / _BakeRect.z;
+                o.positionCS = float4(uv * 2.0 - 1.0, 0.5, 1.0);
                 #if UNITY_UV_STARTS_AT_TOP
                     o.positionCS.y = -o.positionCS.y;
                 #endif
-                o.uv = uv;
+                o.density = float2(abs(normalWS.y), cloud.shape.w < 0.0 ? 0.85 : 1.0);
                 return o;
             }
 
             half4 frag(Varyings i) : SV_Target
             {
-                float2 xz = _BakeRect.xy + i.uv * _BakeRect.z;
-                float weatherCloud = SampleWeatherCloud(float3(xz.x, 0.0, xz.y)).cloud;
-                float cover = CloudCover(_BakeParams.y, weatherCloud, 0.0);
-                float2 filter = CloudMipFilter(xz, 0.0);
-                float2 cloudXZ = CloudWarpedPosition(xz, CloudDrift(_BakeParams.x, _Scroll, 0.0), 0.0, filter);
-                float density = CloudCoverage(cloudXZ, 1.0, cover, 0.0, filter, _Scale, _Softness, _BakeParams.z, weatherCloud, float2(_Erosion, _EdgeWarp));
-                return half4(density, 0.0, 0.0, 1.0);
+                return half4(smoothstep(0.0, 0.6, i.density.x) * i.density.y, 0.0, 0.0, 1.0);
             }
             ENDHLSL
         }

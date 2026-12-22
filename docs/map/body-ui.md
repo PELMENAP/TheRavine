@@ -35,9 +35,9 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 - Runtime UI Toolkit, `Assets/Scripts/UI/Hints/`, style `Assets/Resources/UI/ControlHints.uss` over the tokens sheet; sort order 20, below the modal panels.
 - `ControlHintsLauncher` (made by `Terminal.Setup`) owns `ControlHintsState`, the `F1` toggle, the event subscriptions and the panel; it binds when the local player registers.
 - `KeyHints.All` is the single table: label, fallback key text, input map action name or the launcher that owns a hard-coded key; one `PlayerPrefs` key per action (`PlayerPrefsHintStore`).
-- Keys of map rows are read from the binding display string of the Gameplay action; `R`, `I`, `C`, `H`, `B`, `T / Y`, `Z`, right Ctrl, mouse aim are table constants.
+- Keys of map rows are read from the binding display string of the Gameplay action; `R`, `I`, `C`, `H`, `B`, `T / Y`, `Z`, left Ctrl, mouse aim are table constants.
 - Done marks: `PlaceEvent`, `PickUpEvent`, `DepositResultEvent`, `PlaceBlueprintResultEvent`, `MarkResultEvent`, `RestResultEvent`, `CourtResultEvent`,
-  `BodyReasonsPanel.Opened`, `SkillGraphPanel.Opened`, map action `performed` (move, jump, inventory) and right Ctrl polled in the 250 ms refresh.
+  `BodyReasonsPanel.Opened`, `SkillGraphPanel.Opened`, map action `performed` (move, jump, inventory) and left Ctrl polled in the 250 ms refresh.
 - First `firstWindowSeconds` of a session: every hint not performed this session; after it only hints never performed in this install, dimmed.
 - `ControlHintsView` (pure): tables, length caps `MaxKeys` and `MaxLabel`, `ControlHintsState.VisibleMask`. Tests: `ControlHintsViewTests`.
 - `AmbientCue.Select(BodyReading, hurtBelow)` gives Hungry (hunger row not met), Cold (drain above 1, no warmth here), Hurt (health below `hurtBelow`) in that order.

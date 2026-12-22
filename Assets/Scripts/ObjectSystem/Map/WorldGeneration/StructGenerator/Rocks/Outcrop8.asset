@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 118de0fcb4e45065d872a19ff9baf6d5, type: 3}
+  m_Name: Outcrop8
+  m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.GenerationSettingsSO
+  gridSize: {x: 4, y: 4}
+  _availableTiles:
+  - {fileID: 11400000, guid: e9abbb2ac23c030429b1e010cd836739, type: 2}
+  - {fileID: 11400000, guid: 0004cdcb2645aa84a818af075980f771, type: 2}
+  - {fileID: 11400000, guid: 5fb2758bb071e054fb49fd9f3c1daa06, type: 2}
+  - {fileID: 11400000, guid: 2f333c18c48c03748a81912a382378d4, type: 2}
+  - {fileID: 11400000, guid: ede265389119664438c8461782d04c3b, type: 2}
+  initialTile: {fileID: 11400000, guid: e9abbb2ac23c030429b1e010cd836739, type: 2}
+  initialPattern: {fileID: 11400000, guid: 8d6e760e77442ba43881f3c5da1b9a30, type: 2}
+  collapseOrder: 0
+  IsGreedyCollapse: 1
+  maxPropagationIterations: 20
+  maxStepIterations: 30
+  chunkChance: 1
+  maxPerChunk: 2
+  siteAttempts: 4
+  mask:
+    heightMin: 0.05
+    heightMax: 0.95
+    tempMin: 0
+    tempMax: 1
+    moistMin: 0
+    moistMax: 1
+    noiseScale: 0.01
+    noiseThreshold: 0
+    noiseWeight: 0
+  maxHeightSpan: 4
+  integrity: 1

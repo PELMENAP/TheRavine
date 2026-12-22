@@ -19,11 +19,15 @@ namespace TheRavine.Base
             ["rand"] = Rand,
             ["sum"] = Sum,
             ["avg"] = Avg,
+            ["sign"] = Sign,
+            ["dist"] = Dist,
+            ["len"] = Len,
+            ["array"] = Array,
         };
 
         private static readonly HashSet<string> ReservedKeywords = new()
         {
-            "get", "send"
+            "get", "send", "sense"
         };
 
         public static bool IsBuiltIn(string name) => Functions.ContainsKey(name);
@@ -42,6 +46,15 @@ namespace TheRavine.Base
             return await function(args);
         }
 
+        private static object[] Unpack(object[] args)
+        {
+            if (args.Length != 1 || args[0] is not List<int> list) return args;
+
+            var values = new object[list.Count];
+            for (int i = 0; i < values.Length; i++) values[i] = list[i];
+            return values;
+        }
+
         private static UniTask<object> Abs(params object[] args)
         {
             if (args.Length != 1 || args[0] is not int val)
@@ -52,8 +65,10 @@ namespace TheRavine.Base
 
         private static UniTask<object> Min(params object[] args)
         {
-            if (args.Length < 2)
-                throw new RiveRuntimeException("min: expected at least 2 arguments");
+            bool array = args.Length == 1 && args[0] is List<int>;
+            args = Unpack(args);
+            if (args.Length < (array ? 1 : 2))
+                throw new RiveRuntimeException("min: expected an array or at least 2 arguments");
             
             int result = args[0] is int i0 ? i0 : 0;
             for (int idx = 1; idx < args.Length; idx++)
@@ -67,8 +82,10 @@ namespace TheRavine.Base
 
         private static UniTask<object> Max(params object[] args)
         {
-            if (args.Length < 2)
-                throw new RiveRuntimeException("max: expected at least 2 arguments");
+            bool array = args.Length == 1 && args[0] is List<int>;
+            args = Unpack(args);
+            if (args.Length < (array ? 1 : 2))
+                throw new RiveRuntimeException("max: expected an array or at least 2 arguments");
             
             int result = args[0] is int i0 ? i0 : 0;
             for (int idx = 1; idx < args.Length; idx++)
@@ -138,6 +155,7 @@ namespace TheRavine.Base
 
         private static UniTask<object> Sum(params object[] args)
         {
+            args = Unpack(args);
             if (args.Length == 0)
                 throw new RiveRuntimeException("sum: expected at least 1 argument");
             
@@ -153,6 +171,7 @@ namespace TheRavine.Base
 
         private static UniTask<object> Avg(params object[] args)
         {
+            args = Unpack(args);
             if (args.Length == 0)
                 throw new RiveRuntimeException("avg: expected at least 1 argument");
             
@@ -164,6 +183,45 @@ namespace TheRavine.Base
             }
             
             return UniTask.FromResult<object>(sum / args.Length);
+        }
+
+        private static UniTask<object> Sign(params object[] args)
+        {
+            if (args.Length != 1 || args[0] is not int val)
+                throw new RiveRuntimeException("sign: expected 1 int argument");
+
+            return UniTask.FromResult<object>(Math.Sign(val));
+        }
+
+        private static UniTask<object> Dist(params object[] args)
+        {
+            if (args.Length != 4 || args[0] is not int x1 || args[1] is not int z1 || args[2] is not int x2 || args[3] is not int z2)
+                throw new RiveRuntimeException("dist: expected 4 int arguments (x1, z1, x2, z2)");
+
+            double dx = (double)x2 - x1, dz = (double)z2 - z1;
+            return UniTask.FromResult<object>((int)Math.Min(Math.Sqrt(dx * dx + dz * dz), int.MaxValue));
+        }
+
+        private static UniTask<object> Len(params object[] args)
+        {
+            if (args.Length != 1 || args[0] is not List<int> list)
+                throw new RiveRuntimeException("len: expected 1 array argument");
+
+            return UniTask.FromResult<object>(list.Count);
+        }
+
+        private static UniTask<object> Array(params object[] args)
+        {
+            if (args.Length is < 1 or > 2 || args[0] is not int length || (args.Length == 2 && args[1] is not int))
+                throw new RiveRuntimeException("array: expected 1 or 2 int arguments (length, value)");
+
+            if (length < 0 || length > RiveParser.MaxArrayLiteralLength)
+                throw new RiveRuntimeException($"array: length must be 0..{RiveParser.MaxArrayLiteralLength}");
+
+            int fill = args.Length == 2 ? (int)args[1] : 0;
+            var list = new List<int>(length);
+            for (int i = 0; i < length; i++) list.Add(fill);
+            return UniTask.FromResult<object>(list);
         }
     }
 }

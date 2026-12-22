@@ -42,6 +42,9 @@ namespace TheRavine.Generator
         private const string ShaftKeyword = "RAIN_SHAFT";
         private const double TimeWrap = 4096d;
         private const float ShaftMinStrength = 0.02f;
+        private const float ShaftBaseInset = 0.05f;
+        private const float ShaftBaseInsetLimit = 60f;
+        private const float CloudReachPerHeight = 2.5f;
 
         private static readonly int MapId       = Shader.PropertyToID("_WeatherMap");
         private static readonly int RectId      = Shader.PropertyToID("_WeatherRect");
@@ -52,12 +55,11 @@ namespace TheRavine.Generator
         private static readonly int ShaftsId    = Shader.PropertyToID("_RainShafts");
         private static readonly int SunDirectionId = Shader.PropertyToID("_WeatherSunDirection");
         private static readonly int ShadowId    = Shader.PropertyToID("_WeatherShadow");
-        private static readonly int CloudShapeId = Shader.PropertyToID("_CloudShape");
-        private static readonly int CloudSlabId = Shader.PropertyToID("_CloudSlab");
+        private static readonly int WeatherShiftId = Shader.PropertyToID("_WeatherShift");
+        private static readonly int CirrusAxisId = Shader.PropertyToID("_CirrusAxis");
+        private static readonly int CirrusShiftId = Shader.PropertyToID("_CirrusShift");
         private static readonly int CloudPlaneId = Shader.PropertyToID("_CloudPlane");
-        private static readonly int CloudLayerId = Shader.PropertyToID("_CloudLayer");
         private static readonly int NoiseId = Shader.PropertyToID("_CloudNoise");
-        private const float CloudPresence = 0.01f;
 
         private static readonly ProfilerMarker UploadMarker = new("WeatherView.Upload");
         private static readonly ProfilerMarker RenderMarker = new("WeatherView.Render");
@@ -75,7 +77,7 @@ namespace TheRavine.Generator
         private readonly Material _ownedDrops;
         private readonly Material _ownedShafts;
         private readonly Material _ownedCloud;
-        private readonly MaterialPropertyBlock[] _cloudProps = { new(), new(), new() };
+        private readonly MaterialPropertyBlock _cloudProps = new();
         private readonly MaterialPropertyBlock _dropProps = new();
         private readonly MaterialPropertyBlock _shaftProps = new();
         private readonly Texture2D _texture;
@@ -84,7 +86,8 @@ namespace TheRavine.Generator
         private RenderParams _shaftParams;
         private RenderParams _cloudParams;
         private bool _hasCloud;
-        private bool _cloudPresent;
+        private readonly CloudFieldView _clouds;
+        private CloudMotion _replicaMotion;
 
         private NativeArray<half4> _texels;
         private NativeArray<ShaftInstance> _shafts;
@@ -101,6 +104,7 @@ namespace TheRavine.Generator
 #if UNITY_EDITOR
         private int _rainMaterialDirty = -1;
         private int _shaftMaterialDirty = -1;
+        private int _cloudMaterialDirty = -1;
 #endif
 
         public static WeatherView TryCreate(WeatherEvent weather, MapGenerator map, WeatherViewSettings settings)
@@ -204,9 +208,13 @@ namespace TheRavine.Generator
             _shaftParams = CreateParams(shafts, _shaftProps);
             if (cloud != null)
             {
-                _cloudParams = CreateParams(cloud, _cloudProps[0]);
+                _cloudParams = CreateParams(cloud, _cloudProps);
                 _hasCloud = true;
             }
+            WeatherRules rules = weather.Rules;
+            float reach = math.max(settings.cloudExtent, rules.cirrusCloudPlaneY * CloudReachPerHeight);
+            _clouds = CloudFieldView.TryCreate(reach, cells);
+            _clouds?.CopyLook(cloud);
             _noise = CloudNoise.Create(math.max(settings.cloudNoiseSize, 64));
             Shader.SetGlobalTexture(NoiseId, _noise);
             _shadowMap = CloudShadowMap.TryCreate(settings);
@@ -232,31 +240,35 @@ namespace TheRavine.Generator
                 RefreshMaterial(_settings.rainMaterial, _ownedDrops, false, ref _rainMaterialDirty);
                 RefreshMaterial(_settings.shaftMaterial != null ? _settings.shaftMaterial : _settings.rainMaterial,
                     _ownedShafts, true, ref _shaftMaterialDirty);
+                RefreshCloudLook();
 #endif
                 float3 eye = camera.transform.position;
                 Shader.SetGlobalVector(ShadowId, new Vector4(_settings.cloudShadow, _weather.Rules.cloudPlaneY, _settings.cloudShadowContrast, 0f));
-                Shader.SetGlobalVector(CloudShapeId, new Vector4(_weather.Rules.cloudSize, _weather.Rules.cloudWisps, 0f, 0f));
-                Shader.SetGlobalVector(CloudSlabId, new Vector4(_weather.Rules.cloudThickness, _weather.Rules.middleCloudThickness, 0f, 0f));
-                if (_weather.Version != _version)
-                {
-                    _version = _weather.Version;
-                    using (UploadMarker.Auto())
-                    {
-                        UploadMap();
-                        RebuildShafts();
-                    }
-                }
 
                 float dt = SimulationClock.DeltaTime;
-                UpdateWind(eye.xz, dt);
-                UpdateSky(eye.xz, dt);
+                CloudMotion motion = ViewMotion(dt, out float since);
+                float2 drift = motion.Velocity * since;
+                Shader.SetGlobalVector(WeatherShiftId, new Vector4(drift.x, drift.y, 0f, 0f));
+
+                bool stepped = _weather.Version != _version;
+                if (stepped)
+                {
+                    _version = _weather.Version;
+                    using (UploadMarker.Auto()) UploadMap();
+                }
+                bool rebuilt = _clouds != null ? _clouds.Update(_weather, eye, in motion, since) : stepped;
+                if (rebuilt) RebuildShafts(drift);
+
+                UpdateWind(eye.xz, drift, dt);
+                UpdateSky(eye.xz - drift, dt);
                 UpdateShadowMap(eye);
                 float time = (float)(SimulationClock.TimeD % TimeWrap);
                 _dropProps.SetFloat(RainTimeId, time);
                 _shaftProps.SetFloat(RainTimeId, time);
 
-                DrawClouds(camera, eye, (float)SimulationClock.TimeD);
-                bool showDrops = _settings.dropCount > 0 && eye.y - _box.y * 0.5f < _weather.Rules.cloudPlaneY && RainNear(eye);
+                DrawClouds(camera, eye, motion.At(since));
+                bool showDrops = _settings.dropCount > 0 && eye.y - _box.y * 0.5f < _weather.Rules.cloudPlaneY
+                                 && RainNear(eye.xz - drift);
                 DrawShafts(camera, showDrops);
                 if (showDrops) DrawDrops(camera, eye);
             }
@@ -264,17 +276,40 @@ namespace TheRavine.Generator
             _lightning?.Render(camera);
         }
 
+        // The authority extrapolates the motion of its weather; a replica integrates its own.
+        private CloudMotion ViewMotion(float dt, out float since)
+        {
+            if (WorldAuthority.IsAuthority)
+            {
+                since = (float)math.max(SimulationClock.TimeD - _weather.StepTime, 0d);
+                return _weather.Motion;
+            }
+
+            since = 0f;
+            _weather.AdvanceMotion(ref _replicaMotion, dt);
+            return _replicaMotion;
+        }
+
+#if UNITY_EDITOR
+        private void RefreshCloudLook()
+        {
+            if (_clouds == null || _settings.cloudMaterial == null) return;
+            int current = UnityEditor.EditorUtility.GetDirtyCount(_settings.cloudMaterial);
+            if (current == _cloudMaterialDirty) return;
+
+            _clouds.CopyLook(_settings.cloudMaterial);
+            _cloudMaterialDirty = current;
+        }
+#endif
+
         private void UploadMap()
         {
             var map = _weather.Map;
-            float cloud = 0f;
             for (int i = 0; i < _texels.Length; i++)
             {
                 float4 value = map[i];
                 _texels[i] = new half4(value);
-                cloud = math.max(cloud, value.y);
             }
-            _cloudPresent = cloud > CloudPresence;
             _texture.SetPixelData(_texels, 0);
             _texture.Apply(false);
 
@@ -284,7 +319,7 @@ namespace TheRavine.Generator
             Shader.SetGlobalVector(RectId, new Vector4(origin.x * texel, origin.y * texel, texel, _weather.Side));
         }
 
-        private void RebuildShafts()
+        private void RebuildShafts(float2 drift)
         {
             WeatherRules rules = _weather.Rules;
             float3 min = new(float.MaxValue);
@@ -298,15 +333,24 @@ namespace TheRavine.Generator
                 float strength = _weather.CellMoisture(i) * envelope;
                 if (strength < ShaftMinStrength) continue;
 
-                float2 at = _weather.CellPosition(i);
+                float2 at = _weather.CellPosition(i) + drift;
                 float radius = _weather.CellRadius(i);
                 if (!_map.TrySampleHeightBilinear(at.x, at.y, out float ground))
                     ground = _map.Ravine.Elevation(at.y);
-                float top = rules.cloudPlaneY;
+                float growth = CloudField.StormGrowth(envelope);
+                float top = rules.cloudPlaneY + math.min(rules.stormCloudHeight * growth * ShaftBaseInset, ShaftBaseInsetLimit);
                 if (ground >= top) continue;
                 float evaporation = _weather.CellEvaporation(i);
                 float bottom = ground + evaporation * (top - ground) * 0.92f;
                 float seed = (math.hash(new float3(radius, _weather.CellMoisture(i), _weather.CellCharge(i))) & 0xFFFF) * (1f / 65535f);
+
+                // The shaft stays within the flat base of the storm cloud above it.
+                if (_clouds != null && halfWidth > 0f)
+                {
+                    int archetype = CloudField.StormArchetype(CloudFieldView.StormSeed(_weather, i));
+                    float footprint = CloudField.StormRadius(radius, envelope, rules.cloudSpread, rules.stormCloudScale);
+                    radius = math.min(radius, _clouds.BaseRadius(archetype) * footprint * 2f / halfWidth);
+                }
 
                 _shafts[n++] = new ShaftInstance
                 {
@@ -325,35 +369,24 @@ namespace TheRavine.Generator
             _shaftParams.worldBounds = new Bounds((min + max) * 0.5f, max - min);
         }
 
-        private void DrawClouds(Camera camera, float3 eye, float time)
+        private void DrawClouds(Camera camera, float3 eye, double2 offset)
         {
             var rules = _weather.Rules;
-            if (!_hasCloud || (!_cloudPresent && rules.fairWeatherCover <= 0f)) return;
-
-            float height = math.abs(rules.cloudPlaneY - eye.y);
-            if (rules.fairWeatherCover > 0f) height = math.max(height, math.abs(rules.cirrusCloudPlaneY - eye.y));
-            float extent = math.max(_settings.cloudExtent, height * 2.5f);
-
-            if (rules.fairWeatherCover > 0f)
+            if (_hasCloud && rules.fairWeatherCover > 0f)
             {
-                DrawCloudLayer(camera, eye, time, extent, 2, rules.cirrusCloudPlaneY);
-                DrawCloudLayer(camera, eye, time, extent, 1, rules.middleCloudPlaneY);
+                float extent = _clouds != null ? _clouds.Radius : _settings.cloudExtent;
+                float2 shift = CloudField.CirrusShift(offset);
+                float2 axis = math.normalize(CloudField.CirrusAxis);
+                _cloudProps.SetVector(CloudPlaneId, new Vector4(extent, rules.cirrusCloudPlaneY, 0f, CloudField.LayerCover(rules.fairWeatherCover, 2)));
+                _cloudProps.SetVector(CirrusAxisId, new Vector4(axis.x, axis.y, 1f / CloudField.CirrusPeriod, 0f));
+                _cloudProps.SetVector(CirrusShiftId, new Vector4(shift.x, shift.y, 0f, 0f));
+
+                RenderParams draw = _cloudParams;
+                draw.camera = camera;
+                draw.worldBounds = new Bounds(new Vector3(eye.x, rules.cirrusCloudPlaneY, eye.z), new Vector3(2f * extent, 16f, 2f * extent));
+                Graphics.RenderPrimitives(in draw, MeshTopology.Triangles, 6, 1);
             }
-            DrawCloudLayer(camera, eye, time, extent, 0, rules.cloudPlaneY);
-        }
-
-        private void DrawCloudLayer(Camera camera, float3 eye, float time, float extent, int layer, float y)
-        {
-            var rules = _weather.Rules;
-            var properties = _cloudProps[layer];
-            properties.SetVector(CloudPlaneId, new Vector4(extent, y, time, rules.fairWeatherCover));
-            properties.SetVector(CloudLayerId, new Vector4(layer, rules.cloudClumping, 0f, 0f));
-
-            RenderParams draw = _cloudParams;
-            draw.camera = camera;
-            draw.matProps = properties;
-            draw.worldBounds = new Bounds(new Vector3(eye.x, y, eye.z), new Vector3(2f * extent, 16f, 2f * extent));
-            Graphics.RenderPrimitives(in draw, MeshTopology.Triangles, 6, 1);
+            _clouds?.Draw(camera, eye);
         }
 
         private void UpdateShadowMap(float3 eye)
@@ -362,14 +395,13 @@ namespace TheRavine.Generator
             Shader.SetGlobalVector(SunDirectionId, new Vector4(toSun.x, toSun.y, toSun.z, hasSun ? 1f : 0f));
             if (_shadowMap == null) return;
 
-            var rules = _weather.Rules;
-            if (!_hasCloud || (!_cloudPresent && rules.fairWeatherCover <= 0f))
+            if (_clouds == null || _clouds.Count == 0)
             {
                 _shadowMap.Clear();
                 return;
             }
 
-            _shadowMap.Update(_cloudParams.material, rules, eye.xz, eye.y, toSun, hasSun);
+            _shadowMap.Update(_clouds, _weather.Rules.cloudPlaneY, eye.xz, eye.y, toSun, hasSun);
         }
 
         private bool TryGetSunDirection(out float3 toSun)
@@ -423,11 +455,10 @@ namespace TheRavine.Generator
             Graphics.RenderPrimitives(in _shaftParams, MeshTopology.Triangles, 6, _shaftCount);
         }
 
-        private bool RainNear(float3 eye)
+        private bool RainNear(float2 p)
         {
             float threshold = _settings.rainThreshold;
             float2 reach = new float2(_box.x, _box.z) * 0.5f;
-            float2 p = eye.xz;
             return _weather.RainAt(p) > threshold
                 || _weather.RainAt(p + new float2(reach.x, reach.y)) > threshold
                 || _weather.RainAt(p + new float2(-reach.x, reach.y)) > threshold
@@ -435,9 +466,9 @@ namespace TheRavine.Generator
                 || _weather.RainAt(p - reach) > threshold;
         }
 
-        private void UpdateWind(float2 at, float dt)
+        private void UpdateWind(float2 at, float2 drift, float dt)
         {
-            float2 target = _weather.WindAt(at);
+            float2 target = _weather.WindAt(at - drift);
             if (_windField == null) ServiceLocator.Services.TryGet(out _windField);
             if (_windField != null) target += _windField.GetSampler(SimulationClock.Time, _windFallback).Sample(at);
 
@@ -454,11 +485,13 @@ namespace TheRavine.Generator
             Shader.SetGlobalVector(WindId, Vector4.zero);
             Shader.SetGlobalVector(ShadowId, Vector4.zero);
             Shader.SetGlobalVector(SunDirectionId, Vector4.zero);
+            Shader.SetGlobalVector(WeatherShiftId, Vector4.zero);
             SkyCover.Clear();
             Shader.SetGlobalTexture(MapId, Texture2D.blackTexture);
 
             _lightning?.Dispose();
             _shadowMap?.Dispose();
+            _clouds?.Dispose();
             Shader.SetGlobalTexture(NoiseId, Texture2D.blackTexture);
             if (_noise != null) UnityEngine.Object.Destroy(_noise);
             _shaftBuffer?.Release();

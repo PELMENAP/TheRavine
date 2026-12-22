@@ -180,7 +180,7 @@ namespace TheRavine.EntityControl
             jumpIndicator.localPosition = ViewOrientation.YawRotation * new Vector3(jumpIndicatorXOffset, jumpIndicatorYOffset + height * 0.5f, 0f);
         }
 
-        private static bool IsSprintHeld() => Keyboard.current != null && Keyboard.current.rightCtrlKey.isPressed;
+        private static bool IsSprintHeld() => Keyboard.current != null && Keyboard.current.leftCtrlKey.isPressed;
 
         private void Move()
         {

@@ -249,7 +249,12 @@ public class MoveToCommand : PlannedMoveCommand
         float2 self  = model.Position2D;
         float  total = model.Tuning.DetectionRadius * r.FleeDistanceMul;
 
-        if (!model.TryGetThreatSource(out _threat) && !TryDangerSource(r, self, total, out _threat)) return Complete();
+        if (!model.TryGetThreatSource(out _threat) && !TryDangerSource(r, self, total, out _threat))
+        {
+            // Danger with no side to it: leave the place instead of standing in it.
+            _mode = Mode.Explore;
+            return BeginExplore();
+        }
 
         _legs      = math.max(1, r.FleeZigzagLegs);
         _leg       = 0;

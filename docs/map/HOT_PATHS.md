@@ -106,7 +106,7 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 | Lightning | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.Lightning.cs` | `StrikeStep`, `Strike`, `Record`, `LightningDamageAt`, `TryFindNearestStrike` |
 | Weather math | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherMath.cs` | whole file; test `WeatherFieldJobTests.WeatherMathDoesNotAllocate` |
 | Weather rendering | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | `Render`, `UploadMap`, `RebuildShafts`, `UpdateSky`, `UpdateShadowMap` |
-| Cloud shadow | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudShadowMap.cs` | `Update` (one fullscreen bake per interval) |
+| Cloud meshes, shadow | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudFieldView.cs`, `CloudField.cs`, `CloudShadowMap.cs` | `Update`, `Draw`, `Rebuild` |
 | Lightning rendering | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/LightningView.cs` | `Render`, `Consume`, `AddBolt`, `UpdateFlash`, `UpdateLight` |
 | Chunk jobs | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/` | Burst jobs; budgeted by `FrameBudget`, not per frame |
 
@@ -147,4 +147,4 @@ RPC handlers in `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs
 - `SoaSwapBackTests` covers each per-agent table, `AgentRowsLifecycleTests` removal through `AgentRows`; contract: `docs/OPTIMIZATION.md` section 6.
 - Sound intake per frame: `WorldSoundDirector.Submit`, `Drain`, `UpdateClusters`, `SoundRequestQueue`, `SoundDedupe`, `SoundTopK`, `FootstepClusterField`; `SoundIntakeTests`.
 
-Critters (`crittersEnabled`): `docs/map/critters.md`; `CritterSystem.Step`, `CompletePending`, `CritterJobs` (lattice step, `TreadBatch`): one chain per `critterTickInterval` (`CritterSystem.*`).
+Critters (`crittersEnabled`): `docs/map/critters.md`; `CritterSystem.Step`, `CompletePending`, `CritterJobs`, `TreadBatch`: one chain per `critterTickInterval`; `CritterInstances.Rebuild` per frame.

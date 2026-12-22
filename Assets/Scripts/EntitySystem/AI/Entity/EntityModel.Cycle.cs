@@ -233,7 +233,7 @@ public partial class EntityModel
         NoteNight(dt, night, sheltered);
         if (nest != null && _foodValid && !_foodIsCritter) ColonyMarks.Food(nest, foodPos, dt, in rules);
         if (nest != null && !IsWild) ColonyMarks.Presence(nest, self, dt, Caste == Caste.Scout, in rules);
-        if (nest != null && !IsWild && (InstinctLatches & InstinctBits.Panic) != 0) ColonyMarks.Flight(nest, self, dt, in rules);
+        if (nest != null && !IsWild && (InstinctLatches & InstinctBits.Panic) != 0 && SensesThreat) ColonyMarks.Flight(nest, self, dt, in rules);
         if (IsWild) StepColonyJoin(dt, in self, in rules);
         SampleTrail(in self, nowD, in rules);
         StatsComponent    playerStats    = null;
@@ -514,7 +514,7 @@ public partial class EntityModel
             FoodToxicity    = foodTraits.Toxicity,
             Night           = night ? (byte)1 : (byte)0,
             Warned          = IsWarned ? (byte)1 : (byte)0,
-            HasThreat       = hasThreat ? (byte)1 : (byte)0,
+            HasThreat       = _threatResolved ? (byte)1 : (byte)0,
             Busy            = _runner.IsRunning ? (byte)1 : (byte)0,
             RunningAction   = running >= 0 ? (byte)running : InstinctBits.NoReflex,
             RunningDirection = _runner.CurrentDirection,

@@ -10,6 +10,8 @@ namespace TheRavine.EntitySystem.Critters
         public readonly float DietMeat;
         public readonly float DietCarrion;
         public readonly float DietCell;
+        public readonly float DietWood;
+        public readonly float DietStone;
         public readonly float Immune;
         public readonly float Speed;
         public readonly float Size;
@@ -24,7 +26,9 @@ namespace TheRavine.EntitySystem.Critters
             float meat  = math.max(block[offset + CritterGenome.IdxDietMeat], 0f);
             float carrion = math.max(block[offset + CritterGenome.IdxDietCarrion], 0f);
             float cell  = math.max(block[offset + CritterGenome.IdxDietCell], 0f);
-            float sum   = plant + fruit + meat + carrion + cell;
+            float wood  = math.max(block[offset + CritterGenome.IdxDietWood], 0f);
+            float stone = math.max(block[offset + CritterGenome.IdxDietStone], 0f);
+            float sum   = plant + fruit + meat + carrion + cell + wood + stone;
             if (sum > 1e-6f)
             {
                 float inv = 1f / sum;
@@ -33,6 +37,8 @@ namespace TheRavine.EntitySystem.Critters
                 DietMeat  = meat * inv;
                 DietCarrion = carrion * inv;
                 DietCell = cell * inv;
+                DietWood = wood * inv;
+                DietStone = stone * inv;
             }
             else
             {
@@ -41,6 +47,8 @@ namespace TheRavine.EntitySystem.Critters
                 DietMeat  = 0f;
                 DietCarrion = 0f;
                 DietCell = 0f;
+                DietWood = 0f;
+                DietStone = 0f;
             }
             Immune        = math.saturate(block[offset + CritterGenome.IdxImmune]);
             Speed         = CritterGenome.SpeedOf(block, offset);
@@ -54,7 +62,7 @@ namespace TheRavine.EntitySystem.Critters
     public static class CritterGenome
     {
         public const int MaxSpecies = 16;
-        public const int MaxSense   = 16;
+        public const int MaxSense   = 24;
         public const int MaxOutput  = 6;
 
         public const int WeightsOffset = 0;
@@ -72,7 +80,13 @@ namespace TheRavine.EntitySystem.Critters
         public const int IdxDietCell      = IdxDietCarrion + 1;
         public const int IdxImmune        = IdxDietCell + 1;
         public const int IdxSpeed         = IdxImmune + 1;
-        public const int Count            = IdxSpeed + 1;
+        public const int IdxDietWood      = IdxSpeed + 1;
+        public const int IdxDietStone     = IdxDietWood + 1;
+        public const int Count            = IdxDietStone + 1;
+
+        // Sense slots of the controller arrays written before the wood and stone senses.
+        private const int LegacySense = 16;
+        private const int LegacyControllerCount = MaxOutput * LegacySense + MaxOutput;
 
         public const float WeightLimit = 4f;
         public const float SpeedMin = 0.5f;
@@ -91,7 +105,22 @@ namespace TheRavine.EntitySystem.Critters
             new float2(0f, 1f),
             new float2(0f, 1f),
             new float2(SpeedMin, SpeedMax),
+            new float2(0f, 1f),
+            new float2(0f, 1f),
         };
+
+        // A controller of the old layout re-laid to the present one, weight for weight; any other array is returned as it is.
+        public static float[] Upgrade(float[] controller)
+        {
+            if (controller == null || controller.Length != LegacyControllerCount) return controller;
+            var result = new float[ControllerCount];
+            for (int o = 0; o < MaxOutput; o++)
+            {
+                for (int s = 0; s < LegacySense; s++) result[WeightIndex(o, s)] = controller[o * LegacySense + s];
+                result[BiasIndex(o)] = controller[MaxOutput * LegacySense + o];
+            }
+            return result;
+        }
 
         public static float SpeedOf(NativeArray<float> block, int offset)
             => math.clamp(block[offset + IdxSpeed], SpeedMin, SpeedMax);
@@ -131,7 +160,7 @@ namespace TheRavine.EntitySystem.Critters
         public static void WriteTemplate(in SimulationRules.CritterSpeciesRule rule, NativeArray<float> block, int offset, float predatorTurn = 0f)
         {
             for (int g = 0; g < Count; g++) block[offset + g] = 0f;
-            var controller = rule.controller;
+            var controller = Upgrade(rule.controller);
             if (controller != null)
             {
                 int n = math.min(controller.Length, ControllerCount);
@@ -144,6 +173,8 @@ namespace TheRavine.EntitySystem.Critters
             block[offset + IdxDietMeat]      = rule.dietMeat;
             block[offset + IdxDietCarrion]   = rule.dietCarrion;
             block[offset + IdxDietCell]      = rule.dietCell;
+            block[offset + IdxDietWood]      = math.saturate(rule.dietWood);
+            block[offset + IdxDietStone]     = math.saturate(rule.dietStone);
             block[offset + IdxImmune]        = rule.immune;
             block[offset + IdxSpeed]         = rule.speed > 0f ? math.clamp(rule.speed, SpeedMin, SpeedMax) : 1f;
             block[offset + IdxSize]          = math.clamp(rule.size, 0.3f, 3f);

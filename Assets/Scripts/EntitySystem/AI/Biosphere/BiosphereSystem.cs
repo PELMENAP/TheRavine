@@ -274,9 +274,18 @@ namespace TheRavine.EntitySystem.Biosphere
                 int fruits = chunk.FruitCount;
                 for (int f = 0; f < fruits; f++)
                 {
-                    if (index.TryAddFruit(chunk.Key, fruit[f].Pos, fruitSearchCells, maxFood, out float nutrition,
+                    if (index.HasPlantRoom(chunk.Key) && index.TryAddFruit(chunk.Key, fruit[f].Pos, fruitSearchCells, maxFood, out float nutrition,
                             chunk.FruitGenes, f * CellProgram.GenomeSize, fruit[f].Species, true, fruit[f].Toxin))
+                    {
                         flows.FoodSpawn += nutrition;
+                        continue;
+                    }
+
+                    // A fruit with no place rots where its cell stands.
+                    float2 at = ChunkFoodIndex.ChunkCenter(chunk.Key);
+                    float stored = index.ReturnToSoil(at.x, at.y, fruit[f].Energy);
+                    flows.SoilReturn    += stored;
+                    flows.CellFruitCost -= stored;
                 }
 
                 cells  += chunk.CellCount;

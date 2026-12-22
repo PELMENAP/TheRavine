@@ -26,12 +26,13 @@ namespace TheRavine.Generator
         [Min(0f)] public float spawnMargin = 128f;
 
         [Header("Cells")]
-        [Min(0.25f)] public float rainCloudSize = 1.75f;
+        [Min(0.25f)] public float rainCloudSize = 2.6f;
         [Min(1f)] public float radiusMin = 140f;
         [Min(1f)] public float radiusMax = 420f;
         [Min(1f)] public float lifeMin = 45f;
         [Min(1f)] public float lifeMax = 240f;
         [Range(0f, 1f)] public float lifeMoistureWeight = 0.7f;
+        [Tooltip("Cloud velocity per unit of mean wind on a 600 s day; shorter days move the clouds faster.")]
         [Min(0f)] public float driftFactor = 40f;
         [Min(0.1f)] public float inertiaSeconds = 20f;
         [Range(0f, 1f)] public float moistureMin = 0.1f;
@@ -41,15 +42,19 @@ namespace TheRavine.Generator
         [Range(0f, 1f)] public float chargeHeatCorrelation = 0.8f;
         [Min(1f)] public float cloudSpread = 1.4f;
         [Range(0f, 1f)] public float cloudBase = 0.4f;
+        [Tooltip("Visual footprint of a storm cloud relative to cell radius times cloudSpread.")]
+        [Min(0.25f)] public float stormCloudScale = 1.5f;
+        [Tooltip("Visual height of a full grown storm cloud above cloudPlaneY.")]
+        [Min(1f)] public float stormCloudHeight = 1400f;
 
         [Header("Cloud layers")]
         [Tooltip("Lowest cloud elevation in world coordinates. Also used by rain shafts and lightning.")]
         public float cloudPlaneY = 1000f;
         public float middleCloudPlaneY = 2000f;
         public float cirrusCloudPlaneY = 4000f;
-        [Tooltip("Height of the lowest cloud slab above cloudPlaneY.")]
+        [Tooltip("Greatest height of a fair cloud of the lowest layer above cloudPlaneY.")]
         [Min(1f)] public float cloudThickness = 600f;
-        [Tooltip("Height of the middle cloud slab above middleCloudPlaneY.")]
+        [Tooltip("Greatest height of a fair cloud of the middle layer above middleCloudPlaneY.")]
         [Min(1f)] public float middleCloudThickness = 500f;
         [Range(0f, 1f)] public float fairWeatherCover = 0.46f;
         [Range(0f, 1f)] public float cloudClumping = 0.85f;
@@ -98,6 +103,8 @@ namespace TheRavine.Generator
             moistureMax = Mathf.Max(moistureMax, moistureMin);
             chargeMax = Mathf.Max(chargeMax, chargeMin);
             cloudSpread = Mathf.Max(cloudSpread, 1f);
+            stormCloudScale = Mathf.Max(stormCloudScale, 0.25f);
+            stormCloudHeight = Mathf.Max(stormCloudHeight, 1f);
             middleCloudPlaneY = Mathf.Max(middleCloudPlaneY, cloudPlaneY + 1f);
             cirrusCloudPlaneY = Mathf.Max(cirrusCloudPlaneY, middleCloudPlaneY + 1f);
             cloudThickness = Mathf.Clamp(cloudThickness, 1f, middleCloudPlaneY - cloudPlaneY);

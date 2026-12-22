@@ -78,6 +78,17 @@ namespace TheRavine.EntitySystem.Critters
             Sense[s0 + CritterSense.PlantGradLat] = World.PlantAt(pos + left * r, P.DensityNorm) - World.PlantAt(pos - left * r, P.DensityNorm);
 
             int g0 = i * CritterGenome.Count;
+            // Only a body with the gene looks: everyone else keeps zeros and pays nothing for the lookups.
+            if (Genome[g0 + CritterGenome.IdxDietWood] > 0f)
+            {
+                Sense[s0 + CritterSense.WoodDensity] = World.WoodAt(pos, P.DensityNorm);
+                Sense[s0 + CritterSense.WoodGradLat] = World.WoodAt(pos + left * r, P.DensityNorm) - World.WoodAt(pos - left * r, P.DensityNorm);
+            }
+            if (Genome[g0 + CritterGenome.IdxDietStone] > 0f)
+            {
+                Sense[s0 + CritterSense.StoneDensity] = World.StoneAt(pos, P.DensityNorm);
+                Sense[s0 + CritterSense.StoneGradLat] = World.StoneAt(pos + left * r, P.DensityNorm) - World.StoneAt(pos - left * r, P.DensityNorm);
+            }
             float size = math.max(Genome[g0 + CritterGenome.IdxSize], 0.05f);
             byte species = Species[i];
 
@@ -242,7 +253,7 @@ namespace TheRavine.EntitySystem.Critters
             byte intent = 0;
             if (Output[o0 + CritterOutput.Eat] > 0f
                 && (Sense[s0 + CritterSense.PlantDensity] > 0f || Sense[s0 + CritterSense.FruitDensity] > 0f
-                    || genes.DietCarrion > 0f || genes.DietCell > 0f))
+                    || genes.DietCarrion > 0f || genes.DietCell > 0f || genes.DietWood > 0f || genes.DietStone > 0f))
                 intent |= CritterIntent.Eat;
             int target = Target[i];
             if (Output[o0 + CritterOutput.Attack] > 0f && target >= 0 && CritterHeading.Chebyshev(cell, Cell[target]) <= P.ReachCells)

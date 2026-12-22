@@ -18,7 +18,11 @@ namespace TheRavine.EntitySystem.Critters
         public const int Danger       = 13;
         public const int BiggerFwd    = 14;
         public const int SmallerFwd   = 15;
-        public const int Count        = 16;
+        public const int WoodDensity  = 16;
+        public const int WoodGradLat  = 17;
+        public const int StoneDensity = 18;
+        public const int StoneGradLat = 19;
+        public const int Count        = 20;
 
         private const int LayoutCheck = 1 / (Count <= CritterGenome.MaxSense ? 1 : 0);
     }

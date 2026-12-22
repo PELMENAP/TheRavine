@@ -16,7 +16,7 @@ Every principle is a law of the world, so it holds for every creature, the playe
 - Every flow is booked in `EnergyLedger` (`Assets/Scripts/EntitySystem/AI/Colony/EnergyLedger.cs`). Tests check the ledger identity for agents (`EnergyLedger`) and for cells (`CellTests`).
 - Birth, death, digestion and decay move energy between pools and never create it. A birth transfers energy from the parent (`BirthRule`, `ColonyPopulation.TryBirthTransfer`). A death returns the body to a corpse or to humus.
 - Chemistry conserves every element: `ChemistryTable` rejects an unbalanced reaction (`docs/map/biosphere.md`).
-- Outside `ChemistryTable`, organic matter and energy are tracked as one conserved currency in `EnergyLedger`; soil fertility is the mineral pool, and plant regrowth over it (`ChunkFoodIndex.TickEcology`) is the external energy input that turns it into food; the season does not set the growth rate, winter only makes plants wilt (`winterWiltTau`).
+- Outside `ChemistryTable`, organic matter and energy are tracked as one conserved currency in `EnergyLedger`; soil fertility is the mineral pool, and plant regrowth over it (`ChunkFoodIndex.GrowPlants`) is the external energy input that turns it into food; the season multiplies the growth rate (`foodGrowthWinter`..`foodGrowthSummer`, year mean of the two) and winter makes plants wilt (`winterWiltTau`). Wood is a second external input (`WoodIntake`); stone eaten by critters returns minerals to fertility.
 
 ### 1.2 Biogenic migration of atoms (Vernadsky's first biogeochemical principle)
 - Matter circulates. Plants grow from soil fertility. Creatures eat plants, meat and fruit. Digestion losses, deaths and spoiled corpses return to humus (`ChunkFoodIndex.ReturnToSoil`), and humus feeds growth and cells again (`DrawSoil`).
@@ -93,7 +93,7 @@ Creatures change the medium they live in, and the change feeds back on them:
 | Biogenic matter | Made by life and no longer alive | Corpses, carried and stored food, fruit of cells, nest storage |
 | Bio-inert matter | Made jointly by life and inert processes | Soil humus and compaction (`docs/map/soil.md`), chemistry field substances |
 | Inert matter | Formed without life | Terrain, rock, water, landforms (`docs/map/landforms.md`, `docs/map/ravine.md`) |
-| Energy inflow | The external driver of the cycles | Plant regrowth over soil fertility (`ChunkFoodIndex.TickEcology`), limited by winter wilt (`SeasonClock`), founder seeds, heat and fuel, lightning (`docs/map/map-events.md`) |
+| Energy inflow | The external driver of the cycles | Plant regrowth over soil fertility (`ChunkFoodIndex.GrowPlants`), limited by winter wilt (`SeasonClock`), founder seeds, heat and fuel, lightning (`docs/map/map-events.md`) |
 
 Note: `birds` and `mobs` are currently ambient layers outside `EnergyLedger` and the trophic web below until migrated to the full lifecycle.
 

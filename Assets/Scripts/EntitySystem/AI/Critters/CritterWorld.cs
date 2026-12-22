@@ -19,6 +19,8 @@ namespace TheRavine.EntitySystem.Critters
         [ReadOnly] public NativeArray<byte> Plant;
         [ReadOnly] public NativeArray<byte> Fruit;
         [ReadOnly] public NativeArray<float> Danger;
+        [ReadOnly] public NativeArray<byte> Wood;
+        [ReadOnly] public NativeArray<byte> Stone;
 
         public bool TryLocate(float2 position, out int slot, out int cellIndex, out int block)
         {
@@ -54,6 +56,18 @@ namespace TheRavine.EntitySystem.Critters
             return math.saturate(Plant[slot * Blocks + block] / norm);
         }
 
+        public float WoodAt(float2 position, float norm)
+        {
+            if (!TryLocate(position, out int slot, out _, out int block)) return 0f;
+            return math.saturate(Wood[slot * Blocks + block] / norm);
+        }
+
+        public float StoneAt(float2 position, float norm)
+        {
+            if (!TryLocate(position, out int slot, out _, out int block)) return 0f;
+            return math.saturate(Stone[slot * Blocks + block] / norm);
+        }
+
         public float DangerAt(float2 position)
         {
             if (!TryLocate(position, out int slot, out _, out int block)) return 0f;
@@ -73,6 +87,11 @@ namespace TheRavine.EntitySystem.Critters
         private NativeArray<byte>  _land;
         private NativeArray<byte>  _plant;
         private NativeArray<byte>  _fruit;
+        private NativeArray<byte>  _wood;
+        private NativeArray<byte>  _stone;
+        private NativeArray<ulong> _foodRows;
+        private NativeArray<ulong> _woodRows;
+        private NativeArray<ulong> _stoneRows;
         private NativeArray<float> _danger;
         private bool[] _dangerSet = new bool[16];
         private NativeArray<float> _height;
@@ -107,6 +126,11 @@ namespace TheRavine.EntitySystem.Critters
             _plant = new NativeArray<byte>(_capacity * CritterWorldView.Blocks, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             _fruit = new NativeArray<byte>(_capacity * CritterWorldView.Blocks, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             _danger = new NativeArray<float>(_capacity * CritterWorldView.Blocks, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            _wood = new NativeArray<byte>(_capacity * CritterWorldView.Blocks, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            _stone = new NativeArray<byte>(_capacity * CritterWorldView.Blocks, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            _foodRows  = new NativeArray<ulong>(_capacity * CritterWorldView.ChunkSize, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            _woodRows  = new NativeArray<ulong>(_capacity * CritterWorldView.ChunkSize, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            _stoneRows = new NativeArray<ulong>(_capacity * CritterWorldView.ChunkSize, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             _height = new NativeArray<float>(_capacity * CritterWorldView.LandCells, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             _occupancy = new NativeArray<byte>(_capacity * CritterWorldView.LandCells, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             _maskScratch   = new NativeArray<byte>(CritterWorldView.LandCells, Allocator.Persistent, NativeArrayOptions.ClearMemory);
@@ -120,7 +144,15 @@ namespace TheRavine.EntitySystem.Critters
             Plant = _plant,
             Fruit = _fruit,
             Danger = _danger,
+            Wood = _wood,
+            Stone = _stone,
         };
+
+        // Rows of 64 cells per slot, as of the last RefreshReach.
+        public NativeArray<ulong> FoodRows => _foodRows;
+        public NativeArray<ulong> WoodRows => _woodRows;
+        public NativeArray<ulong> StoneRows => _stoneRows;
+        public NativeArray<float> Heights => _height;
 
         public bool TryGetSlot(long chunkKey, out int slot) => _slots.TryGetValue(chunkKey, out slot);
 
@@ -234,6 +266,23 @@ namespace TheRavine.EntitySystem.Critters
             }
         }
 
+        // Right before the eating: within that pass the rows only lose cells, so an empty 3x3 stays empty.
+        public void RefreshReach(ICritterEnvironment env)
+        {
+            const int rows = CritterWorldView.ChunkSize;
+            for (int s = 0; s < _slotCount; s++)
+            {
+                if (!_slotUsed[s]) continue;
+                var food = _foodRows.GetSubArray(s * rows, rows);
+                var wood = _woodRows.GetSubArray(s * rows, rows);
+                var stone = _stoneRows.GetSubArray(s * rows, rows);
+                if (env.FillReachRows(_slotKey[s], food, wood, stone)) continue;
+                for (int r = 0; r < rows; r++) food[r] = wood[r] = stone[r] = ulong.MaxValue;
+            }
+        }
+
+        private readonly byte[] _noFruit = new byte[CritterWorldView.Blocks];
+
         private void RefreshFood(ICritterEnvironment env)
         {
             ChunkTotal = 0;
@@ -242,8 +291,9 @@ namespace TheRavine.EntitySystem.Critters
                 if (!_slotUsed[s]) continue;
                 ChunkTotal++;
                 env.FillFoodBlocks(_slotKey[s], _plant.GetSubArray(s * CritterWorldView.Blocks, CritterWorldView.Blocks));
-                var fruit = _fruit.GetSubArray(s * CritterWorldView.Blocks, CritterWorldView.Blocks);
-                for (int b = 0; b < CritterWorldView.Blocks; b++) fruit[b] = 0;
+                NativeArray<byte>.Copy(_noFruit, 0, _fruit, s * CritterWorldView.Blocks, CritterWorldView.Blocks);
+                env.FillGnawBlocks(_slotKey[s], _wood.GetSubArray(s * CritterWorldView.Blocks, CritterWorldView.Blocks),
+                    _stone.GetSubArray(s * CritterWorldView.Blocks, CritterWorldView.Blocks));
             }
 
             int count = env.CopyFruitCells(ref _fruitCells);
@@ -311,6 +361,11 @@ namespace TheRavine.EntitySystem.Critters
             Resize(ref _occupancy, capacity * CritterWorldView.LandCells);
             Resize(ref _plant, capacity * CritterWorldView.Blocks);
             Resize(ref _fruit, capacity * CritterWorldView.Blocks);
+            Resize(ref _wood, capacity * CritterWorldView.Blocks);
+            Resize(ref _stone, capacity * CritterWorldView.Blocks);
+            Resize(ref _foodRows, capacity * CritterWorldView.ChunkSize);
+            Resize(ref _woodRows, capacity * CritterWorldView.ChunkSize);
+            Resize(ref _stoneRows, capacity * CritterWorldView.ChunkSize);
             var danger = new NativeArray<float>(capacity * CritterWorldView.Blocks, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             NativeArray<float>.Copy(_danger, danger, _danger.Length);
             _danger.Dispose();
@@ -322,18 +377,12 @@ namespace TheRavine.EntitySystem.Critters
             _capacity = capacity;
         }
 
-        private static void Resize(ref NativeArray<byte> array, int length)
+        private static void Resize<T>(ref NativeArray<T> array, int length) where T : struct
         {
-            var next = new NativeArray<byte>(length, Allocator.Persistent, NativeArrayOptions.ClearMemory);
-            NativeArray<byte>.Copy(array, next, array.Length);
+            var next = new NativeArray<T>(length, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            NativeArray<T>.Copy(array, next, array.Length);
             array.Dispose();
             array = next;
-        }
-
-        public void ClearCounts()
-        {
-            for (int s = 0; s < _slotCount; s++) ChunkCount[s] = 0;
-            Array.Clear(SpeciesCount, 0, math.min(SpeciesCount.Length, _slotCount * CritterGenome.MaxSpecies));
         }
 
         public void Dispose()
@@ -344,6 +393,11 @@ namespace TheRavine.EntitySystem.Critters
             if (_land.IsCreated) _land.Dispose();
             if (_plant.IsCreated) _plant.Dispose();
             if (_fruit.IsCreated) _fruit.Dispose();
+            if (_wood.IsCreated) _wood.Dispose();
+            if (_stone.IsCreated) _stone.Dispose();
+            if (_foodRows.IsCreated) _foodRows.Dispose();
+            if (_woodRows.IsCreated) _woodRows.Dispose();
+            if (_stoneRows.IsCreated) _stoneRows.Dispose();
             if (_danger.IsCreated) _danger.Dispose();
             if (_height.IsCreated) _height.Dispose();
             if (_occupancy.IsCreated) _occupancy.Dispose();

@@ -28,8 +28,6 @@ namespace TheRavine.Base
             editorPanel?.SetActive(false);
 
             filesDropdown.onValueChanged.AddListener(index => OnDropdownValueChanged());
-
-            RefreshFilesList().Forget();
         }
 
         public async UniTaskVoid CreateNewFile(string fileName)
@@ -199,20 +197,29 @@ namespace TheRavine.Base
                 }
             }
 
-            return await interpreter.ExecuteScriptAsync(fileName, args);
+            var values = new object[args.Length];
+            for (int i = 0; i < args.Length; i++) values[i] = args[i];
+            return await interpreter.ExecuteScriptAsync(fileName, values);
         }
 
+        // Handlers come last: "start" must find its script already loaded.
         public async UniTaskVoid LoadAllFilesToInterpreter()
         {
+            await scriptFileManager.InstallSamplesAsync();
+            RefreshFilesList().Forget();
             var files = await scriptFileManager.ListIdsAsync();
             foreach (var fileName in files)
             {
                 var content = await scriptFileManager.LoadAsync(fileName);
-                if (content != null)
+                if (content == null) continue;
+                if (RiveBuiltInFunctions.IsReserved(fileName))
                 {
-                    interpreter.LoadFile(fileName, content);
+                    logger.LogWarning($"Скрипт '{fileName}' не загружен: имя стало зарезервированным, сохраните его под другим именем");
+                    continue;
                 }
+                interpreter.LoadFile(fileName, content);
             }
+            await scriptFileManager.LoadHandlersAsync(interpreter);
         }
 
         public string GetCurrentFileName() => currentFileName;

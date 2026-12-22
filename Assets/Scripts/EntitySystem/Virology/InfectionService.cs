@@ -232,9 +232,11 @@ namespace TheRavine.EntityControl.Virology
             return receiver.TryInsertSegment(_mutated, total, hybridStrain, hybridLineage, _rng.NextUInt());
         }
 
-        public bool InjectStrain(EntityModel target, int length, uint seed)
+        public bool InjectStrain(EntityModel target, int length, uint seed) => InjectStrain(target?.Virology, length, seed);
+
+        public bool InjectStrain(VirologyComponent target, int length, uint seed)
         {
-            if (!_created || target?.Virology == null || !target.Virology.IsCreated) return false;
+            if (!_created || target == null || !target.IsCreated || target.IsDisposed) return false;
 
             length = math.clamp(length, 4, PayloadCapacity);
             var rng = new XorShift32(seed == 0u ? 1u : seed);
@@ -242,7 +244,7 @@ namespace TheRavine.EntityControl.Virology
                 _mutated[i] = (ushort)(rng.NextUInt() & 0xFFFFu);
 
             ulong strainId = ViralMutator.ComputeStrainId(_mutated, length);
-            return target.Virology.TryInsertSegment(_mutated, length, strainId, strainId, rng.NextUInt());
+            return target.TryInsertSegment(_mutated, length, strainId, strainId, rng.NextUInt());
         }
 
         public bool InjectRecipe(EntityModel target, ProteinAction[] recipe, uint seed)

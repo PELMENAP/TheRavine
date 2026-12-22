@@ -53,17 +53,87 @@ namespace TheRavine.Base
                 
                 if (result.Success)
                 {
-                    context.Display($"{fileName}: {result.ReturnValue}");
+                    context.Display($"{fileName}: {result.ReturnValue.ToRiveString()}");
                 }
                 else
                 {
-                    context.Display($"Ошибка выполнения скрипта {fileName}: {result.ErrorMessage}");
+                    context.DisplayPlain($"Ошибка выполнения скрипта {fileName}: {result.ErrorMessage}");
                 }
             }
             catch (Exception ex)
             {
                 context.Display($"Критическая ошибка при выполнении скрипта {fileName}: {ex.Message}");
             }
+        }
+    }
+
+    public class ScheduleScriptCommand : ICommand
+    {
+        private const string Usage = "~every <мс> <скрипт> [args...]";
+
+        public string Name => "~every";
+        public string ShortName => "~ev";
+        public string Description => "Повторяет скрипт через интервал, без аргументов показывает список: " + Usage;
+
+        public UniTask ExecuteAsync(string[] args, CommandContext context)
+        {
+            RiveRuntime runtime = context.ScriptInterpreter;
+            if (args.Length == 1)
+            {
+                context.Display($"Выполняется скриптов: {runtime.ActiveRuns}, по расписанию: {runtime.Schedules.Count}");
+                foreach (RiveSchedule schedule in runtime.Schedules)
+                    context.Display($"  {schedule.FileName}: каждые {schedule.IntervalMs} мс, запусков {schedule.Runs}, пропущено {schedule.Skipped}");
+                return UniTask.CompletedTask;
+            }
+
+            if (args.Length < 3 || args.Length - 3 > RiveParser.MaxCallArguments ||
+                DebugCommandArgs.ParseBounded(args[1], RiveRuntime.MinScheduleIntervalMs, RiveRuntime.MaxScheduleIntervalMs, out int interval) != DebugArgError.None)
+            {
+                context.Display($"Использование: {Usage}, интервал {RiveRuntime.MinScheduleIntervalMs}..{RiveRuntime.MaxScheduleIntervalMs}");
+                return UniTask.CompletedTask;
+            }
+
+            var values = new int[args.Length - 3];
+            for (int i = 0; i < values.Length; i++)
+            {
+                if (int.TryParse(args[i + 3], out values[i])) continue;
+                context.Display($"Неверный аргумент: {args[i + 3]} (ожидается число)");
+                return UniTask.CompletedTask;
+            }
+
+            context.Display($"Скрипт {args[2]} повторяется каждые {interval} мс. Остановить: ~stop {args[2]}");
+            string error = runtime.StartSchedule(args[2], interval, values,
+                (name, message) => context.DisplayPlain($"Повтор {name} остановлен: {message}"));
+            if (error != null) context.DisplayPlain($"Повтор не запущен: {error}");
+            return UniTask.CompletedTask;
+        }
+    }
+
+    public class StopScriptCommand : ICommand
+    {
+        public string Name => "~stop";
+        public string ShortName => "~stp";
+        public string Description => "Останавливает повтор скрипта или все скрипты: ~stop <скрипт>, ~stop all";
+
+        public UniTask ExecuteAsync(string[] args, CommandContext context)
+        {
+            if (args.Length != 2)
+            {
+                context.Display("Использование: ~stop <скрипт>, ~stop all");
+                return UniTask.CompletedTask;
+            }
+
+            if (args[1] == "all")
+            {
+                context.ScriptInterpreter.CancelAll();
+                context.Display("Все скрипты остановлены");
+                return UniTask.CompletedTask;
+            }
+
+            context.Display(context.ScriptInterpreter.StopSchedule(args[1])
+                ? $"Повтор {args[1]} остановлен"
+                : $"Скрипт {args[1]} не повторяется");
+            return UniTask.CompletedTask;
         }
     }
 
@@ -147,7 +217,7 @@ namespace TheRavine.Base
     {
         public string Name => "~file";
         public string ShortName => "~f";
-        public string Description => "Показывает информацию о скриптах: ~file [list/info <filename>/builtin]";
+        public string Description => "Скрипты: ~file [list/info <filename>/builtin/samples/restore <filename>], restore возвращает готовому скрипту исходный текст";
 
         public async UniTask ExecuteAsync(string[] args, CommandContext context)
         {
@@ -157,7 +227,7 @@ namespace TheRavine.Base
                 var builtInCount = context.ScriptInterpreter.GetBuiltInFunctionNames().Count;
                 context.Display($"Доступно скриптов: {files.Count}");
                 context.Display($"Встроенных функций: {builtInCount}");
-                context.Display("Используйте: ~file list | ~file builtin");
+                context.Display("Используйте: ~file list | ~file builtin | ~file samples");
                 return;
             }
 
@@ -188,6 +258,39 @@ namespace TheRavine.Base
                     {
                         context.Display($"  - {func}");
                     }
+                    context.Display("Датчики мира, sense(имя):");
+                    context.Display("  " + string.Join(", ", context.ScriptInterpreter.GetSensorNames()));
+                    break;
+
+                case "samples":
+                    context.Display("Готовые скрипты, их можно менять и удалять. Открыть: ~edit <имя>, вернуть исходный текст: ~file restore <имя>");
+                    foreach (var sample in RiveSamples.LoadAll(UnityEngine.Debug.isDebugBuild))
+                        context.DisplayPlain($"  {sample.Key}: {RiveSamples.Describe(sample.Value)}");
+                    break;
+
+                case "restore":
+                    if (args.Length != 3)
+                    {
+                        context.Display("Использование: ~file restore <filename>");
+                        return;
+                    }
+
+                    if (!RiveSamples.LoadAll(UnityEngine.Debug.isDebugBuild).TryGetValue(args[2], out var original))
+                    {
+                        context.DisplayPlain($"Готового скрипта {args[2]} нет, список: ~file samples");
+                        return;
+                    }
+
+                    // An open editor would save the old text over the restored one.
+                    if (context.ScriptEditor.GetCurrentFileName() == args[2])
+                    {
+                        context.DisplayPlain($"Скрипт {args[2]} открыт в редакторе, сначала закройте его: ~close");
+                        return;
+                    }
+
+                    await context.scriptFileManager.SaveAsync(args[2], original);
+                    context.ScriptInterpreter.LoadFile(args[2], original);
+                    context.DisplayPlain($"Скрипт {args[2]} возвращён к исходному тексту");
                     break;
 
                 case "info":
@@ -225,7 +328,7 @@ namespace TheRavine.Base
                     break;
 
                 default:
-                    context.Display("Использование: ~file [list/info <filename>/builtin]");
+                    context.Display("Использование: ~file [list/info <filename>/builtin/samples/restore <filename>]");
                     break;
             }
         }
@@ -267,6 +370,9 @@ namespace TheRavine.Base
 
                     await context.scriptFileManager.DeleteAsync(fileName);
                     context.ScriptInterpreter.UnloadFile(fileName);
+                    context.ScriptInterpreter.StopSchedule(fileName);
+                    if (context.ScriptInterpreter.RemoveHandlers(null, fileName) > 0)
+                        await context.scriptFileManager.SaveHandlersAsync(context.ScriptInterpreter.Handlers);
 
                     if (context.ScriptEditor.GetCurrentFileName() == fileName)
                     {
@@ -316,8 +422,10 @@ namespace TheRavine.Base
                 var content = context.ScriptEditor.GetCurrentContent();
 
                 await context.scriptFileManager.SaveAsync(fileName, content);
-                context.ScriptInterpreter.LoadFile(fileName, content);
-                context.Display("Файл сохранен успешно");
+                string error = context.ScriptInterpreter.LoadFile(fileName, content);
+                context.DisplayPlain(error == null
+                    ? "Файл сохранен успешно"
+                    : $"Файл сохранен, но не разобран, работает прежняя версия: {error}");
             }
             catch (Exception ex)
             {

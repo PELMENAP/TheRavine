@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 118de0fcb4e45065d872a19ff9baf6d5, type: 3}
+  m_Name: SpruceWindbreak
+  m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.GenerationSettingsSO
+  gridSize: {x: 16, y: 3}
+  _availableTiles:
+  - {fileID: 11400000, guid: c451f0a6d16ffea4f818028f7267bdb3, type: 2}
+  - {fileID: 11400000, guid: 8e5fcc9a16b71e24493a0f21b9dcee8f, type: 2}
+  - {fileID: 11400000, guid: 8bf79abab3a3c5e4cb37075d0d543ce9, type: 2}
+  initialTile: {fileID: 0}
+  initialPattern: {fileID: 0}
+  collapseOrder: 0
+  IsGreedyCollapse: 1
+  maxPropagationIterations: 20
+  maxStepIterations: 4
+  chunkChance: 0.05
+  maxPerChunk: 1
+  siteAttempts: 6
+  mask:
+    heightMin: 0.1
+    heightMax: 0.6
+    tempMin: 0
+    tempMax: 0.45
+    moistMin: 0.3
+    moistMax: 1
+    noiseScale: 0.01
+    noiseThreshold: 0
+    noiseWeight: 0
+  maxHeightSpan: 4
+  integrity: 1

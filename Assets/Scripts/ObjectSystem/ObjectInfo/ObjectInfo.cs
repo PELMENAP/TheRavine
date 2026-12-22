@@ -61,6 +61,10 @@ public class ObjectInfo : ScriptableObject
     [Header("Fire")]
     [SerializeField] private bool objectCanBurn;
 
+    [Header("Wood")]
+    [Tooltip("What a wood eater can gnaw: a living tree, or dead wood that wears faster. None for anything else, burnable or not.")]
+    [SerializeField] private WoodKind woodKind;
+
     [Header("Held")]
     [SerializeField] private bool emitsWhenHeld;
 
@@ -71,6 +75,7 @@ public class ObjectInfo : ScriptableObject
 
     public ushort Id => id;
     public float StoneSize => stoneSize;
+    public WoodKind WoodKind => woodKind;
     public ushort DefaultAmount => defaultAmount;
     public ushort InitialPoolSize => initialPoolSize;
     public InstanceType InstanceType => instanceType;
@@ -130,6 +135,8 @@ public class ObjectInfo : ScriptableObject
     public void EditorAssignEmitsWhenHeld(bool value) => emitsWhenHeld = value;
 
     public void EditorAssignBuildGrid(bool value) => buildGrid = value;
+
+    public void EditorAssignWood(WoodKind value) => woodKind = value;
 #endif
 }
 
@@ -160,3 +167,5 @@ public enum FarMode : byte
 }
 
 public enum FoodKind : byte { Plant = 0, Toxic = 1, Large = 2, Meat = 3 }
+
+public enum WoodKind : byte { None = 0, Living = 1, Dead = 2 }

@@ -65,7 +65,7 @@ public readonly struct CorpseBite
     }
 }
 
-public sealed class ChunkFoodIndex : ISeedSite
+public sealed partial class ChunkFoodIndex : ISeedSite
 {
     private const int   Size       = MapGenerator.TerrainSide;
     private const int   ChunkShift = 6;
@@ -77,6 +77,11 @@ public sealed class ChunkFoodIndex : ISeedSite
     private readonly ObjectInfo[] _foodByKind = new ObjectInfo[(int)FoodKind.Meat + 1];
     private bool _foodTableBuilt;
     private bool[] _foodTable = System.Array.Empty<bool>();
+    public const int MaxPlantSpecies = 16;
+    private readonly ObjectInfo[] _plants = new ObjectInfo[MaxPlantSpecies];
+    // Prefab id -> plant species + 1; 0 for anything that is not a plant.
+    private byte[] _plantSlot = System.Array.Empty<byte>();
+    private int _plantCount;
     private readonly LongDictionary<FoodChunk> _chunks = new(64);
     private readonly LongDictionary<float> _meat = new(32);
     private double _foodTotal;
@@ -114,16 +119,43 @@ public sealed class ChunkFoodIndex : ISeedSite
         if (_registry.Count == 0) return;
 
         var table = new bool[_registry.IdCapacity];
+        _plantSlot = new byte[_registry.IdCapacity];
+        _plantCount = 0;
         for (int i = 0; i < _registry.Count; i++)
         {
             ObjectInfo info = _registry.GetDense(i);
             if (info == null || !info.IsFood) continue;
             if ((uint)info.Id < (uint)table.Length) table[info.Id] = true;
             _foodByKind[(int)info.FoodKind] ??= info;
+            if (info.FoodKind != FoodKind.Plant || _plantCount >= MaxPlantSpecies || (uint)info.Id >= (uint)_plantSlot.Length) continue;
+            _plants[_plantCount] = info;
+            _plantSlot[info.Id] = (byte)++_plantCount;
         }
         _foodTable = table;
         ChunkData.SetFoodTable(table);
+        BuildGnawTable();
         _foodTableBuilt = true;
+    }
+
+    public int PlantSpeciesCount => _plantCount;
+
+    public ObjectInfo PlantSpecies(int species) => _plants[species];
+
+    public int PlantsIn(long chunkKey, int species) => _chunks.TryGetValue(chunkKey, out FoodChunk fc) ? fc.Plants[species] : 0;
+
+    // Living plants of every species over all indexed chunks; into has MaxPlantSpecies slots.
+    public void CountPlants(int[] into)
+    {
+        System.Array.Clear(into, 0, into.Length);
+        foreach (var kv in _chunks)
+            for (int s = 0; s < _plantCount; s++) into[s] += kv.Value.Plants[s];
+    }
+
+    private void CountPlant(FoodChunk fc, int prefabId, int delta)
+    {
+        if ((uint)prefabId >= (uint)_plantSlot.Length || _plantSlot[prefabId] == 0) return;
+        int s = _plantSlot[prefabId] - 1;
+        fc.Plants[s] = math.max(fc.Plants[s] + delta, 0);
     }
 
     private ObjectInfo FoodInfoOf(int prefabId)
@@ -138,6 +170,8 @@ public sealed class ChunkFoodIndex : ISeedSite
         public readonly ulong[] PrevRows = new ulong[Size];
         public readonly ulong[] Infected = new ulong[Size];
         public readonly byte[]  Maturity = new byte[Size * Size];
+        public readonly int[]   Plants   = new int[MaxPlantSpecies];
+        public readonly GnawBlocks Gnaw  = new();
         public int   Count;
         public int   BuiltFoodRevision = -1;
         public int   BuiltEpoch = -1;
@@ -148,6 +182,7 @@ public sealed class ChunkFoodIndex : ISeedSite
         public readonly float[] Humus = new float[SoilGrid.Cells];
         public double FoodEnergy;
         public float MaturityBudget;
+        public float GrowthBudget;
         public double LastEcology = -1.0;
 
         public void Reset()
@@ -155,6 +190,8 @@ public sealed class ChunkFoodIndex : ISeedSite
             System.Array.Clear(Rows, 0, Rows.Length);
             System.Array.Clear(Infected, 0, Infected.Length);
             System.Array.Clear(Maturity, 0, Maturity.Length);
+            System.Array.Clear(Plants, 0, Plants.Length);
+            Gnaw.Reset();
             Count          = 0;
             BuiltFoodRevision = -1;
             BuiltEpoch     = -1;
@@ -165,6 +202,7 @@ public sealed class ChunkFoodIndex : ISeedSite
             System.Array.Clear(Humus, 0, Humus.Length);
             FoodEnergy     = 0.0;
             MaturityBudget = 0f;
+            GrowthBudget   = 0f;
             LastEcology    = -1.0;
         }
     }
@@ -356,6 +394,7 @@ public sealed class ChunkFoodIndex : ISeedSite
 
         if (fc.BuiltFoodRevision != cd.FoodRevision || fc.BuiltEpoch != cd.Epoch || !ReferenceEquals(fc.Source, cd))
         {
+            using var rebuild = RebuildMarker.Auto();
             int oldCount = fc.Count;
 
             if (fc.BuiltEpoch != cd.Epoch || !ReferenceEquals(fc.Source, cd))
@@ -370,6 +409,7 @@ public sealed class ChunkFoodIndex : ISeedSite
 
             System.Array.Copy(fc.Rows, fc.PrevRows, Size);
             System.Array.Clear(fc.Rows, 0, Size);
+            System.Array.Clear(fc.Plants, 0, MaxPlantSpecies);
             fc.Count = 0;
 
             for (int i = 0; i < cd.Objects.Length; i++)
@@ -387,6 +427,7 @@ public sealed class ChunkFoodIndex : ISeedSite
 
                 fc.Rows[lz] |= bit;
                 fc.Count++;
+                CountPlant(fc, info.PrefabID, 1);
             }
 
             int baseX = Position2Int.GetX(chunkKey) << ChunkShift;
@@ -536,6 +577,7 @@ public sealed class ChunkFoodIndex : ISeedSite
             fc.Rows[z] = 0UL;
             fc.Infected[z] = 0UL;
         }
+        System.Array.Clear(fc.Plants, 0, MaxPlantSpecies);
     }
 
     public void PruneUnloaded()
@@ -797,7 +839,9 @@ public sealed class ChunkFoodIndex : ISeedSite
         infected = (fc.Infected[lz] & (1UL << lx)) != 0UL;
 
         double energy = TryFoodKind(cd, idx, out FoodKind kind) && kind != FoodKind.Meat ? NutritionOf(fc, idx, kind) : 0.0;
+        int prefabId = cd.TryGetTerrainCellObject(idx, out ObjectInstInfo removed) ? removed.PrefabID : 0;
         if (!cd.RemoveTerrainCellObject(idx)) return false;
+        CountPlant(fc, prefabId, -1);
         _map.Commands?.TouchTerrainCell(cell);
 
         fc.Rows[lz]     &= ~(1UL << lx);
@@ -820,6 +864,9 @@ public sealed class ChunkFoodIndex : ISeedSite
     }
 
     private bool AddAt(FoodChunk fc, ChunkData cd, int cellX, int cellZ, FoodKind kind)
+        => AddAt(fc, cd, cellX, cellZ, kind, FoodByKind(kind));
+
+    private bool AddAt(FoodChunk fc, ChunkData cd, int cellX, int cellZ, FoodKind kind, ObjectInfo food)
     {
         int lx  = cellX & ChunkMask;
         int lz  = cellZ & ChunkMask;
@@ -830,7 +877,6 @@ public sealed class ChunkFoodIndex : ISeedSite
         float h = cd.HeightRaw[idx];
         if (MapGenerator.AboveWater(_map.Ravine, h, cellZ * MapGenerator.TerrainScale, SimulationRules.Frame.WaterLevel) <= 0f) return false;
 
-        ObjectInfo food = FoodByKind(kind);
         if (food == null) return false;
 
         var info = new ObjectInstInfo(
@@ -845,6 +891,7 @@ public sealed class ChunkFoodIndex : ISeedSite
         fc.Rows[lz] |= 1UL << lx;
         fc.Maturity[idx] = 0;
         fc.Count++;
+        CountPlant(fc, food.Id, 1);
         fc.BuiltFoodRevision = cd.FoodRevision;
         if (kind != FoodKind.Meat) AddFood(fc, NutritionOf(fc, idx, kind));
 
@@ -939,6 +986,13 @@ public sealed class ChunkFoodIndex : ISeedSite
     }
 
     private static readonly ProfilerMarker TickEcologyMarker = new("ChunkFoodIndex.TickEcology");
+    private static readonly ProfilerMarker RebuildMarker = new("ChunkFoodIndex.Rebuild");
+    private static readonly ProfilerMarker FertilityMarker = new("ChunkFoodIndex.Fertility");
+    private static readonly ProfilerMarker MaturationMarker = new("ChunkFoodIndex.Maturation");
+    private static readonly ProfilerMarker WiltMarker = new("ChunkFoodIndex.Wilt");
+    private static readonly ProfilerMarker CompactionMarker = new("ChunkFoodIndex.Compaction");
+    private static readonly ProfilerMarker CorpsesMarker = new("ChunkFoodIndex.Corpses");
+    private static readonly ProfilerMarker GrowMarker = new("ChunkFoodIndex.GrowPlants");
 
     public void TickEcologyFrame(float frameDt, float globalDt, double now, bool winter,
         out float maturedEnergy, out float spoiledEnergy, out float soilReleased,
@@ -990,9 +1044,10 @@ public sealed class ChunkFoodIndex : ISeedSite
         int budget = (int)math.ceil(_sliceBudget);
         if (budget <= 0) return;
         _sliceBudget -= budget;
-        if (budget > n)
+        int limit = SliceLimit(n, frameDt, in r);
+        if (budget > limit)
         {
-            budget = n;
+            budget = limit;
             _sliceBudget = 0f;
         }
         if (_ecologyCursor >= n) _ecologyCursor = 0;
@@ -1017,6 +1072,15 @@ public sealed class ChunkFoodIndex : ISeedSite
             if (!(dt > 0f)) continue;
             TickChunkEcology(key, fc, cd, dt, now, winter, ref maturedEnergy, ref soilReleased, ref wiltedEnergy, ref soilStored);
         }
+    }
+
+    // The most chunks one frame takes of n. Never so few that a chunk would wait longer than EcologyMaxStep,
+    // which is all the time a visit can make up for.
+    private static int SliceLimit(int n, float frameDt, in SimulationRules.RulesFrame r)
+    {
+        if (r.EcologyMaxChunksPerFrame <= 0) return n;
+        int frames = math.max((int)math.min(r.EcologyMaxStep / frameDt, n), 1);
+        return math.min(math.max(r.EcologyMaxChunksPerFrame, (n + frames - 1) / frames), n);
     }
 
     public double EcologyTimeOf(long chunkKey) => _chunks.TryGetValue(chunkKey, out FoodChunk fc) ? fc.LastEcology : -1.0;
@@ -1052,19 +1116,20 @@ public sealed class ChunkFoodIndex : ISeedSite
         if (steps > 0)
         {
             fc.MaturityBudget -= steps;
-            maturedEnergy += AgeFood(fc, cd, steps, in r);
+            using (MaturationMarker.Auto()) maturedEnergy += AgeFood(fc, cd, steps, in r);
         }
 
         if (wiltP > 0f && fc.Count > 0)
         {
-            float wilted = WiltPlants(fc, cd, key, wiltP, in r);
+            float wilted;
+            using (WiltMarker.Auto()) wilted = WiltPlants(fc, cd, key, wiltP, in r);
             float stored = wilted * r.SoilReturnFraction;
             AddSoil(fc, stored);
             soilStored    += stored;
             wiltedEnergy  += wilted - stored;
         }
 
-        cd.RelaxCompaction(keepCompaction);
+        using (CompactionMarker.Auto()) cd.RelaxCompaction(keepCompaction);
 
         float recovered = recovery;
         if (soilBound)
@@ -1079,11 +1144,77 @@ public sealed class ChunkFoodIndex : ISeedSite
         if (fc.Depletion != previousDepletion) cd.EcologyDirty = true;
     }
 
+    private static float PlantCapacity(FoodChunk fc, in SimulationRules.RulesFrame r) => r.FoodChunkCapacity * math.max(fc.Fertility, 0f);
+
+    // A chunk not indexed yet, or with no fertility computed, has room: nothing has grown in it.
+    public bool HasPlantRoom(long chunkKey)
+        => !_chunks.TryGetValue(chunkKey, out FoodChunk fc)
+        || fc.Fertility < 0f || fc.Count < PlantCapacity(fc, in SimulationRules.Frame);
+
+    // The external energy input of the world: plants grow on fertile, rested, loose soil until the chunk is full,
+    // faster in summer than in winter. season is SeasonClock.Value. Returns the energy of the new plants.
+    public float GrowPlants(float dt, float season = 0f)
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        if (_map == null || !(dt > 0f) || !(r.FoodGrowthRate > 0f)) return 0f;
+        using var scope = GrowMarker.Auto();
+
+        float rate = r.FoodGrowthRate * math.max(math.lerp(r.FoodGrowthWinter, r.FoodGrowthSummer, math.saturate(0.5f * season + 0.5f)), 0f);
+        float grown = 0f;
+        RefreshEcologyKeys();
+        for (int k = 0; k < _ecologyKeyCount; k++)
+        {
+            long key = _ecologyKeys[k];
+            if (!_chunks.TryGetValue(key, out FoodChunk fc) || fc.Fertility < 0f) continue;
+            float capacity = PlantCapacity(fc, in r);
+            if (!(fc.Count < capacity)) continue;
+
+            fc.GrowthBudget += rate * fc.Fertility * (1f - fc.Depletion) * (1f - fc.Count / capacity) * dt;
+            if (fc.GrowthBudget < 1f) continue;
+
+            fc = Resolve(key, out ChunkData cd);
+            if (fc == null) continue;
+            int sprouts = (int)fc.GrowthBudget;
+            fc.GrowthBudget -= sprouts;
+            for (int s = 0; s < sprouts && fc.Count < capacity; s++) grown += Sprout(fc, cd, key, in r);
+        }
+        return grown;
+    }
+
+    private float Sprout(FoodChunk fc, ChunkData cd, long key, in SimulationRules.RulesFrame r)
+    {
+        int idx = RavineRandom.RangeInt(0, ChunkData.TerrainCells);
+        if (RavineRandom.RangeFloat() < cd.CompactionAt(SoilGrid.OfCellIndex(idx)) * r.CompactionFertilityLoss) return 0f;
+
+        int x = (Position2Int.GetX(key) << ChunkShift) + (idx & ChunkMask);
+        int z = (Position2Int.GetY(key) << ChunkShift) + idx / Size;
+        return AddAt(fc, cd, x, z, FoodKind.Plant, PickPlant(fc, in r)) ? NutritionOf(fc, idx, FoodKind.Plant) : 0f;
+    }
+
+    // A species sprouts in proportion to its plants already in the chunk, plus the immigration weight.
+    private ObjectInfo PickPlant(FoodChunk fc, in SimulationRules.RulesFrame r)
+    {
+        if (_plantCount == 0) return null;
+        float immigration = math.max(r.PlantImmigrationWeight, 0f);
+        float total = immigration * _plantCount;
+        for (int s = 0; s < _plantCount; s++) total += fc.Plants[s];
+        if (!(total > 0f)) return _plants[RavineRandom.RangeInt(0, _plantCount)];
+
+        float roll = RavineRandom.RangeFloat() * total;
+        for (int s = 0; s < _plantCount; s++)
+        {
+            roll -= fc.Plants[s] + immigration;
+            if (roll < 0f) return _plants[s];
+        }
+        return _plants[_plantCount - 1];
+    }
+
     public float TickEcologyGlobal(float dt, double now, ref float soilStored)
     {
         if (_map == null || !(dt > 0f)) return 0f;
         ref readonly var r = ref SimulationRules.Frame;
-        float spoiled = TickMeat(dt, in r, ref soilStored);
+        float spoiled;
+        using (CorpsesMarker.Auto()) spoiled = TickMeat(dt, in r, ref soilStored);
         ExpireClaims(now, r.LargeFoodWindow);
         ExpireUnreachable(now);
         return spoiled;
@@ -1109,19 +1240,46 @@ public sealed class ChunkFoodIndex : ISeedSite
 
     public const int FoodBlocksPerChunk = 64;
 
+    // The critter world asks for every loaded chunk on each of its ticks, so the blocks are written eight at
+    // a time: a NativeArray write per block is what that refresh costs.
     public void FillFoodBlocks(long chunkKey, NativeArray<byte> plant)
     {
-        for (int b = 0; b < FoodBlocksPerChunk; b++) plant[b] = 0;
-        if (!_chunks.TryGetValue(chunkKey, out FoodChunk fc) || fc.Count == 0) return;
+        bool stocked = _chunks.TryGetValue(chunkKey, out FoodChunk fc) && fc.Count > 0;
 
-        for (int lz = 0; lz < Size; lz++)
+        for (int bz = 0; bz < 8; bz++)
         {
-            ulong row = fc.Rows[lz];
-            if (row == 0UL) continue;
-            int blockRow = (lz >> 3) << 3;
-            for (int bx = 0; bx < 8; bx++)
-                plant[blockRow + bx] += (byte)math.countbits((row >> (bx << 3)) & 0xFFUL);
+            ulong counts = 0UL;
+            if (stocked)
+                for (int lz = bz << 3; lz < (bz + 1) << 3; lz++) counts += BitsPerByte(fc.Rows[lz]);
+            plant.ReinterpretStore(bz << 3, counts);
         }
+    }
+
+    // The cells of the chunk that hold food, wood and stone, 64 rows of 64 bits each: what a 3x3 search can find at all.
+    public void FillReachRows(long chunkKey, NativeArray<ulong> food, NativeArray<ulong> wood, NativeArray<ulong> stone)
+    {
+        bool known = _chunks.TryGetValue(chunkKey, out FoodChunk fc);
+        NativeArray<ulong>.Copy(known ? fc.Rows : NoRows, food);
+
+        GnawBlocks gnaw = null;
+        if (known && _map.TryGetChunk(chunkKey, out ChunkData cd) && ReferenceEquals(fc.Source, cd))
+        {
+            gnaw = fc.Gnaw;
+            RefreshGnaw(gnaw, cd);
+        }
+        NativeArray<ulong>.Copy(gnaw != null ? gnaw.WoodRows : NoRows, wood);
+        NativeArray<ulong>.Copy(gnaw != null ? gnaw.StoneRows : NoRows, stone);
+    }
+
+    private static readonly ulong[] NoRows = new ulong[Size];
+
+    // Each byte of the result is the number of set bits in that byte of the row: at most 8, so eight rows add up
+    // without carrying over.
+    private static ulong BitsPerByte(ulong row)
+    {
+        row -= (row >> 1) & 0x5555555555555555UL;
+        row = (row & 0x3333333333333333UL) + ((row >> 2) & 0x3333333333333333UL);
+        return (row + (row >> 4)) & 0x0F0F0F0F0F0F0F0FUL;
     }
 
     public int CopyFruitCells(ref long[] buffer)
@@ -1138,10 +1296,11 @@ public sealed class ChunkFoodIndex : ISeedSite
         energy = 0f;
         wasFruit = false;
         origin = FruitOrigin.None;
-        if (_map == null || (!plant && !fruit)) return false;
+        if (!plant && !fruit) return false;
 
         int cx = (int)math.floor(position.x * InvTerrainScale);
         int cz = (int)math.floor(position.y * InvTerrainScale);
+        if (NoFoodAround(cx, cz) || _map == null) return false;
         for (int dz = -1; dz <= 1; dz++)
         for (int dx = -1; dx <= 1; dx++)
         {
@@ -1167,13 +1326,22 @@ public sealed class ChunkFoodIndex : ISeedSite
         return false;
     }
 
+    // The 3x3 cells of a search seen with one lookup. False at a chunk border: the search then looks cell by cell.
+    private bool NoFoodAround(int cx, int cz)
+    {
+        int lx = cx & ChunkMask;
+        int lz = cz & ChunkMask;
+        if (lx == 0 || lx == ChunkMask || lz == 0 || lz == ChunkMask) return false;
+        if (!_chunks.TryGetValue(Position2Int.Pack(cx >> ChunkShift, cz >> ChunkShift), out FoodChunk fc)) return true;
+        return ((fc.Rows[lz - 1] | fc.Rows[lz] | fc.Rows[lz + 1]) & (7UL << (lx - 1))) == 0UL;
+    }
+
     public bool TryEatCarrion(float2 position, out float energy)
     {
         energy = 0f;
-        if (_map == null) return false;
-
         int cx = (int)math.floor(position.x * InvTerrainScale);
         int cz = (int)math.floor(position.y * InvTerrainScale);
+        if (NoFoodAround(cx, cz) || _map == null) return false;
         for (int dz = -1; dz <= 1; dz++)
         for (int dx = -1; dx <= 1; dx++)
         {
@@ -1308,6 +1476,20 @@ public sealed class ChunkFoodIndex : ISeedSite
         return false;
     }
 
+    public bool TryMeanFertility(out float mean)
+    {
+        float sum = 0f;
+        int count = 0;
+        foreach (var kv in _chunks)
+        {
+            if (kv.Value.Fertility < 0f) continue;
+            sum += kv.Value.Fertility;
+            count++;
+        }
+        mean = count > 0 ? sum / count : 0f;
+        return count > 0;
+    }
+
     public float NestScarcity(float2 position, int radiusChunks)
     {
         if (_map == null) return 0f;
@@ -1333,6 +1515,7 @@ public sealed class ChunkFoodIndex : ISeedSite
 
     private static float ComputeFertility(ChunkData cd, in SimulationRules.RulesFrame r)
     {
+        using var scope = FertilityMarker.Auto();
         float sum = 0f;
         int total = ChunkData.TerrainCells;
         for (int i = 0; i < total; i++) sum += r.BiomeFertility(cd.BiomeMap[i]);

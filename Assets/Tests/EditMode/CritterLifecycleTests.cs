@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.EntitySystem.Critters;
+using TheRavine.Extensions;
 
 [TestFixture(false)]
 [TestFixture(true)]
@@ -46,6 +47,36 @@ public class CritterLifecycleTests
 
     private void Sample()
         => _ledger.Sample(0f, 0f, _env.Food, _env.Corpses, _env.Soil, 0f, 0f, _system.EnergyStock);
+
+    [Test]
+    public void TheDeadAreRemovedAndTheCountsMatchTheStore()
+    {
+        _p.FoundersPerChunk = 0;
+        _p.ReseedRate = 0f;
+        var system = Make();
+        Run(system, 0.25f);
+
+        for (int k = 0; k < 40; k++)
+        {
+            int c = AddCritter(system, k % 3, CritterStore.CenterOf(new int2(k, 5)), k % 2 == 0 ? 20f : 1e-4f);
+            var genome = system.Store.Genome;
+            // No outputs: nobody walks, attacks or breeds.
+            for (int g = 0; g < CritterGenome.ControllerCount; g++) genome[CritterStore.GenomeOffset(c) + g] = 0f;
+        }
+        Run(system, 0.25f);
+
+        Assert.AreEqual(20, system.Count);
+        Assert.AreEqual(20, system.DiedHunger);
+        var counts = new int[CritterGenome.MaxSpecies];
+        for (int i = 0; i < system.Count; i++)
+        {
+            Assert.AreEqual(CritterState.Alive, system.Store.State[i]);
+            counts[system.Store.Species[i]]++;
+        }
+        CollectionAssert.AreEqual(counts, system.SpeciesCounts);
+        Assert.IsTrue(system.World.TryGetSlot(Position2Int.Pack(0, 0), out int slot));
+        Assert.AreEqual(20, system.World.ChunkCount[slot]);
+    }
 
     [Test]
     public void LedgerIdentityHoldsOverManyTicks()
@@ -150,7 +181,7 @@ public class CritterLifecycleTests
         SimulationRules.Bind(_rules);
         int before = CritterStore.LiveStores;
         Assert.IsFalse(SimulationRules.Frame.Critters.Enabled);
-        Assert.IsNull(new ColonyFood(16, new EnergyLedger()).Critters);
+        Assert.IsNull(new ColonyFood(new EnergyLedger()).Critters);
         Assert.AreEqual(before, CritterStore.LiveStores);
     }
 
@@ -166,7 +197,14 @@ public class CritterLifecycleTests
             "critter_species_alive",
         };
         for (int i = 0; i < expected.Length; i++) Assert.AreEqual(expected[i], header[at + 1 + i]);
-        Assert.AreEqual(header.Length, at + 1 + expected.Length);
+
+        var tail = new System.Collections.Generic.List<string>();
+        foreach (var species in _rules.CritterSpecies) tail.Add("critter_count_" + species.name.ToLowerInvariant());
+        tail.AddRange(new[]
+        {
+            "wood_bites", "wood_removed", "stone_bites", "stone_removed", "fertility_mean", "flow_wood_intake", "plant_species_counts",
+        });
+        CollectionAssert.AreEqual(tail, header[^tail.Count..]);
         Assert.Contains("stock_critters", header);
         Assert.Contains("flow_critter_seed", header);
     }

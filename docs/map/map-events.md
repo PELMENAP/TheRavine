@@ -1,6 +1,7 @@
 # Map events: fire, wild winds, weather
 Root: `Assets/Scripts/ObjectSystem/Map/GlobalEvents/`. Assembly: `ObjectSystem`. Namespace: `TheRavine.Generator`.
-Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWindMathTests.cs`, `Assets/Tests/EditMode/WeatherMathTests.cs`, `Assets/Tests/EditMode/WeatherFieldJobTests.cs`.
+Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWindMathTests.cs`, `Assets/Tests/EditMode/WeatherMathTests.cs`, `Assets/Tests/EditMode/WeatherFieldJobTests.cs`,
+`Assets/Tests/EditMode/CloudMotionTests.cs`, `Assets/Tests/EditMode/CloudMeshTests.cs`, `Assets/Tests/EditMode/CloudFieldTests.cs`.
 
 ## Entry points
 
@@ -20,7 +21,9 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 | `WeatherFieldJob` | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherFieldJob.cs` | Burst job: one texel of the weather map per index |
 | `WeatherRules` | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherRules.cs` | `MapEventRules.weather`: step, map, spawn, cells, ground, pressure and wind, lightning |
 | `WeatherMath` | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherMath.cs` | Pure formulas: falloff, envelope, heat, spawn rate, ground rain, gust front, wetness, strikes |
-| `WeatherView` | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | Map texture, rain, cloud layer, `SkyCover`; settings `WeatherViewSettings` in `MapGenerator.weatherView` |
+| `WeatherView` | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | Map texture, rain, cirrus, motion, `SkyCover`; settings `WeatherViewSettings` in `MapGenerator.weatherView` |
+| `CloudMeshBuilder` | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudMeshBuilder.cs` | Cloud archetype surfaces and `CloudMeshes`, three LODs, built once |
+| `CloudField` | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudField.cs` | Which clouds exist, by distance and LOD; drawn by `CloudFieldView.cs` |
 | `LightningView` | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/LightningView.cs` | Bolts, `_LightningFlash`, one point light; settings `WeatherViewSettings.lightning` |
 | `SkyCover` | `Assets/Scripts/Core/SkyCover.cs` | Static cloud cover and rain over the camera; written by `WeatherView`, read by `DayCycle` and `FogCycle` |
 | `SeasonClockSource` | `Assets/Scripts/EntitySystem/AI/Colony/SeasonClockSource.cs` | `IMapSeason` over `SeasonClock`, incl. `WinterApproach`; set by `EntityManager` |
@@ -65,11 +68,13 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 ## Weather
 
 1. `WeatherEvent` keeps up to `maxCells` storm cells as SoA `NativeArray`s, dense with swap-back. State lives on the authority only.
-2. Every `stepInterval` of `SimulationClock`: cells drift with the `WindField` mean times `driftFactor` and age; dead or outside cells leave.
+2. Every `stepInterval` of `SimulationClock`: cells age and move by `CloudMotion`; dead or outside cells leave. Its velocity is `WindField` mean × `driftFactor`
+   × day scale (`WorldDayPhase.Rate` over that of a 600 s day, else 1), relaxed over `inertiaSeconds`; its integral is the cloud offset in double.
 3. Then spawn, strikes and `WeatherFieldJob`, in that order.
 4. Spawn rate per hour (`WeatherMath.SpawnRate`) = convective part (follows `Heat` of the `DayCycle` phase, zero in winter) plus stratiform part (not tied to the phase).
 5. Moisture and charge are drawn independently. Charge scales with `ChargeGrowth(heat)`; together they determine storm type.
    `rainCloudSize` multiplies natural cell radius, including its cloud, rain, shaft and gust footprint.
+   `stormCloudScale` and `stormCloudHeight` change only the drawn storm cloud.
 6. The weather map: `side * side` texels of `texelSize`, world-anchored and toroidal around `MapGenerator.WindowCenter`. A slot stores its world key and resets wetness when the key changes.
 7. Map A: rain at the ground, cloud cover, charge, wetness. Map B: gust-front wind and pressure.
 8. `GroundRain` is moisture minus evaporation by heat and dryness: a hot dry cell rains into the air (virga).
@@ -81,8 +86,7 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 ## Fire under rain
 
 - `FireCell.Wet` grows by `RainAt * step`; the fire goes out (the object stays) when `Wet >= FireMath.QuenchNeed(size)`.
-- A small fire needs less than a step of heavy rain; the largest need a long strong rain.
-- Burn time stretches under rain (`FireMath.BurnRate`).
+- A small fire needs less than a step of heavy rain; the largest need a long strong rain. Burn time stretches under rain (`FireMath.BurnRate`).
 - Spread chance is multiplied by `FireMath.RainDamp(rain at the source, wetness at the target)`; a target above `wetIgnitionLimit` does not ignite.
 - Spread direction uses `WindSampler.Sample + WeatherEvent.WindAt`: a gust front pushes fire outward from a storm.
 
@@ -100,24 +104,21 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 
 ## Weather rendering
 
-- `WeatherView` uploads the map to one `RGBAHalf` texture `_WeatherMap` and `_WeatherRect` only when `WeatherEvent.Version` changes.
-- Globals `_WeatherWind` and `_WeatherShadow`; the shader side is `Assets/Shaders/Effects/WeatherCommon.hlsl`.
-- `Assets/Resources/Weather/Rain.shader`: mesh-less drops wrapped in a box around the camera; a drop is kept by the local rain.
-- The `RAIN_SHAFT` variant draws soft camera-facing shafts after water and before local drops. Unloaded cells use the ravine elevation for their base.
-- `Assets/Resources/Weather/CloudLayer.shader` draws three world layers at Y = 1000, 2000 and 4000 by default. The two lower are slabs (`cloudThickness`, `_CloudSlab`).
-- Fair Weather Cover controls background coverage. Cloud Clumping favors broad shapes on the two lower layers. Cirrus is warped isotropic noise (`CloudCirrus`).
-- The cloud quads are drawn at the far depth (no depth output), so they show only over sky; their queue is before the backdrop, water and rain.
-- Noise comes from one tileable `R8` texture `_CloudNoise` (`CloudNoise.Create`), shared density code is `Assets/Shaders/Effects/CloudDensity.hlsl`.
-- Low layers use jittered cells (`CloudMass`) for coverage (`CloudCoverage`), then 3–4 octave `CloudFbm` for silhouettes (`_Erosion`, `_EdgeWarp`). `_CloudShape` sets cloud size and wisps.
-- The cloud weather window fades over a fifth of its side (`WeatherCloudWindowWeight`), so storm cores are not cut.
-- The slab march takes 4 to 12 steps with growing spacing and jitter (Beer–Lambert); the lowest layer adds 3 sun taps (absorption, powder, silver rim). A debug keyword shows density only.
-- Rain and Shaft share a shader. An empty Shaft field uses Rain as its source. The Editor refreshes render copies during Play Mode.
-- `LightningView` builds each bolt on the CPU (midpoint displacement, 2 to 3 branches, fixed segment budget) into one `GraphicsBuffer`.
-- `Assets/Resources/Weather/Lightning.shader` draws the bolt as ribbons with return strokes; one pooled point light follows the strokes.
-- `_LightningFlash` is read by the rain, cloud and sky (`Assets/Shaders/Skybox/Skybox.shader`) shaders.
-- `CloudShadowMap` bakes the lowest layer into an anchored `R8` texture every `cloudShadowInterval` of `SimulationClock`; the bake calls `CloudCoverage`, no march.
-- Terrain and grass project the same sun direction as the bake. `cloudShadow` sets strength and `cloudShadowContrast` deepens it.
-- Terrain also reduces ambient lighting inside the shadow. The weather map supplies a fallback outside the baked footprint or when the bake is disabled.
+- `WeatherView` uploads the map to the `RGBAHalf` `_WeatherMap` only when `WeatherEvent.Version` changes; shader side `Assets/Shaders/Effects/WeatherCommon.hlsl`.
+- Between steps it shifts storm clouds, shafts and map samples by velocity × (now − `StepTime`) (`_WeatherShift`). A replica integrates its own `CloudMotion`.
+- `Assets/Resources/Weather/Rain.shader`: mesh-less drops in a box around the camera, kept by the local rain. The `RAIN_SHAFT` variant draws soft shafts that
+  start inside the storm cloud base. Unloaded cells use the ravine elevation. An empty Shaft material field uses Rain; the Editor refreshes copies in Play Mode.
+- Lower layers and storm cells are meshes (`Assets/Resources/Weather/CloudMesh.shader`, `Assets/Shaders/Effects/CloudMesh.hlsl`). `CloudMeshBuilder` deforms
+  icospheres to a smooth union of spheres above a flat base: 3 fair, 2 wisp, 2 storm archetypes; 1280, 320, 80 triangles.
+- `CloudField`: fair clouds on a hashed grid per layer in airspace (world minus cloud offset) keep place, size, turn and archetype; layer thickness caps height.
+  A storm cell is three instances from the cell, not the map; fair clouds in its footprint shrink. Rebuilt on a `RebuildCell` crossing, step or rule change.
+- The shader shrinks clouds at the field edge (larger of `cloudExtent` and 2.5 × `cirrusCloudPlaneY`) and culls them against the frustum.
+- One indexed draw per layer and LOD (`CloudField.GroupCount`), back to front, queues Transparent−7 to −2. `ZWrite On` inside a slice behind all `RavineBackdrop`
+  depth; the instance index is its rank and owns a part of the slice, so clouds never cut into each other. Colours and gains: `WeatherViewSettings.cloudMaterial`.
+- Cirrus (`CloudLayer.shader`, queue Transparent−8, far depth): soft patches of fibres along `CloudField.CirrusAxis`; `CloudNoise`, `CloudDensity.hlsl`.
+- `CloudShadowMap` draws footprints of the lowest and storm clouds from above into an anchored `R8` texture every `cloudShadowInterval`, densest value kept.
+  Terrain and grass project the same sun direction (`cloudShadow`, `cloudShadowContrast`); the weather map is the fallback outside the baked footprint.
+- `LightningView` builds bolts on the CPU for `Assets/Resources/Weather/Lightning.shader`; `_LightningFlash` lights rain, clouds and `Skybox.shader`.
 - `WeatherView` writes `SkyCover.Value` and `SkyCover.Rain`; `DayCycle.ApplyVisuals` dims the sun, `FogCycle.Apply` thickens the fog.
 
 ## Rendering
@@ -139,11 +140,10 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 - Fire simulation remains authoritative; remote clients render revisioned, whole-chunk fire snapshots. Weather state remains authority-only.
 - Every world change made by fire goes through `WorldCommandBuffer`.
 - A new event implements `IMapEvent`, is added through `GlobalMapEvents.Add`, keeps its rules in `MapEventRules`, and disposes its native memory.
-- The player and agents take the same `HeatDamageAt`.
-- The player and agents take the same `DamageAt` and report through the same `ReportCreature`; nothing in either tells a player from an agent.
+- The player and agents take the same `HeatDamageAt`. The player and agents take the same `DamageAt` and report through the same `ReportCreature`; nothing in either tells a player from an agent.
 - The player and agents take the same `LightningDamageAt`; nothing in either tells a player from an agent.
 - The simulation never reads `SkyCover`; it reads the map through the `WeatherEvent` API.
-- Weather state changes only in `WeatherEvent.Step`; `Spawn` is the only entry for a new cell.
+- Weather state changes only in `WeatherEvent.Step`; `Spawn` is the only entry for a new cell; `Disperse` and `RequestStrike` (`~weather`) act in the next step.
 
 ## Hot paths
 

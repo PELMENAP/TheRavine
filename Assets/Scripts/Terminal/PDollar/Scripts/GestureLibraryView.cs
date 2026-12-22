@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -12,59 +13,61 @@ namespace TheRavine.Extensions
 
         private GestureRepository _repository;
         private readonly List<GestureEntryItem> _items = new();
+        private readonly List<int> _samples = new();
+
+        public event Action<string> Selected;
 
         public void Initialize(GestureRepository repository)
         {
             _repository = repository;
-            _repository.OnEntryAdded += HandleEntryAdded;
-            _repository.OnEntryRemoved += HandleEntryRemoved;
+            _repository.OnEntryAdded += HandleEntriesChanged;
+            _repository.OnEntryRemoved += HandleEntriesChanged;
 
-            Rebuild();
+            Refresh();
         }
 
         private void OnDestroy()
         {
             if (_repository == null) return;
 
-            _repository.OnEntryAdded -= HandleEntryAdded;
-            _repository.OnEntryRemoved -= HandleEntryRemoved;
+            _repository.OnEntryAdded -= HandleEntriesChanged;
+            _repository.OnEntryRemoved -= HandleEntriesChanged;
         }
 
-        private void Rebuild()
-        {
-            foreach (GestureEntryItem item in _items)
-                Destroy(item.gameObject);
-            _items.Clear();
+        private void HandleEntriesChanged(int index) => Refresh();
 
+        // One row per name; every row gets the current indices of its samples.
+        private void Refresh()
+        {
             IReadOnlyList<Gesture> entries = _repository.Entries;
+
             for (int i = 0; i < entries.Count; i++)
-                SpawnItem(entries[i].Name, i);
+            {
+                string gestureName = entries[i].Name;
+                if (_items.Exists(item => item.GestureName == gestureName)) continue;
+
+                GestureEntryItem added = Instantiate(_itemPrefab, _content);
+                added.Initialize(gestureName, _repository, OnSelected);
+                _items.Add(added);
+            }
+
+            for (int i = _items.Count - 1; i >= 0; i--)
+            {
+                GestureEntryItem item = _items[i];
+                _samples.Clear();
+                for (int e = 0; e < entries.Count; e++)
+                    if (entries[e].Name == item.GestureName) _samples.Add(e);
+
+                if (_samples.Count > 0)
+                {
+                    item.SetSamples(_samples);
+                    continue;
+                }
+                _items.RemoveAt(i);
+                Destroy(item.gameObject);
+            }
         }
 
-        private void SpawnItem(string gestureName, int index)
-        {
-            GestureEntryItem item = Instantiate(_itemPrefab, _content);
-            item.Initialize(gestureName, index, OnDeleteClicked);
-            _items.Add(item);
-        }
-
-        private void HandleEntryAdded(int index)
-        {
-            SpawnItem(_repository.Entries[index].Name, index);
-        }
-
-        private void HandleEntryRemoved(int index)
-        {
-            Destroy(_items[index].gameObject);
-            _items.RemoveAt(index);
-
-            for (int i = index; i < _items.Count; i++)
-                _items[i].UpdateIndex(i);
-        }
-
-        private void OnDeleteClicked(int index)
-        {
-            _repository.RemoveAt(index);
-        }
+        private void OnSelected(string gestureName) => Selected?.Invoke(gestureName);
     }
 }

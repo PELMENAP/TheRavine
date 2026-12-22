@@ -41,4 +41,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7b0f5492a34cb4f4981c841d536e0fb9, type: 2}
   - {fileID: 11400000, guid: d0c2b5cd912cffd448af3512ada9b561, type: 2}
   - {fileID: 11400000, guid: 140a4c28bc7b8fb4ca49c620429ba30f, type: 2}
+  - {fileID: 11400000, guid: 3bf95fb266abcb142ad102bfae9b7388, type: 2}
+  - {fileID: 11400000, guid: 1e0ee4bd884e6a44e91e1e9cb18d7dbf, type: 2}
   blueprints: []

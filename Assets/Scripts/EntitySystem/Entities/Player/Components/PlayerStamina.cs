@@ -13,6 +13,7 @@ namespace TheRavine.EntityControl
         private readonly float energyPerStamina;
         private float current;
         private float cooldown;
+        private bool exhausted;
 
         public PlayerStamina(IEnergyComponent energy, float staminaPerMaxEnergy, float capAtZeroEnergy,
             float drainFraction, float regenFraction, float recoveryDelay, float energyPerStamina)
@@ -45,8 +46,10 @@ namespace TheRavine.EntityControl
             float cap = capacity * math.lerp(capAtZeroEnergy, 1f, energyRatio);
             current = math.min(current, cap);
             cooldown = math.max(0f, cooldown - dt);
+            if (cooldown <= 0f) exhausted = false;
 
-            if (wantsSprint && moving && cooldown <= 0f && current > 0f)
+            // The delay holds back recovery; it stops the sprint only after the stamina ran out.
+            if (wantsSprint && moving && !exhausted && current > 0f)
             {
                 float fatigue = math.lerp(1.5f, 0.75f, energyRatio);
                 float drain = math.min(current, capacity * drainFraction * fatigue * drainMul * dt);
@@ -54,6 +57,7 @@ namespace TheRavine.EntityControl
                 {
                     current -= drain;
                     cooldown = recoveryDelay;
+                    exhausted = current <= 0f;
                     return true;
                 }
             }

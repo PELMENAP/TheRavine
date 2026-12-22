@@ -127,9 +127,25 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1310266290786588079, guid: ccc9b0a9726acd10ebb260ff3d6e9a44, type: 3}
+      propertyPath: rules
+      value: 
+      objectReference: {fileID: 11400000, guid: e75249b26565fc440980ea47de463f3e, type: 2}
+    - target: {fileID: 1310266290786588079, guid: ccc9b0a9726acd10ebb260ff3d6e9a44, type: 3}
+      propertyPath: scenario
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 1310266290786588079, guid: ccc9b0a9726acd10ebb260ff3d6e9a44, type: 3}
+      propertyPath: skillAtlas
+      value: 
+      objectReference: {fileID: 11400000, guid: 406bcb9751071fa4b9100d5cb911b44f, type: 2}
     - target: {fileID: 4326377108197735784, guid: ccc9b0a9726acd10ebb260ff3d6e9a44, type: 3}
       propertyPath: m_Name
       value: experiment (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 4621192879906923552, guid: ccc9b0a9726acd10ebb260ff3d6e9a44, type: 3}
+      propertyPath: m_Enabled
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7119838140617067672, guid: ccc9b0a9726acd10ebb260ff3d6e9a44, type: 3}
       propertyPath: m_LocalPosition.x

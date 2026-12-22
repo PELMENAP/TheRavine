@@ -41,6 +41,7 @@ namespace TheRavine.Base
             ServiceLocator.Register(this);
             sun = GetComponent<Light>();
             WorldDayPhase.Sun = sun;
+            PublishRate();
             cts = CancellationTokenSource.CreateLinkedTokenSource(token);
 
             if (IsServer)
@@ -48,6 +49,13 @@ namespace TheRavine.Base
 
             ClientLoop(cts.Token).Forget();
             return UniTask.CompletedTask;
+        }
+
+        public bool SetPhase(float phase)
+        {
+            if (disposed || !IsSpawned || !IsServer || !float.IsFinite(phase)) return false;
+            serverTime.Value = Mathf.Repeat(phase, 1f);
+            return true;
         }
 
         public void BreakUp()
@@ -75,16 +83,25 @@ namespace TheRavine.Base
             try
             {
                 await UniTask.Delay(awakeDelay, cancellationToken: token);
+                double seen = SimulationClock.TimeD;
+                bool simulated = false;
                 while (!token.IsCancellationRequested)
                 {
-                    float t = (serverTime.Value + DayConstants.DeltaTime / DayConstants.TimeScale * speed) % 1f;
+                    // Menu and standalone scenes may not run EntityManager, the only caller of SimulationClock.Advance.
+                    double now = SimulationClock.TimeD;
+                    if (now > 0d || SimulationClock.DeltaTime > 0f) simulated = true;
+                    else if (now == 0d) simulated = false;
+                    float dt = simulated ? Mathf.Max((float)(now - seen), 0f) : Time.deltaTime;
+                    seen = now;
+
+                    float t = DayConstants.NextPhase(serverTime.Value, dt, speed);
                     serverTime.Value = t;
 
                     bool nowDay = t >= DayConstants.DayStart && t <= DayConstants.DayEnd;
                     if (wasDay != nowDay)
                         wasDay = nowDay;
 
-                    await UniTask.WaitForFixedUpdate(cancellationToken: token);
+                    await UniTask.Yield(PlayerLoopTiming.Update, token);
                 }
             }
             catch (OperationCanceledException) { }
@@ -105,6 +122,7 @@ namespace TheRavine.Base
                     localTime = Mathf.Repeat(localTime + diff * Mathf.Min(dt * 5f, 1f), 1f);
                     normalizedTime.Value = localTime;
                     WorldDayPhase.Value = localTime;
+                    PublishRate();
 
                     bool nowDay = localTime >= DayConstants.DayStart && localTime <= DayConstants.DayEnd;
                     isDay.Value = nowDay;
@@ -116,6 +134,8 @@ namespace TheRavine.Base
             }
             catch (OperationCanceledException) { }
         }
+
+        private void PublishRate() => WorldDayPhase.Rate = Mathf.Max(speed, 0f) / DayConstants.TimeScale;
 
         private void ApplyVisuals(float t)
         {
@@ -143,6 +163,8 @@ namespace TheRavine.Base
         public const float TimeScale = 600f;
         public const float DayStart = 0.55f;
         public const float DayEnd = 0.95f;
-        public const float DeltaTime = 0.02f;
+
+        public static float NextPhase(float phase, float dt, float speed)
+            => Mathf.Repeat(phase + dt / TimeScale * speed, 1f);
     }
 }

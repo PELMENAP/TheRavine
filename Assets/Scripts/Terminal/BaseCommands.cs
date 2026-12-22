@@ -12,13 +12,16 @@ namespace TheRavine.Base
     {
         public string Name => "~help";
         public string ShortName => "~h";
-        public string Description => "Показывает список команд";
+        public string Description => "Показывает список команд: ~help [команда или её начало]";
 
         public UniTask ExecuteAsync(string[] args, CommandContext context)
         {
+            string filter = args.Length > 1 ? "~" + args[1].TrimStart('~') : "~";
             context.Display("Доступные команды:");
             foreach (var cmd in context.CommandManager.ListCommands())
             {
+                if (!cmd.Name.StartsWith(filter, StringComparison.OrdinalIgnoreCase) &&
+                    !cmd.ShortName.Equals(filter, StringComparison.OrdinalIgnoreCase)) continue;
                 context.Display($"{cmd.Name}: {cmd.Description} ({cmd.ShortName})");
             }
             return UniTask.CompletedTask;
@@ -50,7 +53,7 @@ namespace TheRavine.Base
                 return UniTask.CompletedTask;
             }
             var message = string.Join(" ", args, 1, args.Length - 1);
-            context.Display(message);
+            context.DisplayPlain(message);
             
             return UniTask.CompletedTask;
         }

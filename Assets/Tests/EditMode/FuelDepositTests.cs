@@ -176,6 +176,33 @@ public class FuelDepositTests
     }
 
     [Test]
+    public void FoodGoesIntoTheNestStorageAndCompletesTheFoodTask()
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        var colony = _registry.Add(new float2(0f, 0f), null, 8);
+        float2 at = colony.Nest.Position;
+        var body = NewBody(colony, out _);
+        var stock = Stock(_food, 1);
+        Assert.IsTrue(body.TryPostTask(TaskKind.BringFood, at, null, 100d, in r));
+        float budget = colony.Tasks.At(0).Budget;
+        float before = colony.Nest.Storage;
+
+        Assert.AreEqual(FuelDepositResult.NotFuel, PlayerFuelDeposit.TryFood(body, at, _fuel, stock, in r, out _));
+        Assert.AreEqual(FuelDepositResult.NotAtNest,
+            PlayerFuelDeposit.TryFood(body, at + new float2(colony.Nest.Radius * 10f, 0f), _food, stock, in r, out _));
+        Assert.AreEqual(before, colony.Nest.Storage);
+
+        Assert.AreEqual(FuelDepositResult.Ok, PlayerFuelDeposit.TryFood(body, at, _food, stock, in r, out float stored));
+        Assert.AreEqual(PlayerEating.Nutrition(_food.FoodKind, in r), stored);
+        Assert.AreEqual(before + stored, colony.Nest.Storage, 1e-4f);
+        Assert.AreEqual(0, stock.Count(_food.InventoryItemInfo));
+        Assert.Less(colony.Tasks.At(0).Budget, budget);
+
+        Assert.AreEqual(FuelDepositResult.NoStock, PlayerFuelDeposit.TryFood(body, at, _food, stock, in r, out _));
+        Assert.AreEqual(before + stored, colony.Nest.Storage, 1e-4f);
+    }
+
+    [Test]
     public void DepositAllocatesNothing()
     {
         var colony = _registry.Add(new float2(0f, 0f), null, 8);

@@ -30,6 +30,18 @@ public class WeatherMathTests
     }
 
     [Test]
+    public void DispersedCellDissipatesFromItsOwnEnvelope()
+    {
+        foreach (float age in new[] { 1f, 10f, 24f, 40f, 60f, 80f, 99f })
+        {
+            float dispersed = WeatherMath.DispersedAge(age, 100f);
+            Assert.GreaterOrEqual(dispersed, 60f - 1e-3f);
+            Assert.AreEqual(WeatherMath.Envelope(age, 100f), WeatherMath.Envelope(dispersed, 100f), 1e-3f);
+        }
+        Assert.AreEqual(100f, WeatherMath.DispersedAge(0f, 100f), 1e-3f);
+    }
+
+    [Test]
     public void HeatPeaksAtTheConfiguredPhaseAndWrapsAroundMidnight()
     {
         WeatherRules r = Rules();

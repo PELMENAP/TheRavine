@@ -232,7 +232,7 @@ public class BiosphereBatchTests
         SetField(_rules, "crittersEnabled", true);
         SimulationRules.Bind(_rules);
         SimulationClock.Reset();
-        var food = new ColonyFood(16, new EnergyLedger());
+        var food = new ColonyFood(new EnergyLedger());
         try
         {
             food.Bind(_index, 0f);

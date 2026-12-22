@@ -208,6 +208,12 @@ namespace TheRavine.EntityControl
             return _hits.Count > 0;
         }
 
+        public void Turn(float degrees)
+        {
+            _yaw = Mathf.Repeat(_yaw + degrees, 360f);
+            Publish();
+        }
+
         private void Publish() => _bus.Invoke(null, new CameraPlace { scale = _scale, yaw = _yaw, pitch = _pitch });
     }
 }

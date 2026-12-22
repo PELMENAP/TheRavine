@@ -8,12 +8,16 @@ Tests: `Assets/Tests/EditMode/` — `SoilGroundTests`, `ChunkEcologyRecoveryTest
 | `SoilGrid` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/SoilGrid.cs` | 16x16 sub-cells per chunk, 4x4 map cells each: addressing, byte quantization |
 | `ChunkData` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | `Compaction` (0..1 per sub-cell), `AddCompaction`, `RelaxCompaction`, `CompactionVersion`, `HumusVersion` |
 | `ChunkFoodIndex` | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `FoodChunk.Humus`, `Tread`, `TreadBatch`, `GroundSpeedAt`, `ReturnToSoil`, `ReturnToSoilBatch`, `TryGetGround` |
+| `ChunkFoodIndex` (gnaw) | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.Gnaw.cs` | Wood and stone blocks, `TryGnaw`; ground stone raises `FoodChunk.Fertility` |
 | `SoilShaderFeed` | `Assets/Scripts/EntitySystem/AI/Perception/SoilShaderFeed.cs` | Fills `_SoilBuffer` and `_SoilGridBuffer` of `GrassSoilBuffer`, uploads only what changed |
 
 ## Data flow
 1. Every creature treads the same way: `EntityManager.TreadAgents` and `PlayerController.TreadSoil` call `ChunkFoodIndex.Tread`, critters `TreadBatch` (one `Compaction.TreadAmount`).
 2. `Tread` adds `CompactionPerSecond` scaled by body and walk to the sub-cell and returns `GroundSpeed`: `EntityModel.GroundSpeedMul` in `SpeedMul`, `groundSpeedMul` in the player speed.
-3. `TickEcologySlice` (a round-robin slice per frame) relaxes `Compaction` by `CompactionHalfLife`; compaction skips a food spawn on a sub-cell with probability `compaction * CompactionFertilityLoss`.
+3. `TickEcologySlice` (a round-robin slice per frame, at most `ecologyMaxChunksPerFrame` unless a full cycle would pass `ecologyMaxStep`)
+   relaxes `Compaction` by `CompactionHalfLife`; `ChunkFoodIndex.GrowPlants` (from `ColonyFood.Tick`, each ecology step) adds plants at
+   `foodGrowthRate` x season x fertility x (1 - depletion) x (1 - count / (`foodChunkCapacity` x fertility)), season = `foodGrowthWinter`..`foodGrowthSummer` by `SeasonClock.Value`.
+   A sprout picks a plant species by its count in the chunk plus `plantImmigrationWeight`; compaction skips it with probability `compaction * CompactionFertilityLoss`.
 4. NAL GROW acceptance in `NalTickHandler.OnRandomTick` is scaled by `1 - WorldTickRules.compactionGrowthLoss * compaction`.
 5. `ReturnToSoil` (digestion, critter dung, death, corpse spoilage by `SpoilToSoil`) adds to the humus of the sub-cell at the position; wilting and `DrawSoil` act on the whole grid.
 6. `ChunkFoodIndex.SoilEnergy` is always the sum of `Humus`. `CaptureChunk` and `RestoreChunk` move the grid through `ChunkEcology.Humus`.
