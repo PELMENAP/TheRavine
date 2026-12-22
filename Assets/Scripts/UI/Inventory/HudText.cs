@@ -29,6 +29,8 @@ namespace TheRavine.Inventory
         public const string AgeNearLimit = "Age: near the limit";
         public const string NestPrefix = "Nest \u00B7 Colony ";
 
+        public const string Hurt = "The body was hurt";
+
         public const string NotHungry = "Not hungry";
         public const string NotEdible = "Not edible";
         public const string CannotEat = "Cannot eat now";

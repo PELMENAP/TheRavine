@@ -2,7 +2,7 @@ using TheRavine.EntityControl;
 
 namespace TheRavine.Inventory
 {
-    // One short line per result of a build or a mark: placed, mended and marked quietly, a refusal with its reason and the denial tone.
+    // One short line per result of a build or a mark: placed, mended and marked only in the event log, a refusal on screen with the denial tone.
     public sealed class ColonyActPresenter
     {
         private readonly HudMessage message;
@@ -20,13 +20,12 @@ namespace TheRavine.Inventory
 
         private void Show(string text, bool quiet)
         {
-            if (message == null) return;
             if (quiet)
             {
-                if (message.IsShowing) return;
-                message.Show(text, seconds);
+                EventJournal.Add(text);
                 return;
             }
+            if (message == null) return;
 
             message.Show(text, seconds);
             UISoundSystem.Instance?.PlayDeny();

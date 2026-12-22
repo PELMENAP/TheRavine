@@ -1,0 +1,58 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine.UIElements;
+
+// The event log: every line of the journal with its age, the urgent ones in the signal colour.
+public sealed class EventLogPanel : WindowPanel
+{
+    private const string UrgentClass = "log-row--urgent";
+
+    public static event Action Opened;
+
+    private readonly List<VisualElement> _rows = new();
+    private readonly List<Label> _ages = new();
+    private readonly List<Label> _texts = new();
+    private ScrollView _list;
+    private int _revision = -1;
+
+    protected override string Title => "EVENT LOG";
+    protected override int RefreshMs => 1000;
+
+    public static void ToggleLocal() => Toggle<EventLogPanel>();
+
+    protected override void OnOpened() => Opened?.Invoke();
+
+    protected override void Build(VisualElement body) => _list = Scroll("log-list", body);
+
+    protected override void Refresh()
+    {
+        double now = SimulationClock.TimeD;
+        int count = EventJournal.Count;
+        while (_rows.Count < count) AddRow();
+        for (int i = 0; i < count; i++) Set(_ages[i], EventJournal.Age(now - EventJournal.At(i).Time));
+        if (_revision == EventJournal.Revision) return;
+
+        _revision = EventJournal.Revision;
+        Set(Note, count == 0 ? "Nothing happened yet" : "Newest first");
+        for (int i = 0; i < _rows.Count; i++)
+        {
+            _rows[i].style.display = i < count ? DisplayStyle.Flex : DisplayStyle.None;
+            if (i >= count) continue;
+            ref readonly var entry = ref EventJournal.At(i);
+            Set(_texts[i], EventJournal.Line(in entry));
+            _texts[i].EnableInClassList(UrgentClass, entry.Urgent);
+        }
+    }
+
+    private void AddRow()
+    {
+        var row = Box("log-row", _list.contentContainer);
+        var age = Text(string.Empty, "log-row__age");
+        var text = Text(string.Empty, "log-row__text");
+        row.Add(age);
+        row.Add(text);
+        _rows.Add(row);
+        _ages.Add(age);
+        _texts.Add(text);
+    }
+}

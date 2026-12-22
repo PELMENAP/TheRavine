@@ -25,11 +25,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 678 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 668 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 672 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 635 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 640 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 625 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 618 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
@@ -1095,7 +1095,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 
-- 10–667 class PlayerEntity
+- 10–671 class PlayerEntity
   - 44 AddComponentsToEntity
   - 57 AddCreatureComponents
   - 97 AddWorldComponents
@@ -1122,36 +1122,37 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 366 TryCourt
   - 388 TrySenseFood
   - 401 TryReadNeeds
-  - 407 TryRead
-  - 454 ReportBirth
-  - 459 AdoptGenes
-  - 477 ApplySuccession
-  - 527 BurnDamage
-  - 537 WindDamage
-  - 553 LightningDamage
-  - 565 OnDied
-  - 579 Teleport
-  - 587 RequestEat
-  - 589 RequestMarketOrder
-  - 591 RequestMarketCancel
-  - 592 RequestMarketQuote
-  - 593 RequestMarketWatch
-  - 594 RequestCasino
-  - 596 RequestDeal
-  - 597 RequestDealView
-  - 598 RequestLobby
-  - 601 TryEat
-  - 615 TakeDamage
-  - 624 RaidCaravan
-  - 631 RequestPlace
-  - 632 RequestPickUp
-  - 633 RequestCraft
-  - 634 RequestInventoryLayout
-  - 635 IsInventoryLayoutAcknowledged
-  - 637 RestoreProfileVitals
-  - 645 ApplyServerVitals
-  - 653 SetControlMode
-  - 663 DeepClean
+  - 409 RequestBoardWatch
+  - 411 TryRead
+  - 458 ReportBirth
+  - 463 AdoptGenes
+  - 481 ApplySuccession
+  - 531 BurnDamage
+  - 541 WindDamage
+  - 557 LightningDamage
+  - 569 OnDied
+  - 583 Teleport
+  - 591 RequestEat
+  - 593 RequestMarketOrder
+  - 595 RequestMarketCancel
+  - 596 RequestMarketQuote
+  - 597 RequestMarketWatch
+  - 598 RequestCasino
+  - 600 RequestDeal
+  - 601 RequestDealView
+  - 602 RequestLobby
+  - 605 TryEat
+  - 619 TakeDamage
+  - 628 RaidCaravan
+  - 635 RequestPlace
+  - 636 RequestPickUp
+  - 637 RequestCraft
+  - 638 RequestInventoryLayout
+  - 639 IsInventoryLayoutAcknowledged
+  - 641 RestoreProfileVitals
+  - 649 ApplyServerVitals
+  - 657 SetControlMode
+  - 667 DeepClean
 
 ## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
 
@@ -1256,10 +1257,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 18–634 class UIInventory
-  - 61 FindItem
-  - 81 HasItem
-  - 86 SetUpAsync
+- 18–639 class UIInventory
+  - 60 FindItem
+  - 80 HasItem
+  - 85 SetUpAsync
   - 149 OnPlayerRegistered
   - 151 BindPlayerAsync
   - 162 OnPlayerUnregistered
@@ -1272,33 +1273,33 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 297 GetActivePlaceableInfo
   - 339 PlaceObjectEvent
   - 363 OnOwnerDamaged
-  - 365 OnBodyChanged
-  - 372 PlayEditSound
-  - 384 OnPlaceResult
-  - 405 TryReserveObjects
-  - 417 ReleaseObjects
-  - 423 ItemIdOf
-  - 425 OnDepositResult
-  - 433 OnMarketResult
-  - 442 OnMarketGoods
-  - 449 CanUse
-  - 451 TryUse
-  - 454 TryResolveEdible
-  - 461 OnBuildResult
-  - 463 OnMarkResult
-  - 465 OnEatResult
-  - 474 OnBlueprintResult
-  - 489 OnInventoryStateChanged
-  - 497 LateUpdate
-  - 509 PickUpEvent
-  - 529 OnPickUpResult
-  - 555 TryFindSlotRect
-  - 573 SaveInventory
-  - 589 TryGrant
-  - 597 DrainAll
-  - 605 BreakUp
-  - 67–71 struct PendingPickUp
-  - 73–79 struct PendingPlace
+  - 369 OnBodyChanged
+  - 376 PlayEditSound
+  - 388 OnPlaceResult
+  - 409 TryReserveObjects
+  - 421 ReleaseObjects
+  - 427 ItemIdOf
+  - 429 OnDepositResult
+  - 437 OnMarketResult
+  - 447 OnMarketGoods
+  - 454 CanUse
+  - 456 TryUse
+  - 459 TryResolveEdible
+  - 466 OnBuildResult
+  - 468 OnMarkResult
+  - 470 OnEatResult
+  - 479 OnBlueprintResult
+  - 494 OnInventoryStateChanged
+  - 502 LateUpdate
+  - 514 PickUpEvent
+  - 534 OnPickUpResult
+  - 560 TryFindSlotRect
+  - 578 SaveInventory
+  - 594 TryGrant
+  - 602 DrainAll
+  - 610 BreakUp
+  - 66–70 struct PendingPickUp
+  - 72–78 struct PendingPlace
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 

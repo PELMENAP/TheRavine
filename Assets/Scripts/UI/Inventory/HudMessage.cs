@@ -51,8 +51,10 @@ namespace TheRavine.Inventory
             root.SetActive(false);
         }
 
+        // Every line shown is kept in the event log.
         public void Show(string text, float seconds)
         {
+            EventJournal.Add(text, true);
             handle.TryCancel();
             label.text = text;
             group.alpha = 1f;

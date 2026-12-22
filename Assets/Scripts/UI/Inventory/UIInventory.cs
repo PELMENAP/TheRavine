@@ -30,7 +30,6 @@ namespace TheRavine.Inventory
         [SerializeField, Range(0f, 1f)] private float ageMature = 0.30f;
         [SerializeField, Range(0f, 1f)] private float ageOld = 0.70f;
         [SerializeField, Range(0f, 1f)] private float ageNearLimit = 0.90f;
-        [SerializeField, Min(0.5f)] private float nestCueSeconds = 2f;
         [SerializeField, Min(0.5f)] private float actMessageSeconds = 1.5f;
         [SerializeField] private NestZoneCueSettings nestCue = NestZoneCueSettings.Default;
 #if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
@@ -130,10 +129,11 @@ namespace TheRavine.Inventory
             tester = new InventoryTester(uiSlots, infoManager, eventDrivenInventoryProxy);
             feedback = new WorldEditFeedback(generator);
             damageFlash = new DamageFlash();
+            EventJournal.Clear();
             hudMessage = new HudMessage();
             coldHint = new ColdHintPresenter(hudMessage, hintSeconds);
             ageMilestone = new AgeMilestonePresenter(hudMessage, ageMessageSeconds, new[] { ageMature, ageOld, ageNearLimit });
-            colonyCue = new ColonyCuePresenter(hudMessage, nestCueSeconds, in nestCue);
+            colonyCue = new ColonyCuePresenter(in nestCue);
             colonyAct = new ColonyActPresenter(hudMessage, actMessageSeconds);
             
 
@@ -360,7 +360,11 @@ namespace TheRavine.Inventory
                 pendingPlaces.RemoveAt(pendingPlaces.Count - 1);
         }
 
-        private void OnOwnerDamaged(AEntity entity, OwnerDamagedEvent e) => damageFlash?.Show();
+        private void OnOwnerDamaged(AEntity entity, OwnerDamagedEvent e)
+        {
+            damageFlash?.Show();
+            EventJournal.Add(HudText.Hurt);
+        }
 
         private void OnBodyChanged(AEntity entity, BodyChangedEvent e)
         {
@@ -432,6 +436,7 @@ namespace TheRavine.Inventory
 
         private void OnMarketResult(AEntity entity, MarketResultEvent e)
         {
+            if (e.Action == (byte)MarketAction.Ended) EventJournal.Add(MarketView.Refusal((MarketResult)e.Result));
             if (e.Reserved <= 0) return;
             ReadOnlySpan<int> ids = stackalloc int[] { e.ObjectId };
             ReadOnlySpan<int> counts = stackalloc int[] { e.Reserved };

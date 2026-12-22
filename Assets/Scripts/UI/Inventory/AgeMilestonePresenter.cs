@@ -27,10 +27,12 @@ namespace TheRavine.Inventory
 
             if (player.TryRead(reading) != BodyReadStatus.Ok) return;
 
-            int milestone = AgeMilestoneRule.Evaluate(reading.AgeFraction, thresholds, message.IsShowing, ref state);
+            int milestone = AgeMilestoneRule.Evaluate(reading.AgeFraction, thresholds, false, ref state);
             if (milestone == AgeMilestoneRule.None) return;
 
-            message.Show(HudText.AgeMilestone(milestone), seconds);
+            // Only the last one is urgent, and it never cuts a message in progress.
+            if (milestone == thresholds.Length - 1 && !message.IsShowing) message.Show(HudText.AgeMilestone(milestone), seconds);
+            else EventJournal.Add(HudText.AgeMilestone(milestone));
             UISoundSystem.Instance?.PlayClick();
         }
 

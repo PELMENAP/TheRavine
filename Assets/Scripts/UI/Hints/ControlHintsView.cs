@@ -16,6 +16,8 @@ public enum HintAction : byte
     Mark,
     Rest,
     Build,
+    Board,
+    EventLog,
 }
 
 public readonly struct KeyHint
@@ -60,6 +62,8 @@ public static class KeyHints
         new(HintAction.Mark, "Mark fuel or food task", "T / Y", null, nameof(PlayerController)),
         new(HintAction.Rest, "Rest to heal, move to stop", "Z", null, nameof(PlayerController)),
         new(HintAction.Build, "Build or mend a colony building", "N", null, nameof(PlayerController)),
+        new(HintAction.Board, "Read the board at your nest", "J", null, nameof(ColonyBoardLauncher)),
+        new(HintAction.EventLog, "Event log", "L", null, nameof(EventLogLauncher)),
     };
 
     public static readonly string[] PrefKeys = BuildPrefKeys();

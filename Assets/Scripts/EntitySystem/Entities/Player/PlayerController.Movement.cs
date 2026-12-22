@@ -32,6 +32,7 @@ namespace TheRavine.EntityControl
             PublishVitals(Time.fixedDeltaTime);
             PublishSkills();
             PublishNeeds();
+            PublishBoards();
             PublishMoney();
         }
 

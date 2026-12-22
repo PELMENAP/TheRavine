@@ -15,8 +15,8 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 | `ColonyPhenotype` | `Assets/Scripts/EntitySystem/AI/Entity/ColonyPhenotype.cs` | Pure: pigment by colony id, age weathering, packed tint key, colony code and hex |
 | `CreatureTint`, `KinObserver` | `Assets/Scripts/EntitySystem/AI/Entity/CreatureTint.cs`, `KinObserver.cs` | Cached `MaterialPropertyBlock` tint writer; the observed body's colony for the kin mark |
 | `NestZoneCueRule` | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | Pure: fires once on entering the own nest zone, with hysteresis and cooldown |
-| `ColonyCuePresenter` | `Assets/Scripts/UI/Inventory/ColonyCuePresenter.cs` | Shows the nest cue through `HudMessage`; feeds `KinObserver` |
-| `AgeMilestonePresenter` | `Assets/Scripts/UI/Inventory/AgeMilestonePresenter.cs` | Shows the milestone text through `HudMessage` and a click sound |
+| `ColonyCuePresenter` | `Assets/Scripts/UI/Inventory/ColonyCuePresenter.cs` | Writes the nest cue to `EventJournal`; feeds `KinObserver` |
+| `AgeMilestonePresenter` | `Assets/Scripts/UI/Inventory/AgeMilestonePresenter.cs` | Writes the milestone to `EventJournal`, the last one through `HudMessage`; a click sound |
 
 ## Body readings view
 
@@ -35,9 +35,9 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 - Runtime UI Toolkit, `Assets/Scripts/UI/Hints/`, style `Assets/Resources/UI/ControlHints.uss` over the tokens sheet; sort order 20, below the modal panels.
 - `ControlHintsLauncher` (made by `Terminal.Setup`) owns `ControlHintsState`, the `F1` toggle, the event subscriptions and the panel; it binds when the local player registers.
 - `KeyHints.All` is the single table: label, fallback key text, input map action name or the launcher that owns a hard-coded key; one `PlayerPrefs` key per action (`PlayerPrefsHintStore`).
-- Keys of map rows are read from the binding display string of the Gameplay action; `R`, `I`, `C`, `H`, `B`, `T / Y`, `Z`, left Ctrl, mouse aim are table constants.
+- Keys of map rows are read from the binding display string of the Gameplay action; `R`, `I`, `C`, `H`, `B`, `T / Y`, `Z`, `N`, `J`, `L`, left Ctrl, mouse aim are table constants.
 - Done marks: `PlaceEvent`, `PickUpEvent`, `DepositResultEvent`, `PlaceBlueprintResultEvent`, `MarkResultEvent`, `RestResultEvent`, `CourtResultEvent`,
-  `BodyReasonsPanel.Opened`, `SkillGraphPanel.Opened`, map action `performed` (move, jump, inventory) and left Ctrl polled in the 250 ms refresh.
+  `BodyReasonsPanel.Opened`, `SkillGraphPanel.Opened`, `ColonyBoardPanel.Opened`, `EventLogPanel.Opened`, map action `performed` (move, jump, inventory) and left Ctrl polled in the 250 ms refresh.
 - First `firstWindowSeconds` of a session: every hint not performed this session; after it only hints never performed in this install, dimmed.
 - `ControlHintsView` (pure): tables, length caps `MaxKeys` and `MaxLabel`, `ControlHintsState.VisibleMask`. Tests: `ControlHintsViewTests`.
 - `AmbientCue.Select(BodyReading, hurtBelow)` gives Hungry (hunger row not met), Cold (drain above 1, no warmth here), Hurt (health below `hurtBelow`) in that order.
@@ -57,8 +57,8 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 - A row fades in and out by opacity only (LitMotion, 120 ms `Ease.OutCubic`, unscaled time); refresh is a scheduled item every 250 ms.
 - Text and line width are rewritten only when the displayed integer changes; with no row present the container is `display: none`.
 - `AgeMilestoneRule.Evaluate(age, thresholds, displayBusy, ref state)` returns the highest newly reached threshold index or `None`; `Reset` on a new body.
-- A milestone met while the display is busy is consumed and not shown later, so a message in progress is never cut.
-- `AgeMilestonePresenter` is ticked from `UIInventory.LateUpdate` once a second and shows `HudText.AgeMilestone` and `UISoundSystem.PlayClick`.
+- The last milestone met while a message is shown goes to `EventJournal` only, so a message in progress is never cut.
+- `AgeMilestonePresenter` is ticked from `UIInventory.LateUpdate` once a second and reports `HudText.AgeMilestone` with `UISoundSystem.PlayClick`.
 - `UIInventory.OnBodyChanged` resets it; `ageMature`, `ageOld`, `ageNearLimit` and `ageMessageSeconds` are `[SerializeField]` on `UIInventory`.
 
 ## Colony belonging and weathering
@@ -76,7 +76,7 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 - `ColonyCuePresenter` publishes `KinObserver.ColonyId` every 0.25 s while the status is Ok; `UIInventory` clears it on destroy.
 - `NestZoneCueRule.Evaluate` fires once on entering above `EnterThreshold`; leaving below `ExitThreshold` starts `ReenterCooldownSeconds`.
 - The first reading, a colony change and `Reset` (new body) never fire; an entry met while the display is busy is consumed.
-- Settings are `nestCue` and `nestCueSeconds` on `UIInventory`.
+- The setting is `nestCue` on `UIInventory`.
 
 ## Invariants
 

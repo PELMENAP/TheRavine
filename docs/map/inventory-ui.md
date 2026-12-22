@@ -11,7 +11,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 | `EventDrivenInventoryProxy` | `Assets/Scripts/Model/InventoryModel/EventDrivenInventoryProxy.cs` | Wrapper that raises added / removed / changed events |
 | `CraftModel` | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | Recipes (`CraftRecipe`), matching; shared catalogue `CraftModel.Shared` |
 | `UIInventory` | `Assets/Scripts/UI/Inventory/UIInventory.cs` | `ISetAble` service. Setup waits for the owner profile before binding inventory events |
-| `HudMessage`, `HudText` | `Assets/Scripts/UI/Inventory/HudMessage.cs`, `HudText.cs` | Centred non-blocking message on unscaled time and its English string table; succession message |
+| `HudMessage`, `HudText` | `Assets/Scripts/UI/Inventory/HudMessage.cs`, `HudText.cs` | Centred non-blocking urgent message and its English string table; each line also enters `EventJournal` |
 | `ColdHintPresenter`, `ColdHintRule` | `Assets/Scripts/UI/Inventory/ColdHintPresenter.cs`, `ColdHintRule.cs` | One cold-night hint per session from state: night, outside a nest, drain above 1 |
 | `DamageFlash` | `Assets/Scripts/UI/Inventory/DamageFlash.cs` | Short flat tint on owner damage |
 | `InventoryMirror` | `Assets/Scripts/UI/Inventory/InventoryMirror.cs` | Consumes by item id across slots, once per call; `SpendReservation` holds stock for requests in flight |
@@ -119,6 +119,13 @@ None.
 - Away from a trading place the form and the cancel buttons are disabled and the reason is shown; a refusal shows `HudMessage` and `PlayDeny`.
 - Closing sends `RequestMarketWatch(-1)` and destroys the panel; nothing runs while it is closed.
 - Tests: `MarketViewTests`, `MarketViewDataTests`.
+
+## Windows and the event log
+
+- `WindowPanel` (`Assets/Scripts/UI/Windows/WindowPanel.cs`): base of a window in the style of the exchange: shell, title, close, input maps, refresh; sheets `Market.uss` and `Board.uss`.
+- `EventJournal` (`Assets/Scripts/UI/Log/EventJournal.cs`): ring of 128 lines on simulation time, newest first; a repeat within 10 s counts up; cleared when the inventory starts.
+- Quiet lines go only to the journal: a placed or mended cell, an accepted mark, entering a nest, age milestones but the last, damage, a filled or expired lot.
+- `EventLogLauncher` (made by `Terminal.Setup`, key `L`) toggles `EventLogPanel`. Tests: `EventJournalTests`. The colony board: `docs/map/colony-ui.md`.
 
 ## Dev block grant
 

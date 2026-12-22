@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Mathematics;
 
 // A load that goes overland: a caravan or a peddler.
@@ -46,8 +47,11 @@ public abstract class Traveller
 public sealed class Wayfinder
 {
     private const int MaxCells = 16384;
+    private const int MaxBlocked = 256;
 
     private readonly SimulationRules _rules;
+    // Pairs found without a way and when to look again: a search that fails walks the whole grid.
+    private readonly Dictionary<(int2, int2), double> _blocked = new();
     private readonly float[] _cost = new float[MaxCells];
     private readonly float[] _speed = new float[MaxCells];
     private readonly int[] _from = new int[MaxCells];
@@ -65,7 +69,18 @@ public sealed class Wayfinder
 
     public Wayfinder(SimulationRules rules) => _rules = rules;
 
-    public bool CanReach(ICaravanWorld world, float2 from, float2 to) => world == null || Search(world, from, to, out _, out _);
+    public bool CanReach(ICaravanWorld world, float2 from, float2 to)
+    {
+        if (world == null) return true;
+        var pair = ((int2)math.floor(from), (int2)math.floor(to));
+        double now = SimulationClock.TimeD;
+        if (_blocked.TryGetValue(pair, out double again) && now < again) return false;
+        if (Search(world, from, to, out _, out _)) return true;
+
+        if (_blocked.Count >= MaxBlocked) _blocked.Clear();
+        _blocked[pair] = now + math.max(_rules.CaravanInterval, 30f);
+        return false;
+    }
 
     // Returns the way left. Without a way through it goes straight and feels its way, as far as it gets.
     public float Step(ICaravanWorld world, Traveller t, float2 target, float dt)

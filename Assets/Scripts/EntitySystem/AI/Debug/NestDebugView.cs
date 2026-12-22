@@ -10,6 +10,8 @@ public sealed class NestDebugView : MonoBehaviour
     [SerializeField] private TextMeshPro  label;
     [SerializeField] private LineRenderer ring;
     [SerializeField] private bool  showLabel       = true;
+    // Off, the label names the colony only: its state is read at its board.
+    [SerializeField] private bool  showDetails     = false;
     [SerializeField] private float refreshInterval = 0.5f;
     [SerializeField] private float labelHeight     = 14f;
     [SerializeField] private float groundOffset    = 0.5f;
@@ -287,7 +289,13 @@ public sealed class NestDebugView : MonoBehaviour
 
         sb.Append("<b>").Append(isWild ? "WILD" : "C");
         if (!isWild) sb.AppendInt(colonyId);
-        sb.Append("</b>  ")
+        sb.Append("</b>");
+        if (!showDetails)
+        {
+            label.SetText(sb);
+            return;
+        }
+        sb.Append("  ")
           .AppendInt(alive).Append(" alive  +").AppendInt(born).Append(" -").AppendInt(died).Append('\n');
 
         if (!isWild)

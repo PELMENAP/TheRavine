@@ -404,6 +404,10 @@ namespace TheRavine.EntityControl
             return playerController != null && !IsDisposed && IsActive.Value && playerController.TryReadNeeds(out reading);
         }
 
+        public System.ReadOnlySpan<BoardPlace> BoardPlaces => playerController != null && !IsDisposed ? playerController.BoardPlaces : default;
+        public float BoardReach => playerController != null ? playerController.BoardReach : 0f;
+        public bool RequestBoardWatch(bool open) => playerController != null && playerController.RequestBoardWatch(open);
+
         public BodyReadStatus TryRead(BodyReading into)
         {
             if (into == null) return BodyReadStatus.NotReady;
