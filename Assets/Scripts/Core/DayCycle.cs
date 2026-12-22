@@ -51,6 +51,13 @@ namespace TheRavine.Base
             return UniTask.CompletedTask;
         }
 
+        public bool SetPhase(float phase)
+        {
+            if (disposed || !IsSpawned || !IsServer || !float.IsFinite(phase)) return false;
+            serverTime.Value = Mathf.Repeat(phase, 1f);
+            return true;
+        }
+
         public void BreakUp()
         {
             OnDisable();

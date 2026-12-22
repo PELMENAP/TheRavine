@@ -96,7 +96,48 @@ public class CloudFieldTests
 
         Assert.Greater(field.Count, 0);
         Assert.LessOrEqual(field.Count, field.Capacity);
-        Assert.AreEqual(field.Count, field.LodCount(0) + field.LodCount(1) + field.LodCount(2));
+        Assert.Less(field.Capacity, 4096, "CloudRanks of CloudMesh.shader");
+        int drawn = 0;
+        for (int g = 0; g < CloudField.GroupCount; g++)
+        {
+            Assert.AreEqual(drawn, field.GroupStart(g));
+            drawn += field.GroupSize(g);
+        }
+        Assert.AreEqual(field.Count, drawn);
+    }
+
+    [TestCase(50f, 2000f)]
+    [TestCase(3500f, 1000f)]
+    public void TheFartherLayerIsDrawnFirst(float eyeY, float firstY)
+    {
+        using var field = new CloudField(Radius, Storms, _shapes);
+        CloudFieldInput input = Input(new float3(0f, eyeY, 0f), double2.zero);
+        field.Build(in input, _storms, 0);
+
+        int split = field.GroupStart(CloudField.GroupCount / 2);
+        Assert.Greater(split, 0);
+        Assert.Less(split, field.Count);
+        for (int i = 0; i < field.Count; i++)
+            Assert.AreEqual(i < split, field.Instances[i].Place.y == firstY, $"rank {i}");
+    }
+
+    [Test]
+    public void ThePiecesOfAStormKeepNeighbouringRanksFromEverySide()
+    {
+        using var field = new CloudField(Radius, Storms, _shapes);
+        _storms[0] = new CloudStorm { Position = float2.zero, Radius = 1000f, Envelope = 1f, Darkness = 0.8f, Seed = 7u };
+        for (int step = 0; step < 8; step++)
+        {
+            float angle = step * math.PI * 0.25f;
+            CloudFieldInput input = Input(new float3(math.cos(angle) * 4000f, 50f, math.sin(angle) * 4000f), double2.zero);
+            field.Build(in input, _storms, 1);
+
+            int main = 0;
+            while (field.Instances[main].Shape.w < 0f) main++;
+            Assert.AreEqual(_storms[0].Position, field.Instances[main].Place.xz, "the tower comes first");
+            Assert.GreaterOrEqual(field.Instances[main + 1].Shape.w, 0f);
+            Assert.GreaterOrEqual(field.Instances[main + 2].Shape.w, 0f);
+        }
     }
 
     [Test]

@@ -20,6 +20,8 @@ namespace TheRavine.Generator
         private int _stepFirstStrike;
         private int _stepGround;
         private float4 _strikeBounds;
+        private float2 _strikeRequest;
+        private bool _strikeRequested;
 
         public int StrikeCount => _strikeCount;
         public int StrikeCapacity => _strikes.Length;
@@ -87,13 +89,17 @@ namespace TheRavine.Generator
 
                 int strikes = (int)expected;
                 if (RavineRandom.RangeFloat() < expected - strikes) strikes++;
-                for (int s = 0; s < strikes; s++) Strike(i, charge);
+                for (int s = 0; s < strikes; s++)
+                    Strike(_position[i] + RandomDisk() * (_radius[i] * _rules.strikeSpread), charge);
             }
+
+            if (!_strikeRequested) return;
+            _strikeRequested = false;
+            Strike(_strikeRequest, 1f);
         }
 
-        private void Strike(int cell, float charge)
+        private void Strike(float2 around, float charge)
         {
-            float2 around = _position[cell] + RandomDisk() * (_radius[cell] * _rules.strikeSpread);
             bool hasGround = _map.TrySampleHeightBilinear(around.x, around.y, out float groundY);
 
             if (charge < _rules.groundThreshold || (hasGround && groundY >= _rules.cloudPlaneY))

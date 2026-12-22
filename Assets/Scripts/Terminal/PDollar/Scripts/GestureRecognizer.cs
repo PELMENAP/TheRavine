@@ -27,6 +27,11 @@ namespace TheRavine.Extensions
         public Button addGestureButton;
         public GestureLibraryView libraryView;
 
+        [Header("Recognition")]
+        [SerializeField, Range(0f, 1f)] private float minScore = 0.75f;
+        [SerializeField, Min(0f)] private float minPointDistance = 3f;
+        [SerializeField, Min(1f)] private float minGestureSize = 24f;
+
         private readonly GestureRepository repository = new();
         private readonly List<Point> points = new();
         private List<LineRenderer> currentGestureLines = new();
@@ -38,6 +43,8 @@ namespace TheRavine.Extensions
         private bool isPhysicallyDown;
         private bool isStrokeActive;
         private Vector2 pointerPos;
+        private Vector2 lastPoint;
+        private bool strokeHasPoint;
         private Camera mainCamera;
 
         private void Awake()
@@ -159,6 +166,7 @@ namespace TheRavine.Extensions
         private void HandlePointerDown()
         {
             ++strokeId;
+            strokeHasPoint = false;
 
             Transform tmpGesture = Instantiate(gestureOnScreenPrefab, transform.position, transform.rotation, transform);
             currentLine = tmpGesture.GetComponent<LineRenderer>();
@@ -167,6 +175,10 @@ namespace TheRavine.Extensions
 
         private void HandlePointerDrag()
         {
+            if (strokeHasPoint && (pointerPos - lastPoint).sqrMagnitude < minPointDistance * minPointDistance) return;
+            strokeHasPoint = true;
+            lastPoint = pointerPos;
+
             points.Add(new Point(pointerPos.x, -pointerPos.y, strokeId));
 
             int vertexCount = currentLine.positionCount + 1;
@@ -227,8 +239,23 @@ namespace TheRavine.Extensions
                 return;
             }
 
+            if (!IsLargeEnough())
+            {
+                messageText.text = "Жест слишком маленький";
+                DestroyCurrentGesture();
+                return;
+            }
+
             Gesture candidate = new(points.ToArray(), "");
-            Result gestureResult = PointCloudRecognizerPlus.Classify(candidate, repository.GetGesturesArray());
+            Result gestureResult = PointCloudRecognizerPlus.Classify(candidate, repository.Entries);
+            if (gestureResult.Score < minScore)
+            {
+                messageText.text = repository.Entries.Count == 0
+                    ? "Библиотека жестов пуста"
+                    : $"Жест не распознан, ближайший: {gestureResult.GestureClass} ({gestureResult.Score:F2})";
+                DestroyCurrentGesture();
+                return;
+            }
 
             string gestureName = gestureResult.GestureClass;
 
@@ -241,6 +268,18 @@ namespace TheRavine.Extensions
             DestroyCurrentGesture();
         }
 
+        private bool IsLargeEnough()
+        {
+            Vector2 min = new(points[0].X, points[0].Y), max = min;
+            for (int i = 1; i < points.Count; i++)
+            {
+                Vector2 p = new(points[i].X, points[i].Y);
+                min = Vector2.Min(min, p);
+                max = Vector2.Max(max, p);
+            }
+            return Mathf.Max(max.x - min.x, max.y - min.y) >= minGestureSize;
+        }
+
         private void AddGesture()
         {
             string gestureName = newGestureNameInput.text;
@@ -251,7 +290,11 @@ namespace TheRavine.Extensions
                 return;
             }
 
-            repository.Add(points.ToArray(), gestureName);
+            if (!IsLargeEnough() || !repository.Add(points.ToArray(), gestureName))
+            {
+                messageText.text = $"Жест не добавлен: он слишком маленький, название длиннее {GestureRepository.MaxNameLength} символов или библиотека полна";
+                return;
+            }
             newGestureNameInput.text = "";
             messageText.text = $"Жест '{gestureName}' успешно добавлен";
         }

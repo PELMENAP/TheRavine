@@ -22,6 +22,8 @@ namespace TheRavine.Generator
     using TheRavine.Base;
     using Unity.Mathematics;
 
+    public enum WeatherKind : byte { Rain, Thunderstorm, DryThunderstorm }
+
     public partial class MapGenerator : MonoBehaviour, ISetAble, IWorldCommandTarget
     {
         [SerializeField] private ChunkGenerationSettings chunkGenerationSettings;
@@ -450,37 +452,52 @@ namespace TheRavine.Generator
         [ContextMenu("Ignite Fire Near Viewer")]
         private void IgniteNearViewer()
         {
-            FireEvent fire = Events?.Fire;
-            if (fire == null || viewer == null) return;
+            if (viewer == null) return;
+            RavineLog.Warning($"[MapGenerator] Ignited {IgniteAround(viewer.position, debugIgniteRadius)} objects near the viewer");
+        }
 
-            Vector3 p = viewer.position;
+        public int IgniteAround(Vector3 p, int radius)
+        {
+            FireEvent fire = Events?.Fire;
+            if (fire == null || !WorldAuthority.IsAuthority) return 0;
+
             long centre = FireEvent.CellOf(p.x, p.z);
             int cx = Position2Int.GetX(centre);
             int cz = Position2Int.GetY(centre);
             int lit = 0;
-            for (int dz = -debugIgniteRadius; dz <= debugIgniteRadius && lit < 5; dz++)
-            for (int dx = -debugIgniteRadius; dx <= debugIgniteRadius && lit < 5; dx++)
+            for (int dz = -radius; dz <= radius && lit < 5; dz++)
+            for (int dx = -radius; dx <= radius && lit < 5; dx++)
                 if (fire.TryIgnite(Position2Int.Pack(cx + dx, cz + dz))) lit++;
-            RavineLog.Warning($"[MapGenerator] Ignited {lit} objects near the viewer");
+            return lit;
         }
 
         [ContextMenu("Spawn Rain Near Viewer")]
-        private void SpawnRainNearViewer() => SpawnWeatherNearViewer(0.8f, 0f, "rain");
+        private void SpawnRainNearViewer() => SpawnWeatherNearViewer(WeatherKind.Rain);
 
         [ContextMenu("Spawn Thunderstorm Near Viewer")]
-        private void SpawnThunderstormNearViewer() => SpawnWeatherNearViewer(0.9f, 0.9f, "thunderstorm");
+        private void SpawnThunderstormNearViewer() => SpawnWeatherNearViewer(WeatherKind.Thunderstorm);
 
         [ContextMenu("Spawn Dry Thunderstorm Near Viewer")]
-        private void SpawnDryThunderstormNearViewer() => SpawnWeatherNearViewer(0.1f, 0.9f, "dry thunderstorm");
+        private void SpawnDryThunderstormNearViewer() => SpawnWeatherNearViewer(WeatherKind.DryThunderstorm);
 
-        private void SpawnWeatherNearViewer(float moisture, float charge, string label)
+        private void SpawnWeatherNearViewer(WeatherKind kind)
+        {
+            if (viewer == null) return;
+            RavineLog.Warning($"[MapGenerator] Spawn {kind} near the viewer: {(SpawnWeather(viewer.position, kind) ? "ok" : "no free cell")}");
+        }
+
+        public bool SpawnWeather(Vector3 p, WeatherKind kind, float radius = 0f)
         {
             WeatherEvent weather = Events?.Weather;
-            if (weather == null || viewer == null || !WorldAuthority.IsAuthority) return;
+            if (weather == null || !WorldAuthority.IsAuthority) return false;
 
-            Vector3 p = viewer.position;
-            bool spawned = weather.Spawn(new float2(p.x, p.z), moisture, charge, debugWeatherRadius, weather.Rules.lifeMax);
-            RavineLog.Warning($"[MapGenerator] Spawn {label} near the viewer: {(spawned ? "ok" : "no free cell")}");
+            float2 load = kind switch
+            {
+                WeatherKind.Rain => new float2(0.8f, 0f),
+                WeatherKind.DryThunderstorm => new float2(0.1f, 0.9f),
+                _ => new float2(0.9f, 0.9f)
+            };
+            return weather.Spawn(new float2(p.x, p.z), load.x, load.y, radius > 0f ? radius : debugWeatherRadius, weather.Rules.lifeMax);
         }
 
         private void OnDestroy()

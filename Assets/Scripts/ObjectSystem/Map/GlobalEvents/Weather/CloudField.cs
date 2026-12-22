@@ -42,7 +42,7 @@ namespace TheRavine.Generator
         public float StormHeight;
     }
 
-    // Which clouds exist around the eye, sorted back to front and split by LOD. No graphics objects.
+    // Which clouds exist around the eye, sorted back to front and split into draw groups. No graphics objects.
     public sealed class CloudField : IDisposable
     {
         public const float RebuildCell = 512f;
@@ -56,16 +56,29 @@ namespace TheRavine.Generator
         private const float NearLod = 3000f;
         private const float MidLod = 6000f;
         private const int StormPieces = 3;
+        private const int Layers = 2;
+
+        // A group is one draw: the farther layer first, inside a layer the coarse LODs first.
+        public const int GroupCount = Layers * CloudMeshBuilder.LodCount;
 
         private struct Entry
         {
             public float Distance;
+            // 0 for the layer drawn first.
+            public int Layer;
+            // Order of equal distances: the pieces of a storm share one distance and never swap.
+            public int Piece;
             public CloudInstance Instance;
         }
 
         private struct FarFirst : IComparer<Entry>
         {
-            public int Compare(Entry a, Entry b) => b.Distance.CompareTo(a.Distance);
+            public int Compare(Entry a, Entry b)
+            {
+                if (a.Layer != b.Layer) return a.Layer.CompareTo(b.Layer);
+                int far = b.Distance.CompareTo(a.Distance);
+                return far != 0 ? far : a.Piece.CompareTo(b.Piece);
+            }
         }
 
         private NativeArray<Entry> _entries;
@@ -73,16 +86,17 @@ namespace TheRavine.Generator
         private NativeArray<float2> _shapes;
         private readonly float _radius;
         private int _count;
-        private int3 _lodCount;
+        private readonly int[] _groupStart = new int[GroupCount + 1];
 
         public int Count => _count;
         public int Capacity => _instances.Length;
         public float Radius => _radius;
         public NativeArray<CloudInstance> Instances => _instances;
 
-        // Instances are ordered LOD 2, LOD 1, LOD 0.
-        public int LodCount(int lod) => _lodCount[lod];
-        public int LodStart(int lod) => lod == 2 ? 0 : lod == 1 ? _lodCount.z : _lodCount.z + _lodCount.y;
+        // The index of an instance is its rank: a higher one is always drawn over a lower one.
+        public static int GroupLod(int group) => CloudMeshBuilder.LodCount - 1 - group % CloudMeshBuilder.LodCount;
+        public int GroupStart(int group) => _groupStart[group];
+        public int GroupSize(int group) => _groupStart[group + 1] - _groupStart[group];
 
         public CloudField(float radius, int maxStorms, NativeArray<float2> shapes)
         {
@@ -155,15 +169,24 @@ namespace TheRavine.Generator
             }
 
             _entries.GetSubArray(0, _count).Sort(new FarFirst());
-            _lodCount = int3.zero;
+            Array.Clear(_groupStart, 0, _groupStart.Length);
             for (int i = 0; i < _count; i++)
             {
                 Entry entry = _entries[i];
                 _instances[i] = entry.Instance;
-                int lod = entry.Distance >= MidLod ? 2 : entry.Distance >= NearLod ? 1 : 0;
-                _lodCount[lod]++;
+                int step = entry.Distance >= MidLod ? 0 : entry.Distance >= NearLod ? 1 : 2;
+                _groupStart[entry.Layer * CloudMeshBuilder.LodCount + step + 1]++;
             }
+            for (int g = 0; g < GroupCount; g++) _groupStart[g + 1] += _groupStart[g];
         }
+
+        // From below the middle layer the lower one covers it, from above the other way round.
+        private static int LayerOrder(in CloudFieldInput input, int layer)
+            => input.Eye.y < input.MiddleY ? 1 - layer : layer;
+
+        // Distance to the surface rather than to the centre, so a small cloud before a large one stays in front.
+        private static float SurfaceDistance(float3 eye, float3 at, float diameter)
+            => math.distance(eye, at) - diameter * 0.5f;
 
         private void AddGrid(in CloudFieldInput input, NativeArray<CloudStorm> storms, int stormCount,
             int layer, bool wisp, float cell, float cover)
@@ -207,7 +230,9 @@ namespace TheRavine.Generator
                 if (diameter <= 1f || _count >= _instances.Length) continue;
 
                 float yScale = math.min(diameter, thickness / _shapes[archetype].x);
-                Add(input.Eye, new float3(at.x, y, at.y), diameter, yScale, yaw, archetype, -1f);
+                float3 place = new float3(at.x, y, at.y);
+                Add(SurfaceDistance(input.Eye, place, diameter), LayerOrder(in input, layer), 0,
+                    place, diameter, yScale, yaw, archetype, -1f);
             }
         }
 
@@ -238,8 +263,11 @@ namespace TheRavine.Generator
 
             int main = StormArchetype(storm.Seed);
             float angle = random.NextFloat(math.PI * 2f);
+            float3 centre = new float3(storm.Position.x, input.LowY, storm.Position.y);
+            float distance = SurfaceDistance(input.Eye, centre, footprint * 2f);
+            int layer = LayerOrder(in input, 0);
             if (_count < _instances.Length)
-                Add(input.Eye, new float3(storm.Position.x, input.LowY, storm.Position.y), footprint * 2f,
+                Add(distance, layer, 0, centre, footprint * 2f,
                     height / _shapes[main].x, angle, main, storm.Darkness);
 
             for (int side = 0; side < StormPieces - 1 && _count < _instances.Length; side++)
@@ -249,16 +277,18 @@ namespace TheRavine.Generator
                 int archetype = random.NextInt(CloudMeshBuilder.FairCount);
                 float diameter = footprint * 1.1f;
                 float yScale = math.min(diameter, height * 0.45f / _shapes[archetype].x);
-                Add(input.Eye, new float3(at.x, input.LowY, at.y), diameter, yScale, turn, archetype, storm.Darkness);
+                Add(distance, layer, side + 1, new float3(at.x, input.LowY, at.y), diameter, yScale, turn, archetype, storm.Darkness);
             }
         }
 
-        private void Add(float3 eye, float3 at, float diameter, float yScale, float yaw, int archetype, float darkness)
+        private void Add(float distance, int layer, int piece, float3 at, float diameter, float yScale, float yaw,
+            int archetype, float darkness)
         {
             _entries[_count++] = new Entry
             {
-                // Distance to the surface rather than to the centre, so a small cloud before a large one stays in front.
-                Distance = math.distance(eye, at) - diameter * 0.5f,
+                Distance = distance,
+                Layer = layer,
+                Piece = piece,
                 Instance = new CloudInstance
                 {
                     Place = new float4(at, diameter),

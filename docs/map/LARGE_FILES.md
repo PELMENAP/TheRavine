@@ -15,11 +15,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 844 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 804 |
+| `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 787 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 776 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
 | `Assets/Tests/EditMode/CellTests.cs` | 747 |
-| `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 730 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 710 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 686 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
@@ -36,12 +36,13 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 566 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
+| `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 544 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 539 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 522 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
@@ -629,6 +630,55 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 773 TickPredators
   - 43–47 struct PendingJoin
 
+## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
+
+- 8–758 class RiveParser
+  - 22 RiveParser
+  - 46 Parse
+  - 74 PreprocessLines
+  - 81 Tokenize
+  - 178 AddToken
+  - 186 EnterNesting
+  - 192 ParseParameters
+  - 211 ParseStatements
+  - 227 ParseStatement
+  - 267 ParseVariableDeclaration
+  - 280 ParseAssignment
+  - 293 ParseIndexAssign
+  - 304 ParseIf
+  - 340 ParseFor
+  - 363 ParseWhile
+  - 374 ParseLoopBody
+  - 382 InsideLoop
+  - 390 ParseLog
+  - 410 ParseWait
+  - 420 ParseTerminalCommand
+  - 435 ParseImplicitTerminalCommand
+  - 463 ParseExpression
+  - 471 ParseLogicalOr
+  - 482 ParseLogicalAnd
+  - 493 ParseComparison
+  - 528 ParseAdditive
+  - 549 ParseMultiplicative
+  - 570 ParsePrimary
+  - 578 ParsePrimaryCore
+  - 691 Match
+  - 701 Check
+  - 706 Current
+  - 711 Previous
+  - 716 Advance
+  - 722 Peek
+  - 728 IsAtEnd
+  - 733 Consume
+  - 741 SkipNewLines
+  - 746 LogAndThrow
+  - 751 LogAndThrow
+- 760–770 enum TokenType
+- 772–784 class Token
+  - 778 Token
+- 786–794 class RiveParseException
+  - 790 RiveParseException
+
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
 - 12–787 class PlayerLineageTests
@@ -804,52 +854,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 701 ReseedingWithTheFlagOnFoundsAnEmptyChunkButNotOneWithAnIncomingSeed
   - 717 ReseedingWithTheFlagOffKeepsTheCapRule
   - 732 TheBiosphereDefaultsAreDenserAndLeaveSelectionAlone
-
-## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
-
-- 8–694 class RiveParser
-  - 21 RiveParser
-  - 40 Parse
-  - 65 PreprocessLines
-  - 73 Tokenize
-  - 167 AddToken
-  - 175 EnterNesting
-  - 181 ParseParameters
-  - 200 ParseStatements
-  - 216 ParseStatement
-  - 250 ParseVariableDeclaration
-  - 263 ParseAssignment
-  - 276 ParseIndexAssign
-  - 287 ParseIf
-  - 311 ParseFor
-  - 334 ParseLog
-  - 354 ParseWait
-  - 364 ParseTerminalCommand
-  - 379 ParseImplicitTerminalCommand
-  - 407 ParseExpression
-  - 415 ParseLogicalOr
-  - 426 ParseLogicalAnd
-  - 437 ParseComparison
-  - 472 ParseAdditive
-  - 493 ParseMultiplicative
-  - 514 ParsePrimary
-  - 522 ParsePrimaryCore
-  - 627 Match
-  - 637 Check
-  - 642 Current
-  - 647 Previous
-  - 652 Advance
-  - 658 Peek
-  - 664 IsAtEnd
-  - 669 Consume
-  - 677 SkipNewLines
-  - 682 LogAndThrow
-  - 687 LogAndThrow
-- 696–705 enum TokenType
-- 707–719 class Token
-  - 713 Token
-- 721–729 class RiveParseException
-  - 725 RiveParseException
 
 ## `Assets/Tests/EditMode/BiosphereBatchTests.cs`
 
@@ -1452,6 +1456,40 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 559 AtlasHandle
     - 560 Dispose
 
+## `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs`
+
+- 9–534 class RiveExecutor
+  - 23 RiveExecutor
+  - 30 ExecuteAsync
+  - 78 ErrorAt
+  - 83 SliceSpent
+  - 90 YieldSliceAsync
+  - 97 ExecuteStatementsAsync
+  - 139 ExecuteStatementAsync
+  - 160 ExecuteReturnAsync
+  - 166 ExecuteVariableDeclarationAsync
+  - 173 ExecuteAssignmentAsync
+  - 183 ExecuteIfAsync
+  - 195 ExecuteForLoopAsync
+  - 241 ExecuteWhileAsync
+  - 271 ExecuteTerminalCommandAsync
+  - 282 SubstituteVariables
+  - 314 ExecuteLogAsync
+  - 321 ExecuteWaitAsync
+  - 347 EvaluateExpressionAsync
+  - 381 EvaluateGetAsync
+  - 413 EvaluateBinaryOpAsync
+  - 447 EvaluateFunctionCallAsync
+  - 462 EvaluateSendAsync
+  - 470 EvaluateUnaryOpAsync
+  - 482 EvaluateArrayLiteralAsync
+  - 493 EvaluateIndexAccessAsync
+  - 504 EvaluateConditionAsync
+  - 510 ExecuteExpressionStatementAsync
+  - 516 ExecuteIndexAssignAsync
+- 536–551 struct ExecutionResult
+- 553–560 enum ExecutionAction
+
 ## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
 
 - 7–556 class PlayerSkillGraphTests
@@ -1571,6 +1609,35 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 483 RefreshWorldListAsync
   - 530 Dispose
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
+
+- 25–25 enum WeatherKind
+- 27–538 class MapGenerator
+  - 174 SetUpAsync
+  - 247 SetupEndless
+  - 269 CreateBackdrop
+  - 289 BindFirstPlayer
+  - 299 BindPlayer
+  - 314 UnbindPlayer
+  - 323 OnSectorChanged
+  - 337 TryGetViewerPosition
+  - 348 TryGetViewerChunk
+  - 355 ApplyImmediate
+  - 358 ApplyWorldCommands
+  - 374 Update
+  - 405 ExtraUpdate
+  - 407 PlateauSettings
+  - 422 BreakUp
+  - 427 OnDisable
+  - 452 IgniteNearViewer
+  - 459 IgniteAround
+  - 474 SpawnRainNearViewer
+  - 477 SpawnThunderstormNearViewer
+  - 480 SpawnDryThunderstormNearViewer
+  - 483 SpawnWeatherNearViewer
+  - 489 SpawnWeather
+  - 503 OnDestroy
+
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 
 - 6–538 class ItemLoreValidator
@@ -1637,32 +1704,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 517 CellCenter
   - 521 Render
   - 523 Dispose
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
-
-- 25–521 class MapGenerator
-  - 172 SetUpAsync
-  - 245 SetupEndless
-  - 267 CreateBackdrop
-  - 287 BindFirstPlayer
-  - 297 BindPlayer
-  - 312 UnbindPlayer
-  - 321 OnSectorChanged
-  - 335 TryGetViewerPosition
-  - 346 TryGetViewerChunk
-  - 353 ApplyImmediate
-  - 356 ApplyWorldCommands
-  - 372 Update
-  - 403 ExtraUpdate
-  - 405 PlateauSettings
-  - 420 BreakUp
-  - 425 OnDisable
-  - 450 IgniteNearViewer
-  - 467 SpawnRainNearViewer
-  - 470 SpawnThunderstormNearViewer
-  - 473 SpawnDryThunderstormNearViewer
-  - 476 SpawnWeatherNearViewer
-  - 486 OnDestroy
 
 ## `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs`
 

@@ -199,7 +199,9 @@ namespace TheRavine.Base
                 }
             }
 
-            return await interpreter.ExecuteScriptAsync(fileName, args);
+            var values = new object[args.Length];
+            for (int i = 0; i < args.Length; i++) values[i] = args[i];
+            return await interpreter.ExecuteScriptAsync(fileName, values);
         }
 
         public async UniTaskVoid LoadAllFilesToInterpreter()
@@ -208,10 +210,13 @@ namespace TheRavine.Base
             foreach (var fileName in files)
             {
                 var content = await scriptFileManager.LoadAsync(fileName);
-                if (content != null)
+                if (content == null) continue;
+                if (RiveBuiltInFunctions.IsReserved(fileName))
                 {
-                    interpreter.LoadFile(fileName, content);
+                    logger.LogWarning($"Скрипт '{fileName}' не загружен: имя стало зарезервированным, сохраните его под другим именем");
+                    continue;
                 }
+                interpreter.LoadFile(fileName, content);
             }
         }
 

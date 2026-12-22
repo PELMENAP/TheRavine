@@ -68,6 +68,14 @@ namespace TheRavine.Generator
             return up * down;
         }
 
+        // The age at which the cell already dissipates with the envelope it has now, so an early end is smooth.
+        public static float DispersedAge(float age, float life)
+        {
+            if (!(life > 0f)) return age;
+            float u = math.saturate(age / life);
+            return math.max(u, 1f - DissipateFraction * math.saturate(u / GrowFraction)) * life;
+        }
+
         public static float Heat(float dayPhase, float season, WeatherRules r)
         {
             float d = math.abs(math.frac(dayPhase - r.heatPeakPhase + 1.5f) - 0.5f);

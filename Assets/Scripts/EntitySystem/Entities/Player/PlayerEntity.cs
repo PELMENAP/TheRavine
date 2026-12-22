@@ -519,7 +519,7 @@ namespace TheRavine.EntityControl
             else ApplySuccession(default);
         }
 
-        public bool Teleport(float x, float z) => playerController != null && playerController.TeleportTo(x, z);
+        public bool Teleport(float x, float z, float? y = null) => playerController != null && playerController.TeleportTo(x, z, y);
 
         public bool IsRemoteOwner => playerController.IsOwner && !playerController.IsServer;
         public bool ProfileFailed { get; internal set; }

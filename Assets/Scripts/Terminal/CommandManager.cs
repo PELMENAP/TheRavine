@@ -30,5 +30,6 @@ namespace TheRavine.Base
         }
 
         public IEnumerable<ICommand> ListCommands() => _commands.Values;
+        public IEnumerable<string> ListNames() => _commands.Keys;
     }
 }

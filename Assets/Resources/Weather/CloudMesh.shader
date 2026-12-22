@@ -76,16 +76,29 @@ Shader "The Ravine/Weather/Cloud Mesh"
 
             // Clouds are beyond the far plane: they are squeezed into a slice that starts at the far value
             // and ends behind anything RavineBackdrop can write (pull limit up to 0.999, depth over 4096).
-            // The slice still orders clouds by distance.
-            float CloudSliceDepth(float viewDepth)
+            // Each cloud owns the part of the slice given by its rank, so clouds never cut into each other;
+            // inside its part a cloud is ordered by distance. The bases of a layer share one plane: true depth would flicker there.
+            static const float CloudRanks = 4096.0;
+
+            float CloudSliceDepth(float viewDepth, float rank, float nearest)
             {
                 #if UNITY_REVERSED_Z
                     float nearPlane = _ProjectionParams.y;
                     float farthestBackdrop = nearPlane * 0.001 / (0.999 * (_ProjectionParams.z - nearPlane)) / 4096.0;
-                    return farthestBackdrop * 0.5;
+                    // Linear in w, so after the division it is exact across a triangle.
+                    return farthestBackdrop * 0.5 / CloudRanks * (rank * viewDepth + nearest);
                 #else
                     return viewDepth * UNITY_RAW_FAR_CLIP_VALUE;
                 #endif
+            }
+
+            // A view depth that no visible point of the cloud goes below; 0.4 is the cosine at the corner of a wide view.
+            float CloudNearest(float3 center, float radius, float height)
+            {
+                float3 eye = _WorldSpaceCameraPos;
+                float sphere = distance(center, eye) - radius;
+                float gap = max(center.y - eye.y, eye.y - center.y - height);
+                return 0.4 * max(max(sphere, gap), max(_NearFade * 0.2, 1.0));
             }
 
             bool CloudVisible(float3 center, float radius)
@@ -98,18 +111,20 @@ Shader "The Ravine/Weather/Cloud Mesh"
 
             Varyings vert(uint vid : SV_VertexID, uint iid : SV_InstanceID)
             {
-                CloudInstance cloud = _CloudInstances[_CloudInstanceStart + (int)iid];
+                int rank = _CloudInstanceStart + (int)iid;
+                CloudInstance cloud = _CloudInstances[rank];
                 float3 cloudBase = CloudBase(cloud);
                 float scale = CloudEdgeScale(cloudBase);
 
                 Varyings o = (Varyings)0;
                 o.positionCS = WeatherCulled();
-                if (scale <= 0.001 || !CloudVisible(cloudBase, (cloud.place.w + cloud.shape.x) * scale)) return o;
+                float radius = (cloud.place.w + cloud.shape.x) * scale;
+                if (scale <= 0.001 || !CloudVisible(cloudBase, radius)) return o;
 
                 float depth;
                 CloudTransform(vid, cloud, scale, o.positionWS, o.normalWS, depth);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
-                o.positionCS.z = CloudSliceDepth(o.positionCS.w);
+                o.positionCS.z = CloudSliceDepth(o.positionCS.w, rank, CloudNearest(cloudBase, radius, cloud.shape.x * scale));
                 float layer = cloud.place.y > _CloudLowTop ? 0.82 : 1.0;
                 o.data = float3(depth, cloud.shape.w, layer);
                 return o;

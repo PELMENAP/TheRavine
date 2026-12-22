@@ -88,18 +88,25 @@ namespace TheRavine.Extensions
             }
         }
 
-        public void Add(Point[] points, string gestureName)
+        public bool Add(Point[] points, string gestureName)
         {
+            if (gestureName.Length > MaxNameLength)
+            {
+                RavineLog.Warning($"[GestureRepository] Gesture name is longer than {MaxNameLength} characters");
+                return false;
+            }
+
             if (gestures.Count >= MaxGestures)
             {
                 RavineLog.Warning($"[GestureRepository] Gesture limit {MaxGestures} reached");
-                return;
+                return false;
             }
 
             gestures.Add(new Gesture(points, gestureName));
             Save();
 
             OnEntryAdded?.Invoke(gestures.Count - 1);
+            return true;
         }
 
         public void RemoveAt(int index)
@@ -110,9 +117,5 @@ namespace TheRavine.Extensions
             OnEntryRemoved?.Invoke(index);
         }
 
-        public Gesture[] GetGesturesArray()
-        {
-            return gestures.ToArray();
-        }
     }
 }

@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 
 namespace TheRavine.Generator
 {
-    // Cloud meshes of the two lower layers and of the storm cells: one instance buffer, one draw per LOD.
+    // Cloud meshes of the two lower layers and of the storm cells: one instance buffer, one draw per group of CloudField.
     public sealed class CloudFieldView : IDisposable
     {
         private const string MeshShader = "Weather/CloudMesh";
@@ -35,8 +35,8 @@ namespace TheRavine.Generator
 
         private readonly CloudMeshes _meshes;
         private readonly CloudField _field;
-        private readonly Material[] _materials = new Material[CloudMeshBuilder.LodCount];
-        private readonly MaterialPropertyBlock[] _props = new MaterialPropertyBlock[CloudMeshBuilder.LodCount];
+        private readonly Material[] _materials = new Material[CloudField.GroupCount];
+        private readonly MaterialPropertyBlock[] _props = new MaterialPropertyBlock[CloudField.GroupCount];
         private readonly MaterialPropertyBlock _bakeProps = new();
         private readonly GraphicsBuffer _vertices;
         private readonly GraphicsBuffer _indices;
@@ -76,14 +76,14 @@ namespace TheRavine.Generator
             _indices.SetData(_meshes.Indices);
             _instances = new GraphicsBuffer(GraphicsBuffer.Target.Structured, _field.Capacity, Marshal.SizeOf<CloudInstance>());
 
-            for (int lod = 0; lod < CloudMeshBuilder.LodCount; lod++)
+            for (int group = 0; group < CloudField.GroupCount; group++)
             {
                 var material = new Material(shader) { hideFlags = HideFlags.DontSave };
-                // Coarse LODs are the far ones, so they are drawn first.
-                material.renderQueue = (int)RenderQueue.Transparent - 2 - lod;
-                _materials[lod] = material;
-                _props[lod] = new MaterialPropertyBlock();
-                Bind(_props[lod], lod);
+                // Groups are ordered back to front: the last one keeps the queue of the shader.
+                material.renderQueue = (int)RenderQueue.Transparent - 1 - CloudField.GroupCount + group;
+                _materials[group] = material;
+                _props[group] = new MaterialPropertyBlock();
+                Bind(_props[group], CloudField.GroupLod(group));
             }
             // The bake draws the coarsest surfaces, whose indices start the index buffer.
             Bind(_bakeProps, CloudMeshBuilder.LodCount - 1);
@@ -176,8 +176,8 @@ namespace TheRavine.Generator
             _field.Build(in input, _storms, storms);
             if (_field.Count > 0) _instances.SetData(_field.Instances, 0, 0, _field.Count);
 
-            for (int lod = 0; lod < CloudMeshBuilder.LodCount; lod++)
-                _props[lod].SetInteger(InstanceStartId, _field.LodStart(lod));
+            for (int group = 0; group < CloudField.GroupCount; group++)
+                _props[group].SetInteger(InstanceStartId, _field.GroupStart(group));
         }
 
         // A cell has no id: its constant traits seed its look for the whole life.
@@ -187,15 +187,16 @@ namespace TheRavine.Generator
         public void Draw(Camera camera, float3 eye)
         {
             var bounds = new Bounds(eye, new Vector3(BoundsSize, BoundsSize, BoundsSize));
-            for (int lod = CloudMeshBuilder.LodCount - 1; lod >= 0; lod--)
+            for (int group = 0; group < CloudField.GroupCount; group++)
             {
-                int count = _field.LodCount(lod);
+                int count = _field.GroupSize(group);
                 if (count == 0) continue;
 
-                var draw = new RenderParams(_materials[lod])
+                int lod = CloudField.GroupLod(group);
+                var draw = new RenderParams(_materials[group])
                 {
                     camera = camera,
-                    matProps = _props[lod],
+                    matProps = _props[group],
                     shadowCastingMode = ShadowCastingMode.Off,
                     receiveShadows = false,
                     worldBounds = bounds
