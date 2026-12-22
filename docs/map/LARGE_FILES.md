@@ -28,7 +28,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 635 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 617 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 618 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 611 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 584 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
@@ -1180,7 +1180,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 
-- 10–616 class PlayerEntity
+- 10–617 class PlayerEntity
   - 42 AddComponentsToEntity
   - 55 AddCreatureComponents
   - 95 AddWorldComponents
@@ -1219,16 +1219,17 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 562 RequestMarketOrder
   - 564 RequestMarketCancel
   - 565 RequestMarketQuote
-  - 567 TryEat
-  - 580 RequestPlace
-  - 581 RequestPickUp
-  - 582 RequestCraft
-  - 583 RequestInventoryLayout
-  - 584 IsInventoryLayoutAcknowledged
-  - 586 RestoreProfileVitals
-  - 594 ApplyServerVitals
-  - 602 SetControlMode
-  - 612 DeepClean
+  - 566 RequestMarketWatch
+  - 568 TryEat
+  - 581 RequestPlace
+  - 582 RequestPickUp
+  - 583 RequestCraft
+  - 584 RequestInventoryLayout
+  - 585 IsInventoryLayoutAcknowledged
+  - 587 RestoreProfileVitals
+  - 595 ApplyServerVitals
+  - 603 SetControlMode
+  - 613 DeepClean
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 

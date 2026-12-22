@@ -563,6 +563,7 @@ namespace TheRavine.EntityControl
             => playerController != null && playerController.RequestMarketOrder(objectId, side, quantity, price);
         public bool RequestMarketCancel(int lotId) => playerController != null && playerController.RequestMarketCancel(lotId);
         public bool RequestMarketQuote(int objectId) => playerController != null && playerController.RequestMarketQuote(objectId);
+        public bool RequestMarketWatch(int objectId) => playerController != null && playerController.RequestMarketWatch(objectId);
 
         public EatResult TryEat(ObjectInfo info, PlayerItemLedger ledger)
         {

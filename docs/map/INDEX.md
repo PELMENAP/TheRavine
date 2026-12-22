@@ -43,7 +43,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Perception` | 14 | 3590 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 648 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 16 | 2473 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 24 | 5353 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 24 | 5361 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3869 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -51,11 +51,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Storage` | 3 | 157 |
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 806 |
-| `Assets/Scripts/EntitySystem/Economy` | 10 | 1222 |
+| `Assets/Scripts/EntitySystem/Economy` | 12 | 1564 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 383 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 27 | 4094 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 27 | 4151 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 21 | 2021 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 169 |
@@ -109,7 +109,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 107 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 15 | 2133 |
+| `Assets/Scripts/Terminal` | 15 | 2134 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 969 |
 | `Assets/Scripts/Terminal/Rive` | 9 | 1326 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
@@ -120,10 +120,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Console` | 1 | 14 |
 | `Assets/Scripts/UI/Hints` | 4 | 660 |
 | `Assets/Scripts/UI/Inventory` | 18 | 2144 |
+| `Assets/Scripts/UI/Market` | 5 | 653 |
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1097 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 220 | 46476 |
+| `Assets/Tests/EditMode` | 222 | 46764 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -306,6 +307,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | DeleteScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 337 |
 | DensityMaskAuthoring | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 9 |
 | DepositResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 8 |
+| DepthLevel | struct | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | 7 |
 | DifficultyLevel | enum | `Assets/Scripts/Core/Settings/WorldSettings/WorldConfiguration.cs` | 139 |
 | DigitalLockInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 15 |
 | Direction | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/TileRuleSO.cs` | 6 |
@@ -474,6 +476,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | MarketLineKind | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | 28 |
 | MarketResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | 5 |
 | MarketResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 9 |
+| MarketViewEvent | struct | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | 240 |
 | MarkResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 13 |
 | MenuSection | enum | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs` | 11 |
 | MenuSectionData | struct | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs` | 18 |
@@ -505,6 +508,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | OrderResult | enum | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 6 |
 | OrderSide | enum | `Assets/Scripts/EntitySystem/Economy/OrderBook.cs` | 4 |
 | OwnerDamagedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 22 |
+| OwnLot | struct | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | 13 |
 | PackLeashTests | class | `Assets/Tests/EditMode/PredatorPressureTests.cs` | 64 |
 | Pair | struct | `Assets/Scripts/Core/Utilities/Extentions.cs` | 97 |
 | ParticleBillboardMode | enum | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 8 |
@@ -545,6 +549,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PointPathVisualizer | class | `Assets/Scripts/Test/PointDraw.cs` | 6 |
 | PooledAudio | class | `Assets/Scripts/SFX/Audio/AudioService.cs` | 52 |
 | PooledObject | class | `Assets/Scripts/Core/PoolManager.cs` | 8 |
+| PriceBucket | struct | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | 4 |
 | PrintCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 43 |
 | ProbeDaylightTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 259 |
 | ProgramNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 121 |

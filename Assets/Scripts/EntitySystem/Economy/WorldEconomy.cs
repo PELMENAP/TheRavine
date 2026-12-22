@@ -31,12 +31,15 @@ public sealed class WorldEconomy
         var goods = new int[rules.EconomyGoodCount];
         for (int i = 0; i < goods.Length; i++) goods[i] = rules.GoodAt(i).objectId;
         Census = new GoodsCensus(goods);
+        History = new PriceHistory(goods.Length, rules.PriceBucketCount, rules.PriceBucketSeconds);
+        Exchange.History = History;
     }
 
     public MoneyAccounts Accounts { get; } = new();
     public ExchangeService Exchange { get; }
     public MarketMaker Maker { get; }
     public GoodsCensus Census { get; }
+    public PriceHistory History { get; }
     // Goods of the host that its inventory has not taken yet.
     public GoodsBag HostReturns { get; } = new();
     public long DecayRound { get; private set; }
@@ -110,6 +113,7 @@ public sealed class WorldEconomy
         }
 
         Exchange.Step(now);
+        History.Step(now, Census);
         if (map != null && now >= _nextCensus)
         {
             _nextCensus = now + _rules.CensusStepInterval;

@@ -36,7 +36,7 @@ Applies to every view: HUD, inventory, world labels, terminal, skill graph, sett
 Source of truth: `Assets/Resources/UI/DesignTokens.uss`. A UI Toolkit sheet uses `var(--ravine-…)` and never a literal colour.
 
 - UI Toolkit: the panel loads the tokens sheet before its own sheet (`SkillGraphPanel.BuildTree`).
-- `Painter2D` cannot read USS variables: `SkillGraphPalette` mirrors the graph tokens; change both in one commit.
+- `Painter2D` cannot read USS variables: `SkillGraphPalette` and `MarketPalette` mirror the tokens they draw with; change both in one commit.
 - uGUI: colours are `[SerializeField]` fields whose values are taken from the token table below.
 
 | Group | Tokens |
@@ -128,6 +128,7 @@ Two families with fixed roles:
 | HUD, inventory | uGUI, 9-slice | `UIInventory`, `UIInventorySlot`, `UIDragger`, `WorldEditFeedback` |
 | World labels | world-space `TextMeshPro`, billboard by `ViewOrientedTransform` | `EntityView` |
 | Graphs and inspectors | UI Toolkit runtime, `Painter2D` | `SkillGraphPanel`, `SkillGraphCanvas`, `SkillNodeElement` |
+| Market panel (modal, key M) | UI Toolkit runtime, `Painter2D` | `MarketPanel`, `MarketChart`, `MarketView`, `MarketLauncher` |
 | Body readings (local body, read only) | UI Toolkit runtime | `BodyReasonsPanel`, `BodyReasonsLauncher`, `BodyReasonsView` |
 | Control hints, ambient body cue | UI Toolkit runtime, non-modal | `ControlHintsPanel`, `ControlHintsLauncher`, `ControlHintsView`, `AmbientCue` |
 | Body stack (health, energy, cold lines) | UI Toolkit runtime, non-modal | `BodyStackPanel`, `BodyStackLauncher`, `BodyStackRule` |

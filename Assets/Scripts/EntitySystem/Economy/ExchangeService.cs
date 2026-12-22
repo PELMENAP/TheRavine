@@ -31,6 +31,8 @@ public sealed class ExchangeService
     }
 
     public OrderBook Book { get; } = new();
+    // Every trade is noted here when set.
+    public PriceHistory History { get; set; }
     public long Trades { get; private set; }
     public long Volume { get; private set; }
 
@@ -175,6 +177,7 @@ public sealed class ExchangeService
         Trades++;
         Volume += value;
         _lastPrice[buy.Good] = price;
+        History?.Record(_rules.EconomyGoodIndex(buy.Good), price, quantity);
         _parties[buy.Owner].Receive(buy.Good, quantity);
     }
 

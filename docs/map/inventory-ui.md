@@ -111,6 +111,15 @@ None.
 - The key and the button act only while the Gameplay map is active and a local player graph exists; opening disables all maps and enables UI, closing returns to Gameplay.
 - `PanelSettings` fallback carries an empty `ThemeStyleSheet`; controls are styled in the USS file (class `skill-button`).
 
+## Market panel
+
+- `Assets/Scripts/UI/Market/`, sheet `Assets/Resources/UI/Market.uss`; data flow of the exchange: `docs/map/economy.md`.
+- `MarketLauncher` (made by `Terminal.Setup`, key `M`) toggles `MarketPanel`; with `economyEnabled` off the key does nothing.
+- The panel watches one good: list, `MarketChart`, depth, order form, own lots, balance. `MarketView` holds scaling, form steps and texts.
+- Away from a trading place the form and the cancel buttons are disabled and the reason is shown; a refusal shows `HudMessage` and `PlayDeny`.
+- Closing sends `RequestMarketWatch(-1)` and destroys the panel; nothing runs while it is closed.
+- Tests: `MarketViewTests`, `MarketViewDataTests`.
+
 ## Dev block grant
 
 - `SolidBlockTool` creates the prefab, material, icon, `InventoryItemInfo` and `ObjectInfo` (`buildGrid`) by `SerializedObject`; sizes in `BuildScale` and `levelHeight` steps; a rerun changes nothing.

@@ -15,6 +15,10 @@ namespace TheRavine.EntityControl
         private RateBudget marketBudget;
         [SerializeField] private float marketRate = 2f, marketBurst = 4f, owedRetrySeconds = 1f;
         [SerializeField] private int marketBookDepth = 5;
+        [SerializeField] private float marketViewSeconds = 0.5f;
+        private int watchedGood = -1;
+        private byte[] sentView;
+        private double nextViewTime;
         private GoodsBag owed = new();
         private bool leavingMarket;
         private double nextOwedTime;
@@ -44,6 +48,14 @@ namespace TheRavine.EntityControl
         {
             if (!IsSpawned || !IsOwner) return false;
             MarketQueryServerRpc(objectId);
+            return true;
+        }
+
+        // The market panel names the good it shows; below zero it is closed.
+        public bool RequestMarketWatch(int objectId)
+        {
+            if (!IsSpawned || !IsOwner) return false;
+            MarketWatchServerRpc(objectId);
             return true;
         }
 
@@ -155,6 +167,48 @@ namespace TheRavine.EntityControl
                 MarketLineClientRpc((byte)(own ? MarketLineKind.Own : kind), objectId, lot.Price, (long)side, 0L, lot.Quantity,
                     own ? lot.Id : 0, OwnerTarget());
             }
+        }
+
+        [ServerRpc]
+        private void MarketWatchServerRpc(int objectId)
+        {
+            if (objectId >= 0 && (!ProfileAuthorityReady || !TryConsumeMarket() || SimulationRules.Active.EconomyGoodIndex(objectId) < 0)) return;
+            watchedGood = math.max(objectId, -1);
+            sentView = null;
+            nextViewTime = 0d;
+        }
+
+        // Sent only while the panel is open and only when what it shows changed.
+        private void TickMarketView()
+        {
+            if (watchedGood < 0 || Time.unscaledTimeAsDouble < nextViewTime || (!moneyJoined && !TryJoinEconomy())) return;
+            nextViewTime = Time.unscaledTimeAsDouble + marketViewSeconds;
+
+            var packet = MarketPacket.Build(economy, SimulationRules.Active, MoneyAccount, watchedGood, TradeState());
+            if (packet == null) return;
+            byte[] data = packet.Encode();
+            if (data.AsSpan().SequenceEqual(sentView)) return;
+            sentView = data;
+            MarketViewClientRpc(data, OwnerTarget());
+        }
+
+        // Resting while the body may trade where it stands, otherwise why not.
+        private MarketResult TradeState()
+        {
+            if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value ||
+                !ServiceLocator.Services.TryGet(out ColonyRegistry colonies))
+                return MarketResult.NotReady;
+            Vector3 self = transform.position;
+            PlayerBody body = player.Body;
+            return PlayerMarket.CheckBody(body != null && body.HasVitals, body != null && !body.IsDead,
+                PlayerMarket.AtCivilNest(colonies, new float2(self.x, self.z)));
+        }
+
+        [ClientRpc]
+        private void MarketViewClientRpc(byte[] data, ClientRpcParams rpcParams = default)
+        {
+            if (IsOwner && MarketPacket.TryDecode(data, SimulationRules.Active, out MarketPacket packet))
+                entityEventBus?.Invoke(playerEntity, new MarketViewEvent { Packet = packet });
         }
 
         [ClientRpc]

@@ -1,7 +1,8 @@
 # Economy: money and exchange
 Root: `Assets/Scripts/EntitySystem/Economy/`. Assembly: `EntitySystem`. Save type: `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs`.
 Flag: `SimulationRules.economyEnabled` (off). Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`.
-Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests`, `ColonyTraderTests` in `Assets/Tests/EditMode/`.
+Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests`, `ColonyTraderTests`,
+`MarketViewDataTests`, `MarketViewTests` in `Assets/Tests/EditMode/`.
 
 ## Entry points
 | Type | File | Role |
@@ -20,6 +21,10 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `PlayerMarket` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | Pure request validation, `MarketResult` |
 | `PlayerController.Market.cs` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Market.cs` | Market RPCs, the player as `ITradeParty` |
 | `MarketCommand` | `Assets/Scripts/Terminal/MarketCommand.cs` | `~market list / book / buy / sell / cancel` |
+| `PriceHistory` | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | Per good a ring of `PriceBucket`: weighted price, range, volume, density |
+| `MarketPacket` | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | What one panel shows; `Build`, `Encode`, `TryDecode`, `MarketViewEvent` |
+| `MarketPanel`, `MarketLauncher` | `Assets/Scripts/UI/Market/MarketPanel.cs`, `MarketLauncher.cs` | Runtime UI Toolkit panel, key M, sheet `Assets/Resources/UI/Market.uss` |
+| `MarketView`, `MarketChart` | `Assets/Scripts/UI/Market/MarketView.cs`, `MarketChart.cs` | Pure scaling and texts; the `Painter2D` price chart |
 
 `WorldEconomy` is made by `EntityManager.CreateEconomy` only with the flag on, and is registered in `ServiceLocator`. Server only.
 
@@ -45,6 +50,8 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
     `stoneBlockEnergy` from storage (`flow_build`), given back when the lot ends unsold.
 18. A buy limit is reference × (1 + tolerance × need), a sale limit reference / (1 + tolerance × surplus share); the reserve share of the holdings is not spent.
 19. `ColonyState.InheritGenome` copies the trading genes with mutation; `EconomySave` keeps them per colony.
+20. Every trade goes to `PriceHistory`; a bucket closes every `priceBucketSeconds`, without trades it keeps the last price. History is not saved.
+21. An open panel names its good (`MarketWatchServerRpc`); the server sends a `MarketPacket` every `marketViewSeconds` while it differs from the last.
 
 ## Invariants
 - `stock = opening + mint + join - leave` (`MoneyLedger.Residual` is zero).

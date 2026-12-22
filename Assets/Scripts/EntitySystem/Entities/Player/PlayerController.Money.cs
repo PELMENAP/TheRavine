@@ -19,6 +19,7 @@ namespace TheRavine.EntityControl
         {
             if (!moneyJoined && !TryJoinEconomy()) return;
             RetryOwed();
+            TickMarketView();
             netMoney.Value = economy.Accounts.BalanceOf(MoneyAccount);
         }
 
@@ -64,6 +65,7 @@ namespace TheRavine.EntityControl
         {
             if (!moneyJoined) return;
             moneyJoined = false;
+            watchedGood = -1;
             if (IsOwner && ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.HasLoadedWorld)
             {
                 long balance = economy.Accounts.BalanceOf(MoneyAccount);

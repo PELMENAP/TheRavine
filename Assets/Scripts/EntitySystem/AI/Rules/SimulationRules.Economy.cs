@@ -14,6 +14,7 @@ public sealed partial class SimulationRules
     public const int MaxEconomyGoods = 16;
     private const long MaxPriceBound = 1_000_000_000L;
     private const int MaxQuantityBound = 10_000;
+    private const int MaxPriceBuckets = 128;
 
     [SerializeField] private bool economyEnabled;
     [SerializeField] private long playerStartMoney;
@@ -42,6 +43,9 @@ public sealed partial class SimulationRules
     [SerializeField] private float priceElasticity = 0.5f;
     [SerializeField] private float priceMinMul = 0.25f;
     [SerializeField] private float priceMaxMul = 4f;
+
+    [SerializeField] private float priceBucketSeconds = 60f;
+    [SerializeField] private int priceBucketCount = 60;
 
     [SerializeField] private float tradeWindow = 60f;
     [SerializeField] private int tradeMaxQuantity = 8;
@@ -73,6 +77,8 @@ public sealed partial class SimulationRules
     public float PriceElasticity => priceElasticity;
     public float PriceMinMul => priceMinMul;
     public float PriceMaxMul => priceMaxMul;
+    public float PriceBucketSeconds => priceBucketSeconds;
+    public int PriceBucketCount => priceBucketCount;
     public float TradeWindow => tradeWindow;
     public int TradeMaxQuantity => tradeMaxQuantity;
     public Vector2 TradeReserveRange => tradeReserveRange;
@@ -113,6 +119,8 @@ public sealed partial class SimulationRules
         if (!(priceElasticity >= 0f)) priceElasticity = 0f;
         if (!(priceMinMul > 0f)) priceMinMul = 0.01f;
         if (!(priceMaxMul >= priceMinMul)) priceMaxMul = priceMinMul;
+        if (!(priceBucketSeconds >= 1f)) priceBucketSeconds = 1f;
+        priceBucketCount = Mathf.Clamp(priceBucketCount, 1, MaxPriceBuckets);
         if (!(tradeWindow >= 1f)) tradeWindow = 1f;
         tradeMaxQuantity = Mathf.Clamp(tradeMaxQuantity, 0, MaxQuantityBound);
         tradeReserveRange.x = Mathf.Clamp01(tradeReserveRange.x);
