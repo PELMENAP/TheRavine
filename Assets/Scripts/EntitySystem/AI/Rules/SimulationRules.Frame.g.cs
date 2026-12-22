@@ -395,6 +395,7 @@ public sealed partial class SimulationRules
         public readonly float SeasonPeriod;
         public readonly float EcologyTickInterval;
         public readonly float EcologyMaxStep;
+        public readonly int EcologyMaxChunksPerFrame;
         public readonly bool LifeJobsDeferred;
         public readonly float LargeFoodEnergy;
         public readonly float LargeFoodWindow;
@@ -1133,6 +1134,7 @@ public sealed partial class SimulationRules
             SeasonPeriod = r.seasonPeriod;
             EcologyTickInterval = r.ecologyTickInterval;
             EcologyMaxStep = r.ecologyMaxStep;
+            EcologyMaxChunksPerFrame = r.ecologyMaxChunksPerFrame;
             LifeJobsDeferred = r.lifeJobsDeferred;
             LargeFoodEnergy = r.largeFoodEnergy;
             LargeFoodWindow = r.largeFoodWindow;

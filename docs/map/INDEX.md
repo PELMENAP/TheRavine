@@ -40,10 +40,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 14 | 3521 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 14 | 3543 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 648 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 16 | 2468 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 23 | 5188 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 23 | 5193 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3869 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -120,9 +120,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Hints` | 4 | 660 |
 | `Assets/Scripts/UI/Inventory` | 18 | 2123 |
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
-| `Assets/Scripts/UI/Settings` | 5 | 1102 |
+| `Assets/Scripts/UI/Settings` | 5 | 1097 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 212 | 44825 |
+| `Assets/Tests/EditMode` | 212 | 44856 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies

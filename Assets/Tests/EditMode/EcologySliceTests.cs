@@ -140,6 +140,37 @@ public class EcologySliceTests
             Assert.That(visits[c], Is.InRange(expected - 1, expected + 1), $"chunk {c}");
     }
 
+    private static int Visited(World w, double now)
+    {
+        int visited = 0;
+        for (int c = 0; c < Chunks; c++)
+            if (w.Index.EcologyTimeOf(w.Keys[c]) == now) visited++;
+        return visited;
+    }
+
+    [Test]
+    public void ALongFrameTakesNoMoreChunksThanTheFullCycleNeeds()
+    {
+        SetRule("ecologyMaxChunksPerFrame", 8);
+        var w = MakeWorld();
+
+        w.Index.TickEcologySlice(Frame, Frame, false, out _, out _, out _, out _);
+        Assert.AreEqual(8, Visited(w, Frame), "the limit");
+
+        // Eight frames of a quarter second fill ecologyMaxStep: every chunk has to fit into them.
+        const float Long = 0.25f;
+        int frames = (int)(SimulationRules.Frame.EcologyMaxStep / Long);
+        var seen = new bool[Chunks];
+        for (int f = 1; f <= frames; f++)
+        {
+            double now = 1.0 + f * (double)Long;
+            w.Index.TickEcologySlice(Long, now, false, out _, out _, out _, out _);
+            Assert.AreEqual((Chunks + frames - 1) / frames, Visited(w, now), $"frame {f}");
+            for (int c = 0; c < Chunks; c++) seen[c] |= w.Index.EcologyTimeOf(w.Keys[c]) == now;
+        }
+        CollectionAssert.DoesNotContain(seen, false);
+    }
+
     [Test]
     public void SlicedMaturationMatchesTheUnslicedTickWithinOnePercent()
     {

@@ -394,6 +394,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
         if (fc.BuiltFoodRevision != cd.FoodRevision || fc.BuiltEpoch != cd.Epoch || !ReferenceEquals(fc.Source, cd))
         {
+            using var rebuild = RebuildMarker.Auto();
             int oldCount = fc.Count;
 
             if (fc.BuiltEpoch != cd.Epoch || !ReferenceEquals(fc.Source, cd))
@@ -985,6 +986,13 @@ public sealed partial class ChunkFoodIndex : ISeedSite
     }
 
     private static readonly ProfilerMarker TickEcologyMarker = new("ChunkFoodIndex.TickEcology");
+    private static readonly ProfilerMarker RebuildMarker = new("ChunkFoodIndex.Rebuild");
+    private static readonly ProfilerMarker FertilityMarker = new("ChunkFoodIndex.Fertility");
+    private static readonly ProfilerMarker MaturationMarker = new("ChunkFoodIndex.Maturation");
+    private static readonly ProfilerMarker WiltMarker = new("ChunkFoodIndex.Wilt");
+    private static readonly ProfilerMarker CompactionMarker = new("ChunkFoodIndex.Compaction");
+    private static readonly ProfilerMarker CorpsesMarker = new("ChunkFoodIndex.Corpses");
+    private static readonly ProfilerMarker GrowMarker = new("ChunkFoodIndex.GrowPlants");
 
     public void TickEcologyFrame(float frameDt, float globalDt, double now, bool winter,
         out float maturedEnergy, out float spoiledEnergy, out float soilReleased,
@@ -1036,9 +1044,10 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         int budget = (int)math.ceil(_sliceBudget);
         if (budget <= 0) return;
         _sliceBudget -= budget;
-        if (budget > n)
+        int limit = SliceLimit(n, frameDt, in r);
+        if (budget > limit)
         {
-            budget = n;
+            budget = limit;
             _sliceBudget = 0f;
         }
         if (_ecologyCursor >= n) _ecologyCursor = 0;
@@ -1063,6 +1072,15 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             if (!(dt > 0f)) continue;
             TickChunkEcology(key, fc, cd, dt, now, winter, ref maturedEnergy, ref soilReleased, ref wiltedEnergy, ref soilStored);
         }
+    }
+
+    // The most chunks one frame takes of n. Never so few that a chunk would wait longer than EcologyMaxStep,
+    // which is all the time a visit can make up for.
+    private static int SliceLimit(int n, float frameDt, in SimulationRules.RulesFrame r)
+    {
+        if (r.EcologyMaxChunksPerFrame <= 0) return n;
+        int frames = math.max((int)math.min(r.EcologyMaxStep / frameDt, n), 1);
+        return math.min(math.max(r.EcologyMaxChunksPerFrame, (n + frames - 1) / frames), n);
     }
 
     public double EcologyTimeOf(long chunkKey) => _chunks.TryGetValue(chunkKey, out FoodChunk fc) ? fc.LastEcology : -1.0;
@@ -1098,19 +1116,20 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         if (steps > 0)
         {
             fc.MaturityBudget -= steps;
-            maturedEnergy += AgeFood(fc, cd, steps, in r);
+            using (MaturationMarker.Auto()) maturedEnergy += AgeFood(fc, cd, steps, in r);
         }
 
         if (wiltP > 0f && fc.Count > 0)
         {
-            float wilted = WiltPlants(fc, cd, key, wiltP, in r);
+            float wilted;
+            using (WiltMarker.Auto()) wilted = WiltPlants(fc, cd, key, wiltP, in r);
             float stored = wilted * r.SoilReturnFraction;
             AddSoil(fc, stored);
             soilStored    += stored;
             wiltedEnergy  += wilted - stored;
         }
 
-        cd.RelaxCompaction(keepCompaction);
+        using (CompactionMarker.Auto()) cd.RelaxCompaction(keepCompaction);
 
         float recovered = recovery;
         if (soilBound)
@@ -1138,6 +1157,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
     {
         ref readonly var r = ref SimulationRules.Frame;
         if (_map == null || !(dt > 0f) || !(r.FoodGrowthRate > 0f)) return 0f;
+        using var scope = GrowMarker.Auto();
 
         float rate = r.FoodGrowthRate * math.max(math.lerp(r.FoodGrowthWinter, r.FoodGrowthSummer, math.saturate(0.5f * season + 0.5f)), 0f);
         float grown = 0f;
@@ -1193,7 +1213,8 @@ public sealed partial class ChunkFoodIndex : ISeedSite
     {
         if (_map == null || !(dt > 0f)) return 0f;
         ref readonly var r = ref SimulationRules.Frame;
-        float spoiled = TickMeat(dt, in r, ref soilStored);
+        float spoiled;
+        using (CorpsesMarker.Auto()) spoiled = TickMeat(dt, in r, ref soilStored);
         ExpireClaims(now, r.LargeFoodWindow);
         ExpireUnreachable(now);
         return spoiled;
@@ -1469,6 +1490,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
     private static float ComputeFertility(ChunkData cd, in SimulationRules.RulesFrame r)
     {
+        using var scope = FertilityMarker.Auto();
         float sum = 0f;
         int total = ChunkData.TerrainCells;
         for (int i = 0; i < total; i++) sum += r.BiomeFertility(cd.BiomeMap[i]);

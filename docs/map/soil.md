@@ -14,7 +14,8 @@ Tests: `Assets/Tests/EditMode/` — `SoilGroundTests`, `ChunkEcologyRecoveryTest
 ## Data flow
 1. Every creature treads the same way: `EntityManager.TreadAgents` and `PlayerController.TreadSoil` call `ChunkFoodIndex.Tread`, critters `TreadBatch` (one `Compaction.TreadAmount`).
 2. `Tread` adds `CompactionPerSecond` scaled by body and walk to the sub-cell and returns `GroundSpeed`: `EntityModel.GroundSpeedMul` in `SpeedMul`, `groundSpeedMul` in the player speed.
-3. `TickEcologySlice` (a round-robin slice per frame) relaxes `Compaction` by `CompactionHalfLife`; `ChunkFoodIndex.GrowPlants` (from `ColonyFood.Tick`, each ecology step) adds plants at
+3. `TickEcologySlice` (a round-robin slice per frame, at most `ecologyMaxChunksPerFrame` unless a full cycle would pass `ecologyMaxStep`)
+   relaxes `Compaction` by `CompactionHalfLife`; `ChunkFoodIndex.GrowPlants` (from `ColonyFood.Tick`, each ecology step) adds plants at
    `foodGrowthRate` x season x fertility x (1 - depletion) x (1 - count / (`foodChunkCapacity` x fertility)), season = `foodGrowthWinter`..`foodGrowthSummer` by `SeasonClock.Value`.
    A sprout picks a plant species by its count in the chunk plus `plantImmigrationWeight`; compaction skips it with probability `compaction * CompactionFertilityLoss`.
 4. NAL GROW acceptance in `NalTickHandler.OnRandomTick` is scaled by `1 - WorldTickRules.compactionGrowthLoss * compaction`.

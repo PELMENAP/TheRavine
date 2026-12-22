@@ -81,6 +81,8 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float seasonPeriod = 600f;
     [SerializeField, FrameField] private float ecologyTickInterval = 0.5f;
     [SerializeField, FrameField] private float ecologyMaxStep = 2f;
+    [Tooltip("Most chunks one frame's ecology slice takes, so that a long frame does not make the next one longer. Raised when a full cycle would not fit ecologyMaxStep. 0: no limit.")]
+    [SerializeField, FrameField] private int ecologyMaxChunksPerFrame = 32;
     [SerializeField, FrameField] private bool lifeJobsDeferred = true;
     [SerializeField, FrameField] private float largeFoodEnergy = 60f;
     [SerializeField, FrameField] private float largeFoodWindow = 3f;
@@ -172,6 +174,7 @@ public sealed partial class SimulationRules
     public float SeasonPeriod => seasonPeriod;
     public float EcologyTickInterval => ecologyTickInterval;
     public float EcologyMaxStep => ecologyMaxStep;
+    public int EcologyMaxChunksPerFrame => ecologyMaxChunksPerFrame;
     public float LargeFoodEnergy => largeFoodEnergy;
     public float LargeFoodWindow => largeFoodWindow;
     public float LargeFoodShare => largeFoodShare;
