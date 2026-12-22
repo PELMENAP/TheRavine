@@ -14,6 +14,7 @@ namespace TheRavine.EntitySystem.Biosphere
         [NativeDisableUnsafePtrRestriction] public float* FruitTimer;
         [NativeDisableUnsafePtrRestriction] public int*   Type;
         [NativeDisableUnsafePtrRestriction] public int*   Species;
+        [NativeDisableUnsafePtrRestriction] public int*   Bond;
         [NativeDisableUnsafePtrRestriction] public int* ProgramOffsets;
         [NativeDisableUnsafePtrRestriction] public GeneParameters* Parameters;
         [NativeDisableUnsafePtrRestriction] public float* Content;

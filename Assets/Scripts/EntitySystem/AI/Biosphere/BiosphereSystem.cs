@@ -346,6 +346,19 @@ namespace TheRavine.EntitySystem.Biosphere
             _elementMassValid = computeMass;
         }
 
+        // For the log: walks every bonded cell, so it is not part of the tick.
+        public unsafe int3 SampleBodies()
+        {
+            if (_disposed || _count == 0) return int3.zero;
+            CompletePending();
+            if (_slotsDirty) RebuildSlots();
+            using var bodies = new NativeArray<int3>(_count, Allocator.TempJob);
+            new CellBodyJob { Slots = (ChunkSlot*)_slots.GetUnsafeReadOnlyPtr(), Bodies = bodies }.Schedule(_count, 16).Complete();
+            int3 total = int3.zero;
+            for (int i = 0; i < _count; i++) total = new int3(total.xy + bodies[i].xy, math.max(total.z, bodies[i].z));
+            return total;
+        }
+
         public float4 SampleElementMass()
         {
             if (_disposed) return float4.zero;

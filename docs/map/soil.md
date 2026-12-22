@@ -18,6 +18,7 @@ Tests: `Assets/Tests/EditMode/` — `SoilGroundTests`, `ChunkEcologyRecoveryTest
 3. `TickEcologySlice` (a round-robin slice per frame, at most `ecologyMaxChunksPerFrame` unless a full cycle would pass `ecologyMaxStep`)
    relaxes `Compaction` by `CompactionHalfLife`; `ChunkFoodIndex.GrowPlants` (from `ColonyFood.Tick`, each ecology step) adds plants at
    `foodGrowthRate` x season x fertility x (1 - depletion) x (1 - count / (`foodChunkCapacity` x fertility)), season = `foodGrowthWinter`..`foodGrowthSummer` by `SeasonClock.Value`.
+   Rain multiplies it by `plantDryGrowth`..`plantWetGrowth` of `FoodChunk.Moisture` (`Moisten`: the chunk wetness fills it, half is lost in `plantMoistureHalfLife`); without weather it is 1.
    A sprout picks a plant species by its count in the chunk plus `plantImmigrationWeight`; compaction skips it with probability `compaction * CompactionFertilityLoss`.
    `GrowTrees` (same step, `treeSeedsEnabled`) fills `FoodChunk.TreeSeeds`: grown trees (living wood, NAL, with an offspring) shed `treeSeedRate`, wind adds `treeSeedImmigration`.
    A seed wakes by `treeGermination` x wetness (`WeatherEvent`) x fertility x season x (1 - wood / (`treeChunkCapacity` x fertility)) and stands as the sapling. Nothing eats the bank.

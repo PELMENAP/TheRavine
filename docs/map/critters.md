@@ -136,7 +136,7 @@ rest becomes a corpse. `CritterLifecycleTests` checks the ledger identity per ti
 `CritterSystem.TryStrike(from, reach, power, out energy)` kills the nearest critter in reach by a rule over power and critter size
 (`StrikeChance`) and drops its body as a corpse. Agents and the player call it through `CreatureCore.StrikeCritter` with their own
 `EntityTuning`: power is `AttackDamage × critterStrikePower`, reach `AttackRange`. An agent with no food in reach sees the nearest critter as food
-(`EntityModel.CachedFoodIsCritter`); `EatCommand` strikes, then eats the corpse through the existing meat path. The agent input vector is unchanged.
+(`EntityModel.CachedFoodIsCritter`); `EatCommand` and `TakeCommand` strike by `TryHuntCritter`, then eat or carry the corpse. The agent input vector is unchanged.
 
 ## Invariants
 

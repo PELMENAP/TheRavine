@@ -358,13 +358,15 @@ public partial class EntityModel
         float environmentMul = CreatureCore.EnvironmentDrainMul(Digestion.WellFed, CreatureCore.ExposedAtNight(night, IsAtNest, sheltered), mods.Fever, _winter, in rules, _dormant);
         UpdateStress(dt, environmentMul, night, in rules);
         StepKnowledge(now, dayPhase, detect, in rules);
+        float growthMul = CreatureCore.GrowthUpkeepMul(TimeAlive, in rules);
         float basalMul = Tuning.BasalDrainMul
                        * environmentMul
                        * CreatureCore.StressDrainMul(StressEffect, in rules)
                        * SenescenceMul(in rules)
+                       * growthMul
                        * _immuneUpkeepMul;
 
-        CreatureCore.StepWarmth(_warmth, self, Stats, Mortality, dt, Motor.DrainEnergy(), mods.MetabolismMultiplier, basalMul,
+        CreatureCore.StepWarmth(_warmth, self, Stats, Mortality, dt, Motor.DrainEnergy() * growthMul, mods.MetabolismMultiplier, basalMul,
             in rules, out float metabolismCredit, out float basalSpent, out float moveSpent,
             out float starvationReturned, out float clampGain, out float warmthDrawn, out float warmthEmitted);
 

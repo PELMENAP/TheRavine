@@ -22,8 +22,6 @@ public sealed class PlayerPresence
 
     public float2 PositionAt(int index) => _positions[index];
 
-    public event Action<Transform, float, EntityModel> Hit;
-
     public void Refresh()
     {
         var players = ServiceLocator.Players.GetAllPlayers();
@@ -118,12 +116,28 @@ public sealed class PlayerPresence
 
     public StatsComponent StatsOf(Transform player)
     {
-        for (int i = 0; i < _count; i++)
-            if (ReferenceEquals(_transforms[i], player)) return _stats[i];
-        return null;
+        int i = IndexOf(player);
+        return i >= 0 ? _stats[i] : null;
     }
 
-    public void ReportHit(Transform player, float damage, EntityModel attacker) => Hit?.Invoke(player, damage, attacker);
+    public VirologyComponent VirologyOf(Transform player)
+    {
+        int i = IndexOf(player);
+        return i >= 0 ? _virology[i] : null;
+    }
+
+    public void ReportHit(Transform player, float damage, EntityModel attacker)
+    {
+        int i = IndexOf(player);
+        if (i >= 0 && _players[i] is PlayerEntity hit) hit.TakeDamage(damage, attacker);
+    }
+
+    private int IndexOf(Transform player)
+    {
+        for (int i = 0; i < _count; i++)
+            if (ReferenceEquals(_transforms[i], player)) return i;
+        return -1;
+    }
 
     private void EnsureCapacity(int n)
     {

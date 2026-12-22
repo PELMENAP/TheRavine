@@ -628,6 +628,15 @@ public partial class EntityModel : IEntity, IFoodReceiver
         return CreatureCore.StrikeCritter(_foodIndex, Position2D, in tuning, in SimulationRules.Frame, out energy);
     }
 
+    // A critter seen as food is killed first; what the strike reached the hands reach too, so the corpse is not lost at the edge of eatRange.
+    public bool TryHuntCritter(int colonyId, out long cell)
+    {
+        cell = 0L;
+        float2 at = Position2D;
+        return StrikeCritter(out _)
+            && _foodIndex.TryFindNearestFood(at.x, at.y, math.max(SimulationRules.Frame.EatRange, Tuning.AttackRange), out cell, out _, colonyId);
+    }
+
     private EntityModel _nearest;
     private float       _nearestDistance = -1f;
 

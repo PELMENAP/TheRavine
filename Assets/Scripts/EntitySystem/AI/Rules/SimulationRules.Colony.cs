@@ -173,6 +173,8 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float workerAgeEnd = 0.5f;
     [SerializeField, FrameField] private float polyethismStimulus = 0.4f;
     [SerializeField, FrameField] private float juvenileHealthMul = 0.5f;
+    [Tooltip("Share of the adult upkeep and movement cost a newborn body pays; it grows to 1 by juvenileTime. 1: no difference.")]
+    [SerializeField, FrameField, Range(0f, 1f)] private float juvenileUpkeepMul = 0.4f;
     [SerializeField] private bool reproductionTransferEnabled = true;
     [SerializeField, Range(0f, 1f)] private float birthEnergyTransfer = 0.8f;
     [SerializeField, Range(0f, 1f)] private float birthHealthTransfer = 0.8f;
@@ -426,6 +428,7 @@ public sealed partial class SimulationRules
     public float WorkerAgeEnd => workerAgeEnd;
     public float PolyethismStimulus => polyethismStimulus;
     public float JuvenileHealthMul => juvenileHealthMul;
+    public float JuvenileUpkeepMul => juvenileUpkeepMul;
     public float TerritoryMark => territoryMark;
     public float TerritoryThreshold => territoryThreshold;
     public float TerritoryAlarm => territoryAlarm;

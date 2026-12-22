@@ -129,8 +129,8 @@ public sealed class SimulationLog : IDisposable
     private static readonly string CritterPlaceholder = new string(',', CritterColumns);
     // One column per critter species of the rules, then FoodWebTail.
     private const string FoodWebTail = ",wood_bites,wood_removed,stone_bites,stone_removed,fertility_mean,flow_wood_intake,plant_species_counts"
-        + ",trees,tree_sprouts,critter_strains";
-    private const int FoodWebTailColumns = 10;
+        + ",trees,tree_sprouts,critter_strains,wetness_mean,cell_bonded_share,cell_body_mean,cell_body_max";
+    private const int FoodWebTailColumns = 14;
     private readonly int _critterSpeciesColumns = CritterSpeciesColumnCount();
     private readonly int[] _plantCounts = new int[ChunkFoodIndex.MaxPlantSpecies];
     private long _prevWoodBites, _prevWoodRemoved, _prevStoneBites, _prevStoneRemoved;
@@ -508,7 +508,7 @@ public sealed class SimulationLog : IDisposable
             WriteHunger(_worldHungry, 0, _world, 0);
             WriteEconomy(economy, null, -1, ledger);
             WriteBuilding(null, -1, ledger, evolution, colonies, n);
-            WriteFoodWeb(critters, foodIndex, ledger);
+            WriteFoodWeb(critters, foodIndex, ledger, biosphere);
             WritePerf(true);
             _writer.WriteLine();
             ledger?.ResetWindow();
@@ -1759,7 +1759,7 @@ public sealed class SimulationLog : IDisposable
         => math.min(SimulationRules.Active.CritterSpecies.Length, CritterGenome.MaxSpecies);
 
     // World row only: the food web.
-    private void WriteFoodWeb(CritterSystem critters, ChunkFoodIndex foodIndex, EnergyLedger ledger)
+    private void WriteFoodWeb(CritterSystem critters, ChunkFoodIndex foodIndex, EnergyLedger ledger, BiosphereSystem biosphere)
     {
         bool live = critters != null && SimulationRules.Frame.Critters.Enabled;
         if (!ReferenceEquals(_lastFoodWebCritters, critters))
@@ -1826,6 +1826,18 @@ public sealed class SimulationLog : IDisposable
             _prevStrains = critters.ViralEmergences;
         }
         else WriteComma();
+
+        WriteComma();
+        if (foodIndex != null && foodIndex.TryMeanWetness(out float wetness)) WriteFloat(wetness);
+
+        int cells = biosphere != null && SimulationRules.Frame.BiosphereEnabled ? biosphere.CellCount : 0;
+        int3 bodies = cells > 0 ? biosphere.SampleBodies() : int3.zero;
+        WriteComma();
+        if (cells > 0) WriteFloat((float)bodies.y / cells);
+        WriteComma();
+        if (bodies.x > 0) WriteFloat((float)bodies.y / bodies.x);
+        WriteComma();
+        if (cells > 0) WriteInt(bodies.z);
     }
 
     private const string BuildingHeader =

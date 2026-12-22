@@ -611,6 +611,13 @@ namespace TheRavine.EntityControl
             return result;
         }
 
+        // A blow of another creature; called on the server only, where agents run.
+        public void TakeDamage(float amount, EntityModel attacker)
+        {
+            if (!WorldAuthority.IsAuthority || IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return;
+            body.TakeHit(amount, attacker?.Colony, rest.Resting, in SimulationRules.Frame);
+        }
+
         public ulong ClientId => playerController != null ? playerController.OwnerClientId : 0ul;
 
         // A server-side bite of a caravan in reach.

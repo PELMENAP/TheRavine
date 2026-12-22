@@ -249,7 +249,11 @@ public class AttackCommand : EntityCommand
             model.NoteVictim(victim);
             model.Infection?.TryTransmitBite(model, victim);
         }
-        else model.Players?.ReportHit(target.Player, damage, model);
+        else if (model.Players != null)
+        {
+            model.Infection?.TryTransmitBite(model, model.Players.VirologyOf(target.Player));
+            model.Players.ReportHit(target.Player, damage, model);
+        }
         var victimStats = victim != null ? victim.Stats : model.Players?.StatsOf(target.Player);
         bool outside    = victim == null || victim.Colony != model.Colony;
         if (outside && victimStats != null && victimStats.MaxHealth > 0f) _damageShare += damage / victimStats.MaxHealth;

@@ -1,4 +1,5 @@
 using System;
+using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
 
@@ -18,6 +19,7 @@ public static class SimulationRulesMenu
     private static readonly string[] BalanceFields =
     {
         "critterWoodBiteEnergy", "critterWoodBitePortion", "critterReseedRate", "critterViralDrainMul", "caravanFoodKeep",
+        "treeGermination",
     };
 
     [MenuItem(Root + "Apply All Features", priority = 0)]
@@ -124,8 +126,19 @@ public static class SimulationRulesMenu
     private static bool Balance(SerializedObject so)
     {
         var defaults = ScriptableObject.CreateInstance<SimulationRules>();
-        try { return CopyDefaults(so, new SerializedObject(defaults), BalanceFields) && SeedTrees(); }
+        try { return CopyDefaults(so, new SerializedObject(defaults), BalanceFields) && CellBodies(so, defaults) && SeedTrees(); }
         finally { UnityEngine.Object.DestroyImmediate(defaults); }
+    }
+
+    // The cell species of the code hold the Adhere genes; of the cell types only the pull of a bond is written, the tuned rest stays.
+    private static bool CellBodies(SerializedObject so, SimulationRules defaults)
+    {
+        so.CopyFromSerializedProperty(new SerializedObject(defaults).FindProperty("cellSpecies"));
+        SerializedProperty types = Find(so, "biosphereCellTypes");
+        if (types == null) return false;
+        for (int i = 0; i < math.min(types.arraySize, defaults.BiosphereCellTypes.Length); i++)
+            types.GetArrayElementAtIndex(i).FindPropertyRelative("bondPull").floatValue = defaults.BiosphereCellTypes[i].bondPull;
+        return true;
     }
 
     private static bool CopyDefaults(SerializedObject so, SerializedObject from, string[] fields)

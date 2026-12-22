@@ -49,6 +49,8 @@ public sealed partial class SimulationRules
         public float  drainMul;
         public float  fruitEnergy;
         public float  fruitInterval;
+        [Tooltip("Weight of this type when bonded cells even out their energy: a cell of pull 3 holds three times the energy of a bonded cell of pull 1. 0 counts as 1.")]
+        public float  bondPull;
         public float  visualScale;
         public Color  visualTint;
     }
@@ -103,6 +105,14 @@ public sealed partial class SimulationRules
     [SerializeField] private float cellMutationChance = 0.2f;
     [SerializeField] private float cellMutationSigma = 0.1f;
     [SerializeField] private float cellMorphogenCost = 0.02f;
+    [Tooltip("Energy per second an Adhere gene of rate 1 costs, bonded or not.")]
+    [SerializeField, Min(0f)] private float cellAdhesionCost = 0.004f;
+    [Tooltip("Part of the difference in energy and substances that two cells bonded at strength 1 even out per second. 0 turns the exchange off.")]
+    [SerializeField, Min(0f)] private float cellBondShareRate = 0.5f;
+    [Tooltip("How much less a critter bites off a cell with all eight neighbours bonded; a rim cell is guarded in proportion to its bonds.")]
+    [SerializeField, Range(0f, 1f)] private float cellBondGuard = 0.85f;
+    [Tooltip("How much less basal drain a cell with all eight neighbours bonded pays.")]
+    [SerializeField, Range(0f, 1f)] private float cellBondDrainSave = 0.6f;
     [Tooltip("Cells a chunk can send over its borders in one tick; a full outbox means no such division. Spores have their own limit.")]
     [SerializeField, Range(0, 64)] private int   biosphereEmigrantsPerChunkTick = 8;
     [Tooltip("Spores a chunk can send in one tick, on top of the border limit, so spores never take the places of border divisions.")]
@@ -196,9 +206,9 @@ public sealed partial class SimulationRules
 
     [SerializeField] private CellTypeRule[] biosphereCellTypes =
     {
-        new CellTypeRule { name = "Base",  uptakeMul = 1f,   drainMul = 1f,   fruitEnergy = 0f, fruitInterval = 0f, visualScale = 1f, visualTint = Color.white },
-        new CellTypeRule { name = "Root",  uptakeMul = 2f,   drainMul = 1.2f, fruitEnergy = 0f, fruitInterval = 0f, visualScale = 0.7f, visualTint = new Color(0.6f, 0.6f, 0.6f, 1f) },
-        new CellTypeRule { name = "Fruit", uptakeMul = 0.5f, drainMul = 1.5f, fruitEnergy = 6f, fruitInterval = 20f, visualScale = 1.4f, visualTint = new Color(1.3f, 1.3f, 1.3f, 1f) },
+        new CellTypeRule { name = "Base",  uptakeMul = 1f,   drainMul = 1f,   fruitEnergy = 0f, fruitInterval = 0f, bondPull = 1f, visualScale = 1f, visualTint = Color.white },
+        new CellTypeRule { name = "Root",  uptakeMul = 2f,   drainMul = 1.2f, fruitEnergy = 0f, fruitInterval = 0f, bondPull = 1f, visualScale = 0.7f, visualTint = new Color(0.6f, 0.6f, 0.6f, 1f) },
+        new CellTypeRule { name = "Fruit", uptakeMul = 0.5f, drainMul = 1.5f, fruitEnergy = 6f, fruitInterval = 20f, bondPull = 3f, visualScale = 1.4f, visualTint = new Color(1.3f, 1.3f, 1.3f, 1f) },
     };
 
     [SerializeField] private CellSpeciesRule[] cellSpecies =
@@ -210,11 +220,11 @@ public sealed partial class SimulationRules
             genome = new[]
             {
                 new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.3f },
-                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Below, action = GeneAction.SetType, arg = 1, threshold = 0.8f, rate = 0f },
-                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.SetType, arg = 2, threshold = 2f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Bonds, compare = GeneCompare.Below, action = GeneAction.SetType, arg = 1, threshold = 0.6f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Bonds, compare = GeneCompare.Above, action = GeneAction.SetType, arg = 2, threshold = 0.8f, rate = 0f },
                 new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 30f, rate = 0f },
-                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Apoptosis, arg = 0, threshold = 18f, rate = 0f },
-                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Spore, arg = 0, threshold = 6f, rate = 0.25f },
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Adhere, arg = 0, threshold = 0f, rate = 0.8f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Spore, arg = 0, threshold = 12f, rate = 0.25f },
             }
         },
         new CellSpeciesRule
@@ -226,8 +236,9 @@ public sealed partial class SimulationRules
                 new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.5f },
                 new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Below, action = GeneAction.SetType, arg = 1, threshold = 0.8f, rate = 0f },
                 new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 12f, rate = 0f },
-                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Apoptosis, arg = 0, threshold = 12f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Apoptosis, arg = 0, threshold = 24f, rate = 0f },
                 new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Spore, arg = 0, threshold = 4f, rate = 0.6f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Adhere, arg = 1, threshold = 4f, rate = 0.5f },
             }
         },
         new CellSpeciesRule
@@ -237,9 +248,10 @@ public sealed partial class SimulationRules
             genome = new[]
             {
                 new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.3f },
-                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.SetType, arg = 2, threshold = 0.6f, rate = 0f },
-                new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 60f, rate = 0f },
-                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Apoptosis, arg = 0, threshold = 18f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Bonds, compare = GeneCompare.Below, action = GeneAction.SetType, arg = 1, threshold = 0.55f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Bonds, compare = GeneCompare.Above, action = GeneAction.SetType, arg = 2, threshold = 0.55f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 40f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Adhere, arg = 2, threshold = 0f, rate = 0.8f },
                 new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Spore, arg = 0, threshold = 9f, rate = 0.15f },
             }
         },
@@ -330,6 +342,10 @@ public sealed partial class SimulationRules
             MutationSigma     = math.max(cellMutationSigma, 0f),
             MorphogenCost     = math.max(cellMorphogenCost, 0f),
             GrazeFraction     = math.saturate(cellGrazeFraction),
+            AdhesionCost      = math.max(cellAdhesionCost, 0f),
+            BondShareRate     = math.max(cellBondShareRate, 0f),
+            BondGuard         = math.saturate(cellBondGuard),
+            BondDrainSave     = math.saturate(cellBondDrainSave),
             EmigrantsPerChunkTick = math.clamp(biosphereEmigrantsPerChunkTick, 0, 64),
             SporesPerChunkTick = math.clamp(biosphereSporesPerChunkTick, 0, 64),
             SporeEnergy       = math.max(cellSporeEnergy, math.max(cellSporeCost, 0f)),
@@ -367,6 +383,10 @@ public sealed partial class SimulationRules
         cellSeedShare = math.clamp(cellSeedShare, 0f, 0.9f);
         cellSeedGutSeconds = math.max(cellSeedGutSeconds, 1f);
         cellGrazeFraction = math.saturate(cellGrazeFraction);
+        cellAdhesionCost = math.max(cellAdhesionCost, 0f);
+        cellBondShareRate = math.max(cellBondShareRate, 0f);
+        cellBondGuard = math.saturate(cellBondGuard);
+        cellBondDrainSave = math.saturate(cellBondDrainSave);
         if (biosphereSubstances != null)
             for (int i = 0; i < biosphereSubstances.Length; i++) biosphereSubstances[i].toxicity = math.max(biosphereSubstances[i].toxicity, 0f);
         biosphereMorphogens = math.clamp(biosphereMorphogens, 0, CellProgram.MaxMorphogens);

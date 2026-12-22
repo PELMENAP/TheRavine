@@ -23,6 +23,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public float DrainMul;
         public float FruitEnergy;
         public float FruitInterval;
+        public float BondPull;
     }
 
     public struct ChemistryView
@@ -175,7 +176,8 @@ namespace TheRavine.EntitySystem.Biosphere
                     UptakeMul     = math.max(d.uptakeMul, 0f),
                     DrainMul      = math.max(d.drainMul, 0f),
                     FruitEnergy   = math.max(d.fruitEnergy, 0f),
-                    FruitInterval = math.max(d.fruitInterval, 0f)
+                    FruitInterval = math.max(d.fruitInterval, 0f),
+                    BondPull      = d.bondPull > 0f ? d.bondPull : 1f
                 };
             }
         }

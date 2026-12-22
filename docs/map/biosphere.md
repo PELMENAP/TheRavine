@@ -25,6 +25,7 @@ The view uses the local camera pivot, then the main camera or an active game cam
 | `ChunkSlot` | `Assets/Scripts/EntitySystem/AI/Biosphere/ChunkSlot.cs` | Pointers to one chunk's arrays and per-tick scalars; also `BiosphereStepJob`, the parallel job over slots |
 | `CellPrograms` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellPrograms.cs` | Shared instruction sequences indexed by offset, independent of the species tag |
 | `CellProgram` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | Genome as a pure function: `CellGene` rules over a `CellSense` give a `CellDecision` |
+| `CellBodyJob` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellBodyJob.cs` | Bodies of bonded cells per chunk, measured only for the log (`BiosphereSystem.SampleBodies`) |
 | `CellReseeder` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellReseeder.cs` | Permanent reseeding: a founder budget per chunk, species weighted down by their world count |
 | `BiosphereTools` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereTools.cs` | Editor and debug-build component: inspector buttons to seed, kill and reseed (`BiosphereToolsEditor`) |
 | `BiosphereView` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereView.cs` | Indirect instancing (`BiosphereCell.shader`, fallback) and debug panel while `biosphereViewEnabled` |
@@ -72,6 +73,9 @@ The view uses the local camera pivot, then the main camera or an active game cam
    Spore: gene action `Spore` fires with `cellSporeEnergy`; the cell pays `cellSporeCost` plus the share, `Dist` = rate × `biosphereSporeMaxCells`.
    `Collect` draws the direction (4 tries for loaded land).
    A refusal (water, unloaded, occupied, full queue) returns the energy to the soil of the source chunk: flows `CellEmigrate` (out) and `CellEmigrantReturn` (in); a landing is a `CellSeed`.
+   Bonds: gene action `Adhere` (rate = strength, arg = adhesin) sets `ChunkBiosphere.Bond` (`CellBond.Pack`) and costs `cellAdhesionCost`. Two neighbours in one chunk
+   are bonded while both hold the same adhesin; the weaker one sets the strength. `ShareWithBonded` evens out their energy and substances (`cellBondShareRate`), a type of larger `bondPull` keeps a larger share (fruit cells are fed so).
+   The share of bonded neighbours guards from a graze (`cellBondGuard`), lowers the drain (`cellBondDrainSave`) and is the gene sensor `Bonds`: rim and inner cells can take different types.
    `GeneParameters` holds threshold and rate per slot. Division copies the program offset, then mutates a private copy of each pair.
    `FruitGenes` and `SeedGenes` carry complete `CellGene` snapshots. Incoming programs enter the shared table before the next schedule.
 
@@ -92,7 +96,8 @@ are not drawn; the view needs no scene object and is absent in batch mode and in
 - Diffusion is symmetric over 4 neighbours with closed chunk borders; the read buffer is never written in the same job.
 - Only the exchange job (reference concentrations, morphogen decay) changes mass; morphogens are signals, not matter.
 - Death and division move content and energy, never create them; `CellTests` checks the ledger identity per tick.
-- A cell stands in one chunk; only a child crosses a border, through the outbox. The cell type is recomputed every tick from the morphogen state, never stored as a label.
+- A cell stands in one chunk; only a child crosses a border, through the outbox. The cell type is recomputed every tick from the morphogens and bonds, never a label.
+- A bond never crosses a chunk border and moves energy and substances between cells without loss. No code names a body: it is what bonds hold together.
 - A species is data (`cellSpecies`: genome, seeding weight, founder energy) and a tag the cell inherits by division; no code reads it
   to choose behaviour. Genomes drift by mutation at division, the tag does not.
 - Per-chunk arrays have the fixed capacity `biosphereMaxCellsPerChunk`; removal is swap-back inside the job.

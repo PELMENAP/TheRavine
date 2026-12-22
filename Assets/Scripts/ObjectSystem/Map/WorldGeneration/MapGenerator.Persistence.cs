@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using System.Runtime.CompilerServices;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -73,6 +74,8 @@ namespace TheRavine.Generator
         }
 
         private readonly List<ChunkCapture> capturedChunks = new();
+        private readonly ChunkImages checkpointImages = new();
+        private static readonly ProfilerMarker CheckpointMarker = new("MapGenerator.CaptureChunks");
 
         private async UniTask CheckpointChunksAsync(CancellationToken ct)
         {
@@ -81,16 +84,18 @@ namespace TheRavine.Generator
 
             var batch = new List<ChunkStore.Capture>();
             capturedChunks.Clear();
-            foreach (var kv in mapData)
-            {
-                ChunkData cd = kv.Value;
-                if (!cd.NeedsSave) continue;
+            checkpointImages.Clear();
+            using (CheckpointMarker.Auto())
+                foreach (var kv in mapData)
+                {
+                    ChunkData cd = kv.Value;
+                    if (!cd.NeedsSave) continue;
 
-                CaptureChunkEcology?.Invoke(kv.Key, cd);
-                randomTicks?.StampActive(kv.Key, cd);
-                batch.Add(new ChunkStore.Capture(kv.Key, chunkStore.Serialize(kv.Key, cd)));
-                capturedChunks.Add(new ChunkCapture(kv.Key, cd));
-            }
+                    CaptureChunkEcology?.Invoke(kv.Key, cd);
+                    randomTicks?.StampActive(kv.Key, cd);
+                    batch.Add(new ChunkStore.Capture(kv.Key, checkpointImages, checkpointImages.Add(kv.Key, cd)));
+                    capturedChunks.Add(new ChunkCapture(kv.Key, cd));
+                }
             if (batch.Count == 0) return;
 
             ChunkStore store = chunkStore;

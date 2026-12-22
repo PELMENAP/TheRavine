@@ -134,4 +134,55 @@ public class FeedingLatchTests
         Assert.AreEqual(InstinctBits.NoReflex, o.Reflex);
         Assert.AreEqual(0u, o.Latches & InstinctBits.Feeding);
     }
+
+    [Test]
+    public void ABlowUnderWayIsNotDroppedForFood()
+    {
+        var attack = new InstinctInput
+        {
+            HpFraction = 1f, EnergyFraction = 0.1f, Stomach = 0f, FoodDistance = 0.5f, ParentDistance = -1f, NestDistance = -1f,
+            Age = 100f, Now = 10f, Dt = 1f, PlanActive = 1, PlanKind = (byte)PlanKind.Patrol,
+            Busy = 1, RunningAction = (byte)EntityAction.Attack,
+        };
+        _genes[0] = new InstinctGenes { CarryFull = 1f, SatedFill = 0.5f, HungerOn = 0.5f, HungerOff = 0.7f };
+        _states[0] = default;
+        _inputs[0] = attack;
+        var rules = new InstinctRules { EatRange = 1f, CarryFull = 1f, JuvenileTime = 1f };
+        var job = new InstinctJob { Offset = 0, R = rules, Inputs = _inputs, Genes = _genes, States = _states, Outputs = _outputs };
+        job.Execute(0);
+        Assert.AreEqual(InstinctBits.NoReflex, _outputs[0].Reflex);
+        Assert.AreEqual(0, _outputs[0].Interrupt);
+
+        _states[0] = default;
+        attack.Busy = 0;
+        attack.RunningAction = InstinctBits.NoReflex;
+        _inputs[0] = attack;
+        job.Execute(0);
+        Assert.AreEqual((byte)EntityAction.Eat, _outputs[0].Reflex, "the same hunger acts as soon as the blow is over");
+    }
+
+    [Test]
+    public void StressAloneEntersPanicOnlyByItsWeight()
+    {
+        _genes[0] = new InstinctGenes { CarryFull = 1f, SatedFill = 0.5f, PanicDanger = 0.5f };
+        var calm = new InstinctInput
+        {
+            HpFraction = 1f, EnergyFraction = 1f, Stomach = 1f, FoodDistance = -1f, ParentDistance = -1f, NestDistance = -1f,
+            Age = 100f, Now = 10f, Dt = 1f, RunningAction = InstinctBits.NoReflex, Stress = 1f,
+        };
+        Assert.AreEqual(0u, Latches(calm, 0.4f) & InstinctBits.Panic);
+        Assert.AreNotEqual(0u, Latches(calm, 1f) & InstinctBits.Panic);
+        calm.Stress = 0f;
+        calm.LocalDanger = 1f;
+        Assert.AreNotEqual(0u, Latches(calm, 0.4f) & InstinctBits.Panic);
+    }
+
+    private uint Latches(in InstinctInput input, float stressWeight)
+    {
+        _states[0] = default;
+        _inputs[0] = input;
+        var rules = new InstinctRules { EatRange = 1f, CarryFull = 1f, JuvenileTime = 1f, PanicStressWeight = stressWeight };
+        new InstinctJob { Offset = 0, R = rules, Inputs = _inputs, Genes = _genes, States = _states, Outputs = _outputs }.Execute(0);
+        return _outputs[0].Latches;
+    }
 }

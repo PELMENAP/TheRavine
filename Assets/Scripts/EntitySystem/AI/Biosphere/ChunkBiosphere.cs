@@ -25,6 +25,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public NativeArray<float> FruitTimer;
         public NativeArray<int>   Type;
         public NativeArray<int>   Species;
+        // CellBond.Pack of the adhesin and the strength the cell holds since its last step; 0: it bonds with nobody.
+        public NativeArray<int>   Bond;
         private readonly CellPrograms _programs;
         private readonly bool _ownsPrograms;
         public NativeArray<int> ProgramOffsets;
@@ -85,6 +87,7 @@ namespace TheRavine.EntitySystem.Biosphere
             FruitTimer = new NativeArray<float>(Capacity, Allocator.Persistent);
             Type       = new NativeArray<int>(Capacity, Allocator.Persistent);
             Species    = new NativeArray<int>(Capacity, Allocator.Persistent);
+            Bond       = new NativeArray<int>(Capacity, Allocator.Persistent);
             _ownsPrograms = programs == null;
             _programs = programs ?? new CellPrograms();
             ProgramOffsets = new NativeArray<int>(Capacity, Allocator.Persistent);
@@ -149,6 +152,13 @@ namespace TheRavine.EntitySystem.Biosphere
             return Land[pos] != 0 && QueueSeed(pos, energy, species);
         }
 
+        public unsafe int3 MeasureBodies()
+        {
+            CompletePending();
+            return CellBodyJob.Measure((int*)Pos.GetUnsafeReadOnlyPtr(), (int*)Bond.GetUnsafeReadOnlyPtr(),
+                (short*)Occupancy.GetUnsafeReadOnlyPtr(), CellCount);
+        }
+
         public void FillLand(byte value)
         {
             for (int i = 0; i < Land.Length; i++) Land[i] = value;
@@ -162,6 +172,7 @@ namespace TheRavine.EntitySystem.Biosphere
             slot.FruitTimer = (float*)FruitTimer.GetUnsafePtr();
             slot.Type       = (int*)Type.GetUnsafePtr();
             slot.Species    = (int*)Species.GetUnsafePtr();
+            slot.Bond       = (int*)Bond.GetUnsafePtr();
             slot.ProgramOffsets = (int*)ProgramOffsets.GetUnsafePtr();
             slot.Parameters = (GeneParameters*)Parameters.GetUnsafePtr();
             slot.Content    = (float*)Content.GetUnsafePtr();
@@ -258,6 +269,7 @@ namespace TheRavine.EntitySystem.Biosphere
             if (FruitTimer.IsCreated) FruitTimer.Dispose();
             if (Type.IsCreated)       Type.Dispose();
             if (Species.IsCreated)    Species.Dispose();
+            if (Bond.IsCreated)       Bond.Dispose();
             if (ProgramOffsets.IsCreated) ProgramOffsets.Dispose();
             if (Parameters.IsCreated) Parameters.Dispose();
             if (_ownsPrograms) _programs.Dispose();

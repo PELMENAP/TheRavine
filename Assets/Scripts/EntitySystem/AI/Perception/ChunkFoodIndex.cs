@@ -185,6 +185,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         public double FoodEnergy;
         public float MaturityBudget;
         public float GrowthBudget;
+        public float Moisture;
         public double LastEcology = -1.0;
 
         public void Reset()
@@ -206,6 +207,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             FoodEnergy     = 0.0;
             MaturityBudget = 0f;
             GrowthBudget   = 0f;
+            Moisture       = 0f;
             LastEcology    = -1.0;
         }
 
@@ -1169,7 +1171,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         || fc.Fertility < 0f || fc.Count < PlantCapacity(fc, in SimulationRules.Frame);
 
     // The external energy input of the world: plants grow on fertile, rested, loose soil until the chunk is full,
-    // faster in summer than in winter. season is SeasonClock.Value. Returns the energy of the new plants.
+    // faster in summer than in winter and after rain. season is SeasonClock.Value. Returns the energy of the new plants.
     public float GrowPlants(float dt, float season = 0f)
     {
         ref readonly var r = ref SimulationRules.Frame;
@@ -1177,16 +1179,20 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         using var scope = GrowMarker.Auto();
 
         float rate = r.FoodGrowthRate * SeasonRate(season, in r);
+        var weather = _map.Events?.Weather;
+        float keep = r.PlantMoistureHalfLife > 0f ? math.exp2(-dt / r.PlantMoistureHalfLife) : 0f;
         float grown = 0f;
         RefreshEcologyKeys();
         for (int k = 0; k < _ecologyKeyCount; k++)
         {
             long key = _ecologyKeys[k];
             if (!_chunks.TryGetValue(key, out FoodChunk fc) || fc.Fertility < 0f) continue;
+            if (weather != null) fc.Moisture = Moisten(fc.Moisture, weather.WetnessAt(ChunkCenter(key)), keep);
             float capacity = PlantCapacity(fc, in r);
             if (!(fc.Count < capacity)) continue;
 
-            fc.GrowthBudget += rate * fc.Fertility * (1f - fc.Depletion) * (1f - fc.Count / capacity) * dt;
+            float rain = weather != null ? RainGrowth(fc.Moisture, in r) : 1f;
+            fc.GrowthBudget += rate * rain * fc.Fertility * (1f - fc.Depletion) * (1f - fc.Count / capacity) * dt;
             if (fc.GrowthBudget < 1f) continue;
 
             fc = Resolve(key, out ChunkData cd);
@@ -1197,6 +1203,13 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         }
         return grown;
     }
+
+    // The soil under mushrooms keeps the rain longer than the surface does.
+    public static float Moisten(float moisture, float wetness, float keep) => math.max(moisture * keep, math.saturate(wetness));
+
+    // A world without weather grows at the plain rate.
+    public static float RainGrowth(float moisture, in SimulationRules.RulesFrame r)
+        => math.max(math.lerp(r.PlantDryGrowth, r.PlantWetGrowth, math.saturate(moisture)), 0f);
 
     private float Sprout(FoodChunk fc, ChunkData cd, long key, in SimulationRules.RulesFrame r)
     {
@@ -1505,6 +1518,16 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         }
         mean = count > 0 ? sum / count : 0f;
         return count > 0;
+    }
+
+    public bool TryMeanWetness(out float mean)
+    {
+        mean = 0f;
+        var weather = _map?.Events?.Weather;
+        if (weather == null || _chunks.Count == 0) return false;
+        foreach (var kv in _chunks) mean += weather.WetnessAt(ChunkCenter(kv.Key));
+        mean /= _chunks.Count;
+        return true;
     }
 
     public float NestScarcity(float2 position, int radiusChunks)

@@ -32,6 +32,22 @@ namespace TheRavine.EntitySystem.Biosphere
         public float Toxin;
     }
 
+    // The low byte is the strength, the rest the adhesin.
+    public static class CellBond
+    {
+        private const int Strength = 255;
+
+        public static int Pack(float strength, int adhesin)
+        {
+            int s = (int)math.round(math.saturate(strength) * Strength);
+            return s == 0 ? 0 : (adhesin & 0xFFFF) << 8 | s;
+        }
+
+        // A bond takes both sides and holds as well as the weaker one.
+        public static float Between(int a, int b)
+            => a != 0 && b != 0 && a >> 8 == b >> 8 ? math.min(a & Strength, b & Strength) / (float)Strength : 0f;
+    }
+
     public static class CellTally
     {
         public const int Count = 0;
@@ -94,6 +110,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public float* FruitTimer;
         public int*   Type;
         public int*   Species;
+        public int*   Bond;
         public GeneInstruction* Programs;
         public int* FounderPrograms;
         public int* ProgramOffsets;
@@ -133,7 +150,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 ComputeMass = slot.ComputeMass != 0, Uniform = slot.Uniform != 0,
                 Field = flip ? slot.FieldB : slot.FieldA,
                 Pos = slot.Pos, Energy = slot.Energy, Timer = slot.Timer, FruitTimer = slot.FruitTimer,
-                Type = slot.Type, Species = slot.Species, Content = slot.Content,
+                Type = slot.Type, Species = slot.Species, Bond = slot.Bond, Content = slot.Content,
                 ProgramOffsets = slot.ProgramOffsets, Parameters = slot.Parameters, Programs = programs, FounderPrograms = founderPrograms,
                 Occupancy = slot.Occupancy, Land = slot.Land, Seeds = slot.Seeds, Founder = founder,
                 SeedGenes = slot.SeedGenes, FruitGenes = slot.FruitGenes,
@@ -223,6 +240,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 int species = (uint)req.Species < (uint)SpeciesCount ? req.Species : 0;
                 Type[c] = 0;
                 Species[c] = species;
+                Bond[c] = 0;
                 ProgramOffsets[c] = req.Custom != 0 ? req.Custom - 1 : FounderPrograms[species];
                 CellGene* source = req.Custom != 0 ? SeedGenes + k * genome : Founder + species * genome;
                 for (int g = 0; g < genome; g++) Parameters[c * genome + g] = new GeneParameters(source[g]);
@@ -240,7 +258,6 @@ namespace TheRavine.EntitySystem.Biosphere
         {
             if (GrazeCount == 0) return;
             int S = Chem.Substances;
-            float fraction = P.GrazeFraction;
             for (int k = 0; k < GrazeCount; k++)
             {
                 GrazeRequest req = Grazes[k];
@@ -248,6 +265,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 int c = (uint)req.Pos < (uint)ChunkCells ? Occupancy[req.Pos] - 1 : -1;
                 if (c >= 0 && c < Counters[CellTally.Count])
                 {
+                    float fraction = P.GrazeFraction * (1f - P.BondGuard * BondedShare(c));
                     float taken = math.max(Energy[c], 0f) * fraction;
                     Energy[c] -= taken;
                     Sums[CellTally.Grazed] += taken;
@@ -278,16 +296,19 @@ namespace TheRavine.EntitySystem.Biosphere
             int co = i * S;
 
             Timer[i] += Dt;
+            float bonded = ShareWithBonded(i);
 
             var sense = default(CellSense);
             for (int m = 0; m < Chem.Morphogens; m++) sense.Morphogen[m] = Field[fo + S + m];
             sense.Energy = Energy[i] / P.EnergyMax;
             sense.Timer = Timer[i];
+            sense.Bonds = bonded;
 
             GeneInstruction* program = Programs + ProgramOffsets[i];
             GeneParameters* values = Parameters + i * CellProgram.GenomeSize;
             CellDecision d = CellProgram.Step(program, values, in sense, Chem.Morphogens, Chem.Types.Length);
             Type[i] = d.Type;
+            Bond[i] = CellBond.Pack(d.Adhesion, d.Adhesin);
             CellTypeDef td = Chem.Types[d.Type];
 
             float uptake = math.saturate(P.UptakeRate * td.UptakeMul * Dt);
@@ -311,7 +332,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 Sums[CellTally.Soil] += intake;
             }
 
-            float paid = math.min(Energy[i], P.BasalDrain * td.DrainMul * Dt);
+            float paid = math.min(Energy[i], (P.BasalDrain * td.DrainMul * (1f - P.BondDrainSave * bonded) + P.AdhesionCost * d.Adhesion) * Dt);
             Energy[i] -= paid;
             Sums[CellTally.Basal] += paid;
             if (!(Energy[i] > 0f))
@@ -374,6 +395,59 @@ namespace TheRavine.EntitySystem.Biosphere
             }
 
             return true;
+        }
+
+        private float BondedShare(int i)
+        {
+            if (Bond[i] == 0) return 0f;
+            int bonds = 0;
+            for (int d = 0; d < 9; d++)
+                if (TryBonded(i, d, out _, out _)) bonds++;
+            return bonds * 0.125f;
+        }
+
+        // Each pair meets twice a tick, so only the forward half of the neighbours trades; the count takes all eight.
+        // A pair moves toward the split its types pull for: energy and substances only change hands.
+        private float ShareWithBonded(int i)
+        {
+            if (Bond[i] == 0) return 0f;
+            int S = Chem.Substances;
+            int bonds = 0;
+            for (int d = 0; d < 9; d++)
+            {
+                if (!TryBonded(i, d, out int j, out float strength)) continue;
+                bonds++;
+                float k = math.saturate(P.BondShareRate * strength * Dt);
+                if (d < 4 || k <= 0f) continue;
+
+                float pull = Chem.Types[Type[i]].BondPull;
+                float target = (Energy[i] + Energy[j]) * pull / (pull + Chem.Types[Type[j]].BondPull);
+                float moved = math.clamp(k * (target - Energy[i]), Energy[j] - P.EnergyMax, P.EnergyMax - Energy[i]);
+                Energy[i] += moved;
+                Energy[j] -= moved;
+
+                for (int s = 0; s < S; s++)
+                {
+                    float flow = 0.5f * k * (Content[j * S + s] - Content[i * S + s]);
+                    Content[i * S + s] += flow;
+                    Content[j * S + s] -= flow;
+                }
+            }
+            return bonds * 0.125f;
+        }
+
+        // Direction 0..8 of the 3x3 block, 4 being the cell itself. Bonds end at the chunk border: the cells there belong to another job.
+        private bool TryBonded(int i, int d, out int j, out float strength)
+        {
+            j = -1;
+            strength = 0f;
+            int x = (Pos[i] & (ChunkSide - 1)) + d % 3 - 1;
+            int z = (Pos[i] >> ChunkShift) + d / 3 - 1;
+            if (d == 4 || (uint)x >= (uint)ChunkSide || (uint)z >= (uint)ChunkSide) return false;
+            j = Occupancy[z * ChunkSide + x] - 1;
+            if (j < 0) return false;
+            strength = CellBond.Between(Bond[i], Bond[j]);
+            return strength > 0f;
         }
 
         private float ContentDose(int co)
@@ -487,6 +561,7 @@ namespace TheRavine.EntitySystem.Biosphere
             FruitTimer[c] = 0f;
             Type[c] = Type[i];
             Species[c] = Species[i];
+            Bond[c] = Bond[i];
             ProgramOffsets[c] = ProgramOffsets[i];
 
             for (int s = 0; s < S; s++)
@@ -523,6 +598,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 FruitTimer[i] = FruitTimer[last];
                 Type[i] = Type[last];
                 Species[i] = Species[last];
+                Bond[i] = Bond[last];
                 ProgramOffsets[i] = ProgramOffsets[last];
                 for (int g = 0; g < genome; g++) Parameters[i * genome + g] = Parameters[last * genome + g];
                 for (int s = 0; s < S; s++) Content[i * S + s] = Content[last * S + s];

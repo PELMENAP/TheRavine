@@ -73,6 +73,30 @@ public class ChunkCheckpointWriteTests
     }
 
     [Test]
+    public void AnImageKeepsTheMomentOfTheCaptureAndWritesTheSameBytes()
+    {
+        long key = Position2Int.Pack(1, 2);
+        long other = Position2Int.Pack(3, 2);
+        Assert.IsTrue(_source.TryAddObject(10, Info(1)));
+        _source.Ecology = new ChunkEcology { Fertility = 0.5f, SoilEnergy = 3f };
+        byte[] expected = _store.Serialize(key, _source);
+
+        var images = new ChunkImages();
+        images.Clear();
+        images.Add(other, _restored);
+        int row = images.Add(key, _source);
+        Assert.IsTrue(_source.TryAddObject(20, Info(2)));
+
+        var failed = new List<long>();
+        var batch = new List<ChunkStore.Capture> { new ChunkStore.Capture(key, images, row) };
+        _store.BeginWrites(batch);
+        Task.Run(() => _store.WriteCaptured(batch, failed)).Wait();
+
+        Assert.AreEqual(0, failed.Count);
+        CollectionAssert.AreEqual(expected, File.ReadAllBytes(FileOf(key)));
+    }
+
+    [Test]
     public void ASaveDuringTheBatchWinsOverTheStaleCapture()
     {
         long key = Position2Int.Pack(1, 2);

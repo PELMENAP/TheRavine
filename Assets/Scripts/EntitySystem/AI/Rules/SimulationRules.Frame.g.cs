@@ -75,6 +75,7 @@ public sealed partial class SimulationRules
         public readonly int RestMaxSteps;
         public readonly float PanicHpRelease;
         public readonly float PanicDangerRelease;
+        public readonly float PanicStressWeight;
         public readonly float ThreatMinDanger;
         public readonly float StatsEmaAlpha;
         public readonly float FearInvertStrength;
@@ -279,6 +280,7 @@ public sealed partial class SimulationRules
         public readonly float WorkerAgeEnd;
         public readonly float PolyethismStimulus;
         public readonly float JuvenileHealthMul;
+        public readonly float JuvenileUpkeepMul;
         public readonly float TerritoryMark;
         public readonly float TerritoryThreshold;
         public readonly float TerritoryAlarm;
@@ -384,6 +386,9 @@ public sealed partial class SimulationRules
         public readonly float PlantImmigrationWeight;
         public readonly float FoodGrowthWinter;
         public readonly float FoodGrowthSummer;
+        public readonly float PlantDryGrowth;
+        public readonly float PlantWetGrowth;
+        public readonly float PlantMoistureHalfLife;
         public readonly bool TreeSeedsEnabled;
         public readonly float TreeSeedRate;
         public readonly float TreeSeedImmigration;
@@ -826,6 +831,7 @@ public sealed partial class SimulationRules
             RestMaxSteps = r.restMaxSteps;
             PanicHpRelease = r.panicHpRelease;
             PanicDangerRelease = r.panicDangerRelease;
+            PanicStressWeight = r.panicStressWeight;
             ThreatMinDanger = r.threatMinDanger;
             StatsEmaAlpha = r.statsEmaAlpha;
             FearInvertStrength = r.fearInvertStrength;
@@ -1030,6 +1036,7 @@ public sealed partial class SimulationRules
             WorkerAgeEnd = r.workerAgeEnd;
             PolyethismStimulus = r.polyethismStimulus;
             JuvenileHealthMul = r.juvenileHealthMul;
+            JuvenileUpkeepMul = r.juvenileUpkeepMul;
             TerritoryMark = r.territoryMark;
             TerritoryThreshold = r.territoryThreshold;
             TerritoryAlarm = r.territoryAlarm;
@@ -1135,6 +1142,9 @@ public sealed partial class SimulationRules
             PlantImmigrationWeight = r.plantImmigrationWeight;
             FoodGrowthWinter = r.foodGrowthWinter;
             FoodGrowthSummer = r.foodGrowthSummer;
+            PlantDryGrowth = r.plantDryGrowth;
+            PlantWetGrowth = r.plantWetGrowth;
+            PlantMoistureHalfLife = r.plantMoistureHalfLife;
             TreeSeedsEnabled = r.treeSeedsEnabled;
             TreeSeedRate = r.treeSeedRate;
             TreeSeedImmigration = r.treeSeedImmigration;

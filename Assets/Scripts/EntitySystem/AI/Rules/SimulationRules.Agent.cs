@@ -82,6 +82,8 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private int restMaxSteps = 3;
     [SerializeField, FrameField] private float panicHpRelease = 0.15f;
     [SerializeField, FrameField] private float panicDangerRelease = 0.6f;
+    [Tooltip("Share of stress that counts as danger for the panic latch. At 1 a stressed colony never leaves panic and never fights; at 0 only real danger and low health start it.")]
+    [SerializeField, FrameField, Range(0f, 1f)] private float panicStressWeight = 0.4f;
     [SerializeField, FrameField] private float threatMinDanger = 0.1f;
     [SerializeField, FrameField] private float statsEmaAlpha = 0.1f;
     [SerializeField, FrameField] private float fearInvertStrength = 1.5f;
@@ -190,6 +192,7 @@ public sealed partial class SimulationRules
     public int RestMaxSteps => restMaxSteps;
     public float PanicHpRelease => panicHpRelease;
     public float PanicDangerRelease => panicDangerRelease;
+    public float PanicStressWeight => panicStressWeight;
     public float ThreatMinDanger => threatMinDanger;
     public float StatsEmaAlpha => statsEmaAlpha;
     public float FearInvertStrength => fearInvertStrength;

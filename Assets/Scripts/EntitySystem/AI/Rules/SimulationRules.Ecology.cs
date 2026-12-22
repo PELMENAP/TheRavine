@@ -66,6 +66,12 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float foodGrowthWinter = 0.25f;
     [Tooltip("Growth rate multiplier at midsummer. The year's mean multiplier is the mean of the two.")]
     [SerializeField, FrameField] private float foodGrowthSummer = 1.75f;
+    [Tooltip("Growth rate multiplier of plants in soil no rain has reached lately. Used only in a world with weather.")]
+    [SerializeField, FrameField] private float plantDryGrowth = 0.4f;
+    [Tooltip("Growth rate multiplier of plants in fully wet soil; between the two it follows the soil moisture. Rain is rare, so this is what a rain is worth.")]
+    [SerializeField, FrameField] private float plantWetGrowth = 4f;
+    [Tooltip("Seconds in which the soil under the plants loses half of the moisture of the last rain. 0: it follows the surface wetness.")]
+    [SerializeField, FrameField] private float plantMoistureHalfLife = 400f;
     [Tooltip("Grown trees leave seeds in the soil of their chunk; wet soil wakes them. Off: trees return only by the spread of living ones.")]
     [SerializeField, FrameField] private bool treeSeedsEnabled = true;
     [Tooltip("Seeds a grown tree sheds per second.")]
@@ -77,7 +83,7 @@ public sealed partial class SimulationRules
     [Tooltip("Seconds in which half of the seeds rot. 0: never.")]
     [SerializeField, FrameField] private float treeSeedHalfLife = 3600f;
     [Tooltip("Chance per second of a seed to wake in fully wet soil of fertility 1; the season scales it as it scales the plants.")]
-    [SerializeField, FrameField] private float treeGermination = 0.002f;
+    [SerializeField, FrameField] private float treeGermination = 0.06f;
     [Tooltip("Wooden objects a chunk of fertility 1 holds before no seed wakes.")]
     [SerializeField, FrameField] private float treeChunkCapacity = 40f;
     [SerializeField, FrameField] private float pastureDepletionPerEat = 0.02f;
@@ -177,6 +183,9 @@ public sealed partial class SimulationRules
     public float FoodChunkCapacity => foodChunkCapacity;
     public float PlantImmigrationWeight => plantImmigrationWeight;
     public float FoodGrowthWinter => foodGrowthWinter;
+    public float PlantDryGrowth => plantDryGrowth;
+    public float PlantWetGrowth => plantWetGrowth;
+    public float PlantMoistureHalfLife => plantMoistureHalfLife;
     public bool TreeSeedsEnabled => treeSeedsEnabled;
     public float TreeSeedRate => treeSeedRate;
     public float TreeSeedImmigration => treeSeedImmigration;

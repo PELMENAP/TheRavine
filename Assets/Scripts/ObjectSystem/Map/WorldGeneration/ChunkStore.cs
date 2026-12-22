@@ -39,6 +39,7 @@ namespace TheRavine.Generator
         private long _objectTick;
         private bool _hasClocks;
         private ChunkEcology _ecology;
+        private readonly ChunkImages _single = new();
         private readonly object _ioGate = new();
         private readonly HashSet<long> _inFlight = new();
         private readonly HashSet<long> _superseded = new();
@@ -75,15 +76,28 @@ namespace TheRavine.Generator
             Directory.CreateDirectory(_directory);
         }
 
+        // Either ready bytes or a row of images the worker encodes.
         public readonly struct Capture
         {
             public readonly long Key;
             public readonly byte[] Data;
+            public readonly ChunkImages Images;
+            public readonly int Row;
 
             public Capture(long key, byte[] data)
             {
                 Key = key;
                 Data = data;
+                Images = null;
+                Row = 0;
+            }
+
+            public Capture(long key, ChunkImages images, int row)
+            {
+                Key = key;
+                Data = null;
+                Images = images;
+                Row = row;
             }
         }
 
@@ -123,16 +137,27 @@ namespace TheRavine.Generator
         public void WriteCaptured(List<Capture> captures, List<long> failed, ICollection<long> committed = null)
         {
             int visited = 0;
+            using var stream = new MemoryStream(1 << 14);
+            using var writer = new BinaryWriter(stream, Encoding.UTF8, true);
             try
             {
                 for (; visited < captures.Count; visited++)
                 {
                     Capture capture = captures[visited];
+                    byte[] data = capture.Data;
+                    int length = data?.Length ?? 0;
+                    if (data == null)
+                    {
+                        stream.SetLength(0);
+                        Encode(writer, capture.Images, capture.Row);
+                        data = stream.GetBuffer();
+                        length = (int)stream.Length;
+                    }
                     lock (_ioGate)
                     {
                         try
                         {
-                            if (!_superseded.Remove(capture.Key)) AtomicFile.WriteAllBytes(PathOf(capture.Key), capture.Data);
+                            if (!_superseded.Remove(capture.Key)) AtomicFile.WriteAllBytes(PathOf(capture.Key), data, length);
                             committed?.Add(capture.Key);
                         }
                         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
@@ -163,63 +188,23 @@ namespace TheRavine.Generator
             }
         }
 
+        // Main thread only: it uses the buffers of the store.
         public byte[] Serialize(long chunkKey, ChunkData chunk)
         {
+            _single.Clear();
             using var stream = new MemoryStream(1024);
-            using (var writer = new BinaryWriter(stream, Encoding.UTF8, true))
-            {
-                writer.Write(Magic);
-                writer.Write(Format);
-                writer.Write(_seed);
-                writer.Write(chunkKey);
-                writer.Write(chunk.DetailLevel);
-                writer.Write(chunk.ErosionEpoch);
-                writer.Write(chunk.LastTick);
-                writer.Write(chunk.ObjectTick);
-                writer.Write(chunk.Objects.Length);
-
-                for (int i = 0; i < chunk.Objects.Length; i++)
-                    WriteObject(writer, chunk, chunk.Objects[i]);
-
-                var edits = chunk.HeightEdits.GetKeyValueArrays(Allocator.Temp);
-                writer.Write(edits.Length);
-                for (int i = 0; i < edits.Length; i++)
-                {
-                    writer.Write(edits.Keys[i]);
-                    writer.Write(edits.Values[i]);
-                }
-                edits.Dispose();
-                var ecology = chunk.Ecology;
-                writer.Write(ecology?.Fertility ?? -1f);
-                writer.Write(ecology?.Depletion ?? 0f);
-                var humus = ecology?.Humus;
-                if (humus != null && humus.Length != SoilGrid.Cells) humus = null;
-                float share = humus == null && ecology != null ? ecology.SoilEnergy / SoilGrid.Cells : 0f;
-                for (int i = 0; i < SoilGrid.Cells; i++) writer.Write(humus != null ? humus[i] : share);
-                for (int i = 0; i < SoilGrid.Cells; i++) writer.Write(SoilGrid.Quantize(chunk.Compaction[i]));
-                int corpses = ecology?.Corpses.Count ?? 0;
-                writer.Write(corpses);
-                for (int i = 0; i < corpses; i++)
-                {
-                    var corpse = ecology.Corpses[i];
-                    writer.Write(corpse.Cell);
-                    writer.Write(corpse.Energy);
-                    writer.Write(corpse.TabooColony);
-                    writer.Write(corpse.StrainId);
-                    writer.Write(corpse.LineageId);
-                    int count = corpse.Codons?.Length ?? 0;
-                    writer.Write(count);
-                    for (int j = 0; j < count; j++) writer.Write(corpse.Codons[j]);
-                }
-                int seedSpecies = ecology?.TreeSeeds?.Length ?? 0;
-                writer.Write(seedSpecies);
-                for (int i = 0; i < seedSpecies; i++)
-                {
-                    writer.Write(ecology.TreeSeeds[i].Sapling);
-                    writer.Write(ecology.TreeSeeds[i].Seeds);
-                }
-            }
+            using var writer = new BinaryWriter(stream, Encoding.UTF8, true);
+            Encode(writer, _single, _single.Add(chunkKey, chunk));
             return stream.ToArray();
+        }
+
+        private void Encode(BinaryWriter writer, ChunkImages images, int row)
+        {
+            writer.Write(Magic);
+            writer.Write(Format);
+            writer.Write(_seed);
+            images.Write(writer, row);
+            writer.Flush();
         }
 
         public int PeekErosionEpoch(long chunkKey)
@@ -287,23 +272,6 @@ namespace TheRavine.Generator
 
         private string PathOf(long chunkKey) =>
             Path.Combine(_directory, $"{Position2Int.GetX(chunkKey)}_{Position2Int.GetY(chunkKey)}.chunk");
-
-        private static unsafe void WriteObject(BinaryWriter writer, ChunkData chunk, ObjectInstInfo obj)
-        {
-            writer.Write(obj.PrefabID);
-            writer.Write(obj.Position.x);
-            writer.Write(obj.Position.y);
-            writer.Write(obj.Position.z);
-            writer.Write(obj.Amount);
-            writer.Write(obj.PrimaryIdx);
-            writer.Write(obj.SpawnConfig);
-            writer.Write(obj.BaseLevel);
-            writer.Write((byte)Math.Max((int)obj.Levels, 1));
-            writer.Write((byte)obj.SecondaryCount);
-
-            for (int k = 0; k < obj.SecondaryCount; k++)
-                writer.Write(obj.SecondaryIdxs[k]);
-        }
 
         private static unsafe bool ApplyObject(ChunkData chunk, ObjectInstInfo info) =>
             chunk.TryAddObject(info.PrimaryIdx, in info, new ReadOnlySpan<int>(info.SecondaryIdxs, info.SecondaryCount), info.Levels, info.BaseLevel);

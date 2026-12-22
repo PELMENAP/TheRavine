@@ -182,6 +182,10 @@ public static class CreatureCore
     public static float SenescenceUpkeepMul(float senescence, in SimulationRules.RulesFrame r)
         => 1f + r.SenescenceUpkeep * senescence;
 
+    // A growing body is small: from juvenileUpkeepMul at birth to the full upkeep at juvenileTime.
+    public static float GrowthUpkeepMul(float age, in SimulationRules.RulesFrame r)
+        => math.lerp(r.JuvenileUpkeepMul, 1f, math.saturate(age / math.max(r.JuvenileTime, 1e-3f)));
+
     public static float SenescenceDigestMul(float senescence, in SimulationRules.RulesFrame r)
         => 1f - r.SenescenceDigestLoss * senescence;
 

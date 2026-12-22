@@ -116,6 +116,17 @@ public class EcologySliceTests
     }
 
     [Test]
+    public void MushroomsKeepGrowingInADryChunkAndGrowFasterAfterRain()
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        float dry = ChunkFoodIndex.RainGrowth(0f, in r), wet = ChunkFoodIndex.RainGrowth(1f, in r);
+        Assert.Greater(dry, 0f);
+        Assert.Greater(wet, dry);
+        Assert.AreEqual(1f, ChunkFoodIndex.Moisten(0.2f, 1f, 0.5f), 1e-6f, "rain fills the soil at once");
+        Assert.AreEqual(0.4f, ChunkFoodIndex.Moisten(0.8f, 0f, 0.5f), 1e-6f, "and the soil dries slowly");
+    }
+
+    [Test]
     public void EveryChunkIsVisitedOncePerEcologyInterval()
     {
         var w = MakeWorld();

@@ -4,11 +4,11 @@ using Unity.Mathematics;
 
 namespace TheRavine.EntitySystem.Biosphere
 {
-    public enum GeneSensor { Morphogen0 = 0, Morphogen1 = 1, Morphogen2 = 2, Morphogen3 = 3, Energy = 4, Timer = 5, Always = 6 }
+    public enum GeneSensor { Morphogen0 = 0, Morphogen1 = 1, Morphogen2 = 2, Morphogen3 = 3, Energy = 4, Timer = 5, Always = 6, Bonds = 7 }
 
     public enum GeneCompare { Above = 0, Below = 1 }
 
-    public enum GeneAction { None = 0, Produce = 1, Divide = 2, Apoptosis = 3, SetType = 4, Spore = 5 }
+    public enum GeneAction { None = 0, Produce = 1, Divide = 2, Apoptosis = 3, SetType = 4, Spore = 5, Adhere = 6 }
 
     [Serializable]
     public struct CellGene
@@ -63,6 +63,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public float4 Morphogen;
         public float  Energy;
         public float  Timer;
+        // Share of the eight neighbour cells this one is bonded to.
+        public float  Bonds;
     }
 
     public struct CellDecision
@@ -73,6 +75,9 @@ namespace TheRavine.EntitySystem.Biosphere
         public bool   Apoptosis;
         // Largest rate of a firing Spore gene, 0..1 of biosphereSporeMaxCells; 0 means no spore.
         public float  Spore;
+        // Strength of the strongest firing Adhere gene, 0..1, and its adhesin: cells bond only when both hold the same one.
+        public float  Adhesion;
+        public int    Adhesin;
     }
 
     public static class CellProgram
@@ -92,6 +97,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 case GeneSensor.Morphogen3: return sense.Morphogen.w;
                 case GeneSensor.Energy:     return sense.Energy;
                 case GeneSensor.Timer:      return sense.Timer;
+                case GeneSensor.Bonds:      return sense.Bonds;
                 case GeneSensor.Always:     return 1f;
                 default:                    return 0f;
             }
@@ -137,6 +143,11 @@ namespace TheRavine.EntitySystem.Biosphere
                         break;
                     case GeneAction.Spore:
                         d.Spore = math.max(d.Spore, math.saturate(values[g].rate));
+                        break;
+                    case GeneAction.Adhere:
+                        if (!(values[g].rate > d.Adhesion)) break;
+                        d.Adhesion = math.saturate(values[g].rate);
+                        d.Adhesin = gene.arg;
                         break;
                 }
             }

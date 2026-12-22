@@ -421,6 +421,110 @@ public class CellTests
         AssertOccupancyConsistent();
     }
 
+    private static CellGene Adhere(int adhesin = 0, float rate = 1f) => Gene(GeneSensor.Always, GeneCompare.Above, 0f, GeneAction.Adhere, adhesin, rate);
+
+    // Cells in a full 3x3 block around the centre, all with the energy given.
+    private void SeedBlock(int centre, float energy)
+    {
+        for (int z = -1; z <= 1; z++)
+            for (int x = -1; x <= 1; x++) _chunk.QueueSeed(centre + z * CellTickJob.ChunkSide + x, energy);
+    }
+
+    private float EnergyAt(int pos) => _chunk.Energy[_chunk.Occupancy[pos] - 1];
+
+    [Test]
+    public void BondedCellsEvenOutEnergyAndSubstancesAndLoseNothing()
+    {
+        Build(Adhere());
+        _chunk.QueueSeed(500, 8f);
+        _chunk.QueueSeed(501, 2f);
+        _chunk.QueueSeed(700, 5f);
+        Run(0.01f);
+        var content = _chunk.Content;
+        content[3] = 1f;
+
+        for (int step = 0; step < 20; step++)
+        {
+            float energy = EnergyTotal();
+            float4 mass = MassTotal();
+            Run(0.5f);
+            AssertEnergyBalanced(energy);
+            AssertMassConserved(mass);
+        }
+        Assert.AreEqual(EnergyAt(500), EnergyAt(501), 0.1f);
+        Assert.Greater(_chunk.Content[(_chunk.Occupancy[501] - 1) * _view.Substances + 3], 0f, "the neighbour got its part of the substance");
+    }
+
+    [Test]
+    public void ABondNeedsTheSameAdhesinOnBothSides()
+    {
+        BuildSpecies(new[] { Adhere(1) }, new[] { Adhere(2) });
+        _chunk.QueueSeed(500, 8f, 0);
+        _chunk.QueueSeed(501, 2f, 1);
+        Run(0.01f);
+        for (int step = 0; step < 10; step++) Run(0.5f);
+        Assert.Greater(EnergyAt(500) - EnergyAt(501), 5f);
+
+        Assert.AreEqual(0f, CellBond.Between(CellBond.Pack(1f, 1), 0));
+        Assert.AreEqual(0f, CellBond.Between(CellBond.Pack(1f, 1), CellBond.Pack(1f, 2)));
+        Assert.AreEqual(0.4f, CellBond.Between(CellBond.Pack(1f, 1), CellBond.Pack(0.4f, 1)), 0.01f);
+    }
+
+    [Test]
+    public void ACellInsideABodyPaysLessAndIsBittenLess()
+    {
+        Build(Adhere());
+        int centre = 20 * CellTickJob.ChunkSide + 20;
+        SeedBlock(centre, 5f);
+        _chunk.QueueSeed(3000, 5f);
+        Run(0.01f);
+        Run(0.01f);
+
+        Assert.IsTrue(_chunk.QueueGraze(centre, 1L));
+        Assert.IsTrue(_chunk.QueueGraze(3000, 2L));
+        Run(0.01f);
+        Assert.Greater(_chunk.GrazeResults[0].Energy, 0f);
+        Assert.AreEqual(_chunk.GrazeResults[1].Energy * (1f - _p.BondGuard), _chunk.GrazeResults[0].Energy, 0.05f);
+
+        float body = _chunk.Sums[CellTally.Basal];
+        _chunk.KillMask = 1u;
+        Run(0.01f);
+        for (int k = 0; k < 10; k++) _chunk.QueueSeed(100 + k * 3, 5f);
+        Run(0.01f);
+        Run(0.01f);
+        Assert.Less(body, _chunk.Sums[CellTally.Basal], "ten bonded or lone cells: the body pays less");
+    }
+
+    [Test]
+    public void AFruitCellDrawsEnergyFromTheCellsAroundIt()
+    {
+        Build(
+            Adhere(),
+            Gene(GeneSensor.Bonds, GeneCompare.Above, 0.9f, GeneAction.SetType, 2));
+        int centre = 20 * CellTickJob.ChunkSide + 20;
+        SeedBlock(centre, 4f);
+        Run(0.01f);
+        for (int step = 0; step < 20; step++) Run(0.5f);
+
+        Assert.AreEqual(9, _chunk.CellCount);
+        Assert.AreEqual(2, _chunk.Type[_chunk.Occupancy[centre] - 1]);
+        Assert.AreEqual(0, _chunk.Type[_chunk.Occupancy[centre + 1] - 1]);
+        Assert.Greater(EnergyAt(centre), EnergyAt(centre + 1) * 1.5f);
+    }
+
+    [Test]
+    public void TheLargestBodyAndTheLoneCellsAreMeasuredApart()
+    {
+        Build(Adhere());
+        SeedBlock(20 * CellTickJob.ChunkSide + 20, 5f);
+        _chunk.QueueSeed(500, 5f);
+        _chunk.QueueSeed(501, 5f);
+        _chunk.QueueSeed(3000, 5f);
+        Run(0.01f);
+
+        Assert.AreEqual(new int3(2, 11, 9), _chunk.MeasureBodies());
+    }
+
     [Test]
     public void FoodIndexWithoutAMapRefusesFruit()
     {

@@ -54,14 +54,16 @@ namespace TheRavine.EntityControl
 
         public NestState Nest => Colony != null && !Colony.IsWild ? Colony.Nest : null;
 
-        public float RestHealMul
+        private CasteModifiers Modifiers
         {
             get
             {
                 var role = CasteModifiers.For(Caste.Worker);
-                return skillGraph != null ? CasteModifiers.Combine(in role, in skillGraph.Modifiers).RestHeal : role.RestHeal;
+                return skillGraph != null ? CasteModifiers.Combine(in role, in skillGraph.Modifiers) : role;
             }
         }
+
+        public float RestHealMul => Modifiers.RestHeal;
 
         public bool IsHungry { get; private set; }
 
@@ -142,7 +144,8 @@ namespace TheRavine.EntityControl
             return CreatureCore.CheckAgeDeath(TimeAlive, MaxAge, stats, mortality);
         }
 
-        public float UpkeepMul(in SimulationRules.RulesFrame r) => CreatureCore.SenescenceUpkeepMul(Senescence, in r);
+        public float UpkeepMul(in SimulationRules.RulesFrame r)
+            => CreatureCore.SenescenceUpkeepMul(Senescence, in r) * CreatureCore.GrowthUpkeepMul(TimeAlive, in r);
 
         public float SpeedMul(in SimulationRules.RulesFrame r)
             => math.max(CreatureCore.SenescenceSpeedMul(Senescence, in r), r.MinSpeedMul);
@@ -202,6 +205,22 @@ namespace TheRavine.EntityControl
         {
             if (Colony == null || Colony.IsWild || stats == null) return;
             ColonyMarks.Harm(Colony.Nest, p, amount, stats.MaxHealth, Colony.Nest.Contains(p), in r);
+        }
+
+        // A blow by the law of EntityModel.TakeDamage: rest at the nest and the skills soften it, a foreign attacker raises the pressure of the colony.
+        public float TakeHit(float amount, ColonyState attacker, bool resting, in SimulationRules.RulesFrame r)
+        {
+            if (!(amount > 0f) || !IsAvailable) return 0f;
+            if (resting && AtNest) amount *= r.NestRestDamageMul;
+            amount *= Modifiers.DamageTaken;
+
+            mortality.NoteHarm(DeathCause.Killed, stats.Hp - amount);
+            if (Colony != null && !ReferenceEquals(attacker, Colony))
+                Colony.RaisePressure(amount / math.max(stats.MaxHealth, 1e-3f) * r.PressureFromDamage);
+            MarkHarm(new float2(position.x, position.z), amount, in r);
+            // Last: a death may hand the body over to an heir at once.
+            stats.Hp -= amount;
+            return amount;
         }
 
         public static EntityTuning Express(in EntityTuning source, in GeneticParameters bodyGenes, PlayerSkillGraph graph)

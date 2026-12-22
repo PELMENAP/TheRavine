@@ -783,7 +783,9 @@ compare `starvation_death_share`, `hungry_share`, the Hunger section and populat
 
 After the building columns, before the perf columns, world row only (colony rows leave them empty): `critter_count_<species>` for every species of `critterSpecies` (living, snapshot); `wood_bites`, `wood_removed`, `stone_bites`,
 `stone_removed` (window counts); `fertility_mean` (mean over indexed chunks); `flow_wood_intake` (window, energy inflow of wood bites); `plant_species_counts` (snapshot, `asset=count` joined by `|`).
-Then `trees` (wooden objects in indexed chunks, snapshot), `tree_sprouts` (saplings grown from the seed bank, window), `critter_strains` (strains that arose in critters, window).
+Then `trees` (wooden objects in indexed chunks, snapshot), `tree_sprouts` (saplings grown from the seed bank, window), `critter_strains` (strains that arose in critters, window), `wetness_mean` (mean surface wetness 0…1 over indexed chunks, snapshot).
+Then the bodies of bonded cells, snapshots: `cell_bonded_share` (cells in a body of two or more / `cell_count`), `cell_body_mean` (mean cells per body; empty with no body), `cell_body_max` (largest body).
+A body is measured inside one chunk. `cell_body_mean` near 2 with a falling `cell_bonded_share` means that bonding does not pay (`cellAdhesionCost`, `cellBondDrainSave`, `cellBondGuard`).
 A wrong default shows as: `critter_count_*` of a species at 0 (diet or breeding), `wood_removed` rising without end (`critterWoodBitePortion`), `fertility_mean` pinned at the ceiling (`critterStoneFertility`),
 one plant taking all of `plant_species_counts` (`plantImmigrationWeight`), `flow_food_spawn` near 0 for whole winters (`foodGrowthWinter`).
 

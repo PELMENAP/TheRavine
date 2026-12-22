@@ -126,6 +126,7 @@ public struct InstinctRules
     public float TetherRadius;
     public float PanicHpRelease;
     public float PanicDangerRelease;
+    public float PanicStressWeight;
     public float NurseLeash;
     public float HungerReinterrupt;
     public float TrophallaxisMinFill;
@@ -151,6 +152,7 @@ public struct InstinctRules
             TetherRadius       = r.TetherRadius,
             PanicHpRelease     = r.PanicHpRelease,
             PanicDangerRelease = r.PanicDangerRelease,
+            PanicStressWeight  = r.PanicStressWeight,
             NurseLeash         = r.NurseLeash,
             HungerReinterrupt  = r.HungerReinterruptSeconds,
             TrophallaxisMinFill = r.TrophallaxisMinFill,
@@ -196,7 +198,7 @@ public struct InstinctJob : IJobFor
         bool hungry = InstinctBits.HungerLatch(wasHungry, x.EnergyFraction, g.HungerOn + x.HungerBias, g.HungerOff + x.HungerBias);
 
         float panicDanger = g.PanicDanger * math.max(0.1f, 1f + x.PanicBias);
-        float threat = math.max(x.LocalDanger, x.Stress);
+        float threat = math.max(x.LocalDanger, x.Stress * R.PanicStressWeight);
         bool panic = wasPanic
             ? x.HpFraction < g.PanicHp + R.PanicHpRelease || threat > panicDanger * R.PanicDangerRelease
             : x.HpFraction < g.PanicHp || threat > panicDanger;
@@ -218,6 +220,8 @@ public struct InstinctJob : IJobFor
                                                 || x.PlanKind == (byte)PlanKind.Seek);
         bool sick       = x.Sick != 0;
         bool forage     = hungry && edible && !hasThreat;
+        // A blow under way is not dropped for food.
+        bool attacking  = x.Busy != 0 && x.RunningAction == Attack;
         var  rng        = new Unity.Mathematics.Random(math.hash(new uint2((uint)i, math.asuint(x.Now))) | 1u);
         float habit     = CreatureCore.StressHabitMul(x.StressEffect, R.StressHabitMul);
 
@@ -256,9 +260,9 @@ public struct InstinctJob : IJobFor
             Pick(ref reflex, ref prio, ref mask, ref dir, Give, NoDirection, 3, InstinctBits.Troph);
         else if (x.Recruited != 0 && !hungry && !hasThreat && x.PlanActive == 0)
             Pick(ref reflex, ref prio, ref mask, ref dir, Move, OwnPoi, 3, InstinctBits.Recruit);
-        else if (hungry && !sated && foodFar && !nestFood && !hasThreat && !grazing)
+        else if (hungry && !sated && foodFar && !nestFood && !hasThreat && !grazing && !attacking)
             Pick(ref reflex, ref prio, ref mask, ref dir, Move, Food, 2, InstinctBits.Seek);
-        else if ((hungry || (wasFeeding && x.EatFailed == 0)) && !sated && (foodNear || nestFood))
+        else if ((hungry || (wasFeeding && x.EatFailed == 0)) && !sated && (foodNear || nestFood) && !attacking)
             Pick(ref reflex, ref prio, ref mask, ref dir, Eat, NoDirection, 1, InstinctBits.Eat);
 
         bool feeding = x.EatFailed == 0 && !sated && (foodNear || nestFood) && (reflex == Eat || wasFeeding);
@@ -284,7 +288,7 @@ public struct InstinctJob : IJobFor
         {
             bool again = hungry && !front && x.Now >= nextHunger
                       && (x.PlanKind != (byte)PlanKind.Patrol || edible || nestFood);
-            if (!grazing && (front || again))
+            if (!grazing && !attacking && (front || again))
             {
                 interrupt  = 1;
                 mask      |= InstinctBits.Hungry;
@@ -326,6 +330,7 @@ public struct InstinctJob : IJobFor
         => rate > 0f && rng.NextFloat() < 1f - math.exp(-rate * math.max(dt, 0f));
 
     private const byte Move        = (byte)EntityAction.MoveTo;
+    private const byte Attack      = (byte)EntityAction.Attack;
     private const byte Put         = (byte)EntityAction.Put;
     private const byte Give        = (byte)EntityAction.Give;
     private const byte Eat         = (byte)EntityAction.Eat;

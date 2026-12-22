@@ -85,6 +85,32 @@ public class PlayerLineageTests
     }
 
     [Test]
+    public void ABlowOfACreatureWoundsAndKillsThePlayerBody()
+    {
+        var body = NewBody(0f, out var stats, out var mortality);
+        float full = stats.Hp;
+        float taken = body.TakeHit(10f, null, false, in SimulationRules.Frame);
+        Assert.Greater(taken, 0f);
+        Assert.AreEqual(full - taken, stats.Hp, 1e-3f);
+        Assert.IsFalse(mortality.IsDead);
+
+        body.TakeHit(full * 10f, null, false, in SimulationRules.Frame);
+        Assert.IsTrue(mortality.IsDead);
+        Assert.AreEqual(DeathCause.Killed, mortality.Cause);
+        Assert.AreEqual(0f, body.TakeHit(0f, null, false, in SimulationRules.Frame));
+    }
+
+    [Test]
+    public void AGrowingBodyPaysLessUpkeepAndAGrownOneAllOfIt()
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        Assert.AreEqual(r.JuvenileUpkeepMul, CreatureCore.GrowthUpkeepMul(0f, in r), 1e-5f);
+        Assert.AreEqual(1f, CreatureCore.GrowthUpkeepMul(r.JuvenileTime, in r), 1e-5f);
+        Assert.AreEqual(1f, CreatureCore.GrowthUpkeepMul(r.JuvenileTime * 10f, in r), 1e-5f);
+        Assert.Less(NewBody(0f, out _, out _).UpkeepMul(in r), NewBody(r.JuvenileTime, out _, out _).UpkeepMul(in r));
+    }
+
+    [Test]
     public void BodyAndCreatureCoreShareTheAgingFormulas()
     {
         var genes = GeneticParameters.Default;
