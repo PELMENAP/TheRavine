@@ -12,11 +12,9 @@ namespace TheRavine.EntityControl
     // The player on the exchange. The client sends intent; goods and money move only on the server.
     public partial class PlayerController : ITradeParty
     {
-        private const float OwedRetrySeconds = 1f;
-        private const int MarketBookDepth = 5;
-
         private RateBudget marketBudget;
-        [SerializeField] private float marketRate = 2f, marketBurst = 4f;
+        [SerializeField] private float marketRate = 2f, marketBurst = 4f, owedRetrySeconds = 1f;
+        [SerializeField] private int marketBookDepth = 5;
         private GoodsBag owed = new();
         private bool leavingMarket;
         private double nextOwedTime;
@@ -153,7 +151,7 @@ namespace TheRavine.EntityControl
             {
                 BookLot lot = book.At(lots[i]);
                 bool own = lot.Owner == MoneyAccount;
-                if (i >= MarketBookDepth && !own) continue;
+                if (i >= marketBookDepth && !own) continue;
                 MarketLineClientRpc((byte)(own ? MarketLineKind.Own : kind), objectId, lot.Price, (long)side, 0L, lot.Quantity,
                     own ? lot.Id : 0, OwnerTarget());
             }
@@ -233,7 +231,7 @@ namespace TheRavine.EntityControl
         private void RetryOwed()
         {
             if (owed.Count == 0 || Time.unscaledTimeAsDouble < nextOwedTime) return;
-            nextOwedTime = Time.unscaledTimeAsDouble + OwedRetrySeconds;
+            nextOwedTime = Time.unscaledTimeAsDouble + owedRetrySeconds;
             DeliverOwed();
         }
 
