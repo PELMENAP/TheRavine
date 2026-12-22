@@ -113,9 +113,9 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 - `CloudField`: fair clouds on a hashed grid per layer in airspace (world minus cloud offset) keep place, size, turn and archetype; layer thickness caps height.
   A storm cell is three instances from the cell, not the map; fair clouds in its footprint shrink. Rebuilt on a `RebuildCell` crossing, step or rule change.
 - The shader shrinks clouds at the field edge (larger of `cloudExtent` and 2.5 × `cirrusCloudPlaneY`) and culls them against the frustum.
-- One indexed draw per LOD, back to front, queues Transparent−4 to −2, before backdrop, water and rain. `ZWrite On` with a constant clip depth just in front
-  of the far value and behind all `RavineBackdrop` depth. Mesh colours and gains are copied from `WeatherViewSettings.cloudMaterial`.
-- Cirrus (`CloudLayer.shader`, queue Transparent−5, far depth): soft patches of fibres along `CloudField.CirrusAxis`; `CloudNoise`, `CloudDensity.hlsl`.
+- One indexed draw per layer and LOD (`CloudField.GroupCount`), back to front, queues Transparent−7 to −2. `ZWrite On` inside a slice behind all `RavineBackdrop`
+  depth; the instance index is its rank and owns a part of the slice, so clouds never cut into each other. Colours and gains: `WeatherViewSettings.cloudMaterial`.
+- Cirrus (`CloudLayer.shader`, queue Transparent−8, far depth): soft patches of fibres along `CloudField.CirrusAxis`; `CloudNoise`, `CloudDensity.hlsl`.
 - `CloudShadowMap` draws footprints of the lowest and storm clouds from above into an anchored `R8` texture every `cloudShadowInterval`, densest value kept.
   Terrain and grass project the same sun direction (`cloudShadow`, `cloudShadowContrast`); the weather map is the fallback outside the baked footprint.
 - `LightningView` builds bolts on the CPU for `Assets/Resources/Weather/Lightning.shader`; `_LightningFlash` lights rain, clouds and `Skybox.shader`.

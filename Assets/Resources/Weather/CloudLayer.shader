@@ -29,7 +29,7 @@ Shader "The Ravine/Weather/Cloud Layer"
         Tags
         {
             "RenderType" = "Transparent"
-            "Queue" = "Transparent-5"
+            "Queue" = "Transparent-8"
             "RenderPipeline" = "UniversalPipeline"
             "IgnoreProjector" = "True"
         }
