@@ -223,7 +223,7 @@ public sealed class SimulationLog : IDisposable
     private const int BuildFields = 5;
     private long _prevTrades, _prevVolume;
     private readonly long[] _prevDeals = new long[10];
-    private double _prevStolen;
+    private double _prevCargoStolen;
     private readonly double[] _prevBuild  = new double[ColonyRegistry.MaxColonies * BuildFields];
     private readonly double[] _buildDelta = new double[ColonyRegistry.MaxColonies * BuildFields];
     private readonly double[] _worldBuild = new double[BuildFields];
@@ -1668,8 +1668,8 @@ public sealed class SimulationLog : IDisposable
             WriteWindow(6, caravans?.Lost ?? 0L);
             double stolen = caravans?.Stolen ?? 0d;
             WriteComma();
-            WriteFloat((float)(stolen - _prevStolen));
-            _prevStolen = stolen;
+            WriteFloat((float)(stolen - _prevCargoStolen));
+            _prevCargoStolen = stolen;
             WriteWindow(7, accounts?.Moved(MoneyReason.Guard) ?? 0L);
             WriteComma();
             WriteFloat(ledger != null ? ledger.StockCaravans : 0f);

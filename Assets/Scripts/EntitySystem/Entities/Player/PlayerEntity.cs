@@ -181,9 +181,9 @@ namespace TheRavine.EntityControl
             {
                 NestState nest = body.Nest;
                 bool served = atNest;
-                if (!served && TryGuestRest(here, dt, in rules, out NestState host))
+                if (!served && TryGuestRest(here, dt, in rules, out NestState hostNest))
                 {
-                    nest = host;
+                    nest = hostNest;
                     served = true;
                 }
                 CreatureCore.StepRestHeal(stats, dt, served, body.RestHealMul, CreatureCore.NurseAura(nest, served, in rules), in rules);
@@ -617,7 +617,7 @@ namespace TheRavine.EntityControl
         public DealResult RaidCaravan(CaravanTrade trade, int account, int id)
         {
             if (IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return DealResult.Dead;
-            Vector3 at = body.Position;
+            var at = body.Position;
             return CaravanRaid.Try(body, digestion, trade, new float2(at.x, at.z), account, id, in SimulationRules.Frame, out _);
         }
 
