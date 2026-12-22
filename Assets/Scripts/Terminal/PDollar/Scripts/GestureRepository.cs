@@ -12,6 +12,7 @@ namespace TheRavine.Extensions
         public const long MaxFileBytes = 1L << 20;
         public const int MaxGestures = 256;
         public const int MaxNameLength = 64;
+        public const int MaxSamples = 5;
         private readonly List<Gesture> gestures = new();
         private static string RepositoryPath =>
             Path.Combine(Application.persistentDataPath, FileName);
@@ -102,11 +103,26 @@ namespace TheRavine.Extensions
                 return false;
             }
 
+            if (CountSamples(gestureName) >= MaxSamples)
+            {
+                RavineLog.Warning($"[GestureRepository] Gesture already has {MaxSamples} samples");
+                return false;
+            }
+
             gestures.Add(new Gesture(points, gestureName));
             Save();
 
             OnEntryAdded?.Invoke(gestures.Count - 1);
             return true;
+        }
+
+        // Gestures of one name are samples of one gesture: the recogniser takes the closest of them.
+        public int CountSamples(string gestureName)
+        {
+            int count = 0;
+            foreach (Gesture gesture in gestures)
+                if (gesture.Name == gestureName) count++;
+            return count;
         }
 
         public void RemoveAt(int index)

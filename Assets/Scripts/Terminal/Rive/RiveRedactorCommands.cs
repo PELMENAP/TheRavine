@@ -339,6 +339,9 @@ namespace TheRavine.Base
 
                     await context.scriptFileManager.DeleteAsync(fileName);
                     context.ScriptInterpreter.UnloadFile(fileName);
+                    context.ScriptInterpreter.StopSchedule(fileName);
+                    if (context.ScriptInterpreter.RemoveHandlers(null, fileName) > 0)
+                        await context.scriptFileManager.SaveHandlersAsync(context.ScriptInterpreter.Handlers);
 
                     if (context.ScriptEditor.GetCurrentFileName() == fileName)
                     {

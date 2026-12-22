@@ -1317,9 +1317,7 @@ public sealed class SimulationLog : IDisposable
     {
         try
         {
-            ref readonly var r = ref SimulationRules.Frame;
             float time = (float)now;
-            float period = Mathf.Max(r.SeasonPeriod, 1f);
             int civil = 0, loaded = 0, fallback = 0;
             for (int c = 0; c < colonies.Count; c++)
             {
@@ -1345,7 +1343,7 @@ public sealed class SimulationLog : IDisposable
             sb.Append("  \"flags\": ").Append(JsonText(_flagSet)).Append(",\n");
             sb.Append("  \"time_s\": ").Append(now.ToString("G9", Inv)).Append(",\n");
             sb.Append("  \"season_value\": ").Append(SeasonClock.Value(time).ToString("G6", Inv)).Append(",\n");
-            sb.Append("  \"season_phase\": ").Append((time / period - Mathf.Floor(time / period)).ToString("G6", Inv)).Append(",\n");
+            sb.Append("  \"season_phase\": ").Append(SeasonClock.Phase(time).ToString("G6", Inv)).Append(",\n");
             sb.Append("  \"winter\": ").Append(SeasonClock.IsWinter(time) ? "true" : "false").Append(",\n");
             sb.Append("  \"brain_origin\": ").Append(JsonText(civil == 0 ? "none" : loaded == 0 ? "fresh" : loaded == civil ? "loaded" : "mixed")).Append(",\n");
             sb.Append("  \"brain_fallback_colonies\": ").Append(fallback.ToString(Inv)).Append(",\n");

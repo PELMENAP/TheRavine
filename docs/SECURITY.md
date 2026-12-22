@@ -112,6 +112,7 @@ Rive scripts are how creatures change the world's rules. The interpreter is a sa
 - Built-in functions are inside the budget: a built-in whose cost depends on an argument (`pow`) is O(log n) or charges operations per step.
 - The parser has limits checked before and during parsing: source length, token count, nesting depth of expressions and blocks, array literal length. Exceeding one is a parse error, never a stack overflow.
 - Waiting for input (`get`) has a timeout, and every wait takes a cancellation token that fires when the world unloads. No script outlives the world it runs in.
+- Event handlers (`~on`) are bounded in number and rate, never overlap themselves, and share the limit of concurrent runs. The stored list is checked again when it is loaded.
 - Script output is text from a stranger (section 11): bounded line length, rendered without rich text.
 
 ## 9. Secrets and What Is Not a Secret

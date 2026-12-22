@@ -161,6 +161,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     public List<EntityModel> Entities => _entities;
 
     public ChunkFoodIndex FoodIndex => _food != null ? _food.Index : null;
+    public TheRavine.EntitySystem.Biosphere.BiosphereSystem Biosphere => _food?.Biosphere;
 
     [SerializeField] private float simulationTimeScale = 1f;
 

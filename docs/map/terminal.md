@@ -2,7 +2,10 @@
 
 Root: `Assets/Scripts/Terminal/`. Assemblies: `Rive` for `Assets/Scripts/Terminal/Rive/Core/`; everything else is `Assembly-CSharp`.
 Namespace: `TheRavine.Base`. Tests: `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`, `Assets/Tests/EditMode/RiveLanguageTests.cs`,
-`Assets/Tests/EditMode/DebugCommandArgsTests.cs`, `Assets/Tests/EditMode/CommandHistoryTests.cs`.
+`Assets/Tests/EditMode/DebugCommandArgsTests.cs`, `Assets/Tests/EditMode/CommandHistoryTests.cs`,
+`Assets/Tests/EditMode/RiveEventTests.cs`, `Assets/Tests/EditMode/LiveRulesTests.cs`.
+
+The language guide for script authors is `docs/RIVE.md`: a change of syntax, functions, sensors, events or limits updates it in the same commit.
 
 Read `docs/SECURITY.md` section 8 before changing the interpreter.
 `RiveParser.cs` is over 500 lines: take the member's line from `docs/map/LARGE_FILES.md`.
@@ -17,7 +20,9 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 | `CommandContext` | `Assets/Scripts/Terminal/CommandContext.cs` | Resolves players and the current map on demand without retaining a previous scene |
 | `RiveRuntime` | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.cs` | Program registry, run limits, cancellation |
 | `RiveSchedule` | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.Schedule.cs` | Repeated run of one script: interval, run and skip counts |
-| `RiveWorldSensors` | `Assets/Scripts/Terminal/Rive/RiveWorldSensors.cs` | Registers the readings of `sense(name)` |
+| `RiveEvent`, `RiveHandler` | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.Events.cs` | An event scripts can answer; a script bound to an event |
+| `RiveWorldSensors`, `RiveBodySensors` | `Assets/Scripts/Terminal/Rive/RiveWorldSensors.cs`, `RiveBodySensors.cs` | Register the readings of `sense(name)`: place and weather; body and food |
+| `RiveWorldEvents` | `Assets/Scripts/Terminal/Rive/RiveWorldEvents.cs` | Defines the events from the sensors and the player's event bus; ticked by `Terminal` |
 | `CommandHistory` | `Assets/Scripts/Core/Utilities/CommandHistory.cs` | Input history (up, down) and name completion (Tab); pure, tested |
 | `RiveParser` | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | Source → AST, with limits |
 | `RiveExecutor` | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | Executes the AST; no mutable fields |
@@ -38,6 +43,11 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
   Over an unloaded chunk `PlayerController.TeleportTo` arrives above `RavineProfile.Elevation` plus `maxTerrainHeight` and waits for the chunk.
 - `WeatherCommand` (`~weather`), `IgniteCommand` (`~ignite`), `TimeCommand` (`~time`) in `Assets/Scripts/Terminal/DebugEventCommands.cs` share the same gate.
   They call `MapGenerator.SpawnWeather`, `WeatherEvent.RequestStrike`, `WeatherEvent.Disperse`, `MapGenerator.IgniteAround`, `DayCycle.SetPhase`.
+- `Assets/Scripts/Terminal/DebugLifeCommands.cs`, same gate: `InfectCommand` (`~infect`), `SeedCommand` (`~seed`), `KillSpeciesCommand` (`~kill`),
+  `ColonyCommand` (`~colony`, read only), `SeasonCommand` (`~season`), `RulesCommand` (`~rules`).
+- `~season` shifts `SeasonClock` and leaves simulation time alone; `SeasonClock.Reset` runs when the world is left.
+- `~rules set` goes through `SimulationRules.SetLive`: it writes a run-time copy under the laws, never the asset, and only float rules,
+  because integers and switches size buffers and create systems when the world starts.
 - `DebugCommandGate.TryEnter` requires `Debug.isDebugBuild` and refuses unless `WorldAuthority.IsSoloAuthority` (an authority with no remote peer).
 - `RotateCommand`: `Assets/Scripts/Terminal/GeneratorCommands.cs`; turns the local camera through `CameraInputController.Turn`.
 - `SkillGraphCommand` (`~skills`, `~sk`): `Assets/Scripts/Terminal/SkillGraphCommand.cs`; toggles `SkillGraphPanel` for the local player; a normal command, not a debug one.
@@ -48,6 +58,7 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
   author is the local player's `CodexAuthor`, see `docs/map/codex.md`.
 - Script commands: `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` (ten classes), `Assets/Scripts/Terminal/Rive/InteractorCommands.cs`.
 - `~every <ms> <script> [args]` repeats a script, `~stop <script>` ends the repeat, `~stop all` cancels every run.
+- `~on <event> <script> [args]` and `~off` (`Assets/Scripts/Terminal/Rive/RiveEventCommands.cs`) bind scripts to events; `ScriptFileManager` stores the bindings.
 - Script files: `ScriptFileManager`; editor UI: `ScriptEditorPresenter`, `RiveInputUI`.
 
 ## Rive
@@ -65,7 +76,7 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 
 - Parser: `MaxSourceLength`, `MaxTokens`, `MaxNestingDepth`, `MaxArrayLiteralLength`, `MaxCallArguments`.
 - Executor: `MAX_OPERATIONS`, `MaxCallDepth`, `MaxStackDepth`, `MaxInputWaitMs`, `MaxTotalWaitMs`.
-- Runtime: `MaxConcurrentRuns`, `MaxSchedules`, `MinScheduleIntervalMs`.
+- Runtime: `MaxConcurrentRuns`, `MaxSchedules`, `MinScheduleIntervalMs`, `MaxHandlers`, `MinHandlerGapMs`.
 - A run gives the frame back after `MaxSliceOperations` operations or half a millisecond (`SliceTicks`).
 
 ## Data flow
@@ -75,12 +86,16 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 3. A budget breach sets `RiveRun.AbortMessage`; every statement list checks it, so callers stop too.
 4. A schedule starts a new top-level run per interval by script name, so a saved edit works from the next run; a failed run ends the schedule.
    With no free run slot the interval is skipped.
-5. `RiveRuntime.CancelAll` fires when the current world changes; `Dispose` when the terminal is destroyed.
+5. `RiveWorldEvents.Tick` polls the states every `pollSeconds`; `RiveRuntime.PollEvents` raises an event when its state begins.
+   Bus events (`OwnerDamagedEvent`, `BodyChangedEvent`) only set a flag, so a script never runs inside the body's own update.
+6. `RiveRuntime.CancelAll` fires when the current world changes; `Dispose` when the terminal is destroyed.
 
 ## Gestures (`Assets/Scripts/Terminal/PDollar/Scripts/`)
 
 - `PointCloudRecognizerPlus` and `Geometry` in `PointCloudRecognizer.cs`; `GestureRepository` loads and saves the library with limits.
 - `PointCloudRecognizerPlus` compares both ways: unmatched template points add to the distance. Below `minScore` nothing is dispatched.
+- Entries of one name are samples of one gesture (`MaxSamples`); the closest sample decides.
+- `GestureLibraryView` keeps one `GestureEntryItem` row per name; `GesturePreview` draws the sample on show, created in code inside the row prefab.
 - `GestureCommandBus` dispatches a recognised gesture; `Terminal` sends a name that is a number to `get`, any other to `ProcessInput`.
 
 ## Invariants

@@ -408,6 +408,7 @@ public static class HeadlessSimulation
             {
                 case PlayModeStateChange.ExitingEditMode:
                     SimulationClock.Reset();
+                    SeasonClock.Reset();
                     break;
                 case PlayModeStateChange.EnteredPlayMode:
                     Application.targetFrameRate = -1;

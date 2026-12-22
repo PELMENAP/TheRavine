@@ -204,6 +204,7 @@ namespace TheRavine.Base
             return await interpreter.ExecuteScriptAsync(fileName, values);
         }
 
+        // Handlers come last: "start" must find its script already loaded.
         public async UniTaskVoid LoadAllFilesToInterpreter()
         {
             var files = await scriptFileManager.ListIdsAsync();
@@ -218,6 +219,7 @@ namespace TheRavine.Base
                 }
                 interpreter.LoadFile(fileName, content);
             }
+            await scriptFileManager.LoadHandlersAsync(interpreter);
         }
 
         public string GetCurrentFileName() => currentFileName;

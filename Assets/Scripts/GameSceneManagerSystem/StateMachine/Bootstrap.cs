@@ -234,6 +234,7 @@ namespace TheRavine.Base
             RunStep(ServiceLocator.ClearSession, "session services");
             if (GameInitializer.Instance != null) RunStep(GameInitializer.Instance.ReleaseWorld, "application bindings");
             SimulationClock.Reset();
+            SeasonClock.Reset();
             SkyCover.Clear();
             TheRavine.ViewControl.ViewOrientation.ClearPivot();
         }

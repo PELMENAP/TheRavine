@@ -111,6 +111,7 @@ namespace TheRavine.EntityControl
         private readonly JumpChargeDetector jumpCharge = new(maxChargeTime: JumpMaxChargeTime);
         private PlayerStamina stamina;
         private NetworkVariable<float> staminaRatio = new(1f);
+        internal float StaminaRatio => staminaRatio.Value;
         private IDisposable unsubscribe;
         private readonly ulong[] ownerTarget = new ulong[1];
         private readonly CompositeDisposable settingsSubscriptions = new();

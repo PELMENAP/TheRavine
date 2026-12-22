@@ -27,17 +27,23 @@ namespace TheRavine.Base
             runtime.RegisterSensor("time", () => Whole((float)SimulationClock.TimeD));
         }
 
-        private static int Whole(float value) => (int)math.clamp(math.round(value), -1e9f, 1e9f);
+        public static int Whole(float value) => (int)math.clamp(math.round(value), -1e9f, 1e9f);
 
-        private static int Percent(float value) => Whole(value * 100f);
+        public static int Percent(float value) => Whole(value * 100f);
+
+        public static bool TryPlayer(out PlayerEntity player)
+        {
+            AEntity local = null;
+            if (WorldAuthority.TryGetLocalClientId(out ulong id)) ServiceLocator.Players.TryGetPlayerById(id, out local);
+            else if (ServiceLocator.Players.GetAllPlayers().Count > 0) local = ServiceLocator.Players.GetAllPlayers()[0];
+            player = local as PlayerEntity;
+            return player != null && !player.IsDisposed;
+        }
 
         private static bool TryBody(out Vector3 position)
         {
             position = default;
-            AEntity player = null;
-            if (WorldAuthority.TryGetLocalClientId(out ulong id)) ServiceLocator.Players.TryGetPlayerById(id, out player);
-            else if (ServiceLocator.Players.GetAllPlayers().Count > 0) player = ServiceLocator.Players.GetAllPlayers()[0];
-            if (player == null) return false;
+            if (!TryPlayer(out PlayerEntity player)) return false;
             position = player.GetEntityComponent<TransformComponent>().GetEntityPosition();
             return true;
         }
@@ -48,13 +54,15 @@ namespace TheRavine.Base
             return events != null;
         }
 
-        private static int Weather(Func<WeatherEvent, float2, float> read) =>
+        private static int Weather(Func<WeatherEvent, float2, float> read) => Percent(WeatherHere(read));
+
+        public static float WeatherHere(Func<WeatherEvent, float2, float> read) =>
             TryBody(out Vector3 p) && TryEvents(out GlobalMapEvents events) && events.Weather != null
-                ? Percent(read(events.Weather, new float2(p.x, p.z)))
-                : 0;
+                ? read(events.Weather, new float2(p.x, p.z))
+                : 0f;
 
         // Metres to the nearest fire inside the range agents have, -1 when there is none.
-        private static int FireDistance() =>
+        public static int FireDistance() =>
             TryBody(out Vector3 p) && TryEvents(out GlobalMapEvents events) && events.Fire != null &&
             events.Fire.TryFindNearestBurning(new float2(p.x, p.z), SimulationRules.Frame.FireSenseRadius, out _, out float distance)
                 ? Whole(distance)

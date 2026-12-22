@@ -62,6 +62,7 @@ namespace TheRavine.Extensions
         {
             ServiceLocator.Players.PlayerRegistered -= BindCamera;
             ServiceLocator.Players.PlayerUnregistered -= UnbindCamera;
+            libraryView.Selected -= SelectGesture;
             addGestureButton.onClick.RemoveListener(AddGesture);
             enableGestureSettings.onClick.RemoveListener(ChangeSettings);
 
@@ -87,6 +88,7 @@ namespace TheRavine.Extensions
             drawAreaRect.gameObject.SetActive(false);
             repository.Load();
             libraryView.Initialize(repository);
+            libraryView.Selected += SelectGesture;
 
             ServiceLocator.Players.PlayerRegistered += BindCamera;
             ServiceLocator.Players.PlayerUnregistered += UnbindCamera;
@@ -280,13 +282,25 @@ namespace TheRavine.Extensions
             return Mathf.Max(max.x - min.x, max.y - min.y) >= minGestureSize;
         }
 
+        private void SelectGesture(string gestureName)
+        {
+            newGestureNameInput.text = gestureName;
+            messageText.text = "Нарисуйте ещё один образец и добавьте его";
+        }
+
         private void AddGesture()
         {
-            string gestureName = newGestureNameInput.text;
+            string gestureName = newGestureNameInput.text.Trim();
 
             if (points.Count == 0 || string.IsNullOrEmpty(gestureName))
             {
                 messageText.text = "Нарисуйте жест и введите его название перед добавлением";
+                return;
+            }
+
+            if (repository.CountSamples(gestureName) >= GestureRepository.MaxSamples)
+            {
+                messageText.text = $"У жеста уже {GestureRepository.MaxSamples} образцов, сначала удалите лишний";
                 return;
             }
 
@@ -295,8 +309,10 @@ namespace TheRavine.Extensions
                 messageText.text = $"Жест не добавлен: он слишком маленький, название длиннее {GestureRepository.MaxNameLength} символов или библиотека полна";
                 return;
             }
-            newGestureNameInput.text = "";
-            messageText.text = $"Жест '{gestureName}' успешно добавлен";
+
+            // The name stays, so the next drawing becomes the next sample.
+            DestroyCurrentGesture();
+            messageText.text = $"Жест '{gestureName}': образец {repository.CountSamples(gestureName)} из {GestureRepository.MaxSamples}";
         }
     }
 }

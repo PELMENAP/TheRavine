@@ -21,7 +21,9 @@ namespace TheRavine.Base
         [SerializeField] private Button confirmButton;
         [SerializeField] private ScriptEditorPresenter scriptEditor;
         [SerializeField] private RiveInputUI inputUI;
+        [SerializeField] private RiveEventSettings eventSettings = new();
         private RiveRuntime interpreter;
+        private RiveWorldEvents _worldEvents;
         private IDisposable _worldSubscription;
 
         public CommandManager CommandManager { get; private set; }
@@ -63,6 +65,7 @@ namespace TheRavine.Base
         {
             if (_context == null) return;
             if (terminalObject.activeSelf && inputField.isFocused) EditLine(Keyboard.current);
+            _worldEvents?.Tick();
             _context.Flush();
         }
 
@@ -136,6 +139,12 @@ namespace TheRavine.Base
                     new WeatherCommand(),
                     new IgniteCommand(),
                     new TimeCommand(),
+                    new SeasonCommand(),
+                    new InfectCommand(),
+                    new SeedCommand(),
+                    new KillSpeciesCommand(),
+                    new ColonyCommand(),
+                    new RulesCommand(),
                     new ShowServiceLocatorCommand()
                 );
             }
@@ -147,6 +156,9 @@ namespace TheRavine.Base
             {
                 RegisterInteractors();
                 RiveWorldSensors.Register(interpreter);
+                RiveBodySensors.Register(interpreter);
+                _worldEvents = new RiveWorldEvents(interpreter, eventSettings,
+                    (name, message) => _context.DisplayPlain($"Обработчик {name}: {message}"));
                 scriptEditor.Initialize(_context, interpreter, logger);
                 inputUI.Initialize(interpreter, logger);
 
@@ -156,6 +168,8 @@ namespace TheRavine.Base
                     new ExecuteScriptCommand(),
                     new ScheduleScriptCommand(),
                     new StopScriptCommand(),
+                    new HandleEventCommand(),
+                    new ForgetEventCommand(),
                     new EditorCommand(),
                     new EditFileCommand(),
                     new ScriptInfoCommand(),
@@ -294,6 +308,7 @@ namespace TheRavine.Base
         private void OnDestroy()
         {
             _worldSubscription?.Dispose();
+            _worldEvents?.Dispose();
             interpreter?.Dispose();
             _context?.Dispose();
         }
