@@ -3,7 +3,7 @@ Root: `Assets/Scripts/EntitySystem/Economy/`. Assembly: `EntitySystem`. Save typ
 Flag: `SimulationRules.economyEnabled` (off). Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`.
 Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests`, `ColonyTraderTests`,
 `MarketViewDataTests`, `MarketViewTests`,
-`SiteServicesTests` in `Assets/Tests/EditMode/`.
+`SiteServicesTests`, `LobbyTests`, `SlotMachineTests` in `Assets/Tests/EditMode/`.
 
 ## Entry points
 | Type | File | Role |
@@ -23,6 +23,9 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `PlayerController.Market.cs` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Market.cs` | Market RPCs, the player as `ITradeParty` |
 | `MarketCommand` | `Assets/Scripts/Terminal/MarketCommand.cs` | `~market list / book / buy / sell / cancel` |
 | `SiteServices`, `GuestRest` | `Assets/Scripts/EntitySystem/Economy/SiteServices.cs` | Trading post test, fee of a place, guest of a nest, paid stay |
+| `Lobby` | `Assets/Scripts/EntitySystem/Economy/Lobby.cs` | Money offered to a colony for a codex act; price of the energy |
+| `SlotMachine` | `Assets/Scripts/EntitySystem/Economy/SlotMachine.cs` | Pure rolls, free games, payout limit, double-or-nothing |
+| `CasinoSlots`, `CalculateWin` | `Assets/Scripts/EntitySystem/Casino/CasinoSlots.cs`, `CalculateWin.cs` | Slot machine panel; paylines shared with the server |
 | `PriceHistory` | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | Per good a ring of `PriceBucket`: weighted price, range, volume, density |
 | `MarketPacket` | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | What one panel shows; `Build`, `Encode`, `TryDecode`, `MarketViewEvent` |
 | `MarketPanel`, `MarketLauncher` | `Assets/Scripts/UI/Market/MarketPanel.cs`, `MarketLauncher.cs` | Runtime UI Toolkit panel, key M, sheet `Assets/Resources/UI/Market.uss` |
@@ -60,6 +63,10 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 23. Nobody pays a fee to itself. Lots of an extinct owner's customers pay the vault (`RedirectFees`).
 24. A resting body with something to heal in a foreign civil nest pays `guestRestFee` per `guestRestInterval` (`GuestRest`), from its own
     account or its colony's treasury, and heals as a member; without the money rest is unchanged.
+25. A player offers the colony of the nest it stands in money (`~codex lobby`). The colony takes it when it covers the energy at the cheapest
+    plant food price plus `PriceTolerance` and storage stays at `codexMinColonyStore`; it acts as author and pays its own energy.
+26. `casinoEnabled` (off): at a trading post the server rolls a spin; the bet goes to the post's colony, the win comes from it and is at most
+    `casinoMaxWinShare` of its treasury. The last win may be doubled on a fair card while twice the stake stays inside that limit.
 
 ## Invariants
 - `stock = opening + mint + join - leave` (`MoneyLedger.Residual` is zero).
@@ -68,6 +75,8 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 - The population checkpoint format carries no economy data.
 - A save is written as if every open lot were cancelled: money in the holder's balance, goods in stone, vault stock or owed goods, block energy in storage.
 - A party never places or cancels from an `ITradeParty` callback: the book is matching.
+- Money never turns into codex support; a lobby payment and the colony's act happen together or not at all.
+- The slot machine is rolled and paid on the server; a spin and a gamble only move money between the player and the house.
 
 ## Hot paths
 None. `ExchangeService`, `GoodsCensus` and `ColonyTrader` allocate only while their arrays grow and for a colony's first trade.

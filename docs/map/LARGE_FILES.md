@@ -26,8 +26,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 676 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 645 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 641 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 635 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 611 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 584 |
@@ -46,6 +46,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
+| `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 514 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 512 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 509 |
@@ -1101,42 +1102,9 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 613 SparseSchedulingAllocatesNothing
   - 630 PromotionAndBatchMapAllocateNothing
 
-## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
-
-- 15–644 class BoidsBehaviour
-  - 63 Awake
-  - 66 Start
-  - 72 OnMapUpdate
-  - 74 ViewerXZ
-  - 80 GetTargetPositionCloseToViewer
-  - 86 NextFlockInterval
-  - 89 StartBoids
-  - 119 Allocate
-  - 207 AcquireServices
-  - 223 ReleaseServices
-  - 231 RebuildWorld
-  - 240 ClearPerchRefs
-  - 245 ResetState
-  - 285 Update
-  - 406 ApplyViewRotations
-  - 415 TickFlocks
-  - 432 LateUpdate
-  - 445 PlayNearbyBirdCall
-  - 468 CollectTakeOffs
-  - 480 RaiseTakeOffAlarms
-  - 503 ValidatePerches
-  - 521 UpdateAnimation
-  - 561 Progress
-  - 564 CompleteJobs
-  - 571 DisableBoids
-  - 578 SetBirdsVisible
-  - 586 OnDisable
-  - 588 OnDestroy
-  - 594 DisposeAll
-
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 
-- 10–640 class PlayerEntity
+- 10–644 class PlayerEntity
   - 44 AddComponentsToEntity
   - 57 AddCreatureComponents
   - 97 AddWorldComponents
@@ -1177,16 +1145,51 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 587 RequestMarketCancel
   - 588 RequestMarketQuote
   - 589 RequestMarketWatch
-  - 591 TryEat
-  - 604 RequestPlace
-  - 605 RequestPickUp
-  - 606 RequestCraft
-  - 607 RequestInventoryLayout
-  - 608 IsInventoryLayoutAcknowledged
-  - 610 RestoreProfileVitals
-  - 618 ApplyServerVitals
-  - 626 SetControlMode
-  - 636 DeepClean
+  - 590 RequestCasino
+  - 592 RequestLobby
+  - 595 TryEat
+  - 608 RequestPlace
+  - 609 RequestPickUp
+  - 610 RequestCraft
+  - 611 RequestInventoryLayout
+  - 612 IsInventoryLayoutAcknowledged
+  - 614 RestoreProfileVitals
+  - 622 ApplyServerVitals
+  - 630 SetControlMode
+  - 640 DeepClean
+
+## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
+
+- 15–644 class BoidsBehaviour
+  - 63 Awake
+  - 66 Start
+  - 72 OnMapUpdate
+  - 74 ViewerXZ
+  - 80 GetTargetPositionCloseToViewer
+  - 86 NextFlockInterval
+  - 89 StartBoids
+  - 119 Allocate
+  - 207 AcquireServices
+  - 223 ReleaseServices
+  - 231 RebuildWorld
+  - 240 ClearPerchRefs
+  - 245 ResetState
+  - 285 Update
+  - 406 ApplyViewRotations
+  - 415 TickFlocks
+  - 432 LateUpdate
+  - 445 PlayNearbyBirdCall
+  - 468 CollectTakeOffs
+  - 480 RaiseTakeOffAlarms
+  - 503 ValidatePerches
+  - 521 UpdateAnimation
+  - 561 Progress
+  - 564 CompleteJobs
+  - 571 DisableBoids
+  - 578 SetBirdsVisible
+  - 586 OnDisable
+  - 588 OnDestroy
+  - 594 DisposeAll
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
@@ -1818,6 +1821,39 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 474 OnDisable
 - 503–516 class GrassCullMath
   - 505 CellRect
+
+## `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs`
+
+- 5–514 class WorldCodexService
+  - 42 ProposalRefusals
+  - 43 EffectiveMultiplier
+  - 54 WorldCodexService
+  - 80 Balance
+  - 82 TryGetLaw
+  - 89 Find
+  - 96 Check
+  - 120 TryPropose
+  - 129 TryCreateLaw
+  - 157 TryInvest
+  - 177 TryOppose
+  - 191 CheckInvestment
+  - 199 FindStake
+  - 206 HasRoom
+  - 215 Stake
+  - 235 StepStakes
+  - 251 Fail
+  - 257 Spend
+  - 266 NoteEnergy
+  - 276 Step
+  - 313 UpdatePerturbation
+  - 335 Reaggregate
+  - 355 SamplePrices
+  - 375 Capture
+  - 405 Restore
+  - 423 TryRestoreLaws
+  - 474 StakesAreLegal
+  - 487 IsLegal
+  - 504 Clear
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
 

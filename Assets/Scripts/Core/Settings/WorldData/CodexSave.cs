@@ -19,6 +19,10 @@ namespace TheRavine.Base
         public float[] priceMeanTheta;
         public float priceMeanFlux;
         public int priceSamples;
+        // Energy behind each author's push; added at the end so that older saves load without them.
+        public int[] stakeAuthors;
+        public int[] stakePushes;
+        public float[] stakeEnergies;
 
         public CodexSave Clone() => new()
         {
@@ -36,6 +40,9 @@ namespace TheRavine.Base
             priceMeanTheta = priceMeanTheta != null ? (float[])priceMeanTheta.Clone() : null,
             priceMeanFlux = priceMeanFlux,
             priceSamples = priceSamples,
+            stakeAuthors = stakeAuthors != null ? (int[])stakeAuthors.Clone() : null,
+            stakePushes = stakePushes != null ? (int[])stakePushes.Clone() : null,
+            stakeEnergies = stakeEnergies != null ? (float[])stakeEnergies.Clone() : null,
         };
     }
 }

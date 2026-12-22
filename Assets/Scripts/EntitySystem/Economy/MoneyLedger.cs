@@ -10,6 +10,8 @@ public enum MoneyReason : byte
     Reseed,
     Budding,
     PlayerStart,
+    Lobby,
+    Casino,
     Count,
 }
 

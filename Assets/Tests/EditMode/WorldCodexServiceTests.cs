@@ -154,6 +154,103 @@ public class WorldCodexServiceTests
         Assert.AreEqual(CodexMath.VoteGain(16f, _applied.CodexVoteScale), after.Support - before.Support, 1e-5f);
     }
 
+    private float SupportOf(int lawId)
+    {
+        Assert.IsTrue(_codex.TryGetLaw(lawId, out var law));
+        return law.Support;
+    }
+
+    [Test]
+    public void SplittingAnInvestmentBuysNoMoreSupport()
+    {
+        float scale = _applied.CodexVoteScale;
+        int whole = ProposeMetabolism();
+        Assert.IsTrue(_codex.TryPropose(2, Delta((VarianceAxis.Metabolism, 0.2f)), out int split, out _));
+        _purse.Energy[3] = 200f;
+        _purse.Energy[4] = 200f;
+
+        float before = SupportOf(whole);
+        Assert.IsTrue(_codex.TryInvest(3, whole, 100f, out _));
+        float once = SupportOf(whole) - before;
+
+        before = SupportOf(split);
+        for (int i = 0; i < 100; i++) Assert.IsTrue(_codex.TryInvest(4, split, 1f, out _));
+
+        Assert.AreEqual(CodexMath.VoteGain(100f, scale), once, 1e-4f);
+        Assert.AreEqual(once, SupportOf(split) - before, 1e-4f);
+    }
+
+    [Test]
+    public void TwoAuthorsEachGetTheirOwnRoot()
+    {
+        _purse.Energy[3] = 200f;
+        _purse.Energy[4] = 200f;
+        int id = ProposeMetabolism();
+        float before = SupportOf(id);
+
+        _codex.TryInvest(3, id, 50f, out _);
+        _codex.TryInvest(4, id, 50f, out _);
+
+        Assert.AreEqual(2f * CodexMath.VoteGain(50f, _applied.CodexVoteScale), SupportOf(id) - before, 1e-4f);
+    }
+
+    [Test]
+    public void ProposingAndInvestingAreOneStake()
+    {
+        float scale = _applied.CodexVoteScale;
+        float cost = _applied.CodexProposeCost;
+        Assert.IsTrue(_codex.TryPropose(1, Delta((VarianceAxis.SeasonPeriod, 0.1f)), out int id, out _));
+        _codex.TryInvest(1, id, 80f - cost, out _);
+        Assert.AreEqual(CodexMath.VoteGain(80f, scale), SupportOf(id), 1e-4f);
+
+        // A second law that pushes the same way shares the stake; the other direction is another push.
+        Assert.IsTrue(_codex.TryPropose(1, Delta((VarianceAxis.SeasonPeriod, 0.15f)), out int again, out _));
+        Assert.AreEqual(CodexMath.StakeGain(80f, cost, scale), SupportOf(again), 1e-4f);
+        Assert.IsTrue(_codex.TryPropose(1, Delta((VarianceAxis.SeasonPeriod, -0.1f)), out int against, out _));
+        Assert.AreEqual(CodexMath.VoteGain(cost, scale), SupportOf(against), 1e-4f);
+    }
+
+    [Test]
+    public void SplitOppositionBuysNoMore()
+    {
+        int axis = (int)VarianceAxis.Aggression;
+        for (int i = 0; i < 49; i++) Assert.IsTrue(_codex.TryOppose(2, axis, 1f, out _));
+
+        Assert.AreEqual(CodexMath.VoteGain(49f, _applied.CodexVoteScale), _codex.Opposition[axis], 1e-4f);
+    }
+
+    [Test]
+    public void TheStakeDecaysWithTheSupportAndIsSaved()
+    {
+        float scale = _applied.CodexVoteScale;
+        int id = ProposeMetabolism();
+        _codex.TryInvest(2, id, 64f, out _);
+        float half = Mathf.Log(2f) / _applied.CodexSupportDecay;
+        _codex.Step(half);
+        float left = SupportOf(id);
+
+        _codex.TryInvest(2, id, 20f, out _);
+
+        // Half of the support of 64 is left, the root of 16.
+        Assert.AreEqual(CodexMath.StakeGain(16f, 20f, scale), SupportOf(id) - left, 1e-3f);
+
+        var save = new CodexSave();
+        _codex.Capture(save);
+        var loaded = new WorldCodexService(_applied, new EnergyLedger(), _purse);
+        Assert.IsTrue(loaded.Restore(save.Clone()));
+        Assert.AreEqual(_codex.StakeCount, loaded.StakeCount);
+
+        save.stakeAuthors = null;
+        save.stakePushes = null;
+        save.stakeEnergies = null;
+        Assert.IsTrue(loaded.Restore(save), "a save from before the stakes");
+        Assert.AreEqual(1, loaded.LawCount);
+        Assert.AreEqual(0, loaded.StakeCount);
+
+        save.stakeEnergies = new[] { float.NaN };
+        Assert.IsFalse(loaded.Restore(save));
+    }
+
     [Test]
     public void RefusedInvestmentChargesNothing()
     {

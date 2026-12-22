@@ -16,6 +16,8 @@ public sealed partial class SimulationRules
     private const int MaxQuantityBound = 10_000;
     private const int MaxPriceBuckets = 128;
     private const float MaxFee = 0.5f;
+    private const int MaxCasinoPay = 10_000;
+    private const int MaxCasinoBet = 10_000;
 
     [SerializeField] private bool economyEnabled;
     [SerializeField] private long playerStartMoney;
@@ -39,6 +41,27 @@ public sealed partial class SimulationRules
     // What a guest pays the colony of a nest for every interval it heals there as a member would.
     [SerializeField] private long guestRestFee = 1;
     [SerializeField] private float guestRestInterval = 5f;
+
+    // The slot machine at a trading post, in game money only.
+    [SerializeField] private bool casinoEnabled;
+    // Pays of the twelve symbols for two to five in a row at a bet of ten; the bonus symbol gives free games, the wild none of its own.
+    [SerializeField] private int[] casinoPays = DefaultCasinoPays();
+    // Scales the pays of each level to the return of the machine.
+    [SerializeField] private float[] casinoPayoutFactors = { 0.47f, 0.8f, 0.71f };
+    [SerializeField] private int casinoMaxBet = 1000;
+    // The share of the house's treasury a single spin may win.
+    [SerializeField, Range(0f, 1f)] private float casinoMaxWinShare = 0.25f;
+    [SerializeField] private int casinoMaxFreeGames = 1000;
+
+    private static int[] DefaultCasinoPays() => new[]
+    {
+        5, 15, 35, 50, 5, 15, 35, 50, 5, 15, 35, 50, 5, 15, 35, 50,
+        20, 50, 100, 300, 20, 50, 100, 300, 20, 50, 100, 300,
+        50, 100, 300, 500, 50, 100, 300, 500,
+        100, 500, 1000, 5000,
+        1, 5, 10, 30,
+        0, 0, 0, 0,
+    };
     [SerializeField] private float lotLifetime = 600f;
     [SerializeField] private int maxLotsPerOwnerPerGood = 4;
     [SerializeField] private int maxOrderQuantity = 64;
@@ -72,6 +95,12 @@ public sealed partial class SimulationRules
     public float MoneyDecayShare => moneyDecayShare;
     public int EconomyGoodCount => economyGoods != null ? Math.Min(economyGoods.Length, MaxEconomyGoods) : 0;
     public EconomyGood GoodAt(int index) => economyGoods[index];
+    public bool CasinoEnabled => casinoEnabled;
+    public int[] CasinoPays => casinoPays;
+    public float CasinoPayoutFactor(int level) => casinoPayoutFactors[Mathf.Clamp(level, 1, casinoPayoutFactors.Length) - 1];
+    public int CasinoMaxBet => casinoMaxBet;
+    public float CasinoMaxWinShare => casinoMaxWinShare;
+    public int CasinoMaxFreeGames => casinoMaxFreeGames;
     public float NestFee => nestFee;
     public float PostFee => postFee;
     public float PostStorageShare => postStorageShare;
@@ -125,6 +154,14 @@ public sealed partial class SimulationRules
         postStandingShare = postStandingShare > 0f ? Mathf.Min(postStandingShare, 1f) : 1f;
         guestRestFee = System.Math.Clamp(guestRestFee, 0L, MaxPriceBound);
         if (!(guestRestInterval >= 1f)) guestRestInterval = 1f;
+        if (casinoPays == null || casinoPays.Length != 48) casinoPays = DefaultCasinoPays();
+        for (int i = 0; i < casinoPays.Length; i++) casinoPays[i] = Mathf.Clamp(casinoPays[i], 0, MaxCasinoPay);
+        if (casinoPayoutFactors == null || casinoPayoutFactors.Length != 3) casinoPayoutFactors = new[] { 0.47f, 0.8f, 0.71f };
+        for (int i = 0; i < casinoPayoutFactors.Length; i++)
+            casinoPayoutFactors[i] = casinoPayoutFactors[i] >= 0f ? Mathf.Min(casinoPayoutFactors[i], 1f) : 0f;
+        casinoMaxBet = Mathf.Clamp(casinoMaxBet, 10, MaxCasinoBet);
+        casinoMaxWinShare = casinoMaxWinShare >= 0f ? Mathf.Min(casinoMaxWinShare, 1f) : 0f;
+        casinoMaxFreeGames = Mathf.Clamp(casinoMaxFreeGames, 0, 1000);
         if (!(lotLifetime >= 1f)) lotLifetime = 1f;
         maxLotsPerOwnerPerGood = Mathf.Clamp(maxLotsPerOwnerPerGood, 2, 64);
         maxOrderQuantity = Mathf.Clamp(maxOrderQuantity, 1, MaxQuantityBound);

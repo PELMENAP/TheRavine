@@ -20,6 +20,11 @@ public sealed class WorldCodexService
     private readonly float[] _effective;
     private readonly float[] _thetaTime;
     private readonly CodexPriceEstimator _prices;
+    // Energy each author has behind each push, so that splitting it buys no more support. Opposition to an axis is a push too.
+    private readonly int[] _stakeAuthors;
+    private readonly int[] _stakePushes;
+    private readonly float[] _stakeEnergies;
+    private int _stakes;
     private int _count;
     private int _nextId = 1;
     private bool _dirty;
@@ -61,10 +66,16 @@ public sealed class WorldCodexService
         _perturbApplied = new float[_axes];
         _effective = new float[_axes];
         _thetaTime = new float[_axes];
+        int stakes = math.max(rules.CodexStakeCapacity, 1);
+        _stakeAuthors = new int[stakes];
+        _stakePushes = new int[stakes];
+        _stakeEnergies = new float[stakes];
         _prices = new CodexPriceEstimator(_axes, rules.CodexPriceForgetting, rules.CodexPriceMinSamples,
             rules.CodexPriceMinExcitation, rules.CodexPriceInitCov, rules.CodexPricePrior);
         _priceWindowTime = rules.CodexWindow;
     }
+
+    public int StakeCount => _stakes;
 
     public float Balance(int authorId) => _purse != null ? _purse.Balance(authorId) : 0f;
 
@@ -123,6 +134,9 @@ public sealed class WorldCodexService
         if (_count >= _laws.Length) return Fail(CodexError.CodexFull, out error);
 
         float cost = _rules.CodexProposeCost;
+        Span<int> pushes = stackalloc int[LawRecord.Capacity];
+        pushes = pushes[..CodexMath.Pushes(delta, pushes)];
+        if (cost > 0f && !HasRoom(authorId, pushes)) return Fail(CodexError.CodexFull, out error);
         if (!Spend(authorId, cost)) return Fail(CodexError.InsufficientEnergy, out error);
 
         ref var law = ref _laws[_count++];
@@ -131,7 +145,7 @@ public sealed class WorldCodexService
         for (int k = 0; k < _axes; k++) target[k] = delta[k];
         law.Id = _nextId++;
         law.Author = authorId;
-        law.Support = CodexMath.VoteGain(cost, _rules.CodexVoteScale);
+        law.Support = Stake(authorId, pushes, cost);
         law.Created = SimulationClock.Time;
         law.Alive = 1;
         lawId = law.Id;
@@ -147,11 +161,14 @@ public sealed class WorldCodexService
 
         int slot = Find(lawId);
         if (slot < 0) return Fail(CodexError.NoSuchLaw, out error);
-        if (CodexMath.Cost(LawRecord.DeltaReadOnly(in _laws[slot]).Slice(0, _axes), _prices.Prices) > _rules.CodexFreeBudget)
-            return Fail(CodexError.Inadmissible, out error);
+        var delta = LawRecord.DeltaReadOnly(in _laws[slot]).Slice(0, _axes);
+        if (CodexMath.Cost(delta, _prices.Prices) > _rules.CodexFreeBudget) return Fail(CodexError.Inadmissible, out error);
+        Span<int> pushes = stackalloc int[LawRecord.Capacity];
+        pushes = pushes[..CodexMath.Pushes(delta, pushes)];
+        if (!HasRoom(authorId, pushes)) return Fail(CodexError.CodexFull, out error);
         if (!Spend(authorId, energy)) return Fail(CodexError.InsufficientEnergy, out error);
 
-        _laws[slot].Support += CodexMath.VoteGain(energy, _rules.CodexVoteScale);
+        _laws[slot].Support += Stake(authorId, pushes, energy);
         Anomalies?.NoteInvestment(lawId, authorId, energy);
         _dirty = true;
         return true;
@@ -162,9 +179,11 @@ public sealed class WorldCodexService
         error = CheckInvestment(authorId, energy);
         if (error != CodexError.None) return false;
         if ((uint)axis >= (uint)_axes) return Fail(CodexError.BadAxis, out error);
+        ReadOnlySpan<int> push = stackalloc int[] { _axes * 2 + axis };
+        if (!HasRoom(authorId, push)) return Fail(CodexError.CodexFull, out error);
         if (!Spend(authorId, energy)) return Fail(CodexError.InsufficientEnergy, out error);
 
-        _opposition[axis] += CodexMath.VoteGain(energy, _rules.CodexVoteScale);
+        _opposition[axis] += Stake(authorId, push, energy);
         _dirty = true;
         return true;
     }
@@ -175,6 +194,58 @@ public sealed class WorldCodexService
         if (authorId == CodexAuthor.None || _purse == null) return CodexError.NoPurse;
         if (energy < _rules.CodexMinInvest) return CodexError.EnergyTooSmall;
         return CodexError.None;
+    }
+
+    private int FindStake(int author, int push)
+    {
+        for (int i = 0; i < _stakes; i++)
+            if (_stakeAuthors[i] == author && _stakePushes[i] == push) return i;
+        return -1;
+    }
+
+    private bool HasRoom(int author, ReadOnlySpan<int> pushes)
+    {
+        int needed = 0;
+        for (int i = 0; i < pushes.Length; i++)
+            if (FindStake(author, pushes[i]) < 0) needed++;
+        return _stakes + needed <= _stakeEnergies.Length;
+    }
+
+    // Notes the energy behind every push and returns the support it buys: that of the push the author already backs most.
+    private float Stake(int author, ReadOnlySpan<int> pushes, float energy)
+    {
+        if (!(energy > 0f) || pushes.Length == 0) return 0f;
+        float gain = float.MaxValue;
+        for (int i = 0; i < pushes.Length; i++)
+        {
+            int at = FindStake(author, pushes[i]);
+            if (at < 0)
+            {
+                at = _stakes++;
+                _stakeAuthors[at] = author;
+                _stakePushes[at] = pushes[i];
+                _stakeEnergies[at] = 0f;
+            }
+            gain = math.min(gain, CodexMath.StakeGain(_stakeEnergies[at], energy, _rules.CodexVoteScale));
+            _stakeEnergies[at] += energy;
+        }
+        return gain;
+    }
+
+    private void StepStakes(float rate, float prune, float dt)
+    {
+        float scale = _rules.CodexVoteScale;
+        for (int i = _stakes - 1; i >= 0; i--)
+        {
+            float energy = CodexMath.StakeDecay(_stakeEnergies[i], rate, dt);
+            _stakeEnergies[i] = energy;
+            if (energy > 0f && CodexMath.VoteGain(energy, scale) >= prune) continue;
+
+            int last = --_stakes;
+            _stakeAuthors[i] = _stakeAuthors[last];
+            _stakePushes[i] = _stakePushes[last];
+            _stakeEnergies[i] = _stakeEnergies[last];
+        }
     }
 
     private static bool Fail(CodexError code, out CodexError error)
@@ -210,6 +281,7 @@ public sealed class WorldCodexService
 
         if (dt > 0f)
         {
+            StepStakes(rate, prune, dt);
             for (int i = 0; i < _count; i++)
             {
                 _laws[i].Support = CodexMath.Decay(_laws[i].Support, rate, dt);
@@ -321,6 +393,9 @@ public sealed class WorldCodexService
         }
 
         save.opposition = (float[])_opposition.Clone();
+        save.stakeAuthors = _stakeAuthors.AsSpan(0, _stakes).ToArray();
+        save.stakePushes = _stakePushes.AsSpan(0, _stakes).ToArray();
+        save.stakeEnergies = _stakeEnergies.AsSpan(0, _stakes).ToArray();
         save.priceWeights = new float[_axes];
         save.priceCovariance = new float[_axes * _axes];
         save.priceMeanTheta = new float[_axes];
@@ -354,6 +429,7 @@ public sealed class WorldCodexService
         if ((save.lawAuthors?.Length ?? 0) != count || (save.lawSupports?.Length ?? 0) != count
             || (save.lawCreated?.Length ?? 0) != count || (save.lawDeltas?.Length ?? 0) != count * _axes) return false;
         if (save.opposition != null && save.opposition.Length != _axes) return false;
+        if (!StakesAreLegal(save)) return false;
 
         for (int i = 0; i < count; i++)
         {
@@ -384,6 +460,27 @@ public sealed class WorldCodexService
         _count = count;
         _nextId = save.nextLawId;
         if (save.opposition != null) save.opposition.CopyTo(_opposition, 0);
+        // A save without stakes keeps its laws; its authors start with none.
+        _stakes = math.min(save.stakeEnergies?.Length ?? 0, _stakeEnergies.Length);
+        for (int i = 0; i < _stakes; i++)
+        {
+            _stakeAuthors[i] = save.stakeAuthors[i];
+            _stakePushes[i] = save.stakePushes[i];
+            _stakeEnergies[i] = save.stakeEnergies[i];
+        }
+        return true;
+    }
+
+    private bool StakesAreLegal(CodexSave save)
+    {
+        int count = save.stakeEnergies?.Length ?? 0;
+        if ((save.stakeAuthors?.Length ?? 0) != count || (save.stakePushes?.Length ?? 0) != count) return false;
+        for (int i = 0; i < count; i++)
+        {
+            float energy = save.stakeEnergies[i];
+            if (save.stakeAuthors[i] == CodexAuthor.None || (uint)save.stakePushes[i] >= (uint)(_axes * 3)) return false;
+            if (!math.isfinite(energy) || energy < 0f) return false;
+        }
         return true;
     }
 
@@ -410,6 +507,7 @@ public sealed class WorldCodexService
         _count = 0;
         _nextId = 1;
         Array.Clear(_opposition, 0, _axes);
+        _stakes = 0;
         _prices.Reset();
         _dirty = true;
     }

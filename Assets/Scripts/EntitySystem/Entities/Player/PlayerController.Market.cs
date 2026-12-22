@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Unity.Mathematics;
 using Unity.Netcode;
@@ -19,6 +20,13 @@ namespace TheRavine.EntityControl
         private int watchedGood = -1;
         private byte[] sentView;
         private double nextViewTime;
+        // The last win may be staked again on a card, at the post that paid it.
+        private long casinoStake;
+        private int casinoHouse;
+        private Unity.Mathematics.Random casinoRng;
+        private CalculateWin casinoLines;
+        private readonly int[,] casinoGrid = new int[CasinoSlots.heightCasino, CasinoSlots.lengthCasino];
+        private readonly List<byte> casinoGrids = new();
         private GoodsBag owed = new();
         private bool leavingMarket;
         private double nextOwedTime;
@@ -56,6 +64,22 @@ namespace TheRavine.EntityControl
         {
             if (!IsSpawned || !IsOwner) return false;
             MarketWatchServerRpc(objectId);
+            return true;
+        }
+
+        // Offers the colony of the nest the body stands in money for an act in the codex. target is a law id or an axis.
+        public bool RequestLobby(LobbyAction action, int target, float[] delta, float energy, long offer)
+        {
+            if (!IsSpawned || !IsOwner) return false;
+            LobbyServerRpc((byte)action, target, delta ?? Array.Empty<float>(), energy, offer);
+            return true;
+        }
+
+        // Asks the slot machine of the trading post the body stands at. choice is the card of a double-or-nothing.
+        public bool RequestCasino(CasinoVerb verb, int level, int bet, int choice)
+        {
+            if (!IsSpawned || !IsOwner) return false;
+            CasinoServerRpc((byte)verb, (byte)math.clamp(level, 0, byte.MaxValue), bet, (byte)math.clamp(choice, 0, byte.MaxValue));
             return true;
         }
 
@@ -206,6 +230,122 @@ namespace TheRavine.EntityControl
             PlayerBody body = player.Body;
             return PlayerMarket.CheckBody(body != null && body.HasVitals, body != null && !body.IsDead,
                 SiteServices.CanTradeAt(colonies, new float2(self.x, self.z), SimulationRules.Active));
+        }
+
+        [ServerRpc]
+        private void LobbyServerRpc(byte action, int target, float[] delta, float energy, long offer)
+        {
+            LobbyResult result = LobbyResult.NotReady;
+            CodexError error = CodexError.None;
+            long asked = 0;
+            int lawId = 0;
+            if (ProfileAuthorityReady)
+                result = TryConsumeMarket() ? TryLobby(action, target, delta, energy, offer, out asked, out lawId, out error) : LobbyResult.Busy;
+            LobbyResultClientRpc((byte)result, (byte)error, lawId, offer, asked, OwnerTarget());
+        }
+
+        private LobbyResult TryLobby(byte action, int target, float[] delta, float energy, long offer, out long asked, out int lawId,
+            out CodexError error)
+        {
+            asked = 0;
+            lawId = 0;
+            error = CodexError.None;
+            if (action > (byte)LobbyAction.Oppose || delta == null || delta.Length > (int)VarianceAxis.Count || !math.isfinite(energy))
+                return LobbyResult.BadRequest;
+            if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value) return LobbyResult.Dead;
+            PlayerBody body = player.Body;
+            if (body == null || !body.HasVitals) return LobbyResult.NotReady;
+            if (body.IsDead) return LobbyResult.Dead;
+            if ((!moneyJoined && !TryJoinEconomy()) || !ServiceLocator.Services.TryGet(out WorldCodexService codex) ||
+                !ServiceLocator.Services.TryGet(out ColonyRegistry colonies))
+                return LobbyResult.NotReady;
+
+            var rules = SimulationRules.Active;
+            Vector3 self = transform.position;
+            ColonyState host = SiteServices.HostAt(colonies, null, new float2(self.x, self.z));
+            return Lobby.TryOffer(economy, codex, host, MoneyAccount, (LobbyAction)action, target, delta, energy, offer,
+                Lobby.FoodPrice(economy, rules, EntityManager.IsPlantFood), PlayerEating.Nutrition(FoodKind.Plant, in SimulationRules.Frame),
+                rules, out asked, out lawId, out error);
+        }
+
+        [ClientRpc]
+        private void LobbyResultClientRpc(byte result, byte error, int lawId, long offer, long asked, ClientRpcParams rpcParams = default)
+        {
+            if (IsOwner)
+                entityEventBus?.Invoke(playerEntity, new LobbyResultEvent { Result = result, Error = error, LawId = lawId, Offer = offer, Asked = asked });
+        }
+
+        [ServerRpc]
+        private void CasinoServerRpc(byte verb, byte level, int bet, byte choice)
+        {
+            CasinoResult result = CasinoResult.NotReady;
+            long win = 0, limit = 0;
+            bool canGamble = false;
+            int card = 0;
+            casinoGrids.Clear();
+            if (ProfileAuthorityReady)
+                result = TryConsumeMarket()
+                    ? TryCasino((CasinoVerb)verb, level, bet, choice, out win, out limit, out canGamble, out card)
+                    : CasinoResult.Busy;
+            long balance = moneyJoined ? economy.Accounts.BalanceOf(MoneyAccount) : 0L;
+            CasinoResultClientRpc(verb, (byte)result, win, balance, limit, canGamble, (byte)card, casinoGrids.ToArray(), OwnerTarget());
+        }
+
+        private CasinoResult TryCasino(CasinoVerb verb, int level, int bet, int choice, out long win, out long limit, out bool canGamble,
+            out int card)
+        {
+            win = 0;
+            limit = 0;
+            canGamble = false;
+            card = 0;
+            var rules = SimulationRules.Active;
+            if (!rules.CasinoEnabled || !rules.EconomyEnabled) return CasinoResult.Closed;
+            if (verb > CasinoVerb.Gamble) return CasinoResult.BadRequest;
+            if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value) return CasinoResult.Dead;
+            PlayerBody body = player.Body;
+            if (body == null || !body.HasVitals) return CasinoResult.NotReady;
+            if (body.IsDead) return CasinoResult.Dead;
+            if ((!moneyJoined && !TryJoinEconomy()) || !ServiceLocator.Services.TryGet(out ColonyRegistry colonies))
+                return CasinoResult.NotReady;
+
+            Vector3 self = transform.position;
+            ColonyState post = SiteServices.PostAt(colonies, new float2(self.x, self.z), rules);
+            if (post == null) return CasinoResult.NoPost;
+            int house = WorldEconomy.AccountOf(post);
+            limit = SlotMachine.Limit(economy.Accounts.BalanceOf(house), rules);
+            if (verb == CasinoVerb.Info) return CasinoResult.Ok;
+            if (casinoRng.state == 0) casinoRng = new Unity.Mathematics.Random((uint)RavineRandom.RangeInt(1, int.MaxValue));
+
+            CasinoResult result;
+            if (verb == CasinoVerb.Gamble)
+            {
+                if (house != casinoHouse) return CasinoResult.NoGamble;
+                result = SlotMachine.TryGamble(economy.Accounts, MoneyAccount, house, ref casinoStake, choice, rules, ref casinoRng, out card);
+                win = casinoStake;
+            }
+            else
+            {
+                casinoLines ??= new CalculateWin(rules.CasinoPays);
+                casinoStake = 0;
+                result = SlotMachine.TrySpin(economy.Accounts, MoneyAccount, house, level, bet, casinoLines, rules, ref casinoRng,
+                    casinoGrid, casinoGrids, out win, out limit);
+                if (result != CasinoResult.Ok) return result;
+                casinoHouse = house;
+                casinoStake = win;
+            }
+            canGamble = SlotMachine.CanGamble(economy.Accounts, house, casinoStake, rules);
+            return result;
+        }
+
+        [ClientRpc]
+        private void CasinoResultClientRpc(byte verb, byte result, long win, long balance, long limit, bool canGamble, byte card,
+            byte[] grids, ClientRpcParams rpcParams = default)
+        {
+            if (!IsOwner) return;
+            entityEventBus?.Invoke(playerEntity, new CasinoResultEvent
+            {
+                Verb = verb, Result = result, Win = win, Balance = balance, Limit = limit, CanGamble = canGamble, Card = card, Grids = grids,
+            });
         }
 
         [ClientRpc]

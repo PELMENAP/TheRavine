@@ -650,7 +650,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         else _economy.Load(null);
     }
 
-    private static bool IsPlantFood(int objectId)
+    internal static bool IsPlantFood(int objectId)
     {
         if (!ServiceLocator.Services.TryGet(out ObjectSystem objects)) return false;
         ObjectInfo info = objects.infoRegistry.Get(objectId);

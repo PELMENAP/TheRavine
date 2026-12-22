@@ -29,6 +29,8 @@ public sealed partial class SimulationRules
     [SerializeField] private float codexInvestFraction = 0.05f;
     [SerializeField] private float codexPerturbation = 0.1f;
     [SerializeField] private float codexMinColonyStore = 20f;
+    // How many author stakes are remembered; an investment that needs more is refused.
+    [SerializeField] private int codexStakeCapacity = 512;
     [SerializeField] private float codexTrendEpsilon = 0.002f;
 
     public int CodexMaxLaws => codexMaxLaws;
@@ -52,6 +54,7 @@ public sealed partial class SimulationRules
     public float CodexInvestFraction => codexInvestFraction;
     public float CodexPerturbation => codexPerturbation;
     public float CodexMinColonyStore => codexMinColonyStore;
+    public int CodexStakeCapacity => codexStakeCapacity;
     public float CodexTrendEpsilon => codexTrendEpsilon;
 
     private static float[] CodexFill(float value)
@@ -87,6 +90,7 @@ public sealed partial class SimulationRules
 
         codexMaxLaws = math.clamp(codexMaxLaws, 1, 256);
         codexMaxAxesPerLaw = math.clamp(codexMaxAxesPerLaw, 1, count);
+        codexStakeCapacity = math.clamp(codexStakeCapacity, count, 4096);
         if (!(codexMaxDeltaPerAxis > 0f)) codexMaxDeltaPerAxis = 1e-3f;
         if (!(codexVoteScale > 0f)) codexVoteScale = 1e-3f;
         if (!(codexSupportDecay > 0f)) codexSupportDecay = 1e-6f;

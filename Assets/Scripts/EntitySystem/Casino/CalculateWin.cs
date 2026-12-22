@@ -1,15 +1,20 @@
 using UnityEngine;
 using System;
 
+// The paylines of a grid. The server counts with it and the client paints with it.
 public class CalculateWin
 {
-    private CasinoSlotPref pref;
-    private Action<int, Color> paint;
-    public CalculateWin(CasinoSlotPref _pref, Action<int, Color> _paint)
+    // Pays of a symbol for two to five in a row, four numbers per symbol.
+    private readonly int[] pays;
+    private readonly Action<int, Color> paint;
+    public CalculateWin(int[] _pays, Action<int, Color> _paint = null)
     {
-        pref = _pref;
+        pays = _pays;
         paint = _paint;
     }
+    private int Pay(int symbol, int count) => pays[symbol * 4 + count - 2];
+    // Only a painted line needs a colour.
+    private Color LineColor() => paint != null ? RavineRandom.RangeColor() : default;
     public int Calculate(int[,] slots, byte level, int bet = 10, bool isPaint = false)
     {
         int sum = 0;
@@ -34,7 +39,7 @@ public class CalculateWin
 
                 if(target != 10)
                 {
-                    Color color = RavineRandom.RangeColor();
+                    Color color = LineColor();
                     for(int j = 1; j < CasinoSlots.lengthCasino;j++)
                         if(slots[i, j] == target || slots[i, j] == 11)
                         {
@@ -46,7 +51,7 @@ public class CalculateWin
                     if(count > 1)
                     {
                         if(isPaint) paint?.Invoke(i * 10, color);
-                        sum += pref.slotCells[target].costs[count - 2];
+                        sum += Pay(target, count);
                     }
                 }
             }
@@ -73,7 +78,7 @@ public class CalculateWin
 
                 if(target != 10)
                 {
-                    Color color = RavineRandom.RangeColor();
+                    Color color = LineColor();
                     for(int j = 1; j < CasinoSlots.lengthCasino;j++)
                         if(slots[i + j % 2, j] == target || slots[i + j % 2, j] == 11)
                         {
@@ -85,7 +90,7 @@ public class CalculateWin
                     if(count > 1)
                     {
                         if(isPaint) paint?.Invoke(i * 10, color);
-                        sum += pref.slotCells[target].costs[count - 2];
+                        sum += Pay(target, count);
                     }
                 }
             }
@@ -109,7 +114,7 @@ public class CalculateWin
 
                 if(target != 10)
                 {
-                    Color color = RavineRandom.RangeColor();
+                    Color color = LineColor();
                     for(int j = 1; j < CasinoSlots.lengthCasino; j++)
                         if(slots[i - j % 2, j] == target || slots[i - j % 2, j] == 11)
                         {
@@ -121,7 +126,7 @@ public class CalculateWin
                     if(count > 1)
                     {
                         if(isPaint) paint?.Invoke(i * 10, color);
-                        sum += pref.slotCells[target].costs[count - 2];
+                        sum += Pay(target, count);
                     }
                 }
             }
@@ -148,7 +153,7 @@ public class CalculateWin
 
                 if(target != 10)
                 {
-                    Color color = RavineRandom.RangeColor();
+                    Color color = LineColor();
                     for(int j = 1; j < CasinoSlots.lengthCasino;j++)
                     {
                         if(j == 2)
@@ -172,7 +177,7 @@ public class CalculateWin
                     if(count > 1)
                     {
                         if(isPaint) paint?.Invoke(i * 10, color);
-                        sum += pref.slotCells[target].costs[count - 2];
+                        sum += Pay(target, count);
                     }
                 }
             }
@@ -196,7 +201,7 @@ public class CalculateWin
 
                 if(target != 10)
                 {
-                    Color color = RavineRandom.RangeColor();
+                    Color color = LineColor();
                     for(int j = 1; j < CasinoSlots.lengthCasino;j++)
                     {
                         if(j == 2)
@@ -220,7 +225,7 @@ public class CalculateWin
                     if(count > 1)
                     {
                         if(isPaint) paint?.Invoke(i * 10, color);
-                        sum += pref.slotCells[target].costs[count - 2];
+                        sum += Pay(target, count);
                     }
                 }
             }
@@ -238,7 +243,7 @@ public class CalculateWin
 
             if(tergetM != 10 && tergetM != 11 )
             {
-                Color color = RavineRandom.RangeColor();
+                Color color = LineColor();
 
                 if(slots[1, 1] == tergetM || slots[1, 1] == 11)
                 {
@@ -268,7 +273,7 @@ public class CalculateWin
                 if(countM > 1)
                 {
                     if(isPaint) paint?.Invoke(10, color);
-                    sum += pref.slotCells[tergetM].costs[countM - 2];
+                    sum += Pay(tergetM, countM);
                 }
             }
 
@@ -285,7 +290,7 @@ public class CalculateWin
 
             if(tergetM != 10 && tergetM != 11)
             {
-                Color color = RavineRandom.RangeColor();
+                Color color = LineColor();
 
                 if(slots[3, 1] == tergetM || slots[3, 1] == 11)
                 {
@@ -315,7 +320,7 @@ public class CalculateWin
                 if(countM > 1)
                 {
                     if(isPaint) paint?.Invoke(30, color);
-                    sum += pref.slotCells[tergetM].costs[countM - 2];
+                    sum += Pay(tergetM, countM);
                 }
             }
 
@@ -350,7 +355,7 @@ public class CalculateWin
 
             if(target == 10)
             {
-                Color color = RavineRandom.RangeColor();
+                Color color = LineColor();
                 for(int j = 1; j < CasinoSlots.lengthCasino;j++)
                     if(slots[i, j] == target || slots[i, j] == 11)
                     {
@@ -362,7 +367,7 @@ public class CalculateWin
                 if(count > 1)
                 {
                     paint?.Invoke(i * 10, color);
-                    sum += pref.slotCells[target].costs[count - 2];
+                    sum += Pay(target, count);
                 }
             }
         }
