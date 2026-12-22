@@ -774,3 +774,20 @@ Counted only while the agent is hungry (`IsHungry`): `hungry_s` all of it; `hung
 `python3 tools/simlog_analyze.py <log>` prints a "Hunger" section per arm: the shares of hungry time by plan, in idle and with no food known, and `seek_fail_legs` per `Seek` started.
 Recipe: run `tools/headless_run.sh` with `rules.starvationDamage` 12 and 3 (`--set`) before and after this stage;
 compare `starvation_death_share`, `hungry_share`, the Hunger section and population.
+
+## Columns added in revision 32 (economy)
+
+One world flow column, `flow_trade_intake`, right after `flow_gut_release` (inflow, energy, window): food a colony bought on the exchange, added to nest storage.
+Picking an item up books no flow, so this energy left `stock_food` as `ledger_residual` earlier. A block a colony dresses for sale is in `flow_build`, given back there if unsold.
+The columns below follow `seek_fail_legs` (before the building and perf columns). All are 0 while `economyEnabled` is off. `<id>` is an object id of `economyGoods`.
+
+| Column | Scope | Unit | Kind | Meaning |
+|---|---|---|---|---|
+| `money_stock` | world | coins | snapshot | Sum of every live account, escrow included |
+| `money_residual` | world | coins | snapshot | `MoneyLedger.Residual`: stock not explained by restored balances, mint, join and leave |
+| `money_vault` | world | coins | snapshot | Vault balance plus the escrow of the market maker's lots |
+| `money_treasury` | colony | coins | snapshot | Colony balance plus the escrow of its lots |
+| `trades` | world | trades | window | Settlements of the exchange |
+| `trade_volume` | world | coins | window | Sum of price × quantity of those trades |
+| `price_<id>` | world | coins | snapshot | Reference price of the market maker; 0 before its first quote |
+| `density_<id>` | world | objects per chunk | snapshot | Density of the good in the last finished census pass |

@@ -43,6 +43,14 @@ public sealed partial class SimulationRules
     [SerializeField] private float priceMinMul = 0.25f;
     [SerializeField] private float priceMaxMul = 4f;
 
+    [SerializeField] private float tradeWindow = 60f;
+    [SerializeField] private int tradeMaxQuantity = 8;
+    // Heritable trading genes of a colony: bounds and the largest step of one mutation.
+    [SerializeField] private Vector2 tradeReserveRange = new(0f, 0.8f);
+    [SerializeField] private float tradeReserveStep = 0.1f;
+    [SerializeField] private Vector2 tradeToleranceRange = new(0.1f, 2f);
+    [SerializeField] private float tradeToleranceStep = 0.2f;
+
     public bool EconomyEnabled => economyEnabled;
     public long PlayerStartMoney => playerStartMoney;
     public long ColonyStartMoney => colonyStartMoney;
@@ -65,6 +73,12 @@ public sealed partial class SimulationRules
     public float PriceElasticity => priceElasticity;
     public float PriceMinMul => priceMinMul;
     public float PriceMaxMul => priceMaxMul;
+    public float TradeWindow => tradeWindow;
+    public int TradeMaxQuantity => tradeMaxQuantity;
+    public Vector2 TradeReserveRange => tradeReserveRange;
+    public float TradeReserveStep => tradeReserveStep;
+    public Vector2 TradeToleranceRange => tradeToleranceRange;
+    public float TradeToleranceStep => tradeToleranceStep;
 
     public int EconomyGoodIndex(int objectId)
     {
@@ -99,5 +113,13 @@ public sealed partial class SimulationRules
         if (!(priceElasticity >= 0f)) priceElasticity = 0f;
         if (!(priceMinMul > 0f)) priceMinMul = 0.01f;
         if (!(priceMaxMul >= priceMinMul)) priceMaxMul = priceMinMul;
+        if (!(tradeWindow >= 1f)) tradeWindow = 1f;
+        tradeMaxQuantity = Mathf.Clamp(tradeMaxQuantity, 0, MaxQuantityBound);
+        tradeReserveRange.x = Mathf.Clamp01(tradeReserveRange.x);
+        tradeReserveRange.y = Mathf.Clamp(tradeReserveRange.y, tradeReserveRange.x, 1f);
+        tradeReserveStep = Mathf.Max(tradeReserveStep, 0f);
+        tradeToleranceRange.x = Mathf.Max(tradeToleranceRange.x, 0f);
+        tradeToleranceRange.y = Mathf.Max(tradeToleranceRange.y, tradeToleranceRange.x);
+        tradeToleranceStep = Mathf.Max(tradeToleranceStep, 0f);
     }
 }

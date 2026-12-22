@@ -102,6 +102,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private WorldCodexService _codex;
     private ColonyLegislator _legislator;
     private WorldEconomy _economy;
+    private ColonyTrader _trader;
     private IDisposable _economySave;
     private IDisposable _codexSave;
     private double _lastCodexTime;
@@ -285,7 +286,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             if (SimulationRules.Active.SimulationLogEnabled && now >= _nextSimulationLogTime)
             {
                 _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Active.SystemFlagsLabel(), scenario, _anomalies, _scenarioOrigin);
-                _simulationLog.Sample(now, _colonies, _entities.Count, _ledger, _evolution, _speech, _descriptors, _entities, maxPopulation, _motifs, _canvas, _food?.Biosphere, FoodIndex, _food?.Critters);
+                _simulationLog.Sample(now, _colonies, _entities.Count, _ledger, _evolution, _speech, _descriptors, _entities, maxPopulation, _motifs, _canvas, _food?.Biosphere, FoodIndex, _food?.Critters, _economy);
                 _nextSimulationLogTime = now + SimulationRules.Active.SimulationLogIntervalSeconds;
             }
             if (now >= _tickStartTime)
@@ -636,6 +637,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (!active.EconomyEnabled) return;
         _economy = new WorldEconomy(_colonies, active);
         ServiceLocator.Register(_economy);
+        _trader = new ColonyTrader(_economy, _ledger, active, IsPlantFood);
 
         if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
         {
@@ -646,6 +648,13 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                 _economySave = autosave.SubscribeBeforeSave(() => CaptureEconomy(registry));
         }
         else _economy.Load(null);
+    }
+
+    private static bool IsPlantFood(int objectId)
+    {
+        if (!ServiceLocator.Services.TryGet(out ObjectSystem objects)) return false;
+        ObjectInfo info = objects.infoRegistry.Get(objectId);
+        return info != null && info.IsFood && info.FoodKind == FoodKind.Plant;
     }
 
     private void CaptureEconomy(TheRavine.Base.WorldRegistry registry)
@@ -1045,6 +1054,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         TickColonies();
         _population.TickBudding();
         _legislator.Tick(_colonies, SimulationClock.TimeD);
+        _trader?.Tick(_colonies, SimulationClock.TimeD);
         SweepSkills();
         SolveSkills();
         UpdateVisibility();

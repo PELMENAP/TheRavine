@@ -21,6 +21,10 @@ namespace TheRavine.Base
         public int[] hostCounts;
         public int[] censusGoods;
         public float[] censusAverages;
+        // Trading genes of the colonies, and the energy their unsold blocks give back to nest storage.
+        public float[] tradeReserve;
+        public float[] tradeTolerance;
+        public float[] storageOwed;
 
         public EconomySave Clone() => new()
         {
@@ -38,6 +42,9 @@ namespace TheRavine.Base
             hostCounts = hostCounts != null ? (int[])hostCounts.Clone() : null,
             censusGoods = censusGoods != null ? (int[])censusGoods.Clone() : null,
             censusAverages = censusAverages != null ? (float[])censusAverages.Clone() : null,
+            tradeReserve = tradeReserve != null ? (float[])tradeReserve.Clone() : null,
+            tradeTolerance = tradeTolerance != null ? (float[])tradeTolerance.Clone() : null,
+            storageOwed = storageOwed != null ? (float[])storageOwed.Clone() : null,
         };
     }
 }

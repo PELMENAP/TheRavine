@@ -57,10 +57,12 @@ public struct EnergyFlows
 
     public float GutHold;
     public float GutRelease;
+    // Food a colony bought: its energy left the stock unbooked when the item was picked up.
+    public float TradeIntake;
 
     public readonly float Inflow
         => FoodSpawn + FoodMaturation + ChildStart + FuelHeat + SpawnStart + StarvationReturn + ClampGain + ViralNet + RescaleNet
-         + CellSoilIntake + CellYield + CellSeed + CellEmigrantReturn + CritterSeed + GutRelease;
+         + CellSoilIntake + CellYield + CellSeed + CellEmigrantReturn + CritterSeed + GutRelease + TradeIntake;
 
     public readonly float Outflow
         => Basal + Movement + DigestionLoss + Speech + Threaten + Dash + Strike + Reproduce + RestHeal + HealPassive
@@ -126,6 +128,7 @@ public struct EnergyFlows
 
         GutHold     += o.GutHold;
         GutRelease += o.GutRelease;
+        TradeIntake += o.TradeIntake;
     }
 }
 

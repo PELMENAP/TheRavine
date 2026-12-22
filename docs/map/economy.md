@@ -1,7 +1,7 @@
 # Economy: money and exchange
 Root: `Assets/Scripts/EntitySystem/Economy/`. Assembly: `EntitySystem`. Save type: `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs`.
 Flag: `SimulationRules.economyEnabled` (off). Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`.
-Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests` in `Assets/Tests/EditMode/`.
+Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests`, `ColonyTraderTests` in `Assets/Tests/EditMode/`.
 
 ## Entry points
 | Type | File | Role |
@@ -14,6 +14,8 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `ExchangeService`, `ITradeParty` | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | `Place`, `Cancel`, `Step` (expiry), escrow, fee, `LotEnd` |
 | `GoodsCensus` | `Assets/Scripts/EntitySystem/Economy/GoodsCensus.cs` | Density per chunk of each good in the NAL rings and its slow average |
 | `MarketMaker` | `Assets/Scripts/EntitySystem/Economy/MarketMaker.cs` | `ReferencePrice`, one buy and one sell quote per good from the vault and its stock |
+| `ColonyTrader` | `Assets/Scripts/EntitySystem/Economy/ColonyTrader.cs` | Once per `tradeWindow` per civil colony: orders by need, the colony as `ITradeParty` |
+| `ColonyTradeGenes` | `Assets/Scripts/EntitySystem/Economy/ColonyTradeGenes.cs` | Heritable `MoneyReserve` and `PriceTolerance` (`ColonyState.TradeGenes`) |
 | `GoodsBag` | `Assets/Scripts/EntitySystem/Economy/GoodsBag.cs` | Counts by object id |
 | `PlayerMarket` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | Pure request validation, `MarketResult` |
 | `PlayerController.Market.cs` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Market.cs` | Market RPCs, the player as `ITradeParty` |
@@ -36,14 +38,21 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 12. Every `makerInterval` the maker replaces its quotes around base price × (average / density) ^ `priceElasticity`, inside the price bounds.
 13. A player places and cancels inside a civil nest; death and disconnect cancel all its lots (`PlayerEntity.OnDied`, `CloseMarket`).
 14. Goods for a player go through `IInventoryGrant` (host) or the server ledger and `MarketGoodsClientRpc` (remote); what does not fit stays owed.
+15. `ColonyTrader.Tick` runs after `_legislator.Tick` at window close: it cancels the colony's lots, sells blocks, then buys food and blocks.
+16. Food: ordered by `ColonyTaskBoard.Need(BringFood)`, plant goods only, the cheapest offer. A bought unit adds `PlayerEating.Nutrition(Plant)` to storage
+    and is booked as `EnergyFlows.TradeIntake`; picking an item up books no flow, so its energy left the stock unbooked.
+17. Blocks: bought for the missing cells of active sites beyond `NestState.Stone` (one block is one unit); surplus stone is sold, each block paid
+    `stoneBlockEnergy` from storage (`flow_build`), given back when the lot ends unsold.
+18. A buy limit is reference × (1 + tolerance × need), a sale limit reference / (1 + tolerance × surplus share); the reserve share of the holdings is not spent.
+19. `ColonyState.InheritGenome` copies the trading genes with mutation; `EconomySave` keeps them per colony.
 
 ## Invariants
 - `stock = opening + mint + join - leave` (`MoneyLedger.Residual` is zero).
 - No rule branches on the kind of owner; `Vault` and `Escrow` are the only accounts that do not pay decay.
 - Nothing is captured before `Bind`; an invalid block loads as an empty economy with a warning.
 - The population checkpoint format carries no economy data.
-- A save is written as if every open lot were cancelled: money in the holder's balance, goods in stone, vault stock or owed goods.
+- A save is written as if every open lot were cancelled: money in the holder's balance, goods in stone, vault stock or owed goods, block energy in storage.
 - A party never places or cancels from an `ITradeParty` callback: the book is matching.
 
 ## Hot paths
-None. `ExchangeService` and `GoodsCensus` allocate only while their arrays grow.
+None. `ExchangeService`, `GoodsCensus` and `ColonyTrader` allocate only while their arrays grow and for a colony's first trade.

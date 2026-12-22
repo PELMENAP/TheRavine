@@ -84,7 +84,13 @@ public sealed class WorldEconomy
         if (_saved == null) return;
         for (int i = 0; i < _saved.colonyIds.Length; i++)
         {
-            if (_colonies.TryGetById(_saved.colonyIds[i], out var colony) && !colony.IsWild) colony.Nest.Stone = _saved.stone[i];
+            if (_colonies.TryGetById(_saved.colonyIds[i], out var colony) && !colony.IsWild)
+            {
+                colony.Nest.Stone = _saved.stone[i];
+                if (_saved.storageOwed != null) colony.Nest.Storage += _saved.storageOwed[i];
+                if (_saved.tradeReserve != null)
+                    colony.TradeGenes = new ColonyTradeGenes { MoneyReserve = _saved.tradeReserve[i], PriceTolerance = _saved.tradeTolerance[i] };
+            }
             else MoveAll(CodexAuthor.ForColony(_saved.colonyIds[i]), MoneyAccounts.Vault, MoneyReason.Extinction);
         }
         _saved = null;
@@ -197,6 +203,9 @@ public sealed class WorldEconomy
             colonyIds = new int[civil],
             treasuries = new long[civil],
             stone = new float[civil],
+            tradeReserve = new float[civil],
+            tradeTolerance = new float[civil],
+            storageOwed = new float[civil],
             decayRound = DecayRound,
             hostDecayRound = _hosting ? DecayRound : _hostRound,
             decayElapsed = (float)_elapsed,
@@ -209,7 +218,11 @@ public sealed class WorldEconomy
             save.treasuries[i] = Holdings(AccountOf(colony));
             held.Clear();
             Exchange.EscrowedGoods(AccountOf(colony), held);
-            save.stone[i] = math.max(colony.Nest.Stone, 0f) + held.Of(_rules.StoneBlockId);
+            int blocks = held.Of(_rules.StoneBlockId);
+            save.stone[i] = math.max(colony.Nest.Stone, 0f) + blocks;
+            save.storageOwed[i] = blocks * _rules.StoneBlockEnergy;
+            save.tradeReserve[i] = colony.TradeGenes.MoneyReserve;
+            save.tradeTolerance[i] = colony.TradeGenes.PriceTolerance;
             i++;
         }
         vaultStock.Capture(out save.vaultGoods, out save.vaultCounts);
@@ -230,6 +243,9 @@ public sealed class WorldEconomy
             return false;
         int count = save.colonyIds.Length;
         if (count > ColonyRegistry.MaxColonies || save.treasuries.Length != count || save.stone.Length != count) return false;
+        if ((save.tradeReserve == null) != (save.tradeTolerance == null)) return false;
+        if (save.tradeReserve != null && (save.tradeReserve.Length != count || save.tradeTolerance.Length != count)) return false;
+        if (save.storageOwed != null && save.storageOwed.Length != count) return false;
         if (save.decayRound < 0 || save.hostDecayRound < -1 || save.hostDecayRound > save.decayRound ||
             !math.isfinite(save.decayElapsed) || save.decayElapsed < 0f) return false;
 
@@ -243,7 +259,10 @@ public sealed class WorldEconomy
         var seen = new HashSet<int>();
         for (int i = 0; i < count; i++)
             if (save.colonyIds[i] < 0 || !seen.Add(save.colonyIds[i]) || save.treasuries[i] < 0 ||
-                !math.isfinite(save.stone[i]) || save.stone[i] < 0f) return false;
+                !math.isfinite(save.stone[i]) || save.stone[i] < 0f ||
+                (save.tradeReserve != null && !(save.tradeReserve[i] >= 0f && save.tradeReserve[i] <= 1f)) ||
+                (save.tradeTolerance != null && !(save.tradeTolerance[i] >= 0f && math.isfinite(save.tradeTolerance[i]))) ||
+                (save.storageOwed != null && !(save.storageOwed[i] >= 0f && math.isfinite(save.storageOwed[i])))) return false;
         return true;
     }
 }

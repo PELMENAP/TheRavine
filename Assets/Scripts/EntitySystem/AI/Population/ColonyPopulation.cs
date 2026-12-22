@@ -535,7 +535,7 @@ public sealed partial class ColonyPopulation
         }
         else if (donor != null)
         {
-            colony.InheritGenome(donor.Genome);
+            colony.InheritGenome(donor.Genome, donor.TradeGenes);
             var brain = new SharedHierarchicalBrain(donor.Brain);
             if (mode == ReseedMode.MutatedClone) brain.AddWeightNoise(rules.ReseedWeightSigma);
             ReplaceColonyBrain(colony, brain, origin, donor.ColonyId);
