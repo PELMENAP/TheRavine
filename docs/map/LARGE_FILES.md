@@ -46,6 +46,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 509 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 509 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 504 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 504 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
@@ -1726,6 +1727,32 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 432 ResetAim
   - 445 OnNetworkDespawn
   - 487 OnDisable
+
+## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs`
+
+- 13–36 class WeatherViewSettings
+- 38–508 class WeatherView
+  - 110 TryCreate
+  - 136 CreateMaterial
+  - 154 SetRainVariant
+  - 162 RefreshMaterial
+  - 175 DestroyMaterial
+  - 180 WeatherView
+  - 233 Render
+  - 280 ViewMotion
+  - 294 RefreshCloudLook
+  - 305 UploadMap
+  - 322 RebuildShafts
+  - 372 DrawClouds
+  - 392 UpdateShadowMap
+  - 407 TryGetSunDirection
+  - 421 UpdateSky
+  - 440 DrawDrops
+  - 450 DrawShafts
+  - 458 RainNear
+  - 469 UpdateWind
+  - 479 Dispose
+  - 67–72 struct ShaftInstance
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs`
 

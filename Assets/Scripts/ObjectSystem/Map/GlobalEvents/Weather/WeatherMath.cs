@@ -1,8 +1,35 @@
 using System.Runtime.CompilerServices;
 using Unity.Mathematics;
 
+using TheRavine.Base;
+
 namespace TheRavine.Generator
 {
+    // The one motion of every cloud: storm cells and the cloud offset advance by the same steps.
+    public struct CloudMotion
+    {
+        public double2 Offset;
+        public float2 Velocity;
+        private bool _started;
+
+        public float2 Advance(float2 target, float inertia, float dt)
+        {
+            if (!_started)
+            {
+                Velocity = target;
+                _started = true;
+            }
+
+            // Moves with the old velocity, then relaxes, so At() ends exactly where the next step starts.
+            float2 travel = Velocity * dt;
+            Offset += travel;
+            Velocity = math.lerp(Velocity, target, 1f - math.exp(-dt / math.max(inertia, 0.1f)));
+            return travel;
+        }
+
+        public double2 At(float since) => Offset + (double2)(Velocity * since);
+    }
+
     public static class WeatherMath
     {
         public const float GrowFraction = 0.25f;
@@ -12,6 +39,16 @@ namespace TheRavine.Generator
         public const float StrokeWidth = 0.035f;
         public const float SecondStroke = 0.22f;
         public const float ThirdStroke = 0.52f;
+
+        public static float CloudDayScale(float dayRate)
+            => dayRate > 0f ? dayRate * DayConstants.TimeScale : 1f;
+
+        public static float2 CloudTarget(float2 wind, float driftFactor, float dayRate)
+            => wind * (driftFactor * CloudDayScale(dayRate));
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float2 Extrapolate(float2 position, float2 velocity, float since)
+            => position + velocity * since;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float Falloff(float distance, float radius)
