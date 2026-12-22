@@ -1,12 +1,11 @@
 using UnityEditor;
 using UnityEngine;
 
-// Writes the founder building templates and lists them, weight 1, in the buildings rules variant. A second run changes nothing.
+// Writes the founder building templates and lists them, weight 1, in the rules asset. A second run changes nothing.
 public static class FounderBuildingTemplatesMenu
 {
     public const string MenuPath = "Tools/Ravine/Buildings/Create Founder Templates";
     public const string Folder = "Assets/Scripts/EntitySystem/AI/Buildings/Founders";
-    private const string BuildingsRulesPath = "Assets/Scripts/EntitySystem/AI/SimulationRules.Buildings.asset";
     private const string ListField = "founderBuildingTemplates";
     private const string Tag = "[FounderTemplates]";
 
@@ -79,10 +78,10 @@ public static class FounderBuildingTemplatesMenu
         }
         AssetDatabase.SaveAssets();
 
-        var rules = AssetDatabase.LoadAssetAtPath<SimulationRules>(BuildingsRulesPath);
+        var rules = AssetDatabase.LoadAssetAtPath<SimulationRules>(SimulationRulesMenu.RulesPath);
         if (rules == null)
         {
-            Debug.LogWarning($"{Tag} {Defs.Length} templates written under {Folder}; {BuildingsRulesPath} does not exist yet, run Tools/Ravine/Rules/Create Building Variants to list them");
+            Debug.LogError($"{Tag} {Defs.Length} templates written under {Folder}; the rules asset is missing at {SimulationRulesMenu.RulesPath}");
             return;
         }
 
@@ -91,7 +90,7 @@ public static class FounderBuildingTemplatesMenu
         rulesObject.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(rules);
         AssetDatabase.SaveAssets();
-        Debug.Log($"{Tag} {Defs.Length} templates written under {Folder}, {added} listed in {BuildingsRulesPath}");
+        Debug.Log($"{Tag} {Defs.Length} templates written under {Folder}, {added} listed in {SimulationRulesMenu.RulesPath}");
     }
 
     // Adds each template under Folder that the rules do not list yet, with weight 1; the weights already set stay.

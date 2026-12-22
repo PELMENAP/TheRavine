@@ -1,6 +1,5 @@
 using System.Reflection;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 
 using TheRavine.EntityControl;
@@ -10,8 +9,6 @@ using TheRavine.Inventory;
 public class FoodAndHealingTests
 {
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
-    private const string FedMenu = "Tools/Ravine/Rules/Create Fed Variant";
-    private const string FedPath = "Assets/Scripts/EntitySystem/AI/SimulationRules.Fed.asset";
 
     private SimulationRules _rules;
 
@@ -399,19 +396,5 @@ public class FoodAndHealingTests
             bool grows = resting || digestion.Fill >= r.WellFedActiveFill;
             Assert.AreEqual(grows, digestion.WellFed > 0f, $"resting {resting}, fill {fill}");
         }
-    }
-
-    [Test]
-    public void TheFedVariantLowersOnlyTheStarvationDamage()
-    {
-        Assert.IsTrue(EditorApplication.ExecuteMenuItem(FedMenu), "menu item " + FedMenu + " not found");
-        var fed = AssetDatabase.LoadAssetAtPath<SimulationRules>(FedPath);
-        Assert.IsNotNull(fed);
-        var source = new SerializedObject(AssetDatabase.LoadAssetAtPath<SimulationRules>("Assets/Scripts/EntitySystem/AI/SimulationRules.asset"));
-        var variant = new SerializedObject(fed);
-
-        Assert.AreEqual(3f, variant.FindProperty("starvationDamage").floatValue);
-        foreach (string field in new[] { "starvationThreshold", "restHealRate", "baseMaxHealth", "baseMaxEnergy", "wellFedHealRate" })
-            Assert.AreEqual(source.FindProperty(field).floatValue, variant.FindProperty(field).floatValue, field);
     }
 }

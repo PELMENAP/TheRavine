@@ -31,9 +31,6 @@ The view uses the local camera pivot, then the main camera or an active game cam
 | `CritterReseeder` | `Assets/Scripts/EntitySystem/AI/Critters/CritterReseeder.cs` | Founder budget per land chunk, species weighted down by their count in the chunk, cap per chunk |
 | `CritterParams` | `Assets/Scripts/EntitySystem/AI/Critters/CritterParams.cs` | Blittable scalars of the rules, `RulesFrame.Critters` |
 | `CritterView` | `Assets/Scripts/EntitySystem/AI/Critters/CritterView.cs` | Made by `CritterSystem` while `critterViewEnabled`; `CritterInstances` and `CritterLook` hold matrices and appearance |
-| `CritterRulesMenu` | `Assets/Scripts/Editor/CritterRulesMenu.cs` | `Create Critter Variants`: `Critters`, `CritterGrazers`, `CritterPursuit` |
-| `LifeRulesMenu` | `Assets/Scripts/Editor/LifeRulesMenu.cs` | `Tools/Ravine/Rules/Create Life Variant`: `SimulationRules.Life`, biosphere and critters on, denser founders, faster reseed |
-| `LifeRulesMenu` (load) | `Assets/Scripts/Editor/LifeRulesMenu.cs` | `Create Life Load Variants`: `LifeLoad50k` … `1M`, `LifeLoad100kSync`; recipe in `docs/simulation_log.md` |
 
 ## Tick order
 

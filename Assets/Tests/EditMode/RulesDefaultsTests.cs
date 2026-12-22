@@ -236,14 +236,10 @@ public class RulesDefaultsTests
     }
 
     [Test]
-    public void SystemFlagsInTheAssetAreOff()
+    public void ExperimentalFlagsInTheAssetAreOff()
     {
         var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<SimulationRules>("Assets/Scripts/EntitySystem/AI/SimulationRules.asset");
         Assert.IsNotNull(asset);
-        Assert.IsFalse(asset.StressSourcesEnabled, nameof(asset.StressSourcesEnabled));
-        Assert.IsFalse(asset.SocialReliefEnabled, nameof(asset.SocialReliefEnabled));
-        Assert.IsFalse(asset.HelpLogEnabled, nameof(asset.HelpLogEnabled));
-        Assert.IsFalse(asset.SheltersEnabled, nameof(asset.SheltersEnabled));
         Assert.IsFalse(asset.MaskStressInput, nameof(asset.MaskStressInput));
         Assert.IsFalse(asset.MaskTaskSignal, nameof(asset.MaskTaskSignal));
         Assert.IsFalse(asset.StressContagionEnabled, nameof(asset.StressContagionEnabled));

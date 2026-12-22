@@ -563,12 +563,12 @@ Per window `birth_sexual + birth_clonal` is the number of organic births (`life_
 
 ### Consent variants
 
-The menu `Tools/Ravine/Rules/Create Reproduction Variants` (`Assets/Scripts/Editor/ReproductionRulesMenu.cs`) creates, or on a later run copies again from the main asset and updates, two assets next to `SimulationRules.asset` through `SerializedObject`, and never changes the main one:
+Two settings next to the asset as it is, given to `tools/headless_run.sh` with `--set` (a temporary copy of the rules, the asset is never written):
 
-- `SimulationRules.ConsentLow.asset`: `mateConsentMinEnergy` 0.3;
-- `SimulationRules.ConsentOff.asset`: `mateConsentEnabled` false (every available same-colony neighbour consents).
+- consent low: `--set "rules.mateConsentMinEnergy=0.3"`;
+- consent off: `--set "rules.mateConsentEnabled=false"` (every available same-colony neighbour consents).
 
-Comparison recipe: run `tools/headless_run.sh --out <dir> --seconds S --replicates N --rules <asset>` three times with the main asset `Assets/Scripts/EntitySystem/AI/SimulationRules.asset`, `SimulationRules.ConsentLow.asset` and `SimulationRules.ConsentOff.asset`, with the same `S`, the same `N` and the same `--scenario` (or none). Print the "Reproduction" section of each run's log, and compare the sexual and clonal shares, the no consent share, the rest failure rate and the blocked share between the arms; the population (`alive`) and `born` curves give the effect on the population.
+Comparison recipe: run `tools/headless_run.sh --out <dir> --seconds S --replicates N` three times, without `--set`, with consent low and with consent off, with the same `S`, the same `N` and the same `--scenario` (or none). Print the "Reproduction" section of each run's log, and compare the sexual and clonal shares, the no consent share, the rest failure rate and the blocked share between the arms; the population (`alive`) and `born` curves give the effect on the population.
 
 ## Columns added in revision 16 (plasticity)
 
@@ -598,9 +598,9 @@ The sum of the two denominators equals the sum of all `CommandsBySource` of the 
 
 Rule `stressHabitMul` (default 0, neutral) multiplies every urge rate of the instinct job (night home, nurse leash, nursery, tether, pack) by `1 + stressHabitMul × StressEffect` (`CreatureCore.StressHabitMul`). It models the shift from goal-directed to habitual behaviour under stress; rules without priority (panic, carry, eat) and the reflex priorities are unchanged. `stressDiscountMul` and `stressLrMul` stay rules.
 
-The menu `Tools/Ravine/Rules/Create Stress Variants` (`Assets/Scripts/Editor/StressRulesMenu.cs`) creates, or on a later run copies again from the main asset and updates, `SimulationRules.StressHabit.asset` next to `SimulationRules.asset` through `SerializedObject`: `stressDiscountMul` 0, `stressLrMul` 0, `stressHabitMul` 1, `stressSourcesEnabled` true, `simulationLogEnabled` true. The main asset is never written.
+Habit setting: `--set "rules.stressSourcesEnabled=true;rules.stressDiscountMul=0;rules.stressLrMul=0;rules.stressHabitMul=1"`.
 
-Comparison recipe: run `tools/headless_run.sh --out <dir> --seconds S --replicates N --rules <asset>` twice, with `SimulationRules.Experiment.asset` (discount and learning-rate effects, `stressHabitMul` 0) and with `SimulationRules.StressHabit.asset`, with the same `S`, `N` and `--scenario`. Compare between the arms:
+Comparison recipe: run `tools/headless_run.sh --out <dir> --seconds S --replicates N --set <settings>` twice, with `rules.stressSourcesEnabled=true` only (discount and learning-rate effects, `stressHabitMul` 0) and with the habit setting, with the same `S`, `N` and `--scenario`. Compare between the arms:
 
 - `instinct_share_stressed` − `instinct_share_calm`: the habit shift raises the instinct share of stressed creatures, the difference is the measure of the shift;
 - `stress_mean`, `avg_fitness`, `born`, `mean_lifespan_s` and the shares of the death causes.
@@ -619,7 +619,7 @@ Sample sizes are small (a colony holds tens of members), so read the median over
 
 The brain input has `SkillSlots` (16) more slots at `SkillOffset`: for channel `c`, `clamp(log(m_c) × skillInputScale, −1, 1)` of the creature's `SkillModifiers` multiplier (0 for a neutral creature). `SharedBrainSnapshot.Version` is 14, saved brains of version 13 and older are incompatible. The arm `skill_blind` (`armSkillBlindFraction`) is a law for the whole colony: its members read 0 in the skill slots while skills change their stats exactly as before.
 
-Comparison recipe: in an experiment rules asset (`SimulationRules.Experiment.asset`, a copy of it) set `armSkillBlindFraction` to 0.5 and run `tools/headless_run.sh --out <dir> --seconds S --replicates N --rules <asset>` with the same scenario; use enough colonies per run (or replicates) that both arms are drawn. Per arm (`arm` column, colony rows) compare:
+Comparison recipe: run `tools/headless_run.sh --out <dir> --seconds S --replicates N --set "rules.armSkillBlindFraction=0.5"` with the same scenario; use enough colonies per run (or replicates) that both arms are drawn. Per arm (`arm` column, colony rows) compare:
 
 - `skill_fitness_corr`: if the policy uses skills, the correlation between skill and fitness is higher in `control` than in `skill_blind`;
 - `born` and `mean_lifespan_s` (colony rows).
@@ -650,7 +650,7 @@ Behind `crittersEnabled`; with the flag off every critter column is empty and th
 | `critter_diet_plant`, `critter_diet_cell`, `critter_diet_meat` | world | 0…1 | snapshot | Genome means of the normalized diet genes (plant, cell fruit, meat); sum 1; empty when none |
 | `critter_species_alive` | world | count | snapshot | Species with at least one living critter |
 
-Diet drift: run `tools/headless_run.sh --rules <SimulationRules.CritterGrazers asset>` (made by `Tools/Ravine/Rules/Create Critter Variants`; one plant-eating species) and read `critter_diet_plant`, `critter_diet_cell`, `critter_diet_meat` over time: with selection and mutation the means move away from the founder template. `SimulationRules.Critters` keeps all three default species.
+Diet drift: read `critter_diet_plant`, `critter_diet_cell`, `critter_diet_meat` over time: with selection and mutation the means move away from the founder templates.
 
 ## Columns added in revision 20 (linked crossover)
 
@@ -658,7 +658,7 @@ Two colony columns sit right after `arm`: `crossover` and `recombination_rate` (
 
 Mode: a colony reproduces by uniform crossover (`GeneticParameters.Crossover`, each gene from either parent) or by linked crossover (`GeneticParameters.LinkedCrossover`: seven linkage groups, source parent switches between neighbouring genes of a group with probability `0.5 × (a.RecombinationRate + b.RecombinationRate)`). The mode is a law of the colony that receives the child, independent of the arm, so it combines with any arm. Reseed and fission donors share both arm and mode.
 
-Comparison recipe: one `tools/headless_run.sh` run on the experiment asset (`SimulationRules.Experiment.asset`, `linkedCrossoverFraction` 0.5 by default, so about half of the colonies are linked; use several `--replicates` or a larger colony count). Split the colony rows by `crossover` and compare `linked` against `uniform` on `avg_fitness`, `born`, `mean_lifespan_s`, the death-cause shares and the drift of `recombination_rate` over time. `recombination_rate` is a heritable gene in both modes but only the linked mode reads it, so its drift in `uniform` colonies is neutral and serves as the baseline.
+Comparison recipe: one `tools/headless_run.sh` run (`linkedCrossoverFraction` 0.5 by default, so about half of the colonies are linked; use several `--replicates` or a larger colony count). Split the colony rows by `crossover` and compare `linked` against `uniform` on `avg_fitness`, `born`, `mean_lifespan_s`, the death-cause shares and the drift of `recombination_rate` over time. `recombination_rate` is a heritable gene in both modes but only the linked mode reads it, so its drift in `uniform` colonies is neutral and serves as the baseline.
 
 Saves: population checkpoints carry the mode as a byte in the colony record and `PopulationSnapshot.Version` is 6 (`MinVersion` 6): saves of version 5 and older are refused whole. Saved brains are unaffected.
 
@@ -666,9 +666,11 @@ Saves: population checkpoints carry the mode as a byte in the colony record and 
 
 Rule `lifeJobsDeferred` (default true): the biosphere and critter chains are scheduled in one frame and closed later (`CompletePending`): the critter tick before the next agent batch, the biosphere tick at the next ecology tick or at the first reader (energy sample, log sample). With false both systems complete inside their tick. The critter tick never shares a frame with the ecology tick; no constant is involved.
 
-`Tools/Ravine/Rules/Create Life Load Variants` writes `SimulationRules.LifeLoad50k`, `LifeLoad100k`, `LifeLoad500k`, `LifeLoad1M` (copies of `SimulationRules.Life` with `biosphereMaxCellsPerChunk`, `biosphereReseedMaxCells`, `biosphereFoundersPerChunk`, `biosphereReseedRate`, `critterCapacity`, `critterFoundersPerChunk`, `critterReseedMaxPerChunk`, `critterReseedRate` raised, `simulationLogEnabled` and `perfColumnsEnabled` on) and `SimulationRules.LifeLoad100kSync` (the 100k load with `lifeJobsDeferred` off). The cell limit per chunk is the target divided by 49 chunks (7 × 7, `retainRadius` 3), at most 4095; the 500k and 1M targets need more land chunks than that, so they are reached only on a terrain window of 123 and 245 full chunks.
+Load setting, given with `--set`: `biosphereMaxCellsPerChunk` and `biosphereReseedMaxCells` are the target divided by 49 chunks (7 × 7, `retainRadius` 3), at most 4095, so 49 chunks hold at most 200,655 cells. The 100k load is
+`rules.biosphereMaxCellsPerChunk=2041;rules.biosphereReseedMaxCells=2041;rules.biosphereFoundersPerChunk=510;rules.biosphereReseedRate=1;rules.biosphereReseedEmptyOnly=false;rules.critterCapacity=8192;rules.critterFoundersPerChunk=16;rules.critterReseedMaxPerChunk=32;rules.critterReseedRate=0.5;rules.perfColumnsEnabled=true`.
+For 50k use 1021 cells, 255 founders, `critterCapacity` 4096, 12 critter founders and a reseed maximum of 24; for 200k use 4095, 512, 16384, 24 and 48. The sync load is the 100k load with `rules.lifeJobsDeferred=false`.
 
-Recipe, one run per variant: `tools/headless_run.sh --rules <variant> --seconds 600 --replicates 3 --fps 30`. Read from the world rows: `cells` and `critters` (report the count actually reached next to the target), `perf_frame_ms_p95`, `perf_frame_ms_max`, `perf_gc_alloc_bytes`, and the phase columns (`perf_biosphere_system_wait_ms_p95`, `perf_critter_system_wait_ms_p95`, `perf_colony_food_tick_ms_p95`). Compare `LifeLoad100k` against `LifeLoad100kSync` for the effect of the deferred completion: the wait columns and the frame p95 should drop, `cells`, `critters` and the energy flow columns should stay within the noise of the replicates.
+Recipe, one run per load: `tools/headless_run.sh --out <dir> --set <load> --seconds 600 --replicates 3 --fps 30`. Read from the world rows: `cells` and `critters` (report the count actually reached next to the target), `perf_frame_ms_p95`, `perf_frame_ms_max`, `perf_gc_alloc_bytes`, and the phase columns (`perf_biosphere_system_wait_ms_p95`, `perf_critter_system_wait_ms_p95`, `perf_colony_food_tick_ms_p95`). Compare the 100k load against the sync load for the effect of the deferred completion: the wait columns and the frame p95 should drop, `cells`, `critters` and the energy flow columns should stay within the noise of the replicates.
 
 ## Columns added in revision 21 (life performance)
 
@@ -678,9 +680,9 @@ Only the perf columns above: with `perfColumnsEnabled` the header gains the phas
 
 One world column: `cell_chunks`, right after `cell_count` (meaning in the table of the biosphere columns above); the colony rows leave it empty like the other biosphere columns.
 
-What the perf columns now measure: `perf_biosphere_system_schedule_ms` is one `BiosphereStepJob` schedule for all chunks (it was one chain per chunk), and `perf_chunk_food_index_tick_ecology_ms` is sampled every frame (a slice of the chunks) instead of once per `ecologyTickInterval`; its mean is lower and its `_p95` shows the frames that also carry the global part. Compare before and after on the same variant:
+What the perf columns now measure: `perf_biosphere_system_schedule_ms` is one `BiosphereStepJob` schedule for all chunks (it was one chain per chunk), and `perf_chunk_food_index_tick_ecology_ms` is sampled every frame (a slice of the chunks) instead of once per `ecologyTickInterval`; its mean is lower and its `_p95` shows the frames that also carry the global part. Compare before and after on the same load:
 
-`tools/headless_run.sh --rules <SimulationRules.LifeLoad100k asset> --seconds 600 --replicates 3 --fps 30`, then read `cell_chunks`, `cells`, `perf_biosphere_system_schedule_ms_p95`, `perf_chunk_food_index_tick_ecology_ms_p95` and `perf_frame_ms_p95`. Scheduling cost is inflated by the editor safety checks and the job debugger: run the same recipe in a development player as well and report both.
+`tools/headless_run.sh --out <dir> --set <100k load> --seconds 600 --replicates 3 --fps 30`, then read `cell_chunks`, `cells`, `perf_biosphere_system_schedule_ms_p95`, `perf_chunk_food_index_tick_ecology_ms_p95` and `perf_frame_ms_p95`. Scheduling cost is inflated by the editor safety checks and the job debugger: run the same recipe in a development player as well and report both.
 
 ## Columns added in revision 23 (critter lattice, dung, seeds)
 
@@ -724,8 +726,8 @@ then the means over the living members of the ten genes `build_radius`, `build_e
 `build_storage_share`, `build_symmetry`, `build_material` (the world row weights colonies by members; empty for the wild colony).
 The action `Build` adds its own action columns like every verb.
 
-Recipe: run `Tools/Ravine/Rules/Create Building Variants` in the editor (it writes `Assets/Scripts/EntitySystem/AI/SimulationRules.Buildings.asset` with `buildingsEnabled`, `sheltersEnabled` and `simulationLogEnabled` on),
-then `bash tools/headless_run.sh --out <dir> --seconds 1800 --replicates 3 --rules Assets/Scripts/EntitySystem/AI/SimulationRules.Buildings.asset`.
+Recipe: run `Tools/Ravine/Rules/Enable Buildings` in the editor (it sets `buildingsEnabled` and `sheltersEnabled` in `SimulationRules.asset` and lists the founder templates),
+then `bash tools/headless_run.sh --out <dir> --seconds 1800 --replicates 3`.
 Read `cells_placed`, `cells_decayed`, `sites_living`, `sheltered_night_share` and the gene means over time; `ledger_residual` must stay within its noise with `flow_build` in the outflow.
 Cells need building material: bodies lift the items of `buildingMaterialIds` from the ground (`ObjectSensor.IsMaterial`), so the world must hold some (player-placed items or dismantled cells).
 
@@ -735,7 +737,7 @@ One world column, `heal_passive` (`EnergyLedger.Window.HealPassive`, energy per 
 It is the energy a well-fed body paid for healing outside rest: `CreatureCore.StepPassiveHeal` heals `wellFedHealRate × WellFed × dt` health while `WellFed ≥ wellFedHealMin`, at `restHealEnergyCost` per health point, only from energy above `starvationThreshold + restMinEnergyReserve`.
 It is part of `flow_outflow`, so `ledger_residual` stays balanced. A player body heals the same way but is outside the ledger, so its energy is not in this column.
 Semantic change for historical comparison: since revision 27 `EntityTuning.Express` takes the health and energy budget from `baseMaxHealth` and `baseMaxEnergy` instead of the prefab (`experiment.prefab` had 300 and 300), and a well-fed agent heals while idle; runs from earlier revisions have fewer healed agents and, with `baseMaxHealth` 200, less health.
-Recipe: run `Tools/Ravine/Rules/Create Fed Variant` (writes `SimulationRules.Fed`, `starvationDamage` 3, the rest as the base) and run both assets with `tools/headless_run.sh --rules <asset>`; compare `starvation_death_share`, `hungry_share`, `heal_passive` and the `deaths_*` columns.
+Recipe: run `tools/headless_run.sh` with `--set "rules.starvationDamage=12"` and with `--set "rules.starvationDamage=3"`; compare `starvation_death_share`, `hungry_share`, `heal_passive` and the `deaths_*` columns.
 
 ## Columns added in revision 28 (critter pursuit)
 
@@ -744,7 +746,7 @@ Four world columns between `critter_viral_transmissions` and `storage_stolen`; e
 `critter_speed_meat` and `critter_speed_plant` (snapshot, mean of gene `Speed` over living critters weighted by `DietMeat` and `DietPlant`; empty when no critter has that diet),
 `critter_leg_share` (snapshot, share of living critters with an active movement leg, `LegTime` above 0; empty with no critters).
 Semantic change: an attack reaches the neighbouring cells (`critterReachCells`, Chebyshev) instead of the own cell only, and `critterReach` is gone, so `critter_killed_by_critter` of earlier revisions is lower.
-Recipe: run `Tools/Ravine/Rules/Create Critter Variants` (writes `SimulationRules.CritterPursuit`: all species, `critterLegMaxCells` 8) and run it against `SimulationRules.Critters` with `tools/headless_run.sh --rules <asset>`;
+Recipe: run `tools/headless_run.sh` with `--set "rules.critterLegMaxCells=8"` and with another leg length;
 read `critter_killed_by_critter / critter_attacks`, `critter_speed_meat` against `critter_speed_plant` over time (drift by diet) and `critter_leg_share`.
 
 ## Columns added in revision 29 (biosphere spread)
@@ -752,7 +754,7 @@ read `critter_killed_by_critter / critter_attacks`, `critter_speed_meat` against
 Four world columns after `cell_species_dominant_share` (`cell_emigrated`, `cell_emigrant_refused`, `cell_spores`, `cell_chunks_contested`); every later column moves four places to the right, so read by header name.
 Ledger flows `CellEmigrate` (outflow: child energy leaving a chunk) and `CellEmigrantReturn` (inflow: a refused child's energy stored back in the soil) have no column of their own; they are inside `flow_inflow` and `flow_outflow`, and a landing is a `CellSeed`.
 Semantic change for historical comparison: cells divide across chunk borders, `biosphereMaxCellsPerChunk` defaults to 1024, `biosphereReseedRareBias` to 0 and reseeding founds only empty chunks (`biosphereReseedEmptyOnly`), so `cell_count` and `cell_species_alive` of earlier revisions are lower or more mixed.
-Recipe: run `Tools/Ravine/Rules/Create Life Variant` (also writes `SimulationRules.LifeFast`: the same with `biosphereTimeScale` 4) and run both with `tools/headless_run.sh --rules <asset>`;
+Recipe: run `tools/headless_run.sh` with `--set "rules.biosphereTimeScale=1"` and with `--set "rules.biosphereTimeScale=4"`;
 read `cell_chunks_contested`, `critter_species_alive`, `cell_species_alive` and the species counts over time, `cell_emigrated` against `cell_emigrant_refused`.
 
 ## Columns added in revision 30 (colony budding)
@@ -760,7 +762,7 @@ read `cell_chunks_contested`, `critter_species_alive`, `cell_species_alive` and 
 Five columns after `storage_stolen` (before the building and perf columns): `nest_score` (snapshot, `TerrainSiteScore` of the nest place; the world row is the member-weighted mean of civil colonies), `site_votes_outside_migrate` (window, votes of exploratory moves outside the `Migrate` plan),
 `buds` (window, daughter colonies founded by the colony), `bud_members_moved` (window, members that went to daughters), `colonies_civil` (world row only, snapshot, civil colonies including runtime ones). Later columns move five places, so read by header name.
 `BrainOrigin` of a daughter reads `bud`, `bud_mutated` or `bud_fresh`. Votes outside `Migrate` and budding need `buddingEnabled` (default off); `nestRelocationEnabled` off keeps `QuorumReady` unset, so the colony never moves its nest.
-Recipe: run `Tools/Ravine/Rules/Create Budding Variants` (`SimulationRules.Budding`: budding on, relocation off; `SimulationRules.BuddingAndRelocation`: both on) and the base rules with `tools/headless_run.sh --rules <asset>`;
+Recipe: run `tools/headless_run.sh` with `--set` `rules.buddingEnabled=false`, `rules.buddingEnabled=true;rules.nestRelocationEnabled=false` and `rules.buddingEnabled=true;rules.nestRelocationEnabled=true`;
 read mean `nest_score` over time, colonies alive (`colonies_civil`, colony rows), deaths by starvation and population; `buds` against `bud_members_moved`.
 
 ## Columns added in revision 31 (agent hunger)
@@ -770,5 +772,5 @@ Counted only while the agent is hungry (`IsHungry`): `hungry_s` all of it; `hung
 `hungry_plan_<name>_s` under the plan kind that runs (time with no plan is in neither); `hungry_no_food_known_s` with no visible food, no food peak, no POI (own or colony) and no stored food (`StoredFood`);
 `seek_fail_legs` (count) `Seek` plans that failed by running out of legs. Colony rows hold the colony, the world row the sum.
 `python3 tools/simlog_analyze.py <log>` prints a "Hunger" section per arm: the shares of hungry time by plan, in idle and with no food known, and `seek_fail_legs` per `Seek` started.
-Recipe: run the base rules and `SimulationRules.Fed` (`Tools/Ravine/Rules/Create Fed Variant`) before and after this stage with `tools/headless_run.sh --rules <asset>`;
+Recipe: run `tools/headless_run.sh` with `rules.starvationDamage` 12 and 3 (`--set`) before and after this stage;
 compare `starvation_death_share`, `hungry_share`, the Hunger section and population.

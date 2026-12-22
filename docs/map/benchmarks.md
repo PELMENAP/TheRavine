@@ -22,5 +22,5 @@ Root: `Assets/Scripts/EntitySystem/AI/Debug/`. Assembly: `EntitySystem`. Tests: 
 - Rendered runs: `-benchRenderOut` and `-benchRenderWarmup` are read by `SimulationDebugDashboard`; the report is `PerfDiagnosticsPanel.TryWriteReport`.
 - `Assets/Tests/Performance/` (`EntitySystem.Tests.Performance`, category `Performance`) records helper timings with `Unity.PerformanceTesting` and asserts none; CI excludes the category.
 - Tests: `FrameBottleneckTests`, `RenderScaleComparisonTests`, `HelperPerformanceTests`.
-- Biosphere density (`biosphereMaxCellsPerChunk` 1024): run `LifeLoad100k` with the old and the new cap; compare `tick_ms_mean`, `cell_count` and `gc_alloc_bytes`.
+- Biosphere density (`biosphereMaxCellsPerChunk` 1024): run the 100k load of `docs/simulation_log.md` with the old and the new cap; compare `tick_ms_mean`, `cell_count` and `gc_alloc_bytes`.
   A chunk holds about 124 bytes per cell slot.

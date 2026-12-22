@@ -139,12 +139,6 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 - Revision 14 (stage 1): `PerceptionCounters` (sensor call counters, reset by `SimulationLog` per sample), `PerfRecorders` (`ProfilerRecorder` per marker, only with `perfColumnsEnabled`).
   `NestState.ExploredShare` feeds `coverage`; `ColonyStats.RecordPlan` and `FoodEatenEnergy` feed the plan termination and `food_eaten_energy` columns;
   `SharedHierarchicalBrain.ExplorationDecayNow` feeds `exploration_scale`. Tests: `PlanTerminationTests`. Analysis: `--perturb-at`, `--self-check` of `tools/simlog_analyze.py`.
-- Reproduction variants: menu `Tools/Ravine/Rules/Create Reproduction Variants` (`Assets/Scripts/Editor/ReproductionRulesMenu.cs`) writes `SimulationRules.ConsentLow` (`mateConsentMinEnergy` 0.3)
-  and `SimulationRules.ConsentOff` (`mateConsentEnabled` false) next to the main asset, via `SerializedObject`.
-  Columns `birth_sexual`, `birth_clonal`, `rest_fail_blocked`; recipe: `docs/simulation_log.md`.
-- Stress variant: menu `Tools/Ravine/Rules/Create Stress Variants` (`Assets/Scripts/Editor/StressRulesMenu.cs`) writes `SimulationRules.StressHabit` (`stressDiscountMul` 0, `stressLrMul` 0,
-  `stressHabitMul` 1, stress sources and the log on). Columns `instinct_share_stressed`, `instinct_share_calm`; recipe: `docs/simulation_log.md`. Tests: `StressHabitTests`.
-- Life load variants: `Tools/Ravine/Rules/Create Life Load Variants` (`LifeRulesMenu.cs`): `SimulationRules.LifeLoad50k` … `1M`, `LifeLoad100kSync`, perf columns on; recipe: `docs/simulation_log.md`.
-- Budding variants: `Tools/Ravine/Rules/Create Budding Variants` (`BuddingRulesMenu.cs`): `Budding` (relocation off), `BuddingAndRelocation`; compare `nest_score`, colonies, deaths, population.
-- Fed variant: `Tools/Ravine/Rules/Create Fed Variant` (`FedRulesMenu.cs`): `SimulationRules.Fed`, `starvationDamage` 3; compare `starvation_death_share`, `hungry_share`, the Hunger section.
+- Comparison runs take the rules asset with `--set "rules.<field>=<value>"` (`tools/headless_run.sh`, `HeadlessSimulation.ApplyOverrides`); no rules variants are kept. Recipes per topic
+  (consent, stress habit, life load, budding, food, pursuit): `docs/simulation_log.md`. Tests: `StressHabitTests`.
 - Log columns: `docs/simulation_log.md`.
