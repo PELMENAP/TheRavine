@@ -12,9 +12,11 @@ namespace TheRavine.Base
     public class CommandContext : IDisposable
     {
         private const int MaxLines = 50;
+        private const int MaxPlainLength = 512;
         private readonly Queue<string> _lines = new(MaxLines);
         private Utf16ValueStringBuilder _sb = ZString.CreateStringBuilder();
         private bool _disposed = false;
+        private bool _dirty;
 
         public TextMeshProUGUI OutputWindow { get; }
         public IReadOnlyList<AEntity> PlayersData => ServiceLocator.Players.GetAllPlayers();
@@ -55,6 +57,24 @@ namespace TheRavine.Base
             _lines.Enqueue(message);
             if (_lines.Count > MaxLines)
                 _lines.Dequeue();
+            _dirty = true;
+        }
+
+        // Text of a script or a creature: bounded, its markup is shown as written.
+        public void DisplayPlain(string message)
+        {
+            const string close = "</noparse>";
+            if (message.Length > MaxPlainLength) message = message.Substring(0, MaxPlainLength) + "…";
+            int at;
+            while ((at = message.IndexOf(close, StringComparison.OrdinalIgnoreCase)) >= 0) message = message.Remove(at, close.Length);
+            Display("<noparse>" + message + close);
+        }
+
+        // Many lines of one frame build the text once.
+        public void Flush()
+        {
+            if (_disposed || !_dirty) return;
+            _dirty = false;
 
             _sb.Clear();
             foreach (var line in _lines)
@@ -68,7 +88,8 @@ namespace TheRavine.Base
             if (_disposed) return;
             
             _lines.Clear();
-            _sb = ZString.CreateStringBuilder();
+            _sb.Clear();
+            _dirty = false;
             OutputWindow.text = string.Empty;
         }
         

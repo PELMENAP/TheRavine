@@ -62,6 +62,35 @@ public class DebugCommandArgsTests
     }
 
     [Test]
+    public void TeleportReadsTwoOrThreeCoordinatesAndOffsets()
+    {
+        Assert.AreEqual(DebugArgError.None, DebugCommandArgs.ParseTeleport(Args("~tp", "12.5", "-40"), 1f, 2f, 3f, out float x, out float? y, out float z));
+        Assert.AreEqual(12.5f, x);
+        Assert.IsNull(y);
+        Assert.AreEqual(-40f, z);
+
+        Assert.AreEqual(DebugArgError.None, DebugCommandArgs.ParseTeleport(Args("~tp", "~10", "~", "~-3"), 1f, 2f, 3f, out x, out y, out z));
+        Assert.AreEqual(11f, x);
+        Assert.AreEqual(2f, y);
+        Assert.AreEqual(0f, z);
+
+        Assert.AreEqual(DebugArgError.None, DebugCommandArgs.ParseTeleport(Args("~tp", "i", "5", "6"), 1f, 2f, 3f, out x, out y, out z));
+        Assert.AreEqual(5f, x);
+        Assert.IsNull(y);
+        Assert.AreEqual(6f, z);
+    }
+
+    [Test]
+    public void TeleportRefusesBadInput()
+    {
+        Assert.AreEqual(DebugArgError.Missing, DebugCommandArgs.ParseTeleport(Args("~tp", "1"), 0f, 0f, 0f, out _, out _, out _));
+        Assert.AreEqual(DebugArgError.TooMany, DebugCommandArgs.ParseTeleport(Args("~tp", "1", "2", "3", "4"), 0f, 0f, 0f, out _, out _, out _));
+        Assert.AreEqual(DebugArgError.NotNumber, DebugCommandArgs.ParseTeleport(Args("~tp", "NaN", "2"), 0f, 0f, 0f, out _, out _, out _));
+        Assert.AreEqual(DebugArgError.OutOfRange, DebugCommandArgs.ParseTeleport(Args("~tp", "1", "2000000"), 0f, 0f, 0f, out _, out _, out _));
+        Assert.AreEqual(DebugArgError.OutOfRange, DebugCommandArgs.ParseTeleport(Args("~tp", "~900000", "0"), 900000f, 0f, 0f, out _, out _, out _));
+    }
+
+    [Test]
     public void StackLimitBoundsTheAmount()
     {
         Assert.AreEqual(DebugArgError.None, DebugCommandArgs.CheckStack(1, 16));

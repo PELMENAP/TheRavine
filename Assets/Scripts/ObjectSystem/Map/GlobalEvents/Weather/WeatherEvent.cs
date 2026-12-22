@@ -41,6 +41,8 @@ namespace TheRavine.Generator
         private float _heat;
         private bool _disposed;
 
+        private bool _disperse;
+
         public WeatherRules Rules => _rules;
         public int Version { get; private set; }
         public int StepIndex { get; private set; }
@@ -116,6 +118,15 @@ namespace TheRavine.Generator
             return true;
         }
 
+        // Requests take effect in the next step: the state changes only there.
+        public void Disperse() => _disperse = true;
+
+        public void RequestStrike(float2 position)
+        {
+            _strikeRequest = position;
+            _strikeRequested = true;
+        }
+
         public void Step(double now, float dt)
         {
             if (_disposed) return;
@@ -140,6 +151,7 @@ namespace TheRavine.Generator
                 _heat = WeatherMath.Heat(dayPhase, season, _rules);
 
                 float2 wind = CurrentWind();
+                if (_disperse) DisperseCells();
                 MoveAndAge(step, AdvanceMotion(ref _motion, step), center, limit);
                 SpawnStep(step, dayPhase, season, winter, wind, center, area, limit);
                 StrikeStep(step);
@@ -198,6 +210,12 @@ namespace TheRavine.Generator
         public float2 AdvanceMotion(ref CloudMotion motion, float dt)
             => motion.Advance(WeatherMath.CloudTarget(CurrentWind(), _rules.driftFactor, WorldDayPhase.Rate),
                 _rules.inertiaSeconds, dt);
+
+        private void DisperseCells()
+        {
+            _disperse = false;
+            for (int i = 0; i < _count; i++) _age[i] = WeatherMath.DispersedAge(_age[i], _life[i]);
+        }
 
         private void MoveAndAge(float step, float2 travel, float2 center, float limit)
         {

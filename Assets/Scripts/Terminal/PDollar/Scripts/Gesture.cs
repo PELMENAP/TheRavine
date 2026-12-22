@@ -92,7 +92,7 @@ namespace TheRavine.Extensions
             float I = PathLength(points) / (n - 1);
             float D = 0;
 
-            for (int i = 1; i < points.Length; i++)
+            for (int i = 1; i < points.Length && I > float.Epsilon; i++)
             {
                 if (points[i].StrokeID != points[i - 1].StrokeID)
                     continue;

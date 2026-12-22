@@ -28,7 +28,8 @@ namespace TheRavine.Base
     {
         public string Name => "~tp";
         public string ShortName => "~tp";
-        public string Description => "Телепортирует игрока: ~tp i x y";
+        private const string Usage = "~tp <x> <z> | ~tp <x> <y> <z>";
+        public string Description => "Телепортирует игрока на поверхность или на высоту y, ~ и ~10 отсчитываются от тела: " + Usage;
 
         public bool Validate(CommandContext context)
         {
@@ -45,27 +46,23 @@ namespace TheRavine.Base
 
         public UniTask ExecuteAsync(string[] args, CommandContext context)
         {
-            if (args.Length < 4 || args[1] != "i")
+            if (!DebugCommandText.TryGetLocalPlayer(context, out PlayerEntity player))
+                return UniTask.CompletedTask;
+
+            Vector3 at = player.GetEntityComponent<TransformComponent>().GetEntityPosition();
+            DebugArgError error = DebugCommandArgs.ParseTeleport(args, at.x, at.y, at.z, out float x, out float? y, out float z);
+            if (error != DebugArgError.None)
             {
-                context.Display("Использование: ~tp i x y");
+                context.Display(DebugCommandText.Describe(error, Usage));
                 return UniTask.CompletedTask;
             }
-            if (!int.TryParse(args[2], out var x) || !int.TryParse(args[3], out var y))
-            {
-                context.Display("Неизвестный тип координат");
-                return UniTask.CompletedTask;
-            }
-            if (Mathf.Abs(x) > 1000000 || Mathf.Abs(y) > 1000000)
-            {
-                context.Display("Превышен лимит мира");
-                return UniTask.CompletedTask;
-            }
-            if (context.PlayersData[0] is not PlayerEntity player || !player.Teleport(x, y))
+            if (!player.Teleport(x, z, y))
             {
                 context.Display("Телепорт доступен только хосту");
                 return UniTask.CompletedTask;
             }
-            context.Display($"Выполнен телепорт на координаты: {x}, {y}");
+            at = player.GetEntityComponent<TransformComponent>().GetEntityPosition();
+            context.Display($"Выполнен телепорт: x {at.x:F1}, y {at.y:F1}, z {at.z:F1}");
             return UniTask.CompletedTask;
         }
     }
@@ -73,7 +70,7 @@ namespace TheRavine.Base
     {
         public string Name => "~set";
         public string ShortName => "~s";
-        public string Description => "Устанавливает числовые параметры игрока: ~set i [parameter] <0..100>";
+        public string Description => "Устанавливает числовые параметры игрока: ~set i speed <0..100>";
         public bool Validate(CommandContext context)
         {
             if (!DebugCommandGate.TryEnter(context))
@@ -91,7 +88,7 @@ namespace TheRavine.Base
         {
             if (args.Length < 4 || args[1] != "i")
             {
-                context.Display($"Использование: {Name} i <значение>");
+                context.Display($"Использование: {Name} i speed <0..100>");
                 return UniTask.CompletedTask;
             }
             if (!int.TryParse(args[3], out var val) || val < 0)
@@ -103,7 +100,7 @@ namespace TheRavine.Base
             switch (args[2])
             {
                 case "speed":
-                    ApplySpeed(context.PlayersData[0], val, context);
+                    if (DebugCommandText.TryGetLocalPlayer(context, out PlayerEntity player)) ApplySpeed(player, val, context);
                     break;
                 default:
                     context.Display("Неизвестный параметр");

@@ -1,7 +1,8 @@
 # Terminal, Rive, gestures
 
 Root: `Assets/Scripts/Terminal/`. Assemblies: `Rive` for `Assets/Scripts/Terminal/Rive/Core/`; everything else is `Assembly-CSharp`.
-Namespace: `TheRavine.Base`. Tests: `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`, `Assets/Tests/EditMode/DebugCommandArgsTests.cs`.
+Namespace: `TheRavine.Base`. Tests: `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`, `Assets/Tests/EditMode/RiveLanguageTests.cs`,
+`Assets/Tests/EditMode/DebugCommandArgsTests.cs`, `Assets/Tests/EditMode/CommandHistoryTests.cs`.
 
 Read `docs/SECURITY.md` section 8 before changing the interpreter.
 `RiveParser.cs` is over 500 lines: take the member's line from `docs/map/LARGE_FILES.md`.
@@ -15,6 +16,9 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 | `ICommand`, `IValidatedCommand` | `Assets/Scripts/Terminal/ICommand.cs` | Terminal command contract |
 | `CommandContext` | `Assets/Scripts/Terminal/CommandContext.cs` | Resolves players and the current map on demand without retaining a previous scene |
 | `RiveRuntime` | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.cs` | Program registry, run limits, cancellation |
+| `RiveSchedule` | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.Schedule.cs` | Repeated run of one script: interval, run and skip counts |
+| `RiveWorldSensors` | `Assets/Scripts/Terminal/Rive/RiveWorldSensors.cs` | Registers the readings of `sense(name)` |
+| `CommandHistory` | `Assets/Scripts/Core/Utilities/CommandHistory.cs` | Input history (up, down) and name completion (Tab); pure, tested |
 | `RiveParser` | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | Source → AST, with limits |
 | `RiveExecutor` | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | Executes the AST; no mutable fields |
 | `RiveRun`, `RiveFrame` | `Assets/Scripts/Terminal/Rive/Core/RiveRun.cs` | State of one top-level run; scopes of one script call |
@@ -30,22 +34,29 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
   `~give` adds through `IInventoryGrant` (the pick-up path of `UIInventory`), up to the stack limit.
   `~spawn` calls `ColonyPopulation.SpawnEntity` near the local player with default genes.
   Argument parsing is `DebugCommandArgs` (`Assets/Scripts/Core/Utilities/DebugCommandArgs.cs`, pure, tested).
-- `~tp i x y` takes the two map axes (world x and z) and relocates the body through `PlayerEntity.Teleport`; only the host can do it.
+- `~tp x z` puts the body on the ground, `~tp x y z` at a height never below it; `~` and `~10` are offsets from the body. Only the host can do it.
+  Over an unloaded chunk `PlayerController.TeleportTo` arrives above `RavineProfile.Elevation` plus `maxTerrainHeight` and waits for the chunk.
+- `WeatherCommand` (`~weather`), `IgniteCommand` (`~ignite`), `TimeCommand` (`~time`) in `Assets/Scripts/Terminal/DebugEventCommands.cs` share the same gate.
+  They call `MapGenerator.SpawnWeather`, `WeatherEvent.RequestStrike`, `WeatherEvent.Disperse`, `MapGenerator.IgniteAround`, `DayCycle.SetPhase`.
 - `DebugCommandGate.TryEnter` requires `Debug.isDebugBuild` and refuses unless `WorldAuthority.IsSoloAuthority` (an authority with no remote peer).
-- `RotateCommand`: `Assets/Scripts/Terminal/GeneratorCommands.cs`.
+- `RotateCommand`: `Assets/Scripts/Terminal/GeneratorCommands.cs`; turns the local camera through `CameraInputController.Turn`.
 - `SkillGraphCommand` (`~skills`, `~sk`): `Assets/Scripts/Terminal/SkillGraphCommand.cs`; toggles `SkillGraphPanel` for the local player; a normal command, not a debug one.
   Key `I` and a button do the same, see `docs/map/inventory-ui.md`.
 - `CodexCommand` (`~codex`, `~cx`): `Assets/Scripts/Terminal/CodexCommand.cs`;
   `list`, `explain`, `propose`, `vote`;
   a normal command refused unless `WorldAuthority.IsSoloAuthority`;
   author is the local player's `CodexAuthor`, see `docs/map/codex.md`.
-- Script commands: `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` (eight classes), `Assets/Scripts/Terminal/Rive/InteractorCommands.cs`.
+- Script commands: `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` (ten classes), `Assets/Scripts/Terminal/Rive/InteractorCommands.cs`.
+- `~every <ms> <script> [args]` repeats a script, `~stop <script>` ends the repeat, `~stop all` cancels every run.
 - Script files: `ScriptFileManager`; editor UI: `ScriptEditorPresenter`, `RiveInputUI`.
 
 ## Rive
 
 - Values are `int` and `int` arrays. No access to files, network, reflection or Unity objects.
-- Constructs: `if` / `else` / `end`, `for`, `wait`, `log`, `get`, `send`; a line starting with `~` runs a terminal command.
+- Constructs: `if` / `elif` / `else` / `end`, `for`, `while`, `break`, `continue`, `wait`, `log`, `get`, `send`, `sense`; a line starting with `~` runs a terminal command.
+- `%` and `/` by zero give 0; `&&` and `||` skip the right side when the left one decides.
+- A failed call (unknown function, bad argument) stops the script; the error reads `script:line: message`, lines as in the editor.
+- `sense(name)` reads the world at the player's own place as an `int`: shares and phases in percent, distances in metres, `fire` is -1 without a fire in range.
 - AST node types are all in `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs`.
 - Built-ins: `Assets/Scripts/Terminal/Rive/Core/RiveBuiltInFunctions.cs`. Puzzles (`InteractorRegistry`): `RiveInteractors.cs` next to it.
 - Input for `get`: `InputStreamManager`.
@@ -54,26 +65,31 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 
 - Parser: `MaxSourceLength`, `MaxTokens`, `MaxNestingDepth`, `MaxArrayLiteralLength`, `MaxCallArguments`.
 - Executor: `MAX_OPERATIONS`, `MaxCallDepth`, `MaxStackDepth`, `MaxInputWaitMs`, `MaxTotalWaitMs`.
-- Runtime: `MaxConcurrentRuns`.
+- Runtime: `MaxConcurrentRuns`, `MaxSchedules`, `MinScheduleIntervalMs`.
+- A run gives the frame back after `MaxSliceOperations` operations or half a millisecond (`SliceTicks`).
 
 ## Data flow
 
 1. `Terminal.ProcessInput` validates and runs a typed command; scripts reach commands through `ExecuteTerminalCommandAsync`.
 2. `RiveRuntime.ExecuteScriptAsync` creates a `RiveRun`; a script-to-script call gets a new `RiveFrame` sharing that run.
 3. A budget breach sets `RiveRun.AbortMessage`; every statement list checks it, so callers stop too.
-4. `RiveRuntime.CancelAll` fires when the current world changes; `Dispose` when the terminal is destroyed.
+4. A schedule starts a new top-level run per interval by script name, so a saved edit works from the next run; a failed run ends the schedule.
+   With no free run slot the interval is skipped.
+5. `RiveRuntime.CancelAll` fires when the current world changes; `Dispose` when the terminal is destroyed.
 
 ## Gestures (`Assets/Scripts/Terminal/PDollar/Scripts/`)
 
 - `PointCloudRecognizerPlus` and `Geometry` in `PointCloudRecognizer.cs`; `GestureRepository` loads and saves the library with limits.
-- `GestureCommandBus` dispatches a recognised gesture.
+- `PointCloudRecognizerPlus` compares both ways: unmatched template points add to the distance. Below `minScore` nothing is dispatched.
+- `GestureCommandBus` dispatches a recognised gesture; `Terminal` sends a name that is a number to `get`, any other to `ProcessInput`.
 
 ## Invariants
 
 - One operation budget per top-level run, shared by nested calls, never reset.
 - Execution state belongs to a run; two runs never share a counter or a scope.
 - A script acts with its author's authority: its terminal commands pass the same `Validate` as typed ones.
-- Script output is text from a stranger: bounded length, no rich text.
+- Script output is text from a stranger: bounded length, no rich text (`CommandContext.DisplayPlain`).
+- `sense` gives no reading from afar: only what a creature at that place could know.
 
 ## Hot paths
 

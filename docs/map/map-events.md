@@ -143,7 +143,7 @@ Tests: `Assets/Tests/EditMode/FireMathTests.cs`, `Assets/Tests/EditMode/WildWind
 - The player and agents take the same `HeatDamageAt`. The player and agents take the same `DamageAt` and report through the same `ReportCreature`; nothing in either tells a player from an agent.
 - The player and agents take the same `LightningDamageAt`; nothing in either tells a player from an agent.
 - The simulation never reads `SkyCover`; it reads the map through the `WeatherEvent` API.
-- Weather state changes only in `WeatherEvent.Step`; `Spawn` is the only entry for a new cell.
+- Weather state changes only in `WeatherEvent.Step`; `Spawn` is the only entry for a new cell; `Disperse` and `RequestStrike` (`~weather`) act in the next step.
 
 ## Hot paths
 
