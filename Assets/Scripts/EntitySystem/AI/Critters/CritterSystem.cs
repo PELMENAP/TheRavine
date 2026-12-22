@@ -19,6 +19,13 @@ namespace TheRavine.EntitySystem.Critters
         private static readonly ProfilerMarker WaitMarker = new("CritterSystem.Wait");
         private static readonly ProfilerMarker FinishMarker = new("CritterSystem.Finish");
         private static readonly ProfilerMarker ViewMarker = new("CritterSystem.View");
+        private static readonly ProfilerMarker PredationMarker = new("CritterSystem.Predation");
+        private static readonly ProfilerMarker FeedingMarker = new("CritterSystem.Feeding");
+        private static readonly ProfilerMarker VirologyMarker = new("CritterSystem.Virology");
+        private static readonly ProfilerMarker ReproductionMarker = new("CritterSystem.Reproduction");
+        private static readonly ProfilerMarker TreadMarker = new("CritterSystem.Tread");
+        private static readonly ProfilerMarker LeaversMarker = new("CritterSystem.Leavers");
+        private static readonly ProfilerMarker RecountMarker = new("CritterSystem.Recount");
 
         private readonly ICritterEnvironment _env;
         private readonly EnergyLedger _ledger;
@@ -33,6 +40,19 @@ namespace TheRavine.EntitySystem.Critters
         private NativeArray<float> _batchB;
         private NativeArray<float> _batchGround;
         private NativeArray<int>   _batchIndex;
+        // The lists of the pass jobs, one row per critter at most.
+        private NativeArray<int>   _attackers;
+        private NativeArray<int>   _eaters;
+        private NativeArray<CritterGenes> _eaterGenes;
+        private NativeArray<int>   _guts;
+        private NativeArray<int>   _breeders;
+        private NativeArray<int>   _leavers;
+        private NativeArray<int>   _passCounts;
+        private NativeArray<float> _drained;
+        private NativeArray<int>   _chunkCount;
+        private NativeArray<int>   _chunkSpecies;
+        private NativeArray<int>   _speciesTotal;
+        private NativeArray<CritterTotals> _totals;
         private readonly float[] _weights;
         private GrazeResult[] _graze = new GrazeResult[64];
         private NativeArray<float2> _flightAt;
@@ -99,6 +119,10 @@ namespace TheRavine.EntitySystem.Critters
             _observers = new NativeArray<float2>(math.max(maxObservers, 1), Allocator.Persistent, NativeArrayOptions.ClearMemory);
             _weights = new float[CritterGenome.MaxSpecies];
             SpeciesCounts = new int[CritterGenome.MaxSpecies];
+            _passCounts = new NativeArray<int>(CritterAfterFeedingJob.Slots, Allocator.Persistent);
+            _drained = new NativeArray<float>(1, Allocator.Persistent);
+            _speciesTotal = new NativeArray<int>(CritterGenome.MaxSpecies, Allocator.Persistent);
+            _totals = new NativeArray<CritterTotals>(1, Allocator.Persistent);
         }
 
         public ICritterObserverSource Observers { get; set; }
@@ -248,19 +272,62 @@ namespace TheRavine.EntitySystem.Critters
         private void Resolve(int n, float dt, in CritterParams p)
         {
             ref var flows = ref _ledger.Flows;
-
-            float drained = 0f;
-            for (int i = 0; i < n; i++) drained += _store.Drain[i];
-            flows.CritterDrain += drained;
+            EnsureLists(n);
 
             ApplyGrazes(in p, ref flows);
-            Predation(n, in p, ref flows);
-            Feeding(n, in p, ref flows);
-            Virology(n, in p);
-            StepGuts(n, dt, ref flows);
-            Reproduction(n, in p, ref flows);
-            Tread(n, dt, in p);
-            Alarm(n, dt);
+            using (PredationMarker.Auto()) Predation(n, in p, ref flows);
+            using (FeedingMarker.Auto()) Feeding(n, in p, ref flows);
+            using (VirologyMarker.Auto()) Virology(n, in p);
+
+            EnsureBatch(n);
+            EnsureFlight(n);
+            new CritterAfterFeedingJob
+            {
+                State = _store.State, Intent = _store.Intent, Energy = _store.Energy, Genome = _store.Genome,
+                GutBlock = _store.GutBlock, Moved = _store.Moved, Cell = _store.Cell, Speed = _store.Speed, Ground = _store.Ground,
+                Flee = _store.Flee, Pos = _store.Pos, Guts = _guts, Breeders = _breeders, TreadIndex = _batchIndex, TreadCell = _batchCell,
+                TreadSpeed = _batchA, TreadBody = _batchB, FledAt = _flightAt, Counts = _passCounts, EnergyPerSize = p.EnergyPerSize, Count = n,
+            }.Run();
+
+            StepGuts(_passCounts[CritterAfterFeedingJob.GutSlot], dt, ref flows);
+            using (ReproductionMarker.Auto()) Reproduction(_passCounts[CritterAfterFeedingJob.BreederSlot], in p, ref flows);
+            using (TreadMarker.Auto()) Tread(_passCounts[CritterAfterFeedingJob.TreadSlot], dt);
+
+            int fled = _passCounts[CritterAfterFeedingJob.FledSlot];
+            if (fled > 0) _env.MarkFlight(_flightAt, fled, dt);
+        }
+
+        private void EnsureLists(int needed)
+        {
+            if (_attackers.IsCreated && _attackers.Length >= needed) return;
+            int size = math.max(needed, 64);
+            if (_attackers.IsCreated) size = math.max(size, _attackers.Length * 2);
+            DisposeLists();
+            _attackers = new NativeArray<int>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            _eaters = new NativeArray<int>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            _eaterGenes = new NativeArray<CritterGenes>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            _guts = new NativeArray<int>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            _breeders = new NativeArray<int>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            _leavers = new NativeArray<int>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+        }
+
+        private void DisposeLists()
+        {
+            if (_attackers.IsCreated) _attackers.Dispose();
+            if (_eaters.IsCreated) _eaters.Dispose();
+            if (_eaterGenes.IsCreated) _eaterGenes.Dispose();
+            if (_guts.IsCreated) _guts.Dispose();
+            if (_breeders.IsCreated) _breeders.Dispose();
+            if (_leavers.IsCreated) _leavers.Dispose();
+        }
+
+        private void EnsureFlight(int needed)
+        {
+            if (_flightAt.IsCreated && _flightAt.Length >= needed) return;
+            int size = math.max(needed, 64);
+            if (_flightAt.IsCreated) size = math.max(size, _flightAt.Length * 2);
+            if (_flightAt.IsCreated) _flightAt.Dispose();
+            _flightAt = new NativeArray<float2>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
         }
 
         private void ApplyGrazes(in CritterParams p, ref EnergyFlows flows)
@@ -346,19 +413,8 @@ namespace TheRavine.EntitySystem.Critters
             if (_batchIndex.IsCreated) _batchIndex.Dispose();
         }
 
-        private void Tread(int n, float dt, in CritterParams p)
+        private void Tread(int moved, float dt)
         {
-            EnsureBatch(n);
-            int moved = 0;
-            for (int i = 0; i < n; i++)
-            {
-                if (_store.Moved[i] == 0) continue;
-                _batchCell[moved] = _store.Cell[i];
-                _batchA[moved] = _store.Speed[i] * _store.Ground[i];
-                _batchB[moved] = p.EnergyPerSize * _store.Genome[CritterStore.GenomeOffset(i) + CritterGenome.IdxSize];
-                _batchIndex[moved] = i;
-                moved++;
-            }
             if (moved == 0) return;
 
             _env.TreadBatch(_batchCell, _batchA, _batchB, moved, dt, _batchGround);
@@ -370,9 +426,18 @@ namespace TheRavine.EntitySystem.Critters
         {
             var energy = _store.Energy;
             var state = _store.State;
-            for (int i = 0; i < n; i++)
+            new CritterAttackersJob
             {
-                if (state[i] != CritterState.Alive || (_store.Intent[i] & CritterIntent.Attack) == 0) continue;
+                Drain = _store.Drain, State = state, Intent = _store.Intent, Attackers = _attackers,
+                AttackerCount = _passCounts.GetSubArray(0, 1), Drained = _drained, Count = n,
+            }.Run();
+            flows.CritterDrain += _drained[0];
+
+            int attackers = _passCounts[0];
+            for (int a = 0; a < attackers; a++)
+            {
+                int i = _attackers[a];
+                if (state[i] != CritterState.Alive) continue;
                 int j = _store.Target[i];
                 if ((uint)j >= (uint)n || j == i || state[j] != CritterState.Alive) continue;
                 if (!WithinReach(_store.Cell[i], _store.Cell[j], in p)) continue;
@@ -415,19 +480,23 @@ namespace TheRavine.EntitySystem.Critters
             EnsureBatch(n);
             int dung = 0;
             float undigested = 0f;
-            for (int i = 0; i < n; i++)
+            new CritterEatersJob
             {
-                if (_store.State[i] != CritterState.Alive || (_store.Intent[i] & CritterIntent.Eat) == 0) continue;
+                State = _store.State, Intent = _store.Intent, Energy = energy, Genome = _store.Genome,
+                Eaters = _eaters, Genes = _eaterGenes, EaterCount = _passCounts.GetSubArray(0, 1), P = p, Count = n,
+            }.Run();
 
-                var genes = new CritterGenes(_store.Genome, CritterStore.GenomeOffset(i));
+            int eaters = _passCounts[0];
+            for (int e = 0; e < eaters; e++)
+            {
+                int i = _eaters[e];
+                CritterGenes genes = _eaterGenes[e];
                 bool plant = genes.DietPlant > 0f;
                 bool fruit = genes.DietFruit > 0f;
                 bool carrion = genes.DietCarrion > 0f;
                 bool cells = genes.DietCell > 0f;
-                bool wood = genes.DietWood >= p.GnawMinDiet && genes.DietWood > 0f;
-                bool stone = genes.DietStone >= p.GnawMinDiet && genes.DietStone > 0f;
-                if (!plant && !fruit && !carrion && !cells && !wood && !stone) continue;
-                if (energy[i] >= p.EnergyPerSize * genes.Size * p.SatedFraction) continue;
+                bool wood = CritterEatersJob.Gnaws(genes.DietWood, p.GnawMinDiet);
+                bool stone = CritterEatersJob.Gnaws(genes.DietStone, p.GnawMinDiet);
 
                 float nutrition = 0f, share = 0f;
                 int origin = FruitOrigin.None;
@@ -548,31 +617,14 @@ namespace TheRavine.EntitySystem.Critters
             }
         }
 
-        private void Alarm(int n, float dt)
-        {
-            if (!_flightAt.IsCreated || _flightAt.Length < n)
-            {
-                if (_flightAt.IsCreated) _flightAt.Dispose();
-                _flightAt = new NativeArray<float2>(math.max(n, 64), Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
-            }
-            int fled = 0;
-            for (int i = 0; i < n; i++)
-            {
-                if (_store.Flee[i] == 0 || _store.State[i] != CritterState.Alive) continue;
-                _flightAt[fled++] = _store.Pos[i];
-            }
-            if (fled > 0) _env.MarkFlight(_flightAt, fled, dt);
-        }
-
-        private void StepGuts(int n, float dt, ref EnergyFlows flows)
+        private void StepGuts(int count, float dt, ref EnergyFlows flows)
         {
             var block = _store.GutBlock;
             var timer = _store.GutTimer;
             var gutEnergy = _store.GutEnergy;
-            for (int i = 0; i < n; i++)
+            for (int k = 0; k < count; k++)
             {
-                if (block[i] < 0 || _store.State[i] != CritterState.Alive) continue;
-
+                int i = _guts[k];
                 var gut = new SeedGut { Block = block[i], Timer = timer[i], Energy = gutEnergy[i] };
                 if (CreatureCore.SeedDue(ref gut, dt)) CreatureCore.DropSeed(ref gut, _store.Pos[i], _env, true, ref flows);
                 block[i] = gut.Block;
@@ -590,16 +642,15 @@ namespace TheRavine.EntitySystem.Critters
             block[i] = -1;
         }
 
-        private void Reproduction(int n, in CritterParams p, ref EnergyFlows flows)
+        private void Reproduction(int count, in CritterParams p, ref EnergyFlows flows)
         {
-            for (int i = 0; i < n; i++)
+            for (int k = 0; k < count; k++)
             {
                 if (_store.Count >= p.MaxPopulation) break;
-                if (_store.State[i] != CritterState.Alive || (_store.Intent[i] & CritterIntent.Reproduce) == 0) continue;
+                int i = _breeders[k];
 
                 var genes = new CritterGenes(_store.Genome, CritterStore.GenomeOffset(i));
                 float energy = _store.Energy[i];
-                if (energy < genes.LitterEnergy) continue;
 
                 if (!_world.TryPlaceNear(_store.Cell[i], p.CellCapacity, out int2 birthCell)) continue;
 
@@ -631,20 +682,28 @@ namespace TheRavine.EntitySystem.Critters
         private void Finish(in CritterParams p)
         {
             ref var flows = ref _ledger.Flows;
-            for (int i = _store.Count - 1; i >= 0; i--)
+            EnsureLists(_store.Count);
+            using (LeaversMarker.Auto())
             {
-                byte state = _store.State[i];
-                if (state == CritterState.Alive)
+                new CritterLeaversJob
                 {
-                    if (_world.SlotOf(_store.Pos[i], out _)) continue;
-                    Despawned++;
+                    World = _world.View, State = _store.State, Pos = _store.Pos, Leavers = _leavers,
+                    LeaverCount = _passCounts.GetSubArray(0, 1), Count = _store.Count,
+                }.Run();
+
+                // Backwards: a swap-back then only ever moves a row that is already settled.
+                for (int k = _passCounts[0] - 1; k >= 0; k--)
+                {
+                    int i = _leavers[k];
+                    byte state = _store.State[i];
+                    if (state == CritterState.Alive) Despawned++;
+                    else Tally(state);
+                    ReleaseGut(i, ref flows);
+                    Bury(i, in p, ref flows);
+                    _store.RemoveSwapBack(i);
                 }
-                else Tally(state);
-                ReleaseGut(i, ref flows);
-                Bury(i, in p, ref flows);
-                _store.RemoveSwapBack(i);
             }
-            Recount();
+            using (RecountMarker.Auto()) Recount();
         }
 
         private void Tally(byte state)
@@ -687,47 +746,42 @@ namespace TheRavine.EntitySystem.Critters
 
         private void Recount()
         {
-            _world.ClearCounts();
-            Array.Clear(SpeciesCounts, 0, SpeciesCounts.Length);
-
-            double energy = 0.0, plant = 0.0, fruit = 0.0, meat = 0.0;
-            double speedMeat = 0.0, speedPlant = 0.0;
+            EnsureCounts(ref _chunkCount, _world.ChunkCount.Length);
+            EnsureCounts(ref _chunkSpecies, _world.SpeciesCount.Length);
             int n = _store.Count;
-            int infected = 0, legs = 0;
-            for (int i = 0; i < n; i++)
+            new CritterRecountJob
             {
-                if (_world.SlotOf(_store.Pos[i], out int slot))
-                {
-                    _world.ChunkCount[slot]++;
-                    _world.SpeciesCount[slot * CritterGenome.MaxSpecies + _store.Species[i]]++;
-                }
-                SpeciesCounts[_store.Species[i]]++;
-                energy += _store.Energy[i];
-                if (_store.Load[i] > 0f) infected++;
-                if (_store.LegTime[i] > 0f) legs++;
+                World = _world.View, Pos = _store.Pos, Species = _store.Species, Energy = _store.Energy, Load = _store.Load,
+                LegTime = _store.LegTime, Genome = _store.Genome, ChunkCount = _chunkCount, ChunkSpecies = _chunkSpecies,
+                SpeciesCount = _speciesTotal, Totals = _totals, Count = n,
+            }.Run();
 
-                var genes = new CritterGenes(_store.Genome, CritterStore.GenomeOffset(i));
-                plant += genes.DietPlant;
-                fruit += genes.DietFruit;
-                meat += genes.DietMeat;
-                speedMeat += genes.Speed * genes.DietMeat;
-                speedPlant += genes.Speed * genes.DietPlant;
-            }
+            _chunkCount.CopyTo(_world.ChunkCount);
+            _chunkSpecies.CopyTo(_world.SpeciesCount);
+            _speciesTotal.CopyTo(SpeciesCounts);
 
-            _energyStock = (float)energy;
-            InfectedCount = infected;
+            CritterTotals t = _totals[0];
+            _energyStock = (float)t.Energy;
+            InfectedCount = t.Infected;
             float inv = n > 0 ? 1f / n : 0f;
-            MeanEnergy = (float)energy * inv;
-            DietPlantMean = (float)plant * inv;
-            DietFruitMean = (float)fruit * inv;
-            DietMeatMean = (float)meat * inv;
-            SpeedMeatMean = meat > 1e-9 ? (float)(speedMeat / meat) : float.NaN;
-            SpeedPlantMean = plant > 1e-9 ? (float)(speedPlant / plant) : float.NaN;
-            LegShare = (float)legs * inv;
+            MeanEnergy = (float)t.Energy * inv;
+            DietPlantMean = (float)t.Plant * inv;
+            DietFruitMean = (float)t.Fruit * inv;
+            DietMeatMean = (float)t.Meat * inv;
+            SpeedMeatMean = t.Meat > 1e-9 ? (float)(t.SpeedMeat / t.Meat) : float.NaN;
+            SpeedPlantMean = t.Plant > 1e-9 ? (float)(t.SpeedPlant / t.Plant) : float.NaN;
+            LegShare = (float)t.Legs * inv;
 
             int alive = 0;
             for (int s = 0; s < CritterGenome.MaxSpecies; s++) if (SpeciesCounts[s] > 0) alive++;
             SpeciesAlive = alive;
+        }
+
+        private static void EnsureCounts(ref NativeArray<int> array, int length)
+        {
+            if (array.IsCreated && array.Length == length) return;
+            if (array.IsCreated) array.Dispose();
+            array = new NativeArray<int>(length, Allocator.Persistent, NativeArrayOptions.ClearMemory);
         }
 
         private void UpdateView()
@@ -848,7 +902,14 @@ namespace TheRavine.EntitySystem.Critters
             if (_templates.IsCreated) _templates.Dispose();
             if (_observers.IsCreated) _observers.Dispose();
             DisposeBatch();
+            DisposeLists();
             if (_flightAt.IsCreated) _flightAt.Dispose();
+            _passCounts.Dispose();
+            _drained.Dispose();
+            _speciesTotal.Dispose();
+            _totals.Dispose();
+            if (_chunkCount.IsCreated) _chunkCount.Dispose();
+            if (_chunkSpecies.IsCreated) _chunkSpecies.Dispose();
         }
     }
 }

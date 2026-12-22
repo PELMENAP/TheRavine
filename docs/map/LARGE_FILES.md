@@ -7,12 +7,12 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 1977 |
-| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1734 |
+| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1746 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1587 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 931 |
+| `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 915 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
-| `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 854 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 844 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 804 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
@@ -131,7 +131,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 41–66 struct CorpseBite
   - 48 CorpseBite
   - 56 Plan
-- 68–1734 class ChunkFoodIndex
+- 68–1746 class ChunkFoodIndex
   - 105 ChunkFoodIndex
   - 111 FoodByKind
   - 117 BuildFoodTable
@@ -194,43 +194,44 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1222 FillFoodBlocks
   - 1237 CopyFruitCells
   - 1246 TryEatNear
-  - 1280 TryEatCarrion
-  - 1308 NoteEaten
-  - 1314 TryTakeEatenPayload
-  - 1322 TryPlantSeed
-  - 1325 ReturnSeedToSoil
-  - 1327 FreeOrigin
-  - 1329 ToxinOf
-  - 1331 DrawSoil
-  - 1340 ChunkCenter
-  - 1344 TryAddFruit
-  - 1347 TryAddFruit
-  - 1393 TryGetSoil
-  - 1408 TryGetGround
-  - 1421 TryMeanFertility
-  - 1435 NestScarcity
-  - 1458 ComputeFertility
-  - 1466 SpoilToSoil
-  - 1474 WiltPlants
-  - 1508 AgeFood
-  - 1535 SumEnergy
-  - 1542 SumEnergyScan
-  - 1576 SetMeat
-  - 1583 RemoveMeat
-  - 1588 AddFood
-  - 1594 AddSoil
-  - 1610 AddSoilAt
-  - 1618 Commit
-  - 1629 TryFoodKind
-  - 1639 ScanFood
-  - 1656 TickMeat
-  - 1688 RemoveSpoiledCorpse
-  - 1696 MarkUnreachable
-  - 1698 ExpireUnreachable
-  - 1709 FindClaim
-  - 1716 AddClaim
-  - 1722 RemoveClaimAt
-  - 1729 ExpireClaims
+  - 1282 NoFoodAround
+  - 1291 TryEatCarrion
+  - 1320 NoteEaten
+  - 1326 TryTakeEatenPayload
+  - 1334 TryPlantSeed
+  - 1337 ReturnSeedToSoil
+  - 1339 FreeOrigin
+  - 1341 ToxinOf
+  - 1343 DrawSoil
+  - 1352 ChunkCenter
+  - 1356 TryAddFruit
+  - 1359 TryAddFruit
+  - 1405 TryGetSoil
+  - 1420 TryGetGround
+  - 1433 TryMeanFertility
+  - 1447 NestScarcity
+  - 1470 ComputeFertility
+  - 1478 SpoilToSoil
+  - 1486 WiltPlants
+  - 1520 AgeFood
+  - 1547 SumEnergy
+  - 1554 SumEnergyScan
+  - 1588 SetMeat
+  - 1595 RemoveMeat
+  - 1600 AddFood
+  - 1606 AddSoil
+  - 1622 AddSoilAt
+  - 1630 Commit
+  - 1641 TryFoodKind
+  - 1651 ScanFood
+  - 1668 TickMeat
+  - 1700 RemoveSpoiledCorpse
+  - 1708 MarkUnreachable
+  - 1710 ExpireUnreachable
+  - 1721 FindClaim
+  - 1728 AddClaim
+  - 1734 RemoveClaimAt
+  - 1741 ExpireClaims
   - 167–208 class FoodChunk
     - 188 Reset
   - 229–234 struct LargeClaim
@@ -431,6 +432,50 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 899 Record
   - 890–895 struct Stats
 
+## `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs`
+
+- 12–914 class CritterSystem
+  - 108 CritterSystem
+  - 136 NoteEcologyTick
+  - 138 TickDue
+  - 140 Tick
+  - 159 Step
+  - 208 CompletePending
+  - 210 CloseTick
+  - 225 ScheduleChain
+  - 272 Resolve
+  - 300 EnsureLists
+  - 314 DisposeLists
+  - 324 EnsureFlight
+  - 333 ApplyGrazes
+  - 380 PayToxin
+  - 394 EnsureBatch
+  - 407 DisposeBatch
+  - 416 Tread
+  - 425 Predation
+  - 463 WithinReach
+  - 466 AttackChance
+  - 469 StrikeChance
+  - 472 Feeding
+  - 570 Infect
+  - 584 Virology
+  - 620 StepGuts
+  - 636 ReleaseGut
+  - 645 Reproduction
+  - 682 Finish
+  - 709 Tally
+  - 721 Bury
+  - 747 Recount
+  - 780 EnsureCounts
+  - 787 UpdateView
+  - 795 DestroyView
+  - 801 EnsureGrid
+  - 813 TryFindNearest
+  - 822 FindNearest
+  - 863 TryStrike
+  - 869 TryStrike
+  - 894 Dispose
+
 ## `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`
 
 - 6–858 class VirologyComponent
@@ -484,47 +529,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 837 Restrict
   - 838 LineageOf
   - 851 Dispose
-
-## `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs`
-
-- 12–853 class CritterSystem
-  - 88 CritterSystem
-  - 112 NoteEcologyTick
-  - 114 TickDue
-  - 116 Tick
-  - 135 Step
-  - 184 CompletePending
-  - 186 CloseTick
-  - 201 ScheduleChain
-  - 248 Resolve
-  - 266 ApplyGrazes
-  - 313 PayToxin
-  - 327 EnsureBatch
-  - 340 DisposeBatch
-  - 349 Tread
-  - 369 Predation
-  - 398 WithinReach
-  - 401 AttackChance
-  - 404 StrikeChance
-  - 407 Feeding
-  - 501 Infect
-  - 515 Virology
-  - 551 Alarm
-  - 567 StepGuts
-  - 584 ReleaseGut
-  - 593 Reproduction
-  - 631 Finish
-  - 650 Tally
-  - 662 Bury
-  - 688 Recount
-  - 733 UpdateView
-  - 741 DestroyView
-  - 747 EnsureGrid
-  - 759 TryFindNearest
-  - 768 FindNearest
-  - 809 TryStrike
-  - 815 TryStrike
-  - 840 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs`
 

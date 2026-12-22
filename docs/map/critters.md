@@ -25,6 +25,7 @@ The view uses the local camera pivot, then the main camera or an active game cam
 | `CritterSense` | `Assets/Scripts/EntitySystem/AI/Critters/CritterSense.cs` | Sensor indices; `CritterOutput` holds the output indices |
 | `CritterController` | `Assets/Scripts/EntitySystem/AI/Critters/CritterController.cs` | One linear layer and tanh from the sense vector to the outputs, weights from the genome |
 | `CritterGridJob` | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | Bucket = 8×8 food block; also `CritterSenseJob`, `Decide`, `Act`, `CritterStepJob`, `Metabolism` jobs |
+| `CritterEatersJob` | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | Burst scans between the managed passes (one per pass, same file) |
 | `CritterWorld` | `Assets/Scripts/EntitySystem/AI/Critters/CritterWorld.cs` | Per-chunk snapshot: land mask, plant and fruit density per 8×8 block, budgets and counts; `CritterWorldView` for jobs |
 | `ICritterEnvironment` | `Assets/Scripts/EntitySystem/AI/Critters/ICritterEnvironment.cs` | What the system needs from the world; `ChunkFoodCritterEnvironment` is the `ChunkFoodIndex` adapter |
 | `ICritterObserverSource` | `Assets/Scripts/EntitySystem/AI/Critters/ICritterObserverSource.cs` | Agent and player bodies as one position list; `EntityManager` implements it |
@@ -41,11 +42,13 @@ The view uses the local camera pivot, then the main camera or an active game cam
 4. `ScheduleChain`: `CritterGridJob` → `CritterSenseJob` (3×3 blocks) → `CritterDecideJob` → `CritterActJob` (turn or leg, `StepAcc`) → `CritterStepJob` → `CritterMetabolismJob`; the handle is stored.
    Jobs but `CritterStepJob` write only their own index. `CritterStepJob` resolves steps in index order against land and `critterCellCapacity`:
    up to `critterMaxStepsPerTick` steps while `StepAcc ≥ 1`; a refused step ends them, turns the critter, keeps `StepAcc` and ends a leg.
-5. `CompletePending`: one `Complete`, then the managed pass in index order: predation, eating (`TryEat`, carrion `TryEatCarrion`), dung, gut seeds, treading, reproduction, then removal with swap-back.
+5. `CompletePending`: one `Complete`, then the managed passes, each over a list a Burst job of `CritterPassJobs` made (attackers, eaters, guts, breeders, walkers, leavers), in index order:
+   predation, eating (`TryEat`, carrion `TryEatCarrion`), dung, gut seeds, treading, reproduction, then removal with swap-back.
    The dead become a corpse (`TryAddCorpse`) or soil (`ReturnToSoil`); critters in unloaded chunks are despawned the same way.
    With `lifeJobsDeferred` `Step` returns after scheduling and `EntityManager.TickAgents` closes the tick before the agent batch; without it `Step` closes it at once.
    `TryFindNearest`, `TryStrike`, `SampleEnergy`, `SimulationLog.Sample` and `Dispose` call `CompletePending` first; `CritterView` draws its last frame while a tick is open.
-   Markers: `CritterSystem.Sync`, `.Reseed`, `.Schedule`, `.Wait`, `.Resolve`, `.Finish`, `.View`.
+   Totals and per-chunk counts are `CritterRecountJob`.
+   Markers: `CritterSystem.Sync`, `.Reseed`, `.Schedule`, `.Wait`, `.Resolve` (`.Predation`, `.Feeding`, `.Virology`, `.Reproduction`, `.Tread`), `.Finish` (`.Leavers`, `.Recount`), `.View`.
 
 ## Soil, dung and seeds
 

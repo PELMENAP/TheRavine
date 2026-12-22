@@ -354,12 +354,6 @@ namespace TheRavine.EntitySystem.Critters
             array = next;
         }
 
-        public void ClearCounts()
-        {
-            for (int s = 0; s < _slotCount; s++) ChunkCount[s] = 0;
-            Array.Clear(SpeciesCount, 0, math.min(SpeciesCount.Length, _slotCount * CritterGenome.MaxSpecies));
-        }
-
         public void Dispose()
         {
             if (_disposed) return;
