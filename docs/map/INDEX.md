@@ -42,7 +42,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 14 | 3590 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 648 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 19 | 2809 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 19 | 2810 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 24 | 5693 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3869 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2272 |

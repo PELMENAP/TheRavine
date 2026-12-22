@@ -24,7 +24,8 @@ public sealed class CaravanSnapshotStream
 
         if (local != null)
         {
-            bool centered = listening && AgentSnapshotStream.TryGetCenter(network, network.LocalClientId, out float3 own);
+            float3 own = default;
+            bool centered = listening && AgentSnapshotStream.TryGetCenter(network, network.LocalClientId, out own);
             int length = Write(trade, centered, centered ? own.xz : default, r2, ttlMs);
             local.Apply(_buffer, length, now);
         }
