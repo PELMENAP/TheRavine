@@ -88,6 +88,15 @@ namespace TheRavine.EntitySystem.Critters
         // A committed movement leg: the target cell and the seconds left; the leg is active while LegTime is above 0.
         private NativeArray<int2>   _legTarget;
         private NativeArray<float>  _legTime;
+        // Time that passed but is not lived yet: a far critter waits and then lives all of it in one step.
+        private NativeArray<float>  _owed;
+        private NativeArray<byte>   _owedTicks;
+        // What this tick covers for the critter, 0 while it waits, and whether it decides anew.
+        private NativeArray<float>  _lived;
+        private NativeArray<byte>   _livedTicks;
+        private NativeArray<byte>   _thinks;
+        private NativeArray<byte>   _sinceThought;
+        private NativeArray<byte>   _sinceSearch;
 
         private NativeArray<float> _sense;
         private NativeArray<float> _output;
@@ -129,6 +138,13 @@ namespace TheRavine.EntitySystem.Critters
         public NativeArray<byte>   Flee => _flee;
         public NativeArray<int2>   LegTarget => _legTarget;
         public NativeArray<float>  LegTime => _legTime;
+        public NativeArray<float>  Owed => _owed;
+        public NativeArray<byte>   OwedTicks => _owedTicks;
+        public NativeArray<float>  Lived => _lived;
+        public NativeArray<byte>   LivedTicks => _livedTicks;
+        public NativeArray<byte>   Thinks => _thinks;
+        public NativeArray<byte>   SinceThought => _sinceThought;
+        public NativeArray<byte>   SinceSearch => _sinceSearch;
         public ViralPayload[]      Strain => _strain;
 
         public bool TryFind(long id, out int index)
@@ -220,6 +236,11 @@ namespace TheRavine.EntitySystem.Critters
             _flee[i]     = 0;
             _legTarget[i] = cell;
             _legTime[i]  = 0f;
+            _owed[i]     = 0f;
+            _owedTicks[i] = 0;
+            _lived[i]    = 0f;
+            _livedTicks[i] = 0;
+            _thinks[i]   = 0;
             if (_strain != null) _strain[i] = default;
 
             int slot;
@@ -227,6 +248,8 @@ namespace TheRavine.EntitySystem.Critters
             else slot = _handleNext++;
             _handleDense[slot] = i;
             _id[i] = ((long)_handleGen[slot] << 32) | (uint)slot;
+            // Longer than any interval, so the first tick thinks and searches; the slot spreads the later ones over the ticks.
+            _sinceThought[i] = _sinceSearch[i] = (byte)(128 | (slot & 63));
             return i;
         }
 
@@ -249,6 +272,10 @@ namespace TheRavine.EntitySystem.Critters
                 _flee[index] = _flee[last];
                 _legTarget[index] = _legTarget[last];
                 _legTime[index] = _legTime[last];
+                _owed[index] = _owed[last];
+                _owedTicks[index] = _owedTicks[last];
+                _sinceThought[index] = _sinceThought[last];
+                _sinceSearch[index] = _sinceSearch[last];
                 if (_strain != null)
                 {
                     _strain[index] = _strain[last];
@@ -278,6 +305,9 @@ namespace TheRavine.EntitySystem.Critters
                 int src = last * CritterGenome.Count;
                 int dst = index * CritterGenome.Count;
                 for (int g = 0; g < CritterGenome.Count; g++) _genome[dst + g] = _genome[src + g];
+                // A decision outlives its tick, so it moves with the critter.
+                NativeArray<float>.Copy(_sense, last * CritterSense.Count, _sense, index * CritterSense.Count, CritterSense.Count);
+                NativeArray<float>.Copy(_output, last * CritterOutput.Count, _output, index * CritterOutput.Count, CritterOutput.Count);
             }
             Count = last;
         }
@@ -344,6 +374,13 @@ namespace TheRavine.EntitySystem.Critters
             var flee    = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             var legTarget = new NativeArray<int2>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             var legTime = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var owed = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var owedTicks = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var lived = new NativeArray<float>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var livedTicks = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var thinks = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var sinceThought = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var sinceSearch = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
 
             int buckets = math.max(MinBuckets, _cellEnd.IsCreated ? _cellEnd.Length - 1 : 0);
             var cellEnd = new NativeArray<int>(buckets + 1, Allocator.Persistent, NativeArrayOptions.ClearMemory);
@@ -381,6 +418,10 @@ namespace TheRavine.EntitySystem.Critters
                 NativeArray<byte>.Copy(_flee, flee, keep);
                 NativeArray<int2>.Copy(_legTarget, legTarget, keep);
                 NativeArray<float>.Copy(_legTime, legTime, keep);
+                NativeArray<float>.Copy(_owed, owed, keep);
+                NativeArray<byte>.Copy(_owedTicks, owedTicks, keep);
+                NativeArray<byte>.Copy(_sinceThought, sinceThought, keep);
+                NativeArray<byte>.Copy(_sinceSearch, sinceSearch, keep);
             }
             if (_handleDense.IsCreated)
             {
@@ -401,6 +442,8 @@ namespace TheRavine.EntitySystem.Critters
             _sense = sense; _output = output; _intent = intent; _target = target; _targetDist = targetDist;
             _id = id; _handleDense = handleDense; _handleGen = handleGen; _handleFree = handleFree;
             _grazing = grazing; _load = load; _flee = flee; _legTarget = legTarget; _legTime = legTime;
+            _owed = owed; _owedTicks = owedTicks; _lived = lived; _livedTicks = livedTicks;
+            _thinks = thinks; _sinceThought = sinceThought; _sinceSearch = sinceSearch;
             _drain = drain; _bucketOf = bucketOf; _items = items; _cellEnd = cellEnd;
             Capacity = capacity;
         }
@@ -444,6 +487,13 @@ namespace TheRavine.EntitySystem.Critters
             if (_flee.IsCreated) _flee.Dispose();
             if (_legTarget.IsCreated) _legTarget.Dispose();
             if (_legTime.IsCreated) _legTime.Dispose();
+            if (_owed.IsCreated) _owed.Dispose();
+            if (_owedTicks.IsCreated) _owedTicks.Dispose();
+            if (_lived.IsCreated) _lived.Dispose();
+            if (_livedTicks.IsCreated) _livedTicks.Dispose();
+            if (_thinks.IsCreated) _thinks.Dispose();
+            if (_sinceThought.IsCreated) _sinceThought.Dispose();
+            if (_sinceSearch.IsCreated) _sinceSearch.Dispose();
         }
 
         public void Dispose()

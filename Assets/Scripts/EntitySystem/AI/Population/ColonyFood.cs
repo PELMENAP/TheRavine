@@ -128,6 +128,7 @@ public sealed class ColonyFood
         }
         _biosphere ??= new BiosphereSystem(SimulationRules.Active);
         _biosphere.Deferred = SimulationRules.Frame.LifeJobsDeferred;
+        _biosphere.Observers = CritterObservers;
         _biosphere.Tick(dt, _index, _ledger, int.MaxValue);
     }
 

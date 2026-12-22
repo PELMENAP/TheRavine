@@ -68,6 +68,7 @@ public sealed partial class SimulationRules
         AppendFlag(sb, "player_stress", playerStressEnabled);
         AppendFlag(sb, "mate_loci", mateLociEnabled);
         AppendFlag(sb, "knowledge", knowledgeEnabled);
+        AppendFlag(sb, "life_levers", lifeLeversEnabled);
         AppendFlag(sb, "perf_columns", perfColumnsEnabled);
         return sb.ToString();
     }

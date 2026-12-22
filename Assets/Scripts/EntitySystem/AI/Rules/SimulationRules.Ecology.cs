@@ -84,6 +84,10 @@ public sealed partial class SimulationRules
     [Tooltip("Most chunks one frame's ecology slice takes, so that a long frame does not make the next one longer. Raised when a full cycle would not fit ecologyMaxStep. 0: no limit.")]
     [SerializeField, FrameField] private int ecologyMaxChunksPerFrame = 32;
     [SerializeField, FrameField] private bool lifeJobsDeferred = true;
+    [Tooltip("Cheaper evaluation of the same laws for critters and cells: critterFoodSearchTicks, critterThinkTicks, critterTreadSample, critterFarTicks, biosphereFarTicks. Off: each of them counts as 1. Headless runs turn it off unless -simSet names it.")]
+    [SerializeField] private bool lifeLeversEnabled = true;
+    [Tooltip("A chunk with no agent and no player within this distance is far: its critters and cells take longer, rarer steps. Keep it above critterViewRadius.")]
+    [SerializeField] private float lifeFarDistance = 100f;
     [SerializeField, FrameField] private float largeFoodEnergy = 60f;
     [SerializeField, FrameField] private float largeFoodWindow = 3f;
     [SerializeField, FrameField] private float largeFoodShare = 0.5f;

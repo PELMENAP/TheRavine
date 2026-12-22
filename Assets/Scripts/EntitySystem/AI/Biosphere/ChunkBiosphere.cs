@@ -50,6 +50,12 @@ namespace TheRavine.EntitySystem.Biosphere
         public int GrazeDone;
         public float ReseedBudget;
         public uint KillMask;
+        // Time this chunk has waited since its last step while it is far, and its turn among the far ones.
+        public float Owed;
+        public int OwedTicks;
+        public uint Turn;
+        // The last scheduled tick passed without a step: the tallies are those of an earlier one and are already booked.
+        public bool Waited;
 
         public int CellCount   => Counters[CellTally.Count];
         public int Births      => Counters[CellTally.Births];
@@ -71,6 +77,7 @@ namespace TheRavine.EntitySystem.Biosphere
             FieldShift = math.tzcnt(CellTickJob.ChunkSide / p.FieldSide);
             Field      = new ChemistryField(p.FieldSide, in view) { Owner = this };
 
+            int reach = math.max(p.FarTicks, 1);
             int substances = view.Substances;
             Pos        = new NativeArray<int>(Capacity, Allocator.Persistent);
             Energy     = new NativeArray<float>(Capacity, Allocator.Persistent);
@@ -87,10 +94,10 @@ namespace TheRavine.EntitySystem.Biosphere
             Land       = new NativeArray<byte>(CellTickJob.ChunkCells, Allocator.Persistent);
             Height     = new NativeArray<float>(CellTickJob.ChunkCells, Allocator.Persistent);
             Seeds      = new NativeArray<SeedRequest>(math.max(p.FoundersPerChunk, SeedCapacity), Allocator.Persistent);
-            Fruit      = new NativeArray<FruitRequest>(math.max(p.FruitPerChunkTick, 1), Allocator.Persistent);
+            Fruit      = new NativeArray<FruitRequest>(math.max(p.FruitPerChunkTick, 1) * reach, Allocator.Persistent);
             SeedGenes  = new NativeArray<CellGene>(Seeds.Length * CellProgram.GenomeSize, Allocator.Persistent);
             FruitGenes = new NativeArray<CellGene>(Fruit.Length * CellProgram.GenomeSize, Allocator.Persistent);
-            Emigrants  = new NativeArray<EmigrantRequest>(math.max(p.EmigrantsPerChunkTick + p.SporesPerChunkTick, 1), Allocator.Persistent);
+            Emigrants  = new NativeArray<EmigrantRequest>(math.max(p.EmigrantsPerChunkTick + p.SporesPerChunkTick, 1) * reach, Allocator.Persistent);
             EmigrantGenes = new NativeArray<CellGene>(Emigrants.Length * CellProgram.GenomeSize, Allocator.Persistent);
             Grazes     = new NativeArray<GrazeRequest>(GrazeCapacity, Allocator.Persistent);
             GrazeResults = new NativeArray<GrazeResult>(GrazeCapacity, Allocator.Persistent);
@@ -185,6 +192,11 @@ namespace TheRavine.EntitySystem.Biosphere
         // Call right before the slot is scheduled.
         public void WriteTick(ref ChunkSlot slot, float soilBudget, uint seed, bool computeMass = false)
         {
+            slot.Ticks       = OwedTicks + 1;
+            slot.Owed        = Owed;
+            OwedTicks        = 0;
+            Owed             = 0f;
+            Waited           = false;
             slot.SoilBudget  = soilBudget;
             slot.Seed        = seed;
             slot.SeedCount   = SeedCount;
@@ -196,6 +208,15 @@ namespace TheRavine.EntitySystem.Biosphere
             slot.ComputeMass = (byte)(computeMass ? 1 : 0);
             SeedCount = 0;
             KillMask  = 0u;
+        }
+
+        // The queued seeds, grazes and kills stay here for the step that comes later.
+        public void Wait(ref ChunkSlot slot, float dt)
+        {
+            slot.Ticks = 0;
+            Owed += dt;
+            OwedTicks++;
+            Waited = true;
         }
 
         public JobHandle Schedule(in ChemistryView view, in BiosphereParams p, NativeArray<CellGene> founder,

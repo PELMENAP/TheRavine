@@ -122,15 +122,25 @@ public class LifeDeferredTests
         _system = null;
     }
 
-    [Test]
-    public void DeferredTickAllocatesNothingAndClosesOncePerStep()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void DeferredTickAllocatesNothingAndClosesOncePerStep(bool levers)
     {
+        if (levers)
+        {
+            _p.FoodSearchTicks = 2;
+            _p.ThinkTicks = 2;
+            _p.TreadSample = 4;
+            _p.FarTicks = 4;
+            _p.FarDistance = 100f;
+        }
         _p.FoundersPerChunk = 0;
         _p.ReseedRate = 0f;
         _p.MaxPopulation = 12000;
         _system.Dispose();
         _env = new CritterTestEnvironment { Food = 1e6f };
         _system = new CritterSystem(_env, _ledger, _rules.CritterSpecies, 16384, 4) { Deferred = true };
+        if (levers) _system.Observers = new FixedObservers(new float2(1000f, 1000f));
         var rng = new Unity.Mathematics.Random(7);
         for (int i = 0; i < 10000; i++)
             CritterLifecycleTests.AddCritter(_system, i % 3, rng.NextFloat2(new float2(2f), new float2(120f)), 25f);

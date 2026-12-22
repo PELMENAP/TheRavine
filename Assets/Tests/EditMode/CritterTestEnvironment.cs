@@ -5,6 +5,21 @@ using TheRavine.EntitySystem.Critters;
 using TheRavine.EntityControl.Virology;
 using TheRavine.Extensions;
 
+public sealed class FixedObservers : ICritterObserverSource
+{
+    private readonly float2[] _at;
+    public FixedObservers(params float2[] at) => _at = at;
+
+    public int ObserverCount => _at.Length;
+
+    public int CollectObservers(NativeArray<float2> buffer, int max)
+    {
+        int n = math.min(_at.Length, max);
+        for (int i = 0; i < n; i++) buffer[i] = _at[i];
+        return n;
+    }
+}
+
 public sealed class CritterTestEnvironment : ICritterEnvironment
 {
     public const float Nutrition = 10f;
@@ -155,7 +170,7 @@ public sealed class CritterTestEnvironment : ICritterEnvironment
         return n;
     }
 
-    public bool TryGnaw(float2 position, bool stone, out bool removed)
+    public bool TryGnaw(float2 position, bool stone, out bool removed, int bites)
     {
         removed = false;
         return false;
@@ -172,9 +187,9 @@ public sealed class CritterTestEnvironment : ICritterEnvironment
 
     public float RaidStorage;
     public float RaidBite = 5f;
-    public float TryRaidNest(float2 position)
+    public float TryRaidNest(float2 position, int bites)
     {
-        float take = System.Math.Min(RaidStorage, RaidBite);
+        float take = System.Math.Min(RaidStorage, RaidBite * bites);
         RaidStorage -= take;
         return take;
     }
@@ -201,7 +216,7 @@ public sealed class CritterTestEnvironment : ICritterEnvironment
         return true;
     }
 
-    public void TreadBatch(NativeArray<int2> cells, NativeArray<float> speed, NativeArray<float> maxEnergy, int count, float dt,
+    public void TreadBatch(NativeArray<int2> cells, NativeArray<float> speed, NativeArray<float> maxEnergy, NativeArray<float> seconds, int count,
         NativeArray<float> groundSpeed)
     {
         for (int i = 0; i < count; i++) groundSpeed[i] = 1f;

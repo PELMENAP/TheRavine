@@ -43,7 +43,7 @@ namespace TheRavine.EntitySystem.Critters
         public const byte Stone = 16;
     }
 
-    // Who eats this tick: alive, asking to, with room in the body and something of its diet in the 3x3 cells around it.
+    // Who eats this tick: alive, asking to, due for a search, with room in the body and something of its diet in the 3x3 cells around it.
     // The genes are read here once. A chunk the world does not hold counts as full: the managed search then decides.
     [BurstCompile]
     public struct CritterEatersJob : IJob
@@ -59,9 +59,13 @@ namespace TheRavine.EntitySystem.Critters
         [ReadOnly] public NativeArray<ulong> WoodRows;
         [ReadOnly] public NativeArray<ulong> StoneRows;
         [ReadOnly] public NativeArray<float3> Nests;
+        [ReadOnly] public NativeArray<byte>  LivedTicks;
+        public NativeArray<byte>         SinceSearch;
         public NativeArray<int>          Eaters;
         public NativeArray<CritterGenes> Genes;
         public NativeArray<byte>         Meals;
+        // The ticks this search stands for: a bite of a lasting source takes that many portions.
+        public NativeArray<byte>         Bites;
         public NativeArray<int>          EaterCount;
         public CritterParams P;
         public int NestCount;
@@ -74,6 +78,11 @@ namespace TheRavine.EntitySystem.Critters
             {
                 if (State[i] != CritterState.Alive || (Intent[i] & CritterIntent.Eat) == 0) continue;
 
+                int since = math.min(SinceSearch[i] + LivedTicks[i], 255);
+                bool due = since >= P.FoodSearchTicks;
+                SinceSearch[i] = (byte)(due ? since % P.FoodSearchTicks : since);
+                if (!due) continue;
+
                 var genes = new CritterGenes(Genome, CritterStore.GenomeOffset(i));
                 if (Energy[i] >= P.EnergyPerSize * genes.Size * P.SatedFraction) continue;
 
@@ -83,6 +92,7 @@ namespace TheRavine.EntitySystem.Critters
                 Eaters[eaters] = i;
                 Genes[eaters] = genes;
                 Meals[eaters] = meal;
+                Bites[eaters] = (byte)math.min(since, math.max(P.FoodSearchTicks, LivedTicks[i]));
                 eaters++;
             }
             EaterCount[0] = eaters;
@@ -138,7 +148,7 @@ namespace TheRavine.EntitySystem.Critters
         public static bool Gnaws(float share, float min) => share >= min && share > 0f;
     }
 
-    // After the eating: full guts, willing parents, the walked and the fleeing.
+    // After the eating: full guts, willing parents, the walked and the fleeing. One walker in TreadSample treads, for all of them.
     [BurstCompile]
     public struct CritterAfterFeedingJob : IJob
     {
@@ -153,35 +163,41 @@ namespace TheRavine.EntitySystem.Critters
         [ReadOnly] public NativeArray<float>  Ground;
         [ReadOnly] public NativeArray<byte>   Flee;
         [ReadOnly] public NativeArray<float2> Pos;
+        [ReadOnly] public NativeArray<float>  Lived;
         public NativeArray<int>    Guts;
         public NativeArray<int>    Breeders;
         public NativeArray<int>    TreadIndex;
         public NativeArray<int2>   TreadCell;
         public NativeArray<float>  TreadSpeed;
         public NativeArray<float>  TreadBody;
+        public NativeArray<float>  TreadSeconds;
         public NativeArray<float2> FledAt;
         public NativeArray<int>    Counts;
         public float EnergyPerSize;
+        public int TreadSample;
+        public uint Seed;
         public int Count;
 
         public const int GutSlot = 0, BreederSlot = 1, TreadSlot = 2, FledSlot = 3, Slots = 4;
 
         public void Execute()
         {
+            var rng = Unity.Mathematics.Random.CreateFromIndex(Seed);
             int guts = 0, breeders = 0, treads = 0, fled = 0;
             for (int i = 0; i < Count; i++)
             {
-                if (Moved[i] != 0)
+                if (Moved[i] != 0 && (TreadSample <= 1 || rng.NextInt(TreadSample) == 0))
                 {
                     TreadCell[treads] = Cell[i];
                     TreadSpeed[treads] = Speed[i] * Ground[i];
                     TreadBody[treads] = EnergyPerSize * Genome[CritterStore.GenomeOffset(i) + CritterGenome.IdxSize];
+                    TreadSeconds[treads] = Lived[i] * TreadSample;
                     TreadIndex[treads] = i;
                     treads++;
                 }
                 if (State[i] != CritterState.Alive) continue;
 
-                if (GutBlock[i] >= 0) Guts[guts++] = i;
+                if (GutBlock[i] >= 0 && Lived[i] > 0f) Guts[guts++] = i;
                 if (Flee[i] != 0) FledAt[fled++] = Pos[i];
                 if ((Intent[i] & CritterIntent.Reproduce) != 0
                     && Energy[i] >= new CritterGenes(Genome, CritterStore.GenomeOffset(i)).LitterEnergy)

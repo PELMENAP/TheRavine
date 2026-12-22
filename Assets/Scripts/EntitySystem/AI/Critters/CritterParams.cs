@@ -57,5 +57,11 @@ namespace TheRavine.EntitySystem.Critters
         public float StoneBiteCost;
         public float StoneFertility;
         public float StoneFertilityCeiling;
+        public int   FoodSearchTicks;
+        public int   ThinkTicks;
+        public int   TreadSample;
+        public int   FarTicks;
+        public float FarMaxTurn;
+        public float FarDistance;
     }
 }

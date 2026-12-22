@@ -45,6 +45,7 @@ public class SoilGroundTests
         _catalog.objectInfos.Add(_meat);
         _catalog.Rebuild();
         _rules = ScriptableObject.CreateInstance<SimulationRules>();
+        TestRules.LeversOff(_rules);
         _oldRules = (SimulationRules)Active.GetValue(null);
         SetRule("soilReturnFraction", 1f);
         _chunk = new ChunkData();
@@ -401,16 +402,18 @@ public class SoilGroundTests
         var cells = new Unity.Collections.NativeArray<int2>(1, Unity.Collections.Allocator.Persistent);
         var speed = new Unity.Collections.NativeArray<float>(1, Unity.Collections.Allocator.Persistent);
         var maxEnergy = new Unity.Collections.NativeArray<float>(1, Unity.Collections.Allocator.Persistent);
+        var seconds = new Unity.Collections.NativeArray<float>(1, Unity.Collections.Allocator.Persistent);
         var ground = new Unity.Collections.NativeArray<float>(1, Unity.Collections.Allocator.Persistent);
         try
         {
             cells[0] = critterCell;
+            seconds[0] = 1f;
             speed[0] = math.length(walk);
             maxEnergy[0] = 100f;
             for (int i = 0; i < 6; i++)
             {
                 float agentGround = _index.Tread(agentAt, walk, 100f, 1f);
-                _index.TreadBatch(cells, speed, maxEnergy, 1, 1f, ground);
+                _index.TreadBatch(cells, speed, maxEnergy, seconds, 1, ground);
                 Assert.AreEqual(_chunk.Compaction[agentSub], _chunk.Compaction[critterSub], 1e-6f, $"step {i}");
                 Assert.AreEqual(agentGround, ground[0], 1e-6f, $"ground {i}");
             }
@@ -418,15 +421,16 @@ public class SoilGroundTests
             Assert.Greater(ground[0], 1f);
 
             cells[0] = new int2(5000, 5000);
-            _index.TreadBatch(cells, speed, maxEnergy, 1, 1f, ground);
+            _index.TreadBatch(cells, speed, maxEnergy, seconds, 1, ground);
             Assert.AreEqual(1f, ground[0]);
 
             cells[0] = critterCell;
-            AllocationAssert.Zero(() => _index.TreadBatch(cells, speed, maxEnergy, 1, 0.01f, ground), 500, "ChunkFoodIndex.TreadBatch");
+            seconds[0] = 0.01f;
+            AllocationAssert.Zero(() => _index.TreadBatch(cells, speed, maxEnergy, seconds, 1, ground), 500, "ChunkFoodIndex.TreadBatch");
         }
         finally
         {
-            cells.Dispose(); speed.Dispose(); maxEnergy.Dispose(); ground.Dispose();
+            cells.Dispose(); speed.Dispose(); maxEnergy.Dispose(); seconds.Dispose(); ground.Dispose();
         }
     }
 
@@ -457,7 +461,7 @@ public class SoilGroundTests
         public bool TryPlantSeed(float2 position, int block, float energy) => _real.TryPlantSeed(position, block, energy);
         public float ReturnSeedToSoil(float2 position, float amount) => _real.ReturnSeedToSoil(position, amount);
         public void FreeOrigin(int block) => _real.FreeOrigin(block);
-        public bool TryGnaw(float2 position, bool stone, out bool removed) => _real.TryGnaw(position, stone, out removed);
+        public bool TryGnaw(float2 position, bool stone, out bool removed, int bites) => _real.TryGnaw(position, stone, out removed, bites);
         public void FillGnawBlocks(long chunkKey, Unity.Collections.NativeArray<byte> wood, Unity.Collections.NativeArray<byte> stone)
             => _real.FillGnawBlocks(chunkKey, wood, stone);
         public bool FillReachRows(long chunkKey, Unity.Collections.NativeArray<ulong> food, Unity.Collections.NativeArray<ulong> wood,
@@ -470,13 +474,13 @@ public class SoilGroundTests
         public bool TryQueueGraze(float2 position, long critter) => false;
         public int TakeGrazeResults(ref GrazeResult[] buffer) => 0;
         public float GrazeInTransit => 0f;
-        public float TryRaidNest(float2 position) => 0f;
+        public float TryRaidNest(float2 position, int bites) => 0f;
         public bool FillDanger(long chunkKey, Unity.Collections.NativeArray<float> blocks) => false;
         public void MarkFlight(Unity.Collections.NativeArray<float2> positions, int count, float dt) { }
         public float ReturnToSoil(float2 position, float amount) => _real.ReturnToSoil(position, amount);
         public void TreadBatch(Unity.Collections.NativeArray<int2> cells, Unity.Collections.NativeArray<float> speed,
-            Unity.Collections.NativeArray<float> maxEnergy, int count, float dt, Unity.Collections.NativeArray<float> groundSpeed)
-            => _real.TreadBatch(cells, speed, maxEnergy, count, dt, groundSpeed);
+            Unity.Collections.NativeArray<float> maxEnergy, Unity.Collections.NativeArray<float> seconds, int count, Unity.Collections.NativeArray<float> groundSpeed)
+            => _real.TreadBatch(cells, speed, maxEnergy, seconds, count, groundSpeed);
         public float ReturnToSoilBatch(Unity.Collections.NativeArray<int2> cells, Unity.Collections.NativeArray<float> amount, int count)
             => _real.ReturnToSoilBatch(cells, amount, count);
     }

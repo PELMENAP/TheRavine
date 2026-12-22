@@ -30,6 +30,7 @@ The view uses the local camera pivot, then the main camera or an active game cam
 | `CritterWorld` | `Assets/Scripts/EntitySystem/AI/Critters/CritterWorld.cs` | Per-chunk snapshot: land mask, plant and fruit density per 8×8 block, budgets and counts; `CritterWorldView` for jobs |
 | `ICritterEnvironment` | `Assets/Scripts/EntitySystem/AI/Critters/ICritterEnvironment.cs` | What the system needs from the world; `ChunkFoodCritterEnvironment` is the `ChunkFoodIndex` adapter |
 | `ICritterObserverSource` | `Assets/Scripts/EntitySystem/AI/Critters/ICritterObserverSource.cs` | Agent and player bodies as one position list; `EntityManager` implements it |
+| `NearChunks` | `Assets/Scripts/EntitySystem/AI/Critters/NearChunks.cs` | Which chunks have an observer within `lifeFarDistance`; critters and biosphere each own one |
 | `CritterReseeder` | `Assets/Scripts/EntitySystem/AI/Critters/CritterReseeder.cs` | Founder budget per land chunk, species weighted down by their count in the chunk, cap per chunk |
 | `CritterParams` | `Assets/Scripts/EntitySystem/AI/Critters/CritterParams.cs` | Blittable scalars of the rules, `RulesFrame.Critters` |
 | `CritterView` | `Assets/Scripts/EntitySystem/AI/Critters/CritterView.cs` | Made by `CritterSystem` while `critterViewEnabled`; `CritterInstances` and `CritterLook` hold matrices and look |
@@ -40,7 +41,8 @@ The view uses the local camera pivot, then the main camera or an active game cam
    The food snapshot refreshes in the first critter tick after an ecology tick (`NoteEcologyTick`).
 2. `CritterWorld.Sync`: slots for the chunks of `ChunkFoodIndex.CopyChunkKeys`, land mask once per chunk, plant, fruit, wood and stone blocks.
 3. `CritterReseeder.Reseed`: founders are a `CritterSeed` inflow. Observers (agents and players, one rule) are copied to a native array.
-4. `ScheduleChain`: `CritterGridJob` → `CritterSenseJob` (3×3 blocks) → `CritterDecideJob` → `CritterActJob` (turn or leg, `StepAcc`) → `CritterStepJob` → `CritterMetabolismJob`; the handle is stored.
+4. `ScheduleChain`: `CritterGridJob` → `CritterClockJob` → `CritterSenseJob` (3×3 blocks) → `CritterDecideJob` → `CritterActJob` (turn or leg, `StepAcc`)
+   → `CritterStepJob` → `CritterMetabolismJob`; the handle is stored.
    Jobs but `CritterStepJob` write only their own index. `CritterStepJob` resolves steps in index order against land and `critterCellCapacity`:
    up to `critterMaxStepsPerTick` steps while `StepAcc ≥ 1`; a refused step ends them, turns the critter, keeps `StepAcc` and ends a leg.
 5. `CompletePending`: one `Complete`, then the managed passes, each over a list a Burst job of `CritterPassJobs` made (attackers, eaters, guts, breeders, walkers, leavers), in index order:
@@ -54,9 +56,22 @@ The view uses the local camera pivot, then the main camera or an active game cam
    Markers: `CritterSystem.Sync`, `.Reseed`, `.Schedule`, `.Wait`, `.Resolve` (`.Predation`, `.Feeding` with `.Reach`, `.Virology`, `.Reproduction`, `.Tread`), `.Finish` (`.Leavers`,
    `.Recount`), `.View`; per frame `CritterView.Rebuild`.
 
+## Levers
+
+Cheaper evaluation of the same laws (`PHILOSOPHY.md` section 6), all behind `lifeLeversEnabled`; off, each number counts as 1.
+`HeadlessSimulation` turns the flag off unless `-simSet` names it, and so do `TestRules.Bind` and `TestRules.LeversOff`.
+
+- `critterFoodSearchTicks`: `CritterEatersJob` lists a critter once in this many ticks (`SinceSearch`). `Bites` is the number of ticks the search stands for: wood, stone and nest raids take
+  that many portions, so their rate per second is kept; a food item is still one per search.
+- `critterThinkTicks`: `CritterClockJob` sets `Thinks`; without it `Sense` and `Output` of the last decision are used again and `Target` is -1. A new, fleeing or attacking critter thinks every tick.
+- `critterTreadSample`: one walker in this many treads (random), with its seconds multiplied; the others keep the `Ground` they last measured.
+- `critterFarTicks`: a critter in a chunk without an observer within `lifeFarDistance` waits (`Lived` 0, time in `Owed`) and lives one tick in this many over the whole time.
+  `LivedTicks` scales the step limit and the tries of an attack (`TriesOver`); a turn is limited by `critterFarMaxTurn`. Without an observer source nobody is far.
+- The turn of a critter comes from its `Id`, so the work spreads over the ticks. A waiting critter can be hunted and struck, and pays the owed drain in its next step.
+
 ## Soil, dung and seeds
 
-- Treading: critters that stepped go once per tick through `ChunkFoodIndex.TreadBatch` (same `Compaction.TreadAmount` as `Tread`); their next speed is multiplied by `Ground`.
+- Treading: a sample of those that stepped (Levers) goes once per tick through `ChunkFoodIndex.TreadBatch` (same `Compaction.TreadAmount` as `Tread`); their next speed is multiplied by `Ground`.
 - Dung: nutrition not assimilated is returned with `ReturnToSoilBatch` at the critter's cell; the stored part is `SoilReturn`, the rest stays `CritterEat`.
 - Seeds: a fruit with an origin block puts `cellSeedShare` of its nutrition into a one-slot gut (`CreatureCore.TakeSeed`); after `cellSeedGutSeconds` or at death it is dropped (`DropSeed`)
   through `ISeedSite` into `BiosphereSystem` with the producing cell's genome; a refused seed returns to soil (`GutHold` out, `GutRelease` in). Agents use the same rule.

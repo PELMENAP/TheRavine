@@ -33,5 +33,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public float SporeMaxCells;
         public float TimeScale;
         public bool  ReseedEmptyOnly;
+        public int   FarTicks;
+        public float FarDistance;
     }
 }

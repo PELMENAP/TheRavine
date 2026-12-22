@@ -43,6 +43,7 @@ public class CritterSeedTests
         _catalog.objectInfos.Add(_plant);
         _catalog.Rebuild();
         _rules = ScriptableObject.CreateInstance<SimulationRules>();
+        TestRules.LeversOff(_rules);
         _oldRules = (SimulationRules)Active.GetValue(null);
         SimulationRules.Bind(_rules);
 

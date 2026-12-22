@@ -280,6 +280,7 @@ public class FoodWebTests
             using var eaters = new NativeArray<int>(count, Allocator.TempJob);
             using var genes = new NativeArray<CritterGenes>(count, Allocator.TempJob);
             using var meals = new NativeArray<byte>(count, Allocator.TempJob);
+            using var bites = new NativeArray<byte>(count, Allocator.TempJob);
             using var found = new NativeArray<int>(1, Allocator.TempJob);
             using var nests = new NativeArray<float3>(1, Allocator.TempJob);
             new CritterEatersJob
@@ -287,7 +288,8 @@ public class FoodWebTests
                 State = _system.Store.State, Intent = intent, Energy = _system.Store.Energy, Genome = genome, Pos = _system.Store.Pos,
                 Grazing = _system.Store.Grazing, World = _system.World.View, FoodRows = _system.World.FoodRows,
                 WoodRows = _system.World.WoodRows, StoneRows = _system.World.StoneRows, Nests = nests, NestCount = 0,
-                Eaters = eaters, Genes = genes, Meals = meals, EaterCount = found, P = _p, Count = count,
+                LivedTicks = _system.Store.LivedTicks, SinceSearch = _system.Store.SinceSearch,
+                Eaters = eaters, Genes = genes, Meals = meals, Bites = bites, EaterCount = found, P = _p, Count = count,
             }.Run();
             var listed = new int[count];
             for (int e = 0; e < found[0]; e++) listed[eaters[e]] = meals[e];

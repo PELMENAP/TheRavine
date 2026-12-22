@@ -36,6 +36,7 @@ public static class HeadlessSimulation
     private const string RuntimeKey = "HeadlessSimulation.Runtime";
     private const string RenderKey = "HeadlessSimulation.Render";
     private const string LogPrefix = "[HeadlessSimulation] ";
+    private const string LifeLevers = "lifeLeversEnabled";
     private const string LogFile = "simulation_log_";
 
     static HeadlessSimulation()
@@ -172,7 +173,9 @@ public static class HeadlessSimulation
         var serialized = new SerializedObject(rules);
         var flag = serialized.FindProperty("simulationLogEnabled");
         if (flag == null) throw new InvalidOperationException("SimulationRules has no simulationLogEnabled");
-        if (flag.boolValue && arm.Length == 0 && !HasScope(overrides, "rules")) return rules;
+        var levers = serialized.FindProperty(LifeLevers);
+        if (levers == null) throw new InvalidOperationException($"SimulationRules has no {LifeLevers}");
+        if (flag.boolValue && !levers.boolValue && arm.Length == 0 && !HasScope(overrides, "rules")) return rules;
 
         if (!AssetDatabase.IsValidFolder(TempFolder)) AssetDatabase.CreateFolder("Assets", "_HeadlessTemp");
         string previous = SessionState.GetString(TempRulesKey, string.Empty);
@@ -184,6 +187,8 @@ public static class HeadlessSimulation
         var copy = AssetDatabase.LoadAssetAtPath<SimulationRules>(path);
         var copyObject = new SerializedObject(copy);
         copyObject.FindProperty("simulationLogEnabled").boolValue = true;
+        // Measured runs keep the exact step; an override that names the flag comes after this line and wins.
+        copyObject.FindProperty(LifeLevers).boolValue = false;
         ApplyOverrides(copyObject, overrides, "rules");
         if (arm.Length > 0)
         {

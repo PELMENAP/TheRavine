@@ -42,9 +42,58 @@ namespace TheRavine.EntitySystem.Critters
         }
     }
 
+    // What each critter does with this tick. One in a far chunk waits and lives one tick in FarTicks over the whole time since
+    // its last one, so no second is lost; a decision is repeated until ThinkTicks have passed, except in flight and attack.
+    [BurstCompile(FloatPrecision.Low, FloatMode.Fast)]
+    public struct CritterClockJob : IJobParallelFor
+    {
+        [ReadOnly] public NativeArray<int>  BucketOf;
+        [ReadOnly] public NativeArray<byte> Near;
+        [ReadOnly] public NativeArray<long> Id;
+        [ReadOnly] public NativeArray<byte> Flee;
+        [ReadOnly] public NativeArray<byte> Intent;
+        public NativeArray<float> Owed;
+        public NativeArray<byte>  OwedTicks;
+        public NativeArray<byte>  SinceThought;
+        [WriteOnly] public NativeArray<float> Lived;
+        [WriteOnly] public NativeArray<byte>  LivedTicks;
+        [WriteOnly] public NativeArray<byte>  Thinks;
+        public int   FarTicks;
+        public int   ThinkTicks;
+        public uint  Tick;
+        public float Dt;
+
+        public void Execute(int i)
+        {
+            float time = Owed[i] + Dt;
+            int ticks = OwedTicks[i] + 1;
+            int bucket = BucketOf[i];
+            if (FarTicks > 1 && bucket >= 0 && Near[bucket / CritterWorldView.Blocks] == 0 && ((uint)Id[i] + Tick) % (uint)FarTicks != 0u)
+            {
+                Owed[i] = time;
+                OwedTicks[i] = (byte)ticks;
+                Lived[i] = 0f;
+                LivedTicks[i] = 0;
+                Thinks[i] = 0;
+                return;
+            }
+
+            Owed[i] = 0f;
+            OwedTicks[i] = 0;
+            Lived[i] = time;
+            LivedTicks[i] = (byte)ticks;
+
+            int since = math.min(SinceThought[i] + ticks, 255);
+            bool thinks = since >= ThinkTicks || Flee[i] != 0 || (Intent[i] & CritterIntent.Attack) != 0;
+            SinceThought[i] = (byte)(thinks ? since % ThinkTicks : since);
+            Thinks[i] = (byte)(thinks ? 1 : 0);
+        }
+    }
+
     [BurstCompile(FloatPrecision.Low, FloatMode.Fast)]
     public struct CritterSenseJob : IJobParallelFor
     {
+        [ReadOnly] public NativeArray<byte>   Thinks;
         [ReadOnly] public NativeArray<int2>   Cell;
         [ReadOnly] public NativeArray<float2> Pos;
         [ReadOnly] public NativeArray<byte>   Heading;
@@ -64,6 +113,9 @@ namespace TheRavine.EntitySystem.Critters
 
         public void Execute(int i)
         {
+            // The other rows may have moved since the last look, so a repeated decision has no target.
+            if (Thinks[i] == 0) { Target[i] = -1; return; }
+
             float2 pos = Pos[i];
             float2 fwd = CritterHeading.Forward(Heading[i]);
             float2 left = new float2(-fwd.y, fwd.x);
@@ -163,10 +215,14 @@ namespace TheRavine.EntitySystem.Critters
     {
         [ReadOnly] public NativeArray<float> Genome;
         [ReadOnly] public NativeArray<float> Sense;
+        [ReadOnly] public NativeArray<byte>  Thinks;
         [NativeDisableParallelForRestriction] public NativeArray<float> Output;
 
         public void Execute(int i)
-            => CritterController.Run(Genome, i * CritterGenome.Count, Sense, i * CritterSense.Count, Output, i * CritterOutput.Count);
+        {
+            if (Thinks[i] == 0) return;
+            CritterController.Run(Genome, i * CritterGenome.Count, Sense, i * CritterSense.Count, Output, i * CritterOutput.Count);
+        }
     }
 
     [BurstCompile(FloatPrecision.Low, FloatMode.Fast)]
@@ -179,6 +235,8 @@ namespace TheRavine.EntitySystem.Critters
         [ReadOnly] public NativeArray<float>  Energy;
         [ReadOnly] public NativeArray<int2>   Cell;
         [ReadOnly] public NativeArray<float>  Ground;
+        [ReadOnly] public NativeArray<float>  Lived;
+        [ReadOnly] public NativeArray<byte>   LivedTicks;
         public NativeArray<byte>   Heading;
         public NativeArray<float>  HeadAcc;
         public NativeArray<float>  StepAcc;
@@ -190,11 +248,18 @@ namespace TheRavine.EntitySystem.Critters
         public NativeArray<int2>   LegTarget;
         public NativeArray<float>  LegTime;
         public CritterParams P;
-        public float Dt;
         public uint  Seed;
 
         public void Execute(int i)
         {
+            float dt = Lived[i];
+            if (!(dt > 0f))
+            {
+                WantStep[i] = 0;
+                Intent[i] = 0;
+                return;
+            }
+            int ticks = LivedTicks[i];
             var rng = Unity.Mathematics.Random.CreateFromIndex(Seed + (uint)i);
             int o0 = i * CritterOutput.Count;
             int s0 = i * CritterSense.Count;
@@ -209,7 +274,7 @@ namespace TheRavine.EntitySystem.Critters
             bool onLeg = legLeft > 0f;
             if (onLeg)
             {
-                legLeft -= Dt;
+                legLeft -= dt;
                 if (flee || legLeft <= 0f || math.all(cell == LegTarget[i]))
                 {
                     legLeft = 0f;
@@ -226,8 +291,9 @@ namespace TheRavine.EntitySystem.Critters
             }
             else
             {
-                float turn = Output[o0 + CritterOutput.Turn] * P.TurnRate * Dt
-                           + (rng.NextFloat() - 0.5f) * 2f * P.Wander * Dt;
+                float turn = Output[o0 + CritterOutput.Turn] * P.TurnRate * dt
+                           + (rng.NextFloat() - 0.5f) * 2f * P.Wander * dt / math.sqrt(ticks);
+                if (ticks > 1) turn = math.clamp(turn, -P.FarMaxTurn, P.FarMaxTurn);
                 float acc = HeadAcc[i] + turn / CritterHeading.Angle;
                 int whole = (int)acc;
                 HeadAcc[i] = acc - whole;
@@ -244,7 +310,7 @@ namespace TheRavine.EntitySystem.Critters
 
             float top = P.MaxSpeed * genes.Speed * math.pow(genes.Size, -P.SizeSpeedExponent);
             float speed = top * math.saturate(Output[o0 + CritterOutput.Speed]);
-            float steps = math.min(StepAcc[i] + speed * Ground[i] * Dt * CritterWorldView.CellScale, P.MaxStepsPerTick);
+            float steps = math.min(StepAcc[i] + speed * Ground[i] * dt * CritterWorldView.CellScale, P.MaxStepsPerTick * ticks);
             StepAcc[i] = steps;
             WantStep[i] = (byte)(steps >= 1f ? 1 : 0);
             StepTo[i] = cell + CritterHeading.StepOf(heading);
@@ -281,6 +347,7 @@ namespace TheRavine.EntitySystem.Critters
         public NativeArray<byte>   Moved;
         public NativeArray<float>  LegTime;
         [ReadOnly] public NativeArray<int2> LegTarget;
+        [ReadOnly] public NativeArray<byte> LivedTicks;
         public int  Count;
         public int  OccupiedCells;
         public int  Capacity;
@@ -308,7 +375,7 @@ namespace TheRavine.EntitySystem.Critters
                 if (WantStep[i] == 0) continue;
 
                 // Steps repeat along the heading while the accumulator holds a whole step; a refused step ends them and a leg with them.
-                for (int taken = 0; taken < MaxSteps && StepAcc[i] >= 1f; taken++)
+                for (int taken = 0; taken < MaxSteps * LivedTicks[i] && StepAcc[i] >= 1f; taken++)
                 {
                     if (LegTime[i] > 0f && math.all(Cell[i] == LegTarget[i])) break;
                     int2 to = taken == 0 ? StepTo[i] : Cell[i] + CritterHeading.StepOf(Heading[i]);
@@ -340,16 +407,19 @@ namespace TheRavine.EntitySystem.Critters
     {
         [ReadOnly] public NativeArray<float> Genome;
         [ReadOnly] public NativeArray<float> Speed;
+        [ReadOnly] public NativeArray<float> Lived;
         public NativeArray<float> Energy;
         public NativeArray<float> Age;
         public NativeArray<float> Drain;
         public NativeArray<float> Load;
         public NativeArray<byte>  State;
         public CritterParams P;
-        public float Dt;
 
         public void Execute(int i)
         {
+            float dt = Lived[i];
+            if (!(dt > 0f)) { Drain[i] = 0f; return; }
+
             int g0 = i * CritterGenome.Count;
             float size = math.max(Genome[g0 + CritterGenome.IdxSize], 0.05f);
             float maxAge = math.max(Genome[g0 + CritterGenome.IdxMaxAge], 1f);
@@ -359,14 +429,14 @@ namespace TheRavine.EntitySystem.Critters
             float speed = Speed[i];
             float basal = P.BasalDrain * size * (1f + P.SpeedUpkeep * math.max(CritterGenome.SpeedOf(Genome, g0) - 1f, 0f));
             float move = P.MoveCost * size * speed * math.pow(speed / math.max(P.MaxSpeed, 1e-3f), P.SpeedCostExponent - 1f);
-            float drain = (basal + move) * Dt
+            float drain = (basal + move) * dt
                         * (1f + immune * P.ImmuneUpkeep) * (1f + P.ViralDrainMul * load);
             if (load > 0f)
-                Load[i] = math.clamp(load + (P.ViralGrowth - P.ViralClearance - immune * P.ImmuneClearance) * Dt, 0f, 1f);
+                Load[i] = math.clamp(load + (P.ViralGrowth - P.ViralClearance - immune * P.ImmuneClearance) * dt, 0f, 1f);
             drain = math.min(drain, Energy[i]);
             Energy[i] -= drain;
             Drain[i] = drain;
-            Age[i] += Dt;
+            Age[i] += dt;
 
             if (State[i] != CritterState.Alive) return;
             if (Energy[i] <= 0f) State[i] = CritterState.DeadHunger;

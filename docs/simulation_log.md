@@ -672,6 +672,10 @@ For 50k use 1021 cells, 255 founders, `critterCapacity` 4096, 12 critter founder
 
 Recipe, one run per load: `tools/headless_run.sh --out <dir> --set <load> --seconds 600 --replicates 3 --fps 30`. Read from the world rows: `cells` and `critters` (report the count actually reached next to the target), `perf_frame_ms_p95`, `perf_frame_ms_max`, `perf_gc_alloc_bytes`, and the phase columns (`perf_biosphere_system_wait_ms_p95`, `perf_critter_system_wait_ms_p95`, `perf_colony_food_tick_ms_p95`). Compare the 100k load against the sync load for the effect of the deferred completion: the wait columns and the frame p95 should drop, `cells`, `critters` and the energy flow columns should stay within the noise of the replicates.
 
+Rule `lifeLeversEnabled` (default true in the game, `life_levers` in `SystemFlagsLabel()`): cheaper evaluation of critters and cells (docs/map/critters.md, Levers). Headless runs switch it off so that measurements stay comparable.
+Recipe to measure it: run the load twice, as it is and with `rules.lifeLeversEnabled=true` added to `--set`; a single lever is measured with the others set to 1 (`critterFoodSearchTicks`, `critterThinkTicks`, `critterTreadSample`, `critterFarTicks`, `biosphereFarTicks`).
+Compare the phase columns, and `critters`, `cells`, `critter_count_<species>`, `critter_attacks`, `critter_killed_by_critter` and `critter_mean_energy`: they should stay within the noise of the replicates.
+
 ## Columns added in revision 21 (life performance)
 
 Only the perf columns above: with `perfColumnsEnabled` the header gains the phase and frame columns (mean and `_p95` per phase marker, `perf_frame_ms_p95`, `perf_frame_ms_max`, `perf_gc_alloc_bytes`). With the flag off the header is unchanged.

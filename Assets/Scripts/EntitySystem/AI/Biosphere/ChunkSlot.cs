@@ -45,6 +45,9 @@ namespace TheRavine.EntitySystem.Biosphere
         public int   SeedCount;
         public int   GrazeCount;
         public uint  KillMask;
+        // The ticks this step covers: 0 while a far chunk waits. Owed is the time of the waited ones, the tick of the job excluded.
+        public int   Ticks;
+        public float Owed;
         // 0 means FieldA is Current. The job toggles it after the step;
         // the system applies it to ChemistryField in CompletePending.
         public byte  Flip;
@@ -66,23 +69,28 @@ namespace TheRavine.EntitySystem.Biosphere
         public void Execute(int index)
         {
             ref ChunkSlot slot = ref UnsafeUtility.ArrayElementAsRef<ChunkSlot>(Slots.GetUnsafePtr(), index);
+            if (slot.Ticks == 0) return;
+            float lived = Dt + slot.Owed;
             int species = Founder.Length / CellProgram.GenomeSize;
 
-            CellTickJob.Bind(in slot, in Chem, in P, (CellGene*)Founder.GetUnsafeReadOnlyPtr(), species, Dt,
+            CellTickJob.Bind(in slot, in Chem, in P, (CellGene*)Founder.GetUnsafeReadOnlyPtr(), species, lived,
                 (int*)FounderPrograms.GetUnsafeReadOnlyPtr(), (GeneInstruction*)Programs.GetUnsafeReadOnlyPtr()).Execute();
 
             bool flip = slot.Flip != 0;
-            float* current = flip ? slot.FieldB : slot.FieldA;
-            float* spare   = flip ? slot.FieldA : slot.FieldB;
-            if (slot.Uniform != 0)
-                ChemistryKernels.StepUniform(in Chem, current, spare, Dt, P.ReactionMinExtent);
-            else
+            bool emptied = slot.Counters[CellTally.Count] == 0 && (slot.Counters[CellTally.Deaths] != 0 || slot.SeedCount != 0);
+            // The field takes the waited ticks one by one: a single long step would diffuse less and lose stability.
+            float dt = lived / slot.Ticks;
+            for (int t = 0; t < slot.Ticks; t++)
             {
-                bool emptied = slot.Counters[CellTally.Count] == 0 && (slot.Counters[CellTally.Deaths] != 0 || slot.SeedCount != 0);
-                if (ChemistryKernels.Step(in Chem, current, spare, slot.FieldSide, Dt, P.ReactionMinExtent, true, emptied))
+                float* current = flip ? slot.FieldB : slot.FieldA;
+                float* spare   = flip ? slot.FieldA : slot.FieldB;
+                if (slot.Uniform != 0)
+                    ChemistryKernels.StepUniform(in Chem, current, spare, dt, P.ReactionMinExtent);
+                else if (ChemistryKernels.Step(in Chem, current, spare, slot.FieldSide, dt, P.ReactionMinExtent, true, emptied))
                     slot.Uniform = 1;
+                flip = !flip;
             }
-            slot.Flip = (byte)(flip ? 0 : 1);
+            slot.Flip = (byte)(flip ? 1 : 0);
         }
 
         public static JobHandle ScheduleAll(NativeArray<ChunkSlot> slots, int count, in ChemistryView chem, in BiosphereParams p,

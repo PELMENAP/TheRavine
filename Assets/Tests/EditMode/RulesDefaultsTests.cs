@@ -210,7 +210,7 @@ public class RulesDefaultsTests
         Assert.IsTrue(r.KnowledgeEnabled);
         Assert.AreEqual(
             "stress_sources=1 social_relief=1 help_log=0 shelters=1 mask_stress_input=0 mask_task_signal=0"
-            + " stress_contagion=1 player_stress=1 mate_loci=1 knowledge=1 perf_columns=0",
+            + " stress_contagion=1 player_stress=1 mate_loci=1 knowledge=1 life_levers=1 perf_columns=0",
             r.SystemFlagsLabel());
     }
 

@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using Unity.Collections;
+using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.EntitySystem.Critters;
@@ -103,6 +104,210 @@ public class CritterLifecycleTests
         Assert.Greater(system.Seeded, 0);
     }
 
+    private void PullEveryLever()
+    {
+        _p.FoodSearchTicks = 2;
+        _p.ThinkTicks = 2;
+        _p.TreadSample = 4;
+        _p.FarTicks = 4;
+        _p.FarDistance = 100f;
+    }
+
+    private static readonly float2 InFirstChunk = new(10f, 10f);
+
+    [Test]
+    public void LedgerIdentityHoldsWithEveryLever()
+    {
+        PullEveryLever();
+        _p.FoundersPerChunk = 6;
+        _p.ReseedRate = 0.2f;
+        _p.ReseedMaxPerChunk = 30;
+        _env.Keys = CritterTestEnvironment.ChunkBlock(3);
+        var system = Make();
+        system.Observers = new FixedObservers(InFirstChunk);
+
+        Run(system, 0.25f);
+        Sample();
+
+        for (int tick = 0; tick < 200; tick++)
+        {
+            _env.Food += 60f;
+            _ledger.Flows.FoodSpawn += 60f;
+            Run(system, 0.25f);
+            Sample();
+
+            float tolerance = 0.05f + 1e-5f * _ledger.Stock;
+            Assert.LessOrEqual(math.abs(_ledger.Residual), tolerance, $"energy residual at tick {tick}");
+            Assert.LessOrEqual(math.abs(_ledger.SoilResidual), tolerance, $"soil residual at tick {tick}");
+        }
+        Assert.Greater(system.Count, 0);
+    }
+
+    // A critter that does nothing but live, or eat when it has a bias for it.
+    private int AddStill(CritterSystem system, int2 cell, float energy, float eat = 0f)
+    {
+        int c = AddCritter(system, 0, CritterStore.CenterOf(cell), energy);
+        var genome = system.Store.Genome;
+        for (int g = 0; g < CritterGenome.ControllerCount; g++) genome[CritterStore.GenomeOffset(c) + g] = 0f;
+        genome[CritterStore.GenomeOffset(c) + CritterGenome.BiasIndex(CritterOutput.Eat)] = eat;
+        return c;
+    }
+
+    [Test]
+    public void AFarCritterLivesTheSameSecondsInFewerSteps()
+    {
+        _p.FoundersPerChunk = 0;
+        _p.ReseedRate = 0f;
+        _p.FarTicks = 4;
+        _p.FarDistance = 100f;
+        _env.Keys = CritterTestEnvironment.ChunkBlock(3);
+        var system = Make();
+        system.Observers = new FixedObservers(InFirstChunk);
+        Run(system, 0.25f);
+
+        int near = AddStill(system, new int2(5, 5), 20f);
+        int far = AddStill(system, new int2(2 * 64 + 5, 2 * 64 + 5), 20f);
+        int nearSteps = 0, farSteps = 0;
+        const int ticks = 16;
+        for (int t = 1; t <= ticks; t++)
+        {
+            Run(system, 0.25f);
+            if (system.Store.LivedTicks[near] > 0) nearSteps++;
+            if (system.Store.LivedTicks[far] > 0) farSteps++;
+            Assert.AreEqual(t * 0.25f, system.Store.Age[near], 1e-4f);
+            Assert.AreEqual(t * 0.25f, system.Store.Age[far] + system.Store.Owed[far], 1e-4f, "no second is lost");
+        }
+        Assert.AreEqual(ticks, nearSteps);
+        Assert.AreEqual(ticks / 4, farSteps);
+        float perSecond = (20f - system.Store.Energy[near]) / system.Store.Age[near];
+        Assert.Greater(perSecond, 0f);
+        Assert.AreEqual(perSecond, (20f - system.Store.Energy[far]) / system.Store.Age[far], 1e-3f * perSecond, "the same drain per second");
+
+        system.Observers = null;
+        Run(system, 0.25f);
+        Assert.AreEqual(0f, system.Store.Owed[far], "without an observer source every critter catches up");
+        Assert.AreEqual(system.Store.Age[near], system.Store.Age[far], 1e-4f);
+    }
+
+    [Test]
+    public void ADecisionIsMadeOncePerThinkTicks()
+    {
+        _p.FoundersPerChunk = 0;
+        _p.ReseedRate = 0f;
+        _p.ThinkTicks = 2;
+        var system = Make();
+        Run(system, 0.25f);
+        int c = AddStill(system, new int2(5, 5), 20f);
+        Run(system, 0.25f);
+        Assert.AreEqual(1, system.Store.Thinks[c], "a new critter thinks at once");
+        Run(system, 0.25f);
+
+        int thoughts = 0;
+        for (int t = 0; t < 8; t++)
+        {
+            Run(system, 0.25f);
+            thoughts += system.Store.Thinks[c];
+        }
+        Assert.AreEqual(4, thoughts);
+
+        var flee = system.Store.Flee;
+        for (int t = 0; t < 4; t++)
+        {
+            flee[c] = 1;
+            Run(system, 0.25f);
+            Assert.AreEqual(1, system.Store.Thinks[c], "a fleeing critter thinks every tick");
+        }
+    }
+
+    [Test]
+    public void FoodIsSearchedOncePerFoodSearchTicks()
+    {
+        _p.FoundersPerChunk = 0;
+        _p.ReseedRate = 0f;
+        _p.EnergyPerSize = 4000f;
+        _p.FoodSearchTicks = 2;
+        var system = Make();
+        Run(system, 0.25f);
+        AddStill(system, new int2(5, 5), 20f, 5f);
+        Run(system, 0.25f);
+        Run(system, 0.25f);
+
+        float before = _env.Food;
+        for (int t = 0; t < 8; t++) Run(system, 0.25f);
+        Assert.AreEqual(4f * CritterTestEnvironment.Nutrition, before - _env.Food, 1e-3f);
+    }
+
+    [Test]
+    public void SampledWalkersTreadForAllOfThem()
+    {
+        const int count = 4000;
+        using var store = new CritterStore(count);
+        for (int i = 0; i < count; i++) store.AddCell(new int2(i & 63, i >> 6), 0, 0, 1f);
+        var moved = store.Moved;
+        var lived = store.Lived;
+        for (int i = 0; i < count; i++) { moved[i] = 1; lived[i] = 0.25f; }
+
+        using var guts = new NativeArray<int>(count, Allocator.TempJob);
+        using var breeders = new NativeArray<int>(count, Allocator.TempJob);
+        using var index = new NativeArray<int>(count, Allocator.TempJob);
+        using var cells = new NativeArray<int2>(count, Allocator.TempJob);
+        using var speed = new NativeArray<float>(count, Allocator.TempJob);
+        using var body = new NativeArray<float>(count, Allocator.TempJob);
+        using var seconds = new NativeArray<float>(count, Allocator.TempJob);
+        using var fled = new NativeArray<float2>(count, Allocator.TempJob);
+        using var counts = new NativeArray<int>(CritterAfterFeedingJob.Slots, Allocator.TempJob);
+        new CritterAfterFeedingJob
+        {
+            State = store.State, Intent = store.Intent, Energy = store.Energy, Genome = store.Genome, GutBlock = store.GutBlock,
+            Moved = moved, Cell = store.Cell, Speed = store.Speed, Ground = store.Ground, Flee = store.Flee, Pos = store.Pos, Lived = lived,
+            Guts = guts, Breeders = breeders, TreadIndex = index, TreadCell = cells, TreadSpeed = speed, TreadBody = body,
+            TreadSeconds = seconds, FledAt = fled, Counts = counts,
+            EnergyPerSize = 80f, TreadSample = 4, Seed = 7u, Count = count,
+        }.Run();
+
+        int walkers = counts[CritterAfterFeedingJob.TreadSlot];
+        Assert.AreEqual(count / 4f, walkers, 0.15f * count / 4f);
+        for (int k = 0; k < walkers; k++) Assert.AreEqual(1f, seconds[k], 1e-6f, "a sampled walker carries the weight of four");
+    }
+
+    [Test]
+    public void ALongStepHoldsTheTriesOfItsTicks()
+    {
+        float chance = 0.5f;
+        Assert.AreEqual(1f, CritterSystem.TriesOver(1, ref chance));
+        Assert.AreEqual(0.5f, chance);
+        Assert.AreEqual(1.75f, CritterSystem.TriesOver(3, ref chance), 1e-5f, "1 + 1/2 + 1/4 tries on average");
+        Assert.AreEqual(0.875f, chance, 1e-5f);
+        chance = 0f;
+        Assert.AreEqual(3f, CritterSystem.TriesOver(3, ref chance));
+        Assert.AreEqual(0f, chance);
+    }
+
+    [Test]
+    public void AChunkIsNearWithinTheDistanceOfAnyObserver()
+    {
+        using var near = new NearChunks();
+        var source = new FixedObservers(new float2(-20f, 10f), new float2(500f, 500f));
+        long[] chunks = { Position2Int.Pack(0, 0), Position2Int.Pack(1, 0), Position2Int.Pack(-1, 0), Position2Int.Pack(3, 3), Position2Int.Pack(0, 1) };
+        var keys = near.Keys(chunks.Length);
+        for (int i = 0; i < chunks.Length; i++) keys[i] = chunks[i];
+        near.Refresh(source, chunks.Length, 100f);
+        byte[] expected = { 1, 0, 1, 1, 0 };
+        for (int i = 0; i < chunks.Length; i++) Assert.AreEqual(expected[i], near.Near[i], $"chunk {i}");
+        AllocationAssert.Zero(() => near.Refresh(source, chunks.Length, 100f), 100, "NearChunks.Refresh");
+    }
+
+    [Test]
+    public void TheLeversAreOneWhileTheirFlagIsOff()
+    {
+        var p = _rules.BuildCritterParams();
+        Assert.AreEqual(1, p.FoodSearchTicks);
+        Assert.AreEqual(1, p.ThinkTicks);
+        Assert.AreEqual(1, p.TreadSample);
+        Assert.AreEqual(1, p.FarTicks);
+        Assert.AreEqual(1, _rules.BuildBiosphereParams().FarTicks);
+    }
+
     [Test]
     public void SwapBackKeepsEveryColumnConsistent()
     {
@@ -120,6 +325,12 @@ public class CritterLifecycleTests
             target[c] = i;
             var drain = store.Drain;
             drain[c] = i * 0.01f;
+            var owed = store.Owed;
+            owed[c] = i * 0.5f;
+            var output = store.Output;
+            output[c * CritterOutput.Count + CritterOutput.Eat] = i + 0.125f;
+            var sense = store.Sense;
+            sense[c * CritterSense.Count + CritterSense.Energy] = i + 0.75f;
             var genome = store.Genome;
             for (int g = 0; g < CritterGenome.Count; g++) genome[CritterStore.GenomeOffset(c) + g] = i * 1000f + g;
         }
@@ -137,6 +348,9 @@ public class CritterLifecycleTests
         Assert.AreEqual((byte)4, store.Intent[1]);
         Assert.AreEqual(4, store.Target[1]);
         Assert.AreEqual(0.04f, store.Drain[1], 1e-6f);
+        Assert.AreEqual(2f, store.Owed[1], 1e-6f);
+        Assert.AreEqual(4.125f, store.Output[CritterOutput.Count + CritterOutput.Eat], 1e-6f);
+        Assert.AreEqual(4.75f, store.Sense[CritterSense.Count + CritterSense.Energy], 1e-6f);
         for (int g = 0; g < CritterGenome.Count; g++)
             Assert.AreEqual(4000f + g, store.Genome[CritterStore.GenomeOffset(1) + g], $"gene {g}");
         Assert.AreEqual(CritterStore.CenterOf(new int2(1, 2)).x, store.Pos[2].x);

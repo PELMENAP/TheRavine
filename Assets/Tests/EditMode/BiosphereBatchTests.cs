@@ -173,6 +173,84 @@ public class BiosphereBatchTests
     }
 
     [Test]
+    public void AWaitedTickGivesTheFieldTheSameSteps()
+    {
+        const float dt = 0.5f;
+        var p = _rules.BuildBiosphereParams();
+        using var table = ChemistryTable.Build(_rules);
+        ChemistryView view = table.View;
+        using var founder = new NativeArray<CellGene>(CellProgram.GenomeSize, Allocator.Persistent);
+        using var programs = new CellPrograms();
+        programs.BindFounders(founder);
+        using var chunk = new ChunkBiosphere(0, in p, in view, programs);
+        int length = p.FieldSide * p.FieldSide * view.Channels;
+        using var a = new NativeArray<float>(length, Allocator.Persistent);
+        using var b = new NativeArray<float>(length, Allocator.Persistent);
+        using var slots = new NativeArray<ChunkSlot>(1, Allocator.Persistent);
+        var first = a;
+        var second = b;
+        var cur = chunk.Field.Current;
+        for (int i = 0; i < length; i++) cur[i] = first[i] = ((i * 7919) % 1000) / 100f;
+
+        var slot = default(ChunkSlot);
+        chunk.Bind(ref slot);
+        chunk.Wait(ref slot, dt);
+        Assert.AreEqual(0, slot.Ticks);
+        Assert.IsTrue(chunk.Waited);
+        chunk.WriteTick(ref slot, 0f, 1u);
+        Assert.AreEqual(2, slot.Ticks);
+        Assert.IsFalse(chunk.Waited);
+        Assert.AreEqual(0f, chunk.Owed);
+        var row = slots;
+        row[0] = slot;
+        BiosphereStepJob.ScheduleAll(slots, 1, in view, in p, founder, programs, dt, default).Complete();
+
+        ChemistryKernels.Step(in view, first, second, p.FieldSide, dt, p.ReactionMinExtent, true);
+        ChemistryKernels.Step(in view, second, first, p.FieldSide, dt, p.ReactionMinExtent, true);
+        Assert.AreEqual(0, slots[0].Flip, "two steps end in the buffer they began in");
+        for (int i = 0; i < length; i++) Assert.AreEqual(first[i], cur[i], 1e-5f * math.max(1f, math.abs(first[i])), $"value {i}");
+    }
+
+    [Test]
+    public void FarChunksTakeTurnsAndKeepTheEnergyBalanceAndTheElementMass()
+    {
+        var ledger = new EnergyLedger();
+        using var system = new BiosphereSystem(_rules) { Deferred = true, Observers = new FixedObservers(new float2(10f, 10f)) };
+        int farTicks = _rules.BuildBiosphereParams().FarTicks;
+        Assert.Greater(farTicks, 1, "the lever is on by default");
+        system.Tick(0.5f, _index, ledger, 16);
+        system.CompletePending();
+        Pour(system);
+        float4 mass0 = system.SampleElementMass();
+
+        for (int tick = 0; tick < 50; tick++)
+        {
+            float before = system.EnergyStock;
+            ledger.Flows = default;
+            system.Tick(0.5f, _index, ledger, 16);
+            system.CompletePending();
+
+            int waited = 0;
+            for (int i = 0; i < system.ChunkCount; i++)
+            {
+                if (!system.Chunks[i].Waited) continue;
+                waited++;
+                Assert.Less(system.Chunks[i].OwedTicks, farTicks);
+                Assert.AreNotEqual(Position2Int.Pack(0, 0), system.Chunks[i].Key, "the chunk of the observer never waits");
+            }
+            Assert.Greater(waited, 0);
+
+            ref var f = ref ledger.Flows;
+            float expected = before + f.CellSeed + f.CellSoilIntake + f.CellYield
+                           - f.CellBasal - f.CellDivision - f.CellFruitCost - (f.SoilReturn - f.CellEmigrantReturn + f.CellDeath) - f.CellEmigrate;
+            Assert.AreEqual(expected, system.EnergyStock, 1e-3f * math.max(1f, expected) + 0.05f, $"energy at tick {tick}");
+        }
+        float4 mass = system.SampleElementMass();
+        for (int e = 0; e < 4; e++) Assert.AreEqual(mass0[e], mass[e], 1e-3f * math.max(1f, mass0[e]), $"element {e}");
+        Assert.Greater(system.CellCount, 0);
+    }
+
+    [Test]
     public void DeferredTicksOver64ChunksKeepTheEnergyBalanceAndTheElementMass()
     {
         var ledger = new EnergyLedger();

@@ -111,7 +111,7 @@ public sealed partial class ChunkFoodIndex
 
     // One bite of a wooden object, or of a stone, in the 3x3 terrain cells around the position.
     // The same law for every object: a colony building of wood wears like a tree.
-    public bool TryGnaw(float2 position, bool stone, out bool removed)
+    public bool TryGnaw(float2 position, bool stone, out bool removed, int bites = 1)
     {
         removed = false;
         if (_map == null) return false;
@@ -149,13 +149,13 @@ public sealed partial class ChunkFoodIndex
                 if (!cd.TryGetObject(MapGenerator.BuildOfTerrain(idx, sub), out ObjectInstInfo info)) continue;
                 byte kind = GnawKindOf(info.PrefabID);
                 if (kind == GnawNone || (kind == GnawStone) != stone) continue;
-                if (Bite(fc, cd, key, in info, kind, out removed)) return true;
+                if (Bite(fc, cd, key, in info, kind, bites, out removed)) return true;
             }
         }
         return false;
     }
 
-    private bool Bite(FoodChunk fc, ChunkData cd, long key, in ObjectInstInfo info, byte kind, out bool removed)
+    private bool Bite(FoodChunk fc, ChunkData cd, long key, in ObjectInstInfo info, byte kind, int bites, out bool removed)
     {
         removed = false;
         float wear = cd.WearOf(info.PrimaryIdx);
@@ -170,10 +170,10 @@ public sealed partial class ChunkFoodIndex
         float portion = kind == GnawStone ? p.StoneBitePortion
             : kind == GnawDeadWood ? p.WoodBitePortion * p.DeadWoodWearMul
             : p.WoodBitePortion;
-        wear += portion;
+        wear += portion * bites;
         cd.SetWear(info.PrimaryIdx, wear);
 
-        if (kind == GnawStone) Weather(fc, cd, _registry.Get(info.PrefabID).StoneSize, in p);
+        if (kind == GnawStone) Weather(fc, cd, _registry.Get(info.PrefabID).StoneSize * bites, in p);
         // Float sums of the portion fall just short of 1.
         if (wear < 1f - 1e-4f) return true;
 

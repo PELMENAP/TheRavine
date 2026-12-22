@@ -115,6 +115,8 @@ public sealed partial class SimulationRules
     [SerializeField] private float biosphereSporeMaxCells = 192f;
     [Tooltip("Multiplies the dt of the whole biosphere step: cells, reactions, diffusion, exchange, fruit timers and the reseed budget. Soil regeneration outside the biosphere is not scaled.")]
     [SerializeField, Range(0.1f, 8f)] private float biosphereTimeScale = 1f;
+    [Tooltip("The cells of a far chunk (lifeFarDistance) take one step in this many ticks, over the whole time that passed; the field keeps its usual steps. 1: every tick. Needs lifeLeversEnabled.")]
+    [SerializeField, Range(1, 8)] private int biosphereFarTicks = 2;
 
     [SerializeField] private bool  biosphereViewEnabled = true;
     [SerializeField] private bool  biosphereViewPanel = false;
@@ -334,7 +336,9 @@ public sealed partial class SimulationRules
             SporeCost         = math.max(cellSporeCost, 0f),
             SporeMaxCells     = math.max(biosphereSporeMaxCells, 1f),
             TimeScale         = math.clamp(biosphereTimeScale, 0.1f, 8f),
-            ReseedEmptyOnly   = biosphereReseedEmptyOnly
+            ReseedEmptyOnly   = biosphereReseedEmptyOnly,
+            FarTicks          = LeverTicks(biosphereFarTicks),
+            FarDistance       = math.max(lifeFarDistance, 0f)
         };
     }
 
@@ -359,6 +363,7 @@ public sealed partial class SimulationRules
         cellSporeEnergy = math.max(cellSporeEnergy, cellSporeCost);
         biosphereSporeMaxCells = math.max(biosphereSporeMaxCells, 1f);
         biosphereTimeScale = math.clamp(biosphereTimeScale, 0.1f, 8f);
+        biosphereFarTicks = math.clamp(biosphereFarTicks, 1, 8);
         cellSeedShare = math.clamp(cellSeedShare, 0f, 0.9f);
         cellSeedGutSeconds = math.max(cellSeedGutSeconds, 1f);
         cellGrazeFraction = math.saturate(cellGrazeFraction);

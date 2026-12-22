@@ -12,8 +12,8 @@ namespace TheRavine.EntitySystem.Critters
         int CopyFruitCells(ref long[] buffer);
         bool TryEat(float2 position, bool plant, bool fruit, out float energy, out bool wasFruit, out int origin);
         bool TryEatCarrion(float2 position, out float energy);
-        // Wears the nearest wooden object, or stone, by one bite; removed is set when this bite wore it out.
-        bool TryGnaw(float2 position, bool stone, out bool removed);
+        // Wears the nearest wooden object, or stone, by this many bites; removed is set when they wore it out.
+        bool TryGnaw(float2 position, bool stone, out bool removed, int bites);
         void FillGnawBlocks(long chunkKey, NativeArray<byte> wood, NativeArray<byte> stone);
         // The cells with food, wood and stone as 64 rows of bits. False when the source keeps no rows: a bite is then tried anywhere.
         bool FillReachRows(long chunkKey, NativeArray<ulong> food, NativeArray<ulong> wood, NativeArray<ulong> stone);
@@ -23,13 +23,13 @@ namespace TheRavine.EntitySystem.Critters
         bool TryAddCorpse(float2 position, float energy, ref ViralPayload payload, bool hasPayload);
         bool TryTakeEatenPayload(out ViralPayload payload);
         float ReturnToSoil(float2 position, float amount);
-        void TreadBatch(NativeArray<int2> cells, NativeArray<float> speed, NativeArray<float> maxEnergy, int count, float dt,
+        void TreadBatch(NativeArray<int2> cells, NativeArray<float> speed, NativeArray<float> maxEnergy, NativeArray<float> seconds, int count,
             NativeArray<float> groundSpeed);
         float ReturnToSoilBatch(NativeArray<int2> cells, NativeArray<float> amount, int count);
         bool TryQueueGraze(float2 position, long critter);
         int TakeGrazeResults(ref GrazeResult[] buffer);
         float GrazeInTransit { get; }
-        float TryRaidNest(float2 position);
+        float TryRaidNest(float2 position, int bites);
         bool FillDanger(long chunkKey, NativeArray<float> blocks);
         void MarkFlight(NativeArray<float2> positions, int count, float dt);
     }
@@ -56,7 +56,7 @@ namespace TheRavine.EntitySystem.Critters
 
         public bool TryEatCarrion(float2 position, out float energy) => _index.TryEatCarrion(position, out energy);
 
-        public bool TryGnaw(float2 position, bool stone, out bool removed) => _index.TryGnaw(position, stone, out removed);
+        public bool TryGnaw(float2 position, bool stone, out bool removed, int bites) => _index.TryGnaw(position, stone, out removed, bites);
 
         public void FillGnawBlocks(long chunkKey, NativeArray<byte> wood, NativeArray<byte> stone)
             => _index.FillGnawBlocks(chunkKey, wood, stone);
@@ -106,10 +106,10 @@ namespace TheRavine.EntitySystem.Critters
 
         public ColonyRegistry Colonies { get; set; }
 
-        public float TryRaidNest(float2 position)
+        public float TryRaidNest(float2 position, int bites)
         {
             var owner = Colonies?.NestAt(position);
-            return owner == null ? 0f : NestRaid.Bite(owner, -1, position, in SimulationRules.Frame);
+            return owner == null ? 0f : NestRaid.Bite(owner, -1, position, in SimulationRules.Frame, bites);
         }
 
         public bool FillDanger(long chunkKey, NativeArray<float> blocks)
@@ -155,9 +155,9 @@ namespace TheRavine.EntitySystem.Critters
 
         public float ReturnToSoil(float2 position, float amount) => _index.ReturnToSoil(position.x, position.y, amount);
 
-        public void TreadBatch(NativeArray<int2> cells, NativeArray<float> speed, NativeArray<float> maxEnergy, int count, float dt,
+        public void TreadBatch(NativeArray<int2> cells, NativeArray<float> speed, NativeArray<float> maxEnergy, NativeArray<float> seconds, int count,
             NativeArray<float> groundSpeed)
-            => _index.TreadBatch(cells, speed, maxEnergy, count, dt, groundSpeed);
+            => _index.TreadBatch(cells, speed, maxEnergy, seconds, count, groundSpeed);
 
         public float ReturnToSoilBatch(NativeArray<int2> cells, NativeArray<float> amount, int count)
             => _index.ReturnToSoilBatch(cells, amount, count);

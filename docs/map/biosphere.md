@@ -49,6 +49,9 @@ The view uses the local camera pivot, then the main camera or an active game cam
    then spatial reactions, diffusion and exchange (`ChemistryKernels.Step`); it writes only slot `i`'s memory and toggles its flip.
    Empty uniform fields run `ChemistryKernels.StepUniform` once per tick without diffusion. A queued seed or writable view expands the current vector before local access.
    `ChunkBiosphere.WriteTick` refreshes expanded pointers before scheduling. On extinction, exchange compares final vectors exactly and keeps spatial storage for reuse.
+   Lever `biosphereFarTicks` (behind `lifeLeversEnabled`, see [critters](critters.md)): a chunk with no observer in `lifeFarDistance` steps once in this many ticks (`ChunkBiosphere.Wait`, `Turn`).
+   Its cells take one step over the whole time, with `ChunkSlot.Ticks` times the limits of fruit and emigrants; the field takes the waited ticks one by one, so diffusion keeps its rate.
+   Queued seeds, grazes and kills wait in the chunk. `Collect` counts the stock of a waiting chunk and books none of its flows. A tick with `ComputeMass` steps every chunk.
 5. `CellTickJob` first removes the species of `ChunkBiosphere.KillMask`, then applies seeds; per cell: sense morphogens, run the genome, take substances, react inside the cell, take soil energy,
    pay basal drain (death at zero), excrete, produce morphogens, fruit, apoptosis, spore, divide into a free land cell of the chunk or across its border.
 6. `BiosphereSystem.CompletePending` (field state goes to `ChemistryField`, then `Collect`): flows to `EnergyLedger`, `ChunkFoodIndex.DrawSoil`, `ReturnToSoilLocal` for dead

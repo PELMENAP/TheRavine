@@ -124,10 +124,11 @@ namespace TheRavine.EntitySystem.Biosphere
                 SoilBudget = slot.SoilBudget, Seed = slot.Seed,
                 FieldSide = slot.FieldSide, FieldShift = slot.FieldShift,
                 SeedCount = slot.SeedCount, GrazeCount = slot.GrazeCount, SpeciesCount = speciesCount, KillMask = slot.KillMask,
-                Capacity = slot.Capacity, FruitCapacity = slot.FruitCapacity,
-                // The outbox is bounded by the rules and by the array made at chunk creation; spores and border divisions count separately.
-                EmigrantCapacity = math.min(p.EmigrantsPerChunkTick, slot.EmigrantCapacity),
-                SporeCapacity = math.min(p.SporesPerChunkTick, slot.EmigrantCapacity),
+                Capacity = slot.Capacity, FruitCapacity = math.min(math.max(p.FruitPerChunkTick, 1) * slot.Ticks, slot.FruitCapacity),
+                // The outbox is bounded by the rules (per tick, so a step over several ticks holds more) and by the array made at chunk creation;
+                // spores and border divisions count separately.
+                EmigrantCapacity = math.min(p.EmigrantsPerChunkTick * slot.Ticks, slot.EmigrantCapacity),
+                SporeCapacity = math.min(p.SporesPerChunkTick * slot.Ticks, slot.EmigrantCapacity),
                 OutboxCapacity = slot.EmigrantCapacity,
                 ComputeMass = slot.ComputeMass != 0, Uniform = slot.Uniform != 0,
                 Field = flip ? slot.FieldB : slot.FieldA,

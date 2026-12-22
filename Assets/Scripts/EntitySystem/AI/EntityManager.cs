@@ -465,6 +465,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _codex?.NoteEnergy(in _ledger.Last);
     }
 
+    int ICritterObserverSource.ObserverCount => _entities.Count + _players.Count;
+
     int ICritterObserverSource.CollectObservers(NativeArray<float2> buffer, int max)
     {
         int n = 0;

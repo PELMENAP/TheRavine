@@ -117,6 +117,16 @@ public sealed partial class SimulationRules
     [SerializeField] private float critterStoneFertility = 0.002f;
     [Tooltip("Stone raises the fertility of a chunk no higher than this.")]
     [SerializeField] private float critterStoneFertilityCeiling = 1.5f;
+    [Tooltip("A critter looks for food once in this many ticks; a bite of wood, stone or a nest then counts for all of them. 1: every tick. Needs lifeLeversEnabled.")]
+    [SerializeField, Range(1, 8)] private int critterFoodSearchTicks = 2;
+    [Tooltip("A critter senses and decides once in this many ticks and repeats the decision in between; one that flees or attacks decides every tick. 1: every tick. Needs lifeLeversEnabled.")]
+    [SerializeField, Range(1, 8)] private int critterThinkTicks = 2;
+    [Tooltip("One in this many walkers treads the soil, with this weight. 1: all of them. Needs lifeLeversEnabled.")]
+    [SerializeField, Range(1, 8)] private int critterTreadSample = 4;
+    [Tooltip("A critter in a far chunk (lifeFarDistance) lives one tick in this many, over the whole time that passed. 1: every tick. Needs lifeLeversEnabled.")]
+    [SerializeField, Range(1, 8)] private int critterFarTicks = 4;
+    [Tooltip("Most radians a critter turns in one step that covers several ticks, so that it does not spin past what it turns to.")]
+    [SerializeField] private float critterFarMaxTurn = 1.6f;
     [SerializeField] private bool  critterViewEnabled = true;
     [SerializeField] private float critterViewRadius = 80f;
     [SerializeField] private int   critterViewMaxInstances = 20000;
@@ -320,11 +330,25 @@ public sealed partial class SimulationRules
             StoneBiteCost     = math.max(critterStoneBiteCost, 0f),
             StoneFertility    = math.max(critterStoneFertility, 0f),
             StoneFertilityCeiling = math.max(critterStoneFertilityCeiling, 0f),
+            FoodSearchTicks   = LeverTicks(critterFoodSearchTicks),
+            ThinkTicks        = LeverTicks(critterThinkTicks),
+            TreadSample       = LeverTicks(critterTreadSample),
+            FarTicks          = LeverTicks(critterFarTicks),
+            FarMaxTurn        = math.max(critterFarMaxTurn, 0f),
+            FarDistance       = math.max(lifeFarDistance, 0f),
         };
     }
 
+    private int LeverTicks(int ticks) => lifeLeversEnabled ? math.clamp(ticks, 1, 8) : 1;
+
     private void ValidateCritters()
     {
+        lifeFarDistance = math.max(lifeFarDistance, 0f);
+        critterFoodSearchTicks = math.clamp(critterFoodSearchTicks, 1, 8);
+        critterThinkTicks = math.clamp(critterThinkTicks, 1, 8);
+        critterTreadSample = math.clamp(critterTreadSample, 1, 8);
+        critterFarTicks = math.clamp(critterFarTicks, 1, 8);
+        critterFarMaxTurn = math.max(critterFarMaxTurn, 0f);
         critterCapacity = math.clamp(critterCapacity, 16, 4000000);
         critterMaxPopulation = math.clamp(critterMaxPopulation, 16, 4000000);
         critterTickInterval = math.max(critterTickInterval, 0.02f);
