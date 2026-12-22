@@ -327,6 +327,7 @@ public sealed partial class ColonyPopulation
             LifeLog?.Death(model, cause);
             Lineage.Death(model.EntityId, SimulationClock.Time);
             RemoveEntitySwapBack(model);
+            Economy?.CreatureDied(model.EntityId, model.Colony);
             Died?.Invoke(model);
 
             if (_deferredCount == _deferredDispose.Length)

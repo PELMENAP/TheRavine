@@ -34,7 +34,15 @@ public sealed class WorldEconomy
         History = new PriceHistory(goods.Length, rules.PriceBucketCount, rules.PriceBucketSeconds);
         Exchange.History = History;
         Exchange.FeePaid = NoteFee;
+        Bounties = new BountyBoard(Accounts, rules);
+        _books = new IDealBook[] { Bounties };
     }
+
+    private readonly IDealBook[] _books;
+    private int[] _creatures = new int[16];
+    public BountyBoard Bounties { get; }
+    // A part of the loaded save beyond the accounts was invalid and was dropped.
+    public bool PartsRejected { get; private set; }
 
     public MoneyAccounts Accounts { get; } = new();
     public ExchangeService Exchange { get; }
@@ -70,6 +78,7 @@ public sealed class WorldEconomy
         Accounts.Open(MoneyAccounts.Vault, save.vault);
         for (int i = 0; i < save.colonyIds.Length; i++)
             Accounts.Open(CodexAuthor.ForColony(save.colonyIds[i]), save.treasuries[i]);
+        LoadWallets(save);
         return true;
     }
 
@@ -86,6 +95,8 @@ public sealed class WorldEconomy
         }
 
         if (_saved == null) return;
+        // Founders are new creatures: no saved wallet has an owner among them.
+        if (founded) SettleCreatures(null);
         for (int i = 0; i < _saved.colonyIds.Length; i++)
         {
             if (_colonies.TryGetById(_saved.colonyIds[i], out var colony) && !colony.IsWild)
@@ -114,6 +125,7 @@ public sealed class WorldEconomy
         }
 
         Exchange.Step(now);
+        Bounties.Step(now);
         History.Step(now, Census);
         if (map != null && now >= _nextCensus)
         {
@@ -154,8 +166,19 @@ public sealed class WorldEconomy
         return Accounts.Leave(id);
     }
 
-    // As if the open lots of the owner were cancelled.
-    public long Holdings(int id) => Accounts.BalanceOf(id) + Exchange.EscrowedMoney(id);
+    // As if the open lots and deals of the owner were cancelled.
+    public long Holdings(int id)
+    {
+        long sum = Accounts.BalanceOf(id) + Exchange.EscrowedMoney(id);
+        for (int i = 0; i < _books.Length; i++) sum += _books[i].Refundable(id);
+        return sum;
+    }
+
+    // Death, disconnect and extinction end every open deal of the owner.
+    public void CloseDeals(int id)
+    {
+        for (int i = 0; i < _books.Length; i++) _books[i].Close(id);
+    }
 
     public bool TryHostBalance(out long balance)
     {
@@ -166,12 +189,56 @@ public sealed class WorldEconomy
     // A dead owner without an heir leaves its money to the colony of its body, otherwise to the vault.
     public void Inherit(int deceased, ColonyState colony)
     {
+        CloseDeals(deceased);
         bool toColony = colony != null && !colony.IsWild && colony.MemberCount > 0;
         MoveAll(deceased, toColony ? AccountOf(colony) : MoneyAccounts.Vault, MoneyReason.Inheritance);
     }
 
+    // A dead creature's money goes to its colony, otherwise to the vault, and its account ends.
+    public void CreatureDied(int entityId, ColonyState colony)
+    {
+        if (!CodexAuthor.IsEntity(entityId)) return;
+        Inherit(entityId, colony);
+        if (Accounts.BalanceOf(entityId) == 0) Accounts.Leave(entityId);
+    }
+
+    // A creature that becomes a player's body leaves its money to that player.
+    public void CreatureBecomes(int entityId, int player)
+    {
+        if (!CodexAuthor.IsEntity(entityId)) return;
+        CloseDeals(entityId);
+        MoveAll(entityId, player, MoneyReason.Inheritance);
+        if (Accounts.BalanceOf(entityId) == 0) Accounts.Leave(entityId);
+    }
+
+    // Wallets whose owner does not live go to the vault; alive == null when no creature of the save does.
+    public void SettleCreatures(System.Func<int, bool> alive)
+    {
+        int count = 0;
+        for (int row = 0; row < Accounts.Count; row++)
+        {
+            int id = Accounts.IdAt(row);
+            if (!CodexAuthor.IsEntity(id) || (alive != null && alive(id))) continue;
+            if (count == _creatures.Length) System.Array.Resize(ref _creatures, count * 2);
+            _creatures[count++] = id;
+        }
+        for (int i = 0; i < count; i++) CreatureDied(_creatures[i], null);
+    }
+
+    public long CreatureMoney
+    {
+        get
+        {
+            long sum = 0;
+            for (int row = 0; row < Accounts.Count; row++)
+                if (CodexAuthor.IsEntity(Accounts.IdAt(row))) sum += Accounts.BalanceAt(row);
+            return sum;
+        }
+    }
+
     public void ColonyExtinct(ColonyState colony)
     {
+        CloseDeals(AccountOf(colony));
         Exchange.CancelAll(AccountOf(colony));
         Exchange.RedirectFees(AccountOf(colony));
         MoveAll(AccountOf(colony), MoneyAccounts.Vault, MoneyReason.Extinction);
@@ -250,7 +317,46 @@ public sealed class WorldEconomy
         vaultStock.Capture(out save.vaultGoods, out save.vaultCounts);
         hostReturns.Capture(out save.hostGoods, out save.hostCounts);
         Census.Capture(out save.censusGoods, out save.censusAverages);
+        CaptureWallets(save);
         return save;
+    }
+
+    private void CaptureWallets(EconomySave save)
+    {
+        var ids = new List<int>();
+        var money = new List<long>();
+        for (int row = 0; row < Accounts.Count; row++)
+        {
+            int id = Accounts.IdAt(row);
+            if (!CodexAuthor.IsEntity(id)) continue;
+            long held = Holdings(id);
+            if (held <= 0) continue;
+            ids.Add(id);
+            money.Add(held);
+        }
+        save.creatureIds = ids.ToArray();
+        save.creatureMoney = money.ToArray();
+    }
+
+    // An invalid part loads empty: what it held is lost rather than made.
+    private void LoadWallets(EconomySave save)
+    {
+        if (save.creatureIds == null && save.creatureMoney == null) return;
+        if (!ValidWallets(save))
+        {
+            PartsRejected = true;
+            return;
+        }
+        for (int i = 0; i < save.creatureIds.Length; i++) Accounts.Open(save.creatureIds[i], save.creatureMoney[i]);
+    }
+
+    public static bool ValidWallets(EconomySave save)
+    {
+        if (save.creatureIds == null || save.creatureMoney == null || save.creatureIds.Length != save.creatureMoney.Length) return false;
+        var seen = new HashSet<int>();
+        for (int i = 0; i < save.creatureIds.Length; i++)
+            if (!CodexAuthor.IsEntity(save.creatureIds[i]) || !seen.Add(save.creatureIds[i]) || save.creatureMoney[i] < 0) return false;
+        return true;
     }
 
     private void MoveAll(int from, int to, MoneyReason reason)

@@ -451,10 +451,12 @@ namespace TheRavine.EntityControl
             owed.Capture(out profile.ReturnGoods, out profile.ReturnCounts);
         }
 
-        // Death and disconnect: every open lot of the player is cancelled and what it held comes back.
+        // Death and disconnect: every open lot and deal of the player ends and what it held comes back.
         internal void CancelMarketLots()
         {
-            if (IsServer && moneyJoined) economy.Exchange.CancelAll(MoneyAccount);
+            if (!IsServer || !moneyJoined) return;
+            economy.Exchange.CancelAll(MoneyAccount);
+            economy.CloseDeals(MoneyAccount);
         }
     }
 }

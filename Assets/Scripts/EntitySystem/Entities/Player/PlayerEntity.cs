@@ -480,9 +480,13 @@ namespace TheRavine.EntityControl
             if (stats == null || stats.IsDisposed || body == null) return;
 
             DeathCause cause = mortality.Cause;
-            // With an heir the account stays with the player; without one the money stays with the dead body's colony or the vault.
-            if (!heir.Found && ServiceLocator.Services.TryGet(out WorldEconomy economy))
-                economy.Inherit(CodexAuthor.ForPlayer(clientId), body.Colony);
+            // With an heir the account stays with the player, who also takes what the heir had; without one the money stays with
+            // the dead body's colony or the vault.
+            if (ServiceLocator.Services.TryGet(out WorldEconomy economy))
+            {
+                if (heir.Found) economy.CreatureBecomes(heir.EntityId, CodexAuthor.ForPlayer(clientId));
+                else economy.Inherit(CodexAuthor.ForPlayer(clientId), body.Colony);
+            }
 
             var rules = SimulationRules.Active;
             GeneticParameters genes = heir.Found ? heir.Genes : PlayerBodyGenes.NewBody();
@@ -589,6 +593,8 @@ namespace TheRavine.EntityControl
         public bool RequestMarketWatch(int objectId) => playerController != null && playerController.RequestMarketWatch(objectId);
         public bool RequestCasino(CasinoVerb verb, int level, int bet, int choice)
             => playerController != null && playerController.RequestCasino(verb, level, bet, choice);
+        public bool RequestDeal(in DealRequest request) => playerController != null && playerController.RequestDeal(in request);
+        public bool RequestDealView(int tab, bool keep) => playerController != null && playerController.RequestDealView(tab, keep);
         public bool RequestLobby(LobbyAction action, int target, float[] delta, float energy, long offer)
             => playerController != null && playerController.RequestLobby(action, target, delta, energy, offer);
 

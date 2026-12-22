@@ -20,6 +20,7 @@ namespace TheRavine.EntityControl
             if (!moneyJoined && !TryJoinEconomy()) return;
             RetryOwed();
             TickMarketView();
+            TickDealView();
             netMoney.Value = economy.Accounts.BalanceOf(MoneyAccount);
         }
 
@@ -59,6 +60,7 @@ namespace TheRavine.EntityControl
             if (!moneyJoined) return;
             leavingMarket = true;
             economy.Exchange.Detach(MoneyAccount);
+            economy.CloseDeals(MoneyAccount);
         }
 
         private void LeaveEconomy()
@@ -66,6 +68,8 @@ namespace TheRavine.EntityControl
             if (!moneyJoined) return;
             moneyJoined = false;
             watchedGood = -1;
+            watchedTab = -1;
+            economy.CloseDeals(MoneyAccount);
             if (IsOwner && ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.HasLoadedWorld)
             {
                 long balance = economy.Accounts.BalanceOf(MoneyAccount);

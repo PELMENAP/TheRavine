@@ -8,13 +8,13 @@ Line numbers are those of the last generation; after local edits treat them as a
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2060 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1793 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1638 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1653 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 975 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 931 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 844 |
-| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 808 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 846 |
+| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 809 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 788 |
@@ -26,7 +26,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 676 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 645 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 651 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 635 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 611 |
@@ -250,7 +250,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 18–1638 class EntityManager
+- 18–1653 class EntityManager
   - 108 RegisterEnergyConsumer
   - 109 UnregisterEnergyConsumer
   - 130 RaiseSpawned
@@ -281,58 +281,59 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 604 CreateCodex
   - 625 CaptureCodex
   - 634 CreateEconomy
-  - 653 IsPlantFood
-  - 660 CaptureEconomy
-  - 673 StepCodex
-  - 681 CreateColonies
-  - 705 AddExtraColonies
-  - 729 ScoreColonySite
-  - 739 RefreshNestScore
-  - 749 ApplyScenarioFood
-  - 757 AddColony
-  - 767 AddRuntimeColony
-  - 776 SaveBrain
-  - 779 LoadBrain
-  - 782 BrainModelName
-  - 784 ColonyModelName
-  - 787 SaveBestBrainAsync
-  - 797 LoadBrainAsync
-  - 837 ApplyLoadedBrain
-  - 856 Start
-  - 870 StopStartupAsync
-  - 877 InitializeSimulationAsync
-  - 975 DelaySimulation
-  - 986 TickAgents
-  - 1037 PromoteUrgent
-  - 1039 CloseTickWindow
-  - 1070 SweepSkills
-  - 1085 SolveSkills
-  - 1100 IsTickable
-  - 1102 RunTickBatch
-  - 1169 BeginColonyBatches
-  - 1174 RunColonyDecisions
-  - 1179 RunFlocking
-  - 1197 TickColonies
-  - 1253 UpdatePack
-  - 1269 ChooseCaste
-  - 1307 Stimulus
-  - 1314 TickNests
-  - 1369 SetEntityVisible
-  - 1380 SetEntityLabelNear
-  - 1390 SetEntitiesVisible
-  - 1396 RebuildTickSnapshot
-  - 1428 UpdateVisibility
-  - 1457 UpdateVisibilityByCamera
-  - 1498 CreateNestViews
-  - 1504 CreateNestView
-  - 1511 DropCarriedObjects
-  - 1521 ReleaseServices
-  - 1527 UnregisterServices
-  - 1556 OnSplash
-  - 1565 WorldFeatures
-  - 1572 ResolveRules
-  - 1588 OnDestroy
-  - 1595 DisposeSimulation
+  - 656 SettleWallets
+  - 664 IsPlantFood
+  - 671 CaptureEconomy
+  - 684 StepCodex
+  - 692 CreateColonies
+  - 716 AddExtraColonies
+  - 740 ScoreColonySite
+  - 750 RefreshNestScore
+  - 760 ApplyScenarioFood
+  - 768 AddColony
+  - 778 AddRuntimeColony
+  - 787 SaveBrain
+  - 790 LoadBrain
+  - 793 BrainModelName
+  - 795 ColonyModelName
+  - 798 SaveBestBrainAsync
+  - 808 LoadBrainAsync
+  - 848 ApplyLoadedBrain
+  - 867 Start
+  - 881 StopStartupAsync
+  - 888 InitializeSimulationAsync
+  - 990 DelaySimulation
+  - 1001 TickAgents
+  - 1052 PromoteUrgent
+  - 1054 CloseTickWindow
+  - 1085 SweepSkills
+  - 1100 SolveSkills
+  - 1115 IsTickable
+  - 1117 RunTickBatch
+  - 1184 BeginColonyBatches
+  - 1189 RunColonyDecisions
+  - 1194 RunFlocking
+  - 1212 TickColonies
+  - 1268 UpdatePack
+  - 1284 ChooseCaste
+  - 1322 Stimulus
+  - 1329 TickNests
+  - 1384 SetEntityVisible
+  - 1395 SetEntityLabelNear
+  - 1405 SetEntitiesVisible
+  - 1411 RebuildTickSnapshot
+  - 1443 UpdateVisibility
+  - 1472 UpdateVisibilityByCamera
+  - 1513 CreateNestViews
+  - 1519 CreateNestView
+  - 1526 DropCarriedObjects
+  - 1536 ReleaseServices
+  - 1542 UnregisterServices
+  - 1571 OnSplash
+  - 1580 WorldFeatures
+  - 1587 ResolveRules
+  - 1603 OnDestroy
+  - 1610 DisposeSimulation
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -549,7 +550,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs`
 
-- 12–844 class EntityModel
+- 12–846 class EntityModel
   - 32 Activate
   - 33 Deactivate
   - 48 AssignId
@@ -595,16 +596,16 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 664 SetUp
   - 672 RequestReproduce
   - 676 TakeSeed
-  - 685 Configure
-  - 764 Init
-  - 803 InterruptCommand
-  - 805 Dispose
-  - 828 DeepClean
+  - 686 Configure
+  - 766 Init
+  - 805 InterruptCommand
+  - 807 Dispose
+  - 830 DeepClean
   - 14–14 enum FitnessEvent
 
 ## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
 
-- 9–808 class ColonyPopulation
+- 9–809 class ColonyPopulation
   - 63 RestoreLastId
   - 68 HasFreeSlot
   - 76 ColonyPopulation
@@ -621,30 +622,30 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 299 RaiseTickUrgent
   - 301 HandleEntityDied
   - 309 ProcessPendingDeaths
-  - 338 BroadcastDeath
-  - 377 FlushDeferredDisposals
-  - 387 DiscardEntities
-  - 398 RemoveEntitySwapBack
-  - 408 ElectLeader
-  - 425 HandleLeaderDeath
-  - 444 CheckExtinctions
-  - 465 PickFissionParent
-  - 481 PickDonor
-  - 499 ReseedColony
-  - 525 AdoptDonor
-  - 552 TickBudding
-  - 581 Bud
-  - 613 MoveShuffled
-  - 626 ReplaceColonyBrain
-  - 640 MoveFissionShare
-  - 665 TickTransplants
-  - 680 Transplant
-  - 706 MoveMember
-  - 713 JoinColony
-  - 722 QueueJoin
-  - 724 ProcessPendingJoins
-  - 733 Transfer
-  - 777 TickPredators
+  - 339 BroadcastDeath
+  - 378 FlushDeferredDisposals
+  - 388 DiscardEntities
+  - 399 RemoveEntitySwapBack
+  - 409 ElectLeader
+  - 426 HandleLeaderDeath
+  - 445 CheckExtinctions
+  - 466 PickFissionParent
+  - 482 PickDonor
+  - 500 ReseedColony
+  - 526 AdoptDonor
+  - 553 TickBudding
+  - 582 Bud
+  - 614 MoveShuffled
+  - 627 ReplaceColonyBrain
+  - 641 MoveFissionShare
+  - 666 TickTransplants
+  - 681 Transplant
+  - 707 MoveMember
+  - 714 JoinColony
+  - 723 QueueJoin
+  - 725 ProcessPendingJoins
+  - 734 Transfer
+  - 778 TickPredators
   - 44–48 struct PendingJoin
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
@@ -1104,7 +1105,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 
-- 10–644 class PlayerEntity
+- 10–650 class PlayerEntity
   - 44 AddComponentsToEntity
   - 57 AddCreatureComponents
   - 97 AddWorldComponents
@@ -1135,28 +1136,30 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 454 ReportBirth
   - 459 AdoptGenes
   - 477 ApplySuccession
-  - 523 BurnDamage
-  - 533 WindDamage
-  - 549 LightningDamage
-  - 561 OnDied
-  - 575 Teleport
-  - 583 RequestEat
-  - 585 RequestMarketOrder
-  - 587 RequestMarketCancel
-  - 588 RequestMarketQuote
-  - 589 RequestMarketWatch
-  - 590 RequestCasino
-  - 592 RequestLobby
-  - 595 TryEat
-  - 608 RequestPlace
-  - 609 RequestPickUp
-  - 610 RequestCraft
-  - 611 RequestInventoryLayout
-  - 612 IsInventoryLayoutAcknowledged
-  - 614 RestoreProfileVitals
-  - 622 ApplyServerVitals
-  - 630 SetControlMode
-  - 640 DeepClean
+  - 527 BurnDamage
+  - 537 WindDamage
+  - 553 LightningDamage
+  - 565 OnDied
+  - 579 Teleport
+  - 587 RequestEat
+  - 589 RequestMarketOrder
+  - 591 RequestMarketCancel
+  - 592 RequestMarketQuote
+  - 593 RequestMarketWatch
+  - 594 RequestCasino
+  - 596 RequestDeal
+  - 597 RequestDealView
+  - 598 RequestLobby
+  - 601 TryEat
+  - 614 RequestPlace
+  - 615 RequestPickUp
+  - 616 RequestCraft
+  - 617 RequestInventoryLayout
+  - 618 IsInventoryLayoutAcknowledged
+  - 620 RestoreProfileVitals
+  - 628 ApplyServerVitals
+  - 636 SetControlMode
+  - 646 DeepClean
 
 ## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
 

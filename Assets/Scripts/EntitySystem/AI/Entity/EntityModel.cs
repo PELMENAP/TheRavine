@@ -680,6 +680,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
 
     private EnergyLedger _ledger;
     private WarmthField  _warmth;
+    private WorldEconomy _economy;
     public EnergyLedger Ledger => _ledger;
 
     public void Configure(
@@ -735,6 +736,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         ServiceLocator.Services.TryGet(out _motifs);
         ServiceLocator.Services.TryGet(out _helpLog);
         ServiceLocator.Services.TryGet(out _knowledge);
+        ServiceLocator.Services.TryGet(out _economy);
         Speech = new SpeechComponent();
         _voice = SpeechVoiceBank.ClassOf(in ctx.CoordMLP.Params);
         Points = new PointsOfInterestComponent();

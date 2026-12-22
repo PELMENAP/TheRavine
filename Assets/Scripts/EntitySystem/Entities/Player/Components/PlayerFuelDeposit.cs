@@ -15,8 +15,10 @@ namespace TheRavine.EntityControl
 
     public static class PlayerFuelDeposit
     {
+        // economy and performer pay the open bounty for the delivery, as they do for an agent.
         public static FuelDepositResult Try(PlayerBody body, float2 position, ObjectInfo info, PlayerItemLedger ledger,
-            WarmthField warmth, EnergyLedger energy, in SimulationRules.RulesFrame r, out float heat)
+            WarmthField warmth, EnergyLedger energy, in SimulationRules.RulesFrame r, out float heat,
+            WorldEconomy economy = null, int performer = 0)
         {
             heat = 0f;
             if (body == null || !body.IsAvailable) return FuelDepositResult.Dead;
@@ -27,15 +29,17 @@ namespace TheRavine.EntityControl
             if (warmth == null || !(r.ObjectFuelHeatPerUnit > 0f)) return FuelDepositResult.NotReady;
             if (ledger != null && !ledger.TryDebit(info.InventoryItemInfo, 1)) return FuelDepositResult.NoStock;
 
+            float need = Need(economy, colony, warmth, position, TaskKind.BringFuel, in r);
             heat = CreatureCore.DepositFuel(warmth, energy, colony.Stats, position, 1, in r);
             if (!(heat > 0f)) return FuelDepositResult.NotReady;
             colony.Tasks.Complete(TaskKind.BringFuel, position, SimulationClock.TimeD, in r);
+            if (need > 0f) economy.Bounties.Pay(colony.ColonyId, TaskKind.BringFuel, performer, heat, need, SimulationClock.TimeD);
             return FuelDepositResult.Ok;
         }
 
         // Safe food goes into the nest storage, as PutCommand stores what an agent carries. The inventory is outside the energy stock, so no flow is booked.
         public static FuelDepositResult TryFood(PlayerBody body, float2 position, ObjectInfo info, PlayerItemLedger ledger,
-            in SimulationRules.RulesFrame r, out float stored)
+            in SimulationRules.RulesFrame r, out float stored, WorldEconomy economy = null, int performer = 0)
         {
             stored = 0f;
             if (body == null || !body.IsAvailable) return FuelDepositResult.Dead;
@@ -48,12 +52,22 @@ namespace TheRavine.EntityControl
             if (ledger != null && !ledger.TryDebit(info.InventoryItemInfo, 1)) return FuelDepositResult.NoStock;
 
             stored = nutrition;
+            float need = Need(economy, colony, null, position, TaskKind.BringFood, in r);
             colony.Nest.Storage += stored;
             colony.Stats?.RecordStorageStored(stored);
             colony.Stats?.RecordInteraction(ColonyStats.Interaction.Delivered);
             colony.Stats?.RecordInteraction(ColonyStats.Interaction.DeliveredEnergy, stored);
             colony.Tasks.Complete(TaskKind.BringFood, position, SimulationClock.TimeD, in r);
+            if (need > 0f) economy.Bounties.Pay(colony.ColonyId, TaskKind.BringFood, performer, stored, need, SimulationClock.TimeD);
             return FuelDepositResult.Ok;
+        }
+
+        private static float Need(WorldEconomy economy, ColonyState colony, WarmthField warmth, float2 position, TaskKind kind,
+            in SimulationRules.RulesFrame r)
+        {
+            if (economy == null || economy.Bounties.Count == 0) return 0f;
+            ColonyTaskBoard.ReadNeed(colony, warmth, position, in r, out float warmthHere, out float storage);
+            return ColonyTaskBoard.Need(kind, warmthHere, storage, in r);
         }
 
         public static bool IsStorable(ObjectInfo info, in SimulationRules.RulesFrame r)

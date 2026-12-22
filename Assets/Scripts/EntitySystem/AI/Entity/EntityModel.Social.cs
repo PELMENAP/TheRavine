@@ -31,11 +31,28 @@ public partial class EntityModel
         return ColonyTaskBoard.TryPost(colony, kind, at, _warmth, ref _nextTaskPost, SimulationClock.TimeD, in r);
     }
 
-    public float CompleteTask(TaskKind kind)
+    // The need a delivery answers, read before the delivery changes it; 0 while no bounty could pay.
+    public float BountyNeed(TaskKind kind)
+    {
+        var colony = Colony;
+        if (_economy == null || _economy.Bounties.Count == 0 || colony == null || colony.IsWild) return 0f;
+        ref readonly var r = ref SimulationRules.Frame;
+        ColonyTaskBoard.ReadNeed(colony, _warmth, Position2D, in r, out float warmth, out float storage);
+        return ColonyTaskBoard.Need(kind, warmth, storage, in r);
+    }
+
+    // The brain reward of a finished delivery of so much energy: for the task mark and for the bounty that paid it.
+    public float CompleteTask(TaskKind kind, float delivered, float need)
     {
         var colony = Colony;
         if (colony == null || colony.IsWild) return 0f;
-        return colony.Tasks.Complete(kind, Position2D, SimulationClock.TimeD, in SimulationRules.Frame);
+        float reward = colony.Tasks.Complete(kind, Position2D, SimulationClock.TimeD, in SimulationRules.Frame);
+        if (need > 0f)
+        {
+            long pay = _economy.Bounties.Pay(colony.ColonyId, kind, EntityId, delivered, need, SimulationClock.TimeD);
+            if (pay > 0) reward += _economy.Bounties.Reward(pay);
+        }
+        return reward;
     }
 
     public void ShareMemoryWithColony()

@@ -15,24 +15,24 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
 | `Assets/Scripts/Core/Settings` | 8 | 1329 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 145 |
-| `Assets/Scripts/Core/Settings/WorldData` | 17 | 1797 |
+| `Assets/Scripts/Core/Settings/WorldData` | 17 | 1802 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 175 |
 | `Assets/Scripts/Core/Storage` | 5 | 352 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 32 | 5531 |
 | `Assets/Scripts/EntitySystem` | 9 | 1061 |
-| `Assets/Scripts/EntitySystem/AI` | 17 | 3335 |
+| `Assets/Scripts/EntitySystem/AI` | 17 | 3350 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 18 | 3367 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 889 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 15 | 1714 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 15 | 1744 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3711 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6358 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 27 | 4021 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1730 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 27 | 4040 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1732 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 718 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 478 |
@@ -42,8 +42,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 14 | 3590 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 648 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 16 | 2473 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 24 | 5421 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 16 | 2474 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 24 | 5459 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3869 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2260 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -51,12 +51,12 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Storage` | 3 | 157 |
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 837 |
-| `Assets/Scripts/EntitySystem/Economy` | 15 | 1888 |
+| `Assets/Scripts/EntitySystem/Economy` | 19 | 2447 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 383 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 27 | 4322 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 21 | 2021 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 28 | 4456 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 21 | 2035 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 169 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
@@ -109,7 +109,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 107 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 15 | 2227 |
+| `Assets/Scripts/Terminal` | 16 | 2355 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 969 |
 | `Assets/Scripts/Terminal/Rive` | 9 | 1326 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
@@ -120,11 +120,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Console` | 1 | 14 |
 | `Assets/Scripts/UI/Hints` | 4 | 660 |
 | `Assets/Scripts/UI/Inventory` | 18 | 2144 |
-| `Assets/Scripts/UI/Market` | 5 | 662 |
+| `Assets/Scripts/UI/Market` | 6 | 721 |
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1097 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 225 | 47325 |
+| `Assets/Tests/EditMode` | 226 | 47624 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -210,6 +210,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | BoidOutput | struct | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | 18 |
 | BookLot | struct | `Assets/Scripts/EntitySystem/Economy/OrderBook.cs` | 6 |
 | BottleneckThresholds | struct | `Assets/Scripts/EntitySystem/AI/Debug/FrameBottleneckAnalyzer.cs` | 78 |
+| Bounty | struct | `Assets/Scripts/EntitySystem/Economy/BountyBoard.cs` | 3 |
+| BountyCommand | class | `Assets/Scripts/Terminal/DealCommand.cs` | 92 |
 | BrainForwardJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 73 |
 | BreakNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 100 |
 | BuildingLimits | struct | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingDevelopment.cs` | 17 |
@@ -297,6 +299,16 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CritterTotals | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 233 |
 | CritterWorldView | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterWorld.cs` | 9 |
 | DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 161 |
+| DealActor | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 45 |
+| DealFlags | enum | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 9 |
+| DealRequest | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 29 |
+| DealResult | enum | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 6 |
+| DealResultEvent | struct | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 127 |
+| DealRow | struct | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 13 |
+| DealRowKind | enum | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 7 |
+| DealTab | enum | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 27 |
+| DealVerb | enum | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 4 |
+| DealViewEvent | struct | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 126 |
 | DeathCause | enum | `Assets/Scripts/EntitySystem/AI/Entity/Components/MortalityComponent.cs` | 3 |
 | DebugArgError | enum | `Assets/Scripts/Core/Utilities/DebugCommandArgs.cs` | 5 |
 | DebugBiosphere | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 84 |
@@ -334,7 +346,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Extension | class | `Assets/Scripts/Core/Utilities/Extentions.cs` | 7 |
 | Facet | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 29 |
 | FaderOnTransit | class | `Assets/Scripts/Core/Fader.cs` | 9 |
-| FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 298 |
+| FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 315 |
 | FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 491 |
 | FarMode | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 162 |
 | FeedingLatchTests | class | `Assets/Tests/EditMode/StartleTests.cs` | 82 |
@@ -393,6 +405,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IBlueprintStock | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 227 |
 | IBuildProbe | interface | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingDevelopment.cs` | 5 |
 | IClientGraphics | interface | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 16 |
+| IDealBook | interface | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 61 |
 | IEnergyComponent | interface | `Assets/Scripts/Model/BehavioursMap/Energy/EnergyComponent.cs` | 4 |
 | IEnergyStore | interface | `Assets/Scripts/Model/BehavioursMap/Energy/EnergyComponent.cs` | 13 |
 | IEntityCommand | interface | `Assets/Scripts/EntitySystem/AI/Entity/Commands/EntityCommand.cs` | 5 |

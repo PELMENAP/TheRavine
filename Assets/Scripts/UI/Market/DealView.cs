@@ -1,0 +1,59 @@
+using System.Globalization;
+
+// The words of the deals: the same ones the terminal prints and the panel shows.
+public static class DealView
+{
+    public static string Result(DealResult result) => result switch
+    {
+        DealResult.Ok => "принято",
+        DealResult.Closed => "такие сделки в этом мире выключены",
+        DealResult.Busy => "слишком частые запросы",
+        DealResult.Dead => "тело мертво",
+        DealResult.BadRequest => "недопустимые условия",
+        DealResult.NoColony => "нет такой колонии",
+        DealResult.NoMoney => "не хватает денег",
+        DealResult.Full => "слишком много открытых сделок",
+        DealResult.NotFound => "нет такой сделки",
+        DealResult.NotYours => "это чужая сделка",
+        DealResult.OwnDeal => "нельзя заключить сделку с собой",
+        DealResult.TooFar => "слишком далеко",
+        DealResult.NotEligible => "условия не выполнены",
+        DealResult.NoGoods => "нечего передать",
+        DealResult.AlreadyKnown => "это уже известно",
+        _ => "сделки недоступны",
+    };
+
+    public static string Verb(DealVerb verb) => verb switch
+    {
+        DealVerb.FundBounty => "Баунти",
+        DealVerb.CancelBounty => "Отмена баунти",
+        _ => "Сделка",
+    };
+
+    public static string Answer(DealVerb verb, DealResult result, int id, long amount)
+    {
+        string number = id > 0 ? $" #{id}" : string.Empty;
+        string money = result == DealResult.Ok && amount > 0 ? $", {amount} монет" : string.Empty;
+        return $"{Verb(verb)}{number}: {Result(result)}{money}";
+    }
+
+    public static string Task(TaskKind kind) => kind == TaskKind.BringFuel ? "топливо" : "еда";
+
+    public static string Number(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    // One line: what is offered, the terms and what returns when it fails.
+    public static string Row(in DealRow row) => row.Kind switch
+    {
+        DealRowKind.Bounty => $"#{row.Id} колония {row.Party}: {Task((TaskKind)row.Subject)}, {Number(row.Value)} за единицу энергии, " +
+            $"осталось {row.Amount}, {Number(row.Seconds)} с; остаток вернётся заказчику{Own(row)}",
+        _ => string.Empty,
+    };
+
+    public static string Empty(DealTab tab) => tab switch
+    {
+        DealTab.Bounties => "Открытых баунти нет",
+        _ => "Пусто",
+    };
+
+    private static string Own(in DealRow row) => (row.Flags & DealFlags.Own) != 0 ? " (моя)" : string.Empty;
+}

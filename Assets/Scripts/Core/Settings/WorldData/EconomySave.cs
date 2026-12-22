@@ -25,6 +25,9 @@ namespace TheRavine.Base
         public float[] tradeReserve;
         public float[] tradeTolerance;
         public float[] storageOwed;
+        // Wallets of living creatures by entity id.
+        public int[] creatureIds;
+        public long[] creatureMoney;
 
         public EconomySave Clone() => new()
         {
@@ -45,6 +48,8 @@ namespace TheRavine.Base
             tradeReserve = tradeReserve != null ? (float[])tradeReserve.Clone() : null,
             tradeTolerance = tradeTolerance != null ? (float[])tradeTolerance.Clone() : null,
             storageOwed = storageOwed != null ? (float[])storageOwed.Clone() : null,
+            creatureIds = creatureIds != null ? (int[])creatureIds.Clone() : null,
+            creatureMoney = creatureMoney != null ? (long[])creatureMoney.Clone() : null,
         };
     }
 }

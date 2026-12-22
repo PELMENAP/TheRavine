@@ -637,17 +637,28 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (!active.EconomyEnabled) return;
         _economy = new WorldEconomy(_colonies, active);
         ServiceLocator.Register(_economy);
-        _trader = new ColonyTrader(_economy, _ledger, active, IsPlantFood);
+        _trader = new ColonyTrader(_economy, _ledger, active, IsPlantFood, _warmth);
 
         if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
         {
             if (!_economy.Load(registry.GetCurrentState().economy))
                 RavineLog.Warning("[EntityManager] Saved economy is invalid: the world starts with an empty economy");
+            else if (_economy.PartsRejected)
+                RavineLog.Warning("[EntityManager] Part of the saved economy is invalid: it starts empty");
 
             if (ServiceLocator.Services.TryGet(out TheRavine.Base.AutosaveCoordinator autosave))
                 _economySave = autosave.SubscribeBeforeSave(() => CaptureEconomy(registry));
         }
         else _economy.Load(null);
+    }
+
+    // A saved wallet whose creature is not in the restored population goes to the vault.
+    private void SettleWallets()
+    {
+        if (_economy == null) return;
+        var alive = new System.Collections.Generic.HashSet<int>();
+        for (int i = 0; i < _entities.Count; i++) alive.Add(_entities[i].EntityId);
+        _economy.SettleCreatures(alive.Contains);
     }
 
     internal static bool IsPlantFood(int objectId)
@@ -920,7 +931,11 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                 catch (Exception ex) { RavineLog.Warning($"[EntityManager] Using initialized brain: {ex.Message}"); }
             }
             if (this == null || !isActiveAndEnabled || (registry != null && !registry.OwnsPopulation(CapturePopulation))) return;
-            if (saved != null) RestoreAgents(saved);
+            if (saved != null)
+            {
+                RestoreAgents(saved);
+                SettleWallets();
+            }
             else if (scenario != null && scenario.ColonyCount > 0 && scenario.FoundersPerColony > 0)
             {
                 for (int c = 0; c < _colonies.Count; c++)

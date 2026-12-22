@@ -3,7 +3,7 @@ Root: `Assets/Scripts/EntitySystem/Economy/`. Assembly: `EntitySystem`. Save typ
 Flag: `SimulationRules.economyEnabled` (off). Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`.
 Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests`, `ColonyTraderTests`,
 `MarketViewDataTests`, `MarketViewTests`,
-`SiteServicesTests`, `LobbyTests`, `SlotMachineTests` in `Assets/Tests/EditMode/`.
+`SiteServicesTests`, `LobbyTests`, `SlotMachineTests`, `BountyTests` in `Assets/Tests/EditMode/`.
 
 ## Entry points
 | Type | File | Role |
@@ -26,6 +26,11 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `Lobby` | `Assets/Scripts/EntitySystem/Economy/Lobby.cs` | Money offered to a colony for a codex act; price of the energy |
 | `SlotMachine` | `Assets/Scripts/EntitySystem/Economy/SlotMachine.cs` | Pure rolls, free games, payout limit, double-or-nothing |
 | `CasinoSlots`, `CalculateWin` | `Assets/Scripts/EntitySystem/Casino/CasinoSlots.cs`, `CalculateWin.cs` | Slot machine panel; paylines shared with the server |
+| `IDealBook`, `DealDesk` | `Assets/Scripts/EntitySystem/Economy/Deals.cs`, `DealDesk.cs` | Verbs and results of deals; request dispatch and list rows |
+| `BountyBoard` | `Assets/Scripts/EntitySystem/Economy/BountyBoard.cs` | Money in escrow for energy brought to a colony |
+| `DealPacket` | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | Rows of one deals tab; `Encode`, `TryDecode`, events |
+| `PlayerController.Deals.cs` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Deals.cs` | Deal RPCs |
+| `DealCommand`, `DealView` | `Assets/Scripts/Terminal/DealCommand.cs`, `Assets/Scripts/UI/Market/DealView.cs` | Terminal commands of the deals and their words (`~bounty`) |
 | `PriceHistory` | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | Per good a ring of `PriceBucket`: weighted price, range, volume, density |
 | `MarketPacket` | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | What one panel shows; `Build`, `Encode`, `TryDecode`, `MarketViewEvent` |
 | `MarketPanel`, `MarketLauncher` | `Assets/Scripts/UI/Market/MarketPanel.cs`, `MarketLauncher.cs` | Runtime UI Toolkit panel, key M, sheet `Assets/Resources/UI/Market.uss` |
@@ -67,6 +72,16 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
     plant food price plus `PriceTolerance` and storage stays at `codexMinColonyStore`; it acts as author and pays its own energy.
 26. `casinoEnabled` (off): at a trading post the server rolls a spin; the bet goes to the post's colony, the win comes from it and is at most
     `casinoMaxWinShare` of its treasury. The last win may be doubled on a fair card while twice the stake stays inside that limit.
+
+## Deals
+- Every held sum is in `MoneyAccounts.Escrow` and has one owner. `IDealBook.Close` returns it at death, disconnect and extinction;
+  `Holdings` counts what a save gives back (`Refundable`).
+- A creature's money is saved by entity id. At death it goes to its colony, else the vault; a creature that becomes a player's body leaves it
+  to the player; a wallet without a living owner goes to the vault on load.
+- `bountiesEnabled`: any account funds a rate per unit of energy for a colony's `BringFood` or `BringFuel`. A delivery is paid by amount,
+  rounded down, from the best open bounty not funded by the performer, only while `ColonyTaskBoard.Need` of the kind is above zero.
+  An agent also gets a bounded brain reward. A colony funds one bounty per need out of the money above its reserve;
+  its task stands on the board only while the need does. Bounties are not saved.
 
 ## Invariants
 - `stock = opening + mint + join - leave` (`MoneyLedger.Residual` is zero).

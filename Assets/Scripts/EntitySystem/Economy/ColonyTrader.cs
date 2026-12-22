@@ -56,10 +56,13 @@ public sealed class ColonyTrader
     private readonly EnergyLedger _ledger;
     private readonly SimulationRules _rules;
     private readonly Func<int, bool> _isPlantFood;
+    private readonly WarmthField _warmth;
     private Party[] _parties = new Party[8];
 
-    public ColonyTrader(WorldEconomy economy, EnergyLedger ledger, SimulationRules rules, Func<int, bool> isPlantFood)
+    public ColonyTrader(WorldEconomy economy, EnergyLedger ledger, SimulationRules rules, Func<int, bool> isPlantFood,
+        WarmthField warmth = null)
     {
+        _warmth = warmth;
         _economy = economy;
         _ledger = ledger;
         _rules = rules;
@@ -74,14 +77,70 @@ public sealed class ColonyTrader
             if (colony.IsWild || colony.MemberCount <= 0) continue;
 
             var party = PartyOf(colony);
+            if (_economy.Bounties.Count > 0) ShowFunded(colony, now);
             if (now < party.NextAt) continue;
             party.NextAt = now + _rules.TradeWindow;
             party.Fee = colony.Nest != null
                 ? SiteServices.FeeAt(colonies, colony.Nest.Position, _rules)
                 : new TradeFee(MoneyAccounts.Vault, _rules.NestFee);
             Step(party, now);
+            if (_rules.BountiesEnabled) FundBounties(party, now);
         }
     }
+
+    // A funded task is on the board only while the need it pays for exists.
+    private void ShowFunded(ColonyState colony, double now)
+    {
+        if (colony.Tasks == null || colony.Nest == null) return;
+        for (var kind = TaskKind.BringFuel; kind < TaskKind.Count; kind++)
+        {
+            if (_economy.Bounties.Funds(colony.ColonyId, kind, now) && Need(colony, kind) > 0f)
+                colony.Tasks.PostFunded(kind, colony.Nest.Position, now, in SimulationRules.Frame);
+            else colony.Tasks.DropFunded(kind);
+        }
+    }
+
+    private float Need(ColonyState colony, TaskKind kind)
+    {
+        // Without a warmth field nothing can tell how cold the nest is.
+        if (kind == TaskKind.BringFuel && _warmth == null) return 0f;
+        ref readonly var frame = ref SimulationRules.Frame;
+        ColonyTaskBoard.ReadNeed(colony, _warmth, colony.Nest.Position, in frame, out float warmth, out float storage);
+        return ColonyTaskBoard.Need(kind, warmth, storage, in frame);
+    }
+
+    // One open bounty for each need, out of the money above the reserve.
+    private void FundBounties(Party party, double now)
+    {
+        var colony = party.Colony;
+        if (colony.Nest == null) return;
+        ref readonly var frame = ref SimulationRules.Frame;
+        for (var kind = TaskKind.BringFuel; kind < TaskKind.Count; kind++)
+        {
+            float need = Need(colony, kind);
+            if (!(need > 0f) || _economy.Bounties.HasOpen(party.Account, colony.ColonyId, kind)) continue;
+
+            double unit = _rules.BountyFuelRate, deficit = double.MaxValue;
+            if (kind == TaskKind.BringFood)
+            {
+                float energy = PlayerEating.Nutrition(FoodKind.Plant, in frame);
+                int index = CheapestFood(party.Account);
+                unit = index >= 0 && energy > 0f ? Reference(index) / (double)energy : _rules.BountyColonyRate;
+                deficit = frame.TaskStorageLow * math.max(frame.NestStorageNorm, 1e-3f) - colony.Nest.Storage;
+            }
+            float rate = (float)math.min(unit * (1d + colony.TradeGenes.PriceTolerance * need), _rules.BountyMaxRate);
+            if (!(rate > 0f) || !(deficit > 0d)) continue;
+
+            long total = math.min(Budget(party), _rules.BountyColonyTotal);
+            if (deficit < double.MaxValue) total = math.min(total, (long)math.min(math.ceil(deficit * rate), _rules.BountyMaxTotal));
+            if (total > 0)
+                _economy.Bounties.Fund(party.Account, colony, kind, rate, total, _rules.BountyColonySeconds, now, out _);
+        }
+    }
+
+    private long Budget(Party party)
+        => math.max(_economy.Accounts.BalanceOf(party.Account)
+                    - MoneyAccounts.Share(_economy.Holdings(party.Account), party.Colony.TradeGenes.MoneyReserve), 0L);
 
     private Party PartyOf(ColonyState colony)
     {
@@ -150,11 +209,10 @@ public sealed class ColonyTrader
     {
         var genes = party.Colony.TradeGenes;
         long price = Bounded(Reference(index) * (1d + genes.PriceTolerance * need));
-        long budget = _economy.Accounts.BalanceOf(party.Account)
-                    - MoneyAccounts.Share(_economy.Holdings(party.Account), genes.MoneyReserve);
+        long budget = Budget(party);
         quantity = math.min(quantity, math.min(_rules.TradeMaxQuantity, _rules.MaxOrderQuantity));
         float rate = party.Fee.Recipient == party.Account ? 0f : party.Fee.Rate;
-        quantity = (int)math.min(quantity, math.max(budget, 0L) / price);
+        quantity = (int)math.min(quantity, budget / price);
         while (quantity > 0 && ExchangeService.Reserve(price, quantity, rate) > budget) quantity--;
         if (quantity <= 0) return;
         _economy.Exchange.Place(party.Account, _rules.GoodAt(index).objectId, OrderSide.Buy, quantity, price, now, out _, out _, party.Fee);

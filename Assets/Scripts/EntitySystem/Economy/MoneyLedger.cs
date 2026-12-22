@@ -12,6 +12,7 @@ public enum MoneyReason : byte
     PlayerStart,
     Lobby,
     Casino,
+    Bounty,
     Count,
 }
 

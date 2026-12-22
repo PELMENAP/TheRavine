@@ -18,15 +18,17 @@ public class PutCommand : EntityCommand
         }
         if (model.HeldIsFuel)
         {
+            float fuelNeed = model.BountyNeed(TaskKind.BringFuel);
             float heat = model.DepositObject();
             if (!(heat > 0f)) return Fail();
-            float fuelBonus = model.CompleteTask(TaskKind.BringFuel);
+            float fuelBonus = model.CompleteTask(TaskKind.BringFuel, heat, fuelNeed);
             return Complete(r.StoreFoodReward * heat / math.max(r.NestStorageNorm, 1e-3f) + fuelBonus);
         }
         double deliveryTime = model.CarryDuration;
         float carried = model.TakeCarried();
         float stored  = carried * model.CasteMods.StoreEfficiency;
         model.Ledger.Flows.StoreLoss += carried - stored;
+        float foodNeed = model.BountyNeed(TaskKind.BringFood);
         nest.Storage += stored;
         model.RecordStored(stored);
         var stats = model.Colony?.Stats;
@@ -37,7 +39,7 @@ public class PutCommand : EntityCommand
         model.DepositTrail();
         model.ShareMemoryWithColony();
         if (model.TryGetFoodSite(out float2 site)) model.RecruitNearby(site, r.RecruitCount, nest.Radius);
-        float foodBonus = stored > 0f ? model.CompleteTask(TaskKind.BringFood) : 0f;
+        float foodBonus = stored > 0f ? model.CompleteTask(TaskKind.BringFood, stored, foodNeed) : 0f;
         return Complete(r.StoreFoodReward * stored / math.max(r.NestStorageNorm, 1e-3f) + foodBonus);
     }
 }

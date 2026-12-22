@@ -53,6 +53,21 @@ public sealed partial class SimulationRules
     [SerializeField, Range(0f, 1f)] private float casinoMaxWinShare = 0.25f;
     [SerializeField] private int casinoMaxFreeGames = 1000;
 
+    // Bounties: money promised for energy brought to a colony.
+    [SerializeField] private bool bountiesEnabled;
+    [SerializeField] private int bountyCapacity = 64;
+    [SerializeField] private int bountyMaxPerFunder = 4;
+    [SerializeField] private float bountyMaxRate = 100f;
+    [SerializeField] private long bountyMaxTotal = 100_000;
+    [SerializeField] private float bountyMaxSeconds = 1800f;
+    // What a colony offers: money per unit of energy when no food is traded, per unit of fuel heat, the largest total and the time.
+    [SerializeField] private float bountyColonyRate = 0.25f;
+    [SerializeField] private float bountyFuelRate = 0.5f;
+    [SerializeField] private long bountyColonyTotal = 200;
+    [SerializeField] private float bountyColonySeconds = 300f;
+    [SerializeField] private float bountyRewardPerCoin = 0.02f;
+    [SerializeField] private float bountyRewardCap = 0.5f;
+
     private static int[] DefaultCasinoPays() => new[]
     {
         5, 15, 35, 50, 5, 15, 35, 50, 5, 15, 35, 50, 5, 15, 35, 50,
@@ -95,6 +110,18 @@ public sealed partial class SimulationRules
     public float MoneyDecayShare => moneyDecayShare;
     public int EconomyGoodCount => economyGoods != null ? Math.Min(economyGoods.Length, MaxEconomyGoods) : 0;
     public EconomyGood GoodAt(int index) => economyGoods[index];
+    public bool BountiesEnabled => economyEnabled && bountiesEnabled;
+    public int BountyCapacity => bountyCapacity;
+    public int BountyMaxPerFunder => bountyMaxPerFunder;
+    public float BountyMaxRate => bountyMaxRate;
+    public long BountyMaxTotal => bountyMaxTotal;
+    public float BountyMaxSeconds => bountyMaxSeconds;
+    public float BountyColonyRate => bountyColonyRate;
+    public float BountyFuelRate => bountyFuelRate;
+    public long BountyColonyTotal => bountyColonyTotal;
+    public float BountyColonySeconds => bountyColonySeconds;
+    public float BountyRewardPerCoin => bountyRewardPerCoin;
+    public float BountyRewardCap => bountyRewardCap;
     public bool CasinoEnabled => casinoEnabled;
     public int[] CasinoPays => casinoPays;
     public float CasinoPayoutFactor(int level) => casinoPayoutFactors[Mathf.Clamp(level, 1, casinoPayoutFactors.Length) - 1];
@@ -154,6 +181,17 @@ public sealed partial class SimulationRules
         postStandingShare = postStandingShare > 0f ? Mathf.Min(postStandingShare, 1f) : 1f;
         guestRestFee = System.Math.Clamp(guestRestFee, 0L, MaxPriceBound);
         if (!(guestRestInterval >= 1f)) guestRestInterval = 1f;
+        bountyCapacity = Mathf.Clamp(bountyCapacity, 1, DealPacket.MaxRows);
+        bountyMaxPerFunder = Mathf.Clamp(bountyMaxPerFunder, 1, bountyCapacity);
+        bountyMaxRate = bountyMaxRate > 0f ? Mathf.Min(bountyMaxRate, 1e6f) : 1f;
+        bountyMaxTotal = System.Math.Clamp(bountyMaxTotal, 1L, MaxPriceBound);
+        if (!(bountyMaxSeconds >= 1f)) bountyMaxSeconds = 1f;
+        bountyColonyRate = bountyColonyRate > 0f ? Mathf.Min(bountyColonyRate, bountyMaxRate) : 0f;
+        bountyFuelRate = bountyFuelRate > 0f ? Mathf.Min(bountyFuelRate, bountyMaxRate) : 0f;
+        bountyColonyTotal = System.Math.Clamp(bountyColonyTotal, 0L, bountyMaxTotal);
+        bountyColonySeconds = bountyColonySeconds >= 1f ? Mathf.Min(bountyColonySeconds, bountyMaxSeconds) : 1f;
+        if (!(bountyRewardPerCoin >= 0f)) bountyRewardPerCoin = 0f;
+        if (!(bountyRewardCap >= 0f)) bountyRewardCap = 0f;
         if (casinoPays == null || casinoPays.Length != 48) casinoPays = DefaultCasinoPays();
         for (int i = 0; i < casinoPays.Length; i++) casinoPays[i] = Mathf.Clamp(casinoPays[i], 0, MaxCasinoPay);
         if (casinoPayoutFactors == null || casinoPayoutFactors.Length != 3) casinoPayoutFactors = new[] { 0.47f, 0.8f, 0.71f };
