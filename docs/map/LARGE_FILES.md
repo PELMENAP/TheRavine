@@ -51,6 +51,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 504 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 504 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
+| `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 503 |
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
@@ -1957,4 +1958,27 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 59 RemoveObject
     - 65 TryAddObject
     - 74 GetRealPosition
+
+## `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs`
+
+- 7–68 class ExecuteScriptCommand
+  - 13 ExecuteAsync
+- 70–110 class ScheduleScriptCommand
+  - 78 ExecuteAsync
+- 112–138 class StopScriptCommand
+  - 118 ExecuteAsync
+- 140–173 class EditorCommand
+  - 146 ExecuteAsync
+- 175–214 class EditFileCommand
+  - 181 ExecuteAsync
+- 216–335 class ScriptInfoCommand
+  - 222 ExecuteAsync
+- 337–390 class DeleteScriptCommand
+  - 343 ExecuteAsync
+- 392–435 class SaveScriptCommand
+  - 398 ExecuteAsync
+- 437–474 class NewScriptCommand
+  - 443 ExecuteAsync
+- 476–502 class CloseScriptCommand
+  - 482 ExecuteAsync
 

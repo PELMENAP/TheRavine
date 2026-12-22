@@ -28,8 +28,6 @@ namespace TheRavine.Base
             editorPanel?.SetActive(false);
 
             filesDropdown.onValueChanged.AddListener(index => OnDropdownValueChanged());
-
-            RefreshFilesList().Forget();
         }
 
         public async UniTaskVoid CreateNewFile(string fileName)
@@ -207,6 +205,8 @@ namespace TheRavine.Base
         // Handlers come last: "start" must find its script already loaded.
         public async UniTaskVoid LoadAllFilesToInterpreter()
         {
+            await scriptFileManager.InstallSamplesAsync();
+            RefreshFilesList().Forget();
             var files = await scriptFileManager.ListIdsAsync();
             foreach (var fileName in files)
             {

@@ -110,8 +110,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
 | `Assets/Scripts/Terminal` | 14 | 1967 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 969 |
-| `Assets/Scripts/Terminal/Rive` | 9 | 1292 |
-| `Assets/Scripts/Terminal/Rive/Core` | 11 | 2633 |
+| `Assets/Scripts/Terminal/Rive` | 9 | 1326 |
+| `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
 | `Assets/Scripts/Test` | 5 | 780 |
 | `Assets/Scripts/UI` | 2 | 171 |
 | `Assets/Scripts/UI/Body` | 8 | 1121 |
@@ -122,7 +122,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1097 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 212 | 44856 |
+| `Assets/Tests/EditMode` | 213 | 44955 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -233,7 +233,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ChunkTickSource | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/RandomTickJob.cs` | 10 |
 | CircularBuffer | class | `Assets/Scripts/Core/Utilities/PriorityQueue.cs` | 96 |
 | ClearCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 30 |
-| CloseScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 445 |
+| CloseScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 476 |
 | CloudFieldInput | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudField.cs` | 27 |
 | CloudInstance | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudField.cs` | 9 |
 | CloudMeshes | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudMeshBuilder.cs` | 23 |
@@ -299,7 +299,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | DelayedItem | class | `Assets/Scripts/EntitySystem/AI/SharedAI/DecisionRing.cs` | 3 |
 | DelayedPerceptron | class | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptronStorage.cs` | 4 |
 | DelegateStock | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 237 |
-| DeleteScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 306 |
+| DeleteScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 337 |
 | DensityMaskAuthoring | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 9 |
 | DepositResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 8 |
 | DifficultyLevel | enum | `Assets/Scripts/Core/Settings/WorldSettings/WorldConfiguration.cs` | 139 |
@@ -482,7 +482,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | NestZoneCueSettings | struct | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | 4 |
 | NestZoneCueState | struct | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | 19 |
 | NetWeights | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 21 |
-| NewScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 406 |
+| NewScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 437 |
 | ObjectSpawnConfig | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 36 |
 | ObjectViewMotionSettings | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs` | 7 |
 | OwnerDamagedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 19 |
@@ -575,7 +575,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | RuleEdit | enum | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Access.cs` | 8 |
 | RulesCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 300 |
 | RuntimeProbeSetTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 85 |
-| SaveScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 361 |
+| SaveScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 392 |
 | ScaleChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 30 |
 | ScenarioColony | class | `Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs` | 6 |
 | SceneLoader | class | `Assets/Scripts/Core/SceneTransition.cs` | 6 |

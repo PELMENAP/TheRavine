@@ -217,7 +217,7 @@ namespace TheRavine.Base
     {
         public string Name => "~file";
         public string ShortName => "~f";
-        public string Description => "Показывает информацию о скриптах: ~file [list/info <filename>/builtin]";
+        public string Description => "Скрипты: ~file [list/info <filename>/builtin/samples/restore <filename>], restore возвращает готовому скрипту исходный текст";
 
         public async UniTask ExecuteAsync(string[] args, CommandContext context)
         {
@@ -227,7 +227,7 @@ namespace TheRavine.Base
                 var builtInCount = context.ScriptInterpreter.GetBuiltInFunctionNames().Count;
                 context.Display($"Доступно скриптов: {files.Count}");
                 context.Display($"Встроенных функций: {builtInCount}");
-                context.Display("Используйте: ~file list | ~file builtin");
+                context.Display("Используйте: ~file list | ~file builtin | ~file samples");
                 return;
             }
 
@@ -260,6 +260,37 @@ namespace TheRavine.Base
                     }
                     context.Display("Датчики мира, sense(имя):");
                     context.Display("  " + string.Join(", ", context.ScriptInterpreter.GetSensorNames()));
+                    break;
+
+                case "samples":
+                    context.Display("Готовые скрипты, их можно менять и удалять. Открыть: ~edit <имя>, вернуть исходный текст: ~file restore <имя>");
+                    foreach (var sample in RiveSamples.LoadAll(UnityEngine.Debug.isDebugBuild))
+                        context.DisplayPlain($"  {sample.Key}: {RiveSamples.Describe(sample.Value)}");
+                    break;
+
+                case "restore":
+                    if (args.Length != 3)
+                    {
+                        context.Display("Использование: ~file restore <filename>");
+                        return;
+                    }
+
+                    if (!RiveSamples.LoadAll(UnityEngine.Debug.isDebugBuild).TryGetValue(args[2], out var original))
+                    {
+                        context.DisplayPlain($"Готового скрипта {args[2]} нет, список: ~file samples");
+                        return;
+                    }
+
+                    // An open editor would save the old text over the restored one.
+                    if (context.ScriptEditor.GetCurrentFileName() == args[2])
+                    {
+                        context.DisplayPlain($"Скрипт {args[2]} открыт в редакторе, сначала закройте его: ~close");
+                        return;
+                    }
+
+                    await context.scriptFileManager.SaveAsync(args[2], original);
+                    context.ScriptInterpreter.LoadFile(args[2], original);
+                    context.DisplayPlain($"Скрипт {args[2]} возвращён к исходному тексту");
                     break;
 
                 case "info":
@@ -297,7 +328,7 @@ namespace TheRavine.Base
                     break;
 
                 default:
-                    context.Display("Использование: ~file [list/info <filename>/builtin]");
+                    context.Display("Использование: ~file [list/info <filename>/builtin/samples/restore <filename>]");
                     break;
             }
         }

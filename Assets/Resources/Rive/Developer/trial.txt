@@ -1,0 +1,10 @@
+& Испытание колонии зимой и болезнью
+& Меняет мир: включает зиму и заражает пять ближайших агентов. Запуск: ~execute trial 1
+(id)
+~colony {id}
+~season winter
+~infect 5
+for i = 1 to 4
+wait 60000
+~colony {id}
+end

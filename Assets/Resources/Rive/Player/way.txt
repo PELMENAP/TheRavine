@@ -1,0 +1,8 @@
+& Дорога к точке: расстояние и направление
+& Запуск: ~execute way 120 -45
+(tx, tz)
+int left = dist(sense(x), sense(z), tx, tz)
+int dx = tx - sense(x)
+int dz = tz - sense(z)
+~print осталось {left} м: по x {dx}, по z {dz}
+>> left

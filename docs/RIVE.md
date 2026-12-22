@@ -4,7 +4,7 @@ Rive is the small language of the in-game terminal. A script is a text saved in 
 runs terminal commands, repeats on a timer and answers events. A script has no more rights than its author typing the same commands.
 
 Contents: [first script](#first-script) · [syntax](#syntax) · [functions](#functions) · [sensors](#sensors) · [waiting and input](#waiting-and-input) ·
-[terminal commands](#terminal-commands-from-a-script) · [repeating](#repeating) · [events](#events) · [gestures](#gestures) · [recipes](#recipes) ·
+[terminal commands](#terminal-commands-from-a-script) · [repeating](#repeating) · [events](#events) · [gestures](#gestures) · [ready-made scripts](#ready-made-scripts) · [recipes](#recipes) ·
 [errors](#errors) · [limits](#limits) · [world commands](#world-commands)
 
 ## First script
@@ -30,6 +30,7 @@ end
 | `~save` | Save the open script and load it; with a mistake in it the previous version keeps working |
 | `~execute <name> [numbers]` | Run once and print the result |
 | `~file list`, `~file info <name>`, `~file builtin` | Saved scripts, one script, functions and sensors |
+| `~file samples`, `~file restore <name>` | Ready-made scripts; bring one back to its original text |
 | `~delete file <name>` | Delete the script, its repeat and its event handlers |
 | `~help [name]` | All commands or the matching ones |
 
@@ -224,12 +225,7 @@ The `~` may be left out when the line starts with a command name, but then the t
 - An error is printed and the handler stays.
 - On a client connected to another host the events of the weather and of hunger, cold and illness do not happen.
 
-A script for the autostart, saved as `boot` and switched on with `~on start boot`:
-
-```rive
-~print the valley is awake
-~every 5000 watch
-```
+A script for the autostart is among the ready-made ones: put into `boot` what every world should begin with and switch it on with `~on start boot`.
 
 ## Gestures
 
@@ -239,19 +235,24 @@ A drawn gesture runs the terminal line it is named after, for example `~execute 
 - The library shows a drawing of a sample and its number. A click on the row shows the next sample and puts the name into the field; the cross deletes the sample on show.
 - Three samples drawn the way you really draw are a good number: more of them also make strangers' scribbles easier to accept.
 
+## Ready-made scripts
+
+The game brings a few scripts. They are ordinary files of yours: open one with `~edit`, change its numbers and texts, save, or delete it.
+Nothing starts by itself. An update never touches an edited copy and does not return a deleted one; `~file restore <name>` does, and discards the edits.
+If you already had a script of that name, yours is kept.
+
+| Script | What it does | Start |
+|---|---|---|
+| `watch` | Warns about fire, wounds and hunger, points to food | `~every 10000 watch` |
+| `way` | Distance and direction to a point | `~execute way 120 -45` |
+| `forecast` | Whether a storm grows or leaves | `~on storm forecast` |
+| `mark` | Prints where the body was hurt | `~on wound mark` |
+| `patron` | Puts spare energy of the body into a law of the world | `~every 60000 patron 3 5` |
+| `boot` | What to switch on in every world | `~on start boot` |
+| `census` | State of a colony; developer builds only | `~every 60000 census 1` |
+| `trial` | Tries a colony with winter and illness; developer builds only | `~execute trial 1` |
+
 ## Recipes
-
-Warn about danger; save as `watch`, run with `~every 5000 watch`:
-
-```rive
-int fire = sense(fire)
-if fire >= 0 && fire < 15
-~print fire in {fire} metres
-end
-if sense(health) < 40 && sense(rest) == 0
-~print rest before going on
-end
-```
 
 Point to the nearest food; save as `food_way`, start by a gesture named `~execute food_way`:
 

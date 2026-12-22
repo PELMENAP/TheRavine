@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using System;
+using UnityEngine;
 
 namespace TheRavine.Base
 {
@@ -57,6 +58,8 @@ namespace TheRavine.Base
             var list = await _storage.LoadAsync<List<string>>(FilesListKey);
             return list ?? new List<string>();
         }
+
+        public UniTask InstallSamplesAsync() => RiveSamples.InstallAsync(RiveSamples.LoadAll(Debug.isDebugBuild), this, _storage);
 
         // One line per handler: event, script, arguments.
         public async UniTask SaveHandlersAsync(IReadOnlyList<RiveHandler> handlers)

@@ -3,7 +3,7 @@
 Root: `Assets/Scripts/Terminal/`. Assemblies: `Rive` for `Assets/Scripts/Terminal/Rive/Core/`; everything else is `Assembly-CSharp`.
 Namespace: `TheRavine.Base`. Tests: `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`, `Assets/Tests/EditMode/RiveLanguageTests.cs`,
 `Assets/Tests/EditMode/DebugCommandArgsTests.cs`, `Assets/Tests/EditMode/CommandHistoryTests.cs`,
-`Assets/Tests/EditMode/RiveEventTests.cs`, `Assets/Tests/EditMode/LiveRulesTests.cs`.
+`Assets/Tests/EditMode/RiveEventTests.cs`, `Assets/Tests/EditMode/LiveRulesTests.cs`, `Assets/Tests/EditMode/RiveSampleTests.cs`.
 
 The language guide for script authors is `docs/RIVE.md`: a change of syntax, functions, sensors, events or limits updates it in the same commit.
 
@@ -59,6 +59,8 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 - Script commands: `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` (ten classes), `Assets/Scripts/Terminal/Rive/InteractorCommands.cs`.
 - `~every <ms> <script> [args]` repeats a script, `~stop <script>` ends the repeat, `~stop all` cancels every run.
 - `~on <event> <script> [args]` and `~off` (`Assets/Scripts/Terminal/Rive/RiveEventCommands.cs`) bind scripts to events; `ScriptFileManager` stores the bindings.
+- Ready-made scripts: `Assets/Resources/Rive/Player`, `Assets/Resources/Rive/Developer` (debug builds only); `RiveSamples` (`Assets/Scripts/Terminal/Rive/Core/RiveSamples.cs`)
+  copies each once into the player's files. A sample starts with a comment that describes it and is listed in `docs/RIVE.md`.
 - Script files: `ScriptFileManager`; editor UI: `ScriptEditorPresenter`, `RiveInputUI`.
 
 ## Rive
