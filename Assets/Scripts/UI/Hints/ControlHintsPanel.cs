@@ -168,7 +168,7 @@ public sealed class ControlHintsPanel : MonoBehaviour
         if (_player == null || _player.IsDisposed) return;
 
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.rightCtrlKey.isPressed && (_input == null || _input.IsGameplayActive))
+        if (keyboard != null && keyboard.leftCtrlKey.isPressed && (_input == null || _input.IsGameplayActive))
             _state.Mark(HintAction.Sprint);
 
         ApplyHints(Time.unscaledTimeAsDouble - _start);

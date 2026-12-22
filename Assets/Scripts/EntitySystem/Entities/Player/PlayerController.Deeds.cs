@@ -74,8 +74,12 @@ namespace TheRavine.EntityControl
             ServiceLocator.Services.TryGet(out EnergyLedger energy);
 
             Vector3 self = transform.position;
-            FuelDepositResult result = PlayerFuelDeposit.Try(player.Body, new float2(self.x, self.z), objects.GetInfo(objectId),
-                UsesLedger ? ledger : null, warmth, energy, in SimulationRules.Frame, out _);
+            float2 at = new float2(self.x, self.z);
+            ObjectInfo info = objects.GetInfo(objectId);
+            PlayerItemLedger stock = UsesLedger ? ledger : null;
+            FuelDepositResult result = PlayerFuelDeposit.IsStorable(info, in SimulationRules.Frame)
+                ? PlayerFuelDeposit.TryFood(player.Body, at, info, stock, in SimulationRules.Frame, out _)
+                : PlayerFuelDeposit.Try(player.Body, at, info, stock, warmth, energy, in SimulationRules.Frame, out _);
             if (result == FuelDepositResult.Ok) skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
             else refusedEdits++;
             return result;

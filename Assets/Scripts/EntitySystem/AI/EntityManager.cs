@@ -33,9 +33,6 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private Vector3 _scenarioOrigin;
     private readonly FoodZone[] _foodZones = new FoodZone[ExperimentScenario.MaxFoodZones];
 
-    [Header("Food")]
-    [SerializeField] private int maxFood = 100;
-
     [Header("Brain")]
     [SerializeField] private int lstmHidden  = 32;
     [SerializeField] private string savedModelName = "shared_brain";
@@ -572,7 +569,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         NeuralModelStorage.RegisterFactory(new SharedBrainSnapshotFactory());
         _infection = new InfectionCoordinator((uint)UnityEngine.Random.Range(1, int.MaxValue));
         ServiceLocator.Register(_infection.Service, disposeOnClear: false);
-        _food       = new ColonyFood(maxFood, _ledger) { CritterObservers = this, Colonies = _colonies };
+        _food       = new ColonyFood(_ledger) { CritterObservers = this, Colonies = _colonies };
         _soilFeed   = new SoilShaderFeed();
     }
 

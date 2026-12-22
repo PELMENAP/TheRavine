@@ -150,7 +150,7 @@ public class CritterLifecycleTests
         SimulationRules.Bind(_rules);
         int before = CritterStore.LiveStores;
         Assert.IsFalse(SimulationRules.Frame.Critters.Enabled);
-        Assert.IsNull(new ColonyFood(16, new EnergyLedger()).Critters);
+        Assert.IsNull(new ColonyFood(new EnergyLedger()).Critters);
         Assert.AreEqual(before, CritterStore.LiveStores);
     }
 

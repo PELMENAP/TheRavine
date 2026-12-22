@@ -94,7 +94,8 @@ rest becomes a corpse. `CritterLifecycleTests` checks the ledger identity per ti
 - A sensor is appended to `CritterSense` and written in `CritterSenseJob`; an output is appended to `CritterOutput` and read in `CritterActJob`.
 - At most one new stage job is inserted into the chain in `CritterSystem.ScheduleChain`; its own data lives in its own `CritterStore` columns.
 - Every constant goes to `SimulationRules.Critters.cs`; fields read in jobs go through `CritterParams`.
-- No `switch` on species: a species is data (`critterSpecies`) and a tag the child inherits.
+- No `switch` on species: a species is data (`critterSpecies`: Grazer, Fruiter, Hunter, Worm) and a tag the child inherits.
+- A critter at `critterSatedFraction` of its capacity (`critterEnergyPerSize` x size) does not eat; a `litterEnergy` above the capacity means the species never breeds.
 
 ## Creatures and critters
 

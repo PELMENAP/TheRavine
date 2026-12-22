@@ -52,7 +52,7 @@ public class ChemistryTests
         SetField(_rules, "biosphereEnabled", false);
         Assert.IsFalse(_rules.BiosphereEnabled);
         Assert.IsFalse(_rules.BuildBiosphereParams().Enabled);
-        Assert.IsNull(new ColonyFood(16, new EnergyLedger()).Biosphere);
+        Assert.IsNull(new ColonyFood(new EnergyLedger()).Biosphere);
     }
 
     [Test]

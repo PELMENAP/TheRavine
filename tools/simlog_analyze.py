@@ -373,6 +373,9 @@ def series_by_time(rows, column, scope="world", extra=None):
 def lagged_corr(a, b, max_lag):
     result = {}
     n = min(len(a), len(b))
+    a, b = a[:n], b[:n]
+    if n <= max_lag:
+        return {lag: math.nan for lag in range(-max_lag, max_lag + 1)}
     for lag in range(-max_lag, max_lag + 1):
         if lag >= 0:
             x, y = a[:n - lag], b[lag:n]

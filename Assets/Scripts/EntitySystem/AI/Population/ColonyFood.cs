@@ -9,7 +9,6 @@ public sealed class ColonyFood
 {
     private static readonly ProfilerMarker TickMarker = new("ColonyFood.Tick");
 
-    private readonly int _maxFood;
     private readonly EnergyLedger _ledger;
     private ChunkFoodIndex _index;
     private float _lastEcologyTime;
@@ -20,10 +19,9 @@ public sealed class ColonyFood
     public ChunkFoodIndex Index => _index;
     public int FoodCount => _index != null ? _index.FoodCount : 0;
 
-    public ColonyFood(int maxFood, EnergyLedger ledger)
+    public ColonyFood(EnergyLedger ledger)
     {
-        _maxFood = maxFood;
-        _ledger  = ledger;
+        _ledger = ledger;
     }
 
     public void Bind(ChunkFoodIndex index, float now)
@@ -115,6 +113,8 @@ public sealed class ColonyFood
             return;
         }
 
+        flows.FoodSpawn += _index.GrowPlants(dt);
+
         _critters?.NoteEcologyTick();
         TickBiosphere(dt);
     }
@@ -128,7 +128,7 @@ public sealed class ColonyFood
         }
         _biosphere ??= new BiosphereSystem(SimulationRules.Active);
         _biosphere.Deferred = SimulationRules.Frame.LifeJobsDeferred;
-        _biosphere.Tick(dt, _index, _ledger, _maxFood);
+        _biosphere.Tick(dt, _index, _ledger, int.MaxValue);
     }
 
     private void TickCritters(SimulationRules rules, float now)

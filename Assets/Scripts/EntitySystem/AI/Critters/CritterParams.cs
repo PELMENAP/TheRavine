@@ -25,6 +25,7 @@ namespace TheRavine.EntitySystem.Critters
         public float TurnRate;
         public float Wander;
         public float EnergyPerSize;
+        public float SatedFraction;
         public float BasalDrain;
         public float MoveCost;
         public float DigestEfficiency;

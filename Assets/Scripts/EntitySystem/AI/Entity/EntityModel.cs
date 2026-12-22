@@ -537,6 +537,9 @@ public partial class EntityModel : IEntity, IFoodReceiver
 
     public bool HasDirectThreat => RecentAttacker != null || ThreateningStranger(out _);
 
+    // A cause outside the danger field. Only it may mark Flight: a panic that marked by the field or by stress would feed itself.
+    private bool SensesThreat => SimulationClock.TimeD < _hazardUntil || IsWarned || HasDirectThreat;
+
     private bool  _nestFood;
     public bool   CanEatFromNest => _nestFood;
 

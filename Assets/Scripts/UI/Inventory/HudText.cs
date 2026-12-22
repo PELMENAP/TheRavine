@@ -10,7 +10,7 @@ namespace TheRavine.Inventory
         public static readonly string ColdAtNight = string.Concat(
             "Nights are cold outside a nest. ",
             KeyHints.Of(HintAction.BodyReadings).Keys, " shows body readings; ",
-            KeyHints.Of(HintAction.Deposit).Keys, " at your nest deposits fuel.");
+            KeyHints.Of(HintAction.Deposit).Keys, " at your nest deposits fuel or food.");
 
         private static readonly string[] DeathCauses =
         {

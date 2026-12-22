@@ -168,6 +168,36 @@ public class EcologySliceTests
         Assert.AreEqual(maturedFull, maturedSliced, 0.01f * maturedFull);
     }
 
+    private void SetRule(string field, object value)
+    {
+        typeof(SimulationRules).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_rules, value);
+        SimulationRules.Bind(_rules);
+    }
+
+    [Test]
+    public void PlantsGrowBackOnBareChunksUpToTheirCapacity()
+    {
+        var w = MakeWorld();
+        for (int k = 1; k <= 2; k++) w.Index.TickEcology(0.5f, k * 0.5, false, out _, out _, out _, out _, out _);
+        Assert.AreEqual(0, w.Index.FoodCount);
+
+        Assert.AreEqual(0f, w.Index.GrowPlants(0f));
+        float grown = 0f;
+        for (int k = 0; k < 20; k++) grown += w.Index.GrowPlants(1000f);
+        Assert.Greater(w.Index.FoodCount, 0);
+        w.Index.SumEnergy(out float stock, out _, out _);
+        Assert.AreEqual(stock, grown, 1e-3f * grown, "the returned energy is the energy of the new plants");
+
+        for (int k = 0; k < 200; k++) w.Index.GrowPlants(1000f);
+        int full = w.Index.FoodCount;
+        ref readonly var r = ref SimulationRules.Frame;
+        Assert.LessOrEqual(full, Chunks * (r.FoodChunkCapacity * r.BiomeFertility(w.Data[0].BiomeMap[0]) + 1f));
+        SetRule("foodChunkCapacity", 0f);
+        Assert.AreEqual(0f, w.Index.GrowPlants(1000f), "a full chunk grows nothing");
+        Assert.AreEqual(full, w.Index.FoodCount);
+        Assert.IsFalse(w.Index.HasPlantRoom(w.Keys[0]), "and refuses fruit");
+    }
+
     [Test]
     public void AChunkThatJoinsMidCycleStartsItsClockAtTheJoin()
     {

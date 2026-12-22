@@ -62,7 +62,7 @@ Connections use protocol version 7; the world snapshot carries build-cell object
    Layout submissions are checked against the server's slot schema, item catalogue and ledger totals.
 9. Fuel deposit (`PlayerController.Deeds.cs`, key `H`, act `CreatureAct.Deposit` with the active hotbar item id): `depositRate` / `depositBurst` budget, then `PlayerFuelDeposit.Try`;
    the same `CreatureCore.DepositFuel` as `PutCommand` makes the heat, the ledger flows and the colony interactions; the host skips the stock check (`UsesLedger`).
-   The owner gets `DepositResultEvent` through `DepositFuelResultClientRpc`; the UI inventory reserves before the send and consumes on Ok.
+   Non-toxic food goes to the nest storage (`PlayerFuelDeposit.TryFood`, completes `BringFood`). The owner gets `DepositResultEvent`; the UI reserves before the send, consumes on Ok.
    Blueprint (`PlayerController.Blueprints.cs`, key `B` at the aim cell, `CreatureAct.Blueprint`): `PlaceBlueprintRequestServerRpc`, one `editRate` unit per cell; `PlaceBlueprintResultEvent`.
    Task mark (keys `T` fuel, `Y` food, act `CreatureAct.Mark`): `markRate` / `markBurst`, kind in range, then `PlayerBody.TryPostTask` (`ColonyTaskBoard.TryPost`); result `MarkResultEvent`.
 10. Returning players receive a one-use challenge on a preflight connection and prove their profile secret during connection approval.

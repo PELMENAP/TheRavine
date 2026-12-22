@@ -52,7 +52,8 @@ The view uses the local camera pivot, then the main camera or an active game cam
 5. `CellTickJob` first removes the species of `ChunkBiosphere.KillMask`, then applies seeds; per cell: sense morphogens, run the genome, take substances, react inside the cell, take soil energy,
    pay basal drain (death at zero), excrete, produce morphogens, fruit, apoptosis, spore, divide into a free land cell of the chunk or across its border.
 6. `BiosphereSystem.CompletePending` (field state goes to `ChemistryField`, then `Collect`): flows to `EnergyLedger`, `ChunkFoodIndex.DrawSoil`, `ReturnToSoilLocal` for dead
-   cells (returning energy to local `SoilGrid` sub-cells via `DeathSoil`), `TryAddFruit` for fruit (a plant item; creatures eat it through `TryClaim`, counted by `FruitEaten`).
+   cells (returning energy to local `SoilGrid` sub-cells via `DeathSoil`), `TryAddFruit` for fruit where `HasPlantRoom`,
+   else its energy goes to the soil (a plant item; creatures eat it through `TryClaim`, counted by `FruitEaten`).
    The fruit keeps the genome of its producing cell in the `FruitOrigin` pool (freed when the fruit is eaten, spoils or wilts); a body that carries the seed
    drops it through `ISeedSink` (`BiosphereSystem` drop queue, flushed in `Tick`) as a `SeedRequest` with that genome; a refused seed returns its energy to the soil (`CellTally.Rejected`).
    Grazing: `BiosphereSystem.TryQueueGraze` (`IGrazeSite`) queues a `GrazeRequest` for the next tick; `CellTickJob.ApplyGrazes` runs after the seeds

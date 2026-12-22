@@ -385,6 +385,7 @@ public sealed partial class SimulationRules
         public readonly float CompactionPerSecond;
         public readonly float CompactionHalfLife;
         public readonly float CompactionSpeedMul;
+        public readonly float CompactionFertilityLoss;
         public readonly float CompactionBodyEnergy;
         public readonly float CompactionReferenceSpeed;
         public readonly float WarmthDecayPerSecond;
@@ -1119,6 +1120,7 @@ public sealed partial class SimulationRules
             CompactionPerSecond = r.compactionPerSecond;
             CompactionHalfLife = r.compactionHalfLife;
             CompactionSpeedMul = r.compactionSpeedMul;
+            CompactionFertilityLoss = r.compactionFertilityLoss;
             CompactionBodyEnergy = r.compactionBodyEnergy;
             CompactionReferenceSpeed = r.compactionReferenceSpeed;
             WarmthDecayPerSecond = r.warmthDecayPerSecond;

@@ -421,6 +421,7 @@ namespace TheRavine.EntitySystem.Critters
                 bool carrion = genes.DietCarrion > 0f;
                 bool cells = genes.DietCell > 0f;
                 if (!plant && !fruit && !carrion && !cells) continue;
+                if (energy[i] >= p.EnergyPerSize * genes.Size * p.SatedFraction) continue;
 
                 float nutrition = 0f, share = 0f;
                 int origin = FruitOrigin.None;

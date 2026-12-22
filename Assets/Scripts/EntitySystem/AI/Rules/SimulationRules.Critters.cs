@@ -62,7 +62,10 @@ public sealed partial class SimulationRules
     [Tooltip("Most critters one terrain cell holds; a step into a full cell is refused and the critter turns.")]
     [SerializeField, Range(1, 8)] private int critterCellCapacity = 2;
     [SerializeField] private int   critterMaxObservers = 512;
-    [SerializeField] private float critterEnergyPerSize = 40f;
+    [Tooltip("Most energy a critter of size 1 holds. A species whose litterEnergy is above this x size never breeds.")]
+    [SerializeField] private float critterEnergyPerSize = 80f;
+    [Tooltip("A critter with at least this share of its energy capacity does not eat.")]
+    [SerializeField, Range(0f, 1f)] private float critterSatedFraction = 0.95f;
     [SerializeField] private float critterBasalDrain = 0.03f;
     [SerializeField] private float critterMoveCost = 0.01f;
     [SerializeField] private float critterDigestEfficiency = 0.8f;
@@ -128,6 +131,14 @@ public sealed partial class SimulationRules
             size = 1.6f, maxAge = 800f, litterEnergy = 90f, mutationScale = 0.5f,
             controller = DefaultController(2),
         },
+        new CritterSpeciesRule
+        {
+            name = "Worm", weight = 0.6f, founderEnergy = 8f,
+            color = new Color(0.8f, 0.5f, 0.45f, 1f), scale = 0.6f,
+            dietPlant = 0.5f, dietFruit = 0.2f, dietMeat = 0f, dietCarrion = 0.3f, speed = 0.5f,
+            size = 0.4f, maxAge = 400f, litterEnergy = 16f, mutationScale = 0.5f,
+            controller = DefaultController(3),
+        },
     };
 
     private static float[] DefaultController(int kind)
@@ -146,6 +157,13 @@ public sealed partial class SimulationRules
         else if (kind == 1)
         {
             CritterGenome.Wire(w, CritterOutput.Speed, CritterSense.FruitDensity, -0.5f);
+        }
+        else if (kind == 3)
+        {
+            // Long straight crawls while the ground is bare, short turns toward plants where they grow.
+            CritterGenome.WireBias(w, CritterOutput.Commit, 1f);
+            CritterGenome.Wire(w, CritterOutput.Commit, CritterSense.PlantDensity, -3f);
+            CritterGenome.Wire(w, CritterOutput.Turn, CritterSense.PlantGradLat, 3f);
         }
         else
         {
@@ -193,6 +211,7 @@ public sealed partial class SimulationRules
             TurnRate          = math.max(critterTurnRate, 0f),
             Wander            = math.max(critterWander, 0f),
             EnergyPerSize     = math.max(critterEnergyPerSize, 1e-3f),
+            SatedFraction     = math.saturate(critterSatedFraction),
             BasalDrain        = math.max(critterBasalDrain, 0f),
             MoveCost          = math.max(critterMoveCost, 0f),
             DigestEfficiency  = math.saturate(critterDigestEfficiency),

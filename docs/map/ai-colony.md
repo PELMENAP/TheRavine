@@ -83,7 +83,8 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 - `NestState` (`Assets/Scripts/EntitySystem/AI/Nest/NestState.cs`): channel fields in `NativeArray`, read through `ColonyFieldView`.
   A mark wakes the decay job; once the total mass is under `nestIdleMass` the field is cleared and no job is scheduled until the next mark. Markers `NestState.BeginTick`, `EndTick`, `DecayComplete`.
 - Channels (`ColonyChannel`): `Food`, `Danger`, `Trail`, `KinDeath`, `Explored`, `Sickness`, `Territory`.
-- Flight and raids: a panicking agent marks `Danger` through `ColonyMarks.Flight` (`flightDangerMark` per second), as a fleeing critter does; `NestRaid.Bite` (`nestRaidPortion`,
+- Flight and raids: a panicking agent with a cause outside the danger field (`EntityModel.SensesThreat`: attacker, stranger, hazard, warning)
+  marks `Danger` through `ColonyMarks.Flight` (`flightDangerMark` per second), as a fleeing critter does; `NestRaid.Bite` (`nestRaidPortion`,
   `nestRaidDangerMark`) lets a body in another colony's nest take its storage: `EatCommand` for agents, critters by `ICritterEnvironment.TryRaidNest`; the loss is `ColonyStats.StorageStolen`.
 - `ColonyTaskBoard` (`ColonyState.Tasks`, `Assets/Scripts/EntitySystem/AI/Colony/ColonyTaskBoard.cs`): fixed-capacity shared task marks, ephemeral (never saved, cleared on `Relocate`).
   A task is a position, a `TaskKind` (`BringFuel`, `BringFood`), a remaining budget of completions and an expiry on `SimulationClock`; rules `task*` in `SimulationRules.Colony.cs`.

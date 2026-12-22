@@ -148,6 +148,7 @@ public sealed class ChunkFoodIndex : ISeedSite
         public readonly float[] Humus = new float[SoilGrid.Cells];
         public double FoodEnergy;
         public float MaturityBudget;
+        public float GrowthBudget;
         public double LastEcology = -1.0;
 
         public void Reset()
@@ -165,6 +166,7 @@ public sealed class ChunkFoodIndex : ISeedSite
             System.Array.Clear(Humus, 0, Humus.Length);
             FoodEnergy     = 0.0;
             MaturityBudget = 0f;
+            GrowthBudget   = 0f;
             LastEcology    = -1.0;
         }
     }
@@ -1077,6 +1079,51 @@ public sealed class ChunkFoodIndex : ISeedSite
         float previousDepletion = fc.Depletion;
         fc.Depletion = math.max(0f, fc.Depletion - recovered);
         if (fc.Depletion != previousDepletion) cd.EcologyDirty = true;
+    }
+
+    private static float PlantCapacity(FoodChunk fc, in SimulationRules.RulesFrame r) => r.FoodChunkCapacity * math.max(fc.Fertility, 0f);
+
+    // A chunk not indexed yet, or with no fertility computed, has room: nothing has grown in it.
+    public bool HasPlantRoom(long chunkKey)
+        => !_chunks.TryGetValue(chunkKey, out FoodChunk fc)
+        || fc.Fertility < 0f || fc.Count < PlantCapacity(fc, in SimulationRules.Frame);
+
+    // The external energy input of the world: plants grow on fertile, rested, loose soil until the chunk is full.
+    // Returns the energy of the new plants.
+    public float GrowPlants(float dt)
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        if (_map == null || !(dt > 0f) || !(r.FoodGrowthRate > 0f)) return 0f;
+
+        float grown = 0f;
+        RefreshEcologyKeys();
+        for (int k = 0; k < _ecologyKeyCount; k++)
+        {
+            long key = _ecologyKeys[k];
+            if (!_chunks.TryGetValue(key, out FoodChunk fc) || fc.Fertility < 0f) continue;
+            float capacity = PlantCapacity(fc, in r);
+            if (!(fc.Count < capacity)) continue;
+
+            fc.GrowthBudget += r.FoodGrowthRate * fc.Fertility * (1f - fc.Depletion) * (1f - fc.Count / capacity) * dt;
+            if (fc.GrowthBudget < 1f) continue;
+
+            fc = Resolve(key, out ChunkData cd);
+            if (fc == null) continue;
+            int sprouts = (int)fc.GrowthBudget;
+            fc.GrowthBudget -= sprouts;
+            for (int s = 0; s < sprouts && fc.Count < capacity; s++) grown += Sprout(fc, cd, key, in r);
+        }
+        return grown;
+    }
+
+    private float Sprout(FoodChunk fc, ChunkData cd, long key, in SimulationRules.RulesFrame r)
+    {
+        int idx = RavineRandom.RangeInt(0, ChunkData.TerrainCells);
+        if (RavineRandom.RangeFloat() < cd.CompactionAt(SoilGrid.OfCellIndex(idx)) * r.CompactionFertilityLoss) return 0f;
+
+        int x = (Position2Int.GetX(key) << ChunkShift) + (idx & ChunkMask);
+        int z = (Position2Int.GetY(key) << ChunkShift) + idx / Size;
+        return AddAt(fc, cd, x, z, FoodKind.Plant) ? NutritionOf(fc, idx, FoodKind.Plant) : 0f;
     }
 
     public float TickEcologyGlobal(float dt, double now, ref float soilStored)
