@@ -166,6 +166,10 @@ public sealed class CritterTestEnvironment : ICritterEnvironment
         for (int i = 0; i < wood.Length; i++) { wood[i] = 0; stone[i] = 0; }
     }
 
+    public bool FillReachRows(long chunkKey, NativeArray<ulong> food, NativeArray<ulong> wood, NativeArray<ulong> stone) => false;
+
+    public int CopyNests(ref NativeArray<float3> nests) => -1;
+
     public float RaidStorage;
     public float RaidBite = 5f;
     public float TryRaidNest(float2 position)

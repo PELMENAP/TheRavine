@@ -1255,6 +1255,24 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         }
     }
 
+    // The cells of the chunk that hold food, wood and stone, 64 rows of 64 bits each: what a 3x3 search can find at all.
+    public void FillReachRows(long chunkKey, NativeArray<ulong> food, NativeArray<ulong> wood, NativeArray<ulong> stone)
+    {
+        bool known = _chunks.TryGetValue(chunkKey, out FoodChunk fc);
+        NativeArray<ulong>.Copy(known ? fc.Rows : NoRows, food);
+
+        GnawBlocks gnaw = null;
+        if (known && _map.TryGetChunk(chunkKey, out ChunkData cd) && ReferenceEquals(fc.Source, cd))
+        {
+            gnaw = fc.Gnaw;
+            RefreshGnaw(gnaw, cd);
+        }
+        NativeArray<ulong>.Copy(gnaw != null ? gnaw.WoodRows : NoRows, wood);
+        NativeArray<ulong>.Copy(gnaw != null ? gnaw.StoneRows : NoRows, stone);
+    }
+
+    private static readonly ulong[] NoRows = new ulong[Size];
+
     // Each byte of the result is the number of set bits in that byte of the row: at most 8, so eight rows add up
     // without carrying over.
     private static ulong BitsPerByte(ulong row)
@@ -1278,11 +1296,11 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         energy = 0f;
         wasFruit = false;
         origin = FruitOrigin.None;
-        if (_map == null || (!plant && !fruit)) return false;
+        if (!plant && !fruit) return false;
 
         int cx = (int)math.floor(position.x * InvTerrainScale);
         int cz = (int)math.floor(position.y * InvTerrainScale);
-        if (NoFoodAround(cx, cz)) return false;
+        if (NoFoodAround(cx, cz) || _map == null) return false;
         for (int dz = -1; dz <= 1; dz++)
         for (int dx = -1; dx <= 1; dx++)
         {
@@ -1321,11 +1339,9 @@ public sealed partial class ChunkFoodIndex : ISeedSite
     public bool TryEatCarrion(float2 position, out float energy)
     {
         energy = 0f;
-        if (_map == null) return false;
-
         int cx = (int)math.floor(position.x * InvTerrainScale);
         int cz = (int)math.floor(position.y * InvTerrainScale);
-        if (NoFoodAround(cx, cz)) return false;
+        if (NoFoodAround(cx, cz) || _map == null) return false;
         for (int dz = -1; dz <= 1; dz++)
         for (int dx = -1; dx <= 1; dx++)
         {

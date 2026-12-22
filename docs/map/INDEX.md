@@ -28,7 +28,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 15 | 1703 |
-| `Assets/Scripts/EntitySystem/AI/Critters` | 15 | 3106 |
+| `Assets/Scripts/EntitySystem/AI/Critters` | 15 | 3436 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6275 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 27 | 4017 |
@@ -40,7 +40,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 14 | 3555 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 14 | 3590 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 648 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 16 | 2468 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 23 | 5193 |
@@ -122,7 +122,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1097 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 213 | 44980 |
+| `Assets/Tests/EditMode` | 213 | 45155 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -228,7 +228,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ChunkCapture | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkCaptureLedger.cs` | 8 |
 | ChunkCorpse | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkEcology.cs` | 15 |
 | ChunkEntityData | class | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 250 |
-| ChunkFoodCritterEnvironment | class | `Assets/Scripts/EntitySystem/AI/Critters/ICritterEnvironment.cs` | 33 |
+| ChunkFoodCritterEnvironment | class | `Assets/Scripts/EntitySystem/AI/Critters/ICritterEnvironment.cs` | 37 |
 | ChunkObjects | struct | `Assets/Scripts/EntitySystem/Job/BirdPerchIndex.cs` | 24 |
 | ChunkTickSource | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/RandomTickJob.cs` | 10 |
 | CircularBuffer | class | `Assets/Scripts/Core/Utilities/PriorityQueue.cs` | 96 |
@@ -271,22 +271,23 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CreatureAct | enum | `Assets/Scripts/EntitySystem/Entities/Player/Mind/CreatureDecision.cs` | 5 |
 | CreatureSenses | struct | `Assets/Scripts/EntitySystem/Entities/Player/Mind/CreatureDecision.cs` | 30 |
 | CritterActJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 172 |
-| CritterAfterFeedingJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 73 |
+| CritterAfterFeedingJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 142 |
 | CritterAttackersJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 11 |
 | CritterDecideJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 161 |
-| CritterEatersJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 37 |
+| CritterEatersJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 48 |
 | CritterGenes | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterGenome.cs` | 6 |
 | CritterGridJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 10 |
 | CritterHeading | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 26 |
 | CritterIntent | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 18 |
-| CritterLeaversJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 129 |
+| CritterLeaversJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 198 |
+| CritterMeal | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 37 |
 | CritterMetabolismJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 338 |
 | CritterOutput | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterSense.cs` | 30 |
-| CritterRecountJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 154 |
+| CritterRecountJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 223 |
 | CritterSenseJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 45 |
 | CritterState | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 8 |
 | CritterStepJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 268 |
-| CritterTotals | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 148 |
+| CritterTotals | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 217 |
 | CritterWorldView | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterWorld.cs` | 9 |
 | DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 161 |
 | DeathCause | enum | `Assets/Scripts/EntitySystem/AI/Entity/Components/MortalityComponent.cs` | 3 |

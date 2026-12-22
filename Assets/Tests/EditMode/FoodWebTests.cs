@@ -8,6 +8,7 @@ using TheRavine.Extensions;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using Unity.Collections;
+using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -218,6 +219,111 @@ public class FoodWebTests
             Assert.LessOrEqual(math.abs(_ledger.Residual), tolerance, $"energy residual at tick {tick}");
         }
         Assert.Greater(_system.WoodBites, 0);
+    }
+
+    private static bool Holds(ChunkData data, int idx, params ObjectInfo[] kinds)
+    {
+        for (int sub = 0; sub < MapGenerator.BuildPerTerrain; sub++)
+        {
+            if (!data.TryGetObject(MapGenerator.BuildOfTerrain(idx, sub), out ObjectInstInfo info)) continue;
+            foreach (var kind in kinds) if (info.PrefabID == kind.Id) return true;
+        }
+        return false;
+    }
+
+    [Test]
+    public void TheEaterFilterMatchesACellByCellSearch()
+    {
+        const int side = MapGenerator.TerrainSide;
+        long nextKey = Position2Int.Pack(1, 0);
+        ChunkData next = MakeChunk();
+        _loaded[nextKey] = next;
+        var chunks = new[] { _data, next };
+        try
+        {
+            var rng = new Unity.Mathematics.Random(11);
+            var kinds = new[] { _meat, _living, _dead, _rock };
+            foreach (ChunkData data in chunks)
+                for (int k = 0; k < 120; k++)
+                {
+                    int idx = rng.NextInt(0, ChunkData.TerrainCells);
+                    ObjectInfo kind = kinds[k & 3];
+                    var instance = new ObjectInstInfo(Vector3.zero, kind.Id, 1);
+                    // Every other tree or rock also covers a part of the cell beside it.
+                    bool wide = kind != _meat && (k & 4) != 0 && (idx & (side - 1)) < side - 1;
+                    ReadOnlySpan<int> beside = wide ? new[] { MapGenerator.BuildAnchorOf(idx + 1) } : Array.Empty<int>();
+                    data.TryAddObject(MapGenerator.BuildAnchorOf(idx), in instance, beside);
+                }
+            _index.RestoreLoadedChunk(Key);
+            _index.RestoreLoadedChunk(nextKey);
+
+            var env = new ChunkFoodCritterEnvironment(_index);
+            _system.World.Sync(env, true);
+            _system.World.RefreshReach(env);
+
+            const int count = 2000;
+            for (int i = 0; i < count; i++)
+                _system.Store.AddCell(new int2(rng.NextInt(0, 2 * side), rng.NextInt(0, side)), 0, 0, 1f);
+            var genome = _system.Store.Genome;
+            var intent = _system.Store.Intent;
+            for (int i = 0; i < count; i++)
+            {
+                int g0 = CritterStore.GenomeOffset(i);
+                for (int g = 0; g < CritterGenome.Count; g++) genome[g0 + g] = 0f;
+                genome[g0 + CritterGenome.IdxSize] = 1f;
+                genome[g0 + CritterGenome.IdxDietCarrion] = 0.3f;
+                genome[g0 + CritterGenome.IdxDietWood] = 0.4f;
+                genome[g0 + CritterGenome.IdxDietStone] = 0.3f;
+                intent[i] = CritterIntent.Eat;
+            }
+
+            using var eaters = new NativeArray<int>(count, Allocator.TempJob);
+            using var genes = new NativeArray<CritterGenes>(count, Allocator.TempJob);
+            using var meals = new NativeArray<byte>(count, Allocator.TempJob);
+            using var found = new NativeArray<int>(1, Allocator.TempJob);
+            using var nests = new NativeArray<float3>(1, Allocator.TempJob);
+            new CritterEatersJob
+            {
+                State = _system.Store.State, Intent = intent, Energy = _system.Store.Energy, Genome = genome, Pos = _system.Store.Pos,
+                Grazing = _system.Store.Grazing, World = _system.World.View, FoodRows = _system.World.FoodRows,
+                WoodRows = _system.World.WoodRows, StoneRows = _system.World.StoneRows, Nests = nests, NestCount = 0,
+                Eaters = eaters, Genes = genes, Meals = meals, EaterCount = found, P = _p, Count = count,
+            }.Run();
+            var listed = new int[count];
+            for (int e = 0; e < found[0]; e++) listed[eaters[e]] = meals[e];
+
+            int empty = 0;
+            for (int i = 0; i < count; i++)
+            {
+                int2 cell = _system.Store.Cell[i];
+                int expected = 0;
+                for (int dz = -1; dz <= 1; dz++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    int x = cell.x + dx, z = cell.y + dz;
+                    if (x < 0 || x >= 2 * side || z < 0 || z >= side)
+                    {
+                        expected |= CritterMeal.Food | CritterMeal.Wood | CritterMeal.Stone;
+                        continue;
+                    }
+                    ChunkData data = chunks[x / side];
+                    int idx = z * side + x % side;
+                    if (Holds(data, idx, _meat)) expected |= CritterMeal.Food;
+                    if (Holds(data, idx, _living, _dead)) expected |= CritterMeal.Wood;
+                    if (Holds(data, idx, _rock)) expected |= CritterMeal.Stone;
+                }
+                Assert.AreEqual(expected, listed[i], $"critter at {cell}");
+                if (expected == 0) empty++;
+            }
+            Assert.Greater(empty, 0, "some critters stand where there is nothing to eat");
+
+            AllocationAssert.Zero(() => _system.World.RefreshReach(env), 100, "CritterWorld.RefreshReach");
+        }
+        finally
+        {
+            _loaded.TryRemove(nextKey, out _);
+            next.Dispose();
+        }
     }
 
     private float Fertility()

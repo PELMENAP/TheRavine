@@ -21,6 +21,7 @@ namespace TheRavine.EntitySystem.Critters
         private static readonly ProfilerMarker ViewMarker = new("CritterSystem.View");
         private static readonly ProfilerMarker PredationMarker = new("CritterSystem.Predation");
         private static readonly ProfilerMarker FeedingMarker = new("CritterSystem.Feeding");
+        private static readonly ProfilerMarker ReachMarker = new("CritterSystem.Reach");
         private static readonly ProfilerMarker VirologyMarker = new("CritterSystem.Virology");
         private static readonly ProfilerMarker ReproductionMarker = new("CritterSystem.Reproduction");
         private static readonly ProfilerMarker TreadMarker = new("CritterSystem.Tread");
@@ -44,6 +45,8 @@ namespace TheRavine.EntitySystem.Critters
         private NativeArray<int>   _attackers;
         private NativeArray<int>   _eaters;
         private NativeArray<CritterGenes> _eaterGenes;
+        private NativeArray<byte>  _eaterMeals;
+        private NativeArray<float3> _nests;
         private NativeArray<int>   _guts;
         private NativeArray<int>   _breeders;
         private NativeArray<int>   _leavers;
@@ -123,6 +126,7 @@ namespace TheRavine.EntitySystem.Critters
             _drained = new NativeArray<float>(1, Allocator.Persistent);
             _speciesTotal = new NativeArray<int>(CritterGenome.MaxSpecies, Allocator.Persistent);
             _totals = new NativeArray<CritterTotals>(1, Allocator.Persistent);
+            _nests = new NativeArray<float3>(16, Allocator.Persistent);
         }
 
         public ICritterObserverSource Observers { get; set; }
@@ -306,6 +310,7 @@ namespace TheRavine.EntitySystem.Critters
             _attackers = new NativeArray<int>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
             _eaters = new NativeArray<int>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
             _eaterGenes = new NativeArray<CritterGenes>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            _eaterMeals = new NativeArray<byte>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
             _guts = new NativeArray<int>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
             _breeders = new NativeArray<int>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
             _leavers = new NativeArray<int>(size, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
@@ -316,6 +321,7 @@ namespace TheRavine.EntitySystem.Critters
             if (_attackers.IsCreated) _attackers.Dispose();
             if (_eaters.IsCreated) _eaters.Dispose();
             if (_eaterGenes.IsCreated) _eaterGenes.Dispose();
+            if (_eaterMeals.IsCreated) _eaterMeals.Dispose();
             if (_guts.IsCreated) _guts.Dispose();
             if (_breeders.IsCreated) _breeders.Dispose();
             if (_leavers.IsCreated) _leavers.Dispose();
@@ -480,10 +486,14 @@ namespace TheRavine.EntitySystem.Critters
             EnsureBatch(n);
             int dung = 0;
             float undigested = 0f;
+            using (ReachMarker.Auto()) _world.RefreshReach(_env);
+            int nests = _env.CopyNests(ref _nests);
             new CritterEatersJob
             {
-                State = _store.State, Intent = _store.Intent, Energy = energy, Genome = _store.Genome,
-                Eaters = _eaters, Genes = _eaterGenes, EaterCount = _passCounts.GetSubArray(0, 1), P = p, Count = n,
+                State = _store.State, Intent = _store.Intent, Energy = energy, Genome = _store.Genome, Pos = _store.Pos, Grazing = grazing,
+                World = _world.View, FoodRows = _world.FoodRows, WoodRows = _world.WoodRows, StoneRows = _world.StoneRows,
+                Nests = _nests, NestCount = nests, Eaters = _eaters, Genes = _eaterGenes, Meals = _eaterMeals,
+                EaterCount = _passCounts.GetSubArray(0, 1), P = p, Count = n,
             }.Run();
 
             int eaters = _passCounts[0];
@@ -491,24 +501,27 @@ namespace TheRavine.EntitySystem.Critters
             {
                 int i = _eaters[e];
                 CritterGenes genes = _eaterGenes[e];
+                byte meal = _eaterMeals[e];
+                bool food = (meal & CritterMeal.Food) != 0;
                 bool plant = genes.DietPlant > 0f;
                 bool fruit = genes.DietFruit > 0f;
                 bool carrion = genes.DietCarrion > 0f;
-                bool cells = genes.DietCell > 0f;
-                bool wood = CritterEatersJob.Gnaws(genes.DietWood, p.GnawMinDiet);
-                bool stone = CritterEatersJob.Gnaws(genes.DietStone, p.GnawMinDiet);
+                bool raid = (meal & CritterMeal.Nest) != 0;
+                bool cells = (meal & CritterMeal.Cells) != 0;
+                bool wood = (meal & CritterMeal.Wood) != 0;
+                bool stone = (meal & CritterMeal.Stone) != 0;
 
                 float nutrition = 0f, share = 0f;
                 int origin = FruitOrigin.None;
                 bool wasFruit = false;
-                bool ate = (plant || fruit) && _env.TryEat(_store.Pos[i], plant, fruit, out nutrition, out wasFruit, out origin);
+                bool ate = food && (plant || fruit) && _env.TryEat(_store.Pos[i], plant, fruit, out nutrition, out wasFruit, out origin);
                 if (ate) share = wasFruit ? genes.DietFruit : genes.DietPlant;
-                else if (carrion && _env.TryEatCarrion(_store.Pos[i], out nutrition))
+                else if (food && carrion && _env.TryEatCarrion(_store.Pos[i], out nutrition))
                 {
                     ate = true;
                     share = genes.DietCarrion;
                 }
-                if (!ate && plant && (nutrition = _env.TryRaidNest(_store.Pos[i])) > 0f)
+                if (!ate && raid && (nutrition = _env.TryRaidNest(_store.Pos[i])) > 0f)
                 {
                     ate = true;
                     share = genes.DietPlant;
@@ -533,7 +546,7 @@ namespace TheRavine.EntitySystem.Critters
                 }
                 if (!ate)
                 {
-                    if (cells && grazing[i] == 0 && _env.TryQueueGraze(_store.Pos[i], _store.Id[i])) grazing[i] = 1;
+                    if (cells && _env.TryQueueGraze(_store.Pos[i], _store.Id[i])) grazing[i] = 1;
                     continue;
                 }
 
@@ -908,6 +921,7 @@ namespace TheRavine.EntitySystem.Critters
             _drained.Dispose();
             _speciesTotal.Dispose();
             _totals.Dispose();
+            _nests.Dispose();
             if (_chunkCount.IsCreated) _chunkCount.Dispose();
             if (_chunkSpecies.IsCreated) _chunkSpecies.Dispose();
         }

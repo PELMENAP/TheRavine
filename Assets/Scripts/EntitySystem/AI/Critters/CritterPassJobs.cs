@@ -33,7 +33,18 @@ namespace TheRavine.EntitySystem.Critters
         }
     }
 
-    // Who eats this tick: alive, asking to, with a diet and room in the body. The genes are read here once.
+    // What an eater can find where it stands; the managed pass tries only these.
+    public static class CritterMeal
+    {
+        public const byte Food  = 1;
+        public const byte Nest  = 2;
+        public const byte Cells = 4;
+        public const byte Wood  = 8;
+        public const byte Stone = 16;
+    }
+
+    // Who eats this tick: alive, asking to, with room in the body and something of its diet in the 3x3 cells around it.
+    // The genes are read here once. A chunk the world does not hold counts as full: the managed search then decides.
     [BurstCompile]
     public struct CritterEatersJob : IJob
     {
@@ -41,10 +52,19 @@ namespace TheRavine.EntitySystem.Critters
         [ReadOnly] public NativeArray<byte>  Intent;
         [ReadOnly] public NativeArray<float> Energy;
         [ReadOnly] public NativeArray<float> Genome;
+        [ReadOnly] public NativeArray<float2> Pos;
+        [ReadOnly] public NativeArray<byte>  Grazing;
+        [ReadOnly] public CritterWorldView   World;
+        [ReadOnly] public NativeArray<ulong> FoodRows;
+        [ReadOnly] public NativeArray<ulong> WoodRows;
+        [ReadOnly] public NativeArray<ulong> StoneRows;
+        [ReadOnly] public NativeArray<float3> Nests;
         public NativeArray<int>          Eaters;
         public NativeArray<CritterGenes> Genes;
+        public NativeArray<byte>         Meals;
         public NativeArray<int>          EaterCount;
         public CritterParams P;
+        public int NestCount;
         public int Count;
 
         public void Execute()
@@ -55,15 +75,64 @@ namespace TheRavine.EntitySystem.Critters
                 if (State[i] != CritterState.Alive || (Intent[i] & CritterIntent.Eat) == 0) continue;
 
                 var genes = new CritterGenes(Genome, CritterStore.GenomeOffset(i));
-                bool any = genes.DietPlant > 0f || genes.DietFruit > 0f || genes.DietCarrion > 0f || genes.DietCell > 0f
-                    || Gnaws(genes.DietWood, P.GnawMinDiet) || Gnaws(genes.DietStone, P.GnawMinDiet);
-                if (!any || Energy[i] >= P.EnergyPerSize * genes.Size * P.SatedFraction) continue;
+                if (Energy[i] >= P.EnergyPerSize * genes.Size * P.SatedFraction) continue;
+
+                byte meal = MealAt(i, in genes);
+                if (meal == 0) continue;
 
                 Eaters[eaters] = i;
                 Genes[eaters] = genes;
+                Meals[eaters] = meal;
                 eaters++;
             }
             EaterCount[0] = eaters;
+        }
+
+        private byte MealAt(int i, in CritterGenes genes)
+        {
+            int2 cell = CritterStore.CellOf(Pos[i]);
+            int lx = cell.x & (CritterWorldView.ChunkSize - 1);
+            int lz = cell.y & (CritterWorldView.ChunkSize - 1);
+            bool inner = lx > 0 && lx < CritterWorldView.ChunkSize - 1 && lz > 0 && lz < CritterWorldView.ChunkSize - 1;
+            int row = -1;
+            if (inner && World.TryLocateCell(cell, out int slot, out _, out _)) row = slot * CritterWorldView.ChunkSize + lz;
+
+            int meal = 0;
+            if ((genes.DietPlant > 0f || genes.DietFruit > 0f || genes.DietCarrion > 0f) && Near(FoodRows, cell, inner, row)) meal |= CritterMeal.Food;
+            if (genes.DietPlant > 0f && InNest(Pos[i])) meal |= CritterMeal.Nest;
+            if (genes.DietCell > 0f && Grazing[i] == 0) meal |= CritterMeal.Cells;
+            if (Gnaws(genes.DietWood, P.GnawMinDiet) && Near(WoodRows, cell, inner, row)) meal |= CritterMeal.Wood;
+            if (Gnaws(genes.DietStone, P.GnawMinDiet) && Near(StoneRows, cell, inner, row)) meal |= CritterMeal.Stone;
+            return (byte)meal;
+        }
+
+        // row: the row of the cell when its 3x3 lies in one chunk, -1 when that chunk is not held.
+        private bool Near(NativeArray<ulong> rows, int2 cell, bool inner, int row)
+        {
+            if (inner)
+            {
+                if (row < 0) return true;
+                int lx = cell.x & (CritterWorldView.ChunkSize - 1);
+                return ((rows[row - 1] | rows[row] | rows[row + 1]) & (7UL << (lx - 1))) != 0UL;
+            }
+
+            for (int dz = -1; dz <= 1; dz++)
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                int2 at = cell + new int2(dx, dz);
+                if (!World.TryLocateCell(at, out int slot, out int idx, out _)) return true;
+                ulong bits = rows[slot * CritterWorldView.ChunkSize + (idx >> CritterWorldView.ChunkShift)];
+                if ((bits & (1UL << (idx & (CritterWorldView.ChunkSize - 1)))) != 0UL) return true;
+            }
+            return false;
+        }
+
+        private bool InNest(float2 position)
+        {
+            if (NestCount < 0) return true;
+            for (int k = 0; k < NestCount; k++)
+                if (math.distancesq(position, Nests[k].xy) <= Nests[k].z) return true;
+            return false;
         }
 
         public static bool Gnaws(float share, float min) => share >= min && share > 0f;

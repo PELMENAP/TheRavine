@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using Unity.Mathematics;
+using UnityEngine;
 using TheRavine.EntitySystem.Critters;
 
 public class CritterInstancesTests
@@ -26,7 +27,7 @@ public class CritterInstancesTests
     public void FreshInstancesAreNotBuiltAndEveryCountIsZero()
     {
         var look = CritterLook.Build(_rules);
-        var instances = new CritterInstances();
+        using var instances = new CritterInstances();
         Assert.IsFalse(instances.Built);
         foreach (int g in new[] { -1, 0, 1, look.SpeciesCount - 1, look.SpeciesCount, 1000 })
             Assert.AreEqual(0, instances.CountOf(g), $"species {g}");
@@ -37,7 +38,7 @@ public class CritterInstancesTests
     {
         var look = CritterLook.Build(_rules);
         CritterLifecycleTests.AddCritter(_system, 1, new float2(30f, 30f), 10f);
-        var instances = new CritterInstances();
+        using var instances = new CritterInstances();
 
         instances.Rebuild(_system, 30f, 30f, look);
 
@@ -46,5 +47,66 @@ public class CritterInstancesTests
         Assert.AreEqual(1, instances.CountOf(1));
         Assert.AreEqual(0, instances.CountOf(0));
         Assert.AreEqual(0, instances.CountOf(look.SpeciesCount + 4));
+    }
+
+    // Every critter near the camera, one by one: what the jobs have to draw.
+    private static void AssertDrawn(CritterSystem system, CritterInstances instances, float2 at, CritterLook look, float f)
+    {
+        var next = new int[look.SpeciesCount];
+        int total = 0;
+        var store = system.Store;
+        for (int i = 0; i < store.Count; i++)
+        {
+            float2 p = CritterInstances.Drawn(store.Prev[i], store.Cell[i], f);
+            if (math.distancesq(p, at) > look.Radius * look.Radius) continue;
+
+            int g = store.Species[i];
+            float body = store.Genome[CritterStore.GenomeOffset(i) + CritterGenome.IdxSize];
+            float size = look.BaseSize * look.SpeciesScale[g] * math.sqrt(math.max(body, 0.05f));
+            var expected = Matrix4x4.TRS(new Vector3(p.x, system.World.HeightAt(p) + size * 0.5f, p.y),
+                Quaternion.Euler(0f, -store.Heading[i] * CritterHeading.Angle * Mathf.Rad2Deg, 0f), new Vector3(size, size, size * 1.5f));
+            Matrix4x4 drawn = instances.Matrices[instances.OffsetOf(g) + next[g]++];
+            for (int k = 0; k < 16; k++) Assert.AreEqual(expected[k], drawn[k], 1e-3f, $"critter {i}, element {k}");
+            total++;
+        }
+        Assert.AreEqual(total, instances.Total);
+        for (int g = 0; g < look.SpeciesCount; g++) Assert.AreEqual(next[g], instances.CountOf(g), $"species {g}");
+        Assert.Greater(total, 0);
+        Assert.Less(total, store.Count);
+    }
+
+    [Test]
+    public void TheJobsDrawWhatACritterByCritterPassDraws()
+    {
+        var look = CritterLook.Build(_rules);
+        look.Radius = 40f;
+        _system.World.Sync(new CritterTestEnvironment { Keys = CritterTestEnvironment.ChunkBlock(2) }, true);
+        var rng = new Unity.Mathematics.Random(5);
+        for (int i = 0; i < 600; i++)
+            CritterLifecycleTests.AddCritter(_system, i % look.SpeciesCount, rng.NextFloat2(new float2(4f), new float2(250f)), 10f);
+        var prev = _system.Store.Prev;
+        var heading = _system.Store.Heading;
+        for (int i = 0; i < 600; i++)
+        {
+            prev[i] = _system.Store.Cell[i] + CritterHeading.StepOf((byte)(i & 7));
+            heading[i] = (byte)(i % 8);
+        }
+        var heights = _system.World.Heights;
+        for (int i = 0; i < heights.Length; i++) heights[i] = (i * 7 % 13) * 0.25f;
+
+        using var instances = new CritterInstances();
+        // The second and third camera reuse the candidates of the first, the last one gathers its own.
+        foreach (float x in new[] { 120f, 124f, 127f, 160f })
+        foreach (float f in new[] { 0f, 0.3f, 1f })
+        {
+            instances.Rebuild(_system, x, 128f, look, f);
+            AssertDrawn(_system, instances, new float2(x, 128f), look, f);
+        }
+
+        _system.Store.RemoveSwapBack(0);
+        instances.Rebuild(_system, 160f, 128f, look, 0.5f);
+        AssertDrawn(_system, instances, new float2(160f, 128f), look, 0.5f);
+
+        AllocationAssert.Zero(() => instances.Rebuild(_system, 160f, 128f, look, 0.5f), 100, "CritterInstances.Rebuild");
     }
 }

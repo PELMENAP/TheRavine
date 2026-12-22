@@ -1,19 +1,161 @@
 using System;
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
 
 namespace TheRavine.EntitySystem.Critters
 {
-    public sealed class CritterInstances
+    // The critters near the camera as instance matrices grouped by species. The candidates are gathered once per critter
+    // tick, or when the camera has moved; a frame in between only interpolates them.
+    public sealed class CritterInstances : IDisposable
     {
-        public Matrix4x4[][] Matrices = new Matrix4x4[0][];
-        public int[] Counts = new int[0];
+        // Candidates reach this far past the draw radius, so that a moving camera does not gather them every frame.
+        private const float CameraSlack = 8f;
+
+        private struct Candidate
+        {
+            public float2 From;
+            public float2 To;
+            public int2   Chunk;
+            public int    Slot;
+            public int    Group;
+            public float  Size;
+            public float  Heading;
+        }
+
+        [BurstCompile]
+        private struct GatherJob : IJob
+        {
+            [ReadOnly] public CritterWorldView   World;
+            [ReadOnly] public NativeArray<int2>  Prev;
+            [ReadOnly] public NativeArray<int2>  Cell;
+            [ReadOnly] public NativeArray<byte>  Species;
+            [ReadOnly] public NativeArray<byte>  Heading;
+            [ReadOnly] public NativeArray<float> Genome;
+            [ReadOnly] public NativeArray<float> SpeciesScale;
+            public NativeArray<Candidate>    Candidates;
+            public NativeReference<int>      Found;
+            public float2 Center;
+            public float  Radius;
+            public float  BaseSize;
+            public int    Groups;
+            public int    Count;
+
+            public void Execute()
+            {
+                int found = 0;
+                for (int i = 0; i < Count; i++)
+                {
+                    float2 from = CritterStore.CenterOf(Prev[i]);
+                    float2 to = CritterStore.CenterOf(Cell[i]);
+                    float reach = Radius + math.distance(from, to);
+                    if (math.distancesq(to, Center) > reach * reach) continue;
+
+                    int g = math.min((int)Species[i], Groups - 1);
+                    float body = Genome[CritterStore.GenomeOffset(i) + CritterGenome.IdxSize];
+                    Candidates[found++] = new Candidate
+                    {
+                        From = from,
+                        To = to,
+                        Chunk = Cell[i] >> CritterWorldView.ChunkShift,
+                        Slot = World.TryLocateCell(Cell[i], out int slot, out _, out _) ? slot : -1,
+                        Group = g,
+                        Size = BaseSize * SpeciesScale[g] * math.sqrt(math.max(body, 0.05f)),
+                        Heading = Heading[i] * CritterHeading.Angle,
+                    };
+                }
+                Found.Value = found;
+            }
+        }
+
+        [BurstCompile]
+        private struct PlaceJob : IJob
+        {
+            [ReadOnly] public CritterWorldView       World;
+            [ReadOnly] public NativeArray<float>     Heights;
+            [ReadOnly] public NativeArray<Candidate> Candidates;
+            public NativeArray<int>       Shown;
+            public NativeArray<int>       Counts;
+            public NativeArray<int>       Offsets;
+            public NativeArray<int>       Cursors;
+            public NativeArray<Matrix4x4> Matrices;
+            public NativeReference<int>   Total;
+            public float2 Center;
+            public float  RadiusSq;
+            public float  Factor;
+            public int    Groups;
+            public int    CandidateCount;
+            public int    MaxInstances;
+
+            public void Execute()
+            {
+                for (int g = 0; g < Groups; g++) Counts[g] = 0;
+
+                int total = 0;
+                for (int k = 0; k < CandidateCount && total < MaxInstances; k++)
+                {
+                    Candidate c = Candidates[k];
+                    if (math.distancesq(math.lerp(c.From, c.To, Factor), Center) > RadiusSq) continue;
+                    Counts[c.Group]++;
+                    Shown[total++] = k;
+                }
+
+                int offset = 0;
+                for (int g = 0; g < Groups; g++)
+                {
+                    Offsets[g] = offset;
+                    Cursors[g] = offset;
+                    offset += Counts[g];
+                }
+
+                for (int n = 0; n < total; n++)
+                {
+                    Candidate c = Candidates[Shown[n]];
+                    float2 p = math.lerp(c.From, c.To, Factor);
+                    float y = HeightAt(p, in c) + c.Size * 0.5f;
+                    Matrices[Cursors[c.Group]++] = float4x4.TRS(new float3(p.x, y, p.y),
+                        quaternion.RotateY(-c.Heading), new float3(c.Size, c.Size, c.Size * 1.5f));
+                }
+                Total.Value = total;
+            }
+
+            private float HeightAt(float2 p, in Candidate c)
+            {
+                int2 cell = CritterStore.CellOf(p);
+                int slot = c.Slot;
+                if (math.any(cell >> CritterWorldView.ChunkShift != c.Chunk) && !World.TryLocateCell(cell, out slot, out _, out _)) return 0f;
+                if (slot < 0) return 0f;
+                int2 local = cell & (CritterWorldView.ChunkSize - 1);
+                return Heights[slot * CritterWorldView.LandCells + (local.y << CritterWorldView.ChunkShift) + local.x];
+            }
+        }
+
+        private NativeArray<Candidate> _candidates;
+        private NativeArray<int>       _shown;
+        private NativeArray<int>       _counts;
+        private NativeArray<int>       _offsets;
+        private NativeArray<int>       _cursors;
+        private NativeArray<float>     _scales;
+        private NativeArray<Matrix4x4> _matrices;
+        private NativeReference<int>   _result;
+        private CritterSystem _gatheredFrom;
+        private CritterLook   _gatheredLook;
+        private int    _gatheredTick;
+        private int    _gatheredCount;
+        private float2 _gatheredAt;
+        private int    _candidateCount;
+        private bool   _disposed;
+
+        // Grouped by species: group g holds CountOf(g) matrices from OffsetOf(g) on.
+        public NativeArray<Matrix4x4> Matrices => _matrices;
         public int Total { get; private set; }
         public bool Built { get; private set; }
 
-        public int CountOf(int group) => (uint)group < (uint)Counts.Length ? Counts[group] : 0;
+        public int CountOf(int group) => _counts.IsCreated && (uint)group < (uint)_counts.Length ? _counts[group] : 0;
 
-        private int[] _fill = new int[0];
+        public int OffsetOf(int group) => _offsets[group];
 
         public static float Factor(float now, float lastTick, float interval)
         {
@@ -26,56 +168,94 @@ namespace TheRavine.EntitySystem.Critters
 
         public void Rebuild(CritterSystem system, float cx, float cz, CritterLook look, float f = 1f)
         {
-            int groups = look.SpeciesCount;
-            if (Counts.Length != groups)
+            if (_disposed) return;
+            var center = new float2(cx, cz);
+            EnsureGroups(look);
+            if (GatherDue(system, center, look)) Gather(system, center, look);
+
+            int most = math.min(_candidateCount, look.MaxInstances);
+            Ensure(ref _shown, most);
+            Ensure(ref _matrices, most);
+            new PlaceJob
             {
-                Array.Resize(ref Counts, groups);
-                Array.Resize(ref _fill, groups);
-                Array.Resize(ref Matrices, groups);
-                for (int g = 0; g < groups; g++) Matrices[g] ??= new Matrix4x4[0];
-            }
-
-            Array.Clear(Counts, 0, groups);
-            Visit(system, cx, cz, look, false, f);
-
-            for (int g = 0; g < groups; g++)
-                if (Matrices[g].Length < Counts[g]) Matrices[g] = new Matrix4x4[math.ceilpow2(Counts[g])];
-
-            Array.Clear(_fill, 0, groups);
-            Total = Visit(system, cx, cz, look, true, f);
+                World = system.World.View, Heights = system.World.Heights, Candidates = _candidates, Shown = _shown,
+                Counts = _counts, Offsets = _offsets, Cursors = _cursors, Matrices = _matrices, Total = _result,
+                Center = center, RadiusSq = look.Radius * look.Radius, Factor = f, Groups = look.SpeciesCount,
+                CandidateCount = _candidateCount, MaxInstances = look.MaxInstances,
+            }.Run();
+            Total = _result.Value;
             Built = true;
         }
 
-        private int Visit(CritterSystem system, float cx, float cz, CritterLook look, bool write, float f)
+        // Between two ticks the store only loses rows, by a strike, so its count tells whether they moved.
+        private bool GatherDue(CritterSystem system, float2 center, CritterLook look)
+            => !ReferenceEquals(_gatheredFrom, system) || !ReferenceEquals(_gatheredLook, look)
+            || _gatheredTick != system.TickCount || _gatheredCount != system.Store.Count
+            || math.distancesq(_gatheredAt, center) > CameraSlack * CameraSlack;
+
+        private void Gather(CritterSystem system, float2 center, CritterLook look)
         {
             var store = system.Store;
-            var world = system.World;
-            float r2 = look.Radius * look.Radius;
-            int total = 0;
             int n = store.Count;
-
-            for (int i = 0; i < n && total < look.MaxInstances; i++)
+            Ensure(ref _candidates, n);
+            new GatherJob
             {
-                float2 p = Drawn(store.Prev[i], store.Cell[i], f);
-                float dx = p.x - cx, dz = p.y - cz;
-                if (dx * dx + dz * dz > r2) continue;
+                World = system.World.View, Prev = store.Prev, Cell = store.Cell, Species = store.Species, Heading = store.Heading,
+                Genome = store.Genome, SpeciesScale = _scales, Candidates = _candidates, Found = _result,
+                Center = center, Radius = look.Radius + CameraSlack, BaseSize = look.BaseSize, Groups = look.SpeciesCount, Count = n,
+            }.Run();
+            _candidateCount = _result.Value;
+            _gatheredFrom = system;
+            _gatheredLook = look;
+            _gatheredTick = system.TickCount;
+            _gatheredCount = n;
+            _gatheredAt = center;
+        }
 
-                int g = math.min(store.Species[i], look.SpeciesCount - 1);
-                total++;
-                if (!write)
-                {
-                    Counts[g]++;
-                    continue;
-                }
+        private void EnsureGroups(CritterLook look)
+        {
+            if (!_result.IsCreated) _result = new NativeReference<int>(Allocator.Persistent);
+            if (ReferenceEquals(_gatheredLook, look)) return;
 
-                float body = store.Genome[CritterStore.GenomeOffset(i) + CritterGenome.IdxSize];
-                float size = look.BaseSize * look.SpeciesScale[g] * math.sqrt(math.max(body, 0.05f));
-                float y = world.HeightAt(p) + size * 0.5f;
-                float heading = store.Heading[i] * CritterHeading.Angle;
-                Matrices[g][_fill[g]++] = Matrix4x4.TRS(new Vector3(p.x, y, p.y),
-                    Quaternion.Euler(0f, -heading * Mathf.Rad2Deg, 0f), new Vector3(size, size, size * 1.5f));
-            }
-            return total;
+            int groups = look.SpeciesCount;
+            Release(ref _counts);
+            Release(ref _offsets);
+            Release(ref _cursors);
+            Release(ref _scales);
+            _counts  = new NativeArray<int>(groups, Allocator.Persistent);
+            _offsets = new NativeArray<int>(groups, Allocator.Persistent);
+            _cursors = new NativeArray<int>(groups, Allocator.Persistent);
+            _scales  = new NativeArray<float>(look.SpeciesScale, Allocator.Persistent);
+        }
+
+        private static void Ensure<T>(ref NativeArray<T> array, int needed) where T : struct
+        {
+            if (array.IsCreated && array.Length >= needed) return;
+            Release(ref array);
+            array = new NativeArray<T>(math.ceilpow2(math.max(needed, 64)), Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+        }
+
+        private static void Release<T>(ref NativeArray<T> array) where T : struct
+        {
+            if (array.IsCreated) array.Dispose();
+            array = default;
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            Built = false;
+            _gatheredFrom = null;
+            _gatheredLook = null;
+            Release(ref _candidates);
+            Release(ref _shown);
+            Release(ref _counts);
+            Release(ref _offsets);
+            Release(ref _cursors);
+            Release(ref _scales);
+            Release(ref _matrices);
+            if (_result.IsCreated) _result.Dispose();
         }
     }
 }

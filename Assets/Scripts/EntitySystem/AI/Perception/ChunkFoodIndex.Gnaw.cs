@@ -12,11 +12,14 @@ public sealed partial class ChunkFoodIndex
     // Prefab id -> Gnaw*.
     private byte[] _gnawKind = System.Array.Empty<byte>();
 
-    // Gnawable objects per 8x8 block of one chunk, recounted when the chunk's GnawRevision changes.
+    // Gnawable objects of one chunk per 8x8 block, and the terrain cells they stand on as rows of bits.
+    // Recounted when the chunk's GnawRevision changes.
     private sealed class GnawBlocks
     {
         public readonly byte[] Wood  = new byte[FoodBlocksPerChunk];
         public readonly byte[] Stone = new byte[FoodBlocksPerChunk];
+        public readonly ulong[] WoodRows  = new ulong[Size];
+        public readonly ulong[] StoneRows = new ulong[Size];
         public int WoodTotal;
         public int StoneTotal;
         public int Revision = -1;
@@ -26,6 +29,8 @@ public sealed partial class ChunkFoodIndex
         {
             System.Array.Clear(Wood, 0, Wood.Length);
             System.Array.Clear(Stone, 0, Stone.Length);
+            System.Array.Clear(WoodRows, 0, WoodRows.Length);
+            System.Array.Clear(StoneRows, 0, StoneRows.Length);
             WoodTotal = 0;
             StoneTotal = 0;
             Revision = -1;
@@ -73,6 +78,17 @@ public sealed partial class ChunkFoodIndex
             if (into[block] < byte.MaxValue) into[block]++;
             if (stone) blocks.StoneTotal++;
             else blocks.WoodTotal++;
+
+            ulong[] rows = stone ? blocks.StoneRows : blocks.WoodRows;
+            rows[idx / Size] |= 1UL << (idx & ChunkMask);
+            unsafe
+            {
+                for (int s = 0; s < info.SecondaryCount; s++)
+                {
+                    int at = MapGenerator.TerrainIdxOfBuild(info.SecondaryIdxs[s]);
+                    rows[at / Size] |= 1UL << (at & ChunkMask);
+                }
+            }
         }
     }
 
@@ -123,6 +139,9 @@ public sealed partial class ChunkFoodIndex
                 }
             }
             if (!stocked) continue;
+
+            ulong[] rows = stone ? fc.Gnaw.StoneRows : fc.Gnaw.WoodRows;
+            if ((rows[z & ChunkMask] & (1UL << (x & ChunkMask))) == 0UL) continue;
 
             int idx = (z & ChunkMask) * Size + (x & ChunkMask);
             for (int sub = 0; sub < MapGenerator.BuildPerTerrain; sub++)

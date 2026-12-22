@@ -15,6 +15,10 @@ namespace TheRavine.EntitySystem.Critters
         // Wears the nearest wooden object, or stone, by one bite; removed is set when this bite wore it out.
         bool TryGnaw(float2 position, bool stone, out bool removed);
         void FillGnawBlocks(long chunkKey, NativeArray<byte> wood, NativeArray<byte> stone);
+        // The cells with food, wood and stone as 64 rows of bits. False when the source keeps no rows: a bite is then tried anywhere.
+        bool FillReachRows(long chunkKey, NativeArray<ulong> food, NativeArray<ulong> wood, NativeArray<ulong> stone);
+        // Nests that can be raided: xy is the centre, z the squared radius. Below zero when a raid is to be tried anywhere.
+        int CopyNests(ref NativeArray<float3> nests);
         bool TryAddCorpse(float2 position, float energy);
         bool TryAddCorpse(float2 position, float energy, ref ViralPayload payload, bool hasPayload);
         bool TryTakeEatenPayload(out ViralPayload payload);
@@ -56,6 +60,32 @@ namespace TheRavine.EntitySystem.Critters
 
         public void FillGnawBlocks(long chunkKey, NativeArray<byte> wood, NativeArray<byte> stone)
             => _index.FillGnawBlocks(chunkKey, wood, stone);
+
+        public bool FillReachRows(long chunkKey, NativeArray<ulong> food, NativeArray<ulong> wood, NativeArray<ulong> stone)
+        {
+            _index.FillReachRows(chunkKey, food, wood, stone);
+            return true;
+        }
+
+        public int CopyNests(ref NativeArray<float3> nests)
+        {
+            var colonies = Colonies;
+            if (colonies == null || !(SimulationRules.Frame.NestRaidPortion > 0f)) return 0;
+
+            if (nests.Length < colonies.Count)
+            {
+                nests.Dispose();
+                nests = new NativeArray<float3>(math.ceilpow2(colonies.Count), Allocator.Persistent);
+            }
+            int n = 0;
+            for (int c = 0; c < colonies.Count; c++)
+            {
+                if (colonies[c].IsWild) continue;
+                var nest = colonies[c].Nest;
+                nests[n++] = new float3(nest.Position, nest.Radius * nest.Radius);
+            }
+            return n;
+        }
 
         public bool TryPlantSeed(float2 position, int block, float energy) => _index.TryPlantSeed(position, block, energy);
 
