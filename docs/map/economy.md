@@ -3,7 +3,7 @@ Root: `Assets/Scripts/EntitySystem/Economy/`. Assembly: `EntitySystem`. Save typ
 Flag: `SimulationRules.economyEnabled` (off). Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`.
 Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests`, `ColonyTraderTests`,
 `MarketViewDataTests`, `MarketViewTests`,
-`SiteServicesTests`, `LobbyTests`, `SlotMachineTests`, `BountyTests` in `Assets/Tests/EditMode/`.
+`SiteServicesTests`, `LobbyTests`, `SlotMachineTests`, `BountyTests`, `KnowledgeTradeTests` in `Assets/Tests/EditMode/`.
 
 ## Entry points
 | Type | File | Role |
@@ -30,7 +30,10 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `BountyBoard` | `Assets/Scripts/EntitySystem/Economy/BountyBoard.cs` | Money in escrow for energy brought to a colony |
 | `DealPacket` | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | Rows of one deals tab; `Encode`, `TryDecode`, events |
 | `PlayerController.Deals.cs` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Deals.cs` | Deal RPCs |
-| `DealCommand`, `DealView` | `Assets/Scripts/Terminal/DealCommand.cs`, `Assets/Scripts/UI/Market/DealView.cs` | Terminal commands of the deals and their words (`~bounty`) |
+| `DealCommand`, `DealView` | `Assets/Scripts/Terminal/DealCommand.cs`, `Assets/Scripts/UI/Market/DealView.cs` | Terminal commands of the deals and their words (`~bounty`, `~lesson`, `~news`) |
+| `LessonBook`, `LessonXp` | `Assets/Scripts/EntitySystem/Economy/LessonBook.cs` | Paid lessons: offers, escrow by time together, extra XP to a cap |
+| `NewsMarket` | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | News of places with trust in sellers; paid predictions |
+| `EntityManager.EconomyWorld` | `Assets/Scripts/EntitySystem/AI/EntityManager.Economy.cs` | What deals read of the living world (`ILessonWorld`, `INewsWorld`) |
 | `PriceHistory` | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | Per good a ring of `PriceBucket`: weighted price, range, volume, density |
 | `MarketPacket` | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | What one panel shows; `Build`, `Encode`, `TryDecode`, `MarketViewEvent` |
 | `MarketPanel`, `MarketLauncher` | `Assets/Scripts/UI/Market/MarketPanel.cs`, `MarketLauncher.cs` | Runtime UI Toolkit panel, key M, sheet `Assets/Resources/UI/Market.uss` |
@@ -82,6 +85,14 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
   rounded down, from the best open bounty not funded by the performer, only while `ColonyTaskBoard.Need` of the kind is above zero.
   An agent also gets a bounded brain reward. A colony funds one bounty per need out of the money above its reserve;
   its task stands on the board only while the need does. Bounties are not saved.
+- `knowledgeTradeEnabled` covers lessons, news and predictions. A lesson gives no level: the student's own actions give extra XP in one skill
+  (`LessonXp`, from `AwardSkillXp` and `PlayerSkillGraph.Award`) to `teacher level - lessonCapGap`; the price leaves escrow with the time together.
+  A creature teaches at the rule price raised by its record; a player offers its own prices. Creatures with money look for lessons (`Seek`).
+- News: half of the price at once, half in escrow until a body of the buyer stands there (`INewsWorld.Visited`). Trust rises with a claim that holds,
+  falls with a false one, less with one that was true when sold, and drifts to neutral. One buyer learns one place once. A colony sells what its
+  `ColonyPoiBoard` holds and buys by need (`TradeFor`, in the trade window).
+- A creature pays one of another colony for `KnowledgeSystem.Teach`; the second half follows only if its own `Search` accepts it.
+- Trust is kept per account, for a player by its profile key; a creature's record of lessons and the trust are saved, open deals are not.
 
 ## Invariants
 - `stock = opening + mint + join - leave` (`MoneyLedger.Residual` is zero).

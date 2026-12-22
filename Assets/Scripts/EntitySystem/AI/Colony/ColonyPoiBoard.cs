@@ -18,6 +18,15 @@ public sealed class ColonyPoiBoard
 
     public ColonyPoiBoard(int capacity) => _points = new ColonyPoi[math.max(capacity, 1)];
 
+    public float DangerAt(int i, double now) => DecayedDanger(in _points[i], now, in SimulationRules.Frame);
+
+    public bool Has(float2 position, float radius)
+    {
+        for (int i = 0; i < _count; i++)
+            if (math.distancesq(_points[i].Position, position) <= radius * radius) return true;
+        return false;
+    }
+
     public void Offer(float2 position, float energy, float danger)
     {
         ref readonly var r = ref SimulationRules.Frame;

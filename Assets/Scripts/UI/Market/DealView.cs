@@ -27,6 +27,11 @@ public static class DealView
     {
         DealVerb.FundBounty => "Баунти",
         DealVerb.CancelBounty => "Отмена баунти",
+        DealVerb.OfferLesson => "Предложение урока",
+        DealVerb.WithdrawLesson => "Снятие урока",
+        DealVerb.BuyLesson => "Урок",
+        DealVerb.SellNews => "Продажа новости",
+        DealVerb.BuyNews => "Покупка новости",
         _ => "Сделка",
     };
 
@@ -46,12 +51,24 @@ public static class DealView
     {
         DealRowKind.Bounty => $"#{row.Id} колония {row.Party}: {Task((TaskKind)row.Subject)}, {Number(row.Value)} за единицу энергии, " +
             $"осталось {row.Amount}, {Number(row.Seconds)} с; остаток вернётся заказчику{Own(row)}",
+        DealRowKind.LessonOffer => $"учитель {row.Party}: умение {row.Subject} до уровня {Number(row.Value)}, {row.Amount} монет" +
+            (row.Score > 0f ? $", проведено уроков {Number(row.Score)}" : string.Empty) +
+            $"; неотработанное вернётся ученику{Own(row)}",
+        DealRowKind.Lesson => $"урок #{row.Id} с {row.Party}: умение {row.Subject} до уровня {Number(row.Value)}, {row.Amount} монет, " +
+            $"вернётся {row.Back}, {Number(row.Seconds)} с",
+        DealRowKind.NewsOffer => $"#{row.Id} продавец {row.Party} (доверие {Number(row.Score)}): {Claim((NewsKind)row.Subject)}, {row.Amount} монет; " +
+            $"{row.Back} вернётся, если не подтвердится{Own(row)}",
+        DealRowKind.NewsSale => $"куплено #{row.Id}: {Claim((NewsKind)row.Subject)} в ({Number(row.X)}; {Number(row.Z)}), " +
+            $"доверие {Number(row.Score)}, в залоге {row.Back}, {Number(row.Seconds)} с",
         _ => string.Empty,
     };
+
+    public static string Claim(NewsKind kind) => kind == NewsKind.Danger ? "опасное место" : "место с едой";
 
     public static string Empty(DealTab tab) => tab switch
     {
         DealTab.Bounties => "Открытых баунти нет",
+        DealTab.Lessons => "Уроков и новостей нет",
         _ => "Пусто",
     };
 

@@ -21,17 +21,19 @@ namespace TheRavine.EntityControl
             RetryOwed();
             TickMarketView();
             TickDealView();
+            skillGraph?.LearnFrom(economy.Lessons, MoneyAccount);
             netMoney.Value = economy.Accounts.BalanceOf(MoneyAccount);
         }
 
         private bool TryJoinEconomy()
         {
             if (!profileAuthenticated || profile == null || !ServiceLocator.Services.TryGet(out economy)) return false;
-            if (!IsOwner) economy.Join(MoneyAccount, profile.Money, profile.MoneyRound);
+            string key = profile.Id.ToString("N");
+            if (!IsOwner) economy.Join(MoneyAccount, profile.Money, profile.MoneyRound, key);
             else
             {
                 if (!ServiceLocator.Services.TryGet(out WorldRegistry registry) || !registry.HasLoadedWorld) return false;
-                economy.JoinHost(MoneyAccount, registry.GetCurrentState().currency);
+                economy.JoinHost(MoneyAccount, registry.GetCurrentState().currency, key);
                 owed = economy.HostReturns;
             }
             moneyJoined = true;

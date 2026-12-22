@@ -24,11 +24,26 @@ public partial class EntityModel
 
         float reward = knowledge.Search(ManagerIndex, now, in r);
         if (reward > 0f) AddExtrinsicReward(reward);
+        // A search that judged a paid teaching settles its second half.
+        if (_economy != null && knowledge.TryTakeVerdict(ManagerIndex, out bool accepted))
+            _economy.News.ResolveTeaching(EntityId, accepted);
 
         var mate = _nearest;
         if (mate != null && !mate.IsDisposed && !mate.IsDeathPending && mate.Colony == Colony
             && _nearestDistance >= 0f && _nearestDistance <= r.KnowledgeTeachRadius
             && knowledge.BestNodes(ManagerIndex) > 0 && RavineRandom.RangeFloat() < r.KnowledgeTeachChance)
             knowledge.Teach(ManagerIndex, mate.ManagerIndex, in r);
+        else if (_economy != null) BuyPrediction(knowledge, mate, in r);
+    }
+
+    // Outside its kin a creature pays for what it is taught.
+    private void BuyPrediction(KnowledgeSystem knowledge, EntityModel teacher, in SimulationRules.RulesFrame r)
+    {
+        if (!r.KnowledgeTradeEnabled || teacher == null || teacher.IsDisposed || teacher.IsDeathPending || teacher.Colony == Colony ||
+            _nearestDistance < 0f || _nearestDistance > r.KnowledgeTeachRadius || knowledge.HasTaught(ManagerIndex) ||
+            knowledge.BestNodes(teacher.ManagerIndex) == 0 || RavineRandom.RangeFloat() >= r.KnowledgeTeachChance) return;
+
+        if (_economy.News.BuyTeaching(EntityId, teacher.EntityId, SimulationClock.TimeD) == DealResult.Ok)
+            knowledge.Teach(teacher.ManagerIndex, ManagerIndex, in r, true);
     }
 }

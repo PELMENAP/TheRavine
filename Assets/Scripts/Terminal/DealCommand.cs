@@ -13,6 +13,8 @@ namespace TheRavine.Base
         // One listener for every deal command, so that an answer is printed once.
         private static EventBus _bus;
         private static CommandContext _context;
+        // The command whose list was asked for last: one tab may serve two commands.
+        private static DealCommand _listed;
 
         public abstract string Name { get; }
         public abstract string ShortName { get; }
@@ -36,8 +38,12 @@ namespace TheRavine.Base
 
             string verb = args.Length > 1 ? args[1].ToLowerInvariant() : string.Empty;
             bool sent;
-            if (verb == "list" && args.Length == 2) sent = player.RequestDealView((int)Tab, false);
-            else if (TryRequest(verb, args, out DealRequest request)) sent = player.RequestDeal(in request);
+            if (verb == "list" && args.Length == 2)
+            {
+                _listed = this;
+                sent = player.RequestDealView((int)Tab, false);
+            }
+            else if (TryRequest(player, verb, args, out DealRequest request)) sent = player.RequestDeal(in request);
             else
             {
                 context.Display(Usage);
@@ -47,7 +53,8 @@ namespace TheRavine.Base
             return UniTask.CompletedTask;
         }
 
-        protected abstract bool TryRequest(string verb, string[] args, out DealRequest request);
+        protected abstract bool TryRequest(PlayerEntity player, string verb, string[] args, out DealRequest request);
+        protected virtual bool Shows(DealRowKind kind) => true;
 
         protected static bool TryParse(string token, out long value)
             => long.TryParse(token, NumberStyles.None, CultureInfo.InvariantCulture, out value);
@@ -84,8 +91,14 @@ namespace TheRavine.Base
         private static void OnView(AEntity entity, DealViewEvent e)
         {
             DealPacket packet = e.Packet;
-            if (packet.Count == 0) _context.Display(DealView.Empty(packet.Tab));
-            for (int i = 0; i < packet.Count; i++) _context.Display(DealView.Row(in packet.Rows[i]));
+            int shown = 0;
+            for (int i = 0; i < packet.Count; i++)
+            {
+                if (_listed != null && !_listed.Shows(packet.Rows[i].Kind)) continue;
+                _context.Display(DealView.Row(in packet.Rows[i]));
+                shown++;
+            }
+            if (shown == 0) _context.Display(DealView.Empty(packet.Tab));
         }
     }
 
@@ -97,7 +110,7 @@ namespace TheRavine.Base
         protected override string Usage => "Использование: " + Description;
         protected override DealTab Tab => DealTab.Bounties;
 
-        protected override bool TryRequest(string verb, string[] args, out DealRequest request)
+        protected override bool TryRequest(PlayerEntity player, string verb, string[] args, out DealRequest request)
         {
             request = default;
             if (verb == "cancel" && args.Length == 3 && TryParseId(args[2], out int bounty))
@@ -122,6 +135,76 @@ namespace TheRavine.Base
             kind = string.Equals(token, "food", StringComparison.OrdinalIgnoreCase) ? TaskKind.BringFood
                 : string.Equals(token, "fuel", StringComparison.OrdinalIgnoreCase) ? TaskKind.BringFuel : TaskKind.None;
             return kind != TaskKind.None;
+        }
+    }
+
+    public sealed class LessonCommand : DealCommand
+    {
+        public override string Name => "~lesson";
+        public override string ShortName => "~ls";
+        public override string Description => "Уроки: ~lesson offer <умение> <цена> | withdraw <умение> | list | buy <учитель> <умение>";
+        protected override string Usage => "Использование: " + Description;
+        protected override DealTab Tab => DealTab.Lessons;
+        protected override bool Shows(DealRowKind kind) => kind is DealRowKind.Lesson or DealRowKind.LessonOffer;
+
+        protected override bool TryRequest(PlayerEntity player, string verb, string[] args, out DealRequest request)
+        {
+            request = default;
+            switch (verb)
+            {
+                case "offer" when args.Length == 4 && TryParseId(args[2], out int offered) && TryParse(args[3], out long price):
+                    request = new DealRequest { Verb = DealVerb.OfferLesson, Subject = offered, Amount = price };
+                    return true;
+                case "withdraw" when args.Length == 3 && TryParseId(args[2], out int withdrawn):
+                    request = new DealRequest { Verb = DealVerb.WithdrawLesson, Subject = withdrawn };
+                    return true;
+                case "buy" when args.Length == 4 && TryParseId(args[2], out int teacher) && TryParseId(args[3], out int skill):
+                    request = new DealRequest { Verb = DealVerb.BuyLesson, Target = teacher, Subject = skill };
+                    return true;
+                default:
+                    return false;
+            }
+        }
+    }
+
+    public sealed class NewsCommand : DealCommand
+    {
+        public override string Name => "~news";
+        public override string ShortName => "~nw";
+        public override string Description => "Новости: ~news sell food|danger <цена> [x z] | buy <номер> | list";
+        protected override string Usage => "Использование: " + Description;
+        protected override DealTab Tab => DealTab.Lessons;
+        protected override bool Shows(DealRowKind kind) => kind is DealRowKind.NewsOffer or DealRowKind.NewsSale;
+
+        protected override bool TryRequest(PlayerEntity player, string verb, string[] args, out DealRequest request)
+        {
+            request = default;
+            if (verb == "buy" && args.Length == 3 && TryParseId(args[2], out int offer))
+            {
+                request = new DealRequest { Verb = DealVerb.BuyNews, Target = offer };
+                return true;
+            }
+            if (verb != "sell" || args.Length is not (4 or 6) || !TryParse(args[3], out long price)) return false;
+
+            NewsKind kind;
+            if (string.Equals(args[2], "food", StringComparison.OrdinalIgnoreCase)) kind = NewsKind.Food;
+            else if (string.Equals(args[2], "danger", StringComparison.OrdinalIgnoreCase)) kind = NewsKind.Danger;
+            else return false;
+
+            // Without coordinates the claim is about the place the player stands on.
+            float x, z;
+            if (args.Length == 6)
+            {
+                if (!TryParseNumber(args[4], out x) || !TryParseNumber(args[5], out z)) return false;
+            }
+            else
+            {
+                var at = player.GetEntityComponent<TransformComponent>().GetEntityPosition();
+                x = at.x;
+                z = at.z;
+            }
+            request = new DealRequest { Verb = DealVerb.SellNews, Subject = (int)kind, Amount = price, X = x, Z = z };
+            return true;
         }
     }
 }

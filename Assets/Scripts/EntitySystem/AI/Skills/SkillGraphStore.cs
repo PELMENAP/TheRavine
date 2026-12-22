@@ -68,6 +68,15 @@ public sealed class SkillGraphStore : IAgentSoaTable, IDisposable
     }
 
     public int ColonyOf(int index) => _colony[index];
+
+    public bool CanLearn(int index, int skill, SkillGraphTopology topology)
+    {
+        if ((uint)index >= (uint)_capacity || (uint)skill >= (uint)_skillCount) return false;
+        int root = _root[index];
+        var active = topology.ActiveRows;
+        return SkillGraphMath.IsAvailable(skill, root, topology.ComponentOf(root), topology.PrunedMask, in active, in _peaks,
+            index * _skillCount);
+    }
     public float4 PlasticityOf(int index) => _plast[index];
 
     public void SetColony(int index, int colonyIndex)
@@ -116,7 +125,9 @@ public sealed class SkillGraphStore : IAgentSoaTable, IDisposable
             _talent[baseIndex + v] = SkillGraphMath.Talent(origin, positions[v], topology.TreeDistance(root, v), diameter, in rules);
     }
 
-    public bool AddXp(int index, int skill, float xp, float now, SkillGraphTopology topology, SkillAtlas atlas, in SimulationRules.RulesFrame rules)
+    // ceiling: experience raises the level no further than this.
+    public bool AddXp(int index, int skill, float xp, float now, SkillGraphTopology topology, SkillAtlas atlas, in SimulationRules.RulesFrame rules,
+        float ceiling = float.MaxValue)
     {
         if ((uint)index >= (uint)_capacity || (uint)skill >= (uint)_skillCount || !(xp > 0f)) return false;
         int baseIndex = index * _skillCount;
@@ -135,7 +146,8 @@ public sealed class SkillGraphStore : IAgentSoaTable, IDisposable
             * SkillGraphMath.FocusBoost(math.countbits(topology.PrunedMask), _skillCount, in rules);
 
         float before = math.floor(level);
-        level += SkillGraphMath.XpGain(xp, level, atlas.NativeXpCost[skill], _talent[slot], boost, in rules);
+        level = math.min(level + SkillGraphMath.XpGain(xp, level, atlas.NativeXpCost[skill], _talent[slot], boost, in rules),
+            math.max(level, ceiling));
         _levels[slot] = level;
         _peaks[slot] = math.max(peak, level);
         _lastUsed[slot] = now;

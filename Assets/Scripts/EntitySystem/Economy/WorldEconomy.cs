@@ -21,6 +21,7 @@ public sealed class WorldEconomy
     private bool _fresh;
     private double _nextCensus;
     private double _nextMaker;
+    private double _nextDeals;
 
     public WorldEconomy(ColonyRegistry colonies, SimulationRules rules)
     {
@@ -35,8 +36,19 @@ public sealed class WorldEconomy
         Exchange.History = History;
         Exchange.FeePaid = NoteFee;
         Bounties = new BountyBoard(Accounts, rules);
-        _books = new IDealBook[] { Bounties };
+        Lessons = new LessonBook(Accounts, rules);
+        News = new NewsMarket(Accounts, rules);
+        _books = new IDealBook[] { Bounties, Lessons, News };
     }
+
+    // Who each joined player is between sessions, and the trust of those away.
+    private readonly Dictionary<int, string> _keys = new();
+    private readonly Dictionary<string, float> _awayTrust = new();
+    private readonly List<int> _sellers = new();
+    public LessonBook Lessons { get; }
+    // Raised before the open deals are stepped.
+    public System.Action DealsStepped { get; set; }
+    public NewsMarket News { get; }
 
     private readonly IDealBook[] _books;
     private int[] _creatures = new int[16];
@@ -79,6 +91,7 @@ public sealed class WorldEconomy
         for (int i = 0; i < save.colonyIds.Length; i++)
             Accounts.Open(CodexAuthor.ForColony(save.colonyIds[i]), save.treasuries[i]);
         LoadWallets(save);
+        LoadKnowledge(save);
         return true;
     }
 
@@ -125,7 +138,15 @@ public sealed class WorldEconomy
         }
 
         Exchange.Step(now);
-        Bounties.Step(now);
+        if (now >= _nextDeals)
+        {
+            _nextDeals = now + _rules.DealStepInterval;
+            DealsStepped?.Invoke();
+            Bounties.Step(now);
+            Lessons.Step(now);
+            Lessons.Seek(now);
+            News.Step(now);
+        }
         History.Step(now, Census);
         if (map != null && now >= _nextCensus)
         {
@@ -140,8 +161,14 @@ public sealed class WorldEconomy
     }
 
     // An owner enters with the balance it kept outside; round is the decay round that balance is up to date with, -1 for a new owner.
-    public void Join(int id, long balance, long round)
+    // key names a player between sessions; what is kept for it returns with it.
+    public void Join(int id, long balance, long round, string key = null)
     {
+        if (key != null)
+        {
+            _keys[id] = key;
+            if (_awayTrust.Remove(key, out float trust)) News.SetTrust(id, trust);
+        }
         if (Accounts.Join(id, math.max(balance, 0L)) != MoneyResult.Ok) return;
         if (round < 0)
             Accounts.TryTransfer(MoneyAccounts.Vault, id, math.min(_rules.PlayerStartMoney, Accounts.BalanceOf(MoneyAccounts.Vault)), MoneyReason.PlayerStart);
@@ -149,9 +176,9 @@ public sealed class WorldEconomy
     }
 
     // The host's balance is saved with the world, so its round is saved with the economy.
-    public void JoinHost(int id, long balance)
+    public void JoinHost(int id, long balance, string key = null)
     {
-        Join(id, balance, _hostRound);
+        Join(id, balance, _hostRound, key);
         _host = id;
         _hosting = true;
     }
@@ -162,6 +189,12 @@ public sealed class WorldEconomy
         {
             _hosting = false;
             _hostRound = DecayRound;
+        }
+        if (_keys.Remove(id, out string key))
+        {
+            float trust = News.Trust(id);
+            if (trust != NewsMarket.Neutral) _awayTrust[key] = trust;
+            News.Forget(id);
         }
         return Accounts.Leave(id);
     }
@@ -199,6 +232,14 @@ public sealed class WorldEconomy
     {
         if (!CodexAuthor.IsEntity(entityId)) return;
         Inherit(entityId, colony);
+        Forget(entityId);
+    }
+
+    // A creature that is gone leaves no account, record or trust behind.
+    private void Forget(int entityId)
+    {
+        Lessons.Forget(entityId);
+        News.Forget(entityId);
         if (Accounts.BalanceOf(entityId) == 0) Accounts.Leave(entityId);
     }
 
@@ -208,7 +249,7 @@ public sealed class WorldEconomy
         if (!CodexAuthor.IsEntity(entityId)) return;
         CloseDeals(entityId);
         MoveAll(entityId, player, MoneyReason.Inheritance);
-        if (Accounts.BalanceOf(entityId) == 0) Accounts.Leave(entityId);
+        Forget(entityId);
     }
 
     // Wallets whose owner does not live go to the vault; alive == null when no creature of the save does.
@@ -239,6 +280,7 @@ public sealed class WorldEconomy
     public void ColonyExtinct(ColonyState colony)
     {
         CloseDeals(AccountOf(colony));
+        News.Forget(AccountOf(colony));
         Exchange.CancelAll(AccountOf(colony));
         Exchange.RedirectFees(AccountOf(colony));
         MoveAll(AccountOf(colony), MoneyAccounts.Vault, MoneyReason.Extinction);
@@ -318,7 +360,39 @@ public sealed class WorldEconomy
         hostReturns.Capture(out save.hostGoods, out save.hostCounts);
         Census.Capture(out save.censusGoods, out save.censusAverages);
         CaptureWallets(save);
+        CaptureKnowledge(save);
         return save;
+    }
+
+    private void CaptureKnowledge(EconomySave save)
+    {
+        Lessons.CaptureRecords(out save.lessonTeachers, out save.lessonCounts);
+        var trust = new List<EconomyTrust>();
+        News.CaptureTrust(_sellers);
+        foreach (int seller in _sellers)
+        {
+            bool player = CodexAuthor.IsPlayer(seller);
+            if (player && !_keys.ContainsKey(seller)) continue;
+            trust.Add(new EconomyTrust { account = player ? 0 : seller, key = player ? _keys[seller] : null, value = News.Trust(seller) });
+        }
+        foreach (var away in _awayTrust) trust.Add(new EconomyTrust { key = away.Key, value = away.Value });
+        save.trust = trust.ToArray();
+    }
+
+    private void LoadKnowledge(EconomySave save)
+    {
+        if (!Lessons.RestoreRecords(save.lessonTeachers, save.lessonCounts)) PartsRejected = true;
+        if (save.trust == null) return;
+        foreach (EconomyTrust entry in save.trust)
+        {
+            if (entry == null || !(entry.value >= 0f && entry.value <= 1f) || (entry.key == null && entry.account <= 0))
+            {
+                PartsRejected = true;
+                continue;
+            }
+            if (entry.key != null) _awayTrust[entry.key] = entry.value;
+            else News.SetTrust(entry.account, entry.value);
+        }
     }
 
     private void CaptureWallets(EconomySave save)

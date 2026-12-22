@@ -9,6 +9,7 @@ public sealed class KnowledgeSystem : IAgentSoaTable
     private const int Stride = Features + 1;
     private const int Slots = 2;
     private const int Nodes = KnowledgeMath.MaxNodes;
+    private const byte Paid = 2;
 
     private readonly float[] _obs;
     private readonly int[]   _obsHead;
@@ -22,7 +23,10 @@ public sealed class KnowledgeSystem : IAgentSoaTable
     private readonly byte[]  _ops;
     private readonly float[] _args;
     private readonly byte[]  _nodes;
+    // 0: nothing taught; 1: taught for free; 2: taught for money and not yet judged.
     private readonly byte[]  _taught;
+    // The search's verdict on a paid teaching: 1 refused, 2 accepted, until it is taken.
+    private readonly byte[]  _verdict;
     private readonly byte[]  _scratchOps  = new byte[Nodes];
     private readonly float[] _scratchArgs = new float[Nodes];
     private readonly float[] _row = new float[Features];
@@ -48,6 +52,7 @@ public sealed class KnowledgeSystem : IAgentSoaTable
         _args          = new float[Capacity * Slots * Nodes];
         _nodes         = new byte[Capacity * Slots];
         _taught        = new byte[Capacity];
+        _verdict       = new byte[Capacity];
     }
 
     public void Reset(int index)
@@ -59,6 +64,7 @@ public sealed class KnowledgeSystem : IAgentSoaTable
         _nextObserve[index] = 0f;
         _nextSearch[index] = 0f;
         _taught[index] = 0;
+        _verdict[index] = 0;
         _nodes[index * Slots] = 0;
         _nodes[index * Slots + 1] = 0;
     }
@@ -80,6 +86,7 @@ public sealed class KnowledgeSystem : IAgentSoaTable
             _nextObserve[index]   = _nextObserve[last];
             _nextSearch[index]    = _nextSearch[last];
             _taught[index]        = _taught[last];
+            _verdict[index]       = _verdict[last];
             _nodes[index * Slots]     = _nodes[last * Slots];
             _nodes[index * Slots + 1] = _nodes[last * Slots + 1];
         }
@@ -158,6 +165,7 @@ public sealed class KnowledgeSystem : IAgentSoaTable
         int count;
         if (_taught[index] != 0)
         {
+            if (_taught[index] == Paid) _verdict[index] = 1;
             _taught[index] = 0;
             count = _nodes[index * Slots + 1];
             Array.Copy(_ops, bestBase + Nodes, _scratchOps, 0, count);
@@ -213,6 +221,7 @@ public sealed class KnowledgeSystem : IAgentSoaTable
         Array.Copy(_scratchArgs, 0, _args, bestBase, count);
         _nodes[index * Slots] = (byte)count;
         Accepted++;
+        if (_verdict[index] == 1) _verdict[index] = 2;
 
         if (!(jCandHold < jBaseHold)) return 0f;
         float reward = math.min(r.KnowledgeRewardScale * math.max(0f, jBestHold - jCandHold) / hold, r.KnowledgeRewardCap);
@@ -220,9 +229,19 @@ public sealed class KnowledgeSystem : IAgentSoaTable
         return reward;
     }
 
-    public bool Teach(int from, int to, in SimulationRules.RulesFrame r)
+    public bool TryTakeVerdict(int index, out bool accepted)
     {
-        if ((uint)from >= (uint)Capacity || (uint)to >= (uint)Capacity || from == to) return false;
+        accepted = false;
+        if ((uint)index >= (uint)Capacity || _verdict[index] == 0) return false;
+        accepted = _verdict[index] == 2;
+        _verdict[index] = 0;
+        return true;
+    }
+
+    // A paid teaching keeps its slot until the learner has judged it.
+    public bool Teach(int from, int to, in SimulationRules.RulesFrame r, bool paid = false)
+    {
+        if ((uint)from >= (uint)Capacity || (uint)to >= (uint)Capacity || from == to || (!paid && _taught[to] == Paid)) return false;
         int count = _nodes[from * Slots];
         if (count == 0) return false;
         int src = from * Slots * Nodes;
@@ -233,7 +252,7 @@ public sealed class KnowledgeSystem : IAgentSoaTable
             if (_ops[dst + k] == KnowledgeMath.OpConst && RavineRandom.RangeFloat() < r.KnowledgeCopyError)
                 _args[dst + k] += RavineRandom.RangeFloat(-1f, 1f) * r.KnowledgeConstScale;
         _nodes[to * Slots + 1] = (byte)count;
-        _taught[to] = 1;
+        _taught[to] = paid ? Paid : (byte)1;
         Transmitted++;
         return true;
     }

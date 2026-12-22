@@ -4,7 +4,7 @@ using Unity.Mathematics;
 
 using TheRavine.Events;
 
-public enum DealRowKind : byte { Bounty, Count }
+public enum DealRowKind : byte { Bounty, LessonOffer, Lesson, NewsOffer, NewsSale, Count }
 
 [Flags]
 public enum DealFlags : byte { None = 0, Own = 1, CanAct = 2 }

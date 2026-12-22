@@ -128,7 +128,9 @@ namespace TheRavine.Base
                 new SkillGraphCommand(actionMapController),
                 new CodexCommand(),
                 new MarketCommand(),
-                new BountyCommand()
+                new BountyCommand(),
+                new LessonCommand(),
+                new NewsCommand()
             );
 
 #if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS

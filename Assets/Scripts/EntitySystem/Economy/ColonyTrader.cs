@@ -85,6 +85,8 @@ public sealed class ColonyTrader
                 : new TradeFee(MoneyAccounts.Vault, _rules.NestFee);
             Step(party, now);
             if (_rules.BountiesEnabled) FundBounties(party, now);
+            if (_rules.KnowledgeTradeEnabled)
+                _economy.News.TradeFor(colony, colony.Nest != null ? Need(colony, TaskKind.BringFood) : 0f, Budget(party), now);
         }
     }
 

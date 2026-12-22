@@ -13,6 +13,9 @@ public enum MoneyReason : byte
     Lobby,
     Casino,
     Bounty,
+    Lesson,
+    News,
+    Prediction,
     Count,
 }
 

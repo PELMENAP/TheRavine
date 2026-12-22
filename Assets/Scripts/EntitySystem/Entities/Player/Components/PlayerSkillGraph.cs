@@ -29,6 +29,8 @@ namespace TheRavine.EntityControl
         private SkillModifiers _modifiers = SkillModifiers.Neutral;
         private bool _modifiersChanged;
         private bool _auto;
+        private LessonBook _lessons;
+        private int _account;
         private int _stateVersion;
         private int _sentTopologyVersion;
         private float _lastSweep;
@@ -134,10 +136,21 @@ namespace TheRavine.EntityControl
             }
         }
 
+        // The lessons of the world, where this graph's owner is the student of this account.
+        public void LearnFrom(LessonBook lessons, int account)
+        {
+            _lessons = lessons;
+            _account = account;
+        }
+
+        public float Level(int skill) => _topology != null && (uint)skill < (uint)_atlas.Count ? _store.Level(Slot, skill) : 0f;
+        public bool CanLearn(int skill) => _topology != null && _store.CanLearn(Slot, skill, _topology);
+
         public void Award(EntityAction action, float now)
         {
             if (!_authority) return;
             SkillGraphXp.Award(_store, Slot, (int)action, now, _topology, _atlas, in SimulationRules.Frame);
+            LessonXp.Apply(_lessons, _account, _store, Slot, (int)action, now, _topology, _atlas, in SimulationRules.Frame);
         }
 
         public void Refresh()

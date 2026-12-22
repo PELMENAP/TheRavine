@@ -419,6 +419,8 @@ public sealed partial class SimulationRules
         public readonly float DietMeatFloor;
         public readonly float WinterWiltTau;
         public readonly float UnreachableFoodSeconds;
+        public readonly bool KnowledgeTradeEnabled;
+        public readonly float LessonXpBonus;
         public readonly bool KnowledgeEnabled;
         public readonly float KnowledgeObserveInterval;
         public readonly float KnowledgeSearchInterval;
@@ -1158,6 +1160,8 @@ public sealed partial class SimulationRules
             DietMeatFloor = r.dietMeatFloor;
             WinterWiltTau = r.winterWiltTau;
             UnreachableFoodSeconds = r.unreachableFoodSeconds;
+            KnowledgeTradeEnabled = r.knowledgeTradeEnabled;
+            LessonXpBonus = r.lessonXpBonus;
             KnowledgeEnabled = r.knowledgeEnabled;
             KnowledgeObserveInterval = r.knowledgeObserveInterval;
             KnowledgeSearchInterval = r.knowledgeSearchInterval;

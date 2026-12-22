@@ -5,7 +5,17 @@ public partial class EntityModel
         var colony = Colony;
         if (_skills == null || colony == null || colony.SkillTopology == null || (uint)ManagerIndex >= (uint)_skills.Capacity) return;
         SkillGraphXp.Award(_skills, ManagerIndex, action, SimulationClock.Time, colony.SkillTopology, SkillAtlas.Active, in SimulationRules.Frame);
+        if (_economy != null)
+            LessonXp.Apply(_economy.Lessons, EntityId, _skills, ManagerIndex, action, SimulationClock.Time, colony.SkillTopology,
+                SkillAtlas.Active, in SimulationRules.Frame);
     }
+
+    public float SkillLevel(int skill)
+        => _skills != null && (uint)ManagerIndex < (uint)_skills.Capacity && (uint)skill < (uint)SkillAtlas.Active.Count
+            ? _skills.Level(ManagerIndex, skill) : 0f;
+
+    public bool CanLearnSkill(int skill)
+        => _skills != null && Colony != null && Colony.SkillTopology != null && _skills.CanLearn(ManagerIndex, skill, Colony.SkillTopology);
 
     private void RefreshSkillTuning()
     {

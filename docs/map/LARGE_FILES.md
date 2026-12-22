@@ -8,7 +8,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2060 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1793 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1653 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1657 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 975 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 931 |
@@ -250,7 +250,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 18–1653 class EntityManager
+- 18–1657 class EntityManager
   - 108 RegisterEnergyConsumer
   - 109 UnregisterEnergyConsumer
   - 130 RaiseSpawned
@@ -281,59 +281,59 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 604 CreateCodex
   - 625 CaptureCodex
   - 634 CreateEconomy
-  - 656 SettleWallets
-  - 664 IsPlantFood
-  - 671 CaptureEconomy
-  - 684 StepCodex
-  - 692 CreateColonies
-  - 716 AddExtraColonies
-  - 740 ScoreColonySite
-  - 750 RefreshNestScore
-  - 760 ApplyScenarioFood
-  - 768 AddColony
-  - 778 AddRuntimeColony
-  - 787 SaveBrain
-  - 790 LoadBrain
-  - 793 BrainModelName
-  - 795 ColonyModelName
-  - 798 SaveBestBrainAsync
-  - 808 LoadBrainAsync
-  - 848 ApplyLoadedBrain
-  - 867 Start
-  - 881 StopStartupAsync
-  - 888 InitializeSimulationAsync
-  - 990 DelaySimulation
-  - 1001 TickAgents
-  - 1052 PromoteUrgent
-  - 1054 CloseTickWindow
-  - 1085 SweepSkills
-  - 1100 SolveSkills
-  - 1115 IsTickable
-  - 1117 RunTickBatch
-  - 1184 BeginColonyBatches
-  - 1189 RunColonyDecisions
-  - 1194 RunFlocking
-  - 1212 TickColonies
-  - 1268 UpdatePack
-  - 1284 ChooseCaste
-  - 1322 Stimulus
-  - 1329 TickNests
-  - 1384 SetEntityVisible
-  - 1395 SetEntityLabelNear
-  - 1405 SetEntitiesVisible
-  - 1411 RebuildTickSnapshot
-  - 1443 UpdateVisibility
-  - 1472 UpdateVisibilityByCamera
-  - 1513 CreateNestViews
-  - 1519 CreateNestView
-  - 1526 DropCarriedObjects
-  - 1536 ReleaseServices
-  - 1542 UnregisterServices
-  - 1571 OnSplash
-  - 1580 WorldFeatures
-  - 1587 ResolveRules
-  - 1603 OnDestroy
-  - 1610 DisposeSimulation
+  - 660 SettleWallets
+  - 668 IsPlantFood
+  - 675 CaptureEconomy
+  - 688 StepCodex
+  - 696 CreateColonies
+  - 720 AddExtraColonies
+  - 744 ScoreColonySite
+  - 754 RefreshNestScore
+  - 764 ApplyScenarioFood
+  - 772 AddColony
+  - 782 AddRuntimeColony
+  - 791 SaveBrain
+  - 794 LoadBrain
+  - 797 BrainModelName
+  - 799 ColonyModelName
+  - 802 SaveBestBrainAsync
+  - 812 LoadBrainAsync
+  - 852 ApplyLoadedBrain
+  - 871 Start
+  - 885 StopStartupAsync
+  - 892 InitializeSimulationAsync
+  - 994 DelaySimulation
+  - 1005 TickAgents
+  - 1056 PromoteUrgent
+  - 1058 CloseTickWindow
+  - 1089 SweepSkills
+  - 1104 SolveSkills
+  - 1119 IsTickable
+  - 1121 RunTickBatch
+  - 1188 BeginColonyBatches
+  - 1193 RunColonyDecisions
+  - 1198 RunFlocking
+  - 1216 TickColonies
+  - 1272 UpdatePack
+  - 1288 ChooseCaste
+  - 1326 Stimulus
+  - 1333 TickNests
+  - 1388 SetEntityVisible
+  - 1399 SetEntityLabelNear
+  - 1409 SetEntitiesVisible
+  - 1415 RebuildTickSnapshot
+  - 1447 UpdateVisibility
+  - 1476 UpdateVisibilityByCamera
+  - 1517 CreateNestViews
+  - 1523 CreateNestView
+  - 1530 DropCarriedObjects
+  - 1540 ReleaseServices
+  - 1546 UnregisterServices
+  - 1575 OnSplash
+  - 1584 WorldFeatures
+  - 1591 ResolveRules
+  - 1607 OnDestroy
+  - 1614 DisposeSimulation
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 

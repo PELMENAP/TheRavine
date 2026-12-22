@@ -20,6 +20,17 @@ public static class DealDesk
             case DealVerb.CancelBounty:
                 id = request.Target;
                 return economy.Bounties.Cancel(actor.Account, request.Target, out amount);
+            case DealVerb.OfferLesson:
+                return economy.Lessons.Offer(actor.Account, request.Subject, request.Amount);
+            case DealVerb.WithdrawLesson:
+                return economy.Lessons.Withdraw(actor.Account, request.Subject);
+            case DealVerb.BuyLesson:
+                return economy.Lessons.Buy(actor.Account, request.Target, request.Subject, now, out id, out amount);
+            case DealVerb.SellNews:
+                return economy.News.Post(actor.Account, (NewsKind)math.clamp(request.Subject, 0, byte.MaxValue), new float2(request.X, request.Z),
+                    request.Amount, now, out id);
+            case DealVerb.BuyNews:
+                return economy.News.Buy(actor.Account, request.Target, now, out id, out amount);
             default:
                 return DealResult.BadRequest;
         }
@@ -32,6 +43,10 @@ public static class DealDesk
         {
             case DealTab.Bounties:
                 Bounties(packet, economy, actor.Account, now);
+                break;
+            case DealTab.Lessons:
+                Lessons(packet, economy, in actor, now);
+                News(packet, economy, actor.Account, now);
                 break;
         }
     }
@@ -49,6 +64,91 @@ public static class DealDesk
                 Kind = DealRowKind.Bounty, Flags = own ? DealFlags.Own | DealFlags.CanAct : DealFlags.None,
                 Id = b.Id, Party = b.Colony, Subject = (int)b.Kind, Value = b.Rate, Amount = b.Remaining, Back = b.Remaining,
                 Seconds = (float)math.max(b.Expires - now, 0d),
+            });
+        }
+    }
+
+    // A lesson: Party the other side, Subject the skill, Value the level it stops at, Amount the price, Back what returns unearned.
+    // An offer's Score is the record of its teacher; a creature near the viewer offers the skill it can teach the viewer best.
+    private static void Lessons(DealPacket packet, WorldEconomy economy, in DealActor actor, double now)
+    {
+        var book = economy.Lessons;
+        var world = book.World;
+        for (int i = 0; i < book.Count; i++)
+        {
+            ref readonly var l = ref book.At(i);
+            if (l.Student != actor.Account && l.Teacher != actor.Account) continue;
+            packet.Add(new DealRow
+            {
+                Kind = DealRowKind.Lesson, Flags = DealFlags.Own, Id = l.Id,
+                Party = l.Student == actor.Account ? l.Teacher : l.Student, Subject = l.Skill, Value = l.Cap, Amount = l.Price, Back = l.Held,
+                Seconds = (float)math.max(l.Expires - now, 0d),
+            });
+        }
+        for (int i = 0; i < book.OfferCount; i++)
+        {
+            ref readonly var o = ref book.OfferAt(i);
+            bool own = o.Teacher == actor.Account;
+            packet.Add(new DealRow
+            {
+                Kind = DealRowKind.LessonOffer, Flags = own ? DealFlags.Own | DealFlags.CanAct : DealFlags.CanAct,
+                Party = o.Teacher, Subject = o.Skill, Value = world != null ? book.CapFor(world.Level(o.Teacher, o.Skill)) : 0f,
+                Amount = o.Price, Back = o.Price,
+            });
+        }
+        if (world != null) Teachers(packet, book, world, actor.Account);
+    }
+
+    private static void Teachers(DealPacket packet, LessonBook book, ILessonWorld world, int viewer)
+    {
+        if (!world.TryPosition(viewer, out float2 here)) return;
+        var near = new int[8];
+        int found = world.Nearby(here, SimulationRules.Active.LessonRadius, near);
+        for (int i = 0; i < found; i++)
+        {
+            int skill = -1;
+            float gap = 0f;
+            for (int k = 0; k < world.SkillCount; k++)
+            {
+                float open = book.CapFor(world.Level(near[i], k)) - world.Level(viewer, k);
+                if (!(open > gap) || !world.CanLearn(viewer, k)) continue;
+                gap = open;
+                skill = k;
+            }
+            if (skill < 0) continue;
+            long price = book.PriceOf(near[i], skill);
+            packet.Add(new DealRow
+            {
+                Kind = DealRowKind.LessonOffer, Flags = DealFlags.CanAct, Party = near[i], Subject = skill,
+                Value = book.CapFor(world.Level(near[i], skill)), Score = book.RecordOf(near[i]), Amount = price, Back = price,
+            });
+        }
+    }
+
+    // A claim on offer hides its place. Score is the trust in the seller, Back the half that returns when the claim does not hold.
+    private static void News(DealPacket packet, WorldEconomy economy, int account, double now)
+    {
+        var market = economy.News;
+        for (int i = 0; i < market.SaleCount; i++)
+        {
+            ref readonly var s = ref market.SaleAt(i);
+            if (s.Buyer != account) continue;
+            packet.Add(new DealRow
+            {
+                Kind = DealRowKind.NewsSale, Flags = DealFlags.Own, Id = s.Id, Party = s.Seller, Subject = (int)s.Kind,
+                Score = market.Trust(s.Seller), Back = s.Held, X = s.Position.x, Z = s.Position.y,
+                Seconds = (float)math.max(s.Deadline - now, 0d),
+            });
+        }
+        for (int i = 0; i < market.OfferCount; i++)
+        {
+            ref readonly var o = ref market.OfferAt(i);
+            bool own = o.Seller == account;
+            packet.Add(new DealRow
+            {
+                Kind = DealRowKind.NewsOffer, Flags = own ? DealFlags.Own : DealFlags.CanAct, Id = o.Id, Party = o.Seller,
+                Subject = (int)o.Kind, Score = market.Trust(o.Seller), Amount = o.Price, Back = o.Price - o.Price / 2,
+                Seconds = (float)math.max(o.Expires - now, 0d),
             });
         }
     }

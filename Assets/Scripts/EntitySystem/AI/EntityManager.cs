@@ -638,6 +638,10 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _economy = new WorldEconomy(_colonies, active);
         ServiceLocator.Register(_economy);
         _trader = new ColonyTrader(_economy, _ledger, active, IsPlantFood, _warmth);
+        _economyWorld = new EconomyWorld(this);
+        _economy.Lessons.World = _economyWorld;
+        _economy.News.World = _economyWorld;
+        _economy.DealsStepped = _economyWorld.Invalidate;
 
         if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
         {

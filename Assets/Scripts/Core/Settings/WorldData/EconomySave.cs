@@ -1,7 +1,19 @@
+using System;
 using MemoryPack;
 
 namespace TheRavine.Base
 {
+    // The trust in one seller: a player by its profile key, anyone else by its account.
+    [MemoryPackable]
+    public partial class EconomyTrust
+    {
+        public int account;
+        public string key;
+        public float value;
+
+        public EconomyTrust Clone() => new() { account = account, key = key, value = value };
+    }
+
     // The money and stone of a world that live nowhere else. Player balances are in the profiles and in WorldState.currency.
     [MemoryPackable]
     public partial class EconomySave
@@ -28,6 +40,10 @@ namespace TheRavine.Base
         // Wallets of living creatures by entity id.
         public int[] creatureIds;
         public long[] creatureMoney;
+        // Finished lessons of creature teachers, and the trust in sellers of news.
+        public int[] lessonTeachers;
+        public int[] lessonCounts;
+        public EconomyTrust[] trust;
 
         public EconomySave Clone() => new()
         {
@@ -50,6 +66,9 @@ namespace TheRavine.Base
             storageOwed = storageOwed != null ? (float[])storageOwed.Clone() : null,
             creatureIds = creatureIds != null ? (int[])creatureIds.Clone() : null,
             creatureMoney = creatureMoney != null ? (long[])creatureMoney.Clone() : null,
+            lessonTeachers = lessonTeachers != null ? (int[])lessonTeachers.Clone() : null,
+            lessonCounts = lessonCounts != null ? (int[])lessonCounts.Clone() : null,
+            trust = trust != null ? Array.ConvertAll(trust, t => t?.Clone()) : null,
         };
     }
 }

@@ -53,6 +53,8 @@ public sealed partial class SimulationRules
     [SerializeField, Range(0f, 1f)] private float casinoMaxWinShare = 0.25f;
     [SerializeField] private int casinoMaxFreeGames = 1000;
 
+    // How often open deals are settled.
+    [SerializeField] private float dealStepInterval = 0.5f;
     // Bounties: money promised for energy brought to a colony.
     [SerializeField] private bool bountiesEnabled;
     [SerializeField] private int bountyCapacity = 64;
@@ -67,6 +69,48 @@ public sealed partial class SimulationRules
     [SerializeField] private float bountyColonySeconds = 300f;
     [SerializeField] private float bountyRewardPerCoin = 0.02f;
     [SerializeField] private float bountyRewardCap = 0.5f;
+
+    // Lessons, news of places and paid predictions.
+    [SerializeField, FrameField] private bool knowledgeTradeEnabled;
+    [SerializeField] private int lessonCapacity = 64;
+    [SerializeField] private int lessonOfferCapacity = 32;
+    [SerializeField] private float lessonRadius = 6f;
+    // The time together that earns the whole price, and the time after which a lesson ends unfinished.
+    [SerializeField] private float lessonSeconds = 60f;
+    [SerializeField] private float lessonExpirySeconds = 600f;
+    // What a creature asks; every finished lesson of its record, up to the cap, raises it by this share.
+    [SerializeField] private long lessonPrice = 20;
+    [SerializeField] private float lessonRecordBonus = 0.05f;
+    [SerializeField] private int lessonRecordCap = 20;
+    [SerializeField] private long lessonMaxPrice = 10_000;
+    // How many levels below the teacher a lesson stops, and the extra share of an action's experience.
+    [SerializeField] private int lessonCapGap = 1;
+    [SerializeField, FrameField] private float lessonXpBonus = 1f;
+    [SerializeField] private int lessonSearchesPerStep = 4;
+    [SerializeField] private int lessonScanPerStep = 64;
+
+    [SerializeField] private int newsOfferCapacity = 32;
+    [SerializeField] private int newsMaxPerSeller = 4;
+    [SerializeField] private int newsSaleCapacity = 64;
+    [SerializeField] private int newsMemory = 256;
+    [SerializeField] private long newsMaxPrice = 10_000;
+    [SerializeField] private long newsColonyPrice = 10;
+    [SerializeField] private float newsOfferSeconds = 600f;
+    [SerializeField] private float newsCheckSeconds = 600f;
+    [SerializeField] private float newsCheckRadius = 8f;
+    [SerializeField] private float newsMergeRadius = 12f;
+    [SerializeField] private int newsChecksPerStep = 8;
+    // What of a board is worth telling, and what a bought claim puts on the buyer's board.
+    [SerializeField] private float newsSellEnergy = 5f;
+    [SerializeField] private float newsSellDanger = 0.5f;
+    [SerializeField] private float newsFoodEnergy = 10f;
+    [SerializeField] private float newsDanger = 0.8f;
+    [SerializeField, Range(0f, 1f)] private float newsTrustGain = 0.2f;
+    [SerializeField, Range(0f, 1f)] private float newsFalseLoss = 0.5f;
+    [SerializeField, Range(0f, 1f)] private float newsStaleLoss = 0.1f;
+    [SerializeField] private float newsTrustTau = 3600f;
+    [SerializeField] private long predictionPrice = 10;
+    [SerializeField] private float predictionSeconds = 600f;
 
     private static int[] DefaultCasinoPays() => new[]
     {
@@ -110,6 +154,7 @@ public sealed partial class SimulationRules
     public float MoneyDecayShare => moneyDecayShare;
     public int EconomyGoodCount => economyGoods != null ? Math.Min(economyGoods.Length, MaxEconomyGoods) : 0;
     public EconomyGood GoodAt(int index) => economyGoods[index];
+    public float DealStepInterval => dealStepInterval;
     public bool BountiesEnabled => economyEnabled && bountiesEnabled;
     public int BountyCapacity => bountyCapacity;
     public int BountyMaxPerFunder => bountyMaxPerFunder;
@@ -122,6 +167,40 @@ public sealed partial class SimulationRules
     public float BountyColonySeconds => bountyColonySeconds;
     public float BountyRewardPerCoin => bountyRewardPerCoin;
     public float BountyRewardCap => bountyRewardCap;
+    public bool KnowledgeTradeEnabled => economyEnabled && knowledgeTradeEnabled;
+    public int LessonCapacity => lessonCapacity;
+    public int LessonOfferCapacity => lessonOfferCapacity;
+    public float LessonRadius => lessonRadius;
+    public float LessonSeconds => lessonSeconds;
+    public float LessonExpirySeconds => lessonExpirySeconds;
+    public long LessonPrice => lessonPrice;
+    public float LessonRecordBonus => lessonRecordBonus;
+    public int LessonRecordCap => lessonRecordCap;
+    public long LessonMaxPrice => lessonMaxPrice;
+    public int LessonCapGap => lessonCapGap;
+    public int LessonSearchesPerStep => lessonSearchesPerStep;
+    public int LessonScanPerStep => lessonScanPerStep;
+    public int NewsOfferCapacity => newsOfferCapacity;
+    public int NewsMaxPerSeller => newsMaxPerSeller;
+    public int NewsSaleCapacity => newsSaleCapacity;
+    public int NewsMemory => newsMemory;
+    public long NewsMaxPrice => newsMaxPrice;
+    public long NewsColonyPrice => newsColonyPrice;
+    public float NewsOfferSeconds => newsOfferSeconds;
+    public float NewsCheckSeconds => newsCheckSeconds;
+    public float NewsCheckRadius => newsCheckRadius;
+    public float NewsMergeRadius => newsMergeRadius;
+    public int NewsChecksPerStep => newsChecksPerStep;
+    public float NewsSellEnergy => newsSellEnergy;
+    public float NewsSellDanger => newsSellDanger;
+    public float NewsFoodEnergy => newsFoodEnergy;
+    public float NewsDanger => newsDanger;
+    public float NewsTrustGain => newsTrustGain;
+    public float NewsFalseLoss => newsFalseLoss;
+    public float NewsStaleLoss => newsStaleLoss;
+    public float NewsTrustTau => newsTrustTau;
+    public long PredictionPrice => predictionPrice;
+    public float PredictionSeconds => predictionSeconds;
     public bool CasinoEnabled => casinoEnabled;
     public int[] CasinoPays => casinoPays;
     public float CasinoPayoutFactor(int level) => casinoPayoutFactors[Mathf.Clamp(level, 1, casinoPayoutFactors.Length) - 1];
@@ -181,6 +260,7 @@ public sealed partial class SimulationRules
         postStandingShare = postStandingShare > 0f ? Mathf.Min(postStandingShare, 1f) : 1f;
         guestRestFee = System.Math.Clamp(guestRestFee, 0L, MaxPriceBound);
         if (!(guestRestInterval >= 1f)) guestRestInterval = 1f;
+        if (!(dealStepInterval >= 0.05f)) dealStepInterval = 0.05f;
         bountyCapacity = Mathf.Clamp(bountyCapacity, 1, DealPacket.MaxRows);
         bountyMaxPerFunder = Mathf.Clamp(bountyMaxPerFunder, 1, bountyCapacity);
         bountyMaxRate = bountyMaxRate > 0f ? Mathf.Min(bountyMaxRate, 1e6f) : 1f;
@@ -192,6 +272,36 @@ public sealed partial class SimulationRules
         bountyColonySeconds = bountyColonySeconds >= 1f ? Mathf.Min(bountyColonySeconds, bountyMaxSeconds) : 1f;
         if (!(bountyRewardPerCoin >= 0f)) bountyRewardPerCoin = 0f;
         if (!(bountyRewardCap >= 0f)) bountyRewardCap = 0f;
+        lessonCapacity = Mathf.Clamp(lessonCapacity, 1, 1024);
+        lessonOfferCapacity = Mathf.Clamp(lessonOfferCapacity, 1, 1024);
+        if (!(lessonRadius >= 0f)) lessonRadius = 0f;
+        if (!(lessonSeconds >= 1f)) lessonSeconds = 1f;
+        if (!(lessonExpirySeconds >= lessonSeconds)) lessonExpirySeconds = lessonSeconds;
+        lessonMaxPrice = System.Math.Clamp(lessonMaxPrice, 1L, MaxPriceBound);
+        lessonPrice = System.Math.Clamp(lessonPrice, 1L, lessonMaxPrice);
+        lessonRecordBonus = lessonRecordBonus >= 0f ? Mathf.Min(lessonRecordBonus, 10f) : 0f;
+        lessonRecordCap = Mathf.Clamp(lessonRecordCap, 0, 1000);
+        lessonCapGap = Mathf.Max(lessonCapGap, 1);
+        if (!(lessonXpBonus >= 0f)) lessonXpBonus = 0f;
+        lessonSearchesPerStep = Mathf.Max(lessonSearchesPerStep, 1);
+        lessonScanPerStep = Mathf.Max(lessonScanPerStep, lessonSearchesPerStep);
+        newsOfferCapacity = Mathf.Clamp(newsOfferCapacity, 1, 1024);
+        newsMaxPerSeller = Mathf.Clamp(newsMaxPerSeller, 1, newsOfferCapacity);
+        newsSaleCapacity = Mathf.Clamp(newsSaleCapacity, 1, 1024);
+        newsMemory = Mathf.Clamp(newsMemory, 1, 4096);
+        newsMaxPrice = System.Math.Clamp(newsMaxPrice, 2L, MaxPriceBound);
+        newsColonyPrice = System.Math.Clamp(newsColonyPrice, 2L, newsMaxPrice);
+        if (!(newsOfferSeconds >= 1f)) newsOfferSeconds = 1f;
+        if (!(newsCheckSeconds >= 1f)) newsCheckSeconds = 1f;
+        if (!(newsCheckRadius > 0f)) newsCheckRadius = 1f;
+        if (!(newsMergeRadius >= 0f)) newsMergeRadius = 0f;
+        newsChecksPerStep = Mathf.Max(newsChecksPerStep, 1);
+        newsTrustGain = Mathf.Clamp01(newsTrustGain);
+        newsFalseLoss = Mathf.Clamp01(newsFalseLoss);
+        newsStaleLoss = Mathf.Clamp(newsStaleLoss, 0f, newsFalseLoss);
+        if (!(newsTrustTau >= 1f)) newsTrustTau = 1f;
+        predictionPrice = System.Math.Clamp(predictionPrice, 2L, MaxPriceBound);
+        if (!(predictionSeconds >= 1f)) predictionSeconds = 1f;
         if (casinoPays == null || casinoPays.Length != 48) casinoPays = DefaultCasinoPays();
         for (int i = 0; i < casinoPays.Length; i++) casinoPays[i] = Mathf.Clamp(casinoPays[i], 0, MaxCasinoPay);
         if (casinoPayoutFactors == null || casinoPayoutFactors.Length != 3) casinoPayoutFactors = new[] { 0.47f, 0.8f, 0.71f };
