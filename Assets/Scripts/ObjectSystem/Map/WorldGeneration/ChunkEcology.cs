@@ -9,7 +9,14 @@ namespace TheRavine.Generator
         public float SoilEnergy;
         public float[] Humus;
         public byte[] Compaction;
+        public TreeSeedCount[] TreeSeeds;
         public readonly List<ChunkCorpse> Corpses = new();
+    }
+
+    public struct TreeSeedCount
+    {
+        public int Sapling;
+        public float Seeds;
     }
 
     public struct ChunkCorpse

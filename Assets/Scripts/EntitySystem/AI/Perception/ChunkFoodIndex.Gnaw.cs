@@ -12,6 +12,12 @@ public sealed partial class ChunkFoodIndex
     // Prefab id -> Gnaw*.
     private byte[] _gnawKind = System.Array.Empty<byte>();
 
+    public const int MaxTreeSpecies = 8;
+    // What a grown tree seeds: its spread offspring. Prefab id of the grown tree -> tree species + 1.
+    private readonly ObjectInfo[] _saplings = new ObjectInfo[MaxTreeSpecies];
+    private byte[] _treeSlot = System.Array.Empty<byte>();
+    private int _treeCount;
+
     // Gnawable objects of one chunk per 8x8 block, and the terrain cells they stand on as rows of bits.
     // Recounted when the chunk's GnawRevision changes.
     private sealed class GnawBlocks
@@ -20,6 +26,7 @@ public sealed partial class ChunkFoodIndex
         public readonly byte[] Stone = new byte[FoodBlocksPerChunk];
         public readonly ulong[] WoodRows  = new ulong[Size];
         public readonly ulong[] StoneRows = new ulong[Size];
+        public readonly int[] Seeders = new int[MaxTreeSpecies];
         public int WoodTotal;
         public int StoneTotal;
         public int Revision = -1;
@@ -31,6 +38,7 @@ public sealed partial class ChunkFoodIndex
             System.Array.Clear(Stone, 0, Stone.Length);
             System.Array.Clear(WoodRows, 0, WoodRows.Length);
             System.Array.Clear(StoneRows, 0, StoneRows.Length);
+            System.Array.Clear(Seeders, 0, Seeders.Length);
             WoodTotal = 0;
             StoneTotal = 0;
             Revision = -1;
@@ -41,6 +49,8 @@ public sealed partial class ChunkFoodIndex
     private void BuildGnawTable()
     {
         _gnawKind = new byte[_registry.IdCapacity];
+        _treeSlot = new byte[_registry.IdCapacity];
+        _treeCount = 0;
         var table = new bool[_registry.IdCapacity];
         for (int i = 0; i < _registry.Count; i++)
         {
@@ -52,8 +62,19 @@ public sealed partial class ChunkFoodIndex
                 : GnawNone;
             _gnawKind[info.Id] = kind;
             table[info.Id] = kind != GnawNone;
+            if (kind == GnawLivingWood && info.BehaviourType == BehaviourType.NAL && info.EvolutionStep != null)
+                _treeSlot[info.Id] = TreeSlotOf(info.EvolutionStep);
         }
         ChunkData.SetGnawTable(table);
+    }
+
+    private byte TreeSlotOf(ObjectInfo sapling)
+    {
+        for (int s = 0; s < _treeCount; s++)
+            if (ReferenceEquals(_saplings[s], sapling)) return (byte)(s + 1);
+        if (_treeCount == MaxTreeSpecies) return 0;
+        _saplings[_treeCount] = sapling;
+        return (byte)++_treeCount;
     }
 
     private byte GnawKindOf(int prefabId) => (uint)prefabId < (uint)_gnawKind.Length ? _gnawKind[prefabId] : GnawNone;
@@ -78,6 +99,8 @@ public sealed partial class ChunkFoodIndex
             if (into[block] < byte.MaxValue) into[block]++;
             if (stone) blocks.StoneTotal++;
             else blocks.WoodTotal++;
+            int tree = _treeSlot[info.PrefabID];
+            if (tree > 0) blocks.Seeders[tree - 1]++;
 
             ulong[] rows = stone ? blocks.StoneRows : blocks.WoodRows;
             rows[idx / Size] |= 1UL << (idx & ChunkMask);
@@ -111,8 +134,10 @@ public sealed partial class ChunkFoodIndex
 
     // One bite of a wooden object, or of a stone, in the 3x3 terrain cells around the position.
     // The same law for every object: a colony building of wood wears like a tree.
-    public bool TryGnaw(float2 position, bool stone, out bool removed, int bites = 1)
+    // share is the part of a full bite that came off: the more a living tree is wounded, the harder its wood.
+    public bool TryGnaw(float2 position, bool stone, out float share, out bool removed, int bites = 1)
     {
+        share = 0f;
         removed = false;
         if (_map == null) return false;
 
@@ -149,16 +174,20 @@ public sealed partial class ChunkFoodIndex
                 if (!cd.TryGetObject(MapGenerator.BuildOfTerrain(idx, sub), out ObjectInstInfo info)) continue;
                 byte kind = GnawKindOf(info.PrefabID);
                 if (kind == GnawNone || (kind == GnawStone) != stone) continue;
-                if (Bite(fc, cd, key, in info, kind, bites, out removed)) return true;
+                if (Bite(fc, cd, key, in info, kind, bites, out share, out removed)) return true;
             }
         }
         return false;
     }
 
-    private bool Bite(FoodChunk fc, ChunkData cd, long key, in ObjectInstInfo info, byte kind, int bites, out bool removed)
+    private bool Bite(FoodChunk fc, ChunkData cd, long key, in ObjectInstInfo info, byte kind, int bites, out float share, out bool removed)
     {
+        share = 0f;
         removed = false;
-        float wear = cd.WearOf(info.PrimaryIdx);
+        ref readonly var p = ref SimulationRules.Frame.Critters;
+        double now = SimulationClock.TimeD;
+        bool living = kind == GnawLivingWood;
+        float wear = cd.WearOf(info.PrimaryIdx, living ? p.WoodHeal : 0f, now);
         // Already worn out and on its way out through the command buffer: nothing left to bite.
         if (wear >= 1f)
         {
@@ -166,18 +195,18 @@ public sealed partial class ChunkFoodIndex
             return false;
         }
 
-        ref readonly var p = ref SimulationRules.Frame.Critters;
+        share = living ? 1f - p.WoodDefence * wear : 1f;
         float portion = kind == GnawStone ? p.StoneBitePortion
             : kind == GnawDeadWood ? p.WoodBitePortion * p.DeadWoodWearMul
             : p.WoodBitePortion;
-        wear += portion * bites;
-        cd.SetWear(info.PrimaryIdx, wear);
+        wear += portion * share * bites;
+        cd.SetWear(info.PrimaryIdx, wear, now);
 
         if (kind == GnawStone) Weather(fc, cd, _registry.Get(info.PrefabID).StoneSize * bites, in p);
         // Float sums of the portion fall just short of 1.
         if (wear < 1f - 1e-4f) return true;
 
-        cd.SetWear(info.PrimaryIdx, 1f);
+        cd.SetWear(info.PrimaryIdx, 1f, now);
         removed = true;
         Remove(key, in info);
         return true;

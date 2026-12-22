@@ -13,11 +13,13 @@ public class ChunkEcologyRecoveryTests
 {
     private const int Seed = 42;
     private const int GridBytes = SoilGrid.Cells * 4 + SoilGrid.Cells;
-    private const int EcologyBytes = 4 + 4 + GridBytes + 4;
+    // The empty tree seed record that ends the file.
+    private const int SeedBytes = 4;
+    private const int EcologyBytes = 4 + 4 + GridBytes + 4 + SeedBytes;
     private const int FertilityBack = EcologyBytes;
     private const int DepletionBack = EcologyBytes - 4;
-    private const int FirstHumusBack = 4 + SoilGrid.Cells + SoilGrid.Cells * 4;
-    private const int FirstCompactionBack = 4 + SoilGrid.Cells;
+    private const int FirstHumusBack = SeedBytes + 4 + SoilGrid.Cells + SoilGrid.Cells * 4;
+    private const int FirstCompactionBack = SeedBytes + 4 + SoilGrid.Cells;
     private string _worldId;
     private ChunkStore _store;
     private ChunkData _source;
@@ -52,10 +54,10 @@ public class ChunkEcologyRecoveryTests
         Assert.IsTrue(_store.TrySave(key, _source));
         byte[] good = File.ReadAllBytes(FileOf(key));
         byte[] bad = (byte[])good.Clone();
-        BitConverter.GetBytes(int.MaxValue).CopyTo(bad, bad.Length - 6);
+        BitConverter.GetBytes(int.MaxValue).CopyTo(bad, bad.Length - SeedBytes - 6);
         AssertEcologyDropped(key, bad, "payload length");
         bad = (byte[])good.Clone();
-        BitConverter.GetBytes(int.MaxValue).CopyTo(bad, bad.Length - 38);
+        BitConverter.GetBytes(int.MaxValue).CopyTo(bad, bad.Length - SeedBytes - 38);
         AssertEcologyDropped(key, bad, "corpse count");
     }
 
@@ -137,8 +139,12 @@ public class ChunkEcologyRecoveryTests
         }
 
         byte[] negativeCount = (byte[])good.Clone();
-        BitConverter.GetBytes(-1).CopyTo(negativeCount, negativeCount.Length - 4);
+        BitConverter.GetBytes(-1).CopyTo(negativeCount, negativeCount.Length - SeedBytes - 4);
         AssertEcologyDropped(key, negativeCount, "negative corpse count");
+
+        byte[] seeds = (byte[])good.Clone();
+        BitConverter.GetBytes(-1).CopyTo(seeds, seeds.Length - SeedBytes);
+        AssertEcologyDropped(key, seeds, "negative seed count");
     }
 
     [Test]
@@ -154,21 +160,21 @@ public class ChunkEcologyRecoveryTests
         foreach (float bad in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity, 0f, -1f, ChunkStore.MaxCorpseEnergy * 2f })
         {
             byte[] energy = (byte[])good.Clone();
-            BitConverter.GetBytes(bad).CopyTo(energy, energy.Length - 30);
+            BitConverter.GetBytes(bad).CopyTo(energy, energy.Length - SeedBytes - 30);
             AssertEcologyDropped(key, energy, $"corpse energy {bad}");
         }
 
         foreach (int bad in new[] { -1, ChunkData.TerrainCells, int.MaxValue, int.MinValue })
         {
             byte[] cell = (byte[])good.Clone();
-            BitConverter.GetBytes(bad).CopyTo(cell, cell.Length - 34);
+            BitConverter.GetBytes(bad).CopyTo(cell, cell.Length - SeedBytes - 34);
             AssertEcologyDropped(key, cell, $"corpse cell {bad}");
         }
 
         foreach (int bad in new[] { -1, 97, int.MinValue })
         {
             byte[] codons = (byte[])good.Clone();
-            BitConverter.GetBytes(bad).CopyTo(codons, codons.Length - 6);
+            BitConverter.GetBytes(bad).CopyTo(codons, codons.Length - SeedBytes - 6);
             AssertEcologyDropped(key, codons, $"codon count {bad}");
         }
 
@@ -198,8 +204,9 @@ public class ChunkEcologyRecoveryTests
         Assert.IsTrue(_store.TrySave(key, _source));
         byte[] good = File.ReadAllBytes(FileOf(key));
         int current = BitConverter.ToInt32(good, 4);
+        const int oldestReadable = 8;
 
-        foreach (int format in new[] { 0, -1, current - 1, current + 1, int.MaxValue, int.MinValue })
+        foreach (int format in new[] { 0, -1, oldestReadable - 1, current + 1, int.MaxValue, int.MinValue })
         {
             byte[] data = (byte[])good.Clone();
             BitConverter.GetBytes(format).CopyTo(data, 4);

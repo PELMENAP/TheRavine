@@ -503,6 +503,7 @@ public sealed partial class ColonyPopulation
         var mode  = rules.ReseedMode;
         colony.ExtinctSince = double.NaN;
         colony.EmaPrimed    = false;
+        colony.FoundedAt    = SimulationClock.TimeD;
         colony.Stats.Reseeds++;
 
         AdoptDonor(colony, donor, fission ? "fission" : "reseeded");
@@ -585,6 +586,7 @@ public sealed partial class ColonyPopulation
         {
             child.ExtinctSince = double.NaN;
             child.EmaPrimed    = false;
+            child.FoundedAt    = now;
             child.Found(site, _food != null ? _food.Index : null);
         }
         AdoptDonor(child, parent, "bud");
@@ -609,6 +611,28 @@ public sealed partial class ColonyPopulation
         parent.NoteBud(now);
         child.NoteBud(now);
         parent.Stats.RecordBud(moved);
+    }
+
+    // Once per colony window: one member of the smallest dying colony joins the nearest one and walks to its nest; the last one takes the
+    // belongings of the colony. The slot is then an extinct one. Player bodies are not members and stay where they are.
+    public bool TickMerging()
+    {
+        var rules = SimulationRules.Active;
+        if (!rules.ColonyMergeEnabled || !TheRavine.Base.WorldAuthority.IsAuthority) return false;
+
+        var from = ColonyMerging.PickSmall(_colonies, SimulationClock.TimeD, rules);
+        var to = from != null ? ColonyMerging.PickTarget(_colonies, from) : null;
+        if (to == null) return false;
+
+        var members = from.Members;
+        for (int i = 0; i < members.Length; i++)
+        {
+            var model = _entities[members[i]];
+            if (!Transfer(model, from, to, true, false)) continue;
+            if (from.MemberCount == 0) ColonyMerging.MoveBelongings(from, to, Economy);
+            return true;
+        }
+        return false;
     }
 
     private int MoveShuffled(List<EntityModel> pool, int want, ColonyState child)

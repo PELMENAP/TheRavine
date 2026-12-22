@@ -123,6 +123,7 @@ public sealed class ColonyFood
         }
 
         flows.FoodSpawn += _index.GrowPlants(dt, SeasonClock.Value(now));
+        _index.GrowTrees(dt, SeasonClock.Value(now));
 
         _critters?.NoteEcologyTick();
         TickBiosphere(dt);

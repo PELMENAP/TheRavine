@@ -9,9 +9,11 @@ public static class ColonyBudding
         site = default;
         if (!rules.BuddingEnabled || colony == null || colony.IsWild || !colony.NestScoreKnown) return false;
         if (colony.AdultCount < rules.BuddingMinAdults || colony.Nest.Storage < rules.BuddingMinStorage) return false;
-        if (now - colony.LastBudTime < rules.BuddingCooldown) return false;
+        ref readonly var r = ref SimulationRules.Frame;
+        float cooldown = rules.BuddingCooldown * math.lerp(1f, rules.BuddingCrowdCooldown, colony.Crowding(in r));
+        if (now - colony.LastBudTime < cooldown) return false;
         if (!colony.TryGetQuorumSite(out site, out float quality) || colony.Nest.Contains(site)) return false;
-        return quality > colony.NestScore + rules.BuddingScoreMargin;
+        return quality > colony.NestScore + colony.BuddingMargin(in r);
     }
 
     // An extinct colony of the same arm and crossover waits for a slot; the one extinct longest comes first.

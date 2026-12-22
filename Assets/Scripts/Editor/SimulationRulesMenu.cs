@@ -15,9 +15,13 @@ public static class SimulationRulesMenu
         "critterWoodBitePortion", "critterDeadWoodWearMul", "critterStoneBitePortion", "critterStoneBiteCost", "critterStoneFertility",
         "critterStoneFertilityCeiling",
     };
+    private static readonly string[] BalanceFields =
+    {
+        "critterWoodBiteEnergy", "critterWoodBitePortion", "critterReseedRate", "critterViralDrainMul", "caravanFoodKeep",
+    };
 
     [MenuItem(Root + "Apply All Features", priority = 0)]
-    public static void ApplyAll() => Write("all features", so => Food(so) & Life(so) & Biosphere(so) & Buildings(so) & Budding(so));
+    public static void ApplyAll() => Write("all features", so => Food(so) & Life(so) & Biosphere(so) & Buildings(so) & Budding(so) & Balance(so));
 
     [MenuItem(Root + "Apply Food And Healing", priority = 20)]
     public static void ApplyFood() => Write("food and healing", Food);
@@ -33,6 +37,10 @@ public static class SimulationRulesMenu
 
     [MenuItem(Root + "Enable Budding", priority = 23)]
     public static void ApplyBudding() => Write("budding", Budding);
+
+    // Forests that outlive the beetles: slow gnawing, rare founders, a lethal strain, and grown trees that seed saplings.
+    [MenuItem(Root + "Apply Living Forest", priority = 26)]
+    public static void ApplyBalance() => Write("living forest", Balance);
 
     [MenuItem(Root + "Enable Stress And Social Relief", priority = 40)]
     public static void ApplyStress() => Write("stress and social relief", Stress);
@@ -65,12 +73,7 @@ public static class SimulationRulesMenu
             so.CopyFromSerializedProperty(from.FindProperty("cellSpecies"));
             bool set = Set(so, "soilReturnFraction", 0.5f) & Set(so, "soilPerDepletion", 200f)
                      & Set(so, "critterEnergyPerSize", 80f);
-            foreach (string field in FoodWebFields)
-            {
-                SerializedProperty value = from.FindProperty(field);
-                if (Find(so, field) == null || value == null) set = false;
-                else so.CopyFromSerializedProperty(value);
-            }
+            set &= CopyDefaults(so, from, FoodWebFields);
             SerializedProperty list = Find(so, "critterSpecies");
             if (!set || list == null || !MarkWood()) return false;
 
@@ -117,6 +120,58 @@ public static class SimulationRulesMenu
     }
 
     private static bool Budding(SerializedObject so) => Set(so, "buddingEnabled", true);
+
+    private static bool Balance(SerializedObject so)
+    {
+        var defaults = ScriptableObject.CreateInstance<SimulationRules>();
+        try { return CopyDefaults(so, new SerializedObject(defaults), BalanceFields) && SeedTrees(); }
+        finally { UnityEngine.Object.DestroyImmediate(defaults); }
+    }
+
+    private static bool CopyDefaults(SerializedObject so, SerializedObject from, string[] fields)
+    {
+        bool all = true;
+        foreach (string field in fields)
+        {
+            SerializedProperty value = from.FindProperty(field);
+            if (Find(so, field) == null || value == null) all = false;
+            else so.CopyFromSerializedProperty(value);
+        }
+        return all;
+    }
+
+    // A grown tree that spreads (NAL) but has no offspring gets the first step of its own growth, its sapling.
+    private static bool SeedTrees()
+    {
+        string[] guids = AssetDatabase.FindAssets("t:ObjectInfo", new[] { TreeFolder });
+        var trees = Array.ConvertAll(guids, guid => AssetDatabase.LoadAssetAtPath<ObjectInfo>(AssetDatabase.GUIDToAssetPath(guid)));
+        int seeders = 0;
+        foreach (ObjectInfo tree in trees)
+        {
+            if (tree == null || tree.BehaviourType != BehaviourType.NAL) continue;
+            if (tree.EvolutionStep == null)
+            {
+                ObjectInfo first = tree;
+                for (int step = 0; step < trees.Length; step++)
+                {
+                    ObjectInfo before = Array.Find(trees, t => t != null && t.EvolutionStep == first);
+                    if (before == null) break;
+                    first = before;
+                }
+                if (first == tree) continue;
+                tree.EditorAssignEvolution(first);
+                EditorUtility.SetDirty(tree);
+            }
+            seeders++;
+        }
+        if (seeders == 0)
+        {
+            Debug.LogError($"{Tag} no tree under {TreeFolder} has a sapling, no tree seeds");
+            return false;
+        }
+        AssetDatabase.SaveAssets();
+        return true;
+    }
 
     private static bool Stress(SerializedObject so)
         => Set(so, "stressSourcesEnabled", true) & Set(so, "socialReliefEnabled", true) & Set(so, "helpLogEnabled", true);

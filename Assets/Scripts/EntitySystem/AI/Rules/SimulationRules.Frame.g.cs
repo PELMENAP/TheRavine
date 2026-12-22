@@ -328,6 +328,9 @@ public sealed partial class SimulationRules
         public readonly bool BuddingEnabled;
         public readonly bool NestRelocationEnabled;
         public readonly float BuddingScoreMargin;
+        public readonly int BuddingMinAdults;
+        public readonly int BuddingCrowdAdults;
+        public readonly float BuddingMinDistance;
         public readonly float EatEnergyFood;
         public readonly float StarvationDamage;
         public readonly float StarvationEnergyReturn;
@@ -381,6 +384,13 @@ public sealed partial class SimulationRules
         public readonly float PlantImmigrationWeight;
         public readonly float FoodGrowthWinter;
         public readonly float FoodGrowthSummer;
+        public readonly bool TreeSeedsEnabled;
+        public readonly float TreeSeedRate;
+        public readonly float TreeSeedImmigration;
+        public readonly float TreeSeedCapacity;
+        public readonly float TreeSeedHalfLife;
+        public readonly float TreeGermination;
+        public readonly float TreeChunkCapacity;
         public readonly float PastureDepletionPerEat;
         public readonly float PastureRecoveryPerSecond;
         public readonly float SoilReturnFraction;
@@ -1069,6 +1079,9 @@ public sealed partial class SimulationRules
             BuddingEnabled = r.buddingEnabled;
             NestRelocationEnabled = r.nestRelocationEnabled;
             BuddingScoreMargin = r.buddingScoreMargin;
+            BuddingMinAdults = r.buddingMinAdults;
+            BuddingCrowdAdults = r.buddingCrowdAdults;
+            BuddingMinDistance = r.buddingMinDistance;
             EatEnergyFood = r.eatEnergyFood;
             StarvationDamage = r.starvationDamage;
             StarvationEnergyReturn = r.starvationEnergyReturn;
@@ -1122,6 +1135,13 @@ public sealed partial class SimulationRules
             PlantImmigrationWeight = r.plantImmigrationWeight;
             FoodGrowthWinter = r.foodGrowthWinter;
             FoodGrowthSummer = r.foodGrowthSummer;
+            TreeSeedsEnabled = r.treeSeedsEnabled;
+            TreeSeedRate = r.treeSeedRate;
+            TreeSeedImmigration = r.treeSeedImmigration;
+            TreeSeedCapacity = r.treeSeedCapacity;
+            TreeSeedHalfLife = r.treeSeedHalfLife;
+            TreeGermination = r.treeGermination;
+            TreeChunkCapacity = r.treeChunkCapacity;
             PastureDepletionPerEat = r.pastureDepletionPerEat;
             PastureRecoveryPerSecond = r.pastureRecoveryPerSecond;
             SoilReturnFraction = r.soilReturnFraction;

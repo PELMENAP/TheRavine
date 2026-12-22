@@ -1099,6 +1099,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         TickNests();
         TickColonies();
         _population.TickBudding();
+        _population.TickMerging();
         _legislator.Tick(_colonies, SimulationClock.TimeD);
         _trader?.Tick(_colonies, SimulationClock.TimeD);
         SweepSkills();

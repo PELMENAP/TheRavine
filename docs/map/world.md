@@ -124,7 +124,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - File: header with magic, version, seed, chunk key, objects, height edits and chunk ecology; writes through `AtomicFile`.
 - Chunk ecology stores fertility, depletion, soil energy and corpse energy, taboo and optional viral payload; old chunks use ecology defaults.
 - Non-finite values or an oversized file reject the whole file; unknown object ids are skipped.
-- An invalid or truncated ecology record (format 8) drops only the ecology; objects and height edits are restored.
+- An invalid or truncated ecology record drops only the ecology; objects and height edits are restored.
 
 ## Replication
 

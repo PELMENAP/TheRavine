@@ -124,7 +124,12 @@ public sealed partial class SimulationRules
     [SerializeField] private float caravanArriveRadius = 3f;
     [SerializeField] private float caravanBiteRadius = 3f;
     // The share of the storage norm a selling colony keeps.
-    [SerializeField, Range(0f, 1f)] private float caravanFoodKeep = 0.5f;
+    [SerializeField, Range(0f, 1f)] private float caravanFoodKeep = 0.6f;
+    // The share of the storage norm below which a colony orders food from another; never above what a seller keeps, or food would go back and forth.
+    [SerializeField, Range(0f, 1f)] private float caravanFoodWant = 0.5f;
+    // Seconds between two orders of one colony for one kind of cargo, and the least food worth a caravan.
+    [SerializeField] private float caravanInterval = 300f;
+    [SerializeField] private float caravanMinFood = 15f;
     [SerializeField] private float caravanMaxFood = 200f;
     [SerializeField] private float caravanMaxStone = 16f;
     [SerializeField] private int caravanGuardSlots = 4;
@@ -258,6 +263,9 @@ public sealed partial class SimulationRules
     public float CaravanArriveRadius => caravanArriveRadius;
     public float CaravanBiteRadius => caravanBiteRadius;
     public float CaravanFoodKeep => caravanFoodKeep;
+    public float CaravanFoodWant => caravanFoodWant;
+    public float CaravanInterval => caravanInterval;
+    public float CaravanMinFood => caravanMinFood;
     public float CaravanMaxFood => caravanMaxFood;
     public float CaravanMaxStone => caravanMaxStone;
     public int CaravanGuardSlots => caravanGuardSlots;
@@ -394,7 +402,10 @@ public sealed partial class SimulationRules
         if (!(caravanArriveRadius > 0f)) caravanArriveRadius = 1f;
         if (!(caravanBiteRadius >= 0f)) caravanBiteRadius = 0f;
         caravanFoodKeep = caravanFoodKeep >= 0f ? Mathf.Min(caravanFoodKeep, 1f) : 1f;
+        caravanFoodWant = caravanFoodWant >= 0f ? Mathf.Min(caravanFoodWant, caravanFoodKeep) : 0f;
+        if (!(caravanInterval >= 0f)) caravanInterval = 0f;
         if (!(caravanMaxFood >= 1f)) caravanMaxFood = 1f;
+        caravanMinFood = caravanMinFood >= 1f ? Mathf.Min(caravanMinFood, caravanMaxFood) : 1f;
         if (!(caravanMaxStone >= 1f)) caravanMaxStone = 1f;
         caravanGuardSlots = Mathf.Clamp(caravanGuardSlots, 1, Caravan.MaxGuards);
         if (!(caravanGuardRadius >= 0f)) caravanGuardRadius = 0f;

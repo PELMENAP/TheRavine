@@ -87,6 +87,33 @@ public class ColonyTraderTests
     }
 
     [Test]
+    public void ACaravanIsOrderedAboveTheHungerMarkAndOncePerInterval()
+    {
+        Set("caravansEnabled", true);
+        NewWorld(2);
+        float norm = SimulationRules.Frame.NestStorageNorm;
+        var buyer = _registry[0];
+        _registry[1].Nest.Storage = 2f * norm;
+        buyer.Nest.Storage = _rules.CaravanFoodWant * norm - 0.5f * _rules.CaravanMinFood;
+        _trader.Tick(_registry, 0d);
+        Assert.AreEqual(0L, _economy.Caravans.Sent, "too little is missing for a caravan");
+
+        double now = _rules.TradeWindow;
+        buyer.Nest.Storage = _rules.CaravanFoodWant * norm - 2f * _rules.CaravanMinFood;
+        Assert.Greater(buyer.Nest.Storage, SimulationRules.Frame.TaskStorageLow * norm, "the exchange does not buy yet");
+        _trader.Tick(_registry, now);
+        Assert.AreEqual(1L, _economy.Caravans.Sent);
+
+        for (int i = 0; i < 1000 && _economy.Caravans.Count > 0; i++) _economy.Caravans.Step(1f, _registry);
+        Assert.AreEqual(1L, _economy.Caravans.Arrived);
+        buyer.Nest.Storage = 0f;
+        _trader.Tick(_registry, now + _rules.CaravanInterval - 1d);
+        Assert.AreEqual(1L, _economy.Caravans.Sent, "the interval holds");
+        _trader.Tick(_registry, now + _rules.CaravanInterval + _rules.TradeWindow);
+        Assert.AreEqual(2L, _economy.Caravans.Sent);
+    }
+
+    [Test]
     public void ThereIsNoOrderWithoutNeedOrMoney()
     {
         NewWorld(2);

@@ -66,6 +66,20 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float foodGrowthWinter = 0.25f;
     [Tooltip("Growth rate multiplier at midsummer. The year's mean multiplier is the mean of the two.")]
     [SerializeField, FrameField] private float foodGrowthSummer = 1.75f;
+    [Tooltip("Grown trees leave seeds in the soil of their chunk; wet soil wakes them. Off: trees return only by the spread of living ones.")]
+    [SerializeField, FrameField] private bool treeSeedsEnabled = true;
+    [Tooltip("Seeds a grown tree sheds per second.")]
+    [SerializeField, FrameField] private float treeSeedRate = 0.002f;
+    [Tooltip("Seeds of every tree species wind brings to a chunk per second: what returns a forest nothing is left of.")]
+    [SerializeField, FrameField] private float treeSeedImmigration = 0.0005f;
+    [Tooltip("Seeds of one species the soil of a chunk keeps.")]
+    [SerializeField, FrameField] private float treeSeedCapacity = 20f;
+    [Tooltip("Seconds in which half of the seeds rot. 0: never.")]
+    [SerializeField, FrameField] private float treeSeedHalfLife = 3600f;
+    [Tooltip("Chance per second of a seed to wake in fully wet soil of fertility 1; the season scales it as it scales the plants.")]
+    [SerializeField, FrameField] private float treeGermination = 0.002f;
+    [Tooltip("Wooden objects a chunk of fertility 1 holds before no seed wakes.")]
+    [SerializeField, FrameField] private float treeChunkCapacity = 40f;
     [SerializeField, FrameField] private float pastureDepletionPerEat = 0.02f;
     [SerializeField, FrameField] private float pastureRecoveryPerSecond = 0.005f;
     [SerializeField, FrameField] private float soilReturnFraction = 0f;
@@ -163,6 +177,13 @@ public sealed partial class SimulationRules
     public float FoodChunkCapacity => foodChunkCapacity;
     public float PlantImmigrationWeight => plantImmigrationWeight;
     public float FoodGrowthWinter => foodGrowthWinter;
+    public bool TreeSeedsEnabled => treeSeedsEnabled;
+    public float TreeSeedRate => treeSeedRate;
+    public float TreeSeedImmigration => treeSeedImmigration;
+    public float TreeSeedCapacity => treeSeedCapacity;
+    public float TreeSeedHalfLife => treeSeedHalfLife;
+    public float TreeGermination => treeGermination;
+    public float TreeChunkCapacity => treeChunkCapacity;
     public float FoodGrowthSummer => foodGrowthSummer;
     public float PastureDepletionPerEat => pastureDepletionPerEat;
     public float PastureRecoveryPerSecond => pastureRecoveryPerSecond;

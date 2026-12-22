@@ -92,6 +92,9 @@ public sealed class ColonyState : IDisposable
     public float HungerEma;
     public bool  EmaPrimed;
     public double ExtinctSince = double.NaN;
+    // When the colony was founded or re-founded, and since when it has fewer members than colonyMergeMembers (NaN: it has enough).
+    public double FoundedAt = SimulationClock.TimeD;
+    public double SmallSince = double.NaN;
 
     public float Score
     {
@@ -135,6 +138,26 @@ public sealed class ColonyState : IDisposable
     {
         if (!(nestDistance >= r.QuorumMinDistance && nestDistance <= r.QuorumMaxDistance)) return 0f;
         return TerrainSiteScore(in r, in terrain, foodField);
+    }
+
+    // 0 at buddingMinAdults, 1 at buddingCrowdAdults: how much a grown colony is pressed to split.
+    public float Crowding(in SimulationRules.RulesFrame r)
+        => math.saturate((AdultCount - r.BuddingMinAdults) / (float)math.max(r.BuddingCrowdAdults - r.BuddingMinAdults, 1));
+
+    // What a site must score above the nest: the more crowded the colony, the less picky it is.
+    public float BuddingMargin(in SimulationRules.RulesFrame r) => r.BuddingScoreMargin * (1f - Crowding(in r));
+
+    // A nest keeps buddingMinDistance from every other civil nest; a daughter keeps it from the nest of its parent too.
+    private bool HasSpace(in SimulationRules.RulesFrame r, float2 site, bool relocation)
+    {
+        float min2 = r.BuddingMinDistance * r.BuddingMinDistance;
+        if (!relocation && math.distancesq(site, Nest.Position) < min2) return false;
+        for (int c = 0; _registry != null && c < _registry.Count; c++)
+        {
+            var other = _registry[c];
+            if (!ReferenceEquals(other, this) && !other.IsWild && math.distancesq(site, other.Nest.Position) < min2) return false;
+        }
+        return true;
     }
 
     public static float TerrainSiteScore(in SimulationRules.RulesFrame r, in TerrainSample terrain, float foodField)
@@ -196,14 +219,15 @@ public sealed class ColonyState : IDisposable
         => QuorumReady = SimulationRules.Frame.NestRelocationEnabled && !IsWild && TryGetQuorumSite(out float2 site, out _, true) && !Nest.Contains(site);
 
     // A member's vote at the end of an exploratory move. Under the Migrate plan the vote is as it always was; under any other plan it needs
-    // buddingEnabled, a known nest score, and a site that beats it by buddingScoreMargin. Dry, outside the nest and away from danger in both cases.
+    // buddingEnabled, a known nest score, and a site that beats it by BuddingMargin. Dry, far enough from other nests, outside the nest and away from danger in both cases.
     public bool CastSiteVote(in SimulationRules.RulesFrame r, in TerrainSample terrain, float2 here, int voterId, bool scout, bool migrating, bool dry)
     {
         if (IsWild || !dry || Nest.Contains(here) || Nest.FieldAt(ColonyChannel.Danger, here) >= r.QuorumMaxDanger) return false;
 
         float score = SiteScore(in r, in terrain, Nest.FieldAt(ColonyChannel.Food, here), math.distance(here, Nest.Position));
         if (!(score > 0f)) return false;
-        if (!migrating && !(r.BuddingEnabled && NestScoreKnown && score > NestScore + r.BuddingScoreMargin)) return false;
+        if (!migrating && !(r.BuddingEnabled && NestScoreKnown && score > NestScore + BuddingMargin(in r))) return false;
+        if (!HasSpace(in r, here, migrating)) return false;
 
         VoteNestSite(here, voterId, (scout ? r.ScoutVoteWeight : 1f) * score, score, migrating);
         if (!migrating) Stats.RecordOutsideVote();
@@ -226,7 +250,8 @@ public sealed class ColonyState : IDisposable
             float distanceSq = math.distancesq(Nest.Position, _sitePos[i]);
             if (!(distanceSq >= r.QuorumMinDistance * r.QuorumMinDistance &&
                   distanceSq <= r.QuorumMaxDistance * r.QuorumMaxDistance)) continue;
-            if (best < 0 || weight[i] > weight[best]) best = i;
+            if (best >= 0 && weight[i] <= weight[best]) continue;
+            if (HasSpace(in r, _sitePos[i], migrateOnly)) best = i;
         }
         site = best >= 0 ? _sitePos[best] : default;
         quality = best >= 0 ? _siteQuality[best] : 0f;

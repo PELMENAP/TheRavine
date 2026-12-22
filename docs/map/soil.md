@@ -9,6 +9,7 @@ Tests: `Assets/Tests/EditMode/` — `SoilGroundTests`, `ChunkEcologyRecoveryTest
 | `ChunkData` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | `Compaction` (0..1 per sub-cell), `AddCompaction`, `RelaxCompaction`, `CompactionVersion`, `HumusVersion` |
 | `ChunkFoodIndex` | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `FoodChunk.Humus`, `Tread`, `TreadBatch`, `GroundSpeedAt`, `ReturnToSoil`, `ReturnToSoilBatch`, `TryGetGround` |
 | `ChunkFoodIndex` (gnaw) | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.Gnaw.cs` | Wood and stone blocks, `TryGnaw`; ground stone raises `FoodChunk.Fertility` |
+| `ChunkFoodIndex` (trees) | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.Trees.cs` | Seed bank of trees per chunk: `GrowTrees`, `TreeSeedsIn`, `CountTrees` |
 | `SoilShaderFeed` | `Assets/Scripts/EntitySystem/AI/Perception/SoilShaderFeed.cs` | Fills `_SoilBuffer` and `_SoilGridBuffer` of `GrassSoilBuffer`, uploads only what changed |
 
 ## Data flow
@@ -18,6 +19,8 @@ Tests: `Assets/Tests/EditMode/` — `SoilGroundTests`, `ChunkEcologyRecoveryTest
    relaxes `Compaction` by `CompactionHalfLife`; `ChunkFoodIndex.GrowPlants` (from `ColonyFood.Tick`, each ecology step) adds plants at
    `foodGrowthRate` x season x fertility x (1 - depletion) x (1 - count / (`foodChunkCapacity` x fertility)), season = `foodGrowthWinter`..`foodGrowthSummer` by `SeasonClock.Value`.
    A sprout picks a plant species by its count in the chunk plus `plantImmigrationWeight`; compaction skips it with probability `compaction * CompactionFertilityLoss`.
+   `GrowTrees` (same step, `treeSeedsEnabled`) fills `FoodChunk.TreeSeeds`: grown trees (living wood, NAL, with an offspring) shed `treeSeedRate`, wind adds `treeSeedImmigration`.
+   A seed wakes by `treeGermination` x wetness (`WeatherEvent`) x fertility x season x (1 - wood / (`treeChunkCapacity` x fertility)) and stands as the sapling. Nothing eats the bank.
 4. NAL GROW acceptance in `NalTickHandler.OnRandomTick` is scaled by `1 - WorldTickRules.compactionGrowthLoss * compaction`.
 5. `ReturnToSoil` (digestion, critter dung, death, corpse spoilage by `SpoilToSoil`) adds to the humus of the sub-cell at the position; wilting and `DrawSoil` act on the whole grid.
 6. `ChunkFoodIndex.SoilEnergy` is always the sum of `Humus`. `CaptureChunk` and `RestoreChunk` move the grid through `ChunkEcology.Humus`.
@@ -25,7 +28,7 @@ Tests: `Assets/Tests/EditMode/` — `SoilGroundTests`, `ChunkEcologyRecoveryTest
 
 ## Invariants
 - Compaction is simulation data, not the render-bound `GrassTrampleField`; the planner trail channel is never used for it.
-- `ChunkStore` format 8 per chunk: fertility, depletion, humus floats, compaction bytes, corpses. Older formats are refused whole, objects were indexed by terrain cell.
+- `ChunkStore` format 9 per chunk: fertility, depletion, humus floats, compaction bytes, corpses, tree seeds (format 8 has none). Older formats are refused whole, objects were indexed by terrain cell.
 - Loaded humus per cell and in total is at most `ChunkStore.MaxSoilEnergy`, a corpse at most `ChunkStore.MaxCorpseEnergy`; a record out of range drops the ecology and compaction, not the objects.
 - A compaction change dirties the chunk only when the stored byte changes; humus and compaction are not replicated to clients.
 - `GrassSoilBuffer` binds both buffers neutral while `GrassSystem` runs. `GraphicsDeviceAvailability` keeps the feed and buffers inactive without compute support.

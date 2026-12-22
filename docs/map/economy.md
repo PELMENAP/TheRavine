@@ -50,7 +50,7 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 ## Data flow
 1. A world without a saved block mints `vaultStartMoney`; colonies founded in it get `colonyStartMoney` in `Bind`.
 2. A new owner gets `playerStartMoney` from the vault, not from a mint.
-3. A reseeded colony is funded from the vault; a daughter gets `buddingStorageShare` of the parent's treasury.
+3. A reseeded colony is funded from the vault; a daughter gets `buddingStorageShare` of the parent's treasury; a merged colony's goes to the colony its members join (`ColonyMerged`).
 4. The treasury of a colony without members goes to the vault (`ColonyPopulation.CheckExtinctions`).
 5. A dead player body with an heir keeps the account; without one the money goes to its colony, else to the vault (`PlayerEntity.ApplySuccession`).
 6. Every `moneyDecayInterval` each account pays `moneyDecayShare` to the vault, rounded down.
@@ -106,7 +106,8 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
   `EatCommand`, wild critters through `TryRaidNest`, players by request. Each guard near it cuts the bite (`caravanGuardShield`).
 - The guard fund is the seller's share plus sponsors'. A body that stays near takes a slot: half of the slot's share is paid with the way
   covered, half on arrival by the cargo kept; a guard that raided gets nothing more. Idle fed creatures are recruited through `Recruit`.
-- A colony short of food or blocks orders from the largest surplus in its trade window. Caravans are saved; one a player pays for is saved
+- A colony with food under `caravanFoodWant` of the norm (at least `caravanMinFood` missing) or short of blocks orders from the largest surplus in its
+  trade window, before it goes to the exchange, once per `caravanInterval` for each cargo. A seller keeps `caravanFoodKeep`. Caravans are saved; one a player pays for is saved
   turned back, with the price returned.
 - `loansEnabled`: a colony younger than `loanYoungSeconds`, free of debt and with a treasury under `loanWantBelow` borrows from a colony or
   creature whose `LendReadiness` covers its risk, a player (`~loan lend`) or the vault. The second part waits in escrow and is paid only if members

@@ -172,6 +172,8 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         public readonly byte[]  Maturity = new byte[Size * Size];
         public readonly int[]   Plants   = new int[MaxPlantSpecies];
         public readonly GnawBlocks Gnaw  = new();
+        public readonly float[] TreeSeeds   = new float[MaxTreeSpecies];
+        public readonly float[] TreeSprouts = new float[MaxTreeSpecies];
         public int   Count;
         public int   BuiltFoodRevision = -1;
         public int   BuiltEpoch = -1;
@@ -192,6 +194,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             System.Array.Clear(Maturity, 0, Maturity.Length);
             System.Array.Clear(Plants, 0, Plants.Length);
             Gnaw.Reset();
+            ClearSeeds();
             Count          = 0;
             BuiltFoodRevision = -1;
             BuiltEpoch     = -1;
@@ -204,6 +207,12 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             MaturityBudget = 0f;
             GrowthBudget   = 0f;
             LastEcology    = -1.0;
+        }
+
+        public void ClearSeeds()
+        {
+            System.Array.Clear(TreeSeeds, 0, TreeSeeds.Length);
+            System.Array.Clear(TreeSprouts, 0, TreeSprouts.Length);
         }
     }
 
@@ -405,6 +414,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
                 _soilTotal -= fc.SoilEnergy;
                 fc.SoilEnergy = 0f;
                 System.Array.Clear(fc.Humus, 0, fc.Humus.Length);
+                fc.ClearSeeds();
             }
 
             System.Array.Copy(fc.Rows, fc.PrevRows, Size);
@@ -475,6 +485,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
         var ecology = new ChunkEcology { Fertility = fc.Fertility, Depletion = fc.Depletion, SoilEnergy = fc.SoilEnergy, Humus = new float[SoilGrid.Cells] };
         System.Array.Copy(fc.Humus, ecology.Humus, SoilGrid.Cells);
+        CaptureSeeds(fc, ecology);
         int baseX = Position2Int.GetX(chunkKey) << ChunkShift;
         int baseZ = Position2Int.GetY(chunkKey) << ChunkShift;
         for (int z = 0; z < Size; z++)
@@ -514,6 +525,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         if (ecology.Humus != null)
             for (int i = 0; i < SoilGrid.Cells; i++) { fc.Humus[i] = ecology.Humus[i]; restored += fc.Humus[i]; }
         Commit(fc, restored - fc.SoilEnergy);
+        RestoreSeeds(fc, ecology);
         int baseX = Position2Int.GetX(chunkKey) << ChunkShift;
         int baseZ = Position2Int.GetY(chunkKey) << ChunkShift;
         foreach (var corpse in ecology.Corpses)
@@ -863,6 +875,25 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         return true;
     }
 
+    // Puts an object on a free, dry terrain cell.
+    private bool TryStand(ChunkData cd, int cellX, int cellZ, ObjectInfo what, int amount)
+    {
+        int idx = (cellZ & ChunkMask) * Size + (cellX & ChunkMask);
+        if (cd.TerrainCellOccupied(idx)) return false;
+
+        float h = cd.HeightRaw[idx];
+        if (MapGenerator.AboveWater(_map.Ravine, h, cellZ * MapGenerator.TerrainScale, SimulationRules.Frame.WaterLevel) <= 0f) return false;
+
+        var info = new ObjectInstInfo(
+            new Vector3(cellX * MapGenerator.TerrainScale + HalfCell, h, cellZ * MapGenerator.TerrainScale + HalfCell), what.Id, amount);
+
+        System.Span<int> secondary = stackalloc int[ObjectInstInfo.MaxSecondary];
+        int secondaryCount = Footprint.ResolveLocalIdxs(what, cellX, cellZ, secondary);
+        if (secondaryCount < 0 || !cd.TryAddObject(MapGenerator.BuildAnchorOf(idx), in info, secondary[..secondaryCount])) return false;
+        _map.Commands?.TouchTerrainCell(Position2Int.Pack(cellX, cellZ));
+        return true;
+    }
+
     private bool AddAt(FoodChunk fc, ChunkData cd, int cellX, int cellZ, FoodKind kind)
         => AddAt(fc, cd, cellX, cellZ, kind, FoodByKind(kind));
 
@@ -871,22 +902,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         int lx  = cellX & ChunkMask;
         int lz  = cellZ & ChunkMask;
         int idx = lz * Size + lx;
-
-        if (cd.TerrainCellOccupied(idx)) return false;
-
-        float h = cd.HeightRaw[idx];
-        if (MapGenerator.AboveWater(_map.Ravine, h, cellZ * MapGenerator.TerrainScale, SimulationRules.Frame.WaterLevel) <= 0f) return false;
-
-        if (food == null) return false;
-
-        var info = new ObjectInstInfo(
-            new Vector3(cellX * MapGenerator.TerrainScale + HalfCell, h, cellZ * MapGenerator.TerrainScale + HalfCell),
-            food.Id, kind == FoodKind.Meat ? (int)kind : food.DefaultAmount);
-
-        System.Span<int> secondary = stackalloc int[ObjectInstInfo.MaxSecondary];
-        int secondaryCount = Footprint.ResolveLocalIdxs(food, cellX, cellZ, secondary);
-        if (secondaryCount < 0 || !cd.TryAddObject(MapGenerator.BuildAnchorOf(idx), in info, secondary[..secondaryCount])) return false;
-        _map.Commands?.TouchTerrainCell(Position2Int.Pack(cellX, cellZ));
+        if (food == null || !TryStand(cd, cellX, cellZ, food, kind == FoodKind.Meat ? (int)kind : food.DefaultAmount)) return false;
 
         fc.Rows[lz] |= 1UL << lx;
         fc.Maturity[idx] = 0;
@@ -993,6 +1009,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
     private static readonly ProfilerMarker CompactionMarker = new("ChunkFoodIndex.Compaction");
     private static readonly ProfilerMarker CorpsesMarker = new("ChunkFoodIndex.Corpses");
     private static readonly ProfilerMarker GrowMarker = new("ChunkFoodIndex.GrowPlants");
+    private static readonly ProfilerMarker TreesMarker = new("ChunkFoodIndex.GrowTrees");
 
     public void TickEcologyFrame(float frameDt, float globalDt, double now, bool winter,
         out float maturedEnergy, out float spoiledEnergy, out float soilReleased,
@@ -1159,7 +1176,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         if (_map == null || !(dt > 0f) || !(r.FoodGrowthRate > 0f)) return 0f;
         using var scope = GrowMarker.Auto();
 
-        float rate = r.FoodGrowthRate * math.max(math.lerp(r.FoodGrowthWinter, r.FoodGrowthSummer, math.saturate(0.5f * season + 0.5f)), 0f);
+        float rate = r.FoodGrowthRate * SeasonRate(season, in r);
         float grown = 0f;
         RefreshEcologyKeys();
         for (int k = 0; k < _ecologyKeyCount; k++)

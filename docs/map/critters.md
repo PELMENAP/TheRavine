@@ -12,7 +12,7 @@ The view interpolates `Prev` (the cell at tick start)→`Cell`: `CritterInstance
 or the camera has moved, and places them each frame.
 
 Each loaded terrain chunk enters the simulation independently of food searches.
-By default, placement tries 12 founders on dry land per chunk. Reseeding accrues 0.2 founders per simulation second per chunk below the population threshold.
+By default, placement tries 12 founders on dry land per chunk. Reseeding accrues 0.02 founders per simulation second per chunk below the population threshold.
 
 The view uses the local camera pivot, then the main camera or an active game camera rendering the Default layer.
 
@@ -82,6 +82,7 @@ Cheaper evaluation of the same laws (`PHILOSOPHY.md` section 6), all behind `lif
 - Genes `DietWood`, `DietStone` (normalised with the other diets); a share under `critterGnawMinDiet` never bites. Sensors `Wood*`, `Stone*` are written only for a genome with the gene.
 - What is gnawable is `ObjectInfo` data: `WoodKind` (living or dead; editor menu "Mark Wood Objects"), `StoneSize` > 0. Colony buildings of wood included.
 - `ChunkFoodIndex.TryGnaw` wears one object in the 3×3 terrain cells; wear lives in `ChunkData` per object, leaves with it and is not saved. A worn-out object goes through `WorldCommandBuffer`.
+- A living tree defends itself: a bite takes and pays `1 - critterWoodDefence x wear`; a wound closes by `critterWoodHeal` (`ChunkData.WearOf`).
 - Wood pays `critterWoodBiteEnergy` (`WoodIntake` inflow); the undigested part is dung. Stone costs `critterStoneBiteCost` (`CritterDrain`)
   and raises chunk fertility up to `critterStoneFertilityCeiling`.
 - A controller saved with the old 16-sense layout is re-laid by `CritterGenome.Upgrade`.
@@ -95,8 +96,10 @@ Cheaper evaluation of the same laws (`PHILOSOPHY.md` section 6), all behind `lif
 - Toxin: a substance has `toxicity`; the dose of a bite (or of a fruit, carried in the origin pool: `ToxinOf`) costs `CreatureCore.ToxinCost` = dose × `critterToxinCost`.
   A critter pays it from its energy (`CritterDrain`) and dies `DeadToxic` (`critter_died_toxic`) when it cannot; an agent takes the same number as damage in `EatCommand`.
 - Strains: a critter holds the `ViralPayload` of the food or corpse it took (`TryTakeEatenPayload`, slot in `CritterStore.Strain`) and a `Load`. Load grows by `critterViralGrowth`,
-  falls by `critterViralClearance` and gene `Immune` (upkeep `critterImmuneUpkeep`), raises the drain by `critterViralDrainMul`. Critters in one cell pass a copy with `critterViralContactChance`
-  (candidates are the block the grid was built for at the start of the tick). A carrier's corpse keeps the strain (`TryAddCorpse` with a payload); recovery or death returns the buffer.
+  falls by `critterViralClearance` and gene `Immune` (upkeep `critterImmuneUpkeep`), raises the drain by `critterViralDrainMul`. Critters pass a copy with `critterViralContactChance`
+  to those within `critterViralContactCells`, times `critterViralCrossSpecies` to a species the strain is not adapted to (`StrainHost`); a jump adapts it.
+  A carrier's corpse keeps the strain (`TryAddCorpse` with a payload); recovery or death returns the buffer.
+- `EmergeStrains`: with `critterViralEmergence` per critter and second, whatever its species, a strain of `critterViralRecipe` arises (`critter_strains` in the log).
 - Raids: with nothing to eat, a critter with `DietPlant` standing in a nest of another colony takes `NestRaid.Bite` (`nestRaidPortion`), the law agents use in `EatCommand` when not at their own nest.
   A raid books `StorageStolen`, marks `Danger` (`nestRaidDangerMark`) and the food is digested like any plant.
 - Alarm: sensor `CritterSense.Danger` reads a per-chunk snapshot (`CritterWorld.RefreshDanger`, once per tick) of the strongest nest `Danger`. A critter at full speed with a larger body near

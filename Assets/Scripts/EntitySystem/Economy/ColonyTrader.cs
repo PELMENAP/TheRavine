@@ -13,6 +13,8 @@ public sealed class ColonyTrader
         public ColonyState Colony;
         public int Account;
         public double NextAt;
+        // When the next caravan of each cargo may be ordered.
+        public readonly double[] CaravanAt = new double[(int)CargoKind.Count];
         // The colony trades from its nest and pays what that place asks.
         public TradeFee Fee;
         private readonly ColonyTrader _trader;
@@ -83,10 +85,12 @@ public sealed class ColonyTrader
             party.Fee = colony.Nest != null
                 ? SiteServices.FeeAt(colonies, colony.Nest.Position, _rules)
                 : new TradeFee(MoneyAccounts.Vault, _rules.NestFee);
+            // The lots of the last window give their money back first; a caravan is ordered before the exchange can spend it.
+            _economy.Exchange.CancelAll(party.Account);
+            if (_rules.CaravansEnabled) OrderCaravans(colonies, party, now);
             Step(party, now);
             if (_rules.LoansEnabled) _economy.Loans.Seek(colony, colonies);
             if (_rules.BountiesEnabled) FundBounties(party, now);
-            if (_rules.CaravansEnabled) OrderCaravans(colonies, party);
             if (_rules.KnowledgeTradeEnabled)
                 _economy.News.TradeFor(colony, colony.Nest != null ? Need(colony, TaskKind.BringFood) : 0f, Budget(party), now);
         }
@@ -142,22 +146,20 @@ public sealed class ColonyTrader
         }
     }
 
-    // A colony short of food or blocks buys the largest surplus of another, one caravan per cargo at a time.
-    private void OrderCaravans(ColonyRegistry colonies, Party party)
+    // A colony below its food mark or short of blocks buys the largest surplus of another, one caravan per cargo at a time and per interval.
+    private void OrderCaravans(ColonyRegistry colonies, Party party, double now)
     {
         var colony = party.Colony;
         if (colony.Nest == null) return;
-        ref readonly var frame = ref SimulationRules.Frame;
-        float food = Need(colony, TaskKind.BringFood) > 0f
-            ? frame.TaskStorageLow * math.max(frame.NestStorageNorm, 1e-3f) - colony.Nest.Storage : 0f;
-        Order(colonies, party, CargoKind.Food, food);
-        Order(colonies, party, CargoKind.Stone, MissingCells(colony.Sites, out _) - math.floor(math.max(colony.Nest.Stone, 0f)));
+        float food = _rules.CaravanFoodWant * math.max(SimulationRules.Frame.NestStorageNorm, 1e-3f) - colony.Nest.Storage;
+        Order(colonies, party, CargoKind.Food, food, _rules.CaravanMinFood, now);
+        Order(colonies, party, CargoKind.Stone, MissingCells(colony.Sites, out _) - math.floor(math.max(colony.Nest.Stone, 0f)), 1f, now);
     }
 
-    private void Order(ColonyRegistry colonies, Party party, CargoKind kind, float wanted)
+    private void Order(ColonyRegistry colonies, Party party, CargoKind kind, float wanted, float least, double now)
     {
         var caravans = _economy.Caravans;
-        if (!(wanted > 0f) || caravans.InFlight(party.Colony.ColonyId, kind)) return;
+        if (!(wanted >= least) || now < party.CaravanAt[(int)kind] || caravans.InFlight(party.Colony.ColonyId, kind)) return;
 
         ColonyState seller = null;
         float surplus = 0f;
@@ -177,8 +179,10 @@ public sealed class ColonyTrader
         // A colony that cannot pay for the whole load buys what it can.
         double unit = _economy.CargoPrice(kind);
         if (unit > 0d) amount = (float)math.min(amount, budget / unit);
+        if (!(amount >= least)) return;
         long price = _economy.CargoQuote(kind, amount);
-        if (price > 0 && price <= budget) caravans.Order(party.Account, party.Colony, seller, kind, amount, price, out _);
+        if (price > 0 && price <= budget && caravans.Order(party.Account, party.Colony, seller, kind, amount, price, out _) == DealResult.Ok)
+            party.CaravanAt[(int)kind] = now + _rules.CaravanInterval;
     }
 
     private long Budget(Party party)
@@ -198,8 +202,6 @@ public sealed class ColonyTrader
 
     private void Step(Party party, double now)
     {
-        _economy.Exchange.CancelAll(party.Account);
-
         var colony = party.Colony;
         int missing = MissingCells(colony.Sites, out int planned);
         int stone = (int)math.floor(math.max(colony.Nest.Stone, 0f));

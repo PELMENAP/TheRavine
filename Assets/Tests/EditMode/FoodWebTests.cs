@@ -165,9 +165,9 @@ public class FoodWebTests
         _index.RestoreLoadedChunk(Key);
         int bites = 0;
         bool removed = false;
-        while (!removed && bites < 1000)
+        while (!removed && bites < 20000)
         {
-            Assert.IsTrue(_index.TryGnaw(At(x, CellZ), false, out removed));
+            Assert.IsTrue(_index.TryGnaw(At(x, CellZ), false, out _, out removed));
             bites++;
         }
         Assert.IsFalse(Stands(x), "a worn-out tree is removed");
@@ -179,15 +179,92 @@ public class FoodWebTests
     {
         int living = BitesToRemove(_living, 10);
         int dead = BitesToRemove(_dead, 30);
-        Assert.AreEqual((int)math.ceil(1f / _p.WoodBitePortion - 1e-3f), living);
+        int bare = (int)math.ceil(1f / _p.WoodBitePortion - 1e-3f);
+        Assert.Greater(living, bare, "a wounded tree denies a part of each bite");
+        // The wear follows w' = portion (1 - defence w).
+        float expected = -math.log(1f - _p.WoodDefence) / (_p.WoodDefence * _p.WoodBitePortion);
+        Assert.AreEqual(expected, living, 0.02f * expected);
+        Assert.AreEqual((int)math.ceil(1f / (_p.WoodBitePortion * _p.DeadWoodWearMul) - 1e-3f), dead, "dead wood does not defend itself");
         Assert.Less(dead, living);
+    }
+
+    [Test]
+    public void AWoundPaysLessAndHealsWithTime()
+    {
+        double clock = SimulationClock.TimeD;
+        try
+        {
+            int primary = Place(_living);
+            _index.RestoreLoadedChunk(Key);
+            Assert.IsTrue(_index.TryGnaw(At(CellX, CellZ), false, out float whole, out _));
+            Assert.AreEqual(1f, whole, 1e-6f);
+
+            _data.SetWear(primary, 0.5f, SimulationClock.TimeD);
+            Assert.IsTrue(_index.TryGnaw(At(CellX, CellZ), false, out float wounded, out _));
+            Assert.AreEqual(1f - 0.5f * _p.WoodDefence, wounded, 1e-6f);
+
+            _data.SetWear(primary, 0.5f, SimulationClock.TimeD);
+            SimulationClock.SetTime(SimulationClock.TimeD + 0.2d / _p.WoodHeal);
+            Assert.IsTrue(_index.TryGnaw(At(CellX, CellZ), false, out float healed, out _));
+            Assert.AreEqual(1f - 0.3f * _p.WoodDefence, healed, 1e-3f);
+
+            _data.SetWear(primary, 1f, 0d);
+            Assert.AreEqual(1f, _data.WearOf(primary, 1f, 1e6d), "a worn-out tree does not come back");
+        }
+        finally { SimulationClock.SetTime(clock); }
+    }
+
+    private void AddTreeSpecies(out ObjectInfo grown, out ObjectInfo sapling)
+    {
+        sapling = Make(5);
+        sapling.EditorAssignWood(WoodKind.Living);
+        grown = Make(6);
+        grown.EditorAssignWood(WoodKind.Living);
+        Set(grown, "behaviourType", BehaviourType.NAL);
+        Set(grown, "evolutionStep", sapling);
+        _catalog.Rebuild();
+        _index = new ChunkFoodIndex(_map, _catalog);
+        _index.RestoreLoadedChunk(Key);
+    }
+
+    [Test]
+    public void AForestEatenToTheLastTreeReturnsFromItsSeedsInWetSoil()
+    {
+        AddTreeSpecies(out ObjectInfo grown, out ObjectInfo sapling);
+        try
+        {
+            int primary = Place(grown);
+            ComputeFertility();
+            for (int i = 0; i < 1000; i++) _index.GrowTreesIn(Key, 0f, 2f, 1f);
+            Assert.AreEqual(0L, _index.TreeSprouts, "seeds sleep in dry soil");
+            float bank = _index.TreeSeedsIn(Key, 0);
+            Assert.Greater(bank, 2f);
+
+            Assert.IsTrue(_data.RemoveObject(primary));
+            _index.CaptureChunk(Key, _data);
+            Assert.AreEqual(1, _data.Ecology.TreeSeeds.Length);
+            Assert.AreEqual((int)sapling.Id, _data.Ecology.TreeSeeds[0].Sapling);
+            Assert.AreEqual(bank, _data.Ecology.TreeSeeds[0].Seeds, 1e-4f);
+
+            for (int i = 0; i < 1000 && _index.TreeSprouts == 0L; i++) _index.GrowTreesIn(Key, 1f, 2f, 1f);
+            Assert.Greater(_index.TreeSprouts, 0L);
+            Assert.Less(_index.TreeSeedsIn(Key, 0), SimulationRules.Frame.TreeSeedCapacity);
+            bool found = false;
+            for (int i = 0; i < _data.Objects.Length; i++) found |= _data.Objects[i].PrefabID == sapling.Id;
+            Assert.IsTrue(found, "a sapling stands in the chunk");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(grown);
+            UnityEngine.Object.DestroyImmediate(sapling);
+        }
     }
 
     [Test]
     public void WearLeavesWithTheObject()
     {
         int primary = Place(_living);
-        Assert.IsTrue(_index.TryGnaw(At(CellX, CellZ), false, out _));
+        Assert.IsTrue(_index.TryGnaw(At(CellX, CellZ), false, out _, out _));
         Assert.Greater(_data.WearOf(primary), 0f);
         Assert.IsTrue(_data.RemoveObject(primary));
         Assert.AreEqual(0f, _data.WearOf(primary));
@@ -355,7 +432,7 @@ public class FoodWebTests
 
         typeof(SimulationRules).GetField("critterStoneFertility", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_rules, 10f);
         SimulationRules.Bind(_rules);
-        for (int i = 0; i < 5; i++) Assert.IsTrue(_index.TryGnaw(At(CellX, CellZ), true, out _));
+        for (int i = 0; i < 5; i++) Assert.IsTrue(_index.TryGnaw(At(CellX, CellZ), true, out _, out _));
         Assert.AreEqual(math.max(before, SimulationRules.Frame.Critters.StoneFertilityCeiling), Fertility(), 1e-6f);
     }
 
@@ -364,7 +441,7 @@ public class FoodWebTests
     {
         Place(_rock);
         ComputeFertility();
-        for (int i = 0; i < 20; i++) Assert.IsTrue(_index.TryGnaw(At(CellX, CellZ), true, out _));
+        for (int i = 0; i < 20; i++) Assert.IsTrue(_index.TryGnaw(At(CellX, CellZ), true, out _, out _));
         float raised = Fertility();
 
         _index.CaptureChunk(Key, _data);

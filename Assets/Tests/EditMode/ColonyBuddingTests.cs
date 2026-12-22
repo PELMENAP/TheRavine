@@ -149,6 +149,115 @@ public class ColonyBuddingTests
     }
 
     [Test]
+    public void ACrowdedColonyIsLessPickyAndBudsSooner()
+    {
+        var colony = ReadyColony(out float2 site);
+        colony.SetNestScore(SiteScoreAt(site) - 0.5f * _rules.BuddingScoreMargin);
+        double now = _rules.BuddingCooldown + 1d;
+        Assert.IsFalse(ColonyBudding.CanBud(colony, now, _rules, out _));
+
+        colony.Count((int)Caste.Worker, _rules.BuddingCrowdAdults - _rules.BuddingMinAdults);
+        Assert.AreEqual(1f, colony.Crowding(in SimulationRules.Frame));
+        Assert.IsTrue(ColonyBudding.CanBud(colony, now, _rules, out _));
+
+        colony.NoteBud(now);
+        for (int i = 0; i < _rules.QuorumSize + 1; i++) colony.VoteNestSite(site, i + 1, 1f, SiteScoreAt(site));
+        double early = now + _rules.BuddingCooldown * _rules.BuddingCrowdCooldown;
+        Assert.IsFalse(ColonyBudding.CanBud(colony, early - 1d, _rules, out _));
+        Assert.IsTrue(ColonyBudding.CanBud(colony, early + 1d, _rules, out _));
+    }
+
+    [Test]
+    public void ADaughterNestKeepsItsDistanceFromEveryNestAndARelocationFromTheOthers()
+    {
+        Set("buddingEnabled", true);
+        var colony = _registry.Add(float2.zero, null, 64);
+        float near = 0.5f * (_rules.QuorumMinDistance + _rules.BuddingMinDistance);
+        for (int i = 0; i < _rules.QuorumSize; i++) colony.VoteNestSite(new float2(near, 0f), i + 1);
+        Assert.IsFalse(colony.TryGetQuorumSite(out _), "too close to the parent for a daughter");
+        Assert.IsTrue(colony.TryGetQuorumSite(out _, out _, true), "a colony may still move this far");
+
+        var t = Flat();
+        colony.SetNestScore(0f);
+        Assert.IsFalse(colony.CastSiteVote(in SimulationRules.Frame, in t, new float2(near, 0f), 90, false, false, true));
+
+        _registry.Add(new float2(near + _rules.BuddingMinDistance - 1f, 0f), null, 8);
+        Assert.IsFalse(colony.TryGetQuorumSite(out _, out _, true), "another nest stands too close");
+    }
+
+    private ColonyState Colony(float x, int members)
+    {
+        var colony = _registry.Add(new float2(x, 0f), null, 8, arm: ColonyArm.Control, crossover: CrossoverMode.Uniform);
+        for (int i = 0; i < members; i++) colony.AddMember(new EntityModel());
+        return colony;
+    }
+
+    [Test]
+    public void AColonyTooSmallForTooLongJoinsTheNearestOne()
+    {
+        var small = Colony(0f, 2);
+        var near = Colony(80f, 6);
+        var far = Colony(200f, 8);
+        double young = small.FoundedAt + _rules.ColonyMergeGrace - 1d;
+        Assert.IsNull(ColonyMerging.PickSmall(_registry, young, _rules), "a young colony is not judged");
+
+        double old = young + 2d;
+        Assert.IsNull(ColonyMerging.PickSmall(_registry, old, _rules));
+        Assert.IsNull(ColonyMerging.PickSmall(_registry, old + _rules.ColonyMergeDelay - 1d, _rules));
+        Assert.AreSame(small, ColonyMerging.PickSmall(_registry, old + _rules.ColonyMergeDelay, _rules));
+        Assert.AreSame(near, ColonyMerging.PickTarget(_registry, small));
+        Assert.AreNotSame(far, ColonyMerging.PickTarget(_registry, small));
+    }
+
+    [Test]
+    public void AColonyThatGrowsBackInTimeIsNotMerged()
+    {
+        var colony = Colony(0f, 2);
+        double now = colony.FoundedAt + _rules.ColonyMergeGrace;
+        ColonyMerging.PickSmall(_registry, now, _rules);
+        while (colony.MemberCount < _rules.ColonyMergeMembers) colony.AddMember(new EntityModel());
+        Assert.IsNull(ColonyMerging.PickSmall(_registry, now + _rules.ColonyMergeDelay + 1d, _rules));
+        Assert.IsTrue(double.IsNaN(colony.SmallSince));
+    }
+
+    [Test]
+    public void TheOnlyColonyHasNobodyToJoin()
+    {
+        var alone = Colony(0f, 1);
+        Colony(80f, 0);
+        Assert.IsNull(ColonyMerging.PickTarget(_registry, alone));
+        double now = alone.FoundedAt + _rules.ColonyMergeGrace;
+        ColonyMerging.PickSmall(_registry, now, _rules);
+        Assert.IsNull(ColonyMerging.PickSmall(_registry, now + _rules.ColonyMergeDelay + 1d, _rules));
+    }
+
+    [Test]
+    public void TheBelongingsOfAMergedColonyArriveWhole()
+    {
+        Set("economyEnabled", true);
+        var from = Colony(0f, 1);
+        var to = Colony(80f, 6);
+        var economy = new WorldEconomy(_registry, _rules);
+        Assert.IsTrue(economy.Load(null));
+        economy.Bind(true);
+        from.Nest.Storage = 30f;
+        from.Nest.Stone = 4f;
+        float food = from.Nest.Storage + to.Nest.Storage, stone = from.Nest.Stone + to.Nest.Stone;
+        int a = WorldEconomy.AccountOf(from), b = WorldEconomy.AccountOf(to);
+        long money = economy.Accounts.BalanceOf(a) + economy.Accounts.BalanceOf(b);
+        Assert.Greater(economy.Accounts.BalanceOf(a), 0L);
+
+        ColonyMerging.MoveBelongings(from, to, economy);
+
+        Assert.AreEqual(0f, from.Nest.Storage);
+        Assert.AreEqual(food, to.Nest.Storage, 1e-4f);
+        Assert.AreEqual(stone, to.Nest.Stone, 1e-4f);
+        Assert.AreEqual(0L, economy.Accounts.BalanceOf(a));
+        Assert.AreEqual(money, economy.Accounts.BalanceOf(b));
+        Assert.AreEqual(0, economy.Accounts.Ledger.Residual(economy.Accounts.Stock));
+    }
+
+    [Test]
     public void ASiteThatDoesNotBeatTheNestByTheMarginIsNotBudded()
     {
         var colony = ReadyColony(out float2 site);

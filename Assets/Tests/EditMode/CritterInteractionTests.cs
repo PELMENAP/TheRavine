@@ -306,6 +306,45 @@ public class CritterInteractionTests
         ViralPayloadPool.Release(ref env.CorpseStrain);
     }
 
+    [TestCase(1, true)]
+    [TestCase(2, false)]
+    public void AStrainReachesOnlyTheCellsAroundItsCarrier(int cellsApart, bool reached)
+    {
+        _p.ViralContact = 1f;
+        _p.ViralContactCells = 1;
+        var env = new CritterTestEnvironment { Food = 1000f, Corpses = 0f };
+        env.EatenStrain = Strain(7UL);
+        using var system = Make(env, new EnergyLedger());
+        // Across a block border: cells 7 and 8 are in different blocks of the grid.
+        AddBody(system, 1f, 0f, 0f, 0f, 20f, new int2(7, 10));
+        AddBody(system, 0f, 0f, 0f, 0f, 20f, new int2(7 + cellsApart, 10));
+        system.Step(0.25f, in _p);
+        Assert.AreEqual(reached ? 2L : 1L, system.ViralTransmissions);
+        ViralPayloadPool.Release(ref env.EatenStrain);
+    }
+
+    [Test]
+    public void AStrainSeldomJumpsToAnotherSpeciesAndAdaptsWhenItDoes()
+    {
+        _p.ViralContact = 1f;
+        _p.ViralCross = 0f;
+        var env = new CritterTestEnvironment { Food = 1000f, Corpses = 0f };
+        env.EatenStrain = Strain(7UL);
+        using var system = Make(env, new EnergyLedger());
+        AddBody(system, 1f, 0f, 0f, 0f, 20f);
+        AddBody(system, 0f, 0f, 0f, 0f, 20f);
+        var species = system.Store.Species;
+        species[1] = 1;
+        system.Step(0.25f, in _p);
+        Assert.AreEqual(0f, system.Store.Load[1]);
+
+        _p.ViralCross = 1f;
+        system.Step(0.25f, in _p);
+        Assert.Greater(system.Store.Load[1], 0f);
+        Assert.AreEqual(1, system.Store.StrainHost[1]);
+        ViralPayloadPool.Release(ref env.EatenStrain);
+    }
+
     [Test]
     public void EveryPoolSlotIsReturnedAfterAThousandTicksWithInfectionOn()
     {

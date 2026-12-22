@@ -417,6 +417,7 @@ public class CritterLifecycleTests
         tail.AddRange(new[]
         {
             "wood_bites", "wood_removed", "stone_bites", "stone_removed", "fertility_mean", "flow_wood_intake", "plant_species_counts",
+            "trees", "tree_sprouts", "critter_strains",
         });
         CollectionAssert.AreEqual(tail, header[^tail.Count..]);
         Assert.Contains("stock_critters", header);

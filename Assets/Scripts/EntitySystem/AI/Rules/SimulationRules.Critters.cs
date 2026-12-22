@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using Unity.Mathematics;
+using TheRavine.EntityControl.Virology;
 using TheRavine.EntitySystem.Critters;
 
 public sealed partial class SimulationRules
@@ -36,7 +37,7 @@ public sealed partial class SimulationRules
     [SerializeField] private float critterTickInterval = 0.25f;
     [SerializeField] private float critterMaxStep = 1f;
     [SerializeField] private int   critterFoundersPerChunk = 12;
-    [SerializeField] private float critterReseedRate = 0.2f;
+    [SerializeField] private float critterReseedRate = 0.02f;
     [SerializeField] private float critterReseedRareBias = 0.05f;
     [SerializeField] private int   critterReseedMaxPerChunk = 12;
     [SerializeField] private float critterFounderNoise = 0.3f;
@@ -90,23 +91,38 @@ public sealed partial class SimulationRules
     [Tooltip("Viral load a critter gains per second while infected.")]
     [SerializeField] private float critterViralGrowth = 0.02f;
     [Tooltip("Extra basal drain per unit of viral load (drain is multiplied by 1 + this x load).")]
-    [SerializeField] private float critterViralDrainMul = 1f;
+    [SerializeField] private float critterViralDrainMul = 30f;
     [Tooltip("Viral load a critter loses per second.")]
     [SerializeField] private float critterViralClearance = 0.01f;
     [Tooltip("Extra clearance per second at full ImmuneInvestment.")]
     [SerializeField] private float critterImmuneClearance = 0.05f;
     [Tooltip("Extra basal drain at full ImmuneInvestment (drain is multiplied by 1 + this x gene).")]
     [SerializeField] private float critterImmuneUpkeep = 0.5f;
-    [Tooltip("Chance per critter tick that an infected critter passes its strain to another one in the same terrain cell.")]
+    [Tooltip("Chance per critter tick that an infected critter passes its strain to another one within critterViralContactCells.")]
     [SerializeField, Range(0f, 1f)] private float critterViralContactChance = 0.1f;
+    [Tooltip("Terrain cells around a carrier in which it passes its strain on: how fast a strain spreads follows how dense the critters live. 0: only its own cell.")]
+    [SerializeField, Range(0, 4)] private int critterViralContactCells = 1;
+    [Tooltip("Contact chance is multiplied by this when the strain comes from another species; a strain that jumps adapts to the new one.")]
+    [SerializeField, Range(0f, 1f)] private float critterViralCrossSpecies = 0.02f;
+    [Tooltip("Chance per critter and second that a new strain arises in it, the same for every critter, so that a numerous species meets one first. 0: strains come only from infected food.")]
+    [SerializeField] private float critterViralEmergence = 0.000002f;
+    [Tooltip("What a strain that arose in critters does to a creature that eats a sick one.")]
+    [SerializeField] private ProteinAction[] critterViralRecipe =
+    {
+        ProteinAction.DrainEnergy, ProteinAction.Junk, ProteinAction.Junk, ProteinAction.Junk,
+    };
     [Tooltip("Viral load a critter starts with when infected.")]
     [SerializeField, Range(0f, 1f)] private float critterViralLoadStart = 0.2f;
     [Tooltip("Smallest share of wood or stone in a diet that makes a critter bite it, so that a stray mutation does not wear the forest.")]
     [SerializeField, Range(0f, 1f)] private float critterGnawMinDiet = 0.15f;
     [Tooltip("Energy one bite of wood offers, before digestion and the diet share.")]
-    [SerializeField] private float critterWoodBiteEnergy = 2f;
+    [SerializeField] private float critterWoodBiteEnergy = 0.2f;
     [Tooltip("Share of a living tree one bite wears away; a worn-out object is removed.")]
-    [SerializeField, Range(0f, 1f)] private float critterWoodBitePortion = 0.02f;
+    [SerializeField, Range(0f, 1f)] private float critterWoodBitePortion = 0.002f;
+    [Tooltip("Share of a bite a living tree denies when it is worn through: a wounded tree yields less wood and energy per bite.")]
+    [SerializeField, Range(0f, 0.99f)] private float critterWoodDefence = 0.9f;
+    [Tooltip("Wear a living tree closes per second.")]
+    [SerializeField] private float critterWoodHeal = 0.0005f;
     [Tooltip("Dead trees and stumps wear this many times faster than living trees.")]
     [SerializeField] private float critterDeadWoodWearMul = 3f;
     [Tooltip("Share of a rock one bite wears away.")]
@@ -233,6 +249,7 @@ public sealed partial class SimulationRules
     }
 
     public CritterSpeciesRule[] CritterSpecies => critterSpecies;
+    public ProteinAction[] CritterViralRecipe => critterViralRecipe;
 
     // The list of an asset with every default species it lacks appended by name; existing entries and their order stay.
     // Fails on a list that is not made of default species, each once: nothing is to be written then.
@@ -322,9 +339,14 @@ public sealed partial class SimulationRules
             ImmuneUpkeep      = math.max(critterImmuneUpkeep, 0f),
             ViralContact      = math.saturate(critterViralContactChance),
             ViralStart        = math.saturate(critterViralLoadStart),
+            ViralContactCells = math.clamp(critterViralContactCells, 0, 4),
+            ViralCross        = math.saturate(critterViralCrossSpecies),
+            ViralEmergence    = math.max(critterViralEmergence, 0f),
             GnawMinDiet       = math.saturate(critterGnawMinDiet),
             WoodBiteEnergy    = math.max(critterWoodBiteEnergy, 0f),
             WoodBitePortion   = math.saturate(critterWoodBitePortion),
+            WoodDefence       = math.clamp(critterWoodDefence, 0f, 0.99f),
+            WoodHeal          = math.max(critterWoodHeal, 0f),
             DeadWoodWearMul   = math.max(critterDeadWoodWearMul, 0f),
             StoneBitePortion  = math.saturate(critterStoneBitePortion),
             StoneBiteCost     = math.max(critterStoneBiteCost, 0f),
@@ -367,9 +389,14 @@ public sealed partial class SimulationRules
         critterToxinCost = math.max(critterToxinCost, 0f);
         critterViralContactChance = math.saturate(critterViralContactChance);
         critterViralLoadStart = math.saturate(critterViralLoadStart);
+        critterViralContactCells = math.clamp(critterViralContactCells, 0, 4);
+        critterViralCrossSpecies = math.saturate(critterViralCrossSpecies);
+        critterViralEmergence = math.max(critterViralEmergence, 0f);
         critterGnawMinDiet = math.saturate(critterGnawMinDiet);
         critterWoodBiteEnergy = math.max(critterWoodBiteEnergy, 0f);
         critterWoodBitePortion = math.saturate(critterWoodBitePortion);
+        critterWoodDefence = math.clamp(critterWoodDefence, 0f, 0.99f);
+        critterWoodHeal = math.max(critterWoodHeal, 0f);
         critterDeadWoodWearMul = math.max(critterDeadWoodWearMul, 0f);
         critterStoneBitePortion = math.saturate(critterStoneBitePortion);
         critterStoneBiteCost = math.max(critterStoneBiteCost, 0f);

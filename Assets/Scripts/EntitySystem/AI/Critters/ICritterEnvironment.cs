@@ -12,8 +12,9 @@ namespace TheRavine.EntitySystem.Critters
         int CopyFruitCells(ref long[] buffer);
         bool TryEat(float2 position, bool plant, bool fruit, out float energy, out bool wasFruit, out int origin);
         bool TryEatCarrion(float2 position, out float energy);
-        // Wears the nearest wooden object, or stone, by this many bites; removed is set when they wore it out.
-        bool TryGnaw(float2 position, bool stone, out bool removed, int bites);
+        // Wears the nearest wooden object, or stone, by this many bites; removed is set when they wore it out,
+        // share is the part of a full bite that came off.
+        bool TryGnaw(float2 position, bool stone, out float share, out bool removed, int bites);
         void FillGnawBlocks(long chunkKey, NativeArray<byte> wood, NativeArray<byte> stone);
         // The cells with food, wood and stone as 64 rows of bits. False when the source keeps no rows: a bite is then tried anywhere.
         bool FillReachRows(long chunkKey, NativeArray<ulong> food, NativeArray<ulong> wood, NativeArray<ulong> stone);
@@ -56,7 +57,8 @@ namespace TheRavine.EntitySystem.Critters
 
         public bool TryEatCarrion(float2 position, out float energy) => _index.TryEatCarrion(position, out energy);
 
-        public bool TryGnaw(float2 position, bool stone, out bool removed, int bites) => _index.TryGnaw(position, stone, out removed, bites);
+        public bool TryGnaw(float2 position, bool stone, out float share, out bool removed, int bites)
+            => _index.TryGnaw(position, stone, out share, out removed, bites);
 
         public void FillGnawBlocks(long chunkKey, NativeArray<byte> wood, NativeArray<byte> stone)
             => _index.FillGnawBlocks(chunkKey, wood, stone);

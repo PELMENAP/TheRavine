@@ -358,6 +358,18 @@ public sealed class WorldEconomy
         MoveAll(AccountOf(colony), MoneyAccounts.Vault, MoneyReason.Extinction);
     }
 
+    // The members of a colony that gives up take its money along; it pays its debts as a dying one does, and its claims go with the money.
+    public void ColonyMerged(ColonyState from, ColonyState to)
+    {
+        int account = AccountOf(from), heir = AccountOf(to);
+        CloseDeals(account);
+        Exchange.CancelAll(account);
+        Exchange.RedirectFees(account);
+        Loans.Collapse(from);
+        Loans.Transfer(account, heir);
+        MoveAll(account, heir, MoneyReason.Merge);
+    }
+
     // A guest pays the colony of the nest it rests in.
     public bool TryPayRest(int payer, ColonyState host)
     {

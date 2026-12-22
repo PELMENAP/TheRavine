@@ -170,8 +170,9 @@ public sealed class CritterTestEnvironment : ICritterEnvironment
         return n;
     }
 
-    public bool TryGnaw(float2 position, bool stone, out bool removed, int bites)
+    public bool TryGnaw(float2 position, bool stone, out float share, out bool removed, int bites)
     {
+        share = 0f;
         removed = false;
         return false;
     }

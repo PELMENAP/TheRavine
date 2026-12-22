@@ -50,7 +50,13 @@ namespace TheRavine.Generator
         public static void SetFoodTable(bool[] table) => foodTable = table ?? Array.Empty<bool>();
 
         private static bool[] gnawTable = Array.Empty<bool>();
-        private Dictionary<int, float> wear;
+        private Dictionary<int, WearMark> wear;
+
+        private struct WearMark
+        {
+            public float Value;
+            public double At;
+        }
 
         // Prefabs a critter can gnaw: wood and stone. Their changes bump GnawRevision.
         public static void SetGnawTable(bool[] table) => gnawTable = table ?? Array.Empty<bool>();
@@ -60,9 +66,17 @@ namespace TheRavine.Generator
         private static bool IsGnawPrefab(int prefabId) => (uint)prefabId < (uint)gnawTable.Length && gnawTable[prefabId];
 
         // Wear of the object whose primary build cell this is, 0..1. It leaves with the object.
-        public float WearOf(int primaryIdx) => wear != null && wear.TryGetValue(primaryIdx, out float value) ? value : 0f;
+        public float WearOf(int primaryIdx) => wear != null && wear.TryGetValue(primaryIdx, out WearMark mark) ? mark.Value : 0f;
 
-        public void SetWear(int primaryIdx, float value) => (wear ??= new Dictionary<int, float>())[primaryIdx] = value;
+        // The same, with a wound that closes by healPerSecond since the last bite. A worn-out object does not come back.
+        public float WearOf(int primaryIdx, float healPerSecond, double now)
+        {
+            if (wear == null || !wear.TryGetValue(primaryIdx, out WearMark mark)) return 0f;
+            return mark.Value >= 1f ? mark.Value : math.max(mark.Value - healPerSecond * (float)math.max(now - mark.At, 0d), 0f);
+        }
+
+        public void SetWear(int primaryIdx, float value, double now = 0d)
+            => (wear ??= new Dictionary<int, WearMark>())[primaryIdx] = new WearMark { Value = value, At = now };
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static bool IsFoodPrefab(int prefabId) => (uint)prefabId < (uint)foodTable.Length && foodTable[prefabId];

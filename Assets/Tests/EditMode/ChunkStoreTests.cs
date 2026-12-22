@@ -140,9 +140,9 @@ public class ChunkStoreTests
         Assert.IsTrue(_source.TryAddObject(10, Info(1)));
         Assert.IsTrue(_store.TrySave(key, _source));
         byte[] good = File.ReadAllBytes(FileOf(key));
-        int current = BitConverter.ToInt32(good, 4);
+        const int oldestReadable = 8;
 
-        for (int format = 1; format < current; format++)
+        for (int format = 1; format < oldestReadable; format++)
         {
             byte[] data = (byte[])good.Clone();
             BitConverter.GetBytes(format).CopyTo(data, 4);
@@ -151,6 +151,30 @@ public class ChunkStoreTests
             Assert.AreEqual(0, _restored.Objects.Length, $"format {format}");
             Assert.AreEqual(0, _store.PeekErosionEpoch(key), $"format {format}");
         }
+    }
+
+    [Test]
+    public void TreeSeedsRoundTripAndAFileWithoutThemStillLoads()
+    {
+        long key = Position2Int.Pack(1, 1);
+        Assert.IsTrue(_source.TryAddObject(10, Info(1)));
+        _source.Ecology = new ChunkEcology { Fertility = 0.5f, TreeSeeds = new[] { new TreeSeedCount { Sapling = 31, Seeds = 4.5f } } };
+        Assert.IsTrue(_store.TrySave(key, _source));
+        Assert.IsTrue(_store.TryRestore(key, _restored));
+        Assert.AreEqual(1, _restored.Ecology.TreeSeeds.Length);
+        Assert.AreEqual(31, _restored.Ecology.TreeSeeds[0].Sapling);
+        Assert.AreEqual(4.5f, _restored.Ecology.TreeSeeds[0].Seeds);
+
+        // Format 8 is the same file without the seed record at its end: a count and one entry of eight bytes.
+        byte[] file = File.ReadAllBytes(FileOf(key));
+        byte[] older = new byte[file.Length - 12];
+        Array.Copy(file, older, older.Length);
+        BitConverter.GetBytes(8).CopyTo(older, 4);
+        File.WriteAllBytes(FileOf(key), older);
+        using var restored = new ChunkData();
+        Assert.IsTrue(_store.TryRestore(key, restored));
+        Assert.AreEqual(0.5f, restored.Ecology.Fertility);
+        Assert.IsNull(restored.Ecology.TreeSeeds);
     }
 
     [Test]

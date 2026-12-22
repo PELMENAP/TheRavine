@@ -15,10 +15,13 @@ namespace TheRavine.Generator
     public sealed class ChunkStore
     {
         private const int Magic  = 0x4B435652;
-        private const int Format = 8;
+        private const int Format = 9;
         private const int MinFormat = 8;
         private const int RavineFormat = 5;
         private const int HumusFormat = 7;
+        private const int TreeSeedFormat = 9;
+        private const int MaxTreeSeedSpecies = 64;
+        private const float MaxTreeSeeds = 1e6f;
         public const float MaxSoilEnergy = 1e7f;
         public const float MaxCorpseEnergy = 1e6f;
         private const int MaxPayloadCodons = 96;
@@ -208,6 +211,13 @@ namespace TheRavine.Generator
                     writer.Write(count);
                     for (int j = 0; j < count; j++) writer.Write(corpse.Codons[j]);
                 }
+                int seedSpecies = ecology?.TreeSeeds?.Length ?? 0;
+                writer.Write(seedSpecies);
+                for (int i = 0; i < seedSpecies; i++)
+                {
+                    writer.Write(ecology.TreeSeeds[i].Sapling);
+                    writer.Write(ecology.TreeSeeds[i].Seeds);
+                }
             }
             return stream.ToArray();
         }
@@ -356,6 +366,18 @@ namespace TheRavine.Generator
                         for (int j = 0; j < codonCount; j++) corpse.Codons[j] = reader.ReadUInt16();
                     }
                     result.Corpses.Add(corpse);
+                }
+                if (format >= TreeSeedFormat)
+                {
+                    int seedSpecies = reader.ReadInt32();
+                    if (seedSpecies < 0 || seedSpecies > MaxTreeSeedSpecies || reader.BaseStream.Length - reader.BaseStream.Position < seedSpecies * 8L) return false;
+                    if (seedSpecies > 0) result.TreeSeeds = new TreeSeedCount[seedSpecies];
+                    for (int i = 0; i < seedSpecies; i++)
+                    {
+                        var seeds = new TreeSeedCount { Sapling = reader.ReadInt32(), Seeds = reader.ReadSingle() };
+                        if (!math.isfinite(seeds.Seeds) || seeds.Seeds < 0f || seeds.Seeds > MaxTreeSeeds) return false;
+                        result.TreeSeeds[i] = seeds;
+                    }
                 }
                 ecology = result;
                 return true;

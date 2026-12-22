@@ -137,6 +137,8 @@ public class ObjectInfo : ScriptableObject
     public void EditorAssignBuildGrid(bool value) => buildGrid = value;
 
     public void EditorAssignWood(WoodKind value) => woodKind = value;
+
+    public void EditorAssignEvolution(ObjectInfo value) => evolutionStep = value;
 #endif
 }
 

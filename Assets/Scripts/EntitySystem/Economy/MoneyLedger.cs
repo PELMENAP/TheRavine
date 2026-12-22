@@ -20,6 +20,7 @@ public enum MoneyReason : byte
     Guard,
     Loan,
     Repaid,
+    Merge,
     Count,
 }
 

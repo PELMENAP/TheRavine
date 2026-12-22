@@ -155,7 +155,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float quorumWindow = 120f;
     [SerializeField, FrameField] private float quorumMaxDanger = 0.3f;
     [SerializeField, FrameField] private float quorumMinDistance = 20f;
-    [SerializeField] private float quorumMaxDistance = 60f;
+    [SerializeField] private float quorumMaxDistance = 115f;
     [SerializeField, FrameField] private float quorumSlopeLimit = 0.5f;
     [SerializeField, FrameField] private float quorumDepressionMul = 2f;
     [SerializeField, FrameField] private float quorumFoodNorm = 0.2f;

@@ -97,6 +97,7 @@ namespace TheRavine.EntitySystem.Critters
         private NativeArray<byte>   _thinks;
         private NativeArray<byte>   _sinceThought;
         private NativeArray<byte>   _sinceSearch;
+        private NativeArray<byte>   _strainHost;
 
         private NativeArray<float> _sense;
         private NativeArray<float> _output;
@@ -146,6 +147,8 @@ namespace TheRavine.EntitySystem.Critters
         public NativeArray<byte>   SinceThought => _sinceThought;
         public NativeArray<byte>   SinceSearch => _sinceSearch;
         public ViralPayload[]      Strain => _strain;
+        // The species the strain of a carrier is adapted to.
+        public NativeArray<byte>   StrainHost => _strainHost;
 
         public bool TryFind(long id, out int index)
         {
@@ -158,8 +161,9 @@ namespace TheRavine.EntitySystem.Critters
             return true;
         }
 
-        public void SetStrain(int index, ref ViralPayload payload)
+        public void SetStrain(int index, ref ViralPayload payload, byte host)
         {
+            _strainHost[index] = host;
             if (_strain == null) _strain = new ViralPayload[Capacity];
             else if (_strain.Length < Capacity) Array.Resize(ref _strain, Capacity);
             ViralPayloadPool.Release(ref _strain[index]);
@@ -276,6 +280,7 @@ namespace TheRavine.EntitySystem.Critters
                 _owedTicks[index] = _owedTicks[last];
                 _sinceThought[index] = _sinceThought[last];
                 _sinceSearch[index] = _sinceSearch[last];
+                _strainHost[index] = _strainHost[last];
                 if (_strain != null)
                 {
                     _strain[index] = _strain[last];
@@ -381,6 +386,7 @@ namespace TheRavine.EntitySystem.Critters
             var thinks = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             var sinceThought = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
             var sinceSearch = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
+            var strainHost = new NativeArray<byte>(capacity, Allocator.Persistent, NativeArrayOptions.ClearMemory);
 
             int buckets = math.max(MinBuckets, _cellEnd.IsCreated ? _cellEnd.Length - 1 : 0);
             var cellEnd = new NativeArray<int>(buckets + 1, Allocator.Persistent, NativeArrayOptions.ClearMemory);
@@ -422,6 +428,7 @@ namespace TheRavine.EntitySystem.Critters
                 NativeArray<byte>.Copy(_owedTicks, owedTicks, keep);
                 NativeArray<byte>.Copy(_sinceThought, sinceThought, keep);
                 NativeArray<byte>.Copy(_sinceSearch, sinceSearch, keep);
+                NativeArray<byte>.Copy(_strainHost, strainHost, keep);
             }
             if (_handleDense.IsCreated)
             {
@@ -443,7 +450,7 @@ namespace TheRavine.EntitySystem.Critters
             _id = id; _handleDense = handleDense; _handleGen = handleGen; _handleFree = handleFree;
             _grazing = grazing; _load = load; _flee = flee; _legTarget = legTarget; _legTime = legTime;
             _owed = owed; _owedTicks = owedTicks; _lived = lived; _livedTicks = livedTicks;
-            _thinks = thinks; _sinceThought = sinceThought; _sinceSearch = sinceSearch;
+            _thinks = thinks; _sinceThought = sinceThought; _sinceSearch = sinceSearch; _strainHost = strainHost;
             _drain = drain; _bucketOf = bucketOf; _items = items; _cellEnd = cellEnd;
             Capacity = capacity;
         }
@@ -494,6 +501,7 @@ namespace TheRavine.EntitySystem.Critters
             if (_thinks.IsCreated) _thinks.Dispose();
             if (_sinceThought.IsCreated) _sinceThought.Dispose();
             if (_sinceSearch.IsCreated) _sinceSearch.Dispose();
+            if (_strainHost.IsCreated) _strainHost.Dispose();
         }
 
         public void Dispose()

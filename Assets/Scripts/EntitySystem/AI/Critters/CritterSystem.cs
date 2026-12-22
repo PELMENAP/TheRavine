@@ -91,6 +91,7 @@ namespace TheRavine.EntitySystem.Critters
         public long StoneBites { get; private set; }
         public long StoneRemoved { get; private set; }
         public long ViralTransmissions { get; private set; }
+        public long ViralEmergences { get; private set; }
         public int InfectedCount { get; private set; }
 
         public int Count => _store.Count;
@@ -306,7 +307,7 @@ namespace TheRavine.EntitySystem.Critters
             ApplyGrazes(in p, ref flows);
             using (PredationMarker.Auto()) Predation(n, in p, ref flows);
             using (FeedingMarker.Auto()) Feeding(n, in p, ref flows);
-            using (VirologyMarker.Auto()) Virology(n, in p);
+            using (VirologyMarker.Auto()) Virology(n, dt, in p);
 
             EnsureBatch(n);
             EnsureFlight(n);
@@ -571,17 +572,17 @@ namespace TheRavine.EntitySystem.Critters
                     ate = true;
                     share = genes.DietPlant;
                 }
-                if (!ate && wood && _env.TryGnaw(_store.Pos[i], false, out bool felled, bites))
+                if (!ate && wood && _env.TryGnaw(_store.Pos[i], false, out float bitten, out bool felled, bites))
                 {
                     ate = true;
                     share = genes.DietWood;
-                    nutrition = p.WoodBiteEnergy * bites;
+                    nutrition = p.WoodBiteEnergy * bitten * bites;
                     flows.WoodIntake += nutrition;
                     WoodBites += bites;
                     if (felled) WoodRemoved++;
                 }
                 // Stone is no food: the bite costs energy and pays only through the plants of the richer soil.
-                if (!ate && stone && energy[i] > p.StoneBiteCost * bites && _env.TryGnaw(_store.Pos[i], true, out bool crumbled, bites))
+                if (!ate && stone && energy[i] > p.StoneBiteCost * bites && _env.TryGnaw(_store.Pos[i], true, out _, out bool crumbled, bites))
                 {
                     energy[i] -= p.StoneBiteCost * bites;
                     flows.CritterDrain += p.StoneBiteCost * bites;
@@ -595,7 +596,7 @@ namespace TheRavine.EntitySystem.Critters
                     continue;
                 }
 
-                if (_env.TryTakeEatenPayload(out ViralPayload eaten)) Infect(i, ref eaten, in p);
+                if (_env.TryTakeEatenPayload(out ViralPayload eaten)) Infect(i, ref eaten, _store.Species[i], in p);
                 float dose = origin >= 0 ? _env.ToxinOf(origin) : 0f;
 
                 if (origin >= 0)
@@ -625,7 +626,7 @@ namespace TheRavine.EntitySystem.Critters
             flows.CritterEat += undigested - stored;
         }
 
-        private void Infect(int i, ref ViralPayload payload, in CritterParams p)
+        private void Infect(int i, ref ViralPayload payload, byte host, in CritterParams p)
         {
             var load = _store.Load;
             if (payload.Codons == null || payload.Count <= 0 || load[i] > 0f || _store.State[i] != CritterState.Alive)
@@ -633,14 +634,37 @@ namespace TheRavine.EntitySystem.Critters
                 ViralPayloadPool.Release(ref payload);
                 return;
             }
-            _store.SetStrain(i, ref payload);
+            _store.SetStrain(i, ref payload, host);
             load[i] = p.ViralStart;
             ViralTransmissions++;
         }
 
-        // Candidates are the critters of the block the grid was built for at the start of the tick.
-        private void Virology(int n, in CritterParams p)
+        private float _emergence;
+
+        // A new strain arises anywhere with the same chance per critter: how numerous a species is, is all that decides who meets it first.
+        private void EmergeStrains(int n, float dt, in CritterParams p)
         {
+            _emergence += n * p.ViralEmergence * dt;
+            while (_emergence >= 1f)
+            {
+                _emergence -= 1f;
+                ProteinAction[] recipe = SimulationRules.Active.CritterViralRecipe;
+                int i = RavineRandom.RangeInt(0, n);
+                if (!VirologyRuntime.IsReady || recipe == null || recipe.Length == 0
+                    || _store.State[i] != CritterState.Alive || _store.Load[i] > 0f) continue;
+
+                var payload = new ViralPayload { Codons = ViralPayloadPool.Rent() };
+                payload.Count = StrainComposer.Compose(recipe, payload.Codons, (uint)RavineRandom.RangeInt(1, int.MaxValue));
+                payload.StrainId = payload.LineageId = ViralMutator.ComputeStrainId(payload.Codons, payload.Count);
+                Infect(i, ref payload, _store.Species[i], in p);
+                ViralEmergences++;
+            }
+        }
+
+        // Candidates are found through the grid built at the start of the tick.
+        private void Virology(int n, float dt, in CritterParams p)
+        {
+            EmergeStrains(n, dt, in p);
             var strain = _store.Strain;
             if (strain == null) return;
 
@@ -655,23 +679,39 @@ namespace TheRavine.EntitySystem.Critters
                 }
                 if (state[i] != CritterState.Alive || strain[i].Codons == null) continue;
 
-                int b = _store.BucketOf[i];
-                int start = b == 0 ? 0 : _store.CellEnd[b - 1];
-                int end = _store.CellEnd[b];
-                for (int k = start; k < end; k++)
+                int2 cell = _store.Cell[i];
+                int2 from = (cell - p.ViralContactCells) >> 3, to = (cell + p.ViralContactCells) >> 3;
+                for (int bz = from.y; bz <= to.y; bz++)
+                for (int bx = from.x; bx <= to.x; bx++)
                 {
-                    int j = _store.Items[k];
-                    if (j == i || (uint)j >= (uint)n || state[j] != CritterState.Alive || load[j] > 0f) continue;
-                    if (!_store.Cell[j].Equals(_store.Cell[i]) || !(RavineRandom.RangeFloat() < p.ViralContact)) continue;
-
-                    var copy = new ViralPayload
-                    {
-                        Codons = ViralPayloadPool.Rent(), Count = strain[i].Count,
-                        StrainId = strain[i].StrainId, LineageId = strain[i].LineageId,
-                    };
-                    Array.Copy(strain[i].Codons, copy.Codons, copy.Count);
-                    Infect(j, ref copy, in p);
+                    int b = _world.View.BucketOfBlock(bx, bz);
+                    if (b >= 0) PassOn(i, cell, b, n, in p);
                 }
+            }
+        }
+
+        private void PassOn(int i, int2 cell, int b, int n, in CritterParams p)
+        {
+            var strain = _store.Strain;
+            var load = _store.Load;
+            byte host = _store.StrainHost[i];
+            int start = b == 0 ? 0 : _store.CellEnd[b - 1];
+            int end = _store.CellEnd[b];
+            for (int k = start; k < end; k++)
+            {
+                int j = _store.Items[k];
+                if (j == i || (uint)j >= (uint)n || _store.State[j] != CritterState.Alive || load[j] > 0f) continue;
+                if (math.cmax(math.abs(_store.Cell[j] - cell)) > p.ViralContactCells) continue;
+                float chance = _store.Species[j] == host ? p.ViralContact : p.ViralContact * p.ViralCross;
+                if (!(RavineRandom.RangeFloat() < chance)) continue;
+
+                var copy = new ViralPayload
+                {
+                    Codons = ViralPayloadPool.Rent(), Count = strain[i].Count,
+                    StrainId = strain[i].StrainId, LineageId = strain[i].LineageId,
+                };
+                Array.Copy(strain[i].Codons, copy.Codons, copy.Count);
+                Infect(j, ref copy, _store.Species[j], in p);
             }
         }
 

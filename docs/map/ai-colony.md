@@ -44,12 +44,17 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
   loses `Idle` when another action is open, and with none open the step is `MoveTo` toward `Frontier`. `Idle` was never in `EntryMask`: the dead end was an infeasible plan that
   skipped the executor and started no command. Measures: `NoteHungryTime`, the Hunger section of `docs/simulation_log.md`.
 - Budding (`buddingEnabled`, default off): `ColonyState.NestScore` is `ColonySites.Quality` of the nest place, set once per window by `EntityManager.RefreshNestScore`.
-  Exploratory arrivals vote through `ColonyState.CastSiteVote` outside `Migrate` when the site beats `NestScore + buddingScoreMargin`; a site's quality is the mean of its voters' scores.
+  Exploratory arrivals vote through `ColonyState.CastSiteVote` outside `Migrate` when the site beats `NestScore + BuddingMargin`; a site's quality is the mean of its voters' scores.
   They count for budding only: `TryGetQuorumSite(migrateOnly: true)` (`RefreshQuorum`, `MoveNestCommand`) reads votes cast in `Migrate`.
   `ColonyPopulation.TickBudding` (once per window, authority only) asks `ColonyBudding.CanBud`: a quorum site better by the margin, `buddingMinAdults`, `buddingMinStorage`, `buddingCooldown`.
+  From `buddingMinAdults` to `buddingCrowdAdults` (`ColonyState.Crowding`) the margin falls to 0 and the cooldown to `buddingCrowdCooldown` of its length.
+  A site is at least `buddingMinDistance` from every other civil nest, for a bud also from the parent's (`ColonyState.HasSpace`).
   Slot: `ColonyBudding.PickExtinctSlot` (same arm and crossover; `ColonyState.Found`), else `EntityManager.AddRuntimeColony` below `buddingMaxCivilColonies`; the brain is `AdoptDonor` (origin `bud`).
   `ColonyBudding.PlanMove` moves `buddingShare` of adults and juveniles with `MoveMember` (the parent keeps `buddingMinAdults / 2`); `MoveStorage` moves `buddingStorageShare`; `NoteBud` clears votes.
   An extinct slot waits `buddingSlotWait` more before the reseed. `nestRelocationEnabled` off keeps `QuorumReady` unset (`RefreshQuorum`): `MoveNest` is never chosen; brain layouts are unchanged.
+- Merging (`colonyMergeEnabled`): `ColonyPopulation.TickMerging` (once per window) takes the smallest colony with fewer than `colonyMergeMembers` for `colonyMergeDelay`,
+  older than `colonyMergeGrace` (`ColonyMerging.PickSmall`); one member per window joins the nearest colony of the same arm and crossover and walks there.
+  The last one takes storage, stone and treasury (`MoveBelongings`, `WorldEconomy.ColonyMerged`); the slot is then extinct. Player bodies are not moved.
 - `ColonyPopulation.MoveMember(model, to, bindToTargetBrain)`: the one place that changes an agent's colony:
   leader cleared, caste bucket and member slot moved, `EntityModel.Rebind` (interrupts plan and command, sets `Colony` and `Nest`), `SpeechBus.SetColony`,
   skill block reset against the new colony graph, grid marked stale, position near the new nest.

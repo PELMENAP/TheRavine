@@ -46,6 +46,7 @@ public class SoilGroundTests
         _catalog.Rebuild();
         _rules = ScriptableObject.CreateInstance<SimulationRules>();
         TestRules.LeversOff(_rules);
+        TestRules.StrainsOff(_rules);
         _oldRules = (SimulationRules)Active.GetValue(null);
         SetRule("soilReturnFraction", 1f);
         _chunk = new ChunkData();
@@ -461,7 +462,8 @@ public class SoilGroundTests
         public bool TryPlantSeed(float2 position, int block, float energy) => _real.TryPlantSeed(position, block, energy);
         public float ReturnSeedToSoil(float2 position, float amount) => _real.ReturnSeedToSoil(position, amount);
         public void FreeOrigin(int block) => _real.FreeOrigin(block);
-        public bool TryGnaw(float2 position, bool stone, out bool removed, int bites) => _real.TryGnaw(position, stone, out removed, bites);
+        public bool TryGnaw(float2 position, bool stone, out float share, out bool removed, int bites)
+            => _real.TryGnaw(position, stone, out share, out removed, bites);
         public void FillGnawBlocks(long chunkKey, Unity.Collections.NativeArray<byte> wood, Unity.Collections.NativeArray<byte> stone)
             => _real.FillGnawBlocks(chunkKey, wood, stone);
         public bool FillReachRows(long chunkKey, Unity.Collections.NativeArray<ulong> food, Unity.Collections.NativeArray<ulong> wood,
