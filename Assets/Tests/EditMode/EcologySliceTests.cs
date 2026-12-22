@@ -198,6 +198,72 @@ public class EcologySliceTests
         Assert.IsFalse(w.Index.HasPlantRoom(w.Keys[0]), "and refuses fruit");
     }
 
+    private ObjectInfo AddSecondPlant()
+    {
+        var second = MakeFood(3, FoodKind.Plant);
+        _catalog.objectInfos.Add(second);
+        _catalog.Rebuild();
+        return second;
+    }
+
+    private static void ComputeFertility(World w)
+    {
+        for (int k = 1; k <= 2; k++) w.Index.TickEcology(0.5f, k * 0.5, false, out _, out _, out _, out _, out _);
+    }
+
+    [Test]
+    public void SproutsTakeASpeciesByItsStandAndImmigration()
+    {
+        var second = AddSecondPlant();
+        try
+        {
+            var w = MakeWorld();
+            ComputeFertility(w);
+
+            var seeded = w.Data[0];
+            for (int i = 0; i < 30; i++)
+            {
+                int idx = i * 65;
+                var info = new ObjectInstInfo(Vector3.zero, _plant.Id, 1);
+                Assert.IsTrue(seeded.TryAddObject(MapGenerator.BuildAnchorOf(idx), in info));
+            }
+            w.Index.RestoreLoadedChunk(w.Keys[0]);
+            w.Index.SumEnergy(out float before, out _, out _);
+
+            float grown = 0f;
+            for (int k = 0; k < 100; k++) grown += w.Index.GrowPlants(100f);
+            w.Index.SumEnergy(out float after, out _, out _);
+            Assert.AreEqual(after - before, grown, 1e-3f * grown, "the returned energy is the change of the food stock");
+
+            var counts = new int[ChunkFoodIndex.MaxPlantSpecies];
+            w.Index.CountPlants(counts);
+            Assert.AreEqual(2, w.Index.PlantSpeciesCount);
+            Assert.Greater(counts[0], 0, "both species grow on bare chunks");
+            Assert.Greater(counts[1], 0, "both species grow on bare chunks");
+            Assert.Greater(w.Index.PlantsIn(w.Keys[0], 0), 3 * w.Index.PlantsIn(w.Keys[0], 1), "a stand grows its own species");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(second); }
+    }
+
+    private int GrowInSeason(float season)
+    {
+        var w = MakeWorld();
+        ComputeFertility(w);
+        for (int k = 0; k < 8; k++) w.Index.GrowPlants(100f, season);
+        return w.Index.FoodCount;
+    }
+
+    [Test]
+    public void SummerGrowsMoreThanWinterAndEqualRulesRemoveTheSeason()
+    {
+        Assert.Greater(GrowInSeason(1f), GrowInSeason(-1f));
+
+        SetRule("foodGrowthWinter", 1f);
+        SetRule("foodGrowthSummer", 1f);
+        int summer = GrowInSeason(1f);
+        Assert.AreEqual(summer, GrowInSeason(-1f), 0.01f * summer);
+    }
+
     [Test]
     public void AChunkThatJoinsMidCycleStartsItsClockAtTheJoin()
     {

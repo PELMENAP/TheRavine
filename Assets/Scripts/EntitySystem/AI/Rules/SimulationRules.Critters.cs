@@ -18,6 +18,8 @@ public sealed partial class SimulationRules
         public float  dietMeat;
         public float  dietCarrion;
         public float  dietCell;
+        public float  dietWood;
+        public float  dietStone;
         public float  immune;
         [Tooltip("Speed gene of the founders; 0 reads as 1 so an asset written before the gene keeps today's speed.")]
         public float  speed;
@@ -99,6 +101,22 @@ public sealed partial class SimulationRules
     [SerializeField, Range(0f, 1f)] private float critterViralContactChance = 0.1f;
     [Tooltip("Viral load a critter starts with when infected.")]
     [SerializeField, Range(0f, 1f)] private float critterViralLoadStart = 0.2f;
+    [Tooltip("Smallest share of wood or stone in a diet that makes a critter bite it, so that a stray mutation does not wear the forest.")]
+    [SerializeField, Range(0f, 1f)] private float critterGnawMinDiet = 0.15f;
+    [Tooltip("Energy one bite of wood offers, before digestion and the diet share.")]
+    [SerializeField] private float critterWoodBiteEnergy = 2f;
+    [Tooltip("Share of a living tree one bite wears away; a worn-out object is removed.")]
+    [SerializeField, Range(0f, 1f)] private float critterWoodBitePortion = 0.02f;
+    [Tooltip("Dead trees and stumps wear this many times faster than living trees.")]
+    [SerializeField] private float critterDeadWoodWearMul = 3f;
+    [Tooltip("Share of a rock one bite wears away.")]
+    [SerializeField, Range(0f, 1f)] private float critterStoneBitePortion = 0.02f;
+    [Tooltip("Energy a bite of stone costs the biter.")]
+    [SerializeField] private float critterStoneBiteCost = 0.1f;
+    [Tooltip("Fertility one bite adds to the chunk per unit of the rock's StoneSize.")]
+    [SerializeField] private float critterStoneFertility = 0.002f;
+    [Tooltip("Stone raises the fertility of a chunk no higher than this.")]
+    [SerializeField] private float critterStoneFertilityCeiling = 1.5f;
     [SerializeField] private bool  critterViewEnabled = true;
     [SerializeField] private float critterViewRadius = 80f;
     [SerializeField] private int   critterViewMaxInstances = 20000;
@@ -139,6 +157,22 @@ public sealed partial class SimulationRules
             size = 0.4f, maxAge = 400f, litterEnergy = 16f, mutationScale = 0.5f,
             controller = DefaultController(3),
         },
+        new CritterSpeciesRule
+        {
+            name = "Beetle", weight = 0.3f, founderEnergy = 8f,
+            color = new Color(0.25f, 0.45f, 0.3f, 1f), scale = 0.6f,
+            dietPlant = 0f, dietFruit = 0f, dietMeat = 0f, dietCarrion = 0.15f, dietWood = 0.85f, speed = 0.6f,
+            size = 0.5f, maxAge = 700f, litterEnergy = 20f, mutationScale = 0.5f,
+            controller = DefaultController(4),
+        },
+        new CritterSpeciesRule
+        {
+            name = "Stoneworm", weight = 0.2f, founderEnergy = 16f,
+            color = new Color(0.55f, 0.55f, 0.6f, 1f), scale = 0.8f,
+            dietPlant = 0.75f, dietFruit = 0f, dietMeat = 0f, dietStone = 0.25f, speed = 0.5f,
+            size = 0.8f, maxAge = 1500f, litterEnergy = 36f, mutationScale = 0.5f,
+            controller = DefaultController(5),
+        },
     };
 
     private static float[] DefaultController(int kind)
@@ -165,6 +199,19 @@ public sealed partial class SimulationRules
             CritterGenome.Wire(w, CritterOutput.Commit, CritterSense.PlantDensity, -3f);
             CritterGenome.Wire(w, CritterOutput.Turn, CritterSense.PlantGradLat, 3f);
         }
+        else if (kind == 4)
+        {
+            CritterGenome.WireBias(w, CritterOutput.Commit, 1f);
+            CritterGenome.Wire(w, CritterOutput.Commit, CritterSense.WoodDensity, -3f);
+            CritterGenome.Wire(w, CritterOutput.Turn, CritterSense.WoodGradLat, 3f);
+            CritterGenome.Wire(w, CritterOutput.Speed, CritterSense.WoodDensity, -0.5f);
+        }
+        else if (kind == 5)
+        {
+            CritterGenome.Wire(w, CritterOutput.Turn, CritterSense.PlantGradLat, 3f);
+            CritterGenome.Wire(w, CritterOutput.Turn, CritterSense.StoneGradLat, 1f);
+            CritterGenome.Wire(w, CritterOutput.Speed, CritterSense.PlantDensity, -0.5f);
+        }
         else
         {
             CritterGenome.WireBias(w, CritterOutput.Attack, -0.5f);
@@ -176,6 +223,36 @@ public sealed partial class SimulationRules
     }
 
     public CritterSpeciesRule[] CritterSpecies => critterSpecies;
+
+    // The list of an asset with every default species it lacks appended by name; existing entries and their order stay.
+    // Fails on a list that is not made of default species, each once: nothing is to be written then.
+    public static bool TryAppendSpecies(CritterSpeciesRule[] have, CritterSpeciesRule[] defaults, out CritterSpeciesRule[] merged,
+        out string error)
+    {
+        merged = have;
+        error = null;
+        if (have == null || have.Length == 0) { error = "the list is empty"; return false; }
+        for (int i = 0; i < have.Length; i++)
+        {
+            string name = have[i].name;
+            if (IndexOfSpecies(defaults, name) < 0) { error = $"species {i} \"{name}\" is not a default species"; return false; }
+            if (IndexOfSpecies(have, name) != i) { error = $"species \"{name}\" is listed twice"; return false; }
+        }
+
+        var result = new System.Collections.Generic.List<CritterSpeciesRule>(have);
+        for (int i = 0; i < defaults.Length; i++)
+            if (IndexOfSpecies(have, defaults[i].name) < 0) result.Add(defaults[i]);
+        if (result.Count > CritterGenome.MaxSpecies) { error = $"more than {CritterGenome.MaxSpecies} species"; return false; }
+        if (result.Count > have.Length) merged = result.ToArray();
+        return true;
+    }
+
+    private static int IndexOfSpecies(CritterSpeciesRule[] species, string name)
+    {
+        for (int i = 0; i < species.Length; i++)
+            if (species[i].name == name) return i;
+        return -1;
+    }
     public bool  CritterViewEnabled => critterViewEnabled;
     public float CritterViewRadius => critterViewRadius;
     public int   CritterViewMaxInstances => critterViewMaxInstances;
@@ -235,6 +312,14 @@ public sealed partial class SimulationRules
             ImmuneUpkeep      = math.max(critterImmuneUpkeep, 0f),
             ViralContact      = math.saturate(critterViralContactChance),
             ViralStart        = math.saturate(critterViralLoadStart),
+            GnawMinDiet       = math.saturate(critterGnawMinDiet),
+            WoodBiteEnergy    = math.max(critterWoodBiteEnergy, 0f),
+            WoodBitePortion   = math.saturate(critterWoodBitePortion),
+            DeadWoodWearMul   = math.max(critterDeadWoodWearMul, 0f),
+            StoneBitePortion  = math.saturate(critterStoneBitePortion),
+            StoneBiteCost     = math.max(critterStoneBiteCost, 0f),
+            StoneFertility    = math.max(critterStoneFertility, 0f),
+            StoneFertilityCeiling = math.max(critterStoneFertilityCeiling, 0f),
         };
     }
 
@@ -258,6 +343,14 @@ public sealed partial class SimulationRules
         critterToxinCost = math.max(critterToxinCost, 0f);
         critterViralContactChance = math.saturate(critterViralContactChance);
         critterViralLoadStart = math.saturate(critterViralLoadStart);
+        critterGnawMinDiet = math.saturate(critterGnawMinDiet);
+        critterWoodBiteEnergy = math.max(critterWoodBiteEnergy, 0f);
+        critterWoodBitePortion = math.saturate(critterWoodBitePortion);
+        critterDeadWoodWearMul = math.max(critterDeadWoodWearMul, 0f);
+        critterStoneBitePortion = math.saturate(critterStoneBitePortion);
+        critterStoneBiteCost = math.max(critterStoneBiteCost, 0f);
+        critterStoneFertility = math.max(critterStoneFertility, 0f);
+        critterStoneFertilityCeiling = math.max(critterStoneFertilityCeiling, 0f);
         if (critterSpecies == null || critterSpecies.Length == 0) critterSpecies = new CritterSpeciesRule[1];
         if (critterSpecies.Length > CritterGenome.MaxSpecies) Array.Resize(ref critterSpecies, CritterGenome.MaxSpecies);
         for (int i = 0; i < critterSpecies.Length; i++)
@@ -266,6 +359,7 @@ public sealed partial class SimulationRules
             s.weight = math.max(s.weight, 0f);
             s.founderEnergy = math.max(s.founderEnergy, 0f);
             s.scale = math.max(s.scale, 0.01f);
+            s.controller = CritterGenome.Upgrade(s.controller);
             if (s.controller == null) s.controller = new float[CritterGenome.ControllerCount];
             else if (s.controller.Length != CritterGenome.ControllerCount) Array.Resize(ref s.controller, CritterGenome.ControllerCount);
         }

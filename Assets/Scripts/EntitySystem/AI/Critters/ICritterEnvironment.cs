@@ -12,6 +12,9 @@ namespace TheRavine.EntitySystem.Critters
         int CopyFruitCells(ref long[] buffer);
         bool TryEat(float2 position, bool plant, bool fruit, out float energy, out bool wasFruit, out int origin);
         bool TryEatCarrion(float2 position, out float energy);
+        // Wears the nearest wooden object, or stone, by one bite; removed is set when this bite wore it out.
+        bool TryGnaw(float2 position, bool stone, out bool removed);
+        void FillGnawBlocks(long chunkKey, NativeArray<byte> wood, NativeArray<byte> stone);
         bool TryAddCorpse(float2 position, float energy);
         bool TryAddCorpse(float2 position, float energy, ref ViralPayload payload, bool hasPayload);
         bool TryTakeEatenPayload(out ViralPayload payload);
@@ -48,6 +51,11 @@ namespace TheRavine.EntitySystem.Critters
             => _index.TryEatNear(position, plant, fruit, out energy, out wasFruit, out origin);
 
         public bool TryEatCarrion(float2 position, out float energy) => _index.TryEatCarrion(position, out energy);
+
+        public bool TryGnaw(float2 position, bool stone, out bool removed) => _index.TryGnaw(position, stone, out removed);
+
+        public void FillGnawBlocks(long chunkKey, NativeArray<byte> wood, NativeArray<byte> stone)
+            => _index.FillGnawBlocks(chunkKey, wood, stone);
 
         public bool TryPlantSeed(float2 position, int block, float energy) => _index.TryPlantSeed(position, block, energy);
 

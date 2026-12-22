@@ -50,6 +50,8 @@ public struct EnergyFlows
     public float CellEmigrantReturn;
 
     public float CritterSeed;
+    // Energy of the wood a critter bites: trees are in no stock, so it enters here.
+    public float WoodIntake;
     public float CritterEat;
     public float CritterDrain;
     public float CritterBirth;
@@ -60,7 +62,7 @@ public struct EnergyFlows
 
     public readonly float Inflow
         => FoodSpawn + FoodMaturation + ChildStart + FuelHeat + SpawnStart + StarvationReturn + ClampGain + ViralNet + RescaleNet
-         + CellSoilIntake + CellYield + CellSeed + CellEmigrantReturn + CritterSeed + GutRelease;
+         + CellSoilIntake + CellYield + CellSeed + CellEmigrantReturn + CritterSeed + GutRelease + WoodIntake;
 
     public readonly float Outflow
         => Basal + Movement + DigestionLoss + Speech + Threaten + Dash + Strike + Reproduce + RestHeal + HealPassive
@@ -119,6 +121,7 @@ public struct EnergyFlows
         CellEmigrantReturn += o.CellEmigrantReturn;
 
         CritterSeed  += o.CritterSeed;
+        WoodIntake   += o.WoodIntake;
         CritterEat   += o.CritterEat;
         CritterDrain += o.CritterDrain;
         CritterBirth += o.CritterBirth;

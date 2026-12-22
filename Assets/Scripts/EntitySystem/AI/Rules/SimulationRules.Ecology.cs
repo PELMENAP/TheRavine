@@ -60,6 +60,12 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float foodGrowthRate = 0.02f;
     [Tooltip("Plants and fruit a chunk of fertility 1 holds; a fuller chunk grows none and refuses fruit.")]
     [SerializeField, FrameField] private float foodChunkCapacity = 40f;
+    [Tooltip("Weight every plant species adds to its count in a chunk when a sprout picks a species: what brings a lost species back.")]
+    [SerializeField, FrameField] private float plantImmigrationWeight = 0.2f;
+    [Tooltip("Growth rate multiplier at midwinter; it follows the season smoothly to the summer value. Both 1: no season.")]
+    [SerializeField, FrameField] private float foodGrowthWinter = 0.25f;
+    [Tooltip("Growth rate multiplier at midsummer. The year's mean multiplier is the mean of the two.")]
+    [SerializeField, FrameField] private float foodGrowthSummer = 1.75f;
     [SerializeField, FrameField] private float pastureDepletionPerEat = 0.02f;
     [SerializeField, FrameField] private float pastureRecoveryPerSecond = 0.005f;
     [SerializeField, FrameField] private float soilReturnFraction = 0f;
@@ -149,6 +155,9 @@ public sealed partial class SimulationRules
     public float FoodMaturityPerSecond => foodMaturityPerSecond;
     public float FoodGrowthRate => foodGrowthRate;
     public float FoodChunkCapacity => foodChunkCapacity;
+    public float PlantImmigrationWeight => plantImmigrationWeight;
+    public float FoodGrowthWinter => foodGrowthWinter;
+    public float FoodGrowthSummer => foodGrowthSummer;
     public float PastureDepletionPerEat => pastureDepletionPerEat;
     public float PastureRecoveryPerSecond => pastureRecoveryPerSecond;
     public float SoilReturnFraction => soilReturnFraction;

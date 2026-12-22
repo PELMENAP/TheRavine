@@ -166,7 +166,14 @@ public class CritterLifecycleTests
             "critter_species_alive",
         };
         for (int i = 0; i < expected.Length; i++) Assert.AreEqual(expected[i], header[at + 1 + i]);
-        Assert.AreEqual(header.Length, at + 1 + expected.Length);
+
+        var tail = new System.Collections.Generic.List<string>();
+        foreach (var species in _rules.CritterSpecies) tail.Add("critter_count_" + species.name.ToLowerInvariant());
+        tail.AddRange(new[]
+        {
+            "wood_bites", "wood_removed", "stone_bites", "stone_removed", "fertility_mean", "flow_wood_intake", "plant_species_counts",
+        });
+        CollectionAssert.AreEqual(tail, header[^tail.Count..]);
         Assert.Contains("stock_critters", header);
         Assert.Contains("flow_critter_seed", header);
     }

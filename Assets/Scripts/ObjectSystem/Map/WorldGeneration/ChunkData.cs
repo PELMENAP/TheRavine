@@ -49,6 +49,21 @@ namespace TheRavine.Generator
 
         public static void SetFoodTable(bool[] table) => foodTable = table ?? Array.Empty<bool>();
 
+        private static bool[] gnawTable = Array.Empty<bool>();
+        private Dictionary<int, float> wear;
+
+        // Prefabs a critter can gnaw: wood and stone. Their changes bump GnawRevision.
+        public static void SetGnawTable(bool[] table) => gnawTable = table ?? Array.Empty<bool>();
+
+        public int GnawRevision { get; private set; }
+
+        private static bool IsGnawPrefab(int prefabId) => (uint)prefabId < (uint)gnawTable.Length && gnawTable[prefabId];
+
+        // Wear of the object whose primary build cell this is, 0..1. It leaves with the object.
+        public float WearOf(int primaryIdx) => wear != null && wear.TryGetValue(primaryIdx, out float value) ? value : 0f;
+
+        public void SetWear(int primaryIdx, float value) => (wear ??= new Dictionary<int, float>())[primaryIdx] = value;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static bool IsFoodPrefab(int prefabId) => (uint)prefabId < (uint)foodTable.Length && foodTable[prefabId];
 
@@ -202,6 +217,7 @@ namespace TheRavine.Generator
             IsDirty = true;
             Version++;
             if (IsFoodPrefab(info.PrefabID)) FoodRevision++;
+            if (IsGnawPrefab(info.PrefabID)) GnawRevision++;
             return true;
         }
 
@@ -462,6 +478,8 @@ namespace TheRavine.Generator
             IsDirty = true;
             Version++;
             if (IsFoodPrefab(obj.PrefabID)) FoodRevision++;
+            if (IsGnawPrefab(obj.PrefabID)) GnawRevision++;
+            if (obj.BaseLevel == 0) wear?.Remove(obj.PrimaryIdx);
             return true;
         }
 
@@ -483,6 +501,8 @@ namespace TheRavine.Generator
             }
 
             Objects.Clear();
+            wear?.Clear();
+            GnawRevision++;
             ElevatedCount[0] = 0;
             if (UpperHandles.IsCreated) UpperHandles.Clear();
             buildings?.Clear();

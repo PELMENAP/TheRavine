@@ -457,6 +457,9 @@ public class SoilGroundTests
         public bool TryPlantSeed(float2 position, int block, float energy) => _real.TryPlantSeed(position, block, energy);
         public float ReturnSeedToSoil(float2 position, float amount) => _real.ReturnSeedToSoil(position, amount);
         public void FreeOrigin(int block) => _real.FreeOrigin(block);
+        public bool TryGnaw(float2 position, bool stone, out bool removed) => _real.TryGnaw(position, stone, out removed);
+        public void FillGnawBlocks(long chunkKey, Unity.Collections.NativeArray<byte> wood, Unity.Collections.NativeArray<byte> stone)
+            => _real.FillGnawBlocks(chunkKey, wood, stone);
         public bool TryAddCorpse(float2 position, float energy) => false;
         public bool TryAddCorpse(float2 position, float energy, ref ViralPayload payload, bool hasPayload) => false;
         public bool TryTakeEatenPayload(out ViralPayload payload) { payload = default; return false; }

@@ -774,3 +774,10 @@ Counted only while the agent is hungry (`IsHungry`): `hungry_s` all of it; `hung
 `python3 tools/simlog_analyze.py <log>` prints a "Hunger" section per arm: the shares of hungry time by plan, in idle and with no food known, and `seek_fail_legs` per `Seek` started.
 Recipe: run `tools/headless_run.sh` with `rules.starvationDamage` 12 and 3 (`--set`) before and after this stage;
 compare `starvation_death_share`, `hungry_share`, the Hunger section and population.
+
+## Columns added in revision 32 (food web)
+
+After the building columns, before the perf columns, world row only (colony rows leave them empty): `critter_count_<species>` for every species of `critterSpecies` (living, snapshot); `wood_bites`, `wood_removed`, `stone_bites`,
+`stone_removed` (window counts); `fertility_mean` (mean over indexed chunks); `flow_wood_intake` (window, energy inflow of wood bites); `plant_species_counts` (snapshot, `asset=count` joined by `|`).
+A wrong default shows as: `critter_count_*` of a species at 0 (diet or breeding), `wood_removed` rising without end (`critterWoodBitePortion`), `fertility_mean` pinned at the ceiling (`critterStoneFertility`),
+one plant taking all of `plant_species_counts` (`plantImmigrationWeight`), `flow_food_spawn` near 0 for whole winters (`foodGrowthWinter`).

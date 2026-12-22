@@ -155,6 +155,17 @@ public sealed class CritterTestEnvironment : ICritterEnvironment
         return n;
     }
 
+    public bool TryGnaw(float2 position, bool stone, out bool removed)
+    {
+        removed = false;
+        return false;
+    }
+
+    public void FillGnawBlocks(long chunkKey, NativeArray<byte> wood, NativeArray<byte> stone)
+    {
+        for (int i = 0; i < wood.Length; i++) { wood[i] = 0; stone[i] = 0; }
+    }
+
     public float RaidStorage;
     public float RaidBite = 5f;
     public float TryRaidNest(float2 position)

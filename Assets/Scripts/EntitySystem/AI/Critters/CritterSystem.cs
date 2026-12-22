@@ -60,6 +60,10 @@ namespace TheRavine.EntitySystem.Critters
         public long Seeded { get; private set; }
         public long Despawned { get; private set; }
         public long DiedToxic { get; private set; }
+        public long WoodBites { get; private set; }
+        public long WoodRemoved { get; private set; }
+        public long StoneBites { get; private set; }
+        public long StoneRemoved { get; private set; }
         public long ViralTransmissions { get; private set; }
         public int InfectedCount { get; private set; }
 
@@ -420,7 +424,9 @@ namespace TheRavine.EntitySystem.Critters
                 bool fruit = genes.DietFruit > 0f;
                 bool carrion = genes.DietCarrion > 0f;
                 bool cells = genes.DietCell > 0f;
-                if (!plant && !fruit && !carrion && !cells) continue;
+                bool wood = genes.DietWood >= p.GnawMinDiet && genes.DietWood > 0f;
+                bool stone = genes.DietStone >= p.GnawMinDiet && genes.DietStone > 0f;
+                if (!plant && !fruit && !carrion && !cells && !wood && !stone) continue;
                 if (energy[i] >= p.EnergyPerSize * genes.Size * p.SatedFraction) continue;
 
                 float nutrition = 0f, share = 0f;
@@ -437,6 +443,24 @@ namespace TheRavine.EntitySystem.Critters
                 {
                     ate = true;
                     share = genes.DietPlant;
+                }
+                if (!ate && wood && _env.TryGnaw(_store.Pos[i], false, out bool felled))
+                {
+                    ate = true;
+                    share = genes.DietWood;
+                    nutrition = p.WoodBiteEnergy;
+                    flows.WoodIntake += nutrition;
+                    WoodBites++;
+                    if (felled) WoodRemoved++;
+                }
+                // Stone is no food: the bite costs energy and pays only through the plants of the richer soil.
+                if (!ate && stone && energy[i] > p.StoneBiteCost && _env.TryGnaw(_store.Pos[i], true, out bool crumbled))
+                {
+                    energy[i] -= p.StoneBiteCost;
+                    flows.CritterDrain += p.StoneBiteCost;
+                    StoneBites++;
+                    if (crumbled) StoneRemoved++;
+                    continue;
                 }
                 if (!ate)
                 {

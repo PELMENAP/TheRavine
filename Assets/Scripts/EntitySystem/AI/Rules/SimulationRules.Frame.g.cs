@@ -378,6 +378,9 @@ public sealed partial class SimulationRules
         public readonly float FoodMaturityPerSecond;
         public readonly float FoodGrowthRate;
         public readonly float FoodChunkCapacity;
+        public readonly float PlantImmigrationWeight;
+        public readonly float FoodGrowthWinter;
+        public readonly float FoodGrowthSummer;
         public readonly float PastureDepletionPerEat;
         public readonly float PastureRecoveryPerSecond;
         public readonly float SoilReturnFraction;
@@ -1113,6 +1116,9 @@ public sealed partial class SimulationRules
             FoodMaturityPerSecond = r.foodMaturityPerSecond;
             FoodGrowthRate = r.foodGrowthRate;
             FoodChunkCapacity = r.foodChunkCapacity;
+            PlantImmigrationWeight = r.plantImmigrationWeight;
+            FoodGrowthWinter = r.foodGrowthWinter;
+            FoodGrowthSummer = r.foodGrowthSummer;
             PastureDepletionPerEat = r.pastureDepletionPerEat;
             PastureRecoveryPerSecond = r.pastureRecoveryPerSecond;
             SoilReturnFraction = r.soilReturnFraction;

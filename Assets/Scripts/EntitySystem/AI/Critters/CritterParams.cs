@@ -49,5 +49,13 @@ namespace TheRavine.EntitySystem.Critters
         public float ImmuneUpkeep;
         public float ViralContact;
         public float ViralStart;
+        public float GnawMinDiet;
+        public float WoodBiteEnergy;
+        public float WoodBitePortion;
+        public float DeadWoodWearMul;
+        public float StoneBitePortion;
+        public float StoneBiteCost;
+        public float StoneFertility;
+        public float StoneFertilityCeiling;
     }
 }

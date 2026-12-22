@@ -8,6 +8,13 @@ public static class SimulationRulesMenu
     public const string RulesPath = "Assets/Scripts/EntitySystem/AI/SimulationRules.asset";
     private const string Root = "Tools/Ravine/Rules/";
     private const string Tag = "[SimulationRules]";
+    private const string TreeFolder = "Assets/Scripts/ObjectSystem/ObjectInfo/Tree";
+    private static readonly string[] FoodWebFields =
+    {
+        "plantImmigrationWeight", "foodGrowthWinter", "foodGrowthSummer", "critterGnawMinDiet", "critterWoodBiteEnergy",
+        "critterWoodBitePortion", "critterDeadWoodWearMul", "critterStoneBitePortion", "critterStoneBiteCost", "critterStoneFertility",
+        "critterStoneFertilityCeiling",
+    };
 
     [MenuItem(Root + "Apply All Features", priority = 0)]
     public static void ApplyAll() => Write("all features", so => Food(so) & Life(so) & Biosphere(so) & Buildings(so) & Budding(so));
@@ -40,38 +47,66 @@ public static class SimulationRulesMenu
          & Set(so, "biosphereReseedRareBias", 0f) & Set(so, "biosphereTimeScale", 4f)
          & Set(so, "critterLegMaxCells", 8);
 
-    // Soil returns, critters that can breed, cell genomes with spores and the worm. The cell species list is replaced by the code defaults.
+    // Soil returns, critters that can breed, cell genomes with spores and the food web. The cell species list is replaced by the code defaults;
+    // missing critter species are appended. Trees are marked as wood on their ObjectInfo.
     private static bool Biosphere(SerializedObject so)
     {
+        var rules = (SimulationRules)so.targetObject;
         var defaults = ScriptableObject.CreateInstance<SimulationRules>();
         try
         {
             var from = new SerializedObject(defaults);
+            if (!SimulationRules.TryAppendSpecies(rules.CritterSpecies, defaults.CritterSpecies, out var species, out string error))
+            {
+                Debug.LogError($"{Tag} critterSpecies: {error}; nothing is written");
+                return false;
+            }
+
             so.CopyFromSerializedProperty(from.FindProperty("cellSpecies"));
-            return AddWorm(so, from)
-                 & Set(so, "soilReturnFraction", 0.5f) & Set(so, "soilPerDepletion", 200f)
-                 & Set(so, "critterEnergyPerSize", 80f);
+            bool set = Set(so, "soilReturnFraction", 0.5f) & Set(so, "soilPerDepletion", 200f)
+                     & Set(so, "critterEnergyPerSize", 80f);
+            foreach (string field in FoodWebFields)
+            {
+                SerializedProperty value = from.FindProperty(field);
+                if (Find(so, field) == null || value == null) set = false;
+                else so.CopyFromSerializedProperty(value);
+            }
+            SerializedProperty list = Find(so, "critterSpecies");
+            if (!set || list == null || !MarkWood()) return false;
+
+            for (int i = list.arraySize; i < species.Length; i++)
+            {
+                list.arraySize = i + 1;
+                list.GetArrayElementAtIndex(i).boxedValue = species[i];
+            }
+            return true;
         }
         finally { UnityEngine.Object.DestroyImmediate(defaults); }
     }
 
-    private static bool AddWorm(SerializedObject so, SerializedObject from)
-    {
-        const string list = "critterSpecies", worm = "Worm";
-        SerializedProperty have = Find(so, list);
-        SerializedProperty source = from.FindProperty(list);
-        if (have == null || source == null) return false;
-        for (int i = 0; i < have.arraySize; i++)
-            if (have.GetArrayElementAtIndex(i).FindPropertyRelative("name").stringValue == worm) return true;
+    // The trees of the project are wood; the folder Dead holds dead trees and stumps. At runtime only ObjectInfo.WoodKind is read.
+    [MenuItem(Root + "Mark Wood Objects", priority = 25)]
+    private static void MarkWoodMenu() => MarkWood();
 
-        int at = source.arraySize - 1;
-        if (have.arraySize != at || source.GetArrayElementAtIndex(at).FindPropertyRelative("name").stringValue != worm)
+    private static bool MarkWood()
+    {
+        string[] guids = AssetDatabase.FindAssets("t:ObjectInfo", new[] { TreeFolder });
+        if (guids.Length == 0)
         {
-            Debug.LogError($"{Tag} {list} has {have.arraySize} species, {at} expected: add {worm} by hand, nothing is written");
+            Debug.LogError($"{Tag} no ObjectInfo under {TreeFolder}, no wood is marked");
             return false;
         }
-        have.arraySize = at + 1;
-        so.CopyFromSerializedProperty(source.GetArrayElementAtIndex(at));
+
+        foreach (string guid in guids)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            var info = AssetDatabase.LoadAssetAtPath<ObjectInfo>(path);
+            WoodKind kind = path.Contains("/Dead/") ? WoodKind.Dead : WoodKind.Living;
+            if (info == null || info.WoodKind == kind) continue;
+            info.EditorAssignWood(kind);
+            EditorUtility.SetDirty(info);
+        }
+        AssetDatabase.SaveAssets();
         return true;
     }
 
