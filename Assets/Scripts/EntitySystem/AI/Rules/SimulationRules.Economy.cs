@@ -119,6 +119,9 @@ public sealed partial class SimulationRules
     // How far ahead the way is felt, how long without getting closer before turning back, and how near counts as arrived.
     [SerializeField] private float caravanProbe = 1f;
     [SerializeField] private float caravanStuckSeconds = 60f;
+    // The grid the way around water and walls is planned on: its cell, and how far beyond the two ends it looks.
+    [SerializeField] private float caravanPathCell = 3f;
+    [SerializeField] private float caravanDetour = 60f;
     // Coming closer by less than this does not count as getting on.
     [SerializeField] private float caravanProgressStep = 0.5f;
     [SerializeField] private float caravanArriveRadius = 3f;
@@ -140,6 +143,20 @@ public sealed partial class SimulationRules
     // The share of the price the seller puts into the guard fund.
     [SerializeField, Range(0f, 1f)] private float caravanGuardShare = 0.1f;
     [SerializeField] private float caravanRecruitRadius = 20f;
+
+    // Peddlers: while the market maker holds fewer goods than the shelf, one sets out every interval to gather mushrooms and rocks far from the
+    // nests and carry them to the nearest nest.
+    [SerializeField] private bool peddlersEnabled = true;
+    [SerializeField] private int peddlerCapacity = 2;
+    [SerializeField] private float peddlerInterval = 240f;
+    [SerializeField] private int peddlerShelf = 60;
+    [SerializeField] private float peddlerLoad = 24f;
+    [SerializeField] private float peddlerAway = 60f;
+    [SerializeField] private float peddlerReach = 1.5f;
+    // The share of the goods of a place it leaves to grow.
+    [SerializeField, Range(0f, 1f)] private float peddlerLeaveShare = 0.5f;
+    // What the colony of the nest gets from the vault, of the value of the load.
+    [SerializeField, Range(0f, 1f)] private float peddlerToll = 0.1f;
 
     // Loans to young colonies, in two parts.
     [SerializeField] private bool loansEnabled;
@@ -275,6 +292,17 @@ public sealed partial class SimulationRules
     public float CaravanGuardShieldMax => caravanGuardShieldMax;
     public float CaravanGuardShare => caravanGuardShare;
     public float CaravanRecruitRadius => caravanRecruitRadius;
+    public float CaravanPathCell => caravanPathCell;
+    public float CaravanDetour => caravanDetour;
+    public bool PeddlersEnabled => economyEnabled && peddlersEnabled;
+    public int PeddlerCapacity => peddlerCapacity;
+    public float PeddlerInterval => peddlerInterval;
+    public int PeddlerShelf => peddlerShelf;
+    public float PeddlerLoad => peddlerLoad;
+    public float PeddlerAway => peddlerAway;
+    public float PeddlerReach => peddlerReach;
+    public float PeddlerLeaveShare => peddlerLeaveShare;
+    public float PeddlerToll => peddlerToll;
     public bool LoansEnabled => economyEnabled && loansEnabled;
     public int LoanCapacity => loanCapacity;
     public float LoanYoungSeconds => loanYoungSeconds;
@@ -404,6 +432,16 @@ public sealed partial class SimulationRules
         caravanFoodKeep = caravanFoodKeep >= 0f ? Mathf.Min(caravanFoodKeep, 1f) : 1f;
         caravanFoodWant = caravanFoodWant >= 0f ? Mathf.Min(caravanFoodWant, caravanFoodKeep) : 0f;
         if (!(caravanInterval >= 0f)) caravanInterval = 0f;
+        if (!(caravanPathCell >= 1f)) caravanPathCell = 1f;
+        if (!(caravanDetour >= 0f)) caravanDetour = 0f;
+        peddlerCapacity = Mathf.Clamp(peddlerCapacity, 0, 16);
+        if (!(peddlerInterval >= 1f)) peddlerInterval = 1f;
+        peddlerShelf = Mathf.Max(peddlerShelf, 0);
+        if (!(peddlerLoad >= 1f)) peddlerLoad = 1f;
+        if (!(peddlerAway >= 0f)) peddlerAway = 0f;
+        if (!(peddlerReach >= 0.5f)) peddlerReach = 0.5f;
+        peddlerLeaveShare = Mathf.Clamp01(peddlerLeaveShare);
+        peddlerToll = Mathf.Clamp01(peddlerToll);
         if (!(caravanMaxFood >= 1f)) caravanMaxFood = 1f;
         caravanMinFood = caravanMinFood >= 1f ? Mathf.Min(caravanMinFood, caravanMaxFood) : 1f;
         if (!(caravanMaxStone >= 1f)) caravanMaxStone = 1f;

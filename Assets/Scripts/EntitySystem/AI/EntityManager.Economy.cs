@@ -4,18 +4,21 @@ using UnityEngine;
 
 using TheRavine.EntityControl;
 using TheRavine.Generator;
+using TheRavine.ObjectControl;
 
 public partial class EntityManager
 {
     private EconomyWorld _economyWorld;
 
     // What the deals of the economy read of the living world. Built only when a deal asks, so a world without deals pays nothing.
-    private sealed class EconomyWorld : ILessonWorld, INewsWorld, ICaravanWorld
+    private sealed class EconomyWorld : ILessonWorld, INewsWorld, ICaravanWorld, IPeddlerWorld
     {
         private readonly EntityManager _manager;
         private readonly Dictionary<int, EntityModel> _byId = new();
         private readonly EntityModel[] _found = new EntityModel[32];
         private bool _stale = true;
+        private long[] _chunks = new long[64];
+        private ObjectInfoRegistry _objects;
 
         public EconomyWorld(EntityManager manager) => _manager = manager;
 
@@ -111,6 +114,94 @@ public partial class EntityManager
             if (RavineProfile.IsWall(map.Ravine.Blend(to.y)) || map.TryGetWaterSurface(to.x, to.y, out _)) return 0f;
             float2 direction = to - from;
             return math.lengthsq(direction) > 1e-6f ? map.GetSpeedModifier(to.x, to.y, direction) : 1f;
+        }
+
+        private const int GoodsLooks = 8;
+
+        public bool TryFindGoods(float away, out long place, out float2 centre, out int goods)
+        {
+            place = 0L;
+            centre = default;
+            goods = 0;
+            var map = _manager._map;
+            if (map == null) return false;
+            int count = map.CopyLoadedChunkKeys(ref _chunks);
+            for (int look = 0; look < GoodsLooks && count > 0; look++)
+            {
+                long key = _chunks[RavineRandom.RangeInt(count)];
+                float2 at = ChunkFoodIndex.ChunkCenter(key);
+                bool near = !(Speed(at, at) > 0f);
+                for (int c = 0; c < _manager._colonies.Count && !near; c++)
+                {
+                    var nest = _manager._colonies[c].Nest;
+                    near = nest != null && math.distance(nest.Position, at) < away;
+                }
+                if (near || !map.TryGetChunk(key, out ChunkData chunk) || !chunk.Objects.IsCreated) continue;
+
+                int found = 0;
+                for (int i = 0; i < chunk.Objects.Length; i++)
+                    if (UnitsOf(chunk.Objects[i], out _) > 0f) found++;
+                if (found <= goods) continue;
+                goods = found;
+                place = key;
+                centre = at;
+            }
+            return goods > 0;
+        }
+
+        public bool TryNearestGood(long place, float2 at, int keep, out long cell, out float2 position)
+        {
+            cell = 0L;
+            position = default;
+            var map = _manager._map;
+            if (map == null || !map.TryGetChunk(place, out ChunkData chunk) || !chunk.Objects.IsCreated) return false;
+            int found = 0;
+            float best = float.MaxValue;
+            for (int i = 0; i < chunk.Objects.Length; i++)
+            {
+                ObjectInstInfo item = chunk.Objects[i];
+                if (!(UnitsOf(in item, out _) > 0f)) continue;
+                found++;
+                float2 there = new(item.Position.x, item.Position.z);
+                float d2 = math.distancesq(there, at);
+                if (d2 >= best) continue;
+                best = d2;
+                position = there;
+                cell = TheRavine.Extensions.Position2Int.Pack((int)math.floor(there.x), (int)math.floor(there.y));
+            }
+            return found > keep;
+        }
+
+        public float Take(float2 at, long cell, out int good)
+        {
+            good = ObjectInstInfo.PlaceholderId;
+            var map = _manager._map;
+            if (map == null || !map.TryGetObject(cell, 0, out ObjectInstInfo item)) return 0f;
+            float units = UnitsOf(in item, out good);
+            // The cell is named by its corner, the thing may lie at the far side of it.
+            float reach = SimulationRules.Active.PeddlerReach + 1.5f;
+            return units > 0f && WorldEdits.TryPickUp(map, _objects, at, reach, cell, 0, true, false, out _, out _) == WorldEditResult.Ok ? units : 0f;
+        }
+
+        // A loose good as it lies, a loose rock as the blocks a nest would make of it. Blocks that stand are somebody's walls.
+        private float UnitsOf(in ObjectInstInfo item, out int good)
+        {
+            good = item.PrefabID;
+            var rules = SimulationRules.Active;
+            if (_objects == null)
+            {
+                if (!ServiceLocator.Services.TryGet(out ObjectSystem objects)) return 0f;
+                _objects = objects.infoRegistry;
+            }
+            if (rules.IsBuildingMaterial(good) || item.Amount <= 0) return 0f;
+            ObjectInfo info = _objects.Get(good);
+            if (info == null) return 0f;
+            if (info.StoneSize > 0f)
+            {
+                good = rules.StoneBlockId;
+                return ObjectSensor.IsPortable(info, in item) && rules.EconomyGoodIndex(good) >= 0 ? rules.StoneBlocks(info.StoneSize) * item.Amount : 0f;
+            }
+            return good != rules.StoneBlockId && rules.EconomyGoodIndex(good) >= 0 ? item.Amount : 0f;
         }
 
         // Guards: creatures of any civil colony and players with a live body.

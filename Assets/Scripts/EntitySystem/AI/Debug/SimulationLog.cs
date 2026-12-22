@@ -225,7 +225,8 @@ public sealed class SimulationLog : IDisposable
     private readonly bool _buildingColumns = SimulationRules.Active.BuildingsEnabled;
     private const int BuildFields = 5;
     private long _prevTrades, _prevVolume;
-    private readonly long[] _prevDeals = new long[10];
+    private readonly long[] _prevDeals = new long[12];
+    private double _prevPeddled;
     private double _prevCargoStolen;
     private readonly double[] _prevBuild  = new double[ColonyRegistry.MaxColonies * BuildFields];
     private readonly double[] _buildDelta = new double[ColonyRegistry.MaxColonies * BuildFields];
@@ -1637,6 +1638,7 @@ public sealed class SimulationLog : IDisposable
         if (rules.CaravansEnabled)
             sb.Append(",caravans_sent,caravans_arrived,caravans_lost,cargo_stolen,guard_pay,stock_caravans,flow_caravan_out");
         if (rules.LoansEnabled) sb.Append(",debt,repaid,defaulted");
+        if (rules.PeddlersEnabled) sb.Append(",peddlers_arrived,peddlers_lost,peddler_goods");
     }
 
     private static bool AnyDeals(SimulationRules rules)
@@ -1649,7 +1651,7 @@ public sealed class SimulationLog : IDisposable
         if (!world)
         {
             int columns = (AnyDeals(rules) ? 1 : 0) + (rules.BountiesEnabled ? 1 : 0) + (rules.KnowledgeTradeEnabled ? 3 : 0)
-                + (rules.CaravansEnabled ? 7 : 0) + (rules.LoansEnabled ? 3 : 0);
+                + (rules.CaravansEnabled ? 7 : 0) + (rules.LoansEnabled ? 3 : 0) + (rules.PeddlersEnabled ? 3 : 0);
             for (int i = 0; i < columns; i++) WriteComma();
             return;
         }
@@ -1684,6 +1686,15 @@ public sealed class SimulationLog : IDisposable
             WriteLong(economy?.Loans.Debt ?? 0L);
             WriteWindow(8, economy?.Loans.Repaid ?? 0L);
             WriteWindow(9, economy?.Loans.Defaults ?? 0L);
+        }
+        if (rules.PeddlersEnabled)
+        {
+            WriteWindow(10, economy?.Peddlers.Arrived ?? 0L);
+            WriteWindow(11, economy?.Peddlers.Lost ?? 0L);
+            double peddled = economy?.Peddlers.Delivered ?? 0d;
+            WriteComma();
+            WriteFloat((float)(peddled - _prevPeddled));
+            _prevPeddled = peddled;
         }
     }
 

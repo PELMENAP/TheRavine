@@ -15,10 +15,13 @@ public class CaravanTests
         public float Wall = float.MaxValue;
         public float2 RockAt;
         public float RockRadius;
+        // A wall across the way with one gate far aside; a caravan that only feels its way never finds it.
+        public float FenceAt = float.MaxValue;
+        public float GateAt;
         public int Recruited;
 
         public float Speed(float2 from, float2 to)
-            => to.x > Wall || math.distance(to, RockAt) < RockRadius ? 0f : 1f;
+            => to.x > Wall || math.distance(to, RockAt) < RockRadius || (math.abs(to.x - FenceAt) < 3f && math.abs(to.y - GateAt) > 4f) ? 0f : 1f;
 
         public int Bodies(float2 position, float radius, int[] accounts)
         {
@@ -207,6 +210,21 @@ public class CaravanTests
     }
 
     [Test]
+    public void AGateFarAsideIsFound()
+    {
+        _world.FenceAt = 20f;
+        _world.GateAt = 45f;
+        Assert.IsTrue(Trade.CanReach(float2.zero, new float2(40f, 0f)));
+        Order(Account(Buyer));
+        Travel();
+        Assert.AreEqual(1, Trade.Arrived);
+        Assert.AreEqual(50f, Buyer.Nest.Storage);
+
+        _world.GateAt = 1000f;
+        Assert.IsFalse(Trade.CanReach(float2.zero, new float2(40f, 0f)));
+    }
+
+    [Test]
     public void GuardsBluntTheBite_AndArePaidOnTheWayAndOnArrival()
     {
         _world.Near = new[] { Guardian };
@@ -323,6 +341,11 @@ public class CaravanTests
         buffer[1] = 1;
         buffer[0] = 9;
         Assert.IsFalse(CaravanSnapshotCodec.TryReadHeader(buffer, length, out _, out _));
+
+        sent.Kind = CargoKind.Goods;
+        CaravanSnapshotCodec.WriteEntry(buffer, 0, in sent);
+        Assert.IsTrue(CaravanSnapshotCodec.TryReadEntry(buffer, 0, out read));
+        Assert.AreEqual(CargoKind.Goods, read.Kind);
 
         sent.Cargo = float.NaN;
         CaravanSnapshotCodec.WriteEntry(buffer, 0, in sent);

@@ -64,7 +64,7 @@ public static class CaravanSnapshotCodec
             Kind = (CargoKind)s[16],
             Guards = s[17],
         };
-        return entry.Id > 0 && entry.Kind < CargoKind.Count && math.isfinite(entry.Cargo) && entry.Cargo >= 0f &&
+        return entry.Id > 0 && (entry.Kind < CargoKind.Count || entry.Kind == CargoKind.Goods) && math.isfinite(entry.Cargo) && entry.Cargo >= 0f &&
             math.all(math.isfinite(entry.Position)) && math.cmax(math.abs(entry.Position)) <= MaxCoordinate;
     }
 }

@@ -333,14 +333,14 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 
     private void TickCaravanViews()
     {
-        if (!SimulationRules.Active.CaravansEnabled) return;
+        if (!SimulationRules.Active.CaravansEnabled && !SimulationRules.Active.PeddlersEnabled) return;
 
         bool authority = TheRavine.Base.WorldAuthority.IsAuthority;
         if (_caravanViews == null && !Application.isBatchMode) _caravanViews = new CaravanViews(caravanPrefab, transform);
         if (authority)
         {
             if (_economy != null)
-                (_caravanStream ??= new CaravanSnapshotStream()).Tick(SimulationClock.TimeD, _economy.Caravans, _caravanViews,
+                (_caravanStream ??= new CaravanSnapshotStream()).Tick(SimulationClock.TimeD, _economy.Caravans, _economy.Peddlers, _caravanViews,
                     snapshotInterval, snapshotRadius);
         }
         else _caravanViews?.Listen();
@@ -664,6 +664,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _economy.Lessons.World = _economyWorld;
         _economy.News.World = _economyWorld;
         _economy.Caravans.World = _economyWorld;
+        _economy.Peddlers.World = _economyWorld;
         _economy.Caravans.Energy = _ledger;
         _economy.Loans.CreatureHome = id => _economyWorld.TryCreature(id, out EntityModel creature) ? creature.Colony : null;
         _economy.IsPlantFood = IsPlantFood;

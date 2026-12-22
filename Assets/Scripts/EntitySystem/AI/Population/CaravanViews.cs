@@ -88,10 +88,12 @@ public sealed class CaravanViews : IDisposable
             _expire[slot] = now + ttlMs * 0.001;
 
             int cargo = (int)math.min(math.ceil(entry.Cargo), 100000f);
-            int shown = cargo * 1024 + entry.Guards * 2 + (int)entry.Kind + 1;
+            int shown = cargo * 1024 + entry.Guards * 4 + (int)entry.Kind + 1;
             if (_shown[slot] == shown) continue;
             _shown[slot] = shown;
-            _labels[slot].text = $"{(entry.Kind == CargoKind.Stone ? "камень" : "еда")} {cargo} · охрана {entry.Guards}";
+            _labels[slot].text = entry.Kind == CargoKind.Goods
+                ? $"торговец · товар {cargo}"
+                : $"{(entry.Kind == CargoKind.Stone ? "камень" : "еда")} {cargo} · охрана {entry.Guards}";
         }
     }
 

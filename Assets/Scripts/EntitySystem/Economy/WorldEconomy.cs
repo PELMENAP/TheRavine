@@ -40,6 +40,7 @@ public sealed class WorldEconomy
         News = new NewsMarket(Accounts, rules);
         Caravans = new CaravanTrade(Accounts, rules);
         Loans = new LoanBook(Accounts, rules) { Holdings = Holdings };
+        Peddlers = new PeddlerTrade(this, rules);
         _books = new IDealBook[] { Bounties, Lessons, News, Caravans, Loans };
     }
 
@@ -47,6 +48,7 @@ public sealed class WorldEconomy
 
     private double _lastDeals = double.NaN;
     public CaravanTrade Caravans { get; }
+    public PeddlerTrade Peddlers { get; }
     // Which goods are plant food; the food price of caravans and colonies.
     public System.Func<int, bool> IsPlantFood { get; set; }
 
@@ -174,6 +176,7 @@ public sealed class WorldEconomy
             News.Step(now);
             float dt = double.IsNaN(_lastDeals) ? 0f : (float)math.max(now - _lastDeals, 0d);
             Caravans.Step(dt, _colonies);
+            Peddlers.Step(dt, now, _colonies);
             Loans.Step(dt, _colonies);
             _lastDeals = now;
         }
@@ -340,6 +343,13 @@ public sealed class WorldEconomy
         return unit > 0d && amount > 0f ? (long)math.max(math.ceil(unit * amount), 1d) : 0L;
     }
 
+    // The price of one unit of a good; 0 for what is not traded.
+    public long ReferenceOf(int good)
+    {
+        int index = _rules.EconomyGoodIndex(good);
+        return index >= 0 ? Reference(index) : 0L;
+    }
+
     private long Reference(int index)
     {
         long quoted = Maker.Reference(index);
@@ -410,6 +420,7 @@ public sealed class WorldEconomy
         var vaultStock = new GoodsBag();
         Maker.Stock.CopyTo(vaultStock);
         Exchange.EscrowedGoods(MoneyAccounts.Vault, vaultStock);
+        Peddlers.CopyLoads(vaultStock);
         var hostReturns = new GoodsBag();
         HostReturns.CopyTo(hostReturns);
         if (_hosting) Exchange.EscrowedGoods(_host, hostReturns);

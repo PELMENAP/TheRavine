@@ -4,7 +4,7 @@ Flag: `SimulationRules.economyEnabled` (off). Rules: `Assets/Scripts/EntitySyste
 Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests`, `ColonyTraderTests`,
 `MarketViewDataTests`, `MarketViewTests`,
 `SiteServicesTests`, `LobbyTests`, `SlotMachineTests`, `BountyTests`, `KnowledgeTradeTests`, `CaravanTests`, `LoanTests`,
-`DealPanelViewTests` in `Assets/Tests/EditMode/`.
+`DealPanelViewTests`, `PeddlerTests` in `Assets/Tests/EditMode/`.
 
 ## Entry points
 | Type | File | Role |
@@ -34,8 +34,10 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `DealCommand`, `DealView` | `Assets/Scripts/Terminal/DealCommand.cs`, `Assets/Scripts/UI/Market/DealView.cs` | Deal commands and words: `~bounty`, `~lesson`, `~news`, `~caravan`, `~loan` |
 | `LessonBook`, `LessonXp` | `Assets/Scripts/EntitySystem/Economy/LessonBook.cs` | Paid lessons: offers, escrow by time together, extra XP to a cap |
 | `NewsMarket` | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | News of places with trust in sellers; paid predictions |
-| `EntityManager.EconomyWorld` | `Assets/Scripts/EntitySystem/AI/EntityManager.Economy.cs` | What deals read of the living world (`ILessonWorld`, `INewsWorld`, `ICaravanWorld`) |
+| `EntityManager.EconomyWorld` | `Assets/Scripts/EntitySystem/AI/EntityManager.Economy.cs` | What deals read of the living world (`ILessonWorld`, `INewsWorld`, `ICaravanWorld`, `IPeddlerWorld`) |
 | `CaravanTrade`, `CaravanRaid` | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | Cargo on its way between nests, movement, raids, guards, settlement |
+| `Traveller`, `Wayfinder` | `Assets/Scripts/EntitySystem/Economy/Traveller.cs` | Way of a caravan or peddler: A* on a coarse grid, walking, `CanReach` |
+| `PeddlerTrade`, `IPeddlerWorld` | `Assets/Scripts/EntitySystem/Economy/PeddlerTrade.cs` | Peddlers bring goods from far places to the maker's stock |
 | `CaravanSnapshotCodec`, `CaravanSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/CaravanSnapshotCodec.cs`, `CaravanSnapshotStream.cs` | `ravine.caravans` named message |
 | `CaravanViews` | `Assets/Scripts/EntitySystem/AI/Population/CaravanViews.cs` | Pooled pictures with cargo and guard count; art: `EntityManager.caravanPrefab` |
 | `LoanBook` | `Assets/Scripts/EntitySystem/Economy/LoanBook.cs` | Loans to young colonies, repayment, credit history |
@@ -101,7 +103,13 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 - Trust is kept per account, for a player by its profile key; a creature's record of lessons and the trust are saved, open deals are not.
 - `caravansEnabled`: cargo leaves the seller's nest at once, the price waits in escrow, the seller is paid for the share that arrives.
   Food on the way is in the energy stock (`EnergyLedger.StockCaravans`); lost or eaten by a player it is `CaravanOut`, once.
-  A caravan feels its way around water and ravine walls, turns back when stuck or when the buyer dies, and is lost when both are gone.
+  Its way around water and ravine walls is planned (`Wayfinder`, cell `caravanPathCell`, looking `caravanDetour` beyond both ends); without a way it feels ahead,
+  turns back when stuck or when the buyer dies, and is lost when both are gone. A colony orders only from a nest there is a way from.
+- `peddlersEnabled`: while the maker holds fewer goods than `peddlerShelf`, every `peddlerInterval` a peddler sets out in a loaded place
+  at least `peddlerAway` from every nest. It walks from good to good and picks them up by `WorldEdits` (rocks count as blocks, standing blocks
+  are left alone), leaves `peddlerLeaveShare` to grow and carries the load to the nearest nest it can reach. The load goes to
+  `MarketMaker.Stock`; the vault pays that colony `peddlerToll` of its value. A peddler is not saved, its load is saved as stock.
+  Clients see it as a caravan of `CargoKind.Goods`.
 - Food on a caravan is bitten by any body outside the two colonies and not paying for it, with the portion of a nest raid: agents from
   `EatCommand`, wild critters through `TryRaidNest`, players by request. Each guard near it cuts the bite (`caravanGuardShield`).
 - The guard fund is the seller's share plus sponsors'. A body that stays near takes a slot: half of the slot's share is paid with the way

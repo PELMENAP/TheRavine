@@ -4,7 +4,8 @@ using Unity.Mathematics;
 using TheRavine.Base;
 using TheRavine.EntityControl;
 
-public enum CargoKind : byte { Food, Stone, Count }
+// Goods are what a peddler carries; colonies order only the kinds before Count.
+public enum CargoKind : byte { Food, Stone, Count, Goods }
 
 // What a caravan reads of the world and the few things it asks of the living.
 public interface ICaravanWorld
@@ -28,7 +29,7 @@ public struct GuardSlot
     public float Away;
 }
 
-public sealed class Caravan
+public sealed class Caravan : Traveller
 {
     public const int MaxGuards = 8;
     public const int MaxBackers = 8;
@@ -43,15 +44,11 @@ public sealed class Caravan
     public float Cargo;
     // The price in escrow until the cargo is settled.
     public long Price;
-    public float2 Position;
     public bool Returning;
     public bool BuyerGone;
     public bool SellerGone;
-    public float Stuck;
-    public float Best;
     public float Length;
     public float Progress;
-    public sbyte Turn = 1;
     // The guard fund in escrow, and who gave how much of all it ever held.
     public long Fund;
     public long Raised;
@@ -86,11 +83,10 @@ public sealed class Caravan
     public void Clear()
     {
         Id = Buyer = Seller = Payer = BackerCount = RaiderCount = 0;
-        Sent = Cargo = Stuck = Best = Length = Progress = 0f;
+        ClearWay();
+        Sent = Cargo = Length = Progress = 0f;
         Price = Fund = Raised = 0;
         Returning = BuyerGone = SellerGone = false;
-        Position = default;
-        Turn = 1;
         Array.Clear(Backers, 0, Backers.Length);
         Array.Clear(Shares, 0, Shares.Length);
         Array.Clear(Guards, 0, Guards.Length);
@@ -107,6 +103,7 @@ public sealed class CaravanTrade : IDealBook
     private readonly SimulationRules _rules;
     private readonly Caravan[] _items;
     private readonly int[] _near = new int[32];
+    private readonly Wayfinder _way;
     private int _count;
     private int _nextId;
 
@@ -114,6 +111,7 @@ public sealed class CaravanTrade : IDealBook
     {
         _accounts = accounts;
         _rules = rules;
+        _way = new Wayfinder(rules);
         _items = new Caravan[rules.CaravanCapacity];
         for (int i = 0; i < _items.Length; i++) _items[i] = new Caravan();
     }
@@ -149,6 +147,9 @@ public sealed class CaravanTrade : IDealBook
             return math.max(colony.Nest.Storage - _rules.CaravanFoodKeep * math.max(SimulationRules.Frame.NestStorageNorm, 1e-3f), 0f);
         return math.max(math.floor(colony.Nest.Stone) - MissingCells(colony.Sites), 0f);
     }
+
+    public bool CanReach(float2 from, float2 to) => _way.CanReach(World, from, to);
+    public float Walk(Traveller traveller, float2 target, float dt) => _way.Step(World, traveller, target, dt);
 
     public float MaxCargo(CargoKind kind) => kind == CargoKind.Food ? _rules.CaravanMaxFood : _rules.CaravanMaxStone;
 
@@ -299,6 +300,7 @@ public sealed class CaravanTrade : IDealBook
                 Refund(c.Payer, c.Price);
                 c.Price = 0;
                 c.Returning = true;
+                c.Forget();
                 c.Best = float.MaxValue;
                 c.Stuck = 0f;
             }
@@ -432,48 +434,22 @@ public sealed class CaravanTrade : IDealBook
     private static void TurnBack(Caravan c, float2 home)
     {
         c.Returning = true;
-        c.Stuck = 0f;
-        c.Best = math.distance(c.Position, home);
+        c.Head(home);
     }
 
     private static void GoOn(Caravan c, float2 target)
     {
         c.Returning = false;
-        c.Stuck = 0f;
-        c.Best = math.distance(c.Position, target);
+        c.Head(target);
     }
 
-    // Steps toward the target, turning aside from what cannot be crossed; returns the share of the way there newly covered.
+    // Returns the share of the way there newly covered.
     private float Move(Caravan c, float2 target, float dt)
     {
-        float2 to = target - c.Position;
-        float distance = math.length(to);
-        float step = math.min(_rules.CaravanSpeed * dt, distance);
-        if (step > 0f)
-        {
-            float2 direction = to / distance;
-            float probe = math.min(math.max(step, _rules.CaravanProbe), distance);
-            // Straight ahead first, then ever further aside, the side that worked last first.
-            for (int k = 0; k < 8; k++)
-            {
-                float angle = math.radians(45f * ((k + 1) / 2)) * ((k & 1) == 1 ? c.Turn : -c.Turn);
-                math.sincos(angle, out float sin, out float cos);
-                float2 heading = new(direction.x * cos - direction.y * sin, direction.x * sin + direction.y * cos);
-                float speed = World != null ? World.Speed(c.Position, c.Position + heading * probe) : 1f;
-                if (!(speed > 0f)) continue;
-                c.Position += heading * (step * math.min(speed, 1f));
-                if (k > 0) c.Turn = angle > 0f ? (sbyte)1 : (sbyte)-1;
-                break;
-            }
-        }
-
-        float left = math.distance(c.Position, target);
-        if (left < c.Best - _rules.CaravanProgressStep)
-        {
-            c.Best = left;
-            c.Stuck = 0f;
-        }
-        else c.Stuck += dt;
+        bool planned = c.Planned;
+        float left = Walk(c, target, dt);
+        // The way there may be longer than the straight line.
+        if (!planned && !c.Returning && c.Length > 0f) c.Length = math.max(c.Length, left);
 
         if (c.Returning || !(c.Length > 0f)) return 0f;
         float progress = math.saturate(1f - math.min(left, c.Best) / c.Length);

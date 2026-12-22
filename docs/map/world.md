@@ -115,7 +115,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 
 ## Saving
 
-- `ChunkStore` stores `NeedsSave` chunks in `worlds/{worldId}/chunks/`: a checkpoint copies them to `ChunkImages` in one frame, a worker writes; eviction and exit write inline. A replica never persists.
+- `ChunkStore` stores `NeedsSave` chunks in `worlds/{worldId}/chunks/`: a checkpoint copies to `ChunkImages` in one frame, a worker writes; eviction and exit write inline. A replica never persists.
   `ChunkCaptureLedger` acknowledges only keys the worker reports committed; the rest stay dirty.
 - On generation the file is applied on top of the procedural result (`TryRestore`).
 - Before a population checkpoint, held fuel returns to its source cell. A blocked placement leaves it with the agent and fails the save.

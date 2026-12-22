@@ -835,3 +835,5 @@ After `build_upkeep`, world row only (colony rows leave them empty). Each group 
 | `debt` | `loansEnabled` | coins | snapshot | Owed by all colonies |
 | `repaid` | `loansEnabled` | coins | window | Repaid to lenders |
 | `defaulted` | `loansEnabled` | loans | window | Loans that passed their due time or died with the colony |
+| `peddlers_arrived`, `peddlers_lost` | `peddlersEnabled` | peddlers | window | Reached a nest with their load, or lost it (no way, no nest left) |
+| `peddler_goods` | `peddlersEnabled` | units | window | Units of goods put into the stock of the market maker |

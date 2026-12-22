@@ -161,18 +161,26 @@ public sealed class ColonyTrader
         var caravans = _economy.Caravans;
         if (!(wanted >= least) || now < party.CaravanAt[(int)kind] || caravans.InFlight(party.Colony.ColonyId, kind)) return;
 
-        ColonyState seller = null;
-        float surplus = 0f;
-        for (int i = 0; i < colonies.Count; i++)
+        // The largest surplus there is a way from; a caravan sent across a wall would only turn back.
+        ColonyState seller;
+        float surplus, bound = float.MaxValue;
+        while (true)
         {
-            var other = colonies[i];
-            if (ReferenceEquals(other, party.Colony)) continue;
-            float spare = caravans.Surplus(other, kind);
-            if (spare <= surplus) continue;
-            surplus = spare;
-            seller = other;
+            seller = null;
+            surplus = 0f;
+            for (int i = 0; i < colonies.Count; i++)
+            {
+                var other = colonies[i];
+                if (ReferenceEquals(other, party.Colony)) continue;
+                float spare = caravans.Surplus(other, kind);
+                if (spare <= surplus || spare >= bound) continue;
+                surplus = spare;
+                seller = other;
+            }
+            if (seller == null) return;
+            if (caravans.CanReach(seller.Nest.Position, party.Colony.Nest.Position)) break;
+            bound = surplus;
         }
-        if (seller == null) return;
 
         float amount = math.min(math.min(wanted, surplus), caravans.MaxCargo(kind));
         long budget = Budget(party);
