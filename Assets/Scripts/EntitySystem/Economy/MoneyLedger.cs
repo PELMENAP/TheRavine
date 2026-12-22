@@ -16,6 +16,8 @@ public enum MoneyReason : byte
     Lesson,
     News,
     Prediction,
+    Caravan,
+    Guard,
     Count,
 }
 

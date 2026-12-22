@@ -112,6 +112,28 @@ public sealed partial class SimulationRules
     [SerializeField] private long predictionPrice = 10;
     [SerializeField] private float predictionSeconds = 600f;
 
+    // Caravans between colonies and their guards.
+    [SerializeField] private bool caravansEnabled;
+    [SerializeField] private int caravanCapacity = 8;
+    [SerializeField] private float caravanSpeed = 2f;
+    // How far ahead the way is felt, how long without getting closer before turning back, and how near counts as arrived.
+    [SerializeField] private float caravanProbe = 1f;
+    [SerializeField] private float caravanStuckSeconds = 60f;
+    [SerializeField] private float caravanArriveRadius = 3f;
+    [SerializeField] private float caravanBiteRadius = 3f;
+    // The share of the storage norm a selling colony keeps.
+    [SerializeField, Range(0f, 1f)] private float caravanFoodKeep = 0.5f;
+    [SerializeField] private float caravanMaxFood = 200f;
+    [SerializeField] private float caravanMaxStone = 16f;
+    [SerializeField] private int caravanGuardSlots = 4;
+    [SerializeField] private float caravanGuardRadius = 6f;
+    [SerializeField] private float caravanGuardGrace = 3f;
+    [SerializeField, Range(0f, 1f)] private float caravanGuardShield = 0.2f;
+    [SerializeField, Range(0f, 1f)] private float caravanGuardShieldMax = 0.8f;
+    // The share of the price the seller puts into the guard fund.
+    [SerializeField, Range(0f, 1f)] private float caravanGuardShare = 0.1f;
+    [SerializeField] private float caravanRecruitRadius = 20f;
+
     private static int[] DefaultCasinoPays() => new[]
     {
         5, 15, 35, 50, 5, 15, 35, 50, 5, 15, 35, 50, 5, 15, 35, 50,
@@ -201,6 +223,23 @@ public sealed partial class SimulationRules
     public float NewsTrustTau => newsTrustTau;
     public long PredictionPrice => predictionPrice;
     public float PredictionSeconds => predictionSeconds;
+    public bool CaravansEnabled => economyEnabled && caravansEnabled;
+    public int CaravanCapacity => caravanCapacity;
+    public float CaravanSpeed => caravanSpeed;
+    public float CaravanProbe => caravanProbe;
+    public float CaravanStuckSeconds => caravanStuckSeconds;
+    public float CaravanArriveRadius => caravanArriveRadius;
+    public float CaravanBiteRadius => caravanBiteRadius;
+    public float CaravanFoodKeep => caravanFoodKeep;
+    public float CaravanMaxFood => caravanMaxFood;
+    public float CaravanMaxStone => caravanMaxStone;
+    public int CaravanGuardSlots => caravanGuardSlots;
+    public float CaravanGuardRadius => caravanGuardRadius;
+    public float CaravanGuardGrace => caravanGuardGrace;
+    public float CaravanGuardShield => caravanGuardShield;
+    public float CaravanGuardShieldMax => caravanGuardShieldMax;
+    public float CaravanGuardShare => caravanGuardShare;
+    public float CaravanRecruitRadius => caravanRecruitRadius;
     public bool CasinoEnabled => casinoEnabled;
     public int[] CasinoPays => casinoPays;
     public float CasinoPayoutFactor(int level) => casinoPayoutFactors[Mathf.Clamp(level, 1, casinoPayoutFactors.Length) - 1];
@@ -302,6 +341,22 @@ public sealed partial class SimulationRules
         if (!(newsTrustTau >= 1f)) newsTrustTau = 1f;
         predictionPrice = System.Math.Clamp(predictionPrice, 2L, MaxPriceBound);
         if (!(predictionSeconds >= 1f)) predictionSeconds = 1f;
+        caravanCapacity = Mathf.Clamp(caravanCapacity, 1, 32);
+        if (!(caravanSpeed > 0f)) caravanSpeed = 0.1f;
+        if (!(caravanProbe > 0f)) caravanProbe = 0.1f;
+        if (!(caravanStuckSeconds >= 1f)) caravanStuckSeconds = 1f;
+        if (!(caravanArriveRadius > 0f)) caravanArriveRadius = 1f;
+        if (!(caravanBiteRadius >= 0f)) caravanBiteRadius = 0f;
+        caravanFoodKeep = caravanFoodKeep >= 0f ? Mathf.Min(caravanFoodKeep, 1f) : 1f;
+        if (!(caravanMaxFood >= 1f)) caravanMaxFood = 1f;
+        if (!(caravanMaxStone >= 1f)) caravanMaxStone = 1f;
+        caravanGuardSlots = Mathf.Clamp(caravanGuardSlots, 1, Caravan.MaxGuards);
+        if (!(caravanGuardRadius >= 0f)) caravanGuardRadius = 0f;
+        if (!(caravanGuardGrace >= 0f)) caravanGuardGrace = 0f;
+        caravanGuardShield = Mathf.Clamp01(caravanGuardShield);
+        caravanGuardShieldMax = Mathf.Clamp01(caravanGuardShieldMax);
+        caravanGuardShare = Mathf.Clamp01(caravanGuardShare);
+        if (!(caravanRecruitRadius >= 0f)) caravanRecruitRadius = 0f;
         if (casinoPays == null || casinoPays.Length != 48) casinoPays = DefaultCasinoPays();
         for (int i = 0; i < casinoPays.Length; i++) casinoPays[i] = Mathf.Clamp(casinoPays[i], 0, MaxCasinoPay);
         if (casinoPayoutFactors == null || casinoPayoutFactors.Length != 3) casinoPayoutFactors = new[] { 0.47f, 0.8f, 0.71f };

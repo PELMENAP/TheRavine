@@ -154,7 +154,7 @@ public sealed class AgentSnapshotStream
         EntriesSent += filled;
     }
 
-    private static bool TryGetCenter(NetworkManager network, ulong clientId, out float3 center)
+    internal static bool TryGetCenter(NetworkManager network, ulong clientId, out float3 center)
     {
         center = default;
         if (!network.ConnectedClients.TryGetValue(clientId, out NetworkClient client) || client == null) return false;

@@ -31,6 +31,19 @@ public static class DealDesk
                     request.Amount, now, out id);
             case DealVerb.BuyNews:
                 return economy.News.Buy(actor.Account, request.Target, now, out id, out amount);
+            case DealVerb.OrderCaravan:
+            {
+                var kind = (CargoKind)math.clamp(request.Subject, 0, byte.MaxValue);
+                if (kind >= CargoKind.Count) return DealResult.BadRequest;
+                amount = economy.CargoQuote(kind, math.min(request.Value, economy.Caravans.MaxCargo(kind)));
+                if (amount <= 0) return DealResult.BadRequest;
+                return economy.Caravans.Order(actor.Account, Colony(colonies, request.Target), Colony(colonies, (int)request.Amount),
+                    kind, request.Value, amount, out id);
+            }
+            case DealVerb.SponsorGuard:
+                id = request.Target;
+                amount = request.Amount;
+                return economy.Caravans.Sponsor(actor.Account, request.Target, request.Amount);
             default:
                 return DealResult.BadRequest;
         }
@@ -47,6 +60,9 @@ public static class DealDesk
             case DealTab.Lessons:
                 Lessons(packet, economy, in actor, now);
                 News(packet, economy, actor.Account, now);
+                break;
+            case DealTab.Caravans:
+                Caravans(packet, economy, colonies, actor.Account);
                 break;
         }
     }
@@ -151,6 +167,38 @@ public static class DealDesk
                 Seconds = (float)math.max(o.Expires - now, 0d),
             });
         }
+    }
+
+    // A caravan: Party the seller, Aux the buyer, Value the cargo, Score its guards, Amount the guard fund, Back the price held.
+    // A quote: Party a colony with a surplus, Value how much it spares, Amount what that costs.
+    private static void Caravans(DealPacket packet, WorldEconomy economy, ColonyRegistry colonies, int account)
+    {
+        var trade = economy.Caravans;
+        for (int i = 0; i < trade.Count; i++)
+        {
+            var c = trade.At(i);
+            var flags = DealFlags.CanAct;
+            if (c.Payer == account) flags |= DealFlags.Own;
+            if (c.Returning) flags |= DealFlags.Returning;
+            packet.Add(new DealRow
+            {
+                Kind = DealRowKind.Caravan, Flags = flags, Id = c.Id, Party = c.Seller, Aux = c.Buyer, Subject = (int)c.Kind,
+                Value = c.Cargo, Score = c.GuardCount, Amount = c.Fund, Back = c.Price, X = c.Position.x, Z = c.Position.y,
+            });
+        }
+        if (!SimulationRules.Active.CaravansEnabled) return;
+        for (int i = 0; i < colonies.Count; i++)
+            for (var kind = CargoKind.Food; kind < CargoKind.Count; kind++)
+            {
+                float spare = math.min(trade.Surplus(colonies[i], kind), trade.MaxCargo(kind));
+                if (!(spare >= 1f)) continue;
+                long price = economy.CargoQuote(kind, spare);
+                packet.Add(new DealRow
+                {
+                    Kind = DealRowKind.CaravanQuote, Flags = DealFlags.CanAct, Party = colonies[i].ColonyId, Subject = (int)kind,
+                    Value = spare, Amount = price, Back = price,
+                });
+            }
     }
 
     private static ColonyState Colony(ColonyRegistry colonies, int id) => colonies.TryGetById(id, out var colony) ? colony : null;

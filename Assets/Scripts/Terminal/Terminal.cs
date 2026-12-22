@@ -130,7 +130,8 @@ namespace TheRavine.Base
                 new MarketCommand(),
                 new BountyCommand(),
                 new LessonCommand(),
-                new NewsCommand()
+                new NewsCommand(),
+                new CaravanCommand()
             );
 
 #if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS

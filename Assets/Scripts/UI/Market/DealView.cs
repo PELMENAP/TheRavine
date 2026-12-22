@@ -20,6 +20,7 @@ public static class DealView
         DealResult.NotEligible => "условия не выполнены",
         DealResult.NoGoods => "нечего передать",
         DealResult.AlreadyKnown => "это уже известно",
+        DealResult.Sated => "желудок полон",
         _ => "сделки недоступны",
     };
 
@@ -32,6 +33,9 @@ public static class DealView
         DealVerb.BuyLesson => "Урок",
         DealVerb.SellNews => "Продажа новости",
         DealVerb.BuyNews => "Покупка новости",
+        DealVerb.OrderCaravan => "Караван",
+        DealVerb.SponsorGuard => "Взнос на охрану",
+        DealVerb.RaidCaravan => "Налёт на караван",
         _ => "Сделка",
     };
 
@@ -60,8 +64,15 @@ public static class DealView
             $"{row.Back} вернётся, если не подтвердится{Own(row)}",
         DealRowKind.NewsSale => $"куплено #{row.Id}: {Claim((NewsKind)row.Subject)} в ({Number(row.X)}; {Number(row.Z)}), " +
             $"доверие {Number(row.Score)}, в залоге {row.Back}, {Number(row.Seconds)} с",
+        DealRowKind.Caravan => $"караван #{row.Id} {row.Party} → {row.Aux}: {Cargo((CargoKind)row.Subject)} {Number(row.Value)}, " +
+            $"охраны {Number(row.Score)}, на охрану {row.Amount} монет, в залоге {row.Back}, ({Number(row.X)}; {Number(row.Z)})" +
+            ((row.Flags & DealFlags.Returning) != 0 ? ", возвращается" : string.Empty) + Own(row),
+        DealRowKind.CaravanQuote => $"колония {row.Party} продаёт: {Cargo((CargoKind)row.Subject)} до {Number(row.Value)} за {row.Amount} монет; " +
+            "за недошедшее деньги вернутся",
         _ => string.Empty,
     };
+
+    public static string Cargo(CargoKind kind) => kind == CargoKind.Stone ? "камень" : "еда";
 
     public static string Claim(NewsKind kind) => kind == NewsKind.Danger ? "опасное место" : "место с едой";
 
@@ -69,6 +80,7 @@ public static class DealView
     {
         DealTab.Bounties => "Открытых баунти нет",
         DealTab.Lessons => "Уроков и новостей нет",
+        DealTab.Caravans => "Караванов и излишков нет",
         _ => "Пусто",
     };
 

@@ -61,6 +61,8 @@ public struct EnergyFlows
     public float GutRelease;
     // Food a colony bought: its energy left the stock unbooked when the item was picked up.
     public float TradeIntake;
+    // Cargo that left the tracked stocks for good: lost on the way or eaten by a player.
+    public float CaravanOut;
 
     public readonly float Inflow
         => FoodSpawn + FoodMaturation + ChildStart + FuelHeat + SpawnStart + StarvationReturn + ClampGain + ViralNet + RescaleNet
@@ -70,7 +72,7 @@ public struct EnergyFlows
         => Basal + Movement + DigestionLoss + Speech + Threaten + Dash + Strike + Reproduce + RestHeal + HealPassive
          + CorpseSpoil + DeathLoss + YieldLoss + OverflowLoss + StoreLoss + Wilt + SoilRelease + WarmthDraw + WarmthDecay + Codex + Social + Build
          + CellBasal + CellDivision + CellFruitCost + CellDeath + CellEmigrate
-         + CritterEat + CritterDrain + CritterBirth + CritterDeath + GutHold;
+         + CritterEat + CritterDrain + CritterBirth + CritterDeath + GutHold + CaravanOut;
 
     public void Add(in EnergyFlows o)
     {
@@ -132,6 +134,7 @@ public struct EnergyFlows
         GutHold     += o.GutHold;
         GutRelease += o.GutRelease;
         TradeIntake += o.TradeIntake;
+        CaravanOut += o.CaravanOut;
     }
 }
 
@@ -149,6 +152,7 @@ public sealed class EnergyLedger
     public float StockWarmth;
     public float StockCells;
     public float StockCritters;
+    public float StockCaravans;
     public float Stock;
     public float StockPrev;
     public float Residual;
@@ -163,7 +167,8 @@ public sealed class EnergyLedger
 
     public void ResetWindow() => Window = default;
 
-    public void Sample(float entities, float nest, float food, float corpses, float soil, float warmth, float cells = 0f, float critters = 0f)
+    public void Sample(float entities, float nest, float food, float corpses, float soil, float warmth, float cells = 0f, float critters = 0f,
+        float caravans = 0f)
     {
         float soilPrev   = StockSoil;
         float warmthPrev = StockWarmth;
@@ -175,9 +180,10 @@ public sealed class EnergyLedger
         StockWarmth   = warmth;
         StockCells    = cells;
         StockCritters = critters;
+        StockCaravans = caravans;
 
         StockPrev = Stock;
-        Stock     = entities + nest + food + corpses + soil + warmth + cells + critters;
+        Stock     = entities + nest + food + corpses + soil + warmth + cells + critters + caravans;
         Last      = Flows;
         Window.Add(in Last);
         Flows     = default;

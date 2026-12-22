@@ -3,7 +3,7 @@ Root: `Assets/Scripts/EntitySystem/Economy/`. Assembly: `EntitySystem`. Save typ
 Flag: `SimulationRules.economyEnabled` (off). Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`.
 Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests`, `ColonyTraderTests`,
 `MarketViewDataTests`, `MarketViewTests`,
-`SiteServicesTests`, `LobbyTests`, `SlotMachineTests`, `BountyTests`, `KnowledgeTradeTests` in `Assets/Tests/EditMode/`.
+`SiteServicesTests`, `LobbyTests`, `SlotMachineTests`, `BountyTests`, `KnowledgeTradeTests`, `CaravanTests` in `Assets/Tests/EditMode/`.
 
 ## Entry points
 | Type | File | Role |
@@ -30,10 +30,13 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `BountyBoard` | `Assets/Scripts/EntitySystem/Economy/BountyBoard.cs` | Money in escrow for energy brought to a colony |
 | `DealPacket` | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | Rows of one deals tab; `Encode`, `TryDecode`, events |
 | `PlayerController.Deals.cs` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Deals.cs` | Deal RPCs |
-| `DealCommand`, `DealView` | `Assets/Scripts/Terminal/DealCommand.cs`, `Assets/Scripts/UI/Market/DealView.cs` | Terminal commands of the deals and their words (`~bounty`, `~lesson`, `~news`) |
+| `DealCommand`, `DealView` | `Assets/Scripts/Terminal/DealCommand.cs`, `Assets/Scripts/UI/Market/DealView.cs` | Deal commands and words: `~bounty`, `~lesson`, `~news`, `~caravan` |
 | `LessonBook`, `LessonXp` | `Assets/Scripts/EntitySystem/Economy/LessonBook.cs` | Paid lessons: offers, escrow by time together, extra XP to a cap |
 | `NewsMarket` | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | News of places with trust in sellers; paid predictions |
-| `EntityManager.EconomyWorld` | `Assets/Scripts/EntitySystem/AI/EntityManager.Economy.cs` | What deals read of the living world (`ILessonWorld`, `INewsWorld`) |
+| `EntityManager.EconomyWorld` | `Assets/Scripts/EntitySystem/AI/EntityManager.Economy.cs` | What deals read of the living world (`ILessonWorld`, `INewsWorld`, `ICaravanWorld`) |
+| `CaravanTrade`, `CaravanRaid` | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | Cargo on its way between nests, movement, raids, guards, settlement |
+| `CaravanSnapshotCodec`, `CaravanSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/CaravanSnapshotCodec.cs`, `CaravanSnapshotStream.cs` | `ravine.caravans` named message |
+| `CaravanViews` | `Assets/Scripts/EntitySystem/AI/Population/CaravanViews.cs` | Pooled pictures with cargo and guard count; art: `EntityManager.caravanPrefab` |
 | `PriceHistory` | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | Per good a ring of `PriceBucket`: weighted price, range, volume, density |
 | `MarketPacket` | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | What one panel shows; `Build`, `Encode`, `TryDecode`, `MarketViewEvent` |
 | `MarketPanel`, `MarketLauncher` | `Assets/Scripts/UI/Market/MarketPanel.cs`, `MarketLauncher.cs` | Runtime UI Toolkit panel, key M, sheet `Assets/Resources/UI/Market.uss` |
@@ -93,6 +96,15 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
   `ColonyPoiBoard` holds and buys by need (`TradeFor`, in the trade window).
 - A creature pays one of another colony for `KnowledgeSystem.Teach`; the second half follows only if its own `Search` accepts it.
 - Trust is kept per account, for a player by its profile key; a creature's record of lessons and the trust are saved, open deals are not.
+- `caravansEnabled`: cargo leaves the seller's nest at once, the price waits in escrow, the seller is paid for the share that arrives.
+  Food on the way is in the energy stock (`EnergyLedger.StockCaravans`); lost or eaten by a player it is `CaravanOut`, once.
+  A caravan feels its way around water and ravine walls, turns back when stuck or when the buyer dies, and is lost when both are gone.
+- Food on a caravan is bitten by any body outside the two colonies and not paying for it, with the portion of a nest raid: agents from
+  `EatCommand`, wild critters through `TryRaidNest`, players by request. Each guard near it cuts the bite (`caravanGuardShield`).
+- The guard fund is the seller's share plus sponsors'. A body that stays near takes a slot: half of the slot's share is paid with the way
+  covered, half on arrival by the cargo kept; a guard that raided gets nothing more. Idle fed creatures are recruited through `Recruit`.
+- A colony short of food or blocks orders from the largest surplus in its trade window. Caravans are saved; one a player pays for is saved
+  turned back, with the price returned.
 
 ## Invariants
 - `stock = opening + mint + join - leave` (`MoneyLedger.Residual` is zero).

@@ -14,6 +14,37 @@ namespace TheRavine.Base
         public EconomyTrust Clone() => new() { account = account, key = key, value = value };
     }
 
+    // A caravan on its way, with what it holds in escrow.
+    [MemoryPackable]
+    public partial class EconomyCaravan
+    {
+        public int buyer;
+        public int seller;
+        public int payer;
+        public byte kind;
+        public float sent;
+        public float cargo;
+        public long price;
+        public float x;
+        public float z;
+        public bool returning;
+        public bool buyerGone;
+        public bool sellerGone;
+        public float progress;
+        public long fund;
+        public long raised;
+        public int[] backers;
+        public long[] shares;
+
+        public EconomyCaravan Clone()
+        {
+            var copy = (EconomyCaravan)MemberwiseClone();
+            copy.backers = backers != null ? (int[])backers.Clone() : null;
+            copy.shares = shares != null ? (long[])shares.Clone() : null;
+            return copy;
+        }
+    }
+
     // The money and stone of a world that live nowhere else. Player balances are in the profiles and in WorldState.currency.
     [MemoryPackable]
     public partial class EconomySave
@@ -44,6 +75,7 @@ namespace TheRavine.Base
         public int[] lessonTeachers;
         public int[] lessonCounts;
         public EconomyTrust[] trust;
+        public EconomyCaravan[] caravans;
 
         public EconomySave Clone() => new()
         {
@@ -69,6 +101,7 @@ namespace TheRavine.Base
             lessonTeachers = lessonTeachers != null ? (int[])lessonTeachers.Clone() : null,
             lessonCounts = lessonCounts != null ? (int[])lessonCounts.Clone() : null,
             trust = trust != null ? Array.ConvertAll(trust, t => t?.Clone()) : null,
+            caravans = caravans != null ? Array.ConvertAll(caravans, c => c?.Clone()) : null,
         };
     }
 }

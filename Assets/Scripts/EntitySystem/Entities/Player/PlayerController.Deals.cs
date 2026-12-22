@@ -59,6 +59,16 @@ namespace TheRavine.EntityControl
             if ((!moneyJoined && !TryJoinEconomy()) || !ServiceLocator.Services.TryGet(out ColonyRegistry colonies))
                 return DealResult.NotReady;
 
+            if (request.Verb == DealVerb.RaidCaravan)
+            {
+                id = request.Target;
+                // A bite of a caravan is a meal: it spends the eating budget and trains what eating trains.
+                if (!TryConsumeEat()) return DealResult.Busy;
+                DealResult raid = player.RaidCaravan(economy.Caravans, MoneyAccount, request.Target);
+                if (raid == DealResult.Ok) skillGraph?.Award(EntityAction.Eat, SimulationClock.Time);
+                return raid;
+            }
+
             return DealDesk.Submit(economy, colonies, Actor(body), in request, SimulationClock.TimeD, out id, out amount);
         }
 

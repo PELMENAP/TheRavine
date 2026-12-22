@@ -611,6 +611,16 @@ namespace TheRavine.EntityControl
             return result;
         }
 
+        public ulong ClientId => playerController != null ? playerController.OwnerClientId : 0ul;
+
+        // A server-side bite of a caravan in reach.
+        public DealResult RaidCaravan(CaravanTrade trade, int account, int id)
+        {
+            if (IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return DealResult.Dead;
+            Vector3 at = body.Position;
+            return CaravanRaid.Try(body, digestion, trade, new float2(at.x, at.z), account, id, in SimulationRules.Frame, out _);
+        }
+
         public bool RequestPlace(long position, int objectId, byte level = 0) => playerController.RequestPlace(position, objectId, level);
         public bool RequestPickUp(long position, byte level = 0) => playerController.RequestPickUp(position, level);
         public bool RequestCraft(int recipeIndex) => playerController.RequestCraft(recipeIndex);

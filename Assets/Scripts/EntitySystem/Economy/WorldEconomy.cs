@@ -38,8 +38,14 @@ public sealed class WorldEconomy
         Bounties = new BountyBoard(Accounts, rules);
         Lessons = new LessonBook(Accounts, rules);
         News = new NewsMarket(Accounts, rules);
-        _books = new IDealBook[] { Bounties, Lessons, News };
+        Caravans = new CaravanTrade(Accounts, rules);
+        _books = new IDealBook[] { Bounties, Lessons, News, Caravans };
     }
+
+    private double _lastDeals = double.NaN;
+    public CaravanTrade Caravans { get; }
+    // Which goods are plant food; the food price of caravans and colonies.
+    public System.Func<int, bool> IsPlantFood { get; set; }
 
     // Who each joined player is between sessions, and the trust of those away.
     private readonly Dictionary<int, string> _keys = new();
@@ -92,6 +98,7 @@ public sealed class WorldEconomy
             Accounts.Open(CodexAuthor.ForColony(save.colonyIds[i]), save.treasuries[i]);
         LoadWallets(save);
         LoadKnowledge(save);
+        if (!Caravans.Restore(save.caravans)) PartsRejected = true;
         return true;
     }
 
@@ -146,6 +153,8 @@ public sealed class WorldEconomy
             Lessons.Step(now);
             Lessons.Seek(now);
             News.Step(now);
+            Caravans.Step(double.IsNaN(_lastDeals) ? 0f : (float)math.max(now - _lastDeals, 0d), _colonies);
+            _lastDeals = now;
         }
         History.Step(now, Census);
         if (map != null && now >= _nextCensus)
@@ -277,6 +286,35 @@ public sealed class WorldEconomy
         }
     }
 
+    // The reference price of one unit of cargo: a unit of food energy at the cheapest plant food, or one block.
+    public double CargoPrice(CargoKind kind)
+    {
+        if (kind == CargoKind.Stone)
+        {
+            int block = _rules.EconomyGoodIndex(_rules.StoneBlockId);
+            return block < 0 ? 0d : Reference(block);
+        }
+
+        float energy = TheRavine.EntityControl.PlayerEating.Nutrition(FoodKind.Plant, in SimulationRules.Frame);
+        long best = 0;
+        for (int i = 0; i < _rules.EconomyGoodCount; i++)
+            if (IsPlantFood != null && IsPlantFood(_rules.GoodAt(i).objectId) && (best == 0 || Reference(i) < best)) best = Reference(i);
+        return best > 0 && energy > 0f ? best / (double)energy : _rules.BountyColonyRate;
+    }
+
+    // What a caravan of this cargo costs, the same for a colony and a player; 0 when the cargo has no price.
+    public long CargoQuote(CargoKind kind, float amount)
+    {
+        double unit = CargoPrice(kind);
+        return unit > 0d && amount > 0f ? (long)math.max(math.ceil(unit * amount), 1d) : 0L;
+    }
+
+    private long Reference(int index)
+    {
+        long quoted = Maker.Reference(index);
+        return quoted > 0 ? quoted : _rules.GoodAt(index).basePrice;
+    }
+
     public void ColonyExtinct(ColonyState colony)
     {
         CloseDeals(AccountOf(colony));
@@ -361,6 +399,7 @@ public sealed class WorldEconomy
         Census.Capture(out save.censusGoods, out save.censusAverages);
         CaptureWallets(save);
         CaptureKnowledge(save);
+        Caravans.Capture(out save.caravans);
         return save;
     }
 

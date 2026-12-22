@@ -85,6 +85,7 @@ public sealed class ColonyTrader
                 : new TradeFee(MoneyAccounts.Vault, _rules.NestFee);
             Step(party, now);
             if (_rules.BountiesEnabled) FundBounties(party, now);
+            if (_rules.CaravansEnabled) OrderCaravans(colonies, party);
             if (_rules.KnowledgeTradeEnabled)
                 _economy.News.TradeFor(colony, colony.Nest != null ? Need(colony, TaskKind.BringFood) : 0f, Budget(party), now);
         }
@@ -138,6 +139,45 @@ public sealed class ColonyTrader
             if (total > 0)
                 _economy.Bounties.Fund(party.Account, colony, kind, rate, total, _rules.BountyColonySeconds, now, out _);
         }
+    }
+
+    // A colony short of food or blocks buys the largest surplus of another, one caravan per cargo at a time.
+    private void OrderCaravans(ColonyRegistry colonies, Party party)
+    {
+        var colony = party.Colony;
+        if (colony.Nest == null) return;
+        ref readonly var frame = ref SimulationRules.Frame;
+        float food = Need(colony, TaskKind.BringFood) > 0f
+            ? frame.TaskStorageLow * math.max(frame.NestStorageNorm, 1e-3f) - colony.Nest.Storage : 0f;
+        Order(colonies, party, CargoKind.Food, food);
+        Order(colonies, party, CargoKind.Stone, MissingCells(colony.Sites, out _) - math.floor(math.max(colony.Nest.Stone, 0f)));
+    }
+
+    private void Order(ColonyRegistry colonies, Party party, CargoKind kind, float wanted)
+    {
+        var caravans = _economy.Caravans;
+        if (!(wanted > 0f) || caravans.InFlight(party.Colony.ColonyId, kind)) return;
+
+        ColonyState seller = null;
+        float surplus = 0f;
+        for (int i = 0; i < colonies.Count; i++)
+        {
+            var other = colonies[i];
+            if (ReferenceEquals(other, party.Colony)) continue;
+            float spare = caravans.Surplus(other, kind);
+            if (spare <= surplus) continue;
+            surplus = spare;
+            seller = other;
+        }
+        if (seller == null) return;
+
+        float amount = math.min(math.min(wanted, surplus), caravans.MaxCargo(kind));
+        long budget = Budget(party);
+        // A colony that cannot pay for the whole load buys what it can.
+        double unit = _economy.CargoPrice(kind);
+        if (unit > 0d) amount = (float)math.min(amount, budget / unit);
+        long price = _economy.CargoQuote(kind, amount);
+        if (price > 0 && price <= budget) caravans.Order(party.Account, party.Colony, seller, kind, amount, price, out _);
     }
 
     private long Budget(Party party)

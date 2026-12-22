@@ -8,7 +8,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2060 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1793 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1657 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1684 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 975 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 931 |
@@ -25,9 +25,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 676 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 661 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 651 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
+| `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 644 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 635 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 611 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 584 |
@@ -49,6 +50,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 514 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 512 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
+| `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 509 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 509 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 508 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 504 |
@@ -250,90 +252,91 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 18–1657 class EntityManager
-  - 108 RegisterEnergyConsumer
-  - 109 UnregisterEnergyConsumer
-  - 130 RaiseSpawned
-  - 131 RaiseDied
-  - 196 GetRandomEntity
-  - 199 SeedProbeStrain
-  - 203 FounderContext
-  - 211 SpawnEntity
-  - 218 SpawnChild
-  - 220 UpdateDiagnostics
-  - 229 EvolveGenotypes
-  - 235 SeedRandomStrain
-  - 238 Update
-  - 309 TickSnapshots
-  - 317 TickPuppets
-  - 328 StampAgents
-  - 349 TreadAgents
-  - 366 ApplyFireHeat
-  - 394 ApplyWildWind
-  - 414 OnLightningPresented
-  - 417 ApplyLightning
-  - 442 DecayWarmth
-  - 450 SampleEnergy
-  - 474 CollectObservers
-  - 485 ReportThreat
-  - 496 Awake
-  - 584 InitializePopulation
-  - 604 CreateCodex
-  - 625 CaptureCodex
-  - 634 CreateEconomy
-  - 660 SettleWallets
-  - 668 IsPlantFood
-  - 675 CaptureEconomy
-  - 688 StepCodex
-  - 696 CreateColonies
-  - 720 AddExtraColonies
-  - 744 ScoreColonySite
-  - 754 RefreshNestScore
-  - 764 ApplyScenarioFood
-  - 772 AddColony
-  - 782 AddRuntimeColony
-  - 791 SaveBrain
-  - 794 LoadBrain
-  - 797 BrainModelName
-  - 799 ColonyModelName
-  - 802 SaveBestBrainAsync
-  - 812 LoadBrainAsync
-  - 852 ApplyLoadedBrain
-  - 871 Start
-  - 885 StopStartupAsync
-  - 892 InitializeSimulationAsync
-  - 994 DelaySimulation
-  - 1005 TickAgents
-  - 1056 PromoteUrgent
-  - 1058 CloseTickWindow
-  - 1089 SweepSkills
-  - 1104 SolveSkills
-  - 1119 IsTickable
-  - 1121 RunTickBatch
-  - 1188 BeginColonyBatches
-  - 1193 RunColonyDecisions
-  - 1198 RunFlocking
-  - 1216 TickColonies
-  - 1272 UpdatePack
-  - 1288 ChooseCaste
-  - 1326 Stimulus
-  - 1333 TickNests
-  - 1388 SetEntityVisible
-  - 1399 SetEntityLabelNear
-  - 1409 SetEntitiesVisible
-  - 1415 RebuildTickSnapshot
-  - 1447 UpdateVisibility
-  - 1476 UpdateVisibilityByCamera
-  - 1517 CreateNestViews
-  - 1523 CreateNestView
-  - 1530 DropCarriedObjects
-  - 1540 ReleaseServices
-  - 1546 UnregisterServices
-  - 1575 OnSplash
-  - 1584 WorldFeatures
-  - 1591 ResolveRules
-  - 1607 OnDestroy
-  - 1614 DisposeSimulation
+- 18–1684 class EntityManager
+  - 112 RegisterEnergyConsumer
+  - 113 UnregisterEnergyConsumer
+  - 134 RaiseSpawned
+  - 135 RaiseDied
+  - 200 GetRandomEntity
+  - 203 SeedProbeStrain
+  - 207 FounderContext
+  - 215 SpawnEntity
+  - 222 SpawnChild
+  - 224 UpdateDiagnostics
+  - 233 EvolveGenotypes
+  - 239 SeedRandomStrain
+  - 242 Update
+  - 315 TickSnapshots
+  - 323 TickPuppets
+  - 334 TickCaravanViews
+  - 350 StampAgents
+  - 371 TreadAgents
+  - 388 ApplyFireHeat
+  - 416 ApplyWildWind
+  - 436 OnLightningPresented
+  - 439 ApplyLightning
+  - 464 DecayWarmth
+  - 472 SampleEnergy
+  - 496 CollectObservers
+  - 507 ReportThreat
+  - 518 Awake
+  - 606 InitializePopulation
+  - 626 CreateCodex
+  - 647 CaptureCodex
+  - 656 CreateEconomy
+  - 685 SettleWallets
+  - 693 IsPlantFood
+  - 700 CaptureEconomy
+  - 713 StepCodex
+  - 721 CreateColonies
+  - 745 AddExtraColonies
+  - 769 ScoreColonySite
+  - 779 RefreshNestScore
+  - 789 ApplyScenarioFood
+  - 797 AddColony
+  - 807 AddRuntimeColony
+  - 816 SaveBrain
+  - 819 LoadBrain
+  - 822 BrainModelName
+  - 824 ColonyModelName
+  - 827 SaveBestBrainAsync
+  - 837 LoadBrainAsync
+  - 877 ApplyLoadedBrain
+  - 896 Start
+  - 910 StopStartupAsync
+  - 917 InitializeSimulationAsync
+  - 1020 DelaySimulation
+  - 1031 TickAgents
+  - 1082 PromoteUrgent
+  - 1084 CloseTickWindow
+  - 1115 SweepSkills
+  - 1130 SolveSkills
+  - 1145 IsTickable
+  - 1147 RunTickBatch
+  - 1214 BeginColonyBatches
+  - 1219 RunColonyDecisions
+  - 1224 RunFlocking
+  - 1242 TickColonies
+  - 1298 UpdatePack
+  - 1314 ChooseCaste
+  - 1352 Stimulus
+  - 1359 TickNests
+  - 1414 SetEntityVisible
+  - 1425 SetEntityLabelNear
+  - 1435 SetEntitiesVisible
+  - 1441 RebuildTickSnapshot
+  - 1473 UpdateVisibility
+  - 1502 UpdateVisibilityByCamera
+  - 1543 CreateNestViews
+  - 1549 CreateNestView
+  - 1556 DropCarriedObjects
+  - 1566 ReleaseServices
+  - 1572 UnregisterServices
+  - 1601 OnSplash
+  - 1610 WorldFeatures
+  - 1617 ResolveRules
+  - 1633 OnDestroy
+  - 1640 DisposeSimulation
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -1065,47 +1068,9 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 652 ComputeDangerLevel
   - 665 ComputeBreedReadiness
 
-## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
-
-- 6–653 class SparseSchedulingTests
-  - 22 SetUp
-  - 32 TearDown
-  - 42 NewInstincts
-  - 56 NewUtility
-  - 65 NewList
-  - 92 Sum
-  - 95 Same
-  - 98 Same
-  - 102 ChangedStates
-  - 113 ChangedUtilityRows
-  - 121 Activate
-  - 135 Run
-  - 139 AssertRowsMatchSingleRowReference
-  - 160 AssertOnlyRowsChanged
-  - 176 ContiguousBatchMatchesTheRangeSchedule
-  - 216 SparseBatchProcessesOnlyTheActiveRows
-  - 237 FirstAndLastRowOfALargePopulationAreTheOnlyRowsProcessed
-  - 256 RangeScheduleRewritesInactiveRowsTheListScheduleKeeps
-  - 280 EmptyBatchSchedulesNothing
-  - 300 SingleActiveAgentIsAContiguousBatchOfOne
-  - 317 DisposedDeathPendingAndInactiveAgentsAreNotScheduled
-  - 365 Snapshot
-  - 373 Rebuild
-  - 383 NewModels
-  - 394 RowsOf
-  - 401 UrgentPromotionFromOutsideTheBatchKeepsManagerIndexAndStaysSparse
-  - 442 RepeatedPromotionAcrossWindowsAlwaysLandsInTheBatchAndNeverRenumbers
-  - 488 PromotionOfAnAlreadyTickedAgentIsDroppedWhenTheSnapshotIsFull
-  - 509 ActiveRowListEnforcesUniquenessAndCapacity
-  - 537 ListLargerThanTheSystemSchedulesNothing
-  - 551 LastRowOfTheCapacityIsScheduled
-  - 564 ManagerIndexChangeAfterSwapBackFollowsTheAgent
-  - 613 SparseSchedulingAllocatesNothing
-  - 630 PromotionAndBatchMapAllocateNothing
-
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 
-- 10–650 class PlayerEntity
+- 10–660 class PlayerEntity
   - 44 AddComponentsToEntity
   - 57 AddCreatureComponents
   - 97 AddWorldComponents
@@ -1151,15 +1116,54 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 597 RequestDealView
   - 598 RequestLobby
   - 601 TryEat
-  - 614 RequestPlace
-  - 615 RequestPickUp
-  - 616 RequestCraft
-  - 617 RequestInventoryLayout
-  - 618 IsInventoryLayoutAcknowledged
-  - 620 RestoreProfileVitals
-  - 628 ApplyServerVitals
-  - 636 SetControlMode
-  - 646 DeepClean
+  - 617 RaidCaravan
+  - 624 RequestPlace
+  - 625 RequestPickUp
+  - 626 RequestCraft
+  - 627 RequestInventoryLayout
+  - 628 IsInventoryLayoutAcknowledged
+  - 630 RestoreProfileVitals
+  - 638 ApplyServerVitals
+  - 646 SetControlMode
+  - 656 DeepClean
+
+## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
+
+- 6–653 class SparseSchedulingTests
+  - 22 SetUp
+  - 32 TearDown
+  - 42 NewInstincts
+  - 56 NewUtility
+  - 65 NewList
+  - 92 Sum
+  - 95 Same
+  - 98 Same
+  - 102 ChangedStates
+  - 113 ChangedUtilityRows
+  - 121 Activate
+  - 135 Run
+  - 139 AssertRowsMatchSingleRowReference
+  - 160 AssertOnlyRowsChanged
+  - 176 ContiguousBatchMatchesTheRangeSchedule
+  - 216 SparseBatchProcessesOnlyTheActiveRows
+  - 237 FirstAndLastRowOfALargePopulationAreTheOnlyRowsProcessed
+  - 256 RangeScheduleRewritesInactiveRowsTheListScheduleKeeps
+  - 280 EmptyBatchSchedulesNothing
+  - 300 SingleActiveAgentIsAContiguousBatchOfOne
+  - 317 DisposedDeathPendingAndInactiveAgentsAreNotScheduled
+  - 365 Snapshot
+  - 373 Rebuild
+  - 383 NewModels
+  - 394 RowsOf
+  - 401 UrgentPromotionFromOutsideTheBatchKeepsManagerIndexAndStaysSparse
+  - 442 RepeatedPromotionAcrossWindowsAlwaysLandsInTheBatchAndNeverRenumbers
+  - 488 PromotionOfAnAlreadyTickedAgentIsDroppedWhenTheSnapshotIsFull
+  - 509 ActiveRowListEnforcesUniquenessAndCapacity
+  - 537 ListLargerThanTheSystemSchedulesNothing
+  - 551 LastRowOfTheCapacityIsScheduled
+  - 564 ManagerIndexChangeAfterSwapBackFollowsTheAgent
+  - 613 SparseSchedulingAllocatesNothing
+  - 630 PromotionAndBatchMapAllocateNothing
 
 ## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
 
@@ -1193,6 +1197,49 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 586 OnDisable
   - 588 OnDestroy
   - 594 DisposeAll
+
+## `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs`
+
+- 7–7 enum CargoKind
+- 10–20 interface ICaravanWorld
+- 22–29 struct GuardSlot
+- 31–99 class Caravan
+  - 76 Raided
+  - 84 ShareOfFund
+  - 86 Clear
+- 104–621 class CaravanTrade
+  - 115 CaravanTrade
+  - 127 At
+  - 147 Surplus
+  - 155 MaxCargo
+  - 157 InFlight
+  - 164 Order
+  - 200 Sponsor
+  - 210 Bite
+  - 244 Step
+  - 274 Refundable
+  - 289 Close
+  - 320 Capture
+  - 353 Restore
+  - 391 Sound
+  - 407 Find
+  - 414 Back
+  - 431 Living
+  - 434 TurnBack
+  - 441 GoOn
+  - 449 Move
+  - 488 Guard
+  - 518 Contains
+  - 520 FreeBody
+  - 533 Pay
+  - 542 Settle
+  - 579 Lose
+  - 589 End
+  - 606 Refund
+  - 608 Pay
+  - 613 MissingCells
+- 624–644 class CaravanRaid
+  - 626 Try
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
@@ -1894,6 +1941,42 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 426 AccumulateCopy
   - 453 AccumulateAndClear
   - 487 ClearGrad
+
+## `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs`
+
+- 8–509 class WorldEconomy
+  - 26 WorldEconomy
+  - 76 AccountOf
+  - 79 Load
+  - 106 Bind
+  - 134 Tick
+  - 174 Join
+  - 188 JoinHost
+  - 195 Leave
+  - 212 Holdings
+  - 220 CloseDeals
+  - 225 TryHostBalance
+  - 232 Inherit
+  - 240 CreatureDied
+  - 248 Forget
+  - 256 CreatureBecomes
+  - 265 SettleCreatures
+  - 290 CargoPrice
+  - 306 CargoQuote
+  - 312 Reference
+  - 318 ColonyExtinct
+  - 328 TryPayRest
+  - 337 NoteFee
+  - 343 ColonyReseeded
+  - 350 ColonyBudded
+  - 354 Capture
+  - 406 CaptureKnowledge
+  - 421 LoadKnowledge
+  - 437 CaptureWallets
+  - 455 LoadWallets
+  - 466 ValidWallets
+  - 475 MoveAll
+  - 481 Valid
 
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs`
 

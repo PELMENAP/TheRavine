@@ -207,4 +207,39 @@ namespace TheRavine.Base
             return true;
         }
     }
+
+    public sealed class CaravanCommand : DealCommand
+    {
+        public override string Name => "~caravan";
+        public override string ShortName => "~cv";
+        public override string Description =>
+            "Караваны: ~caravan list | order <покупатель> <продавец> <food|stone> <объём> | sponsor <номер> <монеты> | raid [номер]";
+        protected override string Usage => "Использование: " + Description;
+        protected override DealTab Tab => DealTab.Caravans;
+
+        protected override bool TryRequest(PlayerEntity player, string verb, string[] args, out DealRequest request)
+        {
+            request = default;
+            int caravan = 0;
+            if (verb == "raid" && (args.Length == 2 || (args.Length == 3 && TryParseId(args[2], out caravan))))
+            {
+                request = new DealRequest { Verb = DealVerb.RaidCaravan, Target = caravan };
+                return true;
+            }
+            if (verb == "sponsor" && args.Length == 4 && TryParseId(args[2], out caravan) && TryParse(args[3], out long coins))
+            {
+                request = new DealRequest { Verb = DealVerb.SponsorGuard, Target = caravan, Amount = coins };
+                return true;
+            }
+            if (verb != "order" || args.Length != 6 || !TryParseId(args[2], out int buyer) || !TryParseId(args[3], out int seller) ||
+                !TryParseNumber(args[5], out float amount)) return false;
+
+            CargoKind kind;
+            if (string.Equals(args[4], "food", StringComparison.OrdinalIgnoreCase)) kind = CargoKind.Food;
+            else if (string.Equals(args[4], "stone", StringComparison.OrdinalIgnoreCase)) kind = CargoKind.Stone;
+            else return false;
+            request = new DealRequest { Verb = DealVerb.OrderCaravan, Target = buyer, Amount = seller, Subject = (int)kind, Value = amount };
+            return true;
+        }
+    }
 }

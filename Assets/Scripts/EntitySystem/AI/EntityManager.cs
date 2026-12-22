@@ -59,6 +59,10 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     [SerializeField, Min(0f)] private float puppetSmoothing = 12f;
     private AgentSnapshotStream _snapshots;
     private AgentPuppets _puppets;
+    // Art of a caravan; a plain block stands in while empty.
+    [SerializeField] private GameObject caravanPrefab;
+    private CaravanSnapshotStream _caravanStream;
+    private CaravanViews _caravanViews;
 
     [Header("Visual culling")]
     [SerializeField] private bool cullOutsideActiveChunks = true;
@@ -245,6 +249,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (!TheRavine.Base.WorldAuthority.IsAuthority)
         {
             TickPuppets();
+            TickCaravanViews();
             return;
         }
 
@@ -304,6 +309,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         StampAgents(SimulationClock.DeltaTime);
         TreadAgents(SimulationClock.DeltaTime);
         TickSnapshots();
+        TickCaravanViews();
     }
 
     private void TickSnapshots()
@@ -323,6 +329,22 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 
         _puppets ??= new AgentPuppets(entityPrefab, transform, _capacity);
         _puppets.Tick(SimulationClock.TimeD, SimulationClock.DeltaTime, puppetSmoothing);
+    }
+
+    private void TickCaravanViews()
+    {
+        if (!SimulationRules.Active.CaravansEnabled) return;
+
+        bool authority = TheRavine.Base.WorldAuthority.IsAuthority;
+        if (_caravanViews == null && !Application.isBatchMode) _caravanViews = new CaravanViews(caravanPrefab, transform);
+        if (authority)
+        {
+            if (_economy != null)
+                (_caravanStream ??= new CaravanSnapshotStream()).Tick(SimulationClock.TimeD, _economy.Caravans, _caravanViews,
+                    snapshotInterval, snapshotRadius);
+        }
+        else _caravanViews?.Listen();
+        _caravanViews?.Tick(SimulationClock.TimeD, SimulationClock.DeltaTime, puppetSmoothing);
     }
 
     private void StampAgents(float dt)
@@ -465,7 +487,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (index != null) index.SumEnergy(out food, out corpses, out soil);
 
         _ledger.Sample(body, nest, food, corpses, soil, _warmth.Total, _food?.Biosphere?.EnergyStock ?? 0f,
-            _food?.Critters?.EnergyStock ?? 0f);
+            _food?.Critters?.EnergyStock ?? 0f, _economy?.Caravans.FoodInTransit ?? 0f);
         _codex?.NoteEnergy(in _ledger.Last);
     }
 
@@ -641,6 +663,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _economyWorld = new EconomyWorld(this);
         _economy.Lessons.World = _economyWorld;
         _economy.News.World = _economyWorld;
+        _economy.Caravans.World = _economyWorld;
+        _economy.Caravans.Energy = _ledger;
+        _economy.IsPlantFood = IsPlantFood;
         _economy.DealsStepped = _economyWorld.Invalidate;
 
         if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
@@ -928,6 +953,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             InitializePopulation();
             _economy?.Bind(saved == null);
             _population.Economy = _economy;
+            if (_economy != null) _food.Caravans = _economy.Caravans;
             if (useSavedBrain)
             {
                 try { await LoadBrainAsync(token); }
@@ -1625,6 +1651,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _simulationLog?.Dispose();
         _anomalies?.Unbind();
         _puppets?.Dispose();
+        _caravanViews?.Dispose();
         for (int i = 0; i < _nestViews.Count; i++)
             if (_nestViews[i] != null) Destroy(_nestViews[i].gameObject);
         _nestViews.Clear();

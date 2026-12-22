@@ -3,13 +3,14 @@ using Unity.Mathematics;
 using UnityEngine;
 
 using TheRavine.EntityControl;
+using TheRavine.Generator;
 
 public partial class EntityManager
 {
     private EconomyWorld _economyWorld;
 
     // What the deals of the economy read of the living world. Built only when a deal asks, so a world without deals pays nothing.
-    private sealed class EconomyWorld : ILessonWorld, INewsWorld
+    private sealed class EconomyWorld : ILessonWorld, INewsWorld, ICaravanWorld
     {
         private readonly EntityManager _manager;
         private readonly Dictionary<int, EntityModel> _byId = new();
@@ -102,6 +103,68 @@ public partial class EntityManager
             }
             return TryPosition(buyer, out float2 at) && math.distancesq(at, position) <= radius2;
         }
+
+        public float Speed(float2 from, float2 to)
+        {
+            var map = _manager._map;
+            if (map == null || !map.TrySampleHeightBilinear(to.x, to.y, out _)) return 1f;
+            if (RavineProfile.IsWall(map.Ravine.Blend(to.y)) || map.TryGetWaterSurface(to.x, to.y, out _)) return 0f;
+            float2 direction = to - from;
+            return math.lengthsq(direction) > 1e-6f ? map.GetSpeedModifier(to.x, to.y, direction) : 1f;
+        }
+
+        // Guards: creatures of any civil colony and players with a live body.
+        public int Bodies(float2 position, float radius, int[] accounts)
+        {
+            int n = 0;
+            float radius2 = radius * radius;
+            var players = ServiceLocator.Players.GetAllPlayers();
+            for (int i = 0; i < players.Count && n < accounts.Length; i++)
+            {
+                if (players[i] is not PlayerEntity player || player.IsDisposed) continue;
+                PlayerBody body = player.Body;
+                if (body == null || !body.HasVitals || body.IsDead) continue;
+                Vector3 at = body.Position;
+                if (math.distancesq(new float2(at.x, at.z), position) <= radius2) accounts[n++] = CodexAuthor.ForPlayer(player.ClientId);
+            }
+
+            int found = _manager._grid.FindInRadius(new Vector3(position.x, 0f, position.y), null, radius, _found);
+            for (int i = 0; i < found; i++)
+            {
+                var model = _found[i];
+                _found[i] = null;
+                if (n == accounts.Length || model == null || model.IsDisposed || model.IsDeathPending || model.IsWild) continue;
+                accounts[n++] = model.EntityId;
+            }
+            return n;
+        }
+
+        public int Recruit(float2 position, float radius, int count, int[] excluded, int excludedCount)
+        {
+            double until = SimulationClock.TimeD + SimulationRules.Frame.RecruitWindow;
+            int found = _manager._grid.FindInRadius(new Vector3(position.x, 0f, position.y), null, radius, _found);
+            int n = 0;
+            for (int i = 0; i < found; i++)
+            {
+                var model = _found[i];
+                _found[i] = null;
+                if (n >= count || model == null || model.IsDisposed || model.IsDeathPending || model.IsWild) continue;
+                if (model.IsRecruited || model.IsCommandRunning || !CanWalkWith(model)) continue;
+                if (System.Array.IndexOf(excluded, model.EntityId, 0, excludedCount) >= 0) continue;
+                model.Recruit(position, until);
+                n++;
+            }
+            return n;
+        }
+
+        public void Follow(int account, float2 position)
+        {
+            if (CodexAuthor.IsPlayer(account) || !TryCreature(account, out EntityModel model)) return;
+            if (CanWalkWith(model) && (model.IsRecruited || !model.IsCommandRunning))
+                model.Recruit(position, SimulationClock.TimeD + SimulationRules.Frame.RecruitWindow);
+        }
+
+        private static bool CanWalkWith(EntityModel model) => !model.IsJuvenile && !model.IsHungry && !model.Plan.IsActive;
 
         public bool TryCreature(int id, out EntityModel model)
         {

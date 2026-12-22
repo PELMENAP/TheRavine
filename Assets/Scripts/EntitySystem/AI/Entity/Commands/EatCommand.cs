@@ -48,6 +48,8 @@ public class EatCommand : EntityCommand
             var colony = model.Colony;
             float raided = NestRaid.Bite(colony != null ? colony.NestAt(at) : null, colony != null ? colony.ColonyId : -1, at, in SimulationRules.Frame);
             if (raided > 0f) return StartEating(raided, 0f, FoodKind.Plant);
+            raided = model.BiteCaravan();
+            if (raided > 0f) return StartEating(raided, 0f, FoodKind.Plant);
         }
 
         if (!foodNear) return Fail(ColonyStats.EatFail.NoFood);

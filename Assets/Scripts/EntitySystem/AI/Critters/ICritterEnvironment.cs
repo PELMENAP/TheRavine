@@ -106,10 +106,15 @@ namespace TheRavine.EntitySystem.Critters
 
         public ColonyRegistry Colonies { get; set; }
 
+        public CaravanTrade Caravans { get; set; }
+
+        // A nest or the food of a caravan: a wild mouth raids both by one law.
         public float TryRaidNest(float2 position, int bites)
         {
             var owner = Colonies?.NestAt(position);
-            return owner == null ? 0f : NestRaid.Bite(owner, -1, position, in SimulationRules.Frame, bites);
+            float taken = owner == null ? 0f : NestRaid.Bite(owner, -1, position, in SimulationRules.Frame, bites);
+            if (taken > 0f || Caravans == null) return taken;
+            return Caravans.Bite(position, -1, 0, SimulationRules.Frame.NestRaidPortion * bites);
         }
 
         public bool FillDanger(long chunkKey, NativeArray<float> blocks)

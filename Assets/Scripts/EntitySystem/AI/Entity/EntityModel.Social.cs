@@ -31,6 +31,14 @@ public partial class EntityModel
         return ColonyTaskBoard.TryPost(colony, kind, at, _warmth, ref _nextTaskPost, SimulationClock.TimeD, in r);
     }
 
+    // Food taken from a caravan in reach, by the law of a nest raid.
+    public float BiteCaravan()
+    {
+        if (_economy == null) return 0f;
+        var colony = Colony;
+        return _economy.Caravans.Bite(Position2D, colony != null ? colony.ColonyId : -1, EntityId, SimulationRules.Frame.NestRaidPortion);
+    }
+
     // The need a delivery answers, read before the delivery changes it; 0 while no bounty could pay.
     public float BountyNeed(TaskKind kind)
     {

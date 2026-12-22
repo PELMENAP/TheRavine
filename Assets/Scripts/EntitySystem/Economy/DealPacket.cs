@@ -4,10 +4,10 @@ using Unity.Mathematics;
 
 using TheRavine.Events;
 
-public enum DealRowKind : byte { Bounty, LessonOffer, Lesson, NewsOffer, NewsSale, Count }
+public enum DealRowKind : byte { Bounty, LessonOffer, Lesson, NewsOffer, NewsSale, Caravan, CaravanQuote, Count }
 
 [Flags]
-public enum DealFlags : byte { None = 0, Own = 1, CanAct = 2 }
+public enum DealFlags : byte { None = 0, Own = 1, CanAct = 2, Returning = 4 }
 
 // One line of a deals list. The kind says what the numbers mean; see DealDesk.
 public struct DealRow
