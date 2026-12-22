@@ -18,6 +18,8 @@ public enum MoneyReason : byte
     Prediction,
     Caravan,
     Guard,
+    Loan,
+    Repaid,
     Count,
 }
 

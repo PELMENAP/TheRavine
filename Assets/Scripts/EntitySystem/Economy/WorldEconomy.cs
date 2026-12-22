@@ -39,8 +39,11 @@ public sealed class WorldEconomy
         Lessons = new LessonBook(Accounts, rules);
         News = new NewsMarket(Accounts, rules);
         Caravans = new CaravanTrade(Accounts, rules);
-        _books = new IDealBook[] { Bounties, Lessons, News, Caravans };
+        Loans = new LoanBook(Accounts, rules) { Holdings = Holdings };
+        _books = new IDealBook[] { Bounties, Lessons, News, Caravans, Loans };
     }
+
+    public LoanBook Loans { get; }
 
     private double _lastDeals = double.NaN;
     public CaravanTrade Caravans { get; }
@@ -99,6 +102,7 @@ public sealed class WorldEconomy
         LoadWallets(save);
         LoadKnowledge(save);
         if (!Caravans.Restore(save.caravans)) PartsRejected = true;
+        if (!Loans.Restore(save.loans, save.credit)) PartsRejected = true;
         return true;
     }
 
@@ -107,6 +111,15 @@ public sealed class WorldEconomy
     {
         if (Bound) return;
         Bound = true;
+
+        // Colonies founded now are young, and owe nothing of what their places owed before.
+        Loans.Reconcile(_colonies, founded);
+        if (founded)
+        {
+            Loans.Clear();
+            for (int c = 0; c < _colonies.Count; c++)
+                if (!_colonies[c].IsWild) Loans.Found(_colonies[c].ColonyId);
+        }
 
         if (_fresh && founded)
         {
@@ -123,8 +136,14 @@ public sealed class WorldEconomy
             {
                 colony.Nest.Stone = _saved.stone[i];
                 if (_saved.storageOwed != null) colony.Nest.Storage += _saved.storageOwed[i];
+                var genes = colony.TradeGenes;
                 if (_saved.tradeReserve != null)
-                    colony.TradeGenes = new ColonyTradeGenes { MoneyReserve = _saved.tradeReserve[i], PriceTolerance = _saved.tradeTolerance[i] };
+                {
+                    genes.MoneyReserve = _saved.tradeReserve[i];
+                    genes.PriceTolerance = _saved.tradeTolerance[i];
+                }
+                if (_saved.tradeLend != null) genes.LendReadiness = _saved.tradeLend[i];
+                colony.TradeGenes = genes;
             }
             else MoveAll(CodexAuthor.ForColony(_saved.colonyIds[i]), MoneyAccounts.Vault, MoneyReason.Extinction);
         }
@@ -153,7 +172,9 @@ public sealed class WorldEconomy
             Lessons.Step(now);
             Lessons.Seek(now);
             News.Step(now);
-            Caravans.Step(double.IsNaN(_lastDeals) ? 0f : (float)math.max(now - _lastDeals, 0d), _colonies);
+            float dt = double.IsNaN(_lastDeals) ? 0f : (float)math.max(now - _lastDeals, 0d);
+            Caravans.Step(dt, _colonies);
+            Loans.Step(dt, _colonies);
             _lastDeals = now;
         }
         History.Step(now, Census);
@@ -182,6 +203,8 @@ public sealed class WorldEconomy
         if (round < 0)
             Accounts.TryTransfer(MoneyAccounts.Vault, id, math.min(_rules.PlayerStartMoney, Accounts.BalanceOf(MoneyAccounts.Vault)), MoneyReason.PlayerStart);
         else Accounts.Decay(id, _rules.MoneyDecayShare, DecayRound - round);
+        // What waited for the owner arrives after the rounds it missed.
+        if (key != null) Loans.LenderBack(key, id);
     }
 
     // The host's balance is saved with the world, so its round is saved with the economy.
@@ -199,8 +222,11 @@ public sealed class WorldEconomy
             _hosting = false;
             _hostRound = DecayRound;
         }
+        // Claims of an owner with no name to return by pass to the vault.
+        if (!_keys.ContainsKey(id)) Loans.Transfer(id, MoneyAccounts.Vault);
         if (_keys.Remove(id, out string key))
         {
+            Loans.LenderAway(id, key);
             float trust = News.Trust(id);
             if (trust != NewsMarket.Neutral) _awayTrust[key] = trust;
             News.Forget(id);
@@ -233,7 +259,9 @@ public sealed class WorldEconomy
     {
         CloseDeals(deceased);
         bool toColony = colony != null && !colony.IsWild && colony.MemberCount > 0;
-        MoveAll(deceased, toColony ? AccountOf(colony) : MoneyAccounts.Vault, MoneyReason.Inheritance);
+        int heir = toColony ? AccountOf(colony) : MoneyAccounts.Vault;
+        MoveAll(deceased, heir, MoneyReason.Inheritance);
+        Loans.Transfer(deceased, heir);
     }
 
     // A dead creature's money goes to its colony, otherwise to the vault, and its account ends.
@@ -258,6 +286,7 @@ public sealed class WorldEconomy
         if (!CodexAuthor.IsEntity(entityId)) return;
         CloseDeals(entityId);
         MoveAll(entityId, player, MoneyReason.Inheritance);
+        Loans.Transfer(entityId, player);
         Forget(entityId);
     }
 
@@ -273,6 +302,8 @@ public sealed class WorldEconomy
             _creatures[count++] = id;
         }
         for (int i = 0; i < count; i++) CreatureDied(_creatures[i], null);
+        // A lender with an empty wallet is not saved among the wallets.
+        Loans.SettleLenders(alive);
     }
 
     public long CreatureMoney
@@ -321,6 +352,9 @@ public sealed class WorldEconomy
         News.Forget(AccountOf(colony));
         Exchange.CancelAll(AccountOf(colony));
         Exchange.RedirectFees(AccountOf(colony));
+        // It repays what it can before the rest goes to the vault, and its own claims go there too.
+        Loans.Collapse(colony);
+        Loans.Transfer(AccountOf(colony), MoneyAccounts.Vault);
         MoveAll(AccountOf(colony), MoneyAccounts.Vault, MoneyReason.Extinction);
     }
 
@@ -343,13 +377,17 @@ public sealed class WorldEconomy
     public void ColonyReseeded(ColonyState colony)
     {
         if (colony.IsWild) return;
+        Loans.Found(colony.ColonyId);
         Accounts.TryTransfer(MoneyAccounts.Vault, AccountOf(colony),
             math.min(_rules.ColonyStartMoney, Accounts.BalanceOf(MoneyAccounts.Vault)), MoneyReason.Reseed);
     }
 
     public void ColonyBudded(ColonyState parent, ColonyState child, float share)
-        => Accounts.TryTransfer(AccountOf(parent), AccountOf(child),
+    {
+        Loans.PassHistory(parent.ColonyId, child.ColonyId);
+        Accounts.TryTransfer(AccountOf(parent), AccountOf(child),
             MoneyAccounts.Share(Accounts.BalanceOf(AccountOf(parent)), share), MoneyReason.Budding);
+    }
 
     public EconomySave Capture()
     {
@@ -374,6 +412,7 @@ public sealed class WorldEconomy
             stone = new float[civil],
             tradeReserve = new float[civil],
             tradeTolerance = new float[civil],
+            tradeLend = new float[civil],
             storageOwed = new float[civil],
             decayRound = DecayRound,
             hostDecayRound = _hosting ? DecayRound : _hostRound,
@@ -392,6 +431,7 @@ public sealed class WorldEconomy
             save.storageOwed[i] = blocks * _rules.StoneBlockEnergy;
             save.tradeReserve[i] = colony.TradeGenes.MoneyReserve;
             save.tradeTolerance[i] = colony.TradeGenes.PriceTolerance;
+            save.tradeLend[i] = colony.TradeGenes.LendReadiness;
             i++;
         }
         vaultStock.Capture(out save.vaultGoods, out save.vaultCounts);
@@ -400,6 +440,7 @@ public sealed class WorldEconomy
         CaptureWallets(save);
         CaptureKnowledge(save);
         Caravans.Capture(out save.caravans);
+        Loans.Capture(id => _keys.TryGetValue(id, out string key) ? key : null, out save.loans, out save.credit);
         return save;
     }
 
@@ -487,6 +528,12 @@ public sealed class WorldEconomy
         if ((save.tradeReserve == null) != (save.tradeTolerance == null)) return false;
         if (save.tradeReserve != null && (save.tradeReserve.Length != count || save.tradeTolerance.Length != count)) return false;
         if (save.storageOwed != null && save.storageOwed.Length != count) return false;
+        if (save.tradeLend != null)
+        {
+            if (save.tradeLend.Length != count) return false;
+            foreach (float readiness in save.tradeLend)
+                if (!(readiness >= 0f && readiness <= 1f)) return false;
+        }
         if (save.decayRound < 0 || save.hostDecayRound < -1 || save.hostDecayRound > save.decayRound ||
             !math.isfinite(save.decayElapsed) || save.decayElapsed < 0f) return false;
 

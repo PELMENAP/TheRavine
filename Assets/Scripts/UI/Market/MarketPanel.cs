@@ -47,6 +47,12 @@ public sealed class MarketPanel : MonoBehaviour
     private MarketPacket _packet;
     private int _good = -1;
     private OrderSide _side;
+    // Below zero the exchange is shown.
+    private int _tab = -1;
+    private VisualElement _exchange;
+    private DealsPane _deals;
+    private readonly List<Button> _tabs = new();
+    private readonly List<int> _tabIds = new();
     private long _quantity = 1;
     private long _price = 1;
     private bool _resetPrice = true;
@@ -90,6 +96,8 @@ public sealed class MarketPanel : MonoBehaviour
         _bus = player.GetEntityComponent<EventBusComponent>().EventBus;
         _bus.Subscribe<MarketViewEvent>(OnView);
         _bus.Subscribe<MarketResultEvent>(OnResult);
+        _bus.Subscribe<DealViewEvent>(OnDeals);
+        _bus.Subscribe<DealResultEvent>(OnDealResult);
 
         IsOpen = true;
         if (_input != null)
@@ -103,7 +111,48 @@ public sealed class MarketPanel : MonoBehaviour
 
     private void Rewatch()
     {
-        if (IsOpen && _packet == null) _player.RequestMarketWatch(_good);
+        if (!IsOpen) return;
+        if (_tab >= 0)
+        {
+            if (!_deals.HasPacket) _player.RequestDealView(_tab, true);
+        }
+        else if (_packet == null) _player.RequestMarketWatch(_good);
+    }
+
+    // Only the open tab is watched.
+    private void ShowTab(int tab)
+    {
+        if (tab == _tab) return;
+        if (_tab >= 0 && tab < 0) _player.RequestDealView(-1, false);
+        _tab = tab;
+        for (int i = 0; i < _tabs.Count; i++) _tabs[i].EnableInClassList(SelectedClass, _tabIds[i] == tab);
+        _exchange.style.display = tab < 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        _deals.Root.style.display = tab < 0 ? DisplayStyle.None : DisplayStyle.Flex;
+        if (tab < 0)
+        {
+            Select(_good);
+            return;
+        }
+        _player.RequestMarketWatch(-1);
+        _packet = null;
+        _deals.Clear();
+        _player.RequestDealView(tab, true);
+    }
+
+    private void OnDeals(AEntity entity, DealViewEvent e)
+    {
+        if (e.Packet == null || _tab < 0 || (int)e.Packet.Tab != _tab) return;
+        _balance.text = "Balance " + e.Packet.Balance;
+        _deals.Show(e.Packet);
+    }
+
+    private void OnDealResult(AEntity entity, DealResultEvent e)
+    {
+        if (_tab < 0) return;
+        string refusal = _deals.Answer((DealResult)e.Result);
+        if (refusal == null) return;
+        UISoundSystem.Instance?.PlayDeny();
+        _message?.Show(refusal, MessageSeconds);
     }
 
     public void Close()
@@ -121,7 +170,13 @@ public sealed class MarketPanel : MonoBehaviour
         IsOpen = false;
         _bus?.Unsubscribe<MarketViewEvent>(OnView);
         _bus?.Unsubscribe<MarketResultEvent>(OnResult);
-        if (_player != null && !_player.IsDisposed) _player.RequestMarketWatch(-1);
+        _bus?.Unsubscribe<DealViewEvent>(OnDeals);
+        _bus?.Unsubscribe<DealResultEvent>(OnDealResult);
+        if (_player != null && !_player.IsDisposed)
+        {
+            _player.RequestMarketWatch(-1);
+            if (_tab >= 0) _player.RequestDealView(-1, false);
+        }
         _message?.Dispose();
         _message = null;
     }
@@ -288,9 +343,13 @@ public sealed class MarketPanel : MonoBehaviour
         header.Add(Text("MARKET", "market__title"));
         _balance = Text(string.Empty, "market__balance");
         header.Add(_balance);
+        AddTab(header, -1, DealPanelView.TabName(DealTab.Count));
+        for (var tab = DealTab.Bounties; tab < DealTab.Count; tab++)
+            if (DealPanelView.Enabled(tab, SimulationRules.Active)) AddTab(header, (int)tab, DealPanelView.TabName(tab));
+        _tabs[0].AddToClassList(SelectedClass);
         header.Add(Press("Close", Close));
 
-        var body = Box("market__body", window);
+        var body = _exchange = Box("market__body", window);
         var list = Box("market__list", body);
         var rules = SimulationRules.Active;
         _goods.Clear();
@@ -338,6 +397,18 @@ public sealed class MarketPanel : MonoBehaviour
         _own = Box("market-own", side);
         _status = Text(string.Empty, "market__note");
         side.Add(_status);
+
+        _deals = new DealsPane(request => _player.RequestDeal(in request));
+        _deals.Root.style.display = DisplayStyle.None;
+        window.Add(_deals.Root);
+    }
+
+    private void AddTab(VisualElement header, int tab, string name)
+    {
+        var button = Press(name, () => ShowTab(tab));
+        _tabs.Add(button);
+        _tabIds.Add(tab);
+        header.Add(button);
     }
 
     // A value with a button on each side; a held Shift takes the coarse step.

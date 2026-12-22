@@ -28,6 +28,8 @@ Design: `docs/design/skill_graph.md`. Rules: `SimulationRules.Skills.cs`; `Rules
   `EntityModel.SkillIndex` (mean `|slot|`) feeds the log column `skill_fitness_corr`.
 - `SkillGraphXp.Award` adds the XP of a completed `EntityAction`; `EntityCommandRunner.Finish` calls it through `EntityModel.AwardSkillXp` for every creature.
 - `EntityModel.RefreshSkillTuning` re-expresses tuning at the start of a cycle when the store `Dirty` flag is set; `EntityTuning.Express` with `SkillModifiers` and `CasteModifiers.Combine`.
+- A paid lesson adds XP to the student's own finished actions: `LessonXp.Apply` from `EntityModel.AwardSkillXp` and `PlayerSkillGraph.Award`,
+  through `SkillGraphStore.AddXp` with a level ceiling below the teacher's (`docs/map/economy.md`). No action, no XP.
 - `SkillDecayJob`: Burst sweep over a sliding window of agents from `EntityManager.SweepSkills`; reads per-colony cycle factors published by `SkillGraphStore.PublishColony`.
 - `SkillGraphSolver.Step`: per-colony plasticity (build, prune) once per `SkillSolverInterval` from `EntityManager.SolveSkills`;
   `ColonyState.SkillTopology` is the colony graph, the wild colony owns one too.

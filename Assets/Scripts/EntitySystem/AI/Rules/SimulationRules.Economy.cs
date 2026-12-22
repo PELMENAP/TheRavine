@@ -119,6 +119,8 @@ public sealed partial class SimulationRules
     // How far ahead the way is felt, how long without getting closer before turning back, and how near counts as arrived.
     [SerializeField] private float caravanProbe = 1f;
     [SerializeField] private float caravanStuckSeconds = 60f;
+    // Coming closer by less than this does not count as getting on.
+    [SerializeField] private float caravanProgressStep = 0.5f;
     [SerializeField] private float caravanArriveRadius = 3f;
     [SerializeField] private float caravanBiteRadius = 3f;
     // The share of the storage norm a selling colony keeps.
@@ -133,6 +135,30 @@ public sealed partial class SimulationRules
     // The share of the price the seller puts into the guard fund.
     [SerializeField, Range(0f, 1f)] private float caravanGuardShare = 0.1f;
     [SerializeField] private float caravanRecruitRadius = 20f;
+
+    // Loans to young colonies, in two parts.
+    [SerializeField] private bool loansEnabled;
+    [SerializeField] private int loanCapacity = 32;
+    [SerializeField] private float loanYoungSeconds = 600f;
+    [SerializeField] private int loanMinAmount = 20;
+    [SerializeField] private int loanMaxAmount = 200;
+    // A colony borrows only while its treasury is below this.
+    [SerializeField] private int loanWantBelow = 100;
+    [SerializeField, Range(0f, 1f)] private float loanFirstShare = 0.5f;
+    [SerializeField] private float loanSecondSeconds = 180f;
+    [SerializeField] private float loanGraceSeconds = 300f;
+    [SerializeField] private float loanDueSeconds = 1200f;
+    // Interest of each part: the base and what the risk adds.
+    [SerializeField, Range(0f, 1f)] private float loanBaseRate = 0.05f;
+    [SerializeField, Range(0f, 1f)] private float loanRiskRate = 0.4f;
+    // Fewer members than this count as risk.
+    [SerializeField] private int loanSafeMembers = 10;
+    [SerializeField, Range(0f, 1f)] private float loanVaultShare = 0.1f;
+    [SerializeField, Range(0f, 1f)] private float loanVaultRisk = 0.6f;
+    // Accounts looked through for a creature that lends.
+    [SerializeField] private int loanScan = 64;
+    [SerializeField] private Vector2 tradeLendRange = new(0f, 1f);
+    [SerializeField] private float tradeLendStep = 0.2f;
 
     private static int[] DefaultCasinoPays() => new[]
     {
@@ -228,6 +254,7 @@ public sealed partial class SimulationRules
     public float CaravanSpeed => caravanSpeed;
     public float CaravanProbe => caravanProbe;
     public float CaravanStuckSeconds => caravanStuckSeconds;
+    public float CaravanProgressStep => caravanProgressStep;
     public float CaravanArriveRadius => caravanArriveRadius;
     public float CaravanBiteRadius => caravanBiteRadius;
     public float CaravanFoodKeep => caravanFoodKeep;
@@ -240,6 +267,24 @@ public sealed partial class SimulationRules
     public float CaravanGuardShieldMax => caravanGuardShieldMax;
     public float CaravanGuardShare => caravanGuardShare;
     public float CaravanRecruitRadius => caravanRecruitRadius;
+    public bool LoansEnabled => economyEnabled && loansEnabled;
+    public int LoanCapacity => loanCapacity;
+    public float LoanYoungSeconds => loanYoungSeconds;
+    public int LoanMinAmount => loanMinAmount;
+    public int LoanMaxAmount => loanMaxAmount;
+    public int LoanWantBelow => loanWantBelow;
+    public float LoanFirstShare => loanFirstShare;
+    public float LoanSecondSeconds => loanSecondSeconds;
+    public float LoanGraceSeconds => loanGraceSeconds;
+    public float LoanDueSeconds => loanDueSeconds;
+    public float LoanBaseRate => loanBaseRate;
+    public float LoanRiskRate => loanRiskRate;
+    public int LoanSafeMembers => loanSafeMembers;
+    public float LoanVaultShare => loanVaultShare;
+    public float LoanVaultRisk => loanVaultRisk;
+    public int LoanScan => loanScan;
+    public Vector2 TradeLendRange => tradeLendRange;
+    public float TradeLendStep => tradeLendStep;
     public bool CasinoEnabled => casinoEnabled;
     public int[] CasinoPays => casinoPays;
     public float CasinoPayoutFactor(int level) => casinoPayoutFactors[Mathf.Clamp(level, 1, casinoPayoutFactors.Length) - 1];
@@ -345,6 +390,7 @@ public sealed partial class SimulationRules
         if (!(caravanSpeed > 0f)) caravanSpeed = 0.1f;
         if (!(caravanProbe > 0f)) caravanProbe = 0.1f;
         if (!(caravanStuckSeconds >= 1f)) caravanStuckSeconds = 1f;
+        if (!(caravanProgressStep >= 0f)) caravanProgressStep = 0f;
         if (!(caravanArriveRadius > 0f)) caravanArriveRadius = 1f;
         if (!(caravanBiteRadius >= 0f)) caravanBiteRadius = 0f;
         caravanFoodKeep = caravanFoodKeep >= 0f ? Mathf.Min(caravanFoodKeep, 1f) : 1f;
@@ -357,6 +403,25 @@ public sealed partial class SimulationRules
         caravanGuardShieldMax = Mathf.Clamp01(caravanGuardShieldMax);
         caravanGuardShare = Mathf.Clamp01(caravanGuardShare);
         if (!(caravanRecruitRadius >= 0f)) caravanRecruitRadius = 0f;
+        loanCapacity = Mathf.Clamp(loanCapacity, 1, 256);
+        if (!(loanYoungSeconds >= 0f)) loanYoungSeconds = 0f;
+        loanMinAmount = Mathf.Max(loanMinAmount, 2);
+        loanMaxAmount = Mathf.Max(loanMaxAmount, loanMinAmount);
+        loanWantBelow = Mathf.Max(loanWantBelow, 0);
+        loanFirstShare = Mathf.Clamp01(loanFirstShare);
+        if (!(loanSecondSeconds >= 0f)) loanSecondSeconds = 0f;
+        // The second part is decided before the first repayment, and the whole treasury is taken only after that.
+        if (!(loanGraceSeconds >= loanSecondSeconds)) loanGraceSeconds = loanSecondSeconds;
+        if (!(loanDueSeconds >= loanGraceSeconds)) loanDueSeconds = loanGraceSeconds;
+        loanBaseRate = Mathf.Clamp01(loanBaseRate);
+        loanRiskRate = Mathf.Clamp01(loanRiskRate);
+        loanSafeMembers = Mathf.Max(loanSafeMembers, 1);
+        loanVaultShare = Mathf.Clamp01(loanVaultShare);
+        loanVaultRisk = Mathf.Clamp01(loanVaultRisk);
+        loanScan = Mathf.Clamp(loanScan, 1, 1024);
+        tradeLendRange.x = Mathf.Clamp01(tradeLendRange.x);
+        tradeLendRange.y = Mathf.Clamp(tradeLendRange.y, tradeLendRange.x, 1f);
+        tradeLendStep = Mathf.Max(tradeLendStep, 0f);
         if (casinoPays == null || casinoPays.Length != 48) casinoPays = DefaultCasinoPays();
         for (int i = 0; i < casinoPays.Length; i++) casinoPays[i] = Mathf.Clamp(casinoPays[i], 0, MaxCasinoPay);
         if (casinoPayoutFactors == null || casinoPayoutFactors.Length != 3) casinoPayoutFactors = new[] { 0.47f, 0.8f, 0.71f };

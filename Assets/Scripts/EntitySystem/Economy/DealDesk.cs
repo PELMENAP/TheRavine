@@ -44,6 +44,9 @@ public static class DealDesk
                 id = request.Target;
                 amount = request.Amount;
                 return economy.Caravans.Sponsor(actor.Account, request.Target, request.Amount);
+            case DealVerb.Lend:
+                amount = request.Amount;
+                return economy.Loans.Lend(actor.Account, Colony(colonies, request.Target), request.Amount, out id);
             default:
                 return DealResult.BadRequest;
         }
@@ -63,6 +66,9 @@ public static class DealDesk
                 break;
             case DealTab.Caravans:
                 Caravans(packet, economy, colonies, actor.Account);
+                break;
+            case DealTab.Loans:
+                Loans(packet, economy, colonies, actor.Account);
                 break;
         }
     }
@@ -199,6 +205,42 @@ public static class DealDesk
                     Value = spare, Amount = price, Back = price,
                 });
             }
+    }
+
+    // A loan: Party the lender, Aux the borrower, Amount what is owed, Back the second part, Value the rate, Score above zero once overdue.
+    // A colony: Party the colony, Score its risk, Value the rate, Subject loans repaid, Aux loans overdue, Amount what may be lent.
+    private static void Loans(DealPacket packet, WorldEconomy economy, ColonyRegistry colonies, int account)
+    {
+        var book = economy.Loans;
+        var rules = SimulationRules.Active;
+        for (int i = 0; i < book.Count; i++)
+        {
+            var loan = book.At(i);
+            if (loan.Settled) continue;
+            packet.Add(new DealRow
+            {
+                Kind = DealRowKind.Loan, Flags = !loan.Away && loan.Lender == account ? DealFlags.Own : DealFlags.None, Id = loan.Id,
+                Party = loan.Lender, Aux = loan.Borrower, Value = loan.Rate, Score = loan.Defaulted ? 1f : 0f, Amount = loan.Owed,
+                Back = loan.Second, Seconds = math.max(rules.LoanDueSeconds - loan.Age, 0f),
+            });
+        }
+        if (!rules.LoansEnabled) return;
+        for (int i = 0; i < colonies.Count; i++)
+        {
+            var colony = colonies[i];
+            if (colony.IsWild || colony.MemberCount <= 0) continue;
+            bool eligible = book.Eligible(colony);
+            var history = book.History(colony.ColonyId);
+            if (!eligible && history.Taken == 0) continue;
+            float risk = book.Risk(colony);
+            packet.Add(new DealRow
+            {
+                Kind = DealRowKind.Borrower, Flags = eligible && book.Wants(colony) ? DealFlags.CanAct : DealFlags.None,
+                Party = colony.ColonyId, Value = book.Rate(risk), Score = risk, Subject = history.Repaid, Aux = history.Defaulted,
+                Amount = rules.LoanMaxAmount, Back = rules.LoanMinAmount,
+                Seconds = eligible ? math.max(rules.LoanYoungSeconds - history.Age, 0f) : 0f,
+            });
+        }
     }
 
     private static ColonyState Colony(ColonyRegistry colonies, int id) => colonies.TryGetById(id, out var colony) ? colony : null;

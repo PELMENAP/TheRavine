@@ -131,7 +131,8 @@ namespace TheRavine.Base
                 new BountyCommand(),
                 new LessonCommand(),
                 new NewsCommand(),
-                new CaravanCommand()
+                new CaravanCommand(),
+                new LoanCommand()
             );
 
 #if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS

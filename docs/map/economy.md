@@ -3,7 +3,8 @@ Root: `Assets/Scripts/EntitySystem/Economy/`. Assembly: `EntitySystem`. Save typ
 Flag: `SimulationRules.economyEnabled` (off). Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`.
 Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests`, `ColonyTraderTests`,
 `MarketViewDataTests`, `MarketViewTests`,
-`SiteServicesTests`, `LobbyTests`, `SlotMachineTests`, `BountyTests`, `KnowledgeTradeTests`, `CaravanTests` in `Assets/Tests/EditMode/`.
+`SiteServicesTests`, `LobbyTests`, `SlotMachineTests`, `BountyTests`, `KnowledgeTradeTests`, `CaravanTests`, `LoanTests`,
+`DealPanelViewTests` in `Assets/Tests/EditMode/`.
 
 ## Entry points
 | Type | File | Role |
@@ -30,13 +31,15 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `BountyBoard` | `Assets/Scripts/EntitySystem/Economy/BountyBoard.cs` | Money in escrow for energy brought to a colony |
 | `DealPacket` | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | Rows of one deals tab; `Encode`, `TryDecode`, events |
 | `PlayerController.Deals.cs` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Deals.cs` | Deal RPCs |
-| `DealCommand`, `DealView` | `Assets/Scripts/Terminal/DealCommand.cs`, `Assets/Scripts/UI/Market/DealView.cs` | Deal commands and words: `~bounty`, `~lesson`, `~news`, `~caravan` |
+| `DealCommand`, `DealView` | `Assets/Scripts/Terminal/DealCommand.cs`, `Assets/Scripts/UI/Market/DealView.cs` | Deal commands and words: `~bounty`, `~lesson`, `~news`, `~caravan`, `~loan` |
 | `LessonBook`, `LessonXp` | `Assets/Scripts/EntitySystem/Economy/LessonBook.cs` | Paid lessons: offers, escrow by time together, extra XP to a cap |
 | `NewsMarket` | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | News of places with trust in sellers; paid predictions |
 | `EntityManager.EconomyWorld` | `Assets/Scripts/EntitySystem/AI/EntityManager.Economy.cs` | What deals read of the living world (`ILessonWorld`, `INewsWorld`, `ICaravanWorld`) |
 | `CaravanTrade`, `CaravanRaid` | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | Cargo on its way between nests, movement, raids, guards, settlement |
 | `CaravanSnapshotCodec`, `CaravanSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/CaravanSnapshotCodec.cs`, `CaravanSnapshotStream.cs` | `ravine.caravans` named message |
 | `CaravanViews` | `Assets/Scripts/EntitySystem/AI/Population/CaravanViews.cs` | Pooled pictures with cargo and guard count; art: `EntityManager.caravanPrefab` |
+| `LoanBook` | `Assets/Scripts/EntitySystem/Economy/LoanBook.cs` | Loans to young colonies, repayment, credit history |
+| `DealsPane`, `DealPanelView` | `Assets/Scripts/UI/Market/DealsPane.cs`, `DealPanelView.cs` | Deal tabs of the market panel and their pure texts and requests |
 | `PriceHistory` | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | Per good a ring of `PriceBucket`: weighted price, range, volume, density |
 | `MarketPacket` | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | What one panel shows; `Build`, `Encode`, `TryDecode`, `MarketViewEvent` |
 | `MarketPanel`, `MarketLauncher` | `Assets/Scripts/UI/Market/MarketPanel.cs`, `MarketLauncher.cs` | Runtime UI Toolkit panel, key M, sheet `Assets/Resources/UI/Market.uss` |
@@ -105,6 +108,13 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
   covered, half on arrival by the cargo kept; a guard that raided gets nothing more. Idle fed creatures are recruited through `Recruit`.
 - A colony short of food or blocks orders from the largest surplus in its trade window. Caravans are saved; one a player pays for is saved
   turned back, with the price returned.
+- `loansEnabled`: a colony younger than `loanYoungSeconds`, free of debt and with a treasury under `loanWantBelow` borrows from a colony or
+  creature whose `LendReadiness` covers its risk, a player (`~loan lend`) or the vault. The second part waits in escrow and is paid only if members
+  or standing cells grew. Interest per part grows with hunger, `Pressure`, small numbers and overdue loans. Repayment takes money above the
+  reserve after grace, everything after the due time; a dying colony pays what it has before its treasury goes to the vault.
+- A claim follows the lender's account to its heir; repayments of a player that is away wait in escrow and are paid at its next join by
+  profile key. Loans and credit histories are saved.
+- An open deals tab of the panel names itself (`DealViewServerRpc`); its rows are sent only while it is open and only when they change.
 
 ## Invariants
 - `stock = opening + mint + join - leave` (`MoneyLedger.Residual` is zero).

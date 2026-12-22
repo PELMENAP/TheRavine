@@ -6,9 +6,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2060 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2125 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1793 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1684 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1685 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 975 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 931 |
@@ -28,7 +28,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 661 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
-| `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 644 |
+| `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 642 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 635 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 611 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 584 |
@@ -39,6 +39,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
+| `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 556 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 551 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
@@ -50,7 +51,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 514 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 512 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
-| `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 509 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 509 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 508 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 504 |
@@ -60,78 +60,81 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 12–2060 class SimulationLog
-  - 258 SimulationLog
-  - 271 SimulationLog
-  - 304 NoteTick
-  - 316 Sample
-  - 583 SampleScenarioSite
-  - 602 WriteScenarioVisitors
-  - 608 WriteWorldOnly
-  - 653 IsNight
-  - 661 Fill
-  - 734 WriteColonyDiagnostics
-  - 753 WriteWorldDiagnostics
-  - 792 WritePlanKinds
-  - 797 WriteFeedFails
-  - 802 WritePredisposition
-  - 820 WriteSaturation
-  - 845 WriteSpeechMetrics
-  - 859 WriteAttackFails
-  - 866 WriteCommon
-  - 915 WriteComma
-  - 917 WriteNext
-  - 923 WriteInt
-  - 925 WriteFloat
-  - 927 BuildHeader
-  - 1039 WriteInteractions
-  - 1048 WriteCodex
-  - 1081 WriteBirthFailures
-  - 1086 WriteTraining
-  - 1102 SampleStress
-  - 1126 SampleSkillCorrelation
-  - 1144 WriteSkillCorrelation
-  - 1150 WriteStress
-  - 1199 WriteBaseline
-  - 1251 WriteStressWindow
-  - 1277 SampleHelp
-  - 1295 WriteSocialWindow
-  - 1330 WriteRunSidecar
-  - 1406 JsonText
-  - 1424 CasteName
-  - 1426 SampleStage3
-  - 1457 WriteStage3
-  - 1507 WriteLineage
-  - 1529 WriteBiosphere
-  - 1568 WriteCritters
-  - 1621 AppendEconomyHeader
-  - 1630 NoteService
-  - 1639 WriteService
-  - 1650 WriteEconomy
-  - 1684 WriteLong
-  - 1690 CritterSpeciesColumnCount
-  - 1694 WriteFoodWeb
-  - 1745 NoteBuilding
-  - 1763 WriteBuilding
-  - 1805 WriteStolen
-  - 1812 NoteHungry
-  - 1821 NoteHungryOne
-  - 1828 WriteHunger
-  - 1838 WriteBudding
-  - 1871 WriteRecovery
-  - 1884 NotePlanSeconds
-  - 1892 WritePlanTermination
-  - 1907 WriteSense
-  - 1921 WriteReproduction
-  - 1926 WriteStressShare
-  - 1933 WriteShare
-  - 1939 WriteExploration
-  - 1959 WritePlasticity
-  - 1986 WritePerf
-  - 2007 WriteConflictWorld
-  - 2026 AddConflict
-  - 2033 SnakeCase
-  - 2045 Dispose
+- 12–2125 class SimulationLog
+  - 260 SimulationLog
+  - 273 SimulationLog
+  - 306 NoteTick
+  - 318 Sample
+  - 585 SampleScenarioSite
+  - 604 WriteScenarioVisitors
+  - 610 WriteWorldOnly
+  - 655 IsNight
+  - 663 Fill
+  - 736 WriteColonyDiagnostics
+  - 755 WriteWorldDiagnostics
+  - 794 WritePlanKinds
+  - 799 WriteFeedFails
+  - 804 WritePredisposition
+  - 822 WriteSaturation
+  - 847 WriteSpeechMetrics
+  - 861 WriteAttackFails
+  - 868 WriteCommon
+  - 917 WriteComma
+  - 919 WriteNext
+  - 925 WriteInt
+  - 927 WriteFloat
+  - 929 BuildHeader
+  - 1041 WriteInteractions
+  - 1050 WriteCodex
+  - 1083 WriteBirthFailures
+  - 1088 WriteTraining
+  - 1104 SampleStress
+  - 1128 SampleSkillCorrelation
+  - 1146 WriteSkillCorrelation
+  - 1152 WriteStress
+  - 1201 WriteBaseline
+  - 1253 WriteStressWindow
+  - 1279 SampleHelp
+  - 1297 WriteSocialWindow
+  - 1332 WriteRunSidecar
+  - 1408 JsonText
+  - 1426 CasteName
+  - 1428 SampleStage3
+  - 1459 WriteStage3
+  - 1509 WriteLineage
+  - 1531 WriteBiosphere
+  - 1570 WriteCritters
+  - 1623 AppendEconomyHeader
+  - 1639 AnyDeals
+  - 1643 WriteDeals
+  - 1687 WriteWindow
+  - 1693 NoteService
+  - 1702 WriteService
+  - 1713 WriteEconomy
+  - 1749 WriteLong
+  - 1755 CritterSpeciesColumnCount
+  - 1759 WriteFoodWeb
+  - 1810 NoteBuilding
+  - 1828 WriteBuilding
+  - 1870 WriteStolen
+  - 1877 NoteHungry
+  - 1886 NoteHungryOne
+  - 1893 WriteHunger
+  - 1903 WriteBudding
+  - 1936 WriteRecovery
+  - 1949 NotePlanSeconds
+  - 1957 WritePlanTermination
+  - 1972 WriteSense
+  - 1986 WriteReproduction
+  - 1991 WriteStressShare
+  - 1998 WriteShare
+  - 2004 WriteExploration
+  - 2024 WritePlasticity
+  - 2051 WritePerf
+  - 2072 WriteConflictWorld
+  - 2091 AddConflict
+  - 2098 SnakeCase
+  - 2110 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -252,7 +255,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 18–1684 class EntityManager
+- 18–1685 class EntityManager
   - 112 RegisterEnergyConsumer
   - 113 UnregisterEnergyConsumer
   - 134 RaiseSpawned
@@ -284,59 +287,59 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 626 CreateCodex
   - 647 CaptureCodex
   - 656 CreateEconomy
-  - 685 SettleWallets
-  - 693 IsPlantFood
-  - 700 CaptureEconomy
-  - 713 StepCodex
-  - 721 CreateColonies
-  - 745 AddExtraColonies
-  - 769 ScoreColonySite
-  - 779 RefreshNestScore
-  - 789 ApplyScenarioFood
-  - 797 AddColony
-  - 807 AddRuntimeColony
-  - 816 SaveBrain
-  - 819 LoadBrain
-  - 822 BrainModelName
-  - 824 ColonyModelName
-  - 827 SaveBestBrainAsync
-  - 837 LoadBrainAsync
-  - 877 ApplyLoadedBrain
-  - 896 Start
-  - 910 StopStartupAsync
-  - 917 InitializeSimulationAsync
-  - 1020 DelaySimulation
-  - 1031 TickAgents
-  - 1082 PromoteUrgent
-  - 1084 CloseTickWindow
-  - 1115 SweepSkills
-  - 1130 SolveSkills
-  - 1145 IsTickable
-  - 1147 RunTickBatch
-  - 1214 BeginColonyBatches
-  - 1219 RunColonyDecisions
-  - 1224 RunFlocking
-  - 1242 TickColonies
-  - 1298 UpdatePack
-  - 1314 ChooseCaste
-  - 1352 Stimulus
-  - 1359 TickNests
-  - 1414 SetEntityVisible
-  - 1425 SetEntityLabelNear
-  - 1435 SetEntitiesVisible
-  - 1441 RebuildTickSnapshot
-  - 1473 UpdateVisibility
-  - 1502 UpdateVisibilityByCamera
-  - 1543 CreateNestViews
-  - 1549 CreateNestView
-  - 1556 DropCarriedObjects
-  - 1566 ReleaseServices
-  - 1572 UnregisterServices
-  - 1601 OnSplash
-  - 1610 WorldFeatures
-  - 1617 ResolveRules
-  - 1633 OnDestroy
-  - 1640 DisposeSimulation
+  - 686 SettleWallets
+  - 694 IsPlantFood
+  - 701 CaptureEconomy
+  - 714 StepCodex
+  - 722 CreateColonies
+  - 746 AddExtraColonies
+  - 770 ScoreColonySite
+  - 780 RefreshNestScore
+  - 790 ApplyScenarioFood
+  - 798 AddColony
+  - 808 AddRuntimeColony
+  - 817 SaveBrain
+  - 820 LoadBrain
+  - 823 BrainModelName
+  - 825 ColonyModelName
+  - 828 SaveBestBrainAsync
+  - 838 LoadBrainAsync
+  - 878 ApplyLoadedBrain
+  - 897 Start
+  - 911 StopStartupAsync
+  - 918 InitializeSimulationAsync
+  - 1021 DelaySimulation
+  - 1032 TickAgents
+  - 1083 PromoteUrgent
+  - 1085 CloseTickWindow
+  - 1116 SweepSkills
+  - 1131 SolveSkills
+  - 1146 IsTickable
+  - 1148 RunTickBatch
+  - 1215 BeginColonyBatches
+  - 1220 RunColonyDecisions
+  - 1225 RunFlocking
+  - 1243 TickColonies
+  - 1299 UpdatePack
+  - 1315 ChooseCaste
+  - 1353 Stimulus
+  - 1360 TickNests
+  - 1415 SetEntityVisible
+  - 1426 SetEntityLabelNear
+  - 1436 SetEntitiesVisible
+  - 1442 RebuildTickSnapshot
+  - 1474 UpdateVisibility
+  - 1503 UpdateVisibilityByCamera
+  - 1544 CreateNestViews
+  - 1550 CreateNestView
+  - 1557 DropCarriedObjects
+  - 1567 ReleaseServices
+  - 1573 UnregisterServices
+  - 1602 OnSplash
+  - 1611 WorldFeatures
+  - 1618 ResolveRules
+  - 1634 OnDestroy
+  - 1641 DisposeSimulation
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -1207,39 +1210,39 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 76 Raided
   - 84 ShareOfFund
   - 86 Clear
-- 104–621 class CaravanTrade
-  - 115 CaravanTrade
-  - 127 At
-  - 147 Surplus
-  - 155 MaxCargo
-  - 157 InFlight
-  - 164 Order
-  - 200 Sponsor
-  - 210 Bite
-  - 244 Step
-  - 274 Refundable
-  - 289 Close
-  - 320 Capture
-  - 353 Restore
-  - 391 Sound
-  - 407 Find
-  - 414 Back
-  - 431 Living
-  - 434 TurnBack
-  - 441 GoOn
-  - 449 Move
-  - 488 Guard
-  - 518 Contains
-  - 520 FreeBody
-  - 533 Pay
-  - 542 Settle
-  - 579 Lose
-  - 589 End
-  - 606 Refund
-  - 608 Pay
-  - 613 MissingCells
-- 624–644 class CaravanRaid
-  - 626 Try
+- 104–619 class CaravanTrade
+  - 113 CaravanTrade
+  - 125 At
+  - 145 Surplus
+  - 153 MaxCargo
+  - 155 InFlight
+  - 162 Order
+  - 198 Sponsor
+  - 208 Bite
+  - 242 Step
+  - 272 Refundable
+  - 287 Close
+  - 318 Capture
+  - 351 Restore
+  - 389 Sound
+  - 405 Find
+  - 412 Back
+  - 429 Living
+  - 432 TurnBack
+  - 439 GoOn
+  - 447 Move
+  - 486 Guard
+  - 516 Contains
+  - 518 FreeBody
+  - 531 Pay
+  - 540 Settle
+  - 577 Lose
+  - 587 End
+  - 604 Refund
+  - 606 Pay
+  - 611 MissingCells
+- 622–642 class CaravanRaid
+  - 624 Try
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
@@ -1605,6 +1608,42 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 536–551 struct ExecutionResult
 - 553–560 enum ExecutionAction
 
+## `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs`
+
+- 8–556 class WorldEconomy
+  - 26 WorldEconomy
+  - 79 AccountOf
+  - 82 Load
+  - 110 Bind
+  - 153 Tick
+  - 195 Join
+  - 211 JoinHost
+  - 218 Leave
+  - 238 Holdings
+  - 246 CloseDeals
+  - 251 TryHostBalance
+  - 258 Inherit
+  - 268 CreatureDied
+  - 276 Forget
+  - 284 CreatureBecomes
+  - 294 SettleCreatures
+  - 321 CargoPrice
+  - 337 CargoQuote
+  - 343 Reference
+  - 349 ColonyExtinct
+  - 362 TryPayRest
+  - 371 NoteFee
+  - 377 ColonyReseeded
+  - 385 ColonyBudded
+  - 392 Capture
+  - 447 CaptureKnowledge
+  - 462 LoadKnowledge
+  - 478 CaptureWallets
+  - 496 LoadWallets
+  - 507 ValidWallets
+  - 516 MoveAll
+  - 522 Valid
+
 ## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
 
 - 7–556 class PlayerSkillGraphTests
@@ -1941,42 +1980,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 426 AccumulateCopy
   - 453 AccumulateAndClear
   - 487 ClearGrad
-
-## `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs`
-
-- 8–509 class WorldEconomy
-  - 26 WorldEconomy
-  - 76 AccountOf
-  - 79 Load
-  - 106 Bind
-  - 134 Tick
-  - 174 Join
-  - 188 JoinHost
-  - 195 Leave
-  - 212 Holdings
-  - 220 CloseDeals
-  - 225 TryHostBalance
-  - 232 Inherit
-  - 240 CreatureDied
-  - 248 Forget
-  - 256 CreatureBecomes
-  - 265 SettleCreatures
-  - 290 CargoPrice
-  - 306 CargoQuote
-  - 312 Reference
-  - 318 ColonyExtinct
-  - 328 TryPayRest
-  - 337 NoteFee
-  - 343 ColonyReseeded
-  - 350 ColonyBudded
-  - 354 Capture
-  - 406 CaptureKnowledge
-  - 421 LoadKnowledge
-  - 437 CaptureWallets
-  - 455 LoadWallets
-  - 466 ValidWallets
-  - 475 MoveAll
-  - 481 Valid
 
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs`
 

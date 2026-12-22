@@ -665,6 +665,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _economy.News.World = _economyWorld;
         _economy.Caravans.World = _economyWorld;
         _economy.Caravans.Energy = _ledger;
+        _economy.Loans.CreatureHome = id => _economyWorld.TryCreature(id, out EntityModel creature) ? creature.Colony : null;
         _economy.IsPlantFood = IsPlantFood;
         _economy.DealsStepped = _economyWorld.Invalidate;
 

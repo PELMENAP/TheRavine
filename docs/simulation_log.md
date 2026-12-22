@@ -812,3 +812,23 @@ Three columns after `density_<id>`, in world and colony rows, all 0 while `econo
 | `income_post` | colony, world | coins | window | Fees paid by others for trading at the colony's post (`postFee`) |
 | `income_rest` | colony, world | coins | window | Fees paid by guests resting in the colony's nest (`guestRestFee`) |
 | `build_upkeep` | colony, world | energy | window | Energy spent placing and mending the colony's buildings |
+
+## Columns added in revision 35 (deals)
+
+After `build_upkeep`, world row only (colony rows leave them empty). Each group exists only while its flag is on, so other logs keep their columns.
+`stock_total` includes `stock_caravans` and the outflow includes `flow_caravan_out`.
+
+| Column | Flag | Unit | Kind | Meaning |
+|---|---|---|---|---|
+| `creature_money` | any of the four | coins | snapshot | Sum of creature accounts |
+| `bounty_pay` | `bountiesEnabled` | coins | window | Paid for energy delivered |
+| `lessons` | `knowledgeTradeEnabled` | lessons | window | Lessons taken to their end |
+| `news_true`, `news_false` | `knowledgeTradeEnabled` | claims | window | Checked claims that held or did not |
+| `caravans_sent`, `caravans_arrived`, `caravans_lost` | `caravansEnabled` | caravans | window | Ordered, delivered to the buyer, lost with cargo |
+| `cargo_stolen` | `caravansEnabled` | energy | window | Food bitten off caravans |
+| `guard_pay` | `caravansEnabled` | coins | window | Paid to guards |
+| `stock_caravans` | `caravansEnabled` | energy | snapshot | Food on the way |
+| `flow_caravan_out` | `caravansEnabled` | energy | window | Food lost with a caravan or eaten by a player (outflow) |
+| `debt` | `loansEnabled` | coins | snapshot | Owed by all colonies |
+| `repaid` | `loansEnabled` | coins | window | Repaid to lenders |
+| `defaulted` | `loansEnabled` | loans | window | Loans that passed their due time or died with the colony |

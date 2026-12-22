@@ -73,6 +73,8 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
   (`BirthRule.Resolve`: parent colony, else mate colony, else uniform; `EvolutionService` learning-gene refresh: the refreshed colony).
   Linked crossover (`GeneticParameters.LinkedCrossover`) is described in `docs/map/lineage-knowledge.md`; the draw and donor rule in `docs/map/ai-experiments.md`.
 - Trading genes: `ColonyState.TradeGenes` (`ColonyTradeGenes`), drawn with the genome, inherited by `InheritGenome`; see `docs/map/economy.md`.
+  `LendReadiness` is the risk up to which the colony and its creatures lend (`LoanBook`); a young colony's credit history passes to its bud.
+- Money deals reach a creature through `ColonyTaskBoard` funded tasks and `EntityModel.Recruit` (caravan guards); hunger and threat override both.
 - `ColonyState.Pressure`: 0..1, raised by damage from a foreign attacker and by `Killed` deaths, decays with `pressureTau`.
   It raises the soldier stimulus in `EntityManager.ChooseCaste`, lowers the vote weight the quorum needs (`pressureQuorumRelief`),
   adds to the nest danger term of migration and to the `Migrate` plan bias.

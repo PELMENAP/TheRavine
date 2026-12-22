@@ -84,6 +84,7 @@ public sealed class ColonyTrader
                 ? SiteServices.FeeAt(colonies, colony.Nest.Position, _rules)
                 : new TradeFee(MoneyAccounts.Vault, _rules.NestFee);
             Step(party, now);
+            if (_rules.LoansEnabled) _economy.Loans.Seek(colony, colonies);
             if (_rules.BountiesEnabled) FundBounties(party, now);
             if (_rules.CaravansEnabled) OrderCaravans(colonies, party);
             if (_rules.KnowledgeTradeEnabled)

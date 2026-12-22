@@ -103,8 +103,6 @@ public sealed class Caravan
 // Caravans are saved; one paid by a player is saved turned back with the price returned.
 public sealed class CaravanTrade : IDealBook
 {
-    private const float ProgressStep = 0.5f;
-
     private readonly MoneyAccounts _accounts;
     private readonly SimulationRules _rules;
     private readonly Caravan[] _items;
@@ -470,7 +468,7 @@ public sealed class CaravanTrade : IDealBook
         }
 
         float left = math.distance(c.Position, target);
-        if (left < c.Best - ProgressStep)
+        if (left < c.Best - _rules.CaravanProgressStep)
         {
             c.Best = left;
             c.Stuck = 0f;

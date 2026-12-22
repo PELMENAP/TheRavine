@@ -128,7 +128,7 @@ Two families with fixed roles:
 | HUD, inventory | uGUI, 9-slice | `UIInventory`, `UIInventorySlot`, `UIDragger`, `WorldEditFeedback` |
 | World labels | world-space `TextMeshPro`, billboard by `ViewOrientedTransform` | `EntityView` |
 | Graphs and inspectors | UI Toolkit runtime, `Painter2D` | `SkillGraphPanel`, `SkillGraphCanvas`, `SkillNodeElement` |
-| Market panel (modal, key M) | UI Toolkit runtime, `Painter2D` | `MarketPanel`, `MarketChart`, `MarketView`, `MarketLauncher` |
+| Market panel (modal, key M) | UI Toolkit runtime, `Painter2D` | `MarketPanel`, `MarketChart`, `MarketView`, `MarketLauncher`; deal tabs `DealsPane`, `DealPanelView` |
 | Body readings (local body, read only) | UI Toolkit runtime | `BodyReasonsPanel`, `BodyReasonsLauncher`, `BodyReasonsView` |
 | Control hints, ambient body cue | UI Toolkit runtime, non-modal | `ControlHintsPanel`, `ControlHintsLauncher`, `ControlHintsView`, `AmbientCue` |
 | Body stack (health, energy, cold lines) | UI Toolkit runtime, non-modal | `BodyStackPanel`, `BodyStackLauncher`, `BodyStackRule` |

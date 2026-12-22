@@ -222,6 +222,8 @@ public sealed class SimulationLog : IDisposable
     private readonly bool _buildingColumns = SimulationRules.Active.BuildingsEnabled;
     private const int BuildFields = 5;
     private long _prevTrades, _prevVolume;
+    private readonly long[] _prevDeals = new long[10];
+    private double _prevStolen;
     private readonly double[] _prevBuild  = new double[ColonyRegistry.MaxColonies * BuildFields];
     private readonly double[] _buildDelta = new double[ColonyRegistry.MaxColonies * BuildFields];
     private readonly double[] _worldBuild = new double[BuildFields];
@@ -501,7 +503,7 @@ public sealed class SimulationLog : IDisposable
             WriteStolen(_worldStolen);
             WriteBudding(null, _world, 0, colonies, n);
             WriteHunger(_worldHungry, 0, _world, 0);
-            WriteEconomy(economy, null, -1);
+            WriteEconomy(economy, null, -1, ledger);
             WriteBuilding(null, -1, ledger, evolution, colonies, n);
             WriteFoodWeb(critters, foodIndex, ledger);
             WritePerf(true);
@@ -1625,6 +1627,67 @@ public sealed class SimulationLog : IDisposable
         for (int i = 0; i < rules.EconomyGoodCount; i++) sb.Append(",price_").Append(rules.GoodAt(i).objectId);
         for (int i = 0; i < rules.EconomyGoodCount; i++) sb.Append(",density_").Append(rules.GoodAt(i).objectId);
         sb.Append(",income_post,income_rest,build_upkeep");
+        // Deal columns appear only with their flags, so a log without them keeps its columns.
+        if (AnyDeals(rules)) sb.Append(",creature_money");
+        if (rules.BountiesEnabled) sb.Append(",bounty_pay");
+        if (rules.KnowledgeTradeEnabled) sb.Append(",lessons,news_true,news_false");
+        if (rules.CaravansEnabled)
+            sb.Append(",caravans_sent,caravans_arrived,caravans_lost,cargo_stolen,guard_pay,stock_caravans,flow_caravan_out");
+        if (rules.LoansEnabled) sb.Append(",debt,repaid,defaulted");
+    }
+
+    private static bool AnyDeals(SimulationRules rules)
+        => rules.BountiesEnabled || rules.KnowledgeTradeEnabled || rules.CaravansEnabled || rules.LoansEnabled;
+
+    // World rows only; colony rows leave the deal columns empty.
+    private void WriteDeals(WorldEconomy economy, bool world, EnergyLedger ledger)
+    {
+        var rules = SimulationRules.Active;
+        if (!world)
+        {
+            int columns = (AnyDeals(rules) ? 1 : 0) + (rules.BountiesEnabled ? 1 : 0) + (rules.KnowledgeTradeEnabled ? 3 : 0)
+                + (rules.CaravansEnabled ? 7 : 0) + (rules.LoansEnabled ? 3 : 0);
+            for (int i = 0; i < columns; i++) WriteComma();
+            return;
+        }
+
+        var accounts = economy?.Accounts.Ledger;
+        if (AnyDeals(rules)) WriteLong(economy?.CreatureMoney ?? 0L);
+        if (rules.BountiesEnabled) WriteWindow(0, accounts?.Moved(MoneyReason.Bounty) ?? 0L);
+        if (rules.KnowledgeTradeEnabled)
+        {
+            WriteWindow(1, economy?.Lessons.Completed ?? 0L);
+            WriteWindow(2, economy?.News.Confirmed ?? 0L);
+            WriteWindow(3, economy?.News.Refuted ?? 0L);
+        }
+        if (rules.CaravansEnabled)
+        {
+            var caravans = economy?.Caravans;
+            WriteWindow(4, caravans?.Sent ?? 0L);
+            WriteWindow(5, caravans?.Arrived ?? 0L);
+            WriteWindow(6, caravans?.Lost ?? 0L);
+            double stolen = caravans?.Stolen ?? 0d;
+            WriteComma();
+            WriteFloat((float)(stolen - _prevStolen));
+            _prevStolen = stolen;
+            WriteWindow(7, accounts?.Moved(MoneyReason.Guard) ?? 0L);
+            WriteComma();
+            WriteFloat(ledger != null ? ledger.StockCaravans : 0f);
+            WriteComma();
+            WriteFloat(ledger != null ? ledger.Window.CaravanOut : 0f);
+        }
+        if (rules.LoansEnabled)
+        {
+            WriteLong(economy?.Loans.Debt ?? 0L);
+            WriteWindow(8, economy?.Loans.Repaid ?? 0L);
+            WriteWindow(9, economy?.Loans.Defaults ?? 0L);
+        }
+    }
+
+    private void WriteWindow(int slot, long total)
+    {
+        WriteLong(total - _prevDeals[slot]);
+        _prevDeals[slot] = total;
     }
 
     private void NoteService(int c, int field, double total)
@@ -1647,7 +1710,7 @@ public sealed class SimulationLog : IDisposable
 
     // World rows: money, the trades of the window and the market of every good. Colony rows: the treasury. Both end with what
     // serving others earned and what the buildings cost in the window. Zeros with the economy off.
-    private void WriteEconomy(WorldEconomy economy, ColonyState colony, int c)
+    private void WriteEconomy(WorldEconomy economy, ColonyState colony, int c, EnergyLedger ledger = null)
     {
         var rules = SimulationRules.Active;
         int goods = rules.EconomyGoodCount;
@@ -1659,6 +1722,7 @@ public sealed class SimulationLog : IDisposable
             _writer.Write(",,");
             for (int i = 0; i < goods * 2; i++) WriteComma();
             WriteService(economy, c);
+            WriteDeals(economy, false, ledger);
             return;
         }
 
@@ -1679,6 +1743,7 @@ public sealed class SimulationLog : IDisposable
             WriteFloat(economy?.Census.Density(i) ?? 0f);
         }
         WriteService(economy, c);
+        WriteDeals(economy, true, ledger);
     }
 
     private void WriteLong(long value)

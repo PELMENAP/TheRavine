@@ -14,6 +14,40 @@ namespace TheRavine.Base
         public EconomyTrust Clone() => new() { account = account, key = key, value = value };
     }
 
+    // A debt of a colony, with what it holds in escrow.
+    [MemoryPackable]
+    public partial class EconomyLoan
+    {
+        public int borrower;
+        public int lender;
+        public string lenderKey;
+        public long owed;
+        public long second;
+        public long held;
+        public long floor;
+        public float age;
+        public float rate;
+        public int baseMembers;
+        public int baseCells;
+        public bool secondDecided;
+        public bool defaulted;
+        public bool settled;
+
+        public EconomyLoan Clone() => (EconomyLoan)MemberwiseClone();
+    }
+
+    [MemoryPackable]
+    public partial class EconomyCredit
+    {
+        public int colony;
+        public float age;
+        public int taken;
+        public int repaid;
+        public int defaulted;
+
+        public EconomyCredit Clone() => (EconomyCredit)MemberwiseClone();
+    }
+
     // A caravan on its way, with what it holds in escrow.
     [MemoryPackable]
     public partial class EconomyCaravan
@@ -76,6 +110,9 @@ namespace TheRavine.Base
         public int[] lessonCounts;
         public EconomyTrust[] trust;
         public EconomyCaravan[] caravans;
+        public float[] tradeLend;
+        public EconomyLoan[] loans;
+        public EconomyCredit[] credit;
 
         public EconomySave Clone() => new()
         {
@@ -102,6 +139,9 @@ namespace TheRavine.Base
             lessonCounts = lessonCounts != null ? (int[])lessonCounts.Clone() : null,
             trust = trust != null ? Array.ConvertAll(trust, t => t?.Clone()) : null,
             caravans = caravans != null ? Array.ConvertAll(caravans, c => c?.Clone()) : null,
+            tradeLend = tradeLend != null ? (float[])tradeLend.Clone() : null,
+            loans = loans != null ? Array.ConvertAll(loans, l => l?.Clone()) : null,
+            credit = credit != null ? Array.ConvertAll(credit, c => c?.Clone()) : null,
         };
     }
 }

@@ -36,6 +36,7 @@ public static class DealView
         DealVerb.OrderCaravan => "Караван",
         DealVerb.SponsorGuard => "Взнос на охрану",
         DealVerb.RaidCaravan => "Налёт на караван",
+        DealVerb.Lend => "Кредит",
         _ => "Сделка",
     };
 
@@ -69,8 +70,22 @@ public static class DealView
             ((row.Flags & DealFlags.Returning) != 0 ? ", возвращается" : string.Empty) + Own(row),
         DealRowKind.CaravanQuote => $"колония {row.Party} продаёт: {Cargo((CargoKind)row.Subject)} до {Number(row.Value)} за {row.Amount} монет; " +
             "за недошедшее деньги вернутся",
+        DealRowKind.Loan => $"кредит #{row.Id}: {Account(row.Party)} → колония {row.Aux}, долг {row.Amount}, ставка {Percent(row.Value)}, " +
+            $"вторая часть {row.Back}, до срока {Number(row.Seconds)} с" + (row.Score > 0f ? ", просрочен" : string.Empty) +
+            "; с гибелью колонии остаток долга пропадает" + Own(row),
+        DealRowKind.Borrower => $"колония {row.Party}: риск {Percent(row.Score)}, ставка {Percent(row.Value)}, " +
+            $"возвращено кредитов {row.Subject}, просрочено {row.Aux}" + ((row.Flags & DealFlags.CanAct) != 0
+                ? $"; берёт {row.Back}–{row.Amount}: вторая часть после роста, иначе вернётся; с гибелью колонии долг пропадает"
+                : "; сейчас не берёт"),
         _ => string.Empty,
     };
+
+    public static string Account(int account)
+        => account == MoneyAccounts.Vault ? "хранилище"
+            : CodexAuthor.IsColony(account) ? $"колония {CodexAuthor.ColonyOf(account)}"
+            : CodexAuthor.IsPlayer(account) ? "игрок" : $"существо {account}";
+
+    public static string Percent(float share) => Number(share * 100f) + "%";
 
     public static string Cargo(CargoKind kind) => kind == CargoKind.Stone ? "камень" : "еда";
 
@@ -81,6 +96,7 @@ public static class DealView
         DealTab.Bounties => "Открытых баунти нет",
         DealTab.Lessons => "Уроков и новостей нет",
         DealTab.Caravans => "Караванов и излишков нет",
+        DealTab.Loans => "Кредитов и заёмщиков нет",
         _ => "Пусто",
     };
 

@@ -15,6 +15,9 @@ namespace TheRavine.Base
         private static CommandContext _context;
         // The command whose list was asked for last: one tab may serve two commands.
         private static DealCommand _listed;
+        // Answers the terminal waits for; the panel's own requests are not printed.
+        private static int _requests;
+        private static bool _listing;
 
         public abstract string Name { get; }
         public abstract string ShortName { get; }
@@ -41,9 +44,13 @@ namespace TheRavine.Base
             if (verb == "list" && args.Length == 2)
             {
                 _listed = this;
-                sent = player.RequestDealView((int)Tab, false);
+                _listing = sent = player.RequestDealView((int)Tab, false);
             }
-            else if (TryRequest(player, verb, args, out DealRequest request)) sent = player.RequestDeal(in request);
+            else if (TryRequest(player, verb, args, out DealRequest request))
+            {
+                sent = player.RequestDeal(in request);
+                if (sent) _requests++;
+            }
             else
             {
                 context.Display(Usage);
@@ -86,15 +93,21 @@ namespace TheRavine.Base
         }
 
         private static void OnResult(AEntity entity, DealResultEvent e)
-            => _context.Display(DealView.Answer((DealVerb)e.Verb, (DealResult)e.Result, e.Id, e.Amount));
+        {
+            if (_requests <= 0) return;
+            _requests--;
+            _context.Display(DealView.Answer((DealVerb)e.Verb, (DealResult)e.Result, e.Id, e.Amount));
+        }
 
         private static void OnView(AEntity entity, DealViewEvent e)
         {
             DealPacket packet = e.Packet;
+            if (!_listing || _listed == null || packet.Tab != _listed.Tab) return;
+            _listing = false;
             int shown = 0;
             for (int i = 0; i < packet.Count; i++)
             {
-                if (_listed != null && !_listed.Shows(packet.Rows[i].Kind)) continue;
+                if (!_listed.Shows(packet.Rows[i].Kind)) continue;
                 _context.Display(DealView.Row(in packet.Rows[i]));
                 shown++;
             }
@@ -239,6 +252,23 @@ namespace TheRavine.Base
             else if (string.Equals(args[4], "stone", StringComparison.OrdinalIgnoreCase)) kind = CargoKind.Stone;
             else return false;
             request = new DealRequest { Verb = DealVerb.OrderCaravan, Target = buyer, Amount = seller, Subject = (int)kind, Value = amount };
+            return true;
+        }
+    }
+
+    public sealed class LoanCommand : DealCommand
+    {
+        public override string Name => "~loan";
+        public override string ShortName => "~ln";
+        public override string Description => "Кредиты: ~loan list | lend <колония> <монеты>";
+        protected override string Usage => "Использование: " + Description;
+        protected override DealTab Tab => DealTab.Loans;
+
+        protected override bool TryRequest(PlayerEntity player, string verb, string[] args, out DealRequest request)
+        {
+            request = default;
+            if (verb != "lend" || args.Length != 4 || !TryParseId(args[2], out int colony) || !TryParse(args[3], out long coins)) return false;
+            request = new DealRequest { Verb = DealVerb.Lend, Target = colony, Amount = coins };
             return true;
         }
     }

@@ -38,6 +38,9 @@ Tests: `Assets/Tests/EditMode/LineageTests.cs`, `Assets/Tests/EditMode/PlayerLin
 6. Reward is the held-out improvement over the incumbent, bounded by `knowledgeRewardCap`, and only when it beats the mean baseline.
 7. `Teach` copies the best expression to the nearest kin within `knowledgeTeachRadius` with copy errors; the receiver revalidates it.
 
+8. With `knowledgeTradeEnabled` an agent may pay one of another colony for `Teach` (`paid`); `TryTakeVerdict` tells whether its own `Search`
+   accepted the expression, and the second half of the price follows only then (`NewsMarket`, `docs/map/economy.md`). A player has no knowledge row.
+
 ## Invariants
 - No sensor reads lineage records, relatedness or loci; they are diagnostics and inheritance only.
 - The knowledge reward is extrinsic reward; input and output sizes of the brain are unchanged.

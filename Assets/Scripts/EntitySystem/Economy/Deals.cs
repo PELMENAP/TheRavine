@@ -1,7 +1,10 @@
 using Unity.Mathematics;
 
 // What a player asks the deals of a world to do. The numbers are intent only: the server checks every one of them.
-public enum DealVerb : byte { FundBounty, CancelBounty, OfferLesson, WithdrawLesson, BuyLesson, SellNews, BuyNews, OrderCaravan, SponsorGuard, RaidCaravan, Count }
+public enum DealVerb : byte
+{
+    FundBounty, CancelBounty, OfferLesson, WithdrawLesson, BuyLesson, SellNews, BuyNews, OrderCaravan, SponsorGuard, RaidCaravan, Lend, Count,
+}
 
 public enum DealResult : byte
 {
@@ -25,7 +28,7 @@ public enum DealResult : byte
     Count,
 }
 
-public enum DealTab : byte { Bounties, Lessons, Caravans, Count }
+public enum DealTab : byte { Bounties, Lessons, Caravans, Loans, Count }
 
 public struct DealRequest
 {
