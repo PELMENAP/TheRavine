@@ -151,6 +151,44 @@ public class WorldEconomyTests
         Assert.AreEqual(0, restored.Accounts.Ledger.Residual(restored.Accounts.Stock));
     }
 
+    private sealed class Party : ITradeParty
+    {
+        public bool TryEscrow(int good, int quantity) => true;
+        public void Receive(int good, int quantity) { }
+        public void LotEnded(in BookLot lot, LotEnd end) { }
+    }
+
+    [Test]
+    public void ASaveWithOpenLotsRestoresThemCancelledWithTheEscrowReturned()
+    {
+        var economy = NewWorld(1);
+        int colony = WorldEconomy.AccountOf(_registry[0]);
+        _registry[0].Nest.Stone = 5f;
+        economy.Exchange.Attach(colony, new Party());
+        economy.JoinHost(Player, 100);
+        economy.Exchange.Attach(Player, new Party());
+        economy.Exchange.Place(colony, 12, OrderSide.Buy, 3, 7, 0d, out _, out _);
+        economy.Exchange.Place(colony, 40, OrderSide.Sell, 2, 50, 0d, out _, out _);
+        economy.Exchange.Place(Player, 13, OrderSide.Sell, 4, 50, 0d, out _, out _);
+        economy.Exchange.Place(Player, 37, OrderSide.Buy, 2, 10, 0d, out _, out _);
+        _registry[0].Nest.Stone = 3f;
+
+        Assert.IsTrue(economy.TryHostBalance(out long money));
+        Assert.AreEqual(100, money);
+        var save = economy.Capture();
+
+        Assert.AreEqual(_rules.ColonyStartMoney, save.treasuries[0]);
+        Assert.AreEqual(5f, save.stone[0]);
+        CollectionAssert.AreEqual(new[] { 13 }, save.hostGoods);
+        CollectionAssert.AreEqual(new[] { 4 }, save.hostCounts);
+
+        var restored = new WorldEconomy(_registry, _rules);
+        Assert.IsTrue(restored.Load(save));
+        restored.Bind(false);
+        Assert.AreEqual(4, restored.HostReturns.Of(13));
+        Assert.AreEqual(0, restored.Accounts.BalanceOf(MoneyAccounts.Escrow));
+    }
+
     [Test]
     public void ATreasuryOfAMissingColonyGoesToTheVault()
     {
@@ -184,6 +222,8 @@ public class WorldEconomyTests
             s => s.colonyIds[1] = s.colonyIds[0],
             s => s.hostDecayRound = s.decayRound + 1,
             s => s.decayElapsed = float.PositiveInfinity,
+            s => s.vaultCounts = new int[s.vaultGoods.Length + 1],
+            s => s.censusAverages = null,
         };
         foreach (var corrupt in corrupted)
         {
@@ -210,14 +250,22 @@ public class WorldEconomyTests
 
             profile.Money = 5_000_000_000L;
             profile.MoneyRound = 7;
+            profile.ReturnGoods = new[] { 12 };
+            profile.ReturnCounts = new[] { 3 };
             store.Save(profile);
             Assert.IsTrue(store.TryLoad(profile.Id, out var loaded));
             Assert.AreEqual(5_000_000_000L, loaded.Money);
             Assert.AreEqual(7, loaded.MoneyRound);
+            CollectionAssert.AreEqual(new[] { 12 }, loaded.ReturnGoods);
+            CollectionAssert.AreEqual(new[] { 3 }, loaded.ReturnCounts);
+
+            profile.ReturnGoods = null;
+            profile.ReturnCounts = null;
+            store.Save(profile);
 
             string path = Path.Combine(root, "players", profile.Id.ToString("N") + ".player");
             byte[] bytes = File.ReadAllBytes(path);
-            byte[] older = new byte[bytes.Length - 2 * sizeof(long)];
+            byte[] older = new byte[bytes.Length - 2 * sizeof(long) - sizeof(int)];
             Array.Copy(bytes, older, older.Length);
             BitConverter.GetBytes(5).CopyTo(older, 4);
             File.WriteAllBytes(path, older);

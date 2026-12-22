@@ -252,7 +252,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (_simulationStarted)
         {
             double now = SimulationClock.TimeD;
-            _economy?.Tick(now);
+            _economy?.Tick(now, _map);
             if (now >= _nextFitnessStatsTime)
             {
                 UpdateDiagnostics();

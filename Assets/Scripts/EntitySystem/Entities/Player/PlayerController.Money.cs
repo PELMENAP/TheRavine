@@ -18,6 +18,7 @@ namespace TheRavine.EntityControl
         private void PublishMoney()
         {
             if (!moneyJoined && !TryJoinEconomy()) return;
+            RetryOwed();
             netMoney.Value = economy.Accounts.BalanceOf(MoneyAccount);
         }
 
@@ -29,16 +30,34 @@ namespace TheRavine.EntityControl
             {
                 if (!ServiceLocator.Services.TryGet(out WorldRegistry registry) || !registry.HasLoadedWorld) return false;
                 economy.JoinHost(MoneyAccount, registry.GetCurrentState().currency);
+                owed = economy.HostReturns;
             }
             moneyJoined = true;
+            leavingMarket = false;
+            economy.Exchange.Attach(MoneyAccount, this);
             return true;
         }
 
+        // The profile is written as if the open lots were cancelled.
         private void CaptureMoney()
         {
             if (!moneyJoined) return;
-            profile.Money = economy.Accounts.BalanceOf(MoneyAccount);
+            profile.Money = economy.Holdings(MoneyAccount);
             profile.MoneyRound = economy.DecayRound;
+            if (IsOwner) return;
+
+            var held = new GoodsBag();
+            owed.CopyTo(held);
+            economy.Exchange.EscrowedGoods(MoneyAccount, held);
+            held.Capture(out profile.ReturnGoods, out profile.ReturnCounts);
+        }
+
+        // Cancels the lots while the player can still take back what they hold; called before the profile is saved.
+        private void CloseMarket()
+        {
+            if (!moneyJoined) return;
+            leavingMarket = true;
+            economy.Exchange.Detach(MoneyAccount);
         }
 
         private void LeaveEconomy()

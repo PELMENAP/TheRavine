@@ -525,6 +525,8 @@ namespace TheRavine.EntityControl
             EndRest(RestResult.Dead);
             if (!WorldAuthority.IsAuthority || succeeding || body == null) return;
             succeeding = true;
+            // The dead body's lots end at once: goods come back to the inventory it drops, money to the account.
+            playerController.CancelMarketLots();
             float3 position = transformComponent != null ? (float3)transformComponent.GetEntityPosition() : float3.zero;
             ResolveSimulation();
             if (population != null) population.QueueSuccession(body, position, mortality.Cause, ApplySuccession);
@@ -540,6 +542,11 @@ namespace TheRavine.EntityControl
         public bool ProfileHasInventoryLayout => playerController.ProfileHasInventoryLayout;
 
         public bool RequestEat(int objectId) => playerController != null && playerController.RequestEat(objectId);
+
+        public bool RequestMarketOrder(int objectId, OrderSide side, int quantity, long price)
+            => playerController != null && playerController.RequestMarketOrder(objectId, side, quantity, price);
+        public bool RequestMarketCancel(int lotId) => playerController != null && playerController.RequestMarketCancel(lotId);
+        public bool RequestMarketQuote(int objectId) => playerController != null && playerController.RequestMarketQuote(objectId);
 
         public EatResult TryEat(ObjectInfo info, PlayerItemLedger ledger)
         {

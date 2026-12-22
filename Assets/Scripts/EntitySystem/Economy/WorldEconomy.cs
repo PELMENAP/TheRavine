@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using Unity.Mathematics;
 using TheRavine.Base;
+using TheRavine.Generator;
 
-// The money of a world: who is paid when a colony or a body begins or ends, the decay, and what is saved. Server only.
+// The economy of a world: its accounts, exchange, stock census and market maker, who is paid when a colony or a body begins or ends,
+// the decay, and what is saved. Server only.
 public sealed class WorldEconomy
 {
     public const int SaveVersion = 1;
@@ -17,14 +19,26 @@ public sealed class WorldEconomy
     private int _host;
     private bool _hosting;
     private bool _fresh;
+    private double _nextCensus;
+    private double _nextMaker;
 
     public WorldEconomy(ColonyRegistry colonies, SimulationRules rules)
     {
         _colonies = colonies;
         _rules = rules;
+        Exchange = new ExchangeService(Accounts, rules);
+        Maker = new MarketMaker(Exchange, Accounts, rules);
+        var goods = new int[rules.EconomyGoodCount];
+        for (int i = 0; i < goods.Length; i++) goods[i] = rules.GoodAt(i).objectId;
+        Census = new GoodsCensus(goods);
     }
 
     public MoneyAccounts Accounts { get; } = new();
+    public ExchangeService Exchange { get; }
+    public MarketMaker Maker { get; }
+    public GoodsCensus Census { get; }
+    // Goods of the host that its inventory has not taken yet.
+    public GoodsBag HostReturns { get; } = new();
     public long DecayRound { get; private set; }
     // Set once the colonies of the world exist; nothing is captured before that.
     public bool Bound { get; private set; }
@@ -46,6 +60,9 @@ public sealed class WorldEconomy
         DecayRound = save.decayRound;
         _hostRound = save.hostDecayRound;
         _elapsed = save.decayElapsed;
+        Maker.Stock.Restore(save.vaultGoods, save.vaultCounts);
+        HostReturns.Restore(save.hostGoods, save.hostCounts);
+        Census.Restore(save.censusGoods, save.censusAverages);
         Accounts.Open(MoneyAccounts.Vault, save.vault);
         for (int i = 0; i < save.colonyIds.Length; i++)
             Accounts.Open(CodexAuthor.ForColony(save.colonyIds[i]), save.treasuries[i]);
@@ -73,7 +90,7 @@ public sealed class WorldEconomy
         _saved = null;
     }
 
-    public void Tick(double now)
+    public void Tick(double now, MapGenerator map = null)
     {
         if (!double.IsNaN(_lastTime)) _elapsed += math.max(now - _lastTime, 0d);
         _lastTime = now;
@@ -84,6 +101,18 @@ public sealed class WorldEconomy
             _elapsed -= interval;
             DecayRound++;
             Accounts.Decay(_rules.MoneyDecayShare);
+        }
+
+        Exchange.Step(now);
+        if (map != null && now >= _nextCensus)
+        {
+            _nextCensus = now + _rules.CensusStepInterval;
+            Census.Step(map, _rules.CensusChunksPerStep, now, _rules.CensusAverageSeconds);
+        }
+        if (now >= _nextMaker && Census.Passes > 0)
+        {
+            _nextMaker = now + _rules.MakerInterval;
+            Maker.Refresh(Census, now);
         }
     }
 
@@ -114,9 +143,12 @@ public sealed class WorldEconomy
         return Accounts.Leave(id);
     }
 
+    // As if the open lots of the owner were cancelled.
+    public long Holdings(int id) => Accounts.BalanceOf(id) + Exchange.EscrowedMoney(id);
+
     public bool TryHostBalance(out long balance)
     {
-        balance = _hosting ? Accounts.BalanceOf(_host) : 0L;
+        balance = _hosting ? Holdings(_host) : 0L;
         return _hosting;
     }
 
@@ -127,7 +159,11 @@ public sealed class WorldEconomy
         MoveAll(deceased, toColony ? AccountOf(colony) : MoneyAccounts.Vault, MoneyReason.Inheritance);
     }
 
-    public void ColonyExtinct(ColonyState colony) => MoveAll(AccountOf(colony), MoneyAccounts.Vault, MoneyReason.Extinction);
+    public void ColonyExtinct(ColonyState colony)
+    {
+        Exchange.CancelAll(AccountOf(colony));
+        MoveAll(AccountOf(colony), MoneyAccounts.Vault, MoneyReason.Extinction);
+    }
 
     public void ColonyReseeded(ColonyState colony)
     {
@@ -146,10 +182,18 @@ public sealed class WorldEconomy
         for (int c = 0; c < _colonies.Count; c++)
             if (!_colonies[c].IsWild) civil++;
 
+        var vaultStock = new GoodsBag();
+        Maker.Stock.CopyTo(vaultStock);
+        Exchange.EscrowedGoods(MoneyAccounts.Vault, vaultStock);
+        var hostReturns = new GoodsBag();
+        HostReturns.CopyTo(hostReturns);
+        if (_hosting) Exchange.EscrowedGoods(_host, hostReturns);
+        var held = new GoodsBag();
+
         var save = new EconomySave
         {
             version = SaveVersion,
-            vault = Accounts.BalanceOf(MoneyAccounts.Vault),
+            vault = Holdings(MoneyAccounts.Vault),
             colonyIds = new int[civil],
             treasuries = new long[civil],
             stone = new float[civil],
@@ -162,10 +206,15 @@ public sealed class WorldEconomy
             var colony = _colonies[c];
             if (colony.IsWild) continue;
             save.colonyIds[i] = colony.ColonyId;
-            save.treasuries[i] = Accounts.BalanceOf(AccountOf(colony));
-            save.stone[i] = math.max(colony.Nest.Stone, 0f);
+            save.treasuries[i] = Holdings(AccountOf(colony));
+            held.Clear();
+            Exchange.EscrowedGoods(AccountOf(colony), held);
+            save.stone[i] = math.max(colony.Nest.Stone, 0f) + held.Of(_rules.StoneBlockId);
             i++;
         }
+        vaultStock.Capture(out save.vaultGoods, out save.vaultCounts);
+        hostReturns.Capture(out save.hostGoods, out save.hostCounts);
+        Census.Capture(out save.censusGoods, out save.censusAverages);
         return save;
     }
 
@@ -183,6 +232,13 @@ public sealed class WorldEconomy
         if (count > ColonyRegistry.MaxColonies || save.treasuries.Length != count || save.stone.Length != count) return false;
         if (save.decayRound < 0 || save.hostDecayRound < -1 || save.hostDecayRound > save.decayRound ||
             !math.isfinite(save.decayElapsed) || save.decayElapsed < 0f) return false;
+
+        if (!GoodsBag.Valid(save.vaultGoods, save.vaultCounts) || !GoodsBag.Valid(save.hostGoods, save.hostCounts)) return false;
+        if ((save.censusGoods == null) != (save.censusAverages == null) || (save.censusGoods != null &&
+            (save.censusGoods.Length != save.censusAverages.Length || save.censusGoods.Length > GoodsBag.MaxEntries))) return false;
+        if (save.censusAverages != null)
+            foreach (float average in save.censusAverages)
+                if (!math.isfinite(average) || average < 0f) return false;
 
         var seen = new HashSet<int>();
         for (int i = 0; i < count; i++)

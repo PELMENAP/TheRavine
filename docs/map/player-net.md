@@ -13,7 +13,7 @@ Connections use protocol version 7; the world snapshot carries build-cell object
 | Type | File | Role |
 |---|---|---|
 | `AgentSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | Server: agents by area of interest to every remote client |
-| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | Partials: Movement, Edits, Deeds, Held, Eating, Rest, Inventory, Skills, Profile, Limits, Life, Money |
+| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | Parts: Movement, Edits, Deeds, Held, Eating, Rest, Inventory, Skills, Profile, Limits, Life, Money, Market|
 | `PlayerModelView` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerModelView.cs` | Player view model; `OnNetworkSpawn` initialisation; camera request |
 | `PlayerEntity` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | Player entity; metabolism on the authority; `ApplyServerVitals` on clients; `TryRead` fills `BodyReading` |
 | `PlayerItemLedger` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerItemLedger.cs` | Server-side item ledger of a remote player |

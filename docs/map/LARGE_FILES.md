@@ -27,8 +27,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 676 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 614 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 594 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 635 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 601 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 591 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 573 |
@@ -44,8 +44,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 522 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 518 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 511 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 510 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 504 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 504 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
@@ -1097,7 +1097,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 18–613 class UIInventory
+- 18–634 class UIInventory
   - 61 FindItem
   - 81 HasItem
   - 86 SetUpAsync
@@ -1105,43 +1105,45 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 151 BindPlayerAsync
   - 162 OnPlayerUnregistered
   - 168 UnbindPlayer
-  - 199 AddUniqueSlot
-  - 204 LoadInventoryDataAsync
-  - 261 GrantDevBlocks
-  - 277 TryGetActiveCell
-  - 290 HasPlaceableInActiveCell
-  - 293 GetActivePlaceableInfo
-  - 335 PlaceObjectEvent
-  - 359 OnOwnerDamaged
-  - 361 OnBodyChanged
-  - 368 PlayEditSound
-  - 380 OnPlaceResult
-  - 401 TryReserveObjects
-  - 413 ReleaseObjects
-  - 419 ItemIdOf
-  - 421 OnDepositResult
-  - 429 CanUse
-  - 431 TryUse
-  - 434 TryResolveEdible
-  - 441 OnBuildResult
-  - 443 OnMarkResult
-  - 445 OnEatResult
-  - 454 OnBlueprintResult
-  - 469 OnInventoryStateChanged
-  - 477 LateUpdate
-  - 489 PickUpEvent
-  - 509 OnPickUpResult
-  - 535 TryFindSlotRect
-  - 553 SaveInventory
-  - 569 TryGrant
-  - 576 DrainAll
-  - 584 BreakUp
+  - 201 AddUniqueSlot
+  - 206 LoadInventoryDataAsync
+  - 265 GrantDevBlocks
+  - 281 TryGetActiveCell
+  - 294 HasPlaceableInActiveCell
+  - 297 GetActivePlaceableInfo
+  - 339 PlaceObjectEvent
+  - 363 OnOwnerDamaged
+  - 365 OnBodyChanged
+  - 372 PlayEditSound
+  - 384 OnPlaceResult
+  - 405 TryReserveObjects
+  - 417 ReleaseObjects
+  - 423 ItemIdOf
+  - 425 OnDepositResult
+  - 433 OnMarketResult
+  - 442 OnMarketGoods
+  - 449 CanUse
+  - 451 TryUse
+  - 454 TryResolveEdible
+  - 461 OnBuildResult
+  - 463 OnMarkResult
+  - 465 OnEatResult
+  - 474 OnBlueprintResult
+  - 489 OnInventoryStateChanged
+  - 497 LateUpdate
+  - 509 PickUpEvent
+  - 529 OnPickUpResult
+  - 555 TryFindSlotRect
+  - 573 SaveInventory
+  - 589 TryGrant
+  - 597 DrainAll
+  - 605 BreakUp
   - 67–71 struct PendingPickUp
   - 73–79 struct PendingPlace
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 
-- 10–593 class PlayerEntity
+- 10–600 class PlayerEntity
   - 42 AddComponentsToEntity
   - 55 AddCreatureComponents
   - 95 AddWorldComponents
@@ -1174,18 +1176,21 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 494 WindDamage
   - 510 LightningDamage
   - 522 OnDied
-  - 534 Teleport
-  - 542 RequestEat
-  - 544 TryEat
-  - 557 RequestPlace
-  - 558 RequestPickUp
-  - 559 RequestCraft
-  - 560 RequestInventoryLayout
-  - 561 IsInventoryLayoutAcknowledged
-  - 563 RestoreProfileVitals
-  - 571 ApplyServerVitals
-  - 579 SetControlMode
-  - 589 DeepClean
+  - 536 Teleport
+  - 544 RequestEat
+  - 546 RequestMarketOrder
+  - 548 RequestMarketCancel
+  - 549 RequestMarketQuote
+  - 551 TryEat
+  - 564 RequestPlace
+  - 565 RequestPickUp
+  - 566 RequestCraft
+  - 567 RequestInventoryLayout
+  - 568 IsInventoryLayoutAcknowledged
+  - 570 RestoreProfileVitals
+  - 578 ApplyServerVitals
+  - 586 SetControlMode
+  - 596 DeepClean
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 
@@ -1693,6 +1698,25 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 503–516 class GrassCullMath
   - 505 CellRect
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
+
+- 24–510 class PlayerController
+  - 183 OnNetworkSpawn
+  - 192 SetInitialValues
+  - 217 SetUp
+  - 298 BindCamera
+  - 304 ApplyControlType
+  - 326 SavePlayerPosition
+  - 334 DelayedInit
+  - 367 GetPlayerComponents
+  - 382 AttachViewOrientation
+  - 396 ProcessInput
+  - 404 ApplyControlMode
+  - 418 CancelInput
+  - 432 ResetAim
+  - 445 OnNetworkDespawn
+  - 489 OnDisable
+
 ## `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs`
 
 - 4–510 class NeuralKernels
@@ -1710,25 +1734,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 426 AccumulateCopy
   - 453 AccumulateAndClear
   - 487 ClearGrad
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
-
-- 24–509 class PlayerController
-  - 183 OnNetworkSpawn
-  - 192 SetInitialValues
-  - 217 SetUp
-  - 298 BindCamera
-  - 304 ApplyControlType
-  - 326 SavePlayerPosition
-  - 334 DelayedInit
-  - 367 GetPlayerComponents
-  - 382 AttachViewOrientation
-  - 396 ProcessInput
-  - 404 ApplyControlMode
-  - 418 CancelInput
-  - 432 ResetAim
-  - 445 OnNetworkDespawn
-  - 488 OnDisable
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs`
 

@@ -1,7 +1,7 @@
-# Economy: money
+# Economy: money and exchange
 Root: `Assets/Scripts/EntitySystem/Economy/`. Assembly: `EntitySystem`. Save type: `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs`.
 Flag: `SimulationRules.economyEnabled` (off). Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`.
-Tests: `MoneyAccountsTests`, `WorldEconomyTests` in `Assets/Tests/EditMode/`.
+Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests` in `Assets/Tests/EditMode/`.
 
 ## Entry points
 | Type | File | Role |
@@ -9,7 +9,15 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests` in `Assets/Tests/EditMode/`.
 | `MoneyAccounts` | `Assets/Scripts/EntitySystem/Economy/MoneyAccounts.cs` | `long` balances by `CodexAuthor` id, `Vault`, `Escrow`; `TryTransfer`, `Decay` |
 | `MoneyLedger` | `Assets/Scripts/EntitySystem/Economy/MoneyLedger.cs` | Mint, join, leave, restored stock; volume by `MoneyReason` |
 | `WorldEconomy` | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | Founding, reseed, budding, extinction, inheritance, decay rounds, `Load` / `Capture` |
-| `EconomySave` | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | Vault, treasuries and `NestState.Stone` by `ColonyId`, decay counters; `WorldState.economy` |
+| `EconomySave` | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | Vault and its stock, treasuries, `NestState.Stone`, host returns, averages, counters |
+| `OrderBook` | `Assets/Scripts/EntitySystem/Economy/OrderBook.cs` | `BookLot` slots, sides of each good in price-time order |
+| `ExchangeService`, `ITradeParty` | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | `Place`, `Cancel`, `Step` (expiry), escrow, fee, `LotEnd` |
+| `GoodsCensus` | `Assets/Scripts/EntitySystem/Economy/GoodsCensus.cs` | Density per chunk of each good in the NAL rings and its slow average |
+| `MarketMaker` | `Assets/Scripts/EntitySystem/Economy/MarketMaker.cs` | `ReferencePrice`, one buy and one sell quote per good from the vault and its stock |
+| `GoodsBag` | `Assets/Scripts/EntitySystem/Economy/GoodsBag.cs` | Counts by object id |
+| `PlayerMarket` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | Pure request validation, `MarketResult` |
+| `PlayerController.Market.cs` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Market.cs` | Market RPCs, the player as `ITradeParty` |
+| `MarketCommand` | `Assets/Scripts/Terminal/MarketCommand.cs` | `~market list / book / buy / sell / cancel` |
 
 `WorldEconomy` is made by `EntityManager.CreateEconomy` only with the flag on, and is registered in `ServiceLocator`. Server only.
 
@@ -22,12 +30,20 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests` in `Assets/Tests/EditMode/`.
 6. Every `moneyDecayInterval` each account pays `moneyDecayShare` to the vault, rounded down.
 7. A player joins with its saved balance and pays the rounds it missed; `PlayerController.Money.cs` mirrors the balance to the owner in `CurrencyComponent`.
 8. Saved balances: remote player in `PlayerProfileData.Money`, host in `WorldState.currency`, everything else in `WorldState.economy`.
+9. `economyGoods` lists the tradable object ids with their base prices; a sell lot holds goods, a buy lot holds money in `Escrow`.
+10. An incoming order trades against older lots at their price; the fee comes out of the seller's proceeds and goes to the vault.
+11. `GoodsCensus.Step` counts `censusChunksPerStep` chunks every `censusStepInterval`; a finished pass updates density and average.
+12. Every `makerInterval` the maker replaces its quotes around base price × (average / density) ^ `priceElasticity`, inside the price bounds.
+13. A player places and cancels inside a civil nest; death and disconnect cancel all its lots (`PlayerEntity.OnDied`, `CloseMarket`).
+14. Goods for a player go through `IInventoryGrant` (host) or the server ledger and `MarketGoodsClientRpc` (remote); what does not fit stays owed.
 
 ## Invariants
 - `stock = opening + mint + join - leave` (`MoneyLedger.Residual` is zero).
 - No rule branches on the kind of owner; `Vault` and `Escrow` are the only accounts that do not pay decay.
 - Nothing is captured before `Bind`; an invalid block loads as an empty economy with a warning.
 - The population checkpoint format carries no economy data.
+- A save is written as if every open lot were cancelled: money in the holder's balance, goods in stone, vault stock or owed goods.
+- A party never places or cancels from an `ITradeParty` callback: the book is matching.
 
 ## Hot paths
-None.
+None. `ExchangeService` and `GoodsCensus` allocate only while their arrays grow.

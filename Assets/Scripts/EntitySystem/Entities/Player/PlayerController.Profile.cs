@@ -251,6 +251,7 @@ namespace TheRavine.EntityControl
                             allowedCraftAmount = profile.Inventory[i].amount;
                         }
             }
+            RestoreOwed();
             if (playerEntity is PlayerEntity player && (!player.RestoreProfileBody(profile.Body) || !player.RestoreProfileSkills(profile.Skills)))
             {
                 NetworkManager.DisconnectClient(OwnerClientId);

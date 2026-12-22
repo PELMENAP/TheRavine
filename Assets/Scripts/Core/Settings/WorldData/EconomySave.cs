@@ -14,6 +14,13 @@ namespace TheRavine.Base
         public long decayRound;
         public long hostDecayRound;
         public float decayElapsed;
+        // What the market maker owns and what is still owed to the host, lots counted as cancelled.
+        public int[] vaultGoods;
+        public int[] vaultCounts;
+        public int[] hostGoods;
+        public int[] hostCounts;
+        public int[] censusGoods;
+        public float[] censusAverages;
 
         public EconomySave Clone() => new()
         {
@@ -25,6 +32,12 @@ namespace TheRavine.Base
             decayRound = decayRound,
             hostDecayRound = hostDecayRound,
             decayElapsed = decayElapsed,
+            vaultGoods = vaultGoods != null ? (int[])vaultGoods.Clone() : null,
+            vaultCounts = vaultCounts != null ? (int[])vaultCounts.Clone() : null,
+            hostGoods = hostGoods != null ? (int[])hostGoods.Clone() : null,
+            hostCounts = hostCounts != null ? (int[])hostCounts.Clone() : null,
+            censusGoods = censusGoods != null ? (int[])censusGoods.Clone() : null,
+            censusAverages = censusAverages != null ? (float[])censusAverages.Clone() : null,
         };
     }
 }

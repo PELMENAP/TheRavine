@@ -446,6 +446,7 @@ namespace TheRavine.EntityControl
         {
             if (playerEntity is PlayerEntity player) player.SetControlMode(PlayerControlMode.Suspended);
             UnsubscribeHeld();
+            if (IsServer) CloseMarket();
             if (IsServer && profileSessions != null)
             {
                 try

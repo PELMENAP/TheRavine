@@ -39,6 +39,8 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
   `list`, `explain`, `propose`, `vote`;
   a normal command refused unless `WorldAuthority.IsSoloAuthority`;
   author is the local player's `CodexAuthor`, see `docs/map/codex.md`.
+- `MarketCommand` (`~market`, `~mk`): `Assets/Scripts/Terminal/MarketCommand.cs`; sends the local player's market requests and prints the answers,
+  see `docs/map/economy.md`.
 - Script commands: `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` (eight classes), `Assets/Scripts/Terminal/Rive/InteractorCommands.cs`.
 - Script files: `ScriptFileManager`; editor UI: `ScriptEditorPresenter`, `RiveInputUI`.
 
