@@ -99,15 +99,27 @@ public sealed partial class ChunkFoodIndex
 
         int cx = (int)math.floor(position.x * InvTerrainScale);
         int cz = (int)math.floor(position.y * InvTerrainScale);
+        // Neighbour cells mostly share a chunk: it is looked up once per run of them.
+        long runKey = long.MinValue;
+        FoodChunk fc = null;
+        ChunkData cd = null;
+        bool stocked = false;
         for (int dz = -1; dz <= 1; dz++)
         for (int dx = -1; dx <= 1; dx++)
         {
             int x = cx + dx, z = cz + dz;
             long key = Position2Int.Pack(x >> ChunkShift, z >> ChunkShift);
-            if (!_chunks.TryGetValue(key, out FoodChunk fc) || !_map.TryGetChunk(key, out ChunkData cd) || !ReferenceEquals(fc.Source, cd)) continue;
-
-            RefreshGnaw(fc.Gnaw, cd);
-            if ((stone ? fc.Gnaw.StoneTotal : fc.Gnaw.WoodTotal) == 0) continue;
+            if (key != runKey)
+            {
+                runKey = key;
+                stocked = _chunks.TryGetValue(key, out fc) && _map.TryGetChunk(key, out cd) && ReferenceEquals(fc.Source, cd);
+                if (stocked)
+                {
+                    RefreshGnaw(fc.Gnaw, cd);
+                    stocked = (stone ? fc.Gnaw.StoneTotal : fc.Gnaw.WoodTotal) > 0;
+                }
+            }
+            if (!stocked) continue;
 
             int idx = (z & ChunkMask) * Size + (x & ChunkMask);
             for (int sub = 0; sub < MapGenerator.BuildPerTerrain; sub++)

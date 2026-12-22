@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.EntitySystem.Critters;
+using TheRavine.Extensions;
 
 [TestFixture(false)]
 [TestFixture(true)]
@@ -46,6 +47,36 @@ public class CritterLifecycleTests
 
     private void Sample()
         => _ledger.Sample(0f, 0f, _env.Food, _env.Corpses, _env.Soil, 0f, 0f, _system.EnergyStock);
+
+    [Test]
+    public void TheDeadAreRemovedAndTheCountsMatchTheStore()
+    {
+        _p.FoundersPerChunk = 0;
+        _p.ReseedRate = 0f;
+        var system = Make();
+        Run(system, 0.25f);
+
+        for (int k = 0; k < 40; k++)
+        {
+            int c = AddCritter(system, k % 3, CritterStore.CenterOf(new int2(k, 5)), k % 2 == 0 ? 20f : 1e-4f);
+            var genome = system.Store.Genome;
+            // No outputs: nobody walks, attacks or breeds.
+            for (int g = 0; g < CritterGenome.ControllerCount; g++) genome[CritterStore.GenomeOffset(c) + g] = 0f;
+        }
+        Run(system, 0.25f);
+
+        Assert.AreEqual(20, system.Count);
+        Assert.AreEqual(20, system.DiedHunger);
+        var counts = new int[CritterGenome.MaxSpecies];
+        for (int i = 0; i < system.Count; i++)
+        {
+            Assert.AreEqual(CritterState.Alive, system.Store.State[i]);
+            counts[system.Store.Species[i]]++;
+        }
+        CollectionAssert.AreEqual(counts, system.SpeciesCounts);
+        Assert.IsTrue(system.World.TryGetSlot(Position2Int.Pack(0, 0), out int slot));
+        Assert.AreEqual(20, system.World.ChunkCount[slot]);
+    }
 
     [Test]
     public void LedgerIdentityHoldsOverManyTicks()

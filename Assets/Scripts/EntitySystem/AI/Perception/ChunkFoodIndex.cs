@@ -1252,6 +1252,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
         int cx = (int)math.floor(position.x * InvTerrainScale);
         int cz = (int)math.floor(position.y * InvTerrainScale);
+        if (NoFoodAround(cx, cz)) return false;
         for (int dz = -1; dz <= 1; dz++)
         for (int dx = -1; dx <= 1; dx++)
         {
@@ -1277,6 +1278,16 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         return false;
     }
 
+    // The 3x3 cells of a search seen with one lookup. False at a chunk border: the search then looks cell by cell.
+    private bool NoFoodAround(int cx, int cz)
+    {
+        int lx = cx & ChunkMask;
+        int lz = cz & ChunkMask;
+        if (lx == 0 || lx == ChunkMask || lz == 0 || lz == ChunkMask) return false;
+        if (!_chunks.TryGetValue(Position2Int.Pack(cx >> ChunkShift, cz >> ChunkShift), out FoodChunk fc)) return true;
+        return ((fc.Rows[lz - 1] | fc.Rows[lz] | fc.Rows[lz + 1]) & (7UL << (lx - 1))) == 0UL;
+    }
+
     public bool TryEatCarrion(float2 position, out float energy)
     {
         energy = 0f;
@@ -1284,6 +1295,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
         int cx = (int)math.floor(position.x * InvTerrainScale);
         int cz = (int)math.floor(position.y * InvTerrainScale);
+        if (NoFoodAround(cx, cz)) return false;
         for (int dz = -1; dz <= 1; dz++)
         for (int dx = -1; dx <= 1; dx++)
         {
