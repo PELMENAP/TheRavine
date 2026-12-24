@@ -26,6 +26,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 678 |
+| `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 671 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 665 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
@@ -1159,6 +1160,41 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 637 StartDecision
   - 654 ComputeDangerLevel
   - 667 ComputeBreedReadiness
+
+## `Assets/Scripts/Editor/RemainsMeshBuilder.cs`
+
+- 6–671 class RemainsMeshBuilder
+  - 118 Stump
+  - 192 Log
+  - 281 Meat
+  - 292 Steak
+  - 353 Muscle
+  - 360 Haunch
+  - 411 Ribs
+  - 464 PlateEdge
+  - 487 BarkTint
+  - 491 Break
+  - 498 BreakFace
+  - 534 Splinter
+  - 549 Limb
+  - 575 Shelf
+  - 602 RoundBone
+  - 624 Knob
+  - 649 Ribbon
+  - 667 Wave
+  - 670 Range
+  - 16–16 enum Species
+  - 17–17 enum Cut
+  - 37–106 class Surface
+    - 47 NextGroup
+    - 49 Add
+    - 58 Triangle
+    - 66 Strip
+    - 75 Fan
+    - 81 BuildNormals
+    - 101 Key
+  - 109–116 struct Section
+    - 114 At
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
