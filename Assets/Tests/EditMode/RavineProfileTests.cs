@@ -86,4 +86,64 @@ public class RavineProfileTests
         float2 plateau = p.ElevationRange(HalfWidth + Run, HalfWidth + Run + 384f);
         Assert.AreEqual(plateau.x, plateau.y, 1e-2f);
     }
+
+    [Test]
+    public void RidgeJoinsValleyAndPlateau()
+    {
+        ChunkGenerationSettings settings = RidgeSettings();
+        using var ridge = new RavineRidge(settings, 16);
+        RavineProfile p = RavineProfile.From(settings).With(ridge);
+        float run = 1f / p.InvRun;
+        for (float x = -3000f; x < 3000f; x += 137f)
+        {
+            Assert.AreEqual(0f, p.Surface(x, p.HalfWidth + 0.5f), 0.5f);
+            Assert.AreEqual(0f, p.Surface(x, -p.HalfWidth - 0.5f), 0.5f);
+            Assert.AreEqual(p.Height, p.Surface(x, p.HalfWidth + run - 0.5f), 0.5f);
+            Assert.AreEqual(p.Height, p.Surface(x, p.HalfWidth + run + 500f), 1e-2f);
+        }
+        Assert.Greater(ridge.Top, p.Height);
+    }
+
+    [Test]
+    public void RidgeStaysInsideElevationRange()
+    {
+        ChunkGenerationSettings settings = RidgeSettings();
+        using var ridge = new RavineRidge(settings, 16);
+        RavineProfile p = RavineProfile.From(settings).With(ridge);
+        const float block = 384f;
+        for (float z = p.HalfWidth - block; z < p.HalfWidth + 1f / p.InvRun + block; z += block)
+        {
+            float2 range = p.ElevationRange(z, z + block);
+            for (float x = 0f; x < RavineRidge.Period; x += 911f)
+            for (float dz = 0f; dz <= block; dz += 48f)
+            {
+                float h = p.Surface(x, z + dz);
+                Assert.GreaterOrEqual(h, range.x - 0.1f);
+                Assert.LessOrEqual(h, range.y + 0.1f);
+            }
+        }
+    }
+
+    // Nobody walks up to the plateau: every line across the range meets a cliff under its edge.
+    [Test]
+    public void CliffUnderThePlateauIsTooSteepToWalk()
+    {
+        ChunkGenerationSettings settings = RidgeSettings();
+        float limit = math.tan(math.radians(MapGenerator.MaxWalkableSlope));
+        foreach (int seed in new[] { 1, 16, 12345 })
+        {
+            using var ridge = new RavineRidge(settings, seed);
+            RavineProfile p = RavineProfile.From(settings).With(ridge);
+            float edge = p.HalfWidth + 1f / p.InvRun;
+            for (float x = 0f; x < RavineRidge.Period; x += 16f)
+            {
+                float steepest = 0f;
+                for (float z = edge - 1200f; z < edge; z += MapGenerator.TerrainScale)
+                    steepest = math.max(steepest, (p.Surface(x, z + MapGenerator.TerrainScale) - p.Surface(x, z)) / MapGenerator.TerrainScale);
+                Assert.Greater(steepest, limit, $"seed {seed}, x {x}");
+            }
+        }
+    }
+
+    private static ChunkGenerationSettings RidgeSettings() => new();
 }

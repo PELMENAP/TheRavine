@@ -287,8 +287,10 @@ namespace TheRavine.Generator
             private void PlaceBlock(WaterBlock block, Vector3 position)
             {
                 float2 span = generator.Ravine.ElevationRange(position.z, position.z + BlockWorld);
-                block.Renderer.enabled = span.x == span.y;
-                position.y += span.x;
+                // The foot of the range is a shore; higher on the wall and across the edge of the plateau there is no water.
+                bool shore = span.x < MapGenerator.maxTerrainHeight;
+                block.Renderer.enabled = shore || span.x == span.y;
+                position.y += shore ? 0f : span.x;
                 block.Transform.position = position;
             }
 

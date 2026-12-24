@@ -170,6 +170,8 @@ namespace TheRavine.Generator
 
         public ChunkGenerator chunkGenerator;
         private ChunkGenerator plateauGenerator;
+        private RavineRidge ridge;
+        private ExploredRelief explored;
         public Vector3 waterOffset;
 
         private IEndless[] endless;
@@ -195,12 +197,18 @@ namespace TheRavine.Generator
 
             objectSystem = ServiceLocator.GetService<ObjectSystem>();
             Ravine = RavineProfile.From(Settings);
+            if (!Ravine.IsFlat)
+            {
+                ridge = new RavineRidge(Settings, seed);
+                Ravine = Ravine.With(ridge);
+            }
             ReliefHeight = maxTerrainHeight * Settings.ReliefCeiling;
             chunkGenerator = new ChunkGenerator(Settings, Ravine, seed);
             plateauGenerator = Ravine.IsFlat ? null : new ChunkGenerator(PlateauSettings(), Ravine, seed);
             if (GraphicsDeviceAvailability.HasDevice)
             {
                 Shader.SetGlobalVector(RavineProfileId, new Vector4(Ravine.HalfWidth, Ravine.InvRun, Ravine.Height, Settings.backdropReach));
+                ridge?.Publish();
                 BiomeShaderGlobals.Apply(Settings, biomeAlbedo);
             }
             if (worldLoaded) BindChunkStore(worldRegistry);
@@ -274,7 +282,7 @@ namespace TheRavine.Generator
         private RavineBackdrop CreateBackdrop()
         {
             if (ravineBackdropMaterial != null)
-                return new RavineBackdrop(this, Settings, ravineBackdropMaterial, false);
+                return new RavineBackdrop(this, Settings, CreateExplored(), ravineBackdropMaterial, false);
 
             Shader shader = ravineBackdropShader != null ? ravineBackdropShader : Shader.Find(RavineBackdrop.ShaderName);
             if (shader == null)
@@ -288,7 +296,14 @@ namespace TheRavine.Generator
                 ? terrainRenderer.sharedMaterial
                 : null;
             if (terrainMaterial != null) material.CopyMatchingPropertiesFromMaterial(terrainMaterial);
-            return new RavineBackdrop(this, Settings, material, true);
+            return new RavineBackdrop(this, Settings, CreateExplored(), material, true);
+        }
+
+        private ExploredRelief CreateExplored()
+        {
+            explored = new ExploredRelief(this);
+            if (chunkStore != null) explored.Load(ExploredRelief.PathFor(boundWorldId), seed);
+            return explored;
         }
 
         private void BindFirstPlayer()
@@ -571,6 +586,9 @@ namespace TheRavine.Generator
             chunkGenerator?.Dispose();
             plateauGenerator?.Dispose();
             plateauGenerator = null;
+            Ravine = Ravine.WithoutRidge();
+            ridge?.Dispose();
+            ridge = null;
         }
     }
 }

@@ -386,7 +386,7 @@ namespace TheRavine.Generator
                 float2 at = _weather.CellPosition(i) + drift + _weather.CellSteer(i) * since;
                 float radius = _weather.CellRadius(i);
                 if (!_map.TrySampleHeightBilinear(at.x, at.y, out float ground))
-                    ground = _map.Ravine.Elevation(at.y);
+                    ground = _map.Ravine.Surface(at.x, at.y);
                 float growth = CloudField.StormGrowth(envelope);
                 float top = rules.cloudPlaneY + math.min(rules.stormCloudHeight * growth * ShaftBaseInset, ShaftBaseInsetLimit);
                 if (ground >= top) continue;

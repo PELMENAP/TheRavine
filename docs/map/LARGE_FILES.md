@@ -19,7 +19,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 816 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 778 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 786 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 749 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
@@ -35,10 +35,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 625 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 602 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 594 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 579 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 576 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 575 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 573 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
@@ -876,7 +876,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 15–34 class ErosionBudget
   - 22 CanStart
   - 33 Spend
-- 36–647 class ChunkGenerator
+- 36–655 class ChunkGenerator
   - 85 ChunkGenerator
   - 191 ChunkSeed
   - 194 Generate
@@ -888,16 +888,17 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 532 RunStructures
   - 563 SpawnSecondary
   - 582 BakeSpawnFootprints
-  - 602 CellWorldZ
-  - 605 Dispose
-- 649–725 struct WaterDistanceJob
-  - 660 Execute
-- 727–737 struct ReliefFromHeightJob
-  - 736 Execute
-- 739–749 struct HeightFromReliefJob
-  - 748 Execute
-- 751–777 struct FillChunkArraysJob
-  - 769 Execute
+  - 602 CellWorld
+  - 606 SurfaceAt
+  - 613 Dispose
+- 657–733 struct WaterDistanceJob
+  - 668 Execute
+- 735–745 struct ReliefFromHeightJob
+  - 744 Execute
+- 747–757 struct HeightFromReliefJob
+  - 756 Execute
+- 759–785 struct FillChunkArraysJob
+  - 777 Execute
 
 ## `Assets/Scripts/Editor/RemainsMeshBuilder.cs`
 
@@ -1541,6 +1542,38 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 599 AtlasHandle
     - 600 Dispose
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
+
+- 25–25 enum WeatherKind
+- 27–593 class MapGenerator
+  - 179 SetUpAsync
+  - 260 SetupEndless
+  - 282 CreateBackdrop
+  - 302 CreateExplored
+  - 309 BindFirstPlayer
+  - 319 BindPlayer
+  - 334 UnbindPlayer
+  - 343 OnSectorChanged
+  - 358 UpdateSunReach
+  - 377 TryGetViewerPosition
+  - 388 TryGetViewerChunk
+  - 395 ApplyImmediate
+  - 398 ApplyWorldCommands
+  - 414 Update
+  - 446 ExtraUpdate
+  - 448 PlateauSettings
+  - 465 EditorUpgradeTerrain
+  - 474 BreakUp
+  - 479 OnDisable
+  - 504 IgniteNearViewer
+  - 511 IgniteAround
+  - 526 SpawnRainNearViewer
+  - 529 SpawnThunderstormNearViewer
+  - 532 SpawnDryThunderstormNearViewer
+  - 535 SpawnWeatherNearViewer
+  - 541 SpawnWeather
+  - 555 OnDestroy
+
 ## `Assets/Tests/EditMode/CritterLifecycleTests.cs`
 
 - 9–586 class CritterLifecycleTests
@@ -1645,37 +1678,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 530 ValidWallets
   - 539 MoveAll
   - 545 Valid
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
-
-- 25–25 enum WeatherKind
-- 27–575 class MapGenerator
-  - 177 SetUpAsync
-  - 252 SetupEndless
-  - 274 CreateBackdrop
-  - 294 BindFirstPlayer
-  - 304 BindPlayer
-  - 319 UnbindPlayer
-  - 328 OnSectorChanged
-  - 343 UpdateSunReach
-  - 362 TryGetViewerPosition
-  - 373 TryGetViewerChunk
-  - 380 ApplyImmediate
-  - 383 ApplyWorldCommands
-  - 399 Update
-  - 431 ExtraUpdate
-  - 433 PlateauSettings
-  - 450 EditorUpgradeTerrain
-  - 459 BreakUp
-  - 464 OnDisable
-  - 489 IgniteNearViewer
-  - 496 IgniteAround
-  - 511 SpawnRainNearViewer
-  - 514 SpawnThunderstormNearViewer
-  - 517 SpawnDryThunderstormNearViewer
-  - 520 SpawnWeatherNearViewer
-  - 526 SpawnWeather
-  - 540 OnDestroy
 
 ## `Assets/Scripts/Editor/HeadlessSimulation.cs`
 

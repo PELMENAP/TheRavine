@@ -15,7 +15,7 @@ namespace TheRavine.Generator
         [ReadOnly] public NativeArray<float> biomeCentersM;
         [ReadOnly] public int mountainRegionIndex;
         [ReadOnly] public RavineProfile ravine;
-        [ReadOnly] public float originZ;
+        [ReadOnly] public float2 origin;
         private const float cellWorldDist = 1f / (MapGenerator.TerrainScale * 2f);
 
         [WriteOnly] public NativeArray<int> regionMap;
@@ -27,13 +27,8 @@ namespace TheRavine.Generator
 
         public void Execute(int index)
         {
-            if (RavineProfile.IsWall(ravine.Blend(ChunkGenerator.CellWorldZ(originZ, index))))
-            {
-                regionMap[index] = mountainRegionIndex;
-                biomeMap[index] = 0;
-                moveCost[index] = 0;
-                return;
-            }
+            float2 cell = ChunkGenerator.CellWorld(origin, index);
+            bool wall = RavineProfile.IsWall(ravine.Blend(cell.y));
 
             float h = heightValues[index];
             int regionIndex = 0;
@@ -42,6 +37,7 @@ namespace TheRavine.Generator
                 if (h >= regionThresholds[i]) regionIndex = i;
                 else break;
             }
+            if (wall) regionIndex = mountainRegionIndex;
             regionMap[index] = regionIndex;
 
             if (regionIndex == mountainRegionIndex)
@@ -76,6 +72,13 @@ namespace TheRavine.Generator
             float scale = MapGenerator.maxTerrainHeight * cellWorldDist;
             float dx = (heightValues[z * MapGenerator.TerrainSide + x1] - heightValues[z * MapGenerator.TerrainSide + x0]) * scale;
             float dz = (heightValues[z1 * MapGenerator.TerrainSide + x]  - heightValues[z0 * MapGenerator.TerrainSide + x])  * scale;
+
+            if (wall)
+            {
+                const float step = MapGenerator.TerrainScale;
+                dx += (ravine.Surface(cell.x + step, cell.y) - ravine.Surface(cell.x - step, cell.y)) * cellWorldDist;
+                dz += (ravine.Surface(cell.x, cell.y + step) - ravine.Surface(cell.x, cell.y - step)) * cellWorldDist;
+            }
 
             float gradient = math.sqrt(dx * dx + dz * dz);
             if (gradient >= MaxGradient)

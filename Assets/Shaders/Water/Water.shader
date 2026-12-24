@@ -395,14 +395,11 @@ Shader "The Ravine/Water/WaterShader"
             TEXTURE2D(_CameraOpaqueTexture); SAMPLER(sampler_CameraOpaqueTexture);
 
             #include "Assets/Shaders/Include/RavineProfile.hlsl"
-            #include "Assets/Shaders/Include/SkyColor.hlsl"
+            #include "Assets/Shaders/Include/SkyGlobals.hlsl"
 
             // x: ray steps of the shore reflection, zero without the opaque texture, which refraction needs too; y: cloud cover of the sky.
             float4 _WaterReflection;
-            float _WorldNightBlend;
             float _BackdropHaze;
-            // The look of the skybox, see SkyGlobals.
-            float4 _RavineSky[8];
 
             static const int ReflectionRefineSteps = 4;
             static const float RefractionDeepest = 200.0;
@@ -411,31 +408,6 @@ Shader "The Ravine/Water/WaterShader"
             {
                 float rawDepth = SAMPLE_TEXTURE2D_LOD(_CameraDepthTexture, sampler_CameraDepthTexture, screenUV, 0).r;
                 return LinearEyeDepth(rawDepth, _ZBufferParams);
-            }
-
-            SkyParams SkyOfGlobals()
-            {
-                SkyParams sky;
-                sky.tint = _RavineSky[0].rgb;
-                sky.atmosphereDensity = _RavineSky[0].w;
-                sky.tintUpward = _RavineSky[1].rgb;
-                sky.exposure = _RavineSky[1].w;
-                sky.night = _RavineSky[2].rgb;
-                sky.mieStrength = _RavineSky[2].w;
-                sky.nightTint = _RavineSky[3].rgb;
-                sky.mieAnisotropy = _RavineSky[3].w;
-                sky.fogColor = _RavineSky[4].rgb;
-                sky.fogDaylightInfluence = _RavineSky[4].w;
-                sky.sunColor = _RavineSky[5].rgb;
-                sky.lightningSky = _RavineSky[5].w;
-                sky.fogPower = _RavineSky[6].x;
-                sky.fogHeight = max(_RavineSky[6].y, 0.1);
-                sky.fogBaseHeight = _RavineSky[6].z;
-                sky.fogAmount = _RavineSky[6].w;
-                sky.fogMinAmount = _RavineSky[7].x;
-                sky.fogAlpha = _RavineSky[7].y;
-                sky.nightBlend = saturate(_WorldNightBlend);
-                return sky;
             }
 
             // The sky by the formula of the skybox. The wall is only a tint of it: the haze before the wall takes

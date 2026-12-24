@@ -197,7 +197,7 @@ namespace TheRavine.Generator
             baseEpochs = math.max(baseEpochs, 1);
             int2 chunkOrigin = new(Position2Int.GetX(centre), Position2Int.GetY(centre));
             uint hash = ChunkSeed(chunkOrigin.x, chunkOrigin.y);
-            float originZ = chunkOrigin.y * chunkWorld;
+            float2 origin = (float2)chunkOrigin * chunkWorld;
 
             JobHandle mapHandle = noise.GenerateAllMaps(
                 noiseMap, riverMap, riverShapeMap, erosionScaleMap, temperatureMap, moistureMap,
@@ -265,7 +265,7 @@ namespace TheRavine.Generator
 
                 mountainRegionIndex = settings.mountainRegionIndex,
                 ravine = ravine,
-                originZ = originZ,
+                origin = origin,
 
                 regionMap = heightResult,
                 biomeMap = biomeResult,
@@ -281,7 +281,7 @@ namespace TheRavine.Generator
                 riverIn = riverBlendMap,
                 heightScale = maxTerrainHeight,
                 ravine = ravine,
-                originZ = originZ,
+                origin = origin,
                 heightRaw = chunkData.HeightRaw,
                 biomeMap = chunkData.BiomeMap,
                 moveCostOut = chunkData.MoveCost,
@@ -348,7 +348,7 @@ namespace TheRavine.Generator
 
             uint hash = ChunkSeed(Position2Int.GetX(centre), Position2Int.GetY(centre));
             const float invHeight = 1f / maxTerrainHeight;
-            float originZ = Position2Int.GetY(centre) * chunkWorld;
+            float2 origin = new float2(Position2Int.GetX(centre), Position2Int.GetY(centre)) * chunkWorld;
 
             if (!budget.CanStart())
             {
@@ -360,18 +360,18 @@ namespace TheRavine.Generator
             noise.GenerateErosionScale(erosionScaleMap, landforms, Position2Int.UnpackToVector(centre)).Complete();
             budget.Spend(FrameBudget.Now - scaleStart);
 
-            new ReliefFromHeightJob { source = chunkData.HeightRaw, target = biomeHeightMap, factor = invHeight, ravine = ravine, originZ = originZ }.Run(totalCells);
+            new ReliefFromHeightJob { source = chunkData.HeightRaw, target = biomeHeightMap, factor = invHeight, ravine = ravine, origin = origin }.Run(totalCells);
 
             int first = chunkData.ErosionEpoch;
             int applied = RunEpochs(hash, first, count, budget, out budgetHit);
             if (applied == 0) return 0;
 
-            new HeightFromReliefJob { source = biomeHeightMap, target = noiseMap, factor = maxTerrainHeight, ravine = ravine, originZ = originZ }.Run(totalCells);
+            new HeightFromReliefJob { source = biomeHeightMap, target = noiseMap, factor = maxTerrainHeight, ravine = ravine, origin = origin }.Run(totalCells);
 
             foreach (var edit in chunkData.HeightEdits)
             {
                 noiseMap[edit.Key] = edit.Value;
-                biomeHeightMap[edit.Key] = (edit.Value - ravine.Elevation(CellWorldZ(originZ, edit.Key))) * invHeight;
+                biomeHeightMap[edit.Key] = (edit.Value - SurfaceAt(in ravine, origin, edit.Key)) * invHeight;
             }
 
             for (int i = 0; i < chunkData.Objects.Length; i++)
@@ -403,7 +403,7 @@ namespace TheRavine.Generator
 
                 mountainRegionIndex = settings.mountainRegionIndex,
                 ravine = ravine,
-                originZ = originZ,
+                origin = origin,
 
                 regionMap = heightResult,
                 biomeMap = chunkData.BiomeMap,
@@ -600,7 +600,15 @@ namespace TheRavine.Generator
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float CellWorldZ(float originZ, int cellIdx) => originZ + (cellIdx >> MapGenerator.TerrainRowShift) * (float)terrainScale;
+        public static float2 CellWorld(float2 origin, int cellIdx) =>
+            origin + new float2(cellIdx & MapGenerator.TerrainRowMask, cellIdx >> MapGenerator.TerrainRowShift) * terrainScale;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float SurfaceAt(in RavineProfile ravine, float2 origin, int cellIdx)
+        {
+            float2 cell = CellWorld(origin, cellIdx);
+            return ravine.Surface(cell.x, cell.y);
+        }
 
         public void Dispose()
         {
@@ -731,9 +739,9 @@ namespace TheRavine.Generator
         [WriteOnly] public NativeArray<float> target;
         public float factor;
         public RavineProfile ravine;
-        public float originZ;
+        public float2 origin;
 
-        public void Execute(int i) => target[i] = (source[i] - ravine.Elevation(ChunkGenerator.CellWorldZ(originZ, i))) * factor;
+        public void Execute(int i) => target[i] = (source[i] - ChunkGenerator.SurfaceAt(in ravine, origin, i)) * factor;
     }
 
     [BurstCompile(FloatPrecision.Standard, FloatMode.Fast, DisableSafetyChecks = true)]
@@ -743,9 +751,9 @@ namespace TheRavine.Generator
         [WriteOnly] public NativeArray<float> target;
         public float factor;
         public RavineProfile ravine;
-        public float originZ;
+        public float2 origin;
 
-        public void Execute(int i) => target[i] = source[i] * factor + ravine.Elevation(ChunkGenerator.CellWorldZ(originZ, i));
+        public void Execute(int i) => target[i] = source[i] * factor + ChunkGenerator.SurfaceAt(in ravine, origin, i);
     }
 
     [BurstCompile(FloatPrecision.Standard, FloatMode.Fast, DisableSafetyChecks = true)]
@@ -758,7 +766,7 @@ namespace TheRavine.Generator
         [ReadOnly] public NativeArray<float> riverIn;
         public float heightScale;
         public RavineProfile ravine;
-        public float originZ;
+        public float2 origin;
 
         [WriteOnly] public NativeArray<float> heightRaw;
         [WriteOnly] public NativeArray<int> biomeMap;
@@ -768,7 +776,7 @@ namespace TheRavine.Generator
 
         public void Execute(int i)
         {
-            heightRaw[i] = height[i] * heightScale + ravine.Elevation(ChunkGenerator.CellWorldZ(originZ, i));
+            heightRaw[i] = height[i] * heightScale + ChunkGenerator.SurfaceAt(in ravine, origin, i);
             biomeMap[i] = biome[i];
             moveCostOut[i] = moveCostIn[i];
             climateOut[i] = climateIn[i];

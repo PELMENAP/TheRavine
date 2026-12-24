@@ -26,18 +26,18 @@ namespace TheRavine.Generator
 
         public void BindWaterLevel(float level) => WaterLevel = level;
 
-        public float WaterSurfaceY(float z) => waterOffset.y + Ravine.Elevation(z);
+        public float WaterSurfaceY(float z) => waterOffset.y + Ravine.WaterBase(z);
 
         public bool TryGetWaterSurface(float x, float z, out float surface)
         {
             surface = WaterSurfaceY(z);
-            return endless != null && Settings.endlessFlag[1] && !RavineProfile.IsWall(Ravine.Blend(z))
+            return endless != null && Settings.endlessFlag[1]
                 && TrySampleHeightBilinear(x, z, out float ground) && ground < surface;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float AboveWater(in RavineProfile ravine, float height, float z, float waterLevel)
-            => height - ravine.Elevation(z) - waterLevel;
+            => height - ravine.WaterBase(z) - waterLevel;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float WaterModifier(float aboveWater, float inWaterMul)

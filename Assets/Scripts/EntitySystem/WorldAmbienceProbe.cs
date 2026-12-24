@@ -33,7 +33,7 @@ namespace TheRavine.EntityControl
                 int mountain = settings.mountainRegionIndex;
                 if (mountain > 1 && mountain < settings.regions.Length)
                 {
-                    float relief = (height - map.Ravine.Elevation(listener.z)) / MapGenerator.maxTerrainHeight;
+                    float relief = (height - map.Ravine.Surface(listener.x, listener.z)) / MapGenerator.maxTerrainHeight;
                     exposure = Mathf.InverseLerp(settings.regions[mountain - 2].height, settings.regions[mountain - 1].height, relief);
                 }
             }

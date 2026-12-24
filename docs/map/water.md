@@ -7,15 +7,16 @@ Shader: `Assets/Shaders/Water/Water.shader`. Water blocks: [world.md](world.md);
 | Layer | Function | Source | Presets |
 |---|---|---|---|
 | Sky | `ReflectSky` | The formula of the skybox, `Assets/Shaders/Include/SkyColor.hlsl` | All |
-| Ravine wall | `RavineRayCover` | Ray against the profile `_RavineProfile`, lit by sun and ambient | All |
+| Mountain range | `RavineRayCover` | Ray against the range `_RavineRidge`, lit by sun and ambient | All |
 | Shore, trees, creatures | `ReflectShore` | March through the depth texture, colour from the opaque texture | Medium and above |
 
 - `Skybox.shader` and the water share `SkyAirAt` and `SkyFinish`, so a change of the sky formula reaches both. The disc of the sun, the moon and the stars are only in the skybox.
-- `SkyGlobals` copies the look of the skybox material to `_RavineSky` with every environment update of `DayCycle`. A new sky parameter goes into both `SkyOfMaterial` and `SkyOfGlobals`.
+- `SkyGlobals` copies the look of the skybox material to `_RavineSky` with every environment update of `DayCycle`.
+  A new sky parameter goes into both `SkyOfMaterial` and `SkyOfGlobals` (`Assets/Shaders/Include/SkyGlobals.hlsl`, shared with the backdrop).
 - The default reflection cube is not used: the game scene has a custom source without a cubemap, which is black.
 - Cloud meshes are not reflected. `SkyCover.Value` greys the reflected sky instead (`OvercastReflection`).
-- The wall is analytic because `RavineBackdrop` is drawn after the opaque texture is taken and is missing from the depth texture.
-  `RavineRayCover` in `Assets/Shaders/Include/RavineProfile.hlsl` holds its shape for the water: a change of the shape of the backdrop changes it too.
+- The range is computed because `RavineBackdrop` is drawn after the opaque texture is taken and is missing from the depth texture.
+  `RavineRayCover` in `Assets/Shaders/Include/RavineProfile.hlsl` samples the same grid of heights as the backdrop, at five points along the ray.
   It ends along x with the backdrop mesh (`_RavineProfile.w`), softly. `_BackdropHaze` dissolves the reflection into the sky behind it, so no edge is seen.
 - `WallColor` is the mean of the cliff texture; change it together with the texture.
 

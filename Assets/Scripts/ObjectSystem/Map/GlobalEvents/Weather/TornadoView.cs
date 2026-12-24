@@ -75,7 +75,7 @@ namespace TheRavine.Generator
             {
                 Tornado tornado = _weather.TornadoAt(i);
                 float2 at = _weather.TornadoPosition(i, since);
-                if (!_map.TrySampleHeightBilinear(at.x, at.y, out float ground)) ground = _map.Ravine.Elevation(at.y);
+                if (!_map.TrySampleHeightBilinear(at.x, at.y, out float ground)) ground = _map.Ravine.Surface(at.x, at.y);
                 if (_map.TryGetWaterSurface(at.x, at.y, out float water)) ground = water;
                 if (ground >= rules.cloudPlaneY) continue;
 

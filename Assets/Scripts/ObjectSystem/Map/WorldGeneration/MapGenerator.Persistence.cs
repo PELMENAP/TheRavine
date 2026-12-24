@@ -81,6 +81,7 @@ namespace TheRavine.Generator
         {
             if (chunkStore == null || !CanPersistChunks()) return;
             ct.ThrowIfCancellationRequested();
+            SaveExplored();
 
             var batch = new List<ChunkStore.Capture>();
             capturedChunks.Clear();
@@ -117,11 +118,14 @@ namespace TheRavine.Generator
             if (committed.Count != expected) throw new System.IO.IOException($"Failed to save {expected - committed.Count} chunks");
         }
 
+        private void SaveExplored() => explored?.Save(ExploredRelief.PathFor(boundWorldId), seed);
+
         private ChunkData LiveChunk(long key) => mapData.TryGetValue(key, out ChunkData chunk) ? chunk : null;
 
         private void SaveModifiedChunks(bool checkpoint = false)
         {
             if (chunkStore == null || !CanPersistChunks()) return;
+            SaveExplored();
 
             foreach (var kv in mapData)
             {

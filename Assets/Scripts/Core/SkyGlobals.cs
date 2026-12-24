@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace TheRavine.Base
 {
-    // The look of the skybox material for shaders that compute the sky themselves (SkyColor.hlsl, mirrored in Water.shader).
+    // The look of the skybox material for shaders that compute the sky themselves (SkyColor.hlsl, unpacked in SkyGlobals.hlsl).
     public static class SkyGlobals
     {
         private static readonly int SkyId = Shader.PropertyToID("_RavineSky");

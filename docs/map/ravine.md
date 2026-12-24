@@ -1,4 +1,4 @@
-# Ravine: world shape along z
+# Ravine: valley, mountain range, plateau
 
 Root: `Assets/Scripts/ObjectSystem/Map/WorldGeneration/`. Assembly: `ObjectSystem`. Namespace: `TheRavine.Generator`.
 Tests: `Assets/Tests/EditMode/RavineProfileTests.cs`, `Assets/Tests/EditMode/ChunkStoreTests.cs`. Chunks and terrain: `docs/map/world.md`.
@@ -7,50 +7,69 @@ Tests: `Assets/Tests/EditMode/RavineProfileTests.cs`, `Assets/Tests/EditMode/Chu
 
 | Type | File | Role |
 |---|---|---|
-| `RavineProfile` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RavineProfile.cs` | Elevation by world z: `Blend`, `Elevation`, `ElevationRange`, `IsValley`, `IsWall`, `IsPlateau` |
-| `ChunkGenerationSettings` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerationSettings.cs` | Header `Ravine`: `ravineHalfWidth`, `ravineWallRun`, `ravineWallHeight` |
+| `RavineProfile` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RavineProfile.cs` | `Surface(x, z)`: ground under the relief; zones and water by world z |
+| `RavineRidge`, `RidgeBakeJob` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RavineRidge.cs` | Heights of the mountain range on the wall, baked once per world from the seed |
+| `ChunkGenerationSettings` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerationSettings.cs` | Header `Ravine`: sizes of the valley and the range |
 | `MapGenerator` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`, `MapGenerator.Terrain.cs` | `Ravine` (one instance), `plateauSettings`, `AboveWater` |
-| `RavineBackdrop` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/RavineBackdrop.cs` | Analytic walls, plateau strip and valley floor beyond the streamed terrain |
+| `RavineBackdrop` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/RavineBackdrop.cs` | The range, plateau and valley floor beyond the streamed terrain |
+| `ExploredRelief` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/ExploredRelief.cs` | Coarse heights of the land the viewer has been near, for the backdrop |
 
 ## Data flow
 
-1. `MapGenerator.SetUp` builds `Ravine` from the valley settings, then the valley `ChunkGenerator` and, unless the profile is flat, the plateau one.
-2. `t = Blend(z) = saturate((|z| - halfWidth) / wallRun)`: 0 valley, between 0 and 1 wall, 1 plateau. `Elevation(z) = wallHeight * t`.
+1. `MapGenerator.SetUp` builds `Ravine` from the valley settings, bakes `RavineRidge` into it, then the valley `ChunkGenerator` and, unless the profile is flat, the plateau one.
+2. `t = Blend(z) = saturate((|z| - halfWidth) / ridgeRun)`: 0 valley, between 0 and 1 wall, 1 plateau.
+   `Surface(x, z)` is 0, the range or `wallHeight`. `Elevation(z)` is the plain slope of a profile without a range.
 3. A chunk whose centre is on the plateau is built by the plateau generator; a chunk across the wall is a valley chunk.
 4. Plateau settings without `regions` fall back to the valley settings with one warning; `endlessFlag` and `isRiver` always come from the valley.
-5. Noise, biome and erosion jobs work on relief 0..1; `FillChunkArraysJob` writes `relief * maxTerrainHeight + Elevation(z)` to `ChunkData.HeightRaw`.
-6. `CatchUpTerrain` strips the elevation (`ReliefFromHeightJob`), erodes, adds it back (`HeightFromReliefJob`); `HeightEdits` hold final heights.
-7. `TerrainFinalizeJob` marks wall cells: region `mountainRegionIndex`, biome 0, move cost 0. `SpawnLayerJob` places nothing on them.
-8. Every 0..1 normalisation by `maxTerrainHeight` subtracts `Elevation(z)` first: `TerrainSensor` height input, `SpawnLayerJob` height range.
+5. Noise, biome and erosion jobs work on relief 0..1; `FillChunkArraysJob` writes `relief * maxTerrainHeight + Surface(x, z)` to `ChunkData.HeightRaw`.
+6. `CatchUpTerrain` strips the surface (`ReliefFromHeightJob`), erodes, adds it back (`HeightFromReliefJob`); `HeightEdits` hold final heights.
+7. `TerrainFinalizeJob` marks wall cells: region `mountainRegionIndex`, biome 0. Their move cost follows the real slope by the law of all ground. `SpawnLayerJob` places nothing on them.
+8. Every 0..1 normalisation by `maxTerrainHeight` subtracts `Surface(x, z)` first: `TerrainSensor` height input, `SpawnLayerJob` height range.
 9. Water: `MapGenerator.AboveWater(ravine, height, z, waterLevel)` is the height above the local water surface.
+   `WaterBase` is the level of the valley up to the plateau, so the foot of the range is a shore.
    Users: `WaterModifier`, `WaterDistanceJob`, `ChunkFoodIndex`, `IsHeightIsLiveAble`, `IsWaterHeight`.
-10. `EndlessLiquids` lifts a block's water by the block's elevation and hides water on a block that contains wall.
+10. `EndlessLiquids` puts a block's water at the level of the valley or the plateau and hides it on blocks higher on the range or across the plateau edge.
 11. Bounds of terrain blocks, grass windows, liquids and far objects are centred on `ElevationRange` of their block and cover its span.
+
+## Mountain range
+
+- `RidgeBakeJob`: uplift against implicit stream-power incision with a talus limit, 64 m grid, then 32 m. It repeats along x with `RavineRidge.Period`; the other side is half a period away.
+- The bake runs in `SetUp` with strict floats: every machine of a session gets the same range from the seed.
+- `RavineProfile.Surface` and `RavineRidgeHeight` in `RavineProfile.hlsl` read the grid by the same cubic B-spline. Change both together.
+- Behind the crest lies a hollow below the plateau, then a continuous cliff of `ravineRimSlope`.
+  It must stay steeper than `MapGenerator.MaxWalkableSlope`: walking up to the plateau is closed by design.
+- `RavineProfile` holds pointers into `RavineRidge`; `MapGenerator` disposes it after both generators.
 
 ## Backdrop
 
-- Shader `Assets/Shaders/Terrain/RavineBackdrop.shader`; the profile on the GPU is `Assets/Shaders/Include/RavineProfile.hlsl`, global `_RavineProfile` set once in `MapGenerator.SetUp`.
+- Shader `Assets/Shaders/Terrain/RavineBackdrop.shader`; the shape on the GPU is `Assets/Shaders/Include/RavineProfile.hlsl`: globals `_RavineProfile`, `_RavineRidge`, set once in `MapGenerator.SetUp`.
 - Created by `MapGenerator` as `endless[4]` with terrain on and a non-flat profile: `ravineBackdropMaterial`, else `ravineBackdropShader` + terrain material properties.
-- One static grid mesh for one side (|z| from 0 to the plateau strip), drawn twice by `Graphics.RenderMesh` with `_BackdropSide` ±1; columns follow `Camera.main` along x in steps of `backdropCell`.
+- One static grid mesh for one side, split along x into parts culled on their own, drawn for `_BackdropSide` ±1.
+  Columns follow `Camera.main` along x in steps of `backdropStep`; plateau rows grow with distance.
 - The mirrored side uses a submesh with reversed triangle winding. All passes cull back faces so the underside cannot cover the sky.
-- The vertex shader takes height from `RavineElevation` plus noise scaled by `_ValleyNoise` (flat) on the floor, 1 on the plateau. It writes depth near the far plane, behind streamed terrain.
+- Height is the range plus relief. Relief is real only where `ExploredRelief` knows the land; elsewhere a formula of hills and massifs
+  stands in, which tells nothing about the real map.
+  The mips of the explored texture carry the known heights into the formula, so the border shows no step. It writes depth near the far plane, behind streamed terrain.
+- `ExploredRelief`: 2×2 samples per chunk, a ring texture along x; records at most two chunks per tick around the viewer, uploads at intervals.
+- Slopes: rock, scree fans, gullies and snow by `SnowCover` (`Assets/Shaders/Include/SnowLine.hlsl`), the rule of the near ground. The range shades itself from the sun.
 - The backdrop also covers missing pixels during terrain LOD changes or when the camera wedge is rebuilding.
 - A vertex beyond `_PullStart` of the far plane is pulled along its view ray toward `_PullLimit`; the far plane is not changed. No shadows; no chunk data.
-- Haze: `1 - exp(-backdropHazeDensity * true distance)` toward `unity_FogColor`. Night blend darkens them to `_NightAmbient`, `_NightHaze`. See `Ravine Backdrop` in `ChunkGenerationSettings`.
+- Haze: `backdropHazeDensity` over the true distance, thicker low, thin above `_HazeTop`; its colour is the sky behind it (`Assets/Shaders/Include/SkyGlobals.hlsl`), so dusk and night colour it.
 - Steep terrain: `BiomeTerrainCommon.hlsl` samples far rock in a side projection above `_RockSideSlope`; the near path is triplanar.
 - Near and backdrop rock blend rotated, offset texture variants. Distant, minified projections use one sample.
 
 ## Saving
 
 - Chunk files store absolute heights and object y. Format 8 indexes objects by build cell; older files are refused.
-- Formats 8 and 9 hold heights of an older terrain: `ChunkStore.MoveToNewTerrain` moves placed objects and height edits by one whole step onto the new ground, not below the water.
+- `worlds/{id}/explored.bin` holds `ExploredRelief`. A file of another seed or `ChunkStore.TerrainFormat` is ignored; the land is then seen anew.
+- Formats 8 to 10 hold heights of an older terrain: `ChunkStore.MoveToNewTerrain` moves placed objects and height edits by one whole step onto the new ground, not below the water.
 - Files of format below 5 are read only for chunks whose z range has no elevation; elsewhere they are refused like an unknown version.
 
 ## Invariants
 
-- The profile depends on world z only; both generators share it, so height is continuous across the generator border up to relief.
+- Zones and water depend on world z only, the range on x and z; both generators share the profile, so height is continuous across the generator border up to relief.
 - `ravineWallHeight = 0` is the flat world: no elevation, no wall cells, no plateau generator.
-- Player and agents use the same `AboveWater` test and stand on `max(terrain, support)`; neither has a rule of its own on the wall.
+- Player and agents use the same `AboveWater` test and stand on `max(terrain, support)`; neither has a rule of its own on the range.
 
 ## Hot paths
 
