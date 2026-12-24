@@ -72,6 +72,17 @@ public class GraphicsOptionsTests
         Assert.AreEqual(0.9f, options.RenderScale(0.9f, true));
     }
 
+    [TestCase(GraphicsPreset.Low, 0)]
+    [TestCase(GraphicsPreset.Medium, 8)]
+    [TestCase(GraphicsPreset.High, 12)]
+    [TestCase(GraphicsPreset.Ultra, 16)]
+    public void ShoreReflectionStepsGrowWithThePreset(GraphicsPreset preset, int steps)
+    {
+        var settings = new GlobalSettings();
+        settings.SelectPreset(preset);
+        Assert.AreEqual(steps, new GraphicsOptions(settings).WaterSteps);
+    }
+
     [Test]
     public void TheRemovedPresetBecomesMediumAndKeepsItsOverrides()
     {

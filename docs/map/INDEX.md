@@ -9,11 +9,11 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 22 | 1766 |
+| `Assets/Scripts/Core` | 22 | 1768 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
-| `Assets/Scripts/Core/Settings` | 8 | 1333 |
+| `Assets/Scripts/Core/Settings` | 8 | 1342 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 145 |
 | `Assets/Scripts/Core/Settings/WorldData` | 17 | 1907 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 179 |
@@ -63,7 +63,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3223 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2566 |
-| `Assets/Scripts/GameSceneManagerSystem` | 10 | 1668 |
+| `Assets/Scripts/GameSceneManagerSystem` | 10 | 1682 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 317 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 364 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 319 |
@@ -91,7 +91,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1162 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 7 | 1541 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 417 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 3 | 717 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 3 | 720 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 545 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 8 | 892 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 498 |
@@ -127,7 +127,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 944 |
 | `Assets/Scripts/UI/Windows` | 3 | 297 |
-| `Assets/Tests/EditMode` | 242 | 50659 |
+| `Assets/Tests/EditMode` | 242 | 50670 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -323,7 +323,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CritterStepJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 334 |
 | CritterTotals | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 233 |
 | CritterWorldView | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterWorld.cs` | 9 |
-| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 168 |
+| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 170 |
 | DealActor | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 49 |
 | DealFlags | enum | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 9 |
 | DealRequest | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 33 |

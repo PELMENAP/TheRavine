@@ -11,7 +11,7 @@ Read only what the task touches. The Philosophy and Project constraints sections
 | Money, exchange, colony trade, trading posts, lobbying, slot machine | [docs/map/economy.md](docs/map/economy.md) |
 | Virology; biosphere; critters; buildings | [virology](docs/map/virology.md), [biosphere](docs/map/biosphere.md), [critters](docs/map/critters.md), [buildings](docs/map/buildings.md) |
 | World, chunks, NAL, ticks, camera, render; ravine; landforms; soil, humus | [world](docs/map/world.md), [ravine](docs/map/ravine.md), [landforms](docs/map/landforms.md), [soil](docs/map/soil.md) |
-| Sun, shadows, ambient light, sun shafts | [docs/map/lighting.md](docs/map/lighting.md) |
+| Sun, shadows, ambient light, sun shafts; water reflections | [lighting](docs/map/lighting.md), [water](docs/map/water.md) |
 | Map events: fire, wild winds; weather, wind, fog, tornadoes | [map-events](docs/map/map-events.md), [weather](docs/map/weather.md) |
 | Player, Netcode; eating at hand, chronicle | [player-net](docs/map/player-net.md); [player-needs](docs/map/player-needs.md) |
 | Agent motion, birds, other jobs | [docs/map/jobs.md](docs/map/jobs.md) |

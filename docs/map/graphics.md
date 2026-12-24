@@ -96,7 +96,7 @@ The manifest records commit, pre-build dirty state, Unity and URP versions, sett
 **Tools → Ravine → Lighting → Stage E → Build E1** prepares the isolated renderer with `Assets/Scripts/GameSceneManagerSystem/RavineReflections.cs`.
 `~gfx ssr off|half|full` selects the local opaque reflection mode. `~gfx ssr` reports the selection or a missing renderer or perspective camera.
 SSR starts off. Only the main perspective camera may enqueue the pass. The local volume requests linear marching and half or full resolution.
-The feature leaves transparent water and its environment reflection path unchanged. The request is independent of GI and never written to GlobalSettings.
+The feature leaves transparent water and its own reflection path unchanged. The request is independent of GI and never written to GlobalSettings.
 
 ## Transparent water reflections (E2, source-reviewed only)
 Nothing here was compiled or run. URP statements cite the public reference revision 6de268e9 of package 17.7.0; the editor package may differ.
@@ -107,7 +107,7 @@ so a late or unloaded map, a replaced material or shader, a projection or stack 
 SSR itself needs the E1 renderer and a perspective main camera at the base of its stack; without them nothing is enqueued, the plan is inactive and the environment reflection stays.
 Transparent also needs usable water (see the list after the table). With the feature active but the water unusable the plan degrades to opaque, never to off, and the status names the reason.
 `Assets/Shaders/Water/Water.shader` has two passes over one vertex stage, property block and normal function, so both see the same displaced position and normal.
-ForwardLit declares the URP reflection keyword. Its existing environment call with the screen UV is the single reflection term. In URP it is a deprecated wrapper of the six-argument helper.
+ForwardLit declares the URP reflection keyword. On: the environment call with the screen UV (a deprecated wrapper) is the single reflection term. Off: [water.md](water.md).
 That helper blends once, lerp(environment, SSR colour, SSR confidence) (GlobalIllumination.hlsl 543-599). The water Fresnel mix runs once after it. With the keyword off the SSR colour is zero.
 DepthNormals writes the reflection normal in URP packing and smoothness in alpha, back faces culled. Only the SSR transparent depth-normal pass draws it, and treats water as an opaque hit.
 DrawObjectsPass.cs 364-369 sets the SSR keyword for the opaque queue and for transparents only in the transparent mode. In the opaques-only mode the water runs with the keyword off.
@@ -137,7 +137,7 @@ The requested mode is kept and returns when the water does. Hiding only the cent
 
 The transparent mode reads the raw colour history of step 10 (water and absorption, no fog); the opaques-only mode reads that of step 7.
 Without a history no previous colour is bound; where the SSR alpha is zero the helper returns the environment term.
-No URP asset requests the opaque texture and no project pass asks for colour input; the water pass samples depth only.
+No URP asset requests the opaque texture: `ClientGraphics` asks for it on the main camera only, see [water.md](water.md).
 Absorption comes from depth, transmission from the premultiplied blend and distortion from the normal; scene colour is not refracted.
 Volumetric fog is the only fog on water pixels (scene fog is off in the test scene). It runs once over camera to surface or opaque pixel; reflections carry no fog.
 Density and height of the fog come from the simulated air ([weather.md](weather.md)) and rain. The fog resolution (full, half or quarter, asset half) is separate from SSR and AO.

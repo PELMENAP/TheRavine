@@ -49,11 +49,14 @@ namespace TheRavine.Generator.EndlessGenerators
             boundsMidY = (low + high) * 0.5f;
             boundsSize = new Vector3(2f * reachX + 2f * cell, high - low, 2f * end);
 
+            // Also global: the water reflects the wall with the same haze.
+            float haze = math.max(settings.backdropHazeDensity, 0f);
+            Shader.SetGlobalFloat(HazeId, haze);
             for (int s = 0; s < sides.Length; s++)
             {
                 var block = new MaterialPropertyBlock();
                 block.SetFloat(SideId, s == 0 ? 1f : -1f);
-                block.SetFloat(HazeId, math.max(settings.backdropHazeDensity, 0f));
+                block.SetFloat(HazeId, haze);
                 sides[s] = new RenderParams(material)
                 {
                     matProps = block,

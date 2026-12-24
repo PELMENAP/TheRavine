@@ -43,6 +43,7 @@ public sealed class ClientGraphics : IClientGraphics
     private float nextReflectionCheck;
     private static readonly ShaderTagId lightModeTag = new("LightMode");
     private static readonly int surfaceNormalsOffId = Shader.PropertyToID("_SurfaceNormalsOff");
+    private static readonly int waterReflectionId = Shader.PropertyToID("_WaterReflection");
     private Material waterMaterial;
     private Shader waterShader;
     private bool waterDepthNormals, waterDepthNormalsOnly;
@@ -377,6 +378,18 @@ public sealed class ClientGraphics : IClientGraphics
     {
         if (volume != null && volume.enabled)
             volume.weight = cameraData != null && camera.gameObject == cameraData.gameObject ? 1f : 0f;
+        Shader.SetGlobalVector(waterReflectionId, new Vector4(WaterSteps(camera), SkyCover.Value, 0f, 0f));
+    }
+
+    // Runs before URP reads the camera data, so the textures asked for here exist in the same frame.
+    private int WaterSteps(Camera camera)
+    {
+        if (camera.cameraType != CameraType.Game || camera != Camera.main ||
+            !camera.TryGetComponent(out UniversalAdditionalCameraData data) || data.renderType != CameraRenderType.Base) return 0;
+        int steps = options.WaterSteps;
+        data.requiresColorTexture = steps > 0;
+        if (steps > 0) data.requiresDepthTexture = true;
+        return steps;
     }
 
     private void BeforeFrame(ScriptableRenderContext context, List<Camera> cameras)
@@ -504,6 +517,7 @@ public sealed class ClientGraphics : IClientGraphics
         RestoreCamera();
         ReleasePipeline();
         Shader.SetGlobalFloat(surfaceNormalsOffId, 0f);
+        Shader.SetGlobalVector(waterReflectionId, Vector4.zero);
         trace.Stop();
         ReleaseWorld();
         reflection.Reset();

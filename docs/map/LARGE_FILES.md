@@ -47,8 +47,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 539 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
+| `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 535 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 534 |
-| `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 521 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 514 |
@@ -1945,6 +1945,35 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 64 Warn
     - 69 Format
 
+## `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs`
+
+- 12–535 class ClientGraphics
+  - 53 SetReflections
+  - 59 SetReflectionSurfaces
+  - 66 ApplyReflections
+  - 74 ReflectionCaps
+  - 86 WaterFacts
+  - 114 SetLighting
+  - 129 SetTrace
+  - 139 Apply
+  - 159 FindFeature
+  - 162 FindFeature
+  - 185 Capabilities
+  - 207 RefreshLighting
+  - 229 ApplyLightingChange
+  - 236 DisposeProbes
+  - 250 TryOverride
+  - 270 Clear
+  - 281 ConfigurePipeline
+  - 306 ConfigureVolume
+  - 377 BeforeCamera
+  - 385 WaterSteps
+  - 395 BeforeFrame
+  - 474 RestoreCamera
+  - 487 ReleasePipeline
+  - 497 ReleaseWorld
+  - 511 Dispose
+
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs`
 
 - 11–18 struct FireCell
@@ -1980,34 +2009,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 513 CellCenter
   - 517 Render
   - 519 Dispose
-
-## `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs`
-
-- 12–521 class ClientGraphics
-  - 52 SetReflections
-  - 58 SetReflectionSurfaces
-  - 65 ApplyReflections
-  - 73 ReflectionCaps
-  - 85 WaterFacts
-  - 113 SetLighting
-  - 128 SetTrace
-  - 138 Apply
-  - 158 FindFeature
-  - 161 FindFeature
-  - 184 Capabilities
-  - 206 RefreshLighting
-  - 228 ApplyLightingChange
-  - 235 DisposeProbes
-  - 249 TryOverride
-  - 269 Clear
-  - 280 ConfigurePipeline
-  - 305 ConfigureVolume
-  - 376 BeforeCamera
-  - 382 BeforeFrame
-  - 461 RestoreCamera
-  - 474 ReleasePipeline
-  - 484 ReleaseWorld
-  - 498 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs`
 

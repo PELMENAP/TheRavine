@@ -13,6 +13,10 @@ Shader "The Ravine/Water/WaterShader"
         SunGlintPower("Sun Glint Power", Range(64, 2048)) = 512
         ReflectionDistortion("Reflection Distortion", Range(0, 1)) = 0.3
         ReflectionGain("Reflection Gain", Range(0, 8)) = 1
+        ReflectionDistance("Shore Reflection Distance (m)", Float) = 80
+        ReflectionThickness("Shore Reflection Thickness (m)", Float) = 1.5
+        OvercastReflection("Overcast Sky Brightness", Range(0, 1)) = 0.6
+        WallColor("Reflected Ravine Wall", Color) = (0.54, 0.52, 0.5, 1)
 
         NightFloor("Night Floor", Range(0, 0.1)) = 0.01
         BodyBoost("Body Boost", Range(0, 1)) = 0.5
@@ -105,6 +109,10 @@ Shader "The Ravine/Water/WaterShader"
             float SunGlintPower;
             float ReflectionDistortion;
             float ReflectionGain;
+            float ReflectionDistance;
+            float ReflectionThickness;
+            float OvercastReflection;
+            float4 WallColor;
             float NightFloor;
             float BodyBoost;
             float4 Absorption;
@@ -308,11 +316,104 @@ Shader "The Ravine/Water/WaterShader"
 
             TEXTURE2D(FoamTexture);          SAMPLER(samplerFoamTexture);
             TEXTURE2D(_CameraDepthTexture);  SAMPLER(sampler_CameraDepthTexture);
+            TEXTURE2D(_CameraOpaqueTexture); SAMPLER(sampler_CameraOpaqueTexture);
+
+            #include "Assets/Shaders/Include/RavineProfile.hlsl"
+
+            // x: ray steps of the shore reflection, zero without the opaque texture; y: cloud cover of the sky.
+            float4 _WaterReflection;
+            float _WorldNightBlend;
+            float _BackdropHaze;
+
+            static const int ReflectionRefineSteps = 4;
 
             float SceneDepth_Eye(float2 screenUV)
             {
                 float rawDepth = SAMPLE_TEXTURE2D(_CameraDepthTexture, sampler_CameraDepthTexture, screenUV).r;
                 return LinearEyeDepth(rawDepth, _ZBufferParams);
+            }
+
+            // The wall is drawn after the opaque texture is taken, so the ray meets it analytically.
+            float3 ReflectWall(float3 sky, float3 originWS, float3 dirWS)
+            {
+                float side = dirWS.z < 0.0 ? -1.0 : 1.0;
+                float run = _RavineProfile.x + 0.5 / max(_RavineProfile.y, 1e-6) - originWS.z * side;
+                if (_RavineProfile.z <= 0.0 || run <= 0.0 || RavineBlend(originWS.z) > 0.0) return sky;
+
+                float travel = run / max(abs(dirWS.z), 1e-4);
+                float height = originWS.y + dirWS.y * travel;
+                float cover = 1.0 - smoothstep(0.96, 1.0, height / _RavineProfile.z);
+                if (cover <= 0.0) return sky;
+
+                float day = 1.0 - saturate(_WorldNightBlend);
+                float3 wallNormal = float3(0.0, 0.0, -side);
+                Light sun = GetMainLight();
+                float3 wall = WallColor.rgb * (sun.color * (saturate(dot(wallNormal, sun.direction)) * day) + SampleSH(wallNormal) * day * day);
+                wall = lerp(wall, unity_FogColor.rgb * (day * day), 1.0 - exp(-_BackdropHaze * travel));
+                return lerp(sky, wall, cover);
+            }
+
+            // The sky cube without the reflection intensity of the scene, which is tuned for solid objects.
+            float3 ReflectSky(float3 originWS, float3 dirWS)
+            {
+                float3 sky = SAMPLE_TEXTURECUBE_LOD(_GlossyEnvironmentCubeMap, sampler_GlossyEnvironmentCubeMap,
+                    dirWS, PerceptualRoughnessToMipmapLevel(1.0 - Smoothness)).rgb;
+                sky = lerp(sky, Luminance(sky) * OvercastReflection, saturate(_WaterReflection.y));
+                return ReflectWall(sky, originWS, dirWS);
+            }
+
+            // Signed distance of the ray point behind the opaque scene, in metres of view depth.
+            float ReflectionBehind(float4 rayCS, out float2 uv)
+            {
+                uv = float2(rayCS.x, rayCS.y * _ProjectionParams.x) / rayCS.w * 0.5 + 0.5;
+                return rayCS.w - LinearEyeDepth(SAMPLE_TEXTURE2D_LOD(_CameraDepthTexture, sampler_CameraDepthTexture, uv, 0).r, _ZBufferParams);
+            }
+
+            // Marches the reflected ray through the depth texture. The steps grow with the distance; a is the confidence.
+            float4 ReflectShore(float3 originWS, float3 dirWS, float2 pixel)
+            {
+                int steps = (int)_WaterReflection.x;
+                if (steps <= 0) return 0.0;
+
+                float4 startCS = TransformWorldToHClip(originWS);
+                float4 deltaCS = TransformWorldToHClip(originWS + dirWS * ReflectionDistance) - startCS;
+                float nearest = _ProjectionParams.y;
+                if (startCS.w + deltaCS.w < nearest) deltaCS *= (startCS.w - nearest) / -deltaCS.w;
+
+                float jitter = InterleavedGradientNoise(pixel, 0);
+                float last = 0.0;
+                float2 uv;
+
+                [loop]
+                for (int i = 0; i < steps; i++)
+                {
+                    float t = (i + jitter) / steps;
+                    t *= t;
+                    float behind = ReflectionBehind(startCS + deltaCS * t, uv);
+                    if (any(uv != saturate(uv))) break;
+
+                    if (behind > 0.0 && behind < abs(deltaCS.w) * (t - last) + ReflectionThickness)
+                    {
+                        float front = last;
+                        float back = t;
+                        [unroll]
+                        for (int k = 0; k < ReflectionRefineSteps; k++)
+                        {
+                            float middle = 0.5 * (front + back);
+                            if (ReflectionBehind(startCS + deltaCS * middle, uv) > 0.0) back = middle;
+                            else front = middle;
+                        }
+
+                        if (ReflectionBehind(startCS + deltaCS * back, uv) < ReflectionThickness)
+                        {
+                            float2 border = saturate(min(uv, 1.0 - uv) * 10.0);
+                            float confidence = border.x * border.y * saturate((1.0 - back) * 4.0);
+                            return float4(SAMPLE_TEXTURE2D_LOD(_CameraOpaqueTexture, sampler_CameraOpaqueTexture, uv, 0).rgb, confidence);
+                        }
+                    }
+                    last = t;
+                }
+                return 0.0;
             }
 
             float4 frag(Varyings input, float facing : VFACE) : SV_Target
@@ -369,13 +470,18 @@ Shader "The Ravine/Water/WaterShader"
                 float3 reflectDir = reflect(-viewDirWS, reflectNormal);
                 reflectDir.y = abs(reflectDir.y);
 
-                half3 reflColor = GlossyEnvironmentReflection(
-                    (half3)reflectDir,
-                    input.positionWS,
-                    (half)(1.0 - Smoothness),
-                    1.0h,
-                    screenUV) * ReflectionGain;
-                    
+                #if defined(_SCREEN_SPACE_REFLECTION)
+                    float3 reflColor = GlossyEnvironmentReflection(
+                        (half3)reflectDir,
+                        input.positionWS,
+                        (half)(1.0 - Smoothness),
+                        1.0h,
+                        screenUV) * ReflectionGain;
+                #else
+                    float4 shore = ReflectShore(input.positionWS, reflectDir, input.positionCS.xy);
+                    float3 reflColor = lerp(ReflectSky(input.positionWS, reflectDir), shore.rgb, shore.a) * ReflectionGain;
+                #endif
+
                 float NdotV = saturate(dot(reflectNormal, viewDirWS));
                 float fresnel = (FresnelF0 + (1.0 - FresnelF0) * pow(1.0 - NdotV, 5.0)) * ReflectionStrength;
 
@@ -442,7 +548,7 @@ Shader "The Ravine/Water/WaterShader"
                 if (DebugView > 0.5)
                 {
                     int view = (int)(DebugView + 0.5);
-                    float3 debugColor = view == 1 ? (float3)reflColor
+                    float3 debugColor = view == 1 ? reflColor
                         : view == 2 ? fresnel.xxx
                         : view == 3 ? waterColor
                         : view == 4 ? depthFade.xxx
