@@ -7,6 +7,9 @@ namespace TheRavine.Base
         // The thickest fog of the simulated air around; HasFog is off where weather is not simulated.
         public static float FogPeak;
         public static bool HasFog;
+        // The fog FogCycle draws now: its greatest density and the world height of its top.
+        public static float FogDensity;
+        public static float FogTop;
 
         public static void Clear()
         {

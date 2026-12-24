@@ -102,6 +102,7 @@ namespace TheRavine.Base
             fadeCts?.Dispose();
 
             appear = 0f;
+            SkyCover.FogDensity = 0f;
             if (fogMaterial != null) fogMaterial.SetFloat(DensityId, 0f);
         }
 
@@ -157,6 +158,8 @@ namespace TheRavine.Base
 
             fogMaterial.SetFloat(DensityId, density);
             fogMaterial.SetFloat(HeightMaskLengthId, heightLength);
+            SkyCover.FogDensity = density;
+            SkyCover.FogTop = heightLength;
         }
 
         private void OnDayNightChanged(bool day)

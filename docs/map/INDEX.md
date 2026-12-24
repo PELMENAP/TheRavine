@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 23 | 1773 |
+| `Assets/Scripts/Core` | 23 | 1786 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
@@ -20,7 +20,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 30 | 6179 |
+| `Assets/Scripts/Editor` | 30 | 6216 |
 | `Assets/Scripts/EntitySystem` | 9 | 1059 |
 | `Assets/Scripts/EntitySystem/AI` | 18 | 3691 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3546 |
@@ -63,7 +63,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3223 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2566 |
-| `Assets/Scripts/GameSceneManagerSystem` | 9 | 1483 |
+| `Assets/Scripts/GameSceneManagerSystem` | 10 | 1665 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 317 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 364 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 319 |
@@ -323,7 +323,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CritterStepJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 334 |
 | CritterTotals | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 233 |
 | CritterWorldView | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterWorld.cs` | 9 |
-| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 161 |
+| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 168 |
 | DealActor | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 49 |
 | DealFlags | enum | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 9 |
 | DealRequest | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 33 |

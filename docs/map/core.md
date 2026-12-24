@@ -17,7 +17,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 | `SimulationClock` | `Assets/Scripts/Core/SimulationClock.cs` | The only source of simulation time |
 | `WorldAuthority` | `Assets/Scripts/Core/WorldAuthority.cs` | `Role` (offline, host, server, replica: no checkpoint), `IsAuthority`, `IsRemoteClient`, `HasRemotePeers`, `IsSoloAuthority` |
 | `F3Overlay` | `Assets/Scripts/UI/Overlay/F3Overlay.cs` | Key F3 text block: FPS (`FpsWindow`), agent count, day phase and rain; created by `Terminal.Setup`, reads only |
-| `SkyCover` | `Assets/Scripts/Core/SkyCover.cs` | Static cloud cover and rain over the camera, written by `WeatherView`; visuals only |
+| `SkyCover` | `Assets/Scripts/Core/SkyCover.cs` | Static cloud cover and rain over the camera, written by `WeatherView`, and the drawn fog, written by `FogCycle`; visuals only |
 | `RavineLogger` | `Assets/Scripts/Core/RavineLogger.cs` | Buffered file log; static facade in `Assets/Scripts/Core/RavineLog.cs` |
 | `WorldRegistry` | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | Create / load / unload / delete / rename / save worlds |
 | `AutosaveCoordinator` | `Assets/Scripts/Core/Settings/WorldData/AutosaveCoordinator.cs` | Autosave loop, `SubscribeBeforeSave` hooks |

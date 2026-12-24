@@ -1,0 +1,36 @@
+# Lighting: sun shadows, sky ambient, sun shafts
+
+The sun itself is `DayCycle` ([core.md](core.md)); quality profiles, AO, GI and SSR are in [graphics.md](graphics.md); clouds and their shadows in [weather.md](weather.md).
+
+## Entry points
+
+| Type | File | Role |
+|---|---|---|
+| `DayCycle` | `Assets/Scripts/Core/DayCycle.cs` | Direction, colour and strength of the sun; sky ambient (`skyAmbient`) |
+| `RavineSunShafts` | `Assets/Scripts/GameSceneManagerSystem/RavineSunShafts.cs` | Renderer feature: shafts of light and lens flares; its settings are on the renderer asset |
+| Sun shafts shader | `Assets/Resources/Weather/SunShafts.shader` | Mask of open sky, two radial blurs, composite with flares |
+| `GraphicsProfileSetup` | `Assets/Scripts/Editor/GraphicsProfileSetup.cs` | Before interactive Play and a client build: installs the features and the shadow bias into the assets |
+
+## Shadows of the sun
+
+- Lights take the bias from the pipeline asset, not from their own fields. The bias is counted in texels of the shadow map.
+- With both biases at zero a face that the sun only grazes shadows itself in soft stripes. `EnsureShadows` sets both to 1 and ends the near cascade at 60 m.
+- It touches only an asset with both biases at zero, so later tuning in the inspector stays. Save the changed pipeline assets in version control.
+- The far cascade covers the same sphere for any split: a nearer split sharpens near shadows at no cost and coarsens those between 60 m and the old border.
+
+## Sky ambient
+
+- `RenderSettings.ambientIntensity` is written by `DayCycle` with every environment update, only in a scene whose ambient source is the skybox. The value in the scene file is not used in play.
+- The value is in gamma space. At night the sky is black, so the ambient is too.
+- All shaders with `SampleSH` read it: terrain, water, grass, far objects, clouds, rain, tornado, leaves.
+- An environment update waits while `_LightningFlash` is up; otherwise the flash would stay in the shadows.
+
+## Sun shafts and flares
+
+1. `RavineSunShafts` enqueues nothing when the sun is below the horizon, behind the camera or far outside the frame. Cameras: perspective base game cameras with post-processing that draw to the screen.
+2. Strength on the CPU: sun intensity (already dimmed by clouds), height of the sun (strongest when low), `SkyCover` cover and rain, distance of the sun from the frame.
+3. The mask reads the camera depth attachment after transparents, not the depth texture: `RavineBackdrop` and the cloud meshes are transparent-queue and write only there.
+   So hills, trees and clouds hide the sun by their shape. Cirrus, rain and the funnel write no depth and hide nothing.
+4. Haze at the camera is the `FogCycle` density (`SkyCover.FogDensity`, `FogTop`) times the fog map. A little strengthens the shafts, thick fog hides shafts and flares. Under water there are none.
+5. Flares follow the seen share of the sun disc, sampled at its place, and vanish when the sun leaves the frame.
+6. The passes run at a quarter of the resolution, after the volumetric fog and before bloom. The composite adds light and never darkens.

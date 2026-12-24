@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using R3;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace TheRavine.Base
 {
@@ -20,8 +21,12 @@ namespace TheRavine.Base
         [SerializeField] private Transform secondSun;
         [SerializeField] private Material skyboxMaterial;
         [SerializeField, Range(0f, 1f)] private float cloudDim = 0.6f;
+        [Tooltip("Ambient light of the sky in the shadows, in gamma space: 0.6 is about a third of the sky. Zero leaves them black.")]
+        [SerializeField, Range(0f, 1.5f)] private float skyAmbient = 0.6f;
         private static readonly int WorldNightBlendId = Shader.PropertyToID("_WorldNightBlend");
         private readonly static int nightBlendId = Shader.PropertyToID("_NightBlend");
+        private static readonly int LightningFlashId = Shader.PropertyToID("_LightningFlash");
+        private const float FlashCutoff = 0.01f;
         [SerializeField] private int awakeDelay = 1000;
         [SerializeField, Min(0.1f)] private float environmentUpdateInterval = 1.5f;
         private float nextEnvironmentUpdate;
@@ -150,9 +155,11 @@ namespace TheRavine.Base
             skyboxMaterial.SetFloat(nightBlendId, nightBlend);
             Shader.SetGlobalFloat(WorldNightBlendId, nightBlend);
 
-            if (Time.unscaledTime >= nextEnvironmentUpdate)
+            // A flash caught by the update would light every shadow until the next one.
+            if (Time.unscaledTime >= nextEnvironmentUpdate && Shader.GetGlobalFloat(LightningFlashId) < FlashCutoff)
             {
                 nextEnvironmentUpdate = Time.unscaledTime + environmentUpdateInterval;
+                if (RenderSettings.ambientMode == AmbientMode.Skybox) RenderSettings.ambientIntensity = skyAmbient;
                 DynamicGI.UpdateEnvironment();
             }
         }
