@@ -342,7 +342,7 @@ Shader "The Ravine/Terrain/RavineBackdrop"
                 albedo *= 0.8 + 0.4 * TerrainValueNoise(xz / 310.0);
 
                 // Sediment of the streams at the foot of the range, drawn out down the slope.
-                float fan = wall ? smoothstep(0.0, 0.02, blend) * (1.0 - smoothstep(0.1, 0.32, blend)) : 0.0;
+                float fan = wall ? smoothstep(0.0, 0.02, blend) * (1.0 - smoothstep(0.13, 0.42, blend)) : 0.0;
                 if (fan > 0.0)
                 {
                     float streaks = TerrainValueNoise(float2(xz.x / 95.0 + TerrainValueNoise(xz / 700.0) * 5.0, xz.y / 1300.0));

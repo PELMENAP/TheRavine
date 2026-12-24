@@ -124,9 +124,9 @@ public class RavineProfileTests
         }
     }
 
-    // Nobody walks up to the plateau: every line across the range meets a cliff under its edge.
+    // Nobody walks up to the plateau: every line across the range meets the rock face under the crest.
     [Test]
-    public void CliffUnderThePlateauIsTooSteepToWalk()
+    public void RockFaceUnderTheCrestIsTooSteepToWalk()
     {
         ChunkGenerationSettings settings = RidgeSettings();
         float limit = math.tan(math.radians(MapGenerator.MaxWalkableSlope));
@@ -138,7 +138,7 @@ public class RavineProfileTests
             for (float x = 0f; x < RavineRidge.Period; x += 16f)
             {
                 float steepest = 0f;
-                for (float z = edge - 1200f; z < edge; z += MapGenerator.TerrainScale)
+                for (float z = edge - 2600f; z < edge; z += MapGenerator.TerrainScale)
                     steepest = math.max(steepest, (p.Surface(x, z + MapGenerator.TerrainScale) - p.Surface(x, z)) / MapGenerator.TerrainScale);
                 Assert.Greater(steepest, limit, $"seed {seed}, x {x}");
             }

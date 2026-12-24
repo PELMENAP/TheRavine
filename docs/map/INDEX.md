@@ -85,7 +85,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 3975 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 830 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3043 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 33 | 7128 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 33 | 7162 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 8 | 1007 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1165 |
@@ -657,7 +657,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Result | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 118 |
 | ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 74 |
 | RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 266 |
-| RidgeBakeJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RavineRidge.cs` | 92 |
+| RidgeBakeJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RavineRidge.cs` | 93 |
 | RingBuffer | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 863 |
 | RippleStampData | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 20 |
 | RippleStampQueue | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 29 |

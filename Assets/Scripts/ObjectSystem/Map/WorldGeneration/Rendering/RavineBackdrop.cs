@@ -75,7 +75,7 @@ namespace TheRavine.Generator.EndlessGenerators
         }
 
         private static float DepthOf(ChunkGenerationSettings settings) =>
-            settings.ravineHalfWidth + settings.ravineRidgeRun + math.max(settings.backdropPlateauReach, 0f);
+            settings.ravineHalfWidth + settings.ravineRangeRun + math.max(settings.backdropPlateauReach, 0f);
 
         private static Mesh BuildMesh(float cell, int partColumns, float halfWidth, float wallRun, float end)
         {

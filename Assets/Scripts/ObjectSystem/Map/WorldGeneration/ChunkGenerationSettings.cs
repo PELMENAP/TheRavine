@@ -102,17 +102,19 @@ namespace TheRavine.Generator
         [Min(0f)] public float ravineHalfWidth = 10000f;
         [Min(0f)] public float ravineWallHeight = 5000f;
         [Tooltip("Width of the mountain range between the valley and the plateau")]
-        [Min(512f)] public float ravineRidgeRun = 9984f;
+        [Min(512f)] public float ravineRangeRun = 7680f;
         [Tooltip("Mean height of the crest; peaks are about a sixth higher")]
         [Min(0f)] public float ravineCrestHeight = 5700f;
-        [Tooltip("Place of the crest, in shares of the width")]
-        [Range(0.3f, 0.75f)] public float ravineCrestPlace = 0.68f;
+        [Tooltip("Mean distance from the crest to the edge of the plateau")]
+        [Min(500f)] public float ravineCrestGap = 730f;
         [Tooltip("How deep rivers cut the range: more gives longer spurs and gentler valleys between them")]
         [Min(0f)] public float ravineIncision = 0.02f;
         [Tooltip("Steepest slope of the range, height over run")]
         [Min(0.1f)] public float ravineTalus = 1.5f;
-        [Tooltip("Slope of the cliff under the edge of the plateau. Above 2.75 (70 degrees) nobody climbs it")]
-        [Min(1f)] public float ravineRimSlope = 5.5f;
+        [Tooltip("Height of the rock face under the crest that closes the way up")]
+        [Min(0f)] public float ravineHeadwall = 800f;
+        [Tooltip("Slope of the rock face. Well above 2.75 (70 degrees) nobody climbs it")]
+        [Min(1f)] public float ravineHeadwallSlope = 9f;
 
         [Header("Ravine Backdrop")]
         [Min(16f)] public float backdropStep = 64f;

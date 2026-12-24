@@ -30,7 +30,7 @@ namespace TheRavine.Generator
 
         public RavineRidge(ChunkGenerationSettings settings, int seed)
         {
-            Rows = RowsOf(settings.ravineRidgeRun);
+            Rows = RowsOf(settings.ravineRangeRun);
             heights = new NativeArray<float>(Columns * Rows, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
             rowRange = new NativeArray<float2>(Rows, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
 
@@ -38,11 +38,12 @@ namespace TheRavine.Generator
             {
                 Run = (Rows - 1) * CellSize,
                 Plateau = settings.ravineWallHeight,
-                Crest = math.clamp(settings.ravineCrestPlace, 0.3f, 0.75f),
+                CrestGap = math.clamp(settings.ravineCrestGap, 500f, 0.5f * (Rows - 1) * CellSize),
                 CrestHeight = settings.ravineCrestHeight,
                 Incision = settings.ravineIncision,
                 Talus = settings.ravineTalus,
-                RimSlope = math.max(settings.ravineRimSlope, 1f),
+                Headwall = math.max(settings.ravineHeadwall, 1f),
+                HeadwallSlope = math.max(settings.ravineHeadwallSlope, 1f),
                 Seed = (uint)seed,
                 Rows = Rows,
                 Heights = heights,
@@ -94,11 +95,12 @@ namespace TheRavine.Generator
     {
         public float Run;
         public float Plateau;
-        public float Crest;
+        public float CrestGap;
         public float CrestHeight;
         public float Incision;
         public float Talus;
-        public float RimSlope;
+        public float Headwall;
+        public float HeadwallSlope;
         public uint Seed;
         public int Rows;
         [WriteOnly] public NativeArray<float> Heights;
@@ -109,16 +111,18 @@ namespace TheRavine.Generator
         // Without the scatter of the flow the eight directions of the grid show as straight gullies.
         private const float FlowScatter = 0.5f;
         private const float Uplift = 0.02f;
-        // The hollow behind the crest, as a share of the plateau height. The cliff from it up to the plateau closes the way.
-        private const float Hollow = 0.86f;
-        private const float RimInset = 420f;
-        private const float RimWander = 220f;
+        // The rock face runs this far before the crest line, all along the range, and closes the way up to the plateau.
+        private const float HeadwallInset = 750f;
+        private const float HeadwallWander = 500f;
+        // The crest is drawn along the edge of the plateau and keeps this share of its bends.
+        private const float CrestBend = 0.3f;
+        private const int CrestSmoothing = 12;
 
         private float crestZ;
 
         public void Execute()
         {
-            crestZ = Run * Crest;
+            crestZ = Run - CrestGap;
 
             const float coarseCell = RavineRidge.CellSize * 2f;
             const int coarseWidth = RavineRidge.Columns / 2;
@@ -148,21 +152,52 @@ namespace TheRavine.Generator
             }
             Erode(fine, width, depth, RavineRidge.CellSize, FineSteps);
 
+            var crestRow = new NativeArray<float>(width, Allocator.Temp);
             float crest = 0f;
+            float meanRow = 0f;
             for (int x = 0; x < width; x++)
             {
                 float top = 0f;
-                for (int z = 0; z < depth; z++) top = math.max(top, fine[z * width + x]);
+                for (int z = 0; z < depth; z++)
+                {
+                    if (fine[z * width + x] <= top) continue;
+                    top = fine[z * width + x];
+                    crestRow[x] = z;
+                }
                 crest += top;
+                meanRow += crestRow[x];
             }
-            float scale = CrestHeight * width / math.max(crest, 1f);
+            meanRow /= width;
+            float scale = math.max(CrestHeight - Headwall, 0f) * width / math.max(crest, 1f);
+
+            var ownLine = new NativeArray<float>(width, Allocator.Temp);
+            var line = new NativeArray<float>(width, Allocator.Temp);
+            for (int x = 0; x < width; x++)
+            {
+                float sum = 0f;
+                float weight = 0f;
+                for (int k = -CrestSmoothing; k <= CrestSmoothing; k++)
+                {
+                    float w = CrestSmoothing + 1 - math.abs(k);
+                    sum += w * crestRow[(x + k + width) % width];
+                    weight += w;
+                }
+                ownLine[x] = math.max(sum / weight, 1f) * RavineRidge.CellSize;
+                line[x] = math.max(crestZ + CrestBend * (ownLine[x] - meanRow * RavineRidge.CellSize), 1f);
+            }
 
             for (int z = 0; z < Rows; z++)
             {
                 float2 range = new(float.MaxValue, float.MinValue);
                 for (int x = 0; x < width; x++)
                 {
-                    float h = z < depth ? Shape(x * RavineRidge.CellSize, z * RavineRidge.CellSize, fine[z * width + x] * scale) : 0f;
+                    // Each column is stretched so that its crest falls on the line.
+                    float source = z * ownLine[x] / line[x];
+                    int from = (int)source;
+                    float raw = from + 1 < depth
+                        ? math.lerp(fine[from * width + x], fine[(from + 1) * width + x], source - from) * scale
+                        : 0f;
+                    float h = Shape(x * RavineRidge.CellSize, z * RavineRidge.CellSize, raw, line[x]);
                     if (z < 2) h = 0f;
                     if (z >= Rows - 2) h = Plateau;
                     Heights[z * width + x] = h;
@@ -172,7 +207,7 @@ namespace TheRavine.Generator
             }
         }
 
-        private float Shape(float x, float z, float h)
+        private float Shape(float x, float z, float h, float crestLine)
         {
             float edge = 1f - math.abs(Fbm(x, z, 420f, 3, 71u)) * 2.2f;
             h += 130f * (edge - 0.6f) * math.smoothstep(300f, 3500f, h);
@@ -180,15 +215,12 @@ namespace TheRavine.Generator
             float foot = z + 500f * Fbm(x, 0f, 1500f, 3, 83u) * math.smoothstep(0f, 600f, z);
             h *= 0.1f + 0.9f * math.smoothstep(0f, 2600f, foot);
 
-            float hollow = Plateau * Hollow;
-            float rim = Run - RimInset + RimWander * Fbm(x, 0f, 1400f, 3, 61u);
-            float cap = hollow + Plateau * 0.8f * (1f - math.smoothstep(Run * 0.8f, rim - 160f, z));
-            const float round = 300f;
-            float near = math.max(round - math.abs(h - cap), 0f);
-            h = math.max(math.min(h, cap) - near * near / (4f * round), 0f);
+            // Whatever the relief, every line across the range climbs this step.
+            float face = crestLine - HeadwallInset + HeadwallWander * Fbm(x, 0f, 1800f, 4, 61u);
+            h += Headwall * math.saturate((z - face) * HeadwallSlope / Headwall + 0.5f);
 
-            float cliff = math.saturate((z - rim) * RimSlope / math.max(Plateau - hollow, 1f));
-            return math.lerp(h, Plateau, cliff);
+            // Behind the crest the ground goes over into the plateau.
+            return math.max(math.lerp(h, Plateau, math.smoothstep(crestLine + 60f, Run - 2f * RavineRidge.CellSize, z)), 0f);
         }
 
         // Implicit stream power: the land rises, every cell is cut toward its receiver by the water of the cells above it.
