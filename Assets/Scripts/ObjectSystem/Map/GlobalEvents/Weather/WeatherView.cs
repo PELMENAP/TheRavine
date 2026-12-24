@@ -32,6 +32,8 @@ namespace TheRavine.Generator
         [Range(8, 512)] public int cloudShadowResolution = 128;
         [Min(0.05f)] public float cloudShadowInterval = 0.25f;
         [Range(64, 1024)] public int cloudNoiseSize = 256;
+        [Tooltip("Leave empty for the default look of a tornado.")]
+        public Material tornadoMaterial;
         public LightningViewSettings lightning = new();
     }
 
@@ -55,6 +57,8 @@ namespace TheRavine.Generator
         private static readonly int ShaftsId    = Shader.PropertyToID("_RainShafts");
         private static readonly int SunDirectionId = Shader.PropertyToID("_WeatherSunDirection");
         private static readonly int ShadowId    = Shader.PropertyToID("_WeatherShadow");
+        private static readonly int FogMapId    = Shader.PropertyToID("_FogMap");
+        private static readonly int FogRectId   = Shader.PropertyToID("_FogRect");
         private static readonly int WeatherShiftId = Shader.PropertyToID("_WeatherShift");
         private static readonly int CirrusAxisId = Shader.PropertyToID("_CirrusAxis");
         private static readonly int CirrusShiftId = Shader.PropertyToID("_CirrusShift");
@@ -69,6 +73,7 @@ namespace TheRavine.Generator
         {
             public float4 A;
             public float4 B;
+            public float4 Motion;
         }
 
         private readonly WeatherEvent _weather;
@@ -94,12 +99,16 @@ namespace TheRavine.Generator
         private NativeArray<float2> _windFallback;
         private GraphicsBuffer _shaftBuffer;
         private readonly LightningView _lightning;
+        private readonly TornadoView _tornado;
+        private readonly Texture2D _fogTexture;
+        private NativeArray<half> _fogTexels;
         private readonly Texture2D _noise;
         private readonly CloudShadowMap _shadowMap;
         private WindField _windField;
         private int _shaftCount;
         private int _version = -1;
         private float2 _wind;
+        private float2 _gust;
         private bool _disposed;
 #if UNITY_EDITOR
         private int _rainMaterialDirty = -1;
@@ -198,6 +207,16 @@ namespace TheRavine.Generator
             };
             _texels = new NativeArray<half4>(side * side, Allocator.Persistent);
 
+            int air = weather.AirSide;
+            _fogTexture = new Texture2D(air, air, TextureFormat.RHalf, false, true)
+            {
+                name = "FogMap",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.DontSave
+            };
+            _fogTexels = new NativeArray<half>(air * air, Allocator.Persistent);
+
             int cells = math.max(weather.Rules.maxCells, 1);
             _shafts = new NativeArray<ShaftInstance>(cells, Allocator.Persistent);
             _windFallback = new NativeArray<float2>(1, Allocator.Persistent);
@@ -219,6 +238,7 @@ namespace TheRavine.Generator
             Shader.SetGlobalTexture(NoiseId, _noise);
             _shadowMap = CloudShadowMap.TryCreate(settings);
             _lightning = LightningView.TryCreate(weather, settings.lightning);
+            _tornado = TornadoView.TryCreate(weather, map, settings.tornadoMaterial);
         }
 
         private static RenderParams CreateParams(Material material, MaterialPropertyBlock props) =>
@@ -254,12 +274,16 @@ namespace TheRavine.Generator
                 if (stepped)
                 {
                     _version = _weather.Version;
-                    using (UploadMarker.Auto()) UploadMap();
+                    using (UploadMarker.Auto())
+                    {
+                        UploadMap();
+                        UploadFog();
+                    }
                 }
                 bool rebuilt = _clouds != null ? _clouds.Update(_weather, eye, in motion, since) : stepped;
-                if (rebuilt) RebuildShafts(drift);
+                if (rebuilt) RebuildShafts(drift, since);
 
-                UpdateWind(eye.xz, drift, dt);
+                UpdateWind(eye.xz, dt);
                 UpdateSky(eye.xz - drift, dt);
                 UpdateShadowMap(eye);
                 float time = (float)(SimulationClock.TimeD % TimeWrap);
@@ -273,6 +297,7 @@ namespace TheRavine.Generator
                 if (showDrops) DrawDrops(camera, eye);
             }
 
+            _tornado?.Render(camera);
             _lightning?.Render(camera);
         }
 
@@ -319,7 +344,23 @@ namespace TheRavine.Generator
             Shader.SetGlobalVector(RectId, new Vector4(origin.x * texel, origin.y * texel, texel, _weather.Side));
         }
 
-        private void RebuildShafts(float2 drift)
+        // Fog of every chunk of the window. Without local weather the rect stays empty and FogCycle draws its own fog.
+        private void UploadFog()
+        {
+            AirField air = _weather.Air;
+            if (air == null) return;
+
+            var state = air.State;
+            for (int i = 0; i < _fogTexels.Length; i++) _fogTexels[i] = new half(state[i].z);
+            _fogTexture.SetPixelData(_fogTexels, 0);
+            _fogTexture.Apply(false);
+
+            float2 origin = air.WorldOrigin;
+            Shader.SetGlobalTexture(FogMapId, _fogTexture);
+            Shader.SetGlobalVector(FogRectId, new Vector4(origin.x, origin.y, AirField.Spacing * air.Side, 1f));
+        }
+
+        private void RebuildShafts(float2 drift, float since)
         {
             WeatherRules rules = _weather.Rules;
             float3 min = new(float.MaxValue);
@@ -333,7 +374,7 @@ namespace TheRavine.Generator
                 float strength = _weather.CellMoisture(i) * envelope;
                 if (strength < ShaftMinStrength) continue;
 
-                float2 at = _weather.CellPosition(i) + drift;
+                float2 at = _weather.CellPosition(i) + drift + _weather.CellSteer(i) * since;
                 float radius = _weather.CellRadius(i);
                 if (!_map.TrySampleHeightBilinear(at.x, at.y, out float ground))
                     ground = _map.Ravine.Elevation(at.y);
@@ -355,7 +396,8 @@ namespace TheRavine.Generator
                 _shafts[n++] = new ShaftInstance
                 {
                     A = new float4(at.x, at.y, radius, strength),
-                    B = new float4(bottom, top, seed, math.lerp(0.04f, 0.6f, evaporation))
+                    B = new float4(bottom, top, seed, math.lerp(0.04f, 0.6f, evaporation)),
+                    Motion = new float4(_weather.CellSteer(i), 0f, 0f)
                 };
                 float extent = radius * halfWidth;
                 min = math.min(min, new float3(at.x - extent, bottom, at.y - extent));
@@ -435,6 +477,11 @@ namespace TheRavine.Generator
             float k = 1f - math.exp(-dt * math.max(_settings.skySmoothing, 0f));
             SkyCover.Value = math.lerp(SkyCover.Value, cover * 0.2f, k);
             SkyCover.Rain = math.lerp(SkyCover.Rain, rain * 0.2f, k);
+
+            AirField air = _weather.Air;
+            SkyCover.HasFog = air != null;
+            if (air == null) return;
+            SkyCover.FogPeak = math.lerp(SkyCover.FogPeak, air.FogPeak, k);
         }
 
         private void DrawDrops(Camera camera, float3 eye)
@@ -466,14 +513,16 @@ namespace TheRavine.Generator
                 || _weather.RainAt(p - reach) > threshold;
         }
 
-        private void UpdateWind(float2 at, float2 drift, float dt)
+        // xy: the wind at the camera, zw: the part of it that the weather adds.
+        private void UpdateWind(float2 at, float dt)
         {
-            float2 target = _weather.WindAt(at - drift);
             if (_windField == null) ServiceLocator.Services.TryGet(out _windField);
-            if (_windField != null) target += _windField.GetSampler(SimulationClock.Time, _windFallback).Sample(at);
+            WindSampler sampler = WindField.Read(_windField, _weather, SimulationClock.Time, _windFallback);
 
-            _wind = math.lerp(_wind, target, 1f - math.exp(-dt * math.max(_settings.windSmoothing, 0f)));
-            Shader.SetGlobalVector(WindId, new Vector4(_wind.x, _wind.y, 0f, 0f));
+            float k = 1f - math.exp(-dt * math.max(_settings.windSmoothing, 0f));
+            _wind = math.lerp(_wind, sampler.Sample(at), k);
+            _gust = math.lerp(_gust, sampler.Local(at), k);
+            Shader.SetGlobalVector(WindId, new Vector4(_wind.x, _wind.y, _gust.x, _gust.y));
         }
 
         public void Dispose()
@@ -486,10 +535,13 @@ namespace TheRavine.Generator
             Shader.SetGlobalVector(ShadowId, Vector4.zero);
             Shader.SetGlobalVector(SunDirectionId, Vector4.zero);
             Shader.SetGlobalVector(WeatherShiftId, Vector4.zero);
+            Shader.SetGlobalVector(FogRectId, Vector4.zero);
+            Shader.SetGlobalTexture(FogMapId, Texture2D.blackTexture);
             SkyCover.Clear();
             Shader.SetGlobalTexture(MapId, Texture2D.blackTexture);
 
             _lightning?.Dispose();
+            _tornado?.Dispose();
             _shadowMap?.Dispose();
             _clouds?.Dispose();
             Shader.SetGlobalTexture(NoiseId, Texture2D.blackTexture);
@@ -497,9 +549,11 @@ namespace TheRavine.Generator
             _shaftBuffer?.Release();
             _shaftBuffer = null;
             if (_texels.IsCreated) _texels.Dispose();
+            if (_fogTexels.IsCreated) _fogTexels.Dispose();
             if (_shafts.IsCreated) _shafts.Dispose();
             if (_windFallback.IsCreated) _windFallback.Dispose();
             if (_texture != null) UnityEngine.Object.Destroy(_texture);
+            if (_fogTexture != null) UnityEngine.Object.Destroy(_fogTexture);
             DestroyMaterial(_ownedDrops);
             DestroyMaterial(_ownedShafts);
             DestroyMaterial(_ownedCloud);

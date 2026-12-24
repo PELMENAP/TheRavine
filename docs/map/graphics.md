@@ -140,7 +140,7 @@ Without a history no previous colour is bound; where the SSR alpha is zero the h
 No URP asset requests the opaque texture and no project pass asks for colour input; the water pass samples depth only.
 Absorption comes from depth, transmission from the premultiplied blend and distortion from the normal; scene colour is not refracted.
 Volumetric fog is the only fog on water pixels (scene fog is off in the test scene). It runs once over camera to surface or opaque pixel; reflections carry no fog.
-FogCycle drives density and height mask from the day cycle and rain, so day and night change only that pass. The fog resolution (full, half or quarter, asset half) is separate from SSR and AO.
+Density and height of the fog come from the simulated air ([weather.md](weather.md)) and rain. The fog resolution (full, half or quarter, asset half) is separate from SSR and AO.
 The fog clip uses one plane per camera from the height provider; the water plane pass writes it even when caustics and underwater post are off. Transparent particles receive no SSR.
 
 Ripples: the state texture is bound by a property block on the central water renderer only; the window vector is global and snapped. Pooled blocks read the black default.

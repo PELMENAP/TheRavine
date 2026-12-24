@@ -41,6 +41,7 @@ namespace TheRavine.EntityControl
         private double lastCycleTime;
         private int windStepSeen = -1;
         private int lightningStepSeen = -1;
+        private int tornadoStepSeen = -1;
         private ulong clientId;
 
         public void AddComponentsToEntity(EntityInfo entityInfo, AEntityViewModel aEntityModelView, ulong clientId)
@@ -212,7 +213,7 @@ namespace TheRavine.EntityControl
                 mortality.NoteHarm(DeathCause.Burn, stats.Hp - burn);
                 stats.Hp -= burn;
             }
-            float gust = WindDamage(dt);
+            float gust = WindDamage(dt) + TornadoDamage();
             if (gust > 0f)
             {
                 mortality.NoteHarm(DeathCause.Wind, stats.Hp - gust);
@@ -611,6 +612,16 @@ namespace TheRavine.EntityControl
 
             float3 p = transformComponent.GetEntityPosition();
             return weather.LightningDamageAt(p.xz);
+        }
+
+        private float TornadoDamage()
+        {
+            if (map == null && !ServiceLocator.Services.TryGet(out map)) return 0f;
+            WeatherEvent weather = map.Events?.Weather;
+            if (weather == null || weather.IsDisposed || transformComponent == null) return 0f;
+            if (weather.StepIndex == tornadoStepSeen) return 0f;
+            tornadoStepSeen = weather.StepIndex;
+            return weather.TornadoDamageAt(transformComponent.GetEntityPosition());
         }
 
         private void OnDied()

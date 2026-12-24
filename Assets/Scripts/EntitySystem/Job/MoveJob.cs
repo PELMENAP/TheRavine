@@ -131,8 +131,9 @@ namespace TheRavine.EntityControl
             float duration = math.clamp(math.length(toPerch) / P.LandingSpeed, P.LandingDuration.x, P.LandingDuration.y);
 
             float2 approachDir = math.normalizesafe(toPerch.xz, math.normalizesafe(v.xz, new float2(0f, 1f)));
-            float2 windDir = Wind.Params.dir;
-            float bias = math.saturate(Wind.Params.strength * P.LandingWindBias);
+            float2 flow = Wind.Flow(p.xz);
+            float2 windDir = math.normalizesafe(flow);
+            float bias = math.saturate(math.length(flow) * P.LandingWindBias);
             float2 endDir = math.normalizesafe(math.lerp(approachDir, -windDir, bias), approachDir);
             float3 tangent = math.normalize(new float3(endDir.x, -P.LandingDescent, endDir.y)) * P.LandingFinalSpeed;
 
@@ -198,8 +199,9 @@ namespace TheRavine.EntityControl
             if (perchRef >= 0)
             {
                 WindParams w = Wind.Params;
-                float sway = P.SwayAmplitude * Aux[i] * w.strength * math.sin(w.time * w.pulse + Phase[i]);
-                p = perch + new float3(w.dir.x, 0f, w.dir.y) * sway;
+                float2 flow = Wind.Flow(perch.xz);
+                float sway = P.SwayAmplitude * Aux[i] * math.sin(w.time * w.pulse + Phase[i]);
+                p = perch + new float3(flow.x, 0f, flow.y) * sway;
             }
             else
             {
@@ -285,4 +287,4 @@ namespace TheRavine.EntityControl
             Positions[index] = next;
         }
     }
-}
+}

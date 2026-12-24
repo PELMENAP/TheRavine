@@ -112,9 +112,7 @@ namespace TheRavine.Generator
             _accumulator = 0f;
 
             if (_wind == null) ServiceLocator.Services.TryGet(out _wind);
-            WindSampler sampler = _wind != null
-                ? _wind.GetSampler((float)now, _windFallback)
-                : WindField.Constant(float2.zero, 0f, (float)now, _windFallback);
+            WindSampler sampler = WindField.Read(_wind, _map.Events?.Weather, (float)now, _windFallback);
 
             float cruise = _rules.patrolSpeed + sampler.Sample(center).x * _rules.driftScale;
             float maxCruise = _rules.gustSpeed * 0.8f;

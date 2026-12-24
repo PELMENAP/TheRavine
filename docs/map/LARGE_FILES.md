@@ -8,7 +8,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2174 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1833 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1688 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1712 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1015 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 931 |
@@ -20,39 +20,39 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 776 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 749 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 738 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 725 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 678 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 665 |
+| `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 660 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
-| `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 625 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 579 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 575 |
-| `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 566 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 563 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
+| `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 553 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 539 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 538 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 534 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 518 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 514 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 513 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 509 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 506 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 504 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 504 |
@@ -262,91 +262,92 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 18–1688 class EntityManager
-  - 112 RegisterEnergyConsumer
-  - 113 UnregisterEnergyConsumer
-  - 134 RaiseSpawned
-  - 135 RaiseDied
-  - 200 GetRandomEntity
-  - 203 SeedProbeStrain
-  - 207 FounderContext
-  - 215 SpawnEntity
-  - 222 SpawnChild
-  - 224 UpdateDiagnostics
-  - 233 EvolveGenotypes
-  - 239 SeedRandomStrain
-  - 242 Update
-  - 315 TickSnapshots
-  - 323 TickPuppets
-  - 334 TickCaravanViews
-  - 350 StampAgents
-  - 371 TreadAgents
-  - 388 ApplyFireHeat
-  - 416 ApplyWildWind
-  - 436 OnLightningPresented
-  - 439 ApplyLightning
-  - 464 DecayWarmth
-  - 472 SampleEnergy
-  - 496 CollectObservers
-  - 507 ReportThreat
-  - 518 Awake
-  - 606 InitializePopulation
-  - 626 CreateCodex
-  - 647 CaptureCodex
-  - 656 CreateEconomy
-  - 687 SettleWallets
-  - 695 IsPlantFood
-  - 702 CaptureEconomy
-  - 715 StepCodex
-  - 723 CreateColonies
-  - 747 AddExtraColonies
-  - 771 ScoreColonySite
-  - 781 RefreshNestScore
-  - 791 ApplyScenarioFood
-  - 799 AddColony
-  - 809 AddRuntimeColony
-  - 818 SaveBrain
-  - 821 LoadBrain
-  - 824 BrainModelName
-  - 826 ColonyModelName
-  - 829 SaveBestBrainAsync
-  - 839 LoadBrainAsync
-  - 879 ApplyLoadedBrain
-  - 898 Start
-  - 912 StopStartupAsync
-  - 919 InitializeSimulationAsync
-  - 1022 DelaySimulation
-  - 1033 TickAgents
-  - 1084 PromoteUrgent
-  - 1086 CloseTickWindow
-  - 1118 SweepSkills
-  - 1133 SolveSkills
-  - 1148 IsTickable
-  - 1150 RunTickBatch
-  - 1217 BeginColonyBatches
-  - 1222 RunColonyDecisions
-  - 1227 RunFlocking
-  - 1245 TickColonies
-  - 1301 UpdatePack
-  - 1317 ChooseCaste
-  - 1355 Stimulus
-  - 1362 TickNests
-  - 1417 SetEntityVisible
-  - 1428 SetEntityLabelNear
-  - 1438 SetEntitiesVisible
-  - 1444 RebuildTickSnapshot
-  - 1476 UpdateVisibility
-  - 1505 UpdateVisibilityByCamera
-  - 1546 CreateNestViews
-  - 1552 CreateNestView
-  - 1559 DropCarriedObjects
-  - 1569 ReleaseServices
-  - 1575 UnregisterServices
-  - 1604 OnSplash
-  - 1613 WorldFeatures
-  - 1621 ResolveRules
-  - 1637 OnDestroy
-  - 1644 DisposeSimulation
+- 18–1712 class EntityManager
+  - 113 RegisterEnergyConsumer
+  - 114 UnregisterEnergyConsumer
+  - 135 RaiseSpawned
+  - 136 RaiseDied
+  - 201 GetRandomEntity
+  - 204 SeedProbeStrain
+  - 208 FounderContext
+  - 216 SpawnEntity
+  - 223 SpawnChild
+  - 225 UpdateDiagnostics
+  - 234 EvolveGenotypes
+  - 240 SeedRandomStrain
+  - 243 Update
+  - 317 TickSnapshots
+  - 325 TickPuppets
+  - 336 TickCaravanViews
+  - 352 StampAgents
+  - 373 TreadAgents
+  - 390 ApplyFireHeat
+  - 418 ApplyWildWind
+  - 438 OnLightningPresented
+  - 441 ApplyLightning
+  - 466 ApplyTornado
+  - 488 DecayWarmth
+  - 496 SampleEnergy
+  - 520 CollectObservers
+  - 531 ReportThreat
+  - 542 Awake
+  - 630 InitializePopulation
+  - 650 CreateCodex
+  - 671 CaptureCodex
+  - 680 CreateEconomy
+  - 711 SettleWallets
+  - 719 IsPlantFood
+  - 726 CaptureEconomy
+  - 739 StepCodex
+  - 747 CreateColonies
+  - 771 AddExtraColonies
+  - 795 ScoreColonySite
+  - 805 RefreshNestScore
+  - 815 ApplyScenarioFood
+  - 823 AddColony
+  - 833 AddRuntimeColony
+  - 842 SaveBrain
+  - 845 LoadBrain
+  - 848 BrainModelName
+  - 850 ColonyModelName
+  - 853 SaveBestBrainAsync
+  - 863 LoadBrainAsync
+  - 903 ApplyLoadedBrain
+  - 922 Start
+  - 936 StopStartupAsync
+  - 943 InitializeSimulationAsync
+  - 1046 DelaySimulation
+  - 1057 TickAgents
+  - 1108 PromoteUrgent
+  - 1110 CloseTickWindow
+  - 1142 SweepSkills
+  - 1157 SolveSkills
+  - 1172 IsTickable
+  - 1174 RunTickBatch
+  - 1241 BeginColonyBatches
+  - 1246 RunColonyDecisions
+  - 1251 RunFlocking
+  - 1269 TickColonies
+  - 1325 UpdatePack
+  - 1341 ChooseCaste
+  - 1379 Stimulus
+  - 1386 TickNests
+  - 1441 SetEntityVisible
+  - 1452 SetEntityLabelNear
+  - 1462 SetEntitiesVisible
+  - 1468 RebuildTickSnapshot
+  - 1500 UpdateVisibility
+  - 1529 UpdateVisibilityByCamera
+  - 1570 CreateNestViews
+  - 1576 CreateNestView
+  - 1583 DropCarriedObjects
+  - 1593 ReleaseServices
+  - 1599 UnregisterServices
+  - 1628 OnSplash
+  - 1637 WorldFeatures
+  - 1645 ResolveRules
+  - 1661 OnDestroy
+  - 1668 DisposeSimulation
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -895,6 +896,73 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 749–775 struct FillChunkArraysJob
   - 767 Execute
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 11–748 class PlayerEntity
+  - 47 AddComponentsToEntity
+  - 60 AddCreatureComponents
+  - 100 AddWorldComponents
+  - 107 MirrorMoney
+  - 114 Init
+  - 119 SetUp
+  - 124 UpdateEntityCycle
+  - 138 TickMetabolism
+  - 239 StepChronicle
+  - 257 PreviewHeir
+  - 267 TryGuestRest
+  - 278 ToggleRest
+  - 284 NoteMoveRequest
+  - 286 EndRest
+  - 293 ResolveSimulation
+  - 299 StepColony
+  - 314 StepStress
+  - 326 RefreshSkillEffects
+  - 334 RescaleBudget
+  - 344 AwardSkillXp
+  - 346 CaptureSkills
+  - 356 CaptureProfileSkills
+  - 364 RestoreProfileSkills
+  - 379 CaptureProfileBody
+  - 381 RestoreProfileBody
+  - 397 TryCourt
+  - 419 TrySenseFood
+  - 433 TrySenseFuel
+  - 444 TryReadNeeds
+  - 452 RequestBoardWatch
+  - 454 RequestChronicleWatch
+  - 456 TryRead
+  - 503 ReportBirth
+  - 509 AdoptGenes
+  - 527 ApplySuccession
+  - 579 BurnDamage
+  - 589 WindDamage
+  - 605 LightningDamage
+  - 617 TornadoDamage
+  - 627 OnDied
+  - 641 Teleport
+  - 649 RequestEat
+  - 651 RequestMarketOrder
+  - 653 RequestMarketCancel
+  - 654 RequestMarketQuote
+  - 655 RequestMarketWatch
+  - 656 RequestCasino
+  - 658 RequestDeal
+  - 659 RequestDealView
+  - 660 RequestLobby
+  - 663 TryEat
+  - 676 TryForage
+  - 696 TakeDamage
+  - 705 RaidCaravan
+  - 712 RequestPlace
+  - 713 RequestPickUp
+  - 714 RequestCraft
+  - 715 RequestInventoryLayout
+  - 716 IsInventoryLayoutAcknowledged
+  - 718 RestoreProfileVitals
+  - 726 ApplyServerVitals
+  - 734 SetControlMode
+  - 744 DeepClean
+
 ## `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs`
 
 - 7–748 class DelayedPerceptron
@@ -933,72 +1001,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 716 CloneWeights
   - 726 GetGeneticParameters
   - 728 Dispose
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
-
-- 11–737 class PlayerEntity
-  - 46 AddComponentsToEntity
-  - 59 AddCreatureComponents
-  - 99 AddWorldComponents
-  - 106 MirrorMoney
-  - 113 Init
-  - 118 SetUp
-  - 123 UpdateEntityCycle
-  - 137 TickMetabolism
-  - 238 StepChronicle
-  - 256 PreviewHeir
-  - 266 TryGuestRest
-  - 277 ToggleRest
-  - 283 NoteMoveRequest
-  - 285 EndRest
-  - 292 ResolveSimulation
-  - 298 StepColony
-  - 313 StepStress
-  - 325 RefreshSkillEffects
-  - 333 RescaleBudget
-  - 343 AwardSkillXp
-  - 345 CaptureSkills
-  - 355 CaptureProfileSkills
-  - 363 RestoreProfileSkills
-  - 378 CaptureProfileBody
-  - 380 RestoreProfileBody
-  - 396 TryCourt
-  - 418 TrySenseFood
-  - 432 TrySenseFuel
-  - 443 TryReadNeeds
-  - 451 RequestBoardWatch
-  - 453 RequestChronicleWatch
-  - 455 TryRead
-  - 502 ReportBirth
-  - 508 AdoptGenes
-  - 526 ApplySuccession
-  - 578 BurnDamage
-  - 588 WindDamage
-  - 604 LightningDamage
-  - 616 OnDied
-  - 630 Teleport
-  - 638 RequestEat
-  - 640 RequestMarketOrder
-  - 642 RequestMarketCancel
-  - 643 RequestMarketQuote
-  - 644 RequestMarketWatch
-  - 645 RequestCasino
-  - 647 RequestDeal
-  - 648 RequestDealView
-  - 649 RequestLobby
-  - 652 TryEat
-  - 665 TryForage
-  - 685 TakeDamage
-  - 694 RaidCaravan
-  - 701 RequestPlace
-  - 702 RequestPickUp
-  - 703 RequestCraft
-  - 704 RequestInventoryLayout
-  - 705 IsInventoryLayoutAcknowledged
-  - 707 RestoreProfileVitals
-  - 715 ApplyServerVitals
-  - 723 SetControlMode
-  - 733 DeepClean
 
 ## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
 
@@ -1212,6 +1214,40 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 66–70 struct PendingPickUp
   - 72–78 struct PendingPlace
 
+## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
+
+- 15–659 class BoidsBehaviour
+  - 63 Awake
+  - 66 Start
+  - 72 OnMapUpdate
+  - 74 ViewerXZ
+  - 80 GetTargetPositionCloseToViewer
+  - 86 NextFlockInterval
+  - 89 StartBoids
+  - 119 Allocate
+  - 207 AcquireServices
+  - 223 ReleaseServices
+  - 231 RebuildWorld
+  - 240 ClearPerchRefs
+  - 245 ResetState
+  - 285 Update
+  - 406 OwnAir
+  - 420 ApplyViewRotations
+  - 429 TickFlocks
+  - 446 LateUpdate
+  - 459 PlayNearbyBirdCall
+  - 482 CollectTakeOffs
+  - 494 RaiseTakeOffAlarms
+  - 517 ValidatePerches
+  - 535 UpdateAnimation
+  - 575 Progress
+  - 578 CompleteJobs
+  - 585 DisableBoids
+  - 592 SetBirdsVisible
+  - 600 OnDisable
+  - 602 OnDestroy
+  - 608 DisposeAll
+
 ## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
 
 - 6–653 class SparseSchedulingTests
@@ -1279,39 +1315,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 545 Divide
   - 581 Remove
   - 612 Finish
-
-## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
-
-- 15–644 class BoidsBehaviour
-  - 63 Awake
-  - 66 Start
-  - 72 OnMapUpdate
-  - 74 ViewerXZ
-  - 80 GetTargetPositionCloseToViewer
-  - 86 NextFlockInterval
-  - 89 StartBoids
-  - 119 Allocate
-  - 207 AcquireServices
-  - 223 ReleaseServices
-  - 231 RebuildWorld
-  - 240 ClearPerchRefs
-  - 245 ResetState
-  - 285 Update
-  - 406 ApplyViewRotations
-  - 415 TickFlocks
-  - 432 LateUpdate
-  - 445 PlayNearbyBirdCall
-  - 468 CollectTakeOffs
-  - 480 RaiseTakeOffAlarms
-  - 503 ValidatePerches
-  - 521 UpdateAnimation
-  - 561 Progress
-  - 564 CompleteJobs
-  - 571 DisableBoids
-  - 578 SetBirdsVisible
-  - 586 OnDisable
-  - 588 OnDestroy
-  - 594 DisposeAll
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 
@@ -1545,33 +1548,32 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 309–320 class RuntimeStats
   - 340–365 class RunMeta
 
-## `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs`
+## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs`
 
-- 10–317 class ParticlePool
-  - 59 ParticlePool
-  - 83 AllocateEmitters
-  - 100 GrowEmitters
-  - 118 ResizeCopy
-  - 126 ResizeCopyFill
-  - 135 RegisterEmitter
-  - 168 UnregisterEmitter
-  - 188 SetEmitterTransform
-  - 195 SetEmitterEmission
-  - 202 Step
-  - 211 Step
-  - 255 StepNaiveReference
-  - 266 Clear
-  - 279 GetPosition
-  - 280 GetVelocity
-  - 281 GetAge
-  - 282 GetEmitterAlive
-  - 284 Dispose
-- 319–518 class ParticleStepMath
-  - 323 NextHash
-  - 331 Next01
-  - 334 Execute
-- 520–565 struct ParticleStepJob
-  - 556 Execute
+- 13–38 class WeatherViewSettings
+- 40–562 class WeatherView
+  - 119 TryCreate
+  - 145 CreateMaterial
+  - 163 SetRainVariant
+  - 171 RefreshMaterial
+  - 184 DestroyMaterial
+  - 189 WeatherView
+  - 253 Render
+  - 305 ViewMotion
+  - 319 RefreshCloudLook
+  - 330 UploadMap
+  - 348 UploadFog
+  - 363 RebuildShafts
+  - 414 DrawClouds
+  - 434 UpdateShadowMap
+  - 449 TryGetSunDirection
+  - 463 UpdateSky
+  - 487 DrawDrops
+  - 497 DrawShafts
+  - 505 RainNear
+  - 517 UpdateWind
+  - 528 Dispose
+  - 71–77 struct ShaftInstance
 
 ## `Assets/Scripts/SFX/Audio/AudioService.cs`
 
@@ -1729,6 +1731,33 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 545 Holder
     - 550 Dispose
 
+## `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs`
+
+- 10–305 class ParticlePool
+  - 58 ParticlePool
+  - 81 AllocateEmitters
+  - 98 GrowEmitters
+  - 116 ResizeCopy
+  - 124 ResizeCopyFill
+  - 133 RegisterEmitter
+  - 166 UnregisterEmitter
+  - 186 SetEmitterTransform
+  - 193 SetEmitterEmission
+  - 200 Step
+  - 244 StepNaiveReference
+  - 255 Clear
+  - 268 GetPosition
+  - 269 GetVelocity
+  - 270 GetAge
+  - 271 GetEmitterAlive
+  - 273 Dispose
+- 307–506 class ParticleStepMath
+  - 311 NextHash
+  - 319 Next01
+  - 322 Execute
+- 508–553 struct ParticleStepJob
+  - 544 Execute
+
 ## `Assets/Tests/EditMode/SoilGroundTests.cs`
 
 - 14–553 class SoilGroundTests
@@ -1876,7 +1905,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 - 11–18 struct FireCell
 - 20–26 struct FireSnapshotCell
-- 28–537 class FireEvent
+- 28–533 class FireEvent
   - 65 FireEvent
   - 95 AttachView
   - 97 SizeOf
@@ -1886,27 +1915,27 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 131 Ignite
   - 142 TryResolve
   - 157 Step
-  - 243 Extinguish
-  - 256 ChunkOf
-  - 259 MarkChanged
-  - 265 CopyChangedChunks
-  - 276 ClearChangedChunks
-  - 278 CopyAllSnapshots
-  - 290 CopyChunkSnapshot
-  - 304 HasSnapshotRevision
-  - 307 ApplyChunkSnapshot
-  - 339 ResetSnapshots
-  - 348 UnloadSnapshot
-  - 363 RemoveReplica
-  - 374 Spread
-  - 408 HeatDamageAt
-  - 433 TryFindNearestBurning
-  - 447 FindNearestBurningDense
-  - 483 FindNearestBurning
-  - 514 CellOf
-  - 517 CellCenter
-  - 521 Render
-  - 523 Dispose
+  - 241 Extinguish
+  - 254 ChunkOf
+  - 257 MarkChanged
+  - 263 CopyChangedChunks
+  - 274 ClearChangedChunks
+  - 276 CopyAllSnapshots
+  - 288 CopyChunkSnapshot
+  - 302 HasSnapshotRevision
+  - 305 ApplyChunkSnapshot
+  - 337 ResetSnapshots
+  - 346 UnloadSnapshot
+  - 361 RemoveReplica
+  - 372 Spread
+  - 404 HeatDamageAt
+  - 429 TryFindNearestBurning
+  - 443 FindNearestBurningDense
+  - 479 FindNearestBurning
+  - 510 CellOf
+  - 513 CellCenter
+  - 517 Render
+  - 519 Dispose
 
 ## `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs`
 
@@ -2055,32 +2084,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 426 AccumulateCopy
   - 453 AccumulateAndClear
   - 487 ClearGrad
-
-## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs`
-
-- 13–36 class WeatherViewSettings
-- 38–508 class WeatherView
-  - 110 TryCreate
-  - 136 CreateMaterial
-  - 154 SetRainVariant
-  - 162 RefreshMaterial
-  - 175 DestroyMaterial
-  - 180 WeatherView
-  - 233 Render
-  - 280 ViewMotion
-  - 294 RefreshCloudLook
-  - 305 UploadMap
-  - 322 RebuildShafts
-  - 372 DrawClouds
-  - 392 UpdateShadowMap
-  - 407 TryGetSunDirection
-  - 421 UpdateSky
-  - 440 DrawDrops
-  - 450 DrawShafts
-  - 458 RainNear
-  - 469 UpdateWind
-  - 479 Dispose
-  - 67–72 struct ShaftInstance
 
 ## `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`
 

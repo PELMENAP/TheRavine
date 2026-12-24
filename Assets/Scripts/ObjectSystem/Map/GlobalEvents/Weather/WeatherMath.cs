@@ -34,7 +34,6 @@ namespace TheRavine.Generator
     {
         public const float GrowFraction = 0.25f;
         public const float DissipateFraction = 0.4f;
-        public const float GustReach = 2.2f;
         public const float SecondsPerHour = 3600f;
         public const float StrokeWidth = 0.035f;
         public const float SecondStroke = 0.22f;
@@ -109,26 +108,6 @@ namespace TheRavine.Generator
 
         public static float GroundRain(float moisture, float heat, float dryness, WeatherRules r)
             => GroundRain(moisture, heat, dryness, r.virgaStrength);
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float Pressure(float distance, float radius, float depth)
-        {
-            if (!(radius > 0f)) return 0f;
-            float x = distance / radius;
-            return -depth * math.exp(-2f * x * x);
-        }
-
-        public static float2 GustFront(float2 offset, float radius, float strength)
-        {
-            float d2 = math.lengthsq(offset);
-            if (d2 <= 1e-8f || !(radius > 0f)) return float2.zero;
-
-            float d = math.sqrt(d2);
-            float x = d / radius;
-            float window = math.saturate((GustReach - x) / (GustReach - 1f));
-            float magnitude = strength * x * math.exp(0.5f * (1f - x * x)) * window;
-            return offset * (magnitude / d);
-        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float WetnessStep(float wet, float rain, float heat, float wind, float dt,

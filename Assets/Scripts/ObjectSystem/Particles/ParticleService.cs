@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using TheRavine.Base;
+using Unity.Collections;
 using Unity.Mathematics;
 using Unity.Profiling;
 using UnityEngine;
@@ -54,6 +55,7 @@ namespace TheRavine.Generator
         private readonly Camera[] _cameraBuffer = new Camera[8];
         private Camera _camera;
         private WindField _windField;
+        private NativeArray<float2> _windFallback;
         private MapGenerator _map;
         private bool _canRender;
         private bool _seenSimClock;
@@ -250,9 +252,10 @@ namespace TheRavine.Generator
                 if (_windField == null) ServiceLocator.Services.TryGet(out _windField);
                 if (_map == null) ServiceLocator.Services.TryGet(out _map);
 
-                float2 weatherWind = float2.zero;
+                if (!_windFallback.IsCreated) _windFallback = new NativeArray<float2>(1, Allocator.Persistent);
                 WeatherEvent weather = _map != null && _map.Events != null ? _map.Events.Weather : null;
-                if (weather != null) weatherWind = weather.WindAt(eye.xz);
+                WindSampler wind = WindField.Read(_windField, weather, now, _windFallback);
+                float2 eyeWind = wind.Flow(eye.xz);
 
                 float windLerp = 1f - math.exp(-dt * 2f);
 
@@ -282,23 +285,16 @@ namespace TheRavine.Generator
                     }
 #endif
 
-                    ch.Pool.Step(dt, now, eye, weatherWind, _windField);
-
-                    float2 meanWind = weatherWind;
-                    if (_windField != null)
-                    {
-                        WindParams wp = _windField.GetParams(now);
-                        meanWind += wp.dir * (wp.strength * (1f + wp.pulseMagnitude * math.sin(wp.time * wp.pulse)));
-                    }
+                    ch.Pool.Step(dt, now, eye, float2.zero, in wind);
 
                     if (!ch.HasWind)
                     {
-                        ch.SmoothedWind = meanWind;
+                        ch.SmoothedWind = eyeWind;
                         ch.HasWind = true;
                     }
                     else
                     {
-                        ch.SmoothedWind = math.lerp(ch.SmoothedWind, meanWind, windLerp);
+                        ch.SmoothedWind = math.lerp(ch.SmoothedWind, eyeWind, windLerp);
                     }
 
                     if (!_canRender || ch.Material == null || ch.Buffer == null) continue;
@@ -364,6 +360,7 @@ namespace TheRavine.Generator
         {
             if (_disposed) return;
             _disposed = true;
+            if (_windFallback.IsCreated) _windFallback.Dispose();
 
             for (int i = 0; i < _channels.Count; i++)
             {

@@ -11,13 +11,14 @@ namespace TheRavine.Base
 {
     public class WeatherCommand : IValidatedCommand
     {
-        private const string Usage = "~weather rain|storm|dry [радиус 1..2000] | strike [x z] | clear";
+        private const string Usage = "~weather rain|storm|dry [радиус 1..2000] | strike [x z] | tornado | clear";
         private const float MaxRadius = 2000f;
         private const float StrikeAhead = 15f;
+        private const float TornadoAhead = 200f;
 
         public string Name => "~weather";
         public string ShortName => "~wth";
-        public string Description => "Дождь, гроза, сухая гроза над игроком, молния, рассеять облака; без аргументов состояние: " + Usage;
+        public string Description => "Дождь, гроза, сухая гроза над игроком, молния, смерч, рассеять облака; без аргументов состояние: " + Usage;
 
         public bool Validate(CommandContext context)
         {
@@ -39,12 +40,19 @@ namespace TheRavine.Base
                 case null:
                     float2 p = new float2(at.x, at.z);
                     context.Display($"Грозовых ячеек {weather.CellCount}, дождь {weather.RainAt(p):P0}, облачность {weather.CloudCoverAt(p):P0}, " +
-                        $"заряд {weather.ChargeAt(p):P0}, влажность земли {weather.WetnessAt(p):P0}");
+                        $"заряд {weather.ChargeAt(p):P0}, влажность земли {weather.WetnessAt(p):P0}, " +
+                        $"влажность воздуха {weather.HumidityAt(p):P0}, туман {weather.FogAt(p):P0}, " +
+                        $"местный ветер {math.length(weather.WindAt(p)):F2}, давление {weather.PressureAt(p):F1}, смерчей {weather.TornadoCount}");
                     break;
                 case "rain": Spawn(WeatherKind.Rain, args, map, at, context); break;
                 case "storm": Spawn(WeatherKind.Thunderstorm, args, map, at, context); break;
                 case "dry": Spawn(WeatherKind.DryThunderstorm, args, map, at, context); break;
                 case "strike": Strike(args, map, weather, at, context); break;
+                case "tornado":
+                    float2 place = new float2(at.x, at.z) + ViewOrientation.Forward * TornadoAhead;
+                    weather.RequestTornado(place);
+                    context.Display($"Смерч: x {place.x:F0}, z {place.y:F0}");
+                    break;
                 case "clear":
                     weather.Disperse();
                     context.Display("Облака рассеиваются");

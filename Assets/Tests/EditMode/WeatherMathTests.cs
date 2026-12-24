@@ -108,40 +108,6 @@ public class WeatherMathTests
     }
 
     [Test]
-    public void PressureIsNegativeAndDeepestAtTheCentre()
-    {
-        Assert.AreEqual(-5f, WeatherMath.Pressure(0f, 100f, 5f), 1e-6f);
-        Assert.Less(WeatherMath.Pressure(50f, 100f, 5f), 0f);
-        Assert.Greater(WeatherMath.Pressure(50f, 100f, 5f), WeatherMath.Pressure(0f, 100f, 5f));
-        Assert.Greater(WeatherMath.Pressure(300f, 100f, 5f), -1e-3f);
-    }
-
-    [Test]
-    public void GustFrontIsZeroAtTheCentreOutwardAndStrongestNearTheRadius()
-    {
-        Assert.AreEqual(0f, math.length(WeatherMath.GustFront(float2.zero, 100f, 2f)), 1e-6f);
-
-        float2 east = WeatherMath.GustFront(new float2(100f, 0f), 100f, 2f);
-        Assert.Greater(east.x, 0f);
-        Assert.AreEqual(0f, east.y, 1e-5f);
-        Assert.AreEqual(2f, math.length(east), 1e-4f);
-
-        float2 west = WeatherMath.GustFront(new float2(-100f, 0f), 100f, 2f);
-        Assert.AreEqual(-east.x, west.x, 1e-5f);
-
-        float inner = math.length(WeatherMath.GustFront(new float2(50f, 0f), 100f, 2f));
-        float edge = math.length(east);
-        float outer = math.length(WeatherMath.GustFront(new float2(180f, 0f), 100f, 2f));
-        Assert.Less(inner, edge);
-        Assert.Less(outer, edge);
-        Assert.AreEqual(0f, math.length(WeatherMath.GustFront(new float2(WeatherMath.GustReach * 100f, 0f), 100f, 2f)), 1e-5f);
-
-        float2 diagonal = WeatherMath.GustFront(new float2(70f, 70f), 100f, 2f);
-        Assert.AreEqual(diagonal.x, diagonal.y, 1e-5f);
-        Assert.Greater(diagonal.x, 0f);
-    }
-
-    [Test]
     public void WetnessGrowsUnderRainAndDriesToZeroWithout()
     {
         WeatherRules r = Rules();

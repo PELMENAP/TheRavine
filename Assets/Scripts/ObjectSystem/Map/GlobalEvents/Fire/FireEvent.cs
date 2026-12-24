@@ -172,15 +172,13 @@ namespace TheRavine.Generator
             Version++;
 
             if (_wind == null) ServiceLocator.Services.TryGet(out _wind);
-            WindSampler sampler = _wind != null
-                ? _wind.GetSampler((float)now, _windFallback)
-                : WindField.Constant(float2.zero, 0f, (float)now, _windFallback);
+            WeatherEvent weather = _events.Weather;
+            WindSampler sampler = WindField.Read(_wind, weather, (float)now, _windFallback);
 
             _keys.Clear();
             foreach (var kv in _burning) _keys.Add(kv.Key);
 
             WorldCommandBuffer commands = _map.Commands;
-            WeatherEvent weather = _events.Weather;
             float4 bounds = EmptyBounds;
             for (int k = 0; k < _keys.Length; k++)
             {
@@ -373,9 +371,7 @@ namespace TheRavine.Generator
 
         private void Spread(long cell, float size, float2 center, float rain, WeatherEvent weather, in WindSampler sampler)
         {
-            float2 wind = sampler.Sample(center);
-            if (weather != null) wind += weather.WindAt(center);
-            wind = math.normalizesafe(wind);
+            float2 wind = math.normalizesafe(sampler.Sample(center));
             float reach = FireMath.SpreadReach(size, _rules);
             int attempts = FireMath.SpreadAttempts(size, _rules);
             int x = Position2Int.GetX(cell);

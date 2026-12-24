@@ -20,12 +20,31 @@ namespace TheRavine.Generator
         public int2 MapSize;
         public float MapScale, PhaseScale;
         public float2 MapVelocity;
+        // The weather over the base wind, filled by WeatherEvent.Fill: the flow of the chunks and the tornadoes.
+        public AirGrid Air;
+        // xy: place, z: core radius, w: speed.
+        public float4x4 Vortices;
+        public int VortexCount;
 
-        public float2 Mean => Params.dir * (Params.strength * (1f + Params.pulseMagnitude * math.sin(Params.time * Params.pulse)));
+        public readonly float2 Mean => Params.dir * (Params.strength * (1f + Params.pulseMagnitude * math.sin(Params.time * Params.pulse)));
 
-        public float2 Sample(float2 xz)
+        // The wind of the place without the small ripples of the wind map.
+        public readonly float2 Flow(float2 xz) => Mean + Local(xz);
+
+        public readonly float2 Local(float2 xz)
         {
-            float2 wind = Mean;
+            float2 wind = Air.At(xz);
+            for (int i = 0; i < VortexCount; i++)
+            {
+                float4 vortex = Vortices[i];
+                wind += AirMath.Vortex(xz - vortex.xy, vortex.z, vortex.w);
+            }
+            return wind;
+        }
+
+        public readonly float2 Sample(float2 xz)
+        {
+            float2 wind = Flow(xz);
             if (MapSize.x <= 1 || Params.turbulence == 0f) return wind;
 
             float2 uv = xz * (MapScale + PhaseScale) + MapVelocity * Params.time;
@@ -95,15 +114,27 @@ namespace TheRavine.Generator
                 MapSize = has ? _mapSize : new int2(1, 1),
                 MapScale = _mapScale,
                 PhaseScale = phaseScale,
-                MapVelocity = _mapVelocity
+                MapVelocity = _mapVelocity,
+                Air = new AirGrid { Flow = fallbackMap }
             };
+        }
+
+        // The one wind of the world: every consumer reads it here. Either source may be missing.
+        public static WindSampler Read(WindField field, WeatherEvent weather, float time, NativeArray<float2> fallbackMap)
+        {
+            WindSampler sampler = field != null
+                ? field.GetSampler(time, fallbackMap)
+                : Constant(float2.zero, 0f, time, fallbackMap);
+            weather?.Fill(ref sampler);
+            return sampler;
         }
 
         public static WindSampler Constant(float2 dir, float strength, float time, NativeArray<float2> fallbackMap) => new()
         {
             Params = new WindParams { dir = math.normalizesafe(dir), strength = strength, time = time },
             Map = fallbackMap,
-            MapSize = new int2(1, 1)
+            MapSize = new int2(1, 1),
+            Air = new AirGrid { Flow = fallbackMap }
         };
 
         private void Refresh()

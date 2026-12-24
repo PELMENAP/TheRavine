@@ -27,7 +27,8 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/soil.md` | Soil compaction from foot traffic, sub-chunk humus grid, chunk format 8, grass shader feed |
 | `docs/map/ravine.md` | Ravine profile: elevation by world z, wall, plateau generator, relative water |
 | `docs/map/landforms.md` | Landform layer: local terrain, river and erosion rules from blended presets |
-| `docs/map/map-events.md` | `GlobalMapEvents` over `MapGenerator`: fire, wild winds, weather |
+| `docs/map/map-events.md` | `GlobalMapEvents` over `MapGenerator`: fire, wild winds |
+| `docs/map/weather.md` | Storm cells, the shared wind of the chunks, tornadoes, humidity and fog, lightning, clouds |
 | `docs/map/jobs.md` | Agent motion, move planner, bird boids, menu boids |
 | `docs/map/inventory-ui.md` | Inventory, craft, item data, UI |
 | `docs/map/body-ui.md` | Body readings panel, control hints, ambient cue, body stack, age milestones |

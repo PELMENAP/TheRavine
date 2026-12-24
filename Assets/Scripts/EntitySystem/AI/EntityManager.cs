@@ -78,6 +78,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private int _windStepSeen = -1;
     private WeatherEvent _weather;
     private int _weatherStepSeen = -1;
+    private int _tornadoStepSeen = -1;
 
     [Header("Nest views")]
     [SerializeField] private bool showNestViews = true;
@@ -301,6 +302,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             ApplyFireHeat();
             ApplyWildWind();
             ApplyLightning();
+            ApplyTornado();
         }
 
         _speech.Flush(_grid, SimulationClock.TimeD);
@@ -458,6 +460,28 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 
             float damage = weather.LightningDamageAt(p);
             if (damage > 0f) e.TakeDamage(damage, null, DeathCause.Lightning);
+        }
+    }
+
+    private void ApplyTornado()
+    {
+        WeatherEvent weather = _weather;
+        if (weather == null || weather.IsDisposed || weather.StepIndex == _tornadoStepSeen) return;
+        _tornadoStepSeen = weather.StepIndex;
+        if (weather.TornadoCount == 0) return;
+
+        float sense = weather.Rules.tornadoSenseRadius;
+        for (int i = 0; i < _entities.Count; i++)
+        {
+            EntityModel e = _entities[i];
+            if (e.IsDisposed || e.IsDeathPending) continue;
+
+            float3 p = e.Motor.Position();
+            if (weather.TryFindNearestTornado(p.xz, sense, out float2 source, out float distance))
+                e.ReportHazard(source, 1f - distance / sense);
+
+            float damage = weather.TornadoDamageAt(p);
+            if (damage > 0f) e.TakeDamage(damage, null, DeathCause.Wind);
         }
     }
 

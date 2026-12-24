@@ -26,7 +26,7 @@ namespace TheRavine.EntityControl
         private NativeList<float2> _takeOffEvents;
         private NativeArray<float> _timer, _phase, _aux, _duration, _panic;
         private NativeArray<int> _perchRef, _flockStart;
-        private NativeArray<float2> _flockTargets, _flockTargetGoal, _flockAnim, _windFallback;
+        private NativeArray<float2> _flockTargets, _flockTargetGoal, _flockAnim, _windFallback, _air;
         private NativeArray<int> _gridCellEnd, _gridItems, _gridBucketOf;
         private int _gridMask;
         private float _invCell;
@@ -306,9 +306,8 @@ namespace TheRavine.EntityControl
             float2 camForward = ViewOrientation.Forward;
 
             float time = SimulationClock.Time;
-            WindSampler wind = _wind != null
-                ? _wind.GetSampler(time, _windFallback)
-                : WindField.Constant(new float2(0f, 1f), 0f, time, _windFallback);
+            WindSampler wind = WindField.Read(_wind, _map != null ? _map.Events?.Weather : null, time, _windFallback);
+            OwnAir(ref wind);
 
             uint seed = (uint)RavineRandom.RangeInt(1, int.MaxValue);
             BirdHeightSampler height = _height.Sampler;
@@ -401,6 +400,21 @@ namespace TheRavine.EntityControl
 
             _rewriteRotations = false;
             _scheduled = true;
+        }
+
+        // The weather may step while the bird jobs run, so they read a copy of its flow.
+        private void OwnAir(ref WindSampler wind)
+        {
+            if (wind.Air.Side == 0) return;
+
+            NativeArray<float2> flow = wind.Air.Flow;
+            if (!_air.IsCreated || _air.Length != flow.Length)
+            {
+                if (_air.IsCreated) _air.Dispose();
+                _air = new NativeArray<float2>(flow.Length, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            }
+            NativeArray<float2>.Copy(flow, _air);
+            wind.Air.Flow = _air;
         }
 
         private void ApplyViewRotations()
@@ -620,6 +634,7 @@ namespace TheRavine.EntityControl
             if (_flockTargetGoal.IsCreated) _flockTargetGoal.Dispose();
             if (_flockAnim.IsCreated) _flockAnim.Dispose();
             if (_windFallback.IsCreated) _windFallback.Dispose();
+            if (_air.IsCreated) _air.Dispose();
             if (_gridCellEnd.IsCreated) _gridCellEnd.Dispose();
             if (_gridItems.IsCreated) _gridItems.Dispose();
             if (_gridBucketOf.IsCreated) _gridBucketOf.Dispose();

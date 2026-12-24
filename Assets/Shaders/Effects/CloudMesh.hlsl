@@ -13,6 +13,7 @@ struct CloudInstance
 {
     float4 place;
     float4 shape;
+    float4 motion;
 };
 
 StructuredBuffer<CloudVertex> _CloudVertices;
@@ -20,13 +21,15 @@ StructuredBuffer<CloudInstance> _CloudInstances;
 int _CloudVertexStart;
 int _CloudVertexStride;
 int _CloudInstanceStart;
+// xy: way of all the clouds since the build of the instances, z: seconds since it.
 float4 _CloudShift;
 float4 _CloudEye;
 float _CloudLowTop;
 
 float3 CloudBase(CloudInstance cloud)
 {
-    return cloud.place.xyz + float3(_CloudShift.x, 0.0, _CloudShift.y);
+    float2 shift = _CloudShift.xy + cloud.motion.xy * _CloudShift.z;
+    return cloud.place.xyz + float3(shift.x, 0.0, shift.y);
 }
 
 // Mirrors CloudField.EdgeScale.

@@ -48,7 +48,6 @@ namespace TheRavine.Generator
         private int _freeCount;
         private int _allocatedHandles;
 
-        private NativeArray<float2> _fallbackWindMap;
 
         public ParticleSimParams Params;
         public int Capacity => _capacity;
@@ -77,7 +76,6 @@ namespace TheRavine.Generator
             _counters = new NativeArray<int>(2, Allocator.Persistent);
 
             AllocateEmitters(_emitterCapacity);
-            _fallbackWindMap = new NativeArray<float2>(1, Allocator.Persistent);
         }
 
         private void AllocateEmitters(int capacity)
@@ -199,15 +197,6 @@ namespace TheRavine.Generator
             _emitterMaxAlive[handle] = math.max(0, maxAlive);
         }
 
-        public void Step(float dt, float time, float3 cameraPos, float2 extraWind, WindField windField)
-        {
-            if (_disposed) return;
-            WindSampler sampler = windField != null
-                ? windField.GetSampler(time, _fallbackWindMap)
-                : WindField.Constant(float2.zero, 0f, time, _fallbackWindMap);
-            Step(dt, time, cameraPos, extraWind, in sampler);
-        }
-
         public void Step(float dt, float time, float3 cameraPos, float2 extraWind, in WindSampler wind)
         {
             if (_disposed || dt < 0f) return;
@@ -312,7 +301,6 @@ namespace TheRavine.Generator
             if (_activeHandles.IsCreated) _activeHandles.Dispose();
             if (_handleToDense.IsCreated) _handleToDense.Dispose();
             if (_freeHandles.IsCreated) _freeHandles.Dispose();
-            if (_fallbackWindMap.IsCreated) _fallbackWindMap.Dispose();
         }
     }
 

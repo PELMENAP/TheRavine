@@ -448,12 +448,8 @@ namespace TheRavine.Generator
 
         private void UpdateWind(float dt)
         {
-            float2 target = float2.zero;
-            if (_windField != null)
-            {
-                float2 centre = (_boundsMin.xz + _boundsMax.xz) * 0.5f;
-                target = _windField.GetSampler(SimulationClock.Time, _windFallback).Sample(centre);
-            }
+            float2 centre = (_boundsMin.xz + _boundsMax.xz) * 0.5f;
+            float2 target = WindField.Read(_windField, _map.Events?.Weather, SimulationClock.Time, _windFallback).Sample(centre);
             _wind = math.lerp(_wind, target, 1f - math.exp(-dt * 2f));
         }
 

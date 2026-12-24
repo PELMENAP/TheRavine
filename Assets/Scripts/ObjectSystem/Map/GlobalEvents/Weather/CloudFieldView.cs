@@ -43,6 +43,7 @@ namespace TheRavine.Generator
         private readonly GraphicsBuffer _instances;
         private NativeArray<CloudStorm> _storms;
         private double2 _builtOffset;
+        private float _builtSince;
         private int2 _key;
         private uint _rulesKey;
         private int _version;
@@ -128,12 +129,13 @@ namespace TheRavine.Generator
                     _rulesKey = rulesKey;
                     _key = key;
                     _builtOffset = offset;
+                    _builtSince = since;
                     Rebuild(weather, eye, offset, motion.Velocity, since);
                 }
             }
 
             float2 shift = (float2)(offset - _builtOffset);
-            Shader.SetGlobalVector(ShiftId, new Vector4(shift.x, shift.y, 0f, 0f));
+            Shader.SetGlobalVector(ShiftId, new Vector4(shift.x, shift.y, since - _builtSince, 0f));
             Shader.SetGlobalVector(EyeId, new Vector4(eye.x, eye.y, eye.z, _field.Radius));
             Shader.SetGlobalFloat(LowTopId, rules.cloudPlaneY + 1f);
             return rebuild;
@@ -149,7 +151,8 @@ namespace TheRavine.Generator
                 float charge = weather.CellCharge(i);
                 _storms[i] = new CloudStorm
                 {
-                    Position = WeatherMath.Extrapolate(weather.CellPosition(i), velocity, since),
+                    Position = WeatherMath.Extrapolate(weather.CellPosition(i), velocity + weather.CellSteer(i), since),
+                    Velocity = weather.CellSteer(i),
                     Radius = weather.CellRadius(i),
                     Envelope = weather.CellEnvelope(i),
                     Darkness = math.saturate(math.max(moisture * 0.7f, charge)),
@@ -171,13 +174,30 @@ namespace TheRavine.Generator
                 MiddleThickness = rules.middleCloudThickness,
                 CloudSpread = rules.cloudSpread,
                 StormScale = rules.stormCloudScale,
-                StormHeight = rules.stormCloudHeight
+                StormHeight = rules.stormCloudHeight,
+                Bend = Bend(weather, velocity, since)
             };
             _field.Build(in input, _storms, storms);
             if (_field.Count > 0) _instances.SetData(_field.Instances, 0, 0, _field.Count);
 
             for (int group = 0; group < CloudField.GroupCount; group++)
                 _props[group].SetInteger(InstanceStartId, _field.GroupStart(group));
+        }
+
+        private static CloudBend Bend(WeatherEvent weather, float2 velocity, float since)
+        {
+            AirField air = weather.Air;
+            if (air == null) return default;
+            return new CloudBend
+            {
+                Before = air.GridBefore,
+                Now = air.Grid,
+                Travel = weather.LastTravel,
+                Drift = velocity * since,
+                Distance = weather.Rules.cloudBend,
+                Step = weather.LastStep,
+                Since = since
+            };
         }
 
         // A cell has no id: its constant traits seed its look for the whole life.

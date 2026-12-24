@@ -30,6 +30,9 @@ namespace TheRavine.Base
 
         [Header("Weather")]
         [SerializeField, Min(0f)] private float fogBoost = 1.5f;
+        [Tooltip("Density and top of the thickest fog of the simulated air. The curves serve only where weather is not simulated.")]
+        [SerializeField, Range(0f, 0.5f)] private float simulatedDensity = 0.37f;
+        [SerializeField, Min(0f)] private float simulatedHeight = 45f;
 
         private CancellationTokenSource cts;
         private CancellationTokenSource fadeCts;
@@ -53,6 +56,8 @@ namespace TheRavine.Base
         private float appear;
         private float appearTimer;
         private bool fogEnabled = true;
+
+        private const float FogCutoff = 0.005f;
 
         private static readonly int DensityId = Shader.PropertyToID("_Density");
         private static readonly int HeightMaskLengthId = Shader.PropertyToID("_HeightMaskLength");
@@ -138,8 +143,17 @@ namespace TheRavine.Base
 
             float ease = appear * appear * (3f - 2f * appear);
 
-            float density = densityCurve.Evaluate(normalizedTime) * shownDensityMultiplier * currentVisibility * ease * (1f + SkyCover.Rain * fogBoost);
-            float heightLength = heightMaskLengthCurve.Evaluate(normalizedTime) * shownHeightMaskLengthMultiplier * Mathf.Lerp(appearStartHeight, 1f, ease);
+            // The simulated fog differs from chunk to chunk: the shader takes its share from the fog map.
+            bool simulated = SkyCover.HasFog;
+            float amount = simulated
+                ? SkyCover.FogPeak > FogCutoff ? simulatedDensity : 0f
+                : densityCurve.Evaluate(normalizedTime) * shownDensityMultiplier;
+            float height = simulated
+                ? simulatedHeight * Mathf.Sqrt(SkyCover.FogPeak)
+                : heightMaskLengthCurve.Evaluate(normalizedTime) * shownHeightMaskLengthMultiplier;
+
+            float density = amount * currentVisibility * ease * (1f + SkyCover.Rain * fogBoost);
+            float heightLength = height * Mathf.Lerp(appearStartHeight, 1f, ease);
 
             fogMaterial.SetFloat(DensityId, density);
             fogMaterial.SetFloat(HeightMaskLengthId, heightLength);

@@ -13,7 +13,8 @@ public class WeatherFieldJobTests
     {
         public NativeArray<float2> Position;
         public NativeArray<float> Radius, Moisture, Charge, Age, Life;
-        public NativeArray<float4> MapA, MapB;
+        public NativeArray<float4> MapA;
+        public NativeArray<float2> Flow;
         public NativeArray<int2> Keys;
 
         public static Field Create(int cells)
@@ -27,7 +28,7 @@ public class WeatherFieldJobTests
                 Age = new NativeArray<float>(cells, Allocator.Persistent),
                 Life = new NativeArray<float>(cells, Allocator.Persistent),
                 MapA = new NativeArray<float4>(Side * Side, Allocator.Persistent),
-                MapB = new NativeArray<float4>(Side * Side, Allocator.Persistent),
+                Flow = new NativeArray<float2>(1, Allocator.Persistent),
                 Keys = new NativeArray<int2>(Side * Side, Allocator.Persistent)
             };
             for (int i = 0; i < Side * Side; i++) f.Keys[i] = new int2(int.MinValue, int.MinValue);
@@ -43,7 +44,7 @@ public class WeatherFieldJobTests
             Age.Dispose();
             Life.Dispose();
             MapA.Dispose();
-            MapB.Dispose();
+            Flow.Dispose();
             Keys.Dispose();
         }
 
@@ -69,11 +70,11 @@ public class WeatherFieldJobTests
                 Life = Life,
                 Count = count,
                 MapA = MapA,
-                MapB = MapB,
                 Keys = Keys,
                 Side = Side,
                 Origin = origin,
                 Texel = Texel,
+                Air = new AirGrid { Flow = Flow },
                 Wind = float2.zero,
                 Heat = heat,
                 Dt = dt,
@@ -91,9 +92,6 @@ public class WeatherFieldJobTests
                 WetnessDry = r.wetnessDryPerSecond,
                 WetnessDryHeat = r.wetnessDryHeat,
                 WetnessDryWind = r.wetnessDryWind,
-                PressurePerMoisture = r.pressurePerMoisture,
-                PressurePerCharge = r.pressurePerCharge,
-                GustStrength = r.gustStrength,
                 CloudSpread = r.cloudSpread,
                 CloudBase = r.cloudBase
             };
@@ -117,8 +115,6 @@ public class WeatherFieldJobTests
 
             float4 far = f.MapA[7 + 7 * Side];
             Assert.AreEqual(0f, far.x, 1e-6f);
-            Assert.AreEqual(0f, f.MapB[3 + 3 * Side].x, 1e-5f);
-            Assert.Less(f.MapB[3 + 3 * Side].z, 0f);
         }
         finally { f.Dispose(); }
     }
@@ -135,23 +131,6 @@ public class WeatherFieldJobTests
             float4 a = f.MapA[3 + 3 * Side];
             Assert.Less(a.x, 0.8f * 0.25f);
             Assert.AreEqual(0.9f, a.z, 1e-4f);
-        }
-        finally { f.Dispose(); }
-    }
-
-    [Test]
-    public void GustFrontPointsAwayFromTheCellCentre()
-    {
-        var f = Field.Create(1);
-        try
-        {
-            f.SetCell(new float2(35f, 35f), 20f, 0.5f, 1f);
-            f.Run(1, int2.zero, 0f, 0.5f);
-
-            Assert.Greater(f.MapB[5 + 3 * Side].x, 0f);
-            Assert.Less(f.MapB[1 + 3 * Side].x, 0f);
-            Assert.Greater(f.MapB[3 + 5 * Side].y, 0f);
-            Assert.Less(f.MapB[3 + 1 * Side].y, 0f);
         }
         finally { f.Dispose(); }
     }
@@ -189,7 +168,9 @@ public class WeatherFieldJobTests
         {
             sink += WeatherMath.Falloff(10f, 100f) + WeatherMath.Envelope(30f, 100f)
                   + WeatherMath.GroundRain(0.5f, 0.5f, 0.5f, r.virgaStrength)
-                  + math.abs(WeatherMath.Pressure(10f, 100f, 5f)) + math.length(WeatherMath.GustFront(new float2(50f, 20f), 100f, 1f))
+                  + math.length(AirMath.Vortex(new float2(50f, 20f), 25f, 1f))
+                  + AirMath.VortexDamage(new float2(5f, 0f), float2.zero, new float2(40f, 0f), 50f, 20f, 0.5f)
+                  + AirMath.FogStep(0.1f, 0.7f, 0.5f, 1f, 0.3f, 0.5f, r.fogGrow, r.fogBurn, r.fogCalm, r.fogWindLoss, r.fogDryLoss)
                   + WeatherMath.WetnessStep(0.2f, 0.5f, 0.5f, 0.1f, 0.5f, r.wetnessGain, r.wetnessDryPerSecond, r.wetnessDryHeat, r.wetnessDryWind)
                   + WeatherMath.StrikeRate(0.8f, r.strikeThreshold, r.strikesPerSecond)
                   + WeatherMath.StrokeIntensity(0.1f, 0.3f, 0.3f);

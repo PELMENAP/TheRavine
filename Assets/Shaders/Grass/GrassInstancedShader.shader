@@ -11,6 +11,7 @@ Shader "The Ravine/ChunkGrassShader"
         _WindStrength ("Wind Strength", Float) = 0.25
         _WindMapScale ("Wind Map Scale", Float) = 0.01
         _WindVelocity ("Wind Velocity", Vector) = (0.05, 0.02, 0, 0)
+        _GustLean ("Gust Lean", Range(0, 1)) = 0.35
 
         [Header(Coloring)]
         _InstanceColorBlend ("Instance Color Blend", Range(0, 1)) = 1.0
@@ -92,6 +93,7 @@ Shader "The Ravine/ChunkGrassShader"
             float _WindStrength;
             float _WindMapScale;
             float2 _WindVelocity;
+            float _GustLean;
 
             float _InstanceColorBlend;
             float _AmbientOcclusion;
@@ -296,7 +298,9 @@ Shader "The Ravine/ChunkGrassShader"
             windSample = windSample * 2.0 - 1.0;
 
             float windFactor = heightFactor * heightFactor;
-            return float3(windSample.x, 0, windSample.y) * _WindStrength * windFactor;
+            float2 gust = _WeatherWind.zw;
+            gust *= _GustLean / max(length(gust), 1.0);
+            return float3(windSample.x * _WindStrength + gust.x, 0, windSample.y * _WindStrength + gust.y) * windFactor;
         }
 
         float3 ApplyWind(

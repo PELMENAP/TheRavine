@@ -25,9 +25,7 @@ namespace TheRavine.EntityControl
             float2 position = new(listener.x, listener.z);
             bool hasBaseWind = wind != null && wind.isActiveAndEnabled;
             bool hasWeather = weather != null && !weather.IsDisposed;
-            float2 flow = hasBaseWind ? wind.GetSampler(SimulationClock.Time, default).Sample(position) : float2.zero;
-            if (hasWeather) flow += weather.WindAt(position);
-            speed = math.length(flow);
+            speed = math.length(WindField.Read(hasBaseWind ? wind : null, weather, SimulationClock.Time, default).Sample(position));
             exposure = 0f;
             if (map != null && map.TrySampleHeightBilinear(listener.x, listener.z, out float height))
             {

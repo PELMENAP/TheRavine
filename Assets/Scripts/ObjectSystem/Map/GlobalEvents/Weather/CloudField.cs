@@ -13,11 +13,39 @@ namespace TheRavine.Generator
         public float4 Place;
         // x: world units per mesh unit of height, y: turn, z: archetype, w: darkness of a storm cloud, -1 for a fair one.
         public float4 Shape;
+        // xy: velocity besides the common motion of the clouds, from the local wind.
+        public float4 Motion;
+    }
+
+    // The local wind bends the grid of fair clouds. It is drawn one step late: from the bend of the last step
+    // to the bend of this one, so a cloud never jumps when the field is solved again.
+    public struct CloudBend
+    {
+        public AirGrid Before;
+        public AirGrid Now;
+        // Way of the clouds over the last step, and since it.
+        public float2 Travel;
+        public float2 Drift;
+        public float Distance;
+        public float Step;
+        public float Since;
+
+        public readonly float2 At(float2 place, out float2 velocity)
+        {
+            velocity = float2.zero;
+            if (Now.Side == 0 || !(Step > 0f)) return float2.zero;
+
+            float2 stepped = place - Drift;
+            float2 from = Before.At(stepped - Travel) * Distance;
+            velocity = (Now.At(stepped) * Distance - from) / Step;
+            return from + velocity * Since;
+        }
     }
 
     public struct CloudStorm
     {
         public float2 Position;
+        public float2 Velocity;
         public float Radius;
         public float Envelope;
         public float Darkness;
@@ -40,6 +68,7 @@ namespace TheRavine.Generator
         public float CloudSpread;
         public float StormScale;
         public float StormHeight;
+        public CloudBend Bend;
     }
 
     // Which clouds exist around the eye, sorted back to front and split into draw groups. No graphics objects.
@@ -222,6 +251,7 @@ namespace TheRavine.Generator
 
                 double2 world = (new double2(cx, cz) + (double2)jitter) * cell + input.Offset;
                 float2 at = (float2)world;
+                at += input.Bend.At(at, out float2 velocity);
                 if (math.distance(at, input.Eye.xz) > reach) continue;
 
                 float ratio = wisp ? math.lerp(0.16f, 0.34f, size) : math.lerp(0.28f, 0.52f, size);
@@ -232,7 +262,7 @@ namespace TheRavine.Generator
                 float yScale = math.min(diameter, thickness / _shapes[archetype].x);
                 float3 place = new float3(at.x, y, at.y);
                 Add(SurfaceDistance(input.Eye, place, diameter), LayerOrder(in input, layer), 0,
-                    place, diameter, yScale, yaw, archetype, -1f);
+                    place, diameter, yScale, yaw, archetype, -1f, velocity);
             }
         }
 
@@ -268,7 +298,7 @@ namespace TheRavine.Generator
             int layer = LayerOrder(in input, 0);
             if (_count < _instances.Length)
                 Add(distance, layer, 0, centre, footprint * 2f,
-                    height / _shapes[main].x, angle, main, storm.Darkness);
+                    height / _shapes[main].x, angle, main, storm.Darkness, storm.Velocity);
 
             for (int side = 0; side < StormPieces - 1 && _count < _instances.Length; side++)
             {
@@ -277,12 +307,13 @@ namespace TheRavine.Generator
                 int archetype = random.NextInt(CloudMeshBuilder.FairCount);
                 float diameter = footprint * 1.1f;
                 float yScale = math.min(diameter, height * 0.45f / _shapes[archetype].x);
-                Add(distance, layer, side + 1, new float3(at.x, input.LowY, at.y), diameter, yScale, turn, archetype, storm.Darkness);
+                Add(distance, layer, side + 1, new float3(at.x, input.LowY, at.y), diameter, yScale, turn, archetype,
+                    storm.Darkness, storm.Velocity);
             }
         }
 
         private void Add(float distance, int layer, int piece, float3 at, float diameter, float yScale, float yaw,
-            int archetype, float darkness)
+            int archetype, float darkness, float2 velocity)
         {
             _entries[_count++] = new Entry
             {
@@ -292,7 +323,8 @@ namespace TheRavine.Generator
                 Instance = new CloudInstance
                 {
                     Place = new float4(at, diameter),
-                    Shape = new float4(yScale, yaw, archetype, darkness)
+                    Shape = new float4(yScale, yaw, archetype, darkness),
+                    Motion = new float4(velocity, 0f, 0f)
                 }
             };
         }

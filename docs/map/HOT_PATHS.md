@@ -21,7 +21,7 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 10. `MovePlanner.Flush`, then `InfectionCoordinator.Spread` on the batch.
 11. At the end of a window, `CloseTickWindow`: deaths, extinctions, predators, `ApplyPendingGradients`, nests, castes, `SweepSkills`, `SolveSkills`, visibility.
 12. Every frame after the tick: `EntityManager.ApplyFireHeat` (once per fire step), `EntityManager.ApplyWildWind` (once per wind step while active),
-    `EntityManager.ApplyLightning` (once per weather step with ground strikes),
+    `EntityManager.ApplyLightning` (once per weather step with ground strikes), `EntityManager.ApplyTornado` (once per weather step with a tornado),
     `SpeechBus.Flush`, `MovePlanner.Flush`, `MotionSystem.Step`, `StampAgents`, `AgentSnapshotStream.Tick`.
 
 | Area | File | Hot methods |
@@ -102,8 +102,8 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 | Map events | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/GlobalMapEvents.cs` | `Tick` |
 | Fire rendering | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireView.cs` | `Render`, `Rebuild`, `UpdateLights` |
 | Weather | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.cs` | `Step`, `RainAt`, `WetnessAt`, `WindAt`, `ChargeAt`, `CloudCoverAt` |
-| Weather field | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherFieldJob.cs` | `WeatherFieldJob` (Burst, per texel); test `WeatherFieldJobTests` |
-| Lightning | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.Lightning.cs` | `StrikeStep`, `Strike`, `Record`, `LightningDamageAt`, `TryFindNearestStrike` |
+| Weather field, air field | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherFieldJob.cs`, `AirField.cs`, `AirMath.cs` | `WeatherFieldJob`, `AirFieldJob` (Burst), `SurveyLowland` |
+| Lightning, tornadoes | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.Lightning.cs`, `WeatherEvent.Tornado.cs` | `StrikeStep`, `GrowTornadoes`, `TornadoDamageAt` |
 | Weather math | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherMath.cs` | whole file; test `WeatherFieldJobTests.WeatherMathDoesNotAllocate` |
 | Weather rendering | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | `Render`, `UploadMap`, `RebuildShafts`, `UpdateSky`, `UpdateShadowMap` |
 | Cloud meshes, shadow | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudFieldView.cs`, `CloudField.cs`, `CloudShadowMap.cs` | `Update`, `Draw`, `Rebuild` |
