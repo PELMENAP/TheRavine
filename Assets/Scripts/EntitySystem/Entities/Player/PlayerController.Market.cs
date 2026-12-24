@@ -266,7 +266,7 @@ namespace TheRavine.EntityControl
             LobbyResult result = Lobby.TryOffer(economy, codex, host, MoneyAccount, (LobbyAction)action, target, delta, energy, offer,
                 Lobby.FoodPrice(economy, rules, EntityManager.IsPlantFood), PlayerEating.Nutrition(FoodKind.Plant, in SimulationRules.Frame),
                 rules, out asked, out lawId, out error);
-            if (result == LobbyResult.Ok) player.Chronicle.Note(Deed.LawMoved);
+            if (result == LobbyResult.Accepted) player.Chronicle.Note(Deed.LawMoved);
             return result;
         }
 
