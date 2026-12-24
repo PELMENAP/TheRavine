@@ -68,6 +68,30 @@ namespace TheRavine.Inventory
             _ => UnknownResult,
         };
 
+        public const string NothingHeld = "Choose fuel or food in the bottom row first";
+        public const string RestHungry = "Too hungry to rest";
+        public const string ChildBorn = "A child is born";
+
+        public static string DepositResult(byte result) => (FuelDepositResult)result switch
+        {
+            FuelDepositResult.Ok => "Given to the nest",
+            FuelDepositResult.Dead => "The body cannot give anything now",
+            FuelDepositResult.NoColony => "No colony to give to: stay in a nest to join one",
+            FuelDepositResult.NotAtNest => "Too far from your nest",
+            FuelDepositResult.NotFuel => "The nest takes only fuel and safe food",
+            FuelDepositResult.NoStock => "Nothing left to give",
+            FuelDepositResult.NotReady => "The nest cannot take it now",
+            _ => UnknownResult,
+        };
+
+        public static bool DepositIsQuiet(byte result) => result == (byte)FuelDepositResult.Ok;
+
+        public static string CourtRefusal(byte result) => string.Concat("Cannot court: ", BodyReasonsView.CourtResultText(result));
+
+        public static string Birth(byte outcome) => outcome == BirthOutcome.Born
+            ? ChildBorn
+            : string.Concat("No child: ", BodyReasonsView.BirthText((byte)CourtResult.Queued, outcome));
+
         public static string NestEntered(int colonyId) => string.Concat(NestPrefix, ColonyPhenotype.Code(colonyId));
 
         public static string AgeMilestone(int index) => index switch

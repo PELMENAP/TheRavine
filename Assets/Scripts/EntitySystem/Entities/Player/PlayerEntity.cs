@@ -4,6 +4,7 @@ using Unity.Mathematics;
 using TheRavine.Base;
 using TheRavine.EntityControl.Virology;
 using TheRavine.Generator;
+using TheRavine.ObjectControl;
 
 namespace TheRavine.EntityControl
 {
@@ -396,6 +397,18 @@ namespace TheRavine.EntityControl
             if (!foodIndex.TryFindNearestFood(here.x, here.y, body.DetectionRadius, out long cell, out distance, colonyId)) return false;
             at = ChunkFoodIndex.CellCenter(cell);
             return true;
+        }
+
+        // Fuel when it is the nearest thing the body could carry, by the same search and radius agents use.
+        public bool TrySenseFuel(out float2 at)
+        {
+            at = float2.zero;
+            if (transformComponent == null || !ServiceLocator.Services.TryGet(out ObjectSystem objects)) return false;
+            if (map == null && !ServiceLocator.Services.TryGet(out map)) return false;
+
+            float2 here = ((float3)transformComponent.GetEntityPosition()).xz;
+            return ObjectSensor.TryFindNearest(map, objects.infoRegistry, in here, SimulationRules.Frame.ObjectSenseRadius, out at, out _, out int prefabId)
+                && ObjectSensor.IsFuel(objects.GetInfo(prefabId));
         }
 
         public bool TryReadNeeds(out ColonyNeedsReading reading)

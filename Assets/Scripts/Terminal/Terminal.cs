@@ -114,6 +114,7 @@ namespace TheRavine.Base
             MarketLauncher.Ensure();
             ColonyBoardLauncher.Ensure();
             EventLogLauncher.Ensure();
+            GuideLauncher.Ensure();
             actionMapController.DisableAll();
             actionMapController.EnableUI();
             actionMapController.SwitchToGameplay();
@@ -128,6 +129,7 @@ namespace TheRavine.Base
                 new GraphicsCommand(),
                 new RotateCommand(),
                 new SkillGraphCommand(),
+                new GuideCommand(),
                 new CodexCommand(),
                 new MarketCommand(),
                 new BountyCommand(),

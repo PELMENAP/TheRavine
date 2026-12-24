@@ -1,0 +1,41 @@
+using NUnit.Framework;
+using UnityEditor;
+using TheRavine.Generator;
+
+public class BranchAssetTests
+{
+    private const string MenuPath = "Tools/Ravine/World/Create Branches";
+    private const string ObjectPath = "Assets/Scripts/ObjectSystem/ObjectInfo/Environment/Branch.asset";
+    private const string TreeFolder = "Assets/Scripts/ObjectSystem/ObjectInfo/Tree";
+    private const string ProfileFolder = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/SpawnProfiles";
+
+    private ObjectInfo _info;
+
+    [OneTimeSetUp]
+    public void LoadAssets()
+    {
+        if (AssetDatabase.LoadAssetAtPath<ObjectInfo>(ObjectPath) == null)
+            Assert.IsTrue(EditorApplication.ExecuteMenuItem(MenuPath), "menu item " + MenuPath + " not found");
+        _info = AssetDatabase.LoadAssetAtPath<ObjectInfo>(ObjectPath);
+        Assert.IsNotNull(_info, ObjectPath);
+    }
+
+    [Test]
+    public void ABranchIsFuel()
+    {
+        Assert.IsTrue(ObjectSensor.IsFuel(_info));
+        Assert.AreNotEqual(0, _info.Id);
+    }
+
+    [TestCase("Birch")]
+    [TestCase("Spruce")]
+    public void ADeadTreeDropsOneAndTheForestStartsWithThem(string tree)
+    {
+        var pattern = AssetDatabase.LoadAssetAtPath<SpreadPattern>($"{TreeFolder}/{tree}/Dead/{tree}DeadPattern.asset");
+        CollectionAssert.Contains(pattern.other, _info);
+
+        var profile = AssetDatabase.LoadAssetAtPath<ObjectSpawnProfileSO>($"{ProfileFolder}/{tree}/{tree}BranchSpawnProfile.asset");
+        Assert.IsNotNull(profile);
+        Assert.AreSame(_info, profile.objectInfo);
+    }
+}

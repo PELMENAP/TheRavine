@@ -130,6 +130,7 @@ Two families with fixed roles, both in `Assets/Resources/UI/Fonts/`:
 | Graphs and inspectors | UI Toolkit runtime, `Painter2D` | `SkillGraphPanel`, `SkillGraphCanvas`, `SkillNodeElement` |
 | Windows of the player (modal, one shell with tabs) | UI Toolkit runtime, `Painter2D` | `WindowPanel`, `WindowTab`, `UiStyle`; `BodyReasonsPanel`, `SkillGraphPanel`, `ColonyBoardPanel`, `MarketPanel`, `EventLogPanel` |
 | Control hints, ambient body cue | UI Toolkit runtime, non-modal | `ControlHintsPanel`, `ControlHintsLauncher`, `ControlHintsView`, `AmbientCue` |
+| Player guide (one lesson, top centre) | UI Toolkit runtime, non-modal | `GuidePanel`, `GuideLauncher`, `GuideView`, `GuideRule` |
 | Body stack (health, energy, cold lines) | UI Toolkit runtime, non-modal | `BodyStackPanel`, `BodyStackLauncher`, `BodyStackRule` |
 | F3 overlay | uGUI, `TextMeshPro` | `F3Overlay` |
 | Debug windows, off by default | IMGUI (`OnGUI`) | `SimulationDebugDashboard`, `ColonyCanvasView` |

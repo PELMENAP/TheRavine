@@ -52,6 +52,7 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 - `RotateCommand`: `Assets/Scripts/Terminal/GeneratorCommands.cs`; turns the local camera through `CameraInputController.Turn`.
 - `SkillGraphCommand` (`~skills`, `~sk`): `Assets/Scripts/Terminal/SkillGraphCommand.cs`; toggles `SkillGraphPanel` for the local player; a normal command, not a debug one.
   Key `I` and a button do the same, see `docs/map/inventory-ui.md`.
+- `GuideCommand` (`~guide on | off | reset`, `~gd`): `Assets/Scripts/Terminal/GuideCommand.cs`; the player guide, see `docs/map/guide.md`.
 - `CodexCommand` (`~codex`, `~cx`): `Assets/Scripts/Terminal/CodexCommand.cs`;
   `list`, `explain`, `propose`, `vote`;
   a normal command refused unless `WorldAuthority.IsSoloAuthority`;
