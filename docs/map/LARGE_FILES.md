@@ -20,6 +20,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 776 |
+| `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 749 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 725 |
@@ -895,6 +896,45 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 746 Execute
 - 749–775 struct FillChunkArraysJob
   - 767 Execute
+
+## `Assets/Scripts/Editor/RemainsMeshBuilder.cs`
+
+- 7–750 class RemainsMeshBuilder
+  - 128 Stump
+  - 202 Log
+  - 292 Sapling
+  - 333 Leaf
+  - 337 Card
+  - 360 Meat
+  - 371 Steak
+  - 432 Muscle
+  - 439 Haunch
+  - 490 Ribs
+  - 543 PlateEdge
+  - 566 BarkTint
+  - 570 Break
+  - 577 BreakFace
+  - 613 Splinter
+  - 628 Limb
+  - 654 Shelf
+  - 681 RoundBone
+  - 703 Knob
+  - 728 Ribbon
+  - 746 Wave
+  - 749 Range
+  - 17–17 enum Species
+  - 18–18 enum Cut
+  - 38–116 class Surface
+    - 49 NextGroup
+    - 51 Add
+    - 61 AddFoliage
+    - 68 Triangle
+    - 76 Strip
+    - 85 Fan
+    - 91 BuildNormals
+    - 111 Key
+  - 119–126 struct Section
+    - 124 At
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 

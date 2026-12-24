@@ -20,7 +20,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 33 | 5797 |
+| `Assets/Scripts/Editor` | 35 | 6780 |
 | `Assets/Scripts/EntitySystem` | 9 | 1059 |
 | `Assets/Scripts/EntitySystem/AI` | 18 | 3691 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3546 |
@@ -98,7 +98,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/ObjectInfo` | 5 | 465 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL` | 2 | 20 |
 | `Assets/Scripts/ObjectSystem/Particles` | 4 | 1212 |
-| `Assets/Scripts/ObjectSystem/TreeGenerator` | 2 | 145 |
+| `Assets/Scripts/ObjectSystem/TreeGenerator` | 3 | 192 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 212 |
 | `Assets/Scripts/SFX/AmbientSounds` | 9 | 812 |
 | `Assets/Scripts/SFX/Audio` | 19 | 2256 |
@@ -128,7 +128,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 928 |
 | `Assets/Scripts/UI/Windows` | 3 | 297 |
-| `Assets/Tests/EditMode` | 240 | 50396 |
+| `Assets/Tests/EditMode` | 241 | 50451 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies

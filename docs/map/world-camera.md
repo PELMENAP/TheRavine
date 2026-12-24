@@ -32,3 +32,14 @@ Tests: `Assets/Tests/EditMode/` — `GrassLodBandsTests`.
 - No world bend: geometry is drawn where it is. Beyond the streamed terrain the walls come from `RavineBackdrop` (`docs/map/ravine.md`).
 - A view-dependent component implements `IViewOriented` (called on every `ViewChanged`, O(1)) and registers with `ViewOrientation`; a plain transform uses `ViewOrientedTransform.Attach`.
 - Far billboards: `BakedSides` sides in a circle (column k looks with yaw k * 360 / N); atlas baked by `Assets/Scripts/Editor/TreeMeshBaker.cs`; atlases baked with another side count must be re-baked.
+
+## Stumps, fallen trunks, meat and saplings
+
+- `Assets/Scripts/Editor/RemainsMenu.cs`, menu Tools/Ravine/World/Build Stumps, Logs, Meat and Saplings:
+  bakes meshes and materials and puts them on the stump, dead tree, sapling and corpse prefabs.
+- Shapes come from `Assets/Scripts/Editor/RemainsMeshBuilder.cs`: four variants per trunk, stump and sapling, three cuts of meat, three Mesh LOD levels in one mesh, one submesh and one material each.
+- Vertex colour is the tint, its alpha the weight of the bark texture; shader `Assets/Shaders/Objects/Remains.shader`.
+- A sapling uses the foliage texture of its grown tree as cut cards (`_ALPHATEST_ON`, two-sided); its stem has weight 0.
+- Stump heights match the top of the collision cylinder in their `ObjectInfo`; a trunk lies along X, as its capsule.
+- `Assets/Scripts/ObjectSystem/TreeGenerator/RemainsPlacer.cs` picks the variant and turn from the position and leans the view on the terrain. It only changes the view, never the object in the chunk.
+- Test: `RemainsAssetTests`.
