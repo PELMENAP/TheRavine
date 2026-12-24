@@ -111,6 +111,7 @@ public partial class GrassSystem : MonoBehaviour
     private bool hasPending;
     private Vector3 boundsSize;
     private RavineProfile ravine;
+    private float reliefHeight = MapGenerator.maxTerrainHeight;
 
     private Camera viewCamera;
     private readonly Plane[] frustumPlanes = new Plane[6];
@@ -205,7 +206,7 @@ public partial class GrassSystem : MonoBehaviour
         nearBlock.SetBuffer(InstanceDataId, instanceBuffer);
 
         float side = MapGenerator.generationSize;
-        boundsSize = new Vector3(side, MapGenerator.maxTerrainHeight * 2f, side);
+        boundsSize = new Vector3(side, reliefHeight * 2f, side);
         renderBounds = new Bounds(Vector3.zero, boundsSize);
 
         grassPlacementShader.SetFloat("density", grassDensity);
@@ -282,6 +283,8 @@ public partial class GrassSystem : MonoBehaviour
         if (map == null || !map.TryBuildHeightWindow(center, out HeightWindow window)) return;
 
         ravine = map.Ravine;
+        reliefHeight = map.ReliefHeight;
+        boundsSize.y = reliefHeight * 2f;
         if (!farPoolReady) BuildFarPool(map);
 
         UploadHeights(window, nearHeightBuffer, nearClimateBuffer);
@@ -321,7 +324,7 @@ public partial class GrassSystem : MonoBehaviour
         return new Bounds(
             boundsMin + new Vector3(
                 MapGenerator.generationSize * 0.5f,
-                MapGenerator.maxTerrainHeight * 0.5f + (span.x + span.y) * 0.5f,
+                reliefHeight * 0.5f + (span.x + span.y) * 0.5f,
                 MapGenerator.generationSize * 0.5f),
             boundsSize + new Vector3(0f, span.y - span.x, 0f));
     }

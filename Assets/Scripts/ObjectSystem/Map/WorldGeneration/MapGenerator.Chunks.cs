@@ -102,7 +102,7 @@ namespace TheRavine.Generator
             generator.Generate(data, chunkKey, ring, stored, 0, erosionBudget, out _);
             data.LastTick = (stored - 1) * epochTicks;
             chunkStore.TryRestore(chunkKey, data, worldTick, objectSystem != null ? objectSystem.infoRegistry : null,
-                alignNaturalObjects: true);
+                alignNaturalObjects: true, dryHeight: WaterSurfaceY(Position2Int.GetY(chunkKey) * (float)chunkSize));
 
             if (data.LastTick > worldTick) data.LastTick = worldTick;
             int remaining = ErosionEpochsDue(data.LastTick, worldTick);

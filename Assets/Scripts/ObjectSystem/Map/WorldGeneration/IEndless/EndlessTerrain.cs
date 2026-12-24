@@ -15,7 +15,7 @@ namespace TheRavine.Generator
         {
             private const int BlockCells = MapGenerator.WindowSide * MapGenerator.TerrainSide;
             private const float BlockWorld = MapGenerator.WindowSide * MapGenerator.chunkSize;
-            private const float BoundsHeight = 1000f;
+            private const float MinBoundsHeight = 1000f;
             private const int RowBatch = 8;
             private const MeshUpdateFlags UpdateFlags = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices;
 
@@ -51,6 +51,7 @@ namespace TheRavine.Generator
             private readonly ViewBlock[] wanted;
             private readonly int[] order;
             private readonly Bounds localBounds;
+            private readonly float boundsHeight;
             private readonly Mesh.MeshDataArray[] pendingData;
             private readonly int[] pendingBlocks;
             private NativeArray<JobHandle> handles;
@@ -83,9 +84,10 @@ namespace TheRavine.Generator
                 generator = _generator;
                 sector = generator.Sector;
                 sunReach = generator.SunReach;
+                boundsHeight = math.max(MinBoundsHeight, 2.5f * generator.ReliefHeight);
                 localBounds = new Bounds(
                     new Vector3(BlockWorld * 0.5f, 0f, BlockWorld * 0.5f),
-                    new Vector3(BlockWorld, BoundsHeight, BlockWorld));
+                    new Vector3(BlockWorld, boundsHeight, BlockWorld));
 
                 int ringCount = generator.LodRingCount;
                 levels = new MeshLevel[ringCount + 1];
@@ -168,7 +170,7 @@ namespace TheRavine.Generator
                 float2 span = generator.Ravine.ElevationRange(originZ, originZ + BlockWorld);
                 return new Bounds(
                     new Vector3(BlockWorld * 0.5f, (span.x + span.y) * 0.5f, BlockWorld * 0.5f),
-                    new Vector3(BlockWorld, BoundsHeight + span.y - span.x, BlockWorld));
+                    new Vector3(BlockWorld, boundsHeight + span.y - span.x, BlockWorld));
             }
 
             private Mesh CreateMesh(string name)

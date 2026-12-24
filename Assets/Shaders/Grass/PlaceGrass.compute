@@ -1,6 +1,7 @@
 #pragma kernel PlaceGrass
 
 #include "Assets/Shaders/Include/BiomeCommon.hlsl"
+#include "Assets/Shaders/Include/SnowLine.hlsl"
 
 struct InstanceData
 {
@@ -227,6 +228,7 @@ void PlaceGrass(uint3 id : SV_DispatchThreadID)
     float climateDensity = ClimateRange(climate.x, climateTemperatureRange) * ClimateRange(climate.y, climateMoistureRange);
 
     float densityMultiplier = smoothstep(densityMinThreshold, densityMaxThreshold, noiseValue) * climateDensity;
+    densityMultiplier *= 1.0 - SnowAtHeight(float3(worldX, height, worldZ), 0.0);
     float finalDensity = density * densityMultiplier;
 
     InstanceData instance;

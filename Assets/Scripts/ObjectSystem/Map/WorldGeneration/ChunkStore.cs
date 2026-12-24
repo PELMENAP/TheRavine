@@ -15,11 +15,13 @@ namespace TheRavine.Generator
     public sealed class ChunkStore
     {
         private const int Magic  = 0x4B435652;
-        private const int Format = 9;
+        private const int Format = 10;
         private const int MinFormat = 8;
         private const int RavineFormat = 5;
         private const int HumusFormat = 7;
         private const int TreeSeedFormat = 9;
+        // Files before it hold heights of the terrain before the massifs, the half scale and the ravine ridge.
+        private const int TerrainFormat = 10;
         private const int MaxTreeSeedSpecies = 64;
         private const float MaxTreeSeeds = 1e6f;
         public const float MaxSoilEnergy = 1e7f;
@@ -33,6 +35,8 @@ namespace TheRavine.Generator
         private readonly List<ObjectInstInfo> _infos = new(64);
         private readonly List<int> _editCells = new(16);
         private readonly List<float> _editHeights = new(16);
+        private readonly List<float> _rises = new(64);
+        private int _format;
         private byte _detailLevel;
         private int _erosionEpoch;
         private long _lastTick;
@@ -233,12 +237,14 @@ namespace TheRavine.Generator
         }
 
         public bool TryRestore(long chunkKey, ChunkData chunk, long worldTick = 0L, ObjectInfoRegistry catalog = null,
-            bool alignNaturalObjects = false)
+            bool alignNaturalObjects = false, float dryHeight = float.NegativeInfinity)
         {
             string path = PathOf(chunkKey);
             if (!File.Exists(path) || !TryRead(path, chunkKey, catalog)) return false;
 
             chunk.ClearObjects();
+
+            if (alignNaturalObjects && _format < TerrainFormat) MoveToNewTerrain(chunk, catalog, dryHeight);
 
             for (int i = 0; i < _editCells.Count; i++)
                 chunk.RestoreHeight(_editCells[i], _editHeights[i]);
@@ -247,12 +253,8 @@ namespace TheRavine.Generator
             for (int i = 0; i < _infos.Count; i++)
             {
                 ObjectInstInfo info = _infos[i];
-                if (alignNaturalObjects && info.BaseLevel == 0)
-                {
-                    ObjectInfo kind = catalog?.Get(info.PrefabID);
-                    if (info.SpawnConfig >= 0 || (kind != null && kind.IsFood && kind.BehaviourType == BehaviourType.NAL))
-                        info.Position.y = chunk.HeightRaw[MapGenerator.TerrainIdxOfBuild(info.PrimaryIdx)];
-                }
+                if (alignNaturalObjects && info.BaseLevel == 0 && IsNatural(in info, catalog))
+                    info.Position.y = chunk.HeightRaw[MapGenerator.TerrainIdxOfBuild(info.PrimaryIdx)];
                 if (!ApplyObject(chunk, info)) failed++;
             }
 
@@ -268,6 +270,50 @@ namespace TheRavine.Generator
             if (failed > 0)
                 RavineLog.Warning($"[ChunkStore] Chunk {chunkKey}: {failed} objects were not restored");
             return true;
+        }
+
+        private static bool IsNatural(in ObjectInstInfo info, ObjectInfoRegistry catalog)
+        {
+            if (info.SpawnConfig >= 0) return true;
+            ObjectInfo kind = catalog?.Get(info.PrefabID);
+            return kind != null && kind.IsFood && kind.BehaviourType == BehaviourType.NAL;
+        }
+
+        // The ground under an old file has another shape now. Everything placed by hand moves by one whole step,
+        // so a building keeps its form, its ground edits and its place on the integer height grid.
+        private void MoveToNewTerrain(ChunkData chunk, ObjectInfoRegistry catalog, float dryHeight)
+        {
+            if (_infos.Count == 0 && _editCells.Count == 0) return;
+
+            _rises.Clear();
+            float lowest = float.PositiveInfinity;
+            for (int i = 0; i < _infos.Count; i++)
+            {
+                ObjectInstInfo info = _infos[i];
+                if (info.BaseLevel != 0 || IsNatural(in info, catalog)) continue;
+                _rises.Add(chunk.HeightRaw[MapGenerator.TerrainIdxOfBuild(info.PrimaryIdx)] - info.Position.y);
+                lowest = math.min(lowest, info.Position.y);
+            }
+
+            // Ground edits without a building on them belong to a slope that is gone.
+            if (_rises.Count == 0)
+            {
+                _editCells.Clear();
+                _editHeights.Clear();
+                return;
+            }
+
+            _rises.Sort();
+            float rise = math.round(_rises[_rises.Count / 2]);
+            if (lowest + rise < dryHeight) rise = math.ceil(dryHeight - lowest);
+
+            for (int i = 0; i < _editHeights.Count; i++) _editHeights[i] += rise;
+            for (int i = 0; i < _infos.Count; i++)
+            {
+                ObjectInstInfo info = _infos[i];
+                info.Position.y += rise;
+                _infos[i] = info;
+            }
         }
 
         private string PathOf(long chunkKey) =>
@@ -382,6 +428,7 @@ namespace TheRavine.Generator
                         return false;
                     }
 
+                    _format = format;
                     _detailLevel = reader.ReadByte();
                     if (format >= 4)
                     {

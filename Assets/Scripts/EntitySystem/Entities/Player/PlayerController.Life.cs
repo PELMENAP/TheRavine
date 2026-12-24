@@ -106,7 +106,7 @@ namespace TheRavine.EntityControl
                     floor = ground + characterHalfHeight;
                     arrival = floor;
                 }
-                else arrival = map.Ravine.Elevation(z) + MapGenerator.maxTerrainHeight + characterHalfHeight;
+                else arrival = map.Ravine.Elevation(z) + map.ReliefHeight + characterHalfHeight;
             }
 
             Relocate(new Vector3(x, math.max(y ?? arrival, floor), z));

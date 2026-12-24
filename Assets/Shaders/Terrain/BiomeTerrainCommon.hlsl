@@ -4,6 +4,7 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "Assets/Shaders/Include/BiomeCommon.hlsl"
+#include "Assets/Shaders/Include/SnowLine.hlsl"
 
 CBUFFER_START(UnityPerMaterial)
     float _TexScale;
@@ -16,10 +17,6 @@ CBUFFER_START(UnityPerMaterial)
     float _RockSideSlope;
     float4 _RockColor;
 
-    float _SnowTempMin;
-    float _SnowTempMax;
-    float _SnowFlatness;
-    float _SnowSeasonShift;
     float4 _SnowColor;
 
     float _WaterLevel;
@@ -47,7 +44,6 @@ TEXTURE2D_ARRAY(_SurfaceNormals); SAMPLER(sampler_SurfaceNormals);
 
 float3 _LightDirection;
 float3 _LightPosition;
-float _Season;
 float _SurfaceNormalsOff;
 
 struct TerrainAttributes
@@ -120,9 +116,7 @@ TerrainCover TerrainCoverAt(float3 flatPositionWS, float3 normalWS, float2 clima
     TerrainCover cover;
     cover.blend = BiomeTop2(climate);
     cover.rock = smoothstep(_RockSlopeMin, _RockSlopeMax, 1.0 - saturate(normalWS.y));
-
-    float snowShift = -_Season * _SnowSeasonShift;
-    cover.snow = smoothstep(_SnowTempMax + snowShift, _SnowTempMin + snowShift, climate.x) * smoothstep(1.0 - _SnowFlatness, 1.0, saturate(normalWS.y));
+    cover.snow = SnowCover(flatPositionWS, normalWS);
     cover.sand = saturate(1.0 - (flatPositionWS.y - _WaterLevel) / max(_SandHeight, 1e-3)) * (1.0 - cover.rock);
     return cover;
 }

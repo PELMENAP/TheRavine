@@ -19,7 +19,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 816 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 776 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 778 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 749 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
@@ -38,10 +38,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 579 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 576 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 575 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 573 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 561 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 553 |
@@ -50,8 +50,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 535 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 534 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 529 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 519 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 514 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 513 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
@@ -875,28 +876,28 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 15–34 class ErosionBudget
   - 22 CanStart
   - 33 Spend
-- 36–645 class ChunkGenerator
+- 36–647 class ChunkGenerator
   - 85 ChunkGenerator
   - 191 ChunkSeed
   - 194 Generate
-  - 320 RunEpochs
-  - 342 CatchUpTerrain
-  - 415 BuildWaterDistance
-  - 469 RaiseDetail
-  - 492 RunSpawn
-  - 530 RunStructures
-  - 561 SpawnSecondary
-  - 580 BakeSpawnFootprints
-  - 600 CellWorldZ
-  - 603 Dispose
-- 647–723 struct WaterDistanceJob
-  - 658 Execute
-- 725–735 struct ReliefFromHeightJob
-  - 734 Execute
-- 737–747 struct HeightFromReliefJob
-  - 746 Execute
-- 749–775 struct FillChunkArraysJob
-  - 767 Execute
+  - 322 RunEpochs
+  - 344 CatchUpTerrain
+  - 417 BuildWaterDistance
+  - 471 RaiseDetail
+  - 494 RunSpawn
+  - 532 RunStructures
+  - 563 SpawnSecondary
+  - 582 BakeSpawnFootprints
+  - 602 CellWorldZ
+  - 605 Dispose
+- 649–725 struct WaterDistanceJob
+  - 660 Execute
+- 727–737 struct ReliefFromHeightJob
+  - 736 Execute
+- 739–749 struct HeightFromReliefJob
+  - 748 Execute
+- 751–777 struct FillChunkArraysJob
+  - 769 Execute
 
 ## `Assets/Scripts/Editor/RemainsMeshBuilder.cs`
 
@@ -1645,6 +1646,37 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 539 MoveAll
   - 545 Valid
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
+
+- 25–25 enum WeatherKind
+- 27–575 class MapGenerator
+  - 177 SetUpAsync
+  - 252 SetupEndless
+  - 274 CreateBackdrop
+  - 294 BindFirstPlayer
+  - 304 BindPlayer
+  - 319 UnbindPlayer
+  - 328 OnSectorChanged
+  - 343 UpdateSunReach
+  - 362 TryGetViewerPosition
+  - 373 TryGetViewerChunk
+  - 380 ApplyImmediate
+  - 383 ApplyWorldCommands
+  - 399 Update
+  - 431 ExtraUpdate
+  - 433 PlateauSettings
+  - 450 EditorUpgradeTerrain
+  - 459 BreakUp
+  - 464 OnDisable
+  - 489 IgniteNearViewer
+  - 496 IgniteAround
+  - 511 SpawnRainNearViewer
+  - 514 SpawnThunderstormNearViewer
+  - 517 SpawnDryThunderstormNearViewer
+  - 520 SpawnWeatherNearViewer
+  - 526 SpawnWeather
+  - 540 OnDestroy
+
 ## `Assets/Scripts/Editor/HeadlessSimulation.cs`
 
 - 10–575 class HeadlessSimulation
@@ -1741,36 +1773,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 557 LinearToDb
   - 560 DbToLinear
   - 122–131 struct ChannelConfig
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
-
-- 25–25 enum WeatherKind
-- 27–560 class MapGenerator
-  - 175 SetUpAsync
-  - 248 SetupEndless
-  - 270 CreateBackdrop
-  - 290 BindFirstPlayer
-  - 300 BindPlayer
-  - 315 UnbindPlayer
-  - 324 OnSectorChanged
-  - 339 UpdateSunReach
-  - 358 TryGetViewerPosition
-  - 369 TryGetViewerChunk
-  - 376 ApplyImmediate
-  - 379 ApplyWorldCommands
-  - 395 Update
-  - 427 ExtraUpdate
-  - 429 PlateauSettings
-  - 444 BreakUp
-  - 449 OnDisable
-  - 474 IgniteNearViewer
-  - 481 IgniteAround
-  - 496 SpawnRainNearViewer
-  - 499 SpawnThunderstormNearViewer
-  - 502 SpawnDryThunderstormNearViewer
-  - 505 SpawnWeatherNearViewer
-  - 511 SpawnWeather
-  - 525 OnDestroy
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs`
 
@@ -2037,6 +2039,53 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 519 ShadowOnlyBatchIndex
   - 526 BatchIndex
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs`
+
+- 15–528 class ChunkStore
+  - 51 ChunkStore
+  - 58 ForWorld
+  - 65 Readable
+  - 74 DirectoryFor
+  - 77 Rebind
+  - 108 TrySave
+  - 127 BeginWrites
+  - 141 WriteCaptured
+  - 196 Serialize
+  - 205 Encode
+  - 214 PeekErosionEpoch
+  - 239 TryRestore
+  - 275 IsNatural
+  - 284 MoveToNewTerrain
+  - 319 PathOf
+  - 322 ApplyObject
+  - 325 TryReadEcology
+  - 402 TryRead
+  - 84–106 struct Capture
+    - 91 Capture
+    - 99 Capture
+
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
+
+- 10–504 class GrassSystem
+  - 127 Start
+  - 149 Update
+  - 177 InitializeSystem
+  - 263 MeshForRing
+  - 266 UpdateGrassPlacement
+  - 281 PlaceGrass
+  - 306 UploadHeights
+  - 321 WindowBounds
+  - 332 PlaceBlock
+  - 348 DispatchPlace
+  - 375 ResolveCamera
+  - 381 PublishView
+  - 390 ViewChanged
+  - 402 DispatchNear
+  - 457 RenderGrass
+  - 477 OnDisable
+- 506–519 class GrassCullMath
+  - 508 CellRect
+
 ## `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs`
 
 - 8–16 class CritterState
@@ -2064,28 +2113,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 344 Allocate
   - 458 DisposeArrays
   - 507 Dispose
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
-
-- 10–501 class GrassSystem
-  - 126 Start
-  - 148 Update
-  - 176 InitializeSystem
-  - 262 MeshForRing
-  - 265 UpdateGrassPlacement
-  - 280 PlaceGrass
-  - 303 UploadHeights
-  - 318 WindowBounds
-  - 329 PlaceBlock
-  - 345 DispatchPlace
-  - 372 ResolveCamera
-  - 378 PublishView
-  - 387 ViewChanged
-  - 399 DispatchNear
-  - 454 RenderGrass
-  - 474 OnDisable
-- 503–516 class GrassCullMath
-  - 505 CellRect
 
 ## `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs`
 

@@ -85,6 +85,8 @@ namespace TheRavine.Generator
 
         public ChunkGenerationSettings Settings => activeSettings ?? chunkGenerationSettings;
         public RavineProfile Ravine { get; private set; }
+        // Highest relief above the ravine elevation; maxTerrainHeight is only the unit of relief.
+        public float ReliefHeight { get; private set; } = maxTerrainHeight;
         private static readonly int RavineProfileId = Shader.PropertyToID("_RavineProfile");
         public long WindowCenter => windowCenter;
         public ViewSector Sector => sector;
@@ -178,6 +180,7 @@ namespace TheRavine.Generator
             ServiceLocator.Register(this);
 
             activeSettings = Settings.ShallowCopy();
+            TerrainRevision.Upgrade(activeSettings, true);
 
             ServiceLocator.Services.TryGet(out WorldRegistry worldRegistry);
             bool worldLoaded = worldRegistry != null && worldRegistry.HasLoadedWorld;
@@ -192,6 +195,7 @@ namespace TheRavine.Generator
 
             objectSystem = ServiceLocator.GetService<ObjectSystem>();
             Ravine = RavineProfile.From(Settings);
+            ReliefHeight = maxTerrainHeight * Settings.ReliefCeiling;
             chunkGenerator = new ChunkGenerator(Settings, Ravine, seed);
             plateauGenerator = Ravine.IsFlat ? null : new ChunkGenerator(PlateauSettings(), Ravine, seed);
             if (GraphicsDeviceAvailability.HasDevice)
@@ -345,7 +349,7 @@ namespace TheRavine.Generator
             float limit = (lodRingCount + 0.5f) * SunReach.BlockWorld;
             float z = WindowOriginWorld(windowCenter).z + generationSize * 0.5f;
             float2 span = Ravine.ElevationRange(z - limit, z + limit);
-            SunReach reach = SunReach.From(-sun.transform.forward, maxTerrainHeight + span.y - span.x,
+            SunReach reach = SunReach.From(-sun.transform.forward, ReliefHeight + span.y - span.x,
                 Settings.farShadowDistance + chunkSize * 0.5f, limit);
             if (reach.Equals(SunReach)) return;
 
@@ -438,8 +442,19 @@ namespace TheRavine.Generator
             ChunkGenerationSettings plateau = source.ShallowCopy();
             plateau.endlessFlag = Settings.endlessFlag;
             plateau.isRiver = Settings.isRiver;
+            TerrainRevision.Upgrade(plateau, false);
             return plateau;
         }
+
+#if UNITY_EDITOR
+        public bool EditorUpgradeTerrain()
+        {
+            bool changed = TerrainRevision.Upgrade(chunkGenerationSettings, true);
+            if (plateauSettings?.regions != null && plateauSettings.regions.Length > 0)
+                changed |= TerrainRevision.Upgrade(plateauSettings, false);
+            return changed;
+        }
+#endif
 
         public void BreakUp()
         {

@@ -233,6 +233,8 @@ namespace TheRavine.Generator
                     altitudeCooling =
                         settings.altitudeCooling,
 
+                    baseWeight = settings.biomeBaseWeight,
+
                     heightOut = biomeHeightMap,
                     climateOut = climateMap,
                     riverBlendOut = riverBlendMap

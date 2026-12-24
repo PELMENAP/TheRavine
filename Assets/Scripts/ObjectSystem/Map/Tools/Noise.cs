@@ -15,11 +15,14 @@ public class Noise
     private FastNoiseLite continentalnessNoise;
     private FastNoiseLite ruggednessNoise;
     private FastNoiseLite ridgeNoise;
+    private FastNoiseLite massifNoise;
     private FastNoiseLite warpNoiseX;
     private FastNoiseLite warpNoiseY;
     private readonly float landformContrast;
     private readonly float landformBlendRadiusRcp2;
     private readonly float landformBaseWeight;
+    private readonly float massifThreshold;
+    private readonly float massifHeight;
     private const int chunkSize = MapGenerator.TerrainSide;
     private const int halfSize = MapGenerator.TerrainSide >> 1;
 
@@ -37,10 +40,13 @@ public class Noise
         ridgeNoise           = BuildNoise(settings.ridgeNoiseSettings,      seed * 8);
         warpNoiseX           = BuildNoise(settings.landformWarpSettings,    seed * 9);
         warpNoiseY           = BuildNoise(settings.landformWarpSettings,    seed * 10);
+        massifNoise          = BuildNoise(settings.massifNoiseSettings,     seed * 11);
 
         landformContrast = settings.landformContrast;
         landformBlendRadiusRcp2 = 1f / (settings.landformBlendRadius * settings.landformBlendRadius);
         landformBaseWeight = settings.landformBaseWeight;
+        massifThreshold = settings.massifThreshold;
+        massifHeight = settings.massifHeight;
     }
 
     private FastNoiseLite BuildNoise(in NoiseLayerSettings s, int seed)
@@ -79,12 +85,15 @@ public class Noise
             ContinentalnessNoise = continentalnessNoise,
             RuggednessNoise = ruggednessNoise,
             RidgeNoise = ridgeNoise,
+            MassifNoise = massifNoise,
             WarpNoiseX = warpNoiseX,
             WarpNoiseY = warpNoiseY,
             Landforms = landforms,
             Contrast = landformContrast,
             BlendRadiusRcp2 = landformBlendRadiusRcp2,
             BaseWeight = landformBaseWeight,
+            MassifThreshold = massifThreshold,
+            MassifHeight = massifHeight,
             HeightOutput = heightMap,
             RiverOutput = riverMap,
             RiverShapeOutput = riverShapeMap,
@@ -135,6 +144,8 @@ public class Noise
     {
         private const float RidgeScale = 1.5f;
         private const float RidgeOffset = 0.5f;
+        private const float MassifBody = 0.35f;
+        private const float MassifFoot = 0.15f;
 
         [ReadOnly] public int WorldX;
         [ReadOnly] public int WorldY;
@@ -144,12 +155,15 @@ public class Noise
         [ReadOnly] public FastNoiseLite ContinentalnessNoise;
         [ReadOnly] public FastNoiseLite RuggednessNoise;
         [ReadOnly] public FastNoiseLite RidgeNoise;
+        [ReadOnly] public FastNoiseLite MassifNoise;
         [ReadOnly] public FastNoiseLite WarpNoiseX;
         [ReadOnly] public FastNoiseLite WarpNoiseY;
         [ReadOnly] public NativeArray<LandformParams> Landforms;
         [ReadOnly] public float Contrast;
         [ReadOnly] public float BlendRadiusRcp2;
         [ReadOnly] public float BaseWeight;
+        [ReadOnly] public float MassifThreshold;
+        [ReadOnly] public float MassifHeight;
 
         [WriteOnly]
         [NativeDisableParallelForRestriction]
@@ -206,10 +220,25 @@ public class Noise
                     h = math.lerp(h, terraced, p.terraceWeight);
                 }
 
+                h = h * p.heightScale + p.heightOffset;
+
+                // A massif rises over any landform and stops the rivers under it.
+                float massif = 0f;
+                if (MassifHeight > 0f)
+                {
+                    massif = math.saturate((MassifNoise.GetNoise(wx, wy) * 0.5f + 0.5f - MassifThreshold) / (1f - MassifThreshold));
+                    if (massif > 0f)
+                    {
+                        massif *= math.smoothstep(0f, MassifFoot, massif);
+                        float ridge = math.saturate(RidgeNoise.GetNoise(hx, hy) * 0.5f + 0.5f);
+                        h = math.max(h, h * (1f - massif)) + massif * MassifHeight * (MassifBody + (1f - MassifBody) * ridge);
+                    }
+                }
+
                 int i = row + x;
-                HeightOutput[i] = h * p.heightScale + p.heightOffset;
+                HeightOutput[i] = h;
                 RiverOutput[i] = RiverNoise.GetNoise(wx + dx * p.riverWarp, wy + dy * p.riverWarp) * 0.5f + 0.5f;
-                RiverShapeOutput[i] = new float2(p.riverWidth, p.riverCarve);
+                RiverShapeOutput[i] = new float2(p.riverWidth, p.riverCarve * (1f - massif));
                 ErosionOutput[i] = p.erosion;
             }
         }

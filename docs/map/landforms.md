@@ -22,6 +22,25 @@ Read `docs/map/world.md` first; do not read `Assets/Scripts/ObjectSystem/Map/Too
 - `HydraulicErosionJob` multiplies its delta by `erosionScale`; droplets are unchanged.
 - `CatchUpTerrain` has no noise maps: `Noise.LandformErosionJob` refills only `erosionScaleMap`, inside the `ErosionBudget`; `ChunkData` and `ChunkStore` do not hold it.
 
+## Massifs
+
+- Rare large mountains over any landform, valley only: `massifNoiseSettings` is the mask, `massifThreshold` its rarity, `massifHeight` the height in shares of `maxTerrainHeight`; 0 leaves them out.
+- `HeightRiverMapJob` adds them after the landform scale; ridges come from the ridge noise; `riverCarve` fades to 0 under a massif.
+- `MapGenerator.ReliefHeight` is the highest relief. Bounds and shadow reach use it; `maxTerrainHeight` is only the unit of relief.
+
+## Biomes and snow
+
+- `BiomeModifierJob` starts from `biomeBaseWeight` of an unchanged height, so climate that no biome covers has no step at its border.
+- Biome 0 is `BiomePresets.HeatherMoor`: cold ground and mountain slopes. Wall and mountain cells also carry index 0.
+- Snow is not a biome: `Assets/Shaders/Include/SnowLine.hlsl` (`SnowCover`) takes world height, slope and season. Values: header `Snow` of `ChunkGenerationSettings`, sent by `BiomeShaderGlobals`.
+- `SnowAtHeight` also thins the grass in `PlaceGrass.compute`.
+
+## Revision of saved settings
+
+- `TerrainRevision` (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/TerrainRevision.cs`) brings settings with an older `terrainRevision` to the current shape.
+- It runs in memory in `MapGenerator.SetUpAsync`, and on the prefab by `TerrainRevisionSetup` on Play.
+- A change of terrain shape raises `TerrainRevision.Current` and the `TerrainFormat` of `ChunkStore` together.
+
 ## Invariants
 
 - Water level stays global (`SimulationRules.WaterLevel`).

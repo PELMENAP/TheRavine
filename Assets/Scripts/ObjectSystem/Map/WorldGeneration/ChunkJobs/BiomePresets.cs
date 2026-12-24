@@ -1,4 +1,5 @@
 using TheRavine.Generator;
+using UnityEngine;
 
 // Biome coordinates are (temperature, moisture) on the Whittaker scheme.
 
@@ -36,17 +37,21 @@ public static class BiomePresets
         riverBedHeight    = 0.08f
     };
 
-    public static BiomeSettings Tundra => new()
+    // Cold ground without snow, also the slopes of the mountains below the snow line.
+    public static BiomeSettings HeatherMoor => new()
     {
-        name             = "Tundra",
+        name             = "Heather Moor",
         minTemperature   = 0.00f,
         maxTemperature   = 0.25f,
         minMoisture      = 0.00f,
         maxMoisture      = 1.00f,
-        heightScale      = 0.50f,
-        heightOffset     = 0.18f,
-        hasRivers        = false,
-        riverBlend       = default
+        heightScale      = 0.85f,
+        heightOffset     = 0.08f,
+        hasRivers        = true,
+        riverBlend       = NarrowRiver,
+        albedoLayer      = 2,
+        tint             = new Color(0.86f, 0.68f, 0.84f, 1f),
+        grassTint        = new Color(0.78f, 0.42f, 0.72f, 1f)
     };
 
     public static BiomeSettings BorealForest => new()
@@ -168,7 +173,7 @@ public static class BiomePresets
 
     public readonly static BiomeSettings[] All = new[]
     {
-        Tundra,
+        HeatherMoor,
         BorealForest,
         Steppe,
         TemperateForest,

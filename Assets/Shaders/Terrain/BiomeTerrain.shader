@@ -18,10 +18,6 @@ Shader "The Ravine/Terrain/BiomeTerrain"
         [Header(Snow)]
         _SnowTex ("Snow", 2D) = "white" {}
         _SnowColor ("Snow Tint", Color) = (1, 1, 1, 1)
-        _SnowTempMin ("Snow Full Temperature", Range(0, 1)) = 0.05
-        _SnowTempMax ("Snow Start Temperature", Range(0, 1)) = 0.2
-        _SnowFlatness ("Snow Flatness", Range(0.01, 1)) = 0.5
-        _SnowSeasonShift ("Snow Season Shift", Range(0, 0.5)) = 0.08
 
         [Header(Sand)]
         _SandTex ("Sand", 2D) = "white" {}
