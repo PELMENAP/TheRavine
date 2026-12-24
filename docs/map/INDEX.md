@@ -55,7 +55,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 383 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 29 | 4581 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 29 | 4586 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 21 | 2067 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 169 |
@@ -67,7 +67,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 317 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 364 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 319 |
-| `Assets/Scripts/Model/ActionsEvents` | 3 | 71 |
+| `Assets/Scripts/Model/ActionsEvents` | 3 | 72 |
 | `Assets/Scripts/Model/BehavioursMap` | 4 | 126 |
 | `Assets/Scripts/Model/BehavioursMap/Aim` | 2 | 35 |
 | `Assets/Scripts/Model/BehavioursMap/Currency` | 2 | 46 |
@@ -109,7 +109,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 107 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 16 | 2510 |
+| `Assets/Scripts/Terminal` | 17 | 2555 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 969 |
 | `Assets/Scripts/Terminal/Rive` | 9 | 1326 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
@@ -118,15 +118,16 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Body` | 8 | 1121 |
 | `Assets/Scripts/UI/Colony` | 9 | 1043 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
+| `Assets/Scripts/UI/Guide` | 10 | 815 |
 | `Assets/Scripts/UI/Hints` | 4 | 672 |
-| `Assets/Scripts/UI/Inventory` | 18 | 2149 |
+| `Assets/Scripts/UI/Inventory` | 18 | 2211 |
 | `Assets/Scripts/UI/Log` | 3 | 152 |
 | `Assets/Scripts/UI/Market` | 8 | 1195 |
 | `Assets/Scripts/UI/Overlay` | 2 | 222 |
 | `Assets/Scripts/UI/Settings` | 5 | 1097 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
 | `Assets/Scripts/UI/Windows` | 1 | 183 |
-| `Assets/Tests/EditMode` | 233 | 49590 |
+| `Assets/Tests/EditMode` | 234 | 49810 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -162,7 +163,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ActionInfo | struct | `Assets/Scripts/EntitySystem/AI/ActionCatalog.cs` | 14 |
 | AgeMilestoneState | struct | `Assets/Scripts/UI/Body/AgeMilestoneRule.cs` | 3 |
 | AgentIdx | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 7 |
-| AimAddition | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 21 |
+| AimAddition | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 22 |
 | AmbientChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 32 |
 | AmbientConfig | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 49 |
 | AmbientCues | enum | `Assets/Scripts/UI/Hints/AmbientCue.cs` | 5 |
@@ -201,7 +202,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | BoardSite | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 35 |
 | BoardState | enum | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 7 |
 | BoardTask | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 26 |
-| BodyChangedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 25 |
+| BodyChangedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 26 |
 | BodyReadStatus | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/BodyReading.cs` | 3 |
 | BodyStackOutput | struct | `Assets/Scripts/UI/Body/BodyStackRule.cs` | 45 |
 | BodyStackRow | enum | `Assets/Scripts/UI/Body/BodyStackRule.cs` | 6 |
@@ -223,14 +224,14 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | BreakNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 100 |
 | BuildingLimits | struct | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingDevelopment.cs` | 17 |
 | BuildPlan | class | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | 134 |
-| BuildResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 19 |
-| CameraPlace | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 22 |
+| BuildResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 20 |
+| CameraPlace | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 23 |
 | Caravan | class | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 32 |
 | CaravanCommand | class | `Assets/Scripts/Terminal/DealCommand.cs` | 224 |
 | CaravanRaid | class | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 598 |
 | CargoKind | enum | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 8 |
 | CasinoResult | enum | `Assets/Scripts/EntitySystem/Economy/SlotMachine.cs` | 7 |
-| CasinoResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 13 |
+| CasinoResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 14 |
 | CasinoSlotPref | class | `Assets/Scripts/EntitySystem/Casino/CasinoSlotsPref.cs` | 3 |
 | CasinoVerb | enum | `Assets/Scripts/EntitySystem/Economy/SlotMachine.cs` | 5 |
 | Caste | enum | `Assets/Scripts/EntitySystem/AI/Entity/EntityTuning.cs` | 4 |
@@ -284,9 +285,9 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ControlType | enum | `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs` | 116 |
 | CorpseBite | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 41 |
 | CourtInput | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 43 |
-| CourtOutcomeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 17 |
+| CourtOutcomeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 18 |
 | CourtResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/CourtGate.cs` | 3 |
-| CourtResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 16 |
+| CourtResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 17 |
 | CraftMatch | struct | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | 10 |
 | CraftRecipe | class | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | 18 |
 | CraftStack | struct | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | 4 |
@@ -343,7 +344,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Direction | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/TileRuleSO.cs` | 6 |
 | DirectionKind | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 17 |
 | EatResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerEating.cs` | 3 |
-| EatResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 14 |
+| EatResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 15 |
 | EconomyCaravan | class | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | 52 |
 | EconomyCredit | class | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | 39 |
 | EconomyGood | struct | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 5 |
@@ -411,6 +412,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | GridSlot | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 47 |
 | GuardSlot | struct | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 23 |
 | GuestRest | struct | `Assets/Scripts/EntitySystem/Economy/SiteServices.cs` | 62 |
+| GuideTopic | enum | `Assets/Scripts/UI/Guide/GuideLesson.cs` | 2 |
 | HandleEventCommand | class | `Assets/Scripts/Terminal/Rive/RiveEventCommands.cs` | 7 |
 | HeightAtlas | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 53 |
 | HeightChunk | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 47 |
@@ -439,6 +441,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IgniteCommand | class | `Assets/Scripts/Terminal/DebugEventCommands.cs` | 99 |
 | IGrazeSite | interface | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 21 |
 | IGridPoints | interface | `Assets/Scripts/EntitySystem/AI/Flock/PointGrid.cs` | 4 |
+| IGuideStore | interface | `Assets/Scripts/UI/Guide/GuideState.cs` | 4 |
 | IHintStore | interface | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 97 |
 | IInteractor | interface | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 7 |
 | IInventoryDrain | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 12 |
@@ -511,7 +514,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | LoanCommand | class | `Assets/Scripts/Terminal/DealCommand.cs` | 259 |
 | LobbyAction | enum | `Assets/Scripts/EntitySystem/Economy/Lobby.cs` | 4 |
 | LobbyResult | enum | `Assets/Scripts/EntitySystem/Economy/Lobby.cs` | 6 |
-| LobbyResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 12 |
+| LobbyResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 13 |
 | LocalProfileStatus | enum | `Assets/Scripts/Core/Settings/WorldData/LocalPlayerProfile.cs` | 15 |
 | LogNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 110 |
 | LoreIndex | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 68 |
@@ -521,13 +524,13 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | LSTMMemory | class | `Assets/Scripts/EntitySystem/AI/LSTM/LSTMMemoryStorage.cs` | 5 |
 | LtcMode | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/LtcNeuron.cs` | 4 |
 | MarketAction | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | 26 |
-| MarketGoodsEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 10 |
-| MarketLineEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 11 |
+| MarketGoodsEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 11 |
+| MarketLineEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 12 |
 | MarketLineKind | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | 28 |
 | MarketResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | 5 |
-| MarketResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 9 |
+| MarketResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 10 |
 | MarketViewEvent | struct | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | 245 |
-| MarkResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 15 |
+| MarkResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 16 |
 | MenuSection | enum | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs` | 11 |
 | MenuSectionData | struct | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs` | 18 |
 | MimicWork | struct | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/MimicLegJob.cs` | 6 |
@@ -557,11 +560,12 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | NewsKind | enum | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | 4 |
 | NewsOffer | struct | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | 14 |
 | NewsSale | struct | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | 24 |
+| NothingHeldEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 9 |
 | ObjectSpawnConfig | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 36 |
 | ObjectViewMotionSettings | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs` | 7 |
 | OrderResult | enum | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 6 |
 | OrderSide | enum | `Assets/Scripts/EntitySystem/Economy/OrderBook.cs` | 4 |
-| OwnerDamagedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 24 |
+| OwnerDamagedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 25 |
 | OwnLot | struct | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | 13 |
 | PackLeashTests | class | `Assets/Tests/EditMode/PredatorPressureTests.cs` | 64 |
 | Pair | struct | `Assets/Scripts/Core/Utilities/Extentions.cs` | 97 |
@@ -582,7 +586,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PerturbationEntry | struct | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Variance.cs` | 24 |
 | PickUpEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 4 |
 | PickUpResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 6 |
-| PlaceBlueprintResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 18 |
+| PlaceBlueprintResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 19 |
 | PlaceEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 5 |
 | PlacementKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 152 |
 | PlacementPreviewState | enum | `Assets/Scripts/EntitySystem/Entities/Player/PlacementPreviewRules.cs` | 5 |
@@ -598,6 +602,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PlayerBuildResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBuilding.cs` | 7 |
 | PlayerContext | struct | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/Contexts.cs` | 2 |
 | PlayerDialogInput | class | `Assets/Scripts/EntitySystem/Entities/Player/PlayerDialoginput.cs` | 6 |
+| PlayerPrefsGuideStore | class | `Assets/Scripts/UI/Guide/GuideState.cs` | 10 |
 | PlayerPrefsHintStore | class | `Assets/Scripts/UI/Hints/ControlHintsLauncher.cs` | 10 |
 | Point | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 105 |
 | PointCloudRecognizerPlus | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 6 |
@@ -632,7 +637,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ReservoirJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 103 |
 | ResourcesLoreSource | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | 15 |
 | RestResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerRest.cs` | 3 |
-| RestResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 20 |
+| RestResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 21 |
 | Result | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 118 |
 | ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 74 |
 | RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 221 |
@@ -754,7 +759,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | VarianceAxis | enum | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Variance.cs` | 5 |
 | VectorizerFrame | struct | `Assets/Scripts/EntitySystem/AI/InputVectorizer.cs` | 5 |
 | ViewBlock | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ViewWedge.cs` | 8 |
-| ViewClick | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 23 |
+| ViewClick | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 24 |
 | ViewOrientMode | enum | `Assets/Scripts/Model/BehavioursMap/View/ViewOrientedTransform.cs` | 5 |
 | ViralPayload | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 16 |
 | VoiceCategory | enum | `Assets/Scripts/SFX/Audio/VoiceBudget.cs` | 5 |

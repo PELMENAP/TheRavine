@@ -31,6 +31,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/inventory-ui.md` | Inventory, craft, item data, UI |
 | `docs/map/body-ui.md` | Body readings panel, control hints, ambient cue, body stack, age milestones |
 | `docs/map/colony-ui.md` | Colony needs reading, its RPC, panel and world marks, build and mark feedback |
+| `docs/map/guide.md` | The player guide: one lesson at a time from the state of the body and the colony |
 | `docs/map/terminal.md` | Terminal, Rive interpreter, gestures |
 | `docs/map/HOT_PATHS.md` | Files and methods under the zero-allocation rule, tick order |
 | `docs/map/INDEX.md` | Generated: folders, assemblies, type → file |

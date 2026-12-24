@@ -6,6 +6,7 @@ public struct PlaceEvent : IGameEvent { public long Position; public byte Level;
 public struct PickUpResultEvent : IGameEvent { public long Position; public byte Level; public int PrefabId; public int Amount; public bool Ok; }
 public struct PlaceResultEvent : IGameEvent { public long Position; public byte Level; public bool Ok; public byte Edit; public byte Placement; }
 public struct DepositResultEvent : IGameEvent { public int ObjectId; public byte Result; }
+public struct NothingHeldEvent : IGameEvent { }
 public struct MarketResultEvent : IGameEvent { public byte Action; public int ObjectId; public int Reserved; public int Taken; public byte Result; public int LotId; public int Filled; }
 public struct MarketGoodsEvent : IGameEvent { public int ObjectId; public int Amount; }
 public struct MarketLineEvent : IGameEvent { public byte Kind; public int ObjectId; public long Price; public long Other; public long Reference; public int Quantity; public int LotId; }

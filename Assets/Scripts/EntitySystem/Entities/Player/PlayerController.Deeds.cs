@@ -53,7 +53,12 @@ namespace TheRavine.EntityControl
 
         private void QueueDeposit()
         {
-            if (humanMind == null || !ServiceLocator.Services.TryGet(out IPlacementSource placement) || placement.ActivePlaceable == null) return;
+            if (humanMind == null || !ServiceLocator.Services.TryGet(out IPlacementSource placement)) return;
+            if (placement.ActivePlaceable == null)
+            {
+                entityEventBus?.Invoke(playerEntity, new NothingHeldEvent());
+                return;
+            }
             humanMind.QueueAct(CreatureAct.Deposit, 0L, placement.ActivePlaceableObjectId);
         }
 

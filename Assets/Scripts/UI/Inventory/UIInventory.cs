@@ -185,6 +185,10 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<OwnerDamagedEvent>(OnOwnerDamaged);
                 playerEventBus.Unsubscribe<BuildResultEvent>(OnBuildResult);
                 playerEventBus.Unsubscribe<MarkResultEvent>(OnMarkResult);
+                playerEventBus.Unsubscribe<NothingHeldEvent>(OnNothingHeld);
+                playerEventBus.Unsubscribe<RestResultEvent>(OnRestResult);
+                playerEventBus.Unsubscribe<CourtResultEvent>(OnCourtResult);
+                playerEventBus.Unsubscribe<CourtOutcomeEvent>(OnCourtOutcome);
                 playerEventBus.Unsubscribe<BodyChangedEvent>(OnBodyChanged);
                 playerEventBus = null;
             }
@@ -259,6 +263,10 @@ namespace TheRavine.Inventory
             playerEventBus.Subscribe<BodyChangedEvent>(OnBodyChanged);
             playerEventBus.Subscribe<BuildResultEvent>(OnBuildResult);
             playerEventBus.Subscribe<MarkResultEvent>(OnMarkResult);
+            playerEventBus.Subscribe<NothingHeldEvent>(OnNothingHeld);
+            playerEventBus.Subscribe<RestResultEvent>(OnRestResult);
+            playerEventBus.Subscribe<CourtResultEvent>(OnCourtResult);
+            playerEventBus.Subscribe<CourtOutcomeEvent>(OnCourtOutcome);
         }
 
 #if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
@@ -432,6 +440,7 @@ namespace TheRavine.Inventory
             ReadOnlySpan<int> one = stackalloc int[] { 1 };
             ReleaseObjects(ids, one);
             InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.DepositUnits(e.Result));
+            colonyAct?.OnDeposit(e.Result);
         }
 
         private void OnMarketResult(AEntity entity, MarketResultEvent e)
@@ -466,6 +475,14 @@ namespace TheRavine.Inventory
         private void OnBuildResult(AEntity entity, BuildResultEvent e) => colonyAct?.OnBuild(e.Result);
 
         private void OnMarkResult(AEntity entity, MarkResultEvent e) => colonyAct?.OnMark(e.Kind, e.Ok);
+
+        private void OnNothingHeld(AEntity entity, NothingHeldEvent e) => colonyAct?.OnNothingHeld();
+
+        private void OnRestResult(AEntity entity, RestResultEvent e) => colonyAct?.OnRest(e.Result);
+
+        private void OnCourtResult(AEntity entity, CourtResultEvent e) => colonyAct?.OnCourt(e.Result);
+
+        private void OnCourtOutcome(AEntity entity, CourtOutcomeEvent e) => colonyAct?.OnBirth(e.Outcome);
 
         private void OnEatResult(AEntity entity, EatResultEvent e)
         {

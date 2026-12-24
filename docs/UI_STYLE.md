@@ -131,6 +131,7 @@ Two families with fixed roles:
 | Market panel (modal, key M) | UI Toolkit runtime, `Painter2D` | `MarketPanel`, `MarketChart`, `MarketView`, `MarketLauncher`; deal tabs `DealsPane`, `DealPanelView` |
 | Body readings (local body, read only) | UI Toolkit runtime | `BodyReasonsPanel`, `BodyReasonsLauncher`, `BodyReasonsView` |
 | Control hints, ambient body cue | UI Toolkit runtime, non-modal | `ControlHintsPanel`, `ControlHintsLauncher`, `ControlHintsView`, `AmbientCue` |
+| Player guide (one lesson, top centre) | UI Toolkit runtime, non-modal | `GuidePanel`, `GuideLauncher`, `GuideView`, `GuideRule` |
 | Body stack (health, energy, cold lines) | UI Toolkit runtime, non-modal | `BodyStackPanel`, `BodyStackLauncher`, `BodyStackRule` |
 | F3 overlay | uGUI, `TextMeshPro` | `F3Overlay` |
 | Debug windows, off by default | IMGUI (`OnGUI`) | `SimulationDebugDashboard`, `ColonyCanvasView` |

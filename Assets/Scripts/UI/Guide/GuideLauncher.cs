@@ -1,0 +1,124 @@
+using UnityEngine;
+
+using TheRavine.Base;
+using TheRavine.EntityControl;
+using TheRavine.Events;
+using TheRavine.Inventory;
+
+// Owns the guide of the local player: its learned topics, the panel and the results that teach a topic.
+public sealed class GuideLauncher : MonoBehaviour
+{
+    [SerializeField] private GuideSettings settings = GuideSettings.Default;
+
+    private GuidePanel _panel;
+    private PlayerEntity _player;
+    private EventBus _bus;
+
+    public GuideState State { get; private set; }
+
+    public static void Ensure()
+    {
+        if (FindAnyObjectByType<GuideLauncher>() != null) return;
+
+        var root = new GameObject("GuideLauncher");
+        DontDestroyOnLoad(root);
+        root.AddComponent<GuideLauncher>();
+    }
+
+    private void Awake()
+    {
+        State = new GuideState(new PlayerPrefsGuideStore());
+        SkillGraphPanel.Opened += OnSkillsOpened;
+        ColonyBoardPanel.Opened += OnBoardOpened;
+        ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
+        ServiceLocator.Players.PlayerUnregistered += OnPlayerUnregistered;
+
+        var players = ServiceLocator.Players.GetAllPlayers();
+        for (int i = 0; i < players.Count; i++) OnPlayerRegistered(players[i]);
+    }
+
+    private void OnDestroy()
+    {
+        Unbind();
+        SkillGraphPanel.Opened -= OnSkillsOpened;
+        ColonyBoardPanel.Opened -= OnBoardOpened;
+        ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
+        ServiceLocator.Players.PlayerUnregistered -= OnPlayerUnregistered;
+    }
+
+    private void OnPlayerRegistered(AEntity registered)
+    {
+        if (_player != null || registered is not PlayerEntity player || player.IsDisposed) return;
+        if (!WorldAuthority.TryGetLocalClientId(out ulong localId) || player.GetEntityComponent<MainComponent>()?.GetClientID() != localId) return;
+
+        _player = player;
+        _bus = player.GetEntityComponent<EventBusComponent>()?.EventBus;
+        if (_bus != null)
+        {
+            _bus.Subscribe<PickUpResultEvent>(OnPickUp);
+            _bus.Subscribe<EatResultEvent>(OnEat);
+            _bus.Subscribe<DepositResultEvent>(OnDeposit);
+            _bus.Subscribe<BuildResultEvent>(OnBuild);
+            _bus.Subscribe<RestResultEvent>(OnRest);
+            _bus.Subscribe<CourtResultEvent>(OnCourt);
+        }
+        _panel = GuidePanel.Create();
+        _panel.Open(State, _player, in settings);
+    }
+
+    private void OnPlayerUnregistered(AEntity unregistered)
+    {
+        if (ReferenceEquals(_player, unregistered)) Unbind();
+    }
+
+    private void Unbind()
+    {
+        if (_bus != null)
+        {
+            _bus.Unsubscribe<PickUpResultEvent>(OnPickUp);
+            _bus.Unsubscribe<EatResultEvent>(OnEat);
+            _bus.Unsubscribe<DepositResultEvent>(OnDeposit);
+            _bus.Unsubscribe<BuildResultEvent>(OnBuild);
+            _bus.Unsubscribe<RestResultEvent>(OnRest);
+            _bus.Unsubscribe<CourtResultEvent>(OnCourt);
+            _bus = null;
+        }
+        if (_panel != null) _panel.Close();
+        _panel = null;
+        _player = null;
+    }
+
+    private void OnSkillsOpened() => State.Learn(GuideTopic.Skills);
+
+    private void OnBoardOpened() => State.Learn(GuideTopic.Board);
+
+    private void OnPickUp(AEntity sender, PickUpResultEvent e)
+    {
+        if (e.Ok) State.Learn(GuideTopic.PickUp);
+    }
+
+    private void OnEat(AEntity sender, EatResultEvent e)
+    {
+        if (e.Result == (byte)EatResult.Ok) State.Learn(GuideTopic.Eat);
+    }
+
+    private void OnDeposit(AEntity sender, DepositResultEvent e)
+    {
+        if (e.Result == (byte)FuelDepositResult.Ok) State.Learn(GuideTopic.Deposit);
+    }
+
+    private void OnBuild(AEntity sender, BuildResultEvent e)
+    {
+        if (HudText.BuildIsQuiet(e.Result)) State.Learn(GuideTopic.Build);
+    }
+
+    private void OnRest(AEntity sender, RestResultEvent e)
+    {
+        if (e.Result == (byte)RestResult.Started) State.Learn(GuideTopic.Rest);
+    }
+
+    private void OnCourt(AEntity sender, CourtResultEvent e)
+    {
+        if (e.Result == (byte)CourtResult.Queued) State.Learn(GuideTopic.Court);
+    }
+}

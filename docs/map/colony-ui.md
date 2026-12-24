@@ -13,7 +13,7 @@ Tests: `ColonyNeedsReadingTests`, `ColonyNeedsCodecTests`, `ColonyNeedsViewTests
 | `ColonyNeedsView` | `Assets/Scripts/UI/Colony/ColonyNeedsView.cs` | Pure: rows, sector glyph, texts under `MaxText`, label keys, accent, mark positions |
 | `ColonyNeedsPanel`, `ColonyNeedsLauncher` | `Assets/Scripts/UI/Colony/ColonyNeedsPanel.cs`, `ColonyNeedsLauncher.cs` | Non-modal panel, made by `Terminal.Setup`, bound to the local player |
 | `ColonyNeedsMarks` | `Assets/Scripts/UI/Colony/ColonyNeedsMarks.cs` | Two pooled ground brackets (eight `LineRenderer`), moved by the panel refresh |
-| `ColonyActPresenter` | `Assets/Scripts/UI/Inventory/ColonyActPresenter.cs` | Build and mark results: a success goes to the event log, a refusal to `HudMessage` with the denial sound |
+| `ColonyActPresenter` | `Assets/Scripts/UI/Inventory/ColonyActPresenter.cs` | Build, mark, deposit, court, rest: success to the event log, refusal to `HudMessage` |
 | `ColonyBoard`, `ColonyBoardPacket` | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | Boards in sight, who may read one (`Check`), and what a board shows with its checked wire form |
 | `PlayerController.Board` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Board.cs` | Server: `PublishBoards`, `BoardWatchServerRpc`; owner: `BoardPlaces`, `ColonyBoardEvent` |
 | `ColonyBoardLauncher`, `ColonyBoardPosts` | `Assets/Scripts/UI/Colony/ColonyBoardLauncher.cs`, `ColonyBoardPosts.cs` | Key `J`; the boards as objects in the world |
