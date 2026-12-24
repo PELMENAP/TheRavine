@@ -64,6 +64,8 @@ namespace TheRavine.EntityControl
 
             if (NetworkManager.Singleton.LocalClientId == clientId)
             {
+                // Only the camera of this machine: Camera.main must not find the camera of another player.
+                cameraObject.tag = "MainCamera";
                 cameraComponent = new CameraComponent();
                 cameraComponent.SetUp(PlayerEntity, camera, cameraObject.transform);
                 PlayerEntity.AddComponentToEntity(cameraComponent);
