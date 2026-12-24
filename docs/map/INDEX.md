@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 23 | 1786 |
+| `Assets/Scripts/Core` | 22 | 1766 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
@@ -82,7 +82,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem` | 2 | 215 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 200 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1294 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 3981 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 3972 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 834 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 2970 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 30 | 6314 |
