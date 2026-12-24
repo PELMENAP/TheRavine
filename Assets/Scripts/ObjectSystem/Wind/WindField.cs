@@ -73,6 +73,8 @@ namespace TheRavine.Generator
         [SerializeField] private MtreeWind mtreeWind;
         [SerializeField] private Material grassMaterial;
         [SerializeField] private float phaseScale = 0.1f;
+        [Tooltip("Strongest wind the trees are bent by, in units of the wind.")]
+        [SerializeField, Min(0f)] private float treeWindMax = 1.2f;
 
         private NativeArray<float2> _map;
         private int2 _mapSize;
@@ -80,6 +82,8 @@ namespace TheRavine.Generator
         private float2 _mapVelocity;
         private WindParams _cached;
         private int _cachedFrame = -1;
+        // The authored wind. The zone itself is turned by Sway, so it is read once.
+        private float _zoneMain, _zoneYaw, _treeStrength;
 
         public bool HasMap => _map.IsCreated;
 
@@ -87,8 +91,31 @@ namespace TheRavine.Generator
         {
             if (windZone == null) windZone = GetComponent<WindZone>();
             if (mtreeWind == null) mtreeWind = GetComponent<MtreeWind>();
+            if (windZone != null)
+            {
+                _zoneMain = windZone.windMain;
+                _zoneYaw = windZone.transform.localEulerAngles.y;
+            }
+            if (mtreeWind != null) _treeStrength = mtreeWind.windStrength;
             LoadMap();
             ServiceLocator.Register(this);
+        }
+
+        // The trees sway by the scene zone: it follows the wind at the camera. Both parts of its strength keep their proportion.
+        public void Sway(float2 wind)
+        {
+            float strength = math.length(wind);
+            if (windZone == null || !math.isfinite(strength)) return;
+
+            bool tree = mtreeWind != null && mtreeWind.isActiveAndEnabled;
+            float authored = _zoneMain + (tree ? _treeStrength : 0f);
+            float share = authored > 0f ? math.min(strength, treeWindMax) / authored : 0f;
+            windZone.windMain = _zoneMain * share;
+            if (tree) mtreeWind.windStrength = _treeStrength * share;
+            if (strength < 1e-3f) return;
+
+            float yaw = math.degrees(math.atan2(wind.x, wind.y)) - (tree ? mtreeWind.windDirection : 0f);
+            windZone.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
         }
 
         public WindParams GetParams(float time)
@@ -143,8 +170,8 @@ namespace TheRavine.Generator
 
             if (windZone != null)
             {
-                strength = windZone.windMain;
-                yaw = windZone.transform.localEulerAngles.y;
+                strength = _zoneMain;
+                yaw = _zoneYaw;
                 pulse = windZone.windPulseFrequency;
                 pulseMagnitude = windZone.windPulseMagnitude;
                 turbulence = windZone.windTurbulence;
@@ -152,7 +179,7 @@ namespace TheRavine.Generator
 
             if (mtreeWind != null && mtreeWind.isActiveAndEnabled)
             {
-                strength += mtreeWind.windStrength;
+                strength += _treeStrength;
                 yaw += mtreeWind.windDirection;
                 pulse += mtreeWind.windPulse;
                 turbulence += mtreeWind.windTurbulence;

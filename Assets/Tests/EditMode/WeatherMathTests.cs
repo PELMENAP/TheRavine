@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using Unity.Mathematics;
+using TheRavine.Base;
 using TheRavine.Generator;
 
 public class WeatherMathTests
@@ -45,12 +46,23 @@ public class WeatherMathTests
     public void HeatPeaksAtTheConfiguredPhaseAndWrapsAroundMidnight()
     {
         WeatherRules r = Rules();
-        float peak = WeatherMath.Heat(r.heatPeakPhase, 0f, r);
+        float peak = WeatherMath.Heat(r.heatPhase, 0f, r);
         Assert.AreEqual(1f, peak, 1e-5f);
-        Assert.Less(WeatherMath.Heat(r.heatPeakPhase + 0.5f, 0f, r), 0.01f);
+        Assert.Less(WeatherMath.Heat(r.heatPhase + 0.5f, 0f, r), 0.01f);
         Assert.AreEqual(WeatherMath.Heat(0.99f, 0f, r), WeatherMath.Heat(-0.01f, 0f, r), 1e-5f);
-        Assert.Greater(WeatherMath.Heat(r.heatPeakPhase, 1f, r), WeatherMath.Heat(r.heatPeakPhase + 0.1f, -1f, r));
-        Assert.LessOrEqual(WeatherMath.Heat(r.heatPeakPhase, 1f, r), 1f);
+        Assert.Greater(WeatherMath.Heat(r.heatPhase, 1f, r), WeatherMath.Heat(r.heatPhase + 0.1f, -1f, r));
+        Assert.LessOrEqual(WeatherMath.Heat(r.heatPhase, 1f, r), 1f);
+    }
+
+    [Test]
+    public void ThunderstormsGatherByDayAndFogByNight()
+    {
+        WeatherRules r = Rules();
+        const float noon = (DayConstants.DayStart + DayConstants.DayEnd) * 0.5f;
+        Assert.IsTrue(DayConstants.IsDay(r.heatPhase));
+        Assert.Greater(r.heatPhase, noon);
+        Assert.IsFalse(DayConstants.IsDay(r.chillPhase));
+        Assert.Less(WeatherMath.Heat(r.chillPhase, 0f, r), 0.1f);
     }
 
     [Test]
@@ -58,8 +70,8 @@ public class WeatherMathTests
     {
         WeatherRules r = Rules();
         r.convectivePerHour = 0f;
-        float noon = WeatherMath.SpawnRate(r, r.heatPeakPhase, 0f, false);
-        float night = WeatherMath.SpawnRate(r, r.heatPeakPhase + 0.5f, 0f, false);
+        float noon = WeatherMath.SpawnRate(r, r.heatPhase, 0f, false);
+        float night = WeatherMath.SpawnRate(r, r.heatPhase + 0.5f, 0f, false);
         Assert.AreEqual(r.stratiformPerHour, noon, 1e-4f);
         Assert.AreEqual(noon, night, 1e-6f);
     }
@@ -68,13 +80,13 @@ public class WeatherMathTests
     public void ConvectiveRateFollowsHeatAndStopsInWinter()
     {
         WeatherRules r = Rules();
-        float hot = WeatherMath.ConvectiveRate(r, r.heatPeakPhase, 0f, false);
-        float cool = WeatherMath.ConvectiveRate(r, r.heatPeakPhase + 0.5f, 0f, false);
+        float hot = WeatherMath.ConvectiveRate(r, r.heatPhase, 0f, false);
+        float cool = WeatherMath.ConvectiveRate(r, r.heatPhase + 0.5f, 0f, false);
         Assert.Greater(hot, cool);
-        Assert.AreEqual(0f, WeatherMath.ConvectiveRate(r, r.heatPeakPhase, 0f, true), 1e-6f);
+        Assert.AreEqual(0f, WeatherMath.ConvectiveRate(r, r.heatPhase, 0f, true), 1e-6f);
         Assert.AreEqual(0f, WeatherMath.ChargeGrowth(1f, true, r), 1e-6f);
         Assert.AreEqual(r.stratiformPerHour * r.winterPrecipitation,
-            WeatherMath.SpawnRate(r, r.heatPeakPhase, 0f, true), 1e-4f);
+            WeatherMath.SpawnRate(r, r.heatPhase, 0f, true), 1e-4f);
     }
 
     [Test]

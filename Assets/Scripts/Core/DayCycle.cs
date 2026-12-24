@@ -97,7 +97,7 @@ namespace TheRavine.Base
                     float t = DayConstants.NextPhase(serverTime.Value, dt, speed);
                     serverTime.Value = t;
 
-                    bool nowDay = t >= DayConstants.DayStart && t <= DayConstants.DayEnd;
+                    bool nowDay = DayConstants.IsDay(t);
                     if (wasDay != nowDay)
                         wasDay = nowDay;
 
@@ -124,7 +124,7 @@ namespace TheRavine.Base
                     WorldDayPhase.Value = localTime;
                     PublishRate();
 
-                    bool nowDay = localTime >= DayConstants.DayStart && localTime <= DayConstants.DayEnd;
+                    bool nowDay = DayConstants.IsDay(localTime);
                     isDay.Value = nowDay;
 
                     if (GraphicsDeviceAvailability.HasDevice) ApplyVisuals(localTime);
@@ -161,8 +161,11 @@ namespace TheRavine.Base
     public static class DayConstants
     {
         public const float TimeScale = 600f;
-        public const float DayStart = 0.55f;
-        public const float DayEnd = 0.95f;
+        // The sun of DayCycle rises at phase 0, stands highest at 0.25 and sets at 0.5.
+        public const float DayStart = 0f;
+        public const float DayEnd = 0.5f;
+
+        public static bool IsDay(float phase) => phase >= DayStart && phase <= DayEnd;
 
         public static float NextPhase(float phase, float dt, float speed)
             => Mathf.Repeat(phase + dt / TimeScale * speed, 1f);

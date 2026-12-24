@@ -523,6 +523,7 @@ namespace TheRavine.Generator
             _wind = math.lerp(_wind, sampler.Sample(at), k);
             _gust = math.lerp(_gust, sampler.Local(at), k);
             Shader.SetGlobalVector(WindId, new Vector4(_wind.x, _wind.y, _gust.x, _gust.y));
+            if (_windField != null) _windField.Sway(_wind);
         }
 
         public void Dispose()

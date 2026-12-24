@@ -46,6 +46,8 @@ namespace TheRavine.Generator
         private bool _disposed;
 
         private bool _disperse;
+        // On a replica: how far the clock of the server is ahead.
+        private double _clockLead;
 
         public WeatherRules Rules => _rules;
         public int Version { get; private set; }
@@ -118,22 +120,22 @@ namespace TheRavine.Generator
         public float FogAt(float2 p) => _disposed ? 0f : _air.FogAt(p);
 
         // Adds the weather to a sampler: the turn of the prevailing wind, the local flow and the tornadoes.
-        // Between steps the pattern travels on with the clouds. A replica gets the prevailing wind alone.
+        // Between steps the pattern travels on with the clouds. A replica gets the prevailing wind and the tornadoes.
         public void Fill(ref WindSampler sampler)
         {
             if (_disposed) return;
 
             sampler.Params.dir = Prevailing(sampler.Params.dir, SimulationClock.TimeD);
+            float since = (float)math.max(SimulationClock.TimeD - StepTime, 0d);
+            FillTornadoes(ref sampler, since);
             if (!_air.Ready) return;
 
-            float since = (float)math.max(SimulationClock.TimeD - StepTime, 0d);
             sampler.Air = _air.Grid;
             sampler.Air.Origin += _motion.Velocity * since;
-            FillTornadoes(ref sampler, since);
         }
 
         private float2 Prevailing(float2 wind, double now)
-            => AirMath.Prevail(wind, now, _rules.prevailingVeer, _rules.prevailingSwing, _rules.prevailingSeconds);
+            => AirMath.Prevail(wind, now + _clockLead, _rules.prevailingVeer, _rules.prevailingSwing, _rules.prevailingSeconds);
 
         public bool Spawn(float2 position, float moisture, float charge, float radius, float life)
         {

@@ -87,7 +87,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `DayCycle.ApplyVisuals` multiplies sun intensity by `1 - SkyCover.Value * cloudDim`; `FogCycle.Apply` multiplies density by `1 + SkyCover.Rain * fogBoost`.
 - `DayCycle` writes `Value`, `Sun` and `Rate` (days per simulated second) of `WorldDayPhase` (`Assets/Scripts/Core/WorldDayPhase.cs`); `Clear` resets them.
 - The server advances the day by elapsed `SimulationClock` time (`DayConstants.NextPhase`); a scene that never advances the clock uses `Time.deltaTime`.
-- `DayCycle` publishes the skybox night blend to the backdrop shader as `_WorldNightBlend`.
+- `DayCycle` publishes the skybox night blend to the backdrop shader as `_WorldNightBlend`. Sunrise 0, noon 0.25, sunset 0.5 (`DayConstants`); creatures go by `nightStart`, `nightEnd`.
 
 ## Input
 

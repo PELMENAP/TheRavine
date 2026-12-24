@@ -138,8 +138,7 @@ public class AmbientSystem : MonoBehaviour
         double now = Time.unscaledTimeAsDouble;
         if (now < nextBirdCall) return false;
 
-        float phase = WorldDayPhase.Value;
-        float daylight = WorldDayPhase.Sun == null || (phase >= DayConstants.DayStart && phase <= DayConstants.DayEnd)
+        float daylight = WorldDayPhase.Sun == null || DayConstants.IsDay(WorldDayPhase.Value)
             ? 1f : birds.NightActivity;
         float activity = daylight * (1f - birds.WindActivityLoss * parametric.WindLevel);
         float interval = Mathf.Lerp(birds.MinInterval, Mathf.Max(birds.MinInterval, birds.MaxInterval), (float)birdRandom.NextDouble());

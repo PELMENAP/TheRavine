@@ -183,7 +183,7 @@ namespace TheRavine.Base
                 case "dawn": percent = DayConstants.DayStart * 100f; break;
                 case "noon": percent = noon; break;
                 case "dusk": percent = DayConstants.DayEnd * 100f; break;
-                case "midnight": percent = noon - 50f; break;
+                case "midnight": percent = noon + 50f; break;
                 default: error = DebugCommandArgs.ParseFloat(args[1], 0f, 100f, out percent); break;
             }
             if (error != DebugArgError.None)

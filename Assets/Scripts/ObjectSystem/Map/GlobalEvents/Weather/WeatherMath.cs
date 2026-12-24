@@ -77,7 +77,7 @@ namespace TheRavine.Generator
 
         public static float Heat(float dayPhase, float season, WeatherRules r)
         {
-            float d = math.abs(math.frac(dayPhase - r.heatPeakPhase + 1.5f) - 0.5f);
+            float d = math.abs(math.frac(dayPhase - r.heatPhase + 1.5f) - 0.5f);
             float bell = math.exp(-0.5f * (d / r.heatWidth) * (d / r.heatWidth));
             return math.saturate(bell * (1f + r.heatSeasonBias * season));
         }

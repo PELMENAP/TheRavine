@@ -61,7 +61,7 @@ namespace TheRavine.Base
 
             normalizedTime.Value = currentTime;
 
-            bool nowDay = currentTime >= DayConstants.DayStart && currentTime <= DayConstants.DayEnd;
+            bool nowDay = DayConstants.IsDay(currentTime);
             if (isDay.Value != nowDay)
                 isDay.Value = nowDay;
 

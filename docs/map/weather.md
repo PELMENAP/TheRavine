@@ -59,7 +59,7 @@ One node per chunk, `airSide`² nodes around the window centre, one Burst job pe
 - `WindField.Read(field, weather, time, fallback)` is the only way to the wind: prevailing wind, its slow turn (`AirMath.Prevail`), local flow, tornadoes, ripples of the wind map.
 - Readers: birds, leaves, fire and its smoke, wild winds, rain, wind sound. Storm cells and fair clouds (`CloudBend`) read the flow; grass gets the gust at the camera (`_WeatherWind.zw`).
 - `BoidsBehaviour` copies the flow each frame, because its jobs may run during a weather step.
-- Mtree trees sway by the scene `WindZone`, not by the local wind.
+- Mtree trees sway by the scene `WindZone`: `WeatherView` turns it by the wind at the camera (`WindField.Sway`, up to `treeWindMax`). The authored wind is read once in `Awake`.
 - `WindSampler.Flow` is the wind without the ripples, `Local` only the part the weather adds.
 
 ## Tornadoes
@@ -105,7 +105,8 @@ One node per chunk, `airSide`² nodes around the window centre, one Burst job pe
 
 ## Invariants
 
-- Weather state is authority-only. A replica gets the prevailing wind, which is a function of time, and no local wind, tornado or fog map.
+- Weather state is authority-only. `PlayerController.Weather.cs` sends a remote owner the tornadoes each weather step and the clock of the prevailing wind
+  (`WeatherEvent.Mirror`); a replica has no storm cells, local wind or fog map.
 - The air field is a function of the storm cells, the terrain and its own last step.
 - The player and agents take the same `LightningDamageAt` and `TornadoDamageAt`; nothing in either tells a player from an agent.
 - The simulation never reads `SkyCover`; it reads the map through the `WeatherEvent` API.

@@ -17,7 +17,8 @@ namespace TheRavine.Generator
         [Header("Spawn")]
         [Min(0f)] public float convectivePerHour = 90f;
         [Min(0f)] public float stratiformPerHour = 24f;
-        [Range(0f, 1f)] public float heatPeakPhase = 0.82f;
+        [Tooltip("Warmest phase of the DayCycle, some time after its noon at 0.25: thunderstorms gather around it.")]
+        [Range(0f, 1f)] public float heatPhase = 0.36f;
         [Range(0.02f, 0.5f)] public float heatWidth = 0.14f;
         public float heatSeasonBias = 0.35f;
         public float spawnSeasonBias = 0.5f;

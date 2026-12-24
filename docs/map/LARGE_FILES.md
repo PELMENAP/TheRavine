@@ -37,7 +37,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 579 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 575 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 563 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 564 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
@@ -1591,7 +1591,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs`
 
 - 13–38 class WeatherViewSettings
-- 40–562 class WeatherView
+- 40–563 class WeatherView
   - 119 TryCreate
   - 145 CreateMaterial
   - 163 SetRainVariant
@@ -1612,7 +1612,7 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 497 DrawShafts
   - 505 RainNear
   - 517 UpdateWind
-  - 528 Dispose
+  - 529 Dispose
   - 71–77 struct ShaftInstance
 
 ## `Assets/Scripts/SFX/Audio/AudioService.cs`

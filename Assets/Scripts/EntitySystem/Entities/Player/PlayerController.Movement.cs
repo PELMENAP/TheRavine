@@ -35,6 +35,7 @@ namespace TheRavine.EntityControl
             PublishBoards();
             PublishMoney();
             PublishChronicle();
+            PublishWeather();
         }
 
         private void PublishSkills()

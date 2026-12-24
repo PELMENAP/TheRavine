@@ -1,4 +1,7 @@
+using System;
 using Unity.Mathematics;
+
+using TheRavine.Base;
 
 namespace TheRavine.Generator
 {
@@ -64,6 +67,17 @@ namespace TheRavine.Generator
                 found = true;
             }
             return found;
+        }
+
+        // A replica holds no weather of its own: it shows the tornadoes the server last told of and lets them travel on.
+        public void Mirror(double serverTime, ReadOnlySpan<Tornado> tornadoes)
+        {
+            if (_disposed || WorldAuthority.IsAuthority) return;
+
+            StepTime = SimulationClock.TimeD;
+            _clockLead = serverTime - StepTime;
+            _tornadoCount = math.min(tornadoes.Length, _tornadoes.Length);
+            for (int i = 0; i < _tornadoCount; i++) _tornadoes[i] = tornadoes[i];
         }
 
         private void FillTornadoes(ref WindSampler sampler, float since)
