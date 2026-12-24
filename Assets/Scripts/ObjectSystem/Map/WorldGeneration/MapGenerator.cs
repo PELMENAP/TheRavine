@@ -195,7 +195,7 @@ namespace TheRavine.Generator
             plateauGenerator = Ravine.IsFlat ? null : new ChunkGenerator(PlateauSettings(), Ravine, seed);
             if (GraphicsDeviceAvailability.HasDevice)
             {
-                Shader.SetGlobalVector(RavineProfileId, new Vector4(Ravine.HalfWidth, Ravine.InvRun, Ravine.Height, 0f));
+                Shader.SetGlobalVector(RavineProfileId, new Vector4(Ravine.HalfWidth, Ravine.InvRun, Ravine.Height, Settings.backdropReach));
                 BiomeShaderGlobals.Apply(Settings, biomeAlbedo);
             }
             if (worldLoaded) BindChunkStore(worldRegistry);

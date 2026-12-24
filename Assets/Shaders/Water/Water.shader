@@ -438,24 +438,14 @@ Shader "The Ravine/Water/WaterShader"
                 return sky;
             }
 
-            // Share of the ravine wall in the ray and the way to it. The wall is drawn after the opaque texture is taken,
-            // so the ray meets it analytically.
-            float WallCover(float3 originWS, float3 dirWS, out float travel)
-            {
-                float side = dirWS.z < 0.0 ? -1.0 : 1.0;
-                float run = _RavineProfile.x + 0.5 / max(_RavineProfile.y, 1e-6) - originWS.z * side;
-                travel = max(run, 0.0) / max(abs(dirWS.z), 1e-4);
-                if (_RavineProfile.z <= 0.0 || run <= 0.0 || RavineBlend(originWS.z) > 0.0) return 0.0;
-                return 1.0 - smoothstep(0.9, 1.0, (originWS.y + dirWS.y * travel) / _RavineProfile.z);
-            }
-
-            // The sky by the formula of the skybox. The wall hides it and dissolves into the colour of the sky over the horizon.
+            // The sky by the formula of the skybox. The wall is only a tint of it: the haze before the wall takes
+            // the colour of the sky behind it, so no edge is left on the water.
             float3 ReflectSky(float3 originWS, float3 dirWS)
             {
                 float travel;
-                float cover = WallCover(originWS, dirWS, travel);
+                float cover = RavineRayCover(originWS, dirWS, travel);
 
-                float3 ray = normalize(float3(dirWS.x, lerp(max(dirWS.y, 0.02), 0.08, cover), dirWS.z));
+                float3 ray = normalize(float3(dirWS.x, max(dirWS.y, 0.02), dirWS.z));
                 SkyParams params = SkyOfGlobals();
                 SkyAir air = SkyAirAt(params, ray, normalize(_MainLightPosition.xyz), _MainLightColor.rgb);
                 float3 sky = SkyFinish(params, air, air.color, _LightningFlash);
