@@ -258,6 +258,53 @@ Shader "The Ravine/Objects/TreeBillboard"
             }
             ENDHLSL
         }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma vertex NormalsVert
+            #pragma fragment NormalsFrag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Assets/Shaders/Include/DepthNormals.hlsl"
+
+            struct NormalsVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                float3 right : TEXCOORD1;
+                float3 up : TEXCOORD2;
+                float3 back : TEXCOORD3;
+            };
+
+            NormalsVaryings NormalsVert(Attributes input)
+            {
+                NormalsVaryings output;
+                float3 positionWS;
+                float2 uv;
+                BillboardFrame frame;
+                float2 quad;
+                BillboardVertex(input, positionWS, uv, frame, quad);
+                output.positionCS = TransformWorldToHClip(positionWS);
+                output.uv = uv;
+                output.right = frame.right;
+                output.up = frame.up;
+                output.back = frame.back;
+                return output;
+            }
+
+            half4 NormalsFrag(NormalsVaryings input) : SV_Target
+            {
+                clip(SampleAlpha(input.uv) - _Cutoff);
+                float3 n = SAMPLE_TEXTURE2D(_BillboardNormal, sampler_BillboardNormal, input.uv).xyz * 2.0 - 1.0;
+                return EncodeDepthNormals(input.right * n.x + input.up * n.y + input.back * n.z);
+            }
+            ENDHLSL
+        }
     }
 
     Fallback "Hidden/Universal Render Pipeline/FallbackError"

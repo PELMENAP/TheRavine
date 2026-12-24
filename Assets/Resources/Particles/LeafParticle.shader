@@ -194,6 +194,51 @@ Shader "The Ravine/Particles/LeafParticle"
             }
             ENDHLSL
         }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma vertex NormalsVert
+            #pragma fragment NormalsFrag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Assets/Shaders/Include/DepthNormals.hlsl"
+
+            struct NormalsVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                nointerpolation float alphaMul : TEXCOORD1;
+                nointerpolation float3 normalWS : TEXCOORD2;
+            };
+
+            NormalsVaryings NormalsVert(uint vid : SV_VertexID, uint iid : SV_InstanceID)
+            {
+                float3 positionWS, normalWS;
+                float2 uv;
+                float4 color;
+                ComputeLeafVertex(vid, iid, positionWS, uv, color, normalWS);
+
+                NormalsVaryings o;
+                o.positionCS = TransformWorldToHClip(positionWS);
+                o.uv = uv;
+                o.alphaMul = _BaseColor.a * color.a;
+                o.normalWS = normalWS;
+                return o;
+            }
+
+            half4 NormalsFrag(NormalsVaryings i) : SV_Target
+            {
+                half alpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * i.alphaMul;
+                clip(alpha - _Cutoff);
+                return EncodeDepthNormals(i.normalWS);
+            }
+            ENDHLSL
+        }
     }
 
     Fallback "Hidden/Universal Render Pipeline/FallbackError"

@@ -722,6 +722,66 @@ Shader "The Ravine/ChunkGrassShader"
             }
             ENDHLSL
         }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma vertex NormalsVert
+            #pragma fragment NormalsFrag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Assets/Shaders/Include/DepthNormals.hlsl"
+
+            #pragma multi_compile_instancing
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
+                uint instanceID : SV_InstanceID;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 normalWS : TEXCOORD0;
+                float2 uv : TEXCOORD1;
+                nointerpolation uint texIndex : TEXCOORD2;
+            };
+
+            Varyings NormalsVert(Attributes input)
+            {
+                Varyings output;
+                float4 soil;
+                float3 trample;
+                InstanceData instance = ApplySoilToInstance(instanceData[input.instanceID], soil, trample);
+
+                float3 windOffset;
+                float sinRot, cosRot;
+                float3 positionWS = TransformInstanceVertex(input.positionOS.xyz, instance, sinRot, cosRot);
+                positionWS = ApplyWind(positionWS, input.positionOS.y, instance.position, trample, windOffset);
+
+                float3 normalWS = RotateY(input.normalOS, sinRot, cosRot);
+                output.positionCS = TransformWorldToHClip(positionWS);
+                output.normalWS = normalize(normalWS + float3(windOffset.x, 0, windOffset.z) * _NormalWindInfluence);
+                output.uv = input.uv;
+                output.texIndex = GetTextureIndex(instance.position);
+                return output;
+            }
+
+            half4 NormalsFrag(Varyings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC) : SV_Target
+            {
+                float alpha = SAMPLE_TEXTURE2D_ARRAY_LOD(_MainTex, sampler_MainTex, input.uv, input.texIndex, 0).a;
+                clip(alpha - _Cutoff);
+                return EncodeDepthNormals(input.normalWS * IS_FRONT_VFACE(facing, 1.0, -1.0));
+            }
+            ENDHLSL
+        }
     }
     Fallback "Hidden/Universal Render Pipeline/FallbackError"
 }
