@@ -236,20 +236,39 @@ public static class PlanCatalog
         => Has(h, PlanHint.HoldingObject) ||
            (Has(h, PlanHint.Carrying) && (Has(h, PlanHint.CarryFull) || !Has(h, PlanHint.FoodVisible)));
 
+    // What the body can do. What the rules advise against is a separate question: IsAdvisedAgainst, ExecAgainst.
     public static bool IsFeasible(PlanKind plan, PlanHint h, int casteMask) => (EntryMask(plan, h) & casteMask) != 0;
 
-    // The mask the executor chooses from. A hungry agent in any plan but Rest never stands: Idle is dropped when another action is open,
-    // and with none open the step is a move toward the frontier (frontier set: the direction is fixed too).
+    // Opinions, not laws: no grazing walk when sated, no search when neither hungry nor low on storage, no flight without a threat.
+    public static bool IsAdvisedAgainst(PlanKind plan, PlanHint h)
+    {
+        switch (plan)
+        {
+            case PlanKind.Graze: return Has(h, PlanHint.Sated);
+            case PlanKind.Seek:  return !Has(h, PlanHint.Hungry) && !Has(h, PlanHint.StorageLow);
+            case PlanKind.Flee:  return !Has(h, PlanHint.Threat);
+        }
+        return false;
+    }
+
+    // Law and opinion together: the set the null policy draws from.
+    public static bool IsAdmissible(PlanKind plan, PlanHint h, int casteMask) => IsFeasible(plan, h, casteMask) && !IsAdvisedAgainst(plan, h);
+
+    // The verbs of an ExecMask that the rules advise against: a hungry agent in any plan but Rest should not stand while another action is open.
+    public static int ExecAgainst(PlanKind plan, PlanHint h, int execMask)
+        => plan != PlanKind.Rest && Has(h, PlanHint.Hungry) && (execMask & ~Bit(EntityAction.Idle)) != 0 ? execMask & Bit(EntityAction.Idle) : 0;
+
+    // The mask the executor chooses from. A hungry agent in any plan but Rest with no action open but Idle gets a move
+    // toward the frontier (frontier set: the direction is fixed too).
     public static int ExecMask(PlanKind plan, PlanHint h, int casteMask, out bool frontier)
     {
         int mask = EntryMask(plan, h) & casteMask;
         frontier = false;
         if (plan >= PlanKind.Count || plan == PlanKind.Rest || !Has(h, PlanHint.Hungry)) return mask;
-        int open = mask & ~Bit(EntityAction.Idle);
-        if (open != 0) return open;
+        if ((mask & ~Bit(EntityAction.Idle)) != 0) return mask;
         if ((casteMask & Bit(EntityAction.MoveTo)) == 0) return mask;
         frontier = true;
-        return Bit(EntityAction.MoveTo);
+        return mask | Bit(EntityAction.MoveTo);
     }
 
     public static int EntryMask(PlanKind plan, PlanHint h)
@@ -257,9 +276,8 @@ public static class PlanCatalog
         switch (plan)
         {
             case PlanKind.Graze:
-                if (Has(h, PlanHint.Sated)) return 0;
-                if (Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.NestHasFood)) return Bit(EntityAction.Eat);
-                return Has(h, PlanHint.FoodVisible) ? Bit(EntityAction.MoveTo) : 0;
+                if (!Has(h, PlanHint.Sated) && (Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.NestHasFood))) return Bit(EntityAction.Eat);
+                return Has(h, PlanHint.FoodVisible) && !Has(h, PlanHint.FoodInRange) ? Bit(EntityAction.MoveTo) : 0;
 
             case PlanKind.Harvest:
                 if (!Has(h, PlanHint.HasNest)) return 0;
@@ -283,13 +301,12 @@ public static class PlanCatalog
                 return Bit(EntityAction.Rest) | (Has(h, PlanHint.AtNest) || !Has(h, PlanHint.HasHome) ? 0 : Bit(EntityAction.MoveTo));
 
             case PlanKind.Flee:
-                return Has(h, PlanHint.Threat) ? Bit(EntityAction.MoveTo) : 0;
+                return Bit(EntityAction.MoveTo);
 
             case PlanKind.Migrate:
                 return Has(h, PlanHint.MigrationUrge) || Has(h, PlanHint.QuorumReady) ? Bit(EntityAction.MoveTo) : 0;
 
             case PlanKind.Seek:
-                if (!Has(h, PlanHint.Hungry) && !Has(h, PlanHint.StorageLow)) return 0;
                 if (Has(h, PlanHint.FoodInRange))
                     return Has(h, PlanHint.PreferPickUp) && !Has(h, PlanHint.CarryFull) ? Bit(EntityAction.Take)
                          : Has(h, PlanHint.Sated) ? Bit(EntityAction.MoveTo) : Bit(EntityAction.Eat);

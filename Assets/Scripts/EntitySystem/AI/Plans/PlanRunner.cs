@@ -14,6 +14,7 @@ public sealed class PlanRunner
     private float  _return;
     private bool   _active;
     private bool   _ending;
+    private bool   _againstAdvice;
     private double _instantTick = double.NaN;
     private int    _instantSteps;
     private float  _storage0;
@@ -42,6 +43,9 @@ public sealed class PlanRunner
         _ending   = false;
         _instantSteps = 0;
         _instantTick  = SimulationClock.TimeD;
+
+        var ctx = _model.Brain.Context;
+        _againstAdvice = PlanCatalog.IsAdvisedAgainst(decision.Plan, ctx.PlanHints) || (ctx.ExecAgainst & (1 << decision.Action)) != 0;
 
         var colony = _model.Colony;
         _storage0    = colony != null ? colony.StorageEma : 0f;
@@ -197,7 +201,7 @@ public sealed class PlanRunner
         var stats = _model.Colony?.Stats;
         double now = SimulationClock.TimeD;
         stats?.RecordPlan(_p.Kind, status, cause, (float)math.max(_decision.PlanEnd - _start, 0d), (float)(now - _start),
-            AchievedIdle(_p.Achieved, _achievedAt, now));
+            AchievedIdle(_p.Achieved, _achievedAt, now), _againstAdvice);
         if (_model.CasteFixed && !_model.IsJuvenile) stats?.RecordCastePlan(_model.Caste, _p.Kind);
         if (_p.FailedByLegs && stats != null) stats.SeekFailLegs++;
     }

@@ -506,6 +506,8 @@ public sealed partial class SimulationRules
         public readonly float PlanMinSeconds;
         public readonly float PlanMaxSeconds;
         public readonly float PlanMaskBias;
+        public readonly float HintWeight;
+        public readonly float HintMaskBias;
         public readonly float PlanInfeasibleReward;
         public readonly float PlanCompleteReward;
         public readonly int PlanMaxFailures;
@@ -1262,6 +1264,8 @@ public sealed partial class SimulationRules
             PlanMinSeconds = r.planMinSeconds;
             PlanMaxSeconds = r.planMaxSeconds;
             PlanMaskBias = r.planMaskBias;
+            HintWeight = r.hintWeight;
+            HintMaskBias = r.hintMaskBias;
             PlanInfeasibleReward = r.planInfeasibleReward;
             PlanCompleteReward = r.planCompleteReward;
             PlanMaxFailures = r.planMaxFailures;

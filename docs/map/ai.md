@@ -79,7 +79,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 - `ValueCritic`: linear TD critic. `RandomNetworkDistillation`: novelty reward. `RunningMeanStd`: normalisation.
 - Genome: `GeneticParameters` (learning rate, lambda, temperature and others), `MimicPhenotype`.
 - Plans: `PlanCatalog` (`PlanKind`: `Graze`, `Harvest`, `Patrol`, `Hunt`, `Rest`, `Flee`, `Court`, `Migrate`, `Seek`; steps are a verb plus `PlanProgress.Direction`) and `PlanRunner`
-  in `Assets/Scripts/EntitySystem/AI/Plans/`; `InterruptCause` is in `PlanRunner.cs`, counters by `ColonyStats.RecordPlan`. Hungry agents (`StoredFood`, `ExecMask`): `ai-colony.md`.
+  in `Assets/Scripts/EntitySystem/AI/Plans/`; `InterruptCause` is in `PlanRunner.cs`, counters by `ColonyStats.RecordPlan`. Hungry agents (`ExecMask`), advice (`PlanBias`): `ai-colony.md`.
 
 ## Saving
 

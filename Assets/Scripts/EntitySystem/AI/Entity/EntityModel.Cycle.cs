@@ -27,7 +27,9 @@ public partial class EntityModel
     public void SubmitDecision(bool allowDecision)
     {
         if (!_cycleActive) return;
-        Brain.Context.NoveltyIndex = ManagerIndex;
+        var ctx = Brain.Context;
+        ctx.NoveltyIndex = ManagerIndex;
+        PlanBias.Combine(ctx.CoordBias, ctx.CoordOwn, ctx.CoordAdvice, ctx.HintWeight(in SimulationRules.Frame));
         Brain.EnqueueDecision(LastInput, _cycleNow, _cycleDt, allowDecision);
     }
 
@@ -398,70 +400,40 @@ public partial class EntityModel
         _plan.Tick();
         if (!IsAliveForTick()) return false;
 
-        var goalBias = new float4(
-            mods.WanderBias,
-            mods.HuntBias + mods.Frenzy * rules.FrenzyHuntBias,
-            mods.ForageBias,
-            mods.SocialBias);
-        float fleeBias = mods.FleeBias - mods.Frenzy * rules.FrenzyFleeSuppress;
-
-        if (nest != null && nest.Alarm > 0f)
-        {
-            float alarm = nest.Alarm;
-            if (nest.AlarmHunt) goalBias.y += alarm * rules.AlarmHuntBias;
-            else
-            {
-                goalBias.x += alarm * rules.AlarmSurviveBias;
-                fleeBias   += alarm * rules.AlarmFleeBias;
-            }
-        }
-
         var brainCtx = Brain.Context;
         if (Speech.HasLoudest && Speech.Loudest.Speaker != Utterance.External)
         {
             brainCtx.DecodeTarget = Speech.Loudest.Context;
             brainCtx.DecodeTime   = Speech.Loudest.Time;
         }
-        for (int p = 0; p < PlanCatalog.Count; p++)
-            brainCtx.CoordBias[p] = goalBias[(int)PlanCatalog.GoalOf((PlanKind)p)];
-        brainCtx.CoordBias[(int)PlanKind.Flee] += fleeBias - mods.FearInvert * rules.FearInvertStrength;
-        brainCtx.CoordBias[(int)PlanKind.Hunt] += mods.BiteSeek * rules.BiteSeekHuntBias;
-        if (!RestBlockedByHunger) brainCtx.CoordBias[(int)PlanKind.Rest] += mods.HomeCompulsion * rules.HomeCompulsionRestBias;
-        brainCtx.CoordBias[(int)PlanKind.Patrol] += mods.Isolate * rules.IsolateStrength;
-        brainCtx.CoordBias[(int)PlanKind.Harvest] += _winterApproach * rules.PreWinterHarvestBias;
-        if (night && IsAtNest && !RestBlockedByHunger)
-            brainCtx.CoordBias[(int)PlanKind.Rest] += rules.NightRestBias * brainCtx.CoordMLP.Params.NightRestMul;
-        float scarcity = Colony != null ? Colony.Scarcity : 0f;
-        float forage = rules.HungerForageBias * _ghrelin;
-        if (_onForeignTerritory)
-        {
-            brainCtx.CoordBias[(int)PlanKind.Hunt] -= rules.ForeignTerritoryHuntDrop;
-            forage += rules.ScarcityForeignForageBias * scarcity;
-        }
-        brainCtx.CoordBias[(int)PlanKind.Graze] += forage;
-        brainCtx.CoordBias[(int)PlanKind.Seek] += forage;
-        brainCtx.CoordBias[(int)PlanKind.Rest] -= rules.HungerRestDrop * _ghrelin;
-        brainCtx.CoordBias[(int)PlanKind.Migrate] += rules.ScarcityMigrateBias * scarcity;
-        if (Colony != null && Colony.QuorumReady && CasteFixed && !IsJuvenile)
-            brainCtx.CoordBias[(int)PlanKind.Migrate] += rules.QuorumMigrateBias;
-        if (Colony != null && !IsWild && CasteFixed && !IsJuvenile)
-            brainCtx.CoordBias[(int)PlanKind.Migrate] += rules.PressureMigrateBias * Colony.Pressure;
-        brainCtx.CoordBias[(int)PlanKind.Hunt] += _casteMods.HuntBias;
 
         ref readonly var genes = ref brainCtx.CoordMLP.Params;
-        bool adult = CasteFixed && !IsJuvenile && !IsWild;
-        int  affinityRow = (int)Caste * PlanCatalog.Count;
-        for (int p = 0; p < PlanCatalog.Count; p++)
-            brainCtx.CoordBias[p] += genes.PlanBias(p) + (adult ? rules.CasteAffinityLog[affinityRow + p] * genes.CasteAffinityMul : 0f);
+        bool settled = CasteFixed && !IsJuvenile;
+        bool adult   = settled && !IsWild;
+        var  colonyRef = Colony;
+        bool restBlocked = RestBlockedByHunger;
+        var advice = new PlanAdviceInput
+        {
+            Alarm              = nest != null ? nest.Alarm : 0f,
+            AlarmHunt          = nest != null && nest.AlarmHunt,
+            WinterApproach     = _winterApproach,
+            NightAtNest        = night && IsAtNest && !restBlocked,
+            NightRestMul       = genes.NightRestMul,
+            Ghrelin            = _ghrelin,
+            Scarcity           = colonyRef != null ? colonyRef.Scarcity : 0f,
+            OnForeignTerritory = _onForeignTerritory,
+            Quorum             = colonyRef != null && colonyRef.QuorumReady && settled,
+            Pressure           = colonyRef != null && adult ? colonyRef.Pressure : 0f,
+            CasteHuntBias      = _casteMods.HuntBias,
+            Caste              = adult ? (int)Caste : PlanBias.NoCaste,
+            CasteAffinityMul   = genes.CasteAffinityMul,
+        };
+        PlanBias.Own(brainCtx.CoordOwn, in mods, restBlocked, in genes, in rules);
+        PlanBias.Advice(brainCtx.CoordAdvice, in advice, in rules);
 
-        var colonyRef = Colony;
         if (IsLeader) colonyRef.PublishLeaderPrior(brainCtx.PlanProbs);
         else if (colonyRef != null && colonyRef.HasLeaderPrior)
-        {
-            float w = rules.LeaderPriorWeight, floor = rules.LeaderPriorFloor;
-            for (int p = 0; p < PlanCatalog.Count; p++)
-                brainCtx.CoordBias[p] += w * math.log(math.max(colonyRef.LeaderPlanProbs[p], floor));
-        }
+            PlanBias.LeaderPrior(brainCtx.CoordAdvice, colonyRef.LeaderPlanProbs, in rules);
 
         _threatResolved = ResolveThreatSource(in self, frame.LocalDanger, in rules, out _threatSource);
         bool hasThreat = _threatResolved || frame.LocalDanger > rules.ThreatMinDanger;

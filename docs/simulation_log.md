@@ -837,3 +837,24 @@ After `build_upkeep`, world row only (colony rows leave them empty). Each group 
 | `defaulted` | `loansEnabled` | loans | window | Loans that passed their due time or died with the colony |
 | `peddlers_arrived`, `peddlers_lost` | `peddlersEnabled` | peddlers | window | Reached a nest with their load, or lost it (no way, no nest left) |
 | `peddler_goods` | `peddlersEnabled` | units | window | Units of goods put into the stock of the market maker |
+
+## Columns added in revision 36 (one weight for advice)
+
+One column after `seek_fail_legs` (before the economy, building and perf columns), in world and colony rows. Later columns move one place, so read by header name.
+
+| Column | Scope | Unit | Kind | Meaning |
+|---|---|---|---|---|
+| `plan_against_advice_share` | colony, world | 0…1 | window | Δ `ColonyStats.PlansAgainstAdvice` / `plans_started`: the share of plans that an opinion mask advised against when they were chosen. Empty when no plan ended |
+
+An opinion is `PlanCatalog.IsAdvisedAgainst` (`Graze` when sated, `Seek` when neither hungry nor low on storage, `Flee` without a threat) or a verb of `PlanCatalog.ExecAgainst` (`Idle` of a hungry agent; no plan offers `Idle` as a first step now, so it adds nothing).
+Like `plans_started`, a plan is counted when it ends. The choice is softmax((logits + bias) / temperature), so with `hintMaskBias` 30 the share is near 0 but not exactly 0 for agents with a high `SoftmaxTemperature`.
+Semantic change: before revision 36 such a rare draw skipped the executor and cost `planInfeasibleReward`; now the plan runs. `NullPolicy` colonies draw from law and opinion together, so their share stays 0.
+Recipe, the same `S`, `N` and `--scenario` for both runs:
+
+```bash
+bash tools/headless_run.sh --out runs/advice_ban --seconds 3600 --replicates 3 --set "rules.hintMaskBias=30"
+bash tools/headless_run.sh --out runs/advice_cost --seconds 3600 --replicates 3 --set "rules.hintMaskBias=4"
+```
+
+Compare `plan_against_advice_share` (near 0 in the first run, clearly above it in the second), `plan_flee_started`, `plan_graze_started` and `plan_seek_started` for what the freedom is used on,
+and `starvation_death_share`, `alive` and `mean_lifespan_s` for what it costs. `rules.hintWeight=0` in a third run removes all advice and leaves the laws, the virus and the inborn taste.

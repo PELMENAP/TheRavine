@@ -7,7 +7,8 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 ## Brain modes and arms
 
 - Null policy: when `SharedHierarchicalBrain.NullPolicy` is set (colony arm `NullPolicy`),
-  `RunDecisions` replaces the sampled plan by a uniform draw over `PlanCatalog.IsFeasible` plans and the sampled executor verb by a uniform draw over the verbs of `ctx.ExecMask`;
+  `RunDecisions` replaces the sampled plan by a uniform draw over `PlanCatalog.IsAdmissible` plans (law and opinion together)
+  and the sampled executor verb by a uniform draw over the verbs of `ctx.ExecMask` without `ctx.ExecAgainst`;
   direction, heading and speech tokens still come from the brain's outputs.
   Both tickets are created with `Trained = true`, so no critic update and no gradient ticket follows, and `_rnd.Collect` is skipped; instincts, plans and rules are untouched.
 - Gradient conflict (diagnostic, `SimulationRules.gradientConflictEnabled`, interval `gradientConflictInterval` applications):

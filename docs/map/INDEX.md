@@ -27,11 +27,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 889 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 16 | 2130 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 16 | 2133 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3772 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6475 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6479 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 28 | 4215 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 28 | 4185 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1762 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 718 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
@@ -41,10 +41,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 15 | 3770 |
-| `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 648 |
+| `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 758 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2926 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 25 | 5920 |
-| `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3869 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 25 | 5929 |
+| `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3890 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2401 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
 | `Assets/Scripts/EntitySystem/AI/Speech` | 8 | 1736 |
@@ -127,7 +127,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 944 |
 | `Assets/Scripts/UI/Windows` | 3 | 297 |
-| `Assets/Tests/EditMode` | 243 | 51030 |
+| `Assets/Tests/EditMode` | 244 | 51421 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -607,6 +607,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PlacementKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 144 |
 | PlacementPreviewState | enum | `Assets/Scripts/EntitySystem/Entities/Player/PlacementPreviewRules.cs` | 5 |
 | PlaceResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 7 |
+| PlanAdviceInput | struct | `Assets/Scripts/EntitySystem/AI/Plans/PlanBias.cs` | 6 |
 | PlanHint | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 37 |
 | PlanJob | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 53 |
 | PlanKind | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 3 |

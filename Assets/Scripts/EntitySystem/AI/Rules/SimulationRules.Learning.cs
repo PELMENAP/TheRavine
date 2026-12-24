@@ -77,6 +77,9 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float planMinSeconds = 4f;
     [SerializeField, FrameField] private float planMaxSeconds = 40f;
     [SerializeField, FrameField] private float planMaskBias = 30f;
+    // The weight of all advice (PlanBias, opinion masks) and the cost of an opinion mask in the logits; 30 is a ban.
+    [SerializeField, FrameField, Range(0f, 2f)] private float hintWeight = 1f;
+    [SerializeField, FrameField] private float hintMaskBias = 30f;
     [SerializeField, FrameField] private float planInfeasibleReward = -0.3f;
     [SerializeField, FrameField] private float planCompleteReward = 0.2f;
     [SerializeField, FrameField] private int planMaxFailures = 2;
@@ -222,6 +225,8 @@ public sealed partial class SimulationRules
     public float PlanMinSeconds => planMinSeconds;
     public float PlanMaxSeconds => planMaxSeconds;
     public float PlanMaskBias => planMaskBias;
+    public float HintWeight => hintWeight;
+    public float HintMaskBias => hintMaskBias;
     public float PlanInfeasibleReward => planInfeasibleReward;
     public float PlanCompleteReward => planCompleteReward;
     public int PlanMaxFailures => planMaxFailures;

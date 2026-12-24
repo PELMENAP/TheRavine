@@ -11,6 +11,7 @@ public class EntityBrainContext : System.IDisposable
     public PlanKind CurrentPlan = PlanKind.Count;
     public PlanHint PlanHints;
     public int   ExecMask;
+    public int   ExecAgainst;
     public bool  ExecForced;
     public bool  ExecFrontier;
     public bool  SkipExec;
@@ -73,7 +74,13 @@ public class EntityBrainContext : System.IDisposable
     public int   DecodeTarget;
     public float DecodeTime;
     public float DecodeDoneTime;
+    // The bias over plans: CoordBias = CoordOwn + HintWeight * CoordAdvice (PlanBias).
+    public readonly float[] CoordOwn;
+    public readonly float[] CoordAdvice;
     public readonly float[] CoordBias;
+    public float HintMul = 1f;
+
+    public float HintWeight(in SimulationRules.RulesFrame r) => r.HintWeight * HintMul;
 
     public EntityBrainContext(
         int inputSize,
@@ -98,7 +105,9 @@ public class EntityBrainContext : System.IDisposable
             ExecCombined[i] = new float[combined];
         }
 
-        CoordBias = new float[SharedHierarchicalBrain.PlanCount];
+        CoordOwn    = new float[SharedHierarchicalBrain.PlanCount];
+        CoordAdvice = new float[SharedHierarchicalBrain.PlanCount];
+        CoordBias   = new float[SharedHierarchicalBrain.PlanCount];
     }
 
     public void ResetMemory() => Reservoir.Reset();

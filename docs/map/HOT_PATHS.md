@@ -15,7 +15,7 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 4. At the start of a window: `RebuildTickSnapshot` (snapshot, spatial grid, flocking).
 5. `RunTickBatch`, first loop: `EntityModel.BeginCycle` (phase A), then `SurveySystem.Write` into the next `BatchMap` slot (agents that skipped get none); `SurveySystem.Run`, one `Complete`.
 6. Second loop: `EntityModel.ContinueCycle` (phase B), then `InstinctSystem.Write`, `UtilityPriorSystem.Write`, `ActiveRowList.TryAdd`; both `Schedule(ActiveRowList)`, one `Complete`.
-7. Third loop: `ApplyUtilityPrior`, `ApplyInstinct`, `SubmitDecision`.
+7. Third loop: `ApplyUtilityPrior`, `ApplyInstinct`, `SubmitDecision` (combines the plan bias).
 8. `SharedHierarchicalBrain.RunDecisions` for every colony.
 9. Fourth loop: `EntityModel.EndCycle` (the view is notified only while the agent is visible).
 10. `MovePlanner.Flush`, then `InfectionCoordinator.Spread` on the batch.
@@ -30,7 +30,7 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 | Agent cycle | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | `BeginCycle`, `ContinueCycle`, `EndCycle`, `SubmitDecision`, `StartDecision`, `ComputePlanHints` |
 | Agent behaviour | `Assets/Scripts/EntitySystem/AI/Entity/` | Other `EntityModel.*.cs` partial files when called from the cycle |
 | Agent commands | `Assets/Scripts/EntitySystem/AI/Entity/Commands/` | The tick method of every command; `EntityCommandRunner` |
-| Plans | `Assets/Scripts/EntitySystem/AI/Plans/PlanRunner.cs` | `Tick`, `Advance`, `ResolveDestination` |
+| Plans | `Assets/Scripts/EntitySystem/AI/Plans/PlanRunner.cs`, `PlanBias.cs` | `Tick`, `Advance`, `ResolveDestination`; `PlanBias` whole file |
 | Vectorisation | `Assets/Scripts/EntitySystem/AI/InputVectorizer.cs` | whole file; marker `Perception.Vectorize` in `Vectorize` |
 | Metabolism | `Assets/Scripts/EntitySystem/AI/Entity/CreatureCore.cs` | `Metabolize`, `StepWarmth`, `AtNest`, `Sheltered`, `StepVirology`, `ReadVitals`, `StepResidence`, `CheckAgeDeath` |
 | Knowledge | `Assets/Scripts/EntitySystem/AI/Knowledge/KnowledgeSystem.cs`, `KnowledgeMath.cs` | `Observe`, `Search`, `Teach`, `Evaluate`; `EntityModel.StepKnowledge` |

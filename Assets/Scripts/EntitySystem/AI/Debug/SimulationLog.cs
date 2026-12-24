@@ -58,7 +58,8 @@ public sealed class SimulationLog : IDisposable
     private const int BuddingFields = 3;
     private static readonly int OffBudding = OffStressShare + StressShareFields;
     private static readonly int OffHunger = OffBudding + BuddingFields;
-    private static readonly int Stride = OffHunger + 1;
+    private static readonly int OffAdvice = OffHunger + 1;
+    private static readonly int Stride = OffAdvice + 1;
     // Seconds of hungry agents: all, idle, one per plan kind, no food known.
     private static readonly int HungrySeconds = PlanCatalog.Count + 3;
 
@@ -507,6 +508,7 @@ public sealed class SimulationLog : IDisposable
             WriteStolen(_worldStolen);
             WriteBudding(null, _world, 0, colonies, n);
             WriteHunger(_worldHungry, 0, _world, 0);
+            WriteShare(_world[OffAdvice], _world[OffPlansStarted]);
             WriteEconomy(economy, null, -1, ledger);
             WriteBuilding(null, -1, ledger, evolution, colonies, n);
             WriteFoodWeb(critters, foodIndex, ledger, biosphere);
@@ -556,6 +558,7 @@ public sealed class SimulationLog : IDisposable
                 WriteStolen(_stolenDelta[c]);
                 WriteBudding(colony, _delta, c * Stride, colonies, n);
                 WriteHunger(_hungryDelta, c * HungrySeconds, _delta, c * Stride);
+                WriteShare(_delta[c * Stride + OffAdvice], _delta[c * Stride + OffPlansStarted]);
                 WriteEconomy(economy, colony, c);
                 WriteBuilding(colony, c, ledger, evolution, colonies, n);
                 for (int i = 0; i < _critterSpeciesColumns + FoodWebTailColumns; i++) WriteComma();
@@ -716,6 +719,7 @@ public sealed class SimulationLog : IDisposable
         dst[OffStressShare + 2] = s.CalmCommands;
         dst[OffStressShare + 3] = s.CalmInstinctCommands;
         dst[OffHunger] = s.SeekFailLegs;
+        dst[OffAdvice] = s.PlansAgainstAdvice;
         dst[OffBudding]     = s.SiteVotesOutsideMigrate;
         dst[OffBudding + 1] = s.Buds;
         dst[OffBudding + 2] = s.BudMembersMoved;
@@ -1027,7 +1031,7 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",nest_score,site_votes_outside_migrate,buds,bud_members_moved,colonies_civil");
         sb.Append(",hungry_s,hungry_idle_s");
         for (int p = 0; p < PlanCatalog.Count; p++) sb.Append(",hungry_plan_").Append(PlanCatalog.Names[p].ToLowerInvariant()).Append("_s");
-        sb.Append(",hungry_no_food_known_s,seek_fail_legs");
+        sb.Append(",hungry_no_food_known_s,seek_fail_legs,plan_against_advice_share");
         AppendEconomyHeader(sb);
         if (SimulationRules.Active.BuildingsEnabled) sb.Append(BuildingHeader);
         var species = SimulationRules.Active.CritterSpecies;

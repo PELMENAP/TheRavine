@@ -6,7 +6,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2174 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2178 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1833 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1715 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
@@ -28,10 +28,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 678 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 671 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 650 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 637 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 625 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
@@ -65,81 +65,81 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 12–2174 class SimulationLog
-  - 264 SimulationLog
-  - 277 SimulationLog
-  - 310 NoteTick
-  - 322 Sample
-  - 589 SampleScenarioSite
-  - 608 WriteScenarioVisitors
-  - 614 WriteWorldOnly
-  - 659 IsNight
-  - 667 Fill
-  - 740 WriteColonyDiagnostics
-  - 759 WriteWorldDiagnostics
-  - 798 WritePlanKinds
-  - 803 WriteFeedFails
-  - 808 WritePredisposition
-  - 826 WriteSaturation
-  - 851 WriteSpeechMetrics
-  - 865 WriteAttackFails
-  - 872 WriteCommon
-  - 921 WriteComma
-  - 923 WriteNext
-  - 929 WriteInt
-  - 931 WriteFloat
-  - 933 BuildHeader
-  - 1045 WriteInteractions
-  - 1054 WriteCodex
-  - 1087 WriteBirthFailures
-  - 1092 WriteTraining
-  - 1108 SampleStress
-  - 1132 SampleSkillCorrelation
-  - 1150 WriteSkillCorrelation
-  - 1156 WriteStress
-  - 1205 WriteBaseline
-  - 1257 WriteStressWindow
-  - 1283 SampleHelp
-  - 1301 WriteSocialWindow
-  - 1336 WriteRunSidecar
-  - 1412 JsonText
-  - 1430 CasteName
-  - 1432 SampleStage3
-  - 1463 WriteStage3
-  - 1513 WriteLineage
-  - 1535 WriteBiosphere
-  - 1574 WriteCritters
-  - 1627 AppendEconomyHeader
-  - 1644 AnyDeals
-  - 1648 WriteDeals
-  - 1701 WriteWindow
-  - 1707 NoteService
-  - 1716 WriteService
-  - 1727 WriteEconomy
-  - 1763 WriteLong
-  - 1769 CritterSpeciesColumnCount
-  - 1773 WriteFoodWeb
-  - 1859 NoteBuilding
-  - 1877 WriteBuilding
-  - 1919 WriteStolen
-  - 1926 NoteHungry
-  - 1935 NoteHungryOne
-  - 1942 WriteHunger
-  - 1952 WriteBudding
-  - 1985 WriteRecovery
-  - 1998 NotePlanSeconds
-  - 2006 WritePlanTermination
-  - 2021 WriteSense
-  - 2035 WriteReproduction
-  - 2040 WriteStressShare
-  - 2047 WriteShare
-  - 2053 WriteExploration
-  - 2073 WritePlasticity
-  - 2100 WritePerf
-  - 2121 WriteConflictWorld
-  - 2140 AddConflict
-  - 2147 SnakeCase
-  - 2159 Dispose
+- 12–2178 class SimulationLog
+  - 265 SimulationLog
+  - 278 SimulationLog
+  - 311 NoteTick
+  - 323 Sample
+  - 592 SampleScenarioSite
+  - 611 WriteScenarioVisitors
+  - 617 WriteWorldOnly
+  - 662 IsNight
+  - 670 Fill
+  - 744 WriteColonyDiagnostics
+  - 763 WriteWorldDiagnostics
+  - 802 WritePlanKinds
+  - 807 WriteFeedFails
+  - 812 WritePredisposition
+  - 830 WriteSaturation
+  - 855 WriteSpeechMetrics
+  - 869 WriteAttackFails
+  - 876 WriteCommon
+  - 925 WriteComma
+  - 927 WriteNext
+  - 933 WriteInt
+  - 935 WriteFloat
+  - 937 BuildHeader
+  - 1049 WriteInteractions
+  - 1058 WriteCodex
+  - 1091 WriteBirthFailures
+  - 1096 WriteTraining
+  - 1112 SampleStress
+  - 1136 SampleSkillCorrelation
+  - 1154 WriteSkillCorrelation
+  - 1160 WriteStress
+  - 1209 WriteBaseline
+  - 1261 WriteStressWindow
+  - 1287 SampleHelp
+  - 1305 WriteSocialWindow
+  - 1340 WriteRunSidecar
+  - 1416 JsonText
+  - 1434 CasteName
+  - 1436 SampleStage3
+  - 1467 WriteStage3
+  - 1517 WriteLineage
+  - 1539 WriteBiosphere
+  - 1578 WriteCritters
+  - 1631 AppendEconomyHeader
+  - 1648 AnyDeals
+  - 1652 WriteDeals
+  - 1705 WriteWindow
+  - 1711 NoteService
+  - 1720 WriteService
+  - 1731 WriteEconomy
+  - 1767 WriteLong
+  - 1773 CritterSpeciesColumnCount
+  - 1777 WriteFoodWeb
+  - 1863 NoteBuilding
+  - 1881 WriteBuilding
+  - 1923 WriteStolen
+  - 1930 NoteHungry
+  - 1939 NoteHungryOne
+  - 1946 WriteHunger
+  - 1956 WriteBudding
+  - 1989 WriteRecovery
+  - 2002 NotePlanSeconds
+  - 2010 WritePlanTermination
+  - 2025 WriteSense
+  - 2039 WriteReproduction
+  - 2044 WriteStressShare
+  - 2051 WriteShare
+  - 2057 WriteExploration
+  - 2077 WritePlasticity
+  - 2104 WritePerf
+  - 2125 WriteConflictWorld
+  - 2144 AddConflict
+  - 2151 SnakeCase
+  - 2163 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -1278,25 +1278,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 637 Finish
   - 660 Dispose
 
-## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
-
-- 11–678 class EntityModel
-  - 24 IsAliveForTick
-  - 27 SubmitDecision
-  - 34 BeginCycle
-  - 51 ContinueCycle
-  - 63 NoisyDirection
-  - 70 UpdateDormancy
-  - 87 RunCycleHead
-  - 172 RunCycleTail
-  - 546 NoteHungryTime
-  - 560 ComputePlanHints
-  - 614 EndCycle
-  - 635 NotifyView
-  - 637 StartDecision
-  - 654 ComputeDangerLevel
-  - 667 ComputeBreedReadiness
-
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
 - 18–670 class UIInventory
@@ -1417,6 +1398,25 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 545 Divide
   - 581 Remove
   - 612 Finish
+
+## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
+
+- 11–650 class EntityModel
+  - 24 IsAliveForTick
+  - 27 SubmitDecision
+  - 36 BeginCycle
+  - 53 ContinueCycle
+  - 65 NoisyDirection
+  - 72 UpdateDormancy
+  - 89 RunCycleHead
+  - 174 RunCycleTail
+  - 518 NoteHungryTime
+  - 532 ComputePlanHints
+  - 586 EndCycle
+  - 607 NotifyView
+  - 609 StartDecision
+  - 626 ComputeDangerLevel
+  - 639 ComputeBreedReadiness
 
 ## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
 

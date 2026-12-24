@@ -17,6 +17,7 @@ public sealed class ColonyStats
     public readonly int[] PlansStarted    = new int[PlanCatalog.Count];
     public readonly int[] PlansCompleted  = new int[PlanCatalog.Count];
     public readonly int[] PlansFailed     = new int[PlanCatalog.Count];
+    public int PlansAgainstAdvice;
     public readonly int[] PlansInterrupted = new int[PlanCatalog.Count * (int)InterruptCause.Count];
     public readonly double[] PlanPlannedSeconds     = new double[PlanCatalog.Count];
     public readonly double[] PlanActualSeconds      = new double[PlanCatalog.Count];
@@ -251,11 +252,13 @@ public sealed class ColonyStats
         else { CalmCommands++; if (instinct) CalmInstinctCommands++; }
     }
 
-    public void RecordPlan(PlanKind plan, EntityCommandStatus status, InterruptCause cause, float plannedSeconds, float actualSeconds, float achievedIdleSeconds)
+    public void RecordPlan(PlanKind plan, EntityCommandStatus status, InterruptCause cause, float plannedSeconds, float actualSeconds, float achievedIdleSeconds,
+        bool againstAdvice = false)
     {
         if (plan >= PlanKind.Count) return;
         int p = (int)plan;
         PlansStarted[p]++;
+        if (againstAdvice) PlansAgainstAdvice++;
         if (status == EntityCommandStatus.Completed) PlansCompleted[p]++;
         else if (status == EntityCommandStatus.Failed) PlansFailed[p]++;
         else if (status == EntityCommandStatus.Interrupted && cause < InterruptCause.Count) PlansInterrupted[p * (int)InterruptCause.Count + (int)cause]++;

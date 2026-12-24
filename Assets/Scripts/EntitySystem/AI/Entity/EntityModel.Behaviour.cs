@@ -13,9 +13,7 @@ public partial class EntityModel
     public void ApplyUtilityPrior(ReadOnlySpan<float> prior)
     {
         if (!_cycleActive || prior.Length < PlanCatalog.Count) return;
-        float w = SimulationRules.Frame.UtilityPriorWeight;
-        var bias = Brain.Context.CoordBias;
-        for (int p = 0; p < PlanCatalog.Count; p++) bias[p] += w * prior[p];
+        PlanBias.UtilityPrior(Brain.Context.CoordAdvice, prior, in SimulationRules.Frame);
     }
 
     public void ApplyInstinct(in InstinctOutput output)

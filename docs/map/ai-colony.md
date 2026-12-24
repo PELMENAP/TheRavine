@@ -41,8 +41,16 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
   (a store under the reserve counts only while the colony has no juveniles). A hungry `Seek` with no food in sight and `StoredFood` walks home (`Nest` direction, not a search leg)
   and eats where `NestHasFood` holds; with an empty store it explores as before. A hungry `Seek` fails by legs at `seekHungryMaxLegs` (a sated one at the drawn `Legs`);
   after the remembered directions it goes `Frontier` `seekFrontierLegs` times, then one `Levy`. `PlanCatalog.ExecMask` replaces `EntryMask` in the brain: a hungry agent in any plan but `Rest`
-  loses `Idle` when another action is open, and with none open the step is `MoveTo` toward `Frontier`. `Idle` was never in `EntryMask`: the dead end was an infeasible plan that
+  with no action open but `Idle` gets `MoveTo` toward `Frontier`; with another action open its `Idle` is advised against (`ExecAgainst`).
+  `Idle` was never in `EntryMask`: the dead end was an infeasible plan that
   skipped the executor and started no command. Measures: `NoteHungryTime`, the Hunger section of `docs/simulation_log.md`.
+- Plan bias (`Assets/Scripts/EntitySystem/AI/Plans/PlanBias.cs`, hot): `CoordBias = CoordOwn + HintWeight × CoordAdvice` in `EntityBrainContext`, combined by `EntityModel.SubmitDecision`.
+  Own terms (`PlanBias.Own`: virus modifiers, `GeneticParameters.PlanBias`) are never scaled.
+  Advice (`PlanBias.Advice`, `LeaderPrior`, `UtilityPrior`): alarm, night rest, winter harvest, hunger, foreign land, scarcity, quorum, pressure, caste hunt bias and affinity, leader, utility.
+  `EntityBrainContext.HintWeight` is the rule `hintWeight` × `HintMul`, the multiplier of the agent (1). A new term that is an opinion of the rules goes to advice.
+- Law and opinion (`PlanCatalog`): `EntryMask`, `IsFeasible`, `ExecMask` say what the body can do and cost `planMaskBias`.
+  `IsAdvisedAgainst` (grazing walk when sated, `Seek` when neither hungry nor low on storage, `Flee` without a threat) and `ExecAgainst` cost `hintMaskBias` × `HintWeight`.
+  A plan started against advice runs; `ColonyStats.PlansAgainstAdvice` counts it (`plan_against_advice_share`). Tests: `PlanAdviceTests`.
 - Budding (`buddingEnabled`, default off): `ColonyState.NestScore` is `ColonySites.Quality` of the nest place, set once per window by `EntityManager.RefreshNestScore`.
   Exploratory arrivals vote through `ColonyState.CastSiteVote` outside `Migrate` when the site beats `NestScore + BuddingMargin`; a site's quality is the mean of its voters' scores.
   They count for budding only: `TryGetQuorumSite(migrateOnly: true)` (`RefreshQuorum`, `MoveNestCommand`) reads votes cast in `Migrate`.
