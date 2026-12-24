@@ -72,7 +72,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
   versions below 5 carry no body, below 4 no layout flag, below 3 no stack limits, and version 1 no skills. An unreadable or invalid file loads as absent.
 - `GlobalSettingsRepository` key `global_game_settings`; `SettingsLedger` keeps accepted settings, `SettingsWriteSequencer` orders writes by ticket. `ScriptFileManager` key `script_file_{name}`.
 - `GlobalSettings`: versioned graphics profiles, grass, control type and smooth camera rotation. See [graphics](graphics.md).
-- `WorldState`: stable world UUID and legacy profile migration key; seed, player position, cycle count, inventory, last save time,
+- `WorldState`: stable world UUID and legacy profile migration key; seed, player position, inventory, last save time, `cycleCount` (old saves only), `lineGeneration` (for `WorldItemUI`),
   rule multipliers, player skills, `CodexSave` (laws, opposition, price estimator; see `docs/map/codex.md`), `EconomySave` (see `docs/map/economy.md`).
 - `WorldConfiguration`: world name, difficulty, autosave interval, time scale.
 - File writes go through `AtomicFile` (`Assets/Scripts/Core/Storage/AtomicFile.cs`): temp file, then move.

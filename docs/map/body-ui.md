@@ -42,6 +42,7 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
   `ChroniclePanel.Opened`;
   map action `performed` (move, jump, inventory) and left Ctrl polled in the 250 ms refresh.
 - The list is closed until `F1`; then every key shows in four groups (`HintGroup`), the ones already used in this install dimmed. A row `F1  all keys` stays until its first use.
+  The blueprint row is hidden while `ObjectInfoRegistry.HasBlueprints` is false.
 - `ControlHintsView` (pure): tables, length caps `MaxKeys` and `MaxLabel`; `ControlHintsState` keeps what is open and known. Tests: `ControlHintsViewTests`.
 - `AmbientCue.Select(BodyReading, hurtBelow)` gives Hungry (hunger row not met), Cold (drain above 1, no warmth here), Hurt (health below `hurtBelow`) in that order.
 - The cue reuses `BodyReading.Status` and the `CreatureReasons` rows; it hides at rest and is not part of the `F1` toggle. Tests: `AmbientCueTests`.

@@ -22,6 +22,8 @@ namespace TheRavine.Base
         public string worldIdentity;
         public string legacyProfileWorldId;
         public EconomySave economy;
+        // The generation of the host's line for the world list; 0 before the first save of a player.
+        public int lineGeneration;
 
         public WorldState Clone()
         {
@@ -41,7 +43,8 @@ namespace TheRavine.Base
                 starterKitIssued = this.starterKitIssued,
                 worldIdentity = this.worldIdentity,
                 legacyProfileWorldId = this.legacyProfileWorldId,
-                economy = this.economy?.Clone()
+                economy = this.economy?.Clone(),
+                lineGeneration = this.lineGeneration
             };
         }
 

@@ -50,7 +50,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 514 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 512 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 513 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 509 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 506 |
@@ -2021,22 +2021,22 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
 
-- 24–511 class PlayerController
+- 24–512 class PlayerController
   - 184 OnNetworkSpawn
   - 193 SetInitialValues
   - 218 SetUp
-  - 299 BindCamera
-  - 305 ApplyControlType
-  - 327 SavePlayerPosition
-  - 335 DelayedInit
-  - 368 GetPlayerComponents
-  - 383 AttachViewOrientation
-  - 397 ProcessInput
-  - 405 ApplyControlMode
-  - 419 CancelInput
-  - 433 ResetAim
-  - 446 OnNetworkDespawn
-  - 490 OnDisable
+  - 300 BindCamera
+  - 306 ApplyControlType
+  - 328 SavePlayerPosition
+  - 336 DelayedInit
+  - 369 GetPlayerComponents
+  - 384 AttachViewOrientation
+  - 398 ProcessInput
+  - 406 ApplyControlMode
+  - 420 CancelInput
+  - 434 ResetAim
+  - 447 OnNetworkDespawn
+  - 491 OnDisable
 
 ## `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs`
 

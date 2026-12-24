@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 using TheRavine.EntityControl;
+using TheRavine.ObjectControl;
 
 public sealed class ControlHintsPanel : MonoBehaviour
 {
@@ -121,7 +122,12 @@ public sealed class ControlHintsPanel : MonoBehaviour
         _list.Add(right);
         for (var group = HintGroup.Body; group < HintGroup.Count; group++) BuildGroup(group < HintGroup.Colony ? left : right, group);
         _strip.Add(_list);
+        Show(_rows[(int)HintAction.Blueprint], HasBlueprints());
     }
+
+    // The key has nothing to place while the registry lists no blueprint.
+    private static bool HasBlueprints() =>
+        ServiceLocator.Services.TryGet(out ObjectSystem objects) && objects.infoRegistry != null && objects.infoRegistry.HasBlueprints;
 
     private void BuildGroup(VisualElement column, HintGroup group)
     {

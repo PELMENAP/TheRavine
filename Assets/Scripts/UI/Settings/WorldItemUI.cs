@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 using TMPro;
 using System;
@@ -9,7 +10,8 @@ namespace TheRavine.Base
     public class WorldItemUI : MonoBehaviour
     {
         [Header("UI Components")]
-        [SerializeField] private TextMeshProUGUI worldNameText, lastSaveTimeText, cycleCountText;
+        [SerializeField] private TextMeshProUGUI worldNameText, lastSaveTimeText;
+        [SerializeField, FormerlySerializedAs("cycleCountText")] private TextMeshProUGUI generationText;
         [SerializeField] private Button enterWorldButton, deleteWorldButton, editSettingsButton;
         [SerializeField] private Image worldIcon;
         
@@ -52,8 +54,8 @@ namespace TheRavine.Base
             if (worldNameText != null)
                 worldNameText.text = worldName;
             
-            if (cycleCountText != null)
-                UpdateCycleCount(0);
+            if (generationText != null)
+                generationText.text = "";
         }
 
         private void BindButtons()
@@ -77,7 +79,7 @@ namespace TheRavine.Base
                 
                 UpdateWorldNameDisplay(worldConfiguration.worldName);
                 UpdateLastSaveTime(worldState.lastSaveTime);
-                UpdateCycleCount(worldState.cycleCount);
+                UpdateGeneration(worldState.lineGeneration);
                 UpdateWorldIcon();
             }
             catch (Exception ex)
@@ -110,11 +112,11 @@ namespace TheRavine.Base
             }
         }
 
-        private void UpdateCycleCount(int cycleCount)
+        private void UpdateGeneration(int generation)
         {
-            if (cycleCountText != null)
+            if (generationText != null)
             {
-                cycleCountText.text = $"Циклов: {cycleCount}";
+                generationText.text = generation > 0 ? $"Поколение рода: {generation}" : "";
             }
         }
 
@@ -146,8 +148,8 @@ namespace TheRavine.Base
             if (lastSaveTimeText != null)
                 lastSaveTimeText.text = message;
             
-            if (cycleCountText != null)
-                cycleCountText.text = "";
+            if (generationText != null)
+                generationText.text = "";
         }
 
         private void OnDestroy()

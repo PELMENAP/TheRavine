@@ -29,6 +29,8 @@ namespace TheRavine.ObjectControl
 
         public ObjectInfo Get(int id) => (uint)id < (uint)byId.Length ? byId[id] : null;
 
+        public bool HasBlueprints => blueprintById.Count > 0;
+
         public BlueprintInfo GetBlueprint(int id) => blueprintById.TryGetValue(id, out BlueprintInfo blueprint) ? blueprint : null;
 
         public int DenseIndexOf(int id) => (uint)id < (uint)denseById.Length ? denseById[id] : -1;

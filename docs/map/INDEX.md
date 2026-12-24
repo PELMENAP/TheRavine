@@ -15,7 +15,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
 | `Assets/Scripts/Core/Settings` | 8 | 1329 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 145 |
-| `Assets/Scripts/Core/Settings/WorldData` | 17 | 1904 |
+| `Assets/Scripts/Core/Settings/WorldData` | 17 | 1907 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 179 |
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
@@ -55,7 +55,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 383 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 30 | 4792 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 30 | 4793 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 23 | 2385 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 172 |
@@ -79,7 +79,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Model/EntitySkills` | 1 | 9 |
 | `Assets/Scripts/Model/InventoryModel` | 13 | 1000 |
 | `Assets/Scripts/Model/InventoryModel/IInventory` | 3 | 28 |
-| `Assets/Scripts/ObjectSystem` | 2 | 213 |
+| `Assets/Scripts/ObjectSystem` | 2 | 215 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 200 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1302 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 12 | 2856 |
@@ -120,15 +120,15 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Colony` | 9 | 1006 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
 | `Assets/Scripts/UI/Guide` | 10 | 866 |
-| `Assets/Scripts/UI/Hints` | 4 | 685 |
+| `Assets/Scripts/UI/Hints` | 4 | 691 |
 | `Assets/Scripts/UI/Inventory` | 18 | 2254 |
 | `Assets/Scripts/UI/Log` | 3 | 153 |
 | `Assets/Scripts/UI/Market` | 8 | 1132 |
 | `Assets/Scripts/UI/Overlay` | 2 | 223 |
-| `Assets/Scripts/UI/Settings` | 5 | 1098 |
+| `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 928 |
 | `Assets/Scripts/UI/Windows` | 3 | 297 |
-| `Assets/Tests/EditMode` | 239 | 50251 |
+| `Assets/Tests/EditMode` | 239 | 50260 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies

@@ -372,6 +372,13 @@ public class WorldRegistryPathTests
     }
 
     [Test]
+    public void TheGenerationOfTheLineIsKeptByACloneAndAbsentInAFreshWorld()
+    {
+        Assert.AreEqual(0, new WorldState().lineGeneration);
+        Assert.AreEqual(3, new WorldState { lineGeneration = 3 }.Clone().lineGeneration);
+    }
+
+    [Test]
     public void WorldIdentitySurvivesRenameAndMigratesLocalCredentials()
     {
         string legacy = "old_" + Guid.NewGuid().ToString("N").Substring(0, 20);
