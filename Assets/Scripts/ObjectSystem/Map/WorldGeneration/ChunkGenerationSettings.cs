@@ -39,7 +39,22 @@ namespace TheRavine.Generator
         [Range(0f, 0.95f)] public float massifThreshold = 0.68f;
         [Min(0f)] public float massifHeight;
         // Share of massifHeight that the peaks reach: the mask and the ridges seldom peak together.
-        private const float MassifReach = 0.65f;
+        private const float MassifReach = 0.75f;
+
+        // Where water gathers: oceans at high values of the mask, wide dry plains at low ones, lakes between.
+        public NoiseLayerSettings seaNoiseSettings = NoiseLayerSettings.DefaultSea;
+        [Tooltip("0 leaves lakes to the landforms alone, 1 gives oceans and plains their full shape")]
+        [Range(0f, 1f)] public float seaStrength;
+        [Tooltip("Mask value where the shore starts and where the ocean is full")]
+        public Vector2 seaOcean = new(0.63f, 0.74f);
+        [Tooltip("Mask value where the plain is full and where it ends")]
+        public Vector2 seaPlain = new(0.36f, 0.48f);
+        [Tooltip("Ocean floor and mean height of the plain, in shares of maxTerrainHeight")]
+        public Vector2 seaHeights = new(-0.45f, 0.14f);
+        [Tooltip("Share of the relief left on the ocean floor and on the plain")]
+        public Vector2 seaRelief = new(0.25f, 0.2f);
+        [Tooltip("Metres around the world origin kept as dry plain, so that life does not start in the ocean")]
+        [Min(0f)] public float startLandRadius = 1000f;
 
         public int mountainRegionIndex = 8;
 

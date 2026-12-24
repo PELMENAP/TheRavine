@@ -15,13 +15,13 @@ namespace TheRavine.Generator
     public sealed class ChunkStore
     {
         private const int Magic  = 0x4B435652;
-        private const int Format = 11;
+        private const int Format = 12;
         private const int MinFormat = 8;
         private const int RavineFormat = 5;
         private const int HumusFormat = 7;
         private const int TreeSeedFormat = 9;
-        // Files before it hold heights of the terrain before the massifs, the half scale and the ravine ridge.
-        public const int TerrainFormat = 11;
+        // Files before it hold heights of the terrain before the massifs, the ravine ridge, the large scale and the oceans.
+        public const int TerrainFormat = 12;
         private const int MaxTreeSeedSpecies = 64;
         private const float MaxTreeSeeds = 1e6f;
         public const float MaxSoilEnergy = 1e7f;

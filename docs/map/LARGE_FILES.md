@@ -20,15 +20,15 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 786 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 754 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 749 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 725 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
+| `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 682 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 678 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 665 |
-| `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 660 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 637 |
@@ -36,6 +36,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 602 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 594 |
+| `Assets/Tests/EditMode/SoundIntakeTests.cs` | 592 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 579 |
@@ -53,12 +54,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 529 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 519 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 514 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 513 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 506 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 504 |
-| `Assets/Tests/EditMode/SoundIntakeTests.cs` | 504 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
 | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 503 |
 | `Assets/Tests/EditMode/FoodWebTests.cs` | 501 |
@@ -900,6 +900,73 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 759–785 struct FillChunkArraysJob
   - 777 Execute
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 11–753 class PlayerEntity
+  - 47 AddComponentsToEntity
+  - 60 AddCreatureComponents
+  - 100 AddWorldComponents
+  - 107 MirrorMoney
+  - 114 Init
+  - 119 SetUp
+  - 124 UpdateEntityCycle
+  - 138 TickMetabolism
+  - 242 StepChronicle
+  - 260 PreviewHeir
+  - 270 TryGuestRest
+  - 281 ToggleRest
+  - 287 NoteMoveRequest
+  - 289 EndRest
+  - 296 ResolveSimulation
+  - 302 StepColony
+  - 317 StepStress
+  - 329 RefreshSkillEffects
+  - 337 RescaleBudget
+  - 347 AwardSkillXp
+  - 349 CaptureSkills
+  - 359 CaptureProfileSkills
+  - 367 RestoreProfileSkills
+  - 382 CaptureProfileBody
+  - 384 RestoreProfileBody
+  - 400 TryCourt
+  - 422 TrySenseFood
+  - 436 TrySenseFuel
+  - 447 TryReadNeeds
+  - 455 RequestBoardWatch
+  - 457 RequestChronicleWatch
+  - 459 TryRead
+  - 506 ReportBirth
+  - 512 AdoptGenes
+  - 530 ApplySuccession
+  - 582 BurnDamage
+  - 592 WindDamage
+  - 608 LightningDamage
+  - 620 TornadoDamage
+  - 630 OnDied
+  - 644 Teleport
+  - 652 RequestEat
+  - 654 RequestMarketOrder
+  - 656 RequestMarketCancel
+  - 657 RequestMarketQuote
+  - 658 RequestMarketWatch
+  - 659 RequestCasino
+  - 661 RequestDeal
+  - 662 RequestDealView
+  - 663 RequestLobby
+  - 666 TryEat
+  - 679 TryForage
+  - 699 TakeDamage
+  - 710 RaidCaravan
+  - 717 RequestPlace
+  - 718 RequestPickUp
+  - 719 RequestCraft
+  - 720 RequestInventoryLayout
+  - 721 IsInventoryLayoutAcknowledged
+  - 723 RestoreProfileVitals
+  - 731 ApplyServerVitals
+  - 739 SetControlMode
+  - 749 DeepClean
+
 ## `Assets/Scripts/Editor/RemainsMeshBuilder.cs`
 
 - 7–750 class RemainsMeshBuilder
@@ -938,73 +1005,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 111 Key
   - 119–126 struct Section
     - 124 At
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
-
-- 11–748 class PlayerEntity
-  - 47 AddComponentsToEntity
-  - 60 AddCreatureComponents
-  - 100 AddWorldComponents
-  - 107 MirrorMoney
-  - 114 Init
-  - 119 SetUp
-  - 124 UpdateEntityCycle
-  - 138 TickMetabolism
-  - 239 StepChronicle
-  - 257 PreviewHeir
-  - 267 TryGuestRest
-  - 278 ToggleRest
-  - 284 NoteMoveRequest
-  - 286 EndRest
-  - 293 ResolveSimulation
-  - 299 StepColony
-  - 314 StepStress
-  - 326 RefreshSkillEffects
-  - 334 RescaleBudget
-  - 344 AwardSkillXp
-  - 346 CaptureSkills
-  - 356 CaptureProfileSkills
-  - 364 RestoreProfileSkills
-  - 379 CaptureProfileBody
-  - 381 RestoreProfileBody
-  - 397 TryCourt
-  - 419 TrySenseFood
-  - 433 TrySenseFuel
-  - 444 TryReadNeeds
-  - 452 RequestBoardWatch
-  - 454 RequestChronicleWatch
-  - 456 TryRead
-  - 503 ReportBirth
-  - 509 AdoptGenes
-  - 527 ApplySuccession
-  - 579 BurnDamage
-  - 589 WindDamage
-  - 605 LightningDamage
-  - 617 TornadoDamage
-  - 627 OnDied
-  - 641 Teleport
-  - 649 RequestEat
-  - 651 RequestMarketOrder
-  - 653 RequestMarketCancel
-  - 654 RequestMarketQuote
-  - 655 RequestMarketWatch
-  - 656 RequestCasino
-  - 658 RequestDeal
-  - 659 RequestDealView
-  - 660 RequestLobby
-  - 663 TryEat
-  - 676 TryForage
-  - 696 TakeDamage
-  - 705 RaidCaravan
-  - 712 RequestPlace
-  - 713 RequestPickUp
-  - 714 RequestCraft
-  - 715 RequestInventoryLayout
-  - 716 IsInventoryLayoutAcknowledged
-  - 718 RestoreProfileVitals
-  - 726 ApplyServerVitals
-  - 734 SetControlMode
-  - 744 DeepClean
 
 ## `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs`
 
@@ -1149,6 +1149,40 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 657 VariableSubstitutionIsSinglePassAndKeepsUnknownPlaceholders
   - 669 SubstitutionOfManyBracesIsLinear
 
+## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
+
+- 15–681 class BoidsBehaviour
+  - 65 Awake
+  - 68 Start
+  - 74 OnMapUpdate
+  - 76 ViewerXZ
+  - 82 GetTargetPositionCloseToViewer
+  - 88 NextFlockInterval
+  - 91 StartBoids
+  - 121 Allocate
+  - 209 AcquireServices
+  - 225 ReleaseServices
+  - 233 RebuildWorld
+  - 242 ClearPerchRefs
+  - 247 ResetState
+  - 287 Update
+  - 420 OwnAir
+  - 434 ApplyViewRotations
+  - 443 TickFlocks
+  - 460 LateUpdate
+  - 473 PlayNearbyBirdCall
+  - 496 CollectTakeOffs
+  - 516 RaiseTakeOffAlarms
+  - 539 ValidatePerches
+  - 557 UpdateAnimation
+  - 597 Progress
+  - 600 CompleteJobs
+  - 607 DisableBoids
+  - 614 SetBirdsVisible
+  - 622 OnDisable
+  - 624 OnDestroy
+  - 630 DisposeAll
+
 ## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
 
 - 14–45 struct MotionState
@@ -1256,40 +1290,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 635 BreakUp
   - 66–70 struct PendingPickUp
   - 72–78 struct PendingPlace
-
-## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
-
-- 15–659 class BoidsBehaviour
-  - 63 Awake
-  - 66 Start
-  - 72 OnMapUpdate
-  - 74 ViewerXZ
-  - 80 GetTargetPositionCloseToViewer
-  - 86 NextFlockInterval
-  - 89 StartBoids
-  - 119 Allocate
-  - 207 AcquireServices
-  - 223 ReleaseServices
-  - 231 RebuildWorld
-  - 240 ClearPerchRefs
-  - 245 ResetState
-  - 285 Update
-  - 406 OwnAir
-  - 420 ApplyViewRotations
-  - 429 TickFlocks
-  - 446 LateUpdate
-  - 459 PlayNearbyBirdCall
-  - 482 CollectTakeOffs
-  - 494 RaiseTakeOffAlarms
-  - 517 ValidatePerches
-  - 535 UpdateAnimation
-  - 575 Progress
-  - 578 CompleteJobs
-  - 585 DisableBoids
-  - 592 SetBirdsVisible
-  - 600 OnDisable
-  - 602 OnDestroy
-  - 608 DisposeAll
 
 ## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
 
@@ -1573,6 +1573,53 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 535 SpawnWeatherNearViewer
   - 541 SpawnWeather
   - 555 OnDestroy
+
+## `Assets/Tests/EditMode/SoundIntakeTests.cs`
+
+- 7–592 class SoundIntakeTests
+  - 9 Step
+  - 14 Clip
+  - 16 ThunderArrivesAfterTheFlashAndScalesWithDistance
+  - 24 AdjacentChunkUsesTheCrackForGroundStrikes
+  - 37 ThunderFadesToSilenceWithDistance
+  - 46 RipplesFadeGraduallyAsTheirSourceSinksBelowTheSurface
+  - 102 FootstepBurstLeavesCapacityForProtectedRequests
+  - 116 OrdinaryOverflowKeepsTheOldestAndReportsFull
+  - 129 CriticalOverflowKeepsTheNewest
+  - 144 ClearDropsPendingRequestsOfBothRings
+  - 157 SubmitAndDequeueDoNotAllocateOnceWarm
+  - 171 NeighbouringCellsWithTheSameZAreIndependent
+  - 183 NegativeCellsKeepTheirOwnIdentity
+  - 196 FamilyAndLevelSeparateTheIdentity
+  - 207 CollidingIdentitiesNeverAliasEachOther
+  - 220 CooldownExpiresAndADroppedRequestLeavesNoCooldown
+  - 233 DedupeChecksAndMarksDoNotAllocate
+  - 246 TopKStaysBoundedAndSortedAndReturnsLosers
+  - 266 TopKFindsIdentityAndRemovesIt
+  - 282 TopKOfferDoesNotAllocate
+  - 295 MissingSurfaceFallsBackToTheUnknownEntry
+  - 309 EntriesWithoutClipsAreSkippedSoTheFallbackStillWorks
+  - 319 ProfileOverrideReplacesTheDefaultForItsCue
+  - 329 NeutralModulationLeavesPitchAndVolumeUnchanged
+  - 339 BodyParametersMoveThePitchOnlyWhenTheEntryAsksForIt
+  - 350 OpposedCrowdsFillDifferentBucketsWithDifferentCentroids
+  - 374 ClusterLevelRespectsTheCeilingAndDecaysToSilence
+  - 390 ClusterBucketRefusesHitsBeyondItsBound
+  - 401 ClusterAddAndAdvanceDoNotAllocate
+  - 413 AmbienceGateKeepsItsStateBetweenTheTwoThresholds
+  - 429 AmbienceGateSmoothsUpAndFinishesAtZero
+  - 444 AmbienceWithoutClipsStaysSilentEvenInAStrongWind
+  - 463 AmbienceFollowsTheEnvironmentAndNeedsAListener
+  - 496 LowlandWindOnlyAudibleDuringGusts
+  - 527 ShoreGainSuppressesDryShorePopsAndRampsIntoShallowWater
+  - 539 TornadoAndWildWindUseWindFallbackAndRespectListener
+  - 580 NewActionAndDamageCuesAreValidAndGroupedForDedupe
+  - 55–100 class FakeEnvironment
+    - 70 TryReadWind
+    - 77 WaterDepth
+    - 79 TryReadFire
+    - 86 TryReadTornado
+    - 94 TryReadWildWind
 
 ## `Assets/Tests/EditMode/CritterLifecycleTests.cs`
 
@@ -2116,6 +2163,25 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 458 DisposeArrays
   - 507 Dispose
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
+
+- 24–515 class PlayerController
+  - 185 OnNetworkSpawn
+  - 194 SetInitialValues
+  - 219 SetUp
+  - 301 BindCamera
+  - 307 ApplyControlType
+  - 329 SavePlayerPosition
+  - 337 DelayedInit
+  - 370 GetPlayerComponents
+  - 385 AttachViewOrientation
+  - 399 ProcessInput
+  - 407 ApplyControlMode
+  - 421 CancelInput
+  - 435 ResetAim
+  - 450 OnNetworkDespawn
+  - 494 OnDisable
+
 ## `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs`
 
 - 5–514 class WorldCodexService
@@ -2148,25 +2214,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 474 StakesAreLegal
   - 487 IsLegal
   - 504 Clear
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
-
-- 24–512 class PlayerController
-  - 184 OnNetworkSpawn
-  - 193 SetInitialValues
-  - 218 SetUp
-  - 300 BindCamera
-  - 306 ApplyControlType
-  - 328 SavePlayerPosition
-  - 336 DelayedInit
-  - 369 GetPlayerComponents
-  - 384 AttachViewOrientation
-  - 398 ProcessInput
-  - 406 ApplyControlMode
-  - 420 CancelInput
-  - 434 ResetAim
-  - 447 OnNetworkDespawn
-  - 491 OnDisable
 
 ## `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs`
 
@@ -2247,48 +2294,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 466 MirrorCommand
   - 472 ApplyAdd
   - 487 Spread
-
-## `Assets/Tests/EditMode/SoundIntakeTests.cs`
-
-- 7–504 class SoundIntakeTests
-  - 9 Step
-  - 14 Clip
-  - 16 ThunderArrivesAfterTheFlashAndScalesWithDistance
-  - 24 AdjacentChunkUsesTheCrackForGroundStrikes
-  - 37 ThunderFadesToSilenceWithDistance
-  - 46 RipplesFadeGraduallyAsTheirSourceSinksBelowTheSurface
-  - 80 FootstepBurstLeavesCapacityForProtectedRequests
-  - 94 OrdinaryOverflowKeepsTheOldestAndReportsFull
-  - 107 CriticalOverflowKeepsTheNewest
-  - 122 ClearDropsPendingRequestsOfBothRings
-  - 135 SubmitAndDequeueDoNotAllocateOnceWarm
-  - 149 NeighbouringCellsWithTheSameZAreIndependent
-  - 161 NegativeCellsKeepTheirOwnIdentity
-  - 174 FamilyAndLevelSeparateTheIdentity
-  - 185 CollidingIdentitiesNeverAliasEachOther
-  - 198 CooldownExpiresAndADroppedRequestLeavesNoCooldown
-  - 211 DedupeChecksAndMarksDoNotAllocate
-  - 224 TopKStaysBoundedAndSortedAndReturnsLosers
-  - 244 TopKFindsIdentityAndRemovesIt
-  - 260 TopKOfferDoesNotAllocate
-  - 273 MissingSurfaceFallsBackToTheUnknownEntry
-  - 287 EntriesWithoutClipsAreSkippedSoTheFallbackStillWorks
-  - 297 ProfileOverrideReplacesTheDefaultForItsCue
-  - 307 NeutralModulationLeavesPitchAndVolumeUnchanged
-  - 317 BodyParametersMoveThePitchOnlyWhenTheEntryAsksForIt
-  - 328 OpposedCrowdsFillDifferentBucketsWithDifferentCentroids
-  - 352 ClusterLevelRespectsTheCeilingAndDecaysToSilence
-  - 368 ClusterBucketRefusesHitsBeyondItsBound
-  - 379 ClusterAddAndAdvanceDoNotAllocate
-  - 391 AmbienceGateKeepsItsStateBetweenTheTwoThresholds
-  - 407 AmbienceGateSmoothsUpAndFinishesAtZero
-  - 422 AmbienceWithoutClipsStaysSilentEvenInAStrongWind
-  - 441 AmbienceFollowsTheEnvironmentAndNeedsAListener
-  - 474 LowlandWindOnlyAudibleDuringGusts
-  - 55–78 class FakeEnvironment
-    - 63 TryReadWind
-    - 70 WaterDepth
-    - 72 TryReadFire
 
 ## `Assets/Tests/EditMode/WorldCommandBufferTests.cs`
 

@@ -103,6 +103,17 @@ namespace TheRavine.Generator
             weightedStrength = 0f
         };
 
+        public readonly static NoiseLayerSettings DefaultSea = new()
+        {
+            noiseType        = FastNoiseLite.NoiseType.OpenSimplex2,
+            fractalType      = FastNoiseLite.FractalType.FBm,
+            frequency        = 0.00015f,
+            octaves          = 4,
+            lacunarity       = 2f,
+            gain             = 0.4f,
+            weightedStrength = 0f
+        };
+
         public readonly static NoiseLayerSettings DefaultLandformWarp = new()
         {
             noiseType        = FastNoiseLite.NoiseType.OpenSimplex2,

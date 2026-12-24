@@ -64,7 +64,8 @@ public static class BiomePresets
         heightScale      = 0.75f,
         heightOffset     = 0.08f,
         hasRivers        = true,
-        riverBlend       = NarrowRiver
+        riverBlend       = NarrowRiver,
+        albedoLayer      = 2
     };
 
     public static BiomeSettings Steppe => new()
@@ -77,7 +78,8 @@ public static class BiomePresets
         heightScale      = 0.65f,
         heightOffset     = 0.10f,
         hasRivers        = true,
-        riverBlend       = NarrowRiver
+        riverBlend       = NarrowRiver,
+        albedoLayer      = 1
     };
 
     public static BiomeSettings TemperateForest => new()
@@ -90,7 +92,8 @@ public static class BiomePresets
         heightScale      = 0.90f,
         heightOffset     = 0.06f,
         hasRivers        = true,
-        riverBlend       = WideRiver
+        riverBlend       = WideRiver,
+        albedoLayer      = 3
     };
 
     public static BiomeSettings TemperateRainforest => new()
@@ -103,7 +106,8 @@ public static class BiomePresets
         heightScale      = 1.10f,
         heightOffset     = 0.04f,
         hasRivers        = true,
-        riverBlend       = WideRiver
+        riverBlend       = WideRiver,
+        albedoLayer      = 4
     };
 
     public static BiomeSettings Desert => new()
@@ -116,7 +120,8 @@ public static class BiomePresets
         heightScale      = 0.55f,
         heightOffset     = 0.12f,
         hasRivers        = true,
-        riverBlend       = WadiRiver
+        riverBlend       = WadiRiver,
+        albedoLayer      = 8
     };
 
     public static BiomeSettings Savanna => new()
@@ -129,7 +134,8 @@ public static class BiomePresets
         heightScale      = 0.62f,
         heightOffset     = 0.09f,
         hasRivers        = true,
-        riverBlend       = NarrowRiver
+        riverBlend       = NarrowRiver,
+        albedoLayer      = 0
     };
 
     public static BiomeSettings TropicalForest => new()
@@ -142,7 +148,8 @@ public static class BiomePresets
         heightScale      = 0.85f,
         heightOffset     = 0.07f,
         hasRivers        = true,
-        riverBlend       = WideRiver
+        riverBlend       = WideRiver,
+        albedoLayer      = 5
     };
 
     public static BiomeSettings TropicalRainforest => new()
@@ -155,7 +162,8 @@ public static class BiomePresets
         heightScale      = 1.15f,
         heightOffset     = 0.05f,
         hasRivers        = true,
-        riverBlend       = WideRiver
+        riverBlend       = WideRiver,
+        albedoLayer      = 6
     };
 
     public static BiomeSettings Wetlands => new()
@@ -168,7 +176,8 @@ public static class BiomePresets
         heightScale      = 0.45f,
         heightOffset     = 0.05f,
         hasRivers        = true,
-        riverBlend       = SwampRiver
+        riverBlend       = SwampRiver,
+        albedoLayer      = 9
     };
 
     public readonly static BiomeSettings[] All = new[]

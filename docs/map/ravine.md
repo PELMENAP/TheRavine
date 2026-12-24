@@ -62,7 +62,7 @@ Tests: `Assets/Tests/EditMode/RavineProfileTests.cs`, `Assets/Tests/EditMode/Chu
 
 - Chunk files store absolute heights and object y. Format 8 indexes objects by build cell; older files are refused.
 - `worlds/{id}/explored.bin` holds `ExploredRelief`. A file of another seed or `ChunkStore.TerrainFormat` is ignored; the land is then seen anew.
-- Formats 8 to 10 hold heights of an older terrain: `ChunkStore.MoveToNewTerrain` moves placed objects and height edits by one whole step onto the new ground, not below the water.
+- Formats 8 to 11 hold heights of an older terrain: `ChunkStore.MoveToNewTerrain` moves placed objects and height edits by one whole step onto the new ground, not below the water.
 - Files of format below 5 are read only for chunks whose z range has no elevation; elsewhere they are refused like an unknown version.
 
 ## Invariants

@@ -28,16 +28,26 @@ Read `docs/map/world.md` first; do not read `Assets/Scripts/ObjectSystem/Map/Too
 - `HeightRiverMapJob` adds them after the landform scale; ridges come from the ridge noise; `riverCarve` fades to 0 under a massif.
 - `MapGenerator.ReliefHeight` is the highest relief. Bounds and shadow reach use it; `maxTerrainHeight` is only the unit of relief.
 
+## Oceans, plains, start land
+
+- `SeaParams` (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/SeaParams.cs`) over the noise `seaNoiseSettings`, valley only; `seaStrength` 0 leaves it out.
+  High values of the mask are ocean, low values a dry plain with little relief, the band between keeps the landforms with their lakes and hills.
+- It changes the height after the landform scale, not (c, r), so the erosion scale does not depend on it. Rivers and massifs fade out in the ocean.
+- `startLandRadius`: around the world origin the land is a dry plain without rivers and massifs, for the player and every colony there alike.
+
 ## Biomes and snow
 
 - `BiomeModifierJob` starts from `biomeBaseWeight` of an unchanged height, so climate that no biome covers has no step at its border.
 - Biome 0 is `BiomePresets.HeatherMoor`: cold ground and mountain slopes. Wall and mountain cells also carry index 0.
+- `BiomeSettings.albedoLayer` is a layer of `Assets/Sprites/TerrainTextureArray.asset`; the normal maps use the same number. Order: savanna, steppe, taiga, temperate forest,
+  temperate rainforest, tropical forest, tropical rainforest, tundra, desert, swamp. The moor uses the taiga layer.
 - Snow is not a biome: `Assets/Shaders/Include/SnowLine.hlsl` (`SnowCover`) takes world height, slope and season. Values: header `Snow` of `ChunkGenerationSettings`, sent by `BiomeShaderGlobals`.
 - `SnowAtHeight` also thins the grass in `PlaceGrass.compute`.
 
 ## Revision of saved settings
 
 - `TerrainRevision` (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/TerrainRevision.cs`) brings settings with an older `terrainRevision` to the current shape.
+- Revisions are applied one after another from the saved one: a new change is a new step, an old step is not edited.
 - It runs in memory in `MapGenerator.SetUpAsync`, and on the prefab by `TerrainRevisionSetup` on Play.
 - A change of terrain shape raises `TerrainRevision.Current` and the `TerrainFormat` of `ChunkStore` together.
 
