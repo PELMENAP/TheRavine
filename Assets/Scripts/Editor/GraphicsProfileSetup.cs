@@ -44,6 +44,7 @@ public sealed class GraphicsProfileSetup : IPreprocessBuildWithReport
         EnsureAmbientOcclusion(renderer);
         EnsureSunShafts(renderer);
         foreach (string path in PipelinePaths) EnsureShadows(path);
+        EnsureOpaqueCopy(PipelinePaths[0]);
         NormalMapSetup.Install();
     }
 
@@ -75,6 +76,22 @@ public sealed class GraphicsProfileSetup : IPreprocessBuildWithReport
         EditorUtility.SetDirty(pipeline);
         AssetDatabase.SaveAssetIfDirty(pipeline);
         Debug.Log($"[GraphicsProfileSetup] {path}: shadow bias {ShadowBias}, near cascade {split.floatValue * pipeline.shadowDistance} m");
+    }
+
+    // The bottom seen through the water comes from the opaque texture: a quarter of the size would blur it.
+    // Only the water reads that texture, and only the 4x bilinear value of the project is replaced.
+    private static void EnsureOpaqueCopy(string path)
+    {
+        var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path);
+        if (pipeline == null || pipeline.opaqueDownsampling != Downsampling._4xBilinear) return;
+
+        using var data = new SerializedObject(pipeline);
+        var downsampling = data.FindProperty("m_OpaqueDownsampling");
+        if (downsampling == null) throw new BuildFailedException($"Unexpected URP opaque texture layout in {path}.");
+        downsampling.intValue = (int)Downsampling.None;
+        data.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(pipeline);
+        AssetDatabase.SaveAssetIfDirty(pipeline);
     }
 
     internal static void EnsureAmbientOcclusion(UniversalRendererData renderer)

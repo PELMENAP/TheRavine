@@ -160,8 +160,7 @@ namespace TheRavine.Base
             {
                 nextEnvironmentUpdate = Time.unscaledTime + environmentUpdateInterval;
                 if (RenderSettings.ambientMode == AmbientMode.Skybox) RenderSettings.ambientIntensity = skyAmbient;
-                // A custom source without a cubemap reflects black: water and smooth surfaces take the sky instead.
-                if (RenderSettings.customReflectionTexture == null) RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+                SkyGlobals.Publish(skyboxMaterial);
                 DynamicGI.UpdateEnvironment();
             }
         }

@@ -73,9 +73,9 @@ public class GraphicsOptionsTests
     }
 
     [TestCase(GraphicsPreset.Low, 0)]
-    [TestCase(GraphicsPreset.Medium, 8)]
-    [TestCase(GraphicsPreset.High, 12)]
-    [TestCase(GraphicsPreset.Ultra, 16)]
+    [TestCase(GraphicsPreset.Medium, 10)]
+    [TestCase(GraphicsPreset.High, 16)]
+    [TestCase(GraphicsPreset.Ultra, 24)]
     public void ShoreReflectionStepsGrowWithThePreset(GraphicsPreset preset, int steps)
     {
         var settings = new GlobalSettings();

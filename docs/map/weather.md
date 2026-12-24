@@ -84,7 +84,7 @@ One node per chunk, `airSide`² nodes around the window centre, one Burst job pe
 ## Weather rendering
 
 - `WeatherView` uploads the map to the `RGBAHalf` `_WeatherMap` only when `WeatherEvent.Version` changes; shader side `Assets/Shaders/Effects/WeatherCommon.hlsl`.
-- Between steps it shifts storm clouds, shafts and map samples by velocity × (now − `StepTime`) (`_WeatherShift`). A replica integrates its own `CloudMotion`.
+- Between steps it shifts storm clouds, shafts and map samples by velocity × (now − `StepTime`) (`_WeatherShift.xy`; `zw` drives gusts on water). A replica integrates its own `CloudMotion`.
 - `Assets/Resources/Weather/Rain.shader`: mesh-less drops in a box around the camera, kept by the local rain. The `RAIN_SHAFT` variant draws a leaning column of
   rain per storm cell in slices along the ray, from inside the cloud base down. A slice writes its own depth, so the depth test hides it; no depth texture is read.
   Unloaded cells use the ravine elevation. An empty Shaft material field uses Rain; the Editor refreshes copies in Play Mode.

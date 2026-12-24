@@ -7,7 +7,7 @@
 TEXTURE2D(_WeatherMap);
 SAMPLER(sampler_WeatherMap);
 float4 _WeatherRect;
-// How far the weather has moved since the step that wrote the map.
+// xy: how far the weather has moved since the step that wrote the map, zw: the way of the wind at the camera so far.
 float4 _WeatherShift;
 float4 _WeatherWind;
 float  _LightningFlash;

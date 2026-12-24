@@ -114,6 +114,8 @@ namespace TheRavine.Generator
         private int _version = -1;
         private float2 _wind;
         private float2 _gust;
+        // The way of the wind so far: gusts on the water move by it and do not jump when the wind turns.
+        private float2 _windTravel;
         private bool _disposed;
 #if UNITY_EDITOR
         private int _rainMaterialDirty = -1;
@@ -275,7 +277,7 @@ namespace TheRavine.Generator
                 float dt = SimulationClock.DeltaTime;
                 CloudMotion motion = ViewMotion(dt, out float since);
                 float2 drift = motion.Velocity * since;
-                Shader.SetGlobalVector(WeatherShiftId, new Vector4(drift.x, drift.y, 0f, 0f));
+                Shader.SetGlobalVector(WeatherShiftId, new Vector4(drift.x, drift.y, _windTravel.x, _windTravel.y));
 
                 bool stepped = _weather.Version != _version;
                 if (stepped)
@@ -528,6 +530,7 @@ namespace TheRavine.Generator
             float k = 1f - math.exp(-dt * math.max(_settings.windSmoothing, 0f));
             _wind = math.lerp(_wind, sampler.Sample(at), k);
             _gust = math.lerp(_gust, sampler.Local(at), k);
+            _windTravel += _wind * dt;
             Shader.SetGlobalVector(WindId, new Vector4(_wind.x, _wind.y, _gust.x, _gust.y));
             if (_windField != null) _windField.Sway(_wind);
         }

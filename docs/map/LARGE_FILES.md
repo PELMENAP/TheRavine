@@ -39,7 +39,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 579 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 575 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 570 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 573 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
@@ -1673,28 +1673,28 @@ Line numbers are those of the last generation; after local edits treat them as a
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs`
 
 - 13–38 class WeatherViewSettings
-- 40–569 class WeatherView
-  - 124 TryCreate
-  - 150 CreateMaterial
-  - 168 SetRainVariant
-  - 178 RefreshMaterial
-  - 191 DestroyMaterial
-  - 196 WeatherView
-  - 260 Render
-  - 312 ViewMotion
-  - 326 RefreshCloudLook
-  - 337 UploadMap
-  - 355 UploadFog
-  - 370 RebuildShafts
-  - 421 DrawClouds
-  - 441 UpdateShadowMap
-  - 456 TryGetSunDirection
-  - 470 UpdateSky
-  - 494 DrawDrops
-  - 504 DrawShafts
-  - 511 RainNear
-  - 523 UpdateWind
-  - 535 Dispose
+- 40–572 class WeatherView
+  - 126 TryCreate
+  - 152 CreateMaterial
+  - 170 SetRainVariant
+  - 180 RefreshMaterial
+  - 193 DestroyMaterial
+  - 198 WeatherView
+  - 262 Render
+  - 314 ViewMotion
+  - 328 RefreshCloudLook
+  - 339 UploadMap
+  - 357 UploadFog
+  - 372 RebuildShafts
+  - 423 DrawClouds
+  - 443 UpdateShadowMap
+  - 458 TryGetSunDirection
+  - 472 UpdateSky
+  - 496 DrawDrops
+  - 506 DrawShafts
+  - 513 RainNear
+  - 525 UpdateWind
+  - 538 Dispose
   - 76–82 struct ShaftInstance
 
 ## `Assets/Scripts/SFX/Audio/AudioService.cs`

@@ -138,7 +138,7 @@ The requested mode is kept and returns when the water does. Hiding only the cent
 The transparent mode reads the raw colour history of step 10 (water and absorption, no fog); the opaques-only mode reads that of step 7.
 Without a history no previous colour is bound; where the SSR alpha is zero the helper returns the environment term.
 No URP asset requests the opaque texture: `ClientGraphics` asks for it on the main camera only, see [water.md](water.md).
-Absorption comes from depth, transmission from the premultiplied blend and distortion from the normal; scene colour is not refracted.
+Absorption comes from depth, transmission from the premultiplied blend and distortion from the normal; refraction reads the opaque texture ([water.md](water.md)).
 Volumetric fog is the only fog on water pixels (scene fog is off in the test scene). It runs once over camera to surface or opaque pixel; reflections carry no fog.
 Density and height of the fog come from the simulated air ([weather.md](weather.md)) and rain. The fog resolution (full, half or quarter, asset half) is separate from SSR and AO.
 The fog clip uses one plane per camera from the height provider; the water plane pass writes it even when caustics and underwater post are off. Transparent particles receive no SSR.

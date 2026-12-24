@@ -76,12 +76,12 @@ namespace TheRavine.Base
             };
         }
 
-        // Ray steps of the shore reflection in Water.shader. Zero leaves the sky and the ravine wall, which need no extra textures.
+        // Ray steps of the shore reflection in Water.shader. Zero leaves the sky and the ravine wall and turns refraction off.
         public int WaterSteps => Preset switch
         {
-            GraphicsPreset.Medium => 8,
-            GraphicsPreset.High => 12,
-            GraphicsPreset.Ultra => 16,
+            GraphicsPreset.Medium => 10,
+            GraphicsPreset.High => 16,
+            GraphicsPreset.Ultra => 24,
             _ => 0
         };
 
