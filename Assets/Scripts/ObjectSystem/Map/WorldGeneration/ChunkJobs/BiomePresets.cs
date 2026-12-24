@@ -49,6 +49,7 @@ public static class BiomePresets
         heightOffset     = 0.08f,
         hasRivers        = true,
         riverBlend       = NarrowRiver,
+        relief           = new BiomeRelief { hills = 20f, crags = 32f },
         albedoLayer      = 2,
         tint             = new Color(0.86f, 0.68f, 0.84f, 1f),
         grassTint        = new Color(0.78f, 0.42f, 0.72f, 1f)
@@ -65,6 +66,7 @@ public static class BiomePresets
         heightOffset     = 0.08f,
         hasRivers        = true,
         riverBlend       = NarrowRiver,
+        relief           = new BiomeRelief { hills = 38f, crags = 34f },
         albedoLayer      = 2
     };
 
@@ -79,6 +81,7 @@ public static class BiomePresets
         heightOffset     = 0.10f,
         hasRivers        = true,
         riverBlend       = NarrowRiver,
+        relief           = new BiomeRelief { hills = 8f, gullies = 24f },
         albedoLayer      = 1
     };
 
@@ -93,6 +96,7 @@ public static class BiomePresets
         heightOffset     = 0.06f,
         hasRivers        = true,
         riverBlend       = WideRiver,
+        relief           = new BiomeRelief { hills = 48f, crags = 16f },
         albedoLayer      = 3
     };
 
@@ -107,6 +111,7 @@ public static class BiomePresets
         heightOffset     = 0.04f,
         hasRivers        = true,
         riverBlend       = WideRiver,
+        relief           = new BiomeRelief { hills = 26f, crags = 45f, gullies = 24f },
         albedoLayer      = 4
     };
 
@@ -121,6 +126,7 @@ public static class BiomePresets
         heightOffset     = 0.12f,
         hasRivers        = true,
         riverBlend       = WadiRiver,
+        relief           = new BiomeRelief { mesas = 48f, dunes = 14f },
         albedoLayer      = 8
     };
 
@@ -135,6 +141,7 @@ public static class BiomePresets
         heightOffset     = 0.09f,
         hasRivers        = true,
         riverBlend       = NarrowRiver,
+        relief           = new BiomeRelief { hills = 6f, crags = 26f, mesas = 36f },
         albedoLayer      = 0
     };
 
@@ -149,6 +156,7 @@ public static class BiomePresets
         heightOffset     = 0.07f,
         hasRivers        = true,
         riverBlend       = WideRiver,
+        relief           = new BiomeRelief { hills = 42f, gullies = 32f },
         albedoLayer      = 5
     };
 
@@ -163,6 +171,7 @@ public static class BiomePresets
         heightOffset     = 0.05f,
         hasRivers        = true,
         riverBlend       = WideRiver,
+        relief           = new BiomeRelief { hills = 18f, crags = 75f },
         albedoLayer      = 6
     };
 
@@ -177,6 +186,7 @@ public static class BiomePresets
         heightOffset     = 0.05f,
         hasRivers        = true,
         riverBlend       = SwampRiver,
+        relief           = new BiomeRelief { hills = 5f, pools = 1f },
         albedoLayer      = 9
     };
 

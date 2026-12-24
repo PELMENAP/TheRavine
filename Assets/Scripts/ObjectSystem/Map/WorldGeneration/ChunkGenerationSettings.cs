@@ -56,6 +56,9 @@ namespace TheRavine.Generator
         [Tooltip("Metres around the world origin kept as dry plain, so that life does not start in the ocean")]
         [Min(0f)] public float startLandRadius = 1000f;
 
+        [Header("Local Relief")]
+        public LocalReliefSettings localRelief = new();
+
         public int mountainRegionIndex = 8;
 
         public TerrainType[] regions;

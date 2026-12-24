@@ -53,7 +53,7 @@ public class Noise
         sea = SeaParams.From(settings);
     }
 
-    private FastNoiseLite BuildNoise(in NoiseLayerSettings s, int seed)
+    public static FastNoiseLite BuildNoise(in NoiseLayerSettings s, int seed)
     {
         var noise = new FastNoiseLite(seed);
         noise.SetNoiseType(s.noiseType);
