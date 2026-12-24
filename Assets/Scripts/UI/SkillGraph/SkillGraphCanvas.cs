@@ -152,6 +152,8 @@ public sealed class SkillGraphCanvas : VisualElement
             painter.lineWidth = SkillGraphPalette.EdgeWidthOf(kind);
             painter.strokeColor = SkillGraphPalette.EdgeColor(kind);
             Vector2 a = SlotToScreen(from), b = SlotToScreen(to);
+            // A link ends at the rim of a node: some nodes are half transparent.
+            if (!SkillGraphGeometry.Inset(ref a, ref b, SkillGraphPalette.NodeSize * 0.5f)) continue;
             if (kind == SkillEdgeKind.Potential) DrawDashed(painter, a, b);
             else DrawLine(painter, a, b);
         }

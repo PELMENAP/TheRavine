@@ -92,8 +92,8 @@ public static class SkillGraphQuery
             for (ulong near = potential[u] & visible & ~((2ul << u) - 1ul); near != 0ul; near &= near - 1ul)
             {
                 int w = math.tzcnt(near);
-                if (((open >> u) & 1ul) == 0ul && ((open >> w) & 1ul) == 0ul) continue;
-                SkillEdgeKind kind = topology.IsActive(u, w)
+                bool closed = ((open >> u) & 1ul) == 0ul && ((open >> w) & 1ul) == 0ul;
+                SkillEdgeKind kind = closed ? SkillEdgeKind.Frame : topology.IsActive(u, w)
                     ? (topology.IsBridge(u, w) ? SkillEdgeKind.Bridge : SkillEdgeKind.Active)
                     : SkillEdgeKind.Potential;
                 snapshot.AddEdge(u, w, kind);

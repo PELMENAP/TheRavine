@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 public sealed partial class SimulationRules
 {
-    public const float DefaultSkillK4Quantile = 0.15f;
     public const int DefaultSkillIslandDropMax = 2;
 
     [SerializeField, FrameField] private float skillTalentMin = 0.25f;
@@ -30,7 +29,6 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float skillSweepInterval = 5f;
     [SerializeField] private int skillIslandDropMax = DefaultSkillIslandDropMax;
     [SerializeField] private float skillForestGeneRange = 0.25f;
-    [SerializeField] private float skillK4Quantile = DefaultSkillK4Quantile;
     [SerializeField] private float skillReplicateInterval = 1f;
     [SerializeField] private float skillLevelFixedScale = 100f;
 
@@ -58,7 +56,6 @@ public sealed partial class SimulationRules
     public float SkillSweepInterval => skillSweepInterval;
     public int SkillIslandDropMax => skillIslandDropMax;
     public float SkillForestGeneRange => skillForestGeneRange;
-    public float SkillK4Quantile => skillK4Quantile;
     public float SkillReplicateInterval => skillReplicateInterval;
     public float SkillLevelFixedScale => skillLevelFixedScale;
 
@@ -90,7 +87,6 @@ public sealed partial class SimulationRules
         if (!(skillSweepInterval >= 1f)) skillSweepInterval = 1f;
         skillIslandDropMax = math.clamp(skillIslandDropMax, 0, 2);
         skillForestGeneRange = math.clamp(skillForestGeneRange, 0f, 1f);
-        skillK4Quantile = math.clamp(skillK4Quantile, 0f, 1f);
         if (!(skillReplicateInterval >= 0.1f)) skillReplicateInterval = 0.1f;
         skillLevelFixedScale = math.clamp(skillLevelFixedScale, 1f, 100f);
     }

@@ -389,6 +389,7 @@ namespace TheRavine.EntityControl
             packet.BridgeCount = (byte)save.bridges.Length;
             for (int i = 0; i < save.bridges.Length; i++) packet.Bridges[i] = save.bridges[i];
             for (int v = 0; v < n; v++) packet.Rows[v] = save.active[v];
+            packet.FitTo(_atlas);
 
             var topology = SkillGraphTopology.Create(_atlas, new float4(save.forest[0], save.forest[1], save.forest[2], save.forest[3]));
             if (!topology.TryApplyState(in packet, false))

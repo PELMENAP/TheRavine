@@ -31,17 +31,17 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 660 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
+| `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 637 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 625 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
+| `Assets/Tests/EditMode/SkillGraphTests.cs` | 602 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 579 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 579 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 575 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
-| `Assets/Tests/EditMode/SkillGraphTests.cs` | 562 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
-| `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 556 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 553 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
@@ -1356,6 +1356,47 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 581 Remove
   - 612 Finish
 
+## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
+
+- 7–637 class PlayerSkillGraphTests
+  - 14 SetUp
+  - 25 TearDown
+  - 34 FreePoints
+  - 36 FindBuildable
+  - 45 Snapshot
+  - 48 DrawnGenesStayInsideTheParameterRanges
+  - 64 ValidationRefusesBadArgumentsWithoutChangingState
+  - 91 BuildNeedsAnOpenEndpointAndEdgePoints
+  - 118 AMirrorNeverExecutesCommands
+  - 130 ToggleAndSyncFollowTheProtocol
+  - 145 TopologyAndLevelsReplicateToAMirror
+  - 180 UnchangedLevelsAreNotSentAgain
+  - 190 MaliciousTopologyPacketsAreRefusedWithoutChangingTheMirror
+  - 243 AsymmetricRowsAreRefused
+  - 257 MalformedLevelPacketsAreRefused
+  - 281 FixedPointKeepsTheRangeAndSaturates
+  - 291 SaveRoundTripsGenesTopologyAndLevels
+  - 314 ASavedLinkTheAtlasNoLongerHasIsPaidBackAndTheLevelsStay
+  - 338 ABranchThatHungOnALostLinkIsJoinedAgain
+  - 367 ABranchPrunedAtALostLinkComesBack
+  - 395 MalformedSavesStartAFreshGraph
+  - 431 ProfileRestoreRejectsInvalidGraphInsteadOfReplacingIt
+  - 453 OldSavesWithoutSkillsLoadAFreshGraph
+  - 468 EffectsFollowTheLevelsThroughTheSameModifiers
+  - 490 TickSweepsAndSolvesInAutoModeOnTheSameRulesAsAgents
+  - 502 HeirSkillLevelsSurviveSuccession
+  - 533 EveryIndexKeepsItsLevelWhateverForestTheHeirColonyDrew
+  - 556 SuccessionWithoutHeirStartsAFreshGraph
+  - 577 InheritedLevelsAreSanitised
+  - 596 AwardNeverAllocates
+  - 607 Copy
+  - 615–620 class SkillStoreHolder
+    - 618 SkillStoreHolder
+    - 619 Dispose
+  - 622–636 class Holder
+    - 626 Holder
+    - 631 Dispose
+
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
 
 - 23–624 class ChunkData
@@ -1456,6 +1497,47 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 587 MissingCells
 - 598–619 class CaravanRaid
   - 600 Try
+
+## `Assets/Tests/EditMode/SkillGraphTests.cs`
+
+- 6–602 class SkillGraphTests
+  - 13 SetUp
+  - 21 TearDown
+  - 31 BuildGridAtlas
+  - 34 Link
+  - 40 Topology
+  - 47 Connected
+  - 64 RowsOf
+  - 71 DefaultAtlasHasEighteenPointsInsideTheUnitSquare
+  - 84 DefaultAtlasPotentialIsSymmetricWithoutSelfLoops
+  - 95 DefaultAtlasPotentialIsConnectedAndHasNoK5
+  - 104 K5CheckFindsACompleteFiveClique
+  - 116 BuilderProducesValidAtlasesForEverySizeAndSeed
+  - 133 AnAtlasStoredWithCrossingLinksIsLinkedAnewOverTheSamePoints
+  - 168 XpTableHasAtMostTwoSourcesPerAction
+  - 183 FreshTreeHasNoCycleFactorBelowOne
+  - 191 IslandsAreDetachedFromTheMainComponent
+  - 203 OneAddedEdgeFormingATriangleGivesCliqueThreeForExactlyThreeVertices
+  - 224 ThreeAddedEdgesFormingK4GiveCliqueFour
+  - 239 BridgeIsReportedOnlyForEdgesOutsideCycles
+  - 262 BuildIsRefusedWithoutPointsAndLeavesStateUnchanged
+  - 287 PruneAndRestoreFollowTheBridgeRules
+  - 320 PruneRefusesACycleEdgeAndAnIsland
+  - 337 TalentIsOneAtTheOriginVertexAndNeverBelowTheMinimum
+  - 355 SixtyFourSkillsAtPeakOneEarnNoEdgePoints
+  - 374 DecayNeverCrossesTheSavingsFloor
+  - 390 CycleFactorLowersDecayInsideCyclesOnly
+  - 401 FallenSkillWithoutNeighboursGetsAPullAboveOnePointSix
+  - 421 NeighbourAbovePullsAHigherDelta
+  - 443 EffectGrowsWithTheFlooredLevelAndDividersInvert
+  - 454 AddXpOnAnUnavailableSkillChangesNothing
+  - 483 AddXpOnTheRootRaisesTheLevelAndEventuallyTheFlooredLevel
+  - 509 AddXpNeverAllocates
+  - 531 ModifiersAreNeutralUntilAChannelSkillLevelsUp
+  - 561 ModifiersIgnorePrunedSkills
+  - 596–601 class AtlasHandle
+    - 599 AtlasHandle
+    - 600 Dispose
 
 ## `Assets/Tests/EditMode/CritterLifecycleTests.cs`
 
@@ -1659,46 +1741,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 560 DbToLinear
   - 122–131 struct ChannelConfig
 
-## `Assets/Tests/EditMode/SkillGraphTests.cs`
-
-- 6–562 class SkillGraphTests
-  - 13 SetUp
-  - 21 TearDown
-  - 31 BuildGridAtlas
-  - 34 Link
-  - 40 Topology
-  - 47 Connected
-  - 64 RowsOf
-  - 71 DefaultAtlasHasEighteenPointsInsideTheUnitSquare
-  - 84 DefaultAtlasPotentialIsSymmetricWithoutSelfLoops
-  - 95 DefaultAtlasPotentialIsConnectedAndHasNoK5
-  - 104 K5CheckFindsACompleteFiveClique
-  - 116 BuilderProducesValidAtlasesForEverySizeAndSeed
-  - 128 XpTableHasAtMostTwoSourcesPerAction
-  - 143 FreshTreeHasNoCycleFactorBelowOne
-  - 151 IslandsAreDetachedFromTheMainComponent
-  - 163 OneAddedEdgeFormingATriangleGivesCliqueThreeForExactlyThreeVertices
-  - 184 ThreeAddedEdgesFormingK4GiveCliqueFour
-  - 199 BridgeIsReportedOnlyForEdgesOutsideCycles
-  - 222 BuildIsRefusedWithoutPointsAndLeavesStateUnchanged
-  - 247 PruneAndRestoreFollowTheBridgeRules
-  - 280 PruneRefusesACycleEdgeAndAnIsland
-  - 297 TalentIsOneAtTheOriginVertexAndNeverBelowTheMinimum
-  - 315 SixtyFourSkillsAtPeakOneEarnNoEdgePoints
-  - 334 DecayNeverCrossesTheSavingsFloor
-  - 350 CycleFactorLowersDecayInsideCyclesOnly
-  - 361 FallenSkillWithoutNeighboursGetsAPullAboveOnePointSix
-  - 381 NeighbourAbovePullsAHigherDelta
-  - 403 EffectGrowsWithTheFlooredLevelAndDividersInvert
-  - 414 AddXpOnAnUnavailableSkillChangesNothing
-  - 443 AddXpOnTheRootRaisesTheLevelAndEventuallyTheFlooredLevel
-  - 469 AddXpNeverAllocates
-  - 491 ModifiersAreNeutralUntilAChannelSkillLevelsUp
-  - 521 ModifiersIgnorePrunedSkills
-  - 556–561 class AtlasHandle
-    - 559 AtlasHandle
-    - 560 Dispose
-
 ## `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs`
 
 - 9–534 class RiveExecutor
@@ -1732,44 +1774,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 516 ExecuteIndexAssignAsync
 - 536–551 struct ExecutionResult
 - 553–560 enum ExecutionAction
-
-## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
-
-- 7–556 class PlayerSkillGraphTests
-  - 14 SetUp
-  - 25 TearDown
-  - 34 FreePoints
-  - 36 FindBuildable
-  - 45 Snapshot
-  - 48 DrawnGenesStayInsideTheParameterRanges
-  - 64 ValidationRefusesBadArgumentsWithoutChangingState
-  - 91 BuildNeedsAnOpenEndpointAndEdgePoints
-  - 118 AMirrorNeverExecutesCommands
-  - 130 ToggleAndSyncFollowTheProtocol
-  - 145 TopologyAndLevelsReplicateToAMirror
-  - 180 UnchangedLevelsAreNotSentAgain
-  - 190 MaliciousTopologyPacketsAreRefusedWithoutChangingTheMirror
-  - 243 AsymmetricRowsAreRefused
-  - 257 MalformedLevelPacketsAreRefused
-  - 281 FixedPointKeepsTheRangeAndSaturates
-  - 291 SaveRoundTripsGenesTopologyAndLevels
-  - 314 MalformedSavesStartAFreshGraph
-  - 350 ProfileRestoreRejectsInvalidGraphInsteadOfReplacingIt
-  - 372 OldSavesWithoutSkillsLoadAFreshGraph
-  - 387 EffectsFollowTheLevelsThroughTheSameModifiers
-  - 409 TickSweepsAndSolvesInAutoModeOnTheSameRulesAsAgents
-  - 421 HeirSkillLevelsSurviveSuccession
-  - 452 EveryIndexKeepsItsLevelWhateverForestTheHeirColonyDrew
-  - 475 SuccessionWithoutHeirStartsAFreshGraph
-  - 496 InheritedLevelsAreSanitised
-  - 515 AwardNeverAllocates
-  - 526 Copy
-  - 534–539 class SkillStoreHolder
-    - 537 SkillStoreHolder
-    - 538 Dispose
-  - 541–555 class Holder
-    - 545 Holder
-    - 550 Dispose
 
 ## `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs`
 

@@ -11,6 +11,7 @@ public static class SkillAtlasBuilder
     public const float PointMargin = 0.03f;
     public const int OversampleFactor = 40;
     public const float RadiusRelax = 0.9f;
+    public const float MinRimHeight = 0.05f;
     private const double Eps = 1e-12;
 
     private struct Tri
@@ -19,16 +20,9 @@ public static class SkillAtlasBuilder
         public double Ox, Oy, R2;
     }
 
-    private struct Quad
-    {
-        public int T1, T2, B, D;
-        public double Measure;
-    }
-
     public static SkillAtlas BuildDefault(int count = DefaultCount, uint seed = DefaultSeed)
     {
-        float quantile = SimulationRules.IsBound ? SimulationRules.Active.SkillK4Quantile : SimulationRules.DefaultSkillK4Quantile;
-        Generate(count, seed, quantile, out var points, out var potential);
+        Generate(count, seed, out var points, out var potential);
         var positions = new Vector2[count];
         for (int i = 0; i < count; i++) positions[i] = new Vector2(points[i].x, points[i].y);
         var skills = DefaultSkills();
@@ -42,20 +36,50 @@ public static class SkillAtlasBuilder
         return SkillAtlas.Create(positions, potential, skills, table);
     }
 
-    public static void Generate(int count, uint seed, float k4Quantile, out float2[] points, out ulong[] potential)
+    public static void Generate(int count, uint seed, out float2[] points, out ulong[] potential)
     {
         var rng = Random.CreateFromIndex(seed);
         points = SamplePoints(count, ref rng);
-        potential = new ulong[count];
+        potential = Triangulate(points);
+    }
+
+    // The links of the atlas: a triangulation, so no two of them cross.
+    public static ulong[] Triangulate(float2[] points)
+    {
+        var potential = new ulong[points.Length];
         var tris = Delaunay(points);
+        DropFlatRim(points, tris);
         for (int t = 0; t < tris.Count; t++)
         {
             Link(potential, tris[t].A, tris[t].B);
             Link(potential, tris[t].B, tris[t].C);
             Link(potential, tris[t].C, tris[t].A);
         }
-        AddSecondDiagonals(points, potential, tris, k4Quantile);
+        return potential;
     }
+
+    public static bool HasCrossing(float2[] points, ulong[] potential)
+    {
+        int n = points.Length;
+        for (int a = 0; a < n; a++)
+        for (ulong rb = potential[a] & ~((2ul << a) - 1ul); rb != 0ul; rb &= rb - 1ul)
+        {
+            int b = math.tzcnt(rb);
+            for (int c = a + 1; c < n; c++)
+            {
+                if (c == b) continue;
+                for (ulong rd = potential[c] & ~((2ul << c) - 1ul); rd != 0ul; rd &= rd - 1ul)
+                {
+                    int d = math.tzcnt(rd);
+                    if (d != b && Cross(points[a], points[b], points[c], points[d])) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static bool Cross(float2 a, float2 b, float2 c, float2 d)
+        => Orient(a, b, c) * Orient(a, b, d) < 0.0 && Orient(c, d, a) * Orient(c, d, b) < 0.0;
 
     public static bool HasK5(ulong[] potential, int count)
     {
@@ -175,60 +199,46 @@ public static class SkillAtlasBuilder
     private static double Orient(float2 a, float2 b, float2 c)
         => (double)(b.x - a.x) * (c.y - a.y) - (double)(b.y - a.y) * (c.x - a.x);
 
-    private static void AddSecondDiagonals(float2[] points, ulong[] potential, List<Tri> tris, float quantile)
+    // A flat triangle on the rim draws its outer link through the third skill: the link goes, the rest stays a triangulation.
+    private static void DropFlatRim(float2[] points, List<Tri> tris)
     {
-        var edgeTris = new Dictionary<(int, int), List<int>>();
-        for (int t = 0; t < tris.Count; t++)
+        while (true)
         {
-            Register(edgeTris, tris[t].A, tris[t].B, t);
-            Register(edgeTris, tris[t].B, tris[t].C, t);
-            Register(edgeTris, tris[t].C, tris[t].A, t);
-        }
-
-        var quads = new List<Quad>();
-        foreach (var pair in edgeTris)
-        {
-            if (pair.Value.Count != 2) continue;
-            int a = pair.Key.Item1, c = pair.Key.Item2;
-            int t1 = pair.Value[0], t2 = pair.Value[1];
-            int b = Third(tris[t1], a, c), d = Third(tris[t2], a, c);
-            float2 pa = points[a], pb = points[b], pc = points[c], pd = points[d];
-            bool convex = Orient(pb, pd, pa) * Orient(pb, pd, pc) < 0.0 && Orient(pa, pc, pb) * Orient(pa, pc, pd) < 0.0;
-            if (!convex) continue;
-            var t = tris[t1];
-            double dx = pd.x - t.Ox, dy = pd.y - t.Oy;
-            double measure = math.abs(dx * dx + dy * dy - t.R2) / t.R2;
-            quads.Add(new Quad { T1 = t1, T2 = t2, B = b, D = d, Measure = measure });
-        }
-        quads.Sort((l, r) => l.Measure != r.Measure ? l.Measure.CompareTo(r.Measure) : (l.T1 != r.T1 ? l.T1.CompareTo(r.T1) : l.T2.CompareTo(r.T2)));
-
-        int take = math.clamp((int)math.round(quantile * quads.Count), 0, quads.Count);
-        var used = new bool[tris.Count];
-        for (int i = 0; i < take; i++)
-        {
-            var q = quads[i];
-            if (used[q.T1] || used[q.T2]) continue;
-            Link(potential, q.B, q.D);
-            if (HasK5(potential, potential.Length))
+            int flattest = -1;
+            double lowest = MinRimHeight;
+            for (int t = 0; t < tris.Count; t++)
             {
-                potential[q.B] &= ~(1ul << q.D);
-                potential[q.D] &= ~(1ul << q.B);
-                continue;
+                double height = RimHeight(points, tris, t);
+                if (height >= lowest) continue;
+                lowest = height;
+                flattest = t;
             }
-            used[q.T1] = true;
-            used[q.T2] = true;
+            if (flattest < 0) return;
+            tris.RemoveAt(flattest);
         }
     }
 
-    private static void Register(Dictionary<(int, int), List<int>> map, int a, int b, int tri)
+    // Height over the outer side of a triangle with exactly one outer side, infinity for any other.
+    private static double RimHeight(float2[] points, List<Tri> tris, int t)
     {
-        var key = a < b ? (a, b) : (b, a);
-        if (!map.TryGetValue(key, out var list)) map[key] = list = new List<int>(2);
-        list.Add(tri);
+        var tri = tris[t];
+        bool ab = IsRim(tris, tri.A, tri.B), bc = IsRim(tris, tri.B, tri.C), ca = IsRim(tris, tri.C, tri.A);
+        if ((ab ? 1 : 0) + (bc ? 1 : 0) + (ca ? 1 : 0) != 1) return double.PositiveInfinity;
+        float2 a = points[ab ? tri.A : bc ? tri.B : tri.C];
+        float2 b = points[ab ? tri.B : bc ? tri.C : tri.A];
+        float2 c = points[ab ? tri.C : bc ? tri.A : tri.B];
+        return math.abs(Orient(a, b, c)) / math.distance(a, b);
     }
 
-    private static int Third(Tri t, int a, int c)
-        => t.A != a && t.A != c ? t.A : (t.B != a && t.B != c ? t.B : t.C);
+    private static bool IsRim(List<Tri> tris, int a, int b)
+    {
+        int shared = 0;
+        for (int t = 0; t < tris.Count; t++)
+            if (Has(tris[t], a) && Has(tris[t], b)) shared++;
+        return shared == 1;
+    }
+
+    private static bool Has(Tri t, int v) => t.A == v || t.B == v || t.C == v;
 
     private static SkillAtlas.Skill Make(string name, SkillChannel channel, SkillCurve curve, SkillNeed need, bool divider = false)
         => new() { Name = name, Channel = channel, IsDivider = divider, Curve = curve, BaseXp = 1f, XpExp = 0.55f, Need = need };

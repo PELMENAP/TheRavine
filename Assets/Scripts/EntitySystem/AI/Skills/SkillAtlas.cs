@@ -66,6 +66,7 @@ public sealed class SkillAtlas : ScriptableObject
     {
         if (atlas != null && !atlas.Validate(out string error))
             throw new InvalidOperationException("SkillAtlas is invalid: " + error);
+        if (atlas != null) atlas.Untangle();
         _active = atlas;
     }
 
@@ -80,6 +81,17 @@ public sealed class SkillAtlas : ScriptableObject
         atlas.meanEdgeLength = ComputeMeanEdgeLength(positions, potential);
         atlas.BuildIndex();
         return atlas;
+    }
+
+    // An atlas stored with crossing links is linked anew over the same points.
+    public void Untangle()
+    {
+        var points = new float2[count];
+        for (int i = 0; i < count; i++) points[i] = positions[i];
+        if (!SkillAtlasBuilder.HasCrossing(points, potential)) return;
+        potential = SkillAtlasBuilder.Triangulate(points);
+        meanEdgeLength = ComputeMeanEdgeLength(positions, potential);
+        ReleaseNative();
     }
 
     public Vector2 PositionOf(int skill) => positions[skill];

@@ -49,8 +49,8 @@ public sealed class SkillNodeElement : VisualElement
         Add(_decay);
         _name.AddToClassList("skill-node__name");
         _name.pickingMode = PickingMode.Ignore;
-        _name.style.width = SkillGraphPalette.NameWidth;
-        _name.style.left = (SkillGraphPalette.NodeSize - SkillGraphPalette.NameWidth) * 0.5f;
+        _name.style.left = SkillGraphPalette.NodeSize * 0.5f;
+        _name.style.translate = new Translate(Length.Percent(-50f), 0f);
         _name.style.top = SkillGraphPalette.NodeSize + 2f;
         Add(_name);
 
