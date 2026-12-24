@@ -27,7 +27,7 @@ The sun itself is `DayCycle` ([core.md](core.md)); quality profiles, AO, GI and 
 
 ## Sun shafts and flares
 
-1. `RavineSunShafts` enqueues nothing when the sun is below the horizon, behind the camera or far outside the frame. Cameras: perspective base game cameras with post-processing that draw to the screen.
+1. `RavineSunShafts` enqueues nothing when the sun is below the horizon, behind the camera or far outside the frame. Only a perspective base game camera with post-processing qualifies.
 2. Strength on the CPU: sun intensity (already dimmed by clouds), height of the sun (strongest when low), `SkyCover` cover and rain, distance of the sun from the frame.
 3. The mask reads the camera depth attachment after transparents, not the depth texture: `RavineBackdrop` and the cloud meshes are transparent-queue and write only there.
    So hills, trees and clouds hide the sun by their shape. Cirrus, rain and the funnel write no depth and hide nothing.
