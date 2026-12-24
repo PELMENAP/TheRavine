@@ -29,6 +29,19 @@ public sealed partial class SimulationRules
     [Tooltip("Taking and putting teach only when the thing was moved at least this far, in world units.")]
     [SerializeField, FrameField] private float handleXpMinDistance = 20f;
     [SerializeField, FrameField] private float heldFlameHeatPerSecond = 0.5f;
+    [Header("Will")]
+    [Tooltip("The brain is asked before a reflex takes the body over and may hold it back for a price. Off: a reflex is obeyed at once.")]
+    [SerializeField, FrameField] private bool willEnabled = true;
+    [Tooltip("Force of a reflex, 0..1, by the bit of InstinctBits: hungry, panic, night, carry, tether, eat, leash, seek, sick, troph, recruit, nursery, feeding, threat, startle, pack.")]
+    [SerializeField] private float[] willForce = { 0f, 0.7f, 0.25f, 0.4f, 0.25f, 0.4f, 0.25f, 0.4f, 0.4f, 0.2f, 0.2f, 0.25f, 0f, 0f, 0f, 0.25f };
+    [Tooltip("How much stress adds to the force of every reflex: force times 1 + this times the stress effect.")]
+    [SerializeField, FrameField] private float willStressForce = 0.3f;
+    [Tooltip("Energy per second of holding back a reflex of force 1.")]
+    [SerializeField, FrameField, Min(0f)] private float willEnergyPerSecond = 1.5f;
+    [Tooltip("Stress per second of holding back a reflex of force 1.")]
+    [SerializeField, FrameField, Min(0f)] private float willStressPerSecond = 0.03f;
+    [Tooltip("Seconds for which the answer to one reflex stands before the brain is asked about it again.")]
+    [SerializeField, FrameField, Min(0f)] private float willContestCooldown = 2f;
     [SerializeField, FrameField] private float dangerDirectionMinMass = 0.25f;
     [SerializeField] private int fireSenseRadius = 12;
     [SerializeField, FrameField] private float fireStress = 0.6f;
@@ -272,6 +285,11 @@ public sealed partial class SimulationRules
     public float ObjectRevisitSeconds => objectRevisitSeconds;
     public float HandleXpMinDistance => handleXpMinDistance;
     public float HeldFlameHeatPerSecond => heldFlameHeatPerSecond;
+    public bool WillEnabled => willEnabled;
+    public float WillStressForce => willStressForce;
+    public float WillEnergyPerSecond => willEnergyPerSecond;
+    public float WillStressPerSecond => willStressPerSecond;
+    public float WillContestCooldown => willContestCooldown;
     public float DangerDirectionMinMass => dangerDirectionMinMass;
     public int FireSenseRadius => fireSenseRadius;
     public float FireStress => fireStress;

@@ -86,7 +86,10 @@ public class InputVectorizer : IDisposable
     public const int SkillSlots      = (int)SkillChannel.Count - 1;
     public const int TraitOffset     = SkillOffset + SkillSlots;
     public const int TraitSlots      = 5;
-    public const int VectorSize      = TraitOffset + 2 * TraitSlots;
+    // Force of the reflexes that press on the body, by InstinctBits.GroupOf. Written after the instinct job, by EntityModel.ApplyInstinct.
+    public const int DemandOffset    = TraitOffset + 2 * TraitSlots;
+    public const int DemandSlots     = InstinctBits.GroupCount;
+    public const int VectorSize      = DemandOffset + DemandSlots;
 
     private float _maxHealth;
     private float _maxEnergy;
@@ -232,6 +235,7 @@ public class InputVectorizer : IDisposable
 
         WriteThing(in f.SeenThing, TraitOffset);
         WriteThing(in f.HeldThing, TraitOffset + TraitSlots);
+        for (int i = 0; i < DemandSlots; i++) v[DemandOffset + i] = 0f;
         return v;
     }
 

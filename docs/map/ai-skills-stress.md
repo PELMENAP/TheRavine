@@ -90,3 +90,22 @@ Design: `docs/design/skill_graph.md`. Rules: `SimulationRules.Skills.cs`; `Rules
   `Reset` at spawn, `RemoveSwapBack` through the `AgentSoaRegistry`, saved in the agent record.
 - `PlanHint.KinStressed` (bit 34) is set while the nearest creature is a stressed kin; it only opens `Give` in the `Court` plan.
 - Player stress (`playerStressEnabled`): `PlayerStress` uses the same `CreatureCore` hunger, cold and contagion rates (`EntitySpatialGrid.CountAlarmed`) and raises basal drain; it is not saved.
+
+## Will: holding a reflex back (`willEnabled`)
+
+Files: `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Will.cs`, `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs`. Tests: `WillPriceTests`, `WillContestTests`, `WillLearningTests`.
+
+1. `InstinctJob` meets a new reflex: `InstinctOutput.Contest`. `EntityModel.TryAskBrain` interrupts the plan and the command; the brain is asked in the same tick.
+2. `EntityBrainContext.Will` is `max(0, aux)` of the coordinator output `SharedHierarchicalBrain.WillAux`, given with the new plan.
+3. `EndCycle`, `AnswerReflex`: will above the force and energy to pay: the plan starts. Otherwise the reflex starts in the same tick.
+4. `InstinctSystem.Answer` keeps the answer in `InstinctState` (`Held`, `Will`, `HeldPlan`, `NextContest`).
+5. While the plan runs, every reflex weaker than the will stays held. A stronger one opens a contest. An answer stands at least `willContestCooldown`.
+
+- Force: `willForce` by reflex, `CreatureCore.WillForce` adds stress (`willStressForce`). Brain input: `InputVectorizer.DemandOffset`, four groups of `InstinctBits.GroupOf`.
+- Price: `CreatureCore.PayWill` of the strongest held reflex that presses this tick, booked as `EnergyFlows.Will` and `StressSource.Will`.
+  Energy at or below `starvationThreshold` pays nothing: every reflex is obeyed.
+- A held urge presses while its condition lasts, without a draw: otherwise holding a rare draw would cost almost nothing.
+- Learning: `YieldToReflex` marks the coordinator ticket forced (the plan does not learn, the will does), `CompleteYield` closes it when the reflex ends. No reward term names the choice.
+- A decision nobody asked about a reflex has zero will noise, so it teaches the will nothing.
+- Not contested: `TrySummit`, a reflex the body cannot carry out (`CanExecute`), any reflex of a `NullPolicy` colony.
+- The player: `docs/map/player-needs.md`, Panic. Columns: `docs/simulation_log.md`, revision 38.

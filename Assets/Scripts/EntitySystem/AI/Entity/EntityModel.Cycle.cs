@@ -508,6 +508,9 @@ public partial class EntityModel
             Recruited       = IsRecruited ? (byte)1 : (byte)0,
             Colonial        = nest != null ? (byte)1 : (byte)0,
             Dt              = dt,
+            Will            = rules.WillEnabled && !Brain.NullPolicy ? (byte)1 : (byte)0,
+            CanPay          = CreatureCore.WillCanPay(Stats.En, in rules) ? (byte)1 : (byte)0,
+            PlanSerial      = _plan.Serial,
             PackDistance    = Colony != null && Colony.PackCount > 1 ? math.distance(self, Colony.PackCentre) : -1f,
         };
 
@@ -603,11 +606,10 @@ public partial class EntityModel
             return;
         }
 
-        if (Brain.TryTakeDecision(out var decision))
-        {
-            Array.Copy(LastInput, _decisionInput, _decisionInput.Length);
-            StartDecision(in decision);
-        }
+        bool decided = Brain.TryTakeDecision(out var decision);
+        if (decided) Array.Copy(LastInput, _decisionInput, _decisionInput.Length);
+        if (_asksBrain) AnswerReflex(decided, in decision);
+        else if (decided) StartDecision(in decision);
 
         var culling = VisualCulling;
         if (culling == null || culling.IsVisible) _onUpdate.Execute(R3.Unit.Default);

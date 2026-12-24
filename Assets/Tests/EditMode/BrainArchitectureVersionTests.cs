@@ -4,10 +4,10 @@ using UnityEngine;
 
 public class BrainArchitectureVersionTests
 {
-    private const int ExpectedVersion          = 16;
-    private const int ExpectedInputSize        = 158;
+    private const int ExpectedVersion          = 17;
+    private const int ExpectedInputSize        = 162;
     private const int ExpectedPlanCount        = 10;
-    private const int ExpectedCoordAux         = 2;
+    private const int ExpectedCoordAux         = 3;
     private const int ExpectedActionCount      = 12;
     private const int ExpectedGoalCount        = 4;
     private const int ExpectedSpeechOutputs    = 32;
@@ -16,14 +16,14 @@ public class BrainArchitectureVersionTests
     private const int ExpectedLstmWeights      = 4 * ExpectedLstmHidden * (ExpectedInputSize + ExpectedLstmHidden);
     private const int ExpectedLstmBiases       = 4 * ExpectedLstmHidden;
 
-    private static readonly int[] ExpectedCoordLayers = { 190, 32, 16, 16, 13 };
+    private static readonly int[] ExpectedCoordLayers = { 194, 32, 16, 16, 14 };
 
     private static readonly int[][] ExpectedExecLayers =
     {
-        new[] { 190, 64, 32, 32, 26 },
-        new[] { 190, 64, 32, 32, 33 },
-        new[] { 190, 64, 32, 32, 28 },
-        new[] { 190, 64, 32, 32, 62 },
+        new[] { 194, 64, 32, 32, 26 },
+        new[] { 194, 64, 32, 32, 33 },
+        new[] { 194, 64, 32, 32, 28 },
+        new[] { 194, 64, 32, 32, 62 },
     };
 
     private static readonly int[] ExpectedSubsetSizes = { 4, 4, 6, 5 };

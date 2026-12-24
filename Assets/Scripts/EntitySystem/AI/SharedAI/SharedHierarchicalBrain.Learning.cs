@@ -241,6 +241,38 @@ public partial class SharedHierarchicalBrain
         if (ctx.ExecWindow.DecisionId == decision.ExecDecisionId) ctx.ExecWindow.End();
     }
 
+    // The reflex was stronger than the will: the chosen plan never ran and does not learn, the will learns from what
+    // follows until the reflex ends (CompleteYield). Returns the coordinator decision to complete, 0 when there is none.
+    public int YieldToReflex(in BrainDecision decision, EntityBrainContext ctx)
+    {
+        var choice = ctx.ExecMLPs[(int)decision.Goal].Decisions.Find(decision.ExecDecisionId);
+        if (choice != null) choice.Trained = true;
+        if (ctx.ExecWindow.DecisionId == decision.ExecDecisionId) ctx.ExecWindow.End();
+        ctx.GoalEndTime = 0f;
+
+        var item = ctx.CoordMLP.Decisions.Find(decision.CoordDecisionId);
+        if (item == null) return 0;
+        item.ActionForced  = true;
+        item.DurationNoise = 0f;
+        return decision.CoordDecisionId;
+    }
+
+    public void CompleteYield(int coordDecisionId, float reward, EntityBrainContext ctx, float simTime)
+    {
+        if (coordDecisionId == 0 || ctx.CoordDecisionId != coordDecisionId) return;
+
+        var   rules  = SimulationRules.Active;
+        float scaled = _rewardNorm.UpdateAndScale(reward, rules.RewardClipSigma, rules.RewardStdFloor);
+        ctx.GoalTotalReward      += scaled;
+        ctx.GoalDiscountedReturn += scaled * DelayedPerceptron.DiscountTime(
+            ctx.Gamma(SimulationRules.Frame.CoordGammaPerSecond), simTime - ctx.GoalStartTime);
+        ctx.GoalRewardCount++;
+
+        FlushGoalRewardToCoordinator(ctx);
+        ctx.CoordDecisionId = 0;
+        ctx.BeginGoal(simTime);
+    }
+
     public void CompleteTerminal(EntityBrainContext ctx, float penalty, float deathTime)
     {
         if (ctx == null) return;

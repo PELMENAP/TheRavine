@@ -15,9 +15,9 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 4. At the start of a window: `RebuildTickSnapshot` (snapshot, spatial grid, flocking).
 5. `RunTickBatch`, first loop: `EntityModel.BeginCycle` (phase A), then `SurveySystem.Write` into the next `BatchMap` slot (agents that skipped get none); `SurveySystem.Run`, one `Complete`.
 6. Second loop: `EntityModel.ContinueCycle` (phase B), then `InstinctSystem.Write`, `UtilityPriorSystem.Write`, `ActiveRowList.TryAdd`; both `Schedule(ActiveRowList)`, one `Complete`.
-7. Third loop: `ApplyUtilityPrior`, `ApplyInstinct`, `SubmitDecision` (combines the plan bias).
+7. Third loop: `ApplyUtilityPrior`, `ApplyInstinct` (pays for held reflexes, `EntityModel.Will.cs`), `SubmitDecision` (combines the plan bias).
 8. `SharedHierarchicalBrain.RunDecisions` for every colony.
-9. Fourth loop: `EntityModel.EndCycle` (the view is notified only while the agent is visible).
+9. Fourth loop: `EntityModel.EndCycle` (the view is notified only while the agent is visible), then `InstinctSystem.Answer` for a contested reflex.
 10. `MovePlanner.Flush`, then `InfectionCoordinator.Spread` on the batch.
 11. At the end of a window, `CloseTickWindow`: deaths, extinctions, predators, `ApplyPendingGradients`, nests, castes, `SweepSkills`, `SolveSkills`, visibility.
 12. Every frame after the tick: `EntityManager.ApplyFireHeat` (once per fire step), `EntityManager.ApplyWildWind` (once per wind step while active),

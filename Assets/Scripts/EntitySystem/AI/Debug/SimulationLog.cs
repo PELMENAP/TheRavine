@@ -61,7 +61,10 @@ public sealed class SimulationLog : IDisposable
     private static readonly int OffAdvice = OffHunger + 1;
     private const int HandleFields = 4;
     private static readonly int OffHandle = OffAdvice + 1;
-    private static readonly int Stride = OffHandle + HandleFields;
+    // Contests and held reflexes by group, then deaths while holding, held panics survived and not.
+    private const int WillFields = 2 * InstinctBits.GroupCount + 3;
+    private static readonly int OffWill = OffHandle + HandleFields;
+    private static readonly int Stride = OffWill + WillFields;
     // Seconds of hungry agents: all, idle, one per plan kind, no food known.
     private static readonly int HungrySeconds = PlanCatalog.Count + 3;
 
@@ -225,6 +228,9 @@ public sealed class SimulationLog : IDisposable
     private readonly double[] _prevMoved   = new double[ColonyRegistry.MaxColonies];
     private readonly double[] _movedDelta  = new double[ColonyRegistry.MaxColonies];
     private double _worldMoved;
+    private readonly double[] _prevWill  = new double[ColonyRegistry.MaxColonies];
+    private readonly double[] _willDelta = new double[ColonyRegistry.MaxColonies];
+    private double _worldWill;
     private readonly double[] _prevHungry  = new double[ColonyRegistry.MaxColonies * (PlanCatalog.Count + 3)];
     private readonly double[] _hungryDelta = new double[ColonyRegistry.MaxColonies * (PlanCatalog.Count + 3)];
     private readonly double[] _worldHungry = new double[PlanCatalog.Count + 3];
@@ -369,6 +375,7 @@ public sealed class SimulationLog : IDisposable
         _worldFoodEaten = 0d;
         _worldStolen = 0d;
         _worldMoved = 0d;
+        _worldWill = 0d;
         Array.Clear(_worldHungry, 0, _worldHungry.Length);
         Array.Clear(_worldBuild, 0, _worldBuild.Length);
         Array.Clear(_worldService, 0, _worldService.Length);
@@ -438,6 +445,9 @@ public sealed class SimulationLog : IDisposable
             _movedDelta[c] = s.ThingsMovedDistance - _prevMoved[c];
             _prevMoved[c] = s.ThingsMovedDistance;
             _worldMoved += _movedDelta[c];
+            _willDelta[c] = s.WillEnergy - _prevWill[c];
+            _prevWill[c] = s.WillEnergy;
+            _worldWill += _willDelta[c];
             NoteHungry(c, s);
             if (_buildingColumns) NoteBuilding(c, s);
             NoteService(c, 0, s.PostIncome);
@@ -519,6 +529,7 @@ public sealed class SimulationLog : IDisposable
             WriteHunger(_worldHungry, 0, _world, 0);
             WriteShare(_world[OffAdvice], _world[OffPlansStarted]);
             WriteHandling(_world, 0, _worldMoved);
+            WriteWill(_world, 0, _worldWill);
             WriteEconomy(economy, null, -1, ledger);
             WriteBuilding(null, -1, ledger, evolution, colonies, n);
             WriteFoodWeb(critters, foodIndex, ledger, biosphere);
@@ -570,6 +581,7 @@ public sealed class SimulationLog : IDisposable
                 WriteHunger(_hungryDelta, c * HungrySeconds, _delta, c * Stride);
                 WriteShare(_delta[c * Stride + OffAdvice], _delta[c * Stride + OffPlansStarted]);
                 WriteHandling(_delta, c * Stride, _movedDelta[c]);
+                WriteWill(_delta, c * Stride, _willDelta[c]);
                 WriteEconomy(economy, colony, c);
                 WriteBuilding(colony, c, ledger, evolution, colonies, n);
                 for (int i = 0; i < _critterSpeciesColumns + FoodWebTailColumns; i++) WriteComma();
@@ -735,6 +747,15 @@ public sealed class SimulationLog : IDisposable
         dst[OffHandle + 1] = s.ThingsRetakenSelf;
         dst[OffHandle + 2] = s.ThingsRetakenOther;
         dst[OffHandle + 3] = s.PilesEatenCritter;
+        for (int g = 0; g < InstinctBits.GroupCount; g++)
+        {
+            dst[OffWill + g] = s.WillContests[g];
+            dst[OffWill + InstinctBits.GroupCount + g] = s.WillHeld[g];
+        }
+        int will = OffWill + 2 * InstinctBits.GroupCount;
+        dst[will]     = s.WillHeldDeaths;
+        dst[will + 1] = s.WillPanicSurvived;
+        dst[will + 2] = s.WillPanicDied;
         dst[OffBudding]     = s.SiteVotesOutsideMigrate;
         dst[OffBudding + 1] = s.Buds;
         dst[OffBudding + 2] = s.BudMembersMoved;
@@ -1048,6 +1069,8 @@ public sealed class SimulationLog : IDisposable
         for (int p = 0; p < PlanCatalog.Count; p++) sb.Append(",hungry_plan_").Append(PlanCatalog.Names[p].ToLowerInvariant()).Append("_s");
         sb.Append(",hungry_no_food_known_s,seek_fail_legs,plan_against_advice_share");
         sb.Append(",things_put,things_moved_mean,things_retaken_self,things_retaken_other,piles_eaten_critter");
+        sb.Append(",will_contests_flight,will_contests_home,will_contests_food,will_contests_kin");
+        sb.Append(",will_held_flight,will_held_home,will_held_food,will_held_kin,will_energy,will_held_deaths,will_survived_share");
         AppendEconomyHeader(sb);
         if (SimulationRules.Active.BuildingsEnabled) sb.Append(BuildingHeader);
         var species = SimulationRules.Active.CritterSpecies;
@@ -1967,6 +1990,16 @@ public sealed class SimulationLog : IDisposable
             WriteFloat((float)seconds[o + k]);
         }
         WriteNext(d[io + OffHunger]);
+    }
+
+    private void WriteWill(int[] d, int o, double energy)
+    {
+        for (int k = 0; k < 2 * InstinctBits.GroupCount; k++) WriteNext(d[o + OffWill + k]);
+        WriteComma();
+        WriteFloat((float)energy);
+        int will = o + OffWill + 2 * InstinctBits.GroupCount;
+        WriteNext(d[will]);
+        WriteShare(d[will + 1], d[will + 1] + d[will + 2]);
     }
 
     private void WriteHandling(int[] d, int o, double moved)

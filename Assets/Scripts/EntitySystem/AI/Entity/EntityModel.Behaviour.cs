@@ -23,6 +23,9 @@ public partial class EntityModel
 
         if (output.StartleStress > 0f) AddStress(output.StartleStress * (1f - _familiarity) * _casteMods.Fear);
 
+        StepWill(in output);
+        if (output.Contest != 0 && TryAskBrain(in output)) return;
+
         if (output.Interrupt != 0 || output.Reflex != InstinctBits.NoReflex)
             _plan.Interrupt(output.Reflex != InstinctBits.NoReflex ? InterruptCause.Reflex : InterruptCause.Urgent);
         if (output.Reflex == InstinctBits.NoReflex)
@@ -31,14 +34,19 @@ public partial class EntityModel
             return;
         }
 
+        var reflex = ReflexCommand(in output);
+        TryStartCommand(reflex.Action, in reflex, CommandSource.Instinct);
+    }
+
+    private BrainDecision ReflexCommand(in InstinctOutput output)
+    {
         int action = output.Reflex;
         float2 heading = float2.zero;
         var nest = Nest;
         if ((output.Mask & InstinctBits.Sick) != 0 && nest != null)
             heading = math.normalizesafe(Position2D - nest.Position, new float2(0f, 1f));
-        var reflex = new BrainDecision(action, 0, 0, Brain.CurrentGoal, _cycleNow,
+        return new BrainDecision(action, 0, 0, Brain.CurrentGoal, _cycleNow,
             ActionDurationTable.Max(action), in heading, direction: output.Direction);
-        TryStartCommand(action, in reflex, CommandSource.Instinct);
     }
 
     private void TrySummit()
@@ -83,7 +91,11 @@ public partial class EntityModel
             if (status == EntityCommandStatus.Failed) _eatFailed = true;
             else if (status == EntityCommandStatus.Completed) _eatFailed = false;
         }
-        if (source == CommandSource.Instinct) return;
+        if (source == CommandSource.Instinct)
+        {
+            SettleYield(reward);
+            return;
+        }
         _plan.OnStepFinished(status, reward, action);
     }
 

@@ -42,6 +42,7 @@ namespace TheRavine.EntityControl
         private int windStepSeen = -1;
         private int lightningStepSeen = -1;
         private int tornadoStepSeen = -1;
+        private int fireStepSeen = -1;
         private ulong clientId;
 
         public void AddComponentsToEntity(EntityInfo entityInfo, AEntityViewModel aEntityModelView, ulong clientId)
@@ -231,6 +232,8 @@ namespace TheRavine.EntityControl
             if (burn > 0f) body.MarkHazard(here, 1f, in rules);
             float harm = burn + gust + bolt;
             if (harm > 0f) body.MarkHarm(here, harm, in rules);
+            body.StepWill(here, dt, stress.Stress, stress.Effect, in rules, out float willStress);
+            stress.Add(willStress, in rules);
             stats.Commit();
             energy.Sync();
             StepColony(here, dt, in rules);
@@ -586,7 +589,15 @@ namespace TheRavine.EntityControl
             if (fire == null || fire.BurningCount == 0 || transformComponent == null) return 0f;
 
             var p = transformComponent.GetEntityPosition();
-            return fire.HeatDamageAt(new float2(p.x, p.z)) * dt;
+            var at = new float2(p.x, p.z);
+            if (fire.StepIndex != fireStepSeen)
+            {
+                fireStepSeen = fire.StepIndex;
+                ref readonly var r = ref SimulationRules.Frame;
+                if (r.FireSenseRadius > 0 && fire.TryFindNearestBurning(at, r.FireSenseRadius, out float2 source, out _))
+                    body.ReportHazard(source, in r);
+            }
+            return fire.HeatDamageAt(at) * dt;
         }
 
         private float WindDamage(float dt)
@@ -614,6 +625,10 @@ namespace TheRavine.EntityControl
             lightningStepSeen = weather.StepIndex;
 
             float3 p = transformComponent.GetEntityPosition();
+            ref readonly var r = ref SimulationRules.Frame;
+            float sense = r.FireSenseRadius * MapGenerator.TerrainScale;
+            if (sense > 0f && weather.StepGroundStrikes > 0 && weather.TryFindNearestStrike(p.xz, sense, out float2 source, out _))
+                body.ReportHazard(source, in r);
             return weather.LightningDamageAt(p.xz);
         }
 
@@ -624,7 +639,10 @@ namespace TheRavine.EntityControl
             if (weather == null || weather.IsDisposed || transformComponent == null) return 0f;
             if (weather.StepIndex == tornadoStepSeen) return 0f;
             tornadoStepSeen = weather.StepIndex;
-            return weather.TornadoDamageAt(transformComponent.GetEntityPosition());
+            float3 p = transformComponent.GetEntityPosition();
+            if (weather.TornadoCount > 0 && weather.TryFindNearestTornado(p.xz, weather.Rules.tornadoSenseRadius, out float2 source, out _))
+                body.ReportHazard(source, in SimulationRules.Frame);
+            return weather.TornadoDamageAt(p);
         }
 
         private void OnDied()
@@ -699,6 +717,8 @@ namespace TheRavine.EntityControl
         public void TakeDamage(float amount, EntityModel attacker)
         {
             if (!WorldAuthority.IsAuthority || IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return;
+            // Before the blow: a death may hand the body over to an heir at once.
+            body.NoteAttacker(attacker);
             body.TakeHit(amount, attacker?.Colony, rest.Resting, in SimulationRules.Frame);
             if (amount > 0f && transformComponent != null)
                 EntityModel.SubmitDamageCue(DeathCause.Killed, transformComponent.GetEntityTransform().position, amount, stats.MaxHealth);

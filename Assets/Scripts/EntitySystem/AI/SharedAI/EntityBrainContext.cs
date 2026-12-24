@@ -22,6 +22,9 @@ public class EntityBrainContext : System.IDisposable
     public int   NoveltyIndex = -1;
     public bool  TrainOff;
     public Unity.Mathematics.float2 CoordAux;
+    // The decision of this tick answers a reflex, and the will it was given with.
+    public bool  ReflexAsked;
+    public float Will;
     public readonly float[] PlanProbs = new float[SharedHierarchicalBrain.PlanCount];
 
     public void SetTemperatureScale(float scale)

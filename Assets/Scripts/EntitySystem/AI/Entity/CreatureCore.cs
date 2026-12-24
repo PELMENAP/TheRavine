@@ -161,6 +161,28 @@ public static class CreatureCore
     public static float StressHabitMul(float effect, in SimulationRules.RulesFrame r)
         => StressHabitMul(effect, r.StressHabitMul);
 
+    // The force of a reflex, 0..1: the harder the stress, the harder it is to hold back.
+    public static float WillForce(float baseForce, float stressEffect, float stressForce)
+        => math.saturate(baseForce * (1f + stressForce * stressEffect));
+
+    public static float WillForce(float baseForce, float stressEffect, in SimulationRules.RulesFrame r)
+        => WillForce(baseForce, stressEffect, r.WillStressForce);
+
+    public static bool WillCanPay(float energy, in SimulationRules.RulesFrame r)
+        => energy > r.StarvationThreshold;
+
+    // The price of holding a reflex of the given force back for dt, the same for every body; never takes the energy under
+    // the starvation threshold. Returns the energy spent.
+    public static float PayWill(StatsComponent stats, float force, float dt, in SimulationRules.RulesFrame r, out float stress)
+    {
+        stress = 0f;
+        if (!(force > 0f) || !(dt > 0f) || !WillCanPay(stats.En, in r)) return 0f;
+        float cost = math.min(r.WillEnergyPerSecond * force * dt, stats.En - r.StarvationThreshold);
+        stats.En -= cost;
+        stress = r.WillStressPerSecond * force * dt;
+        return cost;
+    }
+
     public static float StressAbandonChance(float effect, in SimulationRules.RulesFrame r)
         => r.StressAbandonChance * effect;
 

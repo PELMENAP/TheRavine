@@ -23,6 +23,11 @@ public sealed partial class SimulationRules
         public readonly float ObjectRevisitSeconds;
         public readonly float HandleXpMinDistance;
         public readonly float HeldFlameHeatPerSecond;
+        public readonly bool WillEnabled;
+        public readonly float WillStressForce;
+        public readonly float WillEnergyPerSecond;
+        public readonly float WillStressPerSecond;
+        public readonly float WillContestCooldown;
         public readonly float DangerDirectionMinMass;
         public readonly float FireStress;
         public readonly float FireDangerMark;
@@ -752,6 +757,7 @@ public sealed partial class SimulationRules
         public readonly int AlarmCryToken;
         public readonly ulong EndogenousForbiddenMask;
         public readonly FixedList512Bytes<float3> BoidPlanMul;
+        public readonly float4x4 WillForce;
         public readonly float3 BoidNightMul;
         public readonly float QuorumMaxDistance;
         public readonly FoodTraits FoodTraitsPlant;
@@ -788,6 +794,11 @@ public sealed partial class SimulationRules
             ObjectRevisitSeconds = r.objectRevisitSeconds;
             HandleXpMinDistance = r.handleXpMinDistance;
             HeldFlameHeatPerSecond = r.heldFlameHeatPerSecond;
+            WillEnabled = r.willEnabled;
+            WillStressForce = r.willStressForce;
+            WillEnergyPerSecond = r.willEnergyPerSecond;
+            WillStressPerSecond = r.willStressPerSecond;
+            WillContestCooldown = r.willContestCooldown;
             DangerDirectionMinMass = r.dangerDirectionMinMass;
             FireStress = r.fireStress;
             FireDangerMark = r.fireDangerMark;
@@ -1517,6 +1528,7 @@ public sealed partial class SimulationRules
             AlarmCryToken = d.AlarmCryToken;
             EndogenousForbiddenMask = d.EndogenousForbiddenMask;
             BoidPlanMul = d.BoidPlanMul;
+            WillForce = d.WillForce;
             BoidNightMul = d.BoidNightMul;
             QuorumMaxDistance = d.QuorumMaxDistance;
             FoodTraitsPlant = d.FoodTraitsPlant;

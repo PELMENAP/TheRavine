@@ -19,6 +19,13 @@ namespace TheRavine.EntityControl
         private double nextTaskPost;
         private Action<byte> birthReport;
         private Vector3 position;
+        private EntityModel attacker;
+        private double attackTime;
+        private float2 hazardSource;
+        private double hazardUntil;
+        private bool panic;
+        private bool hasLastStep;
+        private float2 lastStep;
 
         public FitnessComponent Fitness { get; private set; } = new();
 
@@ -75,6 +82,58 @@ namespace TheRavine.EntityControl
             IsHungry = InstinctBits.HungerLatch(IsHungry, stats.En / stats.MaxEnergy, genes.HungerOn, genes.HungerOff);
         }
 
+        public bool InPanic => panic;
+
+        public void NoteAttacker(EntityModel source)
+        {
+            if (source == null) return;
+            attacker   = source;
+            attackTime = SimulationClock.TimeD;
+        }
+
+        public void ReportHazard(float2 source, in SimulationRules.RulesFrame r)
+        {
+            hazardSource = source;
+            hazardUntil  = SimulationClock.TimeD + r.WarnWindow;
+        }
+
+        // The agents' order of threats: the attacker where it is now, then the hazard.
+        private bool TryGetThreat(in SimulationRules.RulesFrame r, out float2 source)
+        {
+            double now = SimulationClock.TimeD;
+            if (attacker != null && !attacker.IsDisposed && !attacker.IsDeathPending && now - attackTime < r.WarnWindow)
+            {
+                source = attacker.Position2D;
+                return true;
+            }
+            attacker = null;
+            source   = hazardSource;
+            return now < hazardUntil;
+        }
+
+        // The panic of a body that no reflex moves: standing or walking up to the threat is holding the flight back, at the price
+        // agents pay for it. Returns the energy spent.
+        public float StepWill(float2 here, float dt, float stress, float stressEffect, in SimulationRules.RulesFrame r, out float addedStress)
+        {
+            addedStress = 0f;
+            bool   moved = hasLastStep;
+            float2 from  = lastStep;
+            hasLastStep = true;
+            lastStep    = here;
+            if (stats == null || stats.IsDisposed || !(stats.Hp > 0f)) return 0f;
+
+            var   nest   = Nest;
+            float danger = nest != null ? math.saturate(nest.FieldAt(ColonyChannel.Danger, here)) : 0f;
+            panic = InstinctBits.PanicLatch(panic, stats.Hp / stats.MaxHealth, math.max(danger, stress * r.PanicStressWeight),
+                genes.PanicHp, genes.PanicDanger, r.PanicHpRelease, r.PanicDangerRelease);
+
+            if (!r.WillEnabled || !panic || !moved || !TryGetThreat(in r, out float2 source)) return 0f;
+            if (math.distancesq(here, source) > math.distancesq(from, source)) return 0f;
+
+            float force = CreatureCore.WillForce(InstinctBits.Slot(in r.WillForce, InstinctBits.Panic), stressEffect, in r);
+            return CreatureCore.PayWill(stats, force, dt, in r, out addedStress);
+        }
+
         public bool RestBlockedByHunger()
         {
             if (stats == null || stats.IsDisposed) return true;
@@ -99,6 +158,10 @@ namespace TheRavine.EntityControl
             residence.Reset();
             AtNest = false;
             IsHungry = false;
+            attacker = null;
+            hazardUntil = 0d;
+            panic = false;
+            hasLastStep = false;
             courtUntil = 0d;
             nextTaskPost = 0d;
             StoredTotal = 0f;

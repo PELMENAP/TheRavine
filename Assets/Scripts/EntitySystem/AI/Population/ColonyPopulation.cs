@@ -319,6 +319,7 @@ public sealed partial class ColonyPopulation
             var cause = model.Mortality != null ? model.Mortality.Cause : DeathCause.Age;
             model.Colony?.Stats.RecordDeath(model.TimeAlive, cause);
             if (model.IsGuest) model.Colony?.Stats.RecordGuestDeath(model.TimeAlive);
+            model.NoteWillAtDeath();
             HandleLeaderDeath(model);
             BroadcastDeath(model.Colony, model.DeathPosition, model.LineageId, model, cause);
             model.DropHeldObject(model.DeathPosition);

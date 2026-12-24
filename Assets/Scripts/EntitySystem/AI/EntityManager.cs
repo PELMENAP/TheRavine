@@ -1234,7 +1234,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             e.ApplyUtilityPrior(_utility.Output(agent));
             var output = _instincts.Output(agent);
             e.ApplyInstinct(in output);
-            e.SubmitDecision(output.NeedsDecision != 0 && !e.IsCommandRunning && !e.Plan.IsActive);
+            e.SubmitDecision(output.NeedsDecision != 0 && (output.Contest == 0 || e.AsksBrain) && !e.IsCommandRunning && !e.Plan.IsActive);
         }
 
         RunColonyDecisions();
@@ -1245,6 +1245,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             var e = _tickSnapshot[i];
             if (e == null || e.IsDisposed) continue;
             e.EndCycle();
+            if (e.TryTakeReflexAnswer(out var answer)) _instincts.Answer(e.ManagerIndex, in answer);
         }
     }
 

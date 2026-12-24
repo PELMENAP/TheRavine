@@ -22,29 +22,29 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 33 | 6599 |
 | `Assets/Scripts/EntitySystem` | 9 | 1291 |
-| `Assets/Scripts/EntitySystem/AI` | 18 | 3729 |
+| `Assets/Scripts/EntitySystem/AI` | 18 | 3734 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3546 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 889 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 16 | 2153 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 16 | 2167 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3772 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 23 | 6556 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 23 | 6589 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 28 | 4466 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 29 | 4629 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1795 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 718 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 725 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
-| `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 483 |
+| `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 632 |
 | `Assets/Scripts/EntitySystem/AI/Knowledge` | 2 | 463 |
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 17 | 4025 |
-| `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 772 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2927 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 25 | 5973 |
-| `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3889 |
+| `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 780 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2928 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 25 | 6014 |
+| `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3937 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2401 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
 | `Assets/Scripts/EntitySystem/AI/Speech` | 8 | 1736 |
@@ -55,8 +55,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 383 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 31 | 4995 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 24 | 2427 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 31 | 5015 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 24 | 2496 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 172 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
@@ -127,7 +127,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 944 |
 | `Assets/Scripts/UI/Windows` | 3 | 297 |
-| `Assets/Tests/EditMode` | 246 | 52023 |
+| `Assets/Tests/EditMode` | 247 | 52673 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -476,13 +476,14 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | InfectCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 15 |
 | InputCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 66 |
 | InstanceType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 154 |
+| InstinctAnswer | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 150 |
 | InstinctBits | class | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 7 |
-| InstinctGenes | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 73 |
-| InstinctInput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 33 |
-| InstinctJob | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 173 |
-| InstinctOutput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 110 |
-| InstinctRules | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 121 |
-| InstinctState | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 103 |
+| InstinctGenes | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 106 |
+| InstinctInput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 62 |
+| InstinctJob | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 234 |
+| InstinctOutput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 159 |
+| InstinctRules | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 178 |
+| InstinctState | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 136 |
 | InteractorListCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 6 |
 | InteractorRegistry | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 156 |
 | InteractorResetCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 36 |
@@ -804,6 +805,10 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | WhileNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 94 |
 | WildWindStepJob | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/WildWindEvent.cs` | 184 |
 | WildWindViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/WildWindView.cs` | 8 |
+| WillContestTests | class | `Assets/Tests/EditMode/WillTests.cs` | 253 |
+| WillJobBench | class | `Assets/Tests/EditMode/WillTests.cs` | 201 |
+| WillLearningTests | class | `Assets/Tests/EditMode/WillTests.cs` | 492 |
+| WillPriceTests | class | `Assets/Tests/EditMode/WillTests.cs` | 10 |
 | WindLoop | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 57 |
 | WindowTab | struct | `Assets/Scripts/UI/Windows/WindowTabs.cs` | 4 |
 | WindParams | struct | `Assets/Scripts/ObjectSystem/Wind/WindField.cs` | 9 |

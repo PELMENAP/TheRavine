@@ -26,6 +26,8 @@ public sealed class PlanRunner
 
     public bool     IsActive => _active;
     public PlanKind Kind     => _active ? _p.Kind : PlanKind.Count;
+    // Number of the plan last begun, from 1.
+    public int      Serial   { get; private set; }
 
     public void Begin(in BrainDecision decision)
     {
@@ -40,6 +42,7 @@ public sealed class PlanRunner
         _achievedAt = double.NaN;
         _return   = 0f;
         _active   = true;
+        Serial++;
         _ending   = false;
         _instantSteps = 0;
         _instantTick  = SimulationClock.TimeD;
@@ -47,11 +50,7 @@ public sealed class PlanRunner
         var ctx = _model.Brain.Context;
         _againstAdvice = PlanCatalog.IsAdvisedAgainst(decision.Plan, ctx.PlanHints) || (ctx.ExecAgainst & (1 << decision.Action)) != 0;
 
-        var colony = _model.Colony;
-        _storage0    = colony != null ? colony.StorageEma : 0f;
-        _population0 = colony != null ? colony.PopulationEma : 0f;
-        _hunger0     = colony != null ? colony.HungerEma : 0f;
-        _stored0     = _model.StoredTotal;
+        BeginColonyReward();
 
         if (PlanCatalog.IsTravelPlan(_p.Kind) && decision.HasDirection)
             ResolveDestination(decision.Direction, decision.DirOffset);
@@ -145,7 +144,16 @@ public sealed class PlanRunner
         _p.HasDestination = true;
     }
 
-    private float ColonyReward()
+    public void BeginColonyReward()
+    {
+        var colony = _model.Colony;
+        _storage0    = colony != null ? colony.StorageEma : 0f;
+        _population0 = colony != null ? colony.PopulationEma : 0f;
+        _hunger0     = colony != null ? colony.HungerEma : 0f;
+        _stored0     = _model.StoredTotal;
+    }
+
+    public float ColonyReward()
     {
         var colony = _model.Colony;
         if (colony == null || colony.IsWild || colony.MemberCount == 0) return 0f;

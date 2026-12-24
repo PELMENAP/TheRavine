@@ -10,6 +10,12 @@ namespace TheRavine.EntityControl
 
         public float Effect => CreatureCore.StressEffect(Smooth, Level, in SimulationRules.Frame);
 
+        public void Add(float amount, in SimulationRules.RulesFrame r)
+        {
+            if (!r.StressSourcesEnabled || !r.PlayerStressEnabled) return;
+            Stress = math.saturate(Stress + math.max(0f, amount));
+        }
+
         public void Step(float dt, float energyFraction, float environmentDrainMul, bool exposed, int alarmed, int near,
             in SimulationRules.RulesFrame r)
         {

@@ -85,6 +85,15 @@ public sealed partial class SimulationRules : ScriptableObject
             list.Add(planBoidMul != null && p < planBoidMul.Length ? (float3)planBoidMul[p] : new float3(1f));
         return list;
     }
+
+    // Force of the reflex with bit b of InstinctBits: column b / 4, row b % 4 (InstinctBits.Slot).
+    private float4x4 BuildWillForce()
+    {
+        var table = float4x4.zero;
+        int count = willForce != null ? math.min(willForce.Length, InstinctBits.Count) : 0;
+        for (int b = 0; b < count; b++) table[b >> 2][b & 3] = math.saturate(willForce[b]);
+        return table;
+    }
     public float ColonyChannelTau(int channel)
         => colonyChannelTau != null && (uint)channel < (uint)colonyChannelTau.Length
             ? colonyChannelTau[channel]

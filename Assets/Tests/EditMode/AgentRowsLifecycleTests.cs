@@ -95,7 +95,11 @@ public class AgentRowsLifecycleTests
 
             var genes = default(InstinctGenes);
             Instincts.Reset(row, in genes);
-            Instincts.SetState(row, new InstinctState { Latches = (uint)(id * 3), NextHungerInterrupt = id + 0.5f, NextStartle = id });
+            Instincts.SetState(row, new InstinctState
+            {
+                Latches = (uint)(id * 3), NextHungerInterrupt = id + 0.5f, NextStartle = id,
+                Held = (uint)id, Will = id + 0.25f, HeldPlan = id, NextContest = new float4x4((float)id),
+            });
             Utility.Write(row, Features(id));
             Thresholds.Reset(row, new float4(id));
             Skills.Reset(row, _atlas.PositionOf(id % _atlas.Count), _topology, _atlas);
@@ -193,6 +197,10 @@ public class AgentRowsLifecycleTests
             Assert.AreEqual((uint)(id * 3), state.Latches, $"instinct latches of {id}");
             Assert.AreEqual(id + 0.5f, state.NextHungerInterrupt, $"hunger interrupt of {id}");
             Assert.AreEqual((float)id, state.NextStartle, $"startle of {id}");
+            Assert.AreEqual((uint)id, state.Held, $"held reflexes of {id}");
+            Assert.AreEqual(id + 0.25f, state.Will, $"will of {id}");
+            Assert.AreEqual(id, state.HeldPlan, $"plan of the will of {id}");
+            Assert.AreEqual(new float4x4((float)id), state.NextContest, $"contest timers of {id}");
 
             Assert.AreEqual(new float4(id), w.Thresholds.Get(row), $"thresholds of {id}");
             Assert.AreEqual(10f * id, w.Skills.Level(row, 2), $"skill level of {id}");
@@ -268,6 +276,10 @@ public class AgentRowsLifecycleTests
         var state = w.Instincts.StateOf(row);
         Assert.AreEqual(0u, state.Latches, $"instinct latches of vacated row {row}");
         Assert.AreEqual(0f, state.NextStartle);
+        Assert.AreEqual(0u, state.Held);
+        Assert.AreEqual(0f, state.Will);
+        Assert.AreEqual(0, state.HeldPlan);
+        Assert.AreEqual(float4x4.zero, state.NextContest);
         Assert.AreEqual(0f, w.Instincts.StateOf(row).NextHungerInterrupt);
         var output = w.Instincts.Output(row);
         Assert.AreEqual(InstinctBits.NoReflex, output.Reflex, $"instinct output of vacated row {row}");

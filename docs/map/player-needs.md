@@ -18,6 +18,13 @@ Tests: `PlayerForagingTests`, `LineChronicleTests`, `FuelDepositTests` in `Asset
 4. Key `H` with a rock (`ObjectSensor.IsStone`): `PlayerFuelDeposit.TryStone` adds to `NestState.Stone`, as `EntityModel.DepositStone` does.
 5. Meals and stored food count in `PlayerBody.SelectionFitness`, as for agents.
 
+## Panic
+
+1. `PlayerBody.StepWill`, once per body tick on the server: the agents' panic latch (`InstinctBits.PanicLatch`) with the genes of the body.
+2. The threat is the last attacker where it is now (`NoteAttacker`), else the last hazard sensed (`ReportHazard`), both for `warnWindow`.
+3. A panicking body that does not move away from the threat pays `CreatureCore.PayWill` as an agent does; the controls are never taken.
+   At `starvationThreshold` an agent flees, a player only stops paying. The energy of a player is in no stock, so the ledger books nothing.
+
 ## Chronicle
 
 1. The server keeps `PlayerEntity.Chronicle`. `PlayerEntity.StepChronicle` feeds it once per body tick; acts call `LineChronicle.Note`.

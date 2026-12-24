@@ -199,6 +199,8 @@ public partial class SharedHierarchicalBrain
             planTicket.Duration = DelayedPerceptron.DurationFromLogit(planTicket.DurationLogit + planTicket.DurationNoise,
                 frame.PlanMinSecondsByPlan[(int)plan], frame.PlanMaxSecondsByPlan[(int)plan]);
             ctx.CoordAux = new float2(planTicket.AuxValue[0], planTicket.AuxValue[1]);
+            ctx.Will     = ctx.ReflexAsked ? math.max(0f, planTicket.AuxValue[WillAux]) : 0f;
+            if (!ctx.ReflexAsked) planTicket.AuxNoise[WillAux] = 0f;
             for (int p = 0; p < PlanCount; p++) ctx.PlanProbs[p] = planTicket.Probs[p];
             ctx.CurrentPlan     = plan;
             ctx.CurrentGoal     = PlanCatalog.GoalOf(plan);
@@ -219,6 +221,7 @@ public partial class SharedHierarchicalBrain
             ctx.SkipExec    = true;
             ctx.GoalBonus  += frame.PlanInfeasibleReward;
             ctx.GoalEndTime = 0f;
+            if (ctx.ReflexAsked) DropWill(ctx);
         }
 
         batch.ClearItems();
@@ -251,6 +254,7 @@ public partial class SharedHierarchicalBrain
                 ctx.SkipExec    = true;
                 ctx.GoalBonus  += frame.PlanInfeasibleReward;
                 ctx.GoalEndTime = 0f;
+                if (ctx.ReflexAsked) DropWill(ctx);
                 continue;
             }
             ctx.ExecForced = allowed == 1;
@@ -366,6 +370,13 @@ public partial class SharedHierarchicalBrain
         }
 
         ScheduleTraining();
+    }
+
+    // The plan could not start, so its will decided nothing and must not learn from what follows.
+    private static void DropWill(EntityBrainContext ctx)
+    {
+        var item = ctx.CoordMLP.Decisions.Find(ctx.CoordDecisionId);
+        if (item != null) item.AuxNoise[WillAux] = 0f;
     }
 
     private int LeastSelectedAction(PlanKind plan, int mask, int[] subset)

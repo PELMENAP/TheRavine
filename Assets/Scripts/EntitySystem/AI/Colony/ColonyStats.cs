@@ -111,7 +111,7 @@ public sealed class ColonyStats
 
     public void RecordInteraction(Interaction kind, double amount = 1d) => Interactions[(int)kind] += amount;
 
-    public enum StressSource : byte { Threat, Hunger, Cold, Lonely, Task, Contagion, Count }
+    public enum StressSource : byte { Threat, Hunger, Cold, Lonely, Task, Contagion, Will, Count }
 
     public readonly double[] StressAdded = new double[(int)StressSource.Count];
     public double StressSeconds;
@@ -128,6 +128,17 @@ public sealed class ColonyStats
     public void RecordRelief(ReliefKind kind, float amount) => ReliefSum[(int)kind] += amount;
     public void RecordComfortStarted() => ComfortStarted++;
     public void RecordComfortCompleted() => ComfortCompleted++;
+
+    // Seconds a creature must live after it held a panic back to count as a survivor.
+    public const float WillSurvivalSeconds = 30f;
+
+    // Reflexes the brain was asked about and those it held back, by InstinctBits.GroupOf.
+    public readonly int[] WillContests = new int[InstinctBits.GroupCount];
+    public readonly int[] WillHeld     = new int[InstinctBits.GroupCount];
+    public double WillEnergy;
+    public int    WillHeldDeaths;
+    public int    WillPanicSurvived;
+    public int    WillPanicDied;
 
     public void RecordStress(StressSource source, float amount) => StressAdded[(int)source] += amount;
 

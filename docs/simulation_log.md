@@ -296,7 +296,7 @@ The six columns follow `anomaly_vote_concentration`. Window columns are deltas o
 
 | Column | Scope | Unit | Kind | Meaning and computation |
 |---|---|---|---|---|
-| `stress_src_hunger`, `stress_src_cold`, `stress_src_lonely`, `stress_src_task`, `stress_src_threat` | both | stress units (dimensionless, sum of 0..1 increments) | window | Stress actually added to creatures by the source, summed over creatures: after saturation at 1, so a creature at 1 adds 0. `threat` is every older source (startle, fire, outnumbered, foreign harm, kin death, leader succession). The five columns add up to the total stress added in the window. `hunger`, `cold`, `lonely` and `task` are 0 while `stressSourcesEnabled` is off |
+| `stress_src_hunger`, `stress_src_cold`, `stress_src_lonely`, `stress_src_task`, `stress_src_threat` | both | stress units (dimensionless, sum of 0..1 increments) | window | Stress actually added to creatures by the source, summed over creatures: after saturation at 1, so a creature at 1 adds 0. `threat` is every older source (startle, fire, outnumbered, foreign harm, kin death, leader succession). The five columns add up to the total stress added in the window, without the sources `Contagion` and `Will`. `hunger`, `cold`, `lonely` and `task` are 0 while `stressSourcesEnabled` is off |
 | `stress_high_time_share` | both | 0…1 | window | Creature-seconds at `StressLevel` 2 / creature-seconds measured. Measured once per cycle while `stressSourcesEnabled` is on; empty otherwise |
 
 ## Columns added in revision 11 (stage 1b: social relief)
@@ -885,3 +885,29 @@ bash tools/headless_run.sh --out runs/handle_on --seconds 3600 --replicates 3 --
 Compare `plan_handle_started`, `things_put` and `things_moved_mean` (0, 0 and empty in the first run), `things_retaken_self` against `things_retaken_other` for whether a thing left behind is of use to its owner or to others,
 and `starvation_death_share`, `alive` and `mean_lifespan_s` for the cost. The same pair measures the scan: `perf_perception_object_ms` (mean time of one call) is the old sensor in the first run and the new one in the second,
 with `;rules.perfColumnsEnabled=true` added to `--set` in both. `sense_object_calls` is higher in the second run, where wild creatures and full hands look too, so also compare calls × ms.
+
+## Columns added in revision 38 (the brain may hold a reflex back)
+
+Eleven columns after `piles_eaten_critter` (before the economy, building and perf columns), in world and colony rows. Later columns move, so read by header name.
+Groups (`InstinctBits.GroupOf`): `flight` is panic; `home` is night, leash, nursery, sick; `food` is carry, seek, eat; `kin` is tether, pack, feeding kin, recruit.
+
+| Column | Scope | Unit | Kind | Meaning |
+|---|---|---|---|---|
+| `will_contests_flight`, `will_contests_home`, `will_contests_food`, `will_contests_kin` | colony, world | contests | window | Times the brain was asked about a reflex of the group. The same reflex is asked about at most once per `willContestCooldown` |
+| `will_held_flight`, `will_held_home`, `will_held_food`, `will_held_kin` | colony, world | contests | window | Of these, those the brain won. Weaker reflexes held along with it are not counted |
+| `will_energy` | colony, world | energy | window | Energy paid for holding (`EnergyLedger` flow `Will`, part of `flow_outflow`) |
+| `will_held_deaths` | colony, world | creatures | window | Deaths of creatures that held a reflex back on their last tick |
+| `will_survived_share` | colony, world | 0…1 | window | Creatures alive 30 s (`ColonyStats.WillSurvivalSeconds`) after they last held a panic back / those and the ones that died within it. Counted when the outcome is known. Empty when there was none |
+
+All columns count creatures, not players. Everything is 0 (the share empty) with `willEnabled` off and in `NullPolicy` colonies.
+Semantic change with `willEnabled`: `plans_started` grows, because a contest ends the running plan and may start another; the interrupted plan is counted under the cause `Reflex` as before.
+Brains saved before version 17 are refused.
+Recipe, the same `S`, `N` and `--scenario` for both runs:
+
+```bash
+bash tools/headless_run.sh --out runs/will_off --seconds 3600 --replicates 3 --set "rules.willEnabled=false"
+bash tools/headless_run.sh --out runs/will_on --seconds 3600 --replicates 3 --set "rules.willEnabled=true"
+```
+
+In the second run read held / contests per group over time: a share that goes to 0 or to 1 in every colony means the price is wrong, not that the choice was learned.
+Compare `will_survived_share` and `will_held_deaths` with `will_energy` for what courage costs, and `alive`, `mean_lifespan_s` and `starvation_death_share` between the runs.

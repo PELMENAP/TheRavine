@@ -43,6 +43,7 @@ public sealed partial class SimulationRules
         public readonly int AlarmCryToken;
         public readonly ulong EndogenousForbiddenMask;
         public readonly FixedList512Bytes<float3> BoidPlanMul;
+        public readonly float4x4 WillForce;
         public readonly float3 BoidNightMul;
         public readonly float QuorumMaxDistance;
         public readonly FoodTraits FoodTraitsPlant;
@@ -88,6 +89,7 @@ public sealed partial class SimulationRules
             AlarmCryToken = math.clamp(r.alarmCryToken, 0, SpeechVocab - 1);
             EndogenousForbiddenMask = r.BuildEndogenousForbiddenMask();
             BoidPlanMul = r.BuildBoidPlanMul();
+            WillForce = r.BuildWillForce();
             BoidNightMul = r.boidNightMul;
             QuorumMaxDistance = math.max(r.quorumMinDistance, r.quorumMaxDistance);
             FoodTraitsPlant = r.FoodTraitsFor(FoodKind.Plant);

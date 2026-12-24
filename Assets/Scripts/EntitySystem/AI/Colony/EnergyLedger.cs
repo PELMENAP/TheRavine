@@ -33,6 +33,8 @@ public struct EnergyFlows
     public float Codex;
     public float Social;
     public float Build;
+    // The price of holding a reflex back.
+    public float Will;
 
     public float SoilReturn;
     public float WarmthEmit;
@@ -70,7 +72,7 @@ public struct EnergyFlows
 
     public readonly float Outflow
         => Basal + Movement + DigestionLoss + Speech + Threaten + Dash + Strike + Reproduce + RestHeal + HealPassive
-         + CorpseSpoil + DeathLoss + YieldLoss + OverflowLoss + StoreLoss + Wilt + SoilRelease + WarmthDraw + WarmthDecay + Codex + Social + Build
+         + CorpseSpoil + DeathLoss + YieldLoss + OverflowLoss + StoreLoss + Wilt + SoilRelease + WarmthDraw + WarmthDecay + Codex + Social + Build + Will
          + CellBasal + CellDivision + CellFruitCost + CellDeath + CellEmigrate
          + CritterEat + CritterDrain + CritterBirth + CritterDeath + GutHold + CaravanOut;
 
@@ -109,6 +111,7 @@ public struct EnergyFlows
         Codex         += o.Codex;
         Social        += o.Social;
         Build         += o.Build;
+        Will          += o.Will;
 
         SoilReturn       += o.SoilReturn;
         WarmthEmit       += o.WarmthEmit;
