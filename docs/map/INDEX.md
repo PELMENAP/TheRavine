@@ -15,35 +15,35 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
 | `Assets/Scripts/Core/Settings` | 8 | 1342 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 145 |
-| `Assets/Scripts/Core/Settings/WorldData` | 17 | 1955 |
+| `Assets/Scripts/Core/Settings/WorldData` | 17 | 1990 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 179 |
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 33 | 6599 |
 | `Assets/Scripts/EntitySystem` | 9 | 1291 |
-| `Assets/Scripts/EntitySystem/AI` | 18 | 3743 |
+| `Assets/Scripts/EntitySystem/AI` | 18 | 3752 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3546 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 889 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 16 | 2167 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3772 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 23 | 6620 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 24 | 6699 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 29 | 4630 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 29 | 4653 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1795 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 725 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 632 |
-| `Assets/Scripts/EntitySystem/AI/Knowledge` | 2 | 463 |
+| `Assets/Scripts/EntitySystem/AI/Knowledge` | 3 | 588 |
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 17 | 4025 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 781 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2928 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 25 | 6019 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2932 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 25 | 6032 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3941 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2401 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -127,7 +127,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 944 |
 | `Assets/Scripts/UI/Windows` | 3 | 297 |
-| `Assets/Tests/EditMode` | 248 | 52950 |
+| `Assets/Tests/EditMode` | 249 | 53361 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -184,6 +184,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | AudioPlayConfig | struct | `Assets/Scripts/SFX/Audio/AudioService.cs` | 12 |
 | BatchIdx | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 27 |
 | BehaviourType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 141 |
+| BeliefCount | struct | `Assets/Scripts/EntitySystem/AI/Debug/BeliefCensus.cs` | 4 |
 | BinaryOperator | enum | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 34 |
 | BinaryOpNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 27 |
 | BiomeRelief | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 148 |

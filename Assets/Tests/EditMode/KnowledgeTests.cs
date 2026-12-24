@@ -17,13 +17,16 @@ public class KnowledgeTests
     {
         var ops  = new byte[] { KnowledgeMath.OpVar, KnowledgeMath.OpConst, KnowledgeMath.OpMul, KnowledgeMath.OpConst, KnowledgeMath.OpAdd };
         var args = new float[] { 1f, 2f, 0f, -1f, 0f };
-        var x    = new float[] { 0f, 3f, 0f, 0f, 0f, 0f };
+        var x    = new float[KnowledgeSystem.Features];
+        x[1] = 3f;
         Assert.IsTrue(KnowledgeMath.IsValid(ops, args, 5, KnowledgeSystem.Features));
         Assert.AreEqual(5f, KnowledgeMath.Evaluate(ops, args, 5, x), 1e-6f);
         Assert.IsFalse(KnowledgeMath.IsValid(ops, args, 4, KnowledgeSystem.Features));
         Assert.IsFalse(KnowledgeMath.IsValid(new byte[] { KnowledgeMath.OpAdd }, new float[1], 1, KnowledgeSystem.Features));
         Assert.IsFalse(KnowledgeMath.IsValid(new byte[] { KnowledgeMath.OpVar }, new float[] { 9f }, 1, KnowledgeSystem.Features));
         Assert.IsFalse(KnowledgeMath.IsValid(new byte[] { KnowledgeMath.OpConst }, new float[] { float.NaN }, 1, KnowledgeSystem.Features));
+        Assert.IsFalse(KnowledgeMath.IsValid(new byte[] { KnowledgeMath.OpVar }, new float[] { float.NaN }, 1, KnowledgeSystem.Features));
+        Assert.IsFalse(KnowledgeMath.IsValid(new byte[] { KnowledgeMath.OpVar }, new float[] { KnowledgeSystem.Features }, 1, KnowledgeSystem.Features));
     }
 
     [Test]

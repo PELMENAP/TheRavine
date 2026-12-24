@@ -131,6 +131,7 @@ public sealed class SimulationLog : IDisposable
     private CorrelationAccumulator _worldSkillCorr;
     private readonly CorrelationAccumulator[] _obedienceCorr = new CorrelationAccumulator[ColonyRegistry.MaxColonies];
     private CorrelationAccumulator _worldObedienceCorr;
+    private readonly BeliefCensus _beliefs = new();
     private static readonly string SensePlaceholder = new string(',', 5);
     private static readonly string VirusPlaceholder = new string(',', 11);
     private const int CritterColumns = 18;
@@ -336,7 +337,7 @@ public sealed class SimulationLog : IDisposable
     public void Sample(double now, ColonyRegistry colonies, int alive, EnergyLedger ledger, EvolutionService evolution, SpeechBus speech,
         BehaviourDescriptorLog descriptors = null, System.Collections.Generic.List<EntityModel> entities = null, int populationLimit = 0,
         BehaviourMotifLog motifs = null, ColonyCanvas canvas = null, BiosphereSystem biosphere = null, ChunkFoodIndex foodIndex = null,
-        CritterSystem critters = null, WorldEconomy economy = null)
+        CritterSystem critters = null, WorldEconomy economy = null, KnowledgeSystem knowledge = null)
     {
         if (_writer == null || colonies == null) return;
         biosphere?.CompletePending();
@@ -358,6 +359,7 @@ public sealed class SimulationLog : IDisposable
         SampleStage3(entities);
         SampleStress(entities);
         SampleFitnessCorrelations(entities);
+        _beliefs.Sample(entities, knowledge);
         SampleHelp(entities, time);
         if (_anomalies != null)
         {
@@ -533,6 +535,7 @@ public sealed class SimulationLog : IDisposable
             WriteHandling(_world, 0, _worldMoved);
             WriteWill(_world, 0, _worldWill);
             WriteObedience(in _worldObedienceCorr);
+            WriteBeliefs(in _beliefs.World);
             WriteEconomy(economy, null, -1, ledger);
             WriteBuilding(null, -1, ledger, evolution, colonies, n);
             WriteFoodWeb(critters, foodIndex, ledger, biosphere);
@@ -586,6 +589,7 @@ public sealed class SimulationLog : IDisposable
                 WriteHandling(_delta, c * Stride, _movedDelta[c]);
                 WriteWill(_delta, c * Stride, _willDelta[c]);
                 WriteObedience(in _obedienceCorr[colony.Index]);
+                WriteBeliefs(in _beliefs.Of(colony.Index));
                 WriteEconomy(economy, colony, c);
                 WriteBuilding(colony, c, ledger, evolution, colonies, n);
                 for (int i = 0; i < _critterSpeciesColumns + FoodWebTailColumns; i++) WriteComma();
@@ -1076,6 +1080,7 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",will_contests_flight,will_contests_home,will_contests_food,will_contests_kin");
         sb.Append(",will_held_flight,will_held_home,will_held_food,will_held_kin,will_energy,will_held_deaths,will_survived_share");
         sb.Append(",obedience_mean,obedience_sd,obedience_fitness_corr");
+        sb.Append(",belief_share,belief_distinct,belief_taught_share,belief_depth_mean,belief_wrong_share");
         AppendEconomyHeader(sb);
         if (SimulationRules.Active.BuildingsEnabled) sb.Append(BuildingHeader);
         var species = SimulationRules.Active.CritterSpecies;
@@ -2019,6 +2024,16 @@ public sealed class SimulationLog : IDisposable
         WriteComma();
         if (corr.Count > 0) WriteFloat((float)corr.DeviationX);
         WriteFitnessCorrelation(in corr);
+    }
+
+    private void WriteBeliefs(in BeliefCount b)
+    {
+        WriteShare(b.Held, b.Members);
+        WriteNext(b.Distinct);
+        WriteShare(b.Taught, b.Held);
+        WriteComma();
+        if (b.Held > 0) WriteFloat((float)((double)b.DepthSum / b.Held));
+        WriteShare(b.Wrong, b.Judged);
     }
 
     private void WriteHandling(int[] d, int o, double moved)

@@ -341,6 +341,7 @@ public partial class EntityModel
             WinterApproach    = _winterApproach,
             SeenThing         = _seenTraits,
             HeldThing         = _heldTraits,
+            Belief            = BeliefFrame,
         };
         Virology.TryGetViralInputs(out frame.ViralLoad, out frame.ViralSegments, out frame.ViralNet);
         _sick = ColonyMarks.IsSick(mods.Fever, frame.ViralLoad, in rules);

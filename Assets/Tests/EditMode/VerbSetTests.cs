@@ -176,7 +176,8 @@ public class VerbSetTests
         Assert.AreEqual(InputVectorizer.PredispositionOffset + SimulationRules.PredispositionSize, InputVectorizer.SkillOffset);
         Assert.AreEqual(InputVectorizer.SkillOffset + InputVectorizer.SkillSlots, InputVectorizer.TraitOffset);
         Assert.AreEqual(InputVectorizer.TraitOffset + 2 * InputVectorizer.TraitSlots, InputVectorizer.DemandOffset);
-        Assert.AreEqual(InputVectorizer.DemandOffset + InputVectorizer.DemandSlots, InputVectorizer.VectorSize);
+        Assert.AreEqual(InputVectorizer.DemandOffset + InputVectorizer.DemandSlots, InputVectorizer.BeliefOffset);
+        Assert.AreEqual(InputVectorizer.BeliefOffset + InputVectorizer.BeliefSlots, InputVectorizer.VectorSize);
     }
 
     [Test]

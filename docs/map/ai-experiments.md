@@ -41,7 +41,7 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
   Output neurons, the reservoir, the critics and the RND net are never recycled. Utility and age are not saved; the coordinator and the four executors are covered.
   `SharedHierarchicalBrain.DormantShare` (−1 before any check) and `TakeNeuronsRecycled` feed the log columns `dormant_share` and `neurons_recycled`.
 - Experiment arm (`ColonyArm` in `Assets/Scripts/Core/Settings/WorldData/ColonyArm.cs`):
-  `Control`, `SpeechMuted`, `SpeechShuffled`, `NullPolicy`, `BoundedLtc`, `ProgressNovelty`, `OrthogonalReservoir`, `NeuronRecycling`, `SkillBlind`.
+  `Control`, `SpeechMuted`, `SpeechShuffled`, `NullPolicy`, `BoundedLtc`, `ProgressNovelty`, `OrthogonalReservoir`, `NeuronRecycling`, `SkillBlind`, `KnowledgeBlind`.
   `ColonyState` draws it once in its constructor through `ColonyArms.Draw` from `SimulationRules.arm<Name>Fraction` (`SimulationRules.ArmFraction`;
   all 0: every colony is `Control`);
   the wild colony is always `Control`.
@@ -49,6 +49,7 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
   The arm reaches the speech bus through `SpeechBus.Reset(..., arm)` per agent and the brain through `SharedHierarchicalBrain.SetArm` (called by `ColonyState` for a new brain and by `ReplaceBrain`);
   the log column is `arm`.
   `SkillBlind` (`skill_blind`, `armSkillBlindFraction`) zeroes the skill slots of the input of every member of the colony (`SkillInput.ForColony`); stats are unchanged.
+  `KnowledgeBlind` (`knowledge_blind`, `armKnowledgeBlindFraction`) does the same to the three belief slots (`BeliefInput.ForColony`); search, teaching and saves go on.
 - Crossover mode (`CrossoverMode` in `Assets/Scripts/Core/Settings/WorldData/CrossoverMode.cs`, `CrossoverModes` in `Assets/Scripts/EntitySystem/AI/Colony/CrossoverModes.cs`):
   a second factor independent of the arm, so the two combine. `ColonyState.Crossover` (`Uniform` or `Linked`) is drawn once with chance `linkedCrossoverFraction` (0.5; wild is `Uniform`),
   saved in the colony record (`PopulationSnapshot.Version` 6) and kept by fission. Reseed and fission donors (`ColonyPopulation.PickDonor`, `PickFissionParent`) must match arm and mode.

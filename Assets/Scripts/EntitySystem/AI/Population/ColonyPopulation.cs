@@ -204,7 +204,11 @@ public sealed partial class ColonyPopulation
         _novelty?.Reset(model.ManagerIndex);
         _helpLog?.Reset(model.ManagerIndex);
         _knowledge?.Reset(model.ManagerIndex);
-        if (saved.HasValue) model.RestoreHelp(saved.Value);
+        if (saved.HasValue)
+        {
+            model.RestoreHelp(saved.Value);
+            model.RestoreBelief(saved.Value);
+        }
         Lineage.Birth(model.EntityId, saved?.Parent ?? parent?.EntityId ?? 0, model.MateId,
             SimulationClock.Time - (saved?.Age ?? 0f), model.MateLoci);
         if (!saved.HasValue)

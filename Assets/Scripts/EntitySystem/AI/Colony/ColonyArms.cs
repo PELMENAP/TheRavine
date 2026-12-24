@@ -5,7 +5,7 @@ public static class ColonyArms
     private static readonly string[] Names =
     {
         "control", "speech_muted", "speech_shuffled", "null_policy", "bounded_ltc", "progress_novelty", "orthogonal_reservoir",
-        "neuron_recycling", "skill_blind",
+        "neuron_recycling", "skill_blind", "knowledge_blind",
     };
 
     public static string Name(ColonyArm arm) => (uint)arm < (uint)Names.Length ? Names[(int)arm] : Names[0];

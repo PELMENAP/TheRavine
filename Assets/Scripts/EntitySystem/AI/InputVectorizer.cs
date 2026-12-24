@@ -65,6 +65,7 @@ public struct VectorizerFrame
     public float  WinterApproach;
     public ObjectTraits SeenThing;
     public ObjectTraits HeldThing;
+    public float3 Belief;
 }
 
 public class InputVectorizer : IDisposable
@@ -89,7 +90,10 @@ public class InputVectorizer : IDisposable
     // Force of the reflexes that press on the body, by InstinctBits.GroupOf. Written after the instinct job, by EntityModel.ApplyInstinct.
     public const int DemandOffset    = TraitOffset + 2 * TraitSlots;
     public const int DemandSlots     = InstinctBits.GroupCount;
-    public const int VectorSize      = DemandOffset + DemandSlots;
+    // What the creature's own formula says (KnowledgeSystem.Belief): now, the gain of being at the nest, whether there is one.
+    public const int BeliefOffset    = DemandOffset + DemandSlots;
+    public const int BeliefSlots     = 3;
+    public const int VectorSize      = BeliefOffset + BeliefSlots;
 
     private float _maxHealth;
     private float _maxEnergy;
@@ -236,6 +240,7 @@ public class InputVectorizer : IDisposable
         WriteThing(in f.SeenThing, TraitOffset);
         WriteThing(in f.HeldThing, TraitOffset + TraitSlots);
         for (int i = 0; i < DemandSlots; i++) v[DemandOffset + i] = 0f;
+        for (int i = 0; i < BeliefSlots; i++) v[BeliefOffset + i] = f.Belief[i];
         return v;
     }
 

@@ -165,7 +165,7 @@ The three columns are appended at the end of every row, after `take_fail_claim`,
 
 | Column | Scope | Unit | Meaning and computation |
 |---|---|---|---|
-| `arm` | colony | text | `ColonyArms.Name(ColonyState.Arm)`: `control`, `speech_muted`, `speech_shuffled`, `null_policy` or another arm of `ColonyArms` (`skill_blind` among them). Drawn once at colony creation from `armSpeechMutedFraction`, `armSpeechShuffledFraction`, `armNullPolicyFraction` (all 0 by default). The wild colony is `control`. Empty in the world row |
+| `arm` | colony | text | `ColonyArms.Name(ColonyState.Arm)`: `control`, `speech_muted`, `speech_shuffled`, `null_policy` or another arm of `ColonyArms` (`skill_blind`, `knowledge_blind` among them). Drawn once at colony creation from `armSpeechMutedFraction`, `armSpeechShuffledFraction`, `armNullPolicyFraction` (all 0 by default). The wild colony is `control`. Empty in the world row |
 | `crossover` | colony | text | `uniform` or `linked`: the reproduction mode of the colony (`CrossoverModes.Name(ColonyState.Crossover)`). Drawn once at colony creation, independently of `arm`, with chance `linkedCrossoverFraction` (0.5 by default); the wild colony is `uniform`. A restored colony keeps its saved mode. Empty in the world row |
 | `recombination_rate` | colony | 0.02…0.5 | Mean of the gene `RecombinationRate` over the living members (`EvolutionService.MeanGene`). Empty in the world row and when the colony has no member |
 | `speech_mi_bits` | both | bits | Mutual information between the speaker's `SpeechContextBits` context (64 values) and the emitted token, from the window's context×token count table of the colony (one sample per token slot of every non-reflex utterance, counted in `SpeechBus.ApplyArm` before mute or shuffle changes it). Plug-in estimate minus the Miller–Madow term `(Kc−1)(Kt−1)/(2N ln 2)` (Kc, Kt: used contexts and tokens), clamped at 0; 0 for an empty table. World row: the sum of the colony tables |
@@ -210,7 +210,7 @@ Appended after `listener_shift` and before the optional `grad_*` columns, in thi
 
 | Column | Scope | Unit | Meaning and computation |
 |---|---|---|---|
-| `h_saturated_<arm>` | world | 0…1 | One column per arm name in enum order (`control`, `speech_muted`, `speech_shuffled`, `null_policy`, `bounded_ltc`, `progress_novelty`, `orthogonal_reservoir`, `neuron_recycling`, `skill_blind`). Share of hidden states `h` of the coordinator and the four executors with `|h| > 0.95`, over all living agents of colonies of that arm, at the sample (`PerceptronContext.CountSaturated`). Empty when the arm has no agent. In `bounded_ltc` colonies `|h| ≤ 1` always |
+| `h_saturated_<arm>` | world | 0…1 | One column per arm name in enum order (`control`, `speech_muted`, `speech_shuffled`, `null_policy`, `bounded_ltc`, `progress_novelty`, `orthogonal_reservoir`, `neuron_recycling`, `skill_blind`, `knowledge_blind`). Share of hidden states `h` of the coordinator and the four executors with `|h| > 0.95`, over all living agents of colonies of that arm, at the sample (`PerceptronContext.CountSaturated`). Empty when the arm has no agent. In `bounded_ltc` colonies `|h| ≤ 1` always |
 | `predisposition_dist` | both | distance | Mean Euclidean distance between the inherited predisposition vectors of colony members: all pairs of at most 64 members taken at an even stride (`EvolutionService.MeanPredispositionDistance`); world row: member-weighted mean over colonies with at least 2 members |
 
 The descriptor file gets `predisposition_0 … predisposition_<PredispositionSize−1>` after `energy_surplus`. `tools/simlog_analyze.py` prints `h_sat` and `pre_dist` per arm, and, with the descriptor file, the correlation ratio η² of each predisposition dimension on the shared cluster label (pooled and per arm) and its strongest Pearson correlation with a behavioural feature.
@@ -937,3 +937,31 @@ bash tools/headless_run.sh --out runs/obedience_on --seconds 3600 --replicates 3
 Plot `obedience_mean` and `obedience_sd` against `time_s` per colony and replicate. Selection acts when the mean moves the same way in the replicates of the second run, or its colonies settle apart, by more than in the first run.
 A mean that wanders as in the first run is drift; an `obedience_sd` near 0 within the first generations usually means a few founders left all the descendants, not that a value won.
 Read `obedience_fitness_corr` for the direction, and `alive`, `starvation_death_share` and `plan_against_advice_share` for what the freedom costs.
+
+## Columns added in revision 40 (beliefs take part in decisions)
+
+Five columns after `obedience_fitness_corr` (before the economy, building and perf columns), in world and colony rows. The arm `knowledge_blind` adds one more `h_saturated_*` column, so read by header name.
+A belief is the best expression of `KnowledgeSystem`: a formula that predicts the energy rate of its holder.
+
+| Column | Scope | Unit | Kind | Meaning |
+|---|---|---|---|---|
+| `belief_share` | colony, world | 0…1 | snapshot | Creatures with a formula / all creatures. Empty without creatures |
+| `belief_distinct` | colony, world | formulas | snapshot | Different formulas by structure: operations and features in their order, constants left out (`KnowledgeMath.Structure`). The world row counts a formula held in two colonies once |
+| `belief_taught_share` | colony, world | 0…1 | snapshot | Held formulas that came from another creature (depth above 0) / held formulas. Empty when none is held |
+| `belief_depth_mean` | colony, world | hand-overs | snapshot | Mean number of hand-overs since the formula was found (`KnowledgeSystem.Depth`), 0 for the finder. Empty when none is held |
+| `belief_wrong_share` | colony, world | 0…1 | snapshot | Held formulas whose squared error on the holder's newest quarter of samples is above that of the mean of its older samples / formulas that can be judged. A holder with fewer than `KnowledgeSystem.MinObservations` samples is not judged. Empty when none can be |
+
+A formula that its holder improves by its own search counts as found by the holder: depth 0. A pair that hands copies with changed constants back and forth raises the depth at every accepted copy; an identical copy changes nothing.
+The columns are filled also with `beliefsEnabled` off and in `knowledge_blind` colonies. Without `knowledgeEnabled` they are empty, and `belief_distinct` is 0.
+Rules: `beliefsEnabled` (default on: the three brain inputs, the two features about things, trust in a teacher), `knowledgeTaughtSlack` (default 2, times the gene `Obedience`; 0 judges a lesson as before).
+Saves: brains before version 18 are refused; population checkpoint version 10 keeps the formulas, versions 7 to 9 load without them. Observations are not saved, so after a load `belief_wrong_share` is empty for about `MinObservations` × `knowledgeObserveInterval` seconds.
+Recipe, the same `S`, `N` and `--scenario` for all runs:
+
+```bash
+bash tools/headless_run.sh --out runs/belief_arms --seconds 3600 --replicates 3 --set "rules.armKnowledgeBlindFraction=0.5"
+bash tools/headless_run.sh --out runs/belief_strict --seconds 3600 --replicates 3 --set "rules.knowledgeTaughtSlack=0"
+bash tools/headless_run.sh --out runs/belief_off --seconds 3600 --replicates 3 --set "rules.beliefsEnabled=false"
+```
+
+In the first run compare `alive`, `starvation_death_share` and `mean_lifespan_s` of the `knowledge_blind` colonies with the `control` ones (column `arm`); use enough colonies or replicates that both arms are drawn.
+Compare `belief_wrong_share` and `belief_depth_mean` of the second run with the first for what trust lets through. Two means do not show that the wrong formulas are the deep ones: they only make it possible.

@@ -61,7 +61,20 @@ public class SoaSwapBackTests
             var x = new float[KnowledgeSystem.Features];
             for (int i = 0; i < 4; i++)
                 for (int k = 0; k <= i; k++) system.Push(i, x, k);
+            Assert.IsTrue(system.TryRestore(3, new[] { KnowledgeMath.OpVar }, new float[] { KnowledgeSystem.AtNestFeature }, 5));
+            Assert.IsTrue(system.TryRestore(1, new[] { KnowledgeMath.OpConst }, new[] { 0.5f }, 2));
+            system.Observe(3, 1f, x, 10f, 100f, in SimulationRules.Frame);
+            var belief = system.Belief(3);
+            Assert.Greater(belief.y, 0f);
             system.RemoveSwapBack(0, 3);
+            Assert.AreEqual(belief, system.Belief(0));
+            Assert.AreEqual(5, system.Depth(0));
+            Assert.AreEqual(1, system.BestNodes(0));
+            Assert.AreEqual(2, system.Depth(1));
+            Assert.AreEqual(1f, system.Belief(1).z);
+            Assert.AreEqual(float3.zero, system.Belief(3));
+            Assert.AreEqual(0, system.Depth(3));
+            Assert.AreEqual(0, system.BestNodes(3));
             Assert.AreEqual(4, system.ObservationCount(0));
             Assert.AreEqual(2, system.ObservationCount(1));
             Assert.AreEqual(0, system.ObservationCount(3));

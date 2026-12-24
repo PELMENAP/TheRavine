@@ -70,7 +70,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
   random for a founder (`Default`), mean of both parents plus the usual mutation in `Crossover`, mutation of the copy for a clonal child;
   `EvolveColony` does not overwrite them.
   `EntityModel` copies them into a per-agent array that `VectorizerFrame.Predisposition` passes to `InputVectorizer`,
-  which writes them at `PredispositionOffset` for every agent; the earned-skill slots follow at `SkillOffset` (`ai-skills-stress.md`). Input size is 162.
+  which writes them at `PredispositionOffset` for every agent; the earned-skill slots follow at `SkillOffset` (`ai-skills-stress.md`). Input size is 165.
 - Each level is an LSTM plus a `DelayedPerceptron` (`Assets/Scripts/EntitySystem/AI/LSTM/`, `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/`).
 - Per-agent state: `EntityBrainContext`, `LSTMContext`, `PerceptronContext`; buffers from `ContextSlabs` and `FloatSlabPool`.
 - Batched inference: `BeginDecisionBatch` → `EnqueueDecision` → `RunDecisions`; kernels in `NeuralKernels.cs`, jobs in `NeuralJobs.cs`.

@@ -15,8 +15,13 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float knowledgeCopyError = 0.2f;
     [SerializeField, FrameField] private float knowledgeTargetScale = 100f;
     [SerializeField, FrameField] private float knowledgeConstScale = 0.5f;
+    // Beliefs take part in decisions: the brain reads them, they speak of things, and a teacher is trusted.
+    [SerializeField, FrameField] private bool beliefsEnabled = true;
+    // How much worse a freely taught expression may score, in units of the score, times Obedience.
+    [SerializeField, FrameField] private float knowledgeTaughtSlack = 2f;
 
     public bool KnowledgeEnabled => knowledgeEnabled;
+    public bool BeliefsEnabled => beliefsEnabled;
 
     private void ValidateKnowledge()
     {
@@ -32,5 +37,6 @@ public sealed partial class SimulationRules
         knowledgeCopyError = Mathf.Clamp01(knowledgeCopyError);
         knowledgeTargetScale = Mathf.Max(knowledgeTargetScale, 1e-6f);
         knowledgeConstScale = Mathf.Max(knowledgeConstScale, 0f);
+        knowledgeTaughtSlack = Mathf.Max(knowledgeTaughtSlack, 0f);
     }
 }

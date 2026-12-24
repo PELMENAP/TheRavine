@@ -218,9 +218,10 @@ public class PopulationCheckpointTests
         AssertOldGenesKept(s.Agents[0].Genes, agent.Genes);
     }
 
-    // The genes are the last field of the last agent, so a file of one agent loses the new ones from its end.
+    // The last agent ends with its genes and its formula, here none: one byte. A file of one agent loses both from its end.
     private static void DropNewGenes(System.Collections.Generic.List<byte> bytes)
     {
+        bytes.RemoveAt(bytes.Count - 1);
         int drop = sizeof(float) * (PopulationSnapshot.GeneCount - PopulationSnapshot.GeneCountV8);
         bytes.RemoveRange(bytes.Count - drop, drop);
     }
@@ -256,6 +257,102 @@ public class PopulationCheckpointTests
         BitConverter.GetBytes(PopulationSnapshot.Version).CopyTo(old, 4);
         using var shortened = new MemoryStream(old);
         Assert.Throws<InvalidDataException>(() => PopulationRepository.Read(shortened, s.Seed, s.WorldCreated), "a new file must hold every gene");
+    }
+
+    [Test]
+    public void AVersion9CheckpointLoadsWithoutFormulas()
+    {
+        var s = ExampleWithHeldFood();
+        using var written = new MemoryStream();
+        PopulationRepository.Write(written, s);
+        var bytes = new System.Collections.Generic.List<byte>(written.ToArray());
+        bytes.RemoveAt(bytes.Count - 1);
+        byte[] old = bytes.ToArray();
+        BitConverter.GetBytes(9).CopyTo(old, 4);
+
+        using var stream = new MemoryStream(old);
+        var agent = PopulationRepository.Read(stream, s.Seed, s.WorldCreated).Agents[0];
+        CollectionAssert.AreEqual(s.Agents[0].Genes, agent.Genes);
+        Assert.IsNull(agent.BeliefOps);
+        Assert.IsNull(agent.BeliefArgs);
+        Assert.AreEqual(0, agent.BeliefDepth);
+    }
+
+    private static PopulationSnapshot ExampleWithBelief()
+    {
+        var s = Example();
+        s.Agents[0].BeliefOps   = new[] { KnowledgeMath.OpVar, KnowledgeMath.OpConst, KnowledgeMath.OpMul };
+        s.Agents[0].BeliefArgs  = new[] { 4f, -1.5f, 0f };
+        s.Agents[0].BeliefDepth = 3;
+        return s;
+    }
+
+    private static PopulationSnapshot.Agent RoundTrip(PopulationSnapshot s)
+    {
+        using var stream = new MemoryStream();
+        PopulationRepository.Write(stream, s);
+        stream.Position = 0;
+        return PopulationRepository.Read(stream, s.Seed, s.WorldCreated).Agents[0];
+    }
+
+    [Test]
+    public void ABeliefPredictsTheSameAfterTheRoundTrip()
+    {
+        Assert.AreEqual(KnowledgeMath.MaxNodes, PopulationSnapshot.MaxBeliefNodes);
+        var s = ExampleWithBelief();
+        var agent = RoundTrip(s);
+        var before = new KnowledgeSystem(1);
+        var after  = new KnowledgeSystem(1);
+        Assert.IsTrue(before.TryRestore(0, s.Agents[0].BeliefOps, s.Agents[0].BeliefArgs, s.Agents[0].BeliefDepth));
+        Assert.IsTrue(after.TryRestore(0, agent.BeliefOps, agent.BeliefArgs, agent.BeliefDepth));
+        var x = new float[KnowledgeSystem.Features];
+        x[4] = 0.7f;
+        Assert.AreEqual(-1.05f, after.Predict(0, x), 1e-5f);
+        Assert.AreEqual(before.Predict(0, x), after.Predict(0, x));
+        Assert.AreEqual(3, after.Depth(0));
+
+        Assert.IsTrue(after.TryCopyBest(0, out var ops, out var args));
+        CollectionAssert.AreEqual(s.Agents[0].BeliefOps, ops);
+        CollectionAssert.AreEqual(s.Agents[0].BeliefArgs, args);
+    }
+
+    [TestCase("operation")]
+    [TestCase("feature")]
+    [TestCase("constant")]
+    [TestCase("shape")]
+    public void ACorruptedBeliefIsDroppedAndTheAgentLoads(string fault)
+    {
+        var s = ExampleWithBelief();
+        if (fault == "operation") s.Agents[0].BeliefOps[2] = 200;
+        if (fault == "feature") s.Agents[0].BeliefArgs[0] = KnowledgeSystem.Features;
+        if (fault == "constant") s.Agents[0].BeliefArgs[1] = float.NaN;
+        if (fault == "shape") s.Agents[0].BeliefOps[0] = KnowledgeMath.OpAdd;
+        var agent = RoundTrip(s);
+        Assert.AreEqual(7, agent.Id);
+        var system = new KnowledgeSystem(1);
+        Assert.IsFalse(system.TryRestore(0, agent.BeliefOps, agent.BeliefArgs, agent.BeliefDepth));
+        Assert.AreEqual(0, system.BestNodes(0));
+        Assert.AreEqual(Unity.Mathematics.float3.zero, system.Belief(0));
+    }
+
+    [Test]
+    public void ANodeCountBeyondTheLimitIsRefusedBeforeReading()
+    {
+        var s = ExampleWithBelief();
+        using var stream = new MemoryStream();
+        PopulationRepository.Write(stream, s);
+        byte[] bytes = stream.ToArray();
+        int nodes = s.Agents[0].BeliefOps.Length;
+        int at = bytes.Length - nodes * (sizeof(byte) + sizeof(float)) - sizeof(ushort) - 1;
+        Assert.AreEqual(nodes, bytes[at]);
+        foreach (byte count in new byte[] { PopulationSnapshot.MaxBeliefNodes + 1, 255, 4 })
+        {
+            bytes[at] = count;
+            using var bad = new MemoryStream(bytes);
+            Assert.Throws<InvalidDataException>(() => PopulationRepository.Read(bad, s.Seed, s.WorldCreated), $"count {count}");
+        }
+        s.Agents[0].BeliefArgs = new float[2];
+        Assert.Throws<InvalidDataException>(() => s.Validate(s.Seed, s.WorldCreated));
     }
 
     [TestCase("energy")]

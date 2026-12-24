@@ -461,6 +461,8 @@ public sealed partial class SimulationRules
         public readonly float KnowledgeCopyError;
         public readonly float KnowledgeTargetScale;
         public readonly float KnowledgeConstScale;
+        public readonly bool BeliefsEnabled;
+        public readonly float KnowledgeTaughtSlack;
         public readonly float SkillInputScale;
         public readonly float TerminalPenalty;
         public readonly float InterruptionReward;
@@ -1233,6 +1235,8 @@ public sealed partial class SimulationRules
             KnowledgeCopyError = r.knowledgeCopyError;
             KnowledgeTargetScale = r.knowledgeTargetScale;
             KnowledgeConstScale = r.knowledgeConstScale;
+            BeliefsEnabled = r.beliefsEnabled;
+            KnowledgeTaughtSlack = r.knowledgeTaughtSlack;
             SkillInputScale = r.skillInputScale;
             TerminalPenalty = r.terminalPenalty;
             InterruptionReward = r.interruptionReward;

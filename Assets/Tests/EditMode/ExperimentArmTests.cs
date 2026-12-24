@@ -72,6 +72,29 @@ public class ExperimentArmTests
     }
 
     [Test]
+    public void KnowledgeBlindFractionSelectsTheArmAndOnlyBlindsTheBrain()
+    {
+        Set("armKnowledgeBlindFraction", 1f);
+        for (int i = 0; i < 50; i++) Assert.AreEqual(ColonyArm.KnowledgeBlind, ColonyArms.Draw(_rules, false));
+        for (int i = 0; i < 50; i++) Assert.AreEqual(ColonyArm.Control, ColonyArms.Draw(_rules, true));
+        Assert.AreEqual("knowledge_blind", ColonyArms.Name(ColonyArm.KnowledgeBlind));
+        Assert.AreEqual(1f, _rules.ArmFraction(ColonyArm.KnowledgeBlind));
+
+        var registry = new ColonyRegistry();
+        try
+        {
+            var belief = new float3(0.25f, -0.5f, 1f);
+            var blind = registry.Add(float2.zero, null, 4);
+            Assert.AreEqual(ColonyArm.KnowledgeBlind, blind.Arm);
+            Assert.AreEqual(float3.zero, BeliefInput.ForColony(blind, belief));
+            Set("armKnowledgeBlindFraction", 0f);
+            var seeing = registry.Add(float2.zero, null, 4);
+            Assert.AreEqual(belief, BeliefInput.ForColony(seeing, belief));
+        }
+        finally { registry.Dispose(); }
+    }
+
+    [Test]
     public void ArmNamesAreStableAndUnknownFallsBackToControl()
     {
         Assert.AreEqual("null_policy", ColonyArms.Name(ColonyArm.NullPolicy));

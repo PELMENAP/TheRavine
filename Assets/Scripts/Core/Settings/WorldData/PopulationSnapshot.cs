@@ -8,7 +8,7 @@ namespace TheRavine.Base
 {
     public sealed class PopulationSnapshot
     {
-        public const int Version = 9;
+        public const int Version = 10;
         public const int MaxHelpEntries = 32;
         public const int MinVersion = 7;
         public const int GeneCount = 66;
@@ -17,6 +17,7 @@ namespace TheRavine.Base
         // Obedience, HandleBias: the values with which a body saved without them stays as it was.
         private static readonly float[] NeutralNewGenes = { 1f, 0f };
         public const int MaxHeldCodons = 96;
+        public const int MaxBeliefNodes = 16;
         public const int MaxSitesPerColony = 8;
         public const int MaxSiteCells = 64;
         public const int MaxSiteOffset = 8;
@@ -80,6 +81,11 @@ namespace TheRavine.Base
             public byte StressLevel;
             public HelpRecord[] Help;
             public float[] Genes;
+            // The creature's formula and its hand-overs since it was found, since version 10. Null without one.
+            // What the nodes mean is judged by KnowledgeMath.IsValid when the agent is restored.
+            public byte[] BeliefOps;
+            public float[] BeliefArgs;
+            public ushort BeliefDepth;
         }
 
         public int Seed, LastEntityId, LastColonyId;
@@ -156,6 +162,8 @@ namespace TheRavine.Base
                         Require(h.Partner != 0 && Finite(h.Balance) && PositiveOrZero(h.ComfortAccum) && AgeOrNever(h.BalanceAge) && AgeOrNever(h.ComfortAge) &&
                             AgeOrNever(h.GaveAge) && AgeOrNever(h.ReceivedAge) && AgeOrNever(h.MetAge), "invalid help entry");
                 Require(a.Genes != null && a.Genes.Length == GeneCount, "unexpected phenotype shape");
+                Require(a.BeliefOps == null ? a.BeliefArgs == null : a.BeliefArgs != null && a.BeliefOps.Length == a.BeliefArgs.Length &&
+                    a.BeliefOps.Length > 0 && a.BeliefOps.Length <= MaxBeliefNodes, "invalid formula shape");
                 foreach (float gene in a.Genes) Require(Finite(gene), "non-finite phenotype");
             }
             foreach (var c in Colonies)

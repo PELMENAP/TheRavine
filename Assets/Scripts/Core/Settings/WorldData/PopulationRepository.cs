@@ -24,8 +24,10 @@ namespace TheRavine.Base
         private const int AgentBytesV5Min = AgentBytesV4Min + HeldBytes;
         private const int HeldFoodBytes = sizeof(float) + 3 + 2 * sizeof(ulong) + 1;
         private const int AgentBytesV8Min = AgentBytesV5Min + HeldFoodBytes;
-        private const int AgentExtraBytes = MaxHelpEntries * HelpEntryBytes + MaxHeldCodons * sizeof(ushort);
-        private const int AgentBytes = AgentBytesV8Min + AgentExtraBytes;
+        private const int AgentBytesV10Min = AgentBytesV8Min + sizeof(byte);
+        private const int BeliefNodeBytes = sizeof(byte) + sizeof(float);
+        private const int AgentExtraBytes = MaxHelpEntries * HelpEntryBytes + MaxHeldCodons * sizeof(ushort) + sizeof(ushort) + MaxBeliefNodes * BeliefNodeBytes;
+        private const int AgentBytes = AgentBytesV10Min + AgentExtraBytes;
 
         private static string FilePath(string world)
         {
@@ -78,7 +80,7 @@ namespace TheRavine.Base
             int version = r.ReadInt32();
             Require(version >= MinVersion && version <= Version, "unknown format or version");
             int genes = version >= 9 ? GeneCount : GeneCountV8;
-            int agentBytes = version >= 8 ? AgentBytesV8Min : version >= 5 ? AgentBytesV5Min : version >= 4 ? AgentBytesV4Min : version >= 3 ? AgentBytesV3Min : version >= 2 ? AgentBytesV2 : AgentBytesV1;
+            int agentBytes = version >= 10 ? AgentBytesV10Min : version >= 8 ? AgentBytesV8Min : version >= 5 ? AgentBytesV5Min : version >= 4 ? AgentBytesV4Min : version >= 3 ? AgentBytesV3Min : version >= 2 ? AgentBytesV2 : AgentBytesV1;
             agentBytes -= sizeof(float) * (GeneCount - genes);
             var s = new PopulationSnapshot
             {
@@ -166,10 +168,33 @@ namespace TheRavine.Base
                 a.Genes = new float[GeneCount];
                 for (int g = 0; g < genes; g++) a.Genes[g] = r.ReadSingle();
                 FillMissingGenes(a.Genes, genes);
+                if (version >= 10) ReadBelief(r, stream, ref a);
             }
             Require(stream.Position == stream.Length, "trailing data");
             s.Validate(seed, created);
             return s;
+        }
+
+        private static void ReadBelief(BinaryReader r, Stream stream, ref Agent a)
+        {
+            int nodes = r.ReadByte();
+            if (nodes == 0) return;
+            Require(nodes <= MaxBeliefNodes && stream.Length - stream.Position >= sizeof(ushort) + (long)nodes * BeliefNodeBytes, "invalid formula node count");
+            a.BeliefDepth = r.ReadUInt16();
+            a.BeliefOps = r.ReadBytes(nodes);
+            a.BeliefArgs = new float[nodes];
+            for (int k = 0; k < nodes; k++) a.BeliefArgs[k] = r.ReadSingle();
+        }
+
+        private static void WriteBelief(BinaryWriter w, in Agent a)
+        {
+            int nodes = a.BeliefOps != null ? a.BeliefOps.Length : 0;
+            Require(nodes <= MaxBeliefNodes, "too many formula nodes");
+            w.Write((byte)nodes);
+            if (nodes == 0) return;
+            w.Write(a.BeliefDepth);
+            w.Write(a.BeliefOps);
+            for (int k = 0; k < nodes; k++) w.Write(a.BeliefArgs[k]);
         }
 
         private static Site[] ReadSites(BinaryReader r, Stream stream)
@@ -321,6 +346,7 @@ namespace TheRavine.Base
                 w.Write((byte)codons);
                 for (int c = 0; c < codons; c++) w.Write(a.HeldCodons[c]);
                 foreach (float gene in a.Genes) w.Write(gene);
+                WriteBelief(w, in a);
             }
         }
     }

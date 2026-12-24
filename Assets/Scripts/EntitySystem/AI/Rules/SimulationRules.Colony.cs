@@ -30,6 +30,7 @@ public sealed partial class SimulationRules
     [SerializeField] private float armOrthogonalReservoirFraction;
     [SerializeField] private float armNeuronRecyclingFraction;
     [SerializeField] private float armSkillBlindFraction;
+    [SerializeField] private float armKnowledgeBlindFraction;
     [SerializeField] private float linkedCrossoverFraction = 0.5f;
     [SerializeField, FrameField] private float kinColonyWeight = 0.5f;
     [SerializeField, FrameField] private float kinLineageWeight = 0.5f;
@@ -269,6 +270,7 @@ public sealed partial class SimulationRules
     public float ArmOrthogonalReservoirFraction => armOrthogonalReservoirFraction;
     public float ArmNeuronRecyclingFraction => armNeuronRecyclingFraction;
     public float ArmSkillBlindFraction => armSkillBlindFraction;
+    public float ArmKnowledgeBlindFraction => armKnowledgeBlindFraction;
     public float LinkedCrossoverFraction => linkedCrossoverFraction;
 
     public float ArmFraction(ColonyArm arm)
@@ -283,6 +285,7 @@ public sealed partial class SimulationRules
             case ColonyArm.OrthogonalReservoir: return armOrthogonalReservoirFraction;
             case ColonyArm.NeuronRecycling:     return armNeuronRecyclingFraction;
             case ColonyArm.SkillBlind:          return armSkillBlindFraction;
+            case ColonyArm.KnowledgeBlind:      return armKnowledgeBlindFraction;
             default:                            return 0f;
         }
     }

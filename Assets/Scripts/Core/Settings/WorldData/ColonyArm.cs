@@ -10,5 +10,6 @@ public enum ColonyArm : byte
     OrthogonalReservoir,
     NeuronRecycling,
     SkillBlind,
+    KnowledgeBlind,
     Count,
 }
