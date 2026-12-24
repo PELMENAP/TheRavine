@@ -13,7 +13,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
-| `Assets/Scripts/Core/Settings` | 8 | 1329 |
+| `Assets/Scripts/Core/Settings` | 8 | 1333 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 145 |
 | `Assets/Scripts/Core/Settings/WorldData` | 17 | 1907 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 179 |
@@ -127,7 +127,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 944 |
 | `Assets/Scripts/UI/Windows` | 3 | 297 |
-| `Assets/Tests/EditMode` | 241 | 50612 |
+| `Assets/Tests/EditMode` | 241 | 50630 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -170,7 +170,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | AirFieldJob | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirField.cs` | 229 |
 | AirGrid | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirMath.cs` | 8 |
 | AirParams | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirField.cs` | 9 |
-| AmbientChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 32 |
+| AmbientChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 33 |
 | AmbientConfig | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 49 |
 | AmbientCues | enum | `Assets/Scripts/UI/Hints/AmbientCue.cs` | 5 |
 | AmbientLayer | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 16 |
@@ -416,7 +416,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Geometry | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 130 |
 | GetInputNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 47 |
 | GiveCommand | class | `Assets/Scripts/Terminal/DebugWorldCommands.cs` | 37 |
-| GraphicsPreset | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 28 |
+| GraphicsPreset | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 29 |
 | GrassCullMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 503 |
 | GrassTrampleSettings | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassTrampleField.cs` | 8 |
 | GrazeRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 6 |
@@ -640,7 +640,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ReasonKind | enum | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 4 |
 | ReasonQuantity | enum | `Assets/Scripts/UI/Body/BodyReasonsView.cs` | 6 |
 | ReflectionCapabilities | struct | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 59 |
-| ReflectionChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 29 |
+| ReflectionChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 30 |
 | ReflectionFallback | enum | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 9 |
 | ReflectionResolver | class | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 98 |
 | ReflectionSelection | class | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 133 |
@@ -674,7 +674,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | RulesCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 300 |
 | RuntimeProbeSetTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 85 |
 | SaveScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 392 |
-| ScaleChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 30 |
+| ScaleChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 31 |
 | ScenarioColony | class | `Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs` | 6 |
 | SceneLoader | class | `Assets/Scripts/Core/SceneTransition.cs` | 6 |
 | ScheduleScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 70 |
@@ -744,7 +744,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | TimeCommand | class | `Assets/Scripts/Terminal/DebugEventCommands.cs` | 143 |
 | Token | class | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 772 |
 | TokenType | enum | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 760 |
-| ToneChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 31 |
+| ToneChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 32 |
 | Tornado | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.Tornado.cs` | 8 |
 | TornadoPacket | struct | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Weather.cs` | 44 |
 | TradeFee | struct | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 9 |

@@ -5,7 +5,7 @@ namespace TheRavine.Base
     [MemoryPackable]
     public partial class GlobalSettings : IEquatable<GlobalSettings>
     {
-        public int qualityLevel = (int)GraphicsPreset.Default;
+        public int qualityLevel = (int)GraphicsOptions.Initial;
         public bool enableShadows = true;
         public bool enableParticles = true;
         public bool enableProfiling = false;
@@ -36,10 +36,10 @@ namespace TheRavine.Base
         {
             if (graphicsVersion == 0)
             {
-                qualityLevel = qualityLevel <= 0 ? (int)GraphicsPreset.Low : (int)GraphicsPreset.Default;
+                qualityLevel = qualityLevel <= 0 ? (int)GraphicsPreset.Low : (int)GraphicsOptions.Initial;
                 graphicsVersion = GraphicsOptions.Version;
             }
-            if ((uint)qualityLevel > (uint)GraphicsPreset.Ultra) qualityLevel = (int)GraphicsPreset.Default;
+            if (!GraphicsOptions.IsKnown((GraphicsPreset)qualityLevel)) qualityLevel = (int)GraphicsOptions.Initial;
             if ((uint)scale > (uint)ScaleChoice.Performance) scale = ScaleChoice.Preset;
             if ((uint)tone > (uint)ToneChoice.AgX) tone = ToneChoice.Preset;
             if ((uint)ambient > (uint)AmbientChoice.High || qualityLevel == (int)GraphicsPreset.Low)

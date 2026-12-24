@@ -9,11 +9,11 @@
 
 The existing Unity quality levels remain Low and Default. The menu entries map to stable stored IDs independently of Unity indices.
 MemoryPack fields for the graphics version and overrides follow the previous last field, sfxVolume.
-Version zero clamps indices to 0 or 1 before selecting the preset. The next settings save writes version 1.
+Version zero maps index 0 and below to Low, the rest to Medium. ID 1 is reserved: it belonged to a removed preset and loads as Medium with its overrides kept.
+New settings and invalid IDs use `GraphicsOptions.Initial` (Medium).
 
 | Preset | Stored ID | Unity level | Scale | Tone | AO |
 |---|---:|---|---|---|---|
-| Original | 1 | Default | Asset | Project | Off |
 | Low | 0 | Low | Asset | Project | Off |
 | Medium | 2 | Default | 75% | AgX | GTAO Low |
 | High | 3 | Default | 85% | AgX | GTAO Medium |

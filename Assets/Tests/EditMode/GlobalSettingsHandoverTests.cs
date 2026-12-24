@@ -154,7 +154,7 @@ public class GlobalSettingsHandoverTests
         await ReleaseAll();
         await reset;
 
-        Assert.AreEqual((int)GraphicsPreset.Default, _storage.Stored.qualityLevel);
+        Assert.AreEqual((int)GraphicsOptions.Initial, _storage.Stored.qualityLevel);
         Assert.IsFalse(_storage.Stored.vSync);
         Assert.IsFalse(b.GetCurrent().vSync);
         b.Dispose();
@@ -170,7 +170,7 @@ public class GlobalSettingsHandoverTests
         a.Update(s => s.targetFps = 120);
         await Settle();
 
-        Assert.AreEqual((int)GraphicsPreset.Default, _storage.Stored.qualityLevel);
+        Assert.AreEqual((int)GraphicsOptions.Initial, _storage.Stored.qualityLevel);
         Assert.AreEqual(120, _storage.Stored.targetFps);
         a.Dispose();
     }
@@ -275,8 +275,8 @@ public class GlobalSettingsHandoverTests
         await reset;
         await Settle();
 
-        Assert.AreEqual((int)GraphicsPreset.Default, a.GetCurrent().qualityLevel);
-        Assert.AreEqual((int)GraphicsPreset.Default, _storage.Stored.qualityLevel);
+        Assert.AreEqual((int)GraphicsOptions.Initial, a.GetCurrent().qualityLevel);
+        Assert.AreEqual((int)GraphicsOptions.Initial, _storage.Stored.qualityLevel);
         a.Dispose();
     }
 
@@ -407,7 +407,7 @@ public class GlobalSettingsHandoverTests
         controller.Update(s => s.targetFps = 120);
         _storage.ReadGate.TrySetResult();
         await reset;
-        Assert.AreEqual((int)GraphicsPreset.Default, _storage.Stored.qualityLevel);
+        Assert.AreEqual((int)GraphicsOptions.Initial, _storage.Stored.qualityLevel);
         Assert.IsFalse(_storage.Stored.vSync);
         Assert.AreEqual(120, _storage.Stored.targetFps);
     }

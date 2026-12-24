@@ -7,7 +7,7 @@ using GlobalSettings = TheRavine.Base.GlobalSettings;
 public class GraphicsOptionsTests
 {
     [Test]
-    public void LegacyMemoryPackPayloadKeepsOriginalGraphicsAndOtherPreferences()
+    public void LegacyMemoryPackPayloadMovesToTheInitialPresetAndKeepsOtherPreferences()
     {
         using var buffer = new MemoryStream();
         using var writer = new BinaryWriter(buffer);
@@ -32,7 +32,7 @@ public class GraphicsOptionsTests
         var settings = MemoryPackSerializer.Deserialize<GlobalSettings>(buffer.ToArray());
         Assert.AreEqual(0, settings.graphicsVersion);
         settings.NormalizeGraphics();
-        Assert.AreEqual((int)GraphicsPreset.Default, settings.qualityLevel);
+        Assert.AreEqual((int)GraphicsOptions.Initial, settings.qualityLevel);
         Assert.AreEqual(ControlType.Mobile, settings.controlType);
         Assert.AreEqual(7, settings.grassDensityFactor);
         Assert.AreEqual(1920, settings.resolutionWidth);
@@ -45,10 +45,10 @@ public class GraphicsOptionsTests
 
     [TestCase(-1, GraphicsPreset.Low)]
     [TestCase(0, GraphicsPreset.Low)]
-    [TestCase(1, GraphicsPreset.Default)]
-    [TestCase(2, GraphicsPreset.Default)]
-    [TestCase(int.MaxValue, GraphicsPreset.Default)]
-    public void OriginalIndicesKeepTheirOldClampedMeaning(int level, GraphicsPreset expected)
+    [TestCase(1, GraphicsPreset.Medium)]
+    [TestCase(2, GraphicsPreset.Medium)]
+    [TestCase(int.MaxValue, GraphicsPreset.Medium)]
+    public void VersionZeroIndicesBecomeLowOrMedium(int level, GraphicsPreset expected)
     {
         var settings = new GlobalSettings { qualityLevel = level, musicVolume = 0.3f, grassDensityFactor = 10 };
         settings.NormalizeGraphics();
@@ -58,11 +58,29 @@ public class GraphicsOptionsTests
         Assert.AreEqual(GraphicsOptions.Version, settings.graphicsVersion);
         Assert.AreEqual(0.3f, settings.musicVolume);
         Assert.AreEqual(10, settings.grassDensityFactor);
+        Assert.AreEqual(expected, new GraphicsOptions(settings).Preset);
+    }
+
+    [Test]
+    public void LowKeepsTheProjectToneAndTheScaleOfTheAsset()
+    {
+        var settings = new GlobalSettings();
+        settings.SelectPreset(GraphicsPreset.Low);
         var options = new GraphicsOptions(settings);
-        Assert.AreEqual(expected, options.Preset);
         Assert.AreEqual(ToneChoice.Project, options.Tone);
         Assert.AreEqual(AmbientChoice.Off, options.Ambient);
         Assert.AreEqual(0.9f, options.RenderScale(0.9f, true));
+    }
+
+    [Test]
+    public void TheRemovedPresetBecomesMediumAndKeepsItsOverrides()
+    {
+        var settings = new GlobalSettings { graphicsVersion = 1, qualityLevel = 1, tone = ToneChoice.Project, ambient = AmbientChoice.Off };
+        settings.NormalizeGraphics();
+        var options = new GraphicsOptions(settings);
+        Assert.AreEqual(GraphicsPreset.Medium, options.Preset);
+        Assert.AreEqual(ToneChoice.Project, options.Tone);
+        Assert.AreEqual(AmbientChoice.Off, options.Ambient);
     }
 
     [TestCase(GraphicsPreset.Medium, AmbientChoice.Low, 0.75f)]
@@ -87,12 +105,12 @@ public class GraphicsOptionsTests
     {
         for (int i = 0; i < GraphicsOptions.Labels.Count; i++)
             Assert.AreEqual(i, GraphicsOptions.IndexOf(GraphicsOptions.FromIndex(i)));
-        Assert.AreEqual(GraphicsPreset.Default, GraphicsOptions.FromIndex(-1));
-        Assert.AreEqual(GraphicsPreset.Default, GraphicsOptions.FromIndex(GraphicsOptions.Labels.Count));
+        Assert.AreEqual(GraphicsOptions.Initial, GraphicsOptions.FromIndex(-1));
+        Assert.AreEqual(GraphicsOptions.Initial, GraphicsOptions.FromIndex(GraphicsOptions.Labels.Count));
     }
 
     [Test]
-    public void InvalidSavedValuesFallBackToOriginalGraphics()
+    public void InvalidSavedValuesFallBackToTheInitialPreset()
     {
         var settings = new GlobalSettings
         {

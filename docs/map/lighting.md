@@ -34,3 +34,11 @@ The sun itself is `DayCycle` ([core.md](core.md)); quality profiles, AO, GI and 
 4. Haze at the camera is the `FogCycle` density (`SkyCover.FogDensity`, `FogTop`) times the fog map. A little strengthens the shafts, thick fog hides shafts and flares. Under water there are none.
 5. Flares follow the seen share of the sun disc, sampled at its place, and vanish when the sun leaves the frame.
 6. The passes run at a quarter of the resolution, after the volumetric fog and before bloom. The composite adds light and never darkens.
+
+## Opaque shaders and the depth prepass
+
+- The renderer forces depth priming: an opaque pixel is drawn only where the prepass wrote the same depth.
+- AO, SSR and Surface Cache GI ask for normals, and then the prepass draws only `DepthNormals` passes. Without them it draws `DepthOnly`. An opaque or cutout shader needs both.
+- Both passes must use the vertex function and the clip of the lit pass, or the pixels vanish. Write the normal with `EncodeDepthNormals` from `Assets/Shaders/Include/DepthNormals.hlsl`.
+- `python3 tools/verify.py shaders` checks that the passes are present, not that they match. CI runs it. Transparent shaders are not in the prepass.
+- Shaders with `SampleSH` do not receive Surface Cache GI. A material without a `Meta` pass enters its world with the URP fallback material.

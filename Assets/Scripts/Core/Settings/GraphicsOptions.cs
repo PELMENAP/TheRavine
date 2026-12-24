@@ -25,7 +25,8 @@ namespace TheRavine.Base
         bool SetReflectionSurfaces(ReflectionSurfaces surfaces);
     }
 
-    public enum GraphicsPreset { Low = 0, Default = 1, Medium = 2, High = 3, Ultra = 4 }
+    // Stored in the settings file. 1 belonged to a removed preset and stays unused; NormalizeGraphics maps it to Initial.
+    public enum GraphicsPreset { Low = 0, Medium = 2, High = 3, Ultra = 4 }
     public enum ReflectionChoice { Off, Half, Full }
     public enum ScaleChoice { Preset, Native, Quality, Balanced, Performance }
     public enum ToneChoice { Preset, Project, Neutral, ACES, AgX }
@@ -34,13 +35,16 @@ namespace TheRavine.Base
     public readonly struct GraphicsOptions
     {
         public const int Version = 1;
+        public const GraphicsPreset Initial = GraphicsPreset.Medium;
         private static readonly GraphicsPreset[] Order =
-            { GraphicsPreset.Default, GraphicsPreset.Low, GraphicsPreset.Medium, GraphicsPreset.High, GraphicsPreset.Ultra };
+            { GraphicsPreset.Low, GraphicsPreset.Medium, GraphicsPreset.High, GraphicsPreset.Ultra };
         public static IReadOnlyList<string> Labels { get; } =
-            new[] { "Исходное", "Низкое", "Среднее", "Высокое", "Ультра" };
+            new[] { "Низкое", "Среднее", "Высокое", "Ультра" };
 
         public static GraphicsPreset FromIndex(int index) =>
-            (uint)index < Order.Length ? Order[index] : GraphicsPreset.Default;
+            (uint)index < Order.Length ? Order[index] : Initial;
+
+        public static bool IsKnown(GraphicsPreset preset) => Array.IndexOf(Order, preset) >= 0;
 
         public static int IndexOf(GraphicsPreset preset) => Math.Max(0, Array.IndexOf(Order, preset));
 
@@ -62,7 +66,7 @@ namespace TheRavine.Base
                 _ => ScaleChoice.Preset
             };
             Tone = settings.tone != ToneChoice.Preset ? settings.tone :
-                Preset is GraphicsPreset.Low or GraphicsPreset.Default ? ToneChoice.Project : ToneChoice.AgX;
+                Preset == GraphicsPreset.Low ? ToneChoice.Project : ToneChoice.AgX;
             Ambient = settings.ambient != AmbientChoice.Preset ? settings.ambient : Preset switch
             {
                 GraphicsPreset.Medium => AmbientChoice.Low,

@@ -6,6 +6,7 @@
   python3 tools/verify.py soa                   every agent table is an IAgentSoaTable taken by AgentRows.BuildRegistry
   python3 tools/verify.py scope --allow GLOB..  files changed against --base that match no allowed glob
   python3 tools/verify.py hot [--base REF]      changed files that are hot paths, and allocation hints in their added lines
+  python3 tools/verify.py shaders               every opaque shader has the depth passes that the prepass needs
   python3 tools/verify.py release               static release checks and the list of checks this script cannot run
 
 Exit code 1 when a check fails. The script never runs Unity: compilation, EditMode tests, startup and
@@ -281,6 +282,31 @@ def check_release():
         say("manual", "NOT RUN", item)
 
 
+# ---- shaders ----------------------------------------------------------------------------------------------------
+
+QUEUE_RX = re.compile(r'"Queue"\s*=\s*"(\w+)')
+LIGHT_MODE_RX = re.compile(r'"LightMode"\s*=\s*"(\w+)"')
+FORWARD_MODES = {"UniversalForward", "UniversalForwardOnly", "SRPDefaultUnlit"}
+
+
+# Depth priming draws an opaque object only where the prepass wrote its depth. The prepass uses DepthNormals when AO,
+# reflections or Surface Cache GI ask for normals, and DepthOnly otherwise.
+def check_shaders():
+    bad = []
+    for f in tracked_and_new():
+        if not f.endswith(".shader") or not f.startswith(("Assets/Shaders/", "Assets/Resources/")):
+            continue
+        code = read_code(f)
+        modes = set(LIGHT_MODE_RX.findall(code))
+        queue = QUEUE_RX.search(code)
+        if not modes & FORWARD_MODES or (queue and queue.group(1) in ("Transparent", "Overlay", "Background")):
+            continue
+        lost = [m for m in ("DepthOnly", "DepthNormals") if m not in modes and not (m == "DepthNormals" and "DepthNormalsOnly" in modes)]
+        if lost:
+            bad.append("%s (%s)" % (f, ", ".join(lost)))
+    say("FAIL" if bad else "ok", "opaque shaders have DepthOnly and DepthNormals", "; ".join(bad))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -294,6 +320,7 @@ def main():
     s.add_argument("--allow", nargs="+", default=[])
     h = sub.add_parser("hot")
     h.add_argument("--base", default="HEAD")
+    sub.add_parser("shaders")
     sub.add_parser("release")
     a = p.parse_args()
 
@@ -307,6 +334,8 @@ def main():
         check_scope(a.base, a.allow)
     elif a.cmd == "hot":
         check_hot(a.base)
+    elif a.cmd == "shaders":
+        check_shaders()
     elif a.cmd == "release":
         check_release()
     return 1 if failures else 0

@@ -16,3 +16,5 @@ jobs:
         run: python3 tools/docmap.py check
       - name: RulesFrame is generated from the marked fields
         run: python3 tools/rulesframe.py check
+      - name: Opaque shaders have the depth passes of the prepass
+        run: python3 tools/verify.py shaders
