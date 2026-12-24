@@ -15,7 +15,8 @@ public sealed class EventLogPanel : WindowPanel
     private ScrollView _list;
     private int _revision = -1;
 
-    protected override string Title => "EVENT LOG";
+    protected override HintAction Tab => HintAction.EventLog;
+    protected override string SheetName => "Board";
     protected override int RefreshMs => 1000;
 
     public static void ToggleLocal() => Toggle<EventLogPanel>();
@@ -33,7 +34,7 @@ public sealed class EventLogPanel : WindowPanel
         if (_revision == EventJournal.Revision) return;
 
         _revision = EventJournal.Revision;
-        Set(Note, count == 0 ? "Nothing happened yet" : "Newest first");
+        SetNote(count == 0 ? "Nothing happened yet" : "Newest first");
         for (int i = 0; i < _rows.Count; i++)
         {
             _rows[i].style.display = i < count ? DisplayStyle.Flex : DisplayStyle.None;
@@ -48,7 +49,7 @@ public sealed class EventLogPanel : WindowPanel
     {
         var row = Box("log-row", _list.contentContainer);
         var age = Text(string.Empty, "log-row__age");
-        var text = Text(string.Empty, "log-row__text");
+        var text = Sentence(string.Empty, "log-row__text");
         row.Add(age);
         row.Add(text);
         _rows.Add(row);

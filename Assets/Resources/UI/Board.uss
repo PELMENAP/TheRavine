@@ -1,16 +1,15 @@
 .log-list {
     flex-grow: 1;
-    padding: 12px 16px;
 }
 
 .log-row {
     flex-direction: row;
-    min-height: 20px;
+    min-height: 24px;
 }
 
 .log-row__age {
-    width: 64px;
-    padding-right: 12px;
+    width: 72px;
+    padding-right: 16px;
     -unity-text-align: upper-right;
     color: var(--ravine-ink-secondary);
 }
@@ -18,11 +17,17 @@
 .log-row__text {
     flex-grow: 1;
     flex-shrink: 1;
+    font-size: 14px;
     white-space: normal;
 }
 
 .log-row--urgent {
     color: var(--ravine-signal-refusal);
+}
+
+.board-main {
+    flex-grow: 1;
+    flex-shrink: 1;
 }
 
 .board-map {
@@ -32,18 +37,32 @@
     border-color: var(--ravine-border-subtle);
 }
 
+.board-map__scale {
+    position: absolute;
+    left: 8px;
+    top: 4px;
+    font-size: 12px;
+    color: var(--ravine-ink-secondary);
+}
+
+.board-legend {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--ravine-ink-secondary);
+    white-space: normal;
+}
+
 .board-side {
-    width: 360px;
-    padding: 12px;
-    border-left-width: 1px;
-    border-left-color: var(--ravine-border-subtle);
+    width: 376px;
+    margin-left: 24px;
 }
 
 .board-rows {
-    margin-bottom: 12px;
+    margin-bottom: 24px;
 }
 
 .board-row {
-    min-height: 20px;
+    min-height: 24px;
+    font-size: 12px;
     white-space: normal;
 }

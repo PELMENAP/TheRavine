@@ -18,19 +18,31 @@ public enum HintAction : byte
     Build,
     Board,
     EventLog,
+    Market,
+}
+
+public enum HintGroup : byte
+{
+    Body,
+    World,
+    Colony,
+    Windows,
+    Count
 }
 
 public readonly struct KeyHint
 {
     public readonly HintAction Action;
+    public readonly HintGroup Group;
     public readonly string Label;
     public readonly string Keys;
     public readonly string MapAction;
     public readonly string Source;
 
-    public KeyHint(HintAction action, string label, string keys, string mapAction, string source)
+    public KeyHint(HintAction action, HintGroup group, string label, string keys, string mapAction, string source)
     {
         Action = action;
+        Group = group;
         Label = label;
         Keys = keys;
         MapAction = mapAction;
@@ -44,33 +56,43 @@ public static class KeyHints
 {
     public const string GameplayMap = "Gameplay";
     public const string PrefPrefix = "ravine.hint.";
+    public const string TogglePref = PrefPrefix + "Toggle";
     public const string ToggleKeys = "F1";
+    public const string ToggleLabel = "all keys";
 
     public static readonly KeyHint[] All =
     {
-        new(HintAction.Move, "Move", "WASD", "Movement (WASD)", "InputAction.inputactions"),
-        new(HintAction.Jump, "Jump, hold to charge", "Space", "Jump (Space)", "InputAction.inputactions"),
-        new(HintAction.Sprint, "Sprint", "Left Ctrl", null, nameof(PlayerController)),
-        new(HintAction.PickUp, "Pick up", "F", "Pick Up (F)", "InputAction.inputactions"),
-        new(HintAction.Place, "Place or pick up at aim", "RMB hold + LMB", null, nameof(PlayerController)),
-        new(HintAction.Inventory, "Inventory", "E", "InventoryEnter (E)", "InputAction.inputactions"),
-        new(HintAction.BodyReadings, "Body readings", "R", null, nameof(BodyReasonsLauncher)),
-        new(HintAction.Skills, "Skill graph", "I", null, nameof(SkillGraphLauncher)),
-        new(HintAction.Court, "Court", "C", null, nameof(PlayerController)),
-        new(HintAction.Deposit, "Deposit fuel or food at nest", "H", null, nameof(PlayerController)),
-        new(HintAction.Blueprint, "Place blueprint", "B", null, nameof(PlayerController)),
-        new(HintAction.Mark, "Mark fuel or food task", "T / Y", null, nameof(PlayerController)),
-        new(HintAction.Rest, "Rest to heal, move to stop", "Z", null, nameof(PlayerController)),
-        new(HintAction.Build, "Build or mend a colony building", "N", null, nameof(PlayerController)),
-        new(HintAction.Board, "Read the board at your nest", "J", null, nameof(ColonyBoardLauncher)),
-        new(HintAction.EventLog, "Event log", "L", null, nameof(EventLogLauncher)),
+        new(HintAction.Move, HintGroup.Body, "Move", "WASD", "Movement (WASD)", "InputAction.inputactions"),
+        new(HintAction.Jump, HintGroup.Body, "Jump, hold to charge", "Space", "Jump (Space)", "InputAction.inputactions"),
+        new(HintAction.Sprint, HintGroup.Body, "Sprint", "Left Ctrl", null, nameof(PlayerController)),
+        new(HintAction.PickUp, HintGroup.World, "Pick up", "F", "Pick Up (F)", "InputAction.inputactions"),
+        new(HintAction.Place, HintGroup.World, "Place or pick up at aim", "RMB hold + LMB", null, nameof(PlayerController)),
+        new(HintAction.Inventory, HintGroup.Windows, "Inventory", "E", "InventoryEnter (E)", "InputAction.inputactions"),
+        new(HintAction.BodyReadings, HintGroup.Windows, "Body", "R", null, nameof(BodyReasonsLauncher)),
+        new(HintAction.Skills, HintGroup.Windows, "Skills", "I", null, nameof(SkillGraphLauncher)),
+        new(HintAction.Court, HintGroup.Body, "Court", "C", null, nameof(PlayerController)),
+        new(HintAction.Deposit, HintGroup.Colony, "Deposit fuel or food at nest", "H", null, nameof(PlayerController)),
+        new(HintAction.Blueprint, HintGroup.World, "Place blueprint", "B", null, nameof(PlayerController)),
+        new(HintAction.Mark, HintGroup.Colony, "Mark fuel or food task", "T / Y", null, nameof(PlayerController)),
+        new(HintAction.Rest, HintGroup.Body, "Rest to heal, move to stop", "Z", null, nameof(PlayerController)),
+        new(HintAction.Build, HintGroup.Colony, "Build or mend a colony building", "N", null, nameof(PlayerController)),
+        new(HintAction.Board, HintGroup.Windows, "Colony board, at your nest", "J", null, nameof(ColonyBoardLauncher)),
+        new(HintAction.EventLog, HintGroup.Windows, "Event log", "L", null, nameof(EventLogLauncher)),
+        new(HintAction.Market, HintGroup.Windows, "Exchange", "M", null, nameof(MarketLauncher)),
     };
 
     public static readonly string[] PrefKeys = BuildPrefKeys();
 
     public static int Count => All.Length;
 
-    public static int AllMask => (1 << All.Length) - 1;
+    public static string GroupName(HintGroup group) => group switch
+    {
+        HintGroup.Body => "BODY",
+        HintGroup.World => "WORLD",
+        HintGroup.Colony => "COLONY",
+        HintGroup.Windows => "WINDOWS",
+        _ => string.Empty,
+    };
 
     public static ref readonly KeyHint Of(HintAction action) => ref All[(int)action];
 
@@ -103,41 +125,37 @@ public interface IHintStore
 public sealed class ControlHintsState
 {
     private readonly IHintStore _store;
-    private int _installDone;
-    private int _sessionDone;
+    private int _done;
 
-    public bool Visible { get; private set; } = true;
+    // The list is closed until it is asked for.
+    public bool Visible { get; private set; }
+    // Whether the key of the list itself was ever used in this install.
+    public bool ToggleKnown { get; private set; }
 
     public ControlHintsState(IHintStore store)
     {
         _store = store;
         for (int i = 0; i < KeyHints.Count; i++)
-            if (store != null && store.IsDone(KeyHints.PrefKeys[i])) _installDone |= 1 << i;
+            if (store != null && store.IsDone(KeyHints.PrefKeys[i])) _done |= 1 << i;
+        ToggleKnown = store != null && store.IsDone(KeyHints.TogglePref);
     }
 
-    public void Toggle() => Visible = !Visible;
+    public void Toggle()
+    {
+        Visible = !Visible;
+        if (ToggleKnown) return;
+        ToggleKnown = true;
+        _store?.SetDone(KeyHints.TogglePref);
+    }
 
-    public bool IsDone(HintAction action) => ((_installDone | _sessionDone) & (1 << (int)action)) != 0;
+    public bool IsDone(HintAction action) => (_done & (1 << (int)action)) != 0;
 
     public bool Mark(HintAction action)
     {
-        int bit = 1 << (int)action;
-        bool changed = (_sessionDone & bit) == 0;
-        _sessionDone |= bit;
-        if ((_installDone & bit) == 0)
-        {
-            _installDone |= bit;
-            _store?.SetDone(KeyHints.PrefKeys[(int)action]);
-        }
-        return changed;
-    }
-
-    public int VisibleMask(double elapsedSeconds, double firstWindowSeconds)
-    {
-        if (!Visible) return 0;
-        return ControlHintsView.InFirstWindow(elapsedSeconds, firstWindowSeconds)
-            ? KeyHints.AllMask & ~_sessionDone
-            : KeyHints.AllMask & ~_installDone;
+        if (IsDone(action)) return false;
+        _done |= 1 << (int)action;
+        _store?.SetDone(KeyHints.PrefKeys[(int)action]);
+        return true;
     }
 }
 
@@ -145,8 +163,6 @@ public static class ControlHintsView
 {
     public const int MaxKeys = 16;
     public const int MaxLabel = 32;
-
-    public static bool InFirstWindow(double elapsedSeconds, double firstWindowSeconds) => elapsedSeconds < firstWindowSeconds;
 
     public static string KeyText(in KeyHint hint, string resolved)
     {

@@ -76,6 +76,7 @@ namespace TheRavine.Overlay
         private void SetWanted(bool value)
         {
             wanted = value;
+            LabelView.Full = value;
             ticker.enabled = value;
             canvasObject.SetActive(false);
             if (!value) return;

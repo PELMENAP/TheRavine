@@ -50,15 +50,13 @@ public struct ColonyNeedsLines
 public static class ColonyNeedsView
 {
     public const int MaxText = 48;
-    public const string TaskPrefix = "TASK";
-    public const string SitePrefix = "SITE";
-    public const string FuelCode = "FUEL";
-    public const string FoodCode = "FOOD";
-    public const string UnknownCode = "?";
-    public const string MaterialHeld = "material held";
+    public const string FuelTask = "Bring fuel";
+    public const string FoodTask = "Bring food";
+    public const string UnknownTask = "Help the colony";
+    public const string SiteTask = "Build";
     public const string NoMaterial = "no material";
 
-    public static readonly string[] Glyphs = { "^", "^>", ">", "v>", "v", "<v", "<", "<^" };
+    public static readonly string[] Glyphs = { "\u2191", "\u2197", "\u2192", "\u2198", "\u2193", "\u2199", "\u2190", "\u2196" };
 
     // 0 ahead, then clockwise in steps of 45 degrees as the view sees the target: forward and right are the view axes on the ground.
     public static int Sector(float2 delta, float2 forward, float2 right)
@@ -71,11 +69,11 @@ public static class ColonyNeedsView
 
     public static string Glyph(int sector) => Glyphs[(sector % 8 + 8) % 8];
 
-    public static string KindCode(TaskKind kind) => kind switch
+    public static string TaskName(TaskKind kind) => kind switch
     {
-        TaskKind.BringFuel => FuelCode,
-        TaskKind.BringFood => FoodCode,
-        _ => UnknownCode,
+        TaskKind.BringFuel => FuelTask,
+        TaskKind.BringFood => FoodTask,
+        _ => UnknownTask,
     };
 
     public static ColonyNeedsLines Evaluate(in ColonyNeedsReading reading, float2 forward, float2 right, in ColonyNeedsSettings settings)
@@ -85,14 +83,14 @@ public static class ColonyNeedsView
         {
             lines.Mask |= 1 << (int)ColonyNeedsRow.Task;
             lines.TaskSector = Sector(reading.TaskPosition - reading.Origin, forward, right);
-            lines.TaskKey = Pack((int)reading.TaskKind, Whole(reading.TaskDistance), lines.TaskSector, Percent(reading.TaskBudget), Whole(reading.TaskSecondsLeft));
+            lines.TaskKey = Pack((int)reading.TaskKind, Whole(reading.TaskDistance), lines.TaskSector, 0, Whole(reading.TaskSecondsLeft));
         }
         if (reading.HasSite)
         {
             lines.Mask |= 1 << (int)ColonyNeedsRow.Site;
             float2 to = (reading.HasTarget ? reading.SiteTarget : reading.SitePosition) - reading.Origin;
             lines.SiteSector = Sector(to, forward, right);
-            lines.SiteKey = Pack(reading.SiteMissing, Whole(reading.SiteDistance), lines.SiteSector, Percent(reading.SiteEnclosure), reading.MaterialHeld ? 1 : 0);
+            lines.SiteKey = Pack(reading.SiteMissing, Whole(reading.SiteDistance), lines.SiteSector, 0, reading.MaterialHeld ? 1 : 0);
         }
         lines.Accent = Accent(in reading, in settings);
         return lines;
@@ -109,13 +107,20 @@ public static class ColonyNeedsView
         return site > task ? ColonyNeedsRow.Site : ColonyNeedsRow.Task;
     }
 
+    public static string Text(ColonyNeedsRow row, in ColonyNeedsReading reading, in ColonyNeedsLines lines) => row switch
+    {
+        ColonyNeedsRow.Task => TaskText(in reading, lines.TaskSector),
+        ColonyNeedsRow.Site => SiteText(in reading, lines.SiteSector),
+        _ => string.Empty,
+    };
+
     public static string TaskText(in ColonyNeedsReading reading, int sector)
-        => Cap(string.Concat(TaskPrefix, " ", KindCode(reading.TaskKind), " ", Whole(reading.TaskDistance).ToString(), "m ", Glyph(sector), " ",
-            Percent(reading.TaskBudget).ToString(), "% ", Whole(reading.TaskSecondsLeft).ToString(), "s"));
+        => Cap(string.Concat(TaskName(reading.TaskKind), "  ", Whole(reading.TaskDistance).ToString(), "m ", Glyph(sector), "  ",
+            Whole(reading.TaskSecondsLeft).ToString(), "s left"));
 
     public static string SiteText(in ColonyNeedsReading reading, int sector)
-        => Cap(string.Concat(SitePrefix, " ", Whole(reading.SiteDistance).ToString(), "m ", Glyph(sector), " ", reading.SiteMissing.ToString(), " missing ",
-            Percent(reading.SiteEnclosure).ToString(), "% closed ", reading.MaterialHeld ? MaterialHeld : NoMaterial));
+        => Cap(string.Concat(SiteTask, "  ", Whole(reading.SiteDistance).ToString(), "m ", Glyph(sector), "  ",
+            reading.SiteMissing.ToString(), " cells left", reading.MaterialHeld ? string.Empty : ", " + NoMaterial));
 
     // World marks: the task place and the next cell of the site, each only when the reading holds it.
     public static bool TryTaskMark(in ColonyNeedsReading reading, out float2 position)

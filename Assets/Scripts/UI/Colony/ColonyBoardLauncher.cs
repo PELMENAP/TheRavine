@@ -58,13 +58,21 @@ public sealed class ColonyBoardLauncher : MonoBehaviour
         if (!_player.IsDisposed) _posts.Apply(_player, At());
     }
 
-    private void OnKey(InputAction.CallbackContext context)
+    private static void OnKey(InputAction.CallbackContext context) => ToggleLocal();
+
+    public static void ToggleLocal()
+    {
+        var launcher = FindAnyObjectByType<ColonyBoardLauncher>();
+        if (launcher != null) launcher.Toggle();
+    }
+
+    private void Toggle()
     {
         if (_player == null || _player.IsDisposed) return;
         var open = FindAnyObjectByType<ColonyBoardPanel>();
         if ((open == null || !open.IsOpen) && !ColonyBoard.TryNearest(_player.BoardPlaces, At(), _player.BoardReach, out _))
         {
-            if (!ServiceLocator.Services.TryGet(out ActionMapController input) || !input.IsGameplayActive) return;
+            if (!WindowPanel.AnyOpen && (!ServiceLocator.Services.TryGet(out ActionMapController input) || !input.IsGameplayActive)) return;
             _message.Show(ColonyBoardView.StateText(BoardState.Away), MessageSeconds);
             UISoundSystem.Instance?.PlayDeny();
             return;

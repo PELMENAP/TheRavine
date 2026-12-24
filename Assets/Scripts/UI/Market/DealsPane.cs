@@ -1,11 +1,10 @@
 using System;
 using UnityEngine.UIElements;
 
-
 // The deals tab of the market panel: open deals and own ones, the terms of the chosen one and its confirmation.
 public sealed class DealsPane
 {
-    private const string SelectedClass = "market-button--selected";
+    private const string SelectedClass = "button--selected";
 
     private readonly Func<DealRequest, bool> _send;
     private readonly DealVerb[] _actions = new DealVerb[DealPanelView.MaxActions];
@@ -27,13 +26,18 @@ public sealed class DealsPane
     public DealsPane(Func<DealRequest, bool> send)
     {
         _send = send;
-        Root = Box("market__body", null);
-        _list = new ScrollView();
+        Root = Box("market__columns", null);
+        // The fallback theme has no scroller to draw.
+        _list = new ScrollView(ScrollViewMode.Vertical)
+        {
+            verticalScrollerVisibility = ScrollerVisibility.Hidden,
+            horizontalScrollerVisibility = ScrollerVisibility.Hidden,
+        };
         _list.AddToClassList("market-deals__list");
         Root.Add(_list);
 
         var side = Box("market-deals__side", Root);
-        _terms = Text(string.Empty, "market-deals__terms");
+        _terms = UiStyle.Reading(Text(string.Empty, "market-deals__terms"));
         side.Add(_terms);
         _choiceRow = Box("market-form__row", side);
         _choiceName = Text(string.Empty, "market-form__name");
@@ -46,7 +50,8 @@ public sealed class DealsPane
         {
             int action = i;
             _confirm[i] = new Button(() => Confirm(action)) { enableRichText = false };
-            _confirm[i].AddToClassList("market-button");
+            _confirm[i].AddToClassList("button");
+            _confirm[i].AddToClassList("market-deals__confirm");
             side.Add(_confirm[i]);
         }
         _status = Text(string.Empty, "market__note");
@@ -72,14 +77,14 @@ public sealed class DealsPane
         _list.Clear();
         for (int own = 0; own < 2; own++)
         {
-            _list.Add(Text(own == 0 ? "Open deals" : "Own deals", "market__note"));
+            _list.Add(Text(own == 0 ? "OPEN DEALS" : "YOUR DEALS", "section-title"));
             int shown = 0;
             for (int i = 0; i < packet.Count; i++)
             {
                 DealRow row = packet.Rows[i];
                 if (DealPanelView.IsOwn(in row) != (own == 1)) continue;
                 var button = new Button(() => Select(row)) { text = DealPanelView.Title(in row), enableRichText = false };
-                button.AddToClassList("market-button");
+                button.AddToClassList("button");
                 button.AddToClassList("market-deals__row");
                 if (_hasSelected && DealPanelView.Same(in row, in _selected))
                 {
@@ -149,7 +154,8 @@ public sealed class DealsPane
     private Button Step(string text, int direction)
     {
         var button = new Button { text = text, enableRichText = false };
-        button.AddToClassList("market-button");
+        button.AddToClassList("button");
+        button.AddToClassList("market-form__step");
         button.clickable.clickedWithEventInfo += e =>
         {
             _choice = MarketView.Step(_choice, direction, e is IPointerEvent pointer && pointer.shiftKey, _min, Math.Max(_min, _max));

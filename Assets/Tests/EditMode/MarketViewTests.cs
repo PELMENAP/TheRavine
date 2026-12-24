@@ -88,4 +88,14 @@ public class MarketViewTests
         Assert.AreEqual("Read only: the body is dead", MarketView.ReadOnlyReason(MarketResult.Dead));
         Assert.AreEqual("Read only: the market is not ready", MarketView.ReadOnlyReason(MarketResult.NotReady));
     }
+
+    [Test]
+    public void ScarcityComparesTheWorldWithItsOwnAverage()
+    {
+        Assert.IsEmpty(MarketView.Scarcity(1f, 0f));
+        string rare = MarketView.Scarcity(0.5f, 1f), usual = MarketView.Scarcity(1f, 1f), plenty = MarketView.Scarcity(2f, 1f);
+        Assert.AreNotEqual(rare, usual);
+        Assert.AreNotEqual(plenty, usual);
+        Assert.AreNotEqual(rare, plenty);
+    }
 }

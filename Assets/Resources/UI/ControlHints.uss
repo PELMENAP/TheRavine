@@ -4,48 +4,59 @@
     bottom: 16px;
     padding: 8px 12px;
     flex-direction: column;
-    background-color: var(--ravine-surface-slot);
-    font-size: 11px;
+    background-color: var(--ravine-surface-panel);
+    font-size: 12px;
 }
 
 .hints-cue {
     flex-direction: row;
     align-items: center;
-    height: 16px;
-    margin-bottom: 4px;
+    height: 20px;
 }
 
 .hints-cue__text {
-    color: var(--ravine-ink-primary);
+    margin-right: 12px;
+    color: var(--ravine-signal-refusal);
 }
 
 .hints-cue__suffix {
-    margin-left: 8px;
-    color: var(--ravine-ink-muted);
+    color: var(--ravine-ink-secondary);
 }
 
 .hints-list {
-    flex-direction: column;
+    flex-direction: row;
+    padding: 8px 4px;
+}
+
+.hints-column {
+    margin-right: 24px;
+}
+
+.hints-title {
+    height: 24px;
+    margin-top: 8px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    color: var(--ravine-ink-secondary);
 }
 
 .hints-row {
     flex-direction: row;
     align-items: center;
-    height: 16px;
+    height: 20px;
 }
 
 .hints-key {
-    width: 104px;
-    margin-right: 8px;
-    -unity-text-align: middle-right;
-    color: var(--ravine-ink-secondary);
+    width: 120px;
+    margin-right: 12px;
+    color: var(--ravine-ink-primary);
 }
 
 .hints-label {
-    color: var(--ravine-ink-secondary);
+    color: var(--ravine-ink-primary);
 }
 
-.hints-list--dim .hints-key,
-.hints-list--dim .hints-label {
-    color: var(--ravine-ink-muted);
+.hints-row--done .hints-key,
+.hints-row--done .hints-label {
+    color: var(--ravine-ink-secondary);
 }

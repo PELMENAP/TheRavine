@@ -1,14 +1,14 @@
 # Body UI: readings, hints, stack, age milestones
 
 Root: `Assets/Scripts/UI/Body/`, `Assets/Scripts/UI/Hints/`, `Assets/Scripts/UI/Inventory/`. Assembly: `UIInventory`. Style rules: `docs/UI_STYLE.md`.
-Tests: `BodyReasonsViewTests`, `AmbientCueTests`, `ControlHintsViewTests`, `BodyStackRuleTests`, `AgeMilestoneRuleTests`, `ColdHintRuleTests`.
+Tests: `BodyReasonsViewTests`, `BodyAdviceTests`, `LabelViewTests`, `AmbientCueTests`, `ControlHintsViewTests`, `BodyStackRuleTests`, `AgeMilestoneRuleTests`, `ColdHintRuleTests`.
 Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`. The colony needs view: `docs/map/colony-ui.md`.
 
 ## Entry points
 
 | Type | File | Role |
 |---|---|---|
-| `ControlHintsPanel` | `Assets/Scripts/UI/Hints/ControlHintsPanel.cs` | Non-modal bottom-left strip: control hints and the ambient body cue (section Control hints and ambient cue) |
+| `ControlHintsPanel` | `Assets/Scripts/UI/Hints/ControlHintsPanel.cs` | Non-modal bottom-left strip: the key list on `F1` and the ambient body cue |
 | `BodyStackPanel`, `BodyStackLauncher` | `Assets/Scripts/UI/Body/BodyStackPanel.cs`, `BodyStackLauncher.cs` | Bottom-right lines for health, energy and cold, present only while a value deviates |
 | `BodyStackRule` | `Assets/Scripts/UI/Body/BodyStackRule.cs` | Pure: a `BodyReading` and the previous state give the visible rows and their numbers |
 | `AgeMilestoneRule` | `Assets/Scripts/UI/Body/AgeMilestoneRule.cs` | Pure: which age threshold is newly crossed, once per life |
@@ -20,9 +20,9 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 
 ## Body readings view
 
-- Runtime UI Toolkit, assembly `UIInventory`, `Assets/Scripts/UI/Body/`; style `Assets/Resources/UI/BodyReasons.uss` over `Assets/Resources/UI/DesignTokens.uss` (tokens only).
+- A `WindowPanel` (`docs/map/inventory-ui.md`), sheet `Assets/Resources/UI/BodyReasons.uss`.
 - `BodyReasonsLauncher` (made by `Terminal.Setup`): a runtime `InputAction`, key `R` (`KeyBinding`; no other binding takes it); no button, no `Update`.
-- `BodyReasonsPanel.ToggleLocal` opens only on the Gameplay map and switches maps like `SkillGraphPanel`; the panel is destroyed on close, so a closed panel runs nothing.
+- It answers three questions in words (`BodyAdvice`): fed or hungry, extra energy loss and its causes, what stands in the way of courtship. The rows behind them open by a button.
 - Data: `PlayerEntity.TryRead(BodyReading)` fills the vitals and `CreatureReasons` rows of the local authoritative body;
   a remote owner, a dead or a loading body gives a `BodyReadStatus` and one notice line.
 - `BodyReasonsView` is the pure part: fixed name tables, one format per quantity, `MaxText` cap, refusal tone only for unmet hunger and court rows,
@@ -32,14 +32,16 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 
 ## Control hints and ambient cue
 
-- Runtime UI Toolkit, `Assets/Scripts/UI/Hints/`, style `Assets/Resources/UI/ControlHints.uss` over the tokens sheet; sort order 20, below the modal panels.
+- Runtime UI Toolkit, `Assets/Scripts/UI/Hints/`, style `Assets/Resources/UI/ControlHints.uss`; sort order 20, below the windows.
 - `ControlHintsLauncher` (made by `Terminal.Setup`) owns `ControlHintsState`, the `F1` toggle, the event subscriptions and the panel; it binds when the local player registers.
-- `KeyHints.All` is the single table: label, fallback key text, input map action name or the launcher that owns a hard-coded key; one `PlayerPrefs` key per action (`PlayerPrefsHintStore`).
-- Keys of map rows are read from the binding display string of the Gameplay action; `R`, `I`, `C`, `H`, `B`, `T / Y`, `Z`, `N`, `J`, `L`, left Ctrl, mouse aim are table constants.
+- `KeyHints.All` is the single table: group, label, fallback key text, input map action name or the owner of a hard-coded key.
+- One `PlayerPrefs` key per action (`PlayerPrefsHintStore`) and one for `F1` itself.
+- Keys of map rows are read from the binding display string of the Gameplay action; `R`, `I`, `C`, `H`, `B`, `T / Y`, `Z`, `N`, `J`, `L`, `M`, left Ctrl, mouse aim are table constants.
 - Done marks: `PlaceEvent`, `PickUpEvent`, `DepositResultEvent`, `PlaceBlueprintResultEvent`, `MarkResultEvent`, `RestResultEvent`, `CourtResultEvent`,
-  `BodyReasonsPanel.Opened`, `SkillGraphPanel.Opened`, `ColonyBoardPanel.Opened`, `EventLogPanel.Opened`, map action `performed` (move, jump, inventory) and left Ctrl polled in the 250 ms refresh.
-- First `firstWindowSeconds` of a session: every hint not performed this session; after it only hints never performed in this install, dimmed.
-- `ControlHintsView` (pure): tables, length caps `MaxKeys` and `MaxLabel`, `ControlHintsState.VisibleMask`. Tests: `ControlHintsViewTests`.
+  `BodyReasonsPanel.Opened`, `MarketPanel.Opened`, `SkillGraphPanel.Opened`, `ColonyBoardPanel.Opened`, `EventLogPanel.Opened`;
+  map action `performed` (move, jump, inventory) and left Ctrl polled in the 250 ms refresh.
+- The list is closed until `F1`; then every key shows in four groups (`HintGroup`), the ones already used in this install dimmed. A row `F1  all keys` stays until its first use.
+- `ControlHintsView` (pure): tables, length caps `MaxKeys` and `MaxLabel`; `ControlHintsState` keeps what is open and known. Tests: `ControlHintsViewTests`.
 - `AmbientCue.Select(BodyReading, hurtBelow)` gives Hungry (hunger row not met), Cold (drain above 1, no warmth here), Hurt (health below `hurtBelow`) in that order.
 - The cue reuses `BodyReading.Status` and the `CreatureReasons` rows; it hides at rest and is not part of the `F1` toggle. Tests: `AmbientCueTests`.
 - The panel takes no pointer events (`pickingMode = Ignore`) and never switches input maps; text is rewritten only when the visible set changes.
@@ -52,8 +54,8 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 - Health row: below `HealthBelow` (0.95) or changed by more than `ChangeEpsilon` within `HoldSeconds` (1.5). Energy row: the same with `EnergyBelow` (0.85). Hysteresis `Hysteresis` 0.03.
 - A change is measured from the last anchor value, so a slow drift adds up to one.
 - Thermal row: exactly when `AmbientCue.Select` returns Cold; the number is the `ColdDrain` row, the line is that drain over `ThermalFullDrain`.
-- Corner: bottom-right, 16 px inset (hints strip bottom-left, F3 overlay top-left, skills button top-right, `HudMessage` centre); `pickingMode = Ignore`, never switches input maps.
-- A row is a code (`HP`, `EN`, `TH`), a 2 px line in the vitality, energy or thermal token, and the number in ink tokens.
+- Corner: bottom-right, 16 px inset (hints strip bottom-left, F3 overlay top-left, `HudMessage` above the hotbar); `pickingMode = Ignore`, never switches input maps.
+- A row is a name (`Health`, `Energy`, `Cold`), a 4 px line in the vitality, energy or thermal token, and the number in ink tokens.
 - A row fades in and out by opacity only (LitMotion, 120 ms `Ease.OutCubic`, unscaled time); refresh is a scheduled item every 250 ms.
 - Text and line width are rewritten only when the displayed integer changes; with no row present the container is `display: none`.
 - `AgeMilestoneRule.Evaluate(age, thresholds, displayBusy, ref state)` returns the highest newly reached threshold index or `None`; `Reset` on a new body.
@@ -72,8 +74,9 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 - `EntityView.Render` calls `CreatureTint.Apply`; the packed key (colony, one of `AgeSteps` age buckets) gates the `SetPropertyBlock` calls on `_Color` and `_BaseColor`.
 - `CreatureTint.Bind` creates the shared material block on the first nonempty renderer binding.
 - The player body is tinted the same way by `PlayerController.UpdateBodyTint` (`PlayerController.Tint.cs`), on the server only, since colony and age are not replicated.
-- The label tag is `C` plus `ColonyPhenotype.Code`; `LabelKey.Kin` is folded into the key; kin gets the pigment hex, everyone else neutral ink.
-- `ColonyCuePresenter` publishes `KinObserver.ColonyId` every 0.25 s while the status is Ok; `UIInventory` clears it on destroy.
+- A creature label (`LabelView`) is empty at rest: within `nameRadius` of the player it names caste and colony, anywhere the one most pressing state.
+- `F3` brings the full telemetry (`LabelView.Full`).
+- `ColonyCuePresenter` publishes `KinObserver.ColonyId` and the player position (`LabelView.SetObserver`) every 0.25 s; `KinObserver.Clear` drops both.
 - `NestZoneCueRule.Evaluate` fires once on entering above `EnterThreshold`; leaving below `ExitThreshold` starts `ReenterCooldownSeconds`.
 - The first reading, a colony change and `Reset` (new body) never fire; an entry met while the display is busy is consumed.
 - The setting is `nestCue` on `UIInventory`.

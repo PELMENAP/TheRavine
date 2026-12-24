@@ -29,9 +29,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 16 | 2130 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3771 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6480 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6475 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 27 | 4088 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 28 | 4192 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1738 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 718 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
@@ -109,24 +109,24 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 107 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 16 | 2510 |
+| `Assets/Scripts/Terminal` | 16 | 2503 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 969 |
 | `Assets/Scripts/Terminal/Rive` | 9 | 1326 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
 | `Assets/Scripts/Test` | 5 | 780 |
 | `Assets/Scripts/UI` | 2 | 171 |
-| `Assets/Scripts/UI/Body` | 8 | 1121 |
-| `Assets/Scripts/UI/Colony` | 9 | 1043 |
+| `Assets/Scripts/UI/Body` | 9 | 1075 |
+| `Assets/Scripts/UI/Colony` | 9 | 1006 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
-| `Assets/Scripts/UI/Hints` | 4 | 672 |
-| `Assets/Scripts/UI/Inventory` | 18 | 2149 |
-| `Assets/Scripts/UI/Log` | 3 | 152 |
-| `Assets/Scripts/UI/Market` | 8 | 1195 |
-| `Assets/Scripts/UI/Overlay` | 2 | 222 |
+| `Assets/Scripts/UI/Hints` | 4 | 671 |
+| `Assets/Scripts/UI/Inventory` | 18 | 2164 |
+| `Assets/Scripts/UI/Log` | 3 | 153 |
+| `Assets/Scripts/UI/Market` | 8 | 1132 |
+| `Assets/Scripts/UI/Overlay` | 2 | 223 |
 | `Assets/Scripts/UI/Settings` | 5 | 1097 |
-| `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Scripts/UI/Windows` | 1 | 183 |
-| `Assets/Tests/EditMode` | 233 | 49590 |
+| `Assets/Scripts/UI/SkillGraph` | 8 | 928 |
+| `Assets/Scripts/UI/Windows` | 3 | 296 |
+| `Assets/Tests/EditMode` | 235 | 49712 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -160,6 +160,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 |---|---|---|---|
 | ActionFlags | enum | `Assets/Scripts/EntitySystem/AI/ActionCatalog.cs` | 3 |
 | ActionInfo | struct | `Assets/Scripts/EntitySystem/AI/ActionCatalog.cs` | 14 |
+| AdviceLine | struct | `Assets/Scripts/UI/Body/BodyAdvice.cs` | 3 |
 | AgeMilestoneState | struct | `Assets/Scripts/UI/Body/AgeMilestoneRule.cs` | 3 |
 | AgentIdx | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 7 |
 | AimAddition | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 21 |
@@ -280,7 +281,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ColonyTask | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyTaskBoard.cs` | 11 |
 | CommandSource | enum | `Assets/Scripts/EntitySystem/AI/Entity/Commands/EntityCommandRunner.cs` | 1 |
 | ContinueNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 102 |
-| ControlHintsState | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 103 |
+| ControlHintsState | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 125 |
 | ControlType | enum | `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs` | 116 |
 | CorpseBite | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 41 |
 | CourtInput | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 43 |
@@ -420,6 +421,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | HelpCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 11 |
 | HelpEntry | struct | `Assets/Scripts/EntitySystem/AI/Social/HelpLog.cs` | 5 |
 | HintAction | enum | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 3 |
+| HintGroup | enum | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 24 |
 | HostState | struct | `Assets/Scripts/EntitySystem/Virology/Ribosome.cs` | 72 |
 | IBlueprintSource | interface | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | 7 |
 | IBlueprintStock | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 227 |
@@ -439,7 +441,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IgniteCommand | class | `Assets/Scripts/Terminal/DebugEventCommands.cs` | 99 |
 | IGrazeSite | interface | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 21 |
 | IGridPoints | interface | `Assets/Scripts/EntitySystem/AI/Flock/PointGrid.cs` | 4 |
-| IHintStore | interface | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 97 |
+| IHintStore | interface | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 119 |
 | IInteractor | interface | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 7 |
 | IInventoryDrain | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 12 |
 | IInventoryGrant | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 17 |
@@ -481,10 +483,11 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IValidatedCommand | interface | `Assets/Scripts/Terminal/ICommand.cs` | 20 |
 | IViewDirectional | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/IEndless.cs` | 12 |
 | IWorldCommandTarget | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 35 |
-| KeyHint | struct | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 23 |
-| KeyHints | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 43 |
+| KeyHint | struct | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 33 |
+| KeyHints | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 55 |
 | KillSpeciesCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 168 |
 | KnowledgeLevel | enum | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 5 |
+| LabelState | enum | `Assets/Scripts/EntitySystem/AI/Entity/LabelView.cs` | 3 |
 | LandformParams | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/LandformBlend.cs` | 6 |
 | LandformSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 148 |
 | LaunchGate | class | `Assets/Scripts/Core/LaunchAttempt.cs` | 51 |
@@ -635,7 +638,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | RestResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 20 |
 | Result | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 118 |
 | ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 74 |
-| RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 221 |
+| RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 266 |
 | RingBuffer | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 863 |
 | RippleStampData | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 20 |
 | RippleStampQueue | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 29 |
@@ -704,7 +707,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | StatementNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 60 |
 | StopScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 112 |
 | StrideEvent | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/StrideCycle.cs` | 5 |
-| StringBuilderNumeric | class | `Assets/Scripts/EntitySystem/AI/Debug/NestDebugView.cs` | 341 |
+| StringBuilderNumeric | class | `Assets/Scripts/EntitySystem/AI/Debug/NestDebugView.cs` | 336 |
 | StructurePlacement | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureSpawnJob.cs` | 8 |
 | StructurePreset | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureTable.cs` | 8 |
 | StructureSeed | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureTable.cs` | 40 |
@@ -777,6 +780,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | WildWindStepJob | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/WildWindEvent.cs` | 186 |
 | WildWindViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/WildWindView.cs` | 8 |
 | WindLoop | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 57 |
+| WindowTab | struct | `Assets/Scripts/UI/Windows/WindowTabs.cs` | 4 |
 | WindParams | struct | `Assets/Scripts/ObjectSystem/Wind/WindField.cs` | 9 |
 | WindSampler | struct | `Assets/Scripts/ObjectSystem/Wind/WindField.cs` | 16 |
 | WoodKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 173 |

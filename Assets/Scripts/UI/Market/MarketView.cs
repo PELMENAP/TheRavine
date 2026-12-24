@@ -6,6 +6,8 @@ using TheRavine.EntityControl;
 public static class MarketView
 {
     public const int CoarseStep = 10;
+    private const float ScarceBelow = 0.8f;
+    private const float PlentyAbove = 1.25f;
 
     // The price range of the buckets that have a price; false while the good was never traded.
     public static bool TryRange(PriceBucket[] history, out long low, out long high)
@@ -70,8 +72,15 @@ public static class MarketView
             ", fee ", paid.ToString());
     }
 
-    public static string Density(float density, float average)
-        => string.Concat("World density ", density.ToString("0.000"), " per chunk, average ", average.ToString("0.000"));
+    public static string Balance(long balance) => "You have " + balance.ToString();
+
+    // How much of the good the world holds now against its own average; empty before the first census.
+    public static string Scarcity(float density, float average)
+    {
+        if (!(average > 0f)) return string.Empty;
+        float share = density / average;
+        return share < ScarceBelow ? "Rarer in the world than usual" : share > PlentyAbove ? "More of it in the world than usual" : "As much of it as usual";
+    }
 
     public static string LotText(in OwnLot lot, string good)
         => string.Concat(lot.Side == OrderSide.Buy ? "Buy " : "Sell ", good, " ", lot.Quantity.ToString(), " × ", lot.Price.ToString());

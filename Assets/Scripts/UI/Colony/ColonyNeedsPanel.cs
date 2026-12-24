@@ -12,10 +12,6 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
     private const int RefreshMs = 250;
     private const int PanelSortingOrder = 10;
     private const float FadeSeconds = 0.12f;
-    private const string TokensPath = "UI/DesignTokens";
-    private const string StyleSheetPath = "UI/ColonyNeeds";
-    private const string BuiltinFont = "LegacyRuntime.ttf";
-    private const string AccentClass = "needs-row--accent";
 
     [SerializeField] private PanelSettings panelSettings;
 
@@ -23,15 +19,15 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
     private ThemeStyleSheet _fallbackTheme;
     private UIDocument _document;
     private VisualElement _box;
-    private readonly Label[] _rows = new Label[ColonyNeedsLines.RowCount];
-    private readonly long[] _keys = new long[ColonyNeedsLines.RowCount];
+    private Label _line;
+    private long _key = -1;
     private IVisualElementScheduledItem _refresh;
     private MotionHandle _handle;
     private ColonyNeedsSettings _settings;
     private ColonyNeedsMarks _marks;
     private PlayerEntity _player;
     private MapGenerator _map;
-    private ColonyNeedsRow _accent = ColonyNeedsRow.None;
+    private ColonyNeedsRow _shown = ColonyNeedsRow.None;
     private bool _wanted;
     private float _opacity;
 
@@ -51,7 +47,7 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
         _settings = settings;
 
         _document = gameObject.AddComponent<UIDocument>();
-        if (panelSettings == null) panelSettings = _fallbackSettings = CreateFallbackSettings();
+        if (panelSettings == null) panelSettings = _fallbackSettings = UiStyle.CreateSettings(PanelSortingOrder, out _fallbackTheme);
         _document.panelSettings = panelSettings;
         gameObject.SetActive(true);
         BuildTree(_document.rootVisualElement);
@@ -81,30 +77,9 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
         if (_fallbackTheme != null) Destroy(_fallbackTheme);
     }
 
-    private PanelSettings CreateFallbackSettings()
-    {
-        _fallbackTheme = ScriptableObject.CreateInstance<ThemeStyleSheet>();
-        var settings = ScriptableObject.CreateInstance<PanelSettings>();
-        settings.themeStyleSheet = _fallbackTheme;
-        settings.sortingOrder = PanelSortingOrder;
-        settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-        settings.referenceResolution = new Vector2Int(1280, 720);
-        settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-        settings.match = 0.5f;
-        return settings;
-    }
-
     private void BuildTree(VisualElement root)
     {
-        var tokens = Resources.Load<StyleSheet>(TokensPath);
-        if (tokens != null) root.styleSheets.Add(tokens);
-        var sheet = Resources.Load<StyleSheet>(StyleSheetPath);
-        if (sheet != null) root.styleSheets.Add(sheet);
-        var font = Resources.GetBuiltinResource<Font>(BuiltinFont);
-        if (font != null) root.style.unityFontDefinition = FontDefinition.FromFont(font);
-
-        root.style.position = Position.Absolute;
-        root.style.left = root.style.top = root.style.right = root.style.bottom = 0f;
+        UiStyle.Apply(root, "ColonyNeeds");
         root.pickingMode = PickingMode.Ignore;
 
         _box = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -114,15 +89,12 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
         _box.style.opacity = 0f;
         root.Add(_box);
 
-        for (int i = 0; i < _rows.Length; i++)
-        {
-            var row = new Label(string.Empty) { enableRichText = false, pickingMode = PickingMode.Ignore };
-            row.AddToClassList("needs-row");
-            row.style.display = DisplayStyle.None;
-            _box.Add(row);
-            _rows[i] = row;
-            _keys[i] = -1;
-        }
+        var title = new Label("Colony") { enableRichText = false, pickingMode = PickingMode.Ignore };
+        title.AddToClassList("needs__title");
+        _box.Add(title);
+        _line = new Label(string.Empty) { enableRichText = false, pickingMode = PickingMode.Ignore };
+        _line.AddToClassList("needs__line");
+        _box.Add(_line);
     }
 
     private void Refresh()
@@ -143,10 +115,7 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
             ? ColonyNeedsView.Evaluate(in reading, ViewOrientation.Forward, ViewOrientation.Right, in _settings)
             : default;
 
-        SetRow(ColonyNeedsRow.Task, in lines, in reading);
-        SetRow(ColonyNeedsRow.Site, in lines, in reading);
-        SetAccent(lines.IsEmpty ? ColonyNeedsRow.None : lines.Accent);
-
+        if (!lines.IsEmpty) SetLine(in lines, in reading);
         if (lines.IsEmpty)
         {
             _marks?.Hide();
@@ -159,34 +128,14 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
         SetWanted(!lines.IsEmpty);
     }
 
-    private void SetRow(ColonyNeedsRow which, in ColonyNeedsLines lines, in ColonyNeedsReading reading)
+    // One need at a time: the rest is read at the board.
+    private void SetLine(in ColonyNeedsLines lines, in ColonyNeedsReading reading)
     {
-        int i = (int)which;
-        Label label = _rows[i];
-        if (!lines.Has(which))
-        {
-            if (_keys[i] != -1)
-            {
-                _keys[i] = -1;
-                label.style.display = DisplayStyle.None;
-            }
-            return;
-        }
-
-        long key = which == ColonyNeedsRow.Task ? lines.TaskKey : lines.SiteKey;
-        if (_keys[i] == key) return;
-        if (_keys[i] == -1) label.style.display = DisplayStyle.Flex;
-        _keys[i] = key;
-        label.text = which == ColonyNeedsRow.Task
-            ? ColonyNeedsView.TaskText(in reading, lines.TaskSector)
-            : ColonyNeedsView.SiteText(in reading, lines.SiteSector);
-    }
-
-    private void SetAccent(ColonyNeedsRow accent)
-    {
-        if (accent == _accent) return;
-        _accent = accent;
-        for (int i = 0; i < _rows.Length; i++) _rows[i].EnableInClassList(AccentClass, (int)accent == i);
+        long key = lines.Accent == ColonyNeedsRow.Task ? lines.TaskKey : lines.SiteKey;
+        if (_shown == lines.Accent && _key == key) return;
+        _shown = lines.Accent;
+        _key = key;
+        _line.text = ColonyNeedsView.Text(lines.Accent, in reading, in lines);
     }
 
     private void SetWanted(bool wanted)
@@ -214,6 +163,6 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
     {
         if (_wanted) return;
         _box.style.display = DisplayStyle.None;
-        for (int i = 0; i < _keys.Length; i++) _keys[i] = -1;
+        _key = -1;
     }
 }

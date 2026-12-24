@@ -35,13 +35,13 @@ Applies to every view: HUD, inventory, world labels, terminal, skill graph, sett
 
 Source of truth: `Assets/Resources/UI/DesignTokens.uss`. A UI Toolkit sheet uses `var(--ravine-…)` and never a literal colour.
 
-- UI Toolkit: the panel loads the tokens sheet before its own sheet (`SkillGraphPanel.BuildTree`).
+- UI Toolkit: `UiStyle.Apply` loads the tokens sheet, the sheets of the panel and the monospaced font; `UiStyle.Reading` sets the reading font on sentences.
 - `Painter2D` cannot read USS variables: `SkillGraphPalette` and `MarketPalette` mirror the tokens they draw with; change both in one commit.
 - uGUI: colours are `[SerializeField]` fields whose values are taken from the token table below.
 
 | Group | Tokens |
 |---|---|
-| Base | `--ravine-bg-backdrop`, `--ravine-surface-panel`, `--ravine-surface-elevated`, `--ravine-surface-slot`, `--ravine-surface-hover`, `--ravine-surface-canvas` |
+| Base | `--ravine-clear`, `--ravine-bg-backdrop`, `--ravine-surface-window`, `--ravine-surface-panel`, `--ravine-surface-elevated`, `--ravine-surface-slot`, `--ravine-surface-hover`, `--ravine-surface-canvas` |
 | Lines | `--ravine-border-subtle`, `--ravine-border-frame`, `--ravine-reticle-bracket`, `--ravine-reticle-active` |
 | Ink | `--ravine-ink-primary`, `--ravine-ink-secondary`, `--ravine-ink-muted` |
 | Inventory zones | `--ravine-zone-equip`, `--ravine-zone-pouch`, `--ravine-zone-craft`, `--ravine-zone-bag`, `--ravine-zone-analysis` |
@@ -70,10 +70,10 @@ Source of truth: `Assets/Resources/UI/DesignTokens.uss`. A UI Toolkit sheet uses
 
 ## 6. Typography
 
-Two families with fixed roles:
+Two families with fixed roles, both in `Assets/Resources/UI/Fonts/`:
 
-- Monospace with Cyrillic and tabular digits (JetBrains Mono, IBM Plex Mono or Iosevka): stacks, coordinates, `100 / 100`, terminal, graph nodes and formulas, section titles.
-- Neutral grotesque (Inter, IBM Plex Sans or PT Sans): item descriptions, codex articles, NPC speech, settings.
+- Source Code Pro (monospace, Cyrillic, tabular digits): stacks, coordinates, `100 / 100`, terminal, graph nodes and formulas, section titles.
+- Inter (neutral grotesque): item descriptions, codex articles, NPC speech, settings, sentences of advice.
 
 | Role | Size | Style |
 |---|---|---|
@@ -128,8 +128,7 @@ Two families with fixed roles:
 | HUD, inventory | uGUI, 9-slice | `UIInventory`, `UIInventorySlot`, `UIDragger`, `WorldEditFeedback` |
 | World labels | world-space `TextMeshPro`, billboard by `ViewOrientedTransform` | `EntityView` |
 | Graphs and inspectors | UI Toolkit runtime, `Painter2D` | `SkillGraphPanel`, `SkillGraphCanvas`, `SkillNodeElement` |
-| Market panel (modal, key M) | UI Toolkit runtime, `Painter2D` | `MarketPanel`, `MarketChart`, `MarketView`, `MarketLauncher`; deal tabs `DealsPane`, `DealPanelView` |
-| Body readings (local body, read only) | UI Toolkit runtime | `BodyReasonsPanel`, `BodyReasonsLauncher`, `BodyReasonsView` |
+| Windows of the player (modal, one shell with tabs) | UI Toolkit runtime, `Painter2D` | `WindowPanel`, `WindowTab`, `UiStyle`; `BodyReasonsPanel`, `SkillGraphPanel`, `ColonyBoardPanel`, `MarketPanel`, `EventLogPanel` |
 | Control hints, ambient body cue | UI Toolkit runtime, non-modal | `ControlHintsPanel`, `ControlHintsLauncher`, `ControlHintsView`, `AmbientCue` |
 | Body stack (health, energy, cold lines) | UI Toolkit runtime, non-modal | `BodyStackPanel`, `BodyStackLauncher`, `BodyStackRule` |
 | F3 overlay | uGUI, `TextMeshPro` | `F3Overlay` |

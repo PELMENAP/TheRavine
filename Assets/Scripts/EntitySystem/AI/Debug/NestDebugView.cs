@@ -65,12 +65,6 @@ public sealed class NestDebugView : MonoBehaviour
     [SerializeField] private float populationEma;
     [SerializeField] private float hungerEma;
 
-    private static readonly Color[] Palette =
-    {
-        new(0.30f, 0.65f, 1f), new(1f, 0.42f, 0.42f), new(0.42f, 1f, 0.54f), new(1f, 0.82f, 0.30f),
-        new(0.78f, 0.49f, 1f), new(0.30f, 1f, 0.94f), new(1f, 0.62f, 0.30f), new(1f, 0.42f, 0.84f),
-    };
-    private static readonly Color WildColor = new(0.75f, 0.5f, 0.25f);
     private static readonly string[] CasteShort = { "W", "So", "Sc", "N" };
     private static readonly string[] CauseShort = { "K", "S", "V", "T", "A", "B", "W", "L" };
 
@@ -109,7 +103,9 @@ public sealed class NestDebugView : MonoBehaviour
         isWild   = colony.IsWild;
         gameObject.name = isWild ? "Nest (wild)" : $"Nest C{colony.ColonyId}";
 
-        _ringColor = isWild ? WildColor : Palette[(colony.ColonyId - 1 & 0x7FFFFFFF) % Palette.Length];
+        // The pigment its creatures wear.
+        float3 pigment = ColonyPhenotype.Mineral(ColonyState.PhenotypeId(colony));
+        _ringColor = new Color(pigment.x, pigment.y, pigment.z, 1f);
         relocations = colony.Nest.Relocations;
         _relocationPulse = 0f;
 
@@ -119,7 +115,7 @@ public sealed class NestDebugView : MonoBehaviour
             label.fontSize           = fontSize;
             label.alignment          = TextAlignmentOptions.Center;
             label.textWrappingMode   = TextWrappingModes.NoWrap;
-            label.color              = Color.white;
+            label.color              = _ringColor;
             label.transform.localPosition = new Vector3(0f, labelHeight, 0f);
             ViewOrientedTransform.Attach(label.gameObject, ViewOrientMode.Full);
         }
@@ -287,9 +283,8 @@ public sealed class NestDebugView : MonoBehaviour
         var sb = _sb;
         sb.Clear();
 
-        sb.Append("<b>").Append(isWild ? "WILD" : "C");
-        if (!isWild) sb.AppendInt(colonyId);
-        sb.Append("</b>");
+        if (isWild) sb.Append("Wild nest");
+        else sb.Append("Colony ").Append(ColonyPhenotype.Code(colonyId));
         if (!showDetails)
         {
             label.SetText(sb);

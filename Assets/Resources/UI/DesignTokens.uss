@@ -1,6 +1,8 @@
 :root {
+    --ravine-clear: rgba(0, 0, 0, 0);
     --ravine-bg-backdrop: rgba(12, 13, 11, 0.5);
     --ravine-surface-panel: rgba(21, 23, 20, 0.88);
+    --ravine-surface-window: rgba(21, 23, 20, 0.96);
     --ravine-surface-elevated: rgba(31, 34, 30, 0.94);
     --ravine-surface-slot: rgba(16, 18, 15, 0.72);
     --ravine-surface-hover: rgba(44, 48, 42, 0.96);

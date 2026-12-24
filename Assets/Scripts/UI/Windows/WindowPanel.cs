@@ -1,47 +1,54 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 using TheRavine.Base;
 using TheRavine.EntityControl;
 
-// A window over the world in the style of the exchange: it takes the input while it is open and is destroyed when it closes.
+// A window over the world: one shell and one row of tabs for all of them. It takes the input while it is open and is destroyed when it closes.
 public abstract class WindowPanel : MonoBehaviour
 {
     private const int PanelSortingOrder = 100;
-    private const string TokensPath = "UI/DesignTokens";
-    private const string StyleSheetPath = "UI/Market";
-    private const string BoardSheetPath = "UI/Board";
-    private const string BuiltinFont = "LegacyRuntime.ttf";
+    private const string StyleSheetName = "Window";
+    protected const string SelectedClass = "button--selected";
+
+    private static WindowPanel _current;
 
     [SerializeField] private PanelSettings panelSettings;
 
     private PanelSettings _fallbackSettings;
     private ThemeStyleSheet _fallbackTheme;
     private ActionMapController _input;
+    private InputAction _escape;
+    private Label _note;
 
     protected PlayerEntity Player { get; private set; }
-    protected Label Note { get; private set; }
     public bool IsOpen { get; private set; }
 
-    protected abstract string Title { get; }
+    public static bool AnyOpen => _current != null && _current.IsOpen;
+
+    protected abstract HintAction Tab { get; }
+    protected abstract string SheetName { get; }
     protected abstract int RefreshMs { get; }
     protected abstract void Build(VisualElement body);
     protected abstract void Refresh();
     protected virtual void OnOpened() { }
     protected virtual void OnClosing() { }
 
-    // Opens the window for the local player, or closes the open one.
-    protected static void Toggle<T>() where T : WindowPanel
+    // Opens the window for the local player in place of any other, or closes it when it is the open one.
+    // A forced window opens whatever map holds the input, as the terminal needs.
+    protected static void Toggle<T>(bool forced = false) where T : WindowPanel
     {
-        var existing = FindAnyObjectByType<T>();
-        if (existing != null && existing.IsOpen)
+        WindowPanel open = AnyOpen ? _current : null;
+        if (open is T)
         {
-            existing.Close();
+            open.Close();
             return;
         }
         if (!TryGetLocal(out PlayerEntity player)) return;
         ServiceLocator.Services.TryGet(out ActionMapController input);
-        if (input != null && !input.IsGameplayActive) return;
+        if (open != null) open.Close();
+        else if (!forced && input != null && !input.IsGameplayActive) return;
 
         var created = new GameObject(typeof(T).Name);
         created.SetActive(false);
@@ -61,8 +68,9 @@ public abstract class WindowPanel : MonoBehaviour
     {
         Player = player;
         _input = input;
+        _current = this;
         var document = gameObject.AddComponent<UIDocument>();
-        if (panelSettings == null) panelSettings = _fallbackSettings = CreateFallbackSettings();
+        if (panelSettings == null) panelSettings = _fallbackSettings = UiStyle.CreateSettings(PanelSortingOrder, out _fallbackTheme);
         document.panelSettings = panelSettings;
         gameObject.SetActive(true);
         BuildTree(document.rootVisualElement);
@@ -73,6 +81,10 @@ public abstract class WindowPanel : MonoBehaviour
             _input.DisableAll();
             _input.EnableUI();
         }
+        // On release: the gameplay map comes back with the key already up, so the same press never opens the pause menu.
+        _escape = new InputAction("CloseWindow", InputActionType.Button, "<Keyboard>/escape", "press(behavior=1)");
+        _escape.performed += OnEscape;
+        _escape.Enable();
         OnOpened();
         Tick();
         document.rootVisualElement.schedule.Execute(Tick).Every(RefreshMs).StartingIn(RefreshMs);
@@ -84,6 +96,8 @@ public abstract class WindowPanel : MonoBehaviour
         if (Player == null || Player.IsDisposed) Close();
         else Refresh();
     }
+
+    private void OnEscape(InputAction.CallbackContext context) => Close();
 
     public void Close()
     {
@@ -98,54 +112,64 @@ public abstract class WindowPanel : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = false;
+        if (_current == this) _current = null;
+        _escape.performed -= OnEscape;
+        _escape.Disable();
         OnClosing();
     }
 
     private void OnDestroy()
     {
         Release();
+        _escape?.Dispose();
         if (_fallbackSettings != null) Destroy(_fallbackSettings);
         if (_fallbackTheme != null) Destroy(_fallbackTheme);
     }
 
-    private PanelSettings CreateFallbackSettings()
-    {
-        _fallbackTheme = ScriptableObject.CreateInstance<ThemeStyleSheet>();
-        var settings = ScriptableObject.CreateInstance<PanelSettings>();
-        settings.themeStyleSheet = _fallbackTheme;
-        settings.sortingOrder = PanelSortingOrder;
-        settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-        settings.referenceResolution = new Vector2Int(1280, 720);
-        settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-        settings.match = 0.5f;
-        return settings;
-    }
-
     private void BuildTree(VisualElement root)
     {
-        AddSheet(root, TokensPath);
-        AddSheet(root, StyleSheetPath);
-        AddSheet(root, BoardSheetPath);
-        var font = Resources.GetBuiltinResource<Font>(BuiltinFont);
-        if (font != null) root.style.unityFontDefinition = FontDefinition.FromFont(font);
-        root.style.position = Position.Absolute;
-        root.style.left = root.style.top = root.style.right = root.style.bottom = 0f;
+        UiStyle.Apply(root, StyleSheetName, SheetName);
 
-        var window = Box("market__window", Box("market", root));
-        var header = Box("market__header", window);
-        header.Add(Text(Title, "market__title"));
-        Note = Text(string.Empty, "market__balance");
-        header.Add(Note);
-        var close = new Button(Close) { text = "Close", enableRichText = false };
-        close.AddToClassList("market-button");
-        header.Add(close);
-        Build(Box("market__body", window));
+        var window = Box("window", Box("window-backdrop", root));
+        var header = Box("window__header", window);
+        foreach (WindowTab tab in WindowTab.All)
+            if (tab.Action == Tab || tab.Exists == null || tab.Exists()) AddTab(header, in tab);
+        Box("window__gap", header);
+        header.Add(Press("Close", Close));
+
+        _note = Text(string.Empty, "window__note");
+        window.Add(_note);
+        Show(_note, false);
+        Build(Box("window__body", window));
     }
 
-    private static void AddSheet(VisualElement root, string path)
+    // One line under the tabs; without a text it takes no room.
+    protected void SetNote(string text)
     {
-        var sheet = Resources.Load<StyleSheet>(path);
-        if (sheet != null) root.styleSheets.Add(sheet);
+        Set(_note, text);
+        Show(_note, text.Length > 0);
+    }
+
+    private void AddTab(VisualElement header, in WindowTab tab)
+    {
+        bool own = tab.Action == Tab;
+        var toggle = tab.Toggle;
+        var button = new Button(() => { if (!own) toggle(); }) { enableRichText = false };
+        button.AddToClassList("window__tab");
+        button.EnableInClassList("window__tab--own", own);
+        var name = Text(tab.Name, "window__tab-name");
+        var key = Text(KeyHints.Of(tab.Action).Keys, "window__tab-key");
+        name.pickingMode = key.pickingMode = PickingMode.Ignore;
+        button.Add(name);
+        button.Add(key);
+        header.Add(button);
+    }
+
+    protected static Button Press(string text, System.Action action)
+    {
+        var button = new Button(action) { text = text, enableRichText = false };
+        button.AddToClassList("button");
+        return button;
     }
 
     protected static Label Text(string text, string style)
@@ -154,6 +178,9 @@ public abstract class WindowPanel : MonoBehaviour
         label.AddToClassList(style);
         return label;
     }
+
+    // A sentence, in the reading font.
+    protected static Label Sentence(string text, string style) => UiStyle.Reading(Text(text, style));
 
     protected static VisualElement Box(string style, VisualElement parent)
     {
@@ -180,4 +207,6 @@ public abstract class WindowPanel : MonoBehaviour
     {
         if (label.text != text) label.text = text;
     }
+
+    protected static void Show(VisualElement element, bool shown) => element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
 }

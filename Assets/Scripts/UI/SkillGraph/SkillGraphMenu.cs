@@ -18,6 +18,7 @@ public sealed class SkillGraphMenu : VisualElement
         style.display = DisplayStyle.None;
         _title.AddToClassList("skill-menu__title");
         _info.AddToClassList("skill-menu__info");
+        UiStyle.Reading(_info);
         _options.AddToClassList("skill-menu__options");
         Add(_title);
         Add(_info);
@@ -38,7 +39,7 @@ public sealed class SkillGraphMenu : VisualElement
             Hide();
             action?.Invoke();
         }) { text = label };
-        button.AddToClassList("skill-button");
+        button.AddToClassList("button");
         button.AddToClassList("skill-menu__option");
         button.SetEnabled(enabled);
         _options.Add(button);
@@ -46,7 +47,7 @@ public sealed class SkillGraphMenu : VisualElement
 
     public void AddNote(string text)
     {
-        var note = new Label(text);
+        var note = UiStyle.Reading(new Label(text));
         note.AddToClassList("skill-menu__note");
         _options.Add(note);
     }

@@ -1,22 +1,17 @@
 .needs {
     position: absolute;
     right: 16px;
+    flex-direction: row;
     padding: 8px 12px;
-    flex-direction: column;
     background-color: var(--ravine-surface-slot);
-    font-size: 11px;
+    font-size: 12px;
 }
 
-.needs-row {
-    height: 16px;
-    padding-left: 8px;
-    border-left-width: 2px;
-    border-left-color: var(--ravine-border-subtle);
+.needs__title {
+    margin-right: 12px;
     color: var(--ravine-ink-secondary);
-    -unity-text-align: middle-left;
 }
 
-.needs-row--accent {
-    border-left-color: var(--ravine-reticle-active);
+.needs__line {
     color: var(--ravine-ink-primary);
 }

@@ -5,30 +5,30 @@
     padding: 8px 12px;
     flex-direction: column;
     background-color: var(--ravine-surface-slot);
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .stack-row {
     flex-direction: row;
     align-items: center;
-    height: 16px;
+    height: 20px;
 }
 
-.stack-code {
-    width: 20px;
+.stack-name {
+    width: 48px;
     margin-right: 8px;
     color: var(--ravine-ink-secondary);
 }
 
 .stack-track {
     width: 64px;
-    height: 2px;
+    height: 4px;
     flex-direction: row;
     background-color: var(--ravine-border-subtle);
 }
 
 .stack-fill {
-    height: 2px;
+    height: 4px;
 }
 
 .stack-fill--vitality {
@@ -44,7 +44,7 @@
 }
 
 .stack-number {
-    width: 40px;
+    width: 48px;
     margin-left: 8px;
     -unity-text-align: middle-right;
     color: var(--ravine-ink-primary);

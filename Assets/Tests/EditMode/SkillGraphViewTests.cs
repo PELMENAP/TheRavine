@@ -315,8 +315,28 @@ public class SkillGraphViewTests
         Assert.AreEqual("-38%", SkillGraphText.Percent(0.62f));
         Assert.AreEqual(string.Empty, SkillGraphText.ChannelLabel(SkillChannel.None));
         Assert.AreEqual("Move speed", SkillGraphText.ChannelLabel(SkillChannel.Speed));
-        StringAssert.Contains("MoveTo", SkillGraphText.SourcesLine(_atlas, 0));
+        StringAssert.Contains("moving", SkillGraphText.SourcesLine(_atlas, 0));
         StringAssert.Contains("No action", SkillGraphText.SourcesLine(_atlas, 16));
+    }
+
+    [Test]
+    public void EveryActionThatTrainsASkillHasAName()
+    {
+        foreach (EntityAction action in System.Enum.GetValues(typeof(EntityAction)))
+            Assert.AreNotEqual("unknown action", SkillGraphText.ActionLabel(action), action.ToString());
+    }
+
+    [Test]
+    public void TheBudgetLineCountsLinksOrSaysHowNearTheNextOneIs()
+    {
+        var snapshot = new SkillGraphSnapshot { Available = 1, NextPointPhi = 8f, PhiPeak = 2f };
+        StringAssert.Contains("1 link", SkillGraphText.BudgetLine(snapshot));
+        snapshot.Available = 2;
+        StringAssert.Contains("2 links", SkillGraphText.BudgetLine(snapshot));
+        snapshot.Available = 0;
+        StringAssert.Contains("25%", SkillGraphText.BudgetLine(snapshot));
+        Assert.AreEqual(0.25f, SkillGraphText.NextLinkShare(snapshot), 1e-6f);
+        Assert.AreEqual(0f, SkillGraphText.NextLinkShare(new SkillGraphSnapshot()));
     }
 
     [Test]

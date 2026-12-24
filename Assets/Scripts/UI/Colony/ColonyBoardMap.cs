@@ -35,7 +35,7 @@ public sealed class ColonyBoardMap : VisualElement
     {
         AddToClassList("board-map");
         _scale = new Label { enableRichText = false, pickingMode = PickingMode.Ignore };
-        _scale.AddToClassList("market-chart__high");
+        _scale.AddToClassList("board-map__scale");
         Add(_scale);
         generateVisualContent += Draw;
     }

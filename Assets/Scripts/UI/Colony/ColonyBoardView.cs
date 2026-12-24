@@ -20,15 +20,15 @@ public static class ColonyBoardView
             $"   storage {Whole(p.Storage)} ({Percent(p.StorageShare)}% of the norm)   hunger {Percent(p.Hunger)}%   alarm {Percent(p.Alarm)}%");
 
     public static string TaskText(in BoardTask task, float2 self, float2 forward, float2 right)
-        => string.Concat(ColonyNeedsView.KindCode(task.Kind), "  ", Where(task.Position, self, forward, right),
+        => string.Concat(ColonyNeedsView.TaskName(task.Kind), "  ", Where(task.Position, self, forward, right),
             $"  {Percent(task.Budget)}% left, {Whole(task.SecondsLeft)}s", task.Funded ? "  paid" : string.Empty);
 
     public static string SiteText(in BoardSite site, float2 self, float2 forward, float2 right)
-        => string.Concat("SITE  ", Where(site.Position, self, forward, right),
-            site.Missing > 0 ? $"  {site.Missing} missing" : "  complete", $", {Percent(site.Enclosure)}% closed");
+        => string.Concat("Building  ", Where(site.Position, self, forward, right),
+            site.Missing > 0 ? $"  {site.Missing} cells left" : "  complete");
 
     public static string PoiText(in BoardPoi poi, float2 self, float2 forward, float2 right)
-        => string.Concat(IsDanger(in poi) ? "DANGER  " : "FOOD  ", Where(poi.Position, self, forward, right),
+        => string.Concat(IsDanger(in poi) ? "Danger  " : "Food  ", Where(poi.Position, self, forward, right),
             $"  energy {Whole(poi.Energy)}", poi.Danger > 0f ? $", danger {Percent(poi.Danger)}%" : string.Empty);
 
     public static bool IsDanger(in BoardPoi poi) => poi.Danger > 0f && !(poi.Energy > 0f);

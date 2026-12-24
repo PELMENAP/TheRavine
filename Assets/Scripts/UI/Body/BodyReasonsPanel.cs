@@ -4,200 +4,85 @@ using UnityEngine.UIElements;
 
 using TheRavine.EntityControl;
 
-public sealed class BodyReasonsPanel : MonoBehaviour
+// The body in three answers: is it fed, is it losing energy, can it court. The calculation behind them opens on request.
+public sealed class BodyReasonsPanel : WindowPanel
 {
-    private const int RefreshMs = 250;
-    private const int PanelSortingOrder = 100;
-    private const string TokensPath = "UI/DesignTokens";
-    private const string StyleSheetPath = "UI/BodyReasons";
-    private const string BuiltinFont = "LegacyRuntime.ttf";
-
-    [SerializeField] private PanelSettings panelSettings;
-
-    private PanelSettings _fallbackSettings;
-    private ThemeStyleSheet _fallbackTheme;
-    private UIDocument _document;
-    private VisualElement _shell;
     private VisualElement _content;
-    private Label _notice;
-    private IVisualElementScheduledItem _refresh;
-
+    private VisualElement _numbers;
+    private Button _numbersButton;
     private StatRow _health;
     private StatRow _energy;
     private StatRow _stress;
-    private StatRow _warmth;
     private StatRow _age;
+    private StatRow _warmth;
     private StatRow _speed;
     private TextRow _colony;
-    private TextRow _request;
-    private TextRow _birth;
+    private AdviceCard _food;
+    private AdviceCard _loss;
+    private AdviceCard _court;
+    private Label _request;
     private readonly ReasonRow[] _rows = new ReasonRow[CreatureReasons.Capacity];
     private readonly bool[] _seen = new bool[CreatureReasons.Capacity];
     private readonly BodyReading _reading = new();
 
-    private PlayerEntity _player;
-    private ActionMapController _input;
     private BodyReadStatus _status = (BodyReadStatus)byte.MaxValue;
-    private int _requestCode = -1;
     private int _colonyId = int.MinValue;
-    private int _outcomeCode = -1;
+    private bool _numbersShown;
 
     public static event Action Opened;
 
-    public bool IsOpen { get; private set; }
+    protected override HintAction Tab => HintAction.BodyReadings;
+    protected override string SheetName => "BodyReasons";
+    protected override int RefreshMs => 250;
 
-    public static bool TryGetLocalPlayer(out PlayerEntity player)
+    public static void ToggleLocal() => Toggle<BodyReasonsPanel>();
+
+    protected override void OnOpened() => Opened?.Invoke();
+
+    protected override void Build(VisualElement body)
     {
-        player = null;
-        var players = ServiceLocator.Players.GetAllPlayers();
-        if (players.Count < 1 || players[0] is not PlayerEntity found) return false;
-
-        player = found;
-        return true;
-    }
-
-    public static void ToggleLocal()
-    {
-        var existing = FindAnyObjectByType<BodyReasonsPanel>();
-        if (existing != null && existing.IsOpen)
-        {
-            existing.Close();
-            return;
-        }
-        if (!TryGetLocalPlayer(out var player)) return;
-
-        ServiceLocator.Services.TryGet(out ActionMapController input);
-        if (input != null && !input.IsGameplayActive) return;
-        Obtain().Open(player, input);
-    }
-
-    private static BodyReasonsPanel Obtain()
-    {
-        var found = FindAnyObjectByType<BodyReasonsPanel>();
-        if (found != null) return found;
-        var created = new GameObject("BodyReasonsPanel");
-        created.SetActive(false);
-        return created.AddComponent<BodyReasonsPanel>();
-    }
-
-    private void Open(PlayerEntity player, ActionMapController input)
-    {
-        if (IsOpen || player == null) return;
-        _player = player;
-        _input = input;
-
-        _document = gameObject.AddComponent<UIDocument>();
-        if (panelSettings == null) panelSettings = _fallbackSettings = CreateFallbackSettings();
-        _document.panelSettings = panelSettings;
-        gameObject.SetActive(true);
-        BuildTree(_document.rootVisualElement);
-
-        IsOpen = true;
-        if (_input != null)
-        {
-            _input.DisableAll();
-            _input.EnableUI();
-        }
-        Opened?.Invoke();
-        Refresh();
-        _refresh = _shell.schedule.Execute(Refresh).Every(RefreshMs);
-    }
-
-    private void Close()
-    {
-        if (!IsOpen) return;
-        IsOpen = false;
-        _refresh?.Pause();
-        _input?.SwitchToGameplay();
-        gameObject.SetActive(false);
-        Destroy(gameObject);
-    }
-
-    private void OnDestroy()
-    {
-        if (_fallbackSettings != null) Destroy(_fallbackSettings);
-        if (_fallbackTheme != null) Destroy(_fallbackTheme);
-    }
-
-    private PanelSettings CreateFallbackSettings()
-    {
-        _fallbackTheme = ScriptableObject.CreateInstance<ThemeStyleSheet>();
-        var settings = ScriptableObject.CreateInstance<PanelSettings>();
-        settings.themeStyleSheet = _fallbackTheme;
-        settings.sortingOrder = PanelSortingOrder;
-        settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-        settings.referenceResolution = new Vector2Int(1280, 720);
-        settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-        settings.match = 0.5f;
-        return settings;
-    }
-
-    private void BuildTree(VisualElement root)
-    {
-        var tokens = Resources.Load<StyleSheet>(TokensPath);
-        if (tokens != null) root.styleSheets.Add(tokens);
-        var sheet = Resources.Load<StyleSheet>(StyleSheetPath);
-        if (sheet != null) root.styleSheets.Add(sheet);
-        var font = Resources.GetBuiltinResource<Font>(BuiltinFont);
-        if (font != null) root.style.unityFontDefinition = FontDefinition.FromFont(font);
-
-        root.style.position = Position.Absolute;
-        root.style.left = root.style.top = root.style.right = root.style.bottom = 0f;
-
-        _shell = new VisualElement();
-        _shell.AddToClassList("body-backdrop");
-        root.Add(_shell);
-
-        var window = new VisualElement();
-        window.AddToClassList("body-window");
-        _shell.Add(window);
-
-        var header = new VisualElement();
-        header.AddToClassList("body-header");
-        header.Add(NewLabel("body-title", BodyReasonsView.Title));
-        var close = new Button(Close) { text = "Close" };
-        close.AddToClassList("body-button");
-        header.Add(close);
-        window.Add(header);
-
-        _notice = NewLabel("body-notice", string.Empty);
-        window.Add(_notice);
-
-        _content = new VisualElement();
-        window.Add(_content);
-
-        var vitals = Section("VITALS");
-        _health = new StatRow("Health", "body-bar__fill--vitality", true);
-        _energy = new StatRow("Energy", "body-bar__fill--energy", true);
+        _content = Box("body-content", body);
+        var vitals = Box("body-vitals", _content);
+        _health = new StatRow("Health", "body-fill--vitality", true);
+        _energy = new StatRow("Energy", "body-fill--energy", true);
         _stress = new StatRow("Stress", string.Empty, true);
-        _warmth = new StatRow("Warmth in this cell", "body-value--thermal", false);
+        _age = new StatRow("Age", string.Empty, true);
+        _warmth = new StatRow("Warmth here", string.Empty, false);
+        _speed = new StatRow("Walking speed", string.Empty, false);
+        _colony = new TextRow("Colony");
         vitals.Add(_health.Root);
         vitals.Add(_energy.Root);
         vitals.Add(_stress.Root);
-        vitals.Add(_warmth.Root);
-        _age = new StatRow("Age", string.Empty, true);
-        _speed = new StatRow("Walking speed factor", string.Empty, false);
         vitals.Add(_age.Root);
-        vitals.Add(_speed.Root);
-        _colony = new TextRow("Colony");
-        vitals.Add(_colony.Root);
-        _content.Add(vitals);
+        var facts = Box("body-facts", vitals);
+        facts.Add(_warmth.Root);
+        facts.Add(_speed.Root);
+        facts.Add(_colony.Root);
 
-        var cold = Section("COLD");
-        for (int i = (int)ReasonKind.ColdWellFed; i <= (int)ReasonKind.ReliefShelter; i++) AddRow(cold, (ReasonKind)i);
-        _content.Add(cold);
+        var side = Scroll("body-side", _content);
+        var answers = Box("body-answers", side.contentContainer);
+        _food = new AdviceCard("FOOD", answers);
+        _loss = new AdviceCard("WARMTH", answers);
+        _court = new AdviceCard("COURTSHIP", answers);
+        _request = Sentence(string.Empty, "reading");
+        answers.Add(_request);
 
-        var hunger = Section("HUNGER");
-        AddRow(hunger, ReasonKind.Hunger);
-        _content.Add(hunger);
+        _numbersButton = Press("Show the calculation", ToggleNumbers);
+        _numbersButton.AddToClassList("body-numbers-button");
+        side.Add(_numbersButton);
+        _numbers = Box("body-numbers", side.contentContainer);
+        AddRow(_numbers, ReasonKind.Hunger);
+        for (int i = (int)ReasonKind.ColdWellFed; i <= (int)ReasonKind.ReliefShelter; i++) AddRow(_numbers, (ReasonKind)i);
+        for (int i = (int)ReasonKind.CourtColony; i <= (int)ReasonKind.CourtResidence; i++) AddRow(_numbers, (ReasonKind)i);
+        Show(_numbers, false);
+    }
 
-        var court = Section("COURT");
-        for (int i = (int)ReasonKind.CourtColony; i <= (int)ReasonKind.CourtResidence; i++) AddRow(court, (ReasonKind)i);
-        _request = new TextRow("Last court request");
-        _birth = new TextRow("Birth");
-        court.Add(_request.Root);
-        court.Add(_birth.Root);
-        _content.Add(court);
+    private void ToggleNumbers()
+    {
+        _numbersShown = !_numbersShown;
+        _numbersButton.text = _numbersShown ? "Hide the calculation" : "Show the calculation";
+        Show(_numbers, _numbersShown);
+        Refresh();
     }
 
     private void AddRow(VisualElement section, ReasonKind kind)
@@ -207,46 +92,22 @@ public sealed class BodyReasonsPanel : MonoBehaviour
         section.Add(row.Root);
     }
 
-    private static VisualElement Section(string title)
+    protected override void Refresh()
     {
-        var section = new VisualElement();
-        section.AddToClassList("body-section");
-        section.Add(NewLabel("body-section__title", title));
-        return section;
-    }
-
-    private static Label NewLabel(string className, string text)
-    {
-        var label = new Label(text);
-        label.AddToClassList(className);
-        label.enableRichText = false;
-        label.pickingMode = PickingMode.Ignore;
-        return label;
-    }
-
-    private void Refresh()
-    {
-        if (_player == null || _player.IsDisposed)
-        {
-            Close();
-            return;
-        }
-        BodyReadStatus status = _player.TryRead(_reading);
+        BodyReadStatus status = Player.TryRead(_reading);
         if (status != _status)
         {
             _status = status;
-            bool ok = status == BodyReadStatus.Ok;
-            _notice.text = BodyReasonsView.StatusText(status);
-            _notice.style.display = ok ? DisplayStyle.None : DisplayStyle.Flex;
-            _content.style.display = ok ? DisplayStyle.Flex : DisplayStyle.None;
+            SetNote(BodyReasonsView.StatusText(status));
+            Show(_content, status == BodyReadStatus.Ok);
         }
         if (status != BodyReadStatus.Ok) return;
 
         _health.Bind(_reading.Health, ReasonQuantity.Fraction);
         _energy.Bind(_reading.Energy, ReasonQuantity.Fraction);
         _stress.Bind(_reading.Stress, ReasonQuantity.Fraction);
-        _warmth.Bind(_reading.Warmth, ReasonQuantity.Warmth);
         _age.Bind(_reading.AgeFraction, ReasonQuantity.Fraction);
+        _warmth.Bind(_reading.Warmth, ReasonQuantity.Warmth);
         _speed.Bind(_reading.SpeedMul, ReasonQuantity.Factor);
         if (_reading.ColonyId != _colonyId)
         {
@@ -254,6 +115,15 @@ public sealed class BodyReasonsPanel : MonoBehaviour
             _colony.Set(BodyReasonsView.ColonyText(_colonyId));
         }
 
+        _food.Bind(BodyAdvice.Food(_reading));
+        _loss.Bind(BodyAdvice.Warmth(_reading));
+        _court.Bind(BodyAdvice.Court(_reading, KeyHints.Of(HintAction.Court).Keys));
+        Set(_request, BodyAdvice.Request(_reading));
+        if (_numbersShown) BindNumbers();
+    }
+
+    private void BindNumbers()
+    {
         for (int i = 0; i < _seen.Length; i++) _seen[i] = false;
         for (int i = 0; i < _reading.Count; i++)
         {
@@ -264,17 +134,29 @@ public sealed class BodyReasonsPanel : MonoBehaviour
             _seen[index] = true;
         }
         for (int i = 0; i < _rows.Length; i++) _rows[i]?.Show(_seen[i]);
+    }
 
-        if (_reading.CourtResult != _requestCode)
+    private sealed class AdviceCard
+    {
+        private readonly VisualElement _root;
+        private readonly Label _headline;
+        private readonly Label _advice;
+
+        public AdviceCard(string title, VisualElement parent)
         {
-            _requestCode = _reading.CourtResult;
-            _request.Set(BodyReasonsView.CourtResultText(_reading.CourtResult));
-            _outcomeCode = -1;
+            _root = Box("body-answer", parent);
+            _root.Add(Text(title, "section-title"));
+            _headline = Text(string.Empty, "body-answer__headline");
+            _advice = Sentence(string.Empty, "reading");
+            _root.Add(_headline);
+            _root.Add(_advice);
         }
-        if (_reading.CourtOutcome != _outcomeCode)
+
+        public void Bind(AdviceLine line)
         {
-            _outcomeCode = _reading.CourtOutcome;
-            _birth.Set(BodyReasonsView.BirthText(_reading.CourtResult, _reading.CourtOutcome));
+            Set(_headline, line.Headline);
+            Set(_advice, line.Advice);
+            _root.EnableInClassList("body-answer--alert", line.Alert);
         }
     }
 
@@ -294,14 +176,14 @@ public sealed class BodyReasonsPanel : MonoBehaviour
         public ReasonRow(ReasonKind kind)
         {
             Root.AddToClassList("body-row");
-            Root.Add(NewLabel("body-row__label", BodyReasonsView.Label(kind)));
-            _value = NewLabel("body-row__value", string.Empty);
-            _limit = NewLabel("body-row__limit", string.Empty);
-            _state = NewLabel("body-row__state", string.Empty);
+            Root.Add(Text(BodyReasonsView.Label(kind), "body-row__label"));
+            _value = Text(string.Empty, "body-row__value");
+            _limit = Text(string.Empty, "body-row__limit");
+            _state = Text(string.Empty, "body-row__state");
             Root.Add(_value);
             Root.Add(_limit);
             Root.Add(_state);
-            Root.Add(NewLabel("body-row__source", BodyReasonsView.Source(kind)));
+            Root.Add(Text(BodyReasonsView.Source(kind), "body-row__source"));
         }
 
         public void Bind(in Reason reason)
@@ -341,17 +223,19 @@ public sealed class BodyReasonsPanel : MonoBehaviour
 
         public StatRow(string label, string tone, bool bar)
         {
-            Root.AddToClassList("body-row");
-            Root.Add(NewLabel("body-row__label", label));
-            _value = NewLabel("body-row__value", string.Empty);
-            if (!bar && tone.Length > 0) _value.AddToClassList(tone);
-            Root.Add(_value);
+            var line = new VisualElement();
+            line.AddToClassList("body-row");
+            line.Add(Text(label, "body-row__label"));
+            _value = Text(string.Empty, "body-row__value");
+            line.Add(_value);
+            Root.Add(line);
             if (!bar) return;
 
+            Root.AddToClassList("body-stat");
             var track = new VisualElement();
-            track.AddToClassList("body-bar");
+            track.AddToClassList("meter");
             _fill = new VisualElement();
-            _fill.AddToClassList("body-bar__fill");
+            _fill.AddToClassList("meter__fill");
             if (tone.Length > 0) _fill.AddToClassList(tone);
             track.Add(_fill);
             Root.Add(track);
@@ -375,8 +259,8 @@ public sealed class BodyReasonsPanel : MonoBehaviour
         public TextRow(string label)
         {
             Root.AddToClassList("body-row");
-            Root.Add(NewLabel("body-row__label", label));
-            _value = NewLabel("body-row__value", string.Empty);
+            Root.Add(Text(label, "body-row__label"));
+            _value = Text(string.Empty, "body-row__value");
             _value.style.width = StyleKeyword.Auto;
             Root.Add(_value);
         }

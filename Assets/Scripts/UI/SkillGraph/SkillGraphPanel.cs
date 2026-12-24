@@ -4,223 +4,146 @@ using UnityEngine.UIElements;
 
 using TheRavine.EntityControl;
 
-public sealed class SkillGraphPanel : MonoBehaviour
+// The skills of the player: the graph, and one card for the skill under the pointer.
+public sealed class SkillGraphPanel : WindowPanel
 {
-    private const int RefreshMs = 250;
-    private const int PanelSortingOrder = 100;
-    private const string TokensPath = "UI/DesignTokens";
-    private const string StyleSheetPath = "UI/SkillGraph";
-    private const string BuiltinFont = "LegacyRuntime.ttf";
-
-    [SerializeField] private PanelSettings panelSettings;
-
-    private PanelSettings _fallbackSettings;
-    private ThemeStyleSheet _fallbackTheme;
-    private UIDocument _document;
-    private VisualElement _shell;
-    private Label _budget;
-    private Label _stats;
+    private VisualElement _body;
     private SkillGraphMenu _menu;
-    private Button _auto;
     private SkillGraphCanvas _canvas;
+    private VisualElement _nextLink;
+    private Button _auto;
+    private VisualElement _help;
+    private VisualElement _card;
     private Label _cardTitle;
-    private Label _cardBody;
+    private Label _cardState;
+    private VisualElement _cardProgress;
+    private Label _cardEffect;
+    private Label _cardTraining;
+    private Label _cardNumbers;
+    private Button _numbersButton;
     private VisualElement _confirm;
-    private Label _confirmText;
-    private IVisualElementScheduledItem _refresh;
 
     private PlayerSkillGraph _graph;
     private ISkillGraphCommands _commands;
-    private ActionMapController _input;
     private readonly SkillGraphSnapshot _snapshot = new();
-    private int _hoveredSkill = -1;
+    private int _shownSkill = -1;
     private int _pendingU = -1;
     private int _pendingV = -1;
     private int _revision = int.MinValue;
     private int _version = int.MinValue;
     private int _checksum;
+    private bool _numbersShown;
 
     public static event Action Opened;
 
-    public bool IsOpen { get; private set; }
+    protected override HintAction Tab => HintAction.Skills;
+    protected override string SheetName => "SkillGraph";
+    protected override int RefreshMs => 250;
 
     public static bool TryGetLocalGraph(out PlayerSkillGraph graph)
     {
-        graph = null;
-        var players = ServiceLocator.Players.GetAllPlayers();
-        if (players.Count < 1 || players[0] is not PlayerEntity player) return false;
-
-        graph = player.SkillGraph;
+        graph = TryGetLocal(out PlayerEntity player) ? player.SkillGraph : null;
         return graph != null;
     }
 
     public static void ToggleLocal()
     {
-        var existing = FindAnyObjectByType<SkillGraphPanel>();
-        if (existing != null && existing.IsOpen)
-        {
-            existing.Close();
-            return;
-        }
-        if (!TryGetLocalGraph(out var graph)) return;
-
-        ServiceLocator.Services.TryGet(out ActionMapController input);
-        if (input != null && !input.IsGameplayActive) return;
-        Obtain().Open(graph, input);
+        if (TryGetLocalGraph(out _)) Toggle<SkillGraphPanel>();
     }
 
-    public static SkillGraphPanel Obtain()
+    // The terminal holds the input, so its command does not wait for the gameplay map.
+    public static void ToggleFromTerminal()
     {
-        var found = FindAnyObjectByType<SkillGraphPanel>();
-        if (found != null) return found;
-        var created = new GameObject("SkillGraphPanel");
-        created.SetActive(false);
-        return created.AddComponent<SkillGraphPanel>();
+        if (TryGetLocalGraph(out _)) Toggle<SkillGraphPanel>(true);
     }
 
-    public void Toggle(PlayerSkillGraph graph, ActionMapController input)
+    protected override void OnOpened() => Opened?.Invoke();
+
+    protected override void Build(VisualElement body)
     {
-        if (IsOpen) Close();
-        else Open(graph, input);
-    }
+        _graph = Player.SkillGraph;
+        _commands = _graph;
+        _body = body;
 
-    public void Open(PlayerSkillGraph graph, ActionMapController input)
-    {
-        if (IsOpen || graph == null) return;
-        _graph = graph;
-        _commands = graph;
-        _input = input;
-
-        _document = gameObject.AddComponent<UIDocument>();
-        if (panelSettings == null) panelSettings = _fallbackSettings = CreateFallbackSettings();
-        _document.panelSettings = panelSettings;
-        gameObject.SetActive(true);
-        BuildTree(_document.rootVisualElement);
-
-        IsOpen = true;
-        if (_input != null)
-        {
-            _input.DisableAll();
-            _input.EnableUI();
-        }
-        Opened?.Invoke();
-        _revision = int.MinValue;
-        Refresh();
-        _refresh = _shell.schedule.Execute(Refresh).Every(RefreshMs);
-    }
-
-    public void Close()
-    {
-        if (!IsOpen) return;
-        IsOpen = false;
-        _refresh?.Pause();
-        _input?.SwitchToGameplay();
-        gameObject.SetActive(false);
-        Destroy(gameObject);
-    }
-
-    private void OnDestroy()
-    {
-        if (_fallbackSettings != null) Destroy(_fallbackSettings);
-        if (_fallbackTheme != null) Destroy(_fallbackTheme);
-    }
-
-    private PanelSettings CreateFallbackSettings()
-    {
-        _fallbackTheme = ScriptableObject.CreateInstance<ThemeStyleSheet>();
-        var settings = ScriptableObject.CreateInstance<PanelSettings>();
-        settings.themeStyleSheet = _fallbackTheme;
-        settings.sortingOrder = PanelSortingOrder;
-        settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-        settings.referenceResolution = new Vector2Int(1280, 720);
-        settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-        settings.match = 0.5f;
-        return settings;
-    }
-
-    private void BuildTree(VisualElement root)
-    {
-        var tokens = Resources.Load<StyleSheet>(TokensPath);
-        if (tokens != null) root.styleSheets.Add(tokens);
-        var sheet = Resources.Load<StyleSheet>(StyleSheetPath);
-        if (sheet != null) root.styleSheets.Add(sheet);
-        var font = Resources.GetBuiltinResource<Font>(BuiltinFont);
-        if (font != null) root.style.unityFontDefinition = FontDefinition.FromFont(font);
-
-        root.style.position = Position.Absolute;
-        root.style.left = root.style.top = root.style.right = root.style.bottom = 0f;
-
-        _shell = new VisualElement();
-        _shell.AddToClassList("skill-panel");
-        root.Add(_shell);
-
-        var header = new VisualElement();
-        header.AddToClassList("skill-panel__header");
-        var title = new Label("Skills");
-        title.AddToClassList("skill-panel__title");
-        _budget = new Label();
-        _budget.AddToClassList("skill-panel__budget");
-        _auto = new Button(OnAutoClicked);
-        _auto.AddToClassList("skill-button");
-        var close = new Button(Close) { text = "Close" };
-        close.AddToClassList("skill-button");
-        header.Add(title);
-        header.Add(_budget);
-        header.Add(_auto);
-        header.Add(close);
-        _shell.Add(header);
-
-        var body = new VisualElement();
-        body.AddToClassList("skill-panel__body");
         _canvas = new SkillGraphCanvas();
-        _canvas.NodeHovered += OnNodeHovered;
-        _canvas.NodeUnhovered += OnNodeUnhovered;
+        _canvas.NodeHovered += ShowSkill;
         _canvas.NodeClicked += OnNodeClicked;
         _canvas.EdgeClicked += OnEdgeClicked;
         _canvas.BackgroundPressed += OnBackgroundPressed;
         body.Add(_canvas);
 
-        _stats = new Label();
-        _stats.AddToClassList("skill-stats");
-        _stats.pickingMode = PickingMode.Ignore;
-        body.Add(_stats);
-
-        var card = new VisualElement();
-        card.AddToClassList("skill-card");
-        _cardTitle = new Label();
-        _cardTitle.AddToClassList("skill-card__title");
-        _cardBody = new Label();
-        _cardBody.AddToClassList("skill-card__body");
-        card.Add(_cardTitle);
-        card.Add(_cardBody);
-        body.Add(card);
-        _shell.Add(body);
+        var side = Box("skill-side", body);
+        side.Add(Text("NEXT LINK", "section-title"));
+        _nextLink = Meter(side);
+        BuildHelp(side);
+        BuildCard(side);
+        Box("window__gap", side);
+        _auto = Press(string.Empty, OnAutoClicked);
+        side.Add(_auto);
 
         _menu = new SkillGraphMenu();
-        _shell.Add(_menu);
-
-        _confirm = new VisualElement();
-        _confirm.AddToClassList("skill-confirm");
-        _confirm.style.display = DisplayStyle.None;
-        var box = new VisualElement();
-        box.AddToClassList("skill-confirm__box");
-        _confirmText = new Label("Prune this branch? Its skills freeze until it is restored.");
-        _confirmText.AddToClassList("skill-card__body");
-        var row = new VisualElement();
-        row.AddToClassList("skill-confirm__row");
-        var prune = new Button(ConfirmPrune) { text = "Prune" };
-        prune.AddToClassList("skill-button");
-        var cancel = new Button(CancelPrune) { text = "Cancel" };
-        cancel.AddToClassList("skill-button");
-        row.Add(prune);
-        row.Add(cancel);
-        box.Add(_confirmText);
-        box.Add(row);
-        _confirm.Add(box);
-        _shell.Add(_confirm);
+        body.Add(_menu);
+        BuildConfirm(body);
+        ApplyNumbers();
     }
 
-    private void Refresh()
+    private void BuildHelp(VisualElement side)
+    {
+        _help = Box("skill-card", side);
+        _help.Add(Sentence("Point at a skill to see what it gives. Click a skill or a link to change the graph.", "reading"));
+        var legend = Box("skill-legend", _help);
+        Legend(legend, "skill-legend__mark--open", "Learned");
+        Legend(legend, "skill-legend__mark--available", "Linked, grows with practice");
+        Legend(legend, "skill-legend__mark--silhouette", "Needs a link");
+        Legend(legend, "skill-legend__mark--pruned", "Cut off, frozen");
+    }
+
+    private static void Legend(VisualElement parent, string mark, string text)
+    {
+        var row = Box("skill-legend__row", parent);
+        Box("skill-legend__mark", row).AddToClassList(mark);
+        row.Add(Text(text, "skill-legend__text"));
+    }
+
+    private void BuildCard(VisualElement side)
+    {
+        _card = Box("skill-card", side);
+        _cardTitle = Text(string.Empty, "skill-card__title");
+        _cardState = Text(string.Empty, "skill-card__state");
+        _card.Add(_cardTitle);
+        _card.Add(_cardState);
+        _cardProgress = Meter(_card);
+        _cardEffect = Text(string.Empty, "skill-card__effect");
+        _cardTraining = Sentence(string.Empty, "reading");
+        _numbersButton = Press(string.Empty, ToggleNumbers);
+        _numbersButton.AddToClassList("skill-card__button");
+        _cardNumbers = Text(string.Empty, "skill-card__numbers");
+        _card.Add(_cardEffect);
+        _card.Add(_cardTraining);
+        _card.Add(_numbersButton);
+        _card.Add(_cardNumbers);
+        Show(_card, false);
+    }
+
+    private void BuildConfirm(VisualElement body)
+    {
+        _confirm = Box("skill-confirm", body);
+        var box = Box("skill-confirm__box", _confirm);
+        box.Add(Sentence("Prune this branch? Its skills freeze until it is restored.", "reading"));
+        var row = Box("skill-confirm__row", box);
+        row.Add(Press("Prune", ConfirmPrune));
+        row.Add(Press("Cancel", CancelPrune));
+        Show(_confirm, false);
+    }
+
+    private static VisualElement Meter(VisualElement parent)
+    {
+        var track = Box("meter", parent);
+        track.AddToClassList("skill-meter");
+        return Box("meter__fill", track);
+    }
+
+    protected override void Refresh()
     {
         if (_graph == null || _graph.IsDisposed)
         {
@@ -237,28 +160,29 @@ public sealed class SkillGraphPanel : MonoBehaviour
         _checksum = checksum;
         SkillGraphQuery.Fill(_graph, _snapshot);
         _canvas.Bind(_snapshot, _graph.Atlas);
-        _auto.text = _snapshot.AutoMode ? "Auto: on" : "Auto: off";
-        _budget.text = "Edge points " + _snapshot.Available + " / " + _snapshot.Earned + "    Peak " + _snapshot.PhiPeak.ToString("0.0");
-        _stats.text = StatsText();
-        if (_hoveredSkill >= 0) ShowCard(_hoveredSkill);
+        _auto.text = _snapshot.AutoMode ? "Links are added for you: on" : "Links are added for you: off";
+        _auto.EnableInClassList(SelectedClass, _snapshot.AutoMode);
+        SetNote(SkillGraphText.BudgetLine(_snapshot));
+        _nextLink.style.width = Length.Percent(SkillGraphText.NextLinkShare(_snapshot) * 100f);
+        if (_shownSkill >= 0) ShowSkill(_shownSkill);
     }
-
-    private string StatsText()
-        => "You can add: " + _snapshot.Available + (_snapshot.Available == 1 ? " link" : " links") + "\n" +
-           "Earned " + _snapshot.Earned + "  /  spent " + _snapshot.Spent + "\n" +
-           "Next point at peak sum " + _snapshot.NextPointPhi.ToString("0.0") + " (now " + _snapshot.PhiPeak.ToString("0.0") + ")\n" +
-           "Build costs " + SkillGraphTopology.BuildCost + "  /  restore costs " + SkillGraphTopology.RestoreCost;
 
     private string Name(int skill) => _graph.Atlas.SkillAt(skill).Name;
 
     private string Blocker()
         => _snapshot.Available <= 0
-            ? "No edge points left. The next one comes at peak sum " + _snapshot.NextPointPhi.ToString("0.0") + "."
+            ? "No links left to add. The bar shows how near the next one is."
             : "One end of the link must be a skill you have already learned.";
 
-    private Vector2 MenuPoint(Vector2 canvasPoint) => _canvas.ChangeCoordinatesTo(_shell, canvasPoint);
+    private Vector2 MenuPoint(Vector2 canvasPoint) => _canvas.ChangeCoordinatesTo(_body, canvasPoint);
 
-    private void OnBackgroundPressed() => _menu.Hide();
+    private void OnBackgroundPressed()
+    {
+        _menu.Hide();
+        _shownSkill = -1;
+        Show(_card, false);
+        Show(_help, true);
+    }
 
     private void OnAutoClicked()
     {
@@ -266,42 +190,39 @@ public sealed class SkillGraphPanel : MonoBehaviour
         Refresh();
     }
 
-    private void OnNodeHovered(int skill)
+    private void ToggleNumbers()
     {
-        _hoveredSkill = skill;
-        ShowCard(skill);
+        _numbersShown = !_numbersShown;
+        ApplyNumbers();
     }
 
-    private void OnNodeUnhovered(int skill)
+    private void ApplyNumbers()
     {
-        if (_hoveredSkill == skill) _hoveredSkill = -1;
+        _numbersButton.text = _numbersShown ? "Hide the numbers" : "Show the numbers";
+        Show(_cardNumbers, _numbersShown);
+        _canvas.EnableInClassList(SkillGraphCanvas.ClassPlain, !_numbersShown);
     }
 
-    private void ShowCard(int skill)
+    // The card keeps the last skill, so the pointer can reach its button.
+    private void ShowSkill(int skill)
     {
         int slot = _snapshot.SlotOf(skill);
         if (slot < 0) return;
 
-        var atlas = _graph.Atlas;
-        _cardTitle.text = Name(skill);
+        _shownSkill = skill;
+        Show(_help, false);
+        Show(_card, true);
         var state = _snapshot.State[slot];
-        string effect = SkillGraphText.EffectLine(atlas, _snapshot, slot);
-        string sources = SkillGraphText.SourcesLine(atlas, skill);
-        if (state == SkillVertexState.Silhouette || state == SkillVertexState.Island)
-        {
-            _cardBody.text = "Not learned yet. Connect it to a skill you have learned to start training it.\n\n" + effect + "\n" + sources;
-            return;
-        }
-
-        _cardBody.text =
-            "Level " + _snapshot.Level[slot] + " (" + (_snapshot.Fraction[slot] * 100f).ToString("0") + "%)\n" +
-            effect + "\n\n" +
-            "Peak " + _snapshot.Peak[slot].ToString("0.0") + "   Floor " + _snapshot.Floor[slot].ToString("0.0") + "\n" +
-            "Talent " + _snapshot.Talent[slot].ToString("0.00") + "\n" +
-            "XP bonuses: clique x" + _snapshot.CliqueBoost[slot].ToString("0.00") +
-            ", pull x" + _snapshot.LogicBoost[slot].ToString("0.00") +
-            ", focus x" + _snapshot.FocusBoost.ToString("0.00") + "\n" +
-            sources;
+        bool known = state != SkillVertexState.Silhouette && state != SkillVertexState.Island;
+        Set(_cardTitle, Name(skill));
+        Set(_cardState, SkillGraphText.StateLine(_snapshot, slot));
+        _cardProgress.parent.style.display = known ? DisplayStyle.Flex : DisplayStyle.None;
+        _cardProgress.style.width = Length.Percent(Mathf.Clamp01(_snapshot.Fraction[slot]) * 100f);
+        Set(_cardEffect, SkillGraphText.EffectLine(_graph.Atlas, _snapshot, slot));
+        Set(_cardTraining, SkillGraphText.SourcesLine(_graph.Atlas, skill));
+        Show(_numbersButton, known);
+        Show(_cardNumbers, known && _numbersShown);
+        Set(_cardNumbers, SkillGraphText.Numbers(_snapshot, slot));
     }
 
     private void OnNodeClicked(int skill)
@@ -346,7 +267,7 @@ public sealed class SkillGraphPanel : MonoBehaviour
             _menu.AddNote("Already part of your graph.");
             _menu.AddNote(SkillGraphText.SourcesLine(_graph.Atlas, skill));
         }
-        _menu.Present(MenuPoint(_canvas.SlotPosition(slot)), _shell.contentRect.size);
+        _menu.Present(MenuPoint(_canvas.SlotPosition(slot)), _body.contentRect.size);
     }
 
     private void OnEdgeClicked(int u, int v, SkillEdgeKind kind)
@@ -359,7 +280,7 @@ public sealed class SkillGraphPanel : MonoBehaviour
         {
             bool pruned = _snapshot.State[slotU] == SkillVertexState.Pruned || _snapshot.State[slotV] == SkillVertexState.Pruned;
             bool can = pruned ? _commands.CanRestore(u, v) : _commands.CanBuild(u, v);
-            _menu.Begin(title, pruned ? "A pruned branch hangs on this link." : "A link you can build to learn the skill on the other end.");
+            _menu.Begin(title, pruned ? "A frozen branch hangs on this link." : "Build this link to learn the skill on its other end.");
             _menu.AddOption(pruned ? "Restore branch (cost " + SkillGraphTopology.RestoreCost + ")" : "Build link (cost " + SkillGraphTopology.BuildCost + ")", can, () =>
             {
                 if (pruned) _commands.Restore(u, v);
@@ -371,25 +292,25 @@ public sealed class SkillGraphPanel : MonoBehaviour
         else if (kind == SkillEdgeKind.Bridge)
         {
             bool can = _commands.CanPrune(u, v);
-            _menu.Begin(title, "A bridge: the only link to its branch. Pruning freezes that branch and focuses training on the rest.");
+            _menu.Begin(title, "The only link to its branch. Pruning freezes the branch, and the other skills train faster.");
             _menu.AddOption("Prune branch (free)", can, () =>
             {
                 _pendingU = u;
                 _pendingV = v;
-                _confirm.style.display = DisplayStyle.Flex;
+                Show(_confirm, true);
             });
-            if (!can) _menu.AddNote("This branch cannot be pruned: it holds your root or an island.");
+            if (!can) _menu.AddNote("This branch cannot be pruned: your first skill hangs on it.");
         }
         else
         {
-            _menu.Begin(title, "Part of a cycle: slows skill decay at both ends and can form a clique that speeds up training.");
+            _menu.Begin(title, "Part of a loop: the skills at both ends fade more slowly and can train faster.");
         }
-        _menu.Present(MenuPoint((_canvas.SlotPosition(slotU) + _canvas.SlotPosition(slotV)) * 0.5f), _shell.contentRect.size);
+        _menu.Present(MenuPoint((_canvas.SlotPosition(slotU) + _canvas.SlotPosition(slotV)) * 0.5f), _body.contentRect.size);
     }
 
     private void ConfirmPrune()
     {
-        _confirm.style.display = DisplayStyle.None;
+        Show(_confirm, false);
         if (_pendingU >= 0 && _commands.CanPrune(_pendingU, _pendingV)) _commands.Prune(_pendingU, _pendingV);
         _pendingU = _pendingV = -1;
         Refresh();
@@ -397,7 +318,7 @@ public sealed class SkillGraphPanel : MonoBehaviour
 
     private void CancelPrune()
     {
-        _confirm.style.display = DisplayStyle.None;
+        Show(_confirm, false);
         _pendingU = _pendingV = -1;
     }
 }

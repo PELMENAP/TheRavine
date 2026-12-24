@@ -10,13 +10,10 @@ public sealed class BodyStackPanel : MonoBehaviour
     private const int RefreshMs = 250;
     private const int PanelSortingOrder = 10;
     private const float FadeSeconds = 0.12f;
-    private const string TokensPath = "UI/DesignTokens";
-    private const string StyleSheetPath = "UI/BodyStack";
-    private const string BuiltinFont = "LegacyRuntime.ttf";
 
-    public const string HealthCode = "HP";
-    public const string EnergyCode = "EN";
-    public const string ThermalCode = "TH";
+    public const string HealthName = "Health";
+    public const string EnergyName = "Energy";
+    public const string ThermalName = "Cold";
 
     [SerializeField] private PanelSettings panelSettings;
 
@@ -49,7 +46,7 @@ public sealed class BodyStackPanel : MonoBehaviour
         _settings = settings;
 
         _document = gameObject.AddComponent<UIDocument>();
-        if (panelSettings == null) panelSettings = _fallbackSettings = CreateFallbackSettings();
+        if (panelSettings == null) panelSettings = _fallbackSettings = UiStyle.CreateSettings(PanelSortingOrder, out _fallbackTheme);
         _document.panelSettings = panelSettings;
         gameObject.SetActive(true);
         BuildTree(_document.rootVisualElement);
@@ -75,39 +72,18 @@ public sealed class BodyStackPanel : MonoBehaviour
         if (_fallbackTheme != null) Destroy(_fallbackTheme);
     }
 
-    private PanelSettings CreateFallbackSettings()
-    {
-        _fallbackTheme = ScriptableObject.CreateInstance<ThemeStyleSheet>();
-        var settings = ScriptableObject.CreateInstance<PanelSettings>();
-        settings.themeStyleSheet = _fallbackTheme;
-        settings.sortingOrder = PanelSortingOrder;
-        settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-        settings.referenceResolution = new Vector2Int(1280, 720);
-        settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-        settings.match = 0.5f;
-        return settings;
-    }
-
     private void BuildTree(VisualElement root)
     {
-        var tokens = Resources.Load<StyleSheet>(TokensPath);
-        if (tokens != null) root.styleSheets.Add(tokens);
-        var sheet = Resources.Load<StyleSheet>(StyleSheetPath);
-        if (sheet != null) root.styleSheets.Add(sheet);
-        var font = Resources.GetBuiltinResource<Font>(BuiltinFont);
-        if (font != null) root.style.unityFontDefinition = FontDefinition.FromFont(font);
-
-        root.style.position = Position.Absolute;
-        root.style.left = root.style.top = root.style.right = root.style.bottom = 0f;
+        UiStyle.Apply(root, "BodyStack");
         root.pickingMode = PickingMode.Ignore;
 
         _stack = NewBox("stack");
         _stack.style.display = DisplayStyle.None;
         root.Add(_stack);
 
-        _rows[(int)BodyStackRow.Health] = new StackRow(HealthCode, "stack-fill--vitality", ReasonQuantity.Fraction, OnRowGone);
-        _rows[(int)BodyStackRow.Energy] = new StackRow(EnergyCode, "stack-fill--energy", ReasonQuantity.Fraction, OnRowGone);
-        _rows[(int)BodyStackRow.Thermal] = new StackRow(ThermalCode, "stack-fill--thermal", ReasonQuantity.Factor, OnRowGone);
+        _rows[(int)BodyStackRow.Health] = new StackRow(HealthName, "stack-fill--vitality", ReasonQuantity.Fraction, OnRowGone);
+        _rows[(int)BodyStackRow.Energy] = new StackRow(EnergyName, "stack-fill--energy", ReasonQuantity.Fraction, OnRowGone);
+        _rows[(int)BodyStackRow.Thermal] = new StackRow(ThermalName, "stack-fill--thermal", ReasonQuantity.Factor, OnRowGone);
         for (int i = 0; i < _rows.Length; i++) _stack.Add(_rows[i].Root);
     }
 
@@ -174,7 +150,7 @@ public sealed class BodyStackPanel : MonoBehaviour
 
         public bool IsPresent { get; private set; }
 
-        public StackRow(string code, string tone, ReasonQuantity quantity, Action gone)
+        public StackRow(string name, string tone, ReasonQuantity quantity, Action gone)
         {
             _quantity = quantity;
             _gone = gone;
@@ -183,7 +159,7 @@ public sealed class BodyStackPanel : MonoBehaviour
             Root = NewBox("stack-row");
             Root.style.display = DisplayStyle.None;
             Root.style.opacity = 0f;
-            Root.Add(NewLabel("stack-code", code));
+            Root.Add(NewLabel("stack-name", name));
 
             var track = NewBox("stack-track");
             _fill = NewBox("stack-fill");

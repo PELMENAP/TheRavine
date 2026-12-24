@@ -5,6 +5,9 @@ using UnityEngine.UIElements;
 
 public sealed class SkillGraphCanvas : VisualElement
 {
+    // Hides the numbers around the nodes.
+    public const string ClassPlain = "skill-canvas--plain";
+
     private readonly List<SkillNodeElement> _nodes = new();
     private readonly Func<int, Vector2> _toScreen;
     private SkillGraphSnapshot _snapshot;

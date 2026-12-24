@@ -52,6 +52,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
         SkillGraphPanel.Opened += OnSkillsOpened;
         ColonyBoardPanel.Opened += OnBoardOpened;
         EventLogPanel.Opened += OnLogOpened;
+        MarketPanel.Opened += OnMarketOpened;
         ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
         ServiceLocator.Players.PlayerUnregistered += OnPlayerUnregistered;
 
@@ -67,6 +68,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
         SkillGraphPanel.Opened -= OnSkillsOpened;
         ColonyBoardPanel.Opened -= OnBoardOpened;
         EventLogPanel.Opened -= OnLogOpened;
+        MarketPanel.Opened -= OnMarketOpened;
         ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
         ServiceLocator.Players.PlayerUnregistered -= OnPlayerUnregistered;
         if (_toggle == null) return;
@@ -87,6 +89,8 @@ public sealed class ControlHintsLauncher : MonoBehaviour
     private void OnBoardOpened() => _state.Mark(HintAction.Board);
 
     private void OnLogOpened() => _state.Mark(HintAction.EventLog);
+
+    private void OnMarketOpened() => _state.Mark(HintAction.Market);
 
     private void OnPlayerRegistered(AEntity registered)
     {

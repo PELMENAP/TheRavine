@@ -8,13 +8,9 @@ public sealed class ControlHintsPanel : MonoBehaviour
 {
     private const int RefreshMs = 250;
     private const int PanelSortingOrder = 20;
-    private const string TokensPath = "UI/DesignTokens";
-    private const string StyleSheetPath = "UI/ControlHints";
-    private const string BuiltinFont = "LegacyRuntime.ttf";
+    private const string DoneClass = "hints-row--done";
 
     [SerializeField] private PanelSettings panelSettings;
-    [SerializeField, Min(0f)] private float firstWindowSeconds = 60f;
-    [SerializeField, Range(0f, 1f)] private float dimOpacity = 0.6f;
     [SerializeField, Range(0f, 1f)] private float hurtBelow = 0.35f;
 
     private PanelSettings _fallbackSettings;
@@ -23,6 +19,7 @@ public sealed class ControlHintsPanel : MonoBehaviour
     private VisualElement _strip;
     private VisualElement _cueRow;
     private VisualElement _list;
+    private VisualElement _toggleRow;
     private Label _cueText;
     private readonly VisualElement[] _rows = new VisualElement[KeyHints.Count];
     private readonly Label[] _keys = new Label[KeyHints.Count];
@@ -32,10 +29,7 @@ public sealed class ControlHintsPanel : MonoBehaviour
     private ControlHintsState _state;
     private PlayerEntity _player;
     private ActionMapController _input;
-    private double _start;
-    private int _mask = -1;
-    private int _dim = -1;
-    private int _stripShown = -1;
+    private readonly bool[] _done = new bool[KeyHints.Count];
     private AmbientCues _cues = (AmbientCues)byte.MaxValue;
 
     public bool IsOpen { get; private set; }
@@ -55,14 +49,14 @@ public sealed class ControlHintsPanel : MonoBehaviour
         ServiceLocator.Services.TryGet(out _input);
 
         _document = gameObject.AddComponent<UIDocument>();
-        if (panelSettings == null) panelSettings = _fallbackSettings = CreateFallbackSettings();
+        if (panelSettings == null) panelSettings = _fallbackSettings = UiStyle.CreateSettings(PanelSortingOrder, out _fallbackTheme);
         _document.panelSettings = panelSettings;
         gameObject.SetActive(true);
         BuildTree(_document.rootVisualElement);
         SetKeyTexts(keyTexts);
 
         IsOpen = true;
-        _start = Time.unscaledTimeAsDouble;
+        Apply();
         Refresh();
         _refresh = _strip.schedule.Execute(Refresh).Every(RefreshMs);
     }
@@ -79,7 +73,9 @@ public sealed class ControlHintsPanel : MonoBehaviour
     public void Apply()
     {
         if (!IsOpen) return;
-        ApplyHints(Time.unscaledTimeAsDouble - _start);
+        Show(_list, _state.Visible);
+        Show(_toggleRow, !_state.Visible && !_state.ToggleKnown);
+        if (_state.Visible) ApplyDone();
         ApplyStrip();
     }
 
@@ -99,30 +95,9 @@ public sealed class ControlHintsPanel : MonoBehaviour
         if (_fallbackTheme != null) Destroy(_fallbackTheme);
     }
 
-    private PanelSettings CreateFallbackSettings()
-    {
-        _fallbackTheme = ScriptableObject.CreateInstance<ThemeStyleSheet>();
-        var settings = ScriptableObject.CreateInstance<PanelSettings>();
-        settings.themeStyleSheet = _fallbackTheme;
-        settings.sortingOrder = PanelSortingOrder;
-        settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-        settings.referenceResolution = new Vector2Int(1280, 720);
-        settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-        settings.match = 0.5f;
-        return settings;
-    }
-
     private void BuildTree(VisualElement root)
     {
-        var tokens = Resources.Load<StyleSheet>(TokensPath);
-        if (tokens != null) root.styleSheets.Add(tokens);
-        var sheet = Resources.Load<StyleSheet>(StyleSheetPath);
-        if (sheet != null) root.styleSheets.Add(sheet);
-        var font = Resources.GetBuiltinResource<Font>(BuiltinFont);
-        if (font != null) root.style.unityFontDefinition = FontDefinition.FromFont(font);
-
-        root.style.position = Position.Absolute;
-        root.style.left = root.style.top = root.style.right = root.style.bottom = 0f;
+        UiStyle.Apply(root, "ControlHints");
         root.pickingMode = PickingMode.Ignore;
 
         _strip = NewBox("hints-strip");
@@ -133,17 +108,33 @@ public sealed class ControlHintsPanel : MonoBehaviour
         _cueRow.Add(_cueText);
         _cueRow.Add(NewLabel("hints-cue__suffix", AmbientCue.Suffix(KeyHints.Of(HintAction.BodyReadings).Keys)));
         _strip.Add(_cueRow);
+        Show(_cueRow, false);
+
+        _toggleRow = NewBox("hints-cue");
+        _toggleRow.Add(NewLabel("hints-cue__suffix", KeyHints.ToggleKeys + "  " + KeyHints.ToggleLabel));
+        _strip.Add(_toggleRow);
 
         _list = NewBox("hints-list");
+        var left = NewBox("hints-column");
+        var right = NewBox("hints-column");
+        _list.Add(left);
+        _list.Add(right);
+        for (var group = HintGroup.Body; group < HintGroup.Count; group++) BuildGroup(group < HintGroup.Colony ? left : right, group);
+        _strip.Add(_list);
+    }
+
+    private void BuildGroup(VisualElement column, HintGroup group)
+    {
+        column.Add(NewLabel("hints-title", KeyHints.GroupName(group)));
         for (int i = 0; i < KeyHints.Count; i++)
         {
+            if (KeyHints.All[i].Group != group) continue;
             _rows[i] = NewBox("hints-row");
             _keys[i] = NewLabel("hints-key", string.Empty);
             _rows[i].Add(_keys[i]);
             _rows[i].Add(NewLabel("hints-label", ControlHintsView.LabelText(in KeyHints.All[i])));
-            _list.Add(_rows[i]);
+            column.Add(_rows[i]);
         }
-        _strip.Add(_list);
     }
 
     private static VisualElement NewBox(string className)
@@ -171,7 +162,7 @@ public sealed class ControlHintsPanel : MonoBehaviour
         if (keyboard != null && keyboard.leftCtrlKey.isPressed && (_input == null || _input.IsGameplayActive))
             _state.Mark(HintAction.Sprint);
 
-        ApplyHints(Time.unscaledTimeAsDouble - _start);
+        if (_state.Visible) ApplyDone();
 
         _player.TryRead(_reading);
         AmbientCues cues = AmbientCue.Select(in _reading, hurtBelow);
@@ -179,36 +170,24 @@ public sealed class ControlHintsPanel : MonoBehaviour
         {
             _cues = cues;
             _cueText.text = AmbientCue.Text(cues);
-            _cueRow.style.display = cues != AmbientCues.None ? DisplayStyle.Flex : DisplayStyle.None;
+            Show(_cueRow, cues != AmbientCues.None);
         }
         ApplyStrip();
     }
 
-    private void ApplyHints(double elapsed)
+    // An action never tried in this install stays bright, a known one is dimmed.
+    private void ApplyDone()
     {
-        int mask = _state.VisibleMask(elapsed, firstWindowSeconds);
-        if (mask != _mask)
+        for (int i = 0; i < _rows.Length; i++)
         {
-            _mask = mask;
-            for (int i = 0; i < _rows.Length; i++)
-                _rows[i].style.display = (mask & (1 << i)) != 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            _list.style.display = mask != 0 ? DisplayStyle.Flex : DisplayStyle.None;
-        }
-
-        int dim = ControlHintsView.InFirstWindow(elapsed, firstWindowSeconds) ? 0 : 1;
-        if (dim != _dim)
-        {
-            _dim = dim;
-            _list.EnableInClassList("hints-list--dim", dim == 1);
-            _list.style.opacity = dim == 1 ? dimOpacity : 1f;
+            bool done = _state.IsDone(KeyHints.All[i].Action);
+            if (done == _done[i]) continue;
+            _done[i] = done;
+            _rows[i].EnableInClassList(DoneClass, done);
         }
     }
 
-    private void ApplyStrip()
-    {
-        int shown = _mask != 0 || _cues != AmbientCues.None ? 1 : 0;
-        if (shown == _stripShown) return;
-        _stripShown = shown;
-        _strip.style.display = shown == 1 ? DisplayStyle.Flex : DisplayStyle.None;
-    }
+    private void ApplyStrip() => Show(_strip, _state.Visible || !_state.ToggleKnown || _cues != AmbientCues.None);
+
+    private static void Show(VisualElement element, bool shown) => element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
 }

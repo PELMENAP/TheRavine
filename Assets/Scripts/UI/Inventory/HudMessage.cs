@@ -2,13 +2,16 @@ using System;
 using LitMotion;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace TheRavine.Inventory
 {
     public sealed class HudMessage : IDisposable
     {
         private const float FadeFraction = 0.2f;
-        private const float FontSize = 26f;
+        private const float FontSize = 18f;
+        // Above the hotbar: the body in the middle of the screen stays free.
+        private const float ScreenHeight = 0.27f;
 
         private readonly GameObject root;
         private readonly CanvasGroup group;
@@ -25,6 +28,10 @@ namespace TheRavine.Inventory
             var canvas = root.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 480;
+            var scaler = root.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280f, 720f);
+            scaler.matchWidthOrHeight = 0.5f;
 
             group = root.AddComponent<CanvasGroup>();
             group.alpha = 0f;
@@ -34,11 +41,11 @@ namespace TheRavine.Inventory
             var labelObject = new GameObject("Text", typeof(RectTransform));
             var rect = (RectTransform)labelObject.transform;
             rect.SetParent(root.transform, false);
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.anchorMin = new Vector2(0.5f, ScreenHeight);
+            rect.anchorMax = new Vector2(0.5f, ScreenHeight);
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = Vector2.zero;
-            rect.sizeDelta = new Vector2(900f, 120f);
+            rect.sizeDelta = new Vector2(720f, 64f);
 
             label = labelObject.AddComponent<TextMeshProUGUI>();
             label.alignment = TextAlignmentOptions.Center;

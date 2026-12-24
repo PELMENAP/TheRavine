@@ -1,3 +1,6 @@
+using Unity.Mathematics;
+using UnityEngine;
+
 using TheRavine.EntityControl;
 
 namespace TheRavine.Inventory
@@ -21,6 +24,11 @@ namespace TheRavine.Inventory
             if (player == null || now < nextCheck) return;
             nextCheck = now + CheckInterval;
 
+            if (!player.IsDisposed)
+            {
+                Vector3 at = player.GetEntityComponent<TransformComponent>().GetEntityPosition();
+                LabelView.SetObserver(new float2(at.x, at.z));
+            }
             if (player.TryRead(reading) != BodyReadStatus.Ok) return;
 
             KinObserver.Set(reading.ColonyId);

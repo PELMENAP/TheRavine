@@ -127,7 +127,7 @@ namespace TheRavine.Base
                 new ClearCommand(),
                 new GraphicsCommand(),
                 new RotateCommand(),
-                new SkillGraphCommand(actionMapController),
+                new SkillGraphCommand(),
                 new CodexCommand(),
                 new MarketCommand(),
                 new BountyCommand(),

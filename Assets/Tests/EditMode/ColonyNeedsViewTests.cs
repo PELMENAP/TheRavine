@@ -92,35 +92,43 @@ public class ColonyNeedsViewTests
     }
 
     [Test]
-    public void TheTaskRowShowsKindDistanceDirectionShareAndTimeLeft()
+    public void TheTaskRowShowsKindDistanceDirectionAndTimeLeft()
     {
         ColonyNeedsReading task = Task(45f);
         string text = ColonyNeedsView.TaskText(in task, 0);
 
-        StringAssert.Contains(ColonyNeedsView.FuelCode, text);
+        StringAssert.Contains(ColonyNeedsView.FuelTask, text);
         StringAssert.Contains("12m", text);
         StringAssert.Contains(ColonyNeedsView.Glyph(0), text);
-        StringAssert.Contains("80%", text);
         StringAssert.Contains("45s", text);
 
         task.TaskKind = TaskKind.BringFood;
-        StringAssert.Contains(ColonyNeedsView.FoodCode, ColonyNeedsView.TaskText(in task, 2));
+        StringAssert.Contains(ColonyNeedsView.FoodTask, ColonyNeedsView.TaskText(in task, 2));
         task.TaskKind = (TaskKind)99;
-        StringAssert.Contains(ColonyNeedsView.UnknownCode, ColonyNeedsView.TaskText(in task, 2));
+        StringAssert.Contains(ColonyNeedsView.UnknownTask, ColonyNeedsView.TaskText(in task, 2));
     }
 
     [Test]
-    public void TheSiteRowShowsMissingCellsEnclosureAndMaterial()
+    public void TheSiteRowShowsMissingCellsAndNamesOnlyAMissingMaterial()
     {
         ColonyNeedsReading site = Site(0.3f, true);
         string held = ColonyNeedsView.SiteText(in site, 6);
-        StringAssert.Contains("9 missing", held);
-        StringAssert.Contains("30% closed", held);
-        StringAssert.Contains(ColonyNeedsView.MaterialHeld, held);
+        StringAssert.Contains("9 cells left", held);
         StringAssert.Contains("6m", held);
+        StringAssert.DoesNotContain(ColonyNeedsView.NoMaterial, held);
 
         site.Flags &= unchecked((byte)~ColonyNeedsReading.MaterialFlag);
         StringAssert.Contains(ColonyNeedsView.NoMaterial, ColonyNeedsView.SiteText(in site, 6));
+    }
+
+    [Test]
+    public void TheShownLineIsTheAccentedNeed()
+    {
+        ColonyNeedsReading both = Both(3f, 0.9f);
+        ColonyNeedsLines lines = ColonyNeedsView.Evaluate(in both, Forward, Right, in Settings);
+        Assert.AreEqual(ColonyNeedsView.TaskText(in both, lines.TaskSector), ColonyNeedsView.Text(lines.Accent, in both, in lines));
+        Assert.AreEqual(ColonyNeedsView.SiteText(in both, lines.SiteSector), ColonyNeedsView.Text(ColonyNeedsRow.Site, in both, in lines));
+        Assert.IsEmpty(ColonyNeedsView.Text(ColonyNeedsRow.None, in both, in lines));
     }
 
     [Test]
@@ -237,7 +245,6 @@ public class ColonyNeedsViewTests
         Assert.AreEqual("Build or mend a colony building", hint.Label);
         Assert.AreEqual("N", hint.Keys);
         Assert.LessOrEqual(hint.Label.Length, ControlHintsView.MaxLabel);
-        Assert.AreEqual(HintAction.Build, KeyHints.All[KeyHints.Count - 1].Action);
 
         var state = new ControlHintsState(null);
         Assert.IsFalse(state.IsDone(HintAction.Build));

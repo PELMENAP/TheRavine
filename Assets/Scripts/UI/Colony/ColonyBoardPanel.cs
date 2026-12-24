@@ -17,7 +17,8 @@ public sealed class ColonyBoardPanel : WindowPanel
     private VisualElement _pois;
     private EventBus _bus;
 
-    protected override string Title => "COLONY BOARD";
+    protected override HintAction Tab => HintAction.Board;
+    protected override string SheetName => "Board";
     // A watch request over the server's budget is dropped; it is sent again until the first answer.
     protected override int RefreshMs => 1000;
 
@@ -43,20 +44,20 @@ public sealed class ColonyBoardPanel : WindowPanel
 
     protected override void Build(VisualElement body)
     {
-        var middle = Box("market__middle", body);
+        var middle = Box("board-main", body);
         _map = new ColonyBoardMap();
         middle.Add(_map);
-        middle.Add(Text(ColonyBoardView.Legend, "market__note"));
+        middle.Add(Text(ColonyBoardView.Legend, "board-legend"));
 
         var side = Scroll("board-side", body);
-        _tasks = Section("Tasks", side);
-        _sites = Section("Buildings", side);
-        _pois = Section("Places the colony knows", side);
+        _tasks = Section("TASKS", side);
+        _sites = Section("BUILDINGS", side);
+        _pois = Section("KNOWN PLACES", side);
     }
 
     private static VisualElement Section(string name, ScrollView side)
     {
-        side.Add(Text(name, "market__note"));
+        side.Add(Text(name, "section-title"));
         return Box("board-rows", side.contentContainer);
     }
 
@@ -68,7 +69,7 @@ public sealed class ColonyBoardPanel : WindowPanel
         bool open = packet.State == BoardState.Open;
         var forward = ViewOrientation.Forward;
         var right = ViewOrientation.Right;
-        Set(Note, open ? ColonyBoardView.Summary(packet) : ColonyBoardView.StateText(packet.State));
+        SetNote(open ? ColonyBoardView.Summary(packet) : ColonyBoardView.StateText(packet.State));
         _map.Show(open ? packet : null, forward, right);
 
         Begin(_tasks, packet.Tasks.Length, "None posted");

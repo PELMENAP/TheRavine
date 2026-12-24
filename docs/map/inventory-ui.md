@@ -11,7 +11,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 | `EventDrivenInventoryProxy` | `Assets/Scripts/Model/InventoryModel/EventDrivenInventoryProxy.cs` | Wrapper that raises added / removed / changed events |
 | `CraftModel` | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | Recipes (`CraftRecipe`), matching; shared catalogue `CraftModel.Shared` |
 | `UIInventory` | `Assets/Scripts/UI/Inventory/UIInventory.cs` | `ISetAble` service. Setup waits for the owner profile before binding inventory events |
-| `HudMessage`, `HudText` | `Assets/Scripts/UI/Inventory/HudMessage.cs`, `HudText.cs` | Centred non-blocking urgent message and its English string table; each line also enters `EventJournal` |
+| `HudMessage`, `HudText` | `Assets/Scripts/UI/Inventory/HudMessage.cs`, `HudText.cs` | Urgent message above the hotbar and its English string table; each line also enters `EventJournal` |
 | `ColdHintPresenter`, `ColdHintRule` | `Assets/Scripts/UI/Inventory/ColdHintPresenter.cs`, `ColdHintRule.cs` | One cold-night hint per session from state: night, outside a nest, drain above 1 |
 | `DamageFlash` | `Assets/Scripts/UI/Inventory/DamageFlash.cs` | Short flat tint on owner damage |
 | `InventoryMirror` | `Assets/Scripts/UI/Inventory/InventoryMirror.cs` | Consumes by item id across slots, once per call; `SpendReservation` holds stock for requests in flight |
@@ -96,33 +96,36 @@ None.
 
 - Runtime UI Toolkit (technology map: `docs/UI_STYLE.md` section 11): `Assets/Scripts/UI/SkillGraph/`, assembly `UIInventory`.
   Style: `Assets/Resources/UI/SkillGraph.uss` over the tokens of `Assets/Resources/UI/DesignTokens.uss`, loaded first; rules: `docs/UI_STYLE.md`.
-- `SkillGraphPanel`: MonoBehaviour created and destroyed by the `~skills` command; `UIDocument` with a fallback `PanelSettings` when none is assigned; the tree is built in C#.
+- `SkillGraphPanel`: a `WindowPanel` with the canvas and one side card; the tree is built in C#.
 - `SkillGraphCanvas`: pan by drag with pointer capture, zoom by wheel, edges in `generateVisualContent` (`Painter2D`), nearest-edge picking through `SkillGraphGeometry`.
 - `SkillNodeElement`: pooled node, progress ring by `Painter2D.Arc`, state classes `skill-node--open`, `--available`, `--silhouette`, `--island`, `--pruned`.
 - `SkillGraphMenu`: context menu opened by a click on a node or an edge (build, restore, prune, with the cost and the reason a command is refused);
   `SkillGraphText`: effect and XP-source lines of the card.
-- Node labels show the skill name; the corner block shows how many links can be added and the peak sum of the next edge point.
+- Node labels show the skill name; the card keeps the last skill pointed at. Peak, talent and training factors (`SkillGraphText.Numbers`) and the node badges show only after `Show the numbers`.
 - `SkillGraphPalette`: pixel sizes and the `Painter2D` colours, a mirror of the graph tokens; no simulation constant is repeated there.
 - Data: `SkillGraphQuery.Fill(ISkillGraphSource, SkillGraphSnapshot)` in `Assets/Scripts/EntitySystem/AI/Skills/`; the fog rule lives there, hidden vertices and edges are never written.
 - Commands go through `ISkillGraphCommands`, implemented by `PlayerSkillGraph` (host: direct, client: `SkillGraphCommandServerRpc`).
 - Refresh: a scheduled item every 250 ms compares `Revision`, `StateVersion` and a level checksum; closing the panel destroys it, so nothing runs while it is closed.
-- Open: key `I` and a corner button (`SkillGraphLauncher`, created once by `Terminal.Setup`, DontDestroyOnLoad, the key is a runtime `InputAction`, not part of `InputAction.inputactions`),
-  or the `~skills` command.
-- The key and the button act only while the Gameplay map is active and a local player graph exists; opening disables all maps and enables UI, closing returns to Gameplay.
-- `PanelSettings` fallback carries an empty `ThemeStyleSheet`; controls are styled in the USS file (class `skill-button`).
+- Open: key `I` (`SkillGraphLauncher`, created once by `Terminal.Setup`, a runtime `InputAction`) or the tab of any window; with touch control a corner button opens the body window,
+  or the `~skills` command (`SkillGraphPanel.ToggleFromTerminal`), which opens it whatever map holds the input.
+- A key acts while the Gameplay map is active or another window is open; opening disables all maps and enables UI, closing returns to Gameplay.
+- The fallback `PanelSettings` of `UiStyle.CreateSettings` carries an empty `ThemeStyleSheet`; buttons are styled in `Assets/Resources/UI/Window.uss` (class `button`).
 
 ## Market panel
 
 - `Assets/Scripts/UI/Market/`, sheet `Assets/Resources/UI/Market.uss`; data flow of the exchange: `docs/map/economy.md`.
 - `MarketLauncher` (made by `Terminal.Setup`, key `M`) toggles `MarketPanel`; with `economyEnabled` off the key does nothing.
-- The panel watches one good: list, `MarketChart`, depth, order form, own lots, balance. `MarketView` holds scaling, form steps and texts.
-- Away from a trading place the form and the cancel buttons are disabled and the reason is shown; a refusal shows `HudMessage` and `PlayDeny`.
+- The panel watches one good: list, `MarketChart`, scarcity, depth, order form, own lots. `MarketView` holds scaling, form steps and texts.
+- Away from a trading place the form is hidden, the cancel buttons are disabled and the reason is shown; a refusal shows `HudMessage` and `PlayDeny`.
 - Closing sends `RequestMarketWatch(-1)` and destroys the panel; nothing runs while it is closed.
 - Tests: `MarketViewTests`, `MarketViewDataTests`.
 
 ## Windows and the event log
 
-- `WindowPanel` (`Assets/Scripts/UI/Windows/WindowPanel.cs`): base of a window in the style of the exchange: shell, title, close, input maps, refresh; sheets `Market.uss` and `Board.uss`.
+- `WindowPanel` (`Assets/Scripts/UI/Windows/WindowPanel.cs`): base of every window: shell, tabs, note, close (also Esc), input maps, refresh.
+- One window is open at a time; another key or a tab swaps it.
+- `WindowTab.All` (`Assets/Scripts/UI/Windows/WindowTabs.cs`) lists the tabs; a window that does not exist in this world has none.
+- `UiStyle` holds panel settings, sheets and fonts; shared sheet `Window.uss`.
 - `EventJournal` (`Assets/Scripts/UI/Log/EventJournal.cs`): ring of 128 lines on simulation time, newest first; a repeat within 10 s counts up; cleared when the inventory starts.
 - Quiet lines go only to the journal: a placed or mended cell, an accepted mark, entering a nest, age milestones but the last, damage, a filled or expired lot.
 - `EventLogLauncher` (made by `Terminal.Setup`, key `L`) toggles `EventLogPanel`. Tests: `EventJournalTests`. The colony board: `docs/map/colony-ui.md`.

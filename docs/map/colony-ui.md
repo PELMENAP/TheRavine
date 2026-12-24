@@ -34,7 +34,7 @@ Tests: `ColonyNeedsReadingTests`, `ColonyNeedsCodecTests`, `ColonyNeedsViewTests
 ## Invariants
 
 - The view shows what an agent of the colony perceives: the nearest task and the nearest site, never the whole board.
-- The accent goes to one row: the task by its time left, the site by how open it still is; a lone row takes it.
+- One need is shown, the accented one: the task by its time left, the site by how open it still is; a lone need takes it. The rest is read at the board.
 - Quantum: position 0.25, distance 0.5, seconds 1, share 0.05; an unchanged quantized reading is not sent again.
 - UI tuning is `ColonyNeedsSettings` on `ColonyNeedsLauncher`: `BottomOffset`, `UrgentSeconds`, `MarkHalfSize`, `MarkArm`, `MarkLift`, `MarkRange`, `MarkWidth`.
 - Agent code never reads `ViewOrientation`; only the panel does, to turn a world direction into a sector.
