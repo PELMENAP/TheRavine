@@ -15,6 +15,8 @@ public enum SkillEdgeKind : byte
     Active = 0,
     Bridge,
     Potential,
+    // Between two visible skills that are both not open: it shows the mesh and takes no command.
+    Frame,
 }
 
 public sealed class SkillGraphSnapshot

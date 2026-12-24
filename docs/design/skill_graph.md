@@ -44,7 +44,7 @@ Every number below is a default of a `SimulationRules` field or of the atlas ass
 ### 3.1 `SkillAtlas` (ScriptableObject, one per world, static after load)
 
 - `Count` N, 16 ≤ N ≤ 64. `float2 Positions[N]` in the unit square. `ulong Potential[N]`: adjacency rows of the
-  potential frame (Delaunay edges plus accepted second diagonals). `float MeanEdgeLength`.
+  potential frame (a Delaunay triangulation, so no two edges cross). `float MeanEdgeLength`.
 - Per skill: display name, `SkillChannel` (which `SkillModifiers` field it scales, or `None`), `IsDivider`,
   curve `(p, L0, c)`, XP cost `(BaseXp, q)`, `SkillNeed` channel for the solver.
 - XP sources: for every `EntityAction` up to two `(skillId, xp)` pairs. Player events map to the same `EntityAction`
@@ -52,10 +52,10 @@ Every number below is a default of a `SimulationRules` field or of the atlas ass
 - Building (editor menu and `SkillAtlas.BuildDefault()` used when no asset is bound):
   1. Poisson-disc points with radius 0.83 / sqrt(N), oversampled and thinned at random to exactly N.
   2. Delaunay triangulation (Bowyer–Watson is enough for N ≤ 64).
-  3. For every convex quad of two adjacent triangles compute a cocircularity measure; take the best 15 %; add the
-     second diagonal unless one of its two triangles already belongs to an accepted quad.
-  4. K5 validator: for every 4-clique `{a,b,c,d}` require `Potential[a] & Potential[b] & Potential[c] & Potential[d] == 0`;
-     a failing second diagonal is dropped. The same check is an EditMode test.
+  3. An outer edge that passes nearer than `MinRimHeight` to the third vertex of its triangle is dropped; every other face stays a triangle.
+  4. K5 validator: for every 4-clique `{a,b,c,d}` require `Potential[a] & Potential[b] & Potential[c] & Potential[d] == 0`.
+     A triangulation passes by itself; the check guards an atlas edited by hand.
+  5. `SkillAtlas.Bind` links an atlas stored with crossing edges anew over the same points; `SkillTopologyPacket.FitTo` fits a saved graph.
 
 ### 3.2 `SkillGraphTopology` (one per `ColonyState`, one per `PlayerEntity`)
 
@@ -95,7 +95,8 @@ Notation: `L` continuous level, `P` peak, `⌊L⌋` the level used by effects.
 5. Edge budget: `phi = Σv ln(1 + P² / (P + Lref²))`, `Lref = 6`. For a colony `phi` uses the mean peak per skill
    over living members. `PhiPeak = max(PhiPeak, phi)`. `earned = floor((PhiPeak / beta)^(1 / gamma))`, `beta = 3.5`,
    `gamma = 1.35`. `available = earned − SpentEdgePoints`. Build costs 1, restore of a pruned bridge costs 2.
-6. Clique bonus on XP: `CliqueSize` 3 → 1.10, 4 → 1.40, else 1. Purely topological.
+6. Clique bonus on XP: `CliqueSize` 3 → 1.10, 4 → 1.40, else 1. Purely topological. In a triangulation a 4-clique needs a
+   vertex of degree 3 inside a triangle; the default atlas has none.
 7. Decay factor: for the block `B` of `v` with the largest `s = (|E_B| − |V_B| + 1) · ln(1 + |V_B|)`:
    `R(v) = Rmin + (1 − Rmin) / (1 + eta · s)`, `Rmin = 0.25`, `eta = 0.35`; `R = 1` outside cycles.
 8. Decay: `floor = alpha · P`, `alpha = 0.25`; `L(t) = floor + (L(t0) − floor) · exp(−lambda0 · R · (t − t0))`.
@@ -152,7 +153,7 @@ Channels are the multiplier fields that `CasteModifiers` and `EntityTuning.Expre
 - `SkillGraphSnapshot` (EntitySystem assembly): preallocated arrays filled by `SkillGraphQuery.Fill(source, snapshot)`:
   per vertex position, `⌊L⌋`, fraction to the next level, peak, floor, talent, state
   (`Open`, `Available`, `Silhouette`, `Hidden`, `Island`, `Pruned`), clique size, decay factor; per edge kind
-  (`Active`, `Bridge`, `Potential`); budget `earned`, `spent`, `PhiPeak`; `Revision`.
+  (`Active`, `Bridge`, `Potential`, `Frame`: both ends visible, none open); budget `earned`, `spent`, `PhiPeak`; `Revision`.
   Hidden vertices and edges are not written to the snapshot at all: the fog rule lives in the query, not in the view.
 - `SkillGraphPanel` (UIInventory assembly, `Assets/Scripts/UI/SkillGraph/`): a `MonoBehaviour` that owns a
   `UIDocument`; visual tree built in C#; styles in one USS file.

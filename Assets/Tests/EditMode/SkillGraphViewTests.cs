@@ -78,17 +78,23 @@ public class SkillGraphViewTests
         }
         for (int i = 0; i < _snapshot.VertexCount; i++) Assert.AreNotEqual(SkillVertexState.Hidden, _snapshot.State[i]);
 
+        int drawnRootEdges = 0;
         for (int e = 0; e < _snapshot.EdgeCount; e++)
         {
             int a = _snapshot.EdgeFrom[e], b = _snapshot.EdgeTo[e];
-            Assert.IsTrue(a == root || b == root, "edge " + a + "-" + b + " does not touch the root");
             Assert.IsTrue(_atlas.HasPotentialEdge(a, b));
+            if (a != root && b != root)
+            {
+                Assert.AreEqual(SkillEdgeKind.Frame, _snapshot.EdgeKind[e], "edge " + a + "-" + b + " does not touch the root");
+                continue;
+            }
+            drawnRootEdges++;
             bool active = _topology.IsActive(a, b);
             Assert.AreEqual(active, _snapshot.EdgeKind[e] != SkillEdgeKind.Potential);
         }
         int rootEdges = 0;
         for (int v = 0; v < _atlas.Count; v++) if (_atlas.HasPotentialEdge(root, v)) rootEdges++;
-        Assert.AreEqual(rootEdges, _snapshot.EdgeCount);
+        Assert.AreEqual(rootEdges, drawnRootEdges);
     }
 
     [Test]
@@ -248,6 +254,29 @@ public class SkillGraphViewTests
         Assert.AreEqual(0, SkillGraphGeometry.NearestEdge(snapshot, slot => points[slot], new Vector2(50f, 3f), 8f));
         Assert.AreEqual(1, SkillGraphGeometry.NearestEdge(snapshot, slot => points[slot], new Vector2(103f, 50f), 8f));
         Assert.AreEqual(-1, SkillGraphGeometry.NearestEdge(snapshot, slot => points[slot], new Vector2(50f, 50f), 8f));
+    }
+
+    [Test]
+    public void TheMeshBetweenClosedSkillsTakesNoClick()
+    {
+        var snapshot = new SkillGraphSnapshot();
+        snapshot.Clear();
+        snapshot.AddVertex(0);
+        snapshot.AddVertex(1);
+        snapshot.AddEdge(0, 1, SkillEdgeKind.Frame);
+        Assert.AreEqual(-1, SkillGraphGeometry.NearestEdge(snapshot, slot => new Vector2(slot * 100f, 0f), new Vector2(50f, 0f), 8f));
+    }
+
+    [Test]
+    public void ALinkEndsAtTheRimOfItsNodes()
+    {
+        Vector2 a = Vector2.zero, b = new(100f, 0f);
+        Assert.IsTrue(SkillGraphGeometry.Inset(ref a, ref b, 23f));
+        Assert.AreEqual(23f, a.x, 1e-4f);
+        Assert.AreEqual(77f, b.x, 1e-4f);
+        a = Vector2.zero;
+        b = new Vector2(40f, 0f);
+        Assert.IsFalse(SkillGraphGeometry.Inset(ref a, ref b, 23f));
     }
 
     [Test]

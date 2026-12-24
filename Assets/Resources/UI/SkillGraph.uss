@@ -185,7 +185,9 @@
     font-size: 11px;
     color: var(--ravine-ink-secondary);
     -unity-text-align: upper-center;
-    white-space: normal;
+    white-space: nowrap;
+    padding: 0 4px;
+    background-color: var(--ravine-surface-canvas);
 }
 
 .skill-menu {

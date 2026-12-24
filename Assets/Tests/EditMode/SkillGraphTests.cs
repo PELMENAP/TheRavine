@@ -119,9 +119,49 @@ public class SkillGraphTests
         foreach (int count in new[] { 16, 24, 40, 64 })
         for (uint seed = 1; seed <= 3; seed++)
         {
-            SkillAtlasBuilder.Generate(count, seed, SimulationRules.DefaultSkillK4Quantile, out var points, out var potential);
+            SkillAtlasBuilder.Generate(count, seed, out var points, out var potential);
             Assert.AreEqual(count, points.Length);
             Assert.IsFalse(SkillAtlasBuilder.HasK5(potential, count), count + "/" + seed);
+            Assert.IsFalse(SkillAtlasBuilder.HasCrossing(points, potential), count + "/" + seed);
+            for (int v = 1; v < count; v++) Assert.IsTrue(Connected(potential, count, 0, v), count + "/" + seed + " vertex " + v);
+            for (int u = 0; u < count; u++)
+            for (int v = u + 1; v < count; v++)
+                if (((potential[u] >> v) & 1ul) != 0ul) Assert.AreNotEqual(0ul, potential[u] & potential[v], "link " + u + "-" + v + " belongs to no triangle");
+        }
+    }
+
+    [Test]
+    public void AnAtlasStoredWithCrossingLinksIsLinkedAnewOverTheSamePoints()
+    {
+        var points = new float2[_atlas.Count];
+        var rows = new ulong[_atlas.Count];
+        var positions = new Vector2[_atlas.Count];
+        var skills = new SkillAtlas.Skill[_atlas.Count];
+        for (int i = 0; i < points.Length; i++)
+        {
+            positions[i] = _atlas.PositionOf(i);
+            points[i] = positions[i];
+            rows[i] = _atlas.PotentialRow(i);
+            skills[i] = _atlas.SkillAt(i);
+        }
+        for (int a = 0; a < points.Length && !SkillAtlasBuilder.HasCrossing(points, rows); a++)
+        for (int b = a + 1; b < points.Length; b++) Link(rows, a, b);
+        Assert.IsTrue(SkillAtlasBuilder.HasCrossing(points, rows));
+
+        var stored = SkillAtlas.Create(positions, rows, skills, new SkillAtlas.XpSource[0]);
+        try
+        {
+            stored.Untangle();
+            for (int i = 0; i < points.Length; i++)
+            {
+                Assert.AreEqual(_atlas.PotentialRow(i), stored.PotentialRow(i));
+                Assert.AreEqual(_atlas.PositionOf(i), stored.PositionOf(i));
+            }
+            Assert.AreEqual(_atlas.MeanEdgeLength, stored.MeanEdgeLength, 1e-6f);
+        }
+        finally
+        {
+            Object.DestroyImmediate(stored);
         }
     }
 

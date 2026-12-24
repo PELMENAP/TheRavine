@@ -105,6 +105,7 @@ None.
 - Node labels show the skill name; the card keeps the last skill pointed at. Peak, talent and training factors (`SkillGraphText.Numbers`) and the node badges show only after `Show the numbers`.
 - `SkillGraphPalette`: pixel sizes and the `Painter2D` colours, a mirror of the graph tokens; no simulation constant is repeated there.
 - Data: `SkillGraphQuery.Fill(ISkillGraphSource, SkillGraphSnapshot)` in `Assets/Scripts/EntitySystem/AI/Skills/`; the fog rule lives there, hidden vertices and edges are never written.
+  `SkillEdgeKind.Frame` closes the triangles between visible skills that are not open; it is drawn faintly and is not picked.
 - Commands go through `ISkillGraphCommands`, implemented by `PlayerSkillGraph` (host: direct, client: `SkillGraphCommandServerRpc`).
 - Refresh: a scheduled item every 250 ms compares `Revision`, `StateVersion` and a level checksum; closing the panel destroys it, so nothing runs while it is closed.
 - Open: key `I` (`SkillGraphLauncher`, created once by `Terminal.Setup`, a runtime `InputAction`) or the tab of any window; with touch control a corner button opens the body window,

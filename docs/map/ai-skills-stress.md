@@ -10,7 +10,8 @@ Design: `docs/design/skill_graph.md`. Rules: `SimulationRules.Skills.cs`; `Rules
 
 - `SkillAtlas`: ScriptableObject, one per world; points, `PotentialRow` adjacency masks, per-skill curve and XP cost, XP table by `EntityAction`.
   `SkillAtlas.Active` is bound by `SkillAtlas.Bind`; unbound it is `SkillAtlasBuilder.BuildDefault()` with a fixed seed, so every machine builds the same atlas.
-- `SkillAtlasBuilder`: Poisson points, Bowyer–Watson Delaunay, second diagonals by cocircularity, K5 check (`HasK5`).
+- `SkillAtlasBuilder`: Poisson points, Bowyer–Watson Delaunay, flat rim triangles dropped, so no links cross (`HasCrossing`); K5 check (`HasK5`).
+  `SkillAtlas.Untangle` (from `Bind`) links a stored atlas with crossings anew; `SkillTopologyPacket.FitTo` drops links the atlas lost from a save.
   The editor menu `Tools/Ravine/Skills/Build Atlas` is `Assets/Scripts/Editor/SkillAtlasMenu.cs`.
 - `SkillGraphTopology` (+ `.Tarjan`): `Active` rows, `IslandMask`, `PrunedMask`, budget;
   `Create`, `TryBuild`, `TryPrune`, `TryRestore`;

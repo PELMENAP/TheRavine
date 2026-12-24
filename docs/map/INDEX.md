@@ -43,9 +43,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Perception` | 15 | 3770 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 648 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2926 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 25 | 5924 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 25 | 5920 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3869 |
-| `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2272 |
+| `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2401 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
 | `Assets/Scripts/EntitySystem/AI/Speech` | 8 | 1736 |
 | `Assets/Scripts/EntitySystem/AI/Storage` | 3 | 157 |
@@ -56,7 +56,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 383 |
 | `Assets/Scripts/EntitySystem/Entities/Player` | 31 | 4910 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 23 | 2385 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 23 | 2386 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 172 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
@@ -125,9 +125,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Market` | 8 | 1132 |
 | `Assets/Scripts/UI/Overlay` | 2 | 223 |
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
-| `Assets/Scripts/UI/SkillGraph` | 8 | 928 |
+| `Assets/Scripts/UI/SkillGraph` | 8 | 944 |
 | `Assets/Scripts/UI/Windows` | 3 | 297 |
-| `Assets/Tests/EditMode` | 241 | 50463 |
+| `Assets/Tests/EditMode` | 241 | 50612 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies

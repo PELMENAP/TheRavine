@@ -312,6 +312,87 @@ public class PlayerSkillGraphTests
     }
 
     [Test]
+    public void ASavedLinkTheAtlasNoLongerHasIsPaidBackAndTheLevelsStay()
+    {
+        int root = _graph.Store.Root(PlayerSkillGraph.Slot);
+        ulong main = _graph.Topology.ComponentOf(root);
+        int far = -1;
+        for (int v = 0; v < _atlas.Count && far < 0; v++)
+            if (v != root && ((main >> v) & 1ul) != 0ul && !_atlas.HasPotentialEdge(root, v)) far = v;
+        Assert.GreaterOrEqual(far, 0);
+        _graph.Store.SetLevel(PlayerSkillGraph.Slot, root, 21.5f, 1f);
+        var save = new PlayerSkillSave();
+        _graph.Capture(save, 1f);
+        save.active[root] |= 1ul << far;
+        save.active[far] |= 1ul << root;
+        save.spentEdgePoints = 3;
+
+        var genes = GeneticParameters.Default;
+        Assert.IsTrue(PlayerSkillGraph.TryCreateSaved(_atlas, ref genes, save, out var restored));
+        using var holder = new Holder(restored);
+        for (int v = 0; v < _atlas.Count; v++) Assert.AreEqual(_graph.Topology.ActiveRow(v), restored.Topology.ActiveRow(v));
+        Assert.AreEqual(2, restored.Topology.SpentEdgePoints);
+        Assert.AreEqual(21.5f, restored.Store.Level(PlayerSkillGraph.Slot, root), 0.01f);
+    }
+
+    [Test]
+    public void ABranchThatHungOnALostLinkIsJoinedAgain()
+    {
+        int root = _graph.Store.Root(PlayerSkillGraph.Slot);
+        ulong main = _graph.Topology.ComponentOf(root);
+        int u = -1, v = -1, other = -1;
+        for (int a = 0; a < _atlas.Count && u < 0; a++)
+        for (int b = 0; b < _atlas.Count && u < 0; b++)
+        {
+            if (!_graph.Topology.IsActive(a, b) || ((main >> a) & 1ul) == 0ul || math.countbits(_graph.Topology.ActiveRow(b)) != 1) continue;
+            for (int c = 0; c < _atlas.Count; c++)
+                if (c != b && ((main >> c) & 1ul) != 0ul && !_atlas.HasPotentialEdge(b, c)) { u = a; v = b; other = c; break; }
+        }
+        Assert.GreaterOrEqual(u, 0);
+        var save = new PlayerSkillSave();
+        _graph.Capture(save, 1f);
+        save.active[u] &= ~(1ul << v);
+        save.active[v] = 1ul << other;
+        save.active[other] |= 1ul << v;
+        save.spentEdgePoints = 3;
+
+        var genes = GeneticParameters.Default;
+        Assert.IsTrue(PlayerSkillGraph.TryCreateSaved(_atlas, ref genes, save, out var restored));
+        using var holder = new Holder(restored);
+        Assert.AreEqual(main, restored.Topology.ComponentOf(root));
+        Assert.IsFalse(restored.Topology.IsActive(v, other));
+        Assert.AreEqual(3, restored.Topology.SpentEdgePoints);
+    }
+
+    [Test]
+    public void ABranchPrunedAtALostLinkComesBack()
+    {
+        int root = _graph.Store.Root(PlayerSkillGraph.Slot);
+        ulong main = _graph.Topology.ComponentOf(root);
+        int leaf = -1, near = -1;
+        for (int b = 0; b < _atlas.Count && leaf < 0; b++)
+        {
+            if (b == root || ((main >> b) & 1ul) == 0ul || math.countbits(_graph.Topology.ActiveRow(b)) != 1) continue;
+            for (int c = 0; c < _atlas.Count; c++)
+                if (c != b && ((main >> c) & 1ul) != 0ul && !_atlas.HasPotentialEdge(b, c)) { leaf = b; near = c; break; }
+        }
+        Assert.GreaterOrEqual(leaf, 0);
+        var save = new PlayerSkillSave();
+        _graph.Capture(save, 1f);
+        save.active[math.tzcnt(save.active[leaf])] &= ~(1ul << leaf);
+        save.active[leaf] = 0ul;
+        save.prunedMask = 1ul << leaf;
+        save.bridges = new[] { (ushort)((near << 8) | leaf) };
+
+        var genes = GeneticParameters.Default;
+        Assert.IsTrue(PlayerSkillGraph.TryCreateSaved(_atlas, ref genes, save, out var restored));
+        using var holder = new Holder(restored);
+        Assert.AreEqual(0ul, restored.Topology.PrunedMask);
+        Assert.AreEqual(0, restored.Topology.PrunedBridgeCount);
+        Assert.AreEqual(main, restored.Topology.ComponentOf(root));
+    }
+
+    [Test]
     public void MalformedSavesStartAFreshGraph()
     {
         var good = new PlayerSkillSave();
