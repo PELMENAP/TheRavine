@@ -42,7 +42,7 @@ Tests: `Assets/Tests/EditMode/RavineProfileTests.cs`, `Assets/Tests/EditMode/Chu
 
 ## Backdrop
 
-- Shader `Assets/Shaders/Terrain/RavineBackdrop.shader`; the shape on the GPU is `Assets/Shaders/Include/RavineProfile.hlsl`: globals `_RavineProfile`, `_RavineRidge`, set once in `MapGenerator.SetUp`.
+- Shader `Assets/Shaders/Terrain/RavineBackdrop.shader`; the shape on the GPU is `Assets/Shaders/Include/RavineProfile.hlsl`: globals `_RavineProfile`, `_RavineRidge`, set in `MapGenerator.SetUp`.
 - Created by `MapGenerator` as `endless[4]` with terrain on and a non-flat profile: `ravineBackdropMaterial`, else `ravineBackdropShader` + terrain material properties.
 - One static grid mesh for one side, split along x into parts culled on their own, drawn for `_BackdropSide` ±1.
   Columns follow `Camera.main` along x in steps of `backdropStep`; plateau rows grow with distance.
