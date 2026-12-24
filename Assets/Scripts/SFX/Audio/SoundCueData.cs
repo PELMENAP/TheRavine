@@ -61,37 +61,75 @@ namespace TheRavine.SFX.Audio
             switch (cue)
             {
                 case SoundCue.Footstep:
-                    profile.Radius = 18f;
+                    profile.Radius = 30f;
                     profile.Priority = 0.35f;
                     profile.Cooldown = 0.18f;
                     break;
                 case SoundCue.Land:
-                    profile.Radius = 24f;
+                    profile.Radius = 40f;
                     profile.Priority = 0.55f;
                     profile.IntensityFloor = 0.1f;
                     profile.Cooldown = 0.25f;
                     break;
                 case SoundCue.BodyImpact:
-                    profile.Radius = 30f;
+                    profile.Radius = 55f;
                     profile.Priority = 0.8f;
                     profile.Cooldown = 0.15f;
                     profile.IgnoreLevel = true;
                     break;
                 case SoundCue.Gather:
-                    profile.Radius = 20f;
+                    profile.Radius = 32f;
                     profile.Priority = 0.6f;
                     profile.Cooldown = 0.2f;
                     break;
                 case SoundCue.PlaceBlock:
-                    profile.Radius = 24f;
+                    profile.Radius = 38f;
                     profile.Priority = 0.65f;
                     profile.Cooldown = 0.2f;
                     break;
                 case SoundCue.WaterRipple:
-                    profile.Radius = 14f;
-                    profile.Priority = 0.4f;
-                    profile.IntensityFloor = 0.12f;
-                    profile.Cooldown = 0.32f;
+                    profile.Radius = 22f;
+                    profile.Priority = 0.3f;
+                    profile.IntensityFloor = 0.05f;
+                    profile.Cooldown = 0.48f;
+                    break;
+                case SoundCue.Attack:
+                    profile.Radius = 52f;
+                    profile.Priority = 0.72f;
+                    profile.IntensityFloor = 0.25f;
+                    profile.Cooldown = 0.18f;
+                    profile.IgnoreLevel = true;
+                    break;
+                case SoundCue.Damage:
+                    profile.Radius = 55f;
+                    profile.Priority = 0.85f;
+                    profile.IntensityFloor = 0.3f;
+                    profile.Cooldown = 0.22f;
+                    profile.IgnoreLevel = true;
+                    break;
+                case SoundCue.Burn:
+                    profile.Radius = 45f;
+                    profile.Priority = 0.78f;
+                    profile.IntensityFloor = 0.25f;
+                    profile.Cooldown = 0.45f;
+                    profile.Family = SoundCue.Damage;
+                    profile.IgnoreLevel = true;
+                    break;
+                case SoundCue.WindHit:
+                    profile.Radius = 60f;
+                    profile.Priority = 0.82f;
+                    profile.IntensityFloor = 0.25f;
+                    profile.Cooldown = 0.35f;
+                    profile.Family = SoundCue.Damage;
+                    profile.IgnoreLevel = true;
+                    break;
+                case SoundCue.LightningHit:
+                    profile.Radius = 90f;
+                    profile.Priority = 0.95f;
+                    profile.IntensityFloor = 0.5f;
+                    profile.Cooldown = 0.2f;
+                    profile.Family = SoundCue.Damage;
+                    profile.IgnoreLevel = true;
                     break;
             }
             return profile;

@@ -99,10 +99,10 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 ## Sound
 
 - Folders under `Assets/Scripts/SFX/`: `Audio`, `UISounds`, `AmbientSounds`, `RadioSounds`, `MusicSoudns`, `SFXSounds`.
-- `AmbientSystem`: `Assets/Scripts/SFX/AmbientSounds/AmbientSystem.cs`; wind and fire loops: `ParametricAmbience`, `AmbienceGate`, source `IAmbientEnvironment`.
+- `AmbientSystem`: `Assets/Scripts/SFX/AmbientSounds/AmbientSystem.cs`; wind, fire, tornado and wild wind (`VortexLoop`, wind fallback) via `ParametricAmbience`, `AmbienceGate`, `IAmbientEnvironment`.
 - `WorldAmbienceProbe` uses local weather and wind. On high ground the wind loop follows wind speed, and lower down it follows gusts above the recent wind average.
 - `AudioService` fades in low-pass and chorus on world SFX according to the depth of the listener's ears. Footsteps below the surface use the sand cue.
-- `RippleStampSystem.OnSplash` submits a positional `WaterRipple` cue through the world sound intake.
+- `RippleStampSystem.OnSplash` submits a positional `WaterRipple` cue through the world sound intake; `RippleTrigger` gates splash audio with `ShoreGain` and a separate cooldown.
 - `AudioService` owns sources, mixer routing and `AudioHandle` leases (a stale handle is inert). Every play goes through `VoiceBudget`.
 - `VoiceBudget` (`Assets/Scripts/SFX/Audio/VoiceBudget.cs`): one allocator for categories Ui, Music, Speech, World, Cluster, Ambience. Rules: `VoiceBudgetSettings`.
 - Capacity is the real-voice setting minus headroom. A rule has Reserved, Max, CriticalSlots and BaseScore; score 0..1 maps to `AudioSource.priority` by `ToUnityPriority`.
@@ -117,7 +117,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `WorldAmbienceProbe` combines `WindField` and weather gusts and locates active fires. `EntityManager` binds it even on clients without local weather simulation.
 - `WorldContactAudio` submits player and agent contacts with built support or loaded soil compaction. `UIInventory` submits successful gather and place cues.
 - Owner contact audio uses `StrideCycle`: walked distance and a minimum step interval, then peak-to-contact height for the landing gain.
-- `BoidsBehaviour` samples finished bird positions on an audio interval. `AmbientSystem` plays one spatial call and reduces activity at night and in strong wind.
+- `BoidsBehaviour` calls `AmbientSystem.PlayBirdAlarm` on fire panic; `EntityModel.SubmitDamageCue` emits `Damage`, `Burn`, `WindHit`, `LightningHit` (`AttackCommand`: `Attack`).
 - Bird calls use protected voices and linear attenuation. The next interval includes the duration of the entire call.
 - `ThunderPlayback` queues presented lightning on DSP time, selects a crack for near strikes, and attenuates the sound at arrival using listener distance.
 - Imported cue and loop sources are listed in [audio credits](../audio-credits.txt).

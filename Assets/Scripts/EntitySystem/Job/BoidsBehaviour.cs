@@ -48,6 +48,8 @@ namespace TheRavine.EntityControl
         private WindField _wind;
         private UnityAction<long> _onMapUpdate;
         private bool _mapDirty;
+        private bool _hasFire;
+        private float2 _firePos;
 
         private BirdParams _params;
         private quaternion _flipRotation, _baseRotation;
@@ -309,6 +311,14 @@ namespace TheRavine.EntityControl
             WindSampler wind = WindField.Read(_wind, _map != null ? _map.Events?.Weather : null, time, _windFallback);
             OwnAir(ref wind);
 
+            _hasFire = false;
+            FireEvent fire = _map != null && _map.Events != null ? _map.Events.Fire : null;
+            if (fire != null && !fire.IsDisposed && fire.BurningCount > 0)
+            {
+                int searchCells = math.max(1, (int)math.ceil(boidsInfo.fireScareRadius * 2f / MapGenerator.TerrainScale));
+                _hasFire = fire.TryFindNearestBurning(viewer, searchCells, out _firePos, out _);
+            }
+
             uint seed = (uint)RavineRandom.RangeInt(1, int.MaxValue);
             BirdHeightSampler height = _height.Sampler;
             BirdPerchGrid trees = _perches.Grid;
@@ -362,6 +372,8 @@ namespace TheRavine.EntityControl
                 Wind = wind,
                 P = _params,
                 Viewer = viewer,
+                HasFire = _hasFire,
+                FirePos = _firePos,
                 Seed = seed,
                 Time = (float)SimulationClock.Time,
             }.Schedule(_count, 32, JobHandle.CombineDependencies(slot, grid));
@@ -391,6 +403,8 @@ namespace TheRavine.EntityControl
                 P = _params,
                 DeltaTime = dt,
                 Viewer = viewer,
+                HasFire = _hasFire,
+                FirePos = _firePos,
                 CameraRight = camRight,
                 FlipRotation = _flipRotation,
                 BaseRotation = _baseRotation,
@@ -482,13 +496,21 @@ namespace TheRavine.EntityControl
         private void CollectTakeOffs()
         {
             _takeOffEvents.Clear();
+            int firePanics = 0;
+            float3 alarmPos = float3.zero;
             for (int i = 0; i < _count; i++)
             {
                 if (_prevState[i] == BirdState.TakeOff || _state[i] != BirdState.TakeOff) continue;
                 float3 p = _pos[i];
                 _takeOffEvents.Add(new float2(p.x, p.z));
+                if (_hasFire && _panic[i] == BirdState.PanicSpread && math.distancesq(p.xz, _firePos) < _params.FireScareRadiusSq)
+                {
+                    if (firePanics == 0) alarmPos = p;
+                    firePanics++;
+                }
             }
             _prevState.CopyFrom(_state);
+            if (firePanics > 0) AmbientSystem.Instance?.PlayBirdAlarm((Vector3)alarmPos, firePanics);
         }
 
         private void RaiseTakeOffAlarms()

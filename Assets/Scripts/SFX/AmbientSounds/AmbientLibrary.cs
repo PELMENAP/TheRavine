@@ -72,11 +72,25 @@ public class FireLoop
 {
     public AudioClip Clip;
     [Range(0f, 1f)] public float Volume = 0.7f;
-    [Min(2f)] public float Radius = 30f;
+    [Min(2f)] public float Radius = 85f;
     [Range(0f, 1f)] public float OnThreshold = 0.08f;
     [Range(0f, 1f)] public float OffThreshold = 0.03f;
     [Min(0.05f)] public float Attack = 0.6f;
     [Min(0.05f)] public float Release = 1.5f;
+}
+
+[System.Serializable]
+public class VortexLoop
+{
+    public AudioClip Clip;
+    public bool UseWindFallback = true;
+    [Range(0.25f, 2f)] public float FallbackPitch = 0.55f;
+    [Range(0f, 1f)] public float Volume = 0.85f;
+    [Min(2f)] public float Radius = 180f;
+    [Range(0f, 1f)] public float OnThreshold = 0.04f;
+    [Range(0f, 1f)] public float OffThreshold = 0.015f;
+    [Min(0.05f)] public float Attack = 0.5f;
+    [Min(0.05f)] public float Release = 1.8f;
 }
 
 [CreateAssetMenu(fileName = "AmbientLibrary", menuName = "Audio/Ambient Library")]
@@ -85,6 +99,8 @@ public class AmbientLibrary : ScriptableObject
     [SerializeField] private AmbientConfig[] configs;
     [SerializeField] private WindLoop windLoop = new();
     [SerializeField] private FireLoop fireLoop = new();
+    [SerializeField] private VortexLoop tornadoLoop = new();
+    [SerializeField] private VortexLoop wildWindLoop = new() { FallbackPitch = 0.78f, Volume = 0.7f, Radius = 130f };
     [SerializeField] private BirdCallSettings birdCalls = new();
     [SerializeField] private ThunderSettings thunder = new();
     [SerializeField] private AudioClip nestRelocationSting;
@@ -94,6 +110,8 @@ public class AmbientLibrary : ScriptableObject
 
     public WindLoop Wind => windLoop ??= new WindLoop();
     public FireLoop Fire => fireLoop ??= new FireLoop();
+    public VortexLoop Tornado => tornadoLoop ??= new VortexLoop();
+    public VortexLoop WildWind => wildWindLoop ??= new VortexLoop { FallbackPitch = 0.78f, Volume = 0.7f, Radius = 130f };
     public BirdCallSettings Birds => birdCalls;
     public ThunderSettings Thunder => thunder;
     public AudioClip NestRelocationSting => nestRelocationSting;

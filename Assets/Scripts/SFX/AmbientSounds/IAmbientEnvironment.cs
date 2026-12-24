@@ -9,5 +9,9 @@ namespace TheRavine.SFX.AmbientSounds
         float WaterDepth(Vector3 listener);
 
         bool TryReadFire(Vector3 listener, float radius, out Vector3 center, out float distance);
+
+        bool TryReadTornado(Vector3 listener, float radius, out Vector3 center, out float distance, out float strength);
+
+        bool TryReadWildWind(Vector3 listener, float radius, out Vector3 center, out float distance);
     }
 }

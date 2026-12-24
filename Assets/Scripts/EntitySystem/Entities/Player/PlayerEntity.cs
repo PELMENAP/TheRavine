@@ -212,18 +212,21 @@ namespace TheRavine.EntityControl
             {
                 mortality.NoteHarm(DeathCause.Burn, stats.Hp - burn);
                 stats.Hp -= burn;
+                EntityModel.SubmitDamageCue(DeathCause.Burn, transformComponent != null ? transformComponent.GetEntityTransform().position : new UnityEngine.Vector3(here.x, 0f, here.y), burn, stats.MaxHealth);
             }
             float gust = WindDamage(dt) + TornadoDamage();
             if (gust > 0f)
             {
                 mortality.NoteHarm(DeathCause.Wind, stats.Hp - gust);
                 stats.Hp -= gust;
+                EntityModel.SubmitDamageCue(DeathCause.Wind, transformComponent != null ? transformComponent.GetEntityTransform().position : new UnityEngine.Vector3(here.x, 0f, here.y), gust, stats.MaxHealth);
             }
             float bolt = LightningDamage();
             if (bolt > 0f)
             {
                 mortality.NoteHarm(DeathCause.Lightning, stats.Hp - bolt);
                 stats.Hp -= bolt;
+                EntityModel.SubmitDamageCue(DeathCause.Lightning, transformComponent != null ? transformComponent.GetEntityTransform().position : new UnityEngine.Vector3(here.x, 0f, here.y), bolt, stats.MaxHealth);
             }
             if (burn > 0f) body.MarkHazard(here, 1f, in rules);
             float harm = burn + gust + bolt;
@@ -697,6 +700,8 @@ namespace TheRavine.EntityControl
         {
             if (!WorldAuthority.IsAuthority || IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return;
             body.TakeHit(amount, attacker?.Colony, rest.Resting, in SimulationRules.Frame);
+            if (amount > 0f && transformComponent != null)
+                EntityModel.SubmitDamageCue(DeathCause.Killed, transformComponent.GetEntityTransform().position, amount, stats.MaxHealth);
         }
 
         public ulong ClientId => playerController != null ? playerController.OwnerClientId : 0ul;

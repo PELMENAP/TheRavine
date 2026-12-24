@@ -8,7 +8,7 @@ namespace TheRavine.SFX.Audio
         public static WorldSoundDirector Instance { get; private set; }
 
         [Header("Listener")]
-        [SerializeField, Min(1f)] private float maxHearingRadius = 40f;
+        [SerializeField, Min(1f)] private float maxHearingRadius = 120f;
         [SerializeField, Min(1f)] private float teleportDistance = 24f;
 
         [Header("Intake")]
@@ -18,7 +18,11 @@ namespace TheRavine.SFX.Audio
         [SerializeField, Min(0.5f)] private float cellSize = 2f;
         [SerializeField, Min(1)] private int rankedPerFrame = 8;
         [SerializeField, Min(16)] private int dedupeCapacity = 512;
-        [SerializeField] private SoundCue[] criticalCues = { SoundCue.BodyImpact, SoundCue.Gather, SoundCue.PlaceBlock };
+        [SerializeField] private SoundCue[] criticalCues =
+        {
+            SoundCue.BodyImpact, SoundCue.Gather, SoundCue.PlaceBlock,
+            SoundCue.Damage, SoundCue.Burn, SoundCue.WindHit, SoundCue.LightningHit
+        };
 
         [Header("Diagnostics")]
         [SerializeField] private int accepted;

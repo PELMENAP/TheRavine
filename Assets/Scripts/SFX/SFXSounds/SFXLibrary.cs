@@ -61,6 +61,11 @@ public class SFXLibrary : ScriptableObject
             case SoundCue.BodyImpact: type = SFXType.Impact; return true;
             case SoundCue.Gather: type = SFXType.PickupItem; return true;
             case SoundCue.PlaceBlock: type = SFXType.DropItem; return true;
+            case SoundCue.Attack:
+            case SoundCue.Damage:
+            case SoundCue.Burn:
+            case SoundCue.WindHit:
+            case SoundCue.LightningHit: type = SFXType.Impact; return true;
             default: type = default; return false;
         }
     }

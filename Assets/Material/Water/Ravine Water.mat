@@ -71,6 +71,7 @@ Material:
     m_Floats:
     - AbsorptionStrength: 1.2
     - BodyBoost: 0.1
+    - CalmRipples: 0.3
     - CausticDepth: 7
     - CausticFade: 1.47
     - CausticScale: 0.1
@@ -81,24 +82,33 @@ Material:
     - DepthFade: -0.24
     - Displacement: 0.3
     - Foam: 0.8
-    - FoamCrestStrength: 0.01
+    - FoamCrestStrength: 0
     - FoamIntensity: 0.8
-    - FoamRippleStrength: 0.01
+    - FoamRippleStrength: 0
     - FoamScale: 1
-    - FoamShoreStrength: 0.3
+    - FoamShoreStrength: 0.57
     - FoamThreshold: 0.1
     - FresnelF0: 0.1
+    - GustRipples: 2
+    - GustSize: 18
+    - GustSpeed: 6
     - LocalCaustics: 0
     - Metallic: 0.084
     - NightFloor: 0.1
     - NormalStrength: 0.3
-    - ReflectionDistortion: 0.1
+    - OvercastReflection: 0.4
+    - RainRings: 0.5
+    - ReflectionDistance: 1000
+    - ReflectionDistortion: 0.05
     - ReflectionGain: 1
-    - ReflectionStrength: 1
+    - ReflectionStrength: 0.9
+    - ReflectionThickness: 1.5
     - Refraction: 0.02
+    - RefractionStrength: 1.5
     - RippleRefraction: 10
     - RippleShading: 1
     - RippleStrength: 20
+    - RoughDarkening: 0.4
     - SSRBlur: 0.2
     - SSRDisabled: 0
     - SSRIntensity: 1
@@ -115,8 +125,10 @@ Material:
     - SunGlint: 3
     - SunGlintPower: 2048
     - Turbidity: 0.1
+    - UnderwaterOpacity: 0.34
     - WaterFresnel: 0.01
     - WaterLerp: 0.7
+    - WindFull: 1.2
     - _CameraAdd: 1
     - _Displacement: 1
     - _FoamIntensity: 0.5
@@ -140,8 +152,9 @@ Material:
     - DeepColor: {r: 0.039215688, g: 0.16078432, b: 0.2784314, a: 1}
     - FoamColor: {r: 2.2570395, g: 2.2570395, b: 2.2570395, a: 1}
     - ShallowColor: {r: 0.2688679, g: 0.44663343, b: 1, a: 1}
-    - UV1: {r: 0.2, g: 0.2, b: 0, a: 0}
-    - UV2: {r: 0.2, g: 0.2, b: 0, a: 0}
+    - UV1: {r: 0.1, g: 0.1, b: 0, a: 0}
+    - UV2: {r: 0.1, g: 0.1, b: 0, a: 0}
+    - WallColor: {r: 0.53999996, g: 0.52, b: 0.5, a: 1}
     - WaterSpeed1: {r: -0.3, g: 0.02, b: 0, a: 0}
     - WaterSpeed2: {r: 0.03, g: 0.25, b: 0, a: 0}
     - _DeepColor: {r: 0, g: 0.09999997, b: 0.19999996, a: 1}

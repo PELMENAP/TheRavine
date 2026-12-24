@@ -59,6 +59,13 @@ public class SoundIntakeTests
         public bool HasFire;
         public Vector3 FireCenter;
         public float FireDistance;
+        public bool HasTornado;
+        public Vector3 TornadoCenter;
+        public float TornadoDistance;
+        public float TornadoStrength = 1f;
+        public bool HasWildWind;
+        public Vector3 WildWindCenter;
+        public float WildWindDistance;
 
         public bool TryReadWind(Vector3 listener, out float speed, out float exposure)
         {
@@ -74,6 +81,21 @@ public class SoundIntakeTests
             center = FireCenter;
             distance = FireDistance;
             return HasFire;
+        }
+
+        public bool TryReadTornado(Vector3 listener, float radius, out Vector3 center, out float distance, out float strength)
+        {
+            center = TornadoCenter;
+            distance = TornadoDistance;
+            strength = TornadoStrength;
+            return HasTornado;
+        }
+
+        public bool TryReadWildWind(Vector3 listener, float radius, out Vector3 center, out float distance)
+        {
+            center = WildWindCenter;
+            distance = WildWindDistance;
+            return HasWildWind;
         }
     }
 
@@ -500,5 +522,71 @@ public class SoundIntakeTests
             Object.DestroyImmediate(clip);
             Object.DestroyImmediate(library);
         }
+    }
+
+    [Test]
+    public void ShoreGainSuppressesDryShorePopsAndRampsIntoShallowWater()
+    {
+        Assert.AreEqual(0f, RippleTrigger.ShoreGain(0.5f, 0.15f, 0.65f));
+        Assert.AreEqual(0f, RippleTrigger.ShoreGain(0.15f, 0.15f, 0.65f));
+        float atWaterline = RippleTrigger.ShoreGain(0f, 0.15f, 0.65f);
+        float ankleDeep = RippleTrigger.ShoreGain(-0.15f, 0.15f, 0.65f);
+        Assert.Greater(atWaterline, 0f);
+        Assert.Less(atWaterline, ankleDeep);
+        Assert.AreEqual(0f, RippleTrigger.ShoreGain(-0.65f, 0.15f, 0.65f));
+    }
+
+    [Test]
+    public void TornadoAndWildWindUseWindFallbackAndRespectListener()
+    {
+        var library = ScriptableObject.CreateInstance<AmbientLibrary>();
+        var windClip = Clip();
+        try
+        {
+            library.Wind.Clip = windClip;
+            var ambience = new ParametricAmbience();
+            var env = new FakeEnvironment
+            {
+                HasTornado = true,
+                TornadoCenter = new Vector3(40f, 0f, 0f),
+                TornadoDistance = 40f,
+                TornadoStrength = 0.8f,
+                HasWildWind = true,
+                WildWindCenter = new Vector3(0f, 0f, 30f),
+                WildWindDistance = 30f
+            };
+
+            ambience.Evaluate(library, env, false, Vector3.zero);
+            Assert.IsFalse(ambience.TornadoOn);
+            Assert.IsFalse(ambience.WildWindOn);
+
+            ambience.Evaluate(library, env, true, Vector3.zero);
+            Assert.IsTrue(ambience.TornadoOn);
+            Assert.IsTrue(ambience.WildWindOn);
+
+            env.HasTornado = false;
+            env.HasWildWind = false;
+            ambience.Evaluate(library, env, true, Vector3.zero);
+            Assert.IsFalse(ambience.TornadoOn);
+            Assert.IsFalse(ambience.WildWindOn);
+        }
+        finally
+        {
+            Object.DestroyImmediate(windClip);
+            Object.DestroyImmediate(library);
+        }
+    }
+
+    [Test]
+    public void NewActionAndDamageCuesAreValidAndGroupedForDedupe()
+    {
+        Assert.IsTrue(SoundCues.IsValid(SoundCue.Attack));
+        Assert.IsTrue(SoundCues.IsValid(SoundCue.Damage));
+        Assert.IsTrue(SoundCues.IsValid(SoundCue.Burn));
+        Assert.IsTrue(SoundCues.IsValid(SoundCue.WindHit));
+        Assert.IsTrue(SoundCues.IsValid(SoundCue.LightningHit));
+        Assert.AreEqual(SoundCue.Damage, SoundCueProfile.Default(SoundCue.Burn).FamilyOrSelf);
+        Assert.AreEqual(SoundCue.Damage, SoundCueProfile.Default(SoundCue.WindHit).FamilyOrSelf);
+        Assert.AreEqual(SoundCue.Damage, SoundCueProfile.Default(SoundCue.LightningHit).FamilyOrSelf);
     }
 }

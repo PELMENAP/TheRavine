@@ -232,6 +232,8 @@ namespace TheRavine.EntityControl
         public WindSampler Wind;
         public BirdParams P;
         public float2 Viewer;
+        public bool HasFire;
+        public float2 FirePos;
         public uint Seed;
 
         public float Time;
@@ -320,6 +322,17 @@ namespace TheRavine.EntityControl
             acc.y += P.Kp * (yT - p.y) - P.Kd * v.y;
 
             acc += AvoidTrees(p, ownTree);
+            if (HasFire)
+            {
+                float2 away = p.xz - FirePos;
+                float distSq = math.lengthsq(away);
+                if (distSq < P.FireScareRadiusSq)
+                {
+                    float d = math.sqrt(math.max(distSq, 1e-4f));
+                    float flee = 1f - d / math.sqrt(math.max(P.FireScareRadiusSq, 1e-4f));
+                    acc += new float3(away.x / d, 0.25f, away.y / d) * (P.FireFleeWeight * flee);
+                }
+            }
             Acc[i] = acc;
         }
 
@@ -427,7 +440,7 @@ namespace TheRavine.EntityControl
             if (Panic[i] >= 0f) return;
 
             float2 p = Pos[i].xz;
-            if (math.distancesq(p, Viewer) < P.ScareRadiusSq)
+            if (math.distancesq(p, Viewer) < P.ScareRadiusSq || (HasFire && math.distancesq(p, FirePos) < P.FireScareRadiusSq))
             {
                 Panic[i] = 0f;
                 return;

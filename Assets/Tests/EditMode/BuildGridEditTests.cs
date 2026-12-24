@@ -100,6 +100,17 @@ public class BuildGridEditTests
     }
 
     [Test]
+    public void LevelOfInvertsSnapYAndClampsToValidLevels()
+    {
+        Assert.AreEqual(0, LevelSpace.LevelOf(0f, 0f, 2f, 7));
+        Assert.AreEqual(1, LevelSpace.LevelOf(0f, 2f, 2f, 7));
+        Assert.AreEqual(3, LevelSpace.LevelOf(0f, 5.98f, 2f, 7));
+        Assert.AreEqual(0, LevelSpace.LevelOf(2.1f, 2.1f, 2f, 7));
+        Assert.AreEqual(1, LevelSpace.LevelOf(2.1f, 6f, 2f, 7));
+        Assert.AreEqual(7, LevelSpace.LevelOf(0f, 30f, 2f, 7));
+    }
+
+    [Test]
     public void ABlockCanBePlacedOnEveryBuildCellOfATerrainCell()
     {
         for (int dz = 0; dz < MapGenerator.BuildSub; dz++)

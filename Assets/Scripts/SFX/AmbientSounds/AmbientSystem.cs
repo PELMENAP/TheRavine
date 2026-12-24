@@ -26,7 +26,9 @@ public class AmbientSystem : MonoBehaviour
     private readonly System.Random birdRandom = new();
     private AudioHandle birdVoice;
     private AudioHandle nestRelocationVoice;
+    private readonly AudioHandle[] birdAlarmVoices = new AudioHandle[4];
     private double nextBirdCall;
+    private double nextBirdAlarm;
     private double nextNestRelocation;
     private int lastBirdClip = -1;
     private int listenerEpoch;
@@ -178,13 +180,71 @@ public class AmbientSystem : MonoBehaviour
         }
     }
 
+    // Multiple staggered alarm cries when birds flee fire so the direction and urgency read clearly.
+    public void PlayBirdAlarm(Vector3 position, int fleeingCount)
+    {
+        var director = WorldSoundDirector.Instance;
+        BirdCallSettings birds = library != null ? library.Birds : null;
+        if (audioService == null || AudioListener.pause || director == null || !director.HasListener ||
+            birds?.Clips == null || birds.Clips.Length == 0 || birds.Volume <= 0f || fleeingCount <= 0)
+            return;
+
+        double now = Time.unscaledTimeAsDouble;
+        if (now < nextBirdAlarm) return;
+        float radiusSq = birds.Radius * birds.Radius;
+        if ((position - director.ListenerPosition).sqrMagnitude >= radiusSq) return;
+
+        int voices = Mathf.Clamp(fleeingCount, 1, Mathf.Min(birds.AlarmVoices, birdAlarmVoices.Length));
+        double dsp = AudioSettings.dspTime;
+        AudioClip[] clips = birds.Clips;
+        int played = 0;
+        for (int v = 0; v < voices; v++)
+        {
+            int index = (lastBirdClip + 1 + v + birdRandom.Next(clips.Length)) % clips.Length;
+            AudioClip clip = clips[index];
+            if (clip == null) continue;
+
+            float angle = (float)birdRandom.NextDouble() * Mathf.PI * 2f;
+            float spread = (float)birdRandom.NextDouble() * 6f;
+            Vector3 offset = new Vector3(Mathf.Cos(angle) * spread, (float)birdRandom.NextDouble() * 4f, Mathf.Sin(angle) * spread);
+
+            var config = AudioPlayConfig.Default(clip);
+            config.Is3D = true;
+            config.Position = position + offset;
+            config.MinDistance = Mathf.Min(birds.NearDistance, birds.Radius - 1f);
+            config.MaxDistance = birds.Radius;
+            config.LinearRolloff = true;
+            config.Volume = Mathf.Clamp01(birds.Volume * 1.1f);
+            config.Pitch = Mathf.Lerp(1.06f, 1.24f, (float)birdRandom.NextDouble());
+            config.ScheduledDsp = dsp + v * birds.AlarmStagger * Mathf.Lerp(0.75f, 1.25f, (float)birdRandom.NextDouble());
+            config.Category = VoiceCategory.Ambience;
+            config.Protection = VoiceProtection.Protected;
+            config.Score = 0.44f;
+
+            audioService.Stop(birdAlarmVoices[v]);
+            birdAlarmVoices[v] = audioService.Play(AudioChannel.SFX, config);
+            if (birdAlarmVoices[v].IsValid)
+            {
+                lastBirdClip = index;
+                played++;
+            }
+        }
+        if (played > 0) nextBirdAlarm = now + birds.AlarmCooldown;
+    }
+
     private void ResetEnvironmentAudio()
     {
         audioService?.Stop(birdVoice);
         audioService?.Stop(nestRelocationVoice);
+        for (int i = 0; i < birdAlarmVoices.Length; i++)
+        {
+            audioService?.Stop(birdAlarmVoices[i]);
+            birdAlarmVoices[i] = default;
+        }
         birdVoice = default;
         nestRelocationVoice = default;
         nextBirdCall = 0d;
+        nextBirdAlarm = 0d;
         nextNestRelocation = 0d;
         parameterTimer = parameterInterval;
         submersion = 0f;

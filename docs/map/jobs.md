@@ -43,7 +43,7 @@ The flocking of agents (not birds) is `BoidSystem` in `Assets/Scripts/EntitySyst
 - State is SoA `NativeArray` indexed by bird; birds of a flock occupy a contiguous range. The population is fixed: no removal.
 - Per frame, completed in `LateUpdate`: `BirdSlotJob` → `BirdGridJob` → `AccelerationJob` → `MoveJob`.
 - `BirdSlotJob`: frees perch slots and plans a flock's landing. `BirdGridJob`: counting-sort hash grid.
-- `AccelerationJob`: flocking over 3×3 buckets with a neighbour limit, target seeking, height regulation, tree avoidance, panic.
+- `AccelerationJob`: flocking over 3×3 buckets with a neighbour limit, target seeking, height regulation, tree avoidance, panic and fleeing from nearby fire (`fireScareRadius`, `fireFleeWeight`).
 - `MoveJob` (`IJobParallelForTransform`): flight, landing, perching, take-off, sprite facing.
 - States (`BirdState`): flying, approach, landing, perched, take-off.
 - `BirdHeightField` (`Assets/Scripts/EntitySystem/Job/BirdHeightField.cs`): height window around the observer; rebuilt when the observer moves.

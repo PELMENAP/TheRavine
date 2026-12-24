@@ -132,6 +132,7 @@ public partial class EntityModel
             }
         }
         if (Stats.Hp > 0f) MarkTickDue();
+        SubmitDamageCue(cause, Motor != null ? Motor.Position() : new Vector3(Position2D.x, 0f, Position2D.y), amount, Stats.MaxHealth);
 
         var nest = Nest;
         if (nest == null) return;
@@ -143,6 +144,24 @@ public partial class EntityModel
         var cry = MakeUtterance(Utterance.Repeat(r.AlarmCryToken), (byte)SimulationRules.SpeechLen, Utterance.FlagReflex);
         Emit(in cry);
         nest.RaiseAlarm(r.AlarmCryAmount);
+    }
+
+    // Shared damage cue for creatures and the player; routed through SoundDedupe and VoiceBudget.
+    public static void SubmitDamageCue(DeathCause cause, Vector3 position, float amount, float maxHealth)
+    {
+        var director = TheRavine.SFX.Audio.WorldSoundDirector.Instance;
+        if (director == null || !director.HasListener || amount <= 0f) return;
+
+        var cue = cause switch
+        {
+            DeathCause.Burn => TheRavine.SFX.Audio.SoundCue.Burn,
+            DeathCause.Wind => TheRavine.SFX.Audio.SoundCue.WindHit,
+            DeathCause.Lightning => TheRavine.SFX.Audio.SoundCue.LightningHit,
+            _ => TheRavine.SFX.Audio.SoundCue.Damage
+        };
+        float intensity = maxHealth > 0f ? math.clamp(amount / (maxHealth * 0.25f), 0.2f, 1f) : 0.6f;
+        var request = TheRavine.SFX.Audio.SoundRequest.Create(cue, position, intensity);
+        director.Submit(in request);
     }
 
     public void ReportHazard(float2 source, float intensity)

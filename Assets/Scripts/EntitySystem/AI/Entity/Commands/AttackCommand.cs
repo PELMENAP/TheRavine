@@ -243,6 +243,12 @@ public class AttackCommand : EntityCommand
         damage *= 1f + r.GroupAttackBonus * model.CasteMods.GroupBonus * CountAllies(in target, r);
 
         var victim = target.Entity;
+        var director = TheRavine.SFX.Audio.WorldSoundDirector.Instance;
+        if (director != null && model.Motor != null)
+        {
+            var req = TheRavine.SFX.Audio.SoundRequest.Create(TheRavine.SFX.Audio.SoundCue.Attack, model.Motor.Position(), math.saturate(energyScale));
+            director.Submit(in req);
+        }
         if (victim != null)
         {
             victim.TakeDamage(damage, model);

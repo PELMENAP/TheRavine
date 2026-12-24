@@ -47,12 +47,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   chunkGenerationSettings:
+    terrainRevision: 1
     isRiver: 1
     endlessFlag: 01010101y
     heightNoiseSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.00125
+      frequency: 0.0025
       octaves: 3
       lacunarity: 2
       gain: 0.5
@@ -60,7 +61,7 @@ MonoBehaviour:
     riverNoiseSettings:
       noiseType: 1
       fractalType: 2
-      frequency: 0.00115
+      frequency: 0.0023
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -68,7 +69,7 @@ MonoBehaviour:
     temperatureSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.001
+      frequency: 0.002
       octaves: 2
       lacunarity: 2
       gain: 0.3
@@ -76,7 +77,7 @@ MonoBehaviour:
     moistureSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.001
+      frequency: 0.002
       octaves: 2
       lacunarity: 2
       gain: 0.45
@@ -84,7 +85,7 @@ MonoBehaviour:
     continentalnessSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.00085
+      frequency: 0.0017
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -92,7 +93,7 @@ MonoBehaviour:
     ruggednessSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.00135
+      frequency: 0.0027
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -100,10 +101,10 @@ MonoBehaviour:
     ridgeNoiseSettings:
       noiseType: 0
       fractalType: 2
-      frequency: 0.0028
-      octaves: 2
+      frequency: 0.0035
+      octaves: 4
       lacunarity: 2
-      gain: 0.38
+      gain: 0.45
       weightedStrength: 0
     landformWarpSettings:
       noiseType: 0
@@ -218,9 +219,19 @@ MonoBehaviour:
       riverCarve: 0.6
       riverWarp: 5
       erosion: 1.5
-    landformBlendRadius: 0.3
-    landformBaseWeight: 0.05
+    landformBlendRadius: 0.45
+    landformBaseWeight: 0.2
     landformContrast: 1.6
+    massifNoiseSettings:
+      noiseType: 0
+      fractalType: 1
+      frequency: 0.0004
+      octaves: 3
+      lacunarity: 2
+      gain: 0.45
+      weightedStrength: 0
+    massifThreshold: 0.68
+    massifHeight: 6.5
     mountainRegionIndex: 8
     regions:
     - height: 0
@@ -235,22 +246,22 @@ MonoBehaviour:
     - height: 0.8
     - height: 0.95
     biomesSettings:
-    - name: Tundra
+    - name: Heather Moor
       minTemperature: 0
       maxTemperature: 0.25
       minMoisture: 0
       maxMoisture: 1
-      heightScale: 0.5
-      heightOffset: 0.18
-      hasRivers: 0
+      heightScale: 0.85
+      heightOffset: 0.08
+      hasRivers: 1
       riverBlend:
-        riverMin: 0
-        riverMax: 0
-        influenceWidth: 0
-        riverBedHeight: 0
-      albedoLayer: 5
-      tint: {r: 0, g: 0, b: 0, a: 0}
-      grassTint: {r: 0, g: 0.9367821, b: 1, a: 1}
+        riverMin: 0.47
+        riverMax: 0.53
+        influenceWidth: 0.08
+        riverBedHeight: 0.06
+      albedoLayer: 2
+      tint: {r: 0.86, g: 0.68, b: 0.84, a: 1}
+      grassTint: {r: 0.78, g: 0.42, b: 0.72, a: 1}
     - name: Boreal Forest (Taiga)
       minTemperature: 0.1
       maxTemperature: 0.38
@@ -396,7 +407,12 @@ MonoBehaviour:
       tint: {r: 0.19926937, g: 0.15566039, b: 1, a: 0}
       grassTint: {r: 0.2, g: 0.15686275, b: 1, a: 1}
     biomeBlendRadius: 0.2
+    biomeBaseWeight: 0.3
     altitudeCooling: 0.4
+    snowValley: {x: 170, y: 260}
+    snowWall: {x: 2800, y: 4500}
+    snowSlope: {x: 0.45, y: 0.75}
+    snowSeasonShift: 40
     erosion:
       allowInfiniteErosionDepth: 1
       dropletCount: 2000
@@ -469,12 +485,13 @@ MonoBehaviour:
     farRebuildIntervalFrames: 30
     farContentRebuildIntervalFrames: 300
   plateauSettings:
+    terrainRevision: 1
     isRiver: 1
     endlessFlag: 01010100y
     heightNoiseSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.00125
+      frequency: 0.0025
       octaves: 3
       lacunarity: 2
       gain: 0.5
@@ -482,7 +499,7 @@ MonoBehaviour:
     riverNoiseSettings:
       noiseType: 1
       fractalType: 2
-      frequency: 0.00115
+      frequency: 0.0023
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -490,7 +507,7 @@ MonoBehaviour:
     temperatureSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.001
+      frequency: 0.002
       octaves: 2
       lacunarity: 2
       gain: 0.3
@@ -498,7 +515,7 @@ MonoBehaviour:
     moistureSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.001
+      frequency: 0.002
       octaves: 2
       lacunarity: 2
       gain: 0.45
@@ -506,7 +523,7 @@ MonoBehaviour:
     continentalnessSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.00085
+      frequency: 0.0017
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -514,7 +531,7 @@ MonoBehaviour:
     ruggednessSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.00135
+      frequency: 0.0027
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -522,10 +539,10 @@ MonoBehaviour:
     ridgeNoiseSettings:
       noiseType: 0
       fractalType: 2
-      frequency: 0.0028
-      octaves: 2
+      frequency: 0.0035
+      octaves: 4
       lacunarity: 2
-      gain: 0.38
+      gain: 0.45
       weightedStrength: 0
     landformWarpSettings:
       noiseType: 0
@@ -575,9 +592,19 @@ MonoBehaviour:
       riverCarve: 1
       riverWarp: 10
       erosion: 1.2
-    landformBlendRadius: 0.3
-    landformBaseWeight: 0.05
+    landformBlendRadius: 0.45
+    landformBaseWeight: 0.2
     landformContrast: 1.6
+    massifNoiseSettings:
+      noiseType: 0
+      fractalType: 1
+      frequency: 0.0004
+      octaves: 3
+      lacunarity: 2
+      gain: 0.45
+      weightedStrength: 0
+    massifThreshold: 0.68
+    massifHeight: 0
     mountainRegionIndex: 8
     regions:
     - height: 0
@@ -592,22 +619,22 @@ MonoBehaviour:
     - height: 0.8
     - height: 0.95
     biomesSettings:
-    - name: Tundra
+    - name: Heather Moor
       minTemperature: 0
       maxTemperature: 0.25
       minMoisture: 0
       maxMoisture: 1
-      heightScale: 0.5
-      heightOffset: 0.18
-      hasRivers: 0
+      heightScale: 0.85
+      heightOffset: 0.08
+      hasRivers: 1
       riverBlend:
-        riverMin: 0
-        riverMax: 0
-        influenceWidth: 0
-        riverBedHeight: 0
-      albedoLayer: 5
-      tint: {r: 0, g: 0, b: 0, a: 0}
-      grassTint: {r: 0, g: 0.9367821, b: 1, a: 1}
+        riverMin: 0.47
+        riverMax: 0.53
+        influenceWidth: 0.08
+        riverBedHeight: 0.06
+      albedoLayer: 2
+      tint: {r: 0.86, g: 0.68, b: 0.84, a: 1}
+      grassTint: {r: 0.78, g: 0.42, b: 0.72, a: 1}
     - name: Boreal Forest (Taiga)
       minTemperature: 0.1
       maxTemperature: 0.38
@@ -753,7 +780,12 @@ MonoBehaviour:
       tint: {r: 0.19926937, g: 0.15566039, b: 1, a: 0}
       grassTint: {r: 0.2, g: 0.15686275, b: 1, a: 1}
     biomeBlendRadius: 0.2
+    biomeBaseWeight: 0.3
     altitudeCooling: 0.4
+    snowValley: {x: 170, y: 260}
+    snowWall: {x: 2800, y: 4500}
+    snowSlope: {x: 0.45, y: 0.75}
+    snowSeasonShift: 40
     erosion:
       allowInfiniteErosionDepth: 1
       dropletCount: 2000

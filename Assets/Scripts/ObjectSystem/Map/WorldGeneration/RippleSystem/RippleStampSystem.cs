@@ -201,10 +201,14 @@ public class RippleStampSystem : MonoBehaviour
     public void SetWaterPosition(float waterX, float waterZ) { }
 
     public void Stamp(Vector3 worldPos, float radius, float strength)
+        => Stamp(worldPos, radius, strength, emitAudio: true);
+
+    public void Stamp(Vector3 worldPos, float radius, float strength, bool emitAudio)
     {
         if (Mathf.Abs(strength) < 1e-4f) return;
 
-        OnSplash?.Invoke(new SplashEvent(worldPos, radius, Mathf.Abs(strength)));
+        if (emitAudio)
+            OnSplash?.Invoke(new SplashEvent(worldPos, radius, Mathf.Abs(strength)));
 
         var world = new Vector2(worldPos.x, worldPos.z);
         if (!_window.Accepts(world)) return;

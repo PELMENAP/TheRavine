@@ -26,6 +26,8 @@ namespace TheRavine.EntityControl
         public BirdParams P;
         public float DeltaTime;
         public float2 Viewer;
+        public bool HasFire;
+        public float2 FirePos;
         public float3 CameraRight;
         public quaternion FlipRotation, BaseRotation;
         public bool RewriteRotations;
@@ -237,7 +239,9 @@ namespace TheRavine.EntityControl
         {
             var rnd = Random.CreateFromIndex(Seed ^ (uint)i);
             float2 outward;
-            if (perchRef >= 0 && (perchRef >> BirdState.SlotShift) < Trees.Length)
+            if (scared && HasFire && math.distancesq(perch.xz, FirePos) < P.FireScareRadiusSq)
+                outward = math.normalizesafe(perch.xz - FirePos, rnd.NextFloat2Direction());
+            else if (perchRef >= 0 && (perchRef >> BirdState.SlotShift) < Trees.Length)
                 outward = math.normalizesafe(perch.xz - Trees[perchRef >> BirdState.SlotShift].Xz, rnd.NextFloat2Direction());
             else if (scared)
                 outward = math.normalizesafe(perch.xz - Viewer, rnd.NextFloat2Direction());

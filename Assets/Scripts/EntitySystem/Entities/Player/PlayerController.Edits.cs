@@ -35,7 +35,9 @@ namespace TheRavine.EntityControl
             }
 
             if (map == null) return;
-            UpdateAimLevel();
+            Vector3 self = transform.position;
+            UpdateAimLevel(self);
+            if (currentController is PCController pc) pc.SetAimPlaneY(AimPlaneY(self));
 
             Vector2 aim = currentController.GetAim();
             Vector2 aimNorm = aim.normalized;
@@ -43,7 +45,7 @@ namespace TheRavine.EntityControl
 
             SetAimAddition(magnitude, aimNorm);
 
-            Vector3 self = transform.position;
+
             float2 target = magnitude < aimComponent.CrosshairDistance
                 ? new float2(aim.x + self.x, aim.y + self.z)
                 : new float2(aimNorm.x * aimComponent.CrosshairDistance + self.x, aimNorm.y * aimComponent.CrosshairDistance + self.z);
@@ -76,7 +78,7 @@ namespace TheRavine.EntityControl
             placementOutline.Show(aimCell, aimInfo, y, PlacementPreviewRules.Resolve(true, edit));
         }
 
-        private void UpdateAimLevel()
+        private void UpdateAimLevel(Vector3 self)
         {
             if (cameraInput == null && !ServiceLocator.Services.TryGet(out cameraInput)) return;
             cameraInput.WheelCaptured = true;
@@ -90,6 +92,13 @@ namespace TheRavine.EntityControl
                 if (placeable != null) placeableLevels = placement.ActivePlaceableLevels;
             }
 
+            int maxAimLevel = math.max(0, ObjectInfo.MaxLevels - placeableLevels);
+            if (!aimLevelInitialized)
+            {
+                aimLevel = StandingLevel(self, maxAimLevel);
+                aimLevelInitialized = true;
+                cameraInput.ConsumeWheelStep();
+            }
             if (!ReferenceEquals(placeable, aimPlaceable))
             {
                 aimPlaceable = placeable;
@@ -97,12 +106,28 @@ namespace TheRavine.EntityControl
                 int aimObjectId = placeable != null ? placement.ActivePlaceableObjectId : -1;
                 if (aimObjectId >= 0 && ServiceLocator.Services.TryGet(out aimObjects))
                     aimInfo = aimObjects.GetInfo(aimObjectId);
-                aimLevel = 0;
+                aimLevel = math.clamp(aimLevel, 0, maxAimLevel);
                 cameraInput.ConsumeWheelStep();
             }
 
-            int maxAimLevel = math.max(0, ObjectInfo.MaxLevels - placeableLevels);
+
             aimLevel = math.clamp(aimLevel + cameraInput.ConsumeWheelStep(), 0, maxAimLevel);
+        }
+
+        private int StandingLevel(Vector3 self, int maxLevel)
+        {
+            if (map == null || map.Settings == null || !map.TrySampleHeightBilinear(self.x, self.z, out float ground))
+                return 0;
+            float feetY = TerrainPhysicsResolver.FeetHeight(self.y, characterHalfHeight);
+            return LevelSpace.LevelOf(ground, feetY, map.Settings.levelHeight, maxLevel);
+        }
+
+        private float AimPlaneY(Vector3 self)
+        {
+            float feetY = TerrainPhysicsResolver.FeetHeight(self.y, characterHalfHeight);
+            if (map == null || map.Settings == null || !map.TrySampleHeightBilinear(self.x, self.z, out float ground))
+                return feetY;
+            return LevelSpace.SnapY(ground, aimLevel, map.Settings.levelHeight);
         }
 
         private void SetAimAddition(float magnitude, Vector2 aimNorm)
@@ -132,9 +157,10 @@ namespace TheRavine.EntityControl
             {
                 int currentX = Mathf.RoundToInt(transform.position.x);
                 int currentZ = Mathf.RoundToInt(transform.position.z);
+                byte level = (byte)StandingLevel(transform.position, ObjectInfo.MaxLevels - 1);
                 for (int xOffset = -aimComponent.PickDistance; xOffset <= aimComponent.PickDistance; xOffset++)
                     for (int zOffset = -aimComponent.PickDistance; zOffset <= aimComponent.PickDistance; zOffset++)
-                        entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = Position2Int.Pack(currentX + xOffset, currentZ + zOffset) });
+                        entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = Position2Int.Pack(currentX + xOffset, currentZ + zOffset), Level = level });
             }
             else if (aimCell != AimSnap.NoCell)
             {
@@ -188,6 +214,7 @@ namespace TheRavine.EntityControl
             if (aimComponent != null && TryResolveEditor(position, aimComponent.CrosshairDistance, out MapGenerator generator, out ObjectSystem objects, out float reach))
             {
                 IInventoryItemInfo item = UsesLedger ? objects.GetInfo(objectId)?.InventoryItemInfo : null;
+    
                 Vector3 self = transform.position;
                 result = WorldEdits.TryPlace(generator, objects.infoRegistry, new float2(self.x, self.z), reach,
                     position, level, objectId, 1, UsesLedger ? ledger.Count(item) : 1, true, out placement);
@@ -210,6 +237,7 @@ namespace TheRavine.EntityControl
             {
                 bool canReceive = !(UsesLedger && generator.TryGetObject(position, level, out ObjectInstInfo target) &&
                     objects.GetInfo(target.PrefabID)?.InventoryItemInfo is IInventoryItemInfo item && !ledger.CanCredit(item, target.Amount));
+    
                 Vector3 self = transform.position;
                 WorldEditResult result = WorldEdits.TryPickUp(generator, objects.infoRegistry, new float2(self.x, self.z), reach,
                     position, level, canReceive, true, out prefabId, out amount);
@@ -252,6 +280,7 @@ namespace TheRavine.EntityControl
             MortalityComponent mortality = mortalityComponent ??= playerEntity.GetEntityComponent<MortalityComponent>();
             if (mortality != null && mortality.IsDead)
                 return Refuse(position, EditRefusal.Dead);
+
 
             Vector3 self = transform.position;
             limit = reach + reachTolerance + LatencyCompensation();
