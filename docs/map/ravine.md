@@ -48,7 +48,7 @@ Tests: `Assets/Tests/EditMode/RavineProfileTests.cs`, `Assets/Tests/EditMode/Chu
   Columns follow `Camera.main` along x in steps of `backdropStep`; plateau rows grow with distance.
 - The mirrored side uses a submesh with reversed triangle winding. All passes cull back faces so the underside cannot cover the sky.
 - Height is the range plus relief. Relief is real only where `ExploredRelief` knows the land; elsewhere a formula of hills and massifs
-  stands in, which tells nothing about the real map.
+  stands in, which tells nothing about the real map. Its scale follows the terrain of the valley (`_HillSize`, `_SeaSpacing`, `_MassifSpacing`): change both together.
   The mips of the explored texture carry the known heights into the formula, so the border shows no step. It writes depth near the far plane, behind streamed terrain.
 - `ExploredRelief`: 2×2 samples per chunk, a ring texture along x; records at most two chunks per tick around the viewer, uploads at intervals.
 - Slopes: rock, scree fans, gullies and snow by `SnowCover` (`Assets/Shaders/Include/SnowLine.hlsl`), the rule of the near ground. The range shades itself from the sun.
