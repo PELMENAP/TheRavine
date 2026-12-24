@@ -47,7 +47,8 @@ MonoBehaviour:
   - {fileID: 7016496531193140553}
   - {fileID: -7074499896310812621}
   - {fileID: 60537977727396563}
-  m_RendererFeatureMap: 4915878d6b9a5f613330db9cd353d29dd3aadc51f812d700l
+  - {fileID: 5539126137604964340}
+  m_RendererFeatureMap: 4915878d6b9a5f613330db9cd353d29dd3aadc51f812d700f47f06e6dfedde4cl
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3
   m_PrepassLayerMask:
@@ -114,6 +115,28 @@ MonoBehaviour:
     GTAOStepCount: 4
     GTAOSpatialFilter: 0
     GTAODepthSampling: 0
+--- !u!114 &5539126137604964340
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54798cc045ee4726863ffd84736dd351, type: 3}
+  m_Name: Ravine Sun Shafts
+  m_EditorClassIdentifier: Assembly-CSharp::RavineSunShafts
+  m_Active: 1
+  settings:
+    shafts: 0.5
+    flares: 0.35
+    highSun: 0.4
+    overcast: 0.2
+    radius: 0.55
+    reach: 0.85
+    hazeGain: 2.5
+    fogLimit: 0.3
 --- !u!114 &7016496531193140553
 MonoBehaviour:
   m_ObjectHideFlags: 1

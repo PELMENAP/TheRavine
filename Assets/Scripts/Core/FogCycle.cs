@@ -29,9 +29,9 @@ namespace TheRavine.Base
         [SerializeField, Min(0.01f)] private float multiplierSmoothTime = 20f;
 
         [Header("Weather")]
-        [SerializeField, Min(0f)] private float fogBoost = 1.5f;
+        [SerializeField, Min(0f)] private float fogBoost = 0.5f;
         [Tooltip("Density and top of the thickest fog of the simulated air. The curves serve only where weather is not simulated.")]
-        [SerializeField, Range(0f, 0.5f)] private float simulatedDensity = 0.37f;
+        [SerializeField, Range(0f, 0.5f)] private float simulatedDensity = 0.08f;
         [SerializeField, Min(0f)] private float simulatedHeight = 45f;
 
         private CancellationTokenSource cts;

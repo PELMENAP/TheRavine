@@ -80,6 +80,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _SurfaceNormals:
+        m_Texture: {fileID: 18700000, guid: 743cb69d05cd40b1865fd751c439f87a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - unity_Lightmaps:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -117,17 +121,21 @@ Material:
     - _MacroScale: 0.2
     - _MacroStrength: 0.4
     - _Metallic: 0
+    - _NormalFarDistance: 160
+    - _NormalStrength: 1
     - _OcclusionStrength: 1
     - _Parallax: 0.005
     - _QueueOffset: 0
     - _ReceiveShadows: 1
     - _RockScale: 0.01
+    - _RockSideSlope: 0.6
     - _RockSlopeMax: 0.6
     - _RockSlopeMin: 0.3
     - _SandHeight: 0.5
     - _Smoothness: 0.5
     - _SmoothnessTextureChannel: 0
     - _SnowFlatness: 0.149
+    - _SnowSeasonShift: 0.08
     - _SnowTempMax: 0.063
     - _SnowTempMin: 0
     - _SpecularHighlights: 1
