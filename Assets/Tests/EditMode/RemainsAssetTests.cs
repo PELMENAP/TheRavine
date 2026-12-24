@@ -4,13 +4,13 @@ using UnityEngine;
 
 public class RemainsAssetTests
 {
-    private const string MenuPath = "Tools/Ravine/World/Build Stumps, Logs and Meat";
+    private const string MenuPath = "Tools/Ravine/World/Build Stumps, Logs, Meat and Saplings";
     private const string Structs = "Assets/Prefabs/Structs/";
 
     [OneTimeSetUp]
     public void BuildAssets()
     {
-        if (Load("Corpse/Corpse").GetComponent<RemainsPlacer>() == null)
+        if (Load("spruce/SPRUCE_SAPLING").GetComponent<RemainsPlacer>() == null)
             Assert.IsTrue(EditorApplication.ExecuteMenuItem(MenuPath), "menu item " + MenuPath + " not found");
     }
 
@@ -18,6 +18,8 @@ public class RemainsAssetTests
     [TestCase("birch/DEAD_BIRCH")]
     [TestCase("spruce/SPRUSE_STUMP")]
     [TestCase("spruce/DEAD_SPRUCE")]
+    [TestCase("birch/BIRCH_SAPLING")]
+    [TestCase("spruce/SPRUCE_SAPLING")]
     [TestCase("Corpse/Corpse")]
     public void EveryVariantIsAMeshWithFallingDetail(string prefab)
     {

@@ -1,7 +1,7 @@
 using TheRavine.Generator;
 using UnityEngine;
 
-// Gives each fallen trunk, stump and piece of meat its own shape and turn from its place, and lays a long one along the slope.
+// Gives each fallen trunk, stump, sapling and piece of meat its own shape and turn from its place, and lays a long one along the slope.
 public class RemainsPlacer : MonoBehaviour, IPlaceable
 {
     [SerializeField] private Mesh[] variants;

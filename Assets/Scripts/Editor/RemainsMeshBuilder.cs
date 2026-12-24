@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Shapes of what a life leaves behind: a snapped trunk, its stump and meat. One surface per level of detail, plain data, so it also builds outside the editor.
+// Shapes of what a life leaves behind and starts from: a snapped trunk, its stump, meat and a sapling. One surface per level of detail, plain data, so it also builds outside the editor.
 // Vertex colour is the tint in sRGB; its alpha is the weight of the bark texture, 0 on wood, moss, fungus and meat.
+// On a sapling the texture is the foliage of the grown tree: its alpha cuts the cards, the stem has weight 0.
 public static class RemainsMeshBuilder
 {
     public const int LodCount = 3;
@@ -42,6 +43,7 @@ public static class RemainsMeshBuilder
         public readonly List<Color> Colors = new();
         public readonly List<int> Triangles = new();
         private readonly List<int> groups = new();
+        private readonly Dictionary<int, Vector3> foliage = new();
         private int group;
 
         public void NextGroup() => group++;
@@ -53,6 +55,14 @@ public static class RemainsMeshBuilder
             Colors.Add(color);
             groups.Add(group);
             return Vertices.Count - 1;
+        }
+
+        // A leaf card is lit as part of the crown, not as the flat sheet it is.
+        public int AddFoliage(Vector3 position, Vector2 uv, Color color, Vector3 normal)
+        {
+            int index = Add(position, uv, color);
+            foliage[index] = normal;
+            return index;
         }
 
         public void Triangle(int a, int b, int c)
@@ -95,7 +105,7 @@ public static class RemainsMeshBuilder
 
             Normals.Clear();
             for (int i = 0; i < Vertices.Count; i++)
-                Normals.Add(sums.TryGetValue(Key(i), out Vector3 sum) && sum.sqrMagnitude > 0f ? sum.normalized : Vector3.up);
+                Normals.Add(foliage.TryGetValue(i, out Vector3 crown) ? crown : sums.TryGetValue(Key(i), out Vector3 sum) && sum.sqrMagnitude > 0f ? sum.normalized : Vector3.up);
         }
 
         private (int, int, int, int) Key(int i)
@@ -276,6 +286,75 @@ public static class RemainsMeshBuilder
 
         s.BuildNormals();
         return s;
+    }
+
+    // A young tree in the size of the old sprite: a thin stem with branches cut from the foliage of the grown tree.
+    public static Surface Sapling(Species species, int seed, int lod)
+    {
+        var s = new Surface();
+        var random = new System.Random(seed);
+        bool birch = species == Species.Birch;
+        float height = Range(random, 3.7f, 4.5f);
+        float lean = Range(random, -0.14f, 0.14f), sway = Range(random, -0.25f, 0.25f);
+        Color stem = birch ? new Color(0.62f, 0.55f, 0.48f, 0f) : new Color(0.38f, 0.27f, 0.19f, 0f);
+        Vector3 Stem(float t) => new(lean * t * t * 2f, t * height * 0.9f - 0.15f, sway * Mathf.Sin(t * 3f));
+
+        Limb(s, lod == 2 ? new[] { Stem(0f), Stem(1f) } : new[] { Stem(0f), Stem(0.35f), Stem(0.7f), Stem(1f) },
+            lod == 2 ? new[] { 0.09f, 0.03f } : new[] { 0.1f, 0.075f, 0.05f, 0.02f }, LimbSides[lod], stem, stem, false);
+
+        int cards = birch ? 14 : 21;
+        int step = lod == 0 ? 1 : lod == 1 ? 2 : 4;
+        float turn = Range(random, 0f, Tau);
+        for (int i = 0; i < cards; i++)
+        {
+            float t = (float)i / (cards - 1);
+            float size = (birch ? Mathf.Lerp(1.75f, 1.05f, t) : Mathf.Lerp(1.65f, 0.7f, t)) * Range(random, 0.88f, 1.12f);
+            float rise = birch ? Range(random, 0.55f, 1.1f) : Mathf.Lerp(0f, 0.55f, t) + Range(random, -0.08f, 0.08f);
+            float light = Range(random, 0.85f, 1.12f);
+            if (i % step != 0) continue;
+
+            float angle = turn + i * 2.4f;
+            var outward = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+            Vector3 along = (outward + Vector3.up * rise).normalized;
+            Card(s, Stem(Mathf.Lerp(birch ? 0.3f : 0.17f, 0.93f, t)), along, Vector3.Cross(Vector3.up, outward), size * (1f + 0.17f * (step - 1)), Leaf(species, light), lod == 0);
+        }
+
+        float tip = birch ? 1.1f : 1.25f;
+        for (int i = 0; i < (lod == 2 ? 1 : 2); i++)
+        {
+            float angle = turn + i * Mathf.PI * 0.5f;
+            Card(s, Stem(0.84f), Vector3.up, new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)), tip, Leaf(species, 1.1f), false);
+        }
+
+        s.BuildNormals();
+        return s;
+    }
+
+    private static Color Leaf(Species species, float light) =>
+        species == Species.Birch ? new Color(1.05f * light, 1.1f * light, 0.75f * light, 1f) : new Color(light, 1.1f * light, 0.95f * light, 1f);
+
+    // One branch of the foliage texture, its foot in the middle of the lower edge; folded along the twig it keeps some depth from every side.
+    private static void Card(Surface s, Vector3 foot, Vector3 along, Vector3 side, float size, Color color, bool folded)
+    {
+        Vector3 lift = Vector3.Cross(along, side);
+        if (lift.y < 0f) lift = -lift;
+        Vector3 fold = lift * (folded ? size * 0.16f : 0f);
+        Vector3 half = side * (size * 0.5f);
+        Vector3 end = foot + along * size;
+        int row = s.Vertices.Count;
+        int columns = folded ? 3 : 2;
+        for (int edge = 0; edge < 2; edge++)
+            for (int c = 0; c < columns; c++)
+            {
+                float u = (float)c / (columns - 1);
+                float wing = u * 2f - 1f;
+                Vector3 p = (edge == 0 ? foot : end) + half * wing + fold * Mathf.Abs(wing);
+                Vector3 normal = (new Vector3(p.x, 0f, p.z) * 0.6f + Vector3.up * 0.8f).normalized;
+                Color shade = Color.Lerp(new Color(color.r * 0.6f, color.g * 0.6f, color.b * 0.6f, 1f), color, edge);
+                s.AddFoliage(p, new Vector2(u, edge), shade, normal);
+            }
+        s.Strip(row, row + columns, columns);
+        s.NextGroup();
     }
 
     public static Surface Meat(Cut cut, int lod)

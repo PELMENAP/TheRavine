@@ -2,9 +2,13 @@ Shader "The Ravine/Objects/Remains"
 {
     Properties
     {
-        _BaseMap ("Bark", 2D) = "white" {}
+        _BaseMap ("Bark or Foliage", 2D) = "white" {}
         _BaseColor ("Color", Color) = (1, 1, 1, 1)
         _Gloss ("Wet Gloss", Range(0, 1)) = 0
+        _Translucency ("Translucency", Range(0, 1)) = 0
+        [Toggle(_ALPHATEST_ON)] _AlphaClip ("Cut By Texture Alpha", Float) = 0
+        _Cutoff ("Alpha Cutoff", Range(0, 1)) = 0.4
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
     SubShader
@@ -16,14 +20,21 @@ Shader "The Ravine/Objects/Remains"
             "RenderPipeline" = "UniversalPipeline"
         }
 
+        Cull [_Cull]
+
         HLSLINCLUDE
         #pragma target 4.5
+        #pragma shader_feature_local_fragment _ALPHATEST_ON
         #include "Assets/Shaders/Objects/FarObjectCommon.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             float4 _BaseColor;
             float _Gloss;
+            float _Translucency;
+            float _AlphaClip;
+            float _Cutoff;
+            float _Cull;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -36,6 +47,19 @@ Shader "The Ravine/Objects/Remains"
             float2 uv : TEXCOORD0;
             float4 color : COLOR;
         };
+
+        // The texture cuts only where it is used: x, y are the texture place, z its weight.
+        void Cut(float3 uvWeight)
+        {
+            #if defined(_ALPHATEST_ON)
+            clip(lerp(1.0, SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uvWeight.xy).a, uvWeight.z) - _Cutoff);
+            #endif
+        }
+
+        float3 CutData(Attributes input)
+        {
+            return float3(TRANSFORM_TEX(input.uv, _BaseMap), input.color.a);
+        }
         ENDHLSL
 
         Pass
@@ -79,10 +103,11 @@ Shader "The Ravine/Objects/Remains"
 
             half4 frag(Varyings input) : SV_Target
             {
+                Cut(float3(input.uvFog.xy, input.color.a));
                 float3 bark = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb;
                 float3 albedo = input.color.rgb * lerp(float3(1.0, 1.0, 1.0), bark, input.color.a) * _BaseColor.rgb;
                 float3 normalWS = normalize(input.normalWS);
-                float3 color = FarLighting(albedo, input.positionWS, normalWS, input.positionCS, 0.0);
+                float3 color = FarLighting(albedo, input.positionWS, normalWS, input.positionCS, _Translucency);
 
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
                 float3 halfway = normalize(mainLight.direction + GetWorldSpaceNormalizeViewDir(input.positionWS));
@@ -107,13 +132,23 @@ Shader "The Ravine/Objects/Remains"
             #pragma fragment ShadowFrag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
 
-            float4 ShadowVert(Attributes input) : SV_POSITION
+            struct ShadowVaryings
             {
-                return FarShadowPositionCS(TransformObjectToWorld(input.positionOS.xyz), TransformObjectToWorldNormal(input.normalOS));
+                float4 positionCS : SV_POSITION;
+                float3 cut : TEXCOORD0;
+            };
+
+            ShadowVaryings ShadowVert(Attributes input)
+            {
+                ShadowVaryings output;
+                output.positionCS = FarShadowPositionCS(TransformObjectToWorld(input.positionOS.xyz), TransformObjectToWorldNormal(input.normalOS));
+                output.cut = CutData(input);
+                return output;
             }
 
-            half4 ShadowFrag() : SV_Target
+            half4 ShadowFrag(ShadowVaryings input) : SV_Target
             {
+                Cut(input.cut);
                 return 0;
             }
             ENDHLSL
@@ -131,14 +166,24 @@ Shader "The Ravine/Objects/Remains"
             #pragma vertex DepthVert
             #pragma fragment DepthFrag
 
-            float4 DepthVert(Attributes input) : SV_POSITION
+            struct DepthVaryings
             {
-                return TransformObjectToHClip(input.positionOS.xyz);
+                float4 positionCS : SV_POSITION;
+                float3 cut : TEXCOORD0;
+            };
+
+            DepthVaryings DepthVert(Attributes input)
+            {
+                DepthVaryings output;
+                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.cut = CutData(input);
+                return output;
             }
 
-            half DepthFrag(float4 positionCS : SV_POSITION) : SV_Target
+            half DepthFrag(DepthVaryings input) : SV_Target
             {
-                return positionCS.z;
+                Cut(input.cut);
+                return input.positionCS.z;
             }
             ENDHLSL
         }
@@ -159,6 +204,7 @@ Shader "The Ravine/Objects/Remains"
             {
                 float4 positionCS : SV_POSITION;
                 float3 normalWS : TEXCOORD0;
+                float3 cut : TEXCOORD1;
             };
 
             NormalsVaryings DepthNormalsVert(Attributes input)
@@ -166,11 +212,13 @@ Shader "The Ravine/Objects/Remains"
                 NormalsVaryings output;
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                output.cut = CutData(input);
                 return output;
             }
 
             half4 DepthNormalsFrag(NormalsVaryings input) : SV_Target
             {
+                Cut(input.cut);
                 float3 normalWS = normalize(input.normalWS);
                 #if defined(_GBUFFER_NORMALS_OCT)
                 float2 octNormalWS = PackNormalOctQuadEncode(normalWS);
