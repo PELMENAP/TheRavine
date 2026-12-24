@@ -20,7 +20,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 30 | 6216 |
+| `Assets/Scripts/Editor` | 31 | 6298 |
 | `Assets/Scripts/EntitySystem` | 9 | 1059 |
 | `Assets/Scripts/EntitySystem/AI` | 18 | 3691 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3546 |
@@ -63,7 +63,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3223 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2566 |
-| `Assets/Scripts/GameSceneManagerSystem` | 10 | 1665 |
+| `Assets/Scripts/GameSceneManagerSystem` | 10 | 1668 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 317 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 364 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 319 |
@@ -127,7 +127,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 944 |
 | `Assets/Scripts/UI/Windows` | 3 | 297 |
-| `Assets/Tests/EditMode` | 241 | 50630 |
+| `Assets/Tests/EditMode` | 242 | 50659 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies

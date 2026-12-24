@@ -135,10 +135,22 @@ float2 RockOrientation(float2 uv, float tile)
     return lerp(uv, rotated, frac(tile * 0.5) * 2.0);
 }
 
+float2 RockOffset(float tile)
+{
+    return frac((tile + 1.0) * float2(0.75487767, 0.56984029));
+}
+
+// The two neighbouring variants at a place: tile is the first, the result is the share of the next one.
+float RockVariation(float2 uv, out float tile)
+{
+    float variation = TerrainValueNoise(uv * 0.46) * 7.0;
+    tile = floor(variation);
+    return smoothstep(0.2, 0.8, frac(variation));
+}
+
 float3 SampleRockVariant(TEXTURE2D_PARAM(tex, samplerTex), float2 uv, float2 dx, float2 dy, float tile)
 {
-    float2 offset = frac((tile + 1.0) * float2(0.75487767, 0.56984029));
-    return SAMPLE_TEXTURE2D_GRAD(tex, samplerTex, RockOrientation(uv, tile) + offset,
+    return SAMPLE_TEXTURE2D_GRAD(tex, samplerTex, RockOrientation(uv, tile) + RockOffset(tile),
         RockOrientation(dx, tile), RockOrientation(dy, tile)).rgb;
 }
 
@@ -148,9 +160,8 @@ float3 SampleRavineRock(TEXTURE2D_PARAM(tex, samplerTex), float2 uv, float2 dx, 
     if (max(dot(dx, dx), dot(dy, dy)) > 0.36)
         return SAMPLE_TEXTURE2D_GRAD(tex, samplerTex, uv, dx, dy).rgb;
 
-    float variation = TerrainValueNoise(uv * 0.46) * 7.0;
-    float tile = floor(variation);
-    float blend = smoothstep(0.2, 0.8, frac(variation));
+    float tile;
+    float blend = RockVariation(uv, tile);
     UNITY_BRANCH
     if (blend <= 0.0) return SampleRockVariant(TEXTURE2D_ARGS(tex, samplerTex), uv, dx, dy, tile);
     UNITY_BRANCH

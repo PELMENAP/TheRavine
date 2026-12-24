@@ -42,6 +42,7 @@ public sealed class ClientGraphics : IClientGraphics
     private readonly ReflectionSelection reflection = new();
     private float nextReflectionCheck;
     private static readonly ShaderTagId lightModeTag = new("LightMode");
+    private static readonly int surfaceNormalsOffId = Shader.PropertyToID("_SurfaceNormalsOff");
     private Material waterMaterial;
     private Shader waterShader;
     private bool waterDepthNormals, waterDepthNormalsOnly;
@@ -282,6 +283,7 @@ public sealed class ClientGraphics : IClientGraphics
 
         int index = Array.IndexOf(QualitySettings.names, options.Preset == GraphicsPreset.Low ? "Low" : "Default");
         if (index >= 0 && index != QualitySettings.GetQualityLevel()) QualitySettings.SetQualityLevel(index);
+        Shader.SetGlobalFloat(surfaceNormalsOffId, options.Preset == GraphicsPreset.Low ? 1f : 0f);
         QualitySettings.shadows = options.Shadows ? ShadowQuality.All : ShadowQuality.Disable;
         original = QualitySettings.renderPipeline;
         var source = (original != null ? original : GraphicsSettings.defaultRenderPipeline) as UniversalRenderPipelineAsset;
@@ -501,6 +503,7 @@ public sealed class ClientGraphics : IClientGraphics
         RenderPipelineManager.beginCameraRendering -= BeforeCamera;
         RestoreCamera();
         ReleasePipeline();
+        Shader.SetGlobalFloat(surfaceNormalsOffId, 0f);
         trace.Stop();
         ReleaseWorld();
         reflection.Reset();

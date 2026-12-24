@@ -48,7 +48,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 539 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 534 |
-| `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 518 |
+| `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 521 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 514 |
@@ -1983,31 +1983,31 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs`
 
-- 12–518 class ClientGraphics
-  - 51 SetReflections
-  - 57 SetReflectionSurfaces
-  - 64 ApplyReflections
-  - 72 ReflectionCaps
-  - 84 WaterFacts
-  - 112 SetLighting
-  - 127 SetTrace
-  - 137 Apply
-  - 157 FindFeature
-  - 160 FindFeature
-  - 183 Capabilities
-  - 205 RefreshLighting
-  - 227 ApplyLightingChange
-  - 234 DisposeProbes
-  - 248 TryOverride
-  - 268 Clear
-  - 279 ConfigurePipeline
-  - 303 ConfigureVolume
-  - 374 BeforeCamera
-  - 380 BeforeFrame
-  - 459 RestoreCamera
-  - 472 ReleasePipeline
-  - 482 ReleaseWorld
-  - 496 Dispose
+- 12–521 class ClientGraphics
+  - 52 SetReflections
+  - 58 SetReflectionSurfaces
+  - 65 ApplyReflections
+  - 73 ReflectionCaps
+  - 85 WaterFacts
+  - 113 SetLighting
+  - 128 SetTrace
+  - 138 Apply
+  - 158 FindFeature
+  - 161 FindFeature
+  - 184 Capabilities
+  - 206 RefreshLighting
+  - 228 ApplyLightingChange
+  - 235 DisposeProbes
+  - 249 TryOverride
+  - 269 Clear
+  - 280 ConfigurePipeline
+  - 305 ConfigureVolume
+  - 376 BeforeCamera
+  - 382 BeforeFrame
+  - 461 RestoreCamera
+  - 474 ReleasePipeline
+  - 484 ReleaseWorld
+  - 498 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs`
 

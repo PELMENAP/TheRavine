@@ -6,7 +6,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 |---|---|
 | `docs/map/core.md` | Entry point, scene lifecycle, services, saves, settings, timers, input, sound, day cycle |
 | `docs/map/graphics.md` | Client quality profiles, URP, AO, GI, probes, SSR, display settings |
-| `docs/map/lighting.md` | Sun shadows, sky ambient, sun shafts and lens flares |
+| `docs/map/lighting.md` | Sun shadows, sky ambient, sun shafts and lens flares, normal maps |
 | `docs/map/entities.md` | `AEntity`, components, player / mob entities, mob streaming, small gameplay modules |
 | `docs/map/player-net.md` | Player controller, Netcode, server authority, camera input |
 | `docs/map/player-needs.md` | Eating at hand, rock for the nest, chronicle of the player's line |

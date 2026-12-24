@@ -1,4 +1,4 @@
-# Lighting: sun shadows, sky ambient, sun shafts
+# Lighting: sun shadows, sky ambient, sun shafts, surface relief
 
 The sun itself is `DayCycle` ([core.md](core.md)); quality profiles, AO, GI and SSR are in [graphics.md](graphics.md); clouds and their shadows in [weather.md](weather.md).
 
@@ -10,6 +10,8 @@ The sun itself is `DayCycle` ([core.md](core.md)); quality profiles, AO, GI and 
 | `RavineSunShafts` | `Assets/Scripts/GameSceneManagerSystem/RavineSunShafts.cs` | Renderer feature: shafts of light and lens flares; its settings are on the renderer asset |
 | Sun shafts shader | `Assets/Resources/Weather/SunShafts.shader` | Mask of open sky, two radial blurs, composite with flares |
 | `GraphicsProfileSetup` | `Assets/Scripts/Editor/GraphicsProfileSetup.cs` | Before interactive Play and a client build: installs the features and the shadow bias into the assets |
+| `NormalMapSetup` | `Assets/Scripts/Editor/NormalMapSetup.cs` | Called by `GraphicsProfileSetup`: puts the normal maps on the materials |
+| Normal map generator | `tools/normalmaps.py` | Writes the maps in `Assets/Sprites/Textures/Normals` from the colour textures |
 
 ## Shadows of the sun
 
@@ -34,6 +36,18 @@ The sun itself is `DayCycle` ([core.md](core.md)); quality profiles, AO, GI and 
 4. Haze at the camera is the `FogCycle` density (`SkyCover.FogDensity`, `FogTop`) times the fog map. A little strengthens the shafts, thick fog hides shafts and flares. Under water there are none.
 5. Flares follow the seen share of the sun disc, sampled at its place, and vanish when the sun leaves the frame.
 6. The passes run at a quarter of the resolution, after the volumetric fog and before bloom. The composite adds light and never darkens.
+
+## Relief from normal maps
+
+- `SurfaceNormals.png` is an array of 12 layers in one row: the 10 layers of `TerrainTextureArray.asset` in their order, then rock and snow. Beach sand uses the desert layer.
+  A new or moved albedo layer needs the same change in the layer list of the generator, in the layer numbers of `BiomeTerrainCommon.hlsl` and in `NormalMapSetup.SurfaceLayers`.
+- The generator reads light tones as high. After changing a ground, bark or cliff texture run it again; the import settings stay in the .meta files.
+- `TerrainNormal` sums the relief as a gradient in world axes, so the triplanar rock needs no tangents. `TerrainCover` gives colour and relief the same shares.
+- `_NormalStrength` of the terrain material is 0 in the shader and 1 after `NormalMapSetup`. The relief fades out by `_NormalFarDistance`; farther pixels read no normal map.
+- Low turns the ground relief off through the global `_SurfaceNormalsOff`, written by `ClientGraphics`. Objects keep theirs.
+- `Remains.shader` takes the axes of the bark from screen derivatives, because its meshes have no tangents. Blocks and branches use URP Lit.
+- `NormalMapSetup` skips a material that already has a normal map. Sprite items, far trees, meat, saplings and the backdrop have none.
+- The `DepthNormals` pass writes the mapped normal, so AO and GI see the relief.
 
 ## Opaque shaders and the depth prepass
 

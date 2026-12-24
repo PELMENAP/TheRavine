@@ -44,6 +44,7 @@ public sealed class GraphicsProfileSetup : IPreprocessBuildWithReport
         EnsureAmbientOcclusion(renderer);
         EnsureSunShafts(renderer);
         foreach (string path in PipelinePaths) EnsureShadows(path);
+        NormalMapSetup.Install();
     }
 
     // A disabled feature stays as it is: that is a choice made in the renderer asset.

@@ -4,6 +4,9 @@ Shader "The Ravine/Objects/Remains"
     {
         _BaseMap ("Bark or Foliage", 2D) = "white" {}
         _BaseColor ("Color", Color) = (1, 1, 1, 1)
+        [Toggle(_NORMALMAP)] _UseNormalMap ("Use Normal Map", Float) = 0
+        [NoScaleOffset] [Normal] _BumpMap ("Bark Normals", 2D) = "bump" {}
+        _BumpScale ("Normal Strength", Range(0, 2)) = 1
         _Gloss ("Wet Gloss", Range(0, 1)) = 0
         _Translucency ("Translucency", Range(0, 1)) = 0
         [Toggle(_ALPHATEST_ON)] _AlphaClip ("Cut By Texture Alpha", Float) = 0
@@ -25,11 +28,14 @@ Shader "The Ravine/Objects/Remains"
         HLSLINCLUDE
         #pragma target 4.5
         #pragma shader_feature_local_fragment _ALPHATEST_ON
+        #pragma shader_feature_local_fragment _NORMALMAP
         #include "Assets/Shaders/Objects/FarObjectCommon.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             float4 _BaseColor;
+            float _UseNormalMap;
+            float _BumpScale;
             float _Gloss;
             float _Translucency;
             float _AlphaClip;
@@ -38,6 +44,7 @@ Shader "The Ravine/Objects/Remains"
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
 
         // Vertex colour: rgb tint, a weight of the bark texture.
         struct Attributes
@@ -53,6 +60,26 @@ Shader "The Ravine/Objects/Remains"
         {
             #if defined(_ALPHATEST_ON)
             clip(lerp(1.0, SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uvWeight.xy).a, uvWeight.z) - _Cutoff);
+            #endif
+        }
+
+        // The meshes have no tangents: the axes of the texture on the surface come from the screen derivatives.
+        float3 BarkNormal(float3 normalWS, float3 positionWS, float3 uvWeight)
+        {
+            #if defined(_NORMALMAP)
+            float3 positionDx = ddx(positionWS);
+            float3 positionDy = ddy(positionWS);
+            float2 uvDx = ddx(uvWeight.xy);
+            float2 uvDy = ddy(uvWeight.xy);
+            float3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uvWeight.xy), _BumpScale * uvWeight.z);
+            float3 acrossX = cross(positionDy, normalWS);
+            float3 acrossY = cross(normalWS, positionDx);
+            float3 tangentWS = acrossX * uvDx.x + acrossY * uvDy.x;
+            float3 bitangentWS = acrossX * uvDx.y + acrossY * uvDy.y;
+            float scale = sign(dot(positionDx, acrossX)) * rsqrt(max(max(dot(tangentWS, tangentWS), dot(bitangentWS, bitangentWS)), 1e-20));
+            return normalize(normalWS * normalTS.z + (tangentWS * normalTS.x + bitangentWS * normalTS.y) * scale);
+            #else
+            return normalWS;
             #endif
         }
 
@@ -106,7 +133,7 @@ Shader "The Ravine/Objects/Remains"
                 Cut(float3(input.uvFog.xy, input.color.a));
                 float3 bark = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb;
                 float3 albedo = input.color.rgb * lerp(float3(1.0, 1.0, 1.0), bark, input.color.a) * _BaseColor.rgb;
-                float3 normalWS = normalize(input.normalWS);
+                float3 normalWS = BarkNormal(normalize(input.normalWS), input.positionWS, float3(input.uvFog.xy, input.color.a));
                 float3 color = FarLighting(albedo, input.positionWS, normalWS, input.positionCS, _Translucency);
 
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
@@ -175,7 +202,7 @@ Shader "The Ravine/Objects/Remains"
             DepthVaryings DepthVert(Attributes input)
             {
                 DepthVaryings output;
-                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.positionCS = TransformWorldToHClip(TransformObjectToWorld(input.positionOS.xyz));
                 output.cut = CutData(input);
                 return output;
             }
@@ -199,18 +226,21 @@ Shader "The Ravine/Objects/Remains"
             #pragma vertex DepthNormalsVert
             #pragma fragment DepthNormalsFrag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Assets/Shaders/Include/DepthNormals.hlsl"
 
             struct NormalsVaryings
             {
                 float4 positionCS : SV_POSITION;
                 float3 normalWS : TEXCOORD0;
                 float3 cut : TEXCOORD1;
+                float3 positionWS : TEXCOORD2;
             };
 
             NormalsVaryings DepthNormalsVert(Attributes input)
             {
                 NormalsVaryings output;
-                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.cut = CutData(input);
                 return output;
@@ -219,14 +249,7 @@ Shader "The Ravine/Objects/Remains"
             half4 DepthNormalsFrag(NormalsVaryings input) : SV_Target
             {
                 Cut(input.cut);
-                float3 normalWS = normalize(input.normalWS);
-                #if defined(_GBUFFER_NORMALS_OCT)
-                float2 octNormalWS = PackNormalOctQuadEncode(normalWS);
-                float2 remapped = saturate(octNormalWS * 0.5 + 0.5);
-                return half4(PackFloat2To888(remapped), 0.0);
-                #else
-                return half4(NormalizeNormalPerPixel(normalWS), 0.0);
-                #endif
+                return EncodeDepthNormals(BarkNormal(normalize(input.normalWS), input.positionWS, input.cut));
             }
             ENDHLSL
         }
