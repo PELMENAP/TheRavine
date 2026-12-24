@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 22 | 1753 |
+| `Assets/Scripts/Core` | 23 | 1773 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
@@ -82,7 +82,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem` | 2 | 215 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 200 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1294 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 3966 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 3981 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 834 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 2970 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 30 | 6314 |
@@ -113,7 +113,6 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 969 |
 | `Assets/Scripts/Terminal/Rive` | 9 | 1326 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
-| `Assets/Scripts/Test` | 5 | 780 |
 | `Assets/Scripts/UI` | 2 | 171 |
 | `Assets/Scripts/UI/Body` | 9 | 1075 |
 | `Assets/Scripts/UI/Chronicle` | 3 | 177 |
@@ -152,7 +151,7 @@ References are resolved from GUIDs; `+N` is the number of package assemblies out
 | EntitySystem.Tests.EditMode | `Assets/Tests/EditMode` | Audio, BehavioursMap, Core, EntitySystem, Info, Inventory, LitMotion, ObjectSystem, Rive, UIInventory, UniTask, Unity.Netcode.Runtime +5 |
 | EntitySystem.Tests.Performance | `Assets/Tests/Performance` | Core, EntitySystem, Unity.PerformanceTesting +2 |
 
-Folders compiled into `Assembly-CSharp` (no asmdef above them): `Assets/Scripts/Editor`, `Assets/Scripts/GameSceneManagerSystem`, `Assets/Scripts/Terminal`, `Assets/Scripts/Test`.
+Folders compiled into `Assembly-CSharp` (no asmdef above them): `Assets/Scripts/Editor`, `Assets/Scripts/GameSceneManagerSystem`, `Assets/Scripts/Terminal`.
 
 ## Types declared in a file with another name
 
@@ -599,7 +598,6 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PerchBuildJob | struct | `Assets/Scripts/EntitySystem/Job/BirdPerchIndex.cs` | 77 |
 | PerchCollectIdsJob | struct | `Assets/Scripts/EntitySystem/Job/BirdPerchIndex.cs` | 56 |
 | PerchRemapJob | struct | `Assets/Scripts/EntitySystem/Job/BirdPerchIndex.cs` | 152 |
-| PeriodicEvent | class | `Assets/Scripts/Test/MarketSimulator.cs` | 54 |
 | PerturbationEntry | struct | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Variance.cs` | 24 |
 | PickUpEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 4 |
 | PickUpResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 6 |
@@ -624,7 +622,6 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Point | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 105 |
 | PointCloudRecognizerPlus | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 6 |
 | PointOfInterest | struct | `Assets/Scripts/EntitySystem/AI/Entity/Components/PointsOfInterestComponent.cs` | 3 |
-| PointPathVisualizer | class | `Assets/Scripts/Test/PointDraw.cs` | 6 |
 | PooledAudio | class | `Assets/Scripts/SFX/Audio/AudioService.cs` | 52 |
 | PooledObject | class | `Assets/Scripts/Core/PoolManager.cs` | 8 |
 | PriceBucket | struct | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | 4 |
@@ -752,9 +749,6 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Tornado | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.Tornado.cs` | 8 |
 | TornadoPacket | struct | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Weather.cs` | 44 |
 | TradeFee | struct | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 9 |
-| TradeHistory | class | `Assets/Scripts/Test/MarketCore.cs` | 321 |
-| TradeLot | class | `Assets/Scripts/Test/MarketCore.cs` | 299 |
-| Trader | class | `Assets/Scripts/Test/MarketCore.cs` | 271 |
 | TrainResult | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 66 |
 | TrainTicket | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 37 |
 | TranslationLutJob | struct | `Assets/Scripts/EntitySystem/Virology/TranslationTable.cs` | 80 |

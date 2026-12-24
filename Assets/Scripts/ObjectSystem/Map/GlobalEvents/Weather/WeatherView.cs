@@ -46,6 +46,9 @@ namespace TheRavine.Generator
         private const float ShaftMinStrength = 0.02f;
         private const float ShaftBaseInset = 0.05f;
         private const float ShaftBaseInsetLimit = 60f;
+        // Mirrored in Rain.shader: a box around the shaft, and its lean in the wind in radii.
+        private const int ShaftVertexCount = 36;
+        private const float ShaftLeanMax = 0.15f;
         private const float CloudReachPerHeight = 2.5f;
 
         private static readonly int MapId       = Shader.PropertyToID("_WeatherMap");
@@ -54,6 +57,9 @@ namespace TheRavine.Generator
         private static readonly int RainTimeId  = Shader.PropertyToID("_RainTime");
         private static readonly int RainBoxId   = Shader.PropertyToID("_RainBox");
         private static readonly int ShaftWidthId = Shader.PropertyToID("_ShaftWidth");
+        private static readonly int ShaftDepthId = Shader.PropertyToID("_ShaftDepth");
+        private static readonly int CullId      = Shader.PropertyToID("_Cull");
+        private static readonly int ZTestId     = Shader.PropertyToID("_ZTest");
         private static readonly int ShaftsId    = Shader.PropertyToID("_RainShafts");
         private static readonly int SunDirectionId = Shader.PropertyToID("_WeatherSunDirection");
         private static readonly int ShadowId    = Shader.PropertyToID("_WeatherShadow");
@@ -106,6 +112,7 @@ namespace TheRavine.Generator
         private readonly CloudShadowMap _shadowMap;
         private WindField _windField;
         private int _shaftCount;
+        private Camera _depthCamera;
         private int _version = -1;
         private float2 _wind;
         private float2 _gust;
@@ -164,6 +171,9 @@ namespace TheRavine.Generator
         {
             if (shaft) material.EnableKeyword(ShaftKeyword);
             else material.DisableKeyword(ShaftKeyword);
+            // A shaft is a volume: its box shows the far sides and ends at the scene depth by itself.
+            material.SetFloat(CullId, (float)(shaft ? CullMode.Front : CullMode.Off));
+            material.SetFloat(ZTestId, (float)(shaft ? CompareFunction.Always : CompareFunction.LessEqual));
             material.renderQueue = (int)RenderQueue.Transparent + (shaft ? 1 : 2);
         }
 
@@ -293,7 +303,7 @@ namespace TheRavine.Generator
                 DrawClouds(camera, eye, motion.At(since));
                 bool showDrops = _settings.dropCount > 0 && eye.y - _box.y * 0.5f < _weather.Rules.cloudPlaneY
                                  && RainNear(eye.xz - drift);
-                DrawShafts(camera, showDrops);
+                DrawShafts(camera);
                 if (showDrops) DrawDrops(camera, eye);
             }
 
@@ -399,7 +409,7 @@ namespace TheRavine.Generator
                     B = new float4(bottom, top, seed, math.lerp(0.04f, 0.6f, evaporation)),
                     Motion = new float4(_weather.CellSteer(i), 0f, 0f)
                 };
-                float extent = radius * halfWidth;
+                float extent = radius * halfWidth * (1f + ShaftLeanMax);
                 min = math.min(min, new float3(at.x - extent, bottom, at.y - extent));
                 max = math.max(max, new float3(at.x + extent, top, at.y + extent));
             }
@@ -494,12 +504,16 @@ namespace TheRavine.Generator
             Graphics.RenderPrimitives(in _dropParams, MeshTopology.Triangles, 6, count);
         }
 
-        private void DrawShafts(Camera camera, bool showDrops)
+        private void DrawShafts(Camera camera)
         {
+            if (_depthCamera != camera)
+            {
+                _depthCamera = camera;
+                _shaftProps.SetFloat(ShaftDepthId, SceneDepth.Require(camera) ? 1f : 0f);
+            }
             if (_shaftCount == 0) return;
             _shaftParams.camera = camera;
-            _shaftProps.SetVector(RainBoxId, new Vector4(_box.x, _box.y, _box.z, showDrops ? 1f : 0f));
-            Graphics.RenderPrimitives(in _shaftParams, MeshTopology.Triangles, 6, _shaftCount);
+            Graphics.RenderPrimitives(in _shaftParams, MeshTopology.Triangles, ShaftVertexCount, _shaftCount);
         }
 
         private bool RainNear(float2 p)
@@ -559,6 +573,7 @@ namespace TheRavine.Generator
             DestroyMaterial(_ownedShafts);
             DestroyMaterial(_ownedCloud);
             _windField = null;
+            _depthCamera = null;
         }
     }
 }
