@@ -23,7 +23,7 @@ MonoBehaviour:
   decaySeconds: 0
   isFood: 0
   foodKind: 0
-  evolutionStep: {fileID: 0}
+  evolutionStep: {fileID: 11400000, guid: 1c94f756ba3d0f29facea1cf91be7fec, type: 2}
   additionalOccupiedCells: []
   buildGrid: 0
   placementKind: 0

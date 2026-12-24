@@ -112,6 +112,7 @@ MonoBehaviour:
   restMaxSteps: 3
   panicHpRelease: 0.15
   panicDangerRelease: 0.6
+  panicStressWeight: 0.4
   threatMinDanger: 0.1
   statsEmaAlpha: 0.1
   fearInvertStrength: 1.5
@@ -196,12 +197,17 @@ MonoBehaviour:
   cellMutationChance: 0.2
   cellMutationSigma: 0.1
   cellMorphogenCost: 0.02
+  cellAdhesionCost: 0.004
+  cellBondShareRate: 0.5
+  cellBondGuard: 0.85
+  cellBondDrainSave: 0.6
   biosphereEmigrantsPerChunkTick: 8
   biosphereSporesPerChunkTick: 2
   cellSporeEnergy: 3
   cellSporeCost: 1
   biosphereSporeMaxCells: 192
   biosphereTimeScale: 4
+  biosphereFarTicks: 2
   biosphereViewEnabled: 1
   biosphereViewPanel: 1
   biosphereViewRadius: 120
@@ -403,6 +409,7 @@ MonoBehaviour:
     drainMul: 1
     fruitEnergy: 0
     fruitInterval: 0
+    bondPull: 1
     visualScale: 1
     visualTint: {r: 1, g: 1, b: 1, a: 1}
   - name: Root
@@ -410,6 +417,7 @@ MonoBehaviour:
     drainMul: 1.2
     fruitEnergy: 0
     fruitInterval: 0
+    bondPull: 1
     visualScale: 0.7
     visualTint: {r: 0.6, g: 0.6, b: 0.6, a: 1}
   - name: Fruit
@@ -417,6 +425,7 @@ MonoBehaviour:
     drainMul: 1.5
     fruitEnergy: 6
     fruitInterval: 20
+    bondPull: 3
     visualScale: 1.4
     visualTint: {r: 1.3, g: 1.3, b: 1.3, a: 1}
   cellSpecies:
@@ -432,17 +441,17 @@ MonoBehaviour:
       arg: 0
       threshold: 0
       rate: 0.3
-    - sensor: 0
+    - sensor: 7
       compare: 1
       action: 4
       arg: 1
-      threshold: 0.8
+      threshold: 0.6
       rate: 0
-    - sensor: 0
+    - sensor: 7
       compare: 0
       action: 4
       arg: 2
-      threshold: 2
+      threshold: 0.8
       rate: 0
     - sensor: 5
       compare: 0
@@ -450,17 +459,17 @@ MonoBehaviour:
       arg: 0
       threshold: 30
       rate: 0
-    - sensor: 0
+    - sensor: 6
       compare: 0
-      action: 3
+      action: 6
       arg: 0
-      threshold: 18
-      rate: 0
+      threshold: 0
+      rate: 0.8
     - sensor: 0
       compare: 0
       action: 5
       arg: 0
-      threshold: 6
+      threshold: 12
       rate: 0.25
   - name: Pioneer
     weight: 1
@@ -490,7 +499,7 @@ MonoBehaviour:
       compare: 0
       action: 3
       arg: 0
-      threshold: 12
+      threshold: 24
       rate: 0
     - sensor: 0
       compare: 0
@@ -498,6 +507,12 @@ MonoBehaviour:
       arg: 0
       threshold: 4
       rate: 0.6
+    - sensor: 0
+      compare: 0
+      action: 6
+      arg: 1
+      threshold: 4
+      rate: 0.5
   - name: Fruiter
     weight: 1
     founderEnergy: 4
@@ -510,24 +525,30 @@ MonoBehaviour:
       arg: 0
       threshold: 0
       rate: 0.3
-    - sensor: 0
+    - sensor: 7
+      compare: 1
+      action: 4
+      arg: 1
+      threshold: 0.55
+      rate: 0
+    - sensor: 7
       compare: 0
       action: 4
       arg: 2
-      threshold: 0.6
+      threshold: 0.55
       rate: 0
     - sensor: 5
       compare: 0
       action: 2
       arg: 0
-      threshold: 60
+      threshold: 40
       rate: 0
-    - sensor: 0
+    - sensor: 6
       compare: 0
-      action: 3
-      arg: 0
-      threshold: 18
-      rate: 0
+      action: 6
+      arg: 2
+      threshold: 0
+      rate: 0.8
     - sensor: 0
       compare: 0
       action: 5
@@ -625,6 +646,12 @@ MonoBehaviour:
   cameraDistanceMax: 50
   cameraDistanceMin: 10
   cameraTerrainClearance: 2
+  chronicleWinterSeconds: 300
+  chronicleSickSeconds: 20
+  chronicleDyingFraction: 0.2
+  chronicleRecoveredFraction: 0.6
+  chronicleTrailDistance: 400
+  chronicleDeepGenerations: 4
   codexMaxLaws: 32
   codexMaxAxesPerLaw: 3
   codexMaxDeltaPerAxis: 0.3
@@ -688,6 +715,7 @@ MonoBehaviour:
   codexInvestFraction: 0.05
   codexPerturbation: 0.1
   codexMinColonyStore: 20
+  codexStakeCapacity: 512
   codexTrendEpsilon: 0.002
   kinSearchRangeMul: 2
   nestFarRadiusMul: 3
@@ -858,6 +886,7 @@ MonoBehaviour:
   workerAgeEnd: 0.5
   polyethismStimulus: 0.4
   juvenileHealthMul: 0.5
+  juvenileUpkeepMul: 0.4
   reproductionTransferEnabled: 1
   birthEnergyTransfer: 0.8
   birthHealthTransfer: 0.8
@@ -959,7 +988,7 @@ MonoBehaviour:
   critterTickInterval: 0.25
   critterMaxStep: 1
   critterFoundersPerChunk: 12
-  critterReseedRate: 0.2
+  critterReseedRate: 0.02
   critterReseedRareBias: 0.05
   critterReseedMaxPerChunk: 12
   critterFounderNoise: 0.3
@@ -998,20 +1027,31 @@ MonoBehaviour:
   critterToxinCost: 1
   critterFleeSpeed: 0.95
   critterViralGrowth: 0.02
-  critterViralDrainMul: 1
+  critterViralDrainMul: 30
   critterViralClearance: 0.01
   critterImmuneClearance: 0.05
   critterImmuneUpkeep: 0.5
   critterViralContactChance: 0.1
+  critterViralContactCells: 1
+  critterViralCrossSpecies: 0.02
+  critterViralEmergence: 0.000002
+  critterViralRecipe: 04171717y
   critterViralLoadStart: 0.2
   critterGnawMinDiet: 0.15
-  critterWoodBiteEnergy: 2
-  critterWoodBitePortion: 0.02
+  critterWoodBiteEnergy: 0.2
+  critterWoodBitePortion: 0.002
+  critterWoodDefence: 0.9
+  critterWoodHeal: 0.0005
   critterDeadWoodWearMul: 3
   critterStoneBitePortion: 0.02
   critterStoneBiteCost: 0.1
   critterStoneFertility: 0.002
   critterStoneFertilityCeiling: 1.5
+  critterFoodSearchTicks: 2
+  critterThinkTicks: 2
+  critterTreadSample: 4
+  critterFarTicks: 4
+  critterFarMaxTurn: 1.6
   critterViewEnabled: 1
   critterViewRadius: 80
   critterViewMaxInstances: 20000
@@ -2047,12 +2087,19 @@ MonoBehaviour:
   nestRelocationEnabled: 1
   buddingScoreMargin: 0.15
   buddingMinAdults: 24
+  buddingCrowdAdults: 50
+  buddingCrowdCooldown: 0.25
+  buddingMinDistance: 60
   buddingMinStorage: 40
   buddingCooldown: 600
   buddingMaxCivilColonies: 32
   buddingShare: 0.4
   buddingStorageShare: 0.4
   buddingSlotWait: 120
+  colonyMergeEnabled: 1
+  colonyMergeMembers: 5
+  colonyMergeDelay: 180
+  colonyMergeGrace: 600
   colonySpeechTableEnabled: 1
   brainDistanceEnabled: 1
   brainDistanceMaxColonies: 32
@@ -2128,6 +2175,16 @@ MonoBehaviour:
   plantImmigrationWeight: 0.2
   foodGrowthWinter: 0.25
   foodGrowthSummer: 1.75
+  plantDryGrowth: 0.4
+  plantWetGrowth: 4
+  plantMoistureHalfLife: 400
+  treeSeedsEnabled: 1
+  treeSeedRate: 0.002
+  treeSeedImmigration: 0.0005
+  treeSeedCapacity: 20
+  treeSeedHalfLife: 3600
+  treeGermination: 0.06
+  treeChunkCapacity: 40
   pastureDepletionPerEat: 0.02
   pastureRecoveryPerSecond: 0.005
   soilReturnFraction: 0.5
@@ -2142,7 +2199,10 @@ MonoBehaviour:
   seasonPeriod: 1800
   ecologyTickInterval: 0.5
   ecologyMaxStep: 2
+  ecologyMaxChunksPerFrame: 32
   lifeJobsDeferred: 1
+  lifeLeversEnabled: 1
+  lifeFarDistance: 100
   largeFoodEnergy: 60
   largeFoodWindow: 3
   largeFoodShare: 0.5
@@ -2173,6 +2233,155 @@ MonoBehaviour:
   dietMeatFloor: 0.7
   winterWiltTau: 540
   unreachableFoodSeconds: 120
+  economyEnabled: 1
+  playerStartMoney: 0
+  colonyStartMoney: 1000
+  vaultStartMoney: 100000
+  moneyDecayInterval: 600
+  moneyDecayShare: 0.01
+  economyGoods:
+  - objectId: 12
+    basePrice: 4
+  - objectId: 13
+    basePrice: 4
+  - objectId: 37
+    basePrice: 6
+  - objectId: 40
+    basePrice: 5
+  nestFee: 0.02
+  postFee: 0.01
+  postStorageShare: 0.3
+  postStandingShare: 0.6
+  guestRestFee: 1
+  guestRestInterval: 5
+  casinoEnabled: 1
+  casinoPays: 050000000f0000002300000032000000050000000f0000002300000032000000050000000f0000002300000032000000050000000f00000023000000320000001400000032000000640000002c0100001400000032000000640000002c0100001400000032000000640000002c01000032000000640000002c010000f401000032000000640000002c010000f401000064000000f4010000e80300008813000001000000050000000a0000001e00000000000000000000000000000000000000i
+  casinoPayoutFactors:
+  - 0.47
+  - 0.8
+  - 0.71
+  casinoMaxBet: 1000
+  casinoMaxWinShare: 0.25
+  casinoMaxFreeGames: 1000
+  dealStepInterval: 0.5
+  bountiesEnabled: 1
+  bountyCapacity: 64
+  bountyMaxPerFunder: 4
+  bountyMaxRate: 100
+  bountyMaxTotal: 100000
+  bountyMaxSeconds: 1800
+  bountyColonyRate: 0.25
+  bountyFuelRate: 0.5
+  bountyColonyTotal: 200
+  bountyColonySeconds: 300
+  bountyRewardPerCoin: 0.02
+  bountyRewardCap: 0.5
+  knowledgeTradeEnabled: 1
+  lessonCapacity: 64
+  lessonOfferCapacity: 32
+  lessonRadius: 6
+  lessonSeconds: 60
+  lessonExpirySeconds: 600
+  lessonPrice: 20
+  lessonRecordBonus: 0.05
+  lessonRecordCap: 20
+  lessonMaxPrice: 10000
+  lessonCapGap: 1
+  lessonXpBonus: 1
+  lessonSearchesPerStep: 4
+  lessonScanPerStep: 64
+  newsOfferCapacity: 32
+  newsMaxPerSeller: 4
+  newsSaleCapacity: 64
+  newsMemory: 256
+  newsMaxPrice: 10000
+  newsColonyPrice: 10
+  newsOfferSeconds: 600
+  newsCheckSeconds: 600
+  newsCheckRadius: 8
+  newsMergeRadius: 12
+  newsChecksPerStep: 8
+  newsSellEnergy: 5
+  newsSellDanger: 0.5
+  newsFoodEnergy: 10
+  newsDanger: 0.8
+  newsTrustGain: 0.2
+  newsFalseLoss: 0.5
+  newsStaleLoss: 0.1
+  newsTrustTau: 3600
+  predictionPrice: 10
+  predictionSeconds: 600
+  caravansEnabled: 1
+  caravanCapacity: 8
+  caravanSpeed: 2
+  caravanProbe: 1
+  caravanStuckSeconds: 60
+  caravanPathCell: 3
+  caravanDetour: 60
+  caravanProgressStep: 0.5
+  caravanArriveRadius: 3
+  caravanBiteRadius: 3
+  caravanFoodKeep: 0.6
+  caravanFoodWant: 0.5
+  caravanInterval: 300
+  caravanMinFood: 15
+  caravanMaxFood: 200
+  caravanMaxStone: 16
+  caravanGuardSlots: 4
+  caravanGuardRadius: 6
+  caravanGuardGrace: 3
+  caravanGuardShield: 0.2
+  caravanGuardShieldMax: 0.8
+  caravanGuardShare: 0.1
+  caravanRecruitRadius: 20
+  peddlersEnabled: 1
+  peddlerCapacity: 2
+  peddlerInterval: 240
+  peddlerShelf: 60
+  peddlerLoad: 24
+  peddlerAway: 60
+  peddlerReach: 1.5
+  peddlerLeaveShare: 0.5
+  peddlerToll: 0.1
+  loansEnabled: 1
+  loanCapacity: 32
+  loanYoungSeconds: 600
+  loanMinAmount: 20
+  loanMaxAmount: 200
+  loanWantBelow: 100
+  loanFirstShare: 0.5
+  loanSecondSeconds: 180
+  loanGraceSeconds: 300
+  loanDueSeconds: 1200
+  loanBaseRate: 0.05
+  loanRiskRate: 0.4
+  loanSafeMembers: 10
+  loanVaultShare: 0.1
+  loanVaultRisk: 0.6
+  loanScan: 64
+  tradeLendRange: {x: 0, y: 1}
+  tradeLendStep: 0.2
+  lotLifetime: 600
+  maxLotsPerOwnerPerGood: 4
+  maxOrderQuantity: 64
+  maxOrderPrice: 1000000
+  censusChunksPerStep: 16
+  censusStepInterval: 0.5
+  censusAverageSeconds: 600
+  makerInterval: 30
+  makerQuantity: 8
+  makerSpread: 0.1
+  priceElasticity: 0.5
+  priceMinMul: 0.25
+  priceMaxMul: 4
+  priceBucketSeconds: 60
+  priceBucketCount: 60
+  tradeWindow: 60
+  tradeMaxQuantity: 8
+  tradeReserveRange: {x: 0, y: 0.8}
+  tradeReserveStep: 0.1
+  tradeToleranceRange: {x: 0.1, y: 2}
+  tradeToleranceStep: 0.2
   knowledgeEnabled: 1
   knowledgeObserveInterval: 5
   knowledgeSearchInterval: 2

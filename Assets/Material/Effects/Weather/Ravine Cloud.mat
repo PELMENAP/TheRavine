@@ -117,9 +117,11 @@ Material:
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 1
+    - _CirrusExtinction: 0.22
+    - _CirrusOpacity: 0.6
     - _CirrusShade: 1
     - _CirrusThickness: 90
-    - _CirrusWarp: 0.87
+    - _CirrusWarp: 2
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _Cull: 2
@@ -180,7 +182,7 @@ Material:
     - _SlabTop: 0.6
     - _Smoothness: 0.5
     - _SmoothnessTextureChannel: 0
-    - _Softness: 0.2
+    - _Softness: 0.214
     - _SpecularHighlights: 1
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
@@ -191,7 +193,7 @@ Material:
     - _StepGrowth: 2
     - _StepLength: 200
     - _StormDarken: 0.385
-    - _Sun: 2
+    - _Sun: 5
     - _SunFlare: 0.4
     - _SunSize: 0.15
     - _Surface: 0

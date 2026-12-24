@@ -426,6 +426,8 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 7fc5d30b50c3ae1bf898b2fc24db6183, type: 2}
     - {fileID: 11400000, guid: 42c5f2ac4ddf8f5fa92f939f203a8a99, type: 2}
     - {fileID: 11400000, guid: a2e5f77f50fa5ed4bbd69a55acc8b957, type: 2}
+    - {fileID: 11400000, guid: 7cba1e85ca232484da942d705386abb5, type: 2}
+    - {fileID: 11400000, guid: 2e17be4121d4c2540a53eb01b8b7fc2e, type: 2}
     maxObjectsPerChunk: 2048
     structurePresets:
     - {fileID: 11400000, guid: b1f96c1aa6ce25045927aa2a99943541, type: 2}
@@ -866,6 +868,7 @@ MonoBehaviour:
     cloudShadowResolution: 128
     cloudShadowInterval: 0.25
     cloudNoiseSize: 256
+    tornadoMaterial: {fileID: 0}
     lightning:
       boltMaterial: {fileID: 0}
       maxBolts: 8
