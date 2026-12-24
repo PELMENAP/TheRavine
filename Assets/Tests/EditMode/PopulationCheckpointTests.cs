@@ -203,6 +203,7 @@ public class PopulationCheckpointTests
         }
         Assert.Greater(at, 0);
         bytes.RemoveRange(at, HeldFoodBytes);
+        DropNewGenes(bytes);
         byte[] old = bytes.ToArray();
         BitConverter.GetBytes(7).CopyTo(old, 4);
 
@@ -214,7 +215,47 @@ public class PopulationCheckpointTests
         Assert.AreEqual(0, agent.HeldMaturity);
         Assert.IsFalse(agent.HeldInfected);
         Assert.IsNull(agent.HeldCodons);
-        CollectionAssert.AreEqual(s.Agents[0].Genes, agent.Genes);
+        AssertOldGenesKept(s.Agents[0].Genes, agent.Genes);
+    }
+
+    // The genes are the last field of the last agent, so a file of one agent loses the new ones from its end.
+    private static void DropNewGenes(System.Collections.Generic.List<byte> bytes)
+    {
+        int drop = sizeof(float) * (PopulationSnapshot.GeneCount - PopulationSnapshot.GeneCountV8);
+        bytes.RemoveRange(bytes.Count - drop, drop);
+    }
+
+    private static void AssertOldGenesKept(float[] saved, float[] loaded)
+    {
+        Assert.AreEqual(GeneticParameters.GeneCount, loaded.Length);
+        for (int i = 0; i < PopulationSnapshot.GeneCountV8; i++) Assert.AreEqual(saved[i], loaded[i], $"gene {i}");
+        Assert.AreEqual(1f, loaded[GeneticParameters.IdxObedience]);
+        Assert.AreEqual(0f, loaded[GeneticParameters.IdxHandleBias]);
+    }
+
+    [Test]
+    public void AVersion8CheckpointLoadsWithNeutralNewGenes()
+    {
+        Assert.AreEqual(GeneticParameters.GeneCount, PopulationSnapshot.GeneCount);
+        Assert.AreEqual(GeneticParameters.IdxObedience, PopulationSnapshot.GeneCountV8);
+        var s = ExampleWithHeldFood();
+        using var written = new MemoryStream();
+        PopulationRepository.Write(written, s);
+        var bytes = new System.Collections.Generic.List<byte>(written.ToArray());
+        DropNewGenes(bytes);
+        byte[] old = bytes.ToArray();
+        BitConverter.GetBytes(8).CopyTo(old, 4);
+
+        using var stream = new MemoryStream(old);
+        var loaded = PopulationRepository.Read(stream, s.Seed, s.WorldCreated);
+        Assert.AreEqual(13.5f, loaded.Agents[0].HeldEnergy);
+        CollectionAssert.AreEqual(s.Agents[0].HeldCodons, loaded.Agents[0].HeldCodons);
+        AssertOldGenesKept(s.Agents[0].Genes, loaded.Agents[0].Genes);
+        Assert.DoesNotThrow(() => EntityManager.ValidatePopulationGenes(loaded));
+
+        BitConverter.GetBytes(PopulationSnapshot.Version).CopyTo(old, 4);
+        using var shortened = new MemoryStream(old);
+        Assert.Throws<InvalidDataException>(() => PopulationRepository.Read(shortened, s.Seed, s.WorldCreated), "a new file must hold every gene");
     }
 
     [TestCase("energy")]

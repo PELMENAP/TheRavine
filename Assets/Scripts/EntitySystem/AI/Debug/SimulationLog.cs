@@ -129,6 +129,8 @@ public sealed class SimulationLog : IDisposable
     private static readonly string FitnessSuffixPlaceholder = new string(',', WorldOnlyColumns - FitnessPrefixColumns);
     private readonly CorrelationAccumulator[] _skillCorr = new CorrelationAccumulator[ColonyRegistry.MaxColonies];
     private CorrelationAccumulator _worldSkillCorr;
+    private readonly CorrelationAccumulator[] _obedienceCorr = new CorrelationAccumulator[ColonyRegistry.MaxColonies];
+    private CorrelationAccumulator _worldObedienceCorr;
     private static readonly string SensePlaceholder = new string(',', 5);
     private static readonly string VirusPlaceholder = new string(',', 11);
     private const int CritterColumns = 18;
@@ -355,7 +357,7 @@ public sealed class SimulationLog : IDisposable
         SampleScenarioSite(now, entities);
         SampleStage3(entities);
         SampleStress(entities);
-        SampleSkillCorrelation(entities);
+        SampleFitnessCorrelations(entities);
         SampleHelp(entities, time);
         if (_anomalies != null)
         {
@@ -530,6 +532,7 @@ public sealed class SimulationLog : IDisposable
             WriteShare(_world[OffAdvice], _world[OffPlansStarted]);
             WriteHandling(_world, 0, _worldMoved);
             WriteWill(_world, 0, _worldWill);
+            WriteObedience(in _worldObedienceCorr);
             WriteEconomy(economy, null, -1, ledger);
             WriteBuilding(null, -1, ledger, evolution, colonies, n);
             WriteFoodWeb(critters, foodIndex, ledger, biosphere);
@@ -545,7 +548,7 @@ public sealed class SimulationLog : IDisposable
                 WriteCommon(time, season, winter, night, "colony", colony.ColonyId, colony.MemberCount, _delta, c * Stride,
                     _deltaLifespan[c], s.MeanFill, s.RestAtNestShare, s.StorageShare);
                 _writer.Write(FitnessPrefixPlaceholder);
-                WriteSkillCorrelation(in _skillCorr[colony.Index]);
+                WriteFitnessCorrelation(in _skillCorr[colony.Index]);
                 _writer.Write(FitnessSuffixPlaceholder);
                 WriteAttackFails(_delta, c * Stride);
                 WriteColonyDiagnostics(colony);
@@ -582,6 +585,7 @@ public sealed class SimulationLog : IDisposable
                 WriteShare(_delta[c * Stride + OffAdvice], _delta[c * Stride + OffPlansStarted]);
                 WriteHandling(_delta, c * Stride, _movedDelta[c]);
                 WriteWill(_delta, c * Stride, _willDelta[c]);
+                WriteObedience(in _obedienceCorr[colony.Index]);
                 WriteEconomy(economy, colony, c);
                 WriteBuilding(colony, c, ledger, evolution, colonies, n);
                 for (int i = 0; i < _critterSpeciesColumns + FoodWebTailColumns; i++) WriteComma();
@@ -653,7 +657,7 @@ public sealed class SimulationLog : IDisposable
         WriteInt(evolution != null ? evolution.FitnessOutliers : 0);
         WriteComma();
         WriteFloat(evolution != null ? evolution.AvgFitness : 0f);
-        WriteSkillCorrelation(in _worldSkillCorr);
+        WriteFitnessCorrelation(in _worldSkillCorr);
         WriteComma();
         WriteFloat(evolution != null ? evolution.AvgEntropy : 0f);
 
@@ -1071,6 +1075,7 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",things_put,things_moved_mean,things_retaken_self,things_retaken_other,piles_eaten_critter");
         sb.Append(",will_contests_flight,will_contests_home,will_contests_food,will_contests_kin");
         sb.Append(",will_held_flight,will_held_home,will_held_food,will_held_kin,will_energy,will_held_deaths,will_survived_share");
+        sb.Append(",obedience_mean,obedience_sd,obedience_fitness_corr");
         AppendEconomyHeader(sb);
         if (SimulationRules.Active.BuildingsEnabled) sb.Append(BuildingHeader);
         var species = SimulationRules.Active.CritterSpecies;
@@ -1172,10 +1177,12 @@ public sealed class SimulationLog : IDisposable
         }
     }
 
-    private void SampleSkillCorrelation(System.Collections.Generic.List<EntityModel> entities)
+    private void SampleFitnessCorrelations(System.Collections.Generic.List<EntityModel> entities)
     {
         Array.Clear(_skillCorr, 0, _skillCorr.Length);
         _worldSkillCorr.Reset();
+        Array.Clear(_obedienceCorr, 0, _obedienceCorr.Length);
+        _worldObedienceCorr.Reset();
         if (entities == null) return;
         for (int i = 0; i < entities.Count; i++)
         {
@@ -1187,10 +1194,13 @@ public sealed class SimulationLog : IDisposable
             float fitness = e.GetFitness();
             _skillCorr[c].Add(skill, fitness);
             _worldSkillCorr.Add(skill, fitness);
+            float obedience = e.Brain.Context.CoordMLP.Params.Obedience;
+            _obedienceCorr[c].Add(obedience, fitness);
+            _worldObedienceCorr.Add(obedience, fitness);
         }
     }
 
-    private void WriteSkillCorrelation(in CorrelationAccumulator corr)
+    private void WriteFitnessCorrelation(in CorrelationAccumulator corr)
     {
         WriteComma();
         if (corr.TryGet(SkillCorrMinMembers, out float r)) WriteFloat(r);
@@ -2000,6 +2010,15 @@ public sealed class SimulationLog : IDisposable
         int will = o + OffWill + 2 * InstinctBits.GroupCount;
         WriteNext(d[will]);
         WriteShare(d[will + 1], d[will + 1] + d[will + 2]);
+    }
+
+    private void WriteObedience(in CorrelationAccumulator corr)
+    {
+        WriteComma();
+        if (corr.Count > 0) WriteFloat((float)corr.MeanX);
+        WriteComma();
+        if (corr.Count > 0) WriteFloat((float)corr.DeviationX);
+        WriteFitnessCorrelation(in corr);
     }
 
     private void WriteHandling(int[] d, int o, double moved)

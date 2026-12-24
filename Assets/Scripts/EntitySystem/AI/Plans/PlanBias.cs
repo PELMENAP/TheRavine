@@ -29,8 +29,9 @@ public static class PlanBias
     public static void Own(Span<float> own, in EffectModifiers mods, bool restBlocked, in GeneticParameters genes, in SimulationRules.RulesFrame r)
     {
         var goals = new float4(mods.WanderBias, mods.HuntBias + mods.Frenzy * r.FrenzyHuntBias, mods.ForageBias, mods.SocialBias);
+        int inborn = r.ObedienceGeneEnabled ? PlanCatalog.Count : GeneticParameters.PlanBiasCount;
         for (int p = 0; p < PlanCatalog.Count; p++)
-            own[p] = goals[(int)PlanCatalog.GoalOf((PlanKind)p)] + genes.PlanBias(p);
+            own[p] = goals[(int)PlanCatalog.GoalOf((PlanKind)p)] + (p < inborn ? genes.PlanBias(p) : 0f);
 
         own[(int)PlanKind.Flee]   += mods.FleeBias - mods.Frenzy * r.FrenzyFleeSuppress - mods.FearInvert * r.FearInvertStrength;
         own[(int)PlanKind.Hunt]   += mods.BiteSeek * r.BiteSeekHuntBias;

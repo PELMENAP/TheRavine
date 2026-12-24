@@ -8,10 +8,14 @@ namespace TheRavine.Base
 {
     public sealed class PopulationSnapshot
     {
-        public const int Version = 8;
+        public const int Version = 9;
         public const int MaxHelpEntries = 32;
         public const int MinVersion = 7;
-        public const int GeneCount = 64;
+        public const int GeneCount = 66;
+        // Versions 7 and 8 hold the genes before Obedience and HandleBias.
+        public const int GeneCountV8 = 64;
+        // Obedience, HandleBias: the values with which a body saved without them stays as it was.
+        private static readonly float[] NeutralNewGenes = { 1f, 0f };
         public const int MaxHeldCodons = 96;
         public const int MaxSitesPerColony = 8;
         public const int MaxSiteCells = 64;
@@ -82,6 +86,11 @@ namespace TheRavine.Base
         public long WorldCreated, Captured;
         public Colony[] Colonies;
         public Agent[] Agents;
+
+        public static void FillMissingGenes(Span<float> genes, int saved)
+        {
+            for (int i = saved; i < genes.Length; i++) genes[i] = NeutralNewGenes[i - GeneCountV8];
+        }
 
         internal static void Require(bool valid, string reason)
         {

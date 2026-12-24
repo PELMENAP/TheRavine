@@ -430,6 +430,7 @@ public partial class EntityModel
             Caste              = adult ? (int)Caste : PlanBias.NoCaste,
             CasteAffinityMul   = genes.CasteAffinityMul,
         };
+        brainCtx.ExpressObedience(in rules);
         PlanBias.Own(brainCtx.CoordOwn, in mods, restBlocked, in genes, in rules);
         PlanBias.Advice(brainCtx.CoordAdvice, in advice, in rules);
 

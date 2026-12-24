@@ -67,6 +67,8 @@ public struct GeneticParameters
     public float BuildStorageShare;
     public float BuildSymmetry;
     public float BuildMaterial;
+    public float Obedience;
+    public float HandleBias;
 
     public const int IdxMoveSpeedMul = 0;
     public const int IdxBaseLearningRate = 1;
@@ -124,9 +126,12 @@ public struct GeneticParameters
     public const int IdxBuildStorageShare = IdxBuildOpeningAngle + 1;
     public const int IdxBuildSymmetry = IdxBuildStorageShare + 1;
     public const int IdxBuildMaterial = IdxBuildSymmetry + 1;
+    public const int IdxObedience = IdxBuildMaterial + 1;
+    public const int IdxHandleBias = IdxObedience + 1;
 
     public const float DefaultSkillOrigin = 0.5f;
     public const float DefaultPlasticity = 1f;
+    public const float NeutralObedience = 1f;
 
     public static readonly (float min, float max, float mutationScale)[] ParameterRanges = {
         (0.5f, 2f, 0.08f),
@@ -187,6 +192,8 @@ public struct GeneticParameters
         (0f, 1f, 0.1f),
         (0f, 1f, 0.1f),
         (0f, 1f, 0.12f),
+        (0f, 2f, 0.1f),
+        (-1.2f, 1.2f, 0.15f),
     };
 
     public static bool IsPhenotypic(int index)
@@ -212,7 +219,8 @@ public struct GeneticParameters
     }
 
     public readonly float PlanBias(int plan)
-        => (uint)plan < PlanBiasCount ? AsReadOnlySpan(in this)[IdxPlanBias0 + plan] : 0f;
+        => (uint)plan < PlanBiasCount ? AsReadOnlySpan(in this)[IdxPlanBias0 + plan]
+         : plan == (int)PlanKind.Handle ? HandleBias : 0f;
 
     public static readonly int GeneCount;
 
@@ -238,6 +246,7 @@ public struct GeneticParameters
         {
             IdxPlanBias0, IdxPlanBias0 + 1, IdxPlanBias0 + 2, IdxPlanBias0 + 3, IdxPlanBias0 + 4, IdxPlanBias0 + 5,
             IdxPlanBias0 + 6, IdxPlanBias0 + 7, IdxPlanBias0 + 8, IdxPlanPatience, IdxHuntPersistence, IdxNurseryDrive,
+            IdxObedience, IdxHandleBias,
         },
         new[]
         {

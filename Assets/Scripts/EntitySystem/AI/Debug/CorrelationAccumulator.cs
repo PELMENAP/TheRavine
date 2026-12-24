@@ -15,6 +15,18 @@ public struct CorrelationAccumulator
         _sxy += (double)x * y;
     }
 
+    public double MeanX => Count > 0 ? _sx / Count : 0d;
+
+    public double DeviationX
+    {
+        get
+        {
+            if (Count == 0) return 0d;
+            double mean = _sx / Count;
+            return System.Math.Sqrt(System.Math.Max(0d, _sxx / Count - mean * mean));
+        }
+    }
+
     public bool TryGet(int minCount, out float r)
     {
         r = 0f;

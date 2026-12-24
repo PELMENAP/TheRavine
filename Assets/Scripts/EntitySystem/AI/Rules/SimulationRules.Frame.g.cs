@@ -520,6 +520,7 @@ public sealed partial class SimulationRules
         public readonly float PlanMaskBias;
         public readonly float HintWeight;
         public readonly float HintMaskBias;
+        public readonly bool ObedienceGeneEnabled;
         public readonly float PlanInfeasibleReward;
         public readonly float PlanCompleteReward;
         public readonly int PlanMaxFailures;
@@ -1291,6 +1292,7 @@ public sealed partial class SimulationRules
             PlanMaskBias = r.planMaskBias;
             HintWeight = r.hintWeight;
             HintMaskBias = r.hintMaskBias;
+            ObedienceGeneEnabled = r.obedienceGeneEnabled;
             PlanInfeasibleReward = r.planInfeasibleReward;
             PlanCompleteReward = r.planCompleteReward;
             PlanMaxFailures = r.planMaxFailures;

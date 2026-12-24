@@ -81,9 +81,13 @@ public class EntityBrainContext : System.IDisposable
     public readonly float[] CoordOwn;
     public readonly float[] CoordAdvice;
     public readonly float[] CoordBias;
+    // The gene Obedience of the agent; 1 while the rule obedienceGeneEnabled is off.
     public float HintMul = 1f;
 
     public float HintWeight(in SimulationRules.RulesFrame r) => r.HintWeight * HintMul;
+
+    public void ExpressObedience(in SimulationRules.RulesFrame r)
+        => HintMul = r.ObedienceGeneEnabled ? CoordMLP.Params.Obedience : GeneticParameters.NeutralObedience;
 
     public EntityBrainContext(
         int inputSize,

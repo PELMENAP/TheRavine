@@ -237,7 +237,7 @@ The columns are the last ones of every row, after the optional `grad_*` columns,
 
 ## Life log
 
-With `lifeLogEnabled` the file `life_log_<yyyyMMdd_HHmmss>.csv` has one row per event: `event` (`birth` or `death`), `time_s`, `agent_id` (`EntityModel.EntityId`), `parent_id` and `mate_id` (births from reproduction; empty for founders, reseeds and predator spawns), `colony_id`, `cause` (`DeathCause` on death), `age_s` (death), then one column per gene of `GeneticParameters` except the three colony learning genes, including `Predisposition0…2`; gene columns are filled in birth rows only. The descriptor cluster of an agent is not in the file: clusters are computed offline from `behaviour_descriptors_<stamp>.csv`.
+With `lifeLogEnabled` the file `life_log_<yyyyMMdd_HHmmss>.csv` has one row per event: `event` (`birth` or `death`), `time_s`, `agent_id` (`EntityModel.EntityId`), `parent_id` and `mate_id` (births from reproduction; empty for founders, reseeds and predator spawns), `colony_id`, `cause` (`DeathCause` on death), `age_s` (death), then one column per gene of `GeneticParameters` except the three colony learning genes, including `Predisposition0…2` and, since revision 39, `Obedience` and `HandleBias`; gene columns are filled in birth rows only. The descriptor cluster of an agent is not in the file: clusters are computed offline from `behaviour_descriptors_<stamp>.csv`.
 
 ## Offline analysis of stage 3
 
@@ -847,7 +847,7 @@ One column after `seek_fail_legs` (before the economy, building and perf columns
 | `plan_against_advice_share` | colony, world | 0…1 | window | Δ `ColonyStats.PlansAgainstAdvice` / `plans_started`: the share of plans that an opinion mask advised against when they were chosen. Empty when no plan ended |
 
 An opinion is `PlanCatalog.IsAdvisedAgainst` (`Graze` when sated, `Seek` when neither hungry nor low on storage, `Flee` without a threat) or a verb of `PlanCatalog.ExecAgainst` (`Idle` of a hungry agent; no plan offers `Idle` as a first step now, so it adds nothing).
-Like `plans_started`, a plan is counted when it ends. The choice is softmax((logits + bias) / temperature), so with `hintMaskBias` 30 the share is near 0 but not exactly 0 for agents with a high `SoftmaxTemperature`.
+Like `plans_started`, a plan is counted when it ends. The choice is softmax((logits + bias) / temperature), so with `hintMaskBias` 30 (the default until revision 39, 4 since) the share is near 0 but not exactly 0 for agents with a high `SoftmaxTemperature`.
 Semantic change: before revision 36 such a rare draw skipped the executor and cost `planInfeasibleReward`; now the plan runs. `NullPolicy` colonies draw from law and opinion together, so their share stays 0.
 Recipe, the same `S`, `N` and `--scenario` for both runs:
 
@@ -911,3 +911,29 @@ bash tools/headless_run.sh --out runs/will_on --seconds 3600 --replicates 3 --se
 
 In the second run read held / contests per group over time: a share that goes to 0 or to 1 in every colony means the price is wrong, not that the choice was learned.
 Compare `will_survived_share` and `will_held_deaths` with `will_energy` for what courage costs, and `alive`, `mean_lifespan_s` and `starvation_death_share` between the runs.
+
+## Columns added in revision 39 (obedience is a gene)
+
+Three columns after `will_survived_share` (before the economy, building and perf columns), in world and colony rows. Later columns move, so read by header name.
+
+| Column | Scope | Unit | Kind | Meaning |
+|---|---|---|---|---|
+| `obedience_mean` | colony, world | 0…2 | snapshot | Mean gene `Obedience` of the living members. The world row pools all colonies, the wild one included. Empty without members |
+| `obedience_sd` | colony, world | 0…2 | snapshot | Standard deviation of the gene over the same members (divided by their number). Founders drawn from the whole range have about 0.58 |
+| `obedience_fitness_corr` | colony, world | −1…1 | snapshot | Pearson correlation of the gene with `EntityModel.GetFitness()`, computed like `skill_fitness_corr`: empty with fewer than 5 members or when either variance is 0 |
+
+The columns show the gene also with `obedienceGeneEnabled` off, when it has no effect: that run is the neutral drift to compare with. Players are not counted.
+The birth row of the life log carries the `Obedience` and `HandleBias` of the newborn.
+Semantic change: `hintMaskBias` defaults to 4 instead of 30, so `plan_against_advice_share`, `plan_seek_started`, `plan_flee_started` and `plan_graze_started` grow with the gene on or off.
+`rules.obedienceGeneEnabled=false;rules.hintMaskBias=30` gives the plan choice of revision 38.
+Populations saved before checkpoint version 9 load with `Obedience` 1 in every creature: `obedience_sd` starts at 0 and only mutation and new founders widen it, so start this comparison from a new world.
+Recipe, the same `S`, `N` and `--scenario` for both runs, at least 3 replicates:
+
+```bash
+bash tools/headless_run.sh --out runs/obedience_off --seconds 3600 --replicates 3 --set "rules.obedienceGeneEnabled=false;rules.lifeLogEnabled=true"
+bash tools/headless_run.sh --out runs/obedience_on --seconds 3600 --replicates 3 --set "rules.obedienceGeneEnabled=true;rules.lifeLogEnabled=true"
+```
+
+Plot `obedience_mean` and `obedience_sd` against `time_s` per colony and replicate. Selection acts when the mean moves the same way in the replicates of the second run, or its colonies settle apart, by more than in the first run.
+A mean that wanders as in the first run is drift; an `obedience_sd` near 0 within the first generations usually means a few founders left all the descendants, not that a value won.
+Read `obedience_fitness_corr` for the direction, and `alive`, `starvation_death_share` and `plan_against_advice_share` for what the freedom costs.

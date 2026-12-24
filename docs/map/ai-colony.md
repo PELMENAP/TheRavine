@@ -6,7 +6,8 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 ## Population checkpoints
 
 - World authority captures live agents from motion slots and skips pending deaths. Colony IDs identify codex authors and optional brain files.
-- Population version 8 stores colony and agent ID high-water marks, experiment arm, learning genome, nest location, food, hunger and leader.
+- Population version 9 stores colony and agent ID high-water marks, experiment arm, learning genome, nest location, food, hunger and leader.
+  Version 9 adds the genes `Obedience` and `HandleBias`; versions 7 and 8 hold 64 genes and load with the neutral 1 and 0 (`PopulationSnapshot.FillMissingGenes`).
   Version 8 adds the state of a held food item (energy, maturity, virus; not the seed); version 7 loads without it.
   Version 7 also stores each colony's build sites (`PopulationSnapshot.Site`: anchor, shape, cells with the age of their last repair; `docs/map/buildings.md`); earlier versions are refused whole.
   Held objects came with version 5, help logs with version 3, mate id and compatibility loci with version 4.
@@ -48,9 +49,12 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 - Plan bias (`Assets/Scripts/EntitySystem/AI/Plans/PlanBias.cs`, hot): `CoordBias = CoordOwn + HintWeight × CoordAdvice` in `EntityBrainContext`, combined by `EntityModel.SubmitDecision`.
   Own terms (`PlanBias.Own`: virus modifiers, `GeneticParameters.PlanBias`) are never scaled.
   Advice (`PlanBias.Advice`, `LeaderPrior`, `UtilityPrior`): alarm, night rest, winter harvest, hunger, foreign land, scarcity, quorum, pressure, caste hunt bias and affinity, leader, utility.
-  `EntityBrainContext.HintWeight` is the rule `hintWeight` × `HintMul`, the multiplier of the agent (1). A new term that is an opinion of the rules goes to advice.
+  `EntityBrainContext.HintWeight` is the rule `hintWeight` × `HintMul`, the gene `Obedience` of the agent (0 to 2, `ExpressObedience`). A new term that is an opinion of the rules goes to advice.
+  `obedienceGeneEnabled` (default on): off, the multiplier is 1 and `HandleBias`, the inborn taste for `Handle`, is silent; both genes still pass on and mutate.
+  `Obedience` does not touch reflexes, their force or the will. Tests: `ObedienceTests`.
 - Law and opinion (`PlanCatalog`): `EntryMask`, `IsFeasible`, `ExecMask` say what the body can do and cost `planMaskBias`.
-  `IsAdvisedAgainst` (grazing walk when sated, `Seek` when neither hungry nor low on storage, `Flee` without a threat) and `ExecAgainst` cost `hintMaskBias` × `HintWeight`.
+  `IsAdvisedAgainst` (grazing walk when sated, `Seek` when neither hungry nor low on storage, `Flee` without a threat) and `ExecAgainst` cost `hintMaskBias` (4) × `HintWeight`,
+  divided like every bias by the agent's softmax temperature: a price, not a ban.
   A plan started against advice runs; `ColonyStats.PlansAgainstAdvice` counts it (`plan_against_advice_share`). Tests: `PlanAdviceTests`.
 - Things (`handleEnabled`, default on; `EntityModel.Objects.cs`): `PlanKind.Handle` is one step, `Take` or `Put`, on any side, with no advice and no reward.
   Every body, wild or with full hands, sees the nearest thing it can lift (`handleMaxWeight` × carry) and feels the one it holds: ten inputs from `ObjectTraits`.

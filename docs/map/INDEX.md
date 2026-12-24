@@ -15,23 +15,23 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
 | `Assets/Scripts/Core/Settings` | 8 | 1342 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 145 |
-| `Assets/Scripts/Core/Settings/WorldData` | 17 | 1943 |
+| `Assets/Scripts/Core/Settings/WorldData` | 17 | 1955 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 179 |
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 33 | 6599 |
 | `Assets/Scripts/EntitySystem` | 9 | 1291 |
-| `Assets/Scripts/EntitySystem/AI` | 18 | 3734 |
+| `Assets/Scripts/EntitySystem/AI` | 18 | 3743 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3546 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 889 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 16 | 2167 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3772 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 23 | 6589 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 23 | 6620 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 29 | 4629 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 29 | 4630 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1795 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 725 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
@@ -41,10 +41,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 17 | 4025 |
-| `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 780 |
+| `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 781 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2928 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 25 | 6014 |
-| `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3937 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 25 | 6019 |
+| `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3941 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2401 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
 | `Assets/Scripts/EntitySystem/AI/Speech` | 8 | 1736 |
@@ -56,7 +56,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 383 |
 | `Assets/Scripts/EntitySystem/Entities/Player` | 31 | 5015 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 24 | 2496 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 24 | 2497 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 172 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
@@ -127,7 +127,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 944 |
 | `Assets/Scripts/UI/Windows` | 3 | 297 |
-| `Assets/Tests/EditMode` | 247 | 52673 |
+| `Assets/Tests/EditMode` | 248 | 52950 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -820,7 +820,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | WorldEdits | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 254 |
 | WorldRole | enum | `Assets/Scripts/Core/WorldAuthority.cs` | 6 |
 | WrongBelief | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 22 |
-| XorShift32 | struct | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | 380 |
+| XorShift32 | struct | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | 389 |
 
 ## Files not to read
 

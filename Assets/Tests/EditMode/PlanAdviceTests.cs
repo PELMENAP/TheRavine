@@ -361,9 +361,10 @@ public class PlanAdviceTests
     }
 
     [Test]
-    public void TheDefaultCostKeepsTheBan()
+    public void ACostAsHighAsTheLawIsABan()
     {
-        Assert.AreEqual(_rules.PlanMaskBias, _rules.HintMaskBias);
+        Assert.AreEqual(4f, _rules.HintMaskBias);
+        Set("hintMaskBias", _rules.PlanMaskBias);
         var counts = Decide(SatedHints, ColonyArm.Control, 300);
         Assert.IsFalse(counts.ContainsKey(PlanKind.Seek));
         Assert.IsFalse(counts.ContainsKey(PlanKind.Flee));

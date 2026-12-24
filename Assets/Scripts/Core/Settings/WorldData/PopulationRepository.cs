@@ -77,7 +77,9 @@ namespace TheRavine.Base
             Require(r.ReadUInt32() == Magic, "unknown format or version");
             int version = r.ReadInt32();
             Require(version >= MinVersion && version <= Version, "unknown format or version");
+            int genes = version >= 9 ? GeneCount : GeneCountV8;
             int agentBytes = version >= 8 ? AgentBytesV8Min : version >= 5 ? AgentBytesV5Min : version >= 4 ? AgentBytesV4Min : version >= 3 ? AgentBytesV3Min : version >= 2 ? AgentBytesV2 : AgentBytesV1;
+            agentBytes -= sizeof(float) * (GeneCount - genes);
             var s = new PopulationSnapshot
             {
                 Seed = r.ReadInt32(), WorldCreated = r.ReadInt64(), Captured = r.ReadInt64(),
@@ -162,7 +164,8 @@ namespace TheRavine.Base
                     for (int c = 0; c < codons; c++) a.HeldCodons[c] = r.ReadUInt16();
                 }
                 a.Genes = new float[GeneCount];
-                for (int g = 0; g < GeneCount; g++) a.Genes[g] = r.ReadSingle();
+                for (int g = 0; g < genes; g++) a.Genes[g] = r.ReadSingle();
+                FillMissingGenes(a.Genes, genes);
             }
             Require(stream.Position == stream.Length, "trailing data");
             s.Validate(seed, created);

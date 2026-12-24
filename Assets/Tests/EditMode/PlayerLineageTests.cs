@@ -533,6 +533,23 @@ public class PlayerLineageTests
         float[] far = (float[])saved.Clone();
         far[0] = 1e6f;
         Assert.IsFalse(PlayerBodyGenes.TryRestore(far, out _));
+        Assert.IsFalse(PlayerBodyGenes.TryRestore(new float[GeneticParameters.GeneCount + 1], out _));
+    }
+
+    [Test]
+    public void ABodySavedBeforeTheNewGenesKeepsItsOwnAndTakesNeutralOnes()
+    {
+        var genes = PlayerBodyGenes.NewBody();
+        float[] old = PlayerBodyGenes.Capture(in genes);
+        Array.Resize(ref old, 64);
+        Assert.IsTrue(PlayerBodyGenes.TryRestore(old, out var restored));
+        float[] now = PlayerBodyGenes.Capture(in restored);
+        for (int i = 0; i < old.Length; i++) Assert.AreEqual(old[i], now[i], $"gene {i}");
+        Assert.AreEqual(1f, restored.Obedience);
+        Assert.AreEqual(0f, restored.HandleBias);
+
+        Array.Resize(ref old, 63);
+        Assert.IsFalse(PlayerBodyGenes.TryRestore(old, out _), "no save was ever that short");
     }
 
     [Test]

@@ -6,7 +6,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2236 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2255 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1835 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1724 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
@@ -16,8 +16,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Tests/EditMode/CellTests.cs` | 851 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 834 |
+| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 833 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 823 |
-| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 816 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 774 |
@@ -29,7 +29,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 671 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 661 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 662 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 637 |
@@ -37,6 +37,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 632 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 625 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
+| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 612 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 602 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 594 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 594 |
@@ -44,7 +45,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 579 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 575 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 573 |
-| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 571 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 564 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 560 |
@@ -69,83 +69,84 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 12–2236 class SimulationLog
-  - 276 SimulationLog
-  - 289 SimulationLog
-  - 322 NoteTick
-  - 334 Sample
-  - 615 SampleScenarioSite
-  - 634 WriteScenarioVisitors
-  - 640 WriteWorldOnly
-  - 685 IsNight
-  - 693 Fill
-  - 780 WriteColonyDiagnostics
-  - 799 WriteWorldDiagnostics
-  - 838 WritePlanKinds
-  - 843 WriteFeedFails
-  - 848 WritePredisposition
-  - 866 WriteSaturation
-  - 891 WriteSpeechMetrics
-  - 905 WriteAttackFails
-  - 912 WriteCommon
-  - 961 WriteComma
-  - 963 WriteNext
-  - 969 WriteInt
-  - 971 WriteFloat
-  - 973 BuildHeader
-  - 1088 WriteInteractions
-  - 1097 WriteCodex
-  - 1130 WriteBirthFailures
-  - 1135 WriteTraining
-  - 1151 SampleStress
-  - 1175 SampleSkillCorrelation
-  - 1193 WriteSkillCorrelation
-  - 1199 WriteStress
-  - 1248 WriteBaseline
-  - 1300 WriteStressWindow
-  - 1326 SampleHelp
-  - 1344 WriteSocialWindow
-  - 1379 WriteRunSidecar
-  - 1455 JsonText
-  - 1473 CasteName
-  - 1475 SampleStage3
-  - 1506 WriteStage3
-  - 1556 WriteLineage
-  - 1578 WriteBiosphere
-  - 1617 WriteCritters
-  - 1670 AppendEconomyHeader
-  - 1687 AnyDeals
-  - 1691 WriteDeals
-  - 1744 WriteWindow
-  - 1750 NoteService
-  - 1759 WriteService
-  - 1770 WriteEconomy
-  - 1806 WriteLong
-  - 1812 CritterSpeciesColumnCount
-  - 1816 WriteFoodWeb
-  - 1902 NoteBuilding
-  - 1920 WriteBuilding
-  - 1962 WriteStolen
-  - 1969 NoteHungry
-  - 1978 NoteHungryOne
-  - 1985 WriteHunger
-  - 1995 WriteWill
-  - 2005 WriteHandling
-  - 2014 WriteBudding
-  - 2047 WriteRecovery
-  - 2060 NotePlanSeconds
-  - 2068 WritePlanTermination
-  - 2083 WriteSense
-  - 2097 WriteReproduction
-  - 2102 WriteStressShare
-  - 2109 WriteShare
-  - 2115 WriteExploration
-  - 2135 WritePlasticity
-  - 2162 WritePerf
-  - 2183 WriteConflictWorld
-  - 2202 AddConflict
-  - 2209 SnakeCase
-  - 2221 Dispose
+- 12–2255 class SimulationLog
+  - 278 SimulationLog
+  - 291 SimulationLog
+  - 324 NoteTick
+  - 336 Sample
+  - 619 SampleScenarioSite
+  - 638 WriteScenarioVisitors
+  - 644 WriteWorldOnly
+  - 689 IsNight
+  - 697 Fill
+  - 784 WriteColonyDiagnostics
+  - 803 WriteWorldDiagnostics
+  - 842 WritePlanKinds
+  - 847 WriteFeedFails
+  - 852 WritePredisposition
+  - 870 WriteSaturation
+  - 895 WriteSpeechMetrics
+  - 909 WriteAttackFails
+  - 916 WriteCommon
+  - 965 WriteComma
+  - 967 WriteNext
+  - 973 WriteInt
+  - 975 WriteFloat
+  - 977 BuildHeader
+  - 1093 WriteInteractions
+  - 1102 WriteCodex
+  - 1135 WriteBirthFailures
+  - 1140 WriteTraining
+  - 1156 SampleStress
+  - 1180 SampleFitnessCorrelations
+  - 1203 WriteFitnessCorrelation
+  - 1209 WriteStress
+  - 1258 WriteBaseline
+  - 1310 WriteStressWindow
+  - 1336 SampleHelp
+  - 1354 WriteSocialWindow
+  - 1389 WriteRunSidecar
+  - 1465 JsonText
+  - 1483 CasteName
+  - 1485 SampleStage3
+  - 1516 WriteStage3
+  - 1566 WriteLineage
+  - 1588 WriteBiosphere
+  - 1627 WriteCritters
+  - 1680 AppendEconomyHeader
+  - 1697 AnyDeals
+  - 1701 WriteDeals
+  - 1754 WriteWindow
+  - 1760 NoteService
+  - 1769 WriteService
+  - 1780 WriteEconomy
+  - 1816 WriteLong
+  - 1822 CritterSpeciesColumnCount
+  - 1826 WriteFoodWeb
+  - 1912 NoteBuilding
+  - 1930 WriteBuilding
+  - 1972 WriteStolen
+  - 1979 NoteHungry
+  - 1988 NoteHungryOne
+  - 1995 WriteHunger
+  - 2005 WriteWill
+  - 2015 WriteObedience
+  - 2024 WriteHandling
+  - 2033 WriteBudding
+  - 2066 WriteRecovery
+  - 2079 NotePlanSeconds
+  - 2087 WritePlanTermination
+  - 2102 WriteSense
+  - 2116 WriteReproduction
+  - 2121 WriteStressShare
+  - 2128 WriteShare
+  - 2134 WriteExploration
+  - 2154 WritePlasticity
+  - 2181 WritePerf
+  - 2202 WriteConflictWorld
+  - 2221 AddConflict
+  - 2228 SnakeCase
+  - 2240 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -735,39 +736,9 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 803 TickPredators
   - 44–48 struct PendingJoin
 
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
-
-- 15–34 class ErosionBudget
-  - 22 CanStart
-  - 33 Spend
-- 36–692 class ChunkGenerator
-  - 87 ChunkGenerator
-  - 196 ChunkSeed
-  - 199 Generate
-  - 339 CrossesWall
-  - 358 RunEpochs
-  - 380 CatchUpTerrain
-  - 453 BuildWaterDistance
-  - 507 RaiseDetail
-  - 530 RunSpawn
-  - 568 RunStructures
-  - 599 SpawnSecondary
-  - 618 BakeSpawnFootprints
-  - 638 CellWorld
-  - 642 SurfaceAt
-  - 649 Dispose
-- 694–770 struct WaterDistanceJob
-  - 705 Execute
-- 772–782 struct ReliefFromHeightJob
-  - 781 Execute
-- 784–794 struct HeightFromReliefJob
-  - 793 Execute
-- 796–822 struct FillChunkArraysJob
-  - 814 Execute
-
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
-- 12–816 class PlayerLineageTests
+- 12–833 class PlayerLineageTests
   - 16 SetUp
   - 23 TearDown
   - 26 SetRule
@@ -797,33 +768,64 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 489 HeirIsTheNearestDescendantAndTiesGoToTheYoungest
   - 502 DescendantsAreFoundThroughTheLineage
   - 519 BodyGenesRoundTripAndRejectBadData
-  - 538 FirstBodyGetsFreshFiniteGenesAndEveryBodyDiffers
-  - 550 ProfileKeepsTheBodyAndReadsOlderVersions
-  - 595 ProfileRefusesMalformedBodies
-  - 649 SharedCreatureRulesAllocateNothing
-  - 724 HumanMindTurnsControllerInputIntoADecision
-  - 740 ScriptedMindReplaysItsScriptAndThenIdles
-  - 756 SuspensionDiscardsElapsedMovementTime
-  - 770 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
+  - 539 ABodySavedBeforeTheNewGenesKeepsItsOwnAndTakesNeutralOnes
+  - 555 FirstBodyGetsFreshFiniteGenesAndEveryBodyDiffers
+  - 567 ProfileKeepsTheBodyAndReadsOlderVersions
+  - 612 ProfileRefusesMalformedBodies
+  - 666 SharedCreatureRulesAllocateNothing
+  - 741 HumanMindTurnsControllerInputIntoADecision
+  - 757 ScriptedMindReplaysItsScriptAndThenIdles
+  - 773 SuspensionDiscardsElapsedMovementTime
+  - 787 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
   - 32–56 class Fake
     - 51 Fake
-  - 673–711 class Recorder
-    - 688 SendMove
-    - 696 RequestPlace
-    - 697 RequestPickUp
-    - 698 RequestCourt
-    - 699 RequestMark
-    - 703 RequestBlueprint
-    - 705 RequestBuild
-    - 707 RequestRest
-    - 709 RequestForage
-    - 710 RequestDeposit
-  - 713–722 class FakeController
-    - 717 GetMove
-    - 718 GetAim
-    - 719 MeetEnds
-    - 720 EnableView
-    - 721 DisableView
+  - 690–728 class Recorder
+    - 705 SendMove
+    - 713 RequestPlace
+    - 714 RequestPickUp
+    - 715 RequestCourt
+    - 716 RequestMark
+    - 720 RequestBlueprint
+    - 722 RequestBuild
+    - 724 RequestRest
+    - 726 RequestForage
+    - 727 RequestDeposit
+  - 730–739 class FakeController
+    - 734 GetMove
+    - 735 GetAim
+    - 736 MeetEnds
+    - 737 EnableView
+    - 738 DisableView
+
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
+
+- 15–34 class ErosionBudget
+  - 22 CanStart
+  - 33 Spend
+- 36–692 class ChunkGenerator
+  - 87 ChunkGenerator
+  - 196 ChunkSeed
+  - 199 Generate
+  - 339 CrossesWall
+  - 358 RunEpochs
+  - 380 CatchUpTerrain
+  - 453 BuildWaterDistance
+  - 507 RaiseDetail
+  - 530 RunSpawn
+  - 568 RunStructures
+  - 599 SpawnSecondary
+  - 618 BakeSpawnFootprints
+  - 638 CellWorld
+  - 642 SurfaceAt
+  - 649 Dispose
+- 694–770 struct WaterDistanceJob
+  - 705 Execute
+- 772–782 struct ReliefFromHeightJob
+  - 781 Execute
+- 784–794 struct HeightFromReliefJob
+  - 793 Execute
+- 796–822 struct FillChunkArraysJob
+  - 814 Execute
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
 
@@ -1340,7 +1342,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
-- 11–661 class EntityModel
+- 11–662 class EntityModel
   - 24 IsAliveForTick
   - 27 SubmitDecision
   - 36 BeginCycle
@@ -1349,13 +1351,13 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 72 UpdateDormancy
   - 89 RunCycleHead
   - 174 RunCycleTail
-  - 524 NoteHungryTime
-  - 538 ComputePlanHints
-  - 598 EndCycle
-  - 618 NotifyView
-  - 620 StartDecision
-  - 637 ComputeDangerLevel
-  - 650 ComputeBreedReadiness
+  - 525 NoteHungryTime
+  - 539 ComputePlanHints
+  - 599 EndCycle
+  - 619 NotifyView
+  - 621 StartDecision
+  - 638 ComputeDangerLevel
+  - 651 ComputeBreedReadiness
 
 ## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
 
@@ -1656,6 +1658,49 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 598–619 class CaravanRaid
   - 600 Try
 
+## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
+
+- 12–612 class PopulationCheckpointTests
+  - 16 Example
+  - 42 Clean
+  - 49 MissingPopulatedAndEmptyAreDistinct
+  - 71 EveryColonyArmSurvivesTheRoundTrip
+  - 86 UnknownColonyArmIsRejectedOnLoad
+  - 98 StressStateSurvivesTheRoundTrip
+  - 111 HelpLogSurvivesTheRoundTripAndAgentsWithoutEntriesStayEmpty
+  - 133 HeldObjectSurvivesCheckpointAndInvalidStockIsRejected
+  - 151 ExampleWithHeldFood
+  - 170 HeldFoodKeepsItsStateInTheCheckpoint
+  - 187 AVersion7CheckpointLoadsWithNoStateOfHeldFood
+  - 222 DropNewGenes
+  - 228 AssertOldGenesKept
+  - 236 AVersion8CheckpointLoadsWithNeutralNewGenes
+  - 261 RefusesInvalidHeldFood
+  - 273 MateYoungerThanChildIsRefused
+  - 281 RefusesInvalidHelpEntries
+  - 295 TruncatedHelpRecordsAreRefused
+  - 306 RefusesInvalidStressState
+  - 319 OlderVersionsAreRefusedWhole
+  - 334 EveryCrossoverModeSurvivesTheRoundTrip
+  - 349 UnknownCrossoverModeIsRejectedOnLoad
+  - 361 GenesOfTheOldShapeAreRefused
+  - 369 InvalidReplacementPreservesPreviousCheckpoint
+  - 385 RefusesCorruptHeaderBeforeReadingRecords
+  - 401 ChecksSceneCapacityAndGeneRangesBeforeRegistration
+  - 411 ProfileSessionsBelongToWorldAndFlushBeforeSwitch
+  - 443 OrderedCheckpointsAndSwitchKeepTheOwningWorld
+  - 476 DedicatedLaunchRequiresTheSameLoadedWorldThroughActivation
+  - 506 ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner
+  - 536 PeriodicSaveCapturesAndDisposedOwnerCannotPublish
+  - 573 CorruptCheckpointFailsWorldLoadAndKeepsBytes
+  - 589–611 class MemoryStorage
+    - 594 PauseNextWrite
+    - 595 Resume
+    - 597 SaveAsync
+    - 603 LoadAsync
+    - 605 ExistsAsync
+    - 606 DeleteAsync
+
 ## `Assets/Tests/EditMode/SkillGraphTests.cs`
 
 - 6–602 class SkillGraphTests
@@ -1886,46 +1931,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 525 UpdateWind
   - 538 Dispose
   - 76–82 struct ShaftInstance
-
-## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
-
-- 12–571 class PopulationCheckpointTests
-  - 16 Example
-  - 42 Clean
-  - 49 MissingPopulatedAndEmptyAreDistinct
-  - 71 EveryColonyArmSurvivesTheRoundTrip
-  - 86 UnknownColonyArmIsRejectedOnLoad
-  - 98 StressStateSurvivesTheRoundTrip
-  - 111 HelpLogSurvivesTheRoundTripAndAgentsWithoutEntriesStayEmpty
-  - 133 HeldObjectSurvivesCheckpointAndInvalidStockIsRejected
-  - 151 ExampleWithHeldFood
-  - 170 HeldFoodKeepsItsStateInTheCheckpoint
-  - 187 AVersion7CheckpointLoadsWithNoStateOfHeldFood
-  - 220 RefusesInvalidHeldFood
-  - 232 MateYoungerThanChildIsRefused
-  - 240 RefusesInvalidHelpEntries
-  - 254 TruncatedHelpRecordsAreRefused
-  - 265 RefusesInvalidStressState
-  - 278 OlderVersionsAreRefusedWhole
-  - 293 EveryCrossoverModeSurvivesTheRoundTrip
-  - 308 UnknownCrossoverModeIsRejectedOnLoad
-  - 320 GenesOfTheOldShapeAreRefused
-  - 328 InvalidReplacementPreservesPreviousCheckpoint
-  - 344 RefusesCorruptHeaderBeforeReadingRecords
-  - 360 ChecksSceneCapacityAndGeneRangesBeforeRegistration
-  - 370 ProfileSessionsBelongToWorldAndFlushBeforeSwitch
-  - 402 OrderedCheckpointsAndSwitchKeepTheOwningWorld
-  - 435 DedicatedLaunchRequiresTheSameLoadedWorldThroughActivation
-  - 465 ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner
-  - 495 PeriodicSaveCapturesAndDisposedOwnerCannotPublish
-  - 532 CorruptCheckpointFailsWorldLoadAndKeepsBytes
-  - 548–570 class MemoryStorage
-    - 553 PauseNextWrite
-    - 554 Resume
-    - 556 SaveAsync
-    - 562 LoadAsync
-    - 564 ExistsAsync
-    - 565 DeleteAsync
 
 ## `Assets/Scripts/SFX/Audio/AudioService.cs`
 
