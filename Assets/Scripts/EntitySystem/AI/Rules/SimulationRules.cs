@@ -218,6 +218,7 @@ public sealed partial class SimulationRules : ScriptableObject
         ValidateBiosphere();
         ValidateCritters();
         ValidateLineage();
+        ValidateChronicle();
         ValidateKnowledge();
         ValidateBuildings();
         ValidateEconomy();

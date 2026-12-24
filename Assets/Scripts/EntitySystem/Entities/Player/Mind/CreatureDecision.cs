@@ -13,6 +13,7 @@ namespace TheRavine.EntityControl
         Blueprint,
         Build,
         Rest,
+        Eat,
     }
 
     public struct CreatureDecision

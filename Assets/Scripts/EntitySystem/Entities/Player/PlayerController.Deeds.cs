@@ -78,10 +78,19 @@ namespace TheRavine.EntityControl
             ObjectInfo info = objects.GetInfo(objectId);
             PlayerItemLedger stock = UsesLedger ? ledger : null;
             WorldEconomy pays = moneyJoined ? economy : null;
-            FuelDepositResult result = PlayerFuelDeposit.IsStorable(info, in SimulationRules.Frame)
+            bool food = PlayerFuelDeposit.IsStorable(info, in SimulationRules.Frame);
+            bool starving = food && PlayerFuelDeposit.IsStarving(player.Body, in SimulationRules.Frame);
+            FuelDepositResult result = ObjectSensor.IsStone(info)
+                ? PlayerFuelDeposit.TryStone(player.Body, at, info, stock, SimulationRules.Active, in SimulationRules.Frame, out _)
+                : food
                 ? PlayerFuelDeposit.TryFood(player.Body, at, info, stock, in SimulationRules.Frame, out _, pays, MoneyAccount)
                 : PlayerFuelDeposit.Try(player.Body, at, info, stock, warmth, energy, in SimulationRules.Frame, out _, pays, MoneyAccount);
-            if (result == FuelDepositResult.Ok) skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
+            if (result == FuelDepositResult.Ok)
+            {
+                skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
+                player.Chronicle.Note(Deed.SharedWork);
+                if (starving) player.Chronicle.Note(Deed.FedTheStarving);
+            }
             else refusedEdits++;
             return result;
         }

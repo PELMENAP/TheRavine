@@ -57,10 +57,12 @@ public static class ObjectSensor
         && info.InventoryItemInfo != null && info.InventoryItemInfo.isPlaceable && item.Amount > 0 && item.Levels == 1;
 
     // A loose rock no wider than the rules let a body lift; the nest turns it into blocks.
-    public static bool IsStone(ObjectInfo info, in ObjectInstInfo item)
+    public static bool IsStone(ObjectInfo info)
         => info != null && info.StoneSize > 0f && SimulationRules.Frame.BuildingsEnabled && info.StoneSize <= SimulationRules.Frame.StoneGatherMaxSize
-        && info.InstanceType == InstanceType.Interactable && info.InventoryItemInfo != null && info.InventoryItemInfo.isPlaceable
-        && item.Amount > 0 && item.Levels == 1 && item.SecondaryCount <= Footprint.Count(info);
+        && info.InstanceType == InstanceType.Interactable && info.InventoryItemInfo != null && info.InventoryItemInfo.isPlaceable;
+
+    public static bool IsStone(ObjectInfo info, in ObjectInstInfo item)
+        => IsStone(info) && item.Amount > 0 && item.Levels == 1 && item.SecondaryCount <= Footprint.Count(info);
 
     public static bool IsPortable(ObjectInfo info, in ObjectInstInfo item)
         => IsFuel(info, in item) || IsMaterial(info, in item) || IsStone(info, in item);

@@ -5,7 +5,7 @@ namespace TheRavine.Inventory
     public static class HudText
     {
         public const string HeirContinues = "You continue as a descendant.";
-        public const string NoHeir = "A new body begins elsewhere.";
+        public const string NoHeir = "The line ends. A new body begins elsewhere.";
         public const string UnknownCause = "unknown cause";
         public static readonly string ColdAtNight = string.Concat(
             "Nights are cold outside a nest. ",
@@ -39,6 +39,24 @@ namespace TheRavine.Inventory
         {
             EatResult.Full => NotHungry,
             EatResult.NotFood => NotEdible,
+            _ => CannotEat,
+        };
+
+        public static bool ForageIsQuiet(byte result) => PlayerForaging.Fed((ForageResult)result);
+
+        public static string ForageText(byte result) => (ForageResult)result switch
+        {
+            ForageResult.Plant => "Ate what grew here",
+            ForageResult.Meat => "Ate meat",
+            ForageResult.Hunted => "The hunt succeeded",
+            ForageResult.Store => "Ate from the nest store",
+            ForageResult.Raid => "Ate from a foreign store",
+            ForageResult.Missed => "It got away",
+            ForageResult.Full => NotHungry,
+            ForageResult.Poisonous => "Only poisonous food here",
+            ForageResult.KeptForYoung => "The nest keeps this food for its young",
+            ForageResult.StoreEmpty => "The nest store is empty",
+            ForageResult.Nothing => "Nothing to eat within reach",
             _ => CannotEat,
         };
 

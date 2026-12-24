@@ -44,6 +44,7 @@ namespace TheRavine.Base
             ("Стресс игрока", c => c.featurePlayerStress, (c, v) => c.featurePlayerStress = v),
             ("Укрытия", c => c.featureShelters, (c, v) => c.featureShelters = v),
             ("Постройки", c => c.featureBuildings, (c, v) => c.featureBuildings = v),
+            ("Экономика", c => c.featureEconomy, (c, v) => c.featureEconomy = v),
             ("Обучение гостей трансплантата", c => c.featureTransplantTrainGuests, (c, v) => c.featureTransplantTrainGuests = v),
             ("Периодическая перезапись генотипа", c => c.featurePeriodicGenotype, (c, v) => c.featurePeriodicGenotype = v),
         };

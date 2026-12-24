@@ -31,6 +31,7 @@ namespace TheRavine.EntityControl
                 case CreatureAct.Blueprint: body.RequestBlueprint(decision.Target, decision.ObjectId); break;
                 case CreatureAct.Build: body.RequestBuild(); break;
                 case CreatureAct.Rest: body.RequestRest(); break;
+                case CreatureAct.Eat: body.RequestForage(); break;
             }
         }
     }

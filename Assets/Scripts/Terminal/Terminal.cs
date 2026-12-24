@@ -114,6 +114,7 @@ namespace TheRavine.Base
             MarketLauncher.Ensure();
             ColonyBoardLauncher.Ensure();
             EventLogLauncher.Ensure();
+            ChronicleLauncher.Ensure();
             actionMapController.DisableAll();
             actionMapController.EnableUI();
             actionMapController.SwitchToGameplay();

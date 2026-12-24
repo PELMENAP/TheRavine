@@ -611,6 +611,7 @@ public static class CaravanRaid
         taken = trade.Bite(at, -1, account, r.NestRaidPortion, id);
         if (!(taken > 0f)) return DealResult.TooFar;
         CreatureCore.Ingest(digestion, taken, yield, out _, out _);
+        body.NoteEaten();
         // Player bodies are outside the tracked stocks: what one eats leaves them here.
         if (trade.Energy != null) trade.Energy.Flows.CaravanOut += taken;
         return DealResult.Ok;

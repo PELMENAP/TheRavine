@@ -1,6 +1,7 @@
 # Economy: money and exchange
 Root: `Assets/Scripts/EntitySystem/Economy/`. Assembly: `EntitySystem`. Save type: `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs`.
-Flag: `SimulationRules.economyEnabled` (off). Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`.
+Flag: `SimulationRules.economyEnabled` (off in the asset). World switch: `featureEconomy`, on in new worlds, off in worlds saved before it.
+It turns on economy, bounties, caravans, knowledge trade and loans (`OpenEconomy`); without a loaded world it is off. Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`.
 Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests`, `ColonyTraderTests`,
 `MarketViewDataTests`, `MarketViewTests`,
 `SiteServicesTests`, `LobbyTests`, `SlotMachineTests`, `BountyTests`, `KnowledgeTradeTests`, `CaravanTests`, `LoanTests`,

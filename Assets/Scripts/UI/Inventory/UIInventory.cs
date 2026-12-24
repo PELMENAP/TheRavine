@@ -178,6 +178,8 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<PlaceResultEvent>(OnPlaceResult);
                 playerEventBus.Unsubscribe<DepositResultEvent>(OnDepositResult);
                 playerEventBus.Unsubscribe<EatResultEvent>(OnEatResult);
+                playerEventBus.Unsubscribe<ForageResultEvent>(OnForageResult);
+                playerEventBus.Unsubscribe<DeedEvent>(OnDeed);
                 playerEventBus.Unsubscribe<MarketResultEvent>(OnMarketResult);
                 playerEventBus.Unsubscribe<MarketGoodsEvent>(OnMarketGoods);
                 playerEventBus.Unsubscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
@@ -251,6 +253,8 @@ namespace TheRavine.Inventory
             playerEventBus.Subscribe<PlaceResultEvent>(OnPlaceResult);
             playerEventBus.Subscribe<DepositResultEvent>(OnDepositResult);
             playerEventBus.Subscribe<EatResultEvent>(OnEatResult);
+            playerEventBus.Subscribe<ForageResultEvent>(OnForageResult);
+            playerEventBus.Subscribe<DeedEvent>(OnDeed);
             playerEventBus.Subscribe<MarketResultEvent>(OnMarketResult);
             playerEventBus.Subscribe<MarketGoodsEvent>(OnMarketGoods);
             playerEventBus.Subscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
@@ -475,6 +479,10 @@ namespace TheRavine.Inventory
             InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.EatUnits(e.Result));
             if (e.Result != (byte)EatResult.Ok) hudMessage?.Show(HudText.EatRefusal(e.Result), messageSeconds);
         }
+
+        private void OnForageResult(AEntity entity, ForageResultEvent e) => colonyAct?.OnForage(e.Result);
+
+        private void OnDeed(AEntity entity, DeedEvent e) => hudMessage?.Show(ChronicleView.Recorded(e.Deed), messageSeconds);
 
         private void OnBlueprintResult(AEntity entity, PlaceBlueprintResultEvent e)
         {

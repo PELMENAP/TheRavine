@@ -62,6 +62,7 @@ namespace TheRavine.EntityControl
                 {
                     if (!player.RestoreProfileBody(profile.Body)) return false;
                     if (!player.RestoreProfileSkills(profile.Skills)) return false;
+                    player.Chronicle.Restore(profile.Deeds, profile.Generation);
                     if (profile.HasBody) player.RestoreProfileVitals(profile.Health, profile.Energy);
                 }
                 ProfileInventory = profile.Inventory;
@@ -257,6 +258,7 @@ namespace TheRavine.EntityControl
                 NetworkManager.DisconnectClient(OwnerClientId);
                 return;
             }
+            Chronicle?.Restore(profile.Deeds, profile.Generation);
             if (profile.HasBody)
             {
                 transform.position = profile.Position.ToVector3();
@@ -337,6 +339,11 @@ namespace TheRavine.EntityControl
                 profile.HasBody = true;
                 profile.Skills = (playerEntity as PlayerEntity)?.CaptureProfileSkills();
                 profile.Body = (playerEntity as PlayerEntity)?.CaptureProfileBody();
+            }
+            if (Chronicle != null)
+            {
+                profile.Deeds = Chronicle.Deeds;
+                profile.Generation = Chronicle.Generation;
             }
             CaptureMoney();
             if (!IsOwner)

@@ -18,6 +18,8 @@ public enum HintAction : byte
     Build,
     Board,
     EventLog,
+    Eat,
+    Chronicle,
 }
 
 public readonly struct KeyHint
@@ -57,13 +59,15 @@ public static class KeyHints
         new(HintAction.BodyReadings, "Body readings", "R", null, nameof(BodyReasonsLauncher)),
         new(HintAction.Skills, "Skill graph", "I", null, nameof(SkillGraphLauncher)),
         new(HintAction.Court, "Court", "C", null, nameof(PlayerController)),
-        new(HintAction.Deposit, "Deposit fuel or food at nest", "H", null, nameof(PlayerController)),
+        new(HintAction.Deposit, "Give nest fuel, food or stone", "H", null, nameof(PlayerController)),
         new(HintAction.Blueprint, "Place blueprint", "B", null, nameof(PlayerController)),
         new(HintAction.Mark, "Mark fuel or food task", "T / Y", null, nameof(PlayerController)),
         new(HintAction.Rest, "Rest to heal, move to stop", "Z", null, nameof(PlayerController)),
         new(HintAction.Build, "Build or mend a colony building", "N", null, nameof(PlayerController)),
         new(HintAction.Board, "Read the board at your nest", "J", null, nameof(ColonyBoardLauncher)),
         new(HintAction.EventLog, "Event log", "L", null, nameof(EventLogLauncher)),
+        new(HintAction.Eat, "Eat what is at hand, or hunt", "G", null, nameof(PlayerController)),
+        new(HintAction.Chronicle, "Chronicle of your line", "K", null, nameof(ChronicleLauncher)),
     };
 
     public static readonly string[] PrefKeys = BuildPrefKeys();

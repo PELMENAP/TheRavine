@@ -8,6 +8,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/graphics.md` | Client quality profiles, URP, AO, GI, probes, SSR, display settings |
 | `docs/map/entities.md` | `AEntity`, components, player / mob entities, mob streaming, small gameplay modules |
 | `docs/map/player-net.md` | Player controller, Netcode, server authority, camera input |
+| `docs/map/player-needs.md` | Eating at hand, rock for the nest, chronicle of the player's line |
 | `docs/map/ai.md` | Agents, shared brain, perception, speech, per-agent systems |
 | `docs/map/ai-colony.md` | Population checkpoints, colonies, reseed, fission, nest and caste state |
 | `docs/map/ai-skills-stress.md` | Skill graph, stress, social relief, help log |

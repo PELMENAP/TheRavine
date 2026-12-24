@@ -126,7 +126,12 @@ namespace TheRavine.EntityControl.Virology
 
         public bool InfectFromPayload(EntityModel receiver, in ViralPayload payload)
         {
-            if (!_created || Resolve(receiver) == null || payload.Codons == null || payload.Count <= 0) return false;
+            return Resolve(receiver) != null && InfectFromPayload(receiver.Virology, in payload);
+        }
+
+        public bool InfectFromPayload(VirologyComponent receiver, in ViralPayload payload)
+        {
+            if (!_created || receiver == null || !receiver.IsCreated || receiver.IsDisposed || payload.Codons == null || payload.Count <= 0) return false;
 
             int count = math.min(payload.Count, PayloadCapacity);
             Array.Copy(payload.Codons, _payload, count);
@@ -134,7 +139,7 @@ namespace TheRavine.EntityControl.Virology
             int mutated = ViralMutator.Transmit(_payload, 0, count, _mutated, SimulationRules.Frame.BaseMutationRate, ref _rng);
             if (mutated <= 0) return false;
 
-            return Insert(receiver.Virology, mutated, payload.LineageId);
+            return Insert(receiver, mutated, payload.LineageId);
         }
 
         private bool Deliver(VirologyComponent virology, int donorIndex, VirologyComponent target)

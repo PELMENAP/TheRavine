@@ -30,5 +30,8 @@ namespace TheRavine.Base
         // Goods the owner is owed: what its sell lots held when saved and what did not fit its inventory.
         public int[] ReturnGoods;
         public int[] ReturnCounts;
+        // The chronicle of the player's line: bits of the Deed enum and which body of the line this is.
+        public uint Deeds;
+        public int Generation = 1;
     }
 }

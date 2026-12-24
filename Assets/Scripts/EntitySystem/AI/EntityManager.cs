@@ -1614,7 +1614,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     {
         if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
             return registry.GetCurrentConfig();
-        return new TheRavine.Base.WorldConfiguration();
+        // Without a world the rules asset alone decides on the economy.
+        return new TheRavine.Base.WorldConfiguration { featureEconomy = false };
     }
 
     private SimulationRules ResolveRules()

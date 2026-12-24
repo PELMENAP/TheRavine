@@ -52,6 +52,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
         SkillGraphPanel.Opened += OnSkillsOpened;
         ColonyBoardPanel.Opened += OnBoardOpened;
         EventLogPanel.Opened += OnLogOpened;
+        ChroniclePanel.Opened += OnChronicleOpened;
         ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
         ServiceLocator.Players.PlayerUnregistered += OnPlayerUnregistered;
 
@@ -67,6 +68,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
         SkillGraphPanel.Opened -= OnSkillsOpened;
         ColonyBoardPanel.Opened -= OnBoardOpened;
         EventLogPanel.Opened -= OnLogOpened;
+        ChroniclePanel.Opened -= OnChronicleOpened;
         ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
         ServiceLocator.Players.PlayerUnregistered -= OnPlayerUnregistered;
         if (_toggle == null) return;
@@ -87,6 +89,8 @@ public sealed class ControlHintsLauncher : MonoBehaviour
     private void OnBoardOpened() => _state.Mark(HintAction.Board);
 
     private void OnLogOpened() => _state.Mark(HintAction.EventLog);
+
+    private void OnChronicleOpened() => _state.Mark(HintAction.Chronicle);
 
     private void OnPlayerRegistered(AEntity registered)
     {
@@ -124,6 +128,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
         _bus.Subscribe<PlaceEvent>(OnPlace);
         _bus.Subscribe<PickUpEvent>(OnPickUp);
         _bus.Subscribe<DepositResultEvent>(OnDeposit);
+        _bus.Subscribe<ForageResultEvent>(OnForage);
         _bus.Subscribe<PlaceBlueprintResultEvent>(OnBlueprint);
         _bus.Subscribe<MarkResultEvent>(OnMark);
         _bus.Subscribe<BuildResultEvent>(OnBuild);
@@ -142,6 +147,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
             _bus.Unsubscribe<PlaceEvent>(OnPlace);
             _bus.Unsubscribe<PickUpEvent>(OnPickUp);
             _bus.Unsubscribe<DepositResultEvent>(OnDeposit);
+            _bus.Unsubscribe<ForageResultEvent>(OnForage);
             _bus.Unsubscribe<PlaceBlueprintResultEvent>(OnBlueprint);
             _bus.Unsubscribe<MarkResultEvent>(OnMark);
             _bus.Unsubscribe<BuildResultEvent>(OnBuild);
@@ -195,6 +201,11 @@ public sealed class ControlHintsLauncher : MonoBehaviour
     private void OnDeposit(AEntity sender, DepositResultEvent e)
     {
         if (e.Result == (byte)FuelDepositResult.Ok) _state.Mark(HintAction.Deposit);
+    }
+
+    private void OnForage(AEntity sender, ForageResultEvent e)
+    {
+        if (PlayerForaging.Fed((ForageResult)e.Result)) _state.Mark(HintAction.Eat);
     }
 
     private void OnBlueprint(AEntity sender, PlaceBlueprintResultEvent e)

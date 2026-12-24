@@ -107,6 +107,21 @@ public sealed partial class ColonyPopulation
         return best;
     }
 
+    // Who FindHeir would choose for a death here and now, and how many living descendants the body has.
+    public HeirPreview PreviewHeir(int bodyId, float3 from)
+    {
+        var preview = new HeirPreview();
+        var heir = FindHeir(bodyId, from);
+        if (heir == null) return preview;
+        preview.Distance = math.distance(((float3)heir.Position).xz, from.xz);
+        for (int i = 0; i < _entities.Count; i++)
+        {
+            var e = _entities[i];
+            if (!e.IsDisposed && !e.IsDeathPending && Lineage.IsDescendant(e.EntityId, bodyId)) preview.Descendants++;
+        }
+        return preview;
+    }
+
     private void ReleaseSilently(EntityModel model)
     {
         model.OnReproduceRequest -= SpawnChild;

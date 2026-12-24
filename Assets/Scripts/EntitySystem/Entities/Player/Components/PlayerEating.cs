@@ -37,6 +37,7 @@ namespace TheRavine.EntityControl
             if (ledger != null && !ledger.TryDebit(info.InventoryItemInfo, 1)) return EatResult.NoStock;
 
             taken = CreatureCore.Ingest(digestion, raw, yield, out _, out _);
+            body.NoteEaten();
             if (r.TraitsOf(info.FoodKind).Toxicity > 0f) damage = r.ToxicDamage;
             return EatResult.Ok;
         }

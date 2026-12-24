@@ -203,6 +203,33 @@ public class FuelDepositTests
     }
 
     [Test]
+    public void RockBecomesBlocksOfTheNestAndIsNoFuel()
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        var rock = MakeInfo(4, "chunk", true, false);
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        typeof(ObjectInfo).GetField("objectCanBurn", flags).SetValue(rock, false);
+        typeof(ObjectInfo).GetField("stoneSize", flags).SetValue(rock, r.StoneGatherMaxSize);
+        try
+        {
+            var colony = _registry.Add(new float2(0f, 0f), null, 8);
+            var body = NewBody(colony, out _);
+            var stock = Stock(rock, 1);
+            Assert.AreEqual(FuelDepositResult.Ok, PlayerFuelDeposit.TryStone(body, colony.Nest.Position, rock, stock, _rules, in r, out float blocks));
+            Assert.AreEqual(_rules.StoneBlocks(r.StoneGatherMaxSize), blocks);
+            Assert.AreEqual(blocks, colony.Nest.Stone);
+            Assert.AreEqual(0, stock.Count(rock.InventoryItemInfo));
+            Assert.AreEqual(FuelDepositResult.NoStock, PlayerFuelDeposit.TryStone(body, colony.Nest.Position, rock, stock, _rules, in r, out _));
+            Assert.AreEqual(FuelDepositResult.NotFuel, PlayerFuelDeposit.TryStone(body, colony.Nest.Position, _fuel, stock, _rules, in r, out _));
+        }
+        finally
+        {
+            Object.DestroyImmediate(rock.InventoryItemInfo);
+            Object.DestroyImmediate(rock);
+        }
+    }
+
+    [Test]
     public void DepositAllocatesNothing()
     {
         var colony = _registry.Add(new float2(0f, 0f), null, 8);

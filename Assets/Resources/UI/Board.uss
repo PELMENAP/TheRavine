@@ -25,6 +25,41 @@
     color: var(--ravine-signal-refusal);
 }
 
+.chronicle-list {
+    flex-grow: 1;
+    padding: 12px 16px;
+}
+
+.chronicle-stake {
+    margin-bottom: 4px;
+    white-space: normal;
+    color: var(--ravine-ink-primary);
+}
+
+.chronicle-row {
+    margin-top: 12px;
+    padding-left: 12px;
+    border-left-width: 2px;
+    border-left-color: var(--ravine-zone-equip);
+}
+
+.chronicle-row--open {
+    border-left-color: var(--ravine-border-subtle);
+}
+
+.chronicle-row__name {
+    color: var(--ravine-ink-primary);
+}
+
+.chronicle-row--open .chronicle-row__name {
+    color: var(--ravine-ink-secondary);
+}
+
+.chronicle-row__way {
+    white-space: normal;
+    color: var(--ravine-ink-secondary);
+}
+
 .board-map {
     flex-grow: 1;
     background-color: var(--ravine-surface-canvas);
