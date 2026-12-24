@@ -16,8 +16,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 855 |
 | `Assets/Tests/EditMode/CellTests.cs` | 851 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 833 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 823 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 816 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 807 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 754 |
@@ -729,6 +729,36 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 802 TickPredators
   - 44–48 struct PendingJoin
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
+
+- 15–34 class ErosionBudget
+  - 22 CanStart
+  - 33 Spend
+- 36–692 class ChunkGenerator
+  - 87 ChunkGenerator
+  - 196 ChunkSeed
+  - 199 Generate
+  - 339 CrossesWall
+  - 358 RunEpochs
+  - 380 CatchUpTerrain
+  - 453 BuildWaterDistance
+  - 507 RaiseDetail
+  - 530 RunSpawn
+  - 568 RunStructures
+  - 599 SpawnSecondary
+  - 618 BakeSpawnFootprints
+  - 638 CellWorld
+  - 642 SurfaceAt
+  - 649 Dispose
+- 694–770 struct WaterDistanceJob
+  - 705 Execute
+- 772–782 struct ReliefFromHeightJob
+  - 781 Execute
+- 784–794 struct HeightFromReliefJob
+  - 793 Execute
+- 796–822 struct FillChunkArraysJob
+  - 814 Execute
+
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
 - 12–816 class PlayerLineageTests
@@ -788,35 +818,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 719 MeetEnds
     - 720 EnableView
     - 721 DisableView
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
-
-- 15–34 class ErosionBudget
-  - 22 CanStart
-  - 33 Spend
-- 36–676 class ChunkGenerator
-  - 87 ChunkGenerator
-  - 196 ChunkSeed
-  - 199 Generate
-  - 342 RunEpochs
-  - 364 CatchUpTerrain
-  - 437 BuildWaterDistance
-  - 491 RaiseDetail
-  - 514 RunSpawn
-  - 552 RunStructures
-  - 583 SpawnSecondary
-  - 602 BakeSpawnFootprints
-  - 622 CellWorld
-  - 626 SurfaceAt
-  - 633 Dispose
-- 678–754 struct WaterDistanceJob
-  - 689 Execute
-- 756–766 struct ReliefFromHeightJob
-  - 765 Execute
-- 768–778 struct HeightFromReliefJob
-  - 777 Execute
-- 780–806 struct FillChunkArraysJob
-  - 798 Execute
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
 

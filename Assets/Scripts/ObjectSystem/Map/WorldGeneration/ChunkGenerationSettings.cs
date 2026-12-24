@@ -118,6 +118,8 @@ namespace TheRavine.Generator
         [Min(0f)] public float ravineHeadwall = 800f;
         [Tooltip("Slope of the rock face. Well above 2.75 (70 degrees) nobody climbs it")]
         [Min(1f)] public float ravineHeadwallSlope = 9f;
+        [Tooltip("Share of the valley relief left on the range. Much more of it opens ways through the rock face")]
+        [Range(0f, 0.25f)] public float ravineReliefShare = 0.15f;
 
         [Header("Ravine Backdrop")]
         [Min(16f)] public float backdropStep = 64f;

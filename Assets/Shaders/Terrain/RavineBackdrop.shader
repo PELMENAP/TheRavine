@@ -127,15 +127,30 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             float high = smoothstep(0.2, 0.95, hills);
             float relief = lerp(_HillRange.x, _HillRange.y, high * high);
 
+            float crags = smoothstep(0.62, 0.8, TerrainValueNoise(xz / 900.0 + 67.0));
+            if (crags > 0.0) relief += crags * 60.0 * smoothstep(0.56, 0.74, TerrainValueNoise(xz / 130.0 + 3.0));
+
             // Few wide seas with dry plains between them.
             float sea = TerrainValueNoise(xz / _SeaSpacing + 19.0 + warp * 0.5) + (hills - 0.5) * 0.2;
-            relief = lerp(_SeaFloor, relief, smoothstep(0.22, 0.32, sea));
+            float shore = smoothstep(0.22, 0.32, sea);
+            float bed = _SeaFloor;
+            float group = shore < 1.0 ? smoothstep(0.42, 0.58, TerrainValueNoise(xz / 2600.0 + 43.0)) : 0.0;
+            if (group > 0.0)
+            {
+                float island = TerrainValueNoise(xz / 380.0 + 29.0 + warp);
+                bed = lerp(bed, 45.0 * island, group * smoothstep(0.5, 0.76, island));
+            }
+            relief = lerp(bed, relief, shore);
 
             float2 m = xz / _MassifSpacing + 53.0;
             float massif = smoothstep(0.77, 0.95, TerrainValueNoise(m + (TerrainValueNoise(m * 3.1) - 0.5) * 0.35)) * smoothstep(0.22, 0.37, sea);
             float ridges = 1.0 - abs(TerrainValueNoise(p * 2.2 + 91.0) * 2.0 - 1.0);
             float spurs = 1.0 - abs(TerrainValueNoise(p * 5.7 + 23.0) * 2.0 - 1.0);
-            return relief + massif * _MassifHeight * (0.3 + 0.4 * ridges + 0.3 * ridges * spurs);
+            relief += massif * _MassifHeight * (0.3 + 0.4 * ridges + 0.3 * ridges * spurs);
+
+            // The range takes little of it, as in RangeCalmJob.cs.
+            float blend = RavineBlend(xz.y);
+            return lerp(relief, 20.0, 0.85 * smoothstep(0.0, 0.2, blend) * (1.0 - smoothstep(0.93, 1.0, blend)));
         }
 
         float2 ExploredUV(float2 xz)

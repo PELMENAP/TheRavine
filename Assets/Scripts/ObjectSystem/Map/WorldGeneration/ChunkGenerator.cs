@@ -260,6 +260,15 @@ namespace TheRavine.Generator
                     blendRadiusRcp2 = math.rcp(settings.biomeBlendRadius * settings.biomeBlendRadius)
                 }.Schedule(totalCells, 64, biomeHandle);
 
+            if (CrossesWall(origin.y))
+                biomeHandle = new RangeCalmJob
+                {
+                    heights = biomeHeightMap,
+                    ravine = ravine,
+                    origin = origin,
+                    keptShare = settings.ravineReliefShare
+                }.Schedule(totalCells, 64, biomeHandle);
+
             JobHandle erosionHandle = ScheduleErosion(hash, 0, biomeHandle);
             for (int epoch = 1; epoch < baseEpochs; epoch++)
                 erosionHandle = ScheduleErosion(hash, epoch, erosionHandle);
@@ -325,6 +334,13 @@ namespace TheRavine.Generator
             chunkData.CommitGeneration(false);
             chunkData.CommitErosion(baseEpochs + applied);
             return applied;
+        }
+
+        private bool CrossesWall(float originZ)
+        {
+            float a = ravine.Blend(originZ);
+            float b = ravine.Blend(originZ + chunkWorld);
+            return RavineProfile.IsWall(a) || RavineProfile.IsWall(b);
         }
 
         private JobHandle ScheduleErosion(uint hash, int epochIndex, JobHandle dependency) =>
