@@ -5,7 +5,6 @@ public static class GuideView
 {
     public const int MaxText = 96;
     public const int MaxName = 24;
-    public static readonly string Footer = KeyHints.ToggleKeys + " all keys";
 
     private static readonly string[] Directions =
     {

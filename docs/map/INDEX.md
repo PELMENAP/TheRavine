@@ -118,7 +118,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Body` | 8 | 1121 |
 | `Assets/Scripts/UI/Colony` | 9 | 1043 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
-| `Assets/Scripts/UI/Guide` | 10 | 850 |
+| `Assets/Scripts/UI/Guide` | 10 | 848 |
 | `Assets/Scripts/UI/Hints` | 4 | 672 |
 | `Assets/Scripts/UI/Inventory` | 18 | 2211 |
 | `Assets/Scripts/UI/Log` | 3 | 152 |

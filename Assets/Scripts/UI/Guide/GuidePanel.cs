@@ -126,7 +126,6 @@ public sealed class GuidePanel : MonoBehaviour
         _act = NewLabel("guide__act", string.Empty);
         _box.Add(_reason);
         _box.Add(_act);
-        _box.Add(NewLabel("guide__footer", GuideView.Footer));
     }
 
     private static Label NewLabel(string className, string text)

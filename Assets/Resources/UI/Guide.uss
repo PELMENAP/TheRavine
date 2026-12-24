@@ -27,8 +27,3 @@
     color: var(--ravine-ink-primary);
 }
 
-.guide__footer {
-    margin-top: 8px;
-    font-size: 11px;
-    color: var(--ravine-ink-muted);
-}
