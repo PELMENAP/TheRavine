@@ -35,6 +35,17 @@ Read `docs/map/world.md` first; do not read `Assets/Scripts/ObjectSystem/Map/Too
 - It changes the height after the landform scale, not (c, r), so the erosion scale does not depend on it. Rivers and massifs fade out in the ocean.
 - `startLandRadius`: around the world origin the land is a dry plain without rivers and massifs, for the player and every colony there alike.
 
+## Local relief
+
+- `LocalReliefJob` (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/LocalReliefJob.cs`) runs after `BiomeModifierJob` on its heights and climate, before erosion.
+- `BiomeSettings.relief` (`BiomeRelief`, metres) says what a biome has: hills, crags, mesas, dunes, gullies, marsh with pools.
+  `ChunkGenerationSettings.localRelief` holds sizes, patches and the switch `enabled`.
+- Each kind has a patch mask of its own, so a biome alternates between its kinds and quiet ground. Biome weights are cubed: a plain mean of neighbours evens the biomes out.
+- None on the ravine wall, whose cliff must stay closed. It fades out beside it, in rivers, at the shore, on massifs, near the world origin and, by `plainCalm`, on the large plains.
+  Archipelagos rise in parts of the oceans for any biome.
+- Climate and biome come from the heights before it, so a crag does not change its own biome.
+- All kinds sample two noises of frequency 1 at coordinates divided by the size of the kind; a new kind needs an amplitude, a size and a branch in `AddRelief`.
+
 ## Biomes and snow
 
 - `BiomeModifierJob` starts from `biomeBaseWeight` of an unchanged height, so climate that no biome covers has no step at its border.

@@ -37,9 +37,9 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - Chunk persistence belongs to the authoritative session; a remote replica cannot save local chunk files during teardown.
 - Build layer (`Occupancy`, objects): `BuildScale` (1 unit), `BuildSub`, `BuildSide`, `BuildCells`. Natural objects anchor on the even build cell, cover 2x2; `BuildGrid` ones take one.
 - Helpers: `WorldToChunk`, `WorldToLocalIdxTerrain/Build`, `CellToChunkTerrain/Build`, `BuildCellOf`, `TerrainIdxOfBuild`, `BuildAnchorOf`. Random tick, NAL and fire read the anchor build cell.
-- Noise: `Noise`, settings `NoiseLayerSettings`. Chunk jobs: `BiomeModifierJob`, `HydraulicErosionJob`, `TerrainFinalizeJob`; spawn: `SpawnLayerJob`.
+- Noise: `Noise`, settings `NoiseLayerSettings`. Chunk jobs: `BiomeModifierJob`, `LocalReliefJob`, `HydraulicErosionJob`, `TerrainFinalizeJob`; spawn: `SpawnLayerJob`.
 - Landform layer (local terrain, river and erosion rules): `docs/map/landforms.md`.
-- Ravine shape (`RavineProfile`, plateau generator `plateauSettings`, relative water `MapGenerator.AboveWater`, mountain range `RavineRidge`, chunk file format 12): `docs/map/ravine.md`.
+- Ravine shape (`RavineProfile`, plateau generator `plateauSettings`, relative water `MapGenerator.AboveWater`, mountain range `RavineRidge`, chunk file format 15): `docs/map/ravine.md`.
 
 ## Frame flow
 

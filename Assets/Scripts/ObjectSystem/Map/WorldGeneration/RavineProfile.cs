@@ -35,7 +35,7 @@ namespace TheRavine.Generator
         }
 
         public static RavineProfile From(ChunkGenerationSettings settings) =>
-            new(settings.ravineHalfWidth, (RavineRidge.RowsOf(settings.ravineRidgeRun) - 1) * RavineRidge.CellSize, settings.ravineWallHeight);
+            new(settings.ravineHalfWidth, (RavineRidge.RowsOf(settings.ravineRangeRun) - 1) * RavineRidge.CellSize, settings.ravineWallHeight);
 
         public RavineProfile With(RavineRidge range) => range == null || IsFlat ? this : new RavineProfile(in this, range);
 

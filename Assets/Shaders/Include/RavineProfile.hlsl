@@ -65,7 +65,7 @@ float RavineSurface(float2 xz)
 // the backdrop use it (the water), so it must follow any change of its shape. The ends and the top are soft: the drawn mesh ends abruptly.
 float RavineRayCover(float3 originWS, float3 dirWS, out float travel)
 {
-    static const float Places[5] = { 0.12, 0.28, 0.44, 0.58, 0.68 };
+    static const float Places[5] = { 0.16, 0.37, 0.58, 0.76, 0.9 };
 
     float side = dirWS.z < 0.0 ? -1.0 : 1.0;
     float foot = _RavineProfile.x - originWS.z * side;

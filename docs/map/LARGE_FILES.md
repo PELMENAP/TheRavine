@@ -16,10 +16,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Tests/EditMode/CellTests.cs` | 851 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 833 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 823 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 816 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 786 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 754 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
@@ -731,6 +731,36 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 802 TickPredators
   - 44–48 struct PendingJoin
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
+
+- 15–34 class ErosionBudget
+  - 22 CanStart
+  - 33 Spend
+- 36–692 class ChunkGenerator
+  - 87 ChunkGenerator
+  - 196 ChunkSeed
+  - 199 Generate
+  - 339 CrossesWall
+  - 358 RunEpochs
+  - 380 CatchUpTerrain
+  - 453 BuildWaterDistance
+  - 507 RaiseDetail
+  - 530 RunSpawn
+  - 568 RunStructures
+  - 599 SpawnSecondary
+  - 618 BakeSpawnFootprints
+  - 638 CellWorld
+  - 642 SurfaceAt
+  - 649 Dispose
+- 694–770 struct WaterDistanceJob
+  - 705 Execute
+- 772–782 struct ReliefFromHeightJob
+  - 781 Execute
+- 784–794 struct HeightFromReliefJob
+  - 793 Execute
+- 796–822 struct FillChunkArraysJob
+  - 814 Execute
+
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
 - 12–816 class PlayerLineageTests
@@ -872,35 +902,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 727 OneTickAtTimeScaleTwoEqualsTwoTicksAtTimeScaleOne
   - 740 TheTimeScaleIsARuleBetweenTheBounds
   - 749 ContestedChunksAreCountedInTheLogColumns
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
-
-- 15–34 class ErosionBudget
-  - 22 CanStart
-  - 33 Spend
-- 36–655 class ChunkGenerator
-  - 85 ChunkGenerator
-  - 191 ChunkSeed
-  - 194 Generate
-  - 322 RunEpochs
-  - 344 CatchUpTerrain
-  - 417 BuildWaterDistance
-  - 471 RaiseDetail
-  - 494 RunSpawn
-  - 532 RunStructures
-  - 563 SpawnSecondary
-  - 582 BakeSpawnFootprints
-  - 602 CellWorld
-  - 606 SurfaceAt
-  - 613 Dispose
-- 657–733 struct WaterDistanceJob
-  - 668 Execute
-- 735–745 struct ReliefFromHeightJob
-  - 744 Execute
-- 747–757 struct HeightFromReliefJob
-  - 756 Execute
-- 759–785 struct FillChunkArraysJob
-  - 777 Execute
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 

@@ -36,8 +36,10 @@ Tests: `Assets/Tests/EditMode/RavineProfileTests.cs`, `Assets/Tests/EditMode/Chu
 - `RidgeBakeJob`: uplift against implicit stream-power incision with a talus limit, 64 m grid, then 32 m. It repeats along x with `RavineRidge.Period`; the other side is half a period away.
 - The bake runs in `SetUp` with strict floats: every machine of a session gets the same range from the seed.
 - `RavineProfile.Surface` and `RavineRidgeHeight` in `RavineProfile.hlsl` read the grid by the same cubic B-spline. Change both together.
-- Behind the crest lies a hollow below the plateau, then a continuous cliff of `ravineRimSlope`.
+- The crest is drawn along the edge of the plateau, `ravineCrestGap` before it; behind it the ground goes over into the plateau.
+- A rock face (`ravineHeadwall`, `ravineHeadwallSlope`) runs under the crest along the whole range.
   It must stay steeper than `MapGenerator.MaxWalkableSlope`: walking up to the plateau is closed by design.
+- `RangeCalmJob` leaves `ravineReliefShare` of the valley relief on the range before the erosion: terraces and massif cliffs would open ways through the face.
 - `RavineProfile` holds pointers into `RavineRidge`; `MapGenerator` disposes it after both generators.
 
 ## Backdrop
@@ -62,7 +64,7 @@ Tests: `Assets/Tests/EditMode/RavineProfileTests.cs`, `Assets/Tests/EditMode/Chu
 
 - Chunk files store absolute heights and object y. Format 8 indexes objects by build cell; older files are refused.
 - `worlds/{id}/explored.bin` holds `ExploredRelief`. A file of another seed or `ChunkStore.TerrainFormat` is ignored; the land is then seen anew.
-- Formats 8 to 11 hold heights of an older terrain: `ChunkStore.MoveToNewTerrain` moves placed objects and height edits by one whole step onto the new ground, not below the water.
+- Formats 8 to 14 hold heights of an older terrain: `ChunkStore.MoveToNewTerrain` moves placed objects and height edits by one whole step onto the new ground, not below the water.
 - Files of format below 5 are read only for chunks whose z range has no elevation; elsewhere they are refused like an unknown version.
 
 ## Invariants
