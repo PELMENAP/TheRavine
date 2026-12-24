@@ -21,10 +21,12 @@ Shader "The Ravine/Terrain/RavineBackdrop"
         _GullyStrength ("Gully Relief", Range(0, 1)) = 0.55
 
         [Header(Unexplored Land)]
-        _HillSize ("Hill Size", Float) = 420
-        _HillRange ("Hill Heights (low, high)", Vector) = (-25, 90, 0, 0)
-        _MassifSpacing ("Mountain Spacing", Float) = 4000
-        _MassifHeight ("Mountain Height", Float) = 400
+        _HillSize ("Hill Size", Float) = 1200
+        _HillRange ("Hill Heights (low, high)", Vector) = (6, 110, 0, 0)
+        _SeaSpacing ("Sea Spacing", Float) = 3600
+        _SeaFloor ("Sea Floor", Float) = -30
+        _MassifSpacing ("Mountain Spacing", Float) = 3400
+        _MassifHeight ("Mountain Height", Float) = 640
         _ClimateSpread ("Climate Spread", Range(0, 0.5)) = 0.3
         _WaterColor ("Water", Color) = (0.12, 0.27, 0.33, 1)
 
@@ -73,6 +75,8 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             float _GullyStrength;
             float _HillSize;
             float4 _HillRange;
+            float _SeaSpacing;
+            float _SeaFloor;
             float _MassifSpacing;
             float _MassifHeight;
             float _ClimateSpread;
@@ -117,15 +121,21 @@ Shader "The Ravine/Terrain/RavineBackdrop"
         float UnexploredRelief(float2 xz)
         {
             float2 p = xz / _HillSize;
-            p += (float2(TerrainValueNoise(p * 0.41 + 31.7), TerrainValueNoise(p * 0.41 + 77.1)) - 0.5) * 1.6;
-            float hills = TerrainValueNoise(p) * 0.6 + TerrainValueNoise(p * 2.3 + 11.3) * 0.28 + TerrainValueNoise(p * 5.1 + 5.9) * 0.12;
-            float relief = lerp(_HillRange.x, _HillRange.y, smoothstep(0.15, 0.85, hills));
+            float2 warp = float2(TerrainValueNoise(p * 0.41 + 31.7), TerrainValueNoise(p * 0.41 + 77.1)) - 0.5;
+            p += warp * 1.6;
+            float hills = TerrainValueNoise(p) * 0.58 + TerrainValueNoise(p * 2.3 + 11.3) * 0.27 + TerrainValueNoise(p * 6.1 + 5.9) * 0.15;
+            float high = smoothstep(0.2, 0.95, hills);
+            float relief = lerp(_HillRange.x, _HillRange.y, high * high);
+
+            // Few wide seas with dry plains between them.
+            float sea = TerrainValueNoise(xz / _SeaSpacing + 19.0 + warp * 0.5) + (hills - 0.5) * 0.2;
+            relief = lerp(_SeaFloor, relief, smoothstep(0.22, 0.32, sea));
 
             float2 m = xz / _MassifSpacing + 53.0;
-            float massif = smoothstep(0.66, 0.92, TerrainValueNoise(m + (TerrainValueNoise(m * 3.1) - 0.5) * 0.35));
-            float ridges = 1.0 - abs(TerrainValueNoise(p * 0.9 + 91.0) * 2.0 - 1.0);
-            float spurs = 1.0 - abs(TerrainValueNoise(p * 2.6 + 23.0) * 2.0 - 1.0);
-            return relief + massif * _MassifHeight * (0.2 + 0.45 * ridges + 0.35 * ridges * spurs);
+            float massif = smoothstep(0.77, 0.95, TerrainValueNoise(m + (TerrainValueNoise(m * 3.1) - 0.5) * 0.35)) * smoothstep(0.22, 0.37, sea);
+            float ridges = 1.0 - abs(TerrainValueNoise(p * 2.2 + 91.0) * 2.0 - 1.0);
+            float spurs = 1.0 - abs(TerrainValueNoise(p * 5.7 + 23.0) * 2.0 - 1.0);
+            return relief + massif * _MassifHeight * (0.3 + 0.4 * ridges + 0.3 * ridges * spurs);
         }
 
         float2 ExploredUV(float2 xz)
