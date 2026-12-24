@@ -13,6 +13,7 @@ public struct MarketLineEvent : IGameEvent { public byte Kind; public int Object
 public struct LobbyResultEvent : IGameEvent { public byte Result; public byte Error; public int LawId; public long Offer; public long Asked; }
 public struct CasinoResultEvent : IGameEvent { public byte Verb; public byte Result; public long Win; public long Balance; public long Limit; public bool CanGamble; public byte Card; public byte[] Grids; }
 public struct EatResultEvent : IGameEvent { public int ObjectId; public byte Result; }
+public struct ForageResultEvent : IGameEvent { public byte Result; }
 public struct MarkResultEvent : IGameEvent { public byte Kind; public bool Ok; }
 public struct CourtResultEvent : IGameEvent { public byte Result; }
 public struct CourtOutcomeEvent : IGameEvent { public byte Outcome; }

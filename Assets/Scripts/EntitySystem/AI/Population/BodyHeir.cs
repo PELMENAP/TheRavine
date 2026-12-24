@@ -20,3 +20,9 @@ public struct BodyHeir
     public static bool Prefers(float distanceSq, float age, float bestDistanceSq, float bestAge)
         => distanceSq < bestDistanceSq || (distanceSq == bestDistanceSq && age < bestAge);
 }
+
+public struct HeirPreview
+{
+    public int Descendants;
+    public float Distance;
+}

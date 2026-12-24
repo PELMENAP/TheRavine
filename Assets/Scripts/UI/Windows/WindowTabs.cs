@@ -23,6 +23,7 @@ public readonly struct WindowTab
         new(HintAction.Skills, "Skills", SkillGraphPanel.ToggleLocal, static () => SkillGraphPanel.TryGetLocalGraph(out _)),
         new(HintAction.Board, "Colony", ColonyBoardLauncher.ToggleLocal),
         new(HintAction.Market, "Exchange", MarketPanel.ToggleLocal, static () => MarketPanel.Exists),
+        new(HintAction.Chronicle, "Chronicle", ChroniclePanel.ToggleLocal),
         new(HintAction.EventLog, "Events", EventLogPanel.ToggleLocal),
     };
 }

@@ -36,9 +36,10 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 - `ControlHintsLauncher` (made by `Terminal.Setup`) owns `ControlHintsState`, the `F1` toggle, the event subscriptions and the panel; it binds when the local player registers.
 - `KeyHints.All` is the single table: group, label, fallback key text, input map action name or the owner of a hard-coded key.
 - One `PlayerPrefs` key per action (`PlayerPrefsHintStore`) and one for `F1` itself.
-- Keys of map rows are read from the binding display string of the Gameplay action; `R`, `I`, `C`, `H`, `B`, `T / Y`, `Z`, `N`, `J`, `L`, `M`, left Ctrl, mouse aim are table constants.
-- Done marks: `PlaceEvent`, `PickUpEvent`, `DepositResultEvent`, `PlaceBlueprintResultEvent`, `MarkResultEvent`, `RestResultEvent`, `CourtResultEvent`,
-  `BodyReasonsPanel.Opened`, `MarketPanel.Opened`, `SkillGraphPanel.Opened`, `ColonyBoardPanel.Opened`, `EventLogPanel.Opened`;
+- Keys of map rows are read from the binding display string of the Gameplay action; `R`, `I`, `C`, `H`, `B`, `T / Y`, `Z`, `N`, `J`, `L`, `M`, `G`, `K`, left Ctrl, mouse aim are table constants.
+- Done marks: `PlaceEvent`, `PickUpEvent`, `DepositResultEvent`, `ForageResultEvent`, `PlaceBlueprintResultEvent`, `MarkResultEvent`, `RestResultEvent`, `CourtResultEvent`,
+  `BodyReasonsPanel.Opened`, `MarketPanel.Opened`, `SkillGraphPanel.Opened`, `ColonyBoardPanel.Opened`, `EventLogPanel.Opened`,
+  `ChroniclePanel.Opened`;
   map action `performed` (move, jump, inventory) and left Ctrl polled in the 250 ms refresh.
 - The list is closed until `F1`; then every key shows in four groups (`HintGroup`), the ones already used in this install dimmed. A row `F1  all keys` stays until its first use.
 - `ControlHintsView` (pure): tables, length caps `MaxKeys` and `MaxLabel`; `ControlHintsState` keeps what is open and known. Tests: `ControlHintsViewTests`.

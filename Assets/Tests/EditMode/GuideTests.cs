@@ -131,6 +131,7 @@ public class GuideTests
         GuideFacts facts = Member();
         Assert.AreEqual(GuideLesson.None, Select(in facts, learned));
         Assert.AreEqual(GuideLesson.Skills, Select(in facts, learned | Learned(GuideTopic.Deposit)));
+        Assert.AreEqual(GuideLesson.Chronicle, Select(in facts, learned | Learned(GuideTopic.Deposit, GuideTopic.Skills)));
     }
 
     [Test]

@@ -16,6 +16,8 @@ namespace TheRavine.Inventory
 
         public void OnBuild(byte result) => Show(HudText.BuildResult(result), HudText.BuildIsQuiet(result));
 
+        public void OnForage(byte result) => Show(HudText.ForageText(result), HudText.ForageIsQuiet(result));
+
         public void OnMark(byte kind, bool ok) => Show(HudText.MarkResult(kind, ok), ok);
 
         public void OnDeposit(byte result) => Show(HudText.DepositResult(result), HudText.DepositIsQuiet(result));

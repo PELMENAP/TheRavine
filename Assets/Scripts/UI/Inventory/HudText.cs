@@ -5,12 +5,12 @@ namespace TheRavine.Inventory
     public static class HudText
     {
         public const string HeirContinues = "You continue as a descendant.";
-        public const string NoHeir = "A new body begins elsewhere.";
+        public const string NoHeir = "The line ends. A new body begins elsewhere.";
         public const string UnknownCause = "unknown cause";
         public static readonly string ColdAtNight = string.Concat(
             "Nights are cold outside a nest. ",
             KeyHints.Of(HintAction.BodyReadings).Keys, " shows body readings; ",
-            KeyHints.Of(HintAction.Deposit).Keys, " at your nest deposits fuel or food.");
+            KeyHints.Of(HintAction.Deposit).Keys, " at your nest deposits fuel, food or stone.");
 
         private static readonly string[] DeathCauses =
         {
@@ -42,6 +42,24 @@ namespace TheRavine.Inventory
             _ => CannotEat,
         };
 
+        public static bool ForageIsQuiet(byte result) => PlayerForaging.Fed((ForageResult)result);
+
+        public static string ForageText(byte result) => (ForageResult)result switch
+        {
+            ForageResult.Plant => "Ate what grew here",
+            ForageResult.Meat => "Ate meat",
+            ForageResult.Hunted => "The hunt succeeded",
+            ForageResult.Store => "Ate from the nest store",
+            ForageResult.Raid => "Ate from a foreign store",
+            ForageResult.Missed => "It got away",
+            ForageResult.Full => NotHungry,
+            ForageResult.Poisonous => "Only poisonous food here",
+            ForageResult.KeptForYoung => "The nest keeps this food for its young",
+            ForageResult.StoreEmpty => "The nest store is empty",
+            ForageResult.Nothing => "Nothing to eat within reach",
+            _ => CannotEat,
+        };
+
         public const string UnknownResult = "unknown result";
 
         public static string BuildResult(byte result) => (PlayerBuildResult)result switch
@@ -68,7 +86,7 @@ namespace TheRavine.Inventory
             _ => UnknownResult,
         };
 
-        public const string NothingHeld = "Choose fuel or food in the bottom row first";
+        public const string NothingHeld = "Choose fuel, food or stone in the bottom row first";
         public const string RestHungry = "Too hungry to rest";
         public const string ChildBorn = "A child is born";
 
@@ -78,7 +96,7 @@ namespace TheRavine.Inventory
             FuelDepositResult.Dead => "The body cannot give anything now",
             FuelDepositResult.NoColony => "No colony to give to: stay in a nest to join one",
             FuelDepositResult.NotAtNest => "Too far from your nest",
-            FuelDepositResult.NotFuel => "The nest takes only fuel and safe food",
+            FuelDepositResult.NotFuel => "The nest takes only fuel, safe food and stone",
             FuelDepositResult.NoStock => "Nothing left to give",
             FuelDepositResult.NotReady => "The nest cannot take it now",
             _ => UnknownResult,

@@ -37,6 +37,7 @@ namespace TheRavine.EntityControl
         private float startHealthFraction;
         private float startEnergyFraction;
         private PlayerRest rest;
+        private readonly LineChronicle chronicle = new();
         private double lastCycleTime;
         private int windStepSeen = -1;
         private int lightningStepSeen = -1;
@@ -229,6 +230,34 @@ namespace TheRavine.EntityControl
             stats.Commit();
             energy.Sync();
             StepColony(here, dt, in rules);
+            StepChronicle(here, dt, winter, in rules);
+        }
+
+        public LineChronicle Chronicle => chronicle;
+
+        private void StepChronicle(float2 here, float dt, bool winter, in SimulationRules.RulesFrame rules)
+        {
+            if (mortality.IsDead) return;
+            NestState nest = body.Nest;
+            virology.TryGetViralInputs(out float load, out _, out _);
+            var step = new ChronicleStep
+            {
+                Dt = dt,
+                HpFraction = stats.Hp / stats.MaxHealth,
+                NestDistance = nest != null ? math.distance(here, nest.Position) : 0f,
+                HasNest = nest != null,
+                AtNest = body.AtNest,
+                Winter = winter,
+                Sick = ColonyMarks.IsSick(virology.Modifiers.Fever, load, in rules),
+            };
+            chronicle.Step(in step, SimulationRules.Active);
+        }
+
+        public HeirPreview PreviewHeir()
+        {
+            ResolveSimulation();
+            if (body == null || population == null || transformComponent == null) return default;
+            return population.PreviewHeir(body.EntityId, (float3)transformComponent.GetEntityPosition());
         }
 
         public bool Resting => rest.Resting;
@@ -421,6 +450,8 @@ namespace TheRavine.EntityControl
         public float BoardReach => playerController != null ? playerController.BoardReach : 0f;
         public bool RequestBoardWatch(bool open) => playerController != null && playerController.RequestBoardWatch(open);
 
+        public bool RequestChronicleWatch(bool open) => playerController != null && playerController.RequestChronicleWatch(open);
+
         public BodyReadStatus TryRead(BodyReading into)
         {
             if (into == null) return BodyReadStatus.NotReady;
@@ -470,6 +501,7 @@ namespace TheRavine.EntityControl
 
         private void ReportBirth(byte outcome)
         {
+            if (outcome == BirthOutcome.Born) chronicle.Note(Deed.Child);
             if (playerController != null) playerController.NotifyCourtOutcome(outcome);
         }
 
@@ -522,6 +554,8 @@ namespace TheRavine.EntityControl
                 body.AssignId(0);
                 body.SetColony(null);
             }
+            if (heir.Found) chronicle.Pass(cause == DeathCause.Age, rules);
+            else chronicle.End();
             body.BindSkills(skills);
             pendingColonyId = 0;
             ResolveSimulation();
@@ -621,6 +655,25 @@ namespace TheRavine.EntityControl
 
             EatResult result = PlayerEating.Try(body, digestion, info, ledger, in SimulationRules.Frame, out _, out float damage);
             if (result == EatResult.Ok && damage > 0f)
+            {
+                mortality.NoteHarm(DeathCause.Toxic, stats.Hp - damage);
+                stats.Hp -= damage;
+            }
+            return result;
+        }
+
+        public ForageResult TryForage()
+        {
+            if (IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return ForageResult.Dead;
+
+            ResolveSimulation();
+            if (foodIndex == null) ServiceLocator.Services.TryGet(out foodIndex);
+            if (energyLedger == null) ServiceLocator.Services.TryGet(out energyLedger);
+            ServiceLocator.Services.TryGet(out InfectionService infection);
+            float2 here = transformComponent != null ? ((float3)transformComponent.GetEntityPosition()).xz : float2.zero;
+            ForageResult result = PlayerForaging.Try(body, digestion, foodIndex, colonies, infection, energyLedger, here, in SimulationRules.Frame, out float damage);
+            if (result == ForageResult.Hunted) chronicle.Note(Deed.Hunt);
+            if (damage > 0f)
             {
                 mortality.NoteHarm(DeathCause.Toxic, stats.Hp - damage);
                 stats.Hp -= damage;

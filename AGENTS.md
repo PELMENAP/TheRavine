@@ -12,7 +12,7 @@ Read only what the task touches. The Philosophy and Project constraints sections
 | Virology; biosphere; critters; buildings | [virology](docs/map/virology.md), [biosphere](docs/map/biosphere.md), [critters](docs/map/critters.md), [buildings](docs/map/buildings.md) |
 | World, chunks, NAL, ticks, camera, render; ravine; landforms; soil, humus | [world](docs/map/world.md), [ravine](docs/map/ravine.md), [landforms](docs/map/landforms.md), [soil](docs/map/soil.md) |
 | Map events: fire, weather, lightning | [docs/map/map-events.md](docs/map/map-events.md) |
-| Player, Netcode | [docs/map/player-net.md](docs/map/player-net.md) |
+| Player, Netcode; eating at hand, chronicle | [player-net](docs/map/player-net.md); [player-needs](docs/map/player-needs.md) |
 | Agent motion, birds, other jobs | [docs/map/jobs.md](docs/map/jobs.md) |
 | Entity base classes, mobs, small modules | [docs/map/entities.md](docs/map/entities.md) |
 | Lifecycle, services, saves, settings, timers, input, sound | [docs/map/core.md](docs/map/core.md) |

@@ -30,6 +30,7 @@ public sealed class GuideLauncher : MonoBehaviour
         State = new GuideState(new PlayerPrefsGuideStore());
         SkillGraphPanel.Opened += OnSkillsOpened;
         ColonyBoardPanel.Opened += OnBoardOpened;
+        ChroniclePanel.Opened += OnChronicleOpened;
         ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
         ServiceLocator.Players.PlayerUnregistered += OnPlayerUnregistered;
 
@@ -42,6 +43,7 @@ public sealed class GuideLauncher : MonoBehaviour
         Unbind();
         SkillGraphPanel.Opened -= OnSkillsOpened;
         ColonyBoardPanel.Opened -= OnBoardOpened;
+        ChroniclePanel.Opened -= OnChronicleOpened;
         ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
         ServiceLocator.Players.PlayerUnregistered -= OnPlayerUnregistered;
     }
@@ -57,6 +59,7 @@ public sealed class GuideLauncher : MonoBehaviour
         {
             _bus.Subscribe<PickUpResultEvent>(OnPickUp);
             _bus.Subscribe<EatResultEvent>(OnEat);
+            _bus.Subscribe<ForageResultEvent>(OnForage);
             _bus.Subscribe<DepositResultEvent>(OnDeposit);
             _bus.Subscribe<BuildResultEvent>(OnBuild);
             _bus.Subscribe<RestResultEvent>(OnRest);
@@ -77,6 +80,7 @@ public sealed class GuideLauncher : MonoBehaviour
         {
             _bus.Unsubscribe<PickUpResultEvent>(OnPickUp);
             _bus.Unsubscribe<EatResultEvent>(OnEat);
+            _bus.Unsubscribe<ForageResultEvent>(OnForage);
             _bus.Unsubscribe<DepositResultEvent>(OnDeposit);
             _bus.Unsubscribe<BuildResultEvent>(OnBuild);
             _bus.Unsubscribe<RestResultEvent>(OnRest);
@@ -92,6 +96,8 @@ public sealed class GuideLauncher : MonoBehaviour
 
     private void OnBoardOpened() => State.Learn(GuideTopic.Board);
 
+    private void OnChronicleOpened() => State.Learn(GuideTopic.Chronicle);
+
     private void OnPickUp(AEntity sender, PickUpResultEvent e)
     {
         if (e.Ok) State.Learn(GuideTopic.PickUp);
@@ -100,6 +106,11 @@ public sealed class GuideLauncher : MonoBehaviour
     private void OnEat(AEntity sender, EatResultEvent e)
     {
         if (e.Result == (byte)EatResult.Ok) State.Learn(GuideTopic.Eat);
+    }
+
+    private void OnForage(AEntity sender, ForageResultEvent e)
+    {
+        if (PlayerForaging.Fed((ForageResult)e.Result)) State.Learn(GuideTopic.Eat);
     }
 
     private void OnDeposit(AEntity sender, DepositResultEvent e)

@@ -17,6 +17,7 @@ public static class GuideRule
         GuideLesson.Board => GuideTopic.Board,
         GuideLesson.Court => GuideTopic.Court,
         GuideLesson.Skills => GuideTopic.Skills,
+        GuideLesson.Chronicle => GuideTopic.Chronicle,
         _ => GuideTopic.Count,
     };
 
@@ -47,7 +48,9 @@ public static class GuideRule
         if (Open(closed, GuideTopic.Board) && f.AtNest) return GuideLesson.Board;
         if (Open(closed, GuideTopic.Court) && f.CourtReady) return GuideLesson.Court;
         bool worked = (learned & (Bit(GuideTopic.Deposit) | Bit(GuideTopic.Build))) != 0;
-        return Open(closed, GuideTopic.Skills) && worked ? GuideLesson.Skills : GuideLesson.None;
+        if (!worked) return GuideLesson.None;
+        if (Open(closed, GuideTopic.Skills)) return GuideLesson.Skills;
+        return Open(closed, GuideTopic.Chronicle) ? GuideLesson.Chronicle : GuideLesson.None;
     }
 
     // What is left until the step is done, in its own unit; negative when the lesson has no such measure.

@@ -54,11 +54,31 @@ namespace TheRavine.EntityControl
             stored = nutrition;
             float need = Need(economy, colony, null, position, TaskKind.BringFood, in r);
             colony.Nest.Storage += stored;
+            body.RecordStored(stored);
             colony.Stats?.RecordStorageStored(stored);
             colony.Stats?.RecordInteraction(ColonyStats.Interaction.Delivered);
             colony.Stats?.RecordInteraction(ColonyStats.Interaction.DeliveredEnergy, stored);
             colony.Tasks.Complete(TaskKind.BringFood, position, SimulationClock.TimeD, in r);
             if (need > 0f) economy.Bounties.Pay(colony.ColonyId, TaskKind.BringFood, performer, stored, need, SimulationClock.TimeD);
+            return FuelDepositResult.Ok;
+        }
+
+        // Rock goes into the nest's stone stock, as EntityModel.DepositStone puts it there; the blocks come out of it later (StoneWorks).
+        public static FuelDepositResult TryStone(PlayerBody body, float2 position, ObjectInfo info, PlayerItemLedger ledger,
+            SimulationRules rules, in SimulationRules.RulesFrame r, out float blocks)
+        {
+            blocks = 0f;
+            if (body == null || !body.IsAvailable) return FuelDepositResult.Dead;
+            var colony = body.Colony;
+            if (colony == null || colony.IsWild) return FuelDepositResult.NoColony;
+            if (!CreatureCore.AtNest(colony.Nest, position, body.AtNest, in r)) return FuelDepositResult.NotAtNest;
+            if (!ObjectSensor.IsStone(info)) return FuelDepositResult.NotFuel;
+            float yield = rules.StoneBlocks(info.StoneSize);
+            if (!(yield > 0f)) return FuelDepositResult.NotReady;
+            if (ledger != null && !ledger.TryDebit(info.InventoryItemInfo, 1)) return FuelDepositResult.NoStock;
+
+            blocks = yield;
+            colony.Nest.Stone += blocks;
             return FuelDepositResult.Ok;
         }
 
@@ -69,6 +89,10 @@ namespace TheRavine.EntityControl
             ColonyTaskBoard.ReadNeed(colony, warmth, position, in r, out float warmthHere, out float storage);
             return ColonyTaskBoard.Need(kind, warmthHere, storage, in r);
         }
+
+        // The store is below the level at which the colony itself posts a food task.
+        public static bool IsStarving(PlayerBody body, in SimulationRules.RulesFrame r)
+            => body?.Nest != null && body.Nest.Storage < r.TaskStorageLow * r.NestStorageNorm;
 
         public static bool IsStorable(ObjectInfo info, in SimulationRules.RulesFrame r)
             => PlayerEating.IsEdible(info) && r.TraitsOf(info.FoodKind).Toxicity <= 0f;

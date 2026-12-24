@@ -44,7 +44,11 @@ namespace TheRavine.EntityControl
                 : PlayerBuilding.Try(ref buildBudget, Time.unscaledTimeAsDouble, buildRate, buildBurst, player.Body, null, new UnlimitedStock(),
                     generator, objects.infoRegistry, energy, new float2(self.x, self.z), reach, in SimulationRules.Frame);
 
-            if (result == PlayerBuildResult.Placed) skillGraph?.Award(EntityAction.Build, SimulationClock.Time);
+            if (result == PlayerBuildResult.Placed)
+            {
+                skillGraph?.Award(EntityAction.Build, SimulationClock.Time);
+                player.Chronicle.Note(Deed.Builder);
+            }
             return result;
         }
 

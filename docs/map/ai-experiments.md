@@ -78,6 +78,7 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
   `playerStressEnabled` (on, set per world); `helpLogEnabled` (off); ablation masks `maskStressInput`, `maskTaskSignal` (off).
   World switches: `EntityManager.Awake` applies the `WorldConfiguration` fields `featureKnowledge` ... `featurePeriodicGenotype`
   (main-menu panel `WorldSettingsUI`, on by default) via `ApplyWorldFeatures`; asset values of these flags are ignored in a loaded world.
+  `featureEconomy` only turns flags on (`docs/map/economy.md`); `EntityManager.WorldFeatures` leaves it off without a loaded world.
   `RulesFrame` mirrors only the masks.
   `SystemFlagsLabel()` is the flag set written to the run file.
   The same file holds `stressHighThreshold` and the `anomaly*` rules.

@@ -19,6 +19,8 @@ public enum HintAction : byte
     Board,
     EventLog,
     Market,
+    Eat,
+    Chronicle,
 }
 
 public enum HintGroup : byte
@@ -71,7 +73,7 @@ public static class KeyHints
         new(HintAction.BodyReadings, HintGroup.Windows, "Body", "R", null, nameof(BodyReasonsLauncher)),
         new(HintAction.Skills, HintGroup.Windows, "Skills", "I", null, nameof(SkillGraphLauncher)),
         new(HintAction.Court, HintGroup.Body, "Court", "C", null, nameof(PlayerController)),
-        new(HintAction.Deposit, HintGroup.Colony, "Deposit fuel or food at nest", "H", null, nameof(PlayerController)),
+        new(HintAction.Deposit, HintGroup.Colony, "Give nest fuel, food or stone", "H", null, nameof(PlayerController)),
         new(HintAction.Blueprint, HintGroup.World, "Place blueprint", "B", null, nameof(PlayerController)),
         new(HintAction.Mark, HintGroup.Colony, "Mark fuel or food task", "T / Y", null, nameof(PlayerController)),
         new(HintAction.Rest, HintGroup.Body, "Rest to heal, move to stop", "Z", null, nameof(PlayerController)),
@@ -79,6 +81,8 @@ public static class KeyHints
         new(HintAction.Board, HintGroup.Windows, "Colony board, at your nest", "J", null, nameof(ColonyBoardLauncher)),
         new(HintAction.EventLog, HintGroup.Windows, "Event log", "L", null, nameof(EventLogLauncher)),
         new(HintAction.Market, HintGroup.Windows, "Exchange", "M", null, nameof(MarketLauncher)),
+        new(HintAction.Eat, HintGroup.Body, "Eat what is at hand, or hunt", "G", null, nameof(PlayerController)),
+        new(HintAction.Chronicle, HintGroup.Windows, "Chronicle of your line", "K", null, nameof(ChronicleLauncher)),
     };
 
     public static readonly string[] PrefKeys = BuildPrefKeys();

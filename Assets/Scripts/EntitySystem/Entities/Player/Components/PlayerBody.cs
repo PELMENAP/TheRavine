@@ -64,6 +64,7 @@ namespace TheRavine.EntityControl
         }
 
         public float RestHealMul => Modifiers.RestHeal;
+        public float NestFoodCost => Modifiers.NestFoodCost;
 
         public bool IsHungry { get; private set; }
 
@@ -100,6 +101,7 @@ namespace TheRavine.EntityControl
             IsHungry = false;
             courtUntil = 0d;
             nextTaskPost = 0d;
+            StoredTotal = 0f;
             Fitness = new FitnessComponent();
         }
 
@@ -134,6 +136,8 @@ namespace TheRavine.EntityControl
             AtNest = Colony != null && !Colony.IsWild && CreatureCore.AtNest(Colony.Nest, p, AtNest, in r);
             return AtNest;
         }
+
+        public void NoteEaten() => Fitness.Register(EntityModel.FitnessEvent.FoodEaten, 0f);
 
         public void RecordStored(float amount) => StoredTotal += math.max(0f, amount);
 

@@ -8,7 +8,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2174 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1833 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1687 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1688 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1015 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 931 |
@@ -16,22 +16,22 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 855 |
 | `Assets/Tests/EditMode/CellTests.cs` | 851 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 833 |
-| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 814 |
+| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 816 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 776 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 738 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 725 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 685 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 678 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 657 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 665 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 645 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 625 |
-| `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 618 |
+| `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 579 |
@@ -262,7 +262,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 18–1687 class EntityManager
+- 18–1688 class EntityManager
   - 112 RegisterEnergyConsumer
   - 113 UnregisterEnergyConsumer
   - 134 RaiseSpawned
@@ -344,9 +344,9 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1575 UnregisterServices
   - 1604 OnSplash
   - 1613 WorldFeatures
-  - 1620 ResolveRules
-  - 1636 OnDestroy
-  - 1643 DisposeSimulation
+  - 1621 ResolveRules
+  - 1637 OnDestroy
+  - 1644 DisposeSimulation
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -727,7 +727,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
-- 12–814 class PlayerLineageTests
+- 12–816 class PlayerLineageTests
   - 16 SetUp
   - 23 TearDown
   - 26 SetRule
@@ -761,13 +761,13 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 550 ProfileKeepsTheBodyAndReadsOlderVersions
   - 595 ProfileRefusesMalformedBodies
   - 649 SharedCreatureRulesAllocateNothing
-  - 722 HumanMindTurnsControllerInputIntoADecision
-  - 738 ScriptedMindReplaysItsScriptAndThenIdles
-  - 754 SuspensionDiscardsElapsedMovementTime
-  - 768 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
+  - 724 HumanMindTurnsControllerInputIntoADecision
+  - 740 ScriptedMindReplaysItsScriptAndThenIdles
+  - 756 SuspensionDiscardsElapsedMovementTime
+  - 770 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
   - 32–56 class Fake
     - 51 Fake
-  - 673–709 class Recorder
+  - 673–711 class Recorder
     - 688 SendMove
     - 696 RequestPlace
     - 697 RequestPickUp
@@ -776,13 +776,14 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 703 RequestBlueprint
     - 705 RequestBuild
     - 707 RequestRest
-    - 708 RequestDeposit
-  - 711–720 class FakeController
-    - 715 GetMove
-    - 716 GetAim
-    - 717 MeetEnds
-    - 718 EnableView
-    - 719 DisableView
+    - 709 RequestForage
+    - 710 RequestDeposit
+  - 713–722 class FakeController
+    - 717 GetMove
+    - 718 GetAim
+    - 719 MeetEnds
+    - 720 EnableView
+    - 721 DisableView
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
 
@@ -933,6 +934,72 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 726 GetGeneticParameters
   - 728 Dispose
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 11–737 class PlayerEntity
+  - 46 AddComponentsToEntity
+  - 59 AddCreatureComponents
+  - 99 AddWorldComponents
+  - 106 MirrorMoney
+  - 113 Init
+  - 118 SetUp
+  - 123 UpdateEntityCycle
+  - 137 TickMetabolism
+  - 238 StepChronicle
+  - 256 PreviewHeir
+  - 266 TryGuestRest
+  - 277 ToggleRest
+  - 283 NoteMoveRequest
+  - 285 EndRest
+  - 292 ResolveSimulation
+  - 298 StepColony
+  - 313 StepStress
+  - 325 RefreshSkillEffects
+  - 333 RescaleBudget
+  - 343 AwardSkillXp
+  - 345 CaptureSkills
+  - 355 CaptureProfileSkills
+  - 363 RestoreProfileSkills
+  - 378 CaptureProfileBody
+  - 380 RestoreProfileBody
+  - 396 TryCourt
+  - 418 TrySenseFood
+  - 432 TrySenseFuel
+  - 443 TryReadNeeds
+  - 451 RequestBoardWatch
+  - 453 RequestChronicleWatch
+  - 455 TryRead
+  - 502 ReportBirth
+  - 508 AdoptGenes
+  - 526 ApplySuccession
+  - 578 BurnDamage
+  - 588 WindDamage
+  - 604 LightningDamage
+  - 616 OnDied
+  - 630 Teleport
+  - 638 RequestEat
+  - 640 RequestMarketOrder
+  - 642 RequestMarketCancel
+  - 643 RequestMarketQuote
+  - 644 RequestMarketWatch
+  - 645 RequestCasino
+  - 647 RequestDeal
+  - 648 RequestDealView
+  - 649 RequestLobby
+  - 652 TryEat
+  - 665 TryForage
+  - 685 TakeDamage
+  - 694 RaidCaravan
+  - 701 RequestPlace
+  - 702 RequestPickUp
+  - 703 RequestCraft
+  - 704 RequestInventoryLayout
+  - 705 IsInventoryLayoutAcknowledged
+  - 707 RestoreProfileVitals
+  - 715 ApplyServerVitals
+  - 723 SetControlMode
+  - 733 DeepClean
+
 ## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
 
 - 11–724 class BiosphereSystem
@@ -973,68 +1040,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 706 Dispose
   - 51–51 struct Drop
   - 57–57 struct GrazeAsk
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
-
-- 11–684 class PlayerEntity
-  - 45 AddComponentsToEntity
-  - 58 AddCreatureComponents
-  - 98 AddWorldComponents
-  - 105 MirrorMoney
-  - 112 Init
-  - 117 SetUp
-  - 122 UpdateEntityCycle
-  - 136 TickMetabolism
-  - 237 TryGuestRest
-  - 248 ToggleRest
-  - 254 NoteMoveRequest
-  - 256 EndRest
-  - 263 ResolveSimulation
-  - 269 StepColony
-  - 284 StepStress
-  - 296 RefreshSkillEffects
-  - 304 RescaleBudget
-  - 314 AwardSkillXp
-  - 316 CaptureSkills
-  - 326 CaptureProfileSkills
-  - 334 RestoreProfileSkills
-  - 349 CaptureProfileBody
-  - 351 RestoreProfileBody
-  - 367 TryCourt
-  - 389 TrySenseFood
-  - 403 TrySenseFuel
-  - 414 TryReadNeeds
-  - 422 RequestBoardWatch
-  - 424 TryRead
-  - 471 ReportBirth
-  - 476 AdoptGenes
-  - 494 ApplySuccession
-  - 544 BurnDamage
-  - 554 WindDamage
-  - 570 LightningDamage
-  - 582 OnDied
-  - 596 Teleport
-  - 604 RequestEat
-  - 606 RequestMarketOrder
-  - 608 RequestMarketCancel
-  - 609 RequestMarketQuote
-  - 610 RequestMarketWatch
-  - 611 RequestCasino
-  - 613 RequestDeal
-  - 614 RequestDealView
-  - 615 RequestLobby
-  - 618 TryEat
-  - 632 TakeDamage
-  - 641 RaidCaravan
-  - 648 RequestPlace
-  - 649 RequestPickUp
-  - 650 RequestCraft
-  - 651 RequestInventoryLayout
-  - 652 IsInventoryLayoutAcknowledged
-  - 654 RestoreProfileVitals
-  - 662 ApplyServerVitals
-  - 670 SetControlMode
-  - 680 DeepClean
 
 ## `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`
 
@@ -1157,7 +1162,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 18–656 class UIInventory
+- 18–664 class UIInventory
   - 60 FindItem
   - 80 HasItem
   - 85 SetUpAsync
@@ -1165,43 +1170,45 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 151 BindPlayerAsync
   - 162 OnPlayerUnregistered
   - 168 UnbindPlayer
-  - 205 AddUniqueSlot
-  - 210 LoadInventoryDataAsync
-  - 273 GrantDevBlocks
-  - 289 TryGetActiveCell
-  - 302 HasPlaceableInActiveCell
-  - 305 GetActivePlaceableInfo
-  - 347 PlaceObjectEvent
-  - 371 OnOwnerDamaged
-  - 377 OnBodyChanged
-  - 384 PlayEditSound
-  - 396 OnPlaceResult
-  - 417 TryReserveObjects
-  - 429 ReleaseObjects
-  - 435 ItemIdOf
-  - 437 OnDepositResult
-  - 446 OnMarketResult
-  - 456 OnMarketGoods
-  - 463 CanUse
-  - 465 TryUse
-  - 468 TryResolveEdible
-  - 475 OnBuildResult
-  - 477 OnMarkResult
-  - 479 OnNothingHeld
-  - 481 OnRestResult
-  - 483 OnCourtResult
-  - 485 OnCourtOutcome
-  - 487 OnEatResult
-  - 496 OnBlueprintResult
-  - 511 OnInventoryStateChanged
-  - 519 LateUpdate
-  - 531 PickUpEvent
-  - 551 OnPickUpResult
-  - 577 TryFindSlotRect
-  - 595 SaveInventory
-  - 611 TryGrant
-  - 619 DrainAll
-  - 627 BreakUp
+  - 207 AddUniqueSlot
+  - 212 LoadInventoryDataAsync
+  - 277 GrantDevBlocks
+  - 293 TryGetActiveCell
+  - 306 HasPlaceableInActiveCell
+  - 309 GetActivePlaceableInfo
+  - 351 PlaceObjectEvent
+  - 375 OnOwnerDamaged
+  - 381 OnBodyChanged
+  - 388 PlayEditSound
+  - 400 OnPlaceResult
+  - 421 TryReserveObjects
+  - 433 ReleaseObjects
+  - 439 ItemIdOf
+  - 441 OnDepositResult
+  - 450 OnMarketResult
+  - 460 OnMarketGoods
+  - 467 CanUse
+  - 469 TryUse
+  - 472 TryResolveEdible
+  - 479 OnBuildResult
+  - 481 OnMarkResult
+  - 483 OnNothingHeld
+  - 485 OnRestResult
+  - 487 OnCourtResult
+  - 489 OnCourtOutcome
+  - 491 OnEatResult
+  - 500 OnForageResult
+  - 502 OnDeed
+  - 504 OnBlueprintResult
+  - 519 OnInventoryStateChanged
+  - 527 LateUpdate
+  - 539 PickUpEvent
+  - 559 OnPickUpResult
+  - 585 TryFindSlotRect
+  - 603 SaveInventory
+  - 619 TryGrant
+  - 627 DrainAll
+  - 635 BreakUp
   - 66–70 struct PendingPickUp
   - 72–78 struct PendingPlace
 
@@ -1404,7 +1411,7 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 580 Refund
   - 582 Pay
   - 587 MissingCells
-- 598–618 class CaravanRaid
+- 598–619 class CaravanRaid
   - 600 Try
 
 ## `Assets/Tests/EditMode/CritterLifecycleTests.cs`

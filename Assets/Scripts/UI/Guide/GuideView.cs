@@ -28,6 +28,7 @@ public static class GuideView
         GuideLesson.Board => "The board shows what your colony needs",
         GuideLesson.Court => "After death you go on as your descendant",
         GuideLesson.Skills => "The body gets better at what it does",
+        GuideLesson.Chronicle => "Deeds of your line outlive the body",
         _ => string.Empty,
     };
 
@@ -36,7 +37,7 @@ public static class GuideView
         GuideLesson.Move => string.Concat(Key(HintAction.Move), " to walk, drag with the left button to look around"),
         GuideLesson.PickUp => string.Concat(Key(HintAction.PickUp), " takes what lies near you"),
         GuideLesson.Eat => string.Concat(Key(HintAction.Inventory), " opens the bag, right click on ", Name(f.FoodName, "food"), ", then Use"),
-        GuideLesson.FindFood => string.Concat("Food is ", Where(f.FoodDistance, f.FoodSector), ", ", Key(HintAction.PickUp), " takes it"),
+        GuideLesson.FindFood => string.Concat("Food is ", Where(f.FoodDistance, f.FoodSector), ", ", Key(HintAction.Eat), " eats it on the spot"),
         GuideLesson.FindNest => string.Concat("A nest is ", Where(f.NestDistance, f.NestSector), ". Go there and stay"),
         GuideLesson.JoinNest => string.Concat("Stay in the nest for ", Whole(f.JoinSecondsLeft).ToString(), " s more"),
         GuideLesson.GetFood => string.Concat("Find ", Name(f.TaskItemName, "food"), ", ", Key(HintAction.PickUp), " takes it"),
@@ -52,6 +53,7 @@ public static class GuideView
         GuideLesson.Board => string.Concat("Stand at the board in the middle of the nest and press ", Key(HintAction.Board)),
         GuideLesson.Court => string.Concat(Key(HintAction.Court), " near others of your colony to have a child"),
         GuideLesson.Skills => string.Concat(Key(HintAction.Skills), " shows its skills"),
+        GuideLesson.Chronicle => string.Concat(Key(HintAction.Chronicle), " shows them and what a death would cost now"),
         _ => string.Empty,
     });
 

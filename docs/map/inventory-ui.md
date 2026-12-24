@@ -130,6 +130,7 @@ None.
 - `EventJournal` (`Assets/Scripts/UI/Log/EventJournal.cs`): ring of 128 lines on simulation time, newest first; a repeat within 10 s counts up; cleared when the inventory starts.
 - Quiet lines go only to the journal: a placed or mended cell, an accepted mark, entering a nest, age milestones but the last, damage, a filled or expired lot.
 - `EventLogLauncher` (made by `Terminal.Setup`, key `L`) toggles `EventLogPanel`. Tests: `EventJournalTests`. The colony board: `docs/map/colony-ui.md`.
+- `ChronicleLauncher` (made by `Terminal.Setup`, key `K`) toggles `ChroniclePanel`: `docs/map/player-needs.md`.
 
 ## Dev block grant
 

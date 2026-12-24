@@ -13,5 +13,6 @@ namespace TheRavine.EntityControl
         bool RequestBlueprint(long anchorCell, int blueprintId);
         bool RequestBuild();
         bool RequestRest();
+        bool RequestForage();
     }
 }

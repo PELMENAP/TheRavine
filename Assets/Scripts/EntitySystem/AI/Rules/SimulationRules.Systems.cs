@@ -53,6 +53,17 @@ public sealed partial class SimulationRules
         buildingsEnabled = config.featureBuildings;
         transplantTrainGuests = config.featureTransplantTrainGuests;
         periodicGenotypeOverwrite = config.featurePeriodicGenotype;
+        if (config.featureEconomy) OpenEconomy();
+    }
+
+    // Money and all that is dealt in it. The slot machine stays a flag of its own.
+    private void OpenEconomy()
+    {
+        economyEnabled = true;
+        bountiesEnabled = true;
+        caravansEnabled = true;
+        knowledgeTradeEnabled = true;
+        loansEnabled = true;
     }
 
     public string SystemFlagsLabel()

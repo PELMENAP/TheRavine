@@ -30,6 +30,44 @@ namespace TheRavine.EntityControl
             return true;
         }
 
+        // Food in the hand first, then what is at hand; both are one act of the body.
+        private void QueueEat()
+        {
+            if (humanMind == null) return;
+            if (HoldsFood(out int objectId)) RequestEat(objectId);
+            else humanMind.QueueAct(CreatureAct.Eat);
+        }
+
+        private static bool HoldsFood(out int objectId)
+        {
+            objectId = -1;
+            if (!ServiceLocator.Services.TryGet(out IPlacementSource placement) || !ServiceLocator.Services.TryGet(out ObjectSystem objects)) return false;
+            objectId = placement.ActivePlaceableObjectId;
+            return objectId >= 0 && PlayerEating.IsEdible(objects.GetInfo(objectId));
+        }
+
+        public bool RequestForage()
+        {
+            if (!IsSpawned || !IsOwner) return false;
+            ForageRequestServerRpc();
+            return true;
+        }
+
+        [ServerRpc]
+        private void ForageRequestServerRpc()
+        {
+            if (!ProfileAuthorityReady || !TryConsumeEat()) return;
+            ForageResult result = playerEntity is PlayerEntity player ? player.TryForage() : ForageResult.NotReady;
+            if (PlayerForaging.Fed(result)) skillGraph?.Award(EntityAction.Eat, SimulationClock.Time);
+            ForageResultClientRpc((byte)result, OwnerTarget());
+        }
+
+        [ClientRpc]
+        private void ForageResultClientRpc(byte result, ClientRpcParams rpcParams = default)
+        {
+            entityEventBus?.Invoke(playerEntity, new ForageResultEvent { Result = result });
+        }
+
         [ServerRpc]
         private void EatRequestServerRpc(int objectId)
         {

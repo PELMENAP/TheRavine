@@ -34,6 +34,7 @@ namespace TheRavine.EntityControl
             PublishNeeds();
             PublishBoards();
             PublishMoney();
+            PublishChronicle();
         }
 
         private void PublishSkills()
@@ -191,6 +192,7 @@ namespace TheRavine.EntityControl
             humanMind.Bind(currentController);
             if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Court);
             if (Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame) QueueDeposit();
+            if (Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame) QueueEat();
             if (Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame) QueueBlueprint();
             if (Keyboard.current != null && Keyboard.current.nKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Build);
             if (Keyboard.current != null && Keyboard.current.zKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Rest);

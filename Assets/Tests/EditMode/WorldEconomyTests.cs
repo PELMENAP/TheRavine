@@ -252,12 +252,16 @@ public class WorldEconomyTests
             profile.MoneyRound = 7;
             profile.ReturnGoods = new[] { 12 };
             profile.ReturnCounts = new[] { 3 };
+            profile.Deeds = 5u;
+            profile.Generation = 3;
             store.Save(profile);
             Assert.IsTrue(store.TryLoad(profile.Id, out var loaded));
             Assert.AreEqual(5_000_000_000L, loaded.Money);
             Assert.AreEqual(7, loaded.MoneyRound);
             CollectionAssert.AreEqual(new[] { 12 }, loaded.ReturnGoods);
             CollectionAssert.AreEqual(new[] { 3 }, loaded.ReturnCounts);
+            Assert.AreEqual(5u, loaded.Deeds);
+            Assert.AreEqual(3, loaded.Generation);
 
             profile.ReturnGoods = null;
             profile.ReturnCounts = null;
@@ -265,13 +269,15 @@ public class WorldEconomyTests
 
             string path = Path.Combine(root, "players", profile.Id.ToString("N") + ".player");
             byte[] bytes = File.ReadAllBytes(path);
-            byte[] older = new byte[bytes.Length - 2 * sizeof(long) - sizeof(int)];
+            byte[] older = new byte[bytes.Length - 2 * sizeof(long) - sizeof(int) - 2 * sizeof(int)];
             Array.Copy(bytes, older, older.Length);
             BitConverter.GetBytes(5).CopyTo(older, 4);
             File.WriteAllBytes(path, older);
             Assert.IsTrue(store.TryLoad(profile.Id, out var old));
             Assert.AreEqual(0, old.Money);
             Assert.AreEqual(0, old.MoneyRound);
+            Assert.AreEqual(0u, old.Deeds);
+            Assert.AreEqual(1, old.Generation);
 
             profile.Money = -1;
             Assert.Throws<ArgumentException>(() => store.Save(profile));

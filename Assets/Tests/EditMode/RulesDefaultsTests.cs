@@ -236,6 +236,17 @@ public class RulesDefaultsTests
     }
 
     [Test]
+    public void TheEconomySwitchOpensAllThatIsDealtInMoneyButTheSlotMachine()
+    {
+        _rules.ApplyWorldFeatures(new TheRavine.Base.WorldConfiguration { featureEconomy = false });
+        Assert.IsFalse(_rules.EconomyEnabled);
+
+        _rules.ApplyWorldFeatures(new TheRavine.Base.WorldConfiguration());
+        Assert.IsTrue(_rules.EconomyEnabled && _rules.BountiesEnabled && _rules.CaravansEnabled && _rules.KnowledgeTradeEnabled && _rules.LoansEnabled);
+        Assert.IsFalse(_rules.CasinoEnabled);
+    }
+
+    [Test]
     public void ExperimentalFlagsInTheAssetAreOff()
     {
         var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<SimulationRules>("Assets/Scripts/EntitySystem/AI/SimulationRules.asset");

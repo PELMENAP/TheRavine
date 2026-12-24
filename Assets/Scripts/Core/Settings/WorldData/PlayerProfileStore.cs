@@ -16,7 +16,7 @@ namespace TheRavine.Base
     {
         public const int TokenBytes = 32;
         private const int Magic = 0x46505256;
-        private const int Version = 6;
+        private const int Version = 7;
         public const int MaxGenes = 256;
         private const float MaxGeneMagnitude = 1e6f;
         private const int MaxSkills = 64;
@@ -138,6 +138,8 @@ namespace TheRavine.Base
                     writer.Write(profile.ReturnGoods[i]);
                     writer.Write(profile.ReturnCounts[i]);
                 }
+                writer.Write(profile.Deeds);
+                writer.Write(profile.Generation);
             });
         }
 
@@ -198,6 +200,11 @@ namespace TheRavine.Base
                             loaded.ReturnCounts[i] = reader.ReadInt32();
                         }
                     }
+                }
+                if (version >= 7)
+                {
+                    loaded.Deeds = reader.ReadUInt32();
+                    loaded.Generation = reader.ReadInt32();
                 }
                 if (reader.BaseStream.Position != reader.BaseStream.Length || !Valid(loaded)) return false;
                 profile = loaded;
@@ -346,7 +353,7 @@ namespace TheRavine.Base
                 profile.Inventory == null || profile.Inventory.Length > MaxSlots ||
                 !math.isfinite(profile.Position.x) || !math.isfinite(profile.Position.y) || !math.isfinite(profile.Position.z) ||
                 !math.isfinite(profile.Health) || !math.isfinite(profile.Energy) || profile.Health < 0f || profile.Energy < 0f ||
-                !ValidSkills(profile.Skills) || !ValidBody(profile.Body) || profile.Money < 0 || profile.MoneyRound < -1 ||
+                !ValidSkills(profile.Skills) || !ValidBody(profile.Body) || profile.Money < 0 || profile.MoneyRound < -1 || profile.Generation < 1 ||
                 !ValidReturns(profile.ReturnGoods, profile.ReturnCounts)) return false;
             try
             {
