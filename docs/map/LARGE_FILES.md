@@ -38,8 +38,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 579 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 579 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 575 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 570 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
@@ -1644,33 +1644,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 539 MoveAll
   - 545 Valid
 
-## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs`
-
-- 13–38 class WeatherViewSettings
-- 40–578 class WeatherView
-  - 126 TryCreate
-  - 152 CreateMaterial
-  - 170 SetRainVariant
-  - 181 RefreshMaterial
-  - 194 DestroyMaterial
-  - 199 WeatherView
-  - 263 Render
-  - 315 ViewMotion
-  - 329 RefreshCloudLook
-  - 340 UploadMap
-  - 358 UploadFog
-  - 373 RebuildShafts
-  - 424 DrawClouds
-  - 444 UpdateShadowMap
-  - 459 TryGetSunDirection
-  - 473 UpdateSky
-  - 497 DrawDrops
-  - 507 DrawShafts
-  - 519 RainNear
-  - 531 UpdateWind
-  - 543 Dispose
-  - 77–83 struct ShaftInstance
-
 ## `Assets/Scripts/Editor/HeadlessSimulation.cs`
 
 - 10–575 class HeadlessSimulation
@@ -1696,6 +1669,33 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 568 ReadFloat
   - 309–320 class RuntimeStats
   - 340–365 class RunMeta
+
+## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs`
+
+- 13–38 class WeatherViewSettings
+- 40–569 class WeatherView
+  - 124 TryCreate
+  - 150 CreateMaterial
+  - 168 SetRainVariant
+  - 178 RefreshMaterial
+  - 191 DestroyMaterial
+  - 196 WeatherView
+  - 260 Render
+  - 312 ViewMotion
+  - 326 RefreshCloudLook
+  - 337 UploadMap
+  - 355 UploadFog
+  - 370 RebuildShafts
+  - 421 DrawClouds
+  - 441 UpdateShadowMap
+  - 456 TryGetSunDirection
+  - 470 UpdateSky
+  - 494 DrawDrops
+  - 504 DrawShafts
+  - 511 RainNear
+  - 523 UpdateWind
+  - 535 Dispose
+  - 76–82 struct ShaftInstance
 
 ## `Assets/Scripts/SFX/Audio/AudioService.cs`
 

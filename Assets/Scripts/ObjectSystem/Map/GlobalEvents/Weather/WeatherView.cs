@@ -46,8 +46,9 @@ namespace TheRavine.Generator
         private const float ShaftMinStrength = 0.02f;
         private const float ShaftBaseInset = 0.05f;
         private const float ShaftBaseInsetLimit = 60f;
-        // Mirrored in Rain.shader: a box around the shaft, and its lean in the wind in radii.
+        // Mirrored in Rain.shader: a box around the shaft drawn once per slice, and its lean in the wind in radii.
         private const int ShaftVertexCount = 36;
+        private const int ShaftSlices = 8;
         private const float ShaftLeanMax = 0.15f;
         private const float CloudReachPerHeight = 2.5f;
 
@@ -57,9 +58,7 @@ namespace TheRavine.Generator
         private static readonly int RainTimeId  = Shader.PropertyToID("_RainTime");
         private static readonly int RainBoxId   = Shader.PropertyToID("_RainBox");
         private static readonly int ShaftWidthId = Shader.PropertyToID("_ShaftWidth");
-        private static readonly int ShaftDepthId = Shader.PropertyToID("_ShaftDepth");
         private static readonly int CullId      = Shader.PropertyToID("_Cull");
-        private static readonly int ZTestId     = Shader.PropertyToID("_ZTest");
         private static readonly int ShaftsId    = Shader.PropertyToID("_RainShafts");
         private static readonly int SunDirectionId = Shader.PropertyToID("_WeatherSunDirection");
         private static readonly int ShadowId    = Shader.PropertyToID("_WeatherShadow");
@@ -112,7 +111,6 @@ namespace TheRavine.Generator
         private readonly CloudShadowMap _shadowMap;
         private WindField _windField;
         private int _shaftCount;
-        private Camera _depthCamera;
         private int _version = -1;
         private float2 _wind;
         private float2 _gust;
@@ -171,9 +169,8 @@ namespace TheRavine.Generator
         {
             if (shaft) material.EnableKeyword(ShaftKeyword);
             else material.DisableKeyword(ShaftKeyword);
-            // A shaft is a volume: its box shows the far sides and ends at the scene depth by itself.
+            // A shaft is a volume: the far sides of its box cover it from outside and from within.
             material.SetFloat(CullId, (float)(shaft ? CullMode.Front : CullMode.Off));
-            material.SetFloat(ZTestId, (float)(shaft ? CompareFunction.Always : CompareFunction.LessEqual));
             material.renderQueue = (int)RenderQueue.Transparent + (shaft ? 1 : 2);
         }
 
@@ -506,14 +503,9 @@ namespace TheRavine.Generator
 
         private void DrawShafts(Camera camera)
         {
-            if (_depthCamera != camera)
-            {
-                _depthCamera = camera;
-                _shaftProps.SetFloat(ShaftDepthId, SceneDepth.Require(camera) ? 1f : 0f);
-            }
             if (_shaftCount == 0) return;
             _shaftParams.camera = camera;
-            Graphics.RenderPrimitives(in _shaftParams, MeshTopology.Triangles, ShaftVertexCount, _shaftCount);
+            Graphics.RenderPrimitives(in _shaftParams, MeshTopology.Triangles, ShaftVertexCount, _shaftCount * ShaftSlices);
         }
 
         private bool RainNear(float2 p)
@@ -573,7 +565,6 @@ namespace TheRavine.Generator
             DestroyMaterial(_ownedShafts);
             DestroyMaterial(_ownedCloud);
             _windField = null;
-            _depthCamera = null;
         }
     }
 }

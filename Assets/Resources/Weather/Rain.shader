@@ -24,7 +24,6 @@ Shader "The Ravine/Weather/Rain"
         _AmbientGain ("Ambient Gain", Float) = 1
 
         [HideInInspector] _Cull ("Cull", Float) = 0
-        [HideInInspector] _ZTest ("ZTest", Float) = 4
     }
 
     SubShader
@@ -44,7 +43,7 @@ Shader "The Ravine/Weather/Rain"
 
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
-            ZTest [_ZTest]
+            ZTest LEqual
             Cull [_Cull]
 
             HLSLPROGRAM
@@ -55,9 +54,6 @@ Shader "The Ravine/Weather/Rain"
             #pragma multi_compile_local _ RAIN_SHAFT
 
             #include "Assets/Shaders/Effects/WeatherCommon.hlsl"
-#if defined(RAIN_SHAFT)
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
-#endif
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _RainColor;
@@ -90,7 +86,6 @@ Shader "The Ravine/Weather/Rain"
 
             StructuredBuffer<ShaftCell> _RainShafts;
             float4 _CloudShift;
-            float  _ShaftDepth;
             TEXTURE2D(_CloudNoise);
             SAMPLER(sampler_CloudNoise);
 
@@ -102,6 +97,7 @@ Shader "The Ravine/Weather/Rain"
                 nointerpolation float4 axis : TEXCOORD1;
                 // Bottom, top, seed, share of the height over which the rain dries up.
                 nointerpolation float4 data : TEXCOORD2;
+                nointerpolation float slice : TEXCOORD3;
             };
 #else
             struct Varyings
@@ -121,7 +117,8 @@ Shader "The Ravine/Weather/Rain"
             }
 
 #if defined(RAIN_SHAFT)
-            static const int ShaftSteps = 8;
+            // Mirrored in WeatherView. Every shaft is drawn once per slice, the farthest first.
+            static const uint ShaftSlices = 8;
             // The most the wind moves the foot of a shaft from under its cloud, in radii.
             static const float ShaftLeanMax = 0.15;
 
@@ -141,7 +138,7 @@ Shader "The Ravine/Weather/Rain"
             // A box around the shaft, only its far sides: they cover the shaft from outside and from within.
             Varyings vert(uint vid : SV_VertexID, uint iid : SV_InstanceID)
             {
-                ShaftCell c = _RainShafts[iid];
+                ShaftCell c = _RainShafts[iid / ShaftSlices];
                 float2 shift = _CloudShift.xy + c.motion.xy * _CloudShift.z;
                 float2 center = c.a.xy + shift;
                 float radius = max(c.a.z * max(0.0, _ShaftWidth) * 0.5, 1.0);
@@ -166,17 +163,31 @@ Shader "The Ravine/Weather/Rain"
 
                 Varyings o;
                 o.positionCS = TransformWorldToHClip(positionWS);
-                // Nothing is tested against this depth: the far plane must not cut the box.
+                // The fragment writes its own depth: the far plane must not cut the box.
                 o.positionCS.z = o.positionCS.w * UNITY_RAW_FAR_CLIP_VALUE;
                 o.positionWS = positionWS;
                 o.axis = float4(center, radius, strength);
                 o.data = c.b;
+                o.slice = ShaftSlices - 1 - iid % ShaftSlices;
                 return o;
             }
 
-            // Marches through a leaning column of rain. In the frame that leans with it the column is upright and the ray stays straight.
-            half4 frag(Varyings i) : SV_Target
+            float ShaftDeviceDepth(float3 positionWS)
             {
+                float4 clip = TransformWorldToHClip(positionWS);
+                float depth = clip.z / max(clip.w, 1e-6);
+                #if UNITY_REVERSED_Z
+                    return saturate(depth);
+                #else
+                    return saturate((depth - UNITY_NEAR_CLIP_VALUE) / (1.0 - UNITY_NEAR_CLIP_VALUE));
+                #endif
+            }
+
+            // One slice of the way through a leaning column of rain, at its own depth: the depth test hides it behind whatever is nearer.
+            // In the frame that leans with the column it is upright and the ray stays straight.
+            half4 frag(Varyings i, out float depth : SV_Depth) : SV_Target
+            {
+                depth = 0.0;
                 float3 origin = _WorldSpaceCameraPos;
                 float3 ray = normalize(i.positionWS - origin);
                 float radius = i.axis.z;
@@ -190,56 +201,41 @@ Shader "The Ravine/Weather/Rain"
                 float b = dot(from, along);
                 float d = b * b - a * (dot(from, from) - 1.0);
                 if (d <= 0.0) discard;
-                d = sqrt(d);
+                d = sqrt(max(d, 0.0));
 
                 float rise = abs(ray.y) > 1e-5 ? ray.y : 1e-5;
                 float2 slab = (float2(bottom, i.data.y) - origin.y) / rise;
                 float enter = max(max((-b - d) / a, min(slab.x, slab.y)), 0.0);
                 float leave = min((-b + d) / a, max(slab.x, slab.y));
-                if (_ShaftDepth > 0.5)
-                {
-                    float eye = LinearEyeDepth(LoadSceneDepth(uint2(i.positionCS.xy)), _ZBufferParams);
-                    leave = min(leave, eye / max(dot(ray, -UNITY_MATRIX_V[2].xyz), 1e-3));
-                }
                 if (leave <= enter) discard;
 
+                float stride = (leave - enter) / ShaftSlices;
+                float t = enter + (i.slice + 0.5) * stride;
+                float2 q = from + along * t;
+                float h = saturate((origin.y + ray.y * t - bottom) / height);
                 float seed = i.data.z * 31.0;
-                float foot = max(i.data.w, 0.04);
-                float curtain = 1.0 / 0.4;
-                float streak = _ShaftStreaks * 0.5;
-                float stride = (leave - enter) / ShaftSteps;
-                // A level ray through the middle of the shaft gets the alpha of the material.
-                float extinction = -log(1.0 - i.axis.w) / radius * stride;
-                float2 toSun = _WeatherSunDirection.xz * _WeatherSunDirection.w;
+                float fall = h * 2.2 + _RainTime * _ShaftScroll * 0.25;
+                float sheets = ShaftNoise(q * 2.5 + seed);
+                float streaks = ShaftNoise(q * (_ShaftStreaks * 0.5) + seed * 1.7 + fall * float2(0.35, 0.6));
+                float rain = 0.8 * saturate(1.0 - dot(q, q)) * smoothstep(0.0, max(i.data.w, 0.04), h) * (1.0 - smoothstep(0.92, 1.0, h));
+                rain *= lerp(0.15, 1.85, smoothstep(0.2, 0.8, sheets)) * lerp(0.1, 1.9, smoothstep(0.15, 0.85, streaks));
 
-                float clear = 1.0;
-                float2 light = 0.0;
-                for (int k = 0; k < ShaftSteps; k++)
-                {
-                    float t = enter + (k + 0.5) * stride;
-                    float2 q = from + along * t;
-                    float h = saturate((origin.y + ray.y * t - bottom) / height);
-                    float body = saturate(1.0 - dot(q, q));
-                    float fall = h * 2.2 + _RainTime * _ShaftScroll * 0.25;
-                    float sheets = ShaftNoise(q * curtain + seed);
-                    float streaks = ShaftNoise(q * streak + seed * 1.7 + fall * float2(0.35, 0.6));
-                    float rain = 0.8 * body * smoothstep(0.0, foot, h) * (1.0 - smoothstep(0.92, 1.0, h));
-                    rain *= lerp(0.15, 1.85, smoothstep(0.2, 0.8, sheets)) * lerp(0.1, 1.9, smoothstep(0.15, 0.85, streaks));
+                // A level ray through the middle of the shaft gets the alpha of the material from all the slices together.
+                float alpha = 1.0 - exp(log(1.0 - i.axis.w) / radius * stride * rain);
+                if (alpha <= 0.001) discard;
 
-                    float left = clear * exp(-extinction * rain);
-                    // x: under the cloud it is darker, y: the side of the sun is brighter.
-                    light += (clear - left) * float2(lerp(1.0, 0.55, h), saturate(0.6 + 0.5 * dot(q, toSun)));
-                    clear = left;
-                }
+                // Tested anywhere within its share of the way: an object cuts the rain gradually, without an edge per slice.
+                float dither = frac(52.9829189 * frac(dot(floor(i.positionCS.xy), float2(0.06711056, 0.00583715))));
+                // From within the shaft the nearest slice starts farther off: the drops fill the first metres, and near objects stay clean.
+                if (i.slice < 0.5 && enter <= 0.0) dither = 0.5 + 0.5 * dither;
+                depth = ShaftDeviceDepth(origin + ray * (enter + (i.slice + dither) * stride));
 
-                float alpha = 1.0 - clear;
-                if (alpha <= 0.002) discard;
-                light /= alpha;
-
-                half3 daylight = GetMainLight().color * (0.4 * light.y);
-                half3 rgb = _RainColor.rgb * ((WeatherAmbient() * _AmbientGain + daylight) * light.x + _FlashGain * _LightningFlash);
-                float3 middle = origin + ray * (0.5 * (enter + leave));
-                rgb = MixFog(rgb, ComputeFogFactor(TransformWorldToHClip(middle).z));
+                // Darker under the cloud, brighter on the side of the sun.
+                float shade = lerp(1.0, 0.55, h);
+                float lit = saturate(0.6 + 0.5 * dot(q, _WeatherSunDirection.xz * _WeatherSunDirection.w));
+                half3 daylight = GetMainLight().color * (0.4 * lit);
+                half3 rgb = _RainColor.rgb * ((WeatherAmbient() * _AmbientGain + daylight) * shade + _FlashGain * _LightningFlash);
+                rgb = MixFog(rgb, ComputeFogFactor(TransformWorldToHClip(origin + ray * t).z));
                 return half4(rgb, alpha);
             }
 #else
