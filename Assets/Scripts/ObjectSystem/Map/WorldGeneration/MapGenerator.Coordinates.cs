@@ -142,6 +142,11 @@ namespace TheRavine.Generator
         public int ViewRingOfChunk(long chunkKey) =>
             hasWindow ? ViewRingOf(windowCenter, sector, ViewRingCount, chunkKey) : -1;
 
+        public bool CastsIntoView(long chunkKey) =>
+            hasWindow && SunReach.Contains(
+                BlockOfChunkDelta(Position2Int.GetX(chunkKey) - Position2Int.GetX(windowCenter)),
+                BlockOfChunkDelta(Position2Int.GetY(chunkKey) - Position2Int.GetY(windowCenter)));
+
         public int RingOfChunk(long chunkKey) =>
             hasWindow ? SimRingOf(windowCenter, NalRingCount, chunkKey) : -1;
 

@@ -11,7 +11,7 @@ namespace TheRavine.Generator
 {
     namespace EndlessGenerators
     {
-        public sealed class EndlessTerrain : IEndless, IViewDirectional
+        public sealed class EndlessTerrain : IEndless, IViewDirectional, ISunCaster
         {
             private const int BlockCells = MapGenerator.WindowSide * MapGenerator.TerrainSide;
             private const float BlockWorld = MapGenerator.WindowSide * MapGenerator.chunkSize;
@@ -61,6 +61,7 @@ namespace TheRavine.Generator
             private int orderCount;
             private long stamp;
             private ViewSector sector;
+            private SunReach sunReach;
 
             public int BuiltBlocks { get; private set; }
 
@@ -81,6 +82,7 @@ namespace TheRavine.Generator
             {
                 generator = _generator;
                 sector = generator.Sector;
+                sunReach = generator.SunReach;
                 localBounds = new Bounds(
                     new Vector3(BlockWorld * 0.5f, 0f, BlockWorld * 0.5f),
                     new Vector3(BlockWorld, BoundsHeight, BlockWorld));
@@ -101,7 +103,7 @@ namespace TheRavine.Generator
                 };
                 generator.terrainFilter.sharedMesh = central.Mesh;
 
-                int poolSize = ringCount > 0 ? ViewWedge.MaxBlocks(ringCount) : 0;
+                int poolSize = SunReach.BlocksInRings(ringCount);
                 pool = new MeshTarget[poolSize];
                 wanted = new ViewBlock[math.max(poolSize, 1)];
                 order = new int[math.max(poolSize, 1)];
@@ -205,9 +207,17 @@ namespace TheRavine.Generator
                 if (hasCenter) ApplySector();
             }
 
+            public void SetSunReach(SunReach reach)
+            {
+                sunReach = reach;
+                if (hasCenter) ApplySector();
+            }
+
+            // Blocks after the first `visible` ones are out of the view and only cast shadows.
             private void ApplySector()
             {
-                int count = pool.Length > 0 ? ViewWedge.Collect(sector, generator.LodRingCount, wanted) : 0;
+                int visible = pool.Length > 0 ? ViewWedge.Collect(sector, generator.LodRingCount, wanted) : 0;
+                int count = pool.Length > 0 ? sunReach.Append(sector, generator.LodRingCount, wanted, visible) : 0;
 
                 for (int i = 0; i < pool.Length; i++)
                 {
@@ -248,6 +258,7 @@ namespace TheRavine.Generator
                         slot.Renderer.enabled = reuse;
                     }
 
+                    pool[slotIndex].Renderer.shadowCastingMode = w < visible ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
                     order[orderCount++] = slotIndex;
                 }
             }

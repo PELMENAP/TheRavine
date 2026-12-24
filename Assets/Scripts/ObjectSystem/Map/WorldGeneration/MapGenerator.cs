@@ -88,6 +88,7 @@ namespace TheRavine.Generator
         private static readonly int RavineProfileId = Shader.PropertyToID("_RavineProfile");
         public long WindowCenter => windowCenter;
         public ViewSector Sector => sector;
+        public SunReach SunReach { get; private set; }
         public int TerrainBuiltBlocks => (endless != null ? endless[0] as EndlessTerrain : null)?.BuiltBlocks ?? 0;
         public int TerrainActiveBlocks => (endless != null ? endless[0] as EndlessTerrain : null)?.ActiveBlocks ?? 0;
         public int LodRingCount => lodRingCount;
@@ -334,6 +335,26 @@ namespace TheRavine.Generator
             evictionPending = true;
         }
 
+        // Mountains and trees out of the view still shade what is in it.
+        private void UpdateSunReach()
+        {
+            if (lodRingCount == 0) return;
+            Light sun = RenderSettings.sun != null ? RenderSettings.sun : WorldDayPhase.Sun;
+            if (sun == null) return;
+
+            float limit = (lodRingCount + 0.5f) * SunReach.BlockWorld;
+            float z = WindowOriginWorld(windowCenter).z + generationSize * 0.5f;
+            float2 span = Ravine.ElevationRange(z - limit, z + limit);
+            SunReach reach = SunReach.From(-sun.transform.forward, maxTerrainHeight + span.y - span.x,
+                Settings.farShadowDistance + chunkSize * 0.5f, limit);
+            if (reach.Equals(SunReach)) return;
+
+            SunReach = reach;
+            for (int i = 0; i < endless.Length; i++)
+                if (endless[i] is ISunCaster caster)
+                    caster.SetSunReach(reach);
+        }
+
         public bool TryGetViewerPosition(out Vector3 position)
         {
             if (viewer == null)
@@ -393,6 +414,7 @@ namespace TheRavine.Generator
 
             SupplyLookahead(FrameBudget.Now + (deadline - FrameBudget.Now) / 2);
 
+            UpdateSunReach();
             for (int i = 0; i < endless.Length; i++)
                 endless[i]?.Tick(deadline);
 

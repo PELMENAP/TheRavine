@@ -37,6 +37,16 @@ public class FarBatchMathTests
     }
 
     [Test]
+    public void TheShadowOnlyBatchTakesOnlyCastersWithinTheDistance()
+    {
+        const int stride = FarBatchMath.CasterStride;
+        Assert.AreEqual(5 + (2 * 3 + 1) * stride + FarBatchMath.ShadowOnlyPass,
+            FarBatchMath.ShadowOnlyBatchIndex(5, 2, 3, 1, stride, Center, Center, DistanceSq));
+        Assert.AreEqual(-1, FarBatchMath.ShadowOnlyBatchIndex(5, 2, 3, 1, stride, new float2(200f, 100f), Center, DistanceSq));
+        Assert.AreEqual(-1, FarBatchMath.ShadowOnlyBatchIndex(5, 2, 3, 1, 1, Center, Center, DistanceSq));
+    }
+
+    [Test]
     public void EveryVariantSlotAndSideGetsItsOwnBatch()
     {
         var seen = new HashSet<int>();

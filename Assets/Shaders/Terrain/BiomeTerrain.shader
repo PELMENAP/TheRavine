@@ -175,7 +175,8 @@ Shader "The Ravine/Terrain/BiomeTerrain"
             ZWrite On
             ZTest LEqual
             ColorMask 0
-            Cull Back
+            // Both sides: the sun below the horizon sees the ground from beneath, and slopes from behind.
+            Cull Off
 
             HLSLPROGRAM
             #pragma vertex ShadowVert

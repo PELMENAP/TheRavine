@@ -19,7 +19,8 @@ Tests: `Assets/Tests/EditMode/` — `GrassLodBandsTests`.
   blocks that left are hidden and keep their mesh in the pool.
   `EndlessTerrain.BuiltBlocks` counts builds.
 - `FarObjectRenderer` rebuilds its instance buffer on a sector or window change at its existing rate limit; the pool, `sources` and the `farMaxInstances` budget are sized from `ViewWedge.MaxBlocks`.
-- Far types with `CastShadowsFar` get two batches: within `ChunkGenerationSettings.farShadowDistance` of the window centre they cast shadows, beyond it they do not.
+- Far types with `CastShadowsFar` get three batches: within `ChunkGenerationSettings.farShadowDistance` of the window centre they cast shadows, beyond it they do not;
+  the third casts from outside the wedge without being drawn (`SunReach`, [lighting.md](lighting.md)).
 - `Camera.main` is the camera of the local player: `PlayerModelView` tags it when the server has spawned it. The prefab stays untagged, because every machine spawns the cameras of all players.
 - `GrassSystem` ring 0: heights are uploaded when the window centre changes; the placement compute re-runs when `Camera.main` moves by `replaceMoveStep` or turns by `replaceTurnDegrees`.
 - Ring 0 placement culls by the camera frustum (`cullMargin`); with `drawDistance` above zero it also thins density to zero at that distance. Far blocks are not culled this way.

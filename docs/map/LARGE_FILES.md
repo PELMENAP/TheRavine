@@ -41,14 +41,15 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 575 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 573 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 561 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 553 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 539 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 535 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 534 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 514 |
@@ -1741,6 +1742,36 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 560 DbToLinear
   - 122–131 struct ChannelConfig
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
+
+- 25–25 enum WeatherKind
+- 27–560 class MapGenerator
+  - 175 SetUpAsync
+  - 248 SetupEndless
+  - 270 CreateBackdrop
+  - 290 BindFirstPlayer
+  - 300 BindPlayer
+  - 315 UnbindPlayer
+  - 324 OnSectorChanged
+  - 339 UpdateSunReach
+  - 358 TryGetViewerPosition
+  - 369 TryGetViewerChunk
+  - 376 ApplyImmediate
+  - 379 ApplyWorldCommands
+  - 395 Update
+  - 427 ExtraUpdate
+  - 429 PlateauSettings
+  - 444 BreakUp
+  - 449 OnDisable
+  - 474 IgniteNearViewer
+  - 481 IgniteAround
+  - 496 SpawnRainNearViewer
+  - 499 SpawnThunderstormNearViewer
+  - 502 SpawnDryThunderstormNearViewer
+  - 505 SpawnWeatherNearViewer
+  - 511 SpawnWeather
+  - 525 OnDestroy
+
 ## `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs`
 
 - 9–534 class RiveExecutor
@@ -1885,35 +1916,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 483 RefreshWorldListAsync
   - 530 Dispose
 
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
-
-- 25–25 enum WeatherKind
-- 27–538 class MapGenerator
-  - 174 SetUpAsync
-  - 247 SetupEndless
-  - 269 CreateBackdrop
-  - 289 BindFirstPlayer
-  - 299 BindPlayer
-  - 314 UnbindPlayer
-  - 323 OnSectorChanged
-  - 337 TryGetViewerPosition
-  - 348 TryGetViewerChunk
-  - 355 ApplyImmediate
-  - 358 ApplyWorldCommands
-  - 374 Update
-  - 405 ExtraUpdate
-  - 407 PlateauSettings
-  - 422 BreakUp
-  - 427 OnDisable
-  - 452 IgniteNearViewer
-  - 459 IgniteAround
-  - 474 SpawnRainNearViewer
-  - 477 SpawnThunderstormNearViewer
-  - 480 SpawnDryThunderstormNearViewer
-  - 483 SpawnWeatherNearViewer
-  - 489 SpawnWeather
-  - 503 OnDestroy
-
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 
 - 6–538 class ItemLoreValidator
@@ -2009,6 +2011,31 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 513 CellCenter
   - 517 Render
   - 519 Dispose
+
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs`
+
+- 16–511 class FarObjectRenderer
+  - 83 FarObjectRenderer
+  - 243 CreateQuad
+  - 256 UpdateChunk
+  - 263 SetSector
+  - 270 SetSunReach
+  - 276 OnChunkDirty
+  - 281 Tick
+  - 305 CollectSources
+  - 323 CollectBlock
+  - 345 Rebuild
+  - 396 Render
+  - 406 Dispose
+  - 27–33 struct ChunkSource
+  - 35–41 struct TypeInfo
+  - 43–51 class Command
+  - 427–510 struct CollectJob
+    - 444 BatchOf
+    - 466 Execute
+- 513–532 class FarBatchMath
+  - 519 ShadowOnlyBatchIndex
+  - 526 BatchIndex
 
 ## `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs`
 

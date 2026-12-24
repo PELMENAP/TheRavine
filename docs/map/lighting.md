@@ -68,3 +68,13 @@ The sun itself is `DayCycle` ([core.md](core.md)); quality profiles, AO, GI and 
 
 - `Assets/Shaders/Skybox/Skybox.shader` colours the disc, the Mie glow and the horizon with the colour of the sun light, normalised, as the sun goes below 14 degrees.
 - That colour is the `sunGradient` of `DayCycle` and `MenuDayCycle`, the one that lights clouds and ground. By day `_SunColor` and `_FogColor` of the material apply.
+
+## What casts the shadows
+
+- The shadow pass of the ground draws both sides, so the ground also stops a sun just below the horizon.
+- `SunReach` (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/SunReach.cs`): blocks outside the view whose shadow can reach the viewer. They lie toward the sun; the lower the sun, the farther.
+- `MapGenerator.UpdateSunReach` recomputes it each frame and calls `ISunCaster.SetSunReach` only when the rounded value changes. Height comes from `maxTerrainHeight` and `Ravine.ElevationRange`.
+- `EndlessTerrain` builds these blocks after the visible ones, at the LOD of their ring, with `ShadowCastingMode.ShadowsOnly`. Turning toward such a block shows it at once.
+- `FarObjectRenderer` has a third, shadow-only batch for types with `CastShadowsFar`, within `farShadowDistance`. Chunks are not loaded for it: the simulated square already holds them.
+- The shadow distance of the pipeline asset limits where shadows are seen, not how far their caster may be. `RavineBackdrop` casts none.
+- Creatures out of the frame are hidden by `EntityManager` together with their shadow.
