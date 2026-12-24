@@ -99,7 +99,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
   `MotionJob` (agents, through `HeightAtlas`), `MoveMobsJob` (mobs, through the same `HeightAtlas`).
 - Ground objects are found by their primary cell; objects with a base level above zero by a scan gated by `ChunkData.ElevatedCount`.
 - The search covers at most `ObstacleQuery.MaxCellReach` cells around the body; a larger shape extent is not found beyond it.
-- Tree and prop prefabs carry no `CapsuleCollider`; `CollisionCapsuleMigration` (`Assets/Scripts/Editor/CollisionCapsuleMigration.cs`) converts them to shape data.
+- Upright tree and prop prefabs carry no `CapsuleCollider`; their shape is data in `ObjectInfo`. The fallen trunks `DEAD_BIRCH` and `DEAD_SPRUCE` keep a lying capsule on the child that turns.
 - A platform is an `ObjectInfo` with a shape and no `ObjectPrefab`: no pool, no near view, and `FarObjectRenderer` skips it while `LodSet` is empty.
   A branch is such an object placed at a base level above zero on a tree's cell.
 

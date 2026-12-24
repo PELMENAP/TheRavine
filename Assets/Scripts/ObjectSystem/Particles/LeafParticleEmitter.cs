@@ -58,15 +58,6 @@ namespace TheRavine.Generator
             _service.UpdateEmitterTransform(_channelKey, _handle, current, Vector3.Scale(boxSize, AbsVector(transform.lossyScale)));
         }
 
-        public void Configure(ParticlePreset targetPreset, Vector3 offset, Vector3 size, float rate, int maxAlive)
-        {
-            preset = targetPreset;
-            boxOffset = offset;
-            boxSize = size;
-            emissionRate = Mathf.Max(0f, rate);
-            maxParticles = Mathf.Max(1, maxAlive);
-        }
-
         private static Vector3 AbsVector(Vector3 v) => new(math.abs(v.x), math.abs(v.y), math.abs(v.z));
 
         private void OnDrawGizmosSelected()
