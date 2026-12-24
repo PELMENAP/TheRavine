@@ -15,6 +15,13 @@ public sealed partial class SimulationRules
         public readonly float AgentEditBurst;
         public readonly int AgentEditsPerFrame;
         public readonly float HeldObjectSpeedMul;
+        public readonly bool HandleEnabled;
+        public readonly float HandleMaxWeight;
+        public readonly float ObjectWeightPerCell;
+        public readonly float ObjectWeightPerStone;
+        public readonly float ObjectWeightNorm;
+        public readonly float ObjectRevisitSeconds;
+        public readonly float HandleXpMinDistance;
         public readonly float HeldFlameHeatPerSecond;
         public readonly float DangerDirectionMinMass;
         public readonly float FireStress;
@@ -744,7 +751,7 @@ public sealed partial class SimulationRules
         public readonly float ActionTraceInvLogNorm;
         public readonly int AlarmCryToken;
         public readonly ulong EndogenousForbiddenMask;
-        public readonly FixedList128Bytes<float3> BoidPlanMul;
+        public readonly FixedList512Bytes<float3> BoidPlanMul;
         public readonly float3 BoidNightMul;
         public readonly float QuorumMaxDistance;
         public readonly FoodTraits FoodTraitsPlant;
@@ -773,6 +780,13 @@ public sealed partial class SimulationRules
             AgentEditBurst = r.agentEditBurst;
             AgentEditsPerFrame = r.agentEditsPerFrame;
             HeldObjectSpeedMul = r.heldObjectSpeedMul;
+            HandleEnabled = r.handleEnabled;
+            HandleMaxWeight = r.handleMaxWeight;
+            ObjectWeightPerCell = r.objectWeightPerCell;
+            ObjectWeightPerStone = r.objectWeightPerStone;
+            ObjectWeightNorm = r.objectWeightNorm;
+            ObjectRevisitSeconds = r.objectRevisitSeconds;
+            HandleXpMinDistance = r.handleXpMinDistance;
             HeldFlameHeatPerSecond = r.heldFlameHeatPerSecond;
             DangerDirectionMinMass = r.dangerDirectionMinMass;
             FireStress = r.fireStress;

@@ -339,6 +339,8 @@ public partial class EntityModel
             PlanRewardEma     = _planRewardEma,
             Season            = _season,
             WinterApproach    = _winterApproach,
+            SeenThing         = _seenTraits,
+            HeldThing         = _heldTraits,
         };
         Virology.TryGetViralInputs(out frame.ViralLoad, out frame.ViralSegments, out frame.ViralNet);
         _sick = ColonyMarks.IsSick(mods.Fever, frame.ViralLoad, in rules);
@@ -464,6 +466,7 @@ public partial class EntityModel
             WinterApproach = _winterApproach,
         };
 
+        bool foodInHand = rules.HandleEnabled && HoldsFood;
         float parentDistance = -1f;
         if (Parent.TryGet(out var parent)) parentDistance = math.distance(self, parent.Position2D);
 
@@ -479,13 +482,13 @@ public partial class EntityModel
             StressEffect    = StressEffect,
             Alarm           = frame.Alarm,
             EntityDistance  = _nearestDistance,
-            FoodDistance    = _foodValid ? _foodDistance : -1f,
+            FoodDistance    = foodInHand ? 0f : _foodValid ? _foodDistance : -1f,
             Now             = now,
             ParentDistance  = parentDistance,
             Age             = TimeAlive,
             AtNest          = IsAtNest ? (byte)1 : (byte)0,
             NestFood        = _nestFood ? (byte)1 : (byte)0,
-            FoodToxicity    = foodTraits.Toxicity,
+            FoodToxicity    = foodInHand ? HeldTraits.Toxicity : foodTraits.Toxicity,
             Night           = night ? (byte)1 : (byte)0,
             Warned          = IsWarned ? (byte)1 : (byte)0,
             HasThreat       = _threatResolved ? (byte)1 : (byte)0,
@@ -539,10 +542,16 @@ public partial class EntityModel
         if (HeldIsFuel || HeldIsStone) h |= PlanHint.HoldingObject;
         if (HasBuildingMaterial) h |= PlanHint.HoldingMaterial;
         if (CanBuild) h |= PlanHint.BuildReady;
-        if (_objectValid && !HasHeldObject)
+        if (!HasHeldObject && (r.HandleEnabled ? _harvest.Valid : _objectValid))
         {
             h |= PlanHint.ObjectVisible;
-            if (_objectDistance <= r.EatRange) h |= PlanHint.ObjectInRange;
+            if ((r.HandleEnabled ? _harvest.Distance : _objectDistance) <= r.EatRange) h |= PlanHint.ObjectInRange;
+        }
+        if (r.HandleEnabled)
+        {
+            if (HoldsFood) h |= PlanHint.HoldingFood;
+            if (CanTakeThing || (_foodValid && _foodDistance <= r.EatRange && Carrying < CarryCapacity * CarryFullFraction)) h |= PlanHint.CanTake;
+            if (CanPutThing || (Carrying > 0f && IsAtNest && Nest != null)) h |= PlanHint.CanPut;
         }
         if (Carrying >= CarryCapacity * CarryFullFraction) h |= PlanHint.CarryFull;
         if (IsAtNest) h |= PlanHint.AtNest;

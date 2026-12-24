@@ -63,6 +63,8 @@ public struct VectorizerFrame
     public float[] PlanRewardEma;
     public float  Season;
     public float  WinterApproach;
+    public ObjectTraits SeenThing;
+    public ObjectTraits HeldThing;
 }
 
 public class InputVectorizer : IDisposable
@@ -82,7 +84,9 @@ public class InputVectorizer : IDisposable
     public const int PredispositionOffset = SeasonOffset + 2;
     public const int SkillOffset     = PredispositionOffset + SimulationRules.PredispositionSize;
     public const int SkillSlots      = (int)SkillChannel.Count - 1;
-    public const int VectorSize      = SkillOffset + SkillSlots;
+    public const int TraitOffset     = SkillOffset + SkillSlots;
+    public const int TraitSlots      = 5;
+    public const int VectorSize      = TraitOffset + 2 * TraitSlots;
 
     private float _maxHealth;
     private float _maxEnergy;
@@ -225,7 +229,20 @@ public class InputVectorizer : IDisposable
         var skills = f.Skills;
         for (int i = 0; i < SkillSlots; i++)
             v[SkillOffset + i] = skills != null && i < skills.Length ? skills[i] : 0f;
+
+        WriteThing(in f.SeenThing, TraitOffset);
+        WriteThing(in f.HeldThing, TraitOffset + TraitSlots);
         return v;
+    }
+
+    private void WriteThing(in ObjectTraits t, int idx)
+    {
+        var v = _vector;
+        v[idx]     = t.Weight;
+        v[idx + 1] = t.Burn;
+        v[idx + 2] = t.Nutrition;
+        v[idx + 3] = t.Toxicity;
+        v[idx + 4] = t.Solid ? 1f : 0f;
     }
 
     private void WriteTerrain(in TerrainSample t, ref int idx)

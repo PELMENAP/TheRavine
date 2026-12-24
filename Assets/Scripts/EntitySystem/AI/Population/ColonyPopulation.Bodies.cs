@@ -128,6 +128,7 @@ public sealed partial class ColonyPopulation
         model.OnJoinColony -= QueueJoin;
         model.MarkDeathPending();
         HandleLeaderDeath(model);
+        model.DropHeldObject(model.Position2D);
         _ledger.Flows.DeathLoss += model.BodyEnergy;
         RemoveEntitySwapBack(model);
 

@@ -981,6 +981,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
             long cell = Position2Int.Pack(x, z);
             SetMeat(cell, energy);
+            LastCorpseCell = cell;
             if (tabooColony != 0) _taboo[cell] = tabooColony;
             if (hasPayload && payload.Codons != null && payload.Count > 0)
             {
@@ -1397,6 +1398,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
     {
         _eatenCell = cell;
         _eatenInfected = infected;
+        Handled?.NoteCritter(AnchorOf(cell));
     }
 
     public bool TryTakeEatenPayload(out ViralPayload payload)

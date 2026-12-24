@@ -18,6 +18,12 @@ public sealed class ColonyStats
     public readonly int[] PlansCompleted  = new int[PlanCatalog.Count];
     public readonly int[] PlansFailed     = new int[PlanCatalog.Count];
     public int PlansAgainstAdvice;
+    // Things and loads put away from the nest by the free choice, and what became of them (HandleLog).
+    public int ThingsPut;
+    public double ThingsMovedDistance;
+    public int ThingsRetakenSelf;
+    public int ThingsRetakenOther;
+    public int PilesEatenCritter;
     public readonly int[] PlansInterrupted = new int[PlanCatalog.Count * (int)InterruptCause.Count];
     public readonly double[] PlanPlannedSeconds     = new double[PlanCatalog.Count];
     public readonly double[] PlanActualSeconds      = new double[PlanCatalog.Count];
@@ -219,6 +225,20 @@ public sealed class ColonyStats
         NightSeconds += dt;
         if (sheltered) NightShelteredSeconds += dt;
     }
+    public void RecordThingPut(float moved)
+    {
+        ThingsPut++;
+        ThingsMovedDistance += math.max(moved, 0f);
+    }
+
+    public void RecordThingRetaken(bool self)
+    {
+        if (self) ThingsRetakenSelf++;
+        else ThingsRetakenOther++;
+    }
+
+    public void RecordPileEatenByCritter() => PilesEatenCritter++;
+
     public void RecordFoodEaten(float amount)     => FoodEatenEnergy += amount;
     public void RecordStorageStored(float amount) => StorageStored += amount;
 

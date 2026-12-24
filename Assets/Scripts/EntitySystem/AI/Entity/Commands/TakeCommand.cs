@@ -8,12 +8,24 @@ public class TakeCommand : EntityCommand
         => model.Carrying < model.CarryCapacity * model.CarryFullFraction;
 
     public override bool CanExecute(in BrainDecision d)
-        => d.Direction == (byte)DirectionKind.Object ? model.CachedObjectValid && !model.HasHeldObject : CanExecute();
+        => d.Plan == PlanKind.Handle ? model.CanTakeThing || CanExecute()
+         : d.Direction == (byte)DirectionKind.Object ? model.TryGetObjectTarget(d.Plan, out _) && !model.HasHeldObject : CanExecute();
+
+    // Of the free choice only the side of the food means the food; any other side means the thing at hand.
+    private bool TakesThing
+    {
+        get
+        {
+            if (decision.Plan != PlanKind.Handle) return decision.Direction == (byte)DirectionKind.Object;
+            bool food = CanExecute() && model.CachedFoodValid && model.CachedFoodDistance <= SimulationRules.Frame.EatRange;
+            return model.CanTakeThing && !(food && decision.Direction == (byte)DirectionKind.Food);
+        }
+    }
 
     protected override EntityCommandStatus OnBegin()
     {
-        if (decision.Direction == (byte)DirectionKind.Object)
-            return model.TryTakeObject() ? Complete() : Fail(ColonyStats.TakeFail.Kind);
+        if (TakesThing) return model.TryTakeObject(decision.Plan) ? Complete() : Fail(ColonyStats.TakeFail.Kind);
+        if (decision.Plan == PlanKind.Handle && !CanExecute()) return Fail(ColonyStats.TakeFail.NoFood);
 
         var r = SimulationRules.Active;
         var index = model.FoodIndex;
@@ -32,6 +44,7 @@ public class TakeCommand : EntityCommand
         if (claim.Energy <= 0f) return Fail(ColonyStats.TakeFail.Claim);
         if (claim.Infected && index.TryTakePayload(cell, out var payload)) ViralPayloadPool.Release(ref payload);
         model.NoteFoodSite(ChunkFoodIndex.CellCenter(cell));
+        model.NoteFoodTaken(cell);
 
         model.Carry(claim.Energy);
         return Complete();

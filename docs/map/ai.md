@@ -44,7 +44,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
   `SignalCommand` from the goal of the decision;
   `GiveCommand` from the receiver;
   `TakeCommand` and `PutCommand` from the direction and the carried load.
-- `ObjectSensor` finds portable fuel: `IsFuel(info)` tests an item kind, `IsFuel(info, inst)` adds the instance checks.
+- `ObjectSensor` finds what the nest has a use for (`IsPortable`: fuel, material, stone); free handling of any thing: `ai-colony.md`, Things.
   Harvest approaches and uses `WorldEdits` to pick it up, then deposits it in the nest as heat.
   Heat comes from `CreatureCore.ReleaseFuel` and `DepositFuel` (field, ledger flows, colony interactions), called by `EntityModel` and `PlayerFuelDeposit`; `EmitHeld`: a held flame.
 - `CreatureCore`: metabolism, vitals, virology, eating (`Ingest`), rest and passive heal (`StepRestHeal`, `StepPassiveHeal`) shared by agents and the player; `RestCommand` calls them.
@@ -78,7 +78,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 - Learning: truncated BPTT, reward-weighted; coordinator and executor gradients applied by `ApplyPendingGradients`.
 - `ValueCritic`: linear TD critic. `RandomNetworkDistillation`: novelty reward. `RunningMeanStd`: normalisation.
 - Genome: `GeneticParameters` (learning rate, lambda, temperature and others), `MimicPhenotype`.
-- Plans: `PlanCatalog` (`PlanKind`: `Graze`, `Harvest`, `Patrol`, `Hunt`, `Rest`, `Flee`, `Court`, `Migrate`, `Seek`; steps are a verb plus `PlanProgress.Direction`) and `PlanRunner`
+- Plans: `PlanCatalog` (`PlanKind`: `Graze`, `Harvest`, `Patrol`, `Hunt`, `Rest`, `Flee`, `Court`, `Migrate`, `Seek`, `Handle`; steps are a verb plus `PlanProgress.Direction`) and `PlanRunner`
   in `Assets/Scripts/EntitySystem/AI/Plans/`; `InterruptCause` is in `PlanRunner.cs`, counters by `ColonyStats.RecordPlan`. Hungry agents (`ExecMask`), advice (`PlanBias`): `ai-colony.md`.
 
 ## Saving
@@ -94,7 +94,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 - The grid SoA (colony, alive, HP fraction, cell) is filled in `Rebuild`; `EntityModel.GridSlot` is its slot; death and damage write it in O(1) (`NoteDeath`, `NoteHp`).
 - `ChunkFoodIndex`: food, corpses, payloads and taboo marks per chunk; `TryFindNearestFood`, `TryClaim`, `BiteMeat`. Food on any of a terrain cell's four build cells counts.
 - `TerrainSensor`, `TerrainSample`, `TerrainSteering`: terrain rings around an agent and the steering bias from them.
-- `ObjectSensor`: nearest pickable world object (`InventoryItemInfo != null`, not food) within `ObjectSenseRadius` cells through `IWorldCommandTarget.TryGetObject`.
+- `ObjectSensor.Scan`: the nearest liftable thing and the nearest one for the nest within `ObjectSenseRadius` cells; `ObjectTraits`: its properties. `TryFindNearest`: rule off.
 - `WarmthField`: scalar field on hashed cells. `PlayerPresence`: players as seen by agents (`TryFindNearest`); `ReportHit` wounds by `PlayerBody.TakeHit`, the law of `EntityModel.TakeDamage`.
 
 ## Per-agent Burst systems

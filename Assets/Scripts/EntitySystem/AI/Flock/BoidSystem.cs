@@ -69,7 +69,7 @@ public struct BoidJob : IJobParallelFor
     public float InvCell;
     public float Radius;
     public float SeparationRadius;
-    public FixedList128Bytes<float3> PlanMul;
+    public FixedList512Bytes<float3> PlanMul;
     public float3 NightMul;
 
     public unsafe void Execute(int i)

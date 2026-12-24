@@ -29,6 +29,7 @@ public class EatCommand : EntityCommand
 
         if (model.Carrying > 0f)
             return StartEating(model.TakeCarried(), 0f, FoodKind.Plant);
+        if (model.TakeHeldFood(out FoodThing held, out FoodKind heldKind)) return EatHeld(ref held, heldKind);
 
         var nest  = model.Nest;
         var index = model.FoodIndex;
@@ -75,6 +76,7 @@ public class EatCommand : EntityCommand
             cell = next;
         }
         model.NoteFoodSite(ChunkFoodIndex.CellCenter(cell));
+        if (!claim.Pending) model.NoteFoodTaken(cell);
 
         if (claim.Infected && index.TryTakePayload(cell, out var payload))
         {
@@ -95,6 +97,15 @@ public class EatCommand : EntityCommand
 
         float seed = model.TakeSeed(claim.Origin, claim.Energy);
         return StartEating(claim.Energy - seed, claim.Toxicity, claim.Kind);
+    }
+
+    private EntityCommandStatus EatHeld(ref FoodThing held, FoodKind kind)
+    {
+        if (held.Infected && held.Payload.Codons != null) model.Infection?.InfectFromPayload(model, in held.Payload);
+        ViralPayloadPool.Release(ref held.Payload);
+        if (held.Origin >= 0) _dose = model.FoodIndex.ToxinOf(held.Origin);
+        float seed = model.TakeSeed(held.Origin, held.Energy);
+        return StartEating(held.Energy - seed, SimulationRules.Frame.TraitsOf(kind).Toxicity, kind);
     }
 
     private EntityCommandStatus StartEating(float portion, float toxicity, FoodKind kind)

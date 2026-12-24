@@ -23,6 +23,8 @@ namespace TheRavine.EntityControl
 {
     public partial class PlayerController
     {
+        private readonly PlayerHandling handling = new();
+
         private void OnActionStarted(InputAction.CallbackContext ctx) => isHolding = CanControl;
         private void OnActionCanceled(InputAction.CallbackContext ctx) => isHolding = false;
 
@@ -220,7 +222,7 @@ namespace TheRavine.EntityControl
                     position, level, objectId, 1, UsesLedger ? ledger.Count(item) : 1, true, out placement);
 
                 if (result == WorldEditResult.Ok && UsesLedger) ledger.TryDebit(item, 1);
-                if (result == WorldEditResult.Ok) skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
+                if (result == WorldEditResult.Ok) AwardPut(objectId, new float2(Position2Int.GetX(position), Position2Int.GetY(position)));
                 if (result != WorldEditResult.Ok) Refuse(position, EditRefusal.Place, result, placement);
             }
             PlaceResultClientRpc(position, level, objectId, (byte)result, (byte)placement, OwnerTarget());
@@ -243,7 +245,13 @@ namespace TheRavine.EntityControl
                     position, level, canReceive, true, out prefabId, out amount);
                 ok = result == WorldEditResult.Ok;
                 if (ok && UsesLedger) ledger.Credit(objects.GetInfo(prefabId)?.InventoryItemInfo, amount);
-                if (ok) skillGraph?.Award(EntityAction.Take, SimulationClock.Time);
+                if (ok)
+                {
+                    if (SimulationRules.Frame.HandleEnabled) handling.NotePicked(prefabId, amount, position);
+                    else skillGraph?.Award(EntityAction.Take, SimulationClock.Time);
+                    if (ServiceLocator.Services.TryGet(out HandleLog handled))
+                        handled.NoteTaken(Footprint.Anchor(objects.GetInfo(prefabId), position), 0);
+                }
                 if (ok && SimulationRules.Frame.BuildingsEnabled && ServiceLocator.Services.TryGet(out ColonyRegistry colonies))
                     BuildingWorks.NoteTaken(colonies, position, level, ColonyState.PhenotypeId((playerEntity as PlayerEntity)?.Body?.Colony), in SimulationRules.Frame);
                 if (!ok) Refuse(position, EditRefusal.PickUp, result);

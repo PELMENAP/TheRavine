@@ -67,6 +67,9 @@ public class ObjectInfo : ScriptableObject
 
     [Header("Held")]
     [SerializeField] private bool emitsWhenHeld;
+    [Tooltip("How heavy one body finds it. 0 derives it from the occupied cells, the levels and the stone size by the rules.")]
+    [Min(0f)]
+    [SerializeField] private float weight;
 
     [Header("Stone")]
     [Tooltip("Width of a rock in world units; 0 for anything that is not stone. A body lifts stone no wider than the rules' gather limit and the nest turns it into blocks by volume.")]
@@ -75,6 +78,7 @@ public class ObjectInfo : ScriptableObject
 
     public ushort Id => id;
     public float StoneSize => stoneSize;
+    public float Weight => weight;
     public WoodKind WoodKind => woodKind;
     public ushort DefaultAmount => defaultAmount;
     public ushort InitialPoolSize => initialPoolSize;

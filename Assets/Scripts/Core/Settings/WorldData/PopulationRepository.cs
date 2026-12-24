@@ -22,7 +22,10 @@ namespace TheRavine.Base
         private const int AgentBytesV4Min = AgentBytesV3Min + LineageBytes;
         private const int HeldBytes = 2 * sizeof(int) + sizeof(long);
         private const int AgentBytesV5Min = AgentBytesV4Min + HeldBytes;
-        private const int AgentBytes = AgentBytesV5Min + MaxHelpEntries * HelpEntryBytes;
+        private const int HeldFoodBytes = sizeof(float) + 3 + 2 * sizeof(ulong) + 1;
+        private const int AgentBytesV8Min = AgentBytesV5Min + HeldFoodBytes;
+        private const int AgentExtraBytes = MaxHelpEntries * HelpEntryBytes + MaxHeldCodons * sizeof(ushort);
+        private const int AgentBytes = AgentBytesV8Min + AgentExtraBytes;
 
         private static string FilePath(string world)
         {
@@ -74,7 +77,7 @@ namespace TheRavine.Base
             Require(r.ReadUInt32() == Magic, "unknown format or version");
             int version = r.ReadInt32();
             Require(version >= MinVersion && version <= Version, "unknown format or version");
-            int agentBytes = version >= 5 ? AgentBytesV5Min : version >= 4 ? AgentBytesV4Min : version >= 3 ? AgentBytesV3Min : version >= 2 ? AgentBytesV2 : AgentBytesV1;
+            int agentBytes = version >= 8 ? AgentBytesV8Min : version >= 5 ? AgentBytesV5Min : version >= 4 ? AgentBytesV4Min : version >= 3 ? AgentBytesV3Min : version >= 2 ? AgentBytesV2 : AgentBytesV1;
             var s = new PopulationSnapshot
             {
                 Seed = r.ReadInt32(), WorldCreated = r.ReadInt64(), Captured = r.ReadInt64(),
@@ -84,7 +87,7 @@ namespace TheRavine.Base
             Require((uint)nc <= MaxColonies && (uint)na <= MaxAgents, "invalid record counts or length");
             long fixedLength = HeaderBytes + (long)nc * ColonyBytes + (long)na * agentBytes;
             Require(version >= 3
-                ? stream.Length >= fixedLength && stream.Length <= fixedLength + (long)na * MaxHelpEntries * HelpEntryBytes + (long)nc * MaxSitesPerColony * SiteBytesMax
+                ? stream.Length >= fixedLength && stream.Length <= fixedLength + (long)na * AgentExtraBytes + (long)nc * MaxSitesPerColony * SiteBytesMax
                 : stream.Length == fixedLength, "invalid record counts or length");
             Require(s.Seed == seed && s.WorldCreated == created, "world binding mismatch");
             s.Colonies = new Colony[nc];
@@ -144,6 +147,19 @@ namespace TheRavine.Base
                     a.HeldPrefabId = r.ReadInt32();
                     a.HeldAmount = r.ReadInt32();
                     a.HeldOrigin = r.ReadInt64();
+                }
+                if (version >= 8)
+                {
+                    a.HeldEnergy = r.ReadSingle();
+                    a.HeldMaturity = r.ReadByte();
+                    a.HeldInfected = ReadFlag(r);
+                    a.HeldFruit = ReadFlag(r);
+                    a.HeldStrainId = r.ReadUInt64();
+                    a.HeldLineageId = r.ReadUInt64();
+                    int codons = r.ReadByte();
+                    Require(codons <= MaxHeldCodons && stream.Length - stream.Position >= (long)codons * sizeof(ushort), "invalid held codon count");
+                    if (codons > 0) a.HeldCodons = new ushort[codons];
+                    for (int c = 0; c < codons; c++) a.HeldCodons[c] = r.ReadUInt16();
                 }
                 a.Genes = new float[GeneCount];
                 for (int g = 0; g < GeneCount; g++) a.Genes[g] = r.ReadSingle();
@@ -291,6 +307,16 @@ namespace TheRavine.Base
                 w.Write(a.HeldPrefabId);
                 w.Write(a.HeldAmount);
                 w.Write(a.HeldOrigin);
+                w.Write(a.HeldEnergy);
+                w.Write(a.HeldMaturity);
+                w.Write(a.HeldInfected);
+                w.Write(a.HeldFruit);
+                w.Write(a.HeldStrainId);
+                w.Write(a.HeldLineageId);
+                int codons = a.HeldCodons != null ? a.HeldCodons.Length : 0;
+                Require(codons <= MaxHeldCodons, "too many held codons");
+                w.Write((byte)codons);
+                for (int c = 0; c < codons; c++) w.Write(a.HeldCodons[c]);
                 foreach (float gene in a.Genes) w.Write(gene);
             }
         }

@@ -8,10 +8,11 @@ namespace TheRavine.Base
 {
     public sealed class PopulationSnapshot
     {
-        public const int Version = 7;
+        public const int Version = 8;
         public const int MaxHelpEntries = 32;
         public const int MinVersion = 7;
         public const int GeneCount = 64;
+        public const int MaxHeldCodons = 96;
         public const int MaxSitesPerColony = 8;
         public const int MaxSiteCells = 64;
         public const int MaxSiteOffset = 8;
@@ -59,6 +60,12 @@ namespace TheRavine.Base
             public int Id, ColonyId, Parent, Mate;
             public int HeldPrefabId, HeldAmount;
             public long HeldOrigin;
+            // State of a held food item, since version 8.
+            public float HeldEnergy;
+            public byte HeldMaturity;
+            public bool HeldInfected, HeldFruit;
+            public ulong HeldStrainId, HeldLineageId;
+            public ushort[] HeldCodons;
             public uint MateLoci;
             public Vector3 Position;
             public float Age, Health, Energy, Stomach, Carrying;
@@ -130,6 +137,9 @@ namespace TheRavine.Base
                     PositiveOrZero(a.Stomach) && PositiveOrZero(a.Carrying) && Duration(a.AttackRemaining) && Duration(a.ReviewRemaining), "invalid vitals");
                 Require(a.HeldPrefabId >= 0 && a.HeldPrefabId < 0xF000 &&
                     (a.HeldPrefabId == 0 ? a.HeldAmount == 0 : a.HeldAmount > 0), "invalid held object");
+                Require(PositiveOrZero(a.HeldEnergy) && (a.HeldCodons == null || a.HeldCodons.Length <= MaxHeldCodons) && (a.HeldPrefabId != 0 ||
+                    a.HeldEnergy == 0 && a.HeldMaturity == 0 && !a.HeldInfected && !a.HeldFruit && (a.HeldCodons == null || a.HeldCodons.Length == 0)),
+                    "invalid held food");
                 Require(Finite(a.Stress) && a.Stress >= 0 && a.Stress <= 1 && PositiveOrZero(a.LonelySeconds) && a.StressLevel <= 2, "invalid stress state");
                 Require(a.Help == null || a.Help.Length <= MaxHelpEntries, "too many help entries");
                 if (a.Help != null)

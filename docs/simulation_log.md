@@ -96,7 +96,7 @@ All ratios are computed inside one window, from the deltas of one row.
 | `ledger_residual` | world | energy | Δ of `EnergyLedger.ResidualSum` over the window. Non-zero means energy that the flows do not explain |
 | `flow_<name>` | world | energy | Sum over the log window from `EnergyLedger.Window`: every ecology sample (`EcologyTickInterval`) adds its `Last` into `Window`, the log resets it after the world row. One column per `EnergyFlows` field in declaration order (`flow_food_spawn` … `flow_metabolism_credit`) |
 | `flow_inflow`, `flow_outflow` | world | energy | `EnergyFlows.Inflow` and `EnergyFlows.Outflow` of `EnergyLedger.Window`, summed over the log window |
-| `stock_entities` | world | energy | Snapshot of `EnergyLedger.StockEntities`: body energy of living creatures |
+| `stock_entities` | world | energy | Snapshot of `EnergyLedger.StockEntities`: body energy of living creatures, since revision 37 with the food in their hands |
 | `stock_nest` | world | energy | Snapshot of `EnergyLedger.StockNest`: nest storage of all colonies |
 | `stock_food` | world | energy | Snapshot of `EnergyLedger.StockFood`: energy of food chunks. This is the food supply the creatures can reach |
 | `stock_corpses` | world | energy | Snapshot of `EnergyLedger.StockCorpses` |
@@ -464,7 +464,7 @@ World row only; the colony rows leave them empty. The counters are plain `static
 | `sense_food_calls` | world | calls | window | `ChunkFoodIndex.TryFindNearestFood` calls: the per-agent food lookup of the cycle and the re-lookup of `EatCommand` |
 | `sense_grid_calls` | world | calls | window | `EntitySpatialGrid.FindNearest` and `FindInRadius` calls, plus one per agent written to the survey batch (`SurveySystem.Write`, the query that `SurveyJob` answers in Burst) |
 | `sense_terrain_calls` | world | calls | window | `TerrainSensor.TrySample` calls (the per-agent terrain read of the cycle and the colony-site scoring) |
-| `sense_object_calls` | world | calls | window | `ObjectSensor.TryFindNearest` calls (`EntityModel.ScanObject`) |
+| `sense_object_calls` | world | calls | window | `ObjectSensor` scans (`EntityModel.ScanObject`) |
 | `sense_vectorize_calls` | world | calls | window | `InputVectorizer.Vectorize` calls: one per agent cycle |
 
 Time columns exist only while `SimulationRules.perfColumnsEnabled` is on (off in the main asset, `perf_columns` in `SystemFlagsLabel()` and the run file). They are the last columns of the row. With the flag off, the header has no `perf_*` column and no recorder is created.
@@ -472,7 +472,7 @@ Time columns exist only while `SimulationRules.perfColumnsEnabled` is on (off in
 | Column | Scope | Unit | Kind | Meaning and computation |
 |---|---|---|---|---|
 | `perf_perception_terrain_ms` | world | ms | window | Mean time of one `Perception.Terrain` marker call (`TerrainSensor.TrySample`) |
-| `perf_perception_object_ms` | world | ms | window | Mean time of one `Perception.Object` call (`ObjectSensor.TryFindNearest`) |
+| `perf_perception_object_ms` | world | ms | window | Mean time of one `Perception.Object` call (`ObjectSensor.Scan`; `TryFindNearest` with `handleEnabled` off) |
 | `perf_perception_vectorize_ms` | world | ms | window | Mean time of one `Perception.Vectorize` call (`InputVectorizer.Vectorize`) |
 | `perf_perception_survey_jobs_ms` | world | ms | window | Mean time of one `Perception.SurveyJobs` call: `SurveySystem.Run`, scheduling and completing the survey job of one tick batch |
 | `perf_entity_manager_tick_agents_ms` | world | ms | window | Mean time of one `EntityManager.TickAgents` marker call (one per frame) |
@@ -858,3 +858,30 @@ bash tools/headless_run.sh --out runs/advice_cost --seconds 3600 --replicates 3 
 
 Compare `plan_against_advice_share` (near 0 in the first run, clearly above it in the second), `plan_flee_started`, `plan_graze_started` and `plan_seek_started` for what the freedom is used on,
 and `starvation_death_share`, `alive` and `mean_lifespan_s` for what it costs. `rules.hintWeight=0` in a third run removes all advice and leaves the laws, the virus and the inborn taste.
+
+## Columns added in revision 37 (free handling of things)
+
+Five columns after `plan_against_advice_share` (before the economy, building and perf columns), in world and colony rows. The plan `Handle` also adds one more column to every per-plan group
+(`plan_handle_*`, `hungry_plan_handle_s`), so read by header name.
+
+| Column | Scope | Unit | Kind | Meaning |
+|---|---|---|---|---|
+| `things_put` | colony, world | things | window | Things and loads put on the ground away from the nest by `Handle` (`HandleLog.NotePut`). A deposit in the nest is not counted |
+| `things_moved_mean` | colony, world | world units | window | Mean straight distance between where these were picked up and where they were put. Empty when none was put |
+| `things_retaken_self` | colony, world | things | window | Of the things and piles put before, those picked up, gathered or eaten by the one who put them |
+| `things_retaken_other` | colony, world | things | window | The same by any other creature or the player |
+| `piles_eaten_critter` | colony, world | piles | window | Piles and food items put before that a critter ate |
+
+All counts belong to the colony of the one who put the thing. The last `HandleLog.Capacity` (256) puts are remembered; a retake after that is not counted, and one put is answered once.
+The log only reads this memory: no sense, reward or rule does.
+Semantic change with `handleEnabled`: `plans_started` includes `Handle`; experience for `Take` and `Put` comes at the put and only for a thing moved `handleXpMinDistance` or more; `stock_entities` includes food held in the hands.
+Recipe, the same `S`, `N` and `--scenario` for both runs:
+
+```bash
+bash tools/headless_run.sh --out runs/handle_off --seconds 3600 --replicates 3 --set "rules.handleEnabled=false"
+bash tools/headless_run.sh --out runs/handle_on --seconds 3600 --replicates 3 --set "rules.handleEnabled=true"
+```
+
+Compare `plan_handle_started`, `things_put` and `things_moved_mean` (0, 0 and empty in the first run), `things_retaken_self` against `things_retaken_other` for whether a thing left behind is of use to its owner or to others,
+and `starvation_death_share`, `alive` and `mean_lifespan_s` for the cost. The same pair measures the scan: `perf_perception_object_ms` (mean time of one call) is the old sensor in the first run and the new one in the second,
+with `;rules.perfColumnsEnabled=true` added to `--set` in both. `sense_object_calls` is higher in the second run, where wild creatures and full hands look too, so also compare calls × ms.

@@ -14,6 +14,20 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float agentEditBurst = 2f;
     [SerializeField, FrameField] private int agentEditsPerFrame = 4;
     [SerializeField, FrameField] private float heldObjectSpeedMul = 0.6f;
+    [Header("Handling things")]
+    [Tooltip("Any creature sees any thing a body can lift, takes it and puts it anywhere. Off: things are fuel, stone and building material of the nest.")]
+    [SerializeField, FrameField] private bool handleEnabled = true;
+    [Tooltip("Heaviest thing one body lifts, times the carry modifier of its caste.")]
+    [SerializeField, FrameField] private float handleMaxWeight = 4f;
+    [SerializeField, FrameField] private float objectWeightPerCell = 1f;
+    [Tooltip("Weight of a rock one world unit wide, on top of its cells; grows with the cube of the width.")]
+    [SerializeField, FrameField] private float objectWeightPerStone = 0.25f;
+    [Tooltip("Weight at which heldObjectSpeedMul applies as written: speed is heldObjectSpeedMul ^ (weight / norm).")]
+    [SerializeField, FrameField] private float objectWeightNorm = 1f;
+    [Tooltip("For how long a creature overlooks the cell where it last put a thing itself.")]
+    [SerializeField, FrameField] private float objectRevisitSeconds = 60f;
+    [Tooltip("Taking and putting teach only when the thing was moved at least this far, in world units.")]
+    [SerializeField, FrameField] private float handleXpMinDistance = 20f;
     [SerializeField, FrameField] private float heldFlameHeatPerSecond = 0.5f;
     [SerializeField, FrameField] private float dangerDirectionMinMass = 0.25f;
     [SerializeField] private int fireSenseRadius = 12;
@@ -250,6 +264,13 @@ public sealed partial class SimulationRules
     public float AgentEditBurst => agentEditBurst;
     public int AgentEditsPerFrame => agentEditsPerFrame;
     public float HeldObjectSpeedMul => heldObjectSpeedMul;
+    public bool HandleEnabled => handleEnabled;
+    public float HandleMaxWeight => handleMaxWeight;
+    public float ObjectWeightPerCell => objectWeightPerCell;
+    public float ObjectWeightPerStone => objectWeightPerStone;
+    public float ObjectWeightNorm => objectWeightNorm;
+    public float ObjectRevisitSeconds => objectRevisitSeconds;
+    public float HandleXpMinDistance => handleXpMinDistance;
     public float HeldFlameHeatPerSecond => heldFlameHeatPerSecond;
     public float DangerDirectionMinMass => dangerDirectionMinMass;
     public int FireSenseRadius => fireSenseRadius;

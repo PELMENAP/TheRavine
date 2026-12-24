@@ -8,9 +8,8 @@ public class SharedBrainSnapshot : ISerializableNeuralModel
     internal SharedBrainSnapshot(SharedHierarchicalBrain brain) => Brain = brain;
 
     private const uint Magic   = 0x4E414C45;
-    public const int   Version = 15;
+    public const int   Version = 16;
     public const int   HeaderSize = sizeof(uint) + sizeof(int) + sizeof(byte);
-    private const int StandardOnlyVersion = 12;
 
     public byte[] Serialize()
     {
@@ -60,7 +59,7 @@ public class SharedBrainSnapshot : ISerializableNeuralModel
             return null;
         }
 
-        if (version != Version && version != StandardOnlyVersion)
+        if (version != Version)
         {
             RavineLog.Error($"Снапшот мозга: версия {version}, ожидалась {Version} (координатор: {PlanCatalog.Count} планов + {SharedHierarchicalBrain.CoordAux} aux стайности, вход {InputVectorizer.VectorSize}, {ActionCatalog.Count} действий, речь {SimulationRules.SpeechLen}x{SimulationRules.SpeechVocab} токенов, inbox {SimulationRules.SpeechInbox}, декодер контекста {SimulationRules.SpeechContextBits} бит), сохранённый мозг несовместим, загрузка отменена, переобучение обязательно");
             return null;
@@ -68,7 +67,7 @@ public class SharedBrainSnapshot : ISerializableNeuralModel
 
         try
         {
-            return ReadModels(data, version);
+            return ReadModels(data);
         }
         catch (Exception ex)
         {
@@ -77,14 +76,14 @@ public class SharedBrainSnapshot : ISerializableNeuralModel
         }
     }
 
-    private static SharedBrainSnapshot ReadModels(byte[] data, int version)
+    private static SharedBrainSnapshot ReadModels(byte[] data)
     {
         using (var ms = new MemoryStream(data))
         using (var br = new BinaryReader(ms))
         {
             br.ReadUInt32();
             br.ReadInt32();
-            byte profile = version == Version ? br.ReadByte() : (byte)0;
+            byte profile = br.ReadByte();
             if (profile > 1) throw new InvalidDataException("Unknown executor profile");
             bool wideSocial = profile == 1;
 

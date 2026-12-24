@@ -44,7 +44,7 @@ public class MoveToCommand : PlannedMoveCommand
         {
             case Mode.Poi:  return model.IsRecruited || model.Points.Count > 0 || (model.Colony != null && model.Colony.Pois.Count > 0);
             case Mode.Food: return model.CachedFoodValid;
-            case Mode.Object: return model.CachedObjectValid;
+            case Mode.Object: return model.TryGetObjectTarget(d.Plan, out _);
             case Mode.Nest: return model.HasHome;
             case Mode.Kin:  return model.TryGetKinTarget(out _);
             default:        return true;
@@ -199,13 +199,12 @@ public class MoveToCommand : PlannedMoveCommand
     }
 
     private bool InObjectReach()
-        => model.CachedObjectValid && math.distance(model.Position2D, model.CachedObjectPosition) <= SimulationRules.Frame.EatRange;
+        => model.TryGetObjectTarget(decision.Plan, out float2 target) && math.distance(model.Position2D, target) <= SimulationRules.Frame.EatRange;
 
     private EntityCommandStatus BeginObject()
     {
-        if (!model.CachedObjectValid) return Fail();
+        if (!model.TryGetObjectTarget(decision.Plan, out float2 target)) return Fail();
         if (InObjectReach()) return Complete();
-        float2 target = model.CachedObjectPosition;
         return BeginPlanned(MoveIntent.ApproachFood, target - model.Position2D, target, true,
             model.Tuning.DetectionRadius, model.Tuning.MoveSpeed, model.Tuning.EnergyCostMoving);
     }

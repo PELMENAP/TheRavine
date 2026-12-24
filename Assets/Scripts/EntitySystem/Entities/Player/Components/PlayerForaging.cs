@@ -65,6 +65,7 @@ namespace TheRavine.EntityControl
             if (!(yield > 0f)) return ForageResult.Nothing;
             if (!CreatureCore.FitsStomach(digestion, most * yield, in r)) return ForageResult.Full;
             if (!index.TryClaim(cell, null, SimulationClock.TimeD, out var claim, true)) return ForageResult.Nothing;
+            index.Handled?.NoteTaken(ChunkFoodIndex.AnchorOf(cell), 0);
 
             if (claim.Infected && index.TryTakePayload(cell, out var payload))
             {

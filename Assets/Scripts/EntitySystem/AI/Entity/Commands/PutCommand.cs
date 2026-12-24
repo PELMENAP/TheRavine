@@ -4,10 +4,18 @@ public class PutCommand : EntityCommand
 {
     public PutCommand(EntityModel model) : base(model) { }
 
-    public override bool CanExecute() => (model.Carrying > 0f || model.HeldIsFuel || model.HeldIsStone) && model.IsAtNest;
+    public override bool CanExecute() => (model.Carrying > 0f || model.HeldIsFuel || model.HeldIsStone || model.HoldsFood) && model.IsAtNest;
+
+    public override bool CanExecute(in BrainDecision d) => CanExecute() || (d.Plan == PlanKind.Handle && model.CanPutThing);
+
+    // At the nest a deposit is one way to put a thing among others; a bare load has no other there.
+    private bool Deposits => CanExecute() && (decision.Plan != PlanKind.Handle || decision.Direction == (byte)DirectionKind.Nest || !model.HasHeldObject);
 
     protected override EntityCommandStatus OnBegin()
     {
+        if (!Deposits && decision.Plan == PlanKind.Handle)
+            return model.TryPutThing(decision.Direction, decision.DirOffset) ? Complete() : Fail();
+
         var nest = model.Nest;
         if (nest == null || !CanExecute()) return Fail();
         ref readonly var r = ref SimulationRules.Frame;
@@ -24,7 +32,9 @@ public class PutCommand : EntityCommand
             float fuelBonus = model.CompleteTask(TaskKind.BringFuel, heat, fuelNeed);
             return Complete(r.StoreFoodReward * heat / math.max(r.NestStorageNorm, 1e-3f) + fuelBonus);
         }
+        if (!(model.Carrying > 0f)) model.PackHeldFood();
         double deliveryTime = model.CarryDuration;
+        model.NoteLoadMoved();
         float carried = model.TakeCarried();
         float stored  = carried * model.CasteMods.StoreEfficiency;
         model.Ledger.Flows.StoreLoss += carried - stored;

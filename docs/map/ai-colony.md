@@ -6,9 +6,10 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 ## Population checkpoints
 
 - World authority captures live agents from motion slots and skips pending deaths. Colony IDs identify codex authors and optional brain files.
-- Population version 7 stores colony and agent ID high-water marks, experiment arm, learning genome, nest location, food, hunger and leader.
+- Population version 8 stores colony and agent ID high-water marks, experiment arm, learning genome, nest location, food, hunger and leader.
+  Version 8 adds the state of a held food item (energy, maturity, virus; not the seed); version 7 loads without it.
   Version 7 also stores each colony's build sites (`PopulationSnapshot.Site`: anchor, shape, cells with the age of their last repair; `docs/map/buildings.md`); earlier versions are refused whole.
-  Version 5 also stores held objects; version 3 adds help logs and version 4 mate id and compatibility loci; older files load without these fields.
+  Held objects came with version 5, help logs with version 3, mate id and compatibility loci with version 4.
 - Agent records store identity, parent ID, position, simulation age, caste, phenotype, health, energy, stomach, carried food, stress, the loneliness timer,
   the stress level and the help log (partner id, balance, comfort accumulator and the ages of the last events).
 - Startup checks scene capacity and gene ranges, prepares chunks, restores colonies and brains, then registers agent slots and resolves leaders and parents.
@@ -51,6 +52,13 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 - Law and opinion (`PlanCatalog`): `EntryMask`, `IsFeasible`, `ExecMask` say what the body can do and cost `planMaskBias`.
   `IsAdvisedAgainst` (grazing walk when sated, `Seek` when neither hungry nor low on storage, `Flee` without a threat) and `ExecAgainst` cost `hintMaskBias` × `HintWeight`.
   A plan started against advice runs; `ColonyStats.PlansAgainstAdvice` counts it (`plan_against_advice_share`). Tests: `PlanAdviceTests`.
+- Things (`handleEnabled`, default on; `EntityModel.Objects.cs`): `PlanKind.Handle` is one step, `Take` or `Put`, on any side, with no advice and no reward.
+  Every body, wild or with full hands, sees the nearest thing it can lift (`handleMaxWeight` × carry) and feels the one it holds: ten inputs from `ObjectTraits`.
+  `ObjectTraitsTable` derives weight, heat, nutrition, toxicity and solidity from `ObjectInfo`; food never burns. The own put cell is overlooked for `objectRevisitSeconds`.
+  `PutCommand`: at the nest the side `Nest` deposits, any other side is the ground; elsewhere always the ground, first cell clear of the body, or a failure.
+  A bare load becomes a pile (`ChunkFoodIndex.TryAddCorpse`). Food keeps its state in the hands: `FoodThing`, `TryLiftThing`, `SettleThing`; `HeldEnergy` counts as body energy in the ledger.
+  Take and Put teach together at the put, when the thing came `handleXpMinDistance` or more; the player the same through `PlayerHandling`. `HandleLog` serves the log only.
+  Tests: `HandleThingsTests`, `HandleLogTests`.
 - Budding (`buddingEnabled`, default off): `ColonyState.NestScore` is `ColonySites.Quality` of the nest place, set once per window by `EntityManager.RefreshNestScore`.
   Exploratory arrivals vote through `ColonyState.CastSiteVote` outside `Migrate` when the site beats `NestScore + BuddingMargin`; a site's quality is the mean of its voters' scores.
   They count for budding only: `TryGetQuorumSite(migrateOnly: true)` (`RefreshQuorum`, `MoveNestCommand`) reads votes cast in `Migrate`.

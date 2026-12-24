@@ -42,7 +42,7 @@ public sealed partial class SimulationRules
         public readonly float ActionTraceInvLogNorm;
         public readonly int AlarmCryToken;
         public readonly ulong EndogenousForbiddenMask;
-        public readonly FixedList128Bytes<float3> BoidPlanMul;
+        public readonly FixedList512Bytes<float3> BoidPlanMul;
         public readonly float3 BoidNightMul;
         public readonly float QuorumMaxDistance;
         public readonly FoodTraits FoodTraitsPlant;

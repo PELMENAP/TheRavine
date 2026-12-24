@@ -1,6 +1,23 @@
 public partial class EntityModel
 {
+    // Taking teaches when the thing is put, and both teach only for a thing that came far enough: moving it back and forth on one spot is no work.
     public void AwardSkillXp(int action)
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        if (!r.HandleEnabled || (action != (int)EntityAction.Take && action != (int)EntityAction.Put))
+        {
+            AwardSkill(action);
+            return;
+        }
+
+        float moved = _movedDistance;
+        _movedDistance = -1f;
+        if (action != (int)EntityAction.Put || !(moved >= r.HandleXpMinDistance)) return;
+        AwardSkill((int)EntityAction.Take);
+        AwardSkill((int)EntityAction.Put);
+    }
+
+    private void AwardSkill(int action)
     {
         var colony = Colony;
         if (_skills == null || colony == null || colony.SkillTopology == null || (uint)ManagerIndex >= (uint)_skills.Capacity) return;

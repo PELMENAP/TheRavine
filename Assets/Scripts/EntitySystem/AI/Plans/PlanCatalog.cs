@@ -11,6 +11,7 @@ public enum PlanKind : byte
     Court   = 6,
     Migrate = 7,
     Seek    = 8,
+    Handle  = 9,
     Count,
 }
 
@@ -76,6 +77,9 @@ public enum PlanHint : ulong
     BuildReady   = 1UL << 35,
     HoldingMaterial = 1UL << 36,
     StoredFood   = 1UL << 37,
+    CanTake      = 1UL << 38,
+    CanPut       = 1UL << 39,
+    HoldingFood  = 1UL << 40,
 }
 
 public struct PlanProgress
@@ -118,9 +122,10 @@ public static class PlanCatalog
         SharedHierarchicalBrain.Goal.Social,
         SharedHierarchicalBrain.Goal.Survive,
         SharedHierarchicalBrain.Goal.Forage,
+        SharedHierarchicalBrain.Goal.Forage,
     };
 
-    public static readonly string[] Names = { "Graze", "Harvest", "Patrol", "Hunt", "Rest", "Flee", "Court", "Migrate", "Seek" };
+    public static readonly string[] Names = { "Graze", "Harvest", "Patrol", "Hunt", "Rest", "Flee", "Court", "Migrate", "Seek", "Handle" };
 
     public static void Init(ref PlanProgress p)
     {
@@ -276,7 +281,7 @@ public static class PlanCatalog
         switch (plan)
         {
             case PlanKind.Graze:
-                if (!Has(h, PlanHint.Sated) && (Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.NestHasFood))) return Bit(EntityAction.Eat);
+                if (!Has(h, PlanHint.Sated) && (Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.NestHasFood) || Has(h, PlanHint.HoldingFood))) return Bit(EntityAction.Eat);
                 return Has(h, PlanHint.FoodVisible) && !Has(h, PlanHint.FoodInRange) ? Bit(EntityAction.MoveTo) : 0;
 
             case PlanKind.Harvest:
@@ -307,6 +312,7 @@ public static class PlanCatalog
                 return Has(h, PlanHint.MigrationUrge) || Has(h, PlanHint.QuorumReady) ? Bit(EntityAction.MoveTo) : 0;
 
             case PlanKind.Seek:
+                if (Has(h, PlanHint.HoldingFood) && !Has(h, PlanHint.Sated)) return Bit(EntityAction.Eat);
                 if (Has(h, PlanHint.FoodInRange))
                     return Has(h, PlanHint.PreferPickUp) && !Has(h, PlanHint.CarryFull) ? Bit(EntityAction.Take)
                          : Has(h, PlanHint.Sated) ? Bit(EntityAction.MoveTo) : Bit(EntityAction.Eat);
@@ -316,6 +322,9 @@ public static class PlanCatalog
                 return Bit(EntityAction.Signal)
                      | (Has(h, PlanHint.EntityNear) || Has(h, PlanHint.KinSick) || Has(h, PlanHint.KinStressed) ? Bit(EntityAction.Give) : 0)
                      | (Has(h, PlanHint.CanReproduce) ? Bit(EntityAction.Reproduce) : 0);
+
+            case PlanKind.Handle:
+                return (Has(h, PlanHint.CanTake) ? Bit(EntityAction.Take) : 0) | (Has(h, PlanHint.CanPut) ? Bit(EntityAction.Put) : 0);
         }
         return 0;
     }
@@ -332,7 +341,7 @@ public static class PlanCatalog
             case PlanKind.Graze:
                 p.Achieved = p.Ate;
                 if (Has(h, PlanHint.Sated)) return Complete;
-                if (Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.NestHasFood)) return Step(ref p, EntityAction.Eat);
+                if (Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.NestHasFood) || Has(h, PlanHint.HoldingFood)) return Step(ref p, EntityAction.Eat);
                 if (Has(h, PlanHint.FoodVisible)) return Step(ref p, EntityAction.MoveTo, DirectionKind.Food);
                 return p.Ate ? Complete : Fail;
 
@@ -423,6 +432,7 @@ public static class PlanCatalog
             case PlanKind.Seek:
                 if (ok && lastAction == (int)EntityAction.Take) p.Achieved = true;
                 if (p.Ate) p.Achieved = true;
+                if (Has(h, PlanHint.HoldingFood) && !Has(h, PlanHint.Sated)) return Step(ref p, EntityAction.Eat);
                 if (Has(h, PlanHint.FoodInRange))
                 {
                     if (Has(h, PlanHint.PreferPickUp) && !Has(h, PlanHint.CarryFull)) return Step(ref p, EntityAction.Take, DirectionKind.Food);
@@ -454,6 +464,10 @@ public static class PlanCatalog
                     p.Phase = 1;
                     return Step(ref p, EntityAction.Reproduce);
                 }
+                return ok ? Complete : Fail;
+
+            // One deed with a thing and no aim the rules know of: nothing is achieved, so nothing is rewarded.
+            case PlanKind.Handle:
                 return ok ? Complete : Fail;
         }
         return Fail;

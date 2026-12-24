@@ -53,12 +53,22 @@ public partial class EntityManager
                 Help = CaptureHelp(e),
                 Health = e.Stats.Hp, Energy = e.Stats.En, Stomach = e.Digestion.Stomach, Carrying = e.Carrying,
                 HeldPrefabId = e.HasHeldObject ? e.HeldObject : 0, HeldAmount = e.HeldAmount, HeldOrigin = e.HeldOrigin,
+                HeldEnergy = e.HeldEnergy, HeldMaturity = e.HeldFood.Maturity, HeldInfected = e.HeldFood.Infected, HeldFruit = e.HeldFood.Fruit,
+                HeldStrainId = e.HeldFood.Payload.StrainId, HeldLineageId = e.HeldFood.Payload.LineageId, HeldCodons = CaptureCodons(in e.HeldFood.Payload),
                 AttackRemaining = Math.Max(0, e.AttackReadyTime - now),
                 ReviewRemaining = Math.Max(0, e.NextCasteReview - now),
                 Genes = GeneticParameters.AsReadOnlySpan(in e.Brain.Context.CoordMLP.Params).ToArray()
             };
         }
         return snapshot;
+    }
+
+    private static ushort[] CaptureCodons(in ViralPayload payload)
+    {
+        if (payload.Codons == null || payload.Count <= 0) return null;
+        var codons = new ushort[payload.Count];
+        Array.Copy(payload.Codons, codons, codons.Length);
+        return codons;
     }
 
     private PopulationSnapshot.HelpRecord[] CaptureHelp(EntityModel e)

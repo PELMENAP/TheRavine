@@ -92,12 +92,22 @@ namespace TheRavine.EntityControl
                 : PlayerFuelDeposit.Try(player.Body, at, info, stock, warmth, energy, in SimulationRules.Frame, out _, pays, MoneyAccount);
             if (result == FuelDepositResult.Ok)
             {
-                skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
+                AwardPut(objectId, at);
                 player.Chronicle.Note(Deed.SharedWork);
                 if (starving) player.Chronicle.Note(Deed.FedTheStarving);
             }
             else refusedEdits++;
             return result;
+        }
+
+        // The rule of every creature: a thing teaches when it is put, and only when it came far enough from where it was picked up.
+        private void AwardPut(int objectId, float2 at)
+        {
+            ref readonly var r = ref SimulationRules.Frame;
+            bool moved = false;
+            if (r.HandleEnabled && !handling.TryPut(objectId, at, r.HandleXpMinDistance, out moved)) return;
+            if (moved) skillGraph?.Award(EntityAction.Take, SimulationClock.Time);
+            skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
         }
 
         [ServerRpc]

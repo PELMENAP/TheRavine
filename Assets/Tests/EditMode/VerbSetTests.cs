@@ -174,7 +174,8 @@ public class VerbSetTests
         Assert.AreEqual(InputVectorizer.PlanEmaOffset + PlanCatalog.Count, InputVectorizer.SeasonOffset);
         Assert.AreEqual(InputVectorizer.SeasonOffset + 2, InputVectorizer.PredispositionOffset);
         Assert.AreEqual(InputVectorizer.PredispositionOffset + SimulationRules.PredispositionSize, InputVectorizer.SkillOffset);
-        Assert.AreEqual(InputVectorizer.SkillOffset + InputVectorizer.SkillSlots, InputVectorizer.VectorSize);
+        Assert.AreEqual(InputVectorizer.SkillOffset + InputVectorizer.SkillSlots, InputVectorizer.TraitOffset);
+        Assert.AreEqual(InputVectorizer.TraitOffset + 2 * InputVectorizer.TraitSlots, InputVectorizer.VectorSize);
     }
 
     [Test]

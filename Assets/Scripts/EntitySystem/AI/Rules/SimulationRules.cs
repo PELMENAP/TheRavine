@@ -39,11 +39,14 @@ public sealed partial class SimulationRules : ScriptableObject
         return target;
     }
 
+    // One row per caste. The row is as wide as the asset was written: a plan added later has no column there and gets the neutral 1.
     private float[] FillCasteAffinityLog()
     {
         var t = CasteAffinityLogBuf;
-        for (int i = 0; i < t.Length; i++)
-            t[i] = math.log(math.max(casteAffinity != null && i < casteAffinity.Length ? casteAffinity[i] : 1f, 1e-3f));
+        int width = casteAffinity != null ? casteAffinity.Length / (int)Caste.Count : 0;
+        for (int c = 0; c < (int)Caste.Count; c++)
+        for (int p = 0; p < PlanCatalog.Count; p++)
+            t[c * PlanCatalog.Count + p] = math.log(math.max(p < width ? casteAffinity[c * width + p] : 1f, 1e-3f));
         return t;
     }
 
@@ -75,9 +78,9 @@ public sealed partial class SimulationRules : ScriptableObject
         return mask;
     }
 
-    private FixedList128Bytes<float3> BuildBoidPlanMul()
+    private FixedList512Bytes<float3> BuildBoidPlanMul()
     {
-        var list = new FixedList128Bytes<float3>();
+        var list = new FixedList512Bytes<float3>();
         for (int p = 0; p <= PlanCatalog.Count; p++)
             list.Add(planBoidMul != null && p < planBoidMul.Length ? (float3)planBoidMul[p] : new float3(1f));
         return list;
@@ -207,6 +210,12 @@ public sealed partial class SimulationRules : ScriptableObject
         if (!(agentEditBurst >= 0f)) agentEditBurst = 0f;
         if (agentEditsPerFrame < 0) agentEditsPerFrame = 0;
         if (!(heldObjectSpeedMul > 0f)) heldObjectSpeedMul = 1f;
+        if (!(handleMaxWeight >= 0f)) handleMaxWeight = 0f;
+        if (!(objectWeightPerCell >= 0f)) objectWeightPerCell = 0f;
+        if (!(objectWeightPerStone >= 0f)) objectWeightPerStone = 0f;
+        if (!(objectWeightNorm > 0f)) objectWeightNorm = 1f;
+        if (!(objectRevisitSeconds >= 0f)) objectRevisitSeconds = 0f;
+        if (!(handleXpMinDistance >= 0f)) handleXpMinDistance = 0f;
         if (!(heldFlameHeatPerSecond >= 0f)) heldFlameHeatPerSecond = 0f;
         if (!(dangerDirectionMinMass >= 0f)) dangerDirectionMinMass = 0f;
         linkedCrossoverFraction = linkedCrossoverFraction >= 0f ? (linkedCrossoverFraction <= 1f ? linkedCrossoverFraction : 1f) : 0f;

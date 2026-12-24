@@ -4,6 +4,7 @@ using Unity.Mathematics;
 using Unity.Netcode;
 
 using TheRavine.Base;
+using TheRavine.Extensions;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 
@@ -74,7 +75,12 @@ namespace TheRavine.EntityControl
                 generator, objects != null ? objects.infoRegistry : null, UsesLedger ? ledger : null,
                 new float2(self.x, self.z), limit, anchorCell, id);
 
-            for (int i = 0; i < outcome.Report.Placed; i++) skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
+            BlueprintInfo placed = outcome.Report.Placed > 0 ? objects.infoRegistry.GetBlueprint(id) : null;
+            for (int i = 0; i < outcome.Report.Placed; i++)
+            {
+                long cell = WorldEdits.BlueprintCellPos(anchorCell, placed.CellAt(i).Offset);
+                AwardPut(placed.CellAt(i).ObjectId, new float2(Position2Int.GetX(cell), Position2Int.GetY(cell)));
+            }
             return outcome;
         }
 

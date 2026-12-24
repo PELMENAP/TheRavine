@@ -94,6 +94,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private SimulationLog _simulationLog;
     private AnomalyDetector _anomalies;
     private HelpLog _helpLog;
+    private HandleLog _handleLog;
     private KnowledgeSystem _knowledge;
     private double _nextSimulationLogTime;
     private double _lastWarmthDecayTime;
@@ -502,7 +503,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         for (int i = 0; i < _entities.Count; i++)
         {
             var e = _entities[i];
-            if (!e.IsDisposed) body += e.BodyEnergy;
+            if (!e.IsDisposed) body += e.BodyEnergy + e.HeldEnergy;
         }
 
         float nest = 0f;
@@ -586,6 +587,11 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (_descriptors != null) ServiceLocator.Register(_descriptors, disposeOnClear: false);
         if (_motifs != null) ServiceLocator.Register(_motifs, disposeOnClear: false);
         if (logging) _canvas = new ColonyCanvas();
+        if (logging && SimulationRules.Active.HandleEnabled)
+        {
+            _handleLog = new HandleLog();
+            ServiceLocator.Register(_handleLog);
+        }
         if (SimulationRules.Active.HelpLogEnabled)
         {
             _helpLog = new HelpLog(_capacity, SimulationRules.Active.HelpLogSize);
@@ -956,6 +962,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         var (foodCancelled, foodIndex) = await ServiceLocator.WaitUntilServiceReady<ChunkFoodIndex>(token).SuppressCancellationThrow();
         if (foodCancelled) return;
         _food.Bind(foodIndex, SimulationClock.Time);
+        foodIndex.Handled = _handleLog;
 
         if (map.Events != null)
         {
@@ -1615,6 +1622,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (_descriptors != null) services.Unregister(_descriptors);
         if (_motifs != null) services.Unregister(_motifs);
         if (_helpLog != null) services.Unregister(_helpLog);
+        if (_handleLog != null) services.Unregister(_handleLog);
         if (_knowledge != null) services.Unregister(_knowledge);
         services.Unregister(_players);
         services.Unregister(_ledger);

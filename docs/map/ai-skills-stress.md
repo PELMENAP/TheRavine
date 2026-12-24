@@ -28,6 +28,7 @@ Design: `docs/design/skill_graph.md`. Rules: `SimulationRules.Skills.cs`; `Rules
   `SkillInput.ForColony` returns null for a colony of the arm `SkillBlind`: its slots read 0, stats still change.
   `EntityModel.SkillIndex` (mean `|slot|`) feeds the log column `skill_fitness_corr`.
 - `SkillGraphXp.Award` adds the XP of a completed `EntityAction`; `EntityCommandRunner.Finish` calls it through `EntityModel.AwardSkillXp` for every creature.
+  With `handleEnabled` a take is taught at the put, and only for a thing moved `handleXpMinDistance` or more.
 - `EntityModel.RefreshSkillTuning` re-expresses tuning at the start of a cycle when the store `Dirty` flag is set; `EntityTuning.Express` with `SkillModifiers` and `CasteModifiers.Combine`.
 - A paid lesson adds XP to the student's own finished actions: `LessonXp.Apply` from `EntityModel.AwardSkillXp` and `PlayerSkillGraph.Award`,
   through `SkillGraphStore.AddXp` with a level ceiling below the teacher's (`docs/map/economy.md`). No action, no XP.

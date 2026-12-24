@@ -38,7 +38,7 @@ public class EntityView : AEntityView
     private static readonly string[] CasteName = { "Worker", "Soldier", "Scout", "Nurse" };
 
     private static readonly string[] PlanHex =
-        { "#8FE36B", "#E3C46B", "#6BB5E3", "#E36B6B", "#9A9AE3", "#FF8C42", "#E36BC8", "#6BE3D2", "#B5E36B" };
+        { "#8FE36B", "#E3C46B", "#6BB5E3", "#E36B6B", "#9A9AE3", "#FF8C42", "#E36BC8", "#6BE3D2", "#B5E36B", "#D8B48A" };
     private const string WildHex = "#C08040";
 
     private static readonly string[] SourceHex = { "#FFFFFF", "#FFE04D", "#66E0FF" };

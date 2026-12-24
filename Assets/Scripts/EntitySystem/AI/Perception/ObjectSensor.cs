@@ -4,6 +4,18 @@ using TheRavine.Extensions;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 
+// A thing a creature sees. Cell is the build cell the object is anchored to.
+public struct ObjectSighting
+{
+    public bool   Valid;
+    public int    PrefabId;
+    public long   Cell;
+    public float2 Position;
+    public float  Distance;
+
+    public static ObjectSighting None => new ObjectSighting { PrefabId = ObjectInstInfo.PlaceholderId, Distance = -1f };
+}
+
 public static class ObjectSensor
 {
     private static readonly Unity.Profiling.ProfilerMarker FindMarker = new("Perception.Object");
@@ -42,6 +54,69 @@ public static class ObjectSensor
 
         if (found) distance = math.sqrt(best);
         return found;
+    }
+
+    // One pass over the cells around a body for two answers: the nearest thing it can lift, whatever it is, and, when harvest is asked for,
+    // the nearest one the nest has a use for (IsPortable). The chunk is looked up once and then indexed. skipCell is overlooked while skip is set.
+    public static void Scan(MapGenerator map, ObjectInfoRegistry registry, in float2 self, int radius, float maxWeight, bool harvest,
+        bool skip, long skipCell, out ObjectSighting thing, out ObjectSighting forNest)
+    {
+        using var scope = FindMarker.Auto();
+        PerceptionCounters.Object++;
+        thing   = ObjectSighting.None;
+        forNest = ObjectSighting.None;
+        if (map == null || registry == null || radius <= 0) return;
+
+        radius = math.min(radius, SimulationRules.MaxObjectSenseRadius);
+        var traits = ObjectTraitsTable.For(registry);
+        Position2Int.Unpack(ChunkFoodIndex.CellOf(self.x, self.y), out int cx, out int cy);
+        int x0 = (cx - radius) * MapGenerator.BuildSub, x1 = (cx + radius + 1) * MapGenerator.BuildSub - 1;
+        int z0 = (cy - radius) * MapGenerator.BuildSub, z1 = (cy + radius + 1) * MapGenerator.BuildSub - 1;
+
+        float bestThing = float.MaxValue, bestNest = float.MaxValue;
+        for (int chz = z0 >> MapGenerator.BuildRowShift; chz <= z1 >> MapGenerator.BuildRowShift; chz++)
+        for (int chx = x0 >> MapGenerator.BuildRowShift; chx <= x1 >> MapGenerator.BuildRowShift; chx++)
+        {
+            if (!map.TryGetChunk(Position2Int.Pack(chx, chz), out ChunkData cd) || cd == null) continue;
+
+            int baseX = chx << MapGenerator.BuildRowShift, baseZ = chz << MapGenerator.BuildRowShift;
+            int fromX = math.max(x0 - baseX, 0), toX = math.min(x1 - baseX, MapGenerator.BuildRowMask);
+            int fromZ = math.max(z0 - baseZ, 0), toZ = math.min(z1 - baseZ, MapGenerator.BuildRowMask);
+            for (int z = fromZ; z <= toZ; z++)
+            for (int x = fromX; x <= toX; x++)
+            {
+                // Only the anchor cell of an object holds a positive handle.
+                int handle = cd.Occupancy[z * MapGenerator.BuildSide + x];
+                if (handle <= 0 || handle > cd.Objects.Length) continue;
+
+                ref readonly ObjectInstInfo inst = ref cd.Objects.ElementAt(handle - 1);
+                if (inst.BaseLevel != 0 || inst.Amount <= 0) continue;
+                ObjectInfo info = registry.Get(inst.PrefabID);
+                if (info == null) continue;
+
+                // A natural object fills its terrain cell; a block only its own build cell.
+                float half = (info.BuildGrid ? MapGenerator.BuildScale : MapGenerator.TerrainScale) * 0.5f;
+                var center = new float2((baseX + x) * MapGenerator.BuildScale + half, (baseZ + z) * MapGenerator.BuildScale + half);
+                float d2 = math.distancesq(center, self);
+                if (d2 >= bestThing && (!harvest || d2 >= bestNest)) continue;
+                long cell = Position2Int.Pack((baseX + x) * MapGenerator.BuildScale, (baseZ + z) * MapGenerator.BuildScale);
+                if (skip && cell == skipCell) continue;
+
+                if (d2 < bestThing && (uint)inst.PrefabID < (uint)traits.Length && traits[inst.PrefabID].Liftable && traits[inst.PrefabID].Weight <= maxWeight)
+                {
+                    bestThing = d2;
+                    thing = new ObjectSighting { Valid = true, PrefabId = inst.PrefabID, Cell = cell, Position = center };
+                }
+                if (harvest && d2 < bestNest && IsPortable(info, in inst))
+                {
+                    bestNest = d2;
+                    forNest = new ObjectSighting { Valid = true, PrefabId = inst.PrefabID, Cell = cell, Position = center };
+                }
+            }
+        }
+
+        thing.Distance   = thing.Valid ? math.sqrt(bestThing) : -1f;
+        forNest.Distance = forNest.Valid ? math.sqrt(bestNest) : -1f;
     }
 
     public static bool IsFuel(ObjectInfo info)

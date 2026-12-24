@@ -148,6 +148,87 @@ public class PopulationCheckpointTests
         Assert.Throws<InvalidDataException>(() => s.Validate(s.Seed, s.WorldCreated));
     }
 
+    private static PopulationSnapshot ExampleWithHeldFood()
+    {
+        var s = Example();
+        ref var a = ref s.Agents[0];
+        a.HeldPrefabId = 12;
+        a.HeldAmount = 1;
+        a.HeldOrigin = HeldOriginMark;
+        a.HeldEnergy = 13.5f;
+        a.HeldMaturity = 200;
+        a.HeldInfected = true;
+        a.HeldFruit = true;
+        a.HeldStrainId = 77UL;
+        a.HeldLineageId = 78UL;
+        a.HeldCodons = new ushort[] { 4, 5, 6 };
+        return s;
+    }
+
+    private const long HeldOriginMark = 0x1122334455667788L;
+
+    [Test]
+    public void HeldFoodKeepsItsStateInTheCheckpoint()
+    {
+        var s = ExampleWithHeldFood();
+        using var stream = new MemoryStream();
+        PopulationRepository.Write(stream, s);
+        stream.Position = 0;
+        var agent = PopulationRepository.Read(stream, s.Seed, s.WorldCreated).Agents[0];
+        Assert.AreEqual(13.5f, agent.HeldEnergy);
+        Assert.AreEqual(200, agent.HeldMaturity);
+        Assert.IsTrue(agent.HeldInfected);
+        Assert.IsTrue(agent.HeldFruit);
+        Assert.AreEqual(77UL, agent.HeldStrainId);
+        Assert.AreEqual(78UL, agent.HeldLineageId);
+        CollectionAssert.AreEqual(s.Agents[0].HeldCodons, agent.HeldCodons);
+    }
+
+    [Test]
+    public void AVersion7CheckpointLoadsWithNoStateOfHeldFood()
+    {
+        const int HeldFoodBytes = sizeof(float) + 3 + 2 * sizeof(ulong) + 1;
+        var s = ExampleWithHeldFood();
+        s.Agents[0].HeldCodons = null;
+        using var written = new MemoryStream();
+        PopulationRepository.Write(written, s);
+        var bytes = new System.Collections.Generic.List<byte>(written.ToArray());
+        byte[] mark = BitConverter.GetBytes(HeldOriginMark);
+        int at = -1;
+        for (int i = 0; i + mark.Length <= bytes.Count && at < 0; i++)
+        {
+            int k = 0;
+            while (k < mark.Length && bytes[i + k] == mark[k]) k++;
+            if (k == mark.Length) at = i + mark.Length;
+        }
+        Assert.Greater(at, 0);
+        bytes.RemoveRange(at, HeldFoodBytes);
+        byte[] old = bytes.ToArray();
+        BitConverter.GetBytes(7).CopyTo(old, 4);
+
+        using var stream = new MemoryStream(old);
+        var agent = PopulationRepository.Read(stream, s.Seed, s.WorldCreated).Agents[0];
+        Assert.AreEqual(12, agent.HeldPrefabId);
+        Assert.AreEqual(HeldOriginMark, agent.HeldOrigin);
+        Assert.AreEqual(0f, agent.HeldEnergy);
+        Assert.AreEqual(0, agent.HeldMaturity);
+        Assert.IsFalse(agent.HeldInfected);
+        Assert.IsNull(agent.HeldCodons);
+        CollectionAssert.AreEqual(s.Agents[0].Genes, agent.Genes);
+    }
+
+    [TestCase("energy")]
+    [TestCase("codons")]
+    [TestCase("nothing held")]
+    public void RefusesInvalidHeldFood(string fault)
+    {
+        var s = ExampleWithHeldFood();
+        if (fault == "energy") s.Agents[0].HeldEnergy = float.NaN;
+        if (fault == "codons") s.Agents[0].HeldCodons = new ushort[PopulationSnapshot.MaxHeldCodons + 1];
+        if (fault == "nothing held") s.Agents[0].HeldPrefabId = s.Agents[0].HeldAmount = 0;
+        Assert.Throws<InvalidDataException>(() => s.Validate(s.Seed, s.WorldCreated));
+    }
+
     [Test]
     public void MateYoungerThanChildIsRefused()
     {

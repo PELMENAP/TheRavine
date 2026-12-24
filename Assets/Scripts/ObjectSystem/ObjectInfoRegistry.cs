@@ -21,11 +21,14 @@ namespace TheRavine.ObjectControl
         private int[] denseById = Array.Empty<int>();
         private ObjectInfo[] dense = Array.Empty<ObjectInfo>();
         private int denseCount;
+        private int revision;
         private readonly Dictionary<GameObject, int> idByPrefab = new();
         private readonly Dictionary<int, BlueprintInfo> blueprintById = new();
 
         public int Count => denseCount;
         public int IdCapacity => byId.Length;
+        // Changes with every Clear and Rebuild: what was derived from the catalogue is stale after it.
+        public int Revision => revision;
 
         public ObjectInfo Get(int id) => (uint)id < (uint)byId.Length ? byId[id] : null;
 
@@ -45,6 +48,7 @@ namespace TheRavine.ObjectControl
 
         public void Clear()
         {
+            revision++;
             byId = Array.Empty<ObjectInfo>();
             denseById = Array.Empty<int>();
             dense = Array.Empty<ObjectInfo>();

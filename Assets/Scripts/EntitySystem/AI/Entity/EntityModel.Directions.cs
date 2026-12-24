@@ -73,10 +73,14 @@ public partial class EntityModel
         _dirMask |= (ushort)(1 << (int)DirectionKind.Levy);
 
         if (HasHome) SetDirectionTarget(DirectionKind.Nest, in self, HomePosition, in r);
+        // In the middle of the nest it has no side, but putting a thing there must stay a choice.
+        if (r.HandleEnabled && IsAtNest && (_dirMask & (1 << (int)DirectionKind.Nest)) == 0)
+            SetDirection(DirectionKind.Nest, math.normalizesafe(Heading, new float2(1f, 0f)), 0f);
         if (TryGetKinTarget(out float2 kin)) SetDirectionTarget(DirectionKind.Kin, in self, in kin, in r);
         if (nest != null && !IsWild && nest.TryGetDangerCentroid(r.DangerDirectionMinMass, out float2 danger))
             SetDirectionTarget(DirectionKind.Danger, in self, in danger, in r);
-        if (_objectValid && !HasHeldObject) SetDirectionTarget(DirectionKind.Object, in self, in _objectPos, in r);
+        if (_objectValid && (r.HandleEnabled || !HasHeldObject)) SetDirectionTarget(DirectionKind.Object, in self, in _objectPos, in r);
+        if (_harvest.Valid && (_dirMask & (1 << (int)DirectionKind.Object)) == 0) SetDirectionTarget(DirectionKind.Object, in self, in _harvest.Position, in r);
         ComputeTask(colony, in self, in r);
     }
 

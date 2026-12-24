@@ -373,8 +373,12 @@ public partial class EntityModel : IEntity, IFoodReceiver
         _countBucket = ColonyState.NoBucket;
     }
 
+    // Without a nest a body still has hands: taking and putting need no colony.
+    private const int HandMask = (1 << (int)EntityAction.Take) | (1 << (int)EntityAction.Put);
+
     private int ActionMask(Caste caste)
-        => ActionCatalog.CasteActionMask(caste) & (IsWild ? ActionCatalog.SolitaryActionMask : -1);
+        => ActionCatalog.CasteActionMask(caste)
+         & (IsWild ? ActionCatalog.SolitaryActionMask | (SimulationRules.Frame.HandleEnabled ? HandMask : 0) : -1);
     public InfectionService Infection { get; private set; }
 
     public InputVectorizer Vectorizer;
@@ -451,7 +455,11 @@ public partial class EntityModel : IEntity, IFoodReceiver
     public void Carry(float energy)
     {
         if (!(energy > 0f) || !math.isfinite(energy)) return;
-        if (Carrying <= 0f) _carryStarted = SimulationClock.TimeD;
+        if (Carrying <= 0f)
+        {
+            _carryStarted = SimulationClock.TimeD;
+            _carryOrigin  = Motor != null ? Position2D : float2.zero;
+        }
         Carrying += energy;
     }
     public float TakeCarried()
@@ -559,7 +567,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         {
             ref readonly var r = ref SimulationRules.Frame;
             float lethargy = Virology != null ? Virology.Modifiers.Lethargy : 0f;
-            float mul = (1f - lethargy * r.LethargySlow) * (Carrying > 0f ? r.CarrySpeedMul : 1f) * (HasHeldObject ? r.HeldObjectSpeedMul : 1f)
+            float mul = (1f - lethargy * r.LethargySlow) * (Carrying > 0f ? r.CarrySpeedMul : 1f) * HeldSpeedMul(in r)
                       * CreatureCore.SenescenceSpeedMul(_senescence, in r) * GroundSpeedMul;
             return math.max(mul, r.MinSpeedMul);
         }
@@ -744,6 +752,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         ServiceLocator.Services.TryGet(out _descriptors);
         ServiceLocator.Services.TryGet(out _motifs);
         ServiceLocator.Services.TryGet(out _helpLog);
+        ServiceLocator.Services.TryGet(out _handleLog);
         ServiceLocator.Services.TryGet(out _knowledge);
         ServiceLocator.Services.TryGet(out _economy);
         Speech = new SpeechComponent();
@@ -849,6 +858,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         _lastAttacker = null;
         _lastVictim = null;
         _playerTransform = null;
+        ChunkFoodIndex.DiscardThing(_foodIndex, ref _heldFood);
         Vectorizer?.Dispose();
         Vectorizer = null;
     }
