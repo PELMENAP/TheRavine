@@ -74,6 +74,7 @@ Shader "The Ravine/ChunkGrassShader"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "Assets/Shaders/Effects/WeatherCommon.hlsl"
+        #include "Assets/Shaders/Include/IndirectLight.hlsl"
 
         struct InstanceData
         {
@@ -457,6 +458,7 @@ Shader "The Ravine/ChunkGrassShader"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             #pragma multi_compile_fog
 
             struct Attributes
@@ -545,7 +547,7 @@ Shader "The Ravine/ChunkGrassShader"
                 float backLighting = saturate(dot(-mainLight.direction, normalWS));
                 float3 translucency = mainLight.color * backLighting * _TranslucencyStrength * input.heightFactor * mainLight.shadowAttenuation * cloudShade;
 
-                float3 ambientLighting = SampleSH(normalWS) * _AmbientStrength;
+                float3 ambientLighting = IndirectLight(normalWS, input.positionCS) * _AmbientStrength;
                 float3 lighting = directLighting + translucency + ambientLighting;
 
                 InputData inputData = (InputData)0;

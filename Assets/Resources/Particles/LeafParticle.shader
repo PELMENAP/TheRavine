@@ -28,6 +28,7 @@ Shader "The Ravine/Particles/LeafParticle"
 
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "Assets/Shaders/Include/IndirectLight.hlsl"
 
         struct ParticleGpuData
         {
@@ -105,6 +106,7 @@ Shader "The Ravine/Particles/LeafParticle"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             #pragma multi_compile_fog
 
             struct Varyings
@@ -144,7 +146,7 @@ Shader "The Ravine/Particles/LeafParticle"
 
                 Light mainLight = GetMainLight();
                 half ndl = saturate(dot(i.normalWS, mainLight.direction) * 0.5 + 0.5);
-                half3 ambient = SampleSH(i.normalWS) * _AmbientGain;
+                half3 ambient = IndirectLight(i.normalWS, i.positionCS) * _AmbientGain;
                 half3 rgb = baseRgb * (mainLight.color * ndl + ambient);
                 rgb = MixFog(rgb, i.fogFactor);
                 return half4(rgb, 1.0);

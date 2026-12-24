@@ -10,7 +10,7 @@ namespace TheRavine.EntitySystem.Critters
         private static readonly ProfilerMarker RebuildMarker = new("CritterView.Rebuild");
         private static readonly string[] ShaderNames =
         {
-            "Universal Render Pipeline/Unlit", "Universal Render Pipeline/Lit", "Unlit/Color", "Standard"
+            "Universal Render Pipeline/Lit", "Universal Render Pipeline/Unlit", "Unlit/Color", "Standard"
         };
 
         private CritterSystem _system;
@@ -80,6 +80,7 @@ namespace TheRavine.EntitySystem.Critters
             Color color = _look.SpeciesColor[species];
             m = new Material(_baseMaterial) { enableInstancing = true, hideFlags = HideFlags.DontSave };
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
+            if (_ownsBase && m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0f);
             if (m.HasProperty("_Color")) m.SetColor("_Color", color);
             _materials[species] = m;
             return m;

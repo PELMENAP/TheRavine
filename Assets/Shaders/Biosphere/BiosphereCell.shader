@@ -19,6 +19,7 @@ Shader "The Ravine/Biosphere/CellInstanced"
 
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "Assets/Shaders/Include/IndirectLight.hlsl"
 
         StructuredBuffer<float4> _CellInstances;
         float _InstanceOffset;
@@ -52,6 +53,7 @@ Shader "The Ravine/Biosphere/CellInstanced"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             #pragma multi_compile_fog
 
             struct Varyings
@@ -75,7 +77,7 @@ Shader "The Ravine/Biosphere/CellInstanced"
                 float3 normalWS = normalize(input.normalWS);
                 Light mainLight = GetMainLight();
                 float ndl = saturate(dot(normalWS, mainLight.direction));
-                float3 ambient = SampleSH(normalWS);
+                float3 ambient = IndirectLight(normalWS, input.positionCS);
                 float3 color = _BaseColor.rgb * (mainLight.color * ndl + ambient);
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1.0);

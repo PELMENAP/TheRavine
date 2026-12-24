@@ -55,4 +55,16 @@ The sun itself is `DayCycle` ([core.md](core.md)); quality profiles, AO, GI and 
 - AO, SSR and Surface Cache GI ask for normals, and then the prepass draws only `DepthNormals` passes. Without them it draws `DepthOnly`. An opaque or cutout shader needs both.
 - Both passes must use the vertex function and the clip of the lit pass, or the pixels vanish. Write the normal with `EncodeDepthNormals` from `Assets/Shaders/Include/DepthNormals.hlsl`.
 - `python3 tools/verify.py shaders` checks that the passes are present, not that they match. CI runs it. Transparent shaders are not in the prepass.
-- Shaders with `SampleSH` do not receive Surface Cache GI. A material without a `Meta` pass enters its world with the URP fallback material.
+
+## Surface Cache GI on the project's shaders
+
+- Lit passes of opaque shaders take their ambient from `IndirectLight` in `Assets/Shaders/Include/IndirectLight.hlsl`, not from `SampleSH`, and declare `_SCREEN_SPACE_IRRADIANCE`.
+- Where the irradiance is exactly zero (outside the GI volume, or no patch yet) the sky ambient is used instead.
+- They receive it: ground, grass, far trunks, leaves and billboards, remains, biosphere cells, falling leaves. `CritterView` uses URP Lit.
+- Transparent shaders keep the sky ambient: the cache holds opaque surfaces only. `RavineBackdrop` is in the transparent queue. `BoidsRender` has its own constant light.
+- A material without a `Meta` pass enters the GI world with the URP fallback material, so the ground bounces a neutral colour and not its own.
+
+## Low sun in the sky
+
+- `Assets/Shaders/Skybox/Skybox.shader` colours the disc, the Mie glow and the horizon with the colour of the sun light, normalised, as the sun goes below 14 degrees.
+- That colour is the `sunGradient` of `DayCycle` and `MenuDayCycle`, the one that lights clouds and ground. By day `_SunColor` and `_FogColor` of the material apply.

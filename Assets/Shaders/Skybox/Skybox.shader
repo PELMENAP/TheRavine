@@ -165,6 +165,10 @@
                 float3 sunDir = normalize(_MainLightPosition.xyz);
 
                 float cosTheta = dot(sunDir, ray);
+                half t = saturate((0.25 - sunDir.y) * 4.0);
+                // A low sun colours its disc, the Mie glow and the horizon with the light it gives the clouds and the ground.
+                half3 lowSunColor = _MainLightColor.rgb / max(Max3(_MainLightColor.r, _MainLightColor.g, _MainLightColor.b), 1e-4);
+                half3 discColor = lerp(_SunColor, lowSunColor, t);
                 
                 half xSun = pow(
 					saturate(cosTheta),
@@ -184,7 +188,7 @@
 
 				float miePhase = MiePhase(mu, _MieAnisotropy);
 				half3 mieColor =
-					_SunColor *
+					discColor *
 					miePhase *
 					atmosphereDepth *
 					_MieStrength;
@@ -196,13 +200,10 @@
                 half fog = saturate(exp(_FogPower * (-y / _FogHeight + _FogBaseHeight)) * _FogAmount + _FogMinAmount);
                 fog *= _FogAlpha;
 
-                half t = saturate((0.25 - sunDir.y) * 4.0);
-				half3 sunsetColor = half3(1.0, 0.45, 0.15);
-
 				skyColor =
 					lerp(
 						skyColor,
-						sunsetColor,
+						lowSunColor,
 						t * atmosphereDepth
 					);
 
@@ -226,7 +227,7 @@
 
                 sunIntensity *= 1.5;
                 sunIntensity *= sunIntensity;
-                half3 sunColor = _SunColor;
+                half3 sunColor = discColor;
 
                 sunColor *= sunIntensity;
                 half3 moonColor = (half3)0.0;
@@ -273,7 +274,7 @@
 
                 half3 col = skyColor + sunColor + sunFlareColor * 0.5 + (moonColor + starColor) * saturate(ray.y + 0.2);
 
-                half3 skyTint = half3(1.0, 1.0, 1.0 - t);
+                half3 skyTint = lerp(half3(1.0, 1.0, 1.0), lowSunColor, t);
                 skyTint = lerp(_NightTintColor, skyTint, dayBlend);
                 
                 half3 fogColor = _FogColor;

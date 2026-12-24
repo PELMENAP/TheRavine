@@ -28,7 +28,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 16 | 2130 |
-| `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3771 |
+| `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3772 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6475 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 28 | 4192 |

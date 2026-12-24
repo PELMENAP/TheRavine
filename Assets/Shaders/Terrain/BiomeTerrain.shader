@@ -58,6 +58,7 @@ Shader "The Ravine/Terrain/BiomeTerrain"
         #pragma target 4.5
         #include "Assets/Shaders/Terrain/BiomeTerrainCommon.hlsl"
         #include "Assets/Shaders/Effects/WeatherCommon.hlsl"
+        #include "Assets/Shaders/Include/IndirectLight.hlsl"
         ENDHLSL
 
         Pass
@@ -78,6 +79,7 @@ Shader "The Ravine/Terrain/BiomeTerrain"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             #pragma multi_compile_fog
 
             struct Varyings
@@ -157,7 +159,7 @@ Shader "The Ravine/Terrain/BiomeTerrain"
                 LIGHT_LOOP_END
                 #endif
 
-                float3 ambient = SampleSH(normalWS) * ao.indirectAmbientOcclusion * lerp(1.0, cloudShade, 0.35);
+                float3 ambient = IndirectLight(normalWS, input.positionCS) * ao.indirectAmbientOcclusion * lerp(1.0, cloudShade, 0.35);
                 float3 color = albedo * (lighting + ambient) + specular;
                 color = MixFog(color, inputData.fogCoord);
                 return half4(color, 1.0);
