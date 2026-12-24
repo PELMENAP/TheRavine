@@ -34,8 +34,20 @@ public static class GuideItems
 
         if (facts.HasTaskItem && ServiceLocator.Services.TryGet(out IPlacementSource hand))
             facts.TaskItemActive = Suits(objects.GetInfo(hand.ActivePlaceableObjectId), facts.TaskKind);
+        if (facts.HasTask && !facts.HasTaskItem && facts.TaskKind == TaskKind.BringFuel) facts.FuelSourceName = FuelSource(objects.infoRegistry);
         if (facts.HasSite && !facts.MaterialHeld)
             facts.MaterialName = objects.GetInfo(SimulationRules.Active.BuildingMaterial(0))?.InventoryItemInfo?.title;
+    }
+
+    private static string FuelSource(ObjectInfoRegistry registry)
+    {
+        for (int i = 0; i < registry.Count; i++)
+        {
+            ObjectInfo[] fallen = registry.GetDense(i).OnDeathPattern?.other;
+            for (int k = 0; fallen != null && k < fallen.Length; k++)
+                if (ObjectSensor.IsFuel(fallen[k])) return fallen[k].InventoryItemInfo.title;
+        }
+        return null;
     }
 
     private static bool Suits(ObjectInfo info, TaskKind kind) => kind switch

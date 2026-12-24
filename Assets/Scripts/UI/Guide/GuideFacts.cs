@@ -19,6 +19,12 @@ public struct GuideFacts
     public float FoodDistance;
     public int FoodSector;
 
+    // The name of a fuel that falls from something when it dies, such as a tree; null when the world has no source of fuel.
+    public string FuelSourceName;
+    public bool FuelSeen;
+    public float FuelDistance;
+    public int FuelSector;
+
     public bool HasTask;
     public TaskKind TaskKind;
     public bool HasSite;

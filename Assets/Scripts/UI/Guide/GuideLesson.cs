@@ -25,6 +25,7 @@ public enum GuideLesson : byte
     FindNest,
     JoinNest,
     GetFood,
+    GetFuel,
     SelectItem,
     CarryHome,
     Deposit,

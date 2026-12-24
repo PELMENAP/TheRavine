@@ -11,7 +11,7 @@ public static class GuideRule
         GuideLesson.PickUp => GuideTopic.PickUp,
         GuideLesson.Eat or GuideLesson.FindFood => GuideTopic.Eat,
         GuideLesson.FindNest or GuideLesson.JoinNest => GuideTopic.Colony,
-        GuideLesson.GetFood or GuideLesson.SelectItem or GuideLesson.CarryHome or GuideLesson.Deposit => GuideTopic.Deposit,
+        GuideLesson.GetFood or GuideLesson.GetFuel or GuideLesson.SelectItem or GuideLesson.CarryHome or GuideLesson.Deposit => GuideTopic.Deposit,
         GuideLesson.Build or GuideLesson.BuildNoMaterial => GuideTopic.Build,
         GuideLesson.Rest => GuideTopic.Rest,
         GuideLesson.Board => GuideTopic.Board,
@@ -57,13 +57,18 @@ public static class GuideRule
         GuideLesson.FindNest or GuideLesson.CarryHome => f.NestDistance,
         GuideLesson.JoinNest => f.JoinSecondsLeft,
         GuideLesson.Build => f.SiteDistance,
+        GuideLesson.GetFuel when f.FuelSeen => f.FuelDistance,
         _ => -1f,
     };
 
-    // Fuel is taught only when the body already has some: nothing tells here where fuel can be found.
+    // Fuel is asked for only when it lies in sight or the world has a source of it.
     private static GuideLesson DepositStep(in GuideFacts f)
     {
-        if (!f.HasTaskItem) return f.TaskKind == TaskKind.BringFood ? GuideLesson.GetFood : GuideLesson.None;
+        if (!f.HasTaskItem)
+        {
+            if (f.TaskKind == TaskKind.BringFood) return GuideLesson.GetFood;
+            return f.TaskKind == TaskKind.BringFuel && (f.FuelSeen || f.FuelSourceName != null) ? GuideLesson.GetFuel : GuideLesson.None;
+        }
         if (!f.TaskItemActive) return GuideLesson.SelectItem;
         return f.AtNest ? GuideLesson.Deposit : GuideLesson.CarryHome;
     }

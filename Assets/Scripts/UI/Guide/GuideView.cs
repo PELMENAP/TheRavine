@@ -22,8 +22,8 @@ public static class GuideView
         GuideLesson.FindNest => "Creatures live in colonies, and you can join one",
         GuideLesson.JoinNest => "The colony is getting used to you",
         GuideLesson.GetFood => "Your colony is short of food",
-        GuideLesson.SelectItem or GuideLesson.CarryHome or GuideLesson.Deposit =>
-            f.TaskKind == TaskKind.BringFuel ? "Your nest needs fuel to stay warm" : "Your colony is short of food",
+        GuideLesson.GetFuel or GuideLesson.SelectItem or GuideLesson.CarryHome or GuideLesson.Deposit =>
+            lesson == GuideLesson.GetFuel || f.TaskKind == TaskKind.BringFuel ? "Your nest needs fuel to stay warm" : "Your colony is short of food",
         GuideLesson.Build or GuideLesson.BuildNoMaterial => "Your colony is building a shelter",
         GuideLesson.Rest => "The body is hurt",
         GuideLesson.Board => "The board shows what your colony needs",
@@ -41,6 +41,9 @@ public static class GuideView
         GuideLesson.FindNest => string.Concat("A nest is ", Where(f.NestDistance, f.NestSector), ". Go there and stay"),
         GuideLesson.JoinNest => string.Concat("Stay in the nest for ", Whole(f.JoinSecondsLeft).ToString(), " s more"),
         GuideLesson.GetFood => string.Concat("Find ", Name(f.TaskItemName, "food"), ", ", Key(HintAction.PickUp), " takes it"),
+        GuideLesson.GetFuel => f.FuelSeen
+            ? string.Concat("Fuel is ", Where(f.FuelDistance, f.FuelSector), ", ", Key(HintAction.PickUp), " takes it")
+            : string.Concat("Look for ", Name(f.FuelSourceName, "dry wood"), " on the ground among trees, ", Key(HintAction.PickUp), " takes it"),
         GuideLesson.SelectItem => string.Concat("Put ", Name(f.TaskItemName, "it"), " in the bottom row and choose it with 1-9"),
         GuideLesson.CarryHome => string.Concat("Carry it to the nest, ", Where(f.NestDistance, f.NestSector)),
         GuideLesson.Deposit => string.Concat(Key(HintAction.Deposit), " gives what you hold to the nest"),
@@ -61,9 +64,11 @@ public static class GuideView
             GuideLesson.FindFood => f.FoodSector,
             GuideLesson.FindNest or GuideLesson.CarryHome => f.NestSector,
             GuideLesson.Build => f.SiteSector,
+            GuideLesson.GetFuel => f.FuelSector,
             _ => 0,
         };
-        return ((long)lesson << 32) | ((long)(byte)f.TaskKind << 24) | ((long)(sector & 7) << 20) | (long)(uint)Whole(GuideRule.Remaining(lesson, in f));
+        return ((long)lesson << 32) | ((long)(byte)f.TaskKind << 24) | ((long)(sector & 7) << 20) | (long)(uint)Whole(GuideRule.Remaining(lesson, in f))
+            | (lesson == GuideLesson.GetFuel && f.FuelSeen ? 1L << 23 : 0L);
     }
 
     private static string Where(float distance, int sector) => string.Concat(Whole(distance).ToString(), " m ", Direction(sector));

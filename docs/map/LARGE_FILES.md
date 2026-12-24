@@ -22,10 +22,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 776 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 725 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 685 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 678 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 672 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 657 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
@@ -974,6 +974,68 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 51–51 struct Drop
   - 57–57 struct GrazeAsk
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 11–684 class PlayerEntity
+  - 45 AddComponentsToEntity
+  - 58 AddCreatureComponents
+  - 98 AddWorldComponents
+  - 105 MirrorMoney
+  - 112 Init
+  - 117 SetUp
+  - 122 UpdateEntityCycle
+  - 136 TickMetabolism
+  - 237 TryGuestRest
+  - 248 ToggleRest
+  - 254 NoteMoveRequest
+  - 256 EndRest
+  - 263 ResolveSimulation
+  - 269 StepColony
+  - 284 StepStress
+  - 296 RefreshSkillEffects
+  - 304 RescaleBudget
+  - 314 AwardSkillXp
+  - 316 CaptureSkills
+  - 326 CaptureProfileSkills
+  - 334 RestoreProfileSkills
+  - 349 CaptureProfileBody
+  - 351 RestoreProfileBody
+  - 367 TryCourt
+  - 389 TrySenseFood
+  - 403 TrySenseFuel
+  - 414 TryReadNeeds
+  - 422 RequestBoardWatch
+  - 424 TryRead
+  - 471 ReportBirth
+  - 476 AdoptGenes
+  - 494 ApplySuccession
+  - 544 BurnDamage
+  - 554 WindDamage
+  - 570 LightningDamage
+  - 582 OnDied
+  - 596 Teleport
+  - 604 RequestEat
+  - 606 RequestMarketOrder
+  - 608 RequestMarketCancel
+  - 609 RequestMarketQuote
+  - 610 RequestMarketWatch
+  - 611 RequestCasino
+  - 613 RequestDeal
+  - 614 RequestDealView
+  - 615 RequestLobby
+  - 618 TryEat
+  - 632 TakeDamage
+  - 641 RaidCaravan
+  - 648 RequestPlace
+  - 649 RequestPickUp
+  - 650 RequestCraft
+  - 651 RequestInventoryLayout
+  - 652 IsInventoryLayoutAcknowledged
+  - 654 RestoreProfileVitals
+  - 662 ApplyServerVitals
+  - 670 SetControlMode
+  - 680 DeepClean
+
 ## `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`
 
 - 12–683 class RiveInterpreterSecurityTests
@@ -1092,67 +1154,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 637 StartDecision
   - 654 ComputeDangerLevel
   - 667 ComputeBreedReadiness
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
-
-- 10–671 class PlayerEntity
-  - 44 AddComponentsToEntity
-  - 57 AddCreatureComponents
-  - 97 AddWorldComponents
-  - 104 MirrorMoney
-  - 111 Init
-  - 116 SetUp
-  - 121 UpdateEntityCycle
-  - 135 TickMetabolism
-  - 236 TryGuestRest
-  - 247 ToggleRest
-  - 253 NoteMoveRequest
-  - 255 EndRest
-  - 262 ResolveSimulation
-  - 268 StepColony
-  - 283 StepStress
-  - 295 RefreshSkillEffects
-  - 303 RescaleBudget
-  - 313 AwardSkillXp
-  - 315 CaptureSkills
-  - 325 CaptureProfileSkills
-  - 333 RestoreProfileSkills
-  - 348 CaptureProfileBody
-  - 350 RestoreProfileBody
-  - 366 TryCourt
-  - 388 TrySenseFood
-  - 401 TryReadNeeds
-  - 409 RequestBoardWatch
-  - 411 TryRead
-  - 458 ReportBirth
-  - 463 AdoptGenes
-  - 481 ApplySuccession
-  - 531 BurnDamage
-  - 541 WindDamage
-  - 557 LightningDamage
-  - 569 OnDied
-  - 583 Teleport
-  - 591 RequestEat
-  - 593 RequestMarketOrder
-  - 595 RequestMarketCancel
-  - 596 RequestMarketQuote
-  - 597 RequestMarketWatch
-  - 598 RequestCasino
-  - 600 RequestDeal
-  - 601 RequestDealView
-  - 602 RequestLobby
-  - 605 TryEat
-  - 619 TakeDamage
-  - 628 RaidCaravan
-  - 635 RequestPlace
-  - 636 RequestPickUp
-  - 637 RequestCraft
-  - 638 RequestInventoryLayout
-  - 639 IsInventoryLayoutAcknowledged
-  - 641 RestoreProfileVitals
-  - 649 ApplyServerVitals
-  - 657 SetControlMode
-  - 667 DeepClean
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 

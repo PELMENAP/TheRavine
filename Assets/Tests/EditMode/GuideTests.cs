@@ -53,7 +53,7 @@ public class GuideTests
             {
                 NestDistance = 99999f, FoodDistance = 99999f, SiteDistance = 99999f, JoinSecondsLeft = 99999f,
                 NestSector = sector, FoodSector = sector, SiteSector = sector,
-                FoodName = name, TaskItemName = name, MaterialName = name,
+                FoodName = name, TaskItemName = name, MaterialName = name, FuelSourceName = name,
             };
             for (int i = 1; i < (int)GuideLesson.Count; i++)
             {
@@ -109,12 +109,19 @@ public class GuideTests
     }
 
     [Test]
-    public void FuelNobodyHoldsIsNotAskedFor()
+    public void FuelIsAskedForOnlyWhereItCanBeFound()
     {
         GuideFacts facts = Member();
         facts.HasTask = true;
         facts.TaskKind = TaskKind.BringFuel;
-        Assert.AreEqual(GuideLesson.None, Select(in facts, Learned(GuideTopic.Move, GuideTopic.PickUp, GuideTopic.Colony)));
+        int learned = Learned(GuideTopic.Move, GuideTopic.PickUp, GuideTopic.Colony);
+        Assert.AreEqual(GuideLesson.None, Select(in facts, learned));
+        facts.FuelSourceName = "Branch";
+        Assert.AreEqual(GuideLesson.GetFuel, Select(in facts, learned));
+        StringAssert.Contains("Branch", GuideView.Act(GuideLesson.GetFuel, in facts));
+        facts.FuelSourceName = null;
+        facts.FuelSeen = true;
+        Assert.AreEqual(GuideLesson.GetFuel, Select(in facts, learned));
     }
 
     [Test]

@@ -29,7 +29,7 @@ Root: `Assets/Scripts/UI/Guide/`. Assembly: `UIInventory`. Tests: `Assets/Tests/
 - A new mechanic is taught by a new `GuideLesson` and its row in `GuideRule.Select`, not by another panel.
 - `GuideTopic` values are bits of the saved mask: append, never reorder.
 - `BodyReading` is empty for a remote owner, so a client is taught moving, picking up and building only.
-- Fuel is taught only while the bag holds some.
+- Fuel is asked for only while some is in sight or an object of the registry drops it on death (`GuideItems`).
 
 ## Hot paths
 

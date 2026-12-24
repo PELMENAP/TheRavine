@@ -31,6 +31,12 @@ public sealed class GuideReader
             Aim(here, food, out facts.FoodDistance, out facts.FoodSector);
         }
         GuideItems.Read(ref facts);
+        if (facts.Body && facts.HasTask && facts.TaskKind == TaskKind.BringFuel && !facts.HasTaskItem && !state.IsLearned(GuideTopic.Deposit)
+            && player.TrySenseFuel(out float2 fuel))
+        {
+            facts.FuelSeen = true;
+            Aim(here, fuel, out facts.FuelDistance, out facts.FuelSector);
+        }
         return facts;
     }
 
