@@ -8,7 +8,9 @@ public sealed class KnowledgeSystem : IAgentSoaTable
     public const int Observations = 32;
     public const int MinObservations = 8;
     private const int Stride = Features + 1;
-    private const int Slots = 2;
+    // Best, taught, and the one that was best before trust put a worse one in its place.
+    private const int Slots = 3;
+    private const int Yielded = 2;
     private const int Nodes = KnowledgeMath.MaxNodes;
     private const byte Paid = 2;
 
@@ -74,6 +76,7 @@ public sealed class KnowledgeSystem : IAgentSoaTable
         _verdict[index] = 0;
         _nodes[index * Slots] = 0;
         _nodes[index * Slots + 1] = 0;
+        _nodes[index * Slots + Yielded] = 0;
         _depth[index * Slots] = 0;
         _depth[index * Slots + 1] = 0;
         _belief[index] = float3.zero;
@@ -99,6 +102,7 @@ public sealed class KnowledgeSystem : IAgentSoaTable
             _verdict[index]       = _verdict[last];
             _nodes[index * Slots]     = _nodes[last * Slots];
             _nodes[index * Slots + 1] = _nodes[last * Slots + 1];
+            _nodes[index * Slots + Yielded] = _nodes[last * Slots + Yielded];
             _depth[index * Slots]     = _depth[last * Slots];
             _depth[index * Slots + 1] = _depth[last * Slots + 1];
             _belief[index]        = _belief[last];
@@ -140,6 +144,7 @@ public sealed class KnowledgeSystem : IAgentSoaTable
         ops.CopyTo(_ops.AsSpan(at, Nodes));
         args.CopyTo(_args.AsSpan(at, Nodes));
         _nodes[index * Slots] = (byte)ops.Length;
+        _nodes[index * Slots + Yielded] = 0;
         _depth[index * Slots] = (ushort)math.clamp(depth, 0, ushort.MaxValue);
         RefreshBelief(index);
         return true;
@@ -311,6 +316,8 @@ public sealed class KnowledgeSystem : IAgentSoaTable
         float jBaseHold = KnowledgeMath.ModelCost(1, r.KnowledgeNodeCost) + KnowledgeMath.DataCost(baseHold, hold, r.KnowledgeNoiseFloor);
 
         if (!(jCandFit + r.KnowledgeMinGain < jBestFit + slack) || !(jCandHold <= jBestHold + slack)) return 0f;
+        bool onTrust = !(jCandFit + r.KnowledgeMinGain < jBestFit) || !(jCandHold <= jBestHold);
+        if (onTrust) Yield(index, bestCount, baseConst);
 
         Array.Copy(_scratchOps, 0, _ops, bestBase, count);
         Array.Copy(_scratchArgs, 0, _args, bestBase, count);
@@ -320,10 +327,44 @@ public sealed class KnowledgeSystem : IAgentSoaTable
         Accepted++;
         if (_verdict[index] == 1) _verdict[index] = 2;
 
+        // Trust is not paid, nor is finding again what it gave up: on the present samples only a gain over that counts.
+        if (onTrust) return 0f;
+        float paidFrom = math.min(jBestHold, YieldedScore(index, n, fit, in r));
+        if (jCandHold <= paidFrom) _nodes[index * Slots + Yielded] = 0;
         if (!(jCandHold < jBaseHold)) return 0f;
-        float reward = math.min(r.KnowledgeRewardScale * math.max(0f, jBestHold - jCandHold) / hold, r.KnowledgeRewardCap);
+        float reward = math.min(r.KnowledgeRewardScale * math.max(0f, paidFrom - jCandHold) / hold, r.KnowledgeRewardCap);
         RewardSum += reward;
         return reward;
+    }
+
+    // Keeps the oldest one until the creature has done better than it. Without a formula the plain mean stands in.
+    private void Yield(int index, int bestCount, float mean)
+    {
+        if (_nodes[index * Slots + Yielded] != 0) return;
+        int best = index * Slots * Nodes;
+        int at = best + Yielded * Nodes;
+        if (bestCount == 0)
+        {
+            _ops[at] = KnowledgeMath.OpConst;
+            _args[at] = mean;
+            bestCount = 1;
+        }
+        else
+        {
+            Array.Copy(_ops, best, _ops, at, bestCount);
+            Array.Copy(_args, best, _args, at, bestCount);
+        }
+        _nodes[index * Slots + Yielded] = (byte)bestCount;
+    }
+
+    private float YieldedScore(int index, int n, int fit, in SimulationRules.RulesFrame r)
+    {
+        int count = _nodes[index * Slots + Yielded];
+        if (count == 0) return float.MaxValue;
+        int at = index * Slots * Nodes + Yielded * Nodes;
+        SumSquared(index, n, new ReadOnlySpan<byte>(_ops, at, Nodes), new ReadOnlySpan<float>(_args, at, Nodes), count, fit,
+            out _, out float holdSq, out bool ok);
+        return ok ? KnowledgeMath.ModelCost(count, r.KnowledgeNodeCost) + KnowledgeMath.DataCost(holdSq, n - fit, r.KnowledgeNoiseFloor) : float.MaxValue;
     }
 
     public bool TryTakeVerdict(int index, out bool accepted)

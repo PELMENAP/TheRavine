@@ -152,6 +152,55 @@ public class BeliefTests
         Assert.IsFalse(verdict);
     }
 
+    // Paid teaching stands for any formula judged without trust.
+    private static float Judge(KnowledgeSystem system, float constant, float now)
+    {
+        Assert.IsTrue(system.TryRestore(0, new[] { Const }, new[] { constant }, 0));
+        Assert.IsTrue(system.Teach(0, 1, in SimulationRules.Frame, true));
+        float reward = system.Search(1, now, in SimulationRules.Frame, 2f);
+        Assert.IsTrue(system.TryTakeVerdict(1, out bool accepted) && accepted, $"{constant} accepted");
+        return reward;
+    }
+
+    // The samples say 0; the creature holds one constant, then trusts a slightly worse one.
+    private KnowledgeSystem Trusting(float from, float worse)
+    {
+        Set("knowledgeCopyError", 0f);
+        Set("knowledgeMinGain", 0f);
+        var system = new KnowledgeSystem(2);
+        Fill(system, 1, _ => 0f, 7);
+        Assert.IsTrue(system.TryRestore(1, new[] { Const }, new[] { from }, 0));
+        Assert.IsTrue(system.TryRestore(0, new[] { Const }, new[] { worse }, 0));
+        Assert.IsTrue(system.Teach(0, 1, in SimulationRules.Frame));
+        Assert.AreEqual(0f, system.Search(1, 10f, in SimulationRules.Frame, 2f), "trust is not paid");
+        Assert.AreEqual(worse, system.Predict(1, State(0f, 0f)));
+        return system;
+    }
+
+    [Test]
+    public void FindingAgainWhatTrustGaveUpIsNotPaid()
+    {
+        var system = Trusting(0.02f, 0.03f);
+        Shift(system, 0.02f);
+        Assert.AreEqual(0f, Judge(system, 0.025f, 20f), "half of the way back");
+        Assert.AreEqual(0f, Judge(system, 0.02f, 30f), "all of the way back");
+    }
+
+    [Test]
+    public void ANewFindAfterTrustIsPaidOnThePresentSamples()
+    {
+        var trusting = Trusting(0.02f, 0.03f);
+        Shift(trusting, 1f);
+        Assert.Greater(Judge(trusting, 0.99f, 20f), 0f, "the old formula is wrong now, so this is a find");
+    }
+
+    // Every sample says value but the oldest one, so the plain mean is off and a better formula can be paid.
+    private static void Shift(KnowledgeSystem system, float value)
+    {
+        var x = new float[KnowledgeSystem.Features];
+        for (int t = 0; t < KnowledgeSystem.Observations; t++) system.Push(1, x, t == 0 ? value - 0.6f : value);
+    }
+
     [Test]
     public void AGrosslyWorseLessonIsRefusedAtAnyObedience()
     {

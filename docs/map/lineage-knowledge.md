@@ -45,6 +45,7 @@ Tests: `Assets/Tests/EditMode/LineageTests.cs`, `Assets/Tests/EditMode/PlayerLin
    an accepted `Search` and `TryRestore`; the tick copies them (`BeliefInput.ForColony`).
    Off: the slots, the two features about things and the trust below are 0.
 10. Trust: a freely taught expression is judged with an allowance of `knowledgeTaughtSlack` × the expressed `Obedience` in both comparisons; a paid one and the creature's own mutations without it.
+   Accepting on trust earns nothing. The formula it replaced is kept (not saved): until the creature does better than it on its present samples, a gain is paid only above it.
 11. `KnowledgeSystem.Depth`: hand-overs since the expression was found. An accepted mutation of its own is a new find with depth 0; hearing an identical expression changes nothing.
 12. The best expression and its depth are saved with the agent (`docs/map/ai-colony.md`); observations are not. `TryRestore` checks `KnowledgeMath.IsValid`; an invalid one is dropped with a warning.
 13. `BeliefCensus` (`Assets/Scripts/EntitySystem/AI/Debug/BeliefCensus.cs`) counts beliefs for the `belief_*` columns of the simulation log; nothing else reads it.
