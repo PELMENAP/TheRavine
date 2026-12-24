@@ -146,10 +146,13 @@ namespace TheRavine.EntityControl
                     landed ? SoundCue.Land : SoundCue.Footstep, feet, built, impact, landed ? SoundRequest.NeutralBody : speed);
             }
 
+            if (ownerResting && WorldContactAudio.BreathDue(ref ownerBreath, Time.deltaTime))
+                WorldContactAudio.SubmitAct(SoundCue.Breath, position);
+
             if (stats == null || stats.IsDisposed) return;
             if (!damageTrigger.Observe(stats.Hp, Time.unscaledTimeAsDouble, damageFlashEpsilon, damageFlashCooldown)) return;
 
-            WorldContactAudio.Submit(WorldSoundDirector.Instance, map, SoundCue.BodyImpact, position, false, 1f, 0f);
+            WorldContactAudio.Submit(WorldSoundDirector.Instance, map, WorldContactAudio.HarmCue(map, position), position, false, 1f, 0f);
             entityEventBus?.Invoke(playerEntity, new OwnerDamagedEvent());
         }
 

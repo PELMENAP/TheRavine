@@ -21,7 +21,8 @@ namespace TheRavine.SFX.Audio
         [SerializeField] private SoundCue[] criticalCues =
         {
             SoundCue.BodyImpact, SoundCue.Gather, SoundCue.PlaceBlock,
-            SoundCue.Damage, SoundCue.Burn, SoundCue.WindHit, SoundCue.LightningHit
+            SoundCue.Damage, SoundCue.Burn, SoundCue.WindHit, SoundCue.LightningHit,
+            SoundCue.Break, SoundCue.Build
         };
 
         [Header("Diagnostics")]

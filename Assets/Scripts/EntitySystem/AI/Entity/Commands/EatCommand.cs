@@ -1,6 +1,8 @@
 using Unity.Mathematics;
 
+using TheRavine.EntityControl;
 using TheRavine.EntityControl.Virology;
+using TheRavine.SFX.Audio;
 
 public class EatCommand : EntityCommand
 {
@@ -59,7 +61,11 @@ public class EatCommand : EntityCommand
         model.InvalidateCachedFood();
         double now = SimulationClock.TimeD;
         int colonyId = model.Colony != null ? model.Colony.ColonyId : 0;
-        if (hunted && !model.TryHuntCritter(colonyId, out cell)) return Fail(ColonyStats.EatFail.Claim, 0f);
+        if (hunted)
+        {
+            if (!model.TryHuntCritter(colonyId, out cell)) return Fail(ColonyStats.EatFail.Claim, 0f);
+            WorldContactAudio.SubmitAct(SoundCue.Attack, model.Motor.Position(), 0.5f);
+        }
         if (!index.TryClaim(cell, model, now, out var claim, true))
         {
             float2 here = model.Position2D;
@@ -103,6 +109,7 @@ public class EatCommand : EntityCommand
         _yield    = model.EatYield(kind);
         _start    = SimulationClock.TimeD;
         _end      = _start + math.max(r.EatSecondsPerEnergy * portion / math.max(model.CasteMods.EatSpeed, 1e-3f), 1e-3f);
+        WorldContactAudio.SubmitAct(SoundCue.Eat, model.Motor.Position());
 
         model.RegisterFitnessEvent(EntityModel.FitnessEvent.FoodEaten);
         model.Brain.Context.GoalFoodEaten++;

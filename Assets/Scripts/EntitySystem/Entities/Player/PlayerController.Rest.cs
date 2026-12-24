@@ -10,6 +10,7 @@ namespace TheRavine.EntityControl
         private RateBudget restBudget;
         [SerializeField] private float restRate = 2f, restBurst = 4f;
         private bool ownerResting;
+        private float ownerBreath;
 
         public bool OwnerResting => ownerResting;
 
@@ -68,6 +69,7 @@ namespace TheRavine.EntityControl
         private void RestResultClientRpc(byte result, bool resting, ClientRpcParams rpcParams = default)
         {
             if (result > (byte)RestResult.NotReady) return;
+            if (resting && !ownerResting) ownerBreath = 0f;
             ownerResting = resting;
             entityEventBus?.Invoke(playerEntity, new RestResultEvent { Result = result, Resting = resting });
         }

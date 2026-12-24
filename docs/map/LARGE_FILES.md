@@ -8,7 +8,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2174 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1833 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1712 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1715 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1015 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 931 |
@@ -24,11 +24,12 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 725 |
+| `Assets/Tests/EditMode/SoundIntakeTests.cs` | 723 |
+| `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
-| `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 682 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 678 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 665 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 671 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 637 |
@@ -36,20 +37,19 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 602 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 594 |
-| `Assets/Tests/EditMode/SoundIntakeTests.cs` | 592 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 582 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 579 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 575 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 573 |
-| `Assets/Scripts/SFX/Audio/AudioService.cs` | 562 |
+| `Assets/Scripts/SFX/Audio/AudioService.cs` | 564 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 560 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 553 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 535 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 534 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 529 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 519 |
@@ -265,7 +265,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 18–1712 class EntityManager
+- 18–1715 class EntityManager
   - 113 RegisterEnergyConsumer
   - 114 UnregisterEnergyConsumer
   - 135 RaiseSpawned
@@ -287,70 +287,70 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 390 ApplyFireHeat
   - 418 ApplyWildWind
   - 438 OnLightningPresented
-  - 441 ApplyLightning
-  - 466 ApplyTornado
-  - 488 DecayWarmth
-  - 496 SampleEnergy
-  - 520 CollectObservers
-  - 531 ReportThreat
-  - 542 Awake
-  - 630 InitializePopulation
-  - 650 CreateCodex
-  - 671 CaptureCodex
-  - 680 CreateEconomy
-  - 711 SettleWallets
-  - 719 IsPlantFood
-  - 726 CaptureEconomy
-  - 739 StepCodex
-  - 747 CreateColonies
-  - 771 AddExtraColonies
-  - 795 ScoreColonySite
-  - 805 RefreshNestScore
-  - 815 ApplyScenarioFood
-  - 823 AddColony
-  - 833 AddRuntimeColony
-  - 842 SaveBrain
-  - 845 LoadBrain
-  - 848 BrainModelName
-  - 850 ColonyModelName
-  - 853 SaveBestBrainAsync
-  - 863 LoadBrainAsync
-  - 903 ApplyLoadedBrain
-  - 922 Start
-  - 936 StopStartupAsync
-  - 943 InitializeSimulationAsync
-  - 1046 DelaySimulation
-  - 1057 TickAgents
-  - 1108 PromoteUrgent
-  - 1110 CloseTickWindow
-  - 1142 SweepSkills
-  - 1157 SolveSkills
-  - 1172 IsTickable
-  - 1174 RunTickBatch
-  - 1241 BeginColonyBatches
-  - 1246 RunColonyDecisions
-  - 1251 RunFlocking
-  - 1269 TickColonies
-  - 1325 UpdatePack
-  - 1341 ChooseCaste
-  - 1379 Stimulus
-  - 1386 TickNests
-  - 1441 SetEntityVisible
-  - 1452 SetEntityLabelNear
-  - 1462 SetEntitiesVisible
-  - 1468 RebuildTickSnapshot
-  - 1500 UpdateVisibility
-  - 1529 UpdateVisibilityByCamera
-  - 1570 CreateNestViews
-  - 1576 CreateNestView
-  - 1583 DropCarriedObjects
-  - 1593 ReleaseServices
-  - 1599 UnregisterServices
-  - 1628 OnSplash
-  - 1637 WorldFeatures
-  - 1645 ResolveRules
-  - 1661 OnDestroy
-  - 1668 DisposeSimulation
+  - 444 ApplyLightning
+  - 469 ApplyTornado
+  - 491 DecayWarmth
+  - 499 SampleEnergy
+  - 523 CollectObservers
+  - 534 ReportThreat
+  - 545 Awake
+  - 633 InitializePopulation
+  - 653 CreateCodex
+  - 674 CaptureCodex
+  - 683 CreateEconomy
+  - 714 SettleWallets
+  - 722 IsPlantFood
+  - 729 CaptureEconomy
+  - 742 StepCodex
+  - 750 CreateColonies
+  - 774 AddExtraColonies
+  - 798 ScoreColonySite
+  - 808 RefreshNestScore
+  - 818 ApplyScenarioFood
+  - 826 AddColony
+  - 836 AddRuntimeColony
+  - 845 SaveBrain
+  - 848 LoadBrain
+  - 851 BrainModelName
+  - 853 ColonyModelName
+  - 856 SaveBestBrainAsync
+  - 866 LoadBrainAsync
+  - 906 ApplyLoadedBrain
+  - 925 Start
+  - 939 StopStartupAsync
+  - 946 InitializeSimulationAsync
+  - 1049 DelaySimulation
+  - 1060 TickAgents
+  - 1111 PromoteUrgent
+  - 1113 CloseTickWindow
+  - 1145 SweepSkills
+  - 1160 SolveSkills
+  - 1175 IsTickable
+  - 1177 RunTickBatch
+  - 1244 BeginColonyBatches
+  - 1249 RunColonyDecisions
+  - 1254 RunFlocking
+  - 1272 TickColonies
+  - 1328 UpdatePack
+  - 1344 ChooseCaste
+  - 1382 Stimulus
+  - 1389 TickNests
+  - 1444 SetEntityVisible
+  - 1455 SetEntityLabelNear
+  - 1465 SetEntitiesVisible
+  - 1471 RebuildTickSnapshot
+  - 1503 UpdateVisibility
+  - 1532 UpdateVisibilityByCamera
+  - 1573 CreateNestViews
+  - 1579 CreateNestView
+  - 1586 DropCarriedObjects
+  - 1596 ReleaseServices
+  - 1602 UnregisterServices
+  - 1631 OnSplash
+  - 1640 WorldFeatures
+  - 1648 ResolveRules
+  - 1664 OnDestroy
+  - 1671 DisposeSimulation
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -1086,6 +1086,98 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 51–51 struct Drop
   - 57–57 struct GrazeAsk
 
+## `Assets/Tests/EditMode/SoundIntakeTests.cs`
+
+- 11–723 class SoundIntakeTests
+  - 13 Step
+  - 18 Clip
+  - 20 ThunderArrivesAfterTheFlashAndScalesWithDistance
+  - 28 AdjacentChunkUsesTheCrackForGroundStrikes
+  - 41 ThunderFadesToSilenceWithDistance
+  - 50 RipplesFadeGraduallyAsTheirSourceSinksBelowTheSurface
+  - 140 FootstepBurstLeavesCapacityForProtectedRequests
+  - 154 OrdinaryOverflowKeepsTheOldestAndReportsFull
+  - 167 CriticalOverflowKeepsTheNewest
+  - 182 ClearDropsPendingRequestsOfBothRings
+  - 195 SubmitAndDequeueDoNotAllocateOnceWarm
+  - 209 NeighbouringCellsWithTheSameZAreIndependent
+  - 221 NegativeCellsKeepTheirOwnIdentity
+  - 234 FamilyAndLevelSeparateTheIdentity
+  - 245 CollidingIdentitiesNeverAliasEachOther
+  - 258 CooldownExpiresAndADroppedRequestLeavesNoCooldown
+  - 271 DedupeChecksAndMarksDoNotAllocate
+  - 284 TopKStaysBoundedAndSortedAndReturnsLosers
+  - 304 TopKFindsIdentityAndRemovesIt
+  - 320 TopKOfferDoesNotAllocate
+  - 333 MissingSurfaceFallsBackToTheUnknownEntry
+  - 347 EntriesWithoutClipsAreSkippedSoTheFallbackStillWorks
+  - 357 ProfileOverrideReplacesTheDefaultForItsCue
+  - 367 NeutralModulationLeavesPitchAndVolumeUnchanged
+  - 377 BodyParametersMoveThePitchOnlyWhenTheEntryAsksForIt
+  - 388 OpposedCrowdsFillDifferentBucketsWithDifferentCentroids
+  - 412 ClusterLevelRespectsTheCeilingAndDecaysToSilence
+  - 428 ClusterBucketRefusesHitsBeyondItsBound
+  - 439 ClusterAddAndAdvanceDoNotAllocate
+  - 451 AmbienceGateKeepsItsStateBetweenTheTwoThresholds
+  - 467 AmbienceGateSmoothsUpAndFinishesAtZero
+  - 482 AmbienceWithoutClipsStaysSilentEvenInAStrongWind
+  - 501 AmbienceFollowsTheEnvironmentAndNeedsAListener
+  - 534 LowlandWindOnlyAudibleDuringGusts
+  - 565 ShoreGainSuppressesDryShorePopsAndRampsIntoShallowWater
+  - 577 TornadoAndWildWindUseWindFallbackAndRespectListener
+  - 618 NewActionAndDamageCuesAreValidAndGroupedForDedupe
+  - 631 SurroundingsSoundOnlyWhenTheWorldHasThem
+  - 674 BlazeWeighsBurningCellsByDistance
+  - 691 SnowUnderFootFollowsHeightSlopeAndSeason
+  - 702 ARestingBodyBreathesAtItsOwnPace
+  - 713 ActCuesAreValidAndABodyImpactJoinsTheDamageFamily
+  - 59–138 class FakeEnvironment
+    - 81 TryReadWind
+    - 88 WaterDepth
+    - 90 TryReadFire
+    - 97 TryReadTornado
+    - 105 TryReadWildWind
+    - 112 TryReadWater
+    - 120 TryReadBlaze
+    - 127 ReadRain
+    - 129 ReadGreenery
+    - 131 ReadNightLife
+    - 133 TryPickCliff
+
+## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
+
+- 15–693 class BoidsBehaviour
+  - 65 Awake
+  - 68 Start
+  - 74 OnMapUpdate
+  - 76 ViewerXZ
+  - 82 GetTargetPositionCloseToViewer
+  - 88 NextFlockInterval
+  - 91 StartBoids
+  - 121 Allocate
+  - 209 AcquireServices
+  - 225 ReleaseServices
+  - 233 RebuildWorld
+  - 242 ClearPerchRefs
+  - 247 ResetState
+  - 287 Update
+  - 420 OwnAir
+  - 434 ApplyViewRotations
+  - 443 TickFlocks
+  - 460 LateUpdate
+  - 473 PlayNearbyBirdCall
+  - 496 CollectTakeOffs
+  - 528 RaiseTakeOffAlarms
+  - 551 ValidatePerches
+  - 569 UpdateAnimation
+  - 609 Progress
+  - 612 CompleteJobs
+  - 619 DisableBoids
+  - 626 SetBirdsVisible
+  - 634 OnDisable
+  - 636 OnDestroy
+  - 642 DisposeAll
+
 ## `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`
 
 - 12–683 class RiveInterpreterSecurityTests
@@ -1149,40 +1241,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 657 VariableSubstitutionIsSinglePassAndKeepsUnknownPlaceholders
   - 669 SubstitutionOfManyBracesIsLinear
 
-## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
-
-- 15–681 class BoidsBehaviour
-  - 65 Awake
-  - 68 Start
-  - 74 OnMapUpdate
-  - 76 ViewerXZ
-  - 82 GetTargetPositionCloseToViewer
-  - 88 NextFlockInterval
-  - 91 StartBoids
-  - 121 Allocate
-  - 209 AcquireServices
-  - 225 ReleaseServices
-  - 233 RebuildWorld
-  - 242 ClearPerchRefs
-  - 247 ResetState
-  - 287 Update
-  - 420 OwnAir
-  - 434 ApplyViewRotations
-  - 443 TickFlocks
-  - 460 LateUpdate
-  - 473 PlayNearbyBirdCall
-  - 496 CollectTakeOffs
-  - 516 RaiseTakeOffAlarms
-  - 539 ValidatePerches
-  - 557 UpdateAnimation
-  - 597 Progress
-  - 600 CompleteJobs
-  - 607 DisableBoids
-  - 614 SetBirdsVisible
-  - 622 OnDisable
-  - 624 OnDestroy
-  - 630 DisposeAll
-
 ## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
 
 - 14–45 struct MotionState
@@ -1241,7 +1299,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 18–664 class UIInventory
+- 18–670 class UIInventory
   - 60 FindItem
   - 80 HasItem
   - 85 SetUpAsync
@@ -1259,35 +1317,36 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 375 OnOwnerDamaged
   - 381 OnBodyChanged
   - 388 PlayEditSound
-  - 400 OnPlaceResult
-  - 421 TryReserveObjects
-  - 433 ReleaseObjects
-  - 439 ItemIdOf
-  - 441 OnDepositResult
-  - 450 OnMarketResult
-  - 460 OnMarketGoods
-  - 467 CanUse
-  - 469 TryUse
-  - 472 TryResolveEdible
-  - 479 OnBuildResult
-  - 481 OnMarkResult
-  - 483 OnNothingHeld
-  - 485 OnRestResult
-  - 487 OnCourtResult
-  - 489 OnCourtOutcome
-  - 491 OnEatResult
-  - 500 OnForageResult
-  - 502 OnDeed
-  - 504 OnBlueprintResult
-  - 519 OnInventoryStateChanged
-  - 527 LateUpdate
-  - 539 PickUpEvent
-  - 559 OnPickUpResult
-  - 585 TryFindSlotRect
-  - 603 SaveInventory
-  - 619 TryGrant
-  - 627 DrainAll
-  - 635 BreakUp
+  - 400 MaterialOf
+  - 405 OnPlaceResult
+  - 426 TryReserveObjects
+  - 438 ReleaseObjects
+  - 444 ItemIdOf
+  - 446 OnDepositResult
+  - 455 OnMarketResult
+  - 465 OnMarketGoods
+  - 472 CanUse
+  - 474 TryUse
+  - 477 TryResolveEdible
+  - 484 OnBuildResult
+  - 486 OnMarkResult
+  - 488 OnNothingHeld
+  - 490 OnRestResult
+  - 492 OnCourtResult
+  - 494 OnCourtOutcome
+  - 496 OnEatResult
+  - 505 OnForageResult
+  - 507 OnDeed
+  - 509 OnBlueprintResult
+  - 524 OnInventoryStateChanged
+  - 532 LateUpdate
+  - 544 PickUpEvent
+  - 564 OnPickUpResult
+  - 591 TryFindSlotRect
+  - 609 SaveInventory
+  - 625 TryGrant
+  - 633 DrainAll
+  - 641 BreakUp
   - 66–70 struct PendingPickUp
   - 72–78 struct PendingPlace
 
@@ -1574,53 +1633,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 541 SpawnWeather
   - 555 OnDestroy
 
-## `Assets/Tests/EditMode/SoundIntakeTests.cs`
-
-- 7–592 class SoundIntakeTests
-  - 9 Step
-  - 14 Clip
-  - 16 ThunderArrivesAfterTheFlashAndScalesWithDistance
-  - 24 AdjacentChunkUsesTheCrackForGroundStrikes
-  - 37 ThunderFadesToSilenceWithDistance
-  - 46 RipplesFadeGraduallyAsTheirSourceSinksBelowTheSurface
-  - 102 FootstepBurstLeavesCapacityForProtectedRequests
-  - 116 OrdinaryOverflowKeepsTheOldestAndReportsFull
-  - 129 CriticalOverflowKeepsTheNewest
-  - 144 ClearDropsPendingRequestsOfBothRings
-  - 157 SubmitAndDequeueDoNotAllocateOnceWarm
-  - 171 NeighbouringCellsWithTheSameZAreIndependent
-  - 183 NegativeCellsKeepTheirOwnIdentity
-  - 196 FamilyAndLevelSeparateTheIdentity
-  - 207 CollidingIdentitiesNeverAliasEachOther
-  - 220 CooldownExpiresAndADroppedRequestLeavesNoCooldown
-  - 233 DedupeChecksAndMarksDoNotAllocate
-  - 246 TopKStaysBoundedAndSortedAndReturnsLosers
-  - 266 TopKFindsIdentityAndRemovesIt
-  - 282 TopKOfferDoesNotAllocate
-  - 295 MissingSurfaceFallsBackToTheUnknownEntry
-  - 309 EntriesWithoutClipsAreSkippedSoTheFallbackStillWorks
-  - 319 ProfileOverrideReplacesTheDefaultForItsCue
-  - 329 NeutralModulationLeavesPitchAndVolumeUnchanged
-  - 339 BodyParametersMoveThePitchOnlyWhenTheEntryAsksForIt
-  - 350 OpposedCrowdsFillDifferentBucketsWithDifferentCentroids
-  - 374 ClusterLevelRespectsTheCeilingAndDecaysToSilence
-  - 390 ClusterBucketRefusesHitsBeyondItsBound
-  - 401 ClusterAddAndAdvanceDoNotAllocate
-  - 413 AmbienceGateKeepsItsStateBetweenTheTwoThresholds
-  - 429 AmbienceGateSmoothsUpAndFinishesAtZero
-  - 444 AmbienceWithoutClipsStaysSilentEvenInAStrongWind
-  - 463 AmbienceFollowsTheEnvironmentAndNeedsAListener
-  - 496 LowlandWindOnlyAudibleDuringGusts
-  - 527 ShoreGainSuppressesDryShorePopsAndRampsIntoShallowWater
-  - 539 TornadoAndWildWindUseWindFallbackAndRespectListener
-  - 580 NewActionAndDamageCuesAreValidAndGroupedForDedupe
-  - 55–100 class FakeEnvironment
-    - 70 TryReadWind
-    - 77 WaterDepth
-    - 79 TryReadFire
-    - 86 TryReadTornado
-    - 94 TryReadWildWind
-
 ## `Assets/Tests/EditMode/CritterLifecycleTests.cs`
 
 - 9–586 class CritterLifecycleTests
@@ -1782,46 +1794,46 @@ Line numbers are those of the last generation; after local edits treat them as a
 ## `Assets/Scripts/SFX/Audio/AudioService.cs`
 
 - 10–10 enum AudioChannel
-- 12–50 struct AudioPlayConfig
-- 52–72 class PooledAudio
-- 74–562 class AudioService
-  - 133 Awake
-  - 150 Start
-  - 156 BindSettingsAsync
-  - 169 ApplyVolumes
-  - 176 SetMixerVolume
-  - 185 OnDestroy
-  - 196 InitializeChannelConfigs
-  - 210 InitializeBudget
-  - 217 Prewarm
-  - 224 CreateAudioSource
-  - 243 GetMixerGroup
-  - 257 Play
-  - 297 TryAcquireExternal
-  - 317 ReleaseExternal
-  - 324 ReleaseExternalGroup
-  - 326 NextGroupId
-  - 333 ReleaseVictims
-  - 357 IsGroupHandled
-  - 364 ConfigureAndPlay
-  - 402 SetSubmersion
-  - 414 ApplySubmersion
-  - 428 Update
-  - 443 Stop
-  - 449 Pause
-  - 457 Resume
-  - 466 StopInternal
-  - 476 RetireVoice
-  - 492 StopAll
-  - 503 StopCategory
-  - 513 RefreshWorldScores
-  - 526 SetChannelVolume
-  - 535 GetChannelVolume
-  - 541 TransitionToSnapshot
-  - 546 GetActiveCount
-  - 557 LinearToDb
-  - 560 DbToLinear
-  - 122–131 struct ChannelConfig
+- 12–51 struct AudioPlayConfig
+- 53–73 class PooledAudio
+- 75–564 class AudioService
+  - 134 Awake
+  - 151 Start
+  - 157 BindSettingsAsync
+  - 170 ApplyVolumes
+  - 177 SetMixerVolume
+  - 186 OnDestroy
+  - 197 InitializeChannelConfigs
+  - 211 InitializeBudget
+  - 218 Prewarm
+  - 225 CreateAudioSource
+  - 244 GetMixerGroup
+  - 258 Play
+  - 298 TryAcquireExternal
+  - 318 ReleaseExternal
+  - 325 ReleaseExternalGroup
+  - 327 NextGroupId
+  - 334 ReleaseVictims
+  - 358 IsGroupHandled
+  - 365 ConfigureAndPlay
+  - 404 SetSubmersion
+  - 416 ApplySubmersion
+  - 430 Update
+  - 445 Stop
+  - 451 Pause
+  - 459 Resume
+  - 468 StopInternal
+  - 478 RetireVoice
+  - 494 StopAll
+  - 505 StopCategory
+  - 515 RefreshWorldScores
+  - 528 SetChannelVolume
+  - 537 GetChannelVolume
+  - 543 TransitionToSnapshot
+  - 548 GetActiveCount
+  - 559 LinearToDb
+  - 562 DbToLinear
+  - 123–132 struct ChannelConfig
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs`
 
@@ -1856,6 +1868,44 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 516 ExecuteIndexAssignAsync
 - 536–551 struct ExecutionResult
 - 553–560 enum ExecutionAction
+
+## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs`
+
+- 11–18 struct FireCell
+- 20–26 struct FireSnapshotCell
+- 28–559 class FireEvent
+  - 65 FireEvent
+  - 95 AttachView
+  - 97 SizeOf
+  - 99 Accepts
+  - 101 OnRandomTick
+  - 124 TryIgnite
+  - 131 Ignite
+  - 142 TryResolve
+  - 157 Step
+  - 241 Extinguish
+  - 254 ChunkOf
+  - 257 MarkChanged
+  - 263 CopyChangedChunks
+  - 274 ClearChangedChunks
+  - 276 CopyAllSnapshots
+  - 288 CopyChunkSnapshot
+  - 302 HasSnapshotRevision
+  - 305 ApplyChunkSnapshot
+  - 337 ResetSnapshots
+  - 346 UnloadSnapshot
+  - 361 RemoveReplica
+  - 372 Spread
+  - 404 HeatDamageAt
+  - 429 TryFindNearestBurning
+  - 444 BlazeAround
+  - 451 Blaze
+  - 469 FindNearestBurningDense
+  - 505 FindNearestBurning
+  - 536 CellOf
+  - 539 CellCenter
+  - 543 Render
+  - 545 Dispose
 
 ## `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs`
 
@@ -2026,42 +2076,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 487 ReleasePipeline
   - 497 ReleaseWorld
   - 511 Dispose
-
-## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs`
-
-- 11–18 struct FireCell
-- 20–26 struct FireSnapshotCell
-- 28–533 class FireEvent
-  - 65 FireEvent
-  - 95 AttachView
-  - 97 SizeOf
-  - 99 Accepts
-  - 101 OnRandomTick
-  - 124 TryIgnite
-  - 131 Ignite
-  - 142 TryResolve
-  - 157 Step
-  - 241 Extinguish
-  - 254 ChunkOf
-  - 257 MarkChanged
-  - 263 CopyChangedChunks
-  - 274 ClearChangedChunks
-  - 276 CopyAllSnapshots
-  - 288 CopyChunkSnapshot
-  - 302 HasSnapshotRevision
-  - 305 ApplyChunkSnapshot
-  - 337 ResetSnapshots
-  - 346 UnloadSnapshot
-  - 361 RemoveReplica
-  - 372 Spread
-  - 404 HeatDamageAt
-  - 429 TryFindNearestBurning
-  - 443 FindNearestBurningDense
-  - 479 FindNearestBurning
-  - 510 CellOf
-  - 513 CellCenter
-  - 517 Render
-  - 519 Dispose
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs`
 

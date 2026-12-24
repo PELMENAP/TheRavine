@@ -1,5 +1,9 @@
 using NUnit.Framework;
+using Unity.Collections;
+using Unity.Mathematics;
 using UnityEngine;
+using TheRavine.EntityControl;
+using TheRavine.Generator;
 using TheRavine.SFX.Audio;
 using TheRavine.Extensions;
 using TheRavine.SFX.AmbientSounds;
@@ -66,6 +70,13 @@ public class SoundIntakeTests
         public bool HasWildWind;
         public Vector3 WildWindCenter;
         public float WildWindDistance;
+        public bool HasWater;
+        public float WaterDistance;
+        public float Flow;
+        public float BurningCells;
+        public float Rain;
+        public float Greenery;
+        public float NightLife;
 
         public bool TryReadWind(Vector3 listener, out float speed, out float exposure)
         {
@@ -96,6 +107,33 @@ public class SoundIntakeTests
             center = WildWindCenter;
             distance = WildWindDistance;
             return HasWildWind;
+        }
+
+        public bool TryReadWater(Vector3 listener, float radius, out Vector3 center, out float distance, out float flow)
+        {
+            center = new Vector3(WaterDistance, 0f, 0f);
+            distance = WaterDistance;
+            flow = Flow;
+            return HasWater;
+        }
+
+        public bool TryReadBlaze(Vector3 listener, float radius, out Vector3 center, out float cells)
+        {
+            center = FireCenter;
+            cells = BurningCells;
+            return BurningCells > 0f;
+        }
+
+        public float ReadRain(Vector3 listener) => Rain;
+
+        public float ReadGreenery(Vector3 listener) => Greenery;
+
+        public float ReadNightLife(Vector3 listener) => NightLife;
+
+        public bool TryPickCliff(Vector3 listener, float radius, out Vector3 point)
+        {
+            point = default;
+            return false;
         }
     }
 
@@ -588,5 +626,98 @@ public class SoundIntakeTests
         Assert.AreEqual(SoundCue.Damage, SoundCueProfile.Default(SoundCue.Burn).FamilyOrSelf);
         Assert.AreEqual(SoundCue.Damage, SoundCueProfile.Default(SoundCue.WindHit).FamilyOrSelf);
         Assert.AreEqual(SoundCue.Damage, SoundCueProfile.Default(SoundCue.LightningHit).FamilyOrSelf);
+    }
+
+    [Test]
+    public void SurroundingsSoundOnlyWhenTheWorldHasThem()
+    {
+        var library = ScriptableObject.CreateInstance<AmbientLibrary>();
+        var clip = Clip();
+        try
+        {
+            library.Stream.Clip = clip;
+            library.Rain.Clip = clip;
+            library.Blaze.Clip = clip;
+            library.Foliage.Clip = clip;
+            library.Crickets.Clip = clip;
+            var ambience = new ParametricAmbience();
+            var env = new FakeEnvironment
+            {
+                HasWater = true, WaterDistance = 5f, Flow = 1f, Wind = 20f, Greenery = 1f, NightLife = 1f,
+                BurningCells = library.BlazeCells.y
+            };
+
+            ambience.Evaluate(library, env, false, Vector3.zero);
+            Assert.IsFalse(ambience.StreamOn || ambience.RainOn || ambience.BlazeOn || ambience.FoliageOn || ambience.CricketsOn);
+
+            ambience.Evaluate(library, env, true, Vector3.zero);
+            Assert.IsTrue(ambience.StreamOn && ambience.BlazeOn && ambience.FoliageOn && ambience.CricketsOn);
+            Assert.IsFalse(ambience.RainOn);
+
+            env.Rain = 1f;
+            env.WaterDistance = library.Stream.Radius;
+            env.BurningCells = 1f;
+            env.Greenery = 0f;
+            ambience.Evaluate(library, env, true, Vector3.zero);
+            Assert.IsTrue(ambience.RainOn);
+            Assert.IsFalse(ambience.CricketsOn, "Insects fall silent in the rain");
+            Assert.IsFalse(ambience.StreamOn || ambience.FoliageOn);
+            Assert.IsFalse(ambience.BlazeOn, "One burning cell is a campfire");
+        }
+        finally
+        {
+            Object.DestroyImmediate(clip);
+            Object.DestroyImmediate(library);
+        }
+    }
+
+    [Test]
+    public void BlazeWeighsBurningCellsByDistance()
+    {
+        var cells = new NativeArray<long>(3, Allocator.Temp);
+        cells[0] = Position2Int.Pack(0, 0);
+        cells[1] = Position2Int.Pack(4, 0);
+        cells[2] = Position2Int.Pack(500, 0);
+        float2 at = FireEvent.CellCenter(cells[0]);
+
+        float near = FireEvent.Blaze(cells, at, 40f, out float2 center);
+        Assert.Greater(near, 1f);
+        Assert.Less(near, 2f);
+        Assert.Greater(center.x, at.x);
+        Assert.AreEqual(0f, FireEvent.Blaze(cells, at + new float2(0f, 300f), 40f, out _));
+        cells.Dispose();
+    }
+
+    [Test]
+    public void SnowUnderFootFollowsHeightSlopeAndSeason()
+    {
+        var settings = new ChunkGenerationSettings { snowValley = new Vector2(170f, 260f), snowWall = new Vector2(2800f, 4500f), snowSeasonShift = 40f };
+        Assert.AreEqual(0f, WorldContactAudio.SnowCover(settings, 100f, 0f, 1f, 0f));
+        Assert.Greater(WorldContactAudio.SnowCover(settings, 300f, 0f, 1f, 0f), 0.9f);
+        Assert.AreEqual(0f, WorldContactAudio.SnowCover(settings, 300f, 0f, 0.2f, 0f));
+        Assert.AreEqual(0f, WorldContactAudio.SnowCover(settings, 300f, 0.5f, 1f, 0f));
+        Assert.Greater(WorldContactAudio.SnowCover(settings, 215f, 0f, 1f, -1f), WorldContactAudio.SnowCover(settings, 215f, 0f, 1f, 1f));
+    }
+
+    [Test]
+    public void ARestingBodyBreathesAtItsOwnPace()
+    {
+        float elapsed = 0f;
+        int breaths = 0;
+        for (int i = 0; i < 101; i++)
+            if (WorldContactAudio.BreathDue(ref elapsed, 0.1f)) breaths++;
+        Assert.GreaterOrEqual(breaths, 2);
+        Assert.LessOrEqual(breaths, 4);
+    }
+
+    [Test]
+    public void ActCuesAreValidAndABodyImpactJoinsTheDamageFamily()
+    {
+        Assert.IsTrue(SoundCues.IsValid(SoundCue.Eat));
+        Assert.IsTrue(SoundCues.IsValid(SoundCue.Breath));
+        Assert.IsTrue(SoundCues.IsValid(SoundCue.Break));
+        Assert.IsTrue(SoundCues.IsValid(SoundCue.Build));
+        Assert.Less((int)SoundSurface.Snow, SoundCues.SurfaceCount);
+        Assert.AreEqual(SoundCue.Damage, SoundCueProfile.Default(SoundCue.BodyImpact).FamilyOrSelf);
     }
 }

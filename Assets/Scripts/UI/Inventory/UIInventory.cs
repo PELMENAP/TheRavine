@@ -385,7 +385,7 @@ namespace TheRavine.Inventory
             hudMessage?.Show(HudText.Succession(e.Heir, e.Cause), messageSeconds);
         }
 
-        private void PlayEditSound(SoundCue cue, long position, byte level)
+        private void PlayEditSound(SoundCue cue, long position, byte level, SoundSurface material)
         {
             var director = WorldSoundDirector.Instance;
             if (generator == null || director == null || !director.HasListener) return;
@@ -393,13 +393,18 @@ namespace TheRavine.Inventory
             if (!generator.TrySampleHeightBilinear(x, z, out float height)) return;
             if (generator.Settings != null) height = LevelSpace.SnapY(height, level, generator.Settings.levelHeight);
             var request = SoundRequest.Create(cue, new Vector3(x, height, z))
-                .WithSurface(SoundSurface.Unknown, level);
+                .WithSurface(material, level);
             director.Submit(in request);
         }
 
+        private SoundSurface MaterialOf(IInventoryItemInfo info)
+            => objectSystem.TryGetIdByPrefab(info.prefab, out int objectId)
+                ? WorldContactAudio.MaterialOf(objectSystem.GetInfo(objectId))
+                : SoundSurface.Unknown;
+
         private void OnPlaceResult(AEntity entity, PlaceResultEvent e)
         {
-            if (e.Ok) PlayEditSound(SoundCue.PlaceBlock, e.Position, e.Level);
+            if (e.Ok) PlayEditSound(SoundCue.PlaceBlock, e.Position, e.Level, pendingPlaces.Count > 0 ? MaterialOf(pendingPlaces[0].Item.info) : SoundSurface.Unknown);
             else feedback?.Refused(e.Position, WorldEditFeedback.ReasonOf(e.Edit, e.Placement));
             if (pendingPlaces.Count == 0) return;
 
@@ -565,9 +570,10 @@ namespace TheRavine.Inventory
                 feedback?.Refused(e.Position, WorldEditFeedback.PickUpRefusal);
                 return;
             }
-            PlayEditSound(SoundCue.Gather, e.Position, e.Level);
 
             ObjectInfo data = objectSystem.GetInfo(e.PrefabId);
+            SoundSurface material = WorldContactAudio.MaterialOf(data);
+            PlayEditSound(material != SoundSurface.Unknown ? SoundCue.Break : SoundCue.Gather, e.Position, e.Level, material);
             if (data == null || data.InventoryItemInfo == null) return;
 
             IInventoryItem item = infoManager.GetInventoryItemByInfo(data.InventoryItemInfo, e.Amount);

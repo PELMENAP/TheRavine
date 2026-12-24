@@ -20,6 +20,8 @@ public class SFXLibrary : ScriptableObject
         BuildLookup();
     }
 
+    private void OnValidate() => cueTable = null;
+
     private void BuildLookup()
     {
         cueTable = null;
@@ -59,7 +61,9 @@ public class SFXLibrary : ScriptableObject
             case SoundCue.Footstep: type = SFXType.Footstep; return true;
             case SoundCue.Land: type = SFXType.Land; return true;
             case SoundCue.BodyImpact: type = SFXType.Impact; return true;
+            case SoundCue.Break:
             case SoundCue.Gather: type = SFXType.PickupItem; return true;
+            case SoundCue.Build:
             case SoundCue.PlaceBlock: type = SFXType.DropItem; return true;
             case SoundCue.Attack:
             case SoundCue.Damage:

@@ -75,6 +75,7 @@ namespace TheRavine.SFX.Audio
                     profile.Radius = 55f;
                     profile.Priority = 0.8f;
                     profile.Cooldown = 0.15f;
+                    profile.Family = SoundCue.Damage;
                     profile.IgnoreLevel = true;
                     break;
                 case SoundCue.Gather:
@@ -130,6 +131,26 @@ namespace TheRavine.SFX.Audio
                     profile.Cooldown = 0.2f;
                     profile.Family = SoundCue.Damage;
                     profile.IgnoreLevel = true;
+                    break;
+                case SoundCue.Eat:
+                    profile.Radius = 22f;
+                    profile.Priority = 0.45f;
+                    profile.Cooldown = 0.6f;
+                    break;
+                case SoundCue.Breath:
+                    profile.Radius = 14f;
+                    profile.Priority = 0.3f;
+                    profile.Cooldown = 3f;
+                    break;
+                case SoundCue.Break:
+                    profile.Radius = 42f;
+                    profile.Priority = 0.65f;
+                    profile.Cooldown = 0.2f;
+                    break;
+                case SoundCue.Build:
+                    profile.Radius = 45f;
+                    profile.Priority = 0.65f;
+                    profile.Cooldown = 0.3f;
                     break;
             }
             return profile;

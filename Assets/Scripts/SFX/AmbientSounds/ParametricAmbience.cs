@@ -19,6 +19,11 @@ namespace TheRavine.SFX.AmbientSounds
         private Vector3 tornadoGoal;
         private Vector3 wildWindPosition;
         private Vector3 wildWindGoal;
+        private AmbienceLoopVoice stream;
+        private AmbienceLoopVoice rain;
+        private AmbienceLoopVoice blaze;
+        private AmbienceLoopVoice foliage;
+        private AmbienceLoopVoice crickets;
         private float averageWind;
         private bool hasAverageWind;
 
@@ -30,6 +35,11 @@ namespace TheRavine.SFX.AmbientSounds
         public bool FireOn => fire.On;
         public bool TornadoOn => tornado.On;
         public bool WildWindOn => wildWind.On;
+        public bool StreamOn => stream.On;
+        public bool RainOn => rain.On;
+        public bool BlazeOn => blaze.On;
+        public bool FoliageOn => foliage.On;
+        public bool CricketsOn => crickets.On;
 
         public void Evaluate(AmbientLibrary library, IAmbientEnvironment environment, bool hasListener, Vector3 listener,
             float interval = 0.25f)
@@ -80,6 +90,41 @@ namespace TheRavine.SFX.AmbientSounds
                 if (!wildWind.Active) wildWindPosition = wCenter;
             }
             wildWind.Evaluate(wildValue, wildLoop.OnThreshold, wildLoop.OffThreshold);
+
+            EvaluateSurroundings(library, hasListener ? environment : null, listener);
+        }
+
+        private void EvaluateSurroundings(AmbientLibrary library, IAmbientEnvironment environment, Vector3 listener)
+        {
+            bool present = environment != null;
+
+            AmbienceLoop loop = library.Stream;
+            float value = 0f;
+            Vector3 center = default;
+            if (present && loop.Clip != null && environment.TryReadWater(listener, loop.Radius, out center, out float distance, out float flow))
+                value = SoundSalience.Attenuation(distance, loop.Radius) * Mathf.Lerp(library.StillWater, 1f, flow);
+            stream.Evaluate(loop, value, center);
+
+            loop = library.Blaze;
+            value = 0f;
+            if (present && loop.Clip != null && environment.TryReadBlaze(listener, loop.Radius, out center, out float cells))
+                value = Mathf.InverseLerp(library.BlazeCells.x, library.BlazeCells.y, cells);
+            blaze.Evaluate(loop, value, center);
+
+            float wet = present ? Mathf.Clamp01(environment.ReadRain(listener)) : 0f;
+            rain.Evaluate(library.Rain, wet);
+
+            loop = library.Foliage;
+            value = 0f;
+            if (present && loop.Clip != null && environment.TryReadWind(listener, out float speed, out _))
+                value = Mathf.Clamp01(speed / Mathf.Max(0.1f, library.Wind.FullSpeed)) * environment.ReadGreenery(listener);
+            foliage.Evaluate(loop, value);
+
+            loop = library.Crickets;
+            value = 0f;
+            if (present && loop.Clip != null)
+                value = environment.ReadNightLife(listener) * (1f - wet) * (1f - library.CricketWindLoss * WindLevel);
+            crickets.Evaluate(loop, value);
         }
 
         private static AudioClip ResolveClip(VortexLoop loop, WindLoop windLoop)
@@ -145,6 +190,12 @@ namespace TheRavine.SFX.AmbientSounds
 
             AdvanceVortex(dt, library.Tornado, windLoop, ref tornado, ref tornadoVoice, ref tornadoPosition, tornadoGoal, service, 0.55f);
             AdvanceVortex(dt, library.WildWind, windLoop, ref wildWind, ref wildWindVoice, ref wildWindPosition, wildWindGoal, service, 0.42f);
+
+            stream.Advance(dt, library.Stream, 0.36f, service);
+            blaze.Advance(dt, library.Blaze, 0.5f, service);
+            rain.Advance(dt, library.Rain, 0.38f, service);
+            foliage.Advance(dt, library.Foliage, 0.28f, service);
+            crickets.Advance(dt, library.Crickets, 0.26f, service);
         }
 
         private static void AdvanceVortex(float dt, VortexLoop loop, WindLoop windLoop, ref AmbienceGate gate,
@@ -204,6 +255,11 @@ namespace TheRavine.SFX.AmbientSounds
             fire.Reset();
             tornado.Reset();
             wildWind.Reset();
+            stream.Stop(service);
+            rain.Stop(service);
+            blaze.Stop(service);
+            foliage.Stop(service);
+            crickets.Stop(service);
         }
     }
 }

@@ -20,9 +20,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 32 | 6350 |
-| `Assets/Scripts/EntitySystem` | 9 | 1059 |
-| `Assets/Scripts/EntitySystem/AI` | 18 | 3691 |
+| `Assets/Scripts/Editor` | 33 | 6599 |
+| `Assets/Scripts/EntitySystem` | 9 | 1291 |
+| `Assets/Scripts/EntitySystem/AI` | 18 | 3694 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3546 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 889 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
@@ -31,8 +31,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3772 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 22 | 6475 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 28 | 4211 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1744 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 28 | 4215 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1762 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 718 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 483 |
@@ -55,13 +55,13 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 383 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 31 | 4959 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 31 | 4971 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 23 | 2386 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 172 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
-| `Assets/Scripts/EntitySystem/Job` | 9 | 3266 |
+| `Assets/Scripts/EntitySystem/Job` | 9 | 3278 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2566 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1682 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 317 |
@@ -81,7 +81,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Model/InventoryModel/IInventory` | 3 | 28 |
 | `Assets/Scripts/ObjectSystem` | 2 | 215 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 200 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1294 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1320 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 3975 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 830 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3043 |
@@ -100,11 +100,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Particles` | 4 | 1203 |
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 3 | 192 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 239 |
-| `Assets/Scripts/SFX/AmbientSounds` | 9 | 986 |
-| `Assets/Scripts/SFX/Audio` | 19 | 2302 |
+| `Assets/Scripts/SFX/AmbientSounds` | 11 | 1278 |
+| `Assets/Scripts/SFX/Audio` | 19 | 2327 |
 | `Assets/Scripts/SFX/MusicSoudns` | 2 | 189 |
 | `Assets/Scripts/SFX/RadioSounds` | 1 | 87 |
-| `Assets/Scripts/SFX/SFXSounds` | 2 | 239 |
+| `Assets/Scripts/SFX/SFXSounds` | 2 | 243 |
 | `Assets/Scripts/SFX/UISounds` | 3 | 177 |
 | `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 107 |
@@ -120,14 +120,14 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Console` | 1 | 14 |
 | `Assets/Scripts/UI/Guide` | 10 | 866 |
 | `Assets/Scripts/UI/Hints` | 4 | 691 |
-| `Assets/Scripts/UI/Inventory` | 18 | 2254 |
+| `Assets/Scripts/UI/Inventory` | 18 | 2260 |
 | `Assets/Scripts/UI/Log` | 3 | 153 |
 | `Assets/Scripts/UI/Market` | 8 | 1132 |
 | `Assets/Scripts/UI/Overlay` | 2 | 223 |
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 944 |
 | `Assets/Scripts/UI/Windows` | 3 | 297 |
-| `Assets/Tests/EditMode` | 243 | 50899 |
+| `Assets/Tests/EditMode` | 243 | 51030 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -170,6 +170,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | AirFieldJob | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirField.cs` | 229 |
 | AirGrid | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirMath.cs` | 8 |
 | AirParams | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirField.cs` | 9 |
+| AmbienceLoopVoice | struct | `Assets/Scripts/SFX/AmbientSounds/AmbienceLoop.cs` | 22 |
 | AmbientChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 33 |
 | AmbientConfig | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 49 |
 | AmbientCues | enum | `Assets/Scripts/UI/Hints/AmbientCue.cs` | 5 |
@@ -622,7 +623,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Point | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 105 |
 | PointCloudRecognizerPlus | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 6 |
 | PointOfInterest | struct | `Assets/Scripts/EntitySystem/AI/Entity/Components/PointsOfInterestComponent.cs` | 3 |
-| PooledAudio | class | `Assets/Scripts/SFX/Audio/AudioService.cs` | 52 |
+| PooledAudio | class | `Assets/Scripts/SFX/Audio/AudioService.cs` | 53 |
 | PooledObject | class | `Assets/Scripts/Core/PoolManager.cs` | 8 |
 | PriceBucket | struct | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | 4 |
 | PrintCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 43 |
@@ -690,8 +691,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | SequenceValidatorInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 62 |
 | SerializableInventorySlot | class | `Assets/Scripts/Model/BehavioursMap/SerializableSlot.cs` | 3 |
 | SetValueCommand | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 69 |
-| SFXCollection | class | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 131 |
-| SFXType | enum | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 148 |
+| SFXCollection | class | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 135 |
+| SFXType | enum | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 152 |
 | SharedBrainSnapshotFactory | class | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedBrainSnapshot.cs` | 142 |
 | SharedCentroids | class | `Assets/Scripts/EntitySystem/Virology/TranslationTable.cs` | 10 |
 | ShowServiceLocatorCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 63 |
@@ -706,12 +707,12 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | SlotMask | enum | `Assets/Scripts/Model/InventoryModel/SlotKind.cs` | 16 |
 | SocialReliefMath | class | `Assets/Scripts/EntitySystem/AI/Social/SocialRelief.cs` | 3 |
 | SoundCandidate | struct | `Assets/Scripts/SFX/Audio/SoundTopK.cs` | 3 |
-| SoundCueChoice | struct | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 139 |
+| SoundCueChoice | struct | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 160 |
 | SoundCueEntry | class | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 6 |
-| SoundCuePlay | struct | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 147 |
+| SoundCuePlay | struct | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 168 |
 | SoundCueProfile | class | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 45 |
-| SoundCues | class | `Assets/Scripts/SFX/Audio/SoundCue.cs` | 11 |
-| SoundSurface | enum | `Assets/Scripts/SFX/Audio/SoundCue.cs` | 9 |
+| SoundCues | class | `Assets/Scripts/SFX/Audio/SoundCue.cs` | 12 |
+| SoundSurface | enum | `Assets/Scripts/SFX/Audio/SoundCue.cs` | 10 |
 | SpatialGrid | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/SpawnLayerJob.cs` | 208 |
 | SpawnCommand | class | `Assets/Scripts/Terminal/DebugWorldCommands.cs` | 93 |
 | SpawnLayer | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 60 |

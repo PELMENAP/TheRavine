@@ -14,9 +14,18 @@ namespace TheRavine.SFX.AmbientSounds
         [Min(0.1f)] public float MaxInterval = 6f;
         [Range(0f, 1f)] public float NightActivity = 0.12f;
         [Range(0f, 1f)] public float WindActivityLoss = 0.75f;
-        [Header("Fire Alarm")]
+        [Header("Alarm")]
+        [Tooltip("Cries of birds that flee. Empty: the ordinary calls, higher.")]
+        public AudioClip[] AlarmClips;
         [Min(1)] public int AlarmVoices = 4;
         [Min(0.05f)] public float AlarmStagger = 0.18f;
         [Min(0.2f)] public float AlarmCooldown = 1.6f;
+        [Header("Take Off")]
+        public AudioClip[] WingClips;
+        [Range(0f, 1f)] public float WingVolume = 0.7f;
+        [Min(2f)] public float WingRadius = 70f;
+        [Tooltip("Birds that leave together at which the wings are at full volume")]
+        [Min(1)] public int WingFlock = 6;
+        [Min(0.1f)] public float WingCooldown = 0.7f;
     }
 }

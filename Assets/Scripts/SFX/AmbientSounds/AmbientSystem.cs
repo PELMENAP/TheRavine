@@ -29,6 +29,10 @@ public class AmbientSystem : MonoBehaviour
     private readonly AudioHandle[] birdAlarmVoices = new AudioHandle[4];
     private double nextBirdCall;
     private double nextBirdAlarm;
+    private readonly AudioHandle[] wingVoices = new AudioHandle[2];
+    private AudioHandle rockfallVoice;
+    private double nextTakeOff;
+    private double nextRockfall;
     private double nextNestRelocation;
     private int lastBirdClip = -1;
     private int listenerEpoch;
@@ -80,7 +84,38 @@ public class AmbientSystem : MonoBehaviour
         }
         parametric.Advance(dt, library, audioService);
         if (hasListener)
+        {
             thunder.Update(audioService, library.Thunder, position);
+            UpdateRockfall(position);
+        }
+    }
+
+    // Stones let go of a steep slope now and then, sooner in the rain. Only a sound: nothing moves on the map.
+    private void UpdateRockfall(Vector3 listener)
+    {
+        RockfallSettings rocks = library.Rockfall;
+        if (environment == null || AudioListener.pause || rocks.Clips == null || rocks.Clips.Length == 0) return;
+
+        double now = Time.unscaledTimeAsDouble;
+        if (now < nextRockfall) return;
+        bool first = nextRockfall <= 0d;
+        float interval = RavineRandom.RangeFloat(rocks.MinInterval, Mathf.Max(rocks.MinInterval, rocks.MaxInterval));
+        nextRockfall = now + interval * Mathf.Lerp(1f, rocks.RainInterval, Mathf.Clamp01(environment.ReadRain(listener)));
+        if (first || !environment.TryPickCliff(listener, rocks.Radius, out Vector3 point)) return;
+
+        AudioClip clip = rocks.Clips[RavineRandom.RangeInt(rocks.Clips.Length)];
+        if (clip == null) return;
+        var config = AudioPlayConfig.Default(clip);
+        config.Is3D = true;
+        config.Position = point;
+        config.MinDistance = rocks.Radius * 0.2f;
+        config.MaxDistance = rocks.Radius;
+        config.LinearRolloff = true;
+        config.Volume = rocks.Volume;
+        config.Pitch = RavineRandom.RangeFloat(0.88f, 1.08f);
+        config.Category = VoiceCategory.Ambience;
+        config.Score = 0.34f;
+        rockfallVoice = audioService.Play(AudioChannel.SFX, config);
     }
 
     public void QueueThunder(Vector3 position, float strength, bool grounded, int chunkSize)
@@ -180,14 +215,56 @@ public class AmbientSystem : MonoBehaviour
         }
     }
 
-    // Multiple staggered alarm cries when birds flee fire so the direction and urgency read clearly.
+    // Wings of birds that leave together; a second burst follows when it is a flock.
+    public void PlayTakeOff(Vector3 position, int birdCount)
+    {
+        var director = WorldSoundDirector.Instance;
+        BirdCallSettings birds = library != null ? library.Birds : null;
+        if (audioService == null || AudioListener.pause || director == null || !director.HasListener ||
+            birds?.WingClips == null || birds.WingClips.Length == 0 || birds.WingVolume <= 0f || birdCount <= 0)
+            return;
+
+        double now = Time.unscaledTimeAsDouble;
+        if (now < nextTakeOff) return;
+        if ((position - director.ListenerPosition).sqrMagnitude >= birds.WingRadius * birds.WingRadius) return;
+
+        nextTakeOff = now + birds.WingCooldown;
+        float flock = Mathf.Clamp01((float)birdCount / birds.WingFlock);
+        int voices = flock >= 1f ? wingVoices.Length : 1;
+        int start = birdRandom.Next(birds.WingClips.Length);
+        for (int v = 0; v < voices; v++)
+        {
+            AudioClip clip = birds.WingClips[(start + v) % birds.WingClips.Length];
+            if (clip == null) continue;
+            var config = AudioPlayConfig.Default(clip);
+            config.Is3D = true;
+            config.Position = position;
+            config.MinDistance = birds.WingRadius * 0.12f;
+            config.MaxDistance = birds.WingRadius;
+            config.LinearRolloff = true;
+            config.Volume = birds.WingVolume * Mathf.Lerp(0.4f, 1f, flock);
+            config.Pitch = Mathf.Lerp(0.92f, 1.12f, (float)birdRandom.NextDouble());
+            config.ScheduledDsp = AudioSettings.dspTime + v * 0.16d;
+            config.Category = VoiceCategory.Ambience;
+            config.Protection = VoiceProtection.Protected;
+            config.Score = 0.4f;
+            audioService.Stop(wingVoices[v]);
+            wingVoices[v] = audioService.Play(AudioChannel.SFX, config);
+        }
+    }
+
+    // Multiple staggered alarm cries when birds flee so the direction and urgency read clearly.
     public void PlayBirdAlarm(Vector3 position, int fleeingCount)
     {
         var director = WorldSoundDirector.Instance;
         BirdCallSettings birds = library != null ? library.Birds : null;
         if (audioService == null || AudioListener.pause || director == null || !director.HasListener ||
-            birds?.Clips == null || birds.Clips.Length == 0 || birds.Volume <= 0f || fleeingCount <= 0)
+            birds == null || birds.Volume <= 0f || fleeingCount <= 0)
             return;
+
+        bool cries = birds.AlarmClips != null && birds.AlarmClips.Length > 0;
+        AudioClip[] clips = cries ? birds.AlarmClips : birds.Clips;
+        if (clips == null || clips.Length == 0) return;
 
         double now = Time.unscaledTimeAsDouble;
         if (now < nextBirdAlarm) return;
@@ -196,7 +273,6 @@ public class AmbientSystem : MonoBehaviour
 
         int voices = Mathf.Clamp(fleeingCount, 1, Mathf.Min(birds.AlarmVoices, birdAlarmVoices.Length));
         double dsp = AudioSettings.dspTime;
-        AudioClip[] clips = birds.Clips;
         int played = 0;
         for (int v = 0; v < voices; v++)
         {
@@ -215,7 +291,7 @@ public class AmbientSystem : MonoBehaviour
             config.MaxDistance = birds.Radius;
             config.LinearRolloff = true;
             config.Volume = Mathf.Clamp01(birds.Volume * 1.1f);
-            config.Pitch = Mathf.Lerp(1.06f, 1.24f, (float)birdRandom.NextDouble());
+            config.Pitch = Mathf.Lerp(cries ? 0.94f : 1.06f, cries ? 1.1f : 1.24f, (float)birdRandom.NextDouble());
             config.ScheduledDsp = dsp + v * birds.AlarmStagger * Mathf.Lerp(0.75f, 1.25f, (float)birdRandom.NextDouble());
             config.Category = VoiceCategory.Ambience;
             config.Protection = VoiceProtection.Protected;
@@ -225,7 +301,7 @@ public class AmbientSystem : MonoBehaviour
             birdAlarmVoices[v] = audioService.Play(AudioChannel.SFX, config);
             if (birdAlarmVoices[v].IsValid)
             {
-                lastBirdClip = index;
+                if (!cries) lastBirdClip = index;
                 played++;
             }
         }
@@ -241,10 +317,19 @@ public class AmbientSystem : MonoBehaviour
             audioService?.Stop(birdAlarmVoices[i]);
             birdAlarmVoices[i] = default;
         }
+        for (int i = 0; i < wingVoices.Length; i++)
+        {
+            audioService?.Stop(wingVoices[i]);
+            wingVoices[i] = default;
+        }
+        audioService?.Stop(rockfallVoice);
+        rockfallVoice = default;
         birdVoice = default;
         nestRelocationVoice = default;
         nextBirdCall = 0d;
         nextBirdAlarm = 0d;
+        nextTakeOff = 0d;
+        nextRockfall = 0d;
         nextNestRelocation = 0d;
         parameterTimer = parameterInterval;
         submersion = 0f;

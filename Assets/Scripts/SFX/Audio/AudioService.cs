@@ -25,6 +25,7 @@ public struct AudioPlayConfig
     public float MaxDistance;
     public bool LinearRolloff;
     public float StereoPan;
+    public float Spread;
     public double ScheduledDsp;
     public float RawSalience;
     public float HearRadius;
@@ -387,6 +388,7 @@ public class AudioService : MonoBehaviour
             src.rolloffMode = config.LinearRolloff ? AudioRolloffMode.Linear : AudioRolloffMode.Logarithmic;
             src.minDistance = min > 0f ? min : 1f;
             src.maxDistance = maxDistance > 0f ? maxDistance : 50f;
+            src.spread = config.Spread;
         }
 
         double now = AudioSettings.dspTime;

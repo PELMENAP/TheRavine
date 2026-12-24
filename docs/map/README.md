@@ -4,7 +4,8 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 
 | File | Covers |
 |---|---|
-| `docs/map/core.md` | Entry point, scene lifecycle, services, saves, settings, timers, input, sound, day cycle |
+| `docs/map/core.md` | Entry point, scene lifecycle, services, saves, settings, timers, input, day cycle |
+| `docs/map/sound.md` | Voices, world sound intake, ambience, bird and weather sounds, clips |
 | `docs/map/graphics.md` | Client quality profiles, URP, AO, GI, probes, SSR, display settings |
 | `docs/map/water.md` | Water surface: reflections, refraction, ripples of the wind, rain rings |
 | `docs/map/lighting.md` | Sun shadows, sky ambient, sun shafts and lens flares, normal maps |

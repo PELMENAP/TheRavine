@@ -5,6 +5,7 @@ using Unity.Netcode;
 using TheRavine.Base;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
+using TheRavine.SFX.Audio;
 
 namespace TheRavine.EntityControl
 {
@@ -55,6 +56,8 @@ namespace TheRavine.EntityControl
         [ClientRpc]
         private void BuildResultClientRpc(byte result, ClientRpcParams rpcParams = default)
         {
+            if (result == (byte)PlayerBuildResult.Placed || result == (byte)PlayerBuildResult.Mended)
+                WorldContactAudio.SubmitAct(SoundCue.Build, transform.position);
             entityEventBus?.Invoke(playerEntity, new BuildResultEvent { Result = result });
         }
     }

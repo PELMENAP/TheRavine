@@ -4,6 +4,7 @@ using UnityEngine;
 
 using TheRavine.Base;
 using TheRavine.ObjectControl;
+using TheRavine.SFX.Audio;
 
 namespace TheRavine.EntityControl
 {
@@ -65,6 +66,8 @@ namespace TheRavine.EntityControl
         [ClientRpc]
         private void ForageResultClientRpc(byte result, ClientRpcParams rpcParams = default)
         {
+            if (result == (byte)ForageResult.Hunted) WorldContactAudio.SubmitAct(SoundCue.Attack, transform.position, 0.5f);
+            if (PlayerForaging.Fed((ForageResult)result)) WorldContactAudio.SubmitAct(SoundCue.Eat, transform.position);
             entityEventBus?.Invoke(playerEntity, new ForageResultEvent { Result = result });
         }
 
@@ -91,6 +94,7 @@ namespace TheRavine.EntityControl
         [ClientRpc]
         private void EatResultClientRpc(int objectId, byte result, ClientRpcParams rpcParams = default)
         {
+            if (result == (byte)EatResult.Ok) WorldContactAudio.SubmitAct(SoundCue.Eat, transform.position);
             entityEventBus?.Invoke(playerEntity, new EatResultEvent { ObjectId = objectId, Result = result });
         }
     }

@@ -440,6 +440,32 @@ namespace TheRavine.Generator
             return FindNearestBurning(_burning.AsReadOnly(), p, radiusCells, out center, out distance);
         }
 
+        // How much burns around: cells weighted by the closeness to p, and their weighted centre.
+        public float BlazeAround(float2 p, float radius, out float2 center)
+        {
+            center = p;
+            if (_disposed || !(radius > 0f)) return 0f;
+            return Blaze(_cells.AsArray(), p, radius, out center);
+        }
+
+        public static float Blaze(NativeArray<long> cells, float2 p, float radius, out float2 center)
+        {
+            float weight = 0f;
+            float2 sum = float2.zero;
+            float limit = radius * radius;
+            for (int i = 0; i < cells.Length; i++)
+            {
+                float2 c = CellCenter(cells[i]);
+                float d2 = math.distancesq(p, c);
+                if (d2 >= limit) continue;
+                float w = 1f - math.sqrt(d2) / radius;
+                weight += w;
+                sum += c * w;
+            }
+            center = weight > 0f ? sum / weight : p;
+            return weight;
+        }
+
         public static bool FindNearestBurningDense(NativeArray<long> cells, float2 p, int radiusCells,
             out float2 center, out float distance)
         {

@@ -1,10 +1,14 @@
 using Unity.Mathematics;
 
+using TheRavine.EntityControl;
+using TheRavine.SFX.Audio;
+
 public class RestCommand : EntityCommand
 {
     private static readonly EntityModel[] Nearby = new EntityModel[16];
     private double _prev;
     private float  _rested;
+    private float  _breath;
     private GuestRest _guest;
     private WorldEconomy _economy;
     private ColonyRegistry _colonies;
@@ -19,6 +23,7 @@ public class RestCommand : EntityCommand
         _colonies = _economy != null && ServiceLocator.Services.TryGet(out ColonyRegistry colonies) ? colonies : null;
         _prev   = SimulationClock.TimeD;
         _rested = 0f;
+        _breath = 0f;
         return EntityCommandStatus.Running;
     }
 
@@ -41,6 +46,8 @@ public class RestCommand : EntityCommand
         {
             _prev = t;
             _rested += step;
+            if (WorldContactAudio.BreathDue(ref _breath, step))
+                WorldContactAudio.SubmitAct(SoundCue.Breath, model.Motor.Position());
             if (SimulationRules.Frame.SocialReliefEnabled && model.Plan.Kind == PlanKind.Rest) RelieveWithKin(r, step);
             ref readonly var frame = ref SimulationRules.Frame;
             NestState nest = model.Nest;

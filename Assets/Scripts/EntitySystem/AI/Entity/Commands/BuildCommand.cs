@@ -1,5 +1,7 @@
 using Unity.Mathematics;
+using TheRavine.EntityControl;
 using TheRavine.Generator;
+using TheRavine.SFX.Audio;
 
 // Puts the next missing cell of the nearest site of the colony in place, paying one carried unit and energy; with nothing missing it mends the stalest cell.
 // A body at the nest with material and no site starts one from its own genes. The brain chooses it like any other action.
@@ -61,6 +63,8 @@ public class BuildCommand : PlannedMoveCommand
         var outcome = BuildingWorks.Work(_site, model.Stats, model.Ledger, model.Colony.Stats, new HeldStock(model), model.BuildingMap, model.BuildingRegistry,
             model.Position2D, r.BuildingReach, in r, now, out int objectId);
         if (outcome == BuildingWorks.Outcome.Placed) model.SpendHeld(1);
-        return outcome == BuildingWorks.Outcome.Placed || outcome == BuildingWorks.Outcome.Repaired ? Complete(r.BuildingCellReward) : Fail();
+        if (outcome != BuildingWorks.Outcome.Placed && outcome != BuildingWorks.Outcome.Repaired) return Fail();
+        WorldContactAudio.SubmitAct(SoundCue.Build, model.Motor.Position(), 1f, WorldContactAudio.MaterialOf(model.BuildingRegistry.Get(objectId)));
+        return Complete(r.BuildingCellReward);
     }
 }

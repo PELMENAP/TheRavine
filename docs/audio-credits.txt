@@ -50,3 +50,94 @@ Assets/Audio/UI/*.ogg and Assets/Audio/SFX/Foley/Gather.wav
 Kenney, Interface Sounds.
 https://kenney.nl/assets/interface-sounds
 Gather is pluck_001.ogg downmixed and peak-normalized.
+
+Unless noted, the clips below are downmixed to mono, filtered, trimmed, faded and levelled. The authors publish the sources under CC0 1.0 on OpenGameArt.
+
+Assets/Audio/SFX/Foley/Wade_*.wav and Assets/Audio/Environment/Water_Lap_*.wav
+rubberduck, 40 CC0 water / splash / slime SFX, with wet footsteps from 100 CC0 SFX #2.
+https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+https://opengameart.org/content/100-cc0-sfx-2
+Slowed and low-passed.
+
+Assets/Audio/Environment/River_Stream.ogg
+Thimras, Park Ambiences.
+https://opengameart.org/content/park-ambiences
+A steady part of the river recording, crossfaded into a loop.
+
+Assets/Audio/Environment/Rain_Ground.ogg
+Kresiek The Furry, Amb Rain Loop 1.
+https://opengameart.org/content/amb-rain-loop-1
+
+Assets/Audio/Environment/Tornado_Roar.ogg, Wind_Howl.ogg and Assets/Audio/SFX/Foley/Gust_Hit_*.wav
+Tsorthan Grove, Storm Arwen 2022, and Luke.RUSTLTD, wind1.
+https://opengameart.org/content/storm-arwen-2022
+https://opengameart.org/content/wind1
+Derived from wind recordings: layered, repitched and shaped. They are not recordings of a tornado.
+
+Assets/Audio/Environment/Wildfire_Roar.ogg
+PagDev, Fireplace Sound Loop.
+https://opengameart.org/content/fireplace-sound-loop
+Derived: several layers of a fireplace, partly slowed.
+
+Assets/Audio/Environment/Night_Crickets.ogg
+Wolfgang_, Crickets ambient noise, loopable.
+https://opengameart.org/content/crickets-ambient-noise-loopable
+
+Assets/Audio/Environment/Foliage_Rustle.ogg
+qubodup, 20 Rustles (dry leaves).
+https://opengameart.org/content/20-rustles-dry-leaves
+Derived: a texture built of short grains of the recordings.
+
+Assets/Audio/Environment/Rockfall_*.ogg
+rubberduck, 75 CC0 breaking / falling / hit SFX; themightyglider, Moving Boulder; StarNinjas, Cave In.
+https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+https://opengameart.org/content/moving-boulder
+https://opengameart.org/content/cave-in
+Derived: slowed, scattered in time, with a synthetic echo.
+
+Assets/Audio/Environment/Bird_Alarm_*.wav
+pauliuw, Forest Bird Sounds.
+https://opengameart.org/content/forest-bird-sounds
+Single phrases, repitched.
+
+Assets/Audio/Environment/Wing_Takeoff_*.wav
+AntumDeluge, Large Wings Flap, from a recording by dave.des; rustles by qubodup (above).
+https://opengameart.org/content/large-wings-flap
+Derived: several repitched layers.
+
+Assets/Audio/SFX/Foley/Eat_*.wav
+Voltiment555, Rabbit Eating (01, 02); StarNinjas, 7 Eating Crunches (03, 04).
+https://opengameart.org/content/rabbit-eating
+https://opengameart.org/content/7-eating-crunches
+
+Assets/Audio/SFX/Foley/Breath_*.wav
+mikeask, Breathing Tired.
+https://opengameart.org/content/breathing-tired
+Slowed.
+
+Assets/Audio/SFX/Foley/Strike_*.wav
+Independent.nu, 37 hits/punches and 5 break/crunch impacts, layered.
+https://opengameart.org/content/37-hitspunches
+https://opengameart.org/content/5-break-crunch-impacts
+
+Assets/Audio/SFX/Foley/Burn_*.wav
+rubberduck, 80 CC0 RPG SFX.
+https://opengameart.org/content/80-cc0-rpg-sfx
+
+Assets/Audio/SFX/Foley/Shock_*.wav
+faxcorp, Electricity Game Sound Pack, with a synthetic crack.
+https://opengameart.org/content/electricity-game-sound-pack
+
+Assets/Audio/SFX/Foley/Break_Stone_*.wav, Break_Wood_*.wav, Build_Stone_*.wav and Build_Wood_*.wav
+rubberduck, 75 CC0 breaking / falling / hit SFX, 100 CC0 metal and wood SFX, 80 CC0 RPG SFX, 100 CC0 SFX #2.
+https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+themightyglider, Breaking Rock and Moving Boulder.
+https://opengameart.org/content/breaking-rock
+
+Assets/Audio/SFX/Foley/Step_Snow_*.wav
+Corsica_S, 42 snow and gravel footsteps, extracted by Iwan Gabovitch.
+https://opengameart.org/content/42-snow-and-gravel-footsteps
+
+Assets/Audio/SFX/Foley/Step_Mud_*.wav
+rubberduck, 25 CC0 mud SFX.
+https://opengameart.org/content/25-cc0-mud-sfx

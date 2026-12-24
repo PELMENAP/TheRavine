@@ -101,6 +101,16 @@ public class AmbientLibrary : ScriptableObject
     [SerializeField] private FireLoop fireLoop = new();
     [SerializeField] private VortexLoop tornadoLoop = new();
     [SerializeField] private VortexLoop wildWindLoop = new() { FallbackPitch = 0.78f, Volume = 0.7f, Radius = 130f };
+    [SerializeField] private AmbienceLoop streamLoop = new() { Volume = 0.5f, Radius = 45f, Spread = 90f };
+    [SerializeField, Range(0f, 1f)] private float stillWater = 0.35f;
+    [SerializeField] private AmbienceLoop rainLoop = new() { Volume = 0.6f, Attack = 2f };
+    [SerializeField] private AmbienceLoop blazeLoop = new() { Volume = 0.8f, Radius = 160f, Spread = 100f, Attack = 1.2f };
+    [Tooltip("Burning cells around at which a fire starts to roar and at which it roars in full; a campfire stays below")]
+    [SerializeField] private Vector2 blazeCells = new(5f, 60f);
+    [SerializeField] private AmbienceLoop foliageLoop = new() { Volume = 0.4f };
+    [SerializeField] private AmbienceLoop cricketLoop = new() { Volume = 0.3f, Attack = 8f, Release = 6f };
+    [SerializeField, Range(0f, 1f)] private float cricketWindLoss = 0.7f;
+    [SerializeField] private RockfallSettings rockfall = new();
     [SerializeField] private BirdCallSettings birdCalls = new();
     [SerializeField] private ThunderSettings thunder = new();
     [SerializeField] private AudioClip nestRelocationSting;
@@ -112,6 +122,15 @@ public class AmbientLibrary : ScriptableObject
     public FireLoop Fire => fireLoop ??= new FireLoop();
     public VortexLoop Tornado => tornadoLoop ??= new VortexLoop();
     public VortexLoop WildWind => wildWindLoop ??= new VortexLoop { FallbackPitch = 0.78f, Volume = 0.7f, Radius = 130f };
+    public AmbienceLoop Stream => streamLoop;
+    public float StillWater => stillWater;
+    public AmbienceLoop Rain => rainLoop;
+    public AmbienceLoop Blaze => blazeLoop;
+    public Vector2 BlazeCells => blazeCells;
+    public AmbienceLoop Foliage => foliageLoop;
+    public AmbienceLoop Crickets => cricketLoop;
+    public float CricketWindLoss => cricketWindLoss;
+    public RockfallSettings Rockfall => rockfall;
     public BirdCallSettings Birds => birdCalls;
     public ThunderSettings Thunder => thunder;
     public AudioClip NestRelocationSting => nestRelocationSting;

@@ -496,21 +496,33 @@ namespace TheRavine.EntityControl
         private void CollectTakeOffs()
         {
             _takeOffEvents.Clear();
-            int firePanics = 0;
-            float3 alarmPos = float3.zero;
+            int scared = 0;
+            float3 alarmPos = float3.zero, wingPos = float3.zero;
+            float alarmNearest = float.PositiveInfinity, wingNearest = float.PositiveInfinity;
+            float2 viewer = ViewerXZ();
             for (int i = 0; i < _count; i++)
             {
                 if (_prevState[i] == BirdState.TakeOff || _state[i] != BirdState.TakeOff) continue;
                 float3 p = _pos[i];
                 _takeOffEvents.Add(new float2(p.x, p.z));
-                if (_hasFire && _panic[i] == BirdState.PanicSpread && math.distancesq(p.xz, _firePos) < _params.FireScareRadiusSq)
+                float near = math.distancesq(p.xz, viewer);
+                if (near < wingNearest)
                 {
-                    if (firePanics == 0) alarmPos = p;
-                    firePanics++;
+                    wingNearest = near;
+                    wingPos = p;
                 }
+                if (_panic[i] != BirdState.PanicSpread) continue;
+                scared++;
+                if (near >= alarmNearest) continue;
+                alarmNearest = near;
+                alarmPos = p;
             }
             _prevState.CopyFrom(_state);
-            if (firePanics > 0) AmbientSystem.Instance?.PlayBirdAlarm((Vector3)alarmPos, firePanics);
+            if (_takeOffEvents.Length == 0) return;
+            var ambience = AmbientSystem.Instance;
+            if (ambience == null) return;
+            ambience.PlayTakeOff((Vector3)wingPos, _takeOffEvents.Length);
+            if (scared > 0) ambience.PlayBirdAlarm((Vector3)alarmPos, scared);
         }
 
         private void RaiseTakeOffAlarms()

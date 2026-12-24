@@ -4,6 +4,8 @@ using TheRavine.Base;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.Extensions;
+using TheRavine.EntityControl;
+using TheRavine.SFX.Audio;
 
 public partial class EntityModel
 {
@@ -50,6 +52,8 @@ public partial class EntityModel
         if (SimulationRules.Frame.BuildingsEnabled && SimulationRules.Active.IsBuildingMaterial(prefab))
             BuildingWorks.NoteTaken(Colony?.Registry, cell, 0, ColonyState.PhenotypeId(Colony), in SimulationRules.Frame);
         Colony?.Stats.RecordInteraction(ColonyStats.Interaction.ObjectsTaken);
+        SoundSurface material = WorldContactAudio.MaterialOf(_objectRegistry.Get(prefab));
+        WorldContactAudio.SubmitAct(material != SoundSurface.Unknown ? SoundCue.Break : SoundCue.Gather, Motor.Position(), 1f, material);
         return true;
     }
 

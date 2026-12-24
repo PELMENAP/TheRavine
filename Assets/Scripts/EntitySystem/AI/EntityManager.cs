@@ -436,7 +436,10 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     }
 
     private static void OnLightningPresented(WeatherStrike strike)
-        => AmbientSystem.Instance?.QueueThunder((Vector3)strike.Position, strike.Strength, strike.Ground != 0, MapGenerator.chunkSize);
+    {
+        AmbientSystem.Instance?.QueueThunder((Vector3)strike.Position, strike.Strength, strike.Ground != 0, MapGenerator.chunkSize);
+        if (strike.Ground != 0) TheRavine.EntityControl.WorldContactAudio.SubmitAct(SoundCue.LightningHit, (Vector3)strike.Position);
+    }
 
     private void ApplyLightning()
     {
