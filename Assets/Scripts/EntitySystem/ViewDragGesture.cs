@@ -45,7 +45,8 @@ namespace TheRavine.EntityControl
             armed = side > 0f && !pressedUi && InsideSquare(position, screen);
         }
 
-        public bool Move(float2 position, float thresholdPixels, out float2 delta)
+        // A held press needs a longer way, and that way is not a turn yet.
+        public bool Move(float2 position, float thresholdPixels, out float2 delta, bool held = false)
         {
             delta = float2.zero;
             if (!tracking) return false;
@@ -54,7 +55,7 @@ namespace TheRavine.EntityControl
             {
                 if (math.lengthsq(position - start) <= thresholdPixels * thresholdPixels) return false;
                 moved = true;
-                last = start;
+                last = held ? position : start;
             }
 
             delta = position - last;

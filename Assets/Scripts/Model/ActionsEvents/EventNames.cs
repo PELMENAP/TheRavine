@@ -24,6 +24,8 @@ public struct RestResultEvent : IGameEvent { public byte Result; public bool Res
 // A unit of the owner wore out in use.
 public struct ThingBrokeEvent : IGameEvent { public ushort ObjectId; public byte Flaw; public byte Defect; }
 public struct FightResultEvent : IGameEvent { public byte Act; public byte Result; public float Ready; }
+// A blow of the local player that was let go too early falls in Seconds; zero: it no longer waits.
+public struct BlowWaitsEvent : IGameEvent { public byte Act; public float Seconds; }
 public struct AimAddition : IGameEvent { public Vector2 Position; }
 public struct CameraPlace : IGameEvent { public float scale; public float yaw; public float pitch; }
 public struct ViewPress : IGameEvent { public bool OverUi; }

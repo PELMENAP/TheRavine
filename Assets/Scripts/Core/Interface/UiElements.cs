@@ -121,7 +121,6 @@ namespace TheRavine.Base
             => new(true, 1, 0, element switch
             {
                 UiElement.BlockRecovery or UiElement.DodgeRecovery => UiPlace.Screen,
-                UiElement.StrikeCharge => UiPlace.Body,
                 _ => UiPlace.Both,
             });
 

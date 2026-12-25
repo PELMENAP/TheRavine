@@ -16,8 +16,12 @@ namespace TheRavine.EntityControl
         [SerializeField, Min(0.05f)] private float doubleClickSeconds = 0.25f;
         [SerializeField] private float fightRate = 4f, fightBurst = 6f;
         [SerializeField, Min(0f)] private float strikeChargeSlack = 0.2f;
+        [Tooltip("A click this near to the middle of a creature, in metres, aims at it.")]
+        [SerializeField, Min(0f)] private float pointerReach = 3f;
         private RateBudget fightBudget;
         private StrikeClicks strikeClicks;
+        private WaitingBlow waitingBlow;
+        private EntityModel clickedTarget;
         private bool charging;
         private double lastBlowTime;
         private float lungeHeld;
@@ -38,6 +42,12 @@ namespace TheRavine.EntityControl
         {
             if (e.OverUi || !CanControl || humanMind == null || AimRaised) return;
             strikeClicks.Press(Time.unscaledTimeAsDouble);
+            if (waitingBlow.IsWaiting)
+            {
+                // The blow that is held now takes the place of the one that waits.
+                waitingBlow.Clear();
+                entityEventBus.Invoke(playerEntity, new BlowWaitsEvent());
+            }
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && (keyboard.leftShiftKey.isPressed || keyboard.qKey.isPressed)) return;
             if (!SimulationRules.Active.StrikeChargeEnabled) return;
@@ -76,7 +86,7 @@ namespace TheRavine.EntityControl
                 OnViewPressLost(null, default);
                 return;
             }
-            float2 aim = AimFrom(screen);
+            float2 aim = AimFrom(screen, out EntityModel target);
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && (keyboard.leftShiftKey.isPressed || keyboard.qKey.isPressed))
             {
@@ -87,22 +97,57 @@ namespace TheRavine.EntityControl
             }
             bool now = strikeClicks.Release(Time.unscaledTimeAsDouble, doubleClickSeconds, aim, out FightAct act, out float seconds);
             EndCharge(seconds);
-            if (now) humanMind.QueueFight(act, aim, seconds);
+            clickedTarget = target;
+            if (now) HoldBlow(act, aim, seconds);
+        }
+
+        private void HoldBlow(FightAct act, float2 aim, float seconds)
+        {
+            waitingBlow.Set(Time.timeAsDouble, act, aim, seconds, clickedTarget);
+            clickedTarget = null;
+            ShowWaiting();
+        }
+
+        private void ShowWaiting()
+        {
+            double left = waitingBlow.Left(Time.timeAsDouble);
+            if (left > 0d) entityEventBus?.Invoke(playerEntity, new BlowWaitsEvent { Act = (byte)waitingBlow.Act, Seconds = (float)left });
         }
 
         private void QueueDueStrike()
         {
-            if (strikeClicks.TryTake(Time.unscaledTimeAsDouble, out float2 aim, out float seconds)) humanMind.QueueFight(FightAct.Strike, aim, seconds);
+            if (strikeClicks.TryTake(Time.unscaledTimeAsDouble, out float2 aim, out float seconds)) HoldBlow(FightAct.Strike, aim, seconds);
+            if (!waitingBlow.TryTake(Time.timeAsDouble)) return;
+            // The target may have moved while the blow waited.
+            float2 direction = waitingBlow.Aim;
+            EntityModel target = waitingBlow.Target;
+            if (target != null && !target.IsDisposed && !target.IsDeathPending) direction = AimAt(target.Position2D, direction);
+            humanMind.QueueFight(waitingBlow.Act, direction, waitingBlow.Held);
         }
 
-        // From the body to the clicked place on the plane of its feet.
-        private float2 AimFrom(Vector2 screen)
+        private float2 AimAt(float2 place, float2 fallback)
         {
+            Vector3 self = transform.position;
+            return math.normalizesafe(place - new float2(self.x, self.z), fallback);
+        }
+
+        // From the body to the clicked creature, else to the clicked place on the plane of the feet: a creature stands above that plane,
+        // so the place behind its picture can lie on the other side of the player.
+        private float2 AimFrom(Vector2 screen, out EntityModel target)
+        {
+            target = null;
             Vector3 self = transform.position;
             float2 ahead = ViewOrientation.ToWorld(new float2(0f, 1f));
             if (playerCamera == null) return ahead;
 
             Ray ray = playerCamera.ScreenPointToRay(screen);
+            if (playerEntity is PlayerEntity player && player.Body != null && ServiceLocator.Services.TryGet(out EntitySpatialGrid grid))
+            {
+                float reach = player.StrikeReach + SimulationRules.Active.LungeDistance;
+                target = PlayerFight.UnderPointer(player.Body, grid, self, ray.origin, ray.direction, reach, pointerReach, in SimulationRules.Frame);
+                if (target != null) return AimAt(target.Position2D, ahead);
+            }
+
             float feet = TerrainPhysicsResolver.FeetHeight(self.y, characterHalfHeight);
             if (ray.direction.y > -1e-4f) return math.normalizesafe(new float2(ray.direction.x, ray.direction.z), ahead);
             Vector3 hit = ray.GetPoint((feet - ray.origin.y) / ray.direction.y);
@@ -242,14 +287,21 @@ namespace TheRavine.EntityControl
         {
             if (act >= (byte)FightAct.Count || result > (byte)FightResult.NotReady) return;
             if (!math.isfinite(ready)) ready = 0f;
+            bool waits = false;
+            if (act <= (byte)FightAct.Lunge)
+            {
+                waits = result == (byte)FightResult.Recovering && waitingBlow.Return(Time.timeAsDouble, ready);
+                if (!waits) waitingBlow.Ready(Time.timeAsDouble, ready);
+            }
             FightView view = FightView.Shared;
             if (view != null)
             {
-                view.ShowResult(transform.position, (FightResult)result);
+                if (!waits) view.ShowResult(transform.position, (FightResult)result);
                 // A refusal tells the rest of a wait whose ring is already there.
                 if (ready > 0f && result != (byte)FightResult.Recovering) view.ShowRecovery(transform, characterHalfHeight, (FightAct)act, ready);
             }
             entityEventBus?.Invoke(playerEntity, new FightResultEvent { Act = act, Result = result, Ready = ready });
+            if (waits) ShowWaiting();
         }
     }
 }
