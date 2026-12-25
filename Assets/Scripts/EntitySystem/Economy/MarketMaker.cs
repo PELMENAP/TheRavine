@@ -1,3 +1,4 @@
+using System;
 using Unity.Mathematics;
 
 // Quotes a buy and a sell lot around a reference price that follows the scarcity of the good.
@@ -23,6 +24,10 @@ public sealed class MarketMaker : ITradeParty
     }
 
     public GoodsBag Stock { get; } = new();
+    // Moves the reference price of a good before it is quoted; its price is unchanged when not set.
+    public Func<int, long, long> Sentiment { private get; set; }
+    // Told the good, the bid and the ask just before both are placed.
+    public Action<int, long, long> Quoting { private get; set; }
     public long Reference(int index) => _reference[index];
 
     // base * (average / density) ^ elasticity, inside the bounds of the rules; a good nobody has seen keeps its base price.
@@ -40,7 +45,7 @@ public sealed class MarketMaker : ITradeParty
         {
             long price = ReferencePrice(_rules.GoodAt(i).basePrice, census.Average(i), census.Density(i),
                 _rules.PriceElasticity, _rules.PriceMinMul, _rules.PriceMaxMul);
-            Quote(i, price, now);
+            Quote(i, Sentiment != null ? Sentiment(i, price) : price, now);
         }
     }
 
@@ -51,17 +56,23 @@ public sealed class MarketMaker : ITradeParty
         _exchange.Cancel(MoneyAccounts.Vault, _buyLots[index]);
         _exchange.Cancel(MoneyAccounts.Vault, _sellLots[index]);
 
-        // At least one unit of spread, so a cheap good is not bought and sold at one price.
-        float spread = _rules.MakerSpread;
-        long margin = math.max(MoneyAccounts.Share(reference, spread), spread > 0f ? 1L : 0L);
-        long bid = math.clamp(reference - margin, 1L, _rules.MaxOrderPrice);
-        long ask = math.clamp(reference + margin, 1L, _rules.MaxOrderPrice);
+        Quotes(reference, out long bid, out long ask);
+        Quoting?.Invoke(index, bid, ask);
         int limit = math.min(_rules.MakerQuantity, _rules.MaxOrderQuantity);
 
         int sell = math.min(limit, Stock.Of(good));
         if (sell > 0) _exchange.Place(MoneyAccounts.Vault, good, OrderSide.Sell, sell, ask, now, out _sellLots[index], out _);
         int buy = (int)math.min(limit, _accounts.BalanceOf(MoneyAccounts.Vault) / bid);
         if (buy > 0) _exchange.Place(MoneyAccounts.Vault, good, OrderSide.Buy, buy, bid, now, out _buyLots[index], out _);
+    }
+
+    // At least one unit of spread, so a cheap good is not bought and sold at one price.
+    public void Quotes(long reference, out long bid, out long ask)
+    {
+        float spread = _rules.MakerSpread;
+        long margin = math.max(MoneyAccounts.Share(reference, spread), spread > 0f ? 1L : 0L);
+        bid = math.clamp(reference - margin, 1L, _rules.MaxOrderPrice);
+        ask = math.clamp(reference + margin, 1L, _rules.MaxOrderPrice);
     }
 
     public bool TryEscrow(int good, int quantity) => Stock.TryRemove(good, quantity);

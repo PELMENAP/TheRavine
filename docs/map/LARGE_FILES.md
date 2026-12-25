@@ -8,7 +8,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2286 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1892 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1740 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1741 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1025 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 933 |
@@ -42,7 +42,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 595 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 594 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
-| `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 579 |
+| `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 585 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 575 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 573 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 564 |
@@ -282,7 +282,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 18–1740 class EntityManager
+- 18–1741 class EntityManager
   - 116 RegisterEnergyConsumer
   - 117 UnregisterEnergyConsumer
   - 138 RaiseSpawned
@@ -315,59 +315,59 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 661 CreateCodex
   - 682 CaptureCodex
   - 691 CreateEconomy
-  - 722 SettleWallets
-  - 730 IsPlantFood
-  - 737 CaptureEconomy
-  - 750 StepCodex
-  - 758 CreateColonies
-  - 782 AddExtraColonies
-  - 806 ScoreColonySite
-  - 816 RefreshNestScore
-  - 826 ApplyScenarioFood
-  - 834 AddColony
-  - 844 AddRuntimeColony
-  - 855 SaveBrain
-  - 858 LoadBrain
-  - 861 BrainModelName
-  - 863 ColonyModelName
-  - 866 SaveBestBrainAsync
-  - 876 LoadBrainAsync
-  - 916 ApplyLoadedBrain
-  - 935 Start
-  - 949 StopStartupAsync
-  - 956 InitializeSimulationAsync
-  - 1067 DelaySimulation
-  - 1078 TickAgents
-  - 1129 PromoteUrgent
-  - 1131 CloseTickWindow
-  - 1163 SweepSkills
-  - 1178 SolveSkills
-  - 1193 IsTickable
-  - 1195 RunTickBatch
-  - 1263 BeginColonyBatches
-  - 1268 RunColonyDecisions
-  - 1273 RunFlocking
-  - 1291 TickColonies
-  - 1347 UpdatePack
-  - 1363 ChooseCaste
-  - 1401 Stimulus
-  - 1408 TickNests
-  - 1463 SetEntityVisible
-  - 1474 SetEntityLabelNear
-  - 1484 SetEntitiesVisible
-  - 1490 RebuildTickSnapshot
-  - 1522 UpdateVisibility
-  - 1551 UpdateVisibilityByCamera
-  - 1593 CreateNestViews
-  - 1599 CreateNestView
-  - 1607 DropCarriedObjects
-  - 1617 ReleaseServices
-  - 1623 UnregisterServices
-  - 1653 OnSplash
-  - 1662 WorldFeatures
-  - 1670 ResolveRules
-  - 1686 OnDestroy
-  - 1693 DisposeSimulation
+  - 723 SettleWallets
+  - 731 IsPlantFood
+  - 738 CaptureEconomy
+  - 751 StepCodex
+  - 759 CreateColonies
+  - 783 AddExtraColonies
+  - 807 ScoreColonySite
+  - 817 RefreshNestScore
+  - 827 ApplyScenarioFood
+  - 835 AddColony
+  - 845 AddRuntimeColony
+  - 856 SaveBrain
+  - 859 LoadBrain
+  - 862 BrainModelName
+  - 864 ColonyModelName
+  - 867 SaveBestBrainAsync
+  - 877 LoadBrainAsync
+  - 917 ApplyLoadedBrain
+  - 936 Start
+  - 950 StopStartupAsync
+  - 957 InitializeSimulationAsync
+  - 1068 DelaySimulation
+  - 1079 TickAgents
+  - 1130 PromoteUrgent
+  - 1132 CloseTickWindow
+  - 1164 SweepSkills
+  - 1179 SolveSkills
+  - 1194 IsTickable
+  - 1196 RunTickBatch
+  - 1264 BeginColonyBatches
+  - 1269 RunColonyDecisions
+  - 1274 RunFlocking
+  - 1292 TickColonies
+  - 1348 UpdatePack
+  - 1364 ChooseCaste
+  - 1402 Stimulus
+  - 1409 TickNests
+  - 1464 SetEntityVisible
+  - 1475 SetEntityLabelNear
+  - 1485 SetEntitiesVisible
+  - 1491 RebuildTickSnapshot
+  - 1523 UpdateVisibility
+  - 1552 UpdateVisibilityByCamera
+  - 1594 CreateNestViews
+  - 1600 CreateNestView
+  - 1608 DropCarriedObjects
+  - 1618 ReleaseServices
+  - 1624 UnregisterServices
+  - 1654 OnSplash
+  - 1663 WorldFeatures
+  - 1671 ResolveRules
+  - 1687 OnDestroy
+  - 1694 DisposeSimulation
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -1886,41 +1886,41 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs`
 
-- 8–579 class WorldEconomy
+- 8–585 class WorldEconomy
   - 26 WorldEconomy
-  - 81 AccountOf
-  - 84 Load
-  - 112 Bind
-  - 155 Tick
-  - 198 Join
-  - 214 JoinHost
-  - 221 Leave
-  - 241 Holdings
-  - 249 CloseDeals
-  - 254 TryHostBalance
-  - 261 Inherit
-  - 271 CreatureDied
-  - 279 Forget
-  - 287 CreatureBecomes
-  - 297 SettleCreatures
-  - 324 CargoPrice
-  - 340 CargoQuote
-  - 347 ReferenceOf
-  - 353 Reference
-  - 359 ColonyExtinct
-  - 372 ColonyMerged
-  - 384 TryPayRest
-  - 393 NoteFee
-  - 399 ColonyReseeded
-  - 407 ColonyBudded
-  - 414 Capture
-  - 470 CaptureKnowledge
-  - 485 LoadKnowledge
-  - 501 CaptureWallets
-  - 519 LoadWallets
-  - 530 ValidWallets
-  - 539 MoveAll
-  - 545 Valid
+  - 83 AccountOf
+  - 86 Load
+  - 115 Bind
+  - 158 Tick
+  - 202 Join
+  - 218 JoinHost
+  - 225 Leave
+  - 245 Holdings
+  - 253 CloseDeals
+  - 258 TryHostBalance
+  - 265 Inherit
+  - 275 CreatureDied
+  - 283 Forget
+  - 291 CreatureBecomes
+  - 301 SettleCreatures
+  - 328 CargoPrice
+  - 344 CargoQuote
+  - 351 ReferenceOf
+  - 357 Reference
+  - 363 ColonyExtinct
+  - 376 ColonyMerged
+  - 388 TryPayRest
+  - 397 NoteFee
+  - 403 ColonyReseeded
+  - 411 ColonyBudded
+  - 418 Capture
+  - 476 CaptureKnowledge
+  - 491 LoadKnowledge
+  - 507 CaptureWallets
+  - 525 LoadWallets
+  - 536 ValidWallets
+  - 545 MoveAll
+  - 551 Valid
 
 ## `Assets/Scripts/Editor/HeadlessSimulation.cs`
 
