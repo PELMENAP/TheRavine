@@ -54,9 +54,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 535 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 531 |
 | `Assets/Tests/EditMode/ChunkStoreTests.cs` | 531 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 529 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 526 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 519 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 518 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
@@ -2279,6 +2279,25 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 519 ShadowOnlyBatchIndex
   - 526 BatchIndex
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
+
+- 24–530 class PlayerController
+  - 188 OnNetworkSpawn
+  - 197 SetInitialValues
+  - 222 SetUp
+  - 308 BindCamera
+  - 314 ApplyControlType
+  - 336 SavePlayerPosition
+  - 344 DelayedInit
+  - 377 GetPlayerComponents
+  - 394 AttachViewOrientation
+  - 408 ProcessInput
+  - 416 ApplyControlMode
+  - 430 CancelInput
+  - 446 ResetAim
+  - 463 OnNetworkDespawn
+  - 507 OnDisable
+
 ## `Assets/Tests/EditMode/ChunkStoreTests.cs`
 
 - 13–531 class ChunkStoreTests
@@ -2330,25 +2349,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 84–106 struct Capture
     - 91 Capture
     - 99 Capture
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
-
-- 24–525 class PlayerController
-  - 188 OnNetworkSpawn
-  - 197 SetInitialValues
-  - 222 SetUp
-  - 308 BindCamera
-  - 314 ApplyControlType
-  - 336 SavePlayerPosition
-  - 344 DelayedInit
-  - 377 GetPlayerComponents
-  - 392 AttachViewOrientation
-  - 406 ProcessInput
-  - 414 ApplyControlMode
-  - 428 CancelInput
-  - 443 ResetAim
-  - 460 OnNetworkDespawn
-  - 504 OnDisable
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 

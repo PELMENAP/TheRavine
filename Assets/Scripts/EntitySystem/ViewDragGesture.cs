@@ -18,6 +18,8 @@ namespace TheRavine.EntityControl
 
         public bool IsTracking => tracking;
         public bool IsDragging => tracking && armed && moved;
+        // Moved too far for a click, wherever the press began.
+        public bool HasMoved => tracking && moved;
         public float Side => side;
         public float2 Start => start;
         // Whether the press began over the interface; kept after the end.

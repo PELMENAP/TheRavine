@@ -19,7 +19,23 @@ public sealed partial class SimulationRules
     [Tooltip("Full angle in front of the aim in which a body that picks its target by direction can strike.")]
     [SerializeField, Range(10f, 360f)] private float strikeArcDegrees = 120f;
 
+    [Header("Charge of a blow")]
+    [Tooltip("The time a blow was held decides its strength, for players and agents. Off: every blow has the plain strength.")]
+    [SerializeField] private bool strikeChargeEnabled = true;
+    [SerializeField, Min(0f)] private float chargeMinMul = 0.7f;
+    [SerializeField, Min(0f)] private float chargeMaxMul = 1.5f;
+    [SerializeField] private ChargeCurve strikeCharge = new(ChargeShape.Hill, 1.2f, 0.55f, 0.35f);
+    [SerializeField] private ChargeCurve dashCharge = new(ChargeShape.Spike, 0.9f, 0.75f, 0.12f);
+    [Tooltip("With a weapon in the hands.")]
+    [SerializeField] private ChargeCurve weaponStrikeCharge = new(ChargeShape.TwoHills, 1.8f, 0.8f, 0.1f);
+    [SerializeField] private ChargeCurve weaponDashCharge = new(ChargeShape.Waves, 1.4f, 0.6f, 0.22f);
+
     public float StrikeArcDegrees => strikeArcDegrees;
+    public bool StrikeChargeEnabled => strikeChargeEnabled;
+    public float ChargeMinMul => chargeMinMul;
+    public float ChargeMaxMul => chargeMaxMul;
+    public ChargeCurve ChargeOf(bool dashed, bool weapon)
+        => dashed ? weapon ? weaponDashCharge : dashCharge : weapon ? weaponStrikeCharge : strikeCharge;
 
     private void ValidateCombat()
     {
@@ -31,6 +47,12 @@ public sealed partial class SimulationRules
         dodgeSeconds = math.max(dodgeSeconds, 0f);
         dodgeEnergyCost = math.max(dodgeEnergyCost, 0f);
         stanceCooldown = math.max(stanceCooldown, 0f);
+        chargeMinMul = math.max(chargeMinMul, 0f);
+        chargeMaxMul = math.max(chargeMaxMul, chargeMinMul);
+        strikeCharge = strikeCharge.Validated();
+        dashCharge = dashCharge.Validated();
+        weaponStrikeCharge = weaponStrikeCharge.Validated();
+        weaponDashCharge = weaponDashCharge.Validated();
         strikeArcDegrees = math.clamp(strikeArcDegrees, 10f, 360f);
     }
 }

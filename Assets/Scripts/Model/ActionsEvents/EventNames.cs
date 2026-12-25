@@ -26,6 +26,11 @@ public struct ThingBrokeEvent : IGameEvent { public ushort ObjectId; public byte
 public struct FightResultEvent : IGameEvent { public byte Act; public byte Result; public float Ready; }
 public struct AimAddition : IGameEvent { public Vector2 Position; }
 public struct CameraPlace : IGameEvent { public float scale; public float yaw; public float pitch; }
+public struct ViewPress : IGameEvent { public bool OverUi; }
+// The press can no longer become a click.
+public struct ViewPressLost : IGameEvent { }
+// The local player began to hold a blow, or ended it: Held is negative when no blow came of it.
+public struct StrikeChargeEvent : IGameEvent { public bool Active; public float Held; }
 public struct ViewClick : IGameEvent { public Vector2 Position; public bool OverUi; }
 public struct OwnerDamagedEvent : IGameEvent { }
 public struct BodyChangedEvent : IGameEvent { public bool Heir; public byte Cause; }

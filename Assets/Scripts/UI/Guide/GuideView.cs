@@ -57,8 +57,8 @@ public static class GuideView
         GuideLesson.Skills => string.Concat(Key(HintAction.Skills), " shows its skills"),
         GuideLesson.Chronicle => string.Concat(Key(HintAction.Chronicle), " shows them and what a death would cost now"),
         GuideLesson.Strike => f.Touch
-            ? "Tap at it to strike, tap twice to dash and strike"
-            : string.Concat(Key(HintAction.Strike), " at it strikes, ", Key(HintAction.Lunge), " dashes and strikes"),
+            ? "Tap at it to strike, twice to dash. Hold and let go at the peak for a stronger blow"
+            : string.Concat(Key(HintAction.Strike), " strikes, ", Key(HintAction.Lunge), " dashes. Hold and let go at the peak: a stronger blow"),
         GuideLesson.Guard => f.Touch
             ? "Block takes half of a blow, Dodge avoids it or makes it worse"
             : string.Concat(Key(HintAction.Guard), " blocks half, ", Key(HintAction.Dodge), " avoids it or makes it worse"),

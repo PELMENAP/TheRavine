@@ -16,6 +16,10 @@ public static class CombatLaw
         in HeldThing held = default)
         => attack * held.StrikeMul * frenzyMul * energyScale * (dashed ? r.DashStrikeMul : 1f) * (1f + r.GroupAttackBonus * groupBonus * allies);
 
+    // What the time of the hold makes of the blow.
+    public static float ChargeMul(float held, bool dashed, bool weapon, SimulationRules r)
+        => r.StrikeChargeEnabled ? math.lerp(r.ChargeMinMul, r.ChargeMaxMul, r.ChargeOf(dashed, weapon).ShareAfter(held)) : 1f;
+
     // Counts those who struck lately and clears the buffer.
     public static int CountAllies(EntityModel[] near, int found, EntityModel self, SimulationRules r)
     {

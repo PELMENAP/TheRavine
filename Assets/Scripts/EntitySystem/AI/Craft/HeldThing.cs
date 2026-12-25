@@ -17,7 +17,7 @@ public readonly struct HeldThing
 
     public bool IsFlame => Info != null && Info.EmitsWhenHeld;
 
-    private bool IsWeapon => Info != null && Info.StrikeMul != 1f;
+    public bool IsWeapon => Info != null && Info.StrikeMul != 1f;
 
     private float ShareIn(CraftChannel channel, CraftChannel channels)
         => CraftLaw.Loss(Quality.Defect, channels) == channel ? CraftLaw.ShareOf(Quality) : 1f;

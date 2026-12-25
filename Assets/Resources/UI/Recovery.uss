@@ -52,3 +52,40 @@
 .recovery-fill--dodge {
     background-color: var(--ravine-stat-energy);
 }
+
+.charge {
+    position: absolute;
+    width: 96px;
+    height: 48px;
+    background-color: var(--ravine-surface-slot);
+    font-size: 12px;
+}
+
+.charge--body {
+    left: 0;
+    top: 0;
+}
+
+.charge--screen {
+    left: 50%;
+    bottom: 152px;
+    margin-left: -48px;
+}
+
+.charge-mark {
+    position: absolute;
+    left: -1px;
+    top: 4px;
+    bottom: 4px;
+    width: 2px;
+    background-color: var(--ravine-reticle-active);
+}
+
+.charge-number {
+    position: absolute;
+    left: 100%;
+    top: 0;
+    padding: 4px 8px;
+    background-color: var(--ravine-surface-slot);
+    color: var(--ravine-ink-primary);
+}

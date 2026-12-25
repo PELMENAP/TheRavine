@@ -132,7 +132,7 @@ Two families with fixed roles, both in `Assets/Resources/UI/Fonts/`:
 | Control hints, ambient body cue | UI Toolkit runtime, non-modal | `ControlHintsPanel`, `ControlHintsLauncher`, `ControlHintsView`, `AmbientCue` |
 | Player guide (one lesson, top centre) | UI Toolkit runtime, non-modal | `GuidePanel`, `GuideLauncher`, `GuideView`, `GuideRule` |
 | Body stack (health, energy, cold lines) | UI Toolkit runtime, non-modal | `BodyStackPanel`, `BodyStackLauncher`, `BodyStackRule` |
-| Recovery of strike, block, dodge | UI Toolkit runtime, non-modal | `RecoveryPanel`, `RecoveryLauncher` |
+| Held blow; recovery of strike, block, dodge | UI Toolkit runtime, non-modal | `RecoveryPanel`, `ChargePanel`, `RecoveryLauncher` |
 | Craft readout (above the craft cells) | UI Toolkit runtime, non-modal | `CraftPanel`, `CraftView`, `CraftService` |
 | F3 overlay | uGUI, `TextMeshPro` | `F3Overlay` |
 | Debug windows, off by default | IMGUI (`OnGUI`) | `SimulationDebugDashboard`, `ColonyCanvasView` |

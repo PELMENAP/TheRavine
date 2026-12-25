@@ -380,6 +380,8 @@ namespace TheRavine.EntityControl
 
             entityEventBus = playerEntity.GetEntityComponent<EventBusComponent>().EventBus;
             entityEventBus.Subscribe<ViewClick>(OnViewClick);
+            entityEventBus.Subscribe<ViewPress>(OnViewPress);
+            entityEventBus.Subscribe<ViewPressLost>(OnViewPressLost);
             movementComponent = playerEntity.GetEntityComponent<MovementComponent>();
             aimComponent = playerEntity.GetEntityComponent<AimComponent>();
             stats = playerEntity.GetEntityComponent<StatsComponent>();
@@ -430,6 +432,7 @@ namespace TheRavine.EntityControl
             isHolding = false;
             isAimMode = false;
             strikeClicks.Cancel();
+            EndCharge(-1f);
             jumpCharge.Cancel();
             forwardTap.Reset();
             if (jumpIndicator != null) jumpIndicator.gameObject.SetActive(false);
@@ -506,6 +509,8 @@ namespace TheRavine.EntityControl
             skillGraph?.BindCommandSender(null);
             Raise.action.performed -= AimRaise;
             entityEventBus?.Unsubscribe<ViewClick>(OnViewClick);
+            entityEventBus?.Unsubscribe<ViewPress>(OnViewPress);
+            entityEventBus?.Unsubscribe<ViewPressLost>(OnViewPressLost);
 
             RightClick.action.started -= OnActionStarted;
             RightClick.action.canceled -= OnActionCanceled;

@@ -731,7 +731,7 @@ public class PlayerLineageTests
         public bool RequestForage() { Forages++; return true; }
         public FightAct FightAct;
         public float2 FightAim;
-        public bool RequestFight(FightAct act, float2 aim) { FightAct = act; FightAim = aim; return true; }
+        public bool RequestFight(FightAct act, float2 aim, float held) { FightAct = act; FightAim = aim; return true; }
         public bool RequestDeposit(int objectId) { Deposits++; DepositedObject = objectId; return true; }
     }
 

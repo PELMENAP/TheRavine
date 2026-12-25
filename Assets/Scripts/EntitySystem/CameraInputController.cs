@@ -169,12 +169,16 @@ namespace TheRavine.EntityControl
         {
             _touchId = touchId;
             _gesture.Begin(position, new float2(Screen.width, Screen.height), IsOverUi(position));
+            _bus.Invoke(null, new ViewPress { OverUi = _gesture.OverUi });
         }
 
         private void Move(Vector2 position)
         {
             var rules = SimulationRules.Active;
-            if (!_gesture.Move(position, rules.CameraDragThresholdPixels, out float2 delta)) return;
+            bool still = !_gesture.HasMoved;
+            bool turns = _gesture.Move(position, rules.CameraDragThresholdPixels, out float2 delta);
+            if (still && _gesture.HasMoved) _bus.Invoke(null, new ViewPressLost());
+            if (!turns) return;
 
             float yaw = _yaw;
             float pitch = _pitch;
@@ -194,6 +198,8 @@ namespace TheRavine.EntityControl
         {
             if (_gesture.End(canceled))
                 _bus.Invoke(null, new ViewClick { Position = _gesture.Start, OverUi = _gesture.OverUi });
+            else if (canceled)
+                _bus.Invoke(null, new ViewPressLost());
         }
 
         private bool IsOverUi(Vector2 position)

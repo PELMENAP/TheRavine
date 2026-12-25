@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 using TheRavine.Base;
+using TheRavine.ObjectControl;
 using TheRavine.SFX.Audio;
 using TheRavine.ViewControl;
 
@@ -14,8 +15,12 @@ namespace TheRavine.EntityControl
     {
         [SerializeField, Min(0.05f)] private float doubleClickSeconds = 0.25f;
         [SerializeField] private float fightRate = 4f, fightBurst = 6f;
+        [SerializeField, Min(0f)] private float strikeChargeSlack = 0.2f;
         private RateBudget fightBudget;
         private StrikeClicks strikeClicks;
+        private bool charging;
+        private double lastBlowTime;
+        private float lungeHeld;
         private bool lunging;
         private float2 lungeAim;
         private float lungeLeft, lungeSpeed;
@@ -29,22 +34,65 @@ namespace TheRavine.EntityControl
             return false;
         }
 
+        private void OnViewPress(AEntity sender, ViewPress e)
+        {
+            if (e.OverUi || !CanControl || humanMind == null || AimRaised) return;
+            strikeClicks.Press(Time.unscaledTimeAsDouble);
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && (keyboard.leftShiftKey.isPressed || keyboard.qKey.isPressed)) return;
+            if (!SimulationRules.Active.StrikeChargeEnabled) return;
+            charging = true;
+            entityEventBus.Invoke(playerEntity, new StrikeChargeEvent { Active = true });
+        }
+
+        private void OnViewPressLost(AEntity sender, ViewPressLost e)
+        {
+            strikeClicks.Drop();
+            EndCharge(-1f);
+        }
+
+        private void EndCharge(float seconds)
+        {
+            if (!charging) return;
+            charging = false;
+            entityEventBus?.Invoke(playerEntity, new StrikeChargeEvent { Held = seconds });
+        }
+
+        // The curve of the blow that is held; the server takes that of the thing it knows in the hands.
+        public bool TryReadCharge(out StrikeCharge charge)
+        {
+            charge = default;
+            if (!charging) return false;
+            bool weapon = netHeldObject.Value != HeldFlame.None && ServiceLocator.Services.TryGet(out ObjectSystem objects)
+                && new HeldThing(objects.GetInfo(HeldFlame.ObjectOf(netHeldObject.Value)), default).IsWeapon;
+            charge = new StrikeCharge(SimulationRules.Active.ChargeOf(strikeClicks.IsSecond, weapon), strikeClicks.HeldAt(Time.unscaledTimeAsDouble));
+            return true;
+        }
+
         private void StrikeClick(Vector2 screen)
         {
-            if (!CanControl || humanMind == null) return;
+            if (!CanControl || humanMind == null)
+            {
+                OnViewPressLost(null, default);
+                return;
+            }
             float2 aim = AimFrom(screen);
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && (keyboard.leftShiftKey.isPressed || keyboard.qKey.isPressed))
             {
                 strikeClicks.Cancel();
+                EndCharge(-1f);
                 humanMind.QueueFight(keyboard.leftShiftKey.isPressed ? FightAct.Guard : FightAct.Dodge, aim);
+                return;
             }
-            else if (strikeClicks.Click(Time.unscaledTimeAsDouble, doubleClickSeconds, aim)) humanMind.QueueFight(FightAct.Lunge, aim);
+            bool now = strikeClicks.Release(Time.unscaledTimeAsDouble, doubleClickSeconds, aim, out FightAct act, out float seconds);
+            EndCharge(seconds);
+            if (now) humanMind.QueueFight(act, aim, seconds);
         }
 
         private void QueueDueStrike()
         {
-            if (strikeClicks.TryTake(Time.unscaledTimeAsDouble, out float2 aim)) humanMind.QueueFight(FightAct.Strike, aim);
+            if (strikeClicks.TryTake(Time.unscaledTimeAsDouble, out float2 aim, out float seconds)) humanMind.QueueFight(FightAct.Strike, aim, seconds);
         }
 
         // From the body to the clicked place on the plane of its feet.
@@ -61,20 +109,20 @@ namespace TheRavine.EntityControl
             return math.normalizesafe(new float2(hit.x - self.x, hit.z - self.z), ahead);
         }
 
-        public bool RequestFight(FightAct act) => RequestFight(act, ViewOrientation.ToWorld(new float2(0f, 1f)));
+        public bool RequestFight(FightAct act) => RequestFight(act, ViewOrientation.ToWorld(new float2(0f, 1f)), 0f);
 
-        public bool RequestFight(FightAct act, float2 aim)
+        public bool RequestFight(FightAct act, float2 aim, float seconds)
         {
             if (!CanControl) return false;
-            FightRequestServerRpc((byte)act, new Vector2(aim.x, aim.y));
+            FightRequestServerRpc((byte)act, new Vector2(aim.x, aim.y), seconds);
             return true;
         }
 
         [ServerRpc]
-        private void FightRequestServerRpc(byte act, Vector2 aim)
+        private void FightRequestServerRpc(byte act, Vector2 aim, float seconds)
         {
             if (!ProfileAuthorityReady || !TryConsumeFight()) return;
-            if (act >= (byte)FightAct.Count || !math.isfinite(aim.x) || !math.isfinite(aim.y)) return;
+            if (act >= (byte)FightAct.Count || !math.isfinite(aim.x) || !math.isfinite(aim.y) || !math.isfinite(seconds)) return;
             float2 direction = math.normalizesafe(new float2(aim.x, aim.y));
             if (math.lengthsq(direction) < 0.5f || playerEntity is not PlayerEntity player) return;
 
@@ -87,10 +135,10 @@ namespace TheRavine.EntityControl
             switch (kind)
             {
                 case FightAct.Strike:
-                    ResolveStrike(player, FightAct.Strike, direction);
+                    ResolveStrike(player, FightAct.Strike, direction, AllowedHold(seconds, false));
                     break;
                 case FightAct.Lunge:
-                    BeginLunge(player, direction);
+                    BeginLunge(player, direction, AllowedHold(seconds, true));
                     break;
                 default:
                     FightResult braced = player.TryBrace(PlayerFight.StanceOf(kind));
@@ -100,7 +148,14 @@ namespace TheRavine.EntityControl
             }
         }
 
-        private void BeginLunge(PlayerEntity player, float2 aim)
+        // No hold is longer than the time since the last blow, as with the charge of a jump.
+        private float AllowedHold(float seconds, bool dashed)
+        {
+            float longest = SimulationRules.Active.ChargeOf(dashed, held.IsWeapon).seconds;
+            return longest * JumpChargeLimit.Clamp(seconds / longest, Time.unscaledTimeAsDouble - lastBlowTime, longest, strikeChargeSlack);
+        }
+
+        private void BeginLunge(PlayerEntity player, float2 aim, float seconds)
         {
             FightResult ready = player.CheckStrike(true);
             if (ready != FightResult.Done)
@@ -111,10 +166,11 @@ namespace TheRavine.EntityControl
 
             lungePrey = player.BeginLunge(LatencyCompensation(), ref aim, out lungeSpeed);
             lungeAim = aim;
+            lungeHeld = seconds;
             lungeLeft = SimulationRules.Frame.DashDistance;
             lunging = lungeSpeed > 0f;
             FightPoseClientRpc((byte)FightAct.Lunge, new Vector2(aim.x, aim.y), player.StrikeReach);
-            if (!lunging) ResolveStrike(player, FightAct.Lunge, aim);
+            if (!lunging) ResolveStrike(player, FightAct.Lunge, aim, seconds);
         }
 
         // The dash of an agent: straight at the target until contact, the end of the distance or a slope; then the blow.
@@ -137,14 +193,15 @@ namespace TheRavine.EntityControl
 
             lunging = false;
             lungePrey = default;
-            ResolveStrike(player, FightAct.Lunge, lungeAim);
+            ResolveStrike(player, FightAct.Lunge, lungeAim, lungeHeld);
             return false;
         }
 
-        private void ResolveStrike(PlayerEntity player, FightAct act, float2 aim)
+        private void ResolveStrike(PlayerEntity player, FightAct act, float2 aim, float seconds)
         {
             float reach = player.StrikeReach;
-            FightResult result = player.Strike(aim, LatencyCompensation(), act == FightAct.Lunge, out StrikeReport report);
+            FightResult result = player.Strike(aim, LatencyCompensation(), act == FightAct.Lunge, seconds, out StrikeReport report);
+            if (result <= FightResult.Kin) lastBlowTime = Time.unscaledTimeAsDouble;
             if (result <= FightResult.Kin && act == FightAct.Strike) FightPoseClientRpc((byte)act, new Vector2(aim.x, aim.y), reach);
             if (result == FightResult.Done && !report.Silent) ShowBlow(report.Blow.Outcome, report.At, report.Blow.Damage, false);
             FightResultClientRpc((byte)act, (byte)result, player.WaitFor(act), OwnerTarget());

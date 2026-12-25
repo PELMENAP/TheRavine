@@ -4,10 +4,11 @@ using TheRavine.Base;
 using TheRavine.EntityControl;
 using TheRavine.Events;
 
-// Shows the recovery of the strike, the block and the dodge of the local player.
+// Shows the held blow of the local player and the recovery of its strike, block and dodge.
 public sealed class RecoveryLauncher : MonoBehaviour
 {
     private RecoveryPanel _panel;
+    private ChargePanel _charge;
     private PlayerEntity _player;
     private EventBus _bus;
 
@@ -45,8 +46,11 @@ public sealed class RecoveryLauncher : MonoBehaviour
         _bus = player.GetEntityComponent<EventBusComponent>()?.EventBus;
         _bus?.Subscribe<FightResultEvent>(OnFight);
         _bus?.Subscribe<BodyChangedEvent>(OnBodyChanged);
+        _bus?.Subscribe<StrikeChargeEvent>(OnCharge);
         _panel = RecoveryPanel.Create();
         _panel.Open();
+        _charge = ChargePanel.Create();
+        _charge.Open(_player);
     }
 
     private void OnPlayerUnregistered(AEntity unregistered)
@@ -58,15 +62,25 @@ public sealed class RecoveryLauncher : MonoBehaviour
     {
         _bus?.Unsubscribe<FightResultEvent>(OnFight);
         _bus?.Unsubscribe<BodyChangedEvent>(OnBodyChanged);
+        _bus?.Unsubscribe<StrikeChargeEvent>(OnCharge);
         _bus = null;
         if (_panel != null) _panel.Close();
         _panel = null;
+        if (_charge != null) _charge.Close();
+        _charge = null;
         _player = null;
     }
 
     private void OnFight(AEntity sender, FightResultEvent e)
     {
         if (_panel != null) _panel.Begin((FightAct)e.Act, e.Ready, (FightResult)e.Result == FightResult.Recovering);
+    }
+
+    private void OnCharge(AEntity sender, StrikeChargeEvent e)
+    {
+        if (_charge == null) return;
+        if (e.Active) _charge.Begin();
+        else _charge.End(e.Held);
     }
 
     private void OnBodyChanged(AEntity sender, BodyChangedEvent e)

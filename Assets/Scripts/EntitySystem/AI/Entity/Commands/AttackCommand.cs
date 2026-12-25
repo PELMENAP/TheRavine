@@ -9,6 +9,8 @@ public class AttackCommand : EntityCommand
     private Phase       _phase;
     private AttackStyle _style;
     private double _recoverEnd;
+    private double _windStart;
+    private float  _patience;
     private double _lurkStart;
     private double _lurkEnd;
     private double _lurkSeen;
@@ -57,6 +59,8 @@ public class AttackCommand : EntityCommand
         _ambushed       = false;
         _closing        = false;
         _approachCredit = 0f;
+        _windStart      = SimulationClock.TimeD;
+        _patience       = Patience();
         if (!_target.IsValid)
         {
             model.Colony?.Stats.RecordAttackFailNoTarget();
@@ -116,7 +120,7 @@ public class AttackCommand : EntityCommand
 
             case Phase.Ready:
                 if (d > range) return Engage(r);
-                return model.AttackReady ? Strike(r) : Contact(r, d, range);
+                return CanRelease(r) ? Strike(r) : Contact(r, d, range);
 
             case Phase.Approach:
                 _approachCredit += math.max(0f, _approachDist - d) * r.ApproachRewardWeight;
@@ -157,14 +161,28 @@ public class AttackCommand : EntityCommand
         {
             model.Motor.Stop();
             _phase = Phase.Ready;
-            return model.AttackReady ? Strike(r) : Contact(r, d, range);
+            return CanRelease(r) ? Strike(r) : Contact(r, d, range);
         }
         return d <= range + _trigger && CanDash(r) ? BeginDash(r) : Approach(r);
     }
 
+    // How long the brain holds this blow, as a share of the curve: the duration it chose between the limits of the act.
+    private float Patience()
+    {
+        float min = ActionDurationTable.Min((int)EntityAction.Attack);
+        float max = ActionDurationTable.Max((int)EntityAction.Attack);
+        return math.saturate((decision.Duration - min) / math.max(max - min, 1e-3f));
+    }
+
+    private float HoldSeconds(SimulationRules r)
+        => r.StrikeChargeEnabled ? _patience * r.ChargeOf(_dashed, model.Held.IsWeapon).seconds : 0f;
+
+    // The blow is held from the start of the attack, on the way as well, as a player can.
+    private bool CanRelease(SimulationRules r) => model.AttackReady && Elapsed(_windStart + HoldSeconds(r));
+
     private EntityCommandStatus Contact(SimulationRules r, float d, float range)
     {
-        ExtendWatchdog(model.AttackReadyTime);
+        ExtendWatchdog(math.max(model.AttackReadyTime, _windStart + HoldSeconds(r)));
         if (_style != AttackStyle.Pursue) model.Brace(_style == AttackStyle.Stalk ? Stance.Guard : Stance.Dodge);
         bool far = d > range * r.AttackContactFraction;
         if (_closing)
@@ -238,6 +256,7 @@ public class AttackCommand : EntityCommand
 
         float damage = CombatLaw.Damage(model.Tuning.AttackDamage, model.AttackDamageMul, energyScale, _dashed,
             model.CasteMods.GroupBonus, CountAllies(in target, r), r, in held);
+        damage *= CombatLaw.ChargeMul(HoldSeconds(r), _dashed, held.IsWeapon, r);
         if (model.SinceThreatDisplay < r.SynergyWindow) damage *= r.ThreatenAttackMul;
         if (_ambushed) damage *= r.AmbushDamageMul;
         _ambushed = false;

@@ -5,11 +5,12 @@ Root: `Assets/Scripts/EntitySystem/`. Assembly: `EntitySystem`. Tests: `Assets/T
 | Type | File | Role |
 |---|---|---|
 | `CombatLaw` | `Assets/Scripts/EntitySystem/AI/Entity/CombatLaw.cs` | Strength of a blow, one law for agents and players |
+| `ChargeCurve`, `ChargeShape` | `Assets/Scripts/EntitySystem/AI/Entity/ChargeCurve.cs` | Strength of a blow by the time it was held; four shapes with one peak each |
 | `CombatStance`, `BlowResult` | `Assets/Scripts/EntitySystem/AI/Entity/CombatStance.cs` | Guard and dodge of any body, what is left of a blow |
 | `AttackCommand` | `Assets/Scripts/EntitySystem/AI/Entity/Commands/AttackCommand.cs` | The strike of an agent |
 | `EntityModel` | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Combat.cs` | `Brace`, `TakeBlow`, the player as an aggressor (`RecentStriker`) |
 | `PlayerFight` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFight.cs` | `FightAct`, `FightResult`, the target by direction |
-| `StrikeClicks` | `Assets/Scripts/EntitySystem/Entities/Player/Components/StrikeClicks.cs` | One click or two |
+| `StrikeClicks` | `Assets/Scripts/EntitySystem/Entities/Player/Components/StrikeClicks.cs` | One press or two, and how long each was held |
 | `PlayerEntity` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.Combat.cs` | Server: `Strike`, `BeginLunge`, `TryBrace`, `TakeBlow` |
 | `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Combat.cs` | Clicks, RPCs, the dash in `StepLunge` |
 | `FightView` | `Assets/Scripts/EntitySystem/Entities/Player/FightView.cs` | Pooled numbers and ground lines; off with nothing to show |
@@ -18,9 +19,10 @@ Root: `Assets/Scripts/EntitySystem/`. Assembly: `EntitySystem`. Tests: `Assets/T
 ## Data flow
 
 1. `ViewClick` without a raised aim and not over the interface is a blow; with the aim raised it places or picks up as before. A drag is never a click.
-2. One click is `FightAct.Strike`, sent when `doubleClickSeconds` passed without a second one; two clicks are `FightAct.Lunge`.
+2. `ViewPress` begins the hold, `ViewPressLost` (a drag) ends it without a blow. A press held for `doubleClickSeconds` or longer is `FightAct.Strike` at its release;
+   a shorter one waits that long for a second press, whose release is `FightAct.Lunge`.
    With `Left Shift` held the click is `FightAct.Guard`, with `Q` `FightAct.Dodge`. A tap and a double tap strike on touch.
-3. The act goes through `HumanMind.QueueFight` and `DecisionExecutor` to `FightRequestServerRpc`: the act and a direction, nothing else.
+3. The act goes through `HumanMind.QueueFight` and `DecisionExecutor` to `FightRequestServerRpc`: the act, a direction and the seconds of the hold.
 4. The server picks the target in `AttackRange` inside `strikeArcDegrees` around the direction. The own colony is no prey, as for agents; a critter is struck when no creature is there.
 5. A strike costs `AttackEnergyCost` and `AttackCooldown` of the body's tuning. A weapon in the hands (`HeldThing`, `docs/map/craft.md`) multiplies the damage,
    may raise the cost by its defect and wears with each blow that was not dodged. Without a target only `dashRecovery` passes and no energy is spent.
@@ -28,6 +30,16 @@ Root: `Assets/Scripts/EntitySystem/`. Assembly: `EntitySystem`. Tests: `Assets/T
 7. The victim meets the blow with its stance (`CombatStance.Meet`), then the usual law of harm runs. A dodged blow carries no infection.
 8. `FightResultClientRpc` tells the owner the seconds until the act is ready (`PlayerEntity.WaitFor`); `RecoveryPanel` and the ring of `FightView` show it: `docs/map/view-ui.md`.
 9. `FightPoseClientRpc` and `FightBlowClientRpc` show the act and the outcome to every client. Fights between agents send nothing.
+
+## Charge of a blow
+
+- Rules: `SimulationRules.Combat.cs`. `CombatLaw.ChargeMul` runs from `chargeMinMul` (a bare click) to `chargeMaxMul` (the peak) by `ChargeCurve.ShareAfter`; `strikeChargeEnabled` off gives 1.
+- Curves: strike `Hill`, lunge `Spike`, strike with a weapon `TwoHills`, lunge with a weapon `Waves` (`SimulationRules.ChargeOf`). Every shape is 1 only at `peak`.
+- Player: the server cuts the hold to the time since the last blow (`AllowedHold`, `JumpChargeLimit`) and takes the curve of the thing it knows in the hands.
+- Agent: the hold is the `Duration` the brain chose for the attack, between the limits of the act (`AttackCommand.Patience`). It runs from the start of the attack, and the blow waits for its end.
+  The reward follows the damage, so the timing is learned; the shape of the brain does not change.
+- Critters and the block and dodge are not touched by the charge.
+- View: `StrikeChargeEvent`, `PlayerEntity.TryReadCharge`, `ChargePanel` (`docs/map/view-ui.md`).
 
 ## Stances
 

@@ -18,7 +18,7 @@ public static class ViewText
     public static ViewGroup GroupOf(UiElement element) => element switch
     {
         <= UiElement.EventsWindow => ViewGroup.Windows,
-        <= UiElement.FightLines => ViewGroup.Fight,
+        <= UiElement.FightLines or UiElement.StrikeCharge => ViewGroup.Fight,
         <= UiElement.BodyCue or UiElement.MiningBar or UiElement.CraftReadout => ViewGroup.Body,
         _ => ViewGroup.Colony,
     };
@@ -52,10 +52,12 @@ public static class ViewText
         UiElement.ColonyNeeds => "Need of the colony",
         UiElement.MiningBar => "Time of mining",
         UiElement.CraftReadout => "Craft readout",
+        UiElement.StrikeCharge => "Charge of a blow",
         _ => string.Empty,
     };
 
-    public static bool HasPlace(UiElement element) => element is UiElement.StrikeRecovery or UiElement.BlockRecovery or UiElement.DodgeRecovery;
+    public static bool HasPlace(UiElement element) => element is UiElement.StrikeRecovery or UiElement.BlockRecovery or UiElement.DodgeRecovery
+        or UiElement.StrikeCharge;
 
     public static string Shown(bool available, in UiLook look) => !available ? "None" : look.Shown ? "On" : "Off";
 
@@ -66,7 +68,7 @@ public static class ViewText
     public static string Place(UiPlace place) => place switch
     {
         UiPlace.Screen => "Screen",
-        UiPlace.Body => "At feet",
+        UiPlace.Body => "At body",
         _ => "Both",
     };
 }

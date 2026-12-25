@@ -15,7 +15,7 @@ namespace TheRavine.EntityControl
         bool RequestBuild();
         bool RequestRest();
         bool RequestForage();
-        bool RequestFight(FightAct act, float2 aim);
+        bool RequestFight(FightAct act, float2 aim, float held);
         bool RequestCraft(in CraftMix mix, CraftAmbient ambient);
     }
 }

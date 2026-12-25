@@ -11,6 +11,7 @@ Root: `Assets/Scripts/Core/Interface/`, `Assets/Scripts/UI/View/`, `Assets/Scrip
 | `ViewPanel`, `ViewText` | `Assets/Scripts/UI/View/ViewPanel.cs`, `ViewText.cs` | The window with the switches, sheet `View.uss` |
 | `ViewLauncher` | `Assets/Scripts/UI/View/ViewLauncher.cs` | Key `F2`, made by `Terminal.Setup` |
 | `RecoveryPanel`, `RecoveryLauncher` | `Assets/Scripts/UI/Fight/RecoveryPanel.cs`, `RecoveryLauncher.cs` | Lines above the hotbar while an act of the fight is not ready |
+| `ChargePanel`, `ChargeGraph` | `Assets/Scripts/UI/Fight/ChargePanel.cs`, `ChargeGraph.cs` | The curve of a held blow and the moment on it; made by `RecoveryLauncher` |
 | `RecoveryClock` | `Assets/Scripts/UI/Fight/RecoveryClock.cs` | Pure: the wait the server told and the share still ahead |
 
 ## Rules
@@ -21,9 +22,10 @@ Root: `Assets/Scripts/Core/Interface/`, `Assets/Scripts/UI/View/`, `Assets/Scrip
 - `ViewPanel` is no element: it cannot be switched off.
 - Views compare `UiElementState.Revision` and apply a changed look once.
 - A recovery shows on the screen, as a ring at the feet (`FightView.ShowRecovery`), or both. The default is both for the strike and the screen for the block and the dodge.
+- The charge of a blow shows beside the body (default), above the hotbar, or both; a press shorter than `showAfter` shows nothing.
 - The block and the dodge share one cooldown: the row belongs to the act that was asked for.
 - A new window or indicator: a value at the end of `UiElement`, its name and group in `ViewText`, a row in `WindowTab.All` for a window. The names of the values are the keys of the store.
 
 ## Hot paths
 
-None. `RecoveryPanel` steps every 16 ms only while something recovers.
+None. `RecoveryPanel` steps every 16 ms only while something recovers, `ChargePanel` only while a blow is held and shortly after.

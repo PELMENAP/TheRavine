@@ -24,10 +24,11 @@ namespace TheRavine.Base
         ColonyNeeds,
         MiningBar,
         CraftReadout,
+        StrikeCharge,
         Count,
     }
 
-    // Where a recovery shows: a line above the hotbar, a ring at the feet, or both.
+    // Where a sign of the fight shows: above the hotbar, at the body, or both.
     [Flags]
     public enum UiPlace : byte
     {
@@ -114,7 +115,12 @@ namespace TheRavine.Base
         }
 
         public static UiLook Default(UiElement element)
-            => new(true, 1, 0, element is UiElement.BlockRecovery or UiElement.DodgeRecovery ? UiPlace.Screen : UiPlace.Both);
+            => new(true, 1, 0, element switch
+            {
+                UiElement.BlockRecovery or UiElement.DodgeRecovery => UiPlace.Screen,
+                UiElement.StrikeCharge => UiPlace.Body,
+                _ => UiPlace.Both,
+            });
 
         public static string Key(UiElement element) => PrefPrefix + element;
 

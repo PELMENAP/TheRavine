@@ -51,7 +51,7 @@ namespace TheRavine.EntityControl
         public bool InContact(in HuntTarget prey)
             => prey.IsValid && math.distance(Here.xz, prey.Position2D) <= body.Tuning.AttackRange * SimulationRules.Active.AttackContactFraction;
 
-        public FightResult Strike(float2 aim, float slack, bool dashed, out StrikeReport report)
+        public FightResult Strike(float2 aim, float slack, bool dashed, float held, out StrikeReport report)
         {
             report = default;
             FightResult ready = CheckStrike(false);
@@ -82,7 +82,8 @@ namespace TheRavine.EntityControl
 
             HeldThing hand = body.Hand;
             float damage = CombatLaw.Damage(tuning.AttackDamage, CombatLaw.FrenzyMul(virology, in r), CombatLaw.EnergyScale(stats, rules), dashed,
-                body.GroupBonus, PlayerFight.CountAllies(grid, in target, rules), rules, in hand);
+                body.GroupBonus, PlayerFight.CountAllies(grid, in target, rules), rules, in hand)
+                * CombatLaw.ChargeMul(held, dashed, hand.IsWeapon, rules);
             body.DelayStrike(SimulationClock.TimeD + tuning.AttackCooldown);
             stats.En -= hand.StrikeCost(tuning.AttackEnergyCost);
             energy.Sync();
@@ -165,6 +166,13 @@ namespace TheRavine.EntityControl
             if (!body.StrikeCritter(foodIndex, here, in SimulationRules.Frame, out _)) return FightResult.Escaped;
             chronicle.Note(Deed.Hunt);
             return FightResult.Critter;
+        }
+
+        // The blow the local player holds now.
+        public bool TryReadCharge(out StrikeCharge charge)
+        {
+            charge = default;
+            return playerController != null && playerController.TryReadCharge(out charge);
         }
 
         public bool RequestFight(FightAct act) => playerController != null && playerController.RequestFight(act);

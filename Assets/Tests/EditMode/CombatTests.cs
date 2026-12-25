@@ -106,15 +106,90 @@ public class CombatTests
     {
         var clicks = new StrikeClicks();
         var aim = new float2(0f, 1f);
-        Assert.IsFalse(clicks.Click(0d, 0.25f, aim));
-        Assert.IsFalse(clicks.TryTake(0.1d, out _));
-        Assert.IsTrue(clicks.TryTake(0.3d, out float2 taken));
+        Assert.IsFalse(clicks.Release(0d, 0.25f, aim, out _, out _));
+        Assert.IsFalse(clicks.TryTake(0.1d, out _, out _));
+        Assert.IsTrue(clicks.TryTake(0.3d, out float2 taken, out _));
         Assert.AreEqual(aim, taken);
-        Assert.IsFalse(clicks.TryTake(0.4d, out _));
+        Assert.IsFalse(clicks.TryTake(0.4d, out _, out _));
 
-        Assert.IsFalse(clicks.Click(1d, 0.25f, aim));
-        Assert.IsTrue(clicks.Click(1.2d, 0.25f, aim));
-        Assert.IsFalse(clicks.TryTake(2d, out _));
+        Assert.IsFalse(clicks.Release(1d, 0.25f, aim, out _, out _));
+        Assert.IsTrue(clicks.Release(1.2d, 0.25f, aim, out FightAct act, out _));
+        Assert.AreEqual(FightAct.Lunge, act);
+        Assert.IsFalse(clicks.TryTake(2d, out _, out _));
+    }
+
+    [Test]
+    public void AHeldPressStrikesAtItsReleaseWithItsTime()
+    {
+        var clicks = new StrikeClicks();
+        clicks.Press(1d);
+        Assert.AreEqual(0.5f, clicks.HeldAt(1.5d), 1e-4f);
+        Assert.IsTrue(clicks.Release(1.7d, 0.25f, new float2(0f, 1f), out FightAct act, out float held));
+        Assert.AreEqual(FightAct.Strike, act);
+        Assert.AreEqual(0.7f, held, 1e-4f);
+        Assert.IsFalse(clicks.TryTake(3d, out _, out _));
+    }
+
+    [Test]
+    public void TheSecondPressIsHeldAsALungeAndTheFirstWaitsForIt()
+    {
+        var clicks = new StrikeClicks();
+        var aim = new float2(0f, 1f);
+        clicks.Press(0d);
+        Assert.IsFalse(clicks.Release(0.1d, 0.25f, aim, out _, out _));
+        clicks.Press(0.2d);
+        Assert.IsTrue(clicks.IsSecond);
+        Assert.IsFalse(clicks.TryTake(0.8d, out _, out _));
+        Assert.IsTrue(clicks.Release(0.9d, 0.25f, aim, out FightAct act, out float held));
+        Assert.AreEqual(FightAct.Lunge, act);
+        Assert.AreEqual(0.7f, held, 1e-4f);
+    }
+
+    [Test]
+    public void ATurnOfTheViewDropsTheHoldButNotTheClickBeforeIt()
+    {
+        var clicks = new StrikeClicks();
+        clicks.Press(0d);
+        clicks.Drop();
+        Assert.IsFalse(clicks.TryTake(1d, out _, out _));
+
+        clicks.Press(2d);
+        clicks.Release(2.1d, 0.25f, new float2(0f, 1f), out _, out _);
+        clicks.Press(2.2d);
+        clicks.Drop();
+        Assert.IsTrue(clicks.TryTake(2.5d, out _, out _));
+    }
+
+    [Test]
+    public void EveryCurveHasOnePeakAwayFromBothEnds()
+    {
+        for (int k = 0; k < 4; k++)
+        {
+            ChargeCurve curve = _rules.ChargeOf((k & 1) != 0, (k & 2) != 0);
+            Assert.AreEqual(1f, curve.Share(curve.peak), 1e-4f, curve.shape.ToString());
+            Assert.Less(curve.Share(0f), 0.5f, curve.shape.ToString());
+            Assert.Less(curve.Share(1f), 0.5f, curve.shape.ToString());
+            for (int i = 0; i <= 200; i++)
+            {
+                float x = i / 200f;
+                float share = curve.Share(x);
+                Assert.GreaterOrEqual(share, 0f);
+                if (math.abs(x - curve.peak) > 0.01f) Assert.Less(share, 1f, curve.shape + " at " + x);
+            }
+            Assert.IsFalse(float.IsNaN(curve.ShareAfter(float.NaN)));
+        }
+    }
+
+    [Test]
+    public void TheHoldMakesABlowWeakerOrStronger()
+    {
+        ChargeCurve curve = _rules.ChargeOf(false, false);
+        float quick = CombatLaw.ChargeMul(0f, false, false, _rules);
+        float best = CombatLaw.ChargeMul(curve.seconds * curve.peak, false, false, _rules);
+        float late = CombatLaw.ChargeMul(curve.seconds * 5f, false, false, _rules);
+        Assert.AreEqual(_rules.ChargeMinMul, quick, 1e-3f);
+        Assert.AreEqual(_rules.ChargeMaxMul, best, 1e-3f);
+        Assert.Less(late, best);
     }
 
     [Test]

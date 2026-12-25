@@ -20,6 +20,8 @@ namespace TheRavine.EntityControl
         // The thing and its quality in one number, as it is replicated.
         public static int KeyOf(int objectId, ItemQuality quality) => objectId | quality.Key << 16;
 
+        public static int ObjectOf(int key) => key & ushort.MaxValue;
+
         public static HeldFlameResult Validate(ObjectInfo info, PlayerItemLedger ledger, ItemQuality quality = default)
         {
             if (!HasUse(info) || info.Id == ObjectInfoRegistry.NoneId) return HeldFlameResult.NoUse;
