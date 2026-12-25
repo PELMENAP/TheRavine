@@ -112,10 +112,9 @@ namespace TheRavine.EntityControl
                     AddLine(Shape.Sweep, null, body.position + feet, angle, arc, reach * 0.8f, strikeSeconds, dealt);
                     break;
                 case FightAct.Lunge:
-                    float length = reach + r.DashDistance;
-                    AddLine(Shape.Thrust, null, body.position + feet, angle, 0f, length, lungeSeconds, dealt);
-                    AddLine(Shape.Thrust, null, body.position + feet, angle, 0.7f, length, lungeSeconds, dealt);
-                    AddLine(Shape.Thrust, null, body.position + feet, angle, -0.7f, length, lungeSeconds, dealt);
+                    AddLine(Shape.Thrust, null, body.position + feet, angle, 0f, reach, lungeSeconds, dealt);
+                    AddLine(Shape.Thrust, null, body.position + feet, angle, 0.7f, reach, lungeSeconds, dealt);
+                    AddLine(Shape.Thrust, null, body.position + feet, angle, -0.7f, reach, lungeSeconds, dealt);
                     break;
                 case FightAct.Guard:
                     AddLine(Shape.Ring, body, feet, 0f, 2f * math.PI, stanceRadius, r.GuardSeconds, guard);

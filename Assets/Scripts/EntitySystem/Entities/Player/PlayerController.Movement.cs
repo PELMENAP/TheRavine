@@ -327,11 +327,12 @@ namespace TheRavine.EntityControl
             Vector2 travel = direction.sqrMagnitude > 0f ? direction : brakeDirection;
             float velocityX = travel.x * CurrentSpeed;
             float velocityZ = travel.y * CurrentSpeed;
-            if (StepLunge(dt, terrainModifier, out float2 dash))
+            if (StepLunge(dt, out float2 dash))
             {
                 velocityX = dash.x;
                 velocityZ = dash.y;
             }
+            terrainResolver.HugsGround = lunging;
             terrainResolver.ClipVelocity(ref velocityX, ref velocityZ);
             playerRigidbody.linearVelocity = new Vector3(
                 velocityX,

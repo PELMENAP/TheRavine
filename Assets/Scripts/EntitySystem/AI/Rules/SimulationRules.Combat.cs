@@ -19,6 +19,9 @@ public sealed partial class SimulationRules
     [Tooltip("Full angle in front of the aim in which a body that picks its target by direction can strike.")]
     [SerializeField, Range(10f, 360f)] private float strikeArcDegrees = 120f;
 
+    [Tooltip("Way of a player's lunge along the ground, if no target is met before. An agent dashes until it is in range, for at most the time of dashDistance and dashRecovery.")]
+    [SerializeField, Min(0f)] private float lungeDistance = 14f;
+
     [Header("Charge of a blow")]
     [Tooltip("The time a blow was held decides its strength, for players and agents. Off: every blow has the plain strength.")]
     [SerializeField] private bool strikeChargeEnabled = true;
@@ -31,6 +34,7 @@ public sealed partial class SimulationRules
     [SerializeField] private ChargeCurve weaponDashCharge = new(ChargeShape.Waves, 1.4f, 0.6f, 0.22f);
 
     public float StrikeArcDegrees => strikeArcDegrees;
+    public float LungeDistance => lungeDistance;
     public bool StrikeChargeEnabled => strikeChargeEnabled;
     public float ChargeMinMul => chargeMinMul;
     public float ChargeMaxMul => chargeMaxMul;
@@ -47,6 +51,7 @@ public sealed partial class SimulationRules
         dodgeSeconds = math.max(dodgeSeconds, 0f);
         dodgeEnergyCost = math.max(dodgeEnergyCost, 0f);
         stanceCooldown = math.max(stanceCooldown, 0f);
+        lungeDistance = math.max(lungeDistance, 0f);
         chargeMinMul = math.max(chargeMinMul, 0f);
         chargeMaxMul = math.max(chargeMaxMul, chargeMinMul);
         strikeCharge = strikeCharge.Validated();

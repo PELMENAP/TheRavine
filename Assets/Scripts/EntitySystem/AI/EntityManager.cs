@@ -80,10 +80,12 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private int _weatherStepSeen = -1;
     private int _tornadoStepSeen = -1;
 
+#if UNITY_EDITOR
     [Header("Nest views")]
     [SerializeField] private bool showNestViews = true;
     [SerializeField] private NestDebugView nestViewPrefab;
     private readonly List<NestDebugView> _nestViews = new();
+#endif
 
     private InfectionCoordinator _infection;
     private ColonyFood           _food;
@@ -842,7 +844,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private ColonyState AddRuntimeColony(Unity.Mathematics.float2 site, ColonyArm arm, CrossoverMode crossover)
     {
         var colony = AddColony(new Vector3(site.x, transform.position.y, site.y), false, null, arm, crossover);
+#if UNITY_EDITOR
         if (showNestViews) CreateNestView(colony);
+#endif
         return colony;
     }
 
@@ -1032,7 +1036,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             if (registry != null) registry.ReportLoadError(ex.Message);
             else RavineLog.Error($"[EntityManager] Population startup failed: {ex.Message}");
             enabled = false;
+#if UNITY_EDITOR
             if (TryGetComponent(out SimulationDebugDashboard dashboard)) dashboard.enabled = false;
+#endif
             if (TryGetComponent(out SpeechAudioPlayer audio)) audio.enabled = false;
             if (TryGetComponent(out SpeechLabelFeed labels)) labels.enabled = false;
             DisposeSimulation();
@@ -1041,7 +1047,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _population.StartPredatorClock(SimulationClock.TimeD);
         _lastColonyTime   = SimulationClock.Time;
         _lastCodexTime    = SimulationClock.TimeD;
+#if UNITY_EDITOR
         CreateNestViews();
+#endif
 
         _nextGenerationTime = SimulationClock.Time + SimulationRules.Active.GenerationInterval;
         _lastNestTime       = SimulationClock.Time;
@@ -1581,6 +1589,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         }
     }
 
+#if UNITY_EDITOR
     private void CreateNestViews()
     {
         if (!showNestViews) return;
@@ -1593,6 +1602,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         view.Bind(colony, this);
         _nestViews.Add(view);
     }
+#endif
 
     public void DropCarriedObjects()
     {
@@ -1695,9 +1705,11 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _anomalies?.Unbind();
         _puppets?.Dispose();
         _caravanViews?.Dispose();
+#if UNITY_EDITOR
         for (int i = 0; i < _nestViews.Count; i++)
             if (_nestViews[i] != null) Destroy(_nestViews[i].gameObject);
         _nestViews.Clear();
+#endif
         _fire = null;
         _wind = null;
         if (_weather != null) _weather.LightningPresented -= OnLightningPresented;

@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -186,3 +187,4 @@ namespace TheRavine.Overlay
         }
     }
 }
+#endif
