@@ -1,21 +1,33 @@
 using UnityEngine;
-using System.Threading;
-using Cysharp.Threading.Tasks;
+
+using TheRavine.Base;
+using TheRavine.SFX.AmbientSounds;
 using TheRavine.SFX.Audio;
 
+// All music, through the Music group of the mixer: a track while the body is well, a braam for a deed, the radio that stands near.
+// Only one of the first and the last is heard at a time, and both step back under a braam.
 public class MusicSystem : MonoBehaviour
 {
     public static MusicSystem Instance { get; private set; }
 
     [SerializeField] private MusicLibrary library;
-    
-    private AudioService audioService;
-    private AudioHandle currentTrack;
-    private MusicTrackType? currentTrackType;
-    private CancellationTokenSource transitionCts;
+    [SerializeField] private RadioLibrary radioLibrary;
+    [Header("Silence between the tracks of wellbeing, seconds")]
+    [SerializeField, Min(0f)] private float minSilence = 90f;
+    [SerializeField, Min(0f)] private float maxSilence = 240f;
+    [SerializeField, Min(0f)] private float brokenSilence = 30f;
+    [Header("Under a braam")]
+    [SerializeField, Range(0f, 1f)] private float duckVolume = 0.25f;
+    [SerializeField, Min(0.01f)] private float duckSeconds = 0.6f;
 
-    public MusicTrackType? CurrentTrack => currentTrackType;
-    public bool IsPlaying => currentTrack.IsPlaying;
+    private readonly RadioPlayer radio = new();
+    private AudioService audioService;
+    private IAmbientEnvironment environment;
+    private MusicVoice calm;
+    private MusicVoice braam;
+    private float silence;
+    private float duck = 1f;
+    private bool well;
 
     private void Awake()
     {
@@ -35,103 +47,49 @@ public class MusicSystem : MonoBehaviour
 
     private void OnDestroy()
     {
-        transitionCts?.Cancel();
-        transitionCts?.Dispose();
+        if (Instance == this) Instance = null;
     }
 
-    public async UniTask PlayTrack(MusicTrackType trackType, bool crossfade = true)
+    public void SetEnvironment(IAmbientEnvironment value) => environment = value;
+
+    // Whether the local body has food and health enough; the track fades when it no longer has.
+    public void SetWellbeing(bool value) => well = value;
+
+    // A second deed while a braam still sounds adds nothing, unless it is a great one after a small one.
+    public void PlayDeed(bool great)
     {
-        if (library == null || audioService == null) return;
-
-        var track = library.GetTrack(trackType);
-        if (track == null) return;
-
-        if (currentTrackType == trackType && IsPlaying) return;
-
-        transitionCts?.Cancel();
-        transitionCts = new CancellationTokenSource();
-
-        var fadeOutDuration = currentTrack.IsValid && currentTrackType.HasValue ? 
-            library.GetTrack(currentTrackType.Value)?.FadeOutDuration ?? 2f : 2f;
-
-        if (crossfade && currentTrack.IsValid)
-        {
-            var fadeOutTask = currentTrack.FadeOut(fadeOutDuration, transitionCts.Token);
-            
-            var config = AudioPlayConfig.Default(track.Clip);
-            config.Volume = 0f;
-            config.Loop = track.Loop;
-            config.Protection = VoiceProtection.Protected;
-            
-            var newTrack = audioService.Play(AudioChannel.Music, config);
-            currentTrack = newTrack;
-            currentTrackType = trackType;
-
-            var fadeInTask = newTrack.IsValid
-                ? newTrack.FadeVolume(track.Volume, track.FadeInDuration, transitionCts.Token)
-                : UniTask.CompletedTask;
-
-            await UniTask.WhenAll(fadeOutTask, fadeInTask);
-        }
-        else
-        {
-            audioService.Stop(currentTrack);
-
-            var config = AudioPlayConfig.Default(track.Clip);
-            config.Volume = track.Volume;
-            config.Loop = track.Loop;
-            config.Protection = VoiceProtection.Protected;
-            
-            currentTrack = audioService.Play(AudioChannel.Music, config);
-            currentTrackType = trackType;
-        }
+        if (library == null || audioService == null || !UiElements.State.IsOn(UiElement.BraamSound)) return;
+        if (braam.IsActive && (!great || braam.Track.Type == MusicTrackType.GreatDeed)) return;
+        MusicTrackType type = great ? MusicTrackType.GreatDeed : MusicTrackType.Deed;
+        if (library.TryPick(type, braam.Track, out MusicTrack track)) braam.Start(audioService, track);
     }
 
-    public async UniTask Stop(bool fade = true)
+    private void Update()
     {
-        if (!currentTrack.IsValid) return;
+        if (audioService == null || AudioListener.pause) return;
 
-        transitionCts?.Cancel();
-        transitionCts = new CancellationTokenSource();
+        float dt = Time.unscaledDeltaTime;
+        UiElementState state = UiElements.State;
+        braam.Advance(dt, state.IsOn(UiElement.BraamSound), state.Look(UiElement.BraamSound).Opacity, audioService);
+        duck = Mathf.MoveTowards(duck, braam.IsActive ? duckVolume : 1f, dt / duckSeconds);
 
-        var fadeOutDuration = currentTrackType.HasValue ? 
-            library.GetTrack(currentTrackType.Value)?.FadeOutDuration ?? 2f : 2f;
+        radio.Update(dt, state.IsOn(UiElement.RadioSound), duck * state.Look(UiElement.RadioSound).Opacity, radioLibrary, environment, audioService);
+        UpdateCalm(dt, well && !radio.IsHeard && state.IsOn(UiElement.MusicSound), duck * state.Look(UiElement.MusicSound).Opacity);
+    }
 
-        if (fade)
+    private void UpdateCalm(float dt, bool wanted, float gain)
+    {
+        if (calm.IsActive)
         {
-            await currentTrack.FadeOut(fadeOutDuration, transitionCts.Token);
-        }
-        else
-        {
-            audioService?.Stop(currentTrack);
+            calm.Advance(dt, wanted, gain, audioService);
+            if (!calm.IsActive) silence = brokenSilence;
+            return;
         }
 
-        currentTrack = default;
-        currentTrackType = null;
-    }
-
-    public void SetVolume(float volume)
-    {
-        if (currentTrack.IsValid)
-            currentTrack.Source.volume = volume;
-    }
-
-    public async UniTask Pause(float fadeDuration = 0.5f)
-    {
-        if (!currentTrack.IsPlaying) return;
-        
-        await currentTrack.FadeVolume(0f, fadeDuration);
-        audioService?.Pause(currentTrack);
-    }
-
-    public async UniTask Resume(float fadeDuration = 0.5f)
-    {
-        if (!currentTrack.IsValid || currentTrack.IsPlaying) return;
-        
-        var targetVolume = currentTrackType.HasValue ? 
-            library.GetTrack(currentTrackType.Value)?.Volume ?? 1f : 1f;
-        
-        audioService?.Resume(currentTrack);
-        await currentTrack.FadeVolume(targetVolume, fadeDuration);
+        silence -= dt;
+        if (!wanted || silence > 0f || library == null) return;
+        // Runs only once the track is over.
+        silence = RavineRandom.RangeFloat(minSilence, Mathf.Max(minSilence, maxSilence));
+        if (library.TryPick(MusicTrackType.Wellbeing, calm.Track, out MusicTrack track)) calm.Start(audioService, track);
     }
 }

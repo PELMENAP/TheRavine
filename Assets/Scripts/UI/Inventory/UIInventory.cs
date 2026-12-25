@@ -33,6 +33,7 @@ namespace TheRavine.Inventory
         [SerializeField, Min(0.5f)] private float actMessageSeconds = 1.5f;
         [SerializeField] private MineBarStyle mineBarStyle = MineBarStyle.Default;
         [SerializeField] private NestZoneCueSettings nestCue = NestZoneCueSettings.Default;
+        [SerializeField] private WellbeingSettings wellbeingSettings = WellbeingSettings.Default;
 #if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
         [SerializeField, Min(0)] private int devBlockCount = 100;
 #endif
@@ -53,6 +54,7 @@ namespace TheRavine.Inventory
         private ColdHintPresenter coldHint;
         private AgeMilestonePresenter ageMilestone;
         private ColonyCuePresenter colonyCue;
+        private WellbeingPresenter wellbeing;
         private ColonyActPresenter colonyAct;
         private UIInventorySlot[] uiSlots;
         private bool layoutDirty;
@@ -137,6 +139,7 @@ namespace TheRavine.Inventory
             coldHint = new ColdHintPresenter(hudMessage, hintSeconds);
             ageMilestone = new AgeMilestonePresenter(hudMessage, ageMessageSeconds, new[] { ageMature, ageOld, ageNearLimit });
             colonyCue = new ColonyCuePresenter(in nestCue);
+            wellbeing = new WellbeingPresenter(in wellbeingSettings);
             colonyAct = new ColonyActPresenter(hudMessage, actMessageSeconds);
             
 
@@ -201,6 +204,7 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<BodyChangedEvent>(OnBodyChanged);
                 playerEventBus = null;
             }
+            wellbeing?.Reset();
             mineBar?.Hide();
             inventoryInputHandler.UnregisterInput();
             uIDragger.BreakUp();
@@ -640,7 +644,11 @@ namespace TheRavine.Inventory
 
         private void OnForageResult(AEntity entity, ForageResultEvent e) => colonyAct?.OnForage(e.Result);
 
-        private void OnDeed(AEntity entity, DeedEvent e) => hudMessage?.Show(ChronicleView.Recorded(e.Deed), messageSeconds);
+        private void OnDeed(AEntity entity, DeedEvent e)
+        {
+            hudMessage?.Show(ChronicleView.Recorded(e.Deed), messageSeconds);
+            MusicSystem.Instance?.PlayDeed(ChronicleView.IsGreat(e.Deed));
+        }
 
         private void OnBlueprintResult(AEntity entity, PlaceBlueprintResultEvent e)
         {
@@ -672,6 +680,7 @@ namespace TheRavine.Inventory
             coldHint?.Tick(player, Time.unscaledTimeAsDouble);
             ageMilestone?.Tick(player, Time.unscaledTimeAsDouble);
             colonyCue?.Tick(player, Time.unscaledTimeAsDouble);
+            wellbeing?.Tick(player, Time.unscaledTimeAsDouble);
             if (!layoutDirty || player == null || !player.IsRemoteOwner || !player.ProfileInventoryReady ||
                 Time.unscaledTimeAsDouble < nextLayoutSend) return;
             if (player.IsInventoryLayoutAcknowledged(layoutSequence)) { layoutDirty = false; return; }

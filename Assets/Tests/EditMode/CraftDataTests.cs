@@ -90,6 +90,35 @@ public class CraftDataTests
         Assert.IsTrue(MiningLaw.CanMine(mass, maul));
     }
 
+    [Test]
+    public void TheRadioIsSoundOfAChunkABranchAToadstoolAndABinding()
+    {
+        var registry = AssetDatabase.FindAssets("t:ObjectInfoRegistry").Select(AssetDatabase.GUIDToAssetPath)
+            .Select(AssetDatabase.LoadAssetAtPath<ObjectInfoRegistry>).First(r => r.objectInfos.Count > 0);
+        ObjectInfo radio = Named(registry, "Radio");
+        if (radio == null) Assert.Ignore("No radio in the project: run Tools/Ravine/World/Create Radio and commit its assets");
+
+        ref readonly SimulationRules.RulesFrame r = ref SimulationRules.Frame;
+        MaterialVector shift = CraftLaw.ShiftOf(CraftAmbient.None, 1f, in r);
+        foreach (string binding in new[] { "Bark", "Thread" })
+        {
+            ObjectInfo binder = Named(registry, binding);
+            if (binder == null) continue;
+            CraftMix mix = default;
+            mix.Add(Named(registry, "RockChunk").Id, 1);
+            mix.Add(Named(registry, "Branch").Id, 1);
+            mix.Add(Named(registry, "Toadstool").Id, 1);
+            mix.Add(binder.Id, 2);
+            CraftOutcome outcome = CraftLaw.Evaluate(in mix, in shift, _catalog, in r);
+            Assert.IsTrue(outcome.Made, binding);
+            Assert.AreEqual(5, outcome.Number, binding);
+            Assert.AreEqual(0, outcome.Flaw, binding);
+        }
+        Assert.IsTrue(radio.IsRadio);
+        Assert.IsTrue(ObjectTraits.CanLift(radio), "whoever made it can put it up elsewhere");
+        Assert.LessOrEqual(ObjectTraits.Derive(radio, in r).Weight, r.HandleMaxWeight);
+    }
+
     private static ObjectInfo Named(ObjectInfoRegistry registry, string itemId) =>
         registry.objectInfos.FirstOrDefault(info => info != null && info.InventoryItemInfo != null && info.InventoryItemInfo.id == itemId);
 

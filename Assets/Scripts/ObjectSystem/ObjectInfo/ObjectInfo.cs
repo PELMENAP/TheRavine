@@ -103,6 +103,10 @@ public class ObjectInfo : ScriptableObject
     [Tooltip("Made by hands only: the ground never sprouts it.")]
     [SerializeField] private bool isCrafted;
 
+    [Header("Sound")]
+    [Tooltip("Plays the station to whoever is near while it stands.")]
+    [SerializeField] private bool isRadio;
+
     public ushort Id => id;
     public float StoneSize => stoneSize;
     public float Weight => weight;
@@ -112,6 +116,7 @@ public class ObjectInfo : ScriptableObject
     public MaterialVector Material => material;
     public float YieldMul => yieldMul;
     public bool IsCrafted => isCrafted;
+    public bool IsRadio => isRadio;
     public WoodKind WoodKind => woodKind;
     public ushort DefaultAmount => defaultAmount;
     public ushort InitialPoolSize => initialPoolSize;

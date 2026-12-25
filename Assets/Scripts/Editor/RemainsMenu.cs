@@ -10,7 +10,7 @@ public static class RemainsMenu
     public const string MeshFolder = "Assets/Meshes/Remains";
     public const string MaterialFolder = "Assets/Material/Remains";
 
-    private const string ShaderName = "The Ravine/Objects/Remains";
+    internal const string ShaderName = "The Ravine/Objects/Remains";
     private const string BirchBark = "Assets/Sprites/Textures/Birch1 1.png";
     private const string SpruceBark = "Assets/Sprites/Textures/Spruce 1.png";
     private const string BirchLeaves = "Assets/Sprites/Textures/Birch1 2.png";
@@ -92,7 +92,7 @@ public static class RemainsMenu
         FitPrefab(prefab, saplings, material, Vector2.zero);
     }
 
-    private static Mesh SaveMesh(string name, System.Func<int, RemainsMeshBuilder.Surface> build, Vector2 pixels)
+    internal static Mesh SaveMesh(string name, System.Func<int, RemainsMeshBuilder.Surface> build, Vector2 pixels)
     {
         var vertices = new List<Vector3>();
         var normals = new List<Vector3>();
@@ -146,7 +146,7 @@ public static class RemainsMenu
         return new Mesh.LodSelectionCurve(slope, 1f + slope * Mathf.Log(pixels.x, 2f));
     }
 
-    private static Material LoadMaterial(string name, Shader shader, string texturePath, float gloss)
+    internal static Material LoadMaterial(string name, Shader shader, string texturePath, float gloss)
     {
         string path = $"{MaterialFolder}/{name}.mat";
         var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -226,7 +226,7 @@ public static class RemainsMenu
     private static T GetOrAdd<T>(GameObject target) where T : Component =>
         target.TryGetComponent(out T component) ? component : target.AddComponent<T>();
 
-    private static void EnsureFolder(string parent, string name)
+    internal static void EnsureFolder(string parent, string name)
     {
         if (!AssetDatabase.IsValidFolder($"{parent}/{name}")) AssetDatabase.CreateFolder(parent, name);
     }

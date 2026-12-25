@@ -35,6 +35,17 @@ Root: `Assets/Scripts/SFX/`. Assembly: `Audio`; the producers of world sounds ar
 - `ThunderPlayback` queues presented lightning on DSP time, selects a crack for near strikes, and attenuates the sound at arrival using listener distance.
 - `NestDebugView` brightens the relocated nest's ring and plays the spatial sting from `AmbientLibrary` when the listener is in range.
 
+## Music, radio, braams
+
+- `MusicSystem` (`Assets/Scripts/SFX/MusicSoudns/MusicSystem.cs`) plays all three through the Music group. `MusicVoice` is one track with its fades; under a braam the rest steps back.
+- Calm: a `Wellbeing` track of `MusicLibrary` while the local body is well, with a silence between tracks. `WellbeingRule` judges food and health, `WellbeingPresenter` asks it once a second.
+- Braam: `UIInventory.OnDeed` calls `PlayDeed` for a deed of the Chronicle, `GreatDeed` for those of `ChronicleView.IsGreat`. A braam that sounds is not cut by a smaller one.
+- Radio: `RadioPlayer` plays the nearest standing object with `ObjectInfo.IsRadio` in 3D (`WorldAmbienceProbe.TryFindRadio`, twice a second); calm music is silent meanwhile.
+- `RadioProgramme` finds the song and its place by `SimulationClock`, so the station goes on unheard. `RadioLibrary.MoodOf`: rain sad, day funny, night normal; static between songs.
+- Switches and loudness: `UiElement.MusicSound`, `RadioSound`, `BraamSound` in the window View; over them the music volume of the settings.
+- `RadioMenu` (`Assets/Scripts/Editor/RadioMenu.cs`, `RadioMeshBuilder.cs`): `Tools/Ravine/World/Create Radio` writes the thing and recipe 5. Who has hands makes it and puts it down.
+- Tests: `MusicTests`; the recipe in `CraftDataTests`.
+
 ## Who submits
 
 - `RippleStampSystem.OnSplash` submits a positional `WaterRipple` cue through the world sound intake; `RippleTrigger` gates splash audio with `ShoreGain` and a separate cooldown.
@@ -49,4 +60,6 @@ Root: `Assets/Scripts/SFX/`. Assembly: `Audio`; the producers of world sounds ar
 ## Clips
 
 - `SoundBindingSetup` (`Assets/Scripts/Editor/SoundBindingSetup.cs`) fills empty clip fields of both libraries: on Play once per `Revision`, by `Tools/Ravine/Audio/Bind sounds` always.
+- `MusicBindingSetup` (`Assets/Scripts/Editor/MusicBindingSetup.cs`) runs with it: `Music/Special` is calm, `SFX/Braaams` braams, `Music/Radio/<mood>` songs, `Music/Radio/Static` static.
+  A new file in one of these folders is bound by the menu; tuned volumes stay.
 - Imported cue and loop sources are listed in [audio credits](../audio-credits.txt).

@@ -28,6 +28,9 @@ namespace TheRavine.SFX.AmbientSounds
         // Insects of the night, 0..1.
         float ReadNightLife(Vector3 listener);
 
+        // The nearest radio that stands within the radius.
+        bool TryFindRadio(Vector3 listener, float radius, out Vector3 position);
+
         // A point on a steep slope around, a new one with every call.
         bool TryPickCliff(Vector3 listener, float radius, out Vector3 point);
     }

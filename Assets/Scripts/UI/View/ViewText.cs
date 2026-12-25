@@ -6,6 +6,7 @@ public enum ViewGroup : byte
     Fight,
     Body,
     Colony,
+    Sound,
     Count,
 }
 
@@ -20,6 +21,7 @@ public static class ViewText
         <= UiElement.EventsWindow => ViewGroup.Windows,
         <= UiElement.FightLines or UiElement.StrikeCharge => ViewGroup.Fight,
         <= UiElement.BodyCue or UiElement.MiningBar or UiElement.CraftReadout => ViewGroup.Body,
+        UiElement.MusicSound or UiElement.RadioSound or UiElement.BraamSound => ViewGroup.Sound,
         _ => ViewGroup.Colony,
     };
 
@@ -29,6 +31,7 @@ public static class ViewText
         ViewGroup.Fight => "FIGHT",
         ViewGroup.Body => "BODY",
         ViewGroup.Colony => "COLONY",
+        ViewGroup.Sound => "SOUND",
         _ => string.Empty,
     };
 
@@ -53,11 +56,17 @@ public static class ViewText
         UiElement.MiningBar => "Time of mining",
         UiElement.CraftReadout => "Craft readout",
         UiElement.StrikeCharge => "Charge of a blow",
+        UiElement.MusicSound => "Music when all is well",
+        UiElement.RadioSound => "Radio",
+        UiElement.BraamSound => "Call of a deed",
         _ => string.Empty,
     };
 
     public static bool HasPlace(UiElement element) => element is UiElement.StrikeRecovery or UiElement.BlockRecovery or UiElement.DodgeRecovery
         or UiElement.StrikeCharge;
+
+    // What is heard has no size; its strength is its loudness.
+    public static bool HasSize(UiElement element) => GroupOf(element) != ViewGroup.Sound;
 
     public static string Shown(bool available, in UiLook look) => !available ? "None" : look.Shown ? "On" : "Off";
 

@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 using TheRavine.Base;
 
-// What the player sees: each window and each indicator is switched on its own, an indicator also has a size, a strength and, for a recovery, a place.
+// What the player sees: each window, each indicator and each kind of music is switched on its own, an indicator also has a size, a strength and, for a recovery, a place.
 // The window itself is always there, so nothing switched off is lost.
 public sealed class ViewPanel : WindowPanel
 {
@@ -56,7 +56,7 @@ public sealed class ViewPanel : WindowPanel
         var row = new Row(element) { Shown = Choice(root, element, static look => look.Toggled()) };
         if (!indicator) return row;
 
-        row.Size = Choice(root, element, static look => look.NextSize());
+        if (ViewText.HasSize(element)) row.Size = Choice(root, element, static look => look.NextSize());
         row.Fade = Choice(root, element, static look => look.NextFade());
         if (ViewText.HasPlace(element)) row.Place = Choice(root, element, static look => look.NextPlace());
         return row;

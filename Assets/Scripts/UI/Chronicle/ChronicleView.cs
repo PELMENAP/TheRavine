@@ -62,5 +62,8 @@ public static class ChronicleView
 
     public static string Advice(in ChronicleEvent e) => e.Descendants <= 0 ? NoHeirAdvice : HeirKeeps;
 
+    // What a line does once in a generation or less often.
+    public static bool IsGreat(byte deed) => (Deed)deed is Deed.Child or Deed.BloodPassed or Deed.Winter or Deed.GreyHair or Deed.DeepLine;
+
     public static string Recorded(byte deed) => deed < Rows.Length ? "Chronicle: " + Rows[deed].Name : string.Empty;
 }

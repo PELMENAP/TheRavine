@@ -1,7 +1,10 @@
+using System.Collections.Generic;
 using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.Base;
+using TheRavine.Extensions;
 using TheRavine.Generator;
+using TheRavine.ObjectControl;
 using TheRavine.SFX.AmbientSounds;
 using TheRavine.SFX.Audio;
 
@@ -20,10 +23,14 @@ namespace TheRavine.EntityControl
         private readonly FireEvent fire;
         private readonly WindField wind;
         private readonly MapGenerator map;
+        private readonly ObjectInfoRegistry registry;
+        private readonly List<int> radios = new();
+        private int radiosRevision = -1;
 
-        public WorldAmbienceProbe(MapGenerator map, WeatherEvent weather, FireEvent fire, WindField wind)
+        public WorldAmbienceProbe(MapGenerator map, ObjectInfoRegistry registry, WeatherEvent weather, FireEvent fire, WindField wind)
         {
             this.map = map;
+            this.registry = registry;
             this.weather = weather;
             this.fire = fire;
             this.wind = wind;
@@ -187,6 +194,41 @@ namespace TheRavine.EntityControl
             SoundSurface ground = WorldContactAudio.GroundSurface(map, listener);
             if (ground == SoundSurface.Rock || ground == SoundSurface.Snow || ground == SoundSurface.Unknown) return 0f;
             return math.lerp(BareNightLife, 1f, Greenery(listener, ground));
+        }
+
+        public bool TryFindRadio(Vector3 listener, float radius, out Vector3 position)
+        {
+            position = default;
+            if (map == null || registry == null) return false;
+            if (radiosRevision != registry.Revision)
+            {
+                radiosRevision = registry.Revision;
+                radios.Clear();
+                for (int id = 0; id < registry.IdCapacity; id++)
+                    if (registry.Get(id) is { IsRadio: true }) radios.Add(id);
+            }
+            if (radios.Count == 0) return false;
+
+            float best = radius * radius;
+            bool found = false;
+            Position2Int.Unpack(SoilGrid.ChunkOfWorld(listener.x - radius, listener.z - radius), out int x0, out int z0);
+            Position2Int.Unpack(SoilGrid.ChunkOfWorld(listener.x + radius, listener.z + radius), out int x1, out int z1);
+            for (int z = z0; z <= z1; z++)
+            for (int x = x0; x <= x1; x++)
+            {
+                if (!map.TryGetChunk(Position2Int.Pack(x, z), out ChunkData chunk) || chunk == null || !chunk.Objects.IsCreated) continue;
+                for (int i = 0; i < chunk.Objects.Length; i++)
+                {
+                    ref readonly ObjectInstInfo inst = ref chunk.Objects.ElementAt(i);
+                    if (inst.Amount <= 0 || !radios.Contains(inst.PrefabID)) continue;
+                    float d = (inst.Position - listener).sqrMagnitude;
+                    if (d >= best) continue;
+                    best = d;
+                    position = inst.Position;
+                    found = true;
+                }
+            }
+            return found;
         }
 
         public bool TryPickCliff(Vector3 listener, float radius, out Vector3 point)

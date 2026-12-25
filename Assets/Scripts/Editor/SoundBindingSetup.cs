@@ -87,7 +87,9 @@ public static class SoundBindingSetup
 
     private static void OnPlayMode(PlayModeStateChange change)
     {
-        if (change == PlayModeStateChange.ExitingEditMode && !Application.isBatchMode && IsStale()) Install();
+        if (change != PlayModeStateChange.ExitingEditMode || Application.isBatchMode) return;
+        if (IsStale()) Install();
+        if (MusicBindingSetup.IsStale()) MusicBindingSetup.Install();
     }
 
     private static bool IsStale()
@@ -98,6 +100,12 @@ public static class SoundBindingSetup
     }
 
     [MenuItem(MenuPath)]
+    public static void InstallAll()
+    {
+        Install();
+        MusicBindingSetup.Install();
+    }
+
     public static void Install()
     {
         if (EditorApplication.isPlaying) return;

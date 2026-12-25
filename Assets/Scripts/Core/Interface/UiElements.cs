@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace TheRavine.Base
 {
-    // Every window and indicator the player can switch on its own. The names are the keys of the store: rename none, add at the end.
+    // Every window, indicator and kind of music the player can switch on its own. The names are the keys of the store: rename none, add at the end.
     public enum UiElement : byte
     {
         BodyWindow,
@@ -25,6 +25,9 @@ namespace TheRavine.Base
         MiningBar,
         CraftReadout,
         StrikeCharge,
+        MusicSound,
+        RadioSound,
+        BraamSound,
         Count,
     }
 

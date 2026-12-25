@@ -974,7 +974,10 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         }
 
         ServiceLocator.Services.TryGet(out WindField ambientWind);
-        AmbientSystem.Instance?.SetEnvironment(new TheRavine.EntityControl.WorldAmbienceProbe(map, _weather, _fire, ambientWind));
+        ServiceLocator.Services.TryGet(out ObjectSystem soundObjects);
+        var probe = new TheRavine.EntityControl.WorldAmbienceProbe(map, soundObjects != null ? soundObjects.infoRegistry : null, _weather, _fire, ambientWind);
+        AmbientSystem.Instance?.SetEnvironment(probe);
+        MusicSystem.Instance?.SetEnvironment(probe);
         RippleStampSystem.OnSplash += OnSplash;
 
         if (!TheRavine.Base.WorldAuthority.IsAuthority || !isActiveAndEnabled) return;
@@ -1700,6 +1703,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (_weather != null) _weather.LightningPresented -= OnLightningPresented;
         _weather = null;
         AmbientSystem.Instance?.SetEnvironment(null);
+        MusicSystem.Instance?.SetEnvironment(null);
         _infection?.Dispose();
         _population?.FlushDeferredDisposals();
         _population = null;

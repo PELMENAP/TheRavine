@@ -130,6 +130,12 @@ public class SoundIntakeTests
 
         public float ReadNightLife(Vector3 listener) => NightLife;
 
+        public bool TryFindRadio(Vector3 listener, float radius, out Vector3 position)
+        {
+            position = default;
+            return false;
+        }
+
         public bool TryPickCliff(Vector3 listener, float radius, out Vector3 point)
         {
             point = default;

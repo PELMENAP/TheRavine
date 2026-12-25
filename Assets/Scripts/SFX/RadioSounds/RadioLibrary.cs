@@ -1,6 +1,5 @@
-using UnityEngine;
-using System.Threading;
 using System.Collections.Generic;
+using UnityEngine;
 
 public enum RadioMood
 {
@@ -22,24 +21,30 @@ public class RadioLibrary : ScriptableObject
 {
     [SerializeField] private RadioMoodClips[] moodClips;
     [SerializeField] private AudioClip[] stationStatics;
-    [SerializeField] private AudioClip victoryClip;
-    
+
     [Header("Timing Settings")]
     [SerializeField] private float minStaticDuration = 3f;
     [SerializeField] private float maxStaticDuration = 5f;
+    [SerializeField, Range(0f, 1f)] private float staticVolume = 0.25f;
     [SerializeField] private float moodChangeCooldown = 100f;
+    [Tooltip("Rain at which the station turns to its sad songs.")]
+    [SerializeField, Range(0f, 1f)] private float sadRain = 0.2f;
 
     [Header("3D Audio Settings")]
     [SerializeField] private float minDistance = 5f;
     [SerializeField] private float maxDistance = 30f;
-    
+    [SerializeField, HideInInspector] private int boundRevision;
+
     private Dictionary<RadioMood, RadioMoodClips> moodMap;
+
+    public int BoundRevision => boundRevision;
 
     private void OnEnable() => BuildLookup();
 
     private void BuildLookup()
     {
         moodMap = new Dictionary<RadioMood, RadioMoodClips>();
+        if (moodClips == null) return;
         foreach (var clips in moodClips)
             moodMap[clips.Mood] = clips;
     }
@@ -55,33 +60,12 @@ public class RadioLibrary : ScriptableObject
             ? stationStatics[Random.Range(0, stationStatics.Length)] 
             : null;
 
+    // Rain makes the station sad, a dry day merry.
+    public RadioMood MoodOf(float rain, bool day) => rain >= sadRain ? RadioMood.Sad : day ? RadioMood.Funny : RadioMood.Normal;
+
     public float GetRandomStaticDuration() => Random.Range(minStaticDuration, maxStaticDuration);
+    public float StaticVolume => staticVolume;
     public float MoodChangeCooldown => moodChangeCooldown;
-    public AudioClip VictoryClip => victoryClip;
     public float MinDistance => minDistance;
     public float MaxDistance => maxDistance;
-}
-
-public class RadioInstance
-{
-    public Transform Transform;
-    public AudioHandle CurrentAudio;
-    public RadioMood CurrentMood;
-    public HashSet<int> PlayedInCurrentMood;
-    public CancellationTokenSource Cts;
-    public bool IsPlaying;
-
-    public RadioInstance(Transform transform)
-    {
-        Transform = transform;
-        CurrentMood = RadioMood.Normal;
-        PlayedInCurrentMood = new HashSet<int>();
-        Cts = new CancellationTokenSource();
-    }
-
-    public void Dispose()
-    {
-        Cts?.Cancel();
-        Cts?.Dispose();
-    }
 }
