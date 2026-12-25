@@ -45,6 +45,8 @@ public sealed class GuideReader
         if (player.TryRead(_body) != BodyReadStatus.Ok) return;
         facts.Body = true;
         facts.Hurt = _body.Health < settings.HurtBelow;
+        facts.Struck = player.Body.StruckLately;
+        facts.Touch = TouchButton.IsTouchControl();
 
         bool court = true;
         int count = Math.Min(_body.Count, _body.Rows.Length);

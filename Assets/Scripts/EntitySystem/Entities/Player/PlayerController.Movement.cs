@@ -195,6 +195,7 @@ namespace TheRavine.EntityControl
 
             humanMind ??= new HumanMind(currentController, ViewOrientation.ToWorld, IsSprintHeld);
             humanMind.Bind(currentController);
+            QueueDueStrike();
             if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Court);
             if (Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame) QueueDeposit();
             if (Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame) QueueEat();
@@ -320,6 +321,11 @@ namespace TheRavine.EntityControl
             Vector2 travel = direction.sqrMagnitude > 0f ? direction : brakeDirection;
             float velocityX = travel.x * CurrentSpeed;
             float velocityZ = travel.y * CurrentSpeed;
+            if (StepLunge(dt, terrainModifier, out float2 dash))
+            {
+                velocityX = dash.x;
+                velocityZ = dash.y;
+            }
             terrainResolver.ClipVelocity(ref velocityX, ref velocityZ);
             playerRigidbody.linearVelocity = new Vector3(
                 velocityX,

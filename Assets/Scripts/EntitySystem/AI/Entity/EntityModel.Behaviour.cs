@@ -112,9 +112,11 @@ public partial class EntityModel
         _thresholds.Reinforce(ManagerIndex, Caste, achieved, Brain.Context.CoordMLP.Params.CasteLearnMul);
     }
 
-    public void TakeDamage(float amount, EntityModel source, DeathCause cause = DeathCause.Killed)
+    public void TakeDamage(float amount, EntityModel source, DeathCause cause = DeathCause.Killed) => Harm(amount, cause, source, null);
+
+    private float Harm(float amount, DeathCause cause, EntityModel source, PlayerBody striker)
     {
-        if (amount <= 0f || Stats == null || Stats.IsDisposed) return;
+        if (amount <= 0f || Stats == null || Stats.IsDisposed) return 0f;
         ref readonly var r = ref SimulationRules.Frame;
 
         if (IsAtNest && LastAction == EntityAction.Rest) amount *= r.NestRestDamageMul;
@@ -124,36 +126,25 @@ public partial class EntityModel
             _dormant = false;
             _dormantBlockUntil = SimulationClock.TimeD + r.HibernateWakeCooldown;
         }
-        if (source != null) Points?.MarkNegative(Position2D, r.NegativePoiHit);
+        if (source != null || striker != null) Points?.MarkNegative(Position2D, r.NegativePoiHit);
         Mortality?.NoteHarm(cause, Stats.Hp - amount);
         Stats.Hp -= amount;
         _grid?.NoteHp(this, Stats.Hp, Stats.MaxHealth);
-        if (source != null && !ReferenceEquals(source, this))
-        {
-            _lastAttacker   = source;
-            _lastAttackTime = SimulationClock.TimeD;
-            _threatSource   = source.Position2D;
-            _threatResolved = true;
-            if (source.Colony != Colony)
-            {
-                BreakFamiliarity(source.Stats);
-                NotifyKinOfHarm(source.Stats);
-                Colony?.RaisePressure(amount / math.max(Stats.MaxHealth, 1e-3f) * r.PressureFromDamage);
-            }
-        }
+        if (striker != null || (source != null && !ReferenceEquals(source, this))) NoteAggressor(source, striker, amount);
         if (Stats.Hp > 0f) MarkTickDue();
         SubmitDamageCue(cause, Motor != null ? Motor.Position() : new Vector3(Position2D.x, 0f, Position2D.y), amount, Stats.MaxHealth);
 
         var nest = Nest;
-        if (nest == null) return;
+        if (nest == null) return amount;
         ColonyMarks.Harm(nest, Position2D, amount, Stats.MaxHealth, IsAtNest, in r);
 
         double now = SimulationClock.TimeD;
-        if (now - _lastAlarmCry < r.AlarmCryCooldown || IsDisposed || Stats.Hp <= 0f) return;
+        if (now - _lastAlarmCry < r.AlarmCryCooldown || IsDisposed || Stats.Hp <= 0f) return amount;
         _lastAlarmCry = now;
         var cry = MakeUtterance(Utterance.Repeat(r.AlarmCryToken), (byte)SimulationRules.SpeechLen, Utterance.FlagReflex);
         Emit(in cry);
         nest.RaiseAlarm(r.AlarmCryAmount);
+        return amount;
     }
 
     // Shared damage cue for creatures and the player; routed through SoundDedupe and VoiceBudget.

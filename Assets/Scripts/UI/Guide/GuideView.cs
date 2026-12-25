@@ -29,6 +29,8 @@ public static class GuideView
         GuideLesson.Court => "After death you go on as your descendant",
         GuideLesson.Skills => "The body gets better at what it does",
         GuideLesson.Chronicle => "Deeds of your line outlive the body",
+        GuideLesson.Strike => "Something is striking you",
+        GuideLesson.Guard => "A blow can be met",
         _ => string.Empty,
     };
 
@@ -54,6 +56,12 @@ public static class GuideView
         GuideLesson.Court => string.Concat(Key(HintAction.Court), " near others of your colony to have a child"),
         GuideLesson.Skills => string.Concat(Key(HintAction.Skills), " shows its skills"),
         GuideLesson.Chronicle => string.Concat(Key(HintAction.Chronicle), " shows them and what a death would cost now"),
+        GuideLesson.Strike => f.Touch
+            ? "Tap at it to strike, tap twice to dash and strike"
+            : string.Concat(Key(HintAction.Strike), " at it strikes, ", Key(HintAction.Lunge), " dashes and strikes"),
+        GuideLesson.Guard => f.Touch
+            ? "Block takes half of a blow, Dodge avoids it or makes it worse"
+            : string.Concat(Key(HintAction.Guard), " blocks half, ", Key(HintAction.Dodge), " avoids it or makes it worse"),
         _ => string.Empty,
     });
 

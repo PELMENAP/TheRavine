@@ -165,6 +165,7 @@ public class AttackCommand : EntityCommand
     private EntityCommandStatus Contact(SimulationRules r, float d, float range)
     {
         ExtendWatchdog(model.AttackReadyTime);
+        if (_style != AttackStyle.Pursue) model.Brace(_style == AttackStyle.Stalk ? Stance.Guard : Stance.Dodge);
         bool far = d > range * r.AttackContactFraction;
         if (_closing)
         {
@@ -230,17 +231,16 @@ public class AttackCommand : EntityCommand
         }
         if (!model.TryStartAttackCooldown()) return EntityCommandStatus.Running;
 
-        float energyScale = math.max(math.saturate(stats.En / stats.MaxEnergy), r.AttackMinEnergyScale);
+        float energyScale = CombatLaw.EnergyScale(stats, r);
         stats.En -= cost;
         model.Ledger.Flows.Strike += cost;
 
-        float damage = model.Tuning.AttackDamage * model.AttackDamageMul * energyScale;
+        float damage = CombatLaw.Damage(model.Tuning.AttackDamage, model.AttackDamageMul, energyScale, _dashed,
+            model.CasteMods.GroupBonus, CountAllies(in target, r), r);
         if (model.SinceThreatDisplay < r.SynergyWindow) damage *= r.ThreatenAttackMul;
         if (_ambushed) damage *= r.AmbushDamageMul;
-        if (_dashed)   damage *= r.DashStrikeMul;
         _ambushed = false;
         _dashed   = false;
-        damage *= 1f + r.GroupAttackBonus * model.CasteMods.GroupBonus * CountAllies(in target, r);
 
         var victim = target.Entity;
         var director = TheRavine.SFX.Audio.WorldSoundDirector.Instance;
@@ -251,14 +251,18 @@ public class AttackCommand : EntityCommand
         }
         if (victim != null)
         {
-            victim.TakeDamage(damage, model);
+            BlowResult blow = victim.TakeBlow(damage, model);
             model.NoteVictim(victim);
-            model.Infection?.TryTransmitBite(model, victim);
+            if (blow.Outcome != BlowOutcome.Dodged) model.Infection?.TryTransmitBite(model, victim);
+            damage *= blow.Factor;
         }
         else if (model.Players != null)
         {
-            model.Infection?.TryTransmitBite(model, model.Players.VirologyOf(target.Player));
-            model.Players.ReportHit(target.Player, damage, model);
+            // Taken before the blow: a death may hand the body over to an heir at once.
+            var bitten = model.Players.VirologyOf(target.Player);
+            BlowResult blow = model.Players.ReportHit(target.Player, damage, model);
+            if (blow.Outcome != BlowOutcome.Dodged) model.Infection?.TryTransmitBite(model, bitten);
+            damage *= blow.Factor;
         }
         var victimStats = victim != null ? victim.Stats : model.Players?.StatsOf(target.Player);
         bool outside    = victim == null || victim.Colony != model.Colony;
@@ -269,6 +273,7 @@ public class AttackCommand : EntityCommand
 
         _phase      = Phase.Recover;
         _recoverEnd = SimulationClock.TimeD + r.DashRecovery;
+        model.CommitStance(_recoverEnd);
         model.Motor.Stop();
         return EntityCommandStatus.Running;
     }
@@ -280,15 +285,7 @@ public class AttackCommand : EntityCommand
     private int CountAllies(in HuntTarget target, SimulationRules r)
     {
         int found = model.Perception.FindEntitiesInRadius(target.Position, target.Entity ?? model, r.GroupAttackRadius, Allies);
-        int n = 0;
-        for (int i = 0; i < found; i++)
-        {
-            var e = Allies[i];
-            Allies[i] = null;
-            if (e == null || ReferenceEquals(e, model) || e.SinceAction(EntityAction.Attack) > r.GroupAttackWindow) continue;
-            n++;
-        }
-        return math.min(n, r.GroupAttackMaxCount);
+        return CombatLaw.CountAllies(Allies, found, model, r);
     }
 
     protected override void OnCancel()

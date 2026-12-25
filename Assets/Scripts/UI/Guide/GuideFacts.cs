@@ -5,6 +5,9 @@ public struct GuideFacts
     public bool Body;
     public bool Hungry;
     public bool Hurt;
+    // Another creature struck the body lately.
+    public bool Struck;
+    public bool Touch;
     public bool HasColony;
     public bool AtNest;
     public bool CourtReady;

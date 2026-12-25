@@ -14,10 +14,14 @@ namespace TheRavine.EntityControl
         private bool tracking;
         private bool armed;
         private bool moved;
+        private bool overUi;
 
         public bool IsTracking => tracking;
         public bool IsDragging => tracking && armed && moved;
         public float Side => side;
+        public float2 Start => start;
+        // Whether the press began over the interface; kept after the end.
+        public bool OverUi => overUi;
 
         public static float SquareSide(float2 screen) => SquareFraction * math.min(screen.x, screen.y);
 
@@ -28,14 +32,15 @@ namespace TheRavine.EntityControl
                 && math.abs(position.y - screen.y * 0.5f) <= half;
         }
 
-        public void Begin(float2 position, float2 screen, bool overUi)
+        public void Begin(float2 position, float2 screen, bool pressedUi)
         {
+            overUi = pressedUi;
             tracking = true;
             moved = false;
             start = position;
             last = position;
             side = SquareSide(screen);
-            armed = side > 0f && !overUi && InsideSquare(position, screen);
+            armed = side > 0f && !pressedUi && InsideSquare(position, screen);
         }
 
         public bool Move(float2 position, float thresholdPixels, out float2 delta)

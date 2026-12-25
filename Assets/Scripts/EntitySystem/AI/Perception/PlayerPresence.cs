@@ -22,6 +22,10 @@ public sealed class PlayerPresence
 
     public float2 PositionAt(int index) => _positions[index];
 
+    public Transform TransformAt(int index) => _transforms[index];
+
+    public PlayerBody BodyAt(int index) => _bodies[index];
+
     public void Refresh()
     {
         var players = ServiceLocator.Players.GetAllPlayers();
@@ -126,10 +130,10 @@ public sealed class PlayerPresence
         return i >= 0 ? _virology[i] : null;
     }
 
-    public void ReportHit(Transform player, float damage, EntityModel attacker)
+    public BlowResult ReportHit(Transform player, float damage, EntityModel attacker, PlayerBody striker = null)
     {
         int i = IndexOf(player);
-        if (i >= 0 && _players[i] is PlayerEntity hit) hit.TakeDamage(damage, attacker);
+        return i >= 0 && _players[i] is PlayerEntity hit ? hit.TakeBlow(damage, attacker, striker) : default;
     }
 
     private int IndexOf(Transform player)

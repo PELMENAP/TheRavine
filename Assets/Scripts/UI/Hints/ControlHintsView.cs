@@ -21,12 +21,17 @@ public enum HintAction : byte
     Market,
     Eat,
     Chronicle,
+    Strike,
+    Lunge,
+    Guard,
+    Dodge,
 }
 
 public enum HintGroup : byte
 {
     Body,
     World,
+    Fight,
     Colony,
     Windows,
     Count
@@ -83,6 +88,10 @@ public static class KeyHints
         new(HintAction.Market, HintGroup.Windows, "Exchange", "M", null, nameof(MarketLauncher)),
         new(HintAction.Eat, HintGroup.Body, "Eat what is at hand, or hunt", "G", null, nameof(PlayerController)),
         new(HintAction.Chronicle, HintGroup.Windows, "Chronicle of your line", "K", null, nameof(ChronicleLauncher)),
+        new(HintAction.Strike, HintGroup.Fight, "Strike where you click", "LMB", null, nameof(PlayerController)),
+        new(HintAction.Lunge, HintGroup.Fight, "Dash and strike harder", "LMB twice", null, nameof(PlayerController)),
+        new(HintAction.Guard, HintGroup.Fight, "Block half of a blow", "Shift + LMB", null, nameof(PlayerController)),
+        new(HintAction.Dodge, HintGroup.Fight, "Dodge a blow or take more", "Q + LMB", null, nameof(PlayerController)),
     };
 
     public static readonly string[] PrefKeys = BuildPrefKeys();
@@ -93,6 +102,7 @@ public static class KeyHints
     {
         HintGroup.Body => "BODY",
         HintGroup.World => "WORLD",
+        HintGroup.Fight => "FIGHT",
         HintGroup.Colony => "COLONY",
         HintGroup.Windows => "WINDOWS",
         _ => string.Empty,

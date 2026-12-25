@@ -13,7 +13,7 @@ Read only what the task touches. The Philosophy and Project constraints sections
 | World, chunks, NAL, ticks, camera, render; ravine; landforms; soil, humus | [world](docs/map/world.md), [ravine](docs/map/ravine.md), [landforms](docs/map/landforms.md), [soil](docs/map/soil.md) |
 | Sun, shadows, ambient light, sun shafts; water reflections | [lighting](docs/map/lighting.md), [water](docs/map/water.md) |
 | Map events: fire, wild winds; weather, wind, fog, tornadoes | [map-events](docs/map/map-events.md), [weather](docs/map/weather.md) |
-| Player, Netcode; eating at hand, chronicle | [player-net](docs/map/player-net.md); [player-needs](docs/map/player-needs.md) |
+| Player, Netcode; strikes, block, dodge; eating at hand, chronicle | [player-net](docs/map/player-net.md), [combat](docs/map/combat.md); [player-needs](docs/map/player-needs.md) |
 | Agent motion, birds, other jobs | [docs/map/jobs.md](docs/map/jobs.md) |
 | Entity base classes, mobs, small modules | [docs/map/entities.md](docs/map/entities.md) |
 | Lifecycle, services, saves, settings, timers, input; sound | [docs/map/core.md](docs/map/core.md); [sound](docs/map/sound.md) |

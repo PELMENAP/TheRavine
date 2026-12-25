@@ -115,6 +115,7 @@ namespace TheRavine.Base
             ColonyBoardLauncher.Ensure();
             EventLogLauncher.Ensure();
             GuideLauncher.Ensure();
+            FightButtonsLauncher.Ensure();
             ChronicleLauncher.Ensure();
             actionMapController.DisableAll();
             actionMapController.EnableUI();

@@ -32,6 +32,7 @@ namespace TheRavine.EntityControl
                 case CreatureAct.Build: body.RequestBuild(); break;
                 case CreatureAct.Rest: body.RequestRest(); break;
                 case CreatureAct.Eat: body.RequestForage(); break;
+                case CreatureAct.Fight: body.RequestFight((FightAct)decision.Kind, decision.Aim); break;
             }
         }
     }

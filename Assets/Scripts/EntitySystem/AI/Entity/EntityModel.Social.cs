@@ -133,6 +133,13 @@ public partial class EntityModel
             return true;
         }
 
+        var striker = RecentStriker;
+        if (striker != null)
+        {
+            source = PlaceOf(striker);
+            return true;
+        }
+
         if (SimulationClock.TimeD < _hazardUntil)
         {
             source = _hazardSource;

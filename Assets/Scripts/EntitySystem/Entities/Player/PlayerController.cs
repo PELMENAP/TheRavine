@@ -422,6 +422,7 @@ namespace TheRavine.EntityControl
         {
             isHolding = false;
             isAimMode = false;
+            strikeClicks.Cancel();
             jumpCharge.Cancel();
             forwardTap.Reset();
             if (jumpIndicator != null) jumpIndicator.gameObject.SetActive(false);

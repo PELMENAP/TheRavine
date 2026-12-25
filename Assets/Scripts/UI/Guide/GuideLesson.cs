@@ -12,6 +12,8 @@ public enum GuideTopic : byte
     Court,
     Skills,
     Chronicle,
+    Strike,
+    Guard,
     Count
 }
 
@@ -37,5 +39,7 @@ public enum GuideLesson : byte
     Court,
     Skills,
     Chronicle,
+    Strike,
+    Guard,
     Count
 }

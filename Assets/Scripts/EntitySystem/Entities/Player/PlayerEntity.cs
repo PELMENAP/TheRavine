@@ -8,7 +8,7 @@ using TheRavine.ObjectControl;
 
 namespace TheRavine.EntityControl
 {
-    public class PlayerEntity : AEntity
+    public partial class PlayerEntity : AEntity
     {
         public PlayerControlMode ControlMode { get; private set; }
         private PlayerController playerController;
@@ -712,15 +712,6 @@ namespace TheRavine.EntityControl
                 stats.Hp -= damage;
             }
             return result;
-        }
-
-        // A blow of another creature; called on the server only, where agents run.
-        public void TakeDamage(float amount, EntityModel attacker)
-        {
-            if (!WorldAuthority.IsAuthority || IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return;
-            // Before the blow: a death may hand the body over to an heir at once.
-            body.NoteAttacker(attacker);
-            SoundHarm(DeathCause.Killed, body.TakeHit(amount, attacker?.Colony, rest.Resting, in SimulationRules.Frame));
         }
 
         private void SoundHarm(DeathCause cause, float amount)

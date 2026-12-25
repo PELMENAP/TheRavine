@@ -193,7 +193,7 @@ namespace TheRavine.EntityControl
         private void End(bool canceled)
         {
             if (_gesture.End(canceled))
-                _bus.Invoke(null, new ViewClick());
+                _bus.Invoke(null, new ViewClick { Position = _gesture.Start, OverUi = _gesture.OverUi });
         }
 
         private bool IsOverUi(Vector2 position)

@@ -543,7 +543,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         }
     }
 
-    public bool HasDirectThreat => RecentAttacker != null || ThreateningStranger(out _);
+    public bool HasDirectThreat => RecentAttacker != null || RecentStriker != null || ThreateningStranger(out _);
 
     // A cause outside the danger field. Only it may mark Flight: a panic that marked by the field or by stress would feed itself.
     private bool SensesThreat => SimulationClock.TimeD < _hazardUntil || IsWarned || HasDirectThreat;
@@ -574,7 +574,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
     }
 
     public float AttackDamageMul
-        => 1f + (Virology != null ? Virology.Modifiers.Frenzy : 0f) * SimulationRules.Frame.FrenzyDamageMul;
+        => CombatLaw.FrenzyMul(Virology, in SimulationRules.Frame);
 
     public float BodyEnergy => Stats.En + (Digestion != null ? Digestion.Stomach : 0f) + Carrying;
 
@@ -856,6 +856,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         _foreignSourceModel = null;
         _familiarity = 0f;
         _lastAttacker = null;
+        _striker = null;
         _lastVictim = null;
         _playerTransform = null;
         ChunkFoodIndex.DiscardThing(_foodIndex, ref _heldFood);

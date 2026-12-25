@@ -12,15 +12,15 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1015 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 931 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 865 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 866 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Tests/EditMode/CellTests.cs` | 851 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 848 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 838 |
-| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 833 |
+| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 836 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 788 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 779 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 752 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
@@ -56,8 +56,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 529 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 519 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 517 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 514 |
 | `Assets/Tests/EditMode/ExperimentArmTests.cs` | 512 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
@@ -527,7 +527,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs`
 
-- 12–865 class EntityModel
+- 12–866 class EntityModel
   - 32 Activate
   - 33 Deactivate
   - 48 AssignId
@@ -775,7 +775,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
-- 12–833 class PlayerLineageTests
+- 12–836 class PlayerLineageTests
   - 16 SetUp
   - 23 TearDown
   - 26 SetRule
@@ -810,13 +810,13 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 567 ProfileKeepsTheBodyAndReadsOlderVersions
   - 612 ProfileRefusesMalformedBodies
   - 666 SharedCreatureRulesAllocateNothing
-  - 741 HumanMindTurnsControllerInputIntoADecision
-  - 757 ScriptedMindReplaysItsScriptAndThenIdles
-  - 773 SuspensionDiscardsElapsedMovementTime
-  - 787 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
+  - 744 HumanMindTurnsControllerInputIntoADecision
+  - 760 ScriptedMindReplaysItsScriptAndThenIdles
+  - 776 SuspensionDiscardsElapsedMovementTime
+  - 790 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
   - 32–56 class Fake
     - 51 Fake
-  - 690–728 class Recorder
+  - 690–731 class Recorder
     - 705 SendMove
     - 713 RequestPlace
     - 714 RequestPickUp
@@ -826,13 +826,14 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 722 RequestBuild
     - 724 RequestRest
     - 726 RequestForage
-    - 727 RequestDeposit
-  - 730–739 class FakeController
-    - 734 GetMove
-    - 735 GetAim
-    - 736 MeetEnds
-    - 737 EnableView
-    - 738 DisableView
+    - 729 RequestFight
+    - 730 RequestDeposit
+  - 733–742 class FakeController
+    - 737 GetMove
+    - 738 GetAim
+    - 739 MeetEnds
+    - 740 EnableView
+    - 741 DisableView
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
 
@@ -883,9 +884,42 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 786–794 class RiveParseException
   - 790 RiveParseException
 
+## `Assets/Tests/EditMode/BiosphereBatchTests.cs`
+
+- 15–788 class BiosphereBatchTests
+  - 35 SetField
+  - 38 SetUp
+  - 87 TearDown
+  - 106 Pour
+  - 119 BatchedJobGivesTheSameFieldAsTheStaticChemistryPath
+  - 175 AWaitedTickGivesTheFieldTheSameSteps
+  - 214 FarChunksTakeTurnsAndKeepTheEnergyBalanceAndTheElementMass
+  - 253 DeferredTicksOver64ChunksKeepTheEnergyBalanceAndTheElementMass
+  - 288 TickAndCompletePendingAllocateNothingAfterWarmUp
+  - 306 TurningOffBiospherePreservesActiveCritters
+  - 345 DeferredFruitSearchCellsUsesScheduledTickRuleValue
+  - 380 DeadCellsReturnEnergyToLocalSoilSubCellWithExactConservation
+  - 421 TryAddFruitCrossesChunkBorderWhenHomeCellAndChunkAreBlocked
+  - 440 ExplicitLoggingSamplesSpeciesAndUniformMassWithoutAPanel
+  - 481 DeferredSlotsRefreshAfterExpansionAndChunkRemoval
+  - 523 SyncChunksPicksUpAddedAndRemovedChunksImmediately
+  - 559 ChunkAt
+  - 570 Quiet
+  - 580 ExpectedStock
+  - 584 WorldX
+  - 585 WorldZ
+  - 587 ACellAtAChunkEdgeFoundsAMutatedCellInTheEmptyNeighbourChunkAfterTwoTicks
+  - 622 AnEmigrantThatTheTargetRefusesReturnsItsEnergyToTheSoilAndTheLedgerBalances
+  - 651 ASporeLandsAtTheRuleDistanceAndPaysItsCost
+  - 688 ASporeToAnUnloadedChunkReturnsItsEnergyToTheSoil
+  - 714 RunScaled
+  - 727 OneTickAtTimeScaleTwoEqualsTwoTicksAtTimeScaleOne
+  - 740 TheTimeScaleIsARuleBetweenTheBounds
+  - 749 ContestedChunksAreCountedInTheLogColumns
+
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 
-- 11–787 class PlayerEntity
+- 11–778 class PlayerEntity
   - 49 AddComponentsToEntity
   - 62 AddCreatureComponents
   - 102 AddWorldComponents
@@ -938,52 +972,18 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 682 RequestLobby
   - 685 TryEat
   - 698 TryForage
-  - 718 TakeDamage
-  - 726 SoundHarm
-  - 734 TakeHarmSounded
-  - 744 RaidCaravan
-  - 751 RequestPlace
-  - 752 RequestPickUp
-  - 753 RequestCraft
-  - 754 RequestInventoryLayout
-  - 755 IsInventoryLayoutAcknowledged
-  - 757 RestoreProfileVitals
-  - 765 ApplyServerVitals
-  - 773 SetControlMode
-  - 783 DeepClean
-
-## `Assets/Tests/EditMode/BiosphereBatchTests.cs`
-
-- 15–788 class BiosphereBatchTests
-  - 35 SetField
-  - 38 SetUp
-  - 87 TearDown
-  - 106 Pour
-  - 119 BatchedJobGivesTheSameFieldAsTheStaticChemistryPath
-  - 175 AWaitedTickGivesTheFieldTheSameSteps
-  - 214 FarChunksTakeTurnsAndKeepTheEnergyBalanceAndTheElementMass
-  - 253 DeferredTicksOver64ChunksKeepTheEnergyBalanceAndTheElementMass
-  - 288 TickAndCompletePendingAllocateNothingAfterWarmUp
-  - 306 TurningOffBiospherePreservesActiveCritters
-  - 345 DeferredFruitSearchCellsUsesScheduledTickRuleValue
-  - 380 DeadCellsReturnEnergyToLocalSoilSubCellWithExactConservation
-  - 421 TryAddFruitCrossesChunkBorderWhenHomeCellAndChunkAreBlocked
-  - 440 ExplicitLoggingSamplesSpeciesAndUniformMassWithoutAPanel
-  - 481 DeferredSlotsRefreshAfterExpansionAndChunkRemoval
-  - 523 SyncChunksPicksUpAddedAndRemovedChunksImmediately
-  - 559 ChunkAt
-  - 570 Quiet
-  - 580 ExpectedStock
-  - 584 WorldX
-  - 585 WorldZ
-  - 587 ACellAtAChunkEdgeFoundsAMutatedCellInTheEmptyNeighbourChunkAfterTwoTicks
-  - 622 AnEmigrantThatTheTargetRefusesReturnsItsEnergyToTheSoilAndTheLedgerBalances
-  - 651 ASporeLandsAtTheRuleDistanceAndPaysItsCost
-  - 688 ASporeToAnUnloadedChunkReturnsItsEnergyToTheSoil
-  - 714 RunScaled
-  - 727 OneTickAtTimeScaleTwoEqualsTwoTicksAtTimeScaleOne
-  - 740 TheTimeScaleIsARuleBetweenTheBounds
-  - 749 ContestedChunksAreCountedInTheLogColumns
+  - 717 SoundHarm
+  - 725 TakeHarmSounded
+  - 735 RaidCaravan
+  - 742 RequestPlace
+  - 743 RequestPickUp
+  - 744 RequestCraft
+  - 745 RequestInventoryLayout
+  - 746 IsInventoryLayoutAcknowledged
+  - 748 RestoreProfileVitals
+  - 756 ApplyServerVitals
+  - 764 SetControlMode
+  - 774 DeepClean
 
 ## `Assets/Tests/EditMode/SoundIntakeTests.cs`
 
@@ -2307,6 +2307,25 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 506–519 class GrassCullMath
   - 508 CellRect
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
+
+- 24–516 class PlayerController
+  - 185 OnNetworkSpawn
+  - 194 SetInitialValues
+  - 219 SetUp
+  - 301 BindCamera
+  - 307 ApplyControlType
+  - 329 SavePlayerPosition
+  - 337 DelayedInit
+  - 370 GetPlayerComponents
+  - 385 AttachViewOrientation
+  - 399 ProcessInput
+  - 407 ApplyControlMode
+  - 421 CancelInput
+  - 436 ResetAim
+  - 451 OnNetworkDespawn
+  - 495 OnDisable
+
 ## `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs`
 
 - 8–16 class CritterState
@@ -2334,25 +2353,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 344 Allocate
   - 458 DisposeArrays
   - 507 Dispose
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
-
-- 24–515 class PlayerController
-  - 185 OnNetworkSpawn
-  - 194 SetInitialValues
-  - 219 SetUp
-  - 301 BindCamera
-  - 307 ApplyControlType
-  - 329 SavePlayerPosition
-  - 337 DelayedInit
-  - 370 GetPlayerComponents
-  - 385 AttachViewOrientation
-  - 399 ProcessInput
-  - 407 ApplyControlMode
-  - 421 CancelInput
-  - 435 ResetAim
-  - 450 OnNetworkDespawn
-  - 494 OnDisable
 
 ## `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs`
 

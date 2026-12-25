@@ -26,6 +26,9 @@ namespace TheRavine.EntityControl
         private bool panic;
         private bool hasLastStep;
         private float2 lastStep;
+        private CombatStance stance;
+        private double attackReadyTime;
+        private double struckTime = double.NegativeInfinity;
 
         public FitnessComponent Fitness { get; private set; } = new();
 
@@ -72,6 +75,18 @@ namespace TheRavine.EntityControl
 
         public float RestHealMul => Modifiers.RestHeal;
         public float NestFoodCost => Modifiers.NestFoodCost;
+        public float GroupBonus => Modifiers.GroupBonus;
+
+        public bool AttackReady => SimulationClock.TimeD >= attackReadyTime;
+        public void DelayStrike(double until) => attackReadyTime = math.max(attackReadyTime, until);
+
+        public bool StanceReady => stance.ReadyAt(SimulationClock.TimeD);
+        public bool TryRaiseStance(Stance kind, in SimulationRules.RulesFrame r) => stance.TryRaise(kind, stats, SimulationClock.TimeD, in r, out _);
+        public void CommitStance(double recovered) => stance.Commit(recovered);
+        public BlowResult MeetBlow(float amount, in SimulationRules.RulesFrame r) => stance.Meet(amount, SimulationClock.TimeD, RavineRandom.RangeFloat(), in r);
+
+        public void NoteStruck() => struckTime = SimulationClock.TimeD;
+        public bool StruckLately => SimulationClock.TimeD - struckTime < SimulationRules.Frame.WarnWindow;
 
         public bool IsHungry { get; private set; }
 
@@ -162,6 +177,9 @@ namespace TheRavine.EntityControl
             hazardUntil = 0d;
             panic = false;
             hasLastStep = false;
+            stance = default;
+            attackReadyTime = 0d;
+            struckTime = double.NegativeInfinity;
             courtUntil = 0d;
             nextTaskPost = 0d;
             StoredTotal = 0f;

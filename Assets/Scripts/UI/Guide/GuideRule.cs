@@ -18,6 +18,8 @@ public static class GuideRule
         GuideLesson.Court => GuideTopic.Court,
         GuideLesson.Skills => GuideTopic.Skills,
         GuideLesson.Chronicle => GuideTopic.Chronicle,
+        GuideLesson.Strike => GuideTopic.Strike,
+        GuideLesson.Guard => GuideTopic.Guard,
         _ => GuideTopic.Count,
     };
 
@@ -25,6 +27,11 @@ public static class GuideRule
     public static GuideLesson Select(in GuideFacts f, int closed, int learned, float pickUpRange)
     {
         if (Open(closed, GuideTopic.Move)) return GuideLesson.Move;
+        if (f.Body && f.Struck)
+        {
+            if (Open(closed, GuideTopic.Strike)) return GuideLesson.Strike;
+            if (Open(closed, GuideTopic.Guard)) return GuideLesson.Guard;
+        }
         if (Open(closed, GuideTopic.Eat) && f.Body && f.Hungry)
         {
             if (f.HasFood) return GuideLesson.Eat;

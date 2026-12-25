@@ -84,6 +84,7 @@ namespace TheRavine.EntityControl
                 target = new Vector3(point.x, SpawnHeightY, point.y);
             }
 
+            lunging = false;
             Relocate(target);
             ClearHeld();
 

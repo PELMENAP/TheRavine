@@ -1,3 +1,4 @@
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace TheRavine.EntityControl
@@ -14,5 +15,6 @@ namespace TheRavine.EntityControl
         bool RequestBuild();
         bool RequestRest();
         bool RequestForage();
+        bool RequestFight(FightAct act, float2 aim);
     }
 }

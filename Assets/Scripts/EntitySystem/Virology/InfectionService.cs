@@ -80,12 +80,16 @@ namespace TheRavine.EntityControl.Virology
         }
 
         public bool TryTransmitBite(EntityModel attacker, EntityModel target)
-            => Resolve(target) != null && TryTransmitBite(attacker, target.Virology);
+            => TryTransmitBite(attacker?.Virology, target);
 
-        public bool TryTransmitBite(EntityModel attacker, VirologyComponent target)
+        public bool TryTransmitBite(VirologyComponent virology, EntityModel target)
+            => Resolve(target) != null && TryTransmitBite(virology, target.Virology);
+
+        public bool TryTransmitBite(EntityModel attacker, VirologyComponent target) => TryTransmitBite(attacker?.Virology, target);
+
+        public bool TryTransmitBite(VirologyComponent virology, VirologyComponent target)
         {
             if (!_created || target == null || !target.IsCreated || target.IsDisposed) return false;
-            var virology = attacker?.Virology;
             if (virology == null || !virology.IsCreated || virology.IsDisposed) return false;
             ref readonly var r = ref SimulationRules.Frame;
             float chance = r.BiteTransmissionChance * (1f + virology.Modifiers.BiteSeek * r.BiteSeekTransmitMul);

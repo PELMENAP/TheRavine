@@ -95,7 +95,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 - `ChunkFoodIndex`: food, corpses, payloads and taboo marks per chunk; `TryFindNearestFood`, `TryClaim`, `BiteMeat`. Food on any of a terrain cell's four build cells counts.
 - `TerrainSensor`, `TerrainSample`, `TerrainSteering`: terrain rings around an agent and the steering bias from them.
 - `ObjectSensor.Scan`: the nearest liftable thing and the nearest one for the nest within `ObjectSenseRadius` cells; `ObjectTraits`: its properties. `TryFindNearest`: rule off.
-- `WarmthField`: scalar field on hashed cells. `PlayerPresence`: players as seen by agents (`TryFindNearest`); `ReportHit` wounds by `PlayerBody.TakeHit`, the law of `EntityModel.TakeDamage`.
+- `WarmthField`: scalar field on hashed cells. `PlayerPresence`: players as seen by agents (`TryFindNearest`); `ReportHit` wounds a player by the law of agents: `docs/map/combat.md`.
 
 ## Per-agent Burst systems
 

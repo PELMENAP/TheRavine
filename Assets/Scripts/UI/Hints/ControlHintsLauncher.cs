@@ -132,6 +132,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
         _bus.Subscribe<PickUpEvent>(OnPickUp);
         _bus.Subscribe<DepositResultEvent>(OnDeposit);
         _bus.Subscribe<ForageResultEvent>(OnForage);
+        _bus.Subscribe<FightResultEvent>(OnFight);
         _bus.Subscribe<PlaceBlueprintResultEvent>(OnBlueprint);
         _bus.Subscribe<MarkResultEvent>(OnMark);
         _bus.Subscribe<BuildResultEvent>(OnBuild);
@@ -151,6 +152,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
             _bus.Unsubscribe<PickUpEvent>(OnPickUp);
             _bus.Unsubscribe<DepositResultEvent>(OnDeposit);
             _bus.Unsubscribe<ForageResultEvent>(OnForage);
+            _bus.Unsubscribe<FightResultEvent>(OnFight);
             _bus.Unsubscribe<PlaceBlueprintResultEvent>(OnBlueprint);
             _bus.Unsubscribe<MarkResultEvent>(OnMark);
             _bus.Unsubscribe<BuildResultEvent>(OnBuild);
@@ -209,6 +211,18 @@ public sealed class ControlHintsLauncher : MonoBehaviour
     private void OnForage(AEntity sender, ForageResultEvent e)
     {
         if (PlayerForaging.Fed((ForageResult)e.Result)) _state.Mark(HintAction.Eat);
+    }
+
+    private void OnFight(AEntity sender, FightResultEvent e)
+    {
+        if (e.Result > (byte)FightResult.Escaped) return;
+        _state.Mark((FightAct)e.Act switch
+        {
+            FightAct.Lunge => HintAction.Lunge,
+            FightAct.Guard => HintAction.Guard,
+            FightAct.Dodge => HintAction.Dodge,
+            _ => HintAction.Strike,
+        });
     }
 
     private void OnBlueprint(AEntity sender, PlaceBlueprintResultEvent e)

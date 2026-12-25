@@ -170,7 +170,12 @@ namespace TheRavine.EntityControl
             }
         }
 
-        private void OnViewClick(AEntity sender, ViewClick e) => AimPlace(new InputAction.CallbackContext());
+        // With the aim raised a click works on the world, without it a click is a blow.
+        private void OnViewClick(AEntity sender, ViewClick e)
+        {
+            if (isHolding || isAimMode || crosshair.gameObject.activeSelf) AimPlace(new InputAction.CallbackContext());
+            else if (!e.OverUi) StrikeClick(e.Position);
+        }
 
         private void AimPlace(InputAction.CallbackContext obj)
         {

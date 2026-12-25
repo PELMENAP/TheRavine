@@ -14,6 +14,7 @@ namespace TheRavine.EntityControl
         Build,
         Rest,
         Eat,
+        Fight,
     }
 
     public struct CreatureDecision
