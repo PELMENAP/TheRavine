@@ -709,8 +709,8 @@ namespace TheRavine.EntityControl
         public bool RequestMarketCancel(int lotId) => playerController != null && playerController.RequestMarketCancel(lotId);
         public bool RequestMarketQuote(int objectId) => playerController != null && playerController.RequestMarketQuote(objectId);
         public bool RequestMarketWatch(int objectId) => playerController != null && playerController.RequestMarketWatch(objectId);
-        public bool RequestCasino(CasinoVerb verb, int level, int bet, int choice)
-            => playerController != null && playerController.RequestCasino(verb, level, bet, choice);
+        public bool RequestCasino(CasinoVerb verb, long cell, byte level, int lines, int coins)
+            => playerController != null && playerController.RequestCasino(verb, cell, level, lines, coins);
         public bool RequestDeal(in DealRequest request) => playerController != null && playerController.RequestDeal(in request);
         public bool RequestDealView(int tab, bool keep) => playerController != null && playerController.RequestDealView(tab, keep);
         public bool RequestLobby(LobbyAction action, int target, float[] delta, float energy, long offer)

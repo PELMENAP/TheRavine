@@ -107,6 +107,10 @@ public class ObjectInfo : ScriptableObject
     [Tooltip("Plays the station to whoever is near while it stands.")]
     [SerializeField] private bool isRadio;
 
+    [Header("Slot machine")]
+    [Tooltip("Takes coins from whoever reaches it while it stands, against the house of its cell.")]
+    [SerializeField] private bool isSlotMachine;
+
     public ushort Id => id;
     public float StoneSize => stoneSize;
     public float Weight => weight;
@@ -117,6 +121,7 @@ public class ObjectInfo : ScriptableObject
     public float YieldMul => yieldMul;
     public bool IsCrafted => isCrafted;
     public bool IsRadio => isRadio;
+    public bool IsSlotMachine => isSlotMachine;
     public WoodKind WoodKind => woodKind;
     public ushort DefaultAmount => defaultAmount;
     public ushort InitialPoolSize => initialPoolSize;

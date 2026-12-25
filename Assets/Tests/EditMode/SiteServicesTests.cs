@@ -93,6 +93,17 @@ public class SiteServicesTests
     }
 
     [Test]
+    public void TheHouseOfAMachineIsThePostThenTheNestThenTheVault()
+    {
+        Assert.AreEqual(Account(1), SiteServices.HouseAt(_registry, new float2(51f, 0f), _rules), "a nest without a post");
+        Assert.AreEqual(MoneyAccounts.Vault, SiteServices.HouseAt(_registry, new float2(200f, 0f), _rules), "the wild");
+
+        Raise(0, 44, 0.5f, 5);
+        Assert.AreEqual(Account(0), SiteServices.HouseAt(_registry, new float2(44f, 0f), _rules), "a post stands in a foreign nest");
+        Assert.AreEqual(Account(1), SiteServices.HouseAt(_registry, new float2(54f, 0f), _rules), "beside the post");
+    }
+
+    [Test]
     public void ACustomerPaysTheOwnerOfThePostAndNoMoneyIsMade()
     {
         Raise(0, 0, 0.5f, 5);

@@ -16,8 +16,7 @@ public sealed partial class SimulationRules
     private const int MaxQuantityBound = 10_000;
     private const int MaxPriceBuckets = 128;
     private const float MaxFee = 0.5f;
-    private const int MaxCasinoPay = 10_000;
-    private const int MaxCasinoBet = 10_000;
+    private const int MaxSlotNumber = 10_000;
 
     [SerializeField] private bool economyEnabled;
     [SerializeField] private long playerStartMoney;
@@ -42,16 +41,19 @@ public sealed partial class SimulationRules
     [SerializeField] private long guestRestFee = 1;
     [SerializeField] private float guestRestInterval = 5f;
 
-    // The slot machine at a trading post, in game money only.
+    // Slot machines, in game money only.
     [SerializeField] private bool casinoEnabled;
-    // Pays of the twelve symbols for two to five in a row at a bet of ten; the bonus symbol gives free games, the wild none of its own.
-    [SerializeField] private int[] casinoPays = DefaultCasinoPays();
-    // Scales the pays of each level to the return of the machine.
-    [SerializeField] private float[] casinoPayoutFactors = { 0.47f, 0.8f, 0.71f };
-    [SerializeField] private int casinoMaxBet = 1000;
-    // The share of the house's treasury a single spin may win.
-    [SerializeField, Range(0f, 1f)] private float casinoMaxWinShare = 0.25f;
-    [SerializeField] private int casinoMaxFreeGames = 1000;
+    // Six plain symbols, a wild and a scatter. The pays are per coin of a line.
+    [SerializeField] private SlotSymbol[] slotSymbols = DefaultSlotSymbols();
+    [SerializeField] private int slotFreeGames = 5;
+    // The most a spin wins, in costs of it.
+    [SerializeField] private int slotTopWin = 50;
+    // The most coins on one line.
+    [SerializeField] private int slotMaxCoins = 50;
+    // How long a spin takes any body.
+    [SerializeField] private float slotSpinSeconds = 2f;
+    // The share of its money the house may lose in a spin: it takes only a cost whose top win fits.
+    [SerializeField, Range(0f, 1f)] private float slotMaxWinShare = 0.25f;
 
     // How often open deals are settled.
     [SerializeField] private float dealStepInterval = 0.5f;
@@ -182,14 +184,13 @@ public sealed partial class SimulationRules
     [SerializeField] private Vector2 tradeLendRange = new(0f, 1f);
     [SerializeField] private float tradeLendStep = 0.2f;
 
-    private static int[] DefaultCasinoPays() => new[]
+    // Branch, bark, resin, porcini, stone maul and radio, the toadstool as the wild and the torch as the scatter.
+    private static SlotSymbol[] DefaultSlotSymbols() => new SlotSymbol[]
     {
-        5, 15, 35, 50, 5, 15, 35, 50, 5, 15, 35, 50, 5, 15, 35, 50,
-        20, 50, 100, 300, 20, 50, 100, 300, 20, 50, 100, 300,
-        50, 100, 300, 500, 50, 100, 300, 500,
-        100, 500, 1000, 5000,
-        1, 5, 10, 30,
-        0, 0, 0, 0,
+        new() { objectId = 45, weight = 7, pay3 = 3, pay4 = 5, pay5 = 10 }, new() { objectId = 46, weight = 6, pay3 = 3, pay4 = 6, pay5 = 12 },
+        new() { objectId = 47, weight = 5, pay3 = 4, pay4 = 8, pay5 = 16 }, new() { objectId = 13, weight = 3, pay3 = 6, pay4 = 12, pay5 = 24 },
+        new() { objectId = 53, weight = 3, pay3 = 10, pay4 = 20, pay5 = 40 }, new() { objectId = 54, weight = 2, pay3 = 15, pay4 = 30, pay5 = 50 },
+        new() { objectId = 12, role = SlotRole.Wild, weight = 4 }, new() { objectId = 50, role = SlotRole.Scatter, weight = 2 },
     };
     [SerializeField] private float lotLifetime = 600f;
     [SerializeField] private int maxLotsPerOwnerPerGood = 4;
@@ -322,11 +323,9 @@ public sealed partial class SimulationRules
     public Vector2 TradeLendRange => tradeLendRange;
     public float TradeLendStep => tradeLendStep;
     public bool CasinoEnabled => casinoEnabled;
-    public int[] CasinoPays => casinoPays;
-    public float CasinoPayoutFactor(int level) => casinoPayoutFactors[Mathf.Clamp(level, 1, casinoPayoutFactors.Length) - 1];
-    public int CasinoMaxBet => casinoMaxBet;
-    public float CasinoMaxWinShare => casinoMaxWinShare;
-    public int CasinoMaxFreeGames => casinoMaxFreeGames;
+    public SlotSet Slot => new(slotSymbols, slotFreeGames, slotTopWin, slotMaxCoins);
+    public float SlotSpinSeconds => slotSpinSeconds;
+    public float SlotMaxWinShare => slotMaxWinShare;
     public float NestFee => nestFee;
     public float PostFee => postFee;
     public float PostStorageShare => postStorageShare;
@@ -471,14 +470,7 @@ public sealed partial class SimulationRules
         tradeLendRange.x = Mathf.Clamp01(tradeLendRange.x);
         tradeLendRange.y = Mathf.Clamp(tradeLendRange.y, tradeLendRange.x, 1f);
         tradeLendStep = Mathf.Max(tradeLendStep, 0f);
-        if (casinoPays == null || casinoPays.Length != 48) casinoPays = DefaultCasinoPays();
-        for (int i = 0; i < casinoPays.Length; i++) casinoPays[i] = Mathf.Clamp(casinoPays[i], 0, MaxCasinoPay);
-        if (casinoPayoutFactors == null || casinoPayoutFactors.Length != 3) casinoPayoutFactors = new[] { 0.47f, 0.8f, 0.71f };
-        for (int i = 0; i < casinoPayoutFactors.Length; i++)
-            casinoPayoutFactors[i] = casinoPayoutFactors[i] >= 0f ? Mathf.Min(casinoPayoutFactors[i], 1f) : 0f;
-        casinoMaxBet = Mathf.Clamp(casinoMaxBet, 10, MaxCasinoBet);
-        casinoMaxWinShare = casinoMaxWinShare >= 0f ? Mathf.Min(casinoMaxWinShare, 1f) : 0f;
-        casinoMaxFreeGames = Mathf.Clamp(casinoMaxFreeGames, 0, 1000);
+        ValidateSlot();
         if (!(lotLifetime >= 1f)) lotLifetime = 1f;
         maxLotsPerOwnerPerGood = Mathf.Clamp(maxLotsPerOwnerPerGood, 2, 64);
         maxOrderQuantity = Mathf.Clamp(maxOrderQuantity, 1, MaxQuantityBound);
@@ -502,5 +494,42 @@ public sealed partial class SimulationRules
         tradeToleranceRange.x = Mathf.Max(tradeToleranceRange.x, 0f);
         tradeToleranceRange.y = Mathf.Max(tradeToleranceRange.y, tradeToleranceRange.x);
         tradeToleranceStep = Mathf.Max(tradeToleranceStep, 0f);
+    }
+
+    private void ValidateSlot()
+    {
+        if (!HasSlotRoles(slotSymbols)) slotSymbols = DefaultSlotSymbols();
+        int weight = 0;
+        for (int i = 0; i < slotSymbols.Length; i++)
+        {
+            ref SlotSymbol symbol = ref slotSymbols[i];
+            symbol.weight = Mathf.Clamp(symbol.weight, 0, MaxSlotNumber);
+            symbol.pay3 = Mathf.Clamp(symbol.pay3, 0, MaxSlotNumber);
+            symbol.pay4 = Mathf.Clamp(symbol.pay4, symbol.pay3, MaxSlotNumber);
+            symbol.pay5 = Mathf.Clamp(symbol.pay5, symbol.pay4, MaxSlotNumber);
+            weight += symbol.weight;
+        }
+        if (weight == 0) slotSymbols = DefaultSlotSymbols();
+        slotFreeGames = Mathf.Clamp(slotFreeGames, 0, SlotLaw.MaxFreeGames);
+        slotTopWin = Mathf.Clamp(slotTopWin, 1, MaxSlotNumber);
+        slotMaxCoins = Mathf.Clamp(slotMaxCoins, 1, MaxSlotNumber);
+        if (!(slotSpinSeconds > 0f)) slotSpinSeconds = 0.1f;
+        slotMaxWinShare = slotMaxWinShare >= 0f ? Mathf.Min(slotMaxWinShare, 1f) : 0f;
+
+        double back = SlotLaw.Return(Slot);
+        if (back >= 1d) Debug.LogWarning($"SimulationRules: a slot machine returns {back:0.###} of its cost, the house loses");
+    }
+
+    private static bool HasSlotRoles(SlotSymbol[] symbols)
+    {
+        if (symbols == null || symbols.Length != SlotLaw.Symbols) return false;
+        int wilds = 0, scatters = 0;
+        foreach (SlotSymbol symbol in symbols)
+        {
+            if (symbol.role == SlotRole.Wild) wilds++;
+            else if (symbol.role == SlotRole.Scatter) scatters++;
+            else if (symbol.role != SlotRole.Plain) return false;
+        }
+        return wilds == 1 && scatters == 1;
     }
 }

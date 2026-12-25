@@ -294,9 +294,7 @@ namespace TheRavine.EntityControl
         {
             bool ok = false;
             int prefabId = ObjectInstInfo.PlaceholderId, amount = 0;
-            if (aimComponent != null && TryResolveEditor(position,
-                    math.max(aimComponent.PickDistance * math.SQRT2, aimComponent.CrosshairDistance),
-                    out MapGenerator generator, out ObjectSystem objects, out float reach))
+            if (aimComponent != null && TryResolveEditor(position, PickReach, out MapGenerator generator, out ObjectSystem objects, out float reach))
             {
                 bool canReceive = CanReceive(generator, objects, position, level);
 

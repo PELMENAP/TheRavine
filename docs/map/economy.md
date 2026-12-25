@@ -4,7 +4,7 @@ Flag: `SimulationRules.economyEnabled` (off in the asset). World switch: `featur
 It turns on economy, bounties, caravans, knowledge trade and loans (`OpenEconomy`); without a loaded world it is off. Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`.
 Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests`, `ColonyTraderTests`,
 `MarketViewDataTests`, `MarketViewTests`,
-`SiteServicesTests`, `LobbyTests`, `SlotMachineTests`, `BountyTests`, `KnowledgeTradeTests`, `CaravanTests`, `LoanTests`,
+`SiteServicesTests`, `LobbyTests`, `SlotLawTests`, `SlotMachineTests`, `SlotPacketTests`, `BountyTests`, `KnowledgeTradeTests`, `CaravanTests`, `LoanTests`,
 `DealPanelViewTests`, `PeddlerTests` in `Assets/Tests/EditMode/`.
 
 ## Entry points
@@ -24,10 +24,12 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `PlayerMarket` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | Pure request validation, `MarketResult` |
 | `PlayerController.Market.cs` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Market.cs` | Market RPCs, the player as `ITradeParty` |
 | `MarketCommand` | `Assets/Scripts/Terminal/MarketCommand.cs` | `~market list / book / buy / sell / cancel` |
-| `SiteServices`, `GuestRest` | `Assets/Scripts/EntitySystem/Economy/SiteServices.cs` | Trading post test, fee of a place, guest of a nest, paid stay |
+| `SiteServices`, `GuestRest` | `Assets/Scripts/EntitySystem/Economy/SiteServices.cs` | Trading post test, fee of a place, house of a slot machine, guest of a nest, paid stay |
 | `Lobby` | `Assets/Scripts/EntitySystem/Economy/Lobby.cs` | Money offered to a colony for a codex act; price of the energy |
-| `SlotMachine` | `Assets/Scripts/EntitySystem/Economy/SlotMachine.cs` | Pure rolls, free games, payout limit, double-or-nothing |
-| `CasinoSlots`, `CalculateWin` | `Assets/Scripts/EntitySystem/Casino/CasinoSlots.cs`, `CalculateWin.cs` | Slot machine panel; paylines shared with the server |
+| `SlotMachine` | `Assets/Scripts/EntitySystem/Economy/SlotMachine.cs` | Money of a spin: cover of the house, cost to it, win from it |
+| `SlotLaw`, `SlotSet`, `SlotSymbol` | `Assets/Scripts/EntitySystem/Economy/SlotLaw.cs` | Pure law of the game: lines, pays, scatters, free games, top win, exact return |
+| `SlotPacket` | `Assets/Scripts/EntitySystem/Economy/SlotPacket.cs` | Answer to a request at a machine; `Encode`, `TryDecode`, `CasinoResultEvent` |
+| `CasinoSlots` | `Assets/Scripts/EntitySystem/Casino/CasinoSlots.cs` | Remains of the former panel, kept while `ClobalCanvas.prefab` refers to them; plays nothing |
 | `IDealBook`, `DealDesk` | `Assets/Scripts/EntitySystem/Economy/Deals.cs`, `DealDesk.cs` | Verbs and results of deals; request dispatch and list rows |
 | `BountyBoard` | `Assets/Scripts/EntitySystem/Economy/BountyBoard.cs` | Money in escrow for energy brought to a colony |
 | `DealPacket` | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | Rows of one deals tab; `Encode`, `TryDecode`, events |
@@ -82,8 +84,11 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
     account or its colony's treasury, and heals as a member; without the money rest is unchanged.
 25. A player offers the colony of the nest it stands in money (`~codex lobby`). The colony takes it when it covers the energy at the cheapest
     plant food price plus `PriceTolerance` and storage stays at `codexMinColonyStore`; it acts as author and pays its own energy.
-26. `casinoEnabled` (off): at a trading post the server rolls a spin; the bet goes to the post's colony, the win comes from it and is at most
-    `casinoMaxWinShare` of its treasury. The last win may be doubled on a fair card while twice the stake stays inside that limit.
+26. `casinoEnabled` (on in the asset, off by default in code): any standing object with `ObjectInfo.IsSlotMachine` is a slot machine without owner, bank or state.
+27. The house follows from its cell (`SiteServices.HouseAt`): the colony of the post there, else of the civil nest, else the vault.
+28. A spin costs lines × coins per line, goes to the house and pays by `SlotLaw`; no win is above `slotTopWin` costs.
+29. The house takes only a cost whose top win fits in `slotMaxWinShare` of its money, so a win is never cut because it is poor.
+30. The return (0.94 with the start values) is the same for every number of lines; `SlotLaw.Return` gives it before the top win.
 
 ## Deals
 - Every held sum is in `MoneyAccounts.Escrow` and has one owner. `IDealBook.Close` returns it at death, disconnect and extinction;
@@ -134,7 +139,7 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 - A save is written as if every open lot were cancelled: money in the holder's balance, goods in stone, vault stock or owed goods, block energy in storage.
 - A party never places or cancels from an `ITradeParty` callback: the book is matching.
 - Money never turns into codex support; a lobby payment and the colony's act happen together or not at all.
-- The slot machine is rolled and paid on the server; a spin and a gamble only move money between the player and the house.
+- The slot machine is rolled and paid on the server; a spin only moves money between the player and the house.
 
 ## Hot paths
 None. `ExchangeService`, `GoodsCensus` and `ColonyTrader` allocate only while their arrays grow and for a colony's first trade.

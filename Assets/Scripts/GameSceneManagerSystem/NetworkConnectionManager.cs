@@ -7,7 +7,7 @@ using TheRavine.EntityControl;
 using Cysharp.Threading.Tasks;
 public sealed class NetworkConnectionManager
 {
-    public const ushort ProtocolVersion = 15;
+    public const ushort ProtocolVersion = 16;
     private static int challengeCapacity;
     private static float challengeLifetime;
     private static float admissionRate;

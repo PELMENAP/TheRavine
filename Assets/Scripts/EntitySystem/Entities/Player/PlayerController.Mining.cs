@@ -19,7 +19,8 @@ namespace TheRavine.EntityControl
         private double mineNextAsk;
         private MiningWork mineWork;
 
-        private float MineReach => math.max(aimComponent.PickDistance * math.SQRT2, aimComponent.CrosshairDistance);
+        // How far a thing may be to be taken off the ground.
+        private float PickReach => math.max(aimComponent.PickDistance * math.SQRT2, aimComponent.CrosshairDistance);
 
         // With a tool in hand the look first seeks a block to mine, and only then a place to put the tool down.
         private bool TryLookAtMineable(in AimStand stand, out ObjectInstInfo target)
@@ -79,7 +80,7 @@ namespace TheRavine.EntityControl
             mineWork = default;
             float seconds = 0f;
             if (aimComponent != null && level < ObjectInfo.MaxLevels && (uint)toolId <= ushort.MaxValue &&
-                TryResolveEditor(cell, MineReach, out MapGenerator generator, out ObjectSystem objects, out _))
+                TryResolveEditor(cell, PickReach, out MapGenerator generator, out ObjectSystem objects, out _))
             {
                 ObjectInfo tool = objects.GetInfo(toolId);
                 if (generator.TryGetObject(cell, level, out ObjectInstInfo target) && MiningLaw.CanMine(objects.GetInfo(target.PrefabID), tool) &&
@@ -106,7 +107,7 @@ namespace TheRavine.EntityControl
             MiningWork work = mineWork;
             Vector3 self = transform.position;
             var at = new float2(self.x, self.z);
-            float reach = MineReach + reachTolerance + LatencyCompensation();
+            float reach = PickReach + reachTolerance + LatencyCompensation();
             if (!ServiceLocator.Services.TryGet(out MapGenerator generator) || !ServiceLocator.Services.TryGet(out ObjectSystem objects) ||
                 !TryGetMortality(out MortalityComponent mortality) || mortality.IsDead || !HasTool(work.Tool) ||
                 !WorldEdits.InReach(at, work.Cell, reach) ||

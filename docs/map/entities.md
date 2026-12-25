@@ -55,7 +55,7 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 
 | Module | Folder | Contents |
 |---|---|---|
-| Casino | `Assets/Scripts/EntitySystem/Casino/` | `CasinoSlots` (panel: requests and animation), `CalculateWin` (paylines), `UICasinoSlots`; [economy](economy.md) |
+| Casino | `Assets/Scripts/EntitySystem/Casino/` | Remains of the former slot machine panel, kept while `ClobalCanvas.prefab` refers to them; the game is in [economy](economy.md) |
 | Interaction | `Assets/Scripts/EntitySystem/Info/InteractionComponent/` | `BindInfo` input references |
 | Skills | `Assets/Scripts/Model/EntitySkills/` | `SkillData` assets for swimming and flying. Player and agent progression uses [skill graphs](ai-skills-stress.md) |
 | Editor tools | `Assets/Scripts/Editor/` | `TreeMeshBaker`, `RemainsMenu`, `SimulationRulesEditor`, `StrainCodonTableBuilder`, grass bakers |

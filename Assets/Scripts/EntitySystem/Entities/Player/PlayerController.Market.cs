@@ -1,10 +1,11 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 using Unity.Mathematics;
 using Unity.Netcode;
 
+using TheRavine.Extensions;
 using TheRavine.Base;
+using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.Inventory;
 
@@ -20,13 +21,9 @@ namespace TheRavine.EntityControl
         private int watchedGood = -1;
         private byte[] sentView;
         private double nextViewTime;
-        // The last win may be staked again on a card, at the post that paid it.
-        private long casinoStake;
-        private int casinoHouse;
         private Unity.Mathematics.Random casinoRng;
-        private CalculateWin casinoLines;
-        private readonly int[,] casinoGrid = new int[CasinoSlots.heightCasino, CasinoSlots.lengthCasino];
-        private readonly List<byte> casinoGrids = new();
+        // Until then the body is at work on its last spin.
+        private double casinoBusyUntil;
         private GoodsBag owed = new();
         private bool leavingMarket;
         private double nextOwedTime;
@@ -75,11 +72,11 @@ namespace TheRavine.EntityControl
             return true;
         }
 
-        // Asks the slot machine of the trading post the body stands at. choice is the card of a double-or-nothing.
-        public bool RequestCasino(CasinoVerb verb, int level, int bet, int choice)
+        // Asks the slot machine that stands at the cell; coins are the ones on each line.
+        public bool RequestCasino(CasinoVerb verb, long cell, byte level, int lines, int coins)
         {
             if (!IsSpawned || !IsOwner) return false;
-            CasinoServerRpc((byte)verb, (byte)math.clamp(level, 0, byte.MaxValue), bet, (byte)math.clamp(choice, 0, byte.MaxValue));
+            CasinoServerRpc((byte)verb, cell, level, lines, coins);
             return true;
         }
 
@@ -278,76 +275,57 @@ namespace TheRavine.EntityControl
         }
 
         [ServerRpc]
-        private void CasinoServerRpc(byte verb, byte level, int bet, byte choice)
+        private void CasinoServerRpc(byte verb, long cell, byte level, int lines, int coins)
         {
-            CasinoResult result = CasinoResult.NotReady;
-            long win = 0, limit = 0;
-            bool canGamble = false;
-            int card = 0;
-            casinoGrids.Clear();
+            var answer = new SlotPacket { Verb = verb == (byte)CasinoVerb.Spin ? CasinoVerb.Spin : CasinoVerb.Info, Result = CasinoResult.NotReady };
             if (ProfileAuthorityReady)
-                result = TryConsumeMarket()
-                    ? TryCasino((CasinoVerb)verb, level, bet, choice, out win, out limit, out canGamble, out card)
-                    : CasinoResult.Busy;
-            long balance = moneyJoined ? economy.Accounts.BalanceOf(MoneyAccount) : 0L;
-            CasinoResultClientRpc(verb, (byte)result, win, balance, limit, canGamble, (byte)card, casinoGrids.ToArray(), OwnerTarget());
+                answer.Result = TryConsumeMarket() ? TryCasino((CasinoVerb)verb, cell, level, lines, coins, answer) : CasinoResult.Busy;
+            if (moneyJoined) answer.Balance = economy.Accounts.BalanceOf(MoneyAccount);
+            CasinoResultClientRpc(answer.Encode(), OwnerTarget());
         }
 
-        private CasinoResult TryCasino(CasinoVerb verb, int level, int bet, int choice, out long win, out long limit, out bool canGamble,
-            out int card)
+        private CasinoResult TryCasino(CasinoVerb verb, long cell, byte level, int lines, int coins, SlotPacket answer)
         {
-            win = 0;
-            limit = 0;
-            canGamble = false;
-            card = 0;
             var rules = SimulationRules.Active;
             if (!rules.CasinoEnabled || !rules.EconomyEnabled) return CasinoResult.Closed;
-            if (verb > CasinoVerb.Gamble) return CasinoResult.BadRequest;
             if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value) return CasinoResult.Dead;
             PlayerBody body = player.Body;
             if (body == null || !body.HasVitals) return CasinoResult.NotReady;
             if (body.IsDead) return CasinoResult.Dead;
-            if ((!moneyJoined && !TryJoinEconomy()) || !ServiceLocator.Services.TryGet(out ColonyRegistry colonies))
+            if ((!moneyJoined && !TryJoinEconomy()) || aimComponent == null || !ServiceLocator.Services.TryGet(out ColonyRegistry colonies) ||
+                !ServiceLocator.Services.TryGet(out MapGenerator generator) || !ServiceLocator.Services.TryGet(out ObjectSystem objects))
                 return CasinoResult.NotReady;
 
+            if (!generator.TryGetObject(cell, level, out ObjectInstInfo inst) || inst.Amount <= 0 ||
+                objects.GetInfo(inst.PrefabID) is not { IsSlotMachine: true })
+                return CasinoResult.NoMachine;
             Vector3 self = transform.position;
-            ColonyState post = SiteServices.PostAt(colonies, new float2(self.x, self.z), rules);
-            if (post == null) return CasinoResult.NoPost;
-            int house = WorldEconomy.AccountOf(post);
-            limit = SlotMachine.Limit(economy.Accounts.BalanceOf(house), rules);
-            if (verb == CasinoVerb.Info) return CasinoResult.Ok;
-            if (casinoRng.state == 0) casinoRng = new Unity.Mathematics.Random((uint)RavineRandom.RangeInt(1, int.MaxValue));
+            if (!WorldEdits.InReach(new float2(self.x, self.z), cell, PickReach + reachTolerance + LatencyCompensation())) return CasinoResult.TooFar;
 
-            CasinoResult result;
-            if (verb == CasinoVerb.Gamble)
-            {
-                if (house != casinoHouse) return CasinoResult.NoGamble;
-                result = SlotMachine.TryGamble(economy.Accounts, MoneyAccount, house, ref casinoStake, choice, rules, ref casinoRng, out card);
-                win = casinoStake;
-            }
-            else
-            {
-                casinoLines ??= new CalculateWin(rules.CasinoPays);
-                casinoStake = 0;
-                result = SlotMachine.TrySpin(economy.Accounts, MoneyAccount, house, level, bet, casinoLines, rules, ref casinoRng,
-                    casinoGrid, casinoGrids, out win, out limit);
-                if (result != CasinoResult.Ok) return result;
-                casinoHouse = house;
-                casinoStake = win;
-            }
-            canGamble = SlotMachine.CanGamble(economy.Accounts, house, casinoStake, rules);
+            int house = SiteServices.HouseAt(colonies, new float2(Position2Int.GetX(cell), Position2Int.GetY(cell)), rules);
+            answer.HouseColony = CodexAuthor.IsColony(house) ? CodexAuthor.ColonyOf(house) : 0;
+            answer.MaxCost = SlotMachine.MaxCost(economy.Accounts.BalanceOf(house), rules);
+            if (verb == CasinoVerb.Info) return CasinoResult.Ok;
+            if (verb != CasinoVerb.Spin || !SlotLaw.IsLegal(lines, coins, rules.Slot)) return CasinoResult.BadRequest;
+            if (SimulationClock.TimeD < casinoBusyUntil) return CasinoResult.Busy;
+
+            if (casinoRng.state == 0) casinoRng = new Unity.Mathematics.Random((uint)RavineRandom.RangeInt(1, int.MaxValue));
+            Span<byte> grids = stackalloc byte[SlotLaw.MaxGrids * SlotLaw.Cells];
+            CasinoResult result = SlotMachine.TrySpin(economy.Accounts, MoneyAccount, house, lines, coins, rules, ref casinoRng, grids,
+                out answer.Win, out int played);
+            if (result != CasinoResult.Ok) return result;
+
+            casinoBusyUntil = SimulationClock.TimeD + rules.SlotSpinSeconds;
+            answer.Grids = grids[..(played * SlotLaw.Cells)].ToArray();
+            answer.MaxCost = SlotMachine.MaxCost(economy.Accounts.BalanceOf(house), rules);
             return result;
         }
 
         [ClientRpc]
-        private void CasinoResultClientRpc(byte verb, byte result, long win, long balance, long limit, bool canGamble, byte card,
-            byte[] grids, ClientRpcParams rpcParams = default)
+        private void CasinoResultClientRpc(byte[] data, ClientRpcParams rpcParams = default)
         {
-            if (!IsOwner) return;
-            entityEventBus?.Invoke(playerEntity, new CasinoResultEvent
-            {
-                Verb = verb, Result = result, Win = win, Balance = balance, Limit = limit, CanGamble = canGamble, Card = card, Grids = grids,
-            });
+            if (IsOwner && SlotPacket.TryDecode(data, out SlotPacket packet))
+                entityEventBus?.Invoke(playerEntity, new CasinoResultEvent { Packet = packet });
         }
 
         [ClientRpc]

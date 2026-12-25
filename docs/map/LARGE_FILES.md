@@ -52,6 +52,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 553 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
+| `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 535 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 535 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 531 |
@@ -65,7 +66,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs` | 509 |
 | `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs` | 506 |
-| `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 506 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
 | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 503 |
 | `Assets/Tests/EditMode/FoodWebTests.cs` | 501 |
@@ -2232,6 +2232,16 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 64 Warn
     - 69 Format
 
+## `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`
+
+- 5–10 struct EconomyGood
+- 12–535 class SimulationRules
+  - 227 GoodAt
+  - 357 EconomyGoodIndex
+  - 364 ValidateEconomy
+  - 499 ValidateSlot
+  - 523 HasSlotRoles
+
 ## `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs`
 
 - 12–535 class ClientGraphics
@@ -2604,15 +2614,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 476 RemoveMember
   - 492 RemapMember
   - 497 Dispose
-
-## `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`
-
-- 5–10 struct EconomyGood
-- 12–506 class SimulationRules
-  - 226 GoodAt
-  - 326 CasinoPayoutFactor
-  - 358 EconomyGoodIndex
-  - 365 ValidateEconomy
 
 ## `Assets/Tests/EditMode/WorldCommandBufferTests.cs`
 

@@ -50,6 +50,13 @@ public static class SiteServices
             : new TradeFee(MoneyAccounts.Vault, rules.NestFee);
     }
 
+    // The account that plays against whoever puts a coin into a machine at p: the colony of the post there, the colony of the nest, or the vault.
+    public static int HouseAt(ColonyRegistry colonies, float2 p, SimulationRules rules)
+    {
+        ColonyState house = PostAt(colonies, p, rules) ?? HostAt(colonies, null, p);
+        return house != null ? WorldEconomy.AccountOf(house) : MoneyAccounts.Vault;
+    }
+
     // The civil colony whose nest holds p and which a body of another colony is a guest of.
     public static ColonyState HostAt(ColonyRegistry colonies, ColonyState own, float2 p)
     {
