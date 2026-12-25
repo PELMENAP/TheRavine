@@ -509,6 +509,9 @@ MonoBehaviour:
   enableGestureSettings: {fileID: 2807706806142661137}
   addGestureButton: {fileID: 4917439594784240975}
   libraryView: {fileID: 4058727373828078489}
+  minScore: 0.75
+  minPointDistance: 3
+  minGestureSize: 24
 --- !u!114 &4058727373828078489
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -719,7 +722,7 @@ MonoBehaviour:
       BaseScore: 0.4
     - Category: 4
       Reserved: 3
-      Max: 8
+      Max: 14
       CriticalSlots: 0
       BaseScore: 0.3
   submergedCutoff: 750

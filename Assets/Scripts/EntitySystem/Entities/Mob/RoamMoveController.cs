@@ -17,7 +17,6 @@ namespace TheRavine.EntityControl
         [SerializeField] private int bezierDetail, bezierFactor;
         [SerializeField] private int movementDelay, movementDelaySpread, defaultDelay, colliderDistance;
         private Vector2 target;
-        private bool side = true, isActive = false;
         private Vector2[] bezierPoints;
         private int currentPointIndex;
         private AEntity entity;
@@ -28,14 +27,12 @@ namespace TheRavine.EntityControl
         }
         public void EnableComponents()
         {
-            isActive = true;
             view.SetActive(true);
             pointTarget.gameObject.SetActive(true);
             pointRandom.gameObject.SetActive(true);
         }
         public void DisableComponents()
         {
-            isActive = false;
             view.SetActive(false);
             pointTarget.gameObject.SetActive(false);
             pointRandom.gameObject.SetActive(false);

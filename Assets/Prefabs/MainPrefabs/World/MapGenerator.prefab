@@ -47,21 +47,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   chunkGenerationSettings:
-    terrainRevision: 1
+    terrainRevision: 3
     isRiver: 1
     endlessFlag: 01010101y
     heightNoiseSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.0025
-      octaves: 3
+      frequency: 0.000625
+      octaves: 5
       lacunarity: 2
       gain: 0.5
       weightedStrength: 0
     riverNoiseSettings:
       noiseType: 1
       fractalType: 2
-      frequency: 0.0023
+      frequency: 0.000575
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -69,23 +69,23 @@ MonoBehaviour:
     temperatureSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.002
+      frequency: 0.0003
       octaves: 2
-      lacunarity: 2
-      gain: 0.3
+      lacunarity: 4
+      gain: 0.2
       weightedStrength: 0
     moistureSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.002
+      frequency: 0.0003
       octaves: 2
-      lacunarity: 2
-      gain: 0.45
+      lacunarity: 4
+      gain: 0.2
       weightedStrength: 0.1
     continentalnessSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.0017
+      frequency: 0.000425
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -93,7 +93,7 @@ MonoBehaviour:
     ruggednessSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.0027
+      frequency: 0.000675
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -101,15 +101,15 @@ MonoBehaviour:
     ridgeNoiseSettings:
       noiseType: 0
       fractalType: 2
-      frequency: 0.0035
-      octaves: 4
+      frequency: 0.0014
+      octaves: 5
       lacunarity: 2
       gain: 0.45
       weightedStrength: 0
     landformWarpSettings:
       noiseType: 0
       fractalType: 0
-      frequency: 0.012
+      frequency: 0.006
       octaves: 1
       lacunarity: 2
       gain: 0.5
@@ -118,7 +118,7 @@ MonoBehaviour:
     - name: Hills
       continentalness: 0.55
       ruggedness: 0.5
-      heightScale: 0.8
+      heightScale: 1.2
       heightOffset: 0
       ridgeWeight: 0
       warpAmplitude: 0
@@ -132,7 +132,7 @@ MonoBehaviour:
       continentalness: 0.1
       ruggedness: 0.25
       heightScale: 0.3
-      heightOffset: -0.7
+      heightOffset: -0.385
       ridgeWeight: 0
       warpAmplitude: 0
       terraceWeight: 0
@@ -145,9 +145,9 @@ MonoBehaviour:
       continentalness: 0.15
       ruggedness: 0.8
       heightScale: 0.65
-      heightOffset: -0.55
+      heightOffset: -0.3025
       ridgeWeight: 0.28
-      warpAmplitude: 30
+      warpAmplitude: 60
       terraceWeight: 0
       terraceStep: 0
       riverWidth: 0.5
@@ -158,14 +158,14 @@ MonoBehaviour:
       continentalness: 0.4
       ruggedness: 0.12
       heightScale: 0.22
-      heightOffset: -0.05
+      heightOffset: -0.027500002
       ridgeWeight: 0
       warpAmplitude: 0
       terraceWeight: 0
       terraceStep: 0
       riverWidth: 1.8
       riverCarve: 1
-      riverWarp: 40
+      riverWarp: 80
       erosion: 0.5
     - name: Plains
       continentalness: 0.6
@@ -173,12 +173,12 @@ MonoBehaviour:
       heightScale: 0.38
       heightOffset: 0.05
       ridgeWeight: 0
-      warpAmplitude: 10
+      warpAmplitude: 20
       terraceWeight: 0
       terraceStep: 0
       riverWidth: 1.2
       riverCarve: 1
-      riverWarp: 20
+      riverWarp: 40
       erosion: 0.8
     - name: Plateau
       continentalness: 0.85
@@ -186,52 +186,98 @@ MonoBehaviour:
       heightScale: 0.5
       heightOffset: 0.38
       ridgeWeight: 0.1
-      warpAmplitude: 15
+      warpAmplitude: 30
       terraceWeight: 0.8
       terraceStep: 0.12
       riverWidth: 0.6
       riverCarve: 1
-      riverWarp: 10
+      riverWarp: 20
       erosion: 1.2
     - name: Badlands
       continentalness: 0.5
       ruggedness: 0.85
-      heightScale: 0.7
+      heightScale: 1.05
       heightOffset: 0.1
       ridgeWeight: 0.2
-      warpAmplitude: 45
+      warpAmplitude: 90
       terraceWeight: 0.5
       terraceStep: 0.08
       riverWidth: 0.7
       riverCarve: 1
-      riverWarp: 25
+      riverWarp: 50
       erosion: 2
     - name: Mountains
       continentalness: 0.9
       ruggedness: 0.85
-      heightScale: 0.82
+      heightScale: 1.23
       heightOffset: 0.22
       ridgeWeight: 0.28
-      warpAmplitude: 14
+      warpAmplitude: 28
       terraceWeight: 0
       terraceStep: 0
       riverWidth: 0.5
       riverCarve: 0.6
-      riverWarp: 5
+      riverWarp: 10
       erosion: 1.5
-    landformBlendRadius: 0.45
-    landformBaseWeight: 0.2
+    landformBlendRadius: 0.32
+    landformBaseWeight: 0.05
     landformContrast: 1.6
     massifNoiseSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.0004
+      frequency: 0.0002
       octaves: 3
       lacunarity: 2
       gain: 0.45
       weightedStrength: 0
     massifThreshold: 0.68
-    massifHeight: 6.5
+    massifHeight: 8.5
+    seaNoiseSettings:
+      noiseType: 0
+      fractalType: 1
+      frequency: 0.00015
+      octaves: 4
+      lacunarity: 2
+      gain: 0.4
+      weightedStrength: 0
+    seaStrength: 1
+    seaOcean: {x: 0.63, y: 0.74}
+    seaPlain: {x: 0.36, y: 0.48}
+    seaHeights: {x: -0.45, y: 0.14}
+    seaRelief: {x: 0.25, y: 0.2}
+    startLandRadius: 1000
+    localRelief:
+      enabled: 1
+      detailNoise:
+        noiseType: 0
+        fractalType: 1
+        frequency: 1
+        octaves: 3
+        lacunarity: 2
+        gain: 0.4
+        weightedStrength: 0
+      patchNoise:
+        noiseType: 0
+        fractalType: 0
+        frequency: 1
+        octaves: 1
+        lacunarity: 2
+        gain: 0.5
+        weightedStrength: 0
+      hillSize: 320
+      cragSize: 260
+      mesaSize: 620
+      duneSize: 90
+      gullySize: 800
+      poolSize: 140
+      patchSize: 2600
+      patch: {x: 0.35, y: 0.6}
+      plainCalm: 0.5
+      wallMargin: 300
+      archipelagoSize: 6000
+      archipelago: {x: 0.45, y: 0.65}
+      islandSize: 700
+      islandHeight: 26
     mountainRegionIndex: 8
     regions:
     - height: 0
@@ -259,6 +305,13 @@ MonoBehaviour:
         riverMax: 0.53
         influenceWidth: 0.08
         riverBedHeight: 0.06
+      relief:
+        hills: 20
+        crags: 32
+        mesas: 0
+        dunes: 0
+        gullies: 0
+        pools: 0
       albedoLayer: 2
       tint: {r: 0.86, g: 0.68, b: 0.84, a: 1}
       grassTint: {r: 0.78, g: 0.42, b: 0.72, a: 1}
@@ -275,6 +328,13 @@ MonoBehaviour:
         riverMax: 0.53
         influenceWidth: 0.08
         riverBedHeight: 0.06
+      relief:
+        hills: 38
+        crags: 34
+        mesas: 0
+        dunes: 0
+        gullies: 0
+        pools: 0
       albedoLayer: 7
       tint: {r: 0, g: 0.2830189, b: 0.021770699, a: 0}
       grassTint: {r: 0, g: 0.28235295, b: 0.023529412, a: 1}
@@ -291,6 +351,13 @@ MonoBehaviour:
         riverMax: 0.53
         influenceWidth: 0.08
         riverBedHeight: 0.06
+      relief:
+        hills: 8
+        crags: 0
+        mesas: 0
+        dunes: 0
+        gullies: 24
+        pools: 0
       albedoLayer: 1
       tint: {r: 1, g: 0.9696857, b: 0, a: 0}
       grassTint: {r: 1, g: 0.88739085, b: 0, a: 1}
@@ -307,6 +374,13 @@ MonoBehaviour:
         riverMax: 0.58
         influenceWidth: 0.18
         riverBedHeight: 0.04
+      relief:
+        hills: 48
+        crags: 16
+        mesas: 0
+        dunes: 0
+        gullies: 0
+        pools: 0
       albedoLayer: 6
       tint: {r: 0, g: 0, b: 0, a: 0}
       grassTint: {r: 0, g: 0, b: 0, a: 0}
@@ -323,6 +397,13 @@ MonoBehaviour:
         riverMax: 0.58
         influenceWidth: 0.18
         riverBedHeight: 0.04
+      relief:
+        hills: 26
+        crags: 45
+        mesas: 0
+        dunes: 0
+        gullies: 24
+        pools: 0
       albedoLayer: 2
       tint: {r: 0, g: 1, b: 0.6880622, a: 0}
       grassTint: {r: 0, g: 1, b: 0.6862745, a: 1}
@@ -339,6 +420,13 @@ MonoBehaviour:
         riverMax: 0.52
         influenceWidth: 0.05
         riverBedHeight: 0.02
+      relief:
+        hills: 0
+        crags: 0
+        mesas: 48
+        dunes: 14
+        gullies: 0
+        pools: 0
       albedoLayer: 3
       tint: {r: 1, g: 0.80950654, b: 0.5518868, a: 0}
       grassTint: {r: 1, g: 0.80784315, b: 0.5529412, a: 1}
@@ -355,6 +443,13 @@ MonoBehaviour:
         riverMax: 0.53
         influenceWidth: 0.08
         riverBedHeight: 0.06
+      relief:
+        hills: 6
+        crags: 26
+        mesas: 36
+        dunes: 0
+        gullies: 0
+        pools: 0
       albedoLayer: 4
       tint: {r: 1, g: 0.41228476, b: 0, a: 0}
       grassTint: {r: 1, g: 0.4117647, b: 0, a: 1}
@@ -371,6 +466,13 @@ MonoBehaviour:
         riverMax: 0.58
         influenceWidth: 0.18
         riverBedHeight: 0.04
+      relief:
+        hills: 42
+        crags: 0
+        mesas: 0
+        dunes: 0
+        gullies: 32
+        pools: 0
       albedoLayer: 1
       tint: {r: 0, g: 0, b: 0, a: 0}
       grassTint: {r: 0, g: 0, b: 0, a: 0}
@@ -387,6 +489,13 @@ MonoBehaviour:
         riverMax: 0.58
         influenceWidth: 0.18
         riverBedHeight: 0.04
+      relief:
+        hills: 18
+        crags: 75
+        mesas: 0
+        dunes: 0
+        gullies: 0
+        pools: 0
       albedoLayer: 0
       tint: {r: 0, g: 0.8862745, b: 0.44379663, a: 0}
       grassTint: {r: 0, g: 0.8862745, b: 0.44313726, a: 1}
@@ -403,11 +512,18 @@ MonoBehaviour:
         riverMax: 0.62
         influenceWidth: 0.22
         riverBedHeight: 0.08
+      relief:
+        hills: 5
+        crags: 0
+        mesas: 0
+        dunes: 0
+        gullies: 0
+        pools: 1
       albedoLayer: 4
       tint: {r: 0.19926937, g: 0.15566039, b: 1, a: 0}
       grassTint: {r: 0.2, g: 0.15686275, b: 1, a: 1}
     biomeBlendRadius: 0.2
-    biomeBaseWeight: 0.3
+    biomeBaseWeight: 0.1
     altitudeCooling: 0.4
     snowValley: {x: 170, y: 260}
     snowWall: {x: 2800, y: 4500}
@@ -472,12 +588,18 @@ MonoBehaviour:
     chunkPoolCapacity: 64
     lookaheadEdgeFraction: 0.35
     ravineHalfWidth: 10000
-    ravineWallRun: 100
     ravineWallHeight: 5000
-    backdropCell: 128
+    ravineRangeRun: 7680
+    ravineCrestHeight: 5700
+    ravineCrestGap: 730
+    ravineIncision: 0.02
+    ravineTalus: 1.5
+    ravineHeadwall: 800
+    ravineHeadwallSlope: 9
+    ravineReliefShare: 0.15
+    backdropStep: 64
     backdropReach: 20000
-    backdropWallRows: 16
-    backdropPlateauDepth: 2000
+    backdropPlateauReach: 12000
     backdropHazeDensity: 0.00008
     levelHeight: 1
     farMaxInstances: 65536
@@ -485,21 +607,21 @@ MonoBehaviour:
     farRebuildIntervalFrames: 30
     farContentRebuildIntervalFrames: 300
   plateauSettings:
-    terrainRevision: 1
+    terrainRevision: 3
     isRiver: 1
     endlessFlag: 01010100y
     heightNoiseSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.0025
-      octaves: 3
+      frequency: 0.000625
+      octaves: 5
       lacunarity: 2
       gain: 0.5
       weightedStrength: 0
     riverNoiseSettings:
       noiseType: 1
       fractalType: 2
-      frequency: 0.0023
+      frequency: 0.000575
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -507,23 +629,23 @@ MonoBehaviour:
     temperatureSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.002
+      frequency: 0.0003
       octaves: 2
-      lacunarity: 2
-      gain: 0.3
+      lacunarity: 4
+      gain: 0.2
       weightedStrength: 0
     moistureSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.002
+      frequency: 0.0003
       octaves: 2
-      lacunarity: 2
-      gain: 0.45
+      lacunarity: 4
+      gain: 0.2
       weightedStrength: 0.1
     continentalnessSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.0017
+      frequency: 0.000425
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -531,7 +653,7 @@ MonoBehaviour:
     ruggednessSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.0027
+      frequency: 0.000675
       octaves: 2
       lacunarity: 2
       gain: 0.5
@@ -539,15 +661,15 @@ MonoBehaviour:
     ridgeNoiseSettings:
       noiseType: 0
       fractalType: 2
-      frequency: 0.0035
-      octaves: 4
+      frequency: 0.0014
+      octaves: 5
       lacunarity: 2
       gain: 0.45
       weightedStrength: 0
     landformWarpSettings:
       noiseType: 0
       fractalType: 0
-      frequency: 0.012
+      frequency: 0.006
       octaves: 1
       lacunarity: 2
       gain: 0.5
@@ -556,7 +678,7 @@ MonoBehaviour:
     - name: Hills
       continentalness: 0.55
       ruggedness: 0.5
-      heightScale: 0.8
+      heightScale: 1.2
       heightOffset: 0
       ridgeWeight: 0
       warpAmplitude: 0
@@ -572,12 +694,12 @@ MonoBehaviour:
       heightScale: 0.38
       heightOffset: 0.05
       ridgeWeight: 0
-      warpAmplitude: 10
+      warpAmplitude: 20
       terraceWeight: 0
       terraceStep: 0
       riverWidth: 1.2
       riverCarve: 1
-      riverWarp: 20
+      riverWarp: 40
       erosion: 0.8
     - name: Plateau
       continentalness: 0.85
@@ -585,26 +707,72 @@ MonoBehaviour:
       heightScale: 0.5
       heightOffset: 0.38
       ridgeWeight: 0.1
-      warpAmplitude: 15
+      warpAmplitude: 30
       terraceWeight: 0.8
       terraceStep: 0.12
       riverWidth: 0.6
       riverCarve: 1
-      riverWarp: 10
+      riverWarp: 20
       erosion: 1.2
-    landformBlendRadius: 0.45
-    landformBaseWeight: 0.2
+    landformBlendRadius: 0.32
+    landformBaseWeight: 0.05
     landformContrast: 1.6
     massifNoiseSettings:
       noiseType: 0
       fractalType: 1
-      frequency: 0.0004
+      frequency: 0.0002
       octaves: 3
       lacunarity: 2
       gain: 0.45
       weightedStrength: 0
     massifThreshold: 0.68
     massifHeight: 0
+    seaNoiseSettings:
+      noiseType: 0
+      fractalType: 1
+      frequency: 0.00015
+      octaves: 4
+      lacunarity: 2
+      gain: 0.4
+      weightedStrength: 0
+    seaStrength: 0
+    seaOcean: {x: 0.63, y: 0.74}
+    seaPlain: {x: 0.36, y: 0.48}
+    seaHeights: {x: -0.45, y: 0.14}
+    seaRelief: {x: 0.25, y: 0.2}
+    startLandRadius: 1000
+    localRelief:
+      enabled: 1
+      detailNoise:
+        noiseType: 0
+        fractalType: 1
+        frequency: 1
+        octaves: 3
+        lacunarity: 2
+        gain: 0.4
+        weightedStrength: 0
+      patchNoise:
+        noiseType: 0
+        fractalType: 0
+        frequency: 1
+        octaves: 1
+        lacunarity: 2
+        gain: 0.5
+        weightedStrength: 0
+      hillSize: 320
+      cragSize: 260
+      mesaSize: 620
+      duneSize: 90
+      gullySize: 800
+      poolSize: 140
+      patchSize: 2600
+      patch: {x: 0.35, y: 0.6}
+      plainCalm: 0.5
+      wallMargin: 300
+      archipelagoSize: 6000
+      archipelago: {x: 0.45, y: 0.65}
+      islandSize: 700
+      islandHeight: 26
     mountainRegionIndex: 8
     regions:
     - height: 0
@@ -632,6 +800,13 @@ MonoBehaviour:
         riverMax: 0.53
         influenceWidth: 0.08
         riverBedHeight: 0.06
+      relief:
+        hills: 20
+        crags: 32
+        mesas: 0
+        dunes: 0
+        gullies: 0
+        pools: 0
       albedoLayer: 2
       tint: {r: 0.86, g: 0.68, b: 0.84, a: 1}
       grassTint: {r: 0.78, g: 0.42, b: 0.72, a: 1}
@@ -648,6 +823,13 @@ MonoBehaviour:
         riverMax: 0.53
         influenceWidth: 0.08
         riverBedHeight: 0.06
+      relief:
+        hills: 38
+        crags: 34
+        mesas: 0
+        dunes: 0
+        gullies: 0
+        pools: 0
       albedoLayer: 7
       tint: {r: 0, g: 0.2830189, b: 0.021770699, a: 0}
       grassTint: {r: 0, g: 0.28235295, b: 0.023529412, a: 1}
@@ -664,6 +846,13 @@ MonoBehaviour:
         riverMax: 0.53
         influenceWidth: 0.08
         riverBedHeight: 0.06
+      relief:
+        hills: 8
+        crags: 0
+        mesas: 0
+        dunes: 0
+        gullies: 24
+        pools: 0
       albedoLayer: 1
       tint: {r: 1, g: 0.9696857, b: 0, a: 0}
       grassTint: {r: 1, g: 0.88739085, b: 0, a: 1}
@@ -680,6 +869,13 @@ MonoBehaviour:
         riverMax: 0.58
         influenceWidth: 0.18
         riverBedHeight: 0.04
+      relief:
+        hills: 48
+        crags: 16
+        mesas: 0
+        dunes: 0
+        gullies: 0
+        pools: 0
       albedoLayer: 6
       tint: {r: 0, g: 0, b: 0, a: 0}
       grassTint: {r: 0, g: 0, b: 0, a: 0}
@@ -696,6 +892,13 @@ MonoBehaviour:
         riverMax: 0.58
         influenceWidth: 0.18
         riverBedHeight: 0.04
+      relief:
+        hills: 26
+        crags: 45
+        mesas: 0
+        dunes: 0
+        gullies: 24
+        pools: 0
       albedoLayer: 2
       tint: {r: 0, g: 1, b: 0.6880622, a: 0}
       grassTint: {r: 0, g: 1, b: 0.6862745, a: 1}
@@ -712,6 +915,13 @@ MonoBehaviour:
         riverMax: 0.52
         influenceWidth: 0.05
         riverBedHeight: 0.02
+      relief:
+        hills: 0
+        crags: 0
+        mesas: 48
+        dunes: 14
+        gullies: 0
+        pools: 0
       albedoLayer: 3
       tint: {r: 1, g: 0.80950654, b: 0.5518868, a: 0}
       grassTint: {r: 1, g: 0.80784315, b: 0.5529412, a: 1}
@@ -728,6 +938,13 @@ MonoBehaviour:
         riverMax: 0.53
         influenceWidth: 0.08
         riverBedHeight: 0.06
+      relief:
+        hills: 6
+        crags: 26
+        mesas: 36
+        dunes: 0
+        gullies: 0
+        pools: 0
       albedoLayer: 4
       tint: {r: 1, g: 0.41228476, b: 0, a: 0}
       grassTint: {r: 1, g: 0.4117647, b: 0, a: 1}
@@ -744,6 +961,13 @@ MonoBehaviour:
         riverMax: 0.58
         influenceWidth: 0.18
         riverBedHeight: 0.04
+      relief:
+        hills: 42
+        crags: 0
+        mesas: 0
+        dunes: 0
+        gullies: 32
+        pools: 0
       albedoLayer: 1
       tint: {r: 0, g: 0, b: 0, a: 0}
       grassTint: {r: 0, g: 0, b: 0, a: 0}
@@ -760,6 +984,13 @@ MonoBehaviour:
         riverMax: 0.58
         influenceWidth: 0.18
         riverBedHeight: 0.04
+      relief:
+        hills: 18
+        crags: 75
+        mesas: 0
+        dunes: 0
+        gullies: 0
+        pools: 0
       albedoLayer: 0
       tint: {r: 0, g: 0.8862745, b: 0.44379663, a: 0}
       grassTint: {r: 0, g: 0.8862745, b: 0.44313726, a: 1}
@@ -776,11 +1007,18 @@ MonoBehaviour:
         riverMax: 0.62
         influenceWidth: 0.22
         riverBedHeight: 0.08
+      relief:
+        hills: 5
+        crags: 0
+        mesas: 0
+        dunes: 0
+        gullies: 0
+        pools: 1
       albedoLayer: 4
       tint: {r: 0.19926937, g: 0.15566039, b: 1, a: 0}
       grassTint: {r: 0.2, g: 0.15686275, b: 1, a: 1}
     biomeBlendRadius: 0.2
-    biomeBaseWeight: 0.3
+    biomeBaseWeight: 0.1
     altitudeCooling: 0.4
     snowValley: {x: 170, y: 260}
     snowWall: {x: 2800, y: 4500}
@@ -831,12 +1069,18 @@ MonoBehaviour:
     chunkPoolCapacity: 64
     lookaheadEdgeFraction: 0.35
     ravineHalfWidth: 10000
-    ravineWallRun: 100
     ravineWallHeight: 5000
-    backdropCell: 128
+    ravineRangeRun: 7680
+    ravineCrestHeight: 5700
+    ravineCrestGap: 730
+    ravineIncision: 0.02
+    ravineTalus: 1.5
+    ravineHeadwall: 800
+    ravineHeadwallSlope: 9
+    ravineReliefShare: 0.15
+    backdropStep: 64
     backdropReach: 20000
-    backdropWallRows: 16
-    backdropPlateauDepth: 2000
+    backdropPlateauReach: 12000
     backdropHazeDensity: 0.00008
     levelHeight: 1
     farMaxInstances: 65536

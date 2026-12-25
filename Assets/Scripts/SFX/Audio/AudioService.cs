@@ -88,7 +88,7 @@ public class AudioService : MonoBehaviour
     [SerializeField] private AudioMixer mixer;
 
     [Header("Pooling")]
-    [SerializeField] private int defaultPoolSize = 32;
+
     [SerializeField] private ChannelConfig[] channelConfigs;
 
     [Header("Voice budget")]

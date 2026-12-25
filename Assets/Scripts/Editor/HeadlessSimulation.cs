@@ -332,7 +332,7 @@ public static class HeadlessSimulation
         };
         if (double.TryParse(SessionState.GetString(StartWallKey, "0"), NumberStyles.Float, CultureInfo.InvariantCulture, out double started))
             stats.wall_seconds = EditorApplication.timeSinceStartup - started;
-        var manager = UnityEngine.Object.FindFirstObjectByType<EntityManager>();
+        var manager = UnityEngine.Object.FindAnyObjectByType<EntityManager>();
         if (manager != null) stats.population = manager.AgentCount;
         SessionState.SetString(RuntimeKey, JsonUtility.ToJson(stats));
     }

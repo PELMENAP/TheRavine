@@ -169,7 +169,7 @@ namespace TheRavine.Generator
         public WorldCommandStats CommandStats { get; } = new();
         public WorldCommandStats ImmediateStats { get; } = new();
 
-        public ChunkGenerator chunkGenerator;
+        [NonSerialized] public ChunkGenerator chunkGenerator;
         private ChunkGenerator plateauGenerator;
         private RavineRidge ridge;
         private ExploredRelief explored;

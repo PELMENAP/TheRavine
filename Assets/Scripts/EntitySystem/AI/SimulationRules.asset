@@ -44,7 +44,36 @@ MonoBehaviour:
   agentEditBurst: 2
   agentEditsPerFrame: 4
   heldObjectSpeedMul: 0.6
+  handleEnabled: 1
+  handleMaxWeight: 4
+  objectWeightPerCell: 1
+  objectWeightPerStone: 0.25
+  objectWeightNorm: 1
+  objectRevisitSeconds: 60
+  handleXpMinDistance: 20
   heldFlameHeatPerSecond: 0.5
+  willEnabled: 1
+  willForce:
+  - 0
+  - 0.7
+  - 0.25
+  - 0.4
+  - 0.25
+  - 0.4
+  - 0.25
+  - 0.4
+  - 0.4
+  - 0.2
+  - 0.2
+  - 0.25
+  - 0
+  - 0
+  - 0
+  - 0.25
+  willStressForce: 0.3
+  willEnergyPerSecond: 1.5
+  willStressPerSecond: 0.03
+  willContestCooldown: 2
   dangerDirectionMinMass: 0.25
   fireSenseRadius: 12
   fireStress: 0.6
@@ -743,6 +772,7 @@ MonoBehaviour:
   armOrthogonalReservoirFraction: 0
   armNeuronRecyclingFraction: 0
   armSkillBlindFraction: 0
+  armKnowledgeBlindFraction: 0.5
   linkedCrossoverFraction: 0.5
   kinColonyWeight: 0.5
   kinLineageWeight: 0.5
@@ -2395,6 +2425,8 @@ MonoBehaviour:
   knowledgeCopyError: 0.2
   knowledgeTargetScale: 100
   knowledgeConstScale: 0.5
+  beliefsEnabled: 1
+  knowledgeTaughtSlack: 2
   skillInputScale: 1
   terminalPenalty: -1
   interruptionReward: -0.1
@@ -2468,6 +2500,9 @@ MonoBehaviour:
   planMinSeconds: 4
   planMaxSeconds: 40
   planMaskBias: 30
+  hintWeight: 1
+  hintMaskBias: 10
+  obedienceGeneEnabled: 1
   planInfeasibleReward: -0.3
   planCompleteReward: 0.2
   planMaxFailures: 2
@@ -2785,7 +2820,6 @@ MonoBehaviour:
   skillSweepInterval: 5
   skillIslandDropMax: 2
   skillForestGeneRange: 0.25
-  skillK4Quantile: 0.15
   skillReplicateInterval: 1
   skillLevelFixedScale: 100
   comfortMinStress: 0.25

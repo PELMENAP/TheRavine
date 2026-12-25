@@ -240,12 +240,253 @@ MonoBehaviour:
   - Cue: 6
     Surface: 8
     Clips:
-    - {fileID: 8300000, guid: 30c45b719e3e6ba49bc0d02e532060c3, type: 3}
-    - {fileID: 8300000, guid: 1f233a7f28f3dff45907c110a86117e5, type: 3}
-    - {fileID: 8300000, guid: d88ea90dc80d1054687fc1f13adb8fd1, type: 3}
-    Gain: 0.42
+    - {fileID: 8300000, guid: 7eecd1d6df5d4ef89770c04310d00a48, type: 3}
+    - {fileID: 8300000, guid: 097d9ed9ffdb420e87ae5aede486480c, type: 3}
+    - {fileID: 8300000, guid: 5f82b33491ad4eef85a3d759ed371944, type: 3}
+    Gain: 0.3
     PitchMin: 0.89
     PitchMax: 1.15
+    SizePitch: 0
+    SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 1
+    Surface: 8
+    Clips:
+    - {fileID: 8300000, guid: ecd955960bb54a26b6f6d730da239077, type: 3}
+    - {fileID: 8300000, guid: 3a909c959e5c43808038d5fe797f754a, type: 3}
+    - {fileID: 8300000, guid: 8ad0cc5a252a48e8bbd4100c8972a120, type: 3}
+    - {fileID: 8300000, guid: 237daf1d19b9420fb145e39a576f93be, type: 3}
+    Gain: 0.42
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0.14
+    SpeedPitch: 0
+    SpeedGain: 0.25
+  - Cue: 1
+    Surface: 9
+    Clips:
+    - {fileID: 8300000, guid: 23d239f531a3452b842f150bead18753, type: 3}
+    - {fileID: 8300000, guid: f731b3734a0d4d50919cfa0ebb8f676c, type: 3}
+    - {fileID: 8300000, guid: fe2ee46460fb48fab5297a9b9629a2e9, type: 3}
+    - {fileID: 8300000, guid: 03e86849c3be42169e82bd54b3581708, type: 3}
+    Gain: 0.45
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0.14
+    SpeedPitch: 0
+    SpeedGain: 0.25
+  - Cue: 1
+    Surface: 10
+    Clips:
+    - {fileID: 8300000, guid: a18b71bce7e144dbae5f7da45682950f, type: 3}
+    - {fileID: 8300000, guid: 269b0b693f7a45c1994edf3c4c729d18, type: 3}
+    - {fileID: 8300000, guid: d9c1198d45824bd1a2b8cbd00428eabc, type: 3}
+    - {fileID: 8300000, guid: 8c429b96b2f74164b778c975f9ea2280, type: 3}
+    Gain: 0.5
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0.14
+    SpeedPitch: 0
+    SpeedGain: 0.25
+  - Cue: 7
+    Surface: 0
+    Clips:
+    - {fileID: 8300000, guid: 4849045d9107466b8e2bf02e008f3436, type: 3}
+    - {fileID: 8300000, guid: 7204ddfe7ea2459a872a185513d34050, type: 3}
+    - {fileID: 8300000, guid: 22c24c19131141d2b274ba53d35c6b50, type: 3}
+    Gain: 0.5
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 8
+    Surface: 0
+    Clips:
+    - {fileID: 8300000, guid: 4849045d9107466b8e2bf02e008f3436, type: 3}
+    - {fileID: 8300000, guid: 7204ddfe7ea2459a872a185513d34050, type: 3}
+    - {fileID: 8300000, guid: 22c24c19131141d2b274ba53d35c6b50, type: 3}
+    Gain: 0.7
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 9
+    Surface: 0
+    Clips:
+    - {fileID: 8300000, guid: 40697263b8be4feb8e748af4b2011646, type: 3}
+    - {fileID: 8300000, guid: 42823b649e3c41058c31ac44295f7a4d, type: 3}
+    - {fileID: 8300000, guid: fa33917fac0c49ae82319bc31b58efb4, type: 3}
+    Gain: 0.6
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 10
+    Surface: 0
+    Clips:
+    - {fileID: 8300000, guid: 87f71d67d90a4faebb67b79b360c7b32, type: 3}
+    - {fileID: 8300000, guid: 612ca7af801743a49d1423988f140253, type: 3}
+    - {fileID: 8300000, guid: ce6765ddcfb5451f9d1fe4dc04ae183d, type: 3}
+    Gain: 0.8
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 11
+    Surface: 0
+    Clips:
+    - {fileID: 8300000, guid: 0946cbbb3be9443786657a52348e1638, type: 3}
+    - {fileID: 8300000, guid: ff080887905d4fe5928e317e3f60fcf3, type: 3}
+    - {fileID: 8300000, guid: 9a2bad8d162f4631b57ab3566b770ab3, type: 3}
+    Gain: 0.9
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 12
+    Surface: 0
+    Clips:
+    - {fileID: 8300000, guid: 195bb514de33415f9007de91b788397b, type: 3}
+    - {fileID: 8300000, guid: 81ea97f3f8304f0d892528e1a74e228c, type: 3}
+    - {fileID: 8300000, guid: 7149edf5328f40378bd5fea22dd3e670, type: 3}
+    - {fileID: 8300000, guid: 64f3b459b05f4210a6ba81d799b4dcf1, type: 3}
+    Gain: 0.5
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 13
+    Surface: 0
+    Clips:
+    - {fileID: 8300000, guid: a974da23fc9f4f9e84857a0372f131c0, type: 3}
+    - {fileID: 8300000, guid: d5d60cfa529d42e58463f055aaa60456, type: 3}
+    Gain: 0.3
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 14
+    Surface: 5
+    Clips:
+    - {fileID: 8300000, guid: b5512848707041ed9ddbf633f07e9814, type: 3}
+    - {fileID: 8300000, guid: 0defcada4c104f0da94600345376d0f2, type: 3}
+    - {fileID: 8300000, guid: a2bf1a42130a4d3bac53e1d046a949e0, type: 3}
+    - {fileID: 8300000, guid: 80885e9250244d868632bf9e222b8b99, type: 3}
+    Gain: 0.7
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 14
+    Surface: 6
+    Clips:
+    - {fileID: 8300000, guid: 258ce2bbfd50498ab76b537c79fc3309, type: 3}
+    - {fileID: 8300000, guid: ff41afc036104a7e855525640c7e686f, type: 3}
+    - {fileID: 8300000, guid: e389009f91624251906ec7003723ec73, type: 3}
+    - {fileID: 8300000, guid: 9cf507ab1cad4168b632a1b5c71aa708, type: 3}
+    Gain: 0.65
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 15
+    Surface: 0
+    Clips:
+    - {fileID: 8300000, guid: e02c774a13b24d7f9b38a5ee03ed2d5d, type: 3}
+    - {fileID: 8300000, guid: aa54ab2ddc384c5682b26d56ef8126a8, type: 3}
+    - {fileID: 8300000, guid: 111812f26a5e49f9bcb78d7f79307b66, type: 3}
+    - {fileID: 8300000, guid: 56d2e23ad78d4fd1940621d9867f3001, type: 3}
+    Gain: 0.65
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 15
+    Surface: 5
+    Clips:
+    - {fileID: 8300000, guid: 111812f26a5e49f9bcb78d7f79307b66, type: 3}
+    - {fileID: 8300000, guid: 56d2e23ad78d4fd1940621d9867f3001, type: 3}
+    - {fileID: 8300000, guid: 17a09aef68194f5cb2b8722c02f1f61d, type: 3}
+    Gain: 0.65
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 15
+    Surface: 6
+    Clips:
+    - {fileID: 8300000, guid: e02c774a13b24d7f9b38a5ee03ed2d5d, type: 3}
+    - {fileID: 8300000, guid: aa54ab2ddc384c5682b26d56ef8126a8, type: 3}
+    - {fileID: 8300000, guid: c099b50132354745b97dfffc1fdef502, type: 3}
+    Gain: 0.65
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 5
+    Surface: 5
+    Clips:
+    - {fileID: 8300000, guid: 111812f26a5e49f9bcb78d7f79307b66, type: 3}
+    - {fileID: 8300000, guid: 56d2e23ad78d4fd1940621d9867f3001, type: 3}
+    - {fileID: 8300000, guid: 17a09aef68194f5cb2b8722c02f1f61d, type: 3}
+    Gain: 0.6
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 5
+    Surface: 6
+    Clips:
+    - {fileID: 8300000, guid: e02c774a13b24d7f9b38a5ee03ed2d5d, type: 3}
+    - {fileID: 8300000, guid: aa54ab2ddc384c5682b26d56ef8126a8, type: 3}
+    - {fileID: 8300000, guid: c099b50132354745b97dfffc1fdef502, type: 3}
+    Gain: 0.6
+    PitchMin: 0.92
+    PitchMax: 1.08
+    SizePitch: 0
+    SizeGain: 0
+    SpeedPitch: 0
+    SpeedGain: 0
+  - Cue: 2
+    Surface: 8
+    Clips:
+    - {fileID: 8300000, guid: ecd955960bb54a26b6f6d730da239077, type: 3}
+    - {fileID: 8300000, guid: 3a909c959e5c43808038d5fe797f754a, type: 3}
+    - {fileID: 8300000, guid: 8ad0cc5a252a48e8bbd4100c8972a120, type: 3}
+    - {fileID: 8300000, guid: 237daf1d19b9420fb145e39a576f93be, type: 3}
+    Gain: 0.75
+    PitchMin: 0.92
+    PitchMax: 1.08
     SizePitch: 0
     SizeGain: 0
     SpeedPitch: 0
@@ -253,3 +494,4 @@ MonoBehaviour:
   cueProfiles: []
   clusterLoop: {fileID: 8300000, guid: c459a3c1414b0ab4e8ae11d7d6d51f42, type: 3}
   clusterVolume: 0.5
+  boundRevision: 1

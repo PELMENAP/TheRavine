@@ -123,7 +123,7 @@ public sealed class AgentRows
         return -1;
     }
 
-    [Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]
+    [Conditional("UNITY_EDITOR"), Conditional("DEBUG")]
     private static void ReportStaleIndex(EntityModel model, int idx)
         => RavineLog.Error("[AgentRows] removal refused: ManagerIndex " + idx + " of agent " + model.EntityId + " does not point at it");
 }

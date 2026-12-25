@@ -25,11 +25,89 @@ MonoBehaviour:
   fireLoop:
     Clip: {fileID: 8300000, guid: 52f4c1a219bcd0140a6e631d5ee537d9, type: 3}
     Volume: 0.42
-    Radius: 30
+    Radius: 80
     OnThreshold: 0.08
     OffThreshold: 0.03
     Attack: 0.6
     Release: 1.5
+  tornadoLoop:
+    Clip: {fileID: 8300000, guid: 2bf94adf9520471992d9017abeb7ec23, type: 3}
+    UseWindFallback: 1
+    FallbackPitch: 0.55
+    Volume: 0.85
+    Radius: 180
+    OnThreshold: 0.04
+    OffThreshold: 0.015
+    Attack: 0.5
+    Release: 1.8
+  wildWindLoop:
+    Clip: {fileID: 8300000, guid: 5426b5d32a3540b090e7482c578cf96e, type: 3}
+    UseWindFallback: 1
+    FallbackPitch: 0.78
+    Volume: 0.7
+    Radius: 130
+    OnThreshold: 0.04
+    OffThreshold: 0.015
+    Attack: 0.5
+    Release: 1.8
+  streamLoop:
+    Clip: {fileID: 8300000, guid: 6b7a88e05c76435a8980d94af74039ce, type: 3}
+    Volume: 0.5
+    Radius: 45
+    Spread: 90
+    OnThreshold: 0.05
+    OffThreshold: 0.02
+    Attack: 1.5
+    Release: 3
+  stillWater: 0.35
+  rainLoop:
+    Clip: {fileID: 8300000, guid: aad8f70b674a4fcaa875195a983b0313, type: 3}
+    Volume: 0.6
+    Radius: 0
+    Spread: 60
+    OnThreshold: 0.05
+    OffThreshold: 0.02
+    Attack: 2
+    Release: 3
+  blazeLoop:
+    Clip: {fileID: 8300000, guid: b52e6b975d49418d800b604f3b2f15ec, type: 3}
+    Volume: 0.8
+    Radius: 160
+    Spread: 100
+    OnThreshold: 0.05
+    OffThreshold: 0.02
+    Attack: 1.2
+    Release: 3
+  blazeCells: {x: 5, y: 60}
+  foliageLoop:
+    Clip: {fileID: 8300000, guid: b2b90a6a4a704c30b722dac313c888fd, type: 3}
+    Volume: 0.4
+    Radius: 0
+    Spread: 60
+    OnThreshold: 0.05
+    OffThreshold: 0.02
+    Attack: 1.5
+    Release: 3
+  cricketLoop:
+    Clip: {fileID: 8300000, guid: 30423dcb23ee4c949ee3e7805d6e39b1, type: 3}
+    Volume: 0.3
+    Radius: 0
+    Spread: 60
+    OnThreshold: 0.05
+    OffThreshold: 0.02
+    Attack: 8
+    Release: 6
+  cricketWindLoss: 0.7
+  rockfall:
+    Clips:
+    - {fileID: 8300000, guid: 43a58dd69a29433681cf50dc097fd638, type: 3}
+    - {fileID: 8300000, guid: c3e4871741074fb0891a15e0ffe2b63f, type: 3}
+    - {fileID: 8300000, guid: b784f79dba1a4dcea7c452fef4bf34bc, type: 3}
+    Volume: 0.55
+    Radius: 180
+    MinInterval: 45
+    MaxInterval: 140
+    RainInterval: 0.35
   birdCalls:
     Clips:
     - {fileID: 8300000, guid: a7e28af7f3ed6384d8664c774aa7ef02, type: 3}
@@ -38,12 +116,27 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 96de8a84bb891bd4197d328739b16c41, type: 3}
     - {fileID: 8300000, guid: 8262cc82150217c4eb4813b863901497, type: 3}
     Volume: 0.78
-    Radius: 120
-    NearDistance: 28
+    Radius: 250
+    NearDistance: 50
     MinInterval: 2.5
     MaxInterval: 6
     NightActivity: 0.12
     WindActivityLoss: 0.75
+    AlarmClips:
+    - {fileID: 8300000, guid: b0642c584916498298667ed64d5e7115, type: 3}
+    - {fileID: 8300000, guid: 38cabcf03f1641e68161dc7559ee13f7, type: 3}
+    - {fileID: 8300000, guid: 7c4727c0a4554544b31919f74533e0ed, type: 3}
+    AlarmVoices: 4
+    AlarmStagger: 0.18
+    AlarmCooldown: 1.6
+    WingClips:
+    - {fileID: 8300000, guid: b7fa6985468a4b01b53a5f92f2e1f840, type: 3}
+    - {fileID: 8300000, guid: 7c314d12a07547a19f424a369cbff9c1, type: 3}
+    - {fileID: 8300000, guid: cf1ad3f88cbb4f2ea9ce75ed55585f30, type: 3}
+    WingVolume: 0.7
+    WingRadius: 70
+    WingFlock: 6
+    WingCooldown: 0.7
   thunder:
     Close: {fileID: 8300000, guid: d8469f6132762244e913ee4f65c0873c, type: 3}
     Rolling: {fileID: 8300000, guid: ecda96d135653d44faf9bc103d327829, type: 3}
@@ -56,3 +149,4 @@ MonoBehaviour:
   nestRelocationVolume: 0.18
   nestRelocationRadius: 85
   nestRelocationCooldown: 35
+  boundRevision: 1

@@ -127,12 +127,12 @@ Material:
     - _Parallax: 0.005
     - _QueueOffset: 0
     - _ReceiveShadows: 1
-    - _RockScale: 0.01
+    - _RockScale: 0.02
     - _RockSideSlope: 0.6
     - _RockSlopeMax: 0.6
     - _RockSlopeMin: 0.3
     - _SandHeight: 0.5
-    - _Smoothness: 0.5
+    - _Smoothness: 0.3
     - _SmoothnessTextureChannel: 0
     - _SnowFlatness: 0.149
     - _SnowSeasonShift: 0.08
