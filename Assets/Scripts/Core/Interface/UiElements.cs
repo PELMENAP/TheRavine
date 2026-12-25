@@ -23,6 +23,7 @@ namespace TheRavine.Base
         BodyCue,
         ColonyNeeds,
         MiningBar,
+        CraftReadout,
         Count,
     }
 

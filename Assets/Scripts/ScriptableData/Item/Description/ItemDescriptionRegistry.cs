@@ -9,6 +9,7 @@ public sealed class ItemDescriptionRegistry
     private readonly Dictionary<Type, Func<IInventoryItem, string>> _providers = new();
     private readonly Dictionary<(ulong, string, int, int, string, int), string> _described = new();
     private Func<IInventoryItem, string> _fallback = item => item.info.description;
+    private Func<ItemQuality, string> _quality;
     private ItemDescriber _describer;
     private ItemLoreRepository _lore;
 
@@ -25,6 +26,13 @@ public sealed class ItemDescriptionRegistry
         return this;
     }
 
+    // A line of its own under the text of a flawed unit; it is not kept with the text, which units of every quality share.
+    public ItemDescriptionRegistry WithQuality(Func<ItemQuality, string> quality)
+    {
+        _quality = quality;
+        return this;
+    }
+
     public ItemDescriptionRegistry WithDescriber(ItemDescriber describer, ItemLoreRepository lore)
     {
         _describer = describer;
@@ -34,6 +42,14 @@ public sealed class ItemDescriptionRegistry
     }
 
     public string Get(IInventoryItem item, ulong observerId, in PlayerContext observer)
+    {
+        string text = Describe(item, observerId, in observer);
+        if (_quality == null || item?.state == null || item.state.quality.IsSound) return text;
+        string line = _quality(item.state.quality);
+        return string.IsNullOrEmpty(text) ? line : $"{text}\n{line}";
+    }
+
+    private string Describe(IInventoryItem item, ulong observerId, in PlayerContext observer)
     {
         if (item == null) return string.Empty;
         if (_describer == null || _lore == null) return Get(item);

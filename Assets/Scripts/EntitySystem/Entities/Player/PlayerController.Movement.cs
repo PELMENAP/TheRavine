@@ -115,6 +115,7 @@ namespace TheRavine.EntityControl
                 TickHeldServer();
                 TickMining();
                 PublishRecipes();
+                PublishSurroundings();
             }
             if (!IsOwner) return;
 

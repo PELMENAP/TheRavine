@@ -84,25 +84,38 @@ namespace TheRavine.Inventory
             "toxic", "inert", "heavy", "no weight behind it",
         };
 
-        // Product, match and what is furthest off; a sound thing needs no diagnosis.
+        // What came out, without the match.
+        public static string CraftHead(in CraftOutcome outcome, string title, in SimulationRules.RulesFrame r)
+            => outcome.Made ? string.Concat(title ?? UnknownResult, outcome.Units > 1 ? $" x{outcome.Units}" : string.Empty)
+                : outcome.Match >= r.CraftRoughFrom ? "Too little material" : "Scrap";
+
+        // Product, match and what is furthest off; a sound match needs no diagnosis.
         public static string CraftResult(in CraftOutcome outcome, string title, in SimulationRules.RulesFrame r)
         {
             if (outcome.Refused) return CraftRefusalText(outcome.Refusal);
-            string head = outcome.Made
-                ? string.Concat(title ?? UnknownResult, outcome.Units > 1 ? $" x{outcome.Units}" : string.Empty)
-                : outcome.Match >= r.CraftRoughFrom ? "Too little material" : "Scrap";
-            string match = $"{head} \u00B7 {outcome.Match} %";
-            return outcome.Defect == 0 ? match : $"{match} \u00B7 {Diagnosis(outcome.Defect)}";
+            string match = $"{CraftHead(in outcome, title, in r)} \u00B7 {outcome.Match} %";
+            string diagnosis = CraftView.Diagnosis(in outcome, in r);
+            return diagnosis.Length == 0 ? match : $"{match} \u00B7 {diagnosis}";
         }
 
-        // The axis, the side it is off to and what that does to a thing.
-        public static string Diagnosis(byte defect)
+        // The axis, how far it is off and what that does to a thing.
+        public static string Diagnosis(byte defect, float error)
+            => Diagnosis(defect, System.Math.Abs(error).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+
+        // A thing keeps only the side its axis is off to.
+        public static string Diagnosis(byte defect) => Diagnosis(defect, string.Empty);
+
+        private static string Diagnosis(byte defect, string size)
         {
             if (defect == 0 || defect > ItemQuality.MaxDefect) return string.Empty;
             int axis = (int)CraftLaw.AxisOf(defect);
             bool excess = CraftLaw.IsExcess(defect);
-            return $"{(MaterialAxis)axis} {(excess ? "+" : "\u2212")}, {Defects[2 * axis + (excess ? 0 : 1)]}";
+            return $"{(MaterialAxis)axis} {(excess ? "+" : "\u2212")}{size} \u00B7 {Defects[2 * axis + (excess ? 0 : 1)]}";
         }
+
+        // The line a flawed thing adds to its description; nothing for a sound one.
+        public static string Quality(ItemQuality quality)
+            => quality.IsSound ? string.Empty : $"Match {100 - quality.Flaw} % \u00B7 {Diagnosis(quality.Defect)}";
 
         public static string CraftRefusalText(CraftRefusal refusal) => refusal switch
         {

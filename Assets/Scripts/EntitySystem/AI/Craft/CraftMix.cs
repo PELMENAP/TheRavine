@@ -49,12 +49,14 @@ public struct CraftMix : INetworkSerializable
     // Equal ids become one part and the parts are sorted by id, so the order of the slots cannot change a sum. False when the mix is out of bounds.
     public readonly bool TryNormalise(int minUnits, int maxUnitsPerPart, out CraftMix mix)
     {
+        // A copy: the caller may ask for the result in the very variable it calls this on.
+        CraftMix from = this;
         mix = default;
-        if (Count == 0 || Count > MaxParts) return false;
+        if (from.Count == 0 || from.Count > MaxParts) return false;
 
-        for (int i = 0; i < Count; i++)
+        for (int i = 0; i < from.Count; i++)
         {
-            int id = IdAt(i), units = UnitsAt(i);
+            int id = from.IdAt(i), units = from.UnitsAt(i);
             if (id == 0 || units == 0) return false;
 
             int at = 0;

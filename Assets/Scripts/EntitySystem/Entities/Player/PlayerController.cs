@@ -41,6 +41,7 @@ namespace TheRavine.EntityControl
         [SerializeField] private float moveRateMargin = 2f, moveBurst = 8f;
         [SerializeField] private float craftRate = 5f, craftBurst = 5f;
         [SerializeField] private float craftTimeTolerance = 0.9f;
+        [SerializeField, Min(0.05f)] private float surroundingsInterval = 0.25f;
         [SerializeField] private float skillCommandRate = 4f, skillCommandBurst = 6f;
         [SerializeField] private float skillMoveXpDistance = 10f;
         [SerializeField] private float jumpChargeSlack = 0.2f;
@@ -142,6 +143,7 @@ namespace TheRavine.EntityControl
         private int refusedEdits;
         private float vitalsTimer;
         private double craftReadyTime;
+        private double nextSurroundings;
         private MortalityComponent mortalityComponent;
         private EnergyComponent energyComponent;
         private float mirroredHealth = float.NaN, mirroredEnergy = float.NaN;

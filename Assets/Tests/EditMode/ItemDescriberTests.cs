@@ -1125,6 +1125,7 @@ public class ItemDescriptionRegistryTests
     {
         public int amount { get; set; }
         public bool isEquipped { get; set; }
+        public ItemQuality quality { get; set; }
     }
 
     private sealed class StubItem : IInventoryItem
@@ -1218,6 +1219,22 @@ public class ItemDescriptionRegistryTests
         Assert.AreNotEqual(expert, layman);
         Assert.AreNotEqual(expert, elder);
         Assert.AreEqual(expert, registry.Get(item, 1, Observer(0.95f, 0.85f, "curious")));
+    }
+
+    [Test]
+    public void AFlawedUnitAddsItsLineAndASoundOneDoesNot()
+    {
+        var registry = Build(SourceWithGear()).WithQuality(quality => $"flaw {quality.Flaw}");
+        var item = Item("bone_comb");
+        Assert.AreEqual("plain bone_comb", registry.Get(item, 1, Observer(0.9f, 0.9f, "curious")));
+
+        item.state.quality = new ItemQuality(30, 3);
+        Assert.AreEqual("plain bone_comb\nflaw 30", registry.Get(item, 1, Observer(0.9f, 0.9f, "curious")));
+
+        StubItem flawed = Item("rusted_gear"), sound = Item("rusted_gear");
+        flawed.state.quality = new ItemQuality(30, 3);
+        StringAssert.EndsWith("\nflaw 30", registry.Get(flawed, 1, Observer(0.9f, 0.9f, "curious")));
+        StringAssert.DoesNotContain("flaw", registry.Get(sound, 1, Observer(0.9f, 0.9f, "curious")));
     }
 
     [Test]

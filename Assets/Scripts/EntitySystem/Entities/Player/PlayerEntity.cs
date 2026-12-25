@@ -259,6 +259,8 @@ namespace TheRavine.EntityControl
 
         public RecipeMemory ToldRecipes => playerController != null ? playerController.KnownRecipes : default;
 
+        public CraftSurroundings ToldSurroundings => playerController != null ? playerController.Surroundings : default;
+
         public void LearnRecipe(int number)
         {
             lineRecipes.Learn(number);

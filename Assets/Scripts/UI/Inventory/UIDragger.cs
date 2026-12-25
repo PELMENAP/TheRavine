@@ -42,6 +42,7 @@ namespace TheRavine.Inventory
         {
             var describer = new ItemDescriber(new ExpertiseKnowledgeSource(_rules), _rules, new FolkloreMemory(), RavineRandom.RangeInt);
             descriptionRegistry = new ItemDescriptionRegistry()
+                .WithQuality(HudText.Quality)
                 .WithDescriber(describer, new ItemLoreRepository(new ResourcesLoreSource(), _rules.cacheSize));
 
             this.inventoryModel = inventoryModel;

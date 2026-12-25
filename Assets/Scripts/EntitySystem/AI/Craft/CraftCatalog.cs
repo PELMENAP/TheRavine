@@ -85,6 +85,21 @@ public sealed class CraftCatalog
         return false;
     }
 
+    public bool TryByNumber(int number, out int index)
+    {
+        for (index = 0; index < _attractors.Length; index++)
+            if (_attractors[index].Number == number) return true;
+        return false;
+    }
+
+    // False for an axis no recipe asks about.
+    public bool Weighs(int axis)
+    {
+        for (int i = 0; i < _attractors.Length; i++)
+            if (_attractors[i].Weights[axis] > 0f) return true;
+        return false;
+    }
+
     public bool IsMaterial(int id) => (uint)id < (uint)_materials.Length && _materials[id].Usable;
 
     public MaterialVector VectorOf(int id) => _materials[id].Vector;

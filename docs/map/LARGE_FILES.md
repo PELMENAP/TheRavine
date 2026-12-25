@@ -9,7 +9,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2271 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1892 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1724 |
-| `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1535 |
+| `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1025 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 931 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 869 |
@@ -18,8 +18,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/CellTests.cs` | 851 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 839 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 819 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 805 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 817 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 807 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 752 |
@@ -56,7 +56,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
 | `Assets/Tests/EditMode/ChunkStoreTests.cs` | 531 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 529 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 524 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 526 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 519 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 518 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
@@ -419,7 +419,7 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 419 TryLoad
     - 425 TryLoadGroup
     - 432 TryLoadIndex
-- 562–1536 class ItemLoreValidatorTests
+- 562–1553 class ItemLoreValidatorTests
   - 567 SetUp
   - 574 Run
   - 581 ExpectError
@@ -842,7 +842,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 18–818 class UIInventory
+- 18–816 class UIInventory
   - 62 FindItem
   - 82 HasItem
   - 87 SetUpAsync
@@ -887,26 +887,26 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 577 OnCraftResult
   - 594 OnThingBroke
   - 602 OnTakenApart
-  - 624 OnCraftForeseen
-  - 636 OnCraftOutcome
-  - 643 OnForageResult
-  - 645 OnDeed
-  - 647 OnBlueprintResult
-  - 663 OnInventoryStateChanged
-  - 671 LateUpdate
-  - 684 PickUpEvent
-  - 709 OnPickUpResult
-  - 736 TryFindSlotRect
-  - 754 SaveInventory
-  - 770 TryGrant
-  - 778 DrainAll
-  - 787 BreakUp
+  - 625 OnCraftForeseen
+  - 633 OnCraftOutcome
+  - 641 OnForageResult
+  - 643 OnDeed
+  - 645 OnBlueprintResult
+  - 661 OnInventoryStateChanged
+  - 669 LateUpdate
+  - 682 PickUpEvent
+  - 707 OnPickUpResult
+  - 734 TryFindSlotRect
+  - 752 SaveInventory
+  - 768 TryGrant
+  - 776 DrainAll
+  - 785 BreakUp
   - 68–72 struct PendingPickUp
   - 74–80 struct PendingPlace
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 
-- 11–804 class PlayerEntity
+- 11–806 class PlayerEntity
   - 50 AddComponentsToEntity
   - 63 AddCreatureComponents
   - 103 AddWorldComponents
@@ -915,65 +915,65 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 122 SetUp
   - 127 UpdateEntityCycle
   - 141 TickMetabolism
-  - 262 LearnRecipe
-  - 268 RestoreLineRecipes
-  - 270 StepChronicle
-  - 288 PreviewHeir
-  - 298 TryGuestRest
-  - 309 ToggleRest
-  - 315 NoteMoveRequest
-  - 317 EndRest
-  - 324 ResolveSimulation
-  - 330 StepColony
-  - 345 StepStress
-  - 357 RefreshSkillEffects
-  - 365 RescaleBudget
-  - 375 AwardSkillXp
-  - 377 CaptureSkills
-  - 387 CaptureProfileSkills
-  - 395 RestoreProfileSkills
-  - 410 CaptureProfileBody
-  - 412 RestoreProfileBody
-  - 428 TryCourt
-  - 450 TrySenseFood
-  - 464 TrySenseFuel
-  - 475 TryReadNeeds
-  - 483 RequestBoardWatch
-  - 485 RequestChronicleWatch
-  - 487 TryRead
-  - 534 ReportBirth
-  - 540 AdoptGenes
-  - 558 ApplySuccession
-  - 611 BurnDamage
-  - 629 WindDamage
-  - 645 LightningDamage
-  - 661 TornadoDamage
-  - 674 OnDied
-  - 688 Teleport
-  - 696 RequestEat
-  - 698 RequestMarketOrder
-  - 700 RequestMarketCancel
-  - 701 RequestMarketQuote
-  - 702 RequestMarketWatch
-  - 703 RequestCasino
-  - 705 RequestDeal
-  - 706 RequestDealView
-  - 707 RequestLobby
-  - 710 TryEat
-  - 723 TryForage
-  - 742 SoundHarm
-  - 750 TakeHarmSounded
-  - 760 RaidCaravan
-  - 767 RequestPlace
-  - 768 RequestPickUp
-  - 769 RequestCraft
-  - 770 RequestTakeApart
-  - 771 RequestInventoryLayout
-  - 772 IsInventoryLayoutAcknowledged
-  - 774 RestoreProfileVitals
-  - 782 ApplyServerVitals
-  - 790 SetControlMode
-  - 800 DeepClean
+  - 264 LearnRecipe
+  - 270 RestoreLineRecipes
+  - 272 StepChronicle
+  - 290 PreviewHeir
+  - 300 TryGuestRest
+  - 311 ToggleRest
+  - 317 NoteMoveRequest
+  - 319 EndRest
+  - 326 ResolveSimulation
+  - 332 StepColony
+  - 347 StepStress
+  - 359 RefreshSkillEffects
+  - 367 RescaleBudget
+  - 377 AwardSkillXp
+  - 379 CaptureSkills
+  - 389 CaptureProfileSkills
+  - 397 RestoreProfileSkills
+  - 412 CaptureProfileBody
+  - 414 RestoreProfileBody
+  - 430 TryCourt
+  - 452 TrySenseFood
+  - 466 TrySenseFuel
+  - 477 TryReadNeeds
+  - 485 RequestBoardWatch
+  - 487 RequestChronicleWatch
+  - 489 TryRead
+  - 536 ReportBirth
+  - 542 AdoptGenes
+  - 560 ApplySuccession
+  - 613 BurnDamage
+  - 631 WindDamage
+  - 647 LightningDamage
+  - 663 TornadoDamage
+  - 676 OnDied
+  - 690 Teleport
+  - 698 RequestEat
+  - 700 RequestMarketOrder
+  - 702 RequestMarketCancel
+  - 703 RequestMarketQuote
+  - 704 RequestMarketWatch
+  - 705 RequestCasino
+  - 707 RequestDeal
+  - 708 RequestDealView
+  - 709 RequestLobby
+  - 712 TryEat
+  - 725 TryForage
+  - 744 SoundHarm
+  - 752 TakeHarmSounded
+  - 762 RaidCaravan
+  - 769 RequestPlace
+  - 770 RequestPickUp
+  - 771 RequestCraft
+  - 772 RequestTakeApart
+  - 773 RequestInventoryLayout
+  - 774 IsInventoryLayoutAcknowledged
+  - 776 RestoreProfileVitals
+  - 784 ApplyServerVitals
+  - 792 SetControlMode
+  - 802 DeepClean
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
 
@@ -2333,22 +2333,22 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
 
-- 24–523 class PlayerController
-  - 186 OnNetworkSpawn
-  - 195 SetInitialValues
-  - 220 SetUp
-  - 306 BindCamera
-  - 312 ApplyControlType
-  - 334 SavePlayerPosition
-  - 342 DelayedInit
-  - 375 GetPlayerComponents
-  - 390 AttachViewOrientation
-  - 404 ProcessInput
-  - 412 ApplyControlMode
-  - 426 CancelInput
-  - 441 ResetAim
-  - 458 OnNetworkDespawn
-  - 502 OnDisable
+- 24–525 class PlayerController
+  - 188 OnNetworkSpawn
+  - 197 SetInitialValues
+  - 222 SetUp
+  - 308 BindCamera
+  - 314 ApplyControlType
+  - 336 SavePlayerPosition
+  - 344 DelayedInit
+  - 377 GetPlayerComponents
+  - 392 AttachViewOrientation
+  - 406 ProcessInput
+  - 414 ApplyControlMode
+  - 428 CancelInput
+  - 443 ResetAim
+  - 460 OnNetworkDespawn
+  - 504 OnDisable
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 

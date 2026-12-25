@@ -10,7 +10,7 @@ Files and lines of `.cs` directly in the folder.
 | Folder | Files | Lines |
 |---|---|---|
 | `Assets/Scripts/Core` | 23 | 1817 |
-| `Assets/Scripts/Core/Interface` | 1 | 159 |
+| `Assets/Scripts/Core/Interface` | 1 | 160 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
@@ -29,7 +29,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 16 | 2181 |
-| `Assets/Scripts/EntitySystem/AI/Craft` | 6 | 621 |
+| `Assets/Scripts/EntitySystem/AI/Craft` | 7 | 662 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3786 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 24 | 6700 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
@@ -57,7 +57,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 380 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 36 | 6464 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 36 | 6489 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 30 | 2992 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 190 |
@@ -109,29 +109,30 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/SFX/SFXSounds` | 2 | 250 |
 | `Assets/Scripts/SFX/UISounds` | 3 | 177 |
 | `Assets/Scripts/ScriptableData/Item` | 5 | 163 |
-| `Assets/Scripts/ScriptableData/Item/Description` | 2 | 107 |
+| `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
 | `Assets/Scripts/Terminal` | 17 | 2565 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 969 |
 | `Assets/Scripts/Terminal/Rive` | 9 | 1326 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
-| `Assets/Scripts/UI` | 2 | 205 |
+| `Assets/Scripts/UI` | 2 | 306 |
 | `Assets/Scripts/UI/Body` | 9 | 1100 |
 | `Assets/Scripts/UI/Chronicle` | 3 | 177 |
 | `Assets/Scripts/UI/Colony` | 9 | 1018 |
 | `Assets/Scripts/UI/Console` | 1 | 14 |
+| `Assets/Scripts/UI/Craft` | 2 | 368 |
 | `Assets/Scripts/UI/Fight` | 3 | 266 |
 | `Assets/Scripts/UI/Guide` | 10 | 903 |
 | `Assets/Scripts/UI/Hints` | 6 | 861 |
-| `Assets/Scripts/UI/Inventory` | 19 | 2631 |
+| `Assets/Scripts/UI/Inventory` | 19 | 2679 |
 | `Assets/Scripts/UI/Log` | 3 | 153 |
 | `Assets/Scripts/UI/Market` | 8 | 1132 |
 | `Assets/Scripts/UI/Overlay` | 2 | 223 |
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 911 |
-| `Assets/Scripts/UI/View` | 3 | 214 |
+| `Assets/Scripts/UI/View` | 3 | 215 |
 | `Assets/Scripts/UI/Windows` | 3 | 350 |
-| `Assets/Tests/EditMode` | 260 | 55411 |
+| `Assets/Tests/EditMode` | 261 | 55637 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -313,6 +314,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CraftChannel | enum | `Assets/Scripts/EntitySystem/AI/Craft/CraftLaw.cs` | 5 |
 | CraftClass | enum | `Assets/Scripts/EntitySystem/AI/Craft/CraftOutcome.cs` | 28 |
 | CraftPlace | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerCraft.cs` | 8 |
+| CraftReading | struct | `Assets/Scripts/UI/Craft/CraftView.cs` | 7 |
 | CraftRefusal | enum | `Assets/Scripts/EntitySystem/AI/Craft/CraftOutcome.cs` | 3 |
 | CreatureAct | enum | `Assets/Scripts/EntitySystem/Entities/Player/Mind/CreatureDecision.cs` | 5 |
 | CreatureSenses | struct | `Assets/Scripts/EntitySystem/Entities/Player/Mind/CreatureDecision.cs` | 35 |
@@ -516,7 +518,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ItemNames | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 15 |
 | ItemStocks | class | `Assets/Scripts/Model/InventoryModel/IItemStock.cs` | 12 |
 | ITradeParty | interface | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 22 |
-| IUiElementStore | interface | `Assets/Scripts/Core/Interface/UiElements.cs` | 73 |
+| IUiElementStore | interface | `Assets/Scripts/Core/Interface/UiElements.cs` | 74 |
 | IValidatedCommand | interface | `Assets/Scripts/Terminal/ICommand.cs` | 20 |
 | IViewDirectional | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/IEndless.cs` | 13 |
 | IWorldCommandTarget | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 35 |
@@ -649,7 +651,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PlayerDialogInput | class | `Assets/Scripts/EntitySystem/Entities/Player/PlayerDialoginput.cs` | 6 |
 | PlayerPrefsGuideStore | class | `Assets/Scripts/UI/Guide/GuideState.cs` | 10 |
 | PlayerPrefsHintStore | class | `Assets/Scripts/UI/Hints/ControlHintsLauncher.cs` | 10 |
-| PlayerPrefsUiElementStore | class | `Assets/Scripts/Core/Interface/UiElements.cs` | 80 |
+| PlayerPrefsUiElementStore | class | `Assets/Scripts/Core/Interface/UiElements.cs` | 81 |
 | Point | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 105 |
 | PointCloudRecognizerPlus | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 6 |
 | PointOfInterest | struct | `Assets/Scripts/EntitySystem/AI/Entity/Components/PointsOfInterestComponent.cs` | 3 |
@@ -794,9 +796,9 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | TreePerch | struct | `Assets/Scripts/EntitySystem/Job/BirdPerchIndex.cs` | 15 |
 | TreeSeedCount | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkEcology.cs` | 16 |
 | UiElement | enum | `Assets/Scripts/Core/Interface/UiElements.cs` | 7 |
-| UiElementState | class | `Assets/Scripts/Core/Interface/UiElements.cs` | 93 |
-| UiLook | struct | `Assets/Scripts/Core/Interface/UiElements.cs` | 39 |
-| UiPlace | enum | `Assets/Scripts/Core/Interface/UiElements.cs` | 30 |
+| UiElementState | class | `Assets/Scripts/Core/Interface/UiElements.cs` | 94 |
+| UiLook | struct | `Assets/Scripts/Core/Interface/UiElements.cs` | 40 |
+| UiPlace | enum | `Assets/Scripts/Core/Interface/UiElements.cs` | 31 |
 | UISetupHelpers | class | `Assets/Scripts/Core/Utilities/CodeHelpers.cs` | 7 |
 | UISoundData | class | `Assets/Scripts/SFX/UISounds/UISoundLibrary.cs` | 38 |
 | UISoundType | enum | `Assets/Scripts/SFX/UISounds/UISoundLibrary.cs` | 52 |

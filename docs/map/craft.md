@@ -1,7 +1,7 @@
 # Craft by likeness of properties
 Root: `Assets/Scripts/EntitySystem/AI/Craft/`. Assemblies: `EntitySystem`, `ObjectSystem`, `Inventory`, `UIInventory`. RPC checks: `docs/SECURITY.md`, section 14.
 Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `CraftRequestTests.cs`, `ItemQualityTests.cs`, `PlayerItemLedgerTests.cs`,
-`HeldThingTests.cs`, `RecipeMemoryTests.cs`; shared data `CraftFixtures.cs`.
+`HeldThingTests.cs`, `RecipeMemoryTests.cs`, `CraftViewTests.cs`; shared data `CraftFixtures.cs`.
 
 ## Entry points
 | Type | File | Role |
@@ -13,6 +13,8 @@ Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `Cra
 | `HeldThing` | `Assets/Scripts/EntitySystem/AI/Craft/HeldThing.cs` | One unit in the hands of any creature: strength and cost of a blow, heat of a flame, wear |
 | `RecipeMemory` | `Assets/Scripts/EntitySystem/AI/Craft/RecipeMemory.cs` | What a line or a colony knows how to make, a bit for each recipe number |
 | `ItemQuality` | `Assets/Scripts/Model/BehavioursMap/ItemQuality.cs` | `Flaw` and `Defect` of a unit; the default is sound |
+| `CraftSurroundings` | `Assets/Scripts/EntitySystem/AI/Craft/CraftSurroundings.cs` | Strength of the hearth and of the frost at a body, a byte each, as the owner is told |
+| `CraftPanel`, `CraftView` | `Assets/Scripts/UI/Craft/CraftPanel.cs`, `CraftView.cs` | The readout above the craft cells, sheet `Craft.uss`; the pure part: what is known, texts, tone |
 | `IItemStock` | `Assets/Scripts/Model/InventoryModel/IItemStock.cs` | Things by quality: the ledger of a remote player, the inventory of the host |
 | `PlayerCraft` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerCraft.cs` | One attempt of a player body on the server; `TakeApart` of one made thing |
 | `BlueprintUnits` | `Assets/Scripts/EntitySystem/Entities/Player/Components/BlueprintUnits.cs` | Rolls the flawed units of a plan before anything is placed |
@@ -24,6 +26,17 @@ Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `Cra
 3. `CraftLaw.Evaluate` blends the vectors by weight, adds the shift of the surroundings and finds the nearest recipe. Its match gives scrap, a flawed thing or a sound one.
 4. The ledger is debited and credited; `CraftResultClientRpc` tells the owner the outcome and what came back. The owner's inventory changes only then, for the host too.
 5. Lost food goes to the soil (`ChunkFoodIndex.ReturnToSoil`), booked as `EnergyFlows.CraftReturn`: an inventory is in no tracked stock.
+
+## Readout
+- `CraftService` owns `CraftPanel`. It shows while the craft cells are in view (`CraftPresenter.ShownChanged`)
+  and hold something, an attempt runs, or a result came since the inventory was opened.
+- Before an attempt it shows the vector of the mix, a tick for the target of a known recipe, and nothing of an unknown one (`CraftView.Read`).
+  An axis no recipe weighs has no row (`CraftCatalog.Weighs`).
+- `PlayerController.netSurroundings` tells the owner what is at the body (`CraftSurroundings`); only that can be chosen,
+  and the choice falls back to `None` when it is gone. The request names the choice and the server reads the strength again.
+- The element `UiElement.CraftReadout` switches it (`docs/map/view-ui.md`). Without it results and refusals go to `HudMessage` and no surroundings can be chosen.
+- Every result has one tone (`CraftView.ToneOf`): confirm for a sound thing, click for a flawed one, denial for scrap and refusals.
+- A flawed unit in a slot has a duller icon and a notch (`UIInventoryItem.Mark`), its description a line with match and defect (`ItemDescriptionRegistry.WithQuality`).
 
 ## Taking apart
 - `TakeApartRequestServerRpc` names a thing and its quality. Each unit of the recipe's `Salvage` comes back with the chance `CraftLaw.ShareOf` the thing.
@@ -38,7 +51,7 @@ Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `Cra
 ## Knowing a recipe
 - A sound result or a thing taken apart teaches the line of the player and its colony. The player knows what either knows (`PlayerEntity.KnownRecipes`).
 - A bud, a fission and a reseeding copy the memory of the donor, `ReseedMode.Fresh` empties it, a merge joins both. A line without an heir forgets.
-- For a known recipe the craft cells show the match to expect and the target before the attempt (`CraftLaw.Foresee`).
+- For a known recipe the readout shows the match to expect and the target before the attempt (`CraftLaw.Foresee`); without the readout a short `HudMessage` does.
 
 ## Adding a material or a recipe
 - A material: `isMaterial` and the vector in `ObjectInfo`. Its weight in a mix is `ObjectTraits.Weight`. An editor menu writes it with `ThingTool.WriteMaterial`.

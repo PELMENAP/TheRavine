@@ -25,6 +25,8 @@ namespace TheRavine.EntityControl
     {
         // What the body knows how to make now, told to its owner alone.
         private readonly NetworkVariable<ulong> netKnownRecipes = new(0UL, NetworkVariableReadPermission.Owner);
+        // The hearth and the frost at the body (CraftSurroundings), read by the server.
+        private readonly NetworkVariable<ushort> netSurroundings = new(0, NetworkVariableReadPermission.Owner);
 
         public ulong RequestInventoryLayout(SerializableInventorySlot[] slots)
         {
@@ -136,22 +138,27 @@ namespace TheRavine.EntityControl
             if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value) return CraftOutcome.Refuse(CraftRefusal.Dead);
             IItemStock stock = ServerStock;
             if (stock == null || !ServiceLocator.Services.TryGet(out ObjectSystem objects)) return CraftOutcome.Refuse(CraftRefusal.NotReady);
-            ServiceLocator.Services.TryGet(out WarmthField warmth);
 
             Vector3 self = transform.position;
             var at = new float2(self.x, self.z);
-            var place = new CraftPlace
-            {
-                Ambient = (CraftAmbient)ambient,
-                Warmth = warmth != null ? warmth.Read(warmth.Index(at)) : 0f,
-                Winter = SeasonClock.WinterApproach(SimulationClock.Time),
-            };
+            CraftPlace place = ReadPlace(at, (CraftAmbient)ambient);
             CraftOutcome outcome = PlayerCraft.Try(player.Body, stock, UsesLedger ? ledger : null, objects.infoRegistry, CraftCatalog.For(objects.infoRegistry),
                 in mix, in place, Time.unscaledTimeAsDouble, craftTimeTolerance, ref craftReadyTime, Roll, in SimulationRules.Frame,
                 out returned, out float lostFood);
             if (outcome.Teaches) player.LearnRecipe(outcome.Number);
             ReturnLostFood(at, lostFood);
             return outcome;
+        }
+
+        private static CraftPlace ReadPlace(float2 at, CraftAmbient ambient)
+        {
+            ServiceLocator.Services.TryGet(out WarmthField warmth);
+            return new CraftPlace
+            {
+                Ambient = ambient,
+                Warmth = warmth != null ? warmth.Read(warmth.Index(at)) : 0f,
+                Winter = SeasonClock.WinterApproach(SimulationClock.Time),
+            };
         }
 
         private static void ReturnLostFood(float2 at, float lostFood)
@@ -213,6 +220,19 @@ namespace TheRavine.EntityControl
         private void PublishRecipes()
         {
             if (playerEntity is PlayerEntity player && !player.IsDisposed) netKnownRecipes.Value = player.KnownRecipes.Bits;
+        }
+
+        public CraftSurroundings Surroundings => new(netSurroundings.Value);
+
+        private void PublishSurroundings()
+        {
+            double now = Time.unscaledTimeAsDouble;
+            if (now < nextSurroundings) return;
+            nextSurroundings = now + surroundingsInterval;
+
+            Vector3 self = transform.position;
+            CraftPlace place = ReadPlace(new float2(self.x, self.z), CraftAmbient.None);
+            netSurroundings.Value = new CraftSurroundings(place.Warmth, place.Winter, in SimulationRules.Frame).Bits;
         }
 
         [ClientRpc]

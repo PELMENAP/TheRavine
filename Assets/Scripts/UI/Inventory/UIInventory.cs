@@ -588,7 +588,7 @@ namespace TheRavine.Inventory
             if (!e.Outcome.Refused)
                 for (int i = 0; i < parts; i++)
                     InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(ids[i]), counts[i] - e.Returned.UnitsOf(ids[i]), ItemQuality.Sound);
-            craftService.OnResult(in e.Outcome);
+            craftService.OnResult(in e.Outcome, e.Mix.TotalUnits, e.Returned.TotalUnits);
         }
 
         private void OnThingBroke(AEntity entity, ThingBrokeEvent e)
@@ -607,6 +607,7 @@ namespace TheRavine.Inventory
             if (e.Refusal != CraftRefusal.None)
             {
                 hudMessage?.Show(HudText.CraftRefusalText(e.Refusal), messageSeconds);
+                UISoundSystem.Instance?.PlayDeny();
                 return;
             }
 
@@ -624,20 +625,17 @@ namespace TheRavine.Inventory
         private void OnCraftForeseen(CraftOutcome expected)
         {
             CraftCatalog catalog = CraftCatalog.For(objectSystem.infoRegistry);
-            for (int i = 0; i < catalog.AttractorCount; i++)
-            {
-                ref readonly CraftCatalog.Attractor recipe = ref catalog.At(i);
-                if (recipe.Number != expected.Number) continue;
-                hudMessage?.Show(HudText.Foreseen(objectSystem.GetInfo(recipe.ResultId)?.InventoryItemInfo?.title, expected.Match, in recipe), messageSeconds, false);
-                return;
-            }
+            if (!catalog.TryByNumber(expected.Number, out int index)) return;
+            ref readonly CraftCatalog.Attractor recipe = ref catalog.At(index);
+            hudMessage?.Show(HudText.Foreseen(objectSystem.GetInfo(recipe.ResultId)?.InventoryItemInfo?.title, expected.Match, in recipe), messageSeconds, false);
         }
 
         private void OnCraftOutcome(CraftOutcome outcome)
         {
             string text = HudText.CraftResult(in outcome, objectSystem.GetInfo(outcome.ResultId)?.InventoryItemInfo?.title, in SimulationRules.Frame);
-            hudMessage?.Show(text, messageSeconds);
-            if (outcome.Made) EventJournal.Add(text);
+            // The readout already says it beside the cells.
+            if (!craftService.ReadoutShown) hudMessage?.Show(text, messageSeconds);
+            else if (!outcome.Refused) EventJournal.Add(text);
         }
 
         private void OnForageResult(AEntity entity, ForageResultEvent e) => colonyAct?.OnForage(e.Result);
