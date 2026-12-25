@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21925bc93a2cbd7c58c87cf89d661a28, type: 3}
+  m_Name: Torch
+  m_EditorClassIdentifier: Inventory::InventoryItemInfo
+  _isPlaceable: 1
+  _id: Torch
+  _title: Torch
+  _maxItemsInInventorySlot: 20
+  _spriteIcon: {fileID: 21300000, guid: 563bf71e14a53c44898693202cca2164, type: 3}
+  _infoSprite: {fileID: 21300000, guid: 563bf71e14a53c44898693202cca2164, type: 3}
+  _prefab: {fileID: 8373548865940352278, guid: 6aabd1cb8c2d8624e9b82dcf060d7b17, type: 3}
+  _slotMask: 131
+  _description: Bark and resin on a branch. It lights and warms the one who holds it, and burns out.

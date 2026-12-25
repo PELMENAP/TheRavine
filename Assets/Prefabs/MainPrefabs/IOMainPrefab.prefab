@@ -143,6 +143,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UIInventory::MusicSystem
   library: {fileID: 11400000, guid: d51c22822d184e8d790da34cf02b4925, type: 2}
+  radioLibrary: {fileID: 11400000, guid: b5922eb6f0f0e8dbb96e2ab457ad04e5, type: 2}
+  minSilence: 90
+  maxSilence: 240
+  brokenSilence: 30
+  duckVolume: 0.25
+  duckSeconds: 0.6
 --- !u!1 &1909881473295351086
 GameObject:
   m_ObjectHideFlags: 0
@@ -658,7 +664,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UIInventory::AudioService
   mixer: {fileID: 24100000, guid: 7412007adda1f4b349535e59db09cf6d, type: 2}
-  defaultPoolSize: 8
   channelConfigs:
   - Channel: 0
     Group: {fileID: 24300002, guid: 7412007adda1f4b349535e59db09cf6d, type: 2}

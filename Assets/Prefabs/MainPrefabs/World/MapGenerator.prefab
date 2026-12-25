@@ -47,7 +47,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   chunkGenerationSettings:
-    terrainRevision: 3
+    terrainRevision: 4
     isRiver: 1
     endlessFlag: 01010101y
     heightNoiseSettings:
@@ -312,6 +312,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 0
         pools: 0
+      rocks: 0.5
       albedoLayer: 2
       tint: {r: 0.86, g: 0.68, b: 0.84, a: 1}
       grassTint: {r: 0.78, g: 0.42, b: 0.72, a: 1}
@@ -335,6 +336,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 0
         pools: 0
+      rocks: 0
       albedoLayer: 7
       tint: {r: 0, g: 0.2830189, b: 0.021770699, a: 0}
       grassTint: {r: 0, g: 0.28235295, b: 0.023529412, a: 1}
@@ -358,6 +360,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 24
         pools: 0
+      rocks: 0
       albedoLayer: 1
       tint: {r: 1, g: 0.9696857, b: 0, a: 0}
       grassTint: {r: 1, g: 0.88739085, b: 0, a: 1}
@@ -381,6 +384,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 0
         pools: 0
+      rocks: 0
       albedoLayer: 6
       tint: {r: 0, g: 0, b: 0, a: 0}
       grassTint: {r: 0, g: 0, b: 0, a: 0}
@@ -404,6 +408,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 24
         pools: 0
+      rocks: 0
       albedoLayer: 2
       tint: {r: 0, g: 1, b: 0.6880622, a: 0}
       grassTint: {r: 0, g: 1, b: 0.6862745, a: 1}
@@ -427,6 +432,7 @@ MonoBehaviour:
         dunes: 14
         gullies: 0
         pools: 0
+      rocks: 0.6
       albedoLayer: 3
       tint: {r: 1, g: 0.80950654, b: 0.5518868, a: 0}
       grassTint: {r: 1, g: 0.80784315, b: 0.5529412, a: 1}
@@ -450,6 +456,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 0
         pools: 0
+      rocks: 0.3
       albedoLayer: 4
       tint: {r: 1, g: 0.41228476, b: 0, a: 0}
       grassTint: {r: 1, g: 0.4117647, b: 0, a: 1}
@@ -473,6 +480,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 32
         pools: 0
+      rocks: 0
       albedoLayer: 1
       tint: {r: 0, g: 0, b: 0, a: 0}
       grassTint: {r: 0, g: 0, b: 0, a: 0}
@@ -496,6 +504,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 0
         pools: 0
+      rocks: 0
       albedoLayer: 0
       tint: {r: 0, g: 0.8862745, b: 0.44379663, a: 0}
       grassTint: {r: 0, g: 0.8862745, b: 0.44313726, a: 1}
@@ -519,6 +528,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 0
         pools: 1
+      rocks: 0
       albedoLayer: 4
       tint: {r: 0.19926937, g: 0.15566039, b: 1, a: 0}
       grassTint: {r: 0.2, g: 0.15686275, b: 1, a: 1}
@@ -560,6 +570,10 @@ MonoBehaviour:
     - {fileID: 11400000, guid: a2e5f77f50fa5ed4bbd69a55acc8b957, type: 2}
     - {fileID: 11400000, guid: 7cba1e85ca232484da942d705386abb5, type: 2}
     - {fileID: 11400000, guid: 2e17be4121d4c2540a53eb01b8b7fc2e, type: 2}
+    - {fileID: 11400000, guid: 922931eed55fa2f4bba40f4d6870e987, type: 2}
+    - {fileID: 11400000, guid: d0c5e8f7224e9b143bfa306d20f75e74, type: 2}
+    - {fileID: 11400000, guid: 08fbb5cd27cf30148a10a53503ace570, type: 2}
+    - {fileID: 11400000, guid: 713ecfb17a3debd4884aeb1519bbcf92, type: 2}
     maxObjectsPerChunk: 2048
     structurePresets:
     - {fileID: 11400000, guid: b1f96c1aa6ce25045927aa2a99943541, type: 2}
@@ -607,7 +621,7 @@ MonoBehaviour:
     farRebuildIntervalFrames: 30
     farContentRebuildIntervalFrames: 300
   plateauSettings:
-    terrainRevision: 3
+    terrainRevision: 4
     isRiver: 1
     endlessFlag: 01010100y
     heightNoiseSettings:
@@ -807,6 +821,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 0
         pools: 0
+      rocks: 0.5
       albedoLayer: 2
       tint: {r: 0.86, g: 0.68, b: 0.84, a: 1}
       grassTint: {r: 0.78, g: 0.42, b: 0.72, a: 1}
@@ -830,6 +845,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 0
         pools: 0
+      rocks: 0
       albedoLayer: 7
       tint: {r: 0, g: 0.2830189, b: 0.021770699, a: 0}
       grassTint: {r: 0, g: 0.28235295, b: 0.023529412, a: 1}
@@ -853,6 +869,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 24
         pools: 0
+      rocks: 0
       albedoLayer: 1
       tint: {r: 1, g: 0.9696857, b: 0, a: 0}
       grassTint: {r: 1, g: 0.88739085, b: 0, a: 1}
@@ -876,6 +893,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 0
         pools: 0
+      rocks: 0
       albedoLayer: 6
       tint: {r: 0, g: 0, b: 0, a: 0}
       grassTint: {r: 0, g: 0, b: 0, a: 0}
@@ -899,6 +917,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 24
         pools: 0
+      rocks: 0
       albedoLayer: 2
       tint: {r: 0, g: 1, b: 0.6880622, a: 0}
       grassTint: {r: 0, g: 1, b: 0.6862745, a: 1}
@@ -922,6 +941,7 @@ MonoBehaviour:
         dunes: 14
         gullies: 0
         pools: 0
+      rocks: 0.6
       albedoLayer: 3
       tint: {r: 1, g: 0.80950654, b: 0.5518868, a: 0}
       grassTint: {r: 1, g: 0.80784315, b: 0.5529412, a: 1}
@@ -945,6 +965,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 0
         pools: 0
+      rocks: 0.3
       albedoLayer: 4
       tint: {r: 1, g: 0.41228476, b: 0, a: 0}
       grassTint: {r: 1, g: 0.4117647, b: 0, a: 1}
@@ -968,6 +989,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 32
         pools: 0
+      rocks: 0
       albedoLayer: 1
       tint: {r: 0, g: 0, b: 0, a: 0}
       grassTint: {r: 0, g: 0, b: 0, a: 0}
@@ -991,6 +1013,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 0
         pools: 0
+      rocks: 0
       albedoLayer: 0
       tint: {r: 0, g: 0.8862745, b: 0.44379663, a: 0}
       grassTint: {r: 0, g: 0.8862745, b: 0.44313726, a: 1}
@@ -1014,6 +1037,7 @@ MonoBehaviour:
         dunes: 0
         gullies: 0
         pools: 1
+      rocks: 0
       albedoLayer: 4
       tint: {r: 0.19926937, g: 0.15566039, b: 1, a: 0}
       grassTint: {r: 0.2, g: 0.15686275, b: 1, a: 1}

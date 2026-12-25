@@ -19,3 +19,76 @@ MonoBehaviour:
     <Loop>k__BackingField: 1
     <FadeInDuration>k__BackingField: 1
     <FadeOutDuration>k__BackingField: 1
+  - <Type>k__BackingField: 8
+    <Clip>k__BackingField: {fileID: 8300000, guid: a65a77f762ac517369d423d5cbf174a9, type: 3}
+    <Volume>k__BackingField: 0.3
+    <Loop>k__BackingField: 0
+    <FadeInDuration>k__BackingField: 6
+    <FadeOutDuration>k__BackingField: 5
+  - <Type>k__BackingField: 8
+    <Clip>k__BackingField: {fileID: 8300000, guid: 66e135aa216d976de8798d4dd3f3fbad, type: 3}
+    <Volume>k__BackingField: 0.3
+    <Loop>k__BackingField: 0
+    <FadeInDuration>k__BackingField: 6
+    <FadeOutDuration>k__BackingField: 5
+  - <Type>k__BackingField: 9
+    <Clip>k__BackingField: {fileID: 8300000, guid: eb21cb6d0cc699946aaff0e80d69738b, type: 3}
+    <Volume>k__BackingField: 0.45
+    <Loop>k__BackingField: 0
+    <FadeInDuration>k__BackingField: 0.05
+    <FadeOutDuration>k__BackingField: 2
+  - <Type>k__BackingField: 9
+    <Clip>k__BackingField: {fileID: 8300000, guid: 5befe44408720dc4cacd89417f6ab90f, type: 3}
+    <Volume>k__BackingField: 0.45
+    <Loop>k__BackingField: 0
+    <FadeInDuration>k__BackingField: 0.05
+    <FadeOutDuration>k__BackingField: 2
+  - <Type>k__BackingField: 9
+    <Clip>k__BackingField: {fileID: 8300000, guid: 89facdca2c7e5014d89442a176234591, type: 3}
+    <Volume>k__BackingField: 0.45
+    <Loop>k__BackingField: 0
+    <FadeInDuration>k__BackingField: 0.05
+    <FadeOutDuration>k__BackingField: 2
+  - <Type>k__BackingField: 10
+    <Clip>k__BackingField: {fileID: 8300000, guid: 07e92c93f3f4acd49b3b063fb95ab2be, type: 3}
+    <Volume>k__BackingField: 0.6
+    <Loop>k__BackingField: 0
+    <FadeInDuration>k__BackingField: 0.05
+    <FadeOutDuration>k__BackingField: 2
+  - <Type>k__BackingField: 10
+    <Clip>k__BackingField: {fileID: 8300000, guid: 7ee171e8656db7f4c9bf8c788ad3259e, type: 3}
+    <Volume>k__BackingField: 0.6
+    <Loop>k__BackingField: 0
+    <FadeInDuration>k__BackingField: 0.05
+    <FadeOutDuration>k__BackingField: 2
+  - <Type>k__BackingField: 10
+    <Clip>k__BackingField: {fileID: 8300000, guid: a747fc193cdff2f47b8c482c323db9ff, type: 3}
+    <Volume>k__BackingField: 0.6
+    <Loop>k__BackingField: 0
+    <FadeInDuration>k__BackingField: 0.05
+    <FadeOutDuration>k__BackingField: 2
+  - <Type>k__BackingField: 9
+    <Clip>k__BackingField: {fileID: 8300000, guid: 930a107d6566072428bcca493208e84d, type: 3}
+    <Volume>k__BackingField: 0.45
+    <Loop>k__BackingField: 0
+    <FadeInDuration>k__BackingField: 0.05
+    <FadeOutDuration>k__BackingField: 2
+  - <Type>k__BackingField: 9
+    <Clip>k__BackingField: {fileID: 8300000, guid: f635d58ac36fba04a825cf48f1b6f499, type: 3}
+    <Volume>k__BackingField: 0.45
+    <Loop>k__BackingField: 0
+    <FadeInDuration>k__BackingField: 0.05
+    <FadeOutDuration>k__BackingField: 2
+  - <Type>k__BackingField: 9
+    <Clip>k__BackingField: {fileID: 8300000, guid: a82917743ef5f0845a78d8848ff815a5, type: 3}
+    <Volume>k__BackingField: 0.45
+    <Loop>k__BackingField: 0
+    <FadeInDuration>k__BackingField: 0.05
+    <FadeOutDuration>k__BackingField: 2
+  - <Type>k__BackingField: 10
+    <Clip>k__BackingField: {fileID: 8300000, guid: c285e9fe297c20841b92b38b2363c452, type: 3}
+    <Volume>k__BackingField: 0.6
+    <Loop>k__BackingField: 0
+    <FadeInDuration>k__BackingField: 0.05
+    <FadeOutDuration>k__BackingField: 2
+  boundRevision: 1

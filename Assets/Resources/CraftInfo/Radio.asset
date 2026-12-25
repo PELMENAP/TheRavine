@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b433fb818141528843ee393d7a46c5, type: 3}
+  m_Name: Radio
+  m_EditorClassIdentifier: ObjectSystem::CraftAttractor
+  number: 5
+  result: {fileID: 11400000, guid: f13e959e0976a804db9433db7ca36ca4, type: 2}
+  target:
+    hardness: 0.44
+    binding: 0.35
+    energy: 0.28
+    conductivity: 0.04
+    bioactivity: 0.28
+    mass: 0.42
+  axisWeights:
+    hardness: 2
+    binding: 2
+    energy: 1
+    conductivity: 0
+    bioactivity: 3
+    mass: 2
+  radius: 0.13
+  unitWeight: 3.5
+  maxUnits: 1
+  salvage:
+  - thing: {fileID: 11400000, guid: 1e0ee4bd884e6a44e91e1e9cb18d7dbf, type: 2}
+    units: 1

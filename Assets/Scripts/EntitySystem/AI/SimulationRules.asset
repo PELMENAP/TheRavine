@@ -1012,6 +1012,42 @@ MonoBehaviour:
   scoutVoteWeight: 2
   scarcityChunkRadius: 1
   quorumMigrateBias: 3.2
+  agentStancesEnabled: 1
+  guardDamageMul: 0.5
+  guardSeconds: 1
+  guardEnergyCost: 4
+  dodgeChance: 0.6
+  dodgeFailMul: 1.5
+  dodgeSeconds: 0.7
+  dodgeEnergyCost: 3
+  stanceCooldown: 1.5
+  strikeArcDegrees: 100
+  craftEnabled: 1
+  craftMaxUnitsPerPart: 4
+  craftMinUnits: 2
+  craftScrapMatch: 0.45
+  craftRoughFrom: 45
+  craftWorkingFrom: 80
+  craftSoundFrom: 95
+  craftFlawStep: 5
+  craftSalvageShare: 0.5
+  craftEnergyPerUnit: 1
+  craftSecondsPerUnit: 0.5
+  craftHearthFull: 8
+  craftHearthShift:
+    hardness: 0.1
+    binding: 0
+    energy: 0.2
+    conductivity: 0
+    bioactivity: 0
+    mass: 0
+  craftFrostShift:
+    hardness: 0.15
+    binding: 0
+    energy: -0.1
+    conductivity: 0
+    bioactivity: 0
+    mass: 0
   crittersEnabled: 1
   critterCapacity: 4096
   critterMaxPopulation: 200000
@@ -1068,6 +1104,8 @@ MonoBehaviour:
   critterViralRecipe: 04171717y
   critterViralLoadStart: 0.2
   critterGnawMinDiet: 0.15
+  critterThreadId: 52
+  critterThreadUnits: 1
   critterWoodBiteEnergy: 0.2
   critterWoodBitePortion: 0.002
   critterWoodDefence: 0.9
@@ -2701,6 +2739,7 @@ MonoBehaviour:
   mateConsentEnabled: 1
   mateConsentMinEnergy: 0.5
   courtHoldSeconds: 8
+  mineSeconds: 5
   minSpeedMul: 0.1
   timingMinSpeed: 0.1
   directionMinDistance: 0.5

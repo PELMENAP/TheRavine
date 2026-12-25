@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92dc51c1426ad1c8c94acb16dec575b3, type: 3}
+  m_Name: RockSlabSpawnProfile
+  m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.ObjectSpawnProfileSO
+  layer: 2
+  density: 6
+  minDistance: 8
+  mask:
+    heightMin: -0.05
+    heightMax: 1
+    tempMin: -0.5
+    tempMax: 1.5
+    moistMin: -0.5
+    moistMax: 1.5
+    noiseScale: 0.02
+    noiseThreshold: 0
+    noiseWeight: 0
+  clusters:
+    useClusters: 0
+    clusterCount: 1
+    clusterSize: 1
+    clusterRadius: 0
+  objectInfo: {fileID: 11400000, guid: d866a27804947e34fb58a9dd7b639cc1, type: 2}

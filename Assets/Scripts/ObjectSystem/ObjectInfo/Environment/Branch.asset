@@ -42,4 +42,20 @@ MonoBehaviour:
   objectCanBurn: 1
   woodKind: 0
   emitsWhenHeld: 0
+  flameSeconds: 0
+  strikeMul: 1
+  expectedUses: 0
+  weight: 0
   stoneSize: 0
+  needsTool: 0
+  mineSpeed: 0
+  isMaterial: 1
+  material:
+    hardness: 0.45
+    binding: 0.35
+    energy: 0.6
+    conductivity: 0
+    bioactivity: 0.1
+    mass: 0.35
+  yieldMul: 1
+  isCrafted: 0

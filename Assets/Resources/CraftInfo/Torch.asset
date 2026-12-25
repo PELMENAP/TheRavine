@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b433fb818141528843ee393d7a46c5, type: 3}
+  m_Name: Torch
+  m_EditorClassIdentifier: ObjectSystem::CraftAttractor
+  number: 3
+  result: {fileID: 11400000, guid: 5382604e53bcd8d409efa4fa48a9b355, type: 2}
+  target:
+    hardness: 0.32
+    binding: 0.5
+    energy: 0.7
+    conductivity: 0
+    bioactivity: 0.12
+    mass: 0.33
+  axisWeights:
+    hardness: 1
+    binding: 2
+    energy: 3
+    conductivity: 0
+    bioactivity: 1
+    mass: 1
+  radius: 0.13
+  unitWeight: 1.5
+  maxUnits: 4
+  salvage:
+  - thing: {fileID: 11400000, guid: 4224c097be6666048972422a4f9b71c0, type: 2}
+    units: 1

@@ -43,5 +43,22 @@ MonoBehaviour:
   collisionSteps: {x: 2, y: 2, z: 2}
   collisionOffsetSteps: {x: 0.5, y: 0, z: 0.5}
   objectCanBurn: 0
+  woodKind: 0
   emitsWhenHeld: 0
+  flameSeconds: 0
+  strikeMul: 1
+  expectedUses: 0
+  weight: 0
   stoneSize: 0
+  needsTool: 1
+  mineSpeed: 0
+  isMaterial: 0
+  material:
+    hardness: 0
+    binding: 0
+    energy: 0
+    conductivity: 0
+    bioactivity: 0
+    mass: 0
+  yieldMul: 1
+  isCrafted: 0
