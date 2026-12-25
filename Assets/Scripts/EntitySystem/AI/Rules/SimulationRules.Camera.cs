@@ -16,6 +16,9 @@ public sealed partial class SimulationRules
     [SerializeField, Range(0f, 89f)] private float cameraPitchInitial = 40f;
     [Tooltip("Смещение указателя в пикселях, после которого нажатие становится drag и подавляет клик.")]
     [SerializeField, Min(0f)] private float cameraDragThresholdPixels = 6f;
+    [Tooltip("A press held still this long is a blow, and only the longer way below turns it into a drag.")]
+    [SerializeField, Min(0f)] private float cameraHoldSeconds = 0.12f;
+    [SerializeField, Min(0f)] private float cameraHeldDragThresholdPixels = 48f;
 
     [Tooltip("Инвертировать горизонталь drag: по умолчанию вправо — камера поворачивается влево.")]
     [SerializeField] private bool cameraInvertDragYaw = false;
@@ -42,6 +45,8 @@ public sealed partial class SimulationRules
     public float CameraPitchMax => Mathf.Max(cameraPitchMin, cameraPitchMax);
     public float CameraPitchInitial => Mathf.Clamp(cameraPitchInitial, CameraPitchMin, CameraPitchMax);
     public float CameraDragThresholdPixels => cameraDragThresholdPixels;
+    public float CameraHoldSeconds => cameraHoldSeconds;
+    public float CameraHeldDragThresholdPixels => Mathf.Max(cameraHeldDragThresholdPixels, cameraDragThresholdPixels);
     public bool CameraInvertDragYaw => cameraInvertDragYaw;
     public bool CameraInvertDragPitch => cameraInvertDragPitch;
     public float CameraPivotHeight => cameraPivotHeight;

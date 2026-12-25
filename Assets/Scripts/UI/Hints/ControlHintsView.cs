@@ -26,6 +26,7 @@ public enum HintAction : byte
     Guard,
     Dodge,
     View,
+    Console,
 }
 
 public enum HintGroup : byte
@@ -94,6 +95,7 @@ public static class KeyHints
         new(HintAction.Guard, HintGroup.Fight, "Block half of a blow", "Shift + LMB", null, nameof(PlayerController)),
         new(HintAction.Dodge, HintGroup.Fight, "Dodge a blow or take more", "Q + LMB", null, nameof(PlayerController)),
         new(HintAction.View, HintGroup.Windows, "What is shown on the screen", "F2", null, nameof(ViewLauncher)),
+        new(HintAction.Console, HintGroup.Windows, "Console", "` (Ё)", null, "Terminal"),
     };
 
     public static readonly string[] PrefKeys = BuildPrefKeys();
