@@ -24,7 +24,7 @@ namespace TheRavine.SFX.AmbientSounds
         private const float FollowRate = 3f;
 
         private AmbienceGate gate;
-        private AudioHandle voice;
+        private LoopVoice voice;
         private Vector3 position;
         private Vector3 goal;
 
@@ -46,12 +46,12 @@ namespace TheRavine.SFX.AmbientSounds
             gate.Advance(dt, loop.Attack, loop.Release);
             if (!gate.Active || loop.Clip == null)
             {
-                Release(service);
+                voice.Stop(service);
                 return;
             }
 
             position = Vector3.Lerp(position, goal, 1f - Mathf.Exp(-dt * FollowRate));
-            if (!voice.IsValid)
+            if (gate.On && voice.ShouldStart(dt))
             {
                 var config = AudioPlayConfig.Default(loop.Clip);
                 config.Volume = 0f;
@@ -67,7 +67,7 @@ namespace TheRavine.SFX.AmbientSounds
                     config.LinearRolloff = true;
                     config.Spread = loop.Spread;
                 }
-                voice = service.Play(AudioChannel.SFX, config);
+                if (voice.Start(service, in config)) gate.Level = 0f;
             }
             if (!voice.IsValid) return;
             voice.Source.volume = gate.Level * loop.Volume;
@@ -76,14 +76,8 @@ namespace TheRavine.SFX.AmbientSounds
 
         public void Stop(AudioService service)
         {
-            Release(service);
+            voice.Stop(service);
             gate.Reset();
-        }
-
-        private void Release(AudioService service)
-        {
-            if (voice.IsValid && service != null) service.Stop(voice);
-            voice = default;
         }
     }
 }

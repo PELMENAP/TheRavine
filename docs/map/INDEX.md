@@ -20,8 +20,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 33 | 6599 |
-| `Assets/Scripts/EntitySystem` | 9 | 1291 |
+| `Assets/Scripts/Editor` | 33 | 6611 |
+| `Assets/Scripts/EntitySystem` | 9 | 1294 |
 | `Assets/Scripts/EntitySystem/AI` | 18 | 3752 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3556 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 889 |
@@ -55,7 +55,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 383 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 31 | 5015 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 31 | 5030 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 24 | 2497 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 172 |
@@ -100,11 +100,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Particles` | 4 | 1203 |
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 3 | 192 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 239 |
-| `Assets/Scripts/SFX/AmbientSounds` | 11 | 1278 |
-| `Assets/Scripts/SFX/Audio` | 19 | 2327 |
+| `Assets/Scripts/SFX/AmbientSounds` | 12 | 1327 |
+| `Assets/Scripts/SFX/Audio` | 19 | 2332 |
 | `Assets/Scripts/SFX/MusicSoudns` | 2 | 189 |
 | `Assets/Scripts/SFX/RadioSounds` | 1 | 87 |
-| `Assets/Scripts/SFX/SFXSounds` | 2 | 243 |
+| `Assets/Scripts/SFX/SFXSounds` | 2 | 250 |
 | `Assets/Scripts/SFX/UISounds` | 3 | 177 |
 | `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 107 |
@@ -127,7 +127,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 944 |
 | `Assets/Scripts/UI/Windows` | 3 | 297 |
-| `Assets/Tests/EditMode` | 249 | 53447 |
+| `Assets/Tests/EditMode` | 249 | 53476 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -171,6 +171,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | AirGrid | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirMath.cs` | 8 |
 | AirParams | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirField.cs` | 9 |
 | AmbienceLoopVoice | struct | `Assets/Scripts/SFX/AmbientSounds/AmbienceLoop.cs` | 22 |
+| AmbienceScore | class | `Assets/Scripts/SFX/AmbientSounds/LoopVoice.cs` | 7 |
 | AmbientChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 33 |
 | AmbientConfig | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 49 |
 | AmbientCues | enum | `Assets/Scripts/UI/Hints/AmbientCue.cs` | 5 |
@@ -700,8 +701,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | SequenceValidatorInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 62 |
 | SerializableInventorySlot | class | `Assets/Scripts/Model/BehavioursMap/SerializableSlot.cs` | 3 |
 | SetValueCommand | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 69 |
-| SFXCollection | class | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 135 |
-| SFXType | enum | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 152 |
+| SFXCollection | class | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 140 |
+| SFXType | enum | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 157 |
 | SharedBrainSnapshotFactory | class | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedBrainSnapshot.cs` | 141 |
 | SharedCentroids | class | `Assets/Scripts/EntitySystem/Virology/TranslationTable.cs` | 10 |
 | ShowServiceLocatorCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 63 |
@@ -716,9 +717,9 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | SlotMask | enum | `Assets/Scripts/Model/InventoryModel/SlotKind.cs` | 16 |
 | SocialReliefMath | class | `Assets/Scripts/EntitySystem/AI/Social/SocialRelief.cs` | 3 |
 | SoundCandidate | struct | `Assets/Scripts/SFX/Audio/SoundTopK.cs` | 3 |
-| SoundCueChoice | struct | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 160 |
+| SoundCueChoice | struct | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 164 |
 | SoundCueEntry | class | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 6 |
-| SoundCuePlay | struct | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 168 |
+| SoundCuePlay | struct | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 172 |
 | SoundCueProfile | class | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 45 |
 | SoundCues | class | `Assets/Scripts/SFX/Audio/SoundCue.cs` | 12 |
 | SoundSurface | enum | `Assets/Scripts/SFX/Audio/SoundCue.cs` | 10 |

@@ -57,7 +57,9 @@ public class SFXSystem : MonoBehaviour
         config.Pitch = play.Pitch;
         config.Position = request.Position;
         config.Is3D = true;
+        config.MinDistance = play.NearDistance;
         config.MaxDistance = play.Radius;
+        config.LinearRolloff = play.NearDistance > 0f;
         config.Category = VoiceCategory.World;
         config.Protection = protection;
         config.Score = score;

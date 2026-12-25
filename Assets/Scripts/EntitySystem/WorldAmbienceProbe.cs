@@ -168,11 +168,14 @@ namespace TheRavine.EntityControl
             => weather != null && !weather.IsDisposed ? weather.RainAt(new float2(listener.x, listener.z)) : 0f;
 
         public float ReadGreenery(Vector3 listener)
+            => map != null && !map.TryGetWaterSurface(listener.x, listener.z, out _)
+                ? Greenery(listener, WorldContactAudio.GroundSurface(map, listener))
+                : 0f;
+
+        private float Greenery(Vector3 listener, SoundSurface ground)
         {
-            if (map == null || map.TryGetWaterSurface(listener.x, listener.z, out _)) return 0f;
-            if (!map.TryGetChunk(SoilGrid.ChunkOfWorld(listener.x, listener.z), out ChunkData chunk) || !chunk.Climate.IsCreated) return 0f;
-            SoundSurface ground = WorldContactAudio.GroundSurface(map, listener);
             if (ground == SoundSurface.Rock || ground == SoundSurface.Snow) return 0f;
+            if (!map.TryGetChunk(SoilGrid.ChunkOfWorld(listener.x, listener.z), out ChunkData chunk) || !chunk.Climate.IsCreated) return 0f;
             return math.smoothstep(SparseHumidity, LushHumidity, chunk.Climate[TerrainCell(listener.x, listener.z)].y);
         }
 
@@ -180,10 +183,10 @@ namespace TheRavine.EntityControl
         {
             if (WorldDayPhase.Sun == null || DayConstants.IsDay(WorldDayPhase.Value)) return 0f;
             if (map == null || (map.Events != null && map.Events.IsWinter(SimulationClock.TimeD))) return 0f;
-            float greenery = ReadGreenery(listener);
+            if (map.TryGetWaterSurface(listener.x, listener.z, out _)) return 0f;
             SoundSurface ground = WorldContactAudio.GroundSurface(map, listener);
             if (ground == SoundSurface.Rock || ground == SoundSurface.Snow || ground == SoundSurface.Unknown) return 0f;
-            return math.lerp(BareNightLife, 1f, greenery);
+            return math.lerp(BareNightLife, 1f, Greenery(listener, ground));
         }
 
         public bool TryPickCliff(Vector3 listener, float radius, out Vector3 point)

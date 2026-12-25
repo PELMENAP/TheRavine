@@ -47,6 +47,8 @@ namespace TheRavine.SFX.Audio
     {
         public SoundCue Cue;
         [Min(1f)] public float Radius = 24f;
+        [Tooltip("Metres of full loudness, from there it fades evenly to silence at the radius. Zero: a quiet sound that drops quickly.")]
+        [Min(0f)] public float NearDistance;
         [Range(0f, 1f)] public float Priority = 0.5f;
         [Range(0f, 1f)] public float IntensityFloor = 0.35f;
         [Min(0f)] public float Cooldown = 0.15f;
@@ -118,6 +120,7 @@ namespace TheRavine.SFX.Audio
                     break;
                 case SoundCue.WindHit:
                     profile.Radius = 60f;
+                    profile.NearDistance = 8f;
                     profile.Priority = 0.82f;
                     profile.IntensityFloor = 0.25f;
                     profile.Cooldown = 0.35f;
@@ -126,6 +129,7 @@ namespace TheRavine.SFX.Audio
                     break;
                 case SoundCue.LightningHit:
                     profile.Radius = 90f;
+                    profile.NearDistance = 15f;
                     profile.Priority = 0.95f;
                     profile.IntensityFloor = 0.5f;
                     profile.Cooldown = 0.2f;
@@ -171,6 +175,7 @@ namespace TheRavine.SFX.Audio
         public float Volume;
         public float Pitch;
         public float Radius;
+        public float NearDistance;
         public float Raw;
         public SoundCue Cue;
     }

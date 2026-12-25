@@ -19,12 +19,12 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 838 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 833 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 788 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 774 |
+| `Assets/Tests/EditMode/SoundIntakeTests.cs` | 752 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 726 |
-| `Assets/Tests/EditMode/SoundIntakeTests.cs` | 723 |
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 709 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
@@ -883,6 +883,75 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 786–794 class RiveParseException
   - 790 RiveParseException
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 11–787 class PlayerEntity
+  - 49 AddComponentsToEntity
+  - 62 AddCreatureComponents
+  - 102 AddWorldComponents
+  - 109 MirrorMoney
+  - 116 Init
+  - 121 SetUp
+  - 126 UpdateEntityCycle
+  - 140 TickMetabolism
+  - 246 StepChronicle
+  - 264 PreviewHeir
+  - 274 TryGuestRest
+  - 285 ToggleRest
+  - 291 NoteMoveRequest
+  - 293 EndRest
+  - 300 ResolveSimulation
+  - 306 StepColony
+  - 321 StepStress
+  - 333 RefreshSkillEffects
+  - 341 RescaleBudget
+  - 351 AwardSkillXp
+  - 353 CaptureSkills
+  - 363 CaptureProfileSkills
+  - 371 RestoreProfileSkills
+  - 386 CaptureProfileBody
+  - 388 RestoreProfileBody
+  - 404 TryCourt
+  - 426 TrySenseFood
+  - 440 TrySenseFuel
+  - 451 TryReadNeeds
+  - 459 RequestBoardWatch
+  - 461 RequestChronicleWatch
+  - 463 TryRead
+  - 510 ReportBirth
+  - 516 AdoptGenes
+  - 534 ApplySuccession
+  - 586 BurnDamage
+  - 604 WindDamage
+  - 620 LightningDamage
+  - 636 TornadoDamage
+  - 649 OnDied
+  - 663 Teleport
+  - 671 RequestEat
+  - 673 RequestMarketOrder
+  - 675 RequestMarketCancel
+  - 676 RequestMarketQuote
+  - 677 RequestMarketWatch
+  - 678 RequestCasino
+  - 680 RequestDeal
+  - 681 RequestDealView
+  - 682 RequestLobby
+  - 685 TryEat
+  - 698 TryForage
+  - 718 TakeDamage
+  - 726 SoundHarm
+  - 734 TakeHarmSounded
+  - 744 RaidCaravan
+  - 751 RequestPlace
+  - 752 RequestPickUp
+  - 753 RequestCraft
+  - 754 RequestInventoryLayout
+  - 755 IsInventoryLayoutAcknowledged
+  - 757 RestoreProfileVitals
+  - 765 ApplyServerVitals
+  - 773 SetControlMode
+  - 783 DeepClean
+
 ## `Assets/Tests/EditMode/BiosphereBatchTests.cs`
 
 - 15–788 class BiosphereBatchTests
@@ -916,72 +985,65 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 740 TheTimeScaleIsARuleBetweenTheBounds
   - 749 ContestedChunksAreCountedInTheLogColumns
 
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+## `Assets/Tests/EditMode/SoundIntakeTests.cs`
 
-- 11–773 class PlayerEntity
-  - 48 AddComponentsToEntity
-  - 61 AddCreatureComponents
-  - 101 AddWorldComponents
-  - 108 MirrorMoney
-  - 115 Init
-  - 120 SetUp
-  - 125 UpdateEntityCycle
-  - 139 TickMetabolism
-  - 245 StepChronicle
-  - 263 PreviewHeir
-  - 273 TryGuestRest
-  - 284 ToggleRest
-  - 290 NoteMoveRequest
-  - 292 EndRest
-  - 299 ResolveSimulation
-  - 305 StepColony
-  - 320 StepStress
-  - 332 RefreshSkillEffects
-  - 340 RescaleBudget
-  - 350 AwardSkillXp
-  - 352 CaptureSkills
-  - 362 CaptureProfileSkills
-  - 370 RestoreProfileSkills
-  - 385 CaptureProfileBody
-  - 387 RestoreProfileBody
-  - 403 TryCourt
-  - 425 TrySenseFood
-  - 439 TrySenseFuel
-  - 450 TryReadNeeds
-  - 458 RequestBoardWatch
-  - 460 RequestChronicleWatch
-  - 462 TryRead
-  - 509 ReportBirth
-  - 515 AdoptGenes
-  - 533 ApplySuccession
-  - 585 BurnDamage
-  - 603 WindDamage
-  - 619 LightningDamage
-  - 635 TornadoDamage
-  - 648 OnDied
-  - 662 Teleport
-  - 670 RequestEat
-  - 672 RequestMarketOrder
-  - 674 RequestMarketCancel
-  - 675 RequestMarketQuote
-  - 676 RequestMarketWatch
-  - 677 RequestCasino
-  - 679 RequestDeal
-  - 680 RequestDealView
-  - 681 RequestLobby
-  - 684 TryEat
-  - 697 TryForage
-  - 717 TakeDamage
-  - 730 RaidCaravan
-  - 737 RequestPlace
-  - 738 RequestPickUp
-  - 739 RequestCraft
-  - 740 RequestInventoryLayout
-  - 741 IsInventoryLayoutAcknowledged
-  - 743 RestoreProfileVitals
-  - 751 ApplyServerVitals
-  - 759 SetControlMode
-  - 769 DeepClean
+- 11–752 class SoundIntakeTests
+  - 13 Step
+  - 18 Clip
+  - 20 ThunderArrivesAfterTheFlashAndScalesWithDistance
+  - 28 AdjacentChunkUsesTheCrackForGroundStrikes
+  - 41 ThunderFadesToSilenceWithDistance
+  - 50 RipplesFadeGraduallyAsTheirSourceSinksBelowTheSurface
+  - 140 FootstepBurstLeavesCapacityForProtectedRequests
+  - 154 OrdinaryOverflowKeepsTheOldestAndReportsFull
+  - 167 CriticalOverflowKeepsTheNewest
+  - 182 ClearDropsPendingRequestsOfBothRings
+  - 195 SubmitAndDequeueDoNotAllocateOnceWarm
+  - 209 NeighbouringCellsWithTheSameZAreIndependent
+  - 221 NegativeCellsKeepTheirOwnIdentity
+  - 234 FamilyAndLevelSeparateTheIdentity
+  - 245 CollidingIdentitiesNeverAliasEachOther
+  - 258 CooldownExpiresAndADroppedRequestLeavesNoCooldown
+  - 271 DedupeChecksAndMarksDoNotAllocate
+  - 284 TopKStaysBoundedAndSortedAndReturnsLosers
+  - 304 TopKFindsIdentityAndRemovesIt
+  - 320 TopKOfferDoesNotAllocate
+  - 333 MissingSurfaceFallsBackToTheUnknownEntry
+  - 347 EntriesWithoutClipsAreSkippedSoTheFallbackStillWorks
+  - 357 ProfileOverrideReplacesTheDefaultForItsCue
+  - 367 NeutralModulationLeavesPitchAndVolumeUnchanged
+  - 377 BodyParametersMoveThePitchOnlyWhenTheEntryAsksForIt
+  - 388 OpposedCrowdsFillDifferentBucketsWithDifferentCentroids
+  - 412 ClusterLevelRespectsTheCeilingAndDecaysToSilence
+  - 428 ClusterBucketRefusesHitsBeyondItsBound
+  - 439 ClusterAddAndAdvanceDoNotAllocate
+  - 451 AmbienceGateKeepsItsStateBetweenTheTwoThresholds
+  - 467 AmbienceGateSmoothsUpAndFinishesAtZero
+  - 482 AmbienceWithoutClipsStaysSilentEvenInAStrongWind
+  - 501 AmbienceFollowsTheEnvironmentAndNeedsAListener
+  - 534 LowlandWindOnlyAudibleDuringGusts
+  - 565 ShoreGainSuppressesDryShorePopsAndRampsIntoShallowWater
+  - 577 TornadoAndWildWindUseWindFallbackAndRespectListener
+  - 618 NewActionAndDamageCuesAreValidAndGroupedForDedupe
+  - 631 SurroundingsSoundOnlyWhenTheWorldHasThem
+  - 674 BlazeWeighsBurningCellsByDistance
+  - 691 SnowUnderFootFollowsHeightSlopeAndSeason
+  - 702 ARestingBodyBreathesAtItsOwnPace
+  - 713 ActCuesAreValidAndABodyImpactJoinsTheDamageFamily
+  - 724 SteadyLoopsOfAFullAmbienceDoNotPushEachOtherOut
+  - 741 LoudWorldCuesKeepTheirLoudnessNearAndEndAtTheirRadius
+  - 59–138 class FakeEnvironment
+    - 81 TryReadWind
+    - 88 WaterDepth
+    - 90 TryReadFire
+    - 97 TryReadTornado
+    - 105 TryReadWildWind
+    - 112 TryReadWater
+    - 120 TryReadBlaze
+    - 127 ReadRain
+    - 129 ReadGreenery
+    - 131 ReadNightLife
+    - 133 TryPickCliff
 
 ## `Assets/Scripts/Editor/RemainsMeshBuilder.cs`
 
@@ -1101,64 +1163,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 707 Dispose
   - 51–51 struct Drop
   - 57–57 struct GrazeAsk
-
-## `Assets/Tests/EditMode/SoundIntakeTests.cs`
-
-- 11–723 class SoundIntakeTests
-  - 13 Step
-  - 18 Clip
-  - 20 ThunderArrivesAfterTheFlashAndScalesWithDistance
-  - 28 AdjacentChunkUsesTheCrackForGroundStrikes
-  - 41 ThunderFadesToSilenceWithDistance
-  - 50 RipplesFadeGraduallyAsTheirSourceSinksBelowTheSurface
-  - 140 FootstepBurstLeavesCapacityForProtectedRequests
-  - 154 OrdinaryOverflowKeepsTheOldestAndReportsFull
-  - 167 CriticalOverflowKeepsTheNewest
-  - 182 ClearDropsPendingRequestsOfBothRings
-  - 195 SubmitAndDequeueDoNotAllocateOnceWarm
-  - 209 NeighbouringCellsWithTheSameZAreIndependent
-  - 221 NegativeCellsKeepTheirOwnIdentity
-  - 234 FamilyAndLevelSeparateTheIdentity
-  - 245 CollidingIdentitiesNeverAliasEachOther
-  - 258 CooldownExpiresAndADroppedRequestLeavesNoCooldown
-  - 271 DedupeChecksAndMarksDoNotAllocate
-  - 284 TopKStaysBoundedAndSortedAndReturnsLosers
-  - 304 TopKFindsIdentityAndRemovesIt
-  - 320 TopKOfferDoesNotAllocate
-  - 333 MissingSurfaceFallsBackToTheUnknownEntry
-  - 347 EntriesWithoutClipsAreSkippedSoTheFallbackStillWorks
-  - 357 ProfileOverrideReplacesTheDefaultForItsCue
-  - 367 NeutralModulationLeavesPitchAndVolumeUnchanged
-  - 377 BodyParametersMoveThePitchOnlyWhenTheEntryAsksForIt
-  - 388 OpposedCrowdsFillDifferentBucketsWithDifferentCentroids
-  - 412 ClusterLevelRespectsTheCeilingAndDecaysToSilence
-  - 428 ClusterBucketRefusesHitsBeyondItsBound
-  - 439 ClusterAddAndAdvanceDoNotAllocate
-  - 451 AmbienceGateKeepsItsStateBetweenTheTwoThresholds
-  - 467 AmbienceGateSmoothsUpAndFinishesAtZero
-  - 482 AmbienceWithoutClipsStaysSilentEvenInAStrongWind
-  - 501 AmbienceFollowsTheEnvironmentAndNeedsAListener
-  - 534 LowlandWindOnlyAudibleDuringGusts
-  - 565 ShoreGainSuppressesDryShorePopsAndRampsIntoShallowWater
-  - 577 TornadoAndWildWindUseWindFallbackAndRespectListener
-  - 618 NewActionAndDamageCuesAreValidAndGroupedForDedupe
-  - 631 SurroundingsSoundOnlyWhenTheWorldHasThem
-  - 674 BlazeWeighsBurningCellsByDistance
-  - 691 SnowUnderFootFollowsHeightSlopeAndSeason
-  - 702 ARestingBodyBreathesAtItsOwnPace
-  - 713 ActCuesAreValidAndABodyImpactJoinsTheDamageFamily
-  - 59–138 class FakeEnvironment
-    - 81 TryReadWind
-    - 88 WaterDepth
-    - 90 TryReadFire
-    - 97 TryReadTornado
-    - 105 TryReadWildWind
-    - 112 TryReadWater
-    - 120 TryReadBlaze
-    - 127 ReadRain
-    - 129 ReadGreenery
-    - 131 ReadNightLife
-    - 133 TryPickCliff
 
 ## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
 

@@ -149,10 +149,11 @@ namespace TheRavine.EntityControl
             if (ownerResting && WorldContactAudio.BreathDue(ref ownerBreath, Time.deltaTime))
                 WorldContactAudio.SubmitAct(SoundCue.Breath, position);
 
+            bool sounded = playerEntity is PlayerEntity player && player.TakeHarmSounded();
             if (stats == null || stats.IsDisposed) return;
             if (!damageTrigger.Observe(stats.Hp, Time.unscaledTimeAsDouble, damageFlashEpsilon, damageFlashCooldown)) return;
 
-            WorldContactAudio.Submit(WorldSoundDirector.Instance, map, WorldContactAudio.HarmCue(map, position), position, false, 1f, 0f);
+            if (!sounded) WorldContactAudio.Submit(WorldSoundDirector.Instance, map, WorldContactAudio.HarmCue(map, position), position, false, 1f, 0f);
             entityEventBus?.Invoke(playerEntity, new OwnerDamagedEvent());
         }
 

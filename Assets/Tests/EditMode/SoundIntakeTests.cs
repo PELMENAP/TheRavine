@@ -720,4 +720,33 @@ public class SoundIntakeTests
         Assert.Less((int)SoundSurface.Snow, SoundCues.SurfaceCount);
         Assert.AreEqual(SoundCue.Damage, SoundCueProfile.Default(SoundCue.BodyImpact).FamilyOrSelf);
     }
+
+    [Test]
+    public void SteadyLoopsOfAFullAmbienceDoNotPushEachOtherOut()
+    {
+        float[] steady = { AmbienceScore.Fire, AmbienceScore.Rain, AmbienceScore.Wind, AmbienceScore.Stream };
+        var tickets = new VoiceTicket[1];
+        foreach (float held in steady)
+        {
+            var budget = new VoiceBudget(28, VoiceBudgetSettings.DefaultRules());
+            while (budget.TryAcquire(VoiceCategory.Ambience, VoiceProtection.None, held, 0, 1, tickets)) { }
+            Assert.Greater(budget.Count(VoiceCategory.Ambience), 9, "Every loop of the world has a place");
+            foreach (float incoming in steady)
+                Assert.AreEqual(VoiceVerdict.Reject, budget.Evaluate(VoiceCategory.Ambience, VoiceProtection.None, incoming, out _));
+            Assert.AreEqual(VoiceVerdict.Reject, budget.Evaluate(VoiceCategory.Ambience, VoiceProtection.None, AmbienceScore.Extra, out _));
+            Assert.AreEqual(VoiceVerdict.Displace, budget.Evaluate(VoiceCategory.Ambience, VoiceProtection.Protected, AmbienceScore.Tornado, out _));
+        }
+    }
+
+    [Test]
+    public void LoudWorldCuesKeepTheirLoudnessNearAndEndAtTheirRadius()
+    {
+        foreach (SoundCue cue in new[] { SoundCue.LightningHit, SoundCue.WindHit })
+        {
+            SoundCueProfile profile = SoundCueProfile.Default(cue);
+            Assert.Greater(profile.NearDistance, 1f);
+            Assert.Less(profile.NearDistance, profile.Radius);
+        }
+        Assert.AreEqual(0f, SoundCueProfile.Default(SoundCue.Footstep).NearDistance);
+    }
 }

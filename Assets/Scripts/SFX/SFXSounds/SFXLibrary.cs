@@ -11,6 +11,7 @@ public class SFXLibrary : ScriptableObject
     [SerializeField] private SoundCueProfile[] cueProfiles;
     [SerializeField] private AudioClip clusterLoop;
     [SerializeField, Range(0f, 1f)] private float clusterVolume = 0.8f;
+    [SerializeField, HideInInspector] private int boundRevision;
     
     private Dictionary<SFXType, SFXCollection> collectionMap;
     private SoundCueTable cueTable;
@@ -45,6 +46,9 @@ public class SFXLibrary : ScriptableObject
         if (collectionMap == null) BuildLookup();
         return collectionMap.GetValueOrDefault(type);
     }
+
+    // The set of imported clips that SoundBindingSetup has already offered to this library.
+    public int BoundRevision => boundRevision;
 
     public AudioClip ClusterLoop => clusterLoop;
 
@@ -103,6 +107,7 @@ public class SFXLibrary : ScriptableObject
         SoundCueProfile profile = table.ProfileOf(request.Cue);
         play.Cue = request.Cue;
         play.Radius = profile.Radius;
+        play.NearDistance = Mathf.Min(profile.NearDistance, profile.Radius * 0.9f);
         play.Raw = SoundSalience.Raw(profile.Priority, request.Intensity, choice.Gain);
 
         if (!choice.IsLegacy)

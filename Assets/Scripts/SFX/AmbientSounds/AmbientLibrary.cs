@@ -117,7 +117,10 @@ public class AmbientLibrary : ScriptableObject
     [SerializeField, Range(0f, 1f)] private float nestRelocationVolume = 0.18f;
     [SerializeField, Min(2f)] private float nestRelocationRadius = 85f;
     [SerializeField, Min(0f)] private float nestRelocationCooldown = 35f;
+    [SerializeField, HideInInspector] private int boundRevision;
 
+    // The set of imported clips that SoundBindingSetup has already offered to this library.
+    public int BoundRevision => boundRevision;
     public WindLoop Wind => windLoop ??= new WindLoop();
     public FireLoop Fire => fireLoop ??= new FireLoop();
     public VortexLoop Tornado => tornadoLoop ??= new VortexLoop();

@@ -114,7 +114,7 @@ public class AmbientSystem : MonoBehaviour
         config.Volume = rocks.Volume;
         config.Pitch = RavineRandom.RangeFloat(0.88f, 1.08f);
         config.Category = VoiceCategory.Ambience;
-        config.Score = 0.34f;
+        config.Score = AmbienceScore.Rockfall;
         rockfallVoice = audioService.Play(AudioChannel.SFX, config);
     }
 
@@ -169,9 +169,11 @@ public class AmbientSystem : MonoBehaviour
         var director = WorldSoundDirector.Instance;
         BirdCallSettings birds = library != null ? library.Birds : null;
         if (audioService == null || AudioListener.pause || director == null || !director.HasListener ||
-            birds?.Clips == null || birds.Clips.Length == 0 || birds.Volume <= 0f || birdVoice.IsValid)
+            birds?.Clips == null || birds.Clips.Length == 0 || birds.Volume <= 0f)
             return false;
 
+        SynchronizeListener(director);
+        if (birdVoice.IsValid) return false;
         double now = Time.unscaledTimeAsDouble;
         if (now < nextBirdCall) return false;
 
@@ -224,6 +226,7 @@ public class AmbientSystem : MonoBehaviour
             birds?.WingClips == null || birds.WingClips.Length == 0 || birds.WingVolume <= 0f || birdCount <= 0)
             return;
 
+        SynchronizeListener(director);
         double now = Time.unscaledTimeAsDouble;
         if (now < nextTakeOff) return;
         if ((position - director.ListenerPosition).sqrMagnitude >= birds.WingRadius * birds.WingRadius) return;
@@ -246,8 +249,8 @@ public class AmbientSystem : MonoBehaviour
             config.Pitch = Mathf.Lerp(0.92f, 1.12f, (float)birdRandom.NextDouble());
             config.ScheduledDsp = AudioSettings.dspTime + v * 0.16d;
             config.Category = VoiceCategory.Ambience;
-            config.Protection = VoiceProtection.Protected;
-            config.Score = 0.4f;
+            config.Protection = v == 0 ? VoiceProtection.Protected : VoiceProtection.None;
+            config.Score = v == 0 ? 0.4f : AmbienceScore.Extra;
             audioService.Stop(wingVoices[v]);
             wingVoices[v] = audioService.Play(AudioChannel.SFX, config);
         }
@@ -266,6 +269,7 @@ public class AmbientSystem : MonoBehaviour
         AudioClip[] clips = cries ? birds.AlarmClips : birds.Clips;
         if (clips == null || clips.Length == 0) return;
 
+        SynchronizeListener(director);
         double now = Time.unscaledTimeAsDouble;
         if (now < nextBirdAlarm) return;
         float radiusSq = birds.Radius * birds.Radius;
@@ -294,8 +298,8 @@ public class AmbientSystem : MonoBehaviour
             config.Pitch = Mathf.Lerp(cries ? 0.94f : 1.06f, cries ? 1.1f : 1.24f, (float)birdRandom.NextDouble());
             config.ScheduledDsp = dsp + v * birds.AlarmStagger * Mathf.Lerp(0.75f, 1.25f, (float)birdRandom.NextDouble());
             config.Category = VoiceCategory.Ambience;
-            config.Protection = VoiceProtection.Protected;
-            config.Score = 0.44f;
+            config.Protection = v == 0 ? VoiceProtection.Protected : VoiceProtection.None;
+            config.Score = v == 0 ? 0.44f : AmbienceScore.Extra;
 
             audioService.Stop(birdAlarmVoices[v]);
             birdAlarmVoices[v] = audioService.Play(AudioChannel.SFX, config);

@@ -19,6 +19,7 @@ namespace TheRavine.EntityControl
         private DigestionComponent digestion;
         private DayCycle dayCycle;
         private TransformComponent transformComponent;
+        private bool harmSounded;
         private MapGenerator map;
         private float immuneUpkeepMul = 1f;
         private PlayerSkillGraph skills;
@@ -213,21 +214,21 @@ namespace TheRavine.EntityControl
             {
                 mortality.NoteHarm(DeathCause.Burn, stats.Hp - burn);
                 stats.Hp -= burn;
-                EntityModel.SubmitDamageCue(DeathCause.Burn, transformComponent != null ? transformComponent.GetEntityTransform().position : new UnityEngine.Vector3(here.x, 0f, here.y), burn, stats.MaxHealth);
+                SoundHarm(DeathCause.Burn, burn);
             }
             float gust = WindDamage(dt) + TornadoDamage();
             if (gust > 0f)
             {
                 mortality.NoteHarm(DeathCause.Wind, stats.Hp - gust);
                 stats.Hp -= gust;
-                EntityModel.SubmitDamageCue(DeathCause.Wind, transformComponent != null ? transformComponent.GetEntityTransform().position : new UnityEngine.Vector3(here.x, 0f, here.y), gust, stats.MaxHealth);
+                SoundHarm(DeathCause.Wind, gust);
             }
             float bolt = LightningDamage();
             if (bolt > 0f)
             {
                 mortality.NoteHarm(DeathCause.Lightning, stats.Hp - bolt);
                 stats.Hp -= bolt;
-                EntityModel.SubmitDamageCue(DeathCause.Lightning, transformComponent != null ? transformComponent.GetEntityTransform().position : new UnityEngine.Vector3(here.x, 0f, here.y), bolt, stats.MaxHealth);
+                SoundHarm(DeathCause.Lightning, bolt);
             }
             if (burn > 0f) body.MarkHazard(here, 1f, in rules);
             float harm = burn + gust + bolt;
@@ -719,9 +720,22 @@ namespace TheRavine.EntityControl
             if (!WorldAuthority.IsAuthority || IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return;
             // Before the blow: a death may hand the body over to an heir at once.
             body.NoteAttacker(attacker);
-            body.TakeHit(amount, attacker?.Colony, rest.Resting, in SimulationRules.Frame);
-            if (amount > 0f && transformComponent != null)
-                EntityModel.SubmitDamageCue(DeathCause.Killed, transformComponent.GetEntityTransform().position, amount, stats.MaxHealth);
+            SoundHarm(DeathCause.Killed, body.TakeHit(amount, attacker?.Colony, rest.Resting, in SimulationRules.Frame));
+        }
+
+        private void SoundHarm(DeathCause cause, float amount)
+        {
+            if (!(amount > 0f) || transformComponent == null) return;
+            EntityModel.SubmitDamageCue(cause, transformComponent.GetEntityTransform().position, amount, stats.MaxHealth);
+            harmSounded = true;
+        }
+
+        // True when harm since the last call already had its sound: on a host the owner's feedback must not repeat it.
+        internal bool TakeHarmSounded()
+        {
+            bool sounded = harmSounded;
+            harmSounded = false;
+            return sounded;
         }
 
         public ulong ClientId => playerController != null ? playerController.OwnerClientId : 0ul;

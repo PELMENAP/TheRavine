@@ -1,12 +1,13 @@
-using System;
 using UnityEditor;
 using UnityEngine;
 using TheRavine.SFX.Audio;
 
-// Binds the clips of Assets/Audio to SFXLibrary and AmbientLibrary and gives the ambience enough voices, on Play and from the menu.
-// Only an empty field is filled, so what the author has set stays. The old water ripples are the one exception: soft laps take their place.
+// Binds the clips of Assets/Audio to SFXLibrary and AmbientLibrary and gives the ambience enough voices.
+// On Play it runs once for each Revision, so a field the author has emptied stays empty; the menu fills empty fields again at any time.
 public static class SoundBindingSetup
 {
+    // Raise when clips are added below.
+    private const int Revision = 1;
     private const string Tag = "[SoundBindingSetup]";
     private const string MenuPath = "Tools/Ravine/Audio/Bind sounds";
     private const string SfxPath = "Assets/Scripts/SFX/SFXSounds/SFXLibrary.asset";
@@ -14,7 +15,6 @@ public static class SoundBindingSetup
     private const string ServicePath = "Assets/Prefabs/MainPrefabs/IOMainPrefab.prefab";
     private const string Environment = "Assets/Audio/Environment/";
     private const string Foley = "Assets/Audio/SFX/Foley/";
-    private const string OldRipple = "Water_Ripple_";
 
     private readonly struct Cue
     {
@@ -42,6 +42,7 @@ public static class SoundBindingSetup
         new(SoundCue.Footstep, SoundSurface.Water, 0.42f, Series(Foley + "Wade", 4)),
         new(SoundCue.Footstep, SoundSurface.Mud, 0.45f, Series(Foley + "Step_Mud", 4)),
         new(SoundCue.Footstep, SoundSurface.Snow, 0.5f, Series(Foley + "Step_Snow", 4)),
+        new(SoundCue.Land, SoundSurface.Water, 0.75f, Series(Foley + "Wade", 4)),
         new(SoundCue.WaterRipple, SoundSurface.Water, 0.3f, Laps),
         new(SoundCue.Attack, SoundSurface.Unknown, 0.5f, Strikes),
         new(SoundCue.Damage, SoundSurface.Unknown, 0.7f, Strikes),
@@ -86,7 +87,14 @@ public static class SoundBindingSetup
 
     private static void OnPlayMode(PlayModeStateChange change)
     {
-        if (change == PlayModeStateChange.ExitingEditMode && !Application.isBatchMode) Install();
+        if (change == PlayModeStateChange.ExitingEditMode && !Application.isBatchMode && IsStale()) Install();
+    }
+
+    private static bool IsStale()
+    {
+        var sfx = AssetDatabase.LoadAssetAtPath<SFXLibrary>(SfxPath);
+        var ambient = AssetDatabase.LoadAssetAtPath<AmbientLibrary>(AmbientPath);
+        return (sfx != null && sfx.BoundRevision < Revision) || (ambient != null && ambient.BoundRevision < Revision);
     }
 
     [MenuItem(MenuPath)]
@@ -94,7 +102,6 @@ public static class SoundBindingSetup
     {
         if (EditorApplication.isPlaying) return;
         int bound = BindCues() + BindAmbience();
-        if (bound > 0) AssetDatabase.SaveAssets();
         bool widened = WidenAmbience();
         if (bound > 0 || widened) Debug.Log($"{Tag} {bound} sounds bound, ambience voices {(widened ? "raised" : "unchanged")}");
     }
@@ -110,7 +117,7 @@ public static class SoundBindingSetup
             if (entry != null)
             {
                 SerializedProperty present = entry.FindPropertyRelative("Clips");
-                if (present.arraySize > 0 && !IsOldRipple(cue.Id, present)) continue;
+                if (HasClip(present)) continue;
                 if (!Fill(present, cue.Clips)) continue;
             }
             else
@@ -132,7 +139,7 @@ public static class SoundBindingSetup
             entry.FindPropertyRelative("Gain").floatValue = cue.Gain;
             bound++;
         }
-        library.ApplyModifiedPropertiesWithoutUndo();
+        Save(library);
         return bound;
     }
 
@@ -151,9 +158,9 @@ public static class SoundBindingSetup
         foreach ((string field, string[] paths) in Shots)
         {
             SerializedProperty clips = library.FindProperty(field);
-            if (clips != null && clips.arraySize == 0 && Fill(clips, paths)) bound++;
+            if (clips != null && !HasClip(clips) && Fill(clips, paths)) bound++;
         }
-        library.ApplyModifiedPropertiesWithoutUndo();
+        Save(library);
         return bound;
     }
 
@@ -202,15 +209,20 @@ public static class SoundBindingSetup
         return null;
     }
 
-    private static bool IsOldRipple(SoundCue cue, SerializedProperty clips)
+    private static bool HasClip(SerializedProperty clips)
     {
-        if (cue != SoundCue.WaterRipple) return false;
         for (int i = 0; i < clips.arraySize; i++)
-        {
-            var clip = clips.GetArrayElementAtIndex(i).objectReferenceValue;
-            if (clip != null && !clip.name.StartsWith(OldRipple, StringComparison.Ordinal)) return false;
-        }
-        return true;
+            if (clips.GetArrayElementAtIndex(i).objectReferenceValue != null) return true;
+        return false;
+    }
+
+    // Saves this library alone: SaveAssets would also write every other asset that happens to be dirty.
+    private static void Save(SerializedObject library)
+    {
+        library.FindProperty("boundRevision").intValue = Revision;
+        library.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(library.targetObject);
+        AssetDatabase.SaveAssetIfDirty(library.targetObject);
     }
 
     private static bool Fill(SerializedProperty array, string[] paths)

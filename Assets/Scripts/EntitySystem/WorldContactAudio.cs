@@ -27,11 +27,11 @@ namespace TheRavine.EntityControl
             {
                 bool submerged = false;
                 SoundSurface surface = SoundSurface.Unknown;
-                if (cue == SoundCue.Footstep && map != null && position.y < map.WaterSurfaceY(position.z)
+                if (map != null && position.y < map.WaterSurfaceY(position.z)
                     && map.TryGetWaterSurface(position.x, position.z, out float water))
                 {
                     submerged = true;
-                    surface = water - position.y < WadeDepth ? SoundSurface.Water : SoundSurface.Sand;
+                    surface = cue == SoundCue.Land || water - position.y < WadeDepth ? SoundSurface.Water : SoundSurface.Sand;
                 }
                 if (!submerged) surface = built ? SoundSurface.Built : GroundSurface(map, position);
                 byte level = 0;
@@ -105,7 +105,7 @@ namespace TheRavine.EntityControl
                     events != null ? events.SeasonValue(SimulationClock.TimeD) : 0f) >= 0.5f)
                 return SoundSurface.Snow;
             if (IsRock(normalY)) return SoundSurface.Rock;
-            if (events?.Weather != null && events.Weather.WetnessAt(new float2(position.x, position.z)) >= MudWetness)
+            if (events?.Weather != null && !events.Weather.IsDisposed && events.Weather.WetnessAt(new float2(position.x, position.z)) >= MudWetness)
                 return SoundSurface.Mud;
             if (chunk.Compaction.IsCreated && chunk.CompactionAt(SoilGrid.OfWorld(position.x, position.z)) >= TrampledCompaction)
                 return SoundSurface.Trampled;

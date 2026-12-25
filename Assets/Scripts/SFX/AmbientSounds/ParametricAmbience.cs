@@ -9,10 +9,10 @@ namespace TheRavine.SFX.AmbientSounds
         private AmbienceGate fire;
         private AmbienceGate tornado;
         private AmbienceGate wildWind;
-        private AudioHandle windVoice;
-        private AudioHandle fireVoice;
-        private AudioHandle tornadoVoice;
-        private AudioHandle wildWindVoice;
+        private LoopVoice windVoice;
+        private LoopVoice fireVoice;
+        private LoopVoice tornadoVoice;
+        private LoopVoice wildWindVoice;
         private Vector3 firePosition;
         private Vector3 fireGoal;
         private Vector3 tornadoPosition;
@@ -45,9 +45,11 @@ namespace TheRavine.SFX.AmbientSounds
             float interval = 0.25f)
         {
             WindLoop windLoop = library.Wind;
-            bool canPlayWind = windLoop.Clip != null && hasListener;
+            float speed = 0f, exposure = 0f;
+            bool hasWind = hasListener && environment != null && (windLoop.Clip != null || library.Foliage.Clip != null)
+                && environment.TryReadWind(listener, out speed, out exposure);
             float windValue = 0f;
-            if (canPlayWind && environment != null && environment.TryReadWind(listener, out float speed, out float exposure))
+            if (hasWind && windLoop.Clip != null)
             {
                 if (!hasAverageWind) averageWind = speed;
                 hasAverageWind = true;
@@ -91,10 +93,10 @@ namespace TheRavine.SFX.AmbientSounds
             }
             wildWind.Evaluate(wildValue, wildLoop.OnThreshold, wildLoop.OffThreshold);
 
-            EvaluateSurroundings(library, hasListener ? environment : null, listener);
+            EvaluateSurroundings(library, hasListener ? environment : null, listener, hasWind ? speed : 0f);
         }
 
-        private void EvaluateSurroundings(AmbientLibrary library, IAmbientEnvironment environment, Vector3 listener)
+        private void EvaluateSurroundings(AmbientLibrary library, IAmbientEnvironment environment, Vector3 listener, float windSpeed)
         {
             bool present = environment != null;
 
@@ -116,8 +118,8 @@ namespace TheRavine.SFX.AmbientSounds
 
             loop = library.Foliage;
             value = 0f;
-            if (present && loop.Clip != null && environment.TryReadWind(listener, out float speed, out _))
-                value = Mathf.Clamp01(speed / Mathf.Max(0.1f, library.Wind.FullSpeed)) * environment.ReadGreenery(listener);
+            if (present && loop.Clip != null && windSpeed > 0f)
+                value = Mathf.Clamp01(windSpeed / Mathf.Max(0.1f, library.Wind.FullSpeed)) * environment.ReadGreenery(listener);
             foliage.Evaluate(loop, value);
 
             loop = library.Crickets;
@@ -138,13 +140,14 @@ namespace TheRavine.SFX.AmbientSounds
             wind.Advance(dt, windLoop.Attack, windLoop.Release);
             if (wind.Active && windLoop.Clip != null)
             {
-                if (!windVoice.IsValid)
+                if (wind.On && windVoice.ShouldStart(dt))
                 {
                     var config = AudioPlayConfig.Default(windLoop.Clip);
                     config.Volume = 0f;
                     config.Loop = true;
                     config.Category = VoiceCategory.Ambience;
-                    windVoice = service.Play(AudioChannel.SFX, config);
+                    config.Score = AmbienceScore.Wind;
+                    if (windVoice.Start(service, in config)) wind.Level = 0f;
                 }
                 if (windVoice.IsValid)
                 {
@@ -152,18 +155,14 @@ namespace TheRavine.SFX.AmbientSounds
                     windVoice.Source.pitch = Mathf.Lerp(0.9f, 1.18f, wind.Level);
                 }
             }
-            else if (windVoice.IsValid)
-            {
-                service.Stop(windVoice);
-                windVoice = default;
-            }
+            else windVoice.Stop(service);
 
             FireLoop fireLoop = library.Fire;
             fire.Advance(dt, fireLoop.Attack, fireLoop.Release);
             if (fire.Active && fireLoop.Clip != null)
             {
                 firePosition = Vector3.Lerp(firePosition, fireGoal, 1f - Mathf.Exp(-dt * 3f));
-                if (!fireVoice.IsValid)
+                if (fire.On && fireVoice.ShouldStart(dt))
                 {
                     var config = AudioPlayConfig.Default(fireLoop.Clip);
                     config.Volume = 0f;
@@ -173,7 +172,8 @@ namespace TheRavine.SFX.AmbientSounds
                     config.MinDistance = 4f;
                     config.MaxDistance = fireLoop.Radius;
                     config.Category = VoiceCategory.Ambience;
-                    fireVoice = service.Play(AudioChannel.SFX, config);
+                    config.Score = AmbienceScore.Fire;
+                    if (fireVoice.Start(service, in config)) fire.Level = 0f;
                 }
                 if (fireVoice.IsValid)
                 {
@@ -182,24 +182,20 @@ namespace TheRavine.SFX.AmbientSounds
                     fireVoice.Source.transform.position = firePosition;
                 }
             }
-            else if (fireVoice.IsValid)
-            {
-                service.Stop(fireVoice);
-                fireVoice = default;
-            }
+            else fireVoice.Stop(service);
 
-            AdvanceVortex(dt, library.Tornado, windLoop, ref tornado, ref tornadoVoice, ref tornadoPosition, tornadoGoal, service, 0.55f);
-            AdvanceVortex(dt, library.WildWind, windLoop, ref wildWind, ref wildWindVoice, ref wildWindPosition, wildWindGoal, service, 0.42f);
+            AdvanceVortex(dt, library.Tornado, windLoop, ref tornado, ref tornadoVoice, ref tornadoPosition, tornadoGoal, service, AmbienceScore.Tornado);
+            AdvanceVortex(dt, library.WildWind, windLoop, ref wildWind, ref wildWindVoice, ref wildWindPosition, wildWindGoal, service, AmbienceScore.WildWind);
 
-            stream.Advance(dt, library.Stream, 0.36f, service);
-            blaze.Advance(dt, library.Blaze, 0.5f, service);
-            rain.Advance(dt, library.Rain, 0.38f, service);
-            foliage.Advance(dt, library.Foliage, 0.28f, service);
-            crickets.Advance(dt, library.Crickets, 0.26f, service);
+            stream.Advance(dt, library.Stream, AmbienceScore.Stream, service);
+            blaze.Advance(dt, library.Blaze, AmbienceScore.Blaze, service);
+            rain.Advance(dt, library.Rain, AmbienceScore.Rain, service);
+            foliage.Advance(dt, library.Foliage, AmbienceScore.Foliage, service);
+            crickets.Advance(dt, library.Crickets, AmbienceScore.Crickets, service);
         }
 
         private static void AdvanceVortex(float dt, VortexLoop loop, WindLoop windLoop, ref AmbienceGate gate,
-            ref AudioHandle voice, ref Vector3 position, Vector3 goal, AudioService service, float score)
+            ref LoopVoice voice, ref Vector3 position, Vector3 goal, AudioService service, float score)
         {
             AudioClip clip = ResolveClip(loop, windLoop);
             gate.Advance(dt, loop.Attack, loop.Release);
@@ -207,7 +203,7 @@ namespace TheRavine.SFX.AmbientSounds
             {
                 position = Vector3.Lerp(position, goal, 1f - Mathf.Exp(-dt * 4f));
                 float basePitch = loop.Clip != null ? 1f : loop.FallbackPitch;
-                if (!voice.IsValid)
+                if (gate.On && voice.ShouldStart(dt))
                 {
                     var config = AudioPlayConfig.Default(clip);
                     config.Volume = 0f;
@@ -221,7 +217,7 @@ namespace TheRavine.SFX.AmbientSounds
                     config.Category = VoiceCategory.Ambience;
                     config.Protection = VoiceProtection.Protected;
                     config.Score = score;
-                    voice = service.Play(AudioChannel.SFX, config);
+                    if (voice.Start(service, in config)) gate.Level = 0f;
                 }
                 if (voice.IsValid)
                 {
@@ -230,26 +226,15 @@ namespace TheRavine.SFX.AmbientSounds
                     voice.Source.transform.position = position;
                 }
             }
-            else if (voice.IsValid)
-            {
-                service.Stop(voice);
-                voice = default;
-            }
+            else voice.Stop(service);
         }
 
         public void Stop(AudioService service)
         {
-            if (service != null)
-            {
-                service.Stop(windVoice);
-                service.Stop(fireVoice);
-                service.Stop(tornadoVoice);
-                service.Stop(wildWindVoice);
-            }
-            windVoice = default;
-            fireVoice = default;
-            tornadoVoice = default;
-            wildWindVoice = default;
+            windVoice.Stop(service);
+            fireVoice.Stop(service);
+            tornadoVoice.Stop(service);
+            wildWindVoice.Stop(service);
             wind.Reset();
             hasAverageWind = false;
             fire.Reset();

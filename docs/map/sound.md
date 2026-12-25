@@ -15,6 +15,7 @@ Root: `Assets/Scripts/SFX/`. Assembly: `Audio`; the producers of world sounds ar
 - Semantic path: `WorldSoundDirector.Submit(SoundRequest)` from any producer, one `Drain` in `LateUpdate`, listener `WorldAudioListener` at the local body.
 - `SoundRequestQueue`: ordinary ring drops new on overflow (diverted to `FootstepClusterField`), critical ring keeps the newest. Reject beyond max hearing radius first.
 - `Drain` order: cue radius, `SoundCueTable.Find` (surface falls back to Unknown), `SoundDedupe` by family, `Position2Int.Pack` cell and level, `SoundTopK`, budget.
+- `SoundCueProfile.NearDistance`: loud cues keep their loudness up to it and fade evenly to the radius; zero is the logarithmic fall from one metre.
 - The dedupe cooldown is marked only after the voice started. Variant choice runs after dedupe. Data: `SoundCueEntry`, `SoundCueProfile` in `SFXLibrary`.
 - `PlayerController` binds the listener (`BindWorldAudio`), calls `NotifyAudioRelocated` on teleport and succession; `Bootstrap` calls `ReleaseWorld` on teardown.
 - Tests: `VoiceBudgetTests`, `SoundIntakeTests`. `AudioService` and `WorldSoundDirector` need a scene, so they are not EditMode-tested.
@@ -24,6 +25,8 @@ Root: `Assets/Scripts/SFX/`. Assembly: `Audio`; the producers of world sounds ar
 
 - `AmbientSystem`: `Assets/Scripts/SFX/AmbientSounds/AmbientSystem.cs`; wind, fire, tornado and wild wind (`VortexLoop`, wind fallback) via `ParametricAmbience`, `AmbienceGate`, `IAmbientEnvironment`.
 - `AmbienceLoop` with `AmbienceLoopVoice` (`Assets/Scripts/SFX/AmbientSounds/AmbienceLoop.cs`): stream, rain, blaze, foliage, crickets. Radius 0 is a loop without a place.
+- `LoopVoice` (`Assets/Scripts/SFX/AmbientSounds/LoopVoice.cs`): the voice of any ambient loop; refused or displaced, it asks the budget again after a second. Order: `AmbienceScore`.
+- In a flock only the first cry and the first wings are protected; the further voices take free places.
 - `WorldAmbienceProbe` feeds them: rings of `TryGetWaterSurface`, `FireEvent.BlazeAround`, `RainAt`, climate humidity and wind, `DayConstants` with season and ground.
 - `RockfallSettings`: rare rockfall from a steep slope near the listener, more often in rain; a sound only, nothing falls on the map.
 - `WorldAmbienceProbe` uses local weather and wind. On high ground the wind loop follows wind speed, and lower down it follows gusts above the recent wind average.
@@ -37,12 +40,13 @@ Root: `Assets/Scripts/SFX/`. Assembly: `Audio`; the producers of world sounds ar
 - `RippleStampSystem.OnSplash` submits a positional `WaterRipple` cue through the world sound intake; `RippleTrigger` gates splash audio with `ShoreGain` and a separate cooldown.
 - `WorldContactAudio` submits player and agent contacts: built support, water, snow and rock by the rules of the terrain shader, mud by wetness, soil compaction.
 - `WorldContactAudio.SubmitAct`: `Eat`, `Breath`, `Break`, `Build`, the same for creatures (commands) and the player (result RPCs). `MaterialOf` tells stone from wood.
-- `WorldContactAudio.HarmCue` picks the cue of the owner's lost health from the hazards at the place. `UIInventory` submits gather, break and place cues.
+- `WorldContactAudio.HarmCue` picks the cue of a remote owner's lost health; on a host `PlayerEntity.TakeHarmSounded` stops the repeat.
+- `UIInventory` submits gather, break and place cues.
 - Owner contact audio uses `StrideCycle`: walked distance and a minimum step interval, then peak-to-contact height for the landing gain.
 - `BoidsBehaviour` calls `AmbientSystem.PlayTakeOff` when birds leave and `PlayBirdAlarm` when they were scared.
 - `EntityModel.SubmitDamageCue` emits `Damage`, `Burn`, `WindHit`, `LightningHit` (`AttackCommand`: `Attack`).
 
 ## Clips
 
-- `SoundBindingSetup` (`Assets/Scripts/Editor/SoundBindingSetup.cs`, on Play and `Tools/Ravine/Audio/Bind sounds`) fills empty clip fields of both libraries.
+- `SoundBindingSetup` (`Assets/Scripts/Editor/SoundBindingSetup.cs`) fills empty clip fields of both libraries: on Play once per `Revision`, by `Tools/Ravine/Audio/Bind sounds` always.
 - Imported cue and loop sources are listed in [audio credits](../audio-credits.txt).
