@@ -106,11 +106,11 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 ## Random ticks and NAL (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/`)
 
 - Every `WorldTickRules.tickSeconds` of `SimulationClock` time, `RandomTickJob` samples `cellsPerChunkPerTick` cells per chunk of the square.
-- The square is the window out to `WorldTickRules.nalRings` rings; it does not depend on the camera view.
-- Far rings get fewer cells (`farCellDivisor`). The tick cost does not depend on the number of objects.
+- The square is the window out to `WorldTickRules.nalRings` rings; it does not depend on the camera view. Far rings get fewer cells (`farCellDivisor`).
 - Hits on primary object cells go to `IRandomTickHandler` subscribers: `NalTickHandler`, `FireEvent` (map events: `docs/map/map-events.md`).
 - A chunk that re-enters the square catches up: up to `catchUpBurstRounds` extra rounds per tick, bounded by `catchUpMaxSeconds`.
 - NAL uses `NalRules` and `RandomTickMath`. Mushrooms spread to unoccupied land cells. Objects with a positive `decaySeconds` and no behaviour rot.
+  A living tree drops the light materials of its death pattern (`litterChance`) until a chunk holds `litterPerChunk` of that kind.
 - Every world change made by a handler goes through `WorldCommandBuffer`.
 
 ## Saving
