@@ -21,7 +21,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 35 | 7029 |
+| `Assets/Scripts/Editor` | 35 | 7073 |
 | `Assets/Scripts/EntitySystem` | 9 | 1299 |
 | `Assets/Scripts/EntitySystem/AI` | 18 | 3752 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3556 |
@@ -131,7 +131,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/SkillGraph` | 8 | 911 |
 | `Assets/Scripts/UI/View` | 3 | 214 |
 | `Assets/Scripts/UI/Windows` | 3 | 350 |
-| `Assets/Tests/EditMode` | 258 | 54927 |
+| `Assets/Tests/EditMode` | 258 | 54957 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies

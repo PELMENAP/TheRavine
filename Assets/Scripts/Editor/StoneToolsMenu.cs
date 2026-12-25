@@ -1,8 +1,10 @@
 using UnityEditor;
 using UnityEngine;
 using TheRavine.Generator;
+using TheRavine.ObjectControl;
 
-// Writes the first tool of the world and what it is made of: the loose slab of rock (2 x 1 x 1 cells), the thread wood eaters leave and the stone maul.
+// Writes the first tool of the world and what it is made of: the loose slab of rock (2 x 1 x 1 cells), the thread wood eaters leave, the stone maul and its recipe.
+// The rock mass needs a tool from the moment the maul can be made.
 // A rerun changes nothing that is already in place; density and look can be tuned in the assets.
 public static class StoneToolsMenu
 {
@@ -10,6 +12,7 @@ public static class StoneToolsMenu
     public const string SlabId = "RockSlab";
     public const string ThreadId = "Thread";
     public const string MaulId = "StoneMaul";
+    public const string MassId = "RockMass";
     public const string SlabProfilePath = ProfileFolder + "/" + SlabId + "SpawnProfile.asset";
     // The edge of a cube with the volume of two chunks, so a slab gives the nest the blocks of two.
     public const float SlabSize = 1.26f;
@@ -23,6 +26,7 @@ public static class StoneToolsMenu
     private const float MaulWeight = 3f;
     private const float MaulSpeed = 1f;
     private const int ThreadStack = 20;
+    private const int MaulRecipe = 4;
 
     private static readonly Color ThreadColor = new(0.82f, 0.79f, 0.70f, 1f);
     private static readonly Color RockColor = new(0.55f, 0.55f, 0.55f, 1f);
@@ -54,7 +58,7 @@ public static class StoneToolsMenu
             Prefab = SolidBlockTool.LoadOrCreate(ThingTool.PrefabPath(ThreadId), () => CreateThread(threadMaterial), ref changed),
             Icon = SolidBlockTool.LoadOrCreate(ThingTool.IconPath(ThreadId), () => ThingTool.CreateIcon(ThreadId, ThreadPixel), ref changed),
         });
-        ThingTool.Write(Tag, new ThingTool.Thing
+        ObjectInfo maul = ThingTool.Write(Tag, new ThingTool.Thing
         {
             Id = MaulId, Title = "Stone maul", Description = "A slab of rock bound to a branch. It breaks rock that no hand can lift.",
             Stack = 1, Weight = MaulWeight, MineSpeed = MaulSpeed,
@@ -62,6 +66,7 @@ public static class StoneToolsMenu
             Icon = SolidBlockTool.LoadOrCreate(ThingTool.IconPath(MaulId), () => ThingTool.CreateIcon(MaulId, MaulPixel), ref changed),
         });
         if (thread != null) SetThreadRule(thread.Id);
+        if (thread != null && maul != null && WriteRecipe(slab, thread, maul)) CloseRock();
         AssetDatabase.SaveAssets();
     }
 
@@ -117,6 +122,40 @@ public static class StoneToolsMenu
         var so = new SerializedObject(rules);
         so.FindProperty("critterThreadId").intValue = id;
         SolidBlockTool.Commit(so, rules);
+    }
+
+    // One slab, two branches and two threads lie close enough to the target for a sound maul.
+    private static bool WriteRecipe(ObjectInfo slab, ObjectInfo thread, ObjectInfo maul)
+    {
+        ItemPipelineValidator.Database db = ItemPipelineValidator.Load();
+        CraftMenu.WriteKnownMaterials(db);
+        ThingTool.WriteMaterial(slab, new MaterialVector(0.95f, 0f, 0f, 0.05f, 0f, 0.90f));
+        ThingTool.WriteMaterial(thread, new MaterialVector(0.15f, 1f, 0.25f, 0f, 0.15f, 0.10f));
+        var made = new SerializedObject(maul);
+        made.FindProperty("isCrafted").boolValue = true;
+        SolidBlockTool.Commit(made, maul);
+
+        ObjectInfo branch = CraftMenu.Find(db, BranchMenu.ItemId);
+        if (branch == null || !branch.IsMaterial)
+        {
+            Debug.LogError($"{Tag} no {BranchMenu.ItemId} to make a maul of, run {BranchMenu.MenuPath} first; {MassId} can still be lifted by hand");
+            return false;
+        }
+        ThingTool.WriteAttractor(MaulRecipe, maul, new MaterialVector(0.63f, 0.35f, 0.31f, 0f, 0.07f, 0.55f), new MaterialVector(2f, 3f, 1f, 0f, 1f, 2f), 0.12f, 3f, 1);
+        return true;
+    }
+
+    private static void CloseRock()
+    {
+        ObjectInfo mass = CraftMenu.Find(ItemPipelineValidator.Load(), MassId);
+        if (mass == null)
+        {
+            Debug.LogError($"{Tag} no object with the item {MassId}, run {RocksMenu.MenuPath} first");
+            return;
+        }
+        var so = new SerializedObject(mass);
+        so.FindProperty("needsTool").boolValue = true;
+        SolidBlockTool.Commit(so, mass);
     }
 
     // Placeholders of a few boxes until the things have meshes of their own.

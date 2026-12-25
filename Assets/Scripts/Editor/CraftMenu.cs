@@ -46,12 +46,7 @@ public static class CraftMenu
             return;
         }
 
-        foreach ((string id, MaterialVector vector) in KnownMaterials)
-        {
-            ObjectInfo known = Find(db, id);
-            if (known == null) Debug.LogError($"{Tag} no object with the item {id}, run the menu that creates it first");
-            else ThingTool.WriteMaterial(known, in vector);
-        }
+        WriteKnownMaterials(db);
 
         ObjectInfo bark = Write(BarkId, "A strip of bark. It ties things together and burns.", BinderWeight, BarkColor, new Vector3(0.7f, 0.05f, 0.25f), out _);
         ObjectInfo resin = Write(ResinId, "Sticky resin of a spruce. It glues and burns hot.", BinderWeight, ResinColor, new Vector3(0.25f, 0.18f, 0.25f), out _);
@@ -83,7 +78,17 @@ public static class CraftMenu
         AssetDatabase.SaveAssets();
     }
 
-    private static ObjectInfo Find(ItemPipelineValidator.Database db, string itemId)
+    public static void WriteKnownMaterials(ItemPipelineValidator.Database db)
+    {
+        foreach ((string id, MaterialVector vector) in KnownMaterials)
+        {
+            ObjectInfo known = Find(db, id);
+            if (known == null) Debug.LogError($"{Tag} no object with the item {id}, run the menu that creates it first");
+            else ThingTool.WriteMaterial(known, in vector);
+        }
+    }
+
+    public static ObjectInfo Find(ItemPipelineValidator.Database db, string itemId)
     {
         InventoryItemInfo item = SolidBlockTool.FindItem(db, itemId);
         return item != null ? SolidBlockTool.FindInfo(db, item) : null;

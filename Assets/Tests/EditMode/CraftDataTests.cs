@@ -63,6 +63,36 @@ public class CraftDataTests
         CollectionAssert.IsEmpty(open, "recipes without a sound mix");
     }
 
+    [Test]
+    public void TheMaulIsSoundOfASlabTwoBranchesAndTwoThreadsAndOpensTheRock()
+    {
+        var registry = AssetDatabase.FindAssets("t:ObjectInfoRegistry").Select(AssetDatabase.GUIDToAssetPath)
+            .Select(AssetDatabase.LoadAssetAtPath<ObjectInfoRegistry>).First(r => r.objectInfos.Count > 0);
+        ObjectInfo maul = Named(registry, "StoneMaul"), mass = Named(registry, "RockMass");
+        if (maul == null)
+        {
+            Assert.IsFalse(mass != null && mass.NeedsTool, "the rock is closed and nothing opens it");
+            Assert.Ignore("No maul in the project: run Tools/Ravine/World/Create Stone Tools and commit its assets");
+        }
+
+        ref readonly SimulationRules.RulesFrame r = ref SimulationRules.Frame;
+        CraftMix mix = default;
+        mix.Add(Named(registry, "RockSlab").Id, 1);
+        mix.Add(Named(registry, "Branch").Id, 2);
+        mix.Add(Named(registry, "Thread").Id, 2);
+        MaterialVector shift = CraftLaw.ShiftOf(CraftAmbient.None, 1f, in r);
+        CraftOutcome outcome = CraftLaw.Evaluate(in mix, in shift, _catalog, in r);
+
+        Assert.IsTrue(outcome.Made);
+        Assert.AreEqual(0, outcome.Flaw);
+        Assert.AreEqual(4, outcome.Number);
+        Assert.IsTrue(mass.NeedsTool, "no hand lifts the rock");
+        Assert.IsTrue(MiningLaw.CanMine(mass, maul));
+    }
+
+    private static ObjectInfo Named(ObjectInfoRegistry registry, string itemId) =>
+        registry.objectInfos.FirstOrDefault(info => info != null && info.InventoryItemInfo != null && info.InventoryItemInfo.id == itemId);
+
     private void Collect(CraftMix mix, int from, int kinds, int maxUnits, List<CraftMix> into)
     {
         if (kinds == 0)
