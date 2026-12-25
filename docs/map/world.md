@@ -78,7 +78,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - Spread on death or pick-up: `SpreadPattern` in `Assets/Scripts/ObjectSystem/ObjectInfo/SpreadPattern.cs`.
 - Blueprint: `BlueprintInfo` (`Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintInfo.cs`), a bottom-first list of cell offsets (in cells), level and object id; `TryValidate` gives `BlueprintReject`.
 - `WorldEdits.CanPlace` and `TryPlace` share one validation (`MapGenerator.CanPlaceSnapped`); `TryPlaceBlueprint` dry-runs every cell, then applies in order and flushes once.
-- Roof: `ChunkData.UpperCount` (a byte per cell) counts the taken levels above 0 of the primary and footprint cells; `MapGenerator.HasRoofAt` reads it for loaded chunks only (`CreatureCore.Sheltered`).
+- Roof: `ChunkData.UpperCount` counts the taken levels above 0 of the primary and footprint cells; `MapGenerator.HasRoofAt` reads it for loaded chunks only (`CreatureCore.Sheltered`).
 - Trees: `Assets/Scripts/ObjectSystem/TreeGenerator/`. Wind: `WindField` and `WindSampler` in `Assets/Scripts/ObjectSystem/Wind/WindField.cs`.
 - Structures generated with the chunk (ruins, groves, stone rows): `docs/map/structures.md`.
 
