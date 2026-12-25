@@ -9,6 +9,7 @@ public sealed class RecoveryLauncher : MonoBehaviour
 {
     private RecoveryPanel _panel;
     private ChargePanel _charge;
+    private ChargeReader _readCharge;
     private PlayerEntity _player;
     private EventBus _bus;
 
@@ -47,10 +48,12 @@ public sealed class RecoveryLauncher : MonoBehaviour
         _bus?.Subscribe<FightResultEvent>(OnFight);
         _bus?.Subscribe<BodyChangedEvent>(OnBodyChanged);
         _bus?.Subscribe<StrikeChargeEvent>(OnCharge);
+        _bus?.Subscribe<BlowWaitsEvent>(OnBlowWaits);
         _panel = RecoveryPanel.Create();
         _panel.Open();
         _charge = ChargePanel.Create();
-        _charge.Open(_player);
+        _charge.Open();
+        _readCharge = _player.TryReadCharge;
     }
 
     private void OnPlayerUnregistered(AEntity unregistered)
@@ -63,11 +66,13 @@ public sealed class RecoveryLauncher : MonoBehaviour
         _bus?.Unsubscribe<FightResultEvent>(OnFight);
         _bus?.Unsubscribe<BodyChangedEvent>(OnBodyChanged);
         _bus?.Unsubscribe<StrikeChargeEvent>(OnCharge);
+        _bus?.Unsubscribe<BlowWaitsEvent>(OnBlowWaits);
         _bus = null;
         if (_panel != null) _panel.Close();
         _panel = null;
         if (_charge != null) _charge.Close();
         _charge = null;
+        _readCharge = null;
         _player = null;
     }
 
@@ -76,11 +81,16 @@ public sealed class RecoveryLauncher : MonoBehaviour
         if (_panel != null) _panel.Begin((FightAct)e.Act, e.Ready, (FightResult)e.Result == FightResult.Recovering);
     }
 
+    private void OnBlowWaits(AEntity sender, BlowWaitsEvent e)
+    {
+        if (_panel != null) _panel.Wait((FightAct)e.Act, e.Seconds);
+    }
+
     private void OnCharge(AEntity sender, StrikeChargeEvent e)
     {
         if (_charge == null) return;
-        if (e.Active) _charge.Begin();
-        else _charge.End(e.Held);
+        if (e.Active) _charge.Begin(UiElement.StrikeCharge, _readCharge);
+        else _charge.End(UiElement.StrikeCharge, e.Held);
     }
 
     private void OnBodyChanged(AEntity sender, BodyChangedEvent e)

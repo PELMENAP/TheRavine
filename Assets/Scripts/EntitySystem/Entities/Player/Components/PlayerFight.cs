@@ -116,6 +116,37 @@ namespace TheRavine.EntityControl
             return best;
         }
 
+        // The creature whose middle is nearest to the ray of a click. Prey goes first, so one of the own colony in front does not hide it.
+        public static EntityModel UnderPointer(PlayerBody body, EntitySpatialGrid grid, float3 from, float3 origin, float3 direction,
+            float reach, float radius, in SimulationRules.RulesFrame r)
+        {
+            EntityModel best = null;
+            bool bestPrey = false;
+            float bestOff = float.MaxValue;
+            int found = grid.FindInRadius(from, null, reach, Near);
+            for (int i = 0; i < found; i++)
+            {
+                var e = Near[i];
+                Near[i] = null;
+                if (e == null || e.IsDisposed || e.IsDeathPending) continue;
+                float off = OffRay(origin, direction, e.Motor.Position());
+                if (off > radius) continue;
+                bool prey = IsPrey(body, e.Colony, in r);
+                if (prey == bestPrey ? off >= bestOff : bestPrey) continue;
+                best = e;
+                bestPrey = prey;
+                bestOff = off;
+            }
+            return best;
+        }
+
+        // Distance of a point from a ray with a unit direction.
+        public static float OffRay(float3 origin, float3 direction, float3 point)
+        {
+            float3 way = point - origin;
+            return math.length(way - direction * math.max(math.dot(way, direction), 0f));
+        }
+
         public static int CountAllies(EntitySpatialGrid grid, in HuntTarget target, SimulationRules r)
         {
             if (grid == null) return 0;

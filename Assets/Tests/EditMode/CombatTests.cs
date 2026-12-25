@@ -161,6 +161,49 @@ public class CombatTests
     }
 
     [Test]
+    public void ABlowLetGoTooEarlyFallsWhenTheBodyIsReady()
+    {
+        var aim = new float2(0f, 1f);
+        var blow = new WaitingBlow();
+        blow.Set(100d, FightAct.Strike, aim, 0.6f, null);
+        Assert.IsTrue(blow.TryTake(100d));
+        Assert.IsFalse(blow.TryTake(100d));
+
+        blow.Ready(100d, 2f);
+        blow.Set(100.5d, FightAct.Lunge, aim, 0.3f, null);
+        Assert.IsFalse(blow.TryTake(101.9d));
+        Assert.AreEqual(0.1d, blow.Left(101.9d), 1e-6d);
+        Assert.IsTrue(blow.TryTake(102d));
+        Assert.AreEqual(FightAct.Lunge, blow.Act);
+        Assert.AreEqual(0.3f, blow.Held);
+
+        Assert.IsTrue(blow.Return(102d, 0.2f));
+        Assert.IsFalse(blow.TryTake(102.1d));
+        Assert.IsTrue(blow.TryTake(102.25d));
+
+        blow.Set(103d, FightAct.Strike, aim, 0f, null);
+        Assert.IsFalse(blow.TryTake(103d + WaitingBlow.Patience + 0.1d));
+        Assert.IsFalse(blow.Return(104d, 1f));
+
+        blow.Set(105d, FightAct.Strike, aim, 0f, null);
+        blow.Clear();
+        Assert.IsFalse(blow.TryTake(105d));
+    }
+
+    [Test]
+    public void AClickOnACreatureAboveTheGroundIsNearItsMiddle()
+    {
+        // A camera behind the player, a creature between them: the ground under the pointer is beyond the player.
+        var camera = new float3(0f, 20f, -20f);
+        var middle = new float3(0f, 4f, -3f);
+        float3 ray = math.normalizesafe(middle - camera);
+        Assert.AreEqual(0f, PlayerFight.OffRay(camera, ray, middle), 1e-3f);
+        float3 ground = camera + ray * (camera.y / -ray.y);
+        Assert.Greater(ground.z, 0f);
+        Assert.Greater(PlayerFight.OffRay(camera, ray, middle + new float3(5f, 0f, 0f)), 3f);
+    }
+
+    [Test]
     public void EveryCurveHasOnePeakAwayFromBothEnds()
     {
         for (int k = 0; k < 4; k++)

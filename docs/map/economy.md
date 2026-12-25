@@ -50,6 +50,7 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `MarketPanel`, `MarketLauncher` | `Assets/Scripts/UI/Market/MarketPanel.cs`, `MarketLauncher.cs` | Runtime UI Toolkit panel, key M, sheet `Assets/Resources/UI/Market.uss` |
 | `MarketView`, `MarketChart` | `Assets/Scripts/UI/Market/MarketView.cs`, `MarketChart.cs` | Pure scaling and texts; the `Painter2D` price chart |
 
+Shadow colonies that keep the market moving: `docs/map/shadow-market.md`.
 `WorldEconomy` is made by `EntityManager.CreateEconomy` only with the flag on, and is registered in `ServiceLocator`. Server only.
 
 ## Data flow

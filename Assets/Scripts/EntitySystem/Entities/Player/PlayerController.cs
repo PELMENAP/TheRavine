@@ -432,6 +432,7 @@ namespace TheRavine.EntityControl
             isHolding = false;
             isAimMode = false;
             strikeClicks.Cancel();
+            waitingBlow.Clear();
             EndCharge(-1f);
             jumpCharge.Cancel();
             forwardTap.Reset();

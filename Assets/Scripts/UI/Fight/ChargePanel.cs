@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 using TheRavine.Base;
-using TheRavine.EntityControl;
 
-// The blow the player holds: its curve beside the body, above the hotbar, or both. After the release the strength stays for a moment.
+// The charges the player holds, side by side above the hotbar: one graph for each element that is held.
+// After the release the strength stays for a moment.
 public sealed class ChargePanel : MonoBehaviour
 {
     private const int StepMs = 16;
@@ -14,19 +15,12 @@ public sealed class ChargePanel : MonoBehaviour
     [Tooltip("A shorter press is a plain click and shows nothing.")]
     [SerializeField, Min(0f)] private float showAfter = 0.12f;
     [SerializeField, Min(0f)] private float staySeconds = 0.6f;
-    [SerializeField] private Vector2 besideBody = new(40f, -72f);
 
     private PanelSettings _fallbackSettings;
     private ThemeStyleSheet _fallbackTheme;
-    private VisualElement _root;
-    private ChargeGraph _atBody;
-    private ChargeGraph _onScreen;
+    private readonly List<ChargeGraph> _graphs = new();
+    private VisualElement _row;
     private IVisualElementScheduledItem _step;
-    private PlayerEntity _player;
-    private StrikeCharge _charge;
-    private bool _drawn;
-    private bool _held;
-    private float _stayUntil;
 
     public bool IsOpen { get; private set; }
 
@@ -37,128 +31,89 @@ public sealed class ChargePanel : MonoBehaviour
         return created.AddComponent<ChargePanel>();
     }
 
-    public void Open(PlayerEntity player)
+    public void Open()
     {
-        if (IsOpen || player == null) return;
-        _player = player;
+        if (IsOpen) return;
         var document = gameObject.AddComponent<UIDocument>();
         if (panelSettings == null) panelSettings = _fallbackSettings = UiStyle.CreateSettings(PanelSortingOrder, out _fallbackTheme);
         document.panelSettings = panelSettings;
         gameObject.SetActive(true);
 
-        _root = document.rootVisualElement;
-        UiStyle.Apply(_root, "Recovery");
-        _root.pickingMode = PickingMode.Ignore;
-        _atBody = new ChargeGraph();
-        _atBody.AddToClassList("charge--body");
-        _onScreen = new ChargeGraph();
-        _onScreen.AddToClassList("charge--screen");
-        _root.Add(_atBody);
-        _root.Add(_onScreen);
-        _step = _root.schedule.Execute(Step).Every(StepMs);
+        VisualElement root = document.rootVisualElement;
+        UiStyle.Apply(root, "Recovery");
+        root.pickingMode = PickingMode.Ignore;
+        _row = new VisualElement { pickingMode = PickingMode.Ignore };
+        _row.AddToClassList("charges");
+        root.Add(_row);
+        _step = _row.schedule.Execute(Step).Every(StepMs);
+        _step.Pause();
         IsOpen = true;
-        Hide();
     }
 
     public void Close()
     {
         if (!IsOpen) return;
-        Hide();
         IsOpen = false;
+        _step.Pause();
         gameObject.SetActive(false);
         Destroy(gameObject);
     }
 
-    public void Begin()
+    public void Begin(UiElement element, ChargeReader read)
     {
-        if (!IsOpen || !UiElements.State.IsOn(UiElement.StrikeCharge)) return;
-        Hide();
-        _held = true;
+        if (!IsOpen || read == null || !UiElements.State.IsOn(element)) return;
+        GraphOf(element).Begin(element, read);
         _step.Resume();
     }
 
-    // A negative time: no blow came of the hold.
-    public void End(float held)
+    // A negative time: nothing came of the hold.
+    public void End(UiElement element, float held)
     {
-        if (!IsOpen || !_held) return;
-        _held = false;
-        if (held < 0f || !_drawn)
+        if (!IsOpen) return;
+        for (int i = 0; i < _graphs.Count; i++)
         {
-            Hide();
+            ChargeGraph graph = _graphs[i];
+            if (!graph.Held || graph.Element != element) continue;
+            if (held < 0f || !graph.Drawn)
+            {
+                graph.Hide();
+                return;
+            }
+            var rules = SimulationRules.Active;
+            string number = ChargeGraph.MulText(Mathf.Lerp(rules.ChargeMinMul, rules.ChargeMaxMul, graph.Curve.ShareAfter(held)));
+            graph.End(held, number, Time.unscaledTime + staySeconds);
             return;
         }
-        var rules = SimulationRules.Active;
-        string number = ChargeGraph.MulText(Mathf.Lerp(rules.ChargeMinMul, rules.ChargeMaxMul, _charge.Curve.ShareAfter(held)));
-        _atBody.Move(held);
-        _onScreen.Move(held);
-        _atBody.End(number);
-        _onScreen.End(number);
-        _stayUntil = Time.unscaledTime + staySeconds;
+    }
+
+    // The graph that already shows the element, else a free one, else one more.
+    private ChargeGraph GraphOf(UiElement element)
+    {
+        ChargeGraph free = null;
+        for (int i = 0; i < _graphs.Count; i++)
+        {
+            ChargeGraph graph = _graphs[i];
+            if (graph.IsFree) free ??= graph;
+            else if (graph.Element == element) return graph;
+        }
+        if (free != null) return free;
+        free = new ChargeGraph();
+        _graphs.Add(free);
+        _row.Add(free);
+        return free;
+    }
+
+    private void Step()
+    {
+        float now = Time.unscaledTime;
+        bool any = false;
+        for (int i = 0; i < _graphs.Count; i++) any |= _graphs[i].Step(now, showAfter);
+        if (!any) _step.Pause();
     }
 
     private void OnDestroy()
     {
         if (_fallbackSettings != null) Destroy(_fallbackSettings);
         if (_fallbackTheme != null) Destroy(_fallbackTheme);
-    }
-
-    private void Hide()
-    {
-        _drawn = false;
-        _held = false;
-        _step.Pause();
-        _atBody.style.display = _onScreen.style.display = DisplayStyle.None;
-    }
-
-    private void Step()
-    {
-        if (_player.IsDisposed || (!_held && Time.unscaledTime >= _stayUntil))
-        {
-            Hide();
-            return;
-        }
-        if (_held)
-        {
-            if (!_player.TryReadCharge(out StrikeCharge charge))
-            {
-                Hide();
-                return;
-            }
-            if (charge.Held < showAfter) return;
-            // A weapon taken in the middle of the hold changes the curve.
-            bool other = !_drawn || !charge.Curve.Equals(_charge.Curve);
-            _charge = charge;
-            if (other) Draw();
-            _atBody.Move(charge.Held);
-            _onScreen.Move(charge.Held);
-        }
-        if (_drawn) Place();
-    }
-
-    private void Draw()
-    {
-        _drawn = true;
-        UiElementState state = UiElements.State;
-        UiLook look = state.Look(UiElement.StrikeCharge);
-        Show(_atBody, state.IsOn(UiElement.StrikeCharge, UiPlace.Body), in look);
-        Show(_onScreen, state.IsOn(UiElement.StrikeCharge, UiPlace.Screen), in look);
-    }
-
-    private void Show(ChargeGraph graph, bool shown, in UiLook look)
-    {
-        graph.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
-        if (!shown) return;
-        graph.style.opacity = look.Opacity;
-        graph.style.scale = new Scale(new Vector3(look.Scale, look.Scale, 1f));
-        graph.Begin(_charge.Curve);
-    }
-
-    private void Place()
-    {
-        Camera view = Camera.main;
-        if (view == null || _root.panel == null) return;
-        Vector3 body = _player.GetEntityComponent<TransformComponent>().GetEntityPosition();
-        Vector2 at = RuntimePanelUtils.CameraTransformWorldToPanel(_root.panel, body, view) + besideBody;
-        _atBody.style.translate = new Translate(at.x, at.y);
     }
 }

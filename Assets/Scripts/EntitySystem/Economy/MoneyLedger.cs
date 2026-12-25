@@ -21,6 +21,7 @@ public enum MoneyReason : byte
     Loan,
     Repaid,
     Merge,
+    Shadow,
     Count,
 }
 
