@@ -148,6 +148,7 @@ namespace TheRavine.Generator
             NalSpeciesParams p = rules.Species[dense];
             if (p.Kind == (byte)BehaviourType.NAL)
             {
+                if (p.LitterCount > 0 && RavineRandom.RangeFloat() < tickRules.litterChance) DropLitter(in e, in p);
                 if (RavineRandom.RangeFloat() >= RandomTickMath.NalAcceptChance(p.Delay, tickRules.nalDelayReference)) return;
             }
             else if (p.Kind == (byte)BehaviourType.GROW)
@@ -248,6 +249,27 @@ namespace TheRavine.Generator
                     Stats.SpawnPushed++;
                 }
             }
+        }
+
+        // One try near the tree. A cell beside another object is left out: a tree with a neighbour dies of it.
+        private void DropLitter(in RandomTickEvent e, in NalSpeciesParams p)
+        {
+            long tree = WorldCell(e.Chunk, e.Cell, out int worldX, out int worldZ);
+            if (commands.HasPendingRemove(tree) || !generator.TryGetObject(tree, out ObjectInstInfo inst) || inst.PrefabID != e.PrefabId) return;
+
+            ObjectInfo litter = registry.GetDense(rules.LitterDense[p.LitterStart + RavineRandom.RangeInt(0, p.LitterCount)]);
+            Vector2Int point = Footprint.TerrainAnchor(Extension.GetRandomPointAround(new Vector2Int(worldX, worldZ), p.DeathFactor));
+            long target = Position2Int.Pack(point);
+            if (RavineProfile.IsWall(generator.Ravine.Blend(point.y))
+                || !generator.TryGetChunk(MapGenerator.WorldToChunk(target), out ChunkData chunk)
+                || chunk.TerrainCellOccupied(MapGenerator.WorldToLocalIdxTerrain(target))
+                || !generator.IsHeightIsLiveAble(target)
+                || HasNeighbour(point)) return;
+
+            int lying = 0;
+            for (int i = 0; i < chunk.Objects.Length; i++)
+                if (chunk.Objects[i].PrefabID == litter.Id) lying++;
+            if (lying < tickRules.litterPerChunk) PushAdd(target, litter, e.Ring);
         }
 
         private bool HasNeighbour(Vector2Int pos)

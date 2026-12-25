@@ -12,6 +12,8 @@ namespace TheRavine.Generator
         public int DeathMainDense;
         public int DeathOtherStart;
         public int DeathOtherCount;
+        public int LitterStart;
+        public int LitterCount;
         public byte DeathFactor;
         public float DecaySeconds;
 
@@ -22,6 +24,8 @@ namespace TheRavine.Generator
     {
         public NativeArray<NalSpeciesParams> Species;
         public NativeArray<int> OtherDense;
+        // What a tree also drops while it lives: the light materials of OtherDense, never a log.
+        public NativeArray<int> LitterDense;
 
         public NalRules(ObjectInfoRegistry registry)
         {
@@ -37,7 +41,9 @@ namespace TheRavine.Generator
 
             OtherDense = new NativeArray<int>(otherTotal, Allocator.Persistent);
 
-            int cursor = 0;
+            LitterDense = new NativeArray<int>(otherTotal, Allocator.Persistent);
+
+            int cursor = 0, litter = 0;
             for (int i = 0; i < count; i++)
             {
                 ObjectInfo info = registry.GetDense(i);
@@ -67,6 +73,7 @@ namespace TheRavine.Generator
 
                         p.DeathFactor = pattern.factor;
                         p.DeathOtherStart = cursor;
+                        p.LitterStart = litter;
 
                         if (pattern.other != null)
                         {
@@ -74,11 +81,14 @@ namespace TheRavine.Generator
                             {
                                 if (pattern.other[k] == null) continue;
                                 int dense = registry.DenseIndexOf(pattern.other[k].Id);
-                                if (dense >= 0) OtherDense[cursor++] = dense;
+                                if (dense < 0) continue;
+                                OtherDense[cursor++] = dense;
+                                if (IsLitter(pattern.other[k])) LitterDense[litter++] = dense;
                             }
                         }
 
                         p.DeathOtherCount = cursor - p.DeathOtherStart;
+                        p.LitterCount = litter - p.LitterStart;
                     }
                 }
                 else if (info.DecaySeconds > 0f)
@@ -91,10 +101,13 @@ namespace TheRavine.Generator
             }
         }
 
+        private static bool IsLitter(ObjectInfo info) => info.IsMaterial && info.InstanceType == InstanceType.Interactable && !info.NeedsTool;
+
         public void Dispose()
         {
             if (Species.IsCreated) Species.Dispose();
             if (OtherDense.IsCreated) OtherDense.Dispose();
+            if (LitterDense.IsCreated) LitterDense.Dispose();
         }
     }
 }
