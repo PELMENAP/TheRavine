@@ -17,9 +17,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 855 |
 | `Assets/Tests/EditMode/CellTests.cs` | 851 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 840 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 839 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 826 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 821 |
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 797 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
@@ -797,6 +797,80 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 745 EnableView
     - 746 DisableView
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 11–839 class PlayerEntity
+  - 52 AddComponentsToEntity
+  - 65 AddCreatureComponents
+  - 105 AddWorldComponents
+  - 112 MirrorMoney
+  - 119 Init
+  - 124 SetUp
+  - 129 UpdateEntityCycle
+  - 143 TickMetabolism
+  - 266 LearnRecipe
+  - 273 NoteCraft
+  - 279 RestoreLineRecipes
+  - 281 StepChronicle
+  - 299 PreviewHeir
+  - 309 TryGuestRest
+  - 320 ToggleRest
+  - 326 NoteMoveRequest
+  - 328 EndRest
+  - 335 ResolveSimulation
+  - 341 StepColony
+  - 356 StepStress
+  - 368 RefreshSkillEffects
+  - 376 RescaleBudget
+  - 386 AwardSkillXp
+  - 388 CaptureSkills
+  - 398 CaptureProfileSkills
+  - 406 RestoreProfileSkills
+  - 421 CaptureProfileBody
+  - 423 RestoreProfileBody
+  - 439 TryCourt
+  - 461 TrySenseFood
+  - 475 TrySenseFuel
+  - 486 AtMarketTerminal
+  - 494 TryFindSlotMachine
+  - 510 TryReadNeeds
+  - 518 RequestBoardWatch
+  - 520 RequestChronicleWatch
+  - 522 TryRead
+  - 569 ReportBirth
+  - 575 AdoptGenes
+  - 593 ApplySuccession
+  - 646 BurnDamage
+  - 664 WindDamage
+  - 680 LightningDamage
+  - 696 TornadoDamage
+  - 709 OnDied
+  - 723 Teleport
+  - 731 RequestEat
+  - 733 RequestMarketOrder
+  - 735 RequestMarketCancel
+  - 736 RequestMarketQuote
+  - 737 RequestMarketWatch
+  - 738 RequestCasino
+  - 740 RequestDeal
+  - 741 RequestDealView
+  - 742 RequestLobby
+  - 745 TryEat
+  - 758 TryForage
+  - 777 SoundHarm
+  - 785 TakeHarmSounded
+  - 795 RaidCaravan
+  - 802 RequestPlace
+  - 803 RequestPickUp
+  - 804 RequestCraft
+  - 805 RequestTakeApart
+  - 806 RequestInventoryLayout
+  - 807 IsInventoryLayoutAcknowledged
+  - 809 RestoreProfileVitals
+  - 817 ApplyServerVitals
+  - 825 SetControlMode
+  - 835 DeepClean
+
 ## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
 
 - 9–839 class ColonyPopulation
@@ -906,79 +980,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 794 BreakUp
   - 70–74 struct PendingPickUp
   - 76–82 struct PendingPlace
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
-
-- 11–820 class PlayerEntity
-  - 50 AddComponentsToEntity
-  - 63 AddCreatureComponents
-  - 103 AddWorldComponents
-  - 110 MirrorMoney
-  - 117 Init
-  - 122 SetUp
-  - 127 UpdateEntityCycle
-  - 141 TickMetabolism
-  - 264 LearnRecipe
-  - 271 NoteCraft
-  - 277 RestoreLineRecipes
-  - 279 StepChronicle
-  - 297 PreviewHeir
-  - 307 TryGuestRest
-  - 318 ToggleRest
-  - 324 NoteMoveRequest
-  - 326 EndRest
-  - 333 ResolveSimulation
-  - 339 StepColony
-  - 354 StepStress
-  - 366 RefreshSkillEffects
-  - 374 RescaleBudget
-  - 384 AwardSkillXp
-  - 386 CaptureSkills
-  - 396 CaptureProfileSkills
-  - 404 RestoreProfileSkills
-  - 419 CaptureProfileBody
-  - 421 RestoreProfileBody
-  - 437 TryCourt
-  - 459 TrySenseFood
-  - 473 TrySenseFuel
-  - 484 AtMarketTerminal
-  - 491 TryReadNeeds
-  - 499 RequestBoardWatch
-  - 501 RequestChronicleWatch
-  - 503 TryRead
-  - 550 ReportBirth
-  - 556 AdoptGenes
-  - 574 ApplySuccession
-  - 627 BurnDamage
-  - 645 WindDamage
-  - 661 LightningDamage
-  - 677 TornadoDamage
-  - 690 OnDied
-  - 704 Teleport
-  - 712 RequestEat
-  - 714 RequestMarketOrder
-  - 716 RequestMarketCancel
-  - 717 RequestMarketQuote
-  - 718 RequestMarketWatch
-  - 719 RequestCasino
-  - 721 RequestDeal
-  - 722 RequestDealView
-  - 723 RequestLobby
-  - 726 TryEat
-  - 739 TryForage
-  - 758 SoundHarm
-  - 766 TakeHarmSounded
-  - 776 RaidCaravan
-  - 783 RequestPlace
-  - 784 RequestPickUp
-  - 785 RequestCraft
-  - 786 RequestTakeApart
-  - 787 RequestInventoryLayout
-  - 788 IsInventoryLayoutAcknowledged
-  - 790 RestoreProfileVitals
-  - 798 ApplyServerVitals
-  - 806 SetControlMode
-  - 816 DeepClean
 
 ## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
 

@@ -69,7 +69,7 @@ Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `Cra
 ## The slot machine
 - `SlotMachineMenu` (`Assets/Scripts/Editor/SlotMachineMenu.cs`, `SlotMachineMeshBuilder.cs`): `Tools/Ravine/World/Create Slot Machine` writes the thing and recipe 6.
 - Sound of one `RockSlab` or two `RockChunk`, two `Branch` and three `Resin`, away from a hearth and frost. It weighs the most one body lifts (`handleMaxWeight`).
-- What it does while it stands: `docs/map/economy.md`; the nearest one is found by `StandingObjects`.
+- What it does while it stands: `docs/map/economy.md`; its window: `docs/map/view-ui.md`; the nearest one is found by `StandingObjects`.
 
 ## Adding a material or a recipe
 - A material: `isMaterial` and the vector in `ObjectInfo`. Its weight in a mix is `ObjectTraits.Weight`. An editor menu writes it with `ThingTool.WriteMaterial`.

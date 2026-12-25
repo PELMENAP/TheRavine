@@ -1,0 +1,157 @@
+.slot {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+.slot__main {
+    flex-grow: 1;
+    padding-right: 16px;
+}
+
+.slot__side {
+    width: 440px;
+    padding-left: 16px;
+    border-left-width: 1px;
+    border-left-color: var(--ravine-border-subtle);
+}
+
+.slot__outcome {
+    height: 24px;
+    margin: 16px 0;
+    font-size: 16px;
+    -unity-text-align: middle-left;
+}
+
+.slot-grid {
+    flex-direction: row;
+    width: 480px;
+    height: 288px;
+}
+
+.slot-reel {
+    width: 96px;
+    height: 288px;
+}
+
+.slot-reel__strip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 96px;
+    height: 288px;
+}
+
+.slot-cell {
+    width: 96px;
+    height: 96px;
+    background-color: var(--ravine-surface-slot);
+    border-width: 1px;
+    border-color: var(--ravine-border-subtle);
+}
+
+.slot-cell--won {
+    background-color: var(--ravine-surface-hover);
+}
+
+.slot-cell__place {
+    width: 96px;
+    height: 96px;
+    align-items: center;
+    justify-content: center;
+}
+
+.slot-cell__icon {
+    width: 64px;
+    height: 64px;
+}
+
+.slot-lines {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 480px;
+    height: 288px;
+}
+
+.slot-form__row {
+    flex-direction: row;
+    align-items: center;
+    height: 24px;
+    margin-bottom: 4px;
+}
+
+.slot-form__name {
+    flex-grow: 1;
+    color: var(--ravine-ink-secondary);
+}
+
+.slot-form__choice {
+    width: 40px;
+    height: 24px;
+    margin-left: 4px;
+    padding: 0;
+}
+
+.slot-form__coins {
+    width: 40px;
+    margin-left: 4px;
+    -unity-text-align: middle-center;
+}
+
+.slot-form__value {
+    -unity-text-align: middle-right;
+}
+
+.slot-form__act {
+    flex-direction: row;
+    align-items: center;
+    margin: 8px 0 12px 0;
+}
+
+.slot-form__spin {
+    width: 128px;
+    height: 32px;
+}
+
+.slot-form__reason {
+    margin-left: 12px;
+    font-size: 12px;
+    color: var(--ravine-ink-secondary);
+}
+
+.slot-pay {
+    flex-direction: row;
+    align-items: center;
+    height: 24px;
+}
+
+.slot-pay--head {
+    margin-top: 16px;
+    margin-bottom: 4px;
+}
+
+.slot-pay__title {
+    flex-grow: 1;
+    font-size: 11px;
+    color: var(--ravine-ink-secondary);
+}
+
+.slot-pay__icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 8px;
+}
+
+.slot-pay__name {
+    flex-grow: 1;
+}
+
+.slot-pay__role {
+    font-size: 12px;
+    color: var(--ravine-ink-secondary);
+}
+
+.slot-pay__number {
+    width: 56px;
+    -unity-text-align: middle-right;
+}

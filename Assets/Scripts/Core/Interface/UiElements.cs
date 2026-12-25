@@ -28,6 +28,7 @@ namespace TheRavine.Base
         MusicSound,
         RadioSound,
         BraamSound,
+        SlotWindow,
         Count,
     }
 

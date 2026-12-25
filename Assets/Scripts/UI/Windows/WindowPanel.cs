@@ -95,6 +95,8 @@ public abstract class WindowPanel : MonoBehaviour
         _escape.Enable();
         OnOpened();
         Tick();
+        // The first refresh may find nothing to show.
+        if (!IsOpen) return;
         document.rootVisualElement.schedule.Execute(Tick).Every(RefreshMs).StartingIn(RefreshMs);
     }
 

@@ -137,6 +137,20 @@ public class GuideTests
     }
 
     [Test]
+    public void ASlotMachineIsExplainedOnlyBesideOneAndAfterTheTerminal()
+    {
+        int learned = Learned(GuideTopic.Move, GuideTopic.PickUp);
+        var facts = new GuideFacts { Body = true };
+        Assert.AreEqual(GuideLesson.None, Select(in facts, learned));
+        facts.AtSlotMachine = true;
+        Assert.AreEqual(GuideLesson.SlotMachine, Select(in facts, learned));
+        Assert.AreEqual(GuideLesson.None, Select(in facts, learned | Learned(GuideTopic.SlotMachine)));
+        StringAssert.Contains(KeyHints.Of(HintAction.Slot).Keys, GuideView.Act(GuideLesson.SlotMachine, in facts));
+        facts.AtTerminal = true;
+        Assert.AreEqual(GuideLesson.Terminal, Select(in facts, learned));
+    }
+
+    [Test]
     public void SkillsWaitForTheFirstWorkForTheColony()
     {
         int learned = Learned(GuideTopic.Move, GuideTopic.PickUp, GuideTopic.Colony);

@@ -171,6 +171,7 @@ namespace TheRavine.Base
             BodyStackLauncher.Ensure();
             ColonyNeedsLauncher.Ensure();
             MarketLauncher.Ensure();
+            SlotLauncher.Ensure();
             ColonyBoardLauncher.Ensure();
             EventLogLauncher.Ensure();
             GuideLauncher.Ensure();

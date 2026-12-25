@@ -91,7 +91,7 @@ Shadow colonies that keep the market moving: `docs/map/shadow-market.md`.
 27. The house follows from its cell (`SiteServices.HouseAt`): the colony of the post there, else of the civil nest, else the vault.
 28. A spin costs lines × coins per line, goes to the house and pays by `SlotLaw`; no win is above `slotTopWin` costs.
 29. The house takes only a cost whose top win fits in `slotMaxWinShare` of its money, so a win is never cut because it is poor.
-30. The return (0.94 with the start values) is the same for every number of lines; `SlotLaw.Return` gives it before the top win.
+30. The return (0.94 with the start values) is the same for every number of lines; `SlotLaw.Return` gives it before the top win. Its window, key `U`: `docs/map/view-ui.md`.
 
 ## Deals
 - Every held sum is in `MoneyAccounts.Escrow` and has one owner. `IDealBook.Close` returns it at death, disconnect and extinction;

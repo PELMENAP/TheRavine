@@ -29,6 +29,18 @@ Root: `Assets/Scripts/Core/Interface/`, `Assets/Scripts/UI/View/`, `Assets/Scrip
 - The group Sound switches music, radio and braams; they have a strength, which is their loudness, and no size (`ViewText.HasSize`).
 - A new window or indicator: a value at the end of `UiElement`, its name and group in `ViewText`, a row in `WindowTab.All` for a window. The names of the values are the keys of the store.
 
+## Slot machine window
+
+- `Assets/Scripts/UI/Slot/`, sheet `Assets/Resources/UI/Slot.uss`; tests `SlotViewTests`, `SlotSpinTests`. The game and its money: `docs/map/economy.md`.
+- `SlotLauncher` (made by `Terminal.Setup`, key `U`) opens `SlotPanel` beside a machine and refuses elsewhere; the element is `UiElement.SlotWindow`.
+- `PlayerEntity.TryFindSlotMachine` finds the machine by the reach of a pick-up. It runs when a window opens, once a second in the open one and in the guide until its lesson is learned.
+- The window closes when the machine is out of reach or the body is dead. `SlotView` holds the texts and the reasons, `SlotLines` draws the winning line.
+- `SlotSpin` is the order of a spin: the reels turn until the server answers, settle, free games follow, the winning lines take turns once. `SlotLaw.LinePay` marks the lines.
+- Balance and outcome change when the last grid stands. A skip shows it at once; without an answer in `AnswerSeconds` the reels stop on the old grid and the balance is asked for again.
+- `Spin` waits `slotSpinSeconds` of `SimulationClock` after an answer, as the server does.
+- Sounds: a click for each settled reel of the paid grid and one for a free game, a confirm only for a win above the cost.
+
 ## Hot paths
 
-None. `RecoveryPanel` steps every 16 ms only while something recovers, `ChargePanel` only while a blow is held and shortly after.
+None. `RecoveryPanel` steps every 16 ms only while something recovers, `ChargePanel` only while a blow is held and shortly after,
+`SlotPanel` only while a spin is shown or the machine works.

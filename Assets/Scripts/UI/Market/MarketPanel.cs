@@ -379,7 +379,7 @@ public sealed class MarketPanel : WindowPanel
         return button;
     }
 
-    private static string GoodName(int objectId)
+    public static string GoodName(int objectId)
     {
         var item = ServiceLocator.Services.TryGet(out ObjectSystem objects) ? objects.GetInfo(objectId)?.InventoryItemInfo : null;
         if (item == null) return "#" + objectId;

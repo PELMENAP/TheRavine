@@ -21,6 +21,7 @@ public static class GuideRule
         GuideLesson.Strike => GuideTopic.Strike,
         GuideLesson.Guard => GuideTopic.Guard,
         GuideLesson.Terminal => GuideTopic.Terminal,
+        GuideLesson.SlotMachine => GuideTopic.SlotMachine,
         _ => GuideTopic.Count,
     };
 
@@ -40,6 +41,7 @@ public static class GuideRule
         }
         if (Open(closed, GuideTopic.Rest) && f.Body && f.Hurt && !f.Hungry) return GuideLesson.Rest;
         if (Open(closed, GuideTopic.Terminal) && f.AtTerminal) return GuideLesson.Terminal;
+        if (Open(closed, GuideTopic.SlotMachine) && f.AtSlotMachine) return GuideLesson.SlotMachine;
         if (Open(closed, GuideTopic.PickUp) && (!f.Body || f.FoodSeen && f.FoodDistance <= pickUpRange)) return GuideLesson.PickUp;
         if (Open(closed, GuideTopic.Colony) && f.Body && !f.HasColony)
         {

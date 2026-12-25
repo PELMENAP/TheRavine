@@ -15,6 +15,7 @@ public enum GuideTopic : byte
     Strike,
     Guard,
     Terminal,
+    SlotMachine,
     Count
 }
 
@@ -43,5 +44,6 @@ public enum GuideLesson : byte
     Strike,
     Guard,
     Terminal,
+    SlotMachine,
     Count
 }

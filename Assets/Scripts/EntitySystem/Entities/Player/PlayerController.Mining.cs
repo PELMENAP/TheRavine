@@ -22,6 +22,8 @@ namespace TheRavine.EntityControl
         // How far a thing may be to be taken off the ground.
         private float PickReach => math.max(aimComponent.PickDistance * math.SQRT2, aimComponent.CrosshairDistance);
 
+        public float HandReach => aimComponent != null ? PickReach : 0f;
+
         // With a tool in hand the look first seeks a block to mine, and only then a place to put the tool down.
         private bool TryLookAtMineable(in AimStand stand, out ObjectInstInfo target)
         {

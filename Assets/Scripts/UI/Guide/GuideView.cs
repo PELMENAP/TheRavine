@@ -32,6 +32,7 @@ public static class GuideView
         GuideLesson.Strike => "Something is striking you",
         GuideLesson.Guard => "A blow can be met",
         GuideLesson.Terminal => "This terminal trades far from every colony",
+        GuideLesson.SlotMachine => "A slot machine of rock, branches and resin",
         _ => string.Empty,
     };
 
@@ -64,6 +65,7 @@ public static class GuideView
             ? "Block takes half of a blow, Dodge avoids it or makes it worse"
             : string.Concat(Key(HintAction.Guard), " blocks half, ", Key(HintAction.Dodge), " avoids it or makes it worse"),
         GuideLesson.Terminal => string.Concat("Stay beside it, ", Key(HintAction.Market), " opens the exchange"),
+        GuideLesson.SlotMachine => string.Concat(Key(HintAction.Slot), " plays against the colony here or the vault. It returns less than it takes"),
         _ => string.Empty,
     });
 

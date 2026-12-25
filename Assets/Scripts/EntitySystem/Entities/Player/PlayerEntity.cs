@@ -10,6 +10,8 @@ namespace TheRavine.EntityControl
 {
     public partial class PlayerEntity : AEntity
     {
+        private static readonly StandingObjects SlotMachines = new(static info => info.IsSlotMachine);
+
         public PlayerControlMode ControlMode { get; private set; }
         private PlayerController playerController;
         private StatsComponent stats;
@@ -486,6 +488,23 @@ namespace TheRavine.EntityControl
             if (transformComponent == null || !ServiceLocator.Services.TryGet(out ObjectSystem objects)) return false;
             if (map == null && !ServiceLocator.Services.TryGet(out map)) return false;
             return MarketTerminals.IsNear(map, objects.infoRegistry, transformComponent.GetEntityPosition(), SimulationRules.Active);
+        }
+
+        // The slot machine within reach of the hand; cell and level name it to the server.
+        public bool TryFindSlotMachine(out long cell, out byte level)
+        {
+            cell = 0;
+            level = 0;
+            if (IsDisposed || !IsActive.Value || mortality == null || mortality.IsDead || playerController == null || transformComponent == null ||
+                !ServiceLocator.Services.TryGet(out ObjectSystem objects)) return false;
+            if (map == null && !ServiceLocator.Services.TryGet(out map)) return false;
+
+            float3 here = transformComponent.GetEntityPosition();
+            float reach = playerController.HandReach;
+            if (!SlotMachines.TryFindNearest(map, objects.infoRegistry, here, reach, out cell, out ObjectInstInfo nearest) ||
+                !WorldEdits.InReach(here.xz, cell, reach)) return false;
+            level = nearest.BaseLevel;
+            return true;
         }
 
         public bool TryReadNeeds(out ColonyNeedsReading reading)

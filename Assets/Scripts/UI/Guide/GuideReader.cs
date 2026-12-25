@@ -36,6 +36,8 @@ public sealed class GuideReader
         if (!WindowTab.IsOnFor(HintAction.Chronicle)) facts.HiddenTopics |= GuideRule.Bit(GuideTopic.Chronicle);
         if (!MarketPanel.Exists || !WindowTab.IsOnFor(HintAction.Market)) facts.HiddenTopics |= GuideRule.Bit(GuideTopic.Terminal);
         else if (!state.IsLearned(GuideTopic.Terminal)) facts.AtTerminal = player.AtMarketTerminal();
+        if (!SlotPanel.IsAllowed || !WindowTab.IsOnFor(HintAction.Slot)) facts.HiddenTopics |= GuideRule.Bit(GuideTopic.SlotMachine);
+        else if (!state.IsLearned(GuideTopic.SlotMachine)) facts.AtSlotMachine = player.TryFindSlotMachine(out _, out _);
         if (facts.Body && facts.HasTask && facts.TaskKind == TaskKind.BringFuel && !facts.HasTaskItem && !state.IsLearned(GuideTopic.Deposit)
             && player.TrySenseFuel(out float2 fuel))
         {

@@ -18,7 +18,7 @@ public static class ViewText
 
     public static ViewGroup GroupOf(UiElement element) => element switch
     {
-        <= UiElement.EventsWindow => ViewGroup.Windows,
+        <= UiElement.EventsWindow or UiElement.SlotWindow => ViewGroup.Windows,
         <= UiElement.FightLines or UiElement.StrikeCharge => ViewGroup.Fight,
         <= UiElement.BodyCue or UiElement.MiningBar or UiElement.CraftReadout => ViewGroup.Body,
         UiElement.MusicSound or UiElement.RadioSound or UiElement.BraamSound => ViewGroup.Sound,
@@ -59,6 +59,7 @@ public static class ViewText
         UiElement.MusicSound => "Music when all is well",
         UiElement.RadioSound => "Radio",
         UiElement.BraamSound => "Call of a deed",
+        UiElement.SlotWindow => "Slot machine",
         _ => string.Empty,
     };
 

@@ -60,6 +60,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
         ColonyBoardPanel.Opened += OnBoardOpened;
         EventLogPanel.Opened += OnLogOpened;
         MarketPanel.Opened += OnMarketOpened;
+        SlotPanel.Opened += OnSlotOpened;
         ChroniclePanel.Opened += OnChronicleOpened;
         ViewPanel.Opened += OnViewOpened;
         ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
@@ -78,6 +79,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
         ColonyBoardPanel.Opened -= OnBoardOpened;
         EventLogPanel.Opened -= OnLogOpened;
         MarketPanel.Opened -= OnMarketOpened;
+        SlotPanel.Opened -= OnSlotOpened;
         ChroniclePanel.Opened -= OnChronicleOpened;
         ViewPanel.Opened -= OnViewOpened;
         ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
@@ -102,6 +104,9 @@ public sealed class ControlHintsLauncher : MonoBehaviour
     private void OnLogOpened() => _state.Mark(HintAction.EventLog);
 
     private void OnMarketOpened() => _state.Mark(HintAction.Market);
+
+    private void OnSlotOpened() => _state.Mark(HintAction.Slot);
+
     private void OnChronicleOpened() => _state.Mark(HintAction.Chronicle);
 
     private void OnViewOpened() => _state.Mark(HintAction.View);

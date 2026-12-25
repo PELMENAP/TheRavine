@@ -38,6 +38,7 @@ public readonly struct WindowTab
         new(HintAction.Skills, UiElement.SkillsWindow, "Skills", SkillGraphPanel.ToggleLocal, static () => SkillGraphPanel.TryGetLocalGraph(out _)),
         new(HintAction.Board, UiElement.ColonyWindow, "Colony", ColonyBoardLauncher.ToggleLocal),
         new(HintAction.Market, UiElement.ExchangeWindow, "Exchange", MarketPanel.ToggleLocal, static () => MarketPanel.Exists),
+        new(HintAction.Slot, UiElement.SlotWindow, "Slot machine", SlotLauncher.ToggleLocal, static () => SlotPanel.Exists),
         new(HintAction.Chronicle, UiElement.ChronicleWindow, "Chronicle", ChroniclePanel.ToggleLocal),
         new(HintAction.EventLog, UiElement.EventsWindow, "Events", EventLogPanel.ToggleLocal),
         new(HintAction.View, UiElement.Count, "View", ViewPanel.ToggleLocal),

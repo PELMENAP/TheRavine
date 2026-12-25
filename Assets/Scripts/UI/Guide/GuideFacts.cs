@@ -14,6 +14,7 @@ public struct GuideFacts
     public bool AtNest;
     public bool CourtReady;
     public bool AtTerminal;
+    public bool AtSlotMachine;
     public float JoinSeconds;
     public float JoinSecondsLeft;
 

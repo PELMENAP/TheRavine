@@ -32,6 +32,7 @@ public sealed class GuideLauncher : MonoBehaviour
         ColonyBoardPanel.Opened += OnBoardOpened;
         ChroniclePanel.Opened += OnChronicleOpened;
         MarketPanel.Opened += OnMarketOpened;
+        SlotPanel.Opened += OnSlotOpened;
         ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
         ServiceLocator.Players.PlayerUnregistered += OnPlayerUnregistered;
 
@@ -46,6 +47,7 @@ public sealed class GuideLauncher : MonoBehaviour
         ColonyBoardPanel.Opened -= OnBoardOpened;
         ChroniclePanel.Opened -= OnChronicleOpened;
         MarketPanel.Opened -= OnMarketOpened;
+        SlotPanel.Opened -= OnSlotOpened;
         ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
         ServiceLocator.Players.PlayerUnregistered -= OnPlayerUnregistered;
     }
@@ -107,6 +109,8 @@ public sealed class GuideLauncher : MonoBehaviour
     {
         if (_player != null && !_player.IsDisposed && _player.AtMarketTerminal()) State.Learn(GuideTopic.Terminal);
     }
+
+    private void OnSlotOpened() => State.Learn(GuideTopic.SlotMachine);
 
     private void OnPickUp(AEntity sender, PickUpResultEvent e)
     {
