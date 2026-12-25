@@ -80,7 +80,7 @@ public sealed class GuideState
         if (now < _quietUntil) return Keep(GuideLesson.None, -1f);
 
         int learned = _mask & GuideRule.AllMask;
-        int closed = learned;
+        int closed = learned | facts.HiddenTopics;
         for (int i = 0; i < _restUntil.Length; i++)
             if (now < _restUntil[i]) closed |= 1 << i;
 

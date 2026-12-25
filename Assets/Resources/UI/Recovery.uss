@@ -1,0 +1,54 @@
+.recovery {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 112px;
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.recovery-row {
+    width: 96px;
+    height: 32px;
+    margin: 0 4px;
+    padding: 4px 8px;
+    flex-direction: column;
+    justify-content: space-between;
+    background-color: var(--ravine-surface-slot);
+    font-size: 12px;
+}
+
+.recovery-head {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.recovery-name {
+    color: var(--ravine-ink-secondary);
+}
+
+.recovery-number {
+    color: var(--ravine-ink-primary);
+}
+
+.recovery-track {
+    height: 4px;
+    background-color: var(--ravine-border-subtle);
+}
+
+.recovery-fill {
+    height: 4px;
+}
+
+.recovery-fill--strike {
+    background-color: var(--ravine-ink-primary);
+}
+
+.recovery-fill--block {
+    background-color: var(--ravine-zone-craft);
+}
+
+.recovery-fill--dodge {
+    background-color: var(--ravine-stat-energy);
+}

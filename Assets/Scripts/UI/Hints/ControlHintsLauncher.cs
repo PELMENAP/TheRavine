@@ -54,6 +54,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
         EventLogPanel.Opened += OnLogOpened;
         MarketPanel.Opened += OnMarketOpened;
         ChroniclePanel.Opened += OnChronicleOpened;
+        ViewPanel.Opened += OnViewOpened;
         ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
         ServiceLocator.Players.PlayerUnregistered += OnPlayerUnregistered;
 
@@ -71,6 +72,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
         EventLogPanel.Opened -= OnLogOpened;
         MarketPanel.Opened -= OnMarketOpened;
         ChroniclePanel.Opened -= OnChronicleOpened;
+        ViewPanel.Opened -= OnViewOpened;
         ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
         ServiceLocator.Players.PlayerUnregistered -= OnPlayerUnregistered;
         if (_toggle == null) return;
@@ -94,6 +96,8 @@ public sealed class ControlHintsLauncher : MonoBehaviour
 
     private void OnMarketOpened() => _state.Mark(HintAction.Market);
     private void OnChronicleOpened() => _state.Mark(HintAction.Chronicle);
+
+    private void OnViewOpened() => _state.Mark(HintAction.View);
 
     private void OnPlayerRegistered(AEntity registered)
     {

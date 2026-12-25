@@ -20,7 +20,7 @@ public struct CourtOutcomeEvent : IGameEvent { public byte Outcome; }
 public struct PlaceBlueprintResultEvent : IGameEvent { public long Anchor; public int BlueprintId; public int Placed; public int Failed; public byte Refusal; public byte Edit; public byte Placement; }
 public struct BuildResultEvent : IGameEvent { public byte Result; }
 public struct RestResultEvent : IGameEvent { public byte Result; public bool Resting; }
-public struct FightResultEvent : IGameEvent { public byte Act; public byte Result; }
+public struct FightResultEvent : IGameEvent { public byte Act; public byte Result; public float Ready; }
 public struct AimAddition : IGameEvent { public Vector2 Position; }
 public struct CameraPlace : IGameEvent { public float scale; public float yaw; public float pitch; }
 public struct ViewClick : IGameEvent { public Vector2 Position; public bool OverUi; }

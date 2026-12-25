@@ -43,6 +43,8 @@ public struct CombatStance
 
     public bool ReadyAt(double now) => now >= _readyAt;
 
+    public float WaitAt(double now) => (float)math.max(_readyAt - now, 0d);
+
     public static float Cost(Stance kind, in SimulationRules.RulesFrame r)
         => kind == Stance.Guard ? r.GuardEnergyCost : kind == Stance.Dodge ? r.DodgeEnergyCost : 0f;
 

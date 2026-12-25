@@ -1,5 +1,7 @@
 using Unity.Mathematics;
 
+using TheRavine.Base;
+
 namespace TheRavine.EntityControl
 {
     public enum FightAct : byte
@@ -29,7 +31,6 @@ namespace TheRavine.EntityControl
     {
         public BlowResult Blow;
         public float3 At;
-        public float Ready;
         // A struck player reports the blow itself.
         public bool Silent;
     }
@@ -44,6 +45,13 @@ namespace TheRavine.EntityControl
             FightAct.Guard => Stance.Guard,
             FightAct.Dodge => Stance.Dodge,
             _ => Stance.None,
+        };
+
+        public static UiElement RecoveryOf(FightAct act) => act switch
+        {
+            FightAct.Guard => UiElement.BlockRecovery,
+            FightAct.Dodge => UiElement.DodgeRecovery,
+            _ => UiElement.StrikeRecovery,
         };
 
         public static float ArcCos(float degrees) => math.cos(math.radians(math.clamp(degrees, 0f, 360f) * 0.5f));

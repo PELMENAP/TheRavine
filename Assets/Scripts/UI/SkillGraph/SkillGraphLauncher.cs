@@ -47,10 +47,17 @@ public sealed class SkillGraphLauncher : MonoBehaviour
 
     private static void OnKey(InputAction.CallbackContext context) => SkillGraphPanel.ToggleLocal();
 
+    // Every window leads to the others; the view window is always there.
+    private static void OpenWindows()
+    {
+        if (WindowTab.IsOnFor(HintAction.BodyReadings)) BodyReasonsPanel.ToggleLocal();
+        else ViewPanel.ToggleLocal();
+    }
+
     private GameObject BuildButton()
     {
         GameObject canvas = TouchButton.NewCanvas(transform);
-        TouchButton.Add(canvas, "Body", Vector2.one, ButtonOffset, ButtonSize, BodyReasonsPanel.ToggleLocal);
+        TouchButton.Add(canvas, "Windows", Vector2.one, ButtonOffset, ButtonSize, OpenWindows);
         return canvas;
     }
 }

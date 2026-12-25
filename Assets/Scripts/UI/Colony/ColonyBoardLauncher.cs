@@ -68,7 +68,7 @@ public sealed class ColonyBoardLauncher : MonoBehaviour
 
     private void Toggle()
     {
-        if (_player == null || _player.IsDisposed) return;
+        if (_player == null || _player.IsDisposed || !WindowTab.IsOnFor(HintAction.Board)) return;
         var open = FindAnyObjectByType<ColonyBoardPanel>();
         if ((open == null || !open.IsOpen) && !ColonyBoard.TryNearest(_player.BoardPlaces, At(), _player.BoardReach, out _))
         {

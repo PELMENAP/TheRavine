@@ -21,6 +21,8 @@ public abstract class WindowPanel : MonoBehaviour
     private ActionMapController _input;
     private InputAction _escape;
     private Label _note;
+    private readonly VisualElement[] _tabs = new VisualElement[WindowTab.All.Length];
+    private int _tabsRevision = -1;
 
     protected PlayerEntity Player { get; private set; }
     public bool IsOpen { get; private set; }
@@ -47,12 +49,18 @@ public abstract class WindowPanel : MonoBehaviour
         }
         if (!TryGetLocal(out PlayerEntity player)) return;
         ServiceLocator.Services.TryGet(out ActionMapController input);
-        if (open != null) open.Close();
-        else if (!forced && input != null && !input.IsGameplayActive) return;
+        if (open == null && !forced && input != null && !input.IsGameplayActive) return;
 
         var created = new GameObject(typeof(T).Name);
         created.SetActive(false);
-        created.AddComponent<T>().Open(player, input);
+        T window = created.AddComponent<T>();
+        if (!WindowTab.IsOnFor(window.Tab))
+        {
+            Destroy(created);
+            return;
+        }
+        if (open != null) open.Close();
+        window.Open(player, input);
     }
 
     protected static bool TryGetLocal(out PlayerEntity player)
@@ -93,8 +101,13 @@ public abstract class WindowPanel : MonoBehaviour
     private void Tick()
     {
         if (!IsOpen) return;
-        if (Player == null || Player.IsDisposed) Close();
-        else Refresh();
+        if (Player == null || Player.IsDisposed || !WindowTab.IsOnFor(Tab))
+        {
+            Close();
+            return;
+        }
+        ShowTabs();
+        Refresh();
     }
 
     private void OnEscape(InputAction.CallbackContext context) => Close();
@@ -132,8 +145,11 @@ public abstract class WindowPanel : MonoBehaviour
 
         var window = Box("window", Box("window-backdrop", root));
         var header = Box("window__header", window);
-        foreach (WindowTab tab in WindowTab.All)
-            if (tab.Action == Tab || tab.Exists == null || tab.Exists()) AddTab(header, in tab);
+        for (int i = 0; i < _tabs.Length; i++)
+        {
+            ref readonly WindowTab tab = ref WindowTab.All[i];
+            if (tab.Action == Tab || tab.Exists == null || tab.Exists()) _tabs[i] = AddTab(header, in tab);
+        }
         Box("window__gap", header);
         header.Add(Press("Close", Close));
 
@@ -150,7 +166,16 @@ public abstract class WindowPanel : MonoBehaviour
         Show(_note, text.Length > 0);
     }
 
-    private void AddTab(VisualElement header, in WindowTab tab)
+    private void ShowTabs()
+    {
+        int revision = UiElements.State.Revision;
+        if (_tabsRevision == revision) return;
+        _tabsRevision = revision;
+        for (int i = 0; i < _tabs.Length; i++)
+            if (_tabs[i] != null) Show(_tabs[i], WindowTab.All[i].IsOn);
+    }
+
+    private Button AddTab(VisualElement header, in WindowTab tab)
     {
         bool own = tab.Action == Tab;
         var toggle = tab.Toggle;
@@ -163,6 +188,7 @@ public abstract class WindowPanel : MonoBehaviour
         button.Add(name);
         button.Add(key);
         header.Add(button);
+        return button;
     }
 
     protected static Button Press(string text, System.Action action)

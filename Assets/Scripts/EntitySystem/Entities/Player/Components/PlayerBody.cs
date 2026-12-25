@@ -78,9 +78,11 @@ namespace TheRavine.EntityControl
         public float GroupBonus => Modifiers.GroupBonus;
 
         public bool AttackReady => SimulationClock.TimeD >= attackReadyTime;
+        public float StrikeWait => (float)math.max(attackReadyTime - SimulationClock.TimeD, 0d);
         public void DelayStrike(double until) => attackReadyTime = math.max(attackReadyTime, until);
 
         public bool StanceReady => stance.ReadyAt(SimulationClock.TimeD);
+        public float StanceWait => stance.WaitAt(SimulationClock.TimeD);
         public bool TryRaiseStance(Stance kind, in SimulationRules.RulesFrame r) => stance.TryRaise(kind, stats, SimulationClock.TimeD, in r, out _);
         public void CommitStance(double recovered) => stance.Commit(recovered);
         public BlowResult MeetBlow(float amount, in SimulationRules.RulesFrame r) => stance.Meet(amount, SimulationClock.TimeD, RavineRandom.RangeFloat(), in r);

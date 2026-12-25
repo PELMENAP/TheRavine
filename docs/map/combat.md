@@ -25,7 +25,8 @@ Root: `Assets/Scripts/EntitySystem/`. Assembly: `EntitySystem`. Tests: `Assets/T
 5. A strike costs `AttackEnergyCost` and `AttackCooldown` of the body's tuning. Without a target only `dashRecovery` passes and no energy is spent.
 6. A lunge is the dash of agents: `dashEnergyCost`, `dashDistance`, `dashMul`, `dashStrikeMul`. `StepServerMovement` moves the body until contact, then the blow falls.
 7. The victim meets the blow with its stance (`CombatStance.Meet`), then the usual law of harm runs. A dodged blow carries no infection.
-8. `FightPoseClientRpc` and `FightBlowClientRpc` show the act and the outcome to every client. Fights between agents send nothing.
+8. `FightResultClientRpc` tells the owner the seconds until the act is ready (`PlayerEntity.WaitFor`); `RecoveryPanel` and the ring of `FightView` show it: `docs/map/view-ui.md`.
+9. `FightPoseClientRpc` and `FightBlowClientRpc` show the act and the outcome to every client. Fights between agents send nothing.
 
 ## Stances
 

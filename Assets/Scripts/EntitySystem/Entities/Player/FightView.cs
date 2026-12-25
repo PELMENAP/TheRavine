@@ -21,7 +21,7 @@ namespace TheRavine.EntityControl
         [SerializeField, Min(0.1f)] private float numberSize = 7f, wordSize = 4.5f;
         [SerializeField, Min(0.01f)] private float lineWidth = 0.1f;
         [SerializeField, Min(0.05f)] private float strikeSeconds = 0.28f, lungeSeconds = 0.4f, markSeconds = 0.35f;
-        [SerializeField, Min(0.1f)] private float stanceRadius = 1.6f, recoveryRadius = 1.1f, markRadius = 0.9f;
+        [SerializeField, Min(0.1f)] private float stanceRadius = 1.6f, recoveryRadius = 1.1f, stanceRecoveryRadius = 1.35f, markRadius = 0.9f;
         [SerializeField, Min(1f)] private float visibleRadius = 90f;
         // --ravine-ink-primary, --ravine-signal-refusal, --ravine-zone-craft, --ravine-stat-energy, --ravine-ink-secondary
         [SerializeField] private Color dealt = new(0.918f, 0.902f, 0.855f, 1f);
@@ -100,7 +100,7 @@ namespace TheRavine.EntityControl
 
         public void ShowPose(Transform body, float halfHeight, FightAct act, float2 aim, float reach)
         {
-            if (body == null || !Near(body.position)) return;
+            if (body == null || !UiElements.State.IsOn(UiElement.FightLines) || !Near(body.position)) return;
             var feet = new Vector3(0f, Lift - halfHeight, 0f);
             float angle = math.atan2(aim.y, aim.x);
             ref readonly var r = ref SimulationRules.Frame;
@@ -134,7 +134,8 @@ namespace TheRavine.EntityControl
             if (!Near(at)) return;
             Color color = onOwner ? received : dealt;
             Color mark = outcome == BlowOutcome.Blocked ? guard : outcome == BlowOutcome.Hit ? color : dodge;
-            AddLine(Shape.Mark, null, at, 0f, 2f * math.PI, markRadius, markSeconds, mark);
+            if (UiElements.State.IsOn(UiElement.FightLines)) AddLine(Shape.Mark, null, at, 0f, 2f * math.PI, markRadius, markSeconds, mark);
+            if (!UiElements.State.IsOn(UiElement.DamageNumbers)) return;
 
             int index = NextLabel(at, outcome == BlowOutcome.Dodged ? dodge : color, numberSize);
             TextMeshPro text = labels[index].Text;
@@ -150,6 +151,7 @@ namespace TheRavine.EntityControl
         // What the owner has to know of a strike that dealt no damage.
         public void ShowResult(Vector3 at, FightResult result)
         {
+            if (!UiElements.State.IsOn(UiElement.DamageNumbers)) return;
             string word = result switch
             {
                 FightResult.Critter => "caught",
@@ -163,9 +165,15 @@ namespace TheRavine.EntityControl
             if (word != null) labels[NextLabel(at, quiet, wordSize)].Text.SetText(word);
         }
 
-        // The ring at the feet closes while the next strike is getting ready.
-        public void ShowRecovery(Transform body, float halfHeight, float seconds)
-            => AddLine(Shape.Closing, body, new Vector3(0f, Lift - halfHeight, 0f), 0f, 2f * math.PI, recoveryRadius, seconds, quiet);
+        // The ring at the feet closes while the next strike is getting ready, a wider one while the next stance is.
+        public void ShowRecovery(Transform body, float halfHeight, FightAct act, float seconds)
+        {
+            UiElement element = PlayerFight.RecoveryOf(act);
+            if (!UiElements.State.IsOn(element, UiPlace.Body)) return;
+            Color color = act == FightAct.Guard ? guard : act == FightAct.Dodge ? dodge : quiet;
+            float radius = act <= FightAct.Lunge ? recoveryRadius : stanceRecoveryRadius;
+            AddLine(Shape.Closing, body, new Vector3(0f, Lift - halfHeight, 0f), 0f, 2f * math.PI, radius, seconds, color, element);
+        }
 
         private bool Near(Vector3 at)
         {
@@ -194,7 +202,7 @@ namespace TheRavine.EntityControl
                 return false;
             }
             slot.Text.transform.position = slot.From + new Vector3(0f, labelRise * EaseOut(t), 0f);
-            slot.Text.alpha = Fade(t);
+            slot.Text.alpha = Fade(t) * UiElements.State.Look(UiElement.DamageNumbers).Opacity;
             return true;
         }
 
@@ -270,7 +278,8 @@ namespace TheRavine.EntityControl
 
         private static float Fade(float t) => math.saturate((1f - t) * 3f);
 
-        private void AddLine(Shape shape, Transform follow, Vector3 at, float angle, float span, float radius, float seconds, Color color)
+        private void AddLine(Shape shape, Transform follow, Vector3 at, float angle, float span, float radius, float seconds, Color color,
+            UiElement element = UiElement.FightLines)
         {
             if (lines.Length == 0 || !(seconds > 0f)) return;
             int index = 0;
@@ -291,7 +300,10 @@ namespace TheRavine.EntityControl
             slot.Span = span;
             slot.Radius = radius;
             slot.Seconds = seconds;
+            UiLook look = UiElements.State.Look(element);
+            color.a *= look.Opacity;
             slot.Color = color;
+            slot.Line.startWidth = slot.Line.endWidth = lineWidth * look.Scale;
             slot.Age = 0f;
             slot.Live = true;
             enabled = true;
@@ -314,7 +326,9 @@ namespace TheRavine.EntityControl
             slot.From = at + new Vector3(0f, labelHeight, 0f) + ViewOrientation.YawRotation * new Vector3((index % 3 - 1) * 0.8f, 0f, 0f);
             slot.Age = 0f;
             slot.Live = true;
-            slot.Text.fontSize = size;
+            UiLook look = UiElements.State.Look(UiElement.DamageNumbers);
+            color.a *= look.Opacity;
+            slot.Text.fontSize = size * look.Scale;
             slot.Text.color = color;
             slot.Text.transform.position = slot.From;
             slot.Text.gameObject.SetActive(true);

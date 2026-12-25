@@ -108,7 +108,7 @@ None.
   `SkillEdgeKind.Frame` closes the triangles between visible skills that are not open; it is drawn faintly and is not picked.
 - Commands go through `ISkillGraphCommands`, implemented by `PlayerSkillGraph` (host: direct, client: `SkillGraphCommandServerRpc`).
 - Refresh: a scheduled item every 250 ms compares `Revision`, `StateVersion` and a level checksum; closing the panel destroys it, so nothing runs while it is closed.
-- Open: key `I` (`SkillGraphLauncher`, created once by `Terminal.Setup`, a runtime `InputAction`) or the tab of any window; with touch control a corner button opens the body window,
+- Open: key `I` (`SkillGraphLauncher`, created once by `Terminal.Setup`, a runtime `InputAction`) or the tab of any window; on touch the button `Windows` opens the body window or `ViewPanel`,
   or the `~skills` command (`SkillGraphPanel.ToggleFromTerminal`), which opens it whatever map holds the input.
 - A key acts while the Gameplay map is active or another window is open; opening disables all maps and enables UI, closing returns to Gameplay.
 - The fallback `PanelSettings` of `UiStyle.CreateSettings` carries an empty `ThemeStyleSheet`; buttons are styled in `Assets/Resources/UI/Window.uss` (class `button`).
@@ -126,7 +126,8 @@ None.
 
 - `WindowPanel` (`Assets/Scripts/UI/Windows/WindowPanel.cs`): base of every window: shell, tabs, note, close (also Esc), input maps, refresh.
 - One window is open at a time; another key or a tab swaps it.
-- `WindowTab.All` (`Assets/Scripts/UI/Windows/WindowTabs.cs`) lists the tabs; a window that does not exist in this world has none.
+- `WindowTab.All` (`Assets/Scripts/UI/Windows/WindowTabs.cs`) lists the tabs; a window that does not exist in this world, or is switched off, has none.
+- `UiElements`, `ViewPanel` (key `F2`): every window and indicator is switched on its own: `docs/map/view-ui.md`.
 - `UiStyle` holds panel settings, sheets and fonts; shared sheet `Window.uss`.
 - `EventJournal` (`Assets/Scripts/UI/Log/EventJournal.cs`): ring of 128 lines on simulation time, newest first; a repeat within 10 s counts up; cleared when the inventory starts.
 - Quiet lines go only to the journal: a placed or mended cell, an accepted mark, entering a nest, age milestones but the last, damage, a filled or expired lot.

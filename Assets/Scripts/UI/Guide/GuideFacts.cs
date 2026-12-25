@@ -8,6 +8,8 @@ public struct GuideFacts
     // Another creature struck the body lately.
     public bool Struck;
     public bool Touch;
+    // Bits of the topics whose window the player has switched off.
+    public int HiddenTopics;
     public bool HasColony;
     public bool AtNest;
     public bool CourtReady;

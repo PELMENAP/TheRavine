@@ -3,6 +3,7 @@ using LitMotion;
 using UnityEngine;
 using UnityEngine.UIElements;
 
+using TheRavine.Base;
 using TheRavine.EntityControl;
 
 public sealed class BodyStackPanel : MonoBehaviour
@@ -29,6 +30,7 @@ public sealed class BodyStackPanel : MonoBehaviour
     private BodyStackSettings _settings;
     private PlayerEntity _player;
     private int _stackShown = -1;
+    private int _revision = -1;
 
     public bool IsOpen { get; private set; }
 
@@ -110,13 +112,25 @@ public sealed class BodyStackPanel : MonoBehaviour
 
         _player.TryRead(_reading);
         BodyStackOutput output = BodyStackRule.Evaluate(in _reading, ref _state, Time.unscaledTimeAsDouble, in _settings);
+        UiElementState state = UiElements.State;
+        bool changed = _revision != state.Revision;
+        _revision = state.Revision;
         for (int i = 0; i < _rows.Length; i++)
         {
             var row = (BodyStackRow)i;
-            _rows[i].Apply(output.Has(row), output.Line(row), output.Number(row));
+            UiElement element = ElementOf(row);
+            if (changed) _rows[i].SetLook(state.Look(element));
+            _rows[i].Apply(output.Has(row) && state.IsOn(element), output.Line(row), output.Number(row));
         }
         ApplyStack();
     }
+
+    private static UiElement ElementOf(BodyStackRow row) => row switch
+    {
+        BodyStackRow.Health => UiElement.HealthLine,
+        BodyStackRow.Energy => UiElement.EnergyLine,
+        _ => UiElement.ColdLine,
+    };
 
     private void OnRowGone() => ApplyStack();
 
@@ -136,6 +150,9 @@ public sealed class BodyStackPanel : MonoBehaviour
 
     private sealed class StackRow
     {
+        // As in BodyStack.uss, before the size chosen by the player.
+        private const float Width = 176f, Height = 20f;
+
         public readonly VisualElement Root;
         private readonly VisualElement _fill;
         private readonly Label _number;
@@ -145,6 +162,7 @@ public sealed class BodyStackPanel : MonoBehaviour
         private MotionHandle _handle;
         private bool _wanted;
         private float _opacity;
+        private float _strength = 1f;
         private int _lineKey = -1;
         private int _numberKey = int.MinValue;
 
@@ -193,6 +211,13 @@ public sealed class BodyStackPanel : MonoBehaviour
             Fade(wanted ? 1f : 0f);
         }
 
+        public void SetLook(UiLook look)
+        {
+            _strength = look.Opacity;
+            UiStyle.Resize(Root, look.Scale, Width, Height, 100f);
+            SetOpacity(_opacity);
+        }
+
         public void Cancel()
         {
             _handle.TryCancel();
@@ -218,7 +243,7 @@ public sealed class BodyStackPanel : MonoBehaviour
         private void SetOpacity(float value)
         {
             _opacity = value;
-            Root.style.opacity = value;
+            Root.style.opacity = value * _strength;
         }
 
         private void Finish()

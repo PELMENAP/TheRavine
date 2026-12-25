@@ -116,6 +116,8 @@ namespace TheRavine.Base
             EventLogLauncher.Ensure();
             GuideLauncher.Ensure();
             FightButtonsLauncher.Ensure();
+            RecoveryLauncher.Ensure();
+            ViewLauncher.Ensure();
             ChronicleLauncher.Ensure();
             actionMapController.DisableAll();
             actionMapController.EnableUI();

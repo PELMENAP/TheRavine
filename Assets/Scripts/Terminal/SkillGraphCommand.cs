@@ -10,9 +10,14 @@ namespace TheRavine.Base
 
         public bool Validate(CommandContext context)
         {
-            if (SkillGraphPanel.TryGetLocalGraph(out _)) return true;
+            if (!SkillGraphPanel.TryGetLocalGraph(out _))
+            {
+                context.Display("Игрок ещё не инициализирован");
+                return false;
+            }
+            if (WindowTab.IsOnFor(HintAction.Skills)) return true;
 
-            context.Display("Игрок ещё не инициализирован");
+            context.Display($"Окно навыков выключено, включить: {KeyHints.Of(HintAction.View).Keys}");
             return false;
         }
 

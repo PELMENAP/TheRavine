@@ -41,6 +41,17 @@ public static class UiStyle
         return element;
     }
 
+    // Scales an element of a fixed size from its lower edge and moves its neighbours by the difference; `originX` is in percent.
+    public static void Resize(VisualElement element, float scale, float width, float height, float originX, float gap = 0f)
+    {
+        float wider = width * (scale - 1f);
+        element.style.transformOrigin = new TransformOrigin(Length.Percent(originX), Length.Percent(100f));
+        element.style.scale = new Scale(new Vector3(scale, scale, 1f));
+        element.style.marginTop = height * (scale - 1f);
+        element.style.marginLeft = gap + wider * originX * 0.01f;
+        element.style.marginRight = gap + wider * (1f - originX * 0.01f);
+    }
+
     private static void SetFont(VisualElement element, string path)
     {
         var font = Resources.Load<Font>(path);

@@ -1,0 +1,29 @@
+# View: which windows and indicators show
+
+Root: `Assets/Scripts/Core/Interface/`, `Assets/Scripts/UI/View/`, `Assets/Scripts/UI/Fight/`. Assemblies: `Core`, `UIInventory`. Tests: `Assets/Tests/EditMode/UiElementsTests.cs`.
+
+## Entry points
+
+| Type | File | Role |
+|---|---|---|
+| `UiElement`, `UiLook` | `Assets/Scripts/Core/Interface/UiElements.cs` | Every window and indicator; the choice for one: shown, size, strength, place |
+| `UiElementState`, `UiElements` | `Assets/Scripts/Core/Interface/UiElements.cs` | Choices of this install (`PlayerPrefs`, one integer per element) and what is available |
+| `ViewPanel`, `ViewText` | `Assets/Scripts/UI/View/ViewPanel.cs`, `ViewText.cs` | The window with the switches, sheet `View.uss` |
+| `ViewLauncher` | `Assets/Scripts/UI/View/ViewLauncher.cs` | Key `F2`, made by `Terminal.Setup` |
+| `RecoveryPanel`, `RecoveryLauncher` | `Assets/Scripts/UI/Fight/RecoveryPanel.cs`, `RecoveryLauncher.cs` | Lines above the hotbar while an act of the fight is not ready |
+| `RecoveryClock` | `Assets/Scripts/UI/Fight/RecoveryClock.cs` | Pure: the wait the server told and the share still ahead |
+
+## Rules
+
+- An element is on when the player shows it and it is available. `UiElementState.SetAvailable` is the entrance for whatever grants an element; everything is available until it is withheld.
+  Availability is not saved, and the choice of the player is kept while an element is withheld.
+- A window that is off has no tab, no row in the `F1` list and no guide lesson; its key and the terminal command do not open it. An open one closes at its next refresh.
+- `ViewPanel` is no element: it cannot be switched off.
+- Views compare `UiElementState.Revision` and apply a changed look once.
+- A recovery shows on the screen, as a ring at the feet (`FightView.ShowRecovery`), or both. The default is both for the strike and the screen for the block and the dodge.
+- The block and the dodge share one cooldown: the row belongs to the act that was asked for.
+- A new window or indicator: a value at the end of `UiElement`, its name and group in `ViewText`, a row in `WindowTab.All` for a window. The names of the values are the keys of the store.
+
+## Hot paths
+
+None. `RecoveryPanel` steps every 16 ms only while something recovers.

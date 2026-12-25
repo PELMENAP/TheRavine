@@ -30,6 +30,8 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
     private ColonyNeedsRow _shown = ColonyNeedsRow.None;
     private bool _wanted;
     private float _opacity;
+    private float _strength = 1f;
+    private int _revision = -1;
 
     public bool IsOpen { get; private set; }
 
@@ -101,7 +103,17 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
     {
         if (_player == null || _player.IsDisposed) return;
 
-        if (!_player.TryReadNeeds(out ColonyNeedsReading reading))
+        UiElementState state = UiElements.State;
+        if (_revision != state.Revision)
+        {
+            _revision = state.Revision;
+            UiLook look = state.Look(UiElement.ColonyNeeds);
+            _strength = look.Opacity;
+            _box.style.transformOrigin = new TransformOrigin(Length.Percent(100f), Length.Percent(100f));
+            _box.style.scale = new Scale(new Vector3(look.Scale, look.Scale, 1f));
+            SetOpacity(_opacity);
+        }
+        if (!state.IsOn(UiElement.ColonyNeeds) || !_player.TryReadNeeds(out ColonyNeedsReading reading))
         {
             Apply(default, false);
             return;
@@ -156,7 +168,7 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
     private void SetOpacity(float value)
     {
         _opacity = value;
-        _box.style.opacity = value;
+        _box.style.opacity = value * _strength;
     }
 
     private void HideBox()

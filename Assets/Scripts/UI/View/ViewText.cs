@@ -1,0 +1,70 @@
+using TheRavine.Base;
+
+public enum ViewGroup : byte
+{
+    Windows,
+    Fight,
+    Body,
+    Colony,
+    Count,
+}
+
+// Names of the elements and of their choices in the view window.
+public static class ViewText
+{
+    private static readonly string[] Sizes = { "Small", "Normal", "Large" };
+    private static readonly string[] Fades = { "100%", "75%", "50%" };
+
+    public static ViewGroup GroupOf(UiElement element) => element switch
+    {
+        <= UiElement.EventsWindow => ViewGroup.Windows,
+        <= UiElement.FightLines => ViewGroup.Fight,
+        <= UiElement.BodyCue => ViewGroup.Body,
+        _ => ViewGroup.Colony,
+    };
+
+    public static string GroupName(ViewGroup group) => group switch
+    {
+        ViewGroup.Windows => "WINDOWS",
+        ViewGroup.Fight => "FIGHT",
+        ViewGroup.Body => "BODY",
+        ViewGroup.Colony => "COLONY",
+        _ => string.Empty,
+    };
+
+    public static string Name(UiElement element) => element switch
+    {
+        UiElement.BodyWindow => "Body",
+        UiElement.SkillsWindow => "Skills",
+        UiElement.ColonyWindow => "Colony",
+        UiElement.ExchangeWindow => "Exchange",
+        UiElement.ChronicleWindow => "Chronicle",
+        UiElement.EventsWindow => "Events",
+        UiElement.StrikeRecovery => "Strike recovery",
+        UiElement.BlockRecovery => "Block recovery",
+        UiElement.DodgeRecovery => "Dodge recovery",
+        UiElement.DamageNumbers => "Damage and words",
+        UiElement.FightLines => "Lines of blows",
+        UiElement.HealthLine => "Health",
+        UiElement.EnergyLine => "Energy",
+        UiElement.ColdLine => "Cold",
+        UiElement.BodyCue => "Hungry, cold, hurt",
+        UiElement.ColonyNeeds => "Need of the colony",
+        _ => string.Empty,
+    };
+
+    public static bool HasPlace(UiElement element) => element is UiElement.StrikeRecovery or UiElement.BlockRecovery or UiElement.DodgeRecovery;
+
+    public static string Shown(bool available, in UiLook look) => !available ? "None" : look.Shown ? "On" : "Off";
+
+    public static string Size(in UiLook look) => Sizes[look.Size];
+
+    public static string Fade(in UiLook look) => Fades[look.Fade];
+
+    public static string Place(UiPlace place) => place switch
+    {
+        UiPlace.Screen => "Screen",
+        UiPlace.Body => "At feet",
+        _ => "Both",
+    };
+}

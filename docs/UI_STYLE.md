@@ -128,10 +128,11 @@ Two families with fixed roles, both in `Assets/Resources/UI/Fonts/`:
 | HUD, inventory | uGUI, 9-slice | `UIInventory`, `UIInventorySlot`, `UIDragger`, `WorldEditFeedback` |
 | World labels | world-space `TextMeshPro`, billboard by `ViewOrientedTransform` | `EntityView` |
 | Graphs and inspectors | UI Toolkit runtime, `Painter2D` | `SkillGraphPanel`, `SkillGraphCanvas`, `SkillNodeElement` |
-| Windows of the player (modal, one shell with tabs) | UI Toolkit runtime, `Painter2D` | `WindowPanel`, `WindowTab`, `UiStyle`; `BodyReasonsPanel`, `SkillGraphPanel`, `ColonyBoardPanel`, `MarketPanel`, `ChroniclePanel`, `EventLogPanel` |
+| Windows of the player (modal, one shell with tabs) | UI Toolkit runtime, `Painter2D` | `WindowPanel`, `WindowTab`, `UiStyle`; `BodyReasonsPanel`, `SkillGraphPanel`, `ColonyBoardPanel`, `MarketPanel`, `ChroniclePanel`, `EventLogPanel`, `ViewPanel` |
 | Control hints, ambient body cue | UI Toolkit runtime, non-modal | `ControlHintsPanel`, `ControlHintsLauncher`, `ControlHintsView`, `AmbientCue` |
 | Player guide (one lesson, top centre) | UI Toolkit runtime, non-modal | `GuidePanel`, `GuideLauncher`, `GuideView`, `GuideRule` |
 | Body stack (health, energy, cold lines) | UI Toolkit runtime, non-modal | `BodyStackPanel`, `BodyStackLauncher`, `BodyStackRule` |
+| Recovery of strike, block, dodge | UI Toolkit runtime, non-modal | `RecoveryPanel`, `RecoveryLauncher` |
 | F3 overlay | uGUI, `TextMeshPro` | `F3Overlay` |
 | Debug windows, off by default | IMGUI (`OnGUI`) | `SimulationDebugDashboard`, `ColonyCanvasView` |
 | Terminal | uGUI | `docs/map/terminal.md` |
@@ -145,6 +146,7 @@ Two families with fixed roles, both in `Assets/Resources/UI/Fonts/`:
 - No literal colour in a USS file; new colours become tokens first.
 - No shadow, glow, blur, gradient, bevel, rounded card, emoji icon or heroic frame.
 - Padding, margin and sizes on the 4 px grid; text padding per section 5.
+- A new window or indicator gets a `UiElement`, so the player can switch it off (`docs/map/view-ui.md`).
 - Hidden view costs nothing; visible text is rewritten only on change.
 - Untrusted text: rich text off or escaped, length limited.
 - Gameplay mutation: intent sent to the server, refusal displayed.

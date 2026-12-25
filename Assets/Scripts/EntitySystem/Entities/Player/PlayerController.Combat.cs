@@ -81,7 +81,7 @@ namespace TheRavine.EntityControl
             var kind = (FightAct)act;
             if (lunging)
             {
-                FightResultClientRpc(act, (byte)FightResult.Recovering, 0f, OwnerTarget());
+                FightResultClientRpc(act, (byte)FightResult.Recovering, player.WaitFor(kind), OwnerTarget());
                 return;
             }
             switch (kind)
@@ -95,7 +95,7 @@ namespace TheRavine.EntityControl
                 default:
                     FightResult braced = player.TryBrace(PlayerFight.StanceOf(kind));
                     if (braced == FightResult.Done) FightPoseClientRpc(act, default, 0f);
-                    FightResultClientRpc(act, (byte)braced, 0f, OwnerTarget());
+                    FightResultClientRpc(act, (byte)braced, player.WaitFor(kind), OwnerTarget());
                     break;
             }
         }
@@ -105,7 +105,7 @@ namespace TheRavine.EntityControl
             FightResult ready = player.CheckStrike(true);
             if (ready != FightResult.Done)
             {
-                FightResultClientRpc((byte)FightAct.Lunge, (byte)ready, 0f, OwnerTarget());
+                FightResultClientRpc((byte)FightAct.Lunge, (byte)ready, player.WaitFor(FightAct.Lunge), OwnerTarget());
                 return;
             }
 
@@ -147,7 +147,7 @@ namespace TheRavine.EntityControl
             FightResult result = player.Strike(aim, LatencyCompensation(), act == FightAct.Lunge, out StrikeReport report);
             if (result <= FightResult.Kin && act == FightAct.Strike) FightPoseClientRpc((byte)act, new Vector2(aim.x, aim.y), reach);
             if (result == FightResult.Done && !report.Silent) ShowBlow(report.Blow.Outcome, report.At, report.Blow.Damage, false);
-            FightResultClientRpc((byte)act, (byte)result, report.Ready, OwnerTarget());
+            FightResultClientRpc((byte)act, (byte)result, player.WaitFor(act), OwnerTarget());
         }
 
         // The numbers of a fight a player takes part in; fights between agents stay silent.
@@ -179,13 +179,15 @@ namespace TheRavine.EntityControl
         private void FightResultClientRpc(byte act, byte result, float ready, ClientRpcParams rpcParams = default)
         {
             if (act >= (byte)FightAct.Count || result > (byte)FightResult.NotReady) return;
+            if (!math.isfinite(ready)) ready = 0f;
             FightView view = FightView.Shared;
             if (view != null)
             {
                 view.ShowResult(transform.position, (FightResult)result);
-                if (ready > 0f && math.isfinite(ready)) view.ShowRecovery(transform, characterHalfHeight, ready);
+                // A refusal tells the rest of a wait whose ring is already there.
+                if (ready > 0f && result != (byte)FightResult.Recovering) view.ShowRecovery(transform, characterHalfHeight, (FightAct)act, ready);
             }
-            entityEventBus?.Invoke(playerEntity, new FightResultEvent { Act = act, Result = result });
+            entityEventBus?.Invoke(playerEntity, new FightResultEvent { Act = act, Result = result, Ready = ready });
         }
     }
 }

@@ -26,6 +26,10 @@ namespace TheRavine.EntityControl
             return stats.En < cost ? FightResult.Tired : FightResult.Done;
         }
 
+        // Seconds until the act is ready again.
+        public float WaitFor(FightAct act)
+            => body == null ? 0f : PlayerFight.StanceOf(act) == Stance.None ? body.StrikeWait : body.StanceWait;
+
         public float StrikeReach => body.Tuning.AttackRange;
 
         // Pays for the dash and turns the aim to the target it will reach.
@@ -73,7 +77,6 @@ namespace TheRavine.EntityControl
                 }
                 body.DelayStrike(SimulationClock.TimeD + tuning.AttackCooldown);
                 report.At = new float3(place.x, report.At.y, place.y);
-                report.Ready = tuning.AttackCooldown;
                 return small;
             }
 
@@ -82,7 +85,6 @@ namespace TheRavine.EntityControl
             body.DelayStrike(SimulationClock.TimeD + tuning.AttackCooldown);
             stats.En -= tuning.AttackEnergyCost;
             energy.Sync();
-            report.Ready = tuning.AttackCooldown;
             report.At = target.Position;
 
             ServiceLocator.Services.TryGet(out InfectionService infection);

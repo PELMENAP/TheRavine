@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
+using TheRavine.Base;
 using TheRavine.EntityControl;
 using TheRavine.ObjectControl;
 
@@ -9,6 +10,8 @@ public sealed class ControlHintsPanel : MonoBehaviour
 {
     private const int RefreshMs = 250;
     private const int PanelSortingOrder = 20;
+    // As in ControlHints.uss, before the size chosen by the player.
+    private const float CueFontSize = 12f, CueHeight = 20f;
     private const string DoneClass = "hints-row--done";
 
     [SerializeField] private PanelSettings panelSettings;
@@ -22,6 +25,8 @@ public sealed class ControlHintsPanel : MonoBehaviour
     private VisualElement _list;
     private VisualElement _toggleRow;
     private Label _cueText;
+    private Label _cueSuffix;
+    private int _revision = -1;
     private readonly VisualElement[] _rows = new VisualElement[KeyHints.Count];
     private readonly Label[] _keys = new Label[KeyHints.Count];
     private IVisualElementScheduledItem _refresh;
@@ -107,7 +112,8 @@ public sealed class ControlHintsPanel : MonoBehaviour
         _cueRow = NewBox("hints-cue");
         _cueText = NewLabel("hints-cue__text", string.Empty);
         _cueRow.Add(_cueText);
-        _cueRow.Add(NewLabel("hints-cue__suffix", AmbientCue.Suffix(KeyHints.Of(HintAction.BodyReadings).Keys)));
+        _cueSuffix = NewLabel("hints-cue__suffix", AmbientCue.Suffix(KeyHints.Of(HintAction.BodyReadings).Keys));
+        _cueRow.Add(_cueSuffix);
         _strip.Add(_cueRow);
         Show(_cueRow, false);
 
@@ -171,7 +177,8 @@ public sealed class ControlHintsPanel : MonoBehaviour
         if (_state.Visible) ApplyDone();
 
         _player.TryRead(_reading);
-        AmbientCues cues = AmbientCue.Select(in _reading, hurtBelow);
+        ApplyChoices();
+        AmbientCues cues = UiElements.State.IsOn(UiElement.BodyCue) ? AmbientCue.Select(in _reading, hurtBelow) : AmbientCues.None;
         if (cues != _cues)
         {
             _cues = cues;
@@ -179,6 +186,20 @@ public sealed class ControlHintsPanel : MonoBehaviour
             Show(_cueRow, cues != AmbientCues.None);
         }
         ApplyStrip();
+    }
+
+    // A window switched off has no row, and the cue does not name its key.
+    private void ApplyChoices()
+    {
+        UiElementState state = UiElements.State;
+        if (_revision == state.Revision) return;
+        _revision = state.Revision;
+        foreach (WindowTab tab in WindowTab.All) Show(_rows[(int)tab.Action], tab.IsOn);
+        Show(_cueSuffix, state.IsOn(UiElement.BodyWindow));
+        UiLook look = state.Look(UiElement.BodyCue);
+        _cueRow.style.opacity = look.Opacity;
+        _cueRow.style.fontSize = CueFontSize * look.Scale;
+        _cueRow.style.height = CueHeight * look.Scale;
     }
 
     // An action never tried in this install stays bright, a known one is dimmed.

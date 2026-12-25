@@ -31,6 +31,9 @@ public sealed class GuideReader
             Aim(here, food, out facts.FoodDistance, out facts.FoodSector);
         }
         GuideItems.Read(ref facts);
+        if (!WindowTab.IsOnFor(HintAction.Board)) facts.HiddenTopics |= GuideRule.Bit(GuideTopic.Board);
+        if (!WindowTab.IsOnFor(HintAction.Skills)) facts.HiddenTopics |= GuideRule.Bit(GuideTopic.Skills);
+        if (!WindowTab.IsOnFor(HintAction.Chronicle)) facts.HiddenTopics |= GuideRule.Bit(GuideTopic.Chronicle);
         if (facts.Body && facts.HasTask && facts.TaskKind == TaskKind.BringFuel && !facts.HasTaskItem && !state.IsLearned(GuideTopic.Deposit)
             && player.TrySenseFuel(out float2 fuel))
         {
