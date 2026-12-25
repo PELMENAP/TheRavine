@@ -211,7 +211,7 @@ public static class SolidBlockTool
         return Commit(so, info);
     }
 
-    private static void SetCells(SerializedProperty array, Vector2Int[] cells)
+    internal static void SetCells(SerializedProperty array, Vector2Int[] cells)
     {
         array.arraySize = cells.Length;
         for (int i = 0; i < cells.Length; i++) array.GetArrayElementAtIndex(i).vector2IntValue = cells[i];

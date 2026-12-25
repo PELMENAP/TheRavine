@@ -10,6 +10,7 @@ public static class StructurePresetsMenu
     public const string MenuPath = "Tools/Ravine/World/Create Structure Presets";
     public const string Root = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/Presets";
     public const string RocksRoot = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/Rocks";
+    public const string HubRoot = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/Hub";
     private const string InfoFolder = "Assets/Scripts/ObjectSystem/ObjectInfo/";
     private const string ListField = "chunkGenerationSettings.structurePresets";
     private const string Tag = "[StructurePresets]";
@@ -73,6 +74,7 @@ public static class StructurePresetsMenu
         public int Propagation = 20, Steps = 20;
         public float Chance, Integrity = 1f, MaxHeightSpan;
         public int MaxPerChunk = 1, SiteAttempts = 6;
+        public bool StandsWhole;
         public DensityMaskAuthoring Mask;
 
         // Pins a rectangle of cells, in grid coordinates, to one tile.
@@ -259,6 +261,38 @@ public static class StructurePresetsMenu
         return presets;
     }
 
+    // The trade hub: a market cross in the middle, the things of trade in a row before it, their fronts to +Z, and low walls at the corners.
+    // A place without its object stays empty; nothing here is stone, so every biome has hubs.
+    private static PresetDef TradeHub(string cross, string radio, string terminal, string machine, float chance)
+    {
+        TileDef open = Tile("Void", null, 1);
+        TileDef wall = Tile("Wall", Block, 0).Stack(1, 2, true);
+        PresetDef def = new PresetDef
+        {
+            Name = "TradeHub", Grid = new Vector2Int(9, 9),
+            Tiles = new[] { open, wall, Tile("Cross", cross, 0), Tile("Radio", radio, 0), Tile("Terminal", terminal, 0), Tile("Machine", machine, 0) },
+            StandsWhole = true, Chance = chance, SiteAttempts = 32, MaxHeightSpan = 2f,
+            Mask = new DensityMaskAuthoring { heightMin = 0.05f, heightMax = 0.7f, tempMin = -0.5f, tempMax = 1.5f, moistMin = -0.5f, moistMax = 1.5f, noiseScale = 0.01f }
+        }.Pin(4, 4, "Cross").Pin(2, 6, "Radio").Pin(4, 6, "Terminal").Pin(6, 6, "Machine");
+        foreach (int x in new[] { 0, 8 })
+        foreach (int y in new[] { 0, 8 })
+            def.Pin(x, y, "Wall").Pin(x == 0 ? 1 : 7, y, "Wall").Pin(x, y == 0 ? 1 : 7, "Wall");
+        return def;
+    }
+
+    // Writes the preset under HubRoot and lists it last, so the other presets keep their places in the world. Null stands for a thing that is not made yet.
+    internal static GenerationSettingsSO WriteTradeHub(ObjectInfo cross, ObjectInfo radio, ObjectInfo terminal, ObjectInfo machine, float chance)
+    {
+        GenerationSettingsSO preset = Write(TradeHub(InfoName(cross), InfoName(radio), InfoName(terminal), InfoName(machine), chance), HubRoot);
+        if (preset == null) return null;
+        AssetDatabase.SaveAssets();
+        if (!AddToGenerator(new List<GenerationSettingsSO> { preset })) return null;
+        AssetDatabase.SaveAssets();
+        return preset;
+    }
+
+    private static string InfoName(ObjectInfo info) => info == null ? null : AssetDatabase.GetAssetPath(info).Substring(InfoFolder.Length);
+
     [MenuItem(MenuPath)]
     public static void CreateOrUpdate()
     {
@@ -391,6 +425,7 @@ public static class StructurePresetsMenu
         so.FindProperty("siteAttempts").intValue = def.SiteAttempts;
         so.FindProperty("maxHeightSpan").floatValue = def.MaxHeightSpan;
         so.FindProperty("integrity").floatValue = def.Integrity;
+        so.FindProperty("standsWhole").boolValue = def.StandsWhole;
 
         SerializedProperty mask = so.FindProperty("mask");
         mask.FindPropertyRelative("heightMin").floatValue = def.Mask.heightMin;

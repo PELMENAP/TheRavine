@@ -611,6 +611,7 @@ namespace TheRavine.Generator
                 chunkOrigin = chunkOrigin,
                 seed = hash,
                 ravine = ravine,
+                levelHeight = settings.levelHeight,
                 collapse = structureCollapse,
                 output = structureOutput,
                 outputCount = structureCount

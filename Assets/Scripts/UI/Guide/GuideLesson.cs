@@ -14,6 +14,7 @@ public enum GuideTopic : byte
     Chronicle,
     Strike,
     Guard,
+    Terminal,
     Count
 }
 
@@ -41,5 +42,6 @@ public enum GuideLesson : byte
     Chronicle,
     Strike,
     Guard,
+    Terminal,
     Count
 }

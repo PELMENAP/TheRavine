@@ -25,6 +25,7 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `PlayerController.Market.cs` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Market.cs` | Market RPCs, the player as `ITradeParty` |
 | `MarketCommand` | `Assets/Scripts/Terminal/MarketCommand.cs` | `~market list / book / buy / sell / cancel` |
 | `SiteServices`, `GuestRest` | `Assets/Scripts/EntitySystem/Economy/SiteServices.cs` | Trading post test, fee of a place, house of a slot machine, guest of a nest, paid stay |
+| `MarketTerminals` | `Assets/Scripts/EntitySystem/Economy/MarketTerminals.cs` | Trade beside a standing `ObjectInfo.IsMarketTerminal`; every place where a player may trade |
 | `Lobby` | `Assets/Scripts/EntitySystem/Economy/Lobby.cs` | Money offered to a colony for a codex act; price of the energy |
 | `SlotMachine` | `Assets/Scripts/EntitySystem/Economy/SlotMachine.cs` | Money of a spin: cover of the house, cost to it, win from it |
 | `SlotLaw`, `SlotSet`, `SlotSymbol` | `Assets/Scripts/EntitySystem/Economy/SlotLaw.cs` | Pure law of the game: lines, pays, scatters, free games, top win, exact return |
@@ -80,6 +81,7 @@ Shadow colonies that keep the market moving: `docs/map/shadow-market.md`.
 21. An open panel names its good (`MarketWatchServerRpc`); the server sends a `MarketPacket` every `marketViewSeconds` while it differs from the last.
 22. A standing site with `StorageShare` and standing cells above the rules is a trading post. A body in its footprint or in the nest of its
     colony pays `postFee` to that colony, elsewhere `nestFee` to the vault; a colony trades from its nest by the same `FeeAt`.
+    Within `terminalReach` of a market terminal a body trades as in a nest, with `nestFee` to the vault away from posts. Terminals stand in trade hubs ([structures](structures.md)).
 23. Nobody pays a fee to itself. Lots of an extinct owner's customers pay the vault (`RedirectFees`).
 24. A resting body with something to heal in a foreign civil nest pays `guestRestFee` per `guestRestInterval` (`GuestRest`), from its own
     account or its colony's treasury, and heals as a member; without the money rest is unchanged.

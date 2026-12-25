@@ -12,9 +12,12 @@ namespace TheRavine.Generator
         public static int Apply(ChunkData chunk, int2 chunkOrigin, in StructurePlacement placement, ObjectInfo info,
             in StructureTile tile, float levelHeight)
         {
-            if (info == null || (uint)placement.TerrainIdx >= (uint)ChunkData.TerrainCells) return 0;
+            if ((uint)placement.TerrainIdx >= (uint)ChunkData.TerrainCells) return 0;
 
             int terrainIdx = placement.TerrainIdx;
+            if (placement.Leveled) chunk.HeightRaw[terrainIdx] = placement.Floor;
+            if (info == null) return 0;
+
             int tx = terrainIdx & MapGenerator.TerrainRowMask;
             int tz = terrainIdx >> MapGenerator.TerrainRowShift;
             Span<int> secondary = stackalloc int[ObjectInstInfo.MaxSecondary];

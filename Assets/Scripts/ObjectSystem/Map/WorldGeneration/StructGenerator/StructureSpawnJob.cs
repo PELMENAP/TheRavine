@@ -10,6 +10,8 @@ namespace TheRavine.Generator
         public int TerrainIdx;
         public int Tile;
         public byte Stack;
+        public bool Leveled; // the ground of the cell is brought to Floor, also under an empty tile
+        public float Floor;
     }
 
     // Chooses the sites of every preset in one chunk, collapses each and lists the tiles to place.
@@ -29,6 +31,7 @@ namespace TheRavine.Generator
         public int2 chunkOrigin;
         public uint seed;
         public RavineProfile ravine;
+        public float levelHeight;
         public StructureCollapse collapse;
         public NativeArray<StructurePlacement> output;
         public NativeReference<int> outputCount;
@@ -52,7 +55,8 @@ namespace TheRavine.Generator
                 for (int attempt = 0; attempt < preset.SiteAttempts && sites < preset.MaxPerChunk; attempt++)
                 {
                     int2 origin = new(rng.Next(Side - preset.Size.x + 1), rng.Next(Side - preset.Size.y + 1));
-                    if (!SiteFits(origin, preset)) continue;
+                    if (!SiteFits(origin, preset, out float middle)) continue;
+                    if (preset.StandsWhole && !SiteIsFree(origin, preset.Size, written)) continue;
                     if (rng.GetFloat() > MaskAt(origin + (preset.Size >> 1), preset)) continue;
 
                     // A site the biome refuses is spent, otherwise spare attempts would fill the count again.
@@ -62,6 +66,7 @@ namespace TheRavine.Generator
                         continue;
                     }
 
+                    float floor = LevelSpace.SnapY(middle, 0, levelHeight);
                     int cells = collapse.Run(preset, allow, weights, seeds, ref rng);
                     sites++;
 
@@ -72,14 +77,16 @@ namespace TheRavine.Generator
 
                         int global = preset.TileStart + tile;
                         StructureTile data = tiles[global];
-                        if (data.ObjectId < 0) continue;
+                        if (data.ObjectId < 0 && !preset.StandsWhole) continue;
 
                         int2 cell = origin + new int2(c % preset.Size.x, c / preset.Size.x);
                         output[written++] = new StructurePlacement
                         {
                             TerrainIdx = (cell.y << MapGenerator.TerrainRowShift) | cell.x,
                             Tile = global,
-                            Stack = (byte)rng.Range(data.MinStack, data.MaxStack + 1)
+                            Stack = (byte)rng.Range(data.MinStack, data.MaxStack + 1),
+                            Leveled = preset.StandsWhole,
+                            Floor = floor
                         };
                     }
                 }
@@ -88,8 +95,22 @@ namespace TheRavine.Generator
             outputCount.Value = written;
         }
 
-        private bool SiteFits(int2 origin, in StructurePreset preset)
+        // Room for every cell in the output and no cell of an earlier structure inside the grid or beside it.
+        private bool SiteIsFree(int2 origin, int2 size, int written)
         {
+            if (written + size.x * size.y > output.Length) return false;
+            for (int i = 0; i < written; i++)
+            {
+                int idx = output[i].TerrainIdx;
+                int2 cell = new int2(idx & MapGenerator.TerrainRowMask, idx >> MapGenerator.TerrainRowShift) - origin;
+                if (math.all(cell >= -1) && math.all(cell <= size)) return false;
+            }
+            return true;
+        }
+
+        private bool SiteFits(int2 origin, in StructurePreset preset, out float middle)
+        {
+            middle = 0f;
             float low = float.MaxValue, high = float.MinValue;
             for (int y = origin.y; y < origin.y + preset.Size.y; y++)
             {
@@ -104,6 +125,7 @@ namespace TheRavine.Generator
                     high = math.max(high, h);
                 }
             }
+            middle = 0.5f * (low + high);
             return high - low <= preset.MaxHeightSpan;
         }
 

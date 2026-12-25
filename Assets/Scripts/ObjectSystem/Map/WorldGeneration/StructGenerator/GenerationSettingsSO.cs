@@ -55,5 +55,8 @@ namespace TheRavine.Generator
 
         [Range(0f, 1f), Tooltip("Chance that each placed tile survives; below 1 the structure is a ruin.")]
         public float integrity = 1f;
+
+        [Tooltip("A building that stands whole: it keeps off ground another structure of the chunk took, and the ground under its grid is brought to one level.")]
+        public bool standsWhole;
     }
 }

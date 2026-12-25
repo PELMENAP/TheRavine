@@ -31,6 +31,7 @@ public static class GuideView
         GuideLesson.Chronicle => "Deeds of your line outlive the body",
         GuideLesson.Strike => "Something is striking you",
         GuideLesson.Guard => "A blow can be met",
+        GuideLesson.Terminal => "This terminal trades far from every colony",
         _ => string.Empty,
     };
 
@@ -62,6 +63,7 @@ public static class GuideView
         GuideLesson.Guard => f.Touch
             ? "Block takes half of a blow, Dodge avoids it or makes it worse"
             : string.Concat(Key(HintAction.Guard), " blocks half, ", Key(HintAction.Dodge), " avoids it or makes it worse"),
+        GuideLesson.Terminal => string.Concat("Stay beside it, ", Key(HintAction.Market), " opens the exchange"),
         _ => string.Empty,
     });
 

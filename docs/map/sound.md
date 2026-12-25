@@ -40,7 +40,7 @@ Root: `Assets/Scripts/SFX/`. Assembly: `Audio`; the producers of world sounds ar
 - `MusicSystem` (`Assets/Scripts/SFX/MusicSoudns/MusicSystem.cs`) plays all three through the Music group. `MusicVoice` is one track with its fades; under a braam the rest steps back.
 - Calm: a `Wellbeing` track of `MusicLibrary` while the local body is well, with a silence between tracks. `WellbeingRule` judges food and health, `WellbeingPresenter` asks it once a second.
 - Braam: `UIInventory.OnDeed` calls `PlayDeed` for a deed of the Chronicle, `GreatDeed` for those of `ChronicleView.IsGreat`. A braam that sounds is not cut by a smaller one.
-- Radio: `RadioPlayer` plays the nearest standing object with `ObjectInfo.IsRadio` in 3D (`WorldAmbienceProbe.TryFindRadio`, twice a second); calm music is silent meanwhile.
+- Radio: `RadioPlayer` plays the nearest standing object with `ObjectInfo.IsRadio` in 3D (`WorldAmbienceProbe.TryFindRadio` by `StandingObjects`, twice a second); calm music is silent meanwhile.
 - `RadioProgramme` finds the song and its place by `SimulationClock`, so the station goes on unheard. `RadioLibrary.MoodOf`: rain sad, day funny, night normal; static between songs.
 - Switches and loudness: `UiElement.MusicSound`, `RadioSound`, `BraamSound` in the window View; over them the music volume of the settings.
 - `RadioMenu` (`Assets/Scripts/Editor/RadioMenu.cs`, `RadioMeshBuilder.cs`): `Tools/Ravine/World/Create Radio` writes the thing and recipe 5. Who has hands makes it and puts it down.

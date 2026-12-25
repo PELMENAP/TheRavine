@@ -14,12 +14,12 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 933 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 878 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 854 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 855 |
 | `Assets/Tests/EditMode/CellTests.cs` | 851 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 839 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 826 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 814 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 821 |
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 797 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
@@ -51,13 +51,14 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 553 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
+| `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 539 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
-| `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 535 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 535 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 532 |
 | `Assets/Tests/EditMode/ChunkStoreTests.cs` | 531 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 529 |
+| `Assets/Scripts/Editor/StructurePresetsMenu.cs` | 522 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 519 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 518 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
@@ -646,7 +647,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 15–34 class ErosionBudget
   - 22 CanStart
   - 33 Spend
-- 36–723 class ChunkGenerator
+- 36–724 class ChunkGenerator
   - 89 ChunkGenerator
   - 203 ChunkSeed
   - 206 Generate
@@ -659,19 +660,19 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 533 RaiseDetail
   - 556 RunSpawn
   - 595 RunStructures
-  - 628 SpawnSecondary
-  - 647 BakeSpawnFootprints
-  - 667 CellWorld
-  - 671 SurfaceAt
-  - 678 Dispose
-- 725–801 struct WaterDistanceJob
-  - 736 Execute
-- 803–813 struct ReliefFromHeightJob
-  - 812 Execute
-- 815–825 struct HeightFromReliefJob
-  - 824 Execute
-- 827–853 struct FillChunkArraysJob
-  - 845 Execute
+  - 629 SpawnSecondary
+  - 648 BakeSpawnFootprints
+  - 668 CellWorld
+  - 672 SurfaceAt
+  - 679 Dispose
+- 726–802 struct WaterDistanceJob
+  - 737 Execute
+- 804–814 struct ReliefFromHeightJob
+  - 813 Execute
+- 816–826 struct HeightFromReliefJob
+  - 825 Execute
+- 828–854 struct FillChunkArraysJob
+  - 846 Execute
 
 ## `Assets/Tests/EditMode/CellTests.cs`
 
@@ -908,7 +909,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 
-- 11–813 class PlayerEntity
+- 11–820 class PlayerEntity
   - 50 AddComponentsToEntity
   - 63 AddCreatureComponents
   - 103 AddWorldComponents
@@ -940,43 +941,44 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 437 TryCourt
   - 459 TrySenseFood
   - 473 TrySenseFuel
-  - 484 TryReadNeeds
-  - 492 RequestBoardWatch
-  - 494 RequestChronicleWatch
-  - 496 TryRead
-  - 543 ReportBirth
-  - 549 AdoptGenes
-  - 567 ApplySuccession
-  - 620 BurnDamage
-  - 638 WindDamage
-  - 654 LightningDamage
-  - 670 TornadoDamage
-  - 683 OnDied
-  - 697 Teleport
-  - 705 RequestEat
-  - 707 RequestMarketOrder
-  - 709 RequestMarketCancel
-  - 710 RequestMarketQuote
-  - 711 RequestMarketWatch
-  - 712 RequestCasino
-  - 714 RequestDeal
-  - 715 RequestDealView
-  - 716 RequestLobby
-  - 719 TryEat
-  - 732 TryForage
-  - 751 SoundHarm
-  - 759 TakeHarmSounded
-  - 769 RaidCaravan
-  - 776 RequestPlace
-  - 777 RequestPickUp
-  - 778 RequestCraft
-  - 779 RequestTakeApart
-  - 780 RequestInventoryLayout
-  - 781 IsInventoryLayoutAcknowledged
-  - 783 RestoreProfileVitals
-  - 791 ApplyServerVitals
-  - 799 SetControlMode
-  - 809 DeepClean
+  - 484 AtMarketTerminal
+  - 491 TryReadNeeds
+  - 499 RequestBoardWatch
+  - 501 RequestChronicleWatch
+  - 503 TryRead
+  - 550 ReportBirth
+  - 556 AdoptGenes
+  - 574 ApplySuccession
+  - 627 BurnDamage
+  - 645 WindDamage
+  - 661 LightningDamage
+  - 677 TornadoDamage
+  - 690 OnDied
+  - 704 Teleport
+  - 712 RequestEat
+  - 714 RequestMarketOrder
+  - 716 RequestMarketCancel
+  - 717 RequestMarketQuote
+  - 718 RequestMarketWatch
+  - 719 RequestCasino
+  - 721 RequestDeal
+  - 722 RequestDealView
+  - 723 RequestLobby
+  - 726 TryEat
+  - 739 TryForage
+  - 758 SoundHarm
+  - 766 TakeHarmSounded
+  - 776 RaidCaravan
+  - 783 RequestPlace
+  - 784 RequestPickUp
+  - 785 RequestCraft
+  - 786 RequestTakeApart
+  - 787 RequestInventoryLayout
+  - 788 IsInventoryLayoutAcknowledged
+  - 790 RestoreProfileVitals
+  - 798 ApplyServerVitals
+  - 806 SetControlMode
+  - 816 DeepClean
 
 ## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
 
@@ -2201,6 +2203,16 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 483 RefreshWorldListAsync
   - 530 Dispose
 
+## `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`
+
+- 5–10 struct EconomyGood
+- 12–539 class SimulationRules
+  - 229 GoodAt
+  - 360 EconomyGoodIndex
+  - 367 ValidateEconomy
+  - 503 ValidateSlot
+  - 527 HasSlotRoles
+
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 
 - 6–538 class ItemLoreValidator
@@ -2231,16 +2243,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 59 Error
     - 64 Warn
     - 69 Format
-
-## `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`
-
-- 5–10 struct EconomyGood
-- 12–535 class SimulationRules
-  - 227 GoodAt
-  - 357 EconomyGoodIndex
-  - 364 ValidateEconomy
-  - 499 ValidateSlot
-  - 523 HasSlotRoles
 
 ## `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs`
 
@@ -2366,6 +2368,40 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 84–106 struct Capture
     - 91 Capture
     - 99 Capture
+
+## `Assets/Scripts/Editor/StructurePresetsMenu.cs`
+
+- 8–522 class StructurePresetsMenu
+  - 111 Definitions
+  - 116 Enclosure
+  - 129 FallenTower
+  - 141 FairyRing
+  - 155 BirchGrove
+  - 171 SpruceWindbreak
+  - 186 Windfall
+  - 206 CairnField
+  - 222 Outcrop
+  - 244 WriteOutcrops
+  - 266 TradeHub
+  - 284 WriteTradeHub
+  - 294 InfoName
+  - 296 CreateOrUpdate
+  - 315 Write
+  - 352 WriteTile
+  - 386 WritePattern
+  - 406 WritePreset
+  - 451 AddToGenerator
+  - 486 Contains
+  - 493 LoadOrCreate
+  - 509 EnsureFolder
+  - 517 Save
+  - 42–63 class TileDef
+    - 49 Stack
+    - 58 Allow
+  - 65–97 class PresetDef
+    - 81 Fill
+    - 89 Pin
+    - 91 Border
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 

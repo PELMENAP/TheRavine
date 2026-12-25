@@ -13,6 +13,7 @@ public struct GuideFacts
     public bool HasColony;
     public bool AtNest;
     public bool CourtReady;
+    public bool AtTerminal;
     public float JoinSeconds;
     public float JoinSecondsLeft;
 

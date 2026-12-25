@@ -27,6 +27,7 @@ namespace TheRavine.Generator
         public float Integrity;
         public int SeedStart;
         public int SeedCount;
+        public bool StandsWhole;
         public bool Rocky; // holds natural stone, so the biome decides how many of its sites stand
     }
 
@@ -108,6 +109,7 @@ namespace TheRavine.Generator
                         NoiseWeight = m.noiseWeight,
                         MaxHeightSpan = math.max(0f, source.maxHeightSpan),
                         Integrity = math.saturate(source.integrity),
+                        StandsWhole = source.standsWhole,
                         SeedStart = seedStart,
                         SeedCount = seeds.Count - seedStart,
                         Rocky = HoldsStone(tiles, start, count)

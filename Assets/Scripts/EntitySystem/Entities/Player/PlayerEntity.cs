@@ -481,6 +481,13 @@ namespace TheRavine.EntityControl
                 && ObjectSensor.IsFuel(objects.GetInfo(prefabId));
         }
 
+        public bool AtMarketTerminal()
+        {
+            if (transformComponent == null || !ServiceLocator.Services.TryGet(out ObjectSystem objects)) return false;
+            if (map == null && !ServiceLocator.Services.TryGet(out map)) return false;
+            return MarketTerminals.IsNear(map, objects.infoRegistry, transformComponent.GetEntityPosition(), SimulationRules.Active);
+        }
+
         public bool TryReadNeeds(out ColonyNeedsReading reading)
         {
             reading = default;

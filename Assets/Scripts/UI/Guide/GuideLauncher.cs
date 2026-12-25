@@ -31,6 +31,7 @@ public sealed class GuideLauncher : MonoBehaviour
         SkillGraphPanel.Opened += OnSkillsOpened;
         ColonyBoardPanel.Opened += OnBoardOpened;
         ChroniclePanel.Opened += OnChronicleOpened;
+        MarketPanel.Opened += OnMarketOpened;
         ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
         ServiceLocator.Players.PlayerUnregistered += OnPlayerUnregistered;
 
@@ -44,6 +45,7 @@ public sealed class GuideLauncher : MonoBehaviour
         SkillGraphPanel.Opened -= OnSkillsOpened;
         ColonyBoardPanel.Opened -= OnBoardOpened;
         ChroniclePanel.Opened -= OnChronicleOpened;
+        MarketPanel.Opened -= OnMarketOpened;
         ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
         ServiceLocator.Players.PlayerUnregistered -= OnPlayerUnregistered;
     }
@@ -99,6 +101,12 @@ public sealed class GuideLauncher : MonoBehaviour
     private void OnBoardOpened() => State.Learn(GuideTopic.Board);
 
     private void OnChronicleOpened() => State.Learn(GuideTopic.Chronicle);
+
+    // Opened far from a terminal the window teaches nothing about it.
+    private void OnMarketOpened()
+    {
+        if (_player != null && !_player.IsDisposed && _player.AtMarketTerminal()) State.Learn(GuideTopic.Terminal);
+    }
 
     private void OnPickUp(AEntity sender, PickUpResultEvent e)
     {

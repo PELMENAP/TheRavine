@@ -115,7 +115,7 @@ namespace TheRavine.EntityControl
             Vector3 self = transform.position;
             PlayerBody body = player.Body;
             MarketResult check = PlayerMarket.CheckOrder(body != null && body.HasVitals, body != null && !body.IsDead,
-                SiteServices.CanTradeAt(colonies, new float2(self.x, self.z), rules), item != null && rules.EconomyGoodIndex(objectId) >= 0,
+                MarketTerminals.CanTradeAt(colonies, map, objects.infoRegistry, self, rules), item != null && rules.EconomyGoodIndex(objectId) >= 0,
                 side, quantity, price, UsesLedger ? ledger.Count(item, ItemQuality.Sound) : int.MaxValue, economy.Accounts.BalanceOf(MoneyAccount),
                 !UsesLedger || side != (byte)OrderSide.Buy || ledger.CanCredit(item, quantity), rules);
             if (check != MarketResult.Resting) return check;
@@ -135,12 +135,13 @@ namespace TheRavine.EntityControl
         private MarketResult TryMarketCancel(int lotId)
         {
             if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value) return MarketResult.Dead;
-            if (!moneyJoined || !ServiceLocator.Services.TryGet(out ColonyRegistry colonies)) return MarketResult.NotReady;
+            if (!moneyJoined || !ServiceLocator.Services.TryGet(out ColonyRegistry colonies) || !ServiceLocator.Services.TryGet(out ObjectSystem objects))
+                return MarketResult.NotReady;
 
             Vector3 self = transform.position;
             PlayerBody body = player.Body;
             MarketResult check = PlayerMarket.CheckBody(body != null && body.HasVitals, body != null && !body.IsDead,
-                SiteServices.CanTradeAt(colonies, new float2(self.x, self.z), SimulationRules.Active));
+                MarketTerminals.CanTradeAt(colonies, map, objects.infoRegistry, self, SimulationRules.Active));
             if (check != MarketResult.Resting) return check;
             return economy.Exchange.Cancel(MoneyAccount, lotId) ? MarketResult.Cancelled : MarketResult.NoLot;
         }
@@ -221,12 +222,12 @@ namespace TheRavine.EntityControl
         private MarketResult TradeState()
         {
             if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value ||
-                !ServiceLocator.Services.TryGet(out ColonyRegistry colonies))
+                !ServiceLocator.Services.TryGet(out ColonyRegistry colonies) || !ServiceLocator.Services.TryGet(out ObjectSystem objects))
                 return MarketResult.NotReady;
             Vector3 self = transform.position;
             PlayerBody body = player.Body;
             return PlayerMarket.CheckBody(body != null && body.HasVitals, body != null && !body.IsDead,
-                SiteServices.CanTradeAt(colonies, new float2(self.x, self.z), SimulationRules.Active));
+                MarketTerminals.CanTradeAt(colonies, map, objects.infoRegistry, self, SimulationRules.Active));
         }
 
         [ServerRpc]

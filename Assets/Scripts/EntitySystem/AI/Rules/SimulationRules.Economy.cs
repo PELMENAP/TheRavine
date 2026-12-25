@@ -37,6 +37,8 @@ public sealed partial class SimulationRules
     // A standing site is a trading post from this storage share of its plan and this share of standing cells.
     [SerializeField, Range(0f, 1f)] private float postStorageShare = 0.3f;
     [SerializeField, Range(0f, 1f)] private float postStandingShare = 0.6f;
+    // How far from a market terminal a body may stand and trade, metres.
+    [SerializeField] private float terminalReach = 5f;
     // What a guest pays the colony of a nest for every interval it heals there as a member would.
     [SerializeField] private long guestRestFee = 1;
     [SerializeField] private float guestRestInterval = 5f;
@@ -330,6 +332,7 @@ public sealed partial class SimulationRules
     public float PostFee => postFee;
     public float PostStorageShare => postStorageShare;
     public float PostStandingShare => postStandingShare;
+    public float TerminalReach => terminalReach;
     public long GuestRestFee => guestRestFee;
     public float GuestRestInterval => guestRestInterval;
     public float LotLifetime => lotLifetime;
@@ -377,6 +380,7 @@ public sealed partial class SimulationRules
         postFee = postFee >= 0f ? Mathf.Min(postFee, nestFee) : 0f;
         postStorageShare = postStorageShare >= 0f ? Mathf.Min(postStorageShare, 1f) : 1f;
         postStandingShare = postStandingShare > 0f ? Mathf.Min(postStandingShare, 1f) : 1f;
+        if (!(terminalReach >= 0f)) terminalReach = 0f;
         guestRestFee = System.Math.Clamp(guestRestFee, 0L, MaxPriceBound);
         if (!(guestRestInterval >= 1f)) guestRestInterval = 1f;
         if (!(dealStepInterval >= 0.05f)) dealStepInterval = 0.05f;

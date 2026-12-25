@@ -277,6 +277,81 @@ public class StructureGeneratorTests
         }
     }
 
+    [Test]
+    public void AWholeBuildingKeepsOffOtherStructuresAndLevelsItsGround()
+    {
+        ObjectInfo stone = Info(9, false), post = Info(5, true);
+        GenerationSettingsSO field = Preset(20, 20, Tile(10, stone));
+        TileRuleSO pillar = Tile(0, post);
+        GenerationSettingsSO hub = Preset(5, 5, pillar, Tile(10));
+        hub.initialTile = pillar;
+        hub.standsWhole = true;
+        hub.siteAttempts = 32;
+
+        using StructureTable table = StructureTable.Bake(new[] { field, hub }, Allocator.Temp);
+        StructureCollapse collapse = StructureCollapse.Create(Allocator.Temp);
+        var heights = new NativeArray<float>(ChunkData.TerrainCells, Allocator.Temp);
+        var climate = new NativeArray<float2>(ChunkData.TerrainCells, Allocator.Temp);
+        var output = new NativeArray<StructurePlacement>(1024, Allocator.Temp);
+        var count = new NativeReference<int>(0, Allocator.Temp);
+        for (int i = 0; i < climate.Length; i++)
+        {
+            heights[i] = 0.5f * MapGenerator.maxTerrainHeight + 0.02f * (i & MapGenerator.TerrainRowMask);
+            climate[i] = new float2(0.5f, 0.5f);
+        }
+
+        try
+        {
+            int hubs = 0;
+            for (uint seed = 1; seed <= 20; seed++)
+            {
+                new StructureSpawnJob
+                {
+                    presets = table.Presets, tiles = table.Tiles, allow = table.Allow, weights = table.Weights, seeds = table.Seeds,
+                    heightRaw = heights, climate = climate, chunkOrigin = int2.zero, seed = seed * 7919u, ravine = default, levelHeight = 1f,
+                    collapse = collapse, output = output, outputCount = count
+                }.Execute();
+
+                var taken = new HashSet<int>();
+                var whole = new List<StructurePlacement>();
+                for (int i = 0; i < count.Value; i++)
+                {
+                    if (output[i].Leveled) whole.Add(output[i]);
+                    else taken.Add(output[i].TerrainIdx);
+                }
+                if (whole.Count == 0) continue;
+
+                hubs++;
+                Assert.AreEqual(25, whole.Count, "every cell of the grid, the empty ones too");
+                using var chunk = new ChunkData();
+                foreach (StructurePlacement cell in whole)
+                {
+                    Assert.AreEqual(whole[0].Floor, cell.Floor);
+                    Assert.AreEqual(math.round(cell.Floor), cell.Floor, 1e-3f, "a whole level");
+                    foreach (int other in taken)
+                    {
+                        int dx = (other & MapGenerator.TerrainRowMask) - (cell.TerrainIdx & MapGenerator.TerrainRowMask);
+                        int dy = (other >> MapGenerator.TerrainRowShift) - (cell.TerrainIdx >> MapGenerator.TerrainRowShift);
+                        Assert.IsTrue(math.abs(dx) > 1 || math.abs(dy) > 1, "a cell of the field inside or beside the building");
+                    }
+                    StructureStamp.Apply(chunk, int2.zero, in cell, table.TileInfos[cell.Tile], table.Tiles[cell.Tile], 1f);
+                    Assert.AreEqual(cell.Floor, chunk.HeightRaw[cell.TerrainIdx], 1e-4f);
+                }
+                Assert.AreEqual(1, chunk.Objects.Length);
+                Assert.AreEqual(whole[0].Floor, chunk.Objects[0].Position.y, 1e-3f);
+            }
+            Assert.Greater(hubs, 0, "no building in any seed");
+        }
+        finally
+        {
+            collapse.Dispose();
+            heights.Dispose();
+            climate.Dispose();
+            output.Dispose();
+            count.Dispose();
+        }
+    }
+
     private static int CountPlaced(int[] grid)
     {
         int n = 0;

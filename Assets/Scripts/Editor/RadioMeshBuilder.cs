@@ -107,12 +107,12 @@ public static class RadioMeshBuilder
         }
     }
 
-    private static void Tube(Surface s, Vector3 from, Vector3 to, float start, float end, int sides, Color color)
+    internal static void Tube(Surface s, Vector3 from, Vector3 to, float start, float end, int sides, Color color)
         => Lathe(s, from, to - from, sides, new[] { start, end, 0f }, new[] { 0f, (to - from).magnitude, (to - from).magnitude }, new[] { color, color, color });
 
     // A turned body: rings of the given radii at the given distances along the axis, each band smooth in itself and hard against the next.
     // Bands up to smoothFrom are hard, the ones after it share their normals.
-    private static void Lathe(Surface s, Vector3 at, Vector3 axis, int sides, float[] radii, float[] along, Color[] colors, int smoothFrom = int.MaxValue)
+    internal static void Lathe(Surface s, Vector3 at, Vector3 axis, int sides, float[] radii, float[] along, Color[] colors, int smoothFrom = int.MaxValue)
     {
         axis = axis.normalized;
         Vector3 right = Vector3.Cross(Mathf.Abs(axis.y) > 0.9f ? Vector3.forward : Vector3.up, axis).normalized;
@@ -137,9 +137,11 @@ public static class RadioMeshBuilder
         }
     }
 
-    private static void Box(Surface s, Vector3 centre, Vector3 half, float yaw, Color color)
+    internal static void Box(Surface s, Vector3 centre, Vector3 half, float yaw, Color color)
+        => Box(s, centre, half, Quaternion.Euler(0f, yaw, 0f), color);
+
+    internal static void Box(Surface s, Vector3 centre, Vector3 half, Quaternion turn, Color color)
     {
-        Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
         for (int axis = 0; axis < 3; axis++)
             for (int sign = -1; sign <= 1; sign += 2)
             {

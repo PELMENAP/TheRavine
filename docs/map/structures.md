@@ -28,6 +28,8 @@ Tests: `Assets/Tests/EditMode/StructureGeneratorTests.cs`.
    The chunk hash seeds it: an evicted, unmodified chunk regenerates the same structures; a modified chunk restores its saved objects.
 5. Site of a preset: `chunkChance` per chunk, up to `siteAttempts` random origins and `maxPerChunk` sites; no ravine wall row under the grid,
    terrain height span at most `maxHeightSpan`, the spawn-profile mask (`SpawnLayerJob.RangeFactor`, noise) at the grid centre as probability.
+   A preset with `standsWhole` takes only a site with no cell of an earlier preset in or beside it and with room in the output for its whole grid;
+   its placements carry `Floor`, one level for the ground of every cell, the empty ones too.
 6. `StructureStamp.Apply`: a natural object stands on the raw terrain height like a spawned one;
    a build-grid object is stacked from level 0 up to `Stack` copies with `LevelSpace.SnapY`, on every build cell of the terrain cell when `fillCell`,
    and the ground under it is filled to the first level (`LevelSpace.NeedsFill`). Occupied cells are skipped.
@@ -67,3 +69,13 @@ Tests: `Assets/Tests/EditMode/StructureGeneratorTests.cs`.
   `StructureTable.Bake` marks a preset `Rocky` when one of its tiles has `StoneSize` above 0; a refused site is spent, not tried again elsewhere.
 - Outside those biomes `RockChunk` does not occur in nature, and it is what a nest turns into its building blocks.
 - Listed once in `structurePresets`. Tests: `Assets/Tests/EditMode/RockAssetTests.cs`.
+
+## Trade hub (folder `Hub` next to the generator, written by `Tools/Ravine/World/Create Trade Hub`)
+
+- `TradeHubMenu` (`Assets/Scripts/Editor/TradeHubMenu.cs`) writes the objects `MarketCross` and `MarketTerminal`, their meshes (`TradeHubMeshBuilder`) and the preset `TradeHub`, listed last.
+- Grid 9×9, `standsWhole`: the cross at the centre, radio, terminal and slot machine in a row on its +Z side with their fronts to +Z, low `SolidBlock` walls at the corners.
+- The place of the machine is for the object `SlotMachine`: empty until its asset exists and the menu is run again. The radio likewise.
+- Rarity is `TradeHubMenu.ChunkChance`. No tile is stone, so the preset is not `Rocky` and stands in every biome.
+- The cross and the terminal are `Static` without an item: nobody carries them away. The radio and the machine are ordinary things and can be taken.
+- The hub belongs to nobody: fees go to the vault, a machine in it plays for the vault (`SiteServices.HouseAt`).
+- Tests: `Assets/Tests/EditMode/TradeHubAssetTests.cs`, ignored until the menu was run.

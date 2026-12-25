@@ -111,6 +111,10 @@ public class ObjectInfo : ScriptableObject
     [Tooltip("Takes coins from whoever reaches it while it stands, against the house of its cell.")]
     [SerializeField] private bool isSlotMachine;
 
+    [Header("Trade")]
+    [Tooltip("Whoever stands beside it may trade on the exchange, without a colony near.")]
+    [SerializeField] private bool isMarketTerminal;
+
     public ushort Id => id;
     public float StoneSize => stoneSize;
     public float Weight => weight;
@@ -122,6 +126,7 @@ public class ObjectInfo : ScriptableObject
     public bool IsCrafted => isCrafted;
     public bool IsRadio => isRadio;
     public bool IsSlotMachine => isSlotMachine;
+    public bool IsMarketTerminal => isMarketTerminal;
     public WoodKind WoodKind => woodKind;
     public ushort DefaultAmount => defaultAmount;
     public ushort InitialPoolSize => initialPoolSize;
