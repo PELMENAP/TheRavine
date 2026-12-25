@@ -41,6 +41,13 @@ public sealed class ControlHintsLauncher : MonoBehaviour
         root.AddComponent<ControlHintsLauncher>();
     }
 
+    // For a key whose owner is in an assembly above this one.
+    public static void MarkUsed(HintAction action)
+    {
+        var launcher = FindAnyObjectByType<ControlHintsLauncher>();
+        if (launcher != null) launcher._state.Mark(action);
+    }
+
     private void Awake()
     {
         _state = new ControlHintsState(new PlayerPrefsHintStore());

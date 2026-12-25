@@ -54,7 +54,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 535 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 531 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 532 |
 | `Assets/Tests/EditMode/ChunkStoreTests.cs` | 531 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 529 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 519 |
@@ -2288,7 +2288,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
 
-- 24–530 class PlayerController
+- 24–531 class PlayerController
   - 188 OnNetworkSpawn
   - 197 SetInitialValues
   - 222 SetUp
@@ -2301,9 +2301,9 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 408 ProcessInput
   - 416 ApplyControlMode
   - 430 CancelInput
-  - 446 ResetAim
-  - 463 OnNetworkDespawn
-  - 507 OnDisable
+  - 447 ResetAim
+  - 464 OnNetworkDespawn
+  - 508 OnDisable
 
 ## `Assets/Tests/EditMode/ChunkStoreTests.cs`
 

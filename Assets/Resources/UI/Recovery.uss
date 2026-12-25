@@ -53,23 +53,22 @@
     background-color: var(--ravine-stat-energy);
 }
 
-.charge {
+.charges {
     position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 152px;
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.charge {
     width: 96px;
     height: 48px;
+    margin: 0 4px;
     background-color: var(--ravine-surface-slot);
     font-size: 12px;
-}
-
-.charge--body {
-    left: 0;
-    top: 0;
-}
-
-.charge--screen {
-    left: 50%;
-    bottom: 152px;
-    margin-left: -48px;
 }
 
 .charge-mark {
@@ -83,8 +82,8 @@
 
 .charge-number {
     position: absolute;
-    left: 100%;
-    top: 0;
+    left: 0;
+    bottom: 100%;
     padding: 4px 8px;
     background-color: var(--ravine-surface-slot);
     color: var(--ravine-ink-primary);

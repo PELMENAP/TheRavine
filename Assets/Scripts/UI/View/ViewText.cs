@@ -62,8 +62,7 @@ public static class ViewText
         _ => string.Empty,
     };
 
-    public static bool HasPlace(UiElement element) => element is UiElement.StrikeRecovery or UiElement.BlockRecovery or UiElement.DodgeRecovery
-        or UiElement.StrikeCharge;
+    public static bool HasPlace(UiElement element) => element is UiElement.StrikeRecovery or UiElement.BlockRecovery or UiElement.DodgeRecovery;
 
     // What is heard has no size; its strength is its loudness.
     public static bool HasSize(UiElement element) => GroupOf(element) != ViewGroup.Sound;

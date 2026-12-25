@@ -64,10 +64,24 @@ public sealed class RecoveryPanel : MonoBehaviour
         if (!IsOpen) return;
         UiElement element = PlayerFight.RecoveryOf(act);
         for (int i = 0; i < _rows.Length; i++)
-            if (_rows[i].Element == element) _rows[i].Clock.Set(Time.timeAsDouble, seconds, refused);
+        {
+            if (_rows[i].Element != element) continue;
+            if (!refused) _rows[i].Queue(false);
+            _rows[i].Clock.Set(Time.timeAsDouble, seconds, refused);
+        }
         _box.style.display = DisplayStyle.Flex;
         _step.Resume();
         Step();
+    }
+
+    // A blow let go too early falls at the end of the wait.
+    public void Wait(FightAct act, float seconds)
+    {
+        if (!IsOpen) return;
+        UiElement element = PlayerFight.RecoveryOf(act);
+        for (int i = 0; i < _rows.Length; i++)
+            if (_rows[i].Element == element) _rows[i].Queue(seconds > 0f);
+        if (seconds > 0f) Begin(act, seconds, true);
     }
 
     public void Clear()
@@ -108,6 +122,8 @@ public sealed class RecoveryPanel : MonoBehaviour
         public readonly UiElement Element;
         public RecoveryClock Clock;
         private readonly VisualElement _root;
+        private readonly string _title;
+        private readonly Label _name;
         private readonly VisualElement _fill;
         private readonly Label _number;
         private bool _shown = true;
@@ -119,13 +135,17 @@ public sealed class RecoveryPanel : MonoBehaviour
             Element = element;
             _root = NewBox("recovery-row", parent);
             VisualElement head = NewBox("recovery-head", _root);
-            head.Add(NewLabel(name, "recovery-name"));
+            _title = name;
+            _name = NewLabel(name, "recovery-name");
+            head.Add(_name);
             _number = NewLabel(string.Empty, "recovery-number");
             head.Add(_number);
             _fill = NewBox("recovery-fill", NewBox("recovery-track", _root));
             _fill.AddToClassList(tone);
             _fill.style.transformOrigin = new TransformOrigin(Length.Percent(0f), Length.Percent(50f));
         }
+
+        public void Queue(bool waits) => _name.text = waits ? string.Concat("Next ", _title.ToLowerInvariant()) : _title;
 
         // False when there is nothing to wait for.
         public bool Apply(double now)
@@ -136,6 +156,7 @@ public sealed class RecoveryPanel : MonoBehaviour
             {
                 _shown = shown;
                 _root.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+                if (!shown) Queue(false);
             }
             if (!shown) return false;
 

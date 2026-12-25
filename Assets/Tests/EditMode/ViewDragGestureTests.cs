@@ -51,6 +51,20 @@ public class ViewDragGestureTests
     }
 
     [Test]
+    public void AHeldPressTurnsTheViewOnlyAfterALongerWayAndWithoutAJump()
+    {
+        var gesture = new ViewDragGesture();
+        gesture.Begin(Center, Screen, false);
+        Assert.IsFalse(gesture.Move(Center + new float2(40f, 0f), 48f, out _, true));
+        Assert.IsFalse(gesture.HasMoved);
+        Assert.IsFalse(gesture.Move(Center + new float2(50f, 0f), 48f, out _, true));
+        Assert.IsTrue(gesture.HasMoved);
+        Assert.IsTrue(gesture.Move(Center + new float2(53f, 0f), 48f, out float2 delta, true));
+        Assert.AreEqual(3f, delta.x, 1e-3f);
+        Assert.IsFalse(gesture.End(false));
+    }
+
+    [Test]
     public void ReturningToTheStartAfterADragIsStillADrag()
     {
         var gesture = new ViewDragGesture();
