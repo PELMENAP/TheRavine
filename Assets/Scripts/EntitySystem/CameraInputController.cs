@@ -32,6 +32,7 @@ namespace TheRavine.EntityControl
 
         private ViewDragGesture _gesture;
         private int _touchId;
+        private double _pressTime;
 
         public float Scale => _scale;
         public float Yaw => _yaw;
@@ -168,6 +169,7 @@ namespace TheRavine.EntityControl
         private void Begin(Vector2 position, int touchId)
         {
             _touchId = touchId;
+            _pressTime = Time.unscaledTimeAsDouble;
             _gesture.Begin(position, new float2(Screen.width, Screen.height), IsOverUi(position));
             _bus.Invoke(null, new ViewPress { OverUi = _gesture.OverUi });
         }
@@ -176,7 +178,9 @@ namespace TheRavine.EntityControl
         {
             var rules = SimulationRules.Active;
             bool still = !_gesture.HasMoved;
-            bool turns = _gesture.Move(position, rules.CameraDragThresholdPixels, out float2 delta);
+            bool held = Time.unscaledTimeAsDouble - _pressTime >= rules.CameraHoldSeconds;
+            float threshold = held ? rules.CameraHeldDragThresholdPixels : rules.CameraDragThresholdPixels;
+            bool turns = _gesture.Move(position, threshold, out float2 delta, held);
             if (still && _gesture.HasMoved) _bus.Invoke(null, new ViewPressLost());
             if (!turns) return;
 
