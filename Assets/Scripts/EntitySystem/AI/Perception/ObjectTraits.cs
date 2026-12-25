@@ -21,11 +21,11 @@ public struct ObjectTraits
 
         t.Weight = info.Weight > 0f ? info.Weight : DerivedWeight(info, in r);
         // Food is energy to eat, not to burn, whatever the fire can do to it: one energy is never given out twice.
-        t.Burn = info.ObjectCanBurn && !info.IsFood ? r.ObjectFuelHeatPerUnit : 0f;
+        t.Burn = info.ObjectCanBurn && !info.IsFood ? r.ObjectFuelHeatPerUnit * info.YieldMul : 0f;
         if (info.IsFood)
         {
-            t.Nutrition = info.FoodKind == FoodKind.Large ? r.LargeFoodEnergy
-                : info.FoodKind == FoodKind.Toxic ? r.EatEnergyFood * r.ToxicNutritionMul : r.EatEnergyFood;
+            t.Nutrition = info.YieldMul * (info.FoodKind == FoodKind.Large ? r.LargeFoodEnergy
+                : info.FoodKind == FoodKind.Toxic ? r.EatEnergyFood * r.ToxicNutritionMul : r.EatEnergyFood);
             t.Toxicity = r.TraitsOf(info.FoodKind).Toxicity;
         }
         t.Solid = info.CollisionKind != CollisionKind.None;
@@ -64,6 +64,9 @@ public static class ObjectTraitsTable
     private static int _revision = -1;
     private static float4 _rulesA, _rulesB;
 
+    // Changes whenever the table is filled anew: what was derived from it is stale after that.
+    public static int Version { get; private set; }
+
     public static ObjectTraits[] For(ObjectInfoRegistry registry)
     {
         ref readonly var r = ref SimulationRules.Frame;
@@ -77,6 +80,7 @@ public static class ObjectTraitsTable
         _revision = registry.Revision;
         _rulesA   = a;
         _rulesB   = b;
+        Version++;
         return _table;
     }
 

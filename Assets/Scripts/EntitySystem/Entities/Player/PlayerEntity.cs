@@ -682,11 +682,11 @@ namespace TheRavine.EntityControl
         public bool RequestLobby(LobbyAction action, int target, float[] delta, float energy, long offer)
             => playerController != null && playerController.RequestLobby(action, target, delta, energy, offer);
 
-        public EatResult TryEat(ObjectInfo info, PlayerItemLedger ledger)
+        public EatResult TryEat(ObjectInfo info, PlayerItemLedger ledger, ItemQuality quality = default, float roll = 1f)
         {
             if (IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return EatResult.Dead;
 
-            EatResult result = PlayerEating.Try(body, digestion, info, ledger, in SimulationRules.Frame, out _, out float damage);
+            EatResult result = PlayerEating.Try(body, digestion, info, ledger, in SimulationRules.Frame, out _, out float damage, quality, roll);
             if (result == EatResult.Ok && damage > 0f)
             {
                 mortality.NoteHarm(DeathCause.Toxic, stats.Hp - damage);
@@ -741,7 +741,7 @@ namespace TheRavine.EntityControl
 
         public bool RequestPlace(long position, int objectId, byte level = 0) => playerController.RequestPlace(position, objectId, level);
         public bool RequestPickUp(long position, byte level = 0) => playerController.RequestPickUp(position, level);
-        public bool RequestCraft(int recipeIndex) => playerController.RequestCraft(recipeIndex);
+        public bool RequestCraft(in CraftMix mix, CraftAmbient ambient) => playerController != null && playerController.RequestCraft(in mix, ambient);
         public ulong RequestInventoryLayout(SerializableInventorySlot[] slots) => playerController.RequestInventoryLayout(slots);
         public bool IsInventoryLayoutAcknowledged(ulong sequence) => playerController.IsInventoryLayoutAcknowledged(sequence);
 

@@ -84,11 +84,25 @@ public class ObjectInfo : ScriptableObject
     [Min(0f)]
     [SerializeField] private float mineSpeed;
 
+    [Header("Craft")]
+    [Tooltip("Can go into a craft mix. The weight in the mix is the weight a body finds it to have.")]
+    [SerializeField] private bool isMaterial;
+    [SerializeField] private MaterialVector material;
+    [Tooltip("Heat or nutrition of a unit against the plain fuel or food of the rules.")]
+    [Min(0f)]
+    [SerializeField] private float yieldMul = 1f;
+    [Tooltip("Made by hands only: the ground never sprouts it.")]
+    [SerializeField] private bool isCrafted;
+
     public ushort Id => id;
     public float StoneSize => stoneSize;
     public float Weight => weight;
     public bool NeedsTool => needsTool;
     public float MineSpeed => mineSpeed;
+    public bool IsMaterial => isMaterial;
+    public MaterialVector Material => material;
+    public float YieldMul => yieldMul;
+    public bool IsCrafted => isCrafted;
     public WoodKind WoodKind => woodKind;
     public ushort DefaultAmount => defaultAmount;
     public ushort InitialPoolSize => initialPoolSize;

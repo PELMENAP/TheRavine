@@ -156,7 +156,8 @@ public partial class EntityModel
     public float DepositObject()
     {
         if (!WorldAuthority.IsAuthority || !HasHeldObject || !IsAtNest || _warmth == null || !HeldIsFuel) return 0f;
-        float heat = CreatureCore.DepositFuel(_warmth, Ledger, Colony?.Stats, Position2D, HeldAmount, in SimulationRules.Frame);
+        float heat = CreatureCore.DepositFuel(_warmth, Ledger, Colony?.Stats, Position2D, HeldAmount, in SimulationRules.Frame,
+            _objectRegistry.Get(HeldObject).YieldMul);
         if (heat > 0f)
         {
             NoteMoved(HeldFrom, Position2D);
@@ -347,7 +348,7 @@ public partial class EntityModel
 
     private float ReleaseFuelHeat(float2 position)
     {
-        float heat = CreatureCore.ReleaseFuel(_warmth, Ledger, position, HeldAmount, in SimulationRules.Frame);
+        float heat = CreatureCore.ReleaseFuel(_warmth, Ledger, position, HeldAmount, in SimulationRules.Frame, _objectRegistry?.Get(HeldObject)?.YieldMul ?? 1f);
         if (heat > 0f) ClearHeldObject();
         return heat;
     }

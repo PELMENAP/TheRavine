@@ -9,6 +9,6 @@ public interface IPlacementSource
     int ActiveMinerObjectId => -1;
     object ActivePlaceable => null;
     bool HasRoomFor(int objectId, int amount) => true;
-    bool TryReserveObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts) => true;
-    void ReleaseObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts) { }
+    bool TryReserveObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts, bool sound = false) => true;
+    void ReleaseObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts, bool sound = false) { }
 }

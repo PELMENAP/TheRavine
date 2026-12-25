@@ -9,7 +9,23 @@ namespace TheRavine.Inventory
 
         public static int EatUnits(byte result) => result == (byte)EatResult.Ok ? 1 : 0;
 
+        // The most flawed units first, as the server does.
         public static int Consume(EventDrivenInventoryProxy proxy, object sender, string itemId, int amount)
+        {
+            if (proxy == null || itemId == null || amount <= 0) return 0;
+
+            int left = amount;
+            while (left > 0 && ItemStocks.TryWorst(proxy, itemId, out ItemQuality quality))
+            {
+                int taken = Consume(proxy, sender, itemId, left, quality);
+                if (taken <= 0) break;
+                left -= taken;
+            }
+            return amount - left;
+        }
+
+        // The units the server named.
+        public static int Consume(EventDrivenInventoryProxy proxy, object sender, string itemId, int amount, ItemQuality quality)
         {
             if (proxy == null || itemId == null || amount <= 0) return 0;
 
@@ -18,7 +34,7 @@ namespace TheRavine.Inventory
             for (int i = slots.Count - 1; i >= 0 && left > 0; i--)
             {
                 InventorySlot slot = slots[i];
-                if (slot.isEmpty || slot.itemId != itemId) continue;
+                if (!slot.Holds(itemId, quality)) continue;
                 int take = Math.Min(slot.amount, left);
                 if (proxy.ConsumeFromSlot(sender, slot, take, false)) left -= take;
             }

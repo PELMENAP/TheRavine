@@ -23,6 +23,7 @@ namespace TheRavine.EntityControl
 {
     public partial class PlayerController
     {
+        private static readonly Func<float> Roll = RavineRandom.RangeFloat;
         private readonly PlayerHandling handling = new();
 
         private void OnActionStarted(InputAction.CallbackContext ctx) => isHolding = CanControl;
@@ -258,19 +259,28 @@ namespace TheRavine.EntityControl
         {
             WorldEditResult result = WorldEditResult.Refused;
             PlacementResult placement = PlacementResult.Ok;
+            ItemQuality quality = ItemQuality.Sound;
             if (aimComponent != null && TryResolveEditor(position, aimComponent.CrosshairDistance, out MapGenerator generator, out ObjectSystem objects, out float reach))
             {
-                IInventoryItemInfo item = UsesLedger ? objects.GetInfo(objectId)?.InventoryItemInfo : null;
-    
-                Vector3 self = transform.position;
-                result = WorldEdits.TryPlace(generator, objects.infoRegistry, new float2(self.x, self.z), reach,
-                    position, level, objectId, 1, UsesLedger ? ledger.Count(item) : 1, true, out placement);
+                IInventoryItemInfo item = (uint)objectId <= ushort.MaxValue ? objects.GetInfo(objectId)?.InventoryItemInfo : null;
+                if (item != null) ServerStock?.TryWorst(item.id, out quality);
+                int stock = UsesLedger ? ledger.Count(item) : 1;
 
-                if (result == WorldEditResult.Ok && UsesLedger) ledger.TryDebit(item, 1);
+                Vector3 self = transform.position;
+                var at = new float2(self.x, self.z);
+                result = quality.IsSound
+                    ? WorldEditResult.Ok
+                    : WorldEdits.CanPlace(generator, objects.infoRegistry, at, reach, position, level, objectId, 1, stock, out placement);
+                if (result == WorldEditResult.Ok)
+                    result = CraftLaw.Settle(quality, Roll())
+                        ? WorldEdits.TryPlace(generator, objects.infoRegistry, at, reach, position, level, objectId, 1, stock, true, out placement)
+                        : WorldEditResult.FellApart;
+
+                if (UsesLedger && (result == WorldEditResult.Ok || result == WorldEditResult.FellApart)) ledger.TryDebit(item, 1, quality);
                 if (result == WorldEditResult.Ok) AwardPut(objectId, new float2(Position2Int.GetX(position), Position2Int.GetY(position)));
                 if (result != WorldEditResult.Ok) Refuse(position, EditRefusal.Place, result, placement);
             }
-            PlaceResultClientRpc(position, level, objectId, (byte)result, (byte)placement, OwnerTarget());
+            PlaceResultClientRpc(position, level, objectId, (byte)result, (byte)placement, quality.Flaw, quality.Defect, OwnerTarget());
         }
 
         [ServerRpc]
@@ -311,10 +321,14 @@ namespace TheRavine.EntityControl
         }
 
         [ClientRpc]
-        private void PlaceResultClientRpc(long position, byte level, int objectId, byte result, byte placement, ClientRpcParams rpcParams = default)
+        private void PlaceResultClientRpc(long position, byte level, int objectId, byte result, byte placement, byte flaw, byte defect,
+            ClientRpcParams rpcParams = default)
         {
             bool ok = result == (byte)WorldEditResult.Ok;
-            entityEventBus?.Invoke(playerEntity, new PlaceResultEvent { Position = position, Level = level, Ok = ok, Edit = result, Placement = placement });
+            entityEventBus?.Invoke(playerEntity, new PlaceResultEvent
+            {
+                Position = position, Level = level, Ok = ok, Edit = result, Placement = placement, Flaw = flaw, Defect = defect
+            });
         }
 
         [ClientRpc]

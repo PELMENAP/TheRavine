@@ -75,27 +75,31 @@ namespace TheRavine.EntityControl
         private void EatRequestServerRpc(int objectId)
         {
             EatResult result = EatResult.NotReady;
+            ItemQuality quality = ItemQuality.Sound;
             if ((uint)objectId <= ushort.MaxValue && ProfileAuthorityReady && TryConsumeEat())
-                result = TryEat(objectId);
-            EatResultClientRpc(objectId, (byte)result, OwnerTarget());
+                result = TryEat(objectId, out quality);
+            EatResultClientRpc(objectId, (byte)result, quality.Flaw, quality.Defect, OwnerTarget());
         }
 
-        private EatResult TryEat(int objectId)
+        private EatResult TryEat(int objectId, out ItemQuality quality)
         {
+            quality = ItemQuality.Sound;
             if (playerEntity is not PlayerEntity player || !ServiceLocator.Services.TryGet(out ObjectSystem objects))
                 return EatResult.NotReady;
 
-            EatResult result = player.TryEat(objects.GetInfo(objectId), UsesLedger ? ledger : null);
+            ObjectInfo info = objects.GetInfo(objectId);
+            ServerStock?.TryWorst(info?.InventoryItemInfo?.id, out quality);
+            EatResult result = player.TryEat(info, UsesLedger ? ledger : null, quality, Roll());
             if (result == EatResult.Ok) skillGraph?.Award(EntityAction.Eat, SimulationClock.Time);
             else refusedEdits++;
             return result;
         }
 
         [ClientRpc]
-        private void EatResultClientRpc(int objectId, byte result, ClientRpcParams rpcParams = default)
+        private void EatResultClientRpc(int objectId, byte result, byte flaw, byte defect, ClientRpcParams rpcParams = default)
         {
             if (result == (byte)EatResult.Ok) WorldContactAudio.SubmitAct(SoundCue.Eat, transform.position);
-            entityEventBus?.Invoke(playerEntity, new EatResultEvent { ObjectId = objectId, Result = result });
+            entityEventBus?.Invoke(playerEntity, new EatResultEvent { ObjectId = objectId, Result = result, Flaw = flaw, Defect = defect });
         }
     }
 }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace TheRavine.Inventory
 {
-    public class EventDrivenInventoryProxy : IDisposable
+    public class EventDrivenInventoryProxy : IDisposable, IItemStock
     {
         public event Action<object, IInventoryItem, int> OnInventoryItemAddedEvent;
         public event Action<object, string, int> OnInventoryItemRemovedEvent;
@@ -37,8 +37,10 @@ namespace TheRavine.Inventory
         public IInventoryItem[] GetEquippedItems() => _inventory.GetEquippedItems();
         public InventorySlot[] GetAllSlots() => _inventory.GetAllSlots();
         public int GetItemAmount(string itemId) => _inventory.GetItemAmount(itemId);
-        public bool CanFit(IInventoryItemInfo info, int amount) => _inventory.CanFit(info, amount);
-        public int FreeRoomFor(IInventoryItemInfo info) => _inventory.FreeRoomFor(info);
+        public bool CanFit(IInventoryItemInfo info, int amount, ItemQuality quality = default) => _inventory.CanFit(info, amount, quality);
+        public int FreeRoomFor(IInventoryItemInfo info, ItemQuality quality = default) => _inventory.FreeRoomFor(info, quality);
+        public int NextWorst(string itemId, int below, out int count) => _inventory.NextWorst(itemId, below, out count);
+        public bool HasFreeSlot => !_inventory.IsFull;
 
         public void NotifyStateChanged(object sender)
         {
@@ -64,20 +66,6 @@ namespace TheRavine.Inventory
         {
             var amount = item.state.amount;
             var success = _inventory.TryToAddSlot(slot, item);
-
-            if (success)
-            {
-                OnInventoryItemAddedEvent?.Invoke(sender, item, amount);
-                NotifyStateChanged(sender);
-            }
-
-            return success;
-        }
-
-        public bool TryProduceToSlot(object sender, InventorySlot slot, IInventoryItem item)
-        {
-            var amount = item.state.amount;
-            var success = _inventory.TryProduceToSlot(slot, item);
 
             if (success)
             {

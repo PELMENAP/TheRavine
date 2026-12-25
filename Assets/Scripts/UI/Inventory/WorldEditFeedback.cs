@@ -104,6 +104,7 @@ namespace TheRavine.Inventory
                 case WorldEditResult.UnknownObject: return "Unknown object";
                 case WorldEditResult.NotPlaceable: return "Can't place this";
                 case WorldEditResult.NotOwned: return "Not yours";
+                case WorldEditResult.FellApart: return "It fell apart";
                 case WorldEditResult.Rejected: return PlacementReason((PlacementResult)placement);
                 default: return "Not allowed";
             }

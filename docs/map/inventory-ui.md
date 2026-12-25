@@ -1,7 +1,7 @@
 # Inventory, craft, items, UI
 
 Root: `Assets/Scripts/Model/InventoryModel/`, `Assets/Scripts/UI/`, `Assets/Scripts/ScriptableData/Item/`.
-Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/CraftModelTests.cs`.
+Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/PlayerItemLedgerTests.cs`, `ItemQualityTests.cs`. Craft: `docs/map/craft.md`.
 
 ## Entry points
 
@@ -9,7 +9,6 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 |---|---|---|
 | `InventoryModel` | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | Pure model: slots, stacks |
 | `EventDrivenInventoryProxy` | `Assets/Scripts/Model/InventoryModel/EventDrivenInventoryProxy.cs` | Wrapper that raises added / removed / changed events |
-| `CraftModel` | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | Recipes (`CraftRecipe`), matching; shared catalogue `CraftModel.Shared` |
 | `UIInventory` | `Assets/Scripts/UI/Inventory/UIInventory.cs` | `ISetAble` service. Setup waits for the owner profile before binding inventory events |
 | `HudMessage`, `HudText` | `Assets/Scripts/UI/Inventory/HudMessage.cs`, `HudText.cs` | Urgent message above the hotbar and its English string table; each line also enters `EventJournal` |
 | `ColdHintPresenter`, `ColdHintRule` | `Assets/Scripts/UI/Inventory/ColdHintPresenter.cs`, `ColdHintRule.cs` | One cold-night hint per session from state: night, outside a nest, drain above 1 |
@@ -20,7 +19,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 | `EmberTool` | `Assets/Scripts/Editor/EmberTool.cs` | Menu Tools/Ravine/Dev/Create Ember: unplaceable item `Ember` whose `ObjectInfo` has `emitsWhenHeld` (held in the active hotbar cell) |
 | `BranchMenu` | `Assets/Scripts/Editor/BranchMenu.cs` | Menu Tools/Ravine/World/Create Branches: fuel item `Branch`, spawn profiles under birch and spruce, one more object in their death patterns |
 | `WorldEditFeedback` | `Assets/Scripts/UI/Inventory/WorldEditFeedback.cs` | Local human only: refusal marker with a short reason and `UISoundSystem.PlayDeny`; pick-up icon flight to the slot |
-| `CraftService` | `Assets/Scripts/UI/CraftService.cs` | Checks recipes, drives the progress bar, reports a remote player's craft to the server |
+| `CraftService` | `Assets/Scripts/UI/CraftService.cs` | The craft cells as one attempt: mix, progress bar, request, delivery of the product |
 | `CraftPresenter` | `Assets/Scripts/UI/CraftPresenter.cs` | Presenter of the craft panel |
 | `UIDragger` | `Assets/Scripts/UI/Inventory/UIDragger.cs` | Drag and drop, mouse and touch |
 | `ItemDescriptionRegistry` | `Assets/Scripts/ScriptableData/Item/Description/ItemDescriptionRegistry.cs` | Per observer cache of procedural descriptions; falls back to `info.description` |
@@ -32,13 +31,13 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 ## Data flow
 
 1. The player's `EventBusComponent` raises place and pick-up events; `UIInventory` updates the model through the proxy.
-2. `CraftService` matches the craft grid against `CraftModel.Shared`; recipe indices are the same on client and server.
-3. For a remote player the craft is also sent with `PlayerEntity.RequestCraft`; the server validates it against `PlayerItemLedger`.
+2. `CraftService` sends the mix of the craft cells with `PlayerEntity.RequestCraft`, as host and as client; `CraftResultEvent` releases the reservation and changes the inventory.
+3. Every result event of a spent unit names its quality (`ItemQuality`), so `InventoryMirror.Consume` removes the same unit as the server.
 4. The server validates UI slot layouts against slot kinds, item limits and ledger totals before saving them.
    Old profiles without layouts initialize items in storage slots.
 5. The server side of placement and pick-up is in `docs/map/player-net.md`.
 6. A fuel deposit or a blueprint reserves its stock at send time (`IPlacementSource.TryReserveObjects`); the result event releases it.
-   `UIInventory` consumes one unit on an Ok `DepositResultEvent`, and the first `Placed` cells' materials on `PlaceBlueprintResultEvent` (`BlueprintInfo.Tally`).
+   `UIInventory` consumes one unit on an Ok `DepositResultEvent`, and the units listed in `Spent` on `PlaceBlueprintResultEvent`.
 7. Use in the item context menu (RMB on a slot): `UIItemContextMenu` asks `IItemUse` (`UIInventory`); food goes to `PlayerController.RequestEat`, `EatResultEvent` consumes one unit.
 
 ## Item data
@@ -83,9 +82,9 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Cr
 ## Invariants
 
 - The inventory model has no Unity or UI dependency.
-- Item identity is `InventoryItemInfo.id`, not the C# type: stacking, `HasItem`, `Remove` and saves compare ids; ids are never renamed after release.
+- Item identity is `InventoryItemInfo.id`, not the C# type: `HasItem`, `Remove` and saves compare ids; ids are never renamed after release.
 - `InfoManager` keys `DataItems` by id; an asset missing from `DataItems` cannot be loaded from a save.
-- Recipe indices are part of the client / server contract: reordering `CraftModel.Shared` breaks remote crafting.
+- Stacking compares item id and quality (`InventorySlot.Holds`).
 - Lore files are untrusted input: validated on import and again on load, rendered with `<>{}` removed (`docs/SECURITY.md` sections 7 and 11).
 - UI is not a hot path; clarity over speed (`docs/OPTIMIZATION.md` section 9).
 

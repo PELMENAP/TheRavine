@@ -105,7 +105,7 @@ namespace TheRavine.Inventory
             for (int i = 0; i < craftCells.Count; i++)
             {
                 if (craftCells[i] == null) continue;
-                craftCells[i].SetKind(SlotKind.Craft);
+                craftCells[i].SetKind(i < CraftMix.MaxParts ? SlotKind.Craft : SlotKind.CraftSpare);
                 AddUniqueSlot(slotList, craftCells[i]);
             }
             if (craftService.ResultCell != null)
@@ -158,7 +158,7 @@ namespace TheRavine.Inventory
             player = local;
             inventoryInputHandler.RegisterInput(local);
             uIDragger.SetUp(eventDrivenInventoryProxy, local.GetEntityComponent<MainComponent>(), local);
-            craftService.SetUp(infoManager, eventDrivenInventoryProxy, local);
+            craftService.SetUp(infoManager, eventDrivenInventoryProxy, objectSystem, local, OnCraftOutcome);
             await LoadInventoryDataAsync(local);
         }
 
@@ -181,6 +181,7 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<PlaceResultEvent>(OnPlaceResult);
                 playerEventBus.Unsubscribe<DepositResultEvent>(OnDepositResult);
                 playerEventBus.Unsubscribe<EatResultEvent>(OnEatResult);
+                playerEventBus.Unsubscribe<CraftResultEvent>(OnCraftResult);
                 playerEventBus.Unsubscribe<ForageResultEvent>(OnForageResult);
                 playerEventBus.Unsubscribe<DeedEvent>(OnDeed);
                 playerEventBus.Unsubscribe<MarketResultEvent>(OnMarketResult);
@@ -262,6 +263,7 @@ namespace TheRavine.Inventory
             playerEventBus.Subscribe<PlaceResultEvent>(OnPlaceResult);
             playerEventBus.Subscribe<DepositResultEvent>(OnDepositResult);
             playerEventBus.Subscribe<EatResultEvent>(OnEatResult);
+            playerEventBus.Subscribe<CraftResultEvent>(OnCraftResult);
             playerEventBus.Subscribe<ForageResultEvent>(OnForageResult);
             playerEventBus.Subscribe<DeedEvent>(OnDeed);
             playerEventBus.Subscribe<MarketResultEvent>(OnMarketResult);
@@ -277,6 +279,7 @@ namespace TheRavine.Inventory
             playerEventBus.Subscribe<RestResultEvent>(OnRestResult);
             playerEventBus.Subscribe<CourtResultEvent>(OnCourtResult);
             playerEventBus.Subscribe<CourtOutcomeEvent>(OnCourtOutcome);
+            craftService.OnInventoryCraftCheck(this);
         }
 
 #if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
@@ -453,35 +456,41 @@ namespace TheRavine.Inventory
 
             PendingPlace pending = pendingPlaces[0];
             pendingPlaces.RemoveAt(0);
-            if (!e.Ok)
+            if (!e.Ok && e.Edit != (byte)WorldEditResult.FellApart)
             {
                 logger.LogInfo($"[UIInventory] Размещение в {Position2Int.UnpackToVector(e.Position)} отклонено: {(WorldEditResult)e.Edit}/{(PlacementResult)e.Placement}");
                 return;
             }
             if (pending.Position != e.Position || pending.Level != e.Level) return;
 
+            // The server named the unit it took; the cell it was placed from gives it when it holds such a one.
+            string id = pending.Item.info.id;
+            var quality = new ItemQuality(e.Flaw, e.Defect);
             InventorySlot slot = pending.Cell.slot;
-            if (slot == null || slot.item != pending.Item) return;
-
-            eventDrivenInventoryProxy.ConsumeFromSlot(this, slot, 1);
+            if (slot != null && slot.Holds(id, quality)) eventDrivenInventoryProxy.ConsumeFromSlot(this, slot, 1);
+            else InventoryMirror.Consume(eventDrivenInventoryProxy, this, id, 1, quality);
         }
 
-        public bool TryReserveObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts)
+        public bool TryReserveObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts, bool sound = false)
         {
             if (eventDrivenInventoryProxy == null || objectSystem == null) return false;
             for (int i = 0; i < objectIds.Length; i++)
             {
                 string id = ItemIdOf(objectIds[i]);
-                if (!spendReservation.Fits(id, counts[i], eventDrivenInventoryProxy.GetItemAmount(id))) return false;
+                if (id == null) return false;
+                int held = eventDrivenInventoryProxy.GetItemAmount(id);
+                if (sound
+                    ? !spendReservation.FitsSound(id, counts[i], held, ItemStocks.CountOf(eventDrivenInventoryProxy, id, ItemQuality.Sound))
+                    : !spendReservation.Fits(id, counts[i], held)) return false;
             }
-            for (int i = 0; i < objectIds.Length; i++) spendReservation.Reserve(ItemIdOf(objectIds[i]), counts[i]);
+            for (int i = 0; i < objectIds.Length; i++) spendReservation.Reserve(ItemIdOf(objectIds[i]), counts[i], sound);
             return true;
         }
 
-        public void ReleaseObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts)
+        public void ReleaseObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts, bool sound = false)
         {
             if (objectSystem == null) return;
-            for (int i = 0; i < objectIds.Length; i++) spendReservation.Release(ItemIdOf(objectIds[i]), counts[i]);
+            for (int i = 0; i < objectIds.Length; i++) spendReservation.Release(ItemIdOf(objectIds[i]), counts[i], sound);
         }
 
         private string ItemIdOf(int objectId) => objectSystem.GetInfo(objectId)?.InventoryItemInfo?.id;
@@ -491,7 +500,8 @@ namespace TheRavine.Inventory
             ReadOnlySpan<int> ids = stackalloc int[] { e.ObjectId };
             ReadOnlySpan<int> one = stackalloc int[] { 1 };
             ReleaseObjects(ids, one);
-            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.DepositUnits(e.Result));
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.DepositUnits(e.Result),
+                new ItemQuality(e.Flaw, e.Defect));
             colonyAct?.OnDeposit(e.Result);
         }
 
@@ -501,8 +511,8 @@ namespace TheRavine.Inventory
             if (e.Reserved <= 0) return;
             ReadOnlySpan<int> ids = stackalloc int[] { e.ObjectId };
             ReadOnlySpan<int> counts = stackalloc int[] { e.Reserved };
-            ReleaseObjects(ids, counts);
-            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), e.Taken);
+            ReleaseObjects(ids, counts, true);
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), e.Taken, ItemQuality.Sound);
         }
 
         private void OnMarketGoods(AEntity entity, MarketGoodsEvent e)
@@ -541,8 +551,33 @@ namespace TheRavine.Inventory
             ReadOnlySpan<int> ids = stackalloc int[] { e.ObjectId };
             ReadOnlySpan<int> one = stackalloc int[] { 1 };
             ReleaseObjects(ids, one);
-            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.EatUnits(e.Result));
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.EatUnits(e.Result),
+                new ItemQuality(e.Flaw, e.Defect));
             if (e.Result != (byte)EatResult.Ok) hudMessage?.Show(HudText.EatRefusal(e.Result), messageSeconds);
+        }
+
+        private void OnCraftResult(AEntity entity, CraftResultEvent e)
+        {
+            Span<int> ids = stackalloc int[CraftMix.MaxParts];
+            Span<int> counts = stackalloc int[CraftMix.MaxParts];
+            int parts = Mathf.Min(e.Mix.Count, CraftMix.MaxParts);
+            for (int i = 0; i < parts; i++)
+            {
+                ids[i] = e.Mix.IdAt(i);
+                counts[i] = e.Mix.UnitsAt(i);
+            }
+            ReleaseObjects(ids[..parts], counts[..parts], true);
+            if (!e.Outcome.Refused)
+                for (int i = 0; i < parts; i++)
+                    InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(ids[i]), counts[i] - e.Returned.UnitsOf(ids[i]), ItemQuality.Sound);
+            craftService.OnResult(in e.Outcome);
+        }
+
+        private void OnCraftOutcome(CraftOutcome outcome)
+        {
+            string text = HudText.CraftResult(in outcome, objectSystem.GetInfo(outcome.ResultId)?.InventoryItemInfo?.title, in SimulationRules.Frame);
+            hudMessage?.Show(text, messageSeconds);
+            if (outcome.Made) EventJournal.Add(text);
         }
 
         private void OnForageResult(AEntity entity, ForageResultEvent e) => colonyAct?.OnForage(e.Result);
@@ -559,9 +594,10 @@ namespace TheRavine.Inventory
             int kinds = blueprint.Tally(blueprint.CellCount, ids, counts);
             ReleaseObjects(ids[..kinds], counts[..kinds]);
 
-            kinds = blueprint.Tally(e.Placed, ids, counts);
-            for (int i = 0; i < kinds; i++)
-                InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(ids[i]), counts[i]);
+            // In threes: object id, quality key, units.
+            for (int i = 0; e.Spent != null && i + 2 < e.Spent.Length; i += 3)
+                InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.Spent[i]), e.Spent[i + 2], ItemQuality.FromKey(e.Spent[i + 1]));
+            if (e.Edit == (byte)WorldEditResult.FellApart) hudMessage?.Show(HudText.FellApart, messageSeconds);
         }
 
         private void OnInventoryStateChanged(object sender)
@@ -683,6 +719,7 @@ namespace TheRavine.Inventory
         {
             if (tester == null) return Array.Empty<SerializableInventorySlot>();
             var items = tester.Serialize();
+            craftService.Forget();
             tester.SetDataFromSerializableList(Array.Empty<SerializableInventorySlot>());
             return items;
         }

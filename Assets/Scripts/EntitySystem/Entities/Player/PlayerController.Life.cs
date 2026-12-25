@@ -171,11 +171,17 @@ namespace TheRavine.EntityControl
                 if (item == null || !objects.TryGetIdByPrefab(item.prefab, out int objectId)) continue;
                 ObjectInfo info = objects.GetInfo(objectId);
                 if (info == null) continue;
+                // The world keeps no quality: each flawed unit falls whole or in pieces.
+                var quality = new ItemQuality(slot.flaw, slot.defect);
+                int whole = 0;
+                for (int unit = 0; unit < slot.amount; unit++)
+                    if (CraftLaw.Settle(quality, Roll())) whole++;
+                if (whole == 0) continue;
                 while (next < DropRing)
                 {
                     long cell = Position2Int.Pack(cx + next % 5 - 2, cz + next / 5 - 2);
                     next++;
-                    if (map.TryPlaceSnapped(cell, info, slot.amount, 0) == PlacementResult.Ok) break;
+                    if (map.TryPlaceSnapped(cell, info, whole, 0) == PlacementResult.Ok) break;
                 }
             }
         }

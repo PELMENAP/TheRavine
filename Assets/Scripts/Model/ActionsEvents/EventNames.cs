@@ -5,20 +5,20 @@ public struct PickUpEvent : IGameEvent { public long Position; public byte Level
 public struct MineEvent : IGameEvent { public long Position; public byte Level; public float Seconds; }
 public struct PlaceEvent : IGameEvent { public long Position; public byte Level; }
 public struct PickUpResultEvent : IGameEvent { public long Position; public byte Level; public int PrefabId; public int Amount; public bool Ok; }
-public struct PlaceResultEvent : IGameEvent { public long Position; public byte Level; public bool Ok; public byte Edit; public byte Placement; }
-public struct DepositResultEvent : IGameEvent { public int ObjectId; public byte Result; }
+public struct PlaceResultEvent : IGameEvent { public long Position; public byte Level; public bool Ok; public byte Edit; public byte Placement; public byte Flaw; public byte Defect; }
+public struct DepositResultEvent : IGameEvent { public int ObjectId; public byte Result; public byte Flaw; public byte Defect; }
 public struct NothingHeldEvent : IGameEvent { }
 public struct MarketResultEvent : IGameEvent { public byte Action; public int ObjectId; public int Reserved; public int Taken; public byte Result; public int LotId; public int Filled; }
 public struct MarketGoodsEvent : IGameEvent { public int ObjectId; public int Amount; }
 public struct MarketLineEvent : IGameEvent { public byte Kind; public int ObjectId; public long Price; public long Other; public long Reference; public int Quantity; public int LotId; }
 public struct LobbyResultEvent : IGameEvent { public byte Result; public byte Error; public int LawId; public long Offer; public long Asked; }
 public struct CasinoResultEvent : IGameEvent { public byte Verb; public byte Result; public long Win; public long Balance; public long Limit; public bool CanGamble; public byte Card; public byte[] Grids; }
-public struct EatResultEvent : IGameEvent { public int ObjectId; public byte Result; }
+public struct EatResultEvent : IGameEvent { public int ObjectId; public byte Result; public byte Flaw; public byte Defect; }
 public struct ForageResultEvent : IGameEvent { public byte Result; }
 public struct MarkResultEvent : IGameEvent { public byte Kind; public bool Ok; }
 public struct CourtResultEvent : IGameEvent { public byte Result; }
 public struct CourtOutcomeEvent : IGameEvent { public byte Outcome; }
-public struct PlaceBlueprintResultEvent : IGameEvent { public long Anchor; public int BlueprintId; public int Placed; public int Failed; public byte Refusal; public byte Edit; public byte Placement; }
+public struct PlaceBlueprintResultEvent : IGameEvent { public long Anchor; public int BlueprintId; public int Placed; public int Failed; public byte Refusal; public byte Edit; public byte Placement; public int[] Spent; }
 public struct BuildResultEvent : IGameEvent { public byte Result; }
 public struct RestResultEvent : IGameEvent { public byte Result; public bool Resting; }
 public struct FightResultEvent : IGameEvent { public byte Act; public byte Result; public float Ready; }

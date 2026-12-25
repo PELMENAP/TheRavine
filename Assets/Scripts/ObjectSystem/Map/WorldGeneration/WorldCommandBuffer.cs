@@ -222,7 +222,9 @@ namespace TheRavine.Generator
         Rejected = 5,
         Refused = 6,
         NotOwned = 7,
-        NeedsTool = 8
+        NeedsTool = 8,
+        // The unit was flawed and did not survive being put down: it is spent and nothing stands.
+        FellApart = 9
     }
 
     public interface IBlueprintStock

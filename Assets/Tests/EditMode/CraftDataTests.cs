@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using TheRavine.ObjectControl;
+using UnityEditor;
+
+// The recipes and materials as they lie in the project.
+public class CraftDataTests
+{
+    private const string Menu = "Tools/Ravine/World/Create Craft Things";
+
+    private SimulationRules _rules;
+    private CraftCatalog _catalog;
+    private readonly List<int> _materials = new();
+
+    [SetUp]
+    public void SetUp()
+    {
+        _rules = TestRules.Bind();
+        _materials.Clear();
+        CraftAttractor[] attractors = CraftAttractor.LoadAll();
+        if (attractors.Length == 0) Assert.Ignore($"No recipes in the project: run {Menu} and commit its assets");
+
+        var registry = AssetDatabase.FindAssets("t:ObjectInfoRegistry").Select(AssetDatabase.GUIDToAssetPath)
+            .Select(AssetDatabase.LoadAssetAtPath<ObjectInfoRegistry>).First(r => r.objectInfos.Count > 0);
+        registry.Rebuild();
+        ref readonly SimulationRules.RulesFrame r = ref SimulationRules.Frame;
+        var traits = new ObjectTraits[registry.IdCapacity];
+        for (int id = 0; id < traits.Length; id++) traits[id] = ObjectTraits.Derive(registry.Get(id), in r);
+        _catalog = new CraftCatalog(registry, traits, attractors);
+        Assert.AreEqual(attractors.Length, _catalog.AttractorCount, "a recipe is left out: Tools/Ravine/Items/Validate names the reason");
+        for (int id = 0; id < registry.IdCapacity; id++)
+            if (_catalog.IsMaterial(id)) _materials.Add(id);
+    }
+
+    [TearDown]
+    public void TearDown() => TestRules.Release(_rules);
+
+    [Test]
+    public void EveryRecipeHasASoundMixInSomeSurroundings()
+    {
+        ref readonly SimulationRules.RulesFrame r = ref SimulationRules.Frame;
+        var open = new HashSet<int>();
+        for (int i = 0; i < _catalog.AttractorCount; i++) open.Add(_catalog.At(i).Number);
+
+        var mixes = new List<CraftMix>();
+        // Fewer kinds first: nearly every recipe is found among the small mixes.
+        for (int kinds = 1; kinds <= CraftMix.MaxParts && open.Count > 0; kinds++)
+        {
+            mixes.Clear();
+            Collect(default, 0, kinds, r.CraftMaxUnitsPerPart, mixes);
+            foreach (CraftAmbient ambient in new[] { CraftAmbient.None, CraftAmbient.Hearth, CraftAmbient.Frost })
+            {
+                MaterialVector shift = CraftLaw.ShiftOf(ambient, 1f, in r);
+                foreach (CraftMix mix in mixes)
+                {
+                    if (mix.TotalUnits < r.CraftMinUnits) continue;
+                    CraftOutcome outcome = CraftLaw.Evaluate(in mix, in shift, _catalog, in r);
+                    if (outcome.Made && outcome.Flaw == 0) open.Remove(outcome.Number);
+                }
+            }
+        }
+        CollectionAssert.IsEmpty(open, "recipes without a sound mix");
+    }
+
+    private void Collect(CraftMix mix, int from, int kinds, int maxUnits, List<CraftMix> into)
+    {
+        if (kinds == 0)
+        {
+            into.Add(mix);
+            return;
+        }
+        for (int i = from; i < _materials.Count; i++)
+            for (int units = 1; units <= maxUnits; units++)
+            {
+                CraftMix next = mix;
+                next.Add(_materials[i], units);
+                Collect(next, i + 1, kinds - 1, maxUnits, into);
+            }
+    }
+}

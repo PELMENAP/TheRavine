@@ -61,7 +61,7 @@ namespace TheRavine.EntityControl
             if (kind == FoodKind.Large) return ForageResult.Nothing;
 
             float yield = body.EatYield(kind, in r);
-            float most = kind == FoodKind.Meat ? r.CorpseBiteEnergy : r.EatEnergyFood;
+            float most = kind == FoodKind.Meat ? r.CorpseBiteEnergy : r.EatEnergyFood * index.YieldOfThing(cell);
             if (!(yield > 0f)) return ForageResult.Nothing;
             if (!CreatureCore.FitsStomach(digestion, most * yield, in r)) return ForageResult.Full;
             if (!index.TryClaim(cell, null, SimulationClock.TimeD, out var claim, true)) return ForageResult.Nothing;

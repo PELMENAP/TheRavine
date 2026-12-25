@@ -112,6 +112,7 @@ public sealed class SimulationLog : IDisposable
         ("flow_gut_hold",          f => f.GutHold),
         ("flow_gut_release",       f => f.GutRelease),
         ("flow_trade_intake",      f => f.TradeIntake),
+        ("flow_craft_return",      f => f.CraftReturn),
         ("flow_inflow",            f => f.Inflow),
         ("flow_codex",             f => f.Codex),
         ("flow_outflow",           f => f.Outflow),

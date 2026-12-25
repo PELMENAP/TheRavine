@@ -90,6 +90,7 @@ namespace TheRavine.Inventory
                         var item = infoManager.GetInventoryItem(slotData.title, slotData.amount);
                         if (item != null)
                         {
+                            item.state.quality = QualityOf(slotData);
                             slot.SetItem(item);
                         }
                     }
@@ -101,6 +102,9 @@ namespace TheRavine.Inventory
             inventoryProxy._inventory.ReplaceSlots(inventorySlots);
             RefreshAllSlots();
         }
+
+        private static ItemQuality QualityOf(SerializableInventorySlot slot)
+            => ItemQuality.IsValid(slot.flaw, slot.defect) ? new ItemQuality(slot.flaw, slot.defect) : ItemQuality.Sound;
 
         public SerializableInventorySlot[] Serialize() => inventoryProxy.GetSerializable();
 
@@ -116,7 +120,9 @@ namespace TheRavine.Inventory
                 if (slot == null) return false;
                 if (slot.isEmpty) continue;
                 var item = infoManager.GetInventoryItem(slot.title, slot.amount);
-                if (item == null || !restored.TryToAdd(item)) return false;
+                if (item == null) return false;
+                item.state.quality = QualityOf(slot);
+                if (!restored.TryToAdd(item)) return false;
             }
             inventoryProxy._inventory.ReplaceSlots(new List<InventorySlot>(restored.Slots));
             RefreshAllSlots();

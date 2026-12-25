@@ -354,9 +354,9 @@ public static class CreatureCore
         => Metabolize(stats, mortality, dt, movementEnergy, metabolismMultiplier, basalMul, in r,
             0f, out metabolismCredit, out _, out _, out _, out _, out _, out _);
 
-    public static float ReleaseFuel(WarmthField warmth, EnergyLedger ledger, float2 position, int amount, in SimulationRules.RulesFrame r)
+    public static float ReleaseFuel(WarmthField warmth, EnergyLedger ledger, float2 position, int amount, in SimulationRules.RulesFrame r, float yieldMul = 1f)
     {
-        float heat = amount * r.ObjectFuelHeatPerUnit;
+        float heat = amount * r.ObjectFuelHeatPerUnit * yieldMul;
         if (warmth == null || !(heat > 0f) || !math.isfinite(heat)) return 0f;
         warmth.Add(warmth.Index(position), heat);
         if (ledger != null)
@@ -380,9 +380,10 @@ public static class CreatureCore
         return heat;
     }
 
-    public static float DepositFuel(WarmthField warmth, EnergyLedger ledger, ColonyStats stats, float2 position, int amount, in SimulationRules.RulesFrame r)
+    public static float DepositFuel(WarmthField warmth, EnergyLedger ledger, ColonyStats stats, float2 position, int amount, in SimulationRules.RulesFrame r,
+        float yieldMul = 1f)
     {
-        float heat = ReleaseFuel(warmth, ledger, position, amount, in r);
+        float heat = ReleaseFuel(warmth, ledger, position, amount, in r, yieldMul);
         if (heat > 0f && stats != null)
         {
             stats.RecordInteraction(ColonyStats.Interaction.ObjectsPlaced);

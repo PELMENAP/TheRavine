@@ -32,7 +32,8 @@ namespace TheRavine.EntityControl
             if (sequence == 0) sequence = ++nextLayoutSequence;
             InventoryLayoutBeginServerRpc(sequence, slots.Length);
             for (int i = 0; i < slots.Length; i++)
-                InventoryLayoutSlotServerRpc(sequence, i, slots[i].isEmpty, slots[i].amount, new FixedString512Bytes(slots[i].title ?? string.Empty));
+                InventoryLayoutSlotServerRpc(sequence, i, slots[i].isEmpty, slots[i].amount, slots[i].flaw, slots[i].defect,
+                    new FixedString512Bytes(slots[i].title ?? string.Empty));
             InventoryLayoutCommitServerRpc(sequence);
             return sequence;
         }
@@ -54,13 +55,16 @@ namespace TheRavine.EntityControl
         }
 
         [ServerRpc]
-        private void InventoryLayoutSlotServerRpc(ulong sequence, int index, bool empty, int amount, FixedString512Bytes title)
+        private void InventoryLayoutSlotServerRpc(ulong sequence, int index, bool empty, int amount, byte flaw, byte defect, FixedString512Bytes title)
         {
             if (!ProfileAuthorityReady || pendingLayout == null || sequence != pendingLayoutSequence ||
                 (uint)index >= (uint)pendingLayout.Length || pendingLayoutReceived[index] || title.Length > PlayerProfileStore.MaxIdBytes ||
-                amount < 0 || (empty ? amount != 0 : amount == 0 || title.Length == 0)) return;
+                amount < 0 || !ItemQuality.IsValid(flaw, defect) || (empty ? amount != 0 || flaw != 0 : amount == 0 || title.Length == 0)) return;
             pendingLayoutReceived[index] = true;
-            pendingLayout[index] = new SerializableInventorySlot { isEmpty = empty, title = title.ToString(), amount = amount };
+            pendingLayout[index] = new SerializableInventorySlot
+            {
+                isEmpty = empty, title = title.ToString(), amount = amount, flaw = flaw, defect = defect
+            };
             pendingLayoutRemaining--;
         }
 
@@ -87,29 +91,73 @@ namespace TheRavine.EntityControl
             if (IsOwner && !IsServer && sequence > acknowledgedLayoutSequence) acknowledgedLayoutSequence = sequence;
         }
 
-        public bool RequestCraft(int recipeIndex)
+        private bool UsesLedger => IsServer && !IsOwner;
+
+        // What the server reads the qualities of a player's things from: the ledger of a remote one, the inventory of the host itself.
+        private IItemStock ServerStock =>
+            UsesLedger ? ledger : ServiceLocator.Services.TryGet(out EventDrivenInventoryProxy own) ? own : null;
+
+        // The parts are held back until the answer comes; it says what of them is gone.
+        public bool RequestCraft(in CraftMix request, CraftAmbient ambient)
         {
-            if (!IsSpawned || !IsOwner || IsServer || recipeIndex < 0) return false;
-            CraftRequestServerRpc(recipeIndex);
+            if (!IsSpawned || !IsOwner) return false;
+            ref readonly var r = ref SimulationRules.Frame;
+            if (!request.TryNormalise(r.CraftMinUnits, r.CraftMaxUnitsPerPart, out CraftMix mix)) return false;
+
+            Span<int> ids = stackalloc int[CraftMix.MaxParts];
+            Span<int> counts = stackalloc int[CraftMix.MaxParts];
+            for (int i = 0; i < mix.Count; i++)
+            {
+                ids[i] = mix.IdAt(i);
+                counts[i] = mix.UnitsAt(i);
+            }
+            if (!ReserveStock(ids[..mix.Count], counts[..mix.Count], true)) return false;
+            CraftRequestServerRpc(mix, (byte)ambient);
             return true;
         }
 
-        private bool UsesLedger => IsServer && !IsOwner;
-
         [ServerRpc]
-        private void CraftRequestServerRpc(int recipeIndex)
+        private void CraftRequestServerRpc(CraftMix mix, byte ambient)
         {
-            if (!ProfileAuthorityReady || !UsesLedger || !TryConsumeCraft()) return;
-            if (!CraftModel.Shared.TryGet(recipeIndex, out CraftRecipe recipe)) return;
-
-            double now = Time.unscaledTimeAsDouble;
-            if (now < craftReadyTime) return;
-            if (!ledger.TryCraft(recipe)) return;
-            allowedCraftResult = recipe.Result.id;
-            allowedCraftAmount = recipe.ResultCount;
-
-            craftReadyTime = now + math.max(0f, recipe.TimeToComplete) * craftTimeTolerance;
+            CraftMix returned = default;
+            CraftOutcome outcome = !ProfileAuthorityReady ? CraftOutcome.Refuse(CraftRefusal.NotReady)
+                : !TryConsumeCraft() ? CraftOutcome.Refuse(CraftRefusal.Busy)
+                : ServerCraft(in mix, ambient, out returned);
+            if (outcome.Refused) refusedEdits++;
+            CraftResultClientRpc(mix, returned, outcome, OwnerTarget());
         }
 
+        private CraftOutcome ServerCraft(in CraftMix mix, byte ambient, out CraftMix returned)
+        {
+            returned = default;
+            if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value) return CraftOutcome.Refuse(CraftRefusal.Dead);
+            IItemStock stock = ServerStock;
+            if (stock == null || !ServiceLocator.Services.TryGet(out ObjectSystem objects)) return CraftOutcome.Refuse(CraftRefusal.NotReady);
+            ServiceLocator.Services.TryGet(out WarmthField warmth);
+
+            Vector3 self = transform.position;
+            var at = new float2(self.x, self.z);
+            var place = new CraftPlace
+            {
+                Ambient = (CraftAmbient)ambient,
+                Warmth = warmth != null ? warmth.Read(warmth.Index(at)) : 0f,
+                Winter = SeasonClock.WinterApproach(SimulationClock.Time),
+            };
+            CraftOutcome outcome = PlayerCraft.Try(player.Body, stock, UsesLedger ? ledger : null, objects.infoRegistry, CraftCatalog.For(objects.infoRegistry),
+                in mix, in place, Time.unscaledTimeAsDouble, craftTimeTolerance, ref craftReadyTime, Roll, in SimulationRules.Frame,
+                out returned, out float lostFood);
+            if (lostFood > 0f && ServiceLocator.Services.TryGet(out ChunkFoodIndex food))
+            {
+                ServiceLocator.Services.TryGet(out EnergyLedger energy);
+                PlayerCraft.ReturnFood(food, energy, at, lostFood);
+            }
+            return outcome;
+        }
+
+        [ClientRpc]
+        private void CraftResultClientRpc(CraftMix mix, CraftMix returned, CraftOutcome outcome, ClientRpcParams rpcParams = default)
+        {
+            if (IsOwner) entityEventBus?.Invoke(playerEntity, new CraftResultEvent { Mix = mix, Returned = returned, Outcome = outcome });
+        }
     }
 }

@@ -52,13 +52,13 @@ Connections use protocol version 11; the world snapshot carries build-cell objec
 
 1. Architecture: host = server + client (listen server), Netcode for GameObjects.
    `GameStateMachine` supplies admission limits for every launch. Offline and test launches request a host. Failed admission returns to menu with replica status held through teardown.
-2. A client sends intent only: direction, charge, cell, recipe index. The server computes the result.
+2. A client sends intent only: direction, charge, cell, craft mix. The server computes the result.
 3. `MoveServerRpc` stores the validated intent; the server integrates stamina, acceleration and velocity in `FixedUpdate`.
 4. Intent older than `intentTimeout` counts as zero; state is broadcast every `sendInterval`, skipped when unchanged.
 5. `StopMoveServerRpc` clears the intent; speed decays at the server `Deceleration`.
 6. `JumpServerRpc(charge)`: force from `baseJumpForce` and `jumpForceCurve`; the charge is capped by `JumpChargeLimit`.
 7. Place and pick-up: `editRate` / `editBurst` budget, then shared `WorldEdits` reach, stock, level and occupancy checks.
-8. A remote player's placement is debited from `PlayerItemLedger`; pick-ups and `CraftRequestServerRpc` credit it.
+8. A remote player's placement is debited from `PlayerItemLedger`; pick-ups credit it, a craft does both (`docs/map/craft.md`).
    Layout submissions are checked against the server's slot schema, item catalogue and ledger totals.
 9. Fuel deposit (`PlayerController.Deeds.cs`, key `H`, act `CreatureAct.Deposit` with the active hotbar item id): `depositRate` / `depositBurst` budget, then `PlayerFuelDeposit.Try`;
    the same `CreatureCore.DepositFuel` as `PutCommand` makes the heat, the ledger flows and the colony interactions; the host skips the stock check (`UsesLedger`).

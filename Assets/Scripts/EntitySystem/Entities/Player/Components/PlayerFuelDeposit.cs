@@ -11,6 +11,7 @@ namespace TheRavine.EntityControl
         NotFuel,
         NoStock,
         NotReady,
+        Flawed,
     }
 
     public static class PlayerFuelDeposit
@@ -18,7 +19,7 @@ namespace TheRavine.EntityControl
         // economy and performer pay the open bounty for the delivery, as they do for an agent.
         public static FuelDepositResult Try(PlayerBody body, float2 position, ObjectInfo info, PlayerItemLedger ledger,
             WarmthField warmth, EnergyLedger energy, in SimulationRules.RulesFrame r, out float heat,
-            WorldEconomy economy = null, int performer = 0)
+            WorldEconomy economy = null, int performer = 0, ItemQuality quality = default)
         {
             heat = 0f;
             if (body == null || !body.IsAvailable) return FuelDepositResult.Dead;
@@ -27,10 +28,11 @@ namespace TheRavine.EntityControl
             if (!CreatureCore.AtNest(colony.Nest, position, body.AtNest, in r)) return FuelDepositResult.NotAtNest;
             if (!ObjectSensor.IsFuel(info)) return FuelDepositResult.NotFuel;
             if (warmth == null || !(r.ObjectFuelHeatPerUnit > 0f)) return FuelDepositResult.NotReady;
-            if (ledger != null && !ledger.TryDebit(info.InventoryItemInfo, 1)) return FuelDepositResult.NoStock;
+            if (ledger != null && !ledger.TryDebit(info.InventoryItemInfo, 1, quality)) return FuelDepositResult.NoStock;
 
             float need = Need(economy, colony, warmth, position, TaskKind.BringFuel, in r);
-            heat = CreatureCore.DepositFuel(warmth, energy, colony.Stats, position, 1, in r);
+            heat = CreatureCore.DepositFuel(warmth, energy, colony.Stats, position, 1, in r,
+                info.YieldMul * CraftLaw.YieldOf(quality, CraftChannel.Yield));
             if (!(heat > 0f)) return FuelDepositResult.NotReady;
             colony.Tasks.Complete(TaskKind.BringFuel, position, SimulationClock.TimeD, in r);
             if (need > 0f) economy.Bounties.Pay(colony.ColonyId, TaskKind.BringFuel, performer, heat, need, SimulationClock.TimeD);
@@ -47,9 +49,9 @@ namespace TheRavine.EntityControl
             if (colony == null || colony.IsWild) return FuelDepositResult.NoColony;
             if (!CreatureCore.AtNest(colony.Nest, position, body.AtNest, in r)) return FuelDepositResult.NotAtNest;
             if (!IsStorable(info, in r)) return FuelDepositResult.NotFuel;
-            float nutrition = PlayerEating.Nutrition(info.FoodKind, in r);
+            float nutrition = PlayerEating.Nutrition(info.FoodKind, in r) * info.YieldMul;
             if (!(nutrition > 0f)) return FuelDepositResult.NotReady;
-            if (ledger != null && !ledger.TryDebit(info.InventoryItemInfo, 1)) return FuelDepositResult.NoStock;
+            if (ledger != null && !ledger.TryDebit(info.InventoryItemInfo, 1, ItemQuality.Sound)) return FuelDepositResult.NoStock;
 
             stored = nutrition;
             float need = Need(economy, colony, null, position, TaskKind.BringFood, in r);
@@ -75,7 +77,7 @@ namespace TheRavine.EntityControl
             if (!ObjectSensor.IsStone(info)) return FuelDepositResult.NotFuel;
             float yield = rules.StoneBlocks(info.StoneSize);
             if (!(yield > 0f)) return FuelDepositResult.NotReady;
-            if (ledger != null && !ledger.TryDebit(info.InventoryItemInfo, 1)) return FuelDepositResult.NoStock;
+            if (ledger != null && !ledger.TryDebit(info.InventoryItemInfo, 1, ItemQuality.Sound)) return FuelDepositResult.NoStock;
 
             blocks = yield;
             colony.Nest.Stone += blocks;

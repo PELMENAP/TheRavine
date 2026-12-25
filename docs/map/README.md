@@ -37,6 +37,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/weather.md` | Storm cells, the shared wind of the chunks, tornadoes, humidity and fog, lightning, clouds |
 | `docs/map/jobs.md` | Agent motion, move planner, bird boids, menu boids |
 | `docs/map/inventory-ui.md` | Inventory, craft, item data, UI |
+| `docs/map/craft.md` | Craft by likeness of properties, material vectors, recipes, quality of things |
 | `docs/map/body-ui.md` | Body readings panel, control hints, ambient cue, body stack, age milestones |
 | `docs/map/colony-ui.md` | Colony needs reading, its RPC, panel and world marks, build and mark feedback |
 | `docs/map/guide.md` | The player guide: one lesson at a time from the state of the body and the colony |

@@ -38,7 +38,7 @@ namespace TheRavine.EntityControl
             {
                 ReadOnlySpan<int> ids = stackalloc int[] { objectId };
                 ReadOnlySpan<int> counts = stackalloc int[] { quantity };
-                if (!ReserveStock(ids, counts)) return false;
+                if (!ReserveStock(ids, counts, true)) return false;
             }
             MarketOrderServerRpc(objectId, (byte)side, quantity, price);
             return true;
@@ -119,7 +119,7 @@ namespace TheRavine.EntityControl
             PlayerBody body = player.Body;
             MarketResult check = PlayerMarket.CheckOrder(body != null && body.HasVitals, body != null && !body.IsDead,
                 SiteServices.CanTradeAt(colonies, new float2(self.x, self.z), rules), item != null && rules.EconomyGoodIndex(objectId) >= 0,
-                side, quantity, price, UsesLedger ? ledger.Count(item) : int.MaxValue, economy.Accounts.BalanceOf(MoneyAccount),
+                side, quantity, price, UsesLedger ? ledger.Count(item, ItemQuality.Sound) : int.MaxValue, economy.Accounts.BalanceOf(MoneyAccount),
                 !UsesLedger || side != (byte)OrderSide.Buy || ledger.CanCredit(item, quantity), rules);
             if (check != MarketResult.Resting) return check;
 
@@ -387,7 +387,7 @@ namespace TheRavine.EntityControl
         // The host has no item ledger: its stock was reserved by its inventory, which the result of the order empties.
         bool ITradeParty.TryEscrow(int good, int quantity)
             => !UsesLedger || (ServiceLocator.Services.TryGet(out ObjectSystem objects) &&
-                ledger.TryDebit(objects.GetInfo(good)?.InventoryItemInfo, quantity));
+                ledger.TryDebit(objects.GetInfo(good)?.InventoryItemInfo, quantity, ItemQuality.Sound));
 
         void ITradeParty.Receive(int good, int quantity)
         {

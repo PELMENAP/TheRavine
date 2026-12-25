@@ -49,7 +49,7 @@ public static partial class ItemPipelineValidator
         public DataItems[] ItemDatabases;
         public ObjectInfoRegistry[] Registries;
         public ObjectSpawnProfileSO[] Profiles;
-        public InventoryCraftInfo[] Crafts;
+        public CraftAttractor[] Attractors;
         public MapGenerator[] Generators;
         public Dictionary<string, Type> ItemTypes;
     }
@@ -121,7 +121,7 @@ public static partial class ItemPipelineValidator
         ValidateItems(db, report, fix);
         ValidateReferences(db, report);
         ValidateProfiles(db, report);
-        ValidateCrafts(db, report);
+        ValidateAttractors(db, report);
 
         if (report.Changed) AssetDatabase.SaveAssets();
 
@@ -142,7 +142,7 @@ public static partial class ItemPipelineValidator
             ItemDatabases = LoadAll<DataItems>(),
             Registries = LoadAll<ObjectInfoRegistry>(),
             Profiles = LoadAll<ObjectSpawnProfileSO>(),
-            Crafts = LoadAll<InventoryCraftInfo>(),
+            Attractors = LoadAll<CraftAttractor>(),
             Generators = LoadGenerators(),
             ItemTypes = new Dictionary<string, Type>(StringComparer.Ordinal)
         };

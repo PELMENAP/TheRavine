@@ -39,7 +39,7 @@ namespace TheRavine.EntityControl
             switch (outcome)
             {
                 case BuildingWorks.Outcome.Placed:
-                    ledger?.TryDebit(registry.Get(objectId)?.InventoryItemInfo, 1);
+                    ledger?.TryDebit(registry.Get(objectId)?.InventoryItemInfo, 1, ItemQuality.Sound);
                     return PlayerBuildResult.Placed;
                 case BuildingWorks.Outcome.Repaired: return PlayerBuildResult.Mended;
                 case BuildingWorks.Outcome.NoMaterial: return PlayerBuildResult.NoMaterial;

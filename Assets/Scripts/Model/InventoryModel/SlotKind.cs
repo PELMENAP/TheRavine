@@ -10,7 +10,9 @@ public enum SlotKind : byte
     Boots,
     Artifact,
     Craft,
-    CraftResult
+    CraftResult,
+    // A craft cell of an older grid: gives back what a save left in it and takes nothing.
+    CraftSpare
 }
 
 [Flags]
@@ -25,7 +27,8 @@ public enum SlotMask : ushort
     Boots = 1 << 5,
     Artifact = 1 << 6,
     Craft = 1 << 7,
-    CraftResult = 1 << 8
+    CraftResult = 1 << 8,
+    CraftSpare = 1 << 9
 }
 
 public static class SlotKindExtensions

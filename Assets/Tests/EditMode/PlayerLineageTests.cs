@@ -714,6 +714,10 @@ public class PlayerLineageTests
         public bool RequestPickUp(long cell, byte level) { PickedCell = cell; return true; }
         public bool RequestCourt() { Courts++; return true; }
         public bool RequestMark(byte kind) { Marks++; MarkedKind = kind; return true; }
+        public int Crafts;
+        public CraftMix CraftedMix;
+        public CraftAmbient CraftedAt;
+        public bool RequestCraft(in CraftMix mix, CraftAmbient ambient) { Crafts++; CraftedMix = mix; CraftedAt = ambient; return true; }
         public int Blueprints;
         public long BlueprintAnchor;
         public int BlueprintId;
@@ -819,6 +823,13 @@ public class PlayerLineageTests
         executor.Execute(in mark, 0f, 0.1f, 0.1f, body);
         Assert.AreEqual(1, body.Marks);
         Assert.AreEqual((byte)TaskKind.BringFood, body.MarkedKind);
+        var mix = new CraftMix();
+        mix.Add(3, 2);
+        var craft = new CreatureDecision { Act = CreatureAct.Craft, Mix = mix, Kind = (byte)CraftAmbient.Hearth };
+        executor.Execute(in craft, 0f, 0.1f, 0.1f, body);
+        Assert.AreEqual(1, body.Crafts);
+        Assert.AreEqual(2, body.CraftedMix.UnitsOf(3));
+        Assert.AreEqual(CraftAmbient.Hearth, body.CraftedAt);
         var blueprint = new CreatureDecision { Act = CreatureAct.Blueprint, Target = 33L, ObjectId = 5 };
         executor.Execute(in blueprint, 0f, 0.1f, 0.1f, body);
         Assert.AreEqual(1, body.Blueprints);

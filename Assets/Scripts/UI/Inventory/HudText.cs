@@ -62,6 +62,48 @@ namespace TheRavine.Inventory
 
         public const string UnknownResult = "unknown result";
 
+        public const string FellApart = "Flawed parts fell apart";
+
+        private static readonly string[] Defects =
+        {
+            "brittle", "blunt", "tangled", "crumbles", "overheats", "burns weakly", "conducts too much", "conducts too little",
+            "toxic", "inert", "heavy", "no weight behind it",
+        };
+
+        // Product, match and what is furthest off; a sound thing needs no diagnosis.
+        public static string CraftResult(in CraftOutcome outcome, string title, in SimulationRules.RulesFrame r)
+        {
+            if (outcome.Refused) return CraftRefusalText(outcome.Refusal);
+            string head = outcome.Made
+                ? string.Concat(title ?? UnknownResult, outcome.Units > 1 ? $" x{outcome.Units}" : string.Empty)
+                : outcome.Match >= r.CraftRoughFrom ? "Too little material" : "Scrap";
+            string match = $"{head} \u00B7 {outcome.Match} %";
+            return outcome.Defect == 0 ? match : $"{match} \u00B7 {Diagnosis(outcome.Defect)}";
+        }
+
+        // The axis, the side it is off to and what that does to a thing.
+        public static string Diagnosis(byte defect)
+        {
+            if (defect == 0 || defect > ItemQuality.MaxDefect) return string.Empty;
+            int axis = (int)CraftLaw.AxisOf(defect);
+            bool excess = CraftLaw.IsExcess(defect);
+            return $"{(MaterialAxis)axis} {(excess ? "+" : "\u2212")}, {Defects[2 * axis + (excess ? 0 : 1)]}";
+        }
+
+        public static string CraftRefusalText(CraftRefusal refusal) => refusal switch
+        {
+            CraftRefusal.Dead => "The body cannot craft now",
+            CraftRefusal.Busy => "Still busy with the last attempt",
+            CraftRefusal.BadMix => "Put at least two units together",
+            CraftRefusal.NotMaterial => "One of these is no material",
+            CraftRefusal.NoStock => "Materials are missing",
+            CraftRefusal.NoAmbient => "No hearth or frost here",
+            CraftRefusal.Tired => "Not enough energy to craft",
+            CraftRefusal.NoRoom => "Free a slot first",
+            CraftRefusal.Off => "Nothing can be crafted in this world",
+            _ => "Crafting is not ready",
+        };
+
         public static string BuildResult(byte result) => (PlayerBuildResult)result switch
         {
             PlayerBuildResult.Placed => "Cell placed",
@@ -99,6 +141,7 @@ namespace TheRavine.Inventory
             FuelDepositResult.NotFuel => "The nest takes only fuel, safe food and stone",
             FuelDepositResult.NoStock => "Nothing left to give",
             FuelDepositResult.NotReady => "The nest cannot take it now",
+            FuelDepositResult.Flawed => "The nest stores only sound things",
             _ => UnknownResult,
         };
 

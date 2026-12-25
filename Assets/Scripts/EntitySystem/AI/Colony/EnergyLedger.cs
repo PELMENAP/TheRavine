@@ -65,10 +65,12 @@ public struct EnergyFlows
     public float TradeIntake;
     // Cargo that left the tracked stocks for good: lost on the way or eaten by a player.
     public float CaravanOut;
+    // Food a failed craft gave to the soil: an inventory is in no stock, so its energy enters here.
+    public float CraftReturn;
 
     public readonly float Inflow
         => FoodSpawn + FoodMaturation + ChildStart + FuelHeat + SpawnStart + StarvationReturn + ClampGain + ViralNet + RescaleNet
-         + CellSoilIntake + CellYield + CellSeed + CellEmigrantReturn + CritterSeed + GutRelease + WoodIntake + TradeIntake;
+         + CellSoilIntake + CellYield + CellSeed + CellEmigrantReturn + CritterSeed + GutRelease + WoodIntake + TradeIntake + CraftReturn;
 
     public readonly float Outflow
         => Basal + Movement + DigestionLoss + Speech + Threaten + Dash + Strike + Reproduce + RestHeal + HealPassive
@@ -138,6 +140,7 @@ public struct EnergyFlows
         GutRelease += o.GutRelease;
         TradeIntake += o.TradeIntake;
         CaravanOut += o.CaravanOut;
+        CraftReturn += o.CraftReturn;
     }
 }
 

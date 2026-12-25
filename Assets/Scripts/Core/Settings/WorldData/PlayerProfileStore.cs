@@ -16,7 +16,7 @@ namespace TheRavine.Base
     {
         public const int TokenBytes = 32;
         private const int Magic = 0x46505256;
-        private const int Version = 7;
+        private const int Version = 8;
         public const int MaxGenes = 256;
         private const float MaxGeneMagnitude = 1e6f;
         private const int MaxSkills = 64;
@@ -26,7 +26,7 @@ namespace TheRavine.Base
         public const int MaxSlots = 256;
         public const int MaxReturns = 64;
         public const int MaxIdBytes = 256;
-        private const long MaxFileBytes = 2048L + MaxSlots * (MaxIdBytes + 13L) + MaxGenes * 4L + MaxReturns * 8L + 64L;
+        private const long MaxFileBytes = 2048L + MaxSlots * (MaxIdBytes + 15L) + MaxGenes * 4L + MaxReturns * 8L + 64L;
         private static readonly UTF8Encoding TextEncoding = new(false, true);
         private string _directory;
 
@@ -125,6 +125,8 @@ namespace TheRavine.Base
                     writer.Write(title.Length);
                     writer.Write(title);
                     writer.Write(slot.maxStack);
+                    writer.Write(slot.flaw);
+                    writer.Write(slot.defect);
                 }
                 WriteSkills(writer, profile.Skills);
                 writer.Write(profile.HasInventoryLayout);
@@ -178,7 +180,12 @@ namespace TheRavine.Base
                     if (length < 0 || length > MaxIdBytes || length > reader.BaseStream.Length - reader.BaseStream.Position) return false;
                     string title = TextEncoding.GetString(reader.ReadBytes(length));
                     int maxStack = version >= 3 ? reader.ReadInt32() : 0;
-                    loaded.Inventory[i] = new SerializableInventorySlot { isEmpty = empty, title = title, amount = amount, maxStack = maxStack };
+                    byte flaw = version >= 8 ? reader.ReadByte() : (byte)0;
+                    byte defect = version >= 8 ? reader.ReadByte() : (byte)0;
+                    loaded.Inventory[i] = new SerializableInventorySlot
+                    {
+                        isEmpty = empty, title = title, amount = amount, maxStack = maxStack, flaw = flaw, defect = defect
+                    };
                 }
                 if (version >= 2 && !TryReadSkills(reader, out loaded.Skills)) return false;
                 if (version >= 4) loaded.HasInventoryLayout = reader.ReadBoolean();
@@ -361,7 +368,8 @@ namespace TheRavine.Base
                 {
                     if (slot == null || slot.title == null || slot.amount < 0 || slot.maxStack < 0 ||
                         (slot.maxStack > 0 && slot.amount > slot.maxStack) || TextEncoding.GetByteCount(slot.title) > MaxIdBytes ||
-                        (slot.isEmpty ? slot.amount != 0 : slot.amount == 0 || slot.title.Length == 0)) return false;
+                        !ItemQuality.IsValid(slot.flaw, slot.defect) ||
+                        (slot.isEmpty ? slot.amount != 0 || slot.flaw != 0 : slot.amount == 0 || slot.title.Length == 0)) return false;
                 }
                 return true;
             }

@@ -789,6 +789,11 @@ A body is measured inside one chunk. `cell_body_mean` near 2 with a falling `cel
 A wrong default shows as: `critter_count_*` of a species at 0 (diet or breeding), `wood_removed` rising without end (`critterWoodBitePortion`), `fertility_mean` pinned at the ceiling (`critterStoneFertility`),
 one plant taking all of `plant_species_counts` (`plantImmigrationWeight`), `flow_food_spawn` near 0 for whole winters (`foodGrowthWinter`).
 
+## Column of the craft
+
+One world flow column, `flow_craft_return`, right after `flow_trade_intake` (inflow, energy, window): food lost in failed crafts of players that the soil took up.
+The same amount is in the soil return, so the residual stays zero: an inventory is in no tracked stock.
+
 ## Columns added in revision 33 (economy)
 
 One world flow column, `flow_trade_intake`, right after `flow_gut_release` (inflow, energy, window): food a colony bought on the exchange, added to nest storage.

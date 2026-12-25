@@ -126,6 +126,8 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             ObjectInfo info = _registry.GetDense(i);
             if (info == null || !info.IsFood) continue;
             if ((uint)info.Id < (uint)table.Length) table[info.Id] = true;
+            // A made thing is food where it lies, but the ground does not sprout it.
+            if (info.IsCrafted) continue;
             _foodByKind[(int)info.FoodKind] ??= info;
             if (info.FoodKind != FoodKind.Plant || _plantCount >= MaxPlantSpecies || (uint)info.Id >= (uint)_plantSlot.Length) continue;
             _plants[_plantCount] = info;
@@ -537,7 +539,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         int baseZ = Position2Int.GetY(chunkKey) << ChunkShift;
         foreach (var corpse in ecology.Corpses)
         {
-            if (!TryFoodKind(cd, corpse.Cell, out FoodKind kind) || kind != FoodKind.Meat) continue;
+            if (!TryFood(cd, corpse.Cell, out ObjectInfo food) || food.FoodKind != FoodKind.Meat) continue;
             int x = corpse.Cell & ChunkMask;
             int z = corpse.Cell / Size;
             long cell = Position2Int.Pack(baseX + x, baseZ + z);
@@ -714,58 +716,61 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         return true;
     }
 
-    private bool TryLocate(long cell, out FoodChunk fc, out ChunkData cd, out int idx, out FoodKind kind)
+    private bool TryLocate(long cell, out FoodChunk fc, out ChunkData cd, out int idx, out ObjectInfo food)
     {
         int cellX = Position2Int.GetX(cell);
         int cellZ = Position2Int.GetY(cell);
-        kind = FoodKind.Plant;
+        food = null;
         idx  = (cellZ & ChunkMask) * Size + (cellX & ChunkMask);
 
         fc = Resolve(Position2Int.Pack(cellX >> ChunkShift, cellZ >> ChunkShift), out cd);
         if (fc == null) return false;
         if (!cd.TryGetTerrainCellObject(idx, out ObjectInstInfo info)) return false;
 
-        ObjectInfo food = FoodInfoOf(info.PrefabID);
-        if (food == null) return false;
-
-        kind = food.FoodKind;
-        return true;
+        food = FoodInfoOf(info.PrefabID);
+        return food != null;
     }
 
     public bool TryGetKind(long cell, out FoodKind kind, out bool infected)
     {
         infected = false;
-        if (!TryLocate(cell, out var fc, out _, out int idx, out kind)) return false;
+        kind     = FoodKind.Plant;
+        if (!TryLocate(cell, out var fc, out _, out int idx, out ObjectInfo food)) return false;
+        kind     = food.FoodKind;
         infected = (fc.Infected[idx / Size] & (1UL << (idx & ChunkMask))) != 0UL;
         return true;
     }
+
+    // How much more than a grown one a made thing feeds.
+    public float YieldOfThing(long cell) => TryLocate(cell, out _, out _, out _, out ObjectInfo food) ? food.YieldMul : 1f;
 
     public bool TryGetTraits(long cell, out FoodTraits traits, out bool infected)
     {
         traits   = default;
         infected = false;
-        if (!TryLocate(cell, out var fc, out _, out int idx, out FoodKind kind)) return false;
-        traits   = SimulationRules.Frame.TraitsOf(kind);
+        if (!TryLocate(cell, out var fc, out _, out int idx, out ObjectInfo food)) return false;
+        traits   = SimulationRules.Frame.TraitsOf(food.FoodKind);
         infected = (fc.Infected[idx / Size] & (1UL << (idx & ChunkMask))) != 0UL;
         return true;
     }
 
-    private float NutritionOf(FoodChunk fc, int idx, FoodKind kind)
+    private float NutritionOf(FoodChunk fc, int idx, ObjectInfo food)
     {
         ref readonly var r = ref SimulationRules.Frame;
-        if (kind == FoodKind.Large) return r.LargeFoodEnergy;
+        if (food.FoodKind == FoodKind.Large) return r.LargeFoodEnergy * food.YieldMul;
 
         float maturity = fc.Maturity[idx] * (1f / 255f);
-        float energy   = r.EatEnergyFood * math.lerp(r.FoodMinNutritionFraction, 1f, maturity);
-        return kind == FoodKind.Toxic ? energy * r.ToxicNutritionMul : energy;
+        float energy   = r.EatEnergyFood * food.YieldMul * math.lerp(r.FoodMinNutritionFraction, 1f, maturity);
+        return food.FoodKind == FoodKind.Toxic ? energy * r.ToxicNutritionMul : energy;
     }
 
     public bool TryClaim(long cell, IFoodReceiver eater, double now, out FoodClaim claim, bool takeOrigin = false)
     {
         claim = default;
         claim.Origin = FruitOrigin.None;
-        if (!TryLocate(cell, out var fc, out var cd, out int idx, out FoodKind kind)) return false;
+        if (!TryLocate(cell, out var fc, out var cd, out int idx, out ObjectInfo food)) return false;
 
+        FoodKind kind  = food.FoodKind;
         claim.Kind     = kind;
         claim.Toxicity = SimulationRules.Frame.TraitsOf(kind).Toxicity;
 
@@ -783,7 +788,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
                 return true;
             }
 
-            float share = NutritionOf(fc, idx, kind) * SimulationRules.Frame.LargeFoodShare;
+            float share = NutritionOf(fc, idx, food) * SimulationRules.Frame.LargeFoodShare;
             if (!RemoveAt(fc, cd, idx, cell, out claim.Infected)) return false;
 
             var partner = _claims[slot].Eater;
@@ -793,7 +798,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             return true;
         }
 
-        claim.Energy = NutritionOf(fc, idx, kind);
+        claim.Energy = NutritionOf(fc, idx, food);
         int origin = FruitOrigin.None;
         bool fruit = _fruit.Count > 0 && _fruit.TryGetValue(cell, out origin);
         // The eater takes the origin block over; RemoveAt then finds none to free.
@@ -857,7 +862,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         int lx = idx & ChunkMask;
         infected = (fc.Infected[lz] & (1UL << lx)) != 0UL;
 
-        double energy = TryFoodKind(cd, idx, out FoodKind kind) && kind != FoodKind.Meat ? NutritionOf(fc, idx, kind) : 0.0;
+        double energy = TryFood(cd, idx, out ObjectInfo food) && food.FoodKind != FoodKind.Meat ? NutritionOf(fc, idx, food) : 0.0;
         int prefabId = cd.TryGetTerrainCellObject(idx, out ObjectInstInfo removed) ? removed.PrefabID : 0;
         if (!cd.RemoveTerrainCellObject(idx)) return false;
         CountPlant(fc, prefabId, -1);
@@ -916,7 +921,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         fc.Count++;
         CountPlant(fc, food.Id, 1);
         fc.BuiltFoodRevision = cd.FoodRevision;
-        if (kind != FoodKind.Meat) AddFood(fc, NutritionOf(fc, idx, kind));
+        if (kind != FoodKind.Meat) AddFood(fc, NutritionOf(fc, idx, food));
 
         FoodCount++;
         return true;
@@ -1259,7 +1264,8 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
         int x = (Position2Int.GetX(key) << ChunkShift) + (idx & ChunkMask);
         int z = (Position2Int.GetY(key) << ChunkShift) + idx / Size;
-        return AddAt(fc, cd, x, z, FoodKind.Plant, PickPlant(fc, in r)) ? NutritionOf(fc, idx, FoodKind.Plant) : 0f;
+        ObjectInfo plant = PickPlant(fc, in r);
+        return AddAt(fc, cd, x, z, FoodKind.Plant, plant) ? NutritionOf(fc, idx, plant) : 0f;
     }
 
     // A species sprouts in proportion to its plants already in the chunk, plus the immigration weight.
@@ -1514,7 +1520,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             if (fc == null || !AddAt(fc, cd, x, z, FoodKind.Plant)) continue;
 
             _fruit[Position2Int.Pack(x, z)] = withOrigin ? Origins.Rent(species, genes, geneOffset, toxin) : FruitOrigin.None;
-            nutrition = NutritionOf(fc, (z & ChunkMask) * Size + (x & ChunkMask), FoodKind.Plant);
+            nutrition = NutritionOf(fc, (z & ChunkMask) * Size + (x & ChunkMask), FoodByKind(FoodKind.Plant));
             return true;
         }
         return false;
@@ -1650,7 +1656,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
                 ObjectInfo food = FoodInfoOf(info.PrefabID);
                 if (food == null || food.FoodKind != FoodKind.Plant) continue;
 
-                float energy    = NutritionOf(fc, idx, FoodKind.Plant);
+                float energy    = NutritionOf(fc, idx, food);
                 float depletion = fc.Depletion;
                 if (!RemoveAt(fc, cd, idx, cell, out _)) continue;
 
@@ -1680,8 +1686,8 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
                 ObjectInfo food = FoodInfoOf(info.PrefabID);
                 if (food == null) continue;
-                if (food.FoodKind == FoodKind.Plant) gained += grown * perStep;
-                else if (food.FoodKind == FoodKind.Toxic) gained += grown * perStep * r.ToxicNutritionMul;
+                if (food.FoodKind == FoodKind.Plant) gained += grown * perStep * food.YieldMul;
+                else if (food.FoodKind == FoodKind.Toxic) gained += grown * perStep * food.YieldMul * r.ToxicNutritionMul;
             }
         }
         AddFood(fc, gained);
@@ -1721,7 +1727,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
                     ObjectInfo food = FoodInfoOf(info.PrefabID);
                     if (food == null || food.FoodKind == FoodKind.Meat) continue;
-                    foodEnergy += NutritionOf(fc, idx, food.FoodKind);
+                    foodEnergy += NutritionOf(fc, idx, food);
                 }
             }
         }
@@ -1782,14 +1788,10 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         }
     }
 
-    private bool TryFoodKind(ChunkData cd, int idx, out FoodKind kind)
+    private bool TryFood(ChunkData cd, int idx, out ObjectInfo food)
     {
-        kind = default;
-        if (!cd.TryGetTerrainCellObject(idx, out ObjectInstInfo info)) return false;
-        ObjectInfo food = FoodInfoOf(info.PrefabID);
-        if (food == null) return false;
-        kind = food.FoodKind;
-        return true;
+        food = cd.TryGetTerrainCellObject(idx, out ObjectInstInfo info) ? FoodInfoOf(info.PrefabID) : null;
+        return food != null;
     }
 
     private double ScanFood(FoodChunk fc, ChunkData cd)
@@ -1803,7 +1805,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
                 int lx = math.tzcnt(row);
                 row &= row - 1UL;
                 int idx = lz * Size + lx;
-                if (TryFoodKind(cd, idx, out FoodKind kind) && kind != FoodKind.Meat) sum += NutritionOf(fc, idx, kind);
+                if (TryFood(cd, idx, out ObjectInfo food) && food.FoodKind != FoodKind.Meat) sum += NutritionOf(fc, idx, food);
             }
         }
         return sum;
@@ -1843,7 +1845,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
     private void RemoveSpoiledCorpse(long cell)
     {
-        if (!TryLocate(cell, out var fc, out var cd, out int idx, out FoodKind kind) || kind != FoodKind.Meat) return;
+        if (!TryLocate(cell, out var fc, out var cd, out int idx, out ObjectInfo food) || food.FoodKind != FoodKind.Meat) return;
 
         DropPayload(cell);
         RemoveAt(fc, cd, idx, cell, out _);

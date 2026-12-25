@@ -7,6 +7,7 @@ public class InventorySlot
 
     public IInventoryItem item { get; private set; }
     public string itemId => isEmpty ? null : item.info.id;
+    public ItemQuality quality => isEmpty ? ItemQuality.Sound : item.state.quality;
     public int amount => isEmpty ? 0 : item.state.amount;
     public int capacity { get; private set; }
 
@@ -19,6 +20,9 @@ public class InventorySlot
     {
         this.kind = kind;
     }
+
+    // Units share a slot only when nothing tells them apart.
+    public bool Holds(string id, ItemQuality unitQuality) => !isEmpty && item.info.id == id && item.state.quality == unitQuality;
 
     public void SetItem(IInventoryItem item)
     {

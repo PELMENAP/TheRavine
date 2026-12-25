@@ -34,9 +34,9 @@ public sealed partial class ChunkFoodIndex
     public bool TryLiftThing(long cell, out FoodThing thing)
     {
         thing = FoodThing.Empty;
-        if (!TryLocate(cell, out var fc, out _, out int idx, out FoodKind kind) || kind == FoodKind.Meat || kind == FoodKind.Large) return false;
+        if (!TryLocate(cell, out var fc, out _, out int idx, out ObjectInfo food) || food.FoodKind == FoodKind.Meat || food.FoodKind == FoodKind.Large) return false;
 
-        thing.Energy   = NutritionOf(fc, idx, kind);
+        thing.Energy   = NutritionOf(fc, idx, food);
         thing.Maturity = fc.Maturity[idx];
         thing.Infected = (fc.Infected[idx / Size] & (1UL << (idx & ChunkMask))) != 0UL;
         if (_payloads.TryRemove(cell, out ViralPayload payload))
@@ -55,11 +55,11 @@ public sealed partial class ChunkFoodIndex
     // Gives the item standing in a cell the state it was held with. The state is the ground's afterwards.
     public bool SettleThing(long cell, ref FoodThing thing)
     {
-        if (!TryLocate(cell, out var fc, out _, out int idx, out FoodKind kind)) return false;
+        if (!TryLocate(cell, out var fc, out _, out int idx, out ObjectInfo food)) return false;
 
-        double before = NutritionOf(fc, idx, kind);
+        double before = NutritionOf(fc, idx, food);
         fc.Maturity[idx] = thing.Maturity;
-        AddFood(fc, NutritionOf(fc, idx, kind) - before);
+        AddFood(fc, NutritionOf(fc, idx, food) - before);
 
         ulong bit = 1UL << (idx & ChunkMask);
         DropPayload(cell);

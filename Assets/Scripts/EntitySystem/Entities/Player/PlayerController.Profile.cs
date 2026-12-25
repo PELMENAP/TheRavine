@@ -273,7 +273,7 @@ namespace TheRavine.EntityControl
             for (int i = 0; i < profile.Inventory.Length; i++)
             {
                 var slot = profile.Inventory[i];
-                ProfileInventorySlotClientRpc(i, slot.isEmpty, slot.amount, new FixedString512Bytes(slot.title), OwnerTarget());
+                ProfileInventorySlotClientRpc(i, slot.isEmpty, slot.amount, slot.flaw, slot.defect, new FixedString512Bytes(slot.title), OwnerTarget());
             }
         }
 
@@ -311,13 +311,14 @@ namespace TheRavine.EntityControl
         }
 
         [ClientRpc]
-        private void ProfileInventorySlotClientRpc(int index, bool empty, int amount, FixedString512Bytes title, ClientRpcParams rpcParams = default)
+        private void ProfileInventorySlotClientRpc(int index, bool empty, int amount, byte flaw, byte defect, FixedString512Bytes title,
+            ClientRpcParams rpcParams = default)
         {
             if (!IsOwner || IsServer || ProfileInventory == null || (uint)index >= (uint)ProfileInventory.Length ||
-                profileSlotsReceived[index] || amount < 0 || title.Length > PlayerProfileStore.MaxIdBytes ||
+                profileSlotsReceived[index] || amount < 0 || title.Length > PlayerProfileStore.MaxIdBytes || !ItemQuality.IsValid(flaw, defect) ||
                 (empty ? amount != 0 : amount == 0 || title.Length == 0)) return;
             profileSlotsReceived[index] = true;
-            ProfileInventory[index] = new SerializableInventorySlot { isEmpty = empty, amount = amount, title = title.ToString() };
+            ProfileInventory[index] = new SerializableInventorySlot { isEmpty = empty, amount = amount, title = title.ToString(), flaw = flaw, defect = defect };
             if (--profileSlotsRemaining == 0) ProfileInventoryReady = true;
         }
 

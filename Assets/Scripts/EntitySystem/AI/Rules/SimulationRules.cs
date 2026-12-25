@@ -238,6 +238,7 @@ public sealed partial class SimulationRules : ScriptableObject
         ValidateLineage();
         ValidateChronicle();
         ValidateCombat();
+        ValidateCraft();
         ValidateMining();
         ValidateKnowledge();
         ValidateBuildings();

@@ -120,6 +120,26 @@ public class FuelDepositTests
     }
 
     [Test]
+    public void TheHeatFollowsTheYieldOfTheThingAndItsFlaw()
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        typeof(ObjectInfo).GetField("yieldMul", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_fuel, 1.75f);
+        var colony = _registry.Add(new float2(0f, 0f), null, 8);
+        var weak = new ItemQuality(40, CraftLaw.DefectOf((int)MaterialAxis.Energy, false));
+        var stock = Stock(_fuel, 1);
+        stock.Credit(_fuel.InventoryItemInfo, 1, weak);
+        var field = new WarmthField(4f, 64);
+
+        Assert.AreEqual(FuelDepositResult.Ok, PlayerFuelDeposit.Try(NewBody(colony, out _), colony.Nest.Position, _fuel, stock, field,
+            new EnergyLedger(), in r, out float whole));
+        Assert.AreEqual(r.ObjectFuelHeatPerUnit * 1.75f, whole, 1e-4f);
+        Assert.AreEqual(FuelDepositResult.Ok, PlayerFuelDeposit.Try(NewBody(colony, out _), colony.Nest.Position, _fuel, stock, field,
+            new EnergyLedger(), in r, out float flawed, quality: weak));
+        Assert.AreEqual(whole * 0.6f, flawed, 1e-4f);
+        Assert.AreEqual(0, stock.Count(_fuel.InventoryItemInfo));
+    }
+
+    [Test]
     public void HostWithoutALedgerDepositsWithoutAStockCheck()
     {
         ref readonly var r = ref SimulationRules.Frame;

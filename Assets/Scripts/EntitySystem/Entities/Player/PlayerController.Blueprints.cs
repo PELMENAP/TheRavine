@@ -54,7 +54,7 @@ namespace TheRavine.EntityControl
 
             if (!outcome.Ok) Refuse(anchorCell, EditRefusal.Blueprint, outcome.Report.Result, outcome.Report.Placement);
             PlaceBlueprintResultClientRpc(anchorCell, id, outcome.Report.Placed, outcome.Report.Failed,
-                (byte)outcome.Refusal, (byte)outcome.Report.Result, (byte)outcome.Report.Placement, OwnerTarget());
+                (byte)outcome.Refusal, (byte)outcome.Report.Result, (byte)outcome.Report.Placement, outcome.Spent ?? Array.Empty<int>(), OwnerTarget());
         }
 
         private BlueprintOutcome ServerPlaceBlueprint(long anchorCell, int id)
@@ -73,7 +73,7 @@ namespace TheRavine.EntityControl
 
             BlueprintOutcome outcome = PlayerBlueprint.Try(ref editBudget, Time.unscaledTimeAsDouble, editRate, editBurst, active,
                 generator, objects != null ? objects.infoRegistry : null, UsesLedger ? ledger : null,
-                new float2(self.x, self.z), limit, anchorCell, id);
+                new float2(self.x, self.z), limit, anchorCell, id, ServerStock, Roll);
 
             BlueprintInfo placed = outcome.Report.Placed > 0 ? objects.infoRegistry.GetBlueprint(id) : null;
             for (int i = 0; i < outcome.Report.Placed; i++)
@@ -85,11 +85,12 @@ namespace TheRavine.EntityControl
         }
 
         [ClientRpc]
-        private void PlaceBlueprintResultClientRpc(long anchor, int id, int placed, int failed, byte refusal, byte edit, byte placement, ClientRpcParams rpcParams = default)
+        private void PlaceBlueprintResultClientRpc(long anchor, int id, int placed, int failed, byte refusal, byte edit, byte placement, int[] spent,
+            ClientRpcParams rpcParams = default)
         {
             entityEventBus?.Invoke(playerEntity, new PlaceBlueprintResultEvent
             {
-                Anchor = anchor, BlueprintId = id, Placed = placed, Failed = failed, Refusal = refusal, Edit = edit, Placement = placement
+                Anchor = anchor, BlueprintId = id, Placed = placed, Failed = failed, Refusal = refusal, Edit = edit, Placement = placement, Spent = spent
             });
         }
     }

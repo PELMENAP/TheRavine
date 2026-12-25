@@ -15,9 +15,9 @@ Read only what the task touches. The Philosophy and Project constraints sections
 | Map events: fire, wild winds; weather, wind, fog, tornadoes | [map-events](docs/map/map-events.md), [weather](docs/map/weather.md) |
 | Player, Netcode; blows; mining; eating, chronicle | [player-net](docs/map/player-net.md), [combat](docs/map/combat.md), [mining](docs/map/mining.md); [needs](docs/map/player-needs.md) |
 | Agent motion, birds, other jobs | [docs/map/jobs.md](docs/map/jobs.md) |
-| Entity base classes, mobs, small modules | [docs/map/entities.md](docs/map/entities.md) |
+| Entity base classes, mobs, small modules; craft, materials, quality of things | [entities](docs/map/entities.md); [craft](docs/map/craft.md) |
 | Lifecycle, services, saves, settings, timers, input; sound | [docs/map/core.md](docs/map/core.md); [sound](docs/map/sound.md) |
-| Inventory, craft, UI, guide | [inventory](docs/map/inventory-ui.md), [body](docs/map/body-ui.md), [colony](docs/map/colony-ui.md), [guide](docs/map/guide.md), [UI_STYLE](docs/UI_STYLE.md) |
+| Inventory, UI, guide | [inventory](docs/map/inventory-ui.md), [body](docs/map/body-ui.md), [colony](docs/map/colony-ui.md), [guide](docs/map/guide.md), [UI_STYLE](docs/UI_STYLE.md) |
 | Terminal, Rive, gestures; which windows and indicators show | [terminal](docs/map/terminal.md); [view](docs/map/view-ui.md) |
 | A hot path ([list](docs/map/HOT_PATHS.md)); per-agent SoA; benchmarks | [OPTIMIZATION](docs/OPTIMIZATION.md); [storage](docs/map/agent-storage.md); [benchmarks](docs/map/benchmarks.md) |
 | RPCs, loaders, the Rive interpreter, external input | [docs/SECURITY.md](docs/SECURITY.md) |

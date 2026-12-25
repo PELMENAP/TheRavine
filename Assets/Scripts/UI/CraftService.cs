@@ -6,141 +6,157 @@ using System.Threading;
 
 using TheRavine.InventoryElements;
 using TheRavine.EntityControl;
+using TheRavine.ObjectControl;
 
 namespace TheRavine.Inventory
 {
+    // The craft cells as one attempt: reads the mix, waits its time and asks the server. The inventory changes only by the answer.
     public class CraftService : MonoBehaviour
     {
-        const int CellsCount = 8;
         [SerializeField] private UIInventory UIInventory;
         [SerializeField] private CraftPresenter craftPresenter;
         [SerializeField] private UIInventorySlot[] craftCells;
         [SerializeField] private UIInventorySlot resultCell;
-        private readonly CraftStack[] grid = new CraftStack[CellsCount];
-        private readonly int[] deductions = new int[CellsCount];
-        private CraftMatch[] matches = Array.Empty<CraftMatch>();
-        private CraftModel craftModel;
-        private InventoryItemInfo resultItemInfo;
-        private int resultCount, craftDelay, resultRecipe = -1;
         private PlayerEntity player;
         private bool cancel, inProcess;
         private CancellationTokenSource _cts;
         private EventDrivenInventoryProxy inventory;
         private InfoManager infoManager;
-        public IReadOnlyList<CraftStack> Grid => grid;
+        private ObjectSystem objects;
+        private Action<CraftOutcome> report;
+        private IInventoryItem undelivered;
         public IReadOnlyList<UIInventorySlot> CraftCells => craftCells;
         public UIInventorySlot ResultCell => resultCell;
-        public void SetUp(InfoManager infoManager, EventDrivenInventoryProxy inventoryModel, PlayerEntity player)
+        public void SetUp(InfoManager infoManager, EventDrivenInventoryProxy inventoryModel, ObjectSystem objects, PlayerEntity player, Action<CraftOutcome> report)
         {
             cancel = false;
+            inProcess = false;
             _cts = new();
 
             this.infoManager = infoManager;
+            this.objects = objects;
             this.player = player;
+            this.report = report;
             inventory = inventoryModel;
+        }
 
-            craftModel = CraftModel.Shared;
-            if (craftModel.Count == 0)
-                Debug.LogWarning("[CraftService] No craft recipes loaded: CraftInfo assets must live under Resources/CraftInfo");
-            matches = new CraftMatch[craftModel.Count];
-        }
-        public CraftMatch[] Evaluate()
-        {
-            craftModel?.Score(grid, CellsCount, matches);
-            return matches;
-        }
         public bool OnInventoryCraftCheck(object sender)
         {
-            if(inProcess || !resultCell.slot.isEmpty) return false;
+            ShowOldCells(false);
+            if (inProcess) return false;
+            Deliver();
 
-            for (int i = 0; i < CellsCount; i++)
-            {
-                if(craftCells[i].slot.isEmpty)
-                {
-                    grid[i] = default;
-                    continue;
-                }
-
-                var item = craftCells[i]._uiInventoryItem.item;
-                grid[i] = new CraftStack { Info = item.info, Amount = item.state.amount };
-            }
-
-            if(!craftModel.TryPlan(grid, CellsCount, deductions, out CraftRecipe recipe))
-            {
-                craftPresenter.CraftPossible(false);
-                return false;
-            }
-
-            resultItemInfo = recipe.Result;
-            resultCount    = recipe.ResultCount;
-            craftDelay     = recipe.TimeToComplete;
-            resultRecipe   = craftModel.IndexOf(recipe);
-            craftPresenter.CraftPossible(true);
-            return true;
+            bool possible = undelivered == null && TryReadMix(out _);
+            craftPresenter.CraftPossible(possible);
+            return possible;
         }
+
+        // The first cells are the parts; of each at most what one part may hold is used.
+        private bool TryReadMix(out CraftMix mix)
+        {
+            mix = default;
+            ref readonly var r = ref SimulationRules.Frame;
+            for (int i = 0; i < craftCells.Length && i < CraftMix.MaxParts; i++)
+            {
+                InventorySlot slot = craftCells[i] != null ? craftCells[i].slot : null;
+                if (slot == null || slot.isEmpty) continue;
+                if (!slot.quality.IsSound || slot.item.info.prefab == null || !objects.TryGetIdByPrefab(slot.item.info.prefab, out int id) ||
+                    objects.GetInfo(id) is not { IsMaterial: true }) return false;
+
+                int part = 0;
+                while (part < mix.Count && mix.IdAt(part) != id) part++;
+                if (part == mix.Count) mix.Add(id, Math.Min(slot.amount, r.CraftMaxUnitsPerPart));
+                else mix.SetUnits(part, Math.Min(mix.UnitsAt(part) + slot.amount, r.CraftMaxUnitsPerPart));
+            }
+            return mix.TryNormalise(r.CraftMinUnits, r.CraftMaxUnitsPerPart, out mix);
+        }
+
         public void OnCraftAction()
         {
-            if(cancel) return;
-            if(OnInventoryCraftCheck(this)) CraftProcess().Forget();
-            else craftPresenter.CraftPossible(false);
+            if (cancel) return;
+            if (OnInventoryCraftCheck(this)) CraftProcess().Forget();
         }
 
         public async UniTaskVoid CraftProcess()
         {
-            if(inProcess) return;
+            if (inProcess || !TryReadMix(out CraftMix mix)) return;
             inProcess = true;
             craftPresenter.CraftPossible(false);
 
-            if(craftDelay > 0)
+            float seconds = CraftLaw.SecondsOf(mix.TotalUnits, in SimulationRules.Frame);
+            while (seconds > 0f)
             {
-                while(true)
-                {
-                    bool canceled = await UniTask.NextFrame(PlayerLoopTiming.LastPostLateUpdate, _cts.Token, true).SuppressCancellationThrow();
-                    if(canceled)
-                    {
-                        inProcess = false;
-                        return;
-                    }
-                    if(!craftPresenter.FillProgressBar(Time.deltaTime / craftDelay)) break;
-                }
+                bool canceled = await UniTask.NextFrame(PlayerLoopTiming.LastPostLateUpdate, _cts.Token, true).SuppressCancellationThrow();
+                if (canceled) return;
+                if (!craftPresenter.FillProgressBar(Time.deltaTime / seconds)) break;
             }
 
+            Send();
+        }
+
+        // The cells are read again: what lies there now is what is asked for.
+        private void Send()
+        {
+            CraftRefusal refusal = !TryReadMix(out CraftMix mix) ? CraftRefusal.BadMix
+                : !inventory.HasFreeSlot ? CraftRefusal.NoRoom
+                : player == null || !player.RequestCraft(in mix, CraftAmbient.None) ? CraftRefusal.NoStock
+                : CraftRefusal.None;
+            if (refusal != CraftRefusal.None) Finish(CraftOutcome.Refuse(refusal));
+        }
+
+        public void OnResult(in CraftOutcome outcome)
+        {
+            if (outcome.Made)
+            {
+                IInventoryItem made = infoManager.GetInventoryItemByInfo(objects.GetInfo(outcome.ResultId)?.InventoryItemInfo, outcome.Units);
+                if (made != null) made.state.quality = outcome.Quality;
+                undelivered = made;
+            }
+            Finish(outcome);
+        }
+
+        private void Finish(CraftOutcome outcome)
+        {
             inProcess = false;
-            CraftThing();
+            report?.Invoke(outcome);
+            OnInventoryCraftCheck(this);
         }
 
-        public void CraftThing()
+        // The slot kept free may have been filled while the answer was on its way: then the thing waits for the next one.
+        private void Deliver()
         {
-            if(cancel || !OnInventoryCraftCheck(this) || !HasRoomForResult()) return;
-
-            var result = infoManager.GetInventoryItemByInfo(resultItemInfo, resultCount);
-            if (result == null) return;
-
-            if (!inventory.TryProduceToSlot(this, resultCell.slot, result)) return;
-            ConsumeIngredients();
-            player?.RequestCraft(resultRecipe);
+            IInventoryItem item = undelivered;
+            if (item == null) return;
+            undelivered = null;
+            if (!inventory.TryToAdd(this, item)) undelivered = item;
         }
 
-        private bool HasRoomForResult() =>
-            resultCount <= resultItemInfo.maxItemsInInventorySlot ||
-            inventory.CanFit(resultItemInfo, resultCount - resultItemInfo.maxItemsInInventorySlot);
+        // The body that made it is gone, and its things with it.
+        public void Forget() => undelivered = null;
 
-        private void ConsumeIngredients()
+        // Cells that only give back what an old save left in them.
+        private void ShowOldCells(bool always)
         {
-            for(int i = 0; i < CellsCount; i++){
-                var slot = craftCells[i].slot;
-                if(slot.isEmpty || deductions[i] <= 0) continue;
-                inventory.ConsumeFromSlot(this, slot, Math.Min(deductions[i], slot.amount), false);
-            }
-            inventory.NotifyStateChanged(this);
+            for (int i = CraftMix.MaxParts; i < craftCells.Length; i++) ShowOldCell(craftCells[i], always);
+            ShowOldCell(resultCell, always);
         }
 
+        private static void ShowOldCell(UIInventorySlot cell, bool always)
+        {
+            if (cell == null) return;
+            bool shown = always || (cell.slot != null && !cell.slot.isEmpty);
+            if (cell.gameObject.activeSelf != shown) cell.gameObject.SetActive(shown);
+        }
 
         public void BreakUp()
         {
             cancel = true;
+            inProcess = false;
+            undelivered = null;
             _cts.Cancel();
             _cts.Dispose();
+            // The slots of the next player are collected from the cells that are shown.
+            ShowOldCells(true);
         }
     }
 }

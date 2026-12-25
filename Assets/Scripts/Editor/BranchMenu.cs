@@ -25,16 +25,18 @@ public static class BranchMenu
     private const int IconSize = 16;
     private static readonly Color BarkColor = new(0.36f, 0.27f, 0.19f, 1f);
 
+    public const string SpruceDeathPattern = TreeFolder + "/Spruce/Dead/SpruceDeadPattern.asset";
+
     public static readonly string[] DeathPatterns =
     {
         TreeFolder + "/Birch/Dead/BirchDeadPattern.asset",
-        TreeFolder + "/Spruce/Dead/SpruceDeadPattern.asset",
+        SpruceDeathPattern,
     };
 
-    // A branch profile takes the place, height and climate of the grown tree it lies under.
+    // The profile of what lies under a tree takes the place, height and climate of the grown tree it lies under.
     private static readonly string[] TreeProfiles = { "Birch", "Spruce" };
 
-    public static string ProfilePath(string tree) => $"{ProfileFolder}/{tree}/{tree}BranchSpawnProfile.asset";
+    public static string ProfilePath(string tree, string id = ItemId) => $"{ProfileFolder}/{tree}/{tree}{id}SpawnProfile.asset";
 
     [MenuItem(MenuPath)]
     public static void Create()
@@ -62,8 +64,8 @@ public static class BranchMenu
         if (!registry.objectInfos.Contains(info)) ItemPipelineValidator.AddToRegistry(registry, info);
         if (info.Id == ObjectInfoRegistry.NoneId) registry.EditorAssignMissingIds();
 
-        for (int i = 0; i < DeathPatterns.Length; i++) AddToPattern(DeathPatterns[i], info);
-        for (int i = 0; i < TreeProfiles.Length; i++) AddProfile(db.Generators[0], TreeProfiles[i], info);
+        for (int i = 0; i < DeathPatterns.Length; i++) AddToPattern(Tag, DeathPatterns[i], info);
+        for (int i = 0; i < TreeProfiles.Length; i++) AddProfile(Tag, db.Generators[0], TreeProfiles[i], ItemId, info);
 
         AssetDatabase.SaveAssets();
         registry.Rebuild();
@@ -72,12 +74,12 @@ public static class BranchMenu
         else Debug.Log($"{Tag} {(changed ? "created or updated" : "already up to date")}: item {item.id}, object {info.name} (id {info.Id})", info);
     }
 
-    private static void AddToPattern(string path, ObjectInfo info)
+    internal static void AddToPattern(string tag, string path, ObjectInfo info)
     {
         var pattern = AssetDatabase.LoadAssetAtPath<SpreadPattern>(path);
         if (pattern == null)
         {
-            Debug.LogError($"{Tag} {path} not found, this tree leaves no branch");
+            Debug.LogError($"{tag} {path} not found, this tree leaves no {info.name}");
             return;
         }
         pattern.other ??= System.Array.Empty<ObjectInfo>();
@@ -86,16 +88,16 @@ public static class BranchMenu
         EditorUtility.SetDirty(pattern);
     }
 
-    private static void AddProfile(MapGenerator generator, string tree, ObjectInfo info)
+    internal static void AddProfile(string tag, MapGenerator generator, string tree, string id, ObjectInfo info)
     {
-        string path = ProfilePath(tree);
+        string path = ProfilePath(tree, id);
         var profile = AssetDatabase.LoadAssetAtPath<ObjectSpawnProfileSO>(path);
         if (profile == null)
         {
             string source = $"{ProfileFolder}/{tree}/{tree}SpawnProfile.asset";
             if (!AssetDatabase.CopyAsset(source, path))
             {
-                Debug.LogError($"{Tag} {source} could not be copied, no branches under this tree");
+                Debug.LogError($"{tag} {source} could not be copied, no {id} under this tree");
                 return;
             }
             profile = AssetDatabase.LoadAssetAtPath<ObjectSpawnProfileSO>(path);
