@@ -16,14 +16,14 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
 | `Assets/Scripts/Core/Settings` | 8 | 1342 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 145 |
-| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2036 |
+| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2041 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 179 |
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 38 | 7622 |
 | `Assets/Scripts/EntitySystem` | 9 | 1354 |
-| `Assets/Scripts/EntitySystem/AI` | 18 | 3782 |
+| `Assets/Scripts/EntitySystem/AI` | 18 | 3783 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3556 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 889 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
@@ -45,7 +45,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Perception` | 17 | 4095 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 784 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2934 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 28 | 6255 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 29 | 6308 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3941 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2401 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -53,7 +53,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Storage` | 3 | 157 |
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 837 |
-| `Assets/Scripts/EntitySystem/Economy` | 25 | 5154 |
+| `Assets/Scripts/EntitySystem/Economy` | 26 | 5408 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 380 |
@@ -132,7 +132,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/SkillGraph` | 8 | 912 |
 | `Assets/Scripts/UI/View` | 3 | 225 |
 | `Assets/Scripts/UI/Windows` | 3 | 350 |
-| `Assets/Tests/EditMode` | 264 | 56595 |
+| `Assets/Tests/EditMode` | 265 | 56771 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies

@@ -29,6 +29,7 @@ public sealed class WorldEconomy
         _rules = rules;
         Exchange = new ExchangeService(Accounts, rules);
         Maker = new MarketMaker(Exchange, Accounts, rules);
+        Shadows = new ShadowMarket(Exchange, Accounts, Maker, rules);
         var goods = new int[rules.EconomyGoodCount];
         for (int i = 0; i < goods.Length; i++) goods[i] = rules.GoodAt(i).objectId;
         Census = new GoodsCensus(goods);
@@ -70,6 +71,7 @@ public sealed class WorldEconomy
     public MoneyAccounts Accounts { get; } = new();
     public ExchangeService Exchange { get; }
     public MarketMaker Maker { get; }
+    public ShadowMarket Shadows { get; }
     public GoodsCensus Census { get; }
     public PriceHistory History { get; }
     // Goods of the host that its inventory has not taken yet.
@@ -101,6 +103,7 @@ public sealed class WorldEconomy
         Accounts.Open(MoneyAccounts.Vault, save.vault);
         for (int i = 0; i < save.colonyIds.Length; i++)
             Accounts.Open(CodexAuthor.ForColony(save.colonyIds[i]), save.treasuries[i]);
+        if (!Shadows.Restore(save.shadowGoods, save.shadowCounts)) PartsRejected = true;
         LoadWallets(save);
         LoadKnowledge(save);
         if (!Caravans.Restore(save.caravans)) PartsRejected = true;
@@ -191,6 +194,7 @@ public sealed class WorldEconomy
             _nextMaker = now + _rules.MakerInterval;
             Maker.Refresh(Census, now);
         }
+        Shadows.Step(now);
     }
 
     // An owner enters with the balance it kept outside; round is the decay round that balance is up to date with, -1 for a new owner.
@@ -429,7 +433,8 @@ public sealed class WorldEconomy
         var save = new EconomySave
         {
             version = SaveVersion,
-            vault = Holdings(MoneyAccounts.Vault),
+            // What the shadows hold is the vault's.
+            vault = Holdings(MoneyAccounts.Vault) + Shadows.Money,
             colonyIds = new int[civil],
             treasuries = new long[civil],
             stone = new float[civil],
@@ -460,6 +465,7 @@ public sealed class WorldEconomy
         vaultStock.Capture(out save.vaultGoods, out save.vaultCounts);
         hostReturns.Capture(out save.hostGoods, out save.hostCounts);
         Census.Capture(out save.censusGoods, out save.censusAverages);
+        Shadows.Capture(out save.shadowGoods, out save.shadowCounts);
         CaptureWallets(save);
         CaptureKnowledge(save);
         Caravans.Capture(out save.caravans);

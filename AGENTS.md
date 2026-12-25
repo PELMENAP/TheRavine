@@ -8,7 +8,7 @@ Read only what the task touches. The Philosophy and Project constraints sections
 | The change touches | Read first |
 |---|---|
 | Agent AI, colonies, learning, speech, stress, skills; experiments, logs; laws over rule axes (codex); lineage, knowledge | [ai](docs/map/ai.md) lists its sub-maps; laws: [codex](docs/map/codex.md) |
-| Money, exchange, colony trade, trading posts, lobbying, slot machine | [docs/map/economy.md](docs/map/economy.md) |
+| Money, exchange, colony trade, trading posts, lobbying, slot machine; shadow colonies | [economy](docs/map/economy.md), [shadow-market](docs/map/shadow-market.md) |
 | Virology; biosphere; critters; buildings | [virology](docs/map/virology.md), [biosphere](docs/map/biosphere.md), [critters](docs/map/critters.md), [buildings](docs/map/buildings.md) |
 | World, chunks, NAL, ticks, camera, render; ravine; landforms; soil, humus | [world](docs/map/world.md), [ravine](docs/map/ravine.md), [landforms](docs/map/landforms.md), [soil](docs/map/soil.md) |
 | Sun, shadows, ambient light, sun shafts; water reflections | [lighting](docs/map/lighting.md), [water](docs/map/water.md) |

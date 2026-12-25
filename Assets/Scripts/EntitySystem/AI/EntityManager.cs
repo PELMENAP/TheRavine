@@ -707,6 +707,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 
         if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
         {
+            _economy.Shadows.Allowed = true;
             if (!_economy.Load(registry.GetCurrentState().economy))
                 RavineLog.Warning("[EntityManager] Saved economy is invalid: the world starts with an empty economy");
             else if (_economy.PartsRejected)
