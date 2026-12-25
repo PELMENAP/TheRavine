@@ -14,7 +14,7 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 
 | Type | File | Role |
 |---|---|---|
-| `Terminal` | `Assets/Scripts/Terminal/Terminal.cs` | Console UI with history; registers commands in `Setup`; `ProcessInput` |
+| `Terminal` | `Assets/Scripts/Terminal/Terminal.cs` | Console UI with history; the key that opens it; registers commands in `Setup`; `ProcessInput` |
 | `CommandManager` | `Assets/Scripts/Terminal/CommandManager.cs` | Commands by name and alias |
 | `ICommand`, `IValidatedCommand` | `Assets/Scripts/Terminal/ICommand.cs` | Terminal command contract |
 | `CommandContext` | `Assets/Scripts/Terminal/CommandContext.cs` | Resolves players and the current map on demand without retaining a previous scene |
@@ -29,6 +29,12 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 | `RiveRun`, `RiveFrame` | `Assets/Scripts/Terminal/Rive/Core/RiveRun.cs` | State of one top-level run; scopes of one script call |
 | `GestureRecognizer` | `Assets/Scripts/Terminal/PDollar/Scripts/GestureRecognizer.cs` | Drawn gesture → command |
 | `GameInitializer` | `Assets/Scripts/Terminal/GameInitializer.cs` | Global start-up; described in `docs/map/core.md` |
+
+## Opening
+
+- The key left of `1` (`<Keyboard>/backquote`, "ё" in the Russian layout) opens the console while the Gameplay map is active and closes it from any map.
+- With Shift the key types `~`; in the script editor or another text field it types its letter. `Terminal.DropToggleCharacter` keeps the opening press out of the line.
+- The console starts closed. The button of the prefab is found by its `SetActiveTerminal` call and shown only with touch control (`TouchButton.IsTouchControl`).
 
 ## Commands
 

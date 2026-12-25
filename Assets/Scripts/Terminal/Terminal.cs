@@ -1,5 +1,6 @@
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using System;
@@ -14,6 +15,10 @@ namespace TheRavine.Base
 {
     public class Terminal : MonoBehaviour
     {
+        // The physical key left of 1: the grave accent in the English layout, "ё" in the Russian one.
+        private const string ToggleBinding = "<Keyboard>/backquote";
+        private const float ButtonCheckInterval = 0.5f;
+
         [SerializeField] private TMP_InputField inputField;
         [SerializeField] private TextMeshProUGUI outputWindow;
         [SerializeField] private InputActionReference enterRef;
@@ -29,6 +34,9 @@ namespace TheRavine.Base
         public CommandManager CommandManager { get; private set; }
         private CommandContext _context;
         private InputBindingAdapter _confirmBinding;
+        private InputAction _toggle;
+        private GameObject _touchButton;
+        private float _nextButtonCheck;
         private RavineLogger logger;
         private ActionMapController actionMapController;
         private readonly CommandHistory _history = new();
@@ -44,17 +52,63 @@ namespace TheRavine.Base
                 inputField.Select();
                 inputField.ActivateInputField();
                 actionMapController.SwitchToPause();
+                ControlHintsLauncher.MarkUsed(HintAction.Console);
             }
-            else
+            else if (!WindowPanel.AnyOpen)
             {
                 actionMapController.SwitchToGameplay();
             }
+        }
+
+        // With Shift the key types the "~" of a command; in the script editor or another field it types its letter.
+        private void OnToggle(InputAction.CallbackContext context)
+        {
+            if (_context == null || Keyboard.current.shiftKey.isPressed || IsTypingElsewhere()) return;
+            if (!terminalObject.activeSelf && !actionMapController.IsGameplayActive) return;
+            SetActiveTerminal();
+        }
+
+        private bool IsTypingElsewhere()
+        {
+            GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            return selected != null && selected.TryGetComponent(out TMP_InputField field) && field != inputField && field.isFocused;
+        }
+
+        // The press that opens the console leaves no character in the line.
+        private char DropToggleCharacter(string text, int index, char added)
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null || keyboard.shiftKey.isPressed) return added;
+            return keyboard.backquoteKey.isPressed || keyboard.backquoteKey.wasPressedThisFrame ? '\0' : added;
+        }
+
+        private GameObject FindTouchButton()
+        {
+            foreach (Button button in GetComponentsInChildren<Button>(true))
+                for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
+                    if (button.onClick.GetPersistentTarget(i) == this && button.onClick.GetPersistentMethodName(i) == nameof(SetActiveTerminal))
+                        return button.gameObject;
+            return null;
+        }
+
+        // A touch player has no key, so only there the button stays on the screen.
+        private void RefreshTouchButton()
+        {
+            if (_touchButton == null || Time.unscaledTime < _nextButtonCheck) return;
+            _nextButtonCheck = Time.unscaledTime + ButtonCheckInterval;
+            bool wanted = TouchButton.IsTouchControl();
+            if (_touchButton.activeSelf != wanted) _touchButton.SetActive(wanted);
         }
 
         private void OnEnable()
         {
             _confirmBinding = InputBindingAdapter.Bind(confirmButton, enterRef, HandleEnter);
 
+            _toggle = new InputAction("Console", InputActionType.Button, ToggleBinding);
+            _toggle.performed += OnToggle;
+            _toggle.Enable();
+
+            inputField.onValidateInput = DropToggleCharacter;
             inputField.onSubmit.AddListener(OnInputSubmit);
             inputField.onEndEdit.AddListener(OnInputEndEdit);
 
@@ -64,6 +118,7 @@ namespace TheRavine.Base
         private void LateUpdate()
         {
             if (_context == null) return;
+            RefreshTouchButton();
             if (terminalObject.activeSelf && inputField.isFocused) EditLine(Keyboard.current);
             _worldEvents?.Tick();
             _context.Flush();
@@ -105,6 +160,8 @@ namespace TheRavine.Base
         {
             this.logger = logger;
             this.actionMapController = actionMapController;
+            _touchButton = FindTouchButton();
+            terminalObject.SetActive(false);
             SkillGraphLauncher.Ensure();
 #if UNITY_EDITOR
             TheRavine.Overlay.F3Overlay.Ensure();
@@ -333,10 +390,16 @@ namespace TheRavine.Base
         private void OnDisable()
         {
             _confirmBinding?.Unbind();
+            if (_toggle != null)
+            {
+                _toggle.performed -= OnToggle;
+                _toggle.Dispose();
+            }
             GestureCommandBus.OnGestureCommand -= ProcessGesture;
 
             if (inputField != null)
             {
+                inputField.onValidateInput = null;
                 inputField.onSubmit.RemoveListener(OnInputSubmit);
                 inputField.onEndEdit.RemoveListener(OnInputEndEdit);
             }
