@@ -84,14 +84,14 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1320 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 3975 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 830 |
-| `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3120 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 34 | 7254 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1275 |
+| `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3136 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 34 | 7280 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1283 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1165 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 7 | 1562 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 418 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 4 | 1141 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 5 | 1268 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 575 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 8 | 892 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 499 |
@@ -127,7 +127,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 944 |
 | `Assets/Scripts/UI/Windows` | 3 | 297 |
-| `Assets/Tests/EditMode` | 249 | 53410 |
+| `Assets/Tests/EditMode` | 249 | 53447 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -384,7 +384,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 513 |
 | FarMode | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 160 |
 | FeedingLatchTests | class | `Assets/Tests/EditMode/StartleTests.cs` | 82 |
-| FillChunkArraysJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 800 |
+| FillChunkArraysJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 821 |
 | FireCell | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 11 |
 | FireLoop | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 70 |
 | FireRules | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/MapEventRules.cs` | 26 |
@@ -432,7 +432,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | HandleEventCommand | class | `Assets/Scripts/Terminal/Rive/RiveEventCommands.cs` | 7 |
 | HeightAtlas | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 53 |
 | HeightChunk | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 47 |
-| HeightFromReliefJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 788 |
+| HeightFromReliefJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 809 |
 | HeightWindow | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/TerrainMeshJobs.cs` | 12 |
 | HeirPreview | struct | `Assets/Scripts/EntitySystem/AI/Population/BodyHeir.cs` | 24 |
 | HeldFlameResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/HeldFlame.cs` | 5 |
@@ -656,7 +656,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ReflectionResolver | class | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 98 |
 | ReflectionSelection | class | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 133 |
 | ReflectionSurfaces | enum | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 5 |
-| ReliefFromHeightJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 776 |
+| ReliefFromHeightJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 797 |
 | ReservoirItem | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 27 |
 | ReservoirJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 103 |
 | ResourcesLoreSource | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | 15 |
@@ -793,7 +793,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | VoiceVerdict | enum | `Assets/Scripts/SFX/Audio/VoiceBudget.cs` | 9 |
 | VortexLoop | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 82 |
 | WaitNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 116 |
-| WaterDistanceJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 698 |
+| WaterDistanceJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 719 |
 | WaterEligibility | class | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 32 |
 | WaterPassFacts | struct | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 14 |
 | WaterSource | enum | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 7 |

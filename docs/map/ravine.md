@@ -49,9 +49,11 @@ Tests: `Assets/Tests/EditMode/RavineProfileTests.cs`, `Assets/Tests/EditMode/Chu
 - One static grid mesh for one side, split along x into parts culled on their own, drawn for `_BackdropSide` ±1.
   Columns follow `Camera.main` along x in steps of `backdropStep`; plateau rows grow with distance.
 - The mirrored side uses a submesh with reversed triangle winding. All passes cull back faces so the underside cannot cover the sky.
-- Height is the range plus relief. Relief is real only where `ExploredRelief` knows the land; elsewhere a formula of hills and massifs
-  stands in, which tells nothing about the real map. Its scale follows the terrain of the valley (`_HillSize`, `_SeaSpacing`, `_MassifSpacing`): change both together.
-  The mips of the explored texture carry the known heights into the formula, so the border shows no step. It writes depth near the far plane, behind streamed terrain.
+- Height is the range plus relief. Where `ExploredRelief` knows the land, relief is as recorded, with rivers, crags and changes. Elsewhere it comes from `FarLand`.
+  It writes depth near the far plane, behind streamed terrain.
+- `FarLand` (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarLand.cs`) samples the generators at every 32nd cell through `ChunkGenerator.SampleFar`.
+  Seas, plains, hills, massifs, islands and climate are the real ones; rivers and local relief are left out, crags of unexplored land are made up by the shader.
+  It fills all tiles on start and teleport, then one tile per tick; a ring texture along x.
 - `ExploredRelief`: 2×2 samples per chunk, a ring texture along x; records at most two chunks per tick around the viewer, uploads at intervals.
 - Slopes: rock, scree fans, gullies and snow by `SnowCover` (`Assets/Shaders/Include/SnowLine.hlsl`), the rule of the near ground. The range shades itself from the sun.
 - The backdrop also covers missing pixels during terrain LOD changes or when the camera wedge is rebuilding.

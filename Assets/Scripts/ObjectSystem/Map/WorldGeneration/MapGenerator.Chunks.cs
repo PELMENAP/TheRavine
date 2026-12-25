@@ -77,8 +77,13 @@ namespace TheRavine.Generator
 
         private ChunkGenerator GeneratorFor(long chunkKey)
         {
+            return GeneratorAt(Position2Int.GetY(chunkKey));
+        }
+
+        public ChunkGenerator GeneratorAt(int chunkZ)
+        {
             if (plateauGenerator == null) return chunkGenerator;
-            float centreZ = (Position2Int.GetY(chunkKey) + 0.5f) * chunkSize;
+            float centreZ = (chunkZ + 0.5f) * chunkSize;
             return RavineProfile.IsPlateau(Ravine.Blend(centreZ)) ? plateauGenerator : chunkGenerator;
         }
 

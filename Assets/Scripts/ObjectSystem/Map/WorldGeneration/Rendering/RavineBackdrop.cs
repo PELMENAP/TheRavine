@@ -23,6 +23,7 @@ namespace TheRavine.Generator.EndlessGenerators
         private readonly Material material;
         private readonly bool ownsMaterial;
         private readonly ExploredRelief explored;
+        private readonly FarLand far;
         private readonly RenderParams[] draws = new RenderParams[Parts * 2];
         private readonly float cell;
         private readonly float partWidth;
@@ -49,6 +50,7 @@ namespace TheRavine.Generator.EndlessGenerators
             reachX = partWidth * Parts * 0.5f;
             depth = DepthOf(settings);
 
+            far = new FarLand(generator, reachX + cell, depth);
             mesh = BuildMesh(cell, partColumns, ravine.HalfWidth, math.rcp(ravine.InvRun), depth);
 
             float2 span = ravine.ElevationRange(0f, depth);
@@ -134,6 +136,7 @@ namespace TheRavine.Generator.EndlessGenerators
             hasCenter = true;
             centerX = (Position2Int.GetX(center) + 0.5f) * MapGenerator.chunkSize;
             explored.MoveTo(center);
+            far.MoveTo(centerX);
         }
 
         public void Tick(long deadline)
@@ -141,6 +144,7 @@ namespace TheRavine.Generator.EndlessGenerators
             if (!hasCenter) return;
 
             explored.Tick(Time.frameCount);
+            far.Tick();
 
             Camera camera = Camera.main;
             float x = camera != null ? camera.transform.position.x : centerX;
@@ -168,6 +172,7 @@ namespace TheRavine.Generator.EndlessGenerators
         public void Dispose()
         {
             explored.Dispose();
+            far.Dispose();
             if (mesh != null) Object.Destroy(mesh);
             if (ownsMaterial && material != null) Object.Destroy(material);
         }

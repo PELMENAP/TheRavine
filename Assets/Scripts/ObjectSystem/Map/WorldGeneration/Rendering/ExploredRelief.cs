@@ -12,14 +12,14 @@ using TheRavine.Extensions;
 
 namespace TheRavine.Generator.EndlessGenerators
 {
-    // Coarse memory of the land the viewer has been near. The backdrop draws only this by real heights.
+    // Coarse memory of the land the viewer has been near. The backdrop draws it as it is, with rivers, crags and every change; the rest comes from FarLand.
     public sealed class ExploredRelief : IDisposable
     {
         public const int Samples = 2;
         public const float TexelSize = MapGenerator.chunkSize / (float)Samples;
         private const int ChunksX = 320;
         private const int Columns = ChunksX * Samples;
-        private const int Levels = 5;
+        private const int Levels = 2;
         private const int RecordsPerTick = 2;
         private const float PlateauMargin = 2000f;
         private const int UploadIntervalFrames = 30;
@@ -61,10 +61,8 @@ namespace TheRavine.Generator.EndlessGenerators
             this.generator = generator;
             radius = generator.LodRingCount * MapGenerator.WindowSide + MapGenerator.chunkScale;
 
-            // Whole texels on every mip level.
-            const int step = 1 << (Levels - 2);
             float depth = generator.Ravine.HalfWidth + math.rcp(generator.Ravine.InvRun) + PlateauMargin;
-            int half = ((int)math.ceil(depth * MapGenerator.InvChunkSize) + step - 1) / step * step;
+            int half = (int)math.ceil(depth * MapGenerator.InvChunkSize);
             firstZ = -half;
             chunksZ = half * 2;
 
@@ -75,7 +73,7 @@ namespace TheRavine.Generator.EndlessGenerators
             float spanZ = chunksZ * MapGenerator.chunkSize;
             Shader.SetGlobalTexture(ReliefId, relief);
             Shader.SetGlobalTexture(GroundId, ground);
-            Shader.SetGlobalVector(AreaId, new Vector4(1f / (ChunksX * MapGenerator.chunkSize), 1f / spanZ, 0.5f, Levels - 1));
+            Shader.SetGlobalVector(AreaId, new Vector4(1f / (ChunksX * MapGenerator.chunkSize), 1f / spanZ, 0.5f, 0f));
         }
 
         private Texture2D Create(string name, TextureFormat format) => new(Columns, chunksZ * Samples, format, Levels, true)

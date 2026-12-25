@@ -224,6 +224,43 @@ public class LandformBlendTests
         moisture.Dispose();
     }
 
+    [Test]
+    public void LandSeenFromAfarIsTheSameLand()
+    {
+        const int step = 32;
+        var settings = new ChunkGenerationSettings { seaStrength = 1f, massifHeight = 5f, startLandRadius = 0f };
+        var noise = new Noise(settings, Seed);
+        var baked = Bake(settings.landforms);
+
+        var near = new NativeArray<float>(Cells, Allocator.TempJob);
+        var far = new NativeArray<float>(Cells, Allocator.TempJob);
+        var river = new NativeArray<float>(Cells, Allocator.TempJob);
+        var shape = new NativeArray<float2>(Cells, Allocator.TempJob);
+        var erosion = new NativeArray<float>(Cells, Allocator.TempJob);
+        var temperature = new NativeArray<float>(Cells, Allocator.TempJob);
+        var moisture = new NativeArray<float>(Cells, Allocator.TempJob);
+
+        noise.GenerateAllMaps(far, river, shape, erosion, temperature, moisture, baked, -4 * Size, 6 * Size, step).Complete();
+        for (int chunk = 0; chunk < 4; chunk++)
+        {
+            var offset = new Vector2Int(-4 + chunk * 5, 6 + chunk * 3);
+            noise.GenerateAllMaps(near, river, shape, erosion, temperature, moisture, baked, offset).Complete();
+            int x = (offset.x + 4) * Size / step;
+            int y = (offset.y - 6) * Size / step;
+            Assert.AreEqual(near[0], far[y * Size + x], 1e-3f);
+            Assert.AreEqual(near[step * Size + step], far[(y + 1) * Size + x + 1], 1e-3f);
+        }
+
+        baked.Dispose();
+        near.Dispose();
+        far.Dispose();
+        river.Dispose();
+        shape.Dispose();
+        erosion.Dispose();
+        temperature.Dispose();
+        moisture.Dispose();
+    }
+
     private static void RunBiomeModifier(float riverWidth, float riverCarve, out float[] heightOut, out float[] riverBlendOut)
     {
         const int n = 16;

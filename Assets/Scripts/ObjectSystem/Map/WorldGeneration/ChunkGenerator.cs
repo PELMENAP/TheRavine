@@ -61,7 +61,7 @@ namespace TheRavine.Generator
         private readonly NativeArray<BiomeRelief> biomeRelief;
         private readonly LocalReliefField localRelief;
 
-        private readonly NativeArray<byte> biomeHasRiver;
+        private readonly NativeArray<byte> biomeHasRiver, noRiver;
 
         private readonly NativeArray<float> riverCenter;
         private readonly NativeArray<float> riverRadiusRcp;
@@ -141,6 +141,7 @@ namespace TheRavine.Generator
             localRelief = LocalReliefField.From(settings, ravine, worldSeed);
 
             biomeHasRiver = new NativeArray<byte>(biomeCount, Allocator.Persistent);
+            noRiver = new NativeArray<byte>(biomeCount, Allocator.Persistent);
 
             riverCenter = new NativeArray<float>(biomeCount, Allocator.Persistent);
             riverRadiusRcp = new NativeArray<float>(biomeCount, Allocator.Persistent);
@@ -207,61 +208,8 @@ namespace TheRavine.Generator
             uint hash = ChunkSeed(chunkOrigin.x, chunkOrigin.y);
             float2 origin = (float2)chunkOrigin * chunkWorld;
 
-            JobHandle mapHandle = noise.GenerateAllMaps(
-                noiseMap, riverMap, riverShapeMap, erosionScaleMap, temperatureMap, moistureMap,
-                landforms,
-                Position2Int.UnpackToVector(centre));
-
-            JobHandle biomeHandle =
-                new BiomeModifierJob
-                {
-                    heightIn = noiseMap,
-                    riverMap = riverMap,
-                    riverShape = riverShapeMap,
-
-                    temperatureMap = temperatureMap,
-                    moistureMap = moistureMap,
-
-                    biomeCentersT = biomeCentersT,
-                    biomeCentersM = biomeCentersM,
-
-                    biomeHeightScale = biomeHeightScale,
-                    biomeHeightOffset = biomeHeightOffset,
-
-                    biomeHasRiver = biomeHasRiver,
-
-                    riverCenter = riverCenter,
-                    riverRadiusRcp = riverRadiusRcp,
-                    riverBedHeight = riverBedHeight,
-
-                    blendRadiusRcp2 =
-                        math.rcp(settings.biomeBlendRadius *
-                                settings.biomeBlendRadius),
-
-                    altitudeCooling =
-                        settings.altitudeCooling,
-
-                    baseWeight = settings.biomeBaseWeight,
-
-                    heightOut = biomeHeightMap,
-                    climateOut = climateMap,
-                    riverBlendOut = riverBlendMap
-                }.Schedule(totalCells, 64, mapHandle);
-
-            if (settings.localRelief.enabled)
-                biomeHandle = new LocalReliefJob
-                {
-                    climate = climateMap,
-                    riverBlend = riverBlendMap,
-                    biomeCentersT = biomeCentersT,
-                    biomeCentersM = biomeCentersM,
-                    biomeRelief = biomeRelief,
-                    field = localRelief,
-                    heights = biomeHeightMap,
-                    worldX = chunkOrigin.x * MapGenerator.TerrainSide,
-                    worldY = chunkOrigin.y * MapGenerator.TerrainSide,
-                    blendRadiusRcp2 = math.rcp(settings.biomeBlendRadius * settings.biomeBlendRadius)
-                }.Schedule(totalCells, 64, biomeHandle);
+            JobHandle biomeHandle = ScheduleLand(
+                chunkOrigin.x * MapGenerator.TerrainSide, chunkOrigin.y * MapGenerator.TerrainSide, 1, false);
 
             if (CrossesWall(origin.y))
                 biomeHandle = new RangeCalmJob
@@ -337,6 +285,78 @@ namespace TheRavine.Generator
             chunkData.CommitGeneration(false);
             chunkData.CommitErosion(baseEpochs + applied);
             return applied;
+        }
+
+        // Large shapes of the land before the erosion, one sample for every step cells: oceans, plains, hills, massifs, islands.
+        // Rivers and the local relief are left out. The arrays hold until the next call to this generator.
+        public void SampleFar(int worldX, int worldY, int step, out NativeArray<float>.ReadOnly heights, out NativeArray<float2>.ReadOnly climate)
+        {
+            ScheduleLand(worldX, worldY, step, true).Complete();
+            heights = biomeHeightMap.AsReadOnly();
+            climate = climateMap.AsReadOnly();
+        }
+
+        private JobHandle ScheduleLand(int worldX, int worldY, int step, bool far)
+        {
+            JobHandle mapHandle = noise.GenerateAllMaps(
+                noiseMap, riverMap, riverShapeMap, erosionScaleMap, temperatureMap, moistureMap,
+                landforms,
+                worldX, worldY, step);
+
+            JobHandle biomeHandle =
+                new BiomeModifierJob
+                {
+                    heightIn = noiseMap,
+                    riverMap = riverMap,
+                    riverShape = riverShapeMap,
+
+                    temperatureMap = temperatureMap,
+                    moistureMap = moistureMap,
+
+                    biomeCentersT = biomeCentersT,
+                    biomeCentersM = biomeCentersM,
+
+                    biomeHeightScale = biomeHeightScale,
+                    biomeHeightOffset = biomeHeightOffset,
+
+                    biomeHasRiver = far ? noRiver : biomeHasRiver,
+
+                    riverCenter = riverCenter,
+                    riverRadiusRcp = riverRadiusRcp,
+                    riverBedHeight = riverBedHeight,
+
+                    blendRadiusRcp2 =
+                        math.rcp(settings.biomeBlendRadius *
+                                settings.biomeBlendRadius),
+
+                    altitudeCooling =
+                        settings.altitudeCooling,
+
+                    baseWeight = settings.biomeBaseWeight,
+
+                    heightOut = biomeHeightMap,
+                    climateOut = climateMap,
+                    riverBlendOut = riverBlendMap
+                }.Schedule(totalCells, 64, mapHandle);
+
+            if (settings.localRelief.enabled)
+                biomeHandle = new LocalReliefJob
+                {
+                    climate = climateMap,
+                    riverBlend = riverBlendMap,
+                    biomeCentersT = biomeCentersT,
+                    biomeCentersM = biomeCentersM,
+                    biomeRelief = biomeRelief,
+                    field = localRelief,
+                    heights = biomeHeightMap,
+                    worldX = worldX,
+                    worldY = worldY,
+                    step = step,
+                    islandsOnly = far,
+                    blendRadiusRcp2 = math.rcp(settings.biomeBlendRadius * settings.biomeBlendRadius)
+                }.Schedule(totalCells, 64, biomeHandle);
+
+            return biomeHandle;
         }
 
         private bool CrossesWall(float originZ)
@@ -675,6 +695,7 @@ namespace TheRavine.Generator
             if (biomeHeightOffset.IsCreated)biomeHeightOffset.Dispose();
             if (biomeRelief.IsCreated)      biomeRelief.Dispose();
             if (biomeHasRiver.IsCreated)    biomeHasRiver.Dispose();
+            if (noRiver.IsCreated)          noRiver.Dispose();
             if (riverCenter.IsCreated)      riverCenter.Dispose();
             if (riverRadiusRcp.IsCreated)   riverRadiusRcp.Dispose();
             if (riverBedHeight.IsCreated)   riverBedHeight.Dispose();

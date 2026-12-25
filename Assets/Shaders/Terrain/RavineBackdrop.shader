@@ -4,8 +4,6 @@ Shader "The Ravine/Terrain/RavineBackdrop"
     {
         [Header(Ground)]
         _TexScale ("Biome Texture Scale", Float) = 0.1
-        _BackdropClimate ("Valley Climate (temperature, moisture)", Vector) = (0.5, 0.5, 0, 0)
-        _PlateauCooling ("Plateau Cooling", Range(0, 1)) = 0.35
 
         [Header(Rock)]
         _RockTex ("Rock", 2D) = "gray" {}
@@ -20,14 +18,7 @@ Shader "The Ravine/Terrain/RavineBackdrop"
         _RangeRock ("Rock Brightness on the Range", Range(0, 1)) = 0.6
         _GullyStrength ("Gully Relief", Range(0, 1)) = 0.55
 
-        [Header(Unexplored Land)]
-        _HillSize ("Hill Size", Float) = 1200
-        _HillRange ("Hill Heights (low, high)", Vector) = (6, 110, 0, 0)
-        _SeaSpacing ("Sea Spacing", Float) = 3600
-        _SeaFloor ("Sea Floor", Float) = -30
-        _MassifSpacing ("Mountain Spacing", Float) = 3400
-        _MassifHeight ("Mountain Height", Float) = 640
-        _ClimateSpread ("Climate Spread", Range(0, 0.5)) = 0.3
+        [Header(Lakes)]
         _WaterColor ("Water", Color) = (0.12, 0.27, 0.33, 1)
 
         [Header(Night)]
@@ -63,8 +54,6 @@ Shader "The Ravine/Terrain/RavineBackdrop"
 
         CBUFFER_START(UnityPerMaterial)
             float _TexScale;
-            float4 _BackdropClimate;
-            float _PlateauCooling;
             float _RockScale;
             float _RockSlopeMin;
             float _RockSlopeMax;
@@ -73,13 +62,6 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             float4 _SnowColor;
             float _RangeRock;
             float _GullyStrength;
-            float _HillSize;
-            float4 _HillRange;
-            float _SeaSpacing;
-            float _SeaFloor;
-            float _MassifSpacing;
-            float _MassifHeight;
-            float _ClimateSpread;
             float4 _WaterColor;
             float _NightAmbient;
             float _HazeTop;
@@ -99,10 +81,14 @@ Shader "The Ravine/Terrain/RavineBackdrop"
         TEXTURE2D(_RockTex); SAMPLER(sampler_RockTex);
 
         // Land the player has been near, see ExploredRelief.cs. Values are weighted by the mark of the explored: relief, mark
-        // and temperature, moisture, water, mark. Area: x, y scale of the world to the texture, z offset, w last mip.
+        // and temperature, moisture, water, mark. Area: x, y scale of the world to the texture, z offset.
         TEXTURE2D(_ExploredRelief); SAMPLER(sampler_ExploredRelief);
         TEXTURE2D(_ExploredGround);
         float4 _ExploredArea;
+
+        // Large shapes of all the land around, see FarLand.cs: relief, temperature, moisture. Area as above.
+        TEXTURE2D(_FarLand); SAMPLER(sampler_FarLand);
+        float4 _FarLandArea;
 
         struct BackdropAttributes
         {
@@ -117,36 +103,18 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             float dry;          // above zero on land, below on water
         };
 
-        // Looks like the land of the valley and tells nothing true about it.
+        float4 FarLandAt(float2 xz)
+        {
+            float2 uv = float2(frac(xz.x * _FarLandArea.x), xz.y * _FarLandArea.y + _FarLandArea.z);
+            return SAMPLE_TEXTURE2D_LOD(_FarLand, sampler_FarLand, uv, 0);
+        }
+
+        // Large shapes are those of the generator. The crags on dry land only look like its own: they are not on the real map.
         float UnexploredRelief(float2 xz)
         {
-            float2 p = xz / _HillSize;
-            float2 warp = float2(TerrainValueNoise(p * 0.41 + 31.7), TerrainValueNoise(p * 0.41 + 77.1)) - 0.5;
-            p += warp * 1.6;
-            float hills = TerrainValueNoise(p) * 0.58 + TerrainValueNoise(p * 2.3 + 11.3) * 0.27 + TerrainValueNoise(p * 6.1 + 5.9) * 0.15;
-            float high = smoothstep(0.2, 0.95, hills);
-            float relief = lerp(_HillRange.x, _HillRange.y, high * high);
-
-            float crags = smoothstep(0.62, 0.8, TerrainValueNoise(xz / 900.0 + 67.0));
+            float relief = FarLandAt(xz).x;
+            float crags = smoothstep(0.62, 0.8, TerrainValueNoise(xz / 900.0 + 67.0)) * saturate((relief - _BackdropExtent.z - 5.0) * 0.1);
             if (crags > 0.0) relief += crags * 60.0 * smoothstep(0.56, 0.74, TerrainValueNoise(xz / 130.0 + 3.0));
-
-            // Few wide seas with dry plains between them.
-            float sea = TerrainValueNoise(xz / _SeaSpacing + 19.0 + warp * 0.5) + (hills - 0.5) * 0.2;
-            float shore = smoothstep(0.22, 0.32, sea);
-            float bed = _SeaFloor;
-            float group = shore < 1.0 ? smoothstep(0.42, 0.58, TerrainValueNoise(xz / 2600.0 + 43.0)) : 0.0;
-            if (group > 0.0)
-            {
-                float island = TerrainValueNoise(xz / 380.0 + 29.0 + warp);
-                bed = lerp(bed, 45.0 * island, group * smoothstep(0.5, 0.76, island));
-            }
-            relief = lerp(bed, relief, shore);
-
-            float2 m = xz / _MassifSpacing + 53.0;
-            float massif = smoothstep(0.77, 0.95, TerrainValueNoise(m + (TerrainValueNoise(m * 3.1) - 0.5) * 0.35)) * smoothstep(0.22, 0.37, sea);
-            float ridges = 1.0 - abs(TerrainValueNoise(p * 2.2 + 91.0) * 2.0 - 1.0);
-            float spurs = 1.0 - abs(TerrainValueNoise(p * 5.7 + 23.0) * 2.0 - 1.0);
-            relief += massif * _MassifHeight * (0.3 + 0.4 * ridges + 0.3 * ridges * spurs);
 
             // The range takes little of it, as in RangeCalmJob.cs.
             float blend = RavineBlend(xz.y);
@@ -158,20 +126,15 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             return float2(frac(xz.x * _ExploredArea.x), xz.y * _ExploredArea.y + _ExploredArea.z);
         }
 
-        // The mips carry the edge of the explored land on into the unknown and fade it there.
+        // The coarser mip softens the edge of the explored land.
         float BackdropRelief(float2 xz)
         {
             float2 uv = ExploredUV(xz);
             float2 known = SAMPLE_TEXTURE2D_LOD(_ExploredRelief, sampler_ExploredRelief, uv, 0).xy;
             if (known.y > 0.999) return known.x;
 
-            float relief = UnexploredRelief(xz);
-            [unroll]
-            for (int mip = 4; mip > 0; mip--)
-            {
-                float2 wide = SAMPLE_TEXTURE2D_LOD(_ExploredRelief, sampler_ExploredRelief, uv, min((float)mip, _ExploredArea.w)).xy;
-                relief = lerp(relief, wide.x / max(wide.y, 1e-3), smoothstep(0.0, 1.0, wide.y));
-            }
+            float2 wide = SAMPLE_TEXTURE2D_LOD(_ExploredRelief, sampler_ExploredRelief, uv, 1).xy;
+            float relief = lerp(UnexploredRelief(xz), wide.x / max(wide.y, 1e-3), smoothstep(0.0, 1.0, wide.y));
             return lerp(relief, known.x / max(known.y, 1e-3), smoothstep(0.0, 1.0, known.y));
         }
 
@@ -187,13 +150,12 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             land.slope = float2(BackdropRelief(xz + float2(step, 0.0)), BackdropRelief(xz + float2(0.0, step))) - relief;
             land.slope /= step;
 
-            float2 spread = float2(TerrainValueNoise(xz / (_HillSize * 3.7) + 7.0), TerrainValueNoise(xz / (_HillSize * 3.7) + 41.0)) - 0.5;
-            land.climate = _BackdropClimate.xy + spread * 2.0 * _ClimateSpread;
+            land.climate = FarLandAt(xz).yz;
             land.dry = (relief - water) * 0.1;
             [unroll]
-            for (int mip = 3; mip >= 0; mip--)
+            for (int mip = 1; mip >= 0; mip--)
             {
-                float4 seen = SAMPLE_TEXTURE2D_LOD(_ExploredGround, sampler_ExploredRelief, uv, min((float)mip, _ExploredArea.w));
+                float4 seen = SAMPLE_TEXTURE2D_LOD(_ExploredGround, sampler_ExploredRelief, uv, mip);
                 float mark = smoothstep(0.0, 1.0, seen.a);
                 land.climate = lerp(land.climate, seen.rg / max(seen.a, 1e-3), mark);
                 land.dry = lerp(land.dry, 1.0 - 2.0 * seen.b / max(seen.a, 1e-3), mark);
@@ -350,7 +312,6 @@ Shader "The Ravine/Terrain/RavineBackdrop"
                 float3 dirWS = toGround / max(length(toGround), 1e-3);
 
                 float2 climate = input.slopeClimate.zw;
-                climate.x -= _PlateauCooling * blend;
                 BiomeBlend biome = BiomeTop2(climate);
                 float3 albedo = SAMPLE_TEXTURE2D_ARRAY(_BiomeAlbedo, sampler_BiomeAlbedo, xz * _TexScale, biome.layerA).rgb;
                 albedo *= _BiomeTint[biome.indexA].rgb * biome.weightA + _BiomeTint[biome.indexB].rgb * biome.weightB;

@@ -82,6 +82,9 @@ namespace TheRavine.Generator
         public NativeArray<float> heights;
         public int worldX;
         public int worldY;
+        public int step;
+        // For the land seen from afar: what is smaller than its samples is left out.
+        public bool islandsOnly;
         public float blendRadiusRcp2;
 
         private const int side = MapGenerator.TerrainSide;
@@ -97,8 +100,8 @@ namespace TheRavine.Generator
 
         public void Execute(int idx)
         {
-            float x = worldX + idx % side;
-            float y = worldY + idx / side;
+            float x = worldX + idx % side * step;
+            float y = worldY + idx / side * step;
             float offWall = field.OffWall(y);
             if (offWall <= 0f) return;
 
@@ -107,6 +110,11 @@ namespace TheRavine.Generator
             field.Sea.Evaluate(field.SeaNoise.GetNoise(x, y) * 0.5f + 0.5f, start, out float ocean, out float plain);
 
             if (ocean > 0f && field.IslandHeight > 0f) h = RaiseIslands(h, x, y, ocean * offWall);
+            if (islandsOnly)
+            {
+                heights[idx] = h;
+                return;
+            }
 
             float share = offWall * (1f - start) * (1f - field.PlainCalm * plain) * (1f - math.saturate(riverBlend[idx] * 2f))
                 * math.smoothstep(ShoreFrom, ShoreFull, h) * (1f - math.smoothstep(HighFrom, HighFull, h));

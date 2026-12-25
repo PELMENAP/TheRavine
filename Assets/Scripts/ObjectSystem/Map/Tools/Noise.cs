@@ -74,15 +74,28 @@ public class Noise
         NativeArray<float> temperatureMap,
         NativeArray<float> moistureMap,
         NativeArray<LandformParams> landforms,
-        Vector2Int chunkOffset)
-    {
-        int worldX = chunkOffset.x * chunkSize;
-        int worldY = chunkOffset.y * chunkSize;
+        Vector2Int chunkOffset) =>
+        GenerateAllMaps(heightMap, riverMap, riverShapeMap, erosionScaleMap, temperatureMap, moistureMap, landforms,
+            chunkOffset.x * chunkSize, chunkOffset.y * chunkSize, 1);
 
+    // The same land seen from afar: one sample for every step cells.
+    public JobHandle GenerateAllMaps(
+        NativeArray<float> heightMap,
+        NativeArray<float> riverMap,
+        NativeArray<float2> riverShapeMap,
+        NativeArray<float> erosionScaleMap,
+        NativeArray<float> temperatureMap,
+        NativeArray<float> moistureMap,
+        NativeArray<LandformParams> landforms,
+        int worldX,
+        int worldY,
+        int step)
+    {
         HeightRiverMapJob hrJob = new()
         {
             WorldX = worldX,
             WorldY = worldY,
+            Step = step,
             HeightNoise = heightNoise,
             HeightNoise2 = heightNoiseDouble,
             RiverNoise = riverNoise,
@@ -110,6 +123,7 @@ public class Noise
         {
             WorldX = worldX,
             WorldY = worldY,
+            Step = step,
             TempNoise = temperatureNoise,
             MoistNoise = moistureNoise,
             TemperatureMap = temperatureMap,
@@ -156,6 +170,7 @@ public class Noise
 
         [ReadOnly] public int WorldX;
         [ReadOnly] public int WorldY;
+        [ReadOnly] public int Step;
         [ReadOnly] public FastNoiseLite HeightNoise;
         [ReadOnly] public FastNoiseLite HeightNoise2;
         [ReadOnly] public FastNoiseLite RiverNoise;
@@ -193,11 +208,11 @@ public class Noise
         public void Execute(int y)
         {
             int row = y * chunkSize;
-            float wy = WorldY + y;
+            float wy = WorldY + y * Step;
 
             for (int x = 0; x < chunkSize; x++)
             {
-                float wx = WorldX + x;
+                float wx = WorldX + x * Step;
 
                 LandformBlend.Control(ref ContinentalnessNoise, ref RuggednessNoise, wx, wy, Contrast, out float c, out float r);
                 LandformBlend.Evaluate(c, r, Landforms, BlendRadiusRcp2, BaseWeight, out LandformParams p);
@@ -301,6 +316,7 @@ public class Noise
     {
         [ReadOnly] public int WorldX;
         [ReadOnly] public int WorldY;
+        [ReadOnly] public int Step;
 
         [ReadOnly] public FastNoiseLite TempNoise;
         [ReadOnly] public FastNoiseLite MoistNoise;
@@ -316,7 +332,7 @@ public class Noise
         public void Execute(int hy)
         {
             int y = hy * 2;
-            int wy = WorldY + y;
+            int wy = WorldY + y * Step;
 
             int row0 = y * chunkSize;
             int row1 = row0 + chunkSize;
@@ -324,7 +340,7 @@ public class Noise
             for (int hx = 0; hx < halfSize; hx++)
             {
                 int x = hx * 2;
-                int wx = WorldX + x;
+                int wx = WorldX + x * Step;
 
                 float temp = TempNoise.GetNoise(wx, wy) * 0.5f + 0.5f;
                 float moist = MoistNoise.GetNoise(wx, wy) * 0.5f + 0.5f;
