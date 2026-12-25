@@ -77,6 +77,7 @@ namespace TheRavine.Generator
         private readonly Vector2Int[][] spawnFootprints;
         private readonly bool spawnEnabled;
         private readonly int worldSeed;
+        private readonly AltitudeSoil altitudeSoil;
         private readonly StructureTable structures;
         private StructureCollapse structureCollapse;
         private NativeArray<StructurePlacement> structureOutput;
@@ -87,8 +88,10 @@ namespace TheRavine.Generator
         public ChunkGenerator(
             ChunkGenerationSettings settings,
             RavineProfile ravine,
-            int seed)
+            int seed,
+            AltitudeSoil altitudeSoil = default)
         {
+            this.altitudeSoil = altitudeSoil;
             this.settings     = settings;
             this.ravine       = ravine;
             worldSeed         = seed;
@@ -548,6 +551,7 @@ namespace TheRavine.Generator
                 chunkOrigin = chunkOrigin,
                 seed = hash,
                 ravine = ravine,
+                altitudeSoil = altitudeSoil,
                 output = spawnOutput,
                 outputCount = spawnCount,
                 gridBuffer = spawnGridBuffer

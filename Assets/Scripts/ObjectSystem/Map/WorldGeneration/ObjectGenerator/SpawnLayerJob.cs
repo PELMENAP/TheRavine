@@ -20,6 +20,7 @@ namespace TheRavine.Generator
         [ReadOnly] public int2 chunkOrigin;
         public uint seed;
         public RavineProfile ravine;
+        public AltitudeSoil altitudeSoil;
         [WriteOnly] public NativeArray<ObjectInstInfo> output;
         public NativeReference<int> outputCount;
         public NativeArray<byte> gridBuffer;
@@ -37,7 +38,7 @@ namespace TheRavine.Generator
             float tFactor = RangeFactor(c.x, cfg.tempRange.x, cfg.tempRange.y);
             float mFactor = RangeFactor(c.y, cfg.moistRange.x, cfg.moistRange.y);
 
-            float baseProb = hFactor * tFactor * mFactor;
+            float baseProb = hFactor * tFactor * mFactor * altitudeSoil.ShareAt(heightRaw[idx]);
             if (baseProb < 0.001f)
                 return 0f;
 

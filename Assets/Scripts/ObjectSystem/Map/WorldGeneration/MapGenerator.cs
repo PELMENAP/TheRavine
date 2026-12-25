@@ -159,6 +159,7 @@ namespace TheRavine.Generator
         [SerializeField] private Material ravineBackdropMaterial;
 
         public int ViewRingCount => math.min(lodRingCount, ObjectInfo.MaxVisibleRings);
+        public AltitudeSoil AltitudeSoil => tickRules != null ? tickRules.altitudeSoil : AltitudeSoil.Default;
         public int NalRingCount => tickRules != null ? math.min(ViewRingCount, tickRules.nalRings) : ViewRingCount;
         public int NalReach => NalRingCount * WindowSide + chunkScale;
         public RandomTickService RandomTicks => randomTicks;
@@ -203,8 +204,8 @@ namespace TheRavine.Generator
                 Ravine = Ravine.With(ridge);
             }
             ReliefHeight = maxTerrainHeight * Settings.ReliefCeiling;
-            chunkGenerator = new ChunkGenerator(Settings, Ravine, seed);
-            plateauGenerator = Ravine.IsFlat ? null : new ChunkGenerator(PlateauSettings(), Ravine, seed);
+            chunkGenerator = new ChunkGenerator(Settings, Ravine, seed, AltitudeSoil);
+            plateauGenerator = Ravine.IsFlat ? null : new ChunkGenerator(PlateauSettings(), Ravine, seed, AltitudeSoil);
             if (GraphicsDeviceAvailability.HasDevice)
             {
                 Shader.SetGlobalVector(RavineProfileId, new Vector4(Ravine.HalfWidth, Ravine.InvRun, Ravine.Height, Settings.backdropReach));

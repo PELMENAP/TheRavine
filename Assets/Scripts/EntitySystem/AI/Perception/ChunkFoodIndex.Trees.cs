@@ -46,8 +46,8 @@ public sealed partial class ChunkFoodIndex
 
         RefreshGnaw(fc.Gnaw, cd);
         float keep = r.TreeSeedHalfLife > 0f ? math.exp2(-dt / r.TreeSeedHalfLife) : 1f;
-        float room = math.saturate(1f - fc.Gnaw.WoodTotal / math.max(r.TreeChunkCapacity * fc.Fertility, 1e-3f));
-        float wake = math.saturate(r.TreeGermination * math.saturate(wetness) * fc.Fertility * room * SeasonRate(season, in r) * dt);
+        float room = math.saturate(1f - fc.Gnaw.WoodTotal / math.max(r.TreeChunkCapacity * fc.Richness, 1e-3f));
+        float wake = math.saturate(r.TreeGermination * math.saturate(wetness) * fc.Richness * room * SeasonRate(season, in r) * dt);
         for (int s = 0; s < _treeCount; s++)
         {
             float before = fc.TreeSeeds[s];
@@ -67,7 +67,7 @@ public sealed partial class ChunkFoodIndex
     // A seed that wakes on water, under another object or on trodden ground is lost.
     private bool SproutTree(ChunkData cd, long key, ObjectInfo sapling, in SimulationRules.RulesFrame r)
     {
-        int idx = RavineRandom.RangeInt(0, ChunkData.TerrainCells);
+        int idx = PickSoilCell(cd);
         if (RavineRandom.RangeFloat() < cd.CompactionAt(SoilGrid.OfCellIndex(idx)) * r.CompactionFertilityLoss) return false;
 
         int x = (Position2Int.GetX(key) << ChunkShift) + (idx & ChunkMask);

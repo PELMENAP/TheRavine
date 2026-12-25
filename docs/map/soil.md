@@ -8,6 +8,7 @@ Tests: `Assets/Tests/EditMode/` — `SoilGroundTests`, `ChunkEcologyRecoveryTest
 | `SoilGrid` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/SoilGrid.cs` | 16x16 sub-cells per chunk, 4x4 map cells each: addressing, byte quantization |
 | `ChunkData` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | `Compaction` (0..1 per sub-cell), `AddCompaction`, `RelaxCompaction`, `CompactionVersion`, `HumusVersion` |
 | `ChunkFoodIndex` | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `FoodChunk.Humus`, `Tread`, `TreadBatch`, `GroundSpeedAt`, `ReturnToSoil`, `ReturnToSoilBatch`, `TryGetGround` |
+| `AltitudeSoil` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/AltitudeSoil.cs` | The law of thin soil: share of the richness by world height, `WorldTickRules.altitudeSoil` |
 | `ChunkFoodIndex` (gnaw) | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.Gnaw.cs` | Wood and stone blocks, `TryGnaw`; ground stone raises `FoodChunk.Fertility` |
 | `ChunkFoodIndex` (trees) | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.Trees.cs` | Seed bank of trees per chunk: `GrowTrees`, `TreeSeedsIn`, `CountTrees` |
 | `SoilShaderFeed` | `Assets/Scripts/EntitySystem/AI/Perception/SoilShaderFeed.cs` | Fills `_SoilBuffer` and `_SoilGridBuffer` of `GrassSoilBuffer`, uploads only what changed |
@@ -22,6 +23,10 @@ Tests: `Assets/Tests/EditMode/` — `SoilGroundTests`, `ChunkEcologyRecoveryTest
    A sprout picks a plant species by its count in the chunk plus `plantImmigrationWeight`; compaction skips it with probability `compaction * CompactionFertilityLoss`.
    `GrowTrees` (same step, `treeSeedsEnabled`) fills `FoodChunk.TreeSeeds`: grown trees (living wood, NAL, with an offspring) shed `treeSeedRate`, wind adds `treeSeedImmigration`.
    A seed wakes by `treeGermination` x wetness (`WeatherEvent`) x fertility x season x (1 - wood / (`treeChunkCapacity` x fertility)) and stands as the sapling. Nothing eats the bank.
+   Fertility here is `FoodChunk.Richness`: the mineral pool times the mean `AltitudeSoil` share of the chunk. The share is recomputed from the relief and never saved.
+   High ground so grows less, holds fewer plants and trees and wakes fewer seeds; `PickSoilCell` puts sprouts on the lower cells of a slope.
+   The same curve thins trees at generation (`SpawnLayerJob`), their spread (`NalTickHandler`) and cell founders (`CellReseeder.SoilFeeds`).
+   It changes only what enters the world, so it moves and destroys no energy: humus stays where life leaves it.
 4. NAL GROW acceptance in `NalTickHandler.OnRandomTick` is scaled by `1 - WorldTickRules.compactionGrowthLoss * compaction`.
 5. `ReturnToSoil` (digestion, critter dung, death, corpse spoilage by `SpoilToSoil`) adds to the humus of the sub-cell at the position; wilting and `DrawSoil` act on the whole grid.
 6. `ChunkFoodIndex.SoilEnergy` is always the sum of `Humus`. `CaptureChunk` and `RestoreChunk` move the grid through `ChunkEcology.Humus`.

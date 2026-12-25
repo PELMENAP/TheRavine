@@ -179,6 +179,9 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         public int   BuiltEpoch = -1;
         public ChunkData Source;
         public float Fertility = -1f;
+        // Mean AltitudeSoil share of the chunk, below 0 until the first visit. Not saved: the relief gives it back.
+        public float Altitude = -1f;
+        public float Richness => math.max(Fertility, 0f) * (Altitude < 0f ? 1f : Altitude);
         public float Depletion;
         public float SoilEnergy;
         public readonly float[] Humus = new float[SoilGrid.Cells];
@@ -201,6 +204,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             BuiltEpoch     = -1;
             Source         = null;
             Fertility      = -1f;
+            Altitude       = -1f;
             Depletion      = 0f;
             SoilEnergy     = 0f;
             System.Array.Clear(Humus, 0, Humus.Length);
@@ -412,6 +416,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             {
                 ReleaseChunkState(chunkKey, fc);
                 fc.Fertility = -1f;
+                fc.Altitude = -1f;
                 fc.Depletion = 0f;
                 _soilTotal -= fc.SoilEnergy;
                 fc.SoilEnergy = 0f;
@@ -998,6 +1003,10 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         return false;
     }
 
+    private const int SoilCellAttempts = 4;
+
+    public AltitudeSoil AltitudeSoil => _map != null ? _map.AltitudeSoil : default;
+
     public void SetFoodZones(FoodZone[] zones, int count)
     {
         _zones = zones ?? System.Array.Empty<FoodZone>();
@@ -1083,7 +1092,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             if (fc.LastEcology < 0.0)
             {
                 fc.LastEcology = now;
-                if (fc.Fertility < 0f) { fc.Fertility = ComputeFertility(cd, in r); cd.EcologyDirty = true; }
+                RefreshSoil(fc, cd, in r);
                 continue;
             }
 
@@ -1125,7 +1134,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         float keepCompaction = math.exp2(-dt / r.CompactionHalfLife);
         float wiltP     = winter && r.WinterWiltTau > 0f ? 1f - math.exp(-dt / r.WinterWiltTau) : 0f;
 
-        if (fc.Fertility < 0f) { fc.Fertility = ComputeFertility(cd, in r); cd.EcologyDirty = true; }
+        RefreshSoil(fc, cd, in r);
 
         if (fc.Count > 0)
         {
@@ -1164,7 +1173,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         if (fc.Depletion != previousDepletion) cd.EcologyDirty = true;
     }
 
-    private static float PlantCapacity(FoodChunk fc, in SimulationRules.RulesFrame r) => r.FoodChunkCapacity * math.max(fc.Fertility, 0f);
+    private static float PlantCapacity(FoodChunk fc, in SimulationRules.RulesFrame r) => r.FoodChunkCapacity * fc.Richness;
 
     // A chunk not indexed yet, or with no fertility computed, has room: nothing has grown in it.
     public bool HasPlantRoom(long chunkKey)
@@ -1193,7 +1202,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             if (!(fc.Count < capacity)) continue;
 
             float rain = weather != null ? RainGrowth(fc.Moisture, in r) : 1f;
-            fc.GrowthBudget += rate * rain * fc.Fertility * (1f - fc.Depletion) * (1f - fc.Count / capacity) * dt;
+            fc.GrowthBudget += rate * rain * fc.Richness * (1f - fc.Depletion) * (1f - fc.Count / capacity) * dt;
             if (fc.GrowthBudget < 1f) continue;
 
             fc = Resolve(key, out ChunkData cd);
@@ -1212,9 +1221,19 @@ public sealed partial class ChunkFoodIndex : ISeedSite
     public static float RainGrowth(float moisture, in SimulationRules.RulesFrame r)
         => math.max(math.lerp(r.PlantDryGrowth, r.PlantWetGrowth, math.saturate(moisture)), 0f);
 
+    // The poverty of high ground is already in the growth rate of the chunk; the cell only prefers the lower, richer places of it.
+    private int PickSoilCell(ChunkData cd)
+    {
+        AltitudeSoil soil = AltitudeSoil;
+        int idx = RavineRandom.RangeInt(0, ChunkData.TerrainCells);
+        for (int attempt = 1; attempt < SoilCellAttempts && RavineRandom.RangeFloat() >= soil.ShareAt(cd.HeightRaw[idx]); attempt++)
+            idx = RavineRandom.RangeInt(0, ChunkData.TerrainCells);
+        return idx;
+    }
+
     private float Sprout(FoodChunk fc, ChunkData cd, long key, in SimulationRules.RulesFrame r)
     {
-        int idx = RavineRandom.RangeInt(0, ChunkData.TerrainCells);
+        int idx = PickSoilCell(cd);
         if (RavineRandom.RangeFloat() < cd.CompactionAt(SoilGrid.OfCellIndex(idx)) * r.CompactionFertilityLoss) return 0f;
 
         int x = (Position2Int.GetX(key) << ChunkShift) + (idx & ChunkMask);
@@ -1484,7 +1503,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
     {
         if (_chunks.TryGetValue(chunkKey, out FoodChunk fc) && fc.Fertility >= 0f)
         {
-            fertility  = fc.Fertility;
+            fertility  = fc.Richness;
             depletion  = fc.Depletion;
             soilEnergy = fc.SoilEnergy;
             return true;
@@ -1515,7 +1534,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         foreach (var kv in _chunks)
         {
             if (kv.Value.Fertility < 0f) continue;
-            sum += kv.Value.Fertility;
+            sum += kv.Value.Richness;
             count++;
         }
         mean = count > 0 ? sum / count : 0f;
@@ -1553,6 +1572,21 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         }
 
         return capacity > 1e-3f ? 1f - math.saturate(count / capacity) : 0f;
+    }
+
+    private void RefreshSoil(FoodChunk fc, ChunkData cd, in SimulationRules.RulesFrame r)
+    {
+        if (fc.Altitude < 0f) fc.Altitude = ComputeAltitude(cd, AltitudeSoil);
+        if (fc.Fertility >= 0f) return;
+        fc.Fertility = ComputeFertility(cd, in r);
+        cd.EcologyDirty = true;
+    }
+
+    private static float ComputeAltitude(ChunkData cd, in AltitudeSoil soil)
+    {
+        float sum = 0f;
+        for (int i = 0; i < ChunkData.TerrainCells; i++) sum += soil.ShareAt(cd.HeightRaw[i]);
+        return sum / ChunkData.TerrainCells;
     }
 
     private static float ComputeFertility(ChunkData cd, in SimulationRules.RulesFrame r)

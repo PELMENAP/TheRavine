@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using Unity.Mathematics;
+using TheRavine.Generator;
 
 namespace TheRavine.EntitySystem.Biosphere
 {
@@ -35,6 +36,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public NativeArray<short> Occupancy;
         public NativeArray<byte>  Land;
         public NativeArray<float> Height;
+        public AltitudeSoil Soil;
         public NativeArray<SeedRequest> Seeds;
         public NativeArray<FruitRequest> Fruit;
         public NativeArray<CellGene> SeedGenes;

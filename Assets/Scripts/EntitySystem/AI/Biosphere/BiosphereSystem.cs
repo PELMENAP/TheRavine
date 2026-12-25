@@ -400,7 +400,7 @@ namespace TheRavine.EntitySystem.Biosphere
                     continue;
                 }
 
-                chunk = new ChunkBiosphere(key, in p, in view, _programs) { World = this, Turn = _turns++ };
+                chunk = new ChunkBiosphere(key, in p, in view, _programs) { World = this, Turn = _turns++, Soil = index.AltitudeSoil };
                 if (!index.FillLandMask(key, chunk.Land, chunk.Height))
                 {
                     chunk.Dispose();
@@ -455,6 +455,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 {
                     int pos = RavineRandom.RangeInt(0, CellTickJob.ChunkCells);
                     if (chunk.Land[pos] == 0) continue;
+                    if (!CellReseeder.SoilFeeds(chunk, pos)) break;
                     int species = PickSpecies(_weights, _speciesCount, RavineRandom.RangeFloat());
                     chunk.QueueSeed(pos, _energies[species], species);
                     break;

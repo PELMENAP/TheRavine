@@ -18,6 +18,7 @@ namespace TheRavine.Generator
         [Min(1f)] public float nalDelayReference = 10f;
         [Range(0f, 1f)] public float growAcceptChance = 1f;
         [Range(0f, 1f)] public float compactionGrowthLoss = 0.8f;
+        public AltitudeSoil altitudeSoil = AltitudeSoil.Default;
         [Min(1)] public int erosionEpochTicks = 300;
         [Min(0)] public int erosionMaxEpochsPerEntry = 3;
         [Min(0f)] public float erosionEpochBudgetMs = 2f;

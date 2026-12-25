@@ -241,6 +241,7 @@ namespace TheRavine.Generator
                     || !generator.TryGetChunk(MapGenerator.WorldToChunk(target), out ChunkData chunk)
                     || chunk.TerrainCellOccupied(MapGenerator.WorldToLocalIdxTerrain(target))
                     || !generator.IsHeightIsLiveAble(target)) continue;
+                if (RavineRandom.RangeFloat() >= tickRules.altitudeSoil.ShareAt(chunk.HeightRaw[MapGenerator.WorldToLocalIdxTerrain(target)])) continue;
                 if (PushAdd(target, spawn, ring))
                 {
                     spawned++;

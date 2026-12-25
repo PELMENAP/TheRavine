@@ -22,10 +22,9 @@ namespace TheRavine.EntitySystem.Biosphere
                 float total = 0f;
                 for (int k = 0; k < count; k++) total += weights[k];
 
-                if (total > 0f && TryPlace(chunk, weights, energies, count))
+                if (total > 0f && TryPlace(chunk, force, weights, energies, count, out queued))
                 {
                     budget -= 1f;
-                    queued = 1;
                 }
             }
 
@@ -37,15 +36,23 @@ namespace TheRavine.EntitySystem.Biosphere
         public static bool NeedsFounders(ChunkBiosphere chunk, in BiosphereParams p)
             => p.ReseedEmptyOnly ? chunk.CellCount == 0 && chunk.SeedCount == 0 : chunk.CellCount < p.ReseedMaxCells;
 
-        private static bool TryPlace(ChunkBiosphere chunk, float[] weights, float[] energies, int count)
+        // Thin soil takes few founders. The turn of the chunk is spent either way, so high ground is settled more seldom.
+        public static bool SoilFeeds(ChunkBiosphere chunk, int pos) => RavineRandom.RangeFloat() < chunk.Soil.ShareAt(chunk.Height[pos]);
+
+        private static bool TryPlace(ChunkBiosphere chunk, bool force, float[] weights, float[] energies, int count, out int queued)
         {
+            queued = 0;
             for (int attempt = 0; attempt < PlaceAttempts; attempt++)
             {
                 int pos = RavineRandom.RangeInt(0, CellTickJob.ChunkCells);
                 if (chunk.Land[pos] == 0) continue;
 
+                if (!force && !SoilFeeds(chunk, pos)) return true;
+
                 int species = BiosphereSystem.PickSpecies(weights, count, RavineRandom.RangeFloat());
-                return chunk.QueueSeed(pos, energies[species], species);
+                if (!chunk.QueueSeed(pos, energies[species], species)) return false;
+                queued = 1;
+                return true;
             }
             return false;
         }
