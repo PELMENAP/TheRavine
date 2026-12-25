@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System.Text;
 using TMPro;
 using Unity.Mathematics;
@@ -371,3 +372,4 @@ public static class StringBuilderNumeric
 
     public static StringBuilder AppendPercent(this StringBuilder sb, float fraction) => sb.AppendFixed(fraction * 100f, 0);
 }
+#endif

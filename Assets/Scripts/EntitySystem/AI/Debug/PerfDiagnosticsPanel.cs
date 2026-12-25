@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System;
 using System.Globalization;
 using System.IO;
@@ -222,3 +223,4 @@ public sealed class PerfDiagnosticsPanel : IDisposable
     private static string Escape(string text)
         => text == null ? "" : text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", " ").Replace("\r", " ");
 }
+#endif

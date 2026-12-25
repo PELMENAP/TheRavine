@@ -106,7 +106,9 @@ namespace TheRavine.Base
             this.logger = logger;
             this.actionMapController = actionMapController;
             SkillGraphLauncher.Ensure();
+#if UNITY_EDITOR
             TheRavine.Overlay.F3Overlay.Ensure();
+#endif
             BodyReasonsLauncher.Ensure();
             ControlHintsLauncher.Ensure();
             BodyStackLauncher.Ensure();
