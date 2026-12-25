@@ -66,7 +66,9 @@ public sealed class SimulationLog : IDisposable
     private static readonly int OffWill = OffHandle + HandleFields;
     private const int CraftFields = 4;
     private static readonly int OffCraft = OffWill + WillFields;
-    private static readonly int Stride = OffCraft + CraftFields;
+    private const int SlotFields = 2;
+    private static readonly int OffSlot = OffCraft + CraftFields;
+    private static readonly int Stride = OffSlot + SlotFields;
     // Seconds of hungry agents: all, idle, one per plan kind, no food known.
     private static readonly int HungrySeconds = PlanCatalog.Count + 3;
 
@@ -541,6 +543,7 @@ public sealed class SimulationLog : IDisposable
             WriteObedience(in _worldObedienceCorr);
             WriteBeliefs(in _beliefs.World);
             WriteCraft(_world, 0);
+            WriteSlot(_world, 0);
             WriteEconomy(economy, null, -1, ledger);
             WriteBuilding(null, -1, ledger, evolution, colonies, n);
             WriteFoodWeb(critters, foodIndex, ledger, biosphere);
@@ -596,6 +599,7 @@ public sealed class SimulationLog : IDisposable
                 WriteObedience(in _obedienceCorr[colony.Index]);
                 WriteBeliefs(in _beliefs.Of(colony.Index));
                 WriteCraft(_delta, c * Stride);
+                WriteSlot(_delta, c * Stride);
                 WriteEconomy(economy, colony, c);
                 WriteBuilding(colony, c, ledger, evolution, colonies, n);
                 for (int i = 0; i < _critterSpeciesColumns + FoodWebTailColumns; i++) WriteComma();
@@ -774,6 +778,8 @@ public sealed class SimulationLog : IDisposable
         dst[OffCraft + 1] = s.CraftsScrap;
         dst[OffCraft + 2] = s.CraftsFlawed;
         dst[OffCraft + 3] = s.CraftsSound;
+        dst[OffSlot]     = s.SlotSpins;
+        dst[OffSlot + 1] = (int)s.SlotNet;
         dst[OffBudding]     = s.SiteVotesOutsideMigrate;
         dst[OffBudding + 1] = s.Buds;
         dst[OffBudding + 2] = s.BudMembersMoved;
@@ -1092,6 +1098,7 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",obedience_mean,obedience_sd,obedience_fitness_corr");
         sb.Append(",belief_share,belief_distinct,belief_taught_share,belief_depth_mean,belief_wrong_share");
         sb.Append(",craft_attempts,craft_scrap,craft_flawed,craft_sound");
+        sb.Append(",slot_spins,slot_net");
         AppendEconomyHeader(sb);
         if (SimulationRules.Active.BuildingsEnabled) sb.Append(BuildingHeader);
         var species = SimulationRules.Active.CritterSpecies;
@@ -2050,6 +2057,11 @@ public sealed class SimulationLog : IDisposable
     private void WriteCraft(int[] d, int o)
     {
         for (int k = 0; k < CraftFields; k++) WriteNext(d[o + OffCraft + k]);
+    }
+
+    private void WriteSlot(int[] d, int o)
+    {
+        for (int k = 0; k < SlotFields; k++) WriteNext(d[o + OffSlot + k]);
     }
 
     private void WriteHandling(int[] d, int o, double moved)

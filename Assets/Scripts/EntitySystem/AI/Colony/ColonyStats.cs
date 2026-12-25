@@ -29,6 +29,9 @@ public sealed class ColonyStats
     public int CraftsScrap;
     public int CraftsFlawed;
     public int CraftsSound;
+    // Coins creatures put into slot machines and what they have won less what they paid.
+    public int SlotSpins;
+    public long SlotNet;
     public readonly int[] PlansInterrupted = new int[PlanCatalog.Count * (int)InterruptCause.Count];
     public readonly double[] PlanPlannedSeconds     = new double[PlanCatalog.Count];
     public readonly double[] PlanActualSeconds      = new double[PlanCatalog.Count];
@@ -253,6 +256,12 @@ public sealed class ColonyStats
         if (!outcome.Made) CraftsScrap++;
         else if (outcome.Quality.IsSound) CraftsSound++;
         else CraftsFlawed++;
+    }
+
+    public void RecordSpin(long net)
+    {
+        SlotSpins++;
+        SlotNet += net;
     }
 
     public void RecordThingRetaken(bool self)

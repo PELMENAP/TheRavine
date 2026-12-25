@@ -44,7 +44,7 @@ public sealed partial class SimulationRules
     [SerializeField] private float guestRestInterval = 5f;
 
     // Slot machines, in game money only.
-    [SerializeField] private bool casinoEnabled;
+    [SerializeField, FrameField] private bool casinoEnabled;
     // Six plain symbols, a wild and a scatter. The pays are per coin of a line.
     [SerializeField] private SlotSymbol[] slotSymbols = DefaultSlotSymbols();
     [SerializeField] private int slotFreeGames = 5;

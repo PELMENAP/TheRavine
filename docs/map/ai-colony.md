@@ -60,10 +60,13 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
   divided like every bias by the agent's softmax temperature: a price, not a ban.
   A plan started against advice runs; `ColonyStats.PlansAgainstAdvice` counts it (`plan_against_advice_share`). Tests: `PlanAdviceTests`.
 - Things (`handleEnabled`, default on; `EntityModel.Objects.cs`): `PlanKind.Handle` is one step, `Take`, `Put` or `Craft`, on any side, with no advice.
-  Only `Craft` can earn a reward (`docs/map/craft.md`). The hands keep the quality of the thing; nest, stone stock and building take sound units only.
+  Only `Craft` (`docs/map/craft.md`) and a coin in a slot machine can earn a reward. The hands keep the quality of the thing; nest, stone stock and building take sound units only.
   Every body, wild or with full hands, sees the nearest thing it can lift (`handleMaxWeight` × carry) and feels the one it holds: ten inputs from `ObjectTraits`.
   `ObjectTraitsTable` derives weight, heat, nutrition, toxicity and solidity from `ObjectInfo`; food never burns. The own put cell is overlooked for `objectRevisitSeconds`.
   `PutCommand`: at the nest the side `Nest` deposits, any other side is the ground; elsewhere always the ground, first cell clear of the body, or a failure.
+  With bare hands and no load, `Put` beside a slot machine is a spin of one coin (`EntityModel.CanSpin`): the machine is the nearest thing seen, within `eatRange`,
+  the wallet holds the coin and the house covers it. It takes `slotSpinSeconds`, then `TryFinishSpin` settles it by `SlotMachine` with the entity id; broken off it costs nothing.
+  The hint is the same `CanPut`, without advice. Reward: net coins × `bountyRewardPerCoin` within ± `bountyRewardCap`, below zero on average. Tests: `SlotCreatureTests`.
   A bare load becomes a pile (`ChunkFoodIndex.TryAddCorpse`). Food keeps its state in the hands: `FoodThing`, `TryLiftThing`, `SettleThing`; `HeldEnergy` counts as body energy in the ledger.
   Take and Put teach together at the put, when the thing came `handleXpMinDistance` or more; the player the same through `PlayerHandling`. `HandleLog` serves the log only.
   Tests: `HandleThingsTests`, `HandleLogTests`.

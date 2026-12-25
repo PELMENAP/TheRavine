@@ -47,6 +47,9 @@ public static class SlotLaw
     public const int MaxFreeGames = 10;
     public const int MaxGrids = MaxFreeGames + 1;
     public const int MaxLines = 9;
+    // The smallest stake there is.
+    public const int MinLines = 1;
+    public const int MinCoins = 1;
 
     // The row of every reel, line by line; the first lines are the ones played.
     private static readonly byte[] LineRows =
@@ -68,7 +71,7 @@ public static class SlotLaw
     public static long Cost(int lines, int coins) => (long)lines * coins;
 
     public static bool IsLegal(int lines, int coins, in SlotSet set)
-        => lines is 1 or 3 or 5 or 9 && coins >= 1 && coins <= set.MaxCoins;
+        => lines is 1 or 3 or 5 or 9 && coins >= MinCoins && coins <= set.MaxCoins;
 
     // What a line of a grid pays per coin: the best plain symbol over the run of it and wilds from the left.
     public static int LinePay(ReadOnlySpan<byte> grid, int line, SlotSymbol[] symbols, out int run)

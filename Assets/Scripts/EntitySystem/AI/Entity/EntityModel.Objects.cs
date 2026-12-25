@@ -7,6 +7,7 @@ using TheRavine.Extensions;
 using TheRavine.EntityControl;
 using TheRavine.EntityControl.Virology;
 using TheRavine.SFX.Audio;
+using Random = Unity.Mathematics.Random;
 
 public partial class EntityModel
 {
@@ -27,6 +28,7 @@ public partial class EntityModel
     private ObjectInfoRegistry _objectRegistry;
     private bool   _objectValid;
     private int    _objectPrefab;
+    private long   _objectCell;
     private long   _heldOrigin;
     public long HeldOrigin => _heldOrigin;
     private float2 _objectPos;
@@ -82,6 +84,7 @@ public partial class EntityModel
             _objectPos      = thing.Position;
             _objectDistance = thing.Distance;
             _objectPrefab   = thing.PrefabId;
+            _objectCell     = thing.Cell;
             _seenTraits = _objectValid ? ObjectTraitsTable.Of(_objectRegistry, _objectPrefab).Normalized(in r) : default;
             _heldTraits = HasHeldObject ? HeldTraits.Normalized(in r) : default;
             return;
@@ -214,7 +217,9 @@ public partial class EntityModel
 
     public bool CanTakeThing => SimulationRules.Frame.HandleEnabled && !HasHeldObject && _objectValid && _objectDistance <= SimulationRules.Frame.EatRange;
 
-    public bool CanPutThing
+    public bool CanPutThing => CanPlaceThing || CanSpin;
+
+    private bool CanPlaceThing
     {
         get
         {
@@ -223,10 +228,67 @@ public partial class EntityModel
         }
     }
 
+    // Bare hands put a coin into the slot machine they are at: the nearest thing the body sees, a wallet that holds the smallest stake and a
+    // house that covers it.
+    public bool CanSpin
+    {
+        get
+        {
+            ref readonly var r = ref SimulationRules.Frame;
+            return r.HandleEnabled && r.CasinoEnabled && _economy != null && !HasHeldObject && Carrying <= 0f && _objectValid && _objectDistance <= r.EatRange
+                && ObjectTraitsTable.Of(_objectRegistry, _objectPrefab).SlotMachine && CanStake(_objectCell);
+        }
+    }
+
+    private bool CanStake(long cell)
+    {
+        var rules = SimulationRules.Active;
+        long cost = SlotLaw.Cost(SlotLaw.MinLines, SlotLaw.MinCoins);
+        return rules.EconomyEnabled && Colony?.Registry != null && _economy.Accounts.BalanceOf(EntityId) >= cost
+            && SlotMachine.MaxCost(_economy.Accounts.BalanceOf(HouseOf(cell, rules)), rules) >= cost;
+    }
+
+    private int HouseOf(long cell, SimulationRules rules)
+        => SiteServices.HouseAt(Colony.Registry, new float2(Position2Int.GetX(cell), Position2Int.GetY(cell)), rules);
+
+    private bool IsMachineInReach(long cell, in float2 at)
+        => _map != null && _map.TryGetObject(cell, out ObjectInstInfo inst) && inst.Amount > 0 && ObjectTraitsTable.Of(_objectRegistry, inst.PrefabID).SlotMachine
+        && math.distance(at, Position2D) <= SimulationRules.Frame.EatRange;
+
+    // The start of a spin. The coin is still in the wallet until its end.
+    public bool TryBeginSpin(out long cell, out float2 at)
+    {
+        cell = _objectCell;
+        at   = _objectPos;
+        return CanSpin && IsMachineInReach(cell, in at);
+    }
+
+    // The spin itself, by the law a player spins by. False, with nothing moved, when the machine is gone or out of reach or money is short by now.
+    public bool TryFinishSpin(long cell, in float2 at, ref Random rng, out float worth)
+    {
+        worth = 0f;
+        var rules = SimulationRules.Active;
+        if (!WorldAuthority.IsAuthority || !rules.CasinoEnabled || _economy == null || !IsMachineInReach(cell, in at) || !CanStake(cell)) return false;
+        System.Span<byte> grids = stackalloc byte[SlotLaw.MaxGrids * SlotLaw.Cells];
+        if (SlotMachine.TrySpin(_economy.Accounts, EntityId, HouseOf(cell, rules), SlotLaw.MinLines, SlotLaw.MinCoins, rules, ref rng, grids,
+                out long win, out _) != CasinoResult.Ok) return false;
+
+        long net = win - SlotLaw.Cost(SlotLaw.MinLines, SlotLaw.MinCoins);
+        Colony.Stats.RecordSpin(net);
+        worth = math.clamp(net * rules.BountyRewardPerCoin, -rules.BountyRewardCap, rules.BountyRewardCap);
+        return true;
+    }
+
+    public bool TryFinishSpin(long cell, in float2 at, out float worth)
+    {
+        var rng = new Random((uint)RavineRandom.RangeInt(1, int.MaxValue));
+        return TryFinishSpin(cell, in at, ref rng, out worth);
+    }
+
     // Puts what the hands hold, or with empty hands the load, on the ground next to the body on that side.
     public bool TryPutThing(byte direction, float offset)
     {
-        if (!CanPutThing || !TryResolveDirection(direction, offset, out float2 dir, out _) || math.lengthsq(dir) < 1e-6f) return false;
+        if (!CanPlaceThing || !TryResolveDirection(direction, offset, out float2 dir, out _) || math.lengthsq(dir) < 1e-6f) return false;
         return HasHeldObject ? TryPlaceBeside(math.normalize(dir)) : TryLeaveLoad(math.normalize(dir));
     }
 

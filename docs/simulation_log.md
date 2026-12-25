@@ -995,3 +995,16 @@ bash tools/headless_run.sh --out runs/craft_unpaid --seconds 3600 --replicates 3
 ```
 
 A rising share `craft_sound` / `craft_attempts` in the first run and a flat one in the second means that the reward teaches; the same rise in both means that the use of the things does.
+
+## Columns added in revision 42 (creatures at slot machines)
+
+Two columns after `craft_sound` (before the economy, building and perf columns), in world and colony rows. Read by header name.
+
+| Column | Scope | Unit | Kind | Meaning |
+|---|---|---|---|---|
+| `slot_spins` | colony, world | spins | window | Finished spins of creatures, one coin each. Spins of players are not counted, a spin broken off is not one |
+| `slot_net` | colony, world | coins | window | What those spins won less what they cost; the money of a colony that is the house is not in it |
+
+`slot_net` / `slot_spins` tends to -0.06 with the start values: the machine returns 0.94 of what it takes. The brain gets `slot_net` × `bountyRewardPerCoin`, at most `bountyRewardCap` either way.
+Falling `slot_spins` with standing machines: creatures learn to leave them. Zero everywhere: no machine near them, `casinoEnabled`, `economyEnabled` or `handleEnabled` off, or empty wallets.
+No save changed: brains and population checkpoints stay valid.

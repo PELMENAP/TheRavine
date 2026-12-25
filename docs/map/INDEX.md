@@ -28,13 +28,13 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 889 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 16 | 2235 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 16 | 2244 |
 | `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 808 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3786 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 24 | 6723 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 24 | 6735 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 36 | 5309 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 1847 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 36 | 5371 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 1868 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 725 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 632 |
@@ -42,10 +42,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 17 | 4095 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 17 | 4098 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 784 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2934 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 29 | 6341 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 29 | 6343 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3941 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2401 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -53,7 +53,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Storage` | 3 | 157 |
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 433 |
-| `Assets/Scripts/EntitySystem/Economy` | 29 | 5640 |
+| `Assets/Scripts/EntitySystem/Economy` | 29 | 5643 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 380 |
@@ -133,7 +133,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 850 |
 | `Assets/Scripts/UI/View` | 3 | 226 |
 | `Assets/Scripts/UI/Windows` | 3 | 353 |
-| `Assets/Tests/EditMode` | 271 | 57745 |
+| `Assets/Tests/EditMode` | 272 | 58121 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -611,7 +611,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | NothingHeldEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 10 |
 | ObjectSighting | struct | `Assets/Scripts/EntitySystem/AI/Perception/ObjectSensor.cs` | 8 |
 | ObjectSpawnConfig | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 36 |
-| ObjectTraitsTable | class | `Assets/Scripts/EntitySystem/AI/Perception/ObjectTraits.cs` | 60 |
+| ObjectTraitsTable | class | `Assets/Scripts/EntitySystem/AI/Perception/ObjectTraits.cs` | 63 |
 | ObjectViewMotionSettings | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs` | 7 |
 | OrderResult | enum | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 6 |
 | OrderSide | enum | `Assets/Scripts/EntitySystem/Economy/OrderBook.cs` | 4 |

@@ -13,6 +13,8 @@ public struct ObjectTraits
     public bool  Solid;
     // One body can take it off the ground, if it is not too heavy, and put it down again. Never an input of the brain.
     public bool  Liftable;
+    // It takes a coin. Never an input of the brain either.
+    public bool  SlotMachine;
 
     public static ObjectTraits Derive(ObjectInfo info, in SimulationRules.RulesFrame r)
     {
@@ -30,6 +32,7 @@ public struct ObjectTraits
         }
         t.Solid = info.CollisionKind != CollisionKind.None;
         t.Liftable = CanLift(info);
+        t.SlotMachine = info.IsSlotMachine;
         return t;
     }
 

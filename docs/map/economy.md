@@ -92,6 +92,7 @@ Shadow colonies that keep the market moving: `docs/map/shadow-market.md`.
 28. A spin costs lines × coins per line, goes to the house and pays by `SlotLaw`; no win is above `slotTopWin` costs.
 29. The house takes only a cost whose top win fits in `slotMaxWinShare` of its money, so a win is never cut because it is poor.
 30. The return (0.94 with the start values) is the same for every number of lines; `SlotLaw.Return` gives it before the top win. Its window, key `U`: `docs/map/view-ui.md`.
+31. A creature plays one line and one coin through `PutCommand` by the same `SlotMachine` and house (`docs/map/ai-colony.md`, Things).
 
 ## Deals
 - Every held sum is in `MoneyAccounts.Escrow` and has one owner. `IDealBook.Close` returns it at death, disconnect and extinction;
@@ -142,7 +143,7 @@ Shadow colonies that keep the market moving: `docs/map/shadow-market.md`.
 - A save is written as if every open lot were cancelled: money in the holder's balance, goods in stone, vault stock or owed goods, block energy in storage.
 - A party never places or cancels from an `ITradeParty` callback: the book is matching.
 - Money never turns into codex support; a lobby payment and the colony's act happen together or not at all.
-- The slot machine is rolled and paid on the server; a spin only moves money between the player and the house.
+- The slot machine is rolled and paid on the server; a spin only moves money between who plays and the house.
 
 ## Hot paths
 None. `ExchangeService`, `GoodsCensus` and `ColonyTrader` allocate only while their arrays grow and for a colony's first trade.

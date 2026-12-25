@@ -2,6 +2,10 @@ using Unity.Mathematics;
 
 public class PutCommand : EntityCommand
 {
+    private long _machine;
+    private float2 _machineAt;
+    private double _end;
+
     public PutCommand(EntityModel model) : base(model) { }
 
     public override bool CanExecute() => (model.Carrying > 0f || model.HeldIsFuel || model.HeldIsStone || model.HoldsStorableFood) && model.IsAtNest;
@@ -13,6 +17,7 @@ public class PutCommand : EntityCommand
 
     protected override EntityCommandStatus OnBegin()
     {
+        if (!Deposits && decision.Plan == PlanKind.Handle && model.CanSpin) return BeginSpin();
         if (!Deposits && decision.Plan == PlanKind.Handle)
             return model.TryPutThing(decision.Direction, decision.DirOffset) ? Complete() : Fail();
 
@@ -51,5 +56,21 @@ public class PutCommand : EntityCommand
         if (model.TryGetFoodSite(out float2 site)) model.RecruitNearby(site, r.RecruitCount, nest.Radius);
         float foodBonus = stored > 0f ? model.CompleteTask(TaskKind.BringFood, stored, foodNeed) : 0f;
         return Complete(r.StoreFoodReward * stored / math.max(r.NestStorageNorm, 1e-3f) + foodBonus);
+    }
+
+    private EntityCommandStatus BeginSpin()
+    {
+        if (!model.TryBeginSpin(out _machine, out _machineAt)) return Fail();
+        model.Motor.Stop();
+        _end = SimulationClock.TimeD + SimulationRules.Active.SlotSpinSeconds;
+        ExtendWatchdog(_end);
+        return EntityCommandStatus.Running;
+    }
+
+    // Only a coin in a machine takes time; a spin that is broken off has cost nothing.
+    protected override EntityCommandStatus OnTick(float dt)
+    {
+        if (!Elapsed(_end)) return EntityCommandStatus.Running;
+        return model.TryFinishSpin(_machine, in _machineAt, out float worth) ? Complete(worth) : Fail();
     }
 }
