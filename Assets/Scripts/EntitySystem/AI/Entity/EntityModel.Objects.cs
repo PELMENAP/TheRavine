@@ -14,6 +14,14 @@ public partial class EntityModel
     public int  HeldAmount { get; private set; }
     public bool HasHeldObject => HeldObject != ObjectInstInfo.PlaceholderId;
 
+    // The things of the world are sound, and an agent holds only such.
+    public HeldThing Held => HasHeldObject && _objectRegistry != null ? new HeldThing(_objectRegistry.Get(HeldObject), ItemQuality.Sound) : default;
+
+    public void WearHeld(bool broke)
+    {
+        if (broke) SpendHeld(1);
+    }
+
     private MapGenerator       _map;
     private ObjectInfoRegistry _objectRegistry;
     private bool   _objectValid;

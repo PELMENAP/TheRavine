@@ -58,10 +58,10 @@ namespace TheRavine.Inventory
             root.SetActive(false);
         }
 
-        // Every line shown is kept in the event log.
-        public void Show(string text, float seconds)
+        // Every line shown is kept in the event log, but for one that only describes what lies in the cells now.
+        public void Show(string text, float seconds, bool keep = true)
         {
-            EventJournal.Add(text, true);
+            if (keep) EventJournal.Add(text, true);
             handle.TryCancel();
             label.text = text;
             group.alpha = 1f;

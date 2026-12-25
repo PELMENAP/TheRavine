@@ -12,23 +12,28 @@ public static class CraftMenu
     public const string ResinId = "Resin";
     public const string CharcoalId = "Charcoal";
     public const string RationId = "Ration";
+    public const string TorchId = "Torch";
+    public const string ChunkId = "RockChunk";
 
     private const string Tag = "[Craft]";
     private const float BinderWeight = 0.5f;
     private const float CharcoalYield = 1.75f;
     private const float RationYield = 1.5f;
+    private const float TorchYield = 0.25f;
+    private const float TorchSeconds = 160f;
     private const int StackSize = 20;
 
     private static readonly Color BarkColor = new(0.45f, 0.36f, 0.27f, 1f);
     private static readonly Color ResinColor = new(0.80f, 0.52f, 0.16f, 1f);
     private static readonly Color CharcoalColor = new(0.12f, 0.12f, 0.13f, 1f);
+    private static readonly Color TorchColor = new(0.62f, 0.34f, 0.12f, 1f);
     private static readonly Color RationColor = new(0.72f, 0.58f, 0.38f, 1f);
 
     // Things the world already holds, by item id. Axes: hardness, binding, energy, conductivity, bioactivity, mass.
     private static readonly (string Id, MaterialVector Vector)[] KnownMaterials =
     {
         ("Branch", new MaterialVector(0.45f, 0.35f, 0.60f, 0f, 0.10f, 0.35f)),
-        ("RockChunk", new MaterialVector(0.95f, 0f, 0f, 0.05f, 0f, 0.90f)),
+        (ChunkId, new MaterialVector(0.95f, 0f, 0f, 0.05f, 0f, 0.90f)),
         ("Porchini", new MaterialVector(0.10f, 0.20f, 0.30f, 0.05f, 0.70f, 0.25f)),
         ("BirchBolete", new MaterialVector(0.10f, 0.25f, 0.25f, 0.05f, 0.60f, 0.25f)),
         ("AspenBolete", new MaterialVector(0.15f, 0.25f, 0.25f, 0.05f, 0.60f, 0.30f)),
@@ -52,15 +57,19 @@ public static class CraftMenu
         ObjectInfo resin = Write(ResinId, "Sticky resin of a spruce. It glues and burns hot.", BinderWeight, ResinColor, new Vector3(0.25f, 0.18f, 0.25f), out _);
         ObjectInfo charcoal = Write(CharcoalId, "Wood burnt without air. It gives more heat than a branch.", 0f, CharcoalColor, new Vector3(0.4f, 0.25f, 0.3f), out bool newCharcoal);
         ObjectInfo ration = Write(RationId, "Mushrooms pressed in bark. It feeds longer than a fresh one.", 0f, RationColor, new Vector3(0.4f, 0.2f, 0.4f), out bool newRation);
-        if (bark == null || resin == null || charcoal == null || ration == null) return;
+        ObjectInfo torch = Write(TorchId, "Bark and resin on a branch. It lights and warms the one who holds it, and burns out.", 0f, TorchColor, new Vector3(0.12f, 0.12f, 0.9f), out bool newTorch);
+        if (bark == null || resin == null || charcoal == null || ration == null || torch == null) return;
 
         SetBurns(bark);
         SetBurns(resin);
         SetBurns(charcoal);
+        SetBurns(torch);
         ThingTool.WriteMaterial(bark, new MaterialVector(0.20f, 0.90f, 0.40f, 0f, 0.15f, 0.20f));
         ThingTool.WriteMaterial(resin, new MaterialVector(0.10f, 0.60f, 0.95f, 0f, 0.20f, 0.30f));
         SetMade(charcoal, false, newCharcoal ? CharcoalYield : charcoal.YieldMul);
         SetMade(ration, true, newRation ? RationYield : ration.YieldMul);
+        SetMade(torch, false, newTorch ? TorchYield : torch.YieldMul);
+        ThingTool.WriteHeld(torch, 1f, 0f, TorchSeconds);
 
         for (int i = 0; i < BranchMenu.DeathPatterns.Length; i++) BranchMenu.AddToPattern(Tag, BranchMenu.DeathPatterns[i], bark);
         BranchMenu.AddToPattern(Tag, BranchMenu.SpruceDeathPattern, resin);
@@ -73,7 +82,13 @@ public static class CraftMenu
         ThingTool.WriteAttractor(1, ration, new MaterialVector(0.13f, 0.38f, 0.31f, 0f, 0.55f, 0.24f), new MaterialVector(1f, 3f, 2f, 0f, 3f, 1f), 0.11f, 2.5f, 4);
         ObjectInfo block = Find(db, SolidBlockTool.ItemId);
         if (block == null) Debug.LogError($"{Tag} no object with the item {SolidBlockTool.ItemId}, run {SolidBlockTool.MenuPath} first");
-        else ThingTool.WriteAttractor(2, block, new MaterialVector(0.84f, 0.13f, 0.06f, 0f, 0.02f, 0.79f), new MaterialVector(2f, 1f, 1f, 0f, 1f, 2f), 0.13f, 2.5f, 4);
+        else
+        {
+            ThingTool.WriteAttractor(2, block, new MaterialVector(0.84f, 0.13f, 0.06f, 0f, 0.02f, 0.79f), new MaterialVector(2f, 1f, 1f, 0f, 1f, 2f), 0.13f, 2.5f, 4);
+            ThingTool.WriteSalvage(block, Find(db, ChunkId), 1);
+        }
+        ThingTool.WriteAttractor(3, torch, new MaterialVector(0.32f, 0.50f, 0.70f, 0f, 0.12f, 0.33f), new MaterialVector(1f, 2f, 3f, 0f, 1f, 1f), 0.13f, 1.5f, 4);
+        ThingTool.WriteSalvage(torch, bark, 1);
 
         AssetDatabase.SaveAssets();
     }

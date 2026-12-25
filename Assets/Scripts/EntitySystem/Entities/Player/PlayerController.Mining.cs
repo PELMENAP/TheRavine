@@ -122,7 +122,11 @@ namespace TheRavine.EntityControl
             WorldEditResult result = WorldEdits.TryMine(generator, objects.infoRegistry, at, reach, work.Cell, work.Level,
                 CanReceive(generator, objects, work.Cell, work.Level), true, out int prefabId, out int amount);
             bool ok = result == WorldEditResult.Ok;
-            if (ok) Receive(objects, work.Cell, work.Level, prefabId, amount);
+            if (ok)
+            {
+                Receive(objects, work.Cell, work.Level, prefabId, amount);
+                WearTool(work.Tool);
+            }
             else Refuse(work.Cell, EditRefusal.Mine, result);
             MineStateClientRpc(work.Cell, work.Level, 0f, OwnerTarget());
             PickUpResultClientRpc(work.Cell, work.Level, prefabId, amount, ok, OwnerTarget());

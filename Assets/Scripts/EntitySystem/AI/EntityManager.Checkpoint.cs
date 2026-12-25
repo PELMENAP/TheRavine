@@ -37,7 +37,7 @@ public partial class EntityManager
                 Leader = c.Leader?.EntityId ?? 0, X = c.Nest.Position.x, Z = c.Nest.Position.y,
                 Hunger = c.Nest.Hunger, Storage = c.Nest.Storage, LearningRate = c.Genome.BaseLearningRate,
                 GradientNorm = c.Genome.MaxGradientNorm, Entropy = c.Genome.EntropyRegularization,
-                ElectionRemaining = Math.Max(0, c.NextElection - now)
+                ElectionRemaining = Math.Max(0, c.NextElection - now), Recipes = c.Recipes.Bits
             };
             c.Sites?.Capture(now, out snapshot.Colonies[i].Sites);
         }

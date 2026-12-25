@@ -224,6 +224,7 @@ public static partial class ItemPipelineValidator
     private static void ValidateAttractors(Database db, Report report)
     {
         var byNumber = new Dictionary<int, CraftAttractor>();
+        var rules = AssetDatabase.LoadAssetAtPath<SimulationRules>(SimulationRulesMenu.RulesPath);
         foreach (CraftAttractor attractor in db.Attractors)
         {
             string name = attractor.name;
@@ -245,9 +246,34 @@ public static partial class ItemPipelineValidator
             else if (attractor.MaxUnits < 1 || attractor.MaxUnits > result.InventoryItemInfo.maxItemsInInventorySlot)
                 report.Error($"{name}: max units = {attractor.MaxUnits}, a slot holds {result.InventoryItemInfo.maxItemsInInventorySlot}", attractor);
 
+            if (rules != null) ValidateSalvage(db, attractor, new SimulationRules.RulesFrame(rules), report);
+
             foreach (CraftAttractor other in db.Attractors)
                 if (other != attractor && LiesInside(other, attractor)) report.Error($"{name}: the target of {other.name} lies inside its radius", attractor);
         }
+    }
+
+    // The heat and the food of the list need no bound: the mix has to hold them (CraftCatalog.Attractor).
+    private static void ValidateSalvage(Database db, CraftAttractor attractor, in SimulationRules.RulesFrame r, Report report)
+    {
+        SalvagePart[] parts = attractor.Salvage;
+        if (parts == null || parts.Length == 0) return;
+        if (parts.Length > CraftMix.MaxParts) report.Error($"{attractor.name}: {parts.Length} kinds of salvage, at most {CraftMix.MaxParts}", attractor);
+
+        float weight = 0f;
+        foreach (SalvagePart part in parts)
+        {
+            if (part.thing == null || part.thing.InventoryItemInfo == null || !InAnyRegistry(db, part.thing))
+            {
+                report.Error($"{attractor.name}: salvage without a thing, or a thing without an item or a registry", attractor);
+                return;
+            }
+            if (part.units < 1 || part.units > part.thing.InventoryItemInfo.maxItemsInInventorySlot)
+                report.Error($"{attractor.name}: salvage of {part.units} {part.thing.name}, a slot holds {part.thing.InventoryItemInfo.maxItemsInInventorySlot}", attractor);
+            weight += ObjectTraits.Derive(part.thing, in r).Weight * part.units;
+        }
+        if (!CraftLaw.SalvageFits(weight, attractor.UnitWeight, r.CraftSalvageShare))
+            report.Error($"{attractor.name}: salvage weighs {weight}, at most {r.CraftSalvageShare * attractor.UnitWeight}", attractor);
     }
 
     private static bool LiesInside(CraftAttractor inner, CraftAttractor outer)

@@ -22,7 +22,8 @@ Root: `Assets/Scripts/EntitySystem/`. Assembly: `EntitySystem`. Tests: `Assets/T
    With `Left Shift` held the click is `FightAct.Guard`, with `Q` `FightAct.Dodge`. A tap and a double tap strike on touch.
 3. The act goes through `HumanMind.QueueFight` and `DecisionExecutor` to `FightRequestServerRpc`: the act and a direction, nothing else.
 4. The server picks the target in `AttackRange` inside `strikeArcDegrees` around the direction. The own colony is no prey, as for agents; a critter is struck when no creature is there.
-5. A strike costs `AttackEnergyCost` and `AttackCooldown` of the body's tuning. Without a target only `dashRecovery` passes and no energy is spent.
+5. A strike costs `AttackEnergyCost` and `AttackCooldown` of the body's tuning. A weapon in the hands (`HeldThing`, `docs/map/craft.md`) multiplies the damage,
+   may raise the cost by its defect and wears with each blow that was not dodged. Without a target only `dashRecovery` passes and no energy is spent.
 6. A lunge is the dash of agents: `dashEnergyCost`, `dashDistance`, `dashMul`, `dashStrikeMul`. `StepServerMovement` moves the body until contact, then the blow falls.
 7. The victim meets the blow with its stance (`CombatStance.Meet`), then the usual law of harm runs. A dodged blow carries no infection.
 8. `FightResultClientRpc` tells the owner the seconds until the act is ready (`PlayerEntity.WaitFor`); `RecoveryPanel` and the ring of `FightView` show it: `docs/map/view-ui.md`.

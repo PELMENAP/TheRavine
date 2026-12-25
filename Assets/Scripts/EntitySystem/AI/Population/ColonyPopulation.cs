@@ -534,6 +534,7 @@ public sealed partial class ColonyPopulation
         var rules = SimulationRules.Active;
         var mode  = rules.ReseedMode;
         string origin = kind + (mode == ReseedMode.MutatedClone ? "_mutated" : mode == ReseedMode.Fresh ? "_fresh" : "");
+        colony.AdoptRecipes(donor, mode);
         if (mode == ReseedMode.Fresh)
         {
             var old = colony.Brain;

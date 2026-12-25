@@ -160,6 +160,34 @@ public static class CraftLaw
     // roll is uniform in 0..1. One unit put into an attempt that gave scrap comes back.
     public static bool Salvage(float roll, in SimulationRules.RulesFrame r) => roll < r.CraftSalvageShare;
 
+    // Bounds of what a unit gives back: with this and with heat and food taken from the mix no chain of making and taking apart gains anything.
+    public static bool SalvageFits(float weight, float unitWeight, float share) => weight <= share * unitWeight + 1e-4f;
+
+    // Every unit on the list comes back with the chance of the share of the thing. roll gives numbers in 0..1.
+    public static CraftMix TakeApart(in CraftMix parts, ItemQuality quality, Func<float> roll)
+    {
+        CraftMix returned = parts;
+        float share = ShareOf(quality);
+        for (int i = 0; i < parts.Count; i++)
+        {
+            int back = 0;
+            for (int n = parts.UnitsAt(i); n > 0; n--)
+                if (roll() < share) back++;
+            returned.SetUnits(i, back);
+        }
+        return returned;
+    }
+
+    // What a creature that knows the recipe can say of a mix before the attempt; false when it does not know what the mix is nearest to.
+    public static bool Foresee(in CraftMix request, in MaterialVector ambient, CraftCatalog catalog, RecipeMemory known, in SimulationRules.RulesFrame r,
+        out CraftOutcome expected)
+    {
+        expected = Evaluate(in request, in ambient, catalog, in r);
+        if (!expected.Refused && known.Knows(expected.Number)) return true;
+        expected = default;
+        return false;
+    }
+
     // A flawed unit put into the world stays whole, and is sound from then on, or falls apart: the world keeps no quality.
     public static bool Settle(ItemQuality quality, float roll) => quality.IsSound || roll < ShareOf(quality);
 

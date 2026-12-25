@@ -18,6 +18,8 @@ namespace TheRavine.EntityControl
         private double courtUntil;
         private double nextTaskPost;
         private Action<byte> birthReport;
+        private HeldThing hand;
+        private Action handBroke;
         private Vector3 position;
         private EntityModel attacker;
         private double attackTime;
@@ -268,7 +270,26 @@ namespace TheRavine.EntityControl
         public bool StrikeCritter(ChunkFoodIndex foodIndex, float2 p, in SimulationRules.RulesFrame r, out float energy)
         {
             var tuning = Express();
-            return CreatureCore.StrikeCritter(foodIndex, p, in tuning, in r, out energy);
+            if (!CreatureCore.StrikeCritter(foodIndex, p, in tuning, in r, out energy, in hand)) return false;
+            NoteBlowLanded();
+            return true;
+        }
+
+        // What the server knows to be in the hands, a unit its stock holds.
+        public HeldThing Hand => hand;
+
+        public void SetHand(in HeldThing thing) => hand = thing;
+
+        public void BindHandBreak(Action report) => handBroke = report;
+
+        public void NoteBlowLanded()
+        {
+            if (hand.BlowBreaks(RavineRandom.RangeFloat())) handBroke?.Invoke();
+        }
+
+        public void StepFlame(WarmthField warmth, EnergyLedger energy, float2 p, float dt, in SimulationRules.RulesFrame r)
+        {
+            if (hand.IsFlame && CreatureCore.StepHeldFlame(warmth, energy, p, in hand, dt, RavineRandom.RangeFloat(), in r)) handBroke?.Invoke();
         }
 
         public void MarkFoodAt(float2 foodPos, float dt, in SimulationRules.RulesFrame r)

@@ -6,7 +6,8 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 ## Population checkpoints
 
 - World authority captures live agents from motion slots and skips pending deaths. Colony IDs identify codex authors and optional brain files.
-- Population version 10 stores colony and agent ID high-water marks, experiment arm, learning genome, nest location, food, hunger and leader.
+- Population version 11 stores colony and agent ID high-water marks, experiment arm, learning genome, nest location, food, hunger and leader.
+  Version 11 adds the recipes a colony knows (`RecipeMemory`, `docs/map/craft.md`); earlier versions load with none.
   Version 10 adds the formula of an agent and its depth (at most `PopulationSnapshot.MaxBeliefNodes` nodes; `docs/map/lineage-knowledge.md`); earlier versions load without one.
   Version 9 adds the genes `Obedience` and `HandleBias`; versions 7 and 8 hold 64 genes and load with the neutral 1 and 0 (`PopulationSnapshot.FillMissingGenes`).
   Version 8 adds the state of a held food item (energy, maturity, virus; not the seed); version 7 loads without it.

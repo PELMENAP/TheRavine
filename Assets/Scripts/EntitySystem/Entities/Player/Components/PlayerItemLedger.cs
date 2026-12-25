@@ -40,15 +40,18 @@ namespace TheRavine.EntityControl
             return worst;
         }
 
-        public bool HasFreeSlot
+        public bool HasFreeSlot => FreeSlots > 0;
+
+        public int FreeSlots
         {
             get
             {
-                if (UsedSlots() >= PlayerProfileStore.MaxSlots) return false;
-                if (layout == null || layoutKinds == null) return true;
+                int left = (int)System.Math.Max(PlayerProfileStore.MaxSlots - UsedSlots(), 0L);
+                if (layout == null || layoutKinds == null) return left;
+                int empty = 0;
                 for (int i = 0; i < layout.Length; i++)
-                    if (layoutKinds[i].IsStorage() && layout[i].isEmpty) return true;
-                return false;
+                    if (layoutKinds[i].IsStorage() && layout[i].isEmpty) empty++;
+                return System.Math.Min(left, empty);
             }
         }
 

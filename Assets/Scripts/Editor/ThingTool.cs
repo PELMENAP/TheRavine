@@ -115,6 +115,32 @@ public static class ThingTool
         return SolidBlockTool.Commit(so, so.targetObject);
     }
 
+    // What a thing does in the hands. Values that are already there are left as they are.
+    public static void WriteHeld(ObjectInfo info, float strikeMul, float uses, float flameSeconds)
+    {
+        if (info.StrikeMul != 1f || info.ExpectedUses != 0f || info.FlameSeconds != 0f) return;
+        var so = new SerializedObject(info);
+        so.FindProperty("emitsWhenHeld").boolValue |= flameSeconds > 0f;
+        so.FindProperty("flameSeconds").floatValue = flameSeconds;
+        so.FindProperty("strikeMul").floatValue = strikeMul;
+        so.FindProperty("expectedUses").floatValue = uses;
+        SolidBlockTool.Commit(so, info);
+    }
+
+    // What taking the thing apart gives back; a recipe that has a list keeps it.
+    public static void WriteSalvage(ObjectInfo result, ObjectInfo thing, int units)
+    {
+        var attractor = AssetDatabase.LoadAssetAtPath<CraftAttractor>(AttractorPath(result.InventoryItemInfo.id));
+        if (attractor == null || thing == null || (attractor.Salvage != null && attractor.Salvage.Length > 0)) return;
+        var so = new SerializedObject(attractor);
+        SerializedProperty list = so.FindProperty("salvage");
+        list.arraySize = 1;
+        SerializedProperty part = list.GetArrayElementAtIndex(0);
+        part.FindPropertyRelative("thing").objectReferenceValue = thing;
+        part.FindPropertyRelative("units").intValue = units;
+        SolidBlockTool.Commit(so, attractor);
+    }
+
     public static string AttractorPath(string itemId) => $"Assets/Resources/{CraftAttractor.ResourcesFolder}/{itemId}.asset";
 
     private static void WriteVector(SerializedProperty property, in MaterialVector vector)

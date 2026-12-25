@@ -8,7 +8,7 @@ Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC regist
 
 ## Entry points
 
-Connections use protocol version 11; the world snapshot carries build-cell object indices. World baselines are queued once per chunk subscription token; accepted edits queue fresh state.
+Connections use protocol version 13; the world snapshot carries build-cell object indices. World baselines are queued once per chunk subscription token; accepted edits queue fresh state.
 
 | Type | File | Role |
 |---|---|---|
@@ -67,7 +67,7 @@ Connections use protocol version 11; the world snapshot carries build-cell objec
    Task mark (keys `T` fuel, `Y` food, act `CreatureAct.Mark`): `markRate` / `markBurst`, kind in range, then `PlayerBody.TryPostTask` (`ColonyTaskBoard.TryPost`); result `MarkResultEvent`.
 10. Returning players receive a one-use challenge on a preflight connection and prove their profile secret during connection approval.
 11. The server restores the verified profile's position, vitals and inventory; new players receive a profile after admission.
-12. Health and energy are published by the server (`ApplyServerVitals`); so is the held flame (`netHeldObject`, `SetHeldServerRpc`, `HeldFlame.Validate`).
+12. Health and energy are published by the server (`ApplyServerVitals`); so is the thing in the hands (`netHeldObject`, `netHeldFlame`, `SetHeldServerRpc`, `HeldFlame.Validate`).
 13. Refusals are counted; one summary line per `refuseLogInterval`, no formatting per refusal.
 
 ## Body and lineage

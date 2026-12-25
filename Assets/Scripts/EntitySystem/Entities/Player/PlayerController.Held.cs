@@ -15,28 +15,30 @@ namespace TheRavine.EntityControl
         [SerializeField, Min(0f)] private float heldLightIntensity = 2f;
         [SerializeField] private Vector3 heldLightOffset = new(0f, 1.2f, 0f);
 
-        private readonly NetworkVariable<ushort> netHeldObject = new(HeldFlame.None);
+        private readonly NetworkVariable<int> netHeldObject = new(HeldFlame.None);
+        private readonly NetworkVariable<bool> netHeldFlame = new();
         private RateBudget heldBudget;
-        private IInventoryItemInfo heldItem;
+        private HeldThing held;
+        private PlayerBody handBody;
         private double heldSendTime;
         private Light heldLight;
 
-        public bool HoldsFlame => netHeldObject.Value != HeldFlame.None;
+        public bool HoldsFlame => netHeldFlame.Value;
 
         private void SubscribeHeld()
         {
-            netHeldObject.OnValueChanged += OnHeldChanged;
+            netHeldFlame.OnValueChanged += OnHeldChanged;
             ApplyHeldLight(HoldsFlame);
         }
 
         private void UnsubscribeHeld()
         {
-            netHeldObject.OnValueChanged -= OnHeldChanged;
+            netHeldFlame.OnValueChanged -= OnHeldChanged;
             if (heldLight != null) Destroy(heldLight.gameObject);
             heldLight = null;
         }
 
-        private void OnHeldChanged(ushort previous, ushort current) => ApplyHeldLight(current != HeldFlame.None);
+        private void OnHeldChanged(bool previous, bool current) => ApplyHeldLight(current);
 
         private void ApplyHeldLight(bool on)
         {
@@ -62,23 +64,57 @@ namespace TheRavine.EntityControl
         {
             if (!IsSpawned) return;
             int wanted = ServiceLocator.Services.TryGet(out IPlacementSource placement) ? placement.ActiveHeldObjectId : -1;
+            ItemQuality quality = wanted >= 0 ? placement.ActiveHeldQuality : ItemQuality.Sound;
             double now = Time.unscaledTimeAsDouble;
-            if (!HeldFlame.NeedsRequest(wanted, netHeldObject.Value, now, heldSendTime)) return;
+            if (!HeldFlame.NeedsRequest(wanted >= 0 ? HeldFlame.KeyOf(wanted, quality) : -1, netHeldObject.Value, now, heldSendTime)) return;
             heldSendTime = now + heldResendSeconds;
-            SetHeldServerRpc(wanted);
+            SetHeldServerRpc(wanted, quality.Flaw, quality.Defect);
         }
 
         private void TickHeldServer()
         {
             if (netHeldObject.Value == HeldFlame.None) return;
             bool dead = !TryGetMortality(out MortalityComponent mortality) || mortality.IsDead;
-            if (dead || (UsesLedger && (heldItem == null || ledger.Count(heldItem) < 1))) ClearHeld();
+            if (dead || (UsesLedger && ledger.Count(held.Info != null ? held.Info.InventoryItemInfo : null, held.Quality) < 1)) ClearHeld();
         }
 
-        private void ClearHeld()
+        private void ClearHeld() => TakeInHand(default);
+
+        private void TakeInHand(in HeldThing thing)
         {
-            heldItem = null;
-            netHeldObject.Value = HeldFlame.None;
+            held = thing;
+            netHeldObject.Value = thing.Info != null ? HeldFlame.KeyOf(thing.Info.Id, thing.Quality) : HeldFlame.None;
+            netHeldFlame.Value = thing.IsFlame;
+            PlayerBody body = (playerEntity as PlayerEntity)?.Body;
+            if (body == null) return;
+            if (!ReferenceEquals(body, handBody)) (handBody = body).BindHandBreak(OnHandBroke);
+            body.SetHand(in thing);
+        }
+
+        private void OnHandBroke() => LoseUnit(held.Info, held.Quality);
+
+        // One block mined is one use of the tool: of the unit in the hands, else of the one the server would spend first.
+        private void WearTool(ObjectInfo tool)
+        {
+            ItemQuality quality = ItemQuality.Sound;
+            if (ReferenceEquals(held.Info, tool)) quality = held.Quality;
+            else ServerStock?.TryWorst(tool.InventoryItemInfo.id, out quality);
+            if (new HeldThing(tool, quality).MiningBreaks(Roll())) LoseUnit(tool, quality);
+        }
+
+        private void LoseUnit(ObjectInfo info, ItemQuality quality)
+        {
+            if (info == null || info.InventoryItemInfo == null) return;
+            if (UsesLedger) ledger.TryDebit(info.InventoryItemInfo, 1, quality);
+            ThingBrokeClientRpc(info.Id, quality.Flaw, quality.Defect, OwnerTarget());
+            // The host has just taken the unit out of its own inventory by that answer.
+            if (ReferenceEquals(held.Info, info) && (ServerStock?.CountOf(info.InventoryItemInfo.id, quality) ?? 0) < 1) ClearHeld();
+        }
+
+        [ClientRpc]
+        private void ThingBrokeClientRpc(ushort objectId, byte flaw, byte defect, ClientRpcParams rpcParams = default)
+        {
+            if (IsOwner) entityEventBus?.Invoke(playerEntity, new ThingBrokeEvent { ObjectId = objectId, Flaw = flaw, Defect = defect });
         }
 
         private bool TryGetMortality(out MortalityComponent mortality)
@@ -101,23 +137,21 @@ namespace TheRavine.EntityControl
         }
 
         [ServerRpc]
-        private void SetHeldServerRpc(int objectId)
+        private void SetHeldServerRpc(int objectId, byte flaw, byte defect)
         {
             if (!ProfileAuthorityReady || !TryConsumeHeld()) return;
-            netHeldObject.Value = ResolveHeld(objectId);
+            TakeInHand(ResolveHeld(objectId, flaw, defect));
         }
 
-        private ushort ResolveHeld(int objectId)
+        private HeldThing ResolveHeld(int objectId, byte flaw, byte defect)
         {
-            heldItem = null;
-            if ((uint)objectId > ushort.MaxValue || objectId == HeldFlame.None) return HeldFlame.None;
-            if (!TryGetMortality(out MortalityComponent mortality) || mortality.IsDead) return HeldFlame.None;
-            if (!ServiceLocator.Services.TryGet(out ObjectSystem objects)) return HeldFlame.None;
+            if ((uint)objectId > ushort.MaxValue || objectId == HeldFlame.None || !ItemQuality.IsValid(flaw, defect)) return default;
+            if (!TryGetMortality(out MortalityComponent mortality) || mortality.IsDead) return default;
+            if (!ServiceLocator.Services.TryGet(out ObjectSystem objects)) return default;
 
             ObjectInfo info = objects.GetInfo(objectId);
-            if (HeldFlame.Validate(info, UsesLedger ? ledger : null) != HeldFlameResult.Ok) return HeldFlame.None;
-            heldItem = info.InventoryItemInfo;
-            return (ushort)objectId;
+            var quality = new ItemQuality(flaw, defect);
+            return HeldFlame.Validate(info, UsesLedger ? ledger : null, quality) == HeldFlameResult.Ok ? new HeldThing(info, quality) : default;
         }
     }
 }

@@ -45,6 +45,7 @@ namespace TheRavine.EntityControl
                     WorldState state = registry.GetCurrentState();
                     profile.Inventory = state.inventory ?? Array.Empty<SerializableInventorySlot>();
                     profile.Skills = state.playerSkills?.Clone();
+                    profile.Recipes = state.lineRecipes;
                     if (!state.playerPosition.IsNull())
                     {
                         profile.Position = state.playerPosition;
@@ -63,6 +64,7 @@ namespace TheRavine.EntityControl
                     if (!player.RestoreProfileBody(profile.Body)) return false;
                     if (!player.RestoreProfileSkills(profile.Skills)) return false;
                     player.Chronicle.Restore(profile.Deeds, profile.Generation);
+                    player.RestoreLineRecipes(profile.Recipes);
                     if (profile.HasBody) player.RestoreProfileVitals(profile.Health, profile.Energy);
                 }
                 ProfileInventory = profile.Inventory;
@@ -259,6 +261,7 @@ namespace TheRavine.EntityControl
                 return;
             }
             Chronicle?.Restore(profile.Deeds, profile.Generation);
+            (playerEntity as PlayerEntity)?.RestoreLineRecipes(profile.Recipes);
             if (profile.HasBody)
             {
                 transform.position = profile.Position.ToVector3();
@@ -346,6 +349,7 @@ namespace TheRavine.EntityControl
                 profile.Deeds = Chronicle.Deeds;
                 profile.Generation = Chronicle.Generation;
             }
+            if (playerEntity is PlayerEntity line) profile.Recipes = line.LineRecipes.Bits;
             CaptureMoney();
             if (!IsOwner)
             {

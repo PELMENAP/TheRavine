@@ -33,5 +33,7 @@ namespace TheRavine.Base
         // The chronicle of the player's line: bits of the Deed enum and which body of the line this is.
         public uint Deeds;
         public int Generation = 1;
+        // What the line knows how to make: bits of RecipeMemory.
+        public ulong Recipes;
     }
 }

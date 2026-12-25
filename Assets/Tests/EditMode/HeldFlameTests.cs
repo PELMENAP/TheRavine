@@ -62,10 +62,10 @@ public class HeldFlameTests
     }
 
     [Test]
-    public void AnItemWithoutTheFlagOrAnUnknownObjectIsNotAFlame()
+    public void AnItemWithoutAUseOrAnUnknownObjectIsRefused()
     {
-        Assert.AreEqual(HeldFlameResult.NotFlame, HeldFlame.Validate(_stone, Stock(_stone, 1)));
-        Assert.AreEqual(HeldFlameResult.NotFlame, HeldFlame.Validate(null, Stock(_ember, 1)));
+        Assert.AreEqual(HeldFlameResult.NoUse, HeldFlame.Validate(_stone, Stock(_stone, 1)));
+        Assert.AreEqual(HeldFlameResult.NoUse, HeldFlame.Validate(null, Stock(_ember, 1)));
     }
 
     [Test]
@@ -74,6 +74,20 @@ public class HeldFlameTests
         Assert.AreEqual(HeldFlameResult.NoStock, HeldFlame.Validate(_ember, Stock(_ember, 0)));
         var other = Stock(_stone, 3);
         Assert.AreEqual(HeldFlameResult.NoStock, HeldFlame.Validate(_ember, other));
+    }
+
+    [Test]
+    public void AWeaponIsAcceptedInTheQualityTheLedgerHolds()
+    {
+        var rough = new ItemQuality(40, 1);
+        CraftFixtures.Hold(_stone, 1.5f, 40f, 0f);
+        PlayerItemLedger ledger = Stock(_stone, 0);
+        ledger.Credit(_stone.InventoryItemInfo, 1, rough);
+        Assert.AreEqual(HeldFlameResult.Ok, HeldFlame.Validate(_stone, ledger, rough));
+        Assert.AreEqual(HeldFlameResult.NoStock, HeldFlame.Validate(_stone, ledger));
+        Assert.AreNotEqual(HeldFlame.KeyOf(6, rough), HeldFlame.KeyOf(6, ItemQuality.Sound));
+        Assert.AreEqual(6, HeldFlame.KeyOf(6, ItemQuality.Sound));
+        Assert.Greater(HeldFlame.KeyOf(ushort.MaxValue, new ItemQuality(ItemQuality.MaxFlaw, ItemQuality.MaxDefect)), 0);
     }
 
     [Test]

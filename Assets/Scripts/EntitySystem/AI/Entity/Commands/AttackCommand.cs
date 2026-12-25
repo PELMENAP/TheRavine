@@ -223,7 +223,8 @@ public class AttackCommand : EntityCommand
         }
 
         var stats = model.Stats;
-        float cost = model.Tuning.AttackEnergyCost;
+        HeldThing held = model.Held;
+        float cost = held.StrikeCost(model.Tuning.AttackEnergyCost);
         if (stats.En < cost)
         {
             model.Colony?.Stats.RecordAttackFailLowEnergy();
@@ -236,12 +237,13 @@ public class AttackCommand : EntityCommand
         model.Ledger.Flows.Strike += cost;
 
         float damage = CombatLaw.Damage(model.Tuning.AttackDamage, model.AttackDamageMul, energyScale, _dashed,
-            model.CasteMods.GroupBonus, CountAllies(in target, r), r);
+            model.CasteMods.GroupBonus, CountAllies(in target, r), r, in held);
         if (model.SinceThreatDisplay < r.SynergyWindow) damage *= r.ThreatenAttackMul;
         if (_ambushed) damage *= r.AmbushDamageMul;
         _ambushed = false;
         _dashed   = false;
 
+        bool landed = false;
         var victim = target.Entity;
         var director = TheRavine.SFX.Audio.WorldSoundDirector.Instance;
         if (director != null && model.Motor != null)
@@ -253,7 +255,8 @@ public class AttackCommand : EntityCommand
         {
             BlowResult blow = victim.TakeBlow(damage, model);
             model.NoteVictim(victim);
-            if (blow.Outcome != BlowOutcome.Dodged) model.Infection?.TryTransmitBite(model, victim);
+            landed = blow.Outcome != BlowOutcome.Dodged;
+            if (landed) model.Infection?.TryTransmitBite(model, victim);
             damage *= blow.Factor;
         }
         else if (model.Players != null)
@@ -261,9 +264,11 @@ public class AttackCommand : EntityCommand
             // Taken before the blow: a death may hand the body over to an heir at once.
             var bitten = model.Players.VirologyOf(target.Player);
             BlowResult blow = model.Players.ReportHit(target.Player, damage, model);
-            if (blow.Outcome != BlowOutcome.Dodged) model.Infection?.TryTransmitBite(model, bitten);
+            landed = blow.Outcome != BlowOutcome.Dodged;
+            if (landed) model.Infection?.TryTransmitBite(model, bitten);
             damage *= blow.Factor;
         }
+        if (landed) model.WearHeld(held.BlowBreaks(RavineRandom.RangeFloat()));
         var victimStats = victim != null ? victim.Stats : model.Players?.StatsOf(target.Player);
         bool outside    = victim == null || victim.Colony != model.Colony;
         if (outside && victimStats != null && victimStats.MaxHealth > 0f) _damageShare += damage / victimStats.MaxHealth;

@@ -22,6 +22,8 @@ public sealed class CraftAttractor : ScriptableObject
     [SerializeField] private float unitWeight = 1.5f;
     [Min(1)]
     [SerializeField] private int maxUnits = 1;
+    [Tooltip("What taking one unit apart can give back. It weighs at most the salvage share of the rules of the unit weight.")]
+    [SerializeField] private SalvagePart[] salvage = System.Array.Empty<SalvagePart>();
 
     public int Number => number;
     public ObjectInfo Result => result;
@@ -30,6 +32,7 @@ public sealed class CraftAttractor : ScriptableObject
     public float Radius => radius;
     public float UnitWeight => unitWeight;
     public int MaxUnits => maxUnits;
+    public SalvagePart[] Salvage => salvage;
 
     public float WeightSum
     {
@@ -42,4 +45,12 @@ public sealed class CraftAttractor : ScriptableObject
     }
 
     public static CraftAttractor[] LoadAll() => Resources.LoadAll<CraftAttractor>(ResourcesFolder);
+}
+
+[System.Serializable]
+public struct SalvagePart
+{
+    public ObjectInfo thing;
+    [Min(1)]
+    public int units;
 }

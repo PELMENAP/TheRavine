@@ -13,6 +13,7 @@ public enum CraftRefusal : byte
     NoRoom,
     NotReady,
     Off,
+    NotProduct,
 }
 
 // Surroundings a creature chooses to work in; they shift the mix, and only as strongly as they are there.
@@ -48,6 +49,8 @@ public struct CraftOutcome : INetworkSerializable
 
     public readonly bool Refused => Refusal != CraftRefusal.None;
     public readonly bool Made => Refusal == CraftRefusal.None && Units > 0;
+    // Only a sound result shows what the recipe is.
+    public readonly bool Teaches => Made && Flaw == 0;
     public readonly ItemQuality Quality => Units > 0 ? new ItemQuality(Flaw, Flaw > 0 ? Defect : (byte)0) : ItemQuality.Sound;
 
     public static CraftOutcome Refuse(CraftRefusal refusal) => new() { Refusal = refusal };

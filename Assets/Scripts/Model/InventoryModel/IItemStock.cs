@@ -6,6 +6,7 @@ public interface IItemStock
 
     // Whether a kind of thing the body does not have yet would find a place.
     bool HasFreeSlot { get; }
+    int FreeSlots { get; }
 }
 
 public static class ItemStocks

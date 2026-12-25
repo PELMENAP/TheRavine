@@ -204,6 +204,7 @@ public class PopulationCheckpointTests
         Assert.Greater(at, 0);
         bytes.RemoveRange(at, HeldFoodBytes);
         DropNewGenes(bytes);
+        DropRecipes(bytes);
         byte[] old = bytes.ToArray();
         BitConverter.GetBytes(7).CopyTo(old, 4);
 
@@ -226,6 +227,31 @@ public class PopulationCheckpointTests
         bytes.RemoveRange(bytes.Count - drop, drop);
     }
 
+    // The recipes of the only colony lie after the header of 44 bytes and the 47 bytes of its older fields.
+    private static void DropRecipes(System.Collections.Generic.List<byte> bytes) => bytes.RemoveRange(44 + 47, sizeof(ulong));
+
+    [Test]
+    public void TheRecipesOfAColonyAreKeptAndAVersion10CheckpointLoadsWithNone()
+    {
+        const ulong Known = 1UL << 63 | 1UL << 4 | 1UL;
+        var s = Example();
+        s.Colonies[0].Recipes = Known;
+        using var written = new MemoryStream();
+        PopulationRepository.Write(written, s);
+        written.Position = 0;
+        Assert.AreEqual(Known, PopulationRepository.Read(written, s.Seed, s.WorldCreated).Colonies[0].Recipes);
+
+        var bytes = new System.Collections.Generic.List<byte>(written.ToArray());
+        DropRecipes(bytes);
+        byte[] old = bytes.ToArray();
+        BitConverter.GetBytes(10).CopyTo(old, 4);
+        using var stream = new MemoryStream(old);
+        var loaded = PopulationRepository.Read(stream, s.Seed, s.WorldCreated);
+        Assert.AreEqual(0UL, loaded.Colonies[0].Recipes);
+        Assert.AreEqual(s.Colonies[0].ElectionRemaining, loaded.Colonies[0].ElectionRemaining);
+        CollectionAssert.AreEqual(s.Agents[0].Genes, loaded.Agents[0].Genes);
+    }
+
     private static void AssertOldGenesKept(float[] saved, float[] loaded)
     {
         Assert.AreEqual(GeneticParameters.GeneCount, loaded.Length);
@@ -244,6 +270,8 @@ public class PopulationCheckpointTests
         PopulationRepository.Write(written, s);
         var bytes = new System.Collections.Generic.List<byte>(written.ToArray());
         DropNewGenes(bytes);
+        byte[] withoutGenes = bytes.ToArray();
+        DropRecipes(bytes);
         byte[] old = bytes.ToArray();
         BitConverter.GetBytes(8).CopyTo(old, 4);
 
@@ -254,8 +282,7 @@ public class PopulationCheckpointTests
         AssertOldGenesKept(s.Agents[0].Genes, loaded.Agents[0].Genes);
         Assert.DoesNotThrow(() => EntityManager.ValidatePopulationGenes(loaded));
 
-        BitConverter.GetBytes(PopulationSnapshot.Version).CopyTo(old, 4);
-        using var shortened = new MemoryStream(old);
+        using var shortened = new MemoryStream(withoutGenes);
         Assert.Throws<InvalidDataException>(() => PopulationRepository.Read(shortened, s.Seed, s.WorldCreated), "a new file must hold every gene");
     }
 
@@ -267,6 +294,7 @@ public class PopulationCheckpointTests
         PopulationRepository.Write(written, s);
         var bytes = new System.Collections.Generic.List<byte>(written.ToArray());
         bytes.RemoveAt(bytes.Count - 1);
+        DropRecipes(bytes);
         byte[] old = bytes.ToArray();
         BitConverter.GetBytes(9).CopyTo(old, 4);
 

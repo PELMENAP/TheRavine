@@ -25,6 +25,8 @@ public static class StoneToolsMenu
     private const float ThreadDecaySeconds = 900f;
     private const float MaulWeight = 3f;
     private const float MaulSpeed = 1f;
+    private const float MaulStrike = 1.5f;
+    private const float MaulUses = 40f;
     private const int ThreadStack = 20;
     private const int MaulRecipe = 4;
 
@@ -134,6 +136,7 @@ public static class StoneToolsMenu
         var made = new SerializedObject(maul);
         made.FindProperty("isCrafted").boolValue = true;
         SolidBlockTool.Commit(made, maul);
+        ThingTool.WriteHeld(maul, MaulStrike, MaulUses, 0f);
 
         ObjectInfo branch = CraftMenu.Find(db, BranchMenu.ItemId);
         if (branch == null || !branch.IsMaterial)
@@ -142,6 +145,8 @@ public static class StoneToolsMenu
             return false;
         }
         ThingTool.WriteAttractor(MaulRecipe, maul, new MaterialVector(0.63f, 0.35f, 0.31f, 0f, 0.07f, 0.55f), new MaterialVector(2f, 3f, 1f, 0f, 1f, 2f), 0.12f, 3f, 1);
+        // Every maul holds rock, whatever it is bound with: a chunk is what is left of the head.
+        ThingTool.WriteSalvage(maul, CraftMenu.Find(db, CraftMenu.ChunkId), 1);
         return true;
     }
 

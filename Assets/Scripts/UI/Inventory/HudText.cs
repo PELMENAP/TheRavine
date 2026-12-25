@@ -64,6 +64,20 @@ namespace TheRavine.Inventory
 
         public const string FellApart = "Flawed parts fell apart";
 
+        public static string WornOut(string title, bool flame) => $"{title ?? UnknownResult} {(flame ? "burned out" : "broke")}";
+
+        public static string TakenApart(string title, int units)
+            => $"{title ?? UnknownResult} taken apart \u00B7 {(units > 0 ? $"{units} back" : "nothing left")}";
+
+        // What a known recipe says before the attempt: the match to expect and where its target lies on the axes it weighs.
+        public static string Foreseen(string title, int match, in CraftCatalog.Attractor recipe)
+        {
+            var text = new System.Text.StringBuilder($"{title ?? UnknownResult} \u00B7 {match} % expected\nTarget:");
+            for (int i = 0; i < MaterialVector.Axes; i++)
+                if (recipe.Weights[i] > 0f) text.Append($" {(MaterialAxis)i} {UnityEngine.Mathf.RoundToInt(100f * recipe.Target[i])}");
+            return text.ToString();
+        }
+
         private static readonly string[] Defects =
         {
             "brittle", "blunt", "tangled", "crumbles", "overheats", "burns weakly", "conducts too much", "conducts too little",
@@ -100,6 +114,7 @@ namespace TheRavine.Inventory
             CraftRefusal.NoAmbient => "No hearth or frost here",
             CraftRefusal.Tired => "Not enough energy to craft",
             CraftRefusal.NoRoom => "Free a slot first",
+            CraftRefusal.NotProduct => "No hands made this",
             CraftRefusal.Off => "Nothing can be crafted in this world",
             _ => "Crafting is not ready",
         };

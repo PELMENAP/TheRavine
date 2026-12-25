@@ -1,6 +1,7 @@
 # Craft by likeness of properties
 Root: `Assets/Scripts/EntitySystem/AI/Craft/`. Assemblies: `EntitySystem`, `ObjectSystem`, `Inventory`, `UIInventory`. RPC checks: `docs/SECURITY.md`, section 14.
-Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `CraftRequestTests.cs`, `ItemQualityTests.cs`, `PlayerItemLedgerTests.cs`; shared data `CraftFixtures.cs`.
+Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `CraftRequestTests.cs`, `ItemQualityTests.cs`, `PlayerItemLedgerTests.cs`,
+`HeldThingTests.cs`, `RecipeMemoryTests.cs`; shared data `CraftFixtures.cs`.
 
 ## Entry points
 | Type | File | Role |
@@ -9,9 +10,11 @@ Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `Cra
 | `CraftMix`, `CraftOutcome` | `Assets/Scripts/EntitySystem/AI/Craft/CraftMix.cs`, `CraftOutcome.cs` | What goes in; what a creature learns from the attempt, refusals included |
 | `CraftCatalog` | `Assets/Scripts/EntitySystem/AI/Craft/CraftCatalog.cs` | Materials by object id and recipes by number as plain arrays; rebuilt with `ObjectTraitsTable` |
 | `CraftAttractor`, `MaterialVector` | `Assets/Scripts/ObjectSystem/ObjectInfo/CraftAttractor.cs`, `MaterialVector.cs` | A recipe: target, axis weights, radius; the six axes |
+| `HeldThing` | `Assets/Scripts/EntitySystem/AI/Craft/HeldThing.cs` | One unit in the hands of any creature: strength and cost of a blow, heat of a flame, wear |
+| `RecipeMemory` | `Assets/Scripts/EntitySystem/AI/Craft/RecipeMemory.cs` | What a line or a colony knows how to make, a bit for each recipe number |
 | `ItemQuality` | `Assets/Scripts/Model/BehavioursMap/ItemQuality.cs` | `Flaw` and `Defect` of a unit; the default is sound |
 | `IItemStock` | `Assets/Scripts/Model/InventoryModel/IItemStock.cs` | Things by quality: the ledger of a remote player, the inventory of the host |
-| `PlayerCraft` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerCraft.cs` | One attempt of a player body on the server |
+| `PlayerCraft` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerCraft.cs` | One attempt of a player body on the server; `TakeApart` of one made thing |
 | `BlueprintUnits` | `Assets/Scripts/EntitySystem/Entities/Player/Components/BlueprintUnits.cs` | Rolls the flawed units of a plan before anything is placed |
 | `CraftMenu`, `ThingTool` | `Assets/Scripts/Editor/CraftMenu.cs`, `ThingTool.cs` | `Tools/Ravine/World/Create Craft Things`; helpers that write a thing, a material and a recipe |
 
@@ -21,6 +24,21 @@ Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `Cra
 3. `CraftLaw.Evaluate` blends the vectors by weight, adds the shift of the surroundings and finds the nearest recipe. Its match gives scrap, a flawed thing or a sound one.
 4. The ledger is debited and credited; `CraftResultClientRpc` tells the owner the outcome and what came back. The owner's inventory changes only then, for the host too.
 5. Lost food goes to the soil (`ChunkFoodIndex.ReturnToSoil`), booked as `EnergyFlows.CraftReturn`: an inventory is in no tracked stock.
+
+## Taking apart
+- `TakeApartRequestServerRpc` names a thing and its quality. Each unit of the recipe's `Salvage` comes back with the chance `CraftLaw.ShareOf` the thing.
+- It takes no energy or time, only free slots for the parts. The recipe becomes known at any quality. A thing no recipe makes is refused (`NotProduct`).
+- The list weighs at most `craftSalvageShare` of `UnitWeight`; a heavier one gives nothing. The validator reports it.
+
+## Things in the hands
+- `ObjectInfo` holds `strikeMul`, `expectedUses`, `flameSeconds`. A flaw takes from life, effect or cost, whichever the defect names (`CraftLaw.Loss`).
+- Wear is a chance, not a counter: one roll for each landed blow, heat step of a flame or mined block, so units still stack. The mean life is `expectedUses` times the share.
+- The server rolls. `ThingBrokeEvent` tells the owner, whose inventory changes only then. An agent loses the unit it holds.
+
+## Knowing a recipe
+- A sound result or a thing taken apart teaches the line of the player and its colony. The player knows what either knows (`PlayerEntity.KnownRecipes`).
+- A bud, a fission and a reseeding copy the memory of the donor, `ReseedMode.Fresh` empties it, a merge joins both. A line without an heir forgets.
+- For a known recipe the craft cells show the match to expect and the target before the attempt (`CraftLaw.Foresee`).
 
 ## Adding a material or a recipe
 - A material: `isMaterial` and the vector in `ObjectInfo`. Its weight in a mix is `ObjectTraits.Weight`. An editor menu writes it with `ThingTool.WriteMaterial`.
@@ -40,8 +58,8 @@ Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `Cra
 - `CraftMix.TryNormalise` sorts the parts, or the order of the slots would change the sum.
 - The flaw is stored, not the match: an old save and a default struct read as sound.
 - `ItemQuality.IsValid` asks no rule, so a changed border or step never makes a save unreadable.
-- A product holds no more weight, heat or food than its materials.
+- A product holds no more weight, heat or food than its materials, and neither do its parts: a mix has to hold the larger of the two (`CraftCatalog.Attractor`).
 - The refusal `NoRoom` comes before the result is known, so it tells nothing about the mix.
 
 ## Hot paths
-None. An attempt is a rare event over a handful of recipes; `Evaluate` allocates nothing.
+`HeldThing` is read in the agent tick while something is held: a struct, no allocation. An attempt is a rare event over a handful of recipes; `Evaluate` allocates nothing.

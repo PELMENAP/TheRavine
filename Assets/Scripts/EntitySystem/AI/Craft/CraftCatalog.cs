@@ -16,8 +16,10 @@ public sealed class CraftCatalog
         public float InvRadiusSq;
         public float UnitWeight;
         public int MaxUnits;
+        // What one unit takes of the mix: what it gives itself, or what its parts give once it is taken apart.
         public float Heat;
         public float Nutrition;
+        public CraftMix Salvage;
     }
 
     private struct Material
@@ -67,13 +69,21 @@ public sealed class CraftCatalog
 
         _attractors = new Attractor[count];
         for (int n = 0, at = 0; n < byNumber.Length; n++)
-            if (byNumber[n] != null) _attractors[at++] = Bake(byNumber[n], in traits[byNumber[n].Result.Id]);
+            if (byNumber[n] != null) _attractors[at++] = Bake(byNumber[n], traits, registry);
     }
 
     public int AttractorCount => _attractors.Length;
 
     // In the order of the numbers.
     public ref readonly Attractor At(int index) => ref _attractors[index];
+
+    // The recipe of a thing; of two the smaller number.
+    public bool TryByResult(int id, out int index)
+    {
+        for (index = 0; index < _attractors.Length; index++)
+            if (_attractors[index].ResultId == id) return true;
+        return false;
+    }
 
     public bool IsMaterial(int id) => (uint)id < (uint)_materials.Length && _materials[id].Usable;
 
@@ -110,10 +120,44 @@ public sealed class CraftCatalog
         return Math.Min(stack > 0 ? Math.Min(a.MaxUnits, stack) : a.MaxUnits, byte.MaxValue);
     }
 
-    private static Attractor Bake(CraftAttractor a, in ObjectTraits result) => new()
+    private static Attractor Bake(CraftAttractor a, ObjectTraits[] traits, ObjectInfoRegistry registry)
     {
-        Number = (byte)a.Number, ResultId = a.Result.Id, Target = a.Target, Weights = a.AxisWeights.Scaled(1f / a.WeightSum),
-        InvRadiusSq = 1f / (a.Radius * a.Radius), UnitWeight = a.UnitWeight, MaxUnits = MaxUnitsOf(a),
-        Heat = result.Burn, Nutrition = result.Nutrition,
-    };
+        CraftMix salvage = SalvageOf(a, traits, registry, out float heat, out float nutrition);
+        ref readonly ObjectTraits result = ref traits[a.Result.Id];
+        return new Attractor
+        {
+            Number = (byte)a.Number, ResultId = a.Result.Id, Target = a.Target, Weights = a.AxisWeights.Scaled(1f / a.WeightSum),
+            InvRadiusSq = 1f / (a.Radius * a.Radius), UnitWeight = a.UnitWeight, MaxUnits = MaxUnitsOf(a),
+            Heat = Math.Max(result.Burn, heat), Nutrition = Math.Max(result.Nutrition, nutrition), Salvage = salvage,
+        };
+    }
+
+    // A list that breaks the bounds gives nothing back.
+    private static CraftMix SalvageOf(CraftAttractor a, ObjectTraits[] traits, ObjectInfoRegistry registry, out float heat, out float nutrition)
+    {
+        heat = 0f;
+        nutrition = 0f;
+        var listed = new CraftMix();
+        float weight = 0f;
+        SalvagePart[] parts = a.Salvage;
+        for (int i = 0; parts != null && i < parts.Length; i++)
+        {
+            ObjectInfo thing = parts[i].thing;
+            bool known = thing != null && registry.Get(thing.Id) == thing && thing.InventoryItemInfo != null;
+            listed.Add(known ? thing.Id : 0, parts[i].units);
+            if (!known) continue;
+            ref readonly ObjectTraits t = ref traits[thing.Id];
+            weight += t.Weight * parts[i].units;
+            heat += t.Burn * parts[i].units;
+            nutrition += t.Nutrition * parts[i].units;
+        }
+        if (listed.Count == 0) return default;
+        if (listed.TryNormalise(1, byte.MaxValue, out CraftMix salvage) &&
+            CraftLaw.SalvageFits(weight, a.UnitWeight, SimulationRules.Frame.CraftSalvageShare)) return salvage;
+
+        Debug.LogWarning($"[CraftCatalog] {a.name} gives nothing back: Tools/Ravine/Items/Validate names the reason", a);
+        heat = 0f;
+        nutrition = 0f;
+        return default;
+    }
 }

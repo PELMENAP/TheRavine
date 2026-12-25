@@ -164,7 +164,8 @@ public class ItemQualityTests
             const int Flaw = Header + 1 + 4 + 4 + 5 + 4;
             Assert.AreEqual(Rough.Flaw, bytes[Flaw]);
             Assert.AreEqual(Rough.Defect, bytes[Flaw + 1]);
-            byte[] older = new byte[bytes.Length - 2];
+            // Version 7 also lacks the recipes at the end.
+            byte[] older = new byte[bytes.Length - 2 - sizeof(ulong)];
             Array.Copy(bytes, older, Flaw);
             Array.Copy(bytes, Flaw + 2, older, Flaw, older.Length - Flaw);
             BitConverter.GetBytes(7).CopyTo(older, 4);

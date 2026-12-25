@@ -108,11 +108,11 @@ public static class CreatureCore
         => tuning.AttackDamage * r.CritterStrikePower;
 
     public static bool StrikeCritter(ChunkFoodIndex index, float2 from, in EntityTuning tuning,
-        in SimulationRules.RulesFrame r, out float energy)
+        in SimulationRules.RulesFrame r, out float energy, in HeldThing held = default)
     {
         energy = 0f;
         var critters = index?.Critters;
-        return critters != null && critters.TryStrike(from, tuning.AttackRange, CritterStrikePower(in tuning, in r), out energy);
+        return critters != null && critters.TryStrike(from, tuning.AttackRange, CritterStrikePower(in tuning, in r) * held.StrikeMul, out energy);
     }
 
     // The origin block passes to the gut or is freed here, never leaked.
@@ -378,6 +378,15 @@ public static class CreatureCore
             ledger.Flows.WarmthEmit += heat;
         }
         return heat;
+    }
+
+    // One heat step of a flame in the hands; true when it burnt out.
+    public static bool StepHeldFlame(WarmthField warmth, EnergyLedger ledger, float2 position, in HeldThing held, float dt, float roll,
+        in SimulationRules.RulesFrame r)
+    {
+        if (!held.IsFlame) return false;
+        EmitHeld(warmth, ledger, position, held.FlameHeat(r.HeldFlameHeatPerSecond), dt);
+        return held.FlameBreaks(dt, roll);
     }
 
     public static float DepositFuel(WarmthField warmth, EnergyLedger ledger, ColonyStats stats, float2 position, int amount, in SimulationRules.RulesFrame r,

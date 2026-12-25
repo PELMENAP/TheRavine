@@ -8,7 +8,7 @@ namespace TheRavine.Base
 {
     public sealed class PopulationSnapshot
     {
-        public const int Version = 10;
+        public const int Version = 11;
         public const int MaxHelpEntries = 32;
         public const int MinVersion = 7;
         public const int GeneCount = 66;
@@ -33,6 +33,8 @@ namespace TheRavine.Base
             public byte Crossover;
             public float X, Z, Storage, Hunger, LearningRate, GradientNorm, Entropy;
             public double ElectionRemaining;
+            // What the colony knows how to make: bits of RecipeMemory.
+            public ulong Recipes;
             public Site[] Sites;
         }
 

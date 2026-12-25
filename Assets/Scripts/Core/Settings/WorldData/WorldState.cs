@@ -24,6 +24,8 @@ namespace TheRavine.Base
         public EconomySave economy;
         // The generation of the host's line for the world list; 0 before the first save of a player.
         public int lineGeneration;
+        // What the host's line knows how to make: bits of RecipeMemory.
+        public ulong lineRecipes;
 
         public WorldState Clone()
         {
@@ -44,7 +46,8 @@ namespace TheRavine.Base
                 worldIdentity = this.worldIdentity,
                 legacyProfileWorldId = this.legacyProfileWorldId,
                 economy = this.economy?.Clone(),
-                lineGeneration = this.lineGeneration
+                lineGeneration = this.lineGeneration,
+                lineRecipes = this.lineRecipes
             };
         }
 

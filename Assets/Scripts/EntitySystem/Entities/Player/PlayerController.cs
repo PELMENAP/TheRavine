@@ -238,7 +238,11 @@ namespace TheRavine.EntityControl
                 {
                     SavePlayerPosition(worldRegistry);
                     if (IsServer) (playerEntity as PlayerEntity)?.CaptureSkills(worldRegistry);
-                    if (IsServer && profileAuthenticated && Chronicle != null) worldRegistry.UpdateState(s => s.lineGeneration = Chronicle.Generation);
+                    if (IsServer && profileAuthenticated && Chronicle != null) worldRegistry.UpdateState(s =>
+                    {
+                        s.lineGeneration = Chronicle.Generation;
+                        s.lineRecipes = ((PlayerEntity)playerEntity).LineRecipes.Bits;
+                    });
                 });
             }
             if (IsServer)

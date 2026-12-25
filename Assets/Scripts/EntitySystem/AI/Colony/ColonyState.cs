@@ -54,6 +54,16 @@ public sealed class ColonyState : IDisposable
     public readonly CrossoverMode Crossover;
     public ColonyGenome Genome { get; private set; }
     public ColonyTradeGenes TradeGenes;
+    // What the colony knows how to make; every member and every player in it knows the same.
+    public RecipeMemory Recipes;
+
+    // A colony founded anew from a donor knows what the donor knew, a fresh one nothing. Without a donor it keeps its memory with its brain.
+    public void AdoptRecipes(ColonyState donor, ReseedMode mode)
+    {
+        if (mode == ReseedMode.Fresh) Recipes = default;
+        else if (donor != null) Recipes = donor.Recipes;
+    }
+
     public float Scarcity;
     public float Pressure { get; private set; }
     public float2 PackCentre { get; private set; }
@@ -332,6 +342,7 @@ public sealed class ColonyState : IDisposable
         {
             Genome = new ColonyGenome { BaseLearningRate = c.LearningRate, MaxGradientNorm = c.GradientNorm, EntropyRegularization = c.Entropy };
             Nest.Storage = c.Storage;
+            Recipes = new RecipeMemory(c.Recipes);
             Nest.RaiseHunger(c.Hunger);
             Sites?.Restore(c.Sites, BuildingLimits.From(in SimulationRules.Frame), SimulationClock.TimeD);
         }

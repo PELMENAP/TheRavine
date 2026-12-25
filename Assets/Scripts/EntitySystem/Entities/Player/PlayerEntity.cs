@@ -39,6 +39,7 @@ namespace TheRavine.EntityControl
         private float startEnergyFraction;
         private PlayerRest rest;
         private readonly LineChronicle chronicle = new();
+        private RecipeMemory lineRecipes;
         private double lastCycleTime;
         private int windStepSeen = -1;
         private int lightningStepSeen = -1;
@@ -204,10 +205,10 @@ namespace TheRavine.EntityControl
             CreatureCore.StepWarmth(warmth, here, stats, mortality, dt, 0f, mods.MetabolismMultiplier, basalMul,
                 in rules, out float metabolismCredit, out _, out _, out _, out _, out _, out _);
             virology.CreditDurableEffects(0f, metabolismCredit, stats.MaxEnergy);
-            if (playerController.HoldsFlame)
+            if (body.Hand.IsFlame)
             {
                 if (energyLedger == null) ServiceLocator.Services.TryGet(out energyLedger);
-                CreatureCore.EmitHeld(warmth, energyLedger, here, rules.HeldFlameHeatPerSecond, dt);
+                body.StepFlame(warmth, energyLedger, here, dt, in rules);
             }
             float burn = BurnDamage(dt);
             if (burn > 0f)
@@ -242,6 +243,29 @@ namespace TheRavine.EntityControl
         }
 
         public LineChronicle Chronicle => chronicle;
+
+        public RecipeMemory LineRecipes => lineRecipes;
+
+        // What the line knows and what the present colony knows. Kept by the server; a client reads what its controller was told.
+        public RecipeMemory KnownRecipes
+        {
+            get
+            {
+                RecipeMemory known = lineRecipes;
+                if (body?.Colony != null) known.Join(body.Colony.Recipes);
+                return known;
+            }
+        }
+
+        public RecipeMemory ToldRecipes => playerController != null ? playerController.KnownRecipes : default;
+
+        public void LearnRecipe(int number)
+        {
+            lineRecipes.Learn(number);
+            body?.Colony?.Recipes.Learn(number);
+        }
+
+        public void RestoreLineRecipes(ulong bits) => lineRecipes = new RecipeMemory(bits);
 
         private void StepChronicle(float2 here, float dt, bool winter, in SimulationRules.RulesFrame rules)
         {
@@ -564,6 +588,7 @@ namespace TheRavine.EntityControl
             }
             if (heir.Found) chronicle.Pass(cause == DeathCause.Age, rules);
             else chronicle.End();
+            lineRecipes = lineRecipes.Passed(heir.Found);
             body.BindSkills(skills);
             pendingColonyId = 0;
             ResolveSimulation();
@@ -742,6 +767,7 @@ namespace TheRavine.EntityControl
         public bool RequestPlace(long position, int objectId, byte level = 0) => playerController.RequestPlace(position, objectId, level);
         public bool RequestPickUp(long position, byte level = 0) => playerController.RequestPickUp(position, level);
         public bool RequestCraft(in CraftMix mix, CraftAmbient ambient) => playerController != null && playerController.RequestCraft(in mix, ambient);
+        public bool RequestTakeApart(int objectId, ItemQuality quality) => playerController != null && playerController.RequestTakeApart(objectId, quality);
         public ulong RequestInventoryLayout(SerializableInventorySlot[] slots) => playerController.RequestInventoryLayout(slots);
         public bool IsInventoryLayoutAcknowledged(ulong sequence) => playerController.IsInventoryLayoutAcknowledged(sequence);
 

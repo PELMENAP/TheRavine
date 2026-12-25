@@ -959,7 +959,7 @@ A belief is the best expression of `KnowledgeSystem`: a formula that predicts th
 A formula that its holder improves by its own search counts as found by the holder: depth 0. A pair that hands copies with changed constants back and forth raises the depth at every accepted copy; an identical copy changes nothing.
 The columns are filled also with `beliefsEnabled` off and in `knowledge_blind` colonies. Without `knowledgeEnabled` they are empty, and `belief_distinct` is 0.
 Rules: `beliefsEnabled` (default on: the three brain inputs, the two features about things, trust in a teacher), `knowledgeTaughtSlack` (default 2, times the gene `Obedience`; 0 judges a lesson as before).
-Saves: brains before version 18 are refused; population checkpoint version 10 keeps the formulas, versions 7 to 9 load without them. Observations are not saved, so after a load `belief_wrong_share` is empty for about `MinObservations` × `knowledgeObserveInterval` seconds.
+Saves: brains before version 18 are refused; population checkpoints from version 10 keep the formulas, versions 7 to 9 load without them. Observations are not saved, so after a load `belief_wrong_share` is empty for about `MinObservations` × `knowledgeObserveInterval` seconds.
 Recipe, the same `S`, `N` and `--scenario` for all runs:
 
 ```bash

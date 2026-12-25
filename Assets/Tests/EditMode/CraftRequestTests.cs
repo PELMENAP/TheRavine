@@ -181,6 +181,54 @@ public class CraftRequestTests
         Assert.AreEqual(2, Held(CraftFixtures.Rock));
     }
 
+    private CraftRefusal TakeApart(int id, ItemQuality quality, out CraftMix returned, out int number, IItemStock stock = null, bool host = false)
+    {
+        Func<float> roll = () => _roll;
+        return PlayerCraft.TakeApart(NewBody(), stock ?? _ledger, host ? null : _ledger, _things.Registry, _things.Catalog, id, quality, roll,
+            in SimulationRules.Frame, out returned, out number, out _);
+    }
+
+    [Test]
+    public void AMadeThingGivesItsListBackWithTheChanceOfItsShare()
+    {
+        var rough = new ItemQuality(40, 1);
+        _ledger.Credit(_things.Item(CraftFixtures.Block), 2);
+        _ledger.Credit(_things.Item(CraftFixtures.Block), 1, rough);
+
+        _roll = .99f;
+        Assert.AreEqual(CraftRefusal.None, TakeApart(CraftFixtures.Block, ItemQuality.Sound, out CraftMix returned, out int number));
+        Assert.AreEqual(2, number);
+        Assert.AreEqual(1, returned.UnitsOf(CraftFixtures.Rock));
+        Assert.AreEqual(5, Held(CraftFixtures.Rock));
+
+        _roll = .61f;
+        Assert.AreEqual(CraftRefusal.None, TakeApart(CraftFixtures.Block, rough, out returned, out number));
+        Assert.AreEqual(2, number, "a flawed thing shows its recipe too");
+        Assert.AreEqual(0, returned.TotalUnits);
+        Assert.AreEqual(5, Held(CraftFixtures.Rock));
+        Assert.AreEqual(1, Held(CraftFixtures.Block));
+        Assert.AreEqual(1, _ledger.Count(_things.Item(CraftFixtures.Block), ItemQuality.Sound));
+    }
+
+    [Test]
+    public void OnlyAnOwnedProductWithRoomForItsPartsIsTakenApart()
+    {
+        Assert.AreEqual(CraftRefusal.NotProduct, TakeApart(CraftFixtures.Rock, ItemQuality.Sound, out _, out int number));
+        Assert.AreEqual(-1, number);
+        Assert.AreEqual(CraftRefusal.NotProduct, TakeApart(60000, ItemQuality.Sound, out _, out _));
+        Assert.AreEqual(CraftRefusal.NoStock, TakeApart(CraftFixtures.Block, ItemQuality.Sound, out _, out _));
+        _ledger.Credit(_things.Item(CraftFixtures.Block), 1);
+        Assert.AreEqual(CraftRefusal.NoStock, TakeApart(CraftFixtures.Block, new ItemQuality(5, 1), out _, out _));
+
+        using var full = new EventDrivenInventoryProxy(1);
+        var block = new DefaultItem((InventoryItemInfo)_things.Item(CraftFixtures.Block));
+        block.state.amount = 1;
+        Assert.IsTrue(full.TryToAdd(this, block));
+        Assert.AreEqual(CraftRefusal.NoRoom, TakeApart(CraftFixtures.Block, ItemQuality.Sound, out _, out _, full, true));
+        Assert.AreEqual(1, Held(CraftFixtures.Block));
+        Assert.AreEqual(4, Held(CraftFixtures.Rock));
+    }
+
     // The inventory of a host is changed by the answer alone.
     [Test]
     public void AHostIsJudgedByItsOwnInventoryAndNothingElseIsTaken()

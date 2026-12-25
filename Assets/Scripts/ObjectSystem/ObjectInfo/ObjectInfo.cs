@@ -68,6 +68,15 @@ public class ObjectInfo : ScriptableObject
 
     [Header("Held")]
     [SerializeField] private bool emitsWhenHeld;
+    [Tooltip("How long a sound flame lasts in the hands on average; 0 for one that never burns out.")]
+    [Min(0f)]
+    [SerializeField] private float flameSeconds;
+    [Tooltip("The blow of a body that holds it against its bare one.")]
+    [Min(0f)]
+    [SerializeField] private float strikeMul = 1f;
+    [Tooltip("Blows and mined blocks a sound one lasts on average; 0 for a thing that does not wear.")]
+    [Min(0f)]
+    [SerializeField] private float expectedUses;
     [Tooltip("How heavy one body finds it. 0 derives it from the occupied cells, the levels and the stone size by the rules.")]
     [Min(0f)]
     [SerializeField] private float weight;
@@ -128,6 +137,9 @@ public class ObjectInfo : ScriptableObject
     public CollisionKind CollisionKind => collisionKind;
     public bool ObjectCanBurn => objectCanBurn;
     public bool EmitsWhenHeld => emitsWhenHeld;
+    public float FlameSeconds => flameSeconds;
+    public float StrikeMul => strikeMul;
+    public float ExpectedUses => expectedUses;
 
     public CollisionShape BakeCollision(float buildStep, float levelHeight)
     {

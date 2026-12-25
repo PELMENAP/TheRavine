@@ -17,17 +17,20 @@ namespace TheRavine.Inventory
         [SerializeField] private CraftPresenter craftPresenter;
         [SerializeField] private UIInventorySlot[] craftCells;
         [SerializeField] private UIInventorySlot resultCell;
+        private const int Nothing = -1;
         private PlayerEntity player;
         private bool cancel, inProcess;
         private CancellationTokenSource _cts;
         private EventDrivenInventoryProxy inventory;
         private InfoManager infoManager;
         private ObjectSystem objects;
-        private Action<CraftOutcome> report;
+        private Action<CraftOutcome> report, foresee;
+        private int foreseen = Nothing;
         private IInventoryItem undelivered;
         public IReadOnlyList<UIInventorySlot> CraftCells => craftCells;
         public UIInventorySlot ResultCell => resultCell;
-        public void SetUp(InfoManager infoManager, EventDrivenInventoryProxy inventoryModel, ObjectSystem objects, PlayerEntity player, Action<CraftOutcome> report)
+        public void SetUp(InfoManager infoManager, EventDrivenInventoryProxy inventoryModel, ObjectSystem objects, PlayerEntity player,
+            Action<CraftOutcome> report, Action<CraftOutcome> foresee)
         {
             cancel = false;
             inProcess = false;
@@ -37,6 +40,8 @@ namespace TheRavine.Inventory
             this.objects = objects;
             this.player = player;
             this.report = report;
+            this.foresee = foresee;
+            foreseen = Nothing;
             inventory = inventoryModel;
         }
 
@@ -46,9 +51,22 @@ namespace TheRavine.Inventory
             if (inProcess) return false;
             Deliver();
 
-            bool possible = undelivered == null && TryReadMix(out _);
+            bool possible = TryReadMix(out CraftMix mix) && undelivered == null;
             craftPresenter.CraftPossible(possible);
+            Foresee(in mix, possible, !ReferenceEquals(sender, this));
             return possible;
+        }
+
+        // Told once for every match a known recipe promises, and not over the answer to the last attempt.
+        private void Foresee(in CraftMix mix, bool possible, bool tell)
+        {
+            int now = Nothing;
+            CraftOutcome expected = default;
+            if (possible && player != null && CraftLaw.Foresee(in mix, default, CraftCatalog.For(objects.infoRegistry), player.ToldRecipes,
+                in SimulationRules.Frame, out expected)) now = expected.Number << 8 | expected.Match;
+            if (now == foreseen) return;
+            foreseen = now;
+            if (tell && now != Nothing) foresee?.Invoke(expected);
         }
 
         // The first cells are the parts; of each at most what one part may hold is used.

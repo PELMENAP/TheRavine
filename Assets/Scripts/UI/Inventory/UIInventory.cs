@@ -158,7 +158,7 @@ namespace TheRavine.Inventory
             player = local;
             inventoryInputHandler.RegisterInput(local);
             uIDragger.SetUp(eventDrivenInventoryProxy, local.GetEntityComponent<MainComponent>(), local);
-            craftService.SetUp(infoManager, eventDrivenInventoryProxy, objectSystem, local, OnCraftOutcome);
+            craftService.SetUp(infoManager, eventDrivenInventoryProxy, objectSystem, local, OnCraftOutcome, OnCraftForeseen);
             await LoadInventoryDataAsync(local);
         }
 
@@ -182,6 +182,8 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<DepositResultEvent>(OnDepositResult);
                 playerEventBus.Unsubscribe<EatResultEvent>(OnEatResult);
                 playerEventBus.Unsubscribe<CraftResultEvent>(OnCraftResult);
+                playerEventBus.Unsubscribe<ThingBrokeEvent>(OnThingBroke);
+                playerEventBus.Unsubscribe<TakeApartResultEvent>(OnTakenApart);
                 playerEventBus.Unsubscribe<ForageResultEvent>(OnForageResult);
                 playerEventBus.Unsubscribe<DeedEvent>(OnDeed);
                 playerEventBus.Unsubscribe<MarketResultEvent>(OnMarketResult);
@@ -264,6 +266,8 @@ namespace TheRavine.Inventory
             playerEventBus.Subscribe<DepositResultEvent>(OnDepositResult);
             playerEventBus.Subscribe<EatResultEvent>(OnEatResult);
             playerEventBus.Subscribe<CraftResultEvent>(OnCraftResult);
+            playerEventBus.Subscribe<ThingBrokeEvent>(OnThingBroke);
+            playerEventBus.Subscribe<TakeApartResultEvent>(OnTakenApart);
             playerEventBus.Subscribe<ForageResultEvent>(OnForageResult);
             playerEventBus.Subscribe<DeedEvent>(OnDeed);
             playerEventBus.Subscribe<MarketResultEvent>(OnMarketResult);
@@ -337,9 +341,11 @@ namespace TheRavine.Inventory
             get
             {
                 ObjectInfo info = GetActiveInfo();
-                return info != null && info.EmitsWhenHeld ? info.Id : -1;
+                return HeldFlame.HasUse(info) ? info.Id : -1;
             }
         }
+
+        public ItemQuality ActiveHeldQuality => TryGetActiveCell(out UIInventorySlot cell) ? cell.slot.quality : ItemQuality.Sound;
 
         public int ActiveMinerObjectId
         {
@@ -527,6 +533,18 @@ namespace TheRavine.Inventory
         public bool TryUse(IInventoryItemInfo info) =>
             player != null && TryResolveEdible(info, out int objectId) && player.RequestEat(objectId);
 
+        public bool CanTakeApart(IInventoryItemInfo info) => TryResolveProduct(info, out _);
+
+        public bool TryTakeApart(IInventoryItemInfo info, ItemQuality quality) =>
+            player != null && TryResolveProduct(info, out int objectId) && player.RequestTakeApart(objectId, quality);
+
+        private bool TryResolveProduct(IInventoryItemInfo info, out int objectId)
+        {
+            objectId = -1;
+            return info != null && info.prefab != null && objectSystem != null && SimulationRules.Frame.CraftEnabled &&
+                objectSystem.TryGetIdByPrefab(info.prefab, out objectId) && CraftCatalog.For(objectSystem.infoRegistry).TryByResult(objectId, out _);
+        }
+
         private bool TryResolveEdible(IInventoryItemInfo info, out int objectId)
         {
             objectId = -1;
@@ -571,6 +589,48 @@ namespace TheRavine.Inventory
                 for (int i = 0; i < parts; i++)
                     InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(ids[i]), counts[i] - e.Returned.UnitsOf(ids[i]), ItemQuality.Sound);
             craftService.OnResult(in e.Outcome);
+        }
+
+        private void OnThingBroke(AEntity entity, ThingBrokeEvent e)
+        {
+            ObjectInfo info = objectSystem.GetInfo(e.ObjectId);
+            if (info == null || info.InventoryItemInfo == null) return;
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, info.InventoryItemInfo.id, 1, new ItemQuality(e.Flaw, e.Defect));
+            hudMessage?.Show(HudText.WornOut(info.InventoryItemInfo.title, info.EmitsWhenHeld), messageSeconds);
+        }
+
+        private void OnTakenApart(AEntity entity, TakeApartResultEvent e)
+        {
+            ReadOnlySpan<int> ids = stackalloc int[] { e.ObjectId };
+            ReadOnlySpan<int> one = stackalloc int[] { 1 };
+            ReleaseObjects(ids, one);
+            if (e.Refusal != CraftRefusal.None)
+            {
+                hudMessage?.Show(HudText.CraftRefusalText(e.Refusal), messageSeconds);
+                return;
+            }
+
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), 1, e.Quality);
+            for (int i = 0; i < e.Returned.Count && i < CraftMix.MaxParts; i++)
+            {
+                IInventoryItemInfo part = objectSystem.GetInfo(e.Returned.IdAt(i))?.InventoryItemInfo;
+                int units = e.Returned.UnitsAt(i);
+                if (part != null && units > 0 && !TryGrant(part, units))
+                    logger.LogWarning($"[UIInventory] No room for {units} of {part.id} taken from a made thing");
+            }
+            hudMessage?.Show(HudText.TakenApart(objectSystem.GetInfo(e.ObjectId)?.InventoryItemInfo?.title, e.Returned.TotalUnits), messageSeconds);
+        }
+
+        private void OnCraftForeseen(CraftOutcome expected)
+        {
+            CraftCatalog catalog = CraftCatalog.For(objectSystem.infoRegistry);
+            for (int i = 0; i < catalog.AttractorCount; i++)
+            {
+                ref readonly CraftCatalog.Attractor recipe = ref catalog.At(i);
+                if (recipe.Number != expected.Number) continue;
+                hudMessage?.Show(HudText.Foreseen(objectSystem.GetInfo(recipe.ResultId)?.InventoryItemInfo?.title, expected.Match, in recipe), messageSeconds, false);
+                return;
+            }
         }
 
         private void OnCraftOutcome(CraftOutcome outcome)

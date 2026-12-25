@@ -12,8 +12,9 @@ public static class CombatLaw
     public static float EnergyScale(StatsComponent stats, SimulationRules r)
         => math.max(math.saturate(stats.En / stats.MaxEnergy), r.AttackMinEnergyScale);
 
-    public static float Damage(float attack, float frenzyMul, float energyScale, bool dashed, float groupBonus, int allies, SimulationRules r)
-        => attack * frenzyMul * energyScale * (dashed ? r.DashStrikeMul : 1f) * (1f + r.GroupAttackBonus * groupBonus * allies);
+    public static float Damage(float attack, float frenzyMul, float energyScale, bool dashed, float groupBonus, int allies, SimulationRules r,
+        in HeldThing held = default)
+        => attack * held.StrikeMul * frenzyMul * energyScale * (dashed ? r.DashStrikeMul : 1f) * (1f + r.GroupAttackBonus * groupBonus * allies);
 
     // Counts those who struck lately and clears the buffer.
     public static int CountAllies(EntityModel[] near, int found, EntityModel self, SimulationRules r)

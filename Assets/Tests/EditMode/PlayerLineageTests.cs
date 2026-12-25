@@ -595,8 +595,9 @@ public class PlayerLineageTests
 
             string path = Path.Combine(root, "players", plain.Id.ToString("N") + ".player");
             byte[] bytes = File.ReadAllBytes(path);
-            // Version 4 ends before the body flag, the two money fields and the return count of version 6 and the chronicle of version 7.
-            byte[] legacy = new byte[bytes.Length - 1 - 2 * sizeof(long) - sizeof(int) - 2 * sizeof(int)];
+            // Version 4 ends before the body flag, the two money fields and the return count of version 6 the chronicle of version 7
+            // and the recipes of version 9.
+            byte[] legacy = new byte[bytes.Length - 1 - 2 * sizeof(long) - sizeof(int) - 2 * sizeof(int) - sizeof(ulong)];
             Array.Copy(bytes, legacy, legacy.Length);
             BitConverter.GetBytes(4).CopyTo(legacy, 4);
             File.WriteAllBytes(path, legacy);

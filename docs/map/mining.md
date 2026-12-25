@@ -24,11 +24,13 @@ Tests: `Assets/Tests/EditMode/MiningTests.cs`, `Assets/Tests/EditMode/CritterInt
 - `Thread` is left beside the body of a struck critter whose diet has at least `critterGnawMinDiet` of wood (`CritterSystem.TryStrike`), whoever strikes.
   Rules `critterThreadId`, `critterThreadUnits`. It rots on the ground by `decaySeconds`.
 - `StoneMaul` is recipe 4 of [craft](craft.md). One slab, two branches and two threads make a sound one; any other mix near the target will do.
+  In the hands it strikes harder and wears out; taken apart it can give back a `RockChunk`.
 
 ## Invariants
 - The menu sets `needsTool` on `RockMass` only after the recipe and its materials are written, so rock is never out of reach.
 - `needsTool` binds every body: `ObjectTraits.CanLift` is false for it, and `TryPickUp` is the only way to lift by hand.
 - A creature that held such a block in an old checkpoint keeps it.
+- A mined block is one use of the tool (`PlayerController.WearTool`), with every defect taken from its life.
 - The bar never decides anything: it runs the seconds of the server and waits full.
 
 ## Hot paths

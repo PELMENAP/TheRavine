@@ -376,6 +376,11 @@ public partial class EntityModel
             out float starvationReturned, out float clampGain, out float warmthDrawn, out float warmthEmitted);
 
         if (warmthDrawn > 0f) Colony?.Stats.RecordWarmthDraw();
+        if (HasHeldObject)
+        {
+            HeldThing held = Held;
+            if (held.IsFlame) WearHeld(CreatureCore.StepHeldFlame(_warmth, _ledger, self, in held, dt, RavineRandom.RangeFloat(), in rules));
+        }
 
         float soilStored = _foodIndex != null ? _foodIndex.ReturnToSoil(pos.x, pos.z, digestLoss) : 0f;
         if (_gut.Held && CreatureCore.SeedDue(ref _gut, dt))

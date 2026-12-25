@@ -41,6 +41,7 @@ namespace TheRavine.Inventory
         public int FreeRoomFor(IInventoryItemInfo info, ItemQuality quality = default) => _inventory.FreeRoomFor(info, quality);
         public int NextWorst(string itemId, int below, out int count) => _inventory.NextWorst(itemId, below, out count);
         public bool HasFreeSlot => !_inventory.IsFull;
+        public int FreeSlots => _inventory.FreeSlots;
 
         public void NotifyStateChanged(object sender)
         {

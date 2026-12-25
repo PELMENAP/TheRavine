@@ -633,7 +633,10 @@ public partial class EntityModel : IEntity, IFoodReceiver
     public bool StrikeCritter(out float energy)
     {
         var tuning = Tuning;
-        return CreatureCore.StrikeCritter(_foodIndex, Position2D, in tuning, in SimulationRules.Frame, out energy);
+        HeldThing held = Held;
+        if (!CreatureCore.StrikeCritter(_foodIndex, Position2D, in tuning, in SimulationRules.Frame, out energy, in held)) return false;
+        WearHeld(held.BlowBreaks(RavineRandom.RangeFloat()));
+        return true;
     }
 
     // A critter seen as food is killed first; what the strike reached the hands reach too, so the corpse is not lost at the edge of eatRange.

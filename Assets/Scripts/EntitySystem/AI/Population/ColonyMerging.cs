@@ -43,7 +43,7 @@ public static class ColonyMerging
         return best;
     }
 
-    // What the last member takes along: the money of the colony, then its food and stone.
+    // What the last member takes along: the money of the colony, then its food, its stone and what it knows how to make.
     public static void MoveBelongings(ColonyState from, ColonyState to, WorldEconomy economy)
     {
         economy?.ColonyMerged(from, to);
@@ -51,5 +51,6 @@ public static class ColonyMerging
         float stone = math.max(from.Nest.Stone, 0f);
         from.Nest.Stone -= stone;
         to.Nest.Stone += stone;
+        to.Recipes.Join(from.Recipes);
     }
 }

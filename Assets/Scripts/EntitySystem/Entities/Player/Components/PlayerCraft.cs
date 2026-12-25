@@ -65,6 +65,38 @@ namespace TheRavine.EntityControl
             return outcome;
         }
 
+        // Takes one made thing apart. It costs nothing but the thing: what does not come back is the price. ledger as in Try.
+        public static CraftRefusal TakeApart(PlayerBody body, IItemStock stock, PlayerItemLedger ledger, ObjectInfoRegistry registry, CraftCatalog catalog,
+            int objectId, ItemQuality quality, Func<float> roll, in SimulationRules.RulesFrame r, out CraftMix returned, out int number, out float lostFood)
+        {
+            returned = default;
+            number = -1;
+            lostFood = 0f;
+            if (!r.CraftEnabled) return CraftRefusal.Off;
+            if (body == null || !body.IsAvailable) return CraftRefusal.Dead;
+            if (stock == null || registry == null || catalog == null) return CraftRefusal.NotReady;
+            if (!catalog.TryByResult(objectId, out int index)) return CraftRefusal.NotProduct;
+            IInventoryItemInfo item = ItemOf(registry, objectId);
+            if (stock.CountOf(item.id, quality) < 1) return CraftRefusal.NoStock;
+            ref readonly CraftCatalog.Attractor a = ref catalog.At(index);
+            if (stock.FreeSlots < a.Salvage.Count) return CraftRefusal.NoRoom;
+
+            number = a.Number;
+            returned = CraftLaw.TakeApart(in a.Salvage, quality, roll);
+            lostFood = a.Nutrition;
+            ledger?.TryDebit(item, 1, quality);
+            for (int i = 0; i < returned.Count; i++)
+            {
+                int units = returned.UnitsAt(i);
+                if (units == 0) continue;
+                ObjectInfo part = registry.Get(returned.IdAt(i));
+                lostFood -= ObjectTraitsTable.Of(registry, part.Id).Nutrition * units;
+                ledger?.Credit(part.InventoryItemInfo, units);
+            }
+            lostFood = math.max(lostFood, 0f);
+            return CraftRefusal.None;
+        }
+
         private static IInventoryItemInfo ItemOf(ObjectInfoRegistry registry, int id) => registry.Get(id).InventoryItemInfo;
 
         // Things in an inventory are in no tracked stock: what the soil keeps of them enters here.

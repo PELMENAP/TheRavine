@@ -23,6 +23,9 @@ namespace TheRavine.EntityControl
 {
     public partial class PlayerController
     {
+        // What the body knows how to make now, told to its owner alone.
+        private readonly NetworkVariable<ulong> netKnownRecipes = new(0UL, NetworkVariableReadPermission.Owner);
+
         public ulong RequestInventoryLayout(SerializableInventorySlot[] slots)
         {
             if (!IsOwner || IsServer || !IsSpawned || slots == null || slots.Length > PlayerProfileStore.MaxSlots) return 0;
@@ -146,12 +149,70 @@ namespace TheRavine.EntityControl
             CraftOutcome outcome = PlayerCraft.Try(player.Body, stock, UsesLedger ? ledger : null, objects.infoRegistry, CraftCatalog.For(objects.infoRegistry),
                 in mix, in place, Time.unscaledTimeAsDouble, craftTimeTolerance, ref craftReadyTime, Roll, in SimulationRules.Frame,
                 out returned, out float lostFood);
-            if (lostFood > 0f && ServiceLocator.Services.TryGet(out ChunkFoodIndex food))
-            {
-                ServiceLocator.Services.TryGet(out EnergyLedger energy);
-                PlayerCraft.ReturnFood(food, energy, at, lostFood);
-            }
+            if (outcome.Teaches) player.LearnRecipe(outcome.Number);
+            ReturnLostFood(at, lostFood);
             return outcome;
+        }
+
+        private static void ReturnLostFood(float2 at, float lostFood)
+        {
+            if (!(lostFood > 0f) || !ServiceLocator.Services.TryGet(out ChunkFoodIndex food)) return;
+            ServiceLocator.Services.TryGet(out EnergyLedger energy);
+            PlayerCraft.ReturnFood(food, energy, at, lostFood);
+        }
+
+        public bool RequestTakeApart(int objectId, ItemQuality quality)
+        {
+            if (!IsSpawned || !IsOwner) return false;
+            ReadOnlySpan<int> ids = stackalloc int[] { objectId };
+            ReadOnlySpan<int> one = stackalloc int[] { 1 };
+            if (!ReserveStock(ids, one)) return false;
+            TakeApartRequestServerRpc(objectId, quality.Flaw, quality.Defect);
+            return true;
+        }
+
+        [ServerRpc]
+        private void TakeApartRequestServerRpc(int objectId, byte flaw, byte defect)
+        {
+            CraftMix returned = default;
+            CraftRefusal refusal = !ProfileAuthorityReady ? CraftRefusal.NotReady
+                : !TryConsumeCraft() ? CraftRefusal.Busy
+                : (uint)objectId > ushort.MaxValue || !ItemQuality.IsValid(flaw, defect) ? CraftRefusal.NotProduct
+                : ServerTakeApart(objectId, new ItemQuality(flaw, defect), out returned);
+            if (refusal != CraftRefusal.None) refusedEdits++;
+            TakeApartResultClientRpc(objectId, flaw, defect, (byte)refusal, returned, OwnerTarget());
+        }
+
+        private CraftRefusal ServerTakeApart(int objectId, ItemQuality quality, out CraftMix returned)
+        {
+            returned = default;
+            if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value) return CraftRefusal.Dead;
+            if (!ServiceLocator.Services.TryGet(out ObjectSystem objects)) return CraftRefusal.NotReady;
+            CraftRefusal refusal = PlayerCraft.TakeApart(player.Body, ServerStock, UsesLedger ? ledger : null, objects.infoRegistry,
+                CraftCatalog.For(objects.infoRegistry), objectId, quality, Roll, in SimulationRules.Frame, out returned, out int number, out float lostFood);
+            if (refusal != CraftRefusal.None) return refusal;
+
+            player.LearnRecipe(number);
+            Vector3 self = transform.position;
+            ReturnLostFood(new float2(self.x, self.z), lostFood);
+            return refusal;
+        }
+
+        [ClientRpc]
+        private void TakeApartResultClientRpc(int objectId, byte flaw, byte defect, byte refusal, CraftMix returned, ClientRpcParams rpcParams = default)
+        {
+            if (IsOwner)
+                entityEventBus?.Invoke(playerEntity, new TakeApartResultEvent
+                {
+                    ObjectId = objectId, Quality = new ItemQuality(flaw, defect), Refusal = (CraftRefusal)refusal, Returned = returned
+                });
+        }
+
+        public RecipeMemory KnownRecipes => new(netKnownRecipes.Value);
+
+        private void PublishRecipes()
+        {
+            if (playerEntity is PlayerEntity player && !player.IsDisposed) netKnownRecipes.Value = player.KnownRecipes.Bits;
         }
 
         [ClientRpc]

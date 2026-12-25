@@ -22,6 +22,7 @@ namespace TheRavine.Inventory
         private RectTransform canvasRect;
         private UIInventorySlot target;
         private int splitAmount;
+        private Button apartButton;
 
         public bool IsOpen => target != null;
 
@@ -40,6 +41,18 @@ namespace TheRavine.Inventory
                 panel.gameObject.SetActive(false);
             }
 
+            // The scene has no button for it: it is one more of the same look under the first.
+            if (useButton != null && apartButton == null)
+            {
+                apartButton = Instantiate(useButton, useButton.transform.parent);
+                apartButton.name = "TakeApartButton";
+                apartButton.transform.SetSiblingIndex(useButton.transform.GetSiblingIndex() + 1);
+                apartButton.onClick = new Button.ButtonClickedEvent();
+                TextMeshProUGUI label = apartButton.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (label != null) label.text = "Take apart";
+            }
+
+            if (apartButton != null) apartButton.onClick.AddListener(OnTakeApart);
             if (useButton != null) useButton.onClick.AddListener(OnUse);
             if (splitButton != null) splitButton.onClick.AddListener(OnSplit);
             if (unequipButton != null) unequipButton.onClick.AddListener(OnUnequip);
@@ -49,6 +62,7 @@ namespace TheRavine.Inventory
 
         public void TearDown()
         {
+            if (apartButton != null) apartButton.onClick.RemoveListener(OnTakeApart);
             if (useButton != null) useButton.onClick.RemoveListener(OnUse);
             if (splitButton != null) splitButton.onClick.RemoveListener(OnSplit);
             if (unequipButton != null) unequipButton.onClick.RemoveListener(OnUnequip);
@@ -67,14 +81,16 @@ namespace TheRavine.Inventory
 
             bool storage = slot.kind.IsStorage();
             bool canUse = storage && (slot.item is ItemClass itemClass && itemClass.IsUsable || CanUseByService(slot.item));
+            bool canTakeApart = storage && slot.item != null && ServiceLocator.Services.TryGet(out IItemUse things) && things.CanTakeApart(slot.item.info);
             bool canSplit = storage && slot.amount > 1;
             bool canUnequip = slot.kind.IsEquipment();
-            if (!canUse && !canSplit && !canUnequip) { Close(); return; }
+            if (!canUse && !canTakeApart && !canSplit && !canUnequip) { Close(); return; }
 
             target = slotUI;
             splitAmount = Mathf.Clamp(slot.amount / 2, 1, Mathf.Max(1, slot.amount - 1));
 
             SetActive(useButton, canUse);
+            SetActive(apartButton, canTakeApart);
             SetActive(splitButton, canSplit);
             SetActive(amountMinusButton, canSplit);
             SetActive(amountPlusButton, canSplit);
@@ -178,6 +194,14 @@ namespace TheRavine.Inventory
                 return;
             }
             if (ServiceLocator.Services.TryGet(out IItemUse use) && use.CanUse(slot.item.info)) use.TryUse(slot.item.info);
+        }
+
+        private void OnTakeApart()
+        {
+            var slot = target != null ? target.slot : null;
+            Close();
+            if (slot == null || slot.isEmpty) return;
+            if (ServiceLocator.Services.TryGet(out IItemUse things)) things.TryTakeApart(slot.item.info, slot.quality);
         }
 
         private void OnSplit()

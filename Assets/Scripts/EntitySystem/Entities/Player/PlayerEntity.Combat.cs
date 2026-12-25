@@ -22,7 +22,7 @@ namespace TheRavine.EntityControl
             // Without the tuning of the colonies there is no blow yet.
             if (!(tuning.AttackRange > 0f)) return FightResult.NotReady;
             if (!body.AttackReady) return FightResult.Recovering;
-            float cost = tuning.AttackEnergyCost + (lunge ? SimulationRules.Frame.DashEnergyCost : 0f);
+            float cost = body.Hand.StrikeCost(tuning.AttackEnergyCost) + (lunge ? SimulationRules.Frame.DashEnergyCost : 0f);
             return stats.En < cost ? FightResult.Tired : FightResult.Done;
         }
 
@@ -80,10 +80,11 @@ namespace TheRavine.EntityControl
                 return small;
             }
 
+            HeldThing hand = body.Hand;
             float damage = CombatLaw.Damage(tuning.AttackDamage, CombatLaw.FrenzyMul(virology, in r), CombatLaw.EnergyScale(stats, rules), dashed,
-                body.GroupBonus, PlayerFight.CountAllies(grid, in target, rules), rules);
+                body.GroupBonus, PlayerFight.CountAllies(grid, in target, rules), rules, in hand);
             body.DelayStrike(SimulationClock.TimeD + tuning.AttackCooldown);
-            stats.En -= tuning.AttackEnergyCost;
+            stats.En -= hand.StrikeCost(tuning.AttackEnergyCost);
             energy.Sync();
             report.At = target.Position;
 
@@ -104,6 +105,7 @@ namespace TheRavine.EntityControl
                 if (report.Blow.Outcome != BlowOutcome.Dodged) infection?.TryTransmitBite(virology, bitten);
             }
 
+            if (report.Blow.Outcome != BlowOutcome.Dodged) body.NoteBlowLanded();
             body.Fitness.Register(EntityModel.FitnessEvent.DamageDealt, damage * report.Blow.Factor);
             body.Colony?.Stats?.RecordAttack(target.IsPlayer ? ColonyStats.AttackTarget.Player
                 : ReferenceEquals(target.Entity.Colony, body.Colony) ? ColonyStats.AttackTarget.Own : ColonyStats.AttackTarget.Foreign);

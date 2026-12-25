@@ -14,7 +14,7 @@ public class WorldRegistryPathTests
         Assert.IsNotNull(type);
         var version = type.GetField("ProtocolVersion");
         Assert.IsNotNull(version);
-        Assert.AreEqual((ushort)12, version.GetRawConstantValue());
+        Assert.AreEqual((ushort)13, version.GetRawConstantValue());
     }
 
     private static string Root => Path.GetFullPath(Path.Combine(Application.persistentDataPath, "worlds"));
@@ -376,6 +376,8 @@ public class WorldRegistryPathTests
     {
         Assert.AreEqual(0, new WorldState().lineGeneration);
         Assert.AreEqual(3, new WorldState { lineGeneration = 3 }.Clone().lineGeneration);
+        Assert.AreEqual(0UL, new WorldState().lineRecipes);
+        Assert.AreEqual(1UL << 63 | 5UL, new WorldState { lineRecipes = 1UL << 63 | 5UL }.Clone().lineRecipes);
     }
 
     [Test]

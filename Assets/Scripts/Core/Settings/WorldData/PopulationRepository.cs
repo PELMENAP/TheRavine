@@ -8,7 +8,8 @@ namespace TheRavine.Base
     {
         private const uint Magic = 0x31504F50;
         private const int HeaderBytes = 44;
-        private const int ColonyBytes = 48;
+        private const int ColonyBytesV10 = 48;
+        private const int ColonyBytes = ColonyBytesV10 + sizeof(ulong);
         private const int SiteBytes = sizeof(long) + 6 + sizeof(ushort) + sizeof(float) + 1;
         private const int SiteCellBytes = 2 + 1 + sizeof(ushort) + sizeof(float);
         private const int SiteBytesMax = SiteBytes + MaxSiteCells * SiteCellBytes;
@@ -82,6 +83,7 @@ namespace TheRavine.Base
             int genes = version >= 9 ? GeneCount : GeneCountV8;
             int agentBytes = version >= 10 ? AgentBytesV10Min : version >= 8 ? AgentBytesV8Min : version >= 5 ? AgentBytesV5Min : version >= 4 ? AgentBytesV4Min : version >= 3 ? AgentBytesV3Min : version >= 2 ? AgentBytesV2 : AgentBytesV1;
             agentBytes -= sizeof(float) * (GeneCount - genes);
+            int colonyBytes = version >= 11 ? ColonyBytes : ColonyBytesV10;
             var s = new PopulationSnapshot
             {
                 Seed = r.ReadInt32(), WorldCreated = r.ReadInt64(), Captured = r.ReadInt64(),
@@ -89,7 +91,7 @@ namespace TheRavine.Base
             };
             int nc = r.ReadInt32(), na = r.ReadInt32();
             Require((uint)nc <= MaxColonies && (uint)na <= MaxAgents, "invalid record counts or length");
-            long fixedLength = HeaderBytes + (long)nc * ColonyBytes + (long)na * agentBytes;
+            long fixedLength = HeaderBytes + (long)nc * colonyBytes + (long)na * agentBytes;
             Require(version >= 3
                 ? stream.Length >= fixedLength && stream.Length <= fixedLength + (long)na * AgentExtraBytes + (long)nc * MaxSitesPerColony * SiteBytesMax
                 : stream.Length == fixedLength, "invalid record counts or length");
@@ -104,6 +106,7 @@ namespace TheRavine.Base
                     X = r.ReadSingle(), Z = r.ReadSingle(), Storage = r.ReadSingle(), Hunger = r.ReadSingle(),
                     LearningRate = r.ReadSingle(), GradientNorm = r.ReadSingle(), Entropy = r.ReadSingle(), ElectionRemaining = r.ReadDouble()
                 };
+                if (version >= 11) s.Colonies[i].Recipes = r.ReadUInt64();
                 s.Colonies[i].Sites = ReadSites(r, stream);
             }
             for (int i = 0; i < na; i++)
@@ -293,6 +296,7 @@ namespace TheRavine.Base
                 w.Write(c.GradientNorm);
                 w.Write(c.Entropy);
                 w.Write(c.ElectionRemaining);
+                w.Write(c.Recipes);
                 WriteSites(w, c.Sites);
             }
             foreach (var a in s.Agents)

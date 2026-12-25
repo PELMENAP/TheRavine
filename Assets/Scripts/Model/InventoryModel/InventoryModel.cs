@@ -23,6 +23,8 @@ namespace TheRavine.Inventory
     {
         bool CanUse(IInventoryItemInfo info);
         bool TryUse(IInventoryItemInfo info);
+        bool CanTakeApart(IInventoryItemInfo info);
+        bool TryTakeApart(IInventoryItemInfo info, ItemQuality quality);
     }
 
     public class InventoryModel
@@ -31,6 +33,7 @@ namespace TheRavine.Inventory
         private int storageCapacity;
         private int occupiedStorage;
         public bool IsFull => occupiedStorage >= storageCapacity;
+        public int FreeSlots => Math.Max(storageCapacity - occupiedStorage, 0);
         private SerializableInventorySlot[] _serializableCache;
 
         private readonly List<InventorySlot> _slots;

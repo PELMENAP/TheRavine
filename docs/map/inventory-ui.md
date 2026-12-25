@@ -39,6 +39,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Pl
 6. A fuel deposit or a blueprint reserves its stock at send time (`IPlacementSource.TryReserveObjects`); the result event releases it.
    `UIInventory` consumes one unit on an Ok `DepositResultEvent`, and the units listed in `Spent` on `PlaceBlueprintResultEvent`.
 7. Use in the item context menu (RMB on a slot): `UIItemContextMenu` asks `IItemUse` (`UIInventory`); food goes to `PlayerController.RequestEat`, `EatResultEvent` consumes one unit.
+   `Take apart` on a made thing goes to `PlayerController.RequestTakeApart`; `TakeApartResultEvent` consumes it and grants the parts.
 
 ## Item data
 

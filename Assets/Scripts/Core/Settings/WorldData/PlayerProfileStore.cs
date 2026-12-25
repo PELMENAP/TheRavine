@@ -16,7 +16,7 @@ namespace TheRavine.Base
     {
         public const int TokenBytes = 32;
         private const int Magic = 0x46505256;
-        private const int Version = 8;
+        private const int Version = 9;
         public const int MaxGenes = 256;
         private const float MaxGeneMagnitude = 1e6f;
         private const int MaxSkills = 64;
@@ -26,7 +26,7 @@ namespace TheRavine.Base
         public const int MaxSlots = 256;
         public const int MaxReturns = 64;
         public const int MaxIdBytes = 256;
-        private const long MaxFileBytes = 2048L + MaxSlots * (MaxIdBytes + 15L) + MaxGenes * 4L + MaxReturns * 8L + 64L;
+        private const long MaxFileBytes = 2048L + MaxSlots * (MaxIdBytes + 15L) + MaxGenes * 4L + MaxReturns * 8L + 72L;
         private static readonly UTF8Encoding TextEncoding = new(false, true);
         private string _directory;
 
@@ -142,6 +142,7 @@ namespace TheRavine.Base
                 }
                 writer.Write(profile.Deeds);
                 writer.Write(profile.Generation);
+                writer.Write(profile.Recipes);
             });
         }
 
@@ -213,6 +214,7 @@ namespace TheRavine.Base
                     loaded.Deeds = reader.ReadUInt32();
                     loaded.Generation = reader.ReadInt32();
                 }
+                if (version >= 9) loaded.Recipes = reader.ReadUInt64();
                 if (reader.BaseStream.Position != reader.BaseStream.Length || !Valid(loaded)) return false;
                 profile = loaded;
                 return true;
