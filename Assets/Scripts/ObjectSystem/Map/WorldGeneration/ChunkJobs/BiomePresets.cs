@@ -50,6 +50,7 @@ public static class BiomePresets
         hasRivers        = true,
         riverBlend       = NarrowRiver,
         relief           = new BiomeRelief { hills = 20f, crags = 32f },
+        rocks            = 0.5f,
         albedoLayer      = 2,
         tint             = new Color(0.86f, 0.68f, 0.84f, 1f),
         grassTint        = new Color(0.78f, 0.42f, 0.72f, 1f)
@@ -127,6 +128,7 @@ public static class BiomePresets
         hasRivers        = true,
         riverBlend       = WadiRiver,
         relief           = new BiomeRelief { mesas = 48f, dunes = 14f },
+        rocks            = 0.6f,
         albedoLayer      = 8
     };
 
@@ -142,6 +144,7 @@ public static class BiomePresets
         hasRivers        = true,
         riverBlend       = NarrowRiver,
         relief           = new BiomeRelief { hills = 6f, crags = 26f, mesas = 36f },
+        rocks            = 0.3f,
         albedoLayer      = 0
     };
 

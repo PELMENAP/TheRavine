@@ -235,6 +235,9 @@ namespace TheRavine.Generator
 
         public BiomeRelief relief;
 
+        [Tooltip("Share of the rock outcrops that stand in this biome, 0: none")]
+        [Range(0f, 1f)] public float rocks;
+
         [Min(0)] public int albedoLayer;
         public Color tint;
         public Color grassTint;

@@ -63,4 +63,7 @@ Tests: `Assets/Tests/EditMode/StructureGeneratorTests.cs`.
   They stack `RockMass` (a `SolidBlock2x2x2`-style box, fixed) and `RockChunk` (1x1x1, `StoneSize` 1, lifted by bodies); the first class has four sites per chunk, later ones fewer.
 - Tiles: `Core` (weight 0, pinned at the centre, stack 3-4), `Ridge`, `Edge`, `Chip` (RockChunk, stack 1-2, touches any rock tile), `Void` (only next to `Edge` or `Chip`).
 - The count per chunk falls by `exp(-RocksMenu.Falloff)` from class to class; a chunk rolls the preset once (`chunkChance`), then places up to `maxPerChunk` sites.
+- They stand only in stony biomes: `BiomeSettings.rocks` is the share of their sites that a biome keeps (heather moor 0.5, desert 0.6, savanna 0.3, others 0).
+  `StructureTable.Bake` marks a preset `Rocky` when one of its tiles has `StoneSize` above 0; a refused site is spent, not tried again elsewhere.
+- Outside those biomes `RockChunk` does not occur in nature, and it is what a nest turns into its building blocks.
 - Listed once in `structurePresets`. Tests: `Assets/Tests/EditMode/RockAssetTests.cs`.

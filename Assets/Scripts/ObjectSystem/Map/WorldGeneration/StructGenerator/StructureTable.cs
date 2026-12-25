@@ -27,6 +27,7 @@ namespace TheRavine.Generator
         public float Integrity;
         public int SeedStart;
         public int SeedCount;
+        public bool Rocky; // holds natural stone, so the biome decides how many of its sites stand
     }
 
     public struct StructureTile
@@ -108,7 +109,8 @@ namespace TheRavine.Generator
                         MaxHeightSpan = math.max(0f, source.maxHeightSpan),
                         Integrity = math.saturate(source.integrity),
                         SeedStart = seedStart,
-                        SeedCount = seeds.Count - seedStart
+                        SeedCount = seeds.Count - seedStart,
+                        Rocky = HoldsStone(tiles, start, count)
                     });
                 }
             }
@@ -178,6 +180,13 @@ namespace TheRavine.Generator
                 tiles.Add(tile);
             }
             return tiles.Count - start;
+        }
+
+        private static bool HoldsStone(List<TileRuleSO> tiles, int start, int count)
+        {
+            for (int i = start; i < start + count; i++)
+                if (tiles[i].objectInfo != null && tiles[i].objectInfo.StoneSize > 0f) return true;
+            return false;
         }
 
         private static void CollectSeeds(GenerationSettingsSO source, List<TileRuleSO> tiles, int start, int count, List<StructureSeed> seeds)
