@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System.Text;
 using UnityEngine;
 
@@ -279,3 +280,4 @@ public sealed class ColonyCanvasView : MonoBehaviour
         FillRect(new Rect(rect.xMax, rect.y, 1f, rect.height), color);
     }
 }
+#endif

@@ -23,7 +23,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 35 | 7145 |
 | `Assets/Scripts/EntitySystem` | 9 | 1307 |
-| `Assets/Scripts/EntitySystem/AI` | 18 | 3766 |
+| `Assets/Scripts/EntitySystem/AI` | 18 | 3778 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3556 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 889 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
@@ -31,7 +31,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Colony` | 16 | 2235 |
 | `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 808 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3786 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 24 | 6715 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 24 | 6723 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 35 | 5213 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 1847 |
@@ -111,7 +111,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 163 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 17 | 2565 |
+| `Assets/Scripts/Terminal` | 17 | 2567 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 969 |
 | `Assets/Scripts/Terminal/Rive` | 9 | 1326 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
@@ -127,7 +127,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Inventory` | 19 | 2679 |
 | `Assets/Scripts/UI/Log` | 3 | 153 |
 | `Assets/Scripts/UI/Market` | 8 | 1132 |
-| `Assets/Scripts/UI/Overlay` | 2 | 223 |
+| `Assets/Scripts/UI/Overlay` | 2 | 225 |
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 912 |
 | `Assets/Scripts/UI/View` | 3 | 217 |
@@ -432,7 +432,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | GeneCompare | enum | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 9 |
 | GeneInstruction | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 36 |
 | GeneParameters | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 24 |
-| GenerationTracker | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 888 |
+| GenerationTracker | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 889 |
 | GeneSensor | enum | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 7 |
 | Geometry | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 130 |
 | GetInputNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 47 |
@@ -690,7 +690,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 74 |
 | RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 266 |
 | RidgeBakeJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RavineRidge.cs` | 93 |
-| RingBuffer | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 863 |
+| RingBuffer | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 864 |
 | RippleStampData | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 20 |
 | RippleStampQueue | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 29 |
 | RippleWindowState | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 94 |
@@ -762,7 +762,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | StrideEvent | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/StrideCycle.cs` | 5 |
 | StrikeChargeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 33 |
 | StrikeReport | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFight.cs` | 30 |
-| StringBuilderNumeric | class | `Assets/Scripts/EntitySystem/AI/Debug/NestDebugView.cs` | 336 |
+| StringBuilderNumeric | class | `Assets/Scripts/EntitySystem/AI/Debug/NestDebugView.cs` | 337 |
 | StructurePlacement | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureSpawnJob.cs` | 8 |
 | StructurePreset | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureTable.cs` | 8 |
 | StructureSeed | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureTable.cs` | 41 |
