@@ -359,6 +359,9 @@ public sealed partial class SimulationRules
         public readonly float CraftHearthFull;
         public readonly MaterialVector CraftHearthShift;
         public readonly MaterialVector CraftFrostShift;
+        public readonly float CraftMemorySeconds;
+        public readonly float CraftSoundReward;
+        public readonly float CraftGainReward;
         public readonly bool CrittersEnabled;
         public readonly float CritterStrikePower;
         public readonly float CritterToxinCost;
@@ -1156,6 +1159,9 @@ public sealed partial class SimulationRules
             CraftHearthFull = r.craftHearthFull;
             CraftHearthShift = r.craftHearthShift;
             CraftFrostShift = r.craftFrostShift;
+            CraftMemorySeconds = r.craftMemorySeconds;
+            CraftSoundReward = r.craftSoundReward;
+            CraftGainReward = r.craftGainReward;
             CrittersEnabled = r.crittersEnabled;
             CritterStrikePower = r.critterStrikePower;
             CritterToxinCost = r.critterToxinCost;

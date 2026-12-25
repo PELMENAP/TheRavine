@@ -6,7 +6,8 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 ## Population checkpoints
 
 - World authority captures live agents from motion slots and skips pending deaths. Colony IDs identify codex authors and optional brain files.
-- Population version 11 stores colony and agent ID high-water marks, experiment arm, learning genome, nest location, food, hunger and leader.
+- Population version 12 stores colony and agent ID high-water marks, experiment arm, learning genome, nest location, food, hunger and leader.
+  Version 12 adds the best match of a colony for each recipe number and the quality of a held thing; earlier versions load with no record and a sound thing.
   Version 11 adds the recipes a colony knows (`RecipeMemory`, `docs/map/craft.md`); earlier versions load with none.
   Version 10 adds the formula of an agent and its depth (at most `PopulationSnapshot.MaxBeliefNodes` nodes; `docs/map/lineage-knowledge.md`); earlier versions load without one.
   Version 9 adds the genes `Obedience` and `HandleBias`; versions 7 and 8 hold 64 genes and load with the neutral 1 and 0 (`PopulationSnapshot.FillMissingGenes`).
@@ -58,7 +59,8 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
   `IsAdvisedAgainst` (grazing walk when sated, `Seek` when neither hungry nor low on storage, `Flee` without a threat) and `ExecAgainst` cost `hintMaskBias` (4) × `HintWeight`,
   divided like every bias by the agent's softmax temperature: a price, not a ban.
   A plan started against advice runs; `ColonyStats.PlansAgainstAdvice` counts it (`plan_against_advice_share`). Tests: `PlanAdviceTests`.
-- Things (`handleEnabled`, default on; `EntityModel.Objects.cs`): `PlanKind.Handle` is one step, `Take` or `Put`, on any side, with no advice and no reward.
+- Things (`handleEnabled`, default on; `EntityModel.Objects.cs`): `PlanKind.Handle` is one step, `Take`, `Put` or `Craft`, on any side, with no advice.
+  Only `Craft` can earn a reward (`docs/map/craft.md`). The hands keep the quality of the thing; nest, stone stock and building take sound units only.
   Every body, wild or with full hands, sees the nearest thing it can lift (`handleMaxWeight` × carry) and feels the one it holds: ten inputs from `ObjectTraits`.
   `ObjectTraitsTable` derives weight, heat, nutrition, toxicity and solidity from `ObjectInfo`; food never burns. The own put cell is overlooked for `objectRevisitSeconds`.
   `PutCommand`: at the nest the side `Nest` deposits, any other side is the ground; elsewhere always the ground, first cell clear of the body, or a failure.

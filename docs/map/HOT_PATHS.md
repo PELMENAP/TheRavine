@@ -57,6 +57,7 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 | Food | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `TryFindNearestFood`, `TryLocate`, `TryClaim`, `BiteMeat`, `TryTakePayload` |
 | Terrain | `Assets/Scripts/EntitySystem/AI/Perception/TerrainSensor.cs`, `Assets/Scripts/EntitySystem/AI/Perception/TerrainSteering.cs` | whole files; marker `Perception.Terrain` in `TrySample` |
 | Objects | `Assets/Scripts/EntitySystem/AI/Perception/ObjectSensor.cs`, `ObjectTraits.cs` beside it, `EntityModel.Objects.cs` | `Scan`, `TryFindNearest`, `ScanObject`; marker `Perception.Object` |
+| Craft of agents | `Assets/Scripts/EntitySystem/AI/Craft/CraftReach.cs`, `EntityModel.Crafting.cs`, `CraftCommand.cs` | `Offer`, `Mix`, `SenseCraft`; the attempt itself allocates nothing either |
 | Fields | `Assets/Scripts/EntitySystem/AI/Perception/WarmthField.cs`, `Assets/Scripts/EntitySystem/AI/Perception/PlayerPresence.cs` | `Read`, `Add`; `TryFindNearest` |
 | Instincts | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | `Write`, `Schedule` (rows list), `Output`, `InstinctJob`; `ActiveRowList` |
 | Utility | `Assets/Scripts/EntitySystem/AI/Utility/UtilityPriorSystem.cs` | `Write`, `Schedule` (rows list), `Output`, `UtilityPriorJob` |
@@ -126,8 +127,7 @@ Allocation tests: `CellTests.SchedulingTheChunkTickAllocatesNothing`, `CellViewT
 ## Rendering
 
 `FarObjectRenderer`, `GrassSystem`, `EndlessTerrain`, `EndlessLiquids`, `RavineBackdrop`, `ExploredRelief`, `FarLand`, `ParticleService`: `Tick`/`Render` each frame, cached ids; `ParticlePoolTests`.
-`GrassSystem.Update` also runs `ApplySector` and `BuildFar` (at most `lodBlocksPerFrame` far blocks per frame) and `DispatchNear` when the camera moved:
-cached ids, no allocation, one draw per built block.
+`GrassSystem.Update` also runs `ApplySector` and `BuildFar` (at most `lodBlocksPerFrame` far blocks per frame) and `DispatchNear` when the camera moved: no allocation.
 `EntityView.Render` (per visible agent): `CreatureTint.Apply` writes its `MaterialPropertyBlock` only when the packed tint key changes; the label only when `LabelKey` changes.
 `StampCreature`, `EntityManager.StampAgents` and `TreadAgents`, `ChunkFoodIndex.Tread`, `SoilShaderFeed.Publish`: no allocation; tests `GrassTrampleFieldTests`, `SoilGroundTests`.
 

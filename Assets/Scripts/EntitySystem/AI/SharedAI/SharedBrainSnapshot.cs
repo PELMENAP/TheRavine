@@ -8,7 +8,7 @@ public class SharedBrainSnapshot : ISerializableNeuralModel
     internal SharedBrainSnapshot(SharedHierarchicalBrain brain) => Brain = brain;
 
     private const uint Magic   = 0x4E414C45;
-    public const int   Version = 18;
+    public const int   Version = 19;
     public const int   HeaderSize = sizeof(uint) + sizeof(int) + sizeof(byte);
 
     public byte[] Serialize()

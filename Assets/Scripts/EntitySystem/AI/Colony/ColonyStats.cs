@@ -24,6 +24,11 @@ public sealed class ColonyStats
     public int ThingsRetakenSelf;
     public int ThingsRetakenOther;
     public int PilesEatenCritter;
+    // Attempts of creatures at making a thing: the scrap, the flawed and the sound ones are all of them.
+    public int CraftAttempts;
+    public int CraftsScrap;
+    public int CraftsFlawed;
+    public int CraftsSound;
     public readonly int[] PlansInterrupted = new int[PlanCatalog.Count * (int)InterruptCause.Count];
     public readonly double[] PlanPlannedSeconds     = new double[PlanCatalog.Count];
     public readonly double[] PlanActualSeconds      = new double[PlanCatalog.Count];
@@ -240,6 +245,14 @@ public sealed class ColonyStats
     {
         ThingsPut++;
         ThingsMovedDistance += math.max(moved, 0f);
+    }
+
+    public void RecordCraft(in CraftOutcome outcome)
+    {
+        CraftAttempts++;
+        if (!outcome.Made) CraftsScrap++;
+        else if (outcome.Quality.IsSound) CraftsSound++;
+        else CraftsFlawed++;
     }
 
     public void RecordThingRetaken(bool self)

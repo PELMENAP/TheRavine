@@ -58,8 +58,9 @@ public static class ObjectSensor
 
     // One pass over the cells around a body for two answers: the nearest thing it can lift, whatever it is, and, when harvest is asked for,
     // the nearest one the nest has a use for (IsPortable). The chunk is looked up once and then indexed. skipCell is overlooked while skip is set.
+    // craft, when given, is offered everything the body can lift, its own put cell too.
     public static void Scan(MapGenerator map, ObjectInfoRegistry registry, in float2 self, int radius, float maxWeight, bool harvest,
-        bool skip, long skipCell, out ObjectSighting thing, out ObjectSighting forNest)
+        bool skip, long skipCell, out ObjectSighting thing, out ObjectSighting forNest, CraftReach craft = null)
     {
         using var scope = FindMarker.Auto();
         PerceptionCounters.Object++;
@@ -98,11 +99,14 @@ public static class ObjectSensor
                 float half = (info.BuildGrid ? MapGenerator.BuildScale : MapGenerator.TerrainScale) * 0.5f;
                 var center = new float2((baseX + x) * MapGenerator.BuildScale + half, (baseZ + z) * MapGenerator.BuildScale + half);
                 float d2 = math.distancesq(center, self);
-                if (d2 >= bestThing && (!harvest || d2 >= bestNest)) continue;
+                bool nearer = d2 < bestThing;
+                if (!nearer && craft == null && (!harvest || d2 >= bestNest)) continue;
                 long cell = Position2Int.Pack((baseX + x) * MapGenerator.BuildScale, (baseZ + z) * MapGenerator.BuildScale);
+                bool lifts = (nearer || craft != null) && (uint)inst.PrefabID < (uint)traits.Length && traits[inst.PrefabID].Liftable && traits[inst.PrefabID].Weight <= maxWeight;
+                if (lifts) craft?.Offer(in inst, info, cell, d2);
                 if (skip && cell == skipCell) continue;
 
-                if (d2 < bestThing && (uint)inst.PrefabID < (uint)traits.Length && traits[inst.PrefabID].Liftable && traits[inst.PrefabID].Weight <= maxWeight)
+                if (nearer && lifts)
                 {
                     bestThing = d2;
                     thing = new ObjectSighting { Valid = true, PrefabId = inst.PrefabID, Cell = cell, Position = center };

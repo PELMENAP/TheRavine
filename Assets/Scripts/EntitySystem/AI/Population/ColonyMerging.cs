@@ -51,6 +51,6 @@ public static class ColonyMerging
         float stone = math.max(from.Nest.Stone, 0f);
         from.Nest.Stone -= stone;
         to.Nest.Stone += stone;
-        to.Recipes.Join(from.Recipes);
+        to.JoinRecipes(from);
     }
 }

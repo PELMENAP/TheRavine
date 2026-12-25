@@ -66,6 +66,7 @@ public struct VectorizerFrame
     public ObjectTraits SeenThing;
     public ObjectTraits HeldThing;
     public float3 Belief;
+    public CraftSense Craft;
 }
 
 public class InputVectorizer : IDisposable
@@ -93,7 +94,10 @@ public class InputVectorizer : IDisposable
     // What the creature's own formula says (KnowledgeSystem.Belief): now, the gain of being at the nest, whether there is one.
     public const int BeliefOffset    = DemandOffset + DemandSlots;
     public const int BeliefSlots     = 3;
-    public const int VectorSize      = BeliefOffset + BeliefSlots;
+    // The last attempt at making a thing (match, six errors), hearth, frost, what the present mix promises.
+    public const int CraftOffset     = BeliefOffset + BeliefSlots;
+    public const int CraftSlots      = MaterialVector.Axes + 4;
+    public const int VectorSize      = CraftOffset + CraftSlots;
 
     private float _maxHealth;
     private float _maxEnergy;
@@ -241,6 +245,13 @@ public class InputVectorizer : IDisposable
         WriteThing(in f.HeldThing, TraitOffset + TraitSlots);
         for (int i = 0; i < DemandSlots; i++) v[DemandOffset + i] = 0f;
         for (int i = 0; i < BeliefSlots; i++) v[BeliefOffset + i] = f.Belief[i];
+
+        int craft = CraftOffset;
+        v[craft++] = f.Craft.Match;
+        for (int i = 0; i < MaterialVector.Axes; i++) v[craft++] = f.Craft.Error[i];
+        v[craft++] = f.Craft.Hearth;
+        v[craft++] = f.Craft.Frost;
+        v[craft]   = f.Craft.Expected;
         return v;
     }
 

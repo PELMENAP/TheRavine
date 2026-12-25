@@ -31,8 +31,7 @@ namespace TheRavine.EntityControl
             if (!IsEdible(info)) return EatResult.NotFood;
             if (digestion.Fill >= body.Genes.SatedFill) return EatResult.Full;
 
-            const CraftChannel Channels = CraftChannel.Yield | CraftChannel.Poison;
-            float raw = Nutrition(info.FoodKind, in r) * info.YieldMul * CraftLaw.YieldOf(quality, Channels);
+            float raw = Nutrition(info.FoodKind, in r) * info.YieldMul * CraftLaw.YieldOf(quality, CraftLaw.FoodChannels);
             float yield = body.EatYield(info.FoodKind, in r);
             float gain = raw * yield;
             if (!(gain > 0f)) return EatResult.NotReady;
@@ -41,7 +40,7 @@ namespace TheRavine.EntityControl
 
             taken = CreatureCore.Ingest(digestion, raw, yield, out _, out _);
             body.NoteEaten();
-            if (r.TraitsOf(info.FoodKind).Toxicity > 0f || CraftLaw.Poisons(quality, Channels, roll)) damage = r.ToxicDamage;
+            if (r.TraitsOf(info.FoodKind).Toxicity > 0f || CraftLaw.Poisons(quality, CraftLaw.FoodChannels, roll)) damage = r.ToxicDamage;
             return EatResult.Ok;
         }
     }

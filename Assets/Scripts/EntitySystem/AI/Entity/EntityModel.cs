@@ -373,8 +373,8 @@ public partial class EntityModel : IEntity, IFoodReceiver
         _countBucket = ColonyState.NoBucket;
     }
 
-    // Without a nest a body still has hands: taking and putting need no colony.
-    private const int HandMask = (1 << (int)EntityAction.Take) | (1 << (int)EntityAction.Put);
+    // Without a nest a body still has hands: taking, putting and making need no colony.
+    private const int HandMask = (1 << (int)EntityAction.Take) | (1 << (int)EntityAction.Put) | (1 << (int)EntityAction.Craft);
 
     private int ActionMask(Caste caste)
         => ActionCatalog.CasteActionMask(caste)
@@ -798,6 +798,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         _commands[(int)EntityAction.Put]       = new PutCommand(this);
         _commands[(int)EntityAction.MoveNest]  = new MoveNestCommand(this);
         _commands[(int)EntityAction.Build]     = new BuildCommand(this);
+        _commands[(int)EntityAction.Craft]     = new CraftCommand(this);
     }
 
     private static readonly Unity.Profiling.ProfilerMarker PerceptionMarker = new("EntityModel.Perception");

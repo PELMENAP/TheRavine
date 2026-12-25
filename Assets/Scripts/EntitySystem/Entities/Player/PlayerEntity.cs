@@ -267,6 +267,13 @@ namespace TheRavine.EntityControl
             body?.Colony?.Recipes.Learn(number);
         }
 
+        // An attempt of a member counts for the colony whoever makes it; the reward is for brains.
+        public void NoteCraft(in CraftOutcome outcome)
+        {
+            if (outcome.Teaches) lineRecipes.Learn(outcome.Number);
+            body?.Colony?.NoteCraft(in outcome, in SimulationRules.Frame);
+        }
+
         public void RestoreLineRecipes(ulong bits) => lineRecipes = new RecipeMemory(bits);
 
         private void StepChronicle(float2 here, float dt, bool winter, in SimulationRules.RulesFrame rules)

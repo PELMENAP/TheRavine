@@ -342,6 +342,7 @@ public partial class EntityModel
             SeenThing         = _seenTraits,
             HeldThing         = _heldTraits,
             Belief            = BeliefFrame,
+            Craft             = SenseCraft(in rules),
         };
         Virology.TryGetViralInputs(out frame.ViralLoad, out frame.ViralSegments, out frame.ViralNet);
         _sick = ColonyMarks.IsSick(mods.Fever, frame.ViralLoad, in rules);
@@ -562,6 +563,7 @@ public partial class EntityModel
             if (HoldsFood) h |= PlanHint.HoldingFood;
             if (CanTakeThing || (_foodValid && _foodDistance <= r.EatRange && Carrying < CarryCapacity * CarryFullFraction)) h |= PlanHint.CanTake;
             if (CanPutThing || (Carrying > 0f && IsAtNest && Nest != null)) h |= PlanHint.CanPut;
+            if (CanCraft) h |= PlanHint.CanCraft;
         }
         if (Carrying >= CarryCapacity * CarryFullFraction) h |= PlanHint.CarryFull;
         if (IsAtNest) h |= PlanHint.AtNest;

@@ -29,7 +29,8 @@ public class EatCommand : EntityCommand
 
         if (model.Carrying > 0f)
             return StartEating(model.TakeCarried(), 0f, FoodKind.Plant);
-        if (model.TakeHeldFood(out FoodThing held, out FoodKind heldKind)) return EatHeld(ref held, heldKind);
+        ItemQuality quality = model.HeldQuality;
+        if (model.TakeHeldFood(out FoodThing held, out FoodKind heldKind)) return EatHeld(ref held, heldKind, quality);
 
         var nest  = model.Nest;
         var index = model.FoodIndex;
@@ -99,13 +100,17 @@ public class EatCommand : EntityCommand
         return StartEating(claim.Energy - seed, claim.Toxicity, claim.Kind);
     }
 
-    private EntityCommandStatus EatHeld(ref FoodThing held, FoodKind kind)
+    private EntityCommandStatus EatHeld(ref FoodThing held, FoodKind kind, ItemQuality quality)
     {
+        float spoilt = held.Energy * (1f - CraftLaw.YieldOf(quality, CraftLaw.FoodChannels));
+        model.ReturnFood(model.Position2D, spoilt);
+        held.Energy -= spoilt;
         if (held.Infected && held.Payload.Codons != null) model.Infection?.InfectFromPayload(model, in held.Payload);
         ViralPayloadPool.Release(ref held.Payload);
         if (held.Origin >= 0) _dose = model.FoodIndex.ToxinOf(held.Origin);
         float seed = model.TakeSeed(held.Origin, held.Energy);
-        return StartEating(held.Energy - seed, SimulationRules.Frame.TraitsOf(kind).Toxicity, kind);
+        float toxicity = CraftLaw.Poisons(quality, CraftLaw.FoodChannels, RavineRandom.RangeFloat()) ? 1f : SimulationRules.Frame.TraitsOf(kind).Toxicity;
+        return StartEating(held.Energy - seed, toxicity, kind);
     }
 
     private EntityCommandStatus StartEating(float portion, float toxicity, FoodKind kind)

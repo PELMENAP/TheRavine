@@ -970,3 +970,28 @@ bash tools/headless_run.sh --out runs/belief_off --seconds 3600 --replicates 3 -
 
 In the first run compare `alive`, `starvation_death_share` and `mean_lifespan_s` of the `knowledge_blind` colonies with the `control` ones (column `arm`); use enough colonies or replicates that both arms are drawn.
 Compare `belief_wrong_share` and `belief_depth_mean` of the second run with the first for what trust lets through. Two means do not show that the wrong formulas are the deep ones: they only make it possible.
+
+## Columns added in revision 41 (creatures make things)
+
+One world flow column, `flow_craft`, right before `flow_inflow` (outflow, energy, window): what creatures spent on the work of making things. Players are in no tracked stock and are not counted.
+Four columns after `belief_wrong_share` (before the economy, building and perf columns), in world and colony rows. Read by header name.
+
+| Column | Scope | Unit | Kind | Meaning |
+|---|---|---|---|---|
+| `craft_attempts` | colony, world | attempts | window | Finished attempts of creatures. A work broken off or refused is not one |
+| `craft_scrap` | colony, world | attempts | window | Attempts that gave no thing |
+| `craft_flawed` | colony, world | attempts | window | Attempts that gave a flawed thing |
+| `craft_sound` | colony, world | attempts | window | Attempts that gave a sound thing |
+
+`craft_attempts` = `craft_scrap` + `craft_flawed` + `craft_sound`. The brain gets a reward only for what is new to its colony, so many `craft_sound` do not mean much reward.
+Zero attempts everywhere: no recipe assets (`Tools/Ravine/World/Create Craft Things`, `Create Stone Tools`), or `craftEnabled` or `handleEnabled` is off.
+Rules: `craftMemorySeconds` (120), `craftSoundReward` (1), `craftGainReward` (1).
+Saves: brains before version 19 are refused, colonies learn anew. Population checkpoints from version 12 keep the best matches and the quality of held things, versions 7 to 11 load without them.
+Recipe, the same `S`, `N` and `--scenario` for both runs:
+
+```bash
+bash tools/headless_run.sh --out runs/craft_on --seconds 3600 --replicates 3
+bash tools/headless_run.sh --out runs/craft_unpaid --seconds 3600 --replicates 3 --set "rules.craftSoundReward=0;rules.craftGainReward=0"
+```
+
+A rising share `craft_sound` / `craft_attempts` in the first run and a flat one in the second means that the reward teaches; the same rise in both means that the use of the things does.

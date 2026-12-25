@@ -64,7 +64,9 @@ public sealed class SimulationLog : IDisposable
     // Contests and held reflexes by group, then deaths while holding, held panics survived and not.
     private const int WillFields = 2 * InstinctBits.GroupCount + 3;
     private static readonly int OffWill = OffHandle + HandleFields;
-    private static readonly int Stride = OffWill + WillFields;
+    private const int CraftFields = 4;
+    private static readonly int OffCraft = OffWill + WillFields;
+    private static readonly int Stride = OffCraft + CraftFields;
     // Seconds of hungry agents: all, idle, one per plan kind, no food known.
     private static readonly int HungrySeconds = PlanCatalog.Count + 3;
 
@@ -113,6 +115,7 @@ public sealed class SimulationLog : IDisposable
         ("flow_gut_release",       f => f.GutRelease),
         ("flow_trade_intake",      f => f.TradeIntake),
         ("flow_craft_return",      f => f.CraftReturn),
+        ("flow_craft",             f => f.Craft),
         ("flow_inflow",            f => f.Inflow),
         ("flow_codex",             f => f.Codex),
         ("flow_outflow",           f => f.Outflow),
@@ -537,6 +540,7 @@ public sealed class SimulationLog : IDisposable
             WriteWill(_world, 0, _worldWill);
             WriteObedience(in _worldObedienceCorr);
             WriteBeliefs(in _beliefs.World);
+            WriteCraft(_world, 0);
             WriteEconomy(economy, null, -1, ledger);
             WriteBuilding(null, -1, ledger, evolution, colonies, n);
             WriteFoodWeb(critters, foodIndex, ledger, biosphere);
@@ -591,6 +595,7 @@ public sealed class SimulationLog : IDisposable
                 WriteWill(_delta, c * Stride, _willDelta[c]);
                 WriteObedience(in _obedienceCorr[colony.Index]);
                 WriteBeliefs(in _beliefs.Of(colony.Index));
+                WriteCraft(_delta, c * Stride);
                 WriteEconomy(economy, colony, c);
                 WriteBuilding(colony, c, ledger, evolution, colonies, n);
                 for (int i = 0; i < _critterSpeciesColumns + FoodWebTailColumns; i++) WriteComma();
@@ -765,6 +770,10 @@ public sealed class SimulationLog : IDisposable
         dst[will]     = s.WillHeldDeaths;
         dst[will + 1] = s.WillPanicSurvived;
         dst[will + 2] = s.WillPanicDied;
+        dst[OffCraft]     = s.CraftAttempts;
+        dst[OffCraft + 1] = s.CraftsScrap;
+        dst[OffCraft + 2] = s.CraftsFlawed;
+        dst[OffCraft + 3] = s.CraftsSound;
         dst[OffBudding]     = s.SiteVotesOutsideMigrate;
         dst[OffBudding + 1] = s.Buds;
         dst[OffBudding + 2] = s.BudMembersMoved;
@@ -1082,6 +1091,7 @@ public sealed class SimulationLog : IDisposable
         sb.Append(",will_held_flight,will_held_home,will_held_food,will_held_kin,will_energy,will_held_deaths,will_survived_share");
         sb.Append(",obedience_mean,obedience_sd,obedience_fitness_corr");
         sb.Append(",belief_share,belief_distinct,belief_taught_share,belief_depth_mean,belief_wrong_share");
+        sb.Append(",craft_attempts,craft_scrap,craft_flawed,craft_sound");
         AppendEconomyHeader(sb);
         if (SimulationRules.Active.BuildingsEnabled) sb.Append(BuildingHeader);
         var species = SimulationRules.Active.CritterSpecies;
@@ -2035,6 +2045,11 @@ public sealed class SimulationLog : IDisposable
         WriteComma();
         if (b.Held > 0) WriteFloat((float)((double)b.DepthSum / b.Held));
         WriteShare(b.Wrong, b.Judged);
+    }
+
+    private void WriteCraft(int[] d, int o)
+    {
+        for (int k = 0; k < CraftFields; k++) WriteNext(d[o + OffCraft + k]);
     }
 
     private void WriteHandling(int[] d, int o, double moved)

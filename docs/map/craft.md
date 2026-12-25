@@ -1,7 +1,7 @@
 # Craft by likeness of properties
 Root: `Assets/Scripts/EntitySystem/AI/Craft/`. Assemblies: `EntitySystem`, `ObjectSystem`, `Inventory`, `UIInventory`. RPC checks: `docs/SECURITY.md`, section 14.
 Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `CraftRequestTests.cs`, `ItemQualityTests.cs`, `PlayerItemLedgerTests.cs`,
-`HeldThingTests.cs`, `RecipeMemoryTests.cs`, `CraftViewTests.cs`; shared data `CraftFixtures.cs`.
+`HeldThingTests.cs`, `RecipeMemoryTests.cs`, `CraftViewTests.cs`, `CraftCreatureTests.cs`; shared data `CraftFixtures.cs`.
 
 ## Entry points
 | Type | File | Role |
@@ -17,6 +17,8 @@ Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `Cra
 | `CraftPanel`, `CraftView` | `Assets/Scripts/UI/Craft/CraftPanel.cs`, `CraftView.cs` | The readout above the craft cells, sheet `Craft.uss`; the pure part: what is known, texts, tone |
 | `IItemStock` | `Assets/Scripts/Model/InventoryModel/IItemStock.cs` | Things by quality: the ledger of a remote player, the inventory of the host |
 | `PlayerCraft` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerCraft.cs` | One attempt of a player body on the server; `TakeApart` of one made thing |
+| `CraftCommand` | `Assets/Scripts/EntitySystem/AI/Entity/Commands/CraftCommand.cs` | The verb `Craft` of the other creatures: waits, then `EntityModel.TryFinishCraft` |
+| `CraftReach`, `CraftSense` | `Assets/Scripts/EntitySystem/AI/Craft/CraftReach.cs`, `CraftSense.cs` | The nearest materials on the ground as a mix; what the brain is told about making |
 | `BlueprintUnits` | `Assets/Scripts/EntitySystem/Entities/Player/Components/BlueprintUnits.cs` | Rolls the flawed units of a plan before anything is placed |
 | `CraftMenu`, `ThingTool` | `Assets/Scripts/Editor/CraftMenu.cs`, `ThingTool.cs` | `Tools/Ravine/World/Create Craft Things`; helpers that write a thing, a material and a recipe |
 
@@ -26,6 +28,17 @@ Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `Cra
 3. `CraftLaw.Evaluate` blends the vectors by weight, adds the shift of the surroundings and finds the nearest recipe. Its match gives scrap, a flawed thing or a sound one.
 4. The ledger is debited and credited; `CraftResultClientRpc` tells the owner the outcome and what came back. The owner's inventory changes only then, for the host too.
 5. Lost food goes to the soil (`ChunkFoodIndex.ReturnToSoil`), booked as `EnergyFlows.CraftReturn`: an inventory is in no tracked stock.
+
+## The other creatures
+- `Craft` is a step of the plan `Handle` (`EntityModel.Crafting.cs`). The mix is the held material and the nearest ones on the ground within `eatRange`, at most five things;
+  a pile goes in whole or not at all. Cells of any building site are left out. Nobody names the mix: a creature prepares it with `Take` and `Put`. Empty hands may work too.
+- The offset of the step chooses the surroundings: upper third the hearth, lower third the frost, none where they are absent.
+- Cost, time, evaluation and salvage are those of the player (`CraftLaw.Prepare`, `SecondsOf`, `Evaluate`, `Returned`). Work is paid at its end: broken off, or with a changed mix, it costs nothing.
+- The first unit goes into the hands with its quality, the others to the ground by `CraftLaw.Settle`. The energy of lost food goes to the soil as in `ReturnFood`; the work is `EnergyFlows.Craft`.
+- Ten inputs (`InputVectorizer.CraftOffset`): last match and error, fading over `craftMemorySeconds`; hearth, frost; the match to expect, only for a recipe the colony knows.
+- Reward (`ColonyState.NoteCraft`): `craftSoundReward` for the first sound result of a recipe in the colony, `craftGainReward` times the gain over the best match so far. A repeat earns nothing.
+  A player's attempt raises the best match of its colony too. Buds and reseeded colonies take the record with the recipes, a merge keeps the higher.
+- An external mind sends `CreatureAct.Craft` through `IBodyRequests.RequestCraft` and reads the same `CraftOutcome`.
 
 ## Readout
 - `CraftService` owns `CraftPanel`. It shows while the craft cells are in view (`CraftPresenter.ShownChanged`)
@@ -76,3 +89,4 @@ Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `Cra
 
 ## Hot paths
 `HeldThing` is read in the agent tick while something is held: a struct, no allocation. An attempt is a rare event over a handful of recipes; `Evaluate` allocates nothing.
+`CraftReach` is filled by the object scan of an agent and is one shared buffer: it holds the surroundings of the last body that looked.

@@ -43,6 +43,7 @@ public static class SkillGraphText
         EntityAction.Put => "putting down",
         EntityAction.MoveNest => "moving the nest",
         EntityAction.Build => "building",
+        EntityAction.Craft => "making things",
         _ => "unknown action",
     };
 

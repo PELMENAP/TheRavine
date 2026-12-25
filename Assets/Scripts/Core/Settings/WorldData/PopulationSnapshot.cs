@@ -8,7 +8,7 @@ namespace TheRavine.Base
 {
     public sealed class PopulationSnapshot
     {
-        public const int Version = 11;
+        public const int Version = 12;
         public const int MaxHelpEntries = 32;
         public const int MinVersion = 7;
         public const int GeneCount = 66;
@@ -18,6 +18,7 @@ namespace TheRavine.Base
         private static readonly float[] NeutralNewGenes = { 1f, 0f };
         public const int MaxHeldCodons = 96;
         public const int MaxBeliefNodes = 16;
+        public const int MaxRecipes = 64;
         public const int MaxSitesPerColony = 8;
         public const int MaxSiteCells = 64;
         public const int MaxSiteOffset = 8;
@@ -35,6 +36,8 @@ namespace TheRavine.Base
             public double ElectionRemaining;
             // What the colony knows how to make: bits of RecipeMemory.
             public ulong Recipes;
+            // The best match by the number of the recipe, MaxRecipes bytes, since version 12. Null for none.
+            public byte[] CraftBest;
             public Site[] Sites;
         }
 
@@ -73,6 +76,8 @@ namespace TheRavine.Base
             public bool HeldInfected, HeldFruit;
             public ulong HeldStrainId, HeldLineageId;
             public ushort[] HeldCodons;
+            // ItemQuality of the held thing, since version 12.
+            public byte HeldFlaw, HeldDefect;
             public uint MateLoci;
             public Vector3 Position;
             public float Age, Health, Energy, Stomach, Carrying;
@@ -141,6 +146,9 @@ namespace TheRavine.Base
                 hasWild |= c.Wild;
                 Require(WorldCoordinate(c.X) && WorldCoordinate(c.Z) && PositiveOrZero(c.Storage) && c.Hunger >= 0 && c.Hunger <= 1 && Duration(c.ElectionRemaining), "invalid nest");
                 Require(PositiveOrZero(c.LearningRate) && PositiveOrZero(c.GradientNorm) && PositiveOrZero(c.Entropy), "invalid colony genome");
+                Require(c.CraftBest == null || c.CraftBest.Length == MaxRecipes, "invalid craft record");
+                if (c.CraftBest != null)
+                    foreach (byte match in c.CraftBest) Require(match <= 100, "invalid craft match");
                 Require(c.Sites == null || c.Sites.Length <= MaxSitesPerColony, "too many build sites");
                 if (c.Sites != null)
                     foreach (var site in c.Sites) ValidateSite(in site);
@@ -157,6 +165,7 @@ namespace TheRavine.Base
                 Require(PositiveOrZero(a.HeldEnergy) && (a.HeldCodons == null || a.HeldCodons.Length <= MaxHeldCodons) && (a.HeldPrefabId != 0 ||
                     a.HeldEnergy == 0 && a.HeldMaturity == 0 && !a.HeldInfected && !a.HeldFruit && (a.HeldCodons == null || a.HeldCodons.Length == 0)),
                     "invalid held food");
+                Require(ItemQuality.IsValid(a.HeldFlaw, a.HeldDefect) && (a.HeldPrefabId != 0 || a.HeldFlaw == 0), "invalid quality of the held thing");
                 Require(Finite(a.Stress) && a.Stress >= 0 && a.Stress <= 1 && PositiveOrZero(a.LonelySeconds) && a.StressLevel <= 2, "invalid stress state");
                 Require(a.Help == null || a.Help.Length <= MaxHelpEntries, "too many help entries");
                 if (a.Help != null)

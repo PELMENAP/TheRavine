@@ -9,7 +9,8 @@ namespace TheRavine.Base
         private const uint Magic = 0x31504F50;
         private const int HeaderBytes = 44;
         private const int ColonyBytesV10 = 48;
-        private const int ColonyBytes = ColonyBytesV10 + sizeof(ulong);
+        private const int ColonyBytesV11 = ColonyBytesV10 + sizeof(ulong);
+        private const int ColonyBytes = ColonyBytesV11 + MaxRecipes;
         private const int SiteBytes = sizeof(long) + 6 + sizeof(ushort) + sizeof(float) + 1;
         private const int SiteCellBytes = 2 + 1 + sizeof(ushort) + sizeof(float);
         private const int SiteBytesMax = SiteBytes + MaxSiteCells * SiteCellBytes;
@@ -26,9 +27,10 @@ namespace TheRavine.Base
         private const int HeldFoodBytes = sizeof(float) + 3 + 2 * sizeof(ulong) + 1;
         private const int AgentBytesV8Min = AgentBytesV5Min + HeldFoodBytes;
         private const int AgentBytesV10Min = AgentBytesV8Min + sizeof(byte);
+        private const int AgentBytesV12Min = AgentBytesV10Min + 2;
         private const int BeliefNodeBytes = sizeof(byte) + sizeof(float);
         private const int AgentExtraBytes = MaxHelpEntries * HelpEntryBytes + MaxHeldCodons * sizeof(ushort) + sizeof(ushort) + MaxBeliefNodes * BeliefNodeBytes;
-        private const int AgentBytes = AgentBytesV10Min + AgentExtraBytes;
+        private const int AgentBytes = AgentBytesV12Min + AgentExtraBytes;
 
         private static string FilePath(string world)
         {
@@ -81,9 +83,9 @@ namespace TheRavine.Base
             int version = r.ReadInt32();
             Require(version >= MinVersion && version <= Version, "unknown format or version");
             int genes = version >= 9 ? GeneCount : GeneCountV8;
-            int agentBytes = version >= 10 ? AgentBytesV10Min : version >= 8 ? AgentBytesV8Min : version >= 5 ? AgentBytesV5Min : version >= 4 ? AgentBytesV4Min : version >= 3 ? AgentBytesV3Min : version >= 2 ? AgentBytesV2 : AgentBytesV1;
+            int agentBytes = version >= 12 ? AgentBytesV12Min : version >= 10 ? AgentBytesV10Min : version >= 8 ? AgentBytesV8Min : version >= 5 ? AgentBytesV5Min : version >= 4 ? AgentBytesV4Min : version >= 3 ? AgentBytesV3Min : version >= 2 ? AgentBytesV2 : AgentBytesV1;
             agentBytes -= sizeof(float) * (GeneCount - genes);
-            int colonyBytes = version >= 11 ? ColonyBytes : ColonyBytesV10;
+            int colonyBytes = version >= 12 ? ColonyBytes : version >= 11 ? ColonyBytesV11 : ColonyBytesV10;
             var s = new PopulationSnapshot
             {
                 Seed = r.ReadInt32(), WorldCreated = r.ReadInt64(), Captured = r.ReadInt64(),
@@ -107,6 +109,12 @@ namespace TheRavine.Base
                     LearningRate = r.ReadSingle(), GradientNorm = r.ReadSingle(), Entropy = r.ReadSingle(), ElectionRemaining = r.ReadDouble()
                 };
                 if (version >= 11) s.Colonies[i].Recipes = r.ReadUInt64();
+                if (version >= 12)
+                {
+                    byte[] best = r.ReadBytes(MaxRecipes);
+                    Require(best.Length == MaxRecipes, "invalid craft record");
+                    s.Colonies[i].CraftBest = System.Array.TrueForAll(best, match => match == 0) ? null : best;
+                }
                 s.Colonies[i].Sites = ReadSites(r, stream);
             }
             for (int i = 0; i < na; i++)
@@ -167,6 +175,11 @@ namespace TheRavine.Base
                     Require(codons <= MaxHeldCodons && stream.Length - stream.Position >= (long)codons * sizeof(ushort), "invalid held codon count");
                     if (codons > 0) a.HeldCodons = new ushort[codons];
                     for (int c = 0; c < codons; c++) a.HeldCodons[c] = r.ReadUInt16();
+                }
+                if (version >= 12)
+                {
+                    a.HeldFlaw = r.ReadByte();
+                    a.HeldDefect = r.ReadByte();
                 }
                 a.Genes = new float[GeneCount];
                 for (int g = 0; g < genes; g++) a.Genes[g] = r.ReadSingle();
@@ -297,6 +310,7 @@ namespace TheRavine.Base
                 w.Write(c.Entropy);
                 w.Write(c.ElectionRemaining);
                 w.Write(c.Recipes);
+                for (int m = 0; m < MaxRecipes; m++) w.Write(c.CraftBest != null ? c.CraftBest[m] : (byte)0);
                 WriteSites(w, c.Sites);
             }
             foreach (var a in s.Agents)
@@ -349,6 +363,8 @@ namespace TheRavine.Base
                 Require(codons <= MaxHeldCodons, "too many held codons");
                 w.Write((byte)codons);
                 for (int c = 0; c < codons; c++) w.Write(a.HeldCodons[c]);
+                w.Write(a.HeldFlaw);
+                w.Write(a.HeldDefect);
                 foreach (float gene in a.Genes) w.Write(gene);
                 WriteBelief(w, in a);
             }

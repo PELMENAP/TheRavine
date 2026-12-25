@@ -26,6 +26,12 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField, Min(0.001f)] private float craftHearthFull = 8f;
     [SerializeField, FrameField] private MaterialVector craftHearthShift = new(0.10f, 0f, 0.20f, 0f, 0f, 0f);
     [SerializeField, FrameField] private MaterialVector craftFrostShift = new(0.15f, 0f, -0.10f, 0f, 0f, 0f);
+    [Tooltip("How long a creature feels its last attempt, fading evenly.")]
+    [SerializeField, FrameField, Min(0.001f)] private float craftMemorySeconds = 120f;
+    [Tooltip("Paid once per colony and recipe, for the first sound result.")]
+    [SerializeField, FrameField, Range(0f, 10f)] private float craftSoundReward = 1f;
+    [Tooltip("Paid for a match above the best one of the colony, in proportion to the gain: this much for the whole way from 0 to 100.")]
+    [SerializeField, FrameField, Range(0f, 10f)] private float craftGainReward = 1f;
 
     private void ValidateCraft()
     {
@@ -40,6 +46,9 @@ public sealed partial class SimulationRules
         if (!(craftEnergyPerUnit >= 0f)) craftEnergyPerUnit = 0f;
         if (!(craftSecondsPerUnit >= 0f)) craftSecondsPerUnit = 0f;
         if (!(craftHearthFull > 0f)) craftHearthFull = 0.001f;
+        if (!(craftMemorySeconds > 0f)) craftMemorySeconds = 0.001f;
+        craftSoundReward = craftSoundReward >= 0f ? math.min(craftSoundReward, 10f) : 0f;
+        craftGainReward = craftGainReward >= 0f ? math.min(craftGainReward, 10f) : 0f;
         if (!craftHearthShift.IsFinite) craftHearthShift = default;
         if (!craftFrostShift.IsFinite) craftFrostShift = default;
     }

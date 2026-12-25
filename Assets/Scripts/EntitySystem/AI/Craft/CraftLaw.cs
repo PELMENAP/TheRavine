@@ -16,6 +16,9 @@ public enum CraftChannel : byte
 // Synthesis by likeness of properties: one law for every creature. No Unity objects and no random numbers of its own.
 public static class CraftLaw
 {
+    // What a flaw can cost the one who eats.
+    public const CraftChannel FoodChannels = CraftChannel.Yield | CraftChannel.Poison;
+
     public static CraftOutcome Evaluate(in CraftMix request, in MaterialVector ambient, CraftCatalog catalog, in SimulationRules.RulesFrame r)
     {
         if (!r.CraftEnabled || catalog == null) return CraftOutcome.Refuse(CraftRefusal.Off);
@@ -154,11 +157,31 @@ public static class CraftLaw
 
     public static float SecondsOf(int units, in SimulationRules.RulesFrame r) => units * r.CraftSecondsPerUnit;
 
+    // What is asked of any body before its attempt: that the surroundings it chose are there and that it can pay and live. shift and cost go into the attempt.
+    public static CraftRefusal Prepare(int units, CraftAmbient ambient, float warmth, float winter, float energy, in SimulationRules.RulesFrame r,
+        out MaterialVector shift, out float cost)
+    {
+        float strength = AmbientStrength(ambient, warmth, winter, in r);
+        shift = ShiftOf(ambient, strength, in r);
+        cost = CostOf(units, in r);
+        if (ambient != CraftAmbient.None && !(strength > 0f)) return CraftRefusal.NoAmbient;
+        return energy > cost ? CraftRefusal.None : CraftRefusal.Tired;
+    }
+
     // The share of the use of a sound thing that a unit of this quality gives.
     public static float ShareOf(ItemQuality quality) => 1f - quality.Flaw * 0.01f;
 
     // roll is uniform in 0..1. One unit put into an attempt that gave scrap comes back.
     public static bool Salvage(float roll, in SimulationRules.RulesFrame r) => roll < r.CraftSalvageShare;
+
+    // How many units of one part come back after the attempt: none of what a thing was made of.
+    public static int Returned(int units, bool made, Func<float> roll, in SimulationRules.RulesFrame r)
+    {
+        int back = 0;
+        for (int n = made ? 0 : units; n > 0; n--)
+            if (Salvage(roll(), in r)) back++;
+        return back;
+    }
 
     // Bounds of what a unit gives back: with this and with heat and food taken from the mix no chain of making and taking apart gains anything.
     public static bool SalvageFits(float weight, float unitWeight, float share) => weight <= share * unitWeight + 1e-4f;
@@ -216,6 +239,14 @@ public static class CraftLaw
         if ((channels & own) != 0) return own;
         if ((channels & CraftChannel.Life) != 0) return CraftChannel.Life;
         return (channels & CraftChannel.Yield) != 0 ? CraftChannel.Yield : CraftChannel.None;
+    }
+
+    // How ripe the made food is, 0..1, so that its units hold no more energy than the food they were made of. nutrition is what one ripe unit holds.
+    public static float RipenessOf(float energy, int units, float nutrition, in SimulationRules.RulesFrame r)
+    {
+        float low = r.FoodMinNutritionFraction;
+        if (!(low < 1f) || !(nutrition * units > 0f)) return 1f;
+        return math.saturate((energy / (nutrition * units) - low) / (1f - low));
     }
 
     // What a unit gives of the heat or the food of a sound one.

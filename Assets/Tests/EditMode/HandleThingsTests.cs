@@ -318,6 +318,7 @@ public class HandleThingsTests : BuildingWorldFixture
         Assert.AreEqual(0, PlanCatalog.EntryMask(PlanKind.Handle, 0));
         Assert.AreEqual(take, PlanCatalog.EntryMask(PlanKind.Handle, PlanHint.CanTake));
         Assert.AreEqual(take | put, PlanCatalog.EntryMask(PlanKind.Handle, PlanHint.CanTake | PlanHint.CanPut));
+        Assert.AreEqual(1 << (int)EntityAction.Craft, PlanCatalog.EntryMask(PlanKind.Handle, PlanHint.CanCraft));
 
         var p = new PlanProgress { Kind = PlanKind.Handle };
         PlanCatalog.Init(ref p);

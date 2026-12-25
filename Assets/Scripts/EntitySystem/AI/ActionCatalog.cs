@@ -29,7 +29,7 @@ public readonly struct ActionInfo
 
 public static class ActionCatalog
 {
-    public const int Count = (int)EntityAction.Build + 1;
+    public const int Count = (int)EntityAction.Craft + 1;
 
     private const byte Survive = 1 << (int)SharedHierarchicalBrain.Goal.Survive;
     private const byte Hunt    = 1 << (int)SharedHierarchicalBrain.Goal.Hunt;
@@ -55,6 +55,7 @@ public static class ActionCatalog
         Set(t, EntityAction.Put,      ActionFlags.Communal,                          Forage);
         Set(t, EntityAction.MoveNest, ActionFlags.PlanOnly | ActionFlags.Communal,   0);
         Set(t, EntityAction.Build,    ActionFlags.Communal,                          Forage);
+        Set(t, EntityAction.Craft,    ActionFlags.Communal,                          Forage);
         return t;
     }
 

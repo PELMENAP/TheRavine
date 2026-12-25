@@ -16,25 +16,25 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
 | `Assets/Scripts/Core/Settings` | 8 | 1342 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 145 |
-| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2011 |
+| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2036 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 179 |
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 35 | 7145 |
 | `Assets/Scripts/EntitySystem` | 9 | 1307 |
-| `Assets/Scripts/EntitySystem/AI` | 18 | 3752 |
+| `Assets/Scripts/EntitySystem/AI` | 18 | 3766 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3556 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 889 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 16 | 2181 |
-| `Assets/Scripts/EntitySystem/AI/Craft` | 7 | 662 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 16 | 2235 |
+| `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 808 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3786 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 24 | 6700 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 24 | 6715 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 34 | 4976 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 15 | 1816 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 35 | 5213 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 1847 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 725 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 632 |
@@ -42,10 +42,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 17 | 4090 |
-| `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 781 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 17 | 4094 |
+| `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 784 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2934 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 28 | 6207 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 28 | 6222 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3941 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2401 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -57,8 +57,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 380 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 36 | 6565 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 31 | 3045 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 36 | 6572 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 31 | 3039 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
@@ -129,10 +129,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Market` | 8 | 1132 |
 | `Assets/Scripts/UI/Overlay` | 2 | 223 |
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
-| `Assets/Scripts/UI/SkillGraph` | 8 | 911 |
+| `Assets/Scripts/UI/SkillGraph` | 8 | 912 |
 | `Assets/Scripts/UI/View` | 3 | 217 |
 | `Assets/Scripts/UI/Windows` | 3 | 350 |
-| `Assets/Tests/EditMode` | 261 | 55712 |
+| `Assets/Tests/EditMode` | 262 | 56258 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -642,7 +642,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PlanHint | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 38 |
 | PlanJob | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 53 |
 | PlanKind | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 3 |
-| PlanProgress | struct | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 85 |
+| PlanProgress | struct | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 86 |
 | PlanRequest | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 10 |
 | PlanResult | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 28 |
 | PlanWeights | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 34 |

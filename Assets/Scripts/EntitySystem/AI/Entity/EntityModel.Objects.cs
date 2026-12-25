@@ -14,8 +14,9 @@ public partial class EntityModel
     public int  HeldAmount { get; private set; }
     public bool HasHeldObject => HeldObject != ObjectInstInfo.PlaceholderId;
 
-    // The things of the world are sound, and an agent holds only such.
-    public HeldThing Held => HasHeldObject && _objectRegistry != null ? new HeldThing(_objectRegistry.Get(HeldObject), ItemQuality.Sound) : default;
+    // The things of the world are sound; only what the body made itself can be flawed, and then it is a single unit.
+    public ItemQuality HeldQuality { get; private set; }
+    public HeldThing Held => HasHeldObject && _objectRegistry != null ? new HeldThing(_objectRegistry.Get(HeldObject), HeldQuality) : default;
 
     public void WearHeld(bool broke)
     {
@@ -47,6 +48,8 @@ public partial class EntityModel
     private HandleLog _handleLog;
 
     public bool HoldsFood => HasHeldObject && _objectRegistry != null && _objectRegistry.Get(HeldObject) is { IsFood: true };
+    // The store of the nest takes sound food only.
+    public bool HoldsStorableFood => HoldsFood && HeldQuality.IsSound;
     // Energy of the food item in the hands: a stock of the body for the ledger, not of its flesh.
     public float HeldEnergy => HasHeldObject ? _heldFood.Energy : 0f;
     public ref readonly FoodThing HeldFood => ref _heldFood;
@@ -68,10 +71,13 @@ public partial class EntityModel
     private void ScanObject(in float2 self, in SimulationRules.RulesFrame r)
     {
         bool useful = !HasHeldObject && Nest != null && ((_warmth != null && r.ObjectFuelHeatPerUnit > 0f) || r.BuildingsEnabled);
+        _craftMix = default;
         if (r.HandleEnabled)
         {
+            CraftReach craft = BeginReach(in self, in r);
             ObjectSensor.Scan(_map, _objectRegistry, in self, r.ObjectSenseRadius, r.HandleMaxWeight * _casteMods.Carry, useful,
-                SimulationClock.TimeD < _putUntil, _putCell, out ObjectSighting thing, out _harvest);
+                SimulationClock.TimeD < _putUntil, _putCell, out ObjectSighting thing, out _harvest, craft);
+            _craftMix       = MixOf(craft, in r);
             _objectValid    = thing.Valid;
             _objectPos      = thing.Position;
             _objectDistance = thing.Distance;
@@ -144,7 +150,7 @@ public partial class EntityModel
     {
         get
         {
-            if (!HasHeldObject || _objectRegistry == null) return false;
+            if (!HasHeldObject || !HeldQuality.IsSound || _objectRegistry == null) return false;
             ObjectInfo info = _objectRegistry.Get(HeldObject);
             return info != null && info.StoneSize > 0f;
         }
@@ -165,7 +171,7 @@ public partial class EntityModel
     {
         if (!WorldAuthority.IsAuthority || !HasHeldObject || !IsAtNest || _warmth == null || !HeldIsFuel) return 0f;
         float heat = CreatureCore.DepositFuel(_warmth, Ledger, Colony?.Stats, Position2D, HeldAmount, in SimulationRules.Frame,
-            _objectRegistry.Get(HeldObject).YieldMul);
+            _objectRegistry.Get(HeldObject).YieldMul * CraftLaw.YieldOf(HeldQuality, CraftChannel.Yield));
         if (heat > 0f)
         {
             NoteMoved(HeldFrom, Position2D);
@@ -184,7 +190,7 @@ public partial class EntityModel
     // The food in the hands joins the load: the nest stores energy, so the virus and the seed are lost as when food is gathered for it.
     public void PackHeldFood()
     {
-        if (!HoldsFood) return;
+        if (!HoldsStorableFood) return;
         float2 from = HeldFrom;
         float energy = _heldFood.Energy;
         bool first = Carrying <= 0f;
@@ -245,7 +251,12 @@ public partial class EntityModel
             last = cell;
             if (Covers(info, cell, in self, clearance)) continue;
             // The hand is at p, which is already within reach: the corner of a cell on the far side of it may not be.
-            if (!TryPlaceHeld(p, under)) return false;
+            if (!TryPlaceHeld(p, under, out bool stands)) return false;
+            if (!stands)
+            {
+                ClearHeldObject();
+                return true;
+            }
 
             float2 to = new float2(Position2Int.GetX(cell), Position2Int.GetY(cell));
             float moved = NoteMoved(HeldFrom, in to);
@@ -305,19 +316,25 @@ public partial class EntityModel
         float2 self = Position2D;
         long cell = Position2Int.Pack((int)math.floor(self.x), (int)math.floor(self.y));
         _map.GetMapData(MapGenerator.WorldToChunk(cell));
-        if (!TryPlaceHeld(self, cell) && (cell == _heldOrigin || !TryPlaceHeld(self, _heldOrigin)))
+        if (!TryPlaceHeld(self, cell, out _) && (cell == _heldOrigin || !TryPlaceHeld(self, _heldOrigin, out _)))
         {
             if (HeldIsFuel || HeldIsStone || HasBuildingMaterial) return false;
-            ReturnHeldFood(self);
+            ReturnHeldFood(in self);
         }
         ClearHeldObject();
         return true;
     }
 
-    // The energy of a held food item that found no ground: the soil keeps its share, the rest is lost, as with any other remains.
+    // A held food item that found no ground.
     private void ReturnHeldFood(in float2 position)
     {
-        float energy = _heldFood.Energy;
+        ReturnFood(in position, _heldFood.Energy);
+        _heldFood.Energy = 0f;
+    }
+
+    // The energy of food that is gone: the soil keeps its share, the rest is lost, as with any other remains.
+    public void ReturnFood(in float2 position, float energy)
+    {
         if (!(energy > 0f)) return;
         float stored = _foodIndex != null ? _foodIndex.ReturnToSoil(position.x, position.y, energy) : 0f;
         if (_ledger != null)
@@ -325,15 +342,14 @@ public partial class EntityModel
             _ledger.Flows.SoilReturn += stored;
             _ledger.Flows.DeathLoss  += energy - stored;
         }
-        _heldFood.Energy = 0f;
     }
 
     public void DropHeldObject(float2 position)
     {
         if (!WorldAuthority.IsAuthority || !HasHeldObject || _map == null) return;
         long cell = Position2Int.Pack((int)math.floor(position.x), (int)math.floor(position.y));
-        if (_objectRegistry != null && (TryPlaceHeld(position, cell) ||
-            (cell != _heldOrigin && TryPlaceHeld(position, _heldOrigin))))
+        if (_objectRegistry != null && (TryPlaceHeld(position, cell, out _) ||
+            (cell != _heldOrigin && TryPlaceHeld(position, _heldOrigin, out _))))
         {
             ClearHeldObject();
             return;
@@ -346,8 +362,21 @@ public partial class EntityModel
         else if (_warmth != null) ReleaseFuelHeat(position);
     }
 
-    private bool TryPlaceHeld(float2 self, long cell)
+    // stands is false when the ground would have taken it but a flawed thing fell apart: the hands are to be emptied all the same.
+    private bool TryPlaceHeld(float2 self, long cell, out bool stands)
     {
+        stands = true;
+        if (!HeldQuality.IsSound)
+        {
+            if (WorldEdits.CanPlace(_map, _objectRegistry, self, SimulationRules.Frame.EatRange, cell, 0,
+                HeldObject, HeldAmount, HeldAmount, out _) != WorldEditResult.Ok) return false;
+            stands = CraftLaw.Settle(HeldQuality, RavineRandom.RangeFloat());
+            if (!stands)
+            {
+                ReturnHeldFood(in self);
+                return true;
+            }
+        }
         if (WorldEdits.TryPlace(_map, _objectRegistry, self, SimulationRules.Frame.EatRange, cell, 0,
             HeldObject, HeldAmount, HeldAmount, false, out _) != WorldEditResult.Ok) return false;
         if (HoldsFood) _foodIndex?.SettleThing(ChunkFoodIndex.CellOf(Position2Int.GetX(cell), Position2Int.GetY(cell)), ref _heldFood);
@@ -356,7 +385,7 @@ public partial class EntityModel
 
     private float ReleaseFuelHeat(float2 position)
     {
-        float heat = CreatureCore.ReleaseFuel(_warmth, Ledger, position, HeldAmount, in SimulationRules.Frame, _objectRegistry?.Get(HeldObject)?.YieldMul ?? 1f);
+        float heat = CreatureCore.ReleaseFuel(_warmth, Ledger, position, HeldAmount, in SimulationRules.Frame, (_objectRegistry?.Get(HeldObject)?.YieldMul ?? 1f) * CraftLaw.YieldOf(HeldQuality, CraftChannel.Yield));
         if (heat > 0f) ClearHeldObject();
         return heat;
     }
@@ -365,6 +394,7 @@ public partial class EntityModel
     {
         HeldObject = ObjectInstInfo.PlaceholderId;
         HeldAmount = 0;
+        HeldQuality = ItemQuality.Sound;
         _heldOrigin = 0;
         ChunkFoodIndex.DiscardThing(_foodIndex, ref _heldFood);
     }
@@ -374,11 +404,12 @@ public partial class EntityModel
         if (saved.HeldPrefabId == 0) return;
         var item = new ObjectInstInfo(default, saved.HeldPrefabId, saved.HeldAmount);
         if (_objectRegistry == null || !(ObjectSensor.IsPortable(_objectRegistry.Get(saved.HeldPrefabId), in item) || ObjectTraits.CanLift(_objectRegistry.Get(saved.HeldPrefabId))
-            || _objectRegistry.Get(saved.HeldPrefabId) is { NeedsTool: true }))
+            || _objectRegistry.Get(saved.HeldPrefabId) is { NeedsTool: true } || CraftCatalog.For(_objectRegistry).TryByResult(saved.HeldPrefabId, out _)))
             throw new System.IO.InvalidDataException("Invalid held object in population checkpoint");
         HeldObject = saved.HeldPrefabId;
         HeldAmount = saved.HeldAmount;
         _heldOrigin = saved.HeldOrigin;
+        HeldQuality = new ItemQuality(saved.HeldFlaw, saved.HeldDefect);
         if (!_objectRegistry.Get(saved.HeldPrefabId).IsFood) return;
 
         // The seed of a fruit is not saved, neither in the hands nor on the ground.

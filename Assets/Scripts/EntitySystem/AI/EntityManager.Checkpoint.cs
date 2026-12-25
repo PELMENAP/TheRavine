@@ -37,7 +37,7 @@ public partial class EntityManager
                 Leader = c.Leader?.EntityId ?? 0, X = c.Nest.Position.x, Z = c.Nest.Position.y,
                 Hunger = c.Nest.Hunger, Storage = c.Nest.Storage, LearningRate = c.Genome.BaseLearningRate,
                 GradientNorm = c.Genome.MaxGradientNorm, Entropy = c.Genome.EntropyRegularization,
-                ElectionRemaining = Math.Max(0, c.NextElection - now), Recipes = c.Recipes.Bits
+                ElectionRemaining = Math.Max(0, c.NextElection - now), Recipes = c.Recipes.Bits, CraftBest = c.CraftBest.ToArray()
             };
             c.Sites?.Capture(now, out snapshot.Colonies[i].Sites);
         }
@@ -53,6 +53,7 @@ public partial class EntityManager
                 Help = CaptureHelp(e),
                 Health = e.Stats.Hp, Energy = e.Stats.En, Stomach = e.Digestion.Stomach, Carrying = e.Carrying,
                 HeldPrefabId = e.HasHeldObject ? e.HeldObject : 0, HeldAmount = e.HeldAmount, HeldOrigin = e.HeldOrigin,
+                HeldFlaw = e.HeldQuality.Flaw, HeldDefect = e.HeldQuality.Defect,
                 HeldEnergy = e.HeldEnergy, HeldMaturity = e.HeldFood.Maturity, HeldInfected = e.HeldFood.Infected, HeldFruit = e.HeldFood.Fruit,
                 HeldStrainId = e.HeldFood.Payload.StrainId, HeldLineageId = e.HeldFood.Payload.LineageId, HeldCodons = CaptureCodons(in e.HeldFood.Payload),
                 AttackRemaining = Math.Max(0, e.AttackReadyTime - now),

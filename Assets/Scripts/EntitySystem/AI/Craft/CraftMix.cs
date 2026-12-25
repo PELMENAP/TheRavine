@@ -80,6 +80,15 @@ public struct CraftMix : INetworkSerializable
         return 0;
     }
 
+    // Both normalised.
+    public readonly bool Same(in CraftMix other)
+    {
+        if (Count != other.Count) return false;
+        for (int i = 0; i < Count && i < MaxParts; i++)
+            if (IdAt(i) != other.IdAt(i) || UnitsAt(i) != other.UnitsAt(i)) return false;
+        return true;
+    }
+
     // The same parts with other units: what came back of each.
     public void SetUnits(int part, int units) => Set(part, IdAt(part), units);
 

@@ -36,13 +36,11 @@ namespace TheRavine.EntityControl
             // Asked before the result is known, so the refusal gives nothing away: whatever comes out fits an empty slot.
             if (!stock.HasFreeSlot) return CraftOutcome.Refuse(CraftRefusal.NoRoom);
 
-            float strength = CraftLaw.AmbientStrength(place.Ambient, place.Warmth, place.Winter, in r);
-            if (place.Ambient != CraftAmbient.None && !(strength > 0f)) return CraftOutcome.Refuse(CraftRefusal.NoAmbient);
-            float cost = CraftLaw.CostOf(mix.TotalUnits, in r);
-            if (!(body.Stats.En > cost)) return CraftOutcome.Refuse(CraftRefusal.Tired);
+            CraftRefusal refusal = CraftLaw.Prepare(mix.TotalUnits, place.Ambient, place.Warmth, place.Winter, body.Stats.En, in r,
+                out MaterialVector shift, out float cost);
+            if (refusal != CraftRefusal.None) return CraftOutcome.Refuse(refusal);
             if (now < readyTime) return CraftOutcome.Refuse(CraftRefusal.Busy);
 
-            MaterialVector shift = CraftLaw.ShiftOf(place.Ambient, strength, in r);
             CraftOutcome outcome = CraftLaw.Evaluate(in mix, in shift, catalog, in r);
             if (outcome.Refused) return outcome;
 
@@ -53,10 +51,7 @@ namespace TheRavine.EntityControl
             returned = mix;
             for (int i = 0; i < mix.Count; i++)
             {
-                int id = mix.IdAt(i), units = mix.UnitsAt(i), back = 0;
-                if (!outcome.Made)
-                    for (int n = 0; n < units; n++)
-                        if (CraftLaw.Salvage(roll(), in r)) back++;
+                int id = mix.IdAt(i), units = mix.UnitsAt(i), back = CraftLaw.Returned(units, outcome.Made, roll, in r);
                 returned.SetUnits(i, back);
                 if (!outcome.Made) lostFood += (units - back) * catalog.NutritionOf(id);
                 if (back < units) ledger?.TryDebit(ItemOf(registry, id), units - back, ItemQuality.Sound);

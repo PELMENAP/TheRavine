@@ -145,7 +145,7 @@ namespace TheRavine.EntityControl
             CraftOutcome outcome = PlayerCraft.Try(player.Body, stock, UsesLedger ? ledger : null, objects.infoRegistry, CraftCatalog.For(objects.infoRegistry),
                 in mix, in place, Time.unscaledTimeAsDouble, craftTimeTolerance, ref craftReadyTime, Roll, in SimulationRules.Frame,
                 out returned, out float lostFood);
-            if (outcome.Teaches) player.LearnRecipe(outcome.Number);
+            player.NoteCraft(in outcome);
             ReturnLostFood(at, lostFood);
             return outcome;
         }

@@ -57,11 +57,48 @@ public sealed class ColonyState : IDisposable
     // What the colony knows how to make; every member and every player in it knows the same.
     public RecipeMemory Recipes;
 
+    // The best match any member has reached, by the number of the recipe.
+    private readonly byte[] _craftBest = new byte[CraftAttractor.MaxNumber + 1];
+    public ReadOnlySpan<byte> CraftBest => _craftBest;
+
     // A colony founded anew from a donor knows what the donor knew, a fresh one nothing. Without a donor it keeps its memory with its brain.
     public void AdoptRecipes(ColonyState donor, ReseedMode mode)
     {
-        if (mode == ReseedMode.Fresh) Recipes = default;
-        else if (donor != null) Recipes = donor.Recipes;
+        if (mode == ReseedMode.Fresh)
+        {
+            Recipes = default;
+            Array.Clear(_craftBest, 0, _craftBest.Length);
+        }
+        else if (donor != null)
+        {
+            Recipes = donor.Recipes;
+            donor._craftBest.CopyTo(_craftBest, 0);
+        }
+    }
+
+    public void JoinRecipes(ColonyState other)
+    {
+        Recipes.Join(other.Recipes);
+        for (int i = 0; i < _craftBest.Length; i++) _craftBest[i] = Math.Max(_craftBest[i], other._craftBest[i]);
+    }
+
+    // What an attempt of a member is worth to the colony: how far it beat the best match so far, and once for the first sound result of a recipe.
+    public float NoteCraft(in CraftOutcome outcome, in SimulationRules.RulesFrame r)
+    {
+        if (outcome.Refused || outcome.Number >= _craftBest.Length) return 0f;
+        float worth = 0f;
+        int gain = outcome.Match - _craftBest[outcome.Number];
+        if (gain > 0)
+        {
+            worth += r.CraftGainReward * gain * 0.01f;
+            _craftBest[outcome.Number] = outcome.Match;
+        }
+        if (outcome.Teaches && !Recipes.Knows(outcome.Number))
+        {
+            worth += r.CraftSoundReward;
+            Recipes.Learn(outcome.Number);
+        }
+        return worth;
     }
 
     public float Scarcity;
@@ -343,6 +380,7 @@ public sealed class ColonyState : IDisposable
             Genome = new ColonyGenome { BaseLearningRate = c.LearningRate, MaxGradientNorm = c.GradientNorm, EntropyRegularization = c.Entropy };
             Nest.Storage = c.Storage;
             Recipes = new RecipeMemory(c.Recipes);
+            c.CraftBest?.CopyTo(_craftBest, 0);
             Nest.RaiseHunger(c.Hunger);
             Sites?.Restore(c.Sites, BuildingLimits.From(in SimulationRules.Frame), SimulationClock.TimeD);
         }

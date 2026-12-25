@@ -80,6 +80,7 @@ public enum PlanHint : ulong
     CanTake      = 1UL << 38,
     CanPut       = 1UL << 39,
     HoldingFood  = 1UL << 40,
+    CanCraft     = 1UL << 41,
 }
 
 public struct PlanProgress
@@ -324,7 +325,8 @@ public static class PlanCatalog
                      | (Has(h, PlanHint.CanReproduce) ? Bit(EntityAction.Reproduce) : 0);
 
             case PlanKind.Handle:
-                return (Has(h, PlanHint.CanTake) ? Bit(EntityAction.Take) : 0) | (Has(h, PlanHint.CanPut) ? Bit(EntityAction.Put) : 0);
+                return (Has(h, PlanHint.CanTake) ? Bit(EntityAction.Take) : 0) | (Has(h, PlanHint.CanPut) ? Bit(EntityAction.Put) : 0)
+                     | (Has(h, PlanHint.CanCraft) ? Bit(EntityAction.Craft) : 0);
         }
         return 0;
     }
@@ -466,7 +468,8 @@ public static class PlanCatalog
                 }
                 return ok ? Complete : Fail;
 
-            // One deed with a thing and no aim the rules know of: nothing is achieved, so nothing is rewarded.
+            // One deed with a thing and no aim the rules know of: nothing is achieved, so the plan pays nothing. What an attempt taught the colony
+            // is paid by CraftCommand.
             case PlanKind.Handle:
                 return ok ? Complete : Fail;
         }

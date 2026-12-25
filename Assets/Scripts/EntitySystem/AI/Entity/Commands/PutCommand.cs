@@ -4,7 +4,7 @@ public class PutCommand : EntityCommand
 {
     public PutCommand(EntityModel model) : base(model) { }
 
-    public override bool CanExecute() => (model.Carrying > 0f || model.HeldIsFuel || model.HeldIsStone || model.HoldsFood) && model.IsAtNest;
+    public override bool CanExecute() => (model.Carrying > 0f || model.HeldIsFuel || model.HeldIsStone || model.HoldsStorableFood) && model.IsAtNest;
 
     public override bool CanExecute(in BrainDecision d) => CanExecute() || (d.Plan == PlanKind.Handle && model.CanPutThing);
 

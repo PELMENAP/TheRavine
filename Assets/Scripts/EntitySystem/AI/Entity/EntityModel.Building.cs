@@ -6,7 +6,7 @@ using TheRavine.ObjectControl;
 public partial class EntityModel
 {
     public bool HasBuildingMaterial
-        => HasHeldObject && SimulationRules.Frame.BuildingsEnabled && SimulationRules.Active.IsBuildingMaterial(HeldObject);
+        => HasHeldObject && HeldQuality.IsSound && SimulationRules.Frame.BuildingsEnabled && SimulationRules.Active.IsBuildingMaterial(HeldObject);
 
     public bool CanBuild
     {

@@ -35,6 +35,8 @@ public struct EnergyFlows
     public float Build;
     // The price of holding a reflex back.
     public float Will;
+    // What the attempts of creatures at making things cost their bodies.
+    public float Craft;
 
     public float SoilReturn;
     public float WarmthEmit;
@@ -74,7 +76,7 @@ public struct EnergyFlows
 
     public readonly float Outflow
         => Basal + Movement + DigestionLoss + Speech + Threaten + Dash + Strike + Reproduce + RestHeal + HealPassive
-         + CorpseSpoil + DeathLoss + YieldLoss + OverflowLoss + StoreLoss + Wilt + SoilRelease + WarmthDraw + WarmthDecay + Codex + Social + Build + Will
+         + CorpseSpoil + DeathLoss + YieldLoss + OverflowLoss + StoreLoss + Wilt + SoilRelease + WarmthDraw + WarmthDecay + Codex + Social + Build + Will + Craft
          + CellBasal + CellDivision + CellFruitCost + CellDeath + CellEmigrate
          + CritterEat + CritterDrain + CritterBirth + CritterDeath + GutHold + CaravanOut;
 
@@ -114,6 +116,7 @@ public struct EnergyFlows
         Social        += o.Social;
         Build         += o.Build;
         Will          += o.Will;
+        Craft         += o.Craft;
 
         SoilReturn       += o.SoilReturn;
         WarmthEmit       += o.WarmthEmit;
