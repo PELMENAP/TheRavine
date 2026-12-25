@@ -11,7 +11,8 @@ namespace TheRavine.EntityControl
         private const float RisingVelocity   = 0.1f;
         private const float GroundOffset     = 1f;
 
-        private static readonly float MaxWalkableGradientSq = math.pow(math.tan(math.radians(MapGenerator.MaxWalkableSlope)), 2f);
+        private static readonly float MaxWalkableGradient   = math.tan(math.radians(MapGenerator.MaxWalkableSlope));
+        private static readonly float MaxWalkableGradientSq = MaxWalkableGradient * MaxWalkableGradient;
 
         private readonly MapGenerator map;
         private readonly Rigidbody    rb;
@@ -21,6 +22,7 @@ namespace TheRavine.EntityControl
         private readonly float        sweepReachSq;
         private float2                obstacleNormal;
         private float2                terrainNormal;
+        private float2                groundGradient;
         private Vector3               previous;
         private bool                  hasPrevious;
         private bool                  obstructed;
@@ -30,6 +32,9 @@ namespace TheRavine.EntityControl
 
         public bool IsGrounded { get; private set; }
         public bool IsOnStructure { get; private set; }
+
+        // A dash keeps to the ground downhill instead of flying off each bump.
+        public bool HugsGround { get; set; }
 
         public static float FeetHeight(float center, float halfHeight) => center - halfHeight + GroundOffset;
 
@@ -41,6 +46,13 @@ namespace TheRavine.EntityControl
             maxStepHeight = _maxStepHeight;
             bodyRadius    = _bodyRadius;
             sweepReachSq  = ObstacleQuery.SweepReach(_bodyRadius) * ObstacleQuery.SweepReach(_bodyRadius);
+        }
+
+        // Horizontal share of a move that goes along the ground under the body.
+        public float AlongGround(float2 direction)
+        {
+            float climb = math.dot(groundGradient, direction);
+            return math.rsqrt(1f + climb * climb);
         }
 
         public void ClipVelocity(ref float x, ref float z)
@@ -140,6 +152,8 @@ namespace TheRavine.EntityControl
             float distance = math.length(travel);
             int steps = (int)math.ceil(distance / (MapGenerator.TerrainScale * 0.5f));
             float2 accepted = origin;
+            // The rise a walkable slope gives over one part of the way, so a fast body climbs what a slow one does.
+            float stepRise = math.max(maxStepHeight, distance / steps * MaxWalkableGradient);
             float feetOffset = GroundOffset - halfHeight;
             float previousFeet = previous.y + feetOffset;
             float feetDelta = position.y - previous.y;
@@ -158,7 +172,7 @@ namespace TheRavine.EntityControl
                 float priorFeet = previousFeet + feetDelta * ((float)(step - 1) / steps);
                 bool steep = math.lengthsq(nextGradient) > MaxWalkableGradientSq;
                 bool risingTerrain = nextHeight > height || math.dot(nextGradient, point - accepted) > 0f;
-                bool tooHigh = IsGrounded ? nextHeight - previousFeet > maxStepHeight : nextHeight > priorFeet;
+                bool tooHigh = IsGrounded ? nextHeight - math.max(height, previousFeet) > stepRise : nextHeight > priorFeet;
                 if (nextHeight > feet && risingTerrain && (steep || tooHigh))
                 {
                     if (steep && !IsGrounded) lastSupportedTime = double.NegativeInfinity;
@@ -206,8 +220,12 @@ namespace TheRavine.EntityControl
             float penetration = ground - feet;
             bool rising = velocity.y > RisingVelocity;
             bool contact = penetration >= 0f;
-            bool followGround = IsGrounded && penetration >= -GroundedDistance;
+            float reach = GroundedDistance;
+            if (HugsGround && hasPrevious)
+                reach += math.distance(new float2(position.x, position.z), new float2(previous.x, previous.z)) * MaxWalkableGradient;
+            bool followGround = IsGrounded && penetration >= -reach;
             IsGrounded = walkable && !rising && (contact || followGround);
+            groundGradient = IsGrounded && !IsOnStructure ? gradient : float2.zero;
 
             if (contact || IsGrounded)
             {

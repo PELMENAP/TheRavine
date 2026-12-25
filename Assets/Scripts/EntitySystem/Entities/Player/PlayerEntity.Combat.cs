@@ -33,17 +33,17 @@ namespace TheRavine.EntityControl
         public float StrikeReach => body.Tuning.AttackRange;
 
         // Pays for the dash and turns the aim to the target it will reach.
-        public HuntTarget BeginLunge(float slack, ref float2 aim, out float speed)
+        public HuntTarget BeginLunge(float slack, float ownSpeed, ref float2 aim, out float speed)
         {
             ref readonly var r = ref SimulationRules.Frame;
             EndRest(RestResult.Ended);
             stats.En = math.max(0f, stats.En - r.DashEnergyCost);
             energy.Sync();
             var tuning = body.Tuning;
-            speed = tuning.RunSpeed * r.DashMul * body.SpeedMul(in r);
+            speed = math.max(tuning.RunSpeed * body.SpeedMul(in r), ownSpeed) * r.DashMul;
             body.CommitStance(SimulationClock.TimeD + r.DashRecovery);
 
-            HuntTarget prey = PickTarget(aim, tuning.AttackRange + r.DashDistance + slack, out _);
+            HuntTarget prey = PickTarget(aim, tuning.AttackRange + SimulationRules.Active.LungeDistance + slack, out _);
             if (prey.IsValid) aim = math.normalizesafe(prey.Position2D - Here.xz, aim);
             return prey;
         }

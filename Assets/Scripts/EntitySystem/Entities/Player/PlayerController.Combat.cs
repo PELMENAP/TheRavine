@@ -164,17 +164,22 @@ namespace TheRavine.EntityControl
                 return;
             }
 
-            lungePrey = player.BeginLunge(LatencyCompensation(), ref aim, out lungeSpeed);
+            lungePrey = player.BeginLunge(LatencyCompensation(), MoveSpeedNow(), ref aim, out lungeSpeed);
             lungeAim = aim;
             lungeHeld = seconds;
-            lungeLeft = SimulationRules.Frame.DashDistance;
+            lungeLeft = SimulationRules.Active.LungeDistance;
             lunging = lungeSpeed > 0f;
-            FightPoseClientRpc((byte)FightAct.Lunge, new Vector2(aim.x, aim.y), player.StrikeReach);
+            FightPoseClientRpc((byte)FightAct.Lunge, new Vector2(aim.x, aim.y), player.StrikeReach + lungeLeft);
             if (!lunging) ResolveStrike(player, FightAct.Lunge, aim, seconds);
         }
 
-        // The dash of an agent: straight at the target until contact, the end of the distance or a slope; then the blow.
-        private bool StepLunge(float dt, float terrainModifier, out float2 velocity)
+        // What the body runs at by itself, or faster if it already does.
+        private float MoveSpeedNow()
+            => math.max(CurrentSpeed, movementComponent.BaseSpeed * (skillGraph != null ? skillGraph.Modifiers.Speed : 1f) * AgeSpeedMul());
+
+        // The dash of an agent: straight at the target until contact or the end of the distance, measured along the ground; then the blow.
+        // The slope does not slow it; what cannot be walked stops it in TerrainPhysicsResolver.
+        private bool StepLunge(float dt, out float2 velocity)
         {
             velocity = float2.zero;
             if (!lunging) return false;
@@ -184,9 +189,9 @@ namespace TheRavine.EntityControl
                 return false;
             }
 
-            if (lungeLeft > 0f && terrainModifier > 0f && !player.InContact(in lungePrey))
+            if (lungeLeft > 0f && !player.InContact(in lungePrey))
             {
-                velocity = lungeAim * math.min(lungeSpeed, lungeLeft / math.max(dt, 1e-4f));
+                velocity = lungeAim * (math.min(lungeSpeed, lungeLeft / math.max(dt, 1e-4f)) * terrainResolver.AlongGround(lungeAim));
                 lungeLeft -= lungeSpeed * dt;
                 return true;
             }
