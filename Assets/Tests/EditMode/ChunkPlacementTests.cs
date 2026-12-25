@@ -97,7 +97,7 @@ public class ChunkPlacementTests
     [Test]
     public void UpperLevelIntersectionIsRejected()
     {
-        _chunk.LevelMask[30] = 1 << 2;
+        Assert.IsTrue(_chunk.TryAddObject(30, Info(), default, 1, 2));
 
         Assert.IsFalse(_chunk.TryAddObject(20, Info(), new[] { 30 }, 3, out PlacementResult result));
         Assert.AreEqual(PlacementResult.UpperLevelOccupied, result);

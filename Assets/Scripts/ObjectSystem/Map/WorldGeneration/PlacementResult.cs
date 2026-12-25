@@ -9,6 +9,7 @@ namespace TheRavine.Generator
         UpperLevelOccupied = 4,
         CrossChunk = 5,
         TooManyCells = 6,
-        InvalidLevels = 7
+        InvalidLevels = 7,
+        ChunkFull = 8
     }
 }

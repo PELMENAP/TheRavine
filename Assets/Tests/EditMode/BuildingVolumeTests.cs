@@ -62,6 +62,27 @@ public class BuildingVolumeTests
     }
 
     [Test]
+    public void EveryLevelUpToTheHighestIsTakenAndFreedOnItsOwn()
+    {
+        int top = ObjectInfo.MaxLevels - 1;
+        for (int level = 0; level <= top; level++) Assert.IsTrue(_chunk.TryAddObject(10, Info(), new[] { 11 }, 1, level), $"level {level}");
+        Assert.AreEqual(top, _chunk.UpperCount[10]);
+
+        Assert.IsFalse(_chunk.TryAddObject(11, Info(), default, 1, 40, out PlacementResult result));
+        Assert.AreEqual(PlacementResult.UpperLevelOccupied, result);
+
+        Assert.IsTrue(_chunk.RemoveObject(11, 40));
+        Assert.IsFalse(_chunk.HasLevelAt(10, 40));
+        Assert.IsTrue(_chunk.HasLevelAt(10, 39));
+        Assert.IsTrue(_chunk.HasLevelAt(11, top));
+        Assert.IsTrue(_chunk.TryAddObject(11, Info(), default, 1, 40));
+
+        for (int level = 0; level <= top; level++) _chunk.RemoveObject(10, level);
+        Assert.IsFalse(_chunk.HasRoofAt(10));
+        Assert.IsTrue(_chunk.HasRoofAt(11));
+    }
+
+    [Test]
     public void LevelsOutsideRangeAreRejected()
     {
         Assert.IsFalse(_chunk.TryAddObject(10, Info(), default, 0));

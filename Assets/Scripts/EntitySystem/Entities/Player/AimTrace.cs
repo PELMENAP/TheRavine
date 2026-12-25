@@ -170,6 +170,8 @@ namespace TheRavine.EntityControl
             float best = float.PositiveInfinity;
             TryHitLevel(key, cell, 0, from, to, ref best, ref hit);
 
+            if (!Map.HasRoofAt(key)) return best < float.PositiveInfinity;
+
             float bottom = Map.PlacementY(key, null, 0);
             float a = HeightAt(from);
             float b = float.IsPositiveInfinity(to) ? a : HeightAt(to);

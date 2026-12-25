@@ -91,7 +91,7 @@ public class ShelterTests
     }
 
     [Test]
-    public void LevelMaskMarksTheFootprintCellsOfAnUpperObject()
+    public void UpperCountMarksTheFootprintCellsOfAnUpperObject()
     {
         Place(_cell, WideRoof, 1);
         Assert.IsTrue(_map.HasRoofAt(_cell));

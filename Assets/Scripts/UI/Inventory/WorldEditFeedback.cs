@@ -118,6 +118,7 @@ namespace TheRavine.Inventory
                 case PlacementResult.CrossChunk: return "Crosses chunk edge";
                 case PlacementResult.TooManyCells: return "Too large";
                 case PlacementResult.InvalidLevels: return "Wrong height";
+                case PlacementResult.ChunkFull: return "No room left here";
                 default: return "Not allowed";
             }
         }

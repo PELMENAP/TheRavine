@@ -6,7 +6,8 @@ using TheRavine.Generator;
 public class ObjectInfo : ScriptableObject
 {
     public const int MaxVisibleRings = 4;
-    public const int MaxLevels = 8;
+    public const int LevelShift = 6;
+    public const int MaxLevels = 1 << LevelShift;
 
     [SerializeField] private ushort id;
     [SerializeField] private GameObject objectPrefab;

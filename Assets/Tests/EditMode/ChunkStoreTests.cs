@@ -134,6 +134,37 @@ public class ChunkStoreTests
     }
 
     [Test]
+    public void AnObjectOnTheHighestLevelSurvivesFileAndSnapshot()
+    {
+        long key = Position2Int.Pack(2, 2);
+        int top = ObjectInfo.MaxLevels - 1;
+        Assert.IsTrue(_source.TryAddObject(10, Info(1), default, 1, top));
+
+        Assert.IsTrue(_store.TrySave(key, _source));
+        Assert.IsTrue(_store.TryRestore(key, _restored));
+        Assert.IsTrue(_restored.HasLevelAt(10, top));
+
+        using var replica = new ChunkData();
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(replica, ChunkSnapshotCodec.Capture(_source)));
+        Assert.IsTrue(replica.TryGetObject(10, top, out ObjectInstInfo info));
+        Assert.AreEqual(1, info.PrefabID);
+    }
+
+    [Test]
+    public void AFileOfTheLowerWorldKeepsItsLevels()
+    {
+        long key = Position2Int.Pack(2, 3);
+        Assert.IsTrue(_source.TryAddObject(10, Info(1), default, 1, 7));
+        Assert.IsTrue(_store.TrySave(key, _source));
+        byte[] data = File.ReadAllBytes(FileOf(key));
+        BitConverter.GetBytes(15).CopyTo(data, 4);
+        File.WriteAllBytes(FileOf(key), data);
+
+        Assert.IsTrue(_store.TryRestore(key, _restored));
+        Assert.IsTrue(_restored.HasLevelAt(10, 7));
+    }
+
+    [Test]
     public void FilesOfAnOlderFormatAreRefused()
     {
         long key = Position2Int.Pack(0, 0);
