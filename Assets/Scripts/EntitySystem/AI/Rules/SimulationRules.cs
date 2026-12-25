@@ -165,6 +165,9 @@ public sealed partial class SimulationRules : ScriptableObject
         familiarityGift = familiarityGift >= 0f ? math.min(familiarityGift, 1f) : 0f;
         familiarityCalm = familiarityCalm >= 0f ? math.min(familiarityCalm, 1f) : 0f;
         if (!(familiarityHuntMul >= 0f)) familiarityHuntMul = 0f;
+        if (!(familiarityNearMul >= 1f)) familiarityNearMul = 1f;
+        if (!(familiarityForgetTau > 0f)) familiarityForgetTau = 1e-3f;
+        if (!(familiarityGrudge >= 0f)) familiarityGrudge = 0f;
         if (!(curiosityEnergyGain >= 0f)) curiosityEnergyGain = 0f;
         curiosityEnergyFloor = curiosityEnergyFloor >= 0f ? math.min(curiosityEnergyFloor, 0.99f) : 0f;
         if (!(curiosityRarityWeight >= 0f)) curiosityRarityWeight = 0f;

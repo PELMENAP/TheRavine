@@ -247,6 +247,9 @@ public partial class EntityModel : IEntity, IFoodReceiver
     private EntityModel    _foreignSourceModel;
     private float          _harmPrevHp;
     private float          _familiarity;
+    private float          _foreignFamiliarity;
+    private float          _playerFamiliarity;
+    private readonly StrangerMemory _strangers = new();
     public float Familiarity => _familiarity;
     private PlayerPresence _players;
     private bool      _playerValid;
@@ -286,6 +289,8 @@ public partial class EntityModel : IEntity, IFoodReceiver
     {
         var foreign = ValidForeign;
         bool player = _playerValid && _playerTransform != null;
+        if (foreign != null && InTruce(_foreignFamiliarity)) foreign = null;
+        if (player && InTruce(_playerFamiliarity)) player = false;
         if (foreign != null && (!player || _nearestForeignDistance <= _playerDistance))
         {
             distance = _nearestForeignDistance;
@@ -859,6 +864,9 @@ public partial class EntityModel : IEntity, IFoodReceiver
         _harmModel = null;
         _foreignSourceModel = null;
         _familiarity = 0f;
+        _foreignFamiliarity = 0f;
+        _playerFamiliarity = 0f;
+        _strangers.Clear();
         _lastAttacker = null;
         _striker = null;
         _lastVictim = null;

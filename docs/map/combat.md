@@ -54,6 +54,15 @@ Root: `Assets/Scripts/EntitySystem/`. Assembly: `EntitySystem`. Tests: `Assets/T
   The style is already an output of the brain, so nothing in its shape changes. Only a body struck within `warnWindow` pays. The cost is in the `Strike` flow.
 - The attacker is rewarded for the damage that got through (`BlowResult.Factor`).
 
+## Strangers and trust
+
+- A player is a stranger only to other colonies: `PlayerPresence.TryFindNearest` passes over the players of the agent's own civil colony, as the survey does with agents.
+  A frenzied agent spares nobody when `frenzyTargetsOwnColony` is on, by the law of `PlayerFight.IsPrey`.
+- `StrangerMemory` (`Assets/Scripts/EntitySystem/AI/Entity/StrangerMemory.cs`): familiarity of the last four strangers, agent or player; not saved.
+- It grows with `familiarityTau`, up to `familiarityNearMul` times faster at arm's length, and fades out of sight with `familiarityForgetTau`.
+- A blow clears it in the struck one and its kin near and blocks it for `familiarityGrudge`.
+- Above `familiarityCalm` the stranger is no threat; with `familiarityTruce` a sated civil creature does not hunt it either (`EntityModel.InTruce`). Wild creatures keep no truce.
+
 ## Invariants
 
 - Every blow of a creature goes through `TakeBlow`; `EntityModel.TakeDamage` is for harm without an aggressor.

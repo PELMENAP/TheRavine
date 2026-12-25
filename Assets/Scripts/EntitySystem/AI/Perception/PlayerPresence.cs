@@ -78,7 +78,8 @@ public sealed class PlayerPresence
         return best;
     }
 
-    public bool TryFindNearest(float2 from, float radius, out float2 position, out float distance, out Transform transform,
+    // kin: the colony whose players are passed over, as the survey passes over its agents; null takes everyone.
+    public bool TryFindNearest(float2 from, float radius, ColonyState kin, out float2 position, out float distance, out Transform transform,
         out StatsComponent stats, out VirologyComponent virology)
     {
         position  = default;
@@ -91,7 +92,7 @@ public sealed class PlayerPresence
         for (int i = 0; i < _count; i++)
         {
             float d2 = math.distancesq(from, _positions[i]);
-            if (d2 > best) continue;
+            if (d2 > best || (kin != null && ReferenceEquals(_bodies[i]?.Colony, kin))) continue;
             best = d2;
             idx  = i;
         }
