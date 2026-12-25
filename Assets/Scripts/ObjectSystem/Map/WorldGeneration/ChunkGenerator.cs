@@ -59,6 +59,7 @@ namespace TheRavine.Generator
         private readonly NativeArray<float> biomeHeightScale;
         private readonly NativeArray<float> biomeHeightOffset;
         private readonly NativeArray<BiomeRelief> biomeRelief;
+        private readonly NativeArray<float> biomeRocks;
         private readonly LocalReliefField localRelief;
 
         private readonly NativeArray<byte> biomeHasRiver, noRiver;
@@ -138,6 +139,7 @@ namespace TheRavine.Generator
             biomeHeightScale = new NativeArray<float>(biomeCount, Allocator.Persistent);
             biomeHeightOffset = new NativeArray<float>(biomeCount, Allocator.Persistent);
             biomeRelief = new NativeArray<BiomeRelief>(biomeCount, Allocator.Persistent);
+            biomeRocks = new NativeArray<float>(biomeCount, Allocator.Persistent);
             localRelief = LocalReliefField.From(settings, ravine, worldSeed);
 
             biomeHasRiver = new NativeArray<byte>(biomeCount, Allocator.Persistent);
@@ -155,6 +157,7 @@ namespace TheRavine.Generator
                 biomeHeightScale[i] = biome.heightScale;
                 biomeHeightOffset[i] = biome.heightOffset;
                 biomeRelief[i] = biome.relief.InShares(MapGenerator.maxTerrainHeight);
+                biomeRocks[i] = biome.rocks;
 
                 biomeHasRiver[i] =
                     biome.hasRivers
@@ -603,6 +606,8 @@ namespace TheRavine.Generator
                 seeds = structures.Seeds,
                 heightRaw = chunkData.HeightRaw,
                 climate = chunkData.Climate,
+                biomeMap = chunkData.BiomeMap,
+                biomeRocks = biomeRocks,
                 chunkOrigin = chunkOrigin,
                 seed = hash,
                 ravine = ravine,
@@ -694,6 +699,7 @@ namespace TheRavine.Generator
             if (biomeHeightScale.IsCreated) biomeHeightScale.Dispose();
             if (biomeHeightOffset.IsCreated)biomeHeightOffset.Dispose();
             if (biomeRelief.IsCreated)      biomeRelief.Dispose();
+            if (biomeRocks.IsCreated)       biomeRocks.Dispose();
             if (biomeHasRiver.IsCreated)    biomeHasRiver.Dispose();
             if (noRiver.IsCreated)          noRiver.Dispose();
             if (riverCenter.IsCreated)      riverCenter.Dispose();

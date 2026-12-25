@@ -6,7 +6,7 @@ namespace TheRavine.Generator
     // Settings of the current revision are never touched, so later tuning by hand stays.
     public static class TerrainRevision
     {
-        public const int Current = 3;
+        public const int Current = 4;
 
         private const float HalfScale = 2f;
         private const float LargeScale = 0.25f;
@@ -24,6 +24,7 @@ namespace TheRavine.Generator
             if (settings.terrainRevision < 1) HalveScale(settings, valley);
             if (settings.terrainRevision < 2) EnlargeScale(settings, valley);
             if (settings.terrainRevision < 3) AddLocalRelief(settings);
+            if (settings.terrainRevision < 4) GatherRocks(settings);
             settings.terrainRevision = Current;
             return true;
         }
@@ -131,6 +132,17 @@ namespace TheRavine.Generator
                 foreach (var preset in BiomePresets.All)
                     if (string.Equals(settings.biomesSettings[i].name, preset.name, StringComparison.Ordinal))
                         settings.biomesSettings[i].relief = preset.relief;
+        }
+
+        // Rock outcrops stand in the stony biomes only.
+        private static void GatherRocks(ChunkGenerationSettings settings)
+        {
+            if (settings.biomesSettings == null) return;
+            settings.biomesSettings = (BiomeSettings[])settings.biomesSettings.Clone();
+            for (int i = 0; i < settings.biomesSettings.Length; i++)
+                foreach (var preset in BiomePresets.All)
+                    if (string.Equals(settings.biomesSettings[i].name, preset.name, StringComparison.Ordinal))
+                        settings.biomesSettings[i].rocks = preset.rocks;
         }
     }
 }

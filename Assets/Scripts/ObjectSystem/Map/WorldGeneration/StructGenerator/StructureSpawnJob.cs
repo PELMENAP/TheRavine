@@ -24,6 +24,8 @@ namespace TheRavine.Generator
         [ReadOnly] public NativeArray<StructureSeed> seeds;
         [ReadOnly] public NativeArray<float> heightRaw;
         [ReadOnly] public NativeArray<float2> climate;
+        [ReadOnly] public NativeArray<int> biomeMap;
+        [ReadOnly] public NativeArray<float> biomeRocks;
         public int2 chunkOrigin;
         public uint seed;
         public RavineProfile ravine;
@@ -52,6 +54,13 @@ namespace TheRavine.Generator
                     int2 origin = new(rng.Next(Side - preset.Size.x + 1), rng.Next(Side - preset.Size.y + 1));
                     if (!SiteFits(origin, preset)) continue;
                     if (rng.GetFloat() > MaskAt(origin + (preset.Size >> 1), preset)) continue;
+
+                    // A site the biome refuses is spent, otherwise spare attempts would fill the count again.
+                    if (preset.Rocky && rng.GetFloat() >= RocksAt(origin + (preset.Size >> 1)))
+                    {
+                        sites++;
+                        continue;
+                    }
 
                     int cells = collapse.Run(preset, allow, weights, seeds, ref rng);
                     sites++;
@@ -96,6 +105,12 @@ namespace TheRavine.Generator
                 }
             }
             return high - low <= preset.MaxHeightSpan;
+        }
+
+        private float RocksAt(int2 cell)
+        {
+            if (biomeRocks.Length == 0) return 1f;
+            return biomeRocks[math.clamp(biomeMap[(cell.y << MapGenerator.TerrainRowShift) | cell.x], 0, biomeRocks.Length - 1)];
         }
 
         private float MaskAt(int2 cell, in StructurePreset preset)

@@ -60,6 +60,7 @@ Read `docs/map/world.md` first; do not read `Assets/Scripts/ObjectSystem/Map/Too
 - `TerrainRevision` (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/TerrainRevision.cs`) brings settings with an older `terrainRevision` to the current shape.
 - Revisions are applied one after another from the saved one: a new change is a new step, an old step is not edited.
 - It runs in memory in `MapGenerator.SetUpAsync`, and on the prefab by `TerrainRevisionSetup` on Play.
+- Revision 4 only sets `BiomeSettings.rocks` (`docs/map/structures.md`): the shape of the land is unchanged.
 - A change of terrain shape raises `TerrainRevision.Current` and the `TerrainFormat` of `ChunkStore` together.
 
 ## Invariants
