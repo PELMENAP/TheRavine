@@ -17,7 +17,8 @@ Read only what the task touches. The Philosophy and Project constraints sections
 | Agent motion, birds, other jobs | [docs/map/jobs.md](docs/map/jobs.md) |
 | Entity base classes, mobs, small modules | [docs/map/entities.md](docs/map/entities.md) |
 | Lifecycle, services, saves, settings, timers, input; sound | [docs/map/core.md](docs/map/core.md); [sound](docs/map/sound.md) |
-| Inventory, craft, UI, guide | [inventory](docs/map/inventory-ui.md), [body](docs/map/body-ui.md), [colony](docs/map/colony-ui.md), [guide](docs/map/guide.md), [view](docs/map/view-ui.md), [UI_STYLE](docs/UI_STYLE.md) |
+| Inventory, craft, UI, guide | [inventory](docs/map/inventory-ui.md), [body](docs/map/body-ui.md), [colony](docs/map/colony-ui.md), [guide](docs/map/guide.md), [UI_STYLE](docs/UI_STYLE.md) |
+| Which windows and indicators show | [view](docs/map/view-ui.md) |
 | Terminal, Rive, gestures | [docs/map/terminal.md](docs/map/terminal.md) |
 | A hot path ([list](docs/map/HOT_PATHS.md)); per-agent SoA; benchmarks | [OPTIMIZATION](docs/OPTIMIZATION.md); [storage](docs/map/agent-storage.md); [benchmarks](docs/map/benchmarks.md) |
 | RPCs, loaders, the Rive interpreter, external input | [docs/SECURITY.md](docs/SECURITY.md) |
