@@ -74,7 +74,7 @@ Tests: `Assets/Tests/EditMode/StructureGeneratorTests.cs`.
 
 - `TradeHubMenu` (`Assets/Scripts/Editor/TradeHubMenu.cs`) writes the objects `MarketCross` and `MarketTerminal`, their meshes (`TradeHubMeshBuilder`) and the preset `TradeHub`, listed last.
 - Grid 9×9, `standsWhole`: the cross at the centre, radio, terminal and slot machine in a row on its +Z side with their fronts to +Z, low `SolidBlock` walls at the corners.
-- The place of the machine is for the object `SlotMachine`: empty until its asset exists and the menu is run again. The radio likewise.
+- The place of the machine is for the object `SlotMachine` of `SlotMachineMenu`: empty until its asset exists and the menu is run again. The radio likewise.
 - Rarity is `TradeHubMenu.ChunkChance`. No tile is stone, so the preset is not `Rocky` and stands in every biome.
 - The cross and the terminal are `Static` without an item: nobody carries them away. The radio and the machine are ordinary things and can be taken.
 - The hub belongs to nobody: fees go to the vault, a machine in it plays for the vault (`SiteServices.HouseAt`).

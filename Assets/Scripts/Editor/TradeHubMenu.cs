@@ -11,7 +11,6 @@ public static class TradeHubMenu
     public const string MenuPath = "Tools/Ravine/World/Create Trade Hub";
     public const string CrossId = "MarketCross";
     public const string TerminalId = "MarketTerminal";
-    public const string MachineId = "SlotMachine";
 
     private const string Tag = "[TradeHub]";
     // Share of chunks that try to hold a hub: about one in every square kilometre and a half.
@@ -48,11 +47,11 @@ public static class TradeHubMenu
             RemainsMenu.SaveMesh(TerminalId, TradeHubMeshBuilder.Terminal, TerminalPixels), material, true);
         registry.Rebuild();
 
-        ObjectInfo radio = Find(RadioMenu.RadioId), machine = Find(MachineId);
+        ObjectInfo radio = Find(RadioMenu.RadioId), machine = Find(SlotMachineMenu.MachineId);
         GenerationSettingsSO preset = StructurePresetsMenu.WriteTradeHub(cross, radio, terminal, machine, ChunkChance);
         if (preset == null) return;
         if (radio == null) Debug.LogWarning($"{Tag} no radio yet: run {RadioMenu.MenuPath} and then this menu again");
-        if (machine == null) Debug.Log($"{Tag} no slot machine yet, its place stays empty: run this menu again when there is one");
+        if (machine == null) Debug.LogWarning($"{Tag} no slot machine yet, its place stays empty: run {SlotMachineMenu.MenuPath} and then this menu again");
         Debug.Log($"{Tag} {preset.name} written; it stands only in chunks that nothing has changed yet", preset);
     }
 

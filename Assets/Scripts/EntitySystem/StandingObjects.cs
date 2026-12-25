@@ -20,7 +20,16 @@ namespace TheRavine.EntityControl
 
         public bool TryFindNearest(MapGenerator map, ObjectInfoRegistry registry, Vector3 from, float radius, out Vector3 position)
         {
-            position = default;
+            bool found = TryFindNearest(map, registry, from, radius, out _, out ObjectInstInfo nearest);
+            position = nearest.Position;
+            return found;
+        }
+
+        // cell and nearest.BaseLevel name the object to MapGenerator.TryGetObject and to the server.
+        public bool TryFindNearest(MapGenerator map, ObjectInfoRegistry registry, Vector3 from, float radius, out long cell, out ObjectInstInfo nearest)
+        {
+            cell = 0;
+            nearest = default;
             if (map == null || registry == null) return false;
             Gather(registry);
             if (ids.Count == 0) return false;
@@ -31,13 +40,18 @@ namespace TheRavine.EntityControl
             Position2Int.Unpack(SoilGrid.ChunkOfWorld(from.x + radius, from.z + radius), out int x1, out int z1);
             for (int z = z0; z <= z1; z++)
             for (int x = x0; x <= x1; x++)
-                if (map.TryGetChunk(Position2Int.Pack(x, z), out ChunkData chunk) && chunk != null && chunk.Objects.IsCreated)
-                    found |= Nearest(chunk.Objects, ids, from, ref best, ref position);
+            {
+                long key = Position2Int.Pack(x, z);
+                if (!map.TryGetChunk(key, out ChunkData chunk) || chunk == null || !chunk.Objects.IsCreated) continue;
+                if (!Nearest(chunk.Objects, ids, from, ref best, ref nearest)) continue;
+                cell = MapGenerator.BuildIdxToWorld(key, nearest.PrimaryIdx);
+                found = true;
+            }
             return found;
         }
 
         // best is the square of the distance to beat.
-        public static bool Nearest(NativeList<ObjectInstInfo> objects, List<int> ids, Vector3 from, ref float best, ref Vector3 position)
+        public static bool Nearest(NativeList<ObjectInstInfo> objects, List<int> ids, Vector3 from, ref float best, ref ObjectInstInfo nearest)
         {
             bool found = false;
             for (int i = 0; i < objects.Length; i++)
@@ -47,7 +61,7 @@ namespace TheRavine.EntityControl
                 float d = (inst.Position - from).sqrMagnitude;
                 if (d >= best) continue;
                 best = d;
-                position = inst.Position;
+                nearest = inst;
                 found = true;
             }
             return found;

@@ -66,6 +66,11 @@ Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `Cra
 - A bud, a fission and a reseeding copy the memory of the donor, `ReseedMode.Fresh` empties it, a merge joins both. A line without an heir forgets.
 - For a known recipe the readout shows the match to expect and the target before the attempt (`CraftLaw.Foresee`); without the readout a short `HudMessage` does.
 
+## The slot machine
+- `SlotMachineMenu` (`Assets/Scripts/Editor/SlotMachineMenu.cs`, `SlotMachineMeshBuilder.cs`): `Tools/Ravine/World/Create Slot Machine` writes the thing and recipe 6.
+- Sound of one `RockSlab` or two `RockChunk`, two `Branch` and three `Resin`, away from a hearth and frost. It weighs the most one body lifts (`handleMaxWeight`).
+- What it does while it stands: `docs/map/economy.md`; the nearest one is found by `StandingObjects`.
+
 ## Adding a material or a recipe
 - A material: `isMaterial` and the vector in `ObjectInfo`. Its weight in a mix is `ObjectTraits.Weight`. An editor menu writes it with `ThingTool.WriteMaterial`.
 - A recipe: a `CraftAttractor` asset in `Assets/Resources/CraftInfo`, by `ThingTool.WriteAttractor` or the Create menu. No code lists them.

@@ -119,6 +119,32 @@ public class CraftDataTests
         Assert.LessOrEqual(ObjectTraits.Derive(radio, in r).Weight, r.HandleMaxWeight);
     }
 
+    [Test]
+    public void TheSlotMachineIsSoundOfRockTwoBranchesAndThreeResin()
+    {
+        var registry = AssetDatabase.FindAssets("t:ObjectInfoRegistry").Select(AssetDatabase.GUIDToAssetPath)
+            .Select(AssetDatabase.LoadAssetAtPath<ObjectInfoRegistry>).First(r => r.objectInfos.Count > 0);
+        ObjectInfo machine = Named(registry, "SlotMachine");
+        if (machine == null) Assert.Ignore("No slot machine in the project: run Tools/Ravine/World/Create Slot Machine and commit its assets");
+
+        ref readonly SimulationRules.RulesFrame r = ref SimulationRules.Frame;
+        MaterialVector shift = CraftLaw.ShiftOf(CraftAmbient.None, 1f, in r);
+        foreach ((string rock, int units) in new[] { ("RockSlab", 1), ("RockChunk", 2) })
+        {
+            CraftMix mix = default;
+            mix.Add(Named(registry, rock).Id, units);
+            mix.Add(Named(registry, "Branch").Id, 2);
+            mix.Add(Named(registry, "Resin").Id, 3);
+            CraftOutcome outcome = CraftLaw.Evaluate(in mix, in shift, _catalog, in r);
+            Assert.IsTrue(outcome.Made, rock);
+            Assert.AreEqual(6, outcome.Number, rock);
+            Assert.AreEqual(0, outcome.Flaw, rock);
+        }
+        Assert.IsTrue(machine.IsSlotMachine);
+        Assert.IsTrue(ObjectTraits.CanLift(machine), "whoever made it can put it up elsewhere");
+        Assert.LessOrEqual(ObjectTraits.Derive(machine, in r).Weight, r.HandleMaxWeight);
+    }
+
     private static ObjectInfo Named(ObjectInfoRegistry registry, string itemId) =>
         registry.objectInfos.FirstOrDefault(info => info != null && info.InventoryItemInfo != null && info.InventoryItemInfo.id == itemId);
 
