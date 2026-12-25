@@ -77,9 +77,18 @@ public class ObjectInfo : ScriptableObject
     [Min(0f)]
     [SerializeField] private float stoneSize;
 
+    [Header("Mining")]
+    [Tooltip("Nobody lifts it by hand: it comes off the ground only when it is mined with a tool.")]
+    [SerializeField] private bool needsTool;
+    [Tooltip("How fast this tool mines, 1 for the time of the rules; 0 for anything that is no mining tool.")]
+    [Min(0f)]
+    [SerializeField] private float mineSpeed;
+
     public ushort Id => id;
     public float StoneSize => stoneSize;
     public float Weight => weight;
+    public bool NeedsTool => needsTool;
+    public float MineSpeed => mineSpeed;
     public WoodKind WoodKind => woodKind;
     public ushort DefaultAmount => defaultAmount;
     public ushort InitialPoolSize => initialPoolSize;

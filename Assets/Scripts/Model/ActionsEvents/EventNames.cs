@@ -1,7 +1,8 @@
 using UnityEngine;
 public interface IGameEvent { }
 
-public struct PickUpEvent : IGameEvent { public long Position; public byte Level; } 
+public struct PickUpEvent : IGameEvent { public long Position; public byte Level; public bool Aimed; }
+public struct MineEvent : IGameEvent { public long Position; public byte Level; public float Seconds; }
 public struct PlaceEvent : IGameEvent { public long Position; public byte Level; }
 public struct PickUpResultEvent : IGameEvent { public long Position; public byte Level; public int PrefabId; public int Amount; public bool Ok; }
 public struct PlaceResultEvent : IGameEvent { public long Position; public byte Level; public bool Ok; public byte Edit; public byte Placement; }

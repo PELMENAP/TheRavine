@@ -13,6 +13,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/player-net.md` | Player controller, Netcode, server authority, camera input |
 | `docs/map/view-ui.md` | Which windows and indicators show, their size, strength and place; recovery of blows |
 | `docs/map/combat.md` | Strikes and stances of agents and players, their signals and numbers |
+| `docs/map/mining.md` | Rock that needs a tool, the time of mining, slabs, thread |
 | `docs/map/player-needs.md` | Eating at hand, rock for the nest, chronicle of the player's line |
 | `docs/map/ai.md` | Agents, shared brain, perception, speech, per-agent systems |
 | `docs/map/ai-colony.md` | Population checkpoints, colonies, reseed, fission, nest and caste state |

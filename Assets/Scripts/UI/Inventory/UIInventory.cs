@@ -31,6 +31,7 @@ namespace TheRavine.Inventory
         [SerializeField, Range(0f, 1f)] private float ageOld = 0.70f;
         [SerializeField, Range(0f, 1f)] private float ageNearLimit = 0.90f;
         [SerializeField, Min(0.5f)] private float actMessageSeconds = 1.5f;
+        [SerializeField] private MineBarStyle mineBarStyle = MineBarStyle.Default;
         [SerializeField] private NestZoneCueSettings nestCue = NestZoneCueSettings.Default;
 #if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
         [SerializeField, Min(0)] private int devBlockCount = 100;
@@ -47,6 +48,7 @@ namespace TheRavine.Inventory
         private EventBus playerEventBus;
         private WorldEditFeedback feedback;
         private DamageFlash damageFlash;
+        private MineBar mineBar;
         private HudMessage hudMessage;
         private ColdHintPresenter coldHint;
         private AgeMilestonePresenter ageMilestone;
@@ -129,6 +131,7 @@ namespace TheRavine.Inventory
             tester = new InventoryTester(uiSlots, infoManager, eventDrivenInventoryProxy);
             feedback = new WorldEditFeedback(generator);
             damageFlash = new DamageFlash();
+            mineBar = new MineBar(in mineBarStyle);
             EventJournal.Clear();
             hudMessage = new HudMessage();
             coldHint = new ColdHintPresenter(hudMessage, hintSeconds);
@@ -184,6 +187,7 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<MarketGoodsEvent>(OnMarketGoods);
                 playerEventBus.Unsubscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
                 playerEventBus.Unsubscribe<PickUpResultEvent>(OnPickUpResult);
+                playerEventBus.Unsubscribe<MineEvent>(OnMine);
                 playerEventBus.Unsubscribe<OwnerDamagedEvent>(OnOwnerDamaged);
                 playerEventBus.Unsubscribe<BuildResultEvent>(OnBuildResult);
                 playerEventBus.Unsubscribe<MarkResultEvent>(OnMarkResult);
@@ -194,6 +198,7 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<BodyChangedEvent>(OnBodyChanged);
                 playerEventBus = null;
             }
+            mineBar?.Hide();
             inventoryInputHandler.UnregisterInput();
             uIDragger.BreakUp();
             craftService.BreakUp();
@@ -263,6 +268,7 @@ namespace TheRavine.Inventory
             playerEventBus.Subscribe<MarketGoodsEvent>(OnMarketGoods);
             playerEventBus.Subscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
             playerEventBus.Subscribe<PickUpResultEvent>(OnPickUpResult);
+            playerEventBus.Subscribe<MineEvent>(OnMine);
             playerEventBus.Subscribe<OwnerDamagedEvent>(OnOwnerDamaged);
             playerEventBus.Subscribe<BodyChangedEvent>(OnBodyChanged);
             playerEventBus.Subscribe<BuildResultEvent>(OnBuildResult);
@@ -327,12 +333,49 @@ namespace TheRavine.Inventory
         {
             get
             {
-                if (objectSystem == null || !TryGetActiveCell(out UIInventorySlot cell)) return -1;
-                GameObject prefab = cell.slot.item.info.prefab;
-                if (prefab == null || !objectSystem.TryGetIdByPrefab(prefab, out int objectId)) return -1;
-                ObjectInfo info = objectSystem.GetInfo(objectId);
+                ObjectInfo info = GetActiveInfo();
                 return info != null && info.EmitsWhenHeld ? info.Id : -1;
             }
+        }
+
+        public int ActiveMinerObjectId
+        {
+            get
+            {
+                ObjectInfo info = GetActiveInfo();
+                return MiningLaw.IsTool(info) ? info.Id : -1;
+            }
+        }
+
+        private ObjectInfo GetActiveInfo()
+        {
+            if (objectSystem == null || !TryGetActiveCell(out UIInventorySlot cell)) return null;
+            GameObject prefab = cell.slot.item.info.prefab;
+            return prefab != null && objectSystem.TryGetIdByPrefab(prefab, out int objectId) ? objectSystem.GetInfo(objectId) : null;
+        }
+
+        public bool HasRoomFor(int objectId, int amount)
+        {
+            IInventoryItemInfo info = objectSystem?.GetInfo(objectId)?.InventoryItemInfo;
+            return info != null && pickUpReservation.Reserved(info) + amount <= eventDrivenInventoryProxy.FreeRoomFor(info);
+        }
+
+        private void OnMine(AEntity entity, MineEvent e)
+        {
+            if (!(e.Seconds > 0f) || !generator.TryGetObject(e.Position, e.Level, out ObjectInstInfo target))
+            {
+                mineBar?.Hide();
+                return;
+            }
+
+            Vector3 top = target.Position;
+            ObjectInfo info = objectSystem.GetInfo(target.PrefabID);
+            if (info != null && generator.Settings != null)
+            {
+                CollisionShape shape = info.BakeCollision(MapGenerator.BuildScale, generator.Settings.levelHeight);
+                top += new Vector3(shape.Offset.x, shape.Bottom + shape.Height, shape.Offset.y);
+            }
+            mineBar?.Show(top, e.Seconds);
         }
 
         public int ActivePlaceableLevels
@@ -531,6 +574,7 @@ namespace TheRavine.Inventory
 
         private void LateUpdate()
         {
+            mineBar?.Tick();
             coldHint?.Tick(player, Time.unscaledTimeAsDouble);
             ageMilestone?.Tick(player, Time.unscaledTimeAsDouble);
             colonyCue?.Tick(player, Time.unscaledTimeAsDouble);
@@ -548,6 +592,11 @@ namespace TheRavine.Inventory
 
             ObjectInfo data = objectSystem.GetInfo(objectInstInfo.PrefabID);
             if (data == null || data.InventoryItemInfo == null) return;
+            if (data.NeedsTool)
+            {
+                if (e.Aimed) feedback?.Refused(e.Position, WorldEditFeedback.ToolRefusal);
+                return;
+            }
 
             IInventoryItemInfo info = data.InventoryItemInfo;
             int amount = objectInstInfo.Amount;
@@ -647,6 +696,8 @@ namespace TheRavine.Inventory
             feedback = null;
             damageFlash?.Dispose();
             damageFlash = null;
+            mineBar?.Dispose();
+            mineBar = null;
             hudMessage?.Dispose();
             hudMessage = null;
             coldHint = null;

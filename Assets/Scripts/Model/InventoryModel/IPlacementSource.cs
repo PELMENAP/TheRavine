@@ -6,7 +6,9 @@ public interface IPlacementSource
     int ActivePlaceableLevels => 1;
     int ActivePlaceableObjectId => -1;
     int ActiveHeldObjectId => -1;
+    int ActiveMinerObjectId => -1;
     object ActivePlaceable => null;
+    bool HasRoomFor(int objectId, int amount) => true;
     bool TryReserveObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts) => true;
     void ReleaseObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts) { }
 }

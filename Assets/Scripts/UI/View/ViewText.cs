@@ -19,7 +19,7 @@ public static class ViewText
     {
         <= UiElement.EventsWindow => ViewGroup.Windows,
         <= UiElement.FightLines => ViewGroup.Fight,
-        <= UiElement.BodyCue => ViewGroup.Body,
+        <= UiElement.BodyCue or UiElement.MiningBar => ViewGroup.Body,
         _ => ViewGroup.Colony,
     };
 
@@ -50,6 +50,7 @@ public static class ViewText
         UiElement.ColdLine => "Cold",
         UiElement.BodyCue => "Hungry, cold, hurt",
         UiElement.ColonyNeeds => "Need of the colony",
+        UiElement.MiningBar => "Time of mining",
         _ => string.Empty,
     };
 

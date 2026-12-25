@@ -1003,6 +1003,27 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         return false;
     }
 
+    // A thing that is no food, on the nearest free cell around the place, as far as a corpse is put.
+    public bool TryLeaveObject(float2 position, int objectId, int amount)
+    {
+        ObjectInfo info = _registry?.Get(objectId);
+        if (_map == null || info == null || info.IsFood || amount <= 0) return false;
+
+        int cx = (int)math.floor(position.x * InvTerrainScale);
+        int cz = (int)math.floor(position.y * InvTerrainScale);
+        int search = math.max(1, SimulationRules.Frame.CorpseSearchCells);
+        for (int ring = 0; ring <= search; ring++)
+        for (int dz = -ring; dz <= ring; dz++)
+        for (int dx = -ring; dx <= ring; dx++)
+        {
+            if (math.max(math.abs(dx), math.abs(dz)) != ring) continue;
+
+            int x = cx + dx, z = cz + dz;
+            if (Resolve(Position2Int.Pack(x >> ChunkShift, z >> ChunkShift), out ChunkData cd) != null && TryStand(cd, x, z, info, amount)) return true;
+        }
+        return false;
+    }
+
     private const int SoilCellAttempts = 4;
 
     public AltitudeSoil AltitudeSoil => _map != null ? _map.AltitudeSoil : default;

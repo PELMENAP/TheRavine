@@ -36,7 +36,7 @@ public struct ObjectTraits
     // Large food is shared by two eaters where it lies. A thing that leaves others behind when picked up would multiply by being carried around.
     public static bool CanLift(ObjectInfo info)
         => info != null && info.InstanceType == InstanceType.Interactable && info.InventoryItemInfo != null && info.InventoryItemInfo.isPlaceable
-        && info.OnPickUpPattern == null && !(info.IsFood && info.FoodKind == FoodKind.Large);
+        && !info.NeedsTool && info.OnPickUpPattern == null && !(info.IsFood && info.FoodKind == FoodKind.Large);
 
     private static float DerivedWeight(ObjectInfo info, in SimulationRules.RulesFrame r)
     {

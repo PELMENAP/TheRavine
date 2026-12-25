@@ -79,7 +79,8 @@ public class RockAssetTests
 
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GeneratorPath);
         foreach (ObjectSpawnProfileSO profile in prefab.GetComponentInChildren<MapGenerator>(true).Settings.spawnProfiles)
-            Assert.IsFalse(profile == null || profile.objectInfo == null || profile.objectInfo.StoneSize > 0f, "a stone profile is still listed");
+            Assert.IsFalse(profile == null || profile.objectInfo == null || (profile.objectInfo.StoneSize > 0f && profile.objectInfo.name != "RockSlab"),
+                "a stone profile other than the slab is still listed");
     }
 
     [Test]

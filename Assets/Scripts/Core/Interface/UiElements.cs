@@ -22,6 +22,7 @@ namespace TheRavine.Base
         ColdLine,
         BodyCue,
         ColonyNeeds,
+        MiningBar,
         Count,
     }
 

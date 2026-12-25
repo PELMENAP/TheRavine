@@ -22,6 +22,8 @@ namespace TheRavine.EntitySystem.Critters
         int CopyNests(ref NativeArray<float3> nests);
         bool TryAddCorpse(float2 position, float energy);
         bool TryAddCorpse(float2 position, float energy, ref ViralPayload payload, bool hasPayload);
+        // Puts a lasting part of a body on free ground near it; an environment without objects keeps none.
+        bool TryLeaveObject(float2 position, int objectId, int amount) => false;
         bool TryTakeEatenPayload(out ViralPayload payload);
         float ReturnToSoil(float2 position, float amount);
         void TreadBatch(NativeArray<int2> cells, NativeArray<float> speed, NativeArray<float> maxEnergy, NativeArray<float> seconds, int count,
@@ -103,6 +105,8 @@ namespace TheRavine.EntitySystem.Critters
 
         public bool TryAddCorpse(float2 position, float energy, ref ViralPayload payload, bool hasPayload)
             => _index.TryAddCorpse(position, energy, ref payload, hasPayload);
+
+        public bool TryLeaveObject(float2 position, int objectId, int amount) => _index.TryLeaveObject(position, objectId, amount);
 
         public bool TryTakeEatenPayload(out ViralPayload payload) => _index.TryTakeEatenPayload(out payload);
 

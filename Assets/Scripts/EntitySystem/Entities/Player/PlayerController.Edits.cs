@@ -48,7 +48,9 @@ namespace TheRavine.EntityControl
 
             SetAimAddition(magnitude, aimNorm);
 
-            if (!TryLookAt(in stand, aimPlaceable != null, maxLevel, aimCell, out aimCell, out aimLevel))
+            ObjectInstInfo mined = default;
+            bool mining = !aimManual && TryLookAtMineable(in stand, out mined);
+            if (!mining && !TryLookAt(in stand, aimPlaceable != null, maxLevel, aimCell, out aimCell, out aimLevel))
             {
                 float2 target = magnitude < aimComponent.CrosshairDistance
                     ? new float2(aim.x + self.x, aim.y + self.z)
@@ -57,13 +59,19 @@ namespace TheRavine.EntityControl
                 aimLevel = AimLevelAt(in stand, aimCell, maxLevel);
             }
 
+            if (!mining) mining = IsMineable(aimCell, aimLevel, out mined);
+            AimMining(mining, in mined);
+
             Vector3 aimPosition = map.GetRealPosition(aimCell);
-            if (aimPlaceable == null && map.TryGetObject(aimCell, aimLevel, out ObjectInstInfo aimObject))
+            if (mining)
+                aimPosition = mined.Position;
+            else if (aimPlaceable == null && map.TryGetObject(aimCell, aimLevel, out ObjectInstInfo aimObject))
                 aimPosition = aimObject.Position;
             else
                 aimPosition.y = map.PlacementY(aimCell, aimInfo, aimLevel);
             crosshair.position = aimPosition;
-            UpdatePlacementPreview(self, aimPosition.y);
+            if (mining) placementOutline?.Hide();
+            else UpdatePlacementPreview(self, aimPosition.y);
 
             crosshair.gameObject.SetActive(true);
             isAccurance = true;
@@ -198,7 +206,7 @@ namespace TheRavine.EntityControl
                     cell = seen;
                     level = seenLevel;
                 }
-                entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = cell, Level = (byte)level });
+                entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = cell, Level = (byte)level, Aimed = true });
             }
         }
 
@@ -212,7 +220,7 @@ namespace TheRavine.EntityControl
         private void AimPlace(InputAction.CallbackContext obj)
         {
             if (!CanControl) return;
-            if (crosshair.gameObject.activeSelf && canPlace && aimCell != AimSnap.NoCell)
+            if (crosshair.gameObject.activeSelf && canPlace && !mineAimed && aimCell != AimSnap.NoCell)
                 Placing().Forget();
         }
 
@@ -225,7 +233,7 @@ namespace TheRavine.EntityControl
             if (ServiceLocator.Services.TryGet(out IPlacementSource placement) && placement.HasPlaceableInActiveCell())
                 entityEventBus.Invoke(playerEntity, new PlaceEvent { Position = position, Level = level });
             else
-                entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = position, Level = level });
+                entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = position, Level = level, Aimed = true });
 
             await UniTask.Delay(placeObjectDelay);
             canPlace = true;
@@ -274,26 +282,32 @@ namespace TheRavine.EntityControl
                     math.max(aimComponent.PickDistance * math.SQRT2, aimComponent.CrosshairDistance),
                     out MapGenerator generator, out ObjectSystem objects, out float reach))
             {
-                bool canReceive = !(UsesLedger && generator.TryGetObject(position, level, out ObjectInstInfo target) &&
-                    objects.GetInfo(target.PrefabID)?.InventoryItemInfo is IInventoryItemInfo item && !ledger.CanCredit(item, target.Amount));
-    
+                bool canReceive = CanReceive(generator, objects, position, level);
+
                 Vector3 self = transform.position;
                 WorldEditResult result = WorldEdits.TryPickUp(generator, objects.infoRegistry, new float2(self.x, self.z), reach,
                     position, level, canReceive, true, out prefabId, out amount);
                 ok = result == WorldEditResult.Ok;
-                if (ok && UsesLedger) ledger.Credit(objects.GetInfo(prefabId)?.InventoryItemInfo, amount);
-                if (ok)
-                {
-                    if (SimulationRules.Frame.HandleEnabled) handling.NotePicked(prefabId, amount, position);
-                    else skillGraph?.Award(EntityAction.Take, SimulationClock.Time);
-                    if (ServiceLocator.Services.TryGet(out HandleLog handled))
-                        handled.NoteTaken(Footprint.Anchor(objects.GetInfo(prefabId), position), 0);
-                }
-                if (ok && SimulationRules.Frame.BuildingsEnabled && ServiceLocator.Services.TryGet(out ColonyRegistry colonies))
-                    BuildingWorks.NoteTaken(colonies, position, level, ColonyState.PhenotypeId((playerEntity as PlayerEntity)?.Body?.Colony), in SimulationRules.Frame);
-                if (!ok) Refuse(position, EditRefusal.PickUp, result);
+                if (ok) Receive(objects, position, level, prefabId, amount);
+                else Refuse(position, EditRefusal.PickUp, result);
             }
             PickUpResultClientRpc(position, level, prefabId, amount, ok, OwnerTarget());
+        }
+
+        private bool CanReceive(MapGenerator generator, ObjectSystem objects, long position, byte level) =>
+            !(UsesLedger && generator.TryGetObject(position, level, out ObjectInstInfo target) &&
+                objects.GetInfo(target.PrefabID)?.InventoryItemInfo is IInventoryItemInfo item && !ledger.CanCredit(item, target.Amount));
+
+        // What a thing taken from the ground means for the stock, the skills and the building it was a part of.
+        private void Receive(ObjectSystem objects, long position, byte level, int prefabId, int amount)
+        {
+            if (UsesLedger) ledger.Credit(objects.GetInfo(prefabId)?.InventoryItemInfo, amount);
+            if (SimulationRules.Frame.HandleEnabled) handling.NotePicked(prefabId, amount, position);
+            else skillGraph?.Award(EntityAction.Take, SimulationClock.Time);
+            if (ServiceLocator.Services.TryGet(out HandleLog handled))
+                handled.NoteTaken(Footprint.Anchor(objects.GetInfo(prefabId), position), 0);
+            if (SimulationRules.Frame.BuildingsEnabled && ServiceLocator.Services.TryGet(out ColonyRegistry colonies))
+                BuildingWorks.NoteTaken(colonies, position, level, ColonyState.PhenotypeId((playerEntity as PlayerEntity)?.Body?.Colony), in SimulationRules.Frame);
         }
 
         [ClientRpc]

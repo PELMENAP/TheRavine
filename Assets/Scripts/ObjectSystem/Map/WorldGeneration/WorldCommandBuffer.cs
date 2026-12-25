@@ -221,7 +221,8 @@ namespace TheRavine.Generator
         NotPlaceable = 4,
         Rejected = 5,
         Refused = 6,
-        NotOwned = 7
+        NotOwned = 7,
+        NeedsTool = 8
     }
 
     public interface IBlueprintStock
@@ -266,10 +267,20 @@ namespace TheRavine.Generator
             amount = 0;
             if (!InReach(self, pos, reach)) return WorldEditResult.Refused;
             if (!canReceive) return WorldEditResult.Refused;
-            return TryPickUp(generator, registry, pos, level, flush, out prefabId, out amount);
+            return TakeOff(generator, registry, pos, level, false, flush, out prefabId, out amount);
         }
 
-        private static WorldEditResult TryPickUp(MapGenerator generator, ObjectInfoRegistry registry, long pos, int level, bool flush, out int prefabId, out int amount)
+        // The end of mining: the caller has checked the tool and the time (MiningLaw).
+        public static WorldEditResult TryMine(MapGenerator generator, ObjectInfoRegistry registry, float2 self, float reach,
+            long pos, int level, bool canReceive, bool flush, out int prefabId, out int amount)
+        {
+            prefabId = ObjectInstInfo.PlaceholderId;
+            amount = 0;
+            if (!InReach(self, pos, reach) || !canReceive) return WorldEditResult.Refused;
+            return TakeOff(generator, registry, pos, level, true, flush, out prefabId, out amount);
+        }
+
+        private static WorldEditResult TakeOff(MapGenerator generator, ObjectInfoRegistry registry, long pos, int level, bool mined, bool flush, out int prefabId, out int amount)
         {
             prefabId = ObjectInstInfo.PlaceholderId;
             amount = 0;
@@ -279,6 +290,7 @@ namespace TheRavine.Generator
 
             ObjectInfo info = registry.Get(inst.PrefabID);
             if (info == null || info.InventoryItemInfo == null) return WorldEditResult.NotPickable;
+            if (info.NeedsTool && !mined) return WorldEditResult.NeedsTool;
 
             if (!ApplyRemove(generator, pos, inst.PrefabID, level)) return WorldEditResult.Rejected;
 

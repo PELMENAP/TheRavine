@@ -306,6 +306,24 @@ public class CritterInteractionTests
         ViralPayloadPool.Release(ref env.CorpseStrain);
     }
 
+    [TestCase(1f, 0f, 9, 2)]
+    [TestCase(0f, 1f, 9, 0)]
+    [TestCase(1f, 0f, 0, 0)]
+    public void AStruckWoodEaterLeavesThreadAndNobodyElse(float wood, float plant, int threadId, int left)
+    {
+        const System.Reflection.BindingFlags Flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        typeof(SimulationRules).GetField("critterThreadId", Flags).SetValue(_rules, threadId);
+        typeof(SimulationRules).GetField("critterThreadUnits", Flags).SetValue(_rules, 2);
+        var env = new CritterTestEnvironment();
+        using var system = Make(env, new EnergyLedger());
+        int c = AddBody(system, plant, 0f, 0f, 0f, 20f);
+        Set(system.Store.Genome, CritterStore.GenomeOffset(c) + CritterGenome.IdxDietWood, wood);
+
+        Assert.IsTrue(system.TryStrike(system.Store.Pos[c], 4f, 1000f, 0f, in _p, out _));
+        Assert.AreEqual(left, env.LeftAmount);
+        Assert.AreEqual(left > 0 ? threadId : 0, env.LeftObject);
+    }
+
     [TestCase(1, true)]
     [TestCase(2, false)]
     public void AStrainReachesOnlyTheCellsAroundItsCarrier(int cellsApart, bool reached)

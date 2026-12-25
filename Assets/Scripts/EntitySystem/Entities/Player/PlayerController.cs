@@ -436,6 +436,7 @@ namespace TheRavine.EntityControl
 
         private void ResetAim()
         {
+            StopMining();
             if (crosshair != null) crosshair.gameObject.SetActive(false);
             isAccurance = false;
             aimCell = AimSnap.NoCell;

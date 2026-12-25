@@ -133,6 +133,7 @@ rest becomes a corpse. `CritterLifecycleTests` checks the ledger identity per ti
 
 ## Creatures and critters
 
+A struck wood eater leaves a thread (`docs/map/mining.md`).
 `CritterSystem.TryStrike(from, reach, power, out energy)` kills the nearest critter in reach by a rule over power and critter size
 (`StrikeChance`) and drops its body as a corpse. Agents and the player call it through `CreatureCore.StrikeCritter` with their own
 `EntityTuning`: power is `AttackDamage × critterStrikePower`, reach `AttackRange`. An agent with no food in reach sees the nearest critter as food

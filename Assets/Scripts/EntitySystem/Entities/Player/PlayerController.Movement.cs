@@ -110,7 +110,11 @@ namespace TheRavine.EntityControl
             UpdateBodyTint();
             if (IsSpawned && !IsServer) MirrorVitals();
             if (IsSpawned && IsOwner) MirrorMoney();
-            if (IsServer && IsSpawned) TickHeldServer();
+            if (IsServer && IsSpawned)
+            {
+                TickHeldServer();
+                TickMining();
+            }
             if (!IsOwner) return;
 
             UpdateHeldRequest();

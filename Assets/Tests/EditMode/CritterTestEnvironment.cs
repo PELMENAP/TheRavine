@@ -60,6 +60,16 @@ public sealed class CritterTestEnvironment : ICritterEnvironment
 
     public int CopyFruitCells(ref long[] buffer) => 0;
 
+    public int LeftObject;
+    public int LeftAmount;
+
+    public bool TryLeaveObject(float2 position, int objectId, int amount)
+    {
+        LeftObject = objectId;
+        LeftAmount += amount;
+        return true;
+    }
+
     public int FruitOriginBlock = -1;
     public bool PlantAccepts = true;
     public int  Planted;

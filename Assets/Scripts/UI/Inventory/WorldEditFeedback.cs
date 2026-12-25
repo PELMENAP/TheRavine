@@ -19,6 +19,7 @@ namespace TheRavine.Inventory
         private const float FlightArc = 60f;
 
         public const string PickUpRefusal = "Can't pick up";
+        public const string ToolRefusal = "Needs a stone maul";
 
         private static readonly Color RefusalColor = new(1f, 0.32f, 0.28f, 1f);
 
@@ -99,6 +100,7 @@ namespace TheRavine.Inventory
             {
                 case WorldEditResult.NoObject: return "Nothing here";
                 case WorldEditResult.NotPickable: return "Can't pick up";
+                case WorldEditResult.NeedsTool: return ToolRefusal;
                 case WorldEditResult.UnknownObject: return "Unknown object";
                 case WorldEditResult.NotPlaceable: return "Can't place this";
                 case WorldEditResult.NotOwned: return "Not yours";

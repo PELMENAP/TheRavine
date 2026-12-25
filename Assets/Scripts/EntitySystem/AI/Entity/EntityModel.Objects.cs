@@ -364,7 +364,8 @@ public partial class EntityModel
     {
         if (saved.HeldPrefabId == 0) return;
         var item = new ObjectInstInfo(default, saved.HeldPrefabId, saved.HeldAmount);
-        if (_objectRegistry == null || !(ObjectSensor.IsPortable(_objectRegistry.Get(saved.HeldPrefabId), in item) || ObjectTraits.CanLift(_objectRegistry.Get(saved.HeldPrefabId))))
+        if (_objectRegistry == null || !(ObjectSensor.IsPortable(_objectRegistry.Get(saved.HeldPrefabId), in item) || ObjectTraits.CanLift(_objectRegistry.Get(saved.HeldPrefabId))
+            || _objectRegistry.Get(saved.HeldPrefabId) is { NeedsTool: true }))
             throw new System.IO.InvalidDataException("Invalid held object in population checkpoint");
         HeldObject = saved.HeldPrefabId;
         HeldAmount = saved.HeldAmount;

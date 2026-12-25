@@ -83,7 +83,8 @@ namespace TheRavine.EntityControl
             Place,
             PickUp,
             Blueprint,
-            Build
+            Build,
+            Mine
         }
 
         private bool Refuse(long position, EditRefusal reason, WorldEditResult edit = WorldEditResult.Refused, PlacementResult placement = PlacementResult.Ok)

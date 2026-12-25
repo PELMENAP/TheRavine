@@ -115,6 +115,10 @@ public sealed partial class SimulationRules
     [SerializeField, Range(0f, 1f)] private float critterViralLoadStart = 0.2f;
     [Tooltip("Smallest share of wood or stone in a diet that makes a critter bite it, so that a stray mutation does not wear the forest.")]
     [SerializeField, Range(0f, 1f)] private float critterGnawMinDiet = 0.15f;
+    [Tooltip("Object id of the thread a struck wood eater leaves beside its body; 0: none. Written by Tools/Ravine/World/Create Stone Tools.")]
+    [SerializeField] private int critterThreadId;
+    [Tooltip("Threads one struck wood eater leaves.")]
+    [SerializeField] private int critterThreadUnits = 1;
     [Tooltip("Energy one bite of wood offers, before digestion and the diet share.")]
     [SerializeField] private float critterWoodBiteEnergy = 0.2f;
     [Tooltip("Share of a living tree one bite wears away; a worn-out object is removed.")]
@@ -361,6 +365,9 @@ public sealed partial class SimulationRules
         };
     }
 
+    public int CritterThreadId => critterThreadId;
+    public int CritterThreadUnits => critterThreadUnits;
+
     private int LeverTicks(int ticks) => lifeLeversEnabled ? math.clamp(ticks, 1, 8) : 1;
 
     private void ValidateCritters()
@@ -393,6 +400,8 @@ public sealed partial class SimulationRules
         critterViralCrossSpecies = math.saturate(critterViralCrossSpecies);
         critterViralEmergence = math.max(critterViralEmergence, 0f);
         critterGnawMinDiet = math.saturate(critterGnawMinDiet);
+        critterThreadId = math.max(critterThreadId, 0);
+        critterThreadUnits = math.max(critterThreadUnits, 0);
         critterWoodBiteEnergy = math.max(critterWoodBiteEnergy, 0f);
         critterWoodBitePortion = math.saturate(critterWoodBitePortion);
         critterWoodDefence = math.clamp(critterWoodDefence, 0f, 0.99f);

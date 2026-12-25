@@ -970,7 +970,9 @@ namespace TheRavine.EntitySystem.Critters
             CompletePending();
             if (!FindNearest(from, reach, in p, out int index, out float2 position, out _)) return false;
 
-            float size = new CritterGenes(_store.Genome, CritterStore.GenomeOffset(index)).Size;
+            var genes = new CritterGenes(_store.Genome, CritterStore.GenomeOffset(index));
+            float size = genes.Size;
+            bool spins = genes.DietWood > 0f && genes.DietWood >= p.GnawMinDiet;
             if (!(roll < StrikeChance(in p, power, size))) return false;
 
             energy = _store.Energy[index];
@@ -984,9 +986,17 @@ namespace TheRavine.EntitySystem.Critters
             KilledByCreature++;
             ReleaseGut(index, ref _ledger.Flows);
             Bury(index, in p, ref _ledger.Flows);
+            if (spins) LeaveThread(position);
             _store.RemoveSwapBack(index);
             _gridDirty = true;
             return true;
+        }
+
+        // What eats wood spins it: whoever strikes it down finds the thread, a creature as well as the player.
+        private void LeaveThread(float2 position)
+        {
+            SimulationRules rules = SimulationRules.Active;
+            if (rules.CritterThreadId > 0 && rules.CritterThreadUnits > 0) _env.TryLeaveObject(position, rules.CritterThreadId, rules.CritterThreadUnits);
         }
 
         public void Dispose()
