@@ -25,12 +25,14 @@ namespace TheRavine.Generator
         private const int Size       = MapGenerator.TerrainSide;
         public  const int TerrainCells = Size * Size;
         public  const int BuildCells   = MapGenerator.BuildCells;
+        public  const int MaxObjects   = BuildCells * 8;
         public  const byte NotGenerated = byte.MaxValue;
 
         public NativeArray<float>          HeightRaw;
         public readonly NativeArray<int>   BiomeMap;
         public NativeArray<int>            Occupancy;
-        public NativeArray<byte>           LevelMask;
+        // How many levels above the ground one are taken in a cell; which ones, only UpperHandles knows.
+        public NativeArray<byte>           UpperCount;
         public NativeParallelHashMap<int, int> UpperHandles;
         public NativeParallelHashMap<int, float> HeightEdits;
         public NativeList<ObjectInstInfo>  Objects;
@@ -122,7 +124,7 @@ namespace TheRavine.Generator
             HeightRaw      = new NativeArray<float> (TerrainCells, Allocator.Persistent);
             BiomeMap       = new NativeArray<int>   (TerrainCells, Allocator.Persistent);
             Occupancy      = new NativeArray<int>   (BuildCells, Allocator.Persistent);
-            LevelMask      = new NativeArray<byte>  (BuildCells, Allocator.Persistent);
+            UpperCount     = new NativeArray<byte>  (BuildCells, Allocator.Persistent);
             UpperHandles   = new NativeParallelHashMap<int, int>(16, Allocator.Persistent);
             HeightEdits    = new NativeParallelHashMap<int, float>(16, Allocator.Persistent);
             MoveCost       = new NativeArray<byte>  (TerrainCells, Allocator.Persistent);
@@ -175,7 +177,7 @@ namespace TheRavine.Generator
         public unsafe ObstacleChunk ObstacleView() => new ObstacleChunk
         {
             Occupancy = (int*)Occupancy.GetUnsafeReadOnlyPtr(),
-            LevelMask = (byte*)LevelMask.GetUnsafeReadOnlyPtr(),
+            UpperCount = (byte*)UpperCount.GetUnsafeReadOnlyPtr(),
             Elevated  = (int*)ElevatedCount.GetUnsafeReadOnlyPtr(),
             Objects   = Objects.GetUnsafeList()
         };
@@ -236,10 +238,7 @@ namespace TheRavine.Generator
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static byte SpanMask(int baseLevel, int levels) => (byte)(((1 << levels) - 1) << baseLevel);
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static int UpperKey(int cellIdx, int level) => (cellIdx << 3) | level;
+        private static int UpperKey(int cellIdx, int level) => (cellIdx << ObjectInfo.LevelShift) | level;
 
         public PlacementResult CanAdd(int primaryIdx, ReadOnlySpan<int> additionalIdxs, int levels, int baseLevel) =>
             Validate(primaryIdx, additionalIdxs, levels, baseLevel);
@@ -248,6 +247,7 @@ namespace TheRavine.Generator
         {
             bool ground = baseLevel == 0;
             if ((uint)primaryIdx >= BuildCells) return PlacementResult.OutOfBounds;
+            if (Objects.Length >= MaxObjects) return PlacementResult.ChunkFull;
             if (ground && Occupancy[primaryIdx] != 0) return PlacementResult.Occupied;
 
             int secCount = additionalIdxs.Length;
@@ -264,16 +264,23 @@ namespace TheRavine.Generator
 
             if (levels < 1 || baseLevel < 0 || baseLevel + levels > ObjectInfo.MaxLevels) return PlacementResult.InvalidLevels;
 
-            byte upper = (byte)(SpanMask(baseLevel, levels) & 0xFE);
-            if (upper != 0 && !UpperLevelsFree(primaryIdx, additionalIdxs, upper)) return PlacementResult.UpperLevelOccupied;
+            if (!UpperLevelsFree(primaryIdx, additionalIdxs, baseLevel, levels)) return PlacementResult.UpperLevelOccupied;
             return PlacementResult.Ok;
         }
 
-        private bool UpperLevelsFree(int primaryIdx, ReadOnlySpan<int> additionalIdxs, byte upperMask)
+        private bool UpperLevelsFree(int primaryIdx, ReadOnlySpan<int> additionalIdxs, int baseLevel, int levels)
         {
-            if ((LevelMask[primaryIdx] & upperMask) != 0) return false;
+            if (!UpperLevelsFree(primaryIdx, baseLevel, levels)) return false;
             for (int i = 0; i < additionalIdxs.Length; i++)
-                if ((LevelMask[additionalIdxs[i]] & upperMask) != 0) return false;
+                if (!UpperLevelsFree(additionalIdxs[i], baseLevel, levels)) return false;
+            return true;
+        }
+
+        private bool UpperLevelsFree(int cellIdx, int baseLevel, int levels)
+        {
+            if (UpperCount[cellIdx] == 0) return true;
+            for (int l = baseLevel > 0 ? baseLevel : 1; l < baseLevel + levels; l++)
+                if (UpperHandles.ContainsKey(UpperKey(cellIdx, l))) return false;
             return true;
         }
 
@@ -282,13 +289,12 @@ namespace TheRavine.Generator
             int first = baseLevel > 0 ? baseLevel : 1;
             for (int l = first; l < baseLevel + levels; l++)
             {
-                byte bit = (byte)(1 << l);
                 UpperHandles[UpperKey(primaryIdx, l)] = handle;
-                SetLevelBit(primaryIdx, bit);
+                UpperCount[primaryIdx]++;
                 for (int i = 0; i < additionalIdxs.Length; i++)
                 {
                     UpperHandles[UpperKey(additionalIdxs[i], l)] = handle;
-                    SetLevelBit(additionalIdxs[i], bit);
+                    UpperCount[additionalIdxs[i]]++;
                 }
             }
         }
@@ -298,13 +304,12 @@ namespace TheRavine.Generator
             int first = obj.BaseLevel > 0 ? obj.BaseLevel : 1;
             for (int l = first; l < obj.BaseLevel + obj.Levels; l++)
             {
-                byte mask = (byte)~(1 << l);
                 UpperHandles.Remove(UpperKey(obj.PrimaryIdx, l));
-                LevelMask[obj.PrimaryIdx] &= mask;
+                UpperCount[obj.PrimaryIdx]--;
                 for (int i = 0; i < obj.SecondaryCount; i++)
                 {
                     UpperHandles.Remove(UpperKey(obj.SecondaryIdxs[i], l));
-                    LevelMask[obj.SecondaryIdxs[i]] &= mask;
+                    UpperCount[obj.SecondaryIdxs[i]]--;
                 }
             }
         }
@@ -328,32 +333,15 @@ namespace TheRavine.Generator
             for (int l = 0; l < levels; l++)
             {
                 byte level = (byte)l;
-                byte bit   = (byte)(1 << l);
 
                 cells[n++] = new LevelCell(anchor, level);
-                if (l > 0) SetLevelBit(anchor, bit);
 
                 for (int i = 0; i < additionalIdxs.Length; i++)
-                {
                     cells[n++] = new LevelCell(additionalIdxs[i], level);
-                    if (l > 0) SetLevelBit(additionalIdxs[i], bit);
-                }
             }
 
             buildings ??= new Dictionary<int, BuildingVolume>();
             buildings[anchor] = new BuildingVolume(anchor, levels, cells);
-        }
-
-        private void SetLevelBit(int cellIdx, byte bit) => LevelMask[cellIdx] = (byte)(LevelMask[cellIdx] | bit);
-
-        private void ClearVolume(BuildingVolume volume)
-        {
-            for (int i = 0; i < volume.Cells.Length; i++)
-            {
-                LevelCell cell = volume.Cells[i];
-                if (cell.Level == 0) continue;
-                LevelMask[cell.LocalIdx] = (byte)(LevelMask[cell.LocalIdx] & ~(1 << cell.Level));
-            }
         }
 
         public bool TryGetBuilding(int anchorIdx, out BuildingVolume volume)
@@ -362,13 +350,13 @@ namespace TheRavine.Generator
             return buildings != null && buildings.TryGetValue(anchorIdx, out volume);
         }
 
-        public bool HasRoofAt(int cellIdx) => (uint)cellIdx < BuildCells && LevelMask[cellIdx] != 0;
+        public bool HasRoofAt(int cellIdx) => (uint)cellIdx < BuildCells && UpperCount[cellIdx] != 0;
 
         public bool HasLevelAt(int cellIdx, int level)
         {
             if ((uint)cellIdx >= BuildCells || (uint)level >= (uint)ObjectInfo.MaxLevels) return false;
             if (level == 0) return Occupancy[cellIdx] != 0;
-            return (LevelMask[cellIdx] & (1 << level)) != 0 || UpperHandles.ContainsKey(UpperKey(cellIdx, level));
+            return UpperCount[cellIdx] != 0 && UpperHandles.ContainsKey(UpperKey(cellIdx, level));
         }
 
         public bool TryGetObject(int cellIdx, int level, out ObjectInstInfo info)
@@ -450,8 +438,7 @@ namespace TheRavine.Generator
 
             ObjectInstInfo obj = Objects[objIdx];
 
-            if (obj.BaseLevel == 0 && buildings != null && buildings.Remove(obj.PrimaryIdx, out BuildingVolume volume))
-                ClearVolume(volume);
+            if (obj.BaseLevel == 0) buildings?.Remove(obj.PrimaryIdx);
 
             if (obj.BaseLevel == 0)
             {
@@ -504,7 +491,7 @@ namespace TheRavine.Generator
             unsafe
             {
                 UnsafeUtility.MemClear(Occupancy.GetUnsafePtr(), (long)BuildCells * sizeof(int));
-                UnsafeUtility.MemClear(LevelMask.GetUnsafePtr(), BuildCells);
+                UnsafeUtility.MemClear(UpperCount.GetUnsafePtr(), BuildCells);
             }
 
             for (int i = 0; i < Objects.Length; i++)
@@ -610,7 +597,7 @@ namespace TheRavine.Generator
             if (HeightRaw.IsCreated)      HeightRaw.Dispose();
             if (BiomeMap.IsCreated)       BiomeMap.Dispose();
             if (Occupancy.IsCreated)      Occupancy.Dispose();
-            if (LevelMask.IsCreated)      LevelMask.Dispose();
+            if (UpperCount.IsCreated)     UpperCount.Dispose();
             if (UpperHandles.IsCreated)   UpperHandles.Dispose();
             if (HeightEdits.IsCreated)    HeightEdits.Dispose();
             if (MoveCost.IsCreated)       MoveCost.Dispose();

@@ -15,7 +15,7 @@ namespace TheRavine.Generator
     public sealed class ChunkStore
     {
         private const int Magic  = 0x4B435652;
-        private const int Format = 15;
+        private const int Format = 16;
         private const int MinFormat = 8;
         private const int RavineFormat = 5;
         private const int HumusFormat = 7;
@@ -27,7 +27,7 @@ namespace TheRavine.Generator
         public const float MaxSoilEnergy = 1e7f;
         public const float MaxCorpseEnergy = 1e6f;
         private const int MaxPayloadCodons = 96;
-        public const long MaxFileBytes = 80L + ChunkData.BuildCells * 64L + ChunkData.TerrainCells * (8L + 32L + 2L * MaxPayloadCodons) + SoilGrid.Cells * (4L + 1L);
+        public const long MaxFileBytes = 80L + ChunkData.MaxObjects * 64L + ChunkData.TerrainCells * (8L + 32L + 2L * MaxPayloadCodons) + SoilGrid.Cells * (4L + 1L);
 
         private string _directory;
         private readonly int _seed;
@@ -439,7 +439,7 @@ namespace TheRavine.Generator
                     }
 
                     int count = reader.ReadInt32();
-                    if (count < 0 || count > ChunkData.BuildCells) return false;
+                    if (count < 0 || count > ChunkData.MaxObjects) return false;
 
                     int unknown = 0;
 

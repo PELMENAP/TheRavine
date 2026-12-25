@@ -26,7 +26,7 @@ public class BuildGridTests
 
         Assert.AreEqual(MapGenerator.BuildCells, ChunkData.BuildCells);
         Assert.AreEqual(ChunkData.BuildCells, chunk.Occupancy.Length);
-        Assert.AreEqual(ChunkData.BuildCells, chunk.LevelMask.Length);
+        Assert.AreEqual(ChunkData.BuildCells, chunk.UpperCount.Length);
 
         Assert.AreEqual(ChunkData.TerrainCells, chunk.HeightRaw.Length);
         Assert.AreEqual(ChunkData.TerrainCells, chunk.BiomeMap.Length);

@@ -39,7 +39,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - Helpers: `WorldToChunk`, `WorldToLocalIdxTerrain/Build`, `CellToChunkTerrain/Build`, `BuildCellOf`, `TerrainIdxOfBuild`, `BuildAnchorOf`. Random tick, NAL and fire read the anchor build cell.
 - Noise: `Noise`, settings `NoiseLayerSettings`. Chunk jobs: `BiomeModifierJob`, `LocalReliefJob`, `HydraulicErosionJob`, `TerrainFinalizeJob`; spawn: `SpawnLayerJob`.
 - Landform layer (local terrain, river and erosion rules): `docs/map/landforms.md`.
-- Ravine shape (`RavineProfile`, plateau generator `plateauSettings`, relative water `MapGenerator.AboveWater`, mountain range `RavineRidge`, chunk file format 15): `docs/map/ravine.md`.
+- Ravine shape (`RavineProfile`, plateau generator `plateauSettings`, relative water `MapGenerator.AboveWater`, mountain range `RavineRidge`, chunk file format 16): `docs/map/ravine.md`.
 
 ## Frame flow
 
@@ -72,13 +72,13 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 ## Objects
 
 - `ObjectInfo` (`Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs`): data of an object kind; `BehaviourType` is `None`, `NAL` or `GROW`.
-- Multi-level buildings: `ObjectInfo.Levels` up to `ObjectInfo.MaxLevels`; `ChunkData.LevelMask` is one byte per cell.
+- Multi-level buildings: `ObjectInfo.Levels` up to `ObjectInfo.MaxLevels` (64). A chunk stays flat: upper levels are entries of `ChunkData.UpperHandles`; `ChunkData.MaxObjects` bounds it.
 - `ChunkData.TryGetBuilding` returns a `BuildingVolume` only for buildings with more than one level.
 - Occupancy queries: `MapGenerator.IsOccupiedAt`, `ChunkData.HasLevelAt`. Footprints: `Footprint.cs`. Placement results: `PlacementResult.cs`.
 - Spread on death or pick-up: `SpreadPattern` in `Assets/Scripts/ObjectSystem/ObjectInfo/SpreadPattern.cs`.
 - Blueprint: `BlueprintInfo` (`Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintInfo.cs`), a bottom-first list of cell offsets (in cells), level and object id; `TryValidate` gives `BlueprintReject`.
 - `WorldEdits.CanPlace` and `TryPlace` share one validation (`MapGenerator.CanPlaceSnapped`); `TryPlaceBlueprint` dry-runs every cell, then applies in order and flushes once.
-- Roof: `ChunkData.LevelMask` sets bits for levels above 0 on the primary and footprint cells, never bit 0; `MapGenerator.HasRoofAt` reads it for loaded chunks only (`CreatureCore.Sheltered`).
+- Roof: `ChunkData.UpperCount` counts the taken levels above 0 of the primary and footprint cells; `MapGenerator.HasRoofAt` reads it for loaded chunks only (`CreatureCore.Sheltered`).
 - Trees: `Assets/Scripts/ObjectSystem/TreeGenerator/`. Wind: `WindField` and `WindSampler` in `Assets/Scripts/ObjectSystem/Wind/WindField.cs`.
 - Structures generated with the chunk (ruins, groves, stone rows): `docs/map/structures.md`.
 

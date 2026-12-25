@@ -36,8 +36,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 637 |
 | `Assets/Tests/EditMode/WillTests.cs` | 637 |
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 632 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 625 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 612 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 602 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 595 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 594 |
@@ -54,6 +54,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 535 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
+| `Assets/Tests/EditMode/ChunkStoreTests.cs` | 531 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 529 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 519 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 519 |
@@ -1617,62 +1618,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 616 RemoveSwapBack
   - 624 Dispose
 
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
-
-- 23–624 class ChunkData
-  - 50 SetFoodTable
-  - 62 SetGnawTable
-  - 66 IsGnawPrefab
-  - 69 WearOf
-  - 72 WearOf
-  - 81 IsFoodPrefab
-  - 120 ChunkData
-  - 137 CompactionAt
-  - 139 AddCompaction
-  - 150 RelaxCompaction
-  - 169 RestoreCompaction
-  - 185 TryAddObject
-  - 189 TryAddObject
-  - 192 TryAddObject
-  - 195 TryAddObject
-  - 238 SpanMask
-  - 241 UpperKey
-  - 244 CanAdd
-  - 247 Validate
-  - 272 UpperLevelsFree
-  - 280 RegisterUpper
-  - 296 UnregisterUpper
-  - 312 RemapUpper
-  - 323 AddVolume
-  - 347 SetLevelBit
-  - 349 ClearVolume
-  - 359 TryGetBuilding
-  - 365 HasRoofAt
-  - 367 HasLevelAt
-  - 374 TryGetObject
-  - 388 TryGetObject
-  - 403 TerrainCellOccupied
-  - 411 TryGetTerrainCellObject
-  - 414 TryGetTerrainCellObject
-  - 427 RemoveTerrainCellObject
-  - 430 RemoveObject
-  - 432 RemoveObject
-  - 500 ClearDirty
-  - 502 ClearObjects
-  - 527 SetHeight
-  - 540 RestoreHeight
-  - 551 LevelsAt
-  - 553 MarkPersisted
-  - 554 MarkPersistedAt
-  - 555 MarkEcologyPersistedAt
-  - 557 CommitRestore
-  - 564 ResetForReuse
-  - 588 CommitErosion
-  - 595 InvalidateWater
-  - 603 CommitGeneration
-  - 608 Dispose
-  - 55–59 struct WearMark
-
 ## `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs`
 
 - 8–8 enum CargoKind
@@ -1717,6 +1662,60 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 587 MissingCells
 - 598–619 class CaravanRaid
   - 600 Try
+
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
+
+- 23–611 class ChunkData
+  - 52 SetFoodTable
+  - 64 SetGnawTable
+  - 68 IsGnawPrefab
+  - 71 WearOf
+  - 74 WearOf
+  - 83 IsFoodPrefab
+  - 122 ChunkData
+  - 139 CompactionAt
+  - 141 AddCompaction
+  - 152 RelaxCompaction
+  - 171 RestoreCompaction
+  - 187 TryAddObject
+  - 191 TryAddObject
+  - 194 TryAddObject
+  - 197 TryAddObject
+  - 240 UpperKey
+  - 243 CanAdd
+  - 246 Validate
+  - 271 UpperLevelsFree
+  - 279 UpperLevelsFree
+  - 287 RegisterUpper
+  - 302 UnregisterUpper
+  - 317 RemapUpper
+  - 328 AddVolume
+  - 347 TryGetBuilding
+  - 353 HasRoofAt
+  - 355 HasLevelAt
+  - 362 TryGetObject
+  - 376 TryGetObject
+  - 391 TerrainCellOccupied
+  - 399 TryGetTerrainCellObject
+  - 402 TryGetTerrainCellObject
+  - 415 RemoveTerrainCellObject
+  - 418 RemoveObject
+  - 420 RemoveObject
+  - 487 ClearDirty
+  - 489 ClearObjects
+  - 514 SetHeight
+  - 527 RestoreHeight
+  - 538 LevelsAt
+  - 540 MarkPersisted
+  - 541 MarkPersistedAt
+  - 542 MarkEcologyPersistedAt
+  - 544 CommitRestore
+  - 551 ResetForReuse
+  - 575 CommitErosion
+  - 582 InvalidateWater
+  - 590 CommitGeneration
+  - 595 Dispose
+  - 57–61 struct WearMark
 
 ## `Assets/Tests/EditMode/SkillGraphTests.cs`
 
@@ -2259,6 +2258,33 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 513–532 class FarBatchMath
   - 519 ShadowOnlyBatchIndex
   - 526 BatchIndex
+
+## `Assets/Tests/EditMode/ChunkStoreTests.cs`
+
+- 13–531 class ChunkStoreTests
+  - 21 SetUp
+  - 30 TearDown
+  - 38 Info
+  - 40 RestoredChunkKeepsObjectsOccupancyAndLevels
+  - 71 RestoredLegacyFoodKeepsItsCellAndReceivesPickupAmount
+  - 109 EcologyAndCorpsesRoundTrip
+  - 136 AnObjectOnTheHighestLevelSurvivesFileAndSnapshot
+  - 153 AFileOfTheLowerWorldKeepsItsLevels
+  - 167 FilesOfAnOlderFormatAreRefused
+  - 187 TreeSeedsRoundTripAndAFileWithoutThemStillLoads
+  - 211 LoadedEcologyRestoresIndexOnce
+  - 263 LoadedEcologyWaitsForFoodCatalog
+  - 312 CheckpointPersistsSoilWithoutWorldEdits
+  - 352 SnapshotFromAnotherSeedIsIgnored
+  - 365 FileOf
+  - 368 IndexOf
+  - 381 AssertRestoreRefused
+  - 389 NonFiniteObjectPositionIsRejected
+  - 414 NonFiniteTerrainEditHeightIsRejected
+  - 437 ObjectsMissingFromTheCatalogAreSkipped
+  - 466 OversizedFileIsRejectedWithoutReading
+  - 483 RandomTailsAfterAValidHeaderNeverThrow
+  - 507 PreBuildGridFilesAreRefusedEverywhere
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs`
 

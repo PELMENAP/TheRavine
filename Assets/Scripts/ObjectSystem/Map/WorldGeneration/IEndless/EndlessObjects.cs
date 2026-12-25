@@ -10,17 +10,37 @@ namespace TheRavine.Generator.EndlessGenerators
     public sealed class EndlessObjects : IEndless, IObjectViewMotionHost
     {
         private const int ViewCapacity = MapGenerator.WindowSide * MapGenerator.WindowSide;
-        private const int LevelShift = 3;
-        private const int SlotCount = ChunkData.BuildCells << LevelShift;
+        private const int LevelMask = ObjectInfo.MaxLevels - 1;
 
+        private struct Slot
+        {
+            public PooledObject Object;
+            public int Stamp;
+        }
+
+        // The ground has a slot for every cell, a level above it only where something stands.
         private sealed class ChunkView
         {
             public long Key;
             public int Version;
-            public int CellCount;
-            public readonly PooledObject[] ByCell = new PooledObject[SlotCount];
-            public readonly int[] Stamp = new int[SlotCount];
-            public readonly int[] Cells = new int[SlotCount];
+            public readonly List<int> Cells = new(256);
+            private readonly Slot[] ground = new Slot[ChunkData.BuildCells];
+            private readonly Dictionary<int, Slot> upper = new();
+
+            public Slot this[int cell]
+            {
+                get
+                {
+                    if ((cell & LevelMask) == 0) return ground[cell >> ObjectInfo.LevelShift];
+                    return upper.TryGetValue(cell, out Slot slot) ? slot : default;
+                }
+                set
+                {
+                    if ((cell & LevelMask) == 0) ground[cell >> ObjectInfo.LevelShift] = value;
+                    else if (value.Object == null) upper.Remove(cell);
+                    else upper[cell] = value;
+                }
+            }
         }
 
         private readonly MapGenerator generator;
@@ -80,7 +100,6 @@ namespace TheRavine.Generator.EndlessGenerators
 
                 view = freeViews.Count > 0 ? freeViews.Pop() : new ChunkView();
                 view.Key = key;
-                view.CellCount = 0;
                 views[key] = view;
 
                 Refresh(view, cd, false);
@@ -99,8 +118,11 @@ namespace TheRavine.Generator.EndlessGenerators
         public void OnGrowthFinished(long viewKey, int cell, PooledObject grown, PoolManager.Pool next, Vector3 nextPosition)
         {
             grown.Owner.Release(grown);
-            if (!views.TryGetValue(viewKey, out ChunkView view) || view.ByCell[cell] != grown) return;
-            view.ByCell[cell] = next.Get(nextPosition);
+            if (!views.TryGetValue(viewKey, out ChunkView view)) return;
+            Slot slot = view[cell];
+            if (slot.Object != grown) return;
+            slot.Object = next.Get(nextPosition);
+            view[cell] = slot;
         }
 
         private void Refresh(ChunkView view, ChunkData cd, bool animate)
@@ -116,10 +138,10 @@ namespace TheRavine.Generator.EndlessGenerators
                 PoolManager.Pool pool = poolByDense[dense];
                 if (pool == null || (uint)info.PrimaryIdx >= ChunkData.BuildCells || info.BaseLevel >= ObjectInfo.MaxLevels) continue;
 
-                int cell = (info.PrimaryIdx << LevelShift) | info.BaseLevel;
+                int cell = (info.PrimaryIdx << ObjectInfo.LevelShift) | info.BaseLevel;
                 Vector3 position = info.Position;
 
-                PooledObject current = view.ByCell[cell];
+                PooledObject current = view[cell].Object;
                 if (current != null)
                 {
                     if (current.Owner == pool)
@@ -127,44 +149,43 @@ namespace TheRavine.Generator.EndlessGenerators
                         if (motion.TryGetSlot(current, out ObjectViewMotion.Slot running) && running.Kind == ObjectViewMotion.Kind.Grow)
                             motion.Cancel(current);
                         if (current.Position != position) pool.Move(current, position);
-                        view.Stamp[cell] = s;
+                        view[cell] = new Slot { Object = current, Stamp = s };
                         continue;
                     }
 
                     if (animate && TryGrow(view, cell, current, pool, info.PrefabID, position))
                     {
-                        view.Stamp[cell] = s;
+                        view[cell] = new Slot { Object = current, Stamp = s };
                         continue;
                     }
                     Dismiss(view, current, animate);
                 }
                 else
                 {
-                    view.Cells[view.CellCount++] = cell;
+                    view.Cells.Add(cell);
                 }
 
                 PooledObject created = pool.Get(position);
-                view.ByCell[cell] = created;
-                view.Stamp[cell] = s;
+                view[cell] = new Slot { Object = created, Stamp = s };
                 if (animate) motion.PopIn(created, view.Key);
             }
 
             int write = 0;
-            for (int k = 0; k < view.CellCount; k++)
+            for (int k = 0; k < view.Cells.Count; k++)
             {
                 int cell = view.Cells[k];
-                if (view.Stamp[cell] == s)
+                Slot slot = view[cell];
+                if (slot.Stamp == s)
                 {
                     view.Cells[write++] = cell;
                     continue;
                 }
 
-                PooledObject obj = view.ByCell[cell];
-                if (obj != null) Dismiss(view, obj, animate);
-                view.ByCell[cell] = null;
+                if (slot.Object != null) Dismiss(view, slot.Object, animate);
+                view[cell] = default;
             }
 
-            view.CellCount = write;
+            view.Cells.RemoveRange(write, view.Cells.Count - write);
             view.Version = cd.Version;
         }
 
@@ -243,15 +264,15 @@ namespace TheRavine.Generator.EndlessGenerators
         private void ReleaseView(ChunkView view)
         {
             motion.CancelView(view.Key);
-            for (int k = 0; k < view.CellCount; k++)
+            for (int k = 0; k < view.Cells.Count; k++)
             {
                 int cell = view.Cells[k];
-                PooledObject obj = view.ByCell[cell];
+                PooledObject obj = view[cell].Object;
                 obj?.Owner.Release(obj);
-                view.ByCell[cell] = null;
+                view[cell] = default;
             }
 
-            view.CellCount = 0;
+            view.Cells.Clear();
         }
 
         public void Dispose()
