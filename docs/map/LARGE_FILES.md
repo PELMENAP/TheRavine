@@ -12,7 +12,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1025 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 933 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 870 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 878 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 854 |
 | `Assets/Tests/EditMode/CellTests.cs` | 851 |
@@ -30,7 +30,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 670 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 672 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 637 |
@@ -533,7 +533,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs`
 
-- 12–870 class EntityModel
+- 12–878 class EntityModel
   - 32 Activate
   - 33 Deactivate
   - 48 AssignId
@@ -550,41 +550,41 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 209 SetLeader
   - 221 SetFlock
   - 223 BuildBoidAgent
-  - 285 SelectHuntTarget
-  - 312 RestoreCondition
-  - 338 RestoreParent
-  - 340 AssignCaste
-  - 353 SyncCount
-  - 370 ClearCount
-  - 379 ActionMask
-  - 389 SetLastAction
-  - 399 CreateActionTimes
-  - 406 SinceAction
-  - 413 NoteThreatDisplay
-  - 417 TryGetKinTarget
-  - 449 NextPlanSide
-  - 455 Carry
-  - 465 TakeCarried
-  - 473 ReceiveFood
-  - 479 IngestFood
-  - 487 ConsumeReceivedFood
-  - 497 Warn
-  - 509 NoteVictim
-  - 530 TryGetThreatSource
-  - 558 IsDryNestSite
-  - 594 MarkDeathPending
-  - 631 InvalidateCachedFood
-  - 633 StrikeCritter
-  - 643 TryHuntCritter
-  - 676 TryStartAttackCooldown
-  - 684 SetUp
-  - 692 RequestReproduce
-  - 696 TakeSeed
-  - 706 Configure
-  - 787 Init
-  - 827 InterruptCommand
-  - 829 Dispose
-  - 852 DeepClean
+  - 288 SelectHuntTarget
+  - 317 RestoreCondition
+  - 343 RestoreParent
+  - 345 AssignCaste
+  - 358 SyncCount
+  - 375 ClearCount
+  - 384 ActionMask
+  - 394 SetLastAction
+  - 404 CreateActionTimes
+  - 411 SinceAction
+  - 418 NoteThreatDisplay
+  - 422 TryGetKinTarget
+  - 454 NextPlanSide
+  - 460 Carry
+  - 470 TakeCarried
+  - 478 ReceiveFood
+  - 484 IngestFood
+  - 492 ConsumeReceivedFood
+  - 502 Warn
+  - 514 NoteVictim
+  - 535 TryGetThreatSource
+  - 563 IsDryNestSite
+  - 599 MarkDeathPending
+  - 636 InvalidateCachedFood
+  - 638 StrikeCritter
+  - 648 TryHuntCritter
+  - 681 TryStartAttackCooldown
+  - 689 SetUp
+  - 697 RequestReproduce
+  - 701 TakeSeed
+  - 711 Configure
+  - 792 Init
+  - 832 InterruptCommand
+  - 834 Dispose
+  - 857 DeepClean
   - 14–14 enum FitnessEvent
 
 ## `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`
@@ -1430,7 +1430,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
-- 11–670 class EntityModel
+- 11–672 class EntityModel
   - 24 IsAliveForTick
   - 27 SubmitDecision
   - 36 BeginCycle
@@ -1439,13 +1439,13 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 72 UpdateDormancy
   - 89 RunCycleHead
   - 174 RunCycleTail
-  - 532 NoteHungryTime
-  - 546 ComputePlanHints
-  - 607 EndCycle
-  - 627 NotifyView
-  - 629 StartDecision
-  - 646 ComputeDangerLevel
-  - 659 ComputeBreedReadiness
+  - 534 NoteHungryTime
+  - 548 ComputePlanHints
+  - 609 EndCycle
+  - 629 NotifyView
+  - 631 StartDecision
+  - 648 ComputeDangerLevel
+  - 661 ComputeBreedReadiness
 
 ## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
 

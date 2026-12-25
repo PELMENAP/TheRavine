@@ -76,6 +76,10 @@ public sealed partial class SimulationRules
         public readonly float FamiliarityGift;
         public readonly float FamiliarityCalm;
         public readonly float FamiliarityHuntMul;
+        public readonly float FamiliarityNearMul;
+        public readonly float FamiliarityForgetTau;
+        public readonly float FamiliarityGrudge;
+        public readonly bool FamiliarityTruce;
         public readonly float PackRadius;
         public readonly float PackRate;
         public readonly float PackBoidSeparation;
@@ -876,6 +880,10 @@ public sealed partial class SimulationRules
             FamiliarityGift = r.familiarityGift;
             FamiliarityCalm = r.familiarityCalm;
             FamiliarityHuntMul = r.familiarityHuntMul;
+            FamiliarityNearMul = r.familiarityNearMul;
+            FamiliarityForgetTau = r.familiarityForgetTau;
+            FamiliarityGrudge = r.familiarityGrudge;
+            FamiliarityTruce = r.familiarityTruce;
             PackRadius = r.packRadius;
             PackRate = r.packRate;
             PackBoidSeparation = r.packBoidSeparation;

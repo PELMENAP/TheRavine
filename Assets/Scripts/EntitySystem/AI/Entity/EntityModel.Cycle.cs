@@ -241,9 +241,12 @@ public partial class EntityModel
         StatsComponent    playerStats    = null;
         VirologyComponent playerVirology = null;
         _playerValid = _players != null
-            && _players.TryFindNearest(self, detect, out _playerPos, out _playerDistance, out _playerTransform,
+            && _players.TryFindNearest(self, detect, KinSpared, out _playerPos, out _playerDistance, out _playerTransform,
                 out playerStats, out playerVirology);
         if (!_playerValid) _playerTransform = null;
+        var stranger = ValidForeign;
+        _foreignFamiliarity = stranger != null ? MeetStranger(stranger.Stats, _nearestForeignDistance, detect, nowD, dt, in rules) : 0f;
+        _playerFamiliarity  = _playerValid ? MeetStranger(playerStats, _playerDistance, detect, nowD, dt, in rules) : 0f;
         PerceptionMarker.End();
         _nestFood = ComputeNestFood(nest, in rules);
         UpdateTerritory(nest, in self, dt, in rules);
@@ -264,8 +267,7 @@ public partial class EntityModel
         ReadForeignVitals(playerStats, playerVirology, out float foreignHp, out float foreignEnergy, out float foreignViral,
             out StatsComponent foreignSource);
         _targetWeak = foreignSource != null && foreignHp < rules.HuntFinishHp;
-        bool sameStranger = foreignSource != null && ReferenceEquals(foreignSource, _harmKey);
-        _familiarity = sameStranger ? FamiliarityMath.Grow(_familiarity, dt, rules.FamiliarityTau) : 0f;
+        _familiarity = foreignSource == null ? 0f : _foreignSourceModel != null ? _foreignFamiliarity : _playerFamiliarity;
         float foreignHarm = ReferenceEquals(foreignSource, _harmKey) ? math.max(0f, _harmPrevHp - foreignHp) : 0f;
         _harmKey    = foreignSource;
         _harmModel  = _foreignSourceModel;

@@ -96,6 +96,14 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float familiarityGift = 0.5f;
     [SerializeField, FrameField] private float familiarityCalm = 0.6f;
     [SerializeField, FrameField] private float familiarityHuntMul = 1f;
+    [Tooltip("How many times faster a stranger is learned at arm's length than at the edge of sight.")]
+    [SerializeField, FrameField] private float familiarityNearMul = 3f;
+    [Tooltip("Seconds in which the familiarity of a stranger out of sight falls e times.")]
+    [SerializeField, FrameField] private float familiarityForgetTau = 600f;
+    [Tooltip("Seconds after a blow in which the struck creature and its kin near do not get used to the one that struck.")]
+    [SerializeField, FrameField] private float familiarityGrudge = 60f;
+    [Tooltip("A sated civil creature does not hunt a stranger whose familiarity is above familiarityCalm.")]
+    [SerializeField, FrameField] private bool familiarityTruce = true;
     [SerializeField, FrameField] private float packRadius = 25f;
     [SerializeField, FrameField] private float packRate = 0.6f;
     [SerializeField, FrameField] private float packBoidSeparation = 1f;
@@ -206,6 +214,10 @@ public sealed partial class SimulationRules
     public float FamiliarityGift => familiarityGift;
     public float FamiliarityCalm => familiarityCalm;
     public float FamiliarityHuntMul => familiarityHuntMul;
+    public float FamiliarityNearMul => familiarityNearMul;
+    public float FamiliarityForgetTau => familiarityForgetTau;
+    public float FamiliarityGrudge => familiarityGrudge;
+    public bool FamiliarityTruce => familiarityTruce;
     public float PackRadius => packRadius;
     public float PackRate => packRate;
     public float PackBoidSeparation => packBoidSeparation;
