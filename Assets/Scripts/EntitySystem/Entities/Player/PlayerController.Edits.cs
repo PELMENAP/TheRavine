@@ -36,10 +36,11 @@ namespace TheRavine.EntityControl
                 return;
             }
 
-            if (map == null) return;
+            if (map == null || map.Settings == null) return;
             Vector3 self = transform.position;
-            UpdateAimLevel(self);
-            if (currentController is PCController pc) pc.SetAimPlaneY(AimPlaneY(self));
+            AimStand stand = StandAt(self);
+            int maxLevel = UpdateAimLevel(in stand);
+            if (currentController is PCController pc) pc.SetAimPlaneY(stand.WorkY + aimRaise * map.Settings.levelHeight);
 
             Vector2 aim = currentController.GetAim();
             Vector2 aimNorm = aim.normalized;
@@ -47,12 +48,15 @@ namespace TheRavine.EntityControl
 
             SetAimAddition(magnitude, aimNorm);
 
+            if (!TryLookAt(in stand, aimPlaceable != null, maxLevel, aimCell, out aimCell, out aimLevel))
+            {
+                float2 target = magnitude < aimComponent.CrosshairDistance
+                    ? new float2(aim.x + self.x, aim.y + self.z)
+                    : new float2(aimNorm.x * aimComponent.CrosshairDistance + self.x, aimNorm.y * aimComponent.CrosshairDistance + self.z);
+                aimCell = SnapAim(target, aimCell, aimInfo);
+                aimLevel = AimLevelAt(in stand, aimCell, maxLevel);
+            }
 
-            float2 target = magnitude < aimComponent.CrosshairDistance
-                ? new float2(aim.x + self.x, aim.y + self.z)
-                : new float2(aimNorm.x * aimComponent.CrosshairDistance + self.x, aimNorm.y * aimComponent.CrosshairDistance + self.z);
-
-            aimCell = AimSnap.Resolve(target, aimCell, aimHysteresis, AimSnap.TerrainAligned(aimInfo));
             Vector3 aimPosition = map.GetRealPosition(aimCell);
             if (aimPlaceable == null && map.TryGetObject(aimCell, aimLevel, out ObjectInstInfo aimObject))
                 aimPosition = aimObject.Position;
@@ -80,9 +84,42 @@ namespace TheRavine.EntityControl
             placementOutline.Show(aimCell, aimInfo, y, PlacementPreviewRules.Resolve(true, edit));
         }
 
-        private void UpdateAimLevel(Vector3 self)
+        private AimStand StandAt(Vector3 self) =>
+            AimStand.Of(map, new float2(self.x, self.z), TerrainPhysicsResolver.FeetHeight(self.y, characterHalfHeight),
+                2f * characterHalfHeight, bodyRadius, maxStepHeight);
+
+        // The cells are drawn around their integer position, the snap counts them from it.
+        private long SnapAim(float2 target, long previousCell, ObjectInfo info) =>
+            AimSnap.Resolve(target + 0.5f * MapGenerator.BuildScale, previousCell, aimHysteresis, AimSnap.TerrainAligned(info));
+
+        private int AimLevelAt(in AimStand stand, long cell, int maxLevel) =>
+            math.clamp(stand.LevelAt(map, cell, aimInfo, maxLevel) + aimRaise, 0, maxLevel);
+
+        private bool TryLookAt(in AimStand stand, bool placing, int maxLevel, long previousCell, out long cell, out int level)
         {
-            if (cameraInput == null && !ServiceLocator.Services.TryGet(out cameraInput)) return;
+            cell = previousCell;
+            level = 0;
+            if (aimObjects == null || currentController is not PCController pc || !pc.TryGetRay(out Ray ray)) return false;
+
+            ObjectInfo info = placing ? aimInfo : null;
+            var trace = new AimTrace
+            {
+                Map = map, Registry = aimObjects.infoRegistry, Stand = stand, Placeable = info, Placing = placing,
+                Manual = aimManual, Raise = aimRaise, MaxLevel = maxLevel
+            };
+            if (!trace.TryTrace(ray, aimComponent.CrosshairDistance, out AimHit hit)) return false;
+
+            cell = hit.OnObject && !placing
+                ? Position2Int.Pack((int)hit.Point.x, (int)hit.Point.y)
+                : SnapAim(hit.Point, previousCell, info);
+            level = hit.OnObject || (!placing && !aimManual) ? hit.Level : AimLevelAt(in stand, cell, maxLevel);
+            return true;
+        }
+
+        private int UpdateAimLevel(in AimStand stand)
+        {
+            if (aimObjects == null) ServiceLocator.Services.TryGet(out aimObjects);
+            if (cameraInput == null && !ServiceLocator.Services.TryGet(out cameraInput)) return ObjectInfo.MaxLevels - 1;
             cameraInput.WheelCaptured = true;
 
             int placeableLevels = 1;
@@ -95,41 +132,22 @@ namespace TheRavine.EntityControl
             }
 
             int maxAimLevel = math.max(0, ObjectInfo.MaxLevels - placeableLevels);
-            if (!aimLevelInitialized)
-            {
-                aimLevel = StandingLevel(self, maxAimLevel);
-                aimLevelInitialized = true;
-                cameraInput.ConsumeWheelStep();
-            }
             if (!ReferenceEquals(placeable, aimPlaceable))
             {
                 aimPlaceable = placeable;
                 aimInfo = null;
                 int aimObjectId = placeable != null ? placement.ActivePlaceableObjectId : -1;
-                if (aimObjectId >= 0 && ServiceLocator.Services.TryGet(out aimObjects))
-                    aimInfo = aimObjects.GetInfo(aimObjectId);
-                aimLevel = math.clamp(aimLevel, 0, maxAimLevel);
+                if (aimObjectId >= 0 && aimObjects != null) aimInfo = aimObjects.GetInfo(aimObjectId);
                 cameraInput.ConsumeWheelStep();
             }
 
-
-            aimLevel = math.clamp(aimLevel + cameraInput.ConsumeWheelStep(), 0, maxAimLevel);
-        }
-
-        private int StandingLevel(Vector3 self, int maxLevel)
-        {
-            if (map == null || map.Settings == null || !map.TrySampleHeightBilinear(self.x, self.z, out float ground))
-                return 0;
-            float feetY = TerrainPhysicsResolver.FeetHeight(self.y, characterHalfHeight);
-            return LevelSpace.LevelOf(ground, feetY, map.Settings.levelHeight, maxLevel);
-        }
-
-        private float AimPlaneY(Vector3 self)
-        {
-            float feetY = TerrainPhysicsResolver.FeetHeight(self.y, characterHalfHeight);
-            if (map == null || map.Settings == null || !map.TrySampleHeightBilinear(self.x, self.z, out float ground))
-                return feetY;
-            return LevelSpace.SnapY(ground, aimLevel, map.Settings.levelHeight);
+            int step = cameraInput.ConsumeWheelStep();
+            if (step != 0 && aimCell != AimSnap.NoCell)
+            {
+                aimRaise = math.clamp(aimLevel + step, 0, maxAimLevel) - stand.LevelAt(map, aimCell, aimInfo, maxAimLevel);
+                aimManual = true;
+            }
+            return maxAimLevel;
         }
 
         private void SetAimAddition(float magnitude, Vector2 aimNorm)
@@ -159,14 +177,28 @@ namespace TheRavine.EntityControl
             {
                 int currentX = Mathf.RoundToInt(transform.position.x);
                 int currentZ = Mathf.RoundToInt(transform.position.z);
-                byte level = (byte)StandingLevel(transform.position, ObjectInfo.MaxLevels - 1);
+                if (map == null || map.Settings == null) return;
+                AimStand stand = StandAt(transform.position);
                 for (int xOffset = -aimComponent.PickDistance; xOffset <= aimComponent.PickDistance; xOffset++)
                     for (int zOffset = -aimComponent.PickDistance; zOffset <= aimComponent.PickDistance; zOffset++)
-                        entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = Position2Int.Pack(currentX + xOffset, currentZ + zOffset), Level = level });
+                    {
+                        long cell = Position2Int.Pack(currentX + xOffset, currentZ + zOffset);
+                        byte level = (byte)stand.LevelAt(map, cell, null, ObjectInfo.MaxLevels - 1);
+                        entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = cell, Level = level });
+                    }
             }
             else if (aimCell != AimSnap.NoCell)
             {
-                entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = aimCell, Level = (byte)aimLevel });
+                // With a thing to place in hand the aim marks a free cell, so the one to take is looked for again.
+                long cell = aimCell;
+                int level = aimLevel;
+                if (aimPlaceable != null && !aimManual &&
+                    TryLookAt(StandAt(transform.position), false, ObjectInfo.MaxLevels - 1, AimSnap.NoCell, out long seen, out int seenLevel))
+                {
+                    cell = seen;
+                    level = seenLevel;
+                }
+                entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = cell, Level = (byte)level });
             }
         }
 

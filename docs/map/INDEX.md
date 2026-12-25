@@ -54,8 +54,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Economy` | 25 | 5154 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
-| `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 383 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 34 | 5746 |
+| `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 380 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 35 | 6061 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 26 | 2670 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 185 |
@@ -127,7 +127,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 904 |
 | `Assets/Scripts/UI/Windows` | 3 | 297 |
-| `Assets/Tests/EditMode` | 250 | 53607 |
+| `Assets/Tests/EditMode` | 251 | 53794 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -165,6 +165,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | AgeMilestoneState | struct | `Assets/Scripts/UI/Body/AgeMilestoneRule.cs` | 3 |
 | AgentIdx | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 7 |
 | AimAddition | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 24 |
+| AimHit | struct | `Assets/Scripts/EntitySystem/Entities/Player/AimTrace.cs` | 54 |
+| AimStand | struct | `Assets/Scripts/EntitySystem/Entities/Player/AimTrace.cs` | 11 |
 | AirCells | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirField.cs` | 40 |
 | AirClock | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirField.cs` | 51 |
 | AirFieldJob | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirField.cs` | 229 |

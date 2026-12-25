@@ -88,7 +88,8 @@ namespace TheRavine.EntityControl
             !player.IsDisposed && player.ControlMode == PlayerControlMode.Active;
         private long aimCell = AimSnap.NoCell;
         private int aimLevel;
-        private bool aimLevelInitialized;
+        private int aimRaise;
+        private bool aimManual;
         private object aimPlaceable;
         private ObjectInfo aimInfo;
         private ObjectSystem aimObjects;
@@ -439,7 +440,8 @@ namespace TheRavine.EntityControl
             isAccurance = false;
             aimCell = AimSnap.NoCell;
             aimLevel = 0;
-            aimLevelInitialized = false;
+            aimRaise = 0;
+            aimManual = false;
             if (currentController is PCController pc) pc.ClearAimPlaneY();
             aimPlaceable = null;
             aimInfo = null;

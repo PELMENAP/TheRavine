@@ -55,8 +55,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 535 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 529 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 519 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 519 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 517 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 514 |
 | `Assets/Tests/EditMode/ExperimentArmTests.cs` | 512 |
@@ -2285,6 +2285,25 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 91 Capture
     - 99 Capture
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
+
+- 24–518 class PlayerController
+  - 186 OnNetworkSpawn
+  - 195 SetInitialValues
+  - 220 SetUp
+  - 302 BindCamera
+  - 308 ApplyControlType
+  - 330 SavePlayerPosition
+  - 338 DelayedInit
+  - 371 GetPlayerComponents
+  - 386 AttachViewOrientation
+  - 400 ProcessInput
+  - 408 ApplyControlMode
+  - 422 CancelInput
+  - 437 ResetAim
+  - 453 OnNetworkDespawn
+  - 497 OnDisable
+
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 
 - 10–504 class GrassSystem
@@ -2306,25 +2325,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 477 OnDisable
 - 506–519 class GrassCullMath
   - 508 CellRect
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
-
-- 24–516 class PlayerController
-  - 185 OnNetworkSpawn
-  - 194 SetInitialValues
-  - 219 SetUp
-  - 301 BindCamera
-  - 307 ApplyControlType
-  - 329 SavePlayerPosition
-  - 337 DelayedInit
-  - 370 GetPlayerComponents
-  - 385 AttachViewOrientation
-  - 399 ProcessInput
-  - 407 ApplyControlMode
-  - 421 CancelInput
-  - 436 ResetAim
-  - 451 OnNetworkDespawn
-  - 495 OnDisable
 
 ## `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs`
 

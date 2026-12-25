@@ -125,7 +125,7 @@ Connections use protocol version 9; the world snapshot carries build-cell object
 - One camera per owner, requested through `PlayerModelView.RequestCameraServerRpc`; a repeated request is ignored.
 - `CameraComponent` exists only for the local player and is the only writer of `ViewOrientation`:
   yaw, pitch and distance, a rigid orbit around a smoothed pivot (player plus `AimAddition`), never below the terrain.
-- The mouse wheel changes only the camera distance (`CameraInputController`); `WheelCaptured` and `ConsumeWheelStep` serve the aim level.
+- The mouse wheel changes only the camera distance (`CameraInputController`); `WheelCaptured` and `ConsumeWheelStep` serve the aim level (`docs/map/aim.md`).
 - Dragging the left button (on mobile a single touch that did not start on the joystick) inside the central square of 0.9 of the short screen side turns the view; a press over UI is not a drag.
   The rules are in `ViewDragGesture` and are tested.
 - A press that stays within `CameraDragThresholdPixels` is a click: `ViewClick` on release places at a raised aim, otherwise strikes (`docs/map/combat.md`); a drag suppresses it.
