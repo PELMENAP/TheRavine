@@ -20,7 +20,7 @@ Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `Cra
 | `CraftCommand` | `Assets/Scripts/EntitySystem/AI/Entity/Commands/CraftCommand.cs` | The verb `Craft` of the other creatures: waits, then `EntityModel.TryFinishCraft` |
 | `CraftReach`, `CraftSense` | `Assets/Scripts/EntitySystem/AI/Craft/CraftReach.cs`, `CraftSense.cs` | The nearest materials on the ground as a mix; what the brain is told about making |
 | `BlueprintUnits` | `Assets/Scripts/EntitySystem/Entities/Player/Components/BlueprintUnits.cs` | Rolls the flawed units of a plan before anything is placed |
-| `CraftMenu`, `ThingTool` | `Assets/Scripts/Editor/CraftMenu.cs`, `ThingTool.cs` | `Tools/Ravine/World/Create Craft Things`; helpers that write a thing, a material and a recipe |
+| `CraftMenu`, `ThingTool`, `WorldBalanceSetup` | `Assets/Scripts/Editor/CraftMenu.cs`, `ThingTool.cs`, `WorldBalanceSetup.cs` | Craft setup, helpers, balance (`ThreadWad` recipe 7) |
 
 ## Data flow
 1. `CraftService` reads the first five craft cells as a mix, waits the time of the attempt and calls `PlayerEntity.RequestCraft`; the sound units are reserved.

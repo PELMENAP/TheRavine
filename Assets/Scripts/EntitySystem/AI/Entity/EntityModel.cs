@@ -9,7 +9,7 @@ using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.EntityControl.Virology;
 
-public partial class EntityModel : IEntity, IFoodReceiver
+public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySystem.Biosphere.ICellGrazeReceiver
 {
     public enum FitnessEvent { FoodEaten, Reproduced, DamageDealt }
 
@@ -489,6 +489,19 @@ public partial class EntityModel : IEntity, IFoodReceiver
         return taken;
     }
 
+    public bool ReceiveGraze(float energy, float dose)
+    {
+        if (IsDisposed || IsDeathPending) return false;
+        if (energy > 0f)
+        {
+            IngestFood(energy, EatYield(FoodKind.Plant));
+            Colony?.Stats.RecordFoodEaten(energy);
+        }
+        float harm = CreatureCore.ToxinCost(dose, in SimulationRules.Frame);
+        if (harm > 0f) TakeDamage(harm, null, DeathCause.Toxic);
+        return true;
+    }
+
     public bool ConsumeReceivedFood()
     {
         bool r = _receivedFood;
@@ -628,12 +641,14 @@ public partial class EntityModel : IEntity, IFoodReceiver
     private float _foodDistance = -1f;
     private bool  _foodValid;
     private bool  _foodIsCritter;
+    private bool  _foodIsCell;
 
     public bool  CachedFoodValid    => _foodValid;
     public bool  CachedFoodIsCritter => _foodIsCritter;
+    public bool  CachedFoodIsCell   => _foodIsCell;
     public long  CachedFoodCell     => _foodCell;
     public float CachedFoodDistance => _foodDistance;
-    public void  InvalidateCachedFood() { _foodValid = false; _foodIsCritter = false; }
+    public void  InvalidateCachedFood() { _foodValid = false; _foodIsCritter = false; _foodIsCell = false; }
 
     public bool StrikeCritter(out float energy)
     {

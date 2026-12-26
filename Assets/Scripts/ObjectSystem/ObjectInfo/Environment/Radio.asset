@@ -60,3 +60,5 @@ MonoBehaviour:
   yieldMul: 1
   isCrafted: 1
   isRadio: 1
+  isSlotMachine: 0
+  isMarketTerminal: 0

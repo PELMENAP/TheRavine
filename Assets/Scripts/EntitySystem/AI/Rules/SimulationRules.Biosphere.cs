@@ -82,7 +82,7 @@ public sealed partial class SimulationRules
     [Tooltip("Seconds a swallowed seed stays in the gut before it is dropped under the carrier.")]
     [SerializeField, FrameField] private float cellSeedGutSeconds = 30f;
     [Tooltip("Share of a cell's energy and of each substance a critter takes with one graze.")]
-    [SerializeField, Range(0f, 1f)] private float cellGrazeFraction = 0.3f;
+    [SerializeField, Range(0f, 1f)] private float cellGrazeFraction = 0.45f;
     [SerializeField] private int   biosphereMorphogens = 2;
     [SerializeField] private float biosphereMorphogenDiffusion0 = 0.2f;
     [SerializeField] private float biosphereMorphogenDiffusion1 = 0.2f;
@@ -110,7 +110,7 @@ public sealed partial class SimulationRules
     [Tooltip("Part of the difference in energy and substances that two cells bonded at strength 1 even out per second. 0 turns the exchange off.")]
     [SerializeField, Min(0f)] private float cellBondShareRate = 0.5f;
     [Tooltip("How much less a critter bites off a cell with all eight neighbours bonded; a rim cell is guarded in proportion to its bonds.")]
-    [SerializeField, Range(0f, 1f)] private float cellBondGuard = 0.85f;
+    [SerializeField, Range(0f, 1f)] private float cellBondGuard = 0.55f;
     [Tooltip("How much less basal drain a cell with all eight neighbours bonded pays.")]
     [SerializeField, Range(0f, 1f)] private float cellBondDrainSave = 0.6f;
     [Tooltip("Cells a chunk can send over its borders in one tick; a full outbox means no such division. Spores have their own limit.")]

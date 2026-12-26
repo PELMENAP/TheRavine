@@ -144,3 +144,21 @@ https://opengameart.org/content/25-cc0-mud-sfx
 
 Assets/Audio/Music/Radio/Static/Static_*.ogg
 Made for this project: filtered noise and a whistle, no source material.
+
+The following Ogg clips were copied from the local folder D:\TheRavine Звуки. Their original licenses are not verified here and must be checked before release.
+
+Assets/Audio/UI/UI_Click_02.ogg (from UI/Click.ogg)
+Assets/Audio/UI/UI_Button.ogg (from UI/button1.ogg)
+Assets/Audio/UI/UI_Hover_01.ogg (from UI/5.ogg)
+Assets/Audio/UI/UI_Hover_02.ogg (from UI/pop4.ogg)
+Assets/Audio/UI/UI_Open_01.ogg (from UI/icon_01.ogg)
+Assets/Audio/UI/UI_Close_01.ogg (from UI/icon_02.ogg)
+Assets/Audio/UI/UI_Confirm_02.ogg (from UI/icon_04.ogg)
+Assets/Audio/UI/UI_Success_01.ogg (from UI/icon_10.ogg)
+Assets/Audio/UI/UI_Error_01.ogg (from UI/Error2.ogg)
+Assets/Audio/UI/UI_Notification_01.ogg through UI_Notification_05.ogg (from UI/Notification1,3,4,5,6.ogg)
+Assets/Audio/UI/UI_Terminal_01.ogg (from UI/Keyboard one key press.ogg)
+Assets/Audio/UI/UI_Terminal_02.ogg (from UI/beep1.ogg)
+Assets/Audio/SFX/Casino/Money_Counter.ogg (from City/Casino/money counter.ogg)
+Assets/Audio/SFX/Casino/Slot_Reward.ogg (from City/Casino/Reward.ogg)
+Assets/Audio/Environment/Crystalline_Cave.ogg (from City/Crystalline Cave.ogg)

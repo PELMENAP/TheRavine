@@ -110,7 +110,11 @@ public sealed class MarketPanel : WindowPanel
     {
         if (_tab < 0) return;
         string refusal = _deals.Answer((DealResult)e.Result);
-        if (refusal == null) return;
+        if (refusal == null)
+        {
+            UISoundSystem.Instance?.PlayCoin();
+            return;
+        }
         UISoundSystem.Instance?.PlayDeny();
         _message?.Show(refusal, MessageSeconds);
     }
@@ -184,7 +188,13 @@ public sealed class MarketPanel : WindowPanel
         };
         string text = MarketView.Refusal(result);
         _status.text = text;
-        if (!refused) return;
+        if (!refused)
+        {
+            if (result == MarketResult.Filled) UISoundSystem.Instance?.PlayCoin();
+            else if (result == MarketResult.Resting) UISoundSystem.Instance?.PlayConfirm();
+            else if (result == MarketResult.Cancelled) UISoundSystem.Instance?.PlayClose();
+            return;
+        }
         UISoundSystem.Instance?.PlayDeny();
         _message?.Show(text, MessageSeconds);
     }

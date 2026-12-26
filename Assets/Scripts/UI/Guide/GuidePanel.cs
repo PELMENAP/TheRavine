@@ -37,6 +37,7 @@ public sealed class GuidePanel : MonoBehaviour
     private double _last;
     private double _moved;
     private long _key = -1;
+    private long _announcedKey = -1;
     private bool _wanted;
     private float _opacity;
 
@@ -159,6 +160,7 @@ public sealed class GuidePanel : MonoBehaviour
         GuideFacts facts = _reader.Read(_player, _state, in _settings);
         GuideLesson lesson = _state.Step(in facts, now, in _settings);
         if (lesson != GuideLesson.None) SetText(lesson, in facts);
+        else _announcedKey = -1;
         SetWanted(lesson != GuideLesson.None);
     }
 
@@ -170,6 +172,11 @@ public sealed class GuidePanel : MonoBehaviour
         string reason = GuideView.Reason(lesson, in facts);
         if (_reason.text != reason) _reason.text = reason;
         _act.text = GuideView.Act(lesson, in facts);
+        if (key != _announcedKey)
+        {
+            _announcedKey = key;
+            UISoundSystem.Instance?.PlayNotification();
+        }
     }
 
     private void SetWanted(bool wanted)

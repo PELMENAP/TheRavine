@@ -53,10 +53,12 @@ namespace TheRavine.Base
                 inputField.ActivateInputField();
                 actionMapController.SwitchToPause();
                 ControlHintsLauncher.MarkUsed(HintAction.Console);
+                UISoundSystem.Instance?.PlayOpen();
             }
-            else if (!WindowPanel.AnyOpen)
+            else
             {
-                actionMapController.SwitchToGameplay();
+                UISoundSystem.Instance?.PlayClose();
+                if (!WindowPanel.AnyOpen) actionMapController.SwitchToGameplay();
             }
         }
 
@@ -336,17 +338,21 @@ namespace TheRavine.Base
             inputField.Select();
             inputField.ActivateInputField();
 
-            ProcessInput(input);
+            ProcessInput(input, true);
         }
 
         // A gesture named by a number answers a script that waits in "get".
         private void ProcessGesture(string gesture)
         {
             if (int.TryParse(gesture, out int value)) interpreter?.PushInput(value);
-            else ProcessInput(gesture);
+            else ProcessInput(gesture, false);
         }
 
-        public async void ProcessInput(string input)
+        public async void ProcessInput(string input) => await RunInputAsync(input, false);
+
+        private async void ProcessInput(string input, bool fromUser) => await RunInputAsync(input, fromUser);
+
+        private async UniTask RunInputAsync(string input, bool fromUser)
         {
             if (_context == null) return;
 
@@ -358,22 +364,29 @@ namespace TheRavine.Base
                     if (CommandManager.TryGet(parts[0], out var cmd))
                     {
                         if (cmd is IValidatedCommand vc && !vc.Validate(_context))
+                        {
+                            if (fromUser) UISoundSystem.Instance?.PlayDeny();
                             return;
+                        }
 
+                        if (fromUser) UISoundSystem.Instance?.PlayTerminal();
                         await cmd.ExecuteAsync(parts, _context);
                     }
                     else
                     {
+                        if (fromUser) UISoundSystem.Instance?.PlayError();
                         _context.DisplayPlain($"Неизвестная команда: {parts[0]}");
                     }
                 }
                 else
                 {
+                    if (fromUser) UISoundSystem.Instance?.PlayTerminal();
                     _context.DisplayPlain(input);
                 }
             }
             catch (Exception ex)
             {
+                if (fromUser) UISoundSystem.Instance?.PlayError();
                 logger.LogError($"Terminal command error: {ex}");
             }
         }

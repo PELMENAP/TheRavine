@@ -59,7 +59,10 @@ Root: `Assets/Scripts/SFX/`. Assembly: `Audio`; the producers of world sounds ar
 
 ## Clips
 
-- `SoundBindingSetup` (`Assets/Scripts/Editor/SoundBindingSetup.cs`) fills empty clip fields of both libraries: on Play once per `Revision`, by `Tools/Ravine/Audio/Bind sounds` always.
+- `SoundBindingSetup` (`Assets/Scripts/Editor/SoundBindingSetup.cs`) binds `SFXLibrary`, `AmbientLibrary` (with `AmbientType.Cave`) and merges `UISoundLibrary`.
+  Runs on Play once per `Revision` and via `Tools/Ravine/Audio/Bind sounds`; tuned volumes stay.
+- `UISoundSystem`: `Open`/`Close` on `WindowPanel`/`Terminal`, `Notification` on `GuidePanel`, `AgeMilestonePresenter`, `ColonyCuePresenter`.
+  `Success` on learned `GuideState` topics and slot free games; `Coin`/`Reward` on slot and market outcomes.
 - `MusicBindingSetup` (`Assets/Scripts/Editor/MusicBindingSetup.cs`) runs with it: `Music/Special` is calm, `SFX/Braaams` braams, `Music/Radio/<mood>` songs, `Music/Radio/Static` static.
   A new file in one of these folders is bound by the menu; tuned volumes stay.
 - Imported cue and loop sources are listed in [audio credits](../audio-credits.txt).

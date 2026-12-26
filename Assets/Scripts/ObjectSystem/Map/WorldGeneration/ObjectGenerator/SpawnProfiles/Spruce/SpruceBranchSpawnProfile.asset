@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: SpruceBranchSpawnProfile
   m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.ObjectSpawnProfileSO
   layer: 2
-  density: 8
-  minDistance: 5
+  density: 45
+  minDistance: 2
   mask:
     heightMin: 0.1
     heightMax: 0.72
@@ -23,7 +23,7 @@ MonoBehaviour:
     moistMin: 0.48
     moistMax: 0.99
     noiseScale: 0.02
-    noiseThreshold: 0.5
+    noiseThreshold: 0.38
     noiseWeight: 0.6
   clusters:
     useClusters: 0

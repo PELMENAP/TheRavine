@@ -97,6 +97,23 @@ public class ChunkCheckpointWriteTests
     }
 
     [Test]
+    public void AnEmptyChunkAfterAFullObjectBufferDoesNotThrow()
+    {
+        for (int i = 0; i < 64; i++) Assert.IsTrue(_source.TryAddObject(i, Info(i + 1)));
+
+        var images = new ChunkImages();
+        images.Add(Position2Int.Pack(1, 2), _source);
+        int emptyRow = images.Add(Position2Int.Pack(3, 2), _restored);
+
+        var batch = new List<ChunkStore.Capture> { new ChunkStore.Capture(Position2Int.Pack(3, 2), images, emptyRow) };
+        var failed = new List<long>();
+        _store.BeginWrites(batch);
+        Task.Run(() => _store.WriteCaptured(batch, failed)).Wait();
+
+        Assert.AreEqual(0, failed.Count);
+    }
+
+    [Test]
     public void ASaveDuringTheBatchWinsOverTheStaleCapture()
     {
         long key = Position2Int.Pack(1, 2);

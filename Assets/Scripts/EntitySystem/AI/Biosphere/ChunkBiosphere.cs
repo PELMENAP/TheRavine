@@ -52,6 +52,9 @@ namespace TheRavine.EntitySystem.Biosphere
         public int SeedCount;
         public int GrazeCount;
         public int GrazeDone;
+        // Main-thread bitmask snapshot of Occupancy updated in BiosphereSystem.Collect so agents scan cells race-free.
+        public readonly ulong[] CellRows = new ulong[CellTickJob.ChunkSide];
+        public bool HasCellRows;
         public float ReseedBudget;
         public uint KillMask;
         // Time this chunk has waited since its last step while it is far, and its turn among the far ones.
@@ -115,6 +118,26 @@ namespace TheRavine.EntitySystem.Biosphere
         {
             CompletePending();
             return _programs.Code[ProgramOffsets[cell] + slot].With(Parameters[cell * CellProgram.GenomeSize + slot]);
+        }
+
+        public void RebuildCellRows()
+        {
+            if (CellCount <= 0)
+            {
+                if (!HasCellRows) return;
+                Array.Clear(CellRows, 0, CellRows.Length);
+                HasCellRows = false;
+                return;
+            }
+            for (int z = 0; z < CellTickJob.ChunkSide; z++)
+            {
+                ulong row = 0UL;
+                int baseIdx = z << CellTickJob.ChunkShift;
+                for (int x = 0; x < CellTickJob.ChunkSide; x++)
+                    if (Occupancy[baseIdx + x] > 0) row |= 1UL << x;
+                CellRows[z] = row;
+            }
+            HasCellRows = true;
         }
 
         public bool QueueSeed(int pos, float energy, int species = 0)

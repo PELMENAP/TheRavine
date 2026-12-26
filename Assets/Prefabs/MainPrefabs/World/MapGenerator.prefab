@@ -588,6 +588,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: e8deb404499f4f34ab36c969f38013c2, type: 2}
     - {fileID: 11400000, guid: ec7ade0c965bf4f41b93688894d3fd30, type: 2}
     - {fileID: 11400000, guid: 7c7156a2d78d8d246bb4aac92b3b7a33, type: 2}
+    - {fileID: 11400000, guid: 45eb4c8a51fa47342b148866d537db32, type: 2}
     maxStructurePlacements: 1024
     frameBudgetMs: 4
     maxLodRing: 4
@@ -1152,9 +1153,9 @@ MonoBehaviour:
       maxSteer: 14
   weatherView:
     enabled: 1
-    rainMaterial: {fileID: 0}
-    shaftMaterial: {fileID: 0}
-    cloudMaterial: {fileID: 0}
+    rainMaterial: {fileID: 2100000, guid: 47be4cf036f1a2743b6dc70be232ed19, type: 2}
+    shaftMaterial: {fileID: 2100000, guid: 47be4cf036f1a2743b6dc70be232ed19, type: 2}
+    cloudMaterial: {fileID: 2100000, guid: 24ad9971379dcd44b9cdc27944bc582e, type: 2}
     dropCount: 12000
     rainBox: {x: 70, y: 45, z: 70}
     rainThreshold: 0.02
@@ -1170,7 +1171,7 @@ MonoBehaviour:
     cloudNoiseSize: 256
     tornadoMaterial: {fileID: 0}
     lightning:
-      boltMaterial: {fileID: 0}
+      boltMaterial: {fileID: 2100000, guid: 1aa5770417c4f6143a2db6f3d2335b92, type: 2}
       maxBolts: 8
       duration: 0.3
       boltWidth: 0.7
@@ -1190,8 +1191,8 @@ MonoBehaviour:
     shrinkDuration: 0.15
     growthDuration: 4
     growthFraction: 0.8
-  ravineBackdropShader: {fileID: 0}
-  ravineBackdropMaterial: {fileID: 0}
+  ravineBackdropShader: {fileID: 4800000, guid: 57f91ae4fdb64167a01b0ccd881341c9, type: 3}
+  ravineBackdropMaterial: {fileID: 2100000, guid: 29c765a659ec10c45b878464009815f2, type: 2}
   waterOffset: {x: 0, y: 5, z: 0}
 --- !u!114 &6195408856844743971
 MonoBehaviour:

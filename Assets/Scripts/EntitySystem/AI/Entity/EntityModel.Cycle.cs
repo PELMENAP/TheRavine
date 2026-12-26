@@ -207,6 +207,7 @@ public partial class EntityModel
             _foodValid = true;
 
         _foodIsCritter = false;
+        _foodIsCell    = false;
         var critters = _foodIndex?.Critters;
         if (!_foodValid && critters != null &&
             critters.TryFindNearest(new float2(pos.x, pos.z), detect, out _, out float2 critterAt, out float critterDistance))
@@ -217,6 +218,20 @@ public partial class EntityModel
             _foodIsCritter = true;
         }
 
+        // Grazing living biosphere cells competes by distance with mushrooms so agents eat nearby colonies too.
+        var grazing = _foodIndex?.Grazing;
+        float cellRadius = _foodValid ? _foodDistance : detect;
+        if (grazing != null && cellRadius > 0f &&
+            grazing.TryFindNearestCell(pos.x, pos.z, cellRadius, out long cellAt, out float cellDistance) &&
+            (!_foodValid || cellDistance < _foodDistance))
+        {
+            _foodCell      = cellAt;
+            _foodDistance  = cellDistance;
+            _foodValid     = true;
+            _foodIsCritter = false;
+            _foodIsCell    = true;
+        }
+
         ScanObject(in self, in rules);
 
         FoodTraits foodTraits = default;
@@ -225,7 +240,7 @@ public partial class EntityModel
         if (_foodValid)
         {
             foodPos = ChunkFoodIndex.CellCenter(_foodCell);
-            _foodIndex.TryGetTraits(_foodCell, out foodTraits, out foodInfected);
+            if (!_foodIsCell) _foodIndex.TryGetTraits(_foodCell, out foodTraits, out foodInfected);
         }
         _foodTraits = foodTraits;
 
@@ -233,7 +248,7 @@ public partial class EntityModel
         IsAtNest = ComputeAtHome(nest, in self, in rules);
         bool sheltered = CreatureCore.Sheltered(_map, self, in rules);
         NoteNight(dt, night, sheltered);
-        if (nest != null && _foodValid && !_foodIsCritter) ColonyMarks.Food(nest, foodPos, dt, in rules);
+        if (nest != null && _foodValid && !_foodIsCritter && !_foodIsCell) ColonyMarks.Food(nest, foodPos, dt, in rules);
         if (nest != null && !IsWild) ColonyMarks.Presence(nest, self, dt, Caste == Caste.Scout, in rules);
         if (nest != null && !IsWild && (InstinctLatches & InstinctBits.Panic) != 0 && SensesThreat) ColonyMarks.Flight(nest, self, dt, in rules);
         if (IsWild) StepColonyJoin(dt, in self, in rules);

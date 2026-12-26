@@ -46,10 +46,14 @@ public sealed class CraftCatalog
             ObjectInfo info = registry.Get(id);
             if (info == null || !info.IsMaterial) continue;
             ref readonly ObjectTraits t = ref traits[id];
+            // A non-food, non-burnable material with energy (such as loose thread) can be compacted into fuel; raw heat stays 0 outside craft.
+            float heat = !info.ObjectCanBurn && !info.IsFood && info.Material.energy > 0f
+                ? info.Material.energy * SimulationRules.Frame.ObjectFuelHeatPerUnit
+                : t.Burn;
             _materials[id] = new Material
             {
                 Usable = t.Weight > 0f && info.InventoryItemInfo != null && info.Material.IsFinite,
-                Vector = info.Material, Weight = t.Weight, Heat = t.Burn, Nutrition = t.Nutrition,
+                Vector = info.Material, Weight = t.Weight, Heat = heat, Nutrition = t.Nutrition,
             };
         }
 

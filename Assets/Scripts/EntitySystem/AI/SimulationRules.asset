@@ -128,6 +128,10 @@ MonoBehaviour:
   familiarityGift: 0.5
   familiarityCalm: 0.6
   familiarityHuntMul: 1
+  familiarityNearMul: 3
+  familiarityForgetTau: 600
+  familiarityGrudge: 60
+  familiarityTruce: 1
   packRadius: 25
   packRate: 0.6
   packBoidSeparation: 1
@@ -203,7 +207,7 @@ MonoBehaviour:
   biosphereFruitSearchCells: 2
   cellSeedShare: 0.25
   cellSeedGutSeconds: 30
-  cellGrazeFraction: 0.3
+  cellGrazeFraction: 0.45
   biosphereMorphogens: 2
   biosphereMorphogenDiffusion0: 0.2
   biosphereMorphogenDiffusion1: 0.2
@@ -228,7 +232,7 @@ MonoBehaviour:
   cellMorphogenCost: 0.02
   cellAdhesionCost: 0.004
   cellBondShareRate: 0.5
-  cellBondGuard: 0.85
+  cellBondGuard: 0.55
   cellBondDrainSave: 0.6
   biosphereEmigrantsPerChunkTick: 8
   biosphereSporesPerChunkTick: 2
@@ -669,6 +673,8 @@ MonoBehaviour:
   cameraPitchMax: 80
   cameraPitchInitial: 40
   cameraDragThresholdPixels: 6
+  cameraHoldSeconds: 0.12
+  cameraHeldDragThresholdPixels: 48
   cameraInvertDragYaw: 1
   cameraInvertDragPitch: 1
   cameraPivotHeight: 7
@@ -1022,6 +1028,30 @@ MonoBehaviour:
   dodgeEnergyCost: 3
   stanceCooldown: 1.5
   strikeArcDegrees: 100
+  lungeDistance: 14
+  strikeChargeEnabled: 1
+  chargeMinMul: 0.7
+  chargeMaxMul: 1.5
+  strikeCharge:
+    shape: 0
+    seconds: 1.2
+    peak: 0.55
+    width: 0.35
+  dashCharge:
+    shape: 1
+    seconds: 0.9
+    peak: 0.75
+    width: 0.12
+  weaponStrikeCharge:
+    shape: 2
+    seconds: 1.8
+    peak: 0.8
+    width: 0.1
+  weaponDashCharge:
+    shape: 3
+    seconds: 1.4
+    peak: 0.6
+    width: 0.22
   craftEnabled: 1
   craftMaxUnitsPerPart: 4
   craftMinUnits: 2
@@ -1048,6 +1078,9 @@ MonoBehaviour:
     conductivity: 0
     bioactivity: 0
     mass: 0
+  craftMemorySeconds: 120
+  craftSoundReward: 1
+  craftGainReward: 1
   crittersEnabled: 1
   critterCapacity: 4096
   critterMaxPopulation: 200000
@@ -2238,12 +2271,12 @@ MonoBehaviour:
   nightOutsideDrainMul: 1.2
   foodMinNutritionFraction: 0.3
   foodMaturityPerSecond: 0.02
-  foodGrowthRate: 0.06
-  foodChunkCapacity: 50
-  plantImmigrationWeight: 0.2
+  foodGrowthRate: 0.18
+  foodChunkCapacity: 120
+  plantImmigrationWeight: 0.35
   foodGrowthWinter: 0.25
   foodGrowthSummer: 1.75
-  plantDryGrowth: 0.4
+  plantDryGrowth: 0.65
   plantWetGrowth: 4
   plantMoistureHalfLife: 400
   treeSeedsEnabled: 1
@@ -2253,14 +2286,14 @@ MonoBehaviour:
   treeSeedHalfLife: 3600
   treeGermination: 0.06
   treeChunkCapacity: 40
-  pastureDepletionPerEat: 0.02
+  pastureDepletionPerEat: 0.012
   pastureRecoveryPerSecond: 0.005
   soilReturnFraction: 0.5
   soilPerDepletion: 200
   compactionPerSecond: 0.05
   compactionHalfLife: 900
   compactionSpeedMul: 1.2
-  compactionFertilityLoss: 0.8
+  compactionFertilityLoss: 0.55
   compactionBodyEnergy: 100
   compactionReferenceSpeed: 3
   warmthDecayPerSecond: 0.1
@@ -2320,17 +2353,64 @@ MonoBehaviour:
   postFee: 0.01
   postStorageShare: 0.3
   postStandingShare: 0.6
+  terminalReach: 5
   guestRestFee: 1
   guestRestInterval: 5
   casinoEnabled: 1
-  casinoPays: 050000000f0000002300000032000000050000000f0000002300000032000000050000000f0000002300000032000000050000000f00000023000000320000001400000032000000640000002c0100001400000032000000640000002c0100001400000032000000640000002c01000032000000640000002c010000f401000032000000640000002c010000f401000064000000f4010000e80300008813000001000000050000000a0000001e00000000000000000000000000000000000000i
-  casinoPayoutFactors:
-  - 0.47
-  - 0.8
-  - 0.71
-  casinoMaxBet: 1000
-  casinoMaxWinShare: 0.25
-  casinoMaxFreeGames: 1000
+  slotSymbols:
+  - objectId: 45
+    role: 0
+    weight: 7
+    pay3: 3
+    pay4: 5
+    pay5: 10
+  - objectId: 46
+    role: 0
+    weight: 6
+    pay3: 3
+    pay4: 6
+    pay5: 12
+  - objectId: 47
+    role: 0
+    weight: 5
+    pay3: 4
+    pay4: 8
+    pay5: 16
+  - objectId: 13
+    role: 0
+    weight: 3
+    pay3: 6
+    pay4: 12
+    pay5: 24
+  - objectId: 53
+    role: 0
+    weight: 3
+    pay3: 10
+    pay4: 20
+    pay5: 40
+  - objectId: 54
+    role: 0
+    weight: 2
+    pay3: 15
+    pay4: 30
+    pay5: 50
+  - objectId: 12
+    role: 1
+    weight: 4
+    pay3: 0
+    pay4: 0
+    pay5: 0
+  - objectId: 50
+    role: 2
+    weight: 2
+    pay3: 0
+    pay4: 0
+    pay5: 0
+  slotFreeGames: 5
+  slotTopWin: 50
+  slotMaxCoins: 50
+  slotSpinSeconds: 2
+  slotMaxWinShare: 0.25
   dealStepInterval: 0.5
   bountiesEnabled: 1
   bountyCapacity: 64
@@ -2835,6 +2915,18 @@ MonoBehaviour:
   plannerRadiusMax: 100
   plannerMaxReplans: 2
   plannerReplanAngle: 0.6
+  shadowMarketEnabled: 1
+  shadowColonies: 4
+  shadowInterval: 20
+  shadowQuantity: 3
+  shadowYieldLots: 4
+  shadowPurse: 100
+  shadowShelf: 10
+  shadowSupplyInterval: 120
+  shadowPurseStep: 10
+  shadowPriceSwing: 0.25
+  shadowMoodPull: 0.1
+  shadowMoodWander: 0.35
   skillTalentMin: 0.25
   skillTalentDecay: 2.5
   skillTalentEuclidShare: 0.65

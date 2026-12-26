@@ -47,9 +47,12 @@ namespace TheRavine.Generator
                 Objects = _objectCount, ObjectCount = chunk.Objects.Length, Edits = _editCount, EditCount = chunk.HeightEdits.Count(),
             };
 
-            Fit(ref _objects, _objectCount + image.ObjectCount);
-            NativeArray<ObjectInstInfo>.Copy(chunk.Objects.AsArray(), 0, _objects, _objectCount, image.ObjectCount);
-            _objectCount += image.ObjectCount;
+            if (image.ObjectCount > 0)
+            {
+                Fit(ref _objects, _objectCount + image.ObjectCount);
+                NativeArray<ObjectInstInfo>.Copy(chunk.Objects.AsArray(), 0, _objects, _objectCount, image.ObjectCount);
+                _objectCount += image.ObjectCount;
+            }
 
             if (image.EditCount > 0)
             {

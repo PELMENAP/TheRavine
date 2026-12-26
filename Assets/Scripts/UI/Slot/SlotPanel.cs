@@ -168,7 +168,11 @@ public sealed class SlotPanel : WindowPanel
         Show(SlotEvent.Grid | SlotEvent.Line);
         _ticker.Resume();
         // Last: a host is answered inside the request.
-        if (Player.RequestCasino(CasinoVerb.Spin, _cell, _level, _lines, _coins)) return;
+        if (Player.RequestCasino(CasinoVerb.Spin, _cell, _level, _lines, _coins))
+        {
+            UISoundSystem.Instance?.PlayCoin();
+            return;
+        }
         Show(_spin.Stop());
         Refuse(SlotView.Refusal(CasinoResult.NotReady));
     }
@@ -212,7 +216,11 @@ public sealed class SlotPanel : WindowPanel
             _known = false;
             Refuse(SlotView.NoAnswer);
         }
-        else if (_spin.Phase == SlotPhase.Standing && _spin.Game == 0) Set(_outcome, SlotView.Free(_spin.Games - 1));
+        else if (_spin.Phase == SlotPhase.Standing && _spin.Game == 0)
+        {
+            Set(_outcome, SlotView.Free(_spin.Games - 1));
+            if ((changed & SlotEvent.Reel) != 0) UISoundSystem.Instance?.PlaySuccess();
+        }
         else if (_spin.IsTurning && _spin.Game > 0) Set(_outcome, SlotView.FreeGame(_spin.Game, _spin.Games - 1));
         if (_wasWorking != IsWorking) ShowForm();
     }
@@ -222,7 +230,7 @@ public sealed class SlotPanel : WindowPanel
         if (_answer == null) return;
         Set(_outcome, SlotView.Outcome(_answer.Win, _paid, _spin.Games - 1));
         // A win below the cost is a loss and stays silent.
-        if (_answer.Win > _paid) UISoundSystem.Instance?.PlayConfirm();
+        if (_answer.Win > _paid) UISoundSystem.Instance?.PlayReward();
         Take(_answer);
         _answer = null;
     }

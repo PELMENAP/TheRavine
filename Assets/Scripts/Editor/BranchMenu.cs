@@ -16,7 +16,11 @@ public static class BranchMenu
     public const string IconPath = Folder + "/" + ItemId + "Icon.png";
     public const string ItemPath = SolidBlockTool.ItemFolder + "/" + ItemId + ".asset";
     public const string ObjectPath = SolidBlockTool.ObjectFolder + "/" + ItemId + ".asset";
-    public const float Density = 8f;
+    public const float Density = 45f;
+    public const int MinDistance = 2;
+    public const float NoiseThreshold = 0.38f;
+    public const int BirchDeathBranches = 4;
+    public const int SpruceDeathBranches = 6;
 
     private const string TreeFolder = ItemPipelineValidator.DefaultInfoFolder + "/Tree";
     private const string ProfileFolder = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/SpawnProfiles";
@@ -64,8 +68,9 @@ public static class BranchMenu
         if (!registry.objectInfos.Contains(info)) ItemPipelineValidator.AddToRegistry(registry, info);
         if (info.Id == ObjectInfoRegistry.NoneId) registry.EditorAssignMissingIds();
 
-        for (int i = 0; i < DeathPatterns.Length; i++) AddToPattern(Tag, DeathPatterns[i], info);
-        for (int i = 0; i < TreeProfiles.Length; i++) AddProfile(Tag, db.Generators[0], TreeProfiles[i], ItemId, info);
+        for (int i = 0; i < DeathPatterns.Length; i++)
+            EnsureCopies(Tag, DeathPatterns[i], info, DeathPatterns[i] == SpruceDeathPattern ? SpruceDeathBranches : BirchDeathBranches);
+        for (int i = 0; i < TreeProfiles.Length; i++) AddProfile(Tag, db.Generators[0], TreeProfiles[i], ItemId, info, true);
 
         AssetDatabase.SaveAssets();
         registry.Rebuild();
@@ -88,7 +93,30 @@ public static class BranchMenu
         EditorUtility.SetDirty(pattern);
     }
 
-    internal static void AddProfile(string tag, MapGenerator generator, string tree, string id, ObjectInfo info)
+    internal static int EnsureCopies(string tag, string path, ObjectInfo info, int copies)
+    {
+        var pattern = AssetDatabase.LoadAssetAtPath<SpreadPattern>(path);
+        if (pattern == null)
+        {
+            Debug.LogError($"{tag} {path} not found, this tree leaves no {info.name}");
+            return 0;
+        }
+        pattern.other ??= System.Array.Empty<ObjectInfo>();
+        int present = 0;
+        for (int i = 0; i < pattern.other.Length; i++)
+            if (pattern.other[i] == info) present++;
+        int added = 0;
+        while (present < copies)
+        {
+            ArrayUtility.Add(ref pattern.other, info);
+            present++;
+            added++;
+        }
+        if (added > 0) EditorUtility.SetDirty(pattern);
+        return added;
+    }
+
+    internal static void AddProfile(string tag, MapGenerator generator, string tree, string id, ObjectInfo info, bool tuneBranch = false)
     {
         string path = ProfilePath(tree, id);
         var profile = AssetDatabase.LoadAssetAtPath<ObjectSpawnProfileSO>(path);
@@ -101,7 +129,12 @@ public static class BranchMenu
                 return;
             }
             profile = AssetDatabase.LoadAssetAtPath<ObjectSpawnProfileSO>(path);
-            profile.density = Density;
+            profile.density = tuneBranch ? Density : 8f;
+            if (tuneBranch)
+            {
+                profile.minDistance = MinDistance;
+                profile.mask.noiseThreshold = NoiseThreshold;
+            }
             profile.objectInfo = info;
             EditorUtility.SetDirty(profile);
         }

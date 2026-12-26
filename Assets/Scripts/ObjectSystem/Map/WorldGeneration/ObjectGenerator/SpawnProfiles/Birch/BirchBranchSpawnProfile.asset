@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: BirchBranchSpawnProfile
   m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.ObjectSpawnProfileSO
   layer: 2
-  density: 8
-  minDistance: 5
+  density: 45
+  minDistance: 2
   mask:
     heightMin: 0.06
     heightMax: 0.62
@@ -23,7 +23,7 @@ MonoBehaviour:
     moistMin: 0.26
     moistMax: 0.84
     noiseScale: 0.02
-    noiseThreshold: 0.5
+    noiseThreshold: 0.38
     noiseWeight: 0.6
   clusters:
     useClusters: 0

@@ -28,6 +28,7 @@ public sealed class GuideLauncher : MonoBehaviour
     private void Awake()
     {
         State = new GuideState(new PlayerPrefsGuideStore());
+        State.Learned += OnTopicLearned;
         SkillGraphPanel.Opened += OnSkillsOpened;
         ColonyBoardPanel.Opened += OnBoardOpened;
         ChroniclePanel.Opened += OnChronicleOpened;
@@ -43,6 +44,7 @@ public sealed class GuideLauncher : MonoBehaviour
     private void OnDestroy()
     {
         Unbind();
+        if (State != null) State.Learned -= OnTopicLearned;
         SkillGraphPanel.Opened -= OnSkillsOpened;
         ColonyBoardPanel.Opened -= OnBoardOpened;
         ChroniclePanel.Opened -= OnChronicleOpened;
@@ -97,6 +99,8 @@ public sealed class GuideLauncher : MonoBehaviour
         _panel = null;
         _player = null;
     }
+
+    private void OnTopicLearned(GuideTopic topic) => UISoundSystem.Instance?.PlaySuccess();
 
     private void OnSkillsOpened() => State.Learn(GuideTopic.Skills);
 

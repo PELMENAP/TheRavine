@@ -32,6 +32,11 @@ public class TakeCommand : EntityCommand
         if (index == null || !model.CachedFoodValid || model.CachedFoodDistance > r.EatRange) return Fail(ColonyStats.TakeFail.NoFood);
 
         long cell = model.CachedFoodCell;
+        if (model.CachedFoodIsCell)
+        {
+            model.InvalidateCachedFood();
+            return Fail(ColonyStats.TakeFail.Kind);
+        }
         if (model.CachedFoodIsCritter && !model.TryHuntCritter(model.Colony != null ? model.Colony.ColonyId : 0, out cell))
         {
             model.InvalidateCachedFood();

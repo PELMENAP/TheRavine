@@ -4859,6 +4859,10 @@ PrefabInstance:
       propertyPath: graphyManager
       value: 
       objectReference: {fileID: 0}
+    - target: {fileID: 2066374077272031936, guid: dccf51e8f6e228042a8c8cc70f6bb832, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3127367655060376858, guid: dccf51e8f6e228042a8c8cc70f6bb832, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -4924,7 +4928,8 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 1018010014557224669, guid: dccf51e8f6e228042a8c8cc70f6bb832, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: dccf51e8f6e228042a8c8cc70f6bb832, type: 3}

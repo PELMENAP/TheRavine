@@ -38,7 +38,7 @@ Root: `Assets/Scripts/Core/Interface/`, `Assets/Scripts/UI/View/`, `Assets/Scrip
 - `SlotSpin` is the order of a spin: the reels turn until the server answers, settle, free games follow, the winning lines take turns once. `SlotLaw.LinePay` marks the lines.
 - Balance and outcome change when the last grid stands. A skip shows it at once; without an answer in `AnswerSeconds` the reels stop on the old grid and the balance is asked for again.
 - `Spin` waits `slotSpinSeconds` of `SimulationClock` after an answer, as the server does.
-- Sounds: a click for each settled reel of the paid grid and one for a free game, a confirm only for a win above the cost.
+- Sounds: a coin sound when a spin is sent, a click for each settled reel of the paid grid and one for a free game, success when free games are awarded, and reward only for a win above the cost.
 
 ## Hot paths
 

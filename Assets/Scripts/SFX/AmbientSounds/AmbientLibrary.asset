@@ -12,7 +12,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b200c51b3fe4245b3b5af6ea5877f4b6, type: 3}
   m_Name: AmbientLibrary
   m_EditorClassIdentifier: UIInventory::AmbientLibrary
-  configs: []
+  configs:
+  - <Type>k__BackingField: 5
+    <Layers>k__BackingField:
+    - <Name>k__BackingField: Cave
+      <AudioChannel>k__BackingField: 2
+      <Clips>k__BackingField:
+      - {fileID: 8300000, guid: 991b2e3dd263d0c4cafdd861ca031229, type: 3}
+      <Volume>k__BackingField: 0.4
+      <MinDelay>k__BackingField: 12
+      <MaxDelay>k__BackingField: 28
+      <FadeSpeed>k__BackingField: 3
+      <Crossfade>k__BackingField: 1
+      <DelayIsFirst>k__BackingField: 0
+      <Priority>k__BackingField: 0
+    <AutoTransition>k__BackingField: 1
   windLoop:
     Clip: {fileID: 8300000, guid: f983967e61e26354f813c6968cc76fdf, type: 3}
     Volume: 0.54
@@ -149,4 +163,4 @@ MonoBehaviour:
   nestRelocationVolume: 0.18
   nestRelocationRadius: 85
   nestRelocationCooldown: 35
-  boundRevision: 1
+  boundRevision: 2

@@ -36,7 +36,7 @@ public class UISoundSystem : MonoBehaviour
         if (library == null || audioService == null) return default;
 
         var data = library.GetData(type);
-        if (data == null || data.Clips.Length == 0) return default;
+        if (data == null || data.Clips == null || data.Clips.Length == 0) return default;
 
         var clip = data.Clips[UnityEngine.Random.Range(0, data.Clips.Length)];
         
@@ -60,7 +60,9 @@ public class UISoundSystem : MonoBehaviour
             for (int i = 0; i < criticalTypes.Length; i++)
                 if (criticalTypes[i] == type) return VoiceProtection.Critical;
         }
-        return type == UISoundType.Notification ? VoiceProtection.Protected : VoiceProtection.None;
+        return type is UISoundType.Reward ? VoiceProtection.Critical
+            : type is UISoundType.Notification or UISoundType.Coin ? VoiceProtection.Protected
+            : VoiceProtection.None;
     }
 
     private static float ScoreOf(UISoundType type)
@@ -73,6 +75,7 @@ public class UISoundSystem : MonoBehaviour
             case UISoundType.Close:
             case UISoundType.Terminal: return 0.5f;
             case UISoundType.Notification: return 0.7f;
+            case UISoundType.Coin: return 0.75f;
             default: return 0.95f;
         }
     }
@@ -86,4 +89,7 @@ public class UISoundSystem : MonoBehaviour
     public AudioHandle PlaySuccess() => Play(UISoundType.Success);
     public AudioHandle PlayError() => Play(UISoundType.Error);
     public AudioHandle PlayNotification() => Play(UISoundType.Notification);
+    public AudioHandle PlayTerminal() => Play(UISoundType.Terminal);
+    public AudioHandle PlayCoin() => Play(UISoundType.Coin);
+    public AudioHandle PlayReward() => Play(UISoundType.Reward);
 }

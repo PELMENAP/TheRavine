@@ -41,6 +41,8 @@ public sealed class GuideState
         _mask = store != null ? store.Load() & (GuideRule.AllMask | OffBit) : 0;
     }
 
+    public event Action<GuideTopic> Learned;
+
     public bool Enabled => (_mask & OffBit) == 0;
     public bool Finished => (_mask & GuideRule.AllMask) == GuideRule.AllMask;
 
@@ -51,6 +53,7 @@ public sealed class GuideState
         if (topic >= GuideTopic.Count || IsLearned(topic)) return;
         if (_lesson != GuideLesson.None && GuideRule.TopicOf(_lesson) == topic) _gap = true;
         Write(_mask | GuideRule.Bit(topic));
+        if (Enabled) Learned?.Invoke(topic);
     }
 
     public void SetEnabled(bool on) => Write(on ? _mask & ~OffBit : _mask | OffBit);

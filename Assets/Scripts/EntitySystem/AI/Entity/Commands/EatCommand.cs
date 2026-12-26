@@ -60,7 +60,24 @@ public class EatCommand : EntityCommand
 
         long cell = model.CachedFoodCell;
         bool hunted = model.CachedFoodIsCritter;
+        bool cellFood = model.CachedFoodIsCell;
         model.InvalidateCachedFood();
+        if (cellFood)
+        {
+            var grazing = index.Grazing;
+            if (grazing == null || !grazing.TryQueueAgentGraze(ChunkFoodIndex.CellCenter(cell), model))
+                return Fail(ColonyStats.EatFail.Claim, 0f);
+            _phase    = Phase.Eating;
+            _portion  = 0f;
+            _eaten    = 0f;
+            _toxicity = 0f;
+            _start    = SimulationClock.TimeD;
+            _end      = _start + math.max(r.EatSecondsPerEnergy * 4f / math.max(model.CasteMods.EatSpeed, 1e-3f), 0.2f);
+            WorldContactAudio.SubmitAct(SoundCue.Eat, model.Motor.Position());
+            model.RegisterFitnessEvent(EntityModel.FitnessEvent.FoodEaten);
+            model.Brain.Context.GoalFoodEaten++;
+            return EntityCommandStatus.Running;
+        }
         double now = SimulationClock.TimeD;
         int colonyId = model.Colony != null ? model.Colony.ColonyId : 0;
         if (hunted)

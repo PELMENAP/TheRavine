@@ -18,9 +18,16 @@ namespace TheRavine.EntitySystem.Biosphere
         public int    Pos;
     }
 
+    public interface ICellGrazeReceiver
+    {
+        bool ReceiveGraze(float energy, float dose);
+    }
+
     public interface IGrazeSite
     {
         bool TryQueueGraze(float2 position, long critter);
+        bool TryQueueAgentGraze(float2 position, ICellGrazeReceiver receiver);
+        bool TryFindNearestCell(float worldX, float worldZ, float radiusWorld, out long worldCell, out float distance);
         int TakeGrazeResults(ref GrazeResult[] buffer);
         float GrazeInTransit { get; }
     }

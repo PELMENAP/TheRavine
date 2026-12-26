@@ -12,11 +12,12 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1025 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 933 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 878 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 893 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 855 |
 | `Assets/Tests/EditMode/CellTests.cs` | 851 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 840 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 839 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 826 |
@@ -26,11 +27,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 758 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 726 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 687 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 672 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 637 |
@@ -535,7 +535,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs`
 
-- 12–878 class EntityModel
+- 12–893 class EntityModel
   - 32 Activate
   - 33 Deactivate
   - 48 AssignId
@@ -569,24 +569,25 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 470 TakeCarried
   - 478 ReceiveFood
   - 484 IngestFood
-  - 492 ConsumeReceivedFood
-  - 502 Warn
-  - 514 NoteVictim
-  - 535 TryGetThreatSource
-  - 563 IsDryNestSite
-  - 599 MarkDeathPending
-  - 636 InvalidateCachedFood
-  - 638 StrikeCritter
-  - 648 TryHuntCritter
-  - 681 TryStartAttackCooldown
-  - 689 SetUp
-  - 697 RequestReproduce
-  - 701 TakeSeed
-  - 711 Configure
-  - 792 Init
-  - 832 InterruptCommand
-  - 834 Dispose
-  - 857 DeepClean
+  - 492 ReceiveGraze
+  - 505 ConsumeReceivedFood
+  - 515 Warn
+  - 527 NoteVictim
+  - 548 TryGetThreatSource
+  - 576 IsDryNestSite
+  - 612 MarkDeathPending
+  - 651 InvalidateCachedFood
+  - 653 StrikeCritter
+  - 663 TryHuntCritter
+  - 696 TryStartAttackCooldown
+  - 704 SetUp
+  - 712 RequestReproduce
+  - 716 TakeSeed
+  - 726 Configure
+  - 807 Init
+  - 847 InterruptCommand
+  - 849 Dispose
+  - 872 DeepClean
   - 14–14 enum FitnessEvent
 
 ## `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`
@@ -797,6 +798,49 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 744 MeetEnds
     - 745 EnableView
     - 746 DisableView
+
+## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
+
+- 11–841 class BiosphereSystem
+  - 75 RequestElementMass
+  - 98 SpeciesCells
+  - 100 BiosphereSystem
+  - 123 ResetCounters
+  - 132 Tick
+  - 198 RefreshNear
+  - 206 CompletePending
+  - 224 ApplyFlips
+  - 231 RebuildSlots
+  - 248 Collect
+  - 360 SampleBodies
+  - 372 SampleElementMass
+  - 395 SyncChunks
+  - 444 PickSpecies
+  - 460 SeedFounders
+  - 476 Reseed
+  - 494 SeedAround
+  - 515 TryPlantSeed
+  - 525 TryQueueDrop
+  - 550 CollectEmigrants
+  - 592 TryQueueEmigrant
+  - 598 FlushDrops
+  - 621 TryQueueGraze
+  - 635 TryQueueAgentGraze
+  - 654 TryFindNearestCell
+  - 723 TakeGrazeResults
+  - 734 FlushGrazes
+  - 754 CollectGrazes
+  - 777 AddGrazeResult
+  - 784 CellCenter
+  - 792 RequestKill
+  - 794 RequestReseedNow
+  - 796 SpeciesName
+  - 798 UpdateView
+  - 811 DestroyTools
+  - 817 DestroyView
+  - 823 Dispose
+  - 51–51 struct Drop
+  - 57–57 struct GrazeAsk
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 
@@ -1257,47 +1301,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 726 GetGeneticParameters
   - 728 Dispose
 
-## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
-
-- 11–725 class BiosphereSystem
-  - 71 RequestElementMass
-  - 94 SpeciesCells
-  - 96 BiosphereSystem
-  - 119 ResetCounters
-  - 128 Tick
-  - 194 RefreshNear
-  - 202 CompletePending
-  - 220 ApplyFlips
-  - 227 RebuildSlots
-  - 244 Collect
-  - 350 SampleBodies
-  - 362 SampleElementMass
-  - 385 SyncChunks
-  - 434 PickSpecies
-  - 450 SeedFounders
-  - 466 Reseed
-  - 484 SeedAround
-  - 505 TryPlantSeed
-  - 515 TryQueueDrop
-  - 540 CollectEmigrants
-  - 582 TryQueueEmigrant
-  - 588 FlushDrops
-  - 611 TryQueueGraze
-  - 627 TakeGrazeResults
-  - 638 FlushGrazes
-  - 649 CollectGrazes
-  - 661 AddGrazeResult
-  - 668 CellCenter
-  - 676 RequestKill
-  - 678 RequestReseedNow
-  - 680 SpeciesName
-  - 682 UpdateView
-  - 695 DestroyTools
-  - 701 DestroyView
-  - 707 Dispose
-  - 51–51 struct Drop
-  - 57–57 struct GrazeAsk
-
 ## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
 
 - 15–693 class BoidsBehaviour
@@ -1331,6 +1334,25 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 634 OnDisable
   - 636 OnDestroy
   - 642 DisposeAll
+
+## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
+
+- 11–687 class EntityModel
+  - 24 IsAliveForTick
+  - 27 SubmitDecision
+  - 36 BeginCycle
+  - 53 ContinueCycle
+  - 65 NoisyDirection
+  - 72 UpdateDormancy
+  - 89 RunCycleHead
+  - 174 RunCycleTail
+  - 549 NoteHungryTime
+  - 563 ComputePlanHints
+  - 624 EndCycle
+  - 644 NotifyView
+  - 646 StartDecision
+  - 663 ComputeDangerLevel
+  - 676 ComputeBreedReadiness
 
 ## `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`
 
@@ -1431,25 +1453,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 630 TouchWindow
   - 637 Finish
   - 660 Dispose
-
-## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
-
-- 11–672 class EntityModel
-  - 24 IsAliveForTick
-  - 27 SubmitDecision
-  - 36 BeginCycle
-  - 53 ContinueCycle
-  - 65 NoisyDirection
-  - 72 UpdateDormancy
-  - 89 RunCycleHead
-  - 174 RunCycleTail
-  - 534 NoteHungryTime
-  - 548 ComputePlanHints
-  - 609 EndCycle
-  - 629 NotifyView
-  - 631 StartDecision
-  - 648 ComputeDangerLevel
-  - 661 ComputeBreedReadiness
 
 ## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
 

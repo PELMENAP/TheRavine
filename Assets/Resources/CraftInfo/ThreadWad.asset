@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b433fb818141528843ee393d7a46c5, type: 3}
+  m_Name: ThreadWad
+  m_EditorClassIdentifier: ObjectSystem::CraftAttractor
+  number: 7
+  result: {fileID: 11400000, guid: ad8f21657951b1e448e0edf32016f7e1, type: 2}
+  target:
+    hardness: 0.15
+    binding: 1
+    energy: 0.25
+    conductivity: 0
+    bioactivity: 0.15
+    mass: 0.1
+  axisWeights:
+    hardness: 1
+    binding: 3
+    energy: 2
+    conductivity: 0
+    bioactivity: 1
+    mass: 1
+  radius: 0.14
+  unitWeight: 1
+  maxUnits: 4
+  salvage:
+  - thing: {fileID: 11400000, guid: 583590855d7257f44a113f747a0d97a1, type: 2}
+    units: 1

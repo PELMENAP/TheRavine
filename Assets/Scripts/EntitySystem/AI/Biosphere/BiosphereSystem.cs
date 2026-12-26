@@ -57,6 +57,10 @@ namespace TheRavine.EntitySystem.Biosphere
         private struct GrazeAsk { public long Key; public int Pos; public long Critter; }
         private GrazeAsk[] _grazeAsks = new GrazeAsk[64];
         private int _grazeAskCount;
+        private ICellGrazeReceiver[] _agentGrazeQueue = new ICellGrazeReceiver[16];
+        private int _agentGrazeQueueCount;
+        private ICellGrazeReceiver[] _agentGrazePending = new ICellGrazeReceiver[16];
+        private int _agentGrazePendingCount;
         private GrazeResult[] _grazeOut = new GrazeResult[64];
         private int _grazeOutCount;
         private float _grazeTransit;
@@ -295,7 +299,8 @@ namespace TheRavine.EntitySystem.Biosphere
                 EmigrantRefused += chunk.Counters[CellTally.EmigrantRefused];
                 CollectEmigrants(chunk, index, ref flows);
 
-                CollectGrazes(chunk);
+                CollectGrazes(chunk, index, ref flows);
+                chunk.RebuildCellRows();
 
                 var fruit = chunk.Fruit;
                 int fruits = chunk.FruitCount;
@@ -319,6 +324,11 @@ namespace TheRavine.EntitySystem.Biosphere
                     mass += new float4(sums[CellTally.Mass], sums[CellTally.Mass + 1], sums[CellTally.Mass + 2], sums[CellTally.Mass + 3]);
                 Divisions += chunk.Births;
                 Deaths    += chunk.Deaths;
+            }
+            if (_agentGrazePendingCount > 0)
+            {
+                Array.Clear(_agentGrazePending, 0, _agentGrazePendingCount);
+                _agentGrazePendingCount = 0;
             }
 
             int alive = 0, dominant = 0;
@@ -610,7 +620,7 @@ namespace TheRavine.EntitySystem.Biosphere
 
         public bool TryQueueGraze(float2 position, long critter)
         {
-            if (_disposed || _grazeAskCount >= MaxGrazeAsks) return false;
+            if (_disposed || critter < 0 || _grazeAskCount >= MaxGrazeAsks) return false;
 
             int cellX = (int)math.floor(position.x / TheRavine.Generator.MapGenerator.TerrainScale);
             int cellZ = (int)math.floor(position.y / TheRavine.Generator.MapGenerator.TerrainScale);
@@ -619,6 +629,92 @@ namespace TheRavine.EntitySystem.Biosphere
 
             if (_grazeAskCount == _grazeAsks.Length) Array.Resize(ref _grazeAsks, _grazeAskCount * 2);
             _grazeAsks[_grazeAskCount++] = new GrazeAsk { Key = key, Pos = ((cellZ & 63) << 6) + (cellX & 63), Critter = critter };
+            return true;
+        }
+
+        public bool TryQueueAgentGraze(float2 position, ICellGrazeReceiver receiver)
+        {
+            if (_disposed || receiver == null || _grazeAskCount >= MaxGrazeAsks || _agentGrazeQueueCount >= MaxGrazeAsks) return false;
+
+            int cellX = (int)math.floor(position.x / TheRavine.Generator.MapGenerator.TerrainScale);
+            int cellZ = (int)math.floor(position.y / TheRavine.Generator.MapGenerator.TerrainScale);
+            long key = TheRavine.Extensions.Position2Int.Pack(cellX >> 6, cellZ >> 6);
+            if (!_byKey.ContainsKey(key)) return false;
+
+            int ticket = _agentGrazeQueueCount;
+            if (ticket == _agentGrazeQueue.Length) Array.Resize(ref _agentGrazeQueue, _agentGrazeQueue.Length * 2);
+            _agentGrazeQueue[ticket] = receiver;
+            _agentGrazeQueueCount = ticket + 1;
+
+            if (_grazeAskCount == _grazeAsks.Length) Array.Resize(ref _grazeAsks, _grazeAskCount * 2);
+            _grazeAsks[_grazeAskCount++] = new GrazeAsk { Key = key, Pos = ((cellZ & 63) << 6) + (cellX & 63), Critter = -(ticket + 1L) };
+            return true;
+        }
+
+        public bool TryFindNearestCell(float worldX, float worldZ, float radiusWorld, out long worldCell, out float distance)
+        {
+            worldCell = 0L;
+            distance = -1f;
+            if (_disposed || _count == 0 || !(radiusWorld > 0f)) return false;
+
+            float scale = TheRavine.Generator.MapGenerator.TerrainScale;
+            float invScale = 1f / scale;
+            float half = 0.5f * scale;
+            float r2 = radiusWorld * radiusWorld;
+
+            int minCellX = (int)math.floor((worldX - radiusWorld) * invScale);
+            int maxCellX = (int)math.floor((worldX + radiusWorld) * invScale);
+            int minCellZ = (int)math.floor((worldZ - radiusWorld) * invScale);
+            int maxCellZ = (int)math.floor((worldZ + radiusWorld) * invScale);
+
+            int minChunkX = minCellX >> 6, maxChunkX = maxCellX >> 6;
+            int minChunkZ = minCellZ >> 6, maxChunkZ = maxCellZ >> 6;
+
+            float bestSqr = float.MaxValue;
+            long bestCell = 0L;
+            bool found = false;
+
+            for (int chz = minChunkZ; chz <= maxChunkZ; chz++)
+            for (int chx = minChunkX; chx <= maxChunkX; chx++)
+            {
+                if (!_byKey.TryGetValue(TheRavine.Extensions.Position2Int.Pack(chx, chz), out ChunkBiosphere chunk) || !chunk.HasCellRows) continue;
+
+                int baseX = chx << 6;
+                int baseZ = chz << 6;
+                int lz0 = math.max(minCellZ - baseZ, 0);
+                int lz1 = math.min(maxCellZ - baseZ, 63);
+                int lx0 = math.max(minCellX - baseX, 0);
+                int lx1 = math.min(maxCellX - baseX, 63);
+                if (lx0 > lx1 || lz0 > lz1) continue;
+
+                ulong xMask = lx1 - lx0 == 63 ? ulong.MaxValue : (((1UL << (lx1 - lx0 + 1)) - 1UL) << lx0);
+                ulong[] rows = chunk.CellRows;
+                for (int lz = lz0; lz <= lz1; lz++)
+                {
+                    ulong row = rows[lz] & xMask;
+                    if (row == 0UL) continue;
+
+                    float dz = (baseZ + lz) * scale + half - worldZ;
+                    float dz2 = dz * dz;
+                    if (dz2 > r2 || dz2 >= bestSqr) continue;
+
+                    while (row != 0UL)
+                    {
+                        int lx = math.tzcnt(row);
+                        row &= row - 1UL;
+                        float dx = (baseX + lx) * scale + half - worldX;
+                        float sqr = dx * dx + dz2;
+                        if (sqr > r2 || sqr >= bestSqr) continue;
+                        bestSqr = sqr;
+                        bestCell = TheRavine.Extensions.Position2Int.Pack(baseX + lx, baseZ + lz);
+                        found = true;
+                    }
+                }
+            }
+
+            if (!found) return false;
+            worldCell = bestCell;
+            distance = math.sqrt(bestSqr);
             return true;
         }
 
@@ -637,23 +733,43 @@ namespace TheRavine.EntitySystem.Biosphere
 
         private void FlushGrazes()
         {
+            if (_agentGrazeQueueCount > 0)
+            {
+                if (_agentGrazePending.Length < _agentGrazeQueueCount)
+                    Array.Resize(ref _agentGrazePending, _agentGrazeQueue.Length);
+                Array.Copy(_agentGrazeQueue, _agentGrazePending, _agentGrazeQueueCount);
+                Array.Clear(_agentGrazeQueue, 0, _agentGrazeQueueCount);
+                _agentGrazePendingCount = _agentGrazeQueueCount;
+                _agentGrazeQueueCount = 0;
+            }
             for (int k = 0; k < _grazeAskCount; k++)
             {
                 GrazeAsk a = _grazeAsks[k];
                 if (_byKey.TryGetValue(a.Key, out ChunkBiosphere chunk) && chunk.QueueGraze(a.Pos, a.Critter)) continue;
-                AddGrazeResult(new GrazeResult { Critter = a.Critter, Pos = a.Pos, Position = CellCenter(a.Key, a.Pos) });
+                if (a.Critter >= 0) AddGrazeResult(new GrazeResult { Critter = a.Critter, Pos = a.Pos, Position = CellCenter(a.Key, a.Pos) });
             }
             _grazeAskCount = 0;
         }
 
-        private void CollectGrazes(ChunkBiosphere chunk)
+        private void CollectGrazes(ChunkBiosphere chunk, ChunkFoodIndex index, ref EnergyFlows flows)
         {
             int done = chunk.GrazeDone;
             for (int k = 0; k < done; k++)
             {
                 GrazeResult r = chunk.GrazeResults[k];
                 r.Position = CellCenter(chunk.Key, r.Pos);
-                AddGrazeResult(r);
+                if (r.Critter >= 0)
+                {
+                    AddGrazeResult(r);
+                    continue;
+                }
+                int ticket = (int)(-r.Critter - 1L);
+                ICellGrazeReceiver receiver = (uint)ticket < (uint)_agentGrazePendingCount ? _agentGrazePending[ticket] : null;
+                if (receiver != null && receiver.ReceiveGraze(r.Energy, r.Dose)) continue;
+                if (!(r.Energy > 0f)) continue;
+                float kept = index.ReturnToSoil(r.Position.x, r.Position.y, r.Energy);
+                flows.SoilReturn += kept;
+                flows.CellDeath += r.Energy - kept;
             }
             chunk.GrazeDone = 0;
         }

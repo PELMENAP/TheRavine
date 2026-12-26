@@ -59,7 +59,7 @@ public abstract class WindowPanel : MonoBehaviour
             Destroy(created);
             return;
         }
-        if (open != null) open.Close();
+        if (open != null) open.Close(true);
         window.Open(player, input);
     }
 
@@ -97,6 +97,7 @@ public abstract class WindowPanel : MonoBehaviour
         Tick();
         // The first refresh may find nothing to show.
         if (!IsOpen) return;
+        UISoundSystem.Instance?.PlayOpen();
         document.rootVisualElement.schedule.Execute(Tick).Every(RefreshMs).StartingIn(RefreshMs);
     }
 
@@ -114,10 +115,13 @@ public abstract class WindowPanel : MonoBehaviour
 
     private void OnEscape(InputAction.CallbackContext context) => Close();
 
-    public void Close()
+    public void Close() => Close(false);
+
+    private void Close(bool silent)
     {
         if (!IsOpen) return;
         Release();
+        if (!silent) UISoundSystem.Instance?.PlayClose();
         _input?.SwitchToGameplay();
         gameObject.SetActive(false);
         Destroy(gameObject);
@@ -181,7 +185,12 @@ public abstract class WindowPanel : MonoBehaviour
     {
         bool own = tab.Action == Tab;
         var toggle = tab.Toggle;
-        var button = new Button(() => { if (!own) toggle(); }) { enableRichText = false };
+        var button = new Button(() =>
+        {
+            if (own) return;
+            UISoundSystem.Instance?.PlayClick();
+            toggle();
+        }) { enableRichText = false };
         button.AddToClassList("window__tab");
         button.EnableInClassList("window__tab--own", own);
         var name = Text(tab.Name, "window__tab-name");

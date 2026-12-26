@@ -35,7 +35,7 @@ namespace TheRavine.Inventory
             if (!NestZoneCueRule.Evaluate(reading.NestDepth, reading.ColonyId, false, now, ref state, in settings)) return;
 
             EventJournal.Add(HudText.NestEntered(reading.ColonyId));
-            UISoundSystem.Instance?.PlayClick();
+            UISoundSystem.Instance?.PlayNotification();
         }
 
         public void Reset() => NestZoneCueRule.Reset(ref state);

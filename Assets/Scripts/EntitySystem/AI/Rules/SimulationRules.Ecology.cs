@@ -57,17 +57,17 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float foodMinNutritionFraction = 0.3f;
     [SerializeField, FrameField] private float foodMaturityPerSecond = 0.01f;
     [Tooltip("Plants per second a bare chunk of fertility 1 grows; the rate falls to 0 as the chunk fills to foodChunkCapacity x fertility.")]
-    [SerializeField, FrameField] private float foodGrowthRate = 0.02f;
+    [SerializeField, FrameField] private float foodGrowthRate = 0.18f;
     [Tooltip("Plants and fruit a chunk of fertility 1 holds; a fuller chunk grows none and refuses fruit.")]
-    [SerializeField, FrameField] private float foodChunkCapacity = 40f;
+    [SerializeField, FrameField] private float foodChunkCapacity = 120f;
     [Tooltip("Weight every plant species adds to its count in a chunk when a sprout picks a species: what brings a lost species back.")]
-    [SerializeField, FrameField] private float plantImmigrationWeight = 0.2f;
+    [SerializeField, FrameField] private float plantImmigrationWeight = 0.35f;
     [Tooltip("Growth rate multiplier at midwinter; it follows the season smoothly to the summer value. Both 1: no season.")]
     [SerializeField, FrameField] private float foodGrowthWinter = 0.25f;
     [Tooltip("Growth rate multiplier at midsummer. The year's mean multiplier is the mean of the two.")]
     [SerializeField, FrameField] private float foodGrowthSummer = 1.75f;
     [Tooltip("Growth rate multiplier of plants in soil no rain has reached lately. Used only in a world with weather.")]
-    [SerializeField, FrameField] private float plantDryGrowth = 0.4f;
+    [SerializeField, FrameField] private float plantDryGrowth = 0.65f;
     [Tooltip("Growth rate multiplier of plants in fully wet soil; between the two it follows the soil moisture. Rain is rare, so this is what a rain is worth.")]
     [SerializeField, FrameField] private float plantWetGrowth = 4f;
     [Tooltip("Seconds in which the soil under the plants loses half of the moisture of the last rain. 0: it follows the surface wetness.")]
@@ -86,7 +86,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float treeGermination = 0.06f;
     [Tooltip("Wooden objects a chunk of fertility 1 holds before no seed wakes.")]
     [SerializeField, FrameField] private float treeChunkCapacity = 40f;
-    [SerializeField, FrameField] private float pastureDepletionPerEat = 0.02f;
+    [SerializeField, FrameField] private float pastureDepletionPerEat = 0.012f;
     [SerializeField, FrameField] private float pastureRecoveryPerSecond = 0.005f;
     [SerializeField, FrameField] private float soilReturnFraction = 0f;
     [SerializeField, FrameField] private float soilPerDepletion = 800f;
@@ -94,7 +94,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float compactionHalfLife = 900f;
     [SerializeField, FrameField] private float compactionSpeedMul = 1.2f;
     [Tooltip("Chance that fully compacted soil refuses a new plant.")]
-    [SerializeField, FrameField, Range(0f, 1f)] private float compactionFertilityLoss = 0.8f;
+    [SerializeField, FrameField, Range(0f, 1f)] private float compactionFertilityLoss = 0.55f;
     [SerializeField, FrameField] private float compactionBodyEnergy = 100f;
     [SerializeField, FrameField] private float compactionReferenceSpeed = 3f;
     [SerializeField, FrameField] private float warmthDecayPerSecond = 0.1f;

@@ -7,14 +7,35 @@ using TheRavine.SFX.Audio;
 public static class SoundBindingSetup
 {
     // Raise when clips are added below.
-    private const int Revision = 1;
+    private const int Revision = 2;
     private const string Tag = "[SoundBindingSetup]";
     private const string MenuPath = "Tools/Ravine/Audio/Bind sounds";
     private const string SfxPath = "Assets/Scripts/SFX/SFXSounds/SFXLibrary.asset";
     private const string AmbientPath = "Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.asset";
+    private const string UiPath = "Assets/Scripts/SFX/UISounds/UISoundLibrary.asset";
     private const string ServicePath = "Assets/Prefabs/MainPrefabs/IOMainPrefab.prefab";
     private const string Environment = "Assets/Audio/Environment/";
     private const string Foley = "Assets/Audio/SFX/Foley/";
+    private const string Ui = "Assets/Audio/UI/";
+    private const string Casino = "Assets/Audio/SFX/Casino/";
+
+    private readonly struct UiEntry
+    {
+        public readonly UISoundType Type;
+        public readonly float Volume;
+        public readonly float PitchMin;
+        public readonly float PitchMax;
+        public readonly string[] Clips;
+
+        public UiEntry(UISoundType type, float volume, float pitchMin, float pitchMax, params string[] clips)
+        {
+            Type = type;
+            Volume = volume;
+            PitchMin = pitchMin;
+            PitchMax = pitchMax;
+            Clips = clips;
+        }
+    }
 
     private readonly struct Cue
     {
@@ -78,6 +99,23 @@ public static class SoundBindingSetup
         ("rockfall.Clips", Series(Environment + "Rockfall", 3, ".ogg")),
     };
 
+    private static readonly UiEntry[] UiEntries =
+    {
+        new(UISoundType.Click, 0.45f, 0.96f, 1.04f, Ui + "UI_Click_02.ogg", Ui + "UI_Button.ogg"),
+        new(UISoundType.Hover, 0.22f, 0.98f, 1.02f, Ui + "UI_Hover_01.ogg", Ui + "UI_Hover_02.ogg"),
+        new(UISoundType.Confirm, 0.58f, 1f, 1f, Ui + "UI_Confirm_02.ogg"),
+        new(UISoundType.Open, 0.38f, 0.98f, 1.02f, Ui + "UI_Open_01.ogg"),
+        new(UISoundType.Close, 0.35f, 0.98f, 1.02f, Ui + "UI_Close_01.ogg"),
+        new(UISoundType.Success, 0.55f, 1f, 1f, Ui + "UI_Success_01.ogg"),
+        new(UISoundType.Error, 0.52f, 1f, 1f, Ui + "UI_Error_01.ogg"),
+        new(UISoundType.Notification, 0.4f, 1f, 1f, Series(Ui + "UI_Notification", 5, ".ogg")),
+        new(UISoundType.Terminal, 0.35f, 0.95f, 1.05f, Ui + "UI_Terminal_01.ogg", Ui + "UI_Terminal_02.ogg"),
+        new(UISoundType.Coin, 0.55f, 0.97f, 1.03f, Casino + "Money_Counter.ogg"),
+        new(UISoundType.Reward, 0.65f, 1f, 1f, Casino + "Slot_Reward.ogg"),
+    };
+
+    private const string CaveClip = Environment + "Crystalline_Cave.ogg";
+
     [InitializeOnLoadMethod]
     private static void Register()
     {
@@ -96,7 +134,10 @@ public static class SoundBindingSetup
     {
         var sfx = AssetDatabase.LoadAssetAtPath<SFXLibrary>(SfxPath);
         var ambient = AssetDatabase.LoadAssetAtPath<AmbientLibrary>(AmbientPath);
-        return (sfx != null && sfx.BoundRevision < Revision) || (ambient != null && ambient.BoundRevision < Revision);
+        var ui = AssetDatabase.LoadAssetAtPath<UISoundLibrary>(UiPath);
+        return (sfx != null && sfx.BoundRevision < Revision)
+            || (ambient != null && ambient.BoundRevision < Revision)
+            || (ui != null && ui.BoundRevision < Revision);
     }
 
     [MenuItem(MenuPath)]
@@ -109,7 +150,7 @@ public static class SoundBindingSetup
     public static void Install()
     {
         if (EditorApplication.isPlaying) return;
-        int bound = BindCues() + BindAmbience();
+        int bound = BindCues() + BindAmbience() + BindUI();
         bool widened = WidenAmbience();
         if (bound > 0 || widened) Debug.Log($"{Tag} {bound} sounds bound, ambience voices {(widened ? "raised" : "unchanged")}");
     }
@@ -168,8 +209,92 @@ public static class SoundBindingSetup
             SerializedProperty clips = library.FindProperty(field);
             if (clips != null && !HasClip(clips) && Fill(clips, paths)) bound++;
         }
+        bound += BindCave(library);
         Save(library);
         return bound;
+    }
+
+    private static int BindCave(SerializedObject library)
+    {
+        SerializedProperty configs = library.FindProperty("configs");
+        if (configs == null) return 0;
+        for (int i = 0; i < configs.arraySize; i++)
+            if (Field(configs.GetArrayElementAtIndex(i), "Type").intValue == (int)AmbientType.Cave) return 0;
+
+        var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(CaveClip);
+        if (clip == null)
+        {
+            Debug.LogWarning($"{Tag} no clip at {CaveClip}");
+            return 0;
+        }
+        SerializedProperty config = configs.GetArrayElementAtIndex(configs.arraySize++);
+        Field(config, "Type").intValue = (int)AmbientType.Cave;
+        Field(config, "AutoTransition").boolValue = true;
+        SerializedProperty layers = Field(config, "Layers");
+        layers.arraySize = 1;
+        SerializedProperty layer = layers.GetArrayElementAtIndex(0);
+        Field(layer, "Name").stringValue = "Cave";
+        Field(layer, "AudioChannel").intValue = (int)AudioChannel.SFX;
+        SerializedProperty clips = Field(layer, "Clips");
+        clips.arraySize = 1;
+        clips.GetArrayElementAtIndex(0).objectReferenceValue = clip;
+        Field(layer, "Volume").floatValue = 0.4f;
+        Field(layer, "MinDelay").floatValue = 12f;
+        Field(layer, "MaxDelay").floatValue = 28f;
+        Field(layer, "FadeSpeed").floatValue = 3f;
+        Field(layer, "Crossfade").boolValue = true;
+        Field(layer, "DelayIsFirst").boolValue = false;
+        Field(layer, "Priority").intValue = 0;
+        return 1;
+    }
+
+    private static int BindUI()
+    {
+        if (!TryOpen(UiPath, out SerializedObject library)) return 0;
+        SerializedProperty sounds = library.FindProperty("sounds");
+        int bound = 0;
+        foreach (UiEntry spec in UiEntries)
+        {
+            SerializedProperty entry = null;
+            for (int i = 0; i < sounds.arraySize && entry == null; i++)
+                if (Field(sounds.GetArrayElementAtIndex(i), "Type").intValue == (int)spec.Type)
+                    entry = sounds.GetArrayElementAtIndex(i);
+
+            AudioClip[] loaded = Load(spec.Clips);
+            if (loaded == null) continue;
+
+            if (entry == null)
+            {
+                entry = sounds.GetArrayElementAtIndex(sounds.arraySize++);
+                Field(entry, "Type").intValue = (int)spec.Type;
+                Field(entry, "Volume").floatValue = spec.Volume;
+                Field(entry, "PitchMin").floatValue = spec.PitchMin;
+                Field(entry, "PitchMax").floatValue = spec.PitchMax;
+                Field(entry, "Priority").intValue = 0;
+                Assign(Field(entry, "Clips"), loaded);
+                bound += loaded.Length;
+                continue;
+            }
+
+            SerializedProperty clips = Field(entry, "Clips");
+            for (int i = 0; i < loaded.Length; i++)
+            {
+                if (ContainsClip(clips, loaded[i])) continue;
+                clips.GetArrayElementAtIndex(clips.arraySize++).objectReferenceValue = loaded[i];
+                bound++;
+            }
+        }
+        Save(library);
+        return bound;
+    }
+
+    private static SerializedProperty Field(SerializedProperty owner, string name) => owner.FindPropertyRelative($"<{name}>k__BackingField");
+
+    private static bool ContainsClip(SerializedProperty array, AudioClip clip)
+    {
+        for (int i = 0; i < array.arraySize; i++)
+            if (array.GetArrayElementAtIndex(i).objectReferenceValue == clip) return true;
+        return false;
     }
 
     private static bool WidenAmbience()

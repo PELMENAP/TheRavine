@@ -21,20 +21,20 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 42 | 8241 |
+| `Assets/Scripts/Editor` | 43 | 8583 |
 | `Assets/Scripts/EntitySystem` | 10 | 1403 |
 | `Assets/Scripts/EntitySystem/AI` | 18 | 3783 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3556 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3702 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 889 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 16 | 2244 |
-| `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 808 |
+| `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 812 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3786 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 24 | 6735 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 36 | 5371 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 1868 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 36 | 5401 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 1890 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 725 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 632 |
@@ -87,7 +87,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 3975 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 830 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3139 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 34 | 7336 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 34 | 7339 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1165 |
@@ -107,11 +107,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/SFX/MusicSoudns` | 3 | 206 |
 | `Assets/Scripts/SFX/RadioSounds` | 3 | 313 |
 | `Assets/Scripts/SFX/SFXSounds` | 2 | 250 |
-| `Assets/Scripts/SFX/UISounds` | 3 | 177 |
+| `Assets/Scripts/SFX/UISounds` | 3 | 190 |
 | `Assets/Scripts/ScriptableData/Item` | 5 | 163 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 17 | 2631 |
+| `Assets/Scripts/Terminal` | 17 | 2644 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 969 |
 | `Assets/Scripts/Terminal/Rive` | 9 | 1326 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
@@ -122,18 +122,18 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Console` | 1 | 14 |
 | `Assets/Scripts/UI/Craft` | 2 | 368 |
 | `Assets/Scripts/UI/Fight` | 5 | 562 |
-| `Assets/Scripts/UI/Guide` | 10 | 933 |
+| `Assets/Scripts/UI/Guide` | 10 | 947 |
 | `Assets/Scripts/UI/Hints` | 6 | 877 |
 | `Assets/Scripts/UI/Inventory` | 20 | 2719 |
 | `Assets/Scripts/UI/Log` | 3 | 153 |
-| `Assets/Scripts/UI/Market` | 8 | 1132 |
+| `Assets/Scripts/UI/Market` | 8 | 1142 |
 | `Assets/Scripts/UI/Overlay` | 2 | 225 |
 | `Assets/Scripts/UI/Settings` | 5 | 1100 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 912 |
-| `Assets/Scripts/UI/Slot` | 5 | 850 |
+| `Assets/Scripts/UI/Slot` | 5 | 858 |
 | `Assets/Scripts/UI/View` | 3 | 226 |
-| `Assets/Scripts/UI/Windows` | 3 | 353 |
-| `Assets/Tests/EditMode` | 272 | 58121 |
+| `Assets/Scripts/UI/Windows` | 3 | 362 |
+| `Assets/Tests/EditMode` | 272 | 58138 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -464,6 +464,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IBlueprintStock | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 230 |
 | IBuildProbe | interface | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingDevelopment.cs` | 5 |
 | ICaravanWorld | interface | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 11 |
+| ICellGrazeReceiver | interface | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 21 |
 | IClientGraphics | interface | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 16 |
 | IDealBook | interface | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 65 |
 | IEnergyComponent | interface | `Assets/Scripts/Model/BehavioursMap/Energy/EnergyComponent.cs` | 4 |
@@ -476,7 +477,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IGameEvent | interface | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 2 |
 | IGeneticPhenotype | interface | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | 7 |
 | IgniteCommand | class | `Assets/Scripts/Terminal/DebugEventCommands.cs` | 107 |
-| IGrazeSite | interface | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 21 |
+| IGrazeSite | interface | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 26 |
 | IGridPoints | interface | `Assets/Scripts/EntitySystem/AI/Flock/PointGrid.cs` | 4 |
 | IGuideStore | interface | `Assets/Scripts/UI/Guide/GuideState.cs` | 4 |
 | IHintStore | interface | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 139 |
@@ -808,8 +809,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | UiLook | struct | `Assets/Scripts/Core/Interface/UiElements.cs` | 45 |
 | UiPlace | enum | `Assets/Scripts/Core/Interface/UiElements.cs` | 36 |
 | UISetupHelpers | class | `Assets/Scripts/Core/Utilities/CodeHelpers.cs` | 7 |
-| UISoundData | class | `Assets/Scripts/SFX/UISounds/UISoundLibrary.cs` | 38 |
-| UISoundType | enum | `Assets/Scripts/SFX/UISounds/UISoundLibrary.cs` | 52 |
+| UISoundData | class | `Assets/Scripts/SFX/UISounds/UISoundLibrary.cs` | 43 |
+| UISoundType | enum | `Assets/Scripts/SFX/UISounds/UISoundLibrary.cs` | 57 |
 | UnaryOperator | enum | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 128 |
 | UnaryOpNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 130 |
 | UnlimitedStock | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 235 |
