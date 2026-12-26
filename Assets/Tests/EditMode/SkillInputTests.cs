@@ -126,8 +126,8 @@ public class SkillInputTests
             for (int i = 0; i < InputVectorizer.SkillSlots; i++) Assert.AreEqual(0f, v[InputVectorizer.SkillOffset + i]);
 
             var baseTuning = new EntityTuning { MaxHealth = 100f, MaxEnergy = 100f, MoveSpeed = 1f, RunSpeed = 2f };
-            var neutralTuning = EntityTuning.Express(in baseTuning, GeneticParameters.Default, CasteModifiers.Neutral, SkillModifiers.Neutral);
-            var skilledTuning = EntityTuning.Express(in baseTuning, GeneticParameters.Default, CasteModifiers.Neutral, in m);
+            var neutralTuning = EntityTuning.Express(in baseTuning, GeneticParameters.Neutral, CasteModifiers.Neutral, SkillModifiers.Neutral);
+            var skilledTuning = EntityTuning.Express(in baseTuning, GeneticParameters.Neutral, CasteModifiers.Neutral, in m);
             Assert.Greater(skilledTuning.MaxHealth, neutralTuning.MaxHealth);
 
             so.Set("armSkillBlindFraction", 0f);

@@ -70,6 +70,14 @@ public partial class EntityModel
         return r.HandleEnabled ? math.pow(r.HeldObjectSpeedMul, HeldTraits.Weight / math.max(r.ObjectWeightNorm, 1e-3f)) : r.HeldObjectSpeedMul;
     }
 
+#if UNITY_EDITOR
+    internal void BindObjectWorldForTests(ObjectInfoRegistry registry, MapGenerator map = null, IEntityMotor motor = null)
+        => (_objectRegistry, _map, Motor) = (registry, map, motor);
+
+    internal void SetObjectTargetForTests(int prefab, float2 position)
+        => (_objectValid, _objectPrefab, _objectPos) = (true, prefab, position);
+#endif
+
     private void ScanObject(in float2 self, in SimulationRules.RulesFrame r)
     {
         bool useful = !HasHeldObject && Nest != null && ((_warmth != null && r.ObjectFuelHeatPerUnit > 0f) || r.BuildingsEnabled);
@@ -461,7 +469,7 @@ public partial class EntityModel
         ChunkFoodIndex.DiscardThing(_foodIndex, ref _heldFood);
     }
 
-    private void RestoreHeldObject(in PopulationSnapshot.Agent saved)
+    internal void RestoreHeldObject(in PopulationSnapshot.Agent saved)
     {
         if (saved.HeldPrefabId == 0) return;
         var item = new ObjectInstInfo(default, saved.HeldPrefabId, saved.HeldAmount);

@@ -416,7 +416,7 @@ public class HandleThingsTests : BuildingWorldFixture
     {
         var agent = Body(Here, true);
         _skills = new SkillGraphStore(1, SkillAtlas.Active.Count);
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         _skills.Reset(0, in genes, Colony.SkillTopology, SkillAtlas.Active);
         Set(agent, "_skills", _skills);
         SetProperty(agent, "ManagerIndex", 0);
@@ -452,7 +452,7 @@ public class HandleThingsTests : BuildingWorldFixture
         var agent = Pupil();
         Face(agent, DirectionKind.Frontier, new float2(1f, 0f));
         using var expected = new SkillGraphStore(1, SkillAtlas.Active.Count);
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         expected.Reset(0, in genes, Colony.SkillTopology, SkillAtlas.Active);
         ref readonly var r = ref SimulationRules.Frame;
         SkillGraphXp.Award(expected, 0, (int)EntityAction.Take, SimulationClock.Time, Colony.SkillTopology, SkillAtlas.Active, in r);

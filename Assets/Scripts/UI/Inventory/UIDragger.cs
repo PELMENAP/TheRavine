@@ -47,7 +47,7 @@ namespace TheRavine.Inventory
 
             this.inventoryModel = inventoryModel;
             this.playerMainComponent = playerMainComponent;
-            if (contextMenu != null) contextMenu.SetUp(inventoryModel, entity);
+            if (contextMenu != null) contextMenu.SetUp(inventoryModel, entity, _uiInventory);
 
             registeredControlType = ServiceLocator.GetService<GlobalSettingsController>().GetCurrent().controlType;
             eventSystem = EventSystem.current;

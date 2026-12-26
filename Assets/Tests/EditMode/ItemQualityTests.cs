@@ -253,7 +253,7 @@ public class ItemQualityTests
         var stats = new StatsComponent();
         stats.FillComponent(100f, 100f);
         var body = new PlayerBody();
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         genes.SatedFill = .9f;
         body.Configure(in genes, 0f, 0u, stats, new MortalityComponent(stats), null, SimulationRules.Active);
         digestion = new DigestionComponent();

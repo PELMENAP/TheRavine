@@ -143,9 +143,6 @@ public sealed partial class ColonyPopulation
     private void RegisterEntity(GameObject go, EntityModel model, Vector3 position, ColonyState colony, EntityBrainContext ctx,
         IBreeder parent, IBreeder mate, float2? birthVitals, TheRavine.Base.PopulationSnapshot.Agent? saved, uint mateLoci)
     {
-        foreach (var expressible in go.GetComponents<IGeneticPhenotype>())
-            expressible.ApplyGeneticPhenotype(ctx.CoordMLP.Params);
-
         var netObj = go.GetComponent<NetworkObject>();
         var network = NetworkManager.Singleton;
         if (_spawnNetworkObjects && netObj != null && network != null && network.IsServer) netObj.Spawn();

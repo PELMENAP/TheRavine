@@ -15,7 +15,7 @@ using TheRavine.SFX.Audio;
 
 namespace TheRavine.Inventory
 {
-    public class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules, IInventoryDrain, IInventoryGrant, IItemUse
+    public sealed class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules, IInventoryDrain, IInventoryGrant
     {
         [SerializeField] private UIInventorySlot[] activeCells;
         [SerializeField] private RectTransform cell;
@@ -126,7 +126,6 @@ namespace TheRavine.Inventory
             ServiceLocator.Register<IInventoryLayoutRules>(this);
             ServiceLocator.Register<IInventoryDrain>(this);
             ServiceLocator.Register<IInventoryGrant>(this);
-            ServiceLocator.Register<IItemUse>(this);
 
             infoManager = new InfoManager(dataItems);
             uiSlots = slotList.ToArray();
@@ -814,7 +813,6 @@ namespace TheRavine.Inventory
             ServiceLocator.Services.Unregister<IInventoryLayoutRules>(this);
             ServiceLocator.Services.Unregister<IInventoryDrain>(this);
             ServiceLocator.Services.Unregister<IInventoryGrant>(this);
-            ServiceLocator.Services.Unregister<IItemUse>(this);
             if (eventDrivenInventoryProxy == null) return;
             ServiceLocator.Services.Unregister(eventDrivenInventoryProxy);
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce -= OnInventoryStateChanged;

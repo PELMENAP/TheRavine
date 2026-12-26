@@ -188,7 +188,7 @@ public class SoaSwapBackTests
                 store.ClearDirty(i);
             }
             store.MarkDirty(2);
-            var genes = GeneticParameters.Default;
+            var genes = GeneticParameters.Neutral;
             genes.PlastNeed = 1.75f;
             store.Retarget(2, in genes, topology, atlas);
             store.SetColony(2, 5);

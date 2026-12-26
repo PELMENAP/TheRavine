@@ -4,42 +4,83 @@ using UnityEngine;
 
 public class ServiceContainer
 {
-    private readonly Dictionary<Type, (object Service, bool DisposeOnClear, bool Application)> _services = new();
-    private readonly List<Type> _remove = new();
+    internal static ServiceContainer Shared { get; } = new ServiceContainer();
+
+    // Only the locator publishes Value. Independent containers share the index, never the service.
+    private static int _slotCount;
+    private static class Slot<T> where T : class
+    {
+        public static T Value;
+        public static readonly int Index = System.Threading.Interlocked.Increment(ref _slotCount) - 1;
+    }
+
+    private struct Registration
+    {
+        public Type Type;
+        public object Service;
+        public bool DisposeOnClear;
+        public bool Application;
+        public Action Reset;
+    }
+
+    private Registration[] _services = Array.Empty<Registration>();
+    private readonly List<int> _registrationOrder = new();
     private readonly List<IDisposable> _clearBuffer = new();
 
     public bool Register<T>(T service, bool disposeOnClear = true, bool application = false) where T : class
     {
-        if (service == null || _services.ContainsKey(typeof(T)))
-            return false;
-        _services[typeof(T)] = (service, disposeOnClear, application);
+        if (service == null || TryGet<T>(out _)) return false;
+        Store(service, disposeOnClear, application);
         return true;
     }
 
     public T Replace<T>(T service) where T : class
     {
         if (service == null) return null;
-        _services.TryGetValue(typeof(T), out var previous);
-        _services[typeof(T)] = (service, true, previous.Application);
-        return previous.Service as T;
+        bool application = TryGet<T>(out var previous) && _services[Slot<T>.Index].Application;
+        Store(service, true, application);
+        return previous;
+    }
+
+    private void Store<T>(T service, bool disposeOnClear, bool application) where T : class
+    {
+        int index = Slot<T>.Index;
+        if (index >= _services.Length)
+            Array.Resize(ref _services, Math.Max(index + 1, Math.Max(4, _services.Length * 2)));
+
+        ref var entry = ref _services[index];
+        if (entry.Service == null) _registrationOrder.Add(index);
+        entry.Type = typeof(T);
+        entry.Service = service;
+        entry.DisposeOnClear = disposeOnClear;
+        entry.Application = application;
+        if (this == Shared)
+        {
+            Slot<T>.Value = service;
+            entry.Reset = () => Slot<T>.Value = null;
+        }
     }
 
     public bool Unregister<T>(T service) where T : class
     {
-        if (service == null || !_services.TryGetValue(typeof(T), out var current) || !ReferenceEquals(current.Service, service))
+        if (service == null || !TryGet<T>(out var current) || !ReferenceEquals(current, service))
             return false;
-        return _services.Remove(typeof(T));
+        _registrationOrder.Remove(Slot<T>.Index);
+        _services[Slot<T>.Index] = default;
+        if (this == Shared) Slot<T>.Value = null;
+        return true;
     }
 
     public bool TryGet<T>(out T service) where T : class
     {
-        if (_services.TryGetValue(typeof(T), out var s) && s.Service is T casted)
+        if (this == Shared)
+            service = Slot<T>.Value;
+        else
         {
-            service = casted;
-            return true;
+            int index = Slot<T>.Index;
+            service = index < _services.Length ? (T)_services[index].Service : null;
         }
-        service = null;
-        return false;
+        return service != null;
     }
 
     public T Get<T>() where T : class
@@ -54,17 +95,23 @@ public class ServiceContainer
 
     private void Clear(bool includeApplication)
     {
-        foreach (var pair in _services)
+        int kept = 0;
+        for (int i = 0; i < _registrationOrder.Count; i++)
         {
-            var entry = pair.Value;
-            if (entry.Application && !includeApplication) continue;
-            _remove.Add(pair.Key);
+            int index = _registrationOrder[i];
+            ref var entry = ref _services[index];
+            if (entry.Application && !includeApplication)
+            {
+                _registrationOrder[kept++] = index;
+                continue;
+            }
             if (entry.DisposeOnClear && entry.Service is IDisposable disposable && entry.Service is not UnityEngine.Object &&
                 (includeApplication || !HasApplicationOwner(disposable)) && !QueuedForDisposal(disposable))
                 _clearBuffer.Add(disposable);
+            entry.Reset?.Invoke();
+            entry = default;
         }
-        foreach (var type in _remove) _services.Remove(type);
-        _remove.Clear();
+        _registrationOrder.RemoveRange(kept, _registrationOrder.Count - kept);
 
         for (int i = 0; i < _clearBuffer.Count; i++)
         {
@@ -83,7 +130,7 @@ public class ServiceContainer
 
     private bool HasApplicationOwner(object service)
     {
-        foreach (var registration in _services.Values)
+        foreach (var registration in _services)
             if (registration.Application && ReferenceEquals(registration.Service, service)) return true;
         return false;
     }
@@ -98,9 +145,10 @@ public class ServiceContainer
     public List<string> GetRegisteredServices()
     {
         List<string> services = new List<string>();
-        foreach (var kvp in _services)
+        foreach (int index in _registrationOrder)
         {
-            services.Add($"  • {kvp.Key.Name} -> {kvp.Value.Service?.GetType().Name ?? "null"}");
+            ref var entry = ref _services[index];
+            services.Add($"  • {entry.Type.Name} -> {entry.Service.GetType().Name}");
         }
         return services;
     }

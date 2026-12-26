@@ -35,7 +35,7 @@ public class PlayerForagingTests
         var stats = new StatsComponent();
         stats.FillComponent(100f, 100f);
         var body = new PlayerBody();
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         body.Configure(in genes, age, 0u, stats, new MortalityComponent(stats), null, SimulationRules.Active);
         body.SetColony(colony);
         return body;

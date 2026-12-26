@@ -235,7 +235,7 @@ namespace TheRavine.Base
                 RiveWorldSensors.Register(interpreter);
                 RiveBodySensors.Register(interpreter);
                 _worldEvents = new RiveWorldEvents(interpreter, eventSettings,
-                    (name, message) => _context.DisplayPlain($"Обработчик {name}: {message}"));
+                    (name, message) => _context.DisplayPlain($"Handler {name}: {message}"));
                 scriptEditor.Initialize(_context, interpreter, logger);
                 inputUI.Initialize(interpreter, logger);
 
@@ -293,7 +293,7 @@ namespace TheRavine.Base
                     }
                     else
                     {
-                        _context.DisplayPlain($"Неизвестная команда в скрипте: {parts[0]}");
+                        _context.DisplayPlain($"Unknown command in script: {parts[0]}");
                         return false;
                     }
                 }
@@ -375,7 +375,7 @@ namespace TheRavine.Base
                     else
                     {
                         if (fromUser) UISoundSystem.Instance?.PlayError();
-                        _context.DisplayPlain($"Неизвестная команда: {parts[0]}");
+                        _context.DisplayPlain($"Unknown command: {parts[0]}");
                     }
                 }
                 else

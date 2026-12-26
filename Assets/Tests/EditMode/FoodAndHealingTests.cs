@@ -42,7 +42,7 @@ public class FoodAndHealingTests
     [Test]
     public void AnAgentAndAPlayerBodyExpressTheSameBudget()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         genes.MaxEnergyMul = 1.4f;
         genes.MetabolismMul = 1.2f;
         var prefab = new EntityTuning { MaxHealth = 300f, MaxEnergy = 300f, MoveSpeed = 1f, RunSpeed = 2f, AttackCooldown = 1f };
@@ -63,7 +63,7 @@ public class FoodAndHealingTests
     public void ABodyTakesItsBudgetFromTheRulesAndNotFromTheTuningItIsBound()
     {
         var stats = Stats(1f, 1f, 1f, 1f);
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         genes.MaxEnergyMul = 1f;
         var body = NewBody(stats, out _, genes);
         body.BindTuning(new EntityTuning { MaxHealth = 5f, MaxEnergy = 7f, MoveSpeed = 1f, RunSpeed = 1f, AttackCooldown = 1f });
@@ -97,7 +97,7 @@ public class FoodAndHealingTests
 
     private PlayerBody EaterWith(float room, out DigestionComponent digestion, out float gain)
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         genes.SatedFill = 1f;
         var body = NewBody(Stats(100f, 100f, 100f, 50f), out _, genes);
         ref readonly var r = ref SimulationRules.Frame;
@@ -184,7 +184,7 @@ public class FoodAndHealingTests
     [Test]
     public void HungerBlocksRestWithTheSameRuleForAnAgentAndABody()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         genes.HungerOn = 0.3f;
         genes.HungryRest = 0.5f;
         var stats = Stats(100f, 100f, 100f, 50f);
@@ -205,7 +205,7 @@ public class FoodAndHealingTests
     [Test]
     public void ABodyStaysHungryUntilItsEnergyPassesHungerOff()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         genes.HungerOn = 0.3f;
         genes.HungerOff = 0.5f;
         var stats = Stats(100f, 100f, 100f, 100f);
@@ -272,7 +272,7 @@ public class FoodAndHealingTests
     [Test]
     public void RestStartsOnlyForALiveBodyThatHungerDoesNotBlock()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         genes.HungerOn = 0.3f;
         genes.HungerOff = 0.5f;
         genes.HungryRest = 0.5f;
@@ -294,7 +294,7 @@ public class FoodAndHealingTests
     [Test]
     public void RestEndsOnASecondToggleAMoveHungerOrDeath()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         genes.HungerOn = 0.3f;
         genes.HungerOff = 0.5f;
         genes.HungryRest = 0.5f;

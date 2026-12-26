@@ -30,7 +30,7 @@ public class PlayerEatingTests
         stats.FillComponent(100f, 100f);
         var mortality = new MortalityComponent(stats);
         _body = new PlayerBody();
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         genes.SatedFill = 0.5f;
         _body.Configure(in genes, 0f, 0u, stats, mortality, null, SimulationRules.Active);
         _digestion = new DigestionComponent();

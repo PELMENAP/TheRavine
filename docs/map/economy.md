@@ -30,7 +30,7 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `SlotMachine` | `Assets/Scripts/EntitySystem/Economy/SlotMachine.cs` | Money of a spin: cover of the house, cost to it, win from it |
 | `SlotLaw`, `SlotSet`, `SlotSymbol` | `Assets/Scripts/EntitySystem/Economy/SlotLaw.cs` | Pure law of the game: lines, pays, scatters, free games, top win, exact return |
 | `SlotPacket` | `Assets/Scripts/EntitySystem/Economy/SlotPacket.cs` | Answer to a request at a machine; `Encode`, `TryDecode`, `CasinoResultEvent` |
-| `CasinoSlots` | `Assets/Scripts/EntitySystem/Casino/CasinoSlots.cs` | Remains of the former panel, kept while `ClobalCanvas.prefab` refers to them; plays nothing |
+| `CasinoSlots` | `Assets/Scripts/EntitySystem/Casino/CasinoSlots.cs` | Grid dimensions used by the legacy `CalculateWin` |
 | `IDealBook`, `DealDesk` | `Assets/Scripts/EntitySystem/Economy/Deals.cs`, `DealDesk.cs` | Verbs and results of deals; request dispatch and list rows |
 | `BountyBoard` | `Assets/Scripts/EntitySystem/Economy/BountyBoard.cs` | Money in escrow for energy brought to a colony |
 | `DealPacket` | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | Rows of one deals tab; `Encode`, `TryDecode`, events |

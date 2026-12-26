@@ -1,31 +1,13 @@
 using System;
-using UnityEngine;
-
-public interface IGuideStore
-{
-    int Load();
-    void Save(int mask);
-}
-
-public sealed class PlayerPrefsGuideStore : IGuideStore
-{
-    private const string Key = "ravine.guide";
-
-    public int Load() => PlayerPrefs.GetInt(Key, 0);
-
-    public void Save(int mask)
-    {
-        PlayerPrefs.SetInt(Key, mask);
-        PlayerPrefs.Save();
-    }
-}
+using TheRavine.Base;
 
 // Learned topics of this install and the pace of the guide: a lesson nobody follows leaves for a while and lets the next one speak.
 public sealed class GuideState
 {
     public const int OffBit = 1 << 30;
 
-    private readonly IGuideStore _store;
+    private const string Key = "ravine.guide";
+    private readonly IIntStore _store;
     private readonly float[] _shown = new float[(int)GuideTopic.Count];
     private readonly double[] _restUntil = new double[(int)GuideTopic.Count];
     private int _mask;
@@ -35,10 +17,10 @@ public sealed class GuideState
     private double _quietUntil;
     private bool _gap;
 
-    public GuideState(IGuideStore store)
+    public GuideState(IIntStore store)
     {
         _store = store;
-        _mask = store != null ? store.Load() & (GuideRule.AllMask | OffBit) : 0;
+        _mask = store != null ? store.Load(Key, 0) & (GuideRule.AllMask | OffBit) : 0;
     }
 
     public event Action<GuideTopic> Learned;
@@ -115,6 +97,6 @@ public sealed class GuideState
     {
         if (mask == _mask) return;
         _mask = mask;
-        _store?.Save(mask);
+        _store?.Save(Key, mask);
     }
 }

@@ -6,11 +6,11 @@ using TheRavine.EntityControl;
 
 public class UiElementsTests
 {
-    private sealed class FakeStore : IUiElementStore
+    private sealed class FakeStore : IIntStore
     {
         public readonly Dictionary<string, int> Values = new();
 
-        public int Load(string key) => Values.TryGetValue(key, out int packed) ? packed : -1;
+        public int Load(string key, int fallback) => Values.TryGetValue(key, out int packed) ? packed : fallback;
 
         public void Save(string key, int packed) => Values[key] = packed;
     }

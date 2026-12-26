@@ -5,7 +5,6 @@ using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TheRavine.Base;
 using UnityEngine;
-using UnityEngine.TestTools;
 
 public class RiveEventTests
 {
@@ -19,7 +18,6 @@ public class RiveEventTests
     [SetUp]
     public void SetUp()
     {
-        LogAssert.ignoreFailingMessages = true;
         _commands = "";
         _storm = false;
         _logger = new RavineLogger(null);
@@ -34,7 +32,11 @@ public class RiveEventTests
     }
 
     [TearDown]
-    public void TearDown() => _runtime.Dispose();
+    public void TearDown()
+    {
+        _runtime.Dispose();
+        _logger.Dispose();
+    }
 
     [Test]
     public void StateEventFiresOnceWhenTheStateBegins()

@@ -1,7 +1,7 @@
 using UnityEngine;
 using System;
 
-// The paylines of a grid. The server counts with it and the client paints with it.
+// Paylines for the legacy grid. The live game uses SlotMachine.
 public class CalculateWin
 {
     // Pays of a symbol for two to five in a row, four numbers per symbol.

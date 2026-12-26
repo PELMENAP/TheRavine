@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.Text.RegularExpressions;
+using UnityEngine;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TheRavine.Base;
@@ -13,13 +15,16 @@ public class RiveLanguageTests
     [SetUp]
     public void SetUp()
     {
-        LogAssert.ignoreFailingMessages = true;
         _logger = new RavineLogger(null);
         _runtime = new RiveRuntime(null, _logger);
     }
 
     [TearDown]
-    public void TearDown() => _runtime.Dispose();
+    public void TearDown()
+    {
+        _runtime.Dispose();
+        _logger.Dispose();
+    }
 
     private async UniTask Expect(int expected, string source)
     {
@@ -100,11 +105,22 @@ public class RiveLanguageTests
         StringAssert.StartsWith("script:4:", await Fails("& comment\n\nint x = 1\nint y = missing()"));
     });
 
+    internal static void ExpectParseError(string reason, string file = null)
+    {
+        string failure = @"Line \d+: " + Regex.Escape(reason) + "$";
+        LogAssert.Expect(LogType.Error, new Regex(@"^\[ERROR\] " + failure));
+        if (file != null)
+            LogAssert.Expect(LogType.Error, new Regex(@"^\[ERROR\] Failed to load " + Regex.Escape(file) + ": " + failure));
+    }
+
     [Test]
     public void ParseErrorNamesTheSourceLine()
     {
+        LogAssert.Expect(LogType.Error, "[ERROR] Line 3: Expected variable name");
         Assert.AreEqual(3, Assert.Throws<RiveParseException>(() => new RiveParser(_logger).Parse("p", "& comment\n\nint = 1")).Line);
+        ExpectParseError("'break' outside a loop", "p");
         StringAssert.Contains("outside a loop", _runtime.LoadFile("p", "break"));
+        ExpectParseError("Unexpected 'else' outside an if block", "p");
         StringAssert.Contains("outside an if", _runtime.LoadFile("p", "int x = 1\nelse\n>> 1"));
         Assert.IsNull(_runtime.LoadFile("empty", ""));
     }
@@ -114,6 +130,7 @@ public class RiveLanguageTests
     {
         var source = new System.Text.StringBuilder("if 1\n");
         for (int i = 0; i < 4000; i++) source.Append("elif 1\n");
+        ExpectParseError($"Nesting is deeper than {RiveParser.MaxNestingDepth} levels", "chain");
         StringAssert.Contains("Nesting", _runtime.LoadFile("chain", source.Append("end").ToString()));
     }
 

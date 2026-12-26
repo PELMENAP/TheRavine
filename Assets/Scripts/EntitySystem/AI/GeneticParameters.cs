@@ -4,11 +4,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Unity.Mathematics;
 
-public interface IGeneticPhenotype
-{
-    void ApplyGeneticPhenotype(GeneticParameters genetics);
-}
-
 [Serializable]
 [StructLayout(LayoutKind.Sequential)]
 public struct GeneticParameters
@@ -289,6 +284,21 @@ public struct GeneticParameters
     public static ReadOnlySpan<float> AsReadOnlySpan(in GeneticParameters p)
         => MemoryMarshal.CreateReadOnlySpan(
                ref Unsafe.As<GeneticParameters, float>(ref Unsafe.AsRef(in p)), GeneCount);
+
+    internal static GeneticParameters Neutral
+    {
+        get
+        {
+            GeneticParameters p = default;
+            var span = AsSpan(ref p);
+            for (int i = 0; i < span.Length; i++)
+            {
+                var (min, max, _) = ParameterRanges[i];
+                span[i] = (min + max) * 0.5f;
+            }
+            return p;
+        }
+    }
 
     public static GeneticParameters Default
     {

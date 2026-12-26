@@ -146,7 +146,7 @@ public class WarmthSharedTests
             ref readonly var r = ref SimulationRules.Frame;
             var stats = NewStats(out var mortality);
             var body = new PlayerBody();
-            var genes = GeneticParameters.Default;
+            var genes = GeneticParameters.Neutral;
             body.Configure(in genes, 0f, 0u, stats, mortality, null, SimulationRules.Active);
 
             Assert.IsFalse(body.StepAtNest(colony.Nest.Position, in r), "no colony");

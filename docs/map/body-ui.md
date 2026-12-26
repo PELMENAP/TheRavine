@@ -35,7 +35,7 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 - Runtime UI Toolkit, `Assets/Scripts/UI/Hints/`, style `Assets/Resources/UI/ControlHints.uss`; sort order 20, below the windows.
 - `ControlHintsLauncher` (made by `Terminal.Setup`) owns `ControlHintsState`, the `F1` toggle, the event subscriptions and the panel; it binds when the local player registers.
 - `KeyHints.All` is the single table: group, label, fallback key text, input map action name or the owner of a hard-coded key.
-- One `PlayerPrefs` key per action (`PlayerPrefsHintStore`) and one for `F1` itself.
+- One `PlayerPrefs` key per action (`PlayerPrefsIntStore`) and one for `F1` itself.
 - Keys of map rows are read from the binding display string of the Gameplay action; `R`, `I`, `C`, `H`, `B`, `T / Y`, `Z`, `N`, `J`, `L`, `M`, `G`, `K`, `` ` ``,
   left Ctrl, mouse aim are table constants.
 - Done marks: `PlaceEvent`, `PickUpEvent`, `DepositResultEvent`, `ForageResultEvent`, `PlaceBlueprintResultEvent`, `MarkResultEvent`, `RestResultEvent`, `CourtResultEvent`,

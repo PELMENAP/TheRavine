@@ -71,7 +71,7 @@ public class FounderBuildingTemplateTests
 
     private Shape MeanShape(string name, uint seed)
     {
-        GeneticParameters genes = GeneticParameters.Default;
+        GeneticParameters genes = GeneticParameters.Neutral;
         _templates[name].WriteMean(ref genes);
         var plan = new BuildPlan();
         var limits = Limits();
@@ -147,7 +147,7 @@ public class FounderBuildingTemplateTests
     {
         foreach (string name in Names)
         {
-            GeneticParameters start = GeneticParameters.Default;
+            GeneticParameters start = GeneticParameters.Neutral;
             GeneticParameters mean = start;
             _templates[name].WriteMean(ref mean);
 

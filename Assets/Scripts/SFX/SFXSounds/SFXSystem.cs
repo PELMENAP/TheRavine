@@ -68,13 +68,4 @@ public class SFXSystem : MonoBehaviour
 
         return audioService.Play(AudioChannel.SFX, config);
     }
-
-    public AudioHandle PlayRandomAtPosition(SFXType type, Vector3 position) =>
-        PlayRandom(type, position);
-    
-    public AudioHandle PlayFootstep(Vector3 position) => PlayRandomAtPosition(SFXType.Footstep, position);
-    public AudioHandle PlayJump(Vector3 position) => PlayRandomAtPosition(SFXType.Jump, position);
-    public AudioHandle PlayLand(Vector3 position) => PlayRandomAtPosition(SFXType.Land, position);
-    public AudioHandle PlayExplosion(Vector3 position) => PlayRandomAtPosition(SFXType.Explosion, position);
-    public AudioHandle PlayGunshot(Vector3 position) => PlayRandomAtPosition(SFXType.Gunshot, position);
 }

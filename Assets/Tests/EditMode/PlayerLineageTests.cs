@@ -56,7 +56,7 @@ public class PlayerLineageTests
     }
 
     private static PlayerBody NewBody(float age, out StatsComponent stats, out MortalityComponent mortality)
-        => NewBody(age, GeneticParameters.Default, out stats, out mortality);
+        => NewBody(age, GeneticParameters.Neutral, out stats, out mortality);
 
     private static PlayerBody NewBody(float age, in GeneticParameters genes, out StatsComponent stats, out MortalityComponent mortality)
     {
@@ -71,7 +71,7 @@ public class PlayerLineageTests
     [Test]
     public void BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         var young = NewBody(0f, in genes, out var youngStats, out var youngMortality);
         Assert.IsFalse(young.StepAge(1f, in SimulationRules.Frame));
         Assert.IsFalse(youngMortality.IsDead);
@@ -113,7 +113,7 @@ public class PlayerLineageTests
     [Test]
     public void BodyAndCreatureCoreShareTheAgingFormulas()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         var body = NewBody(0f, in genes, out _, out _);
         float maxAge = CreatureCore.MaxAge(in genes, SimulationRules.Active.BaseMaxAge);
         Assert.AreEqual(maxAge, SimulationRules.Active.BaseMaxAge * genes.MaxAgeMul, 1e-3f);

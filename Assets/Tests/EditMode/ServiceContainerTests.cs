@@ -181,6 +181,56 @@ public class ServiceContainerTests
     }
 
     [Test]
+    public void LocatorSlotsTrackLifetimeAndStayIsolatedFromOtherContainers()
+    {
+        var services = ServiceLocator.Services;
+        var local = new ServiceContainer();
+        var first = new Probe();
+        var replacement = new Probe();
+        var session = new Probe();
+        Assert.IsEmpty(services.GetRegisteredServices());
+        try
+        {
+            Assert.IsTrue(ServiceLocator.Register(first, application: true));
+            Assert.IsFalse(services.Register(replacement));
+            Assert.AreSame(first, ServiceLocator.GetService<Probe>());
+            Assert.AreSame(first, ServiceLocator.Replace(replacement));
+            Assert.IsFalse(services.Unregister(first));
+            Assert.IsTrue(local.Register(first));
+            Assert.AreSame(first, local.Get<Probe>());
+            Assert.AreSame(replacement, services.Get<Probe>());
+            Assert.IsFalse(local.TryGet<IDisposable>(out _));
+            local.Clear();
+            Assert.AreSame(replacement, services.Get<Probe>());
+            Assert.IsTrue(services.Register<IDisposable>(session));
+            Assert.IsTrue(services.Unregister<IDisposable>(session));
+            Assert.IsFalse(services.TryGet<IDisposable>(out _));
+            Assert.IsTrue(services.Register<IDisposable>(session));
+            Assert.AreSame(session, services.Get<IDisposable>());
+            Assert.IsTrue(services.Register<object>(replacement));
+            AllocationAssert.Zero(() =>
+            {
+                services.Get<Probe>();
+                services.TryGet<IDisposable>(out _);
+            }, 1024, "Service lookup");
+            services.ClearSession();
+            Assert.IsFalse(services.TryGet<IDisposable>(out _));
+            Assert.IsFalse(services.TryGet<object>(out _));
+            Assert.IsFalse(replacement.IsDisposed);
+            Assert.AreSame(replacement, services.Get<Probe>());
+            Assert.AreEqual(1, session.DisposeCount);
+            services.Clear();
+            Assert.IsFalse(services.TryGet<Probe>(out _));
+            Assert.Throws<InvalidOperationException>(() => services.Get<Probe>());
+            Assert.AreEqual(1, replacement.DisposeCount);
+        }
+        finally
+        {
+            services.Clear();
+        }
+    }
+
+    [Test]
     public void LocatorLogsRefusal()
     {
         var first = new Probe();

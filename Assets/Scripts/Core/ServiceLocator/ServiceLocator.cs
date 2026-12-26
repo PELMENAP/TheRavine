@@ -3,7 +3,7 @@ using R3;
 using Cysharp.Threading.Tasks;
 public static class ServiceLocator
 {
-    public static ServiceContainer Services { get; } = new ServiceContainer();
+    public static ServiceContainer Services { get; } = ServiceContainer.Shared;
     public static T GetService<T>() where T : class
     {
         return Services.Get<T>();

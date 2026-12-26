@@ -15,7 +15,7 @@ public class BuildingPlanTests : BuildingWorldFixture
 
     private static GeneticParameters RandomGenes(ref Unity.Mathematics.Random random)
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         var span = GeneticParameters.AsSpan(ref genes);
         for (int g = GeneticParameters.IdxBuildRadius; g <= GeneticParameters.IdxBuildMaterial; g++)
         {

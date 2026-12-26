@@ -17,9 +17,15 @@ public class RiveInterpreterSecurityTests
     [SetUp]
     public void SetUp()
     {
-        LogAssert.ignoreFailingMessages = true;
         _logger = new RavineLogger(null);
         _runtime = new RiveRuntime(null, _logger);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        _runtime.Dispose();
+        _logger.Dispose();
     }
 
     private void Load(string name, string source) => _runtime.LoadFile(name, source);
@@ -164,9 +170,9 @@ public class RiveInterpreterSecurityTests
         Assert.AreEqual(int.MinValue, result.ReturnValue);
     });
 
-    private RiveParseException ParseFails(string source)
+    private RiveParseException ParseFails(string source, string reason)
     {
-        LogAssert.ignoreFailingMessages = true;
+        RiveLanguageTests.ExpectParseError(reason);
         return Assert.Throws<RiveParseException>(() => new RiveParser(_logger).Parse("malicious", source));
     }
 
@@ -174,20 +180,20 @@ public class RiveInterpreterSecurityTests
     public void DeeplyNestedParenthesesAreRejected()
     {
         var source = "int x = " + new string('(', 1000) + "1" + new string(')', 1000);
-        var ex = ParseFails(source);
+        var ex = ParseFails(source, $"Nesting is deeper than {RiveParser.MaxNestingDepth} levels");
         StringAssert.Contains("Nesting", ex.Message);
     }
 
     [Test]
     public void TenThousandNestedParenthesesAreRejected()
     {
-        ParseFails("int x = " + new string('(', 10000) + "1" + new string(')', 10000));
+        ParseFails("int x = " + new string('(', 10000) + "1" + new string(')', 10000), $"Source has more than {RiveParser.MaxTokens} tokens");
     }
 
     [Test]
     public void DeeplyNestedUnaryOperatorsAreRejected()
     {
-        var ex = ParseFails("int x = " + new string('-', 10000) + "1");
+        var ex = ParseFails("int x = " + new string('-', 10000) + "1", $"Nesting is deeper than {RiveParser.MaxNestingDepth} levels");
         StringAssert.Contains("Nesting", ex.Message);
     }
 
@@ -198,7 +204,7 @@ public class RiveInterpreterSecurityTests
         for (int i = 0; i < 1000; i++) source.Append("if 1\n");
         for (int i = 0; i < 1000; i++) source.Append("end\n");
 
-        var ex = ParseFails(source.ToString());
+        var ex = ParseFails(source.ToString(), $"Nesting is deeper than {RiveParser.MaxNestingDepth} levels");
         StringAssert.Contains("Nesting", ex.Message);
     }
 
@@ -209,20 +215,20 @@ public class RiveInterpreterSecurityTests
         for (int i = 0; i < 10000; i++) source.Append("if 1\n");
         for (int i = 0; i < 10000; i++) source.Append("end\n");
 
-        ParseFails(source.ToString());
+        ParseFails(source.ToString(), $"Source is longer than {RiveParser.MaxSourceLength} characters");
     }
 
     [Test]
     public void OversizedSourceIsRejectedBeforeLexing()
     {
-        var ex = ParseFails(new string('a', RiveParser.MaxSourceLength + 1));
+        var ex = ParseFails(new string('a', RiveParser.MaxSourceLength + 1), $"Source is longer than {RiveParser.MaxSourceLength} characters");
         StringAssert.Contains("characters", ex.Message);
     }
 
     [Test]
     public void TooManyTokensAreRejected()
     {
-        var ex = ParseFails("int x = 1" + string.Concat(System.Linq.Enumerable.Repeat("+1", RiveParser.MaxTokens)));
+        var ex = ParseFails("int x = 1" + string.Concat(System.Linq.Enumerable.Repeat("+1", RiveParser.MaxTokens)), $"Source has more than {RiveParser.MaxTokens} tokens");
         StringAssert.Contains("tokens", ex.Message);
     }
 
@@ -230,7 +236,7 @@ public class RiveInterpreterSecurityTests
     public void OversizedArrayLiteralIsRejected()
     {
         var items = string.Join(",", System.Linq.Enumerable.Repeat("1", RiveParser.MaxArrayLiteralLength + 1));
-        var ex = ParseFails($"int a = [{items}]");
+        var ex = ParseFails($"int a = [{items}]", $"Array literal has more than {RiveParser.MaxArrayLiteralLength} elements");
         StringAssert.Contains("Array literal", ex.Message);
     }
 
@@ -238,7 +244,7 @@ public class RiveInterpreterSecurityTests
     public void TooManyCallArgumentsAreRejected()
     {
         var items = string.Join(",", System.Linq.Enumerable.Repeat("1", RiveParser.MaxCallArguments + 1));
-        var ex = ParseFails($"int a = max({items})");
+        var ex = ParseFails($"int a = max({items})", $"Call has more than {RiveParser.MaxCallArguments} arguments");
         StringAssert.Contains("arguments", ex.Message);
     }
 
@@ -246,19 +252,19 @@ public class RiveInterpreterSecurityTests
     public void TooManyParametersAreRejected()
     {
         var names = string.Join(",", System.Linq.Enumerable.Range(0, RiveParser.MaxCallArguments + 1).Select(i => "p" + i));
-        ParseFails($"({names})\n>> 1");
+        ParseFails($"({names})\n>> 1", $"More than {RiveParser.MaxCallArguments} parameters");
     }
 
     [Test]
     public void OutOfRangeNumberIsParseErrorNotOverflow()
     {
-        ParseFails("int x = 99999999999");
+        ParseFails("int x = 99999999999", "Number is out of range: 99999999999");
     }
 
     [Test]
     public void UnexpectedCharacterOnFirstParseIsParseError()
     {
-        ParseFails("int x = $");
+        ParseFails("int x = $", "Unexpected character: $");
     }
 
     [Test]
@@ -276,10 +282,11 @@ public class RiveInterpreterSecurityTests
     [Test]
     public void LoadFileWithMaliciousSourceDoesNotThrowAndDoesNotLoad()
     {
-        LogAssert.ignoreFailingMessages = true;
+        RiveLanguageTests.ExpectParseError("Expected parameter name", "huge");
         Assert.DoesNotThrow(() => _runtime.LoadFile("huge", new string('(', 10000)));
         Assert.IsFalse(_runtime.IsFileLoaded("huge"));
 
+        RiveLanguageTests.ExpectParseError($"Source is longer than {RiveParser.MaxSourceLength} characters", "long");
         Assert.DoesNotThrow(() => _runtime.LoadFile("long", new string('a', RiveParser.MaxSourceLength + 1)));
         Assert.IsFalse(_runtime.IsFileLoaded("long"));
     }

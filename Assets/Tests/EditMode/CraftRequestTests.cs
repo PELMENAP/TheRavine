@@ -42,7 +42,7 @@ public class CraftRequestTests
         stats.En = energy;
         mortality = new MortalityComponent(stats);
         var body = new PlayerBody();
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         body.Configure(in genes, 0f, 0u, stats, mortality, null, SimulationRules.Active);
         return body;
     }

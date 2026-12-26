@@ -111,7 +111,7 @@ public class WillPriceTests
     public void AnAgentAndAPlayerInOneStatePayOnePrice()
     {
         ref readonly var r = ref SimulationRules.Frame;
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         genes.PanicHp = 0.5f;
         const float dt = 0.5f, effect = 0.4f;
 
@@ -140,7 +140,7 @@ public class WillPriceTests
     public void ThePlayerPaysNothingWalkingAwayOrWithoutAThreatOrCalm()
     {
         ref readonly var r = ref SimulationRules.Frame;
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         genes.PanicHp = 0.5f;
 
         var fleeing = Panicked(in genes, 20f, out _);

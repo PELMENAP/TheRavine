@@ -71,7 +71,7 @@ public abstract class BuildingWorldFixture
 
     protected static GeneticParameters WalledGenes(float roofShare = 0.5f, float radius = 2f)
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         genes.BuildRadius = radius;
         genes.BuildElongation = 0f;
         genes.BuildWallDensity = 1f;

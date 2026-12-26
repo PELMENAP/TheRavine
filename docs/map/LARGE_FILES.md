@@ -19,8 +19,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 840 |
-| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 839 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 826 |
+| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 836 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 824 |
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 797 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
@@ -28,8 +28,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
+| `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 690 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 687 |
-| `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 683 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
@@ -40,7 +40,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 602 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 595 |
-| `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 594 |
+| `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 586 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 585 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 575 |
@@ -67,7 +67,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs` | 509 |
 | `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs` | 506 |
-| `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 504 |
 | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 503 |
 | `Assets/Tests/EditMode/FoodWebTests.cs` | 501 |
 
@@ -918,111 +917,111 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
 
-- 9–839 class ColonyPopulation
+- 9–836 class ColonyPopulation
   - 63 RestoreLastId
   - 68 HasFreeSlot
   - 76 ColonyPopulation
   - 112 StartPredatorClock
   - 114 SpawnEntity
   - 143 RegisterEntity
-  - 221 SpawnChild
-  - 223 TryBirth
-  - 255 BookBirth
-  - 272 SpawnChildOf
-  - 282 TryBirthTransfer
-  - 289 RejectBirth
-  - 296 RandomPosition
-  - 303 RaiseTickUrgent
-  - 305 HandleEntityDied
-  - 313 ProcessPendingDeaths
-  - 344 BroadcastDeath
-  - 383 FlushDeferredDisposals
-  - 393 DiscardEntities
-  - 404 RemoveEntitySwapBack
-  - 414 ElectLeader
-  - 431 HandleLeaderDeath
-  - 450 CheckExtinctions
-  - 471 PickFissionParent
-  - 487 PickDonor
-  - 505 ReseedColony
-  - 532 AdoptDonor
-  - 560 TickBudding
-  - 589 Bud
-  - 624 TickMerging
-  - 644 MoveShuffled
-  - 657 ReplaceColonyBrain
-  - 671 MoveFissionShare
-  - 696 TickTransplants
-  - 711 Transplant
-  - 737 MoveMember
-  - 744 JoinColony
-  - 753 QueueJoin
-  - 755 ProcessPendingJoins
-  - 764 Transfer
-  - 808 TickPredators
+  - 218 SpawnChild
+  - 220 TryBirth
+  - 252 BookBirth
+  - 269 SpawnChildOf
+  - 279 TryBirthTransfer
+  - 286 RejectBirth
+  - 293 RandomPosition
+  - 300 RaiseTickUrgent
+  - 302 HandleEntityDied
+  - 310 ProcessPendingDeaths
+  - 341 BroadcastDeath
+  - 380 FlushDeferredDisposals
+  - 390 DiscardEntities
+  - 401 RemoveEntitySwapBack
+  - 411 ElectLeader
+  - 428 HandleLeaderDeath
+  - 447 CheckExtinctions
+  - 468 PickFissionParent
+  - 484 PickDonor
+  - 502 ReseedColony
+  - 529 AdoptDonor
+  - 557 TickBudding
+  - 586 Bud
+  - 621 TickMerging
+  - 641 MoveShuffled
+  - 654 ReplaceColonyBrain
+  - 668 MoveFissionShare
+  - 693 TickTransplants
+  - 708 Transplant
+  - 734 MoveMember
+  - 741 JoinColony
+  - 750 QueueJoin
+  - 752 ProcessPendingJoins
+  - 761 Transfer
+  - 805 TickPredators
   - 44–48 struct PendingJoin
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 18–825 class UIInventory
+- 18–823 class UIInventory
   - 64 FindItem
   - 84 HasItem
   - 89 SetUpAsync
-  - 155 OnPlayerRegistered
-  - 157 BindPlayerAsync
-  - 168 OnPlayerUnregistered
-  - 174 UnbindPlayer
-  - 219 AddUniqueSlot
-  - 224 LoadInventoryDataAsync
-  - 294 GrantDevBlocks
-  - 310 TryGetActiveCell
-  - 323 HasPlaceableInActiveCell
-  - 326 GetActivePlaceableInfo
-  - 363 GetActiveInfo
-  - 370 HasRoomFor
-  - 376 OnMine
-  - 407 PlaceObjectEvent
-  - 431 OnOwnerDamaged
-  - 437 OnBodyChanged
-  - 444 PlayEditSound
-  - 456 MaterialOf
-  - 461 OnPlaceResult
-  - 484 TryReserveObjects
-  - 500 ReleaseObjects
-  - 506 ItemIdOf
-  - 508 OnDepositResult
-  - 518 OnMarketResult
-  - 528 OnMarketGoods
-  - 535 CanUse
-  - 537 TryUse
-  - 540 CanTakeApart
-  - 542 TryTakeApart
-  - 545 TryResolveProduct
-  - 552 TryResolveEdible
-  - 559 OnBuildResult
-  - 561 OnMarkResult
-  - 563 OnNothingHeld
-  - 565 OnRestResult
-  - 567 OnCourtResult
-  - 569 OnCourtOutcome
-  - 571 OnEatResult
-  - 581 OnCraftResult
-  - 598 OnThingBroke
-  - 606 OnTakenApart
-  - 629 OnCraftForeseen
-  - 637 OnCraftOutcome
-  - 645 OnForageResult
-  - 647 OnDeed
-  - 653 OnBlueprintResult
-  - 669 OnInventoryStateChanged
-  - 677 LateUpdate
-  - 691 PickUpEvent
-  - 716 OnPickUpResult
-  - 743 TryFindSlotRect
-  - 761 SaveInventory
-  - 777 TryGrant
-  - 785 DrainAll
-  - 794 BreakUp
+  - 154 OnPlayerRegistered
+  - 156 BindPlayerAsync
+  - 167 OnPlayerUnregistered
+  - 173 UnbindPlayer
+  - 218 AddUniqueSlot
+  - 223 LoadInventoryDataAsync
+  - 293 GrantDevBlocks
+  - 309 TryGetActiveCell
+  - 322 HasPlaceableInActiveCell
+  - 325 GetActivePlaceableInfo
+  - 362 GetActiveInfo
+  - 369 HasRoomFor
+  - 375 OnMine
+  - 406 PlaceObjectEvent
+  - 430 OnOwnerDamaged
+  - 436 OnBodyChanged
+  - 443 PlayEditSound
+  - 455 MaterialOf
+  - 460 OnPlaceResult
+  - 483 TryReserveObjects
+  - 499 ReleaseObjects
+  - 505 ItemIdOf
+  - 507 OnDepositResult
+  - 517 OnMarketResult
+  - 527 OnMarketGoods
+  - 534 CanUse
+  - 536 TryUse
+  - 539 CanTakeApart
+  - 541 TryTakeApart
+  - 544 TryResolveProduct
+  - 551 TryResolveEdible
+  - 558 OnBuildResult
+  - 560 OnMarkResult
+  - 562 OnNothingHeld
+  - 564 OnRestResult
+  - 566 OnCourtResult
+  - 568 OnCourtOutcome
+  - 570 OnEatResult
+  - 580 OnCraftResult
+  - 597 OnThingBroke
+  - 605 OnTakenApart
+  - 628 OnCraftForeseen
+  - 636 OnCraftOutcome
+  - 644 OnForageResult
+  - 646 OnDeed
+  - 652 OnBlueprintResult
+  - 668 OnInventoryStateChanged
+  - 676 LateUpdate
+  - 690 PickUpEvent
+  - 715 OnPickUpResult
+  - 742 TryFindSlotRect
+  - 760 SaveInventory
+  - 776 TryGrant
+  - 784 DrainAll
+  - 793 BreakUp
   - 70–74 struct PendingPickUp
   - 76–82 struct PendingPlace
 
@@ -1335,6 +1334,70 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 636 OnDestroy
   - 642 DisposeAll
 
+## `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`
+
+- 12–690 class RiveInterpreterSecurityTests
+  - 17 SetUp
+  - 24 TearDown
+  - 31 Load
+  - 33 InterleavedRunsKeepIsolatedVariables
+  - 53 CalleeDoesNotOverwriteCallerVariable
+  - 65 CalleeDoesNotReadCallerVariable
+  - 77 RunsKeepIndependentOperationCounters
+  - 105 CalleeSharesOperationBudgetWithCaller
+  - 122 ReferencePow
+  - 129 PowWithHugeExponentReturnsImmediately
+  - 143 PowMatchesRepeatedMultiplicationForSmallArguments
+  - 158 PowRejectsNegativeExponent
+  - 165 AbsOfIntMinValueWrapsWithoutException
+  - 173 ParseFails
+  - 179 DeeplyNestedParenthesesAreRejected
+  - 187 TenThousandNestedParenthesesAreRejected
+  - 193 DeeplyNestedUnaryOperatorsAreRejected
+  - 200 DeeplyNestedBlocksAreRejected
+  - 211 TenThousandNestedIfBlocksAreRejected
+  - 221 OversizedSourceIsRejectedBeforeLexing
+  - 228 TooManyTokensAreRejected
+  - 235 OversizedArrayLiteralIsRejected
+  - 243 TooManyCallArgumentsAreRejected
+  - 251 TooManyParametersAreRejected
+  - 258 OutOfRangeNumberIsParseErrorNotOverflow
+  - 264 UnexpectedCharacterOnFirstParseIsParseError
+  - 270 SourceAtTheLimitsStillParses
+  - 282 LoadFileWithMaliciousSourceDoesNotThrowAndDoesNotLoad
+  - 294 NewExecutor
+  - 299 InputReadTimesOut
+  - 311 InputReadIsCancelledByToken
+  - 328 InputReadStillReturnsPushedValue
+  - 339 GetFailsWhenTotalWaitBudgetRunsOut
+  - 352 GetWithNoBudgetLeftFailsWithoutWaiting
+  - 366 WaitFailsWhenTotalWaitBudgetIsExceeded
+  - 378 WaitsAreAccumulatedAcrossStatements
+  - 390 CancelAllTerminatesScriptInsideWait
+  - 403 CancelAllTerminatesScriptInsideGet
+  - 418 CancelAllTerminatesBusyLoop
+  - 431 CancelAllStopsCallerWhenCalleeIsCancelled
+  - 446 RuntimeRunsScriptsAfterCancelAll
+  - 458 DisposedRuntimeRefusesScripts
+  - 469 ConcurrentRunsAreCapped
+  - 492 RunWithArgs
+  - 497 SelfRecursionFailsOnCallDepth
+  - 508 MutualRecursionFailsOnCallDepth
+  - 520 RecursionWithBranchesFailsCleanly
+  - 530 RecursionAtTheDepthLimitStillWorks
+  - 544 RecursionDepthIsReleasedAfterCalls
+  - 556 LongLeftDeepExpressionFailsWithoutStackOverflow
+  - 569 ModerateExpressionStillEvaluates
+  - 580 EmptyLoopToIntMaxValueFailsOnOperationBudget
+  - 592 EmptyLoopCountsOneOperationPerIteration
+  - 604 LoopUpToIntMaxValueTerminates
+  - 616 LoopVariableStillIteratesInclusively
+  - 627 LoopWithStatementsStaysInsideBudget
+  - 639 CommandRuntime
+  - 650 VariableSubstitutionDoesNotRewriteCommandWords
+  - 664 VariableSubstitutionIsSinglePassAndKeepsUnknownPlaceholders
+  - 676 SubstitutionOfManyBracesIsLinear
+
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
 - 11–687 class EntityModel
@@ -1353,69 +1416,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 646 StartDecision
   - 663 ComputeDangerLevel
   - 676 ComputeBreedReadiness
-
-## `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`
-
-- 12–683 class RiveInterpreterSecurityTests
-  - 17 SetUp
-  - 25 Load
-  - 27 InterleavedRunsKeepIsolatedVariables
-  - 47 CalleeDoesNotOverwriteCallerVariable
-  - 59 CalleeDoesNotReadCallerVariable
-  - 71 RunsKeepIndependentOperationCounters
-  - 99 CalleeSharesOperationBudgetWithCaller
-  - 116 ReferencePow
-  - 123 PowWithHugeExponentReturnsImmediately
-  - 137 PowMatchesRepeatedMultiplicationForSmallArguments
-  - 152 PowRejectsNegativeExponent
-  - 159 AbsOfIntMinValueWrapsWithoutException
-  - 167 ParseFails
-  - 173 DeeplyNestedParenthesesAreRejected
-  - 181 TenThousandNestedParenthesesAreRejected
-  - 187 DeeplyNestedUnaryOperatorsAreRejected
-  - 194 DeeplyNestedBlocksAreRejected
-  - 205 TenThousandNestedIfBlocksAreRejected
-  - 215 OversizedSourceIsRejectedBeforeLexing
-  - 222 TooManyTokensAreRejected
-  - 229 OversizedArrayLiteralIsRejected
-  - 237 TooManyCallArgumentsAreRejected
-  - 245 TooManyParametersAreRejected
-  - 252 OutOfRangeNumberIsParseErrorNotOverflow
-  - 258 UnexpectedCharacterOnFirstParseIsParseError
-  - 264 SourceAtTheLimitsStillParses
-  - 276 LoadFileWithMaliciousSourceDoesNotThrowAndDoesNotLoad
-  - 287 NewExecutor
-  - 292 InputReadTimesOut
-  - 304 InputReadIsCancelledByToken
-  - 321 InputReadStillReturnsPushedValue
-  - 332 GetFailsWhenTotalWaitBudgetRunsOut
-  - 345 GetWithNoBudgetLeftFailsWithoutWaiting
-  - 359 WaitFailsWhenTotalWaitBudgetIsExceeded
-  - 371 WaitsAreAccumulatedAcrossStatements
-  - 383 CancelAllTerminatesScriptInsideWait
-  - 396 CancelAllTerminatesScriptInsideGet
-  - 411 CancelAllTerminatesBusyLoop
-  - 424 CancelAllStopsCallerWhenCalleeIsCancelled
-  - 439 RuntimeRunsScriptsAfterCancelAll
-  - 451 DisposedRuntimeRefusesScripts
-  - 462 ConcurrentRunsAreCapped
-  - 485 RunWithArgs
-  - 490 SelfRecursionFailsOnCallDepth
-  - 501 MutualRecursionFailsOnCallDepth
-  - 513 RecursionWithBranchesFailsCleanly
-  - 523 RecursionAtTheDepthLimitStillWorks
-  - 537 RecursionDepthIsReleasedAfterCalls
-  - 549 LongLeftDeepExpressionFailsWithoutStackOverflow
-  - 562 ModerateExpressionStillEvaluates
-  - 573 EmptyLoopToIntMaxValueFailsOnOperationBudget
-  - 585 EmptyLoopCountsOneOperationPerIteration
-  - 597 LoopUpToIntMaxValueTerminates
-  - 609 LoopVariableStillIteratesInclusively
-  - 620 LoopWithStatementsStaysInsideBudget
-  - 632 CommandRuntime
-  - 643 VariableSubstitutionDoesNotRewriteCommandWords
-  - 657 VariableSubstitutionIsSinglePassAndKeepsUnknownPlaceholders
-  - 669 SubstitutionOfManyBracesIsLinear
 
 ## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
 
@@ -1826,7 +1826,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs`
 
-- 12–594 class AgentRowsLifecycleTests
+- 12–586 class AgentRowsLifecycleTests
   - 19 SetUp
   - 22 TearDown
   - 33 PositionOf
@@ -1844,11 +1844,11 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 436 ColonyExtinctionRemovesEveryRowOfTheColonyAndNothingElse
   - 453 AppendBeyondCapacityIsRefusedAndLeavesNoRow
   - 475 AStaleManagerIndexIsReportedAndRemovesNothing
-  - 505 AssertMatchesReferenceIgnoringViolations
-  - 512 RemovedAgentsLeaveTheGridStaleAndOutOfItsSnapshot
-  - 539 SpeechInboxMovesWithItsListener
-  - 568 InboxHolds
-  - 578 RemovalAndReinsertionAllocateNothingAfterWarmUp
+  - 497 AssertMatchesReferenceIgnoringViolations
+  - 504 RemovedAgentsLeaveTheGridStaleAndOutOfItsSnapshot
+  - 531 SpeechInboxMovesWithItsListener
+  - 560 InboxHolds
+  - 570 RemovalAndReinsertionAllocateNothingAfterWarmUp
   - 35–173 class World
     - 63 World
     - 85 Spawn
@@ -2660,49 +2660,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 476 RemoveMember
   - 492 RemapMember
   - 497 Dispose
-
-## `Assets/Tests/EditMode/WorldCommandBufferTests.cs`
-
-- 11–504 class WorldCommandBufferTests
-  - 81 SetUp
-  - 89 TearDown
-  - 109 CheckpointRestoresHeldFuelOnAgent
-  - 141 DirtyChunksAreQueuedWithoutAllocationsAndCanBeReused
-  - 187 DirtyChunkReusedDuringNotificationIsReportedAgain
-  - 224 SuccessfulAgentPickupAndDropAcrossChunksDoNotAllocate
-  - 301 PublishedRemovalIsReportedOnlyWhenApplied
-  - 319 CommandsApplyInPushOrder
-  - 335 ExpectedPrefabMismatchIsStaleAndKeepsObject
-  - 349 ExpectedPrefabOfMissingObjectIsStale
-  - 359 MatchingExpectationRemoves
-  - 371 UncheckedRemoveOfMissingObjectHasNoEffect
-  - 382 AddOnOccupiedCellIsRejected
-  - 394 ExhaustedBudgetAppliesOneCommandAndCarriesRemainder
-  - 412 CarriedCommandsKeepOrderAcrossFrames
-  - 425 ApplyOneReportsResultWithoutBuffering
-  - 437 PendingRemoveCoversItsBuildCellOnlyUntilApplied
-  - 454 PendingRemovesAreCountedPerCell
-  - 470 PendingRemoveOfOneBuildCellDoesNotHoldItsTerrainCellNeighbours
-  - 484 AddsDoNotMarkPendingRemoves
-  - 493 DisposeReleasesAllocationsAndIsRepeatable
-  - 13–26 class DirtyObserver
-    - 18 UpdateChunk
-    - 19 Tick
-    - 20 OnChunkDirty
-    - 25 Dispose
-  - 28–40 class StationaryMotor
-    - 31 StationaryMotor
-    - 32 Position
-    - 33 BindSlot
-    - 34 BeginMove
-    - 35 BeginMove
-    - 38 DrainEnergy
-    - 39 Stop
-  - 42–75 class FakeWorld
-    - 47 TryGetObject
-    - 59 RemoveObject
-    - 65 TryAddObject
-    - 74 GetRealPosition
 
 ## `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs`
 

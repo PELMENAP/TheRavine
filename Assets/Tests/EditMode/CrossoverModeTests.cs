@@ -40,7 +40,7 @@ public class CrossoverModeTests
         public Vector3 Position { get; set; }
         public StatsComponent Stats { get; } = new();
         public TheRavine.EntityControl.Virology.VirologyComponent Virology => null;
-        public GeneticParameters Genes => GeneticParameters.Default;
+        public GeneticParameters Genes => GeneticParameters.Neutral;
         public uint MateLoci => 0u;
         public ulong LineageId => 0UL;
         public float SelectionFitness => 0f;
@@ -56,7 +56,7 @@ public class CrossoverModeTests
     {
         var stats = new StatsComponent();
         stats.FillComponent(100f, 100f);
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         var body = new PlayerBody();
         body.Configure(in genes, 0f, 0u, stats, new MortalityComponent(stats), null, SimulationRules.Active);
         body.SetColony(colony);

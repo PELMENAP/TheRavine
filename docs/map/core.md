@@ -48,6 +48,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `GameInitializer` waits for pending settings writes on application quit. `SettingsLedger` retains edit order across delayed writes and controller replacement.
 - Legacy static `Instance` classes, not a pattern for new code: `MusicSystem`, `AmbientSystem`, `AudioService`, `SFXSystem`, `UISoundSystem`,
   `RippleStampSystem`, `GameInitializer`, `FaderOnTransit`, `DialogSystem`.
+- The locator reads typed slots. Only `ServiceContainer.Shared` writes them, clearing removed slots before disposal. Other containers index their own registrations by type.
 - `ServiceContainer.Register` returns `false` on a repeated type or on `null`; it never replaces.
 - All registrations go through `ServiceLocator.Register`, which logs a failure through `RavineLogger`.
 - Scene services leave through `ServiceContainer.Unregister(instance)`, which removes only that instance.

@@ -316,7 +316,7 @@ public class ChunkStoreTests
         var map = go.AddComponent<MapGenerator>();
         var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         var rules = ScriptableObject.CreateInstance<SimulationRules>();
-        var oldRules = (SimulationRules)typeof(SimulationRules).GetField("_active", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+        var oldRules = SimulationRules.IsBound ? SimulationRules.Active : null;
         var mapDataField = typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic);
         var storeField = typeof(MapGenerator).GetField("chunkStore", BindingFlags.Instance | BindingFlags.NonPublic);
         var save = typeof(MapGenerator).GetMethod("SaveModifiedChunks", BindingFlags.Instance | BindingFlags.NonPublic);

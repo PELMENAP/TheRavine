@@ -7,17 +7,6 @@ using TheRavine.EntityControl;
 using TheRavine.Events;
 using TheRavine.Inventory;
 
-public sealed class PlayerPrefsHintStore : IHintStore
-{
-    public bool IsDone(string key) => PlayerPrefs.GetInt(key, 0) != 0;
-
-    public void SetDone(string key)
-    {
-        PlayerPrefs.SetInt(key, 1);
-        PlayerPrefs.Save();
-    }
-}
-
 public sealed class ControlHintsLauncher : MonoBehaviour
 {
     private const string ToggleBinding = "<Keyboard>/f1";
@@ -50,7 +39,7 @@ public sealed class ControlHintsLauncher : MonoBehaviour
 
     private void Awake()
     {
-        _state = new ControlHintsState(new PlayerPrefsHintStore());
+        _state = new ControlHintsState(PlayerPrefsIntStore.Instance);
         _toggle = new InputAction("ControlHints", InputActionType.Button, ToggleBinding);
         _toggle.performed += OnToggle;
         _toggle.Enable();

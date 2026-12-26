@@ -19,14 +19,6 @@ namespace TheRavine.Inventory
         bool TryGrant(IInventoryItemInfo info, int amount);
     }
 
-    public interface IItemUse
-    {
-        bool CanUse(IInventoryItemInfo info);
-        bool TryUse(IInventoryItemInfo info);
-        bool CanTakeApart(IInventoryItemInfo info);
-        bool TryTakeApart(IInventoryItemInfo info, ItemQuality quality);
-    }
-
     public class InventoryModel
     {
         public int Capacity { get; set; }

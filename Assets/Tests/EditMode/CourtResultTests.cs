@@ -85,7 +85,7 @@ public class CourtResultTests
         stats.En = energy;
         stats.Hp = 100f;
         var body = new PlayerBody();
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         body.Configure(in genes, 0f, 0u, stats, new MortalityComponent(stats), null, SimulationRules.Active);
         body.SetColony(colony);
         return body;

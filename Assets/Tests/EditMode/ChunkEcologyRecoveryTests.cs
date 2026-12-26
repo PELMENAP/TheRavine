@@ -299,7 +299,7 @@ public class ChunkEcologyRecoveryTests
     }
 
     [Test]
-    public void HumusGridAndCompactionRoundTripThroughFormat8()
+    public void HumusGridAndCompactionRoundTripThroughCurrentFormat()
     {
         long key = Position2Int.Pack(2, -3);
         Assert.IsTrue(_source.TryAddObject(10, Info(1)));

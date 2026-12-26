@@ -27,7 +27,7 @@ public sealed class GuideLauncher : MonoBehaviour
 
     private void Awake()
     {
-        State = new GuideState(new PlayerPrefsGuideStore());
+        State = new GuideState(PlayerPrefsIntStore.Instance);
         State.Learned += OnTopicLearned;
         SkillGraphPanel.Opened += OnSkillsOpened;
         ColonyBoardPanel.Opened += OnBoardOpened;

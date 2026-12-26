@@ -475,31 +475,23 @@ public class AgentRowsLifecycleTests
     [Test]
     public void AStaleManagerIndexIsReportedAndRemovesNothing()
     {
-        LogAssert.ignoreFailingMessages = true;
         using var w = new World(true);
-        try
-        {
-            Fill(w, 10);
-            var impostor = new EntityModel();
-            impostor.AssignId(777);
-            impostor.ManagerIndex = 3;
-            var victim = w.Entities[3];
-            var before = new List<EntityModel>(w.Entities);
+        Fill(w, 10);
+        using var impostor = new EntityModel();
+        impostor.AssignId(777);
+        impostor.ManagerIndex = 3;
+        var victim = w.Entities[3];
+        var before = new List<EntityModel>(w.Entities);
 
-            Assert.IsFalse(w.Rows.Remove(impostor, null));
+        LogAssert.Expect(LogType.Error, "[AgentRows] removal refused: ManagerIndex 3 of agent 777 does not point at it");
+        Assert.IsFalse(w.Rows.Remove(impostor, null));
 
-            Assert.AreEqual(1, w.Rows.Violations);
-            CollectionAssert.AreEqual(before, w.Entities);
-            Assert.AreSame(victim, w.Entities[3]);
-            Assert.AreEqual(3, victim.ManagerIndex);
-            Assert.AreEqual(-1, w.Rows.RowOf(impostor));
-            AssertMatchesReferenceIgnoringViolations(w);
-            impostor.Dispose();
-        }
-        finally
-        {
-            LogAssert.ignoreFailingMessages = false;
-        }
+        Assert.AreEqual(1, w.Rows.Violations);
+        CollectionAssert.AreEqual(before, w.Entities);
+        Assert.AreSame(victim, w.Entities[3]);
+        Assert.AreEqual(3, victim.ManagerIndex);
+        Assert.AreEqual(-1, w.Rows.RowOf(impostor));
+        AssertMatchesReferenceIgnoringViolations(w);
     }
 
     private static void AssertMatchesReferenceIgnoringViolations(World w)

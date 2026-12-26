@@ -1,3 +1,4 @@
+using TheRavine.Base;
 using TheRavine.EntityControl;
 
 public enum HintAction : byte
@@ -136,15 +137,9 @@ public static class KeyHints
     }
 }
 
-public interface IHintStore
-{
-    bool IsDone(string key);
-    void SetDone(string key);
-}
-
 public sealed class ControlHintsState
 {
-    private readonly IHintStore _store;
+    private readonly IIntStore _store;
     private int _done;
 
     // The list is closed until it is asked for.
@@ -152,12 +147,12 @@ public sealed class ControlHintsState
     // Whether the key of the list itself was ever used in this install.
     public bool ToggleKnown { get; private set; }
 
-    public ControlHintsState(IHintStore store)
+    public ControlHintsState(IIntStore store)
     {
         _store = store;
         for (int i = 0; i < KeyHints.Count; i++)
-            if (store != null && store.IsDone(KeyHints.PrefKeys[i])) _done |= 1 << i;
-        ToggleKnown = store != null && store.IsDone(KeyHints.TogglePref);
+            if (store != null && store.Load(KeyHints.PrefKeys[i], 0) != 0) _done |= 1 << i;
+        ToggleKnown = store != null && store.Load(KeyHints.TogglePref, 0) != 0;
     }
 
     public void Toggle()
@@ -165,7 +160,7 @@ public sealed class ControlHintsState
         Visible = !Visible;
         if (ToggleKnown) return;
         ToggleKnown = true;
-        _store?.SetDone(KeyHints.TogglePref);
+        _store?.Save(KeyHints.TogglePref, 1);
     }
 
     public bool IsDone(HintAction action) => (_done & (1 << (int)action)) != 0;
@@ -174,7 +169,7 @@ public sealed class ControlHintsState
     {
         if (IsDone(action)) return false;
         _done |= 1 << (int)action;
-        _store?.SetDone(KeyHints.PrefKeys[(int)action]);
+        _store?.Save(KeyHints.PrefKeys[(int)action], 1);
         return true;
     }
 }

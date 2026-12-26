@@ -69,7 +69,7 @@ namespace TheRavine.Base
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return false; }
             catch (Exception ex)
             {
-                logger.LogError($"[WorldRegistry] Checkpoint failed: {ex.Message}");
+                logger.LogError($"[WorldRegistry] Checkpoint failed: {ex}");
                 return false;
             }
             finally

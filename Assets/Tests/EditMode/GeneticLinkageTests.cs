@@ -35,6 +35,18 @@ public class GeneticLinkageTests
         => GeneticParameters.AsReadOnlySpan(in child)[gene] == GeneticParameters.AsReadOnlySpan(in a)[gene];
 
     [Test]
+    public void NeutralGenesAreTheMidpointsOfAllRanges()
+    {
+        var genes = GeneticParameters.Neutral;
+        var values = GeneticParameters.AsReadOnlySpan(in genes);
+        for (int i = 0; i < values.Length; i++)
+        {
+            var (min, max, _) = GeneticParameters.ParameterRanges[i];
+            Assert.AreEqual((min + max) * 0.5f, values[i], $"gene {i}");
+        }
+    }
+
+    [Test]
     public void GroupsArePartitionOfTheGenome()
     {
         var seen = new int[GeneticParameters.GeneCount];

@@ -15,7 +15,7 @@ public class PopulationCheckpointTests
 
     private static PopulationSnapshot Example()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         return new PopulationSnapshot
         {
             Seed = 22, WorldCreated = 33, Captured = 44, LastEntityId = 90, LastColonyId = 80,

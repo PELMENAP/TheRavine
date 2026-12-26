@@ -76,20 +76,22 @@ namespace TheRavine.Base
         public override int GetHashCode() => Pack();
     }
 
-    public interface IUiElementStore
+    public interface IIntStore
     {
-        // Negative when nothing was stored.
-        int Load(string key);
-        void Save(string key, int packed);
+        int Load(string key, int fallback);
+        void Save(string key, int value);
     }
 
-    public sealed class PlayerPrefsUiElementStore : IUiElementStore
+    public sealed class PlayerPrefsIntStore : IIntStore
     {
-        public int Load(string key) => PlayerPrefs.GetInt(key, -1);
+        public static readonly PlayerPrefsIntStore Instance = new();
+        private PlayerPrefsIntStore() { }
 
-        public void Save(string key, int packed)
+        public int Load(string key, int fallback) => PlayerPrefs.GetInt(key, fallback);
+
+        public void Save(string key, int value)
         {
-            PlayerPrefs.SetInt(key, packed);
+            PlayerPrefs.SetInt(key, value);
             PlayerPrefs.Save();
         }
     }
@@ -101,19 +103,19 @@ namespace TheRavine.Base
         public const string PrefPrefix = "ravine.ui.";
         public const int Count = (int)UiElement.Count;
 
-        private readonly IUiElementStore _store;
+        private readonly IIntStore _store;
         private readonly UiLook[] _looks = new UiLook[Count];
         private int _withheld;
 
         // Grows with every change, so a view compares one number.
         public int Revision { get; private set; }
 
-        public UiElementState(IUiElementStore store)
+        public UiElementState(IIntStore store)
         {
             _store = store;
             for (int i = 0; i < Count; i++)
             {
-                int packed = store != null ? store.Load(Key((UiElement)i)) : -1;
+                int packed = store != null ? store.Load(Key((UiElement)i), -1) : -1;
                 _looks[i] = packed >= 0 ? UiLook.Unpack(packed) : Default((UiElement)i);
             }
         }
@@ -161,7 +163,7 @@ namespace TheRavine.Base
     {
         private static UiElementState state;
 
-        public static UiElementState State => state ??= new UiElementState(new PlayerPrefsUiElementStore());
+        public static UiElementState State => state ??= new UiElementState(PlayerPrefsIntStore.Instance);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Clear() => state = null;

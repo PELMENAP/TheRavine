@@ -41,9 +41,18 @@ public class PlanAdviceTests
         public bool            Leader;
     }
 
-    private static State[] States()
+    private static GeneticParameters AdviceGenes()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
+        var values = GeneticParameters.AsSpan(ref genes);
+        for (int i = 0; i < GeneticParameters.PlanBiasCount; i++)
+            values[GeneticParameters.IdxPlanBias0 + i] = 0.2f * i - 0.7f;
+        genes.HandleBias = -0.3f;
+        return genes;
+    }
+
+    private static State[] States(GeneticParameters genes)
+    {
         PlanAdviceInput Input(int caste) => new PlanAdviceInput
         {
             NightRestMul = genes.NightRestMul, CasteAffinityMul = genes.CasteAffinityMul, Caste = caste,
@@ -173,8 +182,8 @@ public class PlanAdviceTests
     {
         Assert.AreEqual(1f, _rules.HintWeight);
         ref readonly var r = ref SimulationRules.Frame;
-        var genes = GeneticParameters.Default;
-        foreach (var s in States())
+        var genes = AdviceGenes();
+        foreach (var s in States(genes))
         {
             var expected = OldBias(in s, in genes, in r);
             var actual   = NewBias(in s, in genes, in r, r.HintWeight, new float[PlanCatalog.Count]);
@@ -187,8 +196,8 @@ public class PlanAdviceTests
     {
         Set("hintWeight", 0f);
         ref readonly var r = ref SimulationRules.Frame;
-        var genes = GeneticParameters.Default;
-        foreach (var s in States())
+        var genes = AdviceGenes();
+        foreach (var s in States(genes))
         {
             var m   = s.Mods;
             var own = new float[PlanCatalog.Count];

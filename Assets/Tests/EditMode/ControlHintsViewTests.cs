@@ -1,15 +1,20 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using TheRavine.Base;
 
 public class ControlHintsViewTests
 {
-    private sealed class FakeStore : IHintStore
+    private sealed class FakeStore : IIntStore
     {
         public readonly HashSet<string> Done = new();
 
-        public bool IsDone(string key) => Done.Contains(key);
+        public int Load(string key, int fallback) => Done.Contains(key) ? 1 : fallback;
 
-        public void SetDone(string key) => Done.Add(key);
+        public void Save(string key, int value)
+        {
+            Assert.AreEqual(1, value);
+            Done.Add(key);
+        }
     }
 
     [Test]

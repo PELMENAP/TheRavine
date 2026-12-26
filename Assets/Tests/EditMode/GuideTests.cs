@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 
+using TheRavine.Base;
 using TheRavine.EntityControl;
 using TheRavine.Inventory;
 
@@ -9,13 +10,17 @@ public class GuideTests
 {
     private const float Range = 10f;
 
-    private sealed class FakeStore : IGuideStore
+    private sealed class FakeStore : IIntStore
     {
         public int Mask;
 
-        public int Load() => Mask;
+        public int Load(string key, int fallback) => key == "ravine.guide" ? Mask : fallback;
 
-        public void Save(int mask) => Mask = mask;
+        public void Save(string key, int mask)
+        {
+            Assert.AreEqual("ravine.guide", key);
+            Mask = mask;
+        }
     }
 
     private static int Learned(params GuideTopic[] topics)

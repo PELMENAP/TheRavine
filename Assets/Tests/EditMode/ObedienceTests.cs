@@ -113,8 +113,8 @@ public class ObedienceTests
 
     private static void Parents(out GeneticParameters a, out GeneticParameters b)
     {
-        a = GeneticParameters.Default;
-        b = GeneticParameters.Default;
+        a = GeneticParameters.Neutral;
+        b = GeneticParameters.Neutral;
         a.MutationChance = b.MutationChance = 0f;
         a.Obedience = 0f;
         b.Obedience = 2f;
@@ -154,7 +154,7 @@ public class ObedienceTests
         Assert.AreEqual((0f, 2f, 0.1f), GeneticParameters.ParameterRanges[GeneticParameters.IdxObedience]);
         Assert.AreEqual((-1.2f, 1.2f, 0.15f), GeneticParameters.ParameterRanges[GeneticParameters.IdxHandleBias]);
 
-        var p = GeneticParameters.Default;
+        var p = GeneticParameters.Neutral;
         for (int i = 0; i < 400; i++)
         {
             p.MutationChance = 0.7f;

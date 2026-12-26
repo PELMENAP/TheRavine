@@ -18,6 +18,7 @@ namespace TheRavine.Inventory
 
         private EventDrivenInventoryProxy inventory;
         private AEntity entity;
+        private UIInventory owner;
         private Canvas canvas;
         private RectTransform canvasRect;
         private UIInventorySlot target;
@@ -29,10 +30,11 @@ namespace TheRavine.Inventory
         public bool ContainsScreenPoint(Vector2 screenPosition) =>
             IsOpen && panel != null && RectTransformUtility.RectangleContainsScreenPoint(panel, screenPosition, UICamera);
 
-        public void SetUp(EventDrivenInventoryProxy inventory, AEntity entity)
+        public void SetUp(EventDrivenInventoryProxy inventory, AEntity entity, UIInventory owner)
         {
             this.inventory = inventory;
             this.entity = entity;
+            this.owner = owner;
 
             if (panel != null)
             {
@@ -71,6 +73,7 @@ namespace TheRavine.Inventory
             Close();
             inventory = null;
             entity = null;
+            owner = null;
         }
 
         public void Open(UIInventorySlot slotUI, Vector2 screenPosition)
@@ -80,8 +83,8 @@ namespace TheRavine.Inventory
             if (slot == null || slot.isEmpty) { Close(); return; }
 
             bool storage = slot.kind.IsStorage();
-            bool canUse = storage && (slot.item is ItemClass itemClass && itemClass.IsUsable || CanUseByService(slot.item));
-            bool canTakeApart = storage && slot.item != null && ServiceLocator.Services.TryGet(out IItemUse things) && things.CanTakeApart(slot.item.info);
+            bool canUse = storage && (slot.item is ItemClass itemClass && itemClass.IsUsable || CanUseByOwner(slot.item));
+            bool canTakeApart = storage && slot.item != null && owner != null && owner.CanTakeApart(slot.item.info);
             bool canSplit = storage && slot.amount > 1;
             bool canUnequip = slot.kind.IsEquipment();
             if (!canUse && !canTakeApart && !canSplit && !canUnequip) { Close(); return; }
@@ -179,8 +182,8 @@ namespace TheRavine.Inventory
             if (amountText != null) amountText.text = splitAmount.ToString();
         }
 
-        private static bool CanUseByService(IInventoryItem item) =>
-            item != null && ServiceLocator.Services.TryGet(out IItemUse use) && use.CanUse(item.info);
+        private bool CanUseByOwner(IInventoryItem item) =>
+            item != null && owner != null && owner.CanUse(item.info);
 
         private void OnUse()
         {
@@ -193,7 +196,7 @@ namespace TheRavine.Inventory
                     inventory.ConsumeFromSlot(this, slot, 1);
                 return;
             }
-            if (ServiceLocator.Services.TryGet(out IItemUse use) && use.CanUse(slot.item.info)) use.TryUse(slot.item.info);
+            if (owner != null && owner.CanUse(slot.item.info)) owner.TryUse(slot.item.info);
         }
 
         private void OnTakeApart()
@@ -201,7 +204,7 @@ namespace TheRavine.Inventory
             var slot = target != null ? target.slot : null;
             Close();
             if (slot == null || slot.isEmpty) return;
-            if (ServiceLocator.Services.TryGet(out IItemUse things)) things.TryTakeApart(slot.item.info, slot.quality);
+            if (owner != null) owner.TryTakeApart(slot.item.info, slot.quality);
         }
 
         private void OnSplit()

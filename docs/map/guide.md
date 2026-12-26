@@ -9,7 +9,7 @@ Root: `Assets/Scripts/UI/Guide/`. Assembly: `UIInventory`. Tests: `Assets/Tests/
 | `GuideLauncher` | `Assets/Scripts/UI/Guide/GuideLauncher.cs` | Made by `Terminal.Setup`; owns `GuideState`, the panel and the result events that teach a topic |
 | `GuideReader`, `GuideItems` | `Assets/Scripts/UI/Guide/GuideReader.cs`, `GuideItems.cs` | Fill `GuideFacts` from `BodyReading`, `ColonyNeedsReading`, the boards in sight and the bag |
 | `GuideRule` | `Assets/Scripts/UI/Guide/GuideRule.cs` | Pure: facts and closed topics give one `GuideLesson`; needs of the body before needs of the colony |
-| `GuideState` | `Assets/Scripts/UI/Guide/GuideState.cs` | Learned topics (`IGuideStore`, one `PlayerPrefs` integer) and the pace |
+| `GuideState` | `Assets/Scripts/UI/Guide/GuideState.cs` | Learned topics (`IIntStore`, one `PlayerPrefs` integer) and the pace |
 | `GuideView` | `Assets/Scripts/UI/Guide/GuideView.cs` | Pure: the reason and the act of a lesson; keys come from `KeyHints` |
 | `GuidePanel` | `Assets/Scripts/UI/Guide/GuidePanel.cs` | Non-modal box at the top centre, sheet `Assets/Resources/UI/Guide.uss` |
 | `GuideCommand` | `Assets/Scripts/Terminal/GuideCommand.cs` | `~guide on`, `off`, `reset` |

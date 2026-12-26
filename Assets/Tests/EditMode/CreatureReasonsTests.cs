@@ -61,7 +61,7 @@ public class CreatureReasonsTests
         stats.En = energy;
         stats.Hp = health;
         var body = new PlayerBody();
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         body.Configure(in genes, 0f, 0u, stats, new MortalityComponent(stats), null, SimulationRules.Active);
         return body;
     }

@@ -16,9 +16,9 @@ public class PlayerSkillGraphTests
     {
         _rules = TestRules.Bind();
         _atlas = SkillAtlas.BuildDefault();
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         _graph = PlayerSkillGraph.Create(_atlas, ref genes, null, true);
-        var mirrorGenes = GeneticParameters.Default;
+        var mirrorGenes = GeneticParameters.Neutral;
         _mirror = PlayerSkillGraph.Create(_atlas, ref mirrorGenes, null, false);
     }
 
@@ -50,7 +50,7 @@ public class PlayerSkillGraphTests
     {
         for (int i = 0; i < 100; i++)
         {
-            var genes = GeneticParameters.Default;
+            var genes = GeneticParameters.Neutral;
             PlayerSkillGraph.DrawGenes(ref genes);
             Assert.That(genes.SkillOriginX, Is.InRange(0f, 1f));
             Assert.That(genes.SkillOriginY, Is.InRange(0f, 1f));
@@ -298,7 +298,7 @@ public class PlayerSkillGraphTests
         var save = new PlayerSkillSave();
         _graph.Capture(save, 1f);
 
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         using var restored = new Holder(PlayerSkillGraph.Create(_atlas, ref genes, save.Clone(), true));
         var g = restored.Graph;
 
@@ -327,7 +327,7 @@ public class PlayerSkillGraphTests
         save.active[far] |= 1ul << root;
         save.spentEdgePoints = 3;
 
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         Assert.IsTrue(PlayerSkillGraph.TryCreateSaved(_atlas, ref genes, save, out var restored));
         using var holder = new Holder(restored);
         for (int v = 0; v < _atlas.Count; v++) Assert.AreEqual(_graph.Topology.ActiveRow(v), restored.Topology.ActiveRow(v));
@@ -356,7 +356,7 @@ public class PlayerSkillGraphTests
         save.active[other] |= 1ul << v;
         save.spentEdgePoints = 3;
 
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         Assert.IsTrue(PlayerSkillGraph.TryCreateSaved(_atlas, ref genes, save, out var restored));
         using var holder = new Holder(restored);
         Assert.AreEqual(main, restored.Topology.ComponentOf(root));
@@ -384,7 +384,7 @@ public class PlayerSkillGraphTests
         save.prunedMask = 1ul << leaf;
         save.bridges = new[] { (ushort)((near << 8) | leaf) };
 
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         Assert.IsTrue(PlayerSkillGraph.TryCreateSaved(_atlas, ref genes, save, out var restored));
         using var holder = new Holder(restored);
         Assert.AreEqual(0ul, restored.Topology.PrunedMask);
@@ -422,7 +422,7 @@ public class PlayerSkillGraphTests
 
         bad = good.Clone();
         bad.active[0] = ulong.MaxValue;
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         using var fresh = new Holder(PlayerSkillGraph.Create(_atlas, ref genes, bad, true));
         Assert.IsNotNull(fresh.Graph.Topology);
         Assert.AreEqual(1, fresh.Graph.StateVersion);
@@ -433,7 +433,7 @@ public class PlayerSkillGraphTests
     {
         var saved = new PlayerSkillSave();
         _graph.Capture(saved, 1f);
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         Assert.IsTrue(PlayerSkillGraph.TryCreateSaved(_atlas, ref genes, saved, out var restored));
         try
         {
@@ -455,7 +455,7 @@ public class PlayerSkillGraphTests
     {
         var state = new WorldState();
         Assert.IsNull(state.playerSkills);
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         using var fresh = new Holder(PlayerSkillGraph.Create(_atlas, ref genes, state.playerSkills, true));
         Assert.IsNotNull(fresh.Graph.Topology);
         Assert.IsNull(state.Clone().playerSkills);
@@ -469,7 +469,7 @@ public class PlayerSkillGraphTests
     public void EffectsFollowTheLevelsThroughTheSameModifiers()
     {
         using var handle = new Holder(null, SkillGraphTestAtlas.BuildGrid(SkillChannel.EnergyCapacity, false));
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         var graph = PlayerSkillGraph.Create(handle.Atlas, ref genes, null, true);
         try
         {
@@ -502,7 +502,7 @@ public class PlayerSkillGraphTests
     [Test]
     public void HeirSkillLevelsSurviveSuccession()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         var colonyTopology = SkillGraphTopology.Create(_atlas, float4.zero);
         using var agents = new SkillStoreHolder(new SkillGraphStore(4, _atlas.Count));
         agents.Store.Reset(2, in genes, colonyTopology, _atlas);
@@ -533,7 +533,7 @@ public class PlayerSkillGraphTests
     [Test]
     public void EveryIndexKeepsItsLevelWhateverForestTheHeirColonyDrew()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         var colonyTopology = SkillGraphTopology.Create(_atlas, new float4(0.24f, -0.21f, 0.17f, -0.23f));
         using var agents = new SkillStoreHolder(new SkillGraphStore(4, _atlas.Count));
         agents.Store.Reset(1, in genes, colonyTopology, _atlas);
@@ -560,7 +560,7 @@ public class PlayerSkillGraphTests
         Assert.IsFalse(none.Found);
         Assert.IsNull(none.Skills);
 
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         using var fresh = new Holder(PlayerSkillGraph.CreateInherited(_atlas, ref genes, none.Found ? none.Skills : null, true));
         for (int v = 0; v < _atlas.Count; v++)
         {
@@ -569,7 +569,7 @@ public class PlayerSkillGraphTests
         }
 
         var wrongSize = new SkillInheritance { Levels = new float[_atlas.Count + 1], Peaks = new float[_atlas.Count + 1] };
-        var other = GeneticParameters.Default;
+        var other = GeneticParameters.Neutral;
         using var rejected = new Holder(PlayerSkillGraph.CreateInherited(_atlas, ref other, wrongSize, true));
         Assert.AreEqual(0f, rejected.Graph.Store.Level(PlayerSkillGraph.Slot, 0));
     }
@@ -583,7 +583,7 @@ public class PlayerSkillGraphTests
         inherited.Levels[2] = float.PositiveInfinity;
         inherited.Levels[3] = 9f;
         inherited.Peaks[3] = 2f;
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         using var player = new Holder(PlayerSkillGraph.CreateInherited(_atlas, ref genes, inherited, true));
         var store = player.Graph.Store;
         Assert.AreEqual(0f, store.Level(PlayerSkillGraph.Slot, 0));

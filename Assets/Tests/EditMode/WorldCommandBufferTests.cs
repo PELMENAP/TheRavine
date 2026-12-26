@@ -123,9 +123,9 @@ public class WorldCommandBufferTests
             registry.objectInfos.Add(info);
             registry.Rebuild();
             var agent = new EntityModel();
-            typeof(EntityModel).GetField("_objectRegistry", flags).SetValue(agent, registry);
+            agent.BindObjectWorldForTests(registry);
             var saved = new TheRavine.Base.PopulationSnapshot.Agent { HeldPrefabId = 1, HeldAmount = 3, HeldOrigin = 47 };
-            typeof(EntityModel).GetMethod("RestoreHeldObject", flags).Invoke(agent, new object[] { saved });
+            agent.RestoreHeldObject(in saved);
             Assert.AreEqual(1, agent.HeldObject);
             Assert.AreEqual(3, agent.HeldAmount);
             Assert.AreEqual(47, agent.HeldOrigin);
@@ -260,12 +260,8 @@ public class WorldCommandBufferTests
             {
                 var agent = new EntityModel();
                 float2 pos = positions[i % positions.Length];
-                typeof(EntityModel).GetProperty("Motor").SetValue(agent, new StationaryMotor(new Vector3(pos.x, 0, pos.y)));
-                typeof(EntityModel).GetField("_map", flags).SetValue(agent, map);
-                typeof(EntityModel).GetField("_objectRegistry", flags).SetValue(agent, registry);
-                typeof(EntityModel).GetField("_objectValid", flags).SetValue(agent, true);
-                typeof(EntityModel).GetField("_objectPrefab", flags).SetValue(agent, 1);
-                typeof(EntityModel).GetField("_objectPos", flags).SetValue(agent, pos);
+                agent.BindObjectWorldForTests(registry, map, new StationaryMotor(new Vector3(pos.x, 0, pos.y)));
+                agent.SetObjectTargetForTests(1, pos);
                 agents[i] = agent;
             }
 

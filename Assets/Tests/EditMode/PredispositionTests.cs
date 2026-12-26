@@ -8,7 +8,7 @@ public class PredispositionTests
 
     private static GeneticParameters Parent(float a, float b, float c)
     {
-        var p = GeneticParameters.Default;
+        var p = GeneticParameters.Neutral;
         p.MutationChance = 0f;
         p.Predisposition0 = a;
         p.Predisposition1 = b;

@@ -30,7 +30,7 @@ public class SkillGraphAgentTests
 
     private static GeneticParameters Genes()
     {
-        var g = GeneticParameters.Default;
+        var g = GeneticParameters.Neutral;
         g.SkillOriginX = 0.5f;
         g.SkillOriginY = 0.5f;
         return g;
@@ -61,8 +61,8 @@ public class SkillGraphAgentTests
     [Test]
     public void SkillGenesStayInRangeAndAreIndividualTraits()
     {
-        var a = GeneticParameters.Default;
-        var b = GeneticParameters.Default;
+        var a = GeneticParameters.Neutral;
+        var b = GeneticParameters.Neutral;
         a.MutationChance = 0.7f;
         b.MutationChance = 0.7f;
         for (int i = 0; i < 200; i++)
@@ -77,8 +77,8 @@ public class SkillGraphAgentTests
         Assert.IsTrue(GeneticParameters.IsPhenotypic(GeneticParameters.IdxSkillOriginX));
         Assert.IsTrue(GeneticParameters.IsPhenotypic(GeneticParameters.IdxPlastNeed));
 
-        var own = GeneticParameters.Default;
-        var donor = GeneticParameters.Default;
+        var own = GeneticParameters.Neutral;
+        var donor = GeneticParameters.Neutral;
         donor.SkillOriginX = 0.1f;
         donor.PlastHebb = 0.2f;
         GeneticParameters.CopyLearningGenes(in donor, ref own);
@@ -229,7 +229,7 @@ public class SkillGraphAgentTests
         int n = _atlas.Count;
         for (int i = 0; i < 3; i++)
         {
-            _store.Reset(i, GeneticParameters.Default, _topology, _atlas);
+            _store.Reset(i, GeneticParameters.Neutral, _topology, _atlas);
             _store.SetColony(i, 0);
             for (int v = 0; v < n; v++) _store.SetLevel(i, v, 40f, 0f);
             _store.ClearDirty(i);
@@ -268,7 +268,7 @@ public class SkillGraphAgentTests
         int n = _atlas.Count;
         for (int i = 0; i < 4; i++)
         {
-            _store.Reset(i, GeneticParameters.Default, _topology, _atlas);
+            _store.Reset(i, GeneticParameters.Neutral, _topology, _atlas);
             _store.SetLevel(i, 0, 40f, 0f);
         }
         var cycle = _store.ColonyCycle;

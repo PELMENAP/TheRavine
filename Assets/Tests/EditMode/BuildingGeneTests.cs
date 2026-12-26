@@ -97,7 +97,7 @@ public class BuildingGeneTests
     [Test]
     public void MutationKeepsTheBuildingGenesInRange()
     {
-        var p = GeneticParameters.Default;
+        var p = GeneticParameters.Neutral;
         p.MutationChance = 1f;
         for (int n = 0; n < 500; n++)
         {
@@ -114,7 +114,7 @@ public class BuildingGeneTests
     [Test]
     public void BuildingGenesRoundTripThroughACheckpoint()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         var span = GeneticParameters.AsSpan(ref genes);
         for (int g = First; g <= Last; g++)
         {
