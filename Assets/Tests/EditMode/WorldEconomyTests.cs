@@ -269,7 +269,8 @@ public class WorldEconomyTests
 
             string path = Path.Combine(root, "players", profile.Id.ToString("N") + ".player");
             byte[] bytes = File.ReadAllBytes(path);
-            byte[] older = new byte[bytes.Length - 2 * sizeof(long) - sizeof(int) - 2 * sizeof(int)];
+            // Strip v6 (Money, MoneyRound, return count), v7 (Deeds, Generation) and v9 (Recipes); empty inventory has no v8 item bytes.
+            byte[] older = new byte[bytes.Length - 3 * sizeof(long) - sizeof(int) - 2 * sizeof(int)];
             Array.Copy(bytes, older, older.Length);
             BitConverter.GetBytes(5).CopyTo(older, 4);
             File.WriteAllBytes(path, older);

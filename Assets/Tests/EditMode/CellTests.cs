@@ -836,16 +836,24 @@ public class CellTests
     [Test]
     public void TheBiosphereDefaultsAreDenserAndLeaveSelectionAlone()
     {
-        var p = _rules.BuildBiosphereParams();
-        Assert.AreEqual(1024, p.MaxCellsPerChunk);
-        Assert.AreEqual(60000, _rules.BiosphereViewMaxInstances);
-        Assert.IsTrue(p.ReseedEmptyOnly);
-        Assert.AreEqual(0f, p.ReseedRareBias);
-        Assert.AreEqual(1f, p.TimeScale);
-        Assert.AreEqual(8, p.EmigrantsPerChunkTick);
-        Assert.AreEqual(2, p.SporesPerChunkTick);
-        Assert.AreEqual(3f, p.SporeEnergy);
-        Assert.AreEqual(1f, p.SporeCost);
-        Assert.AreEqual(192f, p.SporeMaxCells);
+        var defaults = ScriptableObject.CreateInstance<SimulationRules>();
+        try
+        {
+            var p = defaults.BuildBiosphereParams();
+            Assert.AreEqual(1024, p.MaxCellsPerChunk);
+            Assert.AreEqual(60000, defaults.BiosphereViewMaxInstances);
+            Assert.IsTrue(p.ReseedEmptyOnly);
+            Assert.AreEqual(0f, p.ReseedRareBias);
+            Assert.AreEqual(1f, p.TimeScale);
+            Assert.AreEqual(8, p.EmigrantsPerChunkTick);
+            Assert.AreEqual(2, p.SporesPerChunkTick);
+            Assert.AreEqual(3f, p.SporeEnergy);
+            Assert.AreEqual(1f, p.SporeCost);
+            Assert.AreEqual(192f, p.SporeMaxCells);
+        }
+        finally
+        {
+            Object.DestroyImmediate(defaults);
+        }
     }
 }

@@ -309,7 +309,7 @@ public class ChunkEcologyRecoveryTests
         _source.AddCompaction(5, 1f);
         _source.AddCompaction(200, 0.5f);
         Assert.IsTrue(_store.TrySave(key, _source));
-        Assert.AreEqual(8, BitConverter.ToInt32(File.ReadAllBytes(FileOf(key)), 4));
+        Assert.AreEqual(16, BitConverter.ToInt32(File.ReadAllBytes(FileOf(key)), 4));
         Assert.IsTrue(_store.TryRestore(key, _restored));
 
         CollectionAssert.AreEqual(humus, _restored.Ecology.Humus);

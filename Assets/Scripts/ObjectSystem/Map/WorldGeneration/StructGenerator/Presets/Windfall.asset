@@ -48,3 +48,4 @@ MonoBehaviour:
     noiseWeight: 0
   maxHeightSpan: 5
   integrity: 0.8
+  standsWhole: 0

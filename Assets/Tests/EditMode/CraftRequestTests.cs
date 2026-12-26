@@ -39,6 +39,7 @@ public class CraftRequestTests
     {
         var stats = new StatsComponent();
         stats.FillComponent(100f, energy);
+        stats.En = energy;
         mortality = new MortalityComponent(stats);
         var body = new PlayerBody();
         var genes = GeneticParameters.Default;

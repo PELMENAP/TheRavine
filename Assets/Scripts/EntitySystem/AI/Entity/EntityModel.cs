@@ -121,7 +121,7 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
     public CommandSource CurrentSource => _runner != null ? _runner.CurrentSource : CommandSource.Brain;
     public bool IsAliveForPlan => IsAliveForTick();
     public ulong LineageId => Virology != null ? Virology.EndogenousLineage : 0UL;
-    public float CarryCapacity => Stats.MaxEnergy * SimulationRules.Frame.StomachCapacityFraction * _casteMods.Carry;
+    public float CarryCapacity => Stats != null ? Stats.MaxEnergy * SimulationRules.Frame.StomachCapacityFraction * _casteMods.Carry : 0f;
 
     private CasteModifiers _roleMods = CasteModifiers.Neutral;
     private CasteModifiers _casteMods = CasteModifiers.Neutral;

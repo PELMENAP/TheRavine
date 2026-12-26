@@ -133,7 +133,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 858 |
 | `Assets/Scripts/UI/View` | 3 | 226 |
 | `Assets/Scripts/UI/Windows` | 3 | 362 |
-| `Assets/Tests/EditMode` | 273 | 58208 |
+| `Assets/Tests/EditMode` | 273 | 58222 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies

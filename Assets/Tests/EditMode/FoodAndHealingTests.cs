@@ -63,7 +63,9 @@ public class FoodAndHealingTests
     public void ABodyTakesItsBudgetFromTheRulesAndNotFromTheTuningItIsBound()
     {
         var stats = Stats(1f, 1f, 1f, 1f);
-        var body = NewBody(stats, out _, GeneticParameters.Default);
+        var genes = GeneticParameters.Default;
+        genes.MaxEnergyMul = 1f;
+        var body = NewBody(stats, out _, genes);
         body.BindTuning(new EntityTuning { MaxHealth = 5f, MaxEnergy = 7f, MoveSpeed = 1f, RunSpeed = 1f, AttackCooldown = 1f });
 
         Assert.AreEqual(SimulationRules.Active.BaseMaxHealth, body.Tuning.MaxHealth, 1e-4f);
