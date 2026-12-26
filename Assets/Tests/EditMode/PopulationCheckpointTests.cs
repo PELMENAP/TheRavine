@@ -228,6 +228,66 @@ public class PopulationCheckpointTests
         bytes.RemoveRange(bytes.Count - drop, drop);
     }
 
+    [Test]
+    public void LargeBuildSiteKeepsItsCellCountAndNextIndex()
+    {
+        var snapshot = Example();
+        var cells = new PopulationSnapshot.SiteCell[PopulationSnapshot.MaxSiteCells];
+        for (int i = 0; i < cells.Length; i++)
+            cells[i] = new PopulationSnapshot.SiteCell
+            {
+                X = (sbyte)(i % 8), Y = (sbyte)(i / 8 % 8), Level = (byte)(i / 64),
+                ObjectId = 1, RepairAge = i
+            };
+        snapshot.Colonies[0].Sites = new[]
+        {
+            new PopulationSnapshot.Site { Height = 8, HalfX = 7, HalfY = 7, Next = (ushort)cells.Length, Cells = cells }
+        };
+        using var stream = new MemoryStream();
+        PopulationRepository.Write(stream, snapshot);
+        stream.Position = 0;
+        var loaded = PopulationRepository.Read(stream, snapshot.Seed, snapshot.WorldCreated);
+        var site = loaded.Colonies[0].Sites[0];
+        Assert.Greater(cells.Length, byte.MaxValue);
+        Assert.AreEqual(cells.Length, site.Next);
+        CollectionAssert.AreEqual(cells, site.Cells);
+        CollectionAssert.AreEqual(snapshot.Agents[0].Genes, loaded.Agents[0].Genes);
+    }
+
+    [Test]
+    public void Version12BuildSiteReadsSingleByteCounts()
+    {
+        var snapshot = Example();
+        snapshot.Agents = Array.Empty<PopulationSnapshot.Agent>();
+        snapshot.Colonies[0].Leader = 0;
+        using var stream = new MemoryStream();
+        PopulationRepository.Write(stream, snapshot);
+        using (var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, true))
+        {
+            stream.Position = sizeof(uint);
+            writer.Write(12);
+            // The empty site list of the only colony is the last byte.
+            stream.Position = stream.Length - 1;
+            writer.Write((byte)1);
+            writer.Write(0L);
+            writer.Write((byte)1); // Next
+            writer.Write(new byte[] { 1, 1, 1, 4, 2 });
+            writer.Write((ushort)9);
+            writer.Write(0.25f);
+            writer.Write((byte)1); // Cells
+            writer.Write(new byte[] { 0, 0, 0 });
+            writer.Write((ushort)7);
+            writer.Write(3.5f);
+        }
+        stream.Position = 0;
+        var loaded = PopulationRepository.Read(stream, snapshot.Seed, snapshot.WorldCreated);
+        var site = loaded.Colonies[0].Sites[0];
+        Assert.AreEqual(1, site.Next);
+        Assert.AreEqual(1, site.Cells.Length);
+        Assert.AreEqual(7, site.Cells[0].ObjectId);
+        Assert.AreEqual(3.5f, site.Cells[0].RepairAge);
+    }
+
     private const int CraftBestBytes = PopulationSnapshot.MaxRecipes;
 
     // What version 12 added to a whole file of one colony and one agent without a formula: the best matches after the recipes, the quality of

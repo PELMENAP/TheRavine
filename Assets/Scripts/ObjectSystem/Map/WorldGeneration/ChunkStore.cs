@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -125,7 +124,7 @@ namespace TheRavine.Generator
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
                 {
-                    RavineLog.Warning($"[ChunkStore] Save failed for chunk {chunkKey}: {e.Message}");
+                    RavineLog.Warning($"[ChunkStore] Save failed for chunk {chunkKey}: {e}");
                     return false;
                 }
                 if (_inFlight.Contains(chunkKey)) _superseded.Add(chunkKey);
@@ -393,7 +392,9 @@ namespace TheRavine.Generator
             if (corpseCount < 0 || corpseCount > ChunkData.TerrainCells ||
                 reader.BaseStream.Length - reader.BaseStream.Position < (long)corpseCount * 32L) return false;
 
-            var seen = new bool[ChunkData.TerrainCells];
+            if (corpseCount == 0) return true;
+            Span<uint> seen = stackalloc uint[(ChunkData.TerrainCells + 31) / 32];
+            seen.Clear();
             for (int i = 0; i < corpseCount; i++)
             {
                 var corpse = new ChunkCorpse
@@ -402,10 +403,13 @@ namespace TheRavine.Generator
                     StrainId = reader.ReadUInt64(), LineageId = reader.ReadUInt64()
                 };
                 int codonCount = reader.ReadInt32();
-                if ((uint)corpse.Cell >= ChunkData.TerrainCells || seen[corpse.Cell] ||
+                if ((uint)corpse.Cell >= ChunkData.TerrainCells ||
                     !math.isfinite(corpse.Energy) || corpse.Energy <= 0f || corpse.Energy > MaxCorpseEnergy || codonCount < 0 || codonCount > MaxPayloadCodons ||
                     reader.BaseStream.Length - reader.BaseStream.Position < codonCount * 2L) return false;
-                seen[corpse.Cell] = true;
+                ref uint word = ref seen[corpse.Cell >> 5];
+                uint bit = 1u << (corpse.Cell & 31);
+                if ((word & bit) != 0) return false;
+                word |= bit;
                 if (codonCount > 0)
                 {
                     corpse.Codons = new ushort[codonCount];
@@ -553,7 +557,7 @@ namespace TheRavine.Generator
             }
             catch (IOException e)
             {
-                RavineLog.Warning($"[ChunkStore] Read failed for chunk {chunkKey}: {e.Message}");
+                RavineLog.Warning($"[ChunkStore] Read failed for chunk {chunkKey}: {e}");
                 return false;
             }
         }

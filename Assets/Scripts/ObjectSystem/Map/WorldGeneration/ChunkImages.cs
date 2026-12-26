@@ -58,11 +58,11 @@ namespace TheRavine.Generator
             {
                 Fit(ref _editCells, _editCount + image.EditCount);
                 Fit(ref _editHeights, _editCount + image.EditCount);
-                var edits = chunk.HeightEdits.GetKeyValueArrays(Allocator.Temp);
-                NativeArray<int>.Copy(edits.Keys, 0, _editCells, _editCount, image.EditCount);
-                NativeArray<float>.Copy(edits.Values, 0, _editHeights, _editCount, image.EditCount);
-                edits.Dispose();
-                _editCount += image.EditCount;
+                foreach (var edit in chunk.HeightEdits)
+                {
+                    _editCells[_editCount] = edit.Key;
+                    _editHeights[_editCount++] = edit.Value;
+                }
             }
 
             Fit(ref _compaction, (row + 1) * SoilGrid.Cells);

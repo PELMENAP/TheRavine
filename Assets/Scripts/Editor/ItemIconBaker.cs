@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Pool;
 
 namespace TheRavine.Editor
 {
@@ -41,7 +42,7 @@ namespace TheRavine.Editor
             if (icon == null) return;
             SessionState.SetString(cacheKey, hashText);
             if (!missing && !missingDrag) return;
-            var so = new SerializedObject(item);
+            using var so = new SerializedObject(item);
             if (missing) so.FindProperty("_spriteIcon").objectReferenceValue = icon;
             if (missingDrag) so.FindProperty("_infoSprite").objectReferenceValue = icon;
             if (so.ApplyModifiedPropertiesWithoutUndo()) AssetDatabase.SaveAssetIfDirty(item);
@@ -95,7 +96,9 @@ namespace TheRavine.Editor
                 _ => new Vector3(-0.65f, 0.85f, 1f)
             };
             var view = Matrix4x4.Rotate(Quaternion.Inverse(Quaternion.LookRotation(-eye, Vector3.up)));
-            foreach (MeshRenderer renderer in prefab.GetComponentsInChildren<MeshRenderer>())
+            using var pooled = ListPool<MeshRenderer>.Get(out var renderers);
+            prefab.GetComponentsInChildren(false, renderers);
+            foreach (MeshRenderer renderer in renderers)
             {
                 if (!renderer.enabled || !renderer.TryGetComponent(out MeshFilter filter)) continue;
                 Mesh mesh = filter.sharedMesh;

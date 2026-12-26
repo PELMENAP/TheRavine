@@ -16,12 +16,12 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 890 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Tests/EditMode/CellTests.cs` | 859 |
+| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 857 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 840 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 836 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 824 |
-| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 797 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 788 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 758 |
@@ -36,8 +36,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 637 |
 | `Assets/Tests/EditMode/WillTests.cs` | 637 |
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 632 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 624 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 612 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 602 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 595 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 586 |
@@ -45,8 +45,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 585 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 575 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 573 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 565 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 564 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 561 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 560 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
@@ -57,7 +57,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 535 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 532 |
-| `Assets/Tests/EditMode/ChunkStoreTests.cs` | 531 |
+| `Assets/Tests/EditMode/ChunkStoreTests.cs` | 530 |
 | `Assets/Scripts/Editor/StructurePresetsMenu.cs` | 522 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 519 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 518 |
@@ -735,6 +735,62 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 821 ReseedingWithTheFlagOffKeepsTheCapRule
   - 836 TheBiosphereDefaultsAreDenserAndLeaveSelectionAlone
 
+## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
+
+- 12–857 class PopulationCheckpointTests
+  - 16 Example
+  - 42 Clean
+  - 49 MissingPopulatedAndEmptyAreDistinct
+  - 71 EveryColonyArmSurvivesTheRoundTrip
+  - 86 UnknownColonyArmIsRejectedOnLoad
+  - 98 StressStateSurvivesTheRoundTrip
+  - 111 HelpLogSurvivesTheRoundTripAndAgentsWithoutEntriesStayEmpty
+  - 133 HeldObjectSurvivesCheckpointAndInvalidStockIsRejected
+  - 151 ExampleWithHeldFood
+  - 170 HeldFoodKeepsItsStateInTheCheckpoint
+  - 187 AVersion7CheckpointLoadsWithNoStateOfHeldFood
+  - 224 DropNewGenes
+  - 231 LargeBuildSiteKeepsItsCellCountAndNextIndex
+  - 257 Version12BuildSiteReadsSingleByteCounts
+  - 295 DropCraft
+  - 302 DropRecipes
+  - 304 TheRecipesOfAColonyAreKeptAndAVersion10CheckpointLoadsWithNone
+  - 327 TheQualityOfAHeldThingAndTheBestMatchesAreKeptAndAVersion11CheckpointLoadsWithNone
+  - 359 AnImpossibleQualityIsRejected
+  - 371 AssertOldGenesKept
+  - 379 AVersion8CheckpointLoadsWithNeutralNewGenes
+  - 408 AVersion9CheckpointLoadsWithoutFormulas
+  - 429 ExampleWithBelief
+  - 438 RoundTrip
+  - 446 ABeliefPredictsTheSameAfterTheRoundTrip
+  - 467 ACorruptedBeliefIsDroppedAndTheAgentLoads
+  - 486 ANodeCountBeyondTheLimitIsRefusedBeforeReading
+  - 506 RefusesInvalidHeldFood
+  - 518 MateYoungerThanChildIsRefused
+  - 526 RefusesInvalidHelpEntries
+  - 540 TruncatedHelpRecordsAreRefused
+  - 551 RefusesInvalidStressState
+  - 564 OlderVersionsAreRefusedWhole
+  - 579 EveryCrossoverModeSurvivesTheRoundTrip
+  - 594 UnknownCrossoverModeIsRejectedOnLoad
+  - 606 GenesOfTheOldShapeAreRefused
+  - 614 InvalidReplacementPreservesPreviousCheckpoint
+  - 630 RefusesCorruptHeaderBeforeReadingRecords
+  - 646 ChecksSceneCapacityAndGeneRangesBeforeRegistration
+  - 656 ProfileSessionsBelongToWorldAndFlushBeforeSwitch
+  - 688 OrderedCheckpointsAndSwitchKeepTheOwningWorld
+  - 721 DedicatedLaunchRequiresTheSameLoadedWorldThroughActivation
+  - 751 ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner
+  - 781 PeriodicSaveCapturesAndDisposedOwnerCannotPublish
+  - 818 CorruptCheckpointFailsWorldLoadAndKeepsBytes
+  - 834–856 class MemoryStorage
+    - 839 PauseNextWrite
+    - 840 Resume
+    - 842 SaveAsync
+    - 848 LoadAsync
+    - 850 ExistsAsync
+    - 851 DeleteAsync
+
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
 - 12–848 class PlayerLineageTests
@@ -1024,60 +1080,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 793 BreakUp
   - 70–74 struct PendingPickUp
   - 76–82 struct PendingPlace
-
-## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
-
-- 12–797 class PopulationCheckpointTests
-  - 16 Example
-  - 42 Clean
-  - 49 MissingPopulatedAndEmptyAreDistinct
-  - 71 EveryColonyArmSurvivesTheRoundTrip
-  - 86 UnknownColonyArmIsRejectedOnLoad
-  - 98 StressStateSurvivesTheRoundTrip
-  - 111 HelpLogSurvivesTheRoundTripAndAgentsWithoutEntriesStayEmpty
-  - 133 HeldObjectSurvivesCheckpointAndInvalidStockIsRejected
-  - 151 ExampleWithHeldFood
-  - 170 HeldFoodKeepsItsStateInTheCheckpoint
-  - 187 AVersion7CheckpointLoadsWithNoStateOfHeldFood
-  - 224 DropNewGenes
-  - 235 DropCraft
-  - 242 DropRecipes
-  - 244 TheRecipesOfAColonyAreKeptAndAVersion10CheckpointLoadsWithNone
-  - 267 TheQualityOfAHeldThingAndTheBestMatchesAreKeptAndAVersion11CheckpointLoadsWithNone
-  - 299 AnImpossibleQualityIsRejected
-  - 311 AssertOldGenesKept
-  - 319 AVersion8CheckpointLoadsWithNeutralNewGenes
-  - 348 AVersion9CheckpointLoadsWithoutFormulas
-  - 369 ExampleWithBelief
-  - 378 RoundTrip
-  - 386 ABeliefPredictsTheSameAfterTheRoundTrip
-  - 407 ACorruptedBeliefIsDroppedAndTheAgentLoads
-  - 426 ANodeCountBeyondTheLimitIsRefusedBeforeReading
-  - 446 RefusesInvalidHeldFood
-  - 458 MateYoungerThanChildIsRefused
-  - 466 RefusesInvalidHelpEntries
-  - 480 TruncatedHelpRecordsAreRefused
-  - 491 RefusesInvalidStressState
-  - 504 OlderVersionsAreRefusedWhole
-  - 519 EveryCrossoverModeSurvivesTheRoundTrip
-  - 534 UnknownCrossoverModeIsRejectedOnLoad
-  - 546 GenesOfTheOldShapeAreRefused
-  - 554 InvalidReplacementPreservesPreviousCheckpoint
-  - 570 RefusesCorruptHeaderBeforeReadingRecords
-  - 586 ChecksSceneCapacityAndGeneRangesBeforeRegistration
-  - 596 ProfileSessionsBelongToWorldAndFlushBeforeSwitch
-  - 628 OrderedCheckpointsAndSwitchKeepTheOwningWorld
-  - 661 DedicatedLaunchRequiresTheSameLoadedWorldThroughActivation
-  - 691 ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner
-  - 721 PeriodicSaveCapturesAndDisposedOwnerCannotPublish
-  - 758 CorruptCheckpointFailsWorldLoadAndKeepsBytes
-  - 774–796 class MemoryStorage
-    - 779 PauseNextWrite
-    - 780 Resume
-    - 782 SaveAsync
-    - 788 LoadAsync
-    - 790 ExistsAsync
-    - 791 DeleteAsync
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
 
@@ -1652,60 +1654,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 616 RemoveSwapBack
   - 624 Dispose
 
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
-
-- 23–623 class ChunkData
-  - 52 SetFoodTable
-  - 64 SetGnawTable
-  - 69 IsGnawPrefab
-  - 72 WearOf
-  - 75 WearOf
-  - 84 IsFoodPrefab
-  - 134 ChunkData
-  - 151 CompactionAt
-  - 153 AddCompaction
-  - 164 RelaxCompaction
-  - 183 RestoreCompaction
-  - 199 TryAddObject
-  - 203 TryAddObject
-  - 206 TryAddObject
-  - 209 TryAddObject
-  - 252 UpperKey
-  - 255 CanAdd
-  - 258 Validate
-  - 283 UpperLevelsFree
-  - 291 UpperLevelsFree
-  - 299 RegisterUpper
-  - 314 UnregisterUpper
-  - 329 RemapUpper
-  - 340 AddVolume
-  - 359 TryGetBuilding
-  - 365 HasRoofAt
-  - 367 HasLevelAt
-  - 374 TryGetObject
-  - 388 TryGetObject
-  - 403 TerrainCellOccupied
-  - 411 TryGetTerrainCellObject
-  - 414 TryGetTerrainCellObject
-  - 427 RemoveTerrainCellObject
-  - 430 RemoveObject
-  - 432 RemoveObject
-  - 499 ClearDirty
-  - 501 ClearObjects
-  - 526 SetHeight
-  - 539 RestoreHeight
-  - 550 LevelsAt
-  - 552 MarkPersisted
-  - 553 MarkPersistedAt
-  - 554 MarkEcologyPersistedAt
-  - 556 CommitRestore
-  - 563 ResetForReuse
-  - 587 CommitErosion
-  - 594 InvalidateWater
-  - 602 CommitGeneration
-  - 607 Dispose
-  - 57–61 struct WearMark
-
 ## `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs`
 
 - 8–8 enum CargoKind
@@ -1750,6 +1698,60 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 587 MissingCells
 - 598–619 class CaravanRaid
   - 600 Try
+
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
+
+- 11–611 class ChunkData
+  - 40 SetFoodTable
+  - 52 SetGnawTable
+  - 57 IsGnawPrefab
+  - 60 WearOf
+  - 63 WearOf
+  - 72 IsFoodPrefab
+  - 122 ChunkData
+  - 139 CompactionAt
+  - 141 AddCompaction
+  - 152 RelaxCompaction
+  - 171 RestoreCompaction
+  - 187 TryAddObject
+  - 191 TryAddObject
+  - 194 TryAddObject
+  - 197 TryAddObject
+  - 240 UpperKey
+  - 243 CanAdd
+  - 246 Validate
+  - 271 UpperLevelsFree
+  - 279 UpperLevelsFree
+  - 287 RegisterUpper
+  - 302 UnregisterUpper
+  - 317 RemapUpper
+  - 328 AddVolume
+  - 347 TryGetBuilding
+  - 353 HasRoofAt
+  - 355 HasLevelAt
+  - 362 TryGetObject
+  - 376 TryGetObject
+  - 391 TerrainCellOccupied
+  - 399 TryGetTerrainCellObject
+  - 402 TryGetTerrainCellObject
+  - 415 RemoveTerrainCellObject
+  - 418 RemoveObject
+  - 420 RemoveObject
+  - 487 ClearDirty
+  - 489 ClearObjects
+  - 514 SetHeight
+  - 527 RestoreHeight
+  - 538 LevelsAt
+  - 540 MarkPersisted
+  - 541 MarkPersistedAt
+  - 542 MarkEcologyPersistedAt
+  - 544 CommitRestore
+  - 551 ResetForReuse
+  - 575 CommitErosion
+  - 582 InvalidateWater
+  - 590 CommitGeneration
+  - 595 Dispose
+  - 45–49 struct WearMark
 
 ## `Assets/Tests/EditMode/SkillGraphTests.cs`
 
@@ -1982,6 +1984,36 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 538 Dispose
   - 76–82 struct ShaftInstance
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs`
+
+- 14–564 class ChunkStore
+  - 57 ChunkStore
+  - 65 ForWorld
+  - 72 Readable
+  - 81 DirectoryFor
+  - 84 Rebind
+  - 116 TrySave
+  - 135 BeginWrites
+  - 149 WriteCaptured
+  - 204 Serialize
+  - 210 EncodeSingle
+  - 217 Encode
+  - 226 PeekErosionEpoch
+  - 251 TryRestore
+  - 287 IsNatural
+  - 296 MoveToNewTerrain
+  - 331 PathOf
+  - 334 ApplyObject
+  - 341 TryReadEcology
+  - 362 ReadHumusAndCompaction
+  - 389 ReadCorpses
+  - 423 ReadTreeSeeds
+  - 438 TryRead
+  - 32–41 struct ReadResult
+  - 91–113 struct Capture
+    - 98 Capture
+    - 106 Capture
+
 ## `Assets/Scripts/SFX/Audio/AudioService.cs`
 
 - 10–10 enum AudioChannel
@@ -2025,36 +2057,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 559 LinearToDb
   - 562 DbToLinear
   - 123–132 struct ChannelConfig
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs`
-
-- 15–560 class ChunkStore
-  - 58 ChunkStore
-  - 66 ForWorld
-  - 73 Readable
-  - 82 DirectoryFor
-  - 85 Rebind
-  - 117 TrySave
-  - 136 BeginWrites
-  - 150 WriteCaptured
-  - 205 Serialize
-  - 211 EncodeSingle
-  - 218 Encode
-  - 227 PeekErosionEpoch
-  - 252 TryRestore
-  - 288 IsNatural
-  - 297 MoveToNewTerrain
-  - 332 PathOf
-  - 335 ApplyObject
-  - 342 TryReadEcology
-  - 363 ReadHumusAndCompaction
-  - 390 ReadCorpses
-  - 419 ReadTreeSeeds
-  - 434 TryRead
-  - 33–42 struct ReadResult
-  - 92–114 struct Capture
-    - 99 Capture
-    - 107 Capture
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs`
 
@@ -2354,30 +2356,30 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/ChunkStoreTests.cs`
 
-- 13–531 class ChunkStoreTests
-  - 21 SetUp
-  - 30 TearDown
-  - 38 Info
-  - 40 RestoredChunkKeepsObjectsOccupancyAndLevels
-  - 71 RestoredLegacyFoodKeepsItsCellAndReceivesPickupAmount
-  - 109 EcologyAndCorpsesRoundTrip
-  - 136 AnObjectOnTheHighestLevelSurvivesFileAndSnapshot
-  - 153 AFileOfTheLowerWorldKeepsItsLevels
-  - 167 FilesOfAnOlderFormatAreRefused
-  - 187 TreeSeedsRoundTripAndAFileWithoutThemStillLoads
-  - 211 LoadedEcologyRestoresIndexOnce
-  - 263 LoadedEcologyWaitsForFoodCatalog
-  - 312 CheckpointPersistsSoilWithoutWorldEdits
-  - 352 SnapshotFromAnotherSeedIsIgnored
-  - 365 FileOf
-  - 368 IndexOf
-  - 381 AssertRestoreRefused
-  - 389 NonFiniteObjectPositionIsRejected
-  - 414 NonFiniteTerrainEditHeightIsRejected
-  - 437 ObjectsMissingFromTheCatalogAreSkipped
-  - 466 OversizedFileIsRejectedWithoutReading
-  - 483 RandomTailsAfterAValidHeaderNeverThrow
-  - 507 PreBuildGridFilesAreRefusedEverywhere
+- 12–530 class ChunkStoreTests
+  - 20 SetUp
+  - 29 TearDown
+  - 37 Info
+  - 39 RestoredChunkKeepsObjectsOccupancyAndLevels
+  - 70 RestoredLegacyFoodKeepsItsCellAndReceivesPickupAmount
+  - 108 EcologyAndCorpsesRoundTrip
+  - 135 AnObjectOnTheHighestLevelSurvivesFileAndSnapshot
+  - 152 AFileOfTheLowerWorldKeepsItsLevels
+  - 166 FilesOfAnOlderFormatAreRefused
+  - 186 TreeSeedsRoundTripAndAFileWithoutThemStillLoads
+  - 210 LoadedEcologyRestoresIndexOnce
+  - 262 LoadedEcologyWaitsForFoodCatalog
+  - 311 CheckpointPersistsSoilWithoutWorldEdits
+  - 351 SnapshotFromAnotherSeedIsIgnored
+  - 364 FileOf
+  - 367 IndexOf
+  - 380 AssertRestoreRefused
+  - 388 NonFiniteObjectPositionIsRejected
+  - 413 NonFiniteTerrainEditHeightIsRejected
+  - 436 ObjectsMissingFromTheCatalogAreSkipped
+  - 465 OversizedFileIsRejectedWithoutReading
+  - 482 RandomTailsAfterAValidHeaderNeverThrow
+  - 506 PreBuildGridFilesAreRefusedEverywhere
 
 ## `Assets/Scripts/Editor/StructurePresetsMenu.cs`
 

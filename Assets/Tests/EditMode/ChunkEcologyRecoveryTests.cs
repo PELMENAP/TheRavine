@@ -1,13 +1,10 @@
 using System;
 using System.IO;
-using System.Reflection;
 using NUnit.Framework;
 using TheRavine.Base;
 using TheRavine.Extensions;
 using TheRavine.Generator;
-using TheRavine.ObjectControl;
 using UnityEngine;
-using Unity.Collections;
 
 public class ChunkEcologyRecoveryTests
 {
@@ -181,6 +178,21 @@ public class ChunkEcologyRecoveryTests
         byte[] cutCorpse = new byte[good.Length - 20];
         Array.Copy(good, cutCorpse, cutCorpse.Length);
         AssertEcologyDropped(key, cutCorpse, "truncated corpse");
+    }
+
+    [Test]
+    public void AdjacentMaskWordsKeepDistinctCellsAcrossRestores()
+    {
+        long key = Position2Int.Pack(2, -3);
+        _source.Ecology = new ChunkEcology();
+        foreach (int cell in new[] { 0, 31, 32, 63, ChunkData.TerrainCells - 1 })
+            _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = cell, Energy = 1f });
+        Assert.IsTrue(_store.TrySave(key, _source));
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.IsTrue(_store.TryRestore(key, _restored));
+            CollectionAssert.AreEqual(_source.Ecology.Corpses, _restored.Ecology.Corpses);
+        }
     }
 
     [Test]

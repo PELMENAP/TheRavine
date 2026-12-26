@@ -1,10 +1,7 @@
 using System;
 using System.IO;
-using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
-
-using TheRavine.ObjectControl;
 
 namespace TheRavine.Generator
 {
@@ -22,17 +19,12 @@ namespace TheRavine.Generator
             writer.Write(includeHeights ? HeightsFlag : (byte)0);
             if (includeHeights)
                 for (int i = 0; i < ChunkData.TerrainCells; i++) writer.Write(chunk.HeightRaw[i]);
-            var edits = chunk.HeightEdits.GetKeyValueArrays(Allocator.Temp);
-            try
+            writer.Write(chunk.HeightEdits.Count);
+            foreach (var edit in chunk.HeightEdits)
             {
-                writer.Write(edits.Length);
-                for (int i = 0; i < edits.Length; i++)
-                {
-                    writer.Write(edits.Keys[i]);
-                    writer.Write(edits.Values[i]);
-                }
+                writer.Write(edit.Key);
+                writer.Write(edit.Value);
             }
-            finally { edits.Dispose(); }
             writer.Write(chunk.Objects.Length);
             for (int i = 0; i < chunk.Objects.Length; i++)
             {
@@ -83,8 +75,7 @@ namespace TheRavine.Generator
                     int cell = reader.ReadInt32();
                     float height = reader.ReadSingle();
                     if ((uint)cell >= ChunkData.TerrainCells || !math.isfinite(height) ||
-                        staged.HeightEdits.ContainsKey(cell) || (heights && height != staged.HeightRaw[cell])) return false;
-                    staged.HeightEdits[cell] = height;
+                        (heights && height != staged.HeightRaw[cell]) || !staged.HeightEdits.TryAdd(cell, height)) return false;
                 }
                 int objects = reader.ReadInt32();
                 if (objects < 0 || objects > ChunkData.MaxObjects) return false;
@@ -112,29 +103,20 @@ namespace TheRavine.Generator
                 }
                 if (stream.Position != stream.Length) return false;
                 chunk.ClearObjects();
-                var staging = staged.HeightEdits.GetKeyValueArrays(Allocator.Temp);
-                try
+                if (heights)
                 {
-                    if (heights)
-                    {
-                        chunk.HeightEdits.Clear();
-                        for (int i = 0; i < ChunkData.TerrainCells; i++) chunk.HeightRaw[i] = staged.HeightRaw[i];
-                        for (int i = 0; i < staging.Length; i++) chunk.RestoreHeight(staging.Keys[i], staging.Values[i]);
-                        chunk.WaterRingStamp = 0;
-                        terrainChanged = true;
-                    }
-                    else
-                    {
-                        for (int i = 0; i < staging.Length; i++)
-                        {
-                            int cell = staging.Keys[i];
-                            if (chunk.HeightRaw[cell] == staging.Values[i] && chunk.HeightEdits.ContainsKey(cell)) continue;
-                            chunk.RestoreHeight(cell, staging.Values[i]);
-                            terrainChanged = true;
-                        }
-                    }
+                    chunk.HeightEdits.Clear();
+                    chunk.HeightRaw.CopyFrom(staged.HeightRaw);
+                    chunk.WaterRingStamp = 0;
+                    terrainChanged = true;
                 }
-                finally { staging.Dispose(); }
+                foreach (var edit in staged.HeightEdits)
+                {
+                    int cell = edit.Key;
+                    if (!heights && chunk.HeightRaw[cell] == edit.Value && chunk.HeightEdits.ContainsKey(cell)) continue;
+                    chunk.RestoreHeight(cell, edit.Value);
+                    terrainChanged = true;
+                }
                 for (int i = 0; i < staged.Objects.Length; i++)
                 {
                     ObjectInstInfo obj = staged.Objects[i];

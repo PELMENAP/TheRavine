@@ -3,7 +3,6 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using TMPro;
 
-using TheRavine.Base;
 using TheRavine.EntityControl;
 using TheRavine.InventoryElements;
 

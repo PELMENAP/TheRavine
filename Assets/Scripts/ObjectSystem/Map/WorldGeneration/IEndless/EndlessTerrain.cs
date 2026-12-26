@@ -4,7 +4,6 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-using TheRavine.Extensions;
 using TheRavine.ViewControl;
 
 namespace TheRavine.Generator

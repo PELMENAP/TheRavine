@@ -21,9 +21,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 46 | 8842 |
-| `Assets/Scripts/EntitySystem` | 10 | 1403 |
-| `Assets/Scripts/EntitySystem/AI` | 18 | 3793 |
+| `Assets/Scripts/Editor` | 46 | 8853 |
+| `Assets/Scripts/EntitySystem` | 10 | 1402 |
+| `Assets/Scripts/EntitySystem/AI` | 18 | 3792 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3702 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 889 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
@@ -87,17 +87,17 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 3975 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 830 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3139 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 34 | 7426 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 34 | 7382 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1165 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 7 | 1584 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 7 | 1583 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 418 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 5 | 1268 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 575 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 8 | 946 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 503 |
-| `Assets/Scripts/ObjectSystem/ObjectInfo` | 7 | 643 |
+| `Assets/Scripts/ObjectSystem/ObjectInfo` | 7 | 642 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL` | 2 | 20 |
 | `Assets/Scripts/ObjectSystem/Particles` | 4 | 1203 |
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 3 | 192 |
@@ -111,7 +111,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 163 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 17 | 2644 |
+| `Assets/Scripts/Terminal` | 17 | 2643 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 969 |
 | `Assets/Scripts/Terminal/Rive` | 9 | 1326 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
@@ -123,8 +123,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Craft` | 2 | 368 |
 | `Assets/Scripts/UI/Fight` | 5 | 562 |
 | `Assets/Scripts/UI/Guide` | 10 | 929 |
-| `Assets/Scripts/UI/Hints` | 6 | 861 |
-| `Assets/Scripts/UI/Inventory` | 20 | 2720 |
+| `Assets/Scripts/UI/Hints` | 6 | 860 |
+| `Assets/Scripts/UI/Inventory` | 20 | 2719 |
 | `Assets/Scripts/UI/Log` | 3 | 153 |
 | `Assets/Scripts/UI/Market` | 8 | 1142 |
 | `Assets/Scripts/UI/Overlay` | 2 | 225 |
@@ -133,7 +133,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 858 |
 | `Assets/Scripts/UI/View` | 3 | 226 |
 | `Assets/Scripts/UI/Windows` | 3 | 362 |
-| `Assets/Tests/EditMode` | 273 | 58361 |
+| `Assets/Tests/EditMode` | 273 | 58454 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -212,10 +212,10 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | BlowOutcome | enum | `Assets/Scripts/EntitySystem/AI/Entity/CombatStance.cs` | 10 |
 | BlowResult | struct | `Assets/Scripts/EntitySystem/AI/Entity/CombatStance.cs` | 18 |
 | BlowWaitsEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 27 |
-| BlueprintCell | struct | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintInfo.cs` | 21 |
+| BlueprintCell | struct | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintInfo.cs` | 20 |
 | BlueprintOutcome | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBlueprint.cs` | 19 |
 | BlueprintRefusal | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBlueprint.cs` | 7 |
-| BlueprintReject | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintInfo.cs` | 6 |
+| BlueprintReject | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintInfo.cs` | 5 |
 | BlueprintResult | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 249 |
 | BlueprintRules | class | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | 17 |
 | BoardPlace | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 18 |
@@ -861,7 +861,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | WorldEdits | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 257 |
 | WorldRole | enum | `Assets/Scripts/Core/WorldAuthority.cs` | 6 |
 | WrongBelief | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 22 |
-| XorShift32 | struct | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | 399 |
+| XorShift32 | struct | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | 398 |
 
 ## Files not to read
 

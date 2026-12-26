@@ -5,9 +5,7 @@ using NUnit.Framework;
 using TheRavine.Base;
 using TheRavine.Extensions;
 using TheRavine.Generator;
-using TheRavine.ObjectControl;
 using UnityEngine;
-using Unity.Collections;
 
 public class ChunkSnapshotTests
 {
@@ -124,6 +122,25 @@ public class ChunkSnapshotTests
         Assert.AreEqual(17f, _restored.HeightRaw[200]);
         Assert.AreEqual(0f, _restored.HeightRaw[10]);
         Assert.IsFalse(_restored.HeightEdits.ContainsKey(10));
+    }
+
+    [Test]
+    public void HeightEditsMergeOnceAndFullSnapshotsReplaceThem()
+    {
+        Assert.IsTrue(_restored.SetHeight(5, 15f));
+        for (int i = 0; i < 32; i++) Assert.IsTrue(_source.SetHeight(100 + i, 1f + i));
+        var delta = ChunkSnapshotCodec.Capture(_source, includeHeights: false);
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, delta, out bool changed));
+        Assert.IsTrue(changed);
+        Assert.AreEqual(15f, _restored.HeightRaw[5]);
+        Assert.AreEqual(33, _restored.HeightEdits.Count);
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, delta, out changed));
+        Assert.IsFalse(changed);
+
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, ChunkSnapshotCodec.Capture(_source)));
+        Assert.IsFalse(_restored.HeightEdits.ContainsKey(5));
+        Assert.AreEqual(32, _restored.HeightEdits.Count);
+        for (int i = 0; i < 32; i++) Assert.AreEqual(1f + i, _restored.HeightEdits[100 + i]);
     }
 
     [Test]

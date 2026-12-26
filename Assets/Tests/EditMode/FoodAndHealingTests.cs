@@ -3,7 +3,6 @@ using NUnit.Framework;
 using UnityEngine;
 
 using TheRavine.EntityControl;
-using TheRavine.Inventory;
 
 // One body budget, one eating rule, one rest and one passive heal for agents and player bodies.
 public class FoodAndHealingTests

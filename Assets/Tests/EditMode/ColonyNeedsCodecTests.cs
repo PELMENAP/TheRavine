@@ -121,6 +121,17 @@ public class ColonyNeedsCodecTests
     }
 
     [Test]
+    public void AFullBuildingPlanKeepsItsEntireMissingCount()
+    {
+        var source = Sample();
+        source.SiteMissing = BlueprintInfo.CellCap;
+        Assert.Greater(source.SiteMissing, byte.MaxValue);
+        Assert.IsTrue(ColonyNeedsCodec.TryEncode(source, out var packet));
+        Assert.IsTrue(ColonyNeedsCodec.TryDecode(packet, out var decoded));
+        Assert.AreEqual(source.SiteMissing, decoded.SiteMissing);
+    }
+
+    [Test]
     public void AnOversizedCountOrAnUnknownFlagIsRejected()
     {
         ColonyNeedsPacket packet = Packet();

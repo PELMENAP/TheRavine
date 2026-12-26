@@ -81,7 +81,7 @@ public class FounderBuildingTemplateTests
     }
 
     [Test]
-    public void LeanToIsOneLevelWithAHighRoofShare()
+    public void LeanToHasEightWallLevelsAndARoof()
     {
         for (uint seed = 1; seed <= Seeds; seed++)
         {
@@ -117,7 +117,7 @@ public class FounderBuildingTemplateTests
     }
 
     [Test]
-    public void WatchPostReachesThreeLevelsUnderASmallRoof()
+    public void WatchPostReachesTwelveLevelsUnderASmallRoof()
     {
         for (uint seed = 1; seed <= Seeds; seed++)
         {
