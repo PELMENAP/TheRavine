@@ -47,7 +47,7 @@ namespace TheRavine.Generator
                 writer.Write(obj.BaseLevel);
                 writer.Write(obj.Levels);
                 writer.Write((byte)obj.SecondaryCount);
-                for (int j = 0; j < obj.SecondaryCount; j++) writer.Write(obj.SecondaryIdxs[j]);
+                for (int j = 0; j < obj.SecondaryCount; j++) writer.Write((int)obj.SecondaryIdxs[j]);
             }
             return stream.ToArray();
         }
@@ -88,6 +88,7 @@ namespace TheRavine.Generator
                 }
                 int objects = reader.ReadInt32();
                 if (objects < 0 || objects > ChunkData.MaxObjects) return false;
+                Span<int> secondaryBuf = stackalloc int[ObjectInstInfo.MaxSecondary];
                 for (int i = 0; i < objects; i++)
                 {
                     int prefab = reader.ReadInt32();
@@ -100,8 +101,14 @@ namespace TheRavine.Generator
                         PrimaryIdx = primary, SpawnConfig = spawn, BaseLevel = baseLevel, Levels = levels,
                         SecondaryCount = secondary
                     };
-                    for (int j = 0; j < secondary; j++) obj.SecondaryIdxs[j] = reader.ReadInt32();
-                    if (!staged.TryAddObject(primary, in obj, new ReadOnlySpan<int>(obj.SecondaryIdxs, secondary), levels, baseLevel)) return false;
+                    for (int j = 0; j < secondary; j++)
+                    {
+                        int sec = reader.ReadInt32();
+                        if ((uint)sec >= ChunkData.BuildCells) return false;
+                        obj.SecondaryIdxs[j] = (ushort)sec;
+                        secondaryBuf[j] = sec;
+                    }
+                    if (!staged.TryAddObject(primary, in obj, secondaryBuf[..secondary], levels, baseLevel)) return false;
                 }
                 if (stream.Position != stream.Length) return false;
                 chunk.ClearObjects();
@@ -128,10 +135,12 @@ namespace TheRavine.Generator
                     }
                 }
                 finally { staging.Dispose(); }
+                Span<int> secondaryBuf = stackalloc int[ObjectInstInfo.MaxSecondary];
                 for (int i = 0; i < staged.Objects.Length; i++)
                 {
                     ObjectInstInfo obj = staged.Objects[i];
-                    chunk.TryAddObject(obj.PrimaryIdx, in obj, new ReadOnlySpan<int>(obj.SecondaryIdxs, obj.SecondaryCount), obj.Levels, obj.BaseLevel);
+                    for (int j = 0; j < obj.SecondaryCount; j++) secondaryBuf[j] = obj.SecondaryIdxs[j];
+                    chunk.TryAddObject(obj.PrimaryIdx, in obj, secondaryBuf[..obj.SecondaryCount], obj.Levels, obj.BaseLevel);
                 }
                 return true;
             }

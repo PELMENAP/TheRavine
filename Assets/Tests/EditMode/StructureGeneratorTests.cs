@@ -241,13 +241,13 @@ public class StructureGeneratorTests
         using StructureTable table = StructureTable.Bake(new[] { preset }, Allocator.Temp);
         StructureCollapse collapse = StructureCollapse.Create(Allocator.Temp);
         var heights = new NativeArray<float>(ChunkData.TerrainCells, Allocator.Temp);
-        var climate = new NativeArray<float2>(ChunkData.TerrainCells, Allocator.Temp);
+        var climate = new NativeArray<half2>(ChunkData.TerrainCells, Allocator.Temp);
         var output = new NativeArray<StructurePlacement>(512, Allocator.Temp);
         var count = new NativeReference<int>(0, Allocator.Temp);
         for (int i = 0; i < climate.Length; i++)
         {
             heights[i] = 0.5f * MapGenerator.maxTerrainHeight;
-            climate[i] = new float2(0.5f, 0.5f);
+            climate[i] = new half2(new float2(0.5f, 0.5f));
         }
 
         try
@@ -291,13 +291,13 @@ public class StructureGeneratorTests
         using StructureTable table = StructureTable.Bake(new[] { field, hub }, Allocator.Temp);
         StructureCollapse collapse = StructureCollapse.Create(Allocator.Temp);
         var heights = new NativeArray<float>(ChunkData.TerrainCells, Allocator.Temp);
-        var climate = new NativeArray<float2>(ChunkData.TerrainCells, Allocator.Temp);
+        var climate = new NativeArray<half2>(ChunkData.TerrainCells, Allocator.Temp);
         var output = new NativeArray<StructurePlacement>(1024, Allocator.Temp);
         var count = new NativeReference<int>(0, Allocator.Temp);
         for (int i = 0; i < climate.Length; i++)
         {
             heights[i] = 0.5f * MapGenerator.maxTerrainHeight + 0.02f * (i & MapGenerator.TerrainRowMask);
-            climate[i] = new float2(0.5f, 0.5f);
+            climate[i] = new half2(new float2(0.5f, 0.5f));
         }
 
         try

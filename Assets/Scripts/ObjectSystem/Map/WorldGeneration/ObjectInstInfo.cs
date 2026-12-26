@@ -30,11 +30,11 @@ namespace TheRavine.Generator
         public Vector3 Position;
         public int     Amount;
         public int     PrimaryIdx;
-        public int     SecondaryCount;
         public int     SpawnConfig;
         public byte    BaseLevel;
         public byte    Levels;
-        public fixed int SecondaryIdxs[MaxSecondary];
+        public byte    SecondaryCount;
+        public fixed ushort SecondaryIdxs[MaxSecondary];
 
         public ObjectInstInfo(Vector3 pos, int prefab, int amount)
         {

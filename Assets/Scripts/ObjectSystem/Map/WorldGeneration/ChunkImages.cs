@@ -44,7 +44,7 @@ namespace TheRavine.Generator
             {
                 Key = chunkKey, DetailLevel = chunk.DetailLevel, ErosionEpoch = chunk.ErosionEpoch,
                 LastTick = chunk.LastTick, ObjectTick = chunk.ObjectTick, Ecology = chunk.Ecology,
-                Objects = _objectCount, ObjectCount = chunk.Objects.Length, Edits = _editCount, EditCount = chunk.HeightEdits.Count(),
+                Objects = _objectCount, ObjectCount = chunk.Objects.Length, Edits = _editCount, EditCount = chunk.HeightEdits.Count,
             };
 
             if (image.ObjectCount > 0)
@@ -143,7 +143,7 @@ namespace TheRavine.Generator
             writer.Write(obj.BaseLevel);
             writer.Write((byte)Math.Max((int)obj.Levels, 1));
             writer.Write((byte)obj.SecondaryCount);
-            for (int k = 0; k < obj.SecondaryCount; k++) writer.Write(obj.SecondaryIdxs[k]);
+            for (int k = 0; k < obj.SecondaryCount; k++) writer.Write((int)obj.SecondaryIdxs[k]);
         }
     }
 }

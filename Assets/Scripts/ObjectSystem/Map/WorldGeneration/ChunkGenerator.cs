@@ -53,7 +53,8 @@ namespace TheRavine.Generator
         private readonly NativeArray<float2> riverShapeMap;
         private readonly NativeArray<float> erosionScaleMap;
         private NativeArray<LandformParams> landforms;
-        private readonly NativeArray<int>   heightResult, biomeResult;
+        private readonly NativeArray<int>   heightResult;
+        private readonly NativeArray<ushort> biomeResult;
         private readonly NativeArray<float> biomeCentersT, biomeCentersM, regionThresholds;
 
         private readonly NativeArray<float> biomeHeightScale;
@@ -83,6 +84,9 @@ namespace TheRavine.Generator
         private StructureCollapse structureCollapse;
         private NativeArray<StructurePlacement> structureOutput;
         private NativeReference<int> structureCount;
+#if UNITY_ASSERTIONS
+        private bool inFlight;
+#endif
                 
         public UnityAction<Vector2Int, int, int, Vector2Int> onSpawnPoint;
 
@@ -114,7 +118,7 @@ namespace TheRavine.Generator
             moistureMap    = new NativeArray<float>(totalCells, Allocator.Persistent);
 
             heightResult = new NativeArray<int>(totalCells, Allocator.Persistent);
-            biomeResult  = new NativeArray<int>(totalCells, Allocator.Persistent);
+            biomeResult  = new NativeArray<ushort>(totalCells, Allocator.Persistent);
 
             int biomeCount = settings.biomesSettings?.Length ?? 0;
 
@@ -205,6 +209,12 @@ namespace TheRavine.Generator
 
         public int Generate(ChunkData chunkData, long centre, int ring, int baseEpochs, int catchUpEpochs, ErosionBudget budget, out bool budgetHit)
         {
+#if UNITY_ASSERTIONS
+            Debug.Assert(!inFlight, "[ChunkGenerator] Generate must not overlap another Generate, CatchUpTerrain or SampleFar call on the same instance.");
+            inFlight = true;
+            try
+            {
+#endif
             ring = math.clamp(ring, 0, ObjectInfo.MaxVisibleRings);
             baseEpochs = math.max(baseEpochs, 1);
             int2 chunkOrigin = new(Position2Int.GetX(centre), Position2Int.GetY(centre));
@@ -276,7 +286,7 @@ namespace TheRavine.Generator
             {
                 fillHandle.Complete();
                 RunStructures(chunkData, chunkOrigin, hash);
-                RunSpawn(chunkData, chunkOrigin, hash, 0, ringConfigEnd[ring], default);
+                RunSpawn(chunkData, chunkOrigin, hash, 0, ringConfigEnd[ring]);
                 chunkData.DetailLevel = (byte)ring;
             }
             else
@@ -288,15 +298,32 @@ namespace TheRavine.Generator
             chunkData.CommitGeneration(false);
             chunkData.CommitErosion(baseEpochs + applied);
             return applied;
+#if UNITY_ASSERTIONS
+            }
+            finally { inFlight = false; }
+#endif
         }
 
-        // Large shapes of the land before the erosion, one sample for every step cells: oceans, plains, hills, massifs, islands.
-        // Rivers and the local relief are left out. The arrays hold until the next call to this generator.
+        /// <summary>
+        /// Samples large-scale land shapes before erosion, one sample for every <paramref name="step"/> cells (oceans, plains, hills, massifs, islands).
+        /// Rivers and local relief are omitted. Main thread only: must not be called while <see cref="Generate"/> or <see cref="CatchUpTerrain"/> is running
+        /// on this instance; the returned read-only views remain valid only until the next call to this generator.
+        /// </summary>
         public void SampleFar(int worldX, int worldY, int step, out NativeArray<float>.ReadOnly heights, out NativeArray<float2>.ReadOnly climate)
         {
+#if UNITY_ASSERTIONS
+            Debug.Assert(!inFlight, "[ChunkGenerator] SampleFar must not be called while Generate, CatchUpTerrain or another SampleFar is in flight on the same instance.");
+            inFlight = true;
+            try
+            {
+#endif
             ScheduleLand(worldX, worldY, step, true).Complete();
             heights = biomeHeightMap.AsReadOnly();
             climate = climateMap.AsReadOnly();
+#if UNITY_ASSERTIONS
+            }
+            finally { inFlight = false; }
+#endif
         }
 
         private JobHandle ScheduleLand(int worldX, int worldY, int step, bool far)
@@ -408,6 +435,12 @@ namespace TheRavine.Generator
             budgetHit = false;
             if (count <= 0) return 0;
 
+#if UNITY_ASSERTIONS
+            Debug.Assert(!inFlight, "[ChunkGenerator] CatchUpTerrain must not overlap another Generate, CatchUpTerrain or SampleFar call on the same instance.");
+            inFlight = true;
+            try
+            {
+#endif
             uint hash = ChunkSeed(Position2Int.GetX(centre), Position2Int.GetY(centre));
             const float invHeight = 1f / maxTerrainHeight;
             float2 origin = new float2(Position2Int.GetX(centre), Position2Int.GetY(centre)) * chunkWorld;
@@ -453,10 +486,12 @@ namespace TheRavine.Generator
 
             chunkData.HeightRaw.CopyFrom(noiseMap);
 
+            for (int i = 0; i < totalCells; i++) climateMap[i] = (float2)chunkData.Climate[i];
+
             new TerrainFinalizeJob
             {
                 heightValues = biomeHeightMap,
-                climateValues = chunkData.Climate,
+                climateValues = climateMap,
 
                 regionThresholds = regionThresholds,
 
@@ -474,6 +509,10 @@ namespace TheRavine.Generator
 
             chunkData.CommitErosion(first + applied);
             return applied;
+#if UNITY_ASSERTIONS
+            }
+            finally { inFlight = false; }
+#endif
         }
 
         public unsafe void BuildWaterDistance(long chunkKey, ChunkData chunkData, ChunkData[] neighborhood, float waterLevel, int requestedRing)
@@ -549,17 +588,13 @@ namespace TheRavine.Generator
             int2 chunkOrigin = new(Position2Int.GetX(centre), Position2Int.GetY(centre));
             bool wasModified = chunkData.IsModified;
 
-            RunSpawn(chunkData, chunkOrigin, ChunkSeed(chunkOrigin.x, chunkOrigin.y), begin, end, default);
+            RunSpawn(chunkData, chunkOrigin, ChunkSeed(chunkOrigin.x, chunkOrigin.y), begin, end);
             chunkData.CommitGeneration(wasModified);
         }
 
-        private void RunSpawn(ChunkData chunkData, int2 chunkOrigin, uint hash, int firstConfig, int endConfig, JobHandle dependency)
+        private void RunSpawn(ChunkData chunkData, int2 chunkOrigin, uint hash, int firstConfig, int endConfig)
         {
-            if (firstConfig >= endConfig)
-            {
-                dependency.Complete();
-                return;
-            }
+            if (firstConfig >= endConfig) return;
 
             spawnCount.Value = 0;
 
@@ -578,7 +613,7 @@ namespace TheRavine.Generator
                 output = spawnOutput,
                 outputCount = spawnCount,
                 gridBuffer = spawnGridBuffer
-            }.Schedule(dependency).Complete();
+            }.Run();
 
             Span<int> secondary = stackalloc int[ObjectInstInfo.MaxSecondary];
             int finalCount = spawnCount.Value;
@@ -829,7 +864,7 @@ namespace TheRavine.Generator
     public struct FillChunkArraysJob : IJobFor
     {
         [ReadOnly] public NativeArray<float> height;
-        [ReadOnly] public NativeArray<int> biome;
+        [ReadOnly] public NativeArray<ushort> biome;
         [ReadOnly] public NativeArray<byte> moveCostIn;
         [ReadOnly] public NativeArray<float2> climateIn;
         [ReadOnly] public NativeArray<float> riverIn;
@@ -838,9 +873,9 @@ namespace TheRavine.Generator
         public float2 origin;
 
         [WriteOnly] public NativeArray<float> heightRaw;
-        [WriteOnly] public NativeArray<int> biomeMap;
+        [WriteOnly] public NativeArray<ushort> biomeMap;
         [WriteOnly] public NativeArray<byte> moveCostOut;
-        [WriteOnly] public NativeArray<float2> climateOut;
+        [WriteOnly] public NativeArray<half2> climateOut;
         [WriteOnly] public NativeArray<float> riverOut;
 
         public void Execute(int i)
@@ -848,7 +883,7 @@ namespace TheRavine.Generator
             heightRaw[i] = height[i] * heightScale + ChunkGenerator.SurfaceAt(in ravine, origin, i);
             biomeMap[i] = biome[i];
             moveCostOut[i] = moveCostIn[i];
-            climateOut[i] = climateIn[i];
+            climateOut[i] = new half2(climateIn[i]);
             riverOut[i] = riverIn[i];
         }
     }

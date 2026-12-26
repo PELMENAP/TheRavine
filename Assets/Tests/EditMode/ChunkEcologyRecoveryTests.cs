@@ -403,7 +403,7 @@ public class ChunkEcologyRecoveryTests
         Assert.IsNull(_restored.Ecology, what);
         Assert.IsFalse(_restored.EcologyPending, what);
         Assert.IsTrue(_restored.TryGetObject(10, out _), what);
-        if (_source.HeightEdits.Count() > 0) Assert.AreEqual(6.5f, _restored.HeightRaw[30], what);
+        if (_source.HeightEdits.Count > 0) Assert.AreEqual(6.5f, _restored.HeightRaw[30], what);
     }
 
     private void AssertRestoreRefused(long key, byte[] data, string what)
@@ -411,6 +411,6 @@ public class ChunkEcologyRecoveryTests
         File.WriteAllBytes(FileOf(key), data);
         Assert.IsFalse(_store.TryRestore(key, _restored), what);
         Assert.AreEqual(0, _restored.Objects.Length, what);
-        Assert.AreEqual(0, _restored.HeightEdits.Count(), what);
+        Assert.AreEqual(0, _restored.HeightEdits.Count, what);
     }
 }

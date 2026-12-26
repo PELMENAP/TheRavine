@@ -302,7 +302,7 @@ namespace TheRavine.Generator.EndlessGenerators
         private struct MeasureJob : IJob
         {
             [ReadOnly] public NativeArray<float> Heights;
-            [ReadOnly] public NativeArray<float2> Climate;
+            [ReadOnly] public NativeArray<half2> Climate;
             public RavineProfile Ravine;
             public float2 Origin;
             public float WaterY;
@@ -328,7 +328,7 @@ namespace TheRavine.Generator.EndlessGenerators
                             float height = Heights[idx];
                             relief += math.max(height, water) - Ravine.Surface(Origin.x + x * MapGenerator.TerrainScale, worldZ);
                             wet += math.select(0f, 1f, height < water);
-                            climate += Climate[idx];
+                            climate += (float2)Climate[idx];
                         }
                     }
 

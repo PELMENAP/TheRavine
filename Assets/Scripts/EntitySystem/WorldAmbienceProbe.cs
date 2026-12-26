@@ -181,7 +181,7 @@ namespace TheRavine.EntityControl
         {
             if (ground == SoundSurface.Rock || ground == SoundSurface.Snow) return 0f;
             if (!map.TryGetChunk(SoilGrid.ChunkOfWorld(listener.x, listener.z), out ChunkData chunk) || !chunk.Climate.IsCreated) return 0f;
-            return math.smoothstep(SparseHumidity, LushHumidity, chunk.Climate[TerrainCell(listener.x, listener.z)].y);
+            return math.smoothstep(SparseHumidity, LushHumidity, (float)chunk.Climate[TerrainCell(listener.x, listener.z)].y);
         }
 
         public float ReadNightLife(Vector3 listener)

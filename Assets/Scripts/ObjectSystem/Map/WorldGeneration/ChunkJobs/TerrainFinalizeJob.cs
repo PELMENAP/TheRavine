@@ -19,7 +19,7 @@ namespace TheRavine.Generator
         private const float cellWorldDist = 1f / (MapGenerator.TerrainScale * 2f);
 
         [WriteOnly] public NativeArray<int> regionMap;
-        [WriteOnly] public NativeArray<int> biomeMap;
+        [WriteOnly] public NativeArray<ushort> biomeMap;
         [WriteOnly] public NativeArray<byte> moveCost;
 
         private const float MaxGradient = 2.7475f;
@@ -58,7 +58,7 @@ namespace TheRavine.Generator
                     float d2 = dt * dt + dm * dm;
                     if (d2 < bestD2) { bestD2 = d2; best = b; }
                 }
-                biomeMap[index] = best;
+                biomeMap[index] = (ushort)best;
             }
 
             int x = index % MapGenerator.TerrainSide;

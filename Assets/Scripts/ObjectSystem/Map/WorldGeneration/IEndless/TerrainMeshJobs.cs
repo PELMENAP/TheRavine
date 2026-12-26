@@ -48,7 +48,7 @@ namespace TheRavine.Generator
         public float2 SampleClimate(int cellX, int cellZ)
         {
             Locate(ref cellX, ref cellZ, out int slot, out int local);
-            return ((float2*)climates[slot])[local];
+            return (float2)((half2*)climates[slot])[local];
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -180,6 +180,7 @@ namespace TheRavine.Generator
                 return mesh;
             }
 
+            /// <summary>Moves the terrain window and synchronously rebuilds the LOD 0 <c>central</c> block by design (called only on chunk-center change).</summary>
             public void UpdateChunk(long newCenter)
             {
                 center = newCenter;

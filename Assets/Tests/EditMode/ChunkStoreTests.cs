@@ -383,7 +383,7 @@ public class ChunkStoreTests
         File.WriteAllBytes(FileOf(key), data);
         Assert.IsFalse(_store.TryRestore(key, _restored), what);
         Assert.AreEqual(0, _restored.Objects.Length, what);
-        Assert.AreEqual(0, _restored.HeightEdits.Count(), what);
+        Assert.AreEqual(0, _restored.HeightEdits.Count, what);
     }
 
     [Test]

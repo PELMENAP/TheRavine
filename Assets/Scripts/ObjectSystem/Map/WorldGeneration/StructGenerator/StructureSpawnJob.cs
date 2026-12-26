@@ -25,8 +25,8 @@ namespace TheRavine.Generator
         [ReadOnly] public NativeArray<float> weights;
         [ReadOnly] public NativeArray<StructureSeed> seeds;
         [ReadOnly] public NativeArray<float> heightRaw;
-        [ReadOnly] public NativeArray<float2> climate;
-        [ReadOnly] public NativeArray<int> biomeMap;
+        [ReadOnly] public NativeArray<half2> climate;
+        [ReadOnly] public NativeArray<ushort> biomeMap;
         [ReadOnly] public NativeArray<float> biomeRocks;
         public int2 chunkOrigin;
         public uint seed;
@@ -141,7 +141,7 @@ namespace TheRavine.Generator
             float z = chunkOrigin.y * ChunkWorld + cell.y * (float)MapGenerator.TerrainScale;
             float elevation = ravine.Height * ravine.Blend(z);
 
-            float2 c = climate[idx];
+            float2 c = (float2)climate[idx];
             float prob = SpawnLayerJob.RangeFactor((heightRaw[idx] - elevation) * InvMaxHeight, preset.HeightRange.x, preset.HeightRange.y)
                        * SpawnLayerJob.RangeFactor(c.x, preset.TempRange.x, preset.TempRange.y)
                        * SpawnLayerJob.RangeFactor(c.y, preset.MoistRange.x, preset.MoistRange.y);

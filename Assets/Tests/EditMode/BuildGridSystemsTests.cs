@@ -204,7 +204,7 @@ public class BuildGridSystemsTests
         typeof(ObjectInfo).GetField("objectCanBurn", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(info, true);
         try
         {
-            var item = new ObjectInstInfo(Vector3.zero, 9, 1) { SecondaryCount = Footprint.Count(info) };
+            var item = new ObjectInstInfo(Vector3.zero, 9, 1) { SecondaryCount = (byte)Footprint.Count(info) };
             Assert.IsTrue(ObjectSensor.IsFuel(info, in item));
             item.SecondaryCount++;
             Assert.IsFalse(ObjectSensor.IsFuel(info, in item));

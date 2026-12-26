@@ -29,17 +29,17 @@ namespace TheRavine.Generator
         public  const byte NotGenerated = byte.MaxValue;
 
         public NativeArray<float>          HeightRaw;
-        public readonly NativeArray<int>   BiomeMap;
+        public readonly NativeArray<ushort> BiomeMap;
         public NativeArray<int>            Occupancy;
         // How many levels above the ground one are taken in a cell; which ones, only UpperHandles knows.
         public NativeArray<byte>           UpperCount;
-        public NativeParallelHashMap<int, int> UpperHandles;
-        public NativeParallelHashMap<int, float> HeightEdits;
+        public NativeHashMap<int, int>     UpperHandles;
+        public NativeHashMap<int, float>   HeightEdits;
         public NativeList<ObjectInstInfo>  Objects;
         public NativeArray<int>            ElevatedCount;
         private Dictionary<int, BuildingVolume> buildings;
         public NativeArray<byte>           MoveCost;
-        public NativeArray<float2>         Climate;
+        public NativeArray<half2>          Climate;
         public NativeArray<float>          RiverBlend;
         public NativeArray<byte>           WaterDistance;
         public float WaterLevelStamp;
@@ -63,6 +63,7 @@ namespace TheRavine.Generator
         // Prefabs a critter can gnaw: wood and stone. Their changes bump GnawRevision.
         public static void SetGnawTable(bool[] table) => gnawTable = table ?? Array.Empty<bool>();
 
+        /// <summary>Bumped when an object marked in the gnaw table is added, removed or cleared.</summary>
         public int GnawRevision { get; private set; }
 
         private static bool IsGnawPrefab(int prefabId) => (uint)prefabId < (uint)gnawTable.Length && gnawTable[prefabId];
@@ -83,15 +84,23 @@ namespace TheRavine.Generator
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static bool IsFoodPrefab(int prefabId) => (uint)prefabId < (uint)foodTable.Length && foodTable[prefabId];
 
+        /// <summary>True when objects or heights changed since the last <see cref="ClearDirty"/> (consumed by dirty-chunk rendering).</summary>
         public bool IsDirty { get; private set; }
+        /// <summary>Monotonic mutation counter bumped by object, height and reuse edits; compared against <see cref="GeneratedVersion"/> and <see cref="SavedVersion"/>.</summary>
         public int Version { get; private set; }
+        /// <summary>Bumped whenever <see cref="HeightRaw"/> changes (height edit, restore, erosion commit or pool reuse).</summary>
         public int HeightVersion { get; private set; }
+        /// <summary>Bumped when an object marked in the food table is added, removed or cleared.</summary>
         public int FoodRevision { get; private set; }
+        /// <summary>Pool-reuse generation; incremented in <see cref="ResetForReuse"/> so stale references can detect recycling.</summary>
         public int Epoch { get; private set; }
+        /// <summary>Snapshot of <see cref="Version"/> at the end of unmodified generation or restore.</summary>
         public int GeneratedVersion { get; private set; }
         public bool IsModified => Version != GeneratedVersion;
         public bool NeedsSave => EcologyDirty || (IsModified && Version != SavedVersion);
+        /// <summary>Snapshot of <see cref="Version"/> last persisted to disk.</summary>
         public int SavedVersion { get; private set; }
+        /// <summary>Minimum ring detail already spawned in this chunk, or <see cref="NotGenerated"/> before generation.</summary>
         public byte DetailLevel { get; internal set; } = NotGenerated;
         public int LastAccessFrame;
         public long LastTick;
@@ -100,8 +109,9 @@ namespace TheRavine.Generator
         public int SpreadOwed;
         public ChunkEcology Ecology;
         private bool _ecologyDirty;
+        /// <summary>Incremented every time <see cref="EcologyDirty"/> is set true so async checkpoints only clear their own capture.</summary>
         public int EcologyRevision { get; private set; }
-        // Each set to true is a new revision, so a checkpoint can tell its own capture from a later ecology change.
+        /// <summary>True when ecology state (humus, compaction, seeds, corpses) has unsaved changes.</summary>
         public bool EcologyDirty
         {
             get => _ecologyDirty;
@@ -113,7 +123,9 @@ namespace TheRavine.Generator
         }
         public bool EcologyPending;
         public NativeArray<float> Compaction;
+        /// <summary>Bumped on any change to <see cref="Compaction"/> (add, relax, restore or reset).</summary>
         public int CompactionVersion { get; private set; }
+        /// <summary>Bumped externally when humus data changes or on <see cref="ResetForReuse"/>.</summary>
         public int HumusVersion;
         internal ChunkData DirtyPrevious, DirtyNext;
         internal long DirtyKey;
@@ -122,13 +134,13 @@ namespace TheRavine.Generator
         public ChunkData()
         {
             HeightRaw      = new NativeArray<float> (TerrainCells, Allocator.Persistent);
-            BiomeMap       = new NativeArray<int>   (TerrainCells, Allocator.Persistent);
+            BiomeMap       = new NativeArray<ushort>(TerrainCells, Allocator.Persistent);
             Occupancy      = new NativeArray<int>   (BuildCells, Allocator.Persistent);
             UpperCount     = new NativeArray<byte>  (BuildCells, Allocator.Persistent);
-            UpperHandles   = new NativeParallelHashMap<int, int>(16, Allocator.Persistent);
-            HeightEdits    = new NativeParallelHashMap<int, float>(16, Allocator.Persistent);
+            UpperHandles   = new NativeHashMap<int, int>(16, Allocator.Persistent);
+            HeightEdits    = new NativeHashMap<int, float>(16, Allocator.Persistent);
             MoveCost       = new NativeArray<byte>  (TerrainCells, Allocator.Persistent);
-            Climate        = new NativeArray<float2>(TerrainCells, Allocator.Persistent);
+            Climate        = new NativeArray<half2> (TerrainCells, Allocator.Persistent);
             RiverBlend     = new NativeArray<float> (TerrainCells, Allocator.Persistent);
             WaterDistance  = new NativeArray<byte>  (TerrainCells, Allocator.Persistent);
             Objects        = new NativeList<ObjectInstInfo>(16, Allocator.Persistent);
@@ -202,14 +214,14 @@ namespace TheRavine.Generator
             int secCount = additionalIdxs.Length;
             ObjectInstInfo stored = info;
             stored.PrimaryIdx     = primaryIdx;
-            stored.SecondaryCount = secCount;
+            stored.SecondaryCount = (byte)secCount;
             stored.BaseLevel      = (byte)baseLevel;
             stored.Levels         = (byte)levels;
 
             unsafe
             {
                 for (int i = 0; i < secCount; i++)
-                    stored.SecondaryIdxs[i] = additionalIdxs[i];
+                    stored.SecondaryIdxs[i] = (ushort)additionalIdxs[i];
             }
 
             int handle = Objects.Length + 1;

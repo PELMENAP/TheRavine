@@ -13,9 +13,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1025 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 933 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 893 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 890 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Tests/EditMode/CellTests.cs` | 859 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 855 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 840 |
@@ -36,8 +36,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 637 |
 | `Assets/Tests/EditMode/WillTests.cs` | 637 |
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 632 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 624 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 612 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 602 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 595 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 594 |
@@ -46,6 +46,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 575 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 573 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 564 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 561 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 560 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
@@ -57,7 +58,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 532 |
 | `Assets/Tests/EditMode/ChunkStoreTests.cs` | 531 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 529 |
 | `Assets/Scripts/Editor/StructurePresetsMenu.cs` | 522 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 519 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 518 |
@@ -590,6 +590,38 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 872 DeepClean
   - 14–14 enum FitnessEvent
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
+
+- 15–34 class ErosionBudget
+  - 22 CanStart
+  - 33 Spend
+- 36–759 class ChunkGenerator
+  - 93 ChunkGenerator
+  - 207 ChunkSeed
+  - 210 Generate
+  - 312 SampleFar
+  - 329 ScheduleLand
+  - 392 CrossesWall
+  - 411 RunEpochs
+  - 433 CatchUpTerrain
+  - 518 BuildWaterDistance
+  - 572 RaiseDetail
+  - 595 RunSpawn
+  - 630 RunStructures
+  - 664 SpawnSecondary
+  - 683 BakeSpawnFootprints
+  - 703 CellWorld
+  - 707 SurfaceAt
+  - 714 Dispose
+- 761–837 struct WaterDistanceJob
+  - 772 Execute
+- 839–849 struct ReliefFromHeightJob
+  - 848 Execute
+- 851–861 struct HeightFromReliefJob
+  - 860 Execute
+- 863–889 struct FillChunkArraysJob
+  - 881 Execute
+
 ## `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`
 
 - 6–858 class VirologyComponent
@@ -703,38 +735,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 805 ReseedingWithTheFlagOnFoundsAnEmptyChunkButNotOneWithAnIncomingSeed
   - 821 ReseedingWithTheFlagOffKeepsTheCapRule
   - 836 TheBiosphereDefaultsAreDenserAndLeaveSelectionAlone
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
-
-- 15–34 class ErosionBudget
-  - 22 CanStart
-  - 33 Spend
-- 36–724 class ChunkGenerator
-  - 89 ChunkGenerator
-  - 203 ChunkSeed
-  - 206 Generate
-  - 295 SampleFar
-  - 302 ScheduleLand
-  - 365 CrossesWall
-  - 384 RunEpochs
-  - 406 CatchUpTerrain
-  - 479 BuildWaterDistance
-  - 533 RaiseDetail
-  - 556 RunSpawn
-  - 595 RunStructures
-  - 629 SpawnSecondary
-  - 648 BakeSpawnFootprints
-  - 668 CellWorld
-  - 672 SurfaceAt
-  - 679 Dispose
-- 726–802 struct WaterDistanceJob
-  - 737 Execute
-- 804–814 struct ReliefFromHeightJob
-  - 813 Execute
-- 816–826 struct HeightFromReliefJob
-  - 825 Execute
-- 828–854 struct FillChunkArraysJob
-  - 846 Execute
 
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
@@ -1652,6 +1652,60 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 616 RemoveSwapBack
   - 624 Dispose
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
+
+- 23–623 class ChunkData
+  - 52 SetFoodTable
+  - 64 SetGnawTable
+  - 69 IsGnawPrefab
+  - 72 WearOf
+  - 75 WearOf
+  - 84 IsFoodPrefab
+  - 134 ChunkData
+  - 151 CompactionAt
+  - 153 AddCompaction
+  - 164 RelaxCompaction
+  - 183 RestoreCompaction
+  - 199 TryAddObject
+  - 203 TryAddObject
+  - 206 TryAddObject
+  - 209 TryAddObject
+  - 252 UpperKey
+  - 255 CanAdd
+  - 258 Validate
+  - 283 UpperLevelsFree
+  - 291 UpperLevelsFree
+  - 299 RegisterUpper
+  - 314 UnregisterUpper
+  - 329 RemapUpper
+  - 340 AddVolume
+  - 359 TryGetBuilding
+  - 365 HasRoofAt
+  - 367 HasLevelAt
+  - 374 TryGetObject
+  - 388 TryGetObject
+  - 403 TerrainCellOccupied
+  - 411 TryGetTerrainCellObject
+  - 414 TryGetTerrainCellObject
+  - 427 RemoveTerrainCellObject
+  - 430 RemoveObject
+  - 432 RemoveObject
+  - 499 ClearDirty
+  - 501 ClearObjects
+  - 526 SetHeight
+  - 539 RestoreHeight
+  - 550 LevelsAt
+  - 552 MarkPersisted
+  - 553 MarkPersistedAt
+  - 554 MarkEcologyPersistedAt
+  - 556 CommitRestore
+  - 563 ResetForReuse
+  - 587 CommitErosion
+  - 594 InvalidateWater
+  - 602 CommitGeneration
+  - 607 Dispose
+  - 57–61 struct WearMark
+
 ## `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs`
 
 - 8–8 enum CargoKind
@@ -1696,60 +1750,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 587 MissingCells
 - 598–619 class CaravanRaid
   - 600 Try
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
-
-- 23–611 class ChunkData
-  - 52 SetFoodTable
-  - 64 SetGnawTable
-  - 68 IsGnawPrefab
-  - 71 WearOf
-  - 74 WearOf
-  - 83 IsFoodPrefab
-  - 122 ChunkData
-  - 139 CompactionAt
-  - 141 AddCompaction
-  - 152 RelaxCompaction
-  - 171 RestoreCompaction
-  - 187 TryAddObject
-  - 191 TryAddObject
-  - 194 TryAddObject
-  - 197 TryAddObject
-  - 240 UpperKey
-  - 243 CanAdd
-  - 246 Validate
-  - 271 UpperLevelsFree
-  - 279 UpperLevelsFree
-  - 287 RegisterUpper
-  - 302 UnregisterUpper
-  - 317 RemapUpper
-  - 328 AddVolume
-  - 347 TryGetBuilding
-  - 353 HasRoofAt
-  - 355 HasLevelAt
-  - 362 TryGetObject
-  - 376 TryGetObject
-  - 391 TerrainCellOccupied
-  - 399 TryGetTerrainCellObject
-  - 402 TryGetTerrainCellObject
-  - 415 RemoveTerrainCellObject
-  - 418 RemoveObject
-  - 420 RemoveObject
-  - 487 ClearDirty
-  - 489 ClearObjects
-  - 514 SetHeight
-  - 527 RestoreHeight
-  - 538 LevelsAt
-  - 540 MarkPersisted
-  - 541 MarkPersistedAt
-  - 542 MarkEcologyPersistedAt
-  - 544 CommitRestore
-  - 551 ResetForReuse
-  - 575 CommitErosion
-  - 582 InvalidateWater
-  - 590 CommitGeneration
-  - 595 Dispose
-  - 57–61 struct WearMark
 
 ## `Assets/Tests/EditMode/SkillGraphTests.cs`
 
@@ -2025,6 +2025,36 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 559 LinearToDb
   - 562 DbToLinear
   - 123–132 struct ChannelConfig
+
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs`
+
+- 15–560 class ChunkStore
+  - 58 ChunkStore
+  - 66 ForWorld
+  - 73 Readable
+  - 82 DirectoryFor
+  - 85 Rebind
+  - 117 TrySave
+  - 136 BeginWrites
+  - 150 WriteCaptured
+  - 205 Serialize
+  - 211 EncodeSingle
+  - 218 Encode
+  - 227 PeekErosionEpoch
+  - 252 TryRestore
+  - 288 IsNatural
+  - 297 MoveToNewTerrain
+  - 332 PathOf
+  - 335 ApplyObject
+  - 342 TryReadEcology
+  - 363 ReadHumusAndCompaction
+  - 390 ReadCorpses
+  - 419 ReadTreeSeeds
+  - 434 TryRead
+  - 33–42 struct ReadResult
+  - 92–114 struct Capture
+    - 99 Capture
+    - 107 Capture
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs`
 
@@ -2348,31 +2378,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 466 OversizedFileIsRejectedWithoutReading
   - 483 RandomTailsAfterAValidHeaderNeverThrow
   - 507 PreBuildGridFilesAreRefusedEverywhere
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs`
-
-- 15–528 class ChunkStore
-  - 51 ChunkStore
-  - 58 ForWorld
-  - 65 Readable
-  - 74 DirectoryFor
-  - 77 Rebind
-  - 108 TrySave
-  - 127 BeginWrites
-  - 141 WriteCaptured
-  - 196 Serialize
-  - 205 Encode
-  - 214 PeekErosionEpoch
-  - 239 TryRestore
-  - 275 IsNatural
-  - 284 MoveToNewTerrain
-  - 319 PathOf
-  - 322 ApplyObject
-  - 325 TryReadEcology
-  - 402 TryRead
-  - 84–106 struct Capture
-    - 91 Capture
-    - 99 Capture
 
 ## `Assets/Scripts/Editor/StructurePresetsMenu.cs`
 
