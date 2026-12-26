@@ -135,7 +135,6 @@ namespace TheRavine.Generator
                     }
                 }
                 finally { staging.Dispose(); }
-                Span<int> secondaryBuf = stackalloc int[ObjectInstInfo.MaxSecondary];
                 for (int i = 0; i < staged.Objects.Length; i++)
                 {
                     ObjectInstInfo obj = staged.Objects[i];

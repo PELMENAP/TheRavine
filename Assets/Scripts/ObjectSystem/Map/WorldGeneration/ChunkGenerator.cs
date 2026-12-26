@@ -48,7 +48,7 @@ namespace TheRavine.Generator
         private NativeArray<float> deltaMap;
         private readonly NativeArray<float> riverMap, temperatureMap, moistureMap;
         private NativeArray<float> biomeHeightMap;
-        private readonly NativeArray<float2> climateMap;
+        private NativeArray<float2> climateMap;
         private readonly NativeArray<float> riverBlendMap;
         private readonly NativeArray<float2> riverShapeMap;
         private readonly NativeArray<float> erosionScaleMap;
