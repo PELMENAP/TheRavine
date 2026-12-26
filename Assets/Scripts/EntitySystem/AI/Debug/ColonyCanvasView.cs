@@ -101,7 +101,7 @@ public sealed class ColonyCanvasView : MonoBehaviour
 
         if (canvas == null)
         {
-            GUI.Label(new Rect(Gap, 4f, _window.width - 2f * Gap, TitleHeight), "COLONY CANVAS: enable simulationLogEnabled", _label);
+            GUI.Label(new Rect(Gap, 4f, _window.width - 2f * Gap, TitleHeight), "COLONY CANVAS: enable SimulationLogEnabled in ColonyDebugSettings", _label);
             return;
         }
 

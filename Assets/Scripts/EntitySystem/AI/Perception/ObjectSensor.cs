@@ -102,16 +102,18 @@ public static class ObjectSensor
                 bool nearer = d2 < bestThing;
                 if (!nearer && craft == null && (!harvest || d2 >= bestNest)) continue;
                 long cell = Position2Int.Pack((baseX + x) * MapGenerator.BuildScale, (baseZ + z) * MapGenerator.BuildScale);
-                bool lifts = (nearer || craft != null) && (uint)inst.PrefabID < (uint)traits.Length && traits[inst.PrefabID].Liftable && traits[inst.PrefabID].Weight <= maxWeight;
+                bool lifts = (nearer || craft != null) && !info.CanGather && (uint)inst.PrefabID < (uint)traits.Length && traits[inst.PrefabID].Liftable && traits[inst.PrefabID].Weight <= maxWeight;
                 if (lifts) craft?.Offer(in inst, info, cell, d2);
                 if (skip && cell == skipCell) continue;
 
-                if (nearer && lifts)
+                ObjectInfo gather = info.CanGather ? info.GatherYield : null;
+                bool gathers = gather != null && (uint)gather.Id < (uint)traits.Length && traits[gather.Id].Liftable && traits[gather.Id].Weight <= maxWeight;
+                if (nearer && (lifts || gathers))
                 {
                     bestThing = d2;
                     thing = new ObjectSighting { Valid = true, PrefabId = inst.PrefabID, Cell = cell, Position = center };
                 }
-                if (harvest && d2 < bestNest && IsPortable(info, in inst))
+                if (harvest && d2 < bestNest && (IsPortable(info, in inst) || (gather != null && IsPortable(gather, gather.Id, info.GatherAmount))))
                 {
                     bestNest = d2;
                     forNest = new ObjectSighting { Valid = true, PrefabId = inst.PrefabID, Cell = cell, Position = center };
@@ -142,6 +144,11 @@ public static class ObjectSensor
 
     public static bool IsStone(ObjectInfo info, in ObjectInstInfo item)
         => IsStone(info) && item.Amount > 0 && item.Levels == 1 && item.SecondaryCount <= Footprint.Count(info);
+
+    public static bool IsPortable(ObjectInfo info, int objectId, int amount)
+        => info != null && amount > 0 && (IsFuel(info) || IsStone(info)
+            || (SimulationRules.Frame.BuildingsEnabled && SimulationRules.Active.IsBuildingMaterial(objectId)
+                && info.InventoryItemInfo != null && info.InventoryItemInfo.isPlaceable));
 
     public static bool IsPortable(ObjectInfo info, in ObjectInstInfo item)
         => IsFuel(info, in item) || IsMaterial(info, in item) || IsStone(info, in item);

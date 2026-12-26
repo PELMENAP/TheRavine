@@ -449,6 +449,13 @@ public sealed partial class SimulationRules
         public readonly float CompactionBodyEnergy;
         public readonly float CompactionReferenceSpeed;
         public readonly float WarmthDecayPerSecond;
+        public readonly float WarmthBiomassBonus;
+        public readonly float WarmthBiomassRef;
+        public readonly float WarmthAltitudeDrop;
+        public readonly float WarmthAltitudeMaxLoss;
+        public readonly float WarmthAmbientDrainMul;
+        public readonly float WarmthAmbientDrainMin;
+        public readonly float WarmthAmbientDrainMax;
         public readonly float SeasonPeriod;
         public readonly float EcologyTickInterval;
         public readonly float EcologyMaxStep;
@@ -1254,6 +1261,13 @@ public sealed partial class SimulationRules
             CompactionBodyEnergy = r.compactionBodyEnergy;
             CompactionReferenceSpeed = r.compactionReferenceSpeed;
             WarmthDecayPerSecond = r.warmthDecayPerSecond;
+            WarmthBiomassBonus = r.warmthBiomassBonus;
+            WarmthBiomassRef = r.warmthBiomassRef;
+            WarmthAltitudeDrop = r.warmthAltitudeDrop;
+            WarmthAltitudeMaxLoss = r.warmthAltitudeMaxLoss;
+            WarmthAmbientDrainMul = r.warmthAmbientDrainMul;
+            WarmthAmbientDrainMin = r.warmthAmbientDrainMin;
+            WarmthAmbientDrainMax = r.warmthAmbientDrainMax;
             SeasonPeriod = r.seasonPeriod;
             EcologyTickInterval = r.ecologyTickInterval;
             EcologyMaxStep = r.ecologyMaxStep;

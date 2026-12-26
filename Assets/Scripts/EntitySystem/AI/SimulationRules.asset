@@ -627,10 +627,10 @@ MonoBehaviour:
   buildingsEnabled: 1
   buildSitesPerColony: 2
   buildingMaxCells: 384
-  buildingMaxRadius: 4
-  buildingMaxLevels: 3
-  buildingSupportSpan: 2
-  buildingMaxStep: 0.6
+  buildingMaxRadius: 8
+  buildingMaxLevels: 12
+  buildingSupportSpan: 4
+  buildingMaxStep: 1.2
   buildingWindAngle: 0
   buildingMaterialIds: 28000000i
   founderBuildingTemplates:
@@ -644,10 +644,10 @@ MonoBehaviour:
     weight: 1
   - template: {fileID: 11400000, guid: ad24838e2055f6340896e472d53c26f2, type: 2}
     weight: 1
-  buildingReach: 3
+  buildingReach: 6
   buildingEnergyPerCell: 2
   buildingCellReward: 0.05
-  buildingSiteSpacing: 12
+  buildingSiteSpacing: 24
   buildingSiteRadius: 24
   buildingDecaySeconds: 1800
   buildingRepairFraction: 0.5

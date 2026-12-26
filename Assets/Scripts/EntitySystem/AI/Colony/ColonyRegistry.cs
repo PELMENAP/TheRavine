@@ -19,14 +19,15 @@ public sealed class ColonyRegistry : IDisposable
     internal void RestoreLastId(int id) => _nextId = id;
 
     public ColonyState Add(float2 position, SharedHierarchicalBrain brain, int memberCapacity, bool wild = false,
-        TheRavine.Base.PopulationSnapshot.Colony? saved = null, ColonyArm? arm = null, CrossoverMode? crossover = null)
+        TheRavine.Base.PopulationSnapshot.Colony? saved = null, ColonyArm? arm = null, CrossoverMode? crossover = null,
+        int brainSlot = -1, bool ownsBrain = true)
     {
         if (_count >= MaxColonies)
             throw new InvalidOperationException($"ColonyRegistry: превышен лимит {MaxColonies} колоний");
 
         if (_count == _colonies.Length) Array.Resize(ref _colonies, math.max(4, _colonies.Length << 1));
 
-        var colony = new ColonyState(this, _count, saved?.Id ?? ++_nextId, position, brain, memberCapacity, wild, saved, arm, crossover);
+        var colony = new ColonyState(this, _count, saved?.Id ?? ++_nextId, position, brain, memberCapacity, wild, saved, arm, crossover, brainSlot, ownsBrain);
         _colonies[_count++] = colony;
         RebuildViews();
         return colony;

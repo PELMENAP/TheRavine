@@ -12,7 +12,7 @@ public partial class EntityManager
     private PopulationSnapshot CapturePopulation()
     {
         if (!_simulationStarted || !WorldAuthority.IsAuthority) return null;
-        for (int i = 0; i < _colonies.Count; i++) _colonies[i].Brain.CompletePending();
+        _brainPool?.CompletePending();
         foreach (var entity in _entities)
             if ((entity.IsDeathPending || entity.IsDisposed) && !entity.SettleFuel())
                 throw new InvalidOperationException($"Cannot settle fuel for agent {entity.EntityId}");
@@ -34,6 +34,7 @@ public partial class EntityManager
             snapshot.Colonies[i] = new PopulationSnapshot.Colony
             {
                 Id = c.ColonyId, Wild = c.IsWild, Arm = (byte)c.Arm, Crossover = (byte)c.Crossover,
+                BrainSlot = (short)c.BrainSlot, Stage = (byte)c.Stage,
                 Leader = c.Leader?.EntityId ?? 0, X = c.Nest.Position.x, Z = c.Nest.Position.y,
                 Hunger = c.Nest.Hunger, Storage = c.Nest.Storage, LearningRate = c.Genome.BaseLearningRate,
                 GradientNorm = c.Genome.MaxGradientNorm, Entropy = c.Genome.EntropyRegularization,
@@ -104,10 +105,13 @@ public partial class EntityManager
     private void RestoreColonies(PopulationSnapshot snapshot)
     {
         ValidateRuntimePopulation(snapshot, maxPopulation, SimulationRules.Active.PredatorCount);
+        bool forceChunks = !SimulationRules.Active.FarColonySimEnabled;
         foreach (var c in snapshot.Colonies)
         {
-            _map.GetMapData(MapGenerator.WorldToChunk(ChunkFoodIndex.CellOf(c.X, c.Z)));
+            bool near = forceChunks || IsNearViewer(new Unity.Mathematics.float2(c.X, c.Z));
+            if (near) _map.GetMapData(MapGenerator.WorldToChunk(ChunkFoodIndex.CellOf(c.X, c.Z)));
             var colony = AddColony(new Vector3(c.X, 0, c.Z), c.Wild, c);
+            colony.IsFar = !colony.IsWild && !near;
             if (c.Wild) _wild = colony;
         }
         _colonies.RestoreLastId(snapshot.LastColonyId);
@@ -149,10 +153,12 @@ public partial class EntityManager
     {
         _population.RestoreLastId(snapshot.LastEntityId);
         var live = new Dictionary<int, EntityModel>(snapshot.Agents.Length);
+        bool forceChunks = !SimulationRules.Active.FarColonySimEnabled;
         foreach (var a in snapshot.Agents)
         {
-            _map.GetMapData(MapGenerator.WorldToChunk(ChunkFoodIndex.CellOf(a.Position.x, a.Position.z)));
             _colonies.TryGetById(a.ColonyId, out var colony);
+            if (forceChunks || !colony.IsFar)
+                _map.GetMapData(MapGenerator.WorldToChunk(ChunkFoodIndex.CellOf(a.Position.x, a.Position.z)));
             GeneticParameters genes = default;
             a.Genes.AsSpan().CopyTo(GeneticParameters.AsSpan(ref genes));
             var model = _population.SpawnEntity(a.Position, colony, colony.Brain.CreateContext(genes), saved: a);

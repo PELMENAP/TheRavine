@@ -440,10 +440,14 @@ public class BiosphereBatchTests
     [Test]
     public void ExplicitLoggingSamplesSpeciesAndUniformMassWithoutAPanel()
     {
-        Assert.IsFalse(_rules.SimulationLogEnabled);
+        Assert.IsFalse(ColonyDebugSettings.Active.SimulationLogEnabled);
         Assert.IsFalse(_rules.BiosphereViewPanel);
-        SetField(_rules, "simulationLogEnabled", true);
-        SetField(_rules, "biosphereFoundersPerChunk", 0);
+        var debug = ScriptableObject.CreateInstance<ColonyDebugSettings>();
+        typeof(ColonyDebugSettings).GetField("simulationLogEnabled", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(debug, true);
+        ColonyDebugSettings.Bind(debug);
+        try
+        {
+            SetField(_rules, "biosphereFoundersPerChunk", 0);
         SetField(_rules, "biosphereReseedRate", 0f);
         var substances = _rules.BiosphereSubstances;
         substances[5].reference = 1f;
@@ -476,6 +480,12 @@ public class BiosphereBatchTests
         Assert.AreEqual(vectors * 5f, Value("chem_mass_h"), 0.1f);
         Assert.AreEqual(vectors * 2f, Value("chem_mass_o"), 0.1f);
         Assert.AreEqual(vectors, Value("chem_mass_n"), 0.1f);
+        }
+        finally
+        {
+            ColonyDebugSettings.Release();
+            UnityEngine.Object.DestroyImmediate(debug);
+        }
     }
 
     [Test]
@@ -749,8 +759,12 @@ public class BiosphereBatchTests
     [Test]
     public void ContestedChunksAreCountedInTheLogColumns()
     {
-        SetField(_rules, "simulationLogEnabled", true);
-        var species = _rules.BiosphereSpecies;
+        var debug = ScriptableObject.CreateInstance<ColonyDebugSettings>();
+        typeof(ColonyDebugSettings).GetField("simulationLogEnabled", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(debug, true);
+        ColonyDebugSettings.Bind(debug);
+        try
+        {
+            var species = _rules.BiosphereSpecies;
         species[0].genome = new CellGene[0];
         species[1].genome = new CellGene[0];
         SetField(_rules, "cellSpecies", species);
@@ -784,5 +798,11 @@ public class BiosphereBatchTests
         Assert.AreEqual("0", Value("cell_emigrated"));
         Assert.AreEqual("0", Value("cell_emigrant_refused"));
         Assert.AreEqual("0", Value("cell_spores"));
+        }
+        finally
+        {
+            ColonyDebugSettings.Release();
+            UnityEngine.Object.DestroyImmediate(debug);
+        }
     }
 }

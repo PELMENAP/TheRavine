@@ -21,7 +21,7 @@ public sealed class BrainDistanceLog : IDisposable
         _norms = new double[_limit];
         try
         {
-            string dir = NeuralModelStorage.BaseDirectory;
+            string dir = NeuralModelStorage.DebugDirectory;
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
             _writer = new StreamWriter(Path.Combine(dir, $"brain_distance_{stamp}.csv"), false, new UTF8Encoding(false));
             _writer.WriteLine("time_s,colony_a,colony_b,distance");
@@ -44,6 +44,10 @@ public sealed class BrainDistanceLog : IDisposable
         {
             var colony = colonies[c];
             if (colony.IsWild || colony.Brain == null) continue;
+            bool seen = false;
+            for (int k = 0; k < n; k++)
+                if (ReferenceEquals(_colonies[k].Brain, colony.Brain)) { seen = true; break; }
+            if (seen) continue;
             _colonies[n] = colony;
             _norms[n] = colony.Brain.ExecutorNormSq();
             n++;

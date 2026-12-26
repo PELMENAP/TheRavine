@@ -291,7 +291,16 @@ namespace TheRavine.Generator
             if (!generator.TryGetObject(pos, level, out ObjectInstInfo inst)) return WorldEditResult.NoObject;
 
             ObjectInfo info = registry.Get(inst.PrefabID);
-            if (info == null || info.InventoryItemInfo == null) return WorldEditResult.NotPickable;
+            if (info == null) return WorldEditResult.NotPickable;
+            if (!mined && info.CanGather)
+            {
+                ObjectInfo yield = info.GatherYield;
+                if (yield.Id == ObjectInfoRegistry.NoneId || registry.Get(yield.Id) == null) return WorldEditResult.NotPickable;
+                prefabId = yield.Id;
+                amount = info.GatherAmount;
+                return WorldEditResult.Ok;
+            }
+            if (info.InventoryItemInfo == null) return WorldEditResult.NotPickable;
             if (info.NeedsTool && !mined) return WorldEditResult.NeedsTool;
 
             if (!ApplyRemove(generator, pos, inst.PrefabID, level)) return WorldEditResult.Rejected;

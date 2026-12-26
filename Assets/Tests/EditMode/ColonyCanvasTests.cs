@@ -127,27 +127,36 @@ public class ColonyCanvasTests
     [Test]
     public void ActionDivergenceOfTheCanvasEqualsTheLogWindowDivergenceWithoutDecay()
     {
-        typeof(SimulationRules).GetField("canvasDecay", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(_rules, 0f);
-        SimulationRules.Bind(_rules);
-
-        var a = NewColony(0, 0);
-        var b = NewColony(100, 1);
-        var canvas = new ColonyCanvas();
-        canvas.Update(0f, _registry, null, "test");
-
-        Behave(a, new[] { 1, 3, 1, 6 }, 2, 10);
-        Behave(b, new[] { 2, 3, 5, 6 }, 1, 10);
-        canvas.Update(10f, _registry, null, "test");
-
-        var window = new float[ActionCatalog.Count];
-        var other = new float[ActionCatalog.Count];
-        for (int i = 0; i < window.Length; i++)
+        var debug = UnityEngine.ScriptableObject.CreateInstance<ColonyDebugSettings>();
+        try
         {
-            window[i] = a.Stats.ActionsStarted[i];
-            other[i] = b.Stats.ActionsStarted[i];
+            typeof(ColonyDebugSettings).GetField("canvasDecay", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(debug, 0f);
+            ColonyDebugSettings.Bind(debug);
+
+            var a = NewColony(0, 0);
+            var b = NewColony(100, 1);
+            var canvas = new ColonyCanvas();
+            canvas.Update(0f, _registry, null, "test");
+
+            Behave(a, new[] { 1, 3, 1, 6 }, 2, 10);
+            Behave(b, new[] { 2, 3, 5, 6 }, 1, 10);
+            canvas.Update(10f, _registry, null, "test");
+
+            var window = new float[ActionCatalog.Count];
+            var other = new float[ActionCatalog.Count];
+            for (int i = 0; i < window.Length; i++)
+            {
+                window[i] = a.Stats.ActionsStarted[i];
+                other[i] = b.Stats.ActionsStarted[i];
+            }
+            var pair = ColonyCanvas.Between(canvas.SlotAt(a.Index).Current, canvas.SlotAt(b.Index).Current);
+            Assert.AreEqual(JensenShannon.Divergence(window, other), pair.ActionMix, 1e-5f);
         }
-        var pair = ColonyCanvas.Between(canvas.SlotAt(a.Index).Current, canvas.SlotAt(b.Index).Current);
-        Assert.AreEqual(JensenShannon.Divergence(window, other), pair.ActionMix, 1e-5f);
+        finally
+        {
+            ColonyDebugSettings.Release();
+            UnityEngine.Object.DestroyImmediate(debug);
+        }
     }
 
     [Test]

@@ -127,7 +127,7 @@ namespace TheRavine.EntityControl
             bool ok = result == WorldEditResult.Ok;
             if (ok)
             {
-                Receive(objects, work.Cell, work.Level, prefabId, amount);
+                Receive(objects, work.Cell, work.Level, prefabId, amount, false);
                 WearTool(work.Tool);
             }
             else Refuse(work.Cell, EditRefusal.Mine, result);

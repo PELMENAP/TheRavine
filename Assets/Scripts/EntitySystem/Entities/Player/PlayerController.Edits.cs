@@ -296,28 +296,39 @@ namespace TheRavine.EntityControl
             int prefabId = ObjectInstInfo.PlaceholderId, amount = 0;
             if (aimComponent != null && TryResolveEditor(position, PickReach, out MapGenerator generator, out ObjectSystem objects, out float reach))
             {
+                bool harvested = generator.TryGetObject(position, level, out ObjectInstInfo source)
+                    && objects.GetInfo(source.PrefabID)?.CanGather == true;
                 bool canReceive = CanReceive(generator, objects, position, level);
 
                 Vector3 self = transform.position;
                 WorldEditResult result = WorldEdits.TryPickUp(generator, objects.infoRegistry, new float2(self.x, self.z), reach,
                     position, level, canReceive, true, out prefabId, out amount);
                 ok = result == WorldEditResult.Ok;
-                if (ok) Receive(objects, position, level, prefabId, amount);
+                if (ok) Receive(objects, position, level, prefabId, amount, harvested);
                 else Refuse(position, EditRefusal.PickUp, result);
             }
             PickUpResultClientRpc(position, level, prefabId, amount, ok, OwnerTarget());
         }
 
-        private bool CanReceive(MapGenerator generator, ObjectSystem objects, long position, byte level) =>
-            !(UsesLedger && generator.TryGetObject(position, level, out ObjectInstInfo target) &&
-                objects.GetInfo(target.PrefabID)?.InventoryItemInfo is IInventoryItemInfo item && !ledger.CanCredit(item, target.Amount));
+        private bool CanReceive(MapGenerator generator, ObjectSystem objects, long position, byte level)
+        {
+            if (!UsesLedger || !generator.TryGetObject(position, level, out ObjectInstInfo target)) return true;
+            ObjectInfo info = objects.GetInfo(target.PrefabID);
+            if (info == null) return true;
+            IInventoryItemInfo item = info.CanGather ? info.GatherYield.InventoryItemInfo : info.InventoryItemInfo;
+            int amount = info.CanGather ? info.GatherAmount : target.Amount;
+            return item == null || ledger.CanCredit(item, amount);
+        }
+
+
 
         // What a thing taken from the ground means for the stock, the skills and the building it was a part of.
-        private void Receive(ObjectSystem objects, long position, byte level, int prefabId, int amount)
+        private void Receive(ObjectSystem objects, long position, byte level, int prefabId, int amount, bool harvested)
         {
             if (UsesLedger) ledger.Credit(objects.GetInfo(prefabId)?.InventoryItemInfo, amount);
             if (SimulationRules.Frame.HandleEnabled) handling.NotePicked(prefabId, amount, position);
             else skillGraph?.Award(EntityAction.Take, SimulationClock.Time);
+            if (harvested) return;
             if (ServiceLocator.Services.TryGet(out HandleLog handled))
                 handled.NoteTaken(Footprint.Anchor(objects.GetInfo(prefabId), position), 0);
             if (SimulationRules.Frame.BuildingsEnabled && ServiceLocator.Services.TryGet(out ColonyRegistry colonies))

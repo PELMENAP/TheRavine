@@ -186,7 +186,7 @@ namespace TheRavine.EntityControl
         {
             if (!Map.TryGetObject(key, level, out ObjectInstInfo inst)) return;
             ObjectInfo info = Registry.Get(inst.PrefabID);
-            if (info == null || (Placing ? !IsBlock(info) : info.InventoryItemInfo == null)) return;
+            if (info == null || (Placing ? !IsBlock(info) : info.InventoryItemInfo == null && !info.CanGather)) return;
 
             float2 centre = cell * MapGenerator.BuildScale;
             CollisionShape shape = info.BakeCollision(MapGenerator.BuildScale, levelHeight);

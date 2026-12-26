@@ -153,10 +153,12 @@ namespace TheRavine.EntityControl
         private static CraftPlace ReadPlace(float2 at, CraftAmbient ambient)
         {
             ServiceLocator.Services.TryGet(out WarmthField warmth);
+            ServiceLocator.Services.TryGet(out MapGenerator map);
+            ServiceLocator.Services.TryGet(out ChunkFoodIndex food);
             return new CraftPlace
             {
                 Ambient = ambient,
-                Warmth = warmth != null ? warmth.Read(warmth.Index(at)) : 0f,
+                Warmth = CreatureCore.ReadWarmth(warmth, map, food, at, in SimulationRules.Frame),
                 Winter = SeasonClock.WinterApproach(SimulationClock.Time),
             };
         }

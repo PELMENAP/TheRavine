@@ -378,7 +378,8 @@ public partial class EntityModel
         _ledger.Flows.HealPassive += CreatureCore.StepPassiveHeal(Stats, Digestion.WellFed, dt, in rules);
         if (IsHungry) NoteHungryTime(dt, nest, in rules);
 
-        float environmentMul = CreatureCore.EnvironmentDrainMul(Digestion.WellFed, CreatureCore.ExposedAtNight(night, IsAtNest, sheltered), mods.Fever, _winter, in rules, _dormant);
+        float ambientWarmth = CreatureCore.AmbientWarmth(_map, _foodIndex, self, in rules);
+        float environmentMul = CreatureCore.EnvironmentDrainMul(Digestion.WellFed, CreatureCore.ExposedAtNight(night, IsAtNest, sheltered), mods.Fever, _winter, in rules, _dormant, ambientWarmth);
         UpdateStress(dt, environmentMul, night, in rules);
         StepKnowledge(now, dayPhase, detect, in rules);
         float growthMul = CreatureCore.GrowthUpkeepMul(TimeAlive, in rules);

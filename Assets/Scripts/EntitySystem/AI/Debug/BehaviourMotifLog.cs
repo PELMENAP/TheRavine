@@ -214,7 +214,7 @@ public sealed class BehaviourMotifLog : IAgentSoaTable, IDisposable
     {
         try
         {
-            string dir = NeuralModelStorage.BaseDirectory;
+            string dir = NeuralModelStorage.DebugDirectory;
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
             _writer = new StreamWriter(Path.Combine(dir, $"behaviour_motifs_{stamp}.csv"), false, new UTF8Encoding(false));
             _writer.WriteLine("time_s,agent_id,colony_id,motifs");

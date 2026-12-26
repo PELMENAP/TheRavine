@@ -120,22 +120,26 @@ public partial class EntityModel
         _harvest = ObjectSighting.None;
         if (!_map.TryGetObject(cell, out var item) || item.PrefabID != expected) return false;
         ObjectInfo info = _objectRegistry.Get(item.PrefabID);
+        bool gathers = info != null && info.CanGather;
+        ObjectInfo targetInfo = gathers ? info.GatherYield : info;
         bool allowed = r.HandleEnabled && !forNest
-            ? ObjectTraits.CanLift(info) && item.BaseLevel == 0 && item.Amount > 0
-              && ObjectTraitsTable.Of(_objectRegistry, item.PrefabID).Weight <= r.HandleMaxWeight * _casteMods.Carry
-            : ObjectSensor.IsPortable(info, in item);
+            ? ObjectTraits.CanLift(targetInfo) && item.BaseLevel == 0 && item.Amount > 0
+              && ObjectTraitsTable.Of(_objectRegistry, targetInfo.Id).Weight <= r.HandleMaxWeight * _casteMods.Carry
+            : gathers
+                ? ObjectSensor.IsPortable(targetInfo, targetInfo.Id, info.GatherAmount)
+                : ObjectSensor.IsPortable(info, in item);
         if (!allowed) return false;
 
         // A food item leaves the ground with its state: the ground forgets it as soon as the item is gone.
         FoodThing food = FoodThing.Empty;
         long foodCell = ChunkFoodIndex.CellOf(at.x, at.y);
-        if (info.IsFood && (_foodIndex == null || !_foodIndex.TryLiftThing(foodCell, out food))) return false;
+        if (!gathers && info.IsFood && (_foodIndex == null || !_foodIndex.TryLiftThing(foodCell, out food))) return false;
         if (WorldEdits.TryPickUp(_map, _objectRegistry, Position2D, r.EatRange, cell, 0, !HasHeldObject, false, out int prefab, out int amount) != WorldEditResult.Ok)
         {
-            if (info.IsFood) _foodIndex.SettleThing(foodCell, ref food);
+            if (!gathers && info.IsFood) _foodIndex.SettleThing(foodCell, ref food);
             return false;
         }
-        if (info.IsFood)
+        if (!gathers && info.IsFood)
         {
             _foodIndex.RefreshCell(foodCell);
             InvalidateCachedFood();
@@ -145,9 +149,12 @@ public partial class EntityModel
         HeldAmount = amount;
         _heldOrigin = cell;
         _heldFood = food;
-        _handleLog?.NoteTaken(Footprint.Anchor(info, cell), EntityId);
-        if (SimulationRules.Frame.BuildingsEnabled && SimulationRules.Active.IsBuildingMaterial(prefab))
-            BuildingWorks.NoteTaken(Colony?.Registry, cell, 0, ColonyState.PhenotypeId(Colony), in SimulationRules.Frame);
+        if (!gathers)
+        {
+            _handleLog?.NoteTaken(Footprint.Anchor(info, cell), EntityId);
+            if (SimulationRules.Frame.BuildingsEnabled && SimulationRules.Active.IsBuildingMaterial(prefab))
+                BuildingWorks.NoteTaken(Colony?.Registry, cell, 0, ColonyState.PhenotypeId(Colony), in SimulationRules.Frame);
+        }
         Colony?.Stats.RecordInteraction(ColonyStats.Interaction.ObjectsTaken);
         SoundSurface material = WorldContactAudio.MaterialOf(_objectRegistry.Get(prefab));
         WorldContactAudio.SubmitAct(material != SoundSurface.Unknown ? SoundCue.Break : SoundCue.Gather, Motor.Position(), 1f, material);

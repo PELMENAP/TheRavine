@@ -3,10 +3,12 @@ using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using Unity.Mathematics;
+using UnityEngine;
 
 public class LifePerfTests
 {
     private SimulationRules _rules;
+    private ColonyDebugSettings _debug;
 
     [SetUp]
     public void SetUp()
@@ -18,6 +20,9 @@ public class LifePerfTests
     [TearDown]
     public void TearDown()
     {
+        ColonyDebugSettings.Release();
+        if (_debug != null) UnityEngine.Object.DestroyImmediate(_debug);
+        _debug = null;
         TestRules.Release(_rules);
         SimulationClock.Reset();
     }
@@ -117,7 +122,9 @@ public class LifePerfTests
 
     private void SetPerf(bool on)
     {
-        typeof(SimulationRules).GetField("perfColumnsEnabled", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_rules, on);
+        if (_debug == null) _debug = ScriptableObject.CreateInstance<ColonyDebugSettings>();
+        typeof(ColonyDebugSettings).GetField("perfColumnsEnabled", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_debug, on);
+        ColonyDebugSettings.Bind(_debug);
         SimulationRules.Bind(_rules);
     }
 

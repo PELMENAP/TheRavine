@@ -324,6 +324,7 @@ namespace TheRavine.Generator
 
             for (int k = 0; k < p.DeathOtherCount; k++)
             {
+                if (RavineRandom.RangeFloat() >= tickRules.deathDropChance) continue;
                 ObjectInfo other = registry.GetDense(rules.OtherDense[p.DeathOtherStart + k]);
                 Vector2Int point = Extension.GetRandomPointAround(pos, p.DeathFactor);
                 PushAdd(Position2Int.Pack(point), other, ring);

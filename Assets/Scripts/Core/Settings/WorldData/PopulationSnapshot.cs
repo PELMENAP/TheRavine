@@ -8,7 +8,7 @@ namespace TheRavine.Base
 {
     public sealed class PopulationSnapshot
     {
-        public const int Version = 13;
+        public const int Version = 14;
         public const int MaxHelpEntries = 32;
         public const int MinVersion = 7;
         public const int GeneCount = 66;
@@ -32,6 +32,10 @@ namespace TheRavine.Base
             public bool Wild;
             public byte Arm;
             public byte Crossover;
+            // Assigned slot in SharedBrainPool (-1 when not pooled / loaded from v7-v13).
+            public short BrainSlot;
+            // Development stage (0 = fledgling, higher = more developed; progress only).
+            public byte Stage;
             public float X, Z, Storage, Hunger, LearningRate, GradientNorm, Entropy;
             public double ElectionRemaining;
             // What the colony knows how to make: bits of RecipeMemory.
@@ -143,7 +147,7 @@ namespace TheRavine.Base
             foreach (var c in Colonies)
             {
                 Require(c.Id > 0 && c.Id <= LastColonyId && colonies.Add(c.Id), "invalid or duplicate colony ID");
-                Require(c.Leader >= 0 && c.Leader <= LastEntityId && c.Arm < (int)ColonyArm.Count && c.Crossover < (int)CrossoverMode.Count && !(hasWild && c.Wild), "invalid colony");
+                Require(c.Leader >= 0 && c.Leader <= LastEntityId && c.Arm < (int)ColonyArm.Count && c.Crossover < (int)CrossoverMode.Count && c.BrainSlot >= -1 && c.BrainSlot < MaxColonies && !(hasWild && c.Wild), "invalid colony");
                 hasWild |= c.Wild;
                 Require(WorldCoordinate(c.X) && WorldCoordinate(c.Z) && PositiveOrZero(c.Storage) && c.Hunger >= 0 && c.Hunger <= 1 && Duration(c.ElectionRemaining), "invalid nest");
                 Require(PositiveOrZero(c.LearningRate) && PositiveOrZero(c.GradientNorm) && PositiveOrZero(c.Entropy), "invalid colony genome");

@@ -16,10 +16,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float colonyHungerTau = 120f;
     [SerializeField, FrameField] private float kinDeathRadius = 12f;
     [SerializeField, FrameField] private float kinDeathStress = 0.5f;
-    [SerializeField] private bool simulationLogEnabled = false;
-    [SerializeField] private float simulationLogIntervalSeconds = 10f;
-    [SerializeField] private bool behaviourDescriptorsEnabled;
-    [SerializeField] private bool lifeLogEnabled;
+
     [SerializeField] private float colonyGenomeMutationChance = 0.5f;
     [SerializeField] private float colonyGenomeInitialSpread;
     [SerializeField] private float armSpeechMutedFraction;
@@ -256,10 +253,7 @@ public sealed partial class SimulationRules
     public float ColonyHungerTau => colonyHungerTau;
     public float KinDeathRadius => kinDeathRadius;
     public float KinDeathStress => kinDeathStress;
-    public bool SimulationLogEnabled => simulationLogEnabled;
-    public float SimulationLogIntervalSeconds => simulationLogIntervalSeconds;
-    public bool LifeLogEnabled => lifeLogEnabled;
-    public bool BehaviourDescriptorsEnabled => behaviourDescriptorsEnabled;
+
     public float ColonyGenomeInitialSpread => colonyGenomeInitialSpread;
     public float ColonyGenomeMutationChance => colonyGenomeMutationChance;
     public float ArmSpeechMutedFraction => armSpeechMutedFraction;

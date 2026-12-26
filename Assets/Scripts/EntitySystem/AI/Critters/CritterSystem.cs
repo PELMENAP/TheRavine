@@ -996,7 +996,8 @@ namespace TheRavine.EntitySystem.Critters
         private void LeaveThread(float2 position)
         {
             SimulationRules rules = SimulationRules.Active;
-            if (rules.CritterThreadId > 0 && rules.CritterThreadUnits > 0) _env.TryLeaveObject(position, rules.CritterThreadId, rules.CritterThreadUnits);
+            if (rules.CritterThreadId > 0 && rules.CritterThreadUnits > 0 && RavineRandom.RangeFloat() < rules.CritterThreadChance)
+                _env.TryLeaveObject(position, rules.CritterThreadId, rules.CritterThreadUnits);
         }
 
         public void Dispose()

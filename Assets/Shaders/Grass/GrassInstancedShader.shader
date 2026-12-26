@@ -8,10 +8,10 @@ Shader "The Ravine/ChunkGrassShader"
 
         [Header(Wind)]
         _WindMap ("Wind Map", 2D) = "gray" {}
-        _WindStrength ("Wind Strength", Float) = 0.25
+        _WindStrength ("Wind Strength", Float) = 0.08
         _WindMapScale ("Wind Map Scale", Float) = 0.01
         _WindVelocity ("Wind Velocity", Vector) = (0.05, 0.02, 0, 0)
-        _GustLean ("Gust Lean", Range(0, 1)) = 0.35
+        _GustLean ("Gust Lean", Range(0, 1)) = 0.12
 
         [Header(Coloring)]
         _InstanceColorBlend ("Instance Color Blend", Range(0, 1)) = 1.0

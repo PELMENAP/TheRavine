@@ -5,18 +5,21 @@ public sealed class WarmthField
     private readonly float[] _heat;
     private readonly int     _mask;
     private readonly float   _invCell;
+    private readonly float   _cellSize;
     private float _scale = 1f;
 
     private const float RenormalizeBelow = 1e-12f;
 
     public float Total { get; private set; }
+    public float CellSize => _cellSize;
 
     public WarmthField(float cellSize, int buckets)
     {
         int n = math.ceilpow2(math.max(buckets, 1));
-        _heat    = new float[n];
-        _mask    = n - 1;
-        _invCell = 1f / math.max(cellSize, 0.01f);
+        _heat     = new float[n];
+        _mask     = n - 1;
+        _cellSize = math.max(cellSize, 0.01f);
+        _invCell  = 1f / _cellSize;
     }
 
     public int Index(float2 position)

@@ -46,6 +46,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     [SerializeField] private SimulationRules rules;
     [SerializeField] private SkillAtlas skillAtlas;
 
+    [Header("Debug")]
+    [SerializeField] private ColonyDebugSettings debugSettings;
+
     [Header("Speech audio")]
     [SerializeField] private bool speechAudio = true;
     [SerializeField, Min(0f)] private float agentAudioStride = 1.6f;
@@ -82,7 +85,6 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 
 #if UNITY_EDITOR
     [Header("Nest views")]
-    [SerializeField] private bool showNestViews = true;
     [SerializeField] private NestDebugView nestViewPrefab;
     private readonly List<NestDebugView> _nestViews = new();
 #endif
@@ -102,7 +104,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private double _lastWarmthDecayTime;
     private int _energyConsumers;
     public EnergyLedger Energy => _ledger;
-    public bool EnergySamplingRequired => _energyConsumers > 0 || SimulationRules.Active.SimulationLogEnabled
+    public bool EnergySamplingRequired => _energyConsumers > 0 || ColonyDebugSettings.Active.SimulationLogEnabled
         || (_codex != null && _codex.NeedsEnergySamples);
     private WorldCodexService _codex;
     private ColonyLegislator _legislator;
@@ -110,8 +112,11 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private ColonyTrader _trader;
     private IDisposable _economySave;
     private IDisposable _codexSave;
+    private IDisposable _brainSave;
+    private SharedBrainPool _brainPool;
     private double _lastCodexTime;
     public WorldCodexService Codex => _codex;
+    public SharedBrainPool BrainPool => _brainPool;
 
     public void RegisterEnergyConsumer() => _energyConsumers++;
     public void UnregisterEnergyConsumer() => _energyConsumers = Math.Max(_energyConsumers - 1, 0);
@@ -288,13 +293,13 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                 _soilFeed.Update(FoodIndex, _map);
                 _nextSoilFeedTime = now + SimulationRules.Active.EcologyTickInterval;
             }
-            if (SimulationRules.Active.SimulationLogEnabled && now + SimulationRules.Active.EcologyTickInterval >= _nextSimulationLogTime)
+            if (ColonyDebugSettings.Active.SimulationLogEnabled && now + SimulationRules.Active.EcologyTickInterval >= _nextSimulationLogTime)
                 _food?.Biosphere?.RequestElementMass();
-            if (SimulationRules.Active.SimulationLogEnabled && now >= _nextSimulationLogTime)
+            if (ColonyDebugSettings.Active.SimulationLogEnabled && now >= _nextSimulationLogTime)
             {
                 _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Active.SystemFlagsLabel(), scenario, _anomalies, _scenarioOrigin);
                 _simulationLog.Sample(now, _colonies, _entities.Count, _ledger, _evolution, _speech, _descriptors, _entities, maxPopulation, _motifs, _canvas, _food?.Biosphere, FoodIndex, _food?.Critters, _economy, _knowledge);
-                _nextSimulationLogTime = now + SimulationRules.Active.SimulationLogIntervalSeconds;
+                _nextSimulationLogTime = now + ColonyDebugSettings.Active.SimulationLogIntervalSeconds;
             }
             if (now >= _tickStartTime)
             {
@@ -548,6 +553,12 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private void Awake()
     {
         SimulationRules.ReleaseVariant();
+        ColonyDebugSettings.Bind(debugSettings);
+        if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry activeWorld) && activeWorld.HasLoadedWorld
+            && TheRavine.Base.WorldRegistry.TryGetSafeWorldDirectory(activeWorld.GetCurrentWorldId(), out string worldDir))
+            NeuralModelStorage.SetWorldDirectory(worldDir);
+        else
+            NeuralModelStorage.ClearWorldDirectory();
         SimulationRules resolved = ResolveRules();
         SimulationRules applied = resolved != null ? resolved.CreateLawApplied() : null;
         applied?.ApplyWorldFeatures(WorldFeatures());
@@ -580,10 +591,10 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         ServiceLocator.Register(_speech, disposeOnClear: false);
         _noveltyProgress = new NoveltyProgressSystem(_capacity);
         ServiceLocator.Register(_noveltyProgress, disposeOnClear: false);
-        bool logging = SimulationRules.Active.SimulationLogEnabled;
+        bool logging = ColonyDebugSettings.Active.SimulationLogEnabled;
         _experimentLogs = AgentExperimentLogs.Create(_capacity,
-            logging && SimulationRules.Active.BehaviourDescriptorsEnabled,
-            logging ? SimulationRules.Active.MotifTopK : 0);
+            logging && ColonyDebugSettings.Active.BehaviourDescriptorsEnabled,
+            logging ? ColonyDebugSettings.Active.MotifTopK : 0);
         _descriptors = _experimentLogs?.Descriptors;
         _motifs = _experimentLogs?.Motifs;
         if (_descriptors != null) ServiceLocator.Register(_descriptors, disposeOnClear: false);
@@ -615,7 +626,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         ServiceLocator.Register(_warmth);
         _colonies = new ColonyRegistry();
         ServiceLocator.Register(_colonies, disposeOnClear: false);
-        if (SimulationRules.Active.SimulationLogEnabled)
+        if (ColonyDebugSettings.Active.SimulationLogEnabled)
         {
             var sim = SimulationRules.Active;
             _anomalies = new AnomalyDetector(sim.AnomalyPairCapacity, sim.AnomalyLoopWindow, sim.AnomalyReliefPairThreshold, sim.AnomalyMinInvestment);
@@ -627,6 +638,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         {
             _checkpointRegistry = registry;
             registry.RegisterPopulation(CapturePopulation);
+            if (ServiceLocator.Services.TryGet(out TheRavine.Base.AutosaveCoordinator autosave))
+                _brainSave = autosave.SubscribeBeforeSave(SaveBrainsForWorldAsync);
         }
         _planner = new MovePlanner(_motion);
         _planner.BindColonies(_colonies);
@@ -648,7 +661,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         ServiceLocator.Register(_population, disposeOnClear: false);
         _population.ColonyFactory = AddRuntimeColony;
         _population.Spawned += RaiseSpawned;
-        if (SimulationRules.Active.LifeLogEnabled)
+        if (ColonyDebugSettings.Active.LifeLogEnabled)
         {
             _lifeLog = new LifeEventLog();
             _population.LifeLog = _lifeLog;
@@ -835,10 +848,30 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private ColonyState AddColony(Vector3 position, bool wild = false, TheRavine.Base.PopulationSnapshot.Colony? saved = null,
         ColonyArm? arm = null, CrossoverMode? crossover = null)
     {
+        EnsureBrainPool();
+        int slot;
+        if (saved.HasValue && saved.Value.BrainSlot >= 0)
+        {
+            slot = _brainPool.NormalizeSlot(saved.Value.BrainSlot);
+            _brainPool.AdvancePast(slot);
+        }
+        else
+        {
+            slot = _brainPool.AllocateSlot();
+        }
+
+        var brain = _brainPool[slot];
         var colony = _colonies.Add(new Unity.Mathematics.float2(position.x, position.z),
-            new SharedHierarchicalBrain(InputVectorizer.VectorSize, lstmHidden, SimulationRules.Active.WideSocialExecutor), _capacity, wild, saved, arm, crossover);
+            brain, _capacity, wild, saved, arm, crossover, slot, ownsBrain: false);
+        _brainPool.ConfigureSlotOnce(slot, colony.Arm, colony.Genome);
         _skills.PublishColony(colony.Index, colony.SkillTopology);
         return colony;
+    }
+
+    private void EnsureBrainPool()
+    {
+        _brainPool ??= new SharedBrainPool(SimulationRules.Active.SharedBrainCount, InputVectorizer.VectorSize, lstmHidden,
+            SimulationRules.Active.WideSocialExecutor);
     }
 
     // A colony founded by a bud: everything a start colony gets, after the simulation started.
@@ -846,9 +879,78 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     {
         var colony = AddColony(new Vector3(site.x, transform.position.y, site.y), false, null, arm, crossover);
 #if UNITY_EDITOR
-        if (showNestViews) CreateNestView(colony);
+        if (ColonyDebugSettings.Active.ShowNestViews) CreateNestView(colony);
 #endif
         return colony;
+    }
+
+    private bool IsNearViewer(Unity.Mathematics.float2 position)
+    {
+        var rules = SimulationRules.Active;
+        if (!rules.FarColonySimEnabled || rules.FarColonyActiveRadius <= 0f) return true;
+        float r2 = rules.FarColonyActiveRadius * rules.FarColonyActiveRadius;
+        if (_players.Count > 0)
+        {
+            for (int i = 0; i < _players.Count; i++)
+                if (math.distancesq(_players.PositionAt(i), position) <= r2) return true;
+            return false;
+        }
+        if (_cullCamera == null) _cullCamera = Camera.main;
+        if (_cullCamera != null)
+        {
+            Vector3 cp = _cullCamera.transform.position;
+            return math.distancesq(new float2(cp.x, cp.z), position) <= r2;
+        }
+        return true;
+    }
+
+    private void UpdateColonyLod(double now)
+    {
+        var rules = SimulationRules.Active;
+        if (!rules.FarColonySimEnabled || _colonies == null) return;
+        float activeR = rules.FarColonyActiveRadius;
+        float exitR = activeR + rules.FarColonyHysteresis;
+        float enter2 = activeR * activeR;
+        float exit2 = exitR * exitR;
+        bool hasViewer = _players.Count > 0;
+        if (!hasViewer && _cullCamera == null) _cullCamera = Camera.main;
+        hasViewer |= _cullCamera != null;
+        if (!hasViewer)
+        {
+            for (int c = 0; c < _colonies.Count; c++) _colonies[c].IsFar = false;
+            return;
+        }
+
+        ServiceLocator.Services.TryGet(out ObjectSystem objects);
+        for (int c = 0; c < _colonies.Count; c++)
+        {
+            var colony = _colonies[c];
+            if (colony.IsWild) continue;
+            float2 pos = colony.Nest.Position;
+            float minDist2 = float.MaxValue;
+            if (_players.Count > 0)
+            {
+                for (int i = 0; i < _players.Count; i++)
+                    minDist2 = math.min(minDist2, math.distancesq(_players.PositionAt(i), pos));
+            }
+            else
+            {
+                Vector3 cp = _cullCamera.transform.position;
+                minDist2 = math.distancesq(new float2(cp.x, cp.z), pos);
+            }
+
+            bool wasFar = colony.IsFar;
+            bool nowFar = wasFar ? minDist2 > enter2 : minDist2 > exit2;
+            colony.IsFar = nowFar;
+            if (wasFar && !nowFar && objects != null)
+                ColonyDevelopment.MaterializeSites(colony, _map, objects.infoRegistry, now);
+            if (nowFar && now >= colony.NextFarTick)
+            {
+                double dt = colony.NextFarTick > 0d ? Math.Max(rules.FarColonyTickInterval, now - (colony.NextFarTick - rules.FarColonyTickInterval)) : rules.FarColonyTickInterval;
+                colony.NextFarTick = now + rules.FarColonyTickInterval;
+                ColonyApproximator.Step(colony, (float)dt, rules, _ledger, now);
+            }
+        }
     }
 
 
@@ -864,53 +966,34 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private string ColonyModelName(ColonyState colony)
         => NeuralModelStorage.ColonyFileName(BrainModelName(colony.Brain.WideSocialExecutor), colony.ColonyId);
 
+    private UniTask SaveBrainsForWorldAsync(CancellationToken token)
+    {
+        if (!_simulationStarted || _brainPool == null || !TheRavine.Base.WorldAuthority.IsAuthority)
+            return UniTask.CompletedTask;
+        return _brainPool.SaveAsync(BrainModelName(SimulationRules.Active.WideSocialExecutor), token);
+    }
+
     private async UniTaskVoid SaveBestBrainAsync()
     {
-        for (int c = 0; c < _colonies.Count; c++)
-        {
-            var colony = _colonies[c];
-            if (colony.Brain == null) continue;
-            await NeuralModelStorage.SaveAsync(colony.Brain.ToSnapshot(), ColonyModelName(colony), destroyCancellationToken);
-        }
+        if (_brainPool == null) return;
+        await _brainPool.SaveAsync(BrainModelName(SimulationRules.Active.WideSocialExecutor), destroyCancellationToken);
     }
 
     private async UniTask LoadBrainAsync(CancellationToken token)
     {
-        SharedHierarchicalBrain fallback = null;
-
-        for (int c = 0; c < _colonies.Count; c++)
+        EnsureBrainPool();
+        string baseName = BrainModelName(SimulationRules.Active.WideSocialExecutor);
+        int loaded = await _brainPool.LoadAsync(baseName, token);
+        if (loaded > 0)
         {
-            var colony   = _colonies[c];
-            bool wideSocial = colony.Brain.WideSocialExecutor;
-            string file  = ColonyModelName(colony);
-            var snapshot = await NeuralModelStorage.LoadAsync<SharedBrainSnapshot>(file, token);
-            token.ThrowIfCancellationRequested();
-            var brain    = snapshot != null
-                ? SharedHierarchicalBrain.FromSnapshot(snapshot, InputVectorizer.VectorSize, lstmHidden, wideSocial)
-                : null;
-
-            if (brain == null)
+            for (int c = 0; c < _colonies.Count; c++)
             {
-                if (!colony.IsWild && colony.Index >= _firstExtraColony) continue;
-                if (fallback == null)
-                {
-                    var shared = await NeuralModelStorage.LoadAsync<SharedBrainSnapshot>(BrainModelName(wideSocial), token);
-                    token.ThrowIfCancellationRequested();
-                    fallback = shared != null
-                        ? SharedHierarchicalBrain.FromSnapshot(shared, InputVectorizer.VectorSize, lstmHidden, wideSocial)
-                        : null;
-                    if (fallback == null)
-                    {
-                        RavineLog.Warning($"Колония {colony.ColonyId}: снапшот {file} не загружен, используется новый мозг");
-                        continue;
-                    }
-                    brain = fallback;
-                }
-                else brain = new SharedHierarchicalBrain(fallback);
-                RavineLog.Warning($"Колония {colony.ColonyId}: снапшот {file} не загружен, взят общий {BrainModelName(wideSocial)}");
+                var colony = _colonies[c];
+                if (colony.BrainSlot < 0) continue;
+                var brain = _brainPool[colony.BrainSlot];
+                if (!ReferenceEquals(brain, colony.Brain))
+                    ApplyLoadedBrain(colony, brain, "saved");
             }
-
-            if (!ReferenceEquals(brain, colony.Brain)) ApplyLoadedBrain(colony, brain, snapshot != null && ReferenceEquals(brain, snapshot.Brain) ? "saved" : "fallback");
         }
     }
 
@@ -926,7 +1009,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             if (!e.IsDisposed) e.Brain.ReplaceBrain(brain);
         }
 
-        old?.Dispose();
+        if (colony.OwnsBrain) old?.Dispose();
     }
 
     
@@ -991,6 +1074,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         var saved = registry?.LoadedPopulation;
         try
         {
+            EnsureBrainPool();
             if (saved == null) CreateColonies(foodIndex);
             else RestoreColonies(saved);
             ApplyScenarioFood(foodIndex);
@@ -998,7 +1082,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             _economy?.Bind(saved == null);
             _population.Economy = _economy;
             if (_economy != null) _food.Caravans = _economy.Caravans;
-            if (useSavedBrain)
+            bool worldBrains = registry != null && registry.HasLoadedWorld;
+            if (worldBrains || useSavedBrain)
             {
                 try { await LoadBrainAsync(token); }
                 catch (OperationCanceledException) { return; }
@@ -1010,25 +1095,50 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                 RestoreAgents(saved);
                 SettleWallets();
             }
-            else if (scenario != null && scenario.ColonyCount > 0 && scenario.FoundersPerColony > 0)
+            else
             {
+                var simRules = SimulationRules.Active;
+                ServiceLocator.Services.TryGet(out ObjectSystem stageObjects);
+                var stageRegistry = stageObjects != null ? stageObjects.infoRegistry : null;
+                double now = SimulationClock.TimeD;
+                var extraByColony = new int[_colonies.Count];
                 for (int c = 0; c < _colonies.Count; c++)
                 {
                     var colony = _colonies[c];
                     if (colony.IsWild) continue;
-                    var template = SimulationRules.Active.DrawFounderBuilding();
-                    for (int i = 0; i < scenario.FoundersPerColony; i++) SpawnEntity(_population.RandomPosition(colony), colony, FounderContext(colony, template));
+                    int stage = ColonyDevelopment.DrawStage(simRules);
+                    ColonyDevelopment.ApplyStage(colony, stage, simRules, stageRegistry, now, out extraByColony[c]);
+                    if (IsNearViewer(colony.Nest.Position))
+                        ColonyDevelopment.MaterializeSites(colony, _map, stageRegistry, now);
                 }
-            }
-            else
-            {
-                var templates = new FounderBuildingTemplate[_population.CivilCount];
-                for (int c = 0; c < templates.Length; c++) templates[c] = SimulationRules.Active.DrawFounderBuilding();
-                for (int i = 0; i < initialCount; i++)
+
+                if (scenario != null && scenario.ColonyCount > 0 && scenario.FoundersPerColony > 0)
                 {
-                    int c = i % _population.CivilCount;
-                    var colony = _colonies[c];
-                    SpawnEntity(_population.RandomPosition(colony), colony, FounderContext(colony, templates[c]));
+                    for (int c = 0; c < _colonies.Count; c++)
+                    {
+                        var colony = _colonies[c];
+                        if (colony.IsWild) continue;
+                        var template = simRules.DrawFounderBuilding();
+                        int count = scenario.FoundersPerColony + extraByColony[c];
+                        for (int i = 0; i < count; i++) SpawnEntity(_population.RandomPosition(colony), colony, FounderContext(colony, template));
+                    }
+                }
+                else
+                {
+                    var templates = new FounderBuildingTemplate[_population.CivilCount];
+                    for (int c = 0; c < templates.Length; c++) templates[c] = simRules.DrawFounderBuilding();
+                    for (int i = 0; i < initialCount; i++)
+                    {
+                        int c = i % _population.CivilCount;
+                        var colony = _colonies[c];
+                        SpawnEntity(_population.RandomPosition(colony), colony, FounderContext(colony, templates[c]));
+                    }
+                    for (int c = 0; c < _population.CivilCount; c++)
+                    {
+                        var colony = _colonies[c];
+                        for (int k = 0; k < extraByColony[c]; k++)
+                            SpawnEntity(_population.RandomPosition(colony), colony, FounderContext(colony, templates[c]));
+                    }
                 }
             }
         }
@@ -1141,8 +1251,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _population.ProcessPendingJoins();
         _population.ProcessPendingBodies();
         _population.TickPredators();
-        for (int c = 0; c < _colonies.Count; c++) _colonies[c].Brain.ApplyPendingGradients();
+        _brainPool?.ApplyPendingGradients();
         _food.PruneUnloaded();
+        UpdateColonyLod(SimulationClock.TimeD);
         TickNests();
         TickColonies();
         _population.TickBudding();
@@ -1204,7 +1315,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         for (int i = start; i < end; i++)
         {
             var e = _tickSnapshot[i];
-            if (!IsTickable(e)) continue;
+            if (!IsTickable(e) || (e.Colony != null && e.Colony.IsFar)) continue;
             if (!e.BeginCycle()) continue;
 
             BatchIdx slot = _batchMap.Next;
@@ -1263,12 +1374,12 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 
     private void BeginColonyBatches()
     {
-        for (int c = 0; c < _colonies.Count; c++) _colonies[c].Brain.BeginDecisionBatch();
+        _brainPool?.BeginDecisionBatches();
     }
 
     private void RunColonyDecisions()
     {
-        for (int c = 0; c < _colonies.Count; c++) _colonies[c].Brain.RunDecisions();
+        _brainPool?.RunDecisions();
     }
 
     private void RunFlocking()
@@ -1299,6 +1410,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         for (int c = 0; c < _colonies.Count; c++)
         {
             var colony  = _colonies[c];
+            if (colony.IsFar) continue;
             var members = colony.Members;
             colony.TickEma(dt);
             if (colony.IsWild)
@@ -1414,11 +1526,12 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _lastNestTime = now;
 
         var r = SimulationRules.Active;
-        for (int c = 0; c < _colonies.Count; c++) _colonies[c].Nest.BeginTick(dt);
+        for (int c = 0; c < _colonies.Count; c++) if (!_colonies[c].IsFar) _colonies[c].Nest.BeginTick(dt);
 
         for (int c = 0; c < _colonies.Count; c++)
         {
             var colony  = _colonies[c];
+            if (colony.IsFar) continue;
             var members = colony.Members;
             int atNest  = 0, restingAtNest = 0, hungryAtNest = 0, nursesAtNest = 0, far = 0;
             float fill  = 0f, diet = 0f, ghrelin = 0f;
@@ -1593,7 +1706,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 #if UNITY_EDITOR
     private void CreateNestViews()
     {
-        if (!showNestViews) return;
+        if (!ColonyDebugSettings.Active.ShowNestViews) return;
         for (int c = 0; c < _colonies.Count; c++) CreateNestView(_colonies[c]);
     }
 
@@ -1628,6 +1741,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _checkpointRegistry = null;
         _codexSave?.Dispose();
         _economySave?.Dispose();
+        _brainSave?.Dispose();
+        _brainSave = null;
         var services = ServiceLocator.Services;
         services.Unregister(_thresholds);
         services.Unregister(_skills);
@@ -1736,6 +1851,10 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _helpLog?.Dispose();
         _grid.Dispose();
         _colonies?.Dispose();
+        _brainPool?.Dispose();
+        _brainPool = null;
+        ColonyDebugSettings.Release();
+        NeuralModelStorage.ClearWorldDirectory();
         ContextSlabs.DisposeAll();
     }
 }

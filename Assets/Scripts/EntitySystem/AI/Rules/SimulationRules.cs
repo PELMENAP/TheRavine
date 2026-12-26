@@ -208,7 +208,14 @@ public sealed partial class SimulationRules : ScriptableObject
         if (!(taskWarmthLow > 0f)) taskWarmthLow = 1f;
         if (!(taskStorageLow > 0f)) taskStorageLow = 1f;
         if (!(warmthDecayPerSecond >= 0f)) warmthDecayPerSecond = 0f;
-        if (!(simulationLogIntervalSeconds >= 1f)) simulationLogIntervalSeconds = 1f;
+        if (!(warmthBiomassBonus >= 0f)) warmthBiomassBonus = 0f;
+        if (!(warmthBiomassRef > 0f)) warmthBiomassRef = 1f;
+        if (!(warmthAltitudeDrop >= 0f)) warmthAltitudeDrop = 0f;
+        if (!(warmthAltitudeMaxLoss >= 0f)) warmthAltitudeMaxLoss = 0f;
+        if (!(warmthAmbientDrainMul >= 0f)) warmthAmbientDrainMul = 0f;
+        if (!(warmthAmbientDrainMin > 0f)) warmthAmbientDrainMin = 0.1f;
+        if (!(warmthAmbientDrainMax >= warmthAmbientDrainMin)) warmthAmbientDrainMax = warmthAmbientDrainMin;
+
         if (!(ltcTauMin > 0f)) ltcTauMin = DelayedPerceptron.TauEpsilon;
         if (!(ltcTauMax >= ltcTauMin)) ltcTauMax = float.MaxValue;
         if (!(nurseLeashRate >= 0f)) nurseLeashRate = 0f;

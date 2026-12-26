@@ -190,7 +190,7 @@ public sealed class BehaviourDescriptorLog : IAgentSoaTable, IDisposable
     {
         try
         {
-            string dir = NeuralModelStorage.BaseDirectory;
+            string dir = NeuralModelStorage.DebugDirectory;
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
             _writer = new StreamWriter(Path.Combine(dir, $"behaviour_descriptors_{stamp}.csv"), false, new UTF8Encoding(false));
             _writer.WriteLine(BuildHeader());

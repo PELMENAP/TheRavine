@@ -98,6 +98,18 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float compactionBodyEnergy = 100f;
     [SerializeField, FrameField] private float compactionReferenceSpeed = 3f;
     [SerializeField, FrameField] private float warmthDecayPerSecond = 0.1f;
+    [Tooltip("Ambient warmth added in a chunk whose biomass (plants and wood) reaches warmthBiomassRef.")]
+    [SerializeField, FrameField] private float warmthBiomassBonus = 0.4f;
+    [Tooltip("Plants and wooden objects in a chunk at which warmthBiomassBonus is full.")]
+    [SerializeField, FrameField] private float warmthBiomassRef = 60f;
+    [Tooltip("Ambient warmth lost per world unit above the water level.")]
+    [SerializeField, FrameField] private float warmthAltitudeDrop = 0.004f;
+    [Tooltip("Greatest ambient warmth loss caused by altitude.")]
+    [SerializeField, FrameField] private float warmthAltitudeMaxLoss = 0.8f;
+    [Tooltip("How strongly ambient warmth lowers or raises basal drain (1 - ambient * mul).")]
+    [SerializeField, FrameField] private float warmthAmbientDrainMul = 0.25f;
+    [SerializeField, FrameField] private float warmthAmbientDrainMin = 0.7f;
+    [SerializeField, FrameField] private float warmthAmbientDrainMax = 1.5f;
     [SerializeField, FrameField] private float seasonPeriod = 600f;
     [SerializeField, FrameField] private float ecologyTickInterval = 0.5f;
     [SerializeField, FrameField] private float ecologyMaxStep = 2f;
@@ -205,6 +217,13 @@ public sealed partial class SimulationRules
     public float CompactionBodyEnergy => compactionBodyEnergy;
     public float CompactionReferenceSpeed => compactionReferenceSpeed;
     public float WarmthDecayPerSecond => warmthDecayPerSecond;
+    public float WarmthBiomassBonus => warmthBiomassBonus;
+    public float WarmthBiomassRef => warmthBiomassRef;
+    public float WarmthAltitudeDrop => warmthAltitudeDrop;
+    public float WarmthAltitudeMaxLoss => warmthAltitudeMaxLoss;
+    public float WarmthAmbientDrainMul => warmthAmbientDrainMul;
+    public float WarmthAmbientDrainMin => warmthAmbientDrainMin;
+    public float WarmthAmbientDrainMax => warmthAmbientDrainMax;
     public float SeasonPeriod => seasonPeriod;
     public float EcologyTickInterval => ecologyTickInterval;
     public float EcologyMaxStep => ecologyMaxStep;

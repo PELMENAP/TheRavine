@@ -48,7 +48,7 @@ public partial class EntityModel
         return mix.Count > 0;
     }
 
-    private float WarmthHere => _warmth != null ? _warmth.Read(_warmth.Index(Position2D)) : 0f;
+    private float WarmthHere => CreatureCore.ReadWarmth(_warmth, _map, _foodIndex, Position2D, in SimulationRules.Frame);
 
     // The offset of the step chooses the surroundings: its upper third the hearth, its lower third the frost. What is not there cannot be chosen.
     private CraftAmbient ChooseAmbient(float offset, in SimulationRules.RulesFrame r)

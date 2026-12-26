@@ -81,7 +81,7 @@ public partial class SharedHierarchicalBrain
 
         if (ConflictCycle()) MeasureConflict();
 
-        var plasticity = PlasticitySettings.From(rules, rules.SimulationLogEnabled, _recycleNeurons);
+        var plasticity = PlasticitySettings.From(rules, ColonyDebugSettings.Active.SimulationLogEnabled, _recycleNeurons);
         coordinator.ApplyAccumulatedGradients(lr, decay, GlobalDiagnostics, in plasticity);
         for (int i = 0; i < GoalCount; i++)
             executors[i].ApplyAccumulatedGradients(lr, decay, GlobalDiagnostics, in plasticity);

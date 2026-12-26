@@ -34,6 +34,12 @@ public static class BranchMenu
         SpruceDeathPattern,
     };
 
+    private static readonly string[] FallenTrees =
+    {
+        TreeFolder + "/Birch/Dead/DeadBirch.asset",
+        TreeFolder + "/Spruce/Dead/DeadSpruce.asset",
+    };
+
     // The profile of what lies under a tree takes the place, height and climate of the grown tree it lies under.
     private static readonly string[] TreeProfiles = { "Birch", "Spruce" };
 
@@ -68,6 +74,8 @@ public static class BranchMenu
 
         for (int i = 0; i < DeathPatterns.Length; i++)
             EnsureCopies(Tag, DeathPatterns[i], info, DeathPatterns[i] == SpruceDeathPattern ? SpruceDeathBranches : BirchDeathBranches);
+        for (int i = 0; i < FallenTrees.Length; i++)
+            EnsureGather(Tag, FallenTrees[i], info);
         for (int i = 0; i < TreeProfiles.Length; i++) AddProfile(Tag, db.Generators[0], TreeProfiles[i], ItemId, info, true);
 
         AssetDatabase.SaveAssets();
@@ -112,6 +120,19 @@ public static class BranchMenu
         }
         if (added > 0) EditorUtility.SetDirty(pattern);
         return added;
+    }
+
+    internal static void EnsureGather(string tag, string path, ObjectInfo yield)
+    {
+        var tree = AssetDatabase.LoadAssetAtPath<ObjectInfo>(path);
+        if (tree == null)
+        {
+            Debug.LogError($"{tag} {path} not found, no branches can be gathered from it");
+            return;
+        }
+        if (tree.GatherYield != null) return;
+        tree.EditorAssignGather(yield, 1);
+        EditorUtility.SetDirty(tree);
     }
 
     internal static void AddProfile(string tag, MapGenerator generator, string tree, string id, ObjectInfo info, bool tuneBranch = false)

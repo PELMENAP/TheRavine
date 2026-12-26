@@ -273,7 +273,7 @@ public sealed class SimulationLog : IDisposable
     private readonly int[]    _helpEntries  = new int[ColonyRegistry.MaxColonies];
 
     private TextWriter _writer;
-    private readonly bool _perfColumns = SimulationRules.Active.PerfColumnsEnabled;
+    private readonly bool _perfColumns = ColonyDebugSettings.Active.PerfColumnsEnabled;
     private PerfRecorders _perf;
     private bool _disposed;
     private string _stamp;
@@ -306,7 +306,7 @@ public sealed class SimulationLog : IDisposable
         _prevAllocated = GC.GetAllocatedBytesForCurrentThread();
         try
         {
-            string dir = NeuralModelStorage.BaseDirectory;
+            string dir = NeuralModelStorage.DebugDirectory;
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
             _stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss", Inv);
             string path = Path.Combine(dir, $"simulation_log_{_stamp}.csv");
@@ -315,9 +315,9 @@ public sealed class SimulationLog : IDisposable
             _writer.Flush();
             if (_perfColumns) _perf = new PerfRecorders();
             SchedulingCounters.Enabled = _perfColumns;
-            var rules = SimulationRules.Active;
-            if (rules.ColonySpeechTableEnabled) _speechTables = new ColonySpeechTableLog(_stamp);
-            if (rules.BrainDistanceEnabled) _brainDistance = new BrainDistanceLog(_stamp, rules.BrainDistanceMaxColonies);
+            var debug = ColonyDebugSettings.Active;
+            if (debug.ColonySpeechTableEnabled) _speechTables = new ColonySpeechTableLog(_stamp);
+            if (debug.BrainDistanceEnabled) _brainDistance = new BrainDistanceLog(_stamp, debug.BrainDistanceMaxColonies);
             Application.quitting += Dispose;
         }
         catch (Exception e)
@@ -1476,7 +1476,7 @@ public sealed class SimulationLog : IDisposable
             }
             sb.Append("\n  ]\n}\n");
 
-            string path = Path.Combine(NeuralModelStorage.BaseDirectory, $"run_{_stamp}.json");
+            string path = Path.Combine(NeuralModelStorage.DebugDirectory, $"run_{_stamp}.json");
             AtomicFile.WriteAllBytes(path, new UTF8Encoding(false).GetBytes(sb.ToString()));
         }
         catch (Exception e)

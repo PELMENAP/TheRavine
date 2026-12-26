@@ -33,7 +33,7 @@ public sealed class LifeEventLog : IDisposable
 
         try
         {
-            string dir = NeuralModelStorage.BaseDirectory;
+            string dir = NeuralModelStorage.DebugDirectory;
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
             string path = Path.Combine(dir, $"life_log_{DateTime.Now.ToString("yyyyMMdd_HHmmss", Inv)}.csv");
             _writer = new StreamWriter(path, false, new UTF8Encoding(false));

@@ -8,6 +8,12 @@ public sealed class ColonyState : IDisposable
     public readonly int ColonyId;
     public readonly NestState Nest;
     public SharedHierarchicalBrain Brain { get; private set; }
+    public int BrainSlot { get; set; } = -1;
+    public bool OwnsBrain { get; set; } = true;
+    public int Stage { get; set; }
+    public bool IsFar { get; set; }
+    public double NextFarTick { get; set; }
+    public float ApproxBodyEnergy { get; set; }
     public string BrainOrigin { get; private set; } = "fresh";
     public int BrainDonorId { get; private set; }
     public const int TrainingGroups = 1 + SharedHierarchicalBrain.GoalCount;
@@ -352,7 +358,8 @@ public sealed class ColonyState : IDisposable
     public ColonyRegistry Registry => _registry;
 
     public ColonyState(ColonyRegistry registry, int index, int colonyId, float2 position, SharedHierarchicalBrain brain, int capacity,
-        bool wild = false, TheRavine.Base.PopulationSnapshot.Colony? saved = null, ColonyArm? arm = null, CrossoverMode? crossover = null)
+        bool wild = false, TheRavine.Base.PopulationSnapshot.Colony? saved = null, ColonyArm? arm = null, CrossoverMode? crossover = null,
+        int brainSlot = -1, bool ownsBrain = true)
     {
         IsWild = wild;
         var rules = SimulationRules.Active;
@@ -375,6 +382,9 @@ public sealed class ColonyState : IDisposable
         Tasks    = new ColonyTaskBoard(SimulationRules.Active.TaskCapacity);
         if (rules.BuildingsEnabled && !wild) Sites = new BuildSiteBoard();
         Brain    = brain;
+        OwnsBrain = ownsBrain;
+        BrainSlot = saved.HasValue && saved.Value.BrainSlot >= 0 ? saved.Value.BrainSlot : brainSlot;
+        Stage = saved.HasValue ? saved.Value.Stage : 0;
         if (saved is { } c)
         {
             Genome = new ColonyGenome { BaseLearningRate = c.LearningRate, MaxGradientNorm = c.GradientNorm, EntropyRegularization = c.Entropy };
@@ -386,8 +396,11 @@ public sealed class ColonyState : IDisposable
         }
         else Genome = ColonyGenome.Initial(rules.ColonyGenomeInitialSpread);
         if (rules.EconomyEnabled) TradeGenes = ColonyTradeGenes.Initial(rules);
-        brain?.SetArm(Arm, true);
-        brain?.SetLearningGenes(Genome);
+        if (ownsBrain)
+        {
+            brain?.SetArm(Arm, true);
+            brain?.SetLearningGenes(Genome);
+        }
         _members = new int[math.max(capacity, 4)];
         SkillTopology = SkillGraphTopology.Create(SkillAtlas.Active, SkillGraphTopology.DrawForestGenes());
     }
@@ -399,8 +412,11 @@ public sealed class ColonyState : IDisposable
         BrainOrigin = origin;
         BrainDonorId = donorColonyId;
         Brain = brain;
-        brain?.SetArm(Arm, false);
-        brain?.SetLearningGenes(Genome);
+        if (OwnsBrain)
+        {
+            brain?.SetArm(Arm, false);
+            brain?.SetLearningGenes(Genome);
+        }
     }
 
     public int AdultCount
@@ -499,7 +515,7 @@ public sealed class ColonyState : IDisposable
         Nest.Dispose();
         SkillTopology?.Dispose();
         SkillTopology = null;
-        Brain?.Dispose();
+        if (OwnsBrain) Brain?.Dispose();
         Brain = null;
         _memberCount = 0;
     }

@@ -6,6 +6,7 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 ## Population checkpoints
 
 - World authority captures live agents from motion slots and skips pending deaths. Colony IDs identify codex authors and optional brain files.
+- Population version 14 stores `BrainSlot` (`short`, `-1` for v7–v13) and `Stage` (`byte`, `0` for v7–v13) per colony so each colony keeps its assigned `SharedBrainPool` slot and development stage.
 - Population version 13 stores colony and agent ID high-water marks, experiment arm, learning genome, nest location, food, hunger and leader.
   Version 13 stores the next building cell and the cell count as 16-bit integers. Versions 7 through 12 store one byte each.
   Version 12 adds the best match of a colony for each recipe number and the quality of a held thing; earlier versions load with no record and a sound thing.

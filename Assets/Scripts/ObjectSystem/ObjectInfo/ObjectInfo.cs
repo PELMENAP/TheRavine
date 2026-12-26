@@ -115,6 +115,13 @@ public class ObjectInfo : ScriptableObject
     [Tooltip("Whoever stands beside it may trade on the exchange, without a colony near.")]
     [SerializeField] private bool isMarketTerminal;
 
+    [Header("Harvest")]
+    [Tooltip("Item object a creature can gather from this object without removing it (e.g. branches from a fallen tree).")]
+    [SerializeField] private ObjectInfo gatherYield;
+    [Tooltip("Units gathered per interaction.")]
+    [Min(1)]
+    [SerializeField] private int gatherAmount = 1;
+
     public ushort Id => id;
     public float StoneSize => stoneSize;
     public float Weight => weight;
@@ -127,6 +134,9 @@ public class ObjectInfo : ScriptableObject
     public bool IsRadio => isRadio;
     public bool IsSlotMachine => isSlotMachine;
     public bool IsMarketTerminal => isMarketTerminal;
+    public ObjectInfo GatherYield => gatherYield;
+    public int GatherAmount => gatherAmount;
+    public bool CanGather => gatherYield != null && gatherAmount > 0 && gatherYield.InventoryItemInfo != null;
     public WoodKind WoodKind => woodKind;
     public ushort DefaultAmount => defaultAmount;
     public ushort InitialPoolSize => initialPoolSize;
@@ -186,6 +196,12 @@ public class ObjectInfo : ScriptableObject
     public void EditorAssignWood(WoodKind value) => woodKind = value;
 
     public void EditorAssignEvolution(ObjectInfo value) => evolutionStep = value;
+
+    public void EditorAssignGather(ObjectInfo yield, int amount = 1)
+    {
+        gatherYield = yield;
+        gatherAmount = Mathf.Max(1, amount);
+    }
 #endif
 }
 

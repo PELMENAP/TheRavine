@@ -21,7 +21,9 @@ namespace TheRavine.Generator
         [Tooltip("Chance of a random tick on a living tree to drop one of the light materials of its death pattern, such as a branch.")]
         [Range(0f, 1f)] public float litterChance = 0.5f;
         [Tooltip("Pieces of one kind a chunk may hold before its trees stop dropping it.")]
-        [Min(0)] public int litterPerChunk = 8;
+        [Min(0)] public int litterPerChunk = 16;
+        [Tooltip("Chance for each extra item in an object's death pattern (such as branches or mushrooms) to drop when it dies.")]
+        [Range(0f, 1f)] public float deathDropChance = 0.6f;
         public AltitudeSoil altitudeSoil = AltitudeSoil.Default;
         [Min(1)] public int erosionEpochTicks = 300;
         [Min(0)] public int erosionMaxEpochsPerEntry = 3;

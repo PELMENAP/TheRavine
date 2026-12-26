@@ -61,23 +61,42 @@ public sealed partial class SimulationRules
     [Tooltip("Seconds after its founding in which a colony is not judged.")]
     [SerializeField] private float colonyMergeGrace = 600f;
 
-    [SerializeField] private bool colonySpeechTableEnabled;
-    [SerializeField] private bool brainDistanceEnabled;
-    [SerializeField] private int brainDistanceMaxColonies = 32;
+    [Tooltip("Fixed pool of shared neural brains distributed round-robin across civil colonies (and wild if pooled).")]
+    [SerializeField] private int sharedBrainCount = 3;
 
-    [SerializeField] private int motifTopK;
-    [SerializeField] private bool canvasExportEnabled;
-    [SerializeField] private float canvasDecay = 0.9f;
-    [SerializeField] private float canvasTerritorySpan;
+    [Header("Colony development stages")]
+    [Tooltip("New colonies can start at different stages of progress (extinct/degrading ones are assumed to have died out).")]
+    [SerializeField] private bool colonyStagesEnabled = true;
+    [SerializeField] private int colonyMaxStartStage = 4;
+    [SerializeField] private int colonyStageMemberBonus = 4;
+    [SerializeField] private float colonyStageStoragePerStage = 25f;
+    [SerializeField] private int colonyStageRecipesPerStage = 2;
+    [SerializeField] private int colonyStageSitesPerStage = 1;
 
-    public int MotifTopK => motifTopK;
-    public bool CanvasExportEnabled => canvasExportEnabled;
-    public float CanvasDecay => canvasDecay;
-    public float CanvasTerritorySpan => canvasTerritorySpan;
+    [Header("Far colony simulation")]
+    [Tooltip("Colonies outside active range step coarsely without running shared brain inference.")]
+    [SerializeField] private bool farColonySimEnabled = true;
+    [SerializeField] private float farColonyActiveRadius = 320f;
+    [SerializeField] private float farColonyHysteresis = 48f;
+    [SerializeField] private float farColonyTickInterval = 5f;
+    [SerializeField] private float farColonyStorageGrowthRate = 0.05f;
+    [SerializeField] private float farColonyMaxStorageMul = 2f;
+    [SerializeField] private float farColonySiteBuildRate = 0.1f;
 
-    public bool ColonySpeechTableEnabled => colonySpeechTableEnabled;
-    public bool BrainDistanceEnabled => brainDistanceEnabled;
-    public int BrainDistanceMaxColonies => brainDistanceMaxColonies;
+    public int SharedBrainCount => sharedBrainCount;
+    public bool ColonyStagesEnabled => colonyStagesEnabled;
+    public int ColonyMaxStartStage => colonyMaxStartStage;
+    public int ColonyStageMemberBonus => colonyStageMemberBonus;
+    public float ColonyStageStoragePerStage => colonyStageStoragePerStage;
+    public int ColonyStageRecipesPerStage => colonyStageRecipesPerStage;
+    public int ColonyStageSitesPerStage => colonyStageSitesPerStage;
+    public bool FarColonySimEnabled => farColonySimEnabled;
+    public float FarColonyActiveRadius => farColonyActiveRadius;
+    public float FarColonyHysteresis => farColonyHysteresis;
+    public float FarColonyTickInterval => farColonyTickInterval;
+    public float FarColonyStorageGrowthRate => farColonyStorageGrowthRate;
+    public float FarColonyMaxStorageMul => farColonyMaxStorageMul;
+    public float FarColonySiteBuildRate => farColonySiteBuildRate;
 
     public ReseedMode ReseedMode => reseedMode;
     public float ReseedWeightSigma => reseedWeightSigma;
@@ -119,10 +138,18 @@ public sealed partial class SimulationRules
             if (!(transplantSchedule[i].time >= 0f)) transplantSchedule[i].time = 0f;
             if (transplantSchedule[i].count < 0) transplantSchedule[i].count = 0;
         }
-        canvasDecay = math.clamp(canvasDecay, 0f, 0.999f);
-        if (!(canvasTerritorySpan >= 0f)) canvasTerritorySpan = 0f;
-        motifTopK = math.clamp(motifTopK, 0, BehaviourMotifLog.Slots);
-        brainDistanceMaxColonies = math.clamp(brainDistanceMaxColonies, 2, ColonyRegistry.MaxColonies);
+        sharedBrainCount = math.clamp(sharedBrainCount, 1, ColonyRegistry.MaxColonies);
+        colonyMaxStartStage = math.clamp(colonyMaxStartStage, 0, 8);
+        colonyStageMemberBonus = math.max(colonyStageMemberBonus, 0);
+        if (!(colonyStageStoragePerStage >= 0f)) colonyStageStoragePerStage = 0f;
+        colonyStageRecipesPerStage = math.max(colonyStageRecipesPerStage, 0);
+        colonyStageSitesPerStage = math.clamp(colonyStageSitesPerStage, 0, TheRavine.Base.PopulationSnapshot.MaxSitesPerColony);
+        if (!(farColonyActiveRadius >= 0f)) farColonyActiveRadius = 0f;
+        if (!(farColonyHysteresis >= 0f)) farColonyHysteresis = 0f;
+        if (!(farColonyTickInterval >= 0.5f)) farColonyTickInterval = 0.5f;
+        if (!(farColonyStorageGrowthRate >= 0f)) farColonyStorageGrowthRate = 0f;
+        if (!(farColonyMaxStorageMul >= 0f)) farColonyMaxStorageMul = 0f;
+        if (!(farColonySiteBuildRate >= 0f)) farColonySiteBuildRate = 0f;
         if (!(reseedWeightSigma >= 0f)) reseedWeightSigma = 0f;
         if (fissionMembers < 2) fissionMembers = 2;
         fissionShare = math.saturate(fissionShare);

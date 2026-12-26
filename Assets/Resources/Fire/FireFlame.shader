@@ -7,8 +7,8 @@ Shader "The Ravine/Effects/Fire Flame"
         _FlameWidth ("Width", Float) = 1.3
         _FlameSpread ("Tongue Spread", Float) = 0.55
         _FlameSpeed ("Scroll Speed", Float) = 2.4
-        _WindLean ("Wind Lean", Float) = 0.45
-        _MaxLean ("Max Lean", Float) = 1.2
+        _WindLean ("Wind Lean", Float) = 0.2
+        _MaxLean ("Max Lean", Float) = 0.45
         _TonguesPerSize ("Tongues Per Size", Float) = 3
         _SizeHeight ("Height From Size", Range(0, 1)) = 0.6
         _SizeLift ("Lift Along Tall Objects", Range(0, 1)) = 0.55

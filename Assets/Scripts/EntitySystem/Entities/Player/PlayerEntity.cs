@@ -199,8 +199,10 @@ namespace TheRavine.EntityControl
             CreatureCore.StepPassiveHeal(stats, digestion.WellFed, dt, in rules);
 
             if (map == null) ServiceLocator.Services.TryGet(out map);
+            if (foodIndex == null) ServiceLocator.Services.TryGet(out foodIndex);
             bool sheltered = CreatureCore.Sheltered(map, here, in rules);
-            float environmentMul = CreatureCore.EnvironmentDrainMul(digestion.WellFed, CreatureCore.ExposedAtNight(night, atNest, sheltered), mods.Fever, winter, in rules);
+            float ambientWarmth = CreatureCore.AmbientWarmth(map, foodIndex, here, in rules);
+            float environmentMul = CreatureCore.EnvironmentDrainMul(digestion.WellFed, CreatureCore.ExposedAtNight(night, atNest, sheltered), mods.Fever, winter, in rules, false, ambientWarmth);
             StepStress(dt, environmentMul, night || winter, in rules);
             float basalMul = tuning.BasalDrainMul * environmentMul * CreatureCore.StressDrainMul(stress.Effect, in rules) * immuneUpkeepMul * body.UpkeepMul(in rules);
             if (warmth == null) ServiceLocator.Services.TryGet(out warmth);
@@ -534,6 +536,7 @@ namespace TheRavine.EntityControl
             ResolveSimulation();
             if (map == null) ServiceLocator.Services.TryGet(out map);
             if (warmth == null) ServiceLocator.Services.TryGet(out warmth);
+            if (foodIndex == null) ServiceLocator.Services.TryGet(out foodIndex);
             ref readonly var r = ref SimulationRules.Frame;
             double now = SimulationClock.TimeD;
             float2 here = transformComponent != null ? ((float3)transformComponent.GetEntityPosition()).xz : float2.zero;
@@ -542,7 +545,7 @@ namespace TheRavine.EntityControl
             {
                 WellFed = 0f,
                 Fever = virology != null ? virology.Modifiers.Fever : 0f,
-                Warmth = warmth != null ? warmth.Read(warmth.Index(here)) : 0f,
+                Warmth = CreatureCore.ReadWarmth(warmth, map, foodIndex, here, in r),
                 Night = CreatureCore.IsNightPhase(CreatureCore.DayPhase(ref dayCycle), in r),
                 AtNest = body.AtNest,
                 Sheltered = CreatureCore.Sheltered(map, here, in r),

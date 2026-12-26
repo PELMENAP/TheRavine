@@ -30,12 +30,39 @@ public static class CreatureCore
     public static float SeasonFactor(bool winter, bool dormant, in SimulationRules.RulesFrame r)
         => dormant ? r.HibernateDrainMul : winter ? r.WinterDrainMul : 1f;
 
+    public static float AmbientWarmth(MapGenerator map, ChunkFoodIndex foodIndex, float2 position, in SimulationRules.RulesFrame r)
+    {
+        float biomass = foodIndex != null ? foodIndex.BiomassAt(position) : 0f;
+        float canopy = r.WarmthBiomassRef > 0f ? math.saturate(biomass / r.WarmthBiomassRef) : 0f;
+        float bonus = canopy * r.WarmthBiomassBonus;
+        float alt = 0f;
+        if (map != null)
+        {
+            float ground = map.SampleHeightBilinear(position.x, position.y);
+            alt = math.max(0f, MapGenerator.AboveWater(map.Ravine, ground, position.y, r.WaterLevel));
+        }
+        float loss = math.min(alt * r.WarmthAltitudeDrop, r.WarmthAltitudeMaxLoss);
+        return bonus - loss;
+    }
+
+    public static float AmbientDrainFactor(float ambientWarmth, in SimulationRules.RulesFrame r)
+        => r.WarmthAmbientDrainMul > 0f
+            ? math.clamp(1f - ambientWarmth * r.WarmthAmbientDrainMul, r.WarmthAmbientDrainMin, r.WarmthAmbientDrainMax)
+            : 1f;
+
+    public static float ReadWarmth(WarmthField warmth, MapGenerator map, ChunkFoodIndex foodIndex, float2 position, in SimulationRules.RulesFrame r)
+    {
+        float stored = warmth != null ? warmth.Read(warmth.Index(position)) : 0f;
+        return math.max(0f, stored + AmbientWarmth(map, foodIndex, position, in r));
+    }
+
     public static float EnvironmentDrainMul(float wellFed, bool exposedAtNight, float fever, bool winter,
-        in SimulationRules.RulesFrame r, bool dormant = false)
+        in SimulationRules.RulesFrame r, bool dormant = false, float ambientWarmth = 0f)
         => WellFedFactor(wellFed, in r)
          * NightFactor(exposedAtNight, in r)
          * FeverFactor(fever, in r)
-         * SeasonFactor(winter, dormant, in r);
+         * SeasonFactor(winter, dormant, in r)
+         * AmbientDrainFactor(ambientWarmth, in r);
 
     public static bool Sheltered(MapGenerator map, float2 position, in SimulationRules.RulesFrame r)
         => r.SheltersEnabled && map != null

@@ -119,6 +119,8 @@ public sealed partial class SimulationRules
     [SerializeField] private int critterThreadId;
     [Tooltip("Threads one struck wood eater leaves.")]
     [SerializeField] private int critterThreadUnits = 1;
+    [Tooltip("Chance that a struck wood eater leaves thread beside its body.")]
+    [SerializeField, Range(0f, 1f)] private float critterThreadChance = 0.25f;
     [Tooltip("Energy one bite of wood offers, before digestion and the diet share.")]
     [SerializeField] private float critterWoodBiteEnergy = 0.2f;
     [Tooltip("Share of a living tree one bite wears away; a worn-out object is removed.")]
@@ -367,6 +369,7 @@ public sealed partial class SimulationRules
 
     public int CritterThreadId => critterThreadId;
     public int CritterThreadUnits => critterThreadUnits;
+    public float CritterThreadChance => critterThreadChance;
 
     private int LeverTicks(int ticks) => lifeLeversEnabled ? math.clamp(ticks, 1, 8) : 1;
 
@@ -402,6 +405,7 @@ public sealed partial class SimulationRules
         critterGnawMinDiet = math.saturate(critterGnawMinDiet);
         critterThreadId = math.max(critterThreadId, 0);
         critterThreadUnits = math.max(critterThreadUnits, 0);
+        critterThreadChance = math.saturate(critterThreadChance);
         critterWoodBiteEnergy = math.max(critterWoodBiteEnergy, 0f);
         critterWoodBitePortion = math.saturate(critterWoodBitePortion);
         critterWoodDefence = math.clamp(critterWoodDefence, 0f, 0.99f);

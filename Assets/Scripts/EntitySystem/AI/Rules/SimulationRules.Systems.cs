@@ -11,7 +11,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private bool stressContagionEnabled = true;
     [SerializeField, FrameField] private bool playerStressEnabled = true;
 
-    [SerializeField] private bool perfColumnsEnabled;
+
     [SerializeField] private float stressHighThreshold = 0.6f;
     [SerializeField] private float coverageExploredThreshold = 0.02f;
     [SerializeField] private float anomalyLoopWindow = 30f;
@@ -32,7 +32,7 @@ public sealed partial class SimulationRules
     public float StressContagionRate => stressContagionRate;
     public float StressContagionRadius => stressContagionRadius;
 
-    public bool PerfColumnsEnabled => perfColumnsEnabled;
+
     public float StressHighThreshold => stressHighThreshold;
     public float CoverageExploredThreshold => coverageExploredThreshold;
     public float AnomalyLoopWindow => anomalyLoopWindow;
@@ -80,7 +80,8 @@ public sealed partial class SimulationRules
         AppendFlag(sb, "mate_loci", mateLociEnabled);
         AppendFlag(sb, "knowledge", knowledgeEnabled);
         AppendFlag(sb, "life_levers", lifeLeversEnabled);
-        AppendFlag(sb, "perf_columns", perfColumnsEnabled);
+        if (sb.Length > 0) sb.Append(' ');
+        sb.Append(ColonyDebugSettings.Active.FlagsLabel());
         return sb.ToString();
     }
 

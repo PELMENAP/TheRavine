@@ -532,6 +532,21 @@ public sealed partial class ColonyPopulation
         var mode  = rules.ReseedMode;
         string origin = kind + (mode == ReseedMode.MutatedClone ? "_mutated" : mode == ReseedMode.Fresh ? "_fresh" : "");
         colony.AdoptRecipes(donor, mode);
+        if (!colony.OwnsBrain)
+        {
+            if (mode == ReseedMode.Fresh)
+            {
+                colony.ResetGenome();
+                ReplaceColonyBrain(colony, colony.Brain, origin, 0, disposeOld: false);
+            }
+            else if (donor != null && donor.Brain != null)
+            {
+                colony.InheritGenome(donor.Genome, donor.TradeGenes);
+                colony.BrainSlot = donor.BrainSlot;
+                ReplaceColonyBrain(colony, donor.Brain, origin, donor.ColonyId, disposeOld: false);
+            }
+            return;
+        }
         if (mode == ReseedMode.Fresh)
         {
             var old = colony.Brain;
@@ -651,11 +666,22 @@ public sealed partial class ColonyPopulation
         return moved;
     }
 
-    private void ReplaceColonyBrain(ColonyState colony, SharedHierarchicalBrain brain, string origin, int donorColonyId)
+    private void ReplaceColonyBrain(ColonyState colony, SharedHierarchicalBrain brain, string origin, int donorColonyId, bool disposeOld = true)
     {
         var old = colony.Brain;
         colony.ReplaceBrain(brain, origin, donorColonyId);
-        if (old == null) return;
+        if (old == null || ReferenceEquals(old, brain)) return;
+
+        if (!disposeOld)
+        {
+            var members = colony.Members;
+            for (int i = 0; i < members.Length; i++)
+            {
+                var e = _entities[members[i]];
+                if (e != null && !e.IsDisposed && e.Brain != null) e.Brain.ReplaceBrain(brain);
+            }
+            return;
+        }
 
         for (int i = 0; i < _entities.Count; i++)
         {

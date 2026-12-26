@@ -24,14 +24,13 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 | `EntityManager` | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | MonoBehaviour: lifecycle, tick driver, colonies, visibility, brain saving |
 | `EntityModel` | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | One agent; partial files below |
 | `SoilShaderFeed` | `Assets/Scripts/EntitySystem/AI/Perception/SoilShaderFeed.cs` | soil, humus and compaction of 5x5 chunks to the grass shader, only when dirty; owned by `EntityManager` |
-| `SharedHierarchicalBrain` | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.cs` | One brain per colony, weights shared by its agents |
+| `SharedHierarchicalBrain` | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.cs` | Shared weights; `SharedBrainPool` owns the per-world pool (`sharedBrainCount`) |
+| `ColonyDebugSettings` | `Assets/Scripts/EntitySystem/AI/Debug/ColonyDebugSettings.cs` | Logs, canvas and editor nest views (ScriptableObject, all off by default) |
+| `ColonyDevelopment` / `ColonyApproximator` | `Assets/Scripts/EntitySystem/AI/Colony/` | Progress-only start stages; coarse simulation for far colonies without brain inference |
 | `SimulationRules` | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.cs` | All simulation constants (ScriptableObject); `Frame` snapshot for the tick |
 | `ColonyRegistry` | `Assets/Scripts/EntitySystem/AI/Colony/ColonyRegistry.cs` | Colonies by index and id; `Views` for jobs |
 | `ColonyPopulation` | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | Spawn, death, reproduction, swap-back removal |
-| `ActionCatalog` | `Assets/Scripts/EntitySystem/AI/ActionCatalog.cs` | Verb table, flags, goal and caste masks; enum in `EntityAction.cs` |
-| `InputVectorizer` | `Assets/Scripts/EntitySystem/AI/InputVectorizer.cs` | Observation → input vector (`VectorSize`) |
-| `TickWindowBudget` | `Assets/Scripts/EntitySystem/AI/TickWindowBudget.cs` | How many agents tick this frame |
-| `UrgentTickQueue` | `Assets/Scripts/EntitySystem/AI/UrgentTickQueue.cs` | Damaged creatures due for an early tick; `TickPromotion.Promote` moves them to the front of the batch, same window only |
+`ActionCatalog` (`Assets/Scripts/EntitySystem/AI/ActionCatalog.cs`), `InputVectorizer` (`VectorSize`), `TickWindowBudget`, `UrgentTickQueue` (`TickPromotion.Promote`).
 
 ## Agent (`Assets/Scripts/EntitySystem/AI/Entity/`)
 

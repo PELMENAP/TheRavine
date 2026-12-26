@@ -47,6 +47,18 @@ public class BuildingShieldTests : BuildingWorldFixture
     }
 
     [Test]
+    public void WallsHoldBackWarmthAcrossTheWholeFootprint()
+    {
+        var site = Walled();
+        float2 corner = site.Position + new float2(site.Plan.HalfX, 0f);
+        var field = new WarmthField(1f, 64);
+        field.Add(field.Index(corner), 100f);
+        float lost = BuildingShield.Decay(field, Colonies, 0.5f, in SimulationRules.Frame);
+        Assert.AreEqual(100f - lost, field.Total, 1e-3f);
+        Assert.AreEqual(50f * (1f - SimulationRules.Frame.BuildingWarmthShield * site.Enclosure), lost, 1e-3f);
+    }
+
+    [Test]
     public void TheWarmthRuleCanBeSwitchedOff()
     {
         Walled();

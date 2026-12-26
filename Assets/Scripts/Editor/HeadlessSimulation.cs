@@ -18,6 +18,7 @@ public static class HeadlessSimulation
     private const string ArmKey = "HeadlessSimulation.Arm";
     private const string RulesKey = "HeadlessSimulation.Rules";
     private const string TempRulesKey = "HeadlessSimulation.TempRules";
+    private const string TempDebugKey = "HeadlessSimulation.TempDebug";
     private const string SecondsKey = "HeadlessSimulation.Seconds";
     private const string TicksKey = "HeadlessSimulation.Ticks";
     private const string LastKey = "HeadlessSimulation.Last";
@@ -61,7 +62,7 @@ public static class HeadlessSimulation
             int fps = ReadInt(args, "-simFps", 30);
             float wall = ReadFloat(args, "-simWallSeconds", 0f);
             // Benchmark overrides, applied to the scene's EntityManager, to a temporary copy of the rules and to a temporary
-            // scenario, never to the committed assets: -simSet "manager.maxPopulation=2000;rules.perfColumnsEnabled=true".
+            // scenario, never to the committed assets: -simSet "manager.maxPopulation=2000;debug.perfColumnsEnabled=true".
             string overrides = ReadString(args, "-simSet", string.Empty);
             bool meta = ReadString(args, "-simMeta", "0") == "1";
             ParseOverrides(overrides);
@@ -153,6 +154,9 @@ public static class HeadlessSimulation
 
         rules = PrepareRules(rules, arm, overrides);
         rulesProperty.objectReferenceValue = rules;
+        var debugProperty = managerObject.FindProperty("debugSettings");
+        if (debugProperty != null)
+            debugProperty.objectReferenceValue = PrepareDebugSettings(debugProperty.objectReferenceValue as ColonyDebugSettings, overrides);
         managerObject.ApplyModifiedPropertiesWithoutUndo();
 
         // FreeScene keeps the experiment root inactive; activate it in memory for the benchmark run without saving the scene.
@@ -168,14 +172,39 @@ public static class HeadlessSimulation
         EditorApplication.EnterPlaymode();
     }
 
+    private static ColonyDebugSettings PrepareDebugSettings(ColonyDebugSettings existing, List<KeyValuePair<string, string>> overrides)
+    {
+        if (!AssetDatabase.IsValidFolder(TempFolder)) AssetDatabase.CreateFolder("Assets", "_HeadlessTemp");
+        string previous = SessionState.GetString(TempDebugKey, string.Empty);
+        if (previous.Length > 0) AssetDatabase.DeleteAsset(previous);
+        string path = AssetDatabase.GenerateUniqueAssetPath($"{TempFolder}/ColonyDebugSettings.headless.asset");
+        ColonyDebugSettings copy;
+        if (existing != null && AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(existing), path))
+        {
+            AssetDatabase.ImportAsset(path);
+            copy = AssetDatabase.LoadAssetAtPath<ColonyDebugSettings>(path);
+        }
+        else
+        {
+            copy = ScriptableObject.CreateInstance<ColonyDebugSettings>();
+            AssetDatabase.CreateAsset(copy, path);
+        }
+        SessionState.SetString(TempDebugKey, path);
+        var copyObject = new SerializedObject(copy);
+        copyObject.FindProperty("simulationLogEnabled").boolValue = true;
+        ApplyOverrides(copyObject, overrides, "debug");
+        copyObject.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(copy);
+        AssetDatabase.SaveAssetIfDirty(copy);
+        return copy;
+    }
+
     private static SimulationRules PrepareRules(SimulationRules rules, string arm, List<KeyValuePair<string, string>> overrides)
     {
         var serialized = new SerializedObject(rules);
-        var flag = serialized.FindProperty("simulationLogEnabled");
-        if (flag == null) throw new InvalidOperationException("SimulationRules has no simulationLogEnabled");
         var levers = serialized.FindProperty(LifeLevers);
         if (levers == null) throw new InvalidOperationException($"SimulationRules has no {LifeLevers}");
-        if (flag.boolValue && !levers.boolValue && arm.Length == 0 && !HasScope(overrides, "rules")) return rules;
+        if (!levers.boolValue && arm.Length == 0 && !HasScope(overrides, "rules")) return rules;
 
         if (!AssetDatabase.IsValidFolder(TempFolder)) AssetDatabase.CreateFolder("Assets", "_HeadlessTemp");
         string previous = SessionState.GetString(TempRulesKey, string.Empty);
@@ -186,7 +215,6 @@ public static class HeadlessSimulation
         AssetDatabase.ImportAsset(path);
         var copy = AssetDatabase.LoadAssetAtPath<SimulationRules>(path);
         var copyObject = new SerializedObject(copy);
-        copyObject.FindProperty("simulationLogEnabled").boolValue = true;
         // Measured runs keep the exact step; an override that names the flag comes after this line and wins.
         copyObject.FindProperty(LifeLevers).boolValue = false;
         ApplyOverrides(copyObject, overrides, "rules");
@@ -206,7 +234,7 @@ public static class HeadlessSimulation
         return copy;
     }
 
-    // "scope.property=value;scope.property=value". Scopes: manager, rules, scenario. A property is a serialized field name.
+    // "scope.property=value;scope.property=value". Scopes: manager, rules, scenario, debug. A property is a serialized field name.
     private static List<KeyValuePair<string, string>> ParseOverrides(string text)
     {
         var result = new List<KeyValuePair<string, string>>();
@@ -217,7 +245,7 @@ public static class HeadlessSimulation
             int dot = part.IndexOf('.');
             if (eq < 3 || dot < 1 || dot > eq - 2) throw new ArgumentException($"-simSet entry must be scope.property=value: {part}");
             string scope = part.Substring(0, dot);
-            if (scope != "manager" && scope != "rules" && scope != "scenario") throw new ArgumentException($"-simSet scope must be manager, rules or scenario: {part}");
+            if (scope != "manager" && scope != "rules" && scope != "scenario" && scope != "debug") throw new ArgumentException($"-simSet scope must be manager, rules, scenario or debug: {part}");
             result.Add(new KeyValuePair<string, string>(part.Substring(0, eq).Trim(), part.Substring(eq + 1).Trim()));
         }
         return result;
@@ -505,7 +533,7 @@ public static class HeadlessSimulation
     {
         failure = string.Empty;
         string output = SessionState.GetString(OutKey, string.Empty);
-        string source = NeuralModelStorage.BaseDirectory;
+        string source = NeuralModelStorage.DebugDirectory;
         long.TryParse(SessionState.GetString(StartUtcKey, "0"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long startTicks);
         DateTime since = new DateTime(startTicks, DateTimeKind.Utc).AddSeconds(-1);
 
@@ -537,6 +565,8 @@ public static class HeadlessSimulation
     {
         string temp = SessionState.GetString(TempRulesKey, string.Empty);
         if (!string.IsNullOrEmpty(temp)) AssetDatabase.DeleteAsset(temp);
+        string tempDebug = SessionState.GetString(TempDebugKey, string.Empty);
+        if (!string.IsNullOrEmpty(tempDebug)) AssetDatabase.DeleteAsset(tempDebug);
         string tempScenario = SessionState.GetString(TempScenarioKey, string.Empty);
         if (!string.IsNullOrEmpty(tempScenario)) AssetDatabase.DeleteAsset(tempScenario);
         if (AssetDatabase.IsValidFolder(TempFolder) && Directory.GetFileSystemEntries(TempFolder).Length == 0)

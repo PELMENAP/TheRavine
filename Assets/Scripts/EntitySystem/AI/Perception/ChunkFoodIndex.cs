@@ -145,6 +145,15 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
     public int PlantsIn(long chunkKey, int species) => _chunks.TryGetValue(chunkKey, out FoodChunk fc) ? fc.Plants[species] : 0;
 
+    // Living plants plus wooden objects in the chunk at the world position. Zero allocation.
+    public int BiomassAt(float2 position)
+    {
+        int cx = (int)math.floor(position.x * InvTerrainScale) >> ChunkShift;
+        int cz = (int)math.floor(position.y * InvTerrainScale) >> ChunkShift;
+        if (!_chunks.TryGetValue(Position2Int.Pack(cx, cz), out FoodChunk fc)) return 0;
+        return fc.Count + fc.Gnaw.WoodTotal;
+    }
+
     // Living plants of every species over all indexed chunks; into has MaxPlantSpecies slots.
     public void CountPlants(int[] into)
     {
@@ -1008,15 +1017,36 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         return false;
     }
 
-    // A thing that is no food, on the nearest free cell around the place, as far as a corpse is put.
+    // A thing that is no food: first merges onto a nearby stack of the same object, else takes the nearest free cell.
     public bool TryLeaveObject(float2 position, int objectId, int amount)
     {
         ObjectInfo info = _registry?.Get(objectId);
         if (_map == null || info == null || info.IsFood || amount <= 0) return false;
 
+        int maxStack = info.InventoryItemInfo != null && info.InventoryItemInfo.maxItemsInInventorySlot > 0
+            ? info.InventoryItemInfo.maxItemsInInventorySlot
+            : int.MaxValue;
         int cx = (int)math.floor(position.x * InvTerrainScale);
         int cz = (int)math.floor(position.y * InvTerrainScale);
         int search = math.max(1, SimulationRules.Frame.CorpseSearchCells);
+        int remaining = amount;
+
+        for (int ring = 0; ring <= search && remaining > 0; ring++)
+        for (int dz = -ring; dz <= ring && remaining > 0; dz++)
+        for (int dx = -ring; dx <= ring && remaining > 0; dx++)
+        {
+            if (math.max(math.abs(dx), math.abs(dz)) != ring) continue;
+
+            int x = cx + dx, z = cz + dz;
+            if (Resolve(Position2Int.Pack(x >> ChunkShift, z >> ChunkShift), out ChunkData cd) == null) continue;
+            int idx = (z & ChunkMask) * Size + (x & ChunkMask);
+            if (!cd.TryGetTerrainCellObject(idx, out ObjectInstInfo existing, out int buildIdx) || existing.PrefabID != info.Id) continue;
+            if (!cd.TryAddObjectAmount(buildIdx, info.Id, remaining, maxStack, out int added)) continue;
+            remaining -= added;
+            _map.Commands?.TouchTerrainCell(Position2Int.Pack(x, z));
+        }
+        if (remaining <= 0) return true;
+
         for (int ring = 0; ring <= search; ring++)
         for (int dz = -ring; dz <= ring; dz++)
         for (int dx = -ring; dx <= ring; dx++)
@@ -1024,9 +1054,9 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             if (math.max(math.abs(dx), math.abs(dz)) != ring) continue;
 
             int x = cx + dx, z = cz + dz;
-            if (Resolve(Position2Int.Pack(x >> ChunkShift, z >> ChunkShift), out ChunkData cd) != null && TryStand(cd, x, z, info, amount)) return true;
+            if (Resolve(Position2Int.Pack(x >> ChunkShift, z >> ChunkShift), out ChunkData cd) != null && TryStand(cd, x, z, info, remaining)) return true;
         }
-        return false;
+        return remaining < amount;
     }
 
     private const int SoilCellAttempts = 4;

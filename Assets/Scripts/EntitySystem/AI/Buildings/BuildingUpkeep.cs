@@ -12,6 +12,7 @@ public static class BuildingUpkeep
         for (int c = 0; c < colonies.Count && budget > 0; c++)
         {
             var colony = colonies[c];
+            if (colony.IsFar) continue;
             var board = colony.Sites;
             if (board == null) continue;
             for (int s = 0; s < board.Slots.Length && budget > 0; s++)

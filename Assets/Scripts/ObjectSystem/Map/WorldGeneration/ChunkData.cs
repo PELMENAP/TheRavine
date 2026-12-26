@@ -412,6 +412,26 @@ namespace TheRavine.Generator
             return false;
         }
 
+        public bool TryAddObjectAmount(int cellIdx, int prefabId, int amount, int maxStack, out int added)
+        {
+            added = 0;
+            if ((uint)cellIdx >= BuildCells || amount <= 0 || maxStack <= 0) return false;
+            int h = Occupancy[cellIdx];
+            if (h == 0) return false;
+            int objIdx = (h > 0 ? h : -h) - 1;
+            if ((uint)objIdx >= (uint)Objects.Length) return false;
+            ObjectInstInfo obj = Objects[objIdx];
+            if (obj.PrefabID != prefabId) return false;
+            int room = maxStack - obj.Amount;
+            if (room <= 0) return false;
+            added = Math.Min(amount, room);
+            obj.Amount += added;
+            Objects[objIdx] = obj;
+            IsDirty = true;
+            Version++;
+            return true;
+        }
+
         public bool RemoveTerrainCellObject(int terrainIdx) =>
             TryGetTerrainCellObject(terrainIdx, out _, out int buildIdx) && RemoveObject(buildIdx);
 

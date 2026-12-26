@@ -256,7 +256,9 @@ public class RulesDefaultsTests
         Assert.IsFalse(asset.PlayerStressEnabled, nameof(asset.PlayerStressEnabled));
         Assert.IsFalse(asset.MateLociEnabled, nameof(asset.MateLociEnabled));
         Assert.IsFalse(asset.KnowledgeEnabled, nameof(asset.KnowledgeEnabled));
-        Assert.IsFalse(asset.PerfColumnsEnabled, nameof(asset.PerfColumnsEnabled));
+        Assert.IsFalse(ColonyDebugSettings.Active.PerfColumnsEnabled, nameof(ColonyDebugSettings.PerfColumnsEnabled));
+        Assert.IsFalse(ColonyDebugSettings.Active.SimulationLogEnabled, nameof(ColonyDebugSettings.SimulationLogEnabled));
+        Assert.IsFalse(ColonyDebugSettings.Active.CanvasExportEnabled, nameof(ColonyDebugSettings.CanvasExportEnabled));
     }
 
     [Test]

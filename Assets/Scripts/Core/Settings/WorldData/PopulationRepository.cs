@@ -10,7 +10,8 @@ namespace TheRavine.Base
         private const int HeaderBytes = 44;
         private const int ColonyBytesV10 = 48;
         private const int ColonyBytesV11 = ColonyBytesV10 + sizeof(ulong);
-        private const int ColonyBytes = ColonyBytesV11 + MaxRecipes;
+        private const int ColonyBytesV13 = ColonyBytesV11 + MaxRecipes;
+        private const int ColonyBytes = ColonyBytesV13 + sizeof(short) + sizeof(byte);
         private const int SiteBytesV12 = sizeof(long) + 6 + sizeof(ushort) + sizeof(float) + 1;
         private const int SiteBytes = sizeof(long) + sizeof(ushort) + 5 + sizeof(ushort) + sizeof(float) + sizeof(ushort);
         private const int SiteCellBytes = 2 + 1 + sizeof(ushort) + sizeof(float);
@@ -86,7 +87,7 @@ namespace TheRavine.Base
             int genes = version >= 9 ? GeneCount : GeneCountV8;
             int agentBytes = version >= 12 ? AgentBytesV12Min : version >= 10 ? AgentBytesV10Min : version >= 8 ? AgentBytesV8Min : version >= 5 ? AgentBytesV5Min : version >= 4 ? AgentBytesV4Min : version >= 3 ? AgentBytesV3Min : version >= 2 ? AgentBytesV2 : AgentBytesV1;
             agentBytes -= sizeof(float) * (GeneCount - genes);
-            int colonyBytes = version >= 12 ? ColonyBytes : version >= 11 ? ColonyBytesV11 : ColonyBytesV10;
+            int colonyBytes = version >= 14 ? ColonyBytes : version >= 12 ? ColonyBytesV13 : version >= 11 ? ColonyBytesV11 : ColonyBytesV10;
             var s = new PopulationSnapshot
             {
                 Seed = r.ReadInt32(), WorldCreated = r.ReadInt64(), Captured = r.ReadInt64(),
@@ -105,7 +106,7 @@ namespace TheRavine.Base
             {
                 s.Colonies[i] = new Colony
                 {
-                    Id = r.ReadInt32(), Leader = r.ReadInt32(), Wild = ReadFlag(r), Arm = r.ReadByte(), Crossover = r.ReadByte(),
+                    Id = r.ReadInt32(), Leader = r.ReadInt32(), Wild = ReadFlag(r), Arm = r.ReadByte(), Crossover = r.ReadByte(), BrainSlot = -1,
                     X = r.ReadSingle(), Z = r.ReadSingle(), Storage = r.ReadSingle(), Hunger = r.ReadSingle(),
                     LearningRate = r.ReadSingle(), GradientNorm = r.ReadSingle(), Entropy = r.ReadSingle(), ElectionRemaining = r.ReadDouble()
                 };
@@ -115,6 +116,11 @@ namespace TheRavine.Base
                     byte[] best = r.ReadBytes(MaxRecipes);
                     Require(best.Length == MaxRecipes, "invalid craft record");
                     s.Colonies[i].CraftBest = System.Array.TrueForAll(best, match => match == 0) ? null : best;
+                }
+                if (version >= 14)
+                {
+                    s.Colonies[i].BrainSlot = r.ReadInt16();
+                    s.Colonies[i].Stage = r.ReadByte();
                 }
                 s.Colonies[i].Sites = ReadSites(r, stream, version);
             }
@@ -314,6 +320,8 @@ namespace TheRavine.Base
                 w.Write(c.ElectionRemaining);
                 w.Write(c.Recipes);
                 for (int m = 0; m < MaxRecipes; m++) w.Write(c.CraftBest != null ? c.CraftBest[m] : (byte)0);
+                w.Write(c.BrainSlot);
+                w.Write(c.Stage);
                 WriteSites(w, c.Sites);
             }
             foreach (var a in s.Agents)
