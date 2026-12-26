@@ -26,6 +26,74 @@ public class BuildingSiteTests : BuildingWorldFixture
     }
 
     [Test]
+    public void FarConstructionKeepsFractionsAndExcludesTimeInActiveRange()
+    {
+        SetRule("farColonyTickInterval", 5f);
+        SetRule("farColonySiteBuildRate", 0.1f);
+        var site = StartFlat(WalledGenes());
+        ColonyApproximator.UpdateRange(Colony, true, 10d, Rules, null);
+        ColonyApproximator.UpdateRange(Colony, true, 15d, Rules, null);
+        Assert.AreEqual(0, site.Standing);
+        ColonyApproximator.UpdateRange(Colony, true, 20d, Rules, null);
+        Assert.AreEqual(1, site.Standing);
+        ColonyApproximator.UpdateRange(Colony, true, 25d, Rules, null);
+        Assert.AreEqual(20d, site.RepairedAt(0));
+        ColonyApproximator.UpdateRange(Colony, false, 27d, Rules, null);
+        Assert.AreEqual(27d, site.RepairedAt(0));
+        ColonyApproximator.UpdateRange(Colony, true, 1000d, Rules, null);
+        Assert.AreEqual(1, site.Standing);
+        ColonyApproximator.UpdateRange(Colony, false, 1003d, Rules, null);
+        Assert.AreEqual(2, site.Standing);
+    }
+
+    [Test]
+    public void MissingCellSearchReturnsToEarlierGapsAndSurvivesRemoval()
+    {
+        var site = StartFlat(WalledGenes());
+        Assert.Greater(site.Plan.CellCount, 3);
+        site.MarkStanding(0, 1d);
+        site.MarkStanding(1, 1d);
+        Assert.IsTrue(site.TryNextMissing(out var index));
+        Assert.AreEqual(2, index);
+        site.MarkGone(0);
+        Assert.IsTrue(site.TryNextMissing(out index));
+        Assert.AreEqual(0, index);
+        site.MarkStanding(0, 2d);
+        Assert.IsTrue(site.TryNextMissing(out index));
+        Assert.AreEqual(2, index);
+        site.Drop(1);
+        Assert.IsTrue(site.TryNextMissing(out index));
+        Assert.AreEqual(1, index);
+    }
+
+    [Test]
+    public void MaterializationWaitsForStreamingAndPlacesEachCellOnce()
+    {
+        var site = StartFlat(WalledGenes());
+        site.MarkStanding(0, 1d);
+        long key = MapGenerator.WorldToChunk(site.CellPos(0));
+        Assert.IsTrue(Map.TestChunks.TryRemove(key, out var chunk));
+        try
+        {
+            Assert.AreEqual(0, ColonyDevelopment.MaterializeSites(Colony, Map, Registry, 2d));
+            Assert.IsFalse(Map.HasChunk(key));
+            Assert.IsTrue(Colony.PendingSites);
+            Assert.AreEqual(Map.ChunkSetVersion, Colony.WaitingForChunkVersion);
+        }
+        finally
+        {
+            Map.TestChunks[key] = chunk;
+            Map.NotifyTestChunksChanged();
+        }
+        Assert.AreNotEqual(Map.ChunkSetVersion, Colony.WaitingForChunkVersion);
+        Assert.AreEqual(1, ColonyDevelopment.MaterializeSites(Colony, Map, Registry, 3d));
+        Assert.IsFalse(Colony.PendingSites);
+        Assert.IsNull(Colony.WaitingForChunkVersion);
+        Assert.IsTrue(Stands(site, 0));
+        Assert.AreEqual(0, ColonyDevelopment.MaterializeSites(Colony, Map, Registry, 4d));
+    }
+
+    [Test]
     public void ACellCostsMaterialEnergyAndBooksTheFlow()
     {
         var site = StartFlat(WalledGenes());

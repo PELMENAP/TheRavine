@@ -23,7 +23,13 @@ public sealed class ColonyDebugSettings : ScriptableObject
     [Header("World debug views (Editor)")]
     [SerializeField] private bool showNestViews;
 
-    public bool SimulationLogEnabled => simulationLogEnabled;
+    public bool SimulationLogEnabled
+    {
+        get => simulationLogEnabled;
+#if UNITY_EDITOR
+        internal set => simulationLogEnabled = value;
+#endif
+    }
     public float SimulationLogIntervalSeconds => simulationLogIntervalSeconds;
     public bool BehaviourDescriptorsEnabled => behaviourDescriptorsEnabled;
     public bool LifeLogEnabled => lifeLogEnabled;

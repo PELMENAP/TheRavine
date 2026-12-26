@@ -1,4 +1,3 @@
-using System.Reflection;
 using NUnit.Framework;
 using TheRavine.EntityControl;
 using TheRavine.Extensions;
@@ -25,9 +24,8 @@ public class DashOnGroundTests
         _rules = TestRules.Bind();
         _go = new GameObject("ground");
         _map = _go.AddComponent<MapGenerator>();
-        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(_map, new ChunkGenerationSettings());
-        _chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(_map);
+        _map.SetTestSettings(new ChunkGenerationSettings());
+        _chunks = _map.TestChunks;
         _key = Position2Int.Pack(0, 0);
         _chunk = new ChunkData();
         _chunks[_key] = _chunk;

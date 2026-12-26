@@ -11,6 +11,7 @@ public sealed class BuildSite
     private readonly double[] _repaired = new double[BlueprintInfo.CellCap];
     private double _oldest = double.PositiveInfinity;
     private bool _oldestDirty;
+    private int _firstMissing;
 
     public long Anchor { get; private set; }
     public bool Active { get; private set; }
@@ -53,10 +54,10 @@ public sealed class BuildSite
 
     public bool TryNextMissing(out int index)
     {
-        for (int i = 0; i < Plan.CellCount; i++)
+        while (_firstMissing < Plan.CellCount && IsStanding(_firstMissing)) _firstMissing++;
+        if (_firstMissing < Plan.CellCount)
         {
-            if (_repaired[i] > double.NegativeInfinity) continue;
-            index = i;
+            index = _firstMissing;
             return true;
         }
         index = -1;
@@ -119,6 +120,7 @@ public sealed class BuildSite
     public void MarkGone(int index)
     {
         if (!IsStanding(index)) return;
+        _firstMissing = math.min(_firstMissing, index);
         _repaired[index] = double.NegativeInfinity;
         _oldestDirty = true;
         Standing--;
@@ -131,6 +133,7 @@ public sealed class BuildSite
         if ((uint)index >= (uint)Plan.CellCount) return;
         MarkGone(index);
         for (int i = index + 1; i < Plan.CellCount; i++) _repaired[i - 1] = _repaired[i];
+        _firstMissing = math.min(_firstMissing, index);
         Plan.RemoveAt(index);
         _oldestDirty = true;
     }
@@ -200,6 +203,7 @@ public sealed class BuildSite
 
     private void ClearStanding()
     {
+        _firstMissing = 0;
         for (int i = 0; i < _repaired.Length; i++) _repaired[i] = double.NegativeInfinity;
         _oldestDirty = true;
     }

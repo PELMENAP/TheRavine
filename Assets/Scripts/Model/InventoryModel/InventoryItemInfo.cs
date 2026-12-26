@@ -1,9 +1,21 @@
 using UnityEngine;
+#if UNITY_EDITOR
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("EntitySystem.Tests.EditMode")]
+#endif
+
 [CreateAssetMenu(fileName = "InventoryItemInfo", menuName = "Gameplay/Items/Create New ItemInfo")]
 
 [System.Serializable]
 public class InventoryItemInfo : ScriptableObject, IInventoryItemInfo
 {
+#if UNITY_EDITOR
+    internal void ConfigureForTests(string id, int stack = 0, bool placeable = false)
+    {
+        _id = id;
+        _maxItemsInInventorySlot = stack;
+        _isPlaceable = placeable;
+    }
+#endif
     [SerializeField] private bool _isPlaceable;
     [SerializeField] private string _id;
     [SerializeField] private string _title;

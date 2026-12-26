@@ -1,4 +1,3 @@
-using System.Reflection;
 using NUnit.Framework;
 using TheRavine.Extensions;
 using TheRavine.Generator;
@@ -80,8 +79,7 @@ public class GoodsCensusTests
         try
         {
             var map = go.AddComponent<MapGenerator>();
-            var chunks = (LongDictionary<ChunkData>)typeof(MapGenerator)
-                .GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(map);
+            var chunks = map.TestChunks;
             long near = Position2Int.Pack(0, 0), beside = Position2Int.Pack(1, 0);
             chunks[near] = _first;
             chunks[beside] = _second;

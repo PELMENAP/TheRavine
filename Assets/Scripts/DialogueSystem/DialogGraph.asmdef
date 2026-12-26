@@ -1,9 +1,7 @@
 {
     "name": "DialogGraph",
     "rootNamespace": "",
-    "references": [
-        "GUID:20b215ea2c8c4fdf0ac01bc81823f116"
-    ],
+    "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

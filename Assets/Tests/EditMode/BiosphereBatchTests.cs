@@ -30,8 +30,6 @@ public class BiosphereBatchTests
     private string _worldId;
     private ChunkStore _store;
 
-    private static readonly FieldInfo Active = typeof(SimulationRules).GetField("_active", BindingFlags.Static | BindingFlags.NonPublic);
-
     private static void SetField(object target, string name, object value)
         => target.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(target, value);
 
@@ -45,18 +43,16 @@ public class BiosphereBatchTests
         _catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         _meat = ScriptableObject.CreateInstance<ObjectInfo>();
         _meat.EditorAssignId(1);
-        typeof(ObjectInfo).GetField("isFood", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_meat, true);
-        typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_meat, FoodKind.Meat);
+        _meat.ConfigureFoodForTests(FoodKind.Meat);
         _plant = ScriptableObject.CreateInstance<ObjectInfo>();
         _plant.EditorAssignId(2);
-        typeof(ObjectInfo).GetField("isFood", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_plant, true);
-        typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_plant, FoodKind.Plant);
+        _plant.ConfigureFoodForTests(FoodKind.Plant);
         _catalog.objectInfos.Add(_meat);
         _catalog.objectInfos.Add(_plant);
         _catalog.Rebuild();
 
         _rules = ScriptableObject.CreateInstance<SimulationRules>();
-        _oldRules = (SimulationRules)Active.GetValue(null);
+        _oldRules = SimulationRules.IsBound ? SimulationRules.Active : null;
         var substances = _rules.BiosphereSubstances;
         for (int i = 0; i < substances.Length; i++)
         {
@@ -67,7 +63,7 @@ public class BiosphereBatchTests
         SetField(_rules, "biosphereMaxCellsPerChunk", 64);
         SimulationRules.Bind(_rules);
 
-        _loaded = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_map);
+        _loaded = _map.TestChunks;
         float water = SimulationRules.Frame.WaterLevel;
         for (int c = 0; c < Chunks; c++)
         {
@@ -443,7 +439,7 @@ public class BiosphereBatchTests
         Assert.IsFalse(ColonyDebugSettings.Active.SimulationLogEnabled);
         Assert.IsFalse(_rules.BiosphereViewPanel);
         var debug = ScriptableObject.CreateInstance<ColonyDebugSettings>();
-        typeof(ColonyDebugSettings).GetField("simulationLogEnabled", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(debug, true);
+        debug.SimulationLogEnabled = true;
         ColonyDebugSettings.Bind(debug);
         try
         {
@@ -554,8 +550,7 @@ public class BiosphereBatchTests
         try
         {
             _loaded[addedKey] = extra;
-            var verField = typeof(MapGenerator).GetField("chunkSetVersion", BindingFlags.Instance | BindingFlags.NonPublic);
-            verField.SetValue(_map, (int)verField.GetValue(_map) + 1);
+            _map.NotifyTestChunksChanged();
             system.Tick(0.5f, _index, ledger, 16);
             Assert.AreEqual(Chunks, system.ChunkCount);
         }
@@ -760,7 +755,7 @@ public class BiosphereBatchTests
     public void ContestedChunksAreCountedInTheLogColumns()
     {
         var debug = ScriptableObject.CreateInstance<ColonyDebugSettings>();
-        typeof(ColonyDebugSettings).GetField("simulationLogEnabled", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(debug, true);
+        debug.SimulationLogEnabled = true;
         ColonyDebugSettings.Bind(debug);
         try
         {

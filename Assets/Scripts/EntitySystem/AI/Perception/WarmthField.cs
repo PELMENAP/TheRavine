@@ -3,6 +3,9 @@ using Unity.Mathematics;
 public sealed class WarmthField
 {
     private readonly float[] _heat;
+    private readonly float[] _protectedHeat;
+    private readonly int[] _protectedCells;
+    private int _protectedCount;
     private readonly int     _mask;
     private readonly float   _invCell;
     private readonly float   _cellSize;
@@ -17,6 +20,8 @@ public sealed class WarmthField
     {
         int n = math.ceilpow2(math.max(buckets, 1));
         _heat     = new float[n];
+        _protectedHeat = new float[n];
+        _protectedCells = new int[n];
         _mask     = n - 1;
         _cellSize = math.max(cellSize, 0.01f);
         _invCell  = 1f / _cellSize;
@@ -31,6 +36,31 @@ public sealed class WarmthField
     {
         _heat[index] += amount / _scale;
         Total        += amount;
+    }
+
+    // Overlapping footprints protect each heat bucket once, at the strongest enclosure.
+    internal void Protect(int index, float share)
+    {
+        float heat = Read(index) * share;
+        if (!(heat > _protectedHeat[index])) return;
+        if (_protectedHeat[index] == 0f) _protectedCells[_protectedCount++] = index;
+        _protectedHeat[index] = heat;
+    }
+
+    internal float DecayProtected(float factor)
+    {
+        float lost = Decay(factor);
+        float held = 0f;
+        for (int i = 0; i < _protectedCount; i++)
+        {
+            int index = _protectedCells[i];
+            float restore = _protectedHeat[index] * (1f - factor);
+            _protectedHeat[index] = 0f;
+            Add(index, restore);
+            held += restore;
+        }
+        _protectedCount = 0;
+        return lost - held;
     }
 
     public float Decay(float factor)

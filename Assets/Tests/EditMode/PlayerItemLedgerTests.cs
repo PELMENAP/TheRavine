@@ -27,11 +27,8 @@ public class PlayerItemLedgerTests
     [Test]
     public void PlayerLedgerRoundTripsItemsAndRejectsInvalidRestore()
     {
-        var idField = typeof(InventoryItemInfo).GetField("_id", BindingFlags.Instance | BindingFlags.NonPublic);
-        idField.SetValue(_a, "stone");
-        idField.SetValue(_b, "wood");
-        typeof(InventoryItemInfo).GetField("_maxItemsInInventorySlot", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_a, 2);
-        typeof(InventoryItemInfo).GetField("_maxItemsInInventorySlot", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_b, 8);
+        _a.ConfigureForTests("stone", 2);
+        _b.ConfigureForTests("wood", 8);
         var source = new PlayerItemLedger();
         source.Credit(_a, 5);
         source.Credit(_b, 3);
@@ -59,8 +56,7 @@ public class PlayerItemLedgerTests
     [Test]
     public void PlayerLedgerValidatesAndPreservesSplitStacksAndHotbar()
     {
-        typeof(InventoryItemInfo).GetField("_id", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_a, "stone");
-        typeof(InventoryItemInfo).GetField("_maxItemsInInventorySlot", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_a, 8);
+        _a.ConfigureForTests("stone", 8);
         var ledger = new PlayerItemLedger();
         ledger.Credit(_a, 7);
         var kinds = new[] { SlotKind.Bag, SlotKind.Bag, SlotKind.Hotbar, SlotKind.Head };
@@ -102,8 +98,7 @@ public class PlayerItemLedgerTests
     [Test]
     public void InventoryUiMovesAndSplitsRoundTripThroughLedger()
     {
-        typeof(InventoryItemInfo).GetField("_id", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_a, "stone");
-        typeof(InventoryItemInfo).GetField("_maxItemsInInventorySlot", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_a, 8);
+        _a.ConfigureForTests("stone", 8);
         var catalog = ScriptableObject.CreateInstance<DataItems>();
         typeof(DataItems).GetField("_data", BindingFlags.Instance | BindingFlags.NonPublic)
             .SetValue(catalog, new System.Collections.Generic.List<InventoryItemInfo> { _a });

@@ -38,6 +38,16 @@ public class BlueprintInfo : ScriptableObject, IBlueprintSource
     [SerializeField] private int maxRadius = 3;
     [SerializeField] private BlueprintCell[] cells = Array.Empty<BlueprintCell>();
 
+#if UNITY_EDITOR
+    internal void ConfigureForTests(ushort blueprintId, int limit, int radius, BlueprintCell[] plan)
+    {
+        id = blueprintId;
+        maxCells = limit;
+        maxRadius = radius;
+        cells = plan;
+    }
+#endif
+
     public ushort Id => id;
     public int MaxCells => maxCells;
     public int MaxRadius => maxRadius;

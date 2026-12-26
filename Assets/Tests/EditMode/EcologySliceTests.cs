@@ -25,7 +25,6 @@ public class EcologySliceTests
     private ObjectInfo _plant;
     private readonly System.Collections.Generic.List<World> _worlds = new();
 
-    private static readonly FieldInfo Active = typeof(SimulationRules).GetField("_active", BindingFlags.Static | BindingFlags.NonPublic);
 
     private sealed class World : IDisposable
     {
@@ -59,7 +58,7 @@ public class EcologySliceTests
         _catalog.objectInfos.Add(_plant);
         _catalog.Rebuild();
         _rules = ScriptableObject.CreateInstance<SimulationRules>();
-        _oldRules = (SimulationRules)Active.GetValue(null);
+        _oldRules = SimulationRules.IsBound ? SimulationRules.Active : null;
         SimulationRules.Bind(_rules);
     }
 
@@ -82,8 +81,7 @@ public class EcologySliceTests
     {
         var info = ScriptableObject.CreateInstance<ObjectInfo>();
         info.EditorAssignId(id);
-        typeof(ObjectInfo).GetField("isFood", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(info, true);
-        typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(info, kind);
+        info.ConfigureFoodForTests(kind);
         return info;
     }
 
@@ -91,7 +89,7 @@ public class EcologySliceTests
     {
         var w = new World { Go = new GameObject("ecology slice test") };
         w.Map = w.Go.AddComponent<MapGenerator>();
-        w.Loaded = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(w.Map);
+        w.Loaded = w.Map.TestChunks;
         float water = SimulationRules.Frame.WaterLevel;
         for (int c = 0; c < Chunks; c++)
         {

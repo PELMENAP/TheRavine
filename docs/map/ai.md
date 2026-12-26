@@ -56,6 +56,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 
 ## Brain (`Assets/Scripts/EntitySystem/AI/SharedAI/`)
 
+- `SharedBrainPool` stages replacement models before changing any slot. After pending jobs finish, it updates colonies and agents by brain identity before releasing the retired models.
 - Two levels. Coordinator picks a `Goal`: `Survive`, `Hunt`, `Forage`, `Social`. Executor of that goal picks a verb from `ActionSubsets` and a direction.
 - Verbs (`EntityAction`, 13): `Idle`, `MoveTo`, `Attack`, `Eat`, `Reproduce`, `Signal`, `Rest`, `Give`, `Take`, `Put`, `MoveNest` (`PlanOnly`), `Build`, `Craft` (`docs/map/craft.md`).
   Subsets: Survive `Idle MoveTo Eat Rest`; Hunt `Idle MoveTo Attack Signal`; Forage `MoveTo Eat Signal Take Put Build Craft`; Social `Idle MoveTo Reproduce Signal Give`.
@@ -83,7 +84,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 ## Saving
 
 - `SharedBrainSnapshot` v13 records the executor profile and reads v12 as standard. Wide Social uses a separate model filename suffix.
-- An unknown version, truncated data or another architecture is refused with an error; the colony keeps a new brain.
+- An unknown version, truncated data or another architecture is refused with an error; the slot keeps its current brain.
 - Model loaders check sizes against the expected architecture before allocating and reject non-finite weights.
 
 ## Perception (`Assets/Scripts/EntitySystem/AI/Perception/`)
@@ -140,7 +141,7 @@ All but `SurveySystem` are indexed by `EntityModel.ManagerIndex` and registered 
 
 - Agents tick only from `EntityManager.Update`; there is no second tick path.
   An urgent tick (damage) is a reorder of the current snapshot by `PromoteUrgent`, not a second path: the batch size stays `TickWindowBudget.Take`.
-- A cycle has two phases around the survey: `EntityModel.BeginCycle` (before) and `ContinueCycle` (after); `RunTickBatch` runs the survey job between the two loops.
+- `RunTickBatch` retains the full spatial snapshot. Only agents that passed `EntityModel.BeginCycle` enter the next loops, starting with `ContinueCycle` after the survey.
 - Simulation time is `SimulationClock`; Unity time is read only where `SimulationClock.Advance` is called.
 - A change of `InputVectorizer.VectorSize`, `PlanCatalog.Count`, `ActionCatalog.Count` or layer sizes increments `SharedBrainSnapshot.Version`.
 - Access to a colony is explicit (`EntityManager.Colonies`, `ColonyRegistry.TryGetById`, `EntityModel.Colony`); nests are not in the `ServiceLocator`.

@@ -1,34 +1,23 @@
 using System;
-using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
-using UnityEngine;
-using UnityEngine.Events;
-
+using Unity.Mathematics;
 using TheRavine.Extensions;
-using TheRavine.Base;
-using TheRavine.ObjectControl;
-using TheRavine.EntityControl;
-using TheRavine.Events;
-using TheRavine.ViewControl;
-using R3;
 
 namespace TheRavine.Generator
 {
-    using EndlessGenerators;
-    using TheRavine.Base;
-    using Unity.Mathematics;
-
     public partial class MapGenerator
     {
         public event Action<long> ChunkLoaded;
         public event Action<long> ChunkUnloaded;
 
+        private ChunkData snapshotStaging;
+
         public bool ApplyChunkSnapshot(long chunkKey, byte[] payload)
         {
             replicaWorld = true;
-            if (!mapData.TryGetValue(chunkKey, out ChunkData chunk) || !ChunkSnapshotCodec.TryApply(chunk, payload, out bool terrainChanged)) return false;
+            if (!mapData.TryGetValue(chunkKey, out ChunkData chunk)) return false;
+            snapshotStaging ??= new ChunkData();
+            if (!ChunkSnapshotCodec.TryApply(chunk, payload, snapshotStaging, out bool terrainChanged)) return false;
             MarkChunkDirty(chunkKey);
             if (terrainChanged && endless != null)
                 for (int i = 0; i < endless.Length; i++) endless[i]?.OnTerrainChanged(chunkKey);

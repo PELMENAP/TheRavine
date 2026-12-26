@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using Unity.Mathematics;
@@ -112,14 +111,12 @@ public class WorldCommandBufferTests
         var registry = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         var info = ScriptableObject.CreateInstance<ObjectInfo>();
         var item = ScriptableObject.CreateInstance<InventoryItemInfo>();
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
         try
         {
-            typeof(InventoryItemInfo).GetField("_isPlaceable", flags).SetValue(item, true);
-            typeof(ObjectInfo).GetField("id", flags).SetValue(info, (ushort)1);
-            typeof(ObjectInfo).GetField("inventoryItemInfo", flags).SetValue(info, item);
-            typeof(ObjectInfo).GetField("instanceType", flags).SetValue(info, InstanceType.Interactable);
-            typeof(ObjectInfo).GetField("objectCanBurn", flags).SetValue(info, true);
+            item.ConfigureForTests(null, placeable: true);
+            info.EditorAssignId((ushort)1);
+            info.ConfigurePlacementForTests(item);
+            info.EditorAssignCanBurn(true);
             registry.objectInfos.Add(info);
             registry.Rebuild();
             var agent = new EntityModel();
@@ -143,14 +140,12 @@ public class WorldCommandBufferTests
     {
         var go = new GameObject("dirty chunk queue");
         var map = go.AddComponent<MapGenerator>();
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        var chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(map);
+        var chunks = map.TestChunks;
         var observer = new DirtyObserver();
         try
         {
-            typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(map,
-                new ChunkGenerationSettings { chunkPoolCapacity = 1 });
-            typeof(MapGenerator).GetField("endless", flags).SetValue(map, new IEndless[] { observer });
+            map.SetTestSettings(new ChunkGenerationSettings { chunkPoolCapacity = 1 });
+            map.SetTestObservers(new IEndless[] { observer });
             var keys = new long[256];
             for (int i = 0; i < keys.Length; i++)
             {
@@ -168,7 +163,7 @@ public class WorldCommandBufferTests
 
             map.MarkChunkDirty(keys[0]);
             map.UnloadChunk(keys[0]);
-            var pool = (Stack<ChunkData>)typeof(MapGenerator).GetField("chunkPool", flags).GetValue(map);
+            var pool = map.TestChunkPool;
             var reused = pool.Pop();
             long replacement = Position2Int.Pack(keys.Length, 0);
             chunks[replacement] = reused;
@@ -189,21 +184,19 @@ public class WorldCommandBufferTests
     {
         var go = new GameObject("dirty chunk reuse during notification");
         var map = go.AddComponent<MapGenerator>();
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        var chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(map);
+        var chunks = map.TestChunks;
         var observer = new DirtyObserver();
         long key = Position2Int.Pack(0, 0);
         try
         {
-            typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(map,
-                new ChunkGenerationSettings { chunkPoolCapacity = 1 });
-            typeof(MapGenerator).GetField("endless", flags).SetValue(map, new IEndless[] { observer });
+            map.SetTestSettings(new ChunkGenerationSettings { chunkPoolCapacity = 1 });
+            map.SetTestObservers(new IEndless[] { observer });
             chunks[key] = new ChunkData();
             observer.Changed = current =>
             {
                 observer.Changed = null;
                 map.UnloadChunk(current);
-                var pool = (Stack<ChunkData>)typeof(MapGenerator).GetField("chunkPool", flags).GetValue(map);
+                var pool = map.TestChunkPool;
                 chunks[current] = pool.Pop();
                 map.MarkChunkDirty(current);
             };
@@ -231,17 +224,15 @@ public class WorldCommandBufferTests
         var registry = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         var info = ScriptableObject.CreateInstance<ObjectInfo>();
         var item = ScriptableObject.CreateInstance<InventoryItemInfo>();
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        var chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(map);
+        var chunks = map.TestChunks;
         try
         {
             SimulationRules.Bind(rules);
-            typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(map, new ChunkGenerationSettings());
-            typeof(InventoryItemInfo).GetField("_isPlaceable", flags).SetValue(item, true);
-            typeof(ObjectInfo).GetField("id", flags).SetValue(info, (ushort)1);
-            typeof(ObjectInfo).GetField("inventoryItemInfo", flags).SetValue(info, item);
-            typeof(ObjectInfo).GetField("instanceType", flags).SetValue(info, InstanceType.Interactable);
-            typeof(ObjectInfo).GetField("objectCanBurn", flags).SetValue(info, true);
+            map.SetTestSettings(new ChunkGenerationSettings());
+            item.ConfigureForTests(null, placeable: true);
+            info.EditorAssignId((ushort)1);
+            info.ConfigurePlacementForTests(item);
+            info.EditorAssignCanBurn(true);
             registry.objectInfos.Add(info);
             registry.Rebuild();
             var positions = new float2[32];
@@ -250,7 +241,7 @@ public class WorldCommandBufferTests
                 positions[i] = new float2(i * MapGenerator.chunkSize + 9, 9);
                 long cell = Position2Int.Pack((int)positions[i].x, (int)positions[i].y);
                 var chunk = new ChunkData();
-                typeof(ChunkData).GetProperty("DetailLevel").SetValue(chunk, (byte)0);
+                chunk.DetailLevel = 0;
                 chunks[MapGenerator.WorldToChunk(cell)] = chunk;
                 Assert.IsTrue(chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(cell), new ObjectInstInfo(Vector3.zero, 1, 1)));
             }

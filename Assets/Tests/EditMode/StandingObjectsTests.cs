@@ -60,7 +60,7 @@ public class StandingObjectsTests
 
         var go = new GameObject("standing world");
         var map = go.AddComponent<MapGenerator>();
-        var chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(map);
+        var chunks = map.TestChunks;
         long key = Position2Int.Pack(0, 0);
         var chunk = new ChunkData();
         chunks[key] = chunk;

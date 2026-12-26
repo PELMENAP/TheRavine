@@ -2,9 +2,6 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
-using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -12,14 +9,15 @@ using TheRavine.Extensions;
 using TheRavine.Base;
 using TheRavine.ObjectControl;
 using TheRavine.EntityControl;
-using TheRavine.Events;
 using TheRavine.ViewControl;
-using R3;
+
+#if UNITY_EDITOR
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("EntitySystem.Tests.EditMode")]
+#endif
 
 namespace TheRavine.Generator
 {
     using EndlessGenerators;
-    using TheRavine.Base;
     using Unity.Mathematics;
 
     public enum WeatherKind : byte { Rain, Thunderstorm, DryThunderstorm }
@@ -60,6 +58,14 @@ namespace TheRavine.Generator
         private const int ShiftCheck = 1 / ((1 << TerrainShift) == TerrainScale && (1 << TerrainRowShift) == TerrainSide && (1 << ChunkShift) == chunkSize ? 1 : 0);
         private const int BuildShiftCheck = 1 / ((1 << BuildShift) == BuildScale && (1 << BuildSubShift) == BuildSub && (1 << BuildRowShift) == BuildSide && BuildScale * BuildSide == chunkSize && BuildSub * BuildScale == TerrainScale ? 1 : 0);
 
+#if UNITY_EDITOR
+        internal LongDictionary<ChunkData> TestChunks => mapData;
+        internal Stack<ChunkData> TestChunkPool => chunkPool;
+        internal void SetTestStore(ChunkStore store) => chunkStore = store;
+        internal void SetTestSettings(ChunkGenerationSettings settings) => chunkGenerationSettings = settings;
+        internal void SetTestObservers(IEndless[] observers) => endless = observers;
+        internal void NotifyTestChunksChanged() => chunkSetVersion++;
+#endif
         private LongDictionary<ChunkData> mapData = new();
         private readonly Stack<ChunkData> chunkPool = new(64);
         private long[] evictBuffer = new long[256];
@@ -558,6 +564,8 @@ namespace TheRavine.Generator
             OnDisable();
             if (nativeReleased) return;
             nativeReleased = true;
+            snapshotStaging?.Dispose();
+            snapshotStaging = null;
 
             UnloadStamp++;
             foreach (var cd in mapData) cd.Value.Dispose();

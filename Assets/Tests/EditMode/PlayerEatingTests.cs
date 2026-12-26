@@ -52,8 +52,7 @@ public class PlayerEatingTests
     {
         var info = ScriptableObject.CreateInstance<ObjectInfo>();
         typeof(ObjectInfo).GetField("id", Flags).SetValue(info, id);
-        typeof(ObjectInfo).GetField("isFood", Flags).SetValue(info, food);
-        typeof(ObjectInfo).GetField("foodKind", Flags).SetValue(info, kind);
+        info.ConfigureFoodForTests(kind, food);
         if (!withItem) return info;
         var item = ScriptableObject.CreateInstance<InventoryItemInfo>();
         typeof(InventoryItemInfo).GetField("_id", Flags).SetValue(item, name);

@@ -12,8 +12,10 @@ public sealed class ColonyState : IDisposable
     public bool OwnsBrain { get; set; } = true;
     public int Stage { get; set; }
     public bool IsFar { get; set; }
-    public double NextFarTick { get; set; }
-    public float ApproxBodyEnergy { get; set; }
+    internal double LastFarStep = double.NaN;
+    internal float FarBuildCredit;
+    internal bool PendingSites;
+    internal int? WaitingForChunkVersion;
     public string BrainOrigin { get; private set; } = "fresh";
     public int BrainDonorId { get; private set; }
     public const int TrainingGroups = 1 + SharedHierarchicalBrain.GoalCount;

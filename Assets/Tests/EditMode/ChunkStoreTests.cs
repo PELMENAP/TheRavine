@@ -82,12 +82,8 @@ public class ChunkStoreTests
         var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         try
         {
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
             info.EditorAssignId(1);
-            typeof(ObjectInfo).GetField("defaultAmount", flags).SetValue(info, (ushort)1);
-            typeof(ObjectInfo).GetField("isFood", flags).SetValue(info, true);
-            typeof(ObjectInfo).GetField("inventoryItemInfo", flags).SetValue(info, item);
-            typeof(ObjectInfo).GetField("behaviourType", flags).SetValue(info, BehaviourType.NAL);
+            info.ConfigureNaturalFoodForTests(item);
             catalog.objectInfos.Add(info);
             catalog.Rebuild();
 
@@ -217,13 +213,11 @@ public class ChunkStoreTests
         var map = go.AddComponent<MapGenerator>();
         var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         var meat = ScriptableObject.CreateInstance<ObjectInfo>();
-        var mapDataField = typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic);
-        var chunks = (LongDictionary<ChunkData>)mapDataField.GetValue(map);
+        var chunks = map.TestChunks;
         try
         {
             meat.EditorAssignId(1);
-            typeof(ObjectInfo).GetField("isFood", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(meat, true);
-            typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(meat, FoodKind.Meat);
+            meat.ConfigureFoodForTests(FoodKind.Meat);
             catalog.objectInfos.Add(meat);
             catalog.Rebuild();
             Assert.IsTrue(_source.TryAddObject(MapGenerator.BuildAnchorOf(firstTerrainCell), Info(1)));
@@ -268,8 +262,7 @@ public class ChunkStoreTests
         var map = go.AddComponent<MapGenerator>();
         var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         var meat = ScriptableObject.CreateInstance<ObjectInfo>();
-        var mapDataField = typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic);
-        var chunks = (LongDictionary<ChunkData>)mapDataField.GetValue(map);
+        var chunks = map.TestChunks;
         try
         {
             Assert.IsTrue(_source.TryAddObject(MapGenerator.BuildAnchorOf(terrainCell), Info(1)));
@@ -285,8 +278,7 @@ public class ChunkStoreTests
             Assert.AreEqual(1, _restored.Ecology.Corpses.Count);
 
             meat.EditorAssignId(1);
-            typeof(ObjectInfo).GetField("isFood", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(meat, true);
-            typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(meat, FoodKind.Meat);
+            meat.ConfigureFoodForTests(FoodKind.Meat);
             catalog.objectInfos.Add(meat);
             catalog.Rebuild();
             index.RestoreLoadedChunk(key);
@@ -316,23 +308,20 @@ public class ChunkStoreTests
         var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         var rules = ScriptableObject.CreateInstance<SimulationRules>();
         var oldRules = SimulationRules.IsBound ? SimulationRules.Active : null;
-        var mapDataField = typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic);
-        var storeField = typeof(MapGenerator).GetField("chunkStore", BindingFlags.Instance | BindingFlags.NonPublic);
-        var save = typeof(MapGenerator).GetMethod("SaveModifiedChunks", BindingFlags.Instance | BindingFlags.NonPublic);
-        var chunks = (LongDictionary<ChunkData>)mapDataField.GetValue(map);
+        var chunks = map.TestChunks;
         long key = Position2Int.Pack(0, 0);
         try
         {
             typeof(SimulationRules).GetField("soilReturnFraction", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rules, 1f);
             SimulationRules.Bind(rules);
             chunks[key] = _source;
-            storeField.SetValue(map, _store);
+            map.SetTestStore(_store);
             var index = new ChunkFoodIndex(map, catalog);
             map.BindChunkEcology(index.CaptureChunk, index.RestoreLoadedChunk);
             Assert.IsFalse(_source.NeedsSave);
             Assert.AreEqual(12f, index.ReturnToSoil(1f, 1f, 12f));
             Assert.IsTrue(_source.NeedsSave);
-            save.Invoke(map, new object[] { true });
+            map.SaveModifiedChunks(true);
             Assert.IsFalse(_source.NeedsSave);
             Assert.IsTrue(_store.TryRestore(key, _restored));
             Assert.AreEqual(12f, _restored.Ecology.SoilEnergy);
@@ -340,7 +329,7 @@ public class ChunkStoreTests
         finally
         {
             chunks.TryRemove(key, out _);
-            storeField.SetValue(map, null);
+            map.SetTestStore(null);
             UnityEngine.Object.DestroyImmediate(go);
             UnityEngine.Object.DestroyImmediate(catalog);
             SimulationRules.Bind(oldRules);

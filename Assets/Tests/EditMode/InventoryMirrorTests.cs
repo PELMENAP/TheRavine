@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
 using TheRavine.EntityControl;
 using TheRavine.Inventory;
@@ -38,9 +37,7 @@ public class InventoryMirrorTests
     private InventoryItemInfo Item(string id)
     {
         var info = ScriptableObject.CreateInstance<InventoryItemInfo>();
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        typeof(InventoryItemInfo).GetField("_id", flags).SetValue(info, id);
-        typeof(InventoryItemInfo).GetField("_maxItemsInInventorySlot", flags).SetValue(info, 10);
+        info.ConfigureForTests(id, 10);
         _items.Add(info);
         return info;
     }

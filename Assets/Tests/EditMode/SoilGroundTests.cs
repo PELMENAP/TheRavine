@@ -28,7 +28,6 @@ public class SoilGroundTests
     private LongDictionary<ChunkData> _chunks;
     private ChunkFoodIndex _index;
 
-    private static readonly FieldInfo Active = typeof(SimulationRules).GetField("_active", BindingFlags.Static | BindingFlags.NonPublic);
 
     [SetUp]
     public void SetUp()
@@ -40,17 +39,16 @@ public class SoilGroundTests
         _catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         _meat = ScriptableObject.CreateInstance<ObjectInfo>();
         _meat.EditorAssignId(1);
-        typeof(ObjectInfo).GetField("isFood", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_meat, true);
-        typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_meat, FoodKind.Meat);
+        _meat.ConfigureFoodForTests(FoodKind.Meat);
         _catalog.objectInfos.Add(_meat);
         _catalog.Rebuild();
         _rules = ScriptableObject.CreateInstance<SimulationRules>();
         TestRules.LeversOff(_rules);
         TestRules.StrainsOff(_rules);
-        _oldRules = (SimulationRules)Active.GetValue(null);
+        _oldRules = SimulationRules.IsBound ? SimulationRules.Active : null;
         SetRule("soilReturnFraction", 1f);
         _chunk = new ChunkData();
-        _chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_map);
+        _chunks = _map.TestChunks;
         _chunks[Key] = _chunk;
         _index = new ChunkFoodIndex(_map, _catalog);
     }

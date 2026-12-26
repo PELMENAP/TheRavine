@@ -1,11 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Unity.Mathematics;
 
 // Fixed pool of shared neural brains distributed round-robin across colonies of a world.
 // Colonies reference a slot index and never own or dispose a pooled brain.
-public sealed class SharedBrainPool : IDisposable
+internal sealed class SharedBrainPool : IDisposable
 {
     private readonly SharedHierarchicalBrain[] _brains;
     private readonly bool[] _configured;
@@ -14,8 +15,6 @@ public sealed class SharedBrainPool : IDisposable
     private readonly bool _wideSocial;
     private int _nextSlot;
 
-    public int Count => _brains.Length;
-    public int NextSlot => _nextSlot;
     public SharedHierarchicalBrain this[int slot] => _brains[NormalizeSlot(slot)];
 
     public SharedBrainPool(int count, int inputSize, int lstmHidden, bool wideSocial)
@@ -38,8 +37,8 @@ public sealed class SharedBrainPool : IDisposable
 
     public int AllocateSlot()
     {
-        int slot = _nextSlot % _brains.Length;
-        _nextSlot = (_nextSlot + 1) % _brains.Length;
+        int slot = _nextSlot;
+        if (++_nextSlot == _brains.Length) _nextSlot = 0;
         return slot;
     }
 
@@ -62,41 +61,27 @@ public sealed class SharedBrainPool : IDisposable
         brain.SetLearningGenes(in genome);
     }
 
-    public void MarkConfigured(int slot)
-    {
-        _configured[NormalizeSlot(slot)] = true;
-    }
-
-    public bool IsConfigured(int slot) => _configured[NormalizeSlot(slot)];
-
     public void BeginDecisionBatches()
     {
-        for (int i = 0; i < _brains.Length; i++) _brains[i].BeginDecisionBatch();
+        for (int i = 0; i < _brains.Length; i++)
+            if (_configured[i]) _brains[i].BeginDecisionBatch();
     }
 
     public void RunDecisions()
     {
-        for (int i = 0; i < _brains.Length; i++) _brains[i].RunDecisions();
+        for (int i = 0; i < _brains.Length; i++)
+            if (_configured[i]) _brains[i].RunDecisions();
     }
 
     public void ApplyPendingGradients()
     {
-        for (int i = 0; i < _brains.Length; i++) _brains[i].ApplyPendingGradients();
+        for (int i = 0; i < _brains.Length; i++)
+            if (_configured[i]) _brains[i].ApplyPendingGradients();
     }
 
     public void CompletePending()
     {
         for (int i = 0; i < _brains.Length; i++) _brains[i].CompletePending();
-    }
-
-    public SharedHierarchicalBrain ReplaceSlot(int slot, SharedHierarchicalBrain brain)
-    {
-        int idx = NormalizeSlot(slot);
-        var old = _brains[idx];
-        if (ReferenceEquals(old, brain)) return null;
-        _brains[idx] = brain;
-        _configured[idx] = true;
-        return old;
     }
 
     public async UniTask SaveAsync(string baseName, CancellationToken token)
@@ -110,28 +95,55 @@ public sealed class SharedBrainPool : IDisposable
         }
     }
 
-    public async UniTask<int> LoadAsync(string baseName, CancellationToken token)
+    public async UniTask LoadAsync(string baseName, ColonyRegistry colonies, List<EntityModel> entities, CancellationToken token)
     {
-        int loaded = 0;
+        var staged = new SharedHierarchicalBrain[_brains.Length];
+        try
+        {
+            for (int i = 0; i < staged.Length; i++)
+            {
+                token.ThrowIfCancellationRequested();
+                string file = NeuralModelStorage.SlotFileName(baseName, i);
+                if (!NeuralModelStorage.Exists<SharedBrainSnapshot>(file)) continue;
+                var snapshot = await NeuralModelStorage.LoadAsync<SharedBrainSnapshot>(file, token);
+                staged[i] = SharedHierarchicalBrain.FromSnapshot(snapshot, _inputSize, _lstmHidden, _wideSocial);
+                if (staged[i] == null)
+                    RavineLog.Warning($"[SharedBrainPool] Cannot load slot {i} ({file}), keeping the current brain");
+            }
+            Install(staged, colonies, entities, token);
+        }
+        finally
+        {
+            // Before commit these are temporary models. After commit they are the retired brains.
+            foreach (var brain in staged) brain?.Dispose();
+        }
+    }
+
+    internal void Install(SharedHierarchicalBrain[] staged, ColonyRegistry colonies, List<EntityModel> entities, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (_brains[0] == null) throw new ObjectDisposedException(nameof(SharedBrainPool));
+        CompletePending();
         for (int i = 0; i < _brains.Length; i++)
         {
-            string file = NeuralModelStorage.SlotFileName(baseName, i);
-            if (!NeuralModelStorage.Exists<SharedBrainSnapshot>(file)) continue;
-            var snapshot = await NeuralModelStorage.LoadAsync<SharedBrainSnapshot>(file, token);
-            token.ThrowIfCancellationRequested();
-            var brain = snapshot != null
-                ? SharedHierarchicalBrain.FromSnapshot(snapshot, _inputSize, _lstmHidden, _wideSocial)
-                : null;
-            if (brain == null)
+            var next = staged[i];
+            if (next == null) continue;
+            var old = _brains[i];
+            _brains[i] = next;
+            staged[i] = old;
+            _configured[i] = true;
+            for (int c = 0; c < colonies.Count; c++)
             {
-                RavineLog.Warning($"[SharedBrainPool] Слот мозга {i} ({file}) не загружен, остаётся новый мозг");
-                continue;
+                var colony = colonies[c];
+                if (ReferenceEquals(colony.Brain, old)) colony.ReplaceBrain(next, "saved");
             }
-            var old = ReplaceSlot(i, brain);
-            old?.Dispose();
-            loaded++;
+            // A migrant can still use the brain of its previous colony.
+            for (int e = 0; e < entities.Count; e++)
+            {
+                var component = entities[e]?.Brain;
+                if (component != null && component.Uses(old)) component.ReplaceBrain(next);
+            }
         }
-        return loaded;
     }
 
     public void Dispose()

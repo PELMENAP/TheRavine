@@ -990,10 +990,8 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
         for (int ring = 0; ring <= search; ring++)
         for (int dz = -ring; dz <= ring; dz++)
-        for (int dx = -ring; dx <= ring; dx++)
+        for (int dx = -ring, stride = math.abs(dz) == ring ? 1 : 2 * ring; dx <= ring; dx += stride)
         {
-            if (math.max(math.abs(dx), math.abs(dz)) != ring) continue;
-
             int x = cx + dx, z = cz + dz;
             var fc = Resolve(Position2Int.Pack(x >> ChunkShift, z >> ChunkShift), out ChunkData cd);
             if (fc == null || !AddAt(fc, cd, x, z, FoodKind.Meat)) continue;
@@ -1022,10 +1020,10 @@ public sealed partial class ChunkFoodIndex : ISeedSite
     {
         ObjectInfo info = _registry?.Get(objectId);
         if (_map == null || info == null || info.IsFood || amount <= 0) return false;
+        if (!_foodTableBuilt) BuildFoodTable();
 
-        int maxStack = info.InventoryItemInfo != null && info.InventoryItemInfo.maxItemsInInventorySlot > 0
-            ? info.InventoryItemInfo.maxItemsInInventorySlot
-            : int.MaxValue;
+        var item = info.InventoryItemInfo;
+        int maxStack = item != null && item.maxItemsInInventorySlot > 0 ? item.maxItemsInInventorySlot : int.MaxValue;
         int cx = (int)math.floor(position.x * InvTerrainScale);
         int cz = (int)math.floor(position.y * InvTerrainScale);
         int search = math.max(1, SimulationRules.Frame.CorpseSearchCells);
@@ -1033,12 +1031,10 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
         for (int ring = 0; ring <= search && remaining > 0; ring++)
         for (int dz = -ring; dz <= ring && remaining > 0; dz++)
-        for (int dx = -ring; dx <= ring && remaining > 0; dx++)
+        for (int dx = -ring, stride = math.abs(dz) == ring ? 1 : 2 * ring; dx <= ring && remaining > 0; dx += stride)
         {
-            if (math.max(math.abs(dx), math.abs(dz)) != ring) continue;
-
             int x = cx + dx, z = cz + dz;
-            if (Resolve(Position2Int.Pack(x >> ChunkShift, z >> ChunkShift), out ChunkData cd) == null) continue;
+            if (!_map.TryGetChunk(Position2Int.Pack(x >> ChunkShift, z >> ChunkShift), out ChunkData cd)) continue;
             int idx = (z & ChunkMask) * Size + (x & ChunkMask);
             if (!cd.TryGetTerrainCellObject(idx, out ObjectInstInfo existing, out int buildIdx) || existing.PrefabID != info.Id) continue;
             if (!cd.TryAddObjectAmount(buildIdx, info.Id, remaining, maxStack, out int added)) continue;
@@ -1049,12 +1045,10 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
         for (int ring = 0; ring <= search; ring++)
         for (int dz = -ring; dz <= ring; dz++)
-        for (int dx = -ring; dx <= ring; dx++)
+        for (int dx = -ring, stride = math.abs(dz) == ring ? 1 : 2 * ring; dx <= ring; dx += stride)
         {
-            if (math.max(math.abs(dx), math.abs(dz)) != ring) continue;
-
             int x = cx + dx, z = cz + dz;
-            if (Resolve(Position2Int.Pack(x >> ChunkShift, z >> ChunkShift), out ChunkData cd) != null && TryStand(cd, x, z, info, remaining)) return true;
+            if (_map.TryGetChunk(Position2Int.Pack(x >> ChunkShift, z >> ChunkShift), out ChunkData cd) && TryStand(cd, x, z, info, remaining)) return true;
         }
         return remaining < amount;
     }
@@ -1526,10 +1520,8 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
         for (int ring = 0; ring <= searchCells; ring++)
         for (int dz = -ring; dz <= ring; dz++)
-        for (int dx = -ring; dx <= ring; dx++)
+        for (int dx = -ring, stride = math.abs(dz) == ring ? 1 : 2 * ring; dx <= ring; dx += stride)
         {
-            if (math.max(math.abs(dx), math.abs(dz)) != ring) continue;
-
             int x = cx + dx, z = cz + dz;
             long key = Position2Int.Pack(x >> ChunkShift, z >> ChunkShift);
             FoodChunk fc;

@@ -185,6 +185,29 @@ public class ObjectInfo : ScriptableObject
     public bool HasLifecycle => behaviourType == BehaviourType.NAL || behaviourType == BehaviourType.GROW || decaySeconds > 0f;
 
 #if UNITY_EDITOR
+    internal void ConfigurePlacementForTests(InventoryItemInfo item, int height = 1, Vector2Int[] extra = null, bool grid = false)
+    {
+        instanceType = InstanceType.Interactable;
+        inventoryItemInfo = item;
+        levels = height;
+        additionalOccupiedCells = extra;
+        buildGrid = grid;
+    }
+
+    internal void ConfigureFoodForTests(FoodKind kind, bool edible = true)
+    {
+        isFood = edible;
+        foodKind = kind;
+    }
+
+    internal void ConfigureNaturalFoodForTests(InventoryItemInfo item)
+    {
+        defaultAmount = 1;
+        isFood = true;
+        inventoryItemInfo = item;
+        behaviourType = BehaviourType.NAL;
+    }
+
     public void EditorAssignId(ushort value) => id = value;
 
     public void EditorAssignCanBurn(bool value) => objectCanBurn = value;

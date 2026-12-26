@@ -4,6 +4,28 @@ using Unity.Mathematics;
 // Uses no shared brain inference and does not force chunk loading.
 public static class ColonyApproximator
 {
+    internal static void UpdateRange(ColonyState colony, bool far, double now, SimulationRules rules, EnergyLedger ledger)
+    {
+        if (colony.IsFar && !double.IsNaN(colony.LastFarStep))
+        {
+            double elapsed = now - colony.LastFarStep;
+            if (far && elapsed < rules.FarColonyTickInterval) return;
+            if (elapsed > 0d) Step(colony, (float)elapsed, rules, ledger, now);
+        }
+        // Upkeep skips distant sites. Refresh once on return, even if a chunk is still absent.
+        if (colony.IsFar && !far && colony.Sites != null)
+        {
+            foreach (var site in colony.Sites.Slots)
+            {
+                if (!site.Active) continue;
+                for (int i = 0; i < site.Plan.CellCount; i++)
+                    if (site.IsStanding(i)) site.MarkStanding(i, now);
+            }
+        }
+        colony.LastFarStep = far ? now : double.NaN;
+        colony.IsFar = far;
+    }
+
     public static void Step(ColonyState colony, float dt, SimulationRules rules, EnergyLedger ledger, double now)
     {
         if (colony == null || colony.IsWild || !colony.IsFar || dt <= 0f || rules == null) return;
@@ -27,7 +49,9 @@ public static class ColonyApproximator
 
         if (rules.BuildingsEnabled && colony.Sites != null && rules.FarColonySiteBuildRate > 0f)
         {
-            int steps = (int)math.floor(rules.FarColonySiteBuildRate * dt);
+            float credit = colony.FarBuildCredit + rules.FarColonySiteBuildRate * dt;
+            int steps = (int)math.floor(credit);
+            colony.FarBuildCredit = credit - steps;
             if (steps > 0)
             {
                 for (int s = 0; s < colony.Sites.Slots.Length && steps > 0; s++)
@@ -40,14 +64,6 @@ public static class ColonyApproximator
                         steps--;
                     }
                 }
-            }
-            // Refresh standing repair timestamps so distant approximated colonies do not decay while unloaded.
-            for (int s = 0; s < colony.Sites.Slots.Length; s++)
-            {
-                var site = colony.Sites.Slots[s];
-                if (!site.Active) continue;
-                for (int i = 0; i < site.Plan.CellCount; i++)
-                    if (site.IsStanding(i)) site.MarkStanding(i, now);
             }
         }
     }

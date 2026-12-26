@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
 using TheRavine.Extensions;
 using TheRavine.Generator;
@@ -29,12 +28,11 @@ public class BlueprintPlacementTests
     {
         _go = new GameObject("blueprint placement");
         _map = _go.AddComponent<MapGenerator>();
-        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(_map, new ChunkGenerationSettings());
-        _chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(_map);
+        _map.SetTestSettings(new ChunkGenerationSettings());
+        _chunks = _map.TestChunks;
         _key = Position2Int.Pack(0, 0);
         _chunk = new ChunkData();
-        typeof(ChunkData).GetProperty("DetailLevel").SetValue(_chunk, (byte)0);
+        _chunk.DetailLevel = 0;
         _chunks[_key] = _chunk;
         _registry = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         foreach (var info in new[] { BlueprintFixtures.MakeObject(Wall), BlueprintFixtures.MakeObject(Roof), BlueprintFixtures.MakeObject(Tall, 2) })

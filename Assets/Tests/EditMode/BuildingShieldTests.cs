@@ -34,6 +34,25 @@ public class BuildingShieldTests : BuildingWorldFixture
     }
 
     [Test]
+    public void HeatProtectionUsesTheStrongestShareOnceAndResetsAllBuckets()
+    {
+        const int count = 512;
+        var field = new WarmthField(1f, count);
+        for (int i = 0; i < count; i++)
+        {
+            field.Add(i, 8f);
+            field.Protect(i, 0.25f);
+            field.Protect(i, 0.75f);
+            field.Protect(i, 0.5f);
+        }
+        Assert.AreEqual(count, field.DecayProtected(0.5f));
+        Assert.AreEqual(7f * count, field.Total);
+        Assert.AreEqual(7f, field.Read(count - 1));
+        Assert.AreEqual(3.5f * count, field.DecayProtected(0.5f));
+        Assert.AreEqual(3.5f * count, field.Total);
+    }
+
+    [Test]
     public void WallsAroundTheNestHoldBackWarmthLoss()
     {
         float open = WarmthLost(0.5f);

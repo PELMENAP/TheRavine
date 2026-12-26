@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Reflection;
 using NUnit.Framework;
 using TheRavine.Base;
 using TheRavine.Extensions;
@@ -13,7 +12,6 @@ public class BuildGridSystemsTests
 {
     private const int Seed = 7;
     private static readonly long Key = Position2Int.Pack(0, 0);
-    private static readonly FieldInfo Active = typeof(SimulationRules).GetField("_active", BindingFlags.Static | BindingFlags.NonPublic);
 
     private string _worldId;
     private GameObject _go;
@@ -37,15 +35,14 @@ public class BuildGridSystemsTests
         _catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         _meat = ScriptableObject.CreateInstance<ObjectInfo>();
         _meat.EditorAssignId(1);
-        typeof(ObjectInfo).GetField("isFood", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_meat, true);
-        typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_meat, FoodKind.Meat);
+        _meat.ConfigureFoodForTests(FoodKind.Meat);
         _catalog.objectInfos.Add(_meat);
         _catalog.Rebuild();
         _rules = ScriptableObject.CreateInstance<SimulationRules>();
-        _oldRules = (SimulationRules)Active.GetValue(null);
+        _oldRules = SimulationRules.IsBound ? SimulationRules.Active : null;
         SimulationRules.Bind(_rules);
         _chunk = new ChunkData();
-        _chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_map);
+        _chunks = _map.TestChunks;
         _chunks[Key] = _chunk;
         _index = new ChunkFoodIndex(_map, _catalog);
     }
@@ -66,6 +63,29 @@ public class BuildGridSystemsTests
     }
 
     private static ObjectInstInfo Meat() => new ObjectInstInfo(new Vector3(21f, 0f, 1f), 1, 1);
+
+    [Test]
+    public void DroppedItemsFillTheNearestStackBeforeUsingAnEmptyCell()
+    {
+        var info = BlueprintFixtures.MakeObject(9);
+        try
+        {
+            info.InventoryItemInfo.ConfigureForTests("thread", 4, true);
+            _catalog.objectInfos.Add(info);
+            _catalog.Rebuild();
+            int centre = 10 * MapGenerator.TerrainSide + 10;
+            int edge = centre - MapGenerator.TerrainSide - 1;
+            _chunk.HeightRaw[centre] = SimulationRules.Frame.WaterLevel + 10f;
+            Assert.IsTrue(_chunk.TryAddObject(MapGenerator.BuildAnchorOf(edge), new ObjectInstInfo(Vector3.zero, 9, 3)));
+            var pos = new Unity.Mathematics.float2(10 * MapGenerator.TerrainScale);
+            Assert.IsTrue(_index.TryLeaveObject(pos, 9, 3));
+            Assert.IsTrue(_chunk.TryGetTerrainCellObject(edge, out var stack));
+            Assert.AreEqual(4, stack.Amount);
+            Assert.IsTrue(_chunk.TryGetTerrainCellObject(centre, out var dropped));
+            Assert.AreEqual(2, dropped.Amount);
+        }
+        finally { BlueprintFixtures.Destroy(info); }
+    }
 
     [TestCase(0)]
     [TestCase(1)]
@@ -201,7 +221,7 @@ public class BuildGridSystemsTests
     public void ANaturalFuelItemKeepsItsFootprintAndStillCountsAsFuel()
     {
         var info = BlueprintFixtures.MakeObject(9, 1, true, null, false);
-        typeof(ObjectInfo).GetField("objectCanBurn", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(info, true);
+        info.EditorAssignCanBurn(true);
         try
         {
             var item = new ObjectInstInfo(Vector3.zero, 9, 1) { SecondaryCount = (byte)Footprint.Count(info) };

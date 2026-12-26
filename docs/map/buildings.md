@@ -15,7 +15,7 @@ Tests: `BuildingGeneTests`, `BuildingPlanTests`, `BuildingSiteTests`, `BuildingS
 | `BuildSiteBoard` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildSiteBoard.cs` | Sites of a colony (`ColonyState.Sites`), at most `buildSitesPerColony` |
 | `BuildingWorks` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingWorks.cs` | `TryStart`, `TrySelect`, `Work` (the one work step), `NoteTaken` |
 | `BuildingUpkeep` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingUpkeep.cs` | Batch sweep from `EntityManager.Update` every `buildingSweepInterval` |
-| `BuildingShield` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingShield.cs` | Walls around the nest: warmth kept in the nest cell, storage kept from raids |
+| `BuildingShield` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingShield.cs` | Warmth retained across enclosed footprints and storage protected from raids |
 | `FounderBuildingTemplate` | `Assets/Scripts/EntitySystem/AI/Buildings/FounderBuildingTemplate.cs` | Gene means and a spread for the building genes of a colony's founders |
 | `FounderBuildingTemplatesMenu` | `Assets/Scripts/Editor/FounderBuildingTemplatesMenu.cs` | `Tools/Ravine/Buildings/Create Founder Templates`: five templates, listed in `SimulationRules.asset` |
 | `StoneWorks` | `Assets/Scripts/EntitySystem/AI/Buildings/StoneWorks.cs` | Sweep every `stoneSweepInterval`: `NestState.Stone` becomes `SolidBlock` beside the nest for `stoneBlockEnergy` each |
@@ -36,7 +36,7 @@ Tests: `BuildingGeneTests`, `BuildingPlanTests`, `BuildingSiteTests`, `BuildingS
 10. Material: `ObjectSensor.IsMaterial` makes the items of `buildingMaterialIds` portable; held material is placed, never burnt (`EntityModel.HeldIsFuel` gates `PutCommand`).
 11. Dismantling is the pick-up path (`TryTakeObject`, `PickUpRequestServerRpc`); both call `BuildingWorks.NoteTaken`.
 12. A cell of another colony's site counts in `ColonyStats.CellsTaken` and marks `ColonyChannel.Danger` as a raid does.
-13. Function: `BuildingShield.Decay` (from `EntityManager.DecayWarmth`) and `NestRaid.Bite` read the enclosure of the site over the nest.
+13. `BuildingShield.Decay` keeps the strongest enclosure per heat bucket. `WarmthField` clears only touched indices. `NestRaid.Bite` uses the site over the nest.
 14. `buildingWarmthShield` and `buildingRaidShield` set to 0 switch those two effects off; shelter stays the roof rule (`CreatureCore.Sheltered`).
 15. Persistence: `PopulationSnapshot.Site` in the population checkpoint; placed cells persist with the chunks.
 
@@ -50,6 +50,10 @@ Tests: `BuildingGeneTests`, `BuildingPlanTests`, `BuildingSiteTests`, `BuildingS
     The shipped stone is `RockChunk` (1x1x1 block, `StoneSize` 1, half a block each): the `Chip` tiles of the outcrops; `RockMass` is not gathered.
 
 ## Invariants
+
+- `ColonyApproximator.UpdateRange` counts only elapsed time out of range and carries fractional building work across updates. It refreshes repair times once on return.
+- `ColonyDevelopment.MaterializeSites` places standing cells in loaded chunks. Missing chunks defer placement until the loaded set changes.
+- `BuildSite.TryNextMissing` resumes at the first gap. Removing a cell moves the search back if needed.
 - The player is a body like the others: same development from `PlayerBody.Genes`, same `BuildingWorks.Work`, same energy flow.
 - The player request is intent only: `PlayerController.BuildRequestServerRpc`, row in `docs/SECURITY.md` section 14.
 - No configuration keeps a building free: a worn cell is mended or lost.

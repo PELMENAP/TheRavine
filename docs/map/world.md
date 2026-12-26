@@ -18,8 +18,8 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 | `ChunkData` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | One chunk: heights, objects, level mask, buildings, dirty flags |
 | `ChunkGenerator` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | Builds a chunk with the Burst jobs of `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/` |
 | `ChunkStore` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | Saves and restores modified chunks |
-| `ChunkSnapshotCodec` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkSnapshotCodec.cs` | Chunk snapshot payload for remote clients; heights are optional |
-| `WorldSnapshotScheduler` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldSnapshotScheduler.cs` | Server: per-client change detection by `ChunkData.Version`, queues, byte budget |
+| `ChunkSnapshotCodec` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkSnapshotCodec.cs` | Optional heights and one reusable staging chunk per receiving map |
+| `WorldSnapshotScheduler` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldSnapshotScheduler.cs` | Per-client queues, `ChunkData.Version` checks, reusable buffer and byte budget |
 | `WorldSnapshotStream` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldSnapshotStream.cs` | Named message `ravine.world.snapshot`: server send loop, client receive |
 | `SnapshotSubscriptions` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/SnapshotSubscriptions.cs` | Chunk subscriptions and requests shared by the world and fire streams |
 | `WorldCommandBuffer` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | Queue of world changes; also `WorldEdits`, `WorldEditResult` |

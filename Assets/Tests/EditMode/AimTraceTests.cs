@@ -30,11 +30,11 @@ public class AimTraceTests
     {
         _go = new GameObject("aim trace");
         _map = _go.AddComponent<MapGenerator>();
-        typeof(MapGenerator).GetField("chunkGenerationSettings", Flags).SetValue(_map, new ChunkGenerationSettings());
-        _chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", Flags).GetValue(_map);
+        _map.SetTestSettings(new ChunkGenerationSettings());
+        _chunks = _map.TestChunks;
         _key = Position2Int.Pack(0, 0);
         _chunk = new ChunkData();
-        typeof(ChunkData).GetProperty("DetailLevel").SetValue(_chunk, (byte)0);
+        _chunk.DetailLevel = 0;
         _chunks[_key] = _chunk;
 
         ObjectInfo block = BlueprintFixtures.MakeObject(Block);

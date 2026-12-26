@@ -11,10 +11,16 @@ namespace TheRavine.Generator
         private const byte HeightsFlag = 1;
         public const int MaxBytes = 4 + 1 + ChunkData.TerrainCells * (4 + 8) + ChunkData.MaxObjects * 64 + 8;
 
-        public static unsafe byte[] Capture(ChunkData chunk, bool includeHeights = true)
+        public static byte[] Capture(ChunkData chunk, bool includeHeights = true)
         {
             using var stream = new MemoryStream(includeHeights ? ChunkData.TerrainCells * sizeof(float) + 1024 : 1024);
             using var writer = new BinaryWriter(stream);
+            Write(writer, chunk, includeHeights);
+            return stream.ToArray();
+        }
+
+        internal static unsafe void Write(BinaryWriter writer, ChunkData chunk, bool includeHeights)
+        {
             writer.Write(Magic);
             writer.Write(includeHeights ? HeightsFlag : (byte)0);
             if (includeHeights)
@@ -41,16 +47,24 @@ namespace TheRavine.Generator
                 writer.Write((byte)obj.SecondaryCount);
                 for (int j = 0; j < obj.SecondaryCount; j++) writer.Write((int)obj.SecondaryIdxs[j]);
             }
-            return stream.ToArray();
         }
 
         public static bool TryApply(ChunkData chunk, byte[] payload) => TryApply(chunk, payload, out _);
 
-        public static unsafe bool TryApply(ChunkData chunk, byte[] payload, out bool terrainChanged)
+        public static bool TryApply(ChunkData chunk, byte[] payload, out bool terrainChanged)
         {
             terrainChanged = false;
             if (chunk == null || payload == null || payload.Length > MaxBytes) return false;
             using var staged = new ChunkData();
+            return TryApply(chunk, payload, staged, out terrainChanged);
+        }
+
+        internal static unsafe bool TryApply(ChunkData chunk, byte[] payload, ChunkData staged, out bool terrainChanged)
+        {
+            terrainChanged = false;
+            if (payload == null || payload.Length > MaxBytes) return false;
+            if (staged.Objects.Length != 0) staged.ClearObjects();
+            staged.HeightEdits.Clear();
             try
             {
                 using var stream = new MemoryStream(payload, false);

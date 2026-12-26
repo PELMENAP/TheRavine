@@ -2,27 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using System.Runtime.CompilerServices;
-using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
 using Unity.Profiling;
-using UnityEngine;
-using UnityEngine.Events;
-
-using TheRavine.Extensions;
 using TheRavine.Base;
-using TheRavine.ObjectControl;
-using TheRavine.EntityControl;
-using TheRavine.Events;
-using TheRavine.ViewControl;
-using R3;
+using TheRavine.Generator.EndlessGenerators;
 
 namespace TheRavine.Generator
 {
-    using EndlessGenerators;
-    using TheRavine.Base;
-    using Unity.Mathematics;
-
     public partial class MapGenerator
     {
         private void FlushDirty()
@@ -122,7 +107,7 @@ namespace TheRavine.Generator
 
         private ChunkData LiveChunk(long key) => mapData.TryGetValue(key, out ChunkData chunk) ? chunk : null;
 
-        private void SaveModifiedChunks(bool checkpoint = false)
+        internal void SaveModifiedChunks(bool checkpoint = false)
         {
             if (chunkStore == null || !CanPersistChunks()) return;
             SaveExplored();

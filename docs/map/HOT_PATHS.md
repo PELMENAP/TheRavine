@@ -1,10 +1,7 @@
 # Hot paths
 
-Code listed here runs per agent per tick or per frame. The constraints of `docs/OPTIMIZATION.md` section 2 are mandatory for it.
-
-A file not listed here and not called from a method listed here is not hot. Menu, editor, loading, UI and debug views are never hot
-(`docs/OPTIMIZATION.md` section 9). When a change adds a method to a tick, add it here in the same commit.
-
+Apply section 2 of `docs/OPTIMIZATION.md` to the methods below and their callees. Add new tick methods in the same commit.
+Section 9 excludes menus, editor code, loading, UI and debug views.
 ## Agent tick
 
 Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.cs`. Order inside one frame:
@@ -14,9 +11,9 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 3. `TickAgents`: `TickWindowBudget.Take` decides how many agents tick this frame.
 4. At the start of a window: `RebuildTickSnapshot` (snapshot, spatial grid, flocking).
 5. `RunTickBatch`, first loop: `EntityModel.BeginCycle` (phase A), then `SurveySystem.Write` into the next `BatchMap` slot (agents that skipped get none); `SurveySystem.Run`, one `Complete`.
-6. Second loop: `EntityModel.ContinueCycle` (phase B), then `InstinctSystem.Write`, `UtilityPriorSystem.Write`, `ActiveRowList.TryAdd`; both `Schedule(ActiveRowList)`, one `Complete`.
+6. For started cycles only, run `EntityModel.ContinueCycle`, `InstinctSystem.Write`, `UtilityPriorSystem.Write`, `ActiveRowList.TryAdd` and both `Schedule(ActiveRowList)` calls with one `Complete`.
 7. Third loop: `ApplyUtilityPrior`, `ApplyInstinct` (pays for held reflexes, `EntityModel.Will.cs`), `SubmitDecision` (combines the plan bias).
-8. `SharedHierarchicalBrain.RunDecisions` for every colony.
+8. `SharedBrainPool.RunDecisions` runs each configured slot once, including training for slots with no decision rows.
 9. Fourth loop: `EntityModel.EndCycle` (the view is notified only while the agent is visible), then `InstinctSystem.Answer` for a contested reflex.
 10. `MovePlanner.Flush`, then `InfectionCoordinator.Spread` on the batch.
 11. At the end of a window, `CloseTickWindow`: deaths, extinctions, predators, `ApplyPendingGradients`, nests, castes, `SweepSkills`, `SolveSkills`, visibility.
@@ -27,6 +24,8 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 | Area | File | Hot methods |
 |---|---|---|
 | Tick driver | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | `Update`, `TickAgents`, `RunTickBatch`, `RebuildTickSnapshot`, `TickPromotion.Promote`, `RunFlocking`, `CloseTickWindow` |
+| Distant colonies | `Assets/Scripts/EntitySystem/AI/Colony/ColonyApproximator.cs`, `ColonyDevelopment.cs` | `EntityManager.UpdateColonyLod`, `UpdateRange`, `Step`, `MaterializeSites` |
+| Buildings | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingShield.cs`, `BuildSite.cs` | `Decay`, `TryNextMissing`, `MarkStanding` |
 | Agent cycle | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | `BeginCycle`, `ContinueCycle`, `EndCycle`, `SubmitDecision`, `StartDecision`, `ComputePlanHints` |
 | Agent behaviour | `Assets/Scripts/EntitySystem/AI/Entity/` | Other `EntityModel.*.cs` partial files when called from the cycle; `StrangerMemory` whole file |
 | Agent commands | `Assets/Scripts/EntitySystem/AI/Entity/Commands/` | The tick method of every command; `EntityCommandRunner` |
@@ -41,6 +40,7 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 
 | Area | File | Hot methods |
 |---|---|---|
+| Shared brains | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedBrainPool.cs` | `BeginDecisionBatches`, `RunDecisions`, `ApplyPendingGradients` |
 | Brain decisions | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs` | `EnqueueDecision`, `RunDecisions`, `ScheduleTraining` |
 | Brain learning | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Learning.cs` | `GiveReward`, `CompleteDecision`, `ApplyPendingGradients` |
 | Kernels and jobs | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs`, `NeuralJobs.cs`, `LtcNeuron.cs` | whole files |
@@ -54,11 +54,11 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 |---|---|---|
 | Neighbours | `Assets/Scripts/EntitySystem/AI/Perception/EntitySpatialGrid.cs` | `Rebuild`, `NoteDeath`, `NoteHp`, `FindNearest`, `FindInRadius`, `CountAlarmed`; `PerceptionCounters` |
 | Survey | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | `Write`, `Schedule`, `Run`, `Output`, `SurveyJob`, `BatchMap`; marker `Perception.SurveyJobs` in `Run` |
-| Food | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `TryFindNearestFood`, `TryLocate`, `TryClaim`, `BiteMeat`, `TryTakePayload` |
+| Food | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `TryFindNearestFood`, `TryLocate`, `TryClaim`, `BiteMeat`, `TryTakePayload`, `TryLeaveObject`, `TryAddCorpse` |
 | Terrain | `Assets/Scripts/EntitySystem/AI/Perception/TerrainSensor.cs`, `Assets/Scripts/EntitySystem/AI/Perception/TerrainSteering.cs` | whole files; marker `Perception.Terrain` in `TrySample` |
 | Objects | `Assets/Scripts/EntitySystem/AI/Perception/ObjectSensor.cs`, `ObjectTraits.cs` there, `EntityModel.Objects.cs` | `Scan`, `TryFindNearest`, `ScanObject`, `CanSpin`; `Perception.Object` |
 | Craft of agents | `Assets/Scripts/EntitySystem/AI/Craft/CraftReach.cs`, `EntityModel.Crafting.cs`, `CraftCommand.cs` | `Offer`, `Mix`, `SenseCraft`; the attempt itself allocates nothing either |
-| Fields | `Assets/Scripts/EntitySystem/AI/Perception/WarmthField.cs`, `Assets/Scripts/EntitySystem/AI/Perception/PlayerPresence.cs` | `Read`, `Add`; `TryFindNearest` |
+| Fields | `Assets/Scripts/EntitySystem/AI/Perception/WarmthField.cs`, `Assets/Scripts/EntitySystem/AI/Perception/PlayerPresence.cs` | `Read`, `Add`, `Protect`, `DecayProtected`, `TryFindNearest` |
 | Instincts | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | `Write`, `Schedule` (rows list), `Output`, `InstinctJob`; `ActiveRowList` |
 | Utility | `Assets/Scripts/EntitySystem/AI/Utility/UtilityPriorSystem.cs` | `Write`, `Schedule` (rows list), `Output`, `UtilityPriorJob` |
 | Flocking | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | `Write`, `Run`, `Output`, `BoidJob` |

@@ -84,6 +84,7 @@ public static class ColonyDevelopment
     public static int MaterializeSites(ColonyState colony, MapGenerator map, ObjectInfoRegistry registry, double now)
     {
         if (colony?.Sites == null || map == null || registry == null) return 0;
+        colony.WaitingForChunkVersion = null;
         int placed = 0;
         for (int s = 0; s < colony.Sites.Slots.Length; s++)
         {
@@ -94,7 +95,14 @@ public static class ColonyDevelopment
                 if (!site.IsStanding(i)) continue;
                 ref readonly BlueprintCell cell = ref site.Plan.CellAt(i);
                 long pos = site.CellPos(i);
-                if (map.TryGetObject(pos, cell.Level, out ObjectInstInfo existing) && existing.PrefabID == cell.ObjectId) continue;
+                // Placement can generate a missing chunk synchronously. Wait for normal streaming instead.
+                if (!map.TryGetChunk(MapGenerator.WorldToChunk(pos), out var chunk))
+                {
+                    colony.WaitingForChunkVersion = map.ChunkSetVersion;
+                    continue;
+                }
+                if (chunk.TryGetObject(MapGenerator.WorldToLocalIdxBuild(pos), cell.Level, out ObjectInstInfo existing) &&
+                    existing.PrefabID == cell.ObjectId) continue;
                 var result = WorldEdits.TryPlaceBlueprintCell(map, registry, site.Plan, i, site.Position, float.MaxValue, site.Anchor, 1, false, out var placement);
                 if (result == WorldEditResult.Ok)
                 {
@@ -103,10 +111,11 @@ public static class ColonyDevelopment
                 }
                 else if (result == WorldEditResult.Rejected && placement == PlacementResult.NoChunk)
                 {
-                    break;
+                    colony.WaitingForChunkVersion = map.ChunkSetVersion;
                 }
             }
         }
+        colony.PendingSites = colony.WaitingForChunkVersion.HasValue;
         if (placed > 0) map.ExtraUpdate();
         return placed;
     }

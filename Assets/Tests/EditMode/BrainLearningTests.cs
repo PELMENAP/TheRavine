@@ -124,6 +124,34 @@ public class BrainLearningTests
     }
 
     [Test]
+    public void PooledBrainReplacementRebindsBothColoniesOnlyAfterCancellationCheck()
+    {
+        using var pool = new SharedBrainPool(1, InputVectorizer.VectorSize, LstmHidden, false);
+        using var colonies = new ColonyRegistry();
+        var agents = new List<EntityModel>();
+        var old = pool[0];
+        var first = colonies.Add(default, old, 4, brainSlot: pool.AllocateSlot(), ownsBrain: false);
+        var second = colonies.Add(default, old, 4, brainSlot: pool.AllocateSlot(), ownsBrain: false);
+        var next = new SharedHierarchicalBrain(InputVectorizer.VectorSize, LstmHidden);
+        var staged = new[] { next };
+        try
+        {
+            Assert.Throws<OperationCanceledException>(() =>
+                pool.Install(staged, colonies, agents, new System.Threading.CancellationToken(true)));
+            Assert.AreSame(old, pool[0]);
+            Assert.AreSame(old, first.Brain);
+            Assert.AreSame(old, second.Brain);
+            Assert.AreSame(next, staged[0]);
+            pool.Install(staged, colonies, agents, default);
+            Assert.AreSame(next, pool[0]);
+            Assert.AreSame(next, first.Brain);
+            Assert.AreSame(next, second.Brain);
+            Assert.AreSame(old, staged[0]);
+        }
+        finally { staged[0].Dispose(); }
+    }
+
+    [Test]
     public void CriticTdTargetSignFollowsTarget()
     {
         var critic = new ValueCritic(InputVectorizer.VectorSize + LstmHidden);

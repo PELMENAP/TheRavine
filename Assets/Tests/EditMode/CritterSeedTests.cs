@@ -15,7 +15,6 @@ using UnityEngine;
 public class CritterSeedTests
 {
     private static readonly long Key = Position2Int.Pack(0, 0);
-    private static readonly FieldInfo Active = typeof(SimulationRules).GetField("_active", BindingFlags.Static | BindingFlags.NonPublic);
 
     private SimulationRules _rules;
     private SimulationRules _oldRules;
@@ -45,12 +44,12 @@ public class CritterSeedTests
         _rules = ScriptableObject.CreateInstance<SimulationRules>();
         TestRules.LeversOff(_rules);
         TestRules.StrainsOff(_rules);
-        _oldRules = (SimulationRules)Active.GetValue(null);
+        _oldRules = SimulationRules.IsBound ? SimulationRules.Active : null;
         SimulationRules.Bind(_rules);
 
         _go = new GameObject("critter seed test");
         _map = _go.AddComponent<MapGenerator>();
-        _loaded = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_map);
+        _loaded = _map.TestChunks;
         _chunk = new ChunkData();
         float water = SimulationRules.Frame.WaterLevel;
         for (int i = 0; i < _chunk.HeightRaw.Length; i++)
@@ -87,8 +86,7 @@ public class CritterSeedTests
     {
         var info = ScriptableObject.CreateInstance<ObjectInfo>();
         info.EditorAssignId(id);
-        typeof(ObjectInfo).GetField("isFood", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(info, true);
-        typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(info, kind);
+        info.ConfigureFoodForTests(kind);
         return info;
     }
 

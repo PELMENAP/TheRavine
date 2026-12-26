@@ -35,11 +35,11 @@ public abstract class BuildingWorldFixture
 
         Go = new GameObject("building world");
         Map = Go.AddComponent<MapGenerator>();
-        typeof(MapGenerator).GetField("chunkGenerationSettings", Private).SetValue(Map, new ChunkGenerationSettings());
-        _chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", Private).GetValue(Map);
+        Map.SetTestSettings(new ChunkGenerationSettings());
+        _chunks = Map.TestChunks;
         _key = Position2Int.Pack(0, 0);
         _chunk = new ChunkData();
-        typeof(ChunkData).GetProperty("DetailLevel").SetValue(_chunk, (byte)0);
+        _chunk.DetailLevel = 0;
         _chunks[_key] = _chunk;
 
         Registry = ScriptableObject.CreateInstance<ObjectInfoRegistry>();

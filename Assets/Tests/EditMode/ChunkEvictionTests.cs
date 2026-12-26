@@ -5,9 +5,7 @@ using NUnit.Framework;
 using TheRavine.Base;
 using TheRavine.Extensions;
 using TheRavine.Generator;
-using TheRavine.ObjectControl;
 using UnityEngine;
-using Unity.Collections;
 
 public class ChunkEvictionTests
 {
@@ -41,12 +39,11 @@ public class ChunkEvictionTests
         var go = new GameObject("eviction test");
         map = go.AddComponent<MapGenerator>();
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        typeof(MapGenerator).GetField("chunkStore", flags).SetValue(map, _store);
-        typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(map,
-            new ChunkGenerationSettings { chunkPoolCapacity = 0, evictionSavesPerFrame = savesPerFrame });
+        map.SetTestStore(_store);
+        map.SetTestSettings(new ChunkGenerationSettings { chunkPoolCapacity = 0, evictionSavesPerFrame = savesPerFrame });
         typeof(MapGenerator).GetField("hasWindow", flags).SetValue(map, true);
         typeof(MapGenerator).GetField("frame", flags).SetValue(map, 1000);
-        chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(map);
+        chunks = map.TestChunks;
         return go;
     }
 

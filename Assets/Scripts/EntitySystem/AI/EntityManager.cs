@@ -116,7 +116,6 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private SharedBrainPool _brainPool;
     private double _lastCodexTime;
     public WorldCodexService Codex => _codex;
-    public SharedBrainPool BrainPool => _brainPool;
 
     public void RegisterEnergyConsumer() => _energyConsumers++;
     public void UnregisterEnergyConsumer() => _energyConsumers = Math.Max(_energyConsumers - 1, 0);
@@ -182,6 +181,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     [SerializeField] private float simulationTimeScale = 1f;
 
     private EntityModel[] _tickSnapshot = new EntityModel[64];
+    private int[] _cycleSlots;
     private int _tickCount;
     private int _tickCursor;
     private bool _windowOpen;
@@ -571,6 +571,10 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         }
         VirologyRuntime.Initialize();
         _capacity = maxPopulation + math.max(0, SimulationRules.Active.PredatorCount);
+        // The snapshot includes spare slots for urgent promotions.
+        int maxSnapshot = math.ceilpow2(math.max(_tickSnapshot.Length, _capacity + (_capacity >> 3) + 1));
+        _cycleSlots = new int[maxSnapshot];
+        _batchMap.EnsureCapacity(maxSnapshot);
         ContextSlabs.Reserve(_capacity);
         _motion = new MotionSystem(_capacity);
         ServiceLocator.Register(_motion, disposeOnClear: false);
@@ -907,53 +911,51 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private void UpdateColonyLod(double now)
     {
         var rules = SimulationRules.Active;
-        if (!rules.FarColonySimEnabled || _colonies == null) return;
+        if (_colonies == null) return;
         float activeR = rules.FarColonyActiveRadius;
         float exitR = activeR + rules.FarColonyHysteresis;
         float enter2 = activeR * activeR;
         float exit2 = exitR * exitR;
-        bool hasViewer = _players.Count > 0;
-        if (!hasViewer && _cullCamera == null) _cullCamera = Camera.main;
-        hasViewer |= _cullCamera != null;
-        if (!hasViewer)
+        bool enabledLod = rules.FarColonySimEnabled && activeR > 0f;
+        float2 cameraPos = default;
+        if (enabledLod && _players.Count == 0)
         {
-            for (int c = 0; c < _colonies.Count; c++) _colonies[c].IsFar = false;
-            return;
+            if (_cullCamera == null) _cullCamera = Camera.main;
+            enabledLod = _cullCamera != null;
+            if (enabledLod)
+            {
+                Vector3 cp = _cullCamera.transform.position;
+                cameraPos = new float2(cp.x, cp.z);
+            }
         }
 
-        ServiceLocator.Services.TryGet(out ObjectSystem objects);
+        ObjectInfoRegistry registry = null;
         for (int c = 0; c < _colonies.Count; c++)
         {
             var colony = _colonies[c];
             if (colony.IsWild) continue;
-            float2 pos = colony.Nest.Position;
-            float minDist2 = float.MaxValue;
-            if (_players.Count > 0)
-            {
-                for (int i = 0; i < _players.Count; i++)
-                    minDist2 = math.min(minDist2, math.distancesq(_players.PositionAt(i), pos));
-            }
-            else
-            {
-                Vector3 cp = _cullCamera.transform.position;
-                minDist2 = math.distancesq(new float2(cp.x, cp.z), pos);
-            }
-
             bool wasFar = colony.IsFar;
-            bool nowFar = wasFar ? minDist2 > enter2 : minDist2 > exit2;
-            colony.IsFar = nowFar;
-            if (wasFar && !nowFar && objects != null)
-                ColonyDevelopment.MaterializeSites(colony, _map, objects.infoRegistry, now);
-            if (nowFar && now >= colony.NextFarTick)
+            bool nowFar = false;
+            if (enabledLod)
             {
-                double dt = colony.NextFarTick > 0d ? Math.Max(rules.FarColonyTickInterval, now - (colony.NextFarTick - rules.FarColonyTickInterval)) : rules.FarColonyTickInterval;
-                colony.NextFarTick = now + rules.FarColonyTickInterval;
-                ColonyApproximator.Step(colony, (float)dt, rules, _ledger, now);
+                float2 pos = colony.Nest.Position;
+                float limit = wasFar ? enter2 : exit2;
+                nowFar = _players.Count > 0 || math.distancesq(cameraPos, pos) > limit;
+                for (int i = 0; i < _players.Count && nowFar; i++)
+                    nowFar = math.distancesq(_players.PositionAt(i), pos) > limit;
             }
+            if (wasFar || nowFar) ColonyApproximator.UpdateRange(colony, nowFar, now, rules, _ledger);
+            if (nowFar || colony.Sites == null) continue;
+            if (wasFar)
+            {
+                colony.PendingSites = true;
+                colony.WaitingForChunkVersion = null;
+            }
+            if (!colony.PendingSites || _map == null || colony.WaitingForChunkVersion == _map.ChunkSetVersion) continue;
+            if (registry == null && ServiceLocator.Services.TryGet(out ObjectSystem objects)) registry = objects.infoRegistry;
+            if (registry != null) ColonyDevelopment.MaterializeSites(colony, _map, registry, now);
         }
     }
-
-
 
     [ContextMenu("Save Brain")]
     private void SaveBrain() => SaveBestBrainAsync().Forget();
@@ -983,36 +985,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     {
         EnsureBrainPool();
         string baseName = BrainModelName(SimulationRules.Active.WideSocialExecutor);
-        int loaded = await _brainPool.LoadAsync(baseName, token);
-        if (loaded > 0)
-        {
-            for (int c = 0; c < _colonies.Count; c++)
-            {
-                var colony = _colonies[c];
-                if (colony.BrainSlot < 0) continue;
-                var brain = _brainPool[colony.BrainSlot];
-                if (!ReferenceEquals(brain, colony.Brain))
-                    ApplyLoadedBrain(colony, brain, "saved");
-            }
-        }
+        await _brainPool.LoadAsync(baseName, _colonies, _entities, token);
     }
 
-    private void ApplyLoadedBrain(ColonyState colony, SharedHierarchicalBrain brain, string origin)
-    {
-        var old = colony.Brain;
-        colony.ReplaceBrain(brain, origin);
-
-        var members = colony.Members;
-        for (int i = 0; i < members.Length; i++)
-        {
-            var e = _entities[members[i]];
-            if (!e.IsDisposed) e.Brain.ReplaceBrain(brain);
-        }
-
-        if (colony.OwnsBrain) old?.Dispose();
-    }
-
-    
     private CancellationTokenSource startup;
     private readonly UniTaskCompletionSource startupFinished = new();
 
@@ -1108,7 +1083,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                     if (colony.IsWild) continue;
                     int stage = ColonyDevelopment.DrawStage(simRules);
                     ColonyDevelopment.ApplyStage(colony, stage, simRules, stageRegistry, now, out extraByColony[c]);
-                    if (IsNearViewer(colony.Nest.Position))
+                    ColonyApproximator.UpdateRange(colony, !IsNearViewer(colony.Nest.Position), now, simRules, _ledger);
+                    if (!colony.IsFar)
                         ColonyDevelopment.MaterializeSites(colony, _map, stageRegistry, now);
                 }
 
@@ -1312,11 +1288,13 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 
         // Survey: the agents that began a cycle get consecutive batch slots, so the job has no gaps.
         _batchMap.Begin(end - start);
+        int cycles = 0;
         for (int i = start; i < end; i++)
         {
             var e = _tickSnapshot[i];
             if (!IsTickable(e) || (e.Colony != null && e.Colony.IsFar)) continue;
             if (!e.BeginCycle()) continue;
+            _cycleSlots[cycles++] = i;
 
             BatchIdx slot = _batchMap.Next;
             if (_survey.Write(slot, in e.SurveyQuery)) _batchMap.Commit(i - start, slot);
@@ -1327,12 +1305,13 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 
         // Only the agents that finished the cycle head and tail are scheduled, each persistent row once.
         _activeRows.Begin();
-        for (int i = start; i < end; i++)
+        for (int k = 0; k < cycles; k++)
         {
-            var e = _tickSnapshot[i];
+            int index = _cycleSlots[k];
+            var e = _tickSnapshot[index];
             if (e == null || e.IsDisposed || !e.SurveyPending) continue;
 
-            BatchIdx surveySlot = _batchMap.SlotOf(i - start);
+            BatchIdx surveySlot = _batchMap.SlotOf(index - start);
             var agent = new AgentIdx(e.ManagerIndex);
             var survey = surveySlot.IsValid ? _survey.Output(surveySlot) : SurveyOutput.None;
             if (!e.ContinueCycle(in survey)) continue;
@@ -1349,9 +1328,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             SchedulingCounters.Note(rows, rows, rows, surveyRows, _activeRows.Span, _activeRows.IsContiguous);
         }
 
-        for (int i = start; i < end; i++)
+        for (int k = 0; k < cycles; k++)
         {
-            var e = _tickSnapshot[i];
+            var e = _tickSnapshot[_cycleSlots[k]];
             if (e == null || e.IsDisposed || !e.CycleActive) continue;
             var agent = new AgentIdx(e.ManagerIndex);
             e.ApplyUtilityPrior(_utility.Output(agent));
@@ -1363,9 +1342,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         RunColonyDecisions();
         _population.FlushDeferredDisposals();
 
-        for (int i = start; i < end; i++)
+        for (int k = 0; k < cycles; k++)
         {
-            var e = _tickSnapshot[i];
+            var e = _tickSnapshot[_cycleSlots[k]];
             if (e == null || e.IsDisposed) continue;
             e.EndCycle();
             if (e.TryTakeReflexAnswer(out var answer)) _instincts.Answer(e.ManagerIndex, in answer);
@@ -1612,6 +1591,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             int cap = _tickSnapshot.Length;
             while (cap < required) cap <<= 1;
             _tickSnapshot = new EntityModel[cap];
+            if (_cycleSlots.Length < cap) _cycleSlots = new int[cap];
         }
         _batchMap.EnsureCapacity(_tickSnapshot.Length);
 

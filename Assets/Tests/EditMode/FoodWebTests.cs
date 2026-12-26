@@ -55,7 +55,7 @@ public class FoodWebTests
 
         _go = new GameObject("food web test");
         _map = _go.AddComponent<MapGenerator>();
-        _loaded = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_map);
+        _loaded = _map.TestChunks;
         _data = MakeChunk();
         _loaded[Key] = _data;
         _index = new ChunkFoodIndex(_map, _catalog);

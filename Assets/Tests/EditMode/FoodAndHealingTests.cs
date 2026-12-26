@@ -111,8 +111,7 @@ public class FoodAndHealingTests
     {
         var info = ScriptableObject.CreateInstance<ObjectInfo>();
         typeof(ObjectInfo).GetField("id", Flags).SetValue(info, (ushort)1);
-        typeof(ObjectInfo).GetField("isFood", Flags).SetValue(info, true);
-        typeof(ObjectInfo).GetField("foodKind", Flags).SetValue(info, FoodKind.Plant);
+        info.ConfigureFoodForTests(FoodKind.Plant);
         var item = ScriptableObject.CreateInstance<InventoryItemInfo>();
         typeof(InventoryItemInfo).GetField("_id", Flags).SetValue(item, "mushroom");
         typeof(ObjectInfo).GetField("inventoryItemInfo", Flags).SetValue(info, item);
