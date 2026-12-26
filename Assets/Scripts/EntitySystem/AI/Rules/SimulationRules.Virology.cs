@@ -75,6 +75,12 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float frenzyHuntBias = 1f;
     [SerializeField, FrameField] private float frenzyFleeSuppress = 1f;
     [SerializeField, FrameField] private float lethargySlow = 0.5f;
+    [Header("Entropy")]
+    [Tooltip("Above this world entropy, wild viral strains emerge spontaneously in the population.")]
+    [SerializeField, Range(0f, 1f)] private float entropyVirusThreshold = 0.35f;
+    [SerializeField, Min(1f)] private float entropyVirusIntervalSeconds = 120f;
+    [SerializeField, Range(0f, 1f)] private float entropyVirusChance = 0.35f;
+    [SerializeField, Min(1)] private int entropyVirusCodons = 12;
 
     public float BlindMinDetectionFraction => blindMinDetectionFraction;
     public float SplitIntegrityPenalty => splitIntegrityPenalty;
@@ -142,4 +148,8 @@ public sealed partial class SimulationRules
     public float FrenzyHuntBias => frenzyHuntBias;
     public float FrenzyFleeSuppress => frenzyFleeSuppress;
     public float LethargySlow => lethargySlow;
+    public float EntropyVirusThreshold => entropyVirusThreshold;
+    public float EntropyVirusIntervalSeconds => entropyVirusIntervalSeconds;
+    public float EntropyVirusChance => entropyVirusChance;
+    public int EntropyVirusCodons => entropyVirusCodons;
 }

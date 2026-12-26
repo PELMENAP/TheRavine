@@ -1,4 +1,5 @@
 using Unity.Mathematics;
+using TheRavine.Base;
 
 using TheRavine.Base;
 using TheRavine.Extensions;
@@ -28,7 +29,7 @@ public static class CreatureCore
         => 1f + fever * r.FeverDrainMul;
 
     public static float SeasonFactor(bool winter, bool dormant, in SimulationRules.RulesFrame r)
-        => dormant ? r.HibernateDrainMul : winter ? r.WinterDrainMul : 1f;
+        => dormant ? r.HibernateDrainMul : winter ? math.lerp(1f, r.WinterDrainMul, WorldEntropy.Lerp(0.25f, 1f, WorldEntropy.Current)) : 1f;
 
     public static float AmbientWarmth(MapGenerator map, ChunkFoodIndex foodIndex, float2 position, in SimulationRules.RulesFrame r)
     {

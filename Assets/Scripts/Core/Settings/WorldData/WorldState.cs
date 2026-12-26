@@ -26,6 +26,8 @@ namespace TheRavine.Base
         public int lineGeneration;
         // What the host's line knows how to make: bits of RecipeMemory.
         public ulong lineRecipes;
+        // Global world entropy driving disasters, weather escalation and winter severity.
+        public float entropy;
 
         public WorldState Clone()
         {
@@ -47,7 +49,8 @@ namespace TheRavine.Base
                 legacyProfileWorldId = this.legacyProfileWorldId,
                 economy = this.economy?.Clone(),
                 lineGeneration = this.lineGeneration,
-                lineRecipes = this.lineRecipes
+                lineRecipes = this.lineRecipes,
+                entropy = this.entropy
             };
         }
 

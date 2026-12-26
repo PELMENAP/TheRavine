@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using ZLinq;
 using UnityEngine;
+using UnityEngine.Assemblies;
 
 public static class InventoryTypeCache
 {
@@ -15,7 +16,7 @@ public static class InventoryTypeCache
         _typeCache = new Dictionary<string, System.Type>();
         
         var itemType = typeof(IInventoryItem);
-        var assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
+        var assemblies = CurrentAssemblies.GetLoadedAssemblies();
         
         foreach (var assembly in assemblies)
         {

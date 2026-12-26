@@ -8,7 +8,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2298 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1914 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1840 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1892 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 933 |
@@ -46,9 +46,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 585 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 573 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 565 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 564 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 564 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 560 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 551 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
@@ -285,95 +285,99 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 18–1840 class EntityManager
-  - 120 RegisterEnergyConsumer
-  - 121 UnregisterEnergyConsumer
-  - 142 RaiseSpawned
-  - 143 RaiseDied
-  - 209 GetRandomEntity
-  - 212 SeedProbeStrain
-  - 216 FounderContext
-  - 224 SpawnEntity
-  - 231 SpawnChild
-  - 233 UpdateDiagnostics
-  - 242 EvolveGenotypes
-  - 248 SeedRandomStrain
-  - 251 Update
-  - 325 TickSnapshots
-  - 333 TickPuppets
-  - 344 TickCaravanViews
-  - 360 StampAgents
-  - 381 TreadAgents
-  - 398 ApplyFireHeat
-  - 426 ApplyWildWind
-  - 446 OnLightningPresented
-  - 452 ApplyLightning
-  - 477 ApplyTornado
-  - 499 DecayWarmth
-  - 507 SampleEnergy
-  - 531 CollectObservers
-  - 542 ReportThreat
-  - 553 Awake
-  - 658 InitializePopulation
-  - 678 CreateCodex
-  - 699 CaptureCodex
-  - 708 CreateEconomy
-  - 740 SettleWallets
-  - 748 IsPlantFood
-  - 755 CaptureEconomy
-  - 768 StepCodex
-  - 776 CreateColonies
-  - 800 AddExtraColonies
-  - 824 ScoreColonySite
-  - 834 RefreshNestScore
-  - 844 ApplyScenarioFood
-  - 852 AddColony
-  - 875 EnsureBrainPool
-  - 882 AddRuntimeColony
-  - 891 IsNearViewer
-  - 911 UpdateColonyLod
-  - 960 SaveBrain
-  - 963 LoadBrain
-  - 966 BrainModelName
-  - 968 ColonyModelName
-  - 971 SaveBrainsForWorldAsync
-  - 978 SaveBestBrainAsync
-  - 984 LoadBrainAsync
-  - 994 Start
-  - 1008 StopStartupAsync
-  - 1015 InitializeSimulationAsync
-  - 1154 DelaySimulation
-  - 1165 TickAgents
-  - 1216 PromoteUrgent
-  - 1218 CloseTickWindow
-  - 1251 SweepSkills
-  - 1266 SolveSkills
-  - 1281 IsTickable
-  - 1283 RunTickBatch
-  - 1354 BeginColonyBatches
-  - 1359 RunColonyDecisions
-  - 1364 RunFlocking
-  - 1382 TickColonies
-  - 1439 UpdatePack
-  - 1455 ChooseCaste
-  - 1493 Stimulus
-  - 1500 TickNests
-  - 1556 SetEntityVisible
-  - 1567 SetEntityLabelNear
-  - 1577 SetEntitiesVisible
-  - 1583 RebuildTickSnapshot
-  - 1616 UpdateVisibility
-  - 1645 UpdateVisibilityByCamera
-  - 1687 CreateNestViews
-  - 1693 CreateNestView
-  - 1701 DropCarriedObjects
-  - 1711 ReleaseServices
-  - 1717 UnregisterServices
-  - 1749 OnSplash
-  - 1758 WorldFeatures
-  - 1766 ResolveRules
-  - 1782 OnDestroy
-  - 1789 DisposeSimulation
+- 18–1892 class EntityManager
+  - 122 RegisterEnergyConsumer
+  - 123 UnregisterEnergyConsumer
+  - 144 RaiseSpawned
+  - 145 RaiseDied
+  - 211 GetRandomEntity
+  - 214 SeedProbeStrain
+  - 218 FounderContext
+  - 226 SpawnEntity
+  - 233 SpawnChild
+  - 235 UpdateDiagnostics
+  - 244 EvolveGenotypes
+  - 250 SeedRandomStrain
+  - 253 Update
+  - 328 TickSnapshots
+  - 336 TickPuppets
+  - 347 TickCaravanViews
+  - 363 StampAgents
+  - 384 TreadAgents
+  - 401 ApplyFireHeat
+  - 429 ApplyWildWind
+  - 449 OnLightningPresented
+  - 455 OnWeatherObjectDestroyed
+  - 461 TickEntropyViruses
+  - 474 CaptureEntropy
+  - 481 RaiseEntropyDebug
+  - 484 ApplyLightning
+  - 509 ApplyTornado
+  - 531 DecayWarmth
+  - 539 SampleEnergy
+  - 563 CollectObservers
+  - 574 ReportThreat
+  - 585 Awake
+  - 699 InitializePopulation
+  - 719 CreateCodex
+  - 740 CaptureCodex
+  - 749 CreateEconomy
+  - 781 SettleWallets
+  - 789 IsPlantFood
+  - 796 CaptureEconomy
+  - 809 StepCodex
+  - 817 CreateColonies
+  - 841 AddExtraColonies
+  - 865 ScoreColonySite
+  - 875 RefreshNestScore
+  - 885 ApplyScenarioFood
+  - 893 AddColony
+  - 916 EnsureBrainPool
+  - 923 AddRuntimeColony
+  - 932 IsNearViewer
+  - 952 UpdateColonyLod
+  - 1001 SaveBrain
+  - 1004 LoadBrain
+  - 1007 BrainModelName
+  - 1009 ColonyModelName
+  - 1012 SaveBrainsForWorldAsync
+  - 1019 SaveBestBrainAsync
+  - 1025 LoadBrainAsync
+  - 1035 Start
+  - 1049 StopStartupAsync
+  - 1056 InitializeSimulationAsync
+  - 1199 DelaySimulation
+  - 1210 TickAgents
+  - 1261 PromoteUrgent
+  - 1263 CloseTickWindow
+  - 1296 SweepSkills
+  - 1311 SolveSkills
+  - 1326 IsTickable
+  - 1328 RunTickBatch
+  - 1399 BeginColonyBatches
+  - 1404 RunColonyDecisions
+  - 1409 RunFlocking
+  - 1427 TickColonies
+  - 1484 UpdatePack
+  - 1500 ChooseCaste
+  - 1538 Stimulus
+  - 1545 TickNests
+  - 1601 SetEntityVisible
+  - 1612 SetEntityLabelNear
+  - 1622 SetEntitiesVisible
+  - 1628 RebuildTickSnapshot
+  - 1661 UpdateVisibility
+  - 1690 UpdateVisibilityByCamera
+  - 1732 CreateNestViews
+  - 1738 CreateNestView
+  - 1746 DropCarriedObjects
+  - 1756 ReleaseServices
+  - 1762 UnregisterServices
+  - 1796 OnSplash
+  - 1805 WorldFeatures
+  - 1813 ResolveRules
+  - 1829 OnDestroy
+  - 1836 DisposeSimulation
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -2025,6 +2029,44 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 98 Capture
     - 106 Capture
 
+## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs`
+
+- 12–19 struct FireCell
+- 21–27 struct FireSnapshotCell
+- 29–563 class FireEvent
+  - 66 FireEvent
+  - 96 AttachView
+  - 98 SizeOf
+  - 100 Accepts
+  - 102 OnRandomTick
+  - 126 TryIgnite
+  - 133 Ignite
+  - 144 TryResolve
+  - 159 Step
+  - 243 Extinguish
+  - 256 ChunkOf
+  - 259 MarkChanged
+  - 265 CopyChangedChunks
+  - 276 ClearChangedChunks
+  - 278 CopyAllSnapshots
+  - 290 CopyChunkSnapshot
+  - 304 HasSnapshotRevision
+  - 307 ApplyChunkSnapshot
+  - 339 ResetSnapshots
+  - 348 UnloadSnapshot
+  - 363 RemoveReplica
+  - 374 Spread
+  - 408 HeatDamageAt
+  - 433 TryFindNearestBurning
+  - 448 BlazeAround
+  - 455 Blaze
+  - 473 FindNearestBurningDense
+  - 509 FindNearestBurning
+  - 540 CellOf
+  - 543 CellCenter
+  - 547 Render
+  - 549 Dispose
+
 ## `Assets/Scripts/SFX/Audio/AudioService.cs`
 
 - 10–10 enum AudioChannel
@@ -2102,44 +2144,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 516 ExecuteIndexAssignAsync
 - 536–551 struct ExecutionResult
 - 553–560 enum ExecutionAction
-
-## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs`
-
-- 11–18 struct FireCell
-- 20–26 struct FireSnapshotCell
-- 28–559 class FireEvent
-  - 65 FireEvent
-  - 95 AttachView
-  - 97 SizeOf
-  - 99 Accepts
-  - 101 OnRandomTick
-  - 124 TryIgnite
-  - 131 Ignite
-  - 142 TryResolve
-  - 157 Step
-  - 241 Extinguish
-  - 254 ChunkOf
-  - 257 MarkChanged
-  - 263 CopyChangedChunks
-  - 274 ClearChangedChunks
-  - 276 CopyAllSnapshots
-  - 288 CopyChunkSnapshot
-  - 302 HasSnapshotRevision
-  - 305 ApplyChunkSnapshot
-  - 337 ResetSnapshots
-  - 346 UnloadSnapshot
-  - 361 RemoveReplica
-  - 372 Spread
-  - 404 HeatDamageAt
-  - 429 TryFindNearestBurning
-  - 444 BlazeAround
-  - 451 Blaze
-  - 469 FindNearestBurningDense
-  - 505 FindNearestBurning
-  - 536 CellOf
-  - 539 CellCenter
-  - 543 Render
-  - 545 Dispose
 
 ## `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs`
 

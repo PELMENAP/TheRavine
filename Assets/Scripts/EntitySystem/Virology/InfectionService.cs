@@ -1,6 +1,7 @@
 using System;
 using Unity.Mathematics;
 using UnityEngine;
+using TheRavine.Base;
 
 namespace TheRavine.EntityControl.Virology
 {
@@ -71,7 +72,8 @@ namespace TheRavine.EntityControl.Virology
                 : 0f;
 
             ref readonly var rules = ref SimulationRules.Frame;
-            float chance = math.saturate(amp * rules.InfectionAccuracyBias) * math.max(hostViability, rules.InfectionSelectionFloor);
+            float entropyMul = WorldEntropy.Lerp(0.2f, 2f, WorldEntropy.Current);
+            float chance = math.saturate(amp * rules.InfectionAccuracyBias * entropyMul) * math.max(hostViability, rules.InfectionSelectionFloor);
             if (ViralMutator.NextUnit(ref _rng) > chance) { FailedAttempts++; return; }
 
             if (!Deliver(virology, donorIndex, target.Virology)) return;

@@ -15,8 +15,8 @@ namespace TheRavine.Generator
         [Min(1f)] public float texelSize = 56f;
 
         [Header("Spawn")]
-        [Min(0f)] public float convectivePerHour = 90f;
-        [Min(0f)] public float stratiformPerHour = 24f;
+        [Min(0f)] public float convectivePerHour = 12f;
+        [Min(0f)] public float stratiformPerHour = 16f;
         [Tooltip("Warmest phase of the DayCycle, some time after its noon at 0.25: thunderstorms gather around it.")]
         [Range(0f, 1f)] public float heatPhase = 0.36f;
         [Range(0.02f, 0.5f)] public float heatWidth = 0.14f;
@@ -100,7 +100,7 @@ namespace TheRavine.Generator
         [Range(0, AirMath.MaxTornadoes)] public int maxTornadoes = 2;
         [Min(0f)] public float tornadoLift = 0.15f;
         [Min(0f)] public float tornadoSpin = 0.5f;
-        [Min(0f)] public float tornadoPerSecond = 0.25f;
+        [Min(0f)] public float tornadoPerSecond = 0.02f;
         [Min(0.1f)] public float tornadoGrowSeconds = 4f;
         [Min(0.1f)] public float tornadoFadeSeconds = 6f;
         [Min(1f)] public float tornadoCore = 25f;
@@ -143,16 +143,28 @@ namespace TheRavine.Generator
         [Min(0f)] public float groundDrift = 6f;
 
         [Header("Lightning")]
-        [Min(0f)] public float strikesPerSecond = 0.5f;
+        [Min(0f)] public float strikesPerSecond = 0.12f;
         [Range(0f, 1f)] public float strikeThreshold = 0.25f;
         [Range(0f, 1f)] public float groundThreshold = 0.5f;
         [Min(1)] public int candidateSamples = 8;
         [Range(0.1f, 1f)] public float strikeSpread = 0.8f;
         [Min(1f)] public float strikeRadius = 24f;
-        [Range(0f, 1f)] public float ignitionPerStrike = 0.6f;
+        [Range(0f, 1f)] public float ignitionPerStrike = 0.25f;
         [Min(0f)] public float strikeDamage = 60f;
         [Min(0.1f)] public float creatureStrikeRadius = 3f;
         [Min(1)] public int strikeHistory = 64;
+
+        [Header("Entropy")]
+        [Tooltip("Below this world entropy, rain falls calmly with no storm charge.")]
+        [Range(0f, 1f)] public float stormEntropyThreshold = 0.15f;
+        [Tooltip("Below this world entropy, no natural lightning strikes occur.")]
+        [Range(0f, 1f)] public float lightningEntropyThreshold = 0.2f;
+        [Tooltip("Below this world entropy, no natural tornadoes form.")]
+        [Range(0f, 1f)] public float tornadoEntropyThreshold = 0.4f;
+        [Range(0f, 1f)] public float lightningBuildingBreakChance = 0.8f;
+        [Range(0f, 1f)] public float tornadoObjectBreakChance = 0.35f;
+        [Min(0f)] public float tornadoDamageLowMul = 0.3f;
+        [Min(0f)] public float tornadoDamageHighMul = 2f;
 
         public AirParams Air => new()
         {
@@ -211,6 +223,7 @@ namespace TheRavine.Generator
             groundThreshold = Mathf.Max(groundThreshold, strikeThreshold);
             candidateSamples = Mathf.Max(candidateSamples, 1);
             strikeHistory = Mathf.Max(strikeHistory, 1);
+            tornadoDamageHighMul = Mathf.Max(tornadoDamageHighMul, tornadoDamageLowMul);
         }
     }
 }

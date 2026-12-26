@@ -2,6 +2,7 @@ using System;
 using Unity.Mathematics;
 
 using TheRavine.Base;
+using TheRavine.Extensions;
 
 namespace TheRavine.Generator
 {
@@ -43,12 +44,14 @@ namespace TheRavine.Generator
         {
             if (_disposed || _tornadoCount == 0 || p.y >= _rules.cloudPlaneY) return 0f;
 
+            float damageMul = math.lerp(_rules.tornadoDamageLowMul, _rules.tornadoDamageHighMul,
+                math.saturate(WeatherMath.EntropyFactor(WorldEntropy.Current, _rules.tornadoEntropyThreshold)));
             float sum = 0f;
             for (int i = 0; i < _tornadoCount; i++)
             {
                 ref readonly Tornado tornado = ref _tornadoes[i];
                 sum += tornado.Strength * AirMath.VortexDamage(p.xz, tornado.Before, tornado.Position,
-                    2f * _rules.tornadoCore, _rules.tornadoDamagePerSecond, LastStep);
+                    2f * _rules.tornadoCore, _rules.tornadoDamagePerSecond * damageMul, LastStep);
             }
             return sum;
         }
@@ -101,6 +104,7 @@ namespace TheRavine.Generator
 
         private void GrowTornadoes(float step)
         {
+            float tornadoFactor = WeatherMath.EntropyFactor(WorldEntropy.Current, _rules.tornadoEntropyThreshold);
             var tracks = _air.Tracks;
             float4 birth = tracks[AirMath.MaxTornadoes];
             for (int i = _tornadoCount - 1; i >= 0; i--)
@@ -113,7 +117,13 @@ namespace TheRavine.Generator
                     ? math.min(tornado.Strength + step / _rules.tornadoGrowSeconds, 1f)
                     : tornado.Strength - step / _rules.tornadoFadeSeconds;
                 tornado.Velocity = _motion.Velocity + (fed ? (track.xy - tornado.Position) / FollowSeconds : float2.zero);
-                if (tornado.Strength <= 0f) _tornadoes[i] = _tornadoes[--_tornadoCount];
+                if (tornado.Strength <= 0f)
+                {
+                    _tornadoes[i] = _tornadoes[--_tornadoCount];
+                    continue;
+                }
+                if (tornadoFactor > 0f && _rules.tornadoObjectBreakChance > 0f)
+                    ScatterObjects(tornado.Position, tornado.Strength * tornadoFactor);
             }
 
             if (_tornadoRequested)
@@ -121,11 +131,34 @@ namespace TheRavine.Generator
                 _tornadoRequested = false;
                 AddTornado(_tornadoRequest, RequestedSeconds);
             }
-            else if (birth.z > 0f && _tornadoCount < _rules.maxTornadoes
-                     && RavineRandom.RangeFloat() < 1f - math.exp(-_rules.tornadoPerSecond * step))
+            else if (tornadoFactor > 0f && birth.z > 0f && _tornadoCount < _rules.maxTornadoes
+                     && RavineRandom.RangeFloat() < 1f - math.exp(-_rules.tornadoPerSecond * tornadoFactor * step))
             {
                 AddTornado(birth.xy, 0f);
             }
+        }
+
+        private void ScatterObjects(float2 center, float intensity)
+        {
+            float chance = _rules.tornadoObjectBreakChance * math.saturate(intensity);
+            if (!(chance > 0f) || RavineRandom.RangeFloat() >= chance) return;
+
+            math.sincos(RavineRandom.RangeFloat() * (2f * math.PI), out float s, out float c);
+            float2 q = center + new float2(c, s) * (_rules.tornadoCore * math.sqrt(RavineRandom.RangeFloat()));
+            int cx = (int)math.floor(q.x * MapGenerator.InvTerrainScale);
+            int cz = (int)math.floor(q.y * MapGenerator.InvTerrainScale);
+            long packed = Position2Int.Pack(cx << MapGenerator.TerrainShift, cz << MapGenerator.TerrainShift);
+            if (_map.Commands.HasPendingRemove(packed) || !_map.TryGetObject(packed, out ObjectInstInfo victim)) return;
+
+            _map.Commands.Push(new WorldCommand
+            {
+                Kind = WorldCommand.Remove,
+                Pos = packed,
+                PrefabId = victim.PrefabID,
+                ExpectedPrefabId = victim.PrefabID,
+                PublishResult = 1
+            });
+            ObjectDestroyed?.Invoke(packed, victim.BaseLevel);
         }
 
         private void AddTornado(float2 position, float hold)

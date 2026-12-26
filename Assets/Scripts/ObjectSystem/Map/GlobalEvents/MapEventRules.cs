@@ -20,6 +20,9 @@ namespace TheRavine.Generator
             fire.maxSize = Mathf.Max(fire.maxSize, fire.minSize);
             fire.defaultSize = Mathf.Clamp(fire.defaultSize, fire.minSize, fire.maxSize);
             fire.spreadMaxReach = Mathf.Max(fire.spreadMaxReach, 1f);
+            fire.highEntropySpreadMul = Mathf.Max(fire.highEntropySpreadMul, fire.lowEntropySpreadMul);
+            fire.highEntropyReachMul = Mathf.Max(fire.highEntropyReachMul, fire.lowEntropyReachMul);
+            fire.highEntropyIgnitionMul = Mathf.Max(fire.highEntropyIgnitionMul, fire.lowEntropyIgnitionMul);
         }
     }
 
@@ -43,7 +46,7 @@ namespace TheRavine.Generator
         [Min(0f)] public float heatRadiusPerSize = 0.5f;
 
         [Header("Spread")]
-        [Range(0f, 1f)] public float spreadChance = 0.45f;
+        [Range(0f, 1f)] public float spreadChance = 0.25f;
         [Min(0f)] public float windBias = 0.8f;
         [Min(0f)] public float spreadReachPerSize = 1.5f;
         [Min(1f)] public float spreadMaxReach = 6f;
@@ -56,5 +59,13 @@ namespace TheRavine.Generator
         [Range(0f, 1f)] public float rainSpreadDamp = 1f;
         [Range(0f, 1f)] public float rainSlow = 0.7f;
         [Range(0.01f, 1f)] public float wetIgnitionLimit = 0.7f;
+
+        [Header("Entropy")]
+        [Range(0f, 1f)] public float lowEntropySpreadMul = 0.15f;
+        [Min(0f)] public float highEntropySpreadMul = 2.5f;
+        [Range(0.1f, 1f)] public float lowEntropyReachMul = 0.35f;
+        [Min(0.1f)] public float highEntropyReachMul = 4f;
+        [Range(0f, 1f)] public float lowEntropyIgnitionMul = 0.05f;
+        [Min(0f)] public float highEntropyIgnitionMul = 3f;
     }
 }

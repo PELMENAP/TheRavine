@@ -25,6 +25,8 @@ namespace TheRavine.Generator
 
         [Header("Harm")]
         [Min(0f)] public float damagePerSecond = 15f;
+        [Range(0f, 1f)] public float lowEntropyDamageMul = 0.25f;
+        [Min(0f)] public float highEntropyDamageMul = 1.5f;
 
         public void Validate()
         {
@@ -38,6 +40,7 @@ namespace TheRavine.Generator
             wallClearance = Mathf.Max(wallClearance, 0f);
             pursuitRadius = Mathf.Max(pursuitRadius, 0f);
             reportCapacity = Mathf.Max(reportCapacity, 1);
+            highEntropyDamageMul = Mathf.Max(highEntropyDamageMul, lowEntropyDamageMul);
         }
     }
 }

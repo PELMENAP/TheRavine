@@ -142,5 +142,8 @@ namespace TheRavine.Generator
 
         public static float StrikeRate(float charge, WeatherRules r)
             => StrikeRate(charge, r.strikeThreshold, r.strikesPerSecond);
+
+        public static float EntropyFactor(float entropy, float threshold)
+            => WorldEntropy.Ramp(entropy, threshold);
     }
 }

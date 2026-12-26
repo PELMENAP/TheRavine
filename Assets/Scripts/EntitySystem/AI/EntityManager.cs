@@ -113,6 +113,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private IDisposable _economySave;
     private IDisposable _codexSave;
     private IDisposable _brainSave;
+    private IDisposable _entropySave;
+    private double _nextEntropyVirusTime;
     private SharedBrainPool _brainPool;
     private double _lastCodexTime;
     public WorldCodexService Codex => _codex;
@@ -311,6 +313,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             ApplyWildWind();
             ApplyLightning();
             ApplyTornado();
+            TickEntropyViruses(now);
         }
 
         _speech.Flush(_grid, SimulationClock.TimeD);
@@ -449,6 +452,35 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (strike.Ground != 0) TheRavine.EntityControl.WorldContactAudio.SubmitAct(SoundCue.LightningHit, (Vector3)strike.Position);
     }
 
+    private void OnWeatherObjectDestroyed(long packed, int level)
+    {
+        if (SimulationRules.Frame.BuildingsEnabled && _colonies != null)
+            BuildingWorks.NoteTaken(_colonies, packed, level, 0, in SimulationRules.Frame);
+    }
+
+    private void TickEntropyViruses(double now)
+    {
+        if (now < _nextEntropyVirusTime) return;
+        var sim = SimulationRules.Active;
+        _nextEntropyVirusTime = now + math.max(sim.EntropyVirusIntervalSeconds, 1f);
+        float entropy = TheRavine.Base.WorldEntropy.Current;
+        if (entropy <= sim.EntropyVirusThreshold || _entities.Count == 0) return;
+
+        float factor = TheRavine.Base.WorldEntropy.Ramp(entropy, sim.EntropyVirusThreshold);
+        if (RavineRandom.RangeFloat() < sim.EntropyVirusChance * math.min(factor, 2f))
+            _infection?.SeedRandomStrain(_entities, sim.EntropyVirusCodons);
+    }
+
+    private static void CaptureEntropy(TheRavine.Base.WorldRegistry registry)
+    {
+        if (!TheRavine.Base.WorldAuthority.IsAuthority || !registry.HasLoadedWorld) return;
+        float entropy = TheRavine.Base.WorldEntropy.Current;
+        registry.UpdateState(state => state.entropy = entropy);
+    }
+
+    [ContextMenu("Entropy +0.25")]
+    private void RaiseEntropyDebug() => TheRavine.Base.WorldEntropy.Add(0.25f);
+
     private void ApplyLightning()
     {
         WeatherEvent weather = _weather;
@@ -556,9 +588,15 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         ColonyDebugSettings.Bind(debugSettings);
         if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry activeWorld) && activeWorld.HasLoadedWorld
             && TheRavine.Base.WorldRegistry.TryGetSafeWorldDirectory(activeWorld.GetCurrentWorldId(), out string worldDir))
+        {
             NeuralModelStorage.SetWorldDirectory(worldDir);
+            TheRavine.Base.WorldEntropy.Set(activeWorld.GetCurrentState().entropy);
+        }
         else
+        {
             NeuralModelStorage.ClearWorldDirectory();
+            TheRavine.Base.WorldEntropy.Reset();
+        }
         SimulationRules resolved = ResolveRules();
         SimulationRules applied = resolved != null ? resolved.CreateLawApplied() : null;
         applied?.ApplyWorldFeatures(WorldFeatures());
@@ -643,7 +681,10 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             _checkpointRegistry = registry;
             registry.RegisterPopulation(CapturePopulation);
             if (ServiceLocator.Services.TryGet(out TheRavine.Base.AutosaveCoordinator autosave))
+            {
                 _brainSave = autosave.SubscribeBeforeSave(SaveBrainsForWorldAsync);
+                _entropySave = autosave.SubscribeBeforeSave(() => CaptureEntropy(registry));
+            }
         }
         _planner = new MovePlanner(_motion);
         _planner.BindColonies(_colonies);
@@ -1033,7 +1074,11 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             _fire = map.Events.Fire;
             _wind = map.Events.Wind;
             _weather = map.Events.Weather;
-            if (_weather != null) _weather.LightningPresented += OnLightningPresented;
+            if (_weather != null)
+            {
+                _weather.LightningPresented += OnLightningPresented;
+                _weather.ObjectDestroyed += OnWeatherObjectDestroyed;
+            }
         }
 
         ServiceLocator.Services.TryGet(out WindField ambientWind);
@@ -1723,6 +1768,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _economySave?.Dispose();
         _brainSave?.Dispose();
         _brainSave = null;
+        _entropySave?.Dispose();
+        _entropySave = null;
         var services = ServiceLocator.Services;
         services.Unregister(_thresholds);
         services.Unregister(_skills);
@@ -1808,7 +1855,12 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 #endif
         _fire = null;
         _wind = null;
-        if (_weather != null) _weather.LightningPresented -= OnLightningPresented;
+        if (_weather != null)
+        {
+            _weather.LightningPresented -= OnLightningPresented;
+            _weather.ObjectDestroyed -= OnWeatherObjectDestroyed;
+        }
+        TheRavine.Base.WorldEntropy.Reset();
         _weather = null;
         AmbientSystem.Instance?.SetEnvironment(null);
         MusicSystem.Instance?.SetEnvironment(null);

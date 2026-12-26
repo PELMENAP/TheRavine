@@ -9,21 +9,21 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 23 | 1817 |
+| `Assets/Scripts/Core` | 24 | 1849 |
 | `Assets/Scripts/Core/Interface` | 1 | 171 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 399 |
 | `Assets/Scripts/Core/Settings` | 8 | 1342 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 145 |
-| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2057 |
+| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2060 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 179 |
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 47 | 8931 |
 | `Assets/Scripts/EntitySystem` | 10 | 1402 |
-| `Assets/Scripts/EntitySystem/AI` | 18 | 3912 |
+| `Assets/Scripts/EntitySystem/AI` | 18 | 3964 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3702 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
@@ -33,7 +33,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3787 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 25 | 6826 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 36 | 5444 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 36 | 5445 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 1890 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 725 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
@@ -45,7 +45,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Perception` | 17 | 4160 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 784 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2957 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 29 | 6409 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 29 | 6419 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4098 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2401 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -64,7 +64,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3278 |
-| `Assets/Scripts/EntitySystem/Virology` | 17 | 2570 |
+| `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1682 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 317 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 364 |
@@ -82,10 +82,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Model/InventoryModel` | 11 | 838 |
 | `Assets/Scripts/Model/InventoryModel/IInventory` | 3 | 29 |
 | `Assets/Scripts/ObjectSystem` | 2 | 219 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 200 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1320 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 3975 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 830 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 211 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1337 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 4050 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 833 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3139 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 34 | 7358 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
@@ -108,7 +108,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/SFX/RadioSounds` | 3 | 313 |
 | `Assets/Scripts/SFX/SFXSounds` | 2 | 241 |
 | `Assets/Scripts/SFX/UISounds` | 3 | 190 |
-| `Assets/Scripts/ScriptableData/Item` | 5 | 163 |
+| `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
 | `Assets/Scripts/Terminal` | 17 | 2643 |
@@ -404,10 +404,10 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | FightResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFight.cs` | 16 |
 | FightResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 25 |
 | FillChunkArraysJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 863 |
-| FireCell | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 11 |
+| FireCell | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 12 |
 | FireLoop | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 70 |
-| FireRules | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/MapEventRules.cs` | 26 |
-| FireSnapshotCell | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 20 |
+| FireRules | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/MapEventRules.cs` | 29 |
+| FireSnapshotCell | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 21 |
 | FireViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireView.cs` | 13 |
 | FixedObservers | class | `Assets/Tests/EditMode/CritterTestEnvironment.cs` | 8 |
 | FlatProbe | struct | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingDevelopment.cs` | 11 |
@@ -787,7 +787,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Token | class | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 772 |
 | TokenType | enum | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 760 |
 | ToneChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 32 |
-| Tornado | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.Tornado.cs` | 8 |
+| Tornado | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.Tornado.cs` | 9 |
 | TornadoPacket | struct | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Weather.cs` | 44 |
 | TradeFee | struct | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 9 |
 | TrainResult | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 66 |
@@ -838,7 +838,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | WeatherCommand | class | `Assets/Scripts/Terminal/DebugEventCommands.cs` | 12 |
 | WeatherFieldParams | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherFieldJob.cs` | 8 |
 | WeatherKind | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 23 |
-| WeatherStrike | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.Lightning.cs` | 8 |
+| WeatherStrike | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.Lightning.cs` | 9 |
 | WeatherViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 13 |
 | WellbeingSettings | struct | `Assets/Scripts/UI/Body/WellbeingRule.cs` | 5 |
 | WellbeingState | struct | `Assets/Scripts/UI/Body/WellbeingRule.cs` | 27 |

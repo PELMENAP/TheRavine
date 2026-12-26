@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+using TheRavine.Base;
 using TheRavine.Extensions;
 using TheRavine.ObjectControl;
 
@@ -110,7 +111,8 @@ namespace TheRavine.Generator
             long cell = Position2Int.Pack(worldX >> MapGenerator.TerrainShift, worldZ >> MapGenerator.TerrainShift);
             if (_burning.ContainsKey(cell)) return;
             float dry = _events.Weather != null ? 1f - _events.Weather.WetnessAt(CellCenter(cell)) : 1f;
-            if (RavineRandom.RangeFloat() >= _rules.ignitionChance * season * dry) return;
+            float ignition = _rules.ignitionChance * season * dry * FireMath.IgnitionMul(WorldEntropy.Current, _rules);
+            if (RavineRandom.RangeFloat() >= ignition) return;
 
             long packed = Position2Int.Pack(worldX, worldZ);
             if (_map.Commands.HasPendingRemove(packed)
@@ -371,9 +373,11 @@ namespace TheRavine.Generator
 
         private void Spread(long cell, float size, float2 center, float rain, WeatherEvent weather, in WindSampler sampler)
         {
+            float entropy = WorldEntropy.Current;
             float2 wind = math.normalizesafe(sampler.Sample(center));
-            float reach = FireMath.SpreadReach(size, _rules);
-            int attempts = FireMath.SpreadAttempts(size, _rules);
+            float reach = FireMath.SpreadReach(size, _rules) * FireMath.SpreadReachMul(entropy, _rules);
+            int attempts = math.max(1, (int)math.round(FireMath.SpreadAttempts(size, _rules) * FireMath.SpreadAttemptsMul(entropy, _rules)));
+            float spreadMul = FireMath.SpreadChanceMul(entropy, _rules);
             int x = Position2Int.GetX(cell);
             int z = Position2Int.GetY(cell);
 
@@ -393,7 +397,7 @@ namespace TheRavine.Generator
 
                 float2 dir = offset;
                 float length = math.length(dir);
-                float chance = _rules.spreadChance * FireMath.SpreadFalloff(length, reach)
+                float chance = _rules.spreadChance * spreadMul * FireMath.SpreadFalloff(length, reach)
                              * math.max(0f, 1f + _rules.windBias * math.dot(wind, dir / length));
                 if (weather != null)
                     chance *= FireMath.RainDamp(rain, weather.WetnessAt(CellCenter(primary)), _rules);

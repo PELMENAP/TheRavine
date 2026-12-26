@@ -75,7 +75,7 @@ namespace TheRavine.Generator
             float sum = 0f;
             for (int g = 0; g < _count; g++)
                 sum += WildWindMath.GustDamage(math.distance(position, _position[g]), _rules.gustRadius, _rules.damagePerSecond, fade);
-            return sum;
+            return sum * WorldEntropy.Lerp(_rules.lowEntropyDamageMul, _rules.highEntropyDamageMul, WorldEntropy.Current);
         }
 
         private float Reach => (_map.NalReach + 0.5f) * MapGenerator.chunkSize;

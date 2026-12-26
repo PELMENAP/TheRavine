@@ -1,6 +1,7 @@
 using Unity.Collections;
 using Unity.Mathematics;
 
+using TheRavine.Base;
 using TheRavine.Extensions;
 
 namespace TheRavine.Generator
@@ -30,6 +31,7 @@ namespace TheRavine.Generator
         public float4 StrikeBounds => _strikeBounds;
 
         public event System.Action<WeatherStrike> LightningPresented;
+        public event System.Action<long, int> ObjectDestroyed;
 
         internal void PresentLightning(in WeatherStrike strike) => LightningPresented?.Invoke(strike);
 
@@ -81,24 +83,28 @@ namespace TheRavine.Generator
             _stepGround = 0;
             _strikeBounds = EmptyBounds;
 
-            for (int i = 0; i < _count; i++)
+            float lightningFactor = WeatherMath.EntropyFactor(WorldEntropy.Current, _rules.lightningEntropyThreshold);
+            if (lightningFactor > 0f)
             {
-                float charge = _charge[i] * WeatherMath.Envelope(_age[i], _life[i]);
-                float expected = WeatherMath.StrikeRate(charge, _rules) * step;
-                if (!(expected > 0f)) continue;
+                for (int i = 0; i < _count; i++)
+                {
+                    float charge = _charge[i] * WeatherMath.Envelope(_age[i], _life[i]);
+                    float expected = WeatherMath.StrikeRate(charge, _rules) * lightningFactor * step;
+                    if (!(expected > 0f)) continue;
 
-                int strikes = (int)expected;
-                if (RavineRandom.RangeFloat() < expected - strikes) strikes++;
-                for (int s = 0; s < strikes; s++)
-                    Strike(_position[i] + RandomDisk() * (_radius[i] * _rules.strikeSpread), charge);
+                    int strikes = (int)expected;
+                    if (RavineRandom.RangeFloat() < expected - strikes) strikes++;
+                    for (int s = 0; s < strikes; s++)
+                        Strike(_position[i] + RandomDisk() * (_radius[i] * _rules.strikeSpread), charge, lightningFactor);
+                }
             }
 
             if (!_strikeRequested) return;
             _strikeRequested = false;
-            Strike(_strikeRequest, 1f);
+            Strike(_strikeRequest, 1f, math.max(lightningFactor, 1f));
         }
 
-        private void Strike(float2 around, float charge)
+        private void Strike(float2 around, float charge, float lightningFactor)
         {
             bool hasGround = _map.TrySampleHeightBilinear(around.x, around.y, out float groundY);
 
@@ -136,6 +142,23 @@ namespace TheRavine.Generator
             }
 
             Record(bestPoint, charge, true);
+            float breakChance = _rules.lightningBuildingBreakChance * math.saturate(lightningFactor);
+            if (breakChance > 0f && RavineRandom.RangeFloat() < breakChance)
+            {
+                long packed = Position2Int.Pack(Position2Int.GetX(bestCell) << MapGenerator.TerrainShift, Position2Int.GetY(bestCell) << MapGenerator.TerrainShift);
+                if (_map.TryGetObject(packed, out ObjectInstInfo victim))
+                {
+                    _map.Commands.Push(new WorldCommand
+                    {
+                        Kind = WorldCommand.Remove,
+                        Pos = packed,
+                        PrefabId = victim.PrefabID,
+                        ExpectedPrefabId = victim.PrefabID,
+                        PublishResult = 1
+                    });
+                    ObjectDestroyed?.Invoke(packed, victim.BaseLevel);
+                }
+            }
             float ignite = _rules.ignitionPerStrike * (1f - WetnessAt(bestPoint.xz));
             if (RavineRandom.RangeFloat() < ignite) fire.TryIgnite(bestCell);
         }

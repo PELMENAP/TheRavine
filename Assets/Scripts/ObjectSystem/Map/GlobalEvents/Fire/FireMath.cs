@@ -1,4 +1,5 @@
 using Unity.Mathematics;
+using TheRavine.Base;
 
 namespace TheRavine.Generator
 {
@@ -40,5 +41,17 @@ namespace TheRavine.Generator
 
         public static float SeasonFactor(float season, bool winter, float bias)
             => winter ? 0f : math.max(0f, 1f + bias * season);
+
+        public static float SpreadChanceMul(float entropy, FireRules r)
+            => math.lerp(r.lowEntropySpreadMul, r.highEntropySpreadMul, math.saturate(entropy));
+
+        public static float SpreadReachMul(float entropy, FireRules r)
+            => math.lerp(r.lowEntropyReachMul, r.highEntropyReachMul, math.saturate(entropy));
+
+        public static float SpreadAttemptsMul(float entropy, FireRules r)
+            => math.lerp(0.5f, 2f, math.saturate(entropy));
+
+        public static float IgnitionMul(float entropy, FireRules r)
+            => math.lerp(r.lowEntropyIgnitionMul, r.highEntropyIgnitionMul, math.saturate(entropy));
     }
 }

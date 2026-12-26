@@ -321,7 +321,10 @@ namespace TheRavine.Generator
         private void SpawnStep(float step, float dayPhase, float season, bool winter, float2 wind,
             float2 center, float area, float limit)
         {
-            float expected = WeatherMath.SpawnRate(_rules, dayPhase, season, winter) * step * (1f / WeatherMath.SecondsPerHour);
+            float stormFactor = WeatherMath.EntropyFactor(WorldEntropy.Current, _rules.stormEntropyThreshold);
+            float rate = WeatherMath.ConvectiveRate(_rules, dayPhase, season, winter) * stormFactor
+                       + WeatherMath.StratiformRate(_rules, season, winter);
+            float expected = rate * step * (1f / WeatherMath.SecondsPerHour);
             int spawns = (int)expected;
             if (RavineRandom.RangeFloat() < expected - spawns) spawns++;
 
@@ -343,7 +346,7 @@ namespace TheRavine.Generator
 
                 float moisture = math.clamp(RavineRandom.RangeFloat(_rules.moistureMin, _rules.moistureMax)
                     + (humidity - _rules.cloudHumidityFull) * _rules.cloudHumidityGain, _rules.moistureMin, _rules.moistureMax);
-                float charge = RavineRandom.RangeFloat(_rules.chargeMin, _rules.chargeMax) * WeatherMath.ChargeGrowth(_heat, winter, _rules);
+                float charge = RavineRandom.RangeFloat(_rules.chargeMin, _rules.chargeMax) * WeatherMath.ChargeGrowth(_heat, winter, _rules) * math.saturate(stormFactor);
                 float share = math.unlerp(_rules.moistureMin, _rules.moistureMax, moisture);
                 float life = WeatherMath.Life(share, RavineRandom.RangeFloat(), _rules);
                 float radius = RavineRandom.RangeFloat(_rules.radiusMin, _rules.radiusMax) * _rules.rainCloudSize;
