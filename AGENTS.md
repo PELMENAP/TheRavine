@@ -1,6 +1,7 @@
 # TheRavine — rules for AI contributors
 
 Unity 6.7 (`6000.7.0f1`), C#. Own code: `Assets/Scripts`. Tests: `Assets/Tests/EditMode`. Task prompts follow [docs/PROMPT_TEMPLATE.md](docs/PROMPT_TEMPLATE.md).
+Task prompts and instructions are in English. The final explanation to the user is in Russian, without introductions or closing phrases.
 
 ## What to read
 Read only what the task touches. The Philosophy and Project constraints sections below are sufficient for everything else.
@@ -34,8 +35,9 @@ Read only what the task touches. The Philosophy and Project constraints sections
 - Checklists for recurring work are in `.claude/skills/` (`add-agent-soa`, `performance-audit`, `release-check`); any tool can read them as plain text. Shared checks: `python3 tools/verify.py`.
 - Never commit ideas, backlogs, proposals, known defects, open problems or vulnerabilities (no idea files, TODO lists, DEFERRED sections, audit findings). Keep them in the chat report or outside git.
 
-## Language
-Task prompts and instructions are in English. The final explanation to the user is in Russian, without introductions or closing phrases.
+## Asset layout
+- Group assets by type, then by feature. Keep prefabs in Assets/Prefabs, materials in Assets/Material, meshes in Assets/Meshes, shaders in Assets/Shaders and sprites and UI atlases in Assets/Sprites.
+- Keep textures in Assets/Sprites/Textures, audio in Assets/Audio, animations in Assets/Animations and scenes in Assets/Scenes. Generators follow the same layout. Move each asset with its metadata.
 
 ## Philosophy
 - The player is one of the creatures: a rule that works for the player works for all creatures, and vice versa. No hidden advantages or special paths for the player.
@@ -56,8 +58,7 @@ If a task item contradicts the philosophy, do not perform it: describe the confl
 - Zero allocation per tick on hot paths (`docs/map/HOT_PATHS.md`); their rules are in `docs/OPTIMIZATION.md`.
 - New numeric constants of agent simulation — only in SimulationRules, never hard-coded. A field read on a hot path gets `[FrameField]`, then `python3 tools/rulesframe.py gen`.
 - Player tuning and UI constants — [SerializeField] next to existing fields; name such an exception in the report.
-- Simulation time is only SimulationClock; Time.time, Time.deltaTime and UniTask.Delay are not used in agent logic.
-  Player input and physics may use Unity time where the file already does.
+- Simulation time is only SimulationClock; Time.time, Time.deltaTime and UniTask.Delay are not used in agent logic. Player input and physics may use Unity time where the file already does.
 - Do not create a PR unless asked. Do not multiply commits — only when meaningful; do not write the model identifier in commit messages.
 - Tests may be written and modified. Never delete, skip or weaken an existing test to make it pass; change one only with the behaviour it checks. State in the report whether tests were run.
 - If a change touches network code: the server is the source of truth; validate client requests on the server.
@@ -65,8 +66,7 @@ If a task item contradicts the philosophy, do not perform it: describe the confl
 
 ## Task procedure
 - Use the existing `claude/practical-mendel` branch for every commit and push. Switch to it before editing, even if the session starts on another branch. Never create other branches.
-- Perform the items in order. Each item is checked against its "Done when".
-- A file the task names but the repository does not have: say so in the report, do not guess its content, go on with the other items.
+- Perform the items in order. Check each "Done when". Report missing files named by the task, do not guess their contents and continue with the other items.
 
 ## Verification
 - Do not compile, run EditMode tests or wait for the `unity-tests.yml` CI run: the author checks compilation and tests in the Unity 6.7 editor.

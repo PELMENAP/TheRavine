@@ -1,4 +1,4 @@
-using System.IO;
+using TheRavine.Editor;
 using UnityEditor;
 using UnityEngine;
 using TheRavine.Generator;
@@ -8,7 +8,6 @@ public static class SolidBlockTool
 {
     public const string ItemId = "SolidBlock";
     public const string Folder = "Assets/Prefabs/Dev";
-    public const string MaterialPath = ThingTool.MaterialFolder + "/" + ItemId + ".mat";
     public const string ItemFolder = "Assets/Scripts/ScriptableData/Item/ItemInfo/Environment";
     public const string ObjectFolder = ItemPipelineValidator.DefaultInfoFolder + "/Environment";
     public const string MenuPath = "Tools/Ravine/Dev/Create Test Block";
@@ -32,7 +31,6 @@ public static class SolidBlockTool
         }
 
         public string PrefabPath => Folder + "/" + Id + ".prefab";
-        public string IconPath => Folder + "/" + Id + "Icon.png";
         public string ItemPath => ItemFolder + "/" + Id + ".asset";
         public string ObjectPath => ObjectFolder + "/" + Id + ".asset";
         public Vector3 OffsetSteps => new(0.5f * (Steps.x - 1), 0f, 0.5f * (Steps.z - 1));
@@ -54,7 +52,6 @@ public static class SolidBlockTool
     private const string Tag = "[SolidBlock]";
     private const int StackSize = 100;
     private const int PoolSize = 32;
-    private const int IconSize = 16;
     private static readonly Color BlockColor = new(0.55f, 0.55f, 0.55f, 1f);
 
     [MenuItem(MenuPath)]
@@ -75,7 +72,7 @@ public static class SolidBlockTool
         EnsureFolder();
 
         bool changed = false;
-        Material material = LoadOrCreate(MaterialPath, () => CreateMaterial(), ref changed);
+        Material material = ItemModelAssets.SharedMaterial();
         for (int i = 0; i < blocks.Length; i++)
         {
             changed |= CreateBlock(db, blocks[i], material, buildStep, levelHeight);
@@ -91,9 +88,10 @@ public static class SolidBlockTool
         bool changed = false;
         GameObject prefab = LoadOrCreate(block.PrefabPath, () => CreatePrefab(block, material, buildStep, levelHeight), ref changed);
         changed |= FitPrefab(block, buildStep, levelHeight);
-        Sprite icon = LoadOrCreate(block.IconPath, () => CreateIcon(block.IconPath), ref changed);
-
         InventoryItemInfo item = FindItem(db, block.Id) ?? LoadOrCreateAsset<InventoryItemInfo>(block.ItemPath, ref changed);
+        bool missingIcon = item.spriteIcon == null || ItemPipelineStubs.IsStub(item.spriteIcon);
+        bool missingInfo = item.infoSprite == null || ItemPipelineStubs.IsStub(item.infoSprite);
+        Sprite icon = missingIcon || missingInfo ? ItemIconBaker.Bake(block.Id, prefab) : null;
         changed |= ApplyItem(item, block, prefab, icon);
 
         ObjectInfo info = FindInfo(db, item) ?? LoadOrCreateAsset<ObjectInfo>(block.ObjectPath, ref changed);
@@ -185,9 +183,11 @@ public static class SolidBlockTool
         SetIfEmpty(so.FindProperty("_title"), block.Id);
         SetIfEmpty(so.FindProperty("_description"), $"A plain solid block, {block.Steps.x} x {block.Steps.y} x {block.Steps.z} cells.");
         SerializedProperty sprite = so.FindProperty("_spriteIcon");
-        if (sprite.objectReferenceValue == null) sprite.objectReferenceValue = icon;
+        if ((sprite.objectReferenceValue == null || ItemPipelineStubs.IsStub(sprite.objectReferenceValue as Sprite)) && icon != null)
+            sprite.objectReferenceValue = icon;
         SerializedProperty infoSprite = so.FindProperty("_infoSprite");
-        if (infoSprite.objectReferenceValue == null) infoSprite.objectReferenceValue = icon;
+        if ((infoSprite.objectReferenceValue == null || ItemPipelineStubs.IsStub(infoSprite.objectReferenceValue as Sprite)) && icon != null)
+            infoSprite.objectReferenceValue = icon;
         return Commit(so, item);
     }
 
@@ -249,18 +249,6 @@ public static class SolidBlockTool
         return create();
     }
 
-    private static Material CreateMaterial()
-    {
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-        var material = new Material(shader);
-        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", BlockColor);
-        if (material.HasProperty("_Color")) material.SetColor("_Color", BlockColor);
-        if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0f);
-        if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0f);
-        AssetDatabase.CreateAsset(material, MaterialPath);
-        return material;
-    }
-
     private static GameObject CreatePrefab(BlockSize block, Material material, float buildStep, float levelHeight)
     {
         var root = new GameObject(block.Id);
@@ -268,37 +256,12 @@ public static class SolidBlockTool
         view.transform.SetParent(root.transform, false);
         view.transform.localScale = block.ViewScale(buildStep, levelHeight);
         view.transform.localPosition = block.ViewCentre(buildStep, levelHeight);
-        view.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+        view.AddComponent<MeshFilter>().sharedMesh = ItemModelAssets.Box(ItemId, BlockColor, ItemModelAssets.Stone);
         view.AddComponent<MeshRenderer>().sharedMaterial = material;
 
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, block.PrefabPath);
         Object.DestroyImmediate(root);
         return prefab;
-    }
-
-    internal static Sprite CreateIcon(string path)
-    {
-        var texture = new Texture2D(IconSize, IconSize, TextureFormat.RGBA32, false);
-        var fill = (Color32)BlockColor;
-        var edge = new Color32(0, 0, 0, 255);
-        for (int y = 0; y < IconSize; y++)
-            for (int x = 0; x < IconSize; x++)
-            {
-                bool border = x == 0 || y == 0 || x == IconSize - 1 || y == IconSize - 1;
-                texture.SetPixel(x, y, border ? edge : fill);
-            }
-        File.WriteAllBytes(path, texture.EncodeToPNG());
-        Object.DestroyImmediate(texture);
-
-        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
-        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-        importer.textureType = TextureImporterType.Sprite;
-        importer.spriteImportMode = SpriteImportMode.Single;
-        importer.spritePixelsPerUnit = IconSize;
-        importer.filterMode = FilterMode.Point;
-        importer.textureCompression = TextureImporterCompression.Uncompressed;
-        importer.SaveAndReimport();
-        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
     }
 
     internal static void EnsureFolder()

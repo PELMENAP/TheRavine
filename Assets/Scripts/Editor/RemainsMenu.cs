@@ -92,7 +92,8 @@ public static class RemainsMenu
         FitPrefab(prefab, saplings, material, Vector2.zero);
     }
 
-    internal static Mesh SaveMesh(string name, System.Func<int, RemainsMeshBuilder.Surface> build, Vector2 pixels)
+    internal static Mesh SaveMesh(string name, System.Func<int, RemainsMeshBuilder.Surface> build, Vector2 pixels,
+        string folder = MeshFolder, float? gloss = null)
     {
         var vertices = new List<Vector3>();
         var normals = new List<Vector3>();
@@ -110,7 +111,12 @@ public static class RemainsMenu
             vertices.AddRange(surface.Vertices);
             normals.AddRange(surface.Normals);
             uvs.AddRange(surface.Uvs);
-            for (int i = 0; i < surface.Colors.Count; i++) colors.Add(linear ? surface.Colors[i].linear : surface.Colors[i]);
+            for (int i = 0; i < surface.Colors.Count; i++)
+            {
+                Color color = linear ? surface.Colors[i].linear : surface.Colors[i];
+                if (gloss.HasValue) color.a = gloss.Value;
+                colors.Add(color);
+            }
             for (int i = 0; i < surface.Triangles.Count; i++) triangles.Add(surface.Triangles[i] + baseVertex);
         }
 
@@ -125,7 +131,7 @@ public static class RemainsMenu
         mesh.lodSelectionCurve = CurveFor(pixels);
         mesh.RecalculateBounds();
 
-        string path = $"{MeshFolder}/{name}.mesh";
+        string path = $"{folder}/{name}.mesh";
         var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
         if (existing == null)
         {

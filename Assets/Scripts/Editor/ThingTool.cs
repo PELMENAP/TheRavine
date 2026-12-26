@@ -1,4 +1,4 @@
-using System.IO;
+using TheRavine.Editor;
 using UnityEditor;
 using UnityEngine;
 using TheRavine.ObjectControl;
@@ -8,7 +8,6 @@ public static class ThingTool
 {
     private const string Folder = BranchMenu.Folder;
     public const string MaterialFolder = "Assets/Material/Items";
-    private const int IconSize = 16;
 
     public struct Thing
     {
@@ -20,12 +19,9 @@ public static class ThingTool
         public float DecaySeconds;
         public float MineSpeed;
         public GameObject Prefab;
-        public Sprite Icon;
     }
 
     public static string PrefabPath(string id) => Folder + "/" + id + ".prefab";
-    public static string MaterialPath(string id) => MaterialFolder + "/" + id + ".mat";
-    public static string IconPath(string id) => Folder + "/" + id + "Icon.png";
 
     public static ObjectInfo Write(string tag, Thing thing)
     {
@@ -57,6 +53,9 @@ public static class ThingTool
 
     private static bool ApplyItem(InventoryItemInfo item, in Thing thing)
     {
+        bool missingIcon = item.spriteIcon == null || ItemPipelineStubs.IsStub(item.spriteIcon);
+        bool missingInfo = item.infoSprite == null || ItemPipelineStubs.IsStub(item.infoSprite);
+        Sprite icon = missingIcon || missingInfo ? ItemIconBaker.Bake(thing.Id, thing.Prefab) : null;
         var so = new SerializedObject(item);
         so.FindProperty("_id").stringValue = thing.Id;
         so.FindProperty("_isPlaceable").boolValue = true;
@@ -65,9 +64,9 @@ public static class ThingTool
         SolidBlockTool.SetIfEmpty(so.FindProperty("_title"), thing.Title);
         SolidBlockTool.SetIfEmpty(so.FindProperty("_description"), thing.Description);
         SerializedProperty sprite = so.FindProperty("_spriteIcon");
-        if (sprite.objectReferenceValue == null) sprite.objectReferenceValue = thing.Icon;
+        if (missingIcon && icon != null) sprite.objectReferenceValue = icon;
         SerializedProperty infoSprite = so.FindProperty("_infoSprite");
-        if (infoSprite.objectReferenceValue == null) infoSprite.objectReferenceValue = thing.Icon;
+        if (missingInfo && icon != null) infoSprite.objectReferenceValue = icon;
         return SolidBlockTool.Commit(so, item);
     }
 
@@ -154,17 +153,6 @@ public static class ThingTool
         property.FindPropertyRelative("mass").floatValue = vector.mass;
     }
 
-    public static Material CreateMaterial(string id, Color color)
-    {
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-        var material = new Material(shader);
-        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
-        if (material.HasProperty("_Color")) material.SetColor("_Color", color);
-        if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0f);
-        AssetDatabase.CreateAsset(material, MaterialPath(id));
-        return material;
-    }
-
     public static GameObject Save(GameObject root, string id)
     {
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(id));
@@ -172,34 +160,14 @@ public static class ThingTool
         return prefab;
     }
 
-    public static void AddBox(Transform root, Material material, Vector3 at, Vector3 size, float yaw)
+    public static void AddBox(Transform root, Mesh mesh, Vector3 at, Vector3 size, float yaw)
     {
         var box = new GameObject("Box");
         box.transform.SetParent(root, false);
         box.transform.localPosition = at;
         box.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
         box.transform.localScale = size;
-        box.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
-        box.AddComponent<MeshRenderer>().sharedMaterial = material;
-    }
-
-    public static Sprite CreateIcon(string id, System.Func<int, int, Color> pixel)
-    {
-        string path = IconPath(id);
-        var texture = new Texture2D(IconSize, IconSize, TextureFormat.RGBA32, false);
-        for (int y = 0; y < IconSize; y++)
-            for (int x = 0; x < IconSize; x++) texture.SetPixel(x, y, pixel(x, y));
-        File.WriteAllBytes(path, texture.EncodeToPNG());
-        Object.DestroyImmediate(texture);
-
-        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
-        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-        importer.textureType = TextureImporterType.Sprite;
-        importer.spriteImportMode = SpriteImportMode.Single;
-        importer.spritePixelsPerUnit = IconSize;
-        importer.filterMode = FilterMode.Point;
-        importer.textureCompression = TextureImporterCompression.Uncompressed;
-        importer.SaveAndReimport();
-        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        box.AddComponent<MeshFilter>().sharedMesh = mesh;
+        box.AddComponent<MeshRenderer>().sharedMaterial = ItemModelAssets.SharedMaterial();
     }
 }

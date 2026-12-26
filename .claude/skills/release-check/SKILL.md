@@ -15,7 +15,8 @@ Scope: check and report. Do not create tags or releases, do not push to other br
 python3 tools/verify.py release
 ```
 
-It runs `docmap check --strict`, `rulesframe check`, `.meta` consistency, the SoA registry check, then checks the editor version in the docs, enabled build scenes, build gates (`isDebugBuild`, `DEVELOPMENT_BUILD`, `UNITY_EDITOR`) in the debug entry points, the IL2CPP setting per platform and the license check in CI.
+It runs `docmap check --strict`, `rulesframe check`, `.meta` consistency and the SoA registry check. It checks each debug entry point for one of the build gates listed in `tools/verify.py`.
+It also checks the editor version in the docs, enabled build scenes, the IL2CPP setting per platform and the license check in CI.
 A `FAIL` line is a finding to report; `NOT RUN` lines are the checks it cannot do.
 If `docs/SECURITY.md` and a project setting disagree (a Mono backend on a platform), report both and leave the choice to the repository owner.
 

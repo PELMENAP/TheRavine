@@ -1,3 +1,4 @@
+using TheRavine.Editor;
 using UnityEditor;
 using UnityEngine;
 using TheRavine.Generator;
@@ -49,23 +50,17 @@ public static class StoneToolsMenu
         AddSlabProfile(db.Generators[0], slab);
 
         bool changed = false;
-        Material threadMaterial = SolidBlockTool.LoadOrCreate(ThingTool.MaterialPath(ThreadId), () => ThingTool.CreateMaterial(ThreadId, ThreadColor), ref changed);
-        Material rock = AssetDatabase.LoadAssetAtPath<Material>(SolidBlockTool.MaterialPath);
-        Material wood = SolidBlockTool.LoadOrCreate(ThingTool.MaterialPath(MaulId), () => ThingTool.CreateMaterial(MaulId, WoodColor), ref changed);
-
         ObjectInfo thread = ThingTool.Write(Tag, new ThingTool.Thing
         {
             Id = ThreadId, Title = ThreadId, Description = "A tough thread spun by a beetle that eats wood. It binds.",
             Stack = ThreadStack, Weight = ThreadWeight, DecaySeconds = ThreadDecaySeconds,
-            Prefab = SolidBlockTool.LoadOrCreate(ThingTool.PrefabPath(ThreadId), () => CreateThread(threadMaterial), ref changed),
-            Icon = SolidBlockTool.LoadOrCreate(ThingTool.IconPath(ThreadId), () => ThingTool.CreateIcon(ThreadId, ThreadPixel), ref changed),
+            Prefab = SolidBlockTool.LoadOrCreate(ThingTool.PrefabPath(ThreadId), CreateThread, ref changed),
         });
         ObjectInfo maul = ThingTool.Write(Tag, new ThingTool.Thing
         {
             Id = MaulId, Title = "Stone maul", Description = "A slab of rock bound to a branch. It breaks rock that no hand can lift.",
             Stack = 1, Weight = MaulWeight, MineSpeed = MaulSpeed,
-            Prefab = SolidBlockTool.LoadOrCreate(ThingTool.PrefabPath(MaulId), () => CreateMaul(rock, wood), ref changed),
-            Icon = SolidBlockTool.LoadOrCreate(ThingTool.IconPath(MaulId), () => ThingTool.CreateIcon(MaulId, MaulPixel), ref changed),
+            Prefab = SolidBlockTool.LoadOrCreate(ThingTool.PrefabPath(MaulId), CreateMaul, ref changed),
         });
         if (thread != null) SetThreadRule(thread.Id);
         if (thread != null && maul != null && WriteRecipe(slab, thread, maul)) CloseRock();
@@ -164,30 +159,21 @@ public static class StoneToolsMenu
     }
 
     // Placeholders of a few boxes until the things have meshes of their own.
-    private static GameObject CreateThread(Material material)
+    private static GameObject CreateThread()
     {
         var root = new GameObject(ThreadId);
-        for (int i = 0; i < 3; i++) ThingTool.AddBox(root.transform, material, new Vector3(0f, 0.05f + 0.05f * i, 0f), new Vector3(0.5f, 0.05f, 0.05f), 60f * i);
+        Mesh mesh = ItemModelAssets.Box(ThreadId, ThreadColor);
+        for (int i = 0; i < 3; i++) ThingTool.AddBox(root.transform, mesh, new Vector3(0f, 0.05f + 0.05f * i, 0f), new Vector3(0.5f, 0.05f, 0.05f), 60f * i);
         return ThingTool.Save(root, ThreadId);
     }
 
-    private static GameObject CreateMaul(Material rock, Material wood)
+    private static GameObject CreateMaul()
     {
         var root = new GameObject(MaulId);
+        Mesh wood = ItemModelAssets.Box(MaulId, WoodColor);
+        Mesh rock = ItemModelAssets.Box(SolidBlockTool.ItemId, RockColor, ItemModelAssets.Stone);
         ThingTool.AddBox(root.transform, wood, new Vector3(0f, 0.12f, 0f), new Vector3(1.2f, 0.1f, 0.1f), 0f);
         ThingTool.AddBox(root.transform, rock, new Vector3(0.5f, 0.15f, 0f), new Vector3(0.3f, 0.3f, 0.6f), 0f);
         return ThingTool.Save(root, MaulId);
-    }
-
-    private static Color ThreadPixel(int x, int y)
-    {
-        float d = Vector2.Distance(new Vector2(x, y), new Vector2(7.5f, 7.5f));
-        return d < 6.5f && (x + 2 * y) % 4 != 0 ? ThreadColor : Color.clear;
-    }
-
-    private static Color MaulPixel(int x, int y)
-    {
-        if (x >= 8 && y >= 8 && x < 15 && y < 15 && Mathf.Abs(x + y - 22) <= 5) return RockColor;
-        return Mathf.Abs(x - y) <= 1 && x > 1 && x < 12 ? WoodColor : Color.clear;
     }
 }

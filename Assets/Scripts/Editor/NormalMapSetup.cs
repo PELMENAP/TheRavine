@@ -26,8 +26,12 @@ public static class NormalMapSetup
     {
         if (EditorApplication.isPlaying) return;
         InstallTerrain();
-        InstallObject(SolidBlockTool.MaterialPath, "BlockNormal");
-        InstallObject(BranchMenu.MaterialPath, "BranchNormal");
+        Material items = TheRavine.Editor.ItemModelAssets.SharedMaterial();
+        if (items.GetTexture("_BumpMap") == null || items.GetTexture("_StoneNormal") == null)
+        {
+            TheRavine.Editor.ItemModelAssets.SetMissingNormals(items);
+            Save(items);
+        }
         InstallObject(RemainsFolder + "BirchDeadwood.mat", "BirchBarkNormal");
         InstallObject(RemainsFolder + "SpruceDeadwood.mat", "SpruceBarkNormal");
         InstallObject(BirchBarkPath, "BirchBarkNormal");

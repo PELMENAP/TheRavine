@@ -45,9 +45,9 @@ The sun itself is `DayCycle` ([core.md](core.md)); quality profiles, AO, GI and 
 - `TerrainNormal` sums the relief as a gradient in world axes, so the triplanar rock needs no tangents. `TerrainCover` gives colour and relief the same shares.
 - `_NormalStrength` of the terrain material is 0 in the shader and 1 after `NormalMapSetup`. The relief fades out by `_NormalFarDistance`; farther pixels read no normal map.
 - Low turns the ground relief off through the global `_SurfaceNormalsOff`, written by `ClientGraphics`. Objects keep theirs.
-- `Remains.shader` takes the axes of the bark from screen derivatives, because its meshes have no tangents. Blocks and branches use URP Lit.
+- `Remains.shader` derives texture axes from screen derivatives. In the item variant, vertex RGB tints the mesh and alpha carries gloss up to 0.25 or selects the stone (0.5) or wood (1) normal map.
 - `NormalMapSetup` skips a material that already has a normal map. Sprite items, far trees, meat, saplings and the backdrop have none.
-- Block and branch materials live under `Assets/Material/Items`. Bark and leaf materials live under `Assets/Material/Tree/Birch` and `Assets/Material/Tree/Spruce`.
+- Items share `Assets/Material/Items/VertexColor.mat`. Bark and leaf materials live under `Assets/Material/Tree/Birch` and `Assets/Material/Tree/Spruce`.
 - The `DepthNormals` pass writes the mapped normal, so AO and GI see the relief.
 
 ## Opaque shaders and the depth prepass

@@ -47,11 +47,11 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Pl
 - Item types and slots: `InventoryItemInfo.cs`, `InventorySlot.cs`, `SlotKind.cs`, `InventoryItemState.cs` in the model folder.
 - Item assets: `Assets/Scripts/ScriptableData/Item/ItemInfo/`. Classes: `Assets/Scripts/ScriptableData/Item/DataItems.cs`, `ItemClass.cs`.
 - Description, title and icon live in the `InventoryItemInfo` asset; an item without own behaviour needs no class.
-- `Assets/Scripts/Editor/ItemPipelineBuildCheck.cs` creates `Assets/Sprites/UI/InventoryIcons.spriteatlasv2` on first editor load and updates it before client builds.
-  It packs distinct `spriteIcon` and `infoSprite` references from `DataItems` with point filtering and no rotation. UI code keeps the original sprite references.
-- Item generators share `ThingTool.MaterialFolder` (`Assets/Material/Items`). Blocks and rocks share `SolidBlock.mat`.
-- `Assets/Scripts/Editor/ItemBoxPostprocessor.cs` combines the plain boxes of single-material craft items and branches on prefab import. The source boxes stay editable.
-  Tests in `ItemModelAssetTests` cover the imported mesh and the two-material maul.
+- `Assets/Scripts/Editor/ItemPipelineBuildCheck.cs` updates `Assets/Sprites/UI/InventoryIcons.spriteatlasv2` on editor load, after item imports and before client builds.
+  `Assets/Scripts/Editor/ItemIconBaker.cs` renders readable static meshes into Assets/Sprites/UI/Items at 48 px. Assign a sprite outside the generated path to keep custom art.
+  The atlas packs distinct `spriteIcon` and `infoSprite` references from `DataItems` with point filtering and no rotation. UI code keeps the original sprite references.
+- `Assets/Scripts/Editor/ItemModelAssets.cs` provides coloured meshes under Assets/Meshes/Items and the shared `Assets/Material/Items/VertexColor.mat`. Surface channels are in [lighting](lighting.md).
+  `Assets/Scripts/Editor/ItemBoxPostprocessor.cs` combines compatible boxes on import. The source boxes stay editable. Tests in `ItemModelAssetTests`.
 - `InventoryTypeCache.Resolve` maps `InventoryItemInfo.id` to a class of that name, else to `DefaultItem` (`Assets/Scripts/ScriptableData/Item/DefaultItem.cs`).
 - A class of its own is needed only for behaviour (`ItemClass.TryUse`); its name must equal the item id.
 - Editor tools: `Assets/Scripts/Editor/ItemPipelineValidator.cs` (menu Tools/Ravine/Items, runs before play and build), `ItemWizardWindow.cs`.

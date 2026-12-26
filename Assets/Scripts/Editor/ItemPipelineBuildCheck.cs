@@ -7,6 +7,7 @@ using UnityEditor.Build.Reporting;
 using UnityEditor.U2D;
 using UnityEngine;
 using UnityEngine.U2D;
+using TheRavine.Editor;
 
 public sealed class ItemPipelineBuildCheck : IPreprocessBuildWithReport
 {
@@ -16,16 +17,17 @@ public sealed class ItemPipelineBuildCheck : IPreprocessBuildWithReport
 
     private static bool UsesAtlasV2 => EditorSettings.spritePackerMode is SpritePackerMode.SpriteAtlasV2 or SpritePackerMode.SpriteAtlasV2Build;
 
-    // Let the editor finish importing the item databases before the first setup.
     [InitializeOnLoadMethod]
-    private static void Register()
+    internal static void ScheduleUpdate()
     {
-        if (!Application.isBatchMode) EditorApplication.delayCall += EnsureAtlas;
+        if (Application.isBatchMode || AssetDatabase.IsAssetImportWorkerProcess()) return;
+        EditorApplication.delayCall -= EnsureAtlas;
+        EditorApplication.delayCall += EnsureAtlas;
     }
 
     private static void EnsureAtlas()
     {
-        if (!EditorApplication.isPlayingOrWillChangePlaymode && (!UsesAtlasV2 || !File.Exists(AtlasPath))) UpdateInventoryAtlas();
+        if (!EditorApplication.isPlayingOrWillChangePlaymode) UpdateInventoryAtlas();
     }
 
     public void OnPreprocessBuild(BuildReport report)
@@ -46,6 +48,7 @@ public sealed class ItemPipelineBuildCheck : IPreprocessBuildWithReport
             foreach (InventoryItemInfo item in database.data)
             {
                 if (item == null) continue;
+                ItemIconBaker.Update(item);
                 AddIcon(item.spriteIcon);
                 AddIcon(item.infoSprite);
             }
@@ -89,6 +92,11 @@ public sealed class ItemPipelineBuildCheck : IPreprocessBuildWithReport
             if (previous.Length > 0) atlas.Remove(previous);
             var sprites = new Object[icons.Count];
             icons.CopyTo(sprites);
+            System.Array.Sort(sprites, (a, b) =>
+            {
+                int cmp = string.CompareOrdinal(AssetDatabase.GetAssetPath(a), AssetDatabase.GetAssetPath(b));
+                return cmp != 0 ? cmp : string.CompareOrdinal(a.name, b.name);
+            });
             if (sprites.Length > 0) atlas.Add(sprites);
             SpriteAtlasAsset.Save(atlas, AtlasPath);
             AssetDatabase.ImportAsset(AtlasPath, ImportAssetOptions.ForceSynchronousImport);

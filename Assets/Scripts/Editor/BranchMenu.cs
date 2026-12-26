@@ -1,4 +1,4 @@
-using System.IO;
+using TheRavine.Editor;
 using UnityEditor;
 using UnityEngine;
 using TheRavine.Generator;
@@ -12,8 +12,6 @@ public static class BranchMenu
     public const string ItemId = "Branch";
     public const string Folder = "Assets/Prefabs/Structs/Enviroment";
     public const string PrefabPath = Folder + "/" + ItemId + ".prefab";
-    public const string MaterialPath = ThingTool.MaterialFolder + "/" + ItemId + ".mat";
-    public const string IconPath = Folder + "/" + ItemId + "Icon.png";
     public const string ItemPath = SolidBlockTool.ItemFolder + "/" + ItemId + ".asset";
     public const string ObjectPath = SolidBlockTool.ObjectFolder + "/" + ItemId + ".asset";
     public const float Density = 45f;
@@ -26,7 +24,6 @@ public static class BranchMenu
     private const string ProfileFolder = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/SpawnProfiles";
     private const string Tag = "[Branch]";
     private const int StackSize = 20;
-    private const int IconSize = 16;
     private static readonly Color BarkColor = new(0.36f, 0.27f, 0.19f, 1f);
 
     public const string SpruceDeathPattern = TreeFolder + "/Spruce/Dead/SpruceDeadPattern.asset";
@@ -53,11 +50,12 @@ public static class BranchMenu
         }
 
         bool changed = false;
-        Material material = SolidBlockTool.LoadOrCreate(MaterialPath, CreateMaterial, ref changed);
+        Material material = ItemModelAssets.SharedMaterial();
         GameObject prefab = SolidBlockTool.LoadOrCreate(PrefabPath, () => CreatePrefab(material), ref changed);
-        Sprite icon = SolidBlockTool.LoadOrCreate(IconPath, CreateIcon, ref changed);
-
         InventoryItemInfo item = SolidBlockTool.FindItem(db, ItemId) ?? SolidBlockTool.LoadOrCreateAsset<InventoryItemInfo>(ItemPath, ref changed);
+        bool missingIcon = item.spriteIcon == null || ItemPipelineStubs.IsStub(item.spriteIcon);
+        bool missingInfo = item.infoSprite == null || ItemPipelineStubs.IsStub(item.infoSprite);
+        Sprite icon = missingIcon || missingInfo ? ItemIconBaker.Bake(ItemId, prefab) : null;
         changed |= ApplyItem(item, prefab, icon);
         ObjectInfo info = SolidBlockTool.FindInfo(db, item) ?? SolidBlockTool.LoadOrCreateAsset<ObjectInfo>(ObjectPath, ref changed);
         changed |= ApplyInfo(info, prefab, item);
@@ -153,9 +151,11 @@ public static class BranchMenu
         SolidBlockTool.SetIfEmpty(so.FindProperty("_title"), ItemId);
         SolidBlockTool.SetIfEmpty(so.FindProperty("_description"), "A dry branch. It burns and warms a nest.");
         SerializedProperty sprite = so.FindProperty("_spriteIcon");
-        if (sprite.objectReferenceValue == null) sprite.objectReferenceValue = icon;
+        if ((sprite.objectReferenceValue == null || ItemPipelineStubs.IsStub(sprite.objectReferenceValue as Sprite)) && icon != null)
+            sprite.objectReferenceValue = icon;
         SerializedProperty infoSprite = so.FindProperty("_infoSprite");
-        if (infoSprite.objectReferenceValue == null) infoSprite.objectReferenceValue = icon;
+        if ((infoSprite.objectReferenceValue == null || ItemPipelineStubs.IsStub(infoSprite.objectReferenceValue as Sprite)) && icon != null)
+            infoSprite.objectReferenceValue = icon;
         return SolidBlockTool.Commit(so, item);
     }
 
@@ -172,17 +172,6 @@ public static class BranchMenu
         so.FindProperty("defaultAmount").intValue = 1;
         so.FindProperty("objectCanBurn").boolValue = true;
         return SolidBlockTool.Commit(so, info);
-    }
-
-    private static Material CreateMaterial()
-    {
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-        var material = new Material(shader);
-        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", BarkColor);
-        if (material.HasProperty("_Color")) material.SetColor("_Color", BarkColor);
-        if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0f);
-        AssetDatabase.CreateAsset(material, MaterialPath);
-        return material;
     }
 
     // A placeholder of two crossed sticks until the branch has a mesh of its own.
@@ -203,31 +192,7 @@ public static class BranchMenu
         stick.transform.localPosition = new Vector3(0f, 0.06f, 0f);
         stick.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
         stick.transform.localScale = new Vector3(length, 0.1f, 0.1f);
-        stick.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+        stick.AddComponent<MeshFilter>().sharedMesh = ItemModelAssets.Box(ItemId, BarkColor, ItemModelAssets.Wood);
         stick.AddComponent<MeshRenderer>().sharedMaterial = material;
-    }
-
-    private static Sprite CreateIcon()
-    {
-        var texture = new Texture2D(IconSize, IconSize, TextureFormat.RGBA32, false);
-        for (int y = 0; y < IconSize; y++)
-            for (int x = 0; x < IconSize; x++)
-            {
-                bool stem = Mathf.Abs(x - y) <= 1 && x > 1 && x < IconSize - 2;
-                bool twig = x + y == IconSize && x < IconSize / 2 && x > 2;
-                texture.SetPixel(x, y, stem || twig ? BarkColor : Color.clear);
-            }
-        File.WriteAllBytes(IconPath, texture.EncodeToPNG());
-        Object.DestroyImmediate(texture);
-
-        AssetDatabase.ImportAsset(IconPath, ImportAssetOptions.ForceSynchronousImport);
-        var importer = (TextureImporter)AssetImporter.GetAtPath(IconPath);
-        importer.textureType = TextureImporterType.Sprite;
-        importer.spriteImportMode = SpriteImportMode.Single;
-        importer.spritePixelsPerUnit = IconSize;
-        importer.filterMode = FilterMode.Point;
-        importer.textureCompression = TextureImporterCompression.Uncompressed;
-        importer.SaveAndReimport();
-        return AssetDatabase.LoadAssetAtPath<Sprite>(IconPath);
     }
 }

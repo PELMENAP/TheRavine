@@ -1,4 +1,4 @@
-using System.IO;
+using TheRavine.Editor;
 using UnityEditor;
 using UnityEngine;
 using TheRavine.ObjectControl;
@@ -9,13 +9,11 @@ public static class EmberTool
     public const string Folder = "Assets/Prefabs/Dev";
     public const string PrefabPath = Folder + "/" + ItemId + ".prefab";
     public const string MaterialPath = ThingTool.MaterialFolder + "/" + ItemId + ".mat";
-    public const string IconPath = Folder + "/" + ItemId + "Icon.png";
     public const string ItemPath = "Assets/Scripts/ScriptableData/Item/ItemInfo/Environment/" + ItemId + ".asset";
     public const string ObjectPath = ItemPipelineValidator.DefaultInfoFolder + "/Environment/" + ItemId + ".asset";
     public const string MenuPath = "Tools/Ravine/Dev/Create Ember";
 
     private const string Tag = "[Ember]";
-    private const int IconSize = 16;
     private const float ViewSize = 0.3f;
     private static readonly Color FlameColor = new(1f, 0.62f, 0.28f, 1f);
 
@@ -34,9 +32,10 @@ public static class EmberTool
         bool changed = false;
         Material material = LoadOrCreate(MaterialPath, CreateMaterial, ref changed);
         GameObject prefab = LoadOrCreate(PrefabPath, () => CreatePrefab(material), ref changed);
-        Sprite icon = LoadOrCreate(IconPath, CreateIcon, ref changed);
-
         InventoryItemInfo item = FindItem(db) ?? LoadOrCreateAsset<InventoryItemInfo>(ItemPath, ref changed);
+        bool missingIcon = item.spriteIcon == null || ItemPipelineStubs.IsStub(item.spriteIcon);
+        bool missingInfo = item.infoSprite == null || ItemPipelineStubs.IsStub(item.infoSprite);
+        Sprite icon = missingIcon || missingInfo ? ItemIconBaker.Bake(ItemId, prefab) : null;
         changed |= ApplyItem(item, prefab, icon);
 
         ObjectInfo info = FindInfo(db, item) ?? LoadOrCreateAsset<ObjectInfo>(ObjectPath, ref changed);
@@ -92,9 +91,11 @@ public static class EmberTool
         SetIfEmpty(so.FindProperty("_title"), ItemId);
         SetIfEmpty(so.FindProperty("_description"), "A small flame that never goes out. It lights and warms the one who holds it.");
         SerializedProperty sprite = so.FindProperty("_spriteIcon");
-        if (sprite.objectReferenceValue == null) sprite.objectReferenceValue = icon;
+        if ((sprite.objectReferenceValue == null || ItemPipelineStubs.IsStub(sprite.objectReferenceValue as Sprite)) && icon != null)
+            sprite.objectReferenceValue = icon;
         SerializedProperty infoSprite = so.FindProperty("_infoSprite");
-        if (infoSprite.objectReferenceValue == null) infoSprite.objectReferenceValue = icon;
+        if ((infoSprite.objectReferenceValue == null || ItemPipelineStubs.IsStub(infoSprite.objectReferenceValue as Sprite)) && icon != null)
+            infoSprite.objectReferenceValue = icon;
         return Commit(so, item);
     }
 
@@ -169,32 +170,5 @@ public static class EmberTool
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         Object.DestroyImmediate(root);
         return prefab;
-    }
-
-    private static Sprite CreateIcon()
-    {
-        var texture = new Texture2D(IconSize, IconSize, TextureFormat.RGBA32, false);
-        var clear = new Color32(0, 0, 0, 0);
-        var fill = (Color32)FlameColor;
-        float centre = (IconSize - 1) * 0.5f;
-        float radius = IconSize * 0.35f;
-        for (int y = 0; y < IconSize; y++)
-            for (int x = 0; x < IconSize; x++)
-            {
-                float dx = x - centre, dy = y - centre;
-                texture.SetPixel(x, y, dx * dx + dy * dy <= radius * radius ? fill : clear);
-            }
-        File.WriteAllBytes(IconPath, texture.EncodeToPNG());
-        Object.DestroyImmediate(texture);
-
-        AssetDatabase.ImportAsset(IconPath, ImportAssetOptions.ForceSynchronousImport);
-        var importer = (TextureImporter)AssetImporter.GetAtPath(IconPath);
-        importer.textureType = TextureImporterType.Sprite;
-        importer.spriteImportMode = SpriteImportMode.Single;
-        importer.spritePixelsPerUnit = IconSize;
-        importer.filterMode = FilterMode.Point;
-        importer.textureCompression = TextureImporterCompression.Uncompressed;
-        importer.SaveAndReimport();
-        return AssetDatabase.LoadAssetAtPath<Sprite>(IconPath);
     }
 }

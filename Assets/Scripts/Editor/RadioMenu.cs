@@ -1,3 +1,4 @@
+using TheRavine.Editor;
 using UnityEditor;
 using UnityEngine;
 using TheRavine.Generator;
@@ -20,11 +21,6 @@ public static class RadioMenu
     private const int Levels = 2;
     private static readonly Vector2 Pixels = new(150f, 60f);
 
-    private static readonly Color Wood = new(0.50f, 0.34f, 0.20f, 1f);
-    private static readonly Color Dark = new(0.24f, 0.17f, 0.11f, 1f);
-    private static readonly Color Cone = new(0.78f, 0.66f, 0.46f, 1f);
-    private static readonly Color Cap = new(0.74f, 0.16f, 0.10f, 1f);
-
     [MenuItem(MenuPath)]
     public static void Create()
     {
@@ -34,18 +30,9 @@ public static class RadioMenu
             Debug.LogError($"{Tag} expected one DataItems and one ObjectInfoRegistry, found {db.ItemDatabases.Length} and {db.Registries.Length}");
             return;
         }
-        Shader shader = Shader.Find(RemainsMenu.ShaderName);
-        if (shader == null)
-        {
-            Debug.LogError($"{Tag} shader {RemainsMenu.ShaderName} not found");
-            return;
-        }
-
-        SolidBlockTool.EnsureFolder();
-        RemainsMenu.EnsureFolder("Assets/Meshes", "Remains");
-        RemainsMenu.EnsureFolder("Assets/Material", "Remains");
-        Mesh mesh = RemainsMenu.SaveMesh(RadioId, RadioMeshBuilder.Build, Pixels);
-        Material material = RemainsMenu.LoadMaterial(RadioId, shader, null, Gloss);
+        RemainsMenu.EnsureFolder("Assets/Meshes", "Items");
+        Mesh mesh = RemainsMenu.SaveMesh(RadioId, RadioMeshBuilder.Build, Pixels, ItemModelAssets.MeshFolder, Gloss);
+        Material material = ItemModelAssets.SharedMaterial();
 
         bool changed = false;
         ObjectInfo radio = ThingTool.Write(Tag, new ThingTool.Thing
@@ -53,7 +40,6 @@ public static class RadioMenu
             Id = RadioId, Title = RadioId, Description = "A crystal, a coil of thread and living toadstools in a box. Put up, it plays a far station.",
             Stack = 1, Weight = Weight,
             Prefab = SolidBlockTool.LoadOrCreate(ThingTool.PrefabPath(RadioId), () => CreatePrefab(mesh, material), ref changed),
-            Icon = SolidBlockTool.LoadOrCreate(ThingTool.IconPath(RadioId), () => ThingTool.CreateIcon(RadioId, Pixel), ref changed),
         });
         if (radio == null) return;
         SetRadio(radio);
@@ -97,16 +83,5 @@ public static class RadioMenu
         view.AddComponent<MeshFilter>().sharedMesh = mesh;
         view.AddComponent<MeshRenderer>().sharedMaterial = material;
         return ThingTool.Save(root, RadioId);
-    }
-
-    private static Color Pixel(int x, int y)
-    {
-        if (y >= 11) return x == 4 || (y == 14 && x > 1 && x < 8) ? Dark : y < 13 && x > 9 && x < 13 ? Cap : Color.clear;
-        if (x < 1 || x > 14 || y < 1) return Color.clear;
-        if (y == 10 || y == 1 || x == 1 || x == 14) return Dark;
-        float d = Vector2.Distance(new Vector2(x, y), new Vector2(5.5f, 5.5f));
-        if (d < 1.2f) return Dark;
-        if (d < 3.4f) return Cone;
-        return x > 10 && x < 13 && y > 6 && y < 9 ? Cone : Wood;
     }
 }

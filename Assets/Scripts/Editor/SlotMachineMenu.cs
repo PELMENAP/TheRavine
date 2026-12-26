@@ -1,3 +1,4 @@
+using TheRavine.Editor;
 using UnityEditor;
 using UnityEngine;
 using TheRavine.Generator;
@@ -20,12 +21,6 @@ public static class SlotMachineMenu
     private const int Levels = 2;
     private static readonly Vector2 Pixels = new(150f, 60f);
 
-    private static readonly Color Rock = new(0.47f, 0.47f, 0.46f, 1f);
-    private static readonly Color Wood = new(0.50f, 0.34f, 0.20f, 1f);
-    private static readonly Color Dark = new(0.24f, 0.17f, 0.11f, 1f);
-    private static readonly Color Amber = new(0.93f, 0.62f, 0.16f, 1f);
-    private static readonly Color Honey = new(0.97f, 0.80f, 0.38f, 1f);
-
     [MenuItem(MenuPath)]
     public static void Create()
     {
@@ -35,18 +30,9 @@ public static class SlotMachineMenu
             Debug.LogError($"{Tag} expected one DataItems and one ObjectInfoRegistry, found {db.ItemDatabases.Length} and {db.Registries.Length}");
             return;
         }
-        Shader shader = Shader.Find(RemainsMenu.ShaderName);
-        if (shader == null)
-        {
-            Debug.LogError($"{Tag} shader {RemainsMenu.ShaderName} not found");
-            return;
-        }
-
-        SolidBlockTool.EnsureFolder();
-        RemainsMenu.EnsureFolder("Assets/Meshes", "Remains");
-        RemainsMenu.EnsureFolder("Assets/Material", "Remains");
-        Mesh mesh = RemainsMenu.SaveMesh(MachineId, SlotMachineMeshBuilder.Build, Pixels);
-        Material material = RemainsMenu.LoadMaterial(MachineId, shader, null, Gloss);
+        RemainsMenu.EnsureFolder("Assets/Meshes", "Items");
+        Mesh mesh = RemainsMenu.SaveMesh(MachineId, SlotMachineMeshBuilder.Build, Pixels, ItemModelAssets.MeshFolder, Gloss);
+        Material material = ItemModelAssets.SharedMaterial();
 
         bool changed = false;
         ObjectInfo machine = ThingTool.Write(Tag, new ThingTool.Thing
@@ -54,7 +40,6 @@ public static class SlotMachineMenu
             Id = MachineId, Title = "Slot machine", Description = "A slab, a lever and drops of resin that never fall the same way. It takes coins and sometimes gives them back.",
             Stack = 1, Weight = Weight,
             Prefab = SolidBlockTool.LoadOrCreate(ThingTool.PrefabPath(MachineId), () => CreatePrefab(mesh, material), ref changed),
-            Icon = SolidBlockTool.LoadOrCreate(ThingTool.IconPath(MachineId), () => ThingTool.CreateIcon(MachineId, Pixel), ref changed),
         });
         if (machine == null) return;
         SetMachine(machine);
@@ -105,25 +90,5 @@ public static class SlotMachineMenu
         view.AddComponent<MeshFilter>().sharedMesh = mesh;
         view.AddComponent<MeshRenderer>().sharedMaterial = material;
         return ThingTool.Save(root, MachineId);
-    }
-
-    // Seen from the front: five by three drops in a box on a slab, the lever on the right.
-    private static Color Pixel(int x, int y)
-    {
-        if (x >= 13)
-        {
-            if (y >= 12 && y < 15) return Amber;
-            return (x == 14 && y > 4 && y < 12) || (x == 13 && y == 5) ? Dark : y < 2 && x == 13 ? Rock : Color.clear;
-        }
-        if (y < 2) return Rock;
-        if (x < 1) return Color.clear;
-        if (y >= 13) return x > 3 && x < 10 ? y == 14 && (x == 6 || x == 7) ? Amber : Wood : Color.clear;
-        if (y == 12 || x == 1 || x == 12) return Dark;
-        if (y >= 5)
-        {
-            if (x == 2 || x % 2 == 0 || y % 2 == 1) return Dark;
-            return (x / 2 + y / 2 * 2) % 3 == 0 ? Honey : Amber;
-        }
-        return y == 3 && x > 3 && x < 9 ? Dark : Wood;
     }
 }

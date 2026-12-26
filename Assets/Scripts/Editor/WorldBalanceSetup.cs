@@ -1,3 +1,4 @@
+using TheRavine.Editor;
 using UnityEditor;
 using UnityEngine;
 using TheRavine.Generator;
@@ -98,7 +99,6 @@ public static class WorldBalanceSetup
         bool created = CraftMenu.Find(db, ThreadWadId) == null;
         bool changed = false;
         var size = new Vector3(0.32f, 0.24f, 0.32f);
-        Material material = SolidBlockTool.LoadOrCreate(ThingTool.MaterialPath(ThreadWadId), () => ThingTool.CreateMaterial(ThreadWadId, WadColor), ref changed);
         ObjectInfo wad = ThingTool.Write(Tag, new ThingTool.Thing
         {
             Id = ThreadWadId,
@@ -106,8 +106,7 @@ public static class WorldBalanceSetup
             Description = "A tight wad of beetle thread. Unlike loose strands, it holds a flame and feeds a fire.",
             Stack = StackSize,
             Weight = 0f,
-            Prefab = SolidBlockTool.LoadOrCreate(ThingTool.PrefabPath(ThreadWadId), () => CreateWadPrefab(material, size), ref changed),
-            Icon = SolidBlockTool.LoadOrCreate(ThingTool.IconPath(ThreadWadId), () => ThingTool.CreateIcon(ThreadWadId, Pixel), ref changed),
+            Prefab = SolidBlockTool.LoadOrCreate(ThingTool.PrefabPath(ThreadWadId), () => CreateWadPrefab(size), ref changed),
         });
         if (wad == null) return 0;
 
@@ -167,18 +166,12 @@ public static class WorldBalanceSetup
         return 1;
     }
 
-    private static GameObject CreateWadPrefab(Material material, Vector3 size)
+    private static GameObject CreateWadPrefab(Vector3 size)
     {
         var root = new GameObject(ThreadWadId);
-        ThingTool.AddBox(root.transform, material, new Vector3(0f, 0.5f * size.y, 0f), size, 12f);
-        ThingTool.AddBox(root.transform, material, new Vector3(0.03f, 0.45f * size.y, -0.02f), size * 0.85f, 54f);
+        Mesh mesh = ItemModelAssets.Box(ThreadWadId, WadColor);
+        ThingTool.AddBox(root.transform, mesh, new Vector3(0f, 0.5f * size.y, 0f), size, 12f);
+        ThingTool.AddBox(root.transform, mesh, new Vector3(0.03f, 0.45f * size.y, -0.02f), size * 0.85f, 54f);
         return ThingTool.Save(root, ThreadWadId);
-    }
-
-    private static Color Pixel(int x, int y)
-    {
-        float dx = (x - 7.5f) / 6f, dy = (y - 7.5f) / 6f;
-        if (dx * dx + dy * dy > 1f) return Color.clear;
-        return (x * 3 + y * 5) % 4 == 0 ? WadColor * 0.78f + new Color(0f, 0f, 0f, 0.22f) : WadColor;
     }
 }

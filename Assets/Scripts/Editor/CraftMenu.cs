@@ -1,3 +1,4 @@
+using TheRavine.Editor;
 using UnityEditor;
 using UnityEngine;
 using TheRavine.Generator;
@@ -113,12 +114,10 @@ public static class CraftMenu
     {
         created = Find(ItemPipelineValidator.Load(), id) == null;
         bool changed = false;
-        Material material = SolidBlockTool.LoadOrCreate(ThingTool.MaterialPath(id), () => ThingTool.CreateMaterial(id, color), ref changed);
         return ThingTool.Write(Tag, new ThingTool.Thing
         {
             Id = id, Title = id, Description = description, Stack = StackSize, Weight = weight,
-            Prefab = SolidBlockTool.LoadOrCreate(ThingTool.PrefabPath(id), () => CreatePrefab(id, material, size), ref changed),
-            Icon = SolidBlockTool.LoadOrCreate(ThingTool.IconPath(id), () => ThingTool.CreateIcon(id, (x, y) => Pixel(x, y, color, size)), ref changed),
+            Prefab = SolidBlockTool.LoadOrCreate(ThingTool.PrefabPath(id), () => CreatePrefab(id, ItemModelAssets.Box(id, color), size), ref changed),
         });
     }
 
@@ -140,19 +139,11 @@ public static class CraftMenu
     }
 
     // Placeholders of two boxes until the things have meshes of their own.
-    private static GameObject CreatePrefab(string id, Material material, Vector3 size)
+    private static GameObject CreatePrefab(string id, Mesh mesh, Vector3 size)
     {
         var root = new GameObject(id);
-        ThingTool.AddBox(root.transform, material, new Vector3(0f, 0.5f * size.y, 0f), size, 15f);
-        ThingTool.AddBox(root.transform, material, new Vector3(0.1f, 0.4f * size.y, 0.1f), 0.8f * size, 65f);
+        ThingTool.AddBox(root.transform, mesh, new Vector3(0f, 0.5f * size.y, 0f), size, 15f);
+        ThingTool.AddBox(root.transform, mesh, new Vector3(0.1f, 0.4f * size.y, 0.1f), 0.8f * size, 65f);
         return ThingTool.Save(root, id);
-    }
-
-    private static Color Pixel(int x, int y, Color color, Vector3 size)
-    {
-        float half = 7f * size.x / Mathf.Max(size.x, size.z), high = 7f * size.z / Mathf.Max(size.x, size.z);
-        float dx = Mathf.Abs(x - 7.5f) / half, dy = Mathf.Abs(y - 7.5f) / high;
-        if (dx * dx + dy * dy > 1f) return Color.clear;
-        return (x + y) % 4 == 0 ? color * 0.8f + new Color(0f, 0f, 0f, 0.2f) : color;
     }
 }
