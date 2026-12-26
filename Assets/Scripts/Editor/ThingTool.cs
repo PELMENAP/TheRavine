@@ -7,6 +7,7 @@ using TheRavine.ObjectControl;
 public static class ThingTool
 {
     private const string Folder = BranchMenu.Folder;
+    public const string MaterialFolder = "Assets/Material/Items";
     private const int IconSize = 16;
 
     public struct Thing
@@ -23,7 +24,7 @@ public static class ThingTool
     }
 
     public static string PrefabPath(string id) => Folder + "/" + id + ".prefab";
-    public static string MaterialPath(string id) => Folder + "/" + id + ".mat";
+    public static string MaterialPath(string id) => MaterialFolder + "/" + id + ".mat";
     public static string IconPath(string id) => Folder + "/" + id + "Icon.png";
 
     public static ObjectInfo Write(string tag, Thing thing)

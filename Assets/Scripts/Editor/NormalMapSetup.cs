@@ -10,8 +10,8 @@ public static class NormalMapSetup
 
     private const string TerrainPath = "Assets/Material/Default/Terrain.mat";
     private const string RemainsFolder = "Assets/Material/Remains/";
-    private const string BirchBarkPath = "Assets/Prefabs/Structs/birch/Birch Data/BirchBarkShader.mat";
-    private const string SpruceBarkPath = "Assets/Prefabs/Structs/spruce/Spruce Data/SpruceBarkShader.mat";
+    private const string BirchBarkPath = "Assets/Material/Tree/Birch/BirchBarkShader.mat";
+    private const string SpruceBarkPath = "Assets/Material/Tree/Spruce/SpruceBarkShader.mat";
     // The water ripples that stood in for the relief of birch bark.
     private const string StandInPath = "Assets/Sprites/wnormal.jpg";
     private const string Tag = "[NormalMaps]";

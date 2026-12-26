@@ -8,7 +8,7 @@ public static class SolidBlockTool
 {
     public const string ItemId = "SolidBlock";
     public const string Folder = "Assets/Prefabs/Dev";
-    public const string MaterialPath = Folder + "/SolidBlock.mat";
+    public const string MaterialPath = ThingTool.MaterialFolder + "/" + ItemId + ".mat";
     public const string ItemFolder = "Assets/Scripts/ScriptableData/Item/ItemInfo/Environment";
     public const string ObjectFolder = ItemPipelineValidator.DefaultInfoFolder + "/Environment";
     public const string MenuPath = "Tools/Ravine/Dev/Create Test Block";

@@ -8,7 +8,7 @@ public static class EmberTool
     public const string ItemId = "Ember";
     public const string Folder = "Assets/Prefabs/Dev";
     public const string PrefabPath = Folder + "/" + ItemId + ".prefab";
-    public const string MaterialPath = Folder + "/" + ItemId + ".mat";
+    public const string MaterialPath = ThingTool.MaterialFolder + "/" + ItemId + ".mat";
     public const string IconPath = Folder + "/" + ItemId + "Icon.png";
     public const string ItemPath = "Assets/Scripts/ScriptableData/Item/ItemInfo/Environment/" + ItemId + ".asset";
     public const string ObjectPath = ItemPipelineValidator.DefaultInfoFolder + "/Environment/" + ItemId + ".asset";

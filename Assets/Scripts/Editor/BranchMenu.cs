@@ -12,7 +12,7 @@ public static class BranchMenu
     public const string ItemId = "Branch";
     public const string Folder = "Assets/Prefabs/Structs/Enviroment";
     public const string PrefabPath = Folder + "/" + ItemId + ".prefab";
-    public const string MaterialPath = Folder + "/" + ItemId + ".mat";
+    public const string MaterialPath = ThingTool.MaterialFolder + "/" + ItemId + ".mat";
     public const string IconPath = Folder + "/" + ItemId + "Icon.png";
     public const string ItemPath = SolidBlockTool.ItemFolder + "/" + ItemId + ".asset";
     public const string ObjectPath = SolidBlockTool.ObjectFolder + "/" + ItemId + ".asset";

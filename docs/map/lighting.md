@@ -47,6 +47,7 @@ The sun itself is `DayCycle` ([core.md](core.md)); quality profiles, AO, GI and 
 - Low turns the ground relief off through the global `_SurfaceNormalsOff`, written by `ClientGraphics`. Objects keep theirs.
 - `Remains.shader` takes the axes of the bark from screen derivatives, because its meshes have no tangents. Blocks and branches use URP Lit.
 - `NormalMapSetup` skips a material that already has a normal map. Sprite items, far trees, meat, saplings and the backdrop have none.
+- Block and branch materials live under `Assets/Material/Items`. Bark and leaf materials live under `Assets/Material/Tree/Birch` and `Assets/Material/Tree/Spruce`.
 - The `DepthNormals` pass writes the mapped normal, so AO and GI see the relief.
 
 ## Opaque shaders and the depth prepass
