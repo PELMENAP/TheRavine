@@ -39,6 +39,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 2f333c18c48c03748a81912a382378d4, type: 2}
     - {fileID: 11400000, guid: ede265389119664438c8461782d04c3b, type: 2}
   weight: 8
-  minStack: 1
-  maxStack: 2
+  minStack: 2
+  maxStack: 4
   fillCell: 0

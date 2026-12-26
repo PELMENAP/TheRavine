@@ -13,19 +13,19 @@ public sealed partial class SimulationRules
 {
     [SerializeField, FrameField] private bool buildingsEnabled = true;
     [SerializeField, FrameField] private int buildSitesPerColony = 2;
-    [SerializeField, FrameField] private int buildingMaxCells = 48;
-    [SerializeField, FrameField] private int buildingMaxRadius = 4;
-    [SerializeField, FrameField] private int buildingMaxLevels = 3;
-    [SerializeField, FrameField] private int buildingSupportSpan = 2;
-    [SerializeField, FrameField] private float buildingMaxStep = 0.6f;
+    [SerializeField, FrameField] private int buildingMaxCells = 384;
+    [SerializeField, FrameField] private int buildingMaxRadius = 8;
+    [SerializeField, FrameField] private int buildingMaxLevels = 12;
+    [SerializeField, FrameField] private int buildingSupportSpan = 4;
+    [SerializeField, FrameField] private float buildingMaxStep = 1.2f;
     [SerializeField, FrameField] private float buildingWindAngle;
     [SerializeField] private int[] buildingMaterialIds = { 40 };
     [SerializeField] private FounderBuildingEntry[] founderBuildingTemplates = Array.Empty<FounderBuildingEntry>();
-    [SerializeField, FrameField] private float buildingReach = 3f;
+    [SerializeField, FrameField] private float buildingReach = 6f;
     [SerializeField, FrameField] private float buildingEnergyPerCell = 2f;
     [SerializeField, FrameField] private float buildingCellReward = 0.05f;
-    [SerializeField, FrameField] private float buildingSiteSpacing = 12f;
-    [SerializeField, FrameField] private float buildingSiteRadius = 24f;
+    [SerializeField, FrameField] private float buildingSiteSpacing = 24f;
+    [SerializeField, FrameField] private float buildingSiteRadius = 48f;
     [SerializeField, FrameField] private float buildingDecaySeconds = 1800f;
     [SerializeField, FrameField] private float buildingRepairFraction = 0.5f;
     [SerializeField, FrameField] private float buildingSweepInterval = 30f;

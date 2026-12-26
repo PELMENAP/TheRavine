@@ -27,6 +27,6 @@ MonoBehaviour:
     allowedNeighbors:
     - {fileID: 11400000, guid: 0f4e36df81019ca4b839a19d0dd38232, type: 2}
   weight: 2
-  minStack: 1
-  maxStack: 2
+  minStack: 2
+  maxStack: 4
   fillCell: 0

@@ -24,12 +24,15 @@ MonoBehaviour:
   isFood: 0
   foodKind: 0
   evolutionStep: {fileID: 0}
-  additionalOccupiedCells: []
+  additionalOccupiedCells:
+  - {x: 0, y: 1}
+  - {x: 1, y: 0}
+  - {x: 1, y: 1}
   buildGrid: 1
   placementKind: 1
   onDeathPattern: {fileID: 0}
   onPickUpPattern: {fileID: 0}
-  levels: 2
+  levels: 4
   visibleRings: 0
   farMode: 0
   castShadowsFar: 0
@@ -37,8 +40,8 @@ MonoBehaviour:
   collisionKind: 2
   collisionRadius: 0.5
   collisionHeight: 2
-  collisionSteps: {x: 1, y: 2, z: 1}
-  collisionOffsetSteps: {x: 0, y: 0, z: 0}
+  collisionSteps: {x: 2, y: 4, z: 2}
+  collisionOffsetSteps: {x: 0.5, y: 0, z: 0.5}
   objectCanBurn: 0
   woodKind: 0
   emitsWhenHeld: 0

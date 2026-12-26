@@ -16,7 +16,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
 | `Assets/Scripts/Core/Settings` | 8 | 1342 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 145 |
-| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2041 |
+| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2045 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 179 |
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 974 |
@@ -133,7 +133,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 858 |
 | `Assets/Scripts/UI/View` | 3 | 226 |
 | `Assets/Scripts/UI/Windows` | 3 | 362 |
-| `Assets/Tests/EditMode` | 273 | 58257 |
+| `Assets/Tests/EditMode` | 273 | 58259 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies

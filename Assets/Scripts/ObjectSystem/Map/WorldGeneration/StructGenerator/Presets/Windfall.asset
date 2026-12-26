@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 118de0fcb4e45065d872a19ff9baf6d5, type: 3}
   m_Name: Windfall
   m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.GenerationSettingsSO
-  gridSize: {x: 12, y: 12}
+  gridSize: {x: 24, y: 24}
   _availableTiles:
   - {fileID: 11400000, guid: c566c9974d8571b428226268af823934, type: 2}
   - {fileID: 11400000, guid: 7d1de5b6668787e4d9ec98c06b726331, type: 2}
@@ -32,7 +32,7 @@ MonoBehaviour:
   collapseOrder: 0
   IsGreedyCollapse: 1
   maxPropagationIterations: 20
-  maxStepIterations: 40
+  maxStepIterations: 80
   chunkChance: 0.06
   maxPerChunk: 1
   siteAttempts: 6
@@ -46,6 +46,6 @@ MonoBehaviour:
     noiseScale: 0.01
     noiseThreshold: 0
     noiseWeight: 0
-  maxHeightSpan: 5
+  maxHeightSpan: 10
   integrity: 0.8
   standsWhole: 0

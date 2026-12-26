@@ -626,7 +626,7 @@ MonoBehaviour:
       rate: 0.4
   buildingsEnabled: 1
   buildSitesPerColony: 2
-  buildingMaxCells: 48
+  buildingMaxCells: 384
   buildingMaxRadius: 4
   buildingMaxLevels: 3
   buildingSupportSpan: 2

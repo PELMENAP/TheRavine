@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: abb11bea925945249c68497a1e931551, type: 3}
   m_Name: LeanTo
   m_EditorClassIdentifier: EntitySystem::FounderBuildingTemplate
-  radius: 1
+  radius: 2
   elongation: 0
   wallDensity: 0.7
   roofShare: 0.8
-  height: 1
+  height: 8
   openings: 1
   openingAngle: 1
   storageShare: 0.05

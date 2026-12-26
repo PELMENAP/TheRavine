@@ -116,26 +116,26 @@ public static class StructurePresetsMenu
     private static PresetDef Enclosure()
     {
         TileDef inside = Tile("Void", null, 0);
-        TileDef wall = Tile("Wall", Block, 12).Stack(1, 3, true);
+        TileDef wall = Tile("Wall", Block, 12).Stack(2, 6, true);
         TileDef rubble = Tile("Rubble", Block, 4).Allow(new[] { "Wall", "Void" });
         return new PresetDef
         {
-            Name = "RuinedEnclosure", Grid = new Vector2Int(10, 10), Tiles = new[] { inside, wall, rubble },
+            Name = "RuinedEnclosure", Grid = new Vector2Int(20, 20), Tiles = new[] { inside, wall, rubble },
             Order = GenerationSettingsSO.CollapseOrder.LeastOptions,
-            Chance = 0.03f, Integrity = 0.62f, MaxHeightSpan = 2f, Mask = Mask(0.1f, 0.9f, 0.15f, 0.85f)
-        }.Fill(1, 8, 1, 8, "Void");
+            Chance = 0.03f, Integrity = 0.62f, MaxHeightSpan = 4f, Mask = Mask(0.1f, 0.9f, 0.15f, 0.85f)
+        }.Fill(1, 18, 1, 18, "Void");
     }
 
     private static PresetDef FallenTower()
     {
-        TileDef tower = Tile("Tower", Block2x2, 0).Stack(2, 4, false).Allow(new[] { "Rubble" });
+        TileDef tower = Tile("Tower", Block2x2, 0).Stack(4, 8, false).Allow(new[] { "Rubble" });
         TileDef rubble = Tile("Rubble", Block, 6);
         TileDef open = Tile("Void", null, 4);
         return new PresetDef
         {
-            Name = "FallenTower", Grid = new Vector2Int(5, 5), Tiles = new[] { tower, rubble, open },
-            Chance = 0.012f, Integrity = 0.6f, MaxHeightSpan = 3f, Mask = Mask(0.1f, 0.9f, 0.15f, 0.85f)
-        }.Pin(2, 2, "Tower");
+            Name = "FallenTower", Grid = new Vector2Int(10, 10), Tiles = new[] { tower, rubble, open },
+            Chance = 0.012f, Integrity = 0.6f, MaxHeightSpan = 6f, Mask = Mask(0.1f, 0.9f, 0.15f, 0.85f)
+        }.Pin(5, 5, "Tower");
     }
 
     private static PresetDef FairyRing()
@@ -147,9 +147,9 @@ public static class StructurePresetsMenu
         TileDef porchini = Tile("Porchini", Porchini, 10).Allow(new[] { "Porchini", "Gap", "Void" });
         return new PresetDef
         {
-            Name = "FairyRing", Grid = new Vector2Int(7, 7), Tiles = new[] { inside, gap, toad, saffron, porchini },
-            Chance = 0.06f, MaxHeightSpan = 2f, Mask = Mask(0.2f, 0.8f, 0.55f, 1f)
-        }.Fill(1, 5, 1, 5, "Void").Pin(0, 3, "Gap").Pin(6, 3, "Gap");
+            Name = "FairyRing", Grid = new Vector2Int(14, 14), Tiles = new[] { inside, gap, toad, saffron, porchini },
+            Chance = 0.06f, MaxHeightSpan = 4f, Mask = Mask(0.2f, 0.8f, 0.55f, 1f)
+        }.Fill(1, 12, 1, 12, "Void").Pin(0, 7, "Gap").Pin(13, 7, "Gap");
     }
 
     private static PresetDef BirchGrove()
@@ -162,9 +162,9 @@ public static class StructurePresetsMenu
         TileDef empty = Tile("Empty", null, 55);
         return new PresetDef
         {
-            Name = "BirchGrove", Grid = new Vector2Int(14, 14), Tiles = new[] { gigant, adult, teen, little, sapling, empty },
-            InitialTile = "Gigant", Steps = 40,
-            Chance = 0.05f, MaxHeightSpan = 5f, Mask = Mask(0.25f, 0.75f, 0.3f, 0.8f)
+            Name = "BirchGrove", Grid = new Vector2Int(28, 28), Tiles = new[] { gigant, adult, teen, little, sapling, empty },
+            InitialTile = "Gigant", Steps = 80,
+            Chance = 0.05f, MaxHeightSpan = 10f, Mask = Mask(0.25f, 0.75f, 0.3f, 0.8f)
         };
     }
 
@@ -175,9 +175,9 @@ public static class StructurePresetsMenu
         TileDef gap = Tile("Gap", null, 1).Allow(new[] { "Adult", "Teen" });
         return new PresetDef
         {
-            Name = "SpruceWindbreak", Grid = new Vector2Int(16, 3), Tiles = new[] { adult, teen, gap },
-            Steps = 4,
-            Chance = 0.05f, MaxHeightSpan = 4f, Mask = Mask(0f, 0.45f, 0.3f, 1f)
+            Name = "SpruceWindbreak", Grid = new Vector2Int(32, 6), Tiles = new[] { adult, teen, gap },
+            Steps = 8,
+            Chance = 0.05f, MaxHeightSpan = 8f, Mask = Mask(0f, 0.45f, 0.3f, 1f)
         };
     }
 
@@ -198,40 +198,40 @@ public static class StructurePresetsMenu
 
         return new PresetDef
         {
-            Name = "Windfall", Grid = new Vector2Int(12, 12), Tiles = tiles.ToArray(), Steps = 40,
-            Chance = 0.06f, Integrity = 0.8f, MaxHeightSpan = 5f, Mask = Mask(0.1f, 0.9f, 0.2f, 0.9f)
+            Name = "Windfall", Grid = new Vector2Int(24, 24), Tiles = tiles.ToArray(), Steps = 80,
+            Chance = 0.06f, Integrity = 0.8f, MaxHeightSpan = 10f, Mask = Mask(0.1f, 0.9f, 0.2f, 0.9f)
         }.Border("Empty");
     }
 
     private static PresetDef CairnField()
     {
-        TileDef cairn = Tile("Cairn", Block2x1, 2).Stack(1, 2, false).Allow(new[] { "Empty" });
+        TileDef cairn = Tile("Cairn", Block2x1, 2).Stack(2, 4, false).Allow(new[] { "Empty" });
         TileDef empty = Tile("Empty", null, 14);
         return new PresetDef
         {
-            Name = "CairnField", Grid = new Vector2Int(12, 12), Tiles = new[] { cairn, empty }, Steps = 30,
-            Chance = 0.04f, Integrity = 0.5f, MaxHeightSpan = 4f, Mask = Mask(0.2f, 1f, 0f, 0.35f)
+            Name = "CairnField", Grid = new Vector2Int(24, 24), Tiles = new[] { cairn, empty }, Steps = 60,
+            Chance = 0.04f, Integrity = 0.5f, MaxHeightSpan = 8f, Mask = Mask(0.2f, 1f, 0f, 0.35f)
         };
     }
 
     // Rock outcrops, one preset per size class: a side doubles from class to class (the name is its width in world units),
     // and the count per chunk falls from class to class by an exponential law (RocksMenu).
     // A chunk rolls each preset once, then places up to MaxPerChunk of it, so a mean count above one is a count of sites.
-    public static readonly int[] OutcropSides = { 2, 4, 8, 16, 30 };
+    public static readonly int[] OutcropSides = { 4, 8, 16, 32, 60 };
 
     private static PresetDef Outcrop(int side, float perChunk)
     {
-        TileDef core = Tile("Core", RockMass, 0).Stack(3, 4, false).Allow(new[] { "Core", "Ridge", "Chip" });
-        TileDef ridge = Tile("Ridge", RockMass, 10).Stack(2, 3, false).Allow(new[] { "Core", "Ridge", "Edge", "Chip" });
-        TileDef edge = Tile("Edge", RockMass, 8).Stack(1, 2, false).Allow(new[] { "Ridge", "Edge", "Chip", "Void" });
-        TileDef chip = Tile("Chip", RockChunk, 8).Stack(1, 2, false).Allow(new[] { "Core", "Ridge", "Edge", "Chip", "Void" });
+        TileDef core = Tile("Core", RockMass, 0).Stack(6, 8, false).Allow(new[] { "Core", "Ridge", "Chip" });
+        TileDef ridge = Tile("Ridge", RockMass, 10).Stack(4, 6, false).Allow(new[] { "Core", "Ridge", "Edge", "Chip" });
+        TileDef edge = Tile("Edge", RockMass, 8).Stack(2, 4, false).Allow(new[] { "Ridge", "Edge", "Chip", "Void" });
+        TileDef chip = Tile("Chip", RockChunk, 8).Stack(2, 4, false).Allow(new[] { "Core", "Ridge", "Edge", "Chip", "Void" });
         TileDef open = Tile("Void", null, 24).Allow(new[] { "Edge", "Chip", "Void" });
         int sites = Mathf.Clamp(Mathf.CeilToInt(perChunk), 1, 12);
         var def = new PresetDef
         {
             Name = "Outcrop" + side * MapGenerator.TerrainScale, Grid = new Vector2Int(side, side), Tiles = new[] { core, ridge, edge, chip, open },
-            InitialTile = "Core", Steps = 30, Chance = Mathf.Min(perChunk, 1f), MaxPerChunk = sites, SiteAttempts = sites * 2,
-            MaxHeightSpan = 2f + side * 0.5f,
+            InitialTile = "Core", Steps = 60, Chance = Mathf.Min(perChunk, 1f), MaxPerChunk = sites, SiteAttempts = sites * 2,
+            MaxHeightSpan = 4f + side * 0.5f,
             Mask = new DensityMaskAuthoring { heightMin = 0.05f, heightMax = 0.95f, tempMin = 0f, tempMax = 1f, moistMin = 0f, moistMax = 1f, noiseScale = 0.01f }
         };
         int quarter = side / 4;
@@ -266,17 +266,17 @@ public static class StructurePresetsMenu
     private static PresetDef TradeHub(string cross, string radio, string terminal, string machine, float chance)
     {
         TileDef open = Tile("Void", null, 1);
-        TileDef wall = Tile("Wall", Block, 0).Stack(1, 2, true);
+        TileDef wall = Tile("Wall", Block, 0).Stack(2, 4, true);
         PresetDef def = new PresetDef
         {
-            Name = "TradeHub", Grid = new Vector2Int(9, 9),
+            Name = "TradeHub", Grid = new Vector2Int(18, 18),
             Tiles = new[] { open, wall, Tile("Cross", cross, 0), Tile("Radio", radio, 0), Tile("Terminal", terminal, 0), Tile("Machine", machine, 0) },
-            StandsWhole = true, Chance = chance, SiteAttempts = 32, MaxHeightSpan = 2f,
+            StandsWhole = true, Chance = chance, SiteAttempts = 32, MaxHeightSpan = 4f,
             Mask = new DensityMaskAuthoring { heightMin = 0.05f, heightMax = 0.7f, tempMin = -0.5f, tempMax = 1.5f, moistMin = -0.5f, moistMax = 1.5f, noiseScale = 0.01f }
-        }.Pin(4, 4, "Cross").Pin(2, 6, "Radio").Pin(4, 6, "Terminal").Pin(6, 6, "Machine");
-        foreach (int x in new[] { 0, 8 })
-        foreach (int y in new[] { 0, 8 })
-            def.Pin(x, y, "Wall").Pin(x == 0 ? 1 : 7, y, "Wall").Pin(x, y == 0 ? 1 : 7, "Wall");
+        }.Pin(9, 9, "Cross").Pin(5, 13, "Radio").Pin(9, 13, "Terminal").Pin(13, 13, "Machine");
+        foreach (int x in new[] { 0, 17 })
+        foreach (int y in new[] { 0, 17 })
+            def.Pin(x, y, "Wall").Pin(x == 0 ? 1 : 16, y, "Wall").Pin(x, y == 0 ? 1 : 16, "Wall");
         return def;
     }
 

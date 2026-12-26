@@ -160,7 +160,7 @@ public sealed class BuildSite
     {
         saved = new PopulationSnapshot.Site
         {
-            Anchor = Anchor, Next = (byte)(TryNextMissing(out int next) ? next : Plan.CellCount),
+            Anchor = Anchor, Next = (ushort)(TryNextMissing(out int next) ? next : Plan.CellCount),
             HalfX = (byte)Plan.HalfX, HalfY = (byte)Plan.HalfY, Height = (byte)Plan.Height, Ring = (byte)Plan.Ring,
             Walls = (byte)Plan.Walls, Footprint = (ushort)Plan.FootprintTiles, StorageShare = Plan.StorageShare,
             Cells = new PopulationSnapshot.SiteCell[Plan.CellCount],

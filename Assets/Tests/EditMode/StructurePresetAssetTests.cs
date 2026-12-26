@@ -22,7 +22,7 @@ public class StructurePresetAssetTests
     // Share of cells that hold an object before integrity thins them, measured over thousands of collapses and widened.
     private static readonly Dictionary<string, (float min, float max)> Bands = new()
     {
-        ["RuinedEnclosure"] = (0.34f, 0.38f),
+        ["RuinedEnclosure"] = (0.17f, 0.21f),
         ["FallenTower"] = (0.28f, 1f),
         ["FairyRing"] = (0.22f, 0.45f),
         ["BirchGrove"] = (0.18f, 0.5f),
@@ -156,11 +156,11 @@ public class StructurePresetAssetTests
         for (uint seed = 1; seed <= Seeds; seed++)
         {
             int[] grid = Collapse(table, seed);
-            for (int y = 0; y < 10; y++)
-            for (int x = 0; x < 10; x++)
+            for (int y = 0; y < 20; y++)
+            for (int x = 0; x < 20; x++)
             {
-                bool ring = x == 0 || y == 0 || x == 9 || y == 9;
-                int tile = grid[y * 10 + x];
+                bool ring = x == 0 || y == 0 || x == 19 || y == 19;
+                int tile = grid[y * 20 + x];
                 Assert.GreaterOrEqual(tile, 0, $"seed {seed} at {x},{y}");
                 string info = InfoName(table, tile);
                 if (ring) Assert.AreEqual("SolidBlock", info, $"seed {seed} ring cell {x},{y}");
@@ -168,7 +168,7 @@ public class StructurePresetAssetTests
             }
         }
 
-        TileRuleSO wall = _presets["RuinedEnclosure"]._availableTiles.Single(t => t.minStack == 1 && t.maxStack == 3);
+        TileRuleSO wall = _presets["RuinedEnclosure"]._availableTiles.Single(t => t.minStack == 2 && t.maxStack == 6);
         Assert.IsTrue(wall.fillCell, "walls fill their cell");
         Assert.That(_presets["RuinedEnclosure"].integrity, Is.InRange(0.55f, 0.7f));
     }
@@ -180,13 +180,13 @@ public class StructurePresetAssetTests
         for (uint seed = 1; seed <= Seeds; seed++)
         {
             int[] grid = Collapse(table, seed);
-            int centre = grid[2 * 5 + 2];
+            int centre = grid[5 * 10 + 5];
             Assert.AreEqual("SolidBlock2x2x2", InfoName(table, centre), $"seed {seed}");
-            Assert.AreEqual(2, table.Tiles[centre].MinStack);
-            Assert.AreEqual(4, table.Tiles[centre].MaxStack);
+            Assert.AreEqual(4, table.Tiles[centre].MinStack);
+            Assert.AreEqual(8, table.Tiles[centre].MaxStack);
             Assert.IsFalse(table.Tiles[centre].Fill, "a two-cell block does not fill the cell");
             Assert.AreEqual(1, grid.Count(t => t == centre), $"seed {seed}: one tower");
-            foreach (int near in new[] { grid[1 * 5 + 2], grid[3 * 5 + 2], grid[2 * 5 + 1], grid[2 * 5 + 3] })
+            foreach (int near in new[] { grid[4 * 10 + 5], grid[6 * 10 + 5], grid[5 * 10 + 4], grid[5 * 10 + 6] })
                 Assert.AreEqual("SolidBlock", InfoName(table, near), $"seed {seed}: rubble ring");
         }
     }
@@ -199,18 +199,18 @@ public class StructurePresetAssetTests
         for (uint seed = 1; seed <= Seeds; seed++)
         {
             int[] grid = Collapse(table, seed);
-            for (int y = 0; y < 7; y++)
-            for (int x = 0; x < 7; x++)
+            for (int y = 0; y < 14; y++)
+            for (int x = 0; x < 14; x++)
             {
-                string info = InfoName(table, grid[y * 7 + x]);
-                bool rim = x == 0 || y == 0 || x == 6 || y == 6;
+                string info = InfoName(table, grid[y * 14 + x]);
+                bool rim = x == 0 || y == 0 || x == 13 || y == 13;
                 if (!rim) Assert.AreEqual("", info, $"seed {seed} centre cell {x},{y}");
                 else Assert.That(info == "" || mushrooms.Contains(info), $"seed {seed} rim cell {x},{y}: {info}");
 
-                if (x + 1 < 7 && mushrooms.Contains(info) && mushrooms.Contains(InfoName(table, grid[y * 7 + x + 1])))
-                    Assert.AreEqual(info, InfoName(table, grid[y * 7 + x + 1]), $"seed {seed}: one species along the rim");
-                if (y + 1 < 7 && mushrooms.Contains(info) && mushrooms.Contains(InfoName(table, grid[(y + 1) * 7 + x])))
-                    Assert.AreEqual(info, InfoName(table, grid[(y + 1) * 7 + x]), $"seed {seed}: one species along the rim");
+                if (x + 1 < 14 && mushrooms.Contains(info) && mushrooms.Contains(InfoName(table, grid[y * 14 + x + 1])))
+                    Assert.AreEqual(info, InfoName(table, grid[y * 14 + x + 1]), $"seed {seed}: one species along the rim");
+                if (y + 1 < 14 && mushrooms.Contains(info) && mushrooms.Contains(InfoName(table, grid[(y + 1) * 14 + x])))
+                    Assert.AreEqual(info, InfoName(table, grid[(y + 1) * 14 + x]), $"seed {seed}: one species along the rim");
             }
         }
     }
@@ -222,16 +222,16 @@ public class StructurePresetAssetTests
         for (uint seed = 1; seed <= Seeds; seed++)
         {
             int[] grid = Collapse(table, seed);
-            Assert.AreEqual("Gigant_BirchInfo", InfoName(table, grid[7 * 14 + 7]), $"seed {seed}");
-            for (int y = 0; y < 14; y++)
-            for (int x = 0; x < 14; x++)
+            Assert.AreEqual("Gigant_BirchInfo", InfoName(table, grid[14 * 28 + 14]), $"seed {seed}");
+            for (int y = 0; y < 28; y++)
+            for (int x = 0; x < 28; x++)
             {
-                if (grid[y * 14 + x] < 0 || InfoName(table, grid[y * 14 + x]) != "Gigant_BirchInfo") continue;
+                if (grid[y * 28 + x] < 0 || InfoName(table, grid[y * 28 + x]) != "Gigant_BirchInfo") continue;
                 foreach ((int dx, int dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
                 {
                     int nx = x + dx, ny = y + dy;
-                    if (nx < 0 || ny < 0 || nx >= 14 || ny >= 14 || grid[ny * 14 + nx] < 0) continue;
-                    string next = InfoName(table, grid[ny * 14 + nx]);
+                    if (nx < 0 || ny < 0 || nx >= 28 || ny >= 28 || grid[ny * 28 + nx] < 0) continue;
+                    string next = InfoName(table, grid[ny * 28 + nx]);
                     Assert.AreNotEqual("Gigant_BirchInfo", next, $"seed {seed}");
                     Assert.AreNotEqual("SaplingBirchInfo", next, $"seed {seed}");
                 }
@@ -246,14 +246,14 @@ public class StructurePresetAssetTests
         for (uint seed = 1; seed <= Seeds; seed++)
         {
             int[] grid = Collapse(table, seed);
-            for (int y = 0; y < 3; y++)
-            for (int x = 0; x < 16; x++)
+            for (int y = 0; y < 6; y++)
+            for (int x = 0; x < 32; x++)
             {
-                string info = InfoName(table, grid[y * 16 + x]);
+                string info = InfoName(table, grid[y * 32 + x]);
                 Assert.That(info, Is.EqualTo("").Or.EqualTo("SpruceInfo").Or.EqualTo("TeenSpruceInfo"), $"seed {seed}");
                 if (info != "") continue;
-                if (x + 1 < 16) Assert.AreNotEqual("", InfoName(table, grid[y * 16 + x + 1]), $"seed {seed}: gaps do not touch");
-                if (y + 1 < 3) Assert.AreNotEqual("", InfoName(table, grid[(y + 1) * 16 + x]), $"seed {seed}: gaps do not touch");
+                if (x + 1 < 32) Assert.AreNotEqual("", InfoName(table, grid[y * 32 + x + 1]), $"seed {seed}: gaps do not touch");
+                if (y + 1 < 6) Assert.AreNotEqual("", InfoName(table, grid[(y + 1) * 32 + x]), $"seed {seed}: gaps do not touch");
             }
         }
     }
@@ -267,11 +267,11 @@ public class StructurePresetAssetTests
         for (uint seed = 1; seed <= Seeds; seed++)
         {
             int[] grid = Collapse(table, seed);
-            for (int y = 0; y < 12; y++)
-            for (int x = 0; x < 12; x++)
+            for (int y = 0; y < 24; y++)
+            for (int x = 0; x < 24; x++)
             {
-                string info = InfoName(table, grid[y * 12 + x]);
-                bool border = x == 0 || y == 0 || x == 11 || y == 11;
+                string info = InfoName(table, grid[y * 24 + x]);
+                bool border = x == 0 || y == 0 || x == 23 || y == 23;
                 if (border) Assert.AreEqual("", info, $"seed {seed}: the border stays empty");
                 if (info != "Aspen Bolete" && info != "Birch Bolete") continue;
 
@@ -279,7 +279,7 @@ public class StructurePresetAssetTests
                 bool hosted = false;
                 foreach ((int dx, int dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
                 {
-                    int next = grid[(y + dy) * 12 + x + dx];
+                    int next = grid[(y + dy) * 24 + x + dx];
                     hosted |= next >= 0 && wood.Contains(InfoName(table, next));
                 }
                 Assert.IsTrue(hosted, $"seed {seed}: {info} at {x},{y} has no dead wood or stump beside it");
@@ -295,17 +295,17 @@ public class StructurePresetAssetTests
         for (uint seed = 1; seed <= Seeds; seed++)
         {
             int[] grid = Collapse(table, seed);
-            for (int y = 0; y < 12; y++)
-            for (int x = 0; x < 12; x++)
+            for (int y = 0; y < 24; y++)
+            for (int x = 0; x < 24; x++)
             {
-                int tile = grid[y * 12 + x];
+                int tile = grid[y * 24 + x];
                 if (InfoName(table, tile) == "") continue;
                 Assert.AreEqual("SolidBlock2x1x1", InfoName(table, tile));
-                Assert.AreEqual(1, table.Tiles[tile].MinStack);
-                Assert.AreEqual(2, table.Tiles[tile].MaxStack);
+                Assert.AreEqual(2, table.Tiles[tile].MinStack);
+                Assert.AreEqual(4, table.Tiles[tile].MaxStack);
                 Assert.IsFalse(table.Tiles[tile].Fill);
-                if (x + 1 < 12) Assert.AreEqual("", InfoName(table, grid[y * 12 + x + 1]), $"seed {seed}");
-                if (y + 1 < 12) Assert.AreEqual("", InfoName(table, grid[(y + 1) * 12 + x]), $"seed {seed}");
+                if (x + 1 < 24) Assert.AreEqual("", InfoName(table, grid[y * 24 + x + 1]), $"seed {seed}");
+                if (y + 1 < 24) Assert.AreEqual("", InfoName(table, grid[(y + 1) * 24 + x]), $"seed {seed}");
             }
         }
     }

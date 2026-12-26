@@ -41,9 +41,9 @@ public static class TradeHubMenu
         RemainsMenu.EnsureFolder("Assets/Material", "Remains");
         Material material = RemainsMenu.LoadMaterial("TradeHub", shader, null, Gloss);
         ObjectInfoRegistry registry = db.Registries[0];
-        ObjectInfo cross = WriteFixture(registry, new SolidBlockTool.BlockSize(CrossId, new Vector3Int(2, TradeHubMeshBuilder.PillarLevels, 2)),
+        ObjectInfo cross = WriteFixture(registry, new SolidBlockTool.BlockSize(CrossId, new Vector3Int(4, TradeHubMeshBuilder.PillarLevels * 2, 4)),
             RemainsMenu.SaveMesh(CrossId, TradeHubMeshBuilder.Cross, CrossPixels), material, false);
-        ObjectInfo terminal = WriteFixture(registry, new SolidBlockTool.BlockSize(TerminalId, new Vector3Int(1, 2, 1)),
+        ObjectInfo terminal = WriteFixture(registry, new SolidBlockTool.BlockSize(TerminalId, new Vector3Int(2, 4, 2)),
             RemainsMenu.SaveMesh(TerminalId, TradeHubMeshBuilder.Terminal, TerminalPixels), material, true);
         registry.Rebuild();
 

@@ -8,7 +8,7 @@ namespace TheRavine.Base
 {
     public sealed class PopulationSnapshot
     {
-        public const int Version = 12;
+        public const int Version = 13;
         public const int MaxHelpEntries = 32;
         public const int MinVersion = 7;
         public const int GeneCount = 66;
@@ -20,9 +20,9 @@ namespace TheRavine.Base
         public const int MaxBeliefNodes = 16;
         public const int MaxRecipes = 64;
         public const int MaxSitesPerColony = 8;
-        public const int MaxSiteCells = 64;
-        public const int MaxSiteOffset = 8;
-        public const int MaxSiteLevels = 8;
+        public const int MaxSiteCells = 512;
+        public const int MaxSiteOffset = 12;
+        public const int MaxSiteLevels = 16;
         public const int MaxAgents = 65536;
         public const int MaxColonies = 256;
 
@@ -52,7 +52,8 @@ namespace TheRavine.Base
         public struct Site
         {
             public long Anchor;
-            public byte Next, HalfX, HalfY, Height, Ring, Walls;
+            public ushort Next;
+            public byte HalfX, HalfY, Height, Ring, Walls;
             public ushort Footprint;
             public float StorageShare;
             public SiteCell[] Cells;

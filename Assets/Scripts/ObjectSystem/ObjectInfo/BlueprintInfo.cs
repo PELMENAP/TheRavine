@@ -29,8 +29,8 @@ public struct BlueprintCell
 [CreateAssetMenu(fileName = "Blueprint", menuName = "Gameplay/Create New Blueprint")]
 public class BlueprintInfo : ScriptableObject, IBlueprintSource
 {
-    public const int CellCap = 64;
-    public const int RadiusCap = 8;
+    public const int CellCap = 512;
+    public const int RadiusCap = 12;
 
     [SerializeField] private ushort id;
     [Range(1, CellCap)]

@@ -14,7 +14,7 @@ public class TradeHubAssetTests
     private const string Cross = "MarketCross";
     private const string Terminal = "MarketTerminal";
     private const string GeneratorPath = "Assets/Prefabs/MainPrefabs/World/MapGenerator.prefab";
-    private const int Side = 9;
+    private const int Side = 18;
 
     private static GenerationSettingsSO Load()
     {
@@ -39,11 +39,11 @@ public class TradeHubAssetTests
             {
                 var rng = new FastRandom(seed);
                 Assert.AreEqual(Side * Side, collapse.Run(table.Presets[0], table.Allow, table.Weights, table.Seeds, ref rng));
-                Assert.AreEqual(Cross, At(4, 4));
-                Assert.AreEqual(Terminal, At(4, 6));
-                Assert.That(At(2, 6), Is.EqualTo("Radio").Or.EqualTo(""));
-                Assert.That(At(6, 6), Is.EqualTo("SlotMachine").Or.EqualTo(""));
-                Assert.AreEqual("", At(4, 7), "the way to the terminal is open");
+                Assert.AreEqual(Cross, At(9, 9));
+                Assert.AreEqual(Terminal, At(9, 13));
+                Assert.That(At(5, 13), Is.EqualTo("Radio").Or.EqualTo(""));
+                Assert.That(At(13, 13), Is.EqualTo("SlotMachine").Or.EqualTo(""));
+                Assert.AreEqual("", At(9, 14), "the way to the terminal is open");
                 int objects = Enumerable.Range(0, Side * Side).Count(i => At(i % Side, i / Side) != "");
                 Assert.That(objects, Is.InRange(14, 16), "twelve cells of wall, the cross and the things");
             }

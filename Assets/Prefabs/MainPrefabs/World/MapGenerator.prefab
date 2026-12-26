@@ -589,6 +589,8 @@ MonoBehaviour:
     - {fileID: 11400000, guid: ec7ade0c965bf4f41b93688894d3fd30, type: 2}
     - {fileID: 11400000, guid: 7c7156a2d78d8d246bb4aac92b3b7a33, type: 2}
     - {fileID: 11400000, guid: 45eb4c8a51fa47342b148866d537db32, type: 2}
+    - {fileID: 11400000, guid: 87fe8d9ad3dfa0b47a8a5f6c006ed98a, type: 2}
+    - {fileID: 11400000, guid: 10c5bf233670e4a4693bb5d451b3794e, type: 2}
     maxStructurePlacements: 1024
     frameBudgetMs: 4
     maxLodRing: 4

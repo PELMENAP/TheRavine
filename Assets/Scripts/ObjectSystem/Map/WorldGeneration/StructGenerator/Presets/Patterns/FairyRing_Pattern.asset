@@ -13,6 +13,110 @@ MonoBehaviour:
   m_Name: FairyRing_Pattern
   m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.TilePatternSO
   initialPatterns:
+  - startOffset: {x: -6, y: -6}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -5, y: -6}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -4, y: -6}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -3, y: -6}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -2, y: -6}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -1, y: -6}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 0, y: -6}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 1, y: -6}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 2, y: -6}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 3, y: -6}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 4, y: -6}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 5, y: -6}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -6, y: -5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -5, y: -5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -4, y: -5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -3, y: -5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -2, y: -5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -1, y: -5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 0, y: -5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 1, y: -5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 2, y: -5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 3, y: -5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 4, y: -5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 5, y: -5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -6, y: -4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -5, y: -4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -4, y: -4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -3, y: -4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -2, y: -4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -1, y: -4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 0, y: -4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 1, y: -4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 2, y: -4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 3, y: -4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 4, y: -4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 5, y: -4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -6, y: -3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -5, y: -3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -4, y: -3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -3, y: -3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -2, y: -3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -1, y: -3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 0, y: -3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 1, y: -3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 2, y: -3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 3, y: -3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 4, y: -3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 5, y: -3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -6, y: -2}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -5, y: -2}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -4, y: -2}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -3, y: -2}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
   - startOffset: {x: -2, y: -2}
     tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
   - startOffset: {x: -1, y: -2}
@@ -22,6 +126,20 @@ MonoBehaviour:
   - startOffset: {x: 1, y: -2}
     tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
   - startOffset: {x: 2, y: -2}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 3, y: -2}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 4, y: -2}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 5, y: -2}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -6, y: -1}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -5, y: -1}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -4, y: -1}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -3, y: -1}
     tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
   - startOffset: {x: -2, y: -1}
     tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
@@ -33,6 +151,20 @@ MonoBehaviour:
     tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
   - startOffset: {x: 2, y: -1}
     tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 3, y: -1}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 4, y: -1}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 5, y: -1}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -6, y: 0}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -5, y: 0}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -4, y: 0}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -3, y: 0}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
   - startOffset: {x: -2, y: 0}
     tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
   - startOffset: {x: -1, y: 0}
@@ -42,6 +174,20 @@ MonoBehaviour:
   - startOffset: {x: 1, y: 0}
     tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
   - startOffset: {x: 2, y: 0}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 3, y: 0}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 4, y: 0}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 5, y: 0}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -6, y: 1}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -5, y: 1}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -4, y: 1}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -3, y: 1}
     tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
   - startOffset: {x: -2, y: 1}
     tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
@@ -53,6 +199,20 @@ MonoBehaviour:
     tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
   - startOffset: {x: 2, y: 1}
     tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 3, y: 1}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 4, y: 1}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 5, y: 1}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -6, y: 2}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -5, y: 2}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -4, y: 2}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -3, y: 2}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
   - startOffset: {x: -2, y: 2}
     tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
   - startOffset: {x: -1, y: 2}
@@ -63,7 +223,85 @@ MonoBehaviour:
     tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
   - startOffset: {x: 2, y: 2}
     tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
-  - startOffset: {x: -3, y: 0}
+  - startOffset: {x: 3, y: 2}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 4, y: 2}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 5, y: 2}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -6, y: 3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -5, y: 3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -4, y: 3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -3, y: 3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -2, y: 3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -1, y: 3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 0, y: 3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 1, y: 3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 2, y: 3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 3, y: 3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 4, y: 3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 5, y: 3}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -6, y: 4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -5, y: 4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -4, y: 4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -3, y: 4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -2, y: 4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -1, y: 4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 0, y: 4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 1, y: 4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 2, y: 4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 3, y: 4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 4, y: 4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 5, y: 4}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -6, y: 5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -5, y: 5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -4, y: 5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -3, y: 5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -2, y: 5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -1, y: 5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 0, y: 5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 1, y: 5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 2, y: 5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 3, y: 5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 4, y: 5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: 5, y: 5}
+    tile: {fileID: 11400000, guid: 2ee31fb386437784193b78e1b198c4c7, type: 2}
+  - startOffset: {x: -7, y: 0}
     tile: {fileID: 11400000, guid: 6adc656dd948a0248af60b872bc1088f, type: 2}
-  - startOffset: {x: 3, y: 0}
+  - startOffset: {x: 6, y: 0}
     tile: {fileID: 11400000, guid: 6adc656dd948a0248af60b872bc1088f, type: 2}

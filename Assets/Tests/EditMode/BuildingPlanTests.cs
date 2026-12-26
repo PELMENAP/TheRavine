@@ -25,7 +25,7 @@ public class BuildingPlanTests : BuildingWorldFixture
         return genes;
     }
 
-    private static BuildingLimits Limits(int span = 2) => new BuildingLimits(48, 4, 3, span, 0.6f, 0f);
+    private static BuildingLimits Limits(int span = 4) => new BuildingLimits(384, 8, 12, span, 1.2f, 0f);
 
     [Test]
     public void RunTimePlanAndAssetPlaceTheSameCells()
@@ -103,7 +103,7 @@ public class BuildingPlanTests : BuildingWorldFixture
             if (!BuildingDevelopment.Develop(in genes, new FlatProbe(), Limits(), new[] { Material }, ref rng, plan)) continue;
             developed++;
             Assert.AreEqual(BlueprintReject.None, BlueprintRules.Check(plan, Registry), $"genome {n}");
-            Assert.LessOrEqual(plan.CellCount, 48);
+            Assert.LessOrEqual(plan.CellCount, 384);
         }
         Assert.Greater(developed, 900);
     }
@@ -133,11 +133,11 @@ public class BuildingPlanTests : BuildingWorldFixture
         {
             var genes = RandomGenes(ref random);
             uint seed = random.NextUInt() | 1u;
-            float low = random.NextFloat(1f, 3f);
+            float low = random.NextFloat(2f, 6f);
             genes.BuildRadius = low;
             var a = new XorShift32(seed);
             BuildingDevelopment.Develop(in genes, new FlatProbe(), Limits(), new[] { Material }, ref a, small);
-            genes.BuildRadius = low + random.NextFloat(0f, 3.5f - low);
+            genes.BuildRadius = low + random.NextFloat(0f, 7f - low);
             var b = new XorShift32(seed);
             BuildingDevelopment.Develop(in genes, new FlatProbe(), Limits(), new[] { Material }, ref b, large);
             Assert.GreaterOrEqual(large.FootprintTiles, small.FootprintTiles, $"genome {n}");

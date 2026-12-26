@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: abb11bea925945249c68497a1e931551, type: 3}
   m_Name: Corral
   m_EditorClassIdentifier: EntitySystem::FounderBuildingTemplate
-  radius: 3.2
+  radius: 6
   elongation: 0
   wallDensity: 0.7
   roofShare: 0

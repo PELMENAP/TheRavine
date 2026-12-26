@@ -11,7 +11,8 @@ namespace TheRavine.Base
         private const int ColonyBytesV10 = 48;
         private const int ColonyBytesV11 = ColonyBytesV10 + sizeof(ulong);
         private const int ColonyBytes = ColonyBytesV11 + MaxRecipes;
-        private const int SiteBytes = sizeof(long) + 6 + sizeof(ushort) + sizeof(float) + 1;
+        private const int SiteBytesV12 = sizeof(long) + 6 + sizeof(ushort) + sizeof(float) + 1;
+        private const int SiteBytes = sizeof(long) + sizeof(ushort) + 5 + sizeof(ushort) + sizeof(float) + sizeof(ushort);
         private const int SiteCellBytes = 2 + 1 + sizeof(ushort) + sizeof(float);
         private const int SiteBytesMax = SiteBytes + MaxSiteCells * SiteCellBytes;
         private const int ColonyBytesMax = ColonyBytes + MaxSitesPerColony * SiteBytesMax;
@@ -77,7 +78,7 @@ namespace TheRavine.Base
 
         private static PopulationSnapshot ReadRecords(Stream stream, int seed, long created)
         {
-            Require(stream.Length >= HeaderBytes && stream.Length <= HeaderBytes + ColonyBytesMax * MaxColonies + AgentBytes * MaxAgents, "invalid file size");
+            Require(stream.Length >= HeaderBytes && stream.Length <= HeaderBytes + (long)ColonyBytesMax * MaxColonies + (long)AgentBytes * MaxAgents, "invalid file size");
             using var r = new BinaryReader(stream, System.Text.Encoding.UTF8, true);
             Require(r.ReadUInt32() == Magic, "unknown format or version");
             int version = r.ReadInt32();
@@ -115,7 +116,7 @@ namespace TheRavine.Base
                     Require(best.Length == MaxRecipes, "invalid craft record");
                     s.Colonies[i].CraftBest = System.Array.TrueForAll(best, match => match == 0) ? null : best;
                 }
-                s.Colonies[i].Sites = ReadSites(r, stream);
+                s.Colonies[i].Sites = ReadSites(r, stream, version);
             }
             for (int i = 0; i < na; i++)
             {
@@ -213,17 +214,19 @@ namespace TheRavine.Base
             for (int k = 0; k < nodes; k++) w.Write(a.BeliefArgs[k]);
         }
 
-        private static Site[] ReadSites(BinaryReader r, Stream stream)
+        private static Site[] ReadSites(BinaryReader r, Stream stream, int version)
         {
+            bool wide = version >= 13;
+            int siteBytes = wide ? SiteBytes : SiteBytesV12;
             int count = r.ReadByte();
-            Require(count <= MaxSitesPerColony && stream.Length - stream.Position >= (long)count * SiteBytes, "invalid build site count");
+            Require(count <= MaxSitesPerColony && stream.Length - stream.Position >= (long)count * siteBytes, "invalid build site count");
             if (count == 0) return null;
             var sites = new Site[count];
             for (int i = 0; i < count; i++)
             {
                 ref var site = ref sites[i];
                 site.Anchor = r.ReadInt64();
-                site.Next = r.ReadByte();
+                site.Next = wide ? r.ReadUInt16() : r.ReadByte();
                 site.HalfX = r.ReadByte();
                 site.HalfY = r.ReadByte();
                 site.Height = r.ReadByte();
@@ -231,7 +234,7 @@ namespace TheRavine.Base
                 site.Walls = r.ReadByte();
                 site.Footprint = r.ReadUInt16();
                 site.StorageShare = r.ReadSingle();
-                int cells = r.ReadByte();
+                int cells = wide ? r.ReadUInt16() : r.ReadByte();
                 Require(cells <= MaxSiteCells && stream.Length - stream.Position >= (long)cells * SiteCellBytes, "invalid build site cell count");
                 site.Cells = new SiteCell[cells];
                 for (int c = 0; c < cells; c++)
@@ -262,7 +265,7 @@ namespace TheRavine.Base
                 w.Write(site.Walls);
                 w.Write(site.Footprint);
                 w.Write(site.StorageShare);
-                w.Write((byte)cells);
+                w.Write((ushort)cells);
                 for (int c = 0; c < cells; c++)
                 {
                     var cell = site.Cells[c];

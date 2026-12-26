@@ -16,7 +16,7 @@ public class RockAssetTests
     private const string ProfileFolder = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/SpawnProfiles";
     private const string GeneratorPath = "Assets/Prefabs/MainPrefabs/World/MapGenerator.prefab";
     private const int Seeds = 50;
-    private static readonly string[] Outcrops = { "Outcrop4", "Outcrop8", "Outcrop16", "Outcrop32", "Outcrop60" };
+    private static readonly string[] Outcrops = { "Outcrop8", "Outcrop16", "Outcrop32", "Outcrop64", "Outcrop120" };
 
     private readonly Dictionary<string, GenerationSettingsSO> _presets = new();
 

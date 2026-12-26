@@ -46,7 +46,7 @@ public class FounderBuildingTemplateTests
         return found;
     }
 
-    private static BuildingLimits Limits() => new BuildingLimits(48, 4, 3, 2, 0.6f, 0f);
+    private static BuildingLimits Limits() => new BuildingLimits(384, 8, 12, 4, 1.2f, 0f);
 
     // The shape of a developed plan: footprint extents, wall levels, the cells above the walls and the highest level used.
     private readonly struct Shape
@@ -86,8 +86,8 @@ public class FounderBuildingTemplateTests
         for (uint seed = 1; seed <= Seeds; seed++)
         {
             Shape shape = MeanShape("LeanTo", seed);
-            Assert.AreEqual(1, shape.WallLevels, $"seed {seed}");
-            Assert.AreEqual(3, shape.Length, $"seed {seed}: radius 1");
+            Assert.AreEqual(8, shape.WallLevels, $"seed {seed}");
+            Assert.AreEqual(5, shape.Length, $"seed {seed}: radius 2");
             Assert.Greater(shape.RoofCells, 0, $"seed {seed}");
         }
     }
@@ -99,7 +99,8 @@ public class FounderBuildingTemplateTests
         {
             Shape shape = MeanShape("RoundHut", seed);
             Assert.AreEqual(shape.Length, shape.Width, $"seed {seed}");
-            Assert.That(shape.Length, Is.InRange(5, 7), $"seed {seed}");
+            Assert.That(shape.Length, Is.InRange(7, 9), $"seed {seed}");
+            Assert.AreEqual(8, shape.WallLevels, $"seed {seed}");
             Assert.Greater(shape.RoofCells, 0, $"seed {seed}");
         }
     }
@@ -111,6 +112,7 @@ public class FounderBuildingTemplateTests
         {
             Shape shape = MeanShape("LongHouse", seed);
             Assert.GreaterOrEqual(shape.Length, 2 * shape.Width, $"seed {seed}");
+            Assert.AreEqual(8, shape.WallLevels, $"seed {seed}");
         }
     }
 
@@ -120,11 +122,11 @@ public class FounderBuildingTemplateTests
         for (uint seed = 1; seed <= Seeds; seed++)
         {
             Shape shape = MeanShape("WatchPost", seed);
-            Assert.GreaterOrEqual(shape.WallLevels, 3, $"seed {seed}");
-            Assert.GreaterOrEqual(shape.TopLevel, 3, $"seed {seed}");
+            Assert.GreaterOrEqual(shape.WallLevels, 12, $"seed {seed}");
+            Assert.GreaterOrEqual(shape.TopLevel, 12, $"seed {seed}");
             Assert.Greater(shape.RoofCells, 0, $"seed {seed}");
-            Assert.LessOrEqual(shape.RoofCells, 3, $"seed {seed}");
-            Assert.AreEqual(3, shape.Length, $"seed {seed}: radius 1");
+            Assert.LessOrEqual(shape.RoofCells, 7, $"seed {seed}");
+            Assert.AreEqual(5, shape.Length, $"seed {seed}: radius 2");
         }
     }
 
@@ -136,7 +138,7 @@ public class FounderBuildingTemplateTests
             Shape shape = MeanShape("Corral", seed);
             Assert.AreEqual(0, shape.TopLevel, $"seed {seed}");
             Assert.AreEqual(0, shape.RoofCells, $"seed {seed}");
-            Assert.GreaterOrEqual(shape.Length, 7, $"seed {seed}: radius 3 or more");
+            Assert.GreaterOrEqual(shape.Length, 13, $"seed {seed}: radius 6 or more");
         }
     }
 

@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: abb11bea925945249c68497a1e931551, type: 3}
   m_Name: LongHouse
   m_EditorClassIdentifier: EntitySystem::FounderBuildingTemplate
-  radius: 2
+  radius: 3
   elongation: 0.85
   wallDensity: 0.85
   roofShare: 1
-  height: 1
+  height: 8
   openings: 2
   openingAngle: 0.25
   storageShare: 0.4

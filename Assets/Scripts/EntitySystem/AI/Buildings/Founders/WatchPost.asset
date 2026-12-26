@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: abb11bea925945249c68497a1e931551, type: 3}
   m_Name: WatchPost
   m_EditorClassIdentifier: EntitySystem::FounderBuildingTemplate
-  radius: 1
+  radius: 2
   elongation: 0
   wallDensity: 0.9
   roofShare: 0.2
-  height: 3
+  height: 12
   openings: 1
   openingAngle: 0.25
   storageShare: 0

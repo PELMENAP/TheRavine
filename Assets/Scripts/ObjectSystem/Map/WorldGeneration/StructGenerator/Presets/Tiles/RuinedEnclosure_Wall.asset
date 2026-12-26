@@ -15,6 +15,6 @@ MonoBehaviour:
   objectInfo: {fileID: 11400000, guid: 7b0f5492a34cb4f4981c841d536e0fb9, type: 2}
   rules: []
   weight: 12
-  minStack: 1
-  maxStack: 3
+  minStack: 2
+  maxStack: 6
   fillCell: 1

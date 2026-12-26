@@ -31,15 +31,15 @@ public static class FounderBuildingTemplatesMenu
         }
     }
 
-    // Means are inside GeneticParameters.ParameterRanges: height tops out at 3 levels, radius at 3.5 and openings at 4.
+    // Means are inside GeneticParameters.ParameterRanges: height tops out at 12 levels (player 8, agents 6), radius at 7 and openings at 4.
     // The opening angle is the offset from buildingWindAngle in half turns: 1 puts a single opening on the side away from the wind.
     private static readonly Def[] Defs =
     {
-        new("LeanTo", 1f, 0f, 0.7f, 0.8f, 1f, 1f, 1f, 0.05f, 0.2f),
-        new("RoundHut", 2f, 0f, 0.9f, 1f, 1f, 1f, 0.25f, 0f, 0.9f),
-        new("LongHouse", 2f, 0.85f, 0.85f, 1f, 1f, 2f, 0.25f, 0.4f, 0.7f),
-        new("WatchPost", 1f, 0f, 0.9f, 0.2f, 3f, 1f, 0.25f, 0f, 0.5f),
-        new("Corral", 3.2f, 0f, 0.7f, 0f, 1f, 4f, 0.25f, 0f, 0.5f)
+        new("LeanTo", 2f, 0f, 0.7f, 0.8f, 8f, 1f, 1f, 0.05f, 0.2f),
+        new("RoundHut", 3f, 0f, 0.9f, 1f, 8f, 1f, 0.25f, 0f, 0.9f),
+        new("LongHouse", 3f, 0.85f, 0.85f, 1f, 8f, 2f, 0.25f, 0.4f, 0.7f),
+        new("WatchPost", 2f, 0f, 0.9f, 0.2f, 12f, 1f, 0.25f, 0f, 0.5f),
+        new("Corral", 6f, 0f, 0.7f, 0f, 1f, 4f, 0.25f, 0f, 0.5f)
     };
 
     [MenuItem(MenuPath)]

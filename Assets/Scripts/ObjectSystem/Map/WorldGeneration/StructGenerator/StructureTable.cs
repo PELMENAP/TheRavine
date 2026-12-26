@@ -50,7 +50,7 @@ namespace TheRavine.Generator
     public sealed class StructureTable : IDisposable
     {
         public const int MaxTiles = 64;
-        public const int MaxSide = 32;
+        public const int MaxSide = 64;
         public const int MaxCells = MaxSide * MaxSide;
 
         public NativeArray<StructurePreset> Presets;

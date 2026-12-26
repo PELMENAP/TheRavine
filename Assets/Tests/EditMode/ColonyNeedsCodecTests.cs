@@ -124,10 +124,10 @@ public class ColonyNeedsCodecTests
     public void AnOversizedCountOrAnUnknownFlagIsRejected()
     {
         ColonyNeedsPacket packet = Packet();
-        packet.SiteMissing = (byte)(BlueprintInfo.CellCap + 1);
+        packet.SiteMissing = (ushort)(BlueprintInfo.CellCap + 1);
         Assert.IsFalse(ColonyNeedsCodec.TryDecode(packet, out _), "more missing cells than a plan holds");
 
-        packet.SiteMissing = (byte)BlueprintInfo.CellCap;
+        packet.SiteMissing = (ushort)BlueprintInfo.CellCap;
         Assert.IsTrue(ColonyNeedsCodec.TryDecode(packet, out _), "a full plan is allowed");
 
         packet.Flags |= 64;

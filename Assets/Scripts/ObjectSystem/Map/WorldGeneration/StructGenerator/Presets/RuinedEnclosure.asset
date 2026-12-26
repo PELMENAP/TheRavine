@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 118de0fcb4e45065d872a19ff9baf6d5, type: 3}
   m_Name: RuinedEnclosure
   m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.GenerationSettingsSO
-  gridSize: {x: 10, y: 10}
+  gridSize: {x: 20, y: 20}
   _availableTiles:
   - {fileID: 11400000, guid: 9c571fa36fc4cdc43b594ec572e32d80, type: 2}
   - {fileID: 11400000, guid: 06623cde4ce83284a9e709b7cc16bbec, type: 2}
@@ -36,6 +36,6 @@ MonoBehaviour:
     noiseScale: 0.01
     noiseThreshold: 0
     noiseWeight: 0
-  maxHeightSpan: 2
+  maxHeightSpan: 4
   integrity: 0.62
   standsWhole: 0

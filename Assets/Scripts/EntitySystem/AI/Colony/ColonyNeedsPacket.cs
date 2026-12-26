@@ -6,7 +6,7 @@ public struct ColonyNeedsPacket : INetworkSerializable
 {
     public byte Flags;
     public byte TaskKind;
-    public byte SiteMissing;
+    public ushort SiteMissing;
     public float OriginX, OriginZ;
     public float TaskX, TaskZ, TaskDistance, TaskBudget, TaskSecondsLeft;
     public float SiteX, SiteZ, SiteDistance, SiteEnclosure;
@@ -82,7 +82,7 @@ public static class ColonyNeedsCodec
         {
             Flags = q.Flags,
             TaskKind = (byte)q.TaskKind,
-            SiteMissing = (byte)q.SiteMissing,
+            SiteMissing = (ushort)q.SiteMissing,
             OriginX = q.Origin.x, OriginZ = q.Origin.y,
             TaskX = q.TaskPosition.x, TaskZ = q.TaskPosition.y,
             TaskDistance = q.TaskDistance, TaskBudget = q.TaskBudget, TaskSecondsLeft = q.TaskSecondsLeft,

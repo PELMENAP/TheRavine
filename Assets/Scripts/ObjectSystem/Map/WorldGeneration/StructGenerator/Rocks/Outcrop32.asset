@@ -24,8 +24,8 @@ MonoBehaviour:
   collapseOrder: 0
   IsGreedyCollapse: 1
   maxPropagationIterations: 20
-  maxStepIterations: 30
-  chunkChance: 0.14753264
+  maxStepIterations: 60
+  chunkChance: 0.4432126
   maxPerChunk: 1
   siteAttempts: 2
   mask:
@@ -38,6 +38,6 @@ MonoBehaviour:
     noiseScale: 0.01
     noiseThreshold: 0
     noiseWeight: 0
-  maxHeightSpan: 10
+  maxHeightSpan: 12
   integrity: 1
   standsWhole: 0

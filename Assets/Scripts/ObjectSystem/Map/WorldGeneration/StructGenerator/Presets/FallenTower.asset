@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 118de0fcb4e45065d872a19ff9baf6d5, type: 3}
   m_Name: FallenTower
   m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.GenerationSettingsSO
-  gridSize: {x: 5, y: 5}
+  gridSize: {x: 10, y: 10}
   _availableTiles:
   - {fileID: 11400000, guid: bcb45f2a8dd4b2d49a1063aa4241b259, type: 2}
   - {fileID: 11400000, guid: 9e2348cc02c8ab248ac767c3f1c8b89e, type: 2}
@@ -36,6 +36,6 @@ MonoBehaviour:
     noiseScale: 0.01
     noiseThreshold: 0
     noiseWeight: 0
-  maxHeightSpan: 3
+  maxHeightSpan: 6
   integrity: 0.6
   standsWhole: 0
