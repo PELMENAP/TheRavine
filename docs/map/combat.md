@@ -33,6 +33,8 @@ Root: `Assets/Scripts/EntitySystem/`. Assembly: `EntitySystem`. Tests: `Assets/T
 6. A lunge is the dash of agents: `dashEnergyCost`, `dashMul`, `dashStrikeMul`. Its speed is `dashMul` times the faster of `RunSpeed` and the body's own speed, its way `lungeDistance`.
    `StepLunge` moves the body along the ground until contact, then the blow falls. A slope does not slow it: `TerrainPhysicsResolver.HugsGround` keeps it down, `AlongGround` measures the way.
 7. The victim meets the blow with its stance (`CombatStance.Meet`), then the usual law of harm runs. A dodged blow carries no infection.
+   Any landed blow (`blow.Factor > 0`) pushes the victim horizontally by `blowKnockbackSpeed * blow.Factor`, decaying linearly over `blowKnockbackSeconds`
+   (`PlayerController.ApplyKnockback`, `MotionSystem.ApplyKnockback`).
 8. `FightResultClientRpc` tells the owner the seconds until the act is ready (`PlayerEntity.WaitFor`); `RecoveryPanel` and the ring of `FightView` show it: `docs/map/view-ui.md`.
 9. `FightPoseClientRpc` and `FightBlowClientRpc` show the act and the outcome to every client. Fights between agents send nothing.
 

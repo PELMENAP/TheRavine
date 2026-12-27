@@ -113,6 +113,11 @@ public class SurfaceMotor : MonoBehaviour, IEntityMotor, IVelocitySource
         if (IsMoving) motion.Stop(this);
     }
 
+    public void ApplyKnockback(float2 direction, float speed, float seconds)
+    {
+        if (motion != null && Slot >= 0) motion.ApplyKnockback(Slot, _tr, heightOffset, direction, speed, seconds);
+    }
+
     internal void OnMotionFinished(in MotionState s)
     {
         _distance       = s.Distance;

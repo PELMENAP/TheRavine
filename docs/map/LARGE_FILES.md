@@ -23,13 +23,13 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 825 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 802 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
+| `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 767 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 758 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 690 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 688 |
-| `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 679 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 637 |
@@ -50,13 +50,13 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 551 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 546 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 542 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 539 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 535 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 527 |
 | `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs` | 524 |
 | `Assets/Scripts/Editor/StructurePresetsMenu.cs` | 522 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 519 |
@@ -1115,6 +1115,47 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 786–794 class RiveParseException
   - 790 RiveParseException
 
+## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
+
+- 14–45 struct MotionState
+- 47–51 struct HeightChunk
+- 53–149 struct HeightAtlas
+  - 58 TryGetObstacles
+  - 69 SampleHeight
+  - 76 Covers
+  - 86 SpeedModifier
+  - 97 Sample
+  - 140 Cell
+- 151–309 struct MotionJob
+  - 178 Execute
+  - 302 Finish
+- 311–319 struct MotionApplyJob
+  - 317 Execute
+- 321–767 class MotionSystem
+  - 368 MotionSystem
+  - 387 Inject
+  - 395 PositionOf
+  - 398 SetPosition
+  - 405 RemoveSwapBack
+  - 428 Start
+  - 462 Stop
+  - 473 VelocityOf
+  - 476 VelocityBySlot
+  - 483 TakePending
+  - 493 ApplyKnockback
+  - 521 RemapKnockback
+  - 531 StepKnockbacks
+  - 562 Step
+  - 629 PrepareAtlas
+  - 639 WindowOf
+  - 649 AppendWindow
+  - 675 SetHeld
+  - 684 SyncAtlas
+  - 718 TouchWindow
+  - 725 Finish
+  - 748 Dispose
+  - 346–354 struct Knockback
+
 ## `Assets/Tests/EditMode/SoundIntakeTests.cs`
 
 - 11–758 class SoundIntakeTests
@@ -1370,43 +1411,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 647 StartDecision
   - 664 ComputeDangerLevel
   - 677 ComputeBreedReadiness
-
-## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
-
-- 14–45 struct MotionState
-- 47–51 struct HeightChunk
-- 53–149 struct HeightAtlas
-  - 58 TryGetObstacles
-  - 69 SampleHeight
-  - 76 Covers
-  - 86 SpeedModifier
-  - 97 Sample
-  - 140 Cell
-- 151–309 struct MotionJob
-  - 178 Execute
-  - 302 Finish
-- 311–319 struct MotionApplyJob
-  - 317 Execute
-- 321–679 class MotionSystem
-  - 356 MotionSystem
-  - 374 Inject
-  - 382 PositionOf
-  - 385 SetPosition
-  - 392 RemoveSwapBack
-  - 414 Start
-  - 448 Stop
-  - 459 VelocityOf
-  - 462 VelocityBySlot
-  - 469 TakePending
-  - 479 Step
-  - 541 PrepareAtlas
-  - 551 WindowOf
-  - 561 AppendWindow
-  - 587 SetHeld
-  - 596 SyncAtlas
-  - 630 TouchWindow
-  - 637 Finish
-  - 660 Dispose
 
 ## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
 
@@ -2169,6 +2173,61 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 481 TreadBatch
     - 484 ReturnToSoilBatch
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs`
+
+- 11–27 struct WorldCommand
+- 29–33 class WorldCommandStats
+- 35–53 interface IWorldCommandTarget
+  - 42 TryGetObject
+  - 49 RemoveObject
+  - 51 TryAddObject
+- 55–213 class WorldCommandBuffer
+  - 69 WorldCommandBuffer
+  - 78 Push
+  - 96 HasPendingRemove
+  - 100 Touch
+  - 102 TouchCell
+  - 109 TouchTerrainCell
+  - 118 StampMatches
+  - 121 CellKey
+  - 123 ReleasePendingRemove
+  - 136 Apply
+  - 163 ApplyOne
+  - 208 Dispose
+  - 59–63 struct PendingCell
+- 215–229 enum WorldEditResult
+- 231–234 interface IBlueprintStock
+- 236–239 struct UnlimitedStock
+  - 238 StockOf
+- 241–248 struct DelegateStock
+  - 245 DelegateStock
+  - 247 StockOf
+- 250–256 struct BlueprintResult
+- 258–545 class WorldEdits
+  - 260 InReach
+  - 266 TryPickUp
+  - 277 TryMine
+  - 286 TakeOff
+  - 317 HasObjectAbove
+  - 334 TryPlace
+  - 343 CanPlace
+  - 352 Gate
+  - 359 Validate
+  - 378 Place
+  - 389 BlueprintCellPos
+  - 394 TryPlaceBlueprint
+  - 398 TryPlaceBlueprint
+  - 457 TryPlaceBlueprintCell
+  - 468 Remove
+  - 475 MirrorPickUp
+  - 478 MirrorPickUp
+  - 484 MirrorPlace
+  - 487 MirrorPlace
+  - 495 ApplyRemove
+  - 508 MirrorCommand
+  - 514 ApplyAdd
+  - 529 Spread
+
 ## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
 
 - 13–541 class WorldRegistry
@@ -2311,60 +2370,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 513–532 class FarBatchMath
   - 519 ShadowOnlyBatchIndex
   - 526 BatchIndex
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs`
-
-- 11–27 struct WorldCommand
-- 29–33 class WorldCommandStats
-- 35–53 interface IWorldCommandTarget
-  - 42 TryGetObject
-  - 49 RemoveObject
-  - 51 TryAddObject
-- 55–213 class WorldCommandBuffer
-  - 69 WorldCommandBuffer
-  - 78 Push
-  - 96 HasPendingRemove
-  - 100 Touch
-  - 102 TouchCell
-  - 109 TouchTerrainCell
-  - 118 StampMatches
-  - 121 CellKey
-  - 123 ReleasePendingRemove
-  - 136 Apply
-  - 163 ApplyOne
-  - 208 Dispose
-  - 59–63 struct PendingCell
-- 215–228 enum WorldEditResult
-- 230–233 interface IBlueprintStock
-- 235–238 struct UnlimitedStock
-  - 237 StockOf
-- 240–247 struct DelegateStock
-  - 244 DelegateStock
-  - 246 StockOf
-- 249–255 struct BlueprintResult
-- 257–526 class WorldEdits
-  - 259 InReach
-  - 265 TryPickUp
-  - 276 TryMine
-  - 285 TakeOff
-  - 315 TryPlace
-  - 324 CanPlace
-  - 333 Gate
-  - 340 Validate
-  - 359 Place
-  - 370 BlueprintCellPos
-  - 375 TryPlaceBlueprint
-  - 379 TryPlaceBlueprint
-  - 438 TryPlaceBlueprintCell
-  - 449 Remove
-  - 456 MirrorPickUp
-  - 459 MirrorPickUp
-  - 465 MirrorPlace
-  - 468 MirrorPlace
-  - 476 ApplyRemove
-  - 489 MirrorCommand
-  - 495 ApplyAdd
-  - 510 Spread
 
 ## `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs`
 

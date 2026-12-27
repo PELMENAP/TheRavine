@@ -34,7 +34,14 @@ public partial class EntityModel
     {
         if (!(amount > 0f) || Stats == null || Stats.IsDisposed) return default;
         BlowResult blow = _stance.Meet(amount, SimulationClock.TimeD, RavineRandom.RangeFloat(), in SimulationRules.Frame);
-        if (blow.Outcome != BlowOutcome.Dodged) return blow.WithDamage(Harm(blow.Damage, DeathCause.Killed, source, striker));
+        if (blow.Outcome != BlowOutcome.Dodged)
+        {
+            float2 pushDir = Position2D - (source != null ? source.Position2D : PlaceOf(striker));
+            BlowResult result = blow.WithDamage(Harm(blow.Damage, DeathCause.Killed, source, striker));
+            if (result.Factor > 0f && Stats != null && !Stats.IsDisposed)
+                Motor?.ApplyKnockback(pushDir, SimulationRules.Frame.BlowKnockbackSpeed * result.Factor, SimulationRules.Frame.BlowKnockbackSeconds);
+            return result;
+        }
 
         NoteAggressor(source, striker, 0f);
         MarkTickDue();

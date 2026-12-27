@@ -51,7 +51,7 @@ public sealed class MarketPanel : WindowPanel
 
     public static event System.Action Opened;
 
-    public static bool Exists => SimulationRules.Active.EconomyEnabled && SimulationRules.Active.EconomyGoodCount > 0;
+    public static bool Exists => SimulationRules.IsBound && SimulationRules.Active.EconomyEnabled && SimulationRules.Active.EconomyGoodCount > 0;
 
     public static void ToggleLocal()
     {

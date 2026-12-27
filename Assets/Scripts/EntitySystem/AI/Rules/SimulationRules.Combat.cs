@@ -16,6 +16,10 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField, Min(0f)] private float dodgeEnergyCost = 3f;
     [Tooltip("Seconds from raising a stance until the next one.")]
     [SerializeField, FrameField, Min(0f)] private float stanceCooldown = 1.5f;
+    [Tooltip("Initial horizontal push speed on a landed blow, scaled by BlowResult.Factor.")]
+    [SerializeField, FrameField, Min(0f)] private float blowKnockbackSpeed = 12f;
+    [Tooltip("Seconds over which blow knockback decays linearly to zero.")]
+    [SerializeField, FrameField, Min(0f)] private float blowKnockbackSeconds = 0.25f;
     [Tooltip("Full angle in front of the aim in which a body that picks its target by direction can strike.")]
     [SerializeField, Range(10f, 360f)] private float strikeArcDegrees = 120f;
 
@@ -51,6 +55,8 @@ public sealed partial class SimulationRules
         dodgeSeconds = math.max(dodgeSeconds, 0f);
         dodgeEnergyCost = math.max(dodgeEnergyCost, 0f);
         stanceCooldown = math.max(stanceCooldown, 0f);
+        blowKnockbackSpeed = math.max(blowKnockbackSpeed, 0f);
+        blowKnockbackSeconds = math.max(blowKnockbackSeconds, 0f);
         lungeDistance = math.max(lungeDistance, 0f);
         chargeMinMul = math.max(chargeMinMul, 0f);
         chargeMaxMul = math.max(chargeMaxMul, chargeMinMul);

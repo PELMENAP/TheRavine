@@ -330,6 +330,13 @@ namespace TheRavine.EntityControl
                 velocityX = dash.x;
                 velocityZ = dash.y;
             }
+            if (knockbackLeft > 0f)
+            {
+                float frac = knockbackLeft / math.max(knockbackDuration, 1e-4f);
+                velocityX += knockbackVelocity.x * frac;
+                velocityZ += knockbackVelocity.y * frac;
+                knockbackLeft = math.max(0f, knockbackLeft - dt);
+            }
             terrainResolver.HugsGround = lunging;
             terrainResolver.ClipVelocity(ref velocityX, ref velocityZ);
             playerRigidbody.linearVelocity = new Vector3(

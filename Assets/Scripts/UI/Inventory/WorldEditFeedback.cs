@@ -104,6 +104,7 @@ namespace TheRavine.Inventory
                 case WorldEditResult.NotPlaceable: return "Не удаётся поставить";
                 case WorldEditResult.NotOwned: return "Чужой предмет";
                 case WorldEditResult.FellApart: return "Предмет рассыпался";
+                case WorldEditResult.Supported: return "Сверху стоит блок";
                 case WorldEditResult.Rejected: return PlacementReason((PlacementResult)placement);
                 default: return "Нет разрешения";
             }

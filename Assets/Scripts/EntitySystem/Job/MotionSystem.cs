@@ -339,7 +339,19 @@ public sealed unsafe class MotionSystem : IDisposable
 
     private SurfaceMotor[] _motors;
     private int4[]         _windows;
+    private Knockback[]    _knockbacks;
+    private int            _knockbackCount;
     private int            _atlasStamp;
+
+    private struct Knockback
+    {
+        public int       Slot;
+        public Transform Transform;
+        public float2    Velocity;
+        public float     Left;
+        public float     Duration;
+        public float     HeightOffset;
+    }
     private int            _lastTouchFrame;
     private MapGenerator   _map;
     private int    _count;
@@ -368,6 +380,7 @@ public sealed unsafe class MotionSystem : IDisposable
         _noShapes    = new NativeArray<CollisionShape>(1, Allocator.Persistent);
         _motors      = new SurfaceMotor[capacity];
         _windows     = new int4[capacity];
+        _knockbacks  = new Knockback[16];
         _lastTime    = SimulationClock.TimeD;
     }
 
@@ -397,6 +410,7 @@ public sealed unsafe class MotionSystem : IDisposable
 
         int moving = _motionOf[index];
         if (moving >= 0) Finish(moving);
+        RemapKnockback(index, last);
 
         if (index != last)
         {
@@ -476,66 +490,140 @@ public sealed unsafe class MotionSystem : IDisposable
         return p;
     }
 
+    public void ApplyKnockback(int slot, Transform tr, float heightOffset, float2 direction, float speed, float seconds)
+    {
+        if (_disposed || _map == null || (uint)slot >= (uint)_positions.Length) return;
+        if (!(speed > 0f) || !(seconds > 0f) || math.lengthsq(direction) < 1e-6f) return;
+        float2 velocity = math.normalizesafe(direction) * speed;
+        for (int i = 0; i < _knockbackCount; i++)
+        {
+            if (_knockbacks[i].Slot != slot) continue;
+            _knockbacks[i].Transform = tr;
+            _knockbacks[i].HeightOffset = heightOffset;
+            _knockbacks[i].Velocity = velocity;
+            _knockbacks[i].Duration = seconds;
+            _knockbacks[i].Left = seconds;
+            return;
+        }
+        if (_knockbackCount == _knockbacks.Length)
+            Array.Resize(ref _knockbacks, Math.Max(_knockbacks.Length << 1, 16));
+        _knockbacks[_knockbackCount++] = new Knockback
+        {
+            Slot = slot,
+            Transform = tr,
+            HeightOffset = heightOffset,
+            Velocity = velocity,
+            Duration = seconds,
+            Left = seconds
+        };
+    }
+
+    private void RemapKnockback(int removed, int last)
+    {
+        for (int i = _knockbackCount - 1; i >= 0; i--)
+        {
+            int slot = _knockbacks[i].Slot;
+            if (slot == removed) _knockbacks[i] = _knockbacks[--_knockbackCount];
+            else if (slot == last) _knockbacks[i].Slot = removed;
+        }
+    }
+
+    private void StepKnockbacks(float dt)
+    {
+        const float margin = AtlasMarginCells * MapGenerator.TerrainScale;
+        var obstacles = Obstacles;
+        float bodyRadius = SimulationRules.Frame.AgentBodyRadius;
+        float bodyHeight = SimulationRules.Frame.AgentBodyHeight;
+        float stepUp = SimulationRules.Frame.AgentStepUp;
+        for (int i = _knockbackCount - 1; i >= 0; i--)
+        {
+            ref Knockback k = ref _knockbacks[i];
+            float3 pos = _positions[k.Slot];
+            if (!AppendWindow(WindowOf(pos.x, pos.z, margin), true)) continue;
+            var atlas = new HeightAtlas { Index = _atlasIndex, Chunks = _atlasChunks.AsArray() };
+            float frac = k.Left / math.max(k.Duration, 1e-4f);
+            float2 next = pos.xz + k.Velocity * (frac * dt);
+            float feet = pos.y - k.HeightOffset;
+            if (obstacles.Any)
+                ObstacleQuery.ResolveSwept(ref atlas, in obstacles, pos.xz, ref next, bodyRadius, feet, feet + bodyHeight, stepUp, out _);
+            pos.x = next.x;
+            pos.z = next.y;
+            float groundY = atlas.SampleHeight(pos.x, pos.z);
+            if (ObstacleQuery.Support(ref atlas, in obstacles, next, bodyRadius, feet, stepUp, out float top) && top > groundY)
+                groundY = top;
+            pos.y = groundY + k.HeightOffset;
+            _positions[k.Slot] = pos;
+            if (k.Transform != null) k.Transform.position = pos;
+            k.Left -= dt;
+            if (k.Left <= 0f) _knockbacks[i] = _knockbacks[--_knockbackCount];
+        }
+    }
+
     public void Step(float audioStride = 0f)
     {
         double now = SimulationClock.TimeD;
         float  dt  = (float)(now - _lastTime);
         _lastTime = now;
 
-        if (_disposed || _count == 0 || dt <= 0f) return;
+        if (_disposed || (_count == 0 && _knockbackCount == 0) || dt <= 0f) return;
 
         float maxDt = SimulationRules.Frame.MaxCycleDt;
         if (dt > maxDt) dt = maxDt;
 
         SyncAtlas();
 
-        var states = _states.AsArray();
-        var director = WorldSoundDirector.Instance;
-        bool audible = audioStride > 0f && director != null && director.HasListener;
-        float radius = audible ? director.MaxHearingRadius : 0f;
-
-        var move = new MotionJob
+        if (_count > 0)
         {
-            States              = states,
-            Owners              = _owners.AsArray(),
-            Positions           = _positions,
-            SoundTravel         = _soundTravel,
-            SoundListener       = audible ? (float3)director.ListenerPosition : default,
-            SoundRadiusSq       = radius * radius,
-            SoundStride         = audible ? audioStride : 0f,
-            Atlas               = new HeightAtlas { Index = _atlasIndex, Chunks = _atlasChunks.AsArray() },
-            Obstacles           = Obstacles,
-            BodyRadius          = SimulationRules.Frame.AgentBodyRadius,
-            BodyHeight          = SimulationRules.Frame.AgentBodyHeight,
-            StepUp              = SimulationRules.Frame.AgentStepUp,
-            CatchUpMul          = SimulationRules.Frame.ObstacleCatchUpMul,
-            Now                 = now,
-            Dt                  = dt,
-            MinSpeedModifier      = MinSpeedModifier,
-            SpeedResampleFrames   = SpeedResampleFrames,
-            BlockedSpeedThreshold = SimulationRules.Frame.BlockedSpeedThreshold,
-            BlockedSeconds        = SimulationRules.Frame.BlockedSeconds,
-            WaterLevel            = SimulationRules.Frame.WaterLevel,
-            Ravine                = _map.Ravine,
-            WaterSpeedMul         = SimulationRules.Frame.WaterSpeedMul,
-            WaterDrainMul         = SimulationRules.Frame.WaterDrainMul,
-        }.Schedule(_count, JobBatch);
+            var states = _states.AsArray();
+            var director = WorldSoundDirector.Instance;
+            bool audible = audioStride > 0f && director != null && director.HasListener;
+            float radius = audible ? director.MaxHearingRadius : 0f;
 
-        new MotionApplyJob { Owners = _owners.AsArray(), Positions = _positions }.Schedule(_transforms, move).Complete();
-
-        for (int i = _count - 1; i >= 0; i--)
-        {
-            MotionState state = _states[i];
-            if (audible && state.SoundStep != 0)
+            var move = new MotionJob
             {
-                float3 source = _positions[_owners[i]];
-                source.y -= state.HeightOffset;
-                float speed = math.saturate(state.CurrentSpeed / math.max(state.Speed, 0.01f));
-                WorldContactAudio.Submit(director, _map, SoundCue.Footstep, (Vector3)source,
-                    state.SoundStep == 2, 1f, speed);
+                States              = states,
+                Owners              = _owners.AsArray(),
+                Positions           = _positions,
+                SoundTravel         = _soundTravel,
+                SoundListener       = audible ? (float3)director.ListenerPosition : default,
+                SoundRadiusSq       = radius * radius,
+                SoundStride         = audible ? audioStride : 0f,
+                Atlas               = new HeightAtlas { Index = _atlasIndex, Chunks = _atlasChunks.AsArray() },
+                Obstacles           = Obstacles,
+                BodyRadius          = SimulationRules.Frame.AgentBodyRadius,
+                BodyHeight          = SimulationRules.Frame.AgentBodyHeight,
+                StepUp              = SimulationRules.Frame.AgentStepUp,
+                CatchUpMul          = SimulationRules.Frame.ObstacleCatchUpMul,
+                Now                 = now,
+                Dt                  = dt,
+                MinSpeedModifier      = MinSpeedModifier,
+                SpeedResampleFrames   = SpeedResampleFrames,
+                BlockedSpeedThreshold = SimulationRules.Frame.BlockedSpeedThreshold,
+                BlockedSeconds        = SimulationRules.Frame.BlockedSeconds,
+                WaterLevel            = SimulationRules.Frame.WaterLevel,
+                Ravine                = _map.Ravine,
+                WaterSpeedMul         = SimulationRules.Frame.WaterSpeedMul,
+                WaterDrainMul         = SimulationRules.Frame.WaterDrainMul,
+            }.Schedule(_count, JobBatch);
+
+            new MotionApplyJob { Owners = _owners.AsArray(), Positions = _positions }.Schedule(_transforms, move).Complete();
+
+            for (int i = _count - 1; i >= 0; i--)
+            {
+                MotionState state = _states[i];
+                if (audible && state.SoundStep != 0)
+                {
+                    float3 source = _positions[_owners[i]];
+                    source.y -= state.HeightOffset;
+                    float speed = math.saturate(state.CurrentSpeed / math.max(state.Speed, 0.01f));
+                    WorldContactAudio.Submit(director, _map, SoundCue.Footstep, (Vector3)source,
+                        state.SoundStep == 2, 1f, speed);
+                }
+                if (state.Done != 0) Finish(i);
             }
-            if (state.Done != 0) Finish(i);
         }
+
+        if (_knockbackCount > 0) StepKnockbacks(dt);
     }
 
     public HeightAtlas PrepareAtlas(float2[] points, int count, float margin)

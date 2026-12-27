@@ -36,8 +36,8 @@
 .inventory-right { overflow: hidden; }
 .ui-frame.inventory--portrait { width: 640px; height: 992px; }
 .inventory--portrait .inventory-hint { display: none; }
-.inventory--portrait .inventory-body { flex-wrap: wrap; align-content: space-between; }
-.inventory--portrait .inventory-left, .inventory--portrait .inventory-right { height: 444px; }
+.inventory--portrait .inventory-body { flex-wrap: wrap; align-content: flex-start; }
+.inventory--portrait .inventory-left, .inventory--portrait .inventory-right { height: 444px; margin-bottom: 12px; }
 .inventory--portrait .inventory-center { height: 444px; margin: 0 28px; }
 .inventory-section {
     flex-shrink: 0;

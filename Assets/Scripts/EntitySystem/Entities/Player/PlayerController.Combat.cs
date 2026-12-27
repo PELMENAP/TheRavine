@@ -29,6 +29,8 @@ namespace TheRavine.EntityControl
         private float2 lungeAim;
         private float lungeLeft, lungeSpeed;
         private HuntTarget lungePrey;
+        private float2 knockbackVelocity;
+        private float knockbackLeft, knockbackDuration;
 
         private bool TryConsumeFight()
         {
@@ -36,6 +38,14 @@ namespace TheRavine.EntityControl
 
             refusedEdits++;
             return false;
+        }
+
+        internal void ApplyKnockback(float2 direction, float speed, float seconds)
+        {
+            if (!(speed > 0f) || !(seconds > 0f) || math.lengthsq(direction) < 1e-6f) return;
+            knockbackVelocity = math.normalizesafe(direction) * speed;
+            knockbackDuration = seconds;
+            knockbackLeft = seconds;
         }
 
         private void OnViewPress(AEntity sender, ViewPress e)

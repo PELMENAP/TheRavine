@@ -349,6 +349,8 @@ public sealed partial class SimulationRules
         public readonly float DodgeSeconds;
         public readonly float DodgeEnergyCost;
         public readonly float StanceCooldown;
+        public readonly float BlowKnockbackSpeed;
+        public readonly float BlowKnockbackSeconds;
         public readonly bool CraftEnabled;
         public readonly int CraftMaxUnitsPerPart;
         public readonly int CraftMinUnits;
@@ -1161,6 +1163,8 @@ public sealed partial class SimulationRules
             DodgeSeconds = r.dodgeSeconds;
             DodgeEnergyCost = r.dodgeEnergyCost;
             StanceCooldown = r.stanceCooldown;
+            BlowKnockbackSpeed = r.blowKnockbackSpeed;
+            BlowKnockbackSeconds = r.blowKnockbackSeconds;
             CraftEnabled = r.craftEnabled;
             CraftMaxUnitsPerPart = r.craftMaxUnitsPerPart;
             CraftMinUnits = r.craftMinUnits;

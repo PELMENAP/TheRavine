@@ -135,12 +135,16 @@ namespace TheRavine.EntityControl
             else body.NoteAttacker(attacker);
             body.NoteStruck();
             float3 at = Here;
+            float2 from = striker != null ? new float2(striker.Position.x, striker.Position.z) : (attacker != null ? attacker.Position2D : at.xz);
+            float2 pushDir = at.xz - from;
             BlowResult blow = body.MeetBlow(amount, in r);
             if (blow.Outcome != BlowOutcome.Dodged)
             {
                 float taken = body.TakeHit(blow.Damage, striker != null ? striker.Colony : attacker?.Colony, rest.Resting, in r);
                 SoundHarm(DeathCause.Killed, taken);
                 blow = blow.WithDamage(taken);
+                if (!mortality.IsDead && !IsDisposed && blow.Factor > 0f)
+                    playerController.ApplyKnockback(pushDir, r.BlowKnockbackSpeed * blow.Factor, r.BlowKnockbackSeconds);
             }
             playerController.ShowBlow(blow.Outcome, at, blow.Damage, true);
             return blow;

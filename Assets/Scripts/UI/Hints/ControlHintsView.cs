@@ -90,7 +90,7 @@ public static class KeyHints
         new(HintAction.Board, HintGroup.Windows, "Доска колонии у гнезда", "J", null, nameof(ColonyBoardLauncher)),
         new(HintAction.EventLog, HintGroup.Windows, "Журнал событий", "L", null, nameof(EventLogLauncher)),
         new(HintAction.Market, HintGroup.Windows, "Биржа", "M", null, nameof(MarketLauncher)),
-        new(HintAction.Eat, HintGroup.Body, "Поесть рядом или поохотиться", "G", null, nameof(PlayerController)),
+        new(HintAction.Eat, HintGroup.Body, "Съесть из руки, рядом, охота", "G", null, nameof(PlayerController)),
         new(HintAction.Chronicle, HintGroup.Windows, "Летопись рода", "K", null, nameof(ChronicleLauncher)),
         new(HintAction.Strike, HintGroup.Fight, "Удар, удерживать до пика", "LMB", null, nameof(PlayerController)),
         new(HintAction.Lunge, HintGroup.Fight, "Рывок с ударом, зажать второй", "LMB twice", null, nameof(PlayerController)),

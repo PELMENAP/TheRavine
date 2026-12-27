@@ -64,7 +64,7 @@ public sealed class SlotPanel : WindowPanel
 
     public static bool HasPlayer => TryGetLocal(out _);
     public static bool IsNear => TryGetLocal(out PlayerEntity player) && player.TryFindSlotMachine(out _, out _);
-    public static bool IsAllowed => SimulationRules.Active.CasinoEnabled && SimulationRules.Active.EconomyEnabled;
+    public static bool IsAllowed => SimulationRules.IsBound && SimulationRules.Active.CasinoEnabled && SimulationRules.Active.EconomyEnabled;
     // Looks for a machine: asked when a window opens, never per frame.
     public static bool Exists => IsAllowed && IsNear;
 

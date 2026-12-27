@@ -224,7 +224,8 @@ namespace TheRavine.Generator
         NotOwned = 7,
         NeedsTool = 8,
         // The unit was flawed and did not survive being put down: it is spent and nothing stands.
-        FellApart = 9
+        FellApart = 9,
+        Supported = 10
     }
 
     public interface IBlueprintStock
@@ -302,6 +303,7 @@ namespace TheRavine.Generator
             }
             if (info.InventoryItemInfo == null) return WorldEditResult.NotPickable;
             if (info.NeedsTool && !mined) return WorldEditResult.NeedsTool;
+            if (HasObjectAbove(generator, pos, in inst)) return WorldEditResult.Supported;
 
             if (!ApplyRemove(generator, pos, inst.PrefabID, level)) return WorldEditResult.Rejected;
 
@@ -310,6 +312,23 @@ namespace TheRavine.Generator
             Spread(generator, pos, info.OnPickUpPattern);
             if (flush) generator.ExtraUpdate();
             return WorldEditResult.Ok;
+        }
+
+        private static unsafe bool HasObjectAbove(MapGenerator generator, long pos, in ObjectInstInfo inst)
+        {
+            int topLevel = inst.BaseLevel + Math.Max((int)inst.Levels, 1);
+            if (topLevel >= ObjectInfo.MaxLevels) return false;
+            if (generator.TryGetObject(pos, topLevel, out _)) return true;
+
+            long chunk = MapGenerator.WorldToChunk(pos);
+            if (inst.PrimaryIdx >= 0 && generator.TryGetObject(MapGenerator.BuildIdxToWorld(chunk, inst.PrimaryIdx), topLevel, out _))
+                return true;
+            for (int i = 0; i < inst.SecondaryCount; i++)
+            {
+                if (generator.TryGetObject(MapGenerator.BuildIdxToWorld(chunk, inst.SecondaryIdxs[i]), topLevel, out _))
+                    return true;
+            }
+            return false;
         }
 
         public static WorldEditResult TryPlace(MapGenerator generator, ObjectInfoRegistry registry, float2 self, float reach,
