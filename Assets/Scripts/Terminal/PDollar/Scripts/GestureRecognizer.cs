@@ -2,8 +2,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
-using TMPro;
+using UnityEngine.UIElements;
+using TheRavine.Base;
 using TheRavine.EntityControl;
 using Cysharp.Threading.Tasks;
 
@@ -12,19 +12,25 @@ namespace TheRavine.Extensions
     public class GestureRecognizer : MonoBehaviour
     {
         [Header("References")]
-        public Transform gestureOnScreenPrefab;
         public InputActionReference pointerPosition;
         public InputActionReference pointerContact;
 
         public InputActionReference gestureAreaEnable;
         public InputActionReference gestureRecognizeEnable;
 
-        public RectTransform drawAreaRect;
-        public GameObject gestureSettings;
-        public TextMeshProUGUI messageText;
-        public TMP_InputField newGestureNameInput;
-        public Button enableGestureSettings;
-        public Button addGestureButton;
+        private UiLayer layer;
+        private VisualElement backdrop, sidebar;
+        private GesturePreview pad;
+        private Label messageText;
+        private TextField nameInput;
+        private Button open;
+        private ActionMapController actions;
+        private IVisualElementScheduledItem capture;
+        private bool editing, visible;
+        private PlayerEntity typing;
+        private string selected;
+        [SerializeField, Min(64)] private int maxRecordedPoints = 8192;
+        [SerializeField, Min(1)] private int captureIntervalMs = 16;
         public GestureLibraryView libraryView;
 
         [Header("Recognition")]
@@ -34,10 +40,6 @@ namespace TheRavine.Extensions
 
         private readonly GestureRepository repository = new();
         private readonly List<Point> points = new();
-        private List<LineRenderer> currentGestureLines = new();
-        private readonly Stack<List<LineRenderer>> gestureHistory = new();
-
-        private LineRenderer currentLine;
         private int strokeId = -1;
         private bool isInitialized;
         private bool isPhysicallyDown;
@@ -47,49 +49,44 @@ namespace TheRavine.Extensions
         private bool strokeHasPoint;
         private Camera mainCamera;
 
-        private void Awake()
-        {
-            addGestureButton.onClick.AddListener(AddGesture);
-            enableGestureSettings.onClick.AddListener(ChangeSettings);
-
-            gestureAreaEnable.action.performed += ToggleDrawArea;
-            gestureRecognizeEnable.action.performed += RecognizeGesture;
-
-            gestureSettings.SetActive(false);
-        }
-
-        private void OnDestroy()
-        {
-            ServiceLocator.Players.PlayerRegistered -= BindCamera;
-            ServiceLocator.Players.PlayerUnregistered -= UnbindCamera;
-            libraryView.Selected -= SelectGesture;
-            addGestureButton.onClick.RemoveListener(AddGesture);
-            enableGestureSettings.onClick.RemoveListener(ChangeSettings);
-
-            gestureAreaEnable.action.performed -= ToggleDrawArea;
-            gestureRecognizeEnable.action.performed -= RecognizeGesture;
-        }
-
-        public void ChangeSettings()
-        {
-            if (!isInitialized) return;
-
-            bool turningOn = !gestureSettings.activeSelf;
-            gestureSettings.SetActive(turningOn);
-            drawAreaRect.gameObject.SetActive(turningOn);
-
-            if (!turningOn)
-                ArchiveCurrentGesture();
-        }
-
         private void Start()
         {
-            messageText.text = "";
-            drawAreaRect.gameObject.SetActive(false);
+            if (!GraphicsDeviceAvailability.HasDevice) return;
+            actions = ServiceLocator.GetService<ActionMapController>();
+            UiKit.Retire(GetComponentInParent<Canvas>(true));
+            layer = new UiLayer("GestureEditor", 75, transform);
+            open = UiKit.Press(layer.Root, "Жесты", ChangeSettings);
+            open.AddToClassList("gesture-open");
+            UiKit.Show(open, false);
+            backdrop = UiKit.Box(layer.Root, "window-backdrop");
+            var window = UiKit.Window(backdrop, "gesture");
+            var header = UiKit.Box(window, "ui-row");
+            UiKit.Text(header, "ЖЕСТЫ", "section-title");
+            UiKit.Box(header, "ui-grow");
+            UiKit.Press(header, "Записать заново", DestroyCurrentGesture);
+            UiKit.Press(header, "Распознать", () => RecognizeGesture(default));
+            UiKit.Press(header, "Закрыть", Close);
+            var body = UiKit.Box(window, "gesture-body");
+            sidebar = UiKit.Box(body, "gesture-list");
+            nameInput = UiKit.Input(sidebar, GestureRepository.MaxNameLength);
+            nameInput.style.flexGrow = 0;
+            UiKit.Press(sidebar, "Сохранить образец", AddGesture);
+            UiKit.Press(sidebar, "Переименовать выбранный", Rename);
             repository.Load();
-            libraryView.Initialize(repository);
+            libraryView.Initialize(repository, sidebar);
             libraryView.Selected += SelectGesture;
-
+            pad = UiKit.Add(body, new GesturePreview(), "gesture-pad");
+            pad.Show(points, true);
+            messageText = UiStyle.Reading(UiKit.Text(window, ""));
+            capture = pad.schedule.Execute(HandleDrawingInput).Every(captureIntervalMs);
+            capture.Pause();
+            UiKit.Show(backdrop, false);
+            backdrop.RegisterCallback<KeyDownEvent>(e =>
+            {
+                if (e.keyCode == KeyCode.Escape && editing) Close();
+            }, TrickleDown.TrickleDown);
+            gestureAreaEnable.action.performed += ToggleDrawArea;
+            gestureRecognizeEnable.action.performed += RecognizeGesture;
             ServiceLocator.Players.PlayerRegistered += BindCamera;
             ServiceLocator.Players.PlayerUnregistered += UnbindCamera;
             foreach (var player in ServiceLocator.Players.GetAllPlayers()) BindCamera(player);
@@ -107,6 +104,7 @@ namespace TheRavine.Extensions
             if (cameraOwner != player || player.IsDisposed) return;
             mainCamera = player.GetEntityComponent<CameraComponent>().GetCamera();
             isInitialized = mainCamera != null;
+            UiKit.Show(open, isInitialized);
         }
 
         private void UnbindCamera(AEntity player)
@@ -115,31 +113,92 @@ namespace TheRavine.Extensions
             cameraOwner = null;
             mainCamera = null;
             isInitialized = false;
+            Close();
+            UiKit.Show(open, false);
         }
 
-        private void Update()
+        private void OnDestroy()
         {
-            if (!isInitialized) return;
-
-            if (drawAreaRect.gameObject.activeSelf)
-                HandleDrawingInput();
+            if (layer == null) return;
+            ServiceLocator.Players.PlayerRegistered -= BindCamera;
+            ServiceLocator.Players.PlayerUnregistered -= UnbindCamera;
+            libraryView.Selected -= SelectGesture;
+            libraryView.Release();
+            gestureAreaEnable.action.performed -= ToggleDrawArea;
+            gestureRecognizeEnable.action.performed -= RecognizeGesture;
+            layer.Dispose();
         }
 
-        private void ToggleDrawArea(InputAction.CallbackContext callbackContext)
+        public void ChangeSettings()
         {
-            bool turningOn = !drawAreaRect.gameObject.activeSelf;
-            drawAreaRect.gameObject.SetActive(turningOn);
+            if (visible) Close();
+            else Show(true);
+        }
 
-            if (!turningOn)
-                ArchiveCurrentGesture();
+        private void ToggleDrawArea(InputAction.CallbackContext context)
+        {
+            if (visible) Close();
+            else Show(false);
+        }
+
+        private void Show(bool settings)
+        {
+            if (!isInitialized || !actions.IsGameplayActive) return;
+            visible = true;
+            editing = settings;
+            if (editing)
+            {
+                typing = PlayerUiInput.BeginTyping(actions);
+            }
+            UiKit.Show(sidebar, editing);
+            UiKit.Show(backdrop, true);
+            if (editing) nameInput.Focus();
+            UiKit.Set(messageText, "Нарисуйте жест.");
+            capture.Resume();
+        }
+
+        private void Close()
+        {
+            if (!visible) return;
+            visible = false;
+            capture.Pause();
+            DestroyCurrentGesture();
+            UiKit.Show(backdrop, false);
+            if (editing && !WindowPanel.AnyOpen)
+            {
+                actions.SwitchToGameplay();
+                PlayerUiInput.EndTyping(ref typing);
+            }
+            typing = null;
+            editing = false;
+        }
+
+        private void Rename()
+        {
+            string next = nameInput.value.Trim();
+            if (string.IsNullOrEmpty(selected) || repository.CountSamples(selected) == 0 || next.Length == 0 ||
+                next.Length > GestureRepository.MaxNameLength || repository.CountSamples(next) != 0)
+            {
+                UiKit.Set(messageText, "Выберите жест и введите свободное имя.");
+                return;
+            }
+            foreach (Gesture gesture in repository.Entries)
+                if (gesture.Name == selected) gesture.Name = next;
+            selected = next;
+            repository.Save();
+            libraryView.Refresh();
+            UiKit.Set(messageText, "Имя изменено.");
         }
 
         private void HandleDrawingInput()
         {
-            pointerPos = pointerPosition.action.ReadValue<Vector2>();
-
-            bool isPressed = pointerContact.action.IsPressed();
-            bool insideArea = drawAreaRect.rect.Contains(drawAreaRect.InverseTransformPoint(pointerPos));
+            if (!visible || WindowPanel.AnyOpen || !editing && !actions.IsGameplayActive) { Close(); return; }
+            var pointer = UnityEngine.InputSystem.Pointer.current;
+            if (editing && pointer == null) return;
+            pointerPos = editing ? pointer.position.ReadValue() : pointerPosition.action.ReadValue<Vector2>();
+            bool isPressed = editing ? pointer.press.isPressed : pointerContact.action.IsPressed();
+            var position = RuntimePanelUtils.ScreenToPanel(pad.panel, new Vector2(pointerPos.x, Screen.height - pointerPos.y));
+            bool insideArea = pad.worldBound.Contains(position);
 
             if (!isPressed)
             {
@@ -170,9 +229,6 @@ namespace TheRavine.Extensions
             ++strokeId;
             strokeHasPoint = false;
 
-            Transform tmpGesture = Instantiate(gestureOnScreenPrefab, transform.position, transform.rotation, transform);
-            currentLine = tmpGesture.GetComponent<LineRenderer>();
-            currentGestureLines.Add(currentLine);
         }
 
         private void HandlePointerDrag()
@@ -181,89 +237,52 @@ namespace TheRavine.Extensions
             strokeHasPoint = true;
             lastPoint = pointerPos;
 
+            if (points.Count >= maxRecordedPoints) return;
             points.Add(new Point(pointerPos.x, -pointerPos.y, strokeId));
 
-            int vertexCount = currentLine.positionCount + 1;
-            currentLine.positionCount = vertexCount;
-            currentLine.SetPosition(
-                vertexCount - 1,
-                mainCamera.ScreenToWorldPoint(new Vector3(pointerPos.x, pointerPos.y, 10))
-            );
-        }
-
-        private void ArchiveCurrentGesture()
-        {
-            if (currentGestureLines.Count == 0) return;
-
-            gestureHistory.Push(new List<LineRenderer>(currentGestureLines));
-
-            currentGestureLines.Clear();
-            points.Clear();
-            strokeId = -1;
+            pad.MarkDirtyRepaint();
         }
 
         private void DestroyCurrentGesture()
         {
-            foreach (LineRenderer line in currentGestureLines)
-            {
-                if (line != null)
-                    Destroy(line.gameObject);
-            }
-
-            currentGestureLines.Clear();
             points.Clear();
+            isStrokeActive = isPhysicallyDown = false;
             strokeId = -1;
-        }
-
-        private void DestroyArchivedGesture()
-        {
-            currentGestureLines = gestureHistory.Pop();
-            foreach (LineRenderer line in currentGestureLines)
-            {
-                if (line != null)
-                    Destroy(line.gameObject);
-            }
-
-            currentGestureLines.Clear();
+            pad.MarkDirtyRepaint();
         }
 
         private void RecognizeGesture(InputAction.CallbackContext callbackContext)
         {
-            if (!drawAreaRect.gameObject.activeSelf) return;
-
+            if (!visible) return;
             if (points.Count == 0)
             {
-                if (gestureHistory.Count > 0)
-                {
-                    DestroyArchivedGesture();
-                }
-                messageText.text = "Нарисуйте жест перед распознаванием";
+                UiKit.Set(messageText, "Нарисуйте жест перед распознаванием");
                 return;
             }
 
             if (!IsLargeEnough())
             {
-                messageText.text = "Жест слишком маленький";
+                UiKit.Set(messageText, "Жест слишком маленький");
                 DestroyCurrentGesture();
                 return;
             }
 
             Gesture candidate = new(points.ToArray(), "");
             Result gestureResult = PointCloudRecognizerPlus.Classify(candidate, repository.Entries);
-            if (gestureResult.Score < minScore)
+            if (string.IsNullOrEmpty(gestureResult.GestureClass) || gestureResult.Score < minScore)
             {
-                messageText.text = repository.Entries.Count == 0
+                UiKit.Set(messageText, repository.Entries.Count == 0
                     ? "Библиотека жестов пуста"
-                    : $"Жест не распознан, ближайший: {gestureResult.GestureClass} ({gestureResult.Score:F2})";
+                    : $"Жест не распознан, ближайший: {gestureResult.GestureClass} ({gestureResult.Score:F2})");
                 DestroyCurrentGesture();
                 return;
             }
 
             string gestureName = gestureResult.GestureClass;
 
-            messageText.text = gestureName.StartsWith("~", StringComparison.Ordinal)
+            UiKit.Set(messageText, gestureName.StartsWith("~", StringComparison.Ordinal)
                 ? $"Команда: {gestureName} ({gestureResult.Score:F2})"
-                : $"{gestureName} {gestureResult.Score:F2}";
+                : $"{gestureName} {gestureResult.Score:F2}");
 
             GestureCommandBus.Dispatch(gestureName);
 
@@ -284,35 +303,36 @@ namespace TheRavine.Extensions
 
         private void SelectGesture(string gestureName)
         {
-            newGestureNameInput.text = gestureName;
-            messageText.text = "Нарисуйте ещё один образец и добавьте его";
+            selected = gestureName;
+            nameInput.value = gestureName;
+            UiKit.Set(messageText, "Нарисуйте ещё один образец и добавьте его");
         }
 
         private void AddGesture()
         {
-            string gestureName = newGestureNameInput.text.Trim();
+            string gestureName = nameInput.value.Trim();
 
             if (points.Count == 0 || string.IsNullOrEmpty(gestureName))
             {
-                messageText.text = "Нарисуйте жест и введите его название перед добавлением";
+                UiKit.Set(messageText, "Нарисуйте жест и введите его название перед добавлением");
                 return;
             }
 
             if (repository.CountSamples(gestureName) >= GestureRepository.MaxSamples)
             {
-                messageText.text = $"У жеста уже {GestureRepository.MaxSamples} образцов, сначала удалите лишний";
+                UiKit.Set(messageText, $"У жеста уже {GestureRepository.MaxSamples} образцов, сначала удалите лишний");
                 return;
             }
 
             if (!IsLargeEnough() || !repository.Add(points.ToArray(), gestureName))
             {
-                messageText.text = $"Жест не добавлен: он слишком маленький, название длиннее {GestureRepository.MaxNameLength} символов или библиотека полна";
+                UiKit.Set(messageText, $"Жест не добавлен: он слишком маленький, название длиннее {GestureRepository.MaxNameLength} символов или библиотека полна");
                 return;
             }
 
             // The name stays, so the next drawing becomes the next sample.
             DestroyCurrentGesture();
-            messageText.text = $"Жест '{gestureName}': образец {repository.CountSamples(gestureName)} из {GestureRepository.MaxSamples}";
+            UiKit.Set(messageText, $"Жест '{gestureName}': образец {repository.CountSamples(gestureName)} из {GestureRepository.MaxSamples}");
         }
     }
 }

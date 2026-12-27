@@ -38,6 +38,16 @@ namespace TheRavine.Inventory
         public bool ReadoutShown => panel != null && panel.IsShown;
         public IReadOnlyList<UIInventorySlot> CraftCells => craftCells;
         public UIInventorySlot ResultCell => resultCell;
+        private UnityEngine.UIElements.VisualElement readout;
+
+        public void Build(UnityEngine.UIElements.VisualElement parent, UnityEngine.UIElements.VisualElement actions)
+        {
+            readout = parent;
+            craftPresenter.Build(actions, OnCraftAction);
+        }
+
+        public void Show(bool shown) => craftPresenter.Show(shown);
+
         public void SetUp(InfoManager infoManager, EventDrivenInventoryProxy inventoryModel, ObjectSystem objects, PlayerEntity player,
             Action<CraftOutcome> report, Action<CraftOutcome> foresee)
         {
@@ -55,9 +65,9 @@ namespace TheRavine.Inventory
             ambient = CraftAmbient.None;
             refusal = CraftRefusal.None;
             resultSeen = false;
-            panel = CraftPanel.Create(RefreshReadout, ChooseAmbient);
+            panel = CraftPanel.Create(RefreshReadout, ChooseAmbient, readout);
             craftPresenter.ShownChanged += OnCellsShown;
-            cellsShown = craftPresenter.isActiveAndEnabled;
+            cellsShown = craftPresenter.Shown;
         }
 
         public bool OnInventoryCraftCheck(object sender)
@@ -121,7 +131,7 @@ namespace TheRavine.Inventory
             CraftReading reading = CraftView.Read(lack, in mix, in shift, catalog, player.ToldRecipes, in r);
             panel.SetReading(in reading, catalog, refusal, reading.Known ? TitleOf(catalog.At(reading.Recipe).ResultId) : null);
             panel.SetSurroundings(present, ambient, !inProcess);
-            panel.Show(craftCells[0].transform.parent as RectTransform);
+            panel.Show();
         }
 
         private void HideReadout()
@@ -253,7 +263,7 @@ namespace TheRavine.Inventory
         {
             if (cell == null) return;
             bool shown = always || (cell.slot != null && !cell.slot.isEmpty);
-            if (cell.gameObject.activeSelf != shown) cell.gameObject.SetActive(shown);
+            if (cell.View != null) UiKit.Show(cell.View, shown);
         }
 
         public void BreakUp()

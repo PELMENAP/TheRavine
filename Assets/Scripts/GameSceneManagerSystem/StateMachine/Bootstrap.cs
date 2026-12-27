@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.Rendering.Universal;
 using Cysharp.Threading.Tasks;
 using Unity.Netcode;
@@ -16,7 +15,6 @@ namespace TheRavine.Base
         [SerializeField] private GameStateMachine gameStateMachine;
         [SerializeField] private bool isTest;
 
-        [SerializeField] private Button toMenuPauseButton;
         private bool _transitStarted;
         private readonly UniTaskCompletionSource stopped = new();
         private bool stopping, initializing, ready;
@@ -24,7 +22,6 @@ namespace TheRavine.Base
         private void Start()
         {
             launch = LaunchGate.Owner;
-            if (toMenuPauseButton != null) toMenuPauseButton.onClick.AddListener(SwitchToMainMenu);
             if (launch?.Cancelled == true)
             {
                 AbandonLaunch();
@@ -122,7 +119,6 @@ namespace TheRavine.Base
             }
 
             _transitStarted = true;
-            if (toMenuPauseButton != null) toMenuPauseButton.interactable = false;
             SaveAndLeaveAsync().Forget();
         }
 
@@ -133,7 +129,6 @@ namespace TheRavine.Base
             launch ??= LaunchGate.Owner;
             LaunchGate.Cancel(launch);
             if (gameStateMachine != null) gameStateMachine.CancelInitialization();
-            if (toMenuPauseButton != null) toMenuPauseButton.interactable = false;
             AddFaderCameraToStack();
             ReturnToMenuAsync().Forget();
         }
@@ -162,7 +157,6 @@ namespace TheRavine.Base
                 if (resume && entities != null) entities.enabled = true;
                 if (restartAutosave) autosave.Start();
                 _transitStarted = false;
-                if (toMenuPauseButton != null) toMenuPauseButton.interactable = true;
                 return;
             }
             if (stopping) return;
@@ -262,7 +256,6 @@ namespace TheRavine.Base
         private void OnDisable()
         {
             ReleaseSceneAsync().Forget();
-            if (toMenuPauseButton != null) toMenuPauseButton.onClick.RemoveListener(SwitchToMainMenu);
         }
     }
 }

@@ -1,0 +1,21 @@
+.hud-message { position: absolute; bottom: 24%; left: 20%; right: 20%; padding: 8px; background-color: var(--ravine-surface-panel); font-size: 16px; -unity-text-align: middle-center; white-space: normal; }
+.hud-damage { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--ravine-stat-vitality); }
+.hud-mine { position: absolute; translate: -50% -50%; padding: 1px; background-color: var(--ravine-surface-panel); }
+.hud-fill { height: 100%; background-color: var(--ravine-ink-primary); }
+.hud-flyer { position: absolute; width: 48px; height: 48px; translate: -50% -50%; }
+.hud-marker { position: absolute; translate: -50% -50%; width: 72px; height: 72px; border-width: 2px; border-color: var(--ravine-signal-refusal); align-items: center; }
+.hud-refusal { margin-top: 76px; width: 240px; padding: 4px; background-color: var(--ravine-surface-panel); color: var(--ravine-signal-refusal); -unity-text-align: middle-center; white-space: normal; }
+.hud-fps { position: absolute; top: 16px; left: 16px; padding: 12px; font-size: 16px; background-color: var(--ravine-bg-backdrop); }
+.ui-layer .hud-touch { position: absolute; margin: 0; background-color: var(--ravine-surface-slot); }
+.fade-screen { flex-grow: 1; background-color: var(--ravine-surface-canvas); align-items: center; justify-content: center; }
+.fade-icon { width: 96px; height: 96px; }
+.fade-tip { margin: 16px; max-width: 72%; white-space: normal; -unity-text-align: middle-center; }
+.fade-log { font-size: 12px; color: var(--ravine-ink-secondary); }
+.stick { position: absolute; bottom: 64px; left: 64px; width: 144px; height: 144px; background-color: var(--ravine-surface-panel); justify-content: center; align-items: center; }
+.stick-handle { width: 48px; height: 48px; background-color: var(--ravine-reticle-bracket); }
+.stick-pick { position: absolute; right: 16px; bottom: 128px; }
+.stick-place { position: absolute; right: 16px; bottom: 72px; }
+.speech { position: absolute; bottom: 96px; left: 24%; right: 24%; background-color: var(--ravine-surface-panel); }
+.speech-heard { position: absolute; top: 24%; align-self: center; background-color: var(--ravine-surface-panel); padding: 8px; }
+.payout { align-self: center; width: 480px; height: 80%; margin-top: 40px; }
+.payout-icon { width: 48px; height: 48px; margin-right: 12px; }

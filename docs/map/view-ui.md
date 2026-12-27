@@ -16,6 +16,9 @@ Root: `Assets/Scripts/Core/Interface/`, `Assets/Scripts/UI/View/`, `Assets/Scrip
 
 ## Rules
 
+- `Assets/Resources/UI/Overlay.uss` styles non-picking HUD feedback, the F3 readout and touch controls. `TouchButton` shares a document for the actions of `FightButtonsLauncher`.
+- `CraftPanel` mounts above the inventory craft slots and pauses its refresh while hidden.
+
 - An element is on when the player shows it and it is available. `UiElementState.SetAvailable` is the entrance for whatever grants an element; everything is available until it is withheld.
   Availability is not saved, and the choice of the player is kept while an element is withheld.
 - A window that is off has no tab, no row in the `F1` list and no guide lesson; its key and the terminal command do not open it. An open one closes at its next refresh.

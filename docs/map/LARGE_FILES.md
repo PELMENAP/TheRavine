@@ -8,10 +8,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2298 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1914 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1892 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1889 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 933 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 893 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 890 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 862 |
@@ -21,8 +20,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 843 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 824 |
-| `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 803 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 829 |
+| `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 802 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 758 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
@@ -38,9 +37,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 632 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 632 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
-| `Assets/Scripts/Editor/HeadlessSimulation.cs` | 605 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 603 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 602 |
+| `Assets/Scripts/Editor/HeadlessSimulation.cs` | 601 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 586 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 585 |
@@ -56,7 +55,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 535 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 532 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 531 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 527 |
 | `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs` | 524 |
 | `Assets/Scripts/Editor/StructurePresetsMenu.cs` | 522 |
@@ -285,7 +284,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 18–1892 class EntityManager
+- 18–1889 class EntityManager
   - 122 RegisterEnergyConsumer
   - 123 UnregisterEnergyConsumer
   - 144 RaiseSpawned
@@ -346,38 +345,38 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1035 Start
   - 1049 StopStartupAsync
   - 1056 InitializeSimulationAsync
-  - 1199 DelaySimulation
-  - 1210 TickAgents
-  - 1261 PromoteUrgent
-  - 1263 CloseTickWindow
-  - 1296 SweepSkills
-  - 1311 SolveSkills
-  - 1326 IsTickable
-  - 1328 RunTickBatch
-  - 1399 BeginColonyBatches
-  - 1404 RunColonyDecisions
-  - 1409 RunFlocking
-  - 1427 TickColonies
-  - 1484 UpdatePack
-  - 1500 ChooseCaste
-  - 1538 Stimulus
-  - 1545 TickNests
-  - 1601 SetEntityVisible
-  - 1612 SetEntityLabelNear
-  - 1622 SetEntitiesVisible
-  - 1628 RebuildTickSnapshot
-  - 1661 UpdateVisibility
-  - 1690 UpdateVisibilityByCamera
-  - 1732 CreateNestViews
-  - 1738 CreateNestView
-  - 1746 DropCarriedObjects
-  - 1756 ReleaseServices
-  - 1762 UnregisterServices
-  - 1796 OnSplash
-  - 1805 WorldFeatures
-  - 1813 ResolveRules
-  - 1829 OnDestroy
-  - 1836 DisposeSimulation
+  - 1196 DelaySimulation
+  - 1207 TickAgents
+  - 1258 PromoteUrgent
+  - 1260 CloseTickWindow
+  - 1293 SweepSkills
+  - 1308 SolveSkills
+  - 1323 IsTickable
+  - 1325 RunTickBatch
+  - 1396 BeginColonyBatches
+  - 1401 RunColonyDecisions
+  - 1406 RunFlocking
+  - 1424 TickColonies
+  - 1481 UpdatePack
+  - 1497 ChooseCaste
+  - 1535 Stimulus
+  - 1542 TickNests
+  - 1598 SetEntityVisible
+  - 1609 SetEntityLabelNear
+  - 1619 SetEntitiesVisible
+  - 1625 RebuildTickSnapshot
+  - 1658 UpdateVisibility
+  - 1687 UpdateVisibilityByCamera
+  - 1729 CreateNestViews
+  - 1735 CreateNestView
+  - 1743 DropCarriedObjects
+  - 1753 ReleaseServices
+  - 1759 UnregisterServices
+  - 1793 OnSplash
+  - 1802 WorldFeatures
+  - 1810 ResolveRules
+  - 1826 OnDestroy
+  - 1833 DisposeSimulation
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -484,62 +483,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 967 TryStrike
   - 996 LeaveThread
   - 1003 Dispose
-
-## `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs`
-
-- 9–862 class SimulationDebugDashboard
-  - 116 SampleMetrics
-  - 183 FormatSpeech
-  - 217 BuildTexts
-  - 261 BuildSelectionTexts
-  - 288 BuildLedgerText
-  - 322 BuildTopEntities
-  - 339 SelectedColony
-  - 347 DrawColonySelector
-  - 367 DrawWindow
-  - 414 FormatDropRatio
-  - 424 RefreshGate
-  - 431 OnEnable
-  - 439 EnsurePerfKey
-  - 453 OnDisable
-  - 466 OnPerfKey
-  - 480 ReadRenderedBenchmarkArgs
-  - 497 UpdatePerf
-  - 538 OnDestroy
-  - 547 SyncEnergyConsumer
-  - 556 ReleaseEnergyConsumer
-  - 564 Awake
-  - 574 CountBorn
-  - 575 CountDied
-  - 577 Update
-  - 593 ShouldSample
-  - 606 OnGUI
-  - 615 DrawHeader
-  - 622 DrawSection
-  - 630 DrawKV
-  - 637 DrawHLine
-  - 646 DrawMiniGraph
-  - 672 DrawDualGraph
-  - 690 DrawGraphLine
-  - 704 DrawGoalBars
-  - 725 DrawGoalStackedGraph
-  - 758 DrawGenerationInfo
-  - 764 DrawFitnessDistribution
-  - 771 DrawEnergyLedger
-  - 781 DrawTopEntities
-  - 790 DrawGraphBackground
-  - 804 DrawLine
-  - 819 FormatTime
-  - 826 InitStylesIfNeeded
-  - 853 MakeTex
-- 864–887 class RingBuffer
-  - 870 RingBuffer
-  - 872 Push
-  - 874 ToArray
-  - 882 LastOrDefault
-- 889–932 class GenerationTracker
-  - 900 Record
-  - 891–896 struct Stats
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs`
 
@@ -1028,71 +971,71 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 18–823 class UIInventory
+- 19–828 class UIInventory
   - 64 FindItem
   - 84 HasItem
   - 89 SetUpAsync
-  - 154 OnPlayerRegistered
-  - 156 BindPlayerAsync
-  - 167 OnPlayerUnregistered
-  - 173 UnbindPlayer
-  - 218 AddUniqueSlot
-  - 223 LoadInventoryDataAsync
-  - 293 GrantDevBlocks
-  - 309 TryGetActiveCell
-  - 322 HasPlaceableInActiveCell
-  - 325 GetActivePlaceableInfo
-  - 362 GetActiveInfo
-  - 369 HasRoomFor
-  - 375 OnMine
-  - 406 PlaceObjectEvent
-  - 430 OnOwnerDamaged
-  - 436 OnBodyChanged
-  - 443 PlayEditSound
-  - 455 MaterialOf
-  - 460 OnPlaceResult
-  - 483 TryReserveObjects
-  - 499 ReleaseObjects
-  - 505 ItemIdOf
-  - 507 OnDepositResult
-  - 517 OnMarketResult
-  - 527 OnMarketGoods
-  - 534 CanUse
-  - 536 TryUse
-  - 539 CanTakeApart
-  - 541 TryTakeApart
-  - 544 TryResolveProduct
-  - 551 TryResolveEdible
-  - 558 OnBuildResult
-  - 560 OnMarkResult
-  - 562 OnNothingHeld
-  - 564 OnRestResult
-  - 566 OnCourtResult
-  - 568 OnCourtOutcome
-  - 570 OnEatResult
-  - 580 OnCraftResult
-  - 597 OnThingBroke
-  - 605 OnTakenApart
-  - 628 OnCraftForeseen
-  - 636 OnCraftOutcome
-  - 644 OnForageResult
-  - 646 OnDeed
-  - 652 OnBlueprintResult
-  - 668 OnInventoryStateChanged
-  - 676 LateUpdate
-  - 690 PickUpEvent
-  - 715 OnPickUpResult
-  - 742 TryFindSlotRect
-  - 760 SaveInventory
-  - 776 TryGrant
-  - 784 DrainAll
-  - 793 BreakUp
+  - 157 OnPlayerRegistered
+  - 159 BindPlayerAsync
+  - 170 OnPlayerUnregistered
+  - 176 UnbindPlayer
+  - 221 AddUniqueSlot
+  - 226 LoadInventoryDataAsync
+  - 296 GrantDevBlocks
+  - 312 TryGetActiveCell
+  - 325 HasPlaceableInActiveCell
+  - 328 GetActivePlaceableInfo
+  - 365 GetActiveInfo
+  - 372 HasRoomFor
+  - 378 OnMine
+  - 409 PlaceObjectEvent
+  - 433 OnOwnerDamaged
+  - 439 OnBodyChanged
+  - 446 PlayEditSound
+  - 458 MaterialOf
+  - 463 OnPlaceResult
+  - 486 TryReserveObjects
+  - 502 ReleaseObjects
+  - 508 ItemIdOf
+  - 510 OnDepositResult
+  - 520 OnMarketResult
+  - 530 OnMarketGoods
+  - 537 CanUse
+  - 539 TryUse
+  - 542 CanTakeApart
+  - 544 TryTakeApart
+  - 547 TryResolveProduct
+  - 554 TryResolveEdible
+  - 561 OnBuildResult
+  - 563 OnMarkResult
+  - 565 OnNothingHeld
+  - 567 OnRestResult
+  - 569 OnCourtResult
+  - 571 OnCourtOutcome
+  - 573 OnEatResult
+  - 583 OnCraftResult
+  - 600 OnThingBroke
+  - 608 OnTakenApart
+  - 631 OnCraftForeseen
+  - 639 OnCraftOutcome
+  - 647 OnForageResult
+  - 649 OnDeed
+  - 655 OnBlueprintResult
+  - 671 OnInventoryStateChanged
+  - 679 LateUpdate
+  - 693 PickUpEvent
+  - 718 OnPickUpResult
+  - 745 TryFindSlotRect
+  - 763 SaveInventory
+  - 779 TryGrant
+  - 787 DrainAll
+  - 796 BreakUp
   - 70–74 struct PendingPickUp
   - 76–82 struct PendingPlace
 
 ## `Assets/Tests/EditMode/BiosphereBatchTests.cs`
 
-- 15–803 class BiosphereBatchTests
+- 15–802 class BiosphereBatchTests
   - 33 SetField
   - 36 SetUp
   - 83 TearDown
@@ -1107,21 +1050,21 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 376 DeadCellsReturnEnergyToLocalSoilSubCellWithExactConservation
   - 417 TryAddFruitCrossesChunkBorderWhenHomeCellAndChunkAreBlocked
   - 436 ExplicitLoggingSamplesSpeciesAndUniformMassWithoutAPanel
-  - 487 DeferredSlotsRefreshAfterExpansionAndChunkRemoval
-  - 529 SyncChunksPicksUpAddedAndRemovedChunksImmediately
-  - 564 ChunkAt
-  - 575 Quiet
-  - 585 ExpectedStock
-  - 589 WorldX
-  - 590 WorldZ
-  - 592 ACellAtAChunkEdgeFoundsAMutatedCellInTheEmptyNeighbourChunkAfterTwoTicks
-  - 627 AnEmigrantThatTheTargetRefusesReturnsItsEnergyToTheSoilAndTheLedgerBalances
-  - 656 ASporeLandsAtTheRuleDistanceAndPaysItsCost
-  - 693 ASporeToAnUnloadedChunkReturnsItsEnergyToTheSoil
-  - 719 RunScaled
-  - 732 OneTickAtTimeScaleTwoEqualsTwoTicksAtTimeScaleOne
-  - 745 TheTimeScaleIsARuleBetweenTheBounds
-  - 754 ContestedChunksAreCountedInTheLogColumns
+  - 486 DeferredSlotsRefreshAfterExpansionAndChunkRemoval
+  - 528 SyncChunksPicksUpAddedAndRemovedChunksImmediately
+  - 563 ChunkAt
+  - 574 Quiet
+  - 584 ExpectedStock
+  - 588 WorldX
+  - 589 WorldZ
+  - 591 ACellAtAChunkEdgeFoundsAMutatedCellInTheEmptyNeighbourChunkAfterTwoTicks
+  - 626 AnEmigrantThatTheTargetRefusesReturnsItsEnergyToTheSoilAndTheLedgerBalances
+  - 655 ASporeLandsAtTheRuleDistanceAndPaysItsCost
+  - 692 ASporeToAnUnloadedChunkReturnsItsEnergyToTheSoil
+  - 718 RunScaled
+  - 731 OneTickAtTimeScaleTwoEqualsTwoTicksAtTimeScaleOne
+  - 744 TheTimeScaleIsARuleBetweenTheBounds
+  - 753 ContestedChunksAreCountedInTheLogColumns
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
 
@@ -1763,33 +1706,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 598–619 class CaravanRaid
   - 600 Try
 
-## `Assets/Scripts/Editor/HeadlessSimulation.cs`
-
-- 10–605 class HeadlessSimulation
-  - 43 HeadlessSimulation
-  - 48 Run
-  - 113 Subscribe
-  - 123 StartReplicate
-  - 175 PrepareDebugSettings
-  - 202 PrepareRules
-  - 238 ParseOverrides
-  - 254 HasScope
-  - 262 ApplyOverrides
-  - 294 PrepareScenario
-  - 350 CaptureRuntime
-  - 395 WriteMeta
-  - 435 OnPlayModeChanged
-  - 465 Poll
-  - 499 OnLog
-  - 507 CompleteReplicate
-  - 532 CollectOutputs
-  - 564 Finish
-  - 583 ReadString
-  - 590 ReadInt
-  - 598 ReadFloat
-  - 337–348 class RuntimeStats
-  - 368–393 class RunMeta
-
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
 
 - 23–23 enum WeatherKind
@@ -1866,6 +1782,33 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 596–601 class AtlasHandle
     - 599 AtlasHandle
     - 600 Dispose
+
+## `Assets/Scripts/Editor/HeadlessSimulation.cs`
+
+- 10–601 class HeadlessSimulation
+  - 43 HeadlessSimulation
+  - 48 Run
+  - 113 Subscribe
+  - 123 StartReplicate
+  - 171 PrepareDebugSettings
+  - 198 PrepareRules
+  - 234 ParseOverrides
+  - 250 HasScope
+  - 258 ApplyOverrides
+  - 290 PrepareScenario
+  - 346 CaptureRuntime
+  - 391 WriteMeta
+  - 431 OnPlayModeChanged
+  - 461 Poll
+  - 495 OnLog
+  - 503 CompleteReplicate
+  - 528 CollectOutputs
+  - 560 Finish
+  - 579 ReadString
+  - 586 ReadInt
+  - 594 ReadFloat
+  - 333–344 class RuntimeStats
+  - 364–389 class RunMeta
 
 ## `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs`
 
@@ -2352,22 +2295,22 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
 
-- 24–531 class PlayerController
-  - 188 OnNetworkSpawn
-  - 197 SetInitialValues
-  - 222 SetUp
-  - 308 BindCamera
-  - 314 ApplyControlType
-  - 336 SavePlayerPosition
-  - 344 DelayedInit
-  - 377 GetPlayerComponents
-  - 394 AttachViewOrientation
-  - 408 ProcessInput
-  - 416 ApplyControlMode
-  - 430 CancelInput
-  - 447 ResetAim
-  - 464 OnNetworkDespawn
-  - 508 OnDisable
+- 23–530 class PlayerController
+  - 187 OnNetworkSpawn
+  - 196 SetInitialValues
+  - 221 SetUp
+  - 307 BindCamera
+  - 313 ApplyControlType
+  - 335 SavePlayerPosition
+  - 343 DelayedInit
+  - 376 GetPlayerComponents
+  - 393 AttachViewOrientation
+  - 407 ProcessInput
+  - 415 ApplyControlMode
+  - 429 CancelInput
+  - 446 ResetAim
+  - 463 OnNetworkDespawn
+  - 507 OnDisable
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs`
 

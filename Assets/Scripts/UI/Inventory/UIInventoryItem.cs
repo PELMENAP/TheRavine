@@ -1,74 +1,45 @@
-using UnityEngine.UI;
 using UnityEngine;
-using TMPro;
+using UnityEngine.UIElements;
 
 namespace TheRavine.InventoryElements
 {
     public class UIInventoryItem : MonoBehaviour
     {
-        public CanvasGroup _canvasGroup;
-        public RectTransform _rectTransform;
-        [SerializeField] private Image _imageIcon;
-        [SerializeField] private TextMeshProUGUI _textAmount;
-        // --ravine-ink-secondary, --ravine-signal-refusal
-        [SerializeField] private Color flawedIcon = new Color32(163, 160, 148, 255);
-        [SerializeField] private Color flawedNotch = new Color32(208, 146, 92, 255);
-        [SerializeField, Min(1f)] private float notchSize = 8f;
-
-        private Image notch;
-        private Color soundIcon;
-        private int shownQuality = ItemQuality.Sound.Key;
-
+        private Image icon;
+        private Label amount;
+        private VisualElement notch;
+        private int shownAmount = -1;
         public IInventoryItem item { get; private set; }
+
+        public void Build(VisualElement parent)
+        {
+            icon = UiKit.Add(parent, new Image { pickingMode = PickingMode.Ignore }, "inventory-icon");
+            amount = UiKit.Text(parent, "", "inventory-count");
+            notch = UiKit.Box(parent, "inventory-notch");
+            notch.pickingMode = PickingMode.Ignore;
+            shownAmount = -1;
+            UiKit.Show(notch, false);
+            UiKit.Show(amount, false);
+        }
 
         public void Refresh(InventorySlot slot)
         {
-            if(_imageIcon == null) return;
-            if (slot.isEmpty)
-            {
-                Cleanup();
-                return;
-            }
-            item = slot.item;
-            _imageIcon.sprite = item.info.spriteIcon;
-            Mark(slot.quality);
-            _imageIcon.gameObject.SetActive(true);
-            var textAmountEnabled = slot.amount > 1;
-            _textAmount.gameObject.SetActive(textAmountEnabled);
-            if (textAmountEnabled) _textAmount.text = $"{slot.amount}";
+            if (icon == null) return;
+            item = slot.isEmpty ? null : slot.item;
+            Sprite sprite = item?.info.spriteIcon;
+            if (icon.sprite != sprite) icon.sprite = sprite;
+            Mark(slot.isEmpty ? ItemQuality.Sound : slot.quality);
+            if (shownAmount == slot.amount) return;
+            shownAmount = slot.amount;
+            UiKit.Show(amount, shownAmount > 1);
+            if (shownAmount > 1) UiKit.Set(amount, shownAmount.ToString());
         }
 
-        // A flawed unit has a duller icon and a notch in the corner; the colours of the image keep every slot in one batch.
         public void Mark(ItemQuality quality)
         {
-            int key = quality.Key;
-            if (key == shownQuality) return;
-            bool wasSound = shownQuality == ItemQuality.Sound.Key;
-            shownQuality = key;
-            if (wasSound) soundIcon = _imageIcon.color;
-            _imageIcon.color = quality.IsSound ? soundIcon : flawedIcon;
-            if (notch == null) notch = NewNotch();
-            notch.enabled = !quality.IsSound;
-        }
-
-        private Image NewNotch()
-        {
-            var corner = (RectTransform)new GameObject("Flaw", typeof(RectTransform)).transform;
-            corner.SetParent(transform, false);
-            corner.anchorMin = corner.anchorMax = corner.pivot = Vector2.zero;
-            corner.anchoredPosition = new Vector2(notchSize, notchSize);
-            corner.sizeDelta = new Vector2(notchSize, notchSize);
-            var image = corner.gameObject.AddComponent<Image>();
-            image.color = flawedNotch;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        private void Cleanup()
-        {
-            Mark(ItemQuality.Sound);
-            _textAmount.gameObject.SetActive(false);
-            _imageIcon.gameObject.SetActive(false);
+            if (icon == null) return;
+            icon.EnableInClassList("inventory-flawed", !quality.IsSound);
+            UiKit.Show(notch, !quality.IsSound);
         }
     }
 }

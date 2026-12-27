@@ -1,37 +1,16 @@
-using UnityEngine;
-using UnityEngine.UI;
-using TMPro;
-using R3;
-using ZLinq;
 using System;
-using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
 using Cysharp.Threading.Tasks;
+using static TheRavine.Base.SettingsCarousel;
 
 namespace TheRavine.Base
 {
-    public class WorldSettingsUI : MonoBehaviour
+    public sealed class WorldSettingsUI : MonoBehaviour
     {
-        [Header("Конфигурация мира")]
-        [SerializeField] private TMP_Dropdown autosaveDropdown;
-        [SerializeField] private TMP_Dropdown difficultyDropdown;
-        [SerializeField] private TMP_InputField timeScaleInput;
-        [SerializeField] private TMP_InputField maxEntityCountInput;
-        [SerializeField] private TMP_InputField worldNameInput;
-        [SerializeField] private Toggle generateStructures;
-        [SerializeField] private Toggle generateRivers;
-        [SerializeField] private Button saveWorldNameButton;
-        [SerializeField] private GameObject panel;
-        [SerializeField] private GameObject loadingPanel;
-
-        private WorldSettingsController _controller;
-        private WorldRegistry _registry;
-        private CompositeDisposable _disposables = new();
-
         private readonly int[] _autosaveIntervals = { 0, 15, 30, 60, 120, 300 };
-        private readonly string[] _autosaveLabels = 
+        private readonly string[] _autosaveLabels =
             { "Отключено", "15 сек", "30 сек", "1 мин", "2 мин", "5 мин" };
-
-        private readonly List<(Toggle toggle, Func<WorldConfiguration, bool> read)> _featureToggles = new();
 
         private static readonly (string label, Func<WorldConfiguration, bool> read, Action<WorldConfiguration, bool> write)[] Features =
         {
@@ -49,132 +28,61 @@ namespace TheRavine.Base
             ("Периодическая перезапись генотипа", c => c.featurePeriodicGenotype, (c, v) => c.featurePeriodicGenotype = v),
         };
 
-        private void Start()
+        public void Build(VisualElement parent, Action<string> note, Action<Func<UniTask>> run)
         {
-            _controller = ServiceLocator.GetService<WorldSettingsController>();
-            _registry = ServiceLocator.GetService<WorldRegistry>();
-
-            InitializeControls();
-            BindToModel();
-        }
-
-        private void InitializeControls()
-        {
-            SetupAutosaveDropdown();
-            SetupDifficultyDropdown();
-            SetupInputFields();
-            SetupToggles();
-            SetupFeatureToggles();
-
-            panel?.SetActive(false);
-        }
-
-        private void SetupAutosaveDropdown()
-        {
-            autosaveDropdown.ClearOptions();
-            autosaveDropdown.AddOptions(_autosaveLabels.AsValueEnumerable().ToList());
-            autosaveDropdown.onValueChanged.AddListener(index =>
+            var controller = ServiceLocator.GetService<WorldSettingsController>();
+            var config = controller.Config.CurrentValue;
+            var row = Row(parent, "Имя мира");
+            var name = UiKit.Input(row, WorldRegistry.MaxWorldNameLength);
+            name.value = UiKit.Limit(config.worldName, WorldRegistry.MaxWorldNameLength);
+            UiKit.Press(row, "Переименовать", () => run(async () =>
             {
-                if (index >= 0 && index < _autosaveIntervals.Length)
+                string next = name.value.Trim();
+                if (!WorldRegistry.IsValidWorldName(next)) note("Проверьте имя мира и уберите недопустимые символы.");
+                else if (!await controller.RenameWorldAsync(next)) note("Имя занято или мир недоступен.");
+                else note("Имя изменено.");
+            }));
+
+            var auto = Choice(parent, "Автосохранение", _autosaveIntervals.Length, i => _autosaveLabels[i],
+                i => controller.Update(c => c.autosaveInterval = _autosaveIntervals[i]));
+            auto(Array.IndexOf(_autosaveIntervals, config.autosaveInterval));
+            var names = Enum.GetNames(typeof(DifficultyLevel));
+            var difficulty = Choice(parent, "Сложность", names.Length, i => names[i],
+                i => controller.Update(c => c.difficulty = (DifficultyLevel)i));
+            difficulty((int)config.difficulty);
+            var scale = UiKit.Input(Row(parent, "Скорость времени"), 16);
+            scale.value = config.timeScale.ToString("F2");
+            var count = UiKit.Input(Row(parent, "Максимум существ"), 12);
+            count.value = config.maxEntityCount.ToString();
+            UiKit.Press(parent, "Применить скорость и численность", () =>
+            {
+                if (!float.TryParse(scale.value, out float value) || !float.IsFinite(value) || !int.TryParse(count.value, out int limit))
                 {
-                    _controller.Update(c => c.autosaveInterval = _autosaveIntervals[index]);
+                    note("Укажите числа для скорости и численности.");
+                    return;
                 }
-            });
-        }
-
-        private void SetupDifficultyDropdown()
-        {
-            difficultyDropdown.ClearOptions();
-            difficultyDropdown.AddOptions(Enum.GetNames(typeof(DifficultyLevel)).AsValueEnumerable().ToList());
-            difficultyDropdown.onValueChanged.AddListener(value =>
-                _controller.Update(c => c.difficulty = (DifficultyLevel)value));
-        }
-
-        private void SetupInputFields()
-        {
-            saveWorldNameButton.onClick.AddListener(() =>
-            {
-                var newName = worldNameInput.text.Trim();
-                if (!string.IsNullOrEmpty(newName))
+                controller.Update(c =>
                 {
-                    _controller.RenameWorldAsync(newName).Forget();
-                }
+                    c.timeScale = Mathf.Clamp(value, WorldConfiguration.MinTimeScale, WorldConfiguration.MaxTimeScale);
+                    c.maxEntityCount = Mathf.Clamp(limit, WorldConfiguration.MinEntityCount, WorldConfiguration.MaxEntityCount);
+                });
+                scale.value = controller.Config.CurrentValue.timeScale.ToString("F2");
+                count.value = controller.Config.CurrentValue.maxEntityCount.ToString();
+                note("Параметры применены.");
             });
-
-            timeScaleInput.onEndEdit.AddListener(value =>
+            void Toggle(string title, bool initial, Action<WorldConfiguration, bool> write)
             {
-                if (float.TryParse(value, out float scale))
+                Action<bool> show = null;
+                show = Flag(parent, title, v =>
                 {
-                    _controller.Update(c => c.timeScale = Mathf.Clamp(scale, WorldConfiguration.MinTimeScale, WorldConfiguration.MaxTimeScale));
-                }
-            });
-
-            maxEntityCountInput.onEndEdit.AddListener(value =>
-            {
-                if (int.TryParse(value, out int count))
-                {
-                    _controller.Update(c => c.maxEntityCount = Mathf.Clamp(count, WorldConfiguration.MinEntityCount, WorldConfiguration.MaxEntityCount));
-                }
-            });
-        }
-
-        private void SetupToggles()
-        {
-            generateStructures.onValueChanged.AddListener(value =>
-                _controller.Update(c => c.generateStructures = value));
-
-            generateRivers.onValueChanged.AddListener(value =>
-                _controller.Update(c => c.generateRivers = value));
-        }
-
-        private void SetupFeatureToggles()
-        {
-            foreach (var feature in Features)
-            {
-                Toggle toggle = Instantiate(generateRivers, generateRivers.transform.parent);
-                toggle.onValueChanged.RemoveAllListeners();
-                TMP_Text label = toggle.GetComponentInChildren<TMP_Text>(true);
-                if (label != null) label.text = feature.label;
-
-                var write = feature.write;
-                toggle.onValueChanged.AddListener(value => _controller.Update(c => write(c, value)));
-                _featureToggles.Add((toggle, feature.read));
+                    controller.Update(c => write(c, v));
+                    show(v);
+                });
+                show(initial);
             }
+            Toggle("Структуры", config.generateStructures, (c, v) => c.generateStructures = v);
+            Toggle("Реки", config.generateRivers, (c, v) => c.generateRivers = v);
+            foreach (var feature in Features) Toggle(feature.label, feature.read(config), feature.write);
         }
-
-        private void BindToModel()
-        {
-            _controller.Config
-                .Subscribe(UpdateView)
-                .AddTo(_disposables);
-
-            _registry.CurrentWorldId
-                .Subscribe(worldId => panel?.SetActive(!string.IsNullOrEmpty(worldId)))
-                .AddTo(_disposables);
-
-            _registry.IsLoading
-                .Subscribe(isLoading => loadingPanel?.SetActive(isLoading))
-                .AddTo(_disposables);
-        }
-
-        private void UpdateView(WorldConfiguration config)
-        {
-            if (config == null) return;
-
-            worldNameInput.SetTextWithoutNotify(config.worldName);
-
-            int autosaveIndex = Array.IndexOf(_autosaveIntervals, config.autosaveInterval);
-            autosaveDropdown.SetValueWithoutNotify(Mathf.Max(0, autosaveIndex));
-
-            timeScaleInput.SetTextWithoutNotify(config.timeScale.ToString("F2"));
-            maxEntityCountInput.SetTextWithoutNotify(config.maxEntityCount.ToString());
-            difficultyDropdown.SetValueWithoutNotify((int)config.difficulty);
-            generateStructures.SetIsOnWithoutNotify(config.generateStructures);
-            generateRivers.SetIsOnWithoutNotify(config.generateRivers);
-            foreach (var (toggle, read) in _featureToggles)
-                toggle.SetIsOnWithoutNotify(read(config));
-        }
-
-        private void OnDestroy() => _disposables?.Dispose();
     }
 }

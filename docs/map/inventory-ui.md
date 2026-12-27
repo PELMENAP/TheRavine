@@ -80,10 +80,10 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Pl
 - `DryRun` writes nothing; `CheckCoverage` lists items without lore, items fed by groups only, index entries without an item or group, and group phrases that contain a member's name.
 
 ## Other UI
-
+- `Assets/Scripts/UI/Inventory/UIInventory.View.cs` builds the five visual zones from the saved slot order. Pointer capture moves a ghost, and the proxy decides transfers.
 - Body readings, control hints, ambient cue and the body stack: `docs/map/body-ui.md`.
 - Settings and world list: `Assets/Scripts/UI/Settings/` — `SettingsUI`, `SettingsCarousel`, `WorldManagerUI`, `WorldSettingsUI`, `WorldItemUI`.
-- Pause: `Assets/Scripts/GameSceneManagerSystem/Menu/PauseUI.cs`.
+- `PauseUI` owns the pause overlay. Escape dismisses `UIItemContextMenu`. Styles: `Assets/Resources/UI/Inventory.uss`, `Assets/Resources/UI/Menu.uss`.
 - Console input focus: `Assets/Scripts/UI/Console/AlwaysFocusedInput.cs`; the console itself is `docs/map/terminal.md`.
 
 ## Invariants

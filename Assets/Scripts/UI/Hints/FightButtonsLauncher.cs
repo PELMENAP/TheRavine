@@ -12,7 +12,9 @@ public sealed class FightButtonsLauncher : MonoBehaviour
     private static readonly Vector2 GuardOffset = new(-16f, 32f);
     private static readonly Vector2 DodgeOffset = new(-16f, -24f);
 
-    private GameObject _buttons;
+    public static event System.Action PauseRequested;
+    public static event System.Action InventoryRequested;
+    private UiLayer _buttons;
     private float _nextCheck;
 
     public static void Ensure()
@@ -28,15 +30,19 @@ public sealed class FightButtonsLauncher : MonoBehaviour
     {
         if (Time.unscaledTime < _nextCheck) return;
         _nextCheck = Time.unscaledTime + CheckInterval;
-        bool wanted = TouchButton.IsTouchControl() && !WindowPanel.AnyOpen && TryGetLocal(out PlayerEntity player)
+        bool wanted = TouchButton.IsTouchControl() && TouchButton.Gameplay() && !WindowPanel.AnyOpen && TryGetLocal(out PlayerEntity player)
             && player.ControlMode == PlayerControlMode.Active;
         if (wanted && _buttons == null) Build();
-        if (_buttons != null && _buttons.activeSelf != wanted) _buttons.SetActive(wanted);
+        if (_buttons != null) UiKit.Show(_buttons.Root, wanted);
     }
+
+    private void OnDestroy() => _buttons?.Dispose();
 
     private void Build()
     {
-        _buttons = TouchButton.NewCanvas(transform);
+        _buttons = TouchButton.NewLayer(transform);
+        TouchButton.Add(_buttons, "Пауза", new Vector2(0, 1), new Vector2(16, -16), ButtonSize, () => PauseRequested?.Invoke());
+        TouchButton.Add(_buttons, "Сумка", new Vector2(0, 1), new Vector2(16, -72), ButtonSize, () => InventoryRequested?.Invoke());
         TouchButton.Add(_buttons, "Block", Anchor, GuardOffset, ButtonSize, () => Fight(FightAct.Guard));
         TouchButton.Add(_buttons, "Dodge", Anchor, DodgeOffset, ButtonSize, () => Fight(FightAct.Dodge));
     }

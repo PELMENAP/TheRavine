@@ -2,37 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using UnityEngine;
-using UnityEngine.UI;
-using ZLinq;
-using TMPro;
+using UnityEngine.UIElements;
 using R3;
 using Cysharp.Threading.Tasks;
+using static TheRavine.Base.SettingsCarousel;
 
 namespace TheRavine.Base
 {
-    public class SettingsUI : MonoBehaviour
+    public sealed class SettingsUI : MonoBehaviour
     {
-        [Header("Игровые настройки")]
-        [SerializeField] private TMP_Dropdown qualityDropdown;
-        [SerializeField] private Toggle shadowToggle;
-        [SerializeField] private Toggle joystickToggle;
-        [SerializeField] private Toggle particlesToggle;
         [SerializeField] private GameObject profiler;
-        [SerializeField] private Toggle grassShadows;
-        [SerializeField] private Toggle grassEnable;
-        [SerializeField] private TMP_Dropdown grassDensityDropdown;
-        [SerializeField] private Button resetButton;
-
-        [Header("Дисплей")]
-        [SerializeField] private TMP_Dropdown resolutionDropdown;
-        [SerializeField] private Toggle fullscreenToggle;
-        [SerializeField] private Toggle vSyncToggle;
-        [SerializeField] private TMP_Dropdown fpsDropdown;
-
-        [Header("Звук")]
-        [SerializeField] private Slider masterVolumeSlider;
-        [SerializeField] private Slider musicVolumeSlider;
-        [SerializeField] private Slider sfxVolumeSlider;
         [SerializeField] private float saveDebounceSeconds = 0.5f;
 
         private GlobalSettingsController _controller;
@@ -44,91 +23,75 @@ namespace TheRavine.Base
         private readonly int[] _fpsLevels = { 0, 30, 60, 120 };
         private readonly List<Vector2Int> _resolutions = new();
 
-        private void Start()
+        public void Build(VisualElement parent)
         {
             _controller = ServiceLocator.GetService<GlobalSettingsController>();
+            var pages = gameObject.AddComponent<SettingsCarousel>().Build(parent, "Графика", "Экран и управление", "Звук");
+            var graphics = pages[0];
+            var display = pages[1];
+            bool custom = false;
+            var quality = Choice(graphics, "Качество", GraphicsOptions.Labels.Count,
+                i => GraphicsOptions.Labels[i] + (custom ? " *" : ""), i => _controller.Update(s => s.SelectPreset(GraphicsOptions.FromIndex(i))));
+            var shadows = Flag(graphics, "Тени", v => _controller.Update(s => s.enableShadows = v));
+            var particles = Flag(graphics, "Частицы", v => _controller.Update(s => s.enableParticles = v));
+            var grass = Flag(graphics, "Трава", v => _controller.Update(s => s.enableGrass = v));
+            var grassShadow = Flag(graphics, "Тени травы", v => _controller.Update(s => s.enableGrassShadows = v));
+            var density = Choice(graphics, "Плотность травы", _grassDensityLevels.Length, i => _grassDensityLevels[i].ToString(),
+                i => _controller.Update(s => s.grassDensityFactor = _grassDensityLevels[i]));
 
-            InitializeControls();
-            BindToModel();
-        }
-
-        private void InitializeControls()
-        {
-            SetupQualityDropdown();
-            SetupGrassDensityDropdown();
-            SetupToggles();
-            SetupDisplayControls();
-            SetupSliders();
-
-            if (resetButton != null)
-                resetButton.onClick.AddListener(OnResetClicked);
-        }
-
-        private void OnResetClicked() => _controller.ResetToDefaultAsync().Forget();
-
-        private void SetupDisplayControls()
-        {
-            if (resolutionDropdown != null)
+            foreach (var mode in Screen.resolutions)
             {
-                var labels = new List<string>();
-                foreach (var resolution in Screen.resolutions)
-                {
-                    var size = new Vector2Int(resolution.width, resolution.height);
-                    if (_resolutions.Contains(size)) continue;
-                    _resolutions.Add(size);
-                    labels.Add($"{size.x}x{size.y}");
-                }
-
-                resolutionDropdown.ClearOptions();
-                resolutionDropdown.AddOptions(labels);
-                resolutionDropdown.onValueChanged.AddListener(value =>
-                {
-                    if (value < 0 || value >= _resolutions.Count) return;
-                    var size = _resolutions[value];
-                    _controller.Update(s =>
-                    {
-                        s.resolutionWidth = size.x;
-                        s.resolutionHeight = size.y;
-                    });
-                });
+                var size = new Vector2Int(mode.width, mode.height);
+                if (!_resolutions.Contains(size)) _resolutions.Add(size);
             }
-
-            if (fpsDropdown != null)
-            {
-                fpsDropdown.ClearOptions();
-                fpsDropdown.AddOptions(new List<string> { "Без лимита", "30", "60", "120" });
-                fpsDropdown.onValueChanged.AddListener(value =>
+            if (_resolutions.Count == 0) _resolutions.Add(new Vector2Int(Screen.width, Screen.height));
+            var resolution = Choice(display, "Разрешение", _resolutions.Count, i => $"{_resolutions[i].x} × {_resolutions[i].y}",
+                i => _controller.Update(s =>
                 {
-                    if (value >= 0 && value < _fpsLevels.Length)
-                        _controller.Update(s => s.targetFps = _fpsLevels[value]);
-                });
-            }
+                    s.resolutionWidth = _resolutions[i].x;
+                    s.resolutionHeight = _resolutions[i].y;
+                }));
+            var fps = Choice(display, "Кадров в секунду", _fpsLevels.Length, i => i == 0 ? "Без лимита" : _fpsLevels[i].ToString(),
+                i => _controller.Update(s => s.targetFps = _fpsLevels[i]));
+            var full = Flag(display, "Полный экран", v => _controller.Update(s => s.fullscreen = v));
+            var sync = Flag(display, "Вертикальная синхронизация", v => _controller.Update(s => s.vSync = v));
+            var mobile = Flag(display, "Сенсорное управление", v => _controller.Update(s => s.controlType = v ? ControlType.Mobile : ControlType.Personal));
+            var master = Volume(pages[2], "Общая громкость", (s, v) => s.masterVolume = v);
+            var music = Volume(pages[2], "Музыка", (s, v) => s.musicVolume = v);
+            var effects = Volume(pages[2], "Эффекты", (s, v) => s.sfxVolume = v);
+            UiKit.Press(parent, "Восстановить настройки", () => _controller.ResetToDefaultAsync().Forget());
 
-            if (fullscreenToggle != null)
-                fullscreenToggle.onValueChanged.AddListener(value =>
-                    _controller.Update(s => s.fullscreen = value));
-
-            if (vSyncToggle != null)
-                vSyncToggle.onValueChanged.AddListener(value =>
-                    _controller.Update(s => s.vSync = value));
-        }
-
-        private void SetupSliders()
-        {
-            BindSlider(masterVolumeSlider, (s, v) => s.masterVolume = v);
-            BindSlider(musicVolumeSlider, (s, v) => s.musicVolume = v);
-            BindSlider(sfxVolumeSlider, (s, v) => s.sfxVolume = v);
-        }
-
-        private void BindSlider(Slider slider, Action<GlobalSettings, float> setter)
-        {
-            if (slider == null) return;
-
-            slider.onValueChanged.AddListener(value =>
+            _controller.Settings.Subscribe(s =>
             {
+                custom = s.scale != ScaleChoice.Preset || s.tone != ToneChoice.Preset || s.ambient != AmbientChoice.Preset;
+                quality(GraphicsOptions.IndexOf((GraphicsPreset)s.qualityLevel));
+                shadows(s.enableShadows);
+                particles(s.enableParticles);
+                grass(s.enableGrass);
+                grassShadow(s.enableGrassShadows);
+                density(Array.IndexOf(_grassDensityLevels, s.grassDensityFactor));
+                resolution(FindResolutionIndex(s.resolutionWidth, s.resolutionHeight));
+                fps(Array.IndexOf(_fpsLevels, s.targetFps));
+                full(s.fullscreen);
+                sync(s.vSync);
+                mobile(s.controlType == ControlType.Mobile);
+                master.SetValueWithoutNotify(s.masterVolume);
+                music.SetValueWithoutNotify(s.musicVolume);
+                effects.SetValueWithoutNotify(s.sfxVolume);
+                if (profiler != null) profiler.SetActive(s.enableProfiling);
+            }).AddTo(_disposables);
+        }
+
+        private Slider Volume(VisualElement parent, string title, Action<GlobalSettings, float> setter)
+        {
+            var slider = UiKit.Add(Row(parent, title), new Slider(0, 1), "menu-volume");
+            slider.RegisterValueChangedCallback(change =>
+            {
+                float value = change.newValue;
                 _controller.Update(s => setter(s, value), persist: false);
                 ScheduleSave();
             });
+            return slider;
         }
 
         private void ScheduleSave()
@@ -157,75 +120,6 @@ namespace TheRavine.Base
             _controller.SaveAsync().Forget();
         }
 
-        private void SetupQualityDropdown()
-        {
-            qualityDropdown.SetupQualityOptions();
-            qualityDropdown.onValueChanged.AddListener(value =>
-                _controller.Update(s => s.SelectPreset(GraphicsOptions.FromIndex(value))));
-        }
-
-        private void SetupGrassDensityDropdown()
-        {
-            grassDensityDropdown.ClearOptions();
-            grassDensityDropdown.AddOptions(
-                _grassDensityLevels.AsValueEnumerable().Select(i => i.ToString()).ToList());
-            grassDensityDropdown.onValueChanged.AddListener(value =>
-                _controller.Update(s => s.grassDensityFactor = _grassDensityLevels[value]));
-        }
-
-        private void SetupToggles()
-        {
-            shadowToggle.onValueChanged.AddListener(value =>
-                _controller.Update(s => s.enableShadows = value));
-
-            joystickToggle.onValueChanged.AddListener(value =>
-                _controller.Update(s => s.controlType = value ? ControlType.Mobile : ControlType.Personal));
-
-            particlesToggle.onValueChanged.AddListener(value =>
-                _controller.Update(s => s.enableParticles = value));
-
-            grassShadows.onValueChanged.AddListener(value =>
-                _controller.Update(s => s.enableGrassShadows = value));
-
-            grassEnable.onValueChanged.AddListener(value =>
-                _controller.Update(s => s.enableGrass = value));
-        }
-
-        private void BindToModel()
-        {
-            _controller.Settings
-                .Subscribe(UpdateView)
-                .AddTo(_disposables);
-        }
-
-        private void UpdateView(GlobalSettings settings)
-        {
-            int profile = GraphicsOptions.IndexOf((GraphicsPreset)settings.qualityLevel);
-            bool custom = settings.scale != ScaleChoice.Preset || settings.tone != ToneChoice.Preset ||
-                          settings.ambient != AmbientChoice.Preset;
-            qualityDropdown.SetValueWithoutNotify(profile);
-            if (qualityDropdown.captionText != null)
-                qualityDropdown.captionText.text = custom ? GraphicsOptions.Labels[profile] + " *" : GraphicsOptions.Labels[profile];
-            grassDensityDropdown.SetValueWithoutNotify(_grassDensityLevels.IndexOf(settings.grassDensityFactor));
-            shadowToggle.SetIsOnWithoutNotify(settings.enableShadows);
-            joystickToggle.SetIsOnWithoutNotify(settings.controlType == ControlType.Mobile);
-            particlesToggle.SetIsOnWithoutNotify(settings.enableParticles);
-            grassShadows.SetIsOnWithoutNotify(settings.enableGrassShadows);
-            grassEnable.SetIsOnWithoutNotify(settings.enableGrass);
-
-            if (resolutionDropdown != null && _resolutions.Count > 0)
-                resolutionDropdown.SetValueWithoutNotify(FindResolutionIndex(settings.resolutionWidth, settings.resolutionHeight));
-            if (fpsDropdown != null)
-                fpsDropdown.SetValueWithoutNotify(Mathf.Max(0, Array.IndexOf(_fpsLevels, settings.targetFps)));
-            fullscreenToggle?.SetIsOnWithoutNotify(settings.fullscreen);
-            vSyncToggle?.SetIsOnWithoutNotify(settings.vSync);
-            masterVolumeSlider?.SetValueWithoutNotify(settings.masterVolume);
-            musicVolumeSlider?.SetValueWithoutNotify(settings.musicVolume);
-            sfxVolumeSlider?.SetValueWithoutNotify(settings.sfxVolume);
-
-            ApplySettings(settings);
-        }
-
         private int FindResolutionIndex(int width, int height)
         {
             if (width <= 0 || height <= 0)
@@ -242,11 +136,6 @@ namespace TheRavine.Base
             return _resolutions.Count - 1;
         }
 
-        private void ApplySettings(GlobalSettings settings)
-        {
-            if (profiler != null) profiler.SetActive(settings.enableProfiling);
-        }
-
         private void OnDisable() => FlushPendingSave();
 
         private void OnDestroy()
@@ -255,9 +144,6 @@ namespace TheRavine.Base
             _saveCts?.Cancel();
             _saveCts?.Dispose();
             _disposables?.Dispose();
-
-            if (resetButton != null)
-                resetButton.onClick.RemoveListener(OnResetClicked);
         }
     }
 }

@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using Unity.Mathematics;
 using Unity.Collections;
 using System.Buffers.Binary;
@@ -18,7 +17,6 @@ using TheRavine.ObjectControl;
 using TheRavine.ViewControl;
 using TheRavine.Inventory;
 using TheRavine.SFX.Audio;
-using TMPro;
 
 namespace TheRavine.EntityControl
 {

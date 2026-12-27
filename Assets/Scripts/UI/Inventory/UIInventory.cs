@@ -1,5 +1,6 @@
 using System.Threading;
 using UnityEngine;
+using UnityEngine.UIElements;
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
@@ -15,10 +16,9 @@ using TheRavine.SFX.Audio;
 
 namespace TheRavine.Inventory
 {
-    public sealed class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules, IInventoryDrain, IInventoryGrant
+    public sealed partial class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules, IInventoryDrain, IInventoryGrant
     {
         [SerializeField] private UIInventorySlot[] activeCells;
-        [SerializeField] private RectTransform cell;
         [SerializeField] private DataItems dataItems;
         [SerializeField] private CraftService craftService;
         [SerializeField] private UIDragger uIDragger;
@@ -130,11 +130,14 @@ namespace TheRavine.Inventory
             infoManager = new InfoManager(dataItems);
             uiSlots = slotList.ToArray();
             tester = new InventoryTester(uiSlots, infoManager, eventDrivenInventoryProxy);
-            feedback = new WorldEditFeedback(generator);
-            damageFlash = new DamageFlash();
-            mineBar = new MineBar(in mineBarStyle);
+            // The server needs slot layout rules, but has no local HUD or input.
+            if (!GraphicsDeviceAvailability.HasDevice) return UniTask.CompletedTask;
+            BuildView();
+            feedback = new WorldEditFeedback(generator, hud.Root);
+            damageFlash = new DamageFlash(hud.Root);
+            mineBar = new MineBar(in mineBarStyle, hud.Root);
             EventJournal.Clear();
-            hudMessage = new HudMessage();
+            hudMessage = new HudMessage(hud.Root);
             coldHint = new ColdHintPresenter(hudMessage, hintSeconds);
             ageMilestone = new AgeMilestonePresenter(hudMessage, ageMessageSeconds, new[] { ageMature, ageOld, ageNearLimit });
             colonyCue = new ColonyCuePresenter(in nestCue);
@@ -735,11 +738,11 @@ namespace TheRavine.Inventory
                 return;
             }
 
-            if (feedback != null && TryFindSlotRect(data.InventoryItemInfo.id, out RectTransform target))
+            if (feedback != null && TryFindSlotRect(data.InventoryItemInfo.id, out VisualElement target))
                 feedback.FlyIcon(e.Position, data.InventoryItemInfo.spriteIcon, target);
         }
 
-        private bool TryFindSlotRect(string itemId, out RectTransform rect)
+        private bool TryFindSlotRect(string itemId, out VisualElement rect)
         {
             rect = null;
             if (uiSlots == null) return false;
@@ -747,11 +750,11 @@ namespace TheRavine.Inventory
             for (int i = 0; i < uiSlots.Length; i++)
             {
                 UIInventorySlot candidate = uiSlots[i];
-                if (candidate == null || candidate.rectTransform == null || candidate.slot == null || candidate.slot.isEmpty) continue;
+                if (candidate == null || candidate.View == null || candidate.slot == null || candidate.slot.isEmpty) continue;
                 if (candidate.Kind != SlotKind.Bag && candidate.Kind != SlotKind.Hotbar) continue;
-                if (!candidate.gameObject.activeInHierarchy || candidate.slot.item.info.id != itemId) continue;
+                if ((!IsOpen && candidate.Kind != SlotKind.Hotbar) || candidate.slot.item.info.id != itemId) continue;
 
-                rect = candidate.rectTransform;
+                rect = candidate.View;
                 return true;
             }
             return false;
@@ -803,6 +806,8 @@ namespace TheRavine.Inventory
             mineBar = null;
             hudMessage?.Dispose();
             hudMessage = null;
+            ReleaseView();
+            tester?.Dispose();
             coldHint = null;
             ageMilestone = null;
             colonyCue = null;

@@ -1,7 +1,6 @@
 #if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
 using System;
 using System.Collections.Generic;
-using TMPro;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 

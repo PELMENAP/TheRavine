@@ -1,0 +1,9 @@
+.gesture { width: 1040px; height: 600px; }
+.gesture-body { flex-grow: 1; min-height: 0; flex-direction: row; }
+.gesture-list { width: 36%; padding-right: 12px; }
+.gesture-row { flex-direction: row; align-items: center; border-bottom-width: 1px; border-color: var(--ravine-border-subtle); }
+.gesture-row .ui-grow { flex-shrink: 1; }
+.gesture-preview { width: 48px; height: 48px; color: var(--ravine-zone-craft); }
+.gesture-pad { flex-grow: 1; overflow: hidden; background-color: var(--ravine-surface-canvas); color: var(--ravine-reticle-active); }
+.gesture-open { position: absolute; right: 16px; top: 120px; }
+.gesture-feedback { position: absolute; align-self: center; top: 16px; padding: 8px; background-color: var(--ravine-surface-window); }

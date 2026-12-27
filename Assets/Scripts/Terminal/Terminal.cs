@@ -1,14 +1,13 @@
 using Cysharp.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 using UnityEngine.InputSystem;
 using System;
 using System.Collections.Generic;
 using R3;
-using TMPro;
 
 using TheRavine.Extensions;
+using TheRavine.EntityControl;
 
 namespace TheRavine.Base
 {
@@ -16,13 +15,14 @@ namespace TheRavine.Base
     {
         // The physical key left of 1: the grave accent in the English layout, "ё" in the Russian one.
         private const string ToggleBinding = "<Keyboard>/backquote";
-        private const float ButtonCheckInterval = 0.5f;
-
-        [SerializeField] private TMP_InputField inputField;
-        [SerializeField] private TextMeshProUGUI outputWindow;
-        [SerializeField] private InputActionReference enterRef;
-        [SerializeField] private GameObject terminalObject;
-        [SerializeField] private Button confirmButton;
+        private TextField inputField;
+        private Label outputWindow;
+        private UiLayer layer;
+        private VisualElement backdrop, console;
+        private bool opened;
+        private PlayerEntity typing;
+        private int toggleFrame = -1;
+        private IDisposable touchSettings;
         [SerializeField] private ScriptEditorPresenter scriptEditor;
         [SerializeField] private RiveInputUI inputUI;
         [SerializeField] private RiveEventSettings eventSettings = new();
@@ -32,123 +32,140 @@ namespace TheRavine.Base
 
         public CommandManager CommandManager { get; private set; }
         private CommandContext _context;
-        private InputBindingAdapter _confirmBinding;
-        private InputAction _toggle;
-        private GameObject _touchButton;
-        private float _nextButtonCheck;
+        private InputAction _toggle, escape;
         private RavineLogger logger;
         private ActionMapController actionMapController;
         private readonly CommandHistory _history = new();
         private readonly List<string> _completions = new();
 
+        private void Build()
+        {
+            UiKit.Retire(GetComponentInParent<Canvas>(true));
+            layer = new UiLayer("Terminal", 120, transform);
+            var touch = UiKit.Press(layer.Root, ">_", SetActiveTerminal);
+            touch.AddToClassList("terminal-touch");
+            touchSettings = ServiceLocator.GetService<GlobalSettingsController>().Settings
+                .Subscribe(s => UiKit.Show(touch, s.controlType == ControlType.Mobile));
+            backdrop = UiKit.Box(layer.Root, "window-backdrop");
+            console = UiKit.Window(backdrop, "terminal");
+            var header = UiKit.Box(console, "ui-row");
+            UiKit.Text(header, "TERMINAL", "section-title");
+            UiKit.Box(header, "ui-grow");
+            UiKit.Press(header, "Rive", () => scriptEditor.SetEditorActive(!scriptEditor.IsEditorActive()));
+            UiKit.Press(header, "Закрыть", SetActiveTerminal);
+            scriptEditor.Build(console, EditorChanged);
+            var output = UiKit.Scroll(console);
+            output.AddToClassList("terminal-log");
+            outputWindow = UiKit.Text(output, "", "terminal-output");
+            var row = UiKit.Box(console, "ui-row");
+            inputField = UiKit.Input(row, 512);
+            AlwaysFocusedInput.Bind(inputField, EditLine);
+            UiKit.Press(row, "Ввести", ProcessCurrentInput);
+            inputUI.Build(row);
+            escape = new InputAction("Close console", InputActionType.Button, "<Keyboard>/escape", "press(behavior=1)");
+            escape.performed += OnEscape;
+            UiKit.Show(backdrop, false);
+        }
+
+        private void OnEscape(InputAction.CallbackContext context)
+        {
+            if (!opened) return;
+            if (scriptEditor.IsEditorActive()) scriptEditor.SetEditorActive(false);
+            else SetActiveTerminal();
+        }
+
+        private void EditorChanged(bool active)
+        {
+            if (active && !opened) SetActiveTerminal();
+            console.EnableInClassList("terminal--editing", active);
+            if (!active && opened) AlwaysFocusedInput.Focus(inputField);
+        }
+
         public void SetActiveTerminal()
         {
-            bool newState = !terminalObject.activeSelf;
-            terminalObject.SetActive(newState);
-
-            if (newState)
+            if (_context == null || !opened && !actionMapController.IsGameplayActive) return;
+            opened = !opened;
+            UiKit.Show(backdrop, opened);
+            if (opened)
             {
-                inputField.Select();
-                inputField.ActivateInputField();
-                actionMapController.SwitchToPause();
+                typing = PlayerUiInput.BeginTyping(actionMapController);
+                escape.Enable();
+                if (!scriptEditor.IsEditorActive()) AlwaysFocusedInput.Focus(inputField);
                 ControlHintsLauncher.MarkUsed(HintAction.Console);
                 UISoundSystem.Instance?.PlayOpen();
             }
             else
             {
+                escape.Disable();
+                scriptEditor.SetEditorActive(false);
                 UISoundSystem.Instance?.PlayClose();
-                if (!WindowPanel.AnyOpen) actionMapController.SwitchToGameplay();
+                if (!WindowPanel.AnyOpen)
+                {
+                    actionMapController.SwitchToGameplay();
+                    PlayerUiInput.EndTyping(ref typing);
+                }
+                else typing = null;
             }
         }
 
-        // With Shift the key types the "~" of a command; in the script editor or another field it types its letter.
         private void OnToggle(InputAction.CallbackContext context)
         {
-            if (_context == null || Keyboard.current.shiftKey.isPressed || IsTypingElsewhere()) return;
-            if (!terminalObject.activeSelf && !actionMapController.IsGameplayActive) return;
+            if (_context == null || Keyboard.current == null || Keyboard.current.shiftKey.isPressed) return;
+            if (opened && layer.Root.focusController.focusedElement is VisualElement focused &&
+                !inputField.Contains(focused) && focused.GetFirstAncestorOfType<TextField>() != null) return;
+            toggleFrame = Time.frameCount;
             SetActiveTerminal();
-        }
-
-        private bool IsTypingElsewhere()
-        {
-            GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
-            return selected != null && selected.TryGetComponent(out TMP_InputField field) && field != inputField && field.isFocused;
-        }
-
-        // The press that opens the console leaves no character in the line.
-        private char DropToggleCharacter(string text, int index, char added)
-        {
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard == null || keyboard.shiftKey.isPressed) return added;
-            return keyboard.backquoteKey.isPressed || keyboard.backquoteKey.wasPressedThisFrame ? '\0' : added;
-        }
-
-        private GameObject FindTouchButton()
-        {
-            foreach (Button button in GetComponentsInChildren<Button>(true))
-                for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
-                    if (button.onClick.GetPersistentTarget(i) == this && button.onClick.GetPersistentMethodName(i) == nameof(SetActiveTerminal))
-                        return button.gameObject;
-            return null;
-        }
-
-        // A touch player has no key, so only there the button stays on the screen.
-        private void RefreshTouchButton()
-        {
-            if (_touchButton == null || Time.unscaledTime < _nextButtonCheck) return;
-            _nextButtonCheck = Time.unscaledTime + ButtonCheckInterval;
-            bool wanted = TouchButton.IsTouchControl();
-            if (_touchButton.activeSelf != wanted) _touchButton.SetActive(wanted);
         }
 
         private void OnEnable()
         {
-            _confirmBinding = InputBindingAdapter.Bind(confirmButton, enterRef, HandleEnter);
-
             _toggle = new InputAction("Console", InputActionType.Button, ToggleBinding);
             _toggle.performed += OnToggle;
             _toggle.Enable();
-
-            inputField.onValidateInput = DropToggleCharacter;
-            inputField.onSubmit.AddListener(OnInputSubmit);
-            inputField.onEndEdit.AddListener(OnInputEndEdit);
-
             GestureCommandBus.OnGestureCommand += ProcessGesture;
         }
 
         private void LateUpdate()
         {
             if (_context == null) return;
-            RefreshTouchButton();
-            if (terminalObject.activeSelf && inputField.isFocused) EditLine(Keyboard.current);
             _worldEvents?.Tick();
-            _context.Flush();
+            if (opened && WindowPanel.AnyOpen) SetActiveTerminal();
+            if (opened) _context.Flush();
         }
 
-        private void EditLine(Keyboard keyboard)
+        private void EditLine(KeyDownEvent e)
         {
-            if (keyboard == null) return;
-
-            if (keyboard.upArrowKey.wasPressedThisFrame)
+            if (Time.frameCount == toggleFrame && !e.shiftKey && (e.character is '`' or 'ё' or 'Ё' || e.keyCode == KeyCode.BackQuote))
             {
-                if (_history.TryPrevious(out string previous)) SetLine(previous);
+                e.StopImmediatePropagation();
+                return;
             }
-            else if (keyboard.downArrowKey.wasPressedThisFrame)
+            switch (e.keyCode)
             {
-                if (_history.TryNext(out string next)) SetLine(next);
+                case KeyCode.UpArrow:
+                    if (_history.TryPrevious(out string previous)) SetLine(previous);
+                    break;
+                case KeyCode.DownArrow:
+                    if (_history.TryNext(out string next)) SetLine(next);
+                    break;
+                case KeyCode.Tab: CompleteLine(); break;
+                case KeyCode.Return:
+                case KeyCode.KeypadEnter: ProcessCurrentInput(); break;
+                default: return;
             }
-            else if (keyboard.tabKey.wasPressedThisFrame) CompleteLine();
+            e.StopImmediatePropagation();
+            inputField.focusController?.IgnoreEvent(e);
         }
 
         private void SetLine(string text)
         {
-            inputField.text = text;
-            inputField.caretPosition = text.Length;
+            inputField.value = text;
+            inputField.SelectRange(text.Length, text.Length);
         }
 
         private void CompleteLine()
         {
-            string line = inputField.text;
+            string line = inputField.value;
             if (line.Length == 0 || line[0] != '~' || line.IndexOf(' ') >= 0) return;
 
             string completed = CommandHistory.Complete(CommandManager.ListNames(), line, _completions);
@@ -161,8 +178,9 @@ namespace TheRavine.Base
         {
             this.logger = logger;
             this.actionMapController = actionMapController;
-            _touchButton = FindTouchButton();
-            terminalObject.SetActive(false);
+            if (scriptEditor == null) scriptEditor = gameObject.AddComponent<ScriptEditorPresenter>();
+            if (inputUI == null) inputUI = gameObject.AddComponent<RiveInputUI>();
+            Build();
             SkillGraphLauncher.Ensure();
 #if UNITY_EDITOR
             TheRavine.Overlay.F3Overlay.Ensure();
@@ -199,7 +217,8 @@ namespace TheRavine.Base
                 new MarketCommand(),
                 new BountyCommand(),
                 new LessonCommand(),
-                new NewsCommand(),
+                new NewsCommand(),
+
                 new CaravanCommand(),
                 new LoanCommand()
             );
@@ -309,33 +328,23 @@ namespace TheRavine.Base
         public void ReleaseWorld()
         {
             interpreter?.CancelAll();
-            if (terminalObject != null) terminalObject.SetActive(false);
-        }
-
-        private void HandleEnter() => ProcessCurrentInput();
-
-        private void OnInputSubmit(string value) => ProcessCurrentInput();
-
-        private void OnInputEndEdit(string value)
-        {
-            if (terminalObject.activeSelf && !string.IsNullOrEmpty(value))
-            {
-                inputField.Select();
-                inputField.ActivateInputField();
-            }
+            typing = null;
+            escape.Disable();
+            opened = false;
+            scriptEditor.SetEditorActive(false);
+            UiKit.Show(backdrop, false);
         }
 
         private void ProcessCurrentInput()
         {
-            var raw = inputField.text;
+            var raw = inputField.value;
             if (string.IsNullOrWhiteSpace(raw)) return;
 
             var input = raw.TrimEnd('\r', '\n');
             _history.Add(input);
-            inputField.text = string.Empty;
+            inputField.value = string.Empty;
 
-            inputField.Select();
-            inputField.ActivateInputField();
+            AlwaysFocusedInput.Focus(inputField);
 
             ProcessInput(input, true);
         }
@@ -398,24 +407,23 @@ namespace TheRavine.Base
             _worldEvents?.Dispose();
             interpreter?.Dispose();
             _context?.Dispose();
+            if (escape != null)
+            {
+                escape.performed -= OnEscape;
+                escape.Dispose();
+            }
+            touchSettings?.Dispose();
+            layer?.Dispose();
         }
 
         private void OnDisable()
         {
-            _confirmBinding?.Unbind();
             if (_toggle != null)
             {
                 _toggle.performed -= OnToggle;
                 _toggle.Dispose();
             }
             GestureCommandBus.OnGestureCommand -= ProcessGesture;
-
-            if (inputField != null)
-            {
-                inputField.onValidateInput = null;
-                inputField.onSubmit.RemoveListener(OnInputSubmit);
-                inputField.onEndEdit.RemoveListener(OnInputEndEdit);
-            }
         }
     }
 }

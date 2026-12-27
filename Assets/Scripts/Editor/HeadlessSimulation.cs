@@ -161,11 +161,7 @@ public static class HeadlessSimulation
 
         // FreeScene keeps the experiment root inactive; activate it in memory for the benchmark run without saving the scene.
         if (!manager.gameObject.activeSelf) manager.gameObject.SetActive(true);
-        if (SessionState.GetBool(RenderKey, false))
-        {
-            var dashboard = manager.GetComponent<SimulationDebugDashboard>();
-            if (dashboard != null && !dashboard.enabled) dashboard.enabled = true;
-        }
+        if (SessionState.GetBool(RenderKey, false)) manager.gameObject.AddComponent<RenderedBenchmark>();
 
         SessionState.SetString(StartUtcKey, DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
         Debug.Log($"{LogPrefix}replicate {SessionState.GetInt(IndexKey, 0)}: scene {SessionState.GetString(SceneKey, ScenePath)}, rules {AssetDatabase.GetAssetPath(rules)}");

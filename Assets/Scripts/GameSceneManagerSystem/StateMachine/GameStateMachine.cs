@@ -22,7 +22,7 @@ namespace TheRavine.Base
         {
             if (GraphicsDeviceAvailability.HasDevice)
             {
-                if (inventoryCanvas != null) inventoryCanvas.renderMode = RenderMode.WorldSpace;
+                UiKit.Retire(inventoryCanvas);
                 if (help != null) help.SetActive(false);
                 if (ui != null) ui.SetActive(false);
             }
@@ -40,7 +40,6 @@ namespace TheRavine.Base
             if (!GraphicsDeviceAvailability.HasDevice) return;
             if (ui != null) ui.SetActive(true);
             if (help != null) help.SetActive(true);
-            if (inventoryCanvas != null) inventoryCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
             FaderOnTransit.Instance.FadeOut(null);
         }
 

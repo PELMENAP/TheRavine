@@ -37,7 +37,7 @@ Source of truth: `Assets/Resources/UI/DesignTokens.uss`. A UI Toolkit sheet uses
 
 - UI Toolkit: `UiStyle.Apply` loads the tokens sheet, the sheets of the panel and the monospaced font; `UiStyle.Reading` sets the reading font on sentences.
 - `Painter2D` cannot read USS variables: `SkillGraphPalette` and `MarketPalette` mirror the tokens they draw with; change both in one commit.
-- uGUI: colours are `[SerializeField]` fields whose values are taken from the token table below.
+- Runtime screens use C# visual trees. `UiLayer` owns the document, `UiKit` supplies shared controls and viewfinder corners.
 
 | Group | Tokens |
 |---|---|
@@ -112,7 +112,7 @@ Two families with fixed roles, both in `Assets/Resources/UI/Fonts/`:
 
 ## 10. Motion and sound
 
-- Motion is dry and instrumental, like a relay or a lens focusing. Only LitMotion; bounce and elastic eases are forbidden; no scale animation on uGUI hierarchies.
+- Motion is dry and instrumental, like a relay or a lens focusing. Only LitMotion; bounce and elastic eases are forbidden.
 - Hover or focus: 60–90 ms, `Ease.OutQuad`.
 - Context indicator in or out: 100–140 ms, `Ease.OutCubic`.
 - Window open: 120–160 ms, backdrop fade plus a 4 px shift.
@@ -125,7 +125,7 @@ Two families with fixed roles, both in `Assets/Resources/UI/Fonts/`:
 
 | Layer | Technology | Code |
 |---|---|---|
-| HUD, inventory | uGUI, 9-slice | `UIInventory`, `UIInventorySlot`, `UIDragger`, `WorldEditFeedback` |
+| HUD, inventory | UI Toolkit, pointer capture, non-picking feedback | `UIInventory`, `UIInventorySlot`, `UIDragger`, `WorldEditFeedback` |
 | World labels | world-space `TextMeshPro`, billboard by `ViewOrientedTransform` | `EntityView` |
 | Graphs and inspectors | UI Toolkit runtime, `Painter2D` | `SkillGraphPanel`, `SkillGraphCanvas`, `SkillNodeElement` |
 | Windows of the player (modal, one shell with tabs) | UI Toolkit runtime, `Painter2D` | `WindowPanel`, `WindowTab`, `UiStyle`; `BodyReasonsPanel`, `SkillGraphPanel`, `ColonyBoardPanel`, `MarketPanel`, `SlotPanel`, `ChroniclePanel`, `EventLogPanel`, `ViewPanel` |
@@ -134,10 +134,10 @@ Two families with fixed roles, both in `Assets/Resources/UI/Fonts/`:
 | Body stack (health, energy, cold lines) | UI Toolkit runtime, non-modal | `BodyStackPanel`, `BodyStackLauncher`, `BodyStackRule` |
 | Held blow; recovery of strike, block, dodge | UI Toolkit runtime, non-modal | `RecoveryPanel`, `ChargePanel`, `RecoveryLauncher` |
 | Craft readout (above the craft cells) | UI Toolkit runtime, non-modal | `CraftPanel`, `CraftView`, `CraftService` |
-| F3 overlay | uGUI, `TextMeshPro` | `F3Overlay` |
-| Debug windows, off by default | IMGUI (`OnGUI`) | `SimulationDebugDashboard`, `ColonyCanvasView` |
-| Terminal | uGUI | `docs/map/terminal.md` |
-| Main menu | live scene plus a thin overlay | `WorldManagerUI`, `SettingsUI` |
+| F3 overlay | UI Toolkit, editor only | `F3Overlay` |
+| Terminal and Rive | UI Toolkit, plain text | `docs/map/terminal.md` |
+| Main menu, network and pause | UI Toolkit over the live scene | `WorldManagerUI`, `SettingsUI`, `NetworkUIController`, `PauseUI` |
+| Gesture library | UI Toolkit, `Painter2D` | `GesturePreview`, `GestureLibraryView` |
 
 - Main menu: the title sits on the calm part of the live scene, not over creatures; one primary action and at most one secondary, nothing stacked under them, no badges or pills.
 - A modal or a text input switches input maps through `ActionMapController`; closing restores the previous map.

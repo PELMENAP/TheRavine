@@ -1,66 +1,56 @@
+using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace TheRavine.Extensions
 {
-    // Draws the strokes of one gesture sample inside its rect.
-    public class GesturePreview : MaskableGraphic
+    // Saved samples are normalized by PDollar. Live samples retain screen pixels.
+    public sealed class GesturePreview : VisualElement
     {
-        private const float Thickness = 2f;
+        private IReadOnlyList<Point> points;
+        private bool live;
 
-        private Point[] _points;
-
-        public void Show(Gesture gesture)
+        public GesturePreview()
         {
-            _points = gesture.Points;
-            SetVerticesDirty();
+            generateVisualContent += Draw;
         }
 
-        protected override void OnPopulateMesh(VertexHelper vh)
+        public void Show(IReadOnlyList<Point> source, bool recording = false)
         {
-            vh.Clear();
-            if (_points == null || _points.Length < 2) return;
-
-            Vector2 min = new(_points[0].X, _points[0].Y), max = min;
-            foreach (Point point in _points)
-            {
-                Vector2 p = new(point.X, point.Y);
-                min = Vector2.Min(min, p);
-                max = Vector2.Max(max, p);
-            }
-
-            Rect rect = rectTransform.rect;
-            float scale = (Mathf.Min(rect.width, rect.height) - Thickness) / Mathf.Max(max.x - min.x, max.y - min.y, 1e-3f);
-            Vector2 middle = (min + max) * 0.5f;
-
-            for (int i = 1; i < _points.Length; i++)
-            {
-                if (_points[i].StrokeID != _points[i - 1].StrokeID) continue;
-                AddSegment(vh, Place(_points[i - 1], middle, scale, rect.center), Place(_points[i], middle, scale, rect.center));
-            }
+            points = source;
+            live = recording;
+            MarkDirtyRepaint();
         }
 
-        // Gesture points grow downwards, a rect grows upwards.
-        private static Vector2 Place(Point point, Vector2 middle, float scale, Vector2 center) =>
-            center + new Vector2(point.X - middle.x, middle.y - point.Y) * scale;
-
-        private void AddSegment(VertexHelper vh, Vector2 from, Vector2 to)
+        private void Draw(MeshGenerationContext context)
         {
-            Vector2 along = to - from;
-            if (along.sqrMagnitude < 1e-6f) return;
-
-            along = along.normalized * (Thickness * 0.5f);
-            Vector2 side = new(-along.y, along.x);
-            from -= along;
-            to += along;
-
-            int first = vh.currentVertCount;
-            vh.AddVert(from - side, color, Vector2.zero);
-            vh.AddVert(from + side, color, Vector2.zero);
-            vh.AddVert(to + side, color, Vector2.zero);
-            vh.AddVert(to - side, color, Vector2.zero);
-            vh.AddTriangle(first, first + 1, first + 2);
-            vh.AddTriangle(first, first + 2, first + 3);
+            if (points == null || points.Count < 2) return;
+            Vector2 min = new(points[0].X, points[0].Y), max = min;
+            if (!live)
+            {
+                for (int i = 1; i < points.Count; i++)
+                {
+                    Vector2 p = new(points[i].X, points[i].Y);
+                    min = Vector2.Min(min, p);
+                    max = Vector2.Max(max, p);
+                }
+            }
+            float scale = (Mathf.Min(contentRect.width, contentRect.height) - 4f) /
+                          Mathf.Max(max.x - min.x, max.y - min.y, 0.001f);
+            var pen = context.painter2D;
+            pen.strokeColor = resolvedStyle.color;
+            pen.lineWidth = 2f;
+            pen.BeginPath();
+            for (int i = 0; i < points.Count; i++)
+            {
+                Point p = points[i];
+                Vector2 at = live
+                    ? this.WorldToLocal(RuntimePanelUtils.ScreenToPanel(panel, new Vector2(p.X, Screen.height + p.Y)))
+                    : contentRect.center + (new Vector2(p.X, p.Y) - (min + max) * 0.5f) * scale;
+                if (i == 0 || p.StrokeID != points[i - 1].StrokeID) pen.MoveTo(at);
+                else pen.LineTo(at);
+            }
+            pen.Stroke();
         }
     }
 }

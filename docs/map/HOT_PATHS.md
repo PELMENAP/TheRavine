@@ -123,7 +123,7 @@ Zero allocation: Burst jobs over preallocated `NativeArray`s, no `List`, no LINQ
 | Chemistry | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs`, `ChemistryMath.cs`, `ChemistryField.cs` in the same folder | whole files |
 | Food index | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `TickEcologySlice`, `DrawSoil`, `TryAddFruit`, `CopyChunkKeys`, `MapGenerator.CopyLoadedChunkKeys`, `TryClaim` |
 
-Allocation tests: `CellTests.SchedulingTheChunkTickAllocatesNothing`, `CellViewTests`. `BiosphereView.LateUpdate` draws cached `float4` instances.
+Allocation tests: `CellTests.SchedulingTheChunkTickAllocatesNothing`, `CellViewTests`. `CellRenderer.LateUpdate` draws cached `float4` instances.
 ## Rendering
 
 `FarObjectRenderer`, `GrassSystem`, `EndlessTerrain`, `EndlessLiquids`, `RavineBackdrop`, `ExploredRelief`, `FarLand`, `ParticleService`: `Tick`/`Render` each frame, cached ids; `ParticlePoolTests`.

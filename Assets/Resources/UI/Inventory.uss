@@ -1,0 +1,30 @@
+.inventory { width: 1000px; height: 80%; margin-bottom: 72px; }
+.inventory-body { flex-grow: 1; flex-direction: row; min-height: 0; }
+.inventory-detail { width: 32%; margin-left: 16px; padding-left: 16px; border-left-width: 1px; border-color: var(--ravine-border-subtle); }
+.inventory-preview { width: 96px; height: 96px; margin-bottom: 12px; }
+.inventory-bar { position: absolute; bottom: 16px; align-self: center; flex-direction: row; }
+.inventory-slot {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    margin: 4px;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--ravine-surface-slot);
+    border-radius: 0;
+}
+.inventory-slot:hover { background-color: var(--ravine-surface-hover); }
+.zone-bag { --ravine-corner: var(--ravine-zone-bag); }
+.zone-equip { --ravine-corner: var(--ravine-zone-equip); }
+.zone-craft { --ravine-corner: var(--ravine-zone-craft); }
+.zone-pouch { --ravine-corner: var(--ravine-zone-pouch); }
+.zone-analysis { --ravine-corner: var(--ravine-zone-analysis); }
+.inventory-selected { --ravine-corner: var(--ravine-reticle-active); background-color: var(--ravine-surface-hover); }
+.inventory-icon { width: 40px; height: 40px; }
+.inventory-flawed { opacity: 0.6; }
+.inventory-notch { position: absolute; left: 8px; bottom: 8px; width: 8px; height: 8px; background-color: var(--ravine-signal-refusal); }
+.inventory-count { position: absolute; right: 4px; bottom: 4px; font-size: 13px; padding: 0 4px; -unity-text-align: middle-right; background-color: var(--ravine-surface-canvas); }
+.inventory-key { position: absolute; left: 4px; top: 4px; color: var(--ravine-ink-secondary); font-size: 12px; }
+.inventory-ghost { position: absolute; translate: -50% -50%; width: 48px; height: 48px; opacity: 0.84; }
+.inventory-popup { position: absolute; width: 224px; }
+.inventory-progress { height: 4px; background-color: var(--ravine-zone-craft); }

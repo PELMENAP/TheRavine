@@ -26,17 +26,11 @@ Timing on shared runners is noise. `tools/benchmarks/budgets.json` is policy (li
 - Availability is explicit: `State` (`Disabled`, `Unsupported`, `Warming`, `Active`), `GpuAvailable`, `RenderThreadAvailable`. Batch mode, a null graphics device and a player without Frame Timing Stats report `Unsupported` and nothing else changes.
 - Frame Timing Stats is enabled for development builds only (`FrameTimingBuildSetup`, restored after the build). In the editor, enable it in Player Settings.
 
-## Performance window
-
-`SimulationDebugDashboard` owns `PerfDiagnosticsPanel`. Toggle: `<Keyboard>/f4` (field `perfToggleBinding`); F1 is the control hints and F3 the FPS overlay. It opens only while the gameplay input map is active, like the F3 overlay.
-
-- Debug tooling only: `Debug.isDebugBuild` and `WorldAuthority.IsSoloAuthority` (docs/SECURITY.md, section 3). A release build or a shared session never shows the window, and the existing dashboard follows the same gate.
-- Shows: bottleneck and availability, frame mean and P50/P95/P99, main-thread, render-thread and GPU time, agents, active agents of the last tick batch, scheduled instinct/utility/survey rows (dense or sparse), the render scale, and the last comparison.
-- Hidden, it polls no frame timings, observes no scheduling counters and builds no strings.
+The editor runner attaches `RenderedBenchmark` for a rendered comparison only. It samples in a solo debug session with a graphics device and writes the JSON report requested by `-benchRenderOut`.
 
 ## Render scale comparison
 
-The button in the window runs 1.0, then 0.5: 2 s warm-up and 6 s measurement each. The scale goes through `IRenderScaleControl` on `ClientGraphics`: only the runtime pipeline instance is changed, saved settings and the shared URP asset are not written, and the previous scale returns when the run ends, is cancelled, the window closes, the dashboard is disabled, or the pipeline is rebuilt by a settings change. In batch mode or without a device the request is refused.
+The rendered benchmark runs 1.0, then 0.5: 2 s warm-up and 6 s measurement each. The scale goes through `IRenderScaleControl` on `ClientGraphics`: only the runtime pipeline instance is changed, saved settings and the shared URP asset are not written, and the previous scale returns when the run ends, is cancelled, the runner is disabled, or the pipeline is rebuilt by a settings change. In batch mode or without a device the request is refused.
 
 The verdict `Sensitive` (GPU frame time, or the total frame time when the GPU time is missing, at most 85% of the native one) is supporting evidence of a GPU limit. It is not proof: a lower scale also shrinks render-thread work and fill-bound post-processing. `Insensitive` does not exclude the GPU either.
 

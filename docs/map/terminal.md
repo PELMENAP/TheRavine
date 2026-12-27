@@ -33,8 +33,10 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 ## Opening
 
 - The key left of `1` (`<Keyboard>/backquote`, "ё" in the Russian layout) opens the console while the Gameplay map is active and closes it from any map.
-- With Shift the key types `~`; in the script editor or another text field it types its letter. `Terminal.DropToggleCharacter` keeps the opening press out of the line.
-- The console starts closed. The button of the prefab is found by its `SetActiveTerminal` call and shown only with touch control (`TouchButton.IsTouchControl`).
+- Shift types `~`. `Terminal.EditLine` consumes the opening press, Up/Down, Tab and Enter. Escape closes the editor first, then the console.
+- `Terminal` and `ScriptEditorPresenter` share a UI Toolkit document and `Assets/Resources/UI/Terminal.uss`. Only the UI map is enabled while typing.
+- `CommandContext` buffers 50 lines of 512 characters with markup disabled. Only an open console flushes dirty output.
+- `RiveInputUI` submits integers for waiting readers. The editor numbers source lines up to `RiveParser.MaxSourceLength` and shows parser or runtime errors.
 
 ## Commands
 
@@ -106,7 +108,8 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 - `PointCloudRecognizerPlus` and `Geometry` in `PointCloudRecognizer.cs`; `GestureRepository` loads and saves the library with limits.
 - `PointCloudRecognizerPlus` compares both ways: unmatched template points add to the distance. Below `minScore` nothing is dispatched.
 - Entries of one name are samples of one gesture (`MaxSamples`); the closest sample decides.
-- `GestureLibraryView` keeps one `GestureEntryItem` row per name; `GesturePreview` draws the sample on show, created in code inside the row prefab.
+- `GestureLibraryView` keeps one `GestureEntryItem` row per name; `GesturePreview` draws the sample on show, with Painter2D in a pooled row.
+- `GestureRecognizer` uses the gameplay actions for Alt drawing and UI input for recording in the library. Renaming updates all samples together. Sheet: `Assets/Resources/UI/GestureEditor.uss`.
 - `GestureCommandBus` dispatches a recognised gesture; `Terminal` sends a name that is a number to `get`, any other to `ProcessInput`.
 
 ## Invariants

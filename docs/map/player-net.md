@@ -103,7 +103,7 @@ Connections use protocol version 15; the world snapshot carries build-cell objec
 - Save: `WorldState.playerSkills` (`PlayerSkillSave`), written by `PlayerEntity.CaptureSkills` before autosave for the host player only.
 
 ## Player tick
-
+- `PlayerUiInput` switches local control to `PlayerControlMode.Dialogue` while typing so direct keyboard reads stop along with the gameplay actions.
 - `TerrainPhysicsResolver.Resolve` first pushes the body out of object shapes (`MapGenerator.ResolveObstacles`, swept from the previous resolved position), then resolves the ground.
 - Terrain contact samples the same triangle split as the near terrain mesh. The resolver checks intervening positions
   before resolving vertical contact. An uphill crossing into a steep face or into terrain above the allowed step or airborne trajectory clips horizontal movement.

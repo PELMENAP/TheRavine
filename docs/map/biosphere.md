@@ -28,7 +28,7 @@ The view uses the local camera pivot, then the main camera or an active game cam
 | `CellBodyJob` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellBodyJob.cs` | Bodies of bonded cells per chunk, measured only for the log (`BiosphereSystem.SampleBodies`) |
 | `CellReseeder` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellReseeder.cs` | Permanent reseeding: a founder budget per chunk, species weighted down by their world count |
 | `BiosphereTools` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereTools.cs` | Editor and debug-build component: inspector buttons to seed, kill and reseed (`BiosphereToolsEditor`) |
-| `BiosphereView` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereView.cs` | Indirect instancing (`BiosphereCell.shader`, fallback) and debug panel while `biosphereViewEnabled` |
+| `CellRenderer` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellRenderer.cs` | Indirect instancing (`BiosphereCell.shader`, fallback) while `biosphereViewEnabled` |
 | `CellInstances` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellInstances.cs` | Single-pass Burst job writing compact `float4` instances grouped by species and type around the camera |
 | `CellLook` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellLook.cs` | Colour, `CellShape` and scale tables from `cellSpecies` and `biosphereCellTypes` |
 | `BiosphereParams` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereParams.cs` | Blittable scalars of the rules, `RulesFrame.Biosphere` |
@@ -66,7 +66,7 @@ The view uses the local camera pivot, then the main camera or an active game cam
    (`ChemistryView.Toxicity`); `Collect` hands results to `CritterSystem`, in transit they are the critters' stock. A fruit carries the dose of its cell (`FruitOrigin.ToxinOf`).
    `ElementMass` accumulation in `CellTickJob.Finish` is gated by `ComputeMass` / `RequestElementMass`; `SimulationLog` calls `SampleElementMass`.
    With `lifeJobsDeferred` `Tick` first closes the previous tick, syncs, reseeds, schedules and returns; the chains run across the frame boundary, with `FruitSearchCells` cached at schedule time.
-   `SampleEnergy`, `SimulationLog.Sample`, `SeedAround` and `Dispose` close the open tick first, and `SyncChunks` runs only after that; `BiosphereView` draws its last frame while one is open.
+   `SampleEnergy`, `SimulationLog.Sample`, `SeedAround` and `Dispose` close the open tick first, and `SyncChunks` runs only after that; `CellRenderer` draws its last frame while one is open.
    Emigrants: `TryFindFree` also takes a neighbour outside the chunk; the child (position, species, share of energy, mutated `CellGene` snapshot) goes to the outbox `ChunkBiosphere.Emigrants`
    (`biosphereEmigrantsPerChunkTick`; full means no division, 0 means no crossing; spores have their own `biosphereSporesPerChunkTick` on top of it).
    The parent pays `cellDivideCost` and the share at once, the child's content share returns to the field.
@@ -84,7 +84,7 @@ The view uses the local camera pivot, then the main camera or an active game cam
 
 ## Appearance
 
-`CellInstances.Rebuild` queries `ChunksByKey` over the view square and filters exact distances in Burst. The optional statistics panel defaults off.
+`CellInstances.Rebuild` queries `ChunksByKey` over the view square and filters exact distances in Burst.
 
 Species give colour and `CellShape`, the cell type gives scale and tint, energy shrinks the cell. All of it is data in
 `SimulationRules` and only draws: no simulation code reads it. Cells farther than `biosphereViewRadius` from the view point

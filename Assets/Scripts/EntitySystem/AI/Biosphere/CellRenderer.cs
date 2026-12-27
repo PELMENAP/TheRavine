@@ -1,4 +1,3 @@
-using System.Text;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
@@ -6,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace TheRavine.EntitySystem.Biosphere
 {
-    public sealed class BiosphereView : MonoBehaviour
+    public sealed class CellRenderer : MonoBehaviour
     {
         private const int BatchLimit = 1023;
         private const string IndirectShaderName = "The Ravine/Biosphere/CellInstanced";
@@ -37,35 +36,15 @@ namespace TheRavine.EntitySystem.Biosphere
         private Matrix4x4[] _fallbackBatch;
         private int _seen = -1;
         private Vector3 _builtAt;
-        private bool _panel;
-        private string _panelText = string.Empty;
-        private GUIStyle _style;
-        private StringBuilder _text;
-        private string[] _speciesHex;
-        private int[] _lastPanelCounts;
-        private int _lastPanelCells = -1;
-        private int _lastPanelTotal = -1;
-        private int _lastPanelAlive = -1;
-
-        public static BiosphereView Create(BiosphereSystem system, CellLook look, bool panel)
+        public static CellRenderer Create(BiosphereSystem system, CellLook look)
         {
-            var go = new GameObject("BiosphereView") { hideFlags = HideFlags.DontSave };
-            var view = go.AddComponent<BiosphereView>();
+            var go = new GameObject("CellRenderer") { hideFlags = HideFlags.DontSave };
+            var view = go.AddComponent<CellRenderer>();
             view._system = system;
             view._look = look;
-            view._panel = panel;
             view._materials = new Material[look.Groups];
             view._groupProps = new MaterialPropertyBlock[look.Groups];
             for (int g = 0; g < look.Groups; g++) view._groupProps[g] = new MaterialPropertyBlock();
-            if (!panel) return view;
-            view._text = new StringBuilder(256);
-            view._lastPanelCounts = new int[look.SpeciesCount];
-            view._speciesHex = new string[look.SpeciesCount];
-            for (int k = 0; k < look.SpeciesCount; k++)
-            {
-                Color32 c = look.SpeciesColor[k];
-                view._speciesHex[k] = $"<color=#{c.r:X2}{c.g:X2}{c.b:X2}>";
-            }
             return view;
         }
 
@@ -100,7 +79,6 @@ namespace TheRavine.EntitySystem.Biosphere
                 EnsureMode();
                 if (_useIndirect) UploadIndirect(at);
             }
-            if (_panel) BuildPanel();
         }
 
         private void EnsureMode()
@@ -298,46 +276,6 @@ namespace TheRavine.EntitySystem.Biosphere
             _meshes[index] = temp.GetComponent<MeshFilter>().sharedMesh;
             Destroy(temp);
             return _meshes[index];
-        }
-
-        private void BuildPanel()
-        {
-            int cells = _system.CellCount;
-            int total = _instances.Total;
-            int alive = _system.SpeciesAlive;
-            bool changed = cells != _lastPanelCells || total != _lastPanelTotal || alive != _lastPanelAlive;
-            for (int k = 0; k < _look.SpeciesCount; k++)
-            {
-                int c = _system.SpeciesCells(k);
-                if (c != _lastPanelCounts[k])
-                {
-                    _lastPanelCounts[k] = c;
-                    changed = true;
-                }
-            }
-            if (!changed) return;
-
-            _lastPanelCells = cells;
-            _lastPanelTotal = total;
-            _lastPanelAlive = alive;
-
-            _text.Clear();
-            _text.Append("cells ").Append(cells).Append("   drawn ").Append(total)
-                 .Append("   species ").Append(alive).Append('/').Append(_system.SpeciesDefined).Append('\n');
-            for (int k = 0; k < _look.SpeciesCount; k++)
-            {
-                _text.Append(_speciesHex[k])
-                     .Append(_look.SpeciesShape[k]).Append(' ').Append(_look.SpeciesName[k]).Append("</color> ")
-                     .Append(_lastPanelCounts[k]).Append('\n');
-            }
-            _panelText = _text.ToString();
-        }
-
-        private void OnGUI()
-        {
-            if (!_panel || string.IsNullOrEmpty(_panelText)) return;
-            _style ??= new GUIStyle(GUI.skin.box) { richText = true, alignment = TextAnchor.UpperLeft, fontSize = 13 };
-            GUI.Box(new Rect(10f, 10f, 260f, 22f + 18f * _look.SpeciesCount), _panelText, _style);
         }
 
         private void OnDestroy()

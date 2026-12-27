@@ -280,21 +280,18 @@ public class CellViewTests
     }
 
     [Test]
-    public void BiosphereViewRespectsBuiltAndPendingGuardsInHeadlessMode()
+    public void CellRendererRespectsBuiltAndPendingGuardsInHeadlessMode()
     {
         using var system = new BiosphereSystem(_rules);
-        var view = BiosphereView.Create(system, _look, panel: false);
+        var view = CellRenderer.Create(system, _look);
         try
         {
-            var lateUpdate = typeof(BiosphereView).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            var draw = typeof(BiosphereView).GetMethod("Draw", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var lateUpdate = typeof(CellRenderer).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var draw = typeof(CellRenderer).GetMethod("Draw", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             var pendingField = typeof(BiosphereSystem).GetField("_pending", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            var instancesField = typeof(BiosphereView).GetField("_instances", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var instancesField = typeof(CellRenderer).GetField("_instances", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             var instances = (CellInstances)instancesField.GetValue(view);
 
-            Assert.IsFalse(_rules.BiosphereViewPanel);
-            foreach (string field in new[] { "_text", "_lastPanelCounts", "_speciesHex" })
-                Assert.IsNull(typeof(BiosphereView).GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(view));
             Assert.IsFalse(instances.Built);
             Assert.DoesNotThrow(() => draw.Invoke(view, null));
 

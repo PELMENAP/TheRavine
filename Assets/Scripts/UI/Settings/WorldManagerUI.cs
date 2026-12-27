@@ -1,332 +1,145 @@
 using System;
-using System.Collections.Generic;
-using System.Collections.Specialized;
 using UnityEngine;
-using UnityEngine.UI;
-using TMPro;
-using R3;
-using ObservableCollections;
+using UnityEngine.UIElements;
 using Cysharp.Threading.Tasks;
+using ObservableCollections;
+using static UiKit;
 
 namespace TheRavine.Base
 {
-    public class WorldManagerUI : MonoBehaviour
+    public sealed class WorldManagerUI : MonoBehaviour
     {
-        [Header("Управление мирами")]
-        [SerializeField] private Transform worldsContainer;
-        [SerializeField] private GameObject worldItemPrefab;
-        [SerializeField] private Button createWorldButton;
-        [SerializeField] private Button confirmCreateWorldButton;
-        [SerializeField] private Button cancelCreateWorldButton;
-        [SerializeField] private Button backToWorldList;
-        [SerializeField] private TMP_InputField newWorldNameInput;
-        [SerializeField] private GameObject createWorldPanel;
-        [SerializeField] private GameObject chooseWorldPanel;
-        [SerializeField] private GameObject editWorldPanel;
+        private WorldRegistry registry;
+        private VisualElement page, controls, listPage, editPage, confirm;
+        private Label status, question;
+        private TextField nameInput;
+        private ScrollView list;
+        private string deleting;
+        private bool busy;
 
-        [Header("Подтверждение удаления")]
-        [SerializeField] private GameObject confirmDeletePanel;
-        [SerializeField] private Button confirmDeleteButton;
-        [SerializeField] private Button cancelDeleteButton;
-        [SerializeField] private TMP_Text confirmDeleteText;
-        
-        private RavineLogger _logger;
-        private WorldRegistry _worldRegistry;
-        private CompositeDisposable _disposables = new();
-        private readonly Dictionary<string, WorldItemUI> _worldItems = new();
-        private UniTaskCompletionSource<bool> _deleteConfirmation;
-
-        private string _editingWorldId;
-
-        private void Start()
+        public void Build(VisualElement parent, VisualElement navigation)
         {
-            _worldRegistry = ServiceLocator.GetService<WorldRegistry>();
-            _logger = ServiceLocator.GetService<RavineLogger>();
-            
-            InitializeUI();
-            BindToModel();
+            registry = ServiceLocator.GetService<WorldRegistry>();
+            controls = navigation;
+            page = parent;
+            listPage = Box(page, "menu-page");
+            var creation = Box(listPage, "ui-row");
+            Text(creation, "Новый мир");
+            nameInput = UiKit.Input(creation, WorldRegistry.MaxWorldNameLength);
+            Press(creation, "Создать", () => Run(Create));
+            list = Scroll(listPage);
+            confirm = Box(page, "menu-page");
+            question = UiStyle.Reading(Text(confirm, ""));
+            Press(confirm, "Удалить мир", () => Run(Delete));
+            Press(confirm, "Отмена", ReturnToList);
+            editPage = Box(page, "menu-page");
+            status = UiStyle.Reading(Text(page, "", "ui-note"));
+            registry.AvailableWorlds.CollectionChanged += Changed;
+            ReturnToList();
+            Note(registry.LastLoadError);
         }
 
-        private void InitializeUI()
-        {
-            createWorldButton.onClick.AddListener(OnCreateWorldButtonClick);
-            confirmCreateWorldButton.onClick.AddListener(OnConfirmCreateWorld);
-            cancelCreateWorldButton.onClick.AddListener(OnCancelCreateWorld);
-            backToWorldList.onClick.AddListener(OnBackToWorldList);
+        private void Changed(in NotifyCollectionChangedEventArgs<string> change) => Refresh();
 
-            if (confirmDeleteButton != null)
-                confirmDeleteButton.onClick.AddListener(OnConfirmDelete);
-            if (cancelDeleteButton != null)
-                cancelDeleteButton.onClick.AddListener(OnCancelDelete);
-            if (confirmDeletePanel != null)
-                confirmDeletePanel.SetActive(false);
-            
-            ShowPanel(PanelType.WorldList);
+        private void Refresh()
+        {
+            list.Clear();
+            foreach (string id in registry.AvailableWorlds)
+                WorldItemUI.AddRow(list, registry, id, () => Run(() => Load(id, true)),
+                    () => Run(() => Load(id, false)), () =>
+                    {
+                        deleting = id;
+                        Set(question, $"Удалить мир «{Limit(id, WorldRegistry.MaxWorldNameLength)}» и его сохранения?");
+                        Switch(confirm);
+                    });
+            if (list.childCount == 0) Text(list, "Сохранённых миров пока нет.");
         }
 
-        private void BindToModel()
+        private void Switch(VisualElement selected)
         {
-            _worldRegistry.AvailableWorlds.CollectionChanged += OnWorldsListChanged;
-
-            RebuildWorldsList();
-            
-            _worldRegistry.CurrentWorldId
-                .Skip(1)
-                .Subscribe(_ => RefreshWorldItems())
-                .AddTo(_disposables);
+            Show(listPage, selected == listPage);
+            Show(controls, selected == listPage);
+            Show(editPage, selected == editPage);
+            Show(confirm, selected == confirm);
+            Note("");
         }
 
-        private void OnWorldsListChanged(in NotifyCollectionChangedEventArgs<string> e)
+        private void ReturnToList()
         {
-            switch (e.Action)
+            Switch(listPage);
+            Refresh();
+        }
+
+        private void Note(string message) => Set(status, message);
+
+        private async void Run(Func<UniTask> action)
+        {
+            if (busy) return;
+            if (registry.IsLoading.CurrentValue || !ServiceLocator.GetService<SceneLaunchService>().CanLaunch)
             {
-                case NotifyCollectionChangedAction.Add when e.IsSingleItem:
-                    AddWorldItem(e.NewItem, e.NewStartingIndex);
-                    break;
-                case NotifyCollectionChangedAction.Remove when e.IsSingleItem:
-                    RemoveWorldItem(e.OldItem);
-                    break;
-                default:
-                    RebuildWorldsList();
-                    break;
-            }
-        }
-
-        private void RebuildWorldsList()
-        {
-            foreach (var item in _worldItems.Values)
-            {
-                DestroyWorldItem(item);
-            }
-            _worldItems.Clear();
-            
-            foreach (var worldName in _worldRegistry.AvailableWorlds)
-            {
-                AddWorldItem(worldName, -1);
-            }
-        }
-
-        private void RefreshWorldItems()
-        {
-            foreach (var item in _worldItems.Values)
-            {
-                item.Refresh();
-            }
-        }
-
-        private void AddWorldItem(string worldName, int index)
-        {
-            if (_worldItems.ContainsKey(worldName)) return;
-
-            var worldItem = Instantiate(worldItemPrefab, worldsContainer);
-            
-            if (worldItem.TryGetComponent<WorldItemUI>(out var worldItemComponent))
-            {
-                worldItemComponent.Initialize(
-                    worldName, 
-                    () => OnEnterWorld(worldName),
-                    () => OnDeleteWorld(worldName),
-                    () => OnEditWorldSettings(worldName), 
-                    _logger, 
-                    _worldRegistry);
-                _worldItems.Add(worldName, worldItemComponent);
-
-                if (index >= 0 && index < worldsContainer.childCount)
-                    worldItem.transform.SetSiblingIndex(index);
-            }
-            else
-            {
-                Destroy(worldItem);
-            }
-        }
-
-        private void RemoveWorldItem(string worldName)
-        {
-            if (!_worldItems.Remove(worldName, out var item)) return;
-            DestroyWorldItem(item);
-        }
-
-        private void DestroyWorldItem(WorldItemUI item)
-        {
-            if (item == null) return;
-            item.transform.SetParent(null, false);
-            Destroy(item.gameObject);
-        }
-
-        private async void OnEnterWorld(string worldName)
-        {
-            try
-            {
-                bool success = await EnterWorldAndStartGameAsync(worldName);
-                if (!success)
-                {
-                    _logger.LogError($"Не удалось войти в мир: {worldName}");
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex.Message);
-            }
-        }
-
-        private async UniTask<bool> EnterWorldAndStartGameAsync(string worldName)
-        {
-            var scenes = ServiceLocator.GetService<SceneLaunchService>();
-            if (!scenes.CanLaunch || _worldRegistry.IsLoading.CurrentValue) return false;
-            if (!await _worldRegistry.LoadWorldAsync(worldName) || this == null ||
-                _worldRegistry.CurrentWorldId.CurrentValue != worldName || !await scenes.LaunchGame()) return false;
-            _logger.LogInfo($"Вход в мир '{worldName}' выполнен");
-            return true;
-        }
-
-        private async void OnDeleteWorld(string worldName)
-        {
-            if (!await ShowDeleteConfirmationAsync($"Удалить мир '{worldName}'?"))
+                Note("Дождитесь окончания загрузки.");
                 return;
-
-            bool success = await _worldRegistry.DeleteWorldAsync(worldName);
-            if (!success)
+            }
+            busy = true;
+            page.SetEnabled(false);
+            controls.SetEnabled(false);
+            Note("Загрузка…");
+            try { await action(); }
+            catch (Exception ex) { Note(ex.Message); }
+            finally
             {
-                _logger.LogError($"Не удалось удалить мир: {worldName}");
+                busy = false;
+                page.SetEnabled(true);
+                controls.SetEnabled(true);
             }
         }
 
-        private async void OnEditWorldSettings(string worldName)
+        private async UniTask Create()
         {
-            var success = await _worldRegistry.LoadWorldAsync(worldName);
-            if (success)
+            string id = nameInput.value.Trim();
+            if (!WorldRegistry.IsValidWorldName(id)) Note("Введите имя мира без служебных символов.");
+            else if (registry.AvailableWorlds.Contains(id)) Note("Мир с таким именем уже есть.");
+            else if (!await registry.CreateWorldAsync(id)) Note("Не удалось создать мир.");
+            else if (this != null)
             {
-                _editingWorldId = worldName;
-                ShowPanel(PanelType.EditWorld);
-            }
-            else
-            {
-                _logger.LogError($"Не удалось загрузить мир для редактирования: {worldName}");
-            }
-        }
-
-        private void OnCreateWorldButtonClick()
-        {
-            ShowPanel(PanelType.CreateWorld);
-            newWorldNameInput.text = "";
-        }
-
-        private async void OnConfirmCreateWorld()
-        {
-            try
-            {
-                string worldName = newWorldNameInput.text.Trim();
-                
-                if (!WorldRegistry.IsValidWorldName(worldName))
-                {
-                    _logger.LogWarning($"Недопустимое имя мира: '{worldName}'");
-                    return;
-                }
-
-                if (_worldRegistry.AvailableWorlds.Contains(worldName))
-                {
-                    _logger.LogWarning($"Мир с именем '{worldName}' уже существует");
-                    return;
-                }
-
-                if (!await _worldRegistry.CreateWorldAsync(worldName))
-                {
-                    _logger.LogError($"Не удалось создать мир: {worldName}");
-                    return;
-                }
-
-                if (!await _worldRegistry.LoadWorldAsync(worldName))
-                {
-                    _logger.LogError($"Не удалось загрузить созданный мир: {worldName}");
-                    return;
-                }
-
-                _editingWorldId = worldName;
-                ShowPanel(PanelType.EditWorld);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex.Message);
+                nameInput.value = "";
+                await Load(id, false);
             }
         }
 
-        private async void OnBackToWorldList()
+        private async UniTask Delete()
         {
-            if (!string.IsNullOrEmpty(_editingWorldId))
+            if (await registry.DeleteWorldAsync(deleting)) ReturnToList();
+            else Note("Не удалось удалить мир.");
+        }
+
+        private async UniTask Load(string id, bool launch)
+        {
+            if (!WorldRegistry.IsValidWorldName(id) || !await registry.LoadWorldAsync(id) || registry.CurrentWorldId.CurrentValue != id)
             {
-                await _worldRegistry.SaveCurrentWorldAsync();
-                await _worldRegistry.UnloadWorldAsync();
-                _editingWorldId = null;
+                Note(string.IsNullOrEmpty(registry.LastLoadError) ? "Не удалось загрузить мир." : registry.LastLoadError);
+                return;
             }
-
-            ShowPanel(PanelType.WorldList);
-        }
-
-        private void OnCancelCreateWorld()
-        {
-            ShowPanel(PanelType.WorldList);
-        }
-
-        private void ShowPanel(PanelType panelType)
-        {
-            createWorldPanel?.SetActive(panelType == PanelType.CreateWorld);
-            chooseWorldPanel?.SetActive(panelType == PanelType.WorldList);
-            editWorldPanel?.SetActive(panelType == PanelType.EditWorld);
-        }
-
-        private UniTask<bool> ShowDeleteConfirmationAsync(string message)
-        {
-            if (confirmDeletePanel == null)
+            if (this == null) return;
+            if (launch)
             {
-                _logger.LogWarning("Панель подтверждения удаления не назначена");
-                return UniTask.FromResult(false);
+                if (!await ServiceLocator.GetService<SceneLaunchService>().LaunchGame()) Note("Не удалось войти в мир.");
+                return;
             }
-
-            _deleteConfirmation?.TrySetResult(false);
-            _deleteConfirmation = new UniTaskCompletionSource<bool>();
-
-            if (confirmDeleteText != null)
-                confirmDeleteText.text = message;
-            confirmDeletePanel.SetActive(true);
-
-            return _deleteConfirmation.Task;
-        }
-
-        private void OnConfirmDelete() => ResolveDeleteConfirmation(true);
-
-        private void OnCancelDelete() => ResolveDeleteConfirmation(false);
-
-        private void ResolveDeleteConfirmation(bool result)
-        {
-            if (confirmDeletePanel != null)
-                confirmDeletePanel.SetActive(false);
-
-            var confirmation = _deleteConfirmation;
-            _deleteConfirmation = null;
-            confirmation?.TrySetResult(result);
+            editPage.Clear();
+            var settings = GetComponent<WorldSettingsUI>() ?? gameObject.AddComponent<WorldSettingsUI>();
+            settings.Build(Scroll(editPage), Note, Run);
+            Press(editPage, "Сохранить и вернуться", () => Run(async () =>
+            {
+                if (await registry.SaveCurrentWorldAsync() && await registry.UnloadWorldAsync()) ReturnToList();
+                else Note("Не удалось сохранить или закрыть мир.");
+            }));
+            Switch(editPage);
         }
 
         private void OnDestroy()
         {
-            _disposables?.Dispose();
-
-            if (confirmDeleteButton != null)
-                confirmDeleteButton.onClick.RemoveListener(OnConfirmDelete);
-            if (cancelDeleteButton != null)
-                cancelDeleteButton.onClick.RemoveListener(OnCancelDelete);
-            _deleteConfirmation?.TrySetResult(false);
-            
-            if (_worldRegistry != null)
-            {
-                _worldRegistry.AvailableWorlds.CollectionChanged -= OnWorldsListChanged;
-            }
-        }
-
-        private enum PanelType
-        {
-            WorldList,
-            CreateWorld,
-            EditWorld
+            if (registry != null) registry.AvailableWorlds.CollectionChanged -= Changed;
         }
     }
 }

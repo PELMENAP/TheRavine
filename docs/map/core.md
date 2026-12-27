@@ -92,6 +92,10 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 ## Input
 
+- `UiLayer` owns the document and panel assets. `UiKit` builds controls and disables legacy canvases at runtime. Shared styles and fonts: `Assets/Scripts/Core/UiStyle.cs`.
+- `MenuMainScript` builds the world list, global settings and `NetworkUIController`. Only a loaded world can start a server.
+- `PauseUI` switches the player control mode and action maps. Only the authority can save. Leaving goes through `Bootstrap.SwitchToMainMenu`.
+
 - Generated wrapper: `Assets/Scripts/Core/NewInputSystem/GameInput.cs`. Do not read or edit it.
 - Source of the wrapper: `Assets/Scripts/Core/NewInputSystem/InputAction.inputactions`.
 - `InputBindingAdapter` (`Assets/Scripts/Core/InputBindingAdapter.cs`) binds a UI button and an input action in one object.

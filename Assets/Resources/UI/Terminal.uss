@@ -1,0 +1,17 @@
+.terminal { width: 920px; height: 480px; }
+.terminal--editing { width: 1120px; height: 680px; }
+.terminal-touch { position: absolute; right: 16px; top: 72px; }
+.terminal-log { min-height: 80px; background-color: var(--ravine-surface-canvas); padding: 16px; }
+.terminal--editing .terminal-log { height: 104px; flex-grow: 0; }
+.terminal-output { white-space: normal; font-size: 13px; }
+.terminal-number { width: 112px; flex-grow: 0; }
+.rive { flex-grow: 1; min-height: 0; }
+.rive-body { flex-grow: 1; flex-direction: row; min-height: 0; }
+.rive-files { width: 196px; flex-grow: 0; }
+.rive-scroll { flex-grow: 1; flex-shrink: 1; background-color: var(--ravine-surface-slot); }
+.rive-code { flex-direction: row; align-items: flex-start; min-width: 100%; }
+.rive-numbers { color: var(--ravine-ink-muted); margin: 8px; -unity-text-align: upper-right; white-space: nowrap; }
+.rive-source { margin: 0; padding: 8px; min-height: 256px; min-width: 560px; border-width: 0; }
+.rive-source .unity-text-field__input { white-space: nowrap; -unity-text-align: upper-left; }
+.rive-status { min-height: 24px; padding: 4px; white-space: normal; color: var(--ravine-ink-secondary); }
+.rive-status.ui-note { color: var(--ravine-signal-refusal); }

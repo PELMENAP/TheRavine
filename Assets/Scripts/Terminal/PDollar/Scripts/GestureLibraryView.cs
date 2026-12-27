@@ -1,73 +1,48 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace TheRavine.Extensions
 {
     public class GestureLibraryView : MonoBehaviour
     {
-
-        [Header("Scroll View")]
-        [SerializeField] private RectTransform _content;
-        [SerializeField] private GestureEntryItem _itemPrefab;
-
-        private GestureRepository _repository;
-        private readonly List<GestureEntryItem> _items = new();
-        private readonly List<int> _samples = new();
-
+        private GestureRepository repository;
+        private ScrollView list;
+        private readonly List<GestureEntryItem.Row> pool = new();
+        private readonly HashSet<string> names = new();
         public event Action<string> Selected;
 
-        public void Initialize(GestureRepository repository)
+        public void Initialize(GestureRepository source, VisualElement parent)
         {
-            _repository = repository;
-            _repository.OnEntryAdded += HandleEntriesChanged;
-            _repository.OnEntryRemoved += HandleEntriesChanged;
-
+            repository = source;
+            list = UiKit.Scroll(parent);
+            repository.OnEntryAdded += Refresh;
+            repository.OnEntryRemoved += Refresh;
             Refresh();
         }
 
-        private void OnDestroy()
+        public void Release()
         {
-            if (_repository == null) return;
-
-            _repository.OnEntryAdded -= HandleEntriesChanged;
-            _repository.OnEntryRemoved -= HandleEntriesChanged;
+            if (repository == null) return;
+            repository.OnEntryAdded -= Refresh;
+            repository.OnEntryRemoved -= Refresh;
+            repository = null;
         }
 
-        private void HandleEntriesChanged(int index) => Refresh();
-
-        // One row per name; every row gets the current indices of its samples.
-        private void Refresh()
+        public void Refresh(int index = 0)
         {
-            IReadOnlyList<Gesture> entries = _repository.Entries;
-
-            for (int i = 0; i < entries.Count; i++)
+            names.Clear();
+            int used = 0;
+            foreach (Gesture gesture in repository.Entries)
             {
-                string gestureName = entries[i].Name;
-                if (_items.Exists(item => item.GestureName == gestureName)) continue;
-
-                GestureEntryItem added = Instantiate(_itemPrefab, _content);
-                added.Initialize(gestureName, _repository, OnSelected);
-                _items.Add(added);
+                if (!names.Add(gesture.Name)) continue;
+                if (used == pool.Count) pool.Add(new GestureEntryItem.Row(list, repository, name => Selected?.Invoke(name)));
+                var row = pool[used++];
+                UiKit.Show(row.Root, true);
+                row.Bind(gesture.Name);
             }
-
-            for (int i = _items.Count - 1; i >= 0; i--)
-            {
-                GestureEntryItem item = _items[i];
-                _samples.Clear();
-                for (int e = 0; e < entries.Count; e++)
-                    if (entries[e].Name == item.GestureName) _samples.Add(e);
-
-                if (_samples.Count > 0)
-                {
-                    item.SetSamples(_samples);
-                    continue;
-                }
-                _items.RemoveAt(i);
-                Destroy(item.gameObject);
-            }
+            for (; used < pool.Count; used++) UiKit.Show(pool[used].Root, false);
         }
-
-        private void OnSelected(string gestureName) => Selected?.Invoke(gestureName);
     }
 }

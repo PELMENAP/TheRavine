@@ -1,7 +1,7 @@
 using System;
 using Cysharp.Text;
 using System.Collections.Generic;
-using TMPro;
+using UnityEngine.UIElements;
 using UnityEngine;
 
 using TheRavine.Generator;
@@ -18,7 +18,7 @@ namespace TheRavine.Base
         private bool _disposed = false;
         private bool _dirty;
 
-        public TextMeshProUGUI OutputWindow { get; }
+        public Label OutputWindow { get; }
         public IReadOnlyList<AEntity> PlayersData => ServiceLocator.Players.GetAllPlayers();
         public MapGenerator Generator => ServiceLocator.Services.TryGet(out MapGenerator map) ? map : null;
         public readonly CommandManager CommandManager;
@@ -28,8 +28,8 @@ namespace TheRavine.Base
         public RiveRuntime ScriptInterpreter { get; private set; }
 
         public CommandContext(
-            TextMeshProUGUI output, 
-            CommandManager commandManager, 
+            Label output,
+            CommandManager commandManager,
             ScriptEditorPresenter scriptEditor,
             RiveRuntime scriptInterpreter)
         {
@@ -37,38 +37,24 @@ namespace TheRavine.Base
             CommandManager = commandManager;
 
             scriptFileManager = new ScriptFileManager(ServiceLocator.GetService<IAsyncPersistentStorage>());
-            
+
             ScriptEditor = scriptEditor;
             ScriptInterpreter = scriptInterpreter;
 
-            if (!string.IsNullOrEmpty(output.text))
-            {
-                var current = output.text.Split('\n');
-                foreach (var line in current)
-                    _lines.Enqueue(line);
-                _sb.Append(output.text);
-            }
         }
 
         public void Display(string message)
         {
-            if (_disposed) return;
-            
-            _lines.Enqueue(message);
-            if (_lines.Count > MaxLines)
-                _lines.Dequeue();
+            if (_disposed || message == null) return;
+            foreach (string line in UiKit.Limit(message, MaxLines * MaxPlainLength).Split('\n'))
+            {
+                if (_lines.Count == MaxLines) _lines.Dequeue();
+                _lines.Enqueue(UiKit.Limit(line, MaxPlainLength));
+            }
             _dirty = true;
         }
 
-        // Text of a script or a creature: bounded, its markup is shown as written.
-        public void DisplayPlain(string message)
-        {
-            const string close = "</noparse>";
-            if (message.Length > MaxPlainLength) message = message.Substring(0, MaxPlainLength) + "…";
-            int at;
-            while ((at = message.IndexOf(close, StringComparison.OrdinalIgnoreCase)) >= 0) message = message.Remove(at, close.Length);
-            Display("<noparse>" + message + close);
-        }
+        public void DisplayPlain(string message) => Display(UiKit.Limit(message, MaxPlainLength));
 
         // Many lines of one frame build the text once.
         public void Flush()
@@ -80,19 +66,23 @@ namespace TheRavine.Base
             foreach (var line in _lines)
                 _sb.AppendLine(line);
 
-            OutputWindow.text = _sb.ToString();
+            string text = _sb.ToString();
+            if (OutputWindow.text == text) return;
+            OutputWindow.text = text;
+            var scroll = OutputWindow.GetFirstAncestorOfType<ScrollView>();
+            if (scroll != null) scroll.schedule.Execute(() => scroll.verticalScroller.value = scroll.verticalScroller.highValue);
         }
 
         public void Clear()
         {
             if (_disposed) return;
-            
+
             _lines.Clear();
             _sb.Clear();
             _dirty = false;
             OutputWindow.text = string.Empty;
         }
-        
+
 
         public void Dispose()
         {

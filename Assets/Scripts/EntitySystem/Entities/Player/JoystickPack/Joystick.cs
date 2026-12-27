@@ -1,91 +1,111 @@
-﻿using UnityEngine;
-using UnityEngine.InputSystem;
-using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
-using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+using UnityEngine;
+using UnityEngine.UIElements;
+using TheRavine.EntityControl;
+using TheRavine.Base;
 
 public class Joystick : MonoBehaviour
 {
-    public Vector2 Aim => new(input.x, input.y);
-    public Vector2 Movement => new(movement.x, movement.y);
-    [SerializeField] private RectTransform background;
-    [SerializeField] private RectTransform handle;
     [SerializeField] private float handleRange = 1f;
     [SerializeField] private float inputRange = 2f;
-    private Vector2 input = Vector2.zero, movement = Vector2.zero;
-    private Vector2 radius;
-    
-    private Camera cam;
-    private Canvas canvas;
+    private UiLayer layer;
+    private VisualElement pad, handle;
+    private Vector2 input, normal;
+    private bool isOver, active;
+    private int pointer = -1;
+    public Vector2 Aim => input;
+    public Vector2 Movement => input;
 
-    [SerializeField] private InputActionReference point;
-    [SerializeField] private GameObject hover;
     public void Activate()
     {
-        canvas = GetComponentInParent<Canvas>();
-        radius = background.sizeDelta / 2;
-        cam = canvas.renderMode == RenderMode.ScreenSpaceCamera ? canvas.worldCamera : null;
-
-        point.action.performed += OnDrag;
+        active = true;
+        if (isActiveAndEnabled) Build();
     }
 
-    private bool isOver;
-    private Vector2 normal;
-    private void OnDrag(InputAction.CallbackContext context)
+    private void OnEnable()
     {
-        if (!isActiveAndEnabled) return;
-        foreach (Touch touch in Touch.activeTouches)
+        if (active) Build();
+    }
+
+    private void Build()
+    {
+        if (layer != null) return;
+        UiKit.Retire(GetComponentInParent<Canvas>(true));
+        layer = new UiLayer("Overlay", 40);
+        pad = UiKit.Box(layer.Root, "stick");
+        handle = UiKit.Box(pad, "stick-handle");
+        handle.pickingMode = PickingMode.Ignore;
+        pad.RegisterCallback<PointerDownEvent>(e =>
         {
-            switch (touch.phase)
-            {
-                case TouchPhase.Moved:
-                    Vector2 position = RectTransformUtility.WorldToScreenPoint(cam, background.position);
-                    Vector2 rawInput = (touch.screenPosition - position) / (radius * canvas.scaleFactor) * 2;
-                    float magnitude = rawInput.magnitude;
-                    normal = rawInput.normalized;
+            if (pointer >= 0 || !Gameplay()) return;
+            pointer = e.pointerId;
+            pad.CapturePointer(pointer);
+            isOver = false;
+            Move(e.position);
+        });
+        pad.RegisterCallback<PointerMoveEvent>(e =>
+        {
+            if (pointer == e.pointerId) Move(e.position);
+        });
+        pad.RegisterCallback<PointerUpEvent>(e =>
+        {
+            if (pointer != e.pointerId) return;
+            pointer = -1;
+            pad.ReleasePointer(e.pointerId);
+            input = isOver ? normal : Vector2.zero;
+            Position(input * inputRange);
+            isOver = false;
+        });
+        pad.RegisterCallback<PointerCaptureOutEvent>(e =>
+        {
+            if (pointer != e.pointerId) return;
+            pointer = -1;
+            input = Vector2.zero;
+            Position(input);
+        });
+        UiKit.Press(layer.Root, "Поднять", () => Owner()?.AimRaiseMobile()).AddToClassList("stick-pick");
+        UiKit.Press(layer.Root, "Поставить", () => Owner()?.AimPlaceMobile()).AddToClassList("stick-place");
+    }
 
-                    if(magnitude >= inputRange) return;
+    private static bool Gameplay() =>
+        ServiceLocator.Services.TryGet(out ActionMapController actions) && actions.IsGameplayActive;
 
-                    input = rawInput;
-                    movement = rawInput;
+    private static PlayerController Owner()
+    {
+        if (Gameplay())
+            foreach (var player in FindObjectsByType<PlayerController>())
+                if (player.IsOwner) return player;
+        return null;
+    }
 
-                    if (magnitude > handleRange)
-                    {
-                        handle.anchoredPosition = normal * radius * handleRange;
-                        isOver = true;
-                    }
+    private void Move(Vector2 position)
+    {
+        Vector2 raw = (pad.WorldToLocal(position) - pad.contentRect.center) * (4 / pad.contentRect.width);
+        raw.y = -raw.y;
+        normal = raw.normalized;
+        if (raw.magnitude >= inputRange) return;
+        input = raw;
+        if (raw.magnitude > handleRange) isOver = true;
+        Position(input);
+    }
 
-                    handle.anchoredPosition = input * radius;
-                    break;
-                case TouchPhase.Began:
-                    hover.SetActive(false);
-                    break;
-                case TouchPhase.Ended:
-                    input = Vector2.zero;
-                    movement = Vector2.zero;
-                    handle.anchoredPosition = Vector2.zero;
-                    if (isOver)
-                    {
-                        hover.SetActive(true);
-                        input = normal;
-                        movement = normal;
-                        isOver = !isOver;
-                        handle.anchoredPosition = normal * radius * inputRange;
-                    }
-                    break;
-            }
-        }
+    private void Position(Vector2 direction)
+    {
+        float radius = pad.contentRect.width * 0.5f;
+        handle.style.translate = new Translate(direction.x * radius, -direction.y * radius);
     }
 
     private void OnDisable()
     {
         isOver = false;
-        input = movement = normal = Vector2.zero;
-        if (handle != null) handle.anchoredPosition = Vector2.zero;
-        if (hover != null) hover.SetActive(false);
+        pointer = -1;
+        input = normal = Vector2.zero;
+        layer?.Dispose();
+        layer = null;
     }
 
     public void OnDisabling()
     {
-        point.action.performed -= OnDrag;
+        active = false;
+        OnDisable();
     }
 }

@@ -437,7 +437,6 @@ public class BiosphereBatchTests
     public void ExplicitLoggingSamplesSpeciesAndUniformMassWithoutAPanel()
     {
         Assert.IsFalse(ColonyDebugSettings.Active.SimulationLogEnabled);
-        Assert.IsFalse(_rules.BiosphereViewPanel);
         var debug = ScriptableObject.CreateInstance<ColonyDebugSettings>();
         debug.SimulationLogEnabled = true;
         ColonyDebugSettings.Bind(debug);

@@ -93,7 +93,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public ChunkBiosphere[] Chunks => _active;
         public CellLook Look { get; }
         internal LongDictionary<ChunkBiosphere> ChunksByKey => _byKey;
-        private BiosphereView _view;
+        private CellRenderer _view;
 
         public int SpeciesCells(int species) => (uint)species < (uint)_speciesCount ? _speciesTotals[species] : 0;
 
@@ -804,7 +804,7 @@ namespace TheRavine.EntitySystem.Biosphere
             else if (!tools && _tools != null) DestroyTools();
 
             bool wanted = rules.BiosphereViewEnabled && Application.isPlaying && !Application.isBatchMode;
-            if (wanted && _view == null) _view = BiosphereView.Create(this, Look, rules.BiosphereViewPanel);
+            if (wanted && _view == null) _view = CellRenderer.Create(this, Look);
             else if (!wanted && _view != null) DestroyView();
         }
 

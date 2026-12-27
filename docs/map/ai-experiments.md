@@ -113,11 +113,10 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 
 - Headless run: `HeadlessSimulation.Run` (`Assets/Scripts/Editor/HeadlessSimulation.cs`, `-batchmode -nographics -executeMethod`) plays a scene, flushes `SimulationLog` and stores it per replicate;
   wrapper `tools/headless_run.sh`; `-simSet` overrides and `-simMeta` metadata: [benchmarks](benchmarks.md). It turns `lifeLeversEnabled` off unless `-simSet` names it.
-- Debug, off the hot path: `ColonyDebugSettings`, `SimulationDebugDashboard`, `SimulationLog`, `BehaviourDescriptorLog`, `NestDebugView` in `Assets/Scripts/EntitySystem/AI/Debug/`.
+- Debug, off the hot path: `ColonyDebugSettings`, `SimulationLog`, `BehaviourDescriptorLog`, `NestDebugView` in `Assets/Scripts/EntitySystem/AI/Debug/`.
   Logs and `ColonyCanvas` exports write to `worlds/{worldId}/debug/` (`NeuralModelStorage.DebugDirectory`) when a world is loaded.
-- `SimulationDebugDashboard` samples only while `showDashboard` is on and debug is allowed (`ShouldSample`): hidden, no population pass or ranking; the first visible frame samples at once.
-- Dashboard top list: `BoundedTopK<EntityModel>`, K = 5. `PerfAggregation` (`Assets/Scripts/EntitySystem/AI/Debug/PerfAggregation.cs`): mean per invocation, p95 and max per frame.
-- Tests: `PerfAggregationTests`, `BoundedTopKTests`, `DashboardSamplingTests`.
+- `PerfAggregation` (`Assets/Scripts/EntitySystem/AI/Debug/PerfAggregation.cs`): mean per invocation, p95 and max per frame.
+- Tests: `PerfAggregationTests`, `BoundedTopKTests`.
 - `SimulationLog` writes `h_saturated_<arm>` (share of hidden states with `|h| > 0.95` over the coordinator and executor contexts of the agents of each arm,
   via `PerceptronContext.CountSaturated`) and `predisposition_dist` (`EvolutionService.MeanPredispositionDistance`).
 - `LifeEventLog` (flag `lifeLogEnabled`, independent of `simulationLogEnabled`): created by `EntityManager`, held by `ColonyPopulation.LifeLog`;
@@ -134,8 +133,8 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
   files and analysis: `docs/simulation_log.md`.
 - `BehaviourMotifLog` (flag `motifTopK` above 0, needs `simulationLogEnabled`): created by `EntityManager` (`AgentExperimentLogs`, only the enabled logs), registered in the `ServiceLocator`;
   per-agent SoA by `ManagerIndex` (last two actions, buckets, 32-slot motif hash), fed from `EntityModel.NoteCommandStart`, written by `SimulationLog.Sample` to `behaviour_motifs_<stamp>.csv`.
-- `ColonyCanvas` (`Assets/Scripts/EntitySystem/AI/Debug/ColonyCanvas.cs`) and `ColonyCanvasView` (IMGUI window, off by default, component next to `SimulationDebugDashboard`):
-  observer view of each civil colony, a 100×100 RGBA image rebuilt in `SimulationLog.Sample` only while the view is open or `canvasExportEnabled` is on (`ColonyCanvas.IsActive`);
+- `ColonyCanvas` (`Assets/Scripts/EntitySystem/AI/Debug/ColonyCanvas.cs`):
+  observer view of each civil colony, a 100×100 RGBA image rebuilt in `SimulationLog.Sample` only while `canvasExportEnabled` is on (`ColonyCanvas.IsActive`);
   nothing runs otherwise.
   Inputs: `ColonySpeechTables` window counts, `ColonyStats` (`ActionsStarted`, `GoalsStarted`, `ActionBigrams`, `GoalPhase`, filled in `EntityModel.NoteCommandStart`) and `NestState` fields.
   Layout and numbers: `docs/simulation_log.md`.

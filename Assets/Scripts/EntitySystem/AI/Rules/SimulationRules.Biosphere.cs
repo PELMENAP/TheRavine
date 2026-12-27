@@ -129,7 +129,6 @@ public sealed partial class SimulationRules
     [SerializeField, Range(1, 8)] private int biosphereFarTicks = 2;
 
     [SerializeField] private bool  biosphereViewEnabled = true;
-    [SerializeField] private bool  biosphereViewPanel = false;
     [SerializeField] private float biosphereViewRadius = 120f;
     [SerializeField] private float biosphereViewRefreshDistance = 20f;
     [SerializeField] private int   biosphereViewMaxInstances = 60000;
@@ -274,7 +273,6 @@ public sealed partial class SimulationRules
     public float CellSeedShare => cellSeedShare;
     public float CellSeedGutSeconds => cellSeedGutSeconds;
     public bool BiosphereViewEnabled => biosphereViewEnabled;
-    public bool BiosphereViewPanel => biosphereViewPanel;
     public float BiosphereViewRadius => biosphereViewRadius;
     public float BiosphereViewRefreshDistance => biosphereViewRefreshDistance;
     public int BiosphereViewMaxInstances => biosphereViewMaxInstances;

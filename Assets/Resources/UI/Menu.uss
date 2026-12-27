@@ -1,0 +1,14 @@
+.menu { width: 840px; height: 560px; }
+.menu--compact { width: 360px; height: auto; }
+.menu-title { font-size: 20px; letter-spacing: 2px; margin: 8px 4px 16px; }
+.menu-page { flex-grow: 1; min-height: 0; }
+.menu-row { flex-direction: row; align-items: center; padding: 4px; border-bottom-width: 1px; border-color: var(--ravine-border-subtle); }
+.menu-row .ui-label { flex-grow: 1; flex-shrink: 1; }
+.menu-value { width: 180px; -unity-text-align: middle-center; }
+.menu-setting { min-width: 180px; }
+.menu-world { flex-grow: 1; flex-shrink: 1; min-width: 100px; }
+.menu-meta { color: var(--ravine-ink-secondary); margin: 4px; font-size: 12px; }
+.menu-volume { width: 220px; height: 32px; justify-content: center; }
+.menu-volume .unity-base-slider__tracker { height: 4px; background-color: var(--ravine-border-frame); top: 12px; }
+.menu-volume .unity-base-slider__dragger { width: 12px; height: 24px; background-color: var(--ravine-reticle-bracket); top: 4px; }
+.menu-volume .unity-base-slider__drag-container { flex-grow: 1; height: 28px; }

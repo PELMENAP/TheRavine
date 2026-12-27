@@ -10,7 +10,7 @@ public sealed class SkillGraphLauncher : MonoBehaviour
     private static readonly Vector2 ButtonOffset = new(-16f, -16f);
 
     private InputAction _key;
-    private GameObject _button;
+    private UiLayer _button;
     private float _nextCheck;
 
     public static void Ensure()
@@ -33,13 +33,14 @@ public sealed class SkillGraphLauncher : MonoBehaviour
     {
         if (Time.unscaledTime < _nextCheck) return;
         _nextCheck = Time.unscaledTime + CheckInterval;
-        bool wanted = TouchButton.IsTouchControl() && !WindowPanel.AnyOpen && SkillGraphPanel.TryGetLocalGraph(out _);
+        bool wanted = TouchButton.IsTouchControl() && TouchButton.Gameplay() && !WindowPanel.AnyOpen && SkillGraphPanel.TryGetLocalGraph(out _);
         if (wanted && _button == null) _button = BuildButton();
-        if (_button != null && _button.activeSelf != wanted) _button.SetActive(wanted);
+        if (_button != null) UiKit.Show(_button.Root, wanted);
     }
 
     private void OnDestroy()
     {
+        _button?.Dispose();
         if (_key == null) return;
         _key.performed -= OnKey;
         _key.Dispose();
@@ -54,9 +55,9 @@ public sealed class SkillGraphLauncher : MonoBehaviour
         else ViewPanel.ToggleLocal();
     }
 
-    private GameObject BuildButton()
+    private UiLayer BuildButton()
     {
-        GameObject canvas = TouchButton.NewCanvas(transform);
+        UiLayer canvas = TouchButton.NewLayer(transform);
         TouchButton.Add(canvas, "Windows", Vector2.one, ButtonOffset, ButtonSize, OpenWindows);
         return canvas;
     }

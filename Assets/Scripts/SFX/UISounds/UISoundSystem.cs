@@ -22,6 +22,15 @@ public class UISoundSystem : MonoBehaviour
         }
 
         Instance = this;
+        UiKit.Clicked += OnButton;
+    }
+
+    private void OnButton() => PlayClick();
+
+    private void OnDestroy()
+    {
+        UiKit.Clicked -= OnButton;
+        if (Instance == this) Instance = null;
     }
 
     private void Start()

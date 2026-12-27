@@ -1,8 +1,5 @@
 using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.InputSystem;
-using TMPro;
-
+using UnityEngine.UIElements;
 using TheRavine.EntityControl;
 using TheRavine.InventoryElements;
 
@@ -10,65 +7,56 @@ namespace TheRavine.Inventory
 {
     public class UIItemContextMenu : MonoBehaviour
     {
-        [SerializeField] private RectTransform panel;
-        [SerializeField] private Button useButton, splitButton, unequipButton, amountMinusButton, amountPlusButton;
-        [SerializeField] private TextMeshProUGUI amountText;
-        [SerializeField] private GameObject inventoryRoot;
+        private VisualElement root, panel, controls;
+        private Button useButton, splitButton, unequipButton, apartButton;
+        private Label amountText;
+        private Vector2 anchor;
 
         private EventDrivenInventoryProxy inventory;
         private AEntity entity;
         private UIInventory owner;
-        private Canvas canvas;
-        private RectTransform canvasRect;
         private UIInventorySlot target;
         private int splitAmount;
-        private Button apartButton;
-
         public bool IsOpen => target != null;
 
-        public bool ContainsScreenPoint(Vector2 screenPosition) =>
-            IsOpen && panel != null && RectTransformUtility.RectangleContainsScreenPoint(panel, screenPosition, UICamera);
+        public void Build(VisualElement parent)
+        {
+            root = parent;
+            panel = UiKit.Window(root, "inventory-popup");
+            useButton = UiKit.Press(panel, "Использовать", OnUse);
+            apartButton = UiKit.Press(panel, "Разобрать", OnTakeApart);
+            unequipButton = UiKit.Press(panel, "Снять", OnUnequip);
+            controls = UiKit.Box(panel, "ui-row");
+            UiKit.Press(controls, "−", OnAmountMinus);
+            amountText = UiKit.Text(controls, "1");
+            UiKit.Press(controls, "+", OnAmountPlus);
+            splitButton = UiKit.Press(panel, "Разделить", OnSplit);
+            panel.RegisterCallback<GeometryChangedEvent>(_ => Clamp());
+            root.RegisterCallback<GeometryChangedEvent>(_ => Clamp());
+            root.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (!IsOpen || panel.worldBound.Contains(e.position)) return;
+                Close();
+                e.StopPropagation();
+            }, TrickleDown.TrickleDown);
+            root.RegisterCallback<KeyDownEvent>(e =>
+            {
+                if (!IsOpen || e.keyCode != KeyCode.Escape) return;
+                e.StopImmediatePropagation();
+                Close();
+            }, TrickleDown.TrickleDown);
+            Close();
+        }
 
         public void SetUp(EventDrivenInventoryProxy inventory, AEntity entity, UIInventory owner)
         {
             this.inventory = inventory;
             this.entity = entity;
             this.owner = owner;
-
-            if (panel != null)
-            {
-                canvas = panel.GetComponentInParent<Canvas>();
-                if (canvas != null) canvasRect = canvas.rootCanvas.transform as RectTransform;
-                panel.gameObject.SetActive(false);
-            }
-
-            // The scene has no button for it: it is one more of the same look under the first.
-            if (useButton != null && apartButton == null)
-            {
-                apartButton = Instantiate(useButton, useButton.transform.parent);
-                apartButton.name = "TakeApartButton";
-                apartButton.transform.SetSiblingIndex(useButton.transform.GetSiblingIndex() + 1);
-                apartButton.onClick = new Button.ButtonClickedEvent();
-                TextMeshProUGUI label = apartButton.GetComponentInChildren<TextMeshProUGUI>(true);
-                if (label != null) label.text = "Take apart";
-            }
-
-            if (apartButton != null) apartButton.onClick.AddListener(OnTakeApart);
-            if (useButton != null) useButton.onClick.AddListener(OnUse);
-            if (splitButton != null) splitButton.onClick.AddListener(OnSplit);
-            if (unequipButton != null) unequipButton.onClick.AddListener(OnUnequip);
-            if (amountMinusButton != null) amountMinusButton.onClick.AddListener(OnAmountMinus);
-            if (amountPlusButton != null) amountPlusButton.onClick.AddListener(OnAmountPlus);
         }
 
         public void TearDown()
         {
-            if (apartButton != null) apartButton.onClick.RemoveListener(OnTakeApart);
-            if (useButton != null) useButton.onClick.RemoveListener(OnUse);
-            if (splitButton != null) splitButton.onClick.RemoveListener(OnSplit);
-            if (unequipButton != null) unequipButton.onClick.RemoveListener(OnUnequip);
-            if (amountMinusButton != null) amountMinusButton.onClick.RemoveListener(OnAmountMinus);
-            if (amountPlusButton != null) amountPlusButton.onClick.RemoveListener(OnAmountPlus);
             Close();
             inventory = null;
             entity = null;
@@ -91,84 +79,29 @@ namespace TheRavine.Inventory
             target = slotUI;
             splitAmount = Mathf.Clamp(slot.amount / 2, 1, Mathf.Max(1, slot.amount - 1));
 
-            SetActive(useButton, canUse);
-            SetActive(apartButton, canTakeApart);
-            SetActive(splitButton, canSplit);
-            SetActive(amountMinusButton, canSplit);
-            SetActive(amountPlusButton, canSplit);
-            SetActive(unequipButton, canUnequip);
-            if (amountText != null)
-            {
-                amountText.gameObject.SetActive(canSplit);
-                amountText.text = splitAmount.ToString();
-            }
+            UiKit.Show(useButton, canUse);
+            UiKit.Show(apartButton, canTakeApart);
+            UiKit.Show(splitButton, canSplit);
+            UiKit.Show(controls, canSplit);
+            UiKit.Show(unequipButton, canUnequip);
+            SetSplitAmount(splitAmount);
+            anchor = root.WorldToLocal(screenPosition);
+            UiKit.Show(panel, true);
+            panel.BringToFront();
+            panel.focusable = true;
+            panel.Focus();
+            Clamp();
+        }
 
-            panel.gameObject.SetActive(true);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(panel);
-            PlaceAt(screenPosition);
+        private void Clamp()
+        {
+            if (IsOpen && !float.IsNaN(panel.layout.width)) UiKit.Place(panel, root, anchor);
         }
 
         public void Close()
         {
             target = null;
-            if (panel != null) panel.gameObject.SetActive(false);
-        }
-
-        private static void SetActive(Component component, bool active)
-        {
-            if (component != null) component.gameObject.SetActive(active);
-        }
-
-        private Camera UICamera =>
-            canvas != null && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.rootCanvas.worldCamera : null;
-
-        private void PlaceAt(Vector2 screenPosition)
-        {
-            if (canvasRect == null)
-            {
-                panel.position = screenPosition;
-                return;
-            }
-
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPosition, UICamera, out Vector2 local))
-                return;
-
-            Vector2 relativeScale = new Vector2(
-                panel.lossyScale.x / canvasRect.lossyScale.x,
-                panel.lossyScale.y / canvasRect.lossyScale.y);
-            Vector2 size = Vector2.Scale(panel.rect.size, relativeScale);
-            Vector2 pivot = panel.pivot;
-            Rect bounds = canvasRect.rect;
-            local.x = Mathf.Clamp(local.x, bounds.xMin + size.x * pivot.x, Mathf.Max(bounds.xMin + size.x * pivot.x, bounds.xMax - size.x * (1f - pivot.x)));
-            local.y = Mathf.Clamp(local.y, bounds.yMin + size.y * pivot.y, Mathf.Max(bounds.yMin + size.y * pivot.y, bounds.yMax - size.y * (1f - pivot.y)));
-            panel.position = canvasRect.TransformPoint(local);
-        }
-
-        private void Update()
-        {
-            if (target == null) return;
-
-            if (inventoryRoot != null && !inventoryRoot.activeInHierarchy)
-            {
-                Close();
-                return;
-            }
-
-            var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-            {
-                Close();
-                return;
-            }
-
-            var mouse = Mouse.current;
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame && !ContainsScreenPoint(mouse.position.ReadValue()))
-                Close();
-        }
-
-        private void OnDisable()
-        {
-            Close();
+            UiKit.Show(panel, false);
         }
 
         private void OnAmountMinus() => SetSplitAmount(splitAmount - 1);

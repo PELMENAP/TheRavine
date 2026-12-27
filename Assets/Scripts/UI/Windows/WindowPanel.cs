@@ -77,6 +77,7 @@ public abstract class WindowPanel : MonoBehaviour
         Player = player;
         _input = input;
         _current = this;
+        if (player.ControlMode == PlayerControlMode.Active) player.SetControlMode(PlayerControlMode.Dialogue);
         var document = gameObject.AddComponent<UIDocument>();
         if (panelSettings == null) panelSettings = _fallbackSettings = UiStyle.CreateSettings(PanelSortingOrder, out _fallbackTheme);
         document.panelSettings = panelSettings;
@@ -123,6 +124,8 @@ public abstract class WindowPanel : MonoBehaviour
         Release();
         if (!silent) UISoundSystem.Instance?.PlayClose();
         _input?.SwitchToGameplay();
+        if (!silent && Player != null && !Player.IsDisposed && Player.ControlMode == PlayerControlMode.Dialogue)
+            Player.SetControlMode(PlayerControlMode.Active);
         gameObject.SetActive(false);
         Destroy(gameObject);
     }
@@ -150,6 +153,7 @@ public abstract class WindowPanel : MonoBehaviour
         UiStyle.Apply(root, StyleSheetName, SheetName);
 
         var window = Box("window", Box("window-backdrop", root));
+        UiKit.Brackets(window);
         var header = Box("window__header", window);
         for (int i = 0; i < _tabs.Length; i++)
         {

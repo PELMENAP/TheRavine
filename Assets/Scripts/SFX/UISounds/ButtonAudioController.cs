@@ -1,24 +1,23 @@
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
-[RequireComponent(typeof(Button))]
 public class ButtonAudioController : MonoBehaviour
 {
-    private Button gameButton;
     [SerializeField] private UISoundType soundType = UISoundType.Click;
-    private void OnEnable()
+    private Button button;
+
+    public void Bind(Button target)
     {
-        gameButton ??= GetComponent<Button>();
-        gameButton.onClick.AddListener(OnClickAudio);
+        OnDisable();
+        button = target;
+        if (button != null) button.clicked += OnClickAudio;
     }
 
-    private void OnClickAudio()
-    {
-        UISoundSystem.Instance.Play(soundType);
-    }
+    private void OnClickAudio() => UISoundSystem.Instance?.Play(soundType);
 
     private void OnDisable()
     {
-        gameButton?.onClick.RemoveListener(OnClickAudio);
+        if (button != null) button.clicked -= OnClickAudio;
+        button = null;
     }
 }

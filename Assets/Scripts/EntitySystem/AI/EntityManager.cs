@@ -1168,9 +1168,6 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             if (registry != null) registry.ReportLoadError(ex.Message);
             else RavineLog.Error($"[EntityManager] Population startup failed: {ex.Message}");
             enabled = false;
-#if UNITY_EDITOR
-            if (TryGetComponent(out SimulationDebugDashboard dashboard)) dashboard.enabled = false;
-#endif
             if (TryGetComponent(out SpeechAudioPlayer audio)) audio.enabled = false;
             if (TryGetComponent(out SpeechLabelFeed labels)) labels.enabled = false;
             DisposeSimulation();

@@ -9,8 +9,8 @@ namespace TheRavine.Inventory
 {
     public class InventoryInputHandler : MonoBehaviour
     {
-        [SerializeField] private GameObject grid, mobileInput;
-        [SerializeField] private RectTransform activeCellIndicator;
+        [SerializeField] private GameObject mobileInput;
+        public event Action<bool> ShownChanged;
         [SerializeField] private InputActionReference enterToggleAction, quitToggleAction, selectSlot;
         private PlayerEntity playerData;
         public int ActiveCellIndex {get; private set;}
@@ -22,6 +22,7 @@ namespace TheRavine.Inventory
         public void RegisterInput(PlayerEntity playerData)
         {
             if (this.playerData != null) UnregisterInput();
+            FightButtonsLauncher.InventoryRequested += Toggle;
             enterToggleAction.action.performed += ToggleInventory;
             quitToggleAction.action.performed += ToggleInventory;
             selectSlot.action.performed += HandleDigitInput;
@@ -32,7 +33,7 @@ namespace TheRavine.Inventory
 
             ActiveCellIndex = 1;
 
-            grid.SetActive(false);
+            ShownChanged?.Invoke(false);
         }
 
         public void UnregisterInput()
@@ -45,10 +46,11 @@ namespace TheRavine.Inventory
                     actionMapController.SwitchToGameplay();
                     playerData.SetControlMode(PlayerControlMode.Active);
                 }
-                if (grid != null) grid.SetActive(false);
+                ShownChanged?.Invoke(false);
                 if (mobileInput != null) mobileInput.SetActive(true);
             }
             playerData = null;
+            FightButtonsLauncher.InventoryRequested -= Toggle;
             enterToggleAction.action.performed -= ToggleInventory;
             quitToggleAction.action.performed -= ToggleInventory;
             selectSlot.action.performed -= HandleDigitInput;
@@ -58,10 +60,13 @@ namespace TheRavine.Inventory
 
         private void ToggleInventory(InputAction.CallbackContext context)
         {
-            if (playerData == null || playerData.IsDisposed) return;
-            if (!isInventoryActive && (!actionMapController.IsGamePlayActive() ||
-                playerData.ControlMode != PlayerControlMode.Active)) return;
+            Toggle();
+        }
 
+        public void Toggle()
+        {
+            if (playerData == null || playerData.IsDisposed) return;
+            if (!isInventoryActive && (!actionMapController.IsGameplayActive || playerData.ControlMode != PlayerControlMode.Active)) return;
             isInventoryActive = !isInventoryActive;
             if (isInventoryActive)
             {
@@ -74,26 +79,25 @@ namespace TheRavine.Inventory
                 playerData.SetControlMode(PlayerControlMode.Active);
             }
 
-            if (ServiceLocator.GetService<GlobalSettingsController>().GetCurrent().controlType == ControlType.Mobile)
+            if (mobileInput != null && ServiceLocator.GetService<GlobalSettingsController>().GetCurrent().controlType == ControlType.Mobile)
                 mobileInput.SetActive(!isInventoryActive);
-            
-            grid.SetActive(isInventoryActive);
+
+            ShownChanged?.Invoke(isInventoryActive);
         }
 
         private void HandleDigitInput(InputAction.CallbackContext context)
         {
-            byte newIndex = (byte)context.ReadValue<float>();
-            if (newIndex == ActiveCellIndex || newIndex < 1 || newIndex > 9) 
+            Select((int)context.ReadValue<float>());
+        }
+
+        public void Select(int newIndex)
+        {
+            if (newIndex == ActiveCellIndex || newIndex < 1 || newIndex > 9)
                 return;
 
             ActiveCellIndex = newIndex;
-            UpdateActiveCellIndicator();
             OnActiveCellChanged?.Invoke(ActiveCellIndex);
         }
 
-        private void UpdateActiveCellIndicator()
-        {
-            activeCellIndicator.anchoredPosition = new Vector2(55 + 120 * (ActiveCellIndex - 1), -50);
-        }
     }
 }

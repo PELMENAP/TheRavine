@@ -1,5 +1,5 @@
 .craft {
-    position: absolute;
+    max-width: 100%;
     width: 480px;
     margin-bottom: 8px;
     padding: 8px 12px;

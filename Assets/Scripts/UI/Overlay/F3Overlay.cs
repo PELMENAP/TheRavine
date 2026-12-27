@@ -1,9 +1,8 @@
 #if UNITY_EDITOR
 using System.Text;
-using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 using TheRavine.Base;
 
@@ -15,18 +14,11 @@ namespace TheRavine.Overlay
         private const int CanvasSortingOrder = 60;
         private const float WindowSeconds = 1f;
         private const float RefreshInterval = 0.25f;
-        private const float FontSize = 18f;
-        private const float Margin = 16f;
-        private const float Padding = 12f;
-        private static readonly Vector2 PanelSize = new(360f, 96f);
-        private static readonly Color PanelColor = new(0.047f, 0.051f, 0.043f, 0.5f);
-        private static readonly Color InkColor = new(0.918f, 0.902f, 0.855f, 1f);
-
         private readonly StringBuilder builder = new(160);
         private FpsWindow fps;
         private InputAction key;
-        private GameObject canvasObject;
-        private TextMeshProUGUI label;
+        private UiLayer layer;
+        private Label label;
         private Ticker ticker;
         private EntityManager manager;
         private float nextRefresh;
@@ -54,6 +46,7 @@ namespace TheRavine.Overlay
             if (key == null) return;
             key.performed -= OnKey;
             key.Dispose();
+            layer?.Dispose();
         }
 
         private void OnKey(InputAction.CallbackContext context)
@@ -79,7 +72,7 @@ namespace TheRavine.Overlay
             wanted = value;
             LabelView.Full = value;
             ticker.enabled = value;
-            canvasObject.SetActive(false);
+            UiKit.Show(label, false);
             if (!value) return;
 
             fps.Reset();
@@ -93,11 +86,11 @@ namespace TheRavine.Overlay
             nextRefresh = unscaledTime + RefreshInterval;
 
             bool visible = GameplayActive();
-            if (canvasObject.activeSelf != visible) canvasObject.SetActive(visible);
+            UiKit.Show(label, visible);
             if (!visible) return;
 
             Compose();
-            label.SetText(builder);
+            UiKit.Set(label, builder.ToString());
         }
 
         private void Compose()
@@ -137,38 +130,8 @@ namespace TheRavine.Overlay
 
         private void BuildView()
         {
-            canvasObject = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler));
-            canvasObject.transform.SetParent(transform, false);
-            var canvas = canvasObject.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = CanvasSortingOrder;
-            var scaler = canvasObject.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280f, 720f);
-
-            var panel = new GameObject("Panel", typeof(RectTransform), typeof(Image));
-            panel.transform.SetParent(canvasObject.transform, false);
-            var panelRect = (RectTransform)panel.transform;
-            panelRect.anchorMin = panelRect.anchorMax = panelRect.pivot = new Vector2(0f, 1f);
-            panelRect.sizeDelta = PanelSize;
-            panelRect.anchoredPosition = new Vector2(Margin, -Margin);
-            var image = panel.GetComponent<Image>();
-            image.color = PanelColor;
-            image.raycastTarget = false;
-
-            var labelObject = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
-            labelObject.transform.SetParent(panel.transform, false);
-            var labelRect = (RectTransform)labelObject.transform;
-            labelRect.anchorMin = Vector2.zero;
-            labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = new Vector2(Padding, Padding);
-            labelRect.offsetMax = new Vector2(-Padding, -Padding);
-            label = labelObject.GetComponent<TextMeshProUGUI>();
-            label.alignment = TextAlignmentOptions.TopLeft;
-            label.fontSize = FontSize;
-            label.color = InkColor;
-            label.richText = false;
-            label.raycastTarget = false;
+            layer = new UiLayer("Overlay", CanvasSortingOrder, transform);
+            label = UiKit.Text(layer.Root, "", "hud-fps");
 
             var tickerObject = new GameObject("Ticker");
             tickerObject.transform.SetParent(transform, false);
@@ -176,7 +139,7 @@ namespace TheRavine.Overlay
             ticker.Owner = this;
             ticker.enabled = false;
 
-            canvasObject.SetActive(false);
+            UiKit.Show(label, false);
         }
 
         private sealed class Ticker : MonoBehaviour
