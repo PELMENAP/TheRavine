@@ -91,7 +91,7 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
         _box.style.opacity = 0f;
         root.Add(_box);
 
-        var title = new Label("Colony") { enableRichText = false, pickingMode = PickingMode.Ignore };
+        var title = new Label("Колония") { enableRichText = false, pickingMode = PickingMode.Ignore };
         title.AddToClassList("needs__title");
         _box.Add(title);
         _line = new Label(string.Empty) { enableRichText = false, pickingMode = PickingMode.Ignore };

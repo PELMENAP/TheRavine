@@ -25,6 +25,7 @@ namespace TheRavine.Base
         public void Build(VisualElement parent)
         {
             _controller = ServiceLocator.GetService<GlobalSettingsController>();
+            parent.AddToClassList("menu-settings");
             var pages = gameObject.AddComponent<SettingsCarousel>().Build(parent, "Графика", "Экран и управление", "Звук");
             var graphics = pages[0];
             var display = pages[1];

@@ -68,9 +68,9 @@ public class BodyReasonsViewTests
         Assert.AreEqual("x1.50", BodyReasonsView.Format(ReasonQuantity.Factor, 1.5f));
         Assert.AreEqual("x1.00", BodyReasonsView.Format(ReasonQuantity.Factor, 1f));
         Assert.AreEqual("2.5", BodyReasonsView.Format(ReasonQuantity.Warmth, 2.5f));
-        Assert.AreEqual("30 s", BodyReasonsView.Format(ReasonQuantity.Seconds, 30f));
-        Assert.AreEqual("yes", BodyReasonsView.Format(ReasonQuantity.Flag, 1f));
-        Assert.AreEqual("no", BodyReasonsView.Format(ReasonQuantity.Flag, 0f));
+        Assert.AreEqual("30 с", BodyReasonsView.Format(ReasonQuantity.Seconds, 30f));
+        Assert.AreEqual("да", BodyReasonsView.Format(ReasonQuantity.Flag, 1f));
+        Assert.AreEqual("нет", BodyReasonsView.Format(ReasonQuantity.Flag, 0f));
         Assert.AreEqual(BodyReasonsView.Format(ReasonQuantity.Fraction, 0.62f), BodyReasonsView.Percent(0.62f));
     }
 
@@ -127,8 +127,8 @@ public class BodyReasonsViewTests
             var unmet = new Reason { Kind = kind, Value = 0f, Threshold = 1f, Met = false };
             Assert.IsFalse(BodyReasonsView.Refused(in met), kind.ToString());
             Assert.AreEqual(BodyReasonsView.IsCondition(kind), BodyReasonsView.Refused(in unmet), kind.ToString());
-            Assert.AreEqual(BodyReasonsView.IsCondition(kind) ? "met" : string.Empty, BodyReasonsView.State(in met));
-            Assert.AreEqual(BodyReasonsView.IsCondition(kind) ? "not met" : string.Empty, BodyReasonsView.State(in unmet));
+            Assert.AreEqual(BodyReasonsView.IsCondition(kind) ? "да" : string.Empty, BodyReasonsView.State(in met));
+            Assert.AreEqual(BodyReasonsView.IsCondition(kind) ? "нет" : string.Empty, BodyReasonsView.State(in unmet));
         }
         Assert.IsFalse(BodyReasonsView.IsCondition(ReasonKind.ColdDrain));
         Assert.IsFalse(BodyReasonsView.IsCondition(ReasonKind.ReliefNest));
@@ -148,7 +148,7 @@ public class BodyReasonsViewTests
         Assert.AreEqual("<= x1.00", BodyReasonsView.Limit(in factor));
         Assert.AreEqual(">= 40%", BodyReasonsView.Limit(in hunger));
         Assert.AreEqual(">= 100%", BodyReasonsView.Limit(in ability));
-        Assert.AreEqual("= yes", BodyReasonsView.Limit(in flag));
+        Assert.AreEqual("= да", BodyReasonsView.Limit(in flag));
         Assert.AreEqual(string.Empty, BodyReasonsView.Limit(in relief));
         Assert.AreEqual(string.Empty, BodyReasonsView.Limit(in warmth));
     }
@@ -156,25 +156,25 @@ public class BodyReasonsViewTests
     [Test]
     public void CourtAndBirthTextsComeFromTheServerCodesOnly()
     {
-        Assert.AreEqual("accepted", BodyReasonsView.CourtResultText((byte)CourtResult.Queued));
-        Assert.AreEqual("no free slot", BodyReasonsView.CourtResultText((byte)CourtResult.NoFreeSlot));
-        Assert.AreEqual("not enough energy or health", BodyReasonsView.CourtResultText((byte)CourtResult.CannotReproduce));
-        Assert.AreEqual("none yet", BodyReasonsView.CourtResultText(CourtGate.NoReply));
-        Assert.AreEqual("unknown code", BodyReasonsView.CourtResultText(200));
+        Assert.AreEqual("принято", BodyReasonsView.CourtResultText((byte)CourtResult.Queued));
+        Assert.AreEqual("нет свободных мест", BodyReasonsView.CourtResultText((byte)CourtResult.NoFreeSlot));
+        Assert.AreEqual("мало энергии или здоровья", BodyReasonsView.CourtResultText((byte)CourtResult.CannotReproduce));
+        Assert.AreEqual("пока нет", BodyReasonsView.CourtResultText(CourtGate.NoReply));
+        Assert.AreEqual("неизвестный код", BodyReasonsView.CourtResultText(200));
 
         Assert.AreEqual("-", BodyReasonsView.BirthText((byte)CourtResult.NoFreeSlot, BirthOutcome.None));
-        Assert.AreEqual("pending", BodyReasonsView.BirthText((byte)CourtResult.Queued, BirthOutcome.None));
-        Assert.AreEqual("born", BodyReasonsView.BirthText((byte)CourtResult.Queued, BirthOutcome.Born));
-        Assert.AreEqual("not attempted", BodyReasonsView.BirthText((byte)CourtResult.Queued, BirthOutcome.NotAttempted));
-        Assert.AreEqual("parent reserve", BodyReasonsView.BirthText((byte)CourtResult.Queued, BirthOutcome.Failed(ColonyStats.BirthFailure.ParentReserve)));
-        Assert.AreEqual("no consenting partner", BodyReasonsView.BirthText((byte)CourtResult.Queued, BirthOutcome.Failed(ColonyStats.BirthFailure.NoConsent)));
-        Assert.AreEqual("unknown code", BodyReasonsView.BirthText((byte)CourtResult.Queued, 200));
+        Assert.AreEqual("ожидание", BodyReasonsView.BirthText((byte)CourtResult.Queued, BirthOutcome.None));
+        Assert.AreEqual("рождение", BodyReasonsView.BirthText((byte)CourtResult.Queued, BirthOutcome.Born));
+        Assert.AreEqual("попыток не было", BodyReasonsView.BirthText((byte)CourtResult.Queued, BirthOutcome.NotAttempted));
+        Assert.AreEqual("резерв родителя", BodyReasonsView.BirthText((byte)CourtResult.Queued, BirthOutcome.Failed(ColonyStats.BirthFailure.ParentReserve)));
+        Assert.AreEqual("нет согласной пары", BodyReasonsView.BirthText((byte)CourtResult.Queued, BirthOutcome.Failed(ColonyStats.BirthFailure.NoConsent)));
+        Assert.AreEqual("неизвестный код", BodyReasonsView.BirthText((byte)CourtResult.Queued, 200));
 
         var texts = new HashSet<string>();
         for (int i = 0; i < (int)ColonyStats.BirthFailure.Count; i++)
         {
             string text = BodyReasonsView.BirthText((byte)CourtResult.Queued, BirthOutcome.Failed((ColonyStats.BirthFailure)i));
-            Assert.AreNotEqual("unknown code", text);
+            Assert.AreNotEqual("неизвестный код", text);
             Assert.IsTrue(texts.Add(text), text);
         }
     }
@@ -184,7 +184,7 @@ public class BodyReasonsViewTests
     {
         Assert.AreEqual(string.Empty, BodyReasonsView.StatusText(BodyReadStatus.Ok));
         for (int s = (int)BodyReadStatus.NotReady; s <= (int)BodyReadStatus.Dead; s++)
-            StringAssert.StartsWith("Body not available", BodyReasonsView.StatusText((BodyReadStatus)s));
+            StringAssert.StartsWith("Тело недоступно", BodyReasonsView.StatusText((BodyReadStatus)s));
     }
 
     [Test]
@@ -223,7 +223,7 @@ public class BodyReasonsViewTests
     public void ColonyTextIsTwoDigitsOrNone()
     {
         Assert.AreEqual("02", BodyReasonsView.ColonyText(2));
-        Assert.AreEqual("None", BodyReasonsView.ColonyText(-1));
+        Assert.AreEqual("Нет", BodyReasonsView.ColonyText(-1));
         Assert.AreEqual(-1, new BodyReading().ColonyId);
     }
 }

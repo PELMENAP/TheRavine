@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Cysharp.Threading.Tasks;
@@ -38,27 +39,28 @@ namespace TheRavine.Base
             UiKit.Press(row, "Переименовать", () => run(async () =>
             {
                 string next = name.value.Trim();
-                if (!WorldRegistry.IsValidWorldName(next)) note("Проверьте имя мира и уберите недопустимые символы.");
-                else if (!await controller.RenameWorldAsync(next)) note("Имя занято или мир недоступен.");
-                else note("Имя изменено.");
+                if (!WorldRegistry.IsValidWorldName(next)) note("Проверьте имя мира и уберите недопустимые символы");
+                else if (!await controller.RenameWorldAsync(next)) note("Имя занято или мир недоступен");
+                else note("Имя изменено");
             }));
 
             var auto = Choice(parent, "Автосохранение", _autosaveIntervals.Length, i => _autosaveLabels[i],
                 i => controller.Update(c => c.autosaveInterval = _autosaveIntervals[i]));
             auto(Array.IndexOf(_autosaveIntervals, config.autosaveInterval));
-            var names = Enum.GetNames(typeof(DifficultyLevel));
+            var names = new[] { "Лёгкая", "Обычная", "Тяжёлая", "Предельная" };
             var difficulty = Choice(parent, "Сложность", names.Length, i => names[i],
                 i => controller.Update(c => c.difficulty = (DifficultyLevel)i));
             difficulty((int)config.difficulty);
             var scale = UiKit.Input(Row(parent, "Скорость времени"), 16);
-            scale.value = config.timeScale.ToString("F2");
+            scale.value = config.timeScale.ToString("F2", CultureInfo.InvariantCulture);
             var count = UiKit.Input(Row(parent, "Максимум существ"), 12);
-            count.value = config.maxEntityCount.ToString();
+            count.value = config.maxEntityCount.ToString(CultureInfo.InvariantCulture);
             UiKit.Press(parent, "Применить скорость и численность", () =>
             {
-                if (!float.TryParse(scale.value, out float value) || !float.IsFinite(value) || !int.TryParse(count.value, out int limit))
+                if (!float.TryParse(scale.value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
+                    || !float.IsFinite(value) || !int.TryParse(count.value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int limit))
                 {
-                    note("Укажите числа для скорости и численности.");
+                    note("Укажите числа для скорости и численности");
                     return;
                 }
                 controller.Update(c =>
@@ -66,9 +68,9 @@ namespace TheRavine.Base
                     c.timeScale = Mathf.Clamp(value, WorldConfiguration.MinTimeScale, WorldConfiguration.MaxTimeScale);
                     c.maxEntityCount = Mathf.Clamp(limit, WorldConfiguration.MinEntityCount, WorldConfiguration.MaxEntityCount);
                 });
-                scale.value = controller.Config.CurrentValue.timeScale.ToString("F2");
-                count.value = controller.Config.CurrentValue.maxEntityCount.ToString();
-                note("Параметры применены.");
+                scale.value = controller.Config.CurrentValue.timeScale.ToString("F2", CultureInfo.InvariantCulture);
+                count.value = controller.Config.CurrentValue.maxEntityCount.ToString(CultureInfo.InvariantCulture);
+                note("Параметры применены");
             });
             void Toggle(string title, bool initial, Action<WorldConfiguration, bool> write)
             {

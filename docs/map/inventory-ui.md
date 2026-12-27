@@ -114,7 +114,7 @@ None.
   `SkillEdgeKind.Frame` closes the triangles between visible skills that are not open; it is drawn faintly and is not picked.
 - Commands go through `ISkillGraphCommands`, implemented by `PlayerSkillGraph` (host: direct, client: `SkillGraphCommandServerRpc`).
 - Refresh: a scheduled item every 250 ms compares `Revision`, `StateVersion` and a level checksum; closing the panel destroys it, so nothing runs while it is closed.
-- Open: key `I` (`SkillGraphLauncher`, created once by `Terminal.Setup`, a runtime `InputAction`) or the tab of any window; on touch the button `Windows` opens the body window or `ViewPanel`,
+- Open: key `I` (`SkillGraphLauncher`, created once by `Terminal.Setup`, a runtime `InputAction`) or the tab of any window; on touch the button `Окна` opens the body window or `ViewPanel`,
   or the `~skills` command (`SkillGraphPanel.ToggleFromTerminal`), which opens it whatever map holds the input.
 - A key acts while the Gameplay map is active or another window is open; opening disables all maps and enables UI, closing returns to Gameplay.
 - The fallback `PanelSettings` of `UiStyle.CreateSettings` carries an empty `ThemeStyleSheet`; buttons are styled in `Assets/Resources/UI/Window.uss` (class `button`).

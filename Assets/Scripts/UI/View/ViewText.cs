@@ -13,7 +13,7 @@ public enum ViewGroup : byte
 // Names of the elements and of their choices in the view window.
 public static class ViewText
 {
-    private static readonly string[] Sizes = { "Small", "Normal", "Large" };
+    private static readonly string[] Sizes = { "Малый", "Обычный", "Крупный" };
     private static readonly string[] Fades = { "100%", "75%", "50%" };
 
     public static ViewGroup GroupOf(UiElement element) => element switch
@@ -27,39 +27,39 @@ public static class ViewText
 
     public static string GroupName(ViewGroup group) => group switch
     {
-        ViewGroup.Windows => "WINDOWS",
-        ViewGroup.Fight => "FIGHT",
-        ViewGroup.Body => "BODY",
-        ViewGroup.Colony => "COLONY",
-        ViewGroup.Sound => "SOUND",
+        ViewGroup.Windows => "ОКНА",
+        ViewGroup.Fight => "БОЙ",
+        ViewGroup.Body => "ТЕЛО",
+        ViewGroup.Colony => "КОЛОНИЯ",
+        ViewGroup.Sound => "ЗВУК",
         _ => string.Empty,
     };
 
     public static string Name(UiElement element) => element switch
     {
-        UiElement.BodyWindow => "Body",
-        UiElement.SkillsWindow => "Skills",
-        UiElement.ColonyWindow => "Colony",
-        UiElement.ExchangeWindow => "Exchange",
-        UiElement.ChronicleWindow => "Chronicle",
-        UiElement.EventsWindow => "Events",
-        UiElement.StrikeRecovery => "Strike recovery",
-        UiElement.BlockRecovery => "Block recovery",
-        UiElement.DodgeRecovery => "Dodge recovery",
-        UiElement.DamageNumbers => "Damage and words",
-        UiElement.FightLines => "Lines of blows",
-        UiElement.HealthLine => "Health",
-        UiElement.EnergyLine => "Energy",
-        UiElement.ColdLine => "Cold",
-        UiElement.BodyCue => "Hungry, cold, hurt",
-        UiElement.ColonyNeeds => "Need of the colony",
-        UiElement.MiningBar => "Time of mining",
-        UiElement.CraftReadout => "Craft readout",
-        UiElement.StrikeCharge => "Charge of a blow",
-        UiElement.MusicSound => "Music when all is well",
-        UiElement.RadioSound => "Radio",
-        UiElement.BraamSound => "Call of a deed",
-        UiElement.SlotWindow => "Slot machine",
+        UiElement.BodyWindow => "Тело",
+        UiElement.SkillsWindow => "Навыки",
+        UiElement.ColonyWindow => "Колония",
+        UiElement.ExchangeWindow => "Биржа",
+        UiElement.ChronicleWindow => "Летопись",
+        UiElement.EventsWindow => "События",
+        UiElement.StrikeRecovery => "Готовность удара",
+        UiElement.BlockRecovery => "Готовность блока",
+        UiElement.DodgeRecovery => "Готовность уклонения",
+        UiElement.DamageNumbers => "Урон и речь",
+        UiElement.FightLines => "Линии ударов",
+        UiElement.HealthLine => "Здоровье",
+        UiElement.EnergyLine => "Энергия",
+        UiElement.ColdLine => "Холод",
+        UiElement.BodyCue => "Голод, холод, раны",
+        UiElement.ColonyNeeds => "Нужды колонии",
+        UiElement.MiningBar => "Время добычи",
+        UiElement.CraftReadout => "Расчёт изготовления",
+        UiElement.StrikeCharge => "Сила удара",
+        UiElement.MusicSound => "Музыка при благополучии",
+        UiElement.RadioSound => "Радио",
+        UiElement.BraamSound => "Звук свершения",
+        UiElement.SlotWindow => "Автомат",
         _ => string.Empty,
     };
 
@@ -68,7 +68,7 @@ public static class ViewText
     // What is heard has no size; its strength is its loudness.
     public static bool HasSize(UiElement element) => GroupOf(element) != ViewGroup.Sound;
 
-    public static string Shown(bool available, in UiLook look) => !available ? "None" : look.Shown ? "On" : "Off";
+    public static string Shown(bool available, in UiLook look) => !available ? "Нет" : look.Shown ? "Вкл" : "Выкл";
 
     public static string Size(in UiLook look) => Sizes[look.Size];
 
@@ -76,8 +76,8 @@ public static class ViewText
 
     public static string Place(UiPlace place) => place switch
     {
-        UiPlace.Screen => "Screen",
-        UiPlace.Body => "At body",
-        _ => "Both",
+        UiPlace.Screen => "На экране",
+        UiPlace.Body => "У тела",
+        _ => "Везде",
     };
 }

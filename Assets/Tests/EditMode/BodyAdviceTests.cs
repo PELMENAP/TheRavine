@@ -36,8 +36,8 @@ public class BodyAdviceTests
             Row(ReasonKind.ColdNight, 1.5f, 1f, false), Row(ReasonKind.ColdFever, 1f, 1f, true), Row(ReasonKind.ColdDrain, 1.5f, 1f, false)));
         Assert.IsTrue(night.Alert);
         StringAssert.Contains("x1.50", night.Headline);
-        StringAssert.Contains("Night", night.Advice);
-        StringAssert.DoesNotContain("Fever", night.Advice);
+        StringAssert.Contains("На ночь", night.Advice);
+        StringAssert.DoesNotContain("Жар", night.Advice);
     }
 
     [Test]
@@ -45,11 +45,11 @@ public class BodyAdviceTests
     {
         AdviceLine stranger = BodyAdvice.Court(Reading(
             Row(ReasonKind.CourtColony, 0f, 1f, false), Row(ReasonKind.CourtResidence, 12f, 30f, false)), "C");
-        StringAssert.Contains("12 s of 30 s", stranger.Advice);
+        StringAssert.Contains("12 с из 30 с", stranger.Advice);
 
         AdviceLine full = BodyAdvice.Court(Reading(
             Row(ReasonKind.CourtColony, 1f, 1f, true), Row(ReasonKind.CourtSlot, 0f, 1f, false), Row(ReasonKind.CourtAbility, 0f, 1f, false)), "C");
-        StringAssert.Contains("free place", full.Advice);
+        StringAssert.Contains("свободных мест", full.Advice);
 
         AdviceLine ready = BodyAdvice.Court(Reading(Row(ReasonKind.CourtColony, 1f, 1f, true)), "C");
         StringAssert.StartsWith("C ", ready.Advice);
@@ -61,6 +61,6 @@ public class BodyAdviceTests
         var reading = Reading();
         Assert.IsEmpty(BodyAdvice.Request(reading));
         reading.CourtResult = (byte)CourtResult.NoFreeSlot;
-        StringAssert.Contains("no free slot", BodyAdvice.Request(reading));
+        StringAssert.Contains("нет свободных мест", BodyAdvice.Request(reading));
     }
 }

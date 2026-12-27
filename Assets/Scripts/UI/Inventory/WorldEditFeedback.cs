@@ -14,8 +14,8 @@ namespace TheRavine.Inventory
         private const float FlightDuration = 0.45f;
         private const float FlightArc = 60f;
 
-        public const string PickUpRefusal = "Can't pick up";
-        public const string ToolRefusal = "Needs a stone maul";
+        public const string PickUpRefusal = "Не удаётся подобрать";
+        public const string ToolRefusal = "Нужен каменный молот";
 
         private sealed class Marker
         {
@@ -97,15 +97,15 @@ namespace TheRavine.Inventory
         {
             switch ((WorldEditResult)edit)
             {
-                case WorldEditResult.NoObject: return "Nothing here";
-                case WorldEditResult.NotPickable: return "Can't pick up";
+                case WorldEditResult.NoObject: return "Здесь ничего нет";
+                case WorldEditResult.NotPickable: return "Не удаётся подобрать";
                 case WorldEditResult.NeedsTool: return ToolRefusal;
-                case WorldEditResult.UnknownObject: return "Unknown object";
-                case WorldEditResult.NotPlaceable: return "Can't place this";
-                case WorldEditResult.NotOwned: return "Not yours";
-                case WorldEditResult.FellApart: return "It fell apart";
+                case WorldEditResult.UnknownObject: return "Неизвестный объект";
+                case WorldEditResult.NotPlaceable: return "Не удаётся поставить";
+                case WorldEditResult.NotOwned: return "Чужой предмет";
+                case WorldEditResult.FellApart: return "Предмет рассыпался";
                 case WorldEditResult.Rejected: return PlacementReason((PlacementResult)placement);
-                default: return "Not allowed";
+                default: return "Нет разрешения";
             }
         }
 
@@ -113,15 +113,15 @@ namespace TheRavine.Inventory
         {
             switch (placement)
             {
-                case PlacementResult.NoChunk: return "Area not loaded";
-                case PlacementResult.OutOfBounds: return "Out of bounds";
-                case PlacementResult.Occupied: return "Occupied";
-                case PlacementResult.UpperLevelOccupied: return "Blocked above";
-                case PlacementResult.CrossChunk: return "Crosses chunk edge";
-                case PlacementResult.TooManyCells: return "Too large";
-                case PlacementResult.InvalidLevels: return "Wrong height";
-                case PlacementResult.ChunkFull: return "No room left here";
-                default: return "Not allowed";
+                case PlacementResult.NoChunk: return "Область не загружена";
+                case PlacementResult.OutOfBounds: return "За границей мира";
+                case PlacementResult.Occupied: return "Место занято";
+                case PlacementResult.UpperLevelOccupied: return "Сверху препятствие";
+                case PlacementResult.CrossChunk: return "На границе чанка";
+                case PlacementResult.TooManyCells: return "Слишком большой объект";
+                case PlacementResult.InvalidLevels: return "Не та высота";
+                case PlacementResult.ChunkFull: return "Здесь нет места";
+                default: return "Нет разрешения";
             }
         }
 

@@ -13,11 +13,11 @@ public enum AmbientCues : byte
 
 public static class AmbientCue
 {
-    public const string HungryText = "Hungry";
-    public const string ColdText = "Cold";
-    public const string HurtText = "Hurt";
+    public const string HungryText = "Голод";
+    public const string ColdText = "Холод";
+    public const string HurtText = "Рана";
     private const string Separator = ", ";
-    private const string SuffixTail = " - body readings";
+    private const string SuffixTail = " — показатели тела";
 
     private static readonly string[] Texts = BuildTexts();
 

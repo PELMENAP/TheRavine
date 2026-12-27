@@ -121,8 +121,8 @@ public class LineChronicleTests
         var alone = new ChronicleEvent { Generation = 1 };
         Assert.AreEqual(ChronicleView.NoHeir, ChronicleView.Stake(in alone));
         var kin = new ChronicleEvent { Generation = 2, Descendants = 3, HeirDistance = 40f };
-        StringAssert.Contains("3 living descendants", ChronicleView.Stake(in kin));
-        StringAssert.Contains("40m", ChronicleView.Stake(in kin));
+        StringAssert.Contains("Живых потомков — 3", ChronicleView.Stake(in kin));
+        StringAssert.Contains("40 м", ChronicleView.Stake(in kin));
         Assert.IsEmpty(ChronicleView.Recorded((byte)Deed.Count));
     }
 }

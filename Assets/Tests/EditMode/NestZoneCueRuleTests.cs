@@ -156,7 +156,7 @@ public class NestZoneCueRuleTests
     {
         string text = HudText.NestEntered(2);
 
-        Assert.AreEqual("Nest · Colony 02", text);
+        Assert.AreEqual("Гнездо · Колония 02", text);
         Assert.IsFalse(text.Contains("!") || text.EndsWith("."));
         Assert.LessOrEqual(text.Length, 40);
     }

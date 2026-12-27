@@ -9,11 +9,11 @@ public static class DealPanelView
 
     public static string TabName(DealTab tab) => tab switch
     {
-        DealTab.Bounties => "Bounties",
-        DealTab.Lessons => "Lessons and news",
-        DealTab.Caravans => "Caravans",
-        DealTab.Loans => "Loans",
-        _ => "Exchange",
+        DealTab.Bounties => "Награды",
+        DealTab.Lessons => "Уроки и вести",
+        DealTab.Caravans => "Караваны",
+        DealTab.Loans => "Займы",
+        _ => "Биржа",
     };
 
     // A tab exists only while its deals are on.
@@ -34,48 +34,48 @@ public static class DealPanelView
     public static bool Same(in DealRow a, in DealRow b)
         => a.Kind == b.Kind && a.Id == b.Id && a.Party == b.Party && a.Subject == b.Subject && a.Aux == b.Aux;
 
-    public static string Empty(bool own) => own ? "No deals of yours" : "No open deals";
+    public static string Empty(bool own) => own ? "У вас нет сделок" : "Нет открытых сделок";
 
     public static string Title(in DealRow row) => row.Kind switch
     {
-        DealRowKind.Bounty => $"Colony {row.Party}: {Task(row.Subject)}, {Number(row.Value)} per energy",
-        DealRowKind.LessonOffer => $"Skill {row.Subject} from {Who(row.Party)}, {row.Amount}",
-        DealRowKind.Lesson => $"Lesson: skill {row.Subject} with {Who(row.Party)}",
-        DealRowKind.NewsOffer => $"{Claim(row.Subject)} from {Who(row.Party)}, {row.Amount}",
-        DealRowKind.NewsSale => $"{Claim(row.Subject)} at ({Number(row.X)}; {Number(row.Z)})",
-        DealRowKind.Caravan => $"Colony {row.Party} to {row.Aux}: {Cargo(row.Subject)} {Number(row.Value)}",
-        DealRowKind.CaravanQuote => $"Colony {row.Party} sells {Cargo(row.Subject)} {Number(row.Value)}",
-        DealRowKind.Loan => $"{Who(row.Party)} to colony {row.Aux}: owes {row.Amount}",
-        DealRowKind.Borrower => $"Colony {row.Party}: risk {Percent(row.Score)}",
+        DealRowKind.Bounty => $"Колония {row.Party} · {Task(row.Subject)}, {Number(row.Value)} за ед. энергии",
+        DealRowKind.LessonOffer => $"Навык {row.Subject} · {Who(row.Party)}, {row.Amount}",
+        DealRowKind.Lesson => $"Урок по навыку {row.Subject} · {Who(row.Party)}",
+        DealRowKind.NewsOffer => $"{Claim(row.Subject)} · {Who(row.Party)}, {row.Amount}",
+        DealRowKind.NewsSale => $"{Claim(row.Subject)} в ({Number(row.X)}; {Number(row.Z)})",
+        DealRowKind.Caravan => $"Колония {row.Party} → {row.Aux} · {Cargo(row.Subject)} {Number(row.Value)}",
+        DealRowKind.CaravanQuote => $"Колония {row.Party} продаёт {Cargo(row.Subject)} {Number(row.Value)}",
+        DealRowKind.Loan => $"{Who(row.Party)} → колония {row.Aux} · долг {row.Amount}",
+        DealRowKind.Borrower => $"Колония {row.Party} · риск {Percent(row.Score)}",
         _ => string.Empty,
     };
 
     // Price, risk and what returns when it fails.
     public static string Terms(in DealRow row) => row.Kind switch
     {
-        DealRowKind.Bounty => $"Pays {Number(row.Value)} per unit of energy delivered, {row.Amount} left.\n" +
-            $"Ends in {Number(row.Seconds)} s; the rest returns to the funder.",
-        DealRowKind.LessonOffer => $"Price {row.Amount}, up to level {Number(row.Value)}.\nLessons given: {Number(row.Score)}.\n" +
-            "No level without your own actions. Unearned money returns if either side leaves.",
-        DealRowKind.Lesson => $"Price {row.Amount}, up to level {Number(row.Value)}, {row.Back} still held.\n" +
-            $"Ends in {Number(row.Seconds)} s; what is held then returns to the student.",
-        DealRowKind.NewsOffer => $"Price {row.Amount}. Seller trust {Percent(row.Score)}.\nThe claim may be false or stale.\n" +
-            $"{row.Back} returns unless someone of yours goes there and it holds.",
-        DealRowKind.NewsSale => $"Seller trust {Percent(row.Score)}, {row.Back} still held.\n" +
-            $"Go there within {Number(row.Seconds)} s to check the claim.",
-        DealRowKind.Caravan => $"Guards {Number(row.Score)}, guard fund {row.Amount}, price held {row.Back}.\n" +
-            "The seller is paid for what arrives; the rest returns to the payer." +
-            ((row.Flags & DealFlags.Returning) != 0 ? "\nTurning back." : string.Empty),
-        DealRowKind.CaravanQuote => $"Price {row.Amount} for {Number(row.Value)}.\nThe road may lose or be raided.\n" +
-            "Money for what does not arrive returns to you.",
-        DealRowKind.Loan => $"Owed {row.Amount}, second part {row.Back}, rate {Percent(row.Value)}.\n" +
-            (row.Score > 0f ? "Overdue: the whole treasury repays." : $"Due in {Number(row.Seconds)} s.") +
-            "\nA colony that dies pays what it has; the rest is lost.",
-        DealRowKind.Borrower => $"Rate {Percent(row.Value)}, risk {Percent(row.Score)}.\n" +
-            $"Loans repaid {row.Subject}, overdue {row.Aux}.\n" +
+        DealRowKind.Bounty => $"За единицу доставленной энергии платят {Number(row.Value)}, осталось {row.Amount}.\n" +
+            $"Через {Number(row.Seconds)} с остаток вернётся заказчику.",
+        DealRowKind.LessonOffer => $"Цена {row.Amount}, до уровня {Number(row.Value)}.\nУроков дано {Number(row.Score)}.\n" +
+            "Без практики уровень не растёт. При уходе любой стороны остаток вернётся ученику.",
+        DealRowKind.Lesson => $"Цена {row.Amount}, до уровня {Number(row.Value)}, удержано {row.Back}.\n" +
+            $"Через {Number(row.Seconds)} с остаток вернётся ученику.",
+        DealRowKind.NewsOffer => $"Цена {row.Amount}. Доверие к продавцу {Percent(row.Score)}.\nСведения могут быть ложными или устаревшими.\n" +
+            $"Вернутся {row.Back}, если никто из ваших не подтвердит сведения на месте.",
+        DealRowKind.NewsSale => $"Доверие к продавцу {Percent(row.Score)}, удержано {row.Back}.\n" +
+            $"Проверьте сведения на месте за {Number(row.Seconds)} с.",
+        DealRowKind.Caravan => $"Охрана {Number(row.Score)}, фонд охраны {row.Amount}, удержано {row.Back}.\n" +
+            "Продавец получит оплату за доставленное, остаток вернётся плательщику." +
+            ((row.Flags & DealFlags.Returning) != 0 ? "\nКараван возвращается." : string.Empty),
+        DealRowKind.CaravanQuote => $"Цена {row.Amount} за {Number(row.Value)}.\nВ пути возможны потери и набеги.\n" +
+            "Деньги за пропавший груз вернутся вам.",
+        DealRowKind.Loan => $"Долг {row.Amount}, вторая часть {row.Back}, ставка {Percent(row.Value)}.\n" +
+            (row.Score > 0f ? "При просрочке платит вся казна." : $"Срок через {Number(row.Seconds)} с.") +
+            "\nПри гибели колонии вернётся только то, что у неё осталось.",
+        DealRowKind.Borrower => $"Ставка {Percent(row.Value)}, риск {Percent(row.Score)}.\n" +
+            $"Погашено {row.Subject}, просрочено {row.Aux}.\n" +
             ((row.Flags & DealFlags.CanAct) != 0
-                ? "The second part is paid only if the colony grows, otherwise it returns.\nIf the colony dies, the unpaid debt is lost."
-                : "Not borrowing now."),
+                ? "Вторую часть выплатят только при росте колонии, иначе она вернётся.\nПри гибели колонии остаток долга пропадёт."
+                : "Сейчас займы не нужны"),
         _ => string.Empty,
     };
 
@@ -102,15 +102,15 @@ public static class DealPanelView
 
     public static string ActionName(DealVerb verb) => verb switch
     {
-        DealVerb.CancelBounty => "Cancel bounty",
-        DealVerb.WithdrawLesson => "Withdraw offer",
-        DealVerb.BuyLesson => "Buy lesson",
-        DealVerb.BuyNews => "Buy news",
-        DealVerb.SponsorGuard => "Fund guards",
-        DealVerb.RaidCaravan => "Raid",
-        DealVerb.OrderCaravan => "Order caravan",
-        DealVerb.Lend => "Lend",
-        _ => "Confirm",
+        DealVerb.CancelBounty => "Снять награду",
+        DealVerb.WithdrawLesson => "Отозвать",
+        DealVerb.BuyLesson => "Купить урок",
+        DealVerb.BuyNews => "Купить весть",
+        DealVerb.SponsorGuard => "Нанять охрану",
+        DealVerb.RaidCaravan => "Набег",
+        DealVerb.OrderCaravan => "Заказать караван",
+        DealVerb.Lend => "Дать взаймы",
+        _ => "Подтвердить",
     };
 
     // The one number a row asks for before it can be confirmed.
@@ -119,13 +119,13 @@ public static class DealPanelView
         switch (row.Kind)
         {
             case DealRowKind.Caravan:
-                (name, min, max, start) = ("Coins", 1, MaxSponsor, StartSponsor);
+                (name, min, max, start) = ("Монеты", 1, MaxSponsor, StartSponsor);
                 return true;
             case DealRowKind.CaravanQuote:
-                (name, min, max, start) = ("Buyer colony", 0, ColonyRegistry.MaxColonies - 1, row.Party == 0 ? 1 : 0);
+                (name, min, max, start) = ("Покупатель", 0, ColonyRegistry.MaxColonies - 1, row.Party == 0 ? 1 : 0);
                 return true;
             case DealRowKind.Borrower when (row.Flags & DealFlags.CanAct) != 0:
-                (name, min, max, start) = ("Coins", row.Back, row.Amount, row.Back);
+                (name, min, max, start) = ("Монеты", row.Back, row.Amount, row.Back);
                 return true;
             default:
                 (name, min, max, start) = (string.Empty, 0, 0, 0);
@@ -151,33 +151,33 @@ public static class DealPanelView
 
     public static string Answer(DealResult result) => result switch
     {
-        DealResult.Ok => "Done",
-        DealResult.Closed => "These deals are off in this world",
-        DealResult.Busy => "Too many requests",
-        DealResult.Dead => "The body is dead",
-        DealResult.BadRequest => "Terms out of bounds",
-        DealResult.NoColony => "No such colony",
-        DealResult.NoMoney => "Not enough money",
-        DealResult.Full => "Too many open deals",
-        DealResult.NotFound => "No such deal",
-        DealResult.NotYours => "Not your deal",
-        DealResult.OwnDeal => "No deal with yourself",
-        DealResult.TooFar => "Too far away",
-        DealResult.NotEligible => "Conditions are not met",
-        DealResult.NoGoods => "Nothing to hand over",
-        DealResult.AlreadyKnown => "Already known",
-        DealResult.Sated => "The stomach is full",
-        _ => "Deals are not ready",
+        DealResult.Ok => "Готово",
+        DealResult.Closed => "Сделки отключены в этом мире",
+        DealResult.Busy => "Слишком много запросов",
+        DealResult.Dead => "Тело погибло",
+        DealResult.BadRequest => "Недопустимые условия",
+        DealResult.NoColony => "Колония не найдена",
+        DealResult.NoMoney => "Не хватает денег",
+        DealResult.Full => "Слишком много сделок",
+        DealResult.NotFound => "Сделка не найдена",
+        DealResult.NotYours => "Чужая сделка",
+        DealResult.OwnDeal => "С собой торговать нельзя",
+        DealResult.TooFar => "Слишком далеко",
+        DealResult.NotEligible => "Условия не выполнены",
+        DealResult.NoGoods => "Нечего передать",
+        DealResult.AlreadyKnown => "Уже известно",
+        DealResult.Sated => "Желудок полон",
+        _ => "Сделки пока недоступны",
     };
 
     private static string Who(int account)
-        => account == MoneyAccounts.Vault ? "the vault"
-            : CodexAuthor.IsColony(account) ? "colony " + CodexAuthor.ColonyOf(account)
-            : CodexAuthor.IsPlayer(account) ? "a player" : "creature " + account;
+        => account == MoneyAccounts.Vault ? "казна"
+            : CodexAuthor.IsColony(account) ? "колония " + CodexAuthor.ColonyOf(account)
+            : CodexAuthor.IsPlayer(account) ? "игрок" : "существо " + account;
 
-    private static string Task(int kind) => kind == (int)TaskKind.BringFuel ? "fuel" : "food";
-    private static string Cargo(int kind) => kind == (int)CargoKind.Stone ? "stone" : "food";
-    private static string Claim(int kind) => kind == (int)NewsKind.Danger ? "Dangerous place" : "Place with food";
+    private static string Task(int kind) => kind == (int)TaskKind.BringFuel ? "топливо" : "еда";
+    private static string Cargo(int kind) => kind == (int)CargoKind.Stone ? "камень" : "еда";
+    private static string Claim(int kind) => kind == (int)NewsKind.Danger ? "Опасное место" : "Место с едой";
     private static string Number(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
     private static string Percent(float share) => Number(share * 100f) + "%";
 }

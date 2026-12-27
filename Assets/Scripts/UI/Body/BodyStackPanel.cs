@@ -12,9 +12,9 @@ public sealed class BodyStackPanel : MonoBehaviour
     private const int PanelSortingOrder = 10;
     private const float FadeSeconds = 0.12f;
 
-    public const string HealthName = "Health";
-    public const string EnergyName = "Energy";
-    public const string ThermalName = "Cold";
+    public const string HealthName = "Здоровье";
+    public const string EnergyName = "Энергия";
+    public const string ThermalName = "Холод";
 
     [SerializeField] private PanelSettings panelSettings;
 

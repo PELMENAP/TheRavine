@@ -26,10 +26,10 @@ public class SlotViewTests
         long cost = SlotLaw.Cost(5, 2);
         Assert.AreEqual(10, cost);
         Assert.IsEmpty(SlotView.Reason(cost, 10, 10, false));
-        Assert.AreEqual("The machine is working", SlotView.Reason(cost, 10, 10, true));
-        Assert.AreEqual("Not enough money", SlotView.Reason(cost, 9, 10, false));
-        Assert.AreEqual("The house covers at most 5", SlotView.Reason(cost, 10, 5, false));
-        Assert.AreEqual("Not enough money", SlotView.Reason(cost, 0, 0, false));
+        Assert.AreEqual("Автомат занят", SlotView.Reason(cost, 10, 10, true));
+        Assert.AreEqual("Не хватает денег", SlotView.Reason(cost, 9, 10, false));
+        Assert.AreEqual("Предел ставки 5", SlotView.Reason(cost, 10, 5, false));
+        Assert.AreEqual("Не хватает денег", SlotView.Reason(cost, 0, 0, false));
     }
 
     [Test]
@@ -45,11 +45,11 @@ public class SlotViewTests
     [Test]
     public void TheOutcomeStandsBesideWhatWasPutIn()
     {
-        Assert.AreEqual("Nothing won, put in 5", SlotView.Outcome(0, 5, 0));
-        Assert.AreEqual("Won 3, put in 5", SlotView.Outcome(3, 5, 0));
-        Assert.AreEqual("Won 40, put in 5, 5 free games", SlotView.Outcome(40, 5, 5));
-        Assert.AreEqual("Nothing won, put in 5, 1 free game", SlotView.Outcome(0, 5, 1));
-        Assert.AreEqual("Free game 2 of 5", SlotView.FreeGame(2, 5));
+        Assert.AreEqual("Без выигрыша, ставка 5", SlotView.Outcome(0, 5, 0));
+        Assert.AreEqual("Выигрыш 3, ставка 5", SlotView.Outcome(3, 5, 0));
+        Assert.AreEqual("Выигрыш 40, ставка 5, бесплатных игр · 5", SlotView.Outcome(40, 5, 5));
+        Assert.AreEqual("Без выигрыша, ставка 5, бесплатных игр · 1", SlotView.Outcome(0, 5, 1));
+        Assert.AreEqual("Бесплатная игра 2 из 5", SlotView.FreeGame(2, 5));
     }
 
     [Test]
@@ -75,20 +75,20 @@ public class SlotViewTests
     [Test]
     public void TheHouseIsTheVaultOrAColony()
     {
-        Assert.AreEqual("Vault", SlotView.House(0));
-        Assert.AreEqual("Colony " + ColonyPhenotype.Code(3), SlotView.House(3));
+        Assert.AreEqual("Казна", SlotView.House(0));
+        Assert.AreEqual("Колония " + ColonyPhenotype.Code(3), SlotView.House(3));
     }
 
     [Test]
     public void TheReturnComesFromTheLaw()
     {
         SlotSet set = _rules.Slot;
-        Assert.AreEqual("Of 100 coins it returns 94 on average.", SlotView.ReturnText(in set));
+        Assert.AreEqual("Средний возврат из 100 монет · 94", SlotView.ReturnText(in set));
 
         var symbols = (SlotSymbol[])set.Symbols.Clone();
         for (int s = 0; s < symbols.Length; s++) symbols[s].pay3 = symbols[s].pay4 = symbols[s].pay5 = 0;
         var poor = new SlotSet(symbols, set.FreeGames, set.TopWin, set.MaxCoins);
-        Assert.AreEqual("Of 100 coins it returns 0 on average.", SlotView.ReturnText(in poor));
+        Assert.AreEqual("Средний возврат из 100 монет · 0", SlotView.ReturnText(in poor));
     }
 
     [Test]

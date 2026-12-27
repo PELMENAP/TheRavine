@@ -66,12 +66,13 @@
 .body-row {
     flex-direction: row;
     align-items: center;
-    height: 24px;
+    min-height: 24px;
 }
 
 .body-row__label {
     flex-grow: 1;
     flex-basis: 0;
+    white-space: normal;
 }
 
 .body-row__value {

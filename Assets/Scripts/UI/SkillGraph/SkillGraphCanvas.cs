@@ -50,7 +50,7 @@ public sealed class SkillGraphCanvas : VisualElement
         {
             bool used = i < snapshot.VertexCount;
             _nodes[i].style.display = used ? DisplayStyle.Flex : DisplayStyle.None;
-            if (used) _nodes[i].Set(snapshot, i, atlas != null ? atlas.SkillAt(snapshot.Skill[i]).Name : string.Empty);
+            if (used) _nodes[i].Set(snapshot, i, atlas != null ? SkillGraphText.DisplayName(atlas.SkillAt(snapshot.Skill[i]).Name) : string.Empty);
         }
         LayoutNodes();
     }

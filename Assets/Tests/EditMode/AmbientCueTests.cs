@@ -81,18 +81,18 @@ public class AmbientCueTests
         AmbientCues cues = AmbientCue.Select(reading, HurtBelow);
 
         Assert.AreEqual(AmbientCues.Hungry | AmbientCues.Cold | AmbientCues.Hurt, cues);
-        Assert.AreEqual("Hungry, Cold, Hurt", AmbientCue.Text(cues));
-        Assert.AreEqual("Hungry, Hurt", AmbientCue.Text(AmbientCues.Hurt | AmbientCues.Hungry));
-        Assert.AreEqual("Cold, Hurt", AmbientCue.Text(AmbientCues.Hurt | AmbientCues.Cold));
+        Assert.AreEqual("Голод, Холод, Рана", AmbientCue.Text(cues));
+        Assert.AreEqual("Голод, Рана", AmbientCue.Text(AmbientCues.Hurt | AmbientCues.Hungry));
+        Assert.AreEqual("Холод, Рана", AmbientCue.Text(AmbientCues.Hurt | AmbientCues.Cold));
     }
 
     [Test]
     public void SingleCuesHaveTheirOwnWord()
     {
         Assert.AreEqual(string.Empty, AmbientCue.Text(AmbientCues.None));
-        Assert.AreEqual("Hungry", AmbientCue.Text(AmbientCues.Hungry));
-        Assert.AreEqual("Cold", AmbientCue.Text(AmbientCues.Cold));
-        Assert.AreEqual("Hurt", AmbientCue.Text(AmbientCues.Hurt));
+        Assert.AreEqual("Голод", AmbientCue.Text(AmbientCues.Hungry));
+        Assert.AreEqual("Холод", AmbientCue.Text(AmbientCues.Cold));
+        Assert.AreEqual("Рана", AmbientCue.Text(AmbientCues.Hurt));
     }
 
     [TestCase(BodyReadStatus.NotReady)]
@@ -111,6 +111,6 @@ public class AmbientCueTests
     [Test]
     public void SuffixNamesTheReadoutKey()
     {
-        Assert.AreEqual("R - body readings", AmbientCue.Suffix("R"));
+        Assert.AreEqual("R — показатели тела", AmbientCue.Suffix("R"));
     }
 }

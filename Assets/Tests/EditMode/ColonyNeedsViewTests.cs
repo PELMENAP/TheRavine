@@ -98,9 +98,9 @@ public class ColonyNeedsViewTests
         string text = ColonyNeedsView.TaskText(in task, 0);
 
         StringAssert.Contains(ColonyNeedsView.FuelTask, text);
-        StringAssert.Contains("12m", text);
+        StringAssert.Contains("12 м", text);
         StringAssert.Contains(ColonyNeedsView.Glyph(0), text);
-        StringAssert.Contains("45s", text);
+        StringAssert.Contains("45 с", text);
 
         task.TaskKind = TaskKind.BringFood;
         StringAssert.Contains(ColonyNeedsView.FoodTask, ColonyNeedsView.TaskText(in task, 2));
@@ -113,8 +113,8 @@ public class ColonyNeedsViewTests
     {
         ColonyNeedsReading site = Site(0.3f, true);
         string held = ColonyNeedsView.SiteText(in site, 6);
-        StringAssert.Contains("9 cells left", held);
-        StringAssert.Contains("6m", held);
+        StringAssert.Contains("клеток 9", held);
+        StringAssert.Contains("6 м", held);
         StringAssert.DoesNotContain(ColonyNeedsView.NoMaterial, held);
 
         site.Flags &= unchecked((byte)~ColonyNeedsReading.MaterialFlag);
@@ -242,7 +242,7 @@ public class ColonyNeedsViewTests
     public void TheHintRowForBuildingIsListedWithItsKeyAndFitsTheLabelCap()
     {
         ref readonly KeyHint hint = ref KeyHints.Of(HintAction.Build);
-        Assert.AreEqual("Build or mend a colony building", hint.Label);
+        Assert.AreEqual("Строить или чинить в колонии", hint.Label);
         Assert.AreEqual("N", hint.Keys);
         Assert.LessOrEqual(hint.Label.Length, ControlHintsView.MaxLabel);
 

@@ -6,6 +6,11 @@ public sealed class SeasonClockSource : IMapSeason
 
     private SeasonClockSource() { }
 
+    public static void BindMotifs() => SlavicMotifs.SetSeasonProvider(CurrentWarmth);
+    public static void UnbindMotifs() => SlavicMotifs.SetSeasonProvider(null);
+
+    private static float CurrentWarmth() => SeasonClock.Value(SimulationClock.Time);
+
     public float Value(double time) => SeasonClock.Value((float)time);
     public bool IsWinter(double time) => SeasonClock.IsWinter((float)time);
     public float WinterApproach(double time) => SeasonClock.WinterApproach((float)time);

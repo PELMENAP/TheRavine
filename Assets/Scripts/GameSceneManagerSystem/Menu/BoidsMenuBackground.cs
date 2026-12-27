@@ -21,6 +21,7 @@ public sealed class BoidsMenuBackground : MonoBehaviour
     [SerializeField] private ComputeShader compute;
     [SerializeField] private Material material;
     [SerializeField, Min(64)] private int count = 8192;
+    [SerializeField, Range(0.1f, 1f)] private float menuDensity = 0.4f;
     [SerializeField] private Vector3 extents = new(40f, 20f, 30f);
     [SerializeField, Min(0.5f)] private float perception = 3f;
     [SerializeField, Min(0.1f)] private float separationRadius = 1.1f;
@@ -89,7 +90,8 @@ public sealed class BoidsMenuBackground : MonoBehaviour
             enabled = false;
             return;
         }
-        flock = new BoidFlockGpu(compute, count, extents, perception);
+        int flockSize = Mathf.Max(64, Mathf.RoundToInt(count * menuDensity));
+        flock = new BoidFlockGpu(compute, flockSize, extents, perception);
 
         mesh = BoidFlockGpu.BuildMesh();
         argsBuffer = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 1, GraphicsBuffer.IndirectDrawIndexedArgs.size);
@@ -98,11 +100,11 @@ public sealed class BoidsMenuBackground : MonoBehaviour
             new GraphicsBuffer.IndirectDrawIndexedArgs
             {
                 indexCountPerInstance = mesh.GetIndexCount(0),
-                instanceCount = (uint)count
+                instanceCount = (uint)flockSize
             }
         });
 
-        Seed();
+        Seed(flockSize);
 
         BoidFlockGpu.ApplyWeights(compute, new BoidFlockWeights
         {
@@ -265,13 +267,13 @@ public sealed class BoidsMenuBackground : MonoBehaviour
         if (mesh != null) Destroy(mesh);
     }
 
-    private void Seed()
+    private void Seed(int flockSize)
     {
-        var data = new BoidGpu[count];
+        var data = new BoidGpu[flockSize];
         var state = Random.state;
         Random.InitState(seed);
 
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < flockSize; i++)
         {
             Vector3 p = Random.insideUnitSphere * 0.8f;
             data[i] = new BoidGpu

@@ -7,7 +7,7 @@ namespace TheRavine.Base
     public sealed class WorldItemUI : MonoBehaviour
     {
         public static async void AddRow(VisualElement parent, WorldRegistry registry, string id,
-            Action enter, Action edit, Action delete)
+            Action enter, Action edit, Action delete, Action<string, WorldState> loaded)
         {
             var row = UiKit.Box(parent, "menu-row");
             var info = UiKit.Box(row, "menu-world");
@@ -15,7 +15,8 @@ namespace TheRavine.Base
             var meta = UiKit.Text(info, "", "menu-meta");
             UiKit.Press(row, "Войти", enter);
             UiKit.Press(row, "Изменить", edit);
-            UiKit.Press(row, "Удалить", delete);
+            UiKit.Press(row, "Удалить", delete).AddToClassList("menu-delete");
+            WorldState valid = null;
             try
             {
                 if (!WorldRegistry.IsValidWorldName(id) || !await registry.ExistsAsync(id))
@@ -30,8 +31,13 @@ namespace TheRavine.Base
                     ? DateTimeOffset.FromUnixTimeSeconds(state.lastSaveTime).ToLocalTime().ToString("dd.MM.yyyy HH:mm")
                     : "Новый мир";
                 UiKit.Set(meta, state.lineGeneration > 0 ? $"{date}   Поколение {state.lineGeneration}" : date);
+                valid = state;
             }
             catch (Exception) { UiKit.Set(meta, "Ошибка загрузки"); }
+            finally
+            {
+                if (row.parent != null) loaded(id, valid);
+            }
         }
     }
 }

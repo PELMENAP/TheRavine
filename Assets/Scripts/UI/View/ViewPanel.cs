@@ -26,8 +26,8 @@ public sealed class ViewPanel : WindowPanel
         ScrollView indicators = Scroll("view-indicators", body);
         for (var group = ViewGroup.Windows; group < ViewGroup.Count; group++)
             BuildGroup(group, group == ViewGroup.Windows ? windows : indicators.contentContainer);
-        windows.Add(Press("Reset all", () => Change(UiElements.State.Reset)));
-        SetNote("Switched off here means hidden, nothing is lost");
+        windows.Add(Press("Сбросить всё", () => Change(UiElements.State.Reset)));
+        SetNote("Скрытые элементы можно вернуть в любой момент");
     }
 
     protected override void Refresh()

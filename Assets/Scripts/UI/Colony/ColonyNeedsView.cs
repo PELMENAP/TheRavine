@@ -50,11 +50,11 @@ public struct ColonyNeedsLines
 public static class ColonyNeedsView
 {
     public const int MaxText = 48;
-    public const string FuelTask = "Bring fuel";
-    public const string FoodTask = "Bring food";
-    public const string UnknownTask = "Help the colony";
-    public const string SiteTask = "Build";
-    public const string NoMaterial = "no material";
+    public const string FuelTask = "Принести топливо";
+    public const string FoodTask = "Принести еду";
+    public const string UnknownTask = "Помочь колонии";
+    public const string SiteTask = "Строить";
+    public const string NoMaterial = "нет материала";
 
     public static readonly string[] Glyphs = { "\u2191", "\u2197", "\u2192", "\u2198", "\u2193", "\u2199", "\u2190", "\u2196" };
 
@@ -115,12 +115,12 @@ public static class ColonyNeedsView
     };
 
     public static string TaskText(in ColonyNeedsReading reading, int sector)
-        => Cap(string.Concat(TaskName(reading.TaskKind), "  ", Whole(reading.TaskDistance).ToString(), "m ", Glyph(sector), "  ",
-            Whole(reading.TaskSecondsLeft).ToString(), "s left"));
+        => Cap(string.Concat(TaskName(reading.TaskKind), "  ", Whole(reading.TaskDistance).ToString(), " м ", Glyph(sector), "  ",
+            Whole(reading.TaskSecondsLeft).ToString(), " с"));
 
     public static string SiteText(in ColonyNeedsReading reading, int sector)
-        => Cap(string.Concat(SiteTask, "  ", Whole(reading.SiteDistance).ToString(), "m ", Glyph(sector), "  ",
-            reading.SiteMissing.ToString(), " cells left", reading.MaterialHeld ? string.Empty : ", " + NoMaterial));
+        => Cap(string.Concat(SiteTask, "  ", Whole(reading.SiteDistance).ToString(), " м ", Glyph(sector), "  ",
+            "клеток ", reading.SiteMissing.ToString(), reading.MaterialHeld ? string.Empty : ", " + NoMaterial));
 
     // World marks: the task place and the next cell of the site, each only when the reading holds it.
     public static bool TryTaskMark(in ColonyNeedsReading reading, out float2 position)

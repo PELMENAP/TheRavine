@@ -125,8 +125,8 @@ public class CraftViewTests
         Assert.Greater(faint.Of(CraftAmbient.Hearth), 0f);
         Assert.AreEqual(1, CraftView.StrengthPercent(faint.Of(CraftAmbient.Hearth)));
         Assert.AreEqual(0, CraftView.StrengthPercent(faint.Of(CraftAmbient.Frost)));
-        Assert.AreEqual("Hearth 80 %", CraftView.AmbientText(CraftAmbient.Hearth, 80));
-        Assert.AreEqual("None", CraftView.AmbientText(CraftAmbient.None, 0));
+        Assert.AreEqual("Очаг 80 %", CraftView.AmbientText(CraftAmbient.Hearth, 80));
+        Assert.AreEqual("Нет", CraftView.AmbientText(CraftAmbient.None, 0));
     }
 
     [Test]
@@ -141,7 +141,7 @@ public class CraftViewTests
         try
         {
             CultureInfo.CurrentCulture = new CultureInfo("ru-RU");
-            Assert.AreEqual("Binding \u22120.38 \u00B7 crumbles", CraftView.Diagnosis(in rough, in r));
+            Assert.AreEqual("Связность \u22120.38 \u00B7 крошится", CraftView.Diagnosis(in rough, in r));
             Assert.AreEqual("0.45", CraftView.Value(45));
         }
         finally
@@ -151,16 +151,16 @@ public class CraftViewTests
         Assert.AreEqual("72 %", CraftView.Percent(rough.Match));
         Assert.AreEqual("Block x2", HudText.CraftHead(in rough, "Block", in r));
         Assert.AreEqual(string.Empty, CraftView.Back(in rough, 0, 3));
-        Assert.AreEqual("Match 70 % \u00B7 Binding \u2212 \u00B7 crumbles", HudText.Quality(rough.Quality));
+        Assert.AreEqual("Совпадение 70 % \u00B7 Связность \u2212 \u00B7 крошится", HudText.Quality(rough.Quality));
         Assert.AreEqual(string.Empty, HudText.Quality(ItemQuality.Sound));
 
         var scrap = new CraftOutcome { Match = 20, Defect = loose };
-        Assert.AreEqual("Scrap", HudText.CraftHead(in scrap, null, in r));
-        Assert.AreEqual("1 of 3 units back", CraftView.Back(in scrap, 1, 3));
+        Assert.AreEqual("Лом", HudText.CraftHead(in scrap, null, in r));
+        Assert.AreEqual("Возврат 1 из 3", CraftView.Back(in scrap, 1, 3));
         Assert.AreEqual("Torch", CraftView.ExpectedName(in scrap, "Torch", in r));
 
         var little = new CraftOutcome { Match = 99, Defect = loose };
-        Assert.AreEqual("Too little material", HudText.CraftHead(in little, null, in r));
+        Assert.AreEqual("Мало материала", HudText.CraftHead(in little, null, in r));
         Assert.AreEqual(string.Empty, CraftView.Diagnosis(in little, in r));
     }
 

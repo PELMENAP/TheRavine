@@ -77,7 +77,7 @@ public sealed class DealsPane
         _list.Clear();
         for (int own = 0; own < 2; own++)
         {
-            _list.Add(Text(own == 0 ? "OPEN DEALS" : "YOUR DEALS", "section-title"));
+            _list.Add(Text(own == 0 ? "ОТКРЫТЫЕ СДЕЛКИ" : "ВАШИ СДЕЛКИ", "section-title"));
             int shown = 0;
             for (int i = 0; i < packet.Count; i++)
             {
@@ -134,7 +134,7 @@ public sealed class DealsPane
                 _choiceValue.text = _choice.ToString();
             }
         }
-        else _terms.text = "Choose a deal to see its terms";
+        else _terms.text = "Выберите сделку, чтобы увидеть условия";
 
         _choiceRow.style.display = choice ? DisplayStyle.Flex : DisplayStyle.None;
         for (int i = 0; i < _confirm.Length; i++)

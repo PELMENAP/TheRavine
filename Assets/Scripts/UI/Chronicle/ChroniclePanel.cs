@@ -46,12 +46,12 @@ public sealed class ChroniclePanel : WindowPanel
     protected override void Build(VisualElement body)
     {
         var list = Scroll("chronicle-list", body);
-        list.Add(Text("THE LINE", "section-title"));
+        list.Add(Text("РОД", "section-title"));
         _stake = Sentence(string.Empty, "chronicle-stake");
         _advice = Sentence(string.Empty, "reading");
         list.Add(_stake);
         list.Add(_advice);
-        var deedsTitle = Text("DEEDS", "section-title");
+        var deedsTitle = Text("СВЕРШЕНИЯ", "section-title");
         deedsTitle.AddToClassList("chronicle-title");
         list.Add(deedsTitle);
         var deeds = Box("chronicle-deeds", list.contentContainer);

@@ -10,7 +10,7 @@
 }
 
 .log-row__age {
-    width: 72px;
+    width: 116px;
     padding-right: 16px;
     -unity-text-align: upper-right;
     color: var(--ravine-ink-secondary);

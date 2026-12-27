@@ -370,7 +370,7 @@ public sealed class SlotPanel : WindowPanel
 
     private void BuildForm(VisualElement side)
     {
-        var lines = Row("Lines", side);
+        var lines = Row("Линии", side);
         for (int i = 0; i < _lineButtons.Length; i++)
         {
             int choice = SlotView.LineChoices[i];
@@ -383,30 +383,30 @@ public sealed class SlotPanel : WindowPanel
             lines.Add(_lineButtons[i]);
         }
 
-        var coins = Row("Coins per line", side);
+        var coins = Row("Монет на линию", side);
         coins.Add(StepButton("-", -1));
         _coinsLabel = Text(string.Empty, "slot-form__coins");
         coins.Add(_coinsLabel);
         coins.Add(StepButton("+", 1));
-        _cost = Value("Cost", side);
+        _cost = Value("Ставка", side);
 
         var act = Box("slot-form__act", side);
-        _spinButton = Press("Spin", Spin);
+        _spinButton = Press("Крутить", Spin);
         _spinButton.AddToClassList("slot-form__spin");
         act.Add(_spinButton);
         _reason = Text(string.Empty, "slot-form__reason");
         act.Add(_reason);
 
-        _balanceLabel = Value("You have", side);
-        _houseLabel = Value("House", side);
-        _coverLabel = Value("It covers a cost of", side);
+        _balanceLabel = Value("Баланс", side);
+        _houseLabel = Value("Банк", side);
+        _coverLabel = Value("Предел ставки", side);
     }
 
     private void BuildPays(VisualElement side)
     {
         var head = Box("slot-pay", side);
         head.AddToClassList("slot-pay--head");
-        head.Add(Text("PAYS FOR A RUN OF", "slot-pay__title"));
+        head.Add(Text("ВЫПЛАТЫ ЗА РЯД", "slot-pay__title"));
         for (int run = SlotLaw.MinRun; run <= SlotLaw.Reels; run++) head.Add(Text(run.ToString(), "slot-pay__number"));
 
         for (int s = 0; s < _set.Symbols.Length; s++)

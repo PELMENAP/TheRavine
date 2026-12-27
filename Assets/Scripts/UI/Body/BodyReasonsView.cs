@@ -22,12 +22,12 @@ public static class BodyReasonsView
 
     private static readonly string[] CourtResults =
     {
-        "accepted", "body not available", "body dead", "already courting", "no civil colony", "no free slot", "not enough energy or health",
+        "принято", "тело недоступно", "тело погибло", "уже ухаживает", "нет гражданской колонии", "нет свободных мест", "мало энергии или здоровья",
     };
 
     private static readonly string[] BirthFailures =
     {
-        "no capacity", "parent reserve", "child reserve", "incompatible partner", "spawn failed", "inviable", "no consenting partner",
+        "нет места", "резерв родителя", "резерв детёныша", "несовместимая пара", "не удалось родиться", "нежизнеспособность", "нет согласной пары",
     };
 
     public static ReasonQuantity QuantityOf(ReasonKind kind) => kind switch
@@ -47,21 +47,21 @@ public static class BodyReasonsView
 
     public static string Label(ReasonKind kind) => kind switch
     {
-        ReasonKind.ColdWellFed => "Well-fed factor",
-        ReasonKind.ColdNight => "Night exposure factor",
-        ReasonKind.ColdFever => "Fever factor",
-        ReasonKind.ColdSeason => "Season factor",
-        ReasonKind.ColdDrain => "Drain multiplier",
-        ReasonKind.ReliefNest => "At nest",
-        ReasonKind.ReliefShelter => "Under a roof",
-        ReasonKind.WarmthHere => "Warmth in this cell",
-        ReasonKind.Hunger => "Energy against hunger line",
-        ReasonKind.CourtColony => "In a civil colony",
-        ReasonKind.CourtSlot => "Free colony slot",
-        ReasonKind.CourtIdle => "Court window open",
-        ReasonKind.CourtAbility => "Energy and health against birth cost",
-        ReasonKind.CourtReserve => "Reserve left after birth cost",
-        ReasonKind.CourtResidence => "Seconds at a nest",
+        ReasonKind.ColdWellFed => "Коэффициент сытости",
+        ReasonKind.ColdNight => "Влияние ночного холода",
+        ReasonKind.ColdFever => "Влияние жара",
+        ReasonKind.ColdSeason => "Влияние сезона",
+        ReasonKind.ColdDrain => "Множитель расхода",
+        ReasonKind.ReliefNest => "У гнезда",
+        ReasonKind.ReliefShelter => "Под крышей",
+        ReasonKind.WarmthHere => "Тепло в клетке",
+        ReasonKind.Hunger => "Энергия и порог голода",
+        ReasonKind.CourtColony => "В гражданской колонии",
+        ReasonKind.CourtSlot => "Место в колонии",
+        ReasonKind.CourtIdle => "Время ухаживания",
+        ReasonKind.CourtAbility => "Энергия и здоровье для рождения",
+        ReasonKind.CourtReserve => "Остаток после рождения",
+        ReasonKind.CourtResidence => "Секунды у гнезда",
         _ => Dash,
     };
 
@@ -78,7 +78,7 @@ public static class BodyReasonsView
     public static string Limit(in Reason reason)
         => HasLimit(reason.Kind) ? Relation(reason.Kind) + " " + Format(QuantityOf(reason.Kind), reason.Threshold) : string.Empty;
 
-    public static string State(in Reason reason) => IsCondition(reason.Kind) ? (reason.Met ? "met" : "not met") : string.Empty;
+    public static string State(in Reason reason) => IsCondition(reason.Kind) ? (reason.Met ? "да" : "нет") : string.Empty;
 
     public static int Key(ReasonQuantity quantity, float value)
     {
@@ -102,39 +102,39 @@ public static class BodyReasonsView
             ReasonQuantity.Fraction => (v * 100f).ToString("0", Culture) + "%",
             ReasonQuantity.Factor => "x" + v.ToString("0.00", Culture),
             ReasonQuantity.Warmth => v.ToString("0.0", Culture),
-            ReasonQuantity.Seconds => v.ToString("0", Culture) + " s",
-            _ => v >= 0.5f ? "yes" : "no",
+            ReasonQuantity.Seconds => v.ToString("0", Culture) + " с",
+            _ => v >= 0.5f ? "да" : "нет",
         };
     }
 
-    public static string ColonyText(int colonyId) => colonyId < 0 ? "None" : ColonyPhenotype.Code(colonyId);
+    public static string ColonyText(int colonyId) => colonyId < 0 ? "Нет" : ColonyPhenotype.Code(colonyId);
 
     public static string Percent(float fraction) => Format(ReasonQuantity.Fraction, fraction);
 
     public static string StatusText(BodyReadStatus status) => status switch
     {
-        BodyReadStatus.RemoteOwner => "Body not available: remote owner",
-        BodyReadStatus.Dead => "Body not available: dead",
-        BodyReadStatus.NotReady => "Body not available: loading",
+        BodyReadStatus.RemoteOwner => "Тело недоступно · другой игрок",
+        BodyReadStatus.Dead => "Тело недоступно · гибель",
+        BodyReadStatus.NotReady => "Тело недоступно · загрузка",
         _ => string.Empty,
     };
 
     public static string CourtResultText(byte code)
     {
-        if (code == CourtGate.NoReply) return "none yet";
-        return code < CourtResults.Length ? CourtResults[code] : "unknown code";
+        if (code == CourtGate.NoReply) return "пока нет";
+        return code < CourtResults.Length ? CourtResults[code] : "неизвестный код";
     }
 
     public static string BirthText(byte result, byte outcome)
     {
         if (result != (byte)CourtResult.Queued) return Dash;
-        if (outcome == BirthOutcome.None) return "pending";
-        if (outcome == BirthOutcome.Born) return "born";
-        if (outcome == BirthOutcome.NotAttempted) return "not attempted";
-        return BirthOutcome.TryFailure(outcome, out var failure) && (int)failure < BirthFailures.Length ? BirthFailures[(int)failure] : "unknown code";
+        if (outcome == BirthOutcome.None) return "ожидание";
+        if (outcome == BirthOutcome.Born) return "рождение";
+        if (outcome == BirthOutcome.NotAttempted) return "попыток не было";
+        return BirthOutcome.TryFailure(outcome, out var failure) && (int)failure < BirthFailures.Length ? BirthFailures[(int)failure] : "неизвестный код";
     }
 
-    public static string Title => "Body readings";
+    public static string Title => "Показатели тела";
 
     private static string Relation(ReasonKind kind) => kind switch
     {

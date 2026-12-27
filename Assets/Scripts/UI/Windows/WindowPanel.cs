@@ -162,7 +162,7 @@ public abstract class WindowPanel : MonoBehaviour
             if (tab.Action == Tab || tab.Exists == null || tab.Exists()) _tabs[i] = AddTab(header, in tab);
         }
         Box("window__gap", header);
-        header.Add(Press("Close", Close));
+        header.Add(Press("Закрыть", Close));
 
         _note = Text(string.Empty, "window__note");
         window.Add(_note);

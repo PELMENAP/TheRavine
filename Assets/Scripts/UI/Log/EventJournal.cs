@@ -51,8 +51,8 @@ public static class EventJournal
     public static string Age(double seconds)
     {
         int s = seconds > 0.0 ? (int)System.Math.Min(seconds, 359999.0) : 0;
-        if (s < 60) return s + "s";
-        return s < 3600 ? s / 60 + "m" : s / 3600 + "h " + s % 3600 / 60 + "m";
+        if (s < 60) return s + " с";
+        return s < 3600 ? s / 60 + " мин" : s / 3600 + " ч " + s % 3600 / 60 + " мин";
     }
 
     public static string Line(in Entry entry) => entry.Times > 1 ? entry.Text + " x" + entry.Times : entry.Text;

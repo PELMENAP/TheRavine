@@ -4,32 +4,32 @@ using Unity.Mathematics;
 public static class ColonyBoardView
 {
     public const float MinExtent = 24f;
-    public const string Legend = "Diamond: task   Square: site   Circle: food place   Cross: danger   Arrow: you";
+    public const string Legend = "Ромб — задача   Квадрат — стройка   Круг — еда   Крест — опасность   Стрелка — вы";
 
     public static string StateText(BoardState state) => state switch
     {
         BoardState.Open => string.Empty,
-        BoardState.Dead => "The body is dead",
-        BoardState.NoColony => "The body has no colony",
-        BoardState.Away => "Stand at the board of your colony",
-        _ => "The board is not ready",
+        BoardState.Dead => "Тело погибло",
+        BoardState.NoColony => "Тело не состоит в колонии",
+        BoardState.Away => "Подойдите к доске своей колонии",
+        _ => "Доска пока недоступна",
     };
 
     public static string Summary(ColonyBoardPacket p)
-        => string.Concat("Colony ", ColonyPhenotype.Code(p.ColonyId), "   ", Count(p.Members, "member"), p.Juveniles > 0 ? $" ({p.Juveniles} young)" : string.Empty,
-            $"   storage {Whole(p.Storage)} ({Percent(p.StorageShare)}% of the norm)   hunger {Percent(p.Hunger)}%   alarm {Percent(p.Alarm)}%");
+        => string.Concat("Колония ", ColonyPhenotype.Code(p.ColonyId), "   ", $"жителей {p.Members}", p.Juveniles > 0 ? $" (молодняк {p.Juveniles})" : string.Empty,
+            $"   запас {Whole(p.Storage)} ({Percent(p.StorageShare)}% нормы)   голод {Percent(p.Hunger)}%   тревога {Percent(p.Alarm)}%");
 
     public static string TaskText(in BoardTask task, float2 self, float2 forward, float2 right)
         => string.Concat(ColonyNeedsView.TaskName(task.Kind), "  ", Where(task.Position, self, forward, right),
-            $"  {Percent(task.Budget)}% left, {Whole(task.SecondsLeft)}s", task.Funded ? "  paid" : string.Empty);
+            $"  осталось {Percent(task.Budget)}%, {Whole(task.SecondsLeft)} с", task.Funded ? "  оплачено" : string.Empty);
 
     public static string SiteText(in BoardSite site, float2 self, float2 forward, float2 right)
-        => string.Concat("Building  ", Where(site.Position, self, forward, right),
-            site.Missing > 0 ? $"  {site.Missing} cells left" : "  complete");
+        => string.Concat("Стройка  ", Where(site.Position, self, forward, right),
+            site.Missing > 0 ? $"  осталось клеток {site.Missing}" : "  готово");
 
     public static string PoiText(in BoardPoi poi, float2 self, float2 forward, float2 right)
-        => string.Concat(IsDanger(in poi) ? "Danger  " : "Food  ", Where(poi.Position, self, forward, right),
-            $"  energy {Whole(poi.Energy)}", poi.Danger > 0f ? $", danger {Percent(poi.Danger)}%" : string.Empty);
+        => string.Concat(IsDanger(in poi) ? "Опасность  " : "Еда  ", Where(poi.Position, self, forward, right),
+            $"  энергия {Whole(poi.Energy)}", poi.Danger > 0f ? $", опасность {Percent(poi.Danger)}%" : string.Empty);
 
     public static bool IsDanger(in BoardPoi poi) => poi.Danger > 0f && !(poi.Energy > 0f);
 
@@ -54,9 +54,7 @@ public static class ColonyBoardView
     private static float Away(float2 a, float2 b) => math.distance(a, b);
 
     private static string Where(float2 at, float2 self, float2 forward, float2 right)
-        => string.Concat(Whole(math.distance(at, self)).ToString(), "m ", ColonyNeedsView.Glyph(ColonyNeedsView.Sector(at - self, forward, right)));
-
-    private static string Count(int n, string one) => n == 1 ? "1 " + one : n + " " + one + "s";
+        => string.Concat(Whole(math.distance(at, self)).ToString(), " м ", ColonyNeedsView.Glyph(ColonyNeedsView.Sector(at - self, forward, right)));
 
     private static int Whole(float value) => (int)math.round(math.clamp(value, 0f, 999999f));
 

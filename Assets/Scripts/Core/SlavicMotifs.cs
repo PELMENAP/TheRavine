@@ -18,6 +18,11 @@ public static class SlavicMotifs
         WorldTree
     }
 
+    private static System.Func<float> seasonProvider;
+
+    // Signed warmth, -1 at midwinter and +1 at midsummer. Only sampled when drawing.
+    public static void SetSeasonProvider(System.Func<float> provider) => seasonProvider = provider;
+
     public static class Palette
     {
         // --ravine-surface-canvas
@@ -35,9 +40,18 @@ public static class SlavicMotifs
         // --ravine-border-subtle
         public static readonly Color BorderSubtle = new(0.839f, 0.824f, 0.769f, 0.16f);
 
-        // Shifts muted ochre-gold toward stark protective crimson as world entropy escalates.
-        public static Color EntropyAccent(float entropy) => Color.Lerp(Gold, Crimson, Mathf.Clamp01(entropy));
-        public static Color CurrentAccent() => EntropyAccent(WorldEntropy.Current);
+        // --ravine-zone-craft and --ravine-stat-thermal
+        private static readonly Color Winter = new Color32(98, 153, 163, 255);
+        private static readonly Color Summer = new Color32(209, 122, 66, 255);
+
+        // Bare crimson is for borders. Lift it for fine details on dark surfaces.
+        public static Color EntropyAccent(float entropy) => Color.Lerp(Gold, Color.Lerp(Crimson, Bone, 0.48f), entropy);
+
+        public static Color CurrentAccent()
+        {
+            float warmth = seasonProvider?.Invoke() ?? 0f;
+            return Color.Lerp(EntropyAccent(WorldEntropy.Current), warmth < 0f ? Winter : Summer, Mathf.Abs(warmth) * 0.18f);
+        }
     }
 
     private const int HorizontalWidth = 32;
@@ -101,6 +115,7 @@ public static class SlavicMotifs
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetCache()
     {
+        seasonProvider = null;
         if (_horizontalBand != null) Object.DestroyImmediate(_horizontalBand);
         if (_verticalBand != null) Object.DestroyImmediate(_verticalBand);
         _horizontalBand = null;
@@ -159,6 +174,60 @@ public static class SlavicMotifs
         _ => new Color32(0, 0, 0, 0)
     };
 
+    // Tile the point-filtered texture directly. Each stitch spans whole screen pixels,
+    // including under a scaled inventory frame. Clip the last repeat instead of stretching it.
+    public static void DrawBand(MeshGenerationContext context, Texture2D texture, bool horizontal, int scale)
+    {
+        var element = context.visualElement;
+        Rect bounds = element.worldBound;
+        if (!(bounds.width > 0f && bounds.height > 0f)) return;
+        float panelPixel = RuntimePanelUtils.ScreenToPanel(element.panel, Vector2.right).x
+            - RuntimePanelUtils.ScreenToPanel(element.panel, Vector2.zero).x;
+        if (!(panelPixel > 0f)) return;
+        float pixel = panelPixel / element.worldTransform.m00;
+        float stitch = Mathf.Max(1, Mathf.RoundToInt(scale / pixel));
+        float span = Mathf.Round((horizontal ? bounds.width : bounds.height) / panelPixel);
+        if (!(span > 0f)) return;
+        float tile = (horizontal ? texture.width : texture.height) * stitch;
+        float across = (horizontal ? texture.height : texture.width) * stitch;
+        Vector2 start = bounds.position / panelPixel;
+        if (horizontal) start.y += (bounds.height / panelPixel - across) * 0.5f;
+        else start.x += (bounds.width / panelPixel - across) * 0.5f;
+        Vector2 origin = (new Vector2(Mathf.Round(start.x), Mathf.Round(start.y)) * panelPixel - bounds.position) / element.worldTransform.m00;
+
+        int count = Mathf.CeilToInt(span / tile);
+        var mesh = context.Allocate(count * 4, count * 6, texture);
+        for (int i = 0; i < count; i++)
+        {
+            float offset = tile * i;
+            float length = Mathf.Min(tile, span - offset);
+            float x = origin.x + (horizontal ? offset * pixel : 0f);
+            float y = origin.y + (horizontal ? 0f : offset * pixel);
+            float right = x + (horizontal ? length : across) * pixel;
+            float bottom = y + (horizontal ? across : length) * pixel;
+            float u = horizontal ? length / tile : 1f;
+            float v = horizontal ? 0f : 1f - length / tile;
+            mesh.SetNextVertex(StitchVertex(x, y, 0f, 1f));
+            mesh.SetNextVertex(StitchVertex(right, y, u, 1f));
+            mesh.SetNextVertex(StitchVertex(right, bottom, u, v));
+            mesh.SetNextVertex(StitchVertex(x, bottom, 0f, v));
+            int first = i * 4;
+            mesh.SetNextIndex((ushort)first);
+            mesh.SetNextIndex((ushort)(first + 1));
+            mesh.SetNextIndex((ushort)(first + 2));
+            mesh.SetNextIndex((ushort)(first + 2));
+            mesh.SetNextIndex((ushort)(first + 3));
+            mesh.SetNextIndex((ushort)first);
+        }
+    }
+
+    private static Vertex StitchVertex(float x, float y, float u, float v) => new()
+    {
+        position = new Vector3(x, y, Vertex.nearZ),
+        uv = new Vector2(u, v),
+        tint = Color.white
+    };
+
     // Monumental entrance emblem combining the 8-point Alatyr star and the 8-spoke solar Wheel of the Year.
     public static void DrawOberegSeal(MeshGenerationContext context, Rect rect, Color primary, Color accent, float angleRad = 0f)
     {
@@ -166,6 +235,12 @@ public static class SlavicMotifs
         var pen = context.painter2D;
         Vector2 c = rect.center;
         float r = Mathf.Min(rect.width, rect.height) * 0.46f;
+
+        // Keep the spokes legible against the live sky.
+        pen.fillColor = Palette.Obsidian;
+        pen.BeginPath();
+        pen.Arc(c, r * 1.06f, 0f, 360f);
+        pen.Fill();
 
         Color faint = primary;
         faint.a *= 0.24f;

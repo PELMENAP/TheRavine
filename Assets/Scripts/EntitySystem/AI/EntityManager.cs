@@ -1062,6 +1062,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (mapCancelled) return;
         _motion.Inject(map);
         _map = map;
+        SeasonClockSource.BindMotifs();
 
         var (foodCancelled, foodIndex) = await ServiceLocator.WaitUntilServiceReady<ChunkFoodIndex>(token).SuppressCancellationThrow();
         if (foodCancelled) return;
@@ -1834,6 +1835,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     {
         if (_simulationDisposed) return;
         _simulationDisposed = true;
+        SeasonClockSource.UnbindMotifs();
         _simulationStarted = false;
         OnEntitySpawned = null;
         OnEntityDied = null;

@@ -41,9 +41,9 @@ public sealed class RecoveryPanel : MonoBehaviour
         UiStyle.Apply(root, "Recovery");
         root.pickingMode = PickingMode.Ignore;
         _box = NewBox("recovery", root);
-        _rows[0] = new Row(UiElement.StrikeRecovery, "Strike", "recovery-fill--strike", _box);
-        _rows[1] = new Row(UiElement.BlockRecovery, "Block", "recovery-fill--block", _box);
-        _rows[2] = new Row(UiElement.DodgeRecovery, "Dodge", "recovery-fill--dodge", _box);
+        _rows[0] = new Row(UiElement.StrikeRecovery, "Удар", "recovery-fill--strike", _box);
+        _rows[1] = new Row(UiElement.BlockRecovery, "Блок", "recovery-fill--block", _box);
+        _rows[2] = new Row(UiElement.DodgeRecovery, "Уворот", "recovery-fill--dodge", _box);
         _step = _box.schedule.Execute(Step).Every(StepMs);
         _step.Pause();
         _box.style.display = DisplayStyle.None;
@@ -145,7 +145,7 @@ public sealed class RecoveryPanel : MonoBehaviour
             _fill.style.transformOrigin = new TransformOrigin(Length.Percent(0f), Length.Percent(50f));
         }
 
-        public void Queue(bool waits) => _name.text = waits ? string.Concat("Next ", _title.ToLowerInvariant()) : _title;
+        public void Queue(bool waits) => _name.text = waits ? string.Concat("Далее · ", _title.ToLowerInvariant()) : _title;
 
         // False when there is nothing to wait for.
         public bool Apply(double now)

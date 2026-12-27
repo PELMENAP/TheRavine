@@ -43,13 +43,13 @@ public sealed class BodyReasonsPanel : WindowPanel
     {
         _content = Box("body-content", body);
         var vitals = Box("body-vitals", _content);
-        _health = new StatRow("Health", "body-fill--vitality", true);
-        _energy = new StatRow("Energy", "body-fill--energy", true);
-        _stress = new StatRow("Stress", string.Empty, true);
-        _age = new StatRow("Age", string.Empty, true);
-        _warmth = new StatRow("Warmth here", string.Empty, false);
-        _speed = new StatRow("Walking speed", string.Empty, false);
-        _colony = new TextRow("Colony");
+        _health = new StatRow("Здоровье", "body-fill--vitality", true);
+        _energy = new StatRow("Энергия", "body-fill--energy", true);
+        _stress = new StatRow("Стресс", string.Empty, true);
+        _age = new StatRow("Возраст", string.Empty, true);
+        _warmth = new StatRow("Тепло здесь", string.Empty, false);
+        _speed = new StatRow("Скорость ходьбы", string.Empty, false);
+        _colony = new TextRow("Колония");
         vitals.Add(_health.Root);
         vitals.Add(_energy.Root);
         vitals.Add(_stress.Root);
@@ -61,13 +61,13 @@ public sealed class BodyReasonsPanel : WindowPanel
 
         var side = Scroll("body-side", _content);
         var answers = Box("body-answers", side.contentContainer);
-        _food = new AdviceCard("FOOD", answers);
-        _loss = new AdviceCard("WARMTH", answers);
-        _court = new AdviceCard("COURTSHIP", answers);
+        _food = new AdviceCard("ПИТАНИЕ", answers);
+        _loss = new AdviceCard("ТЕПЛО", answers);
+        _court = new AdviceCard("УХАЖИВАНИЕ", answers);
         _request = Sentence(string.Empty, "reading");
         answers.Add(_request);
 
-        _numbersButton = Press("Show the calculation", ToggleNumbers);
+        _numbersButton = Press("Показать расчёт", ToggleNumbers);
         _numbersButton.AddToClassList("body-numbers-button");
         side.Add(_numbersButton);
         _numbers = Box("body-numbers", side.contentContainer);
@@ -80,7 +80,7 @@ public sealed class BodyReasonsPanel : WindowPanel
     private void ToggleNumbers()
     {
         _numbersShown = !_numbersShown;
-        _numbersButton.text = _numbersShown ? "Hide the calculation" : "Show the calculation";
+        _numbersButton.text = _numbersShown ? "Скрыть расчёт" : "Показать расчёт";
         Show(_numbers, _numbersShown);
         Refresh();
     }

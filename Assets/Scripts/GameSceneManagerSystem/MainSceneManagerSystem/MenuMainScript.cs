@@ -15,7 +15,11 @@ namespace TheRavine.Base
         [SerializeField] private int gameSceneIndex = 2;
         [SerializeField] private int testSceneIndex = 2;
 
+        [Header("Entrance")]
+        [SerializeField, Min(1f)] private float sealTurnSeconds = 180f;
+
         private UiLayer layer;
+        private IVisualElementScheduledItem sealMotion;
         private NetworkUIController controller;
         private SceneLaunchService sceneLaunch;
 
@@ -91,24 +95,39 @@ namespace TheRavine.Base
             UiKit.Band(entranceLayer, "menu-ribbon", false, 2).AddToClassList("menu-ribbon--left");
             UiKit.Band(entranceLayer, "menu-ribbon", false, 2).AddToClassList("menu-ribbon--right");
             var entrance = UiKit.Box(entranceLayer, "menu-entrance");
-            UiKit.Emblem(entrance, "menu-entrance-seal", ctx =>
+            float angle = 0f;
+            var seal = UiKit.Emblem(entrance, "menu-entrance-seal", ctx =>
                 SlavicMotifs.DrawOberegSeal(ctx, ctx.visualElement.contentRect,
-                    SlavicMotifs.Palette.Bone, SlavicMotifs.Palette.CurrentAccent()));
+                    SlavicMotifs.Palette.Bone, SlavicMotifs.Palette.CurrentAccent(), angle));
+            void Rotate()
+            {
+                float phase = WorldDayPhase.Sun != null || WorldDayPhase.Rate > 0f
+                    ? WorldDayPhase.Value
+                    : (float)(Time.unscaledTimeAsDouble % sealTurnSeconds / sealTurnSeconds);
+                float next = phase * (2f * Mathf.PI);
+                if (Mathf.Approximately(angle, next)) return;
+                angle = next;
+                seal.MarkDirtyRepaint();
+            }
+            sealMotion = seal.schedule.Execute(Rotate).Every(250);
             UiKit.Text(entrance, "THE RAVINE", "menu-entrance-title");
             var entranceActions = UiKit.Box(entrance, "menu-entrance-actions");
             var backdrop = UiKit.Box(layer.Root, "window-backdrop");
             var menu = UiKit.Window(backdrop, "menu");
-            void Enter(bool showMenu)
+            void ShowEntrance(bool visible)
             {
-                if (!sceneLaunch.CanLaunch) return;
-                UiKit.Show(entranceLayer, !showMenu);
-                UiKit.Show(backdrop, showMenu);
+                UiKit.Show(entranceLayer, visible);
+                UiKit.Show(backdrop, !visible);
+                if (visible) sealMotion.Resume();
+                else sealMotion.Pause();
             }
 
-            UiKit.Press(entranceActions, "Играть", () => Enter(true));
-            UiKit.Press(entranceActions, "Выйти", QuitGame);
-            UiKit.Show(entranceLayer, firstVisit);
-            UiKit.Show(backdrop, !firstVisit);
+            void Enter(bool showMenu)
+            {
+                if (sceneLaunch.CanLaunch) ShowEntrance(!showMenu);
+            }
+
+            ShowEntrance(firstVisit);
             UiKit.Text(menu, "THE RAVINE", "menu-title");
             var nav = UiKit.Box(menu, "ui-row");
             var worlds = UiKit.Box(menu, "menu-page");
@@ -134,15 +153,27 @@ namespace TheRavine.Base
             }
             UiKit.Box(nav, "ui-grow");
             UiKit.Press(nav, "Назад", () => Enter(false));
+            void ShowWorlds()
+            {
+                Select(worlds);
+                ShowEntrance(false);
+            }
             if (!TryGetComponent(out WorldManagerUI worldManager)) worldManager = gameObject.AddComponent<WorldManagerUI>();
-            worldManager.Build(worlds, nav);
+            var resume = UiKit.Press(entranceActions, "Продолжить", () =>
+            {
+                if (sceneLaunch.CanLaunch) worldManager.Continue(ShowWorlds);
+            });
+            UiKit.Show(resume, false);
+            UiKit.Press(entranceActions, "Играть", () => Enter(true));
+            UiKit.Press(entranceActions, "Выйти", QuitGame);
+            worldManager.Build(worlds, nav, resume);
             var settingsUi = GetComponentInChildren<SettingsUI>(true);
             if (settingsUi == null) settingsUi = gameObject.AddComponent<SettingsUI>();
             settingsUi.Build(settings);
             controller = GetComponentInChildren<NetworkUIController>(true);
             if (controller == null) controller = FindAnyObjectByType<NetworkUIController>(FindObjectsInactive.Include);
             if (controller != null) controller.Build(network, nav);
-            else UiKit.Text(network, "Сеть недоступна.");
+            else UiKit.Text(network, "Сеть недоступна");
             Select(worlds);
         }
 
@@ -173,6 +204,7 @@ namespace TheRavine.Base
         {
             ServiceLocator.Services.Unregister(sceneLaunch);
             if (controller != null) controller.Release();
+            sealMotion?.Pause();
             layer?.Dispose();
         }
     }

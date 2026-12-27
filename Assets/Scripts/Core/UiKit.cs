@@ -65,7 +65,43 @@ public static class UiKit
         view.contentViewport.AddToClassList("ui-viewport");
         if (view.contentViewport.parent != view) view.contentViewport.parent.AddToClassList("ui-scroll-body");
         view.contentContainer.AddToClassList("ui-scroll-content");
+        if (mode != ScrollViewMode.Horizontal) AddScrollIndicator(view);
         return Add(parent, view, style);
+    }
+
+    private static void AddScrollIndicator(ScrollView view)
+    {
+        var viewport = view.contentViewport;
+        var content = view.contentContainer;
+        // A sibling of the moving content, unaffected by scrolling or view.Clear().
+        var thumb = Box(viewport, "ui-scroll-indicator");
+        thumb.pickingMode = PickingMode.Ignore;
+        Show(thumb, false);
+        float travel = 0f, overflow = 0f;
+
+        void Move(float offset)
+        {
+            if (overflow > 0f)
+                thumb.style.translate = new Translate(0f, travel * Mathf.Clamp01(offset / overflow));
+        }
+
+        void Resize(GeometryChangedEvent evt)
+        {
+            float height = viewport.layout.height;
+            float total = content.layout.height;
+            bool visible = height > 0f && total > height;
+            Show(thumb, visible);
+            overflow = visible ? total - height : 0f;
+            if (!visible) return;
+            float size = Mathf.Min(height, Mathf.Max(12f, height * height / total));
+            thumb.style.height = size;
+            travel = height - size;
+            Move(view.verticalScroller.value);
+        }
+
+        viewport.RegisterCallback<GeometryChangedEvent>(Resize);
+        content.RegisterCallback<GeometryChangedEvent>(Resize);
+        view.verticalScroller.valueChanged += Move;
     }
 
     public static VisualElement Window(VisualElement parent, string style)
@@ -104,17 +140,8 @@ public static class UiKit
 
     public static VisualElement Band(VisualElement parent, string style, bool horizontal, int scale = 1)
     {
-        var tex = horizontal ? SlavicMotifs.HorizontalBand : SlavicMotifs.VerticalBand;
-        var band = Box(parent, style);
-        band.pickingMode = PickingMode.Ignore;
-        band.style.backgroundImage = new StyleBackground(tex);
-        band.style.backgroundRepeat = horizontal
-            ? new BackgroundRepeat(Repeat.Repeat, Repeat.NoRepeat)
-            : new BackgroundRepeat(Repeat.NoRepeat, Repeat.Repeat);
-        band.style.backgroundSize = new BackgroundSize(
-            new Length(tex.width * scale, LengthUnit.Pixel),
-            new Length(tex.height * scale, LengthUnit.Pixel));
-        return band;
+        var texture = horizontal ? SlavicMotifs.HorizontalBand : SlavicMotifs.VerticalBand;
+        return Emblem(parent, style, ctx => SlavicMotifs.DrawBand(ctx, texture, horizontal, scale));
     }
 
     public static VisualElement Emblem(VisualElement parent, string style, Action<MeshGenerationContext> draw)

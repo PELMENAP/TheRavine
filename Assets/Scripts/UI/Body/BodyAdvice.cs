@@ -22,53 +22,53 @@ public static class BodyAdvice
     public static AdviceLine Food(BodyReading reading)
     {
         if (!TryRow(reading, ReasonKind.Hunger, out Reason hunger) || hunger.Met)
-            return new AdviceLine("Fed", "The body has enough energy", false);
-        return new AdviceLine("Hungry", "Eat: energy is " + BodyReasonsView.Percent(hunger.Value) + ", hunger ends at " +
+            return new AdviceLine("Сытость", "Энергии хватает", false);
+        return new AdviceLine("Голод", "Пора поесть. Энергия " + BodyReasonsView.Percent(hunger.Value) + ", порог сытости " +
             BodyReasonsView.Percent(hunger.Threshold), true);
     }
 
     public static AdviceLine Warmth(BodyReading reading)
     {
         if (!TryRow(reading, ReasonKind.ColdDrain, out Reason drain) || drain.Value < NoLoss)
-            return new AdviceLine("No extra energy loss", Sheltered(reading) ? "This place keeps the night out" : "Nights outside a nest cost energy", false);
+            return new AdviceLine("Дополнительных потерь нет", Sheltered(reading) ? "Здесь тепло даже ночью" : "Ночью вне гнезда уходит энергия", false);
 
         string advice = string.Empty;
-        if (Raises(reading, ReasonKind.ColdNight)) advice = "Night outside: go to a nest or under a roof";
-        if (Raises(reading, ReasonKind.ColdSeason)) advice = Join(advice, "Winter costs energy");
-        if (Raises(reading, ReasonKind.ColdFever)) advice = Join(advice, "Fever costs energy");
-        return new AdviceLine("Extra energy loss " + BodyReasonsView.Format(ReasonQuantity.Factor, drain.Value), advice, true);
+        if (Raises(reading, ReasonKind.ColdNight)) advice = "На ночь найдите гнездо или крышу";
+        if (Raises(reading, ReasonKind.ColdSeason)) advice = Join(advice, "Зимой уходит больше энергии");
+        if (Raises(reading, ReasonKind.ColdFever)) advice = Join(advice, "Жар отнимает энергию");
+        return new AdviceLine("Дополнительные потери " + BodyReasonsView.Format(ReasonQuantity.Factor, drain.Value), advice, true);
     }
 
     // What stands in the way: joining a colony first, then the conditions in the order the server checks them.
     public static AdviceLine Court(BodyReading reading, string key)
     {
-        if (TryRow(reading, ReasonKind.CourtResidence, out Reason stay) && !stay.Met) return new AdviceLine("Not ready to court", Missing(in stay), false);
+        if (TryRow(reading, ReasonKind.CourtResidence, out Reason stay) && !stay.Met) return new AdviceLine("Ухаживание пока невозможно", Missing(in stay), false);
         for (var kind = ReasonKind.CourtColony; kind < ReasonKind.CourtResidence; kind++)
         {
             if (!TryRow(reading, kind, out Reason row) || row.Met) continue;
-            return new AdviceLine("Not ready to court", Missing(in row), false);
+            return new AdviceLine("Ухаживание пока невозможно", Missing(in row), false);
         }
-        return new AdviceLine("Ready to court", key + " looks for a partner", false);
+        return new AdviceLine("Можно ухаживать", key + " — искать пару", false);
     }
 
     // The last request and what came of it; empty before the first one.
     public static string Request(BodyReading reading)
     {
         if (reading.CourtResult == CourtGate.NoReply) return string.Empty;
-        string text = "Last request: " + BodyReasonsView.CourtResultText(reading.CourtResult);
+        string text = "Последняя попытка — " + BodyReasonsView.CourtResultText(reading.CourtResult);
         return reading.CourtResult == (byte)CourtResult.Queued
-            ? text + ", birth: " + BodyReasonsView.BirthText(reading.CourtResult, reading.CourtOutcome)
+            ? text + ", рождение — " + BodyReasonsView.BirthText(reading.CourtResult, reading.CourtOutcome)
             : text;
     }
 
     private static string Missing(in Reason row) => row.Kind switch
     {
-        ReasonKind.CourtColony => "The body belongs to no colony",
-        ReasonKind.CourtSlot => "The colony has no free place",
-        ReasonKind.CourtIdle => "Already courting",
-        ReasonKind.CourtAbility => "Not enough energy or health for a birth",
-        ReasonKind.CourtReserve => "Too little would be left after a birth",
-        ReasonKind.CourtResidence => "Stay at a nest to join its colony: " + BodyReasonsView.Value(in row) + " of " +
+        ReasonKind.CourtColony => "Тело не состоит в колонии",
+        ReasonKind.CourtSlot => "В колонии нет свободных мест",
+        ReasonKind.CourtIdle => "Ухаживание уже началось",
+        ReasonKind.CourtAbility => "Для рождения мало энергии или здоровья",
+        ReasonKind.CourtReserve => "После рождения останется слишком мало сил",
+        ReasonKind.CourtResidence => "Чтобы вступить в колонию, побудьте у гнезда · " + BodyReasonsView.Value(in row) + " из " +
             BodyReasonsView.Format(ReasonQuantity.Seconds, row.Threshold),
         _ => string.Empty,
     };

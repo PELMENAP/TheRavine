@@ -195,6 +195,13 @@
     flex-basis: 0;
 }
 .ui-scroll-body { flex-direction: row; }
+.ui-scroll-indicator {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 2px;
+    background-color: var(--ravine-reticle-bracket);
+}
 .ui-scroll-content { flex-shrink: 0; flex-grow: 0; }
 .ui-scroll-content > * { flex-shrink: 0; }
 .ui-input {

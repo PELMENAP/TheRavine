@@ -44,15 +44,15 @@ namespace TheRavine.Inventory
 
             VisualElement words = NewBox("craft-words", body);
             _hint = UiStyle.Reading(NewLabel("craft-hint", words));
-            _expected = new Line("Expected", words);
-            _last = new Line("Last", words);
+            _expected = new Line("Прогноз", words);
+            _last = new Line("Итог", words);
             _diagnosis = NewLabel("craft-note", words);
             _back = NewLabel("craft-note", words);
             Show(_diagnosis, false);
             Show(_back, false);
 
             _choices = NewBox("craft-choices", _box);
-            NewLabel("craft-caption", _choices).text = "Work at";
+            NewLabel("craft-caption", _choices).text = "Условия";
             for (int i = 0; i < _ambients.Length; i++)
             {
                 var ambient = (CraftAmbient)i;

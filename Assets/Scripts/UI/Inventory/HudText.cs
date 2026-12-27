@@ -4,36 +4,36 @@ namespace TheRavine.Inventory
 {
     public static class HudText
     {
-        public const string HeirContinues = "You continue as a descendant.";
-        public const string NoHeir = "The line ends. A new body begins elsewhere.";
-        public const string UnknownCause = "unknown cause";
+        public const string HeirContinues = "Вы продолжаете род в теле потомка";
+        public const string NoHeir = "Род прервался. Новая жизнь начнётся в другом месте.";
+        public const string UnknownCause = "причина неизвестна";
         public static readonly string ColdAtNight = string.Concat(
-            "Nights are cold outside a nest. ",
-            KeyHints.Of(HintAction.BodyReadings).Keys, " shows body readings; ",
-            KeyHints.Of(HintAction.Deposit).Keys, " at your nest deposits fuel, food or stone.");
+            "Ночью вне гнезда холодно. ",
+            KeyHints.Of(HintAction.BodyReadings).Keys, " — показатели тела, ",
+            KeyHints.Of(HintAction.Deposit).Keys, " — отдать гнезду топливо, пищу или камень.");
 
         private static readonly string[] DeathCauses =
         {
-            "killed",
-            "starvation",
-            "disease",
-            "poison",
-            "old age",
-            "fire",
-            "wind",
-            "lightning"
+            "убийство",
+            "голод",
+            "болезнь",
+            "отравление",
+            "старость",
+            "пожар",
+            "ветер",
+            "молния"
         };
 
-        public const string AgeMature = "Age: mature";
-        public const string AgeOld = "Age: old";
-        public const string AgeNearLimit = "Age: near the limit";
-        public const string NestPrefix = "Nest \u00B7 Colony ";
+        public const string AgeMature = "Зрелость";
+        public const string AgeOld = "Старость";
+        public const string AgeNearLimit = "Близок предел возраста";
+        public const string NestPrefix = "Гнездо \u00B7 Колония ";
 
-        public const string Hurt = "The body was hurt";
+        public const string Hurt = "Тело ранено";
 
-        public const string NotHungry = "Not hungry";
-        public const string NotEdible = "Not edible";
-        public const string CannotEat = "Cannot eat now";
+        public const string NotHungry = "Голода нет";
+        public const string NotEdible = "Несъедобно";
+        public const string CannotEat = "Сейчас нельзя есть";
 
         public static string EatRefusal(byte result) => (EatResult)result switch
         {
@@ -46,48 +46,48 @@ namespace TheRavine.Inventory
 
         public static string ForageText(byte result) => (ForageResult)result switch
         {
-            ForageResult.Plant => "Ate what grew here",
-            ForageResult.Meat => "Ate meat",
-            ForageResult.Hunted => "The hunt succeeded",
-            ForageResult.Store => "Ate from the nest store",
-            ForageResult.Raid => "Ate from a foreign store",
-            ForageResult.Missed => "It got away",
+            ForageResult.Plant => "Съедено растение",
+            ForageResult.Meat => "Съедено мясо",
+            ForageResult.Hunted => "Удачная охота",
+            ForageResult.Store => "Еда из своего гнезда",
+            ForageResult.Raid => "Еда из чужого гнезда",
+            ForageResult.Missed => "Добыча ускользнула",
             ForageResult.Full => NotHungry,
-            ForageResult.Poisonous => "Only poisonous food here",
-            ForageResult.KeptForYoung => "The nest keeps this food for its young",
-            ForageResult.StoreEmpty => "The nest store is empty",
-            ForageResult.Nothing => "Nothing to eat within reach",
+            ForageResult.Poisonous => "Здесь только ядовитая пища",
+            ForageResult.KeptForYoung => "Эта еда оставлена детёнышам",
+            ForageResult.StoreEmpty => "В гнезде нет запасов",
+            ForageResult.Nothing => "Рядом нет еды",
             _ => CannotEat,
         };
 
-        public const string UnknownResult = "unknown result";
+        public const string UnknownResult = "неизвестный результат";
 
-        public const string FellApart = "Flawed parts fell apart";
+        public const string FellApart = "Детали с изъяном рассыпались";
 
-        public static string WornOut(string title, bool flame) => $"{title ?? UnknownResult} {(flame ? "burned out" : "broke")}";
+        public static string WornOut(string title, bool flame) => $"{title ?? UnknownResult} {(flame ? "— выгорело" : "— поломка")}";
 
         public static string TakenApart(string title, int units)
-            => $"{title ?? UnknownResult} taken apart \u00B7 {(units > 0 ? $"{units} back" : "nothing left")}";
+            => $"{title ?? UnknownResult} · разобрано \u00B7 {(units > 0 ? $"возврат {units}" : "ничего не осталось")}";
 
         // What a known recipe says before the attempt: the match to expect and where its target lies on the axes it weighs.
         public static string Foreseen(string title, int match, in CraftCatalog.Attractor recipe)
         {
-            var text = new System.Text.StringBuilder($"{title ?? UnknownResult} \u00B7 {match} % expected\nTarget:");
+            var text = new System.Text.StringBuilder($"{title ?? UnknownResult} \u00B7 {match} % ожидается\nЦель ·");
             for (int i = 0; i < MaterialVector.Axes; i++)
-                if (recipe.Weights[i] > 0f) text.Append($" {(MaterialAxis)i} {UnityEngine.Mathf.RoundToInt(100f * recipe.Target[i])}");
+                if (recipe.Weights[i] > 0f) text.Append($" {CraftView.AxisName(i)} {UnityEngine.Mathf.RoundToInt(100f * recipe.Target[i])}");
             return text.ToString();
         }
 
         private static readonly string[] Defects =
         {
-            "brittle", "blunt", "tangled", "crumbles", "overheats", "burns weakly", "conducts too much", "conducts too little",
-            "toxic", "inert", "heavy", "no weight behind it",
+            "хрупкость", "тупая кромка", "спутывание", "крошится", "перегрев", "слабо горит", "избыток проводимости", "низкая проводимость",
+            "токсичность", "инертность", "тяжесть", "слишком лёгкий",
         };
 
         // What came out, without the match.
         public static string CraftHead(in CraftOutcome outcome, string title, in SimulationRules.RulesFrame r)
             => outcome.Made ? string.Concat(title ?? UnknownResult, outcome.Units > 1 ? $" x{outcome.Units}" : string.Empty)
-                : outcome.Match >= r.CraftRoughFrom ? "Too little material" : "Scrap";
+                : outcome.Match >= r.CraftRoughFrom ? "Мало материала" : "Лом";
 
         // Product, match and what is furthest off; a sound match needs no diagnosis.
         public static string CraftResult(in CraftOutcome outcome, string title, in SimulationRules.RulesFrame r)
@@ -110,40 +110,40 @@ namespace TheRavine.Inventory
             if (defect == 0 || defect > ItemQuality.MaxDefect) return string.Empty;
             int axis = (int)CraftLaw.AxisOf(defect);
             bool excess = CraftLaw.IsExcess(defect);
-            return $"{(MaterialAxis)axis} {(excess ? "+" : "\u2212")}{size} \u00B7 {Defects[2 * axis + (excess ? 0 : 1)]}";
+            return $"{CraftView.AxisName(axis)} {(excess ? "+" : "\u2212")}{size} \u00B7 {Defects[2 * axis + (excess ? 0 : 1)]}";
         }
 
         // The line a flawed thing adds to its description; nothing for a sound one.
         public static string Quality(ItemQuality quality)
-            => quality.IsSound ? string.Empty : $"Match {100 - quality.Flaw} % \u00B7 {Diagnosis(quality.Defect)}";
+            => quality.IsSound ? string.Empty : $"Совпадение {100 - quality.Flaw} % \u00B7 {Diagnosis(quality.Defect)}";
 
         public static string CraftRefusalText(CraftRefusal refusal) => refusal switch
         {
-            CraftRefusal.Dead => "The body cannot craft now",
-            CraftRefusal.Busy => "Still busy with the last attempt",
-            CraftRefusal.BadMix => "Put at least two units together",
-            CraftRefusal.NotMaterial => "One of these is no material",
-            CraftRefusal.NoStock => "Materials are missing",
-            CraftRefusal.NoAmbient => "No hearth or frost here",
-            CraftRefusal.Tired => "Not enough energy to craft",
-            CraftRefusal.NoRoom => "Free a slot first",
-            CraftRefusal.NotProduct => "No hands made this",
-            CraftRefusal.Off => "Nothing can be crafted in this world",
-            _ => "Crafting is not ready",
+            CraftRefusal.Dead => "Тело пока не может мастерить",
+            CraftRefusal.Busy => "Предыдущая попытка ещё не завершена",
+            CraftRefusal.BadMix => "Нужно хотя бы две единицы",
+            CraftRefusal.NotMaterial => "Один из предметов непригоден",
+            CraftRefusal.NoStock => "Не хватает материалов",
+            CraftRefusal.NoAmbient => "Здесь нет ни очага, ни мороза",
+            CraftRefusal.Tired => "Мало энергии для изготовления",
+            CraftRefusal.NoRoom => "Освободите ячейку",
+            CraftRefusal.NotProduct => "Предмет не рукотворный",
+            CraftRefusal.Off => "В этом мире изготовление отключено",
+            _ => "Изготовление ещё недоступно",
         };
 
         public static string BuildResult(byte result) => (PlayerBuildResult)result switch
         {
-            PlayerBuildResult.Placed => "Cell placed",
-            PlayerBuildResult.Mended => "Cell mended",
-            PlayerBuildResult.Rate => "Too many build requests",
-            PlayerBuildResult.Inactive => "The body cannot build now",
-            PlayerBuildResult.NoColony => "No colony to build for",
-            PlayerBuildResult.NotReady => "Building is not ready",
-            PlayerBuildResult.NoSite => "No building site to work on",
-            PlayerBuildResult.NoMaterial => "No building material",
-            PlayerBuildResult.NoEnergy => "Not enough energy to build",
-            PlayerBuildResult.Refused => "Cannot build here",
+            PlayerBuildResult.Placed => "Блок поставлен",
+            PlayerBuildResult.Mended => "Блок починен",
+            PlayerBuildResult.Rate => "Слишком много запросов на стройку",
+            PlayerBuildResult.Inactive => "Тело пока не может строить",
+            PlayerBuildResult.NoColony => "Нет колонии для строительства",
+            PlayerBuildResult.NotReady => "Строительство пока недоступно",
+            PlayerBuildResult.NoSite => "Нет площадки для стройки",
+            PlayerBuildResult.NoMaterial => "Нет стройматериала",
+            PlayerBuildResult.NoEnergy => "Мало энергии для стройки",
+            PlayerBuildResult.Refused => "Здесь нельзя строить",
             _ => UnknownResult,
         };
 
@@ -151,35 +151,35 @@ namespace TheRavine.Inventory
 
         public static string MarkResult(byte kind, bool ok) => (TaskKind)kind switch
         {
-            TaskKind.BringFuel => ok ? "Fuel task marked" : "Fuel task not marked here",
-            TaskKind.BringFood => ok ? "Food task marked" : "Food task not marked here",
+            TaskKind.BringFuel => ok ? "Задача на топливо отмечена" : "Здесь нельзя отметить топливо",
+            TaskKind.BringFood => ok ? "Задача на еду отмечена" : "Здесь нельзя отметить еду",
             _ => UnknownResult,
         };
 
-        public const string NothingHeld = "Choose fuel, food or stone in the bottom row first";
-        public const string RestHungry = "Too hungry to rest";
-        public const string ChildBorn = "A child is born";
+        public const string NothingHeld = "Выберите топливо, еду или камень в нижнем ряду";
+        public const string RestHungry = "Голод мешает отдыху";
+        public const string ChildBorn = "Родился детёныш";
 
         public static string DepositResult(byte result) => (FuelDepositResult)result switch
         {
-            FuelDepositResult.Ok => "Given to the nest",
-            FuelDepositResult.Dead => "The body cannot give anything now",
-            FuelDepositResult.NoColony => "No colony to give to: stay in a nest to join one",
-            FuelDepositResult.NotAtNest => "Too far from your nest",
-            FuelDepositResult.NotFuel => "The nest takes only fuel, safe food and stone",
-            FuelDepositResult.NoStock => "Nothing left to give",
-            FuelDepositResult.NotReady => "The nest cannot take it now",
-            FuelDepositResult.Flawed => "The nest stores only sound things",
+            FuelDepositResult.Ok => "Передано гнезду",
+            FuelDepositResult.Dead => "Тело пока не может передать предмет",
+            FuelDepositResult.NoColony => "Побудьте в гнезде, чтобы вступить в колонию",
+            FuelDepositResult.NotAtNest => "Гнездо слишком далеко",
+            FuelDepositResult.NotFuel => "Гнездо принимает топливо, безопасную еду и камень",
+            FuelDepositResult.NoStock => "Нечего передать",
+            FuelDepositResult.NotReady => "Гнездо пока не принимает вещи",
+            FuelDepositResult.Flawed => "Гнездо хранит только вещи без изъянов",
             _ => UnknownResult,
         };
 
         public static bool DepositIsQuiet(byte result) => result == (byte)FuelDepositResult.Ok;
 
-        public static string CourtRefusal(byte result) => string.Concat("Cannot court: ", BodyReasonsView.CourtResultText(result));
+        public static string CourtRefusal(byte result) => string.Concat("Ухаживание невозможно — ", BodyReasonsView.CourtResultText(result));
 
         public static string Birth(byte outcome) => outcome == BirthOutcome.Born
             ? ChildBorn
-            : string.Concat("No child: ", BodyReasonsView.BirthText((byte)CourtResult.Queued, outcome));
+            : string.Concat("Детёныш не родился — ", BodyReasonsView.BirthText((byte)CourtResult.Queued, outcome));
 
         public static string NestEntered(int colonyId) => string.Concat(NestPrefix, ColonyPhenotype.Code(colonyId));
 
@@ -195,6 +195,6 @@ namespace TheRavine.Inventory
             cause < DeathCauses.Length ? DeathCauses[cause] : UnknownCause;
 
         public static string Succession(bool heirFound, byte cause) =>
-            string.Concat("You died (", CauseName(cause), "). ", heirFound ? HeirContinues : NoHeir);
+            string.Concat("Вы погибли (", CauseName(cause), "). ", heirFound ? HeirContinues : NoHeir);
     }
 }

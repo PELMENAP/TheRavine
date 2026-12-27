@@ -99,21 +99,21 @@ namespace TheRavine.Overlay
             builder.Append("FPS ");
             if (fps.HasValue)
             {
-                builder.Append((int)(fps.Fps + 0.5f)).Append("  worst ");
+                builder.Append((int)(fps.Fps + 0.5f)).Append("  худший кадр ");
                 AppendFixed(fps.WorstMs, 10);
-                builder.Append(" ms");
+                builder.Append(" мс");
             }
             else builder.Append("--");
 
             builder.Append('\n');
             if (manager == null) manager = FindAnyObjectByType<EntityManager>();
-            if (manager == null) builder.Append("Agents --");
-            else if (WorldAuthority.IsAuthority) builder.Append("Agents ").Append(manager.AgentCount);
-            else builder.Append("Agents nearby ").Append(manager.PuppetCount);
+            if (manager == null) builder.Append("Существа —");
+            else if (WorldAuthority.IsAuthority) builder.Append("Существа ").Append(manager.AgentCount);
+            else builder.Append("Рядом ").Append(manager.PuppetCount);
 
-            builder.Append("\nOutdoors  phase ");
+            builder.Append("\nСнаружи  фаза ");
             AppendFixed(WorldDayPhase.Value, 100);
-            builder.Append("  rain ");
+            builder.Append("  дождь  ");
             AppendFixed(SkyCover.Rain, 100);
         }
 

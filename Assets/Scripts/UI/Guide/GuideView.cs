@@ -8,64 +8,64 @@ public static class GuideView
 
     private static readonly string[] Directions =
     {
-        "ahead", "ahead on the right", "on the right", "behind on the right", "behind", "behind on the left", "on the left", "ahead on the left",
+        "впереди", "впереди справа", "справа", "сзади справа", "сзади", "сзади слева", "слева", "впереди слева",
     };
 
     public static string Direction(int sector) => Directions[(sector % 8 + 8) % 8];
 
     public static string Reason(GuideLesson lesson, in GuideFacts f) => lesson switch
     {
-        GuideLesson.Move => "This body is yours to move",
-        GuideLesson.PickUp => "Things on the ground can be taken",
-        GuideLesson.Eat or GuideLesson.FindFood => "The body is hungry",
-        GuideLesson.FindNest => "Creatures live in colonies, and you can join one",
-        GuideLesson.JoinNest => "The colony is getting used to you",
-        GuideLesson.GetFood => "Your colony is short of food",
+        GuideLesson.Move => "Вы управляете этим телом",
+        GuideLesson.PickUp => "Предметы на земле можно подобрать",
+        GuideLesson.Eat or GuideLesson.FindFood => "Тело голодно",
+        GuideLesson.FindNest => "Можно вступить в колонию других существ",
+        GuideLesson.JoinNest => "Колония привыкает к вам",
+        GuideLesson.GetFood => "В колонии мало еды",
         GuideLesson.GetFuel or GuideLesson.SelectItem or GuideLesson.CarryHome or GuideLesson.Deposit =>
-            lesson == GuideLesson.GetFuel || f.TaskKind == TaskKind.BringFuel ? "Your nest needs fuel to stay warm" : "Your colony is short of food",
-        GuideLesson.Build or GuideLesson.BuildNoMaterial => "Your colony is building a shelter",
-        GuideLesson.Rest => "The body is hurt",
-        GuideLesson.Board => "The board shows what your colony needs",
-        GuideLesson.Court => "After death you go on as your descendant",
-        GuideLesson.Skills => "The body gets better at what it does",
-        GuideLesson.Chronicle => "Deeds of your line outlive the body",
-        GuideLesson.Strike => "Something is striking you",
-        GuideLesson.Guard => "A blow can be met",
-        GuideLesson.Terminal => "This terminal trades far from every colony",
-        GuideLesson.SlotMachine => "A slot machine of rock, branches and resin",
+            lesson == GuideLesson.GetFuel || f.TaskKind == TaskKind.BringFuel ? "Гнезду нужно топливо для обогрева" : "В колонии мало еды",
+        GuideLesson.Build or GuideLesson.BuildNoMaterial => "Колония строит укрытие",
+        GuideLesson.Rest => "Тело ранено",
+        GuideLesson.Board => "На доске видны нужды колонии",
+        GuideLesson.Court => "После гибели вы продолжите род в теле потомка",
+        GuideLesson.Skills => "Действия развивают навыки тела",
+        GuideLesson.Chronicle => "Летопись хранит свершения рода",
+        GuideLesson.Strike => "Вас атакуют",
+        GuideLesson.Guard => "От удара можно защититься",
+        GuideLesson.Terminal => "Здесь можно торговать вдали от колоний",
+        GuideLesson.SlotMachine => "Игровой автомат из камня, веток и смолы",
         _ => string.Empty,
     };
 
     public static string Act(GuideLesson lesson, in GuideFacts f) => Cap(lesson switch
     {
-        GuideLesson.Move => string.Concat(Key(HintAction.Move), " to walk, drag with the left button to look around"),
-        GuideLesson.PickUp => string.Concat(Key(HintAction.PickUp), " takes what lies near you"),
-        GuideLesson.Eat => string.Concat(Key(HintAction.Inventory), " opens the bag, right click on ", Name(f.FoodName, "food"), ", then Use"),
-        GuideLesson.FindFood => string.Concat("Food is ", Where(f.FoodDistance, f.FoodSector), ", ", Key(HintAction.Eat), " eats it on the spot"),
-        GuideLesson.FindNest => string.Concat("A nest is ", Where(f.NestDistance, f.NestSector), ". Go there and stay"),
-        GuideLesson.JoinNest => string.Concat("Stay in the nest for ", Whole(f.JoinSecondsLeft).ToString(), " s more"),
-        GuideLesson.GetFood => string.Concat("Find ", Name(f.TaskItemName, "food"), ", ", Key(HintAction.PickUp), " takes it"),
+        GuideLesson.Move => string.Concat(Key(HintAction.Move), " — ходьба, ведите мышью с зажатой левой кнопкой для обзора"),
+        GuideLesson.PickUp => string.Concat(Key(HintAction.PickUp), " — подобрать предмет рядом"),
+        GuideLesson.Eat => string.Concat(Key(HintAction.Inventory), " — сумка, правой кнопкой по предмету «", Name(f.FoodName, "еда"), "», затем «Использовать»"),
+        GuideLesson.FindFood => string.Concat("Еда в ", Where(f.FoodDistance, f.FoodSector), ", ", Key(HintAction.Eat), " — съесть на месте"),
+        GuideLesson.FindNest => string.Concat("Гнездо в ", Where(f.NestDistance, f.NestSector), ". Подойдите и останьтесь там"),
+        GuideLesson.JoinNest => string.Concat("Побудьте в гнезде ещё ", Whole(f.JoinSecondsLeft).ToString(), " с"),
+        GuideLesson.GetFood => string.Concat("Найдите ", Name(f.TaskItemName, "еду"), ", ", Key(HintAction.PickUp), " — подобрать"),
         GuideLesson.GetFuel => f.FuelSeen
-            ? string.Concat("Fuel is ", Where(f.FuelDistance, f.FuelSector), ", ", Key(HintAction.PickUp), " takes it")
-            : string.Concat("Look for ", Name(f.FuelSourceName, "dry wood"), " on the ground among trees, ", Key(HintAction.PickUp), " takes it"),
-        GuideLesson.SelectItem => string.Concat("Put ", Name(f.TaskItemName, "it"), " in the bottom row and choose it with 1-9"),
-        GuideLesson.CarryHome => string.Concat("Carry it to the nest, ", Where(f.NestDistance, f.NestSector)),
-        GuideLesson.Deposit => string.Concat(Key(HintAction.Deposit), " gives what you hold to the nest"),
-        GuideLesson.Build => string.Concat("Go to the marked cell, ", Where(f.SiteDistance, f.SiteSector), ". ", Key(HintAction.Build), " lays a block"),
-        GuideLesson.BuildNoMaterial => string.Concat("Bring ", Name(f.MaterialName, "blocks"), ", then ", Key(HintAction.Build), " at the marked cell"),
-        GuideLesson.Rest => string.Concat(Key(HintAction.Rest), " to rest and heal, best in your own nest"),
-        GuideLesson.Board => string.Concat("Stand at the board in the middle of the nest and press ", Key(HintAction.Board)),
-        GuideLesson.Court => string.Concat(Key(HintAction.Court), " near others of your colony to have a child"),
-        GuideLesson.Skills => string.Concat(Key(HintAction.Skills), " shows its skills"),
-        GuideLesson.Chronicle => string.Concat(Key(HintAction.Chronicle), " shows them and what a death would cost now"),
+            ? string.Concat("Топливо в ", Where(f.FuelDistance, f.FuelSector), ", ", Key(HintAction.PickUp), " — подобрать")
+            : string.Concat("Ищите «", Name(f.FuelSourceName, "хворост"), "» под деревьями, ", Key(HintAction.PickUp), " — подобрать"),
+        GuideLesson.SelectItem => string.Concat("Положите «", Name(f.TaskItemName, "предмет"), "» в нижний ряд и выберите клавишами 1–9"),
+        GuideLesson.CarryHome => string.Concat("Отнесите в гнездо, ", Where(f.NestDistance, f.NestSector)),
+        GuideLesson.Deposit => string.Concat(Key(HintAction.Deposit), " — передать предмет в руке гнезду"),
+        GuideLesson.Build => string.Concat("Идите к метке, ", Where(f.SiteDistance, f.SiteSector), ". ", Key(HintAction.Build), " — поставить блок"),
+        GuideLesson.BuildNoMaterial => string.Concat("Принесите «", Name(f.MaterialName, "блоки"), "», затем нажмите ", Key(HintAction.Build), " у метки"),
+        GuideLesson.Rest => string.Concat(Key(HintAction.Rest), " — отдых и лечение, лучше в своём гнезде"),
+        GuideLesson.Board => string.Concat("У доски в центре гнезда нажмите ", Key(HintAction.Board)),
+        GuideLesson.Court => string.Concat(Key(HintAction.Court), " — ухаживать рядом со своими, чтобы завести потомство"),
+        GuideLesson.Skills => string.Concat(Key(HintAction.Skills), " — навыки тела"),
+        GuideLesson.Chronicle => string.Concat(Key(HintAction.Chronicle), " — свершения рода и последствия гибели"),
         GuideLesson.Strike => f.Touch
-            ? "Tap at it to strike, twice to dash. Hold and let go at the peak for a stronger blow"
-            : string.Concat(Key(HintAction.Strike), " strikes, ", Key(HintAction.Lunge), " dashes. Hold and let go at the peak: a stronger blow"),
+            ? "Коснитесь для удара, дважды для рывка. Удерживайте и отпустите на пике для усиления"
+            : string.Concat(Key(HintAction.Strike), " — удар, ", Key(HintAction.Lunge), " — рывок. Для сильного удара отпустите на пике"),
         GuideLesson.Guard => f.Touch
-            ? "Block takes half of a blow, Dodge avoids it or makes it worse"
-            : string.Concat(Key(HintAction.Guard), " blocks half, ", Key(HintAction.Dodge), " avoids it or makes it worse"),
-        GuideLesson.Terminal => string.Concat("Stay beside it, ", Key(HintAction.Market), " opens the exchange"),
-        GuideLesson.SlotMachine => string.Concat(Key(HintAction.Slot), " plays against the colony here or the vault. It returns less than it takes"),
+            ? "Блок снижает урон вдвое. Уворот спасает или усиливает удар"
+            : string.Concat(Key(HintAction.Guard), " — блок половины урона, ", Key(HintAction.Dodge), " — уворот с риском усилить удар"),
+        GuideLesson.Terminal => string.Concat("Встаньте рядом, ", Key(HintAction.Market), " — открыть биржу"),
+        GuideLesson.SlotMachine => string.Concat(Key(HintAction.Slot), " — игра против колонии или казны. В среднем ставки выше выигрыша"),
         _ => string.Empty,
     });
 
@@ -84,7 +84,7 @@ public static class GuideView
             | (lesson == GuideLesson.GetFuel && f.FuelSeen ? 1L << 23 : 0L);
     }
 
-    private static string Where(float distance, int sector) => string.Concat(Whole(distance).ToString(), " m ", Direction(sector));
+    private static string Where(float distance, int sector) => string.Concat(Whole(distance).ToString(), " м ", Direction(sector));
 
     private static string Key(HintAction action) => KeyHints.Of(action).Keys;
 

@@ -8,7 +8,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2298 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1914 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1889 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1891 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 893 |
@@ -284,7 +284,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 18–1889 class EntityManager
+- 18–1891 class EntityManager
   - 122 RegisterEnergyConsumer
   - 123 UnregisterEnergyConsumer
   - 144 RaiseSpawned
@@ -345,38 +345,38 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1035 Start
   - 1049 StopStartupAsync
   - 1056 InitializeSimulationAsync
-  - 1196 DelaySimulation
-  - 1207 TickAgents
-  - 1258 PromoteUrgent
-  - 1260 CloseTickWindow
-  - 1293 SweepSkills
-  - 1308 SolveSkills
-  - 1323 IsTickable
-  - 1325 RunTickBatch
-  - 1396 BeginColonyBatches
-  - 1401 RunColonyDecisions
-  - 1406 RunFlocking
-  - 1424 TickColonies
-  - 1481 UpdatePack
-  - 1497 ChooseCaste
-  - 1535 Stimulus
-  - 1542 TickNests
-  - 1598 SetEntityVisible
-  - 1609 SetEntityLabelNear
-  - 1619 SetEntitiesVisible
-  - 1625 RebuildTickSnapshot
-  - 1658 UpdateVisibility
-  - 1687 UpdateVisibilityByCamera
-  - 1729 CreateNestViews
-  - 1735 CreateNestView
-  - 1743 DropCarriedObjects
-  - 1753 ReleaseServices
-  - 1759 UnregisterServices
-  - 1793 OnSplash
-  - 1802 WorldFeatures
-  - 1810 ResolveRules
-  - 1826 OnDestroy
-  - 1833 DisposeSimulation
+  - 1197 DelaySimulation
+  - 1208 TickAgents
+  - 1259 PromoteUrgent
+  - 1261 CloseTickWindow
+  - 1294 SweepSkills
+  - 1309 SolveSkills
+  - 1324 IsTickable
+  - 1326 RunTickBatch
+  - 1397 BeginColonyBatches
+  - 1402 RunColonyDecisions
+  - 1407 RunFlocking
+  - 1425 TickColonies
+  - 1482 UpdatePack
+  - 1498 ChooseCaste
+  - 1536 Stimulus
+  - 1543 TickNests
+  - 1599 SetEntityVisible
+  - 1610 SetEntityLabelNear
+  - 1620 SetEntitiesVisible
+  - 1626 RebuildTickSnapshot
+  - 1659 UpdateVisibility
+  - 1688 UpdateVisibilityByCamera
+  - 1730 CreateNestViews
+  - 1736 CreateNestView
+  - 1744 DropCarriedObjects
+  - 1754 ReleaseServices
+  - 1760 UnregisterServices
+  - 1794 OnSplash
+  - 1803 WorldFeatures
+  - 1811 ResolveRules
+  - 1827 OnDestroy
+  - 1834 DisposeSimulation
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 

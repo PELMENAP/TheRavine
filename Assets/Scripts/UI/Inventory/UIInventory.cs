@@ -221,7 +221,7 @@ namespace TheRavine.Inventory
         {
             await UniTask.WaitUntil(() => !ReferenceEquals(player, playerData) || playerData.IsDisposed || playerData.ProfileInventoryReady ||
                 playerData.ProfileFailed, cancellationToken: sessionToken);
-            if (playerData.ProfileFailed) throw new InvalidOperationException("Player profile unavailable");
+            if (playerData.ProfileFailed) throw new InvalidOperationException("Профиль игрока недоступен");
             if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
             if (playerData.IsRemoteOwner)
             {
@@ -229,7 +229,7 @@ namespace TheRavine.Inventory
                     tester.SetDataFromSerializableList(playerData.ProfileInventory);
                 else if (!tester.SetLegacyData(playerData.ProfileInventory))
                 {
-                    throw new InvalidOperationException("Legacy inventory does not fit the available storage");
+                    throw new InvalidOperationException("Недостаточно места для старого инвентаря");
                 }
             }
             else if (worldRegistry.HasLoadedWorld)
@@ -299,7 +299,7 @@ namespace TheRavine.Inventory
                 if (info == null) continue;
 
                 int granted = DevBlockGrant.TopUp(eventDrivenInventoryProxy, this, info, amount => infoManager.GetInventoryItem(info.id, amount), devBlockCount, i == 0 ? preferred : null);
-                if (granted > 0) logger.LogInfo($"[UIInventory] Dev grant: {granted} {info.id}");
+                if (granted > 0) logger.LogInfo($"[UIInventory] Тестовая выдача · {granted} {info.id}");
             }
         }
 #endif
@@ -526,7 +526,7 @@ namespace TheRavine.Inventory
         {
             IInventoryItemInfo info = objectSystem.GetInfo(e.ObjectId)?.InventoryItemInfo;
             if (info != null && !TryGrant(info, e.Amount))
-                logger.LogWarning($"[UIInventory] No room for {e.Amount} of {info.id} from the market");
+                logger.LogWarning($"[UIInventory] Нет места для {info.id} с биржи × {e.Amount}");
         }
 
         public bool CanUse(IInventoryItemInfo info) => TryResolveEdible(info, out _);
@@ -618,7 +618,7 @@ namespace TheRavine.Inventory
                 IInventoryItemInfo part = objectSystem.GetInfo(e.Returned.IdAt(i))?.InventoryItemInfo;
                 int units = e.Returned.UnitsAt(i);
                 if (part != null && units > 0 && !TryGrant(part, units))
-                    logger.LogWarning($"[UIInventory] No room for {units} of {part.id} taken from a made thing");
+                    logger.LogWarning($"[UIInventory] Нет места для {part.id} после разборки × {units}");
             }
             hudMessage?.Show(HudText.TakenApart(objectSystem.GetInfo(e.ObjectId)?.InventoryItemInfo?.title, e.Returned.TotalUnits), messageSeconds);
         }

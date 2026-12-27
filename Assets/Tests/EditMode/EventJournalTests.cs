@@ -37,9 +37,9 @@ public class EventJournalTests
     [Test]
     public void AgesReadInOneUnitUpToAnHour()
     {
-        Assert.AreEqual("0s", EventJournal.Age(-1.0));
-        Assert.AreEqual("59s", EventJournal.Age(59.9));
-        Assert.AreEqual("2m", EventJournal.Age(125.0));
-        Assert.AreEqual("1h 5m", EventJournal.Age(3900.0));
+        Assert.AreEqual("0 с", EventJournal.Age(-1.0));
+        Assert.AreEqual("59 с", EventJournal.Age(59.9));
+        Assert.AreEqual("2 мин", EventJournal.Age(125.0));
+        Assert.AreEqual("1 ч 5 мин", EventJournal.Age(3900.0));
     }
 }

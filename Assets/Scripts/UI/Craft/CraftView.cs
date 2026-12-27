@@ -52,7 +52,16 @@ namespace TheRavine.Inventory
             return recipe.Weights[axis] > 0f ? Hundredths(recipe.Target[axis]) : NoTarget;
         }
 
-        public static string AxisName(int axis) => ((MaterialAxis)axis).ToString();
+        public static string AxisName(int axis) => (MaterialAxis)axis switch
+        {
+            MaterialAxis.Hardness => "Твёрдость",
+            MaterialAxis.Binding => "Связность",
+            MaterialAxis.Energy => "Энергия",
+            MaterialAxis.Conductivity => "Проводимость",
+            MaterialAxis.Bioactivity => "Биоактивность",
+            MaterialAxis.Mass => "Масса",
+            _ => "—",
+        };
 
         public static string Value(int hundredths) => (hundredths * 0.01f).ToString("0.00", CultureInfo.InvariantCulture);
 
@@ -67,12 +76,16 @@ namespace TheRavine.Inventory
             => outcome.Refused || outcome.Defect == 0 || outcome.Match >= r.CraftSoundFrom ? string.Empty
                 : HudText.Diagnosis(outcome.Defect, outcome.Error[(int)CraftLaw.AxisOf(outcome.Defect)]);
 
-        public static string Back(in CraftOutcome outcome, int back, int put) => outcome.Made ? string.Empty : $"{back} of {put} units back";
+        public static string Back(in CraftOutcome outcome, int back, int put) => outcome.Made ? string.Empty : $"Возврат {back} из {put}";
 
         // Never 0 for what is there.
         public static int StrengthPercent(float strength) => strength > 0f ? Mathf.Max(Hundredths(strength), 1) : 0;
 
-        public static string AmbientText(CraftAmbient ambient, int percent) => percent > 0 ? $"{ambient} {Percent(percent)}" : ambient.ToString();
+        public static string AmbientText(CraftAmbient ambient, int percent)
+        {
+            string label = ambient switch { CraftAmbient.Hearth => "Очаг", CraftAmbient.Frost => "Мороз", _ => "Нет" };
+            return percent > 0 ? $"{label} {Percent(percent)}" : label;
+        }
 
         public static UISoundType ToneOf(in CraftOutcome outcome)
             => !outcome.Made ? UISoundType.Deny : outcome.Teaches ? UISoundType.Confirm : UISoundType.Click;

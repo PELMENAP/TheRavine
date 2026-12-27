@@ -15,28 +15,28 @@ public static class ChronicleView
         }
     }
 
-    public const string Unknown = "Reading the line";
-    public const string NoHeir = "If this body dies now, the line ends: skills, money, colony and this chronicle are lost.";
-    public const string NoHeirAdvice = "Court at a nest with a free place. A living descendant carries the line on.";
-    public const string HeirKeeps = "You keep its skills, its colony, your money and this chronicle. What you carry drops where you die.";
+    public const string Unknown = "Читаем летопись";
+    public const string NoHeir = "Если тело погибнет сейчас, род прервётся. Навыки, деньги, колония и летопись будут потеряны.";
+    public const string NoHeirAdvice = "Ухаживайте у гнезда со свободным местом. Живой потомок продолжит род.";
+    public const string HeirKeeps = "Вам достанутся навыки и колония потомка. Деньги и летопись сохранятся, вещи останутся на месте гибели.";
 
     // In the order of the Deed enum.
     private static readonly Row[] Rows =
     {
-        new("Taken in", "Stay by a nest until it takes you in: it warms you at night, heals your rest and shares its food."),
-        new("Carried for the nest", "Give it fuel, food or stone. A fed and warm colony lives through winter, and it rates its suitors by their work."),
-        new("Fed the starving", "Bring food to your nest while its store is almost empty."),
-        new("Raised a wall", "Place a cell of a colony building. Walls keep raiders off the store and the cold off the sleepers."),
-        new("First hunt", "Strike down a small creature within reach. Meat feeds when nothing grows."),
-        new("Left a child", "Court at your nest while you are healthy and fed. A child is the only way past your own death."),
-        new("Passed into a descendant", "Die while a descendant lives and go on in its body."),
-        new("Saw the winter out", "Live through a winter. It drains the warmth of everybody who sleeps outside."),
-        new("Outlived a sickness", "Fall ill and recover. The body remembers the strain."),
-        new("Back from the edge", "Recover after your health was almost gone."),
-        new("The far trail", "Go far from your nest and come back to it."),
-        new("Moved a law", "Pay a colony to back, oppose or propose a law. Laws change the rules for every creature."),
-        new("Died of old age", "Let a body live its whole life and leave a descendant."),
-        new("Unbroken line", "Pass the line on again and again without losing it."),
+        new("Принятие в колонию", "Оставайтесь у гнезда до принятия в колонию. Оно согреет ночью, поможет восстановиться и поделится едой."),
+        new("Вклад в гнездо", "Принесите топливо, пищу или камень. Сытая колония в тепле переживёт зиму, а труд поможет найти пару."),
+        new("Помощь голодным", "Принесите еду в гнездо, когда запасы почти иссякли"),
+        new("Первая стена", "Поставьте блок постройки колонии. Стены защищают запасы от набегов, а спящих от холода."),
+        new("Первая охота", "Сразите мелкое существо поблизости. Мясо прокормит, когда ничего не растёт."),
+        new("Рождение детёныша", "Ухаживайте у гнезда, пока хватает здоровья и сил. Лишь потомок продолжит род."),
+        new("Наследование", "Продолжите жизнь в теле потомка после гибели"),
+        new("Первая зимовка", "Переживите зиму. Она отнимает тепло у всех, кто спит снаружи."),
+        new("Выздоровление", "Переболейте и поправьтесь. Тело запомнит штамм."),
+        new("На грани", "Восстановитесь, когда здоровья почти не осталось"),
+        new("Дальний путь", "Уйдите далеко от гнезда и вернитесь"),
+        new("Влияние на закон", "Заплатите колонии за поддержку, отклонение или предложение закона. Законы действуют на всех."),
+        new("Смерть от старости", "Проживите полный век и оставьте потомка"),
+        new("Непрерывный род", "Передайте жизнь потомкам несколько раз подряд"),
     };
 
     public static int Count => Rows.Length;
@@ -51,13 +51,13 @@ public static class ChronicleView
         return n;
     }
 
-    public static string Summary(in ChronicleEvent e) => $"Generation {e.Generation}   {Done(e.Deeds)} of {Rows.Length} deeds";
+    public static string Summary(in ChronicleEvent e) => $"Поколение {e.Generation}   Свершения {Done(e.Deeds)} из {Rows.Length}";
 
     public static string Stake(in ChronicleEvent e)
     {
         if (e.Descendants <= 0) return NoHeir;
-        string living = e.Descendants == 1 ? "1 living descendant" : e.Descendants + " living descendants";
-        return $"{living}. If this body dies now, you go on in the nearest one, {(int)e.HeirDistance}m away.";
+        string living = "Живых потомков — " + e.Descendants;
+        return $"{living}. При гибели вы перейдёте в тело ближайшего потомка в {(int)e.HeirDistance} м.";
     }
 
     public static string Advice(in ChronicleEvent e) => e.Descendants <= 0 ? NoHeirAdvice : HeirKeeps;
@@ -65,5 +65,5 @@ public static class ChronicleView
     // What a line does once in a generation or less often.
     public static bool IsGreat(byte deed) => (Deed)deed is Deed.Child or Deed.BloodPassed or Deed.Winter or Deed.GreyHair or Deed.DeepLine;
 
-    public static string Recorded(byte deed) => deed < Rows.Length ? "Chronicle: " + Rows[deed].Name : string.Empty;
+    public static string Recorded(byte deed) => deed < Rows.Length ? "Летопись · " + Rows[deed].Name : string.Empty;
 }

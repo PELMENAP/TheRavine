@@ -327,7 +327,7 @@ public class SkillGraphViewTests
             for (int i = 0; i < _snapshot.VertexCount; i++)
                 if (_snapshot.State[i] == SkillVertexState.Silhouette || _snapshot.State[i] == SkillVertexState.Island)
                     Assert.AreEqual(1f, _snapshot.Effect[i]);
-            StringAssert.Contains("Attack damage", SkillGraphText.EffectLine(grid, _snapshot, slot));
+            StringAssert.Contains("Сила удара", SkillGraphText.EffectLine(grid, _snapshot, slot));
         }
         finally
         {
@@ -343,25 +343,25 @@ public class SkillGraphViewTests
         Assert.AreEqual("+37%", SkillGraphText.Percent(1.37f));
         Assert.AreEqual("-38%", SkillGraphText.Percent(0.62f));
         Assert.AreEqual(string.Empty, SkillGraphText.ChannelLabel(SkillChannel.None));
-        Assert.AreEqual("Move speed", SkillGraphText.ChannelLabel(SkillChannel.Speed));
-        StringAssert.Contains("moving", SkillGraphText.SourcesLine(_atlas, 0));
-        StringAssert.Contains("No action", SkillGraphText.SourcesLine(_atlas, 16));
+        Assert.AreEqual("Скорость ходьбы", SkillGraphText.ChannelLabel(SkillChannel.Speed));
+        StringAssert.Contains("движение", SkillGraphText.SourcesLine(_atlas, 0));
+        StringAssert.Contains("Нет действий", SkillGraphText.SourcesLine(_atlas, 16));
     }
 
     [Test]
     public void EveryActionThatTrainsASkillHasAName()
     {
         foreach (EntityAction action in System.Enum.GetValues(typeof(EntityAction)))
-            Assert.AreNotEqual("unknown action", SkillGraphText.ActionLabel(action), action.ToString());
+            Assert.AreNotEqual("неизвестное действие", SkillGraphText.ActionLabel(action), action.ToString());
     }
 
     [Test]
     public void TheBudgetLineCountsLinksOrSaysHowNearTheNextOneIs()
     {
         var snapshot = new SkillGraphSnapshot { Available = 1, NextPointPhi = 8f, PhiPeak = 2f };
-        StringAssert.Contains("1 link", SkillGraphText.BudgetLine(snapshot));
+        StringAssert.Contains("Доступно связей · 1", SkillGraphText.BudgetLine(snapshot));
         snapshot.Available = 2;
-        StringAssert.Contains("2 links", SkillGraphText.BudgetLine(snapshot));
+        StringAssert.Contains("Доступно связей · 2", SkillGraphText.BudgetLine(snapshot));
         snapshot.Available = 0;
         StringAssert.Contains("25%", SkillGraphText.BudgetLine(snapshot));
         Assert.AreEqual(0.25f, SkillGraphText.NextLinkShare(snapshot), 1e-6f);
@@ -391,13 +391,15 @@ public class SkillGraphViewTests
     [Test]
     public void CanvasNodesCarryTheSkillNames()
     {
+        Assert.AreEqual("Ходьба", SkillGraphText.DisplayName("Locomotion"));
+        Assert.AreEqual("Мой навык", SkillGraphText.DisplayName("Мой навык"));
         SkillGraphQuery.Fill(_source, _snapshot);
         var canvas = new SkillGraphCanvas();
         canvas.Bind(_snapshot, _atlas);
         for (int i = 0; i < _snapshot.VertexCount; i++)
         {
             var node = (SkillNodeElement)canvas[i];
-            Assert.AreEqual(_atlas.SkillAt(_snapshot.Skill[i]).Name, node.Q<Label>(className: "skill-node__name").text);
+            Assert.AreEqual(SkillGraphText.DisplayName(_atlas.SkillAt(_snapshot.Skill[i]).Name), node.Q<Label>(className: "skill-node__name").text);
         }
     }
 }

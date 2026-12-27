@@ -68,50 +68,50 @@ public static class MarketView
     {
         long value = price * quantity;
         long paid = MoneyAccounts.Share(value, fee);
-        return string.Concat(side == OrderSide.Buy ? "Pay " : "Get ", (side == OrderSide.Buy ? value + paid : value - paid).ToString(),
-            ", fee ", paid.ToString());
+        return string.Concat(side == OrderSide.Buy ? "К оплате " : "К получению ", (side == OrderSide.Buy ? value + paid : value - paid).ToString(),
+            ", сбор ", paid.ToString());
     }
 
-    public static string Balance(long balance) => "You have " + balance.ToString();
+    public static string Balance(long balance) => "Баланс " + balance.ToString();
 
     // How much of the good the world holds now against its own average; empty before the first census.
     public static string Scarcity(float density, float average)
     {
         if (!(average > 0f)) return string.Empty;
         float share = density / average;
-        return share < ScarceBelow ? "Rarer in the world than usual" : share > PlentyAbove ? "More of it in the world than usual" : "As much of it as usual";
+        return share < ScarceBelow ? "В мире реже обычного" : share > PlentyAbove ? "В мире чаще обычного" : "Обычное количество в мире";
     }
 
     public static string LotText(in OwnLot lot, string good)
-        => string.Concat(lot.Side == OrderSide.Buy ? "Buy " : "Sell ", good, " ", lot.Quantity.ToString(), " × ", lot.Price.ToString());
+        => string.Concat(lot.Side == OrderSide.Buy ? "Купить " : "Продать ", good, " ", lot.Quantity.ToString(), " × ", lot.Price.ToString());
 
     public static string Refusal(MarketResult result) => result switch
     {
-        MarketResult.Resting => "Order waits in the book",
-        MarketResult.Filled => "Order filled",
-        MarketResult.Cancelled => "Order cancelled",
-        MarketResult.Expired => "Order expired",
-        MarketResult.Busy => "Too many requests",
-        MarketResult.Dead => "The body is dead",
-        MarketResult.NotAtNest => "Not at a trading place",
-        MarketResult.BadGood => "This good is not traded",
-        MarketResult.BadSide => "Unknown side",
-        MarketResult.BadQuantity => "Quantity out of bounds",
-        MarketResult.BadPrice => "Price out of bounds",
-        MarketResult.NoStock => "Not enough goods",
-        MarketResult.NoMoney => "Not enough money",
-        MarketResult.NoRoom => "No room in the inventory",
-        MarketResult.TooManyLots => "Too many open lots of this good",
-        MarketResult.NoLot => "No such lot",
-        _ => "Market is not ready",
+        MarketResult.Resting => "Заявка в очереди",
+        MarketResult.Filled => "Заявка исполнена",
+        MarketResult.Cancelled => "Заявка отменена",
+        MarketResult.Expired => "Срок заявки истёк",
+        MarketResult.Busy => "Слишком много запросов",
+        MarketResult.Dead => "Тело погибло",
+        MarketResult.NotAtNest => "Вы вне места торговли",
+        MarketResult.BadGood => "Товаром не торгуют",
+        MarketResult.BadSide => "Неизвестный тип заявки",
+        MarketResult.BadQuantity => "Недопустимый объём",
+        MarketResult.BadPrice => "Недопустимая цена",
+        MarketResult.NoStock => "Не хватает товара",
+        MarketResult.NoMoney => "Не хватает денег",
+        MarketResult.NoRoom => "Нет места в инвентаре",
+        MarketResult.TooManyLots => "Слишком много лотов этого товара",
+        MarketResult.NoLot => "Лот не найден",
+        _ => "Биржа пока недоступна",
     };
 
     // Why the panel is read only; empty while trading is open.
     public static string ReadOnlyReason(MarketResult state) => state switch
     {
         MarketResult.Resting => string.Empty,
-        MarketResult.NotAtNest => "Read only: stand at a trading place to trade",
-        MarketResult.Dead => "Read only: the body is dead",
-        _ => "Read only: the market is not ready",
+        MarketResult.NotAtNest => "Для сделок подойдите к месту торговли",
+        MarketResult.Dead => "Только просмотр, тело погибло",
+        _ => "Только просмотр, биржа пока недоступна",
     };
 }

@@ -118,7 +118,8 @@ namespace TheRavine.Inventory
             var heading = Box(section, "inventory-heading");
             var group = Box(heading, "inventory-heading-group");
             Emblem(group, "inventory-rune", ctx =>
-                SlavicMotifs.DrawRune(ctx, ctx.visualElement.contentRect, rune, ctx.visualElement.resolvedStyle.color));
+                SlavicMotifs.DrawRune(ctx, ctx.visualElement.contentRect, rune,
+                    rune == SlavicMotifs.RuneKind.Sun ? SlavicMotifs.Palette.CurrentAccent() : ctx.visualElement.resolvedStyle.color));
             Text(group, title, "inventory-category");
             if (second != null) Text(heading, second, "inventory-category");
             return section;

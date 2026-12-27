@@ -62,8 +62,8 @@ public class MarketViewTests
         Assert.AreEqual(5, MarketView.StartPrice(OrderSide.Buy, bids, Array.Empty<DepthLevel>(), 5));
         Assert.AreEqual(1, MarketView.StartPrice(OrderSide.Sell, null, null, 0));
         Assert.AreEqual(7, MarketView.Total(bids));
-        Assert.AreEqual("Pay 1020, fee 20", MarketView.Total(OrderSide.Buy, 2, 500, 0.02f));
-        Assert.AreEqual("Get 980, fee 20", MarketView.Total(OrderSide.Sell, 2, 500, 0.02f));
+        Assert.AreEqual("К оплате 1020, сбор 20", MarketView.Total(OrderSide.Buy, 2, 500, 0.02f));
+        Assert.AreEqual("К получению 980, сбор 20", MarketView.Total(OrderSide.Sell, 2, 500, 0.02f));
     }
 
     [Test]
@@ -76,17 +76,17 @@ public class MarketViewTests
             StringAssert.DoesNotContain("!", text);
             if (result != MarketResult.NotReady) Assert.AreNotEqual(MarketView.Refusal(MarketResult.NotReady), text, result.ToString());
         }
-        Assert.AreEqual("Not at a trading place", MarketView.Refusal(MarketResult.NotAtNest));
-        Assert.AreEqual("Not enough money", MarketView.Refusal(MarketResult.NoMoney));
+        Assert.AreEqual("Вы вне места торговли", MarketView.Refusal(MarketResult.NotAtNest));
+        Assert.AreEqual("Не хватает денег", MarketView.Refusal(MarketResult.NoMoney));
     }
 
     [Test]
     public void ThePanelIsReadOnlyAwayFromATradingPlaceAndSaysWhy()
     {
         Assert.AreEqual(string.Empty, MarketView.ReadOnlyReason(MarketResult.Resting));
-        Assert.AreEqual("Read only: stand at a trading place to trade", MarketView.ReadOnlyReason(MarketResult.NotAtNest));
-        Assert.AreEqual("Read only: the body is dead", MarketView.ReadOnlyReason(MarketResult.Dead));
-        Assert.AreEqual("Read only: the market is not ready", MarketView.ReadOnlyReason(MarketResult.NotReady));
+        Assert.AreEqual("Для сделок подойдите к месту торговли", MarketView.ReadOnlyReason(MarketResult.NotAtNest));
+        Assert.AreEqual("Только просмотр, тело погибло", MarketView.ReadOnlyReason(MarketResult.Dead));
+        Assert.AreEqual("Только просмотр, биржа пока недоступна", MarketView.ReadOnlyReason(MarketResult.NotReady));
     }
 
     [Test]

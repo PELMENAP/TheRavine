@@ -1,5 +1,6 @@
 :root {
     --ravine-clear: rgba(0, 0, 0, 0);
+    --ravine-menu-shade: rgba(8, 9, 8, 0.24);
     --ravine-bg-backdrop: rgba(8, 9, 8, 0.58);
     --ravine-surface-panel: rgba(17, 18, 16, 0.90);
     --ravine-surface-window: rgba(15, 16, 14, 0.97);

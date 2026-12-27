@@ -9,18 +9,26 @@ namespace TheRavine.Base
 {
     public sealed class WorldManagerUI : MonoBehaviour
     {
+        private const string LastPlayed = "ravine.lastPlayedWorld";
         private WorldRegistry registry;
         private VisualElement page, controls, listPage, editPage, confirm;
         private Label status, question;
         private TextField nameInput;
         private ScrollView list;
-        private string deleting;
+        private Button resume;
+        private SceneLaunchService sceneLaunch;
+        private int pendingRows;
+        private string deleting, lastIdentity, resumeId;
+        private long newestSave;
         private bool busy;
 
-        public void Build(VisualElement parent, VisualElement navigation)
+        public void Build(VisualElement parent, VisualElement navigation, Button continueButton)
         {
             registry = ServiceLocator.GetService<WorldRegistry>();
+            sceneLaunch = ServiceLocator.GetService<SceneLaunchService>();
             controls = navigation;
+            resume = continueButton;
+            lastIdentity = PlayerPrefs.GetString(LastPlayed);
             page = parent;
             listPage = Box(page, "menu-page");
             var creation = Box(listPage, "ui-row");
@@ -30,8 +38,8 @@ namespace TheRavine.Base
             list = Scroll(listPage);
             confirm = Box(page, "menu-page");
             question = UiStyle.Reading(Text(confirm, ""));
-            Press(confirm, "Удалить мир", () => Run(Delete));
             Press(confirm, "Отмена", ReturnToList);
+            Press(confirm, "Удалить мир", () => Run(Delete)).AddToClassList("menu-delete");
             editPage = Box(page, "menu-page");
             status = UiStyle.Reading(Text(page, "", "ui-note"));
             registry.AvailableWorlds.CollectionChanged += Changed;
@@ -43,16 +51,47 @@ namespace TheRavine.Base
 
         private void Refresh()
         {
+            resumeId = null;
+            newestSave = 0;
+            Show(resume, false);
             list.Clear();
+            pendingRows = registry.AvailableWorlds.Count;
             foreach (string id in registry.AvailableWorlds)
-                WorldItemUI.AddRow(list, registry, id, () => Run(() => Load(id, true)),
-                    () => Run(() => Load(id, false)), () =>
+                WorldItemUI.AddRow(list, registry, id, () => Run(() => Launch(id)),
+                    () => Run(() => Edit(id)), () =>
                     {
                         deleting = id;
                         Set(question, $"Удалить мир «{Limit(id, WorldRegistry.MaxWorldNameLength)}» и его сохранения?");
                         Switch(confirm);
-                    });
-            if (list.childCount == 0) Text(list, "Сохранённых миров пока нет.");
+                    }, ConsiderResume);
+            if (list.childCount == 0) Text(list, "Сохранённых миров пока нет");
+        }
+
+        // Older installs have no last-played key. Only saves with a player qualify.
+        public static bool IsResumeCandidate(WorldState state, string identity, long newestSave)
+        {
+            if (state == null) return false;
+            if (state.worldIdentity != null && (!Guid.TryParseExact(state.worldIdentity, "N", out var guid) || guid == Guid.Empty))
+                return false;
+            return !string.IsNullOrEmpty(identity) ? state.worldIdentity == identity
+                : state.lineGeneration > 0 && state.lastSaveTime > newestSave;
+        }
+
+        private void ConsiderResume(string id, WorldState state)
+        {
+            if (this == null) return;
+            if (IsResumeCandidate(state, lastIdentity, newestSave))
+            {
+                newestSave = state.lastSaveTime;
+                resumeId = id;
+            }
+            if (--pendingRows == 0) Show(resume, resumeId != null);
+        }
+
+        public void Continue(Action showWorlds)
+        {
+            if (resumeId == null || !sceneLaunch.CanLaunch) return;
+            Run(() => Launch(resumeId, lastIdentity, showWorlds));
         }
 
         private void Switch(VisualElement selected)
@@ -66,6 +105,7 @@ namespace TheRavine.Base
 
         private void ReturnToList()
         {
+            deleting = null;
             Switch(listPage);
             Refresh();
         }
@@ -75,9 +115,9 @@ namespace TheRavine.Base
         private async void Run(Func<UniTask> action)
         {
             if (busy) return;
-            if (registry.IsLoading.CurrentValue || !ServiceLocator.GetService<SceneLaunchService>().CanLaunch)
+            if (registry.IsLoading.CurrentValue || !sceneLaunch.CanLaunch)
             {
-                Note("Дождитесь окончания загрузки.");
+                Note("Дождитесь окончания загрузки");
                 return;
             }
             busy = true;
@@ -97,42 +137,82 @@ namespace TheRavine.Base
         private async UniTask Create()
         {
             string id = nameInput.value.Trim();
-            if (!WorldRegistry.IsValidWorldName(id)) Note("Введите имя мира без служебных символов.");
-            else if (registry.AvailableWorlds.Contains(id)) Note("Мир с таким именем уже есть.");
-            else if (!await registry.CreateWorldAsync(id)) Note("Не удалось создать мир.");
+            if (!WorldRegistry.IsValidWorldName(id)) Note("Введите имя мира без служебных символов");
+            else if (registry.AvailableWorlds.Contains(id)) Note("Мир с таким именем уже есть");
+            else if (!await registry.CreateWorldAsync(id)) Note("Не удалось создать мир");
             else if (this != null)
             {
                 nameInput.value = "";
-                await Load(id, false);
+                await Edit(id);
             }
         }
 
         private async UniTask Delete()
         {
-            if (await registry.DeleteWorldAsync(deleting)) ReturnToList();
-            else Note("Не удалось удалить мир.");
+            if (deleting == null) return;
+            bool wasLast = deleting == resumeId;
+            if (!await registry.DeleteWorldAsync(deleting)) { Note("Не удалось удалить мир"); return; }
+            if (wasLast)
+            {
+                lastIdentity = "";
+                PlayerPrefs.DeleteKey(LastPlayed);
+                PlayerPrefs.Save();
+            }
+            ReturnToList();
         }
 
-        private async UniTask Load(string id, bool launch)
+        private async UniTask<bool> Load(string id)
         {
             if (!WorldRegistry.IsValidWorldName(id) || !await registry.LoadWorldAsync(id) || registry.CurrentWorldId.CurrentValue != id)
             {
-                Note(string.IsNullOrEmpty(registry.LastLoadError) ? "Не удалось загрузить мир." : registry.LastLoadError);
-                return;
+                Note(string.IsNullOrEmpty(registry.LastLoadError) ? "Не удалось загрузить мир" : registry.LastLoadError);
+                return false;
             }
-            if (this == null) return;
-            if (launch)
+            return this != null;
+        }
+
+        private async UniTask Launch(string id, string expectedIdentity = null, Action failed = null)
+        {
+            bool launched = false;
+            var actions = resume.parent;
+            actions.SetEnabled(false);
+            try
             {
-                if (!await ServiceLocator.GetService<SceneLaunchService>().LaunchGame()) Note("Не удалось войти в мир.");
-                return;
+                if (!sceneLaunch.CanLaunch || !await Load(id))
+                {
+                    if (id == resumeId) Show(resume, false);
+                    return;
+                }
+                string identity = registry.GetCurrentState().worldIdentity;
+                if (!string.IsNullOrEmpty(expectedIdentity) && expectedIdentity != identity)
+                {
+                    Show(resume, false);
+                    Note("Сохранение изменилось, выберите мир заново");
+                    return;
+                }
+                launched = sceneLaunch.CanLaunch && await sceneLaunch.LaunchGame();
+                if (!launched) { Note("Не удалось войти в мир"); return; }
+                PlayerPrefs.SetString(LastPlayed, identity);
+                PlayerPrefs.Save();
             }
+            finally
+            {
+                actions.SetEnabled(true);
+                if (!launched && this != null) failed?.Invoke();
+            }
+        }
+
+        private async UniTask Edit(string id)
+        {
+            if (!await Load(id)) return;
             editPage.Clear();
             if (!TryGetComponent(out WorldSettingsUI settings)) settings = gameObject.AddComponent<WorldSettingsUI>();
             settings.Build(Scroll(editPage), Note, Run);
-            Press(editPage, "Сохранить и вернуться", () => Run(async () =>
+            var footer = Box(editPage, "menu-footer");
+            Press(footer, "Сохранить и вернуться", () => Run(async () =>
             {
                 if (await registry.SaveCurrentWorldAsync() && await registry.UnloadWorldAsync()) ReturnToList();
-                else Note("Не удалось сохранить или закрыть мир.");
+                else Note("Не удалось сохранить или закрыть мир");
             }));
             Switch(editPage);
         }

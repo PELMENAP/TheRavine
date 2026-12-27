@@ -253,7 +253,7 @@ public class GuideTests
     public void ABirthAndAFailedCourtshipReadApart()
     {
         Assert.AreEqual(HudText.ChildBorn, HudText.Birth(BirthOutcome.Born));
-        Assert.AreEqual("No child: no consenting partner", HudText.Birth(BirthOutcome.Failed(ColonyStats.BirthFailure.NoConsent)));
-        Assert.AreEqual("Cannot court: no free slot", HudText.CourtRefusal((byte)CourtResult.NoFreeSlot));
+        Assert.AreEqual("Детёныш не родился — нет согласной пары", HudText.Birth(BirthOutcome.Failed(ColonyStats.BirthFailure.NoConsent)));
+        Assert.AreEqual("Ухаживание невозможно — нет свободных мест", HudText.CourtRefusal((byte)CourtResult.NoFreeSlot));
     }
 }

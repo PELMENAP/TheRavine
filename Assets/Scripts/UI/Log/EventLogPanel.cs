@@ -34,7 +34,7 @@ public sealed class EventLogPanel : WindowPanel
         if (_revision == EventJournal.Revision) return;
 
         _revision = EventJournal.Revision;
-        SetNote(count == 0 ? "Nothing happened yet" : "Newest first");
+        SetNote(count == 0 ? "Событий пока нет" : "Сначала новые");
         for (int i = 0; i < _rows.Count; i++)
         {
             _rows[i].style.display = i < count ? DisplayStyle.Flex : DisplayStyle.None;

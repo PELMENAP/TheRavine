@@ -202,7 +202,7 @@ public sealed class MarketPanel : WindowPanel
     private void ShowDepth(VisualElement column, DepthLevel[] levels, long scale)
     {
         column.Clear();
-        if (levels.Length == 0) column.Add(Text("Nobody yet", "market__note"));
+        if (levels.Length == 0) column.Add(Text("Пока никого", "market__note"));
         long sum = 0;
         foreach (DepthLevel level in levels)
         {
@@ -225,7 +225,7 @@ public sealed class MarketPanel : WindowPanel
             row.AddToClassList("market-own__row");
             row.Add(Text(MarketView.LotText(in lot, GoodName(lot.Good)), "market-own__text"));
             int id = lot.Id;
-            var cancel = Press("Cancel", () => Player.RequestMarketCancel(id));
+            var cancel = Press("Отмена", () => Player.RequestMarketCancel(id));
             cancel.SetEnabled(open);
             row.Add(cancel);
             _own.Add(row);
@@ -248,7 +248,7 @@ public sealed class MarketPanel : WindowPanel
         _total.text = MarketView.Total(_side, _quantity, _price, _packet != null ? _packet.Fee : 0f);
         _reason.text = _packet != null ? MarketView.ReadOnlyReason(state) : string.Empty;
         Show(_form, state == MarketResult.Resting);
-        _place.text = _side == OrderSide.Buy ? "Place buy order" : "Place sell order";
+        _place.text = _side == OrderSide.Buy ? "Заявка на покупку" : "Заявка на продажу";
     }
 
     private void Place()
@@ -285,7 +285,7 @@ public sealed class MarketPanel : WindowPanel
 
     private void BuildGoods(VisualElement list)
     {
-        list.Add(Text("GOODS", "section-title"));
+        list.Add(Text("ТОВАРЫ", "section-title"));
         var rules = SimulationRules.Active;
         for (int i = 0; i < rules.EconomyGoodCount; i++)
         {
@@ -313,8 +313,8 @@ public sealed class MarketPanel : WindowPanel
         _chart = new MarketChart();
         middle.Add(_chart);
         var depth = Box("market-depth", middle);
-        _bids = DepthColumn(depth, "BUYERS PAY");
-        _asks = DepthColumn(depth, "SELLERS ASK");
+        _bids = DepthColumn(depth, "СПРОС");
+        _asks = DepthColumn(depth, "ПРЕДЛОЖЕНИЕ");
     }
 
     private static VisualElement DepthColumn(VisualElement depth, string title)
@@ -322,26 +322,26 @@ public sealed class MarketPanel : WindowPanel
         var side = Box("market-depth__side", depth);
         var head = Box("market-depth__row", side);
         head.Add(Text(title, "market-depth__title"));
-        head.Add(Text("AMOUNT", "market-depth__title"));
+        head.Add(Text("ОБЪЁМ", "market-depth__title"));
         return Box("market-depth__list", side);
     }
 
     private void BuildOrder(VisualElement side)
     {
-        side.Add(Text("YOUR ORDER", "section-title"));
+        side.Add(Text("ВАША ЗАЯВКА", "section-title"));
         _reason = Sentence(string.Empty, "reading");
         side.Add(_reason);
         _form = Box("market-form", side);
         var sides = Box("market-form__row", _form);
-        _buy = Press("Buy", () => SetSide(OrderSide.Buy));
-        _sell = Press("Sell", () => SetSide(OrderSide.Sell));
+        _buy = Press("Купить", () => SetSide(OrderSide.Buy));
+        _sell = Press("Продать", () => SetSide(OrderSide.Sell));
         _buy.AddToClassList("market-form__side");
         _sell.AddToClassList("market-form__side");
         sides.Add(_buy);
         sides.Add(_sell);
-        _quantityLabel = Stepper("Amount", (direction, coarse) =>
+        _quantityLabel = Stepper("Объём", (direction, coarse) =>
             _quantity = MarketView.Step(_quantity, direction, coarse, 1, SimulationRules.Active.MaxOrderQuantity));
-        _priceLabel = Stepper("Price", (direction, coarse) =>
+        _priceLabel = Stepper("Цена", (direction, coarse) =>
             _price = MarketView.Step(_price, direction, coarse, 1, SimulationRules.Active.MaxOrderPrice));
         _total = Text(string.Empty, "market-form__total");
         _form.Add(_total);
@@ -350,7 +350,7 @@ public sealed class MarketPanel : WindowPanel
         _status = Sentence(string.Empty, "reading");
         _status.AddToClassList("market__status");
         side.Add(_status);
-        _ownTitle = Text("WAITING ORDERS", "section-title");
+        _ownTitle = Text("ВАШИ ЗАЯВКИ", "section-title");
         Show(_ownTitle, false);
         side.Add(_ownTitle);
         _own = Box("market-own", side);

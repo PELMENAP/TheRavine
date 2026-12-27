@@ -15,6 +15,51 @@ public class UiElementsTests
     }
 
     [Test]
+    public void TabNamesMatchTheViewSettings()
+    {
+        foreach (var tab in WindowTab.All)
+        {
+            Assert.AreEqual(tab.Element == UiElement.Count ? "Вид" : ViewText.Name(tab.Element), tab.Name);
+            Assert.IsFalse(tab.Name.EndsWith("."));
+            StringAssert.DoesNotContain("!", tab.Name);
+        }
+    }
+
+    [Test]
+    public void ResumeUsesTheLastIdentityAndOnlyFallsBackForOlderInstalls()
+    {
+        const string last = "1234567890abcdef1234567890abcdef";
+        var state = new WorldState { worldIdentity = last, lastSaveTime = 10 };
+        Assert.IsFalse(WorldManagerUI.IsResumeCandidate(null, last, 0));
+        Assert.IsTrue(WorldManagerUI.IsResumeCandidate(state, last, 20));
+        Assert.IsFalse(WorldManagerUI.IsResumeCandidate(state, "", 0));
+        state.lineGeneration = 1;
+        Assert.IsTrue(WorldManagerUI.IsResumeCandidate(state, "", 9));
+        Assert.IsFalse(WorldManagerUI.IsResumeCandidate(state, "", 11));
+        state.worldIdentity = null;
+        Assert.IsFalse(WorldManagerUI.IsResumeCandidate(state, last, 0));
+        Assert.IsTrue(WorldManagerUI.IsResumeCandidate(state, "", 0));
+        state.worldIdentity = "invalid";
+        Assert.IsFalse(WorldManagerUI.IsResumeCandidate(state, "", 0));
+    }
+
+    [Test]
+    public void SeasonTintClearsWithoutChangingEntropy()
+    {
+        float entropy = WorldEntropy.Current;
+        try
+        {
+            SlavicMotifs.SetSeasonProvider(() => -1f);
+            var winter = SlavicMotifs.Palette.CurrentAccent();
+            SlavicMotifs.SetSeasonProvider(() => 1f);
+            Assert.AreNotEqual(winter, SlavicMotifs.Palette.CurrentAccent());
+        }
+        finally { SlavicMotifs.SetSeasonProvider(null); }
+        Assert.AreEqual(entropy, WorldEntropy.Current);
+        Assert.AreEqual(SlavicMotifs.Palette.EntropyAccent(entropy), SlavicMotifs.Palette.CurrentAccent());
+    }
+
+    [Test]
     public void EverythingIsOnInAFreshInstall()
     {
         var state = new UiElementState(new FakeStore());
