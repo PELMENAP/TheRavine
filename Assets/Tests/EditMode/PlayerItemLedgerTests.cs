@@ -112,8 +112,10 @@ public class PlayerItemLedgerTests
         cell.SetSlot(filled, 0);
         cell.Refresh();
         Assert.AreEqual(DisplayStyle.None, caption.style.display.value);
+        Assert.IsTrue(cell.View.ClassListContains("inventory-filled"));
         cell.SetSlot(new InventorySlot(SlotKind.Head), 0);
         cell.Refresh();
+        Assert.IsFalse(cell.View.ClassListContains("inventory-filled"));
         Assert.AreEqual(DisplayStyle.Flex, caption.style.display.value);
     }
 

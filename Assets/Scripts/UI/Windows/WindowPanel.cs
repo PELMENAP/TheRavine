@@ -198,6 +198,11 @@ public abstract class WindowPanel : MonoBehaviour
         }) { enableRichText = false };
         button.AddToClassList("window__tab");
         button.EnableInClassList("window__tab--own", own);
+        if (own)
+        {
+            var seed = UiKit.Box(button, "window__tab-mark");
+            seed.pickingMode = PickingMode.Ignore;
+        }
         var name = Text(tab.Name, "window__tab-name");
         var key = Text(KeyHints.Of(tab.Action).Keys, "window__tab-key");
         name.pickingMode = key.pickingMode = PickingMode.Ignore;

@@ -97,7 +97,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `MenuMainScript` builds the world list, global settings and `NetworkUIController`. Only a loaded world can start a server.
 - `WorldManagerUI` saves the last local launch UUID in PlayerPrefs (`ravine.lastPlayedWorld`). Without the key it uses the newest player save. `WorldItemUI` supplies metadata from the world list.
 - `UiKit.Scroll` updates its thumb on geometry and scrolling. `SlavicMotifs` draws point-filtered tiles on pixel boundaries and samples a seasonal tint from `SeasonClockSource` during world sessions.
-- `MenuMainScript` schedules the entrance wheel only while visible. It reads `WorldDayPhase` or uses a slow timer outside a world.
+- `MenuMainScript` uses `titleLogo` or the two birds in `Assets/Scripts/Core/RavineMark.cs`. The primary action shows the saved world when available.
 - `PauseUI` switches the player control mode and action maps. Only the authority can save. Leaving goes through `Bootstrap.SwitchToMainMenu`.
 
 - Generated wrapper: `Assets/Scripts/Core/NewInputSystem/GameInput.cs`. Do not read or edit it.

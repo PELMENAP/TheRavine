@@ -21,8 +21,8 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Pl
 | `WorldEditFeedback` | `Assets/Scripts/UI/Inventory/WorldEditFeedback.cs` | Local human only: refusal marker with a short reason and `UISoundSystem.PlayDeny`; pick-up icon flight to the slot |
 | `CraftService` | `Assets/Scripts/UI/CraftService.cs` | The craft cells as one attempt: mix, surroundings, progress bar, request, delivery of the product, readout |
 | `CraftPresenter` | `Assets/Scripts/UI/CraftPresenter.cs` | Button and progress bar of the craft cells; tells when they come into view |
-| `CraftPanel` | `Assets/Scripts/UI/Craft/CraftPanel.cs` | Readout of the mix, the last attempt and the surroundings: `docs/map/craft.md` |
-| `UIDragger` | `Assets/Scripts/UI/Inventory/UIDragger.cs` | Drag and drop, mouse and touch |
+| `CraftPanel` | `Assets/Scripts/UI/Craft/CraftPanel.cs` | Refusal, result and surroundings with expandable material axes in `docs/map/craft.md` |
+| `UIDragger` | `Assets/Scripts/UI/Inventory/UIDragger.cs` | Press to inspect, move past `dragThreshold` to drag, tap or right click for actions |
 | `ItemDescriptionRegistry` | `Assets/Scripts/ScriptableData/Item/Description/ItemDescriptionRegistry.cs` | Per observer cache of procedural descriptions; falls back to `info.description` |
 | `ItemDescriber` | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemDescriber.cs` | Composes up to three sentences from lore phrases by observer expertise, doubt and lens |
 | `ItemLoreRepository` | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | Loads, validates, merges and caches `ItemLore` and groups (LRU) through `IItemLoreSource` |
@@ -103,8 +103,8 @@ None.
 
 - Runtime UI Toolkit (technology map: `docs/UI_STYLE.md` section 11): `Assets/Scripts/UI/SkillGraph/`, assembly `UIInventory`.
   Style: `Assets/Resources/UI/SkillGraph.uss` over the tokens of `Assets/Resources/UI/DesignTokens.uss`, loaded first; rules: `docs/UI_STYLE.md`.
-- `SkillGraphPanel`: a `WindowPanel` with the canvas and one side card; the tree is built in C#.
-- `SkillGraphCanvas`: pan by drag with pointer capture, zoom by wheel, edges in `generateVisualContent` (`Painter2D`), nearest-edge picking through `SkillGraphGeometry`.
+- `SkillGraphPanel`: one scrollable card follows the highlighted skill. The fit control restores the visible branch and clears the selection.
+- `SkillGraphCanvas`: drag to pan, wheel to zoom. `SkillGraphGeometry` fits visible bounds and picks edges with the same transform as the canvas.
 - `SkillNodeElement`: pooled node, progress ring by `Painter2D.Arc`, state classes `skill-node--open`, `--available`, `--silhouette`, `--island`, `--pruned`.
 - `SkillGraphMenu`: context menu opened by a click on a node or an edge (build, restore, prune, with the cost and the reason a command is refused);
   `SkillGraphText`: effect and XP-source lines of the card.

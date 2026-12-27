@@ -28,11 +28,13 @@ namespace TheRavine.Inventory
             Text(header, "ИНВЕНТАРЬ", "inventory-title");
             load = Text(header, "", "inventory-load");
             Box(header, "ui-grow");
+            if (!TouchButton.IsTouchControl())
+                Text(header, "ЛКМ · осмотр    ПКМ · действия", "inventory-hint");
             Press(header, "Закрыть", inventoryInputHandler.Toggle);
 
             var body = Box(frame, "inventory-body");
             var left = Scroll(body, "inventory-left");
-            var equipment = Section(left, "АРТЕФАКТЫ", "zone-equip", SlavicMotifs.RuneKind.Sun, "БРОНЯ");
+            var equipment = Section(left, "АРТЕФАКТЫ", "zone-equip", SlavicMotifs.RuneKind.Shield, "БРОНЯ");
             var suit = Box(equipment, "inventory-suit");
             var artifacts = Box(suit, "inventory-artifacts");
             figure = Box(suit, "inventory-figure");
@@ -49,7 +51,7 @@ namespace TheRavine.Inventory
             var actions = Box(bench, "inventory-actions");
             var returns = Box(crafting, "inventory-returns");
             Text(returns, "Забрать", "inventory-hint");
-            var bag = Box(Section(center, "РЮКЗАК", "zone-bag", SlavicMotifs.RuneKind.Hearth), "inventory-grid");
+            var bag = Box(Section(center, "РЮКЗАК", "zone-bag", SlavicMotifs.RuneKind.Bag), "inventory-grid");
 
             var right = Box(body, "inventory-right");
             var inspection = Section(right, "ОСМОТР", "zone-analysis", SlavicMotifs.RuneKind.Eye);
@@ -119,7 +121,7 @@ namespace TheRavine.Inventory
             var group = Box(heading, "inventory-heading-group");
             Emblem(group, "inventory-rune", ctx =>
                 SlavicMotifs.DrawRune(ctx, ctx.visualElement.contentRect, rune,
-                    rune == SlavicMotifs.RuneKind.Sun ? SlavicMotifs.Palette.CurrentAccent() : ctx.visualElement.resolvedStyle.color));
+                    ctx.visualElement.resolvedStyle.color));
             Text(group, title, "inventory-category");
             if (second != null) Text(heading, second, "inventory-category");
             return section;
@@ -215,6 +217,9 @@ namespace TheRavine.Inventory
             Block(SlotMask.Head, 0.5f, 10, 11, 4, 2);
             Block(SlotMask.Chest, 1, 6, 13, 12, 5);
             Block(SlotMask.Chest, 0.8f, 7, 18, 10, 9);
+            Block(SlotMask.Chest, 1, 11, 16, 2, 2);
+            Block(SlotMask.Chest, 1, 10, 18, 4, 2);
+            Block(SlotMask.Chest, 1, 11, 20, 2, 2);
             Block(SlotMask.Chest, 0.5f, 7, 27, 10, 2);
             Block(SlotMask.Legs, 0.9f, 7, 29, 10, 4);
             for (int side = 0; side < 2; side++)

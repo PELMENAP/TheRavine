@@ -11,7 +11,9 @@ public sealed class SkillGraphCanvas : VisualElement
     private readonly List<SkillNodeElement> _nodes = new();
     private readonly Func<int, Vector2> _toScreen;
     private SkillGraphSnapshot _snapshot;
-    private Vector2 _pan;
+    private Vector2 _pan, _center;
+    private float _scale = 1f;
+    private int _focus = -1;
     private float _zoom = 1f;
     private Vector2 _downPosition;
     private bool _dragging;
@@ -35,7 +37,7 @@ public sealed class SkillGraphCanvas : VisualElement
         _toScreen = SlotToScreen;
 
         generateVisualContent += OnGenerate;
-        RegisterCallback<GeometryChangedEvent>(_ => LayoutNodes());
+        RegisterCallback<GeometryChangedEvent>(_ => FitBounds());
         RegisterCallback<PointerDownEvent>(OnPointerDown);
         RegisterCallback<PointerMoveEvent>(OnPointerMove);
         RegisterCallback<PointerUpEvent>(OnPointerUp);
@@ -52,6 +54,21 @@ public sealed class SkillGraphCanvas : VisualElement
             _nodes[i].style.display = used ? DisplayStyle.Flex : DisplayStyle.None;
             if (used) _nodes[i].Set(snapshot, i, atlas != null ? SkillGraphText.DisplayName(atlas.SkillAt(snapshot.Skill[i]).Name) : string.Empty);
         }
+        Highlight(snapshot.SlotOf(_focus) < 0 ? -1 : _focus);
+        FitBounds();
+    }
+
+    public void Highlight(int skill)
+    {
+        _focus = skill;
+        for (int i = 0; i < _nodes.Count; i++)
+            _nodes[i].EnableInClassList("skill-node--focused", skill >= 0 && _nodes[i].Skill == skill);
+        MarkDirtyRepaint();
+    }
+
+    private void FitBounds()
+    {
+        _scale = SkillGraphGeometry.Fit(_snapshot, contentRect.size, out _center);
         LayoutNodes();
     }
 
@@ -66,8 +83,7 @@ public sealed class SkillGraphCanvas : VisualElement
     {
         Rect rect = contentRect;
         if (!(rect.width > 0f && rect.height > 0f)) return unit;
-        float side = Mathf.Max(Mathf.Min(rect.width, rect.height) - 2f * SkillGraphPalette.ContentMargin, 1f);
-        return rect.center + _pan + (unit - new Vector2(0.5f, 0.5f)) * side * _zoom;
+        return rect.center + _pan + (unit - _center) * (_scale * _zoom);
     }
 
     private SkillNodeElement CreateNode()
@@ -150,7 +166,10 @@ public sealed class SkillGraphCanvas : VisualElement
 
             SkillEdgeKind kind = _snapshot.EdgeKind[e];
             painter.lineWidth = SkillGraphPalette.EdgeWidthOf(kind);
-            painter.strokeColor = SkillGraphPalette.EdgeColor(kind);
+            Color ink = SkillGraphPalette.EdgeColor(kind);
+            if (_focus >= 0 && _snapshot.EdgeFrom[e] != _focus && _snapshot.EdgeTo[e] != _focus)
+                ink.a *= 0.35f;
+            painter.strokeColor = ink;
             Vector2 a = SlotToScreen(from), b = SlotToScreen(to);
             // A link ends at the rim of a node: some nodes are half transparent.
             if (!SkillGraphGeometry.Inset(ref a, ref b, SkillGraphPalette.NodeSize * 0.5f)) continue;

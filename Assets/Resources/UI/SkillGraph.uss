@@ -1,7 +1,23 @@
 .skill-side {
-    width: 288px;
+    width: 320px;
     margin-left: 16px;
+    padding: 12px;
+    flex-shrink: 0;
+    background-color: var(--ravine-surface-panel);
 }
+.window.skill-portrait { height: 960px; }
+.skill-portrait .window__body { flex-direction: column; }
+.skill-portrait .skill-side { width: 100%; height: 40%; margin: 12px 0 0 0; }
+.skill-heading, .skill-tools { flex-direction: row; align-items: center; }
+.skill-heading { margin-bottom: 8px; }
+.skill-tree { width: 24px; height: 24px; margin-right: 8px; color: var(--ravine-amulet-gold); }
+.skill-budget { font-size: 14px; color: var(--ravine-ink-primary); }
+.skill-reading { flex-grow: 1; flex-basis: 0; min-height: 0; }
+.skill-reading .ui-scroll-content { padding-right: 8px; }
+.skill-tools { justify-content: space-between; margin-top: 8px; flex-wrap: wrap; }
+.skill-side .button { min-height: 32px; }
+.skill-tools .button { padding: 4px 8px; }
+.skill-side .meter__fill { background-color: var(--ravine-zone-craft); }
 
 .skill-meter {
     margin-bottom: 16px;
@@ -14,6 +30,7 @@
 }
 
 .skill-card__title {
+    color: var(--ravine-amulet-gold);
     font-size: 16px;
     margin-bottom: 4px;
 }
@@ -157,6 +174,13 @@
     background-color: var(--ravine-node-pruned);
 }
 
+.skill-node--focused { opacity: 1; }
+.skill-node--focused .skill-node__name {
+    color: var(--ravine-amulet-bone);
+    background-color: var(--ravine-woodcut-red);
+    border-bottom-width: 2px;
+    border-bottom-color: var(--ravine-amulet-gold);
+}
 .skill-node__level {
     font-size: 16px;
     -unity-font-style: bold;
@@ -182,7 +206,7 @@
 
 .skill-node__name {
     position: absolute;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--ravine-ink-secondary);
     -unity-text-align: upper-center;
     white-space: nowrap;

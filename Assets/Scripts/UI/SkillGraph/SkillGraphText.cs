@@ -74,7 +74,7 @@ public static class SkillGraphText
     public static string BudgetLine(SkillGraphSnapshot snapshot)
         => snapshot.Available > 0
             ? "Доступно связей · " + snapshot.Available
-            : "Развивайте навыки. До следующей связи пройдено " + (NextLinkShare(snapshot) * 100f).ToString("0") + "%";
+            : "Новая связь · " + (NextLinkShare(snapshot) * 100f).ToString("0") + "%";
 
     public static float NextLinkShare(SkillGraphSnapshot snapshot)
         => snapshot.NextPointPhi > 0f ? System.Math.Min(System.Math.Max(snapshot.PhiPeak / snapshot.NextPointPhi, 0f), 1f) : 0f;

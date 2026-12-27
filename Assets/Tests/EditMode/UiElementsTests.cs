@@ -44,17 +44,32 @@ public class UiElementsTests
     }
 
     [Test]
+    public void StitchCycleRespectsWorldWinterAndThaw()
+    {
+        Assert.AreEqual(0, SlavicMotifs.SeasonIndex(0f, false));
+        Assert.AreEqual(1, SlavicMotifs.SeasonIndex(0.25f, false));
+        Assert.AreEqual(2, SlavicMotifs.SeasonIndex(0.5f, false));
+        Assert.AreEqual(3, SlavicMotifs.SeasonIndex(0.75f, true));
+        Assert.AreEqual(3, SlavicMotifs.SeasonIndex(0.6f, true));
+        Assert.AreEqual(2, SlavicMotifs.SeasonIndex(0.6f, false));
+        Assert.AreEqual(3, SlavicMotifs.SeasonIndex(0.8f, true));
+        Assert.AreEqual(0, SlavicMotifs.SeasonIndex(0.8f, false));
+    }
+
+    [Test]
     public void SeasonTintClearsWithoutChangingEntropy()
     {
         float entropy = WorldEntropy.Current;
         try
         {
-            SlavicMotifs.SetSeasonProvider(() => -1f);
+            SlavicMotifs.SetSeasonProvider(() => -1f, () => 3);
+            Assert.AreEqual(3, SlavicMotifs.CurrentSeason);
             var winter = SlavicMotifs.Palette.CurrentAccent();
             SlavicMotifs.SetSeasonProvider(() => 1f);
             Assert.AreNotEqual(winter, SlavicMotifs.Palette.CurrentAccent());
         }
         finally { SlavicMotifs.SetSeasonProvider(null); }
+        Assert.AreEqual(-1, SlavicMotifs.CurrentSeason);
         Assert.AreEqual(entropy, WorldEntropy.Current);
         Assert.AreEqual(SlavicMotifs.Palette.EntropyAccent(entropy), SlavicMotifs.Palette.CurrentAccent());
     }

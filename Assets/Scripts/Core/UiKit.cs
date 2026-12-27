@@ -124,24 +124,31 @@ public static class UiKit
         }
     }
 
-    // Adds repeating Slavic cross-stitch border friezes and stepped crimson corner seals to a window frame.
+    // A single year above the window. Pop-up actions use only the frame corners.
     public static void Ornament(VisualElement frame)
     {
-        Band(frame, "ui-band-top", true);
-        Band(frame, "ui-band-bottom", true);
-        for (int i = 0; i < 4; i++)
+        if (frame.ClassListContains("inventory-popup")) return;
+        var year = Emblem(frame, "ui-year", SlavicMotifs.DrawYear);
+        int season = SlavicMotifs.CurrentSeason;
+        var watch = year.schedule.Execute(() =>
         {
-            var seal = Box(frame, "ui-corner-seal");
-            seal.pickingMode = PickingMode.Ignore;
-            seal.AddToClassList((i & 1) == 0 ? "ui-left" : "ui-right");
-            seal.AddToClassList(i < 2 ? "ui-top" : "ui-bottom");
-        }
+            int next = SlavicMotifs.CurrentSeason;
+            if (next == season) return;
+            season = next;
+            year.MarkDirtyRepaint();
+        }).Every(1000);
+        watch.Pause();
+        year.RegisterCallback<GeometryChangedEvent>(evt =>
+        {
+            if (evt.newRect.width > 0f && SlavicMotifs.CurrentSeason >= 0) watch.Resume();
+            else watch.Pause();
+        });
     }
 
-    public static VisualElement Band(VisualElement parent, string style, bool horizontal, int scale = 1)
+    public static void MarkAction(Button button)
     {
-        var texture = horizontal ? SlavicMotifs.HorizontalBand : SlavicMotifs.VerticalBand;
-        return Emblem(parent, style, ctx => SlavicMotifs.DrawBand(ctx, texture, horizontal, scale));
+        button.AddToClassList("button--primary");
+        Box(button, "button-seed").pickingMode = PickingMode.Ignore;
     }
 
     public static VisualElement Emblem(VisualElement parent, string style, Action<MeshGenerationContext> draw)

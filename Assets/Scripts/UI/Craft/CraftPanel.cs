@@ -6,7 +6,7 @@ using TheRavine.Base;
 
 namespace TheRavine.Inventory
 {
-    // The mix of the craft cells axis by axis, the last attempt and the choice of surroundings, above the cells. Hidden, it runs nothing.
+    // The mix of the craft cells axis by axis, the last attempt and the choice of surroundings, beside the cells. Hidden, it runs nothing.
     public sealed class CraftPanel : MonoBehaviour
     {
         private const int RefreshMs = 250;
@@ -17,7 +17,9 @@ namespace TheRavine.Inventory
         private readonly Row[] _rows = new Row[MaterialVector.Axes];
         private readonly Button[] _ambients = new Button[AmbientCount];
         private readonly int[] _strengths = new int[AmbientCount];
-        private VisualElement _box, _choices;
+        private VisualElement _box, _choices, _axes, _readout;
+        private Button _details;
+        private bool _hasMix, _expanded;
         private Label _hint, _diagnosis, _back;
         private Line _expected, _last;
         private IVisualElementScheduledItem _refresh;
@@ -39,8 +41,6 @@ namespace TheRavine.Inventory
             _box = NewBox("craft", parent);
 
             VisualElement body = NewBox("craft-body", _box);
-            VisualElement axes = NewBox("craft-axes", body);
-            for (int i = 0; i < _rows.Length; i++) _rows[i] = new Row(CraftView.AxisName(i), axes);
 
             VisualElement words = NewBox("craft-words", body);
             _hint = UiStyle.Reading(NewLabel("craft-hint", words));
@@ -64,9 +64,25 @@ namespace TheRavine.Inventory
                 _strengths[i] = Unset;
             }
 
+            _readout = parent;
+            _details = UiKit.Press(_box, "Показать состав", () => Expand(!_expanded));
+            _axes = NewBox("craft-axes", _box);
+            for (int i = 0; i < _rows.Length; i++) _rows[i] = new Row(CraftView.AxisName(i), _axes);
+            Show(_details, false);
+            Show(_axes, false);
+
             _refresh = _box.schedule.Execute(refresh).Every(RefreshMs);
             _refresh.Pause();
             Show(_box, false);
+        }
+
+        private void Expand(bool expanded)
+        {
+            if (_expanded == expanded) return;
+            _expanded = expanded;
+            _readout.EnableInClassList("inventory-readout--expanded", expanded);
+            _details.text = expanded ? "Скрыть состав" : "Показать состав";
+            Show(_axes, expanded);
         }
 
         public void Close()
@@ -80,6 +96,7 @@ namespace TheRavine.Inventory
         {
             if (!IsShown) return;
             IsShown = false;
+            Expand(false);
             _refresh.Pause();
             Show(_box, false);
         }
@@ -96,6 +113,12 @@ namespace TheRavine.Inventory
         // refusal is the answer to the last request while it still stands; title is the name of the known recipe.
         public void SetReading(in CraftReading reading, CraftCatalog catalog, CraftRefusal refusal, string title)
         {
+            if (_hasMix != reading.HasMix)
+            {
+                _hasMix = reading.HasMix;
+                Show(_details, _hasMix);
+                if (!_hasMix) Expand(false);
+            }
             for (int i = 0; i < _rows.Length; i++)
                 _rows[i].Apply(reading.HasMix && catalog.Weighs(i), CraftView.Hundredths(reading.Mix[i]), CraftView.TargetOf(in reading, catalog, i));
 

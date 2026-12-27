@@ -12,6 +12,9 @@ namespace TheRavine.Inventory
         [SerializeField] private UIInventory _uiInventory;
         [SerializeField] private UIItemContextMenu contextMenu;
         [SerializeField] private ItemDescriptionRules _rules = new();
+        [SerializeField, Min(0)] private float dragThreshold = 6f;
+        private Vector2 pressPoint;
+        private bool dragging;
         private EventDrivenInventoryProxy inventoryModel;
         private ItemDescriptionRegistry descriptionRegistry;
         private MainComponent playerMainComponent;
@@ -112,9 +115,7 @@ namespace TheRavine.Inventory
             source = cell;
             pointer = e.pointerId;
             root.CapturePointer(pointer);
-            ghost.sprite = cell.slot.item.info.spriteIcon;
-            Position(e.position);
-            UiKit.Show(ghost, true);
+            pressPoint = e.position;
             e.StopPropagation();
         }
 
@@ -128,6 +129,14 @@ namespace TheRavine.Inventory
         private void Move(PointerMoveEvent e)
         {
             if (pointer != e.pointerId) return;
+            if (!dragging)
+            {
+                if (((Vector2)e.position - pressPoint).sqrMagnitude < dragThreshold * dragThreshold) return;
+                if (source.slot.isEmpty) { Cancel(); return; }
+                dragging = true;
+                ghost.sprite = source.slot.item.info.spriteIcon;
+                UiKit.Show(ghost, true);
+            }
             Position(e.position);
             var over = root.panel.Pick(e.position)?.userData as UIInventorySlot;
             SetDestination(over == source ? null : over);
@@ -144,16 +153,17 @@ namespace TheRavine.Inventory
         private void Up(PointerUpEvent e)
         {
             if (pointer != e.pointerId || source == null) return;
+            bool moved = dragging;
             var from = source;
             var to = root.panel.Pick(e.position)?.userData as UIInventorySlot;
             Cancel();
             if (to == null || from.slot.isEmpty) return;
             if (to == from)
             {
-                if (e.pointerType == UnityEngine.UIElements.PointerType.touch) contextMenu.Open(from, e.position);
+                if (!moved && e.pointerType == UnityEngine.UIElements.PointerType.touch) contextMenu.Open(from, e.position);
                 return;
             }
-            if (inventoryModel.TransitFromSlotToSlot(this, from.slot, to.slot)) Inspect(to);
+            if (moved && inventoryModel.TransitFromSlotToSlot(this, from.slot, to.slot)) Inspect(to);
         }
 
         public void HideInspection()
@@ -170,6 +180,7 @@ namespace TheRavine.Inventory
             int id = pointer;
             pointer = -1;
             source = null;
+            dragging = false;
             if (id >= 0 && root.HasPointerCapture(id)) root.ReleasePointer(id);
             UiKit.Show(ghost, false);
             contextMenu.Close();

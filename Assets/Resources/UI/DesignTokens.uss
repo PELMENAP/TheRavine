@@ -1,6 +1,6 @@
 :root {
     --ravine-clear: rgba(0, 0, 0, 0);
-    --ravine-menu-shade: rgba(8, 9, 8, 0.24);
+    --ravine-menu-shade: rgba(8, 9, 8, 0.38);
     --ravine-bg-backdrop: rgba(8, 9, 8, 0.58);
     --ravine-surface-panel: rgba(17, 18, 16, 0.90);
     --ravine-surface-window: rgba(15, 16, 14, 0.97);
@@ -18,6 +18,9 @@
     --ravine-amulet-crimson: #AD3232;
     --ravine-amulet-crimson-deep: #6E1E1E;
     --ravine-amulet-gold: #CCA65D;
+    --ravine-woodcut-red: #963637;
+    --ravine-woodcut-pressed: #642125;
+    --ravine-thread: #DB8570;
     --ravine-amulet-border: rgba(173, 50, 50, 0.56);
 
     --ravine-ink-primary: #EFEAE0;
@@ -25,10 +28,10 @@
     --ravine-ink-muted: #858277;
 
     --ravine-zone-equip: #CCA65D;
-    --ravine-zone-pouch: #BD5947;
-    --ravine-zone-craft: #6299A3;
-    --ravine-zone-bag: #94968D;
-    --ravine-zone-analysis: #9C84B2;
+    --ravine-zone-pouch: #D37D68;
+    --ravine-zone-craft: #80B4B6;
+    --ravine-zone-bag: #B4B7A9;
+    --ravine-zone-analysis: #B89CCB;
 
     --ravine-stat-vitality: #AD3232;
     --ravine-stat-energy: #C4B352;
@@ -42,7 +45,7 @@
     --ravine-graph-bridge: #D17A42;
     --ravine-graph-pruned: rgba(133, 130, 119, 0.35);
     --ravine-graph-badge-clique: #CCA65D;
-    --ravine-graph-badge-decay: #6299A3;
+    --ravine-graph-badge-decay: #80B4B6;
 
     --ravine-node-base: rgba(26, 27, 24, 0.96);
     --ravine-node-available: rgb(42, 44, 39);

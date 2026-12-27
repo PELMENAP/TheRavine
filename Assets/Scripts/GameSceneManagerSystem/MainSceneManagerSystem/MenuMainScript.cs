@@ -16,10 +16,9 @@ namespace TheRavine.Base
         [SerializeField] private int testSceneIndex = 2;
 
         [Header("Entrance")]
-        [SerializeField, Min(1f)] private float sealTurnSeconds = 180f;
+        [SerializeField] private Sprite titleLogo;
 
         private UiLayer layer;
-        private IVisualElementScheduledItem sealMotion;
         private NetworkUIController controller;
         private SceneLaunchService sceneLaunch;
 
@@ -92,24 +91,12 @@ namespace TheRavine.Base
             layer = new UiLayer("Menu", 80);
             var entranceLayer = UiKit.Box(layer.Root, "menu-entrance-layer");
             entranceLayer.pickingMode = PickingMode.Ignore;
-            UiKit.Band(entranceLayer, "menu-ribbon", false, 2).AddToClassList("menu-ribbon--left");
-            UiKit.Band(entranceLayer, "menu-ribbon", false, 2).AddToClassList("menu-ribbon--right");
+            UiKit.Emblem(entranceLayer, "menu-ribbon", SlavicMotifs.DrawRibbon).AddToClassList("menu-ribbon--left");
+            UiKit.Emblem(entranceLayer, "menu-ribbon", SlavicMotifs.DrawRibbon).AddToClassList("menu-ribbon--right");
             var entrance = UiKit.Box(entranceLayer, "menu-entrance");
-            float angle = 0f;
-            var seal = UiKit.Emblem(entrance, "menu-entrance-seal", ctx =>
-                SlavicMotifs.DrawOberegSeal(ctx, ctx.visualElement.contentRect,
-                    SlavicMotifs.Palette.Bone, SlavicMotifs.Palette.CurrentAccent(), angle));
-            void Rotate()
-            {
-                float phase = WorldDayPhase.Sun != null || WorldDayPhase.Rate > 0f
-                    ? WorldDayPhase.Value
-                    : (float)(Time.unscaledTimeAsDouble % sealTurnSeconds / sealTurnSeconds);
-                float next = phase * (2f * Mathf.PI);
-                if (Mathf.Approximately(angle, next)) return;
-                angle = next;
-                seal.MarkDirtyRepaint();
-            }
-            sealMotion = seal.schedule.Execute(Rotate).Every(250);
+            if (titleLogo != null)
+                UiKit.Add(entrance, new Image { sprite = titleLogo, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }, "menu-logo");
+            else UiKit.Emblem(entrance, "menu-logo", RavineMark.Draw);
             UiKit.Text(entrance, "THE RAVINE", "menu-entrance-title");
             var entranceActions = UiKit.Box(entrance, "menu-entrance-actions");
             var backdrop = UiKit.Box(layer.Root, "window-backdrop");
@@ -118,8 +105,6 @@ namespace TheRavine.Base
             {
                 UiKit.Show(entranceLayer, visible);
                 UiKit.Show(backdrop, !visible);
-                if (visible) sealMotion.Resume();
-                else sealMotion.Pause();
             }
 
             void Enter(bool showMenu)
@@ -134,16 +119,21 @@ namespace TheRavine.Base
             var settings = UiKit.Box(menu, "menu-page");
             var network = UiKit.Box(menu, "menu-page");
 
+            Button worldsTab = null, settingsTab = null, networkTab = null;
+            worldsTab = UiKit.Press(nav, "Миры", () => Select(worlds));
+            settingsTab = UiKit.Press(nav, "Настройки", () => Select(settings));
+            networkTab = UiKit.Press(nav, "Сеть", () => Select(network));
+
             void Select(VisualElement page)
             {
                 if (!sceneLaunch.CanLaunch) return;
+                worldsTab.EnableInClassList("button--selected", page == worlds);
+                settingsTab.EnableInClassList("button--selected", page == settings);
+                networkTab.EnableInClassList("button--selected", page == network);
                 UiKit.Show(worlds, page == worlds);
                 UiKit.Show(settings, page == settings);
                 UiKit.Show(network, page == network);
             }
-            UiKit.Press(nav, "Миры", () => Select(worlds));
-            UiKit.Press(nav, "Настройки", () => Select(settings));
-            UiKit.Press(nav, "Сеть", () => Select(network));
             if (Debug.isDebugBuild)
             {
                 UiKit.Press(nav, "Тест", () =>
@@ -163,10 +153,12 @@ namespace TheRavine.Base
             {
                 if (sceneLaunch.CanLaunch) worldManager.Continue(ShowWorlds);
             });
-            UiKit.Show(resume, false);
-            UiKit.Press(entranceActions, "Играть", () => Enter(true));
-            UiKit.Press(entranceActions, "Выйти", QuitGame);
-            worldManager.Build(worlds, nav, resume);
+            UiKit.MarkAction(resume);
+            resume.AddToClassList("menu-resume");
+            var play = UiKit.Press(entranceActions, "Играть", () => Enter(true));
+            UiKit.MarkAction(play);
+            UiKit.Press(entranceLayer, "Выйти", QuitGame).AddToClassList("menu-exit");
+            worldManager.Build(worlds, nav, entranceLayer, resume, play);
             var settingsUi = GetComponentInChildren<SettingsUI>(true);
             if (settingsUi == null) settingsUi = gameObject.AddComponent<SettingsUI>();
             settingsUi.Build(settings);
@@ -204,7 +196,6 @@ namespace TheRavine.Base
         {
             ServiceLocator.Services.Unregister(sceneLaunch);
             if (controller != null) controller.Release();
-            sealMotion?.Pause();
             layer?.Dispose();
         }
     }

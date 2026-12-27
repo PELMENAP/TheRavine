@@ -11,6 +11,8 @@ public sealed class SkillGraphPanel : WindowPanel
     private SkillGraphMenu _menu;
     private SkillGraphCanvas _canvas;
     private VisualElement _nextLink;
+    private Label _budget;
+    private ScrollView _reading;
     private Button _auto;
     private VisualElement _help;
     private VisualElement _card;
@@ -72,14 +74,27 @@ public sealed class SkillGraphPanel : WindowPanel
         _canvas.BackgroundPressed += OnBackgroundPressed;
         body.Add(_canvas);
 
+        var window = body.parent;
+        window.parent.RegisterCallback<GeometryChangedEvent>(evt =>
+            window.EnableInClassList("skill-portrait", evt.newRect.width < evt.newRect.height));
         var side = Box("skill-side", body);
-        side.Add(Text("СЛЕДУЮЩАЯ СВЯЗЬ", "section-title"));
+        var heading = Box("skill-heading", side);
+        UiKit.Emblem(heading, "skill-tree", ctx => SlavicMotifs.DrawRune(ctx,
+            ctx.visualElement.contentRect, SlavicMotifs.RuneKind.WorldTree, ctx.visualElement.resolvedStyle.color));
+        _budget = Text(string.Empty, "skill-budget");
+        heading.Add(_budget);
         _nextLink = Meter(side);
-        BuildHelp(side);
-        BuildCard(side);
-        Box("window__gap", side);
+        _reading = UiKit.Scroll(side, "skill-reading");
+        BuildHelp(_reading);
+        BuildCard(_reading);
+        var tools = Box("skill-tools", side);
+        tools.Add(Press("Вписать граф", () =>
+        {
+            OnBackgroundPressed();
+            _canvas.ResetView();
+        }));
         _auto = Press(string.Empty, OnAutoClicked);
-        side.Add(_auto);
+        tools.Add(_auto);
 
         _menu = new SkillGraphMenu();
         body.Add(_menu);
@@ -90,7 +105,7 @@ public sealed class SkillGraphPanel : WindowPanel
     private void BuildHelp(VisualElement side)
     {
         _help = Box("skill-card", side);
-        _help.Add(Sentence("Наведите на навык, чтобы узнать эффект. Нажмите на навык или связь, чтобы изменить граф.", "reading"));
+        _help.Add(Sentence("Нажмите на навык или связь для выбора действия. Перетащите поле для сдвига. Колесо меняет масштаб.", "reading"));
         var legend = Box("skill-legend", _help);
         Legend(legend, "skill-legend__mark--open", "Изучен");
         Legend(legend, "skill-legend__mark--available", "Связан, растёт с практикой");
@@ -160,11 +175,15 @@ public sealed class SkillGraphPanel : WindowPanel
         _checksum = checksum;
         SkillGraphQuery.Fill(_graph, _snapshot);
         _canvas.Bind(_snapshot, _graph.Atlas);
-        _auto.text = _snapshot.AutoMode ? "Автосвязи включены" : "Автосвязи выключены";
+        _auto.text = _snapshot.AutoMode ? "Автосвязи вкл" : "Автосвязи выкл";
         _auto.EnableInClassList(SelectedClass, _snapshot.AutoMode);
-        SetNote(SkillGraphText.BudgetLine(_snapshot));
+        Set(_budget, SkillGraphText.BudgetLine(_snapshot));
         _nextLink.style.width = Length.Percent(SkillGraphText.NextLinkShare(_snapshot) * 100f);
-        if (_shownSkill >= 0) ShowSkill(_shownSkill);
+        if (_shownSkill >= 0)
+        {
+            if (_snapshot.SlotOf(_shownSkill) < 0) OnBackgroundPressed();
+            else ShowSkill(_shownSkill);
+        }
     }
 
     private string Name(int skill) => SkillGraphText.DisplayName(_graph.Atlas.SkillAt(skill).Name);
@@ -180,6 +199,8 @@ public sealed class SkillGraphPanel : WindowPanel
     {
         _menu.Hide();
         _shownSkill = -1;
+        _reading.scrollOffset = Vector2.zero;
+        _canvas.Highlight(-1);
         Show(_card, false);
         Show(_help, true);
     }
@@ -209,7 +230,12 @@ public sealed class SkillGraphPanel : WindowPanel
         int slot = _snapshot.SlotOf(skill);
         if (slot < 0) return;
 
-        _shownSkill = skill;
+        if (_shownSkill != skill)
+        {
+            _reading.scrollOffset = Vector2.zero;
+            _canvas.Highlight(skill);
+            _shownSkill = skill;
+        }
         Show(_help, false);
         Show(_card, true);
         var state = _snapshot.State[slot];
@@ -231,6 +257,7 @@ public sealed class SkillGraphPanel : WindowPanel
         if (slot < 0) return;
 
         var state = _snapshot.State[slot];
+        ShowSkill(skill);
         _menu.Begin(Name(skill), SkillGraphText.EffectLine(_graph.Atlas, _snapshot, slot));
         if (state == SkillVertexState.Silhouette || state == SkillVertexState.Island || state == SkillVertexState.Pruned)
         {

@@ -151,7 +151,7 @@ public sealed class BodyStackPanel : MonoBehaviour
     private sealed class StackRow
     {
         // As in BodyStack.uss, before the size chosen by the player.
-        private const float Width = 176f, Height = 20f;
+        private const float Width = 200f, Height = 20f;
 
         public readonly VisualElement Root;
         private readonly VisualElement _fill;

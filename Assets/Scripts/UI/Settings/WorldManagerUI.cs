@@ -11,23 +11,25 @@ namespace TheRavine.Base
     {
         private const string LastPlayed = "ravine.lastPlayedWorld";
         private WorldRegistry registry;
-        private VisualElement page, controls, listPage, editPage, confirm;
+        private VisualElement entrance, page, controls, listPage, editPage, confirm;
         private Label status, question;
         private TextField nameInput;
         private ScrollView list;
-        private Button resume;
+        private Button resume, play;
         private SceneLaunchService sceneLaunch;
         private int pendingRows;
         private string deleting, lastIdentity, resumeId;
         private long newestSave;
         private bool busy;
 
-        public void Build(VisualElement parent, VisualElement navigation, Button continueButton)
+        public void Build(VisualElement parent, VisualElement navigation, VisualElement entranceLayer, Button continueButton, Button playButton)
         {
             registry = ServiceLocator.GetService<WorldRegistry>();
             sceneLaunch = ServiceLocator.GetService<SceneLaunchService>();
             controls = navigation;
+            entrance = entranceLayer;
             resume = continueButton;
+            play = playButton;
             lastIdentity = PlayerPrefs.GetString(LastPlayed);
             page = parent;
             listPage = Box(page, "menu-page");
@@ -53,7 +55,7 @@ namespace TheRavine.Base
         {
             resumeId = null;
             newestSave = 0;
-            Show(resume, false);
+            ShowResume(false);
             list.Clear();
             pendingRows = registry.AvailableWorlds.Count;
             foreach (string id in registry.AvailableWorlds)
@@ -85,7 +87,15 @@ namespace TheRavine.Base
                 newestSave = state.lastSaveTime;
                 resumeId = id;
             }
-            if (--pendingRows == 0) Show(resume, resumeId != null);
+            if (--pendingRows == 0) ShowResume(resumeId != null);
+        }
+
+        private void ShowResume(bool available)
+        {
+            Show(resume, available);
+            if (available) Set(resume, "Продолжить\n" + Limit(resumeId, WorldRegistry.MaxWorldNameLength));
+            Set(play, available ? "Меню" : "Играть");
+            play.EnableInClassList("button--primary", !available);
         }
 
         public void Continue(Action showWorlds)
@@ -174,19 +184,18 @@ namespace TheRavine.Base
         private async UniTask Launch(string id, string expectedIdentity = null, Action failed = null)
         {
             bool launched = false;
-            var actions = resume.parent;
-            actions.SetEnabled(false);
+            entrance.SetEnabled(false);
             try
             {
                 if (!sceneLaunch.CanLaunch || !await Load(id))
                 {
-                    if (id == resumeId) Show(resume, false);
+                    if (id == resumeId) ShowResume(false);
                     return;
                 }
                 string identity = registry.GetCurrentState().worldIdentity;
                 if (!string.IsNullOrEmpty(expectedIdentity) && expectedIdentity != identity)
                 {
-                    Show(resume, false);
+                    ShowResume(false);
                     Note("Сохранение изменилось, выберите мир заново");
                     return;
                 }
@@ -197,7 +206,7 @@ namespace TheRavine.Base
             }
             finally
             {
-                actions.SetEnabled(true);
+                entrance.SetEnabled(true);
                 if (!launched && this != null) failed?.Invoke();
             }
         }
@@ -209,11 +218,12 @@ namespace TheRavine.Base
             if (!TryGetComponent(out WorldSettingsUI settings)) settings = gameObject.AddComponent<WorldSettingsUI>();
             settings.Build(Scroll(editPage), Note, Run);
             var footer = Box(editPage, "menu-footer");
-            Press(footer, "Сохранить и вернуться", () => Run(async () =>
+            var save = Press(footer, "Сохранить и вернуться", () => Run(async () =>
             {
                 if (await registry.SaveCurrentWorldAsync() && await registry.UnloadWorldAsync()) ReturnToList();
                 else Note("Не удалось сохранить или закрыть мир");
             }));
+            MarkAction(save);
             Switch(editPage);
         }
 

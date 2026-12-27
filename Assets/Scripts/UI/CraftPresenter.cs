@@ -13,6 +13,7 @@ public class CraftPresenter : MonoBehaviour
     public void Build(VisualElement parent, Action craft)
     {
         craftButton = UiKit.Press(parent, "Создать", craft);
+        UiKit.MarkAction(craftButton);
         progress = UiKit.Box(parent, "inventory-progress");
         progress.style.width = 0;
         share = 0;

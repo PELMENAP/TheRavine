@@ -21,7 +21,7 @@ public sealed class BoidsMenuBackground : MonoBehaviour
     [SerializeField] private ComputeShader compute;
     [SerializeField] private Material material;
     [SerializeField, Min(64)] private int count = 8192;
-    [SerializeField, Range(0.1f, 1f)] private float menuDensity = 0.4f;
+    [SerializeField, Range(0.1f, 1f)] private float menuDensity = 0.16f;
     [SerializeField] private Vector3 extents = new(40f, 20f, 30f);
     [SerializeField, Min(0.5f)] private float perception = 3f;
     [SerializeField, Min(0.1f)] private float separationRadius = 1.1f;

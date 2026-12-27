@@ -15,7 +15,8 @@
 }
 
 .stack-name {
-    width: 48px;
+    width: 72px;
+    white-space: nowrap;
     margin-right: 8px;
     color: var(--ravine-ink-secondary);
 }

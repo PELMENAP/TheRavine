@@ -2,6 +2,26 @@ using UnityEngine;
 
 public static class SkillGraphGeometry
 {
+    // Atlas coordinates describe the whole tree. Frame just the visible branch, keeping its aspect.
+    public static float Fit(SkillGraphSnapshot snapshot, Vector2 size, out Vector2 center)
+    {
+        center = Vector2.zero;
+        if (snapshot == null || snapshot.VertexCount == 0) return 1f;
+        Vector2 min = snapshot.Position[0], max = min;
+        for (int i = 1; i < snapshot.VertexCount; i++)
+        {
+            min = Vector2.Min(min, snapshot.Position[i]);
+            max = Vector2.Max(max, snapshot.Position[i]);
+        }
+        center = (min + max) * 0.5f;
+        Vector2 range = max - min;
+        if (range == Vector2.zero || !(size.x > 0f && size.y > 0f)) return 1f;
+        float padding = 2f * SkillGraphPalette.ContentMargin;
+        float x = range.x > 0f ? Mathf.Max(1f, size.x - padding) / range.x : float.PositiveInfinity;
+        float y = range.y > 0f ? Mathf.Max(1f, size.y - padding) / range.y : float.PositiveInfinity;
+        return Mathf.Min(x, y);
+    }
+
     public static float DistanceToSegment(Vector2 point, Vector2 a, Vector2 b)
     {
         Vector2 ab = b - a;

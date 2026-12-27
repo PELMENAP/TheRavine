@@ -18,6 +18,8 @@ public sealed class SkillNodeElement : VisualElement
     private readonly Label _clique = new();
     private readonly Label _decay = new();
     private readonly Label _name = new();
+    private int _shownLevel = -1, _shownClique = -1;
+    private float _shownDecay = -1f;
     private float _fraction;
     private Color _ring = SkillGraphPalette.TalentLow;
 
@@ -68,11 +70,21 @@ public sealed class SkillNodeElement : VisualElement
         for (int i = 1; i < StateClasses.Length; i++) EnableInClassList(StateClasses[i], i == (int)State);
 
         bool known = State == SkillVertexState.Open || State == SkillVertexState.Available || State == SkillVertexState.Pruned;
-        _level.text = known ? snapshot.Level[slot].ToString() : string.Empty;
-        _clique.text = snapshot.Clique[slot] >= 3 ? snapshot.Clique[slot].ToString() : string.Empty;
-        _decay.text = snapshot.Decay[slot] < 0.995f ? snapshot.Decay[slot].ToString("0.00") : string.Empty;
-        _fraction = known ? Mathf.Clamp01(snapshot.Fraction[slot]) : 0f;
-        _ring = SkillGraphPalette.TalentColor(snapshot.Talent[slot]);
+        int level = known ? snapshot.Level[slot] : -1;
+        int clique = snapshot.Clique[slot];
+        float decay = snapshot.Decay[slot];
+        if (level != _shownLevel) _level.text = known ? level.ToString() : string.Empty;
+        if (clique != _shownClique) _clique.text = clique >= 3 ? clique.ToString() : string.Empty;
+        if (decay != _shownDecay) _decay.text = decay < 0.995f ? decay.ToString("0.00") : string.Empty;
+        _shownLevel = level;
+        _shownClique = clique;
+        _shownDecay = decay;
+
+        float fraction = known ? Mathf.Clamp01(snapshot.Fraction[slot]) : 0f;
+        Color ring = SkillGraphPalette.TalentColor(snapshot.Talent[slot]);
+        if (_fraction == fraction && _ring == ring) return;
+        _fraction = fraction;
+        _ring = ring;
         MarkDirtyRepaint();
     }
 

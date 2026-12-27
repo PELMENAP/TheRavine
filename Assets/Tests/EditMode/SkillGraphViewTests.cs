@@ -280,6 +280,25 @@ public class SkillGraphViewTests
     }
 
     [Test]
+    public void FitFramesAnOffCentreBranchAndHandlesFlatBounds()
+    {
+        var snapshot = new SkillGraphSnapshot();
+        var size = new Vector2(600f, 400f);
+        Assert.AreEqual(1f, SkillGraphGeometry.Fit(snapshot, size, out _));
+        snapshot.AddVertex(4);
+        snapshot.Position[0] = new Vector2(0.5f, 0.125f);
+        Assert.AreEqual(1f, SkillGraphGeometry.Fit(snapshot, size, out Vector2 center));
+        Assert.AreEqual(snapshot.Position[0], center);
+        snapshot.AddVertex(9);
+        snapshot.Position[1] = new Vector2(0.75f, 0.125f);
+        float scale = SkillGraphGeometry.Fit(snapshot, size, out center);
+        Assert.AreEqual(new Vector2(0.625f, 0.125f), center);
+        Assert.AreEqual(size.x - 2f * SkillGraphPalette.ContentMargin, scale * 0.25f, 1e-4f);
+        snapshot.Position[1] = new Vector2(0.5f, 0.375f);
+        Assert.AreEqual(size.y - 2f * SkillGraphPalette.ContentMargin, SkillGraphGeometry.Fit(snapshot, size, out _) * 0.25f, 1e-4f);
+    }
+
+    [Test]
     public void CanvasMapsUnitPointsOntoThePickedEdge()
     {
         var snapshot = new SkillGraphSnapshot();

@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 29 | 2547 |
+| `Assets/Scripts/Core` | 30 | 2453 |
 | `Assets/Scripts/Core/Interface` | 1 | 171 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
@@ -28,7 +28,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 18 | 2460 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 18 | 2466 |
 | `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 812 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3787 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 23 | 5524 |
@@ -66,7 +66,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3278 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1621 |
-| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 318 |
+| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 309 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 416 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 300 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 83 |
@@ -115,25 +115,25 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 930 |
 | `Assets/Scripts/Terminal/Rive` | 9 | 1380 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
-| `Assets/Scripts/UI` | 2 | 314 |
+| `Assets/Scripts/UI` | 2 | 315 |
 | `Assets/Scripts/UI/Body` | 10 | 1152 |
 | `Assets/Scripts/UI/Chronicle` | 3 | 180 |
 | `Assets/Scripts/UI/Colony` | 9 | 1016 |
 | `Assets/Scripts/UI/Console` | 1 | 19 |
-| `Assets/Scripts/UI/Craft` | 2 | 342 |
+| `Assets/Scripts/UI/Craft` | 2 | 365 |
 | `Assets/Scripts/UI/Fight` | 5 | 562 |
 | `Assets/Scripts/UI/Guide` | 10 | 929 |
 | `Assets/Scripts/UI/Hints` | 6 | 836 |
-| `Assets/Scripts/UI/Inventory` | 21 | 2728 |
+| `Assets/Scripts/UI/Inventory` | 21 | 2776 |
 | `Assets/Scripts/UI/Log` | 3 | 153 |
 | `Assets/Scripts/UI/Market` | 8 | 1142 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |
-| `Assets/Scripts/UI/Settings` | 5 | 577 |
-| `Assets/Scripts/UI/SkillGraph` | 8 | 936 |
+| `Assets/Scripts/UI/Settings` | 5 | 587 |
+| `Assets/Scripts/UI/SkillGraph` | 8 | 1014 |
 | `Assets/Scripts/UI/Slot` | 5 | 858 |
 | `Assets/Scripts/UI/View` | 3 | 226 |
-| `Assets/Scripts/UI/Windows` | 2 | 289 |
-| `Assets/Tests/EditMode` | 272 | 58644 |
+| `Assets/Scripts/UI/Windows` | 2 | 294 |
+| `Assets/Tests/EditMode` | 272 | 58680 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies

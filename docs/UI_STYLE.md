@@ -26,11 +26,12 @@ Applies to every view: HUD, inventory, world labels, terminal, skill graph, sett
 
 ## 3. Signature elements
 
-- Viewfinder brackets inside inventory slots: the main graphic mark of the game.
-- Slavic obereg grammar (`SlavicMotifs`): repeating `Point`-filtered cross-stitch bands on window borders and entrance ruchnik ribbons symbolize the cycle of seasons; standalone `Painter2D` runes (`DrawRune`) mark inventory zones and singular emblems (`DrawOberegSeal` combines the 8-point Alatyr star and 8-spoke solar wheel).
-- Functional zones of the inventory separated by the colour of their corner brackets and a standalone rune, without heavy headers.
-- Vector graphs through `Painter2D` with pooled elements, as in `SkillGraphCanvas` and `SkillNodeElement`.
-- One signature detail only this game has, used the same way everywhere and nowhere else: the viewfinder bracket with stepped crimson corner seals on windows, marking slots and frames rather than decorative text blocks.
+- The paired birds of `RavineMark` shelter a tree. The crown and the river share a vertical axis. The roots step down like the two banks of the ravine. Only the entrance carries the full woodcut. A sprite assigned to `MenuMainScript.titleLogo` replaces it.
+- A seed diamond marks the primary action and the active window tab. Keep irreversible actions away from the primary one. A quiet control still has a visible hover, focus and pressed state.
+- A sprout, flower, ear of grain and ice crystal repeat twice on each entrance ribbon. In play, one row of four stitches reads the year from `SeasonClockSource`. The current season takes the world accent. The ice crystal follows the simulation’s winter threshold. The atlas is shared and uses point filtering.
+- Standalone 24 px signs always have a caption. Shield for equipment, sprout for pockets, interlocked threads for crafting, pack for storage, eye for inspection, branching tree for skills. These are symbols of the game.
+- Slots share a neutral grid. Two opposing corners locate each cell. Four stronger brackets mark a hovered, inspected, active or targeted slot. The figure shows which armour pieces are worn.
+- In the skill graph, frame the visible branch and preserve its proportions. The selected name and the edges reaching it identify the skill described in the side card.
 
 ## 4. Tokens
 
@@ -38,13 +39,13 @@ Source of truth: `Assets/Resources/UI/DesignTokens.uss`. A UI Toolkit sheet uses
 
 - UI Toolkit: `UiStyle.Apply` loads the tokens sheet, the sheets of the panel and the monospaced font; `UiStyle.Reading` sets the reading font on sentences.
 - `Painter2D` cannot read USS variables: `SkillGraphPalette`, `MarketPalette` and `SlavicMotifs.Palette` mirror the tokens they draw with; change both in one commit.
-- Runtime screens use C# visual trees. `UiLayer` owns the document, `UiKit` supplies shared controls, viewfinder corners, procedural cross-stitch bands (`Band`) and vector emblems (`Emblem`).
+- Runtime screens use C# visual trees. `UiLayer` owns the document, `UiKit` supplies shared controls, viewfinder corners, a seasonal header (`Ornament`), primary actions (`MarkAction`) and vector emblems (`Emblem`).
 
 | Group | Tokens |
 |---|---|
 | Base | `--ravine-clear`, `--ravine-bg-backdrop`, `--ravine-surface-window`, `--ravine-surface-panel`, `--ravine-surface-elevated`, `--ravine-surface-slot`, `--ravine-surface-hover`, `--ravine-surface-canvas` |
 | Lines | `--ravine-border-subtle`, `--ravine-border-frame`, `--ravine-reticle-bracket`, `--ravine-reticle-active` |
-| Slavic obereg | `--ravine-amulet-bone`, `--ravine-amulet-crimson`, `--ravine-amulet-crimson-deep`, `--ravine-amulet-gold`, `--ravine-amulet-border` |
+| Slavic obereg | `--ravine-amulet-bone`, `--ravine-amulet-crimson`, `--ravine-amulet-crimson-deep`, `--ravine-amulet-gold`, `--ravine-amulet-border`, `--ravine-woodcut-red`, `--ravine-woodcut-pressed`, `--ravine-thread` |
 | Ink | `--ravine-ink-primary`, `--ravine-ink-secondary`, `--ravine-ink-muted` |
 | Inventory zones | `--ravine-zone-equip`, `--ravine-zone-pouch`, `--ravine-zone-craft`, `--ravine-zone-bag`, `--ravine-zone-analysis` |
 | Body telemetry | `--ravine-stat-vitality`, `--ravine-stat-energy`, `--ravine-stat-thermal`, `--ravine-stat-viral` |
@@ -61,7 +62,7 @@ Source of truth: `Assets/Resources/UI/DesignTokens.uss`. A UI Toolkit sheet uses
 
 - Grid module 4 px: 4, 8, 12, 16, 24, 32.
 - `border-radius: 0` for windows, slots, buttons, bars and menus. Allowed exceptions: a chamfer or a 45° rhombus for skill markers; round graph nodes, because their progress ring is an arc.
-- Lines: 1 px for grids, dividers and frames; 2 px for active brackets. Bracket arm: 6 px on a slot, 10 px on a window.
+- Lines: 1 px for grids, dividers and frames; 2 px for active brackets. Bracket arms measure 5 px on a resting slot, 9 px on an active one and 12 px on a window.
 - Space shows grouping: the gap inside a group is smaller than the gap between groups.
 - Equal things have equal size: rows of one list share one height and one gap, sibling panels share one padding.
 - Icons, labels and numbers each sit in one column; numbers align right. No stray offsets and no one-off values off the grid.
@@ -135,7 +136,7 @@ Two families with fixed roles, both in `Assets/Resources/UI/Fonts/`:
 | Player guide (one lesson, top centre) | UI Toolkit runtime, non-modal | `GuidePanel`, `GuideLauncher`, `GuideView`, `GuideRule` |
 | Body stack (health, energy, cold lines) | UI Toolkit runtime, non-modal | `BodyStackPanel`, `BodyStackLauncher`, `BodyStackRule` |
 | Held blow; recovery of strike, block, dodge | UI Toolkit runtime, non-modal | `RecoveryPanel`, `ChargePanel`, `RecoveryLauncher` |
-| Craft readout (above the craft cells) | UI Toolkit runtime, non-modal | `CraftPanel`, `CraftView`, `CraftService` |
+| Craft readout (below item inspection) | UI Toolkit runtime, non-modal | `CraftPanel`, `CraftView`, `CraftService` |
 | F3 overlay | UI Toolkit, editor only | `F3Overlay` |
 | Terminal and Rive | UI Toolkit, plain text | `docs/map/terminal.md` |
 | Main menu, network and pause | UI Toolkit over the live scene | `WorldManagerUI`, `SettingsUI`, `NetworkUIController`, `PauseUI` |

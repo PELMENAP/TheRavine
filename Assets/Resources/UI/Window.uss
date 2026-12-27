@@ -4,7 +4,7 @@
     top: 0;
     right: 0;
     bottom: 0;
-    padding: 16px 16px 88px 16px;
+    padding: 24px 16px 88px 16px;
     align-items: center;
     justify-content: center;
     background-color: var(--ravine-bg-backdrop);
@@ -29,7 +29,7 @@
     flex-wrap: wrap;
     min-height: 40px;
     flex-shrink: 0;
-    padding-right: 8px;
+    padding: 12px 8px 0 8px;
     border-bottom-width: 1px;
     border-bottom-color: var(--ravine-border-subtle);
 }
@@ -39,6 +39,7 @@
 }
 
 .window__header .button {
+    min-height: 32px;
     margin: 8px 0;
 }
 
@@ -46,7 +47,8 @@
     flex-direction: row;
     align-items: center;
     margin: 0;
-    padding: 0 16px;
+    padding: 0 12px;
+    min-height: 40px;
     background-color: var(--ravine-clear);
     border-width: 0;
     border-bottom-width: 2px;
@@ -64,8 +66,17 @@
 }
 
 .window__tab--own {
-    color: var(--ravine-ink-primary);
-    border-bottom-color: var(--ravine-amulet-crimson);
+    color: var(--ravine-amulet-bone);
+    background-color: var(--ravine-surface-hover);
+    border-bottom-color: var(--ravine-thread);
+}
+
+.window__tab-mark {
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    rotate: 45deg;
+    background-color: var(--ravine-thread);
 }
 
 .window__tab-name {
@@ -115,13 +126,15 @@
     padding: 4px 12px;
     background-color: var(--ravine-surface-slot);
     border-width: 1px;
-    border-color: var(--ravine-border-frame);
+    border-color: var(--ravine-border-subtle);
+    border-bottom-color: var(--ravine-border-frame);
     border-radius: 0;
     color: var(--ravine-ink-primary);
     -unity-text-align: middle-center;
 }
 
 .button:hover {
+    border-color: var(--ravine-amulet-bone);
     background-color: var(--ravine-surface-hover);
 }
 
@@ -140,8 +153,40 @@
 
 .button--selected {
     background-color: var(--ravine-surface-hover);
-    border-color: var(--ravine-reticle-active);
+    border-left-width: 2px;
+    border-left-color: var(--ravine-thread);
+    color: var(--ravine-amulet-bone);
 }
+.button-seed {
+    position: absolute;
+    display: none;
+    left: 12px;
+    top: 50%;
+    margin-top: -4px;
+    width: 8px;
+    height: 8px;
+    rotate: 45deg;
+    background-color: var(--ravine-amulet-bone);
+}
+.ui-layer .button.button--primary {
+    padding-left: 24px;
+    padding-right: 24px;
+    background-color: var(--ravine-woodcut-red);
+    border-color: var(--ravine-thread);
+    color: var(--ravine-ink-primary);
+}
+.button--primary .button-seed { display: flex; }
+.ui-layer .button.button--primary:hover, .ui-layer .button.button--primary:focus {
+    border-color: var(--ravine-reticle-active);
+    background-color: var(--ravine-amulet-crimson);
+}
+.ui-layer .button.button--primary:active { background-color: var(--ravine-woodcut-pressed); }
+.ui-layer .button.button--primary:disabled {
+    background-color: var(--ravine-surface-slot);
+    color: var(--ravine-ink-muted);
+    border-color: var(--ravine-border-subtle);
+}
+.button--primary:disabled .button-seed { display: none; }
 
 .meter {
     height: 4px;
@@ -171,13 +216,18 @@
 .ui-right { right: 0; border-right-width: 2px; }
 .ui-top { top: 0; border-top-width: 2px; }
 .ui-bottom { bottom: 0; border-bottom-width: 2px; }
-.ui-band-top { position: absolute; top: -5px; left: 16px; right: 16px; height: 9px; opacity: 0.94; }
-.ui-band-bottom { position: absolute; bottom: -5px; left: 16px; right: 16px; height: 9px; opacity: 0.68; }
-.ui-corner-seal { position: absolute; width: 4px; height: 4px; border-width: 0; background-color: var(--ravine-amulet-crimson); }
-.ui-corner-seal.ui-left { left: 4px; }
-.ui-corner-seal.ui-right { right: 4px; }
-.ui-corner-seal.ui-top { top: 4px; }
-.ui-corner-seal.ui-bottom { bottom: 4px; }
+.ui-year {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    margin-left: -72px;
+    height: 24px;
+    width: 144px;
+    background-color: var(--ravine-surface-canvas);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-color: var(--ravine-amulet-border);
+}
 .ui-row { flex-direction: row; align-items: center; flex-wrap: wrap; flex-shrink: 0; }
 .ui-layer .button { margin: 4px; min-height: 32px; white-space: normal; }
 .ui-grow { flex-grow: 1; min-width: 0; }
@@ -200,7 +250,7 @@
     top: 0;
     right: 0;
     width: 2px;
-    background-color: var(--ravine-reticle-bracket);
+    background-color: var(--ravine-border-frame);
 }
 .ui-scroll-content { flex-shrink: 0; flex-grow: 0; }
 .ui-scroll-content > * { flex-shrink: 0; }
