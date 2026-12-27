@@ -231,18 +231,7 @@ public abstract class WindowPanel : MonoBehaviour
         return box;
     }
 
-    // Scrolled by the wheel; the fallback theme has no scroller to draw.
-    protected static ScrollView Scroll(string style, VisualElement parent)
-    {
-        var view = new ScrollView(ScrollViewMode.Vertical)
-        {
-            verticalScrollerVisibility = ScrollerVisibility.Hidden,
-            horizontalScrollerVisibility = ScrollerVisibility.Hidden,
-        };
-        view.AddToClassList(style);
-        parent.Add(view);
-        return view;
-    }
+    protected static ScrollView Scroll(string style, VisualElement parent) => UiKit.Scroll(parent, style);
 
     protected static void Set(Label label, string text)
     {

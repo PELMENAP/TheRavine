@@ -37,7 +37,7 @@ namespace TheRavine.Inventory
             {
                 if (!IsOpen || panel.worldBound.Contains(e.position)) return;
                 Close();
-                e.StopPropagation();
+                e.StopImmediatePropagation();
             }, TrickleDown.TrickleDown);
             root.RegisterCallback<KeyDownEvent>(e =>
             {

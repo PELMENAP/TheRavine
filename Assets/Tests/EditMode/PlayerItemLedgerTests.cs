@@ -3,6 +3,7 @@ using NUnit.Framework;
 using TheRavine.EntityControl;
 using TheRavine.Base;
 using UnityEngine;
+using UnityEngine.UIElements;
 using TheRavine.Inventory;
 using TheRavine.InventoryElements;
 
@@ -93,6 +94,27 @@ public class PlayerItemLedgerTests
         Assert.AreEqual(4, afterCredit[0].amount);
         Assert.IsTrue(afterCredit[1].isEmpty);
         Assert.AreEqual(3, afterCredit[2].amount);
+    }
+
+    [Test]
+    public void EquipmentCaptionReturnsOnlyWhenTheSlotIsEmpty()
+    {
+        _a.ConfigureForTests("hood", 1);
+        var cell = new UIInventorySlot(SlotKind.Head);
+        cell.Build(new VisualElement(), "zone-equip", "Голова");
+        var caption = cell.View.Q<Label>(className: "inventory-placeholder");
+        Assert.AreEqual("Голова", caption.text);
+        Assert.AreEqual(DisplayStyle.Flex, caption.style.display.value);
+        var filled = new InventorySlot(SlotKind.Head);
+        var hood = new DefaultItem(_a);
+        hood.state.amount = 1;
+        filled.SetItem(hood);
+        cell.SetSlot(filled, 0);
+        cell.Refresh();
+        Assert.AreEqual(DisplayStyle.None, caption.style.display.value);
+        cell.SetSlot(new InventorySlot(SlotKind.Head), 0);
+        cell.Refresh();
+        Assert.AreEqual(DisplayStyle.Flex, caption.style.display.value);
     }
 
     [Test]

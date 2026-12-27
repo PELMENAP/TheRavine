@@ -23,7 +23,7 @@ namespace TheRavine.Extensions
         private GesturePreview pad;
         private Label messageText;
         private TextField nameInput;
-        private Button open;
+        private InputAction closeLibrary;
         private ActionMapController actions;
         private IVisualElementScheduledItem capture;
         private bool editing, visible;
@@ -54,9 +54,6 @@ namespace TheRavine.Extensions
             if (!GraphicsDeviceAvailability.HasDevice) return;
             actions = ServiceLocator.GetService<ActionMapController>();
             layer = new UiLayer("GestureEditor", 75, transform);
-            open = UiKit.Press(layer.Root, "Жесты", ChangeSettings);
-            open.AddToClassList("gesture-open");
-            UiKit.Show(open, false);
             backdrop = UiKit.Box(layer.Root, "window-backdrop");
             var window = UiKit.Window(backdrop, "gesture");
             var header = UiKit.Box(window, "ui-row");
@@ -85,7 +82,10 @@ namespace TheRavine.Extensions
                 if (e.keyCode == KeyCode.Escape && editing) Close();
             }, TrickleDown.TrickleDown);
             gestureAreaEnable.action.performed += ToggleDrawArea;
-            gestureRecognizeEnable.action.performed += RecognizeGesture;
+            gestureRecognizeEnable.action.performed += TapAlt;
+            // Editing disables Gameplay. Keep only the same tap binding available to close the library.
+            closeLibrary = gestureRecognizeEnable.action.Clone();
+            closeLibrary.performed += TapAlt;
             ServiceLocator.Players.PlayerRegistered += BindCamera;
             ServiceLocator.Players.PlayerUnregistered += UnbindCamera;
             foreach (var player in ServiceLocator.Players.GetAllPlayers()) BindCamera(player);
@@ -103,7 +103,6 @@ namespace TheRavine.Extensions
             if (cameraOwner != player || player.IsDisposed) return;
             mainCamera = player.GetEntityComponent<CameraComponent>().GetCamera();
             isInitialized = mainCamera != null;
-            UiKit.Show(open, isInitialized);
         }
 
         private void UnbindCamera(AEntity player)
@@ -113,7 +112,6 @@ namespace TheRavine.Extensions
             mainCamera = null;
             isInitialized = false;
             Close();
-            UiKit.Show(open, false);
         }
 
         private void OnDestroy()
@@ -124,8 +122,16 @@ namespace TheRavine.Extensions
             libraryView.Selected -= SelectGesture;
             libraryView.Release();
             gestureAreaEnable.action.performed -= ToggleDrawArea;
-            gestureRecognizeEnable.action.performed -= RecognizeGesture;
+            gestureRecognizeEnable.action.performed -= TapAlt;
+            closeLibrary.performed -= TapAlt;
+            closeLibrary.Dispose();
             layer.Dispose();
+        }
+
+        private void TapAlt(InputAction.CallbackContext context)
+        {
+            if (visible && !editing) RecognizeGesture(context);
+            else ChangeSettings();
         }
 
         public void ChangeSettings()
@@ -142,12 +148,14 @@ namespace TheRavine.Extensions
 
         private void Show(bool settings)
         {
-            if (!isInitialized || !actions.IsGameplayActive) return;
+            if (!isInitialized || !actions.IsGameplayActive || WindowPanel.AnyOpen ||
+                cameraOwner is not PlayerEntity player || player.IsDisposed || player.ControlMode != PlayerControlMode.Active) return;
             visible = true;
             editing = settings;
             if (editing)
             {
                 typing = PlayerUiInput.BeginTyping(actions);
+                closeLibrary.Enable();
             }
             UiKit.Show(sidebar, editing);
             UiKit.Show(backdrop, true);
@@ -160,6 +168,7 @@ namespace TheRavine.Extensions
         {
             if (!visible) return;
             visible = false;
+            closeLibrary.Disable();
             capture.Pause();
             DestroyCurrentGesture();
             UiKit.Show(backdrop, false);

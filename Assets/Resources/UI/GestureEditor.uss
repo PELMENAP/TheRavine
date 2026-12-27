@@ -5,5 +5,4 @@
 .gesture-row .ui-grow { flex-shrink: 1; }
 .gesture-preview { width: 48px; height: 48px; color: var(--ravine-zone-craft); }
 .gesture-pad { flex-grow: 1; overflow: hidden; background-color: var(--ravine-surface-canvas); color: var(--ravine-reticle-active); }
-.gesture-open { position: absolute; right: 16px; top: 120px; }
 .gesture-feedback { position: absolute; align-self: center; top: 16px; padding: 8px; background-color: var(--ravine-surface-window); }

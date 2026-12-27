@@ -1,11 +1,33 @@
+.menu-entrance {
+    position: absolute;
+    bottom: 12%;
+    align-self: center;
+    flex-direction: row;
+}
+.menu-entrance .button {
+    width: 168px;
+    height: 48px;
+    margin: 8px;
+    background-color: var(--ravine-surface-panel);
+    border-color: var(--ravine-border-frame);
+    font-size: 16px;
+    letter-spacing: 1px;
+}
+.menu-entrance .button:hover, .menu-entrance .button:focus {
+    background-color: var(--ravine-surface-hover);
+    border-color: var(--ravine-reticle-active);
+}
 .menu { width: 840px; height: 560px; }
 .menu--compact { width: 360px; height: auto; }
 .menu-title { font-size: 20px; letter-spacing: 2px; margin: 8px 4px 16px; }
-.menu-page { flex-grow: 1; min-height: 0; }
-.menu-row { flex-direction: row; align-items: center; padding: 4px; border-bottom-width: 1px; border-color: var(--ravine-border-subtle); }
-.menu-row .ui-label { flex-grow: 1; flex-shrink: 1; }
+.menu-page { flex-grow: 1; flex-basis: 0; min-height: 0; }
+.menu-page > .ui-scroll { flex-basis: 0; }
+.menu-row { flex-shrink: 0; min-height: 52px; flex-direction: row; align-items: center; padding: 4px; border-bottom-width: 1px; border-color: var(--ravine-border-subtle); }
+.menu-row .ui-label { flex-grow: 1; flex-shrink: 1; min-width: 0; }
 .menu-value { width: 180px; -unity-text-align: middle-center; }
-.menu-setting { min-width: 180px; }
+.menu-row .button { min-width: 44px; min-height: 36px; flex-shrink: 0; }
+.menu-row .menu-setting { width: 180px; max-width: 44%; }
+.menu-row .ui-input { flex-basis: 0; max-width: 300px; min-height: 36px; }
 .menu-world { flex-grow: 1; flex-shrink: 1; min-width: 100px; }
 .menu-meta { color: var(--ravine-ink-secondary); margin: 4px; font-size: 12px; }
 .menu-volume { width: 220px; height: 32px; justify-content: center; }

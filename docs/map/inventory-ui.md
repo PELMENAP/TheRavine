@@ -80,7 +80,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Pl
 - `DryRun` writes nothing; `CheckCoverage` lists items without lore, items fed by groups only, index entries without an item or group, and group phrases that contain a member's name.
 
 ## Other UI
-- `UIInventory.slotKinds` sets profile indices and server rules. `UIInventory.View.cs` groups plain `UIInventorySlot` objects by kind. Hotbar keys follow their order in the list.
+- `UIInventory.slotKinds` sets profile indices. `UIInventory.View.cs` groups `UIInventorySlot` by kind and shows the last `pocketSlots` bag cells as pockets. Hotbar keys follow list order.
 - Body readings, control hints, ambient cue and the body stack: `docs/map/body-ui.md`.
 - Settings and world list: `Assets/Scripts/UI/Settings/` — `SettingsUI`, `SettingsCarousel`, `WorldManagerUI`, `WorldSettingsUI`, `WorldItemUI`.
 - `PauseUI` owns the pause overlay. Escape dismisses `UIItemContextMenu`. Styles: `Assets/Resources/UI/Inventory.uss`, `Assets/Resources/UI/Menu.uss`.

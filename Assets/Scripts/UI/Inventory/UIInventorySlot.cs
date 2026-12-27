@@ -7,6 +7,7 @@ namespace TheRavine.InventoryElements
         public VisualElement View { get; private set; }
 
         private UIInventoryItem item;
+        private Label placeholder;
         public InventorySlot slot { get; private set; }
         public int index { get; private set; }
         public SlotKind Kind { get; }
@@ -21,7 +22,8 @@ namespace TheRavine.InventoryElements
             UiKit.Brackets(View);
             item = new UIInventoryItem();
             item.Build(View);
-            if (key != null) UiKit.Text(View, key, "inventory-key");
+            if (Kind.IsEquipment()) placeholder = UiKit.Text(View, key, "inventory-placeholder");
+            else if (key != null) UiKit.Text(View, key, "inventory-key");
             Refresh();
         }
 
@@ -33,8 +35,8 @@ namespace TheRavine.InventoryElements
 
         public void Refresh()
         {
-            if (slot != null)
-                item?.Refresh(slot);
+            if (placeholder != null) UiKit.Show(placeholder, slot == null || slot.isEmpty);
+            if (slot != null) item?.Refresh(slot);
         }
     }
 }

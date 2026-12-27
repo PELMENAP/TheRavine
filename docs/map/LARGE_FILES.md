@@ -20,7 +20,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 843 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 822 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 825 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 802 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 758 |
@@ -971,67 +971,67 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 19–821 class UIInventory
-  - 64 FindItem
-  - 84 HasItem
-  - 89 SetUpAsync
-  - 133 OnPlayerRegistered
-  - 135 BindPlayerAsync
-  - 146 OnPlayerUnregistered
-  - 152 UnbindPlayer
-  - 198 DefaultSlotKinds
-  - 219 LoadInventoryDataAsync
-  - 289 GrantDevBlocks
-  - 305 TryGetActiveCell
-  - 318 HasPlaceableInActiveCell
-  - 321 GetActivePlaceableInfo
-  - 358 GetActiveInfo
-  - 365 HasRoomFor
-  - 371 OnMine
-  - 402 PlaceObjectEvent
-  - 426 OnOwnerDamaged
-  - 432 OnBodyChanged
-  - 439 PlayEditSound
-  - 451 MaterialOf
-  - 456 OnPlaceResult
-  - 479 TryReserveObjects
-  - 495 ReleaseObjects
-  - 501 ItemIdOf
-  - 503 OnDepositResult
-  - 513 OnMarketResult
-  - 523 OnMarketGoods
-  - 530 CanUse
-  - 532 TryUse
-  - 535 CanTakeApart
-  - 537 TryTakeApart
-  - 540 TryResolveProduct
-  - 547 TryResolveEdible
-  - 554 OnBuildResult
-  - 556 OnMarkResult
-  - 558 OnNothingHeld
-  - 560 OnRestResult
-  - 562 OnCourtResult
-  - 564 OnCourtOutcome
-  - 566 OnEatResult
-  - 576 OnCraftResult
-  - 593 OnThingBroke
-  - 601 OnTakenApart
-  - 624 OnCraftForeseen
-  - 632 OnCraftOutcome
-  - 640 OnForageResult
-  - 642 OnDeed
-  - 648 OnBlueprintResult
-  - 664 OnInventoryStateChanged
-  - 672 LateUpdate
-  - 686 PickUpEvent
-  - 711 OnPickUpResult
-  - 738 TryFindSlotRect
-  - 756 SaveInventory
-  - 772 TryGrant
-  - 780 DrainAll
-  - 789 BreakUp
-  - 70–74 struct PendingPickUp
-  - 76–82 struct PendingPlace
+- 19–824 class UIInventory
+  - 65 FindItem
+  - 85 HasItem
+  - 90 SetUpAsync
+  - 134 OnPlayerRegistered
+  - 136 BindPlayerAsync
+  - 147 OnPlayerUnregistered
+  - 153 UnbindPlayer
+  - 199 DefaultSlotKinds
+  - 220 LoadInventoryDataAsync
+  - 291 GrantDevBlocks
+  - 307 TryGetActiveCell
+  - 320 HasPlaceableInActiveCell
+  - 323 GetActivePlaceableInfo
+  - 360 GetActiveInfo
+  - 367 HasRoomFor
+  - 373 OnMine
+  - 404 PlaceObjectEvent
+  - 428 OnOwnerDamaged
+  - 434 OnBodyChanged
+  - 441 PlayEditSound
+  - 453 MaterialOf
+  - 458 OnPlaceResult
+  - 481 TryReserveObjects
+  - 497 ReleaseObjects
+  - 503 ItemIdOf
+  - 505 OnDepositResult
+  - 515 OnMarketResult
+  - 525 OnMarketGoods
+  - 532 CanUse
+  - 534 TryUse
+  - 537 CanTakeApart
+  - 539 TryTakeApart
+  - 542 TryResolveProduct
+  - 549 TryResolveEdible
+  - 556 OnBuildResult
+  - 558 OnMarkResult
+  - 560 OnNothingHeld
+  - 562 OnRestResult
+  - 564 OnCourtResult
+  - 566 OnCourtOutcome
+  - 568 OnEatResult
+  - 578 OnCraftResult
+  - 595 OnThingBroke
+  - 603 OnTakenApart
+  - 626 OnCraftForeseen
+  - 634 OnCraftOutcome
+  - 642 OnForageResult
+  - 644 OnDeed
+  - 650 OnBlueprintResult
+  - 666 OnInventoryStateChanged
+  - 675 LateUpdate
+  - 689 PickUpEvent
+  - 714 OnPickUpResult
+  - 741 TryFindSlotRect
+  - 759 SaveInventory
+  - 775 TryGrant
+  - 783 DrainAll
+  - 792 BreakUp
+  - 71–75 struct PendingPickUp
+  - 77–83 struct PendingPlace
 
 ## `Assets/Tests/EditMode/BiosphereBatchTests.cs`
 

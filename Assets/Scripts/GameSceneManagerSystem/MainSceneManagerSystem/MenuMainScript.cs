@@ -26,7 +26,8 @@ namespace TheRavine.Base
 
         private void Start()
         {
-            if (!commandLineChecked)
+            bool firstVisit = !commandLineChecked;
+            if (firstVisit)
             {
                 commandLineChecked = true;
                 var request = DedicatedLaunchArgs.Read(Environment.GetCommandLineArgs(), out string world, out string error);
@@ -39,7 +40,7 @@ namespace TheRavine.Base
             }
             if (!GraphicsDeviceAvailability.HasDevice) return;
             InitializeSceneLauncher();
-            BuildMenu();
+            BuildMenu(firstVisit);
             StartInitialization();
         }
 
@@ -82,10 +83,23 @@ namespace TheRavine.Base
             ServiceLocator.Register(sceneLaunch);
         }
 
-        private void BuildMenu()
+        private void BuildMenu(bool firstVisit)
         {
             layer = new UiLayer("Menu", 80);
-            var menu = UiKit.Window(UiKit.Box(layer.Root, "window-backdrop"), "menu");
+            var entrance = UiKit.Box(layer.Root, "menu-entrance");
+            var backdrop = UiKit.Box(layer.Root, "window-backdrop");
+            var menu = UiKit.Window(backdrop, "menu");
+            void Enter(bool showMenu)
+            {
+                if (!sceneLaunch.CanLaunch) return;
+                UiKit.Show(entrance, !showMenu);
+                UiKit.Show(backdrop, showMenu);
+            }
+
+            UiKit.Press(entrance, "Играть", () => Enter(true));
+            UiKit.Press(entrance, "Выйти", QuitGame);
+            UiKit.Show(entrance, firstVisit);
+            UiKit.Show(backdrop, !firstVisit);
             UiKit.Text(menu, "THE RAVINE", "menu-title");
             var nav = UiKit.Box(menu, "ui-row");
             var worlds = UiKit.Box(menu, "menu-page");
@@ -108,7 +122,8 @@ namespace TheRavine.Base
                 if (sceneLaunch.CanLaunch) sceneLaunch.LaunchTest().Forget();
             });
 #endif
-            UiKit.Press(nav, "Выйти", QuitGame);
+            UiKit.Box(nav, "ui-grow");
+            UiKit.Press(nav, "Назад", () => Enter(false));
             (GetComponent<WorldManagerUI>() ?? gameObject.AddComponent<WorldManagerUI>()).Build(worlds, nav);
             (GetComponentInChildren<SettingsUI>(true) ?? gameObject.AddComponent<SettingsUI>()).Build(settings);
             controller = GetComponentInChildren<NetworkUIController>(true);

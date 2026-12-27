@@ -13,6 +13,8 @@
     --ravine-corner: var(--ravine-reticle-bracket);
     width: 1040px;
     height: 600px;
+    max-width: 96%;
+    max-height: 92%;
     background-color: var(--ravine-surface-window);
     border-width: 1px;
     border-color: var(--ravine-border-frame);
@@ -23,7 +25,8 @@
 .window__header {
     flex-direction: row;
     align-items: stretch;
-    height: 40px;
+    flex-wrap: wrap;
+    min-height: 40px;
     flex-shrink: 0;
     padding-right: 8px;
     border-bottom-width: 1px;
@@ -83,6 +86,9 @@
 }
 
 .window__body {
+    flex-basis: 0;
+    min-height: 0;
+    overflow: hidden;
     flex-grow: 1;
     flex-shrink: 1;
     flex-direction: row;
@@ -169,9 +175,23 @@
 .ui-label { margin: 4px; white-space: normal; }
 .ui-note { margin: 4px; color: var(--ravine-signal-refusal); white-space: normal; }
 .ui-scroll { flex-grow: 1; flex-shrink: 1; min-height: 0; }
+.ui-clip, .ui-viewport, .ui-scroll-body {
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+.ui-viewport, .ui-scroll-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+.ui-scroll-body { flex-direction: row; }
+.ui-scroll-content { flex-shrink: 0; flex-grow: 0; }
+.ui-scroll-content > * { flex-shrink: 0; }
 .ui-input {
     flex-grow: 1;
     min-width: 96px;
+    overflow: hidden;
     min-height: 32px;
     margin: 4px;
     padding: 4px 8px;

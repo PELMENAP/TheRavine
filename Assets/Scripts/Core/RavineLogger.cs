@@ -32,11 +32,6 @@ public class RavineLogger : IDisposable
     private const string WarningPrefix = "[WARNING] ";
     private const string InfoPrefix = "[INFO] ";
     private const string CriticalPrefix = "[CRITICAL] ";
-    
-    private const string StyledErrorPrefix = "<color=red>[ERROR]</color> ";
-    private const string StyledWarningPrefix = "<color=orange>[WARNING]</color> ";
-    private const string StyledInfoPrefix = "<color=green>[INFO]</color> ";
-    private const string StyledCriticalPrefix = "<color=purple><b>[CRITICAL]</b></color> ";
 
     public RavineLogger(Action<string> onMessageDisplayTerminal, string logFileName = "game_log.txt")
     {
@@ -78,7 +73,6 @@ public class RavineLogger : IDisposable
         }
 
         string logMessage = ZString.Concat(ErrorPrefix, message);
-        string styledMessage = ZString.Concat(StyledErrorPrefix, message);
         
         if (isDebugBuild)
         {
@@ -86,7 +80,7 @@ public class RavineLogger : IDisposable
         }
         
         WriteToFile(logMessage, true);
-        DisplayInGameConsole(styledMessage);
+        DisplayInGameConsole(logMessage);
 
         if (!seen)
             RememberError(message);
@@ -98,7 +92,6 @@ public class RavineLogger : IDisposable
     public void LogWarning(string message)
     {
         string logMessage = ZString.Concat(WarningPrefix, message);
-        string styledMessage = ZString.Concat(StyledWarningPrefix, message);
         
         if (isDebugBuild)
         {
@@ -106,13 +99,12 @@ public class RavineLogger : IDisposable
         }
         
         WriteToFile(logMessage);
-        DisplayInGameConsole(styledMessage);
+        DisplayInGameConsole(logMessage);
     }
 
     public void LogInfo(string message)
     {
         string logMessage = ZString.Concat(InfoPrefix, message);
-        string styledMessage = ZString.Concat(StyledInfoPrefix, message);
         
         if (isDebugBuild)
         {
@@ -120,7 +112,7 @@ public class RavineLogger : IDisposable
         }
         
         WriteToFile(logMessage);
-        DisplayInGameConsole(styledMessage);
+        DisplayInGameConsole(logMessage);
     }
 
     public void LogCritical(string message)
@@ -128,7 +120,6 @@ public class RavineLogger : IDisposable
         criticalErrorNumber++;
         
         string logMessage = ZString.Concat(CriticalPrefix, message);
-        string styledMessage = ZString.Concat(StyledCriticalPrefix, message);
         
         if (isDebugBuild)
         {
@@ -136,7 +127,7 @@ public class RavineLogger : IDisposable
         }
         
         WriteToFile(logMessage, true);
-        DisplayInGameConsole(styledMessage);
+        DisplayInGameConsole(logMessage);
 
         if (criticalErrorNumber > maxCriticalNumber)
             StopApplication();
@@ -199,12 +190,12 @@ public class RavineLogger : IDisposable
                 Debug.LogError(ZString.Concat(ErrorPrefix, errorMsg));
             }
             
-            onMessageDisplayTerminal?.Invoke(ZString.Concat(StyledErrorPrefix, errorMsg));
+            onMessageDisplayTerminal?.Invoke(ZString.Concat(ErrorPrefix, errorMsg));
         }
         pending.Clear();
     }
 
-    private void DisplayInGameConsole(string styledMessage)
+    private void DisplayInGameConsole(string message)
     {
         if (onMessageDisplayTerminal == null)
         {
@@ -213,7 +204,7 @@ public class RavineLogger : IDisposable
         }
         else
         {
-            onMessageDisplayTerminal.Invoke(styledMessage);
+            onMessageDisplayTerminal.Invoke(message);
         }
     }
 
@@ -224,7 +215,7 @@ public class RavineLogger : IDisposable
         Debug.LogError(criticalMsg);
         WriteToFile(ZString.Concat(CriticalPrefix, criticalMsg), true);
         
-        onMessageDisplayTerminal?.Invoke(ZString.Concat(StyledCriticalPrefix, criticalMsg));
+        onMessageDisplayTerminal?.Invoke(ZString.Concat(CriticalPrefix, criticalMsg));
         
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;

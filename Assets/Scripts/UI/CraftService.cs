@@ -33,12 +33,15 @@ namespace TheRavine.Inventory
         private bool resultSeen;
         private bool cellsShown;
         public bool ReadoutShown => panel != null && panel.IsShown;
-        private UnityEngine.UIElements.VisualElement readout;
+        private UnityEngine.UIElements.VisualElement readout, returns;
 
-        public void Build(UnityEngine.UIElements.VisualElement parent, UnityEngine.UIElements.VisualElement actions, UIInventorySlot[] slots)
+        public void Build(UnityEngine.UIElements.VisualElement parent, UnityEngine.UIElements.VisualElement actions,
+            UnityEngine.UIElements.VisualElement returns, UIInventorySlot[] slots)
         {
             craftCells = Array.FindAll(slots, cell => cell.Kind == SlotKind.Craft);
             returnCells = Array.FindAll(slots, cell => cell.Kind == SlotKind.CraftSpare || cell.Kind == SlotKind.CraftResult);
+            this.returns = returns;
+            UiKit.Show(returns, false);
             readout = parent;
             craftPresenter.Build(actions, OnCraftAction);
         }
@@ -69,8 +72,14 @@ namespace TheRavine.Inventory
 
         public bool OnInventoryCraftCheck(object sender)
         {
+            bool any = false;
             foreach (var cell in returnCells)
-                UiKit.Show(cell.View, cell.slot != null && !cell.slot.isEmpty);
+            {
+                bool filled = cell.slot != null && !cell.slot.isEmpty;
+                any |= filled;
+                UiKit.Show(cell.View, filled);
+            }
+            UiKit.Show(returns, any);
             if (!ReferenceEquals(sender, this)) refusal = CraftRefusal.None;
             if (inProcess)
             {
@@ -129,6 +138,7 @@ namespace TheRavine.Inventory
             CraftReading reading = CraftView.Read(lack, in mix, in shift, catalog, player.ToldRecipes, in r);
             panel.SetReading(in reading, catalog, refusal, reading.Known ? TitleOf(catalog.At(reading.Recipe).ResultId) : null);
             panel.SetSurroundings(present, ambient, !inProcess);
+            UiKit.Show(readout, true);
             panel.Show();
         }
 
@@ -136,6 +146,7 @@ namespace TheRavine.Inventory
         {
             if (!inProcess) ambient = CraftAmbient.None;
             panel.Hide();
+            UiKit.Show(readout, false);
         }
 
         private string TitleOf(int objectId) => objects.GetInfo(objectId)?.InventoryItemInfo?.title;
@@ -258,6 +269,7 @@ namespace TheRavine.Inventory
             craftPresenter.ShownChanged -= OnCellsShown;
             if (panel != null) panel.Close();
             panel = null;
+            UiKit.Show(readout, false);
             _cts.Cancel();
             _cts.Dispose();
         }

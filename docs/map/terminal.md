@@ -109,7 +109,7 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 - `PointCloudRecognizerPlus` compares both ways: unmatched template points add to the distance. Below `minScore` nothing is dispatched.
 - Entries of one name are samples of one gesture (`MaxSamples`); the closest sample decides.
 - `GestureLibraryView` keeps one `GestureEntryItem` row per name; `GesturePreview` draws the sample on show, with Painter2D in a pooled row.
-- `GestureRecognizer` uses the gameplay actions for Alt drawing and UI input for recording in the library. Renaming updates all samples together. Sheet: `Assets/Resources/UI/GestureEditor.uss`.
+- `GestureRecognizer` uses left Alt. Tap to open or close the library. Hold to toggle the drawing pad, then tap to recognise strokes. Sheet `Assets/Resources/UI/GestureEditor.uss`.
 - `GestureCommandBus` dispatches a recognised gesture; `Terminal` sends a name that is a number to `get`, any other to `ProcessInput`.
 
 ## Invariants

@@ -45,6 +45,18 @@ public class RavineLoggerTests
     }
 
     [Test]
+    public void TerminalReceivesPlainPrefixesAndLiteralMessages()
+    {
+        _logger.Dispose();
+        string output = null;
+        _logger = new RavineLogger(line => output = line, _fileName);
+        _logger.LogInfo("value < limit");
+        Assert.AreEqual("[INFO] value < limit", output);
+        LogExpectedError("missing file");
+        Assert.AreEqual("[ERROR] missing file", output);
+    }
+
+    [Test]
     public void RepeatedMessageIsStoredOnce()
     {
         LogExpectedError("same");

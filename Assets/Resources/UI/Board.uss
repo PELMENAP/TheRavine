@@ -1,5 +1,7 @@
-.log-list {
+.log-list, .chronicle-list {
     flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
 }
 
 .log-row {
@@ -15,6 +17,8 @@
 }
 
 .log-row__text {
+    min-width: 0;
+    flex-basis: 0;
     flex-grow: 1;
     flex-shrink: 1;
     font-size: 14px;
@@ -26,12 +30,10 @@
 }
 
 .board-main {
+    min-width: 0;
+    flex-basis: 0;
     flex-grow: 1;
     flex-shrink: 1;
-}
-
-.chronicle-list {
-    flex-grow: 1;
 }
 
 .chronicle-stake {
@@ -52,6 +54,7 @@
 }
 
 .chronicle-row {
+    flex-shrink: 0;
     width: 49%;
     margin-bottom: 8px;
     padding-left: 12px;
@@ -101,6 +104,8 @@
 
 .board-side {
     width: 376px;
+    max-width: 48%;
+    flex-shrink: 0;
     margin-left: 24px;
 }
 
@@ -109,6 +114,7 @@
 }
 
 .board-row {
+    flex-shrink: 0;
     min-height: 24px;
     font-size: 12px;
     white-space: normal;

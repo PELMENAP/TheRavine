@@ -17,22 +17,31 @@ namespace TheRavine.Inventory
         private MainComponent playerMainComponent;
         private VisualElement root;
         private Image ghost, image;
-        private Label text, title;
-        private UIInventorySlot source;
+        private Label text, title, stack;
+        private ScrollView inspection;
+        private UIInventorySlot selected;
+        private IInventoryItem inspected;
+        private ItemQuality inspectedQuality;
+        private int shownAmount;
+        private UIInventorySlot source, destination;
         private int pointer = -1;
 
-        public void Build(VisualElement root, VisualElement detail, UIInventory owner)
+        public void Build(VisualElement root, ScrollView detail, UIInventory owner)
         {
             this.root = root;
             _uiInventory = owner;
-            image = UiKit.Add(detail, new Image(), "inventory-preview");
-            title = UiKit.Text(detail, "");
+            inspection = detail;
+            var summary = UiKit.Box(detail, "inventory-summary");
+            image = UiKit.Add(summary, new Image { scaleMode = ScaleMode.ScaleToFit }, "inventory-preview");
+            var caption = UiKit.Box(summary, "inventory-caption");
+            title = UiKit.Text(caption, "", "inventory-name");
+            stack = UiKit.Text(caption, "", "inventory-amount");
             text = UiStyle.Reading(UiKit.Text(detail, "", "reading"));
             ghost = UiKit.Add(root, new Image { pickingMode = PickingMode.Ignore }, "inventory-ghost");
             UiKit.Show(ghost, false);
             if (contextMenu == null) contextMenu = gameObject.AddComponent<UIItemContextMenu>();
             contextMenu.Build(root);
-            root.RegisterCallback<PointerDownEvent>(Down);
+            root.RegisterCallback<PointerDownEvent>(Down, TrickleDown.TrickleDown);
             root.RegisterCallback<PointerMoveEvent>(Move);
             root.RegisterCallback<PointerUpEvent>(Up);
             root.RegisterCallback<PointerCancelEvent>(e => { if (pointer == e.pointerId) Cancel(); });
@@ -50,14 +59,51 @@ namespace TheRavine.Inventory
             contextMenu.SetUp(inventoryModel, entity, _uiInventory);
         }
 
+        public void RefreshInspection(UIInventorySlot fallback)
+        {
+            Inspect(selected?.slot?.isEmpty == false ? selected : fallback);
+        }
+
+        private void Inspect(UIInventorySlot cell)
+        {
+            if (selected != cell)
+            {
+                selected?.View.RemoveFromClassList("inventory-inspected");
+                selected = cell;
+                selected?.View.AddToClassList("inventory-inspected");
+                inspection.scrollOffset = Vector2.zero;
+            }
+            var item = cell?.slot?.item;
+            if (item == null)
+            {
+                inspected = null;
+                image.sprite = null;
+                UiKit.Show(image, false);
+                UiKit.Set(title, "Нет предметов");
+                UiKit.Set(text, "");
+                UiKit.Set(stack, "");
+                return;
+            }
+            if (inspected != item || !inspectedQuality.Equals(cell.slot.quality))
+            {
+                inspected = item;
+                inspectedQuality = cell.slot.quality;
+                shownAmount = -1;
+                UiKit.Set(title, string.IsNullOrEmpty(item.info.title) ? item.info.id : item.info.title, 80);
+                image.sprite = item.info.infoSprite != null ? item.info.infoSprite : item.info.spriteIcon;
+                UiKit.Show(image, image.sprite != null);
+                UiKit.Set(text, descriptionRegistry.Get(item, playerMainComponent.GetClientID(), playerMainComponent.GetPlayerContext()), 2048);
+            }
+            if (shownAmount == cell.slot.amount) return;
+            shownAmount = cell.slot.amount;
+            UiKit.Set(stack, $"{shownAmount} / {cell.slot.capacity}");
+        }
+
         private void Down(PointerDownEvent e)
         {
-            if (pointer >= 0 || inventoryModel == null || !_uiInventory.IsOpen || e.button != 0 && e.button != 1) return;
+            if (pointer >= 0 || contextMenu.IsOpen || inventoryModel == null || !_uiInventory.IsOpen || e.button != 0 && e.button != 1) return;
             if ((e.target as VisualElement)?.userData is not UIInventorySlot cell || cell.slot == null || cell.slot.isEmpty) return;
-            var item = cell.slot.item;
-            UiKit.Set(title, item.info.title, 80);
-            image.sprite = item.info.infoSprite;
-            UiKit.Set(text, descriptionRegistry.Get(item, playerMainComponent.GetClientID(), playerMainComponent.GetPlayerContext()), 2048);
+            Inspect(cell);
             if (e.button == 1)
             {
                 contextMenu.Open(cell, e.position);
@@ -66,7 +112,7 @@ namespace TheRavine.Inventory
             source = cell;
             pointer = e.pointerId;
             root.CapturePointer(pointer);
-            ghost.sprite = item.info.spriteIcon;
+            ghost.sprite = cell.slot.item.info.spriteIcon;
             Position(e.position);
             UiKit.Show(ghost, true);
             e.StopPropagation();
@@ -81,7 +127,18 @@ namespace TheRavine.Inventory
 
         private void Move(PointerMoveEvent e)
         {
-            if (pointer == e.pointerId) Position(e.position);
+            if (pointer != e.pointerId) return;
+            Position(e.position);
+            var over = root.panel.Pick(e.position)?.userData as UIInventorySlot;
+            SetDestination(over == source ? null : over);
+        }
+
+        private void SetDestination(UIInventorySlot next)
+        {
+            if (destination == next) return;
+            destination?.View.RemoveFromClassList("inventory-drop");
+            destination = next;
+            destination?.View.AddToClassList("inventory-drop");
         }
 
         private void Up(PointerUpEvent e)
@@ -96,13 +153,20 @@ namespace TheRavine.Inventory
                 if (e.pointerType == UnityEngine.UIElements.PointerType.touch) contextMenu.Open(from, e.position);
                 return;
             }
-            inventoryModel.TransitFromSlotToSlot(this, from.slot, to.slot);
-            from.Refresh();
-            to.Refresh();
+            if (inventoryModel.TransitFromSlotToSlot(this, from.slot, to.slot)) Inspect(to);
+        }
+
+        public void HideInspection()
+        {
+            Cancel();
+            selected?.View.RemoveFromClassList("inventory-inspected");
+            selected = null;
+            inspected = null;
         }
 
         public void Cancel()
         {
+            SetDestination(null);
             int id = pointer;
             pointer = -1;
             source = null;
@@ -117,9 +181,7 @@ namespace TheRavine.Inventory
             contextMenu.TearDown();
             inventoryModel = null;
             playerMainComponent = null;
-            image.sprite = null;
-            UiKit.Set(text, "");
-            UiKit.Set(title, "");
+            Inspect(null);
         }
     }
 }

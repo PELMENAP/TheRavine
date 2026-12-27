@@ -53,13 +53,19 @@ public static class UiKit
         return field;
     }
 
-    public static ScrollView Scroll(VisualElement parent)
+    public static ScrollView Scroll(VisualElement parent, string style = "ui-scroll", ScrollViewMode mode = ScrollViewMode.Vertical)
     {
-        return Add(parent, new ScrollView(ScrollViewMode.Vertical)
+        var view = new ScrollView(mode)
         {
             verticalScrollerVisibility = ScrollerVisibility.Hidden,
             horizontalScrollerVisibility = ScrollerVisibility.Hidden
-        }, "ui-scroll");
+        };
+        // Our runtime theme is empty. The viewport must clip and the content must retain its natural height.
+        view.AddToClassList("ui-clip");
+        view.contentViewport.AddToClassList("ui-viewport");
+        if (view.contentViewport.parent != view) view.contentViewport.parent.AddToClassList("ui-scroll-body");
+        view.contentContainer.AddToClassList("ui-scroll-content");
+        return Add(parent, view, style);
     }
 
     public static VisualElement Window(VisualElement parent, string style)

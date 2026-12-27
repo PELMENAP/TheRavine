@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 27 | 2015 |
+| `Assets/Scripts/Core` | 27 | 2012 |
 | `Assets/Scripts/Core/Interface` | 1 | 171 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
@@ -66,7 +66,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3278 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1621 |
-| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 258 |
+| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 273 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 414 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 300 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 83 |
@@ -112,10 +112,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
 | `Assets/Scripts/Terminal` | 17 | 2635 |
-| `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 921 |
-| `Assets/Scripts/Terminal/Rive` | 9 | 1381 |
+| `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 930 |
+| `Assets/Scripts/Terminal/Rive` | 9 | 1380 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
-| `Assets/Scripts/UI` | 2 | 302 |
+| `Assets/Scripts/UI` | 2 | 314 |
 | `Assets/Scripts/UI/Body` | 10 | 1152 |
 | `Assets/Scripts/UI/Chronicle` | 3 | 180 |
 | `Assets/Scripts/UI/Colony` | 9 | 1018 |
@@ -124,7 +124,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Fight` | 5 | 562 |
 | `Assets/Scripts/UI/Guide` | 10 | 929 |
 | `Assets/Scripts/UI/Hints` | 6 | 836 |
-| `Assets/Scripts/UI/Inventory` | 21 | 2458 |
+| `Assets/Scripts/UI/Inventory` | 21 | 2678 |
 | `Assets/Scripts/UI/Log` | 3 | 153 |
 | `Assets/Scripts/UI/Market` | 8 | 1142 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |
@@ -132,8 +132,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/SkillGraph` | 8 | 913 |
 | `Assets/Scripts/UI/Slot` | 5 | 858 |
 | `Assets/Scripts/UI/View` | 3 | 226 |
-| `Assets/Scripts/UI/Windows` | 2 | 299 |
-| `Assets/Tests/EditMode` | 272 | 58563 |
+| `Assets/Scripts/UI/Windows` | 2 | 288 |
+| `Assets/Tests/EditMode` | 272 | 58597 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies

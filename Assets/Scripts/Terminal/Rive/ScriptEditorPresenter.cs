@@ -34,8 +34,7 @@ namespace TheRavine.Base
             var body = UiKit.Box(editorPanel, "rive-body");
             files = UiKit.Scroll(body);
             files.AddToClassList("rive-files");
-            var source = UiKit.Add(body, new ScrollView(ScrollViewMode.VerticalAndHorizontal), "rive-scroll");
-            source.verticalScrollerVisibility = source.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            var source = UiKit.Scroll(body, "rive-scroll", ScrollViewMode.VerticalAndHorizontal);
             var code = UiKit.Box(source, "rive-code");
             numbers = UiKit.Text(code, "", "rive-numbers");
             editorInputField = UiKit.Input(code, RiveParser.MaxSourceLength, true);

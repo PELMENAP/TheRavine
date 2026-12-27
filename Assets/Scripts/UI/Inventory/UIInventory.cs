@@ -19,6 +19,7 @@ namespace TheRavine.Inventory
     public sealed partial class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules, IInventoryDrain, IInventoryGrant
     {
         [SerializeField] private List<SlotKind> slotKinds = DefaultSlotKinds();
+        [SerializeField, Min(0)] private int pocketSlots = 10;
         [SerializeField] private DataItems dataItems;
         [SerializeField] private CraftService craftService;
         [SerializeField] private UIDragger uIDragger;
@@ -283,6 +284,7 @@ namespace TheRavine.Inventory
             playerEventBus.Subscribe<CourtResultEvent>(OnCourtResult);
             playerEventBus.Subscribe<CourtOutcomeEvent>(OnCourtOutcome);
             craftService.OnInventoryCraftCheck(this);
+            RefreshInspection();
         }
 
 #if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
@@ -665,6 +667,7 @@ namespace TheRavine.Inventory
         {
             if (player == null) return;
             craftService.OnInventoryCraftCheck(sender);
+            RefreshInspection();
             if (player.IsRemoteOwner) { layoutDirty = true; layoutSequence = 0; nextLayoutSend = 0; }
             SaveInventory();
         }
