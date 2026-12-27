@@ -84,7 +84,6 @@ namespace TheRavine.Base
 
         private void BuildMenu()
         {
-            UiKit.Retire(GetComponentInParent<Canvas>());
             layer = new UiLayer("Menu", 80);
             var menu = UiKit.Window(UiKit.Box(layer.Root, "window-backdrop"), "menu");
             UiKit.Text(menu, "THE RAVINE", "menu-title");
@@ -110,7 +109,7 @@ namespace TheRavine.Base
             });
 #endif
             UiKit.Press(nav, "Выйти", QuitGame);
-            gameObject.AddComponent<WorldManagerUI>().Build(worlds, nav);
+            (GetComponent<WorldManagerUI>() ?? gameObject.AddComponent<WorldManagerUI>()).Build(worlds, nav);
             (GetComponentInChildren<SettingsUI>(true) ?? gameObject.AddComponent<SettingsUI>()).Build(settings);
             controller = GetComponentInChildren<NetworkUIController>(true);
             if (controller == null) controller = FindFirstObjectByType<NetworkUIController>(FindObjectsInactive.Include);

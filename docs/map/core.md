@@ -92,7 +92,8 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 ## Input
 
-- `UiLayer` owns the document and panel assets. `UiKit` builds controls and disables legacy canvases at runtime. Shared styles and fonts: `Assets/Scripts/Core/UiStyle.cs`.
+- `UiLayer` owns the document and panel assets. `UiKit` builds controls. `Assets/Scripts/Core/UiStyle.cs` supplies styles and checks pointer hits on attached panels for `CameraInputController`.
+- Tools/Ravine/UI/Migrate to UI Toolkit (`Assets/Scripts/Editor/UiToolkitMigration.cs`) moves controllers, reconnects services and removes unused UI prefabs.
 - `MenuMainScript` builds the world list, global settings and `NetworkUIController`. Only a loaded world can start a server.
 - `PauseUI` switches the player control mode and action maps. Only the authority can save. Leaving goes through `Bootstrap.SwitchToMainMenu`.
 

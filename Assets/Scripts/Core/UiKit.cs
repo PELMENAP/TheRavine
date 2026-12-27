@@ -2,19 +2,8 @@ using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// A scene may still carry serialized components for the old layout. Its controllers
-// stay alive for bootstrap and input, but the old drawing and hit testing must stop.
 public static class UiKit
 {
-    public static void Retire(Canvas canvas)
-    {
-        if (canvas == null) return;
-        var group = canvas.GetComponent<CanvasGroup>() ?? canvas.gameObject.AddComponent<CanvasGroup>();
-        group.alpha = 0;
-        group.interactable = group.blocksRaycasts = false;
-        foreach (var child in canvas.GetComponentsInChildren<Canvas>(true)) child.enabled = false;
-    }
-
     public static string Limit(string text, int length = 256)
     {
         if (string.IsNullOrEmpty(text)) return string.Empty;

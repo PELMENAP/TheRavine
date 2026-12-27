@@ -3,11 +3,12 @@ using UnityEngine.UIElements;
 
 namespace TheRavine.InventoryElements
 {
-    public class UIInventoryItem : MonoBehaviour
+    public sealed class UIInventoryItem
     {
         private Image icon;
         private Label amount;
         private VisualElement notch;
+        private bool flawed;
         private int shownAmount = -1;
         public IInventoryItem item { get; private set; }
 
@@ -17,6 +18,7 @@ namespace TheRavine.InventoryElements
             amount = UiKit.Text(parent, "", "inventory-count");
             notch = UiKit.Box(parent, "inventory-notch");
             notch.pickingMode = PickingMode.Ignore;
+            flawed = false;
             shownAmount = -1;
             UiKit.Show(notch, false);
             UiKit.Show(amount, false);
@@ -37,9 +39,11 @@ namespace TheRavine.InventoryElements
 
         public void Mark(ItemQuality quality)
         {
-            if (icon == null) return;
-            icon.EnableInClassList("inventory-flawed", !quality.IsSound);
-            UiKit.Show(notch, !quality.IsSound);
+            bool showFlaw = !quality.IsSound;
+            if (icon == null || flawed == showFlaw) return;
+            flawed = showFlaw;
+            icon.EnableInClassList("inventory-flawed", flawed);
+            UiKit.Show(notch, flawed);
         }
     }
 }

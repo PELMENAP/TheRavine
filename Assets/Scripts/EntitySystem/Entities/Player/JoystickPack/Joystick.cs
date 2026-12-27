@@ -29,7 +29,6 @@ public class Joystick : MonoBehaviour
     private void Build()
     {
         if (layer != null) return;
-        UiKit.Retire(GetComponentInParent<Canvas>(true));
         layer = new UiLayer("Overlay", 40);
         pad = UiKit.Box(layer.Root, "stick");
         handle = UiKit.Box(pad, "stick-handle");

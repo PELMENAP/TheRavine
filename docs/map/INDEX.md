@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 27 | 2004 |
+| `Assets/Scripts/Core` | 27 | 2015 |
 | `Assets/Scripts/Core/Interface` | 1 | 171 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
@@ -21,8 +21,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 47 | 8927 |
-| `Assets/Scripts/EntitySystem` | 10 | 1402 |
+| `Assets/Scripts/Editor` | 48 | 9219 |
+| `Assets/Scripts/EntitySystem` | 10 | 1386 |
 | `Assets/Scripts/EntitySystem/AI` | 18 | 3961 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3640 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
@@ -57,18 +57,18 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 380 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6725 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6736 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3163 |
-| `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 145 |
+| `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 144 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3278 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1621 |
-| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 259 |
-| `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 422 |
-| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 311 |
+| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 258 |
+| `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 414 |
+| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 300 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 83 |
 | `Assets/Scripts/Model/BehavioursMap` | 5 | 170 |
 | `Assets/Scripts/Model/BehavioursMap/Aim` | 2 | 35 |
@@ -111,11 +111,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 17 | 2636 |
-| `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 922 |
+| `Assets/Scripts/Terminal` | 17 | 2635 |
+| `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 921 |
 | `Assets/Scripts/Terminal/Rive` | 9 | 1381 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
-| `Assets/Scripts/UI` | 2 | 320 |
+| `Assets/Scripts/UI` | 2 | 302 |
 | `Assets/Scripts/UI/Body` | 10 | 1152 |
 | `Assets/Scripts/UI/Chronicle` | 3 | 180 |
 | `Assets/Scripts/UI/Colony` | 9 | 1018 |
@@ -124,16 +124,16 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Fight` | 5 | 562 |
 | `Assets/Scripts/UI/Guide` | 10 | 929 |
 | `Assets/Scripts/UI/Hints` | 6 | 836 |
-| `Assets/Scripts/UI/Inventory` | 21 | 2464 |
+| `Assets/Scripts/UI/Inventory` | 21 | 2458 |
 | `Assets/Scripts/UI/Log` | 3 | 153 |
 | `Assets/Scripts/UI/Market` | 8 | 1142 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |
-| `Assets/Scripts/UI/Settings` | 5 | 490 |
+| `Assets/Scripts/UI/Settings` | 5 | 488 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 913 |
 | `Assets/Scripts/UI/Slot` | 5 | 858 |
 | `Assets/Scripts/UI/View` | 3 | 226 |
 | `Assets/Scripts/UI/Windows` | 2 | 299 |
-| `Assets/Tests/EditMode` | 272 | 58550 |
+| `Assets/Tests/EditMode` | 272 | 58563 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -395,7 +395,6 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ExpressionStatementNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 136 |
 | Extension | class | `Assets/Scripts/Core/Utilities/Extentions.cs` | 7 |
 | Facet | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 29 |
-| FaderOnTransit | class | `Assets/Scripts/Core/Fader.cs` | 6 |
 | FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 342 |
 | FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 513 |
 | FarMode | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 250 |

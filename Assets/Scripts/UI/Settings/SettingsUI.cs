@@ -11,7 +11,6 @@ namespace TheRavine.Base
 {
     public sealed class SettingsUI : MonoBehaviour
     {
-        [SerializeField] private GameObject profiler;
         [SerializeField] private float saveDebounceSeconds = 0.5f;
 
         private GlobalSettingsController _controller;
@@ -78,7 +77,6 @@ namespace TheRavine.Base
                 master.SetValueWithoutNotify(s.masterVolume);
                 music.SetValueWithoutNotify(s.musicVolume);
                 effects.SetValueWithoutNotify(s.sfxVolume);
-                if (profiler != null) profiler.SetActive(s.enableProfiling);
             }).AddTo(_disposables);
         }
 

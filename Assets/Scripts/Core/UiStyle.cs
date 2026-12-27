@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -9,6 +10,25 @@ public static class UiStyle
     private const string MonoPath = "UI/Fonts/SourceCodePro-Regular";
     private const string ReadingPath = "UI/Fonts/Inter";
     private const string BuiltinFont = "LegacyRuntime.ttf";
+
+    private static readonly HashSet<VisualElement> Roots = new();
+
+    // Input System reports coordinates from the bottom left, UI Toolkit from the top left.
+    public static bool IsOverUi(Vector2 position)
+    {
+        position.y = Screen.height - position.y;
+        foreach (var root in Roots)
+        {
+            var panel = root.panel;
+            if (panel == null) continue;
+            var hit = panel.Pick(RuntimePanelUtils.ScreenToPanel(panel, position));
+            if (hit != null && hit != root && root.Contains(hit)) return true;
+        }
+        return false;
+    }
+
+    private static void Attach(AttachToPanelEvent evt) => Roots.Add((VisualElement)evt.currentTarget);
+    private static void Detach(DetachFromPanelEvent evt) => Roots.Remove((VisualElement)evt.currentTarget);
 
     // The caller owns both objects and destroys them with the panel.
     public static PanelSettings CreateSettings(int sortingOrder, out ThemeStyleSheet theme)
@@ -27,6 +47,9 @@ public static class UiStyle
     // Stretches the root over the screen; the sheets are added after the tokens, in order.
     public static void Apply(VisualElement root, params string[] sheets)
     {
+        root.RegisterCallback<AttachToPanelEvent>(Attach);
+        root.RegisterCallback<DetachFromPanelEvent>(Detach);
+        if (root.panel != null) Roots.Add(root);
         AddSheet(root, TokensSheet);
         for (int i = 0; i < sheets.Length; i++) AddSheet(root, sheets[i]);
         SetFont(root, MonoPath);

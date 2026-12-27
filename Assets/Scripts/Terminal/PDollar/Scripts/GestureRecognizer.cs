@@ -53,7 +53,6 @@ namespace TheRavine.Extensions
         {
             if (!GraphicsDeviceAvailability.HasDevice) return;
             actions = ServiceLocator.GetService<ActionMapController>();
-            UiKit.Retire(GetComponentInParent<Canvas>(true));
             layer = new UiLayer("GestureEditor", 75, transform);
             open = UiKit.Press(layer.Root, "Жесты", ChangeSettings);
             open.AddToClassList("gesture-open");

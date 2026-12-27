@@ -1,9 +1,7 @@
-using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.EnhancedTouch;
 using UnityEngine.InputSystem.Utilities;
@@ -21,8 +19,6 @@ namespace TheRavine.EntityControl
         private readonly EventBus _bus;
         private readonly GlobalSettingsController _settings;
         private readonly CancellationTokenSource _cts = new();
-        private readonly List<RaycastResult> _hits = new(8);
-        private PointerEventData _pointer;
 
         private float _scale;
         private float _yaw;
@@ -170,7 +166,7 @@ namespace TheRavine.EntityControl
         {
             _touchId = touchId;
             _pressTime = Time.unscaledTimeAsDouble;
-            _gesture.Begin(position, new float2(Screen.width, Screen.height), IsOverUi(position));
+            _gesture.Begin(position, new float2(Screen.width, Screen.height), UiStyle.IsOverUi(position));
             _bus.Invoke(null, new ViewPress { OverUi = _gesture.OverUi });
         }
 
@@ -204,18 +200,6 @@ namespace TheRavine.EntityControl
                 _bus.Invoke(null, new ViewClick { Position = _gesture.Start, OverUi = _gesture.OverUi });
             else if (canceled)
                 _bus.Invoke(null, new ViewPressLost());
-        }
-
-        private bool IsOverUi(Vector2 position)
-        {
-            EventSystem eventSystem = EventSystem.current;
-            if (eventSystem == null) return false;
-
-            _pointer ??= new PointerEventData(eventSystem);
-            _pointer.position = position;
-            _hits.Clear();
-            eventSystem.RaycastAll(_pointer, _hits);
-            return _hits.Count > 0;
         }
 
         public void Turn(float degrees)

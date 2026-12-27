@@ -40,7 +40,6 @@ namespace TheRavine.Base
 
         private void Build()
         {
-            UiKit.Retire(GetComponentInParent<Canvas>(true));
             layer = new UiLayer("Terminal", 120, transform);
             var touch = UiKit.Press(layer.Root, ">_", SetActiveTerminal);
             touch.AddToClassList("terminal-touch");

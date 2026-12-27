@@ -18,7 +18,7 @@ namespace TheRavine.Inventory
 {
     public sealed partial class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules, IInventoryDrain, IInventoryGrant
     {
-        [SerializeField] private UIInventorySlot[] activeCells;
+        [SerializeField] private List<SlotKind> slotKinds = DefaultSlotKinds();
         [SerializeField] private DataItems dataItems;
         [SerializeField] private CraftService craftService;
         [SerializeField] private UIDragger uIDragger;
@@ -56,7 +56,7 @@ namespace TheRavine.Inventory
         private ColonyCuePresenter colonyCue;
         private WellbeingPresenter wellbeing;
         private ColonyActPresenter colonyAct;
-        private UIInventorySlot[] uiSlots;
+        private UIInventorySlot[] uiSlots, activeCells;
         private bool layoutDirty;
         private double nextLayoutSend;
         private ulong layoutSequence;
@@ -94,33 +94,10 @@ namespace TheRavine.Inventory
             objectSystem = ServiceLocator.GetService<ObjectSystem>();
             worldRegistry = ServiceLocator.GetService<WorldRegistry>();
 
-            var slotList = new List<UIInventorySlot>();
-            var uiSlot = GetComponentsInChildren<UIInventorySlot>();
-            for (int i = 0; i < uiSlot.Length; i++) AddUniqueSlot(slotList, uiSlot[i]);
-            for (int i = 0; i < activeCells.Length; i++)
-            {
-                if (activeCells[i] == null) continue;
-                activeCells[i].SetKind(SlotKind.Hotbar);
-                AddUniqueSlot(slotList, activeCells[i]);
-            }
-            var craftCells = craftService.CraftCells;
-            for (int i = 0; i < craftCells.Count; i++)
-            {
-                if (craftCells[i] == null) continue;
-                craftCells[i].SetKind(i < CraftMix.MaxParts ? SlotKind.Craft : SlotKind.CraftSpare);
-                AddUniqueSlot(slotList, craftCells[i]);
-            }
-            if (craftService.ResultCell != null)
-            {
-                craftService.ResultCell.SetKind(SlotKind.CraftResult);
-                AddUniqueSlot(slotList, craftService.ResultCell);
-            }
-
-            var kinds = new SlotKind[slotList.Count];
-            for (int i = 0; i < kinds.Length; i++) kinds[i] = slotList[i].Kind;
-            SlotKinds = kinds;
-
-            eventDrivenInventoryProxy = new EventDrivenInventoryProxy(kinds);
+            SlotKinds = slotKinds.ToArray();
+            uiSlots = Array.ConvertAll(SlotKinds, kind => new UIInventorySlot(kind));
+            activeCells = Array.FindAll(uiSlots, cell => cell.Kind == SlotKind.Hotbar);
+            eventDrivenInventoryProxy = new EventDrivenInventoryProxy(SlotKinds);
             ServiceLocator.Register(eventDrivenInventoryProxy);
             ServiceLocator.Register<IPlacementSource>(this);
             ServiceLocator.Register<IInventoryLayoutRules>(this);
@@ -128,7 +105,6 @@ namespace TheRavine.Inventory
             ServiceLocator.Register<IInventoryGrant>(this);
 
             infoManager = new InfoManager(dataItems);
-            uiSlots = slotList.ToArray();
             tester = new InventoryTester(uiSlots, infoManager, eventDrivenInventoryProxy);
             // The server needs slot layout rules, but has no local HUD or input.
             if (!GraphicsDeviceAvailability.HasDevice) return UniTask.CompletedTask;
@@ -161,7 +137,7 @@ namespace TheRavine.Inventory
             if (player != null || !WorldAuthority.TryGetLocalClientId(out ulong localId) || candidate is not PlayerEntity local ||
                 local.IsDisposed || local.GetEntityComponent<MainComponent>()?.GetClientID() != localId) return;
             player = local;
-            inventoryInputHandler.RegisterInput(local);
+            inventoryInputHandler.RegisterInput(local, activeCells.Length);
             uIDragger.SetUp(eventDrivenInventoryProxy, local.GetEntityComponent<MainComponent>(), local);
             craftService.SetUp(infoManager, eventDrivenInventoryProxy, objectSystem, local, OnCraftOutcome, OnCraftForeseen);
             await LoadInventoryDataAsync(local);
@@ -218,9 +194,26 @@ namespace TheRavine.Inventory
             tester.SetDataFromSerializableList(Array.Empty<SerializableInventorySlot>());
         }
 
-        private static void AddUniqueSlot(List<UIInventorySlot> list, UIInventorySlot slot)
+        // Indices in existing profiles follow the former Inventory hierarchy, then the hotbar.
+        private static List<SlotKind> DefaultSlotKinds()
         {
-            if (!list.Contains(slot)) list.Add(slot);
+            var kinds = new List<SlotKind> { SlotKind.CraftResult };
+            Add(SlotKind.Craft, CraftMix.MaxParts);
+            Add(SlotKind.CraftSpare, 8 - CraftMix.MaxParts);
+            Add(SlotKind.Bag, 50);
+            Add(SlotKind.Artifact, 8);
+            kinds.Add(SlotKind.Head);
+            kinds.Add(SlotKind.Chest);
+            kinds.Add(SlotKind.Legs);
+            kinds.Add(SlotKind.Boots);
+            Add(SlotKind.Bag, 10);
+            Add(SlotKind.Hotbar, 8);
+            return kinds;
+
+            void Add(SlotKind kind, int count)
+            {
+                for (int i = 0; i < count; i++) kinds.Add(kind);
+            }
         }
 
         private async UniTask LoadInventoryDataAsync(PlayerEntity playerData)
@@ -297,7 +290,7 @@ namespace TheRavine.Inventory
         {
             if (!Debug.isDebugBuild) return;
             int index = inventoryInputHandler.ActiveCellIndex - 1;
-            InventorySlot preferred = index >= 0 && index < activeCells.Length && activeCells[index] != null ? activeCells[index].slot : null;
+            InventorySlot preferred = index >= 0 && index < activeCells.Length ? activeCells[index].slot : null;
             for (int i = 0; i < DevBlockGrant.ItemIds.Length; i++)
             {
                 IInventoryItemInfo info = infoManager.FindInfo(DevBlockGrant.ItemIds[i]);
@@ -319,7 +312,7 @@ namespace TheRavine.Inventory
             }
 
             cell = activeCells[index];
-            return cell != null && cell.slot != null && !cell.slot.isEmpty;
+            return cell.slot != null && !cell.slot.isEmpty;
         }
 
         public bool HasPlaceableInActiveCell() =>

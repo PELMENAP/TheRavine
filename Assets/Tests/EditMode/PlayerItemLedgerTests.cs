@@ -96,25 +96,43 @@ public class PlayerItemLedgerTests
     }
 
     [Test]
+    public void InventoryDefaultsKeepSavedSlotIndices()
+    {
+        var root = new GameObject("Inventory");
+        try
+        {
+            var inventory = root.AddComponent<UIInventory>();
+            var kinds = (System.Collections.Generic.List<SlotKind>)typeof(UIInventory)
+                .GetField("slotKinds", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(inventory);
+            Assert.AreEqual(89, kinds.Count);
+            Assert.AreEqual(SlotKind.CraftResult, kinds[0]);
+            Assert.That(kinds.GetRange(1, 5), Is.All.EqualTo(SlotKind.Craft));
+            Assert.That(kinds.GetRange(6, 3), Is.All.EqualTo(SlotKind.CraftSpare));
+            Assert.That(kinds.GetRange(9, 50), Is.All.EqualTo(SlotKind.Bag));
+            Assert.That(kinds.GetRange(59, 8), Is.All.EqualTo(SlotKind.Artifact));
+            CollectionAssert.AreEqual(new[] { SlotKind.Head, SlotKind.Chest, SlotKind.Legs, SlotKind.Boots }, kinds.GetRange(67, 4));
+            Assert.That(kinds.GetRange(71, 10), Is.All.EqualTo(SlotKind.Bag));
+            Assert.That(kinds.GetRange(81, 8), Is.All.EqualTo(SlotKind.Hotbar));
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    [Test]
     public void InventoryUiMovesAndSplitsRoundTripThroughLedger()
     {
         _a.ConfigureForTests("stone", 8);
         var catalog = ScriptableObject.CreateInstance<DataItems>();
         typeof(DataItems).GetField("_data", BindingFlags.Instance | BindingFlags.NonPublic)
             .SetValue(catalog, new System.Collections.Generic.List<InventoryItemInfo> { _a });
-        var roots = new GameObject[4];
         var cells = new UIInventorySlot[4];
         var kinds = new[] { SlotKind.Bag, SlotKind.Bag, SlotKind.Bag, SlotKind.Hotbar };
         var proxy = new EventDrivenInventoryProxy(kinds);
         try
         {
-            for (int i = 0; i < roots.Length; i++)
-            {
-                roots[i] = new GameObject("inventory slot");
-                cells[i] = roots[i].AddComponent<UIInventorySlot>();
-                cells[i].SetKind(kinds[i]);
-                cells[i]._uiInventoryItem = roots[i].AddComponent<UIInventoryItem>();
-            }
+            for (int i = 0; i < cells.Length; i++) cells[i] = new UIInventorySlot(kinds[i]);
             var tester = new InventoryTester(cells, new InfoManager(catalog), proxy);
             tester.SetDataFromSerializableList(new[]
             {
@@ -138,7 +156,6 @@ public class PlayerItemLedgerTests
         finally
         {
             proxy.Dispose();
-            foreach (var root in roots) if (root != null) Object.DestroyImmediate(root);
             Object.DestroyImmediate(catalog);
         }
     }

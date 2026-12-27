@@ -1,7 +1,6 @@
 using UnityEngine;
 using Cysharp.Threading.Tasks;
 using System;
-using System.Collections.Generic;
 using System.Threading;
 
 using TheRavine.Base;
@@ -14,10 +13,8 @@ namespace TheRavine.Inventory
     // The craft cells as one attempt: reads the mix, waits its time and asks the server. The inventory changes only by the answer.
     public class CraftService : MonoBehaviour
     {
-        [SerializeField] private UIInventory UIInventory;
         [SerializeField] private CraftPresenter craftPresenter;
-        [SerializeField] private UIInventorySlot[] craftCells;
-        [SerializeField] private UIInventorySlot resultCell;
+        private UIInventorySlot[] craftCells, returnCells;
         private const int Nothing = -1;
         private PlayerEntity player;
         private bool cancel, inProcess;
@@ -36,12 +33,12 @@ namespace TheRavine.Inventory
         private bool resultSeen;
         private bool cellsShown;
         public bool ReadoutShown => panel != null && panel.IsShown;
-        public IReadOnlyList<UIInventorySlot> CraftCells => craftCells;
-        public UIInventorySlot ResultCell => resultCell;
         private UnityEngine.UIElements.VisualElement readout;
 
-        public void Build(UnityEngine.UIElements.VisualElement parent, UnityEngine.UIElements.VisualElement actions)
+        public void Build(UnityEngine.UIElements.VisualElement parent, UnityEngine.UIElements.VisualElement actions, UIInventorySlot[] slots)
         {
+            craftCells = Array.FindAll(slots, cell => cell.Kind == SlotKind.Craft);
+            returnCells = Array.FindAll(slots, cell => cell.Kind == SlotKind.CraftSpare || cell.Kind == SlotKind.CraftResult);
             readout = parent;
             craftPresenter.Build(actions, OnCraftAction);
         }
@@ -72,7 +69,8 @@ namespace TheRavine.Inventory
 
         public bool OnInventoryCraftCheck(object sender)
         {
-            ShowOldCells(false);
+            foreach (var cell in returnCells)
+                UiKit.Show(cell.View, cell.slot != null && !cell.slot.isEmpty);
             if (!ReferenceEquals(sender, this)) refusal = CraftRefusal.None;
             if (inProcess)
             {
@@ -163,7 +161,7 @@ namespace TheRavine.Inventory
             ref readonly var r = ref SimulationRules.Frame;
             for (int i = 0; i < craftCells.Length && i < CraftMix.MaxParts; i++)
             {
-                InventorySlot slot = craftCells[i] != null ? craftCells[i].slot : null;
+                InventorySlot slot = craftCells[i].slot;
                 if (slot == null || slot.isEmpty) continue;
                 if (!slot.quality.IsSound || slot.item.info.prefab == null || !objects.TryGetIdByPrefab(slot.item.info.prefab, out int id) ||
                     objects.GetInfo(id) is not { IsMaterial: true })
@@ -252,20 +250,6 @@ namespace TheRavine.Inventory
         // The body that made it is gone, and its things with it.
         public void Forget() => undelivered = null;
 
-        // Cells that only give back what an old save left in them.
-        private void ShowOldCells(bool always)
-        {
-            for (int i = CraftMix.MaxParts; i < craftCells.Length; i++) ShowOldCell(craftCells[i], always);
-            ShowOldCell(resultCell, always);
-        }
-
-        private static void ShowOldCell(UIInventorySlot cell, bool always)
-        {
-            if (cell == null) return;
-            bool shown = always || (cell.slot != null && !cell.slot.isEmpty);
-            if (cell.View != null) UiKit.Show(cell.View, shown);
-        }
-
         public void BreakUp()
         {
             cancel = true;
@@ -276,8 +260,6 @@ namespace TheRavine.Inventory
             panel = null;
             _cts.Cancel();
             _cts.Dispose();
-            // The slots of the next player are collected from the cells that are shown.
-            ShowOldCells(true);
         }
     }
 }

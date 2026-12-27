@@ -321,6 +321,17 @@ namespace TheRavine.EntityControl
                 (currentController as IDisposable)?.Dispose();
             }
 
+            if (type == ControlType.Mobile && joystick == null)
+            {
+                joystick = FindFirstObjectByType<Joystick>(FindObjectsInactive.Include);
+                if (joystick == null)
+                {
+                    var host = new GameObject("Mobile controls");
+                    host.transform.SetParent(transform, false);
+                    joystick = host.AddComponent<Joystick>();
+                }
+            }
+
             currentController = type switch
             {
                 ControlType.Personal => new PCController(Movement, playerCamera, transform, aimComponent.CrosshairDistance),

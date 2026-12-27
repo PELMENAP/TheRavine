@@ -1,6 +1,6 @@
 using System;
 using System.Globalization;
-using System.Reflection;
+using UnityEngine.UIElements;
 using NUnit.Framework;
 using TheRavine.Inventory;
 using TheRavine.InventoryElements;
@@ -177,33 +177,29 @@ public class CraftViewTests
     [Test]
     public void ASlotWritesNothingWhileTheQualityStays()
     {
-        Type image = Type.GetType("UnityEngine.UI.Image, UnityEngine.UI", true);
-        PropertyInfo color = image.GetProperty("color");
-        var root = new GameObject("Item", typeof(RectTransform));
-        try
-        {
-            Component icon = new GameObject("Icon", typeof(RectTransform)).AddComponent(image);
-            icon.transform.SetParent(root.transform, false);
-            var item = root.AddComponent<UIInventoryItem>();
-            typeof(UIInventoryItem).GetField("_imageIcon", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(item, icon);
-            var flawed = new ItemQuality(30, 3);
+        var root = new VisualElement();
+        var item = new UIInventoryItem();
+        item.Build(root);
+        var icon = root.Q<Image>();
+        var notch = root.Q(className: "inventory-notch");
+        var flawed = new ItemQuality(30, 3);
 
-            item.Mark(ItemQuality.Sound);
-            Assert.AreEqual(1, root.transform.childCount, "a sound slot has no notch");
-            item.Mark(flawed);
-            Assert.AreNotEqual(Color.white, color.GetValue(icon));
-            Assert.AreEqual(2, root.transform.childCount);
+        item.Mark(ItemQuality.Sound);
+        Assert.AreEqual(DisplayStyle.None, notch.style.display.value);
+        item.Mark(flawed);
+        Assert.IsTrue(icon.ClassListContains("inventory-flawed"));
+        Assert.AreEqual(DisplayStyle.Flex, notch.style.display.value);
 
-            color.SetValue(icon, Color.green);
-            item.Mark(flawed);
-            Assert.AreEqual(Color.green, color.GetValue(icon));
+        icon.RemoveFromClassList("inventory-flawed");
+        notch.style.display = DisplayStyle.None;
+        item.Mark(flawed);
+        Assert.IsFalse(icon.ClassListContains("inventory-flawed"));
+        Assert.AreEqual(DisplayStyle.None, notch.style.display.value);
 
-            item.Mark(ItemQuality.Sound);
-            Assert.AreEqual(Color.white, color.GetValue(icon));
-        }
-        finally
-        {
-            UnityEngine.Object.DestroyImmediate(root);
-        }
+        icon.AddToClassList("inventory-flawed");
+        notch.style.display = DisplayStyle.Flex;
+        item.Mark(ItemQuality.Sound);
+        Assert.IsFalse(icon.ClassListContains("inventory-flawed"));
+        Assert.AreEqual(DisplayStyle.None, notch.style.display.value);
     }
 }

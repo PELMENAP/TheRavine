@@ -9,7 +9,6 @@ using TheRavine.Base;
 
 public class PauseUI : MonoBehaviour, ISetAble
 {
-    [SerializeField] private GameObject window, mobileInput;
     [SerializeField] private InputActionReference EnterRef;
     [SerializeField] private InputActionReference QuitRef;
     private ActionMapController actionMapController;
@@ -31,16 +30,10 @@ public class PauseUI : MonoBehaviour, ISetAble
         quitAction.performed += TogglePause;
 
         isActive = false;
-        UiKit.Retire(GetComponentInParent<Canvas>(true));
-        if (window != null) window.SetActive(false);
         Build();
-        if (mobileInput != null) mobileInput.SetActive(IsMobileControl());
 
         return UniTask.CompletedTask;
     }
-
-    private static bool IsMobileControl() =>
-        ServiceLocator.GetService<GlobalSettingsController>().GetCurrent().controlType == ControlType.Mobile;
 
     private void ToggleFromTouch() => TogglePause(default);
 
@@ -106,7 +99,6 @@ public class PauseUI : MonoBehaviour, ISetAble
             actionMapController.SwitchToGameplay();
             playerData?.SetControlMode(PlayerControlMode.Active);
         }
-        if (mobileInput != null) mobileInput.SetActive(!isActive && IsMobileControl());
         UiKit.Show(backdrop, isActive);
     }
 

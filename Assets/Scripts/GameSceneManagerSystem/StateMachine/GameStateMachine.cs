@@ -5,9 +5,6 @@ namespace TheRavine.Base
 {
     public sealed class GameStateMachine : MonoBehaviour
     {
-        [SerializeField] private GameObject help, ui;
-        [SerializeField] private Canvas inventoryCanvas;
-
         [SerializeField, Min(1)] private int profileAdmissionCapacity = 128;
         [SerializeField, Min(1f)] private float profileAdmissionTimeout = 15f;
         [SerializeField, Min(0.1f)] private float profileAdmissionRate = 20f, profileAdmissionBurst = 40f;
@@ -20,12 +17,6 @@ namespace TheRavine.Base
 
         public async UniTask InitializeAsync()
         {
-            if (GraphicsDeviceAvailability.HasDevice)
-            {
-                UiKit.Retire(inventoryCanvas);
-                if (help != null) help.SetActive(false);
-                if (ui != null) ui.SetActive(false);
-            }
             if (await session.InitializeAsync(scriptsLoadedOnBootstrapState, scriptsLoadedOnInitialState, scriptsLoadedOnLoadingState, Report))
                 BeginGame();
         }
@@ -38,8 +29,6 @@ namespace TheRavine.Base
         private void BeginGame()
         {
             if (!GraphicsDeviceAvailability.HasDevice) return;
-            if (ui != null) ui.SetActive(true);
-            if (help != null) help.SetActive(true);
             FaderOnTransit.Instance.FadeOut(null);
         }
 

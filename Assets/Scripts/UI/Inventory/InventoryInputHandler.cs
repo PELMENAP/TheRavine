@@ -9,17 +9,17 @@ namespace TheRavine.Inventory
 {
     public class InventoryInputHandler : MonoBehaviour
     {
-        [SerializeField] private GameObject mobileInput;
         public event Action<bool> ShownChanged;
         [SerializeField] private InputActionReference enterToggleAction, quitToggleAction, selectSlot;
         private PlayerEntity playerData;
         public int ActiveCellIndex {get; private set;}
         private bool isInventoryActive;
+        private int hotbarSize;
 
         public event Action<int> OnActiveCellChanged;
 
         private ActionMapController actionMapController;
-        public void RegisterInput(PlayerEntity playerData)
+        public void RegisterInput(PlayerEntity playerData, int hotbarSize)
         {
             if (this.playerData != null) UnregisterInput();
             FightButtonsLauncher.InventoryRequested += Toggle;
@@ -31,7 +31,8 @@ namespace TheRavine.Inventory
 
             this.playerData = playerData;
 
-            ActiveCellIndex = 1;
+            this.hotbarSize = hotbarSize;
+            ActiveCellIndex = hotbarSize == 0 ? 0 : 1;
 
             ShownChanged?.Invoke(false);
         }
@@ -47,7 +48,6 @@ namespace TheRavine.Inventory
                     playerData.SetControlMode(PlayerControlMode.Active);
                 }
                 ShownChanged?.Invoke(false);
-                if (mobileInput != null) mobileInput.SetActive(true);
             }
             playerData = null;
             FightButtonsLauncher.InventoryRequested -= Toggle;
@@ -79,9 +79,6 @@ namespace TheRavine.Inventory
                 playerData.SetControlMode(PlayerControlMode.Active);
             }
 
-            if (mobileInput != null && ServiceLocator.GetService<GlobalSettingsController>().GetCurrent().controlType == ControlType.Mobile)
-                mobileInput.SetActive(!isInventoryActive);
-
             ShownChanged?.Invoke(isInventoryActive);
         }
 
@@ -92,7 +89,7 @@ namespace TheRavine.Inventory
 
         public void Select(int newIndex)
         {
-            if (newIndex == ActiveCellIndex || newIndex < 1 || newIndex > 9)
+            if (newIndex == ActiveCellIndex || newIndex < 1 || newIndex > hotbarSize)
                 return;
 
             ActiveCellIndex = newIndex;

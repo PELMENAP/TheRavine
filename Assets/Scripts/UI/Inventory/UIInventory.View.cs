@@ -12,7 +12,6 @@ namespace TheRavine.Inventory
 
         private void BuildView()
         {
-            Retire(GetComponentInParent<Canvas>(true));
             view = new UiLayer("Inventory", 50);
             hud = new UiLayer("Overlay", 480);
             var root = view.Root;
@@ -35,6 +34,7 @@ namespace TheRavine.Inventory
             var actions = Box(grid, "inventory-actions");
             var analysis = Box(grid, "ui-row");
             var bar = Box(root, "inventory-bar");
+            bar.pickingMode = PickingMode.Ignore;
             foreach (var cell in uiSlots)
             {
                 if (cell.Kind == SlotKind.Hotbar) continue;
@@ -45,7 +45,6 @@ namespace TheRavine.Inventory
             }
             for (int i = 0; i < activeCells.Length; i++)
             {
-                if (activeCells[i] == null) continue;
                 int number = i + 1;
                 activeCells[i].Build(bar, "zone-pouch", number.ToString());
                 activeCells[i].View.RegisterCallback<ClickEvent>(_ =>
@@ -55,7 +54,7 @@ namespace TheRavine.Inventory
             }
 
             uIDragger.Build(root, detail, this);
-            craftService.Build(readout, actions);
+            craftService.Build(readout, actions, uiSlots);
             inventoryInputHandler.ShownChanged += ShowInventory;
             inventoryInputHandler.OnActiveCellChanged += SelectCell;
             ShowInventory(false);
@@ -68,14 +67,14 @@ namespace TheRavine.Inventory
             if (!open) uIDragger.Cancel();
             craftService.Show(open);
             SelectCell(inventoryInputHandler.ActiveCellIndex);
-            foreach (var slot in activeCells)
-                if (slot != null) slot.View.pickingMode = open || TouchButton.IsTouchControl() ? PickingMode.Position : PickingMode.Ignore;
+            var picking = open || TouchButton.IsTouchControl() ? PickingMode.Position : PickingMode.Ignore;
+            foreach (var slot in activeCells) slot.View.pickingMode = picking;
         }
 
         private void SelectCell(int number)
         {
             for (int i = 0; i < activeCells.Length; i++)
-                if (activeCells[i] != null) activeCells[i].View.EnableInClassList("inventory-selected", number == i + 1);
+                activeCells[i].View.EnableInClassList("inventory-selected", number == i + 1);
         }
 
         private void ReleaseView()

@@ -36,7 +36,6 @@ public class FaderOnTransit : MonoBehaviour
 
     private void Awake()
     {
-        foreach (var canvas in GetComponentsInChildren<Canvas>(true)) UiKit.Retire(canvas);
         layer = new UiLayer("Overlay", 1000, transform);
         curtain = UiKit.Box(layer.Root, "fade-screen");
         tipImage = UiKit.Add(curtain, new Image(), "fade-icon");
