@@ -669,7 +669,7 @@ MonoBehaviour:
   cameraScaleMax: 1
   cameraYawDegreesPerSide: 180
   cameraPitchDegreesPerSide: 60
-  cameraPitchMin: -62.1
+  cameraPitchMin: -70
   cameraPitchMax: 80
   cameraPitchInitial: 40
   cameraDragThresholdPixels: 6
@@ -679,7 +679,7 @@ MonoBehaviour:
   cameraInvertDragPitch: 1
   cameraPivotHeight: 7
   cameraDistanceMax: 50
-  cameraDistanceMin: 10
+  cameraDistanceMin: 5
   cameraTerrainClearance: 2
   chronicleWinterSeconds: 300
   chronicleSickSeconds: 20
@@ -764,10 +764,6 @@ MonoBehaviour:
   colonyHungerTau: 120
   kinDeathRadius: 12
   kinDeathStress: 0.5
-  simulationLogEnabled: 1
-  simulationLogIntervalSeconds: 10
-  behaviourDescriptorsEnabled: 1
-  lifeLogEnabled: 1
   colonyGenomeMutationChance: 0.5
   colonyGenomeInitialSpread: 0
   armSpeechMutedFraction: 0
@@ -1139,6 +1135,7 @@ MonoBehaviour:
   critterGnawMinDiet: 0.15
   critterThreadId: 52
   critterThreadUnits: 1
+  critterThreadChance: 0.25
   critterWoodBiteEnergy: 0.2
   critterWoodBitePortion: 0.002
   critterWoodDefence: 0.9
@@ -2201,13 +2198,20 @@ MonoBehaviour:
   colonyMergeMembers: 5
   colonyMergeDelay: 180
   colonyMergeGrace: 600
-  colonySpeechTableEnabled: 1
-  brainDistanceEnabled: 1
-  brainDistanceMaxColonies: 32
-  motifTopK: 0
-  canvasExportEnabled: 1
-  canvasDecay: 0.9
-  canvasTerritorySpan: 0
+  sharedBrainCount: 3
+  colonyStagesEnabled: 1
+  colonyMaxStartStage: 4
+  colonyStageMemberBonus: 4
+  colonyStageStoragePerStage: 25
+  colonyStageRecipesPerStage: 2
+  colonyStageSitesPerStage: 1
+  farColonySimEnabled: 1
+  farColonyActiveRadius: 320
+  farColonyHysteresis: 48
+  farColonyTickInterval: 5
+  farColonyStorageGrowthRate: 0.05
+  farColonyMaxStorageMul: 2
+  farColonySiteBuildRate: 0.1
   eatEnergyFood: 100
   starvationDamage: 3
   starvationEnergyReturn: 5
@@ -2297,6 +2301,13 @@ MonoBehaviour:
   compactionBodyEnergy: 100
   compactionReferenceSpeed: 3
   warmthDecayPerSecond: 0.1
+  warmthBiomassBonus: 0.4
+  warmthBiomassRef: 60
+  warmthAltitudeDrop: 0.004
+  warmthAltitudeMaxLoss: 0.8
+  warmthAmbientDrainMul: 0.25
+  warmthAmbientDrainMin: 0.7
+  warmthAmbientDrainMax: 1.5
   seasonPeriod: 1800
   ecologyTickInterval: 0.5
   ecologyMaxStep: 2
@@ -2979,7 +2990,6 @@ MonoBehaviour:
   maskTaskSignal: 0
   stressContagionEnabled: 1
   playerStressEnabled: 1
-  perfColumnsEnabled: 1
   stressHighThreshold: 0.6
   coverageExploredThreshold: 0.02
   anomalyLoopWindow: 30
@@ -3071,3 +3081,7 @@ MonoBehaviour:
   frenzyHuntBias: 1
   frenzyFleeSuppress: 1
   lethargySlow: 0.5
+  entropyVirusThreshold: 0.35
+  entropyVirusIntervalSeconds: 120
+  entropyVirusChance: 0.35
+  entropyVirusCodons: 12

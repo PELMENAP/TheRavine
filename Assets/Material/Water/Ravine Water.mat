@@ -98,7 +98,7 @@ Material:
     - NormalStrength: 0.3
     - OvercastReflection: 0.4
     - RainRings: 0.5
-    - ReflectionDistance: 1000
+    - ReflectionDistance: 1500
     - ReflectionDistortion: 0.05
     - ReflectionGain: 1
     - ReflectionStrength: 0.9

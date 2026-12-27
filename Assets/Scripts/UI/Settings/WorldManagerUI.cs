@@ -127,7 +127,7 @@ namespace TheRavine.Base
                 return;
             }
             editPage.Clear();
-            var settings = GetComponent<WorldSettingsUI>() ?? gameObject.AddComponent<WorldSettingsUI>();
+            if (!TryGetComponent(out WorldSettingsUI settings)) settings = gameObject.AddComponent<WorldSettingsUI>();
             settings.Build(Scroll(editPage), Note, Run);
             Press(editPage, "Сохранить и вернуться", () => Run(async () =>
             {

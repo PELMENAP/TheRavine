@@ -93,7 +93,7 @@ namespace TheRavine.Inventory
             if (to == null || from.slot.isEmpty) return;
             if (to == from)
             {
-                if (e.pointerType == PointerType.touch) contextMenu.Open(from, e.position);
+                if (e.pointerType == UnityEngine.UIElements.PointerType.touch) contextMenu.Open(from, e.position);
                 return;
             }
             inventoryModel.TransitFromSlotToSlot(this, from.slot, to.slot);
