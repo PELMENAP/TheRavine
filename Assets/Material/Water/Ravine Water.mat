@@ -86,7 +86,7 @@ Material:
     - FoamIntensity: 0.8
     - FoamRippleStrength: 0
     - FoamScale: 1
-    - FoamShoreStrength: 0.57
+    - FoamShoreStrength: 0.5
     - FoamThreshold: 0.1
     - FresnelF0: 0.1
     - GustRipples: 2
@@ -99,10 +99,10 @@ Material:
     - OvercastReflection: 0.4
     - RainRings: 0.5
     - ReflectionDistance: 1500
-    - ReflectionDistortion: 0.05
+    - ReflectionDistortion: 0.1
     - ReflectionGain: 1
     - ReflectionStrength: 0.9
-    - ReflectionThickness: 1.5
+    - ReflectionThickness: 19.7
     - Refraction: 0.02
     - RefractionStrength: 1.5
     - RippleRefraction: 10
@@ -149,8 +149,8 @@ Material:
     - _WaveTiling: 1
     m_Colors:
     - Absorption: {r: 0.35, g: 0.08, b: 0.04, a: 1}
-    - DeepColor: {r: 0.039215688, g: 0.16078432, b: 0.2784314, a: 1}
-    - FoamColor: {r: 2.2570395, g: 2.2570395, b: 2.2570395, a: 1}
+    - DeepColor: {r: 0.032039877, g: 0.09246624, b: 0.1509434, a: 1}
+    - FoamColor: {r: 3.013325, g: 3.013325, b: 3.013325, a: 1}
     - ShallowColor: {r: 0.2688679, g: 0.44663343, b: 1, a: 1}
     - UV1: {r: 0.1, g: 0.1, b: 0, a: 0}
     - UV2: {r: 0.1, g: 0.1, b: 0, a: 0}

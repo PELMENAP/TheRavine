@@ -46,10 +46,22 @@
 }
 .inventory-heading {
     flex-direction: row;
+    align-items: center;
     justify-content: space-between;
     height: 24px;
     flex-shrink: 0;
     margin: 0 4px;
+}
+.inventory-heading-group {
+    flex-direction: row;
+    align-items: center;
+}
+.inventory-rune {
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    flex-shrink: 0;
+    color: var(--ravine-corner);
 }
 .inventory-category {
     color: var(--ravine-corner);
@@ -70,14 +82,16 @@
     flex-shrink: 0;
 }
 .inventory-artifacts { width: 104px; }
-.inventory-armor { width: 52px; }
+.inventory-armor { width: 56px; }
 .inventory-figure { width: 96px; height: 208px; color: var(--ravine-zone-equip); }
 .inventory-bench .inventory-grid { flex-grow: 1; flex-basis: 0; }
 .inventory-actions { width: 172px; margin-right: 4px; flex-shrink: 0; }
 .inventory-actions .button { min-height: 40px; margin: 0; }
 .inventory-returns { margin-top: 8px; flex-wrap: wrap; }
 .inventory-right .inventory-section { flex-grow: 1; flex-basis: 0; min-height: 0; padding: 16px; }
-.inventory-detail, .inventory-readout { flex-grow: 1; flex-basis: 0; min-height: 0; }
+.inventory-detail { flex-grow: 1.3; flex-basis: 0; min-height: 0; }
+.inventory-detail .reading { font-size: 13px; white-space: normal; }
+.inventory-readout { flex-grow: 1.1; flex-basis: 0; min-height: 0; }
 .inventory-summary { margin: 8px 0 16px; }
 .inventory-caption { flex-grow: 1; flex-basis: 0; min-width: 0; }
 .inventory-preview { width: 80px; height: 80px; flex-shrink: 0; margin-right: 12px; background-color: var(--ravine-surface-canvas); }
@@ -117,12 +131,12 @@
 .zone-analysis { --ravine-corner: var(--ravine-zone-analysis); }
 .inventory-bar .inventory-selected { --ravine-corner: var(--ravine-reticle-active); background-color: var(--ravine-surface-hover); }
 .inventory-icon { width: 32px; height: 32px; }
-.inventory-placeholder { font-size: 11px; color: var(--ravine-ink-secondary); }
+.inventory-placeholder { font-size: 9px; color: var(--ravine-ink-secondary); -unity-text-align: middle-center; overflow: hidden; max-width: 40px; }
 .inventory-inspected { background-color: var(--ravine-surface-hover); border-width: 1px; border-color: var(--ravine-zone-analysis); }
 .inventory-flawed { opacity: 0.6; }
 .inventory-notch { position: absolute; left: 8px; bottom: 8px; width: 8px; height: 8px; background-color: var(--ravine-signal-refusal); }
-.inventory-count { position: absolute; right: 4px; bottom: 4px; font-size: 13px; padding: 0 4px; -unity-text-align: middle-right; background-color: var(--ravine-surface-canvas); }
-.inventory-key { position: absolute; left: 4px; top: 4px; color: var(--ravine-ink-secondary); font-size: 12px; }
+.inventory-count { position: absolute; right: 4px; bottom: 4px; font-size: 12px; padding: 0 4px; -unity-text-align: middle-right; background-color: var(--ravine-surface-canvas); }
+.inventory-key { position: absolute; left: 6px; top: 5px; color: var(--ravine-ink-secondary); font-size: 10px; }
 .inventory-drop { border-width: 2px; border-color: var(--ravine-reticle-active); }
 .inventory-ghost { position: absolute; translate: -50% -50%; width: 48px; height: 48px; opacity: 0.84; }
 .inventory-popup { position: absolute; width: 224px; }

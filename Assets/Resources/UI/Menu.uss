@@ -1,7 +1,38 @@
+.menu-entrance-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+.menu-ribbon {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 34px;
+    opacity: 0.88;
+}
+.menu-ribbon--left { left: 24px; }
+.menu-ribbon--right { right: 24px; }
 .menu-entrance {
     position: absolute;
     bottom: 12%;
     align-self: center;
+    flex-direction: column;
+    align-items: center;
+}
+.menu-entrance-seal {
+    width: 112px;
+    height: 112px;
+    margin-bottom: 12px;
+}
+.menu-entrance-title {
+    font-size: 28px;
+    letter-spacing: 8px;
+    margin-bottom: 16px;
+    color: var(--ravine-amulet-bone);
+}
+.menu-entrance-actions {
     flex-direction: row;
 }
 .menu-entrance .button {
@@ -9,13 +40,13 @@
     height: 48px;
     margin: 8px;
     background-color: var(--ravine-surface-panel);
-    border-color: var(--ravine-border-frame);
+    border-color: var(--ravine-amulet-border);
     font-size: 16px;
-    letter-spacing: 1px;
+    letter-spacing: 2px;
 }
 .menu-entrance .button:hover, .menu-entrance .button:focus {
     background-color: var(--ravine-surface-hover);
-    border-color: var(--ravine-reticle-active);
+    border-color: var(--ravine-amulet-bone);
 }
 .menu { width: 840px; height: 560px; }
 .menu--compact { width: 360px; height: auto; }

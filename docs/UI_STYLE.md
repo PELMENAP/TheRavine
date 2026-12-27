@@ -27,22 +27,24 @@ Applies to every view: HUD, inventory, world labels, terminal, skill graph, sett
 ## 3. Signature elements
 
 - Viewfinder brackets inside inventory slots: the main graphic mark of the game.
-- Functional zones of the inventory separated by the colour of their corner brackets, without heavy headers.
+- Slavic obereg grammar (`SlavicMotifs`): repeating `Point`-filtered cross-stitch bands on window borders and entrance ruchnik ribbons symbolize the cycle of seasons; standalone `Painter2D` runes (`DrawRune`) mark inventory zones and singular emblems (`DrawOberegSeal` combines the 8-point Alatyr star and 8-spoke solar wheel).
+- Functional zones of the inventory separated by the colour of their corner brackets and a standalone rune, without heavy headers.
 - Vector graphs through `Painter2D` with pooled elements, as in `SkillGraphCanvas` and `SkillNodeElement`.
-- One signature detail only this game has, used the same way everywhere and nowhere else: the viewfinder bracket marks slots and windows, never a decorative frame or a text block.
+- One signature detail only this game has, used the same way everywhere and nowhere else: the viewfinder bracket with stepped crimson corner seals on windows, marking slots and frames rather than decorative text blocks.
 
 ## 4. Tokens
 
 Source of truth: `Assets/Resources/UI/DesignTokens.uss`. A UI Toolkit sheet uses `var(--ravine-…)` and never a literal colour.
 
 - UI Toolkit: `UiStyle.Apply` loads the tokens sheet, the sheets of the panel and the monospaced font; `UiStyle.Reading` sets the reading font on sentences.
-- `Painter2D` cannot read USS variables: `SkillGraphPalette` and `MarketPalette` mirror the tokens they draw with; change both in one commit.
-- Runtime screens use C# visual trees. `UiLayer` owns the document, `UiKit` supplies shared controls and viewfinder corners.
+- `Painter2D` cannot read USS variables: `SkillGraphPalette`, `MarketPalette` and `SlavicMotifs.Palette` mirror the tokens they draw with; change both in one commit.
+- Runtime screens use C# visual trees. `UiLayer` owns the document, `UiKit` supplies shared controls, viewfinder corners, procedural cross-stitch bands (`Band`) and vector emblems (`Emblem`).
 
 | Group | Tokens |
 |---|---|
 | Base | `--ravine-clear`, `--ravine-bg-backdrop`, `--ravine-surface-window`, `--ravine-surface-panel`, `--ravine-surface-elevated`, `--ravine-surface-slot`, `--ravine-surface-hover`, `--ravine-surface-canvas` |
 | Lines | `--ravine-border-subtle`, `--ravine-border-frame`, `--ravine-reticle-bracket`, `--ravine-reticle-active` |
+| Slavic obereg | `--ravine-amulet-bone`, `--ravine-amulet-crimson`, `--ravine-amulet-crimson-deep`, `--ravine-amulet-gold`, `--ravine-amulet-border` |
 | Ink | `--ravine-ink-primary`, `--ravine-ink-secondary`, `--ravine-ink-muted` |
 | Inventory zones | `--ravine-zone-equip`, `--ravine-zone-pouch`, `--ravine-zone-craft`, `--ravine-zone-bag`, `--ravine-zone-analysis` |
 | Body telemetry | `--ravine-stat-vitality`, `--ravine-stat-energy`, `--ravine-stat-thermal`, `--ravine-stat-viral` |

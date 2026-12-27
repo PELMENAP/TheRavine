@@ -61,7 +61,7 @@ public class PauseUI : MonoBehaviour, ISetAble
         UiKit.Press(main, "Продолжить", () => SetPaused(false));
         if (WorldAuthority.IsAuthority) UiKit.Press(main, "Сохранить", Save);
         UiKit.Press(main, "Настройки", () => ShowOptions(true));
-        UiKit.Press(main, "В главное меню", () => FindFirstObjectByType<Bootstrap>()?.SwitchToMainMenu());
+        UiKit.Press(main, "В главное меню", () => FindAnyObjectByType<Bootstrap>()?.SwitchToMainMenu());
         status = UiKit.Text(main, "", "ui-note");
         settings = UiKit.Window(backdrop, "menu");
         options = gameObject.AddComponent<SettingsUI>();

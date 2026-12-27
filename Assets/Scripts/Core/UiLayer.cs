@@ -8,8 +8,10 @@ using Object = UnityEngine.Object;
 public sealed class UiLayer : IDisposable
 {
     private readonly GameObject host;
+    private readonly UIDocument document;
     private readonly PanelSettings settings;
     private readonly ThemeStyleSheet theme;
+    private readonly UiLayerHost companion;
     public VisualElement Root { get; }
 
     public UiLayer(string sheet, int order, Transform parent = null)
@@ -18,17 +20,20 @@ public sealed class UiLayer : IDisposable
         host.SetActive(false);
         if (parent != null) host.transform.SetParent(parent, false);
         settings = UiStyle.CreateSettings(order, out theme);
-        var document = host.AddComponent<UIDocument>();
+        document = host.AddComponent<UIDocument>();
         document.panelSettings = settings;
+        companion = host.AddComponent<UiLayerHost>();
         host.SetActive(true);
-        Root = document.rootVisualElement;
-        UiStyle.Apply(Root, "Window", sheet);
+        Root = new VisualElement();
         Root.pickingMode = PickingMode.Ignore;
         Root.AddToClassList("ui-layer");
+        UiStyle.Apply(Root, "Window", sheet);
+        companion.Bind(document, Root);
     }
 
     public void Dispose()
     {
+        companion?.Unbind();
         UiKit.Show(Root, false);
         if (host != null) Object.Destroy(host);
         if (settings != null) Object.Destroy(settings);

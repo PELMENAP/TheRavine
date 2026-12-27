@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 27 | 2012 |
+| `Assets/Scripts/Core` | 29 | 2445 |
 | `Assets/Scripts/Core/Interface` | 1 | 171 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
@@ -33,7 +33,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3787 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 23 | 5524 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 36 | 5445 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 36 | 5444 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 1890 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 725 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
@@ -66,7 +66,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3278 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1621 |
-| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 273 |
+| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 286 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 414 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 300 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 83 |
@@ -124,7 +124,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Fight` | 5 | 562 |
 | `Assets/Scripts/UI/Guide` | 10 | 929 |
 | `Assets/Scripts/UI/Hints` | 6 | 836 |
-| `Assets/Scripts/UI/Inventory` | 21 | 2678 |
+| `Assets/Scripts/UI/Inventory` | 21 | 2727 |
 | `Assets/Scripts/UI/Log` | 3 | 153 |
 | `Assets/Scripts/UI/Market` | 8 | 1142 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |
@@ -132,7 +132,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/SkillGraph` | 8 | 913 |
 | `Assets/Scripts/UI/Slot` | 5 | 858 |
 | `Assets/Scripts/UI/View` | 3 | 226 |
-| `Assets/Scripts/UI/Windows` | 2 | 288 |
+| `Assets/Scripts/UI/Windows` | 2 | 289 |
 | `Assets/Tests/EditMode` | 272 | 58597 |
 | `Assets/Tests/Performance` | 1 | 56 |
 

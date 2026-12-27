@@ -154,6 +154,7 @@ public abstract class WindowPanel : MonoBehaviour
 
         var window = Box("window", Box("window-backdrop", root));
         UiKit.Brackets(window);
+        UiKit.Ornament(window);
         var header = Box("window__header", window);
         for (int i = 0; i < _tabs.Length; i++)
         {

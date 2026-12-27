@@ -1,19 +1,31 @@
 using System;
+using System.Collections.Generic;
 using LitMotion;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace TheRavine.Inventory
 {
+    // Terminal-style stacked feed in the bottom-left corner: newest entry at the bottom,
+    // older lines stay readable without overlapping and each fades out on its own timer.
     public sealed class HudMessage : IDisposable
     {
-        private const float FadeFraction = 0.2f;
-        private readonly UiLayer layer;
-        private readonly Label label;
-        private readonly Action done;
-        private MotionHandle handle;
+        private const int MaxLines = 4;
+        private const float FadeFraction = 0.25f;
 
-        public bool IsShowing { get; private set; }
+        private sealed class Entry
+        {
+            public Label Label;
+            public MotionHandle Handle;
+            public bool Active;
+        }
+
+        private readonly UiLayer layer;
+        private readonly VisualElement feed;
+        private readonly List<Entry> entries = new(MaxLines);
+        private int activeCount;
+
+        public bool IsShowing => activeCount > 0;
         public int Revision { get; private set; }
 
         public HudMessage(VisualElement parent = null)
@@ -23,41 +35,76 @@ namespace TheRavine.Inventory
                 layer = new UiLayer("Overlay", 480);
                 parent = layer.Root;
             }
-            label = UiStyle.Reading(UiKit.Text(parent, "", "hud-message"));
-            done = Hide;
-            UiKit.Show(label, false);
+            feed = UiKit.Box(parent, "hud-feed");
+            feed.pickingMode = PickingMode.Ignore;
+            for (int i = 0; i < MaxLines; i++)
+            {
+                var label = UiStyle.Reading(UiKit.Text(feed, "", "hud-message"));
+                label.pickingMode = PickingMode.Ignore;
+                UiKit.Show(label, false);
+                entries.Add(new Entry { Label = label });
+            }
         }
 
         // Every line shown is kept in the event log, but for one that only describes what lies in the cells now.
         public void Show(string text, float seconds, bool keep = true)
         {
+            if (string.IsNullOrEmpty(text)) return;
             if (keep) EventJournal.Add(text, true);
-            handle.TryCancel();
-            UiKit.Set(label, text);
-            label.style.opacity = 1f;
-            UiKit.Show(label, true);
-            IsShowing = true;
+
+            Entry slot = PickSlot();
+            bool wasActive = slot.Active;
+            slot.Handle.TryCancel();
+            slot.Active = true;
+            if (!wasActive) activeCount++;
+
+            UiKit.Set(slot.Label, text);
+            slot.Label.style.opacity = 1f;
+            slot.Label.BringToFront();
+            UiKit.Show(slot.Label, true);
             Revision++;
-            handle = LMotion.Create(0f, 1f, Mathf.Max(seconds, 0.1f))
+
+            slot.Handle = LMotion.Create(0f, 1f, Mathf.Max(seconds, 0.1f))
                 .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
-                .WithOnComplete(done)
-                .Bind(label, static (t, g) => g.style.opacity = t < 1f - FadeFraction ? 1f : (1f - t) / FadeFraction);
+                .WithOnComplete(() => HideEntry(slot))
+                .Bind(slot.Label, static (t, g) => g.style.opacity = t < 1f - FadeFraction ? 1f : (1f - t) / FadeFraction);
         }
 
         public void Hide()
         {
-            handle.TryCancel();
-            handle = default;
-            IsShowing = false;
-            label.style.opacity = 0f;
-            UiKit.Show(label, false);
+            for (int i = 0; i < entries.Count; i++) HideEntry(entries[i]);
+        }
+
+        private Entry PickSlot()
+        {
+            for (int i = 0; i < entries.Count; i++)
+                if (!entries[i].Active) return entries[i];
+
+            // All slots busy: reuse the oldest (first child in visual order).
+            VisualElement first = feed.childCount > 0 ? feed[0] : null;
+            for (int i = 0; i < entries.Count; i++)
+                if (entries[i].Label == first) return entries[i];
+            return entries[0];
+        }
+
+        private void HideEntry(Entry entry)
+        {
+            if (entry == null) return;
+            entry.Handle.TryCancel();
+            entry.Handle = default;
+            if (entry.Active)
+            {
+                entry.Active = false;
+                activeCount = Mathf.Max(0, activeCount - 1);
+            }
+            entry.Label.style.opacity = 0f;
+            UiKit.Show(entry.Label, false);
         }
 
         public void Dispose()
         {
-            handle.TryCancel();
-            IsShowing = false;
-            label.RemoveFromHierarchy();
+            Hide();
+            feed.RemoveFromHierarchy();
             layer?.Dispose();
         }
     }

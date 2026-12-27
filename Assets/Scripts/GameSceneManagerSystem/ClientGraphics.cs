@@ -368,7 +368,7 @@ public sealed class ClientGraphics : IClientGraphics
             settings.mode.Override(!ssr ? Reflections.ReflectionMode.Disabled
                 : plan.Transparent ? Reflections.ReflectionMode.OpaquesAndTransparents : Reflections.ReflectionMode.OpaquesOnly);
             settings.resolution.Override(plan.Resolution == ReflectionChoice.Full ? Reflections.Resolution.Full : Reflections.Resolution.Half);
-            settings.marchingMethod.Override(Reflections.MarchingMethod.Linear);
+            settings.marchingMethod.Override(Reflections.MarchingMethod.Hierarchical);
         }
         profile.Reset();
         volume.enabled = true;

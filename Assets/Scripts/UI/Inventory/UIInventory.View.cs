@@ -28,32 +28,31 @@ namespace TheRavine.Inventory
             Text(header, "ИНВЕНТАРЬ", "inventory-title");
             load = Text(header, "", "inventory-load");
             Box(header, "ui-grow");
-            if (!TouchButton.IsTouchControl()) Text(header, "ЛКМ  Осмотр и перенос     ПКМ  Действия", "inventory-hint");
             Press(header, "Закрыть", inventoryInputHandler.Toggle);
 
             var body = Box(frame, "inventory-body");
             var left = Scroll(body, "inventory-left");
-            var equipment = Section(left, "АРТЕФАКТЫ", "zone-equip", "БРОНЯ");
+            var equipment = Section(left, "АРТЕФАКТЫ", "zone-equip", SlavicMotifs.RuneKind.Sun, "БРОНЯ");
             var suit = Box(equipment, "inventory-suit");
             var artifacts = Box(suit, "inventory-artifacts");
             figure = Box(suit, "inventory-figure");
             figure.pickingMode = PickingMode.Ignore;
             figure.generateVisualContent += DrawFigure;
             var armor = Box(suit, "inventory-armor");
-            var pockets = Section(left, "КАРМАНЫ", "zone-pouch");
+            var pockets = Section(left, "КАРМАНЫ", "zone-pouch", SlavicMotifs.RuneKind.Seed);
             var pouch = Box(pockets, "inventory-grid");
 
             var center = Scroll(body, "inventory-center");
-            var crafting = Section(center, "РЕМЕСЛО", "zone-craft");
+            var crafting = Section(center, "РЕМЕСЛО", "zone-craft", SlavicMotifs.RuneKind.Loom);
             var bench = Box(crafting, "inventory-bench");
             var craft = Box(bench, "inventory-grid");
             var actions = Box(bench, "inventory-actions");
             var returns = Box(crafting, "inventory-returns");
             Text(returns, "Забрать", "inventory-hint");
-            var bag = Box(Section(center, "РЮКЗАК", "zone-bag"), "inventory-grid");
+            var bag = Box(Section(center, "РЮКЗАК", "zone-bag", SlavicMotifs.RuneKind.Hearth), "inventory-grid");
 
             var right = Box(body, "inventory-right");
-            var inspection = Section(right, "ОСМОТР", "zone-analysis");
+            var inspection = Section(right, "ОСМОТР", "zone-analysis", SlavicMotifs.RuneKind.Eye);
             var detail = Scroll(inspection, "inventory-detail");
             var readout = Scroll(right, "inventory-readout");
             Show(readout, false);
@@ -112,12 +111,15 @@ namespace TheRavine.Inventory
             ShowInventory(false);
         }
 
-        private static VisualElement Section(VisualElement parent, string title, string zone, string second = null)
+        private static VisualElement Section(VisualElement parent, string title, string zone, SlavicMotifs.RuneKind rune, string second = null)
         {
             var section = Box(parent, "inventory-section");
             section.AddToClassList(zone);
             var heading = Box(section, "inventory-heading");
-            Text(heading, title, "inventory-category");
+            var group = Box(heading, "inventory-heading-group");
+            Emblem(group, "inventory-rune", ctx =>
+                SlavicMotifs.DrawRune(ctx, ctx.visualElement.contentRect, rune, ctx.visualElement.resolvedStyle.color));
+            Text(group, title, "inventory-category");
             if (second != null) Text(heading, second, "inventory-category");
             return section;
         }

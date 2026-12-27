@@ -86,19 +86,28 @@ namespace TheRavine.Base
         private void BuildMenu(bool firstVisit)
         {
             layer = new UiLayer("Menu", 80);
-            var entrance = UiKit.Box(layer.Root, "menu-entrance");
+            var entranceLayer = UiKit.Box(layer.Root, "menu-entrance-layer");
+            entranceLayer.pickingMode = PickingMode.Ignore;
+            UiKit.Band(entranceLayer, "menu-ribbon", false, 2).AddToClassList("menu-ribbon--left");
+            UiKit.Band(entranceLayer, "menu-ribbon", false, 2).AddToClassList("menu-ribbon--right");
+            var entrance = UiKit.Box(entranceLayer, "menu-entrance");
+            UiKit.Emblem(entrance, "menu-entrance-seal", ctx =>
+                SlavicMotifs.DrawOberegSeal(ctx, ctx.visualElement.contentRect,
+                    SlavicMotifs.Palette.Bone, SlavicMotifs.Palette.CurrentAccent()));
+            UiKit.Text(entrance, "THE RAVINE", "menu-entrance-title");
+            var entranceActions = UiKit.Box(entrance, "menu-entrance-actions");
             var backdrop = UiKit.Box(layer.Root, "window-backdrop");
             var menu = UiKit.Window(backdrop, "menu");
             void Enter(bool showMenu)
             {
                 if (!sceneLaunch.CanLaunch) return;
-                UiKit.Show(entrance, !showMenu);
+                UiKit.Show(entranceLayer, !showMenu);
                 UiKit.Show(backdrop, showMenu);
             }
 
-            UiKit.Press(entrance, "Играть", () => Enter(true));
-            UiKit.Press(entrance, "Выйти", QuitGame);
-            UiKit.Show(entrance, firstVisit);
+            UiKit.Press(entranceActions, "Играть", () => Enter(true));
+            UiKit.Press(entranceActions, "Выйти", QuitGame);
+            UiKit.Show(entranceLayer, firstVisit);
             UiKit.Show(backdrop, !firstVisit);
             UiKit.Text(menu, "THE RAVINE", "menu-title");
             var nav = UiKit.Box(menu, "ui-row");
@@ -116,18 +125,22 @@ namespace TheRavine.Base
             UiKit.Press(nav, "Миры", () => Select(worlds));
             UiKit.Press(nav, "Настройки", () => Select(settings));
             UiKit.Press(nav, "Сеть", () => Select(network));
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            UiKit.Press(nav, "Тест", () =>
+            if (Debug.isDebugBuild)
             {
-                if (sceneLaunch.CanLaunch) sceneLaunch.LaunchTest().Forget();
-            });
-#endif
+                UiKit.Press(nav, "Тест", () =>
+                {
+                    if (sceneLaunch.CanLaunch) sceneLaunch.LaunchTest().Forget();
+                });
+            }
             UiKit.Box(nav, "ui-grow");
             UiKit.Press(nav, "Назад", () => Enter(false));
-            (GetComponent<WorldManagerUI>() ?? gameObject.AddComponent<WorldManagerUI>()).Build(worlds, nav);
-            (GetComponentInChildren<SettingsUI>(true) ?? gameObject.AddComponent<SettingsUI>()).Build(settings);
+            if (!TryGetComponent(out WorldManagerUI worldManager)) worldManager = gameObject.AddComponent<WorldManagerUI>();
+            worldManager.Build(worlds, nav);
+            var settingsUi = GetComponentInChildren<SettingsUI>(true);
+            if (settingsUi == null) settingsUi = gameObject.AddComponent<SettingsUI>();
+            settingsUi.Build(settings);
             controller = GetComponentInChildren<NetworkUIController>(true);
-            if (controller == null) controller = FindFirstObjectByType<NetworkUIController>(FindObjectsInactive.Include);
+            if (controller == null) controller = FindAnyObjectByType<NetworkUIController>(FindObjectsInactive.Include);
             if (controller != null) controller.Build(network, nav);
             else UiKit.Text(network, "Сеть недоступна.");
             Select(worlds);

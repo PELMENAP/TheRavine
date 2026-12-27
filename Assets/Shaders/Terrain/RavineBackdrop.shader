@@ -131,11 +131,18 @@ Shader "The Ravine/Terrain/RavineBackdrop"
         {
             float2 uv = ExploredUV(xz);
             float2 known = SAMPLE_TEXTURE2D_LOD(_ExploredRelief, sampler_ExploredRelief, uv, 0).xy;
-            if (known.y > 0.999) return known.x;
-
-            float2 wide = SAMPLE_TEXTURE2D_LOD(_ExploredRelief, sampler_ExploredRelief, uv, 1).xy;
-            float relief = lerp(UnexploredRelief(xz), wide.x / max(wide.y, 1e-3), smoothstep(0.0, 1.0, wide.y));
-            return lerp(relief, known.x / max(known.y, 1e-3), smoothstep(0.0, 1.0, known.y));
+            float relief;
+            if (known.y > 0.999)
+            {
+                relief = known.x;
+            }
+            else
+            {
+                float2 wide = SAMPLE_TEXTURE2D_LOD(_ExploredRelief, sampler_ExploredRelief, uv, 1).xy;
+                relief = lerp(UnexploredRelief(xz), wide.x / max(wide.y, 1e-3), smoothstep(0.0, 1.0, wide.y));
+                relief = lerp(relief, known.x / max(known.y, 1e-3), smoothstep(0.0, 1.0, known.y));
+            }
+            return isfinite(relief) ? clamp(relief, -2000.0, 20000.0) : 0.0;
         }
 
         BackdropLand LandAt(float2 xz)
@@ -189,7 +196,15 @@ Shader "The Ravine/Terrain/RavineBackdrop"
         {
             float4 positionCS = TransformWorldToHClip(drawnWS);
             float farDepth = positionCS.w * UNITY_RAW_FAR_CLIP_VALUE;
-            positionCS.z = farDepth + (positionCS.z - farDepth) * (1.0 / 4096.0);
+            #if UNITY_REVERSED_Z
+                // Keep vertices closer than the near plane (z > w) intact so hardware clipping rejects them
+                // instead of compressing them into the visible backdrop slice.
+                if (positionCS.z <= positionCS.w)
+                    positionCS.z = farDepth + (positionCS.z - farDepth) * (1.0 / 4096.0);
+            #else
+                if (positionCS.z >= -positionCS.w)
+                    positionCS.z = farDepth + (positionCS.z - farDepth) * (1.0 / 4096.0);
+            #endif
             return positionCS;
         }
 

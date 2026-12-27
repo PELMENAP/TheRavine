@@ -73,6 +73,7 @@ public static class UiKit
         var window = Box(parent, style);
         window.AddToClassList("ui-frame");
         Brackets(window);
+        Ornament(window);
         return window;
     }
 
@@ -85,6 +86,43 @@ public static class UiKit
             corner.AddToClassList((i & 1) == 0 ? "ui-left" : "ui-right");
             corner.AddToClassList(i < 2 ? "ui-top" : "ui-bottom");
         }
+    }
+
+    // Adds repeating Slavic cross-stitch border friezes and stepped crimson corner seals to a window frame.
+    public static void Ornament(VisualElement frame)
+    {
+        Band(frame, "ui-band-top", true);
+        Band(frame, "ui-band-bottom", true);
+        for (int i = 0; i < 4; i++)
+        {
+            var seal = Box(frame, "ui-corner-seal");
+            seal.pickingMode = PickingMode.Ignore;
+            seal.AddToClassList((i & 1) == 0 ? "ui-left" : "ui-right");
+            seal.AddToClassList(i < 2 ? "ui-top" : "ui-bottom");
+        }
+    }
+
+    public static VisualElement Band(VisualElement parent, string style, bool horizontal, int scale = 1)
+    {
+        var tex = horizontal ? SlavicMotifs.HorizontalBand : SlavicMotifs.VerticalBand;
+        var band = Box(parent, style);
+        band.pickingMode = PickingMode.Ignore;
+        band.style.backgroundImage = new StyleBackground(tex);
+        band.style.backgroundRepeat = horizontal
+            ? new BackgroundRepeat(Repeat.Repeat, Repeat.NoRepeat)
+            : new BackgroundRepeat(Repeat.NoRepeat, Repeat.Repeat);
+        band.style.backgroundSize = new BackgroundSize(
+            new Length(tex.width * scale, LengthUnit.Pixel),
+            new Length(tex.height * scale, LengthUnit.Pixel));
+        return band;
+    }
+
+    public static VisualElement Emblem(VisualElement parent, string style, Action<MeshGenerationContext> draw)
+    {
+        var element = Box(parent, style);
+        element.pickingMode = PickingMode.Ignore;
+        element.generateVisualContent += draw;
+        return element;
     }
 
     public static void Place(VisualElement popup, VisualElement root, Vector2 local)

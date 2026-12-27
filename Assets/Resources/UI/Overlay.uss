@@ -1,4 +1,22 @@
-.hud-message { position: absolute; bottom: 24%; left: 20%; right: 20%; padding: 8px; background-color: var(--ravine-surface-panel); font-size: 16px; -unity-text-align: middle-center; white-space: normal; }
+.hud-feed {
+    position: absolute;
+    left: 16px;
+    bottom: 52px;
+    max-width: 440px;
+    flex-direction: column;
+    align-items: flex-start;
+}
+.hud-message {
+    margin-top: 4px;
+    padding: 4px 10px;
+    background-color: var(--ravine-surface-panel);
+    border-left-width: 2px;
+    border-left-color: var(--ravine-reticle-bracket);
+    color: var(--ravine-ink-primary);
+    font-size: 12px;
+    -unity-text-align: middle-left;
+    white-space: normal;
+}
 .hud-damage { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--ravine-stat-vitality); }
 .hud-mine { position: absolute; translate: -50% -50%; padding: 1px; background-color: var(--ravine-surface-panel); }
 .hud-fill { height: 100%; background-color: var(--ravine-ink-primary); }

@@ -323,7 +323,7 @@ namespace TheRavine.EntityControl
 
             if (type == ControlType.Mobile && joystick == null)
             {
-                joystick = FindFirstObjectByType<Joystick>(FindObjectsInactive.Include);
+                joystick = FindAnyObjectByType<Joystick>(FindObjectsInactive.Include);
                 if (joystick == null)
                 {
                     var host = new GameObject("Mobile controls");
