@@ -123,7 +123,7 @@ public class LocTests
     [Test]
     public void LanguageSurvivesSettingsCopies()
     {
-        var defaults = new GlobalSettings();
+        var defaults = new TheRavine.Base.GlobalSettings();
         Assert.AreEqual("", defaults.language);
         var selected = defaults.Clone();
         selected.language = "ru++";
