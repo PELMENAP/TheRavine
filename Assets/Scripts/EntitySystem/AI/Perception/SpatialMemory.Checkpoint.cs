@@ -17,9 +17,21 @@ namespace TheRavine.EntitySystem.AI.Perception
                 {
                     X = c.Anchor.x, Z = c.Anchor.y, SeenAge = now - c.Seen, TraversalAge = now - c.Traversed,
                     Height = c.Height, Difficulty = c.Difficulty, Cost = c.Cost, Strength = c.Strength,
-                    Danger = c.Danger, AlarmAge = now - c.Alarm, Links = c.Links, Visits = c.Visits, Failures = c.Failures
+                    Danger = c.Danger, AlarmAge = now - c.Alarm, Visits = c.Visits, Failures = c.Failures
                 };
             }
+            saved.Connections = Connections == 0 ? null : new PopulationSnapshot.Connection[Connections];
+            int cursor = 0;
+            for (int i = 0; i < Count; i++)
+                for (int n = _cells[i].First; n != 0; n = _edges[n - 1].Next)
+                {
+                    ref readonly var e = ref _edges[n - 1];
+                    saved.Connections[cursor++] = new PopulationSnapshot.Connection
+                    {
+                        Origin = (ushort)i, Direction = (byte)math.tzcnt((uint)e.Bit), Strength = e.Strength,
+                        Age = now - e.Time, Cost = e.Cost
+                    };
+                }
             saved.Landmarks = _placeCount > 0 ? new PopulationSnapshot.Landmark[_placeCount] : null;
             for (int i = 0; i < _placeCount; i++)
             {
@@ -42,10 +54,30 @@ namespace TheRavine.EntitySystem.AI.Perception
             }
         }
 
+        private float LandmarkScore(PopulationSnapshot.Landmark m)
+        {
+            var p = new Place { Seen = SimulationClock.Time - m.Age, Amount = m.Amount, Type = (Kind)m.Kind,
+                Failures = m.Failures, Missed = SimulationClock.Time - m.MissAge };
+            return Value(in p) * (1f + m.Yield);
+        }
+
+        private float Value(PopulationSnapshot.Region m)
+        {
+            ref readonly var r = ref SimulationRules.Frame;
+            return Decay(m.SeenAge, r.SpatialHalfLife * _retention) + m.Strength * Decay(m.TraversalAge, r.SpatialRouteLife * _retention)
+                + m.Danger * Decay(m.AlarmAge, r.SpatialDangerLife * _retention);
+        }
+
         public void Restore(in PopulationSnapshot.Agent saved)
         {
+            EndTrip();
             Invalidate();
-            _index.Clear();
+            Connections = 0;
+            HasFrontier = false;
+            _survey = 0;
+            _retry = _surveyAt = 0f;
+            _heads.Clear();
+            Count = _edgeCount = _freeEdge = 0;
             _current = -1;
             _victim = _alternations = 0;
             _course = _lastTurn = default;
@@ -53,8 +85,14 @@ namespace TheRavine.EntitySystem.AI.Perception
             _history = _visits = _failureCursor = _failureCount = _placeCount = 0;
             HasFood = HasSupply = HasRefuge = false;
             float now = SimulationClock.Time;
-            if (saved.Landmarks != null)
-                foreach (var m in saved.Landmarks)
+            var landmarks = saved.Landmarks;
+            if (landmarks != null && landmarks.Length > _places.Length)
+            {
+                landmarks = (PopulationSnapshot.Landmark[])landmarks.Clone();
+                System.Array.Sort(landmarks, (a, b) => LandmarkScore(b).CompareTo(LandmarkScore(a)));
+            }
+            if (landmarks != null)
+                foreach (var m in landmarks)
                 {
                     if (_placeCount == _places.Length) break;
                     _places[_placeCount++] = new Place
@@ -64,19 +102,36 @@ namespace TheRavine.EntitySystem.AI.Perception
                     };
                 }
             if (_size != saved.RegionSize) return;
-            if (saved.Regions != null)
-                foreach (var m in saved.Regions)
+            var regions = saved.Regions;
+            if (regions != null && regions.Length > Capacity)
+            {
+                regions = (PopulationSnapshot.Region[])regions.Clone();
+                System.Array.Sort(regions, (a, b) => Value(b).CompareTo(Value(a)));
+            }
+            if (regions != null)
+                foreach (var m in regions)
                 {
                     if (Count == Capacity) break;
                     float2 pos = new float2(m.X, m.Z);
-                    if (_index.ContainsKey(Key(pos))) continue;
+                    if (Find(Key(pos), out _)) continue;
                     int i = Insert(Key(pos));
                     _cells[i] = new Region
                     {
-                        Anchor = pos, Seen = now - m.SeenAge, Traversed = now - m.TraversalAge, Height = m.Height,
+                        Next = _cells[i].Next, Anchor = pos, Seen = now - m.SeenAge, Traversed = now - m.TraversalAge, Height = m.Height,
                         Difficulty = m.Difficulty, Cost = m.Cost, Strength = m.Strength, Danger = m.Danger,
-                        Alarm = now - m.AlarmAge, Links = m.Links, Visits = m.Visits, Failures = m.Failures
+                        Alarm = now - m.AlarmAge, Visits = m.Visits, Failures = m.Failures
                     };
+                }
+            // v15 had no per-exit timestamp. Keep adjacency speculative until witnessed again.
+            if (saved.Connections != null && saved.Regions != null)
+                foreach (var e in saved.Connections)
+                {
+                    if (e.Origin >= saved.Regions.Length || e.Direction >= 8) continue;
+                    var m = saved.Regions[e.Origin];
+                    int2 key = Key(new float2(m.X, m.Z));
+                    int bit = 1 << e.Direction;
+                    if (Find(key, out int i) && Find(key + Offset(e.Direction), out _) && EdgeAt(i, bit) == 0)
+                        AddEdge(i, bit, now - e.Age, e.Strength, e.Cost);
                 }
             if (saved.Blockages != null)
                 foreach (var m in saved.Blockages)

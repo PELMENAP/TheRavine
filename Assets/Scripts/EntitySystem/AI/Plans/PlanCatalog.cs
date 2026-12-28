@@ -81,9 +81,10 @@ public enum PlanHint : ulong
     CanPut       = 1UL << 39,
     HoldingFood  = 1UL << 40,
     CanCraft     = 1UL << 41,
-    RememberedFood = 1UL << 42,
-    RememberedSupply = 1UL << 43,
-    Refuge = 1UL << 44,
+    // Bit 42 is reserved for the colony cold-nest signal.
+    RememberedFood = 1UL << 43,
+    RememberedSupply = 1UL << 44,
+    Refuge = 1UL << 45,
 }
 
 public struct PlanProgress
@@ -368,6 +369,8 @@ public static class PlanCatalog
                 if (p.Phase == 0)
                 {
                     if (HarvestReturning(h)) p.Phase = 1;
+                    else if (p.VariantDirection == (byte)DirectionKind.Object && Has(h, PlanHint.RememberedSupply) && !Has(h, PlanHint.Hungry))
+                        return Step(ref p, EntityAction.MoveTo, DirectionKind.Object);
                     else if (p.VariantDirection == (byte)DirectionKind.Object && Has(h, PlanHint.ObjectVisible))
                         return Has(h, PlanHint.ObjectInRange) ? Step(ref p, EntityAction.Take, DirectionKind.Object)
                             : Step(ref p, EntityAction.MoveTo, DirectionKind.Object);

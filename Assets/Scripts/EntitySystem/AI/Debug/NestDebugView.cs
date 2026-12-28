@@ -221,8 +221,10 @@ public sealed class NestDebugView : MonoBehaviour
     [SerializeField] private int rememberedRegions, spatialDiscoveries, emptyVisits, navigationFailures;
     [SerializeField] private int routeSearches, routeExpansions, partialRoutes, pendingWaypoints;
 
+    [SerializeField] private int reservedRegions, confirmedTransitions, waitingForSearch, searching;
     private void SampleMembers(ColonyState colony)
     {
+        reservedRegions = confirmedTransitions = waitingForSearch = searching = 0;
         rememberedRegions = spatialDiscoveries = emptyVisits = navigationFailures = 0;
         routeSearches = routeExpansions = partialRoutes = pendingWaypoints = 0;
         System.Array.Clear(activePlans, 0, activePlans.Length);
@@ -242,6 +244,10 @@ public sealed class NestDebugView : MonoBehaviour
             var memory = e.Memory;
             if (memory != null)
             {
+                reservedRegions += memory.Reserved;
+                confirmedTransitions += memory.Connections;
+                if (memory.Queued) waitingForSearch++;
+                else if (memory.Searching) searching++;
                 rememberedRegions += memory.Count;
                 spatialDiscoveries += memory.Discoveries;
                 emptyVisits += memory.Misses;

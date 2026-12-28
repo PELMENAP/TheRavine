@@ -81,12 +81,14 @@ public partial class EntityModel
     private void ScanObject(in float2 self, in SimulationRules.RulesFrame r)
     {
         bool useful = !HasHeldObject && Nest != null && ((_warmth != null && r.ObjectFuelHeatPerUnit > 0f) || r.BuildingsEnabled);
+        var wanted = Memory != null && Memory.SupplyTrip ? Memory.Objective : null;
+        var sites = r.BuildingsEnabled ? Colony?.Sites : null;
         _craftMix = default;
         if (r.HandleEnabled)
         {
             CraftReach craft = BeginReach(in self, in r);
             ObjectSensor.Scan(_map, _objectRegistry, in self, r.ObjectSenseRadius, r.HandleMaxWeight * _casteMods.Carry, useful,
-                SimulationClock.TimeD < _putUntil, _putCell, out ObjectSighting thing, out _harvest, craft);
+                SimulationClock.TimeD < _putUntil, _putCell, out ObjectSighting thing, out _harvest, craft, wanted, sites);
             _craftMix       = MixOf(craft, in r);
             _objectValid    = thing.Valid;
             _objectPos      = thing.Position;
@@ -103,7 +105,7 @@ public partial class EntityModel
         _heldTraits = default;
         _objectValid = useful
             && ObjectSensor.TryFindNearest(_map, _objectRegistry, in self, r.ObjectSenseRadius,
-                out _objectPos, out _objectDistance, out _objectPrefab);
+                out _objectPos, out _objectDistance, out _objectPrefab, wanted, sites);
         if (!_objectValid) _objectDistance = -1f;
     }
 
@@ -118,6 +120,7 @@ public partial class EntityModel
         _objectValid = false;
         _objectDistance = -1f;
         _harvest = ObjectSighting.None;
+        if (math.distance(Position2D, at) > r.EatRange || ObjectSensor.Standing(Colony?.Sites, cell)) return false;
         if (!_map.TryGetObject(cell, out var item) || item.PrefabID != expected) return false;
         ObjectInfo info = _objectRegistry.Get(item.PrefabID);
         bool gathers = info != null && info.CanGather;

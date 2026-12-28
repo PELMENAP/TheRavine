@@ -9,7 +9,7 @@ using TheRavine.Base;
 using TheRavine.Generator;
 using TheRavine.EntitySystem.Biosphere;
 using TheRavine.EntitySystem.Critters;
-public sealed class SimulationLog : IDisposable
+public sealed partial class SimulationLog : IDisposable
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -313,6 +313,7 @@ public sealed class SimulationLog : IDisposable
             _writer = new StreamWriter(path, false, new UTF8Encoding(false));
             _writer.WriteLine(BuildHeader(_conflictColumns, _perfColumns));
             _writer.Flush();
+            OpenNavigation(dir);
             if (_perfColumns) _perf = new PerfRecorders();
             SchedulingCounters.Enabled = _perfColumns;
             var debug = ColonyDebugSettings.Active;
@@ -2285,6 +2286,7 @@ public sealed class SimulationLog : IDisposable
         if (_disposed) return;
         _disposed = true;
         Application.quitting -= Dispose;
+        CloseNavigation();
         _writer?.Dispose();
         _writer = null;
         _speechTables?.Dispose();

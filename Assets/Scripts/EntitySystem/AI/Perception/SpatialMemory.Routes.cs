@@ -12,16 +12,36 @@ namespace TheRavine.EntitySystem.AI.Perception
             public float Distance, Priority;
         }
 
-        public enum Result { Local, Searching, Waypoint }
+        public enum Result { Local, Searching, Waypoint, Unreachable }
         private static readonly ProfilerMarker SearchMarker = new ProfilerMarker("SpatialMemory.Route");
-        private readonly Node[] _nodes;
-        private readonly int[] _heap, _path;
         private int _open, _length, _start, _closest;
-        private uint _generation;
         private int2 _goal;
         private MoveIntent _intent;
         private float _replanAt, _weight;
         private bool _cached, _goalKnown;
+        private int2 _rejected;
+        private float _retry;
+        public bool Rejected(float2 target) => _retry > SimulationClock.Time && Key(target).Equals(_rejected);
+        public void Reject(float2 target)
+        {
+            if (Rejected(target)) return;
+            if (HasFrontier && Key(Frontier).Equals(Key(target))) HasFrontier = false;
+            _rejected = Key(target);
+            _retry = SimulationClock.Time + SimulationRules.Frame.SpatialRetrySeconds;
+            Invalidate();
+        }
+
+        public int CacheHits, Replans, RepeatedFailures;
+        private float2 _destination;
+        private bool _travelling, _exploring;
+
+        internal void Aim(float2 target, bool explore)
+        {
+            _destination = target;
+            _travelling = true;
+            _exploring = explore;
+        }
+
         public int Searches { get; private set; }
         public int Expansions { get; private set; }
         public int PartialRoutes { get; private set; }
@@ -29,6 +49,7 @@ namespace TheRavine.EntitySystem.AI.Perception
 
         public void Invalidate()
         {
+            _scheduler?.Release(this);
             _cached = false;
             _length = _open = 0;
         }
@@ -75,15 +96,7 @@ namespace TheRavine.EntitySystem.AI.Perception
         private int2 Cell(int i) => Key(_cells[i].Anchor);
 
         private bool Usable(int2 k, out int i)
-            => _index.TryGetValue(k, out i) && math.max(Terrain(i), Confidence(i)) >= SimulationRules.Frame.SpatialMinConfidence;
-
-        private float Link(int i, int2 delta)
-        {
-            ref readonly var c = ref _cells[i];
-            if ((c.Links & Bit(delta)) == 0) return 0f;
-            ref readonly var r = ref SimulationRules.Frame;
-            return math.max(Recall(c.Traversed, r.SpatialHalfLife), c.Strength * Recall(c.Traversed, r.SpatialRouteLife));
-        }
+            => Find(k, out i) && math.max(Terrain(i), Confidence(i)) >= SimulationRules.Frame.SpatialMinConfidence;
 
         private bool Direct(int a, int b, int2 delta, out float failure)
         {
@@ -101,10 +114,15 @@ namespace TheRavine.EntitySystem.AI.Perception
             if (!Direct(a, b, delta, out failure)) return false;
             if (delta.x == 0 || delta.y == 0) return true;
             int2 x = new int2(delta.x, 0), y = delta - x;
+            float minimum = SimulationRules.Frame.SpatialMinConfidence;
             return SimulationRules.Frame.SpatialDiagonal
+                && Link(a, delta) >= minimum && Link(a, x) >= minimum && Link(a, y) >= minimum
                 && Usable(Cell(a) + x, out int ix) && Usable(Cell(a) + y, out int iy)
-                && Direct(a, ix, x, out _) && Direct(a, iy, y, out _)
-                && Direct(ix, b, y, out _) && Direct(iy, b, x, out _);
+                && Link(ix, y) >= minimum && Link(iy, x) >= minimum
+                && Direct(a, ix, x, out float ax) && ax < minimum
+                && Direct(a, iy, y, out float ay) && ay < minimum
+                && Direct(ix, b, y, out float xb) && xb < minimum
+                && Direct(iy, b, x, out float yb) && yb < minimum;
         }
 
         private float Reliability(int i)
@@ -122,7 +140,11 @@ namespace TheRavine.EntitySystem.AI.Perception
             float energy = r.SpatialEnergyCost * (1f + _needs.Load + _needs.Hunger) * (terrain + dest.Cost * Confidence(b));
             float danger = r.SpatialRiskCost * Risk(b) * _caution * (1f + _needs.Injury + _needs.Stress);
             float cold = _needs.Cold > 0f ? r.SpatialColdCost * _needs.Cold * (1f - Comfort(Cell(b))) : 0f;
-            float reliability = Reliability(b) * Link(a, delta);
+            float evidence = Link(a, delta);
+            if (evidence < r.SpatialMinConfidence) evidence = 0f;
+            int n = EdgeAt(a, Bit(delta));
+            if (n != 0) energy += r.SpatialEnergyCost * (1f + _needs.Load) * evidence * _edges[n - 1].Cost;
+            float reliability = Reliability(b) * evidence;
             float uncertainty = r.SpatialUnknownCost * (1f - reliability) * _caution;
             if (_intent == MoveIntent.Wander) uncertainty /= 1f + _curiosity;
             else uncertainty *= 1f + _needs.Hunger;
@@ -162,7 +184,11 @@ namespace TheRavine.EntitySystem.AI.Perception
                 if (!r.SpatialPartialPaths || _closest == _start) return;
                 PartialRoutes++;
             }
-            for (int i = _closest; i != _start; i = _nodes[i].Parent) _path[_length++] = i;
+            for (int i = _closest; i != _start; i = _nodes[i].Parent)
+            {
+                _path.Ensure(_length + 1);
+                _path[_length++] = i;
+            }
         }
 
         // A longer straight leg may only follow the same sequence of witnessed cardinal edges.
@@ -192,18 +218,25 @@ namespace TheRavine.EntitySystem.AI.Perception
             return pick;
         }
 
-        public Result Route(float2 self, float2 target, MoveIntent intent, out float2 waypoint)
+        public Result Route(float2 self, float2 target, MoveIntent intent, out float2 waypoint, bool urgent = false)
         {
             using var scope = SearchMarker.Auto();
             ref readonly var r = ref SimulationRules.Frame;
+            if (_disposed) throw new System.ObjectDisposedException(nameof(SpatialMemory));
+            Aim(target, intent == MoveIntent.Wander);
             waypoint = target;
             int2 here = Key(self), goal = Key(target);
+            if (Rejected(target) && !here.Equals(goal))
+            {
+                Invalidate();
+                return Result.Unreachable;
+            }
             if (!Usable(here, out int current) || here.Equals(goal))
             {
                 Invalidate();
                 return Result.Local;
             }
-            if (!goal.Equals(_goal) || intent != _intent || (_open > 0 && current != _start)
+            if (!goal.Equals(_goal) || intent != _intent || (Searching && current != _start)
                 || (_cached && _changed && SimulationClock.Time >= _replanAt)) Invalidate();
             if (_length > 0 && current != _start)
             {
@@ -217,24 +250,30 @@ namespace TheRavine.EntitySystem.AI.Perception
                 if (math.cmax(math.abs(delta)) != 1 || !Usable(Cell(next), out _) || !Edge(current, next, delta, out _)) Invalidate();
             }
             if (_cached && _length == 0 && (current != _start || SimulationClock.Time >= _replanAt)) Invalidate();
+            if (_cached && _length > 0) CacheHits++;
             if (!_cached)
             {
-                if (_open == 0)
+                if (!Searching)
                 {
                     _changed = false;
                     _goal = goal;
                     _goalKnown = Usable(goal, out int end);
                     _intent = intent;
                     _start = _closest = current;
+                    if (_tripSearches++ > 0) Replans++;
                     Searches++;
-                    if (++_generation == 0) { System.Array.Clear(_nodes, 0, _nodes.Length); _generation++; }
                     _weight = math.lerp(math.max(1f, r.SpatialMaxHeuristic), math.clamp(r.SpatialHeuristic, 1f, math.max(1f, r.SpatialMaxHeuristic)), _goalKnown ? Reliability(end) : 0f);
-                    Push(current, -1, 0f, Heuristic(here));
+                    _urgentRequest = urgent || intent == MoveIntent.Flee;
+                    _scheduler?.Request(this);
                 }
-                Search(math.max(1, r.SpatialExpansions));
-                if (_open > 0) return Result.Searching;
+                if (_scheduler == null)
+                {
+                    _work ??= new Workspace();
+                    Slice(math.max(1, r.SpatialExpansions));
+                }
+                if (Searching) return Result.Searching;
             }
-            if (_length == 0) return Result.Local;
+            if (_length == 0) return _goalKnown ? Result.Unreachable : Result.Local;
             int pick = _path[_length - 1];
             // Only shortcut across an independently witnessed adjacent connection.
             if (r.SpatialSmoothing && _length > 1)

@@ -440,8 +440,11 @@ public partial class EntityModel
         bool restBlocked = RestBlockedByHunger;
         var advice = new PlanAdviceInput
         {
-            RememberedFood = RecallFood && IsHungry,
-            RememberedSupply = RecallSupply && (_needs.WantsBuild || _taskKind == TaskKind.BringFuel),
+            RememberedFood = RecallFood && (IsHungry || Memory.FoodDemand),
+            ColonyFood = RecallFood && !IsHungry && Memory.FoodDemand && !HasHeldObject,
+            RememberedSupply = RecallSupply && Memory.SupplyDemand && !IsHungry,
+            Explore = Memory != null && !HasHeldObject && !IsHungry && !HasDirectThreat && !night
+                && Stats.Hp >= Stats.MaxHealth && !_foodValid && !RecallSupply && !RecallFood,
             Alarm              = nest != null ? nest.Alarm : 0f,
             AlarmHunt          = nest != null && nest.AlarmHunt,
             WinterApproach     = _winterApproach,
@@ -575,7 +578,7 @@ public partial class EntityModel
         if (HeldIsFuel || HeldIsStone) h |= PlanHint.HoldingObject;
         if (HasBuildingMaterial) h |= PlanHint.HoldingMaterial;
         if (CanBuild) h |= PlanHint.BuildReady;
-        if (!HasHeldObject && (r.HandleEnabled ? _harvest.Valid : _objectValid))
+        if (!HasHeldObject && !RecallSupply && (r.HandleEnabled ? _harvest.Valid : _objectValid))
         {
             h |= PlanHint.ObjectVisible;
             if ((r.HandleEnabled ? _harvest.Distance : _objectDistance) <= r.EatRange) h |= PlanHint.ObjectInRange;

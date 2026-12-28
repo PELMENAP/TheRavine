@@ -22,7 +22,7 @@ The flocking of agents (not birds) is `BoidSystem` in `Assets/Scripts/EntitySyst
 
 ## Agent motion
 
-1. Commands call `MovePlanner.Enqueue`; `MovePlanner.Flush` runs `PlanJob` for the batch (`PlanRequest` → `PlanResult`).
+1. `MovePlanner.Navigation` slices personal A* before locomotion. Commands call `MovePlanner.Enqueue`; `MovePlanner.Flush` runs `PlanJob` for the batch (`PlanRequest` → `PlanResult`).
    Personal movement scores observed terrain gradients. The atlas resolves physical motion. See `docs/map/spatial.md` for remembered routes.
 2. Results start a motion in `MotionSystem` (`Start`, `Stop`); state per agent is `MotionState`.
 3. `MotionSystem.Step` runs `MotionJob` (integration over `HeightAtlas`) and `MotionApplyJob` (the only writer of agent transforms).

@@ -300,6 +300,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             if (ColonyDebugSettings.Active.SimulationLogEnabled && now >= _nextSimulationLogTime)
             {
                 _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Active.SystemFlagsLabel(), scenario, _anomalies, _scenarioOrigin);
+                _simulationLog.SampleNavigation(now, _planner.Navigation, _entities);
                 _simulationLog.Sample(now, _colonies, _entities.Count, _ledger, _evolution, _speech, _descriptors, _entities, maxPopulation, _motifs, _canvas, _food?.Biosphere, FoodIndex, _food?.Critters, _economy, _knowledge);
                 _nextSimulationLogTime = now + ColonyDebugSettings.Active.SimulationLogIntervalSeconds;
             }
@@ -1209,6 +1210,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     {
         using var scope = TickAgentsMarker.Auto();
         _food.CompleteCritters();
+        if (!SimulationRules.Frame.SpatialMemoryEnabled) _planner.Navigation.CancelAll();
         if (!_windowOpen && _entities.Count == 0)
         {
             StepCodex();
@@ -1232,6 +1234,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             {
                 StepCodex();
                 RebuildTickSnapshot();
+                _planner.Navigation.BeginWindow();
                 _windowOpen = true;
             }
 

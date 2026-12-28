@@ -1,4 +1,5 @@
 using Unity.Mathematics;
+using TheRavine.EntitySystem.AI.Perception;
 
 public class MoveToCommand : PlannedMoveCommand
 {
@@ -12,18 +13,52 @@ public class MoveToCommand : PlannedMoveCommand
     private float2 _poi;
     private float2 _expectation;
 
-    protected override bool Reconsider
+    protected override float InteractionRange => _mode switch
     {
-        get
+        Mode.Food or Mode.Object => SimulationRules.Frame.EatRange,
+        Mode.Explore => SimulationRules.Frame.PlanArriveRadius,
+        Mode.Poi => SimulationRules.Frame.PoiVisitRadius,
+        Mode.Kin => SimulationRules.Frame.TetherRadius,
+        _ => base.InteractionRange
+    };
+
+    protected override EntityCommandStatus? Review()
+    {
+        var memory = model.Memory;
+        if (memory != null && _mode == Mode.Explore && decision.Plan == PlanKind.Patrol
+            && (model.HasDirectThreat || model.IsHungry && (model.CachedFoodValid || model.RecallFood))) return Interrupted();
+        if (_mode != Mode.Recall || memory == null) return null;
+        if (!memory.Objective.HasValue) return memory.HasRefuge ? null : Complete();
+        var kind = memory.Objective.Value;
+        bool food = kind == SpatialMemory.Kind.Food;
+        if (model.HasDirectThreat || (!food && (model.IsHungry || model.HasHeldObject))) return Interrupted();
+        float2 candidate = default;
+        bool seen;
+        if (food)
         {
-            if (_mode != Mode.Recall || model.Memory == null) return false;
-            if (decision.Direction == (byte)DirectionKind.Food)
-                return model.CachedFoodValid || !model.Memory.Expected(_expectation, true);
-            if (decision.Direction == (byte)DirectionKind.Object)
-                return model.TryGetObjectTarget(decision.Plan, out _) || !model.Memory.Expected(_expectation, false);
-            return !model.Memory.HasRefuge;
+            seen = model.CachedFoodValid;
+            if (seen) candidate = ChunkFoodIndex.CellCenter(model.CachedFoodCell);
         }
+        else seen = model.TryGetObjectTarget(decision.Plan, out candidate) && model.VisibleSupply(decision.Plan) == kind;
+        float2 self = model.Position2D;
+        if (seen && (candidate.Equals(_expectation) || memory.Better(self, candidate, kind)))
+        {
+            if (math.distance(self, candidate) <= SimulationRules.Frame.EatRange)
+            {
+                memory.ResourceVisits++;
+                return Complete();
+            }
+            if (!candidate.Equals(_expectation))
+            {
+                _expectation = candidate;
+                memory.Pursue(kind, candidate);
+                return Redirect(candidate);
+            }
+        }
+        if (memory.Utility(self, _expectation, kind) <= 0f) return Fail();
+        return null;
     }
+
     private int    _leg;
     private int    _legs;
     private float  _legLength;
@@ -85,6 +120,13 @@ public class MoveToCommand : PlannedMoveCommand
     {
         switch (_mode)
         {
+            case Mode.Recall:
+                if (model.Memory != null && model.Memory.Objective.HasValue)
+                {
+                    model.Memory.Reject(_expectation);
+                    return Fail();
+                }
+                return Complete();
             case Mode.Explore: return ArrivedExplore(in move);
             case Mode.Poi:     return ArrivedPoi();
             case Mode.Food:    return ArrivedFood(in move);
@@ -116,6 +158,12 @@ public class MoveToCommand : PlannedMoveCommand
             if (_reached) return Complete();
             return BeginPlanned(MoveIntent.Wander, to, decision.Destination, true,
                 math.min(dist, r.PlannerRadiusMax), model.Tuning.MoveSpeed, model.Tuning.EnergyCostMoving);
+        }
+        else if (decision.HasDirection && decision.Direction == (byte)DirectionKind.Frontier && model.Memory?.HasFrontier == true)
+        {
+            float2 to = model.Memory.Frontier - model.Position2D;
+            return BeginPlanned(MoveIntent.Wander, to, model.Memory.Frontier, true, math.length(to),
+                model.Tuning.MoveSpeed, model.Tuning.EnergyCostMoving);
         }
         else if (decision.HasDirection && model.TryResolveDirection(decision.Direction, decision.DirOffset, out desired, out float dirRadius))
             radius = math.max(dirRadius, r.LevyMinStep);
@@ -222,8 +270,8 @@ public class MoveToCommand : PlannedMoveCommand
 
     private EntityCommandStatus BeginObject()
     {
-        if (!model.TryGetObjectTarget(decision.Plan, out float2 target))
-            return model.RecallSupply ? Recall(model.Memory.Supply) : Fail();
+        if (model.RecallSupply) return Recall(model.Memory.Supply);
+        if (!model.TryGetObjectTarget(decision.Plan, out float2 target)) return Fail();
         if (InObjectReach()) return Complete();
         return BeginPlanned(MoveIntent.ApproachFood, target - model.Position2D, target, true,
             model.Tuning.DetectionRadius, model.Tuning.MoveSpeed, model.Tuning.EnergyCostMoving);
@@ -233,6 +281,8 @@ public class MoveToCommand : PlannedMoveCommand
     {
         _mode = Mode.Recall;
         _expectation = target;
+        if (decision.Direction == (byte)DirectionKind.Food) model.Memory.Pursue(SpatialMemory.Kind.Food, target);
+        else if (decision.Direction == (byte)DirectionKind.Object) model.Memory.Pursue(model.Memory.SupplyKind, target);
         return BeginPlanned(MoveIntent.GoToPOI, target - model.Position2D, target, true,
             SimulationRules.Frame.PlannerRadiusMax, model.Tuning.MoveSpeed, model.Tuning.EnergyCostMoving);
     }

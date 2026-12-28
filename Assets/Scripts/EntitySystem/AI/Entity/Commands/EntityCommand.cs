@@ -18,6 +18,8 @@ public abstract class EntityCommand : IEntityCommand
     protected BrainDecision decision;
 
     private double _watchdog;
+    protected virtual bool WaitingForRoute => false;
+    protected virtual void DelayMovement(float dt) { }
     private bool   _moveCut;
     private bool   _moveStarted;
 
@@ -52,6 +54,13 @@ public abstract class EntityCommand : IEntityCommand
 
     public EntityCommandStatus Tick(float dt)
     {
+        if (WaitingForRoute)
+        {
+            _watchdog += dt;
+            DelayMovement(dt);
+            if (Source != CommandSource.Instinct) model.Plan?.WaitForRoute(dt);
+            model.Planner?.Navigation.Wait(dt);
+        }
         var status = OnTick(dt);
         if (status != EntityCommandStatus.Running || SimulationClock.TimeD < _watchdog) return status;
         Cancel();
@@ -66,6 +75,8 @@ public abstract class EntityCommand : IEntityCommand
             model.Planner?.Cancel(model);
             model.Motor.Stop();
         }
+        model.PersonalMemory?.EndTrip();
+        model.PersonalMemory?.Invalidate();
         OnCancel();
         Reward = InterruptionReward;
     }
@@ -124,6 +135,7 @@ public abstract class EntityCommand : IEntityCommand
         double limit = SimulationClock.TimeD + maxDuration;
         _moveCut     = limit > _watchdog;
         _moveStarted = true;
+        model.Travelling = true;
         model.Motor.BeginMove(target, speed * model.SpeedMul, energyCostPerSec, _moveCut ? _watchdog : limit);
     }
 
@@ -131,6 +143,7 @@ public abstract class EntityCommand : IEntityCommand
         float radius, float speed, float maxDuration, float energyCostPerSec,
         float2 threat = default, bool hasThreat = false, float side = 0f, float curvature = float.NaN)
     {
+        model.Travelling = true;
         var planner = model.Planner;
         if (planner == null)
         {
@@ -193,6 +206,30 @@ public abstract class EntityCommand : IEntityCommand
         return true;
     }
 
+    private void RecordLeg(in MoveResult move)
+    {
+        if (!move.Unavailable && model.Planner != null)
+        {
+            if (move.Blocked)
+            {
+                model.Planner.Navigation.BlockedLegs++;
+                if (model.LastLegBlocked) model.Planner.Navigation.ConsecutiveBlocks++;
+            }
+            model.LastLegBlocked = move.Blocked;
+        }
+        model.TravelDistance += move.Distance;
+        model.TravelEnergy += move.EnergySpent;
+    }
+
+    protected void StopLeg()
+    {
+        bool started = _moveStarted && model.PlanSlot < 0;
+        model.Planner?.Cancel(model);
+        model.Motor.Stop();
+        if (started) RecordLeg(model.Motor.LastMove);
+        _moveStarted = false;
+    }
+
     protected bool TryFinishMove(out MoveResult move, out bool cut)
     {
         var motor = model.Motor;
@@ -205,6 +242,7 @@ public abstract class EntityCommand : IEntityCommand
 
         _moveStarted = false;
         move = motor.LastMove;
+        RecordLeg(in move);
         cut  = _moveCut && !move.Arrived && !move.Blocked;
         return true;
     }

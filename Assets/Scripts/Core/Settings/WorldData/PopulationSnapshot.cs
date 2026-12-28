@@ -8,7 +8,7 @@ namespace TheRavine.Base
 {
     public sealed class PopulationSnapshot
     {
-        public const int Version = 15;
+        public const int Version = 16;
         public const int MaxRegions = 1024;
         public const int MaxLandmarks = 128;
 
@@ -16,6 +16,13 @@ namespace TheRavine.Base
         {
             public float X, Z, SeenAge, TraversalAge, Height, Difficulty, Cost, Strength, Danger, AlarmAge;
             public byte Links, Visits, Failures;
+        }
+
+        public struct Connection
+        {
+            public ushort Origin;
+            public byte Direction, Strength;
+            public float Age, Cost;
         }
 
         public struct Landmark
@@ -123,6 +130,7 @@ namespace TheRavine.Base
             public ushort BeliefDepth;
             public float RegionSize;
             public Region[] Regions;
+            public Connection[] Connections;
             public Landmark[] Landmarks;
             public Blockage[] Blockages;
         }
@@ -201,6 +209,18 @@ namespace TheRavine.Base
                 Require(Finite(a.Stress) && a.Stress >= 0 && a.Stress <= 1 && PositiveOrZero(a.LonelySeconds) && a.StressLevel <= 2, "invalid stress state");
                 Require((a.Regions?.Length ?? 0) <= MaxRegions && (a.Landmarks?.Length ?? 0) <= MaxLandmarks &&
                     (a.Blockages?.Length ?? 0) <= MaxLandmarks && PositiveOrZero(a.RegionSize), "invalid spatial counts");
+                if (a.Connections != null)
+                {
+                    int count = a.Regions?.Length ?? 0;
+                    Require(a.Connections.Length <= count * 8, "invalid connection count");
+                    var mask = new byte[count];
+                    foreach (var e in a.Connections)
+                    {
+                        Require(e.Origin < count && e.Direction < 8 && PositiveOrZero(e.Age) && PositiveOrZero(e.Cost)
+                            && (mask[e.Origin] & (1 << e.Direction)) == 0, "invalid connection");
+                        mask[e.Origin] |= (byte)(1 << e.Direction);
+                    }
+                }
                 if (a.Regions != null)
                     foreach (var m in a.Regions)
                         Require(WorldCoordinate(m.X) && WorldCoordinate(m.Z) && PositiveOrZero(m.SeenAge) && PositiveOrZero(m.TraversalAge)

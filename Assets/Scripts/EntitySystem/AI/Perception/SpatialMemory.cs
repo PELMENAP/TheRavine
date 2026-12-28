@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Unity.Mathematics;
 using Unity.Profiling;
 using TheRavine.Generator;
@@ -13,7 +12,8 @@ namespace TheRavine.EntitySystem.AI.Perception
         {
             public float2 Anchor;
             public float Seen, Traversed, Height, Difficulty, Cost, Strength, Danger, Alarm;
-            public byte Links, Visits, Failures;
+            public short Next, First;
+            public byte Visits, Failures;
         }
 
         private struct Failure
@@ -31,8 +31,6 @@ namespace TheRavine.EntitySystem.AI.Perception
         }
 
         private static readonly ProfilerMarker ObserveMarker = new ProfilerMarker("SpatialMemory.Observe");
-        private readonly Dictionary<int2, int> _index;
-        private readonly Region[] _cells;
         private readonly Failure[] _failures;
         private readonly int2[] _recent;
         private readonly float _size, _retention, _curiosity, _caution;
@@ -44,8 +42,6 @@ namespace TheRavine.EntitySystem.AI.Perception
         private bool _changed;
         private Needs _needs;
 
-        public int Count => _index.Count;
-        public int Capacity => _cells.Length;
         public int Discoveries { get; private set; }
         public int FailedMoves { get; private set; }
         public int Misses { get; private set; }
@@ -55,7 +51,7 @@ namespace TheRavine.EntitySystem.AI.Perception
         public bool Looping => _alternations >= math.max(1, SimulationRules.Frame.SpatialLoopLimit);
         public int2 Key(float2 p) => (int2)math.floor(p / _size);
 
-        public SpatialMemory(in GeneticParameters genes)
+        public SpatialMemory(in GeneticParameters genes, Navigation scheduler = null)
         {
             ref readonly var r = ref SimulationRules.Frame;
             _size = math.max(MapGenerator.TerrainScale, r.SpatialCellSize);
@@ -63,14 +59,12 @@ namespace TheRavine.EntitySystem.AI.Perception
             _curiosity = Trait(genes.DetectionRadiusMul, r.SpatialVariation);
             _caution = Trait(genes.HomeDrive, r.SpatialVariation);
             int n = math.clamp((int)math.round(r.SpatialCapacity * (r.SpatialAdaptiveCapacity ? _retention : 1f)), 1, PopulationSnapshot.MaxRegions);
-            _index = new Dictionary<int2, int>(n);
-            _cells = new Region[n];
+            Capacity = n;
+            _scheduler = scheduler;
             _recent = new int2[math.clamp(r.SpatialHistory, 1, PopulationSnapshot.MaxLandmarks)];
             _failures = new Failure[_recent.Length];
             _places = new Place[math.clamp(r.SpatialLandmarks, 1, PopulationSnapshot.MaxLandmarks)];
-            _nodes = new Node[n];
-            _heap = new int[n];
-            _path = new int[n];
+
         }
 
         private static float Trait(float gene, float variation)
@@ -90,7 +84,7 @@ namespace TheRavine.EntitySystem.AI.Perception
             return math.max(Recall(c.Seen, r.SpatialHalfLife), c.Strength * Recall(c.Traversed, r.SpatialRouteLife));
         }
 
-        public float Known(float2 p) => _index.TryGetValue(Key(p), out int i) ? Confidence(i) : 0f;
+        public float Known(float2 p) => Find(Key(p), out int i) ? Confidence(i) : 0f;
 
         private static int2 Offset(int d)
         {
@@ -102,6 +96,14 @@ namespace TheRavine.EntitySystem.AI.Perception
         {
             int k = delta.y * 3 + delta.x + 4;
             return 1 << (k < 4 ? k : k - 1);
+        }
+
+        private void Disconnect(int slot, int2 key)
+        {
+            ClearEdges(slot);
+            for (int d = 0; d < 8; d++)
+                if (Find(key - Offset(d), out int neighbor))
+                    ForgetEdge(neighbor, 1 << d);
         }
 
         private int Insert(int2 key)
@@ -116,19 +118,22 @@ namespace TheRavine.EntitySystem.AI.Perception
                     int i = _victim;
                     _victim = (_victim + 1) % Count;
                     if (i == _current && Capacity > 1) continue;
-                    float value = Confidence(i) + Terrain(i) + Risk(i);
+                    float value = Confidence(i) + Terrain(i) + Risk(i) + _cells[i].Strength * Recall(_cells[i].Traversed, SimulationRules.Frame.SpatialRouteLife);
                     if (value < lowest) { lowest = value; slot = i; }
                 }
                 int2 old = Key(_cells[slot].Anchor);
-                _index.Remove(old);
-                for (int d = 0; d < 8; d++)
-                    if (_index.TryGetValue(old - Offset(d), out int neighbor))
-                        _cells[neighbor].Links &= (byte)~(1 << d);
+                RemoveIndex(old, slot);
+                Disconnect(slot, old);
                 Invalidate();
                 Evictions++;
             }
-            _index.Add(key, slot);
+            else
+            {
+                Reserve(Count + 1);
+                Count++;
+            }
             _cells[slot] = default;
+            AddIndex(key, slot);
             return slot;
         }
 
@@ -141,13 +146,14 @@ namespace TheRavine.EntitySystem.AI.Perception
             _needs = needs;
             float now = SimulationClock.Time;
             int2 key = Key(self);
+            if (key.Equals(_rejected)) _retry = 0f;
             bool entered = _current < 0 || !Key(_cells[_current].Anchor).Equals(key);
             bool sample = entered || now >= _nextLook;
             if (entered && terrain.IsValid)
             {
                 int prev = _current;
                 int2 from = prev >= 0 ? Key(_cells[prev].Anchor) : key;
-                if (!_index.TryGetValue(key, out int slot))
+                if (!Find(key, out int slot))
                 {
                     slot = Insert(key);
                     Discoveries++;
@@ -156,19 +162,30 @@ namespace TheRavine.EntitySystem.AI.Perception
                 _current = slot;
                 ref var c = ref _cells[_current];
                 if (c.Visits > 0 && Terrain(_current) < r.SpatialMinConfidence && Confidence(_current) < r.SpatialMinConfidence)
-                    c = default;
+                {
+                    Disconnect(slot, key);
+                    c = new Region { Next = c.Next };
+                }
+                int previous = (_history - 2 + _recent.Length) % _recent.Length;
+                bool reversal = _visits >= 2 && _recent[previous].Equals(key);
+                _alternations = reversal ? _alternations + 1 : 0;
                 if (prev >= 0 && prev != _current && math.cmax(math.abs(key - from)) == 1)
                 {
-                    _cells[prev].Links |= (byte)Bit(key - from);
+                    Witness(prev, key - from, reversal);
                     ClearFailure(from, key);
                 }
-                if (prev >= 0 && r.SpatialReinforcement && c.Visits > 0)
-                    c.Strength = math.lerp(c.Strength * Recall(c.Traversed, r.SpatialRouteLife), 1f, math.saturate(r.SpatialLearning * _retention));
-                c.Traversed = now;
-                c.Visits = (byte)math.min(byte.MaxValue, c.Visits + 1);
+                if (!reversal && (prev >= 0 || c.Visits == 0))
+                {
+                    if (c.Visits > 0)
+                    {
+                        Revisits++;
+                        if (r.SpatialReinforcement)
+                            c.Strength = math.lerp(c.Strength * Recall(c.Traversed, r.SpatialRouteLife), 1f, math.saturate(r.SpatialLearning * _retention));
+                    }
+                    c.Traversed = now;
+                    c.Visits = (byte)math.min(byte.MaxValue, c.Visits + 1);
+                }
                 c.Anchor = self;
-                int previous = (_history - 2 + _recent.Length) % _recent.Length;
-                _alternations = _visits >= 2 && _recent[previous].Equals(key) ? _alternations + 1 : 0;
                 if (_alternations >= math.max(1, r.SpatialLoopLimit))
                 {
                     _nextTurn = 0f;
@@ -193,12 +210,13 @@ namespace TheRavine.EntitySystem.AI.Perception
                 EnvironmentAt(self, heat, sheltered);
             }
             if (danger > 0f) NoteDanger(self, danger);
+            Survey(self);
         }
 
         public void NoteDanger(float2 self, float danger)
         {
             ref readonly var r = ref SimulationRules.Frame;
-            if (_index.TryGetValue(Key(self), out int i))
+            if (Find(Key(self), out int i))
             {
                 ref var cell = ref _cells[i];
                 float now = SimulationClock.Time;
@@ -245,17 +263,29 @@ namespace TheRavine.EntitySystem.AI.Perception
         public void Outcome(float2 start, float2 self, float2 target, in MoveResult result)
         {
             ref readonly var r = ref SimulationRules.Frame;
+            if (result.Unavailable) return;
             int2 from = Key(self);
-            if (!_index.TryGetValue(from, out int i)) return;
+            if (!Find(from, out int i)) return;
             ref var c = ref _cells[i];
             if (!result.Blocked && (math.distance(start, self) >= r.SpatialProgress || math.distance(target, self) <= r.DirectionMinDistance))
             {
-                if (result.Distance > 0f) c.Cost = math.lerp(c.Cost, math.max(0f, result.CostPerUnit - 1f), math.saturate(r.SpatialLearning));
+                if (result.Distance > 0f)
+                {
+                    float cost = math.max(0f, result.CostPerUnit - 1f);
+                    c.Cost = math.lerp(c.Cost, cost, math.saturate(r.SpatialLearning));
+                    int2 delta = from - Key(start);
+                    if (math.cmax(math.abs(delta)) == 1 && Find(Key(start), out int origin))
+                    {
+                        int n = EdgeAt(origin, Bit(delta));
+                        if (n != 0) _edges[n - 1].Cost = math.lerp(_edges[n - 1].Cost, cost, math.saturate(r.SpatialLearning));
+                    }
+                }
                 return;
             }
             int2 to = from + math.clamp(Key(target) - from, new int2(-1), new int2(1));
             if (to.Equals(from)) to = from + (int2)math.round(math.normalizesafe(target - self));
             bool physical = result.Obstacle;
+            if (Block(from, to) >= r.SpatialMinConfidence) RepeatedFailures++;
             for (int j = 0; j < _failureCount; j++)
             {
                 ref readonly var known = ref _failures[j];
@@ -271,9 +301,8 @@ namespace TheRavine.EntitySystem.AI.Perception
             int at = _failureCount < _failures.Length ? _failureCount++ : _failureCursor;
             _failureCursor = (at + 1) % _failures.Length;
             _failures[at] = new Failure { From = from, To = to, Time = SimulationClock.Time, Obstacle = result.Obstacle };
-            if (!to.Equals(from)) c.Links &= (byte)~Bit(to - from);
+            if (physical && !to.Equals(from)) ForgetEdge(i, Bit(to - from));
             c.Failures = (byte)math.min(byte.MaxValue, c.Failures + 1);
-            c.Strength *= 1f - math.saturate(r.SpatialLearning);
             FailedMoves++;
             _nextTurn = 0f;
             Invalidate();
@@ -322,14 +351,14 @@ namespace TheRavine.EntitySystem.AI.Perception
                 int2 k = here + delta;
                 float2 dir = math.normalize((float2)delta);
                 float novelty = 1f, cost = 0f;
-                if (_index.TryGetValue(k, out int i))
+                if (Find(k, out int i))
                 {
                     novelty -= Confidence(i);
                     cost = Risk(i) * r.SpatialRiskCost * _caution + Terrain(i) * _cells[i].Difficulty * r.SpatialEnergyCost * (1f + _needs.Load);
                 }
                 float gain = 0f;
                 for (int j = 0; j < 8; j++)
-                    if (!_index.TryGetValue(k + Offset(j), out int n) || Confidence(n) < r.SpatialMinConfidence) gain++;
+                    if (!Find(k + Offset(j), out int n) || Confidence(n) < r.SpatialMinConfidence) gain++;
                 float score = math.dot(desire, dir) + r.SpatialNovelty * _curiosity * (novelty + gain / 8f) - cost
                     - (Recent(k) ? r.SpatialRecentPenalty : 0f) - r.SpatialFailureCost * Block(here, k)
                     + RavineRandom.RangeFloat(-r.SpatialJitter, r.SpatialJitter);

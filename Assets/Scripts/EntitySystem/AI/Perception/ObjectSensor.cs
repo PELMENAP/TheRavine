@@ -1,4 +1,5 @@
 using Unity.Mathematics;
+using TheRavine.EntitySystem.AI.Perception;
 
 using TheRavine.Extensions;
 using TheRavine.Generator;
@@ -20,8 +21,23 @@ public static class ObjectSensor
 {
     private static readonly Unity.Profiling.ProfilerMarker FindMarker = new("Perception.Object");
 
+    public static SpatialMemory.Kind Resource(ObjectInfo info)
+    {
+        if (info != null && info.CanGather) info = info.GatherYield;
+        return IsStone(info) ? SpatialMemory.Kind.Stone : IsFuel(info) ? SpatialMemory.Kind.Fuel : SpatialMemory.Kind.Material;
+    }
+
+    public static bool Standing(BuildSiteBoard sites, long cell)
+    {
+        if (sites == null) return false;
+        var position = new float2(Position2Int.GetX(cell), Position2Int.GetY(cell));
+        foreach (var site in sites.Slots)
+            if (site.Active && site.GroundStanding > 0 && site.Covers(position) && site.TryFindCell(cell, 0, out int i) && site.IsStanding(i)) return true;
+        return false;
+    }
+
     public static bool TryFindNearest(IWorldCommandTarget world, ObjectInfoRegistry registry, in float2 self, int radius,
-        out float2 position, out float distance, out int prefabId)
+        out float2 position, out float distance, out int prefabId, SpatialMemory.Kind? wanted = null, BuildSiteBoard sites = null)
     {
         using var scope = FindMarker.Auto();
         PerceptionCounters.Object++;
@@ -42,6 +58,7 @@ public static class ObjectSensor
             long worldPos = Position2Int.Pack((cx + dx) * MapGenerator.TerrainScale, (cy + dy) * MapGenerator.TerrainScale);
             if (!world.TryGetObject(worldPos, out ObjectInstInfo inst) || !IsPortable(registry.Get(inst.PrefabID), in inst)) continue;
 
+            if ((wanted.HasValue && Resource(registry.Get(inst.PrefabID)) != wanted) || Standing(sites, worldPos)) continue;
             float2 center = ChunkFoodIndex.CellCenter(cell);
             float d2 = math.distancesq(center, self);
             if (d2 >= best) continue;
@@ -60,7 +77,7 @@ public static class ObjectSensor
     // the nearest one the nest has a use for (IsPortable). The chunk is looked up once and then indexed. skipCell is overlooked while skip is set.
     // craft, when given, is offered everything the body can lift, its own put cell too.
     public static void Scan(MapGenerator map, ObjectInfoRegistry registry, in float2 self, int radius, float maxWeight, bool harvest,
-        bool skip, long skipCell, out ObjectSighting thing, out ObjectSighting forNest, CraftReach craft = null)
+        bool skip, long skipCell, out ObjectSighting thing, out ObjectSighting forNest, CraftReach craft = null, SpatialMemory.Kind? wanted = null, BuildSiteBoard sites = null)
     {
         using var scope = FindMarker.Auto();
         PerceptionCounters.Object++;
@@ -102,9 +119,12 @@ public static class ObjectSensor
                 bool nearer = d2 < bestThing;
                 if (!nearer && craft == null && (!harvest || d2 >= bestNest)) continue;
                 long cell = Position2Int.Pack((baseX + x) * MapGenerator.BuildScale, (baseZ + z) * MapGenerator.BuildScale);
+                if (Standing(sites, cell)) continue;
+                bool matches = !wanted.HasValue || (Resource(info) == wanted && IsPortable(info.CanGather ? info.GatherYield : info,
+                    info.CanGather && info.GatherYield != null ? info.GatherYield.Id : info.Id, info.CanGather ? info.GatherAmount : inst.Amount));
                 bool lifts = (nearer || craft != null) && !info.CanGather && (uint)inst.PrefabID < (uint)traits.Length && traits[inst.PrefabID].Liftable && traits[inst.PrefabID].Weight <= maxWeight;
                 if (lifts) craft?.Offer(in inst, info, cell, d2);
-                if (skip && cell == skipCell) continue;
+                if (!matches || (skip && cell == skipCell)) continue;
 
                 ObjectInfo gather = info.CanGather ? info.GatherYield : null;
                 bool gathers = gather != null && (uint)gather.Id < (uint)traits.Length && traits[gather.Id].Liftable && traits[gather.Id].Weight <= maxWeight;

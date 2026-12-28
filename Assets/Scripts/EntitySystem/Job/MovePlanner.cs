@@ -148,6 +148,7 @@ public struct PlanJob : IJobParallelFor
 
 public sealed class MovePlanner : IDisposable
 {
+    public readonly TheRavine.EntitySystem.AI.Perception.SpatialMemory.Navigation Navigation = new();
     private NativeList<PlanRequest> _requests;
     private NativeArray<PlanResult> _results;
     private EntityModel[] _owners   = new EntityModel[32];
@@ -278,6 +279,7 @@ public sealed class MovePlanner : IDisposable
 
     public void Dispose()
     {
+        Navigation.Dispose();
         if (_requests.IsCreated) _requests.Dispose();
         if (_results.IsCreated)  _results.Dispose();
     }

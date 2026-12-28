@@ -11,6 +11,16 @@ using R3;
 
 public class EntityView : AEntityView
 {
+#if UNITY_EDITOR
+    [SerializeField] private TheRavine.EntitySystem.AI.Perception.SpatialMemory.Layers spatialLayers;
+
+    private void OnDrawGizmosSelected()
+    {
+        if (spatialLayers == 0 || UnityEditor.Selection.activeGameObject != gameObject) return;
+        if (ViewModel is EntityViewModel vm && vm.Entity is EntityModel model && !model.IsDisposed)
+            model.Memory?.Draw(spatialLayers, transform.position);
+    }
+#endif
     [SerializeField] private TextMeshPro label;
     [SerializeField] private float stressVisibleThreshold = 0.05f;
     [SerializeField, Min(0f)] private float nameRadius = 10f;

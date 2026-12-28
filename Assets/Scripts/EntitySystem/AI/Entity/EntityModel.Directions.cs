@@ -57,7 +57,6 @@ public partial class EntityModel
         ComputeTask(colony, in self, in r);
         ObserveSpace(self, foodPos, sheltered, night, in r);
         if (RecallFood) SetDirectionTarget(DirectionKind.Food, self, Memory.Food, in r);
-        if (RecallSupply) SetDirectionTarget(DirectionKind.Object, self, Memory.Supply, in r);
         if (_foodValid) SetDirectionTarget(DirectionKind.Food, in self, in foodPos, in r);
         if (nest != null && nest.HasFoodPeak) SetDirectionTarget(DirectionKind.NestFood, in self, nest.FoodPeak, in r);
         if (Points.TryPickBest(in self, out float2 own)) SetDirectionTarget(DirectionKind.OwnPoi, in self, in own, in r);
@@ -66,7 +65,7 @@ public partial class EntityModel
 
         if (Memory != null)
         {
-            float2 frontier = Memory.Explore(self, Heading);
+            float2 frontier = Memory.HasFrontier ? math.normalizesafe(Memory.Frontier - self) : Memory.Explore(self, Heading);
             SetDirection(DirectionKind.Frontier, frontier, r.FrontierRadius);
             if (nest != null && nest.MigrationPressure > r.MigrationMinPressure)
                 SetDirection(DirectionKind.Migration, math.normalizesafe(nest.Migration), r.MigrateLegRadius);
@@ -92,6 +91,7 @@ public partial class EntityModel
         if (nest != null && !IsWild && nest.TryGetDangerCentroid(r.DangerDirectionMinMass, out float2 danger))
             SetDirectionTarget(DirectionKind.Danger, in self, in danger, in r);
         if (_objectValid && (r.HandleEnabled || !HasHeldObject)) SetDirectionTarget(DirectionKind.Object, in self, in _objectPos, in r);
+        if (RecallSupply) SetDirectionTarget(DirectionKind.Object, self, Memory.Supply, in r);
         if (_harvest.Valid && (_dirMask & (1 << (int)DirectionKind.Object)) == 0) SetDirectionTarget(DirectionKind.Object, in self, in _harvest.Position, in r);
     }
 

@@ -15,7 +15,7 @@ public class SurfaceMotor : MonoBehaviour, IEntityMotor, IVelocitySource
     private float _energy;
     private float _pendingEnergy;
     private bool  _arrived;
-    private bool  _blocked, _obstacle;
+    private bool  _blocked, _obstacle, _held;
 
     private float3 _detached;
 
@@ -23,7 +23,7 @@ public class SurfaceMotor : MonoBehaviour, IEntityMotor, IVelocitySource
     internal int Slot        = -1;
 
     public bool       IsMoving => MotionIndex >= 0;
-    public MoveResult LastMove => new(_distance, _pathCost, _energy, _arrived, _blocked, _obstacle);
+    public MoveResult LastMove => new(_distance, _pathCost, _energy, _arrived, _blocked, _obstacle, _held);
 
     public Vector3 Velocity
     {
@@ -64,7 +64,7 @@ public class SurfaceMotor : MonoBehaviour, IEntityMotor, IVelocitySource
         _pathCost = 0f;
         _energy   = 0f;
         _arrived  = false;
-        _blocked  = _obstacle = false;
+        _held = _blocked = _obstacle = false;
 
         if (motion == null || _tr == null || Slot < 0)
         {
@@ -124,6 +124,7 @@ public class SurfaceMotor : MonoBehaviour, IEntityMotor, IVelocitySource
         _pathCost       = s.PathCost;
         _energy         = s.Energy;
         _arrived        = s.Arrived != 0;
+        _held           = s.Held != 0;
         _blocked        = s.Blocked != 0;
         _obstacle       = _blocked && s.Stalled != 0;
         _pendingEnergy += s.Pending;

@@ -90,6 +90,7 @@ public sealed class AgentRows
             return false;
         }
 
+        model.ReleaseNavigation();
         colony?.RemoveMember(model, _entities);
         model.Motor?.BindSlot(-1);
 

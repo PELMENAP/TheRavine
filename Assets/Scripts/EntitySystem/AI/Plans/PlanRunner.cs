@@ -9,7 +9,8 @@ public sealed class PlanRunner
     private readonly EntityModel _model;
     private PlanProgress  _p;
     private BrainDecision _decision;
-    private double _start;
+    private double _start, _navigationDelay;
+    public void WaitForRoute(float dt) => _navigationDelay += dt;
     private double _achievedAt = double.NaN;
     private float  _return;
     private bool   _active;
@@ -38,6 +39,7 @@ public sealed class PlanRunner
         _p.MaxFailures = _model.PlanMaxFailures;
         _p.MaxStrikes  = _model.HuntMaxStrikes;
         _decision = decision;
+        _navigationDelay = 0d;
         _start    = SimulationClock.TimeD;
         _achievedAt = double.NaN;
         _return   = 0f;
@@ -63,7 +65,7 @@ public sealed class PlanRunner
     public void Tick()
     {
         if (!_active || _ending) return;
-        if (SimulationClock.Time >= _decision.PlanEnd) { Stop(EntityCommandStatus.Completed); return; }
+        if (SimulationClock.TimeD >= _decision.PlanEnd + _navigationDelay) { Stop(EntityCommandStatus.Completed); return; }
         if (!_model.IsCommandRunning) Advance(EntityCommandStatus.Failed, -1);
     }
 
@@ -82,6 +84,12 @@ public sealed class PlanRunner
         _return += DelayedPerceptron.DiscountTime(_model.Brain.Context.Gamma(SimulationRules.Frame.ExecGammaPerSecond),
             (float)(SimulationClock.TimeD - _start)) * reward;
         if (_ending) return;
+        if (status == EntityCommandStatus.Interrupted && _model.Memory != null &&
+            (_model.HasDirectThreat || _model.IsHungry) && action == (int)EntityAction.MoveTo)
+        {
+            End(status, InterruptCause.Urgent);
+            return;
+        }
         Advance(status, action);
     }
 
@@ -92,7 +100,7 @@ public sealed class PlanRunner
         double now = SimulationClock.TimeD;
         if (now != _instantTick) { _instantTick = now; _instantSteps = 0; }
         if (++_instantSteps > SimulationRules.Active.PlanMaxInstantSteps) { End(EntityCommandStatus.Failed); return; }
-        if (SimulationClock.Time >= _decision.PlanEnd) { End(EntityCommandStatus.Completed); return; }
+        if (SimulationClock.TimeD >= _decision.PlanEnd + _navigationDelay) { End(EntityCommandStatus.Completed); return; }
         if (AbandonUnderStress()) { End(EntityCommandStatus.Interrupted, InterruptCause.Stress); return; }
 
         for (int attempt = 0; attempt < MaxStartAttempts; attempt++)
@@ -136,6 +144,12 @@ public sealed class PlanRunner
     {
         _p.HasDestination = false;
         _p.Hops = 0;
+        if (direction == (byte)DirectionKind.Frontier && _model.Memory?.HasFrontier == true)
+        {
+            _p.Destination = _model.Memory.Frontier;
+            _p.HasDestination = true;
+            return;
+        }
         if (!_model.TryResolveDirection(direction, offset, out float2 dir, out float radius)) return;
         ref readonly var r = ref SimulationRules.Frame;
         bool  anchored = PlanCatalog.IsAnchored(direction);

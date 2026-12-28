@@ -2,7 +2,7 @@
 
 Root: `Assets/Scripts/EntitySystem/AI/`. Assembly: `EntitySystem`. Agent and colony map: `docs/map/ai.md`.
 Tests: `Assets/Tests/EditMode/` — `ExperimentArmTests`, `SkillInputTests`, `ExperimentScenarioTests`, `AnomalyDetectorTests`, `LtcNeuronTests`, `NoveltyProgressTests`, `ReservoirMemoryCapacityTests`.
-Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
+Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`. Paired navigation cases and the separate CSV: `docs/map/spatial.md`, `tools/navigation_cases.py`.
 
 ## Brain modes and arms
 

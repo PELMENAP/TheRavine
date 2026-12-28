@@ -18,6 +18,7 @@ public class BuildCommand : PlannedMoveCommand
 
     public BuildCommand(EntityModel model) : base(model) { }
 
+    protected override float InteractionRange => SimulationRules.Frame.BuildingReach;
     protected override bool PauseAfterArrival => false;
 
     private bool Eligible(in SimulationRules.RulesFrame r)
@@ -56,13 +57,27 @@ public class BuildCommand : PlannedMoveCommand
     }
 
     protected override EntityCommandStatus OnArrived(in MoveResult move)
-        => Place(in SimulationRules.Frame, SimulationClock.TimeD);
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        if (_site == null || !_site.TryTarget(SimulationClock.TimeD, BuildingWorks.StaleAfter(in r), out int index)) return Fail();
+        long pos = _site.CellPos(index);
+        var target = new float2(TheRavine.Extensions.Position2Int.GetX(pos) + 0.5f, TheRavine.Extensions.Position2Int.GetY(pos) + 0.5f);
+        return math.distance(model.Position2D, target) <= r.BuildingReach ? Place(in r, SimulationClock.TimeD) : Fail();
+    }
 
     private EntityCommandStatus Place(in SimulationRules.RulesFrame r, double now)
     {
         var outcome = BuildingWorks.Work(_site, model.Stats, model.Ledger, model.Colony.Stats, new HeldStock(model), model.BuildingMap, model.BuildingRegistry,
             model.Position2D, r.BuildingReach, in r, now, out int objectId);
-        if (outcome == BuildingWorks.Outcome.Placed) model.SpendHeld(1);
+        if (outcome == BuildingWorks.Outcome.Placed)
+        {
+            model.SpendHeld(1);
+            if (model.Planner != null)
+            {
+                model.Planner.Navigation.Materials++;
+                model.Planner.Navigation.Built++;
+            }
+        }
         if (outcome != BuildingWorks.Outcome.Placed && outcome != BuildingWorks.Outcome.Repaired) return Fail();
         WorldContactAudio.SubmitAct(SoundCue.Build, model.Motor.Position(), 1f, WorldContactAudio.MaterialOf(model.BuildingRegistry.Get(objectId)));
         return Complete(r.BuildingCellReward);

@@ -27,12 +27,14 @@ public class PutCommand : EntityCommand
         if (model.HeldIsStone)
         {
             float blocks = model.DepositStone();
+            if (blocks > 0f && model.Planner != null) model.Planner.Navigation.Materials++;
             return blocks > 0f ? Complete(r.StoneDeliveryReward * blocks) : Fail();
         }
         if (model.HeldIsFuel)
         {
             float fuelNeed = model.BountyNeed(TaskKind.BringFuel);
             float heat = model.DepositObject();
+            if (heat > 0f && model.Planner != null) model.Planner.Navigation.Fuel++;
             if (!(heat > 0f)) return Fail();
             float fuelBonus = model.CompleteTask(TaskKind.BringFuel, heat, fuelNeed);
             return Complete(r.StoreFoodReward * heat / math.max(r.NestStorageNorm, 1e-3f) + fuelBonus);
@@ -46,6 +48,7 @@ public class PutCommand : EntityCommand
         float foodNeed = model.BountyNeed(TaskKind.BringFood);
         nest.Storage += stored;
         model.RecordStored(stored);
+        if (stored > 0f && model.Planner != null) model.Planner.Navigation.Food++;
         var stats = model.Colony?.Stats;
         stats?.RecordStorageStored(stored);
         stats?.RecordInteraction(ColonyStats.Interaction.Delivered);

@@ -8,6 +8,21 @@ using TheRavine.EntityControl.Virology;
 
 public class PlanAdviceTests
 {
+    [Test]
+    public void IndividualHintsAreDisjoint()
+    {
+        ulong used = 0;
+        foreach (PlanHint flag in System.Enum.GetValues(typeof(PlanHint)))
+        {
+            ulong bit = (ulong)flag;
+            if (bit == 0) continue;
+            Assert.AreEqual(0UL, bit & (bit - 1), flag.ToString());
+            Assert.AreEqual(0UL, used & bit, flag.ToString());
+            used |= bit;
+        }
+        Assert.AreEqual(0UL, (1UL << 42) & (ulong)(PlanHint.RememberedFood | PlanHint.RememberedSupply | PlanHint.Refuge));
+    }
+
     private const int LstmHidden = 32;
 
     private SimulationRules _rules;
@@ -397,5 +412,19 @@ public class PlanAdviceTests
         Assert.AreEqual(1, s.PlansAgainstAdvice);
         Assert.AreEqual(2, s.PlansStarted[(int)PlanKind.Seek]);
         CollectionAssert.Contains(SimulationLog.BuildHeader(false, false).Split(','), "plan_against_advice_share");
+    }
+
+    [Test]
+    public void PersonalOpportunitiesIncreaseAdviceWithoutPenalizingRest()
+    {
+        var advice = new float[PlanCatalog.Count];
+        var baseline = new float[PlanCatalog.Count];
+        var input = new PlanAdviceInput { Caste = -1 };
+        PlanBias.Advice(baseline, in input, in SimulationRules.Frame);
+        input.RememberedSupply = input.RememberedFood = input.Explore = true;
+        PlanBias.Advice(advice, in input, in SimulationRules.Frame);
+        foreach (var p in new[] { PlanKind.Patrol, PlanKind.Harvest, PlanKind.Seek })
+            Assert.Greater(advice[(int)p], baseline[(int)p]);
+        Assert.AreEqual(baseline[(int)PlanKind.Rest], advice[(int)PlanKind.Rest]);
     }
 }

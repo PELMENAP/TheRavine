@@ -37,7 +37,9 @@ namespace TheRavine.Base
         private const int BlockageBytes = 2 * sizeof(int) + sizeof(float) + 3;
         private const int SpatialHeader = sizeof(float) + sizeof(ushort) + 2;
         private const int SpatialBytes = MaxRegions * RegionBytes + MaxLandmarks * (LandmarkBytes + BlockageBytes);
-        private const int AgentBytes = AgentBytesV12Min + AgentExtraBytes + SpatialHeader + SpatialBytes;
+        private const int ConnectionBytes = 12;
+        private const int EdgeBytes = MaxRegions * 8 * ConnectionBytes;
+        private const int AgentBytes = sizeof(ushort) + EdgeBytes + AgentBytesV12Min + AgentExtraBytes + SpatialHeader + SpatialBytes;
 
         private static string FilePath(string world)
         {
@@ -101,9 +103,10 @@ namespace TheRavine.Base
             int nc = r.ReadInt32(), na = r.ReadInt32();
             Require((uint)nc <= MaxColonies && (uint)na <= MaxAgents, "invalid record counts or length");
             if (version >= 15) agentBytes += SpatialHeader;
+            if (version >= 16) agentBytes += sizeof(ushort);
             long fixedLength = HeaderBytes + (long)nc * colonyBytes + (long)na * agentBytes;
             Require(version >= 3
-                ? stream.Length >= fixedLength && stream.Length <= fixedLength + (long)na * (AgentExtraBytes + (version >= 15 ? SpatialBytes : 0)) + (long)nc * MaxSitesPerColony * SiteBytesMax
+                ? stream.Length >= fixedLength && stream.Length <= fixedLength + (long)na * (AgentExtraBytes + (version >= 16 ? EdgeBytes : 0) + (version >= 15 ? SpatialBytes : 0)) + (long)nc * MaxSitesPerColony * SiteBytesMax
                 : stream.Length == fixedLength, "invalid record counts or length");
             Require(s.Seed == seed && s.WorldCreated == created, "world binding mismatch");
             s.Colonies = new Colony[nc];
@@ -199,6 +202,19 @@ namespace TheRavine.Base
                 FillMissingGenes(a.Genes, genes);
                 if (version >= 10) ReadBelief(r, stream, ref a);
                 if (version >= 15) ReadSpatial(r, stream, ref a);
+                if (version >= 16)
+                {
+                    int count = r.ReadUInt16();
+                    Require(count <= (a.Regions?.Length ?? 0) * 8 && stream.Length - stream.Position >= count * ConnectionBytes,
+                        "invalid spatial connections");
+                    if (count > 0) a.Connections = new Connection[count];
+                    for (int j = 0; j < count; j++)
+                        a.Connections[j] = new Connection
+                        {
+                            Origin = r.ReadUInt16(), Direction = r.ReadByte(), Strength = r.ReadByte(),
+                            Age = r.ReadSingle(), Cost = r.ReadSingle()
+                        };
+                }
             }
             Require(stream.Position == stream.Length, "trailing data");
             s.Validate(seed, created);
@@ -357,10 +373,13 @@ namespace TheRavine.Base
         {
             using var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true);
             w.Write(Magic);
-            bool spatial = false;
+            int version = 14;
             foreach (var agent in s.Agents)
-                if (agent.Regions != null || agent.Landmarks != null || agent.Blockages != null) { spatial = true; break; }
-            w.Write(spatial ? Version : 14);
+            {
+                if (agent.Connections != null) { version = Version; break; }
+                if (agent.Regions != null || agent.Landmarks != null || agent.Blockages != null) version = 15;
+            }
+            w.Write(version);
             w.Write(s.Seed);
             w.Write(s.WorldCreated);
             w.Write(s.Captured);
@@ -443,7 +462,17 @@ namespace TheRavine.Base
                 w.Write(a.HeldDefect);
                 foreach (float gene in a.Genes) w.Write(gene);
                 WriteBelief(w, in a);
-                if (spatial) WriteSpatial(w, in a);
+                if (version >= 15) WriteSpatial(w, in a);
+                if (version >= 16)
+                {
+                    w.Write((ushort)(a.Connections?.Length ?? 0));
+                    if (a.Connections != null)
+                        foreach (var e in a.Connections)
+                        {
+                            w.Write(e.Origin); w.Write(e.Direction); w.Write(e.Strength);
+                            w.Write(e.Age); w.Write(e.Cost);
+                        }
+                }
             }
         }
     }

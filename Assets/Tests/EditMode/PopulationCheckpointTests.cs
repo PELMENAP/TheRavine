@@ -50,6 +50,7 @@ public class PopulationCheckpointTests
         agent.Blockages = new[] { new PopulationSnapshot.Blockage { X = -1, Dz = -1, Age = 4, Obstacle = true } };
         using var stream = new MemoryStream();
         PopulationRepository.Write(stream, s);
+        Assert.AreEqual(15, System.BitConverter.ToInt32(stream.ToArray(), 4));
         stream.Position = 0;
         var loaded = PopulationRepository.Read(stream, s.Seed, s.WorldCreated).Agents[0];
         CollectionAssert.AreEqual(agent.Regions, loaded.Regions);
@@ -876,5 +877,23 @@ public class PopulationCheckpointTests
             data.Remove(key);
             return UniTask.CompletedTask;
         }
+    }
+
+    [Test]
+    public void VersionSixteenPreservesDirectedConnectionRecords()
+    {
+        var s = Example();
+        ref var a = ref s.Agents[0];
+        a.RegionSize = 4;
+        a.Regions = new[] { new PopulationSnapshot.Region(), new PopulationSnapshot.Region { X = 4 } };
+        a.Connections = new[] { new PopulationSnapshot.Connection { Direction = 4, Strength = 137, Cost = 2f, Age = 314f } };
+        using var stream = new MemoryStream();
+        PopulationRepository.Write(stream, s);
+        Assert.AreEqual(16, System.BitConverter.ToInt32(stream.ToArray(), 4));
+        stream.Position = 0;
+        var loaded = PopulationRepository.Read(stream, s.Seed, s.WorldCreated).Agents[0];
+        CollectionAssert.AreEqual(a.Connections, loaded.Connections);
+        a.Connections[0].Origin = 5;
+        Assert.Throws<InvalidDataException>(() => s.Validate(s.Seed, s.WorldCreated));
     }
 }

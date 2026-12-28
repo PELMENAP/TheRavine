@@ -782,7 +782,7 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
         _voice = SpeechVoiceBank.ClassOf(in ctx.CoordMLP.Params);
         Points = new PointsOfInterestComponent();
         if (SimulationRules.Frame.SpatialMemoryEnabled)
-            _memory = new TheRavine.EntitySystem.AI.Perception.SpatialMemory(in ctx.CoordMLP.Params);
+            _memory = new TheRavine.EntitySystem.AI.Perception.SpatialMemory(in ctx.CoordMLP.Params, planner?.Navigation);
 
         Brain = new BrainComponent(brain, ctx);
 
@@ -884,7 +884,7 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
         _foreignFamiliarity = 0f;
         _playerFamiliarity = 0f;
         _strangers.Clear();
-        _memory = null;
+        ReleaseNavigation();
         _lastAttacker = null;
         _striker = null;
         _lastVictim = null;

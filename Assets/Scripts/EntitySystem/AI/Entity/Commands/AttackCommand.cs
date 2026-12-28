@@ -1,4 +1,5 @@
 using Unity.Mathematics;
+using TheRavine.EntitySystem.AI.Perception;
 
 public class AttackCommand : EntityCommand
 {
@@ -23,6 +24,9 @@ public class AttackCommand : EntityCommand
     private bool   _dashed;
     private bool   _ambushed;
     private bool   _closing;
+    private bool _waiting;
+    private float2 _chaseStart, _chaseAim;
+    protected override bool WaitingForRoute => _waiting;
 
     public AttackCommand(EntityModel model) : base(model) { }
 
@@ -53,6 +57,7 @@ public class AttackCommand : EntityCommand
 
     protected override EntityCommandStatus OnBegin()
     {
+        _waiting = false;
         _target         = model.CachedHuntTarget;
         _damageShare    = 0f;
         _dashed         = false;
@@ -126,12 +131,19 @@ public class AttackCommand : EntityCommand
                 _approachCredit += math.max(0f, _approachDist - d) * r.ApproachRewardWeight;
                 _approachDist    = d;
                 if (d <= range || (d <= range + _trigger && CanDash(r))) return Engage(r);
-                if (!TryFinishMove(out _, out bool cutChase))
+                if (_waiting) return Approach(r);
+                if (!TryFinishMove(out var chase, out bool cutChase))
                 {
-                    if (math.distance(_chaseGoal, _target.Position2D) > r.DashDistance) return Approach(r);
+                    if (math.distance(_chaseGoal, _target.Position2D) > r.DashDistance)
+                    {
+                        StopLeg();
+                        return Approach(r);
+                    }
                     return EntityCommandStatus.Running;
                 }
-                return cutChase ? Interrupted() : Approach(r);
+                if (cutChase || chase.Unavailable) return Interrupted();
+                model.Memory?.Outcome(_chaseStart, model.Position2D, _chaseAim, in chase);
+                return Approach(r);
 
             default:
                 if (!TryFinishMove(out _, out bool cut)) return d <= range ? Engage(r) : EntityCommandStatus.Running;
@@ -154,6 +166,8 @@ public class AttackCommand : EntityCommand
 
     private EntityCommandStatus Engage(SimulationRules r)
     {
+        if (_waiting) model.Memory?.Invalidate();
+        _waiting = false;
         _closing = false;
         float d     = DistanceToTarget();
         float range = model.Tuning.AttackRange;
@@ -204,17 +218,32 @@ public class AttackCommand : EntityCommand
 
     private EntityCommandStatus Approach(SimulationRules r)
     {
-        _phase        = Phase.Approach;
-        _chaseGoal    = _target.Position2D;
+        if (!_waiting || math.distance(_chaseGoal, _target.Position2D) > r.DashDistance)
+            _chaseGoal = _target.Position2D;
+        _phase = Phase.Approach;
         _approachDist = DistanceToTarget();
         bool walk     = _style == AttackStyle.Stalk;
         var destination = _target.Position;
-        if (model.Memory != null && model.Memory.Route(model.Position2D, _chaseGoal, MoveIntent.ApproachFood, out float2 waypoint)
-            == TheRavine.EntitySystem.AI.Perception.SpatialMemory.Result.Waypoint)
+        _chaseStart = model.Position2D;
+        _waiting = false;
+        if (model.Memory != null)
         {
+            var result = model.Memory.Route(_chaseStart, _chaseGoal, MoveIntent.ApproachFood, out float2 waypoint, model.IsHungry);
+            if (result == SpatialMemory.Result.Searching)
+            {
+                _waiting = true;
+                model.Motor.Stop();
+                return EntityCommandStatus.Running;
+            }
+            if (result == SpatialMemory.Result.Unreachable || model.Memory.Avoid(_chaseStart, waypoint))
+            {
+                model.Memory.Reject(_chaseGoal);
+                return FailCredited();
+            }
             destination.x = waypoint.x;
             destination.z = waypoint.y;
         }
+        _chaseAim = new float2(destination.x, destination.z);
         StartMove(destination, walk ? model.Tuning.MoveSpeed : model.Tuning.RunSpeed, r.AttackMoveMaxDuration,
             walk ? model.Tuning.EnergyCostMoving : model.Tuning.EnergyCostRunning);
         return EntityCommandStatus.Running;

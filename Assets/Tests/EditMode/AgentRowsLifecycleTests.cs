@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using TheRavine.EntitySystem.AI.Perception;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
@@ -582,5 +583,32 @@ public class AgentRowsLifecycleTests
             w.Rows.Append(model, positions);
             colony.AddMember(model);
         }, 300, "AgentRows removal through the registry");
+    }
+
+    [Test]
+    public void RemovingQueuedOwnerDoesNotTransferSearchDuringSwapBack()
+    {
+        using var w = new World(false);
+        Fill(w, 2);
+        using var nav = new SpatialMemory.Navigation();
+        var field = typeof(EntityModel).GetField("_memory", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        foreach (var e in w.Entities)
+        {
+            var m = new SpatialMemory(default, nav);
+            field.SetValue(e, m);
+            m.Restore(new TheRavine.Base.PopulationSnapshot.Agent
+            {
+                RegionSize = SimulationRules.Frame.SpatialCellSize,
+                Regions = new[] { new TheRavine.Base.PopulationSnapshot.Region { Visits = 1 } }
+            });
+            m.Route(float2.zero, new float2(20, 0), MoveIntent.ReturnNest, out _);
+        }
+        var survivor = w.Entities[1].Memory;
+        Assert.AreEqual(2, nav.Pending);
+        Assert.IsTrue(w.Remove(w.Entities[0]));
+        Assert.AreSame(survivor, w.Entities[0].Memory);
+        Assert.AreEqual(1, nav.Pending);
+        Assert.IsTrue(w.Remove(w.Entities[0]));
+        Assert.AreEqual(0, nav.Pending);
     }
 }
