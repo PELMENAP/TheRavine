@@ -88,12 +88,12 @@ A save may be shared, edited, truncated, or crafted. Loading never crashes the w
 - Every length is checked against the remaining stream and against the expected shape before `new`: a layer size from the file is compared with the architecture constant, not used to allocate.
 - Floats read from files pass `math.isfinite`; ids are checked against the catalog at load, not at first use.
 - Writes are atomic: temp file + move (as `ChunkStore`). A crash mid-write leaves the previous version.
-- MemoryPack and `BinaryReader` only for the project's own concrete types; no polymorphic or type-name-driven deserialization of untrusted data.
+- `SaveArchive` and `BinaryReader` only for the project's own concrete types; no polymorphic or type-name-driven deserialization of untrusted data.
 - Failure means refuse to load that piece, log once, keep the world running.
 - Paths: every name that becomes a path is validated (`WorldRegistry.IsValidWorldName`), including names read back from storage. Before `Directory.Delete` / `Move`, `Path.GetFullPath` must stay under the expected root.
 - The rules above hold for every reader and writer, not only for chunks: neural models (`NeuralModelStorage`), gesture libraries (`GestureRepository`), scripts and world lists in `PlayerPrefs`. A new writer uses the same temp-file-and-move helper; a direct `FileMode.Create` or `File.WriteAllBytes` on the target file is a defect.
 - The file size is checked against a per-format maximum before the file is read into memory. `File.ReadAllBytes` on a file of unknown size is an allocation the file asked for.
-- Collection lengths inside MemoryPack payloads are bounded by the format's maximum (gestures per library, points per gesture, scripts per list) after deserialization and before use.
+- Check collection counts and remaining bytes before allocation, including legacy saves. PlayerPrefs payloads allow 32 MiB, individual strings 1 Mi code units and lists 65,536 strings.
 
 ## 8. Scripts Are Creatures with a Budget
 

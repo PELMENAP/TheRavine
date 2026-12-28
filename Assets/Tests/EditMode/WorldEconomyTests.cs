@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Reflection;
-using MemoryPack;
 using NUnit.Framework;
 using TheRavine.Base;
 using Unity.Mathematics;
@@ -135,8 +134,8 @@ public class WorldEconomyTests
         economy.JoinHost(Player, 12);
 
         var state = new WorldState { economy = economy.Capture() };
-        var bytes = MemoryPackSerializer.Serialize(state.Clone());
-        var loaded = MemoryPackSerializer.Deserialize<WorldState>(bytes).economy;
+        var bytes = SaveCodec.Serialize(state.Clone());
+        var loaded = SaveCodec.Deserialize<WorldState>(bytes).economy;
 
         _registry[0].Nest.Stone = 0f;
         var restored = new WorldEconomy(_registry, _rules);

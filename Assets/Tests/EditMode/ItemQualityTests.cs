@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using MemoryPack;
 using NUnit.Framework;
 using TheRavine.Base;
 using TheRavine.EntityControl;
@@ -127,16 +126,20 @@ public class ItemQualityTests
     [Test]
     public void TheWorldSaveKeepsAQualityAndAnOlderSlotIsSound()
     {
-        byte[] bytes = MemoryPackSerializer.Serialize(Slot("stone", 3, Rough));
-        var loaded = MemoryPackSerializer.Deserialize<SerializableInventorySlot>(bytes);
+        byte[] bytes = SaveCodec.Serialize(Slot("stone", 3, Rough));
+        var loaded = SaveCodec.Deserialize<SerializableInventorySlot>(bytes);
         Assert.AreEqual(Rough, new ItemQuality(loaded.flaw, loaded.defect));
 
         // A slot of before had four fields; the first byte counts them and the two new ones are the last bytes.
-        Assert.AreEqual(6, bytes[0]);
-        byte[] older = new byte[bytes.Length - 2];
-        Array.Copy(bytes, older, older.Length);
+        Assert.AreEqual(6, bytes[SaveArchive.HeaderBytes]);
+        // Fixed legacy bytes: ~5 UTF-8 bytes, five code units, amount, isEmpty, maxStack.
+        byte[] legacy = { 6, 250, 255, 255, 255, 5, 0, 0, 0, 115, 116, 111, 110, 101, 3, 0, 0, 0, 0, 10, 0, 0, 0, 40, 3 };
+        var migrated = SaveCodec.Deserialize<SerializableInventorySlot>(legacy);
+        Assert.AreEqual(Rough, new ItemQuality(migrated.flaw, migrated.defect));
+        byte[] older = new byte[legacy.Length - 2];
+        Array.Copy(legacy, older, older.Length);
         older[0] = 4;
-        var old = MemoryPackSerializer.Deserialize<SerializableInventorySlot>(older);
+        var old = SaveCodec.Deserialize<SerializableInventorySlot>(older);
         Assert.AreEqual("stone", old.title);
         Assert.AreEqual(3, old.amount);
         Assert.AreEqual(10, old.maxStack);

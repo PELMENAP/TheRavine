@@ -1,10 +1,8 @@
 using UnityEngine;
 using System;
-using MemoryPack;
 
 namespace TheRavine.Base
 {
-    [MemoryPackable]
     public partial class WorldState : IEquatable<WorldState>
     {
         public int seed;

@@ -646,10 +646,10 @@ public partial class EntityModel
         else if (decided) StartDecision(in decision);
 
         var culling = VisualCulling;
-        if (culling == null || culling.IsVisible) _onUpdate.Execute(R3.Unit.Default);
+        if (culling == null || culling.IsVisible) OnUpdate?.Invoke();
     }
 
-    public void NotifyView() => _onUpdate.Execute(R3.Unit.Default);
+    public void NotifyView() => OnUpdate?.Invoke();
 
     private void StartDecision(in BrainDecision decision)
     {

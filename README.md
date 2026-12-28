@@ -54,11 +54,11 @@ Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
 - Burst Jobs
 - Object Pooling
 - Zero-allocation collections
-- MemoryPack serialization
+- Versioned binary saves with legacy readers
 - Chunk streaming
 - Spatial hashing
 - Native Collections
-- Reactive event system
+- Change events for observed values
 - Optimization contract for hot paths: [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md); optional reference of general techniques: [docs/ALGORITHMS.md](docs/ALGORITHMS.md)
 
 ## Security
@@ -69,15 +69,9 @@ Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
 
 ## Stack
 - **Unity 6.7 (`6000.7.0f1`)** (3D, URP), **C#**, **Netcode for GameObjects** (host/server/client)
+- **RavineTween** — tweens and animations
 - **UniTask** — async/await everywhere instead of coroutines
-- **R3** — reactive properties, observables (an analogue of UniRx)
-- **LitMotion** — tweens and animations
-- **MemoryPack** — binary serialization for saves
-- **ZString / Cysharp.Text** — zero-allocation string building
-- **ZLinq** — zero-allocation LINQ
 - **Unity.Jobs + Burst** — heavy computations
-- **ObservableCollections** — observable collections bound to R3
-- **Graphy** — in-game performance monitor
 - **MTree** — tree meshes and wind for vegetation
 
 ## Opening the project

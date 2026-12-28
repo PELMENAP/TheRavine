@@ -1,6 +1,5 @@
 using System;
 using Cysharp.Threading.Tasks;
-using R3;
 using UnityEngine;
 
 namespace TheRavine.Base
@@ -9,8 +8,7 @@ namespace TheRavine.Base
     {
         private readonly GlobalSettingsRepository _repository;
         private readonly RavineLogger _logger;
-        private readonly ReactiveProperty<GlobalSettings> _settings;
-        private readonly CompositeDisposable _disposables = new();
+        private readonly ObservableValue<GlobalSettings> _settings;
         private readonly IClientGraphics _graphics;
         private readonly SettingsLedger _ledger;
         private readonly bool _applyDisplay;
@@ -23,7 +21,7 @@ namespace TheRavine.Base
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetLedger() => SettingsLedger.ResetProcess();
 
-        public ReadOnlyReactiveProperty<GlobalSettings> Settings { get; }
+        public IReadOnlyValue<GlobalSettings> Settings { get; }
 
         public GlobalSettings GetCurrent() => _settings.Value;
 
@@ -40,10 +38,11 @@ namespace TheRavine.Base
 
             GlobalSettings baseline = _ledger.Latest();
             _loaded = baseline != null;
-            _settings = new ReactiveProperty<GlobalSettings>(baseline ?? Defaults());
-            Settings = _settings.ToReadOnlyReactiveProperty();
+            _settings = new ObservableValue<GlobalSettings>(baseline ?? Defaults());
+            Settings = _settings;
 
-            _settings.Subscribe(ApplyDisplayAndGraphics).AddTo(_disposables);
+            _settings.Changed += ApplyDisplayAndGraphics;
+            ApplyDisplayAndGraphics(_settings.Value);
 
             if (_loaded)
             {
@@ -188,7 +187,7 @@ namespace TheRavine.Base
                 if (_unsaved) _ledger.FlushOnLoad = true;
                 _ready.TrySetCanceled();
             }
-            _disposables.Dispose();
+            _settings.Changed -= ApplyDisplayAndGraphics;
             _settings?.Dispose();
             _graphics?.Dispose();
         }

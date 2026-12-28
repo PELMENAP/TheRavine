@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityEngine.Audio;
 using Cysharp.Threading.Tasks;
 using System.Threading;
-using R3;
 using TheRavine.SFX.Audio;
 
 public enum AudioChannel { Master, Music, SFX, UI, OST }
@@ -106,16 +105,15 @@ public class AudioService : MonoBehaviour
     private readonly ChannelConfig[] channels = new ChannelConfig[ChannelCount];
 
     private readonly HashSet<string> missingMixerParams = new();
-    private readonly CompositeDisposable settingsSubscriptions = new();
     private CancellationTokenSource lifetimeCts;
-    private readonly Subject<(AudioChannel channel, AudioClip clip)> onSoundPlayed = new();
+    private TheRavine.Base.GlobalSettingsController _settingsSource;
     private VoiceBudget budget;
     private int nextGroup;
     private int rejected;
     private int displaced;
     private float submersion;
 
-    public Observable<(AudioChannel channel, AudioClip clip)> OnSoundPlayed => onSoundPlayed;
+    public event System.Action<(AudioChannel channel, AudioClip clip)> OnSoundPlayed;
     public VoiceBudget Budget => budget;
     public int RejectedCount => rejected;
     public int DisplacedCount => displaced;
@@ -162,9 +160,11 @@ public class AudioService : MonoBehaviour
             await UniTask.Yield(ct);
         }
 
-        controller.Settings
-            .Subscribe(ApplyVolumes)
-            .AddTo(settingsSubscriptions);
+        if (ct.IsCancellationRequested) return;
+        if (_settingsSource != null) _settingsSource.Settings.Changed -= ApplyVolumes;
+        _settingsSource = controller;
+        controller.Settings.Changed += ApplyVolumes;
+        ApplyVolumes(controller.Settings.CurrentValue);
     }
 
     private void ApplyVolumes(TheRavine.Base.GlobalSettings settings)
@@ -185,12 +185,13 @@ public class AudioService : MonoBehaviour
 
     private void OnDestroy()
     {
-        settingsSubscriptions.Dispose();
+        if (_settingsSource != null) _settingsSource.Settings.Changed -= ApplyVolumes;
+        _settingsSource = null;
         lifetimeCts?.Cancel();
         lifetimeCts?.Dispose();
 
         if (budget != null) StopAll();
-        onSoundPlayed?.Dispose();
+        OnSoundPlayed = null;
         if (Instance == this) Instance = null;
     }
 
@@ -290,7 +291,7 @@ public class AudioService : MonoBehaviour
         clientBySlot[ticket.Slot] = null;
 
         ConfigureAndPlay(pooled, config, channel, score);
-        onSoundPlayed.OnNext((channel, config.Clip));
+        OnSoundPlayed?.Invoke((channel, config.Clip));
 
         return new AudioHandle(pooled, pooled.LeaseId);
     }

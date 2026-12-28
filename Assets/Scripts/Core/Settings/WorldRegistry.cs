@@ -3,7 +3,6 @@ using System.Threading;
 using System.Collections.Generic;
 using System.IO;
 using Cysharp.Threading.Tasks;
-using R3;
 using UnityEngine;
 
 namespace TheRavine.Base
@@ -18,9 +17,8 @@ namespace TheRavine.Base
         private readonly Action<PopulationSnapshot> checkPopulation;
         private readonly RavineLogger logger;
         
-        private readonly ReactiveProperty<string> currentWorldId;
-        private readonly ReactiveProperty<bool> isLoading;
-        private readonly CompositeDisposable disposables = new();
+        private readonly ObservableValue<string> currentWorldId;
+        private readonly ObservableValue<bool> isLoading;
         private readonly CancellationTokenSource lifetime = new();
         private bool disposed;
 
@@ -36,8 +34,8 @@ namespace TheRavine.Base
 
         public List<string> AvailableWorlds { get; }
         public event Action AvailableWorldsChanged;
-        public ReadOnlyReactiveProperty<string> CurrentWorldId { get; }
-        public ReadOnlyReactiveProperty<bool> IsLoading { get; }
+        public IReadOnlyValue<string> CurrentWorldId { get; }
+        public IReadOnlyValue<bool> IsLoading { get; }
 
         public bool HasLoadedWorld => !string.IsNullOrEmpty(currentWorldId.Value);
         public string CurrentWorldName => currentConfig?.worldName ?? currentWorldId.Value;
@@ -60,12 +58,12 @@ namespace TheRavine.Base
             this.logger = logger;
             this.checkPopulation = checkPopulation;
             
-            currentWorldId = new ReactiveProperty<string>();
-            isLoading = new ReactiveProperty<bool>(false);
+            currentWorldId = new ObservableValue<string>();
+            isLoading = new ObservableValue<bool>(false);
             AvailableWorlds = new List<string>();
 
-            CurrentWorldId = currentWorldId.ToReadOnlyReactiveProperty();
-            IsLoading = isLoading.ToReadOnlyReactiveProperty();
+            CurrentWorldId = currentWorldId;
+            IsLoading = isLoading;
 
             RefreshWorldListAsync().Forget();
         }
@@ -537,7 +535,6 @@ namespace TheRavine.Base
             disposed = true;
             lifetime.Cancel();
             lifetime.Dispose();
-            disposables.Dispose();
             currentWorldId?.Dispose();
             isLoading?.Dispose();
             AvailableWorlds?.Clear();

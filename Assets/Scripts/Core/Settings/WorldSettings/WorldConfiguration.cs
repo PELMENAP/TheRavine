@@ -1,10 +1,8 @@
 using UnityEngine;
 using System;
-using MemoryPack;
 
 namespace TheRavine.Base
 {
-    [MemoryPackable]
     public partial class WorldConfiguration : IEquatable<WorldConfiguration>
     {
         public const float MinTimeScale = 0.1f;

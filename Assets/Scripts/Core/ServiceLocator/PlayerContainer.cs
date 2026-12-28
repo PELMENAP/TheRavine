@@ -3,7 +3,6 @@ using TheRavine.EntityControl;
 using System.Collections.Generic;
 using System;
 using UnityEngine;
-using R3;
 
 public class PlayerContainer
 {
@@ -12,16 +11,13 @@ public class PlayerContainer
     private readonly Dictionary<string, AEntity> _playersByDisplayName = new();
     private readonly Dictionary<string, int> _nameCounters = new();
     
-    private readonly Subject<AEntity> _onPlayerRegistered = new();
-    private readonly Subject<Unit> _onPlayersBecameNonEmpty = new();
 
     private bool _wasEmpty = true;
 
     public event Action<AEntity> PlayerRegistered;
     public event Action<AEntity> PlayerUnregistered;
 
-    public Observable<AEntity> OnPlayerRegistered => _onPlayerRegistered;
-    public Observable<Unit> OnPlayersBecameNonEmpty => _onPlayersBecameNonEmpty;
+    public event Action PlayersBecameNonEmpty;
 
     public bool RegisterPlayer(AEntity player)
     {
@@ -43,12 +39,11 @@ public class PlayerContainer
         _playersByDisplayName.Add(displayName, player);
         
         PlayerRegistered?.Invoke(player);
-        _onPlayerRegistered.OnNext(player);
 
         if (_wasEmpty)
         {
             _wasEmpty = false;
-            _onPlayersBecameNonEmpty.OnNext(Unit.Default);
+            PlayersBecameNonEmpty?.Invoke();
         }
 
         return true;
@@ -159,32 +154,5 @@ public class PlayerContainer
         _playersByDisplayName.Clear();
         _nameCounters.Clear();
         _wasEmpty = true;
-    }
-
-    public Observable<AEntity> WaitForPlayer(Func<AEntity, bool> predicate)
-    {
-        foreach (var p in _players)
-            if (predicate(p))
-                return Observable.Return(p);
-
-        return _onPlayerRegistered.Where(predicate);
-    }
-
-    public Observable<AEntity> WaitForPlayerById(ulong id)
-    {
-        if (_playersByClientId.TryGetValue(id, out var player))
-            return Observable.Return(player);
-
-        return _onPlayerRegistered.Where(p => 
-            p.GetEntityComponent<MainComponent>().GetClientID() == id);
-    }
-
-    public Observable<AEntity> WaitForPlayerByName(string displayName)
-    {
-        if (_playersByDisplayName.TryGetValue(displayName, out var player))
-            return Observable.Return(player);
-
-        return _onPlayerRegistered.Where(p => 
-            GetPlayerDisplayName(p)?.Equals(displayName, StringComparison.OrdinalIgnoreCase) == true);
     }
 }

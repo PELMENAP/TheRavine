@@ -26,9 +26,7 @@
     "allowUnsafeCode": false,
     "overrideReferences": true,
     "precompiledReferences": [
-        "MemoryPack.Core.dll",
-        "nunit.framework.dll",
-        "R3.dll"
+        "nunit.framework.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

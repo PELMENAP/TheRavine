@@ -4,7 +4,6 @@ using UnityEngine.UIElements;
 using UnityEngine.InputSystem;
 using System;
 using System.Collections.Generic;
-using R3;
 
 using TheRavine.Extensions;
 using TheRavine.EntityControl;
@@ -22,13 +21,15 @@ namespace TheRavine.Base
         private bool opened;
         private PlayerEntity typing;
         private int toggleFrame = -1;
-        private IDisposable touchSettings;
+        private GlobalSettingsController touchSettings;
+        private Action<GlobalSettings> _showTouch;
         [SerializeField] private ScriptEditorPresenter scriptEditor;
         [SerializeField] private RiveInputUI inputUI;
         [SerializeField] private RiveEventSettings eventSettings = new();
         private RiveRuntime interpreter;
         private RiveWorldEvents _worldEvents;
-        private IDisposable _worldSubscription;
+        private WorldRegistry _registry;
+        private void OnWorldChanged(string _) => interpreter.CancelAll();
 
         public CommandManager CommandManager { get; private set; }
         private CommandContext _context;
@@ -43,8 +44,10 @@ namespace TheRavine.Base
             layer = new UiLayer("Terminal", 120, transform);
             var touch = UiKit.Press(layer.Root, ">_", SetActiveTerminal);
             touch.AddToClassList("terminal-touch");
-            touchSettings = ServiceLocator.GetService<GlobalSettingsController>().Settings
-                .Subscribe(s => UiKit.Show(touch, s.controlType == ControlType.Mobile));
+            touchSettings = ServiceLocator.GetService<GlobalSettingsController>();
+            _showTouch = s => UiKit.Show(touch, s.controlType == ControlType.Mobile);
+            touchSettings.Settings.Changed += _showTouch;
+            _showTouch(touchSettings.Settings.CurrentValue);
             backdrop = UiKit.Box(layer.Root, "window-backdrop");
             console = UiKit.Window(backdrop, "terminal");
             var header = UiKit.Box(console, "ui-row");
@@ -276,7 +279,9 @@ namespace TheRavine.Base
 
             ProcessInput("~clear");
             var registry = ServiceLocator.GetService<WorldRegistry>();
-            _worldSubscription = registry.CurrentWorldId.Subscribe(_ => interpreter.CancelAll());
+            _registry = registry;
+            registry.CurrentWorldId.Changed += OnWorldChanged;
+            OnWorldChanged(registry.CurrentWorldId.CurrentValue);
         }
 
         private void RegisterInteractors()
@@ -402,7 +407,7 @@ namespace TheRavine.Base
 
         private void OnDestroy()
         {
-            _worldSubscription?.Dispose();
+            if (_registry != null) _registry.CurrentWorldId.Changed -= OnWorldChanged;
             _worldEvents?.Dispose();
             interpreter?.Dispose();
             _context?.Dispose();
@@ -411,7 +416,7 @@ namespace TheRavine.Base
                 escape.performed -= OnEscape;
                 escape.Dispose();
             }
-            touchSettings?.Dispose();
+            if (touchSettings != null) touchSettings.Settings.Changed -= _showTouch;
             layer?.Dispose();
         }
 

@@ -1,8 +1,6 @@
-using MemoryPack;
 using System;
 namespace TheRavine.Base
 {
-    [MemoryPackable]
     public partial class GlobalSettings : IEquatable<GlobalSettings>
     {
         public int qualityLevel = (int)GraphicsOptions.Initial;
@@ -26,7 +24,7 @@ namespace TheRavine.Base
         public float musicVolume = 1f;
         public float sfxVolume = 1f;
 
-        // MemoryPack stores members by position: keep the original fields above in order.
+        // The legacy payload stores members by position: keep the original fields above in order.
         public int graphicsVersion;
         public ScaleChoice scale;
         public ToneChoice tone;

@@ -1,8 +1,5 @@
-using MemoryPack;
-
 namespace TheRavine.Base
 {
-    [MemoryPackable]
     public partial class CodexSave
     {
         public int version;

@@ -1,5 +1,4 @@
 using System.Threading;
-using R3;
 using Cysharp.Threading.Tasks;
 public static class ServiceLocator
 {
@@ -24,13 +23,6 @@ public static class ServiceLocator
     public static T Replace<T>(T service) where T : class
         => Services.Replace(service);
 
-    public static Observable<Unit> WhenPlayersNonEmpty()
-    {
-        if (Players.GetAllPlayers().Count > 0)
-            return Observable.Return(Unit.Default);
-        
-        return Players.OnPlayersBecameNonEmpty;
-    }
 
     public static async UniTask<T> WaitUntilServiceReady<T>(CancellationToken cancellationToken = default) where T : class
     {

@@ -7,7 +7,6 @@ using TheRavine.EntityControl;
 using TheRavine.EntityControl.Virology;
 using TheRavine.ViewControl;
 
-using R3;
 
 public class EntityView : AEntityView
 {
@@ -168,7 +167,17 @@ public class EntityView : AEntityView
         ViewOrientedTransform.Attach(label.gameObject, ViewOrientMode.Full);
         _tint.Bind(CollectBodyRenderers());
 
-        Bind(model.OnUpdate.Subscribe(_ => Render(model)));
+        _bound = model;
+        model.OnUpdate += RefreshLabel;
+    }
+
+    private EntityModel _bound;
+    private void RefreshLabel() => Render(_bound);
+
+    protected override void Unbind()
+    {
+        if (_bound != null) _bound.OnUpdate -= RefreshLabel;
+        _bound = null;
     }
 
     private Renderer[] CollectBodyRenderers()

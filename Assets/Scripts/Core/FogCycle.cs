@@ -1,7 +1,6 @@
 using Cysharp.Threading.Tasks;
 using System.Threading;
 using System;
-using R3;
 using UnityEngine;
 using Unity.Mathematics;
 
@@ -36,7 +35,6 @@ namespace TheRavine.Base
 
         private CancellationTokenSource cts;
         private CancellationTokenSource fadeCts;
-        private readonly CompositeDisposable subscriptions = new();
 
         private float currentVisibility = 1f;
         private bool wasDay;
@@ -84,18 +82,19 @@ namespace TheRavine.Base
 
             wasDay = dayCycle.IsDay.CurrentValue;
 
-            dayCycle.NormalizedTime
-                .Subscribe(OnTimeChanged)
-                .AddTo(subscriptions);
-
-            dayCycle.IsDay
-                .Subscribe(OnDayNightChanged)
-                .AddTo(subscriptions);
+            dayCycle.NormalizedTime.Changed += OnTimeChanged;
+            OnTimeChanged(dayCycle.NormalizedTime.CurrentValue);
+            dayCycle.IsDay.Changed += OnDayNightChanged;
+            OnDayNightChanged(dayCycle.IsDay.CurrentValue);
         }
 
         private void OnDisable()
         {
-            subscriptions?.Clear();
+            if (dayCycle != null)
+            {
+                dayCycle.NormalizedTime.Changed -= OnTimeChanged;
+                dayCycle.IsDay.Changed -= OnDayNightChanged;
+            }
             cts?.Cancel();
             cts?.Dispose();
             fadeCts?.Cancel();

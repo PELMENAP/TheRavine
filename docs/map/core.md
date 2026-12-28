@@ -61,7 +61,10 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 ## Saves
 
 - Storage layer: `IAsyncPersistentStorage` in `Assets/Scripts/Core/Storage/IAsyncPersistentStorage.cs`.
-- Default implementation: `EncryptedPlayerPrefsStorage` (AES-CBC + MemoryPack); `EncryptionUtility` is obfuscation, not security.
+- `EncryptedPlayerPrefsStorage` wraps `SaveCodec` in the existing AES-CBC envelope. `EncryptionUtility` provides obfuscation only.
+- `Assets/Scripts/Core/Storage/SaveArchive.cs` uses little-endian magic 0x565352FA, version 1 and a root tag. Legacy headerless records use positional fields and UTF-16 or complemented UTF-8 lengths.
+- `Assets/Scripts/Core/Storage/SaveCodec.cs` covers settings, configuration, world state, inventory slots, scripts and string lists. Unsupported roots and trailing bytes are errors.
+- Successful saves migrate old data. Failed reads block replacement of the key until a successful read or explicit deletion. Tests in `Assets/Tests/EditMode/SaveCodecTests.cs`.
 - Repository layer: `IFileManager` in `Assets/Scripts/Core/Storage/IFileManager.cs`.
 - `WorldRegistry` serializes checkpoint requests (autosave, save, pause, scene exit); chunk and `population.bin` files are written on a worker. Before-save hooks bind to the loaded world session.
 - A population provider captures on the main thread before chunk flush. Population publication follows successful player, codex, configuration and chunk saves.

@@ -1,4 +1,3 @@
-using R3;
 using UnityEngine;
 
 namespace TheRavine.Base
@@ -6,8 +5,8 @@ namespace TheRavine.Base
     [RequireComponent(typeof(Light))]
     public class MenuDayCycle : MonoBehaviour
     {
-        public ReadOnlyReactiveProperty<bool> IsDay => isDay;
-        public ReadOnlyReactiveProperty<float> NormalizedTime => normalizedTime;
+        public IReadOnlyValue<bool> IsDay => isDay;
+        public IReadOnlyValue<float> NormalizedTime => normalizedTime;
 
         [Header("Cycle Settings")]
         [Tooltip("Длительность полного цикла (суток) в реальных секундах")]
@@ -27,8 +26,8 @@ namespace TheRavine.Base
         private readonly static int nightBlendId = Shader.PropertyToID("_NightBlend");
         private const float RotationSpeedX = 360f;
 
-        private readonly ReactiveProperty<bool> isDay = new(false);
-        private readonly ReactiveProperty<float> normalizedTime = new(0f);
+        private readonly ObservableValue<bool> isDay = new(false);
+        private readonly ObservableValue<float> normalizedTime = new(0f);
 
         private Light sun;
         private float currentTime;

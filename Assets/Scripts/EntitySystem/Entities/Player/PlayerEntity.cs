@@ -1,4 +1,3 @@
-using R3;
 using Unity.Mathematics;
 
 using TheRavine.Base;
@@ -137,7 +136,7 @@ namespace TheRavine.EntityControl
             RefreshSkillEffects();
             if (ControlMode == PlayerControlMode.Active && playerController.IsOwner)
                 playerController.ProcessInput();
-            base.OnUpdate.Execute(Unit.Default);
+            RaiseUpdate();
         }
 
         private void TickMetabolism()

@@ -5,7 +5,6 @@ using Unity.Collections;
 using System.Buffers.Binary;
 using Unity.Netcode;
 using Cysharp.Threading.Tasks;
-using R3;
 
 using System;
 
@@ -116,7 +115,6 @@ namespace TheRavine.EntityControl
         internal float StaminaRatio => staminaRatio.Value;
         private IDisposable unsubscribe;
         private readonly ulong[] ownerTarget = new ulong[1];
-        private readonly CompositeDisposable settingsSubscriptions = new();
 
         private Vector2 intentDirection;
         private Vector2 brakeDirection;
@@ -229,11 +227,10 @@ namespace TheRavine.EntityControl
                 playerCamera = playerEntity.GetEntityComponent<CameraComponent>()?.GetCamera();
                 BindWorldAudio();
 
-                ServiceLocator.GetService<GlobalSettingsController>().Settings
-                    .Select(s => s.controlType)
-                    .DistinctUntilChanged()
-                    .Subscribe(ApplyControlType)
-                    .AddTo(settingsSubscriptions);
+                if (_settingsSource != null) _settingsSource.Settings.Changed -= SettingsChanged;
+                _settingsSource = ServiceLocator.GetService<GlobalSettingsController>();
+                _settingsSource.Settings.Changed += SettingsChanged;
+                ApplyControlType(_settingsSource.Settings.CurrentValue.controlType);
 
                 unsubscribe = ServiceLocator.GetService<AutosaveCoordinator>().SubscribeBeforeSave(() =>
                 {
@@ -308,6 +305,13 @@ namespace TheRavine.EntityControl
         {
             playerCamera = camera;
             if (currentController is PCController) ApplyControlType(controlType);
+        }
+
+        private GlobalSettingsController _settingsSource;
+
+        private void SettingsChanged(TheRavine.Base.GlobalSettings settings)
+        {
+            if (settings.controlType != controlType) ApplyControlType(settings.controlType);
         }
 
         private void ApplyControlType(ControlType type)
@@ -532,7 +536,8 @@ namespace TheRavine.EntityControl
             if (cameraInput != null) cameraInput.WheelCaptured = false;
             placementOutline?.Dispose();
             placementOutline = null;
-            settingsSubscriptions.Dispose();
+            if (_settingsSource != null) _settingsSource.Settings.Changed -= SettingsChanged;
+            _settingsSource = null;
             currentController?.MeetEnds();
             unsubscribe?.Dispose();
             profileSaveSubscription?.Dispose();

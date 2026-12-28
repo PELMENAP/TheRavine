@@ -1,6 +1,3 @@
-using MemoryPack;
-
-[MemoryPackable]
 public partial class SerializableInventorySlot
 {
     public string title;

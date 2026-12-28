@@ -2,7 +2,6 @@ using System.Threading;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
-using R3;
 using Unity.Netcode;
 
 using TheRavine.Generator;
@@ -66,7 +65,6 @@ namespace TheRavine.EntityControl
         }
 
         private RavineLogger logger;
-        private System.IDisposable playersSubscription;
         private ChunkFoodIndex foodIndex;
         private SnapshotSubscriptions snapshotSubscriptions;
         private FireSnapshotStream fireSnapshots;
@@ -85,17 +83,19 @@ namespace TheRavine.EntityControl
             ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
             ServiceLocator.Players.PlayerUnregistered += OnPlayerUnregistered;
 
-            playersSubscription?.Dispose();
-            playersSubscription = ServiceLocator.WhenPlayersNonEmpty()
-                .Subscribe(_ =>
-                {
-                    SetUpBoids(ServiceLocator.Players.GetAllPlayersTransform());
-                    SetUpCameraInput();
-                    logger.LogInfo("EntitySystem get all players list");
-                });
+            ServiceLocator.Players.PlayersBecameNonEmpty -= PlayersReady;
+            if (ServiceLocator.Players.GetAllPlayers().Count > 0) PlayersReady();
+            else ServiceLocator.Players.PlayersBecameNonEmpty += PlayersReady;
 
             return UniTask.CompletedTask;
         }
+        private void PlayersReady()
+        {
+            SetUpBoids(ServiceLocator.Players.GetAllPlayersTransform());
+            SetUpCameraInput();
+            logger.LogInfo("EntitySystem get all players list");
+        }
+
         private void RegisterFoodIndex()
         {
             var map     = ServiceLocator.GetService<MapGenerator>();
@@ -201,8 +201,7 @@ namespace TheRavine.EntityControl
             ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
             ServiceLocator.Players.PlayerUnregistered -= OnPlayerUnregistered;
             DisposeSnapshots();
-            playersSubscription?.Dispose();
-            playersSubscription = null;
+            ServiceLocator.Players.PlayersBecameNonEmpty -= PlayersReady;
             global?.Clear();
         }
     }

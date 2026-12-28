@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Threading;
 using UnityEngine;
 using UnityEngine.UIElements;
-using R3;
 using Cysharp.Threading.Tasks;
 using static TheRavine.Base.SettingsCarousel;
 
@@ -14,7 +13,7 @@ namespace TheRavine.Base
         [SerializeField] private float saveDebounceSeconds = 0.5f;
 
         private GlobalSettingsController _controller;
-        private CompositeDisposable _disposables = new();
+        private Action<GlobalSettings> _refresh;
         private CancellationTokenSource _saveCts;
         private bool _hasPendingSave;
 
@@ -24,6 +23,7 @@ namespace TheRavine.Base
 
         public void Build(VisualElement parent)
         {
+            if (_controller != null) _controller.Settings.Changed -= _refresh;
             _controller = ServiceLocator.GetService<GlobalSettingsController>();
             parent.AddToClassList("menu-settings");
             var pages = gameObject.AddComponent<SettingsCarousel>().Build(parent, "settings.graphics", "settings.display_and_controls", "settings.sound");
@@ -68,7 +68,7 @@ namespace TheRavine.Base
             var effects = Volume(pages[2], "settings.effects", (s, v) => s.sfxVolume = v);
             UiKit.PressKey(parent, "settings.restore_defaults", () => _controller.ResetToDefaultAsync().Forget());
 
-            _controller.Settings.Subscribe(s =>
+            _refresh = s =>
             {
                 language(Array.IndexOf(Loc.Available, Loc.Current));
                 custom = s.scale != ScaleChoice.Preset || s.tone != ToneChoice.Preset || s.ambient != AmbientChoice.Preset;
@@ -86,7 +86,9 @@ namespace TheRavine.Base
                 master.SetValueWithoutNotify(s.masterVolume);
                 music.SetValueWithoutNotify(s.musicVolume);
                 effects.SetValueWithoutNotify(s.sfxVolume);
-            }).AddTo(_disposables);
+            };
+            _controller.Settings.Changed += _refresh;
+            _refresh(_controller.Settings.CurrentValue);
         }
 
         private Slider Volume(VisualElement parent, string title, Action<GlobalSettings, float> setter)
@@ -150,7 +152,7 @@ namespace TheRavine.Base
             FlushPendingSave();
             _saveCts?.Cancel();
             _saveCts?.Dispose();
-            _disposables?.Dispose();
+            if (_controller != null) _controller.Settings.Changed -= _refresh;
         }
     }
 }

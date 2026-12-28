@@ -8,7 +8,7 @@
 ## Presets
 
 The existing Unity quality levels remain Low and Default. The menu entries map to stable stored IDs independently of Unity indices.
-MemoryPack fields for the graphics version and overrides follow the previous last field, sfxVolume.
+Positional settings fields for the graphics version and overrides follow the previous last field, sfxVolume.
 Version zero maps index 0 and below to Low, the rest to Medium. ID 1 is reserved: it belonged to a removed preset and loads as Medium with its overrides kept.
 New settings and invalid IDs use `GraphicsOptions.Initial` (Medium).
 

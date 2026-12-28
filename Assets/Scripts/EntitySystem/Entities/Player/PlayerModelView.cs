@@ -111,7 +111,7 @@ namespace TheRavine.EntityControl
 
         public override void OnDestroy() 
         {
-            Subscriptions.Dispose();
+            Unbind();
             cameraComponent?.Dispose();
             PlayerEntity?.Dispose();
             base.OnDestroy();

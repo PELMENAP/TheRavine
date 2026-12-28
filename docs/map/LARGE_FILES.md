@@ -12,14 +12,14 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 899 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 896 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 895 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 890 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 863 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Tests/EditMode/CellTests.cs` | 859 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 843 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 842 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 825 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 802 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 796 |
@@ -45,14 +45,14 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 585 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 573 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 565 |
+| `Assets/Scripts/SFX/Audio/AudioService.cs` | 565 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 564 |
-| `Assets/Scripts/SFX/Audio/AudioService.cs` | 564 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 551 |
-| `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 547 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 547 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 546 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 542 |
+| `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 544 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 539 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 535 |
@@ -544,59 +544,59 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs`
 
-- 12–896 class EntityModel
-  - 32 Activate
-  - 33 Deactivate
-  - 48 AssignId
-  - 53 SetLineage
-  - 104 AddStress
-  - 112 AddExtrinsicReward
-  - 113 ConsumeExtrinsicReward
-  - 139 PlanRewardEma
-  - 169 ClearRecruit
-  - 170 Recruit
-  - 178 NoteFoodSite
-  - 183 TryGetFoodSite
-  - 190 RecordStored
-  - 209 SetLeader
-  - 221 SetFlock
-  - 223 BuildBoidAgent
-  - 288 SelectHuntTarget
-  - 317 RestoreCondition
-  - 343 RestoreParent
-  - 345 AssignCaste
-  - 358 SyncCount
-  - 375 ClearCount
-  - 384 ActionMask
-  - 394 SetLastAction
-  - 404 CreateActionTimes
-  - 411 SinceAction
-  - 418 NoteThreatDisplay
-  - 422 TryGetKinTarget
-  - 454 NextPlanSide
-  - 460 Carry
-  - 470 TakeCarried
-  - 478 ReceiveFood
-  - 484 IngestFood
-  - 492 ReceiveGraze
-  - 505 ConsumeReceivedFood
-  - 515 Warn
-  - 527 NoteVictim
-  - 548 TryGetThreatSource
-  - 576 IsDryNestSite
-  - 612 MarkDeathPending
-  - 651 InvalidateCachedFood
-  - 653 StrikeCritter
-  - 663 TryHuntCritter
-  - 696 TryStartAttackCooldown
-  - 704 SetUp
-  - 712 RequestReproduce
-  - 716 TakeSeed
-  - 726 Configure
-  - 809 Init
-  - 849 InterruptCommand
-  - 851 Dispose
-  - 874 DeepClean
+- 12–895 class EntityModel
+  - 31 Activate
+  - 32 Deactivate
+  - 47 AssignId
+  - 52 SetLineage
+  - 103 AddStress
+  - 111 AddExtrinsicReward
+  - 112 ConsumeExtrinsicReward
+  - 138 PlanRewardEma
+  - 168 ClearRecruit
+  - 169 Recruit
+  - 177 NoteFoodSite
+  - 182 TryGetFoodSite
+  - 189 RecordStored
+  - 208 SetLeader
+  - 220 SetFlock
+  - 222 BuildBoidAgent
+  - 287 SelectHuntTarget
+  - 316 RestoreCondition
+  - 342 RestoreParent
+  - 344 AssignCaste
+  - 357 SyncCount
+  - 374 ClearCount
+  - 383 ActionMask
+  - 393 SetLastAction
+  - 403 CreateActionTimes
+  - 410 SinceAction
+  - 417 NoteThreatDisplay
+  - 421 TryGetKinTarget
+  - 453 NextPlanSide
+  - 459 Carry
+  - 469 TakeCarried
+  - 477 ReceiveFood
+  - 483 IngestFood
+  - 491 ReceiveGraze
+  - 504 ConsumeReceivedFood
+  - 514 Warn
+  - 526 NoteVictim
+  - 547 TryGetThreatSource
+  - 575 IsDryNestSite
+  - 611 MarkDeathPending
+  - 650 InvalidateCachedFood
+  - 652 StrikeCritter
+  - 662 TryHuntCritter
+  - 695 TryStartAttackCooldown
+  - 703 SetUp
+  - 711 RequestReproduce
+  - 715 TakeSeed
+  - 725 Configure
+  - 808 Init
+  - 848 InterruptCommand
+  - 850 Dispose
+  - 873 DeepClean
   - 14–14 enum FitnessEvent
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
@@ -854,80 +854,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 745 EnableView
     - 746 DisableView
 
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
-
-- 11–842 class PlayerEntity
-  - 52 AddComponentsToEntity
-  - 65 AddCreatureComponents
-  - 105 AddWorldComponents
-  - 112 MirrorMoney
-  - 119 Init
-  - 124 SetUp
-  - 129 UpdateEntityCycle
-  - 143 TickMetabolism
-  - 268 LearnRecipe
-  - 275 NoteCraft
-  - 281 RestoreLineRecipes
-  - 283 StepChronicle
-  - 301 PreviewHeir
-  - 311 TryGuestRest
-  - 322 ToggleRest
-  - 328 NoteMoveRequest
-  - 330 EndRest
-  - 337 ResolveSimulation
-  - 343 StepColony
-  - 358 StepStress
-  - 370 RefreshSkillEffects
-  - 378 RescaleBudget
-  - 388 AwardSkillXp
-  - 390 CaptureSkills
-  - 400 CaptureProfileSkills
-  - 408 RestoreProfileSkills
-  - 423 CaptureProfileBody
-  - 425 RestoreProfileBody
-  - 441 TryCourt
-  - 463 TrySenseFood
-  - 477 TrySenseFuel
-  - 488 AtMarketTerminal
-  - 496 TryFindSlotMachine
-  - 512 TryReadNeeds
-  - 520 RequestBoardWatch
-  - 522 RequestChronicleWatch
-  - 524 TryRead
-  - 572 ReportBirth
-  - 578 AdoptGenes
-  - 596 ApplySuccession
-  - 649 BurnDamage
-  - 667 WindDamage
-  - 683 LightningDamage
-  - 699 TornadoDamage
-  - 712 OnDied
-  - 726 Teleport
-  - 734 RequestEat
-  - 736 RequestMarketOrder
-  - 738 RequestMarketCancel
-  - 739 RequestMarketQuote
-  - 740 RequestMarketWatch
-  - 741 RequestCasino
-  - 743 RequestDeal
-  - 744 RequestDealView
-  - 745 RequestLobby
-  - 748 TryEat
-  - 761 TryForage
-  - 780 SoundHarm
-  - 788 TakeHarmSounded
-  - 798 RaidCaravan
-  - 805 RequestPlace
-  - 806 RequestPickUp
-  - 807 RequestCraft
-  - 808 RequestTakeApart
-  - 809 RequestInventoryLayout
-  - 810 IsInventoryLayoutAcknowledged
-  - 812 RestoreProfileVitals
-  - 820 ApplyServerVitals
-  - 828 SetControlMode
-  - 838 DeepClean
-
 ## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
 
 - 11–841 class BiosphereSystem
@@ -970,6 +896,80 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 823 Dispose
   - 51–51 struct Drop
   - 57–57 struct GrazeAsk
+
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 10–841 class PlayerEntity
+  - 51 AddComponentsToEntity
+  - 64 AddCreatureComponents
+  - 104 AddWorldComponents
+  - 111 MirrorMoney
+  - 118 Init
+  - 123 SetUp
+  - 128 UpdateEntityCycle
+  - 142 TickMetabolism
+  - 267 LearnRecipe
+  - 274 NoteCraft
+  - 280 RestoreLineRecipes
+  - 282 StepChronicle
+  - 300 PreviewHeir
+  - 310 TryGuestRest
+  - 321 ToggleRest
+  - 327 NoteMoveRequest
+  - 329 EndRest
+  - 336 ResolveSimulation
+  - 342 StepColony
+  - 357 StepStress
+  - 369 RefreshSkillEffects
+  - 377 RescaleBudget
+  - 387 AwardSkillXp
+  - 389 CaptureSkills
+  - 399 CaptureProfileSkills
+  - 407 RestoreProfileSkills
+  - 422 CaptureProfileBody
+  - 424 RestoreProfileBody
+  - 440 TryCourt
+  - 462 TrySenseFood
+  - 476 TrySenseFuel
+  - 487 AtMarketTerminal
+  - 495 TryFindSlotMachine
+  - 511 TryReadNeeds
+  - 519 RequestBoardWatch
+  - 521 RequestChronicleWatch
+  - 523 TryRead
+  - 571 ReportBirth
+  - 577 AdoptGenes
+  - 595 ApplySuccession
+  - 648 BurnDamage
+  - 666 WindDamage
+  - 682 LightningDamage
+  - 698 TornadoDamage
+  - 711 OnDied
+  - 725 Teleport
+  - 733 RequestEat
+  - 735 RequestMarketOrder
+  - 737 RequestMarketCancel
+  - 738 RequestMarketQuote
+  - 739 RequestMarketWatch
+  - 740 RequestCasino
+  - 742 RequestDeal
+  - 743 RequestDealView
+  - 744 RequestLobby
+  - 747 TryEat
+  - 760 TryForage
+  - 779 SoundHarm
+  - 787 TakeHarmSounded
+  - 797 RaidCaravan
+  - 804 RequestPlace
+  - 805 RequestPickUp
+  - 806 RequestCraft
+  - 807 RequestTakeApart
+  - 808 RequestInventoryLayout
+  - 809 IsInventoryLayoutAcknowledged
+  - 811 RestoreProfileVitals
+  - 819 ApplyServerVitals
+  - 827 SetControlMode
+  - 837 DeepClean
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
@@ -1980,6 +1980,50 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 98 Capture
     - 106 Capture
 
+## `Assets/Scripts/SFX/Audio/AudioService.cs`
+
+- 9–9 enum AudioChannel
+- 11–50 struct AudioPlayConfig
+- 52–72 class PooledAudio
+- 74–565 class AudioService
+  - 132 Awake
+  - 149 Start
+  - 155 BindSettingsAsync
+  - 170 ApplyVolumes
+  - 177 SetMixerVolume
+  - 186 OnDestroy
+  - 198 InitializeChannelConfigs
+  - 212 InitializeBudget
+  - 219 Prewarm
+  - 226 CreateAudioSource
+  - 245 GetMixerGroup
+  - 259 Play
+  - 299 TryAcquireExternal
+  - 319 ReleaseExternal
+  - 326 ReleaseExternalGroup
+  - 328 NextGroupId
+  - 335 ReleaseVictims
+  - 359 IsGroupHandled
+  - 366 ConfigureAndPlay
+  - 405 SetSubmersion
+  - 417 ApplySubmersion
+  - 431 Update
+  - 446 Stop
+  - 452 Pause
+  - 460 Resume
+  - 469 StopInternal
+  - 479 RetireVoice
+  - 495 StopAll
+  - 506 StopCategory
+  - 516 RefreshWorldScores
+  - 529 SetChannelVolume
+  - 538 GetChannelVolume
+  - 544 TransitionToSnapshot
+  - 549 GetActiveCount
+  - 560 LinearToDb
+  - 563 DbToLinear
+  - 121–130 struct ChannelConfig
+
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs`
 
 - 12–19 struct FireCell
@@ -2017,50 +2061,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 543 CellCenter
   - 547 Render
   - 549 Dispose
-
-## `Assets/Scripts/SFX/Audio/AudioService.cs`
-
-- 10–10 enum AudioChannel
-- 12–51 struct AudioPlayConfig
-- 53–73 class PooledAudio
-- 75–564 class AudioService
-  - 134 Awake
-  - 151 Start
-  - 157 BindSettingsAsync
-  - 170 ApplyVolumes
-  - 177 SetMixerVolume
-  - 186 OnDestroy
-  - 197 InitializeChannelConfigs
-  - 211 InitializeBudget
-  - 218 Prewarm
-  - 225 CreateAudioSource
-  - 244 GetMixerGroup
-  - 258 Play
-  - 298 TryAcquireExternal
-  - 318 ReleaseExternal
-  - 325 ReleaseExternalGroup
-  - 327 NextGroupId
-  - 334 ReleaseVictims
-  - 358 IsGroupHandled
-  - 365 ConfigureAndPlay
-  - 404 SetSubmersion
-  - 416 ApplySubmersion
-  - 430 Update
-  - 445 Stop
-  - 451 Pause
-  - 459 Resume
-  - 468 StopInternal
-  - 478 RetireVoice
-  - 494 StopAll
-  - 505 StopCategory
-  - 515 RefreshWorldScores
-  - 528 SetChannelVolume
-  - 537 GetChannelVolume
-  - 543 TransitionToSnapshot
-  - 548 GetActiveCount
-  - 559 LinearToDb
-  - 562 DbToLinear
-  - 123–132 struct ChannelConfig
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs`
 
@@ -2177,34 +2177,25 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 481 TreadBatch
     - 484 ReturnToSoilBatch
 
-## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
 
-- 11–546 class WorldRegistry
-  - 35 OwnsSession
-  - 47 ReportLoadError
-  - 53 WorldRegistry
-  - 73 IsValidWorldName
-  - 85 CreateWorldAsync
-  - 137 LoadWorldAsync
-  - 201 UnloadWorldAsync
-  - 229 ReleaseSessionAsync
-  - 244 ClearLoadedWorld
-  - 257 DeleteWorldAsync
-  - 297 RenameWorldAsync
-  - 390 GetWorldDirectory
-  - 392 TryGetSafeWorldDirectory
-  - 408 DeleteDirectoryIfExists
-  - 413 MoveDirectoryIfExists
-  - 420 GetCurrentWorldId
-  - 422 ProfilesForCurrentWorld
-  - 431 GetCurrentState
-  - 439 GetCurrentConfig
-  - 447 UpdateState
-  - 460 UpdateConfig
-  - 475 LoadWorldDataAsync
-  - 480 ExistsAsync
-  - 485 RefreshWorldListAsync
-  - 534 Dispose
+- 22–546 class PlayerController
+  - 185 OnNetworkSpawn
+  - 194 SetInitialValues
+  - 219 SetUp
+  - 304 BindCamera
+  - 312 SettingsChanged
+  - 317 ApplyControlType
+  - 350 SavePlayerPosition
+  - 358 DelayedInit
+  - 391 GetPlayerComponents
+  - 408 AttachViewOrientation
+  - 422 ProcessInput
+  - 430 ApplyControlMode
+  - 444 CancelInput
+  - 461 ResetAim
+  - 478 OnNetworkDespawn
+  - 522 OnDisable
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs`
 
@@ -2261,24 +2252,34 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 514 ApplyAdd
   - 529 Spread
 
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
+## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
 
-- 23–541 class PlayerController
-  - 187 OnNetworkSpawn
-  - 196 SetInitialValues
-  - 221 SetUp
-  - 307 BindCamera
-  - 313 ApplyControlType
-  - 346 SavePlayerPosition
-  - 354 DelayedInit
-  - 387 GetPlayerComponents
-  - 404 AttachViewOrientation
-  - 418 ProcessInput
-  - 426 ApplyControlMode
-  - 440 CancelInput
-  - 457 ResetAim
-  - 474 OnNetworkDespawn
-  - 518 OnDisable
+- 10–543 class WorldRegistry
+  - 33 OwnsSession
+  - 45 ReportLoadError
+  - 51 WorldRegistry
+  - 71 IsValidWorldName
+  - 83 CreateWorldAsync
+  - 135 LoadWorldAsync
+  - 199 UnloadWorldAsync
+  - 227 ReleaseSessionAsync
+  - 242 ClearLoadedWorld
+  - 255 DeleteWorldAsync
+  - 295 RenameWorldAsync
+  - 388 GetWorldDirectory
+  - 390 TryGetSafeWorldDirectory
+  - 406 DeleteDirectoryIfExists
+  - 411 MoveDirectoryIfExists
+  - 418 GetCurrentWorldId
+  - 420 ProfilesForCurrentWorld
+  - 429 GetCurrentState
+  - 437 GetCurrentConfig
+  - 445 UpdateState
+  - 458 UpdateConfig
+  - 473 LoadWorldDataAsync
+  - 478 ExistsAsync
+  - 483 RefreshWorldListAsync
+  - 532 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`
 

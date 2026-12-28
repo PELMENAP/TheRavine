@@ -1,5 +1,4 @@
 using System.IO;
-using MemoryPack;
 using NUnit.Framework;
 using TheRavine.Base;
 using GlobalSettings = TheRavine.Base.GlobalSettings;
@@ -7,7 +6,7 @@ using GlobalSettings = TheRavine.Base.GlobalSettings;
 public class GraphicsOptionsTests
 {
     [Test]
-    public void LegacyMemoryPackPayloadMovesToTheInitialPresetAndKeepsOtherPreferences()
+    public void LegacyBinaryPayloadMovesToTheInitialPresetAndKeepsOtherPreferences()
     {
         using var buffer = new MemoryStream();
         using var writer = new BinaryWriter(buffer);
@@ -29,7 +28,7 @@ public class GraphicsOptionsTests
         writer.Write(0.5f);
         writer.Write(0.25f);
 
-        var settings = MemoryPackSerializer.Deserialize<GlobalSettings>(buffer.ToArray());
+        var settings = SaveCodec.Deserialize<GlobalSettings>(buffer.ToArray());
         Assert.AreEqual(0, settings.graphicsVersion);
         settings.NormalizeGraphics();
         Assert.AreEqual((int)GraphicsOptions.Initial, settings.qualityLevel);
@@ -38,7 +37,7 @@ public class GraphicsOptionsTests
         Assert.AreEqual(1920, settings.resolutionWidth);
         Assert.AreEqual(90, settings.targetFps);
         Assert.AreEqual(0.25f, settings.sfxVolume);
-        var reloaded = MemoryPackSerializer.Deserialize<GlobalSettings>(MemoryPackSerializer.Serialize(settings));
+        var reloaded = SaveCodec.Deserialize<GlobalSettings>(SaveCodec.Serialize(settings));
         reloaded.NormalizeGraphics();
         Assert.IsTrue(settings.Equals(reloaded));
     }
@@ -101,7 +100,7 @@ public class GraphicsOptionsTests
     {
         var settings = new GlobalSettings();
         settings.SelectPreset(preset);
-        var reloaded = MemoryPackSerializer.Deserialize<GlobalSettings>(MemoryPackSerializer.Serialize(settings));
+        var reloaded = SaveCodec.Deserialize<GlobalSettings>(SaveCodec.Serialize(settings));
         reloaded.NormalizeGraphics();
         var options = new GraphicsOptions(reloaded);
         Assert.AreEqual(preset, options.Preset);

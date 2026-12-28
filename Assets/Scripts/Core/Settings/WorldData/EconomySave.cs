@@ -1,10 +1,8 @@
 using System;
-using MemoryPack;
 
 namespace TheRavine.Base
 {
     // The trust in one seller: a player by its profile key, anyone else by its account.
-    [MemoryPackable]
     public partial class EconomyTrust
     {
         public int account;
@@ -15,7 +13,6 @@ namespace TheRavine.Base
     }
 
     // A debt of a colony, with what it holds in escrow.
-    [MemoryPackable]
     public partial class EconomyLoan
     {
         public int borrower;
@@ -36,7 +33,6 @@ namespace TheRavine.Base
         public EconomyLoan Clone() => (EconomyLoan)MemberwiseClone();
     }
 
-    [MemoryPackable]
     public partial class EconomyCredit
     {
         public int colony;
@@ -49,7 +45,6 @@ namespace TheRavine.Base
     }
 
     // A caravan on its way, with what it holds in escrow.
-    [MemoryPackable]
     public partial class EconomyCaravan
     {
         public int buyer;
@@ -80,7 +75,6 @@ namespace TheRavine.Base
     }
 
     // The money and stone of a world that live nowhere else. Player balances are in the profiles and in WorldState.currency.
-    [MemoryPackable]
     public partial class EconomySave
     {
         public int version;

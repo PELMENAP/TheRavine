@@ -1,4 +1,3 @@
-using R3;
 using System.Collections.Generic;
 using System;
 
@@ -6,8 +5,9 @@ namespace TheRavine.EntityControl
 {
     public abstract class AEntity : IEntity
     {
-        public ReactiveCommand<Unit> OnUpdate { get; } = new();
-        public ReactiveProperty<bool> IsActive { get; } = new ReactiveProperty<bool>(true);
+        public event Action OnUpdate;
+        protected void RaiseUpdate() => OnUpdate?.Invoke();
+        public ObservableValue<bool> IsActive { get; } = new ObservableValue<bool>(true);
         private Dictionary<Type, IComponent> _components = new();
         
         public void AddComponentToEntity(IComponent component)
@@ -41,8 +41,7 @@ namespace TheRavine.EntityControl
             }
             return false;
         }
-        ReadOnlyReactiveProperty<bool> IEntity.IsActive => IsActive;
-        Observable<Unit> IEntity.OnUpdate => OnUpdate;
+        IReadOnlyValue<bool> IEntity.IsActive => IsActive;
 
         public void Activate() => IsActive.Value = true;
         public void Deactivate() => IsActive.Value = false;
@@ -61,7 +60,7 @@ namespace TheRavine.EntityControl
             _components.Clear();
 
             IsActive.Dispose();
-            OnUpdate.Dispose();
+            OnUpdate = null;
         }
 
         public abstract void Init();

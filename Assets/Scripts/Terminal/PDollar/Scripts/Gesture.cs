@@ -2,15 +2,15 @@ using UnityEngine;
 
 namespace TheRavine.Extensions
 {
-    using MemoryPack;
 
-    [MemoryPackable]
     public partial class Gesture
     {
         public Point[] Points;
         public float[] Theta;
         public string Name;
         public const int SAMPLING_RESOLUTION = 64;
+        internal Gesture() { } // Stored samples are already normalized.
+
         public Gesture(Point[] points, string name = "")
         {
             Name = name;

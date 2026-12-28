@@ -100,8 +100,8 @@ def check_meta(everything, base=None):
     for f in files:
         if not f.endswith(".meta"):
             continue
-        base = f[:-5]
-        if base not in present and not os.path.isdir(os.path.join(ROOT, base)):
+        asset_path = f[:-5]
+        if asset_path not in present and not os.path.isdir(os.path.join(ROOT, asset_path)):
             orphans.append(f)
     if base:
         touched = set(changed_files(base))

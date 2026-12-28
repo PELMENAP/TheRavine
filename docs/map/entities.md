@@ -42,7 +42,7 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 
 1. `MobGenerator` diffs the chunks around the player against the spawned set (`_diffBuf`, `_pruneBuf`, no allocation).
 2. It calls `EntitySystem.CreateMob`, which instantiates the prefab and calls `AEntity.Init`.
-3. The entity's view model subscribes to the entity; despawn clears the subscriptions (`DisposableBag`).
+3. The entity's view model subscribes to the entity; despawn and destruction detach the event handlers.
 4. `EntitySystem.FixedUpdate` ticks the entities in `global`; today these are players only.
 
 ## Shared types
@@ -63,7 +63,7 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 ## Invariants
 
 - Independent command contracts include `IEntityCommand` (agent commands, `EntityCommandRunner`), `ICommand` (terminal, `Assets/Scripts/Terminal/ICommand.cs`).
-- R3 stays where it is (`AEntity.IsActive`, `OnUpdate`, `EnergyComponent`, `CurrencyComponent`); agent hot paths do not use it.
+- `Assets/Scripts/Model/BehavioursMap/ObservableValue.cs` stores distinct values with a read-only interface and a change event. Views bind and detach `IEntity.OnUpdate` on initialization and teardown.
 - A disposed `PlayerEntity` removes itself from `ServiceLocator.Players`; `EntitySystem` skips disposed entities.
 
 ## Mob collision

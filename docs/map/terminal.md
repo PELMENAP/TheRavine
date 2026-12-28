@@ -105,7 +105,7 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 
 ## Gestures (`Assets/Scripts/Terminal/PDollar/Scripts/`)
 
-- `PointCloudRecognizerPlus` and `Geometry` in `PointCloudRecognizer.cs`; `GestureRepository` loads and saves the library with limits.
+- `PointCloudRecognizerPlus` and `Geometry` in `PointCloudRecognizer.cs`; `GestureRepository` uses `SaveArchive` with 256 gestures, 64 samples each and a 1 MiB file limit.
 - `PointCloudRecognizerPlus` compares both ways: unmatched template points add to the distance. Below `minScore` nothing is dispatched.
 - Entries of one name are samples of one gesture (`MaxSamples`); the closest sample decides.
 - `GestureLibraryView` keeps one `GestureEntryItem` row per name; `GesturePreview` draws the sample on show, with Painter2D in a pooled row.

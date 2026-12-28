@@ -1,5 +1,4 @@
 using Unity.Netcode;
-using R3;
 
 namespace TheRavine.EntityControl
 {
@@ -7,35 +6,43 @@ namespace TheRavine.EntityControl
     {
         public IEntity Entity { get; private set; }
 
-        protected DisposableBag Subscriptions;
 
         public void Initialize(IEntity entity)
         {
-            Subscriptions.Clear();
+            Unbind();
             Entity = entity;
             SetupSubscriptions();
         }
 
         protected virtual void SetupSubscriptions()
         {
-            Entity.IsActive.Subscribe(isActive =>
-            {
-                if(isActive) OnViewEnable();
-                else OnViewDisable();
-            }).AddTo(ref Subscriptions);
+            Entity.IsActive.Changed += ActiveChanged;
+            ActiveChanged(Entity.IsActive.CurrentValue);
+            Entity.OnUpdate += OnViewUpdate;
+        }
 
-            Entity.OnUpdate.Subscribe(_ => OnViewUpdate()).AddTo(ref Subscriptions);
+        private void ActiveChanged(bool active)
+        {
+            if (active) OnViewEnable();
+            else OnViewDisable();
+        }
+
+        protected void Unbind()
+        {
+            if (Entity == null) return;
+            Entity.IsActive.Changed -= ActiveChanged;
+            Entity.OnUpdate -= OnViewUpdate;
         }
 
         public override void OnNetworkDespawn()
         {
-            Subscriptions.Clear();
+            Unbind();
             base.OnNetworkDespawn();
         }
 
         public override void OnDestroy()
         {
-            Subscriptions.Dispose();
+            Unbind();
             base.OnDestroy();
         }
         protected abstract void OnViewUpdate();

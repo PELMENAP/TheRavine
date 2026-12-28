@@ -9,20 +9,20 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 32 | 3049 |
+| `Assets/Scripts/Core` | 32 | 3047 |
 | `Assets/Scripts/Core/Interface` | 1 | 171 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
-| `Assets/Scripts/Core/NewInputSystem` | 2 | 2130 |
-| `Assets/Scripts/Core/ServiceLocator` | 3 | 401 |
-| `Assets/Scripts/Core/Settings` | 8 | 1351 |
-| `Assets/Scripts/Core/Settings/GameSettings` | 2 | 148 |
-| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2217 |
-| `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 179 |
-| `Assets/Scripts/Core/Storage` | 5 | 368 |
+| `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
+| `Assets/Scripts/Core/ServiceLocator` | 3 | 361 |
+| `Assets/Scripts/Core/Settings` | 8 | 1340 |
+| `Assets/Scripts/Core/Settings/GameSettings` | 2 | 146 |
+| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2203 |
+| `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 177 |
+| `Assets/Scripts/Core/Storage` | 7 | 989 |
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 48 | 9223 |
-| `Assets/Scripts/EntitySystem` | 10 | 1386 |
+| `Assets/Scripts/EntitySystem` | 10 | 1390 |
 | `Assets/Scripts/EntitySystem/AI` | 18 | 3967 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3640 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
@@ -33,7 +33,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3787 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 24 | 5618 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 37 | 5563 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 37 | 5571 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2239 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 729 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
@@ -57,7 +57,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 993 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 380 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6757 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6755 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3163 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 144 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
@@ -66,14 +66,14 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3382 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1621 |
-| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 312 |
+| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 311 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 415 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 300 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 83 |
-| `Assets/Scripts/Model/BehavioursMap` | 5 | 170 |
+| `Assets/Scripts/Model/BehavioursMap` | 6 | 215 |
 | `Assets/Scripts/Model/BehavioursMap/Aim` | 2 | 35 |
-| `Assets/Scripts/Model/BehavioursMap/Currency` | 2 | 46 |
-| `Assets/Scripts/Model/BehavioursMap/Energy` | 2 | 73 |
+| `Assets/Scripts/Model/BehavioursMap/Currency` | 2 | 45 |
+| `Assets/Scripts/Model/BehavioursMap/Energy` | 2 | 72 |
 | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents` | 3 | 82 |
 | `Assets/Scripts/Model/BehavioursMap/Movement` | 3 | 43 |
 | `Assets/Scripts/Model/BehavioursMap/Random` | 1 | 111 |
@@ -103,7 +103,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 3 | 192 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 239 |
 | `Assets/Scripts/SFX/AmbientSounds` | 12 | 1329 |
-| `Assets/Scripts/SFX/Audio` | 19 | 2346 |
+| `Assets/Scripts/SFX/Audio` | 19 | 2347 |
 | `Assets/Scripts/SFX/MusicSoudns` | 3 | 206 |
 | `Assets/Scripts/SFX/RadioSounds` | 3 | 313 |
 | `Assets/Scripts/SFX/SFXSounds` | 2 | 241 |
@@ -111,8 +111,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 161 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 17 | 2634 |
-| `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 930 |
+| `Assets/Scripts/Terminal` | 17 | 2639 |
+| `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 973 |
 | `Assets/Scripts/Terminal/Rive` | 9 | 1380 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
 | `Assets/Scripts/UI` | 2 | 315 |
@@ -128,12 +128,12 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Log` | 3 | 153 |
 | `Assets/Scripts/UI/Market` | 8 | 1142 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |
-| `Assets/Scripts/UI/Settings` | 5 | 600 |
+| `Assets/Scripts/UI/Settings` | 5 | 602 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 1014 |
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 3 | 231 |
 | `Assets/Scripts/UI/Windows` | 2 | 323 |
-| `Assets/Tests/EditMode` | 274 | 59429 |
+| `Assets/Tests/EditMode` | 275 | 59549 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -189,8 +189,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | AssignmentNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 68 |
 | AstNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 11 |
 | AttackStyle | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/BrainDecision.cs` | 6 |
-| AudioChannel | enum | `Assets/Scripts/SFX/Audio/AudioService.cs` | 10 |
-| AudioPlayConfig | struct | `Assets/Scripts/SFX/Audio/AudioService.cs` | 12 |
+| AudioChannel | enum | `Assets/Scripts/SFX/Audio/AudioService.cs` | 9 |
+| AudioPlayConfig | struct | `Assets/Scripts/SFX/Audio/AudioService.cs` | 11 |
 | BatchIdx | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 27 |
 | BehaviourType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 231 |
 | BeliefCount | struct | `Assets/Scripts/EntitySystem/AI/Debug/BeliefCensus.cs` | 4 |
@@ -307,7 +307,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CommandSource | enum | `Assets/Scripts/EntitySystem/AI/Entity/Commands/EntityCommandRunner.cs` | 1 |
 | ContinueNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 102 |
 | ControlHintsState | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 140 |
-| ControlType | enum | `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs` | 119 |
+| ControlType | enum | `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs` | 117 |
 | CorpseBite | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 41 |
 | CourtInput | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 43 |
 | CourtOutcomeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 19 |
@@ -342,7 +342,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CritterStepJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 334 |
 | CritterTotals | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 233 |
 | CritterWorldView | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterWorld.cs` | 9 |
-| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 169 |
+| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 168 |
 | DealActor | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 49 |
 | DealFlags | enum | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 9 |
 | DealRequest | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 33 |
@@ -369,17 +369,17 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | DensityMaskAuthoring | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 9 |
 | DepositResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 9 |
 | DepthLevel | struct | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | 7 |
-| DifficultyLevel | enum | `Assets/Scripts/Core/Settings/WorldSettings/WorldConfiguration.cs` | 143 |
+| DifficultyLevel | enum | `Assets/Scripts/Core/Settings/WorldSettings/WorldConfiguration.cs` | 141 |
 | DigitalLockInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 15 |
 | Direction | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/TileRuleSO.cs` | 6 |
 | DirectionKind | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 18 |
 | EatResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerEating.cs` | 3 |
 | EatResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 15 |
-| EconomyCaravan | class | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | 52 |
-| EconomyCredit | class | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | 39 |
+| EconomyCaravan | class | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | 48 |
+| EconomyCredit | class | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | 36 |
 | EconomyGood | struct | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 5 |
-| EconomyLoan | class | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | 18 |
-| EconomyTrust | class | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | 7 |
+| EconomyLoan | class | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | 16 |
+| EconomyTrust | class | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | 6 |
 | EditFileCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 175 |
 | EditorCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 140 |
 | EffectModifiers | struct | `Assets/Scripts/EntitySystem/Virology/Ribosome.cs` | 6 |
@@ -465,8 +465,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ICellGrazeReceiver | interface | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 21 |
 | IClientGraphics | interface | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 16 |
 | IDealBook | interface | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 65 |
-| IEnergyComponent | interface | `Assets/Scripts/Model/BehavioursMap/Energy/EnergyComponent.cs` | 4 |
-| IEnergyStore | interface | `Assets/Scripts/Model/BehavioursMap/Energy/EnergyComponent.cs` | 13 |
+| IEnergyComponent | interface | `Assets/Scripts/Model/BehavioursMap/Energy/EnergyComponent.cs` | 3 |
+| IEnergyStore | interface | `Assets/Scripts/Model/BehavioursMap/Energy/EnergyComponent.cs` | 12 |
 | IEntityCommand | interface | `Assets/Scripts/EntitySystem/AI/Entity/Commands/EntityCommand.cs` | 5 |
 | IEntityDeathHandler | interface | `Assets/Scripts/EntitySystem/AI/Entity/IEntityInterfaces.cs` | 16 |
 | IEntityMotor | interface | `Assets/Scripts/EntitySystem/AI/Entity/IEntityInterfaces.cs` | 3 |
@@ -506,6 +506,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | InterruptCause | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanRunner.cs` | 3 |
 | IObjectViewMotionHost | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs` | 16 |
 | IPeddlerWorld | interface | `Assets/Scripts/EntitySystem/Economy/PeddlerTrade.cs` | 4 |
+| IReadOnlyValue | interface | `Assets/Scripts/Model/BehavioursMap/ObservableValue.cs` | 4 |
 | IRenderScaleControl | interface | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 8 |
 | ISeedSink | interface | `Assets/Scripts/EntitySystem/AI/Perception/FruitOrigin.cs` | 60 |
 | ISeedSite | interface | `Assets/Scripts/EntitySystem/AI/Perception/FruitOrigin.cs` | 65 |
@@ -649,7 +650,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Point | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 105 |
 | PointCloudRecognizerPlus | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 6 |
 | PointOfInterest | struct | `Assets/Scripts/EntitySystem/AI/Entity/Components/PointsOfInterestComponent.cs` | 3 |
-| PooledAudio | class | `Assets/Scripts/SFX/Audio/AudioService.cs` | 53 |
+| PooledAudio | class | `Assets/Scripts/SFX/Audio/AudioService.cs` | 52 |
 | PooledObject | class | `Assets/Scripts/Core/PoolManager.cs` | 8 |
 | PriceBucket | struct | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | 4 |
 | PrintCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 42 |
@@ -680,7 +681,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | RestResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 22 |
 | Result | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 118 |
 | ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 74 |
-| RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 276 |
+| RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 285 |
 | RidgeBakeJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RavineRidge.cs` | 93 |
 | RippleStampData | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 20 |
 | RippleStampQueue | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 29 |
@@ -715,7 +716,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | SendToInteractorNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 49 |
 | SenseNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 55 |
 | SequenceValidatorInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 62 |
-| SerializableInventorySlot | class | `Assets/Scripts/Model/BehavioursMap/SerializableSlot.cs` | 3 |
+| SerializableInventorySlot | class | `Assets/Scripts/Model/BehavioursMap/SerializableSlot.cs` | 1 |
 | SetValueCommand | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 68 |
 | SFXCollection | class | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 140 |
 | SFXType | enum | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 157 |

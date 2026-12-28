@@ -1,7 +1,6 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using R3;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -11,8 +10,8 @@ namespace TheRavine.Base
     [RequireComponent(typeof(Light))]
     public class DayCycle : NetworkBehaviour, ISetAble
     {
-        public ReadOnlyReactiveProperty<bool> IsDay => isDay;
-        public ReadOnlyReactiveProperty<float> NormalizedTime => normalizedTime;
+        public IReadOnlyValue<bool> IsDay => isDay;
+        public IReadOnlyValue<float> NormalizedTime => normalizedTime;
 
         [SerializeField] private float speed = 1f;
         [SerializeField] private Gradient sunGradient;
@@ -33,8 +32,8 @@ namespace TheRavine.Base
         private readonly float rotationSpeedX = 360f;
 
         private readonly NetworkVariable<float> serverTime = new(0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-        private readonly ReactiveProperty<bool> isDay = new(false);
-        private readonly ReactiveProperty<float> normalizedTime = new(0f);
+        private readonly ObservableValue<bool> isDay = new(false);
+        private readonly ObservableValue<float> normalizedTime = new(0f);
 
         private Light sun;
         private CancellationTokenSource cts;

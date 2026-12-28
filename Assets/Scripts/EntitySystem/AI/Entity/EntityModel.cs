@@ -24,10 +24,9 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
     public DigestionComponent Digestion { get; private set; }
     public VisualCullingComponent VisualCulling { get; set; }
 
-    private readonly R3.ReactiveProperty<bool> _isActive = new(true);
-    private readonly R3.ReactiveCommand<R3.Unit> _onUpdate = new();
-    public R3.ReadOnlyReactiveProperty<bool> IsActive => _isActive;
-    public R3.Observable<R3.Unit> OnUpdate => _onUpdate;
+    private readonly ObservableValue<bool> _isActive = new(true);
+    public IReadOnlyValue<bool> IsActive => _isActive;
+    public event System.Action OnUpdate;
     public bool IsDisposed { get; private set; }
     public void Activate() => _isActive.Value = true;
     public void Deactivate() => _isActive.Value = false;
@@ -868,7 +867,7 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
         VisualCulling?.Dispose();
 
         _isActive.Dispose();
-        _onUpdate.Dispose();
+        OnUpdate = null;
     }
 
     private void DeepClean()
