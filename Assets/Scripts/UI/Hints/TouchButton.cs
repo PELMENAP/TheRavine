@@ -16,7 +16,7 @@ public static class TouchButton
 
     public static void Add(UiLayer layer, string text, Vector2 anchor, Vector2 offset, Vector2 size, Action onClick)
     {
-        var button = UiKit.Press(layer.Root, text, onClick);
+        var button = UiKit.PressKey(layer.Root, text, onClick);
         button.AddToClassList("hud-touch");
         button.style.left = Length.Percent(100 * anchor.x);
         button.style.top = Length.Percent(100 * (1 - anchor.y));

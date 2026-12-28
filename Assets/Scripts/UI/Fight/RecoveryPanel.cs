@@ -41,9 +41,9 @@ public sealed class RecoveryPanel : MonoBehaviour
         UiStyle.Apply(root, "Recovery");
         root.pickingMode = PickingMode.Ignore;
         _box = NewBox("recovery", root);
-        _rows[0] = new Row(UiElement.StrikeRecovery, "Удар", "recovery-fill--strike", _box);
-        _rows[1] = new Row(UiElement.BlockRecovery, "Блок", "recovery-fill--block", _box);
-        _rows[2] = new Row(UiElement.DodgeRecovery, "Уворот", "recovery-fill--dodge", _box);
+        _rows[0] = new Row(UiElement.StrikeRecovery, "fight.strike", "recovery-fill--strike", _box);
+        _rows[1] = new Row(UiElement.BlockRecovery, "fight.block", "recovery-fill--block", _box);
+        _rows[2] = new Row(UiElement.DodgeRecovery, "fight.dodge", "recovery-fill--dodge", _box);
         _step = _box.schedule.Execute(Step).Every(StepMs);
         _step.Pause();
         _box.style.display = DisplayStyle.None;
@@ -136,7 +136,8 @@ public sealed class RecoveryPanel : MonoBehaviour
             _root = NewBox("recovery-row", parent);
             VisualElement head = NewBox("recovery-head", _root);
             _title = name;
-            _name = NewLabel(name, "recovery-name");
+            _name = NewLabel("", "recovery-name");
+            Loc.Watch(_name, RefreshTitle);
             head.Add(_name);
             _number = NewLabel(string.Empty, "recovery-number");
             head.Add(_number);
@@ -145,7 +146,19 @@ public sealed class RecoveryPanel : MonoBehaviour
             _fill.style.transformOrigin = new TransformOrigin(Length.Percent(0f), Length.Percent(50f));
         }
 
-        public void Queue(bool waits) => _name.text = waits ? string.Concat("Далее · ", _title.ToLowerInvariant()) : _title;
+        private bool _waiting;
+
+        public void Queue(bool waits)
+        {
+            _waiting = waits;
+            RefreshTitle();
+        }
+
+        private void RefreshTitle()
+        {
+            string title = Loc.Get(_title);
+            UiKit.Set(_name, _waiting ? string.Concat(Loc.Get("fight.next"), title.ToLowerInvariant()) : title);
+        }
 
         // False when there is nothing to wait for.
         public bool Apply(double now)
@@ -175,7 +188,7 @@ public sealed class RecoveryPanel : MonoBehaviour
             return true;
         }
 
-        private static string TenthsText(int tenths) => string.Concat((tenths / 10).ToString(), ".", (tenths % 10).ToString());
+        private static string TenthsText(int tenths) => string.Concat((tenths / 10).ToString(System.Globalization.CultureInfo.InvariantCulture), ".", (tenths % 10).ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         private static Label NewLabel(string text, string style)
         {

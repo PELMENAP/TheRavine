@@ -1,0 +1,894 @@
+body.accepted	accepted
+body.age	Age
+body.already_courting	already courting
+body.birth	, birth — 
+body.birth_2	birth
+body.birth_failed	birth failed
+body.body_dead	body dead
+body.body_readings	Body readings
+body.body_unavailable	body unavailable
+body.body_unavailable_death	Body unavailable · death
+body.body_unavailable_loading	Body unavailable · loading
+body.body_unavailable_other_player	Body unavailable · other player
+body.cannot_court_yet	Cannot court yet
+body.cell_warmth	Cell warmth
+body.cold	Cold
+body.colony	Colony
+body.colony_full	Colony full
+body.colony_vacancy	Colony vacancy
+body.courtship	COURTSHIP
+body.courtship_already_underway	Courtship already underway
+body.courtship_time	Courtship time
+body.drain_multiplier	Drain multiplier
+body.energy	Energy
+body.energy_and_health_for_birth	Energy and health for birth
+body.energy_and_hunger_threshold	Energy and hunger threshold
+body.enough_energy	Enough energy
+body.extra_losses	Extra losses 
+body.find_a_mate	 — find a mate
+body.find_a_nest_or_shelter_for	Find a nest or shelter for the night
+body.fullness	Fullness
+body.fullness_factor	Fullness factor
+body.fullness_threshold	, fullness threshold 
+body.health	Health
+body.heat_drains_energy	Heat drains energy
+body.heat_effect	Heat effect
+body.hide_calculation	Hide calculation
+body.hunger	Hunger
+body.in_civic_colony	In civic colony
+body.incompatible_pair	incompatible pair
+body.last_attempt	Last attempt — 
+body.local_warmth	Local warmth
+body.low_energy_or_health	low energy or health
+body.near_nest	Near nest
+body.night_cold_effect	Night cold effect
+body.nights_away_from_the_nest_cost	Nights away from the nest cost energy
+body.no	no
+body.no_attempts	no attempts
+body.no_civic_colony	no civic colony
+body.no_extra_losses	No extra losses
+body.no_room	no room
+body.no_vacancies	no vacancies
+body.no_willing_mate	no willing mate
+body.none	None
+body.none_yet	none yet
+body.not_in_a_colony	Not in a colony
+body.not_viable	not viable
+body.nutrition	NUTRITION
+body.of	 of 
+body.offspring_reserve	offspring reserve
+body.parent_reserve	parent reserve
+body.ready_to_court	Ready to court
+body.reserve_after_birth	Reserve after birth
+body.s	 s
+body.season_effect	Season effect
+body.seconds_near_nest	Seconds near nest
+body.show_calculation	Show calculation
+body.stay_near_the_nest_to_join	Stay near the nest to join the colony · 
+body.stress	Stress
+body.time_to_eat_energy	Time to eat. Energy 
+body.too_little_energy_or_health_for	Too little energy or health for birth
+body.too_little_strength_would_remain_after	Too little strength would remain after birth
+body.under_cover	Under cover
+body.unknown_code	unknown code
+body.waiting	waiting
+body.walking_speed	Walking speed
+body.warm_here_even_at_night	Warm here even at night
+body.warmth	WARMTH
+body.winter_costs_more_energy	Winter costs more energy
+body.yes	yes
+chronicle.bring_food_to_the_nest_when	Bring food to the nest when supplies run low
+chronicle.bring_fuel_food_or_stone_a	Bring fuel, food or stone. A warm, well-fed colony survives winter, and work helps you find a mate.
+chronicle.chronicle	Chronicle · 
+chronicle.court_near_a_nest_with_room	Court near a nest with room. Living offspring carry on the line.
+chronicle.court_near_the_nest_while_healthy	Court near the nest while healthy and strong. Only offspring can carry on the line.
+chronicle.death_now_would_end_the_line	Death now would end the line. Skills, money, colony and chronicle would be lost.
+chronicle.death_of_old_age	Death of old age
+chronicle.deeds	DEEDS
+chronicle.feeding_the_hungry	Feeding the hungry
+chronicle.first_hunt	First hunt
+chronicle.first_offspring	First offspring
+chronicle.first_wall	First wall
+chronicle.first_winter	First winter
+chronicle.generation_deeds_of	Generation {0}   Deeds {1} of {2}
+chronicle.giving_to_the_nest	Giving to the nest
+chronicle.inheritance	Inheritance
+chronicle.joining_a_colony	Joining a colony
+chronicle.kill_a_small_creature_nearby_meat	Kill a small creature nearby. Meat sustains you when nothing grows.
+chronicle.lineage	LINEAGE
+chronicle.live_a_full_life_and_leave	Live a full life and leave offspring
+chronicle.live_on_in_an_offspring_s	Live on in an offspring’s body after death
+chronicle.living_offspring	Living offspring — 
+chronicle.long_journey	Long journey
+chronicle.on_death_you_move_to_the	{0}. On death you move to the nearest offspring, {1} m away.
+chronicle.on_the_brink	On the brink
+chronicle.pass_life_on_for_several_generations	Pass life on for several generations in a row
+chronicle.pay_the_colony_to_support_oppose	Pay the colony to support, oppose or propose a law. Laws apply to everyone.
+chronicle.place_a_colony_building_block_walls	Place a colony building block. Walls protect stores from raids and sleepers from cold.
+chronicle.reading_chronicle	Reading chronicle
+chronicle.recover_from_illness_the_body_remembers	Recover from illness. The body remembers the strain.
+chronicle.recover_from_near_death	Recover from near death
+chronicle.recovery	Recovery
+chronicle.shaping_a_law	Shaping a law
+chronicle.stay_near_the_nest_until_accepted	Stay near the nest until accepted. It keeps you warm at night, helps you recover and shares food.
+chronicle.survive_winter_it_chills_everyone_sleeping	Survive winter. It chills everyone sleeping outside.
+chronicle.travel_far_from_the_nest_and	Travel far from the nest and return
+chronicle.unbroken_line	Unbroken line
+chronicle.you_inherit_the_offspring_s_skills	You inherit the offspring’s skills and colony. Money and chronicle stay with you. Items remain where you died.
+colony.approach_your_colony_board	Approach your colony board
+colony.board_unavailable	Board unavailable
+colony.body_dead	Body dead
+colony.bring_food	Bring food
+colony.bring_fuel	Bring fuel
+colony.build	Build
+colony.buildings	BUILDINGS
+colony.cells	cells 
+colony.cells_left	  cells left {0}
+colony.colony	Colony 
+colony.complete	  complete
+colony.construction	Construction  
+colony.danger	, danger {0}%
+colony.danger_2	Danger  
+colony.diamond_task_square_building_circle_food	Diamond — task   Square — building   Circle — food   Cross — danger   Arrow — you
+colony.energy	  energy {0}
+colony.food	Food  
+colony.help_colony	Help colony
+colony.known_places	KNOWN PLACES
+colony.m	 m 
+colony.m_wide	 m wide
+colony.no_construction_yet	No construction yet
+colony.no_material	no material
+colony.no_reports_yet	No reports yet
+colony.no_tasks_yet	No tasks yet
+colony.paid	  paid
+colony.remaining_s	  remaining {0}%, {1} s
+colony.residents	residents {0}
+colony.stores_of_target_hunger_alarm	   stores {0} ({1}% of target)   hunger {2}%   alarm {3}%
+colony.tasks	TASKS
+colony.young	 (young {0})
+craft.bioactivity	Bioactivity
+craft.cohesion	Cohesion
+craft.conditions	Conditions
+craft.conductivity	Conductivity
+craft.forecast	Forecast
+craft.frost	Frost
+craft.hardness	Hardness
+craft.hearth	Hearth
+craft.hide_ingredients	Hide ingredients
+craft.mass	Mass
+craft.recovered_of	Recovered {0} of {1}
+craft.result	Result
+craft.show_ingredients	Show ingredients
+editor.cannot_delete	Cannot delete reserved name “{0}”
+editor.cannot_save	Cannot save reserved name “{0}”
+editor.created	New file  
+editor.delete	Delete
+editor.edit	Cannot edit reserved name “{0}”
+editor.exists	File {0} already exists
+editor.length	File names must be 1–128 characters
+editor.missing	File {0} not found
+editor.new	New
+editor.no_file	No open file to save
+editor.open	Open or create a file
+editor.rename	Script “{0}” now has a reserved name. Save it under another name.
+editor.reserved	Name “{0}” reserved
+editor.result	Result  {0}
+editor.run	Run
+editor.running	Running…
+editor.save	Save
+editor.saved	Saved  
+editor.unavailable	File unavailable or too long
+events.h	 h 
+events.min	 min
+events.newest_first	Newest first
+events.no_events_yet	No events yet
+fight.block	Block
+fight.dodge	Dodge
+fight.next	Next · 
+fight.strike	Strike
+gestures.added	Gesture “{0}” · sample {1} of {2}
+gestures.another	Draw and add another sample
+gestures.choose	Select a gesture and enter an unused name
+gestures.command	Command {0} ({1:F2})
+gestures.draw	Draw a gesture
+gestures.draw_first	Draw a gesture first
+gestures.empty	Gesture library empty
+gestures.failed	Gesture too small, name longer than {0} characters or library full
+gestures.full	Already {0} samples, remove one first
+gestures.name	Draw and name the gesture first
+gestures.nearest	No match, nearest gesture {0} ({1:F2})
+gestures.recognize	Recognize
+gestures.redraw	Draw again
+gestures.rename	Rename selected
+gestures.renamed	Name changed
+gestures.save	Save sample
+gestures.small	Gesture too small
+gestures.title	GESTURES
+guide.a_slot_machine_made_of_stone	A slot machine made of stone, branches and resin
+guide.actions_train_the_body_s_skills	Actions train the body’s skills
+guide.after_death_you_live_on_in	After death you live on in an offspring’s body
+guide.ahead	ahead
+guide.ahead_left	ahead left
+guide.ahead_right	ahead right
+guide.approach_and_stay_there	. Approach and stay there
+guide.at_the_board_in_the_nest	At the board in the nest centre press 
+guide.at_the_marker	 at the marker
+guide.bag_right_click	 — bag, right-click “
+guide.behind	behind
+guide.behind_left	behind left
+guide.behind_right	behind right
+guide.block_half_the_damage	 — block half the damage, 
+guide.blocking_halves_damage_dodging_can_avoid	Blocking halves damage. Dodging can avoid or amplify a hit.
+guide.blocks	blocks
+guide.body_skills	 — body skills
+guide.bring	Bring “
+guide.bring_it_to_the_nest	Bring it to the nest, 
+guide.brushwood	brushwood
+guide.colony_food_is_low	Colony food is low
+guide.court_nearby_colony_members_to_have	 — court nearby colony members to have offspring
+guide.dash_release_at_the_peak_for	 — dash. Release at the peak for a strong strike
+guide.dodge_at_the_risk_of_a	 — dodge at the risk of a harder hit
+guide.eat_here	 — eat here
+guide.find	Find 
+guide.food	food
+guide.food_2	food
+guide.food_at	Food at 
+guide.fuel_at	Fuel at 
+guide.give_held_item_to_nest	 — give held item to nest
+guide.go_to_the_marker	Go to the marker, 
+guide.in_the_bottom_row_and_select	” in the bottom row and select with 1–9
+guide.item	item
+guide.items_on_the_ground_can_be	Items on the ground can be picked up
+guide.left	left
+guide.lineage_deeds_and_consequences_of_death	 — lineage deeds and consequences of death
+guide.look_for	Look for “
+guide.nest_at	Nest at 
+guide.open_exchange	 — open exchange
+guide.pick_up	 — pick up
+guide.pick_up_a_nearby_item	 — pick up a nearby item
+guide.place_block	 — place block
+guide.play_against_the_colony_or_treasury	 — play against the colony or treasury. Average bets exceed winnings.
+guide.put	Put “
+guide.rest_and_heal_ideally_in_your	 — rest and heal, ideally in your nest
+guide.right	right
+guide.stand_nearby	Stand nearby, 
+guide.stay_at_the_nest_for_another	Stay at the nest for another 
+guide.strike	 — strike, 
+guide.tap_to_strike_double_tap_to	Tap to strike, double-tap to dash. Hold and release at the peak for more power.
+guide.the_board_shows_colony_needs	The board shows colony needs
+guide.the_chronicle_records_your_lineage_s	The chronicle records your lineage’s deeds
+guide.the_colony_is_building_shelter	The colony is building shelter
+guide.the_colony_is_getting_used_to	The colony is getting used to you
+guide.the_nest_needs_fuel_for_warmth	The nest needs fuel for warmth
+guide.then_press	”, then press 
+guide.then_use	”, then “Use”
+guide.trade_here_away_from_colonies	Trade here away from colonies
+guide.under_trees	” under trees, 
+guide.walk_hold_the_left_mouse_button	 — walk, hold the left mouse button and drag to look around
+guide.you_are_hungry	You are hungry
+guide.you_are_under_attack	You are under attack
+guide.you_are_wounded	You are wounded
+guide.you_can_defend_against_a_strike	You can defend against a strike
+guide.you_can_join_a_colony_of	You can join a colony of other creatures
+guide.you_control_this_body	You control this body
+hints.adjust_display	Adjust display
+hints.all_keys	all keys
+hints.bag	Bag
+hints.block_half_the_damage	Block half the damage
+hints.body	BODY
+hints.body_2	Body
+hints.body_readings	 — body readings
+hints.build_or_repair_in_colony	Build or repair in colony
+hints.colony	COLONY
+hints.colony_board_near_nest	Colony board near nest
+hints.combat	COMBAT
+hints.console_key	`
+hints.court	Court
+hints.dash_strike_hold_second_click	Dash strike, hold second click
+hints.dodge_risk_more_damage	Dodge, risk more damage
+hints.eat	Eat in hand, nearby or hunt
+hints.event_log	Event log
+hints.exchange	Exchange
+hints.give_nest_fuel_food_or_stone	Give nest fuel, food or stone
+hints.inventory	Inventory
+hints.jump_hold_to_gain_speed	Jump, hold to gain speed
+hints.left_ctrl	Left Ctrl
+hints.lineage_chronicle	Lineage chronicle
+hints.lmb	LMB
+hints.lmb_twice	LMB twice
+hints.mark_fuel_or_food	Mark fuel or food
+hints.move	Move
+hints.nearby_slot_machine	Nearby slot machine
+hints.pause	Pause
+hints.pick	Pick up
+hints.pick_up	Pick up
+hints.place	Place
+hints.place_blueprint	Place blueprint
+hints.place_or_take_at_crosshair	Place or take at crosshair
+hints.q_lmb	Q + LMB
+hints.rest_until_you_move	Rest until you move
+hints.rmb_hold_lmb	RMB hold + LMB
+hints.run	Run
+hints.say	Speak
+hints.shift_lmb	Shift + LMB
+hints.skills	Skills
+hints.space	Space
+hints.strike_hold_until_peak	Strike, hold until peak
+hints.terminal	Terminal
+hints.windows	WINDOWS
+hints.world	WORLD
+hints.wound	Wound
+inventory.area_not_loaded	Area not loaded
+inventory.armour	ARMOUR
+inventory.artifacts	ARTIFACTS
+inventory.at_least_two_units_required	At least two units required
+inventory.ate_a_plant	Ate a plant
+inventory.ate_meat	Ate meat
+inventory.backpack	BACKPACK
+inventory.birth_failed	Birth failed — 
+inventory.block_above	A block rests on top
+inventory.block_placed	Block placed
+inventory.block_repaired	Block repaired
+inventory.blocked_above	Blocked above
+inventory.blunt_edge	blunt edge
+inventory.body_readings	 — body readings, 
+inventory.brittle	brittle
+inventory.broken	{0} — broken
+inventory.burns_poorly	burns poorly
+inventory.burnt	{0} — burned out
+inventory.cannot_build_here	Cannot build here
+inventory.cannot_build_yet	Cannot build yet
+inventory.cannot_court	Cannot court — 
+inventory.cannot_craft_yet	Cannot craft yet
+inventory.cannot_eat_now	Cannot eat now
+inventory.cannot_give_an_item_yet	Cannot give an item yet
+inventory.cannot_mark_food_here	Cannot mark food here
+inventory.cannot_mark_fuel_here	Cannot mark fuel here
+inventory.cannot_pick_up	Cannot pick up
+inventory.cannot_place	Cannot place
+inventory.chunk_boundary	Chunk boundary
+inventory.close	Close
+inventory.construction_unavailable	Construction unavailable
+inventory.craft	CRAFT
+inventory.crafting_disabled_in_this_world	Crafting disabled in this world
+inventory.crafting_unavailable	Crafting unavailable
+inventory.crumbles	crumbles
+inventory.dismantle	Dismantle
+inventory.dismantled	{0} · dismantled · {1}
+inventory.excess_conductivity	excess conductivity
+inventory.expected_ntarget	{0} · {1} % expected\nTarget ·
+inventory.feet	Feet
+inventory.fire	fire
+inventory.flawed_parts_fell_apart	Flawed parts fell apart
+inventory.food_from_another_nest	Food from another nest
+inventory.food_from_your_nest	Food from your nest
+inventory.food_reserved_for_young	Food reserved for young
+inventory.food_task_marked	Food task marked
+inventory.free_a_slot	Free a slot
+inventory.fuel_task_marked	Fuel task marked
+inventory.give_the_nest_fuel_food_or	 — give the nest fuel, food or stone
+inventory.given_to_nest	Given to nest
+inventory.head	Head
+inventory.heavy	heavy
+inventory.hunger	hunger
+inventory.hunger_prevents_rest	Hunger prevents rest
+inventory.illness	illness
+inventory.inedible	Inedible
+inventory.inert	inert
+inventory.inspect	INSPECT
+inventory.insufficient_materials	Insufficient materials
+inventory.inventory	INVENTORY
+inventory.item_fell_apart	Item fell apart
+inventory.item_was_not_crafted	Item was not crafted
+inventory.killed	killed
+inventory.legs	Legs
+inventory.lightning	lightning
+inventory.lmb_inspect_rmb_actions	LMB · inspect    RMB · actions
+inventory.low_conductivity	low conductivity
+inventory.match	Match {0} % · {1}
+inventory.maturity	Maturity
+inventory.near_the_age_limit	Near the age limit
+inventory.nest_accepts_fuel_safe_food_and	Nest accepts fuel, safe food and stone
+inventory.nest_colony	Nest · Colony 
+inventory.nest_not_accepting_items_yet	Nest not accepting items yet
+inventory.nest_only_stores_flawless_items	Nest only stores flawless items
+inventory.nest_stores_empty	Nest stores empty
+inventory.nest_too_far_away	Nest too far away
+inventory.nights_are_cold_outside_the_nest	Nights are cold outside the nest. 
+inventory.no_building_material	No building material
+inventory.no_building_site	No building site
+inventory.no_colony_to_build_for	No colony to build for
+inventory.no_food_nearby	No food nearby
+inventory.no_hearth_or_frost_here	No hearth or frost here
+inventory.no_items	No items
+inventory.no_room_here	No room here
+inventory.not_hungry	Not hungry
+inventory.nothing_here	Nothing here
+inventory.nothing_left	nothing left
+inventory.nothing_to_give	Nothing to give
+inventory.object_too_large	Object too large
+inventory.offspring_born	Offspring born
+inventory.old_age	Old age
+inventory.old_age_2	old age
+inventory.only_poisonous_food_here	Only poisonous food here
+inventory.outside_world	Outside world
+inventory.overheats	overheats
+inventory.permission_denied	Permission denied
+inventory.pockets	POCKETS
+inventory.poisoning	poisoning
+inventory.previous_attempt_still_in_progress	Previous attempt still in progress
+inventory.prey_escaped	Prey escaped
+inventory.returned	recovered {0}
+inventory.scrap	Scrap
+inventory.select_fuel_food_or_stone_in	Select fuel, food or stone in the bottom row
+inventory.someone_else_s_item	Someone else’s item
+inventory.space_occupied	Space occupied
+inventory.split	Split
+inventory.stay_in_the_nest_to_join	Stay in the nest to join the colony
+inventory.stone_hammer_required	Stone hammer required
+inventory.successful_hunt	Successful hunt
+inventory.take	Take
+inventory.tangles	tangles
+inventory.the_line_ended_a_new_life	The line ended. A new life begins elsewhere.
+inventory.too_light	too light
+inventory.too_little_energy_to_build	Too little energy to build
+inventory.too_little_energy_to_craft	Too little energy to craft
+inventory.too_little_material	Too little material
+inventory.too_many_build_requests	Too many build requests
+inventory.toxic	toxic
+inventory.unequip	Unequip
+inventory.unknown_cause	unknown cause
+inventory.unknown_object	Unknown object
+inventory.unknown_result	unknown result
+inventory.unusable_item	Unusable item
+inventory.use	Use
+inventory.used	Used  {0} / {1}
+inventory.wind	wind
+inventory.wrong_height	Wrong height
+inventory.you_died	You died (
+inventory.you_live_on_in_an_offspring	You live on in an offspring’s body
+market.already_known	Already known
+market.already_known_2	already known
+market.approach_a_trading_post_to_trade	Approach a trading post to trade
+market.at	{0} at ({1}, {2})
+market.balance	Balance 
+market.balance_returns_to_the_client_in	Balance returns to the client in {0} s
+market.balance_returns_to_the_student_in	Balance returns to the student in {0} s
+market.body_dead	body dead
+market.borrowing_second_instalment_after_growth_or	, borrowing {0}–{1}. Second instalment after growth or refunded. Debt is lost if the colony dies.
+market.bought_at	bought #{0}: {1} at ({2}, {3}), 
+market.bounties	Bounties
+market.bounty	Bounty
+market.buy	Buy
+market.buy_2	Buy 
+market.buy_lesson	Buy lesson
+market.buy_order	Buy order
+market.buy_report	Buy report
+market.buy_report_2	Buy report
+market.buyer	Buyer
+market.cancel_bounty	Cancel bounty
+market.cannot_trade_with_yourself	Cannot trade with yourself
+market.cannot_trade_with_yourself_2	cannot trade with yourself
+market.caravan	caravan #{0} {1} → {2}: {3} {4}, 
+market.caravan_2	Caravan
+market.caravan_raid	Caravan raid
+market.caravans	Caravans
+market.check_the_report_on_site_within	Check the report on site within {0} s
+market.coins	Coins
+market.coins_2	, {0} coins
+market.colony	colony 
+market.colony_2	Colony {0} → {1} · {2} {3}
+market.colony_3	colony {0}
+market.colony_debt	{0} → colony {1} · debt {2}
+market.colony_not_found	Colony not found
+market.colony_per_energy_unit	Colony {0} · {1}, {2} per energy unit
+market.colony_per_energy_unit_2	#{0} colony {1}: {2}, {3} per energy unit, 
+market.colony_risk	Colony {0} · risk {1}
+market.colony_risk_rate	colony {0}: risk {1}, rate {2}, 
+market.colony_sells	Colony {0} sells {1} {2}
+market.colony_sells_up_to_for_coins	colony {0} sells {1} up to {2} for {3} coins, 
+market.creature	creature 
+market.creature_2	creature {0}
+market.dangerous_place	Dangerous place
+market.dangerous_place_2	dangerous place
+market.deal	Deal
+market.deal_not_found	Deal not found
+market.deals_disabled_in_this_world	Deals disabled in this world
+market.deals_disabled_in_this_world_2	deals disabled in this world
+market.deals_unavailable	Deals unavailable
+market.deals_unavailable_2	deals unavailable
+market.debt_second_instalment_rate_n	Debt {0}, second instalment {1}, rate {2}.\n
+market.demand	DEMAND
+market.done	Done
+market.due_in_s	Due in {0} s
+market.empty	Empty
+market.exchange_unavailable	Exchange unavailable
+market.fee	, fee 
+market.food_source	Food source
+market.food_source_2	food source
+market.fuel	fuel
+market.goods	GOODS
+market.guard_contribution	Guard contribution
+market.guards_guard_fund_coins_held	guards {0}, guard fund {1} coins, held {2}, ({3}, {4})
+market.guards_guard_fund_held_n	Guards {0}, guard fund {1}, held {2}.\n
+market.hire_guards	Hire guards
+market.insufficient_funds	Insufficient funds
+market.insufficient_funds_2	insufficient funds
+market.insufficient_goods	Insufficient goods
+market.invalid_price	Invalid price
+market.invalid_terms	Invalid terms
+market.invalid_terms_2	invalid terms
+market.invalid_volume	Invalid volume
+market.inventory_full	Inventory full
+market.item_not_traded	Item not traded
+market.lend	Lend
+market.lesson	Lesson
+market.lesson_in_skill	Lesson in skill {0} · {1}
+market.lesson_with_skill_to_level_coins	lesson #{0} with {1}: skill {2} to level {3}, {4} coins, 
+market.lessons_and_news	Lessons and news
+market.lessons_given	, lessons given {0}
+market.loan	Loan
+market.loan_colony_debt_rate	loan #{0}: {1} → colony {2}, debt {3}, rate {4}, 
+market.loans	Loans
+market.loans_repaid_overdue	loans repaid {0}, overdue {1}
+market.lost_cargo_is_refunded	Lost cargo is refunded
+market.lot_not_found	Lot not found
+market.mine	 (mine)
+market.more_common_than_usual_worldwide	More common than usual worldwide
+market.ncaravan_returning	\nCaravan returning
+market.nif_the_colony_dies_only_its	\nIf the colony dies, only its remaining funds are returned
+market.no_caravans_or_surplus	No caravans or surplus
+market.no_lessons_or_news	No lessons or news
+market.no_loans_needed_now	No loans needed now
+market.no_loans_or_borrowers	No loans or borrowers
+market.no_open_bounties	No open bounties
+market.no_open_deals	No open deals
+market.no_such_colony	no such colony
+market.no_such_deal	no such deal
+market.no_trades_yet	No trades yet
+market.nobody_yet	Nobody yet
+market.not_borrowing_now	, not borrowing now
+market.nothing_to_give	nothing to give
+market.offer_lesson	Offer lesson
+market.open_deals	OPEN DEALS
+market.order_cancelled	Order cancelled
+market.order_caravan	Order caravan
+market.order_expired	Order expired
+market.order_filled	Order filled
+market.order_queued	Order queued
+market.outside_trading_area	Outside trading area
+market.outstanding_debt_is_lost_if_the	, outstanding debt is lost if the colony dies
+market.overdue	, overdue
+market.pay_per_energy_unit_delivered_remaining	Pay per energy unit delivered {0}, remaining {1}.\n
+market.player	player
+market.practice_is_required_to_advance_if	Practice is required to advance. If either side leaves, the balance returns to the student.
+market.price	Price
+market.price_for_nlosses_and_raids_are	Price {0} for {1}.\nLosses and raids are possible in transit.\n
+market.price_seller_trust_nreports_may_be	Price {0}. Seller trust {1}.\nReports may be false or outdated.\n
+market.price_up_to_level_held_n	Price {0}, up to level {1}, held {2}.\n
+market.price_up_to_level_nlessons_given	Price {0}, up to level {1}.\nLessons given {2}.\n
+market.raid	Raid
+market.rarer_than_usual_worldwide	Rarer than usual worldwide
+market.rate_risk_n	Rate {0}, risk {1}.\n
+market.refund_of_if_nobody_on_your	Refund of {0} if nobody on your side confirms the report on site
+market.refund_s	refund {0}, {1} s
+market.refunded_if_unconfirmed	{0} refunded if unconfirmed{1}
+market.remaining_s_balance_returns_to_client	remaining {0}, {1} s, balance returns to client{2}
+market.remove_bounty	Remove bounty
+market.repaid_overdue_n	Repaid {0}, overdue {1}.\n
+market.returning	, returning
+market.second_instalment_due_in_s	second instalment {0}, due in {1} s
+market.select_a_deal_to_see_its	Select a deal to see its terms
+market.sell	Sell
+market.sell_2	Sell 
+market.sell_order	Sell order
+market.sell_report	Sell report
+market.seller_trust_coins	#{0} seller {1} (trust {2}): {3}, {4} coins, 
+market.seller_trust_held_n	Seller trust {0}, held {1}.\n
+market.skill	Skill {0} · {1}, {2}
+market.someone_else_s_deal	Someone else’s deal
+market.someone_else_s_deal_2	someone else’s deal
+market.stomach_full	Stomach full
+market.stomach_full_2	stomach full
+market.stone	stone
+market.supply	SUPPLY
+market.teacher_skill_to_level_coins	teacher {0}: skill {1} to level {2}, {3} coins
+market.terms_unmet	Terms unmet
+market.terms_unmet_2	terms unmet
+market.the_entire_treasury_covers_arrears	The entire treasury covers arrears
+market.the_second_instalment_is_paid_only	The second instalment is paid only if the colony grows. Otherwise it is refunded.\nIf the colony dies, outstanding debt is lost.
+market.the_seller_is_paid_for_deliveries	The seller is paid for deliveries. The payer gets the balance back.
+market.to_pay	To pay 
+market.to_receive	To receive 
+market.too_far_away	Too far away
+market.too_far_away_2	too far away
+market.too_many_deals	Too many deals
+market.too_many_lots_of_this_item	Too many lots of this item
+market.too_many_open_deals	too many open deals
+market.too_many_requests	Too many requests
+market.too_many_requests_2	too many requests
+market.treasury	treasury
+market.trust_held_s	trust {0}, held {1}, {2} s
+market.undelivered_goods_refunded	undelivered goods refunded
+market.unknown_order_type	Unknown order type
+market.unused_funds_return_to_student	, unused funds return to student{0}
+market.usual_worldwide_supply	Usual worldwide supply
+market.vault	vault
+market.view_only_body_dead	View only, body dead
+market.view_only_exchange_unavailable	View only, exchange unavailable
+market.volume	Volume
+market.volume_2	VOLUME
+market.withdraw	Withdraw
+market.withdraw_lesson	Withdraw lesson
+market.you_have_no_deals	You have no deals
+market.your_deals	YOUR DEALS
+market.your_order	YOUR ORDER
+market.your_orders	YOUR ORDERS
+menu.back	Back
+menu.cancel	Cancel
+menu.check_the_ip_address	Check the IP address
+menu.confirm	Confirm
+menu.connect	Connect
+menu.connecting	Connecting…
+menu.connection_cancelled	Connection cancelled
+menu.continue	Continue
+menu.could_not_connect	Could not connect
+menu.create	Create
+menu.disconnect	Disconnect
+menu.enter_a_world_name_from_the	Enter a world name from the list
+menu.host	Host
+menu.my_address	My address
+menu.network	Network
+menu.network_transport_unavailable	Network transport unavailable
+menu.network_unavailable	Network unavailable
+menu.play	Play
+menu.quit	Quit
+menu.saved_world_to_launch	Saved world to launch
+menu.server	Server
+menu.server_address	Server address
+menu.server_started	Server started
+menu.settings	Settings
+menu.test	Test
+menu.worlds	Worlds
+pause.could_not_save_world	Could not save world
+pause.main_menu	Main menu
+pause.paused	PAUSED
+pause.save	Save
+pause.world_saved	World saved
+settings.display_and_controls	Display and controls
+settings.effects	Effects
+settings.frame_rate	Frame rate
+settings.fullscreen	Fullscreen
+settings.graphics	Graphics
+settings.grass	Grass
+settings.grass_density	Grass density
+settings.grass_shadows	Grass shadows
+settings.high	High
+settings.language	Language
+settings.low	Low
+settings.master_volume	Master volume
+settings.medium	Medium
+settings.music	Music
+settings.off	Off
+settings.on	On
+settings.particles	Particles
+settings.quality	Quality
+settings.resolution	Resolution
+settings.restore_defaults	Restore defaults
+settings.shadows	Shadows
+settings.size	{0} × {1}
+settings.sound	Sound
+settings.touch_controls	Touch controls
+settings.ultra	Ultra
+settings.unlimited	Unlimited
+settings.vertical_sync	Vertical sync
+skills.already_in_graph	Already in graph
+skills.attack	attack
+skills.auto_links_off	Auto-links off
+skills.auto_links_on	Auto-links on
+skills.available_links	Available links · 
+skills.branch_pruned	Branch pruned
+skills.branch_pruned_here	Branch pruned here
+skills.call	call
+skills.cannot_prune_the_first_skill_s	Cannot prune the first skill’s branch
+skills.care	Care
+skills.carrying_capacity	Carrying capacity
+skills.construction	construction
+skills.cost	 (cost 
+skills.crafting	crafting
+skills.create_link_cost	Create link (cost 
+skills.damage_taken	Damage taken
+skills.decay_in_cycles	Decay in cycles ×
+skills.detection_radius	Detection radius
+skills.digestion	Digestion
+skills.eating_speed	Eating speed
+skills.endurance	Endurance
+skills.energy_capacity	Energy capacity
+skills.feeding	feeding
+skills.fertility	Fertility
+skills.fit_graph	Fit graph
+skills.flight	Flight
+skills.floor	, floor 
+skills.focus	  focus ×
+skills.food_transfer	Food transfer
+skills.frozen	, frozen
+skills.group_bonus	Group bonus
+skills.group_growth	Group growth ×
+skills.hauling	Hauling
+skills.healing_at_rest	Healing at rest
+skills.health_capacity	Health capacity
+skills.idle	idle
+skills.inactive	 · inactive
+skills.learn_via	Learn via 
+skills.learned	Learned
+skills.level	Level 
+skills.link_required	Link required
+skills.link_to_learn_a_neighbouring_skill	Link to learn a neighbouring skill
+skills.link_to_learned_skill_required	Link to learned skill required
+skills.linked_grows_with_practice	Linked, grows with practice
+skills.menace	Menace
+skills.movement	movement
+skills.moving_nest	moving nest
+skills.neighbours	  neighbours ×
+skills.new_link	New link · 
+skills.nnext_level	\nNext level 
+skills.no_direct_effect_yet	No direct effect yet
+skills.no_link_to_a_learned_skill	No link to a learned skill
+skills.no_links_the_bar_shows_progress	No links. The bar shows progress to the next one.
+skills.no_training_actions	No training actions
+skills.offspring_care	offspring care
+skills.one_skill_must_already_be_learned	One skill must already be learned
+skills.peak	Peak 
+skills.pickup	pickup
+skills.placement	placement
+skills.prune	Prune
+skills.prune_branch_skills_freeze_until_restored	Prune branch? Skills freeze until restored
+skills.prune_for_free	Prune for free
+skills.reproduction_cost	Reproduction cost
+skills.reserves	Reserves
+skills.rest	rest
+skills.rest_2	Rest
+skills.restore_branch_cost	Restore branch (cost 
+skills.restore_branch_via	Restore branch via 
+skills.running_speed	Running speed
+skills.scent	Scent
+skills.select_a_skill_or_link_to	Select a skill or link to choose an action. Drag to pan. Scroll to zoom.
+skills.skills_in_cycles_fade_slower_and	Skills in cycles fade slower and can grow faster
+skills.storage	Storage
+skills.storage_efficiency	Storage efficiency
+skills.strike_cooldown	Strike cooldown
+skills.strike_power	Strike power
+skills.swimming	Swimming
+skills.talent	Talent 
+skills.tempo	Tempo
+skills.this_is_the_branch_s_only	This is the branch’s only link. Pruning freezes its skills and speeds up growth elsewhere.
+skills.toughness	Toughness
+skills.training	Training · 
+skills.transfer	transfer
+skills.unknown_action	unknown action
+skills.vitality	Vitality
+skills.walking	Walking
+skills.walking_energy_cost	Walking energy cost
+skills.windows	Windows
+slot.anywhere	 anywhere · 
+slot.average_return_per_coins	Average return per 100 coins · 
+slot.balance	Balance
+slot.bank	Bank
+slot.bet	Bet
+slot.bet_2	, bet 
+slot.bet_limit	Bet limit
+slot.bet_limit_2	Bet limit 
+slot.bet_rejected	Bet rejected
+slot.bonus	x2 - {0} bonus games\nx3 - {1} bonus games\nx4 - {2} bonus games\nx5 - {3} bonus games
+slot.coins_per_line	Coins per line
+slot.free_spin	Free spin 
+slot.free_spins	free spins · 
+slot.insufficient_bank_funds	Insufficient bank funds
+slot.lines	Lines
+slot.machine_busy	Machine busy
+slot.machine_did_not_respond	Machine did not respond
+slot.machine_too_far_away	Machine too far away
+slot.machine_unavailable	Machine unavailable
+slot.machines_disabled_in_this_world	Machines disabled in this world
+slot.no_machine_nearby	No machine nearby
+slot.no_win	No win
+slot.payouts_per_row	PAYOUTS PER ROW
+slot.replaces_any_prize_symbol	Replaces any prize symbol
+slot.spin	Spin
+slot.treasury	Treasury
+slot.wild	Substitutes other symbols\nx5 - 
+slot.winnings	Winnings 
+terminal.submit	Submit
+terminal.title	TERMINAL
+view.block_readiness	Block readiness
+view.chronicle	Chronicle
+view.colony_needs	Colony needs
+view.craft_calculation	Craft calculation
+view.damage_and_speech	Damage and speech
+view.deed_sound	Deed sound
+view.dodge_readiness	Dodge readiness
+view.events	Events
+view.everywhere	Everywhere
+view.hidden_elements_can_be_restored_at	Hidden elements can be restored at any time
+view.hunger_cold_wounds	Hunger, cold, wounds
+view.large	Large
+view.mining_time	Mining time
+view.music_when_thriving	Music when thriving
+view.near_body	Near body
+view.normal	Normal
+view.on_screen	On screen
+view.radio	Radio
+view.reset_all	Reset all
+view.slot_machine	Slot machine
+view.small	Small
+view.sound	SOUND
+view.strike_lines	Strike lines
+view.strike_readiness	Strike readiness
+window.close	Close
+window.view	View
+worlds.apply_speed_and_population	Apply speed and population
+worlds.autosave	Autosave
+worlds.buildings	Buildings
+worlds.colony_knowledge	Colony knowledge
+worlds.colony_splitting	Colony splitting
+worlds.continue_n	Continue\n
+worlds.could_not_create_world	Could not create world
+worlds.could_not_delete_world	Could not delete world
+worlds.could_not_enter_world	Could not enter world
+worlds.could_not_load_world	Could not load world
+worlds.could_not_save_or_close_world	Could not save or close world
+worlds.count.few	worlds
+worlds.count.many	worlds
+worlds.count.one	world
+worlds.count.other	worlds
+worlds.creature_limit	Creature limit
+worlds.current	 (current)
+worlds.data_unavailable	Data unavailable
+worlds.delete	Delete
+worlds.delete_world	Delete world
+worlds.delete_world_and_its_saves	Delete world “{0}” and its saves?
+worlds.difficulty	Difficulty
+worlds.disabled	Disabled
+worlds.easy	Easy
+worlds.economy	Economy
+worlds.edit	Edit
+worlds.enter	Enter
+worlds.enter_a_world_name_without_reserved	Enter a world name without reserved characters
+worlds.enter_numbers_for_speed_and_population	Enter numbers for speed and population
+worlds.extreme	Extreme
+worlds.generation	{0}   Generation {1}
+worlds.hard	Hard
+worlds.limit	{0}
+worlds.load_error	Load error
+worlds.loading	Loading…
+worlds.mating_loci	Mating loci
+worlds.menu	Menu
+worlds.min	5 min
+worlds.min_2	2 min
+worlds.min_3	1 min
+worlds.name_changed	Name changed
+worlds.name_taken_or_world_unavailable	Name taken or world unavailable
+worlds.new_world	New world
+worlds.no_saved_worlds_yet	No saved worlds yet
+worlds.normal	Normal
+worlds.periodic_genotype_overwrite	Periodic genotype overwrite
+worlds.player_stress	Player stress
+worlds.remove_invalid_characters_from_the_world	Remove invalid characters from the world name
+worlds.rename	Rename
+worlds.rivers	Rivers
+worlds.s	30 s
+worlds.s_2	15 s
+worlds.save_and_return	Save and return
+worlds.save_changed_select_world_again	Save changed, select world again
+worlds.settings_applied	Settings applied
+worlds.shelters	Shelters
+worlds.social_relief	Social relief
+worlds.speed	{0:F2}
+worlds.stress_contagion	Stress contagion
+worlds.stress_sources	Stress sources
+worlds.structures	Structures
+worlds.time_scale	Time scale
+worlds.train_transplant_guests	Train transplant guests
+worlds.wait_for_loading_to_finish	Wait for loading to finish
+worlds.world_name	World name
+worlds.world_name_already_taken	World name already taken

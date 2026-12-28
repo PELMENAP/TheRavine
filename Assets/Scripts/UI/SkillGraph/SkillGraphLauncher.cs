@@ -58,7 +58,7 @@ public sealed class SkillGraphLauncher : MonoBehaviour
     private UiLayer BuildButton()
     {
         UiLayer canvas = TouchButton.NewLayer(transform);
-        TouchButton.Add(canvas, "Окна", Vector2.one, ButtonOffset, ButtonSize, OpenWindows);
+        TouchButton.Add(canvas, "skills.windows", Vector2.one, ButtonOffset, ButtonSize, OpenWindows);
         return canvas;
     }
 }

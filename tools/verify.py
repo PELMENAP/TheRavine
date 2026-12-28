@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks that need no Unity, shared by every tool and by the skills in .claude/skills.
 
+  python3 tools/verify.py loc                   UTF-8 TSV syntax, key parity and placeholders
   python3 tools/verify.py docs                  docmap check --strict and rulesframe check
   python3 tools/verify.py meta [--all] [--base REF]  every Assets file and folder has a .meta, no .meta is orphaned
   python3 tools/verify.py soa                   every agent table is an IAgentSoaTable taken by AgentRows.BuildRegistry
@@ -307,10 +308,64 @@ def check_shaders():
     say("FAIL" if bad else "ok", "opaque shaders have DepthOnly and DepthNormals", "; ".join(bad))
 
 
+def check_loc():
+    from string import Formatter
+
+    tables = {}
+    for code in ("en", "ru", "ru++"):
+        table = tables[code] = {}
+        path = os.path.join(ROOT, "Assets", "Resources", "Localization", code + ".tsv")
+        try:
+            with open(path, encoding="utf-8-sig") as source:
+                for number, line in enumerate(source, 1):
+                    line = line.rstrip("\r\n")
+                    if not line.strip() or line.startswith("#"):
+                        continue
+                    where = f"{code}.tsv:{number}"
+                    key, sep, value = line.partition("\t")
+                    if not sep or not key.strip() or key != key.strip() or "\t" in value or not value:
+                        say("FAIL", where, "expected key<TAB>value")
+                        continue
+                    if key in table:
+                        say("FAIL", where, "duplicate key " + key)
+                        continue
+                    if re.search(r"\\(?![nt\\])", value.replace("\\\\", "")):
+                        say("FAIL", where, "invalid escape")
+                    fields = set()
+                    try:
+                        for _, field, spec, conversion in Formatter().parse(value):
+                            if field is None:
+                                continue
+                            if not re.fullmatch(r"[0-9]+", field) or conversion or "{" in spec:
+                                raise ValueError("invalid placeholder")
+                            fields.add(int(field))
+                    except ValueError as error:
+                        say("FAIL", where, str(error))
+                    table[key] = fields
+        except (OSError, UnicodeError) as error:
+            say("FAIL", code + ".tsv", str(error))
+    base = tables["en"]
+    if not base:
+        say("FAIL", "empty English table")
+    for code in ("ru", "ru++"):
+        other = tables[code]
+        for key in sorted(other.keys() - base.keys()):
+            say("FAIL", code, "unexpected key " + key)
+        if code == "ru":
+            for key in sorted(base.keys() - other.keys()):
+                say("FAIL", code, "missing key " + key)
+        for key in sorted(base.keys() & other.keys()):
+            if base[key] != other[key]:
+                say("FAIL", code, "placeholder mismatch for " + key)
+    if not failures:
+        say("ok", "localization", f"{len(base)} keys, {len(tables['ru++'])} overrides")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("docs")
+    sub.add_parser("loc")
     m = sub.add_parser("meta")
     m.add_argument("--all", action="store_true", help="every file under Assets, not only Scripts and Tests")
     m.add_argument("--base", help="report only files changed against this ref (the rest of the tree is not judged)")
@@ -326,6 +381,8 @@ def main():
 
     if a.cmd == "docs":
         check_docs()
+    elif a.cmd == "loc":
+        check_loc()
     elif a.cmd == "meta":
         check_meta(a.all, a.base)
     elif a.cmd == "soa":

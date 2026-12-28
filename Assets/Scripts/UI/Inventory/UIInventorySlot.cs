@@ -23,7 +23,7 @@ namespace TheRavine.InventoryElements
             View.generateVisualContent += DrawCorners;
             item = new UIInventoryItem();
             item.Build(View);
-            if (Kind.IsEquipment()) placeholder = UiKit.Text(View, key, "inventory-placeholder");
+            if (Kind.IsEquipment()) placeholder = UiKit.TextKey(View, key, "inventory-placeholder");
             else if (key != null) UiKit.Text(View, key, "inventory-key");
             Refresh();
         }

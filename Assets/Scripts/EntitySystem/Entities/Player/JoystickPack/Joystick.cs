@@ -61,8 +61,8 @@ public class Joystick : MonoBehaviour
             input = Vector2.zero;
             Position(input);
         });
-        UiKit.Press(layer.Root, "Поднять", () => Owner()?.AimRaiseMobile()).AddToClassList("stick-pick");
-        UiKit.Press(layer.Root, "Поставить", () => Owner()?.AimPlaceMobile()).AddToClassList("stick-place");
+        UiKit.PressKey(layer.Root, "hints.pick", () => Owner()?.AimRaiseMobile()).AddToClassList("stick-pick");
+        UiKit.PressKey(layer.Root, "hints.place", () => Owner()?.AimPlaceMobile()).AddToClassList("stick-place");
     }
 
     private static bool Gameplay() =>

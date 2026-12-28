@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using TheRavine.EntityControl;
 
-public class AmbientCueTests
+public class AmbientCueTests : RussianUiTests
 {
     private const float HurtBelow = 0.35f;
 

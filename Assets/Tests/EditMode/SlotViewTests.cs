@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 
-public class SlotViewTests
+public class SlotViewTests : RussianUiTests
 {
     private SimulationRules _rules;
 

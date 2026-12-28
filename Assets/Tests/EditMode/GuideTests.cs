@@ -6,7 +6,7 @@ using TheRavine.Base;
 using TheRavine.EntityControl;
 using TheRavine.Inventory;
 
-public class GuideTests
+public class GuideTests : RussianUiTests
 {
     private const float Range = 10f;
 

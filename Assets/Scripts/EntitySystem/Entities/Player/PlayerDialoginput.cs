@@ -27,8 +27,8 @@ namespace TheRavine.EntityControl
             entry = UiKit.Box(layer.Root, "speech");
             entry.AddToClassList("ui-row");
             playerText = UiKit.Input(entry, 128);
-            UiKit.Press(entry, "Сказать", OnDialogSend);
-            UiKit.Press(entry, "Закрыть", Close);
+            UiKit.PressKey(entry, "hints.say", OnDialogSend);
+            UiKit.PressKey(entry, "window.close", Close);
             entry.RegisterCallback<KeyDownEvent>(e =>
             {
                 if (e.keyCode == KeyCode.Return) OnDialogSend();

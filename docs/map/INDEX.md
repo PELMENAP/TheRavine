@@ -9,13 +9,13 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 30 | 2453 |
+| `Assets/Scripts/Core` | 31 | 2616 |
 | `Assets/Scripts/Core/Interface` | 1 | 171 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 399 |
-| `Assets/Scripts/Core/Settings` | 8 | 1342 |
-| `Assets/Scripts/Core/Settings/GameSettings` | 2 | 145 |
+| `Assets/Scripts/Core/Settings` | 8 | 1346 |
+| `Assets/Scripts/Core/Settings/GameSettings` | 2 | 148 |
 | `Assets/Scripts/Core/Settings/WorldData` | 17 | 2060 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 179 |
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
@@ -66,7 +66,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3366 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1621 |
-| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 309 |
+| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 312 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 416 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 300 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 83 |
@@ -116,24 +116,24 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Terminal/Rive` | 9 | 1380 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
 | `Assets/Scripts/UI` | 2 | 315 |
-| `Assets/Scripts/UI/Body` | 10 | 1152 |
-| `Assets/Scripts/UI/Chronicle` | 3 | 180 |
-| `Assets/Scripts/UI/Colony` | 9 | 1016 |
+| `Assets/Scripts/UI/Body` | 10 | 1160 |
+| `Assets/Scripts/UI/Chronicle` | 3 | 192 |
+| `Assets/Scripts/UI/Colony` | 9 | 1018 |
 | `Assets/Scripts/UI/Console` | 1 | 19 |
-| `Assets/Scripts/UI/Craft` | 2 | 365 |
-| `Assets/Scripts/UI/Fight` | 5 | 562 |
-| `Assets/Scripts/UI/Guide` | 10 | 929 |
-| `Assets/Scripts/UI/Hints` | 6 | 836 |
-| `Assets/Scripts/UI/Inventory` | 21 | 2777 |
+| `Assets/Scripts/UI/Craft` | 2 | 372 |
+| `Assets/Scripts/UI/Fight` | 5 | 575 |
+| `Assets/Scripts/UI/Guide` | 10 | 930 |
+| `Assets/Scripts/UI/Hints` | 6 | 853 |
+| `Assets/Scripts/UI/Inventory` | 21 | 2783 |
 | `Assets/Scripts/UI/Log` | 3 | 153 |
 | `Assets/Scripts/UI/Market` | 8 | 1142 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |
-| `Assets/Scripts/UI/Settings` | 5 | 587 |
+| `Assets/Scripts/UI/Settings` | 5 | 603 |
 | `Assets/Scripts/UI/SkillGraph` | 8 | 1014 |
 | `Assets/Scripts/UI/Slot` | 5 | 858 |
-| `Assets/Scripts/UI/View` | 3 | 226 |
-| `Assets/Scripts/UI/Windows` | 2 | 294 |
-| `Assets/Tests/EditMode` | 272 | 58680 |
+| `Assets/Scripts/UI/View` | 3 | 231 |
+| `Assets/Scripts/UI/Windows` | 2 | 323 |
+| `Assets/Tests/EditMode` | 273 | 58799 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -307,7 +307,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CommandSource | enum | `Assets/Scripts/EntitySystem/AI/Entity/Commands/EntityCommandRunner.cs` | 1 |
 | ContinueNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 102 |
 | ControlHintsState | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 140 |
-| ControlType | enum | `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs` | 116 |
+| ControlType | enum | `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs` | 119 |
 | CorpseBite | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 41 |
 | CourtInput | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 43 |
 | CourtOutcomeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 19 |
@@ -700,6 +700,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | RuleEdit | enum | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Access.cs` | 8 |
 | RulesCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 300 |
 | RuntimeProbeSetTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 85 |
+| RussianUiTests | class | `Assets/Tests/EditMode/LocTests.cs` | 6 |
 | SalvagePart | struct | `Assets/Scripts/ObjectSystem/ObjectInfo/CraftAttractor.cs` | 50 |
 | SaveScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 392 |
 | ScaleChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 31 |

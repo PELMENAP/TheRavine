@@ -13,7 +13,8 @@ public enum ViewGroup : byte
 // Names of the elements and of their choices in the view window.
 public static class ViewText
 {
-    private static readonly string[] Sizes = { "Малый", "Обычный", "Крупный" };
+    private static string[] Sizes => SizesCache.Value;
+    private static readonly Loc.Cache<string[]> SizesCache = new(() => new string[] { Loc.Get("view.small"), Loc.Get("view.normal"), Loc.Get("view.large") });
     private static readonly string[] Fades = { "100%", "75%", "50%" };
 
     public static ViewGroup GroupOf(UiElement element) => element switch
@@ -27,39 +28,39 @@ public static class ViewText
 
     public static string GroupName(ViewGroup group) => group switch
     {
-        ViewGroup.Windows => "ОКНА",
-        ViewGroup.Fight => "БОЙ",
-        ViewGroup.Body => "ТЕЛО",
-        ViewGroup.Colony => "КОЛОНИЯ",
-        ViewGroup.Sound => "ЗВУК",
+        ViewGroup.Windows => Loc.Get("hints.windows"),
+        ViewGroup.Fight => Loc.Get("hints.combat"),
+        ViewGroup.Body => Loc.Get("hints.body"),
+        ViewGroup.Colony => Loc.Get("hints.colony"),
+        ViewGroup.Sound => Loc.Get("view.sound"),
         _ => string.Empty,
     };
 
     public static string Name(UiElement element) => element switch
     {
-        UiElement.BodyWindow => "Тело",
-        UiElement.SkillsWindow => "Навыки",
-        UiElement.ColonyWindow => "Колония",
-        UiElement.ExchangeWindow => "Биржа",
-        UiElement.ChronicleWindow => "Летопись",
-        UiElement.EventsWindow => "События",
-        UiElement.StrikeRecovery => "Готовность удара",
-        UiElement.BlockRecovery => "Готовность блока",
-        UiElement.DodgeRecovery => "Готовность уклонения",
-        UiElement.DamageNumbers => "Урон и речь",
-        UiElement.FightLines => "Линии ударов",
-        UiElement.HealthLine => "Здоровье",
-        UiElement.EnergyLine => "Энергия",
-        UiElement.ColdLine => "Холод",
-        UiElement.BodyCue => "Голод, холод, раны",
-        UiElement.ColonyNeeds => "Нужды колонии",
-        UiElement.MiningBar => "Время добычи",
-        UiElement.CraftReadout => "Расчёт изготовления",
-        UiElement.StrikeCharge => "Сила удара",
-        UiElement.MusicSound => "Музыка при благополучии",
-        UiElement.RadioSound => "Радио",
-        UiElement.BraamSound => "Звук свершения",
-        UiElement.SlotWindow => "Автомат",
+        UiElement.BodyWindow => Loc.Get("hints.body_2"),
+        UiElement.SkillsWindow => Loc.Get("hints.skills"),
+        UiElement.ColonyWindow => Loc.Get("body.colony"),
+        UiElement.ExchangeWindow => Loc.Get("hints.exchange"),
+        UiElement.ChronicleWindow => Loc.Get("view.chronicle"),
+        UiElement.EventsWindow => Loc.Get("view.events"),
+        UiElement.StrikeRecovery => Loc.Get("view.strike_readiness"),
+        UiElement.BlockRecovery => Loc.Get("view.block_readiness"),
+        UiElement.DodgeRecovery => Loc.Get("view.dodge_readiness"),
+        UiElement.DamageNumbers => Loc.Get("view.damage_and_speech"),
+        UiElement.FightLines => Loc.Get("view.strike_lines"),
+        UiElement.HealthLine => Loc.Get("body.health"),
+        UiElement.EnergyLine => Loc.Get("body.energy"),
+        UiElement.ColdLine => Loc.Get("body.cold"),
+        UiElement.BodyCue => Loc.Get("view.hunger_cold_wounds"),
+        UiElement.ColonyNeeds => Loc.Get("view.colony_needs"),
+        UiElement.MiningBar => Loc.Get("view.mining_time"),
+        UiElement.CraftReadout => Loc.Get("view.craft_calculation"),
+        UiElement.StrikeCharge => Loc.Get("skills.strike_power"),
+        UiElement.MusicSound => Loc.Get("view.music_when_thriving"),
+        UiElement.RadioSound => Loc.Get("view.radio"),
+        UiElement.BraamSound => Loc.Get("view.deed_sound"),
+        UiElement.SlotWindow => Loc.Get("view.slot_machine"),
         _ => string.Empty,
     };
 
@@ -68,7 +69,7 @@ public static class ViewText
     // What is heard has no size; its strength is its loudness.
     public static bool HasSize(UiElement element) => GroupOf(element) != ViewGroup.Sound;
 
-    public static string Shown(bool available, in UiLook look) => !available ? "Нет" : look.Shown ? "Вкл" : "Выкл";
+    public static string Shown(bool available, in UiLook look) => !available ? Loc.Get("body.none") : look.Shown ? Loc.Get("settings.on") : Loc.Get("settings.off");
 
     public static string Size(in UiLook look) => Sizes[look.Size];
 
@@ -76,8 +77,8 @@ public static class ViewText
 
     public static string Place(UiPlace place) => place switch
     {
-        UiPlace.Screen => "На экране",
-        UiPlace.Body => "У тела",
-        _ => "Везде",
+        UiPlace.Screen => Loc.Get("view.on_screen"),
+        UiPlace.Body => Loc.Get("view.near_body"),
+        _ => Loc.Get("view.everywhere"),
     };
 }

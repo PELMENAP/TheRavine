@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 using TheRavine.EntityControl;
 
-public class BodyAdviceTests
+public class BodyAdviceTests : RussianUiTests
 {
     private static BodyReading Reading(params Reason[] rows)
     {

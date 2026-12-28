@@ -44,15 +44,15 @@ namespace TheRavine.Inventory
 
             VisualElement words = NewBox("craft-words", body);
             _hint = UiStyle.Reading(NewLabel("craft-hint", words));
-            _expected = new Line("Прогноз", words);
-            _last = new Line("Итог", words);
+            _expected = new Line("craft.forecast", words);
+            _last = new Line("craft.result", words);
             _diagnosis = NewLabel("craft-note", words);
             _back = NewLabel("craft-note", words);
             Show(_diagnosis, false);
             Show(_back, false);
 
             _choices = NewBox("craft-choices", _box);
-            NewLabel("craft-caption", _choices).text = "Условия";
+            Loc.Bind(NewLabel("craft-caption", _choices), "craft.conditions");
             for (int i = 0; i < _ambients.Length; i++)
             {
                 var ambient = (CraftAmbient)i;
@@ -65,12 +65,18 @@ namespace TheRavine.Inventory
             }
 
             _readout = parent;
-            _details = UiKit.Press(_box, "Показать состав", () => Expand(!_expanded));
+            _details = UiKit.Press(_box, Loc.Get("craft.show_ingredients"), () => Expand(!_expanded));
             _axes = NewBox("craft-axes", _box);
-            for (int i = 0; i < _rows.Length; i++) _rows[i] = new Row(CraftView.AxisName(i), _axes);
+            for (int i = 0; i < _rows.Length; i++) _rows[i] = new Row(i, _axes);
             Show(_details, false);
             Show(_axes, false);
 
+            Loc.Watch(_details, () =>
+            {
+                _details.text = Loc.Get(_expanded ? "craft.hide_ingredients" : "craft.show_ingredients");
+                _hintKey = _expectedKey = Unset;
+                Array.Fill(_strengths, Unset);
+            });
             _refresh = _box.schedule.Execute(refresh).Every(RefreshMs);
             _refresh.Pause();
             Show(_box, false);
@@ -81,7 +87,7 @@ namespace TheRavine.Inventory
             if (_expanded == expanded) return;
             _expanded = expanded;
             _readout.EnableInClassList("inventory-readout--expanded", expanded);
-            _details.text = expanded ? "Скрыть состав" : "Показать состав";
+            _details.text = expanded ? Loc.Get("craft.hide_ingredients") : Loc.Get("craft.show_ingredients");
             Show(_axes, expanded);
         }
 
@@ -214,7 +220,7 @@ namespace TheRavine.Inventory
             public Line(string caption, VisualElement parent)
             {
                 _root = NewBox("craft-line", parent);
-                NewLabel("craft-caption", _root).text = caption;
+                Loc.Bind(NewLabel("craft-caption", _root), caption);
                 _name = NewLabel("craft-name", _root);
                 _match = NewLabel("craft-match", _root);
                 Hide();
@@ -237,10 +243,11 @@ namespace TheRavine.Inventory
             private bool _shown = true;
             private int _mix = Unset, _target = Unset;
 
-            public Row(string name, VisualElement parent)
+            public Row(int axis, VisualElement parent)
             {
                 _root = NewBox("craft-axis", parent);
-                NewLabel("craft-axis__name", _root).text = name;
+                var caption = NewLabel("craft-axis__name", _root);
+                Loc.Watch(caption, () => UiKit.Set(caption, CraftView.AxisName(axis)));
                 VisualElement track = NewBox("craft-axis__track", _root);
                 _fill = NewBox("craft-axis__fill", track);
                 _fill.style.transformOrigin = new TransformOrigin(Length.Percent(0f), Length.Percent(50f));

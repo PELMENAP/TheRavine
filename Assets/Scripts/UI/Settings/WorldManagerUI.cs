@@ -34,18 +34,24 @@ namespace TheRavine.Base
             page = parent;
             listPage = Box(page, "menu-page");
             var creation = Box(listPage, "ui-row");
-            Text(creation, "Новый мир");
+            TextKey(creation, "worlds.new_world");
             nameInput = UiKit.Input(creation, WorldRegistry.MaxWorldNameLength);
-            Press(creation, "Создать", () => Run(Create));
+            PressKey(creation, "menu.create", () => Run(Create));
             list = Scroll(listPage);
             confirm = Box(page, "menu-page");
             question = UiStyle.Reading(Text(confirm, ""));
-            Press(confirm, "Отмена", ReturnToList);
-            Press(confirm, "Удалить мир", () => Run(Delete)).AddToClassList("menu-delete");
+            PressKey(confirm, "menu.cancel", ReturnToList);
+            PressKey(confirm, "worlds.delete_world", () => Run(Delete)).AddToClassList("menu-delete");
             editPage = Box(page, "menu-page");
             status = UiStyle.Reading(Text(page, "", "ui-note"));
             registry.AvailableWorlds.CollectionChanged += Changed;
-            ReturnToList();
+            Loc.Watch(page, () =>
+            {
+                Refresh();
+                if (deleting != null) Set(question, Loc.Format("worlds.delete_world_and_its_saves", Limit(deleting, WorldRegistry.MaxWorldNameLength)));
+                Note("");
+            });
+            Switch(listPage);
             Note(registry.LastLoadError);
         }
 
@@ -63,10 +69,10 @@ namespace TheRavine.Base
                     () => Run(() => Edit(id)), () =>
                     {
                         deleting = id;
-                        Set(question, $"Удалить мир «{Limit(id, WorldRegistry.MaxWorldNameLength)}» и его сохранения?");
+                        Set(question, Loc.Format("worlds.delete_world_and_its_saves", Limit(id, WorldRegistry.MaxWorldNameLength)));
                         Switch(confirm);
                     }, ConsiderResume);
-            if (list.childCount == 0) Text(list, "Сохранённых миров пока нет");
+            if (list.childCount == 0) TextKey(list, "worlds.no_saved_worlds_yet");
         }
 
         // Older installs have no last-played key. Only saves with a player qualify.
@@ -93,8 +99,8 @@ namespace TheRavine.Base
         private void ShowResume(bool available)
         {
             Show(resume, available);
-            if (available) Set(resume, "Продолжить\n" + Limit(resumeId, WorldRegistry.MaxWorldNameLength));
-            Set(play, available ? "Меню" : "Играть");
+            if (available) Set(resume, Loc.Get("worlds.continue_n") + Limit(resumeId, WorldRegistry.MaxWorldNameLength));
+            Set(play, available ? Loc.Get("worlds.menu") : Loc.Get("menu.play"));
             play.EnableInClassList("button--primary", !available);
         }
 
@@ -127,13 +133,13 @@ namespace TheRavine.Base
             if (busy) return;
             if (registry.IsLoading.CurrentValue || !sceneLaunch.CanLaunch)
             {
-                Note("Дождитесь окончания загрузки");
+                Note(Loc.Get("worlds.wait_for_loading_to_finish"));
                 return;
             }
             busy = true;
             page.SetEnabled(false);
             controls.SetEnabled(false);
-            Note("Загрузка…");
+            Note(Loc.Get("worlds.loading"));
             try { await action(); }
             catch (Exception ex) { Note(ex.Message); }
             finally
@@ -147,9 +153,9 @@ namespace TheRavine.Base
         private async UniTask Create()
         {
             string id = nameInput.value.Trim();
-            if (!WorldRegistry.IsValidWorldName(id)) Note("Введите имя мира без служебных символов");
-            else if (registry.AvailableWorlds.Contains(id)) Note("Мир с таким именем уже есть");
-            else if (!await registry.CreateWorldAsync(id)) Note("Не удалось создать мир");
+            if (!WorldRegistry.IsValidWorldName(id)) Note(Loc.Get("worlds.enter_a_world_name_without_reserved"));
+            else if (registry.AvailableWorlds.Contains(id)) Note(Loc.Get("worlds.world_name_already_taken"));
+            else if (!await registry.CreateWorldAsync(id)) Note(Loc.Get("worlds.could_not_create_world"));
             else if (this != null)
             {
                 nameInput.value = "";
@@ -161,7 +167,7 @@ namespace TheRavine.Base
         {
             if (deleting == null) return;
             bool wasLast = deleting == resumeId;
-            if (!await registry.DeleteWorldAsync(deleting)) { Note("Не удалось удалить мир"); return; }
+            if (!await registry.DeleteWorldAsync(deleting)) { Note(Loc.Get("worlds.could_not_delete_world")); return; }
             if (wasLast)
             {
                 lastIdentity = "";
@@ -175,7 +181,7 @@ namespace TheRavine.Base
         {
             if (!WorldRegistry.IsValidWorldName(id) || !await registry.LoadWorldAsync(id) || registry.CurrentWorldId.CurrentValue != id)
             {
-                Note(string.IsNullOrEmpty(registry.LastLoadError) ? "Не удалось загрузить мир" : registry.LastLoadError);
+                Note(string.IsNullOrEmpty(registry.LastLoadError) ? Loc.Get("worlds.could_not_load_world") : registry.LastLoadError);
                 return false;
             }
             return this != null;
@@ -196,11 +202,11 @@ namespace TheRavine.Base
                 if (!string.IsNullOrEmpty(expectedIdentity) && expectedIdentity != identity)
                 {
                     ShowResume(false);
-                    Note("Сохранение изменилось, выберите мир заново");
+                    Note(Loc.Get("worlds.save_changed_select_world_again"));
                     return;
                 }
                 launched = sceneLaunch.CanLaunch && await sceneLaunch.LaunchGame();
-                if (!launched) { Note("Не удалось войти в мир"); return; }
+                if (!launched) { Note(Loc.Get("worlds.could_not_enter_world")); return; }
                 PlayerPrefs.SetString(LastPlayed, identity);
                 PlayerPrefs.Save();
             }
@@ -218,10 +224,10 @@ namespace TheRavine.Base
             if (!TryGetComponent(out WorldSettingsUI settings)) settings = gameObject.AddComponent<WorldSettingsUI>();
             settings.Build(Scroll(editPage), Note, Run);
             var footer = Box(editPage, "menu-footer");
-            var save = Press(footer, "Сохранить и вернуться", () => Run(async () =>
+            var save = PressKey(footer, "worlds.save_and_return", () => Run(async () =>
             {
                 if (await registry.SaveCurrentWorldAsync() && await registry.UnloadWorldAsync()) ReturnToList();
-                else Note("Не удалось сохранить или закрыть мир");
+                else Note(Loc.Get("worlds.could_not_save_or_close_world"));
             }));
             MarkAction(save);
             Switch(editPage);

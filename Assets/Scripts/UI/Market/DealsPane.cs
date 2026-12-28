@@ -77,7 +77,7 @@ public sealed class DealsPane
         _list.Clear();
         for (int own = 0; own < 2; own++)
         {
-            _list.Add(Text(own == 0 ? "ОТКРЫТЫЕ СДЕЛКИ" : "ВАШИ СДЕЛКИ", "section-title"));
+            _list.Add(Text(own == 0 ? Loc.Get("market.open_deals") : Loc.Get("market.your_deals"), "section-title"));
             int shown = 0;
             for (int i = 0; i < packet.Count; i++)
             {
@@ -131,10 +131,10 @@ public sealed class DealsPane
             {
                 _choice = Math.Clamp(_choice, _min, Math.Max(_min, _max));
                 _choiceName.text = name;
-                _choiceValue.text = _choice.ToString();
+                _choiceValue.text = _choice.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
         }
-        else _terms.text = "Выберите сделку, чтобы увидеть условия";
+        else _terms.text = Loc.Get("market.select_a_deal_to_see_its");
 
         _choiceRow.style.display = choice ? DisplayStyle.Flex : DisplayStyle.None;
         for (int i = 0; i < _confirm.Length; i++)
@@ -159,7 +159,7 @@ public sealed class DealsPane
         button.clickable.clickedWithEventInfo += e =>
         {
             _choice = MarketView.Step(_choice, direction, e is IPointerEvent pointer && pointer.shiftKey, _min, Math.Max(_min, _max));
-            _choiceValue.text = _choice.ToString();
+            _choiceValue.text = _choice.ToString(System.Globalization.CultureInfo.InvariantCulture);
         };
         return button;
     }

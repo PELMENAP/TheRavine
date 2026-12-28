@@ -162,7 +162,9 @@ public abstract class WindowPanel : MonoBehaviour
             if (tab.Action == Tab || tab.Exists == null || tab.Exists()) _tabs[i] = AddTab(header, in tab);
         }
         Box("window__gap", header);
-        header.Add(Press("Закрыть", Close));
+        var close = Press("", Close);
+        Loc.Bind(close, "window.close");
+        header.Add(close);
 
         _note = Text(string.Empty, "window__note");
         window.Add(_note);
@@ -203,13 +205,40 @@ public abstract class WindowPanel : MonoBehaviour
             var seed = UiKit.Box(button, "window__tab-mark");
             seed.pickingMode = PickingMode.Ignore;
         }
+        var action = tab.Action;
         var name = Text(tab.Name, "window__tab-name");
+        Loc.Watch(name, () =>
+        {
+            foreach (var item in WindowTab.All)
+                if (item.Action == action) Set(name, item.Name);
+        });
         var key = Text(KeyHints.Of(tab.Action).Keys, "window__tab-key");
         name.pickingMode = key.pickingMode = PickingMode.Ignore;
         button.Add(name);
         button.Add(key);
         header.Add(button);
         return button;
+    }
+
+    protected static Button PressKey(string key, System.Action action)
+    {
+        var button = Press("", action);
+        Loc.Bind(button, key);
+        return button;
+    }
+
+    protected static Label TextKey(string key, string style)
+    {
+        var label = Text("", style);
+        Loc.Bind(label, key);
+        return label;
+    }
+
+    protected static Label LocalText(System.Func<string> read, string style)
+    {
+        var label = Text("", style);
+        Loc.Watch(label, () => UiKit.Set(label, read()));
+        return label;
     }
 
     protected static Button Press(string text, System.Action action)

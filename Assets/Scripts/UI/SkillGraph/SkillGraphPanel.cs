@@ -88,7 +88,7 @@ public sealed class SkillGraphPanel : WindowPanel
         BuildHelp(_reading);
         BuildCard(_reading);
         var tools = Box("skill-tools", side);
-        tools.Add(Press("Вписать граф", () =>
+        tools.Add(PressKey("skills.fit_graph", () =>
         {
             OnBackgroundPressed();
             _canvas.ResetView();
@@ -105,19 +105,19 @@ public sealed class SkillGraphPanel : WindowPanel
     private void BuildHelp(VisualElement side)
     {
         _help = Box("skill-card", side);
-        _help.Add(Sentence("Нажмите на навык или связь для выбора действия. Перетащите поле для сдвига. Колесо меняет масштаб.", "reading"));
+        _help.Add(UiStyle.Reading(TextKey("skills.select_a_skill_or_link_to", "reading")));
         var legend = Box("skill-legend", _help);
-        Legend(legend, "skill-legend__mark--open", "Изучен");
-        Legend(legend, "skill-legend__mark--available", "Связан, растёт с практикой");
-        Legend(legend, "skill-legend__mark--silhouette", "Нужна связь");
-        Legend(legend, "skill-legend__mark--pruned", "Ветвь отсечена");
+        Legend(legend, "skill-legend__mark--open", "skills.learned");
+        Legend(legend, "skill-legend__mark--available", "skills.linked_grows_with_practice");
+        Legend(legend, "skill-legend__mark--silhouette", "skills.link_required");
+        Legend(legend, "skill-legend__mark--pruned", "skills.branch_pruned");
     }
 
     private static void Legend(VisualElement parent, string mark, string text)
     {
         var row = Box("skill-legend__row", parent);
         Box("skill-legend__mark", row).AddToClassList(mark);
-        row.Add(Text(text, "skill-legend__text"));
+        row.Add(TextKey(text, "skill-legend__text"));
     }
 
     private void BuildCard(VisualElement side)
@@ -144,10 +144,10 @@ public sealed class SkillGraphPanel : WindowPanel
     {
         _confirm = Box("skill-confirm", body);
         var box = Box("skill-confirm__box", _confirm);
-        box.Add(Sentence("Отсечь ветвь? Навыки замрут до её восстановления.", "reading"));
+        box.Add(UiStyle.Reading(TextKey("skills.prune_branch_skills_freeze_until_restored", "reading")));
         var row = Box("skill-confirm__row", box);
-        row.Add(Press("Отсечь", ConfirmPrune));
-        row.Add(Press("Отмена", CancelPrune));
+        row.Add(PressKey("skills.prune", ConfirmPrune));
+        row.Add(PressKey("menu.cancel", CancelPrune));
         Show(_confirm, false);
     }
 
@@ -175,7 +175,7 @@ public sealed class SkillGraphPanel : WindowPanel
         _checksum = checksum;
         SkillGraphQuery.Fill(_graph, _snapshot);
         _canvas.Bind(_snapshot, _graph.Atlas);
-        _auto.text = _snapshot.AutoMode ? "Автосвязи вкл" : "Автосвязи выкл";
+        _auto.text = _snapshot.AutoMode ? Loc.Get("skills.auto_links_on") : Loc.Get("skills.auto_links_off");
         _auto.EnableInClassList(SelectedClass, _snapshot.AutoMode);
         Set(_budget, SkillGraphText.BudgetLine(_snapshot));
         _nextLink.style.width = Length.Percent(SkillGraphText.NextLinkShare(_snapshot) * 100f);
@@ -190,8 +190,8 @@ public sealed class SkillGraphPanel : WindowPanel
 
     private string Blocker()
         => _snapshot.Available <= 0
-            ? "Связей нет. Шкала показывает прогресс до следующей."
-            : "Один из навыков уже должен быть изучен";
+            ? Loc.Get("skills.no_links_the_bar_shows_progress")
+            : Loc.Get("skills.one_skill_must_already_be_learned");
 
     private Vector2 MenuPoint(Vector2 canvasPoint) => _canvas.ChangeCoordinatesTo(_body, canvasPoint);
 
@@ -219,7 +219,7 @@ public sealed class SkillGraphPanel : WindowPanel
 
     private void ApplyNumbers()
     {
-        _numbersButton.text = _numbersShown ? "Скрыть расчёт" : "Показать расчёт";
+        _numbersButton.text = _numbersShown ? Loc.Get("body.hide_calculation") : Loc.Get("body.show_calculation");
         Show(_cardNumbers, _numbersShown);
         _canvas.EnableInClassList(SkillGraphCanvas.ClassPlain, !_numbersShown);
     }
@@ -275,7 +275,7 @@ public sealed class SkillGraphPanel : WindowPanel
 
                 bool can = restore ? _commands.CanRestore(other, skill) : _commands.CanBuild(other, skill);
                 int cost = restore ? SkillGraphTopology.RestoreCost : SkillGraphTopology.BuildCost;
-                string label = (restore ? "Вернуть ветвь через " : "Изучить через ") + Name(other) + " (цена " + cost + ")";
+                string label = (restore ? Loc.Get("skills.restore_branch_via") : Loc.Get("skills.learn_via")) + Name(other) + Loc.Get("skills.cost") + cost + ")";
                 int from0 = other, to0 = skill;
                 _menu.AddOption(label, can, () =>
                 {
@@ -286,12 +286,12 @@ public sealed class SkillGraphPanel : WindowPanel
                 offered = true;
                 usable |= can;
             }
-            if (!offered) _menu.AddNote("Нет связи с изученным навыком");
+            if (!offered) _menu.AddNote(Loc.Get("skills.no_link_to_a_learned_skill"));
             else if (!usable) _menu.AddNote(Blocker());
         }
         else
         {
-            _menu.AddNote("Уже в графе");
+            _menu.AddNote(Loc.Get("skills.already_in_graph"));
             _menu.AddNote(SkillGraphText.SourcesLine(_graph.Atlas, skill));
         }
         _menu.Present(MenuPoint(_canvas.SlotPosition(slot)), _body.contentRect.size);
@@ -307,8 +307,8 @@ public sealed class SkillGraphPanel : WindowPanel
         {
             bool pruned = _snapshot.State[slotU] == SkillVertexState.Pruned || _snapshot.State[slotV] == SkillVertexState.Pruned;
             bool can = pruned ? _commands.CanRestore(u, v) : _commands.CanBuild(u, v);
-            _menu.Begin(title, pruned ? "Здесь отсечена ветвь" : "Создайте связь, чтобы изучить соседний навык");
-            _menu.AddOption(pruned ? "Вернуть ветвь (цена " + SkillGraphTopology.RestoreCost + ")" : "Создать связь (цена " + SkillGraphTopology.BuildCost + ")", can, () =>
+            _menu.Begin(title, pruned ? Loc.Get("skills.branch_pruned_here") : Loc.Get("skills.link_to_learn_a_neighbouring_skill"));
+            _menu.AddOption(pruned ? Loc.Get("skills.restore_branch_cost") + SkillGraphTopology.RestoreCost + ")" : Loc.Get("skills.create_link_cost") + SkillGraphTopology.BuildCost + ")", can, () =>
             {
                 if (pruned) _commands.Restore(u, v);
                 else _commands.Build(u, v);
@@ -319,18 +319,18 @@ public sealed class SkillGraphPanel : WindowPanel
         else if (kind == SkillEdgeKind.Bridge)
         {
             bool can = _commands.CanPrune(u, v);
-            _menu.Begin(title, "Это единственная связь ветви. Отсечение заморозит её навыки и ускорит рост остальных.");
-            _menu.AddOption("Отсечь бесплатно", can, () =>
+            _menu.Begin(title, Loc.Get("skills.this_is_the_branch_s_only"));
+            _menu.AddOption(Loc.Get("skills.prune_for_free"), can, () =>
             {
                 _pendingU = u;
                 _pendingV = v;
                 Show(_confirm, true);
             });
-            if (!can) _menu.AddNote("Нельзя отсечь ветвь с первым навыком");
+            if (!can) _menu.AddNote(Loc.Get("skills.cannot_prune_the_first_skill_s"));
         }
         else
         {
-            _menu.Begin(title, "Навыки в цикле медленнее угасают и могут быстрее расти");
+            _menu.Begin(title, Loc.Get("skills.skills_in_cycles_fade_slower_and"));
         }
         _menu.Present(MenuPoint((_canvas.SlotPosition(slotU) + _canvas.SlotPosition(slotV)) * 0.5f), _body.contentRect.size);
     }

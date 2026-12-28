@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 using TheRavine.Base;
 
-public class UiElementsTests
+public class UiElementsTests : RussianUiTests
 {
     private sealed class FakeStore : IIntStore
     {

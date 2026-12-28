@@ -20,7 +20,7 @@ namespace TheRavine.Base
             UiKit.Press(row, ">", Next);
             pages = new VisualElement[names.Length];
             for (int i = 0; i < names.Length; i++) pages[i] = UiKit.Scroll(parent);
-            Move(0);
+            Loc.Watch(caption, () => Move(0));
             return pages;
         }
 
@@ -30,14 +30,14 @@ namespace TheRavine.Base
         private void Move(int direction)
         {
             current = (current + direction + pages.Length) % pages.Length;
-            UiKit.Set(caption, titles[current]);
+            UiKit.Set(caption, Loc.Get(titles[current]));
             for (int i = 0; i < pages.Length; i++) UiKit.Show(pages[i], i == current);
         }
 
         public static VisualElement Row(VisualElement parent, string title)
         {
             var row = UiKit.Box(parent, "menu-row");
-            UiStyle.Reading(UiKit.Text(row, title));
+            UiStyle.Reading(UiKit.TextKey(row, title));
             return row;
         }
 
@@ -46,10 +46,11 @@ namespace TheRavine.Base
             bool value = false;
             var button = UiKit.Press(Row(parent, title), "", () => write(!value));
             button.AddToClassList("menu-setting");
+            Loc.Watch(button, () => UiKit.Set(button, Loc.Get(value ? "settings.on" : "settings.off")));
             return state =>
             {
                 value = state;
-                UiKit.Set(button, state ? "Вкл" : "Выкл");
+                UiKit.Set(button, state ? Loc.Get("settings.on") : Loc.Get("settings.off"));
                 button.EnableInClassList("button--selected", state);
             };
         }
@@ -61,6 +62,7 @@ namespace TheRavine.Base
             UiKit.Press(row, "<", () => write((index + count - 1) % count));
             var text = UiKit.Text(row, "", "menu-value");
             UiKit.Press(row, ">", () => write((index + 1) % count));
+            Loc.Watch(text, () => UiKit.Set(text, label(index)));
             return value =>
             {
                 index = Mathf.Clamp(value, 0, count - 1);

@@ -26,26 +26,26 @@ public class NetworkUIController : MonoBehaviour
         if (transport == null && network != null) transport = network.GetComponent<UnityTransport>();
         if (network == null || transport == null)
         {
-            Text(parent, "Сетевой транспорт недоступен.");
+            TextKey(parent, "menu.network_transport_unavailable");
             return;
         }
         navigation = nav;
         connection = new NetworkConnectionManager(targetSceneIndex);
         config = new NetworkTransportConfig(transport);
         actions = Scroll(parent);
-        Text(actions, "Адрес сервера");
+        TextKey(actions, "menu.server_address");
         var address = Box(actions, "ui-row");
         ip = UiKit.Input(address, 64);
         ip.value = config.IPAddress;
-        Press(address, "Мой адрес", Refresh);
-        Press(address, "Подключиться", () => StartMode(connection.StartClientAsync, false).Forget());
-        Text(actions, "Имя сохранённого мира для запуска");
+        PressKey(address, "menu.my_address", Refresh);
+        PressKey(address, "menu.connect", () => StartMode(connection.StartClientAsync, false).Forget());
+        TextKey(actions, "menu.saved_world_to_launch");
         world = UiKit.Input(actions, WorldRegistry.MaxWorldNameLength);
         var row = Box(actions, "ui-row");
-        Press(row, "Хост", () => StartMode(connection.StartHostAsync, true).Forget());
-        Press(row, "Сервер", () => StartMode(connection.StartServerAsync, true).Forget());
+        PressKey(row, "menu.host", () => StartMode(connection.StartHostAsync, true).Forget());
+        PressKey(row, "menu.server", () => StartMode(connection.StartServerAsync, true).Forget());
         status = Text(parent, "", "ui-note");
-        disconnect = Press(parent, "Отключиться", () =>
+        disconnect = PressKey(parent, "menu.disconnect", () =>
         {
             cancelled = true;
             connection.Disconnect();
@@ -73,12 +73,12 @@ public class NetworkUIController : MonoBehaviour
         string address = ip.value.Trim();
         if (!config.IsValidIP(address))
         {
-            Set(status, "Проверьте IP-адрес.");
+            Set(status, Loc.Get("menu.check_the_ip_address"));
             return;
         }
         cancelled = false;
         Busy(true);
-        Set(status, "Подключение…");
+        Set(status, Loc.Get("menu.connecting"));
         bool connected = false;
         try
         {
@@ -90,18 +90,18 @@ public class NetworkUIController : MonoBehaviour
                 if (!WorldRegistry.IsValidWorldName(id) || !registry.AvailableWorlds.Contains(id) ||
                     !await registry.LoadWorldAsync(id) || registry.CurrentWorldId.CurrentValue != id)
                 {
-                    Set(status, "Укажите имя доступного мира из списка.");
+                    Set(status, Loc.Get("menu.enter_a_world_name_from_the"));
                     return;
                 }
             }
             if (!cancelled && this != null) connected = await start();
-            if (!connected) Set(status, cancelled ? "Подключение отменено." : "Не удалось установить соединение.");
+            if (!connected) Set(status, cancelled ? Loc.Get("menu.connection_cancelled") : Loc.Get("menu.could_not_connect"));
         }
         catch (Exception ex) { Set(status, ex.Message); }
         finally { if (!connected) Busy(false); }
     }
 
-    private void Started() => Set(status, "Сервер запущен.");
+    private void Started() => Set(status, Loc.Get("menu.server_started"));
     private void Disconnected(ulong id)
     {
         if (network != null && id == network.LocalClientId) Busy(false);

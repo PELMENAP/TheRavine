@@ -4,32 +4,32 @@ using Unity.Mathematics;
 public static class ColonyBoardView
 {
     public const float MinExtent = 24f;
-    public const string Legend = "Ромб — задача   Квадрат — стройка   Круг — еда   Крест — опасность   Стрелка — вы";
+    public static string Legend => Loc.Get("colony.diamond_task_square_building_circle_food");
 
     public static string StateText(BoardState state) => state switch
     {
         BoardState.Open => string.Empty,
-        BoardState.Dead => "Тело погибло",
-        BoardState.NoColony => "Тело не состоит в колонии",
-        BoardState.Away => "Подойдите к доске своей колонии",
-        _ => "Доска пока недоступна",
+        BoardState.Dead => Loc.Get("colony.body_dead"),
+        BoardState.NoColony => Loc.Get("body.not_in_a_colony"),
+        BoardState.Away => Loc.Get("colony.approach_your_colony_board"),
+        _ => Loc.Get("colony.board_unavailable"),
     };
 
     public static string Summary(ColonyBoardPacket p)
-        => string.Concat("Колония ", ColonyPhenotype.Code(p.ColonyId), "   ", $"жителей {p.Members}", p.Juveniles > 0 ? $" (молодняк {p.Juveniles})" : string.Empty,
-            $"   запас {Whole(p.Storage)} ({Percent(p.StorageShare)}% нормы)   голод {Percent(p.Hunger)}%   тревога {Percent(p.Alarm)}%");
+        => string.Concat(Loc.Get("colony.colony"), ColonyPhenotype.Code(p.ColonyId), "   ", Loc.Format("colony.residents", p.Members), p.Juveniles > 0 ? Loc.Format("colony.young", p.Juveniles) : string.Empty,
+            Loc.Format("colony.stores_of_target_hunger_alarm", Whole(p.Storage), Percent(p.StorageShare), Percent(p.Hunger), Percent(p.Alarm)));
 
     public static string TaskText(in BoardTask task, float2 self, float2 forward, float2 right)
         => string.Concat(ColonyNeedsView.TaskName(task.Kind), "  ", Where(task.Position, self, forward, right),
-            $"  осталось {Percent(task.Budget)}%, {Whole(task.SecondsLeft)} с", task.Funded ? "  оплачено" : string.Empty);
+            Loc.Format("colony.remaining_s", Percent(task.Budget), Whole(task.SecondsLeft)), task.Funded ? Loc.Get("colony.paid") : string.Empty);
 
     public static string SiteText(in BoardSite site, float2 self, float2 forward, float2 right)
-        => string.Concat("Стройка  ", Where(site.Position, self, forward, right),
-            site.Missing > 0 ? $"  осталось клеток {site.Missing}" : "  готово");
+        => string.Concat(Loc.Get("colony.construction"), Where(site.Position, self, forward, right),
+            site.Missing > 0 ? Loc.Format("colony.cells_left", site.Missing) : Loc.Get("colony.complete"));
 
     public static string PoiText(in BoardPoi poi, float2 self, float2 forward, float2 right)
-        => string.Concat(IsDanger(in poi) ? "Опасность  " : "Еда  ", Where(poi.Position, self, forward, right),
-            $"  энергия {Whole(poi.Energy)}", poi.Danger > 0f ? $", опасность {Percent(poi.Danger)}%" : string.Empty);
+        => string.Concat(IsDanger(in poi) ? Loc.Get("colony.danger_2") : Loc.Get("colony.food"), Where(poi.Position, self, forward, right),
+            Loc.Format("colony.energy", Whole(poi.Energy)), poi.Danger > 0f ? Loc.Format("colony.danger", Percent(poi.Danger)) : string.Empty);
 
     public static bool IsDanger(in BoardPoi poi) => poi.Danger > 0f && !(poi.Energy > 0f);
 
@@ -54,7 +54,7 @@ public static class ColonyBoardView
     private static float Away(float2 a, float2 b) => math.distance(a, b);
 
     private static string Where(float2 at, float2 self, float2 forward, float2 right)
-        => string.Concat(Whole(math.distance(at, self)).ToString(), " м ", ColonyNeedsView.Glyph(ColonyNeedsView.Sector(at - self, forward, right)));
+        => string.Concat(Whole(math.distance(at, self)).ToString(System.Globalization.CultureInfo.InvariantCulture), Loc.Get("colony.m"), ColonyNeedsView.Glyph(ColonyNeedsView.Sector(at - self, forward, right)));
 
     private static int Whole(float value) => (int)math.round(math.clamp(value, 0f, 999999f));
 

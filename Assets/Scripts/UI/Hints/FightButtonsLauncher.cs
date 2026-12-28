@@ -41,10 +41,10 @@ public sealed class FightButtonsLauncher : MonoBehaviour
     private void Build()
     {
         _buttons = TouchButton.NewLayer(transform);
-        TouchButton.Add(_buttons, "Пауза", new Vector2(0, 1), new Vector2(16, -16), ButtonSize, () => PauseRequested?.Invoke());
-        TouchButton.Add(_buttons, "Сумка", new Vector2(0, 1), new Vector2(16, -72), ButtonSize, () => InventoryRequested?.Invoke());
-        TouchButton.Add(_buttons, "Блок", Anchor, GuardOffset, ButtonSize, () => Fight(FightAct.Guard));
-        TouchButton.Add(_buttons, "Уворот", Anchor, DodgeOffset, ButtonSize, () => Fight(FightAct.Dodge));
+        TouchButton.Add(_buttons, "hints.pause", new Vector2(0, 1), new Vector2(16, -16), ButtonSize, () => PauseRequested?.Invoke());
+        TouchButton.Add(_buttons, "hints.bag", new Vector2(0, 1), new Vector2(16, -72), ButtonSize, () => InventoryRequested?.Invoke());
+        TouchButton.Add(_buttons, "fight.block", Anchor, GuardOffset, ButtonSize, () => Fight(FightAct.Guard));
+        TouchButton.Add(_buttons, "fight.dodge", Anchor, DodgeOffset, ButtonSize, () => Fight(FightAct.Dodge));
     }
 
     private static void Fight(FightAct act)

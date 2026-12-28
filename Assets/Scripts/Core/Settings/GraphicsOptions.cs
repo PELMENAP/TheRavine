@@ -38,8 +38,9 @@ namespace TheRavine.Base
         public const GraphicsPreset Initial = GraphicsPreset.Medium;
         private static readonly GraphicsPreset[] Order =
             { GraphicsPreset.Low, GraphicsPreset.Medium, GraphicsPreset.High, GraphicsPreset.Ultra };
-        public static IReadOnlyList<string> Labels { get; } =
-            new[] { "Низкое", "Среднее", "Высокое", "Ультра" };
+        public static IReadOnlyList<string> Labels => Presets.Value;
+        private static readonly Loc.Cache<string[]> Presets = new(() =>
+            new[] { Loc.Get("settings.low"), Loc.Get("settings.medium"), Loc.Get("settings.high"), Loc.Get("settings.ultra") });
 
         public static GraphicsPreset FromIndex(int index) =>
             (uint)index < Order.Length ? Order[index] : Initial;
@@ -116,7 +117,7 @@ namespace TheRavine.Base
 
         private static bool TryChoice<T>(string text, out T value) where T : struct, Enum =>
             Enum.TryParse(text, true, out value) && Enum.IsDefined(typeof(T), value) &&
-            string.Equals(text, value.ToString(), StringComparison.OrdinalIgnoreCase);
+            string.Equals(text, value.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase);
 
         public bool SameAs(in GraphicsOptions other) =>
             Preset == other.Preset && Scale == other.Scale && Tone == other.Tone &&

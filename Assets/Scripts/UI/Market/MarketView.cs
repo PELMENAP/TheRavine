@@ -61,57 +61,57 @@ public static class MarketView
         return met != null && met.Length > 0 ? met[0].Price : math.max(reference, 1L);
     }
 
-    public static string Price(long price) => price > 0 ? price.ToString() : "—";
+    public static string Price(long price) => price > 0 ? price.ToString(System.Globalization.CultureInfo.InvariantCulture) : "—";
 
     // What a buy takes and a sell gives at this limit, with the fee of the place.
     public static string Total(OrderSide side, long quantity, long price, float fee)
     {
         long value = price * quantity;
         long paid = MoneyAccounts.Share(value, fee);
-        return string.Concat(side == OrderSide.Buy ? "К оплате " : "К получению ", (side == OrderSide.Buy ? value + paid : value - paid).ToString(),
-            ", сбор ", paid.ToString());
+        return string.Concat(side == OrderSide.Buy ? Loc.Get("market.to_pay") : Loc.Get("market.to_receive"), (side == OrderSide.Buy ? value + paid : value - paid).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            Loc.Get("market.fee"), paid.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
-    public static string Balance(long balance) => "Баланс " + balance.ToString();
+    public static string Balance(long balance) => Loc.Get("market.balance") + balance.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     // How much of the good the world holds now against its own average; empty before the first census.
     public static string Scarcity(float density, float average)
     {
         if (!(average > 0f)) return string.Empty;
         float share = density / average;
-        return share < ScarceBelow ? "В мире реже обычного" : share > PlentyAbove ? "В мире чаще обычного" : "Обычное количество в мире";
+        return share < ScarceBelow ? Loc.Get("market.rarer_than_usual_worldwide") : share > PlentyAbove ? Loc.Get("market.more_common_than_usual_worldwide") : Loc.Get("market.usual_worldwide_supply");
     }
 
     public static string LotText(in OwnLot lot, string good)
-        => string.Concat(lot.Side == OrderSide.Buy ? "Купить " : "Продать ", good, " ", lot.Quantity.ToString(), " × ", lot.Price.ToString());
+        => string.Concat(lot.Side == OrderSide.Buy ? Loc.Get("market.buy_2") : Loc.Get("market.sell_2"), good, " ", lot.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture), " × ", lot.Price.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
     public static string Refusal(MarketResult result) => result switch
     {
-        MarketResult.Resting => "Заявка в очереди",
-        MarketResult.Filled => "Заявка исполнена",
-        MarketResult.Cancelled => "Заявка отменена",
-        MarketResult.Expired => "Срок заявки истёк",
-        MarketResult.Busy => "Слишком много запросов",
-        MarketResult.Dead => "Тело погибло",
-        MarketResult.NotAtNest => "Вы вне места торговли",
-        MarketResult.BadGood => "Товаром не торгуют",
-        MarketResult.BadSide => "Неизвестный тип заявки",
-        MarketResult.BadQuantity => "Недопустимый объём",
-        MarketResult.BadPrice => "Недопустимая цена",
-        MarketResult.NoStock => "Не хватает товара",
-        MarketResult.NoMoney => "Не хватает денег",
-        MarketResult.NoRoom => "Нет места в инвентаре",
-        MarketResult.TooManyLots => "Слишком много лотов этого товара",
-        MarketResult.NoLot => "Лот не найден",
-        _ => "Биржа пока недоступна",
+        MarketResult.Resting => Loc.Get("market.order_queued"),
+        MarketResult.Filled => Loc.Get("market.order_filled"),
+        MarketResult.Cancelled => Loc.Get("market.order_cancelled"),
+        MarketResult.Expired => Loc.Get("market.order_expired"),
+        MarketResult.Busy => Loc.Get("market.too_many_requests"),
+        MarketResult.Dead => Loc.Get("colony.body_dead"),
+        MarketResult.NotAtNest => Loc.Get("market.outside_trading_area"),
+        MarketResult.BadGood => Loc.Get("market.item_not_traded"),
+        MarketResult.BadSide => Loc.Get("market.unknown_order_type"),
+        MarketResult.BadQuantity => Loc.Get("market.invalid_volume"),
+        MarketResult.BadPrice => Loc.Get("market.invalid_price"),
+        MarketResult.NoStock => Loc.Get("market.insufficient_goods"),
+        MarketResult.NoMoney => Loc.Get("market.insufficient_funds"),
+        MarketResult.NoRoom => Loc.Get("market.inventory_full"),
+        MarketResult.TooManyLots => Loc.Get("market.too_many_lots_of_this_item"),
+        MarketResult.NoLot => Loc.Get("market.lot_not_found"),
+        _ => Loc.Get("market.exchange_unavailable"),
     };
 
     // Why the panel is read only; empty while trading is open.
     public static string ReadOnlyReason(MarketResult state) => state switch
     {
         MarketResult.Resting => string.Empty,
-        MarketResult.NotAtNest => "Для сделок подойдите к месту торговли",
-        MarketResult.Dead => "Только просмотр, тело погибло",
-        _ => "Только просмотр, биржа пока недоступна",
+        MarketResult.NotAtNest => Loc.Get("market.approach_a_trading_post_to_trade"),
+        MarketResult.Dead => Loc.Get("market.view_only_body_dead"),
+        _ => Loc.Get("market.view_only_exchange_unavailable"),
     };
 }

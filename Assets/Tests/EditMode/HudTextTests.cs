@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using TheRavine.Inventory;
 
-public class HudTextTests
+public class HudTextTests : RussianUiTests
 {
     [Test]
     public void HeirFoundContinuesAsDescendant()

@@ -292,12 +292,12 @@ public sealed class SlotPanel : WindowPanel
         long cost = SlotLaw.Cost(_lines, _coins);
         _wasWorking = IsWorking;
         for (int i = 0; i < _lineButtons.Length; i++) _lineButtons[i].EnableInClassList(SelectedClass, SlotView.LineChoices[i] == _lines);
-        Set(_coinsLabel, _coins.ToString());
-        Set(_cost, cost.ToString());
+        Set(_coinsLabel, _coins.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Set(_cost, cost.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (_known)
         {
-            Set(_balanceLabel, _balance.ToString());
-            Set(_coverLabel, _maxCost.ToString());
+            Set(_balanceLabel, _balance.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Set(_coverLabel, _maxCost.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
         string reason = _known ? SlotView.Reason(cost, _balance, _maxCost, _wasWorking) : string.Empty;
         Set(_reason, reason);
@@ -305,7 +305,7 @@ public sealed class SlotPanel : WindowPanel
         for (int s = 0; s < _set.Symbols.Length; s++)
             for (int k = 0; k < PayColumns; k++)
                 if (_pays[s * PayColumns + k] != null)
-                    Set(_pays[s * PayColumns + k], SlotView.Pay(in _set.Symbols[s], SlotLaw.MinRun + k, _coins).ToString());
+                    Set(_pays[s * PayColumns + k], SlotView.Pay(in _set.Symbols[s], SlotLaw.MinRun + k, _coins).ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     // A disabled button lets the focus go; it comes back with the next spin unless another element took it.
@@ -370,11 +370,11 @@ public sealed class SlotPanel : WindowPanel
 
     private void BuildForm(VisualElement side)
     {
-        var lines = Row("Линии", side);
+        var lines = Row("slot.lines", side);
         for (int i = 0; i < _lineButtons.Length; i++)
         {
             int choice = SlotView.LineChoices[i];
-            _lineButtons[i] = Press(choice.ToString(), () =>
+            _lineButtons[i] = Press(choice.ToString(System.Globalization.CultureInfo.InvariantCulture), () =>
             {
                 _lines = choice;
                 ShowForm();
@@ -383,31 +383,31 @@ public sealed class SlotPanel : WindowPanel
             lines.Add(_lineButtons[i]);
         }
 
-        var coins = Row("Монет на линию", side);
+        var coins = Row("slot.coins_per_line", side);
         coins.Add(StepButton("-", -1));
         _coinsLabel = Text(string.Empty, "slot-form__coins");
         coins.Add(_coinsLabel);
         coins.Add(StepButton("+", 1));
-        _cost = Value("Ставка", side);
+        _cost = Value("slot.bet", side);
 
         var act = Box("slot-form__act", side);
-        _spinButton = Press("Крутить", Spin);
+        _spinButton = PressKey("slot.spin", Spin);
         _spinButton.AddToClassList("slot-form__spin");
         act.Add(_spinButton);
         _reason = Text(string.Empty, "slot-form__reason");
         act.Add(_reason);
 
-        _balanceLabel = Value("Баланс", side);
-        _houseLabel = Value("Банк", side);
-        _coverLabel = Value("Предел ставки", side);
+        _balanceLabel = Value("slot.balance", side);
+        _houseLabel = Value("slot.bank", side);
+        _coverLabel = Value("slot.bet_limit", side);
     }
 
     private void BuildPays(VisualElement side)
     {
         var head = Box("slot-pay", side);
         head.AddToClassList("slot-pay--head");
-        head.Add(Text("ВЫПЛАТЫ ЗА РЯД", "slot-pay__title"));
-        for (int run = SlotLaw.MinRun; run <= SlotLaw.Reels; run++) head.Add(Text(run.ToString(), "slot-pay__number"));
+        head.Add(TextKey("slot.payouts_per_row", "slot-pay__title"));
+        for (int run = SlotLaw.MinRun; run <= SlotLaw.Reels; run++) head.Add(Text(run.ToString(System.Globalization.CultureInfo.InvariantCulture), "slot-pay__number"));
 
         for (int s = 0; s < _set.Symbols.Length; s++)
         {
@@ -431,7 +431,7 @@ public sealed class SlotPanel : WindowPanel
     private static VisualElement Row(string name, VisualElement side)
     {
         var row = Box("slot-form__row", side);
-        row.Add(Text(name, "slot-form__name"));
+        row.Add(TextKey(name, "slot-form__name"));
         return row;
     }
 

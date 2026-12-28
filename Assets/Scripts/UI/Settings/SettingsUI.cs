@@ -26,17 +26,24 @@ namespace TheRavine.Base
         {
             _controller = ServiceLocator.GetService<GlobalSettingsController>();
             parent.AddToClassList("menu-settings");
-            var pages = gameObject.AddComponent<SettingsCarousel>().Build(parent, "Графика", "Экран и управление", "Звук");
+            var pages = gameObject.AddComponent<SettingsCarousel>().Build(parent, "settings.graphics", "settings.display_and_controls", "settings.sound");
             var graphics = pages[0];
             var display = pages[1];
+            var language = Choice(display, "settings.language", Loc.Available.Length, i => Loc.Names[i], i =>
+            {
+                string code = Loc.Available[i];
+                Loc.Set(code);
+                _controller.Update(s => s.language = code);
+            });
+            Loc.Watch(display, () => language(Array.IndexOf(Loc.Available, Loc.Current)));
             bool custom = false;
-            var quality = Choice(graphics, "Качество", GraphicsOptions.Labels.Count,
+            var quality = Choice(graphics, "settings.quality", GraphicsOptions.Labels.Count,
                 i => GraphicsOptions.Labels[i] + (custom ? " *" : ""), i => _controller.Update(s => s.SelectPreset(GraphicsOptions.FromIndex(i))));
-            var shadows = Flag(graphics, "Тени", v => _controller.Update(s => s.enableShadows = v));
-            var particles = Flag(graphics, "Частицы", v => _controller.Update(s => s.enableParticles = v));
-            var grass = Flag(graphics, "Трава", v => _controller.Update(s => s.enableGrass = v));
-            var grassShadow = Flag(graphics, "Тени травы", v => _controller.Update(s => s.enableGrassShadows = v));
-            var density = Choice(graphics, "Плотность травы", _grassDensityLevels.Length, i => _grassDensityLevels[i].ToString(),
+            var shadows = Flag(graphics, "settings.shadows", v => _controller.Update(s => s.enableShadows = v));
+            var particles = Flag(graphics, "settings.particles", v => _controller.Update(s => s.enableParticles = v));
+            var grass = Flag(graphics, "settings.grass", v => _controller.Update(s => s.enableGrass = v));
+            var grassShadow = Flag(graphics, "settings.grass_shadows", v => _controller.Update(s => s.enableGrassShadows = v));
+            var density = Choice(graphics, "settings.grass_density", _grassDensityLevels.Length, i => _grassDensityLevels[i].ToString(System.Globalization.CultureInfo.InvariantCulture),
                 i => _controller.Update(s => s.grassDensityFactor = _grassDensityLevels[i]));
 
             foreach (var mode in Screen.resolutions)
@@ -45,24 +52,25 @@ namespace TheRavine.Base
                 if (!_resolutions.Contains(size)) _resolutions.Add(size);
             }
             if (_resolutions.Count == 0) _resolutions.Add(new Vector2Int(Screen.width, Screen.height));
-            var resolution = Choice(display, "Разрешение", _resolutions.Count, i => $"{_resolutions[i].x} × {_resolutions[i].y}",
+            var resolution = Choice(display, "settings.resolution", _resolutions.Count, i => Loc.Format("settings.size", _resolutions[i].x, _resolutions[i].y),
                 i => _controller.Update(s =>
                 {
                     s.resolutionWidth = _resolutions[i].x;
                     s.resolutionHeight = _resolutions[i].y;
                 }));
-            var fps = Choice(display, "Кадров в секунду", _fpsLevels.Length, i => i == 0 ? "Без лимита" : _fpsLevels[i].ToString(),
+            var fps = Choice(display, "settings.frame_rate", _fpsLevels.Length, i => i == 0 ? Loc.Get("settings.unlimited") : _fpsLevels[i].ToString(System.Globalization.CultureInfo.InvariantCulture),
                 i => _controller.Update(s => s.targetFps = _fpsLevels[i]));
-            var full = Flag(display, "Полный экран", v => _controller.Update(s => s.fullscreen = v));
-            var sync = Flag(display, "Вертикальная синхронизация", v => _controller.Update(s => s.vSync = v));
-            var mobile = Flag(display, "Сенсорное управление", v => _controller.Update(s => s.controlType = v ? ControlType.Mobile : ControlType.Personal));
-            var master = Volume(pages[2], "Общая громкость", (s, v) => s.masterVolume = v);
-            var music = Volume(pages[2], "Музыка", (s, v) => s.musicVolume = v);
-            var effects = Volume(pages[2], "Эффекты", (s, v) => s.sfxVolume = v);
-            UiKit.Press(parent, "Восстановить настройки", () => _controller.ResetToDefaultAsync().Forget());
+            var full = Flag(display, "settings.fullscreen", v => _controller.Update(s => s.fullscreen = v));
+            var sync = Flag(display, "settings.vertical_sync", v => _controller.Update(s => s.vSync = v));
+            var mobile = Flag(display, "settings.touch_controls", v => _controller.Update(s => s.controlType = v ? ControlType.Mobile : ControlType.Personal));
+            var master = Volume(pages[2], "settings.master_volume", (s, v) => s.masterVolume = v);
+            var music = Volume(pages[2], "settings.music", (s, v) => s.musicVolume = v);
+            var effects = Volume(pages[2], "settings.effects", (s, v) => s.sfxVolume = v);
+            UiKit.PressKey(parent, "settings.restore_defaults", () => _controller.ResetToDefaultAsync().Forget());
 
             _controller.Settings.Subscribe(s =>
             {
+                language(Array.IndexOf(Loc.Available, Loc.Current));
                 custom = s.scale != ScaleChoice.Preset || s.tone != ToneChoice.Preset || s.ambient != AmbientChoice.Preset;
                 quality(GraphicsOptions.IndexOf((GraphicsPreset)s.qualityLevel));
                 shadows(s.enableShadows);

@@ -69,37 +69,37 @@ public static class KeyHints
     public const string PrefPrefix = "ravine.hint.";
     public const string TogglePref = PrefPrefix + "Toggle";
     public const string ToggleKeys = "F1";
-    public const string ToggleLabel = "все клавиши";
+    public static string ToggleLabel => Loc.Get("hints.all_keys");
 
-    public static readonly KeyHint[] All =
-    {
-        new(HintAction.Move, HintGroup.Body, "Движение", "WASD", "Movement (WASD)", "InputAction.inputactions"),
-        new(HintAction.Jump, HintGroup.Body, "Прыжок, удерживать для разгона", "Space", "Jump (Space)", "InputAction.inputactions"),
-        new(HintAction.Sprint, HintGroup.Body, "Бег", "Left Ctrl", null, nameof(PlayerController)),
-        new(HintAction.PickUp, HintGroup.World, "Подобрать", "F", "Pick Up (F)", "InputAction.inputactions"),
-        new(HintAction.Place, HintGroup.World, "Поставить или взять под прицелом", "RMB hold + LMB", null, nameof(PlayerController)),
-        new(HintAction.Inventory, HintGroup.Windows, "Инвентарь", "E", "InventoryEnter (E)", "InputAction.inputactions"),
-        new(HintAction.BodyReadings, HintGroup.Windows, "Тело", "R", null, nameof(BodyReasonsLauncher)),
-        new(HintAction.Skills, HintGroup.Windows, "Навыки", "I", null, nameof(SkillGraphLauncher)),
-        new(HintAction.Court, HintGroup.Body, "Ухаживать", "C", null, nameof(PlayerController)),
-        new(HintAction.Deposit, HintGroup.Colony, "Дать гнезду топливо, еду, камень", "H", null, nameof(PlayerController)),
-        new(HintAction.Blueprint, HintGroup.World, "Разместить чертёж", "B", null, nameof(PlayerController)),
-        new(HintAction.Mark, HintGroup.Colony, "Отметить топливо или еду", "T / Y", null, nameof(PlayerController)),
-        new(HintAction.Rest, HintGroup.Body, "Отдых до начала движения", "Z", null, nameof(PlayerController)),
-        new(HintAction.Build, HintGroup.Colony, "Строить или чинить в колонии", "N", null, nameof(PlayerController)),
-        new(HintAction.Board, HintGroup.Windows, "Доска колонии у гнезда", "J", null, nameof(ColonyBoardLauncher)),
-        new(HintAction.EventLog, HintGroup.Windows, "Журнал событий", "L", null, nameof(EventLogLauncher)),
-        new(HintAction.Market, HintGroup.Windows, "Биржа", "M", null, nameof(MarketLauncher)),
-        new(HintAction.Eat, HintGroup.Body, "Съесть из руки, рядом, охота", "G", null, nameof(PlayerController)),
-        new(HintAction.Chronicle, HintGroup.Windows, "Летопись рода", "K", null, nameof(ChronicleLauncher)),
-        new(HintAction.Strike, HintGroup.Fight, "Удар, удерживать до пика", "LMB", null, nameof(PlayerController)),
-        new(HintAction.Lunge, HintGroup.Fight, "Рывок с ударом, зажать второй", "LMB twice", null, nameof(PlayerController)),
-        new(HintAction.Guard, HintGroup.Fight, "Блок половины урона", "Shift + LMB", null, nameof(PlayerController)),
-        new(HintAction.Dodge, HintGroup.Fight, "Уворот с риском усилить урон", "Q + LMB", null, nameof(PlayerController)),
-        new(HintAction.View, HintGroup.Windows, "Настроить вид экрана", "F2", null, nameof(ViewLauncher)),
-        new(HintAction.Console, HintGroup.Windows, "Терминал", "` (Ё)", null, "Terminal"),
-        new(HintAction.Slot, HintGroup.Windows, "Игровой автомат рядом", "U", null, nameof(SlotLauncher)),
-    };
+    public static KeyHint[] All => AllCache.Value;
+    private static readonly Loc.Cache<KeyHint[]> AllCache = new(() => new KeyHint[] {
+        new(HintAction.Move, HintGroup.Body, Loc.Get("hints.move"), "WASD", "Movement (WASD)", "InputAction.inputactions"),
+        new(HintAction.Jump, HintGroup.Body, Loc.Get("hints.jump_hold_to_gain_speed"), Loc.Get("hints.space"), "Jump (Space)", "InputAction.inputactions"),
+        new(HintAction.Sprint, HintGroup.Body, Loc.Get("hints.run"), Loc.Get("hints.left_ctrl"), null, nameof(PlayerController)),
+        new(HintAction.PickUp, HintGroup.World, Loc.Get("hints.pick_up"), "F", "Pick Up (F)", "InputAction.inputactions"),
+        new(HintAction.Place, HintGroup.World, Loc.Get("hints.place_or_take_at_crosshair"), Loc.Get("hints.rmb_hold_lmb"), null, nameof(PlayerController)),
+        new(HintAction.Inventory, HintGroup.Windows, Loc.Get("hints.inventory"), "E", "InventoryEnter (E)", "InputAction.inputactions"),
+        new(HintAction.BodyReadings, HintGroup.Windows, Loc.Get("hints.body_2"), "R", null, nameof(BodyReasonsLauncher)),
+        new(HintAction.Skills, HintGroup.Windows, Loc.Get("hints.skills"), "I", null, nameof(SkillGraphLauncher)),
+        new(HintAction.Court, HintGroup.Body, Loc.Get("hints.court"), "C", null, nameof(PlayerController)),
+        new(HintAction.Deposit, HintGroup.Colony, Loc.Get("hints.give_nest_fuel_food_or_stone"), "H", null, nameof(PlayerController)),
+        new(HintAction.Blueprint, HintGroup.World, Loc.Get("hints.place_blueprint"), "B", null, nameof(PlayerController)),
+        new(HintAction.Mark, HintGroup.Colony, Loc.Get("hints.mark_fuel_or_food"), "T / Y", null, nameof(PlayerController)),
+        new(HintAction.Rest, HintGroup.Body, Loc.Get("hints.rest_until_you_move"), "Z", null, nameof(PlayerController)),
+        new(HintAction.Build, HintGroup.Colony, Loc.Get("hints.build_or_repair_in_colony"), "N", null, nameof(PlayerController)),
+        new(HintAction.Board, HintGroup.Windows, Loc.Get("hints.colony_board_near_nest"), "J", null, nameof(ColonyBoardLauncher)),
+        new(HintAction.EventLog, HintGroup.Windows, Loc.Get("hints.event_log"), "L", null, nameof(EventLogLauncher)),
+        new(HintAction.Market, HintGroup.Windows, Loc.Get("hints.exchange"), "M", null, nameof(MarketLauncher)),
+        new(HintAction.Eat, HintGroup.Body, Loc.Get("hints.eat"), "G", null, nameof(PlayerController)),
+        new(HintAction.Chronicle, HintGroup.Windows, Loc.Get("hints.lineage_chronicle"), "K", null, nameof(ChronicleLauncher)),
+        new(HintAction.Strike, HintGroup.Fight, Loc.Get("hints.strike_hold_until_peak"), Loc.Get("hints.lmb"), null, nameof(PlayerController)),
+        new(HintAction.Lunge, HintGroup.Fight, Loc.Get("hints.dash_strike_hold_second_click"), Loc.Get("hints.lmb_twice"), null, nameof(PlayerController)),
+        new(HintAction.Guard, HintGroup.Fight, Loc.Get("hints.block_half_the_damage"), Loc.Get("hints.shift_lmb"), null, nameof(PlayerController)),
+        new(HintAction.Dodge, HintGroup.Fight, Loc.Get("hints.dodge_risk_more_damage"), Loc.Get("hints.q_lmb"), null, nameof(PlayerController)),
+        new(HintAction.View, HintGroup.Windows, Loc.Get("hints.adjust_display"), "F2", null, nameof(ViewLauncher)),
+        new(HintAction.Console, HintGroup.Windows, Loc.Get("hints.terminal"), Loc.Get("hints.console_key"), null, "Terminal"),
+        new(HintAction.Slot, HintGroup.Windows, Loc.Get("hints.nearby_slot_machine"), "U", null, nameof(SlotLauncher)),
+    });
 
     public static readonly string[] PrefKeys = BuildPrefKeys();
 
@@ -107,11 +107,11 @@ public static class KeyHints
 
     public static string GroupName(HintGroup group) => group switch
     {
-        HintGroup.Body => "ТЕЛО",
-        HintGroup.World => "МИР",
-        HintGroup.Fight => "БОЙ",
-        HintGroup.Colony => "КОЛОНИЯ",
-        HintGroup.Windows => "ОКНА",
+        HintGroup.Body => Loc.Get("hints.body"),
+        HintGroup.World => Loc.Get("hints.world"),
+        HintGroup.Fight => Loc.Get("hints.combat"),
+        HintGroup.Colony => Loc.Get("hints.colony"),
+        HintGroup.Windows => Loc.Get("hints.windows"),
         _ => string.Empty,
     };
 

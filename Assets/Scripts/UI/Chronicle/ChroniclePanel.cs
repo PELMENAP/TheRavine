@@ -16,6 +16,7 @@ public sealed class ChroniclePanel : WindowPanel
     private Label _advice;
     private EventBus _bus;
     private bool _answered;
+    private ChronicleEvent _latest;
 
     protected override HintAction Tab => HintAction.Chronicle;
     protected override string SheetName => "Board";
@@ -46,28 +47,39 @@ public sealed class ChroniclePanel : WindowPanel
     protected override void Build(VisualElement body)
     {
         var list = Scroll("chronicle-list", body);
-        list.Add(Text("РОД", "section-title"));
+        list.Add(TextKey("chronicle.lineage", "section-title"));
         _stake = Sentence(string.Empty, "chronicle-stake");
         _advice = Sentence(string.Empty, "reading");
         list.Add(_stake);
         list.Add(_advice);
-        var deedsTitle = Text("СВЕРШЕНИЯ", "section-title");
+        var deedsTitle = TextKey("chronicle.deeds", "section-title");
         deedsTitle.AddToClassList("chronicle-title");
         list.Add(deedsTitle);
         var deeds = Box("chronicle-deeds", list.contentContainer);
         for (int i = 0; i < _rows.Length; i++)
         {
-            ref readonly var deed = ref ChronicleView.Of((Deed)i);
+            var deed = (Deed)i;
             var row = _rows[i] = Box("chronicle-row", deeds);
             row.AddToClassList(OpenDeedClass);
-            row.Add(Text(deed.Name, "chronicle-row__name"));
-            row.Add(Sentence(deed.Way, "chronicle-row__way"));
+            row.Add(LocalText(() => ChronicleView.Of(deed).Name, "chronicle-row__name"));
+            row.Add(UiStyle.Reading(LocalText(() => ChronicleView.Of(deed).Way, "chronicle-row__way")));
         }
+        Loc.Watch(body, () =>
+        {
+            if (_answered) ShowChronicle(_latest);
+            else SetNote(ChronicleView.Unknown);
+        });
     }
 
     private void OnChronicle(AEntity entity, ChronicleEvent e)
     {
         _answered = true;
+        _latest = e;
+        ShowChronicle(e);
+    }
+
+    private void ShowChronicle(ChronicleEvent e)
+    {
         SetNote(ChronicleView.Summary(in e));
         Set(_stake, ChronicleView.Stake(in e));
         Set(_advice, ChronicleView.Advice(in e));

@@ -50,14 +50,14 @@ public sealed class ColonyBoardPanel : WindowPanel
         middle.Add(Text(ColonyBoardView.Legend, "board-legend"));
 
         var side = Scroll("board-side", body);
-        _tasks = Section("ЗАДАЧИ", side);
-        _sites = Section("ПОСТРОЙКИ", side);
-        _pois = Section("ИЗВЕСТНЫЕ МЕСТА", side);
+        _tasks = Section("colony.tasks", side);
+        _sites = Section("colony.buildings", side);
+        _pois = Section("colony.known_places", side);
     }
 
     private static VisualElement Section(string name, ScrollView side)
     {
-        side.Add(Text(name, "section-title"));
+        side.Add(TextKey(name, "section-title"));
         return Box("board-rows", side.contentContainer);
     }
 
@@ -72,11 +72,11 @@ public sealed class ColonyBoardPanel : WindowPanel
         SetNote(open ? ColonyBoardView.Summary(packet) : ColonyBoardView.StateText(packet.State));
         _map.Show(open ? packet : null, forward, right);
 
-        Begin(_tasks, packet.Tasks.Length, "Задач пока нет");
+        Begin(_tasks, packet.Tasks.Length, Loc.Get("colony.no_tasks_yet"));
         for (int i = 0; i < packet.Tasks.Length; i++) Row(_tasks, i, ColonyBoardView.TaskText(in packet.Tasks[i], packet.Self, forward, right));
-        Begin(_sites, packet.Sites.Length, "Строек пока нет");
+        Begin(_sites, packet.Sites.Length, Loc.Get("colony.no_construction_yet"));
         for (int i = 0; i < packet.Sites.Length; i++) Row(_sites, i, ColonyBoardView.SiteText(in packet.Sites[i], packet.Self, forward, right));
-        Begin(_pois, packet.Pois.Length, "Пока нет сведений");
+        Begin(_pois, packet.Pois.Length, Loc.Get("colony.no_reports_yet"));
         for (int i = 0; i < packet.Pois.Length; i++) Row(_pois, i, ColonyBoardView.PoiText(in packet.Pois[i], packet.Self, forward, right));
     }
 

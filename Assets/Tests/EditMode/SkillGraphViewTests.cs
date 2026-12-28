@@ -4,7 +4,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-public class SkillGraphViewTests
+public class SkillGraphViewTests : RussianUiTests
 {
     private sealed class Source : ISkillGraphSource
     {

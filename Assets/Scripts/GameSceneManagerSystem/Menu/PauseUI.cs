@@ -57,16 +57,16 @@ public class PauseUI : MonoBehaviour, ISetAble
         backdrop = UiKit.Box(layer.Root, "window-backdrop");
         main = UiKit.Window(backdrop, "menu");
         main.AddToClassList("menu--compact");
-        UiKit.Text(main, "ПАУЗА", "menu-title");
-        UiKit.Press(main, "Продолжить", () => SetPaused(false));
-        if (WorldAuthority.IsAuthority) UiKit.Press(main, "Сохранить", Save);
-        UiKit.Press(main, "Настройки", () => ShowOptions(true));
-        UiKit.Press(main, "В главное меню", () => FindAnyObjectByType<Bootstrap>()?.SwitchToMainMenu());
+        UiKit.TextKey(main, "pause.paused", "menu-title");
+        UiKit.PressKey(main, "menu.continue", () => SetPaused(false));
+        if (WorldAuthority.IsAuthority) UiKit.PressKey(main, "pause.save", Save);
+        UiKit.PressKey(main, "menu.settings", () => ShowOptions(true));
+        UiKit.PressKey(main, "pause.main_menu", () => FindAnyObjectByType<Bootstrap>()?.SwitchToMainMenu());
         status = UiKit.Text(main, "", "ui-note");
         settings = UiKit.Window(backdrop, "menu");
         options = gameObject.AddComponent<SettingsUI>();
         options.Build(settings);
-        UiKit.Press(settings, "Назад", () => ShowOptions(false));
+        UiKit.PressKey(settings, "menu.back", () => ShowOptions(false));
         UiKit.Show(backdrop, false);
     }
 
@@ -74,7 +74,7 @@ public class PauseUI : MonoBehaviour, ISetAble
     {
         var registry = ServiceLocator.GetService<WorldRegistry>();
         bool ok = registry.HasLoadedWorld && await registry.SaveCurrentWorldAsync();
-        if (this != null) UiKit.Set(status, ok ? "Мир сохранён." : "Не удалось сохранить мир.");
+        if (this != null) UiKit.Set(status, ok ? Loc.Get("pause.world_saved") : Loc.Get("pause.could_not_save_world"));
     }
 
     private void ShowOptions(bool visible)

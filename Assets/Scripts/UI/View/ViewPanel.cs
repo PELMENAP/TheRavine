@@ -26,8 +26,12 @@ public sealed class ViewPanel : WindowPanel
         ScrollView indicators = Scroll("view-indicators", body);
         for (var group = ViewGroup.Windows; group < ViewGroup.Count; group++)
             BuildGroup(group, group == ViewGroup.Windows ? windows : indicators.contentContainer);
-        windows.Add(Press("Сбросить всё", () => Change(UiElements.State.Reset)));
-        SetNote("Скрытые элементы можно вернуть в любой момент");
+        windows.Add(PressKey("view.reset_all", () => Change(UiElements.State.Reset)));
+        Loc.Watch(body, () =>
+        {
+            _revision = -1;
+            SetNote(Loc.Get("view.hidden_elements_can_be_restored_at"));
+        });
     }
 
     protected override void Refresh()
@@ -40,7 +44,7 @@ public sealed class ViewPanel : WindowPanel
 
     private void BuildGroup(ViewGroup group, VisualElement parent)
     {
-        parent.Add(Text(ViewText.GroupName(group), "section-title"));
+        parent.Add(LocalText(() => ViewText.GroupName(group), "section-title"));
         VisualElement list = Box("view-group", parent);
         for (int i = 0; i < _rows.Length; i++)
         {
@@ -52,7 +56,7 @@ public sealed class ViewPanel : WindowPanel
     private Row NewRow(UiElement element, VisualElement list, bool indicator)
     {
         VisualElement root = Box("view-row", list);
-        root.Add(Text(ViewText.Name(element), "view-row__name"));
+        root.Add(LocalText(() => ViewText.Name(element), "view-row__name"));
         var row = new Row(element) { Shown = Choice(root, element, static look => look.Toggled()) };
         if (!indicator) return row;
 

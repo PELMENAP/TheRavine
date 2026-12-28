@@ -11,56 +11,56 @@ namespace TheRavine.Base
     {
         private readonly int[] _autosaveIntervals = { 0, 15, 30, 60, 120, 300 };
         private readonly string[] _autosaveLabels =
-            { "Отключено", "15 сек", "30 сек", "1 мин", "2 мин", "5 мин" };
+            { "worlds.disabled", "worlds.s_2", "worlds.s", "worlds.min_3", "worlds.min_2", "worlds.min" };
 
         private static readonly (string label, Func<WorldConfiguration, bool> read, Action<WorldConfiguration, bool> write)[] Features =
         {
-            ("Знания колонии", c => c.featureKnowledge, (c, v) => c.featureKnowledge = v),
-            ("Деление колоний", c => c.featureFission, (c, v) => c.featureFission = v),
-            ("Локусы спаривания", c => c.featureMateLoci, (c, v) => c.featureMateLoci = v),
-            ("Источники стресса", c => c.featureStressSources, (c, v) => c.featureStressSources = v),
-            ("Социальная разрядка", c => c.featureSocialRelief, (c, v) => c.featureSocialRelief = v),
-            ("Заразность стресса", c => c.featureStressContagion, (c, v) => c.featureStressContagion = v),
-            ("Стресс игрока", c => c.featurePlayerStress, (c, v) => c.featurePlayerStress = v),
-            ("Укрытия", c => c.featureShelters, (c, v) => c.featureShelters = v),
-            ("Постройки", c => c.featureBuildings, (c, v) => c.featureBuildings = v),
-            ("Экономика", c => c.featureEconomy, (c, v) => c.featureEconomy = v),
-            ("Обучение гостей трансплантата", c => c.featureTransplantTrainGuests, (c, v) => c.featureTransplantTrainGuests = v),
-            ("Периодическая перезапись генотипа", c => c.featurePeriodicGenotype, (c, v) => c.featurePeriodicGenotype = v),
+            ("worlds.colony_knowledge", c => c.featureKnowledge, (c, v) => c.featureKnowledge = v),
+            ("worlds.colony_splitting", c => c.featureFission, (c, v) => c.featureFission = v),
+            ("worlds.mating_loci", c => c.featureMateLoci, (c, v) => c.featureMateLoci = v),
+            ("worlds.stress_sources", c => c.featureStressSources, (c, v) => c.featureStressSources = v),
+            ("worlds.social_relief", c => c.featureSocialRelief, (c, v) => c.featureSocialRelief = v),
+            ("worlds.stress_contagion", c => c.featureStressContagion, (c, v) => c.featureStressContagion = v),
+            ("worlds.player_stress", c => c.featurePlayerStress, (c, v) => c.featurePlayerStress = v),
+            ("worlds.shelters", c => c.featureShelters, (c, v) => c.featureShelters = v),
+            ("worlds.buildings", c => c.featureBuildings, (c, v) => c.featureBuildings = v),
+            ("worlds.economy", c => c.featureEconomy, (c, v) => c.featureEconomy = v),
+            ("worlds.train_transplant_guests", c => c.featureTransplantTrainGuests, (c, v) => c.featureTransplantTrainGuests = v),
+            ("worlds.periodic_genotype_overwrite", c => c.featurePeriodicGenotype, (c, v) => c.featurePeriodicGenotype = v),
         };
 
         public void Build(VisualElement parent, Action<string> note, Action<Func<UniTask>> run)
         {
             var controller = ServiceLocator.GetService<WorldSettingsController>();
             var config = controller.Config.CurrentValue;
-            var row = Row(parent, "Имя мира");
+            var row = Row(parent, "worlds.world_name");
             var name = UiKit.Input(row, WorldRegistry.MaxWorldNameLength);
             name.value = UiKit.Limit(config.worldName, WorldRegistry.MaxWorldNameLength);
-            UiKit.Press(row, "Переименовать", () => run(async () =>
+            UiKit.PressKey(row, "worlds.rename", () => run(async () =>
             {
                 string next = name.value.Trim();
-                if (!WorldRegistry.IsValidWorldName(next)) note("Проверьте имя мира и уберите недопустимые символы");
-                else if (!await controller.RenameWorldAsync(next)) note("Имя занято или мир недоступен");
-                else note("Имя изменено");
+                if (!WorldRegistry.IsValidWorldName(next)) note(Loc.Get("worlds.remove_invalid_characters_from_the_world"));
+                else if (!await controller.RenameWorldAsync(next)) note(Loc.Get("worlds.name_taken_or_world_unavailable"));
+                else note(Loc.Get("worlds.name_changed"));
             }));
 
-            var auto = Choice(parent, "Автосохранение", _autosaveIntervals.Length, i => _autosaveLabels[i],
+            var auto = Choice(parent, "worlds.autosave", _autosaveIntervals.Length, i => Loc.Get(_autosaveLabels[i]),
                 i => controller.Update(c => c.autosaveInterval = _autosaveIntervals[i]));
             auto(Array.IndexOf(_autosaveIntervals, config.autosaveInterval));
-            var names = new[] { "Лёгкая", "Обычная", "Тяжёлая", "Предельная" };
-            var difficulty = Choice(parent, "Сложность", names.Length, i => names[i],
+            var names = new[] { "worlds.easy", "worlds.normal", "worlds.hard", "worlds.extreme" };
+            var difficulty = Choice(parent, "worlds.difficulty", names.Length, i => Loc.Get(names[i]),
                 i => controller.Update(c => c.difficulty = (DifficultyLevel)i));
             difficulty((int)config.difficulty);
-            var scale = UiKit.Input(Row(parent, "Скорость времени"), 16);
-            scale.value = config.timeScale.ToString("F2", CultureInfo.InvariantCulture);
-            var count = UiKit.Input(Row(parent, "Максимум существ"), 12);
-            count.value = config.maxEntityCount.ToString(CultureInfo.InvariantCulture);
-            UiKit.Press(parent, "Применить скорость и численность", () =>
+            var scale = UiKit.Input(Row(parent, "worlds.time_scale"), 16);
+            scale.value = Loc.Format("worlds.speed", config.timeScale);
+            var count = UiKit.Input(Row(parent, "worlds.creature_limit"), 12);
+            count.value = Loc.Format("worlds.limit", config.maxEntityCount);
+            UiKit.PressKey(parent, "worlds.apply_speed_and_population", () =>
             {
                 if (!float.TryParse(scale.value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
                     || !float.IsFinite(value) || !int.TryParse(count.value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int limit))
                 {
-                    note("Укажите числа для скорости и численности");
+                    note(Loc.Get("worlds.enter_numbers_for_speed_and_population"));
                     return;
                 }
                 controller.Update(c =>
@@ -68,9 +68,9 @@ namespace TheRavine.Base
                     c.timeScale = Mathf.Clamp(value, WorldConfiguration.MinTimeScale, WorldConfiguration.MaxTimeScale);
                     c.maxEntityCount = Mathf.Clamp(limit, WorldConfiguration.MinEntityCount, WorldConfiguration.MaxEntityCount);
                 });
-                scale.value = controller.Config.CurrentValue.timeScale.ToString("F2", CultureInfo.InvariantCulture);
-                count.value = controller.Config.CurrentValue.maxEntityCount.ToString(CultureInfo.InvariantCulture);
-                note("Параметры применены");
+                scale.value = Loc.Format("worlds.speed", controller.Config.CurrentValue.timeScale);
+                count.value = Loc.Format("worlds.limit", controller.Config.CurrentValue.maxEntityCount);
+                note(Loc.Get("worlds.settings_applied"));
             });
             void Toggle(string title, bool initial, Action<WorldConfiguration, bool> write)
             {
@@ -82,8 +82,8 @@ namespace TheRavine.Base
                 });
                 show(initial);
             }
-            Toggle("Структуры", config.generateStructures, (c, v) => c.generateStructures = v);
-            Toggle("Реки", config.generateRivers, (c, v) => c.generateRivers = v);
+            Toggle("worlds.structures", config.generateStructures, (c, v) => c.generateStructures = v);
+            Toggle("worlds.rivers", config.generateRivers, (c, v) => c.generateRivers = v);
             foreach (var feature in Features) Toggle(feature.label, feature.read(config), feature.write);
         }
     }

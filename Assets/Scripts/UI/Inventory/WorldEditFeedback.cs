@@ -14,8 +14,8 @@ namespace TheRavine.Inventory
         private const float FlightDuration = 0.45f;
         private const float FlightArc = 60f;
 
-        public const string PickUpRefusal = "Не удаётся подобрать";
-        public const string ToolRefusal = "Нужен каменный молот";
+        public static string PickUpRefusal => Loc.Get("inventory.cannot_pick_up");
+        public static string ToolRefusal => Loc.Get("inventory.stone_hammer_required");
 
         private sealed class Marker
         {
@@ -97,16 +97,16 @@ namespace TheRavine.Inventory
         {
             switch ((WorldEditResult)edit)
             {
-                case WorldEditResult.NoObject: return "Здесь ничего нет";
-                case WorldEditResult.NotPickable: return "Не удаётся подобрать";
+                case WorldEditResult.NoObject: return Loc.Get("inventory.nothing_here");
+                case WorldEditResult.NotPickable: return Loc.Get("inventory.cannot_pick_up");
                 case WorldEditResult.NeedsTool: return ToolRefusal;
-                case WorldEditResult.UnknownObject: return "Неизвестный объект";
-                case WorldEditResult.NotPlaceable: return "Не удаётся поставить";
-                case WorldEditResult.NotOwned: return "Чужой предмет";
-                case WorldEditResult.FellApart: return "Предмет рассыпался";
-                case WorldEditResult.Supported: return "Сверху стоит блок";
+                case WorldEditResult.UnknownObject: return Loc.Get("inventory.unknown_object");
+                case WorldEditResult.NotPlaceable: return Loc.Get("inventory.cannot_place");
+                case WorldEditResult.NotOwned: return Loc.Get("inventory.someone_else_s_item");
+                case WorldEditResult.FellApart: return Loc.Get("inventory.item_fell_apart");
+                case WorldEditResult.Supported: return Loc.Get("inventory.block_above");
                 case WorldEditResult.Rejected: return PlacementReason((PlacementResult)placement);
-                default: return "Нет разрешения";
+                default: return Loc.Get("inventory.permission_denied");
             }
         }
 
@@ -114,15 +114,15 @@ namespace TheRavine.Inventory
         {
             switch (placement)
             {
-                case PlacementResult.NoChunk: return "Область не загружена";
-                case PlacementResult.OutOfBounds: return "За границей мира";
-                case PlacementResult.Occupied: return "Место занято";
-                case PlacementResult.UpperLevelOccupied: return "Сверху препятствие";
-                case PlacementResult.CrossChunk: return "На границе чанка";
-                case PlacementResult.TooManyCells: return "Слишком большой объект";
-                case PlacementResult.InvalidLevels: return "Не та высота";
-                case PlacementResult.ChunkFull: return "Здесь нет места";
-                default: return "Нет разрешения";
+                case PlacementResult.NoChunk: return Loc.Get("inventory.area_not_loaded");
+                case PlacementResult.OutOfBounds: return Loc.Get("inventory.outside_world");
+                case PlacementResult.Occupied: return Loc.Get("inventory.space_occupied");
+                case PlacementResult.UpperLevelOccupied: return Loc.Get("inventory.blocked_above");
+                case PlacementResult.CrossChunk: return Loc.Get("inventory.chunk_boundary");
+                case PlacementResult.TooManyCells: return Loc.Get("inventory.object_too_large");
+                case PlacementResult.InvalidLevels: return Loc.Get("inventory.wrong_height");
+                case PlacementResult.ChunkFull: return Loc.Get("inventory.no_room_here");
+                default: return Loc.Get("inventory.permission_denied");
             }
         }
 

@@ -31,6 +31,7 @@ namespace TheRavine.Base
         public ScaleChoice scale;
         public ToneChoice tone;
         public AmbientChoice ambient;
+        public string language = "";
 
         public void NormalizeGraphics()
         {
@@ -64,6 +65,7 @@ namespace TheRavine.Base
             scale = other.scale;
             tone = other.tone;
             ambient = other.ambient;
+            language = other.language ?? "";
             enableShadows = other.enableShadows;
             enableParticles = other.enableParticles;
             enableProfiling = other.enableProfiling;
@@ -92,7 +94,8 @@ namespace TheRavine.Base
         {
             if (other == null) return false;
             
-            return qualityLevel == other.qualityLevel &&
+            return language == other.language &&
+                   qualityLevel == other.qualityLevel &&
                    graphicsVersion == other.graphicsVersion &&
                    scale == other.scale && tone == other.tone && ambient == other.ambient &&
                    enableShadows == other.enableShadows &&

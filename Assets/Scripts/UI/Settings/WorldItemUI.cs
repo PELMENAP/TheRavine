@@ -13,27 +13,27 @@ namespace TheRavine.Base
             var info = UiKit.Box(row, "menu-world");
             var title = UiKit.Text(info, UiKit.Limit(id, WorldRegistry.MaxWorldNameLength));
             var meta = UiKit.Text(info, "", "menu-meta");
-            UiKit.Press(row, "Войти", enter);
-            UiKit.Press(row, "Изменить", edit);
-            UiKit.Press(row, "Удалить", delete).AddToClassList("menu-delete");
+            UiKit.PressKey(row, "worlds.enter", enter);
+            UiKit.PressKey(row, "worlds.edit", edit);
+            UiKit.PressKey(row, "worlds.delete", delete).AddToClassList("menu-delete");
             WorldState valid = null;
             try
             {
                 if (!WorldRegistry.IsValidWorldName(id) || !await registry.ExistsAsync(id))
                 {
-                    UiKit.Set(meta, "Данные недоступны");
+                    UiKit.Set(meta, Loc.Get("worlds.data_unavailable"));
                     return;
                 }
                 var (state, config) = await registry.LoadWorldDataAsync(id);
                 string name = UiKit.Limit(config.worldName, WorldRegistry.MaxWorldNameLength);
-                UiKit.Set(title, registry.CurrentWorldId.CurrentValue == id ? name + " (текущий)" : name);
+                UiKit.Set(title, registry.CurrentWorldId.CurrentValue == id ? name + Loc.Get("worlds.current") : name);
                 string date = state.lastSaveTime > 0
-                    ? DateTimeOffset.FromUnixTimeSeconds(state.lastSaveTime).ToLocalTime().ToString("dd.MM.yyyy HH:mm")
-                    : "Новый мир";
-                UiKit.Set(meta, state.lineGeneration > 0 ? $"{date}   Поколение {state.lineGeneration}" : date);
+                    ? DateTimeOffset.FromUnixTimeSeconds(state.lastSaveTime).ToLocalTime().ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)
+                    : Loc.Get("worlds.new_world");
+                UiKit.Set(meta, state.lineGeneration > 0 ? Loc.Format("worlds.generation", date, state.lineGeneration) : date);
                 valid = state;
             }
-            catch (Exception) { UiKit.Set(meta, "Ошибка загрузки"); }
+            catch (Exception) { UiKit.Set(meta, Loc.Get("worlds.load_error")); }
             finally
             {
                 if (row.parent != null) loaded(id, valid);

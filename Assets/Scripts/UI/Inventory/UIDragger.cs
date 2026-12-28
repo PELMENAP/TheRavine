@@ -82,7 +82,7 @@ namespace TheRavine.Inventory
                 inspected = null;
                 image.sprite = null;
                 UiKit.Show(image, false);
-                UiKit.Set(title, "Нет предметов");
+                UiKit.Set(title, Loc.Get("inventory.no_items"));
                 UiKit.Set(text, "");
                 UiKit.Set(stack, "");
                 return;

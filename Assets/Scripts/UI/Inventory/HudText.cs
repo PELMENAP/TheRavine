@@ -4,36 +4,37 @@ namespace TheRavine.Inventory
 {
     public static class HudText
     {
-        public const string HeirContinues = "Вы продолжаете род в теле потомка";
-        public const string NoHeir = "Род прервался. Новая жизнь начнётся в другом месте.";
-        public const string UnknownCause = "причина неизвестна";
-        public static readonly string ColdAtNight = string.Concat(
-            "Ночью вне гнезда холодно. ",
-            KeyHints.Of(HintAction.BodyReadings).Keys, " — показатели тела, ",
-            KeyHints.Of(HintAction.Deposit).Keys, " — отдать гнезду топливо, пищу или камень.");
+        public static string HeirContinues => Loc.Get("inventory.you_live_on_in_an_offspring");
+        public static string NoHeir => Loc.Get("inventory.the_line_ended_a_new_life");
+        public static string UnknownCause => Loc.Get("inventory.unknown_cause");
+        public static string ColdAtNight => ColdText.Value;
+        private static readonly Loc.Cache<string> ColdText = new(() => string.Concat(
+            Loc.Get("inventory.nights_are_cold_outside_the_nest"),
+            KeyHints.Of(HintAction.BodyReadings).Keys, Loc.Get("inventory.body_readings"),
+            KeyHints.Of(HintAction.Deposit).Keys, Loc.Get("inventory.give_the_nest_fuel_food_or")));
 
-        private static readonly string[] DeathCauses =
-        {
-            "убийство",
-            "голод",
-            "болезнь",
-            "отравление",
-            "старость",
-            "пожар",
-            "ветер",
-            "молния"
-        };
+        private static string[] DeathCauses => DeathCausesCache.Value;
+        private static readonly Loc.Cache<string[]> DeathCausesCache = new(() => new string[] {
+            Loc.Get("inventory.killed"),
+            Loc.Get("inventory.hunger"),
+            Loc.Get("inventory.illness"),
+            Loc.Get("inventory.poisoning"),
+            Loc.Get("inventory.old_age_2"),
+            Loc.Get("inventory.fire"),
+            Loc.Get("inventory.wind"),
+            Loc.Get("inventory.lightning")
+        });
 
-        public const string AgeMature = "Зрелость";
-        public const string AgeOld = "Старость";
-        public const string AgeNearLimit = "Близок предел возраста";
-        public const string NestPrefix = "Гнездо \u00B7 Колония ";
+        public static string AgeMature => Loc.Get("inventory.maturity");
+        public static string AgeOld => Loc.Get("inventory.old_age");
+        public static string AgeNearLimit => Loc.Get("inventory.near_the_age_limit");
+        public static string NestPrefix => Loc.Get("inventory.nest_colony");
 
-        public const string Hurt = "Тело ранено";
+        public static string Hurt => Loc.Get("guide.you_are_wounded");
 
-        public const string NotHungry = "Голода нет";
-        public const string NotEdible = "Несъедобно";
-        public const string CannotEat = "Сейчас нельзя есть";
+        public static string NotHungry => Loc.Get("inventory.not_hungry");
+        public static string NotEdible => Loc.Get("inventory.inedible");
+        public static string CannotEat => Loc.Get("inventory.cannot_eat_now");
 
         public static string EatRefusal(byte result) => (EatResult)result switch
         {
@@ -46,48 +47,48 @@ namespace TheRavine.Inventory
 
         public static string ForageText(byte result) => (ForageResult)result switch
         {
-            ForageResult.Plant => "Съедено растение",
-            ForageResult.Meat => "Съедено мясо",
-            ForageResult.Hunted => "Удачная охота",
-            ForageResult.Store => "Еда из своего гнезда",
-            ForageResult.Raid => "Еда из чужого гнезда",
-            ForageResult.Missed => "Добыча ускользнула",
+            ForageResult.Plant => Loc.Get("inventory.ate_a_plant"),
+            ForageResult.Meat => Loc.Get("inventory.ate_meat"),
+            ForageResult.Hunted => Loc.Get("inventory.successful_hunt"),
+            ForageResult.Store => Loc.Get("inventory.food_from_your_nest"),
+            ForageResult.Raid => Loc.Get("inventory.food_from_another_nest"),
+            ForageResult.Missed => Loc.Get("inventory.prey_escaped"),
             ForageResult.Full => NotHungry,
-            ForageResult.Poisonous => "Здесь только ядовитая пища",
-            ForageResult.KeptForYoung => "Эта еда оставлена детёнышам",
-            ForageResult.StoreEmpty => "В гнезде нет запасов",
-            ForageResult.Nothing => "Рядом нет еды",
+            ForageResult.Poisonous => Loc.Get("inventory.only_poisonous_food_here"),
+            ForageResult.KeptForYoung => Loc.Get("inventory.food_reserved_for_young"),
+            ForageResult.StoreEmpty => Loc.Get("inventory.nest_stores_empty"),
+            ForageResult.Nothing => Loc.Get("inventory.no_food_nearby"),
             _ => CannotEat,
         };
 
-        public const string UnknownResult = "неизвестный результат";
+        public static string UnknownResult => Loc.Get("inventory.unknown_result");
 
-        public const string FellApart = "Детали с изъяном рассыпались";
+        public static string FellApart => Loc.Get("inventory.flawed_parts_fell_apart");
 
-        public static string WornOut(string title, bool flame) => $"{title ?? UnknownResult} {(flame ? "— выгорело" : "— поломка")}";
+        public static string WornOut(string title, bool flame) => Loc.Format(flame ? "inventory.burnt" : "inventory.broken", title ?? UnknownResult);
 
         public static string TakenApart(string title, int units)
-            => $"{title ?? UnknownResult} · разобрано \u00B7 {(units > 0 ? $"возврат {units}" : "ничего не осталось")}";
+            => Loc.Format("inventory.dismantled", title ?? UnknownResult, (units > 0 ? Loc.Format("inventory.returned", units) : Loc.Get("inventory.nothing_left")));
 
         // What a known recipe says before the attempt: the match to expect and where its target lies on the axes it weighs.
         public static string Foreseen(string title, int match, in CraftCatalog.Attractor recipe)
         {
-            var text = new System.Text.StringBuilder($"{title ?? UnknownResult} \u00B7 {match} % ожидается\nЦель ·");
+            var text = new System.Text.StringBuilder(Loc.Format("inventory.expected_ntarget", title ?? UnknownResult, match));
             for (int i = 0; i < MaterialVector.Axes; i++)
                 if (recipe.Weights[i] > 0f) text.Append($" {CraftView.AxisName(i)} {UnityEngine.Mathf.RoundToInt(100f * recipe.Target[i])}");
             return text.ToString();
         }
 
-        private static readonly string[] Defects =
-        {
-            "хрупкость", "тупая кромка", "спутывание", "крошится", "перегрев", "слабо горит", "избыток проводимости", "низкая проводимость",
-            "токсичность", "инертность", "тяжесть", "слишком лёгкий",
-        };
+        private static string[] Defects => DefectsCache.Value;
+        private static readonly Loc.Cache<string[]> DefectsCache = new(() => new string[] {
+            Loc.Get("inventory.brittle"), Loc.Get("inventory.blunt_edge"), Loc.Get("inventory.tangles"), Loc.Get("inventory.crumbles"), Loc.Get("inventory.overheats"), Loc.Get("inventory.burns_poorly"), Loc.Get("inventory.excess_conductivity"), Loc.Get("inventory.low_conductivity"),
+            Loc.Get("inventory.toxic"), Loc.Get("inventory.inert"), Loc.Get("inventory.heavy"), Loc.Get("inventory.too_light"),
+        });
 
         // What came out, without the match.
         public static string CraftHead(in CraftOutcome outcome, string title, in SimulationRules.RulesFrame r)
             => outcome.Made ? string.Concat(title ?? UnknownResult, outcome.Units > 1 ? $" x{outcome.Units}" : string.Empty)
-                : outcome.Match >= r.CraftRoughFrom ? "Мало материала" : "Лом";
+                : outcome.Match >= r.CraftRoughFrom ? Loc.Get("inventory.too_little_material") : Loc.Get("inventory.scrap");
 
         // Product, match and what is furthest off; a sound match needs no diagnosis.
         public static string CraftResult(in CraftOutcome outcome, string title, in SimulationRules.RulesFrame r)
@@ -115,35 +116,35 @@ namespace TheRavine.Inventory
 
         // The line a flawed thing adds to its description; nothing for a sound one.
         public static string Quality(ItemQuality quality)
-            => quality.IsSound ? string.Empty : $"Совпадение {100 - quality.Flaw} % \u00B7 {Diagnosis(quality.Defect)}";
+            => quality.IsSound ? string.Empty : Loc.Format("inventory.match", 100 - quality.Flaw, Diagnosis(quality.Defect));
 
         public static string CraftRefusalText(CraftRefusal refusal) => refusal switch
         {
-            CraftRefusal.Dead => "Тело пока не может мастерить",
-            CraftRefusal.Busy => "Предыдущая попытка ещё не завершена",
-            CraftRefusal.BadMix => "Нужно хотя бы две единицы",
-            CraftRefusal.NotMaterial => "Один из предметов непригоден",
-            CraftRefusal.NoStock => "Не хватает материалов",
-            CraftRefusal.NoAmbient => "Здесь нет ни очага, ни мороза",
-            CraftRefusal.Tired => "Мало энергии для изготовления",
-            CraftRefusal.NoRoom => "Освободите ячейку",
-            CraftRefusal.NotProduct => "Предмет не рукотворный",
-            CraftRefusal.Off => "В этом мире изготовление отключено",
-            _ => "Изготовление ещё недоступно",
+            CraftRefusal.Dead => Loc.Get("inventory.cannot_craft_yet"),
+            CraftRefusal.Busy => Loc.Get("inventory.previous_attempt_still_in_progress"),
+            CraftRefusal.BadMix => Loc.Get("inventory.at_least_two_units_required"),
+            CraftRefusal.NotMaterial => Loc.Get("inventory.unusable_item"),
+            CraftRefusal.NoStock => Loc.Get("inventory.insufficient_materials"),
+            CraftRefusal.NoAmbient => Loc.Get("inventory.no_hearth_or_frost_here"),
+            CraftRefusal.Tired => Loc.Get("inventory.too_little_energy_to_craft"),
+            CraftRefusal.NoRoom => Loc.Get("inventory.free_a_slot"),
+            CraftRefusal.NotProduct => Loc.Get("inventory.item_was_not_crafted"),
+            CraftRefusal.Off => Loc.Get("inventory.crafting_disabled_in_this_world"),
+            _ => Loc.Get("inventory.crafting_unavailable"),
         };
 
         public static string BuildResult(byte result) => (PlayerBuildResult)result switch
         {
-            PlayerBuildResult.Placed => "Блок поставлен",
-            PlayerBuildResult.Mended => "Блок починен",
-            PlayerBuildResult.Rate => "Слишком много запросов на стройку",
-            PlayerBuildResult.Inactive => "Тело пока не может строить",
-            PlayerBuildResult.NoColony => "Нет колонии для строительства",
-            PlayerBuildResult.NotReady => "Строительство пока недоступно",
-            PlayerBuildResult.NoSite => "Нет площадки для стройки",
-            PlayerBuildResult.NoMaterial => "Нет стройматериала",
-            PlayerBuildResult.NoEnergy => "Мало энергии для стройки",
-            PlayerBuildResult.Refused => "Здесь нельзя строить",
+            PlayerBuildResult.Placed => Loc.Get("inventory.block_placed"),
+            PlayerBuildResult.Mended => Loc.Get("inventory.block_repaired"),
+            PlayerBuildResult.Rate => Loc.Get("inventory.too_many_build_requests"),
+            PlayerBuildResult.Inactive => Loc.Get("inventory.cannot_build_yet"),
+            PlayerBuildResult.NoColony => Loc.Get("inventory.no_colony_to_build_for"),
+            PlayerBuildResult.NotReady => Loc.Get("inventory.construction_unavailable"),
+            PlayerBuildResult.NoSite => Loc.Get("inventory.no_building_site"),
+            PlayerBuildResult.NoMaterial => Loc.Get("inventory.no_building_material"),
+            PlayerBuildResult.NoEnergy => Loc.Get("inventory.too_little_energy_to_build"),
+            PlayerBuildResult.Refused => Loc.Get("inventory.cannot_build_here"),
             _ => UnknownResult,
         };
 
@@ -151,35 +152,35 @@ namespace TheRavine.Inventory
 
         public static string MarkResult(byte kind, bool ok) => (TaskKind)kind switch
         {
-            TaskKind.BringFuel => ok ? "Задача на топливо отмечена" : "Здесь нельзя отметить топливо",
-            TaskKind.BringFood => ok ? "Задача на еду отмечена" : "Здесь нельзя отметить еду",
+            TaskKind.BringFuel => ok ? Loc.Get("inventory.fuel_task_marked") : Loc.Get("inventory.cannot_mark_fuel_here"),
+            TaskKind.BringFood => ok ? Loc.Get("inventory.food_task_marked") : Loc.Get("inventory.cannot_mark_food_here"),
             _ => UnknownResult,
         };
 
-        public const string NothingHeld = "Выберите топливо, еду или камень в нижнем ряду";
-        public const string RestHungry = "Голод мешает отдыху";
-        public const string ChildBorn = "Родился детёныш";
+        public static string NothingHeld => Loc.Get("inventory.select_fuel_food_or_stone_in");
+        public static string RestHungry => Loc.Get("inventory.hunger_prevents_rest");
+        public static string ChildBorn => Loc.Get("inventory.offspring_born");
 
         public static string DepositResult(byte result) => (FuelDepositResult)result switch
         {
-            FuelDepositResult.Ok => "Передано гнезду",
-            FuelDepositResult.Dead => "Тело пока не может передать предмет",
-            FuelDepositResult.NoColony => "Побудьте в гнезде, чтобы вступить в колонию",
-            FuelDepositResult.NotAtNest => "Гнездо слишком далеко",
-            FuelDepositResult.NotFuel => "Гнездо принимает топливо, безопасную еду и камень",
-            FuelDepositResult.NoStock => "Нечего передать",
-            FuelDepositResult.NotReady => "Гнездо пока не принимает вещи",
-            FuelDepositResult.Flawed => "Гнездо хранит только вещи без изъянов",
+            FuelDepositResult.Ok => Loc.Get("inventory.given_to_nest"),
+            FuelDepositResult.Dead => Loc.Get("inventory.cannot_give_an_item_yet"),
+            FuelDepositResult.NoColony => Loc.Get("inventory.stay_in_the_nest_to_join"),
+            FuelDepositResult.NotAtNest => Loc.Get("inventory.nest_too_far_away"),
+            FuelDepositResult.NotFuel => Loc.Get("inventory.nest_accepts_fuel_safe_food_and"),
+            FuelDepositResult.NoStock => Loc.Get("inventory.nothing_to_give"),
+            FuelDepositResult.NotReady => Loc.Get("inventory.nest_not_accepting_items_yet"),
+            FuelDepositResult.Flawed => Loc.Get("inventory.nest_only_stores_flawless_items"),
             _ => UnknownResult,
         };
 
         public static bool DepositIsQuiet(byte result) => result == (byte)FuelDepositResult.Ok;
 
-        public static string CourtRefusal(byte result) => string.Concat("Ухаживание невозможно — ", BodyReasonsView.CourtResultText(result));
+        public static string CourtRefusal(byte result) => string.Concat(Loc.Get("inventory.cannot_court"), BodyReasonsView.CourtResultText(result));
 
         public static string Birth(byte outcome) => outcome == BirthOutcome.Born
             ? ChildBorn
-            : string.Concat("Детёныш не родился — ", BodyReasonsView.BirthText((byte)CourtResult.Queued, outcome));
+            : string.Concat(Loc.Get("inventory.birth_failed"), BodyReasonsView.BirthText((byte)CourtResult.Queued, outcome));
 
         public static string NestEntered(int colonyId) => string.Concat(NestPrefix, ColonyPhenotype.Code(colonyId));
 
@@ -195,6 +196,6 @@ namespace TheRavine.Inventory
             cause < DeathCauses.Length ? DeathCauses[cause] : UnknownCause;
 
         public static string Succession(bool heirFound, byte cause) =>
-            string.Concat("Вы погибли (", CauseName(cause), "). ", heirFound ? HeirContinues : NoHeir);
+            string.Concat(Loc.Get("inventory.you_died"), CauseName(cause), "). ", heirFound ? HeirContinues : NoHeir);
     }
 }

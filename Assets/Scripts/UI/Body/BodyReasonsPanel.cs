@@ -43,13 +43,13 @@ public sealed class BodyReasonsPanel : WindowPanel
     {
         _content = Box("body-content", body);
         var vitals = Box("body-vitals", _content);
-        _health = new StatRow("Здоровье", "body-fill--vitality", true);
-        _energy = new StatRow("Энергия", "body-fill--energy", true);
-        _stress = new StatRow("Стресс", string.Empty, true);
-        _age = new StatRow("Возраст", string.Empty, true);
-        _warmth = new StatRow("Тепло здесь", string.Empty, false);
-        _speed = new StatRow("Скорость ходьбы", string.Empty, false);
-        _colony = new TextRow("Колония");
+        _health = new StatRow("body.health", "body-fill--vitality", true);
+        _energy = new StatRow("body.energy", "body-fill--energy", true);
+        _stress = new StatRow("body.stress", string.Empty, true);
+        _age = new StatRow("body.age", string.Empty, true);
+        _warmth = new StatRow("body.local_warmth", string.Empty, false);
+        _speed = new StatRow("body.walking_speed", string.Empty, false);
+        _colony = new TextRow("body.colony");
         vitals.Add(_health.Root);
         vitals.Add(_energy.Root);
         vitals.Add(_stress.Root);
@@ -61,13 +61,19 @@ public sealed class BodyReasonsPanel : WindowPanel
 
         var side = Scroll("body-side", _content);
         var answers = Box("body-answers", side.contentContainer);
-        _food = new AdviceCard("ПИТАНИЕ", answers);
-        _loss = new AdviceCard("ТЕПЛО", answers);
-        _court = new AdviceCard("УХАЖИВАНИЕ", answers);
+        _food = new AdviceCard("body.nutrition", answers);
+        _loss = new AdviceCard("body.warmth", answers);
+        _court = new AdviceCard("body.courtship", answers);
         _request = Sentence(string.Empty, "reading");
         answers.Add(_request);
 
-        _numbersButton = Press("Показать расчёт", ToggleNumbers);
+        _numbersButton = Press("", ToggleNumbers);
+        Loc.Watch(_numbersButton, () =>
+        {
+            _status = (BodyReadStatus)byte.MaxValue;
+            _colonyId = int.MinValue;
+            UiKit.Set(_numbersButton, Loc.Get(_numbersShown ? "body.hide_calculation" : "body.show_calculation"));
+        });
         _numbersButton.AddToClassList("body-numbers-button");
         side.Add(_numbersButton);
         _numbers = Box("body-numbers", side.contentContainer);
@@ -80,7 +86,7 @@ public sealed class BodyReasonsPanel : WindowPanel
     private void ToggleNumbers()
     {
         _numbersShown = !_numbersShown;
-        _numbersButton.text = _numbersShown ? "Скрыть расчёт" : "Показать расчёт";
+        _numbersButton.text = _numbersShown ? Loc.Get("body.hide_calculation") : Loc.Get("body.show_calculation");
         Show(_numbers, _numbersShown);
         Refresh();
     }
@@ -145,7 +151,7 @@ public sealed class BodyReasonsPanel : WindowPanel
         public AdviceCard(string title, VisualElement parent)
         {
             _root = Box("body-answer", parent);
-            _root.Add(Text(title, "section-title"));
+            _root.Add(TextKey(title, "section-title"));
             _headline = Text(string.Empty, "body-answer__headline");
             _advice = Sentence(string.Empty, "reading");
             _root.Add(_headline);
@@ -176,14 +182,14 @@ public sealed class BodyReasonsPanel : WindowPanel
         public ReasonRow(ReasonKind kind)
         {
             Root.AddToClassList("body-row");
-            Root.Add(Text(BodyReasonsView.Label(kind), "body-row__label"));
+            Root.Add(LocalText(() => BodyReasonsView.Label(kind), "body-row__label"));
             _value = Text(string.Empty, "body-row__value");
             _limit = Text(string.Empty, "body-row__limit");
             _state = Text(string.Empty, "body-row__state");
             Root.Add(_value);
             Root.Add(_limit);
             Root.Add(_state);
-            Root.Add(Text(BodyReasonsView.Source(kind), "body-row__source"));
+            Root.Add(LocalText(() => BodyReasonsView.Source(kind), "body-row__source"));
         }
 
         public void Bind(in Reason reason)
@@ -225,7 +231,7 @@ public sealed class BodyReasonsPanel : WindowPanel
         {
             var line = new VisualElement();
             line.AddToClassList("body-row");
-            line.Add(Text(label, "body-row__label"));
+            line.Add(TextKey(label, "body-row__label"));
             _value = Text(string.Empty, "body-row__value");
             line.Add(_value);
             Root.Add(line);
@@ -259,7 +265,7 @@ public sealed class BodyReasonsPanel : WindowPanel
         public TextRow(string label)
         {
             Root.AddToClassList("body-row");
-            Root.Add(Text(label, "body-row__label"));
+            Root.Add(TextKey(label, "body-row__label"));
             _value = Text(string.Empty, "body-row__value");
             _value.style.width = StyleKeyword.Auto;
             Root.Add(_value);

@@ -57,17 +57,17 @@ namespace TheRavine.Extensions
             backdrop = UiKit.Box(layer.Root, "window-backdrop");
             var window = UiKit.Window(backdrop, "gesture");
             var header = UiKit.Box(window, "ui-row");
-            UiKit.Text(header, "ЖЕСТЫ", "section-title");
+            UiKit.TextKey(header, "gestures.title", "section-title");
             UiKit.Box(header, "ui-grow");
-            UiKit.Press(header, "Записать заново", DestroyCurrentGesture);
-            UiKit.Press(header, "Распознать", () => RecognizeGesture(default));
-            UiKit.Press(header, "Закрыть", Close);
+            UiKit.PressKey(header, "gestures.redraw", DestroyCurrentGesture);
+            UiKit.PressKey(header, "gestures.recognize", () => RecognizeGesture(default));
+            UiKit.PressKey(header, "window.close", Close);
             var body = UiKit.Box(window, "gesture-body");
             sidebar = UiKit.Box(body, "gesture-list");
             nameInput = UiKit.Input(sidebar, GestureRepository.MaxNameLength);
             nameInput.style.flexGrow = 0;
-            UiKit.Press(sidebar, "Сохранить образец", AddGesture);
-            UiKit.Press(sidebar, "Переименовать выбранный", Rename);
+            UiKit.PressKey(sidebar, "gestures.save", AddGesture);
+            UiKit.PressKey(sidebar, "gestures.rename", Rename);
             repository.Load();
             libraryView.Initialize(repository, sidebar);
             libraryView.Selected += SelectGesture;
@@ -160,7 +160,7 @@ namespace TheRavine.Extensions
             UiKit.Show(sidebar, editing);
             UiKit.Show(backdrop, true);
             if (editing) nameInput.Focus();
-            UiKit.Set(messageText, "Нарисуйте жест.");
+            UiKit.Set(messageText, Loc.Get("gestures.draw"));
             capture.Resume();
         }
 
@@ -187,7 +187,7 @@ namespace TheRavine.Extensions
             if (string.IsNullOrEmpty(selected) || repository.CountSamples(selected) == 0 || next.Length == 0 ||
                 next.Length > GestureRepository.MaxNameLength || repository.CountSamples(next) != 0)
             {
-                UiKit.Set(messageText, "Выберите жест и введите свободное имя.");
+                UiKit.Set(messageText, Loc.Get("gestures.choose"));
                 return;
             }
             foreach (Gesture gesture in repository.Entries)
@@ -195,7 +195,7 @@ namespace TheRavine.Extensions
             selected = next;
             repository.Save();
             libraryView.Refresh();
-            UiKit.Set(messageText, "Имя изменено.");
+            UiKit.Set(messageText, Loc.Get("gestures.renamed"));
         }
 
         private void HandleDrawingInput()
@@ -264,13 +264,13 @@ namespace TheRavine.Extensions
             if (!visible) return;
             if (points.Count == 0)
             {
-                UiKit.Set(messageText, "Нарисуйте жест перед распознаванием");
+                UiKit.Set(messageText, Loc.Get("gestures.draw_first"));
                 return;
             }
 
             if (!IsLargeEnough())
             {
-                UiKit.Set(messageText, "Жест слишком маленький");
+                UiKit.Set(messageText, Loc.Get("gestures.small"));
                 DestroyCurrentGesture();
                 return;
             }
@@ -280,8 +280,8 @@ namespace TheRavine.Extensions
             if (string.IsNullOrEmpty(gestureResult.GestureClass) || gestureResult.Score < minScore)
             {
                 UiKit.Set(messageText, repository.Entries.Count == 0
-                    ? "Библиотека жестов пуста"
-                    : $"Жест не распознан, ближайший: {gestureResult.GestureClass} ({gestureResult.Score:F2})");
+                    ? Loc.Get("gestures.empty")
+                    : Loc.Format("gestures.nearest", gestureResult.GestureClass, gestureResult.Score));
                 DestroyCurrentGesture();
                 return;
             }
@@ -289,7 +289,7 @@ namespace TheRavine.Extensions
             string gestureName = gestureResult.GestureClass;
 
             UiKit.Set(messageText, gestureName.StartsWith("~", StringComparison.Ordinal)
-                ? $"Команда: {gestureName} ({gestureResult.Score:F2})"
+                ? Loc.Format("gestures.command", gestureName, gestureResult.Score)
                 : $"{gestureName} {gestureResult.Score:F2}");
 
             GestureCommandBus.Dispatch(gestureName);
@@ -313,7 +313,7 @@ namespace TheRavine.Extensions
         {
             selected = gestureName;
             nameInput.value = gestureName;
-            UiKit.Set(messageText, "Нарисуйте ещё один образец и добавьте его");
+            UiKit.Set(messageText, Loc.Get("gestures.another"));
         }
 
         private void AddGesture()
@@ -322,25 +322,25 @@ namespace TheRavine.Extensions
 
             if (points.Count == 0 || string.IsNullOrEmpty(gestureName))
             {
-                UiKit.Set(messageText, "Нарисуйте жест и введите его название перед добавлением");
+                UiKit.Set(messageText, Loc.Get("gestures.name"));
                 return;
             }
 
             if (repository.CountSamples(gestureName) >= GestureRepository.MaxSamples)
             {
-                UiKit.Set(messageText, $"У жеста уже {GestureRepository.MaxSamples} образцов, сначала удалите лишний");
+                UiKit.Set(messageText, Loc.Format("gestures.full", GestureRepository.MaxSamples));
                 return;
             }
 
             if (!IsLargeEnough() || !repository.Add(points.ToArray(), gestureName))
             {
-                UiKit.Set(messageText, $"Жест не добавлен: он слишком маленький, название длиннее {GestureRepository.MaxNameLength} символов или библиотека полна");
+                UiKit.Set(messageText, Loc.Format("gestures.failed", GestureRepository.MaxNameLength));
                 return;
             }
 
             // The name stays, so the next drawing becomes the next sample.
             DestroyCurrentGesture();
-            UiKit.Set(messageText, $"Жест '{gestureName}': образец {repository.CountSamples(gestureName)} из {GestureRepository.MaxSamples}");
+            UiKit.Set(messageText, Loc.Format("gestures.added", gestureName, repository.CountSamples(gestureName), GestureRepository.MaxSamples));
         }
     }
 }

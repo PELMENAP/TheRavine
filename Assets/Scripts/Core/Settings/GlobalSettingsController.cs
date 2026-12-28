@@ -47,6 +47,7 @@ namespace TheRavine.Base
 
             if (_loaded)
             {
+                if (_applyDisplay) Loc.Init(baseline.language);
                 _ready.TrySetResult();
                 if (_ledger.HasUnstored) SaveAsync().Forget();
             }
@@ -80,6 +81,7 @@ namespace TheRavine.Base
             settings.NormalizeGraphics();
             _unsaved = _ledger.ApplyPending(settings, _logger);
             _loaded = true;
+            if (_applyDisplay) Loc.Init(settings.language);
             _settings.Value = settings;
             _ready.TrySetResult();
             if (_ledger.FlushOnLoad)
@@ -120,7 +122,7 @@ namespace TheRavine.Base
             return !persist || await SaveAsync();
         }
 
-        private async UniTask<bool> WhenReady()
+        public async UniTask<bool> WhenReady()
         {
             try
             {
@@ -172,6 +174,7 @@ namespace TheRavine.Base
         public async UniTask ResetToDefaultAsync()
         {
             await Accept(s => s.CopyFrom(Defaults()), true);
+            if (_applyDisplay) Loc.Init(GetCurrent().language);
             _logger.LogInfo("[GlobalSettings] Сброшены к умолчанию");
         }
 

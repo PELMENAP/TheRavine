@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using TheRavine.Base;
 
-public class ControlHintsViewTests
+public class ControlHintsViewTests : RussianUiTests
 {
     private sealed class FakeStore : IIntStore
     {

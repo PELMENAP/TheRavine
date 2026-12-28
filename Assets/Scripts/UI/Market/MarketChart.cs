@@ -24,7 +24,7 @@ public sealed class MarketChart : VisualElement
     {
         _history = history;
         bool traded = MarketView.TryRange(history, out long low, out long high);
-        _high.text = traded ? MarketView.Price(high) : "Сделок пока нет";
+        _high.text = traded ? MarketView.Price(high) : Loc.Get("market.no_trades_yet");
         _low.text = traded ? MarketView.Price(low) : string.Empty;
         MarkDirtyRepaint();
     }

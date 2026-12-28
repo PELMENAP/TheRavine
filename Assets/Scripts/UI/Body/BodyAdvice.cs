@@ -22,53 +22,53 @@ public static class BodyAdvice
     public static AdviceLine Food(BodyReading reading)
     {
         if (!TryRow(reading, ReasonKind.Hunger, out Reason hunger) || hunger.Met)
-            return new AdviceLine("Сытость", "Энергии хватает", false);
-        return new AdviceLine("Голод", "Пора поесть. Энергия " + BodyReasonsView.Percent(hunger.Value) + ", порог сытости " +
+            return new AdviceLine(Loc.Get("body.fullness"), Loc.Get("body.enough_energy"), false);
+        return new AdviceLine(Loc.Get("body.hunger"), Loc.Get("body.time_to_eat_energy") + BodyReasonsView.Percent(hunger.Value) + Loc.Get("body.fullness_threshold") +
             BodyReasonsView.Percent(hunger.Threshold), true);
     }
 
     public static AdviceLine Warmth(BodyReading reading)
     {
         if (!TryRow(reading, ReasonKind.ColdDrain, out Reason drain) || drain.Value < NoLoss)
-            return new AdviceLine("Дополнительных потерь нет", Sheltered(reading) ? "Здесь тепло даже ночью" : "Ночью вне гнезда уходит энергия", false);
+            return new AdviceLine(Loc.Get("body.no_extra_losses"), Sheltered(reading) ? Loc.Get("body.warm_here_even_at_night") : Loc.Get("body.nights_away_from_the_nest_cost"), false);
 
         string advice = string.Empty;
-        if (Raises(reading, ReasonKind.ColdNight)) advice = "На ночь найдите гнездо или крышу";
-        if (Raises(reading, ReasonKind.ColdSeason)) advice = Join(advice, "Зимой уходит больше энергии");
-        if (Raises(reading, ReasonKind.ColdFever)) advice = Join(advice, "Жар отнимает энергию");
-        return new AdviceLine("Дополнительные потери " + BodyReasonsView.Format(ReasonQuantity.Factor, drain.Value), advice, true);
+        if (Raises(reading, ReasonKind.ColdNight)) advice = Loc.Get("body.find_a_nest_or_shelter_for");
+        if (Raises(reading, ReasonKind.ColdSeason)) advice = Join(advice, Loc.Get("body.winter_costs_more_energy"));
+        if (Raises(reading, ReasonKind.ColdFever)) advice = Join(advice, Loc.Get("body.heat_drains_energy"));
+        return new AdviceLine(Loc.Get("body.extra_losses") + BodyReasonsView.Format(ReasonQuantity.Factor, drain.Value), advice, true);
     }
 
     // What stands in the way: joining a colony first, then the conditions in the order the server checks them.
     public static AdviceLine Court(BodyReading reading, string key)
     {
-        if (TryRow(reading, ReasonKind.CourtResidence, out Reason stay) && !stay.Met) return new AdviceLine("Ухаживание пока невозможно", Missing(in stay), false);
+        if (TryRow(reading, ReasonKind.CourtResidence, out Reason stay) && !stay.Met) return new AdviceLine(Loc.Get("body.cannot_court_yet"), Missing(in stay), false);
         for (var kind = ReasonKind.CourtColony; kind < ReasonKind.CourtResidence; kind++)
         {
             if (!TryRow(reading, kind, out Reason row) || row.Met) continue;
-            return new AdviceLine("Ухаживание пока невозможно", Missing(in row), false);
+            return new AdviceLine(Loc.Get("body.cannot_court_yet"), Missing(in row), false);
         }
-        return new AdviceLine("Можно ухаживать", key + " — искать пару", false);
+        return new AdviceLine(Loc.Get("body.ready_to_court"), key + Loc.Get("body.find_a_mate"), false);
     }
 
     // The last request and what came of it; empty before the first one.
     public static string Request(BodyReading reading)
     {
         if (reading.CourtResult == CourtGate.NoReply) return string.Empty;
-        string text = "Последняя попытка — " + BodyReasonsView.CourtResultText(reading.CourtResult);
+        string text = Loc.Get("body.last_attempt") + BodyReasonsView.CourtResultText(reading.CourtResult);
         return reading.CourtResult == (byte)CourtResult.Queued
-            ? text + ", рождение — " + BodyReasonsView.BirthText(reading.CourtResult, reading.CourtOutcome)
+            ? text + Loc.Get("body.birth") + BodyReasonsView.BirthText(reading.CourtResult, reading.CourtOutcome)
             : text;
     }
 
     private static string Missing(in Reason row) => row.Kind switch
     {
-        ReasonKind.CourtColony => "Тело не состоит в колонии",
-        ReasonKind.CourtSlot => "В колонии нет свободных мест",
-        ReasonKind.CourtIdle => "Ухаживание уже началось",
-        ReasonKind.CourtAbility => "Для рождения мало энергии или здоровья",
-        ReasonKind.CourtReserve => "После рождения останется слишком мало сил",
-        ReasonKind.CourtResidence => "Чтобы вступить в колонию, побудьте у гнезда · " + BodyReasonsView.Value(in row) + " из " +
+        ReasonKind.CourtColony => Loc.Get("body.not_in_a_colony"),
+        ReasonKind.CourtSlot => Loc.Get("body.colony_full"),
+        ReasonKind.CourtIdle => Loc.Get("body.courtship_already_underway"),
+        ReasonKind.CourtAbility => Loc.Get("body.too_little_energy_or_health_for"),
+        ReasonKind.CourtReserve => Loc.Get("body.too_little_strength_would_remain_after"),
+        ReasonKind.CourtResidence => Loc.Get("body.stay_near_the_nest_to_join") + BodyReasonsView.Value(in row) + Loc.Get("body.of") +
             BodyReasonsView.Format(ReasonQuantity.Seconds, row.Threshold),
         _ => string.Empty,
     };

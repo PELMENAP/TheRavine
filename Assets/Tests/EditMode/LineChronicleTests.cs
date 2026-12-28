@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 using TheRavine.EntityControl;
 
-public class LineChronicleTests
+public class LineChronicleTests : RussianUiTests
 {
     private SimulationRules _rules;
     private LineChronicle _line;

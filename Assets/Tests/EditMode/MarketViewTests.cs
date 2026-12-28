@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 using TheRavine.EntityControl;
 
-public class MarketViewTests
+public class MarketViewTests : RussianUiTests
 {
     private static PriceBucket Trade(long min, long price, long max, long volume)
         => new() { Price = price, Min = min, Max = max, Volume = volume };

@@ -23,10 +23,10 @@ namespace TheRavine.Base
             editorPanel = UiKit.Box(parent, "rive");
             var toolbar = UiKit.Box(editorPanel, "ui-row");
             nameInput = UiKit.Input(toolbar, 128);
-            UiKit.Press(toolbar, "Новый", () => CreateNewFile(nameInput.value.Trim()).Forget());
-            UiKit.Press(toolbar, "Сохранить", SaveCurrentFile);
-            UiKit.Press(toolbar, "Запуск", () => Run().Forget());
-            UiKit.Press(toolbar, "Удалить", () =>
+            UiKit.PressKey(toolbar, "editor.new", () => CreateNewFile(nameInput.value.Trim()).Forget());
+            UiKit.PressKey(toolbar, "editor.save", SaveCurrentFile);
+            UiKit.PressKey(toolbar, "editor.run", () => Run().Forget());
+            UiKit.PressKey(toolbar, "editor.delete", () =>
             {
                 if (currentFileName.Length > 0) DeleteFile(currentFileName).Forget();
             });
@@ -64,14 +64,14 @@ namespace TheRavine.Base
 
         private async UniTask Run()
         {
-            if (currentFileName.Length == 0) { Report("Откройте или создайте файл."); return; }
+            if (currentFileName.Length == 0) { Report(Loc.Get("editor.open")); return; }
             string file = currentFileName;
             string error = interpreter.LoadFile(file, editorInputField.value);
             if (error != null) { Report(error); return; }
-            Report("Выполняется…", false);
+            Report(Loc.Get("editor.running"), false);
             var result = await ExecuteScriptAsync(file);
             if (this == null || file != currentFileName) return;
-            Report(result.Success ? $"Результат  {result.ReturnValue}" : result.ErrorMessage, !result.Success);
+            Report(result.Success ? Loc.Format("editor.result", result.ReturnValue) : result.ErrorMessage, !result.Success);
         }
 
         private RiveRuntime interpreter;
@@ -90,13 +90,13 @@ namespace TheRavine.Base
         {
             if (string.IsNullOrWhiteSpace(fileName) || fileName.Length > 128)
             {
-                Report("Имя файла должно содержать от 1 до 128 символов");
+                Report(Loc.Get("editor.length"));
                 return;
             }
 
             if (RiveBuiltInFunctions.IsReserved(fileName))
             {
-                Report($"Имя '{fileName}' зарезервировано");
+                Report(Loc.Format("editor.reserved", fileName));
                 return;
             }
 
@@ -104,14 +104,14 @@ namespace TheRavine.Base
 
             if (isExist)
             {
-                Report($"Файл {fileName} уже существует");
+                Report(Loc.Format("editor.exists", fileName));
                 return;
             }
 
             currentFileName = fileName;
             nameInput.value = fileName;
             editorInputField.value = "";
-            Report("Новый файл  " + fileName, false);
+            Report(Loc.Get("editor.created") + fileName, false);
             RefreshFilesList().Forget();
 
             logger.LogInfo($"Создан новый файл: {fileName}");
@@ -121,21 +121,21 @@ namespace TheRavine.Base
         {
             if (RiveBuiltInFunctions.IsReserved(fileName))
             {
-                Report($"Нельзя редактировать зарезервированное имя '{fileName}'");
+                Report(Loc.Format("editor.edit", fileName));
                 return;
             }
 
             bool isExist = await scriptFileManager.ExistsAsync(fileName);
             if (!isExist)
             {
-                Report($"Файл {fileName} не найден");
+                Report(Loc.Format("editor.missing", fileName));
                 return;
             }
 
             var content = await scriptFileManager.LoadAsync(fileName);
             if (content == null || content.Length > RiveParser.MaxSourceLength)
             {
-                Report("Файл недоступен или превышает ограничение длины.");
+                Report(Loc.Get("editor.unavailable"));
                 return;
             }
             currentFileName = fileName;
@@ -154,13 +154,13 @@ namespace TheRavine.Base
         {
             if (string.IsNullOrEmpty(currentFileName))
             {
-                Report("Нет открытого файла для сохранения");
+                Report(Loc.Get("editor.no_file"));
                 return;
             }
 
             if (RiveBuiltInFunctions.IsReserved(currentFileName))
             {
-                Report($"Нельзя сохранить файл с зарезервированным именем '{currentFileName}'");
+                Report(Loc.Format("editor.cannot_save", currentFileName));
                 return;
             }
 
@@ -172,7 +172,7 @@ namespace TheRavine.Base
                 if (this == null) return;
                 string error = interpreter.LoadFile(file, content);
                 RefreshFilesList().Forget();
-                Report(error ?? "Сохранено  " + file, error != null);
+                Report(error ?? Loc.Get("editor.saved") + file, error != null);
             }
             catch (Exception ex) { Report(ex.Message); }
         }
@@ -181,7 +181,7 @@ namespace TheRavine.Base
         {
             if (RiveBuiltInFunctions.IsReserved(fileName))
             {
-                Report($"Нельзя удалить зарезервированное имя '{fileName}'");
+                Report(Loc.Format("editor.cannot_delete", fileName));
                 return;
             }
 
@@ -247,7 +247,7 @@ namespace TheRavine.Base
                     return new RiveRuntime.ScriptResult
                     {
                         Success = false,
-                        ErrorMessage = $"Файл {fileName} не найден"
+                        ErrorMessage = Loc.Format("editor.missing", fileName)
                     };
                 }
             }
@@ -269,7 +269,7 @@ namespace TheRavine.Base
                 if (content == null) continue;
                 if (RiveBuiltInFunctions.IsReserved(fileName))
                 {
-                    Report($"Скрипт '{fileName}' не загружен: имя стало зарезервированным, сохраните его под другим именем");
+                    Report(Loc.Format("editor.rename", fileName));
                     continue;
                 }
                 interpreter.LoadFile(fileName, content);

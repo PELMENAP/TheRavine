@@ -35,6 +35,20 @@ public static class UiKit
     public static Label Text(VisualElement parent, string text, string style = "ui-label") =>
         Add(parent, new Label(Limit(text)) { enableRichText = false, pickingMode = PickingMode.Ignore }, style);
 
+    public static Label TextKey(VisualElement parent, string key, string style = "ui-label")
+    {
+        var label = Text(parent, "", style);
+        Loc.Bind(label, key);
+        return label;
+    }
+
+    public static Button PressKey(VisualElement parent, string key, Action action)
+    {
+        var button = Press(parent, "", action);
+        Loc.Bind(button, key);
+        return button;
+    }
+
     public static event Action Clicked;
 
     public static Button Press(VisualElement parent, string text, Action action)

@@ -114,11 +114,18 @@ public sealed class ControlHintsPanel : MonoBehaviour
         _cueRow.Add(_cueText);
         _cueSuffix = NewLabel("hints-cue__suffix", AmbientCue.Suffix(KeyHints.Of(HintAction.BodyReadings).Keys));
         _cueRow.Add(_cueSuffix);
+        Loc.Watch(_cueSuffix, () =>
+        {
+            _cues = (AmbientCues)byte.MaxValue;
+            UiKit.Set(_cueSuffix, AmbientCue.Suffix(KeyHints.Of(HintAction.BodyReadings).Keys));
+        });
         _strip.Add(_cueRow);
         Show(_cueRow, false);
 
         _toggleRow = NewBox("hints-cue");
-        _toggleRow.Add(NewLabel("hints-cue__suffix", KeyHints.ToggleKeys + "  " + KeyHints.ToggleLabel));
+        var toggle = NewLabel("hints-cue__suffix", "");
+        Loc.Watch(toggle, () => UiKit.Set(toggle, KeyHints.ToggleKeys + "  " + KeyHints.ToggleLabel));
+        _toggleRow.Add(toggle);
         _strip.Add(_toggleRow);
 
         _list = NewBox("hints-list");
@@ -137,14 +144,23 @@ public sealed class ControlHintsPanel : MonoBehaviour
 
     private void BuildGroup(VisualElement column, HintGroup group)
     {
-        column.Add(NewLabel("hints-title", KeyHints.GroupName(group)));
+        var title = NewLabel("hints-title", "");
+        Loc.Watch(title, () => UiKit.Set(title, KeyHints.GroupName(group)));
+        column.Add(title);
         for (int i = 0; i < KeyHints.Count; i++)
         {
             if (KeyHints.All[i].Group != group) continue;
             _rows[i] = NewBox("hints-row");
             _keys[i] = NewLabel("hints-key", string.Empty);
             _rows[i].Add(_keys[i]);
-            _rows[i].Add(NewLabel("hints-label", ControlHintsView.LabelText(in KeyHints.All[i])));
+            int index = i;
+            var label = NewLabel("hints-label", "");
+            Loc.Watch(label, () =>
+            {
+                UiKit.Set(label, ControlHintsView.LabelText(in KeyHints.All[index]));
+                if (!KeyHints.All[index].FromMap) UiKit.Set(_keys[index], KeyHints.All[index].Keys);
+            });
+            _rows[i].Add(label);
             column.Add(_rows[i]);
         }
     }

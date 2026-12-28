@@ -1,0 +1,119 @@
+using System;
+using System.Globalization;
+using NUnit.Framework;
+using TheRavine.Base;
+
+public abstract class RussianUiTests
+{
+    private string previousLanguage;
+
+    [OneTimeSetUp]
+    public void SelectRussian()
+    {
+        previousLanguage = Loc.Current;
+        Loc.Set("ru");
+    }
+
+    [OneTimeTearDown]
+    public void RestoreLanguage() => Loc.Init(previousLanguage);
+}
+
+public class LocTests
+{
+    private string previous;
+
+    [SetUp]
+    public void Remember() => previous = Loc.Current;
+
+    [TearDown]
+    public void Restore() => Loc.Init(previous);
+
+    [Test]
+    public void TableEscapesAreDecodedOnce()
+    {
+        var table = Loc.Parse("\uFEFF# comment\r\n\nkey\tя\\n\\t\\\\n\r\n");
+        Assert.AreEqual(1, table.Count);
+        Assert.AreEqual("я\n\t\\n", table["key"]);
+        Assert.Throws<FormatException>(() => Loc.Parse("bad row"));
+        Assert.Throws<ArgumentException>(() => Loc.Parse("k\ta\nk\tb"));
+    }
+
+    [Test]
+    public void FirstAvailableTranslationWins()
+    {
+        var overlay = Loc.Parse("a\t++");
+        var ru = Loc.Parse("a\tа\nb\tб");
+        var en = Loc.Parse("a\tA\nb\tB\nc\tC");
+        Assert.AreEqual("++", Loc.Resolve("a", overlay, ru, en));
+        Assert.AreEqual("б", Loc.Resolve("b", overlay, ru, en));
+        Assert.AreEqual("C", Loc.Resolve("c", overlay, ru, en));
+        Assert.AreEqual("d", Loc.Resolve("d", overlay, ru, en));
+        Loc.Init("ru++");
+        Assert.AreEqual("Изыти с игры", Loc.Get("menu.quit"));
+        Assert.AreEqual("Язык", Loc.Get("settings.language"));
+        AllocationAssert.Zero(() =>
+        {
+            Loc.Get("menu.quit");
+            Loc.Get("settings.language");
+            Loc.Get("missing");
+        }, 1000, "Loc.Get");
+    }
+
+    [TestCase(1, "мир", "world")]
+    [TestCase(2, "мира", "worlds")]
+    [TestCase(5, "миров", "worlds")]
+    [TestCase(11, "миров", "worlds")]
+    [TestCase(12, "миров", "worlds")]
+    [TestCase(21, "мир", "worlds")]
+    public void PluralForms(int count, string russian, string english)
+    {
+        foreach (var code in Loc.Available)
+        {
+            Loc.Set(code);
+            Assert.AreEqual(code == "en" ? english : russian, Loc.Plural("worlds.count", count));
+        }
+    }
+
+    [Test]
+    public void FormattingIsInvariant()
+    {
+        Loc.Set("ru");
+        var culture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("ru-RU");
+            Assert.AreEqual("1.25", Loc.Format("worlds.speed", 1.25f));
+        }
+        finally { CultureInfo.CurrentCulture = culture; }
+    }
+
+    [Test]
+    public void OnlyChangesNotifyAndCachedLabelsFollowSelection()
+    {
+        Loc.Set("en");
+        Assert.AreEqual("Low", GraphicsOptions.Labels[0]);
+        int calls = 0;
+        void Record() => calls++;
+        Loc.Changed += Record;
+        try
+        {
+            Loc.Set("ru");
+            Loc.Set("ru");
+            Assert.AreEqual("Низкое", GraphicsOptions.Labels[0]);
+        }
+        finally { Loc.Changed -= Record; }
+        Loc.Set("en");
+        Assert.AreEqual(1, calls);
+    }
+
+    [Test]
+    public void LanguageSurvivesSettingsCopies()
+    {
+        var defaults = new GlobalSettings();
+        Assert.AreEqual("", defaults.language);
+        var selected = defaults.Clone();
+        selected.language = "ru++";
+        Assert.IsFalse(defaults.Equals(selected));
+        Assert.AreEqual("ru++", selected.Clone().language);
+    }
+}

@@ -50,11 +50,11 @@ public struct ColonyNeedsLines
 public static class ColonyNeedsView
 {
     public const int MaxText = 48;
-    public const string FuelTask = "Принести топливо";
-    public const string FoodTask = "Принести еду";
-    public const string UnknownTask = "Помочь колонии";
-    public const string SiteTask = "Строить";
-    public const string NoMaterial = "нет материала";
+    public static string FuelTask => Loc.Get("colony.bring_fuel");
+    public static string FoodTask => Loc.Get("colony.bring_food");
+    public static string UnknownTask => Loc.Get("colony.help_colony");
+    public static string SiteTask => Loc.Get("colony.build");
+    public static string NoMaterial => Loc.Get("colony.no_material");
 
     public static readonly string[] Glyphs = { "\u2191", "\u2197", "\u2192", "\u2198", "\u2193", "\u2199", "\u2190", "\u2196" };
 
@@ -115,12 +115,12 @@ public static class ColonyNeedsView
     };
 
     public static string TaskText(in ColonyNeedsReading reading, int sector)
-        => Cap(string.Concat(TaskName(reading.TaskKind), "  ", Whole(reading.TaskDistance).ToString(), " м ", Glyph(sector), "  ",
-            Whole(reading.TaskSecondsLeft).ToString(), " с"));
+        => Cap(string.Concat(TaskName(reading.TaskKind), "  ", Whole(reading.TaskDistance).ToString(System.Globalization.CultureInfo.InvariantCulture), Loc.Get("colony.m"), Glyph(sector), "  ",
+            Whole(reading.TaskSecondsLeft).ToString(System.Globalization.CultureInfo.InvariantCulture), Loc.Get("body.s")));
 
     public static string SiteText(in ColonyNeedsReading reading, int sector)
-        => Cap(string.Concat(SiteTask, "  ", Whole(reading.SiteDistance).ToString(), " м ", Glyph(sector), "  ",
-            "клеток ", reading.SiteMissing.ToString(), reading.MaterialHeld ? string.Empty : ", " + NoMaterial));
+        => Cap(string.Concat(SiteTask, "  ", Whole(reading.SiteDistance).ToString(System.Globalization.CultureInfo.InvariantCulture), Loc.Get("colony.m"), Glyph(sector), "  ",
+            Loc.Get("colony.cells"), reading.SiteMissing.ToString(System.Globalization.CultureInfo.InvariantCulture), reading.MaterialHeld ? string.Empty : ", " + NoMaterial));
 
     // World marks: the task place and the next cell of the site, each only when the reading holds it.
     public static bool TryTaskMark(in ColonyNeedsReading reading, out float2 position)

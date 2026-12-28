@@ -46,7 +46,7 @@ public sealed class ColonyBoardMap : VisualElement
         _forward = forward;
         _right = right;
         if (packet != null) _extent = ColonyBoardView.Extent(packet);
-        _scale.text = packet != null ? Mathf.RoundToInt(_extent * 2f) + " м по ширине" : string.Empty;
+        _scale.text = packet != null ? Mathf.RoundToInt(_extent * 2f) + Loc.Get("colony.m_wide") : string.Empty;
         MarkDirtyRepaint();
     }
 

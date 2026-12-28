@@ -27,7 +27,9 @@ namespace TheRavine.Base
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetCommandLine() => commandLineChecked = false;
 
-        private void Start()
+        private void Start() => StartMenuAsync().Forget();
+
+        private async UniTaskVoid StartMenuAsync()
         {
             bool firstVisit = !commandLineChecked;
             if (firstVisit)
@@ -43,6 +45,7 @@ namespace TheRavine.Base
             }
             if (!GraphicsDeviceAvailability.HasDevice) return;
             InitializeSceneLauncher();
+            if (!await ServiceLocator.GetService<GlobalSettingsController>().WhenReady() || this == null) return;
             BuildMenu(firstVisit);
             StartInitialization();
         }
@@ -120,9 +123,9 @@ namespace TheRavine.Base
             var network = UiKit.Box(menu, "menu-page");
 
             Button worldsTab = null, settingsTab = null, networkTab = null;
-            worldsTab = UiKit.Press(nav, "Миры", () => Select(worlds));
-            settingsTab = UiKit.Press(nav, "Настройки", () => Select(settings));
-            networkTab = UiKit.Press(nav, "Сеть", () => Select(network));
+            worldsTab = UiKit.PressKey(nav, "menu.worlds", () => Select(worlds));
+            settingsTab = UiKit.PressKey(nav, "menu.settings", () => Select(settings));
+            networkTab = UiKit.PressKey(nav, "menu.network", () => Select(network));
 
             void Select(VisualElement page)
             {
@@ -136,28 +139,28 @@ namespace TheRavine.Base
             }
             if (Debug.isDebugBuild)
             {
-                UiKit.Press(nav, "Тест", () =>
+                UiKit.PressKey(nav, "menu.test", () =>
                 {
                     if (sceneLaunch.CanLaunch) sceneLaunch.LaunchTest().Forget();
                 });
             }
             UiKit.Box(nav, "ui-grow");
-            UiKit.Press(nav, "Назад", () => Enter(false));
+            UiKit.PressKey(nav, "menu.back", () => Enter(false));
             void ShowWorlds()
             {
                 Select(worlds);
                 ShowEntrance(false);
             }
             if (!TryGetComponent(out WorldManagerUI worldManager)) worldManager = gameObject.AddComponent<WorldManagerUI>();
-            var resume = UiKit.Press(entranceActions, "Продолжить", () =>
+            var resume = UiKit.Press(entranceActions, Loc.Get("menu.continue"), () =>
             {
                 if (sceneLaunch.CanLaunch) worldManager.Continue(ShowWorlds);
             });
             UiKit.MarkAction(resume);
             resume.AddToClassList("menu-resume");
-            var play = UiKit.Press(entranceActions, "Играть", () => Enter(true));
+            var play = UiKit.Press(entranceActions, Loc.Get("menu.play"), () => Enter(true));
             UiKit.MarkAction(play);
-            UiKit.Press(entranceLayer, "Выйти", QuitGame).AddToClassList("menu-exit");
+            UiKit.PressKey(entranceLayer, "menu.quit", QuitGame).AddToClassList("menu-exit");
             worldManager.Build(worlds, nav, entranceLayer, resume, play);
             var settingsUi = GetComponentInChildren<SettingsUI>(true);
             if (settingsUi == null) settingsUi = gameObject.AddComponent<SettingsUI>();
@@ -165,7 +168,7 @@ namespace TheRavine.Base
             controller = GetComponentInChildren<NetworkUIController>(true);
             if (controller == null) controller = FindAnyObjectByType<NetworkUIController>(FindObjectsInactive.Include);
             if (controller != null) controller.Build(network, nav);
-            else UiKit.Text(network, "Сеть недоступна");
+            else UiKit.TextKey(network, "menu.network_unavailable");
             Select(worlds);
         }
 

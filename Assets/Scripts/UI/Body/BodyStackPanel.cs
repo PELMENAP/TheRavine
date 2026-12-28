@@ -12,9 +12,9 @@ public sealed class BodyStackPanel : MonoBehaviour
     private const int PanelSortingOrder = 10;
     private const float FadeSeconds = 0.12f;
 
-    public const string HealthName = "Здоровье";
-    public const string EnergyName = "Энергия";
-    public const string ThermalName = "Холод";
+    public static string HealthName => Loc.Get("body.health");
+    public static string EnergyName => Loc.Get("body.energy");
+    public static string ThermalName => Loc.Get("body.cold");
 
     [SerializeField] private PanelSettings panelSettings;
 
@@ -83,9 +83,9 @@ public sealed class BodyStackPanel : MonoBehaviour
         _stack.style.display = DisplayStyle.None;
         root.Add(_stack);
 
-        _rows[(int)BodyStackRow.Health] = new StackRow(HealthName, "stack-fill--vitality", ReasonQuantity.Fraction, OnRowGone);
-        _rows[(int)BodyStackRow.Energy] = new StackRow(EnergyName, "stack-fill--energy", ReasonQuantity.Fraction, OnRowGone);
-        _rows[(int)BodyStackRow.Thermal] = new StackRow(ThermalName, "stack-fill--thermal", ReasonQuantity.Factor, OnRowGone);
+        _rows[(int)BodyStackRow.Health] = new StackRow("body.health", "stack-fill--vitality", ReasonQuantity.Fraction, OnRowGone);
+        _rows[(int)BodyStackRow.Energy] = new StackRow("body.energy", "stack-fill--energy", ReasonQuantity.Fraction, OnRowGone);
+        _rows[(int)BodyStackRow.Thermal] = new StackRow("body.cold", "stack-fill--thermal", ReasonQuantity.Factor, OnRowGone);
         for (int i = 0; i < _rows.Length; i++) _stack.Add(_rows[i].Root);
     }
 
@@ -177,7 +177,9 @@ public sealed class BodyStackPanel : MonoBehaviour
             Root = NewBox("stack-row");
             Root.style.display = DisplayStyle.None;
             Root.style.opacity = 0f;
-            Root.Add(NewLabel("stack-name", name));
+            var caption = NewLabel("stack-name", "");
+            Loc.Bind(caption, name);
+            Root.Add(caption);
 
             var track = NewBox("stack-track");
             _fill = NewBox("stack-fill");

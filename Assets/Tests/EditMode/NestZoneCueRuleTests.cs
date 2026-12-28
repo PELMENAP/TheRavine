@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using TheRavine.Inventory;
 
-public class NestZoneCueRuleTests
+public class NestZoneCueRuleTests : RussianUiTests
 {
     private NestZoneCueSettings _settings;
     private NestZoneCueState _state;

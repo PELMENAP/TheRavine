@@ -23,14 +23,14 @@ namespace TheRavine.Inventory
         {
             root = parent;
             panel = UiKit.Window(root, "inventory-popup");
-            useButton = UiKit.Press(panel, "Использовать", OnUse);
-            apartButton = UiKit.Press(panel, "Разобрать", OnTakeApart);
-            unequipButton = UiKit.Press(panel, "Снять", OnUnequip);
+            useButton = UiKit.PressKey(panel, "inventory.use", OnUse);
+            apartButton = UiKit.PressKey(panel, "inventory.dismantle", OnTakeApart);
+            unequipButton = UiKit.PressKey(panel, "inventory.unequip", OnUnequip);
             controls = UiKit.Box(panel, "ui-row");
             UiKit.Press(controls, "−", OnAmountMinus);
             amountText = UiKit.Text(controls, "1");
             UiKit.Press(controls, "+", OnAmountPlus);
-            splitButton = UiKit.Press(panel, "Разделить", OnSplit);
+            splitButton = UiKit.PressKey(panel, "inventory.split", OnSplit);
             panel.RegisterCallback<GeometryChangedEvent>(_ => Clamp());
             root.RegisterCallback<GeometryChangedEvent>(_ => Clamp());
             root.RegisterCallback<PointerDownEvent>(e =>
@@ -111,7 +111,7 @@ namespace TheRavine.Inventory
         {
             if (target == null || target.slot == null || target.slot.isEmpty) { Close(); return; }
             splitAmount = Mathf.Clamp(value, 1, Mathf.Max(1, target.slot.amount - 1));
-            if (amountText != null) amountText.text = splitAmount.ToString();
+            if (amountText != null) amountText.text = splitAmount.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         private bool CanUseByOwner(IInventoryItem item) =>

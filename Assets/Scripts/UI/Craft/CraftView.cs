@@ -54,12 +54,12 @@ namespace TheRavine.Inventory
 
         public static string AxisName(int axis) => (MaterialAxis)axis switch
         {
-            MaterialAxis.Hardness => "Твёрдость",
-            MaterialAxis.Binding => "Связность",
-            MaterialAxis.Energy => "Энергия",
-            MaterialAxis.Conductivity => "Проводимость",
-            MaterialAxis.Bioactivity => "Биоактивность",
-            MaterialAxis.Mass => "Масса",
+            MaterialAxis.Hardness => Loc.Get("craft.hardness"),
+            MaterialAxis.Binding => Loc.Get("craft.cohesion"),
+            MaterialAxis.Energy => Loc.Get("body.energy"),
+            MaterialAxis.Conductivity => Loc.Get("craft.conductivity"),
+            MaterialAxis.Bioactivity => Loc.Get("craft.bioactivity"),
+            MaterialAxis.Mass => Loc.Get("craft.mass"),
             _ => "—",
         };
 
@@ -76,14 +76,14 @@ namespace TheRavine.Inventory
             => outcome.Refused || outcome.Defect == 0 || outcome.Match >= r.CraftSoundFrom ? string.Empty
                 : HudText.Diagnosis(outcome.Defect, outcome.Error[(int)CraftLaw.AxisOf(outcome.Defect)]);
 
-        public static string Back(in CraftOutcome outcome, int back, int put) => outcome.Made ? string.Empty : $"Возврат {back} из {put}";
+        public static string Back(in CraftOutcome outcome, int back, int put) => outcome.Made ? string.Empty : Loc.Format("craft.recovered_of", back, put);
 
         // Never 0 for what is there.
         public static int StrengthPercent(float strength) => strength > 0f ? Mathf.Max(Hundredths(strength), 1) : 0;
 
         public static string AmbientText(CraftAmbient ambient, int percent)
         {
-            string label = ambient switch { CraftAmbient.Hearth => "Очаг", CraftAmbient.Frost => "Мороз", _ => "Нет" };
+            string label = ambient switch { CraftAmbient.Hearth => Loc.Get("craft.hearth"), CraftAmbient.Frost => Loc.Get("craft.frost"), _ => Loc.Get("body.none") };
             return percent > 0 ? $"{label} {Percent(percent)}" : label;
         }
 

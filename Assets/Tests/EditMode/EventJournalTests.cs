@@ -1,6 +1,6 @@
 using NUnit.Framework;
 
-public class EventJournalTests
+public class EventJournalTests : RussianUiTests
 {
     [SetUp]
     public void SetUp() => EventJournal.Clear();

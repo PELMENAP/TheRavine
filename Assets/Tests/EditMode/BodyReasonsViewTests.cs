@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 using TheRavine.EntityControl;
 
-public class BodyReasonsViewTests
+public class BodyReasonsViewTests : RussianUiTests
 {
     private SimulationRules _rules;
 

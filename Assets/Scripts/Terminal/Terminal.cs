@@ -48,10 +48,10 @@ namespace TheRavine.Base
             backdrop = UiKit.Box(layer.Root, "window-backdrop");
             console = UiKit.Window(backdrop, "terminal");
             var header = UiKit.Box(console, "ui-row");
-            UiKit.Text(header, "TERMINAL", "section-title");
+            UiKit.TextKey(header, "terminal.title", "section-title");
             UiKit.Box(header, "ui-grow");
             UiKit.Press(header, "Rive", () => scriptEditor.SetEditorActive(!scriptEditor.IsEditorActive()));
-            UiKit.Press(header, "Закрыть", SetActiveTerminal);
+            UiKit.PressKey(header, "window.close", SetActiveTerminal);
             scriptEditor.Build(console, EditorChanged);
             var output = UiKit.Scroll(console);
             output.AddToClassList("terminal-log");
@@ -59,7 +59,7 @@ namespace TheRavine.Base
             var row = UiKit.Box(console, "ui-row");
             inputField = UiKit.Input(row, 512);
             AlwaysFocusedInput.Bind(inputField, EditLine);
-            UiKit.Press(row, "Ввести", ProcessCurrentInput);
+            UiKit.PressKey(row, "terminal.submit", ProcessCurrentInput);
             inputUI.Build(row);
             escape = new InputAction("Close console", InputActionType.Button, "<Keyboard>/escape", "press(behavior=1)");
             escape.performed += OnEscape;

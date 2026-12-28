@@ -32,15 +32,15 @@ public readonly struct WindowTab
         return true;
     }
 
-    public static readonly WindowTab[] All =
-    {
-        new(HintAction.BodyReadings, UiElement.BodyWindow, "Тело", BodyReasonsPanel.ToggleLocal),
-        new(HintAction.Skills, UiElement.SkillsWindow, "Навыки", SkillGraphPanel.ToggleLocal, static () => SkillGraphPanel.TryGetLocalGraph(out _)),
-        new(HintAction.Board, UiElement.ColonyWindow, "Колония", ColonyBoardLauncher.ToggleLocal),
-        new(HintAction.Market, UiElement.ExchangeWindow, "Биржа", MarketPanel.ToggleLocal, static () => MarketPanel.Exists),
-        new(HintAction.Slot, UiElement.SlotWindow, "Автомат", SlotLauncher.ToggleLocal, static () => SlotPanel.Exists),
-        new(HintAction.Chronicle, UiElement.ChronicleWindow, "Летопись", ChroniclePanel.ToggleLocal),
-        new(HintAction.EventLog, UiElement.EventsWindow, "События", EventLogPanel.ToggleLocal),
-        new(HintAction.View, UiElement.Count, "Вид", ViewPanel.ToggleLocal),
-    };
+    public static WindowTab[] All => AllCache.Value;
+    private static readonly Loc.Cache<WindowTab[]> AllCache = new(() => new WindowTab[] {
+        new(HintAction.BodyReadings, UiElement.BodyWindow, Loc.Get("hints.body_2"), BodyReasonsPanel.ToggleLocal),
+        new(HintAction.Skills, UiElement.SkillsWindow, Loc.Get("hints.skills"), SkillGraphPanel.ToggleLocal, static () => SkillGraphPanel.TryGetLocalGraph(out _)),
+        new(HintAction.Board, UiElement.ColonyWindow, Loc.Get("body.colony"), ColonyBoardLauncher.ToggleLocal),
+        new(HintAction.Market, UiElement.ExchangeWindow, Loc.Get("hints.exchange"), MarketPanel.ToggleLocal, static () => MarketPanel.Exists),
+        new(HintAction.Slot, UiElement.SlotWindow, Loc.Get("view.slot_machine"), SlotLauncher.ToggleLocal, static () => SlotPanel.Exists),
+        new(HintAction.Chronicle, UiElement.ChronicleWindow, Loc.Get("view.chronicle"), ChroniclePanel.ToggleLocal),
+        new(HintAction.EventLog, UiElement.EventsWindow, Loc.Get("view.events"), EventLogPanel.ToggleLocal),
+        new(HintAction.View, UiElement.Count, Loc.Get("window.view"), ViewPanel.ToggleLocal),
+    });
 }
