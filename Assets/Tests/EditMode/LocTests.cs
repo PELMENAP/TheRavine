@@ -28,6 +28,20 @@ public class LocTests
     [TearDown]
     public void Restore() => Loc.Init(previous);
 
+    [TestCase("en", "Settings", "Language")]
+    [TestCase("ru", "Настройки", "Язык")]
+    [TestCase("ru++", "Предписания божьи", "Язык")]
+    public void MenuTableLoadsAsTextAsset(string code, string settings, string language)
+    {
+        var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("Localization/" + code);
+        Assert.IsNotNull(asset, $"Missing TextAsset for {code}");
+        Assert.AreEqual(settings, Loc.Parse(asset.text)["menu.settings"]);
+        Loc.Init(code);
+        Assert.AreEqual(settings, Loc.Get("menu.settings"));
+        Assert.AreEqual(language, Loc.Get("settings.language"));
+        Assert.AreEqual("1920 × 1080", Loc.Format("settings.size", 1920, 1080));
+    }
+
     [Test]
     public void TableEscapesAreDecodedOnce()
     {

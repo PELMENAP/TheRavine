@@ -314,14 +314,14 @@ def check_loc():
     tables = {}
     for code in ("en", "ru", "ru++"):
         table = tables[code] = {}
-        path = os.path.join(ROOT, "Assets", "Resources", "Localization", code + ".tsv")
+        path = os.path.join(ROOT, "Assets", "Resources", "Localization", code + ".txt")
         try:
             with open(path, encoding="utf-8-sig") as source:
                 for number, line in enumerate(source, 1):
                     line = line.rstrip("\r\n")
                     if not line.strip() or line.startswith("#"):
                         continue
-                    where = f"{code}.tsv:{number}"
+                    where = f"{code}.txt:{number}"
                     key, sep, value = line.partition("\t")
                     if not sep or not key.strip() or key != key.strip() or "\t" in value or not value:
                         say("FAIL", where, "expected key<TAB>value")
@@ -343,7 +343,7 @@ def check_loc():
                         say("FAIL", where, str(error))
                     table[key] = fields
         except (OSError, UnicodeError) as error:
-            say("FAIL", code + ".tsv", str(error))
+            say("FAIL", code + ".txt", str(error))
     base = tables["en"]
     if not base:
         say("FAIL", "empty English table")

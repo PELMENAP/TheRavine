@@ -90,7 +90,7 @@ Two families with fixed roles, both in `Assets/Resources/UI/Fonts/`:
 
 ## 7. Copy
 
-- Keep runtime copy in UTF-8 `Assets/Resources/Localization/*.tsv` as `key<TAB>value`. Match English and Russian keys and numbered placeholders. Only overrides belong in `ru++.tsv`. Run `python3 tools/verify.py loc`.
+- Keep UTF-8 TSV rows (`key<TAB>value`) in `Assets/Resources/Localization/{en,ru,ru++}.txt`. The `.txt` extension lets Unity import each table as a `TextAsset`. Match keys and numbered placeholders across languages. Missing dialect entries fall back to Russian, then English. Run `python3 tools/verify.py loc`.
 - Use `Loc.Get` for lookups and `Loc.Format` for invariant values. Bind persistent labels with `Loc.Bind`, `UiKit.TextKey` or `UiKit.PressKey`. Use `Loc.Watch` for dynamic text tied to a panel.
 
 - No exclamation marks, no greeting headlines, no hype words, no emoji.

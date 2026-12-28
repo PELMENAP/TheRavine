@@ -54,7 +54,9 @@ public static class Loc
 
     public static void Set(string code)
     {
-        if (code == Current || Array.IndexOf(Available, code) < 0) return;
+        if (Array.IndexOf(Available, code) < 0) return;
+        if (code == Current && english != null && (code == "en" || russian != null) &&
+            (code != "ru++" || dialect != null)) return;
         english ??= Load("en");
         if (code != "en") russian ??= Load("ru");
         if (code == "ru++") dialect ??= Load("ru++");
@@ -65,8 +67,15 @@ public static class Loc
 
     private static Dictionary<string, string> Load(string code)
     {
-        var asset = Resources.Load<TextAsset>("Localization/" + code);
-        return Parse(asset == null ? "" : asset.text);
+        string path = "Localization/" + code;
+        var asset = Resources.Load<TextAsset>(path);
+        if (asset != null)
+        {
+            var table = Parse(asset.text);
+            if (table.Count > 0) return table;
+        }
+        Debug.LogError($"[Loc] Missing or empty TextAsset at Assets/Resources/{path}.txt");
+        return null;
     }
 
     public static Dictionary<string, string> Parse(string source)
