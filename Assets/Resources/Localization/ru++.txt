@@ -1,212 +1,212 @@
 body.accepted	принято
-body.age	Лета
-body.already_courting	уже сватается
+body.age	Годков натикало
+body.already_courting	сердце уже при деле
 body.birth	, приплод — 
-body.birth_2	прибавление
-body.birth_failed	не довелось родиться
-body.body_dead	тело бездыханно
-body.body_readings	Состояние плоти
-body.body_unavailable	тело недосягаемо
-body.body_unavailable_death	Тело недосягаемо · гибель
-body.body_unavailable_loading	Тело недосягаемо · загрузка
-body.body_unavailable_other_player	Тело во власти другого игрока
-body.cannot_court_yet	Свататься пока нельзя
-body.cell_warmth	Теплынь в клетке
-body.cold	Стужа
+body.birth_2	прибыло в полку
+body.birth_failed	аист сбился с пути
+body.body_dead	душа съехала
+body.body_readings	Опись тушки
+body.body_unavailable	плоть вне досягаемости
+body.body_unavailable_death	Душа отбыла. Плоть осталась.
+body.body_unavailable_loading	Плоть в пути, душа на месте
+body.body_unavailable_other_player	Тушка занята другим игроком
+body.cannot_court_yet	Сердцу велено обождать
+body.cell_warmth	Погода под лапами
+body.cold	Зубовный стук
 body.colony	Община
-body.colony_full	В общине все места заняты
-body.colony_vacancy	Место в общине
-body.courtship	СВАТОВСТВО
-body.courtship_already_underway	Сватовство уж началось
-body.courtship_time	Срок сватовства
-body.drain_multiplier	Множитель убыли сил
-body.energy	Силы
-body.energy_and_health_for_birth	Силы и здравие для приплода
-body.energy_and_hunger_threshold	Силы и порог глада
-body.enough_energy	Сил достаёт
-body.extra_losses	Сверх меры убывает 
-body.find_a_mate	 — искать себе пару
-body.find_a_nest_or_shelter_for	На ночь сыщите гнездо либо кров
-body.fullness	Сытость
+body.colony_full	В тесноте, да уже и в обиде
+body.colony_vacancy	Лишняя койка
+body.courtship	ДЕЛА СЕРДЕЧНЫЕ
+body.courtship_already_underway	Сердце уже пустилось во все тяжкие
+body.courtship_time	Сколько ещё вздыхать
+body.drain_multiplier	Во сколько раз тяжелей
+body.energy	Удаль
+body.energy_and_health_for_birth	Здравие и удаль на приплод
+body.energy_and_hunger_threshold	Удаль и порог урчания
+body.enough_energy	Есть ещё порох
+body.extra_losses	Сверх сметы уходит 
+body.find_a_mate	 — искать вторую беду
+body.find_a_nest_or_shelter_for	Сыщите кров. У звёзд крыша дырявая.
+body.fullness	Тишь в животе
 body.fullness_factor	Множитель сытости
 body.fullness_threshold	, для сытости нужно 
 body.health	Здравие
-body.heat_drains_energy	Зной отнимает силы
+body.heat_drains_energy	Зной вытапливает удаль
 body.heat_effect	Действие зноя
-body.hide_calculation	Укрыть счёт
-body.hunger	Глад
+body.hide_calculation	Спрятать счёты
+body.hunger	Бунт кишок
 body.in_civic_colony	В числе граждан общины
-body.incompatible_pair	пара не подходит
-body.last_attempt	Последнее сватовство — 
-body.local_warmth	Здешнее тепло
-body.low_energy_or_health	недостаёт сил либо здравия
+body.incompatible_pair	характерами не сошлись
+body.last_attempt	Последний зов сердца — 
+body.local_warmth	Градус благодати
+body.low_energy_or_health	здравие либо удаль подвели
 body.near_nest	Близ гнезда
-body.night_cold_effect	Действие ночной стужи
-body.nights_away_from_the_nest_cost	Ночью вдали от гнезда силы тают
+body.night_cold_effect	Ночной налог на тепло
+body.nights_away_from_the_nest_cost	Ночью вне гнезда стужа ест за двоих
 body.no	нет
-body.no_attempts	ещё не сватались
+body.no_attempts	ещё и не подмигнули
 body.no_civic_colony	нет гражданства в общине
-body.no_extra_losses	Лишней убыли сил нет
-body.no_room	негде разместиться
-body.no_vacancies	все места заняты
-body.no_willing_mate	нет пары, согласной на союз
+body.no_extra_losses	Лишнего с вас не взяли
+body.no_room	яблоку негде упасть
+body.no_vacancies	все койки заняты
+body.no_willing_mate	из двоих согласны только вы
 body.none	Нет
-body.none_yet	ещё нет
-body.not_in_a_colony	Вы к общине не приписаны
+body.none_yet	пока тишина
+body.not_in_a_colony	Душа вольная, прописки нет
 body.not_viable	нет сил выжить
 body.nutrition	ПРОПИТАНИЕ
 body.of	 из 
-body.offspring_reserve	запас сил детёныша
-body.parent_reserve	запас сил родителя
-body.ready_to_court	Можно свататься
-body.reserve_after_birth	Что останется по рождении
+body.offspring_reserve	детская доля
+body.parent_reserve	на жизнь родителю
+body.ready_to_court	Сердцу дан вольный ход
+body.reserve_after_birth	Что останется родителю
 body.s	 с
 body.season_effect	Действие поры года
 body.seconds_near_nest	Секунд близ гнезда
-body.show_calculation	Явить счёт
-body.stay_near_the_nest_to_join	Дабы община приняла вас, побудьте у гнезда · 
-body.stress	Смятение
-body.time_to_eat_energy	Пора подкрепиться. Запас сил 
-body.too_little_energy_or_health_for	Для приплода недостаёт сил либо здравия
-body.too_little_strength_would_remain_after	По рождении сил останется слишком мало
+body.show_calculation	Достать счёты
+body.stay_near_the_nest_to_join	В общину берут за выслугу у гнезда · 
+body.stress	Душевный переполох
+body.time_to_eat_energy	Кишки бьют в набат. Удаль 
+body.too_little_energy_or_health_for	На любовь хватило, на приплод силёнок мало
+body.too_little_strength_would_remain_after	Детям всё, себе на вдох не хватит
 body.under_cover	Под кровом
-body.unknown_code	код неведом
-body.waiting	в ожидании
-body.walking_speed	Быстрота шага
-body.warm_here_even_at_night	Здесь и ночью тепло
+body.unknown_code	писарь сам не разобрал
+body.waiting	ждём вестей
+body.walking_speed	Резвость ног
+body.warm_here_even_at_night	Тут и ночь в тулупе
 body.warmth	ТЕПЛО
-body.winter_costs_more_energy	Зимою силы убывают скорее
+body.winter_costs_more_energy	Зимой удаль уходит на отопление
 body.yes	да
-chronicle.bring_food_to_the_nest_when	Принесите снедь в гнездо, когда припасы на исходе
-chronicle.bring_fuel_food_or_stone_a	Принесите топливо, снедь либо камень. Сытой общине в тепле зима не страшна, а за работой и пару сыскать легче.
-chronicle.chronicle	Летописание · 
-chronicle.court_near_a_nest_with_room	Сватайтесь у гнезда, где есть место. Живой потомок род продолжит.
-chronicle.court_near_the_nest_while_healthy	Сватайтесь у гнезда, покуда есть силы и здравие. Только потомку дано продолжить род.
-chronicle.death_now_would_end_the_line	Сгинете ныне — пресечётся род. Пропадут умения, деньги, место в общине и летопись.
-chronicle.death_of_old_age	Кончина от старости
-chronicle.deeds	ДЕЯНИЯ
-chronicle.feeding_the_hungry	Хлеб для алчущих
-chronicle.first_hunt	Первая охота
-chronicle.first_offspring	Рождение детёныша
-chronicle.first_wall	Первая стена
-chronicle.first_winter	Первая зима
-chronicle.generation_deeds_of	Колено {0}   Деяния {1} из {2}
-chronicle.giving_to_the_nest	Лепта в гнездо
-chronicle.inheritance	Вступление в наследство
-chronicle.joining_a_colony	Вступление в общину
-chronicle.kill_a_small_creature_nearby_meat	Сразите малую живность поблизости. Мясо прокормит, когда земля не родит.
-chronicle.lineage	РОДОСЛОВИЕ
-chronicle.live_a_full_life_and_leave	Проживите полный век да оставьте потомка
-chronicle.live_on_in_an_offspring_s	По гибели продолжите жизнь в теле потомка
-chronicle.living_offspring	Живых потомков в роду — 
-chronicle.long_journey	Дальняя дорога
-chronicle.on_death_you_move_to_the	{0}. По гибели вы перейдёте в тело ближайшего потомка. До него {1} м.
-chronicle.on_the_brink	На волосок от смерти
-chronicle.pass_life_on_for_several_generations	Несколько раз кряду передайте жизнь потомкам
-chronicle.pay_the_colony_to_support_oppose	Внесите плату в общину, дабы поддержать, отвергнуть либо предложить закон. Закон един для всех.
-chronicle.place_a_colony_building_block_walls	Уложите блок в постройку общины. Стены уберегут припасы от набегов, а спящих от стужи.
-chronicle.reading_chronicle	Читаем летописный свод
-chronicle.recover_from_illness_the_body_remembers	Одолейте хворь. Тело запомнит этот штамм.
-chronicle.recover_from_near_death	Верните себе здравие, едва не простившись с жизнью
-chronicle.recovery	Исцеление
-chronicle.shaping_a_law	Слово о законе
-chronicle.stay_near_the_nest_until_accepted	Не отходите от гнезда, покуда община не примет вас. Гнездо согреет ночью, вернёт силы да накормит.
-chronicle.survive_winter_it_chills_everyone_sleeping	Перезимуйте. Зима студит всякого, кто спит под открытым небом.
-chronicle.travel_far_from_the_nest_and	Отойдите далеко от гнезда да воротитесь
-chronicle.unbroken_line	Род без разрыва
-chronicle.you_inherit_the_offspring_s_skills	К вам перейдут умения и место потомка в общине. Деньги и летопись сбережёте, пожитки останутся на месте гибели.
-colony.approach_your_colony_board	Подойдите к доске своей общины
-colony.board_unavailable	К доске покуда нет доступа
-colony.body_dead	Тело бездыханно
-colony.bring_food	Принести снедь
-colony.bring_fuel	Доставить топливо
+chronicle.bring_food_to_the_nest_when	Принесите снедь, когда в гнезде делят последнюю крошку. Желательно до дележа.
+chronicle.bring_fuel_food_or_stone_a	Несите топливо, снедь или камень. Кто ходит за дровами, тот порой возвращается со свадьбы.
+chronicle.chronicle	Писарь внёс в летопись · 
+chronicle.court_near_a_nest_with_room	Сватайтесь у гнезда со свободным местом. В завещании нужна хотя бы одна живая подпись.
+chronicle.court_near_the_nest_while_healthy	Сватайтесь у гнезда, пока есть силы. В одиночку можно начать летопись, а продолжить затруднительно.
+chronicle.death_now_would_end_the_line	Помрёте нынче — некому будет даже поспорить о наследстве. Сгинут умения, деньги, община и летопись.
+chronicle.death_of_old_age	Срок вышел честно
+chronicle.deeds	ЧЕМ ХВАСТАТЬСЯ
+chronicle.feeding_the_hungry	Ложка к обеду
+chronicle.first_hunt	Ужин с ногами
+chronicle.first_offspring	Минус сон, плюс наследник
+chronicle.first_wall	У сквозняка появился враг
+chronicle.first_winter	Дожили до капели
+chronicle.generation_deeds_of	Колено {0}   Подвигов {1} из {2}
+chronicle.giving_to_the_nest	Не с пустыми лапами
+chronicle.inheritance	Наследник собственной беды
+chronicle.joining_a_colony	За своего сошли
+chronicle.kill_a_small_creature_nearby_meat	Изловите мелкую живность. Мясо, в отличие от репы, и зимой бегает.
+chronicle.lineage	КТО ОТ КОГО ПОШЁЛ
+chronicle.live_a_full_life_and_leave	Проживите полный век и оставьте потомка. Кто-то же должен помнить, где вы всё зарыли.
+chronicle.live_on_in_an_offspring_s	После гибели очнитесь в теле потомка. Узнаете наконец, в кого он такой.
+chronicle.living_offspring	Желающих наследовать — 
+chronicle.long_journey	Туда и с трудом обратно
+chronicle.on_death_you_move_to_the	{0}. По смерти переселитесь в ближайшего потомка. До новой жизни {1} м.
+chronicle.on_the_brink	Уже делили пожитки
+chronicle.pass_life_on_for_several_generations	Передайте жизнь потомкам несколько раз кряду. Приучите смерть стучаться.
+chronicle.pay_the_colony_to_support_oppose	Внесите плату за предложение, поддержку или отвод закона. Закон един для всех. Чернила за ваш счёт.
+chronicle.place_a_colony_building_block_walls	Уложите блок в стену общины. Сквозняку и грабителю придётся искать дверь.
+chronicle.reading_chronicle	Писарь разбирает свой почерк
+chronicle.recover_from_illness_the_body_remembers	Переболейте да поправьтесь. Вы хворь забудете, а тело сохранит её приметы.
+chronicle.recover_from_near_death	Верните здравие, когда родня уже меряет вашу обувь
+chronicle.recovery	Хворь вас не пережила
+chronicle.shaping_a_law	Почерк на законе
+chronicle.stay_near_the_nest_until_accepted	Поживите у гнезда, пока вас не сочтут своим. Своих греют, кормят и ставят на ноги.
+chronicle.survive_winter_it_chills_everyone_sleeping	Переживите зиму. Кто ночует под звёздами, тот к утру знает их все поимённо.
+chronicle.travel_far_from_the_nest_and	Уйдите далеко от гнезда да вернитесь. Издалека всякое гнездо роднее.
+chronicle.unbroken_line	Смерть сбилась со счёта
+chronicle.you_inherit_the_offspring_s_skills	Умения и община достанутся вам от потомка. Деньги и летопись уцелеют. Карманы пришиты к прежнему телу.
+colony.approach_your_colony_board	За делом идите к доске своей общины
+colony.board_unavailable	Доска ушла на обед
+colony.body_dead	Померли. Наряд снят.
+colony.bring_food	Добыть обед
+colony.bring_fuel	Добыть тепла
 colony.build	Строить
-colony.buildings	СТРОЕНИЯ
+colony.buildings	ЧТО НАЛАДИЛИ
 colony.cells	клеток 
 colony.cells_left	  клеток осталось {0}
 colony.colony	Община 
-colony.complete	  завершено
+colony.complete	  стоит, не падает
 colony.construction	Постройка  
 colony.danger	, угроза {0}%
-colony.danger_2	Угроза  
+colony.danger_2	Беда  
 colony.diamond_task_square_building_circle_food	Ромб — поручение   Квадрат — стройка   Круг — снедь   Крест — угроза   Стрелка — вы
 colony.energy	  запас сил {0}
-colony.food	Снедь  
-colony.help_colony	Подсобить общине
-colony.known_places	ЗНАКОМЫЕ МЕСТА
+colony.food	Обед  
+colony.help_colony	Спасти положение
+colony.known_places	ГДЕ ЧТО ЛЕЖИТ
 colony.m	 м 
 colony.m_wide	 м в ширину
-colony.no_construction_yet	Строек покуда нет
+colony.no_construction_yet	Пока строят лишь планы
 colony.no_material	нет материала
-colony.no_reports_yet	Вестей покуда нет
-colony.no_tasks_yet	Поручений покуда нет
-colony.paid	  уплачено
+colony.no_reports_yet	Разведка ушла за слухами
+colony.no_tasks_yet	Все дела переделаны. Подозрительно.
+colony.paid	  казна раскошелилась
 colony.remaining_s	  в остатке {0}%, {1} с
 colony.residents	душ {0}
 colony.stores_of_target_hunger_alarm	   припасов {0} ({1}% нормы)   глад {2}%   тревога {3}%
-colony.tasks	ПОРУЧЕНИЯ
-colony.young	 (из них юных {0})
+colony.tasks	КОМУ ЧЕГО НАДО
+colony.young	 (из них мелюзги {0})
 craft.bioactivity	Биоактивность
 craft.cohesion	Связность
-craft.conditions	Условия
+craft.conditions	Что под рукой
 craft.conductivity	Проводимость
-craft.forecast	Что выйдет
-craft.frost	Мороз
+craft.forecast	По замыслу
+craft.frost	Лютый дубак
 craft.hardness	Твёрдость
-craft.hearth	Огнище
-craft.hide_ingredients	Укрыть состав
+craft.hearth	Домашний ад
+craft.hide_ingredients	Прикрыть рецепт
 craft.mass	Масса
-craft.recovered_of	Возвратилось {0} из {1}
-craft.result	Что вышло
-craft.show_ingredients	Явить состав
+craft.recovered_of	Уцелело {0} из {1}
+craft.result	Как вышло
+craft.show_ingredients	Выдать тайну
 editor.cannot_delete	Имя «{0}» занято системой, удалить нельзя
 editor.cannot_save	Свиток под именем «{0}» не сберечь, имя занято системой
 editor.created	Новый свиток  
 editor.delete	Стереть
-editor.edit	Имя «{0}» занято системой, править нельзя
-editor.exists	Свиток {0} уже есть
-editor.length	В имени свитка должно быть от 1 до 128 знаков
-editor.missing	Свиток {0} не сыскан
+editor.edit	Имя «{0}» казённое, перо прочь
+editor.exists	Свиток {0} уже есть. Писарь узнаёт свою кляксу.
+editor.length	От 1 до 128 знаков. Имя свитку даёте, не житие пишете.
+editor.missing	Свиток {0} как сквозь пол провалился
 editor.new	Новый
-editor.no_file	Нет открытого свитка для записи
-editor.open	Разверните свиток либо заведите новый
+editor.no_file	Сберегать нечего, свиток не открыт
+editor.open	Сперва разверните свиток. На столе не пишем.
 editor.rename	Скрипт «{0}» не загружен. Имя ныне занято системой. Сбережите под иным именем.
-editor.reserved	Имя «{0}» занято системой
-editor.result	Итог  {0}
-editor.run	Исполнить
-editor.running	Исполняется…
+editor.reserved	Имя «{0}» застолбила казна
+editor.result	Наколдовано  {0}
+editor.run	Да будет
+editor.running	Чернила закипают…
 editor.save	Сберечь
-editor.saved	Сбережено  
-editor.unavailable	Свиток недоступен либо чрезмерно длинен
+editor.saved	Вписано набело  
+editor.unavailable	Свиток либо недоступен, либо длиннее здешней дороги
 events.h	 ч 
 events.min	 мин
-events.newest_first	Сперва свежие вести
-events.no_events_yet	Вестей ещё нет
+events.newest_first	С пылу с жару
+events.no_events_yet	Ничего не случилось. Писарь записал и это.
 fight.block	Заслон
 fight.dodge	Уклон
-fight.next	Следом · 
-fight.strike	Удар
+fight.next	На сдачу · 
+fight.strike	Оплеуха
 gestures.added	Знак «{0}» · образец {1} из {2}
-gestures.another	Начертите и прибавьте ещё один образец
-gestures.choose	Изберите знак да дайте ему вольное имя
+gestures.another	Ещё росчерк, и в книгу его
+gestures.choose	Изберите знак да дайте ему имя, пока его не заняли
 gestures.command	Веление · {0} ({1:F2})
-gestures.draw	Начертите знак
-gestures.draw_first	Сперва начертите знак
-gestures.empty	Свод знаков пуст
+gestures.draw	Черкните что-нибудь
+gestures.draw_first	Сначала росчерк. По воздуху не гадаем.
+gestures.empty	Свод знаков чист, как совесть младенца
 gestures.failed	Знак не принят. Он мелок, в имени свыше {0} знаков либо свод полон.
-gestures.full	Образцов уже {0}, сперва удалите лишний
+gestures.full	У знака уже {0} образцов. Пожертвуйте одним во имя науки.
 gestures.name	Сперва начертите знак да нареките его
-gestures.nearest	Знак неведом, ближе всех {0} ({1:F2})
-gestures.recognize	Узнать знак
-gestures.redraw	Начертить сызнова
+gestures.nearest	Похоже на «{0}» ({1:F2}), но голову не заложу
+gestures.recognize	Угадать
+gestures.redraw	Перечеркнуть
 gestures.rename	Дать иное имя
 gestures.renamed	Имя переменено
 gestures.save	Сберечь образец
-gestures.small	Слишком мелкий знак
-gestures.title	ЗНАКИ
-guide.a_slot_machine_made_of_stone	Игровой станок из камня, веток да смолы
-guide.actions_train_the_body_s_skills	От дела растёт умение
-guide.after_death_you_live_on_in	По гибели продолжите род в теле потомка
+gestures.small	У мухи почерк крупнее
+gestures.title	ТАЙНЫЕ ЗНАКИ
+guide.a_slot_machine_made_of_stone	Камень, ветки, смола. А деньги ест настоящие.
+guide.actions_train_the_body_s_skills	Умения растут от дела. От чтения этой строки растёт лишь борода.
+guide.after_death_you_live_on_in	Помрёте — и тут же выяснится, в кого пошли дети
 guide.ahead	впереди
 guide.ahead_left	впереди слева
 guide.ahead_right	впереди справа
@@ -218,14 +218,14 @@ guide.behind	позади
 guide.behind_left	позади слева
 guide.behind_right	позади справа
 guide.block_half_the_damage	 — заслон от половины урона, 
-guide.blocking_halves_damage_dodging_can_avoid	Заслон вдвое убавит урон. Уклон спасёт либо усилит удар.
+guide.blocking_halves_damage_dodging_can_avoid	Заслон делит урон пополам. Уклон решает, чьи сегодня похороны.
 guide.blocks	блоки
 guide.body_skills	 — умения плоти
 guide.bring	Доставьте «
 guide.bring_it_to_the_nest	Отнесите к гнезду, 
 guide.brushwood	хворост
-guide.colony_food_is_low	В общине снедь на исходе
-guide.court_nearby_colony_members_to_have	 — свататься среди своих ради потомства
+guide.colony_food_is_low	В общине уже облизывают ложки с обеих сторон
+guide.court_nearby_colony_members_to_have	 — свататься среди своих. Летописи нужен следующий том
 guide.dash_release_at_the_peak_for	 — рывок. Отпустите на пике, дабы ударить сильнее
 guide.dodge_at_the_risk_of_a	 — уклон с риском усилить удар
 guide.eat_here	 — отведать на месте
@@ -238,223 +238,223 @@ guide.give_held_item_to_nest	 — отдать гнезду вещь из рук
 guide.go_to_the_marker	Ступайте к отметине, 
 guide.in_the_bottom_row_and_select	» в нижний ряд, выберите клавишами 1–9
 guide.item	вещь
-guide.items_on_the_ground_can_be	Что на земле лежит, то можно подобрать
+guide.items_on_the_ground_can_be	Что плохо лежит, то ждёт хорошего хозяина
 guide.left	слева
-guide.lineage_deeds_and_consequences_of_death	 — деяния рода и что будет по гибели
+guide.lineage_deeds_and_consequences_of_death	 — подвиги предков и смета на ваши похороны
 guide.look_for	Сыщите «
 guide.nest_at	До гнезда 
 guide.open_exchange	 — выйти на торжище
 guide.pick_up	 — взять с земли
 guide.pick_up_a_nearby_item	 — подобрать вещь поблизости
 guide.place_block	 — уложить блок
-guide.play_against_the_colony_or_treasury	 — игра с общиной либо казной. Ставки в среднем выше выигрыша.
+guide.play_against_the_colony_or_treasury	 — игра с общиной или казной. Станок кормит того, кто его поставил.
 guide.put	Уложите «
-guide.rest_and_heal_ideally_in_your	 — отдых и врачевание, лучше в родном гнезде
+guide.rest_and_heal_ideally_in_your	 — залечь и подлататься. В родном гнезде и бока заживают скорее.
 guide.right	справа
 guide.stand_nearby	Станьте подле, 
 guide.stay_at_the_nest_for_another	Останьтесь в гнезде ещё 
 guide.strike	 — удар, 
 guide.tap_to_strike_double_tap_to	Касание — удар, два — рывок. Удержите до пика и отпустите, дабы ударить сильнее.
-guide.the_board_shows_colony_needs	На доске видны нужды общины
-guide.the_chronicle_records_your_lineage_s	Летопись хранит деяния рода
-guide.the_colony_is_building_shelter	Община возводит кров
-guide.the_colony_is_getting_used_to	Община привыкает к вам
-guide.the_nest_needs_fuel_for_warmth	Гнезду надобно топливо для тепла
+guide.the_board_shows_colony_needs	На доске написано, чего общине не хватает. Чаще всего — ваших рук.
+guide.the_chronicle_records_your_lineage_s	Летопись помнит и то, что вы собирались приукрасить
+guide.the_colony_is_building_shelter	Община решила, что с неё хватит неба над головой
+guide.the_colony_is_getting_used_to	Вас уже не пересчитывают вместе с чужаками
+guide.the_nest_needs_fuel_for_warmth	Гнездо остывает. Одними тёплыми словами не обойтись.
 guide.then_press	», после нажмите 
 guide.then_use	», затем «Применить»
-guide.trade_here_away_from_colonies	Здесь торгуют вдали от общин
+guide.trade_here_away_from_colonies	До общины далеко, до чужого кошелька рукой подать
 guide.under_trees	» под сенью деревьев, 
 guide.walk_hold_the_left_mouse_button	 — ходьба. Для обзора ведите мышью, зажав левую кнопку
-guide.you_are_hungry	Вас томит глад
-guide.you_are_under_attack	На вас напали
-guide.you_are_wounded	Вы ранены
-guide.you_can_defend_against_a_strike	От удара можно укрыться
-guide.you_can_join_a_colony_of	Можно примкнуть к общине иных существ
-guide.you_control_this_body	Это тело в вашей воле
-hints.adjust_display	Устроить вид экрана
-hints.all_keys	перечень клавиш
+guide.you_are_hungry	Желудок подал челобитную
+guide.you_are_under_attack	Вас выбрали грушей
+guide.you_are_wounded	Шкура дала течь
+guide.you_can_defend_against_a_strike	У вас есть веские возражения против удара
+guide.you_can_join_a_colony_of	Можно прибиться к общине. Там голодать веселее.
+guide.you_control_this_body	Сия тушка выдана вам под расписку
+hints.adjust_display	Расставить всё по местам
+hints.all_keys	вся грамота
 hints.bag	Сума
-hints.block_half_the_damage	Заслон от половины урона
+hints.block_half_the_damage	Заслон от половины бед
 hints.body	ПЛОТЬ
 hints.body_2	Плоть
 hints.body_readings	 — состояние плоти
 hints.build_or_repair_in_colony	Строить да чинить в общине
 hints.colony	ОБЩИНА
 hints.colony_board_near_nest	Доска общины у гнезда
-hints.combat	БРАНЬ
+hints.combat	КУЛАЧНАЯ НАУКА
 hints.console_key	` (Ё)
-hints.court	Свататься
+hints.court	Строить глазки
 hints.dash_strike_hold_second_click	Удар с рывком, держать 2-й клик
-hints.dodge_risk_more_damage	Уклон с риском усилить урон
+hints.dodge_risk_more_damage	Уклон на свой страх и риск
 hints.eat	Есть из руки, рядом, охотиться
-hints.event_log	Свод вестей
+hints.event_log	Что натворили
 hints.exchange	Торжище
 hints.give_nest_fuel_food_or_stone	Гнезду — топливо, снедь, камень
 hints.inventory	Пожитки
-hints.jump_hold_to_gain_speed	Прыжок, держать для разгона
+hints.jump_hold_to_gain_speed	Прыжок, зажать для удали
 hints.left_ctrl	Левый Ctrl
-hints.lineage_chronicle	Летописание рода
+hints.lineage_chronicle	Родовые байки
 hints.lmb	ЛКМ
 hints.lmb_twice	Дважды ЛКМ
 hints.mark_fuel_or_food	Пометить топливо либо снедь
-hints.move	Движение
-hints.nearby_slot_machine	Игровой станок рядом
-hints.pause	Передышка
+hints.move	Перебирать ногами
+hints.nearby_slot_machine	Однорукий сосед
+hints.pause	Перекур
 hints.pick	Поднять
 hints.pick_up	Взять с земли
 hints.place	Установить
 hints.place_blueprint	Разместить чертёж
 hints.place_or_take_at_crosshair	Ставить либо брать на прицеле
 hints.q_lmb	Q + ЛКМ
-hints.rest_until_you_move	Отдых до первого шага
+hints.rest_until_you_move	Лежать, пока не пойдёте
 hints.rmb_hold_lmb	Зажать ПКМ + ЛКМ
-hints.run	Бег
+hints.run	Дать дёру
 hints.say	Молвить
 hints.shift_lmb	Shift + ЛКМ
 hints.skills	Умения
 hints.space	Пробел
-hints.strike_hold_until_peak	Удар, держать до пика
+hints.strike_hold_until_peak	Удар, копить до пика
 hints.terminal	Приказная строка
 hints.windows	ОКНА
-hints.world	МИР
-hints.wound	Ранение
-inventory.area_not_loaded	Местность ещё не загружена
-inventory.armour	ДОСПЕХИ
-inventory.artifacts	ДИКОВИНЫ
-inventory.at_least_two_units_required	Надобно не менее двух единиц
-inventory.ate_a_plant	Отведали зелени
-inventory.ate_meat	Отведали мяса
-inventory.backpack	КОТОМКА
-inventory.birth_failed	Приплода нет — 
-inventory.block_above	Сверху лежит блок
-inventory.block_placed	Блок уложен
-inventory.block_repaired	Блок починен
-inventory.blocked_above	Сверху помеха
-inventory.blunt_edge	лезвие тупо
+hints.world	БЕЛЫЙ СВЕТ
+hints.wound	Прореха
+inventory.area_not_loaded	Сей край ещё не сотворён
+inventory.armour	ВТОРАЯ ШКУРА
+inventory.artifacts	ЧУДЕСА В РЕШЕТЕ
+inventory.at_least_two_units_required	Из одной штуки выйдет только она сама
+inventory.ate_a_plant	Огород понёс потери
+inventory.ate_meat	Обед перестал сопротивляться
+inventory.backpack	ЗА ПЛЕЧАМИ
+inventory.birth_failed	Аист повернул назад — 
+inventory.block_above	Нижний блок держит верхнего на иждивении
+inventory.block_placed	Ещё один кирпич в мироздании
+inventory.block_repaired	Блок снова держит слово
+inventory.blocked_above	Небо занято этажом выше
+inventory.blunt_edge	годится брить кисель
 inventory.body_readings	 — состояние плоти, 
-inventory.brittle	ломкость
-inventory.broken	{0} — сломано
-inventory.burns_poorly	едва горит
-inventory.burnt	{0} — выгорело дотла
-inventory.cannot_build_here	Здесь строить не дозволено
-inventory.cannot_build_yet	Покуда строить не по силам
-inventory.cannot_court	Сватовство невозможно — 
-inventory.cannot_craft_yet	Покуда не до ремесла
-inventory.cannot_eat_now	Есть ныне нельзя
-inventory.cannot_give_an_item_yet	Вещь покуда не передать
-inventory.cannot_mark_food_here	Здесь снедь не пометить
+inventory.brittle	боится косого взгляда
+inventory.broken	{0} — теперь две вещи
+inventory.burns_poorly	дыму много, толку мало
+inventory.burnt	{0} — осталось светлое воспоминание
+inventory.cannot_build_here	Здесь и забору стоять не велено
+inventory.cannot_build_yet	Строитель временно покойник
+inventory.cannot_court	Свадьбу отложили — 
+inventory.cannot_craft_yet	Руки есть лишь по описи
+inventory.cannot_eat_now	Нынче пост поневоле
+inventory.cannot_give_an_item_yet	У покойника выдача приостановлена
+inventory.cannot_mark_food_here	Здесь обед на карте не значится
 inventory.cannot_mark_fuel_here	Здесь топливо не пометить
-inventory.cannot_pick_up	Не выходит подобрать
-inventory.cannot_place	Не выходит поставить
-inventory.chunk_boundary	На границе чанка
+inventory.cannot_pick_up	Глаз видит, лапа коротка
+inventory.cannot_place	Не встаёт, хоть подпирай
+inventory.chunk_boundary	На шве мироздания
 inventory.close	Затворить
-inventory.construction_unavailable	Стройка покуда недоступна
-inventory.craft	МАСТЕРСТВО
-inventory.crafting_disabled_in_this_world	В сем мире ремесло отключено
+inventory.construction_unavailable	Зодчие ещё совещаются
+inventory.craft	ОЧУМЕЛЫЕ ЛАПЫ
+inventory.crafting_disabled_in_this_world	В сем мире ремесло под запретом. Указ подписан крестиком.
 inventory.crafting_unavailable	Ремесло покуда недоступно
-inventory.crumbles	идёт крошкой
-inventory.dismantle	Разнять
-inventory.dismantled	{0} · разобрано на части · {1}
-inventory.excess_conductivity	проводимость чрезмерна
+inventory.crumbles	в душе сухарь
+inventory.dismantle	На запчасти
+inventory.dismantled	{0} · вскрытие показало · {1}
+inventory.excess_conductivity	ток бежит впереди мысли
 inventory.expected_ntarget	{0} · ожидается {1} %\nЗамысел ·
-inventory.feet	Обувь
-inventory.fire	огонь
-inventory.flawed_parts_fell_apart	Части с изъяном рассыпались
-inventory.food_from_another_nest	Снедь из чужого гнезда
-inventory.food_from_your_nest	Снедь из родного гнезда
-inventory.food_reserved_for_young	Сия снедь отложена детёнышам
-inventory.food_task_marked	Поручение о снеди отмечено
-inventory.free_a_slot	Освободите одно место
-inventory.fuel_task_marked	Поручение о топливе отмечено
+inventory.feet	Копыта
+inventory.fire	пожар
+inventory.flawed_parts_fell_apart	Худые части обратились в пыль. Заодно и гарантия.
+inventory.food_from_another_nest	Отобедали у соседей без приглашения
+inventory.food_from_your_nest	Дома и корешки слаще
+inventory.food_reserved_for_young	Это детям. Отойдите от миски.
+inventory.food_task_marked	Обед нанесён на карту
+inventory.free_a_slot	Освободите ячейку. Хотя бы от надежд.
+inventory.fuel_task_marked	Дровам поставили метку
 inventory.give_the_nest_fuel_food_or	 — отдать гнезду топливо, снедь либо камень
-inventory.given_to_nest	Отдано гнезду
-inventory.head	Голова
-inventory.heavy	тяжеловесность
-inventory.hunger	глад
-inventory.hunger_prevents_rest	Глад не даёт отдохнуть
+inventory.given_to_nest	В гнездо сдано под честное слово
+inventory.head	Черепок
+inventory.heavy	к земле тянет
+inventory.hunger	бунт пустого брюха
+inventory.hunger_prevents_rest	Живот урчит громче колыбельной
 inventory.illness	хворь
-inventory.inedible	В пищу негодно
-inventory.inert	инертность
-inventory.inspect	ОГЛЯД
-inventory.insufficient_materials	Материалов недостаёт
-inventory.inventory	ПОЖИТКИ
-inventory.item_fell_apart	Вещь рассыпалась
-inventory.item_was_not_crafted	Вещь нерукотворная
-inventory.killed	насильственная смерть
-inventory.legs	Ноги
-inventory.lightning	удар молнии
+inventory.inedible	Даже голод против
+inventory.inert	и ухом не ведёт
+inventory.inspect	ЧТО ЗА ДИВО
+inventory.insufficient_materials	Замысел шире запасов
+inventory.inventory	ДОБРО НАЖИТОЕ
+inventory.item_fell_apart	Теперь можно подбирать по крупицам
+inventory.item_was_not_crafted	Природа собирала без винтов
+inventory.killed	чужая инициатива
+inventory.legs	Ходули
+inventory.lightning	небесная кара
 inventory.lmb_inspect_rmb_actions	ЛКМ · огляд    ПКМ · дела
-inventory.low_conductivity	проводимость мала
-inventory.match	Сходство {0} % · {1}
-inventory.maturity	Зрелые лета
-inventory.near_the_age_limit	Век близится к исходу
-inventory.nest_accepts_fuel_safe_food_and	Гнездо принимает топливо, добрую снедь без яда и камень
+inventory.low_conductivity	ток идёт пешком
+inventory.match	Сходство с замыслом {0} % · {1}
+inventory.maturity	Пора отвечать за содеянное
+inventory.near_the_age_limit	Свечка коротка, дел ещё много
+inventory.nest_accepts_fuel_safe_food_and	В гнездо несите топливо, камень или снедь без посмертия
 inventory.nest_colony	Гнездо · Община 
-inventory.nest_not_accepting_items_yet	Гнездо покуда не берёт вещей
-inventory.nest_only_stores_flawless_items	В гнезде хранят лишь вещи без изъяна
-inventory.nest_stores_empty	В гнезде припасы вышли
-inventory.nest_too_far_away	До гнезда далеко
-inventory.nights_are_cold_outside_the_nest	Вне гнезда по ночам студёно. 
-inventory.no_building_material	Нет припасов для стройки
-inventory.no_building_site	Негде начать стройку
-inventory.no_colony_to_build_for	Нет общины, для которой строить
-inventory.no_food_nearby	Поблизости снеди нет
-inventory.no_hearth_or_frost_here	Здесь ни огнища, ни мороза
-inventory.no_items	Пожитков нет
-inventory.no_room_here	Здесь тесно
-inventory.not_hungry	Глад не томит
-inventory.nothing_here	Здесь пусто
-inventory.nothing_left	ничего не уцелело
-inventory.nothing_to_give	Нечего отдать
-inventory.object_too_large	Великовато для этого места
-inventory.offspring_born	В роду прибавление
-inventory.old_age	Преклонные лета
-inventory.old_age_2	преклонные лета
-inventory.only_poisonous_food_here	Здешняя снедь вся с ядом
-inventory.outside_world	За краем мира
-inventory.overheats	перегрев
-inventory.permission_denied	Не дозволено
-inventory.pockets	КАРМАНЫ
-inventory.poisoning	отрава
-inventory.previous_attempt_still_in_progress	Прежнее дело ещё не окончено
-inventory.prey_escaped	Добыча ушла
-inventory.returned	возвращено {0}
-inventory.scrap	Обломки
+inventory.nest_not_accepting_items_yet	В гнезде переучёт
+inventory.nest_only_stores_flawless_items	В гнезде и своих изъянов хватает
+inventory.nest_stores_empty	В закромах мышь ходит со своим обедом
+inventory.nest_too_far_away	До гнезда ещё лапы стопчете
+inventory.nights_are_cold_outside_the_nest	У ночи длинные зубы. 
+inventory.no_building_material	Строить не из чего, кроме предположений
+inventory.no_building_site	Строить можно разве что воздушные замки
+inventory.no_colony_to_build_for	Общины нет. Некому стоять рядом и советовать.
+inventory.no_food_nearby	В округе даже крошки съедены поимённо
+inventory.no_hearth_or_frost_here	Ни пожарить, ни заморозить
+inventory.no_items	В карманах гуляет ветер
+inventory.no_room_here	Здесь даже тень боком ходит
+inventory.not_hungry	Желудок отозвал челобитную
+inventory.nothing_here	Даже брать нечего
+inventory.nothing_left	остался опыт
+inventory.nothing_to_give	Пустыми лапами только машут
+inventory.object_too_large	Ворота малы или замысел велик
+inventory.offspring_born	Прибавилось счастья. И один рот.
+inventory.old_age	Скрипучие лета
+inventory.old_age_2	честно прожитый век
+inventory.only_poisonous_food_here	Здешнюю снедь отведать можно единожды
+inventory.outside_world	Дальше у картографа кончилась бумага
+inventory.overheats	жару через край
+inventory.permission_denied	Печать не та
+inventory.pockets	ПО МЕЛОЧИ
+inventory.poisoning	неудачный обед
+inventory.previous_attempt_still_in_progress	Сперва дайте мастеру сосчитать пальцы
+inventory.prey_escaped	Ужин оказался резвее едока
+inventory.returned	спасено {0}
+inventory.scrap	Почти получилось
 inventory.select_fuel_food_or_stone_in	В нижнем ряду изберите топливо, снедь либо камень
-inventory.someone_else_s_item	Чужая вещь
-inventory.space_occupied	Место уж занято
+inventory.someone_else_s_item	Чужое. Даже если очень ваше.
+inventory.space_occupied	Тут уже что-то есть. Упрямое.
 inventory.split	Поделить
-inventory.stay_in_the_nest_to_join	Побудьте в гнезде, дабы община приняла вас
-inventory.stone_hammer_required	Надобен каменный молот
-inventory.successful_hunt	Охота удалась
-inventory.take	Взять себе
-inventory.tangles	путается
-inventory.the_line_ended_a_new_life	Пресёкся род ваш. Новая жизнь зачнётся в ином краю.
-inventory.too_light	чересчур лёгок
-inventory.too_little_energy_to_build	На стройку сил недостаёт
-inventory.too_little_energy_to_craft	На ремесло сил недостаёт
-inventory.too_little_material	Материала маловато
-inventory.too_many_build_requests	Чересчур много просьб о стройке
-inventory.toxic	ядовитость
-inventory.unequip	Снять с себя
-inventory.unknown_cause	причина неведома
-inventory.unknown_object	Неведомая вещь
-inventory.unknown_result	исход неведом
-inventory.unusable_item	Одна из вещей не годится
+inventory.stay_in_the_nest_to_join	Поживите у гнезда, пока вас не включат в смету
+inventory.stone_hammer_required	Нужен молот каменный. Кулак жалко.
+inventory.successful_hunt	Догнали обед
+inventory.take	Прикарманить
+inventory.tangles	сам себе узел
+inventory.the_line_ended_a_new_life	Род пресёкся. Писарь перевернул лист. Где-то снова пищит жизнь.
+inventory.too_light	ветром сдачу унесёт
+inventory.too_little_energy_to_build	На стройку хватит только вздоха
+inventory.too_little_energy_to_craft	На выдумку сил хватило, на работу нет
+inventory.too_little_material	До целой вещи не хватает самой вещи
+inventory.too_many_build_requests	Не стучите так часто, леса шатаются
+inventory.toxic	яду с запасом
+inventory.unequip	Долой
+inventory.unknown_cause	следствие ведут черви
+inventory.unknown_object	Писарь не знает, как это склонять
+inventory.unknown_result	летопись умалчивает
+inventory.unusable_item	Одна из вещей здесь по знакомству
 inventory.use	Применить
 inventory.used	Занято мест  {0} / {1}
 inventory.wind	ветер
-inventory.wrong_height	Высота не подходит
-inventory.you_died	Вы сгинули (
-inventory.you_live_on_in_an_offspring	В теле потомка вы продолжаете свой род
-market.already_known	Уже ведомо
-market.already_known_2	сие уже ведомо
-market.approach_a_trading_post_to_trade	Для уговоров подойдите к месту торга
+inventory.wrong_height	Ростом не вышло
+inventory.you_died	Вы отдали концы (
+inventory.you_live_on_in_an_offspring	Род продолжается. Теперь вы тот, кому всё запрещали.
+market.already_known	Весть с бородой
+market.already_known_2	это ещё при деде знали
+market.approach_a_trading_post_to_trade	Подойдите к торжищу. Деньги издали не пахнут.
 market.at	{0} близ ({1}; {2})
-market.balance	На счету 
+market.balance	В мошне 
 market.balance_returns_to_the_client_in	Через {0} с остаток вернут заказчику
 market.balance_returns_to_the_student_in	Через {0} с остаток вернут ученику
-market.body_dead	тело бездыханно
+market.body_dead	с покойника спрос невелик
 market.borrowing_second_instalment_after_growth_or	, берёт {0}–{1}. Вторая доля после роста, иначе её вернут. С гибелью общины долг пропадёт
 market.bought_at	куплено №{0} · {1} близ ({2}; {3}), 
 market.bounties	Посулы
@@ -462,25 +462,25 @@ market.bounty	Посул
 market.buy	Купить
 market.buy_2	Купить 
 market.buy_lesson	Заплатить за урок
-market.buy_order	Прошение о покупке
+market.buy_order	Ищу товар
 market.buy_report	Выкупить весть
-market.buy_report_2	Покупка вести
-market.buyer	Покупатель
+market.buy_report_2	Покупка слуха
+market.buyer	Кошелёк на ножках
 market.cancel_bounty	Отмена посула
-market.cannot_trade_with_yourself	С самим собой не торгуют
-market.cannot_trade_with_yourself_2	с самим собой не сговориться
+market.cannot_trade_with_yourself	С собой торговать нельзя. Вы оба жулики.
+market.cannot_trade_with_yourself_2	обе стороны уговора носят одни штаны
 market.caravan	обоз №{0} из {1} → {2} · {3} {4}, 
 market.caravan_2	Обоз
 market.caravan_raid	Набег на обоз
 market.caravans	Обозы
-market.check_the_report_on_site_within	Сверьте весть на месте за {0} с
+market.check_the_report_on_site_within	За {0} с доберитесь до места и сверьте слух с землёй
 market.coins	Монеты
 market.coins_2	, монет {0}
 market.colony	община 
 market.colony_2	Община {0} → {1} · {2} {3}
 market.colony_3	община {0}
 market.colony_debt	{0} → община {1} · долг {2}
-market.colony_not_found	Община не сыскана
+market.colony_not_found	Община на карте не отзывается
 market.colony_per_energy_unit	Община {0} · {1}, за ед. сил {2}
 market.colony_per_energy_unit_2	№{0} община {1} · {2}, за единицу сил {3}, 
 market.colony_risk	Община {0} · риск {1}
@@ -489,39 +489,39 @@ market.colony_sells	Община {0} продаёт {1} {2}
 market.colony_sells_up_to_for_coins	община {0} продаёт {1} до {2} за {3} монет, 
 market.creature	существо 
 market.creature_2	существо {0}
-market.dangerous_place	Гиблое место
-market.dangerous_place_2	гиблое место
+market.dangerous_place	Где бьют
+market.dangerous_place_2	где бьют
 market.deal	Уговор
-market.deal_not_found	Уговор не сыскан
-market.deals_disabled_in_this_world	В сем мире уговоры отключены
+market.deal_not_found	Уговор как в воду канул
+market.deals_disabled_in_this_world	Здесь торг неуместен по устройству мира
 market.deals_disabled_in_this_world_2	в сем мире такие уговоры отключены
-market.deals_unavailable	Уговоры покуда недоступны
+market.deals_unavailable	Писарь ещё точит перо
 market.deals_unavailable_2	уговоры недоступны
 market.debt_second_instalment_rate_n	Долг {0}, вторая доля {1}, ставка {2}.\n
-market.demand	СПРОС
-market.done	Исполнено
+market.demand	ХОТЯТ
+market.done	По рукам
 market.due_in_s	До срока {0} с
-market.empty	Ничего нет
-market.exchange_unavailable	Торжище покуда недоступно
-market.fee	, пошлина 
-market.food_source	Место со снедью
-market.food_source_2	место со снедью
+market.empty	Гуляет ветер
+market.exchange_unavailable	Торжище на переучёте
+market.fee	, писарю 
+market.food_source	Где кормят
+market.food_source_2	где кормят
 market.fuel	топливо
-market.goods	ТОВАРЫ
+market.goods	ЧЕМ БОГАТЫ
 market.guard_contribution	Взнос на стражу
 market.guards_guard_fund_coins_held	стражей {0}, на стражу монет {1}, в залоге {2}, ({3}; {4})
 market.guards_guard_fund_held_n	Стражей {0}, в казне стражи {1}, удержано {2}.\n
-market.hire_guards	Нанять стражу
-market.insufficient_funds	Денег недостаёт
-market.insufficient_funds_2	денег недостаёт
-market.insufficient_goods	Товара недостаёт
-market.invalid_price	Цена не дозволена
-market.invalid_terms	Такие условия недопустимы
+market.hire_guards	Нанять крепкие лбы
+market.insufficient_funds	Кошелёк легче ваших намерений
+market.insufficient_funds_2	в мошне один звон, да и тот в ушах
+market.insufficient_goods	На прилавке столько не лежало
+market.invalid_price	Такую цену даже мел не пишет
+market.invalid_terms	На таких условиях и чёрт не подпишется
 market.invalid_terms_2	такие условия недопустимы
-market.invalid_volume	Мера товара недопустима
-market.inventory_full	В пожитках места нет
-market.item_not_traded	Сим товаром не торгуют
-market.lend	Дать в долг
+market.invalid_volume	Столько не отвесить
+market.inventory_full	Сперва разгрузите карманы
+market.item_not_traded	Этим здесь только хвастаются
+market.lend	Одолжить под вздох
 market.lesson	Урок
 market.lesson_in_skill	Урок по умению {0} · {1}
 market.lesson_with_skill_to_level_coins	урок №{0} с {1} · умение {2} до ступени {3}, монет {4}, 
@@ -531,44 +531,44 @@ market.loan	Заём
 market.loan_colony_debt_rate	заём №{0} · {1} → община {2}, долг {3}, ставка {4}, 
 market.loans	Займы
 market.loans_repaid_overdue	погашено займов {0}, просрочено {1}
-market.lost_cargo_is_refunded	За утраченный груз деньги вам воротят
-market.lot_not_found	Лот не сыскан
+market.lost_cargo_is_refunded	За пропажу груза вернут деньги. За переживания — нет.
+market.lot_not_found	Лот ушёл с молотка или пешком
 market.mine	 (мой уговор)
-market.more_common_than_usual_worldwide	В мире чаще обыкновенного
-market.ncaravan_returning	\nОбоз возвращается
-market.nif_the_colony_dies_only_its	\nСгинет община — вернётся лишь то, что у неё осталось
-market.no_caravans_or_surplus	Ни обозов, ни излишков
-market.no_lessons_or_news	Ни уроков, ни вестей
-market.no_loans_needed_now	Ныне в займах нужды нет
-market.no_loans_or_borrowers	Ни займов, ни заёмщиков
-market.no_open_bounties	Открытых посулов нет
-market.no_open_deals	Нет открытых уговоров
+market.more_common_than_usual_worldwide	Всяк встречный несёт такое
+market.ncaravan_returning	\nОбоз вспомнил дорогу домой
+market.nif_the_colony_dies_only_its	\nСгинет община — получите лишь то, что пережило её
+market.no_caravans_or_surplus	Ни обозов, ни лишней репы
+market.no_lessons_or_news	Учителя молчат, сплетники тоже
+market.no_loans_needed_now	У общины редкий недуг — хватает денег
+market.no_loans_or_borrowers	Даже в долг никто не просит
+market.no_open_bounties	Никто ничего не посулил
+market.no_open_deals	Рукопожатий не намечается
 market.no_such_colony	нет такой общины
 market.no_such_deal	нет такого уговора
-market.no_trades_yet	Уговоров покуда нет
-market.nobody_yet	Покуда ни души
+market.no_trades_yet	Ещё никто никого не обхитрил
+market.nobody_yet	Одни мухи
 market.not_borrowing_now	, ныне в долг не берёт
-market.nothing_to_give	нечего отдать
+market.nothing_to_give	даже карманы чужие
 market.offer_lesson	Предложить урок
-market.open_deals	ОТКРЫТЫЕ УГОВОРЫ
-market.order_cancelled	Прошение отозвано
-market.order_caravan	Заказать обоз
-market.order_expired	Срок прошения вышел
-market.order_filled	Прошение исполнено
-market.order_queued	Прошение в очереди
-market.outside_trading_area	Вы вне места торга
+market.open_deals	КТО ЧЕГО ПОСУЛИЛ
+market.order_cancelled	Прошение взято обратно
+market.order_caravan	Снарядить обоз
+market.order_expired	Прошение состарилось в очереди
+market.order_filled	Просили — получите
+market.order_queued	Прошение под сукном
+market.outside_trading_area	Вы за пределами торга. Подойдите, чтоб не кричать.
 market.outstanding_debt_is_lost_if_the	, с гибелью общины остаток долга пропадёт
 market.overdue	, срок вышел
 market.pay_per_energy_unit_delivered_remaining	За единицу доставленных сил платят {0}, осталось {1}.\n
 market.player	игрок
-market.practice_is_required_to_advance_if	Без упражнений ступени не достичь. Уйдёт кто-либо из двоих — остаток вернут ученику.
+market.practice_is_required_to_advance_if	Без дела умение не растёт. Разойдётесь — остаток вернут ученику. Умное лицо оплате не подлежит.
 market.price	Цена
-market.price_for_nlosses_and_raids_are	Цена {0} за {1}.\nВ дороге возможны потери и набеги.\n
-market.price_seller_trust_nreports_may_be	Цена {0}. Доверие к торговцу {1}.\nВесть может быть ложной либо устаревшей.\n
+market.price_for_nlosses_and_raids_are	Цена {0} за {1}.\nВ пути бывают потери. И люди, которые этим промышляют.\n
+market.price_seller_trust_nreports_may_be	Цена {0}. Доверие к торговцу {1}.\nСлух мог устареть. Мог и родиться старым.\n
 market.price_up_to_level_held_n	Цена {0}, до ступени {1}, удержано {2}.\n
 market.price_up_to_level_nlessons_given	Цена {0}, до ступени {1}.\nДано уроков {2}.\n
-market.raid	Набег
-market.rarer_than_usual_worldwide	В мире реже обыкновенного
+market.raid	Ограбить обоз
+market.rarer_than_usual_worldwide	Днём с огнём поискать
 market.rate_risk_n	Ставка {0}, мера риска {1}.\n
 market.refund_of_if_nobody_on_your	Вернут {0}, если никто из ваших не подтвердит весть на месте
 market.refund_s	вернут {0}, {1} с
@@ -578,317 +578,317 @@ market.remove_bounty	Снять посул
 market.repaid_overdue_n	Возвращено {0}, просрочено {1}.\n
 market.returning	, на обратном пути
 market.second_instalment_due_in_s	вторая доля {0}, до срока {1} с
-market.select_a_deal_to_see_its	Изберите уговор, дабы узнать условия
+market.select_a_deal_to_see_its	Ткните в уговор, пока мелкий почерк не стёрся
 market.sell	Продать
 market.sell_2	Продать 
-market.sell_order	Прошение о продаже
-market.sell_report	Продажа вести
+market.sell_order	Сбываю товар
+market.sell_report	Торговля слухами
 market.seller_trust_coins	№{0} торговец {1} (доверие {2}) · {3}, монет {4}, 
 market.seller_trust_held_n	Доверие к торговцу {0}, удержано {1}.\n
 market.skill	Умение {0} · {1}, {2}
-market.someone_else_s_deal	Чужой уговор
+market.someone_else_s_deal	Ваша здесь только зависть
 market.someone_else_s_deal_2	сей уговор чужой
-market.stomach_full	Утроба полна
+market.stomach_full	В утробе мест нет
 market.stomach_full_2	утроба полна
 market.stone	камень
-market.supply	ПРЕДЛОЖЕНИЕ
+market.supply	НЕСУТ
 market.teacher_skill_to_level_coins	наставник {0} · умение {1} до ступени {2}, монет {3}
-market.terms_unmet	Условия не соблюдены
+market.terms_unmet	Слово дали, дела не видно
 market.terms_unmet_2	условия не соблюдены
-market.the_entire_treasury_covers_arrears	За просрочку отвечает вся казна
-market.the_second_instalment_is_paid_only	Вторую долю выплатят, лишь если община вырастет, иначе вернут.\nС гибелью общины остаток долга пропадёт.
-market.the_seller_is_paid_for_deliveries	Торговцу заплатят за доставленное, остаток вернут плательщику
-market.to_pay	К уплате 
-market.to_receive	Причитается 
-market.too_far_away	Далековато
+market.the_entire_treasury_covers_arrears	Просрочит один — отдувается вся казна
+market.the_second_instalment_is_paid_only	Вторую долю дадут, коли община вырастет, иначе вернут.\nСгинет община — долг разделит её судьбу.
+market.the_seller_is_paid_for_deliveries	За доставленное заплатят торговцу, остальное вернут плательщику
+market.to_pay	Вынуть из мошны 
+market.to_receive	Положить в мошну 
+market.too_far_away	Далековато для рукопожатия
 market.too_far_away_2	далековато
-market.too_many_deals	Слишком много уговоров
-market.too_many_lots_of_this_item	Слишком много лотов с сим товаром
+market.too_many_deals	Уговоров больше, чем рук
+market.too_many_lots_of_this_item	Уж весь прилавок в вашем товаре
 market.too_many_open_deals	слишком много открытых уговоров
-market.too_many_requests	Слишком много прошений
-market.too_many_requests_2	прошения идут слишком часто
+market.too_many_requests	Писарь один, а вас много
+market.too_many_requests_2	дайте чернилам высохнуть
 market.treasury	казна
 market.trust_held_s	доверие {0}, залог {1}, срок {2} с
 market.undelivered_goods_refunded	за недоставленное деньги воротят
-market.unknown_order_type	Вид прошения неведом
+market.unknown_order_type	Писарь такой бумаги не видывал
 market.unused_funds_return_to_student	. За несостоявшиеся уроки деньги вернут ученику{0}
-market.usual_worldwide_supply	В мире как водится
-market.vault	кладовая
-market.view_only_body_dead	Лишь осмотр, тело бездыханно
-market.view_only_exchange_unavailable	Лишь осмотр, торжище покуда недоступно
+market.usual_worldwide_supply	Сколько водится испокон веков
+market.vault	Закрома
+market.view_only_body_dead	Покойникам позволено прицениться
+market.view_only_exchange_unavailable	Глядеть можно, торговать покуда нет
 market.volume	Количество
 market.volume_2	КОЛИЧЕСТВО
 market.withdraw	Отозвать
 market.withdraw_lesson	Отмена урока
-market.you_have_no_deals	У вас нет уговоров
-market.your_deals	ВАШИ УГОВОРЫ
+market.you_have_no_deals	Вы пока никому ничего не обещали
+market.your_deals	ВАШИ ОБЕЩАНИЯ
 market.your_order	ВАШЕ ПРОШЕНИЕ
 market.your_orders	ВАШИ ПРОШЕНИЯ
-menu.back	Воротиться
+menu.back	Восвояси
 menu.cancel	Отречь
-menu.check_the_ip_address	Сверьте IP-адрес
+menu.check_the_ip_address	Сверьте IP. Одной цифрой промахнётесь — и вы у соседей.
 menu.confirm	Утвердить
-menu.connect	Примкнуть
-menu.connecting	Устанавливаем связь…
-menu.connection_cancelled	Связь отменена
-menu.continue	Продолжить путь
-menu.could_not_connect	Связь установить не вышло
+menu.connect	Набиться в гости
+menu.connecting	Стучимся в ворота…
+menu.connection_cancelled	Передумали у порога
+menu.continue	Опять за своё
+menu.could_not_connect	Стучали долго. За дверью притворились лесом.
 menu.create	Сътворить
-menu.disconnect	Разомкнуть связь
-menu.enter_a_world_name_from_the	Назовите доступный мир из перечня
-menu.host	Хозяин игры
-menu.my_address	Мой адрес
+menu.disconnect	Уйти по-английски
+menu.enter_a_world_name_from_the	Назовите мир из списка сотворённых
+menu.host	Хлебосол
+menu.my_address	Где я живу
 menu.network	Потеха вкупе
-menu.network_transport_unavailable	Сетевой транспорт недоступен
-menu.network_unavailable	Нет доступа к сети
+menu.network_transport_unavailable	Сетевой ямщик без лошади
+menu.network_unavailable	Меж мирами распутица
 menu.play	Бродить один-оденешенек
 menu.quit	Изыти с игры
-menu.saved_world_to_launch	Имя сбережённого мира для запуска
+menu.saved_world_to_launch	Какой мир показать гостям
 menu.server	Сервер
-menu.server_address	Адрес сервера
-menu.server_started	Сервер в действии
+menu.server_address	Куда стучать
+menu.server_started	Ворота настежь, сервер запущен
 menu.settings	Предписания божьи
-menu.test	Проба
-menu.worlds	Миры
-pause.could_not_save_world	Мир сберечь не вышло
-pause.main_menu	К главному выбору
-pause.paused	ПЕРЕДЫШКА
-pause.save	Сберечь
-pause.world_saved	Мир сбережён
-settings.display_and_controls	Экран и управление
-settings.effects	Звуковые эффекты
-settings.frame_rate	Кадров за секунду
-settings.fullscreen	Во весь экран
-settings.graphics	Облик мира
-settings.grass	Травы
-settings.grass_density	Густота трав
-settings.grass_shadows	Тени от трав
-settings.high	Высокое
+menu.test	А что если
+menu.worlds	Миры сии
+pause.could_not_save_world	Мир не влез в летопись
+pause.main_menu	К истокам
+pause.paused	ПУСТЬ МИР ПОДОЖДЁТ
+pause.save	Увековечить
+pause.world_saved	Мир сбережён. Можно чудить дальше.
+settings.display_and_controls	Куда глядеть и чем жать
+settings.effects	Грохот и шорох
+settings.frame_rate	Мгновений в секунду
+settings.fullscreen	На всю стену
+settings.graphics	Благолепие
+settings.grass	Муравушка
+settings.grass_density	Густота муравушки
+settings.grass_shadows	Тень от былинки
+settings.high	Боярское
 settings.language	Язык
-settings.low	Скромное
-settings.master_volume	Громкость всех звуков
-settings.medium	Обыкновенное
-settings.music	Наигрыши
-settings.off	Выкл
-settings.on	Вкл
-settings.particles	Частицы
-settings.quality	Качество облика
-settings.resolution	Разрешение экрана
-settings.restore_defaults	Вернуть исходный лад
-settings.shadows	Тени
+settings.low	Крестьянское
+settings.master_volume	Громогласность
+settings.medium	Купеческое
+settings.music	Гусли и прочее
+settings.off	Ни-ни
+settings.on	Да будет
+settings.particles	Пыль в глаза
+settings.quality	Степень роскоши
+settings.resolution	Сколько точек видит око
+settings.restore_defaults	Вернуть как при сотворении
+settings.shadows	Тёмные двойники
 settings.size	{0} × {1}
-settings.sound	Звучание
-settings.touch_controls	Управление касанием
-settings.ultra	Наивысшее
-settings.unlimited	Без предела
-settings.vertical_sync	Вертикальная синхронизация
-skills.already_in_graph	Уже в сплетении умений
-skills.attack	нападение
-skills.auto_links_off	Автосвязи выкл
-skills.auto_links_on	Автосвязи вкл
-skills.available_links	Связей в запасе · 
-skills.branch_pruned	Отсечённая ветвь
-skills.branch_pruned_here	Здесь ветвь отсечена
-skills.call	клич
-skills.cannot_prune_the_first_skill_s	Ветвь с первым умением отсекать нельзя
-skills.care	Попечение
-skills.carrying_capacity	Посильная ноша
-skills.construction	возведение
-skills.cost	 (плата 
-skills.crafting	ремесло
-skills.create_link_cost	Связать (плата 
-skills.damage_taken	Урон по телу
-skills.decay_in_cycles	Угасание в кольцах ×
-skills.detection_radius	Дальность чутья
-skills.digestion	Пищеварение
-skills.eating_speed	Быстрота трапезы
-skills.endurance	Выносливость
-skills.energy_capacity	Запас сил
-skills.feeding	трапеза
-skills.fertility	Плодовитость
-skills.fit_graph	Уместить граф
-skills.flight	Полёт
-skills.floor	, нижний порог 
-skills.focus	  сосредоточение ×
-skills.food_transfer	Передача снеди
+settings.sound	Что в ушах
+settings.touch_controls	Тыкать перстом
+settings.ultra	Царское
+settings.unlimited	Сколько печь потянет
+settings.vertical_sync	Равнение по вертикали
+skills.already_in_graph	Уже вплетено в судьбу
+skills.attack	рукоприкладство
+skills.auto_links_off	Вязать вручную
+skills.auto_links_on	Вяжется само
+skills.available_links	Свободных уз · 
+skills.branch_pruned	Ветвь на пеньке
+skills.branch_pruned_here	Тут уже прошлись топором
+skills.call	вопль
+skills.cannot_prune_the_first_skill_s	Первый сук не рубят. Вы на нём сидите.
+skills.care	Нянькино дело
+skills.carrying_capacity	Сколько горб снесёт
+skills.construction	зодчество
+skills.cost	 (мзда 
+skills.crafting	рукоделие
+skills.create_link_cost	Связать (мзда 
+skills.damage_taken	Сколько влетает
+skills.decay_in_cycles	Забвение в кольцах ×
+skills.detection_radius	Дальность носа
+skills.digestion	Внутренняя кухня
+skills.eating_speed	Прожорливость в минуту
+skills.endurance	Крепость духа
+skills.energy_capacity	Удаль про запас
+skills.feeding	чревоугодие
+skills.fertility	Планы на внуков
+skills.fit_graph	Узреть целиком
+skills.flight	Спор с землёй
+skills.floor	, ниже не пасть 
+skills.focus	  прищур ×
+skills.food_transfer	Делёж обеда
 skills.frozen	, рост замер
-skills.group_bonus	Прибавка от группы
-skills.group_growth	Прибавка к росту в группе ×
-skills.hauling	Ноша
-skills.healing_at_rest	Исцеление в покое
-skills.health_capacity	Запас здравия
-skills.idle	покой
-skills.inactive	 · силы не имеет
-skills.learn_via	Постичь через 
-skills.learned	Постигнуто
+skills.group_bonus	Польза знакомства
+skills.group_growth	За компанию ×
+skills.hauling	Горбовая служба
+skills.healing_at_rest	Лёжка лечебная
+skills.health_capacity	Запас шкур
+skills.idle	великое ничегонеделание
+skills.inactive	 · для красоты
+skills.learn_via	Постичь при помощи 
+skills.learned	Уразумели
 skills.level	Ступень 
-skills.link_required	Надобна связь
-skills.link_to_learn_a_neighbouring_skill	Свяжите с соседним умением, дабы постичь его
-skills.link_to_learned_skill_required	Нужна связь с постигнутым умением
-skills.linked_grows_with_practice	Связано, растёт от упражнений
-skills.menace	Угроза
-skills.movement	движение
-skills.moving_nest	перенос гнезда
+skills.link_required	Концы не сходятся
+skills.link_to_learn_a_neighbouring_skill	Протяните нить к соседнему умению. Авось и до него дойдёт.
+skills.link_to_learned_skill_required	Привяжите к чему-нибудь знакомому
+skills.linked_grows_with_practice	Нить есть, дело за делом
+skills.menace	Лихой вид
+skills.movement	шевеление
+skills.moving_nest	новоселье
 skills.neighbours	  соседи ×
 skills.new_link	Путь к новой связи · 
-skills.nnext_level	\nСледующая ступень 
-skills.no_direct_effect_yet	Покуда нет прямого действия
-skills.no_link_to_a_learned_skill	Нет связи с постигнутым умением
-skills.no_links_the_bar_shows_progress	Связей нет. Шкала показывает, далеко ли до новой.
-skills.no_training_actions	Нет дел для упражнения
-skills.offspring_care	попечение о потомстве
-skills.one_skill_must_already_be_learned	Одно из умений надлежит сперва постичь
-skills.peak	Вершина 
-skills.pickup	сбор с земли
-skills.placement	размещение
-skills.prune	Отсечь
-skills.prune_branch_skills_freeze_until_restored	Отсечь ветвь? Умения замрут, покуда ветвь не вернёте.
-skills.prune_for_free	Отсечь без платы
-skills.reproduction_cost	Затраты на продолжение рода
-skills.reserves	Припасы
-skills.rest	передышка
-skills.rest_2	Передышка
-skills.restore_branch_cost	Вернуть ветвь (плата 
-skills.restore_branch_via	Восстановить ветвь через 
-skills.running_speed	Быстрота бега
-skills.scent	Чутьё
-skills.select_a_skill_or_link_to	Изберите умение либо связь нажатием. Для сдвига тяните поле. Колесо меняет масштаб.
-skills.skills_in_cycles_fade_slower_and	В кольце связей умения медленнее угасают и могут быстрее расти
-skills.storage	Хранение
-skills.storage_efficiency	Отдача от хранения
-skills.strike_cooldown	Передышка меж ударами
-skills.strike_power	Мощь удара
-skills.swimming	Плавание
-skills.talent	Дарование 
-skills.tempo	Ритм
-skills.this_is_the_branch_s_only	На сей связи держится вся ветвь. Отсечёте — её умения замрут, прочие станут расти скорее.
-skills.toughness	Стойкость
-skills.training	Упражнение · 
-skills.transfer	передача
-skills.unknown_action	дело неведомое
-skills.vitality	Живучесть
-skills.walking	Ходьба
-skills.walking_energy_cost	Убыль сил при ходьбе
+skills.nnext_level	\nКогда поумнеете 
+skills.no_direct_effect_yet	Пока одно название, зато какое
+skills.no_link_to_a_learned_skill	До знакомого умения нить не дотянулась
+skills.no_links_the_bar_shows_progress	Связей нет. Шкала покажет, когда появится первая полезная связь.
+skills.no_training_actions	Упражняться не в чем. Редкий дар.
+skills.offspring_care	хлопоты с мелюзгой
+skills.one_skill_must_already_be_learned	Сперва извольте знать хоть что-нибудь одно
+skills.peak	Выше всего 
+skills.pickup	собирательство
+skills.placement	раскладывание
+skills.prune	Рубануть
+skills.prune_branch_skills_freeze_until_restored	Рубим сук? Умения на нём заснут, пока не прирастите обратно.
+skills.prune_for_free	Махнуть задаром
+skills.reproduction_cost	Во что обходятся дети
+skills.reserves	Заначки
+skills.rest	лежание
+skills.rest_2	Лёжка
+skills.restore_branch_cost	Прирастить сук (мзда 
+skills.restore_branch_via	Прирастить через 
+skills.running_speed	Прыть при бегстве
+skills.scent	Нюх на неприятности
+skills.select_a_skill_or_link_to	Ткните в умение или нить. Тяните поле мышью. Колесом приблизите мудрость, если сама не идёт.
+skills.skills_in_cycles_fade_slower_and	В кольце умения забываются медленнее и порой растут быстрее. Круговая порука.
+skills.storage	Хомячество
+skills.storage_efficiency	Сколько добра не пропало
+skills.strike_cooldown	Время между оплеухами
+skills.strike_power	Весомость довода
+skills.swimming	Умение не тонуть
+skills.talent	Искра божья 
+skills.tempo	Частота доводов
+skills.this_is_the_branch_s_only	Ветвь висит на одной нитке. Обрубите — тут всё замрёт, зато на прочих сучьях дело пойдёт живее.
+skills.toughness	Толщина шкуры
+skills.training	Отчего умнеют · 
+skills.transfer	из лап в лапы
+skills.unknown_action	неведомое ремесло
+skills.vitality	Упрямство плоти
+skills.walking	Перестановка ног
+skills.walking_energy_cost	Цена прогулки
 skills.windows	Окна
-slot.anywhere	 где угодно · 
-slot.average_return_per_coins	Средний возврат со 100 монет · 
-slot.balance	На счету
-slot.bank	Банк игры
-slot.bet	Ставка
-slot.bet_2	, ставка 
-slot.bet_limit	Предел ставки
-slot.bet_limit_2	Предел ставки 
-slot.bet_rejected	Станок не берёт ставку
+slot.anywhere	 где попало · 
+slot.average_return_per_coins	Из сотни монет в среднем домой вернётся · 
+slot.balance	В мошне
+slot.bank	Брюхо станка
+slot.bet	Чем рискнём
+slot.bet_2	, на кону 
+slot.bet_limit	Больше не берём
+slot.bet_limit_2	Ставить не больше 
+slot.bet_rejected	Станок воротит нос от ставки
 slot.bonus	x2 - даровых игр {0}\nx3 - даровых игр {1}\nx4 - даровых игр {2}\nx5 - даровых игр {3}
-slot.coins_per_line	Монет на линию
-slot.free_spin	Даровая игра 
-slot.free_spins	даровых игр · 
-slot.insufficient_bank_funds	В банке игры недостаёт денег
+slot.coins_per_line	Монет на ряд
+slot.free_spin	За счёт заведения · 
+slot.free_spins	за счёт заведения · 
+slot.insufficient_bank_funds	В банке осталось эхо
 slot.lines	Линии
-slot.machine_busy	Станок занят
-slot.machine_did_not_respond	Станок не отозвался
-slot.machine_too_far_away	До станка далеко
-slot.machine_unavailable	Станок покуда недоступен
-slot.machines_disabled_in_this_world	В сем мире игровые станки отключены
-slot.no_machine_nearby	Поблизости станка нет
-slot.no_win	Выигрыша нет
-slot.payouts_per_row	ПЛАТА ЗА РЯД
-slot.replaces_any_prize_symbol	Заменит любой призовой знак
-slot.spin	Вращать
-slot.treasury	Казна
-slot.wild	Заменяет прочие знаки\nx5 - 
-slot.winnings	Выигрыш 
-terminal.submit	Подать
-terminal.title	ПРИКАЗНАЯ СТРОКА
-view.block_readiness	Готовность заслона
+slot.machine_busy	У станка уже есть кормилец
+slot.machine_did_not_respond	Станок сделал вид, что он просто камень
+slot.machine_too_far_away	До станка монета не долетит
+slot.machine_unavailable	Станок пересчитывает ваши деньги
+slot.machines_disabled_in_this_world	В сем мире азарт велено тратить на охоту
+slot.no_machine_nearby	Поблизости некому проиграть
+slot.no_win	Выиграло заведение
+slot.payouts_per_row	ЧТО СУЛЯТ ЗА РЯД
+slot.replaces_any_prize_symbol	Прикидывается любым призовым знаком
+slot.spin	Крутануть
+slot.treasury	Государев карман
+slot.wild	За всех сойдёт\nx5 - 
+slot.winnings	Станок отдал 
+terminal.submit	Изречь
+terminal.title	ПАЛАТА ВЕЛЕНИЙ
+view.block_readiness	Когда заслониться
 view.chronicle	Летописание
-view.colony_needs	Нужды общины
-view.craft_calculation	Ремесленный расчёт
-view.damage_and_speech	Урон и речь
-view.deed_sound	Звук деяния
-view.dodge_readiness	Готовность уклона
+view.colony_needs	Опять им что-то надо
+view.craft_calculation	Гадание по стружке
+view.damage_and_speech	Кто что сказал и чем ударил
+view.deed_sound	Перезвон по случаю подвига
+view.dodge_readiness	Когда отскочить
 view.events	Вести
-view.everywhere	Повсюду
-view.hidden_elements_can_be_restored_at	Скрытое можно вернуть во всякое время
-view.hunger_cold_wounds	Глад, стужа, раны
-view.large	Великий
-view.mining_time	Срок добычи
-view.music_when_thriving	Наигрыши в пору достатка
-view.near_body	При теле
-view.normal	Обыкновенный
-view.on_screen	На экране
-view.radio	Радио
-view.reset_all	Вернуть всё как было
-view.slot_machine	Игровой станок
-view.small	Малый
-view.sound	ЗВУЧАНИЕ
-view.strike_lines	Следы ударов
-view.strike_readiness	Готовность к удару
+view.everywhere	Куда ни глянь
+view.hidden_elements_can_be_restored_at	С глаз долой не значит с концами. Всё спрятанное можно вернуть.
+view.hunger_cold_wounds	Глад, хлад и прочие беды
+view.large	Во весь глаз
+view.mining_time	Сколько ещё долбить
+view.music_when_thriving	Гусли, коли жить хорошо
+view.near_body	При тушке
+view.normal	В самый раз
+view.on_screen	Перед очами
+view.radio	Голоса из ящика
+view.reset_all	Как было до меня
+view.slot_machine	Однорукий сосед
+view.small	С ноготок
+view.sound	ЧТО СЛЫШНО
+view.strike_lines	Следы доводов
+view.strike_readiness	Когда дать сдачи
 window.close	Затворить
 window.view	Облик
-worlds.apply_speed_and_population	Утвердить скорость и численность
-worlds.autosave	Сберегать автоматически
-worlds.buildings	Строения
-worlds.colony_knowledge	Знания общины
-worlds.colony_splitting	Разделение общин
-worlds.continue_n	Продолжить путь\n
-worlds.could_not_create_world	Сотворить мир не вышло
-worlds.could_not_delete_world	Удалить мир не вышло
-worlds.could_not_enter_world	Войти в мир не вышло
-worlds.could_not_load_world	Загрузить мир не вышло
-worlds.could_not_save_or_close_world	Сберечь либо закрыть мир не вышло
+worlds.apply_speed_and_population	Утвердить темп и поголовье
+worlds.autosave	Памятливость мира
+worlds.buildings	Хоромы и сараи
+worlds.colony_knowledge	Коллективный разум
+worlds.colony_splitting	Семейные раздоры
+worlds.continue_n	Опять за своё\n
+worlds.could_not_create_world	На сей мир глины не хватило
+worlds.could_not_delete_world	Мир уцепился за край корзины
+worlds.could_not_enter_world	Мир заперся изнутри
+worlds.could_not_load_world	Мир застрял между страниц
+worlds.could_not_save_or_close_world	Мир не удалось сберечь либо затворить
 worlds.count.few	мира
 worlds.count.many	миров
 worlds.count.one	мир
 worlds.count.other	миров
-worlds.creature_limit	Предел числа существ
-worlds.current	 (нынешний)
-worlds.data_unavailable	Нет доступа к сведениям
+worlds.creature_limit	Сколько тварей терпит земля
+worlds.current	 (вы здесь)
+worlds.data_unavailable	Писарь сел на бумаги
 worlds.delete	Стереть
 worlds.delete_world	Стереть мир
-worlds.delete_world_and_its_saves	Стереть мир «{0}» со всеми сохранениями?
-worlds.difficulty	Трудность
-worlds.disabled	Отключено
-worlds.easy	Щадящая
-worlds.economy	Хозяйство
-worlds.edit	Переменить
+worlds.delete_world_and_its_saves	Стереть мир «{0}» со всеми сохранениями? Даже в байках не останется.
+worlds.difficulty	Мера мытарств
+worlds.disabled	Авось запомню сам
+worlds.easy	Как у бабушки
+worlds.economy	Кому сколько должны
+worlds.edit	Перекроить
 worlds.enter	Вступить
-worlds.enter_a_world_name_without_reserved	Дайте миру имя без служебных знаков
-worlds.enter_numbers_for_speed_and_population	Задайте числами скорость и численность
-worlds.extreme	Предельная
+worlds.enter_a_world_name_without_reserved	Нареките мир без служебных знаков. Они нынче на службе.
+worlds.enter_numbers_for_speed_and_population	Скорость и поголовье укажите цифрами. «Много» не число.
+worlds.extreme	За что мне это
 worlds.generation	{0}   Колено {1}
-worlds.hard	Суровая
+worlds.hard	Через тернии
 worlds.limit	{0}
-worlds.load_error	Сбой при загрузке
-worlds.loading	Загружаем…
-worlds.mating_loci	Локусы спаривания
-worlds.menu	Выбор
+worlds.load_error	Подвода с миром опрокинулась
+worlds.loading	Раскатываем твердь…
+worlds.mating_loci	Тонкости сватовства
+worlds.menu	Куда податься
 worlds.min	5 мин
 worlds.min_2	2 мин
 worlds.min_3	1 мин
-worlds.name_changed	Имя переменено
-worlds.name_taken_or_world_unavailable	Имя занято либо мир недоступен
-worlds.new_world	Мир новый
-worlds.no_saved_worlds_yet	Сбережённых миров покуда нет
-worlds.normal	Обыкновенная
-worlds.periodic_genotype_overwrite	Периодическая перезапись генотипа
-worlds.player_stress	Смятение игрока
-worlds.remove_invalid_characters_from_the_world	Сверьте имя мира, уберите недозволенные знаки
-worlds.rename	Дать иное имя
-worlds.rivers	Реки
+worlds.name_changed	Мир отзывается на новое имя
+worlds.name_taken_or_world_unavailable	Имя занято либо мир не подаёт признаков жизни
+worlds.new_world	Мир с нуля
+worlds.no_saved_worlds_yet	Мир ещё не создан. А вы уже в меню.
+worlds.normal	Как у людей
+worlds.periodic_genotype_overwrite	Перепись наследственности
+worlds.player_stress	Нервишки ваши
+worlds.remove_invalid_characters_from_the_world	В имени мира завелись запрещённые знаки
+worlds.rename	Перекрестить
+worlds.rivers	Вода, что бежит
 worlds.s	30 с
 worlds.s_2	15 с
-worlds.save_and_return	Сберечь и воротиться
-worlds.save_changed_select_world_again	Сохранение переменилось, изберите мир сызнова
-worlds.settings_applied	Параметры утверждены
-worlds.shelters	Укрытия
-worlds.social_relief	Снятие смятения в общении
+worlds.save_and_return	Сберечь и восвояси
+worlds.save_changed_select_world_again	Пока вы думали, сохранение изменилось. Изберите мир сызнова.
+worlds.settings_applied	Да будет так
+worlds.shelters	Где пересидеть
+worlds.social_relief	Легчает за беседой
 worlds.speed	{0:F2}
-worlds.stress_contagion	Заразность смятения
-worlds.stress_sources	Источники смятения
-worlds.structures	Структуры
-worlds.time_scale	Ход времени
-worlds.train_transplant_guests	Обучение гостей трансплантата
-worlds.wait_for_loading_to_finish	Дождитесь, пока мир загрузится
-worlds.world_name	Имя мира
-worlds.world_name_already_taken	Мир с сим именем уже есть
+worlds.stress_contagion	Паника за компанию
+worlds.stress_sources	Отчего дёргается глаз
+worlds.structures	Что понатыкано
+worlds.time_scale	Прыть времён
+worlds.train_transplant_guests	Уроки для пришлых
+worlds.wait_for_loading_to_finish	Не торопите мир. Даже у вечности есть очередь.
+worlds.world_name	Как наречём
+worlds.world_name_already_taken	Мир с таким именем уже есть. Он был первым.
