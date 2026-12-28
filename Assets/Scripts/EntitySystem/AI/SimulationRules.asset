@@ -242,7 +242,6 @@ MonoBehaviour:
   biosphereTimeScale: 4
   biosphereFarTicks: 2
   biosphereViewEnabled: 1
-  biosphereViewPanel: 1
   biosphereViewRadius: 120
   biosphereViewRefreshDistance: 20
   biosphereViewMaxInstances: 60000
@@ -677,9 +676,9 @@ MonoBehaviour:
   cameraHeldDragThresholdPixels: 48
   cameraInvertDragYaw: 1
   cameraInvertDragPitch: 1
-  cameraPivotHeight: 7
+  cameraPivotHeight: 5
   cameraDistanceMax: 50
-  cameraDistanceMin: 5
+  cameraDistanceMin: 3
   cameraTerrainClearance: 2
   chronicleWinterSeconds: 300
   chronicleSickSeconds: 20
@@ -1023,6 +1022,8 @@ MonoBehaviour:
   dodgeSeconds: 0.7
   dodgeEnergyCost: 3
   stanceCooldown: 1.5
+  blowKnockbackSpeed: 12
+  blowKnockbackSeconds: 0.25
   strikeArcDegrees: 100
   lungeDistance: 14
   strikeChargeEnabled: 1
@@ -2982,6 +2983,69 @@ MonoBehaviour:
   restReliefCap: 0.012
   helpLogSize: 8
   helpBalanceTau: 300
+  spatialMemoryEnabled: 1
+  spatialAdaptiveCapacity: 1
+  spatialReinforcement: 1
+  spatialCapacity: 256
+  spatialLandmarks: 16
+  spatialEvictionSamples: 8
+  spatialHistory: 8
+  spatialCellSize: 4
+  spatialMinConfidence: 0.05
+  spatialHalfLife: 600
+  spatialTerrainLife: 1200
+  spatialObstacleLife: 1200
+  spatialRouteLife: 1800
+  spatialFoodLife: 180
+  spatialFuelLife: 300
+  spatialMaterialLife: 600
+  spatialWarmthLife: 120
+  spatialShelterLife: 900
+  spatialDangerLife: 300
+  spatialBlockLife: 15
+  spatialLearning: 0.45
+  spatialVariation: 0.4
+  spatialObservationInterval: 2
+  spatialRetrySeconds: 45
+  spatialAdvice: 0.6
+  spatialHeatScale: 1
+  spatialSwitchMargin: 0.3
+  spatialDemandWeight: 3
+  spatialStoneNeed: 0.4
+  spatialLoopLimit: 2
+  spatialEscapeWeight: 2
+  spatialPartialPaths: 1
+  spatialSmoothing: 1
+  spatialDiagonal: 1
+  spatialWindowBudget: 4096
+  spatialWorkspaces: 32
+  spatialUrgentBurst: 3
+  spatialExpansions: 32
+  spatialHeuristic: 1.2
+  spatialMaxHeuristic: 1.8
+  spatialUnfamiliar: 0.25
+  spatialFamiliar: 0.7
+  spatialReplanSeconds: 2
+  spatialChangeThreshold: 0.3
+  spatialProgressSeconds: 3
+  spatialSmoothingSteps: 4
+  spatialProgress: 0.25
+  spatialTerrainCost: 1
+  spatialSlopeCost: 1
+  spatialEnergyCost: 0.5
+  spatialRiskCost: 4
+  spatialColdCost: 0.6
+  spatialUnknownCost: 1.5
+  spatialFailureCost: 5
+  spatialReturnCost: 0.5
+  spatialPersistence: 0.65
+  spatialNovelty: 1
+  spatialRecentPenalty: 2
+  spatialJitter: 0.35
+  spatialIntentSeconds: 4
+  spatialFrontierSamples: 16
+  spatialFrontierInterval: 2
+  spatialExploreAdvice: 0.25
   stressSourcesEnabled: 1
   socialReliefEnabled: 1
   helpLogEnabled: 1
