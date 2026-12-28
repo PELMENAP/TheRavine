@@ -49,6 +49,36 @@ public sealed class ClientGraphics : IClientGraphics
     private bool waterDepthNormals, waterDepthNormalsOnly;
 
     public string ReflectionStatus => reflection.Describe();
+    public string VisibilityStatus => VisibilityRuntime.Describe();
+
+    public bool SetVisibilityOverride(string key, string value)
+    {
+        VisibilityConfig cfg = VisibilityRuntime.Config;
+        if (!VisibilityResolver.TryParseOverride(ref cfg, key, value)) return false;
+        if (cfg.FreezeDebugCamera && !VisibilityRuntime.HasFrozenCamera && Camera.main != null)
+        {
+            var snap = new CameraFrustumState();
+            snap.Update(Camera.main, Current);
+            if (snap.Valid) VisibilityRuntime.CaptureFrozenCamera(in snap);
+        }
+        VisibilityRuntime.SetConfig(in cfg, true);
+        return true;
+    }
+
+    public bool SetVisibilityMode(string mode)
+    {
+        VisibilityConfig cfg = VisibilityRuntime.Config;
+        GraphicsPreset preset = applied ? options.Preset : GraphicsOptions.Initial;
+        if (!VisibilityResolver.TryApplyMode(ref cfg, mode, preset)) return false;
+        VisibilityRuntime.SetConfig(in cfg, !string.Equals(mode, "preset", StringComparison.OrdinalIgnoreCase));
+        return true;
+    }
+
+    public void ResetVisibility()
+    {
+        GraphicsPreset preset = applied ? options.Preset : GraphicsOptions.Initial;
+        VisibilityRuntime.ClearOverride(preset);
+    }
 
     public void SetReflections(ReflectionChoice choice)
     {
@@ -149,6 +179,7 @@ public sealed class ClientGraphics : IClientGraphics
             options.Scale != next.Scale || options.Shadows != next.Shadows;
         applied = true;
         options = next;
+        VisibilityRuntime.ApplyPreset(next.Preset);
         RestoreCamera();
         if (pipelineChanged) ConfigurePipeline();
         resetHistory = true;
@@ -521,6 +552,7 @@ public sealed class ClientGraphics : IClientGraphics
         trace.Stop();
         ReleaseWorld();
         reflection.Reset();
+        VisibilityRuntime.Reset();
         requestedLighting = LightingMode.Existing;
         lighting = default;
         if (volume != null)

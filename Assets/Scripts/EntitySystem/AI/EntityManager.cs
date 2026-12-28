@@ -9,6 +9,7 @@ using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Profiling;
+using TheRavine.Base;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.EntityControl.Virology;
@@ -73,7 +74,16 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     [SerializeField] private float cullAxisMargin = 8f;
     [SerializeField, Min(0f)] private float labelRadius = 48f;
     [SerializeField, Range(0f, 0.5f)] private float labelHysteresis = 0.15f;
+    [SerializeField, Min(0.1f)] private float agentBoundsRadius = 1.5f;
+    [SerializeField, Min(0.1f)] private float agentBoundsHeight = 3.5f;
+    [SerializeField, Min(0f)] private float agentFootMargin = 0.5f;
+    [SerializeField, Min(16)] private int parallelCullThreshold = 64;
     private Camera _cullCamera;
+    private TheRavine.Base.CameraFrustumState _agentFrustum;
+    private NativeArray<int> _agentCullSlots;
+    private NativeArray<byte> _agentCullPrev;
+    private NativeArray<byte> _agentCullResults;
+    private int _lastVisibilityFrame = -1;
     private MapGenerator _map;
     private FireEvent _fire;
     private int _fireStepSeen = -1;
@@ -322,6 +332,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _motion.Step(agentAudioStride);
         StampAgents(SimulationClock.DeltaTime);
         TreadAgents(SimulationClock.DeltaTime);
+        if (GraphicsDeviceAvailability.HasDevice) UpdateVisibility();
         TickSnapshots();
         TickCaravanViews();
     }
@@ -1284,7 +1295,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _trader?.Tick(_colonies, SimulationClock.TimeD);
         SweepSkills();
         SolveSkills();
-        UpdateVisibility();
+        if (!GraphicsDeviceAvailability.HasDevice) UpdateVisibility();
 
         float now = SimulationClock.Time;
         if (now >= _nextGenerationTime)
@@ -1659,14 +1670,40 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         RunFlocking();
     }
 
+    private void EnsureAgentCullBuffers(int count)
+    {
+        if (_agentCullSlots.IsCreated && _agentCullSlots.Length >= count) return;
+        int cap = math.ceilpow2(math.max(count, 64));
+        if (_agentCullSlots.IsCreated) _agentCullSlots.Dispose();
+        if (_agentCullPrev.IsCreated) _agentCullPrev.Dispose();
+        if (_agentCullResults.IsCreated) _agentCullResults.Dispose();
+        _agentCullSlots = new NativeArray<int>(cap, Allocator.Persistent);
+        _agentCullPrev = new NativeArray<byte>(cap, Allocator.Persistent);
+        _agentCullResults = new NativeArray<byte>(cap, Allocator.Persistent);
+    }
+
     private void UpdateVisibility()
     {
         if (!cullOutsideActiveChunks || _map == null) return;
+        int currentFrame = Time.frameCount;
+        if (currentFrame == _lastVisibilityFrame) return;
+        _lastVisibilityFrame = currentFrame;
+
+        bool diag = TheRavine.Base.VisibilityDiagnostics.Enabled;
+        long start = diag ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
+        if (diag) TheRavine.Base.VisibilityDiagnostics.EnsureFrame(currentFrame);
+        if (TheRavine.Base.VisibilityDebugOverlay.IsEnabled) TheRavine.Base.VisibilityDebugOverlay.BeginFrame(currentFrame);
 
         if (_cullCamera == null) _cullCamera = Camera.main;
         if (_cullCamera != null)
         {
-            UpdateVisibilityByCamera(_cullCamera);
+            if (TheRavine.Base.VisibilityRuntime.Effective.Agent3DCulling)
+                UpdateVisibility3D(_cullCamera, diag);
+            else
+                UpdateVisibilityByCamera(_cullCamera, diag);
+            if (diag)
+                TheRavine.Base.VisibilityDiagnostics.Current.CpuAgentCullMs +=
+                    (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             return;
         }
 
@@ -1688,7 +1725,149 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         }
     }
 
-    private void UpdateVisibilityByCamera(Camera cam)
+    private void UpdateVisibility3D(Camera cam, bool diag)
+    {
+        int count = _entities.Count;
+        if (count == 0) return;
+
+        using var scope = TheRavine.Base.VisibilityDiagnostics.AgentCullMarker.Auto();
+        ref readonly var cfg = ref TheRavine.Base.VisibilityRuntime.Config;
+        ref readonly var eff = ref TheRavine.Base.VisibilityRuntime.Effective;
+
+        float renderScale = 1f;
+        if (ServiceLocator.Services.TryGet(out GlobalSettingsController settingsCtrl) && settingsCtrl.Graphics != null)
+            renderScale = settingsCtrl.Graphics.Current;
+        _agentFrustum.Update(cam, renderScale);
+        if (!_agentFrustum.Valid)
+        {
+            UpdateVisibilityByCamera(cam, diag);
+            return;
+        }
+
+        float radius = math.max(agentBoundsRadius, 0.25f) + cfg.BoundsMargin * 0.25f;
+        float height = math.max(agentBoundsHeight, 0.5f) + cfg.AnimationMargin * 0.5f;
+        float foot = math.max(agentFootMargin, 0f);
+        float maxDist = cfg.AgentPresentationDistance;
+        float maxDistSq = maxDist > 0f ? maxDist * maxDist : 0f;
+        float effLabelRadius = cfg.AgentLabelDistance > 0f ? cfg.AgentLabelDistance : labelRadius;
+        float effHysteresis = cfg.Hysteresis > 0f ? cfg.Hysteresis : labelHysteresis;
+        float3 camPos = _agentFrustum.Position;
+
+        TheRavine.Base.TerrainHorizonOcclusion horizon = null;
+        bool hasHorizon = eff.TerrainHorizonOcclusion && _map.TryGetTerrainHorizon(cam, out horizon);
+        bool keepOffCameraShadows = eff.AgentOffCameraShadows && eff.ShadowPassPreserveOffCamera;
+        bool debugVis = TheRavine.Base.VisibilityDebugOverlay.IsEnabled;
+
+        NativeArray<float3> positions = _motion.Positions;
+        int posLen = positions.Length;
+        bool parallel = count >= parallelCullThreshold && positions.IsCreated;
+        if (parallel)
+        {
+            EnsureAgentCullBuffers(count);
+            for (int i = 0; i < count; i++)
+            {
+                var e = _entities[i];
+                _agentCullSlots[i] = e != null && !e.IsDisposed && !e.IsDeathPending ? e.ManagerIndex : -1;
+                _agentCullPrev[i] = e?.VisualCulling != null && e.VisualCulling.IsVisible ? (byte)1 : (byte)0;
+            }
+
+            new AgentVisibilityCuller.AgentFrustumJob
+            {
+                Positions = positions,
+                ManagerIndices = _agentCullSlots,
+                WasVisible = _agentCullPrev,
+                Results = _agentCullResults,
+                Frustum = _agentFrustum.Frustum,
+                CameraPos = camPos,
+                Radius = radius,
+                FootMargin = foot,
+                Height = height,
+                MaxDistSq = maxDistSq,
+                Hysteresis = effHysteresis
+            }.Schedule(count, 32).Complete();
+        }
+
+        int candidates = 0;
+        int visibleBodies = 0;
+        int rejected = 0;
+        int occluded = 0;
+        int labels = 0;
+        int animations = 0;
+        int shadowOnly = 0;
+
+        for (int i = 0; i < count; i++)
+        {
+            var e = _entities[i];
+            if (e == null || e.IsDisposed || e.IsDeathPending) continue;
+            var culling = e.VisualCulling;
+            if (culling == null) continue;
+            candidates++;
+
+            int slot = e.ManagerIndex;
+            float3 pos = (uint)slot < (uint)posLen ? positions[slot] : (float3)e.Motor.Position();
+            float3 boxMin = new(pos.x - radius, pos.y - foot, pos.z - radius);
+            float3 boxMax = new(pos.x + radius, pos.y + height, pos.z + radius);
+
+            byte state = parallel
+                ? _agentCullResults[i]
+                : AgentVisibilityCuller.ClassifyAgent(pos, radius, foot, height, in _agentFrustum.Frustum,
+                    camPos, maxDistSq, effHysteresis, culling.IsVisible, out boxMin, out boxMax);
+
+            if (state == AgentVisibilityCuller.FlagVisible && hasHorizon && horizon.IsOccluded(boxMin, boxMax, cfg.AnimationMargin * 0.5f))
+                state = AgentVisibilityCuller.FlagOccluded;
+
+            if (state == AgentVisibilityCuller.FlagVisible)
+            {
+                SetEntityVisible(e, true);
+                bool near = AgentVisibilityCuller.IsLabelNear(pos, camPos, effLabelRadius, effHysteresis, culling.IsLabelNear);
+                SetEntityLabelNear(e, near);
+                visibleBodies++;
+                if (culling.IsLabelShown) labels++;
+                if (culling.HasActiveAnimation) animations++;
+                if (debugVis)
+                    TheRavine.Base.VisibilityDebugOverlay.Record(boxMin, boxMax,
+                        TheRavine.Base.VisibilityCullReason.Visible, TheRavine.Base.VisibilityCategory.Agent);
+            }
+            else
+            {
+                if (keepOffCameraShadows && state != AgentVisibilityCuller.FlagDistanceCulled)
+                {
+                    culling.SetShadowOnly(true);
+                    shadowOnly++;
+                    if (debugVis)
+                        TheRavine.Base.VisibilityDebugOverlay.Record(boxMin, boxMax,
+                            TheRavine.Base.VisibilityCullReason.ShadowOnly, TheRavine.Base.VisibilityCategory.Agent);
+                }
+                else
+                {
+                    SetEntityVisible(e, false);
+                    if (debugVis)
+                        TheRavine.Base.VisibilityDebugOverlay.Record(boxMin, boxMax,
+                            state == AgentVisibilityCuller.FlagOccluded
+                                ? TheRavine.Base.VisibilityCullReason.TerrainOccluded
+                                : TheRavine.Base.VisibilityCullReason.FrustumCulled,
+                            TheRavine.Base.VisibilityCategory.Agent);
+                }
+
+                if (state == AgentVisibilityCuller.FlagOccluded) occluded++;
+                else rejected++;
+            }
+        }
+
+        if (diag)
+        {
+            ref var stats = ref TheRavine.Base.VisibilityDiagnostics.Current;
+            stats.CandidateAgents = candidates;
+            stats.VisibleAgentBodies = visibleBodies;
+            stats.FrustumRejectedAgents = rejected;
+            stats.OccludedAgents = occluded;
+            stats.VisibleAgentLabels = labels;
+            stats.ActiveVisualAnimations = animations;
+            stats.ShadowOnlyAgentBodies = shadowOnly;
+        }
+    }
+
+    private void UpdateVisibilityByCamera(Camera cam, bool diag = false)
     {
         Vector3 cp = cam.transform.position;
         math.sincos(math.radians(cam.transform.eulerAngles.y), out float yawSin, out float yawCos);
@@ -1705,10 +1884,17 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         float labelHide2 = labelHide * labelHide;
         float labelHeight2 = ortho ? 0f : height2;
 
+        int candidates = 0;
+        int visibleBodies = 0;
+        int rejected = 0;
+        int labels = 0;
+        int animations = 0;
+
         for (int i = 0; i < _entities.Count; i++)
         {
             var e = _entities[i];
             if (e.IsDisposed || e.IsDeathPending) continue;
+            candidates++;
 
             float2 p = e.Position2D;
             float2 rel = new float2(p.x - cp.x, p.y - cp.z);
@@ -1721,11 +1907,28 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             }
             SetEntityVisible(e, visible);
 
-            if (!visible) continue;
+            if (!visible)
+            {
+                rejected++;
+                continue;
+            }
+            visibleBodies++;
             var culling = e.VisualCulling;
             if (culling == null) continue;
             bool near = !labelLod || math.lengthsq(rel) + labelHeight2 <= (culling.IsLabelNear ? labelHide2 : labelShow2);
             SetEntityLabelNear(e, near);
+            if (culling.IsLabelShown) labels++;
+            if (culling.HasActiveAnimation) animations++;
+        }
+
+        if (diag)
+        {
+            ref var stats = ref TheRavine.Base.VisibilityDiagnostics.Current;
+            stats.CandidateAgents = candidates;
+            stats.VisibleAgentBodies = visibleBodies;
+            stats.FrustumRejectedAgents = rejected;
+            stats.VisibleAgentLabels = labels;
+            stats.ActiveVisualAnimations = animations;
         }
     }
 
@@ -1871,6 +2074,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _population = null;
         _planner?.Dispose();
         _motion?.Dispose();
+        if (_agentCullSlots.IsCreated) _agentCullSlots.Dispose();
+        if (_agentCullPrev.IsCreated) _agentCullPrev.Dispose();
+        if (_agentCullResults.IsCreated) _agentCullResults.Dispose();
         _instincts?.Dispose();
         _survey?.Dispose();
         _activeRows?.Dispose();

@@ -1,0 +1,243 @@
+using System;
+using NUnit.Framework;
+using TheRavine.Base;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+public class VisibilityCullingTests
+{
+    private struct SyntheticSampler : ITerrainHeightSampler
+    {
+        public Func<float, float, (bool ok, float h)> Fn;
+
+        public bool TrySampleOpaqueHeight(float worldX, float worldZ, out float minConservativeHeight)
+        {
+            var r = Fn(worldX, worldZ);
+            minConservativeHeight = r.h;
+            return r.ok;
+        }
+    }
+
+    private static Frustum6 ForwardPerspective(float3 pos, float fov = 60f, float aspect = 1.777f, float near = 1f, float far = 500f) =>
+        Frustum6.FromPerspective(pos, new float3(0f, 0f, 1f), new float3(1f, 0f, 0f), new float3(0f, 1f, 0f), fov, aspect, near, far);
+
+    [Test]
+    public void PerspectiveRejectsOutsideEveryIndividualPlaneAndKeepsInside()
+    {
+        Frustum6 f = ForwardPerspective(float3.zero, 60f, 16f / 9f, 5f, 100f);
+
+        Assert.AreEqual(FrustumTestResult.Inside, f.TestAabb(new float3(-2f, -2f, 40f), new float3(2f, 2f, 44f)));
+        Assert.AreEqual(FrustumTestResult.Outside, f.TestAabb(new float3(-200f, -2f, 40f), new float3(-190f, 2f, 44f))); // Left
+        Assert.AreEqual(FrustumTestResult.Outside, f.TestAabb(new float3(190f, -2f, 40f), new float3(200f, 2f, 44f)));   // Right
+        Assert.AreEqual(FrustumTestResult.Outside, f.TestAabb(new float3(-2f, -150f, 40f), new float3(2f, -140f, 44f))); // Bottom
+        Assert.AreEqual(FrustumTestResult.Outside, f.TestAabb(new float3(-2f, 140f, 40f), new float3(2f, 150f, 44f)));   // Top
+        Assert.AreEqual(FrustumTestResult.Outside, f.TestAabb(new float3(-2f, -2f, 1f), new float3(2f, 2f, 4f)));        // Near
+        Assert.AreEqual(FrustumTestResult.Outside, f.TestAabb(new float3(-2f, -2f, 110f), new float3(2f, 2f, 120f)));    // Far
+    }
+
+    [Test]
+    public void IntersectingBoundsRemainEligibleAndInsideParentBypassesChildTest()
+    {
+        Frustum6 f = ForwardPerspective(float3.zero, 60f, 1.5f, 2f, 100f);
+        var crossingNear = new HierarchicalBounds(new float3(-2f, -2f, 0f), new float3(2f, 2f, 6f));
+        Assert.AreEqual(FrustumTestResult.Intersecting, f.TestAabb(crossingNear.Min, crossingNear.Max));
+
+        var fullyInside = new HierarchicalBounds(new float3(-2f, -2f, 30f), new float3(2f, 2f, 40f));
+        Assert.AreEqual(FrustumTestResult.Inside, fullyInside.TestWithParent(in f, FrustumTestResult.Inside));
+        Assert.AreEqual(FrustumTestResult.Outside, fullyInside.TestWithParent(in f, FrustumTestResult.Outside));
+
+        // Elevated tall tree whose base lies below the bottom plane stays visible.
+        Assert.AreEqual(FrustumTestResult.Intersecting, f.TestAabb(new float3(-1f, -50f, 50f), new float3(1f, 5f, 52f)));
+    }
+
+    [Test]
+    public void OrthographicExtremePitchNegativeCoordsAndWideAspectWork()
+    {
+        Frustum6 ortho = Frustum6.FromOrthographic(
+            new float3(-500f, 100f, -500f),
+            new float3(0f, -1f, 0f),
+            new float3(1f, 0f, 0f),
+            new float3(0f, 0f, 1f),
+            20f, 3.5f, 1f, 200f);
+
+        Assert.AreEqual(FrustumTestResult.Inside, ortho.TestAabb(new float3(-510f, 40f, -505f), new float3(-490f, 50f, -495f)));
+        Assert.AreEqual(FrustumTestResult.Inside, ortho.TestAabb(new float3(-440f, 40f, -505f), new float3(-435f, 50f, -495f))); // wide X
+        Assert.AreEqual(FrustumTestResult.Outside, ortho.TestAabb(new float3(-510f, 40f, -470f), new float3(-490f, 50f, -460f))); // outside Z
+        Assert.AreEqual(FrustumTestResult.Outside, ortho.TestAabb(new float3(-510f, -150f, -505f), new float3(-490f, -120f, -495f))); // beyond far
+    }
+
+    [Test]
+    public void ProjectedSizeHandlesPerspectiveOrthoResolutionAndHysteresis()
+    {
+        float ppm1080 = ProjectedSizeMath.PixelsPerMeterAtUnitDepth(false, 60f, 10f, 1080f);
+        float ppm540 = ProjectedSizeMath.PixelsPerMeterAtUnitDepth(false, 60f, 10f, 540f);
+        float bigBuilding = ProjectedSizeMath.ProjectedPixels(20f, 200f, ppm1080, false, 0.3f);
+        float smallStone = ProjectedSizeMath.ProjectedPixels(0.5f, 200f, ppm1080, false, 0.3f);
+        Assert.Greater(bigBuilding, smallStone * 30f);
+        Assert.AreEqual(ppm1080 * 0.5f, ppm540, 1e-3f);
+
+        float orthoPpm = ProjectedSizeMath.PixelsPerMeterAtUnitDepth(true, 60f, 50f, 1000f);
+        Assert.AreEqual(10f, ProjectedSizeMath.ProjectedPixels(1f, 5f, orthoPpm, true, 0.1f), 1e-3f);
+        Assert.AreEqual(10f, ProjectedSizeMath.ProjectedPixels(1f, 500f, orthoPpm, true, 0.1f), 1e-3f);
+
+        // Hysteresis prevents flickering right at threshold 4 px with 0.25 hysteresis (show at >= 5 px).
+        Assert.IsTrue(ProjectedSizeMath.ShouldCull(3.9f, 4f, 0.25f, false));
+        Assert.IsFalse(ProjectedSizeMath.ShouldCull(4.1f, 4f, 0.25f, false));
+        Assert.IsTrue(ProjectedSizeMath.ShouldCull(4.5f, 4f, 0.25f, true));
+        Assert.IsFalse(ProjectedSizeMath.ShouldCull(5.1f, 4f, 0.25f, true));
+    }
+
+    [Test]
+    public void HorizonOccludesBehindContinuousRidgeKeepsTallTreeAndHandlesGapsSpikesAndMissing()
+    {
+        var horizon = new TerrainHorizonOcclusion();
+
+        // Continuous ridge at distance [40, 60] of height 60; camera at y = 10.
+        var ridge = new SyntheticSampler { Fn = (x, z) => (true, z >= 38f && z <= 62f ? 60f : 0f) };
+        Assert.IsTrue(horizon.Rebuild(ref ridge, new float3(0f, 10f, 0f), 180, 6, 20f, 180f, 8f, 2f, 2048));
+        Assert.IsTrue(horizon.IsOccluded(new float3(-4f, 0f, 110f), new float3(4f, 20f, 120f)));   // Hidden behind ridge
+        Assert.IsFalse(horizon.IsOccluded(new float3(-4f, 0f, 110f), new float3(4f, 250f, 120f))); // Tall tree above ridge
+
+        // Narrow valley/gap at x in [-5, 5] must keep building behind the gap visible.
+        horizon.Invalidate();
+        var gapped = new SyntheticSampler
+        {
+            Fn = (x, z) => (true, z >= 38f && z <= 62f && math.abs(x) > 5f ? 60f : 0f)
+        };
+        horizon.Rebuild(ref gapped, new float3(0f, 10f, 0f), 180, 6, 20f, 180f, 4f, 2f, 2048);
+        Assert.IsFalse(horizon.IsOccluded(new float3(-3f, 0f, 110f), new float3(3f, 20f, 120f)));
+
+        // Isolated single high spike must NOT hide neighboring valley.
+        horizon.Invalidate();
+        var spike = new SyntheticSampler
+        {
+            Fn = (x, z) => (true, math.distance(new float2(x, z), new float2(0f, 45f)) < 1.5f ? 300f : 0f)
+        };
+        horizon.Rebuild(ref spike, new float3(0f, 10f, 0f), 180, 6, 20f, 180f, 8f, 2f, 2048);
+        Assert.IsFalse(horizon.IsOccluded(new float3(-10f, 0f, 110f), new float3(10f, 15f, 120f)));
+
+        // Missing terrain data leaves uncertain objects visible.
+        horizon.Invalidate();
+        var missing = new SyntheticSampler { Fn = (x, z) => (false, 0f) };
+        horizon.Rebuild(ref missing, new float3(0f, 10f, 0f), 180, 6, 20f, 180f, 8f, 2f, 2048);
+        Assert.IsFalse(horizon.IsOccluded(new float3(-4f, 0f, 110f), new float3(4f, 20f, 120f)));
+    }
+
+    [Test]
+    public void HorizonHandlesNegativeSlopeConservatively()
+    {
+        var horizon = new TerrainHorizonOcclusion();
+        // Camera high at y = 200; ridge at z~45 height 100 (slope ~ -2.22).
+        var highRidge = new SyntheticSampler { Fn = (x, z) => (true, z >= 38f && z <= 55f ? 100f : 0f) };
+        Assert.IsTrue(horizon.Rebuild(ref highRidge, new float3(0f, 200f, 0f), 180, 6, 20f, 180f, 8f, 2f, 2048));
+
+        // Object top at y = 80, farDist = 120 gives slope -120/120 = -1.0 > -2.22, so it MUST stay visible.
+        Assert.IsFalse(horizon.IsOccluded(new float3(-2f, 0f, 110f), new float3(2f, 80f, 120f)));
+    }
+
+    [Test]
+    public void Agent3DCullingRejectsBelowAndBehindAndKeepsElevated()
+    {
+        Frustum6 f = ForwardPerspective(new float3(0f, 20f, 0f), 50f, 1.6f, 1f, 200f);
+        Assert.AreEqual(AgentVisibilityCuller.FlagHidden,
+            AgentVisibilityCuller.ClassifyAgent(new float3(0f, -60f, 20f), 1f, 0.5f, 3f, in f, new float3(0f, 20f, 0f), 0f, 0.15f, false, out _, out _));
+        Assert.AreEqual(AgentVisibilityCuller.FlagHidden,
+            AgentVisibilityCuller.ClassifyAgent(new float3(0f, 20f, -20f), 1f, 0.5f, 3f, in f, new float3(0f, 20f, 0f), 0f, 0.15f, false, out _, out _));
+        Assert.AreEqual(AgentVisibilityCuller.FlagVisible,
+            AgentVisibilityCuller.ClassifyAgent(new float3(0f, 18f, 20f), 1f, 0.5f, 3f, in f, new float3(0f, 20f, 0f), 0f, 0.15f, false, out _, out _));
+
+        Assert.IsTrue(AgentVisibilityCuller.IsLabelNear(new float3(0f, 0f, 10f), float3.zero, 12f, 0.2f, false));
+        Assert.IsFalse(AgentVisibilityCuller.IsLabelNear(new float3(0f, 0f, 13f), float3.zero, 12f, 0.2f, false));
+        Assert.IsTrue(AgentVisibilityCuller.IsLabelNear(new float3(0f, 0f, 13f), float3.zero, 12f, 0.2f, true));
+    }
+
+    [Test]
+    public void ResolverHandlesPresetsFallbacksOverridesAndHeadless()
+    {
+        var fullCaps = new VisibilityCapabilities(false, false, true, true, true);
+        var noCompute = new VisibilityCapabilities(false, false, false, true, true);
+        var headless = VisibilityCapabilities.HeadlessCaps;
+
+        var medium = VisibilityResolver.Resolve(VisibilityResolver.ForPreset(GraphicsPreset.Medium), in fullCaps);
+        Assert.IsTrue(medium.Active);
+        Assert.IsTrue(medium.HierarchicalFrustum);
+        Assert.IsTrue(medium.Agent3DCulling);
+        Assert.IsTrue(medium.GpuInstanceCulling);
+        Assert.IsTrue(medium.TerrainHorizonOcclusion);
+        Assert.IsFalse(medium.DiagnosticsEnabled);
+
+        var fallback = VisibilityResolver.Resolve(VisibilityResolver.ForPreset(GraphicsPreset.High), in noCompute);
+        Assert.IsFalse(fallback.GpuInstanceCulling);
+        Assert.AreEqual(VisibilityFallbackReason.NoCompute, fallback.GpuFallback);
+
+        var off = VisibilityResolver.Resolve(VisibilityResolver.ForPreset(GraphicsPreset.Ultra), in headless);
+        Assert.IsFalse(off.Active);
+        Assert.IsFalse(off.GpuInstanceCulling);
+        Assert.IsFalse(off.TerrainHorizonOcclusion);
+
+        VisibilityConfig cfg = VisibilityResolver.ForPreset(GraphicsPreset.Medium);
+        Assert.IsTrue(VisibilityResolver.TryParseOverride(ref cfg, "proj", "minimal"));
+        Assert.AreEqual(ProjectedSizePreset.Minimal, cfg.ProjectedSize);
+        Assert.IsTrue(VisibilityResolver.TryParseOverride(ref cfg, "gpu", "off"));
+        Assert.AreEqual(VisibilityFeatureMode.Off, cfg.GpuInstanceCulling);
+        Assert.IsFalse(VisibilityResolver.TryParseOverride(ref cfg, "unknown", "1"));
+    }
+
+    [Test]
+    public void VisualCullingShadowOnlyPreservesOriginalShadowMode()
+    {
+        var root = new GameObject("agent_test");
+        var child = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        child.transform.SetParent(root.transform);
+        var label = new GameObject("label_test");
+        label.transform.SetParent(root.transform);
+        try
+        {
+            var r = child.GetComponent<MeshRenderer>();
+            r.shadowCastingMode = ShadowCastingMode.On;
+            var culling = new VisualCullingComponent(root, label);
+
+            culling.SetShadowOnly(true);
+            Assert.IsFalse(culling.IsVisible);
+            Assert.IsTrue(culling.IsShadowOnly);
+            Assert.IsTrue(r.enabled);
+            Assert.AreEqual(ShadowCastingMode.ShadowsOnly, r.shadowCastingMode);
+            Assert.IsFalse(label.activeSelf);
+
+            culling.SetVisible(true);
+            Assert.IsTrue(culling.IsVisible);
+            Assert.IsFalse(culling.IsShadowOnly);
+            Assert.AreEqual(ShadowCastingMode.On, r.shadowCastingMode);
+            Assert.IsTrue(label.activeSelf);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(root);
+        }
+    }
+
+    [Test]
+    public void HiZHeuristicRequiresMeasuredGpuBottleneck()
+    {
+        var stats = VisibilityFrameStats.Empty();
+        stats.SubmittedFarInstances = 8000;
+        Assert.IsFalse(VisibilityBenchmarkScenarios.ShouldEvaluateHiZ(in stats, 12.0, 14.0));
+        stats.IsGpuTimingMeasured = true;
+        Assert.IsTrue(VisibilityBenchmarkScenarios.ShouldEvaluateHiZ(in stats, 12.0, 14.0));
+        Assert.IsFalse(VisibilityBenchmarkScenarios.ShouldEvaluateHiZ(in stats, 3.0, 14.0));
+    }
+
+    [Test]
+    public void SteadyStateFrustumTestDoesNotAllocate()
+    {
+        Frustum6 f = ForwardPerspective(float3.zero);
+        float3 min = new(-5f, -5f, 20f);
+        float3 max = new(5f, 5f, 30f);
+        AllocationAssert.Zero(() =>
+        {
+            f.TestAabb(min, max, 1f);
+            ProjectedSizeMath.ProjectedPixels(10f, 25f, 900f, false, 0.3f);
+        }, 128, "Frustum6.TestAabb + ProjectedSizeMath");
+    }
+}

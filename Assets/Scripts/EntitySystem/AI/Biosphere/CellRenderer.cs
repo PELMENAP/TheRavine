@@ -1,3 +1,4 @@
+using TheRavine.Base;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
@@ -34,6 +35,9 @@ namespace TheRavine.EntitySystem.Biosphere
         private int _instanceCapacity;
         private Bounds _worldBounds;
         private Matrix4x4[] _fallbackBatch;
+        private bool[] _groupWasProjCulled;
+        private CameraFrustumState _frustum;
+        private Camera _cachedCamera;
         private int _seen = -1;
         private Vector3 _builtAt;
         public static CellRenderer Create(BiosphereSystem system, CellLook look)
@@ -44,6 +48,7 @@ namespace TheRavine.EntitySystem.Biosphere
             view._look = look;
             view._materials = new Material[look.Groups];
             view._groupProps = new MaterialPropertyBlock[look.Groups];
+            view._groupWasProjCulled = new bool[look.Groups];
             for (int g = 0; g < look.Groups; g++) view._groupProps[g] = new MaterialPropertyBlock();
             return view;
         }
@@ -162,26 +167,101 @@ namespace TheRavine.EntitySystem.Biosphere
         private void Draw()
         {
             if (!_instances.Built || _instances.Total == 0) return;
+
+            bool diag = VisibilityDiagnostics.Enabled;
+            if (diag) VisibilityDiagnostics.EnsureFrame(Time.frameCount);
+            if (_cachedCamera == null) _cachedCamera = Camera.main;
+            if (_cachedCamera != null)
+            {
+                float scale = 1f;
+                if (ServiceLocator.Services.TryGet(out GlobalSettingsController ctrl) && ctrl.Graphics != null)
+                    scale = ctrl.Graphics.Current;
+                _frustum.Update(_cachedCamera, scale);
+            }
+
             EnsureMode();
-            if (_useIndirect) DrawIndirect();
-            else DrawFallback();
+            int drawCalls;
+            int submitted;
+            using (VisibilityDiagnostics.BiosphereCullMarker.Auto())
+            {
+                if (_useIndirect) drawCalls = DrawIndirect(out submitted);
+                else drawCalls = DrawFallback(out submitted);
+            }
+
+            if (diag)
+            {
+                ref var stats = ref VisibilityDiagnostics.Current;
+                stats.CandidateBiosphereChunks = _instances.CandidateChunks;
+                stats.VisibleBiosphereChunks = _instances.VisibleChunks;
+                stats.SubmittedBiosphereInstances = submitted;
+                stats.BiosphereDrawCalls = drawCalls;
+                stats.BiosphereBufferCapacity = _instanceCapacity;
+                stats.BiosphereBufferUsed = _instances.Total;
+            }
         }
 
-        private void DrawIndirect()
+        private bool ShouldDrawGroup(int g, out Bounds groupBounds)
         {
-            if (_instanceBuffer == null || _commandBuffer == null || _instances.Total == 0) return;
+            ref readonly var eff = ref VisibilityRuntime.Effective;
+            ref readonly var cfg = ref VisibilityRuntime.Config;
 
+            if (!_instances.TryGetGroupBounds(g, out float3 min, out float3 max))
+            {
+                groupBounds = _worldBounds;
+                return false;
+            }
+
+            float margin = cfg.BoundsMargin;
+            min -= margin;
+            max += margin;
+            groupBounds = new Bounds(0.5f * (min + max), math.max(max - min, new float3(0.5f)));
+
+            if (eff.HierarchicalFrustum && _frustum.Valid &&
+                _frustum.Frustum.TestAabb(min, max) == FrustumTestResult.Outside)
+            {
+                VisibilityDebugOverlay.Record(min, max, VisibilityCullReason.FrustumCulled, VisibilityCategory.Biosphere, _instances.CountOf(g));
+                return false;
+            }
+
+            if (eff.ProjectedSizeCulling && _frustum.Valid)
+            {
+                float ppm = ProjectedSizeMath.PixelsPerMeterAtUnitDepth(_frustum.IsOrthographic, _frustum.FovDegrees, _frustum.OrthoSize, _frustum.EffectivePixelHeight);
+                float nearDist = ProjectedSizeMath.DistanceToAabb(_frustum.Position, min, max);
+                float cellSize = math.max(_look.CellSize * _look.TypeScale[g % _look.TypeCount], 0.1f);
+                bool wasCulled = _groupWasProjCulled != null && g < _groupWasProjCulled.Length && _groupWasProjCulled[g];
+                if (ProjectedSizeMath.ShouldCullGroup(cellSize, nearDist, ppm, _frustum.IsOrthographic,
+                    _frustum.NearClip, cfg.MinPixelsBiosphere, cfg.Hysteresis, wasCulled, 1.5f))
+                {
+                    if (_groupWasProjCulled != null && g < _groupWasProjCulled.Length) _groupWasProjCulled[g] = true;
+                    VisibilityDebugOverlay.Record(min, max, VisibilityCullReason.ProjectedSizeCulled, VisibilityCategory.Biosphere, _instances.CountOf(g));
+                    return false;
+                }
+                if (_groupWasProjCulled != null && g < _groupWasProjCulled.Length) _groupWasProjCulled[g] = false;
+            }
+
+            VisibilityDebugOverlay.Record(min, max, VisibilityCullReason.Visible, VisibilityCategory.Biosphere, _instances.CountOf(g));
+            return true;
+        }
+
+        private int DrawIndirect(out int submitted)
+        {
+            submitted = 0;
+            if (_instanceBuffer == null || _commandBuffer == null || _instances.Total == 0) return 0;
+
+            int drawCalls = 0;
             int types = _look.TypeCount;
             for (int g = 0; g < _look.Groups; g++)
             {
-                if (_instances.CountOf(g) == 0) continue;
+                int count = _instances.CountOf(g);
+                if (count == 0) continue;
+                if (!ShouldDrawGroup(g, out Bounds groupBounds)) continue;
 
                 Material material = MaterialOf(g);
-                if (material == null) return;
+                if (material == null) return drawCalls;
 
                 var rp = new RenderParams(material)
                 {
-                    worldBounds       = _worldBounds,
+                    worldBounds       = groupBounds,
                     matProps          = _groupProps[g],
                     shadowCastingMode = ShadowCastingMode.Off,
                     receiveShadows    = false,
@@ -189,11 +269,16 @@ namespace TheRavine.EntitySystem.Biosphere
                 };
                 Mesh mesh = MeshOf(_look.SpeciesShape[g / types]);
                 Graphics.RenderMeshIndirect(in rp, mesh, _commandBuffer, 1, g);
+                drawCalls++;
+                submitted += count;
             }
+            return drawCalls;
         }
 
-        private void DrawFallback()
+        private int DrawFallback(out int submitted)
         {
+            submitted = 0;
+            int drawCalls = 0;
             _fallbackBatch ??= new Matrix4x4[BatchLimit];
             int types = _look.TypeCount;
             var instances = _instances.Instances;
@@ -201,12 +286,14 @@ namespace TheRavine.EntitySystem.Biosphere
             {
                 int count = _instances.CountOf(g);
                 if (count == 0) continue;
+                if (!ShouldDrawGroup(g, out Bounds groupBounds)) continue;
 
                 Material material = MaterialOf(g);
-                if (material == null) return;
+                if (material == null) return drawCalls;
 
                 var rp = new RenderParams(material)
                 {
+                    worldBounds       = groupBounds,
                     shadowCastingMode = ShadowCastingMode.Off,
                     receiveShadows    = false,
                     layer             = gameObject.layer
@@ -222,8 +309,11 @@ namespace TheRavine.EntitySystem.Biosphere
                         _fallbackBatch[i] = Matrix4x4.TRS(new Vector3(inst.x, inst.y, inst.z), Quaternion.identity, new Vector3(inst.w, inst.w, inst.w));
                     }
                     Graphics.RenderMeshInstanced(rp, mesh, 0, _fallbackBatch, batch);
+                    drawCalls++;
+                    submitted += batch;
                 }
             }
+            return drawCalls;
         }
 
         private Material MaterialOf(int group)

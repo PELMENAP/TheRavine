@@ -115,12 +115,20 @@ public partial class GrassSystem : MonoBehaviour
 
     private Camera viewCamera;
     private readonly Plane[] frustumPlanes = new Plane[6];
-    private readonly Vector4[] cullPlaneVectors = new Vector4[4];
+    private readonly Vector4[] cullPlaneVectors = new Vector4[6];
+    private CameraFrustumState grassFrustum;
     private Vector3 nearWindowMin;
     private Vector3 placedPosition;
     private Vector3 placedForward;
     private float placedFov;
     private float placedAspect;
+    private bool placedOrtho;
+    private float placedOrthoSize;
+    private float placedNear;
+    private float placedFar;
+    private int placedPixelWidth;
+    private int placedPixelHeight;
+    private int seenVisRevision = -1;
     private bool windowReady;
     private bool placedWithCull;
 
@@ -150,6 +158,23 @@ public partial class GrassSystem : MonoBehaviour
     {
         if (!isGrass) return;
 
+        bool diag = VisibilityDiagnostics.Enabled;
+        long start = diag ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
+        if (diag) VisibilityDiagnostics.EnsureFrame(Time.frameCount);
+        if (VisibilityDebugOverlay.IsEnabled) VisibilityDebugOverlay.BeginFrame(Time.frameCount);
+
+        Camera cam = ResolveCamera();
+        if (cam != null)
+        {
+            float scale = 1f;
+            if (ServiceLocator.Services.TryGet(out GlobalSettingsController ctrl) && ctrl.Graphics != null)
+                scale = ctrl.Graphics.Current;
+            grassFrustum.Update(cam, scale);
+        }
+
+        bool visChanged = seenVisRevision != VisibilityRuntime.Revision;
+        if (visChanged) seenVisRevision = VisibilityRuntime.Revision;
+
         if (hasPending && instanceBuffer != null)
         {
             hasPending = false;
@@ -164,14 +189,22 @@ public partial class GrassSystem : MonoBehaviour
 
         if (instanceBuffer != null)
         {
-            Camera cam = ResolveCamera();
             PublishView(cam);
 
-            if (windowReady && ViewChanged(cam))
+            if (windowReady && (visChanged || ViewChanged(cam)))
                 DispatchNear(cam);
         }
 
         RenderGrass();
+
+        if (diag)
+        {
+            VisibilityDiagnostics.Current.CpuGrassPrepMs +=
+                (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            VisibilityDiagnostics.Current.GrassBufferCapacity = placedCapacity + FarBufferCapacity();
+            VisibilityDiagnostics.Current.GrassBufferUsed = placedCapacity + FarBufferUsed();
+            VisibilityDiagnostics.Current.SubmittedGrassInstancesEstimated += placedCapacity;
+        }
     }
 
     private void InitializeSystem()
@@ -396,12 +429,20 @@ public partial class GrassSystem : MonoBehaviour
         Vector3 delta = camTransform.position - placedPosition;
         if (delta.sqrMagnitude > replaceMoveStep * replaceMoveStep) return true;
         if (Vector3.Dot(camTransform.forward, placedForward) < math.cos(math.radians(replaceTurnDegrees))) return true;
-        return cam.fieldOfView != placedFov || cam.aspect != placedAspect;
+        return cam.orthographic != placedOrtho ||
+               cam.orthographicSize != placedOrthoSize ||
+               cam.fieldOfView != placedFov ||
+               cam.aspect != placedAspect ||
+               cam.nearClipPlane != placedNear ||
+               cam.farClipPlane != placedFar ||
+               cam.pixelWidth != placedPixelWidth ||
+               cam.pixelHeight != placedPixelHeight;
     }
 
     private void DispatchNear(Camera cam)
     {
-        bool cull = cam != null;
+        ref readonly var eff = ref VisibilityRuntime.Effective;
+        bool cull = cam != null && (eff.HierarchicalFrustum || eff.GpuInstanceCulling);
         placedWithCull = cull;
 
         int gridMinX = Mathf.FloorToInt(nearWindowMin.x);
@@ -422,13 +463,26 @@ public partial class GrassSystem : MonoBehaviour
             placedForward = camTransform.forward;
             placedFov = cam.fieldOfView;
             placedAspect = cam.aspect;
+            placedOrtho = cam.orthographic;
+            placedOrthoSize = cam.orthographicSize;
+            placedNear = cam.nearClipPlane;
+            placedFar = cam.farClipPlane;
+            placedPixelWidth = cam.pixelWidth;
+            placedPixelHeight = cam.pixelHeight;
 
-            GeometryUtility.CalculateFrustumPlanes(cam, frustumPlanes);
-            for (int i = 0; i < cullPlaneVectors.Length; i++)
+            if (grassFrustum.Valid)
             {
-                Plane plane = frustumPlanes[i];
-                Vector3 normal = plane.normal;
-                cullPlaneVectors[i] = new Vector4(normal.x, normal.y, normal.z, plane.distance);
+                grassFrustum.Frustum.WriteTo(cullPlaneVectors);
+            }
+            else
+            {
+                GeometryUtility.CalculateFrustumPlanes(cam, frustumPlanes);
+                for (int i = 0; i < 6; i++)
+                {
+                    Plane plane = frustumPlanes[i];
+                    Vector3 normal = plane.normal;
+                    cullPlaneVectors[i] = new Vector4(normal.x, normal.y, normal.z, plane.distance);
+                }
             }
 
             bool limited = drawDistance > 0f;
@@ -437,7 +491,7 @@ public partial class GrassSystem : MonoBehaviour
             grassPlacementShader.SetVectorArray(CullPlanesId, cullPlaneVectors);
             grassPlacementShader.SetVector(ViewOriginId, position);
             grassPlacementShader.SetVector(GrassFadeId, new Vector4(limited ? thinStartDistance : unlimitedReach, reach, thinPower, thinWiden));
-            grassPlacementShader.SetFloat(CullMarginId, cullMargin);
+            grassPlacementShader.SetFloat(CullMarginId, cullMargin + VisibilityRuntime.Config.AnimationMargin);
 
             any = GrassCullMath.CellRect(
                 new float2(position.x, position.z), reach,
@@ -449,15 +503,19 @@ public partial class GrassSystem : MonoBehaviour
             ? (int)System.Math.Min((long)rectWidth * rectHeight * bladesPerCell * densityFactor, placedCapacity)
             : 0;
 
-        DispatchPlace(nearWindowMin, instanceBuffer, nearHeightBuffer, nearClimateBuffer, 1, 1f,
-            rectMinX, rectMinZ, rectWidth, rectHeight, instanceCount);
-        ComputeBuffer.CopyCount(instanceBuffer, argsBuffer, sizeof(uint));
+        using (VisibilityDiagnostics.GrassCullMarker.Auto())
+        {
+            DispatchPlace(nearWindowMin, instanceBuffer, nearHeightBuffer, nearClimateBuffer, 1, 1f,
+                rectMinX, rectMinZ, rectWidth, rectHeight, instanceCount);
+            ComputeBuffer.CopyCount(instanceBuffer, argsBuffer, sizeof(uint));
+        }
     }
 
     private void RenderGrass()
     {
         if (instanceBuffer == null) return;
 
+        int drawCalls = 1;
         Graphics.DrawMeshInstancedIndirect(
             ringMeshes[0],
             0,
@@ -471,7 +529,9 @@ public partial class GrassSystem : MonoBehaviour
             gameObject.layer
         );
 
-        RenderFar();
+        drawCalls += RenderFar();
+        if (VisibilityDiagnostics.Enabled)
+            VisibilityDiagnostics.Current.GrassDrawCalls = drawCalls;
     }
     
     private void OnDisable()

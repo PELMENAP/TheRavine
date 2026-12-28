@@ -274,6 +274,7 @@ public sealed partial class SimulationLog : IDisposable
 
     private TextWriter _writer;
     private readonly bool _perfColumns = ColonyDebugSettings.Active.PerfColumnsEnabled;
+    private readonly bool _visColumns = VisibilityDiagnostics.Enabled;
     private PerfRecorders _perf;
     private bool _disposed;
     private string _stamp;
@@ -290,7 +291,7 @@ public sealed partial class SimulationLog : IDisposable
         _stamp = "memory";
         _runWritten = true;
         _writer = writer;
-        _writer.WriteLine(BuildHeader(_conflictColumns, _perfColumns));
+        _writer.WriteLine(BuildHeader(_conflictColumns, _perfColumns, _visColumns));
         if (_perfColumns) _perf = new PerfRecorders();
         SchedulingCounters.Enabled = _perfColumns;
     }
@@ -311,7 +312,7 @@ public sealed partial class SimulationLog : IDisposable
             _stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss", Inv);
             string path = Path.Combine(dir, $"simulation_log_{_stamp}.csv");
             _writer = new StreamWriter(path, false, new UTF8Encoding(false));
-            _writer.WriteLine(BuildHeader(_conflictColumns, _perfColumns));
+            _writer.WriteLine(BuildHeader(_conflictColumns, _perfColumns, _visColumns));
             _writer.Flush();
             OpenNavigation(dir);
             if (_perfColumns) _perf = new PerfRecorders();
@@ -995,7 +996,7 @@ public sealed partial class SimulationLog : IDisposable
 
     private void WriteFloat(float value) => _writer.Write(value.ToString("G6", Inv));
 
-    public static string BuildHeader(bool conflict, bool perf)
+    public static string BuildHeader(bool conflict, bool perf, bool visibility = false)
     {
         var sb = new StringBuilder(8192);
         sb.Append("time_s,season,winter,scope,colony_id,alive,born,died");
@@ -1111,6 +1112,8 @@ public sealed partial class SimulationLog : IDisposable
             for (int i = 0; i < PerfRecorders.Columns.Length; i++) sb.Append(',').Append(PerfRecorders.Columns[i]);
             for (int i = 0; i < SchedulingCounters.Columns.Length; i++) sb.Append(',').Append(SchedulingCounters.Columns[i]);
         }
+        if (visibility)
+            sb.Append(",vis_terrain_cand,vis_terrain_vis,vis_terrain_shonly,vis_cluster_cand,vis_cluster_vis,vis_cluster_frustum_rej,vis_cluster_occ,vis_cluster_proj_rej,vis_far_sub,vis_far_cand,vis_far_sh,vis_far_shonly,vis_far_dc,vis_far_gpu,vis_grass_vis,vis_grass_cand,vis_grass_dc,vis_agent_vis,vis_agent_cand,vis_agent_lbl,vis_agent_anim,vis_bio_sub,vis_critter_vis,vis_cpu_ms");
         return sb.ToString();
     }
 
@@ -2224,22 +2227,59 @@ public sealed partial class SimulationLog : IDisposable
     // Mean columns are per invocation, the _p95 and max columns per frame; an unavailable or empty window leaves the cell empty (docs/simulation_log.md, perf columns).
     private void WritePerf(bool world)
     {
-        if (!_perfColumns) return;
-        bool read = world && _perf != null;
-        if (read) _perf.Take();
-        for (int i = 0; i < PerfRecorders.Columns.Length; i++)
+        if (_perfColumns)
         {
-            WriteComma();
-            if (read && _perf.TryGetValue(i, out double value)) WriteFloat((float)value);
+            bool read = world && _perf != null;
+            if (read) _perf.Take();
+            for (int i = 0; i < PerfRecorders.Columns.Length; i++)
+            {
+                WriteComma();
+                if (read && _perf.TryGetValue(i, out double value)) WriteFloat((float)value);
+            }
+
+            // Scheduling counters: window sums of the tick batches; the ratio stays empty without active agents.
+            for (int i = 0; i < SchedulingCounters.Columns.Length; i++)
+            {
+                WriteComma();
+                if (!world) continue;
+                if (i < SchedulingCounters.CountColumns) WriteInt(SchedulingCounters.CountOf(i));
+                else if (SchedulingCounters.ActiveAgents > 0) WriteFloat(SchedulingCounters.RowsPerActive());
+            }
         }
 
-        // Scheduling counters: window sums of the tick batches; the ratio stays empty without active agents.
-        for (int i = 0; i < SchedulingCounters.Columns.Length; i++)
+        if (_visColumns)
         {
+            if (!world)
+            {
+                _writer.Write(",,,,,,,,,,,,,,,,,,,,,,,,");
+                return;
+            }
+            VisibilityFrameStats v = VisibilityDiagnostics.LastSnapshot;
+            WriteNext(v.CandidateTerrainBlocks);
+            WriteNext(v.VisibleTerrainBlocks);
+            WriteNext(v.ShadowOnlyTerrainBlocks);
+            WriteNext(v.CandidateClusters);
+            WriteNext(v.VisibleClusters + v.IntersectingClusters);
+            WriteNext(v.FrustumRejectedClusters);
+            WriteNext(v.OccludedClusters);
+            WriteNext(v.ProjectedRejectedClusters);
+            WriteNext(v.SubmittedFarInstances);
+            WriteNext(v.CandidateFarInstances);
+            WriteNext(v.ShadowCastingFarInstances);
+            WriteNext(v.ShadowOnlyFarInstances);
+            WriteNext(v.FarDrawCalls);
+            WriteNext(v.FarGpuCullingActive ? 1 : 0);
+            WriteNext(v.VisibleGrassBlocks);
+            WriteNext(v.CandidateGrassBlocks);
+            WriteNext(v.GrassDrawCalls);
+            WriteNext(v.VisibleAgentBodies);
+            WriteNext(v.CandidateAgents);
+            WriteNext(v.VisibleAgentLabels);
+            WriteNext(v.ActiveVisualAnimations);
+            WriteNext(v.SubmittedBiosphereInstances);
+            WriteNext(v.VisibleCritters);
             WriteComma();
-            if (!world) continue;
-            if (i < SchedulingCounters.CountColumns) WriteInt(SchedulingCounters.CountOf(i));
-            else if (SchedulingCounters.ActiveAgents > 0) WriteFloat(SchedulingCounters.RowsPerActive());
+            WriteFloat((float)v.CpuVisibilityMs);
         }
     }
 

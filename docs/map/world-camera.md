@@ -14,6 +14,20 @@ Tests: `Assets/Tests/EditMode/` — `GrassLodBandsTests`.
 - `ViewWedge` picks the blocks of a sector.
   With f along and l across the central direction a block is drawn if f >= -0.75 and l <= 1.5 + tan(52° + 14.25°) * f.
   The half-angle is the ground half-angle of the frame (vertical FOV 50°, aspect up to 2.4) plus half a sector and the hysteresis; a wider screen needs a larger `FrustumHalfDegrees`.
+- Shared culling (`Assets/Scripts/Core/Rendering/`): `VisibilityConfig`/`VisibilityRuntime`, `Frustum6`,
+  `HierarchicalBounds`, `CameraFrustumState`, `ProjectedSizeMath`, `TerrainHorizonOcclusion`, `VisibilityDiagnostics`, `VisibilityDebugOverlay`.
+- `MapGenerator.TryGetTerrainHorizon` builds a conservative opaque-terrain horizon buffer
+  (`ConservativeTerrainSampler`, invalidated on move, edit, load and unload).
+- `EndlessTerrain` keeps active `ViewWedge` meshes and `SunReach` shadow-only blocks, prioritizing frustum-visible builds and reporting diagnostics.
+- `FarObjectRenderer` caches per-chunk tight bounds (`CachedChunk`) and classifies block→chunk frustum, horizon and projected size.
+  GPU culling runs `Assets/Resources/Rendering/FarCull.compute`: visual draws use `Off` + visible buffer, shadow companions read source buffer with `ShadowsOnly`.
+  CPU spatial and baseline paths stay available as fallbacks.
+- `GrassSystem` ring 0 passes six frustum planes to `PlaceGrass.compute` and checks ortho/near/far/dimension changes.
+  `GrassSystem.Far` retains cached block buffers and filters builds and draws by frustum, horizon and projected size.
+- `EntityManager` runs `AgentVisibilityCuller` (3D frustum, optional horizon, label hysteresis, optional `SetShadowOnly`) when `HasDevice`;
+  legacy horizontal culling remains the fallback when `Agent3DCulling` is off.
+- `CellRenderer`/`CellInstances` and `CritterView`/`CritterInstances` keep tight per-group bounds and cull by frustum and projected size without completing pending jobs.
+- `VisibilityDebugVisualizer` renders cull decisions, active/frozen frustum and horizon rings only while `VisibilityDebugOverlay.IsEnabled`.
 - `MapGenerator.ViewRingOf` / `ViewRingOfChunk` describe only what the camera draws. `SimRingOf` describes what is simulated and does not depend on the sector.
 - `IViewDirectional.SetSector`: `EndlessTerrain` and `EndlessLiquids` build only the blocks that entered (nearest rings and nearest to the view axis first);
   blocks that left are hidden and keep their mesh in the pool.

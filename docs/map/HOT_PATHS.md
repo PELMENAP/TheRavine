@@ -126,7 +126,7 @@ Zero allocation: Burst jobs over preallocated `NativeArray`s, no `List`, no LINQ
 Allocation tests: `CellTests.SchedulingTheChunkTickAllocatesNothing`, `CellViewTests`. `CellRenderer.LateUpdate` draws cached `float4` instances.
 ## Rendering
 
-`FarObjectRenderer`, `GrassSystem`, `EndlessTerrain`, `EndlessLiquids`, `RavineBackdrop`, `ExploredRelief`, `FarLand`, `ParticleService`: `Tick`/`Render` each frame, cached ids; `ParticlePoolTests`.
+`FarObjectRenderer`, `GrassSystem`, `EndlessTerrain`, `EndlessLiquids`, `RavineBackdrop`, `ExploredRelief`, `FarLand`, `ParticleService`, `Frustum6`, `AgentVisibilityCuller`: zero-alloc per frame.
 `GrassSystem.Update` also runs `ApplySector` and `BuildFar` (at most `lodBlocksPerFrame` far blocks per frame) and `DispatchNear` when the camera moved: no allocation.
 `EntityView.Render` (per visible agent): `CreatureTint.Apply` writes its `MaterialPropertyBlock` only when the packed tint key changes; the label only when `LabelKey` changes.
 `StampCreature`, `EntityManager.StampAgents` and `TreadAgents`, `ChunkFoodIndex.Tread`, `SoilShaderFeed.Publish`: no allocation; tests `GrassTrampleFieldTests`, `SoilGroundTests`.

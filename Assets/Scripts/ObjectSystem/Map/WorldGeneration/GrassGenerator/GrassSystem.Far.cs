@@ -1,5 +1,7 @@
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
+using TheRavine.Base;
 using TheRavine.Generator;
 using TheRavine.ViewControl;
 
@@ -10,6 +12,7 @@ public partial class GrassSystem
         public int Ring;
         public int Step;
         public float WidthScale;
+        public int Capacity;
         public ComputeBuffer Buffer;
         public MaterialPropertyBlock Block;
         public int ArgsOffset;
@@ -18,6 +21,7 @@ public partial class GrassSystem
         public int Bz;
         public bool Active;
         public bool HasContent;
+        public bool WasProjCulled;
         public long Stamp;
     }
 
@@ -77,6 +81,7 @@ public partial class GrassSystem
                     Ring = ring,
                     Step = step,
                     WidthScale = width,
+                    Capacity = capacity,
                     Buffer = buffer,
                     Block = block,
                     ArgsOffset = offset * sizeof(uint)
@@ -156,13 +161,23 @@ public partial class GrassSystem
     {
         int limit = Mathf.Max(1, lodBlocksPerFrame);
         int built = 0;
+        bool useFrustum = VisibilityRuntime.Effective.HierarchicalFrustum && grassFrustum.Valid;
+        float margin = VisibilityRuntime.Config.BoundsMargin + VisibilityRuntime.Config.AnimationMargin;
 
+        // Build visible blocks first; skip rebuilding blocks strictly outside the camera frustum.
         for (int k = 0; k < orderCount && built < limit; k++)
         {
             FarBlock slot = far[order[k]];
             if (!slot.Active || slot.HasContent) continue;
 
             long blockCenter = MapGenerator.BlockCenterChunk(farCenter, slot.Bx, slot.Bz);
+            if (useFrustum)
+            {
+                Bounds estBounds = WindowBounds(MapGenerator.WindowOriginWorld(blockCenter));
+                if (grassFrustum.Frustum.TestAabb(estBounds.min, estBounds.max, margin) == FrustumTestResult.Outside)
+                    continue;
+            }
+
             if (!farMap.TryBuildHeightWindow(blockCenter, out HeightWindow window)) continue;
 
             PlaceBlock(window, blockCenter, slot.Buffer, slot.Step, slot.WidthScale, out slot.Bounds);
@@ -172,15 +187,73 @@ public partial class GrassSystem
         }
     }
 
-    private void RenderFar()
+    private int RenderFar()
     {
-        if (far == null) return;
+        if (far == null) return 0;
+
+        ref readonly var eff = ref VisibilityRuntime.Effective;
+        ref readonly var cfg = ref VisibilityRuntime.Config;
+        bool useFrustum = eff.HierarchicalFrustum && grassFrustum.Valid;
+        TerrainHorizonOcclusion horizon = null;
+        bool hasHorizon = eff.TerrainHorizonOcclusion && farMap != null && viewCamera != null && farMap.TryGetTerrainHorizon(viewCamera, out horizon);
+        float margin = cfg.BoundsMargin + cfg.AnimationMargin;
+        float ppm = grassFrustum.Valid
+            ? ProjectedSizeMath.PixelsPerMeterAtUnitDepth(grassFrustum.IsOrthographic, grassFrustum.FovDegrees, grassFrustum.OrthoSize, grassFrustum.EffectivePixelHeight)
+            : 0f;
+        bool diag = VisibilityDiagnostics.Enabled;
+
+        int candidates = 0;
+        int visible = 0;
+        int frustumRej = 0;
+        int occluded = 0;
+        int drawCalls = 0;
+        long estInstances = 0;
 
         for (int i = 0; i < far.Length; i++)
         {
             FarBlock slot = far[i];
             if (!slot.Active || !slot.HasContent) continue;
+            candidates++;
 
+            float3 min = slot.Bounds.min;
+            float3 max = slot.Bounds.max;
+
+            if (useFrustum)
+            {
+                FrustumTestResult res = grassFrustum.Frustum.TestAabb(min, max, margin);
+                if (res == FrustumTestResult.Outside)
+                {
+                    frustumRej++;
+                    VisibilityDebugOverlay.Record(min, max, VisibilityCullReason.FrustumCulled, VisibilityCategory.Grass, slot.Capacity);
+                    continue;
+                }
+            }
+
+            if (hasHorizon && horizon.IsOccluded(min, max, cfg.AnimationMargin))
+            {
+                occluded++;
+                VisibilityDebugOverlay.Record(min, max, VisibilityCullReason.TerrainOccluded, VisibilityCategory.Grass, slot.Capacity);
+                continue;
+            }
+
+            if (eff.ProjectedSizeCulling && grassFrustum.Valid)
+            {
+                float minPx = cfg.MinPixelsGrass;
+                float nearDist = ProjectedSizeMath.DistanceToAabb(grassFrustum.Position, min, max);
+                // Conservative group boost keeps distant grass carpets coherent without flickering.
+                float bladeHeight = math.max(scaleMax, 1f) * slot.WidthScale;
+                if (ProjectedSizeMath.ShouldCullGroup(bladeHeight, nearDist, ppm, grassFrustum.IsOrthographic,
+                    grassFrustum.NearClip, minPx, cfg.Hysteresis, slot.WasProjCulled, 2.5f))
+                {
+                    slot.WasProjCulled = true;
+                    VisibilityDebugOverlay.Record(min, max, VisibilityCullReason.ProjectedSizeCulled, VisibilityCategory.Grass, slot.Capacity);
+                    continue;
+                }
+                slot.WasProjCulled = false;
+            }
+
+            visible++;
+            VisibilityDebugOverlay.Record(min, max, VisibilityCullReason.Visible, VisibilityCategory.Grass, slot.Capacity);
             Graphics.DrawMeshInstancedIndirect(
                 ringMeshes[slot.Ring],
                 0,
@@ -193,7 +266,37 @@ public partial class GrassSystem
                 false,
                 gameObject.layer
             );
+            drawCalls++;
+            estInstances += slot.Capacity;
         }
+
+        if (diag)
+        {
+            ref var stats = ref VisibilityDiagnostics.Current;
+            stats.CandidateGrassBlocks = candidates;
+            stats.VisibleGrassBlocks = visible;
+            stats.FrustumRejectedGrassBlocks = frustumRej;
+            stats.OccludedGrassBlocks = occluded;
+            stats.SubmittedGrassInstancesEstimated = estInstances;
+        }
+        return drawCalls;
+    }
+
+    private int FarBufferCapacity()
+    {
+        if (far == null) return 0;
+        int total = 0;
+        for (int i = 0; i < far.Length; i++) total += far[i].Capacity;
+        return total;
+    }
+
+    private int FarBufferUsed()
+    {
+        if (far == null) return 0;
+        int total = 0;
+        for (int i = 0; i < far.Length; i++)
+            if (far[i].Active && far[i].HasContent) total += far[i].Capacity;
+        return total;
     }
 
     private void ReleaseFar()

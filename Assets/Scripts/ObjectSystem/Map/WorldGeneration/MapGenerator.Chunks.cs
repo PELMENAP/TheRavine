@@ -19,8 +19,12 @@ namespace TheRavine.Generator
             snapshotStaging ??= new ChunkData();
             if (!ChunkSnapshotCodec.TryApply(chunk, payload, snapshotStaging, out bool terrainChanged)) return false;
             MarkChunkDirty(chunkKey);
-            if (terrainChanged && endless != null)
-                for (int i = 0; i < endless.Length; i++) endless[i]?.OnTerrainChanged(chunkKey);
+            if (terrainChanged)
+            {
+                InvalidateTerrainHorizon();
+                if (endless != null)
+                    for (int i = 0; i < endless.Length; i++) endless[i]?.OnTerrainChanged(chunkKey);
+            }
             ExtraUpdate();
             return true;
         }
@@ -46,6 +50,7 @@ namespace TheRavine.Generator
                 if (data.DetailLevel > ring)
                 {
                     GeneratorFor(chunkKey).RaiseDetail(data, chunkKey, ring);
+                    InvalidateTerrainHorizon();
                     streamedChunks++;
                 }
             }
@@ -56,6 +61,7 @@ namespace TheRavine.Generator
                 mapData[chunkKey] = data;
                 if (data.EcologyPending) restoreChunkEcology?.Invoke(chunkKey);
                 ChunkLoaded?.Invoke(chunkKey);
+                InvalidateTerrainHorizon();
                 chunkSetVersion++;
                 streamedChunks++;
             }
@@ -248,6 +254,7 @@ namespace TheRavine.Generator
             UnqueueDirty(cd);
             randomTicks?.OnChunkReleased(chunkKey);
             mapData.Remove(chunkKey);
+            InvalidateTerrainHorizon();
             ChunkUnloaded?.Invoke(chunkKey);
             chunkSetVersion++;
             UnloadStamp++;

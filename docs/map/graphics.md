@@ -38,7 +38,7 @@ The feature remains available for URP shader stripping and only enqueues passes 
 |---|---|
 | `~gfx scale` | native, quality (85%), balanced (75%), performance (67%) |
 | `~gfx tone` | project, neutral, aces, agx |
-| `~gfx ao` | off, ssao, low, medium, high. Low profile supports only off. |
+| `~gfx ao` | off, ssao, low, medium, high. Low supports only off. `~gfx vis`: stats, reset, mode or `<key> <val>` (runtime only). |
 
 ## Experimental lighting (stage D)
 

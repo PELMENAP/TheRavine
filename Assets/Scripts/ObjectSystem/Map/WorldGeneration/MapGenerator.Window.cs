@@ -11,6 +11,7 @@ namespace TheRavine.Generator
         {
             windowCenter = center;
             hasWindow = true;
+            InvalidateTerrainHorizon();
 
             int streamedBefore = streamedChunks;
             EnsureRegion(center, chunkScale, 0, FrameBudget.Unlimited);

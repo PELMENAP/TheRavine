@@ -9,7 +9,7 @@ namespace TheRavine.Base
     {
         public string Name => "~graphics";
         public string ShortName => "~gfx";
-        public string Description => "Графика: scale native|quality|balanced|performance, tone project|neutral|aces|agx, ao off|ssao|low|medium|high, ssr off|half|full, ssr surfaces opaque|transparent, gi off|scgi|probes (эксперимент, не сохраняется), gi trace on|off. Сброс: preset для параметра, ~gfx reset для всех";
+        public string Description => "Графика: scale native|quality|balanced|performance, tone project|neutral|aces|agx, ao off|ssao|low|medium|high, ssr off|half|full, ssr surfaces opaque|transparent, gi off|scgi|probes (эксперимент, не сохраняется), gi trace on|off, vis [stats|reset|baseline|no_frustum|no_gpu|no_horizon|no_proj|no_spatial|no_agent3d|<key> <val>]. Сброс: preset для параметра, ~gfx reset для всех";
         private double nextChange;
         private double nextResolution, nextSurfaces;
 
@@ -17,6 +17,42 @@ namespace TheRavine.Base
         {
             if (Application.isBatchMode || !GraphicsDeviceAvailability.HasDevice || !ServiceLocator.Services.TryGet(out GlobalSettingsController controller))
                 return UniTask.CompletedTask;
+            if (args.Length >= 2 && args[1] == "vis")
+            {
+                if (args.Length == 3 && args[2] == "stats")
+                {
+                    context.Display(VisibilityDiagnostics.FormatSummary());
+                    return UniTask.CompletedTask;
+                }
+                if (args.Length == 3 && args[2] == "reset")
+                {
+                    controller.Graphics.ResetVisibility();
+                }
+                else if (args.Length == 3)
+                {
+                    if (!controller.Graphics.SetVisibilityMode(args[2]))
+                    {
+                        context.Display(Description);
+                        return UniTask.CompletedTask;
+                    }
+                }
+                else if (args.Length == 4)
+                {
+                    if (!controller.Graphics.SetVisibilityOverride(args[2], args[3]))
+                    {
+                        context.Display(Description);
+                        return UniTask.CompletedTask;
+                    }
+                }
+                else if (args.Length != 2)
+                {
+                    context.Display(Description);
+                    return UniTask.CompletedTask;
+                }
+                context.Display(controller.Graphics.VisibilityStatus);
+                if (VisibilityDiagnostics.Enabled) context.Display(VisibilityDiagnostics.FormatSummary());
+                return UniTask.CompletedTask;
+            }
             if (args.Length >= 2 && args[1] == "ssr")
             {
                 if (args.Length == 4 && args[2] == "surfaces")
@@ -93,6 +129,7 @@ namespace TheRavine.Base
             {
                 DisplayLighting(controller, context);
                 context.Display(controller.Graphics.ReflectionStatus);
+                context.Display(controller.Graphics.VisibilityStatus);
             }
             return UniTask.CompletedTask;
         }

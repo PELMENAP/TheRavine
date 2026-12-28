@@ -182,6 +182,66 @@ namespace TheRavine.Generator
         public Vector3 waterOffset;
 
         private IEndless[] endless;
+        private TerrainHorizonOcclusion terrainHorizon;
+        private int horizonLastFrame = -1;
+        private CameraFrustumState horizonCamera;
+
+        public TerrainHorizonOcclusion TerrainHorizon => terrainHorizon;
+
+        // Returns a conservative opaque-terrain horizon buffer for the camera when enabled and available.
+        // Never uses water, grass, foliage, props, or unloaded chunks as occluders.
+        public bool TryGetTerrainHorizon(Camera cam, out TerrainHorizonOcclusion horizon)
+        {
+            horizon = null;
+            if (!GraphicsDeviceAvailability.HasDevice || cam == null || !hasWindow) return false;
+            ref readonly var eff = ref VisibilityRuntime.Effective;
+            if (!eff.TerrainHorizonOcclusion) return false;
+
+            terrainHorizon ??= new TerrainHorizonOcclusion();
+            int currentFrame = Time.frameCount;
+            if (horizonLastFrame == currentFrame)
+            {
+                horizon = terrainHorizon.IsValid ? terrainHorizon : null;
+                return horizon != null;
+            }
+            horizonLastFrame = currentFrame;
+
+            ref readonly var cfg = ref VisibilityRuntime.Config;
+            float maxDist = math.max(WindowSide * chunkSize, (math.max(lodRingCount, 1) * WindowSide + 0.5f) * chunkSize);
+            float minDist = math.max(TerrainScale * 8f, chunkSize * 0.25f);
+            horizonCamera.Update(cam, 1f);
+            float3 camPos = horizonCamera.Valid ? horizonCamera.Position : (float3)cam.transform.position;
+
+            if (terrainHorizon.NeedsRebuild(camPos, cfg.HorizonAzimuthBins, cfg.HorizonRings, minDist, maxDist,
+                cfg.HorizonMoveRebuildMeters, cfg.HorizonHeightMargin))
+            {
+                long start = VisibilityDiagnostics.Enabled ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
+                using (VisibilityDiagnostics.HorizonBuildMarker.Auto())
+                {
+                    var sampler = new ConservativeTerrainSampler(this);
+                    // Opaque terrain ridges sampled at a conservative cell stride matching LOD steps.
+                    float cellStep = math.max(TerrainScale * 4f, 8f);
+                    terrainHorizon.Rebuild(ref sampler, camPos, cfg.HorizonAzimuthBins, cfg.HorizonRings,
+                        minDist, maxDist, cellStep, cfg.HorizonHeightMargin, cfg.HorizonMaxSamplesPerRebuild);
+                }
+                if (VisibilityDiagnostics.Enabled)
+                {
+                    VisibilityDiagnostics.EnsureFrame(currentFrame);
+                    VisibilityDiagnostics.Current.CpuHorizonMs +=
+                        (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                }
+            }
+
+            if (!terrainHorizon.IsValid) return false;
+            horizon = terrainHorizon;
+            return true;
+        }
+
+        public void InvalidateTerrainHorizon()
+        {
+            terrainHorizon?.Invalidate();
+            horizonLastFrame = -1;
+        }
 
         public UniTask SetUpAsync(CancellationToken token)
         {
@@ -590,6 +650,7 @@ namespace TheRavine.Generator
             ownsTickRules = false;
             Commands?.Dispose();
             Commands = null;
+            terrainHorizon = null;
             Collision?.Dispose();
             Collision = null;
             chunkGenerator?.Dispose();

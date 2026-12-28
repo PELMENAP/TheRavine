@@ -6,9 +6,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2300 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2340 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2100 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1914 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 1894 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1635 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 899 |
@@ -27,9 +28,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 758 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
+| `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 725 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 695 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 690 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 664 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 637 |
@@ -38,12 +41,13 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 632 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 614 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 603 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 602 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 601 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 585 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 579 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 573 |
+| `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 567 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 565 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 565 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 564 |
@@ -51,15 +55,13 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 551 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 547 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 547 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 546 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 544 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 539 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
-| `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 535 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 533 |
 | `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs` | 524 |
 | `Assets/Scripts/Editor/StructurePresetsMenu.cs` | 522 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 519 |
 | `Assets/Tests/EditMode/ChunkStoreTests.cs` | 519 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 514 |
@@ -72,87 +74,185 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 12–2300 class SimulationLog
-  - 285 SimulationLog
-  - 298 SimulationLog
-  - 332 NoteTick
-  - 344 Sample
-  - 634 SampleScenarioSite
-  - 653 WriteScenarioVisitors
-  - 659 WriteWorldOnly
-  - 704 IsNight
-  - 712 Fill
-  - 805 WriteColonyDiagnostics
-  - 824 WriteWorldDiagnostics
-  - 863 WritePlanKinds
-  - 868 WriteFeedFails
-  - 873 WritePredisposition
-  - 891 WriteSaturation
-  - 916 WriteSpeechMetrics
-  - 930 WriteAttackFails
-  - 937 WriteCommon
-  - 986 WriteComma
-  - 988 WriteNext
-  - 994 WriteInt
-  - 996 WriteFloat
-  - 998 BuildHeader
-  - 1117 WriteInteractions
-  - 1126 WriteCodex
-  - 1159 WriteBirthFailures
-  - 1164 WriteTraining
-  - 1180 SampleStress
-  - 1204 SampleFitnessCorrelations
-  - 1227 WriteFitnessCorrelation
-  - 1233 WriteStress
-  - 1282 WriteBaseline
-  - 1334 WriteStressWindow
-  - 1360 SampleHelp
-  - 1378 WriteSocialWindow
-  - 1413 WriteRunSidecar
-  - 1489 JsonText
-  - 1507 CasteName
-  - 1509 SampleStage3
-  - 1540 WriteStage3
-  - 1590 WriteLineage
-  - 1612 WriteBiosphere
-  - 1651 WriteCritters
-  - 1704 AppendEconomyHeader
-  - 1721 AnyDeals
-  - 1725 WriteDeals
-  - 1778 WriteWindow
-  - 1784 NoteService
-  - 1793 WriteService
-  - 1804 WriteEconomy
-  - 1840 WriteLong
-  - 1846 CritterSpeciesColumnCount
-  - 1850 WriteFoodWeb
-  - 1936 NoteBuilding
-  - 1954 WriteBuilding
-  - 1996 WriteStolen
-  - 2003 NoteHungry
-  - 2012 NoteHungryOne
-  - 2019 WriteHunger
-  - 2029 WriteWill
-  - 2039 WriteObedience
-  - 2048 WriteBeliefs
-  - 2058 WriteCraft
-  - 2063 WriteSlot
-  - 2068 WriteHandling
-  - 2077 WriteBudding
-  - 2110 WriteRecovery
-  - 2123 NotePlanSeconds
-  - 2131 WritePlanTermination
-  - 2146 WriteSense
-  - 2160 WriteReproduction
-  - 2165 WriteStressShare
-  - 2172 WriteShare
-  - 2178 WriteExploration
-  - 2198 WritePlasticity
-  - 2225 WritePerf
-  - 2246 WriteConflictWorld
-  - 2265 AddConflict
-  - 2272 SnakeCase
-  - 2284 Dispose
+- 12–2340 class SimulationLog
+  - 286 SimulationLog
+  - 299 SimulationLog
+  - 333 NoteTick
+  - 345 Sample
+  - 635 SampleScenarioSite
+  - 654 WriteScenarioVisitors
+  - 660 WriteWorldOnly
+  - 705 IsNight
+  - 713 Fill
+  - 806 WriteColonyDiagnostics
+  - 825 WriteWorldDiagnostics
+  - 864 WritePlanKinds
+  - 869 WriteFeedFails
+  - 874 WritePredisposition
+  - 892 WriteSaturation
+  - 917 WriteSpeechMetrics
+  - 931 WriteAttackFails
+  - 938 WriteCommon
+  - 987 WriteComma
+  - 989 WriteNext
+  - 995 WriteInt
+  - 997 WriteFloat
+  - 999 BuildHeader
+  - 1120 WriteInteractions
+  - 1129 WriteCodex
+  - 1162 WriteBirthFailures
+  - 1167 WriteTraining
+  - 1183 SampleStress
+  - 1207 SampleFitnessCorrelations
+  - 1230 WriteFitnessCorrelation
+  - 1236 WriteStress
+  - 1285 WriteBaseline
+  - 1337 WriteStressWindow
+  - 1363 SampleHelp
+  - 1381 WriteSocialWindow
+  - 1416 WriteRunSidecar
+  - 1492 JsonText
+  - 1510 CasteName
+  - 1512 SampleStage3
+  - 1543 WriteStage3
+  - 1593 WriteLineage
+  - 1615 WriteBiosphere
+  - 1654 WriteCritters
+  - 1707 AppendEconomyHeader
+  - 1724 AnyDeals
+  - 1728 WriteDeals
+  - 1781 WriteWindow
+  - 1787 NoteService
+  - 1796 WriteService
+  - 1807 WriteEconomy
+  - 1843 WriteLong
+  - 1849 CritterSpeciesColumnCount
+  - 1853 WriteFoodWeb
+  - 1939 NoteBuilding
+  - 1957 WriteBuilding
+  - 1999 WriteStolen
+  - 2006 NoteHungry
+  - 2015 NoteHungryOne
+  - 2022 WriteHunger
+  - 2032 WriteWill
+  - 2042 WriteObedience
+  - 2051 WriteBeliefs
+  - 2061 WriteCraft
+  - 2066 WriteSlot
+  - 2071 WriteHandling
+  - 2080 WriteBudding
+  - 2113 WriteRecovery
+  - 2126 NotePlanSeconds
+  - 2134 WritePlanTermination
+  - 2149 WriteSense
+  - 2163 WriteReproduction
+  - 2168 WriteStressShare
+  - 2175 WriteShare
+  - 2181 WriteExploration
+  - 2201 WritePlasticity
+  - 2228 WritePerf
+  - 2286 WriteConflictWorld
+  - 2305 AddConflict
+  - 2312 SnakeCase
+  - 2324 Dispose
+
+## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
+
+- 19–2100 class EntityManager
+  - 132 RegisterEnergyConsumer
+  - 133 UnregisterEnergyConsumer
+  - 154 RaiseSpawned
+  - 155 RaiseDied
+  - 221 GetRandomEntity
+  - 224 SeedProbeStrain
+  - 228 FounderContext
+  - 236 SpawnEntity
+  - 243 SpawnChild
+  - 245 UpdateDiagnostics
+  - 254 EvolveGenotypes
+  - 260 SeedRandomStrain
+  - 263 Update
+  - 340 TickSnapshots
+  - 348 TickPuppets
+  - 359 TickCaravanViews
+  - 375 StampAgents
+  - 396 TreadAgents
+  - 413 ApplyFireHeat
+  - 441 ApplyWildWind
+  - 461 OnLightningPresented
+  - 467 OnWeatherObjectDestroyed
+  - 473 TickEntropyViruses
+  - 486 CaptureEntropy
+  - 493 RaiseEntropyDebug
+  - 496 ApplyLightning
+  - 521 ApplyTornado
+  - 543 DecayWarmth
+  - 551 SampleEnergy
+  - 575 CollectObservers
+  - 586 ReportThreat
+  - 597 Awake
+  - 711 InitializePopulation
+  - 731 CreateCodex
+  - 752 CaptureCodex
+  - 761 CreateEconomy
+  - 793 SettleWallets
+  - 801 IsPlantFood
+  - 808 CaptureEconomy
+  - 821 StepCodex
+  - 829 CreateColonies
+  - 853 AddExtraColonies
+  - 877 ScoreColonySite
+  - 887 RefreshNestScore
+  - 897 ApplyScenarioFood
+  - 905 AddColony
+  - 928 EnsureBrainPool
+  - 935 AddRuntimeColony
+  - 944 IsNearViewer
+  - 964 UpdateColonyLod
+  - 1013 SaveBrain
+  - 1016 LoadBrain
+  - 1019 BrainModelName
+  - 1021 ColonyModelName
+  - 1024 SaveBrainsForWorldAsync
+  - 1031 SaveBestBrainAsync
+  - 1037 LoadBrainAsync
+  - 1047 Start
+  - 1061 StopStartupAsync
+  - 1068 InitializeSimulationAsync
+  - 1209 DelaySimulation
+  - 1220 TickAgents
+  - 1273 PromoteUrgent
+  - 1275 CloseTickWindow
+  - 1308 SweepSkills
+  - 1323 SolveSkills
+  - 1338 IsTickable
+  - 1340 RunTickBatch
+  - 1411 BeginColonyBatches
+  - 1416 RunColonyDecisions
+  - 1421 RunFlocking
+  - 1439 TickColonies
+  - 1496 UpdatePack
+  - 1512 ChooseCaste
+  - 1550 Stimulus
+  - 1557 TickNests
+  - 1613 SetEntityVisible
+  - 1624 SetEntityLabelNear
+  - 1634 SetEntitiesVisible
+  - 1640 RebuildTickSnapshot
+  - 1673 EnsureAgentCullBuffers
+  - 1685 UpdateVisibility
+  - 1728 UpdateVisibility3D
+  - 1870 UpdateVisibilityByCamera
+  - 1936 CreateNestViews
+  - 1942 CreateNestView
+  - 1950 DropCarriedObjects
+  - 1960 ReleaseServices
+  - 1966 UnregisterServices
+  - 2000 OnSplash
+  - 2009 WorldFeatures
+  - 2017 ResolveRules
+  - 2033 OnDestroy
+  - 2040 DisposeSimulation
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -282,101 +382,47 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 229 ClearSeeds
   - 255–260 struct LargeClaim
 
-## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs`
 
-- 18–1894 class EntityManager
-  - 122 RegisterEnergyConsumer
-  - 123 UnregisterEnergyConsumer
-  - 144 RaiseSpawned
-  - 145 RaiseDied
-  - 211 GetRandomEntity
-  - 214 SeedProbeStrain
-  - 218 FounderContext
-  - 226 SpawnEntity
-  - 233 SpawnChild
-  - 235 UpdateDiagnostics
-  - 244 EvolveGenotypes
-  - 250 SeedRandomStrain
-  - 253 Update
-  - 329 TickSnapshots
-  - 337 TickPuppets
-  - 348 TickCaravanViews
-  - 364 StampAgents
-  - 385 TreadAgents
-  - 402 ApplyFireHeat
-  - 430 ApplyWildWind
-  - 450 OnLightningPresented
-  - 456 OnWeatherObjectDestroyed
-  - 462 TickEntropyViruses
-  - 475 CaptureEntropy
-  - 482 RaiseEntropyDebug
-  - 485 ApplyLightning
-  - 510 ApplyTornado
-  - 532 DecayWarmth
-  - 540 SampleEnergy
-  - 564 CollectObservers
-  - 575 ReportThreat
-  - 586 Awake
-  - 700 InitializePopulation
-  - 720 CreateCodex
-  - 741 CaptureCodex
-  - 750 CreateEconomy
-  - 782 SettleWallets
-  - 790 IsPlantFood
-  - 797 CaptureEconomy
-  - 810 StepCodex
-  - 818 CreateColonies
-  - 842 AddExtraColonies
-  - 866 ScoreColonySite
-  - 876 RefreshNestScore
-  - 886 ApplyScenarioFood
-  - 894 AddColony
-  - 917 EnsureBrainPool
-  - 924 AddRuntimeColony
-  - 933 IsNearViewer
-  - 953 UpdateColonyLod
-  - 1002 SaveBrain
-  - 1005 LoadBrain
-  - 1008 BrainModelName
-  - 1010 ColonyModelName
-  - 1013 SaveBrainsForWorldAsync
-  - 1020 SaveBestBrainAsync
-  - 1026 LoadBrainAsync
-  - 1036 Start
-  - 1050 StopStartupAsync
-  - 1057 InitializeSimulationAsync
-  - 1198 DelaySimulation
-  - 1209 TickAgents
-  - 1262 PromoteUrgent
-  - 1264 CloseTickWindow
-  - 1297 SweepSkills
-  - 1312 SolveSkills
-  - 1327 IsTickable
-  - 1329 RunTickBatch
-  - 1400 BeginColonyBatches
-  - 1405 RunColonyDecisions
-  - 1410 RunFlocking
-  - 1428 TickColonies
-  - 1485 UpdatePack
-  - 1501 ChooseCaste
-  - 1539 Stimulus
-  - 1546 TickNests
-  - 1602 SetEntityVisible
-  - 1613 SetEntityLabelNear
-  - 1623 SetEntitiesVisible
-  - 1629 RebuildTickSnapshot
-  - 1662 UpdateVisibility
-  - 1691 UpdateVisibilityByCamera
-  - 1733 CreateNestViews
-  - 1739 CreateNestView
-  - 1747 DropCarriedObjects
-  - 1757 ReleaseServices
-  - 1763 UnregisterServices
-  - 1797 OnSplash
-  - 1806 WorldFeatures
-  - 1814 ResolveRules
-  - 1830 OnDestroy
-  - 1837 DisposeSimulation
+- 19–1613 class FarObjectRenderer
+  - 216 FarObjectRenderer
+  - 435 ClassifyCategory
+  - 443 ComputeTypeBounds
+  - 491 RefreshBatchMetaThresholds
+  - 519 BindBufferToProps
+  - 528 EnsureGpuResources
+  - 582 ReleaseGpuResources
+  - 616 CreateQuad
+  - 629 UpdateChunk
+  - 637 SetSector
+  - 645 SetSunReach
+  - 652 OnChunkDirty
+  - 661 Tick
+  - 780 UpdateCommandShadowModes
+  - 790 CollectSources
+  - 843 CollectBlock
+  - 890 RebuildChunkCache
+  - 944 DefaultWorldBounds
+  - 955 RebuildBaseline
+  - 1014 RebuildSpatialCpu
+  - 1129 RebuildGpuSource
+  - 1193 EvaluateClustersAndDispatchGpu
+  - 1322 ClassifyCluster
+  - 1398 RecordDebugEntriesOnly
+  - 1411 CountShadowTotals
+  - 1430 Render
+  - 1487 Dispose
+  - 56–63 struct ChunkSource
+  - 65–77 struct TypeInfo
+  - 79–88 struct BatchCullMeta
+  - 90–106 class Command
+  - 108–124 class CachedChunk
+  - 1520–1612 struct CollectJob
+    - 1540 BatchOf
+    - 1562 Execute
+- 1615–1634 class FarBatchMath
+  - 1621 ShadowOnlyBatchIndex
+  - 1628 BatchIndex
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -1298,6 +1344,45 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 726 GetGeneticParameters
   - 728 Dispose
 
+## `Assets/Scripts/Core/Rendering/VisibilityConfig.cs`
+
+- 9–14 enum VisibilityFeatureMode
+- 16–23 enum ProjectedSizePreset
+- 25–34 enum VisibilityCullReason
+- 36–47 enum VisibilityCategory
+- 49–59 enum VisibilityFallbackReason
+- 61–177 struct VisibilityConfig
+  - 101 Equals
+  - 133 Equals
+  - 134 GetHashCode
+  - 153 Sanitized
+- 179–208 struct VisibilityCapabilities
+  - 187 VisibilityCapabilities
+  - 196 Detect
+- 210–258 struct VisibilityEffective
+  - 227 VisibilityEffective
+- 260–596 class VisibilityResolver
+  - 296 ForPreset
+  - 356 ApplyProjectedPreset
+  - 409 Resolve
+  - 468 TryParseOverride
+  - 518 TryApplyMode
+  - 557 TryBool
+  - 565 TryMode
+  - 576 TryProjected
+  - 589 TryFloat
+- 598–724 class VisibilityRuntime
+  - 633 Reset
+  - 648 RefreshCapabilities
+  - 655 SetCapabilitiesForTests
+  - 662 ApplyPreset
+  - 677 SetConfig
+  - 689 ClearOverride
+  - 699 CaptureFrozenCamera
+  - 705 ClearFrozenCamera
+  - 707 Describe
+  - 716 Recompute
+
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
 - 11–695 class EntityModel
@@ -1414,6 +1499,44 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 650 VariableSubstitutionDoesNotRewriteCommandWords
   - 664 VariableSubstitutionIsSinglePassAndKeepsUnknownPlaceholders
   - 676 SubstitutionOfManyBracesIsLinear
+
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
+
+- 23–23 enum WeatherKind
+- 25–663 class MapGenerator
+  - 64 SetTestStore
+  - 65 SetTestSettings
+  - 66 SetTestObservers
+  - 67 NotifyTestChunksChanged
+  - 193 TryGetTerrainHorizon
+  - 240 InvalidateTerrainHorizon
+  - 246 SetUpAsync
+  - 327 SetupEndless
+  - 349 CreateBackdrop
+  - 369 CreateExplored
+  - 376 BindFirstPlayer
+  - 386 BindPlayer
+  - 401 UnbindPlayer
+  - 410 OnSectorChanged
+  - 425 UpdateSunReach
+  - 444 TryGetViewerPosition
+  - 455 TryGetViewerChunk
+  - 462 ApplyImmediate
+  - 465 ApplyWorldCommands
+  - 481 Update
+  - 513 ExtraUpdate
+  - 515 PlateauSettings
+  - 532 EditorUpgradeTerrain
+  - 541 BreakUp
+  - 546 OnDisable
+  - 571 IgniteNearViewer
+  - 578 IgniteAround
+  - 593 SpawnRainNearViewer
+  - 596 SpawnThunderstormNearViewer
+  - 599 SpawnDryThunderstormNearViewer
+  - 602 SpawnWeatherNearViewer
+  - 608 SpawnWeather
+  - 622 OnDestroy
 
 ## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
 
@@ -1747,42 +1870,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 154 Pick
     - 156 Dispose
 
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
-
-- 23–23 enum WeatherKind
-- 25–602 class MapGenerator
-  - 64 SetTestStore
-  - 65 SetTestSettings
-  - 66 SetTestObservers
-  - 67 NotifyTestChunksChanged
-  - 186 SetUpAsync
-  - 267 SetupEndless
-  - 289 CreateBackdrop
-  - 309 CreateExplored
-  - 316 BindFirstPlayer
-  - 326 BindPlayer
-  - 341 UnbindPlayer
-  - 350 OnSectorChanged
-  - 365 UpdateSunReach
-  - 384 TryGetViewerPosition
-  - 395 TryGetViewerChunk
-  - 402 ApplyImmediate
-  - 405 ApplyWorldCommands
-  - 421 Update
-  - 453 ExtraUpdate
-  - 455 PlateauSettings
-  - 472 EditorUpgradeTerrain
-  - 481 BreakUp
-  - 486 OnDisable
-  - 511 IgniteNearViewer
-  - 518 IgniteAround
-  - 533 SpawnRainNearViewer
-  - 536 SpawnThunderstormNearViewer
-  - 539 SpawnDryThunderstormNearViewer
-  - 542 SpawnWeatherNearViewer
-  - 548 SpawnWeather
-  - 562 OnDestroy
-
 ## `Assets/Tests/EditMode/SkillGraphTests.cs`
 
 - 6–602 class SkillGraphTests
@@ -1923,6 +2010,28 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 545 MoveAll
   - 551 Valid
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
+
+- 10–564 class GrassSystem
+  - 135 Start
+  - 157 Update
+  - 210 InitializeSystem
+  - 296 MeshForRing
+  - 299 UpdateGrassPlacement
+  - 314 PlaceGrass
+  - 339 UploadHeights
+  - 354 WindowBounds
+  - 365 PlaceBlock
+  - 381 DispatchPlace
+  - 408 ResolveCamera
+  - 414 PublishView
+  - 423 ViewChanged
+  - 442 DispatchNear
+  - 514 RenderGrass
+  - 537 OnDisable
+- 566–579 class GrassCullMath
+  - 568 CellRect
+
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs`
 
 - 13–38 class WeatherViewSettings
@@ -1949,6 +2058,38 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 525 UpdateWind
   - 538 Dispose
   - 76–82 struct ShaftInstance
+
+## `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs`
+
+- 12–567 class ClientGraphics
+  - 54 SetVisibilityOverride
+  - 68 SetVisibilityMode
+  - 77 ResetVisibility
+  - 83 SetReflections
+  - 89 SetReflectionSurfaces
+  - 96 ApplyReflections
+  - 104 ReflectionCaps
+  - 116 WaterFacts
+  - 144 SetLighting
+  - 159 SetTrace
+  - 169 Apply
+  - 190 FindFeature
+  - 193 FindFeature
+  - 216 Capabilities
+  - 238 RefreshLighting
+  - 260 ApplyLightingChange
+  - 267 DisposeProbes
+  - 281 TryOverride
+  - 301 Clear
+  - 312 ConfigurePipeline
+  - 337 ConfigureVolume
+  - 408 BeforeCamera
+  - 416 WaterSteps
+  - 426 BeforeFrame
+  - 505 RestoreCamera
+  - 518 ReleasePipeline
+  - 528 ReleaseWorld
+  - 542 Dispose
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs`
 
@@ -2197,6 +2338,37 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 478 OnNetworkDespawn
   - 522 OnDisable
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs`
+
+- 14–545 class EndlessTerrain
+  - 85 Rendering
+  - 88 EndlessTerrain
+  - 129 CreateBlock
+  - 148 ValidStep
+  - 154 CreateLevel
+  - 174 BoundsAt
+  - 182 CreateMesh
+  - 190 UpdateChunk
+  - 211 SetSector
+  - 219 SetSunReach
+  - 226 ApplySector
+  - 275 IndexOfWanted
+  - 282 FindActive
+  - 289 TakeSlot
+  - 303 OnTerrainChanged
+  - 321 Tick
+  - 401 IsBlockInFrustum
+  - 410 RecordTerrainVisibility
+  - 485 OnChunkDirty
+  - 487 BlockCenter
+  - 490 BlockOffset
+  - 493 BlockPosition
+  - 496 Schedule
+  - 528 Apply
+  - 535 Dispose
+  - 22–30 class MeshLevel
+  - 32–45 class MeshTarget
+
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs`
 
 - 11–27 struct WorldCommand
@@ -2322,60 +2494,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 64 Warn
     - 69 Format
 
-## `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs`
-
-- 12–535 class ClientGraphics
-  - 53 SetReflections
-  - 59 SetReflectionSurfaces
-  - 66 ApplyReflections
-  - 74 ReflectionCaps
-  - 86 WaterFacts
-  - 114 SetLighting
-  - 129 SetTrace
-  - 139 Apply
-  - 159 FindFeature
-  - 162 FindFeature
-  - 185 Capabilities
-  - 207 RefreshLighting
-  - 229 ApplyLightingChange
-  - 236 DisposeProbes
-  - 250 TryOverride
-  - 270 Clear
-  - 281 ConfigurePipeline
-  - 306 ConfigureVolume
-  - 377 BeforeCamera
-  - 385 WaterSteps
-  - 395 BeforeFrame
-  - 474 RestoreCamera
-  - 487 ReleasePipeline
-  - 497 ReleaseWorld
-  - 511 Dispose
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs`
-
-- 16–511 class FarObjectRenderer
-  - 83 FarObjectRenderer
-  - 243 CreateQuad
-  - 256 UpdateChunk
-  - 263 SetSector
-  - 270 SetSunReach
-  - 276 OnChunkDirty
-  - 281 Tick
-  - 305 CollectSources
-  - 323 CollectBlock
-  - 345 Rebuild
-  - 396 Render
-  - 406 Dispose
-  - 27–33 struct ChunkSource
-  - 35–41 struct TypeInfo
-  - 43–51 class Command
-  - 427–510 struct CollectJob
-    - 444 BatchOf
-    - 466 Execute
-- 513–532 class FarBatchMath
-  - 519 ShadowOnlyBatchIndex
-  - 526 BatchIndex
-
 ## `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs`
 
 - 5–524 class ColonyState
@@ -2451,28 +2569,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 81 Fill
     - 89 Pin
     - 91 Border
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
-
-- 10–504 class GrassSystem
-  - 127 Start
-  - 149 Update
-  - 177 InitializeSystem
-  - 263 MeshForRing
-  - 266 UpdateGrassPlacement
-  - 281 PlaceGrass
-  - 306 UploadHeights
-  - 321 WindowBounds
-  - 332 PlaceBlock
-  - 348 DispatchPlace
-  - 375 ResolveCamera
-  - 381 PublishView
-  - 390 ViewChanged
-  - 402 DispatchNear
-  - 457 RenderGrass
-  - 477 OnDisable
-- 506–519 class GrassCullMath
-  - 508 CellRect
 
 ## `Assets/Tests/EditMode/ChunkStoreTests.cs`
 

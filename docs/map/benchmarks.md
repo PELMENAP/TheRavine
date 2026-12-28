@@ -13,7 +13,7 @@ Root: `Assets/Scripts/EntitySystem/AI/Debug/`. Assembly: `EntitySystem`. Tests: 
 ## Benchmarks
 - `tools/bench_run.py` runs `tools/headless_run.sh` per case (`--set`, `--meta`, `--rendered`) and writes the results file; `tools/bench_compare.py` compares two files; `tools/benchlib.py` is shared.
 - `HeadlessSimulation` applies `-simSet` to the `EntityManager`, a temporary rules copy and a temporary scenario, and writes `r<replicate>_bench_meta.json` with `-simMeta 1`.
-- Rendered runs: `-benchRenderOut` and `-benchRenderWarmup` are read by `RenderedBenchmark`; the report is `RenderedBenchmark.TryWriteReport`.
+- Rendered runs: `-benchRenderOut`, `-benchRenderWarmup`, `-benchVisMode`, `-benchVisScenario` are read by `RenderedBenchmark`; reports include `"visibility"` and `ShouldEvaluateHiZ`.
 - `Assets/Tests/Performance/` (`EntitySystem.Tests.Performance`, category `Performance`) records helper timings with `Unity.PerformanceTesting` and asserts none; CI excludes the category.
 - Tests: `FrameBottleneckTests`, `RenderScaleComparisonTests`, `HelperPerformanceTests`.
 - Biosphere density (`biosphereMaxCellsPerChunk` 1024): run the 100k load of `docs/simulation_log.md` with the old and the new cap; compare `tick_ms_mean`, `cell_count` and `gc_alloc_bytes`.

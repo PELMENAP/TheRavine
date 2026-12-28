@@ -80,6 +80,8 @@ namespace TheRavine.EntitySystem.Critters
             public NativeArray<int>       Counts;
             public NativeArray<int>       Offsets;
             public NativeArray<int>       Cursors;
+            public NativeArray<float3>    GroupMin;
+            public NativeArray<float3>    GroupMax;
             public NativeArray<Matrix4x4> Matrices;
             public NativeReference<int>   Total;
             public float2 Center;
@@ -91,7 +93,12 @@ namespace TheRavine.EntitySystem.Critters
 
             public void Execute()
             {
-                for (int g = 0; g < Groups; g++) Counts[g] = 0;
+                for (int g = 0; g < Groups; g++)
+                {
+                    Counts[g] = 0;
+                    GroupMin[g] = new float3(float.PositiveInfinity);
+                    GroupMax[g] = new float3(float.NegativeInfinity);
+                }
 
                 int total = 0;
                 for (int k = 0; k < CandidateCount && total < MaxInstances; k++)
@@ -115,7 +122,11 @@ namespace TheRavine.EntitySystem.Critters
                     Candidate c = Candidates[Shown[n]];
                     float2 p = math.lerp(c.From, c.To, Factor);
                     float y = HeightAt(p, in c) + c.Size * 0.5f;
-                    Matrices[Cursors[c.Group]++] = float4x4.TRS(new float3(p.x, y, p.y),
+                    float3 pos = new(p.x, y, p.y);
+                    float pad = c.Size * 1.5f;
+                    GroupMin[c.Group] = math.min(GroupMin[c.Group], pos - pad);
+                    GroupMax[c.Group] = math.max(GroupMax[c.Group], pos + pad);
+                    Matrices[Cursors[c.Group]++] = float4x4.TRS(pos,
                         quaternion.RotateY(-c.Heading), new float3(c.Size, c.Size, c.Size * 1.5f));
                 }
                 Total.Value = total;
@@ -137,6 +148,8 @@ namespace TheRavine.EntitySystem.Critters
         private NativeArray<int>       _counts;
         private NativeArray<int>       _offsets;
         private NativeArray<int>       _cursors;
+        private NativeArray<float3>    _groupMin;
+        private NativeArray<float3>    _groupMax;
         private NativeArray<float>     _scales;
         private NativeArray<Matrix4x4> _matrices;
         private NativeReference<int>   _result;
@@ -156,6 +169,20 @@ namespace TheRavine.EntitySystem.Critters
         public int CountOf(int group) => _counts.IsCreated && (uint)group < (uint)_counts.Length ? _counts[group] : 0;
 
         public int OffsetOf(int group) => _offsets[group];
+        public int CandidateCount => _candidateCount;
+
+        public bool TryGetGroupBounds(int group, out float3 min, out float3 max)
+        {
+            if (!_groupMin.IsCreated || (uint)group >= (uint)_groupMin.Length || CountOf(group) <= 0)
+            {
+                min = float3.zero;
+                max = float3.zero;
+                return false;
+            }
+            min = _groupMin[group];
+            max = _groupMax[group];
+            return math.all(max >= min) && math.all(math.isfinite(min)) && math.all(math.isfinite(max));
+        }
 
         public static float Factor(float now, float lastTick, float interval)
         {
@@ -179,7 +206,7 @@ namespace TheRavine.EntitySystem.Critters
             new PlaceJob
             {
                 World = system.World.View, Heights = system.World.Heights, Candidates = _candidates, Shown = _shown,
-                Counts = _counts, Offsets = _offsets, Cursors = _cursors, Matrices = _matrices, Total = _result,
+                Counts = _counts, Offsets = _offsets, Cursors = _cursors, GroupMin = _groupMin, GroupMax = _groupMax, Matrices = _matrices, Total = _result,
                 Center = center, RadiusSq = look.Radius * look.Radius, Factor = f, Groups = look.SpeciesCount,
                 CandidateCount = _candidateCount, MaxInstances = look.MaxInstances,
             }.Run();
@@ -221,11 +248,15 @@ namespace TheRavine.EntitySystem.Critters
             Release(ref _counts);
             Release(ref _offsets);
             Release(ref _cursors);
+            Release(ref _groupMin);
+            Release(ref _groupMax);
             Release(ref _scales);
-            _counts  = new NativeArray<int>(groups, Allocator.Persistent);
-            _offsets = new NativeArray<int>(groups, Allocator.Persistent);
-            _cursors = new NativeArray<int>(groups, Allocator.Persistent);
-            _scales  = new NativeArray<float>(look.SpeciesScale, Allocator.Persistent);
+            _counts   = new NativeArray<int>(groups, Allocator.Persistent);
+            _offsets  = new NativeArray<int>(groups, Allocator.Persistent);
+            _cursors  = new NativeArray<int>(groups, Allocator.Persistent);
+            _groupMin = new NativeArray<float3>(groups, Allocator.Persistent);
+            _groupMax = new NativeArray<float3>(groups, Allocator.Persistent);
+            _scales   = new NativeArray<float>(look.SpeciesScale, Allocator.Persistent);
         }
 
         private static void Ensure<T>(ref NativeArray<T> array, int needed) where T : struct
@@ -253,6 +284,8 @@ namespace TheRavine.EntitySystem.Critters
             Release(ref _counts);
             Release(ref _offsets);
             Release(ref _cursors);
+            Release(ref _groupMin);
+            Release(ref _groupMax);
             Release(ref _scales);
             Release(ref _matrices);
             if (_result.IsCreated) _result.Dispose();

@@ -23,6 +23,10 @@ namespace TheRavine.Base
         string ReflectionStatus { get; }
         void SetReflections(ReflectionChoice choice);
         bool SetReflectionSurfaces(ReflectionSurfaces surfaces);
+        string VisibilityStatus { get; }
+        bool SetVisibilityOverride(string key, string value);
+        bool SetVisibilityMode(string mode);
+        void ResetVisibility();
     }
 
     // Stored in the settings file. 1 belonged to a removed preset and stays unused; NormalizeGraphics maps it to Initial.

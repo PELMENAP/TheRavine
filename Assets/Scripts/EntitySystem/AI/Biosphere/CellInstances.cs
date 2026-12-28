@@ -47,12 +47,19 @@ namespace TheRavine.EntitySystem.Biosphere
             public NativeArray<int> Cursors;
             public NativeArray<float4> Temp;
             public NativeArray<int> TempGroup;
+            public NativeArray<float3> GroupMin;
+            public NativeArray<float3> GroupMax;
             [WriteOnly] public NativeArray<float4> Instances;
             [WriteOnly] public NativeReference<int> Total;
 
             public void Execute()
             {
-                for (int g = 0; g < Groups; g++) Counts[g] = 0;
+                for (int g = 0; g < Groups; g++)
+                {
+                    Counts[g] = 0;
+                    GroupMin[g] = new float3(float.PositiveInfinity);
+                    GroupMax[g] = new float3(float.NegativeInfinity);
+                }
 
                 int total = 0;
                 int max = MaxInstances;
@@ -82,8 +89,12 @@ namespace TheRavine.EntitySystem.Biosphere
                         float size = CellSize * TypeScale[t]
                             * math.lerp(EnergyScaleMin, 1f, math.saturate(chunk.Energy[i] / EnergyMax));
 
-                        Temp[total] = new float4(x, chunk.Height[p] + size * 0.5f, z, size);
+                        float3 pos = new(x, chunk.Height[p] + size * 0.5f, z);
+                        Temp[total] = new float4(pos.x, pos.y, pos.z, size);
                         TempGroup[total] = g;
+                        float half = size * 0.5f;
+                        GroupMin[g] = math.min(GroupMin[g], pos - half);
+                        GroupMax[g] = math.max(GroupMax[g], pos + half);
                         Counts[g]++;
                         total++;
                     }
@@ -115,22 +126,41 @@ namespace TheRavine.EntitySystem.Biosphere
         private NativeArray<int> _cursors;
         private NativeArray<float4> _temp;
         private NativeArray<int> _tempGroup;
+        private NativeArray<float3> _groupMin;
+        private NativeArray<float3> _groupMax;
         private NativeArray<float4> _instances;
         private NativeReference<int> _total;
         private bool _disposed;
 
         // Compact float4 instances: xyz = world position, w = uniform scale; grouped contiguously by (species, type).
         public NativeArray<float4> Instances => _instances;
+        public NativeArray<float3> GroupMin => _groupMin;
+        public NativeArray<float3> GroupMax => _groupMax;
         public int[] Counts = Array.Empty<int>();
         public int[] Offsets = Array.Empty<int>();
         public int Total { get; private set; }
         public bool Built { get; private set; }
+        public int CandidateChunks { get; private set; }
+        public int VisibleChunks { get; private set; }
 
         public int CandidateCapacity => _chunks.IsCreated ? _chunks.Length : 0;
 
         public int CountOf(int group) => (uint)group < (uint)Counts.Length ? Counts[group] : 0;
 
         public float4 GetInstance(int group, int index) => _instances[Offsets[group] + index];
+
+        public bool TryGetGroupBounds(int group, out float3 min, out float3 max)
+        {
+            if (!_groupMin.IsCreated || (uint)group >= (uint)Counts.Length || Counts[group] <= 0)
+            {
+                min = float3.zero;
+                max = float3.zero;
+                return false;
+            }
+            min = _groupMin[group];
+            max = _groupMax[group];
+            return math.all(max >= min) && math.all(math.isfinite(min)) && math.all(math.isfinite(max));
+        }
 
         public unsafe void Rebuild(LongDictionary<ChunkBiosphere> chunks, float cx, float cz, CellLook look)
         {
@@ -145,6 +175,7 @@ namespace TheRavine.EntitySystem.Biosphere
             int maxZ = (int)math.floor((cz + radius) / ChunkWorld);
             EnsureBuffers(groups, look.TypeCount, maxInstances, (maxX - minX + 1) * (maxZ - minZ + 1));
 
+            int candidateChunks = 0;
             int visible = 0;
             if (groups > 0 && maxInstances > 0 && chunks.Count != 0)
             {
@@ -152,6 +183,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 for (int x = minX; x <= maxX; x++)
                 {
                     if (!chunks.TryGetValue(Position2Int.Pack(x, z), out var chunk) || chunk.CellCount == 0) continue;
+                    candidateChunks++;
 
                     _chunks[visible++] = new ChunkView
                     {
@@ -166,6 +198,9 @@ namespace TheRavine.EntitySystem.Biosphere
                     };
                 }
             }
+
+            CandidateChunks = candidateChunks;
+            VisibleChunks = visible;
 
             if (visible == 0)
             {
@@ -197,6 +232,8 @@ namespace TheRavine.EntitySystem.Biosphere
                 Cursors        = _cursors,
                 Temp           = _temp,
                 TempGroup      = _tempGroup,
+                GroupMin       = _groupMin,
+                GroupMax       = _groupMax,
                 Instances      = _instances,
                 Total          = _total
             }.Run();
@@ -224,9 +261,13 @@ namespace TheRavine.EntitySystem.Biosphere
                 DisposeNative(ref _counts);
                 DisposeNative(ref _offsets);
                 DisposeNative(ref _cursors);
-                _counts  = new NativeArray<int>(groupCap, Allocator.Persistent);
-                _offsets = new NativeArray<int>(groupCap, Allocator.Persistent);
-                _cursors = new NativeArray<int>(groupCap, Allocator.Persistent);
+                DisposeNative(ref _groupMin);
+                DisposeNative(ref _groupMax);
+                _counts   = new NativeArray<int>(groupCap, Allocator.Persistent);
+                _offsets  = new NativeArray<int>(groupCap, Allocator.Persistent);
+                _cursors  = new NativeArray<int>(groupCap, Allocator.Persistent);
+                _groupMin = new NativeArray<float3>(groupCap, Allocator.Persistent);
+                _groupMax = new NativeArray<float3>(groupCap, Allocator.Persistent);
             }
 
             int typeCap = math.max(typeCount, 1);
@@ -272,6 +313,8 @@ namespace TheRavine.EntitySystem.Biosphere
             DisposeNative(ref _counts);
             DisposeNative(ref _offsets);
             DisposeNative(ref _cursors);
+            DisposeNative(ref _groupMin);
+            DisposeNative(ref _groupMax);
             DisposeNative(ref _temp);
             DisposeNative(ref _tempGroup);
             DisposeNative(ref _instances);

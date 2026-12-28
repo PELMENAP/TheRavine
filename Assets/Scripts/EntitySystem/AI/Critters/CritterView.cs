@@ -1,3 +1,4 @@
+using TheRavine.Base;
 using Unity.Mathematics;
 using Unity.Profiling;
 using UnityEngine;
@@ -20,6 +21,9 @@ namespace TheRavine.EntitySystem.Critters
         private Material[] _materials;
         private Material _baseMaterial;
         private bool _ownsBase;
+        private bool[] _groupWasProjCulled;
+        private CameraFrustumState _frustum;
+        private Camera _cachedCamera;
 
         public static CritterView Create(CritterSystem system, CritterLook look)
         {
@@ -28,6 +32,7 @@ namespace TheRavine.EntitySystem.Critters
             view._system = system;
             view._look = look;
             view._materials = new Material[look.SpeciesCount];
+            view._groupWasProjCulled = new bool[look.SpeciesCount];
             return view;
         }
 
@@ -48,24 +53,95 @@ namespace TheRavine.EntitySystem.Critters
         private void Draw()
         {
             if (!_instances.Built) return;
-            var matrices = _instances.Matrices;
-            for (int g = 0; g < _look.SpeciesCount; g++)
+            bool diag = VisibilityDiagnostics.Enabled;
+            if (diag) VisibilityDiagnostics.EnsureFrame(Time.frameCount);
+
+            if (_cachedCamera == null) _cachedCamera = Camera.main;
+            if (_cachedCamera != null)
             {
-                int count = _instances.CountOf(g);
-                if (count == 0) continue;
+                float scale = 1f;
+                if (ServiceLocator.Services.TryGet(out GlobalSettingsController ctrl) && ctrl.Graphics != null)
+                    scale = ctrl.Graphics.Current;
+                _frustum.Update(_cachedCamera, scale);
+            }
 
-                Material material = MaterialOf(g);
-                if (material == null) return;
+            ref readonly var eff = ref VisibilityRuntime.Effective;
+            ref readonly var cfg = ref VisibilityRuntime.Config;
+            float ppm = _frustum.Valid
+                ? ProjectedSizeMath.PixelsPerMeterAtUnitDepth(_frustum.IsOrthographic, _frustum.FovDegrees, _frustum.OrthoSize, _frustum.EffectivePixelHeight)
+                : 0f;
 
-                var rp = new RenderParams(material)
+            var matrices = _instances.Matrices;
+            int drawCalls = 0;
+            int visible = 0;
+
+            using (VisibilityDiagnostics.CritterCullMarker.Auto())
+            {
+                for (int g = 0; g < _look.SpeciesCount; g++)
                 {
-                    shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off,
-                    receiveShadows = false,
-                    layer = gameObject.layer
-                };
-                int first = _instances.OffsetOf(g);
-                for (int start = 0; start < count; start += BatchLimit)
-                    Graphics.RenderMeshInstanced(rp, MeshOf(), 0, matrices, math.min(BatchLimit, count - start), first + start);
+                    int count = _instances.CountOf(g);
+                    if (count == 0) continue;
+
+                    Bounds groupBounds = default;
+                    if (_instances.TryGetGroupBounds(g, out float3 min, out float3 max))
+                    {
+                        min -= cfg.BoundsMargin;
+                        max += cfg.BoundsMargin;
+                        groupBounds = new Bounds(0.5f * (min + max), math.max(max - min, new float3(0.5f)));
+
+                        if (eff.HierarchicalFrustum && _frustum.Valid &&
+                            _frustum.Frustum.TestAabb(min, max) == FrustumTestResult.Outside)
+                        {
+                            VisibilityDebugOverlay.Record(min, max, VisibilityCullReason.FrustumCulled, VisibilityCategory.Critter, count);
+                            continue;
+                        }
+
+                        if (eff.ProjectedSizeCulling && _frustum.Valid)
+                        {
+                            float nearDist = ProjectedSizeMath.DistanceToAabb(_frustum.Position, min, max);
+                            float size = math.max(_look.BaseSize * _look.SpeciesScale[g], 0.1f);
+                            bool wasCulled = _groupWasProjCulled != null && g < _groupWasProjCulled.Length && _groupWasProjCulled[g];
+                            if (ProjectedSizeMath.ShouldCullGroup(size, nearDist, ppm, _frustum.IsOrthographic,
+                                _frustum.NearClip, cfg.MinPixelsCritter, cfg.Hysteresis, wasCulled, 1.5f))
+                            {
+                                if (_groupWasProjCulled != null && g < _groupWasProjCulled.Length) _groupWasProjCulled[g] = true;
+                                VisibilityDebugOverlay.Record(min, max, VisibilityCullReason.ProjectedSizeCulled, VisibilityCategory.Critter, count);
+                                continue;
+                            }
+                            if (_groupWasProjCulled != null && g < _groupWasProjCulled.Length) _groupWasProjCulled[g] = false;
+                        }
+
+                        VisibilityDebugOverlay.Record(min, max, VisibilityCullReason.Visible, VisibilityCategory.Critter, count);
+                    }
+
+                    Material material = MaterialOf(g);
+                    if (material == null) return;
+
+                    var rp = new RenderParams(material)
+                    {
+                        worldBounds = groupBounds.size.sqrMagnitude > 0f ? groupBounds : new Bounds(Vector3.zero, Vector3.one * 1e4f),
+                        shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off,
+                        receiveShadows = false,
+                        layer = gameObject.layer
+                    };
+                    int first = _instances.OffsetOf(g);
+                    for (int start = 0; start < count; start += BatchLimit)
+                    {
+                        int batch = math.min(BatchLimit, count - start);
+                        Graphics.RenderMeshInstanced(rp, MeshOf(), 0, matrices, batch, first + start);
+                        drawCalls++;
+                        visible += batch;
+                    }
+                }
+            }
+
+            if (diag)
+            {
+                ref var stats = ref VisibilityDiagnostics.Current;
+                stats.CandidateCritters = _instances.CandidateCount;
+                stats.VisibleCritters = visible;
+                stats.SubmittedCritterInstances = visible;
+                stats.CritterDrawCalls = drawCalls;
             }
         }
 

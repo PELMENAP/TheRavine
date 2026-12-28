@@ -1,0 +1,78 @@
+using System.Runtime.CompilerServices;
+using Unity.Mathematics;
+
+namespace TheRavine.Base
+{
+    // Projects world-space object extents into effective rendered pixels for both perspective and orthographic cameras.
+    public static class ProjectedSizeMath
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float PixelsPerMeterAtUnitDepth(bool orthographic, float fovYDegrees, float orthoSize, float effectivePixelHeight)
+        {
+            float height = math.max(effectivePixelHeight, 1f);
+            if (orthographic)
+                return height / math.max(2f * orthoSize, 1e-4f);
+
+            float tanHalf = math.tan(math.radians(math.clamp(fovYDegrees, 1f, 178f) * 0.5f));
+            return height / math.max(2f * tanHalf, 1e-4f);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float ProjectedPixels(float worldSize, float distance, float pixelsPerMeterAtUnit,
+            bool orthographic, float nearClip)
+        {
+            if (!(worldSize > 0f)) return 0f;
+            if (orthographic) return worldSize * pixelsPerMeterAtUnit;
+
+            float safeNear = math.max(nearClip, 1e-4f);
+            if (distance <= safeNear + worldSize * 0.5f) return float.PositiveInfinity;
+            return worldSize * pixelsPerMeterAtUnit / distance;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float ProjectedPixels(float worldSize, float3 objectCenter, float3 cameraPosition,
+            in CameraFrustumState camera)
+        {
+            float ppm = PixelsPerMeterAtUnitDepth(camera.IsOrthographic, camera.FovDegrees, camera.OrthoSize, camera.EffectivePixelHeight);
+            float dist = math.distance(objectCenter, cameraPosition);
+            return ProjectedPixels(worldSize, dist, ppm, camera.IsOrthographic, camera.NearClip);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ShouldCull(float projectedPixels, float minPixels, float hysteresis, bool wasCulled)
+        {
+            if (!(minPixels > 0f)) return false;
+            float threshold = wasCulled ? minPixels * (1f + math.max(hysteresis, 0f)) : minPixels;
+            return projectedPixels < threshold;
+        }
+
+        // Conservative group test: scales the single-item pixel size by a group coverage boost so dense vegetation stays coherent.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ShouldCullGroup(float maxItemWorldSize, float nearestDistance, float pixelsPerMeterAtUnit,
+            bool orthographic, float nearClip, float minPixels, float hysteresis, bool wasCulled, float groupBoost = 1f)
+        {
+            if (!(minPixels > 0f)) return false;
+            float pixels = ProjectedPixels(maxItemWorldSize * math.max(groupBoost, 1f), nearestDistance,
+                pixelsPerMeterAtUnit, orthographic, nearClip);
+            return ShouldCull(pixels, minPixels, hysteresis, wasCulled);
+        }
+
+        // Distance from camera to nearest corner of an AABB; 0 when camera is inside.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float DistanceToAabb(float3 point, float3 min, float3 max)
+        {
+            float3 closest = math.clamp(point, min, max);
+            return math.distance(point, closest);
+        }
+
+        // Suggests an adaptive LOD ring offset (0 keeps base ring, +1 steps coarser when projected size is tiny).
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int AdjustedLodRing(int baseRing, int maxRing, float projectedPixels, float coarseThresholdPixels,
+            float hysteresis, bool wasCoarsened)
+        {
+            if (baseRing <= 0 || baseRing >= maxRing || !(coarseThresholdPixels > 0f)) return baseRing;
+            float threshold = wasCoarsened ? coarseThresholdPixels * (1f + math.max(hysteresis, 0f)) : coarseThresholdPixels;
+            return projectedPixels < threshold ? math.min(baseRing + 1, maxRing) : baseRing;
+        }
+    }
+}
